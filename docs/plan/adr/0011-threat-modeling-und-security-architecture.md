@@ -6,9 +6,9 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [Lastenheft](../../../spec/lastenheft.md) — [LH-FA-13](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) bis [LH-FA-15](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-QA-12](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) bis [LH-QA-14](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler)
+**Bezug:** [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling), [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates), [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-und-privilegientrennung), [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler)
 
-**Schärft:** [Architektur](../../../spec/architecture.md) — ARC-024 bis ARC-026; [Spezifikation](../../../spec/spezifikation.md) — SPEC-039 bis SPEC-050
+**Schärft:** [`ARC-024`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-025`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-13.a`](../../../spec/spezifikation.md#lh-fa-13a--versioniertes-threat-model-und-review-gate), [`LH-FA-14.a`](../../../spec/spezifikation.md#lh-fa-14a--sicherer-regelpaket-lifecycle), [`LH-FA-15.a`](../../../spec/spezifikation.md#lh-fa-15a--security-enforcement), [`SPEC-039`](../../../spec/spezifikation.md#spec-039--threat-record) bis [`SPEC-058`](../../../spec/spezifikation.md#spec-058--abnahmekriterien-und-review-grenzen), [`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries) bis [`SPEC-114`](../../../spec/spezifikation.md#spec-114--security-review-prozess)
 
 ## Kontext
 
@@ -32,14 +32,16 @@ Wir verwenden **STRIDE pro Datenfluss und Trust Boundary**, pflegen einen versio
 - Jede Bedrohung besitzt ID, Owner, Risiko, Gegenmaßnahme und Negativtest.
 - Monolith und Distributed Runtime erhalten gemeinsame und spezifische Bedrohungsszenarien.
 - Ein gemeinsamer JVM-Prozess ist keine Sicherheitsisolierung.
-- Security Owner, Risiko-Matrix und technische Gate-Implementierung sind noch offen.
+- Security Owner und Risiko-Matrix sind als offene Entscheidung in [`SPEC-114`](../../../spec/spezifikation.md#spec-114--security-review-prozess) geführt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Geplanter Modell-/Referenzchecker | Alle DFDs/Trust Boundaries/Threats referenziert, Pflichtfelder ausgefüllt, offene kritische/hohe Risiken geprüft | `make threat-model-check` (noch nicht implementiert) |
-| Geplante Security-Negativtests | AuthZ, Regelpaket-Tampering, Replay, Redaction, Ressourcenlimits, SoD | `make security-negative-test` (noch nicht implementiert) |
+| Modell-/Referenzchecker | Alle DFDs/Trust Boundaries/Threats referenziert, Pflichtfelder ausgefüllt, offene kritische/hohe Risiken geprüft | `make threat-model-check` |
+| Security-Negativtests | AuthZ, Regelpaket-Tampering, Replay, Redaction, Ressourcenlimits, SoD | `make security-negative-test` |
+
+Fixture- und Report-Verträge, Runtime-Matrix, Gate-Stufen, Exit-Codes und Risikoakzeptanz der Targets legen [`SPEC-051`](../../../spec/spezifikation.md#spec-051--gemeinsamer-security-fixture-vertrag) bis [`SPEC-058`](../../../spec/spezifikation.md#spec-058--abnahmekriterien-und-review-grenzen) fest.
 
 ## Re-Evaluierungs-Trigger
 
@@ -49,8 +51,5 @@ Neue privilegierte Regeloperation, neue Trust Boundary, Änderung des Mandantenm
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-20 | Proposed; keine formale Freigabe | Lastenheft v0.4.0 |
-
-## Verifikationsergänzung (2026-11-20)
-
-`SPEC-051` bis `SPEC-058` definieren Fixture-/Report-Verträge, Runtime-Matrix, CI-Stufen, Exit-Codes und Risikoakzeptanz. ADR bleibt **Proposed**. Die Make-Targets sind weiterhin nicht implementiert.
+| 2026-11-20 | Proposed | — |
+| 2026-11-20 | Fixture-/Report-Verträge, Runtime-Matrix, CI-Stufen, Exit-Codes und Risikoakzeptanz der Security-Gates durch [`SPEC-051`](../../../spec/spezifikation.md#spec-051--gemeinsamer-security-fixture-vertrag) bis [`SPEC-058`](../../../spec/spezifikation.md#spec-058--abnahmekriterien-und-review-grenzen) festgelegt | — |

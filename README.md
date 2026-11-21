@@ -1,44 +1,65 @@
-# <Projektname>
+# Open IAM
 
-**Rolle:** Rang 6 der Source Precedence — verweist auf die kanonischen
-Quellen, dupliziert sie nicht. Regeln: Baseline-Regelwerk
-`modul-02-harness-bootstrap.md` §Ziel-Form: Projekt-README.
+## Was ist Open IAM?
 
-## Was ist <Projektname>?
-
-
-
-<…>
+Open IAM ist als quelloffenes IAM-/IGA-Library-Framework für Kotlin- und
+Java-Anwendungen geplant. Es baut auf einem deploymentunabhängigen
+Kotlin/JVM-Business-Logic-Framework auf, das Objektmodell, Identitätslebenszyklus,
+Governance, ereignisgesteuerte Prozesse, Berechnungen und Provisionierung
+abdeckt. Kundenspezifische Fachlogik ist ausschließlich deklarativ
+anpassbar. Den Umfang und seine Grenzen legt das
+[Lastenheft](spec/lastenheft.md) fest (§1 Zweck und Geltungsbereich).
 
 ## Was kann ich heute tun?
 
-Regeln dieser Sektion: ehrlicher Ist-Stand — was **jetzt** läuft, nicht was
-geplant ist. Keine Erfolgsmeldung ohne lauffähigen Beleg.
+Das Repo enthält die Spezifikation und den Harness, noch keinen Code.
 
+- `make gates` prüft die vendored Baseline und die Referenzen in der Dokumentation (`make docs-check`).
+- `make help` listet alle Targets.
+- `make hooks-install` aktiviert den `commit-msg`-Hook, der in jeder Commit-Message eine Kennung verlangt.
+- Voraussetzung sind Docker und GNU `make`, dazu `bash` und `git`.
 
+## Warum Open IAM?
 
-- <z. B. `make gates` läuft grün>
-- <z. B. Befehl X liefert Y>
-
-## Warum <Projektname>?
-
-
-
-<…>
+Eine IAM-/IGA-Lösung soll sich in eine bestehende Anwendung einbetten lassen,
+statt einen eigenen Server vorauszusetzen. Dieselbe fachliche Engine läuft als
+modularer Monolith (Embedded) oder als Microservices (Distributed); Keycloak,
+Kafka, Kubernetes und Spring sind keine Pflichtbestandteile.
 
 ## Kerngedanke
 
+Open IAM besteht aus Libraries, nicht aus einem Server. Die Hostanwendung
+bindet die Module ein und bestimmt Bootstrap, Lebenszyklus,
+Transaktionsgrenzen und Dependency Injection selbst; für den Einstieg ist
+kein Netzwerkzugriff nötig. Es gibt zwei Library-Familien:
 
+- **BLF (`blf-*`):** Das Business-Logic-Framework ist ein generischer,
+  IAM-unabhängiger Kotlin/JVM-Kern für Objekt- und Regelmodell,
+  Berechnung, Prozesse, Katalog und Sicherheitskontext. Kunden passen das
+  Verhalten deklarativ über Metadaten und Regeln an, nicht über
+  ausführbaren Code.
+- **Open IAM (`open-iam-*`):** Die IAM-/IGA-Libraries für Identität, Zugriff,
+  Governance und Provisionierung setzen auf den generischen BLF-Ports auf.
+  Die Abhängigkeit läuft nur von Open IAM zu BLF, nie zurück.
 
-<…>
+Beide Familien teilen drei Prinzipien:
+
+- **Eine Engine, zwei Betriebsarten:** Embedded (modularer Monolith) und
+  Distributed (Microservices) komponieren dieselbe fachliche Engine. Die
+  Betriebsart ändert die Komposition, nicht die Geschäftsregeln.
+- **Ports und Adapter:** Persistenz, Messaging, Authentisierung (OIDC) und
+  Provisionierungsziele wie Keycloak sind optionale, austauschbare Adapter
+  hinter versionierten Ports.
+- **Einzeln nutzbar:** Wer nur einen Teil braucht, bindet nur diese Module
+  ein; ein BOM hält die Versionen je Familie konsistent.
+
+Die Modulschnitte sind ein Vorschlag, die endgültige Aufteilung ist offen
+(siehe [`spec/spezifikation.md`](spec/spezifikation.md)). Die Struktur zeigt
+[`spec/architecture.md`](spec/architecture.md).
 
 ## Was macht es vertrauenswürdig?
 
-
-
 - **Prozess:** [`AGENTS.md`](AGENTS.md) (Hard Rules), [`harness/README.md`](harness/README.md) (Source Precedence, Gates).
-- **Verträge:** [`spec/lastenheft.md`](spec/lastenheft.md) (`LH-*`-IDs mit Akzeptanzkriterien).
-- **Gates:** <welche Sensors laufen — nur existierende nennen; halluzinierte
-  Gates sind die häufigste Form von Harness-Lüge, Baseline-Regelwerk
-  `modul-13-quality-gates.md`>.
-- **Auditierbarkeit:** Entscheidungen in `docs/plan/adr/`, Planung in `docs/plan/planning/`.
+- **Verträge:** [`spec/lastenheft.md`](spec/lastenheft.md) (`LH-*`-IDs mit Akzeptanzkriterien), [`spec/spezifikation.md`](spec/spezifikation.md) (`SPEC-*`), [`spec/architecture.md`](spec/architecture.md) (`ARC-*`).
+- **Gates:** `make baseline-verify` und `make docs-check`, beide in `make gates`; weitere Gates stehen in [`harness/README.md`](harness/README.md) §Sensors.
+- **Auditierbarkeit:** Entscheidungen in [`docs/plan/adr/`](docs/plan/adr/), Planung in [`docs/plan/planning/`](docs/plan/planning/).

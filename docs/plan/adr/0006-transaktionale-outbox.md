@@ -6,9 +6,9 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [Lastenheft](../../../spec/lastenheft.md)
+**Bezug:** [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)
 
-**Schärft:** [Architektur](../../../spec/architecture.md) — ARC-002, ARC-009; [Spezifikation](../../../spec/spezifikation.md)
+**Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-02.a`](../../../spec/spezifikation.md#lh-fa-02a--objektänderung), [`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith), [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)
 
 ## Kontext
 
@@ -36,8 +36,14 @@ Wir wählen **Objektänderung und Outbox in einer lokalen Transaktion**.
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Geplanter Architektur-/Integrationstest | Crash nach Commit verliert kein Event | `make arch-check` (noch nicht implementiert) |
+| Embedded-Smoke | Crash nach Commit verliert kein Event | `make embedded-smoke` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn ein vertikaler Proof of Concept die gewählte Grenze oder Sicherheitsannahme widerlegt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-10-23 | Proposed | — |

@@ -6,11 +6,9 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [Lastenheft](../../../spec/lastenheft.md)
+**Bezug:** [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz), [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--randbedingung)
 
-**Schärft:** [Architektur](../../../spec/architecture.md) — ARC-019, ARC-023; [Spezifikation](../../../spec/spezifikation.md)
-
-
+**Schärft:** [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-023`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog), [`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket), [`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace), [`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)
 
 ## Kontext
 
@@ -38,7 +36,9 @@ Logisch autoritativer, versionierter Katalog und eine gemeinsame deklarative Eng
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Geplanter Konformitäts-/Architekturtest | Keine ausführbare Kundenlogik, Snapshot-Pinning, keine kundenspezifischen Decisions in Adaptern. | `make arch-check` / `make conformance-check` (noch nicht implementiert) |
+| Regelpaket-Prüfung | Keine ausführbare Kundenlogik; veröffentlichte Snapshots sind unveränderlich. | `make rule-package-check` |
+| Architekturtest | Keine kundenspezifischen Decisions in Adaptern. | `make architecture-check` |
+| E2E-Szenario | Snapshot-Pinning: Ein laufender Request bleibt an die Version bei Start gebunden. | `make e2e-embedded` / `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -48,4 +48,4 @@ Wenn eine Regel nicht zentral erklärt oder über die Abhängigkeitsanalyse gefu
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-20 | Proposed (Entwurf, keine externe Freigabe) | Lastenheft v0.3.1 |
+| 2026-11-20 | Proposed | — |

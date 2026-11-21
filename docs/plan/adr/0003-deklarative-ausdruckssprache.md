@@ -6,9 +6,9 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [Lastenheft](../../../spec/lastenheft.md)
+**Bezug:** [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dbqueue), [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)
 
-**Schärft:** [Architektur](../../../spec/architecture.md) — ARC-003; [Spezifikation](../../../spec/spezifikation.md)
+**Schärft:** [`ARC-003`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-011`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder), [`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
 
 ## Kontext
 
@@ -36,8 +36,14 @@ Wir wählen **Typisierte, beschränkte DSL mit Positivliste ohne Kunden-Code**.
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Geplanter Architektur-/Integrationstest | Ungültige oder zyklische Ausdrücke werden vor Publish abgelehnt | `make arch-check` (noch nicht implementiert) |
+| Regelpaket-Prüfung | Ungültige oder zyklische Ausdrücke werden vor Publish abgelehnt | `make rule-package-check` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn ein vertikaler Proof of Concept die gewählte Grenze oder Sicherheitsannahme widerlegt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-10-23 | Proposed | — |

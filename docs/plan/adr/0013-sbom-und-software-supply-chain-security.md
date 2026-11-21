@@ -6,15 +6,15 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [Lastenheft](../../../spec/lastenheft.md) — [LH-FA-18](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release)–19, [LH-QA-17](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit)–18
+**Bezug:** [`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release), [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft), [`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit), [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin), [`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--randbedingung)
 
-**Schärft:** [Architektur](../../../spec/architecture.md) — ARC-030–032; [Spezifikation](../../../spec/spezifikation.md) — SPEC-067–074, SPEC-115–116
+**Schärft:** [`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-031`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-18.a`](../../../spec/spezifikation.md#lh-fa-18a--sbom-release-vertrag), [`LH-FA-19.a`](../../../spec/spezifikation.md#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung) bis [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht), [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister), [`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)
 
 ## Kontext
 
 Ein Maven BOM koordiniert Versionen, dokumentiert aber weder die tatsächlich aufgelösten transitiven Abhängigkeiten eines Builds noch deren Herkunft. Framework-JARs und optionale Adapter werden unabhängig konsumiert. Release-Artefakte benötigen nachprüfbare SBOMs und Supply-Chain-Nachweise.
 
-## Entscheidung (Vorschlag, nicht freigegeben)
+## Entscheidung
 
 1. **CycloneDX JSON** ist das primäre SBOM-Format; Schema-Version wird in der Release-Policy gepinnt. SPDX ist optional.
 2. **Jedes veröffentlichte JAR** erhält eine artefaktbezogene SBOM; zusätzlich entsteht eine aggregierte Framework-Release-SBOM. Ein BOM-POM erhält einen passenden Metadaten-/SBOM-Nachweis, kein künstliches JAR.
@@ -40,13 +40,13 @@ Ein Maven BOM koordiniert Versionen, dokumentiert aber weder die tatsächlich au
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Geplantes Gate | Nachweis | Target |
+| Gate | Nachweis | Make-Target |
 |---|---|---|
 | SBOM-Vollständigkeit | Schema, Manifest, Dependency-Graph, Digest-Zuordnung | `make sbom-check` |
 | Supply Chain | Advisories, Lizenzen, Ausnahmegültigkeit, Attestation | `make supply-chain-check` |
-| Veröffentlichung | Gate-Nachweise vollständig und unverändert | `make publication-check` |
+| Veröffentlichung | Pflichtchecks tatsächlich ausgeführt und für denselben Commit/Release-Kandidaten gültig; fehlende oder übersprungene Pflichtchecks blockieren den Release | `make publication-check` |
 
-**Die Targets sind spezifiziert, nicht implementiert oder ausgeführt.**
+Exit-Codes legen [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) (`make sbom-check`, `make supply-chain-check`) und [`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates) (`make publication-check`) fest.
 
 ## Re-Evaluierungs-Trigger
 
@@ -56,4 +56,4 @@ Neue Artefaktklassen (Container/Native), SBOM-Standardwechsel, neue Signatur-/Pr
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-20 | Proposed; keine formale Freigabe | Lastenheft v0.6.0 |
+| 2026-11-20 | Proposed | — |

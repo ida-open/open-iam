@@ -6,9 +6,9 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [Lastenheft](../../../spec/lastenheft.md)
+**Bezug:** [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz), [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--randbedingung)
 
-**Schärft:** [Architektur](../../../spec/architecture.md) — ARC-012; [Spezifikation](../../../spec/spezifikation.md)
+**Schärft:** [`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-015`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)
 
 ## Kontext
 
@@ -36,8 +36,14 @@ Wir wählen **OTLP-Telemetrie ausschließlich an OTel Collector; Audit separat**
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Geplanter Architektur-/Integrationstest | Kein direkter Vendor-Exporter in Services | `make arch-check` (noch nicht implementiert) |
+| Architekturtest | Kein direkter Vendor-Exporter in Services | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn ein vertikaler Proof of Concept die gewählte Grenze oder Sicherheitsannahme widerlegt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-10-23 | Proposed | — |

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Alle ADRs sind **Proposed**; ADR-0004 bleibt unbesetzt.
+ADR-0004 bleibt unbesetzt.
 
 - [0001-hexagonale-kotlin-module](./0001-hexagonale-kotlin-module.md) — Proposed
 - [0002-metadatengetriebenes-objektmodell](./0002-metadatengetriebenes-objektmodell.md) — Proposed
@@ -18,5 +18,3 @@ Alle ADRs sind **Proposed**; ADR-0004 bleibt unbesetzt.
 - [0015-end-to-end-teststrategie-und-runtime-paritaet](./0015-end-to-end-teststrategie-und-runtime-paritaet.md) — Proposed
 - [0016-identity-provider-und-provisioning-connector-integration](./0016-identity-provider-und-provisioning-connector-integration.md) — Proposed
 - [0017-open-iam-library-first](./0017-open-iam-library-first.md) — Proposed
-
-**Aktueller Stand:** 16 ADRs, alle Proposed.
