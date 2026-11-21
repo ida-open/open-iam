@@ -429,7 +429,7 @@ Technische Ausführung von [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale
 
 ### SPEC-091 — Inbound OIDC-Vertrauensgrenze
 
-Nur validierte Access Tokens dürfen einen `SecurityContext` erzeugen: Discovery/JWKS über zugelassene Issuer, kryptographische Signatur mit Algorithmus-Allowlist, `iss`, `aud`, `exp`, `nbf`, sichere Key-Rotation und definierte Clock-Skew-Policy. Keine Akzeptanz von `alg=none`, ungeprüften Claims oder ID-Tokens als API-Bearer. Fehlende oder unpassende Claims blockieren vor fachlicher Mutation.
+Nur validierte Access Tokens dürfen einen `SecurityContext` erzeugen: Discovery/JWKS über zugelassene Issuer, kryptographische Signatur mit Algorithmus-Allowlist, `iss`, `aud`, `exp`, `nbf`, sichere Key-Rotation und definierte Clock-Skew-Policy. Keine Akzeptanz von `alg=none`, ungeprüften Claims oder ID-Tokens als API-Bearer. Fehlende oder unpassende Claims blockieren vor fachlicher Mutation. Browser-Clients nutzen Authorization Code mit PKCE; Service-Clients nutzen Client Credentials nur nach ausdrücklicher Policy. Zugelassene Issuer und Endpunkte sind fest konfiguriert.
 
 ### SPEC-092 — Providerneutraler SecurityContext
 
@@ -437,15 +437,15 @@ Der Adapter liefert `principalId`, `issuer`, optionalen expliziten `tenantScope`
 
 ### SPEC-093 — Provisioning Port und Mapping
 
-Ein generischer `ProvisioningTarget` unterstützt `readState(target)` und `apply(command)` mit typisierten, versionierten Commands/Results. Der IAM-Keycloak-Adapter mappt fachliche Entitlements explizit auf Realm-/Clientrollen und Gruppen. Mapping ist versioniert, validiert und außerhalb der Connector-Implementierung gepflegt. Kein beliebiges Kundenscripting.
+Ein generischer `ProvisioningTarget` unterstützt `readState(target)` und `apply(command)` mit typisierten, versionierten Commands/Results. Der IAM-Keycloak-Adapter mappt fachliche Entitlements explizit auf Realm-/Clientrollen und Gruppen. Mapping ist versioniert, validiert und außerhalb der Connector-Implementierung gepflegt. Kein beliebiges Kundenscripting. Der Port-Vertrag ist `readState(target: TargetRef): TargetState` und `apply(command: ProvisioningCommand): ProvisioningResult`. Ein Zielsystemkonto trägt eine eigene, korrelierte Identität mit expliziter Realm- und Client-Referenz; Änderungen der freigegebenen Mappingdefinitionen sind auditiert.
 
 ### SPEC-094 — Outbox, Wiederholung und Konvergenz
 
-Mutation, Audit, Auftrag und Outbox müssen lokal atomar committen. Keycloak-API-Aufrufe finden erst danach statt. At-least-once-Verarbeitung, stabile Command-IDs, begrenzte Retries/Backoff, Rate-Limit-Behandlung, Read-after-write, Reconciliation und Quarantäne für permanente Fehler. Nach unbekanntem API-Ausgang zuerst Istzustand lesen; HTTP-2xx allein genügt nicht als fachlicher Erfolg.
+Mutation, Audit, Auftrag und Outbox müssen lokal atomar committen. Keycloak-API-Aufrufe finden erst danach statt. At-least-once-Verarbeitung, stabile Command-IDs, begrenzte Retries/Backoff, Rate-Limit-Behandlung, Read-after-write, Reconciliation und Quarantäne für permanente Fehler. Nach unbekanntem API-Ausgang zuerst Istzustand lesen; HTTP-2xx allein genügt nicht als fachlicher Erfolg. `apply` ist nicht garantiert genau einmal wirksam: Fachliche Idempotenz entsteht aus stabilen Command-IDs, Zustandsermittlung und deterministischer Konvergenz. Zwischen der BLF-Datenbank und Keycloak gibt es keine globale Transaktion.
 
 ### SPEC-095 — Berechtigungs- und Mandantengrenzen
 
-Separate minimal privilegierte technische Identitäten für Provisionierung; TLS, Secret-Management und sichere Endpunktkonfiguration. Realm-/Mandantenmapping ist explizit, nicht aus Hostnamen oder Tokenclaims stillschweigend abzuleiten. Bei fehlender Mappingentscheidung fail-closed. Das noch offene Mandantenmodell bleibt ein offener Architekturentscheid.
+Separate minimal privilegierte technische Identitäten für Provisionierung; TLS, Secret-Management und sichere Endpunktkonfiguration. Realm-/Mandantenmapping ist explizit, nicht aus Hostnamen oder Tokenclaims stillschweigend abzuleiten. Bei fehlender Mappingentscheidung fail-closed. Das noch offene Mandantenmodell bleibt ein offener Architekturentscheid. Ein Realm ist nicht automatisch ein Mandant.
 
 ### SPEC-096 — Authentisierungs- und Connector-Negativtests
 
@@ -459,6 +459,8 @@ Host-spezifische Keycloak-E2E verwenden echte, isolierte Keycloak-Testinstanz un
 
 `make oidc-security-check` und `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed`, `make keycloak-e2e-report` sind geplante Host-/Adapter-Gates, nicht existierende Kommandos. Exit 0 ausschließlich bei vollständigen PASS-Nachweisen, 1 bei Assertion-Fehler, 2 bei Infrastruktur/fehlenden Belegen; jede andere Rückgabe blockiert. Die Keycloak-Host-Gates ergänzen BLF-Conformance und Framework-E2E, ersetzen sie nicht. Tool-/Versions-/Realm-Policy und Eigentümer sind vor Aktivierung festzulegen.
 
+
+**Offen (§10):** unterstützte Keycloak-Versionen, OIDC-Clientbibliothek, Credential-Verfahren, Rollen-/Scope-Matrix, Realm-/Mandantenmodell, Provisionierungsumfang, Drift-Policy, Event-Schnittstelle, SLO- und Timeout-Budgets und Verantwortliche.
 
 ## 11. Open IAM Library-First — SPEC-099 bis SPEC-106
 
@@ -762,3 +764,4 @@ Die Komponenten Metadata, Object, Calculation, Process, Provisioning und Policy 
 | 2026-11-21 | SPEC-107–118: Modulmatrix, Publikationsinvarianten, SOLID-Regelmatrix, Threat-Register, Supply-Chain-Orakel und Keycloak-E2E-Szenarien in die Spezifikation übernommen; SPEC-119: Resilienz- und Zustandsfestlegungen |
 | 2026-11-21 | SPEC-120–122: Fehlercodes zu den Negative-Kriterien, geschlossene Mengen und Ergebnisstatus, logische Komponenten |
 | 2026-11-21 | SPEC-050 und SPEC-059–082 in die Abschnitte der Gates verschoben; Kernmetriken auf das Präfix `blf.` umgestellt |
+| 2026-11-21 | SPEC-091, SPEC-093–095: PKCE und Client-Credentials-Policy, Port-Signatur, Idempotenz ohne globale Transaktion, Realm ist nicht Mandant; offene Entscheidungen der Keycloak-Integration |
