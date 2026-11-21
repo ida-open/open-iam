@@ -1,6 +1,6 @@
 # Lastenheft — Metadata-driven IAM/IGA
 
-**Version:** 0.10.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.10.2 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-21
 
@@ -601,7 +601,7 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung; seine
 
 - **Art:** technisch
 - **Vorgabe:** Authentisierung erfolgt über OpenID Connect (OIDC) (LH-FA-24); Keycloak ist optionales Provisionierungsziel (LH-FA-25), kein Pflicht-IdP. Die unterstützte Keycloak-Version ist offen und als offene Entscheidung ausgewiesen (§1).
-- **Nachweis:** Integrations-E2E gegen eine reale Keycloak-Testinstanz (LH-QA-24); nach der Entscheidung wird die geprüfte Keycloak-Version im Nachweis benannt.
+- **Nachweis:** Integrations-E2E gegen eine reale Keycloak-Testinstanz (LH-QA-24).
 
 ## 5. Globale Out-of-Scope-Punkte
 
@@ -649,3 +649,4 @@ Da der Dokumentstatus **Draft** ist, handelt es sich um eine überarbeitete Entw
 | 0.9.0 | 2026-11-20 | OIDC-Sicherheitskontext und Keycloak-Provisionierungsintegration (LH-FA-24–25, LH-QA-23–24) | — |
 | 0.10.0 | 2026-11-20 | Open IAM Library-First als primäres Produkt und optionale Serveradapter (LH-FA-26–27, LH-QA-25–26) | — |
 | 0.10.1 | 2026-11-21 | Entwurfsüberarbeitung: Versionszeile am Entwurfsstatus ausgerichtet (die Zeile 0.10.0 trug zuvor die Nummer 1.0.0); Anforderungen vor die Historie geordnet; technische Festlegungen verhaltensbeschreibend gefasst; LH-FA-20 bis 27 und LH-QA-23 bis 26 in Ziel-Form; offene Entscheidungen und „Schwellwert offen“ ausgewiesen; LH-RB-06 und LH-RB-07 ergänzt, LH-RB-05 zurückgezogen (Inhalt in den offenen Entscheidungen); Draft-Änderung ohne Change Request: LH-FA-02 um das Kriterium „autoritativer Writer“ und LH-FA-23 um die Release-Sperre bei offenem Mandantenmodell ergänzt | — |
+| 0.10.2 | 2026-11-21 | LH-RB-07: Nachweis auf die Integrations-E2E begrenzt (Keycloak-Version als Berichtsinhalt entfällt) | — |
