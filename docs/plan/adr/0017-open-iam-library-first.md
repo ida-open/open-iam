@@ -4,6 +4,8 @@
 
 **Datum:** 2026-11-20
 
+**Autor:** Architekturentwurf
+
 **Bezug:** [`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries), [`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter), [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung), [`LH-QA-26`](../../../spec/lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität), [ADR-0007](./0007-deploymentunabhängige-runtime.md), [ADR-0008](./0008-generischer-framework-kern.md), [ADR-0012](./0012-maven-modularisierung-bom-versionierung.md), [ADR-0015](./0015-end-to-end-teststrategie-und-runtime-paritaet.md), [ADR-0016](./0016-identity-provider-und-provisioning-connector-integration.md)
 
 **Schärft:** [`ARC-045`](../../../spec/architecture.md#arc-045--produkt--und-modulgrenze), [`ARC-046`](../../../spec/architecture.md#arc-046--host-owned-embedded-composition), [`ARC-047`](../../../spec/architecture.md#arc-047--server-und-distributed-als-adapter), [`ARC-048`](../../../spec/architecture.md#arc-048--publikations--und-testgrenze), [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag) bis [`SPEC-106`](../../../spec/spezifikation.md#spec-106--dependency--sbom--und-security-gates), [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)

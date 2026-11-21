@@ -6,46 +6,54 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz), [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--randbedingung)
+**Bezug:** [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz), [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--randbedingung), [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime)
 
 **Schärft:** [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-023`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog), [`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket), [`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace), [`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)
 
 ## Kontext
 
-Fachliche Logik darf nicht über Connectoren, externe Services und Prozessdefinitionen verteilt werden. Zugleich darf ein zentraler Netzwerkdienst kein Monolith-Zwang sein.
+[`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) verlangt, dass sämtliche kundenspezifischen Geschäftsentscheidungen ausschließlich über einen logisch zentralen, versionierten und deklarativen Regelkatalog definiert werden; Connectoren und technische Adapter enthalten keine eigenen kundenspezifischen Entscheidungen, und der Katalog ermöglicht Abhängigkeitsanalyse, Simulation und Erklärung in beiden Betriebsmodellen. „Zentral“ bezeichnet dabei die autoritative Definition und Veröffentlichung, nicht einen verpflichtenden Netzwerkdienst, und eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden, auch wenn währenddessen eine neue Version veröffentlicht wird. [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) verlangt, dass jede kundenspezifische Entscheidung auf eine veröffentlichte Regeldefinition und Version zurückführbar ist, Änderungen vor der Aktivierung validier- und simulierbar sind und Connectoren Entscheidungen nur ausführen. Beide Runtimes müssen dieselben Entscheidungen treffen ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime)), und der Kern darf keinen Netzwerkdienst voraussetzen ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)); der Katalog definiert und veröffentlicht deshalb zentral, die Auswertung muss aber dort laufen können, wo die Mutation stattfindet ([`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht): Ports und Snapshots, kein verpflichtender zentraler Remote-Service). Fachliche Regeln bleiben nach [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--randbedingung) deklarativ und zentral katalogisiert.
 
 ## Entscheidung
 
-Logisch autoritativer, versionierter Katalog und eine gemeinsame deklarative Engine. Auswertungen pinnen unveränderliche Snapshots. Technische Adapter führen Entscheidungen aus, implementieren sie nicht.
+Wir wählen **einen logisch zentralen, versionierten Katalog mit unveränderlichen Regelpaket-Snapshots, die eine gemeinsame Engine lokal auswertet**.
+
+Der Katalog ist die einzige autoritative Quelle kundenspezifischer Entscheidungen. Ein Entwurf wird typgeprüft, auf Zyklen und unerlaubte Operationen geprüft und als unveränderliche Paketversion atomar veröffentlicht ([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog), [`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket)). Jede Auswertung pinnt genau eine veröffentlichte Version; fehlt sie lokal, bricht die Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` ab, und es gibt keinen stillen Wechsel auf die neueste Version ([`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)). Embedded und Distributed Runtime werten denselben Snapshot lokal mit derselben Engine aus; ein zentraler Remote-Regeldienst ist keine Voraussetzung. Entscheidungen tragen `rulePackageVersion` und `decisionId` ([`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)), Simulation ist read-only. Adapter und Connectoren setzen Entscheidungen um und treffen keine ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)). Freigabe und Integritätsnachweis der Pakete regelt [ADR-0011](./0011-threat-modeling-und-security-architecture.md), die Ausdruckssprache der Regeln [ADR-0003](./0003-deklarative-ausdruckssprache.md).
 
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Logik in Services | Lokale Freiheit | Drift und geringe Nachvollziehbarkeit |
-| B — Zentraler Remote-Regeldienst | Ein Ausführungspunkt | Verfügbarkeit und Latenz als Engpass |
-| **C — Logisch zentral, lokal auswertbar** | Eine Semantik und kein Netzwerkzwang | Snapshot-Distribution und Governance nötig |
+| A — Regeln dezentral in den Services und Connectoren | Teams ändern Regeln im eigenen Release-Rhythmus; weder Snapshot-Verteilung noch zentrale Governance sind nötig | [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) schließt kundenspezifische Entscheidungen in Connectoren und Adaptern aus; Abhängigkeitsanalyse, Simulation und Erklärung über Servicegrenzen hinweg wären nicht möglich, und eine Entscheidung ließe sich nicht auf eine veröffentlichte Regelversion zurückführen ([`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) |
+| B — Regeln im Code oder im Deployment der Host-Anwendung (Kotlin-Regelcode, Konfigurationsdateien im Release) | Der Compiler und das Code-Review prüfen die Regeln; kein Katalog mit eigenem Publish-Prozess | Jede Regeländerung braucht Build und Deployment, obwohl Kundenadministratoren Regeln ohne Programmierung pflegen sollen ([Stakeholder](../../../spec/lastenheft.md#2-stakeholder)); Regeln als Kotlin-Code wären kundenseitig ausführbarer Code, den [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausschließt, und eine Simulation vor der Aktivierung ([`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) hätte keinen eigenen Aktivierungsschritt, an dem sie ansetzt |
+| C — Externe Registry, die Regeln zur Auswertungszeit abruft, ohne Snapshot-Pinning | Eine Änderung wirkt sofort bei allen Auswertern; es gibt keinen lokalen Snapshot-Bestand und keine Verteilung | Eine laufende Auswertung könnte die Regelversion wechseln, was die Boundary von [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ausschließt; die Erreichbarkeit der Registry würde zur Bedingung jeder Auswertung, und die Embedded Runtime bräuchte einen Netzwerkdienst ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)); ohne gepinnte Version ließe sich eine Entscheidung nicht reproduzieren |
+| **D — Zentraler Katalog mit lokalen Snapshots** | Eine autoritative Definition, aber lokale Auswertung: dieselbe Regelversion bleibt in beiden Runtimes reproduzierbar, die Auswertung hängt nicht an der Erreichbarkeit des Katalogs, und Simulation und Abhängigkeitsanalyse laufen auf Paketebene, ohne produktive Daten zu ändern | Snapshots müssen jeden Auswerter erreichen, und ein Auswerter ohne den gepinnten Snapshot lehnt die Mutation ab, statt eine andere Version zu nehmen; mehrere Paketversionen koexistieren, solange Auswertungen sie gepinnt haben, und Regelabhängigkeiten sowie die Freigabe machen Änderungen aufwendiger als eine lokale Anpassung |
 
 ## Konsequenzen
 
-- Positiv: Impact-Analyse und reproduzierbare Entscheidungen.
-- Negativ: Versionierung und Regelabhängigkeiten werden anspruchsvoller.
-- Folgepflicht: Simulation, Trace, Snapshot-Pinning, Review-Gate.
+- Positiv: Jede Entscheidung ist über `rulePackageVersion` und `decisionId` auf Regeldefinition und Version zurückführbar; die Wirkung einer Regeländerung zeigen Abhängigkeitsgraph und Simulation vor der Aktivierung.
+- Positiv: Der Katalog ist keine Laufzeitabhängigkeit der Auswertung: Eine Embedded-Host-Anwendung lädt freigegebene Snapshots lokal, ohne Netzwerkdienst.
+- Negativ: Was die Positivlisten ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) nicht ausdrücken, darf auch kein Connector ersatzweise entscheiden; eine Fachanforderung außerhalb des Ausdrucksumfangs verlangt eine Erweiterung der Engine mit Review und Threat-Model-Neubewertung ([ADR-0003](./0003-deklarative-ausdruckssprache.md)).
+- Negativ: Die Kontrolle gegen Geschäftslogik in Adaptern ist nur zum Teil automatisierbar; Import- und Architekturprüfung werden durch fachliche Code-Reviews ergänzt ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
+- Negativ: Eine Veröffentlichung wirkt nur für neue Auswertungen; laufende behalten ihre Version, und fehlt ein Snapshot lokal, entsteht ein Fehler statt eines Ersatzergebnisses.
+- Folgepflicht: Die Erklärung einer Entscheidung enthält keine geheimen Attribute ([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog), [`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Regelpaket-Prüfung | Keine ausführbare Kundenlogik; veröffentlichte Snapshots sind unveränderlich. | `make rule-package-check` |
-| Architekturtest | Keine kundenspezifischen Decisions in Adaptern. | `make architecture-check` |
-| E2E-Szenario | Snapshot-Pinning: Ein laufender Request bleibt an die Version bei Start gebunden. | `make e2e-embedded` / `make e2e-distributed` |
+| Regelpaket-Prüfung | Typsicherheit, Zyklusfreiheit, erlaubte Operationen, unveränderliche Snapshots und Simulation ohne Persistenz ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
+| Architekturtest | Die Fixture `ARCH-NEG-07` (kundenspezifische Entscheidung im Connector) schlägt an ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-111`](../../../spec/spezifikation.md#spec-111--solid-regelmatrix) `SOLID-OCP-01`) | `make architecture-check` |
+| E2E | `E2E-008`: Ein Snapshot-Wechsel während einer Auswertung lässt den laufenden Request an die alte Version gebunden ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E | `E2E-002`: Eine Attributänderung führt zu deterministischer Neuberechnung und einem Decision Trace ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 
-Wenn eine Regel nicht zentral erklärt oder über die Abhängigkeitsanalyse gefunden werden kann.
+Erneut prüfen, wenn `E2E-008` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) meldet, dass ein laufender Request nach einem Snapshot-Wechsel nicht an die Version bei seinem Start gebunden blieb, oder wenn die Festlegung der Positivlisten für Step-Typen, Ausdrucksfunktionen, Regeloperatoren und Paketoperationen ([Offene Entscheidungen](../../../spec/lastenheft.md#offene-entscheidungen), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) eine fachliche Anforderung zeigt, die sich im Katalog nicht ausdrücken lässt und deshalb in einem Adapter entschieden würde.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
+| 2026-11-21 | Kontext, Alternativen, Konsequenzen und Re-Evaluierungs-Trigger ausgearbeitet | — |

@@ -103,7 +103,7 @@ Jeder Port erhält einen Contract mit Vorbedingungen, Nachbedingungen, Fehlercod
 `UnitOfWork.execute(command, expectedVersion, operation)` führt Schema-/Policy-/Regelprüfung und Objekt-/Relationsmutation, fachlichen Audit, Outbox-Append und die Anlage der Recalculation-Aufträge (SPEC-004) atomar aus. Adapter müssen Rollback aller Teile garantieren; `OutboxPublisher` versendet erst nach Commit und darf Duplikate erzeugen. Ein fehlgeschlagener Commit erzeugt keinen bestätigten Event.
 
 ### SPEC-027 — Regelpaket
-`RulePackage { packageId, version, schemaRefs, rules, dependencyGraph, digest, status }`; `status = DRAFT | PUBLISHED | RETIRED`. Veröffentlichte Pakete sind unveränderlich. Auswertung pinnt genau eine veröffentlichte Version; bei fehlendem Snapshot wird vor fachlicher Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` abgebrochen.
+`RulePackage { packageId, version, schemaRefs, rules, dependencyGraph, digest, status }`; `status = DRAFT | PUBLISHED | RETIRED`. Veröffentlichte Pakete sind unveränderlich. Auswertung pinnt genau eine veröffentlichte Version; bei fehlendem Snapshot wird vor fachlicher Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` abgebrochen. Offen: der Mechanismus, der Snapshots zu Embedded-Hosts und Distributed-Services bringt.
 
 ### SPEC-028 — Konformitätsfixture
 `ConformanceFixture { fixtureId, rulePackageDigest, initialState, commands, expectedDecisions, expectedCanonicalState, timeout }`. Kanonisierung entfernt ausschließlich dokumentierte technische Metadaten; fachliche IDs und Werte bleiben erhalten. Gleichheit wird erst nach nachgewiesener Abarbeitung aller abhängigen Aufträge geprüft.
@@ -241,7 +241,7 @@ Geplante Targets: `make module-boundary-check`, `make bom-check`, `make api-comp
 
 ### SPEC-066 — Negative Publikationsfixtures
 
-Die Prüfsuite enthält mindestens: (P-01) absichtlich fehlender BOM-Eintrag, (P-02) BOM referenziert nicht veröffentlichtes JAR, (P-03) Modulzyklus, (P-04) verbotene Spring-/Kafka-Abhängigkeit im Kern, (P-05) unbeabsichtigter API-Bruch, (P-06) abweichende Engine-Version zwischen Runtimes, (P-07) überschreibbarer Release und (P-08) fehlerhafte transitive POM-Auflösung. Jedes Fixture muss das zugehörige Gate erwartungsgemäß scheitern lassen; ein nicht ausgeführtes Fixture ist kein PASS.
+Die Prüfsuite enthält mindestens: (P-01) absichtlich fehlender BOM-Eintrag, (P-02) BOM referenziert nicht veröffentlichtes JAR, (P-03) Modulzyklus, (P-04) verbotene Spring-/Kafka-Abhängigkeit im Kern, (P-05) unbeabsichtigter API-Bruch, (P-06) abweichende Engine-Version zwischen Runtimes (geprüft durch `conformance-check`), (P-07) überschreibbarer Release und (P-08) fehlerhafte transitive POM-Auflösung. Jedes Fixture muss das zugehörige Gate erwartungsgemäß scheitern lassen; ein nicht ausgeführtes Fixture ist kein PASS.
 
 ### SPEC-067 — SBOM-Manifest und Artefaktzuordnung
 
@@ -282,11 +282,11 @@ Geplante Targets: `make sbom-check` prüft Schema, Komponenten-/Dependency-Refer
 
 ### SPEC-076 — Modulgraph- und Dependency-Inversion-Check
 
-`architecture-check` prüft alle Gradle-Projektkanten und Bytecode-/Import-Abhängigkeiten. Der fachliche Kern darf nicht von Spring, Kafka, JPA, Kubernetes oder Runtime-Adaptern abhängen; zyklische Gradle-Modulabhängigkeiten sind verboten. Ausnahmen für Drittanbieter dürfen keine fachliche Kernabhängigkeit legitimieren. Fachmodule und Services dürfen keine Abhängigkeit auf Vendor-Exporter oder Anbieter-Clients für Telemetrie tragen; der Export erfolgt ausschließlich über den Observability-Port und den OTLP-Adapter zum Collector ([`LH-RB-03`](lastenheft.md#lh-rb-03--randbedingung)).
+`architecture-check` prüft alle Gradle-Projektkanten und Bytecode-/Import-Abhängigkeiten. Der fachliche Kern darf nicht von Spring, Kafka, JPA, Kubernetes, IAM-Modulen oder Runtime-Adaptern abhängen; zyklische Gradle-Modulabhängigkeiten sind verboten. Ausnahmen für Drittanbieter dürfen keine fachliche Kernabhängigkeit legitimieren. Fachmodule und Services dürfen keine Abhängigkeit auf Vendor-Exporter oder Anbieter-Clients für Telemetrie tragen; der Export erfolgt ausschließlich über den Observability-Port und den OTLP-Adapter zum Collector ([`LH-RB-03`](lastenheft.md#lh-rb-03--randbedingung)).
 
 ### SPEC-077 — SOLID-Heuristik und Review-Record
 
-`solid-check` führt Detekt, Konsist und projektspezifische Architekturregeln aus. `DesignReview { changeId, affectedModules, srpRationale, extensionPoint, portSegregation, dependencyDirection, reviewer, reviewedAt }` wird bei neuen öffentlichen Ports, Modulen oder komplexen Komponenten verpflichtend. Schwellwerte werden versioniert in Toolkonfigurationen festgelegt, nicht hier erfunden.
+`solid-check` führt statische Heuristiken für Komplexität, Größe und Interface-Breite sowie projektspezifische Architekturregeln aus; Kandidaten für die Werkzeuge sind Detekt und Konsist. `DesignReview { changeId, affectedModules, srpRationale, extensionPoint, portSegregation, dependencyDirection, reviewer, reviewedAt }` wird bei neuen öffentlichen Ports, Modulen oder komplexen Komponenten verpflichtend. Schwellwerte werden versioniert in Toolkonfigurationen festgelegt, nicht hier erfunden.
 
 ### SPEC-078 — Port Contract Fixture
 
@@ -302,11 +302,11 @@ Geplante Targets: `make sbom-check` prüft Schema, Komponenten-/Dependency-Refer
 
 ### SPEC-081 — CI-Gates und Reports
 
-`make architecture-check`, `make solid-check`, `make contract-test`, `make api-compatibility-check` liefern deterministische Exit-Codes (0 = bestanden, ungleich 0 = Fehler), JUnit XML sowie maschinenlesbaren JSON-Report mit Regel-/Fixture-ID, betroffener Komponente, Ergebnis und Ausnahme-ID. PR: Architektur, SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht ausführbare Tests dürfen nicht als Erfolg gelten.
+`make architecture-check`, `make solid-check`, `make contract-test`, `make api-compatibility-check` liefern deterministische Exit-Codes (0 = bestanden, ungleich 0 = Fehler), JUnit XML sowie maschinenlesbaren JSON-Report mit Regel-/Fixture-ID, betroffener Komponente, Ergebnis und Ausnahme-ID. PR: Architektur, SOLID und betroffene Contracts; Release: vollständige Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die `exceptionId` der Ausnahme nach SPEC-080. Fehlende Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht ausführbare Tests dürfen nicht als Erfolg gelten.
 
 ### SPEC-082 — Negative Architecture Fixtures
 
-`ARCH-NEG-01` verbotener Spring-Import im Core; `ARCH-NEG-02` zyklische Gradle-Abhängigkeit; `ARCH-NEG-03` Adapter verletzt Port-Fehlervertrag; `ARCH-NEG-04` Adapter erzeugt doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme; `ARCH-NEG-07` kundenspezifische Entscheidung im Connector; `ARCH-NEG-08` Vendor-Exporter-Abhängigkeit in einem Fachmodul oder Service. Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
+`ARCH-NEG-01` verbotener Spring-Import im Core; `ARCH-NEG-02` zyklische Gradle-Abhängigkeit; `ARCH-NEG-03` Adapter verletzt Port-Fehlervertrag; `ARCH-NEG-04` Adapter erzeugt doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme; `ARCH-NEG-07` kundenspezifische Entscheidung im Connector; `ARCH-NEG-08` Vendor-Exporter-Abhängigkeit in einem Fachmodul oder Service; `ARCH-NEG-09` Import eines IAM-Moduls im generischen Kern. Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
 
 ## 8. Security-Gates und Negativtests – verbindlicher Implementierungsvertrag
 
@@ -390,11 +390,11 @@ Ein gemeinsamer Runner lädt **dasselbe** Fixture in `embedded` und `distributed
 | E2E-005 | Crash nach Commit, Wiederanlauf und Replay | Keine verlorene oder doppelte fachliche Wirkung | beide |
 | E2E-006 | Unberechtigter Command | Deny, keine Mutation, keine Outbox, keine Zielwirkung | beide |
 | E2E-007 | Konkurrierende Objektversionen | Konflikt statt stillem Lost Update | beide |
-| E2E-008 | Snapshot-Wechsel während Auswertung | Laufender Request bleibt an alte Version gebunden | beide |
+| E2E-008 | Snapshot-Wechsel während Auswertung; gepinnter Snapshot fehlt lokal | Laufender Request bleibt an alte Version gebunden; fehlt der Snapshot, Abbruch mit `RULE_SNAPSHOT_UNAVAILABLE` vor jeder Mutation | beide |
 | E2E-009 | Audit und Telemetrie | Audit vollständig, keine Secrets in Traces/Logs | beide |
 | E2E-010 | Mandantenübergreifender Zugriff | Isolation gemäß noch festzulegendem Mandantenmodell | beide, bis Entscheidung `BLOCKED` |
 
-Die Szenarien E2E-001 bis E2E-009 sind verbindliche Zielabdeckung. E2E-010 darf ohne Mandantenentscheidung nicht als bestanden gelten. UI-/IAM-JML-Szenarien werden separat in der Host-Anwendung gepflegt.
+Die Szenarien E2E-001 bis E2E-009 sind verbindliche Zielabdeckung. E2E-010 darf ohne Mandantenentscheidung nicht als bestanden gelten. Die Szenarien laufen mit mindestens einer Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne ([`LH-RB-04`](lastenheft.md#lh-rb-04--randbedingung)). UI-/IAM-JML-Szenarien werden separat in der Host-Anwendung gepflegt.
 
 ### SPEC-086 — Testumgebung und Runtime-Matrix
 
@@ -413,7 +413,7 @@ Der Runner pollt fachliche Zustände mit monotoner Deadline und konfigurierbarem
 | Release | Vollständige Dual-Runtime-E2E inklusive Crash/Replay, Security-Assertions, Kubernetes-Deployment-Smoke, Reportprüfung | Veröffentlichung blockiert |
 | Nightly | Längere Chaos-/Last-/Resilienzläufe | Nicht automatisch grün; Eskalation und Blockierpolicy vor Inbetriebnahme festlegen |
 
-Die Targets `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` und `make e2e-report` sind geplant. `make e2e-report` validiert Berichte und Abdeckungsmatrix. Exit `0` nur bei vollständig bestandenen Pflichtprüfungen, `1` bei Assertion-/Parity-Fehler, `2` bei Konfiguration, Infrastruktur, fehlendem Runner oder Nachweis. Sonstige Exit-Codes sind Fehler. `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN` oder fehlende Pflichtresultate blockieren; dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um.
+Die Targets `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` und `make e2e-report` sind geplant. `make e2e-report` validiert Berichte und Abdeckungsmatrix. `make e2e-conformance` vergleicht ganze Szenarioläufe beider Runtimes über den normalisierten Ergebnis-Digest (SPEC-089); `make conformance-check` (SPEC-036) vergleicht dagegen Port-Contract- und Konformitätsfixtures und bleibt ein eigenes Gate. Der Kubernetes-Deployment-Smoke läuft in der Release-Stufe als Teil von `make e2e-distributed` und wird im Bericht getrennt ausgewiesen. Exit `0` nur bei vollständig bestandenen Pflichtprüfungen, `1` bei Assertion-/Parity-Fehler, `2` bei Konfiguration, Infrastruktur, fehlendem Runner oder Nachweis. Sonstige Exit-Codes sind Fehler. `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN` oder fehlende Pflichtresultate blockieren; dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um.
 
 ### SPEC-089 — E2E-Reportvertrag
 
@@ -592,17 +592,17 @@ Die BLF-Matrix (SPEC-107) bleibt gültig, ist aber nicht die vollständige Produ
 
 | ID | Prinzip | Verbindliche Invariante | Nachweis | Gate |
 |---|---|---|---|---|
-| SOLID-SRP-01 | SRP | Modul-/Komponentenverantwortung ist dokumentiert; neue große Komponenten benötigen Designreview | DesignReview, Detekt-Heuristiken | `solid-check` + Review |
+| SOLID-SRP-01 | SRP | Modul-/Komponentenverantwortung ist dokumentiert; neue große Komponenten benötigen Designreview | DesignReview, statische Heuristiken (Kandidat Detekt) | `solid-check` + Review |
 | SOLID-OCP-01 | OCP | Neue Kundenlogik wird deklarativ über Katalog/Ports ergänzt, nicht durch Connector-Entscheidungen | ARCH-NEG-07, Erweiterungsfixture | `architecture-check` |
 | SOLID-LSP-01 | LSP | Adapter erfüllen denselben Port-Contract samt Fehlern, Retry und Idempotenz | ARCH-NEG-03/04, Contract-Fixtures | `contract-test` |
 | SOLID-ISP-01 | ISP | Öffentliche Ports sind use-case-orientiert; breite Universal-Interfaces brauchen Review | API-Review, Kotlin-Strukturregeln | `solid-check` + Review |
-| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02, Gradle-Graph, ArchUnit | `architecture-check` |
+| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09, Gradle-Graph, Bytecode-Prüfung (Kandidat ArchUnit) | `architecture-check` |
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | Alle betroffenen Gates |
 
 Pull Request: `architecture-check`, `solid-check` und die betroffenen `contract-test`-Fixtures; Reviewpflicht bei neuen Ports, Modulen und Architektur-Ausnahmen. Release: vollständige Contracts, Embedded/Distributed-Conformance, `api-compatibility-check` sowie die Security-, SBOM- und Supply-Chain-Gates. Ein fehlender Runner, eine fehlerhafte Toolkonfiguration, eine ungültige Ausnahme oder ein nicht ausführbarer Pflicht-Test blockiert; es gibt keine grünen Platzhalter. Berichte sind JUnit XML und JSON mit Rule-ID, Fixture-ID, Modul, Status, Ausnahme und Artefaktversion.
 
-SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden besitzen, ohne SRP zu verletzen. Kotlin-spezifische API-Änderungen berücksichtigen neben JVM-Signaturen auch Kotlin-Metadaten. Offen: Detekt-/Konsist-/ArchUnit-Versionen, Schwellwerte, konkrete Gradle-Module, ABI-Toolchain, Baseline-Artefakte und CI-Plattform.
+SRP, OCP und ISP sind fachliche Entwurfsprinzipien; Größen- und Komplexitätsgrenzen sind nur Indikatoren, und die Entscheidung über fachliche Verantwortlichkeiten fällt im Review. Eine einzelne Klasse darf mehrere technische Methoden besitzen, ohne SRP zu verletzen. Kotlin-spezifische API-Änderungen berücksichtigen neben JVM-Signaturen auch Kotlin-Metadaten. Offen: Auswahl und Versionen der Werkzeuge (Kandidaten Detekt, Konsist, ArchUnit), Schwellwerte, konkrete Gradle-Module, ABI-Toolchain, Baseline-Artefakte und CI-Plattform.
 
 ### SPEC-112 — Threat Model: Scope, Assets, Datenflüsse und Trust Boundaries
 
@@ -766,3 +766,5 @@ Die Komponenten Metadata, Object, Calculation, Process, Provisioning und Policy 
 | 2026-11-21 | SPEC-050 und SPEC-059–082 in die Abschnitte der Gates verschoben; Kernmetriken auf das Präfix `blf.` umgestellt |
 | 2026-11-21 | SPEC-091, SPEC-093–095: PKCE und Client-Credentials-Policy, Port-Signatur, Idempotenz ohne globale Transaktion, Realm ist nicht Mandant; offene Entscheidungen der Keycloak-Integration |
 | 2026-11-21 | SPEC-076, SPEC-082, SPEC-085: Verbot von Vendor-Exportern in Fachmodulen und Services (`ARCH-NEG-08`); E2E-001 prüft Schemaveröffentlichung ohne Deployment |
+| 2026-11-21 | SPEC-027, SPEC-066, SPEC-076, SPEC-077, SPEC-082, SPEC-085, SPEC-111: Werkzeuge als Kandidaten geführt, `ARCH-NEG-09` (IAM-Import im Kern), E2E-008 mit fehlendem Snapshot, Beispieldomäne ohne IAM-Bezug, Prüfung von P-06, offener Snapshot-Verteilmechanismus |
+| 2026-11-21 | SPEC-081, SPEC-088: Ausnahme-ID im Bericht, Abgrenzung `e2e-conformance` zu `conformance-check`, Kubernetes-Deployment-Smoke unter `e2e-distributed` |
