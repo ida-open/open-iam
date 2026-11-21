@@ -76,11 +76,13 @@ In dieser Reihenfolge:
 
 
 
-Kein lokales <venv/SDK/Toolchain-Install>. Alles läuft über `make`
-(das Docker nutzt). Host braucht nur Docker und GNU `make`.
+Kein lokales JDK, Kotlin-, Gradle- oder Maven-Install. Alles läuft über
+`make` (das Docker nutzt). Host braucht nur Docker und GNU `make`.
 
-**Falsch:** <z.B. `pip install ...`>
-**Richtig:** <z.B. `<make-target>`>
+**Falsch:** ein Build mit Gradle oder Maven direkt auf dem Host.
+**Richtig:** ein `make`-Target, das den Lauf in einem Container fährt — heute
+`make gates`; neue Build- und Test-Targets entstehen in `repo.mk` und
+bekommen ihre Zeile in `harness/README.md` §Sensors.
 
 **Begründung:** Toolchain-Reproduzierbarkeit + Supply-Chain-Defense.
 
@@ -88,8 +90,18 @@ Kein lokales <venv/SDK/Toolchain-Install>. Alles läuft über `make`
 
 
 
-Inline-Suppression bricht das `<suppression>-gate`. Ausnahmen leben in
-<zentraler Konfigurations-Datei> mit Begründung.
+Inline-Suppression ist verboten: kein `@Suppress("...")` (Kotlin, Detekt,
+Compiler-Warnungen), kein `@SuppressWarnings("...")` (Java). Eine Ausnahme
+lebt in der zentralen Konfigurationsdatei des jeweiligen Linters mit
+Begründung, nie am Code.
+
+**Falsch:** `@Suppress("MagicNumber")` an der Klasse.
+**Richtig:** Ausnahme mit Begründung in der Linter-Konfiguration, oder den
+Befund beheben.
+
+**Durchsetzung:** Ein Gate, das Inline-Suppression bricht, gibt es erst mit
+dem Code-Gate der ersten Welle; bis dahin hält der Reviewer die Regel. Die
+Regel gilt permanent.
 
 ### 3.3 git mv + Inhaltsänderung = zwei Commits
 
@@ -138,12 +150,12 @@ Rang-Zeiger · Grenze** — und schreibt an den, der die Stelle *ändert*, nicht
 Entscheidung *trifft*. Regeln dieser Sektion: Baseline-Regelwerk
 `grundlagen-harness-dateien.md` §Was ein Kommentar trägt.
 
-**Falsch:** <z.B. „Ohne dieses Feld behauptete die Ausgabe eine Verteilung,
-die nicht stattgefunden hat"> — Konjunktiv über die verworfene Alternative.
-**Richtig:** <z.B. „Verteilt ist wahr, wenn die Splitting-Regel angewendet
-werden konnte"> — Indikativ über den Zustand.
+**Falsch:** „Ohne dieses Feld behauptete die Ausgabe eine Verteilung,
+die nicht stattgefunden hat" — Konjunktiv über die verworfene Alternative.
+**Richtig:** „Verteilt ist wahr, wenn die Splitting-Regel angewendet
+werden konnte" — Indikativ über den Zustand.
 
-**Falsch:** <z.B. „die frühere Fassung prüfte nur die Länge"> — beschreibt
+**Falsch:** „die frühere Fassung prüfte nur die Länge" — beschreibt
 abwesenden Text.
 **Richtig:** die geltende Zusage nennen; die vorige hält `git`.
 

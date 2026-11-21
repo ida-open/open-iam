@@ -1,8 +1,8 @@
-# Closure-Note-Reviewer-Skill — <Repo-Name>
+# Closure-Note-Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Bezug: <ADR, die die Closure-Note-Pflicht setzt>, <dein Closure-Struktur-Gate>,
-  Modul 11 §Schritt 5, Modul 15 (Doku-Konsistenz-Agent) · <!-- d-check:ignore (Kurs-/ADR-Referenzen; Pfade gelten im Ziel-Repo) -->
+* Bezug: Modul 11 §Schritt 5, Modul 15 (Doku-Konsistenz-Agent); eine ADR zur
+  Closure-Note-Pflicht und ein Closure-Struktur-Gate gibt es in diesem Repo noch nicht
 * Gilt für: den *inferentiellen* Nachlauf zum Struktur-Gate —
   greift dort, wo Struktur allein die Floskel nicht fängt
 

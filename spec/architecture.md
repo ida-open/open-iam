@@ -230,7 +230,7 @@ flowchart LR
 
 ### Security Invariants
 
-Die Invarianten sind keine eigenen Anforderungen der Sicht; sie stellen die Festlegungen aus `LH-FA-14`, `LH-FA-15`, `SPEC-040` bis `SPEC-043` und `SPEC-119` dar.
+Die Invarianten sind keine eigenen Anforderungen der Sicht; sie stellen die Festlegungen aus [`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [`LH-FA-15`](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), `SPEC-040` bis `SPEC-043` und `SPEC-119` dar.
 
 1. `ARC-025` setzt `SPEC-041` um: Aktivierung erfolgt erst nach validierter Version, unveränderlichem Digest und berechtigter Freigabe durch einen vom Ersteller getrennten Freigeber.
 2. `ARC-026` setzt `SPEC-042` um: Mutationen laufen mit verifiziertem Principal-Kontext und Autorisierung im Use Case; ein Driving Adapter reicht keine ungeprüften Claims durch.

@@ -1,8 +1,8 @@
-# Reviewer-Skill — <Repo-Name>
+# Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Bezug: <ADR-NNNN, AGENTS.md §"Review-Regeln"> · <!-- d-check:ignore (Kurs-/ADR-Referenzen; Anker gelten im Ziel-Repo) -->
-* Gilt für: `<agent-review-Make-Target>`
+* Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
+* Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
 ## Kontext-Eingang (Pflicht)
 
@@ -25,8 +25,9 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 **HIGH** — eines der folgenden:
 - ADR-Verstoß (Layer, Tool, Hard Rule)
 - Sicherheits-Anti-Pattern (Injection, fehlende Auth-Prüfung)
-- Korrektheitsfehler im *kritischen* Pfad (<z. B. Index-Schreiben, Auth>)
-- Suppression eines Gates (`#noqa`, `//nolint`, `[SuppressMessage]`) ohne ADR
+- Korrektheitsfehler im *kritischen* Pfad (Schreibpfad über den autoritativen
+  Writer, Autorisierung über die Policy-Ports, Audit, Provisionierungsauftrag)
+- Suppression eines Gates (`@Suppress`, `@SuppressWarnings`) ohne ADR
 - **Norm nur im Template-Kommentar** — eine Regel steht im `<!-- -->`-Block
   eines `.template.md` und nirgends sonst. Sie ist beim Adopter weg, sobald er
   die Kommentare entfernt. Kein Gate fängt das (siehe Baseline-Regelwerk
@@ -42,9 +43,22 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   Schließungen und erreichte Meilensteine. Kein Gate fängt das (siehe
   Baseline-Regelwerk `grundlagen-harness-dateien.md` §Was ein Kommentar trägt,
   *Dieselbe Regel für Zustandsfelder*)
-- <**repo-spezifisch #1** — eine Regel, die ein generischer Skill nicht abdeckt,
-  z. B. „git mv + Inhalt = zwei Commits" oder „Accepted-ADRs immutable">
-- <**repo-spezifisch #2** — eine zweite solche Regel>
+- **Decken-Regel verletzt** — ein Spec-Stratum nennt etwas außerhalb der
+  Straten: das Lastenheft eine `SPEC-*`/`ARC-*`-Kennung, Spezifikation oder
+  Sicht eine ADR, einen Slice, eine Welle oder einen Commit-Hash (auch in der
+  Historie), eine Datei außerhalb von `spec/`. Das Doku-Gate fängt nur die
+  Kennungsformen, nicht die umschriebene Nennung (AGENTS.md §3.4)
+- **Anforderung am falschen Ort** — unter einer `SPEC-*` oder `ARC-*` steht
+  eine neue Zusage („muss", „darf nicht"), die das Lastenheft nicht trägt: die
+  Spezifikation erweitert statt zu präzisieren, die Sicht führt eigene
+  Anforderungen (`modul-03-spec.md`)
+- **Gate ohne ADR gelockert** — eine Schwelle, Linter-Regel oder
+  Architekturregel wird gesenkt oder ausgenommen (AGENTS.md §3.6), oder eine
+  `Accepted`-ADR wird inhaltlich überschrieben statt per Folge-ADR abgelöst
+  (§3.5)
+- **Host-Toolchain** — der Diff oder sein Bericht setzt einen lokalen JDK-,
+  Gradle- oder Maven-Lauf voraus statt eines `make`-Targets (AGENTS.md §3.1)
+- **`git mv` und Inhaltsänderung im selben Commit** (AGENTS.md §3.3)
 
 **MEDIUM** — eines der folgenden:
 - unklare Fehlerbehandlung am Rand des Spec-Bereichs
@@ -95,7 +109,7 @@ Jedes Finding:
 Zusätzlich am Ende: eine Zeile „geprüft, ohne Befund" pro betrachtetem
 Verzeichnis (Negativbefund-Zeile — sonst ist „keine Findings" nicht von „nicht
 geprüft" unterscheidbar). Report-Gerüst für den ganzen Lauf:
-`.harness/baseline/<tag>/templates/docs/reviews/review-report.template.md`, ein Report pro Lauf, Folgeläufe als
+`.harness/baseline/v6.18.1/templates/docs/reviews/review-report.template.md`, ein Report pro Lauf, Folgeläufe als
 neue Datei statt Überschreibung.
 
 ## Pflege (Steering-Loop)

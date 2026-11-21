@@ -61,33 +61,23 @@ Diese Datei dupliziert sie nicht.
 | Target | Vertrag | Bindung |
 |---|---|---|
 | `make docs-check` | Doku-Referenzen (d-check); das Gate, das die Vorlage mitbringt | — |
-| `<make-target>` | <was prüft es> | — |
-| `<make-target>` | <…> | — |
-| `<make-target>` | <…> | ADR-<NNNN> |
-| `<make-target>` | <…>, bootstrap-aware | Schwelle X %, M<n> → Y % |
-| `<make-target>` | <…> | bootstrap via `CO-<NNN>` bis <Slice/Welle> |
 | `make gates` | alle inneren Gates | — |
-| `<make-target>` | gates + extras | — |
-| `<make-target>` | volle Closure | Image-Hash `sha256:…` (Modul 14) |
-| `make <gate-mit-grenze>` | <…>; Grenze und Ausgänge in der verlinkten Datei | ADR-<NNNN> |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
 
 | Target | Tut was | Bindung |
 |---|---|---|
-| `make <mover>` | bewegt <…>, prüft nichts | kein Gate |
-| `make <messung>` | misst <…> gegen <Schwelle> | kein Gate, ADR-<NNNN> |
-| `make <vorschau>` | sagt, was <schreibender Lauf> täte; Ausgänge und Sperren in der verlinkten Datei | kein Gate |
+| — | Eigene Werkzeug-Targets hat dieses Repo bisher nicht; die der Werkzeug-Fragmente stehen im Teil darunter | — |
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
-**Rote Gates:** Begründung im verlinkten `CO-<NNN>` (siehe Bindung-Spalte), Modul 7.
-**Nicht behauptet** (geplant): `<make-target-1>`, `<make-target-2>` (Welle <n>).
+**Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).
+**Nicht behauptet** (geplant): Build-, Test-, Architektur-, API-Kompatibilitäts- und Suppression-Gates — sie entstehen mit dem ersten Code (siehe `spec/spezifikation.md`, Gate-Abschnitte).
 
 **Targets der Werkzeug-Fragmente:** [`mk/ai-harness-init.md`](mk/ai-harness-init.md) — der Teil dieses Index, den `ai-harness-init` bei jedem Lauf neu schreibt; was das Repo über eines dieser Targets entscheidet, steht in dieser Zeile.
 
 ## Traceability rules
 
-- PRs/Commits **müssen** mindestens eine `<LH-*>` oder `ADR-*`-ID nennen.
+- PRs/Commits **müssen** mindestens eine `LH-*`-, `ADR-*`-, `MR-*`- oder `slice-*`-Kennung nennen (der `commit-msg`-Hook prüft das nach `make hooks-install`).
 - Neue oder geänderte Anforderungen brauchen einen Beleg: Test, Gate, Demo oder ADR.
 - Neue ADRs müssen im ADR-Index ergänzt werden.
 - Änderungen an Planning-Dokumenten müssen die Lifecycle-Regeln beachten (open → next → in-progress → done; reine `git mv`-Commits siehe AGENTS.md §3.3).
@@ -96,8 +86,11 @@ Diese Datei dupliziert sie nicht.
 
 
 
-- <…>
-- <…>
+- Die drei Spec-Straten referenzieren nur aufwärts: das Lastenheft nur `LH-*`, Spezifikation und Sicht nie ADR, Slice, Welle oder Commit-Hash (AGENTS.md §3.4).
+- Das Lastenheft ist Draft: Änderungen daran sind erlaubt, aber eine eigene, reviewte Änderung — nicht Nebenprodukt eines Slice.
+- `.harness/baseline/` ist vendored und wird nicht von Hand geändert; `make baseline-verify` hält es gegen `SHA256SUMS`.
+- `harness/mk/` und `harness/mk/ai-harness-init.md` schreibt das Werkzeug neu; eigene Targets gehören nach `repo.mk`.
+- Läufe brauchen nur Docker und GNU `make`; die Gates laufen ohne Netz. Keine Zugangsdaten, Schlüssel oder Tokens im Repo.
 
 ## Minimal agent workflow
 
@@ -123,6 +116,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-harness-dateien.md`
 drei bis fünf **geordnete** Zeiger, was ein neuer Mensch zuerst liest und was
 bei Bedarf; eine Leseordnung, die alles nennt, ist keine.
 
-1. <zuerst — z. B. `AGENTS.md` §Hard Rules>
-2. <dann — z. B. `spec/lastenheft.md`>
-3. <bei Bedarf — z. B. `harness/conventions.md`>
+1. [`AGENTS.md`](../AGENTS.md) §3 Harte Regeln
+2. [`spec/lastenheft.md`](../spec/lastenheft.md) — was zugesagt ist
+3. [`spec/spezifikation.md`](../spec/spezifikation.md) — wie genau (`SPEC-*`)
+4. [`spec/architecture.md`](../spec/architecture.md) — Komponenten und Sequenzen (`ARC-*`)
+5. bei Bedarf [`conventions.md`](conventions.md)

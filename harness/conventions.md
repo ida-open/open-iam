@@ -26,9 +26,9 @@ bringend für *Form*-Fragen, nicht autoritativ über Inhalt.
 
 
 
-- **Konvention:** <Name, z. B. "AI-Harness-Kurs", interner Standard, Industrie-Norm>
-- **Stand:** <Version/Tag des adoptierten Standes, z. B. "v5.13.1">
-- **Datum der Adoption:** <Datum>
+- **Konvention:** AI-Harness-Kurs (`pt9912/ai-harness-course`)
+- **Stand:** v6.18.1
+- **Datum der Adoption:** 2026-11-21
 
 
 
@@ -36,7 +36,7 @@ bringend für *Form*-Fragen, nicht autoritativ über Inhalt.
 
 
 
-- **Extern (Lehrmaterial):** <Pfad oder URL>
+- **Extern (Lehrmaterial):** <https://github.com/pt9912/ai-harness-course>
 - **Vendored Baseline (Regelwerk + Templates):** aus dem self-contained
   Release-Asset
   https://github.com/pt9912/ai-harness-course/releases/download/v6.18.1/lab-regelwerk.zip
@@ -45,8 +45,9 @@ bringend für *Form*-Fragen, nicht autoritativ über Inhalt.
   `regelwerk/README.md`, z. B. „Kurs-Welle 24 · 2026-07-16"; Wellen-Register:
   CHANGELOG.md im Kurs-Repo); für harte Reproduzierbarkeit das Asset eines Tags
   ziehen statt `latest`.
-- **In-Repo (verkörperte Form):** <Pfade zu deinen kopiert-und-ausgefüllten
-  Artefakten> — die vendored `.harness/baseline/<tag>/templates/` sind die
+- **In-Repo (verkörperte Form):** `AGENTS.md`, `harness/README.md`,
+  `harness/conventions.md`, `spec/lastenheft.md`, `spec/spezifikation.md`,
+  `spec/architecture.md` — die vendored `.harness/baseline/<tag>/templates/` sind die
   Referenz-Form („Ziel-Form" des Regelwerks); deine eigenen Dateien sind daraus
   kopiert und ausgefüllt.
 
@@ -156,7 +157,7 @@ Agentenlauf — aufgelöste Adaptionen gehören nicht in diesen Pfad
 Bleibt hier: Sie ist keine Adaption, sondern die Adoptions-Erklärung, und
 sie gilt für jeden Lauf.
 
-- **Datum:** <Datum>
+- **Datum:** 2026-11-21
 - **Geltungsbereich:** gesamtes Repo
 - **Ersetzt-Baseline-Regel:** — *(keine; dieser Eintrag ist die
   Adoptions-Erklärung, keine Adaption)*
@@ -164,7 +165,7 @@ sie gilt für jeden Lauf.
   für Verzeichniskonvention, Lifecycle-Regeln, Carveout-Disziplin,
   ID-Schema (`<PREFIX>-FA-*`, `<PREFIX>-QA-*`, `<PREFIX>-RB-*`, `SPEC-<NNN>`, `ARC-<NNN>`,
   `ADR-<NNNN>`, `CO-<NNN>`, `slice-<Kennung>`, `MR-<NNN>`, `BEO-<KUERZEL>/<slug>`, `RC-<NNN>` — nur das
-  Vertrags-Präfix wird repo-weit festgelegt, z. B. `LH`; `SPEC-*` und
+  Vertrags-Präfix wird repo-weit festgelegt; `SPEC-*` und
   `ARC-*` kodieren das Stratum und sind fest, siehe Baseline-Regelwerk
   `grundlagen-source-precedence.md` §ID-Schema als Klammer;
   bei mehreren gleichzeitig schreibenden Entwicklern für die Artefakte mit
@@ -172,6 +173,11 @@ sie gilt für jeden Lauf.
   Bereichssegment und damit den Zählraum je Sub-Area festlegen —
   `SPEC-*`/`ARC-*` bleiben davon ausgenommen und zählen fortlaufend je
   Datei, siehe Baseline-Regelwerk `grundlagen-source-precedence.md` §Vergabe).*
+- **Vertrags-Präfix:** `LH` — das Lastenheft führt `LH-FA-<NN>`
+  (funktional), `LH-QA-<NN>` (Qualität) und `LH-RB-<NN>` (Randbedingung);
+  die Spezifikation verfeinert eine Anforderung als `LH-FA-<NN>.a`. Ohne
+  Bereichssegment: `ADR-*`, `CO-*`, `slice-*` und `welle-*` zählen
+  repo-weit fortlaufend.
 - **Begründung:** Initial-Setzung. Spätere Adaptionen werden als
   `MR-<NNN>` nachgetragen.
 - **Auflösungs-Trigger:** permanent.
@@ -182,7 +188,7 @@ sie gilt für jeden Lauf.
 
 | MR | Titel | Geltungsbereich | Ersetzt-Baseline-Regel |
 |---|---|---|---|
-| \<NNN\> <a id="mr-<NNN>"></a> | <Titel> | <Dateien / Sub-Areas> | <§Abschnitt der Baseline> |
+| — | keine | — | — |
 
 ### Aufgelöste Adaptionen
 
@@ -190,7 +196,7 @@ sie gilt für jeden Lauf.
 
 | MR | aufgelöst durch |
 |---|---|
-| \<NNN\> <a id="mr-<NNN>"></a> | MR-\<NNN\> |
+| — | keine |
 
 ## Zusatzklassen-Deklaration für Sensors-Bindung
 
@@ -198,27 +204,19 @@ sie gilt für jeden Lauf.
 
 | Klasse | Form | Bedeutung | Beispiel |
 |---|---|---|---|
-| <z. B. LH-Bindung> | `LH-<...>` | <z. B. Gate prüft eine bestimmte LH-Anforderung> | <z. B. `LH-QA-01` für Determinismus-Gate> |
+| LH-Bindung | `LH-FA-<NN>`, `LH-QA-<NN>`, `LH-RB-<NN>` | Das Gate prüft eine bestimmte Anforderung des Lastenhefts | [`LH-QA-01`](../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) für ein Gate, das die Deklarativität der Kundenlogik prüft |
 
 
 
 ## Modus-Deklaration pro Sub-Area
 
 Die **Kürzel**-Spalte tragen nur Repos, deren Kennungen ein Bereichssegment
-führen (`ADR-<KUERZEL>-NNNN`, `slice-<KUERZEL>-NNN`); wer ohne Segment zählt,
-streicht sie. Regel: Baseline-Regelwerk `grundlagen-harness-dateien.md`
+führen (`ADR-<KUERZEL>-NNNN`, `slice-<KUERZEL>-NNN`); dieses Repo zählt ohne
+Segment und führt sie nicht. Regel: Baseline-Regelwerk `grundlagen-harness-dateien.md`
 §Konventionsspeicher.
 
 
 
-| Sub-Area (Pfad / Modul) | Kürzel | Modus | Begründung | Graduation-Bedingung / Folge-Slice |
-|---|---|---|---|---|
-| `*` (Default für gesamtes Repo) | `<KUERZEL>` | <Greenfield / Brownfield / Hybrid> | <warum> | <Bedingung oder "n/a (GF)" oder "permanent + slice-Ref"> |
-
-## Glossar (optional)
-
-
-
-| Begriff | Bedeutung |
-|---|---|
-| <repo-spezifischer Begriff> | <Bedeutung in diesem Repo> |
+| Sub-Area (Pfad / Modul) | Modus | Begründung | Graduation-Bedingung / Folge-Slice |
+|---|---|---|---|
+| `*` (Default für gesamtes Repo) | Greenfield | Es gibt keinen Bestandscode; die Spec-Straten führen, Code folgt. | n/a (GF) |

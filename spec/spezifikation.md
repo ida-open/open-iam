@@ -368,7 +368,7 @@ Ein Security-Gate gilt nur dann als technisch nachgewiesen, wenn die ausführbar
 
 ## 9. End-to-End-Teststrategie und ausführbare Verträge
 
-Technische Ausführung von `LH-FA-22` und `LH-FA-23`.
+Technische Ausführung von [`LH-FA-22`](lastenheft.md#lh-fa-22--end-to-end-tests-für-beide-framework-runtimes) und [`LH-FA-23`](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--und-release-e2e).
 
 ### SPEC-083 — E2E-Szenarioformat
 
@@ -424,7 +424,7 @@ Framework-E2E prüfen nur generische fachliche Workflows. IAM-/IGA-spezifische J
 
 ## 10. OIDC und Keycloak-Referenzintegration
 
-Technische Ausführung von `LH-FA-24` und `LH-FA-25`.
+Technische Ausführung von [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) und [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel).
 
 ### SPEC-091 — Inbound OIDC-Vertrauensgrenze
 
@@ -461,7 +461,7 @@ Host-spezifische Keycloak-E2E verwenden echte, isolierte Keycloak-Testinstanz un
 
 ## 11. Open IAM Library-First — SPEC-099 bis SPEC-106
 
-Technische Ausführung von `LH-FA-26` und `LH-FA-27`.
+Technische Ausführung von [`LH-FA-26`](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und [`LH-FA-27`](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter).
 
 ### SPEC-099 — Primärer Consumer-Vertrag
 
@@ -729,12 +729,12 @@ Die Codes ergänzen die Tabelle in §4 für Negative-Kriterien, die eine eindeut
 
 | Code | Bezug | Auslöser | Verhalten |
 |---|---|---|---|
-| `UNSUPPORTED_CONTRACT_VERSION` | LH-FA-08 | Unbekannte oder nicht unterstützte Vertragsversion | HTTP 400, keine Mutation |
-| `PROCESS_DEFINITION_INVALID` | LH-FA-04 | Unbekannter Step-Typ oder nicht erlaubte Aktion (SPEC-121) | Veröffentlichung verweigert, Fehlerpfad der Definition |
-| `CONNECTOR_PERMANENT_FAILURE` | LH-FA-05 | Ungültige Zugangsdaten oder dauerhafter Validierungsfehler des Zielsystems | Auftrag dauerhaft fehlgeschlagen, keine Wiederholung (SPEC-119) |
-| `MIGRATION_INCOMPATIBLE` | LH-FA-07 | Schemamigration nicht abwärtskompatibel oder Objekte nicht migrierbar | Migration verweigert, kein Zwischenzustand |
-| `TOKEN_REJECTED` | LH-FA-24 | Ungültige Signatur, falscher Issuer/Audience, abgelaufenes Token, unzulässiger Algorithmus (SPEC-091) | HTTP 401, keine Mutation, keine Provisionierung |
-| `PORT_NOT_CONFIGURED` | LH-FA-26 | Erforderliche Port-Implementierung fehlt oder Modulversionen sind inkompatibel | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
+| `UNSUPPORTED_CONTRACT_VERSION` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | Unbekannte oder nicht unterstützte Vertragsversion | HTTP 400, keine Mutation |
+| `PROCESS_DEFINITION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Unbekannter Step-Typ oder nicht erlaubte Aktion (SPEC-121) | Veröffentlichung verweigert, Fehlerpfad der Definition |
+| `CONNECTOR_PERMANENT_FAILURE` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Ungültige Zugangsdaten oder dauerhafter Validierungsfehler des Zielsystems | Auftrag dauerhaft fehlgeschlagen, keine Wiederholung (SPEC-119) |
+| `MIGRATION_INCOMPATIBLE` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Schemamigration nicht abwärtskompatibel oder Objekte nicht migrierbar | Migration verweigert, kein Zwischenzustand |
+| `TOKEN_REJECTED` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Ungültige Signatur, falscher Issuer/Audience, abgelaufenes Token, unzulässiger Algorithmus (SPEC-091) | HTTP 401, keine Mutation, keine Provisionierung |
+| `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt oder Modulversionen sind inkompatibel | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
 
 ### SPEC-121 — Geschlossene Mengen und Ergebnisstatus
 
@@ -743,19 +743,19 @@ Die Codes ergänzen die Tabelle in §4 für Negative-Kriterien, die eine eindeut
 
 ### SPEC-122 — Logische Komponenten
 
-Die Komponenten Metadata, Object, Calculation, Process, Provisioning und Policy sind **logische** Komponenten. Embedded betreibt sie im selben Prozess; wie Distributed sie auf Services verteilt, ist nicht festgelegt. Fachliche Autorisierung ist Aufgabe der Policy-Ports (SPEC-092). Das Spektrum der Provisionierungsziele ist offen (LH-FA-05, LH-FA-25); Zielsysteme sind Connector-spezifisch.
+Die Komponenten Metadata, Object, Calculation, Process, Provisioning und Policy sind **logische** Komponenten. Embedded betreibt sie im selben Prozess; wie Distributed sie auf Services verteilt, ist nicht festgelegt. Fachliche Autorisierung ist Aufgabe der Policy-Ports (SPEC-092). Das Spektrum der Provisionierungsziele ist offen ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel)); Zielsysteme sind Connector-spezifisch.
 
 ## 13. Historie
 
 | Datum | Änderung |
 |---|---|
 | 2026-10-23 | Erster technischer Entwurf auf Originalvorlage |
-| 2026-11-20 | LH-FA-09–12 und LH-QA-09–11 konkretisiert; Embedded/Distributed Runtime, UnitOfWork, Konformität und Rule Catalog ergänzt |
-| 2026-11-20 | LH-FA-13–15 und LH-QA-12–14: Threat Records, Approval, Security Context, Engine Limits und Security-Gates ergänzt |
+| 2026-11-20 | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)–12 und [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)–11 konkretisiert; Embedded/Distributed Runtime, UnitOfWork, Konformität und Rule Catalog ergänzt |
+| 2026-11-20 | [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)–15 und [LH-QA-12](lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates)–14: Threat Records, Approval, Security Context, Engine Limits und Security-Gates ergänzt |
 | 2026-11-20 | SPEC-051 bis SPEC-058: Security-Testverträge, Gate-Stufen, Exit-Codes, Reports, Ausnahmen, Runtime-Matrix und Testorakel |
-| 2026-11-20 | LH-FA-16–17, LH-QA-15–16 und SPEC-059–066: Maven-Modularisierung, BOM, API-/Release- und Consumer-Gates |
-| 2026-11-20 | LH-FA-18–19, LH-QA-17–18, SPEC-067–074: SBOM, Scan-/Lizenzpolicy, Provenance und Release-Gates |
-| 2026-11-20 | LH-FA-20–21, LH-QA-19–20, SPEC-075–082: SOLID- und Architektur-Gates, Port-Contracts, ABI und Negativfixtures |
+| 2026-11-20 | [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)–17, [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)–16 und SPEC-059–066: Maven-Modularisierung, BOM, API-/Release- und Consumer-Gates |
+| 2026-11-20 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release)–19, [LH-QA-17](lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit)–18, SPEC-067–074: SBOM, Scan-/Lizenzpolicy, Provenance und Release-Gates |
+| 2026-11-20 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)–21, [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)–20, SPEC-075–082: SOLID- und Architektur-Gates, Port-Contracts, ABI und Negativfixtures |
 | 2026-11-20 | SPEC-083–090: Framework-E2E, gemeinsame Fixtures, Runtime-Matrix, Fehlerorakel, CI-Stufen und Reports |
 | 2026-11-20 | SPEC-091–098: OIDC- und Keycloak-Referenzintegration; SPEC-099–106: Open IAM Library-First |
 | 2026-11-21 | SPEC-107–118: Modulmatrix, Publikationsinvarianten, SOLID-Regelmatrix, Threat-Register, Supply-Chain-Orakel und Keycloak-E2E-Szenarien in die Spezifikation übernommen; SPEC-119: Resilienz- und Zustandsfestlegungen |
