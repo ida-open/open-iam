@@ -126,6 +126,91 @@ Jeder Port erhält einen Contract mit Vorbedingungen, Nachbedingungen, Fehlercod
 ### SPEC-043 — Engine Limits
 `EvaluationBudget { maxSteps, maxDepth, maxDuration, maxInputBytes }`. Die Engine bricht bei Überschreitung mit einem strukturierten Fehler ab; keine partielle Mutation. Konkrete Standardwerte sind vor Implementierungsabnahme zu entscheiden.
 
+## 3. Defaults und Konstanten
+
+| ID | Konstante | Default | Zweck |
+|---|---|---|---|
+| `SPEC-006` | `MAX_EXPRESSION_DEPTH` | 32 (Vorschlag) | Ressourcenbegrenzung |
+| `SPEC-007` | `MAX_RECALC_ATTEMPTS` | 8 (Vorschlag) | Begrenzte Wiederholungen |
+| `SPEC-008` | `SCHEMA_STATUS` | `DRAFT/PUBLISHED/RETIRED` | Lebenszyklus |
+
+Alle Zahlen sind vor Implementierung durch Lasttests und Bedrohungsanalyse zu bestätigen.
+
+## 4. Fehler-Codes und Logging-Felder
+
+| ID | Code | Auslöser | Verhalten |
+|---|---|---|---|
+| `SPEC-009` | `OBJECT_VERSION_CONFLICT` | Erwartete Version veraltet | HTTP 409, keine Mutation |
+| `SPEC-010` | `SCHEMA_VALIDATION_FAILED` | Ungültige Metadaten | HTTP 422, Feldpfade |
+| `SPEC-011` | `RULE_CYCLE_DETECTED` | Zyklischer Graph | Publish verweigert |
+| `SPEC-012` | `ACCESS_DENIED` | Policy verweigert | HTTP 403, keine sensiblen Details |
+| `SPEC-013` | `CONNECTOR_RETRYABLE` | Temporärer Zielsystemfehler | Retry nach Policy |
+
+Logfelder: `correlation_id`, `operation`, `result`, `duration_ms`; keine sensitiven Attributwerte.
+
+| ID | Code | Auslöser | Verhalten |
+|---|---|---|---|
+| `SPEC-030` | `RULE_SNAPSHOT_UNAVAILABLE` | Gepinnter Snapshot fehlt | Keine Mutation, expliziter Fehler; bei HTTP 503 |
+| `SPEC-031` | `CONFORMANCE_TIMEOUT` | Abhängige Jobs nicht fristgerecht abgeschlossen | Test-Gate schlägt fehl, kein fachliches Erfolgsergebnis |
+| `SPEC-032` | `RULE_PACKAGE_REJECTED` | Ungültige oder ausführbare Kundenlogik | Veröffentlichung verweigert, validierte Fehlerpfade |
+| `SPEC-044` | `RULE_PACKAGE_INTEGRITY_FAILED` | Digest/Herkunft nicht verifiziert | Keine Aktivierung, Security Audit |
+| `SPEC-045` | `RULE_PACKAGE_NOT_APPROVED` | Freigabe fehlt oder SoD verletzt | Keine Veröffentlichung |
+| `SPEC-046` | `ACCESS_DENIED` | Principal nicht berechtigt (Security Context, SPEC-042) | Keine Mutation; Code und Status wie SPEC-012 |
+| `SPEC-047` | `EVALUATION_BUDGET_EXCEEDED` | Ressourcenlimit erreicht | Sicherer Abbruch, kein Commit |
+| `SPEC-048` | `THREAT_MODEL_REVIEW_REQUIRED` | Pflichtanalyse fehlt | Release-Gate blockiert |
+
+## 5. Metriken und Tracing-Felder
+
+| ID | Signal | Attribute | Grenze |
+|---|---|---|---|
+| `SPEC-014` | `blf.object.command.duration` | service, operation, result | Keine Objektattribute |
+| `SPEC-015` | `blf.recalculation.pending` | queue, rule_class | Keine Personenkennungen |
+| `SPEC-016` | `blf.connector.operation` | connector_type, outcome | Keine Credentials |
+
+Metriknamen des IAM-unabhängigen Kerns tragen das Präfix `blf.`; das Präfix `iam.` ist Metriken von IAM-Adaptern vorbehalten.
+
+Export der Host-Anwendung (Monolith oder Service) ausschließlich via OTLP zum OpenTelemetry Collector; Audit-Ereignisse separat. Der reine Framework-Kern verlangt keinen laufenden Collector und blockiert keine fachlichen Transaktionen bei Exportfehlern.
+
+## 6. Externe Verträge
+
+| ID | Vertrag | Beschreibung | Status |
+|---|---|---|---|
+| `SPEC-017` | `POST /v1/objects` | Objekt anlegen | Entwurf |
+| `SPEC-018` | `PATCH /v1/objects/{id}` | Versionierte Mutation mit `If-Match` | Entwurf |
+| `SPEC-019` | `POST /v1/schemas/{type}/publish` | Schema veröffentlichen | Entwurf |
+| `SPEC-020` | `ObjectChanged.v1` | Outbox-Event | Entwurf |
+| `SPEC-021` | `RecalculateObject.v1` | Interner Command | Entwurf |
+
+Konkrete OpenAPI-/AsyncAPI-Schemas werden gesondert festgelegt.
+
+### SPEC-033 — Embedded Driving Port
+`BusinessLogicRuntime` wird als lokale JVM-API bereitgestellt. REST/gRPC und Messaging sind optionale Driving Adapter und keine Voraussetzung für `evaluate` oder `validate`.
+
+### SPEC-034 — Distributed Driving Port
+Externe Commands werden über versionierte Driving Adapter in dieselben Application-Use-Cases übersetzt. Ein fachlicher Objektzustand besitzt genau einen autoritativen Writer; andere Services dürfen ihn nicht direkt ändern.
+
+### SPEC-035 — Geschäftslogik-Verbot in Adaptern
+Driven Adapter implementieren technische Effekte und Mapping, keine kundenspezifischen fachlichen Entscheidungen. Architekturprüfungen prüfen Imports und verbotene Abhängigkeiten; fachliche Code-Reviews ergänzen die nicht vollständig automatisierbare Kontrolle.
+
+### SPEC-049 — Security-Review-Gate
+`make threat-model-check`: prüft DFD- und Threat-IDs, gültige Referenzen, Pflichtfelder, dokumentierte Review-Entscheidung und nicht akzeptierte hohe/kritische Risiken. Die maschinelle Prüfung ersetzt keine fachliche Risikoentscheidung.
+
+## 7. Festlegungen der Harness-Werkzeuge
+
+| ID | Werkzeug | Prüfkriterium |
+|---|---|---|
+| `SPEC-022` | `make architecture-check` | Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter |
+| `SPEC-023` | `make docs-check` | LH-, SPEC-, ARC-Referenzen und Pflichtabschnitte konsistent |
+| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen |
+
+Tooling und genaue Gate-Semantik werden erst mit dem Repository-Bootstrap implementiert; keine Behauptung bereits funktionierender Gates.
+
+| ID | Werkzeug | Prüfkriterium |
+|---|---|---|
+| `SPEC-036` | `make conformance-check` | Gleiche Fixtures in Embedded und Distributed Runtime; kanonische fachliche Ergebnisse identisch; Timeout und Diff als Fehler |
+| `SPEC-037` | `make embedded-smoke` | Monolith ohne Kubernetes/Kafka/Temporal starten, Commit/Crash-Recovery und lokale Port-Aufrufe prüfen |
+| `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit, erlaubte Operationen, unveränderliche Snapshots und Simulation ohne Persistenz |
+
 ### SPEC-059 — Maven-Artefaktkatalog und Publikationsstatus
 
 Der Vorschlagskatalog lautet: `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-runtime-embedded`, `blf-runtime-distributed`, `blf-testing`; optional `blf-persistence-jdbc`, `blf-observability-otel`, `blf-messaging-kafka`, `blf-spring-boot-starter`; zusätzlich `blf-bom`. **14 funktionale Kandidaten + ein BOM, nicht 15 zugesagte Releases;** dazu kommt der optionale Kandidat `blf-security-oidc` (SPEC-109). Der Katalog in SPEC-107 führt für jedes Modul `proposed|published|internal`, öffentliche API, Abhängigkeitsregeln und optionale Technologie. Group-ID und Artefaktversion sind vor der ersten Publikation verbindlich festzulegen; `org.example.blf` ist nur ein Platzhalter.
@@ -223,94 +308,10 @@ Geplante Targets: `make sbom-check` prüft Schema, Komponenten-/Dependency-Refer
 
 `ARCH-NEG-01` verbotener Spring-Import im Core; `ARCH-NEG-02` zyklische Gradle-Abhängigkeit; `ARCH-NEG-03` Adapter verletzt Port-Fehlervertrag; `ARCH-NEG-04` Adapter erzeugt doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme; `ARCH-NEG-07` kundenspezifische Entscheidung im Connector. Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
 
-
-## 3. Defaults und Konstanten
-
-| ID | Konstante | Default | Zweck |
-|---|---|---|---|
-| `SPEC-006` | `MAX_EXPRESSION_DEPTH` | 32 (Vorschlag) | Ressourcenbegrenzung |
-| `SPEC-007` | `MAX_RECALC_ATTEMPTS` | 8 (Vorschlag) | Begrenzte Wiederholungen |
-| `SPEC-008` | `SCHEMA_STATUS` | `DRAFT/PUBLISHED/RETIRED` | Lebenszyklus |
-
-Alle Zahlen sind vor Implementierung durch Lasttests und Bedrohungsanalyse zu bestätigen.
-
-## 4. Fehler-Codes und Logging-Felder
-
-| ID | Code | Auslöser | Verhalten |
-|---|---|---|---|
-| `SPEC-009` | `OBJECT_VERSION_CONFLICT` | Erwartete Version veraltet | HTTP 409, keine Mutation |
-| `SPEC-010` | `SCHEMA_VALIDATION_FAILED` | Ungültige Metadaten | HTTP 422, Feldpfade |
-| `SPEC-011` | `RULE_CYCLE_DETECTED` | Zyklischer Graph | Publish verweigert |
-| `SPEC-012` | `ACCESS_DENIED` | Policy verweigert | HTTP 403, keine sensiblen Details |
-| `SPEC-013` | `CONNECTOR_RETRYABLE` | Temporärer Zielsystemfehler | Retry nach Policy |
-
-Logfelder: `correlation_id`, `operation`, `result`, `duration_ms`; keine sensitiven Attributwerte.
-
-| ID | Code | Auslöser | Verhalten |
-|---|---|---|---|
-| `SPEC-030` | `RULE_SNAPSHOT_UNAVAILABLE` | Gepinnter Snapshot fehlt | Keine Mutation, expliziter Fehler; bei HTTP 503 |
-| `SPEC-031` | `CONFORMANCE_TIMEOUT` | Abhängige Jobs nicht fristgerecht abgeschlossen | Test-Gate schlägt fehl, kein fachliches Erfolgsergebnis |
-| `SPEC-032` | `RULE_PACKAGE_REJECTED` | Ungültige oder ausführbare Kundenlogik | Veröffentlichung verweigert, validierte Fehlerpfade |
-| `SPEC-044` | `RULE_PACKAGE_INTEGRITY_FAILED` | Digest/Herkunft nicht verifiziert | Keine Aktivierung, Security Audit |
-| `SPEC-045` | `RULE_PACKAGE_NOT_APPROVED` | Freigabe fehlt oder SoD verletzt | Keine Veröffentlichung |
-| `SPEC-046` | `ACCESS_DENIED` | Principal nicht berechtigt (Security Context, SPEC-042) | Keine Mutation; Code und Status wie SPEC-012 |
-| `SPEC-047` | `EVALUATION_BUDGET_EXCEEDED` | Ressourcenlimit erreicht | Sicherer Abbruch, kein Commit |
-| `SPEC-048` | `THREAT_MODEL_REVIEW_REQUIRED` | Pflichtanalyse fehlt | Release-Gate blockiert |
-
-## 5. Metriken und Tracing-Felder
-
-| ID | Signal | Attribute | Grenze |
-|---|---|---|---|
-| `SPEC-014` | `iam.object.command.duration` | service, operation, result | Keine Objektattribute |
-| `SPEC-015` | `iam.recalculation.pending` | queue, rule_class | Keine Personenkennungen |
-| `SPEC-016` | `iam.connector.operation` | connector_type, outcome | Keine Credentials |
-
-Export der Host-Anwendung (Monolith oder Service) ausschließlich via OTLP zum OpenTelemetry Collector; Audit-Ereignisse separat. Der reine Framework-Kern verlangt keinen laufenden Collector und blockiert keine fachlichen Transaktionen bei Exportfehlern.
-
-## 6. Externe Verträge
-
-| ID | Vertrag | Beschreibung | Status |
-|---|---|---|---|
-| `SPEC-017` | `POST /v1/objects` | Objekt anlegen | Entwurf |
-| `SPEC-018` | `PATCH /v1/objects/{id}` | Versionierte Mutation mit `If-Match` | Entwurf |
-| `SPEC-019` | `POST /v1/schemas/{type}/publish` | Schema veröffentlichen | Entwurf |
-| `SPEC-020` | `ObjectChanged.v1` | Outbox-Event | Entwurf |
-| `SPEC-021` | `RecalculateObject.v1` | Interner Command | Entwurf |
-
-Konkrete OpenAPI-/AsyncAPI-Schemas werden gesondert festgelegt.
-
-### SPEC-033 — Embedded Driving Port
-`BusinessLogicRuntime` wird als lokale JVM-API bereitgestellt. REST/gRPC und Messaging sind optionale Driving Adapter und keine Voraussetzung für `evaluate` oder `validate`.
-
-### SPEC-034 — Distributed Driving Port
-Externe Commands werden über versionierte Driving Adapter in dieselben Application-Use-Cases übersetzt. Ein fachlicher Objektzustand besitzt genau einen autoritativen Writer; andere Services dürfen ihn nicht direkt ändern.
-
-### SPEC-035 — Geschäftslogik-Verbot in Adaptern
-Driven Adapter implementieren technische Effekte und Mapping, keine kundenspezifischen fachlichen Entscheidungen. Architekturprüfungen prüfen Imports und verbotene Abhängigkeiten; fachliche Code-Reviews ergänzen die nicht vollständig automatisierbare Kontrolle.
-
-### SPEC-049 — Security-Review-Gate
-`make threat-model-check`: prüft DFD- und Threat-IDs, gültige Referenzen, Pflichtfelder, dokumentierte Review-Entscheidung und nicht akzeptierte hohe/kritische Risiken. Die maschinelle Prüfung ersetzt keine fachliche Risikoentscheidung.
+## 8. Security-Gates und Negativtests – verbindlicher Implementierungsvertrag
 
 ### SPEC-050 — Security-Negativtests
 `make security-negative-test`: ungültige Regelpakete, SoD-Verletzungen, unautorisierte Mutationen, Replay, manipulierte Connector-Daten, Ressourcenerschöpfung und Secret-Redaction. Beide Runtimes werden mit denselben fachlichen Fixtures getestet; netzwerkbezogene Tests gelten zusätzlich für Distributed.
-
-## 7. Festlegungen der Harness-Werkzeuge
-
-| ID | Werkzeug | Prüfkriterium |
-|---|---|---|
-| `SPEC-022` | `make architecture-check` | Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter |
-| `SPEC-023` | `make docs-check` | LH-, SPEC-, ARC-Referenzen und Pflichtabschnitte konsistent |
-| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen |
-
-Tooling und genaue Gate-Semantik werden erst mit dem Repository-Bootstrap implementiert; keine Behauptung bereits funktionierender Gates.
-
-| ID | Werkzeug | Prüfkriterium |
-|---|---|---|
-| `SPEC-036` | `make conformance-check` | Gleiche Fixtures in Embedded und Distributed Runtime; kanonische fachliche Ergebnisse identisch; Timeout und Diff als Fehler |
-| `SPEC-037` | `make embedded-smoke` | Monolith ohne Kubernetes/Kafka/Temporal starten, Commit/Crash-Recovery und lokale Port-Aufrufe prüfen |
-| `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit, erlaubte Operationen, unveränderliche Snapshots und Simulation ohne Persistenz |
-
-## 8. Security-Gates und Negativtests – verbindlicher Implementierungsvertrag
 
 ### SPEC-051 — Gemeinsamer Security-Fixture-Vertrag
 
@@ -760,3 +761,4 @@ Die Komponenten Metadata, Object, Calculation, Process, Provisioning und Policy 
 | 2026-11-20 | SPEC-091–098: OIDC- und Keycloak-Referenzintegration; SPEC-099–106: Open IAM Library-First |
 | 2026-11-21 | SPEC-107–118: Modulmatrix, Publikationsinvarianten, SOLID-Regelmatrix, Threat-Register, Supply-Chain-Orakel und Keycloak-E2E-Szenarien in die Spezifikation übernommen; SPEC-119: Resilienz- und Zustandsfestlegungen |
 | 2026-11-21 | SPEC-120–122: Fehlercodes zu den Negative-Kriterien, geschlossene Mengen und Ergebnisstatus, logische Komponenten |
+| 2026-11-21 | SPEC-050 und SPEC-059–082 in die Abschnitte der Gates verschoben; Kernmetriken auf das Präfix `blf.` umgestellt |
