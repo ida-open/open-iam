@@ -6,44 +6,51 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz), [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--randbedingung)
+**Bezug:** [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz), [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--randbedingung), [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
 
-**Schärft:** [`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-015`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)
+**Schärft:** [`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-015`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
 
 ## Kontext
 
-Observability darf keine IAM-Geheimnisse offenlegen.
+[`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--randbedingung) schreibt vor, Traces, Metriken und Logs per OTLP an einen OpenTelemetry Collector als einheitlichen Empfänger zu exportieren und das fachliche Audit unabhängig davon persistent zu halten. [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) gilt für Monolith und Microservices gleichermaßen und verlangt, dass die Telemetrie keine Passwörter, Tokens, vollständigen Attributwerte oder sonstigen Geheimnisse enthält; nachgewiesen wird das mit einem Test-Empfänger und einem Payload-Scanner mit synthetischen Secrets, der null Treffer ergeben muss. Das Risiko ist im Threat Model geführt (`THR-004`: Secrets in OTLP und Decision Trace, vorläufig hoch, [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)). Welche Exportziele eingesetzt werden, ist am Collector konfigurierbar ([`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Ein Collector-Ausfall darf fachliche Transaktionen nicht blockieren ([Fehlermodelle und Resilienz](../../../spec/architecture.md#5-fehlermodelle-und-resilienz)), und der Framework-Kern verlangt keinen laufenden Collector ([Metriken und Tracing-Felder](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)). Domain-Module sind zudem unabhängig von Telemetrie-Clients ([`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)).
 
 ## Entscheidung
 
 Wir wählen **OTLP-Telemetrie ausschließlich an OTel Collector; Audit separat**.
 
+Monolith und Services exportieren Traces, Metriken und Logs ausschließlich per OTLP an einen OpenTelemetry Collector; weitere Exportziele werden dort konfiguriert, nicht in der Anwendung. Das fachliche Audit läuft nicht über die Telemetrie, sondern wird separat persistent gehalten. Die OTel-Anbindung ist ein optionaler Adapter (Kandidat `blf-observability-otel`, [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); der Kern kennt nur einen Observability-Port.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Keine Telemetrie | Einfacher Anfang | Erfüllt langfristige Anpassbarkeit nicht |
-| B — Direkter Export an Anbieter | Hohe kurzfristige Flexibilität | Risiko durch Kopplung, Sicherheit oder Betrieb |
-| **C — OTel Collector als Eingang** | Entspricht den fachlichen und betrieblichen Leitplanken | Höherer Initialaufwand |
+| A — Keine Telemetrie | Keine Exportschnittstelle und damit kein Pfad, über den Secrets die Anwendung verlassen | Verstößt gegen [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--randbedingung) und [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz); die geforderte Korrelation über HTTP, Events und Worker ist nicht nachweisbar |
+| B — Direkter Export an einen Anbieter | Kein zusätzlicher Betriebsbaustein zwischen Anwendung und Zielsystem | Widerspricht dem von [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--randbedingung) vorgegebenen einheitlichen OTLP-Empfänger; Anbieter-Client und Zugangsdaten lägen in jeder Anwendung, und ein Wechsel des Exportziels änderte die Anwendungen statt der Collector-Konfiguration |
+| C — Anbieterspezifischer Agent oder Sidecar je Host | Keine Änderung am Anwendungscode; der Anbieter liefert Erfassung und Transport aus einer Hand | Bindet Erfassung und Transport an einen Anbieter, obwohl [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--randbedingung) einen einheitlichen, herstellerneutralen Empfänger vorgibt; zusätzlicher Betriebsbaustein je Host, und die nach [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) am Test-Empfänger nachzuweisende Secret-Prüfung läge im Agenten des Anbieters |
+| **D — OTLP an einen Collector als einziger Eingang** | Ein Empfänger für alle drei Signale und beide Betriebsmodelle; die Anwendung kennt nur den OTLP-Endpunkt, Exportziele wechseln per Collector-Konfiguration | Zusätzlicher Betriebsbaustein, der betrieben und abgesichert werden muss; bei Ausfall oder Überlast geht Telemetrie verloren, und die Anwendung muss Exportfehler tolerieren, ohne fachliche Transaktionen zu blockieren |
 
 ## Konsequenzen
 
-- Positiv: Trennbarkeit, Testbarkeit und nachvollziehbare Architektur.
-- Negativ: Zusätzliche Verträge, Tests und Migrationsaufwand.
-- Folgepflicht: Entscheidung im ersten vertikalen Slice technisch verifizieren.
+- Positiv: Exportziele lassen sich ohne Änderung der Anwendungen wechseln oder ergänzen, und die Korrelation beider Runtimes ist an einem Empfänger prüfbar.
+- Positiv: Telemetrie und Audit sind getrennt ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)): Der Verlust von Telemetrie bei einem Collector-Ausfall ist hinnehmbar, der Audit-Nachweis bleibt davon unberührt.
+- Negativ: Wer Telemetrie will, betreibt einen Collector, auch im Monolithen; der Kern selbst verlangt keinen.
+- Negativ: Der Collector entbindet nicht von der Redaktion an der Quelle: Die Grenzen der Metriken (keine Objektattribute, Personenkennungen oder Credentials, [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder) bis [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)) gelten für jedes neue Metrik- und Span-Attribut.
+- Folgepflicht: Der Nachweis nach [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) (Test-Empfänger, Payload-Scanner) wird im E2E-Fall `E2E-009` geführt ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Architekturtest | Kein direkter Vendor-Exporter in Services | `make architecture-check` |
+| Architekturtest | Kein Vendor-Exporter und kein Anbieter-Client für Telemetrie in Fachmodulen und Services ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| E2E | `E2E-009`: Audit vollständig, keine Secrets in Traces und Logs ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn ein vertikaler Proof of Concept die gewählte Grenze oder Sicherheitsannahme widerlegt.
+Erneut prüfen, wenn `E2E-009` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) Secrets in Traces oder Logs oder eine fehlende Korrelation am Test-Empfänger meldet, oder wenn nach der Festlegung der Betriebs-SLOs ([Offene Entscheidungen](../../../spec/lastenheft.md#offene-entscheidungen)) die Messung zeigt, dass der Export über den Collector die für die SLO-Auswertung nötigen Telemetriedaten nicht in der geforderten Vollständigkeit liefert.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
+| 2026-11-21 | Kontext, Alternativen, Konsequenzen und Re-Evaluierungs-Trigger ausgearbeitet | — |

@@ -282,7 +282,7 @@ Geplante Targets: `make sbom-check` prüft Schema, Komponenten-/Dependency-Refer
 
 ### SPEC-076 — Modulgraph- und Dependency-Inversion-Check
 
-`architecture-check` prüft alle Gradle-Projektkanten und Bytecode-/Import-Abhängigkeiten. Der fachliche Kern darf nicht von Spring, Kafka, JPA, Kubernetes oder Runtime-Adaptern abhängen; zyklische Gradle-Modulabhängigkeiten sind verboten. Ausnahmen für Drittanbieter dürfen keine fachliche Kernabhängigkeit legitimieren.
+`architecture-check` prüft alle Gradle-Projektkanten und Bytecode-/Import-Abhängigkeiten. Der fachliche Kern darf nicht von Spring, Kafka, JPA, Kubernetes oder Runtime-Adaptern abhängen; zyklische Gradle-Modulabhängigkeiten sind verboten. Ausnahmen für Drittanbieter dürfen keine fachliche Kernabhängigkeit legitimieren. Fachmodule und Services dürfen keine Abhängigkeit auf Vendor-Exporter oder Anbieter-Clients für Telemetrie tragen; der Export erfolgt ausschließlich über den Observability-Port und den OTLP-Adapter zum Collector ([`LH-RB-03`](lastenheft.md#lh-rb-03--randbedingung)).
 
 ### SPEC-077 — SOLID-Heuristik und Review-Record
 
@@ -306,7 +306,7 @@ Geplante Targets: `make sbom-check` prüft Schema, Komponenten-/Dependency-Refer
 
 ### SPEC-082 — Negative Architecture Fixtures
 
-`ARCH-NEG-01` verbotener Spring-Import im Core; `ARCH-NEG-02` zyklische Gradle-Abhängigkeit; `ARCH-NEG-03` Adapter verletzt Port-Fehlervertrag; `ARCH-NEG-04` Adapter erzeugt doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme; `ARCH-NEG-07` kundenspezifische Entscheidung im Connector. Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
+`ARCH-NEG-01` verbotener Spring-Import im Core; `ARCH-NEG-02` zyklische Gradle-Abhängigkeit; `ARCH-NEG-03` Adapter verletzt Port-Fehlervertrag; `ARCH-NEG-04` Adapter erzeugt doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme; `ARCH-NEG-07` kundenspezifische Entscheidung im Connector; `ARCH-NEG-08` Vendor-Exporter-Abhängigkeit in einem Fachmodul oder Service. Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
 
 ## 8. Security-Gates und Negativtests – verbindlicher Implementierungsvertrag
 
@@ -383,7 +383,7 @@ Ein gemeinsamer Runner lädt **dasselbe** Fixture in `embedded` und `distributed
 
 | ID | Ablauf | Fachliches Orakel | Runtimes |
 |---|---|---|---|
-| E2E-001 | Generisches Objekt anlegen | Validierung, Zustand, Audit und Outbox konsistent | beide |
+| E2E-001 | Objekttyp als Metadaten veröffentlichen, dann generisches Objekt anlegen | Ohne Neubau oder Neustart der Host-Anwendung: Instanz gegen den Snapshot validiert, mit Schema-Version gespeichert; Zustand, Audit und Outbox konsistent | beide |
 | E2E-002 | Abhängiges Attribut ändern | Deterministische Neuberechnung und Decision Trace | beide |
 | E2E-003 | Regelpaket veröffentlichen | SoD, Digest, atomare Aktivierung, Ablehnung bei Manipulation | beide |
 | E2E-004 | Prozess und Connector ausführen | Statusübergänge und genau erwartete Zielsystemwirkung | beide |
@@ -765,3 +765,4 @@ Die Komponenten Metadata, Object, Calculation, Process, Provisioning und Policy 
 | 2026-11-21 | SPEC-120–122: Fehlercodes zu den Negative-Kriterien, geschlossene Mengen und Ergebnisstatus, logische Komponenten |
 | 2026-11-21 | SPEC-050 und SPEC-059–082 in die Abschnitte der Gates verschoben; Kernmetriken auf das Präfix `blf.` umgestellt |
 | 2026-11-21 | SPEC-091, SPEC-093–095: PKCE und Client-Credentials-Policy, Port-Signatur, Idempotenz ohne globale Transaktion, Realm ist nicht Mandant; offene Entscheidungen der Keycloak-Integration |
+| 2026-11-21 | SPEC-076, SPEC-082, SPEC-085: Verbot von Vendor-Exportern in Fachmodulen und Services (`ARCH-NEG-08`); E2E-001 prüft Schemaveröffentlichung ohne Deployment |

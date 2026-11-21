@@ -34,7 +34,7 @@ SOLID wird als überprüfbares Architekturprinzip behandelt: Gradle-Modulgraph u
 
 ## Fitness Functions
 
-`make architecture-check`, `make solid-check`, `make contract-test`, `make api-compatibility-check`; Negativfixtures `ARCH-NEG-01` bis `ARCH-NEG-07` ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)). Die Zuordnung von Prinzip, Nachweis und Gate steht in [`SPEC-111`](../../../spec/spezifikation.md#spec-111--solid-regelmatrix).
+`make architecture-check`, `make solid-check`, `make contract-test`, `make api-compatibility-check`; Negativfixtures `ARCH-NEG-01` bis `ARCH-NEG-08` ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)). Die Zuordnung von Prinzip, Nachweis und Gate steht in [`SPEC-111`](../../../spec/spezifikation.md#spec-111--solid-regelmatrix).
 
 ## Re-Evaluierungs-Trigger
 

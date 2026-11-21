@@ -6,44 +6,51 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dbqueue), [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)
+**Bezug:** [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dbqueue), [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime), [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler)
 
 **Schärft:** [`ARC-003`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-011`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder), [`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
 
 ## Kontext
 
-Value Templates müssen sicher und deterministisch sein.
+[`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dbqueue) verlangt berechnete Attribute aus deklarativen Value Templates auf Basis versionierter Regeln: Das Ergebnis ist deterministisch, eine doppelte Zustellung desselben Änderungsereignisses wirkt wie eine einmalige Verarbeitung, und ein Template mit direkter oder transitiver Selbstabhängigkeit wird vor der Veröffentlichung abgelehnt. [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) schließt Kundenskripte, SQL-Fragmente, Binärplugins und dynamische Klassen aus und verlangt für jeden Ausdruck Positivliste, Typprüfung und Ressourcenbudget. [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ergänzt konfigurierbare Limits für Auswertungsschritte, Laufzeit, Rekursion und Datenvolumen mit sicherem Abbruch ohne partielle Mutation. Embedded und Distributed Runtime müssen dieselben Ergebnisse liefern ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime)); die Ausdruckssprache gehört deshalb zur gemeinsamen Engine und nicht zu einer Runtime. Welche Funktionen und Operatoren die Positivliste enthält, ist noch nicht entschieden ([Offene Entscheidungen](../../../spec/lastenheft.md#offene-entscheidungen)); bis dahin gilt jede nicht ausdrücklich zugelassene Variante als nicht erlaubt ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)).
 
 ## Entscheidung
 
 Wir wählen **Typisierte, beschränkte DSL mit Positivliste ohne Kunden-Code**.
 
+Value Templates und Regelausdrücke sind Ausdrücke dieser Sprache; ihre Funktionen und Operatoren bilden eine geschlossene Positivliste. Ausdrücke enthalten weder Kunden-Code noch I/O und werden von der Engine unter dem Ressourcenbudget aus [`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits) ausgewertet. Der Publish prüft Syntax, Typen, Positivliste, Verschachtelungstiefe und Zyklen und lehnt ungültige Ausdrücke ab, bevor sie wirksam werden.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Keine berechneten Attribute | Einfacher Anfang | Erfüllt langfristige Anpassbarkeit nicht |
-| B — Kundenskripte und SQL | Hohe kurzfristige Flexibilität | Risiko durch Kopplung, Sicherheit oder Betrieb |
-| **C — Geschlossene DSL** | Entspricht den fachlichen und betrieblichen Leitplanken | Höherer Initialaufwand |
+| A — Keine berechneten Attribute (abgeleitete Werte setzen Host oder Connector) | Keine Ausdrucksauswertung und damit keine Zyklen-, Typ- und Ressourcenprüfung in der Engine | Verfehlt [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dbqueue) (Neuberechnung bei Änderung eines Quellfeldes) und verlagert die Ableitungsregeln in Adapter oder Hostcode, in denen keine kundenspezifische Entscheidung liegen darf ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
+| B — Kundenskripte oder SQL als Ausdrücke | Unbegrenzte Ausdrucksmacht ohne eigene Sprache | Durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Zyklen, Laufzeit und Speicher lassen sich vor dem Publish nicht begrenzen, und das Ergebnis hinge von der Ausführungsumgebung ab, obwohl beide Runtimes identisch rechnen müssen |
+| C — Regelsprache eines Drittprodukts im Kern | Ausgereifte Sprache und Werkzeuge, keine eigene Sprachpflege | Der Funktionsumfang des Produkts müsste nachträglich auf die Positivliste beschnitten werden, und der Kern darf nach [`ARC-018`](../../../spec/architecture.md#1-komponenten-übersicht) nur Kotlin/JDK und eigene generische Module importieren |
+| **D — Geschlossene, typisierte DSL in der Engine** | Der Publish prüft Typen, erlaubte Operatoren, Tiefe und Zyklen statisch; die Auswertung ist deterministisch und budgetierbar und in beiden Runtimes dieselbe | Die Ausdrucksmächtigkeit endet an der Positivliste; Grammatik, Typsystem und Interpreter sind selbst zu entwickeln und zu pflegen |
 
 ## Konsequenzen
 
-- Positiv: Trennbarkeit, Testbarkeit und nachvollziehbare Architektur.
-- Negativ: Zusätzliche Verträge, Tests und Migrationsaufwand.
-- Folgepflicht: Entscheidung im ersten vertikalen Slice technisch verifizieren.
+- Positiv: Ein falsch typisierter, unzulässiger oder zyklischer Ausdruck wird beim Publish abgewiesen (`RULE_CYCLE_DETECTED`, [`SPEC-011`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)); der zuletzt gültige Snapshot bleibt aktiv.
+- Positiv: Der Determinismus der Auswertung ist die Grundlage dafür, dass wiederholte Neuberechnung dasselbe Ergebnis liefert und beide Runtimes übereinstimmen.
+- Negativ: Was die Positivliste nicht enthält, ist erst nach einer Erweiterung der Engine ausdrückbar; Regeloperationen lösen zudem eine Neubewertung im Threat Model aus ([`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)), jede Erweiterung kostet also Review-Aufwand.
+- Negativ: Die Sprache braucht einen eigenen Negativtest-Bestand mit Shell-, SQL- und Reflection-Payloads ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), Messmethode); die Defaults wie `MAX_EXPRESSION_DEPTH` ([`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind Vorschläge und bis zur Bestätigung durch Lasttests und Bedrohungsanalyse keine Zusage.
+- Folgepflicht: Positivliste ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) und Budgetwerte ([`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits)) werden vor der Implementierungsabnahme festgelegt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | Regelpaket-Prüfung | Ungültige oder zyklische Ausdrücke werden vor Publish abgelehnt | `make rule-package-check` |
+| Security-Negativtest | Ungültige Regelpakete werden abgelehnt, Ressourcenerschöpfung bricht ohne Mutation ab ([`SPEC-050`](../../../spec/spezifikation.md#spec-050--security-negativtests)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn ein vertikaler Proof of Concept die gewählte Grenze oder Sicherheitsannahme widerlegt.
+Erneut prüfen, wenn bei der Festlegung der Positivliste ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) ein nach [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dbqueue) geforderter Berechnungsfall nur mit Elementen darstellbar ist, die die Liste ohne Verstoß gegen [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) nicht aufnehmen kann.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
+| 2026-11-21 | Kontext, Alternativen, Konsequenzen und Re-Evaluierungs-Trigger ausgearbeitet | — |
