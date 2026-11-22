@@ -192,7 +192,7 @@ Erneut prüfen, wenn `make e2e-conformance` für ein Pflichtszenario `E2E-001` b
 zwischen Embedded und Distributed meldet, deren Ursache nicht in einer Runtime-Implementierung liegt, sondern in der
 Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich dokumentierte
 Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald mehrere Mandanten in
-einer Installation verlangt werden: Dann ist zu prüfen, ob das Szenarioformat einen Mandantenkontext trägt und der
+einer Installation verlangt werden: Dann ist zu entscheiden, ob das Szenarioformat einen Mandantenkontext trägt und der
 Katalog je Mandant oder global gilt. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer neuen
 externen Prozesswirkung.
 

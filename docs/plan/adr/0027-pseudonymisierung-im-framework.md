@@ -43,10 +43,11 @@
 [`SPEC-250`](../../../spec/spezifikation.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen),
 [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
 [`SPEC-252`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-287`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
 [`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz),
 [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot),
 [`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture),
-[`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries),
 [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
@@ -108,9 +109,9 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
 
 1. **Eigenschaft und Wirkungsbereich.** Die Eigenschaft `pseudonymization` (`NONE`, `DETERMINISTIC`, `TOKENIZED`) wird
    am Feld des Typs mit `@Pseudonymized` deklariert und gehört damit zum unveränderlichen Snapshot; sie gilt nur für
-   Textattribute. Objektzustand, Versionshistorie, Outbox-Payloads, persistierte Aufträge, Exporte, Replays und
-   Testdaten tragen nur die Form; der Klartext existiert im Speicher der Operation und, bei `TOKENIZED`, gesiegelt im
-   Tresor
+   Textattribute. Objektzustand, Versionshistorie, Outbox-Payloads (auch erneut zugestellte), persistierte Aufträge
+   und Exporte tragen nur die Form; Audit, Logs, Telemetrie, Entscheidungsnachweise und Fehlerantworten tragen weder
+   Klartext noch Form; der Klartext existiert im Speicher der Operation und, bei `TOKENIZED`, gesiegelt im Tresor
    ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)).
 2. **Reihenfolge.** Die Schema-Validierung läuft am Klartext, danach wird pseudonymisiert, danach laufen die Regeln auf
    dem Zustand mit den Formen; fällt Schlüssel oder Tresor aus, scheitert die Mutation ohne Fallback
@@ -123,25 +124,43 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    [`SPEC-243`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
    [`SPEC-246`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 4. **Regeln und Abfragen.** Regeln sehen ein pseudonymisiertes Attribut nur als Existenz und als Gleichheit mit einem
-   Wert desselben Attributs; Abfragen sind auf Gleichheit über die Formen beschränkt; Teiltext, Bereich, Muster und
-   Sortierung gibt es nicht
-   ([`SPEC-238`](../../../spec/spezifikation.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen)).
-5. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung braucht sie zwei verschiedene Principals, ist je
+   Wert desselben Attributs; Abfragen sind auf die Gleichheitsauswahl über die Formen beschränkt
+   ([`SPEC-287`](../../../spec/spezifikation.md#6-externe-verträge)); Teiltext, Bereich, Muster und Sortierung gibt es
+   nicht ([`SPEC-238`](../../../spec/spezifikation.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen)).
+5. **Gleichheit über einen Schlüsselwechsel.** Zu jedem Wert eines stabilen Attributs speichert das Framework in der
+   Transaktion der Mutation die Gleichheitsformen: die Form desselben Klartexts unter jedem lesbaren `MAC`-Schlüssel, in
+   einer Formtabelle je Attribut mit einem Index auf der Form, eindeutig bei `@Unique`
+   ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
+   Nr. 7, [`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 10).
+   Gleichheitsauswahl, Vergleich in Regeln und Eindeutigkeit prüfen gegen diese Formen; solange ein früherer Schlüssel
+   lesbar ist, bleiben Gleichheit und Eindeutigkeit über Pseudonyme unter altem und neuem Schlüssel entscheidbar, auch
+   bei zwei gleichzeitigen Anlagen im Moment des Wechsels. Nach der Vernichtung eines Schlüssels entfernt ein Lauf
+   `PURGE_KEY_FORMS` seine Formen.
+6. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung braucht sie zwei verschiedene Principals, ist je
    Objekt, befristet und einmalig und wird je Phase auditiert; im Auftrag löst die Provisioning-Komponente die Attribute
    der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor
    ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung)).
-6. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
+7. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
    Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration in einem neuen Release
-   der Typen ist eine freigabepflichtige Migration mit Lauf, der Wechsel des Tresorschlüssels ein Lauf ohne Änderung des
-   Objektzustands ([`SPEC-240`](../../../spec/spezifikation.md#spec-240--löschen-vernichten-und-restore),
+   der Typen ist eine freigabepflichtige Migration mit Lauf, der Wechsel von rückführbar auf stabil ist zugelassen und
+   unumkehrbar (der Tresor hält danach keinen Eintrag des Attributs mehr), der Wechsel des Tresorschlüssels ein Lauf
+   ohne Änderung des Objektzustands
+   ([`SPEC-240`](../../../spec/spezifikation.md#spec-240--löschen-vernichten-und-restore),
    [`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel)).
 
-Der Abgleich mit der Technischen Richtlinie führte zu zwei Anpassungen außerhalb dieser Entscheidung, die der Wortlaut
-der TR-02102-1 (Version 2026-01) erzwang: RSA mit mindestens 3000 Bit und `RS256` nicht mehr in der Allowlist der
-Tokenprüfung ([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze),
-[`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)).
-Die Mindestlänge ist eine Angleichung an die Richtlinie; dass `RS256` später wieder zugelassen wurde, ist eine bewusste
-Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md).
+Diese Entscheidung legt die Verfahren der Pseudonymisierung fest. Die Verfahren der Tokenprüfung (Allowlist und
+RSA-Mindestlänge) gehören nicht dazu; ihre Abweichung von der Richtlinie steht in
+[ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md).
+
+Teilentscheidung: Wie bleiben Gleichheit und Eindeutigkeit stabiler Pseudonyme über einen Wechsel des `MAC`-Schlüssels
+entscheidbar?
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Gleichheitsformen unter jedem lesbaren Schlüssel je Wert speichern (gewählt)** | Gleichheitsauswahl, Regeln und `@Unique` entscheiden über alte und neue Formen, auch bei zwei gleichzeitigen Anlagen im Moment des Wechsels (Eindeutigkeit über den Index der Formtabelle); kein Klartext nötig, weil die Formen bei der Mutation entstehen, die ihn hat | Je lesbarem Schlüssel eine Zeile mehr je Wert; eine Tabelle je stabilem Attribut; ein Objekt, das seit dem Wechsel nicht geändert wurde, hat keine Form unter dem neuen Schlüssel, und nach der Vernichtung des alten ist es nicht mehr auffindbar; ein Lauf zum Entfernen der Formen eines vernichteten Schlüssels |
+| B — Nur die Form unter dem aktiven Schlüssel speichern, Suche über die Formen aller lesbaren Schlüssel | Kein zusätzlicher Speicher | Zwei Werte mit Formen unter verschiedenen Schlüsseln sind in Regeln nicht vergleichbar; zwei gleichzeitige Anlagen desselben Klartexts unter altem und neuem Schlüssel verletzen `@Unique` unerkannt; verfehlt [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) |
+| C — Beim Wechsel alle Formen unter den neuen Schlüssel überführen | Eine Form je Wert, keine Formtabelle | Ein stabiles Pseudonym lässt sich ohne den Klartext nicht überführen; der Klartext ist nicht gespeichert, ein Lauf dafür ist nicht möglich |
+| D — Einen Wechsel des `MAC`-Schlüssels nicht zulassen | Keine Mehrdeutigkeit der Formen | Ein kompromittierter Schlüssel bliebe in Gebrauch; [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) verlangt den Wechsel |
 
 ## Verglichene Alternativen
 
@@ -166,6 +185,10 @@ Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-021
   Nr. 4): Ein neuer Schlüssel gilt für neue Pseudonyme, die alten bleiben unter ihrem Schlüssel abfragbar, und nach der
   Vernichtung des alten Schlüssels sind sie nicht mehr bestätigbar. Rückführbare Pseudonyme sind rotierbar, weil der
   Tresor den Klartext hält.
+- Negativ: Die Gleichheitsformen kosten je lesbarem `MAC`-Schlüssel eine Zeile je Wert eines stabilen Attributs und
+  einen Index; mit der Zahl lesbarer Schlüssel wächst der Aufwand jeder Mutation. Ein Objekt, das seit dem Wechsel
+  nicht geändert wurde, hat nur Formen unter den älteren Schlüsseln und ist nach deren Vernichtung nicht mehr
+  auffindbar; wer das vermeiden will, liefert den Klartext vor der Vernichtung über eine Mutation erneut.
 - Negativ: Die Gleichheit der Pseudonyme zeigt Gleichheit der Werte innerhalb eines Attributkontexts
   (Häufigkeitsanalyse, Korrelation zwischen Objekten); wer Datenhaltung und Schlüssel zugleich beherrscht, kann
   Kandidatenwerte bestätigen und rückführbare Werte öffnen; das steht als Restrisiko in `THR-028` und `THR-029`
@@ -179,15 +202,19 @@ Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-021
   Pseudonyme eines Schlüssels, nicht auf eine Person; die Löschung einer Person bleibt das Löschen ihres Objekts.
 - Negativ: Der Zähler der Siegelungen (höchstens 2^32 je Schlüssel) ist eine Pflicht des Providers; die TR-02102-1 macht
   diese Grenze für zufällige 96-Bit-IV bei GCM verbindlich.
-- Negativ: Zufallsquelle, TLS-Parameter und die Signaturverfahren der Release-Artefakte sind in der Spezifikation nicht
-  gegen die TR-02102-1 belegt (Zeilen `gegen die TR zu prüfen` in
-  [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1))
-  und vor der Abnahme zu schließen.
-- Annahmen dieser Entscheidung, die der Auftraggeber bestätigt, ehe die ADR `Accepted` wird: Pseudonymisierbar sind nur
-  Textattribute; zulässige Änderungen der Deklaration sind `NONE` nach `DETERMINISTIC`, `NONE` nach `TOKENIZED` und
-  `TOKENIZED` nach `DETERMINISTIC` (keine Rückstellung auf Klartext); die Gültigkeit einer Freigabe der Rückführung
-  beträgt eine Stunde und gilt für ein Objekt; die Zwecke der Rückführung sind ein geschlossener Code ohne Freitext;
-  Unicode-Normalform NFC ohne Faltung der Groß- und Kleinschreibung.
+- Negativ: Der Zufall für Token und IV ist nur so gut wie der Generator hinter dem Port: Die Klasse nach AIS 20/31
+  weist der Betreiber für seine Plattform nach
+  ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
+  Nr. 13).
+- Festlegungen, auf denen diese Entscheidung ruht: Pseudonymisierbar sind nur Textattribute, und zulässig sind die
+  Wechsel `NONE` nach `DETERMINISTIC`, `NONE` nach `TOKENIZED` und `TOKENIZED` nach `DETERMINISTIC`, ohne Rückstellung
+  auf Klartext ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b));
+  eine Freigabe der Rückführung gilt eine Stunde und für ein Objekt
+  ([`SPEC-247`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); die Zwecke der Rückführung sind ein
+  geschlossener Code ohne Freitext
+  ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung)); Klartexte gelten in Unicode-Normalform NFC ohne
+  Faltung der Groß- und Kleinschreibung
+  ([`SPEC-237`](../../../spec/spezifikation.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym)).
 - Folgepflicht: Das Framework bezieht die Schlüssel über den Port `PseudonymKeyProvider` und den Tresor über eine eigene
   Datenbankrolle; Verwahrung, Einführung, Ruhestellung, Widerruf und Vernichtung der Schlüssel liegen außerhalb des
   Frameworks beim Betreiber der Installation; die Berechtigungen `pseudonym.reidentify.request`,
@@ -198,7 +225,7 @@ Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-021
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Pseudonymisierungs-E2E mit Test-Schlüsseln und steuerbarer Uhr | `PSEUDO-E2E-001` bis `PSEUDO-E2E-013` laufen in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter; der Payload-Scanner findet den Klartext nirgends außerhalb des gesiegelten Tresors; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-242`](../../../spec/spezifikation.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates)) | `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed` |
+| Pseudonymisierungs-E2E mit Test-Schlüsseln und steuerbarer Uhr | `PSEUDO-E2E-001` bis `PSEUDO-E2E-015` laufen in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter; der Payload-Scanner findet den Klartext nirgends außerhalb des gesiegelten Tresors; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-242`](../../../spec/spezifikation.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates)) | `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `pseudonymizationCoverage` mit allen Szenario-IDs je Runtime und `keySource = TEST_KEYS`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make pseudonymization-e2e-report` |
 | Security-Negativtests | `SEC-23` (Offenlegung, Wörterbuchangriff, Kontexttrennung), `SEC-24` (Missbrauch der Rückführung) und `SEC-25` (Ausfall, Kompromittierung, Vernichtung) bestehen in beiden Runtimes ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; der Kern bleibt IAM-frei ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), `ARCH-NEG-09`) | `make architecture-check` |
@@ -211,18 +238,19 @@ Erneut prüfen, wenn
 
 - der Datenschutzbeauftragte des Auftraggebers die Wirkung der Vernichtung eines Schlüssels nicht als ausreichend
   einordnet oder der Auftraggeber weitere Datentypen als Text, die Rückstellung auf Klartext oder eine Rotation stabiler
-  Pseudonyme verlangt ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
-  ändert sich);
+  Pseudonyme mit Überführung der bestehenden Formen verlangt
+  ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ändert sich);
 - eine neue Fassung der TR-02102-1 HMAC-SHA-256, AES-256-GCM oder die Parameter dieser Entscheidung nicht mehr empfiehlt
-  oder eine Zeile `gegen die TR zu prüfen` in
+  oder eine Zeile der Verfahren dieser Entscheidung in
   [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
-  ein Ergebnis `abweichend` erhält;
-- `SEC-23` oder `PSEUDO-E2E-001` bis `PSEUDO-E2E-013` einen Klartext außerhalb des Tresors oder eine Übereinstimmung
+  (Nr. 10 bis Nr. 13) ein anderes Ergebnis als `konform` erhält;
+- `SEC-23` oder `PSEUDO-E2E-001` bis `PSEUDO-E2E-015` einen Klartext außerhalb des Tresors oder eine Übereinstimmung
   ohne Schlüssel findet;
 - die Leistungsmessung
   ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) mit
   pseudonymisierten Attributen die Zielwerte von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance)
-  verfehlt, deren Ursache in Provider- oder Tresoraufrufen liegt (Messgröße: p95 der Mutation);
+  verfehlt, deren Ursache in Provider- oder Tresoraufrufen oder im Schreiben der Gleichheitsformen liegt (Messgröße: p95
+  der Mutation);
 - eine Installation die Siegelungsgrenze von 2^32 je Schlüssel in zwei aufeinanderfolgenden Releases im Probebetrieb zu
   mehr als der Hälfte ausschöpft.
 

@@ -10,6 +10,7 @@
 [`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur),
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+[`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
 [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)
 
@@ -24,7 +25,8 @@
 [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus),
-[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)
+[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln),
+[`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)
 
 ## Kontext
 
@@ -60,6 +62,22 @@ Gradle-Modul als Maven-Artefakt veröffentlicht wird, ist davon getrennt und in
 Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen legt
 [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln) fest.
 
+**Teilentscheidung: Rolle je Modul.** Jedes Modul der Modulmatrizen hat genau eine Hauptrolle im Hexagon (Kern,
+Anwendungsschicht, Driving Adapter, Driven Adapter, Komposition oder eine Rolle außerhalb des Hexagons). Eine zweite
+Rolle hat ein Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eigenen Paket
+`adapter.driving` bzw. `adapter.driven` unter seinem Basispaket; die Regeln `HEX-01` bis `HEX-06` gelten je Paket nach
+dessen Rolle, der Rest des Moduls folgt der Hauptrolle. In der Liste stehen `open-iam-identity` (Worker der
+Zeitsteuerung), `blf-messaging-kafka` (Consumer), `blf-runtime-distributed` (Prozess-Adapter für Temporal) und
+`open-iam-server` mit der Hauptrolle Komposition und dem REST-Driving-Adapter als Paket
+([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2).
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Genau eine Rolle je Modul ohne Ausnahme | Die Regel ist je Modul prüfbar, ohne Pakete zu betrachten | Ein Worker oder Consumer, der eng an sein Fachmodul gehört, bräuchte ein eigenes Gradle-Projekt und Artefakt; mehr Module ohne eigenen Gewinn an Prüfbarkeit |
+| **B — Hauptrolle je Modul, eine zweite Rolle nur als Paket `adapter.driving`/`adapter.driven` in einer geschlossenen Liste von Modulen (gewählt)** | Die Regeln bleiben je Paket prüfbar; ein Paket dieser Namen außerhalb der Liste ist ein Befund; wenige Module, wo die zweite Rolle eng zur ersten gehört | Die Prüfung muss Paketgrenzen innerhalb eines Moduls lesen, nicht nur Projektkanten; die Liste ist zu pflegen |
+| C — Rollen nur über Paketkonventionen, beliebig je Modul | Größte Freiheit beim Zuschnitt | Der Compiler sieht keine Grenze, ein Modul kann jede Rolle tragen, und die Abhängigkeitsrichtung ist nur noch über Importe prüfbar (wie Option B der Hauptentscheidung) |
+| D — Mehrere Rollen je Modul ohne Kennzeichnung | Kein Aufwand für Pakete oder Liste | Welche Regel für eine Klasse gilt, ist nicht entscheidbar; `HEX-01` bis `HEX-05` wären nicht prüfbar, und [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) verlangt den Nachweis |
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -94,12 +112,14 @@ Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Gradle-Projektgraph, Importprüfung und Bytecode-Regeln (Regeln: [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | Ein Framework-, Adapter- oder Client-Import in Domain oder Application wird erkannt (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
+| Hexagon-Regeln je Modul und Paket (Regeln: [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` mit den Fixtures `ARCH-NEG-14` bis `ARCH-NEG-17`; ein Modul ohne Rolle in der Tabelle ist ein Fehler des Prüfaufbaus, ein Paket `adapter.driving`/`adapter.driven` außerhalb der Liste ein Befund (`HEX-01`) | `make architecture-check` |
 | Gradle-Projektgraph | Eine zyklische Modulabhängigkeit und eine Kante entgegen der Richtung nach innen werden erkannt (`ARCH-NEG-02`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures); [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn ein Adapter der Modulmatrix ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix))
-nur anschließbar ist, indem ein Port-Vertrag einen Framework- oder Adaptertyp in Domain oder Application führt.
+nur anschließbar ist, indem ein Port-Vertrag einen Framework- oder Adaptertyp in Domain oder Application führt, oder
+wenn ein weiteres Modul eine zweite Rolle braucht, sodass die Liste der Teilentscheidung über vier Module wächst.
 
 ## Geschichte
 

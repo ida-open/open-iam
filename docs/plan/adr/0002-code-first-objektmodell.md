@@ -75,12 +75,13 @@ Attribute und Prozesse bleiben deklarativ in Regelpaketen
 ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)).
 Der Snapshot ist eine reine Funktion der Deklaration; seine Versionskennung ist der Digest der kanonischen Form
 ([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie)). Der
-Lifecycle-Status (`DRAFT`, `PUBLISHED`, `RETIRED`,
-[`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ist ein vom Inhalt getrennter, nur vorwärts
-fortgeschriebener Eintrag. Die Metadaten-API liest Typen und schreibt sie nicht
-([`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge)). Eine Objektinstanz trägt die Schema-Version, gegen
-die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz)); die Typen sind als
-`properties: Map<String, TypedValue>` die portable Darstellung der Ports, Ereignisse und REST-Verträge.
+Lifecycle-Status eines Snapshots ist ein vom Inhalt getrennter, nur vorwärts fortgeschriebener Eintrag: Ein Snapshot
+entsteht im Lauf der Schema-App unmittelbar als `PUBLISHED` und geht später nach `RETIRED`; `DRAFT` gilt nur für
+Regelpakete ([`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Die Metadaten-API liest Typen und
+schreibt sie nicht ([`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge)). Eine Objektinstanz trägt die
+Schema-Version, gegen die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz));
+die Typen sind als `properties: Map<String, TypedValue>` die portable Darstellung der Ports, Ereignisse und
+REST-Verträge.
 
 Eigene Felder an Framework-Typen sind eine Teilentscheidung (unten): Ein Typmodul der Anwendung erweitert einen vom
 Framework mit `@Extensible` freigegebenen Typ mit `@ExtendsType`; die Ableitung führt die Felder des Frameworks und die
@@ -89,23 +90,28 @@ Erweiterungen zu einem Snapshot und einer Tabelle zusammen
 
 ## Verglichene Alternativen
 
-Option E ist durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)
-ausgeschlossen und steht zum Vergleich.
+Der Kern der Hauptentscheidung ist Vorgabe des Lastenhefts:
+[`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) schließt einen Workflow aus, der
+zur Laufzeit Typen oder Felder anlegt, und führt die Definition, Änderung oder Entfernung von Typen und Feldern durch
+Administratoren zur Laufzeit als Out-of-Scope. Die Optionen B, C und D sind dadurch ausgeschlossen, Option E durch
+[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik); sie stehen zum
+Vergleich. Entschieden ist hier das Wie von Option A: Snapshot mit Digest, Satz der Annotationen, fail-closed beim Start
+und die Teilentscheidung zur Erweiterung.
 
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Code-first: Typen im Typmodul der Anwendung, abgeleiteter Snapshot mit Digest (gewählt)** | Der Compiler prüft die Typen, IDE und Refactoring helfen; Validierung, Persistenzschema und Snapshot folgen aus einer Quelle; die Änderung eines Typs läuft durch das Code-Review und den Build der Anwendung; der Snapshot ist deterministisch, sodass beide Runtimes bei gleichem Typmodul dieselbe Versionskennung haben; kein schreibender Pfad für Typen zur Laufzeit | Jedes neue Feld ist eine Codeänderung und ein Release der Typen; ein Kundenadministrator kann ohne Entwickler kein Feld anlegen; das Modell ist an Kotlin/JVM und die Annotationen gebunden (Java nur über Annotationen); inkompatible Änderungen scheitern in der Schema-App vor der Veröffentlichung, nicht erst im Betrieb, und brauchen eine Strategie |
-| B — Laufzeit-Metadatenmodell (üblich bei IAM-Produkten): Administratoren legen Typen und Felder über eine schreibende Metadaten-API an und veröffentlichen sie | Felder ohne Release der Typen; Kundenautonomie | Ein weiterer schreibender Pfad mit eigener Autorisierung, Entwurf, Veröffentlichung und Migration zur Laufzeit; die Typprüfung der Eigenschaften geschieht nur zur Laufzeit gegen den Snapshot; das Persistenzschema muss generisch sein oder zur Laufzeit migriert werden; der Auftraggeber will diesen Umweg ausdrücklich vermeiden |
-| C — Schemalose, offene Attribute ohne Typdefinition | Neue Attribute sind sofort speicherbar, kein Registrierungsschritt | Pflichtfelder, Kardinalitäten, Eindeutigkeit und Referenzprüfung haben keine Grundlage; ohne Schema-Version an der Instanz fehlt die Kompatibilitätsprüfung ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)); die Pseudonymisierung ließe sich nicht je Attribut deklarieren ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
-| D — Hybrid: Code-first-Typen, zusätzlich Felder zur Laufzeit ergänzbar | Der Kern ist typisiert, und der Kunde kann einzelne Felder ohne Release ergänzen | Zwei Quellen der Wahrheit; der Snapshot ist nicht mehr aus dem Code ableitbar, die Parität der Runtimes braucht zusätzlich den Abgleich des Laufzeitbestands; der schreibende Laufzeitpfad samt Migration kehrt zurück |
-| E — Beliebige Plugins und Skripte als Typ- und Validierungslogik | Beliebig ausdrucksstarke Typlogik | Kundenseitig ausführbarer Code ist durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Referenzen, Zyklen und erlaubte Ausdrücke ließen sich an Code nicht prüfen |
+| B — Laufzeit-Metadatenmodell (üblich bei IAM-Produkten; durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen): Administratoren legen Typen und Felder über eine schreibende Metadaten-API an und veröffentlichen sie | Felder ohne Release der Typen; Kundenautonomie | Ein weiterer schreibender Pfad mit eigener Autorisierung, Entwurf, Veröffentlichung und Migration zur Laufzeit; die Typprüfung der Eigenschaften geschieht nur zur Laufzeit gegen den Snapshot; das Persistenzschema muss generisch sein oder zur Laufzeit migriert werden; der Auftraggeber will diesen Umweg ausdrücklich vermeiden |
+| C — Schemalose, offene Attribute ohne Typdefinition (durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen) | Neue Attribute sind sofort speicherbar, kein Registrierungsschritt | Pflichtfelder, Kardinalitäten, Eindeutigkeit und Referenzprüfung haben keine Grundlage; ohne Schema-Version an der Instanz fehlt die Kompatibilitätsprüfung ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)); die Pseudonymisierung ließe sich nicht je Attribut deklarieren ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
+| D — Hybrid: Code-first-Typen, zusätzlich Felder zur Laufzeit ergänzbar (durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen) | Der Kern ist typisiert, und der Kunde kann einzelne Felder ohne Release ergänzen | Zwei Quellen der Wahrheit; der Snapshot ist nicht mehr aus dem Code ableitbar, die Parität der Runtimes braucht zusätzlich den Abgleich des Laufzeitbestands; der schreibende Laufzeitpfad samt Migration kehrt zurück |
+| E — Beliebige Plugins und Skripte als Typ- und Validierungslogik (durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen) | Beliebig ausdrucksstarke Typlogik | Kundenseitig ausführbarer Code ist durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Referenzen, Zyklen und erlaubte Ausdrücke ließen sich an Code nicht prüfen |
 
 ## Teilentscheidung: Eigene Felder an Framework-Typen
 
 Eigene Felder an den Typen, die das Framework liefert (Identität, Rolle, Konto), sollen im Typmodul der Anwendung
 deklarierbar sein, ohne das Framework zu ändern
 ([`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), Typerweiterung). Wir wählen
-**`@ExtendsType` mit Zusammenführung**: Das Typmodul der Anwendung deklariert eine Datenklasse mit
+**`@ExtendsType` mit Zusammenführung**: Das Typmodul der Anwendung deklariert eine Datenklasse mit der Annotation
 `@ExtendsType(typeId = "identity")`, deren Konstruktorfelder zusätzliche Attribute des freigegebenen Typs sind; die
 Ableitung führt sie mit den Feldern des Frameworks deterministisch zu einem Snapshot und einer Tabelle zusammen.
 Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, sind nullbar (ein Pflichtattribut nur mit
@@ -116,7 +122,7 @@ Migrationsstrategie), und die Felder des Frameworks bleiben unveränderlich. Erw
 |---|---|---|
 | A — Erweiterungstyp mit Relation (ein eigener Typ der Anwendung, 1:1 mit dem Framework-Typ verbunden) | Der Framework-Typ bleibt unverändert; keine Zusammenführung und keine Kollision der Feldnamen | Zwei Objekte und zwei Tabellen je Entität mit Join bei jedem Lesen; Eindeutigkeit und Index über Felder beider Typen nicht möglich; die 1:1-Relation und ihre Konsistenz beim Löschen und bei Konkurrenz sind zu pflegen (Restrict, Kardinalität); REST und Introspection zeigen zwei Objekte; Regeln und Pseudonymisierung arbeiten je Typ getrennt |
 | **B — `@ExtendsType` mit Zusammenführung zu einem Snapshot und einer Tabelle (gewählt)** | Ein Objekt, ein Snapshot, eine Tabelle; das Feld ist in REST, Regeln, Eindeutigkeit, Index und Pseudonymisierung ein Feld wie jedes andere und ohne Neustart nutzbar; der Digest umfasst die Erweiterung | Die Typen der Anwendung koppeln an die Typen des Frameworks: Ein Versionssprung des Frameworks kann die Freigabe oder Namen ändern (abgesichert durch das Präfix `x_` und die Prüfung in `schema-check` und beim Start); das Framework muss Erweiterbarkeit zusagen und darf die Tabelle nicht frei umbauen; der Mapper braucht mehrere Sichten auf dasselbe Objekt; das Entfernen einer Erweiterung ist eine inkompatible Änderung |
-| C — Offene Attribute (eine `Map` ohne Deklaration am Typ) | Kein Registrierungsschritt, keine Migration | Keine Typprüfung, keine Pflichtfelder, keine Eindeutigkeit und kein Index je Feld, keine Pseudonymisierung je Attribut, keine Schema-Version der Felder; dieselben Gründe wie bei Option C der Hauptentscheidung |
+| C — Offene Attribute (eine `Map` ohne Deklaration am Typ; durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen) | Kein Registrierungsschritt, keine Migration | Keine Typprüfung, keine Pflichtfelder, keine Eindeutigkeit und kein Index je Feld, keine Pseudonymisierung je Attribut, keine Schema-Version der Felder; dieselben Gründe wie bei Option C der Hauptentscheidung |
 
 ## Konsequenzen
 
@@ -128,7 +134,9 @@ Migrationsstrategie), und die Felder des Frameworks bleiben unveränderlich. Erw
   ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)); ihre Umstellung
   ist eine Codeänderung mit Migrationsauftrag und Freigabe durch einen zweiten Principal.
 - Negativ: Der Kundenadministrator verliert die Pflege von Typen und Feldern; sein Gegenstand sind Regeln, Berechnungen
-  und Prozesse. Wer Felder ohne Entwickler ändern will, braucht eine neue Entscheidung (Option D).
+  und Prozesse. Felder ohne Entwickler zu ändern verlangt eine Änderung von
+  [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) per Change Request, keine
+  Folge-ADR.
 - Negativ: Typfehler zeigen sich bei der Registrierung (`TYPE_REGISTRATION_INVALID`) und bei Instanzen als
   `SCHEMA_VALIDATION_FAILED` ([`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)); die
   Eigenschaften bleiben zur Laufzeit gegen den Snapshot geprüft (`Map<String, TypedValue>`).
@@ -147,7 +155,7 @@ Migrationsstrategie), und die Felder des Frameworks bleiben unveränderlich. Erw
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E | `E2E-001` und `SCHEMA-E2E-001` bis `SCHEMA-E2E-012`, `SCHEMA-E2E-020` und `SCHEMA-E2E-021` (Erweiterung eines Framework-Typs, Kollision, Überschreiben, nicht erweiterbarer Typ): Typ registrieren, Snapshot ableiten, Instanz anlegen, Determinismus, Kompatibilität, Rückfall, Eindeutigkeit, ungültige Deklarationen ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make e2e-embedded`, `make e2e-distributed`, `make schema-e2e-embedded`, `make schema-e2e-distributed` |
+| E2E | `E2E-001` und `SCHEMA-E2E-001` bis `SCHEMA-E2E-012`, `SCHEMA-E2E-020`, `SCHEMA-E2E-021` und `SCHEMA-E2E-027` (Pflichtangaben einer Instanz; Erweiterung eines Framework-Typs, Kollision, Überschreiben, nicht erweiterbarer Typ): Typ registrieren, Snapshot ableiten, Instanz anlegen, Determinismus, Kompatibilität, Rückfall, Eindeutigkeit, ungültige Deklarationen ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make e2e-embedded`, `make e2e-distributed`, `make schema-e2e-embedded`, `make schema-e2e-distributed` |
 | Schema-Prüfung | Ableitung zweimal byte-gleich, Kompatibilität gegen den letzten freigegebenen Snapshot, Rückfall ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Schema-Prüfung | Erweiterung eines Framework-Typs: Kollision, `@Extensible`-Ziel, Präfix `x_` ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Architekturtest | `ARCH-NEG-12`: Logik oder nicht zulässige Abhängigkeit in einem Typmodul ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
@@ -157,9 +165,11 @@ Migrationsstrategie), und die Felder des Frameworks bleiben unveränderlich. Erw
 
 Erneut prüfen, wenn
 
-- der Auftraggeber Felder oder Typen ohne Release der Typen verlangt (Option D oder B);
-- Felder des Frameworks geändert oder entfernt werden sollen oder die Erweiterung eines Typs verlangt wird, den das
-  Framework nicht freigibt (Teilentscheidung, Option B);
+- [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) sich ändert, etwa weil der
+  Auftraggeber Felder oder Typen ohne Release der Typen verlangt (dann Option D oder B);
+- Felder des Frameworks geändert oder entfernt werden sollen
+  ([`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) c) ändert sich) oder die
+  Erweiterung eines Typs verlangt wird, den das Framework nicht freigibt (Teilentscheidung, Option B);
 - Typdefinitionen und Snapshots je Mandant statt je Installation verlangt werden (Installationsgrenze,
   [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot) bleibt je Installation) und Versionierung oder
   Unveränderlichkeit je Mandant verlangt wird.

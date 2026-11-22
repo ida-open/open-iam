@@ -92,7 +92,12 @@ Compare-and-Set**
    Sie ist keine Regel des Katalogs, weil die Wirkung je Grund im Lastenheft festliegt und kein kundenspezifischer
    Entscheid ist; der Katalog liefert nur die Zuordnungen. Der Connector erhält den Sollzustand `ACTIVE`, `DISABLED`
    oder `DELETED` und die Zuordnungen, nie den Grund; `DELETED` entsteht je Ziel nur, wo der Gegenstand das Löschen
-   kennt und `allowDelete` gilt, sonst bleibt das Konto deaktiviert bzw. die Zuordnung entzogen.
+   kennt und `allowDelete` gilt, sonst bleibt das Konto deaktiviert bzw. die Zuordnung entzogen. Aufträge desselben
+   Paars aus Identität und Ziel laufen in der Folge der Versionen; ein überholter Auftrag hat keine Zielwirkung mehr,
+   ein wartender wird verworfen, und einer in Quarantäne kann nur verworfen, nicht wieder aufgenommen werden. Nach der
+   Rückkehr aus `DELETED` legt ein Auftrag je Ziel, für das der Sollzustand ein Konto verlangt, ein neues Konto an
+   ([`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) Nr. 3 und
+   Nr. 6).
 4. **Zeitsteuerung.** Fälligkeit ist eine Bedingung (`now` ≥ `dueAt`), kein Zeitfenster; der Lauf nach einem Ausfall
    holt Fälliges nach, jeder Übergang ist ein Compare-and-Set auf die `version`, und `deletionDueAt` wird beim Übergang
    gespeichert, sodass eine spätere Änderung der Löschfrist bestehende Fristen nicht verkürzt. Nach einem Restore wartet
@@ -126,10 +131,12 @@ Compare-and-Set**
   verspätet ausgeführt (nachgeholt), nicht ausgelassen; die Embedded Runtime braucht dafür einen laufenden Worker im
   Prozess der Anwendung, und die Uhr ist eine Abhängigkeit, die das Framework über den `Clock`-Port bezieht (in Tests
   gesetzt).
-- Negativ: Die Löschfrist von 90 Tagen ist eine konservative Setzung. Der Auftraggeber bestätigt sie, ehe die ADR
-  `Accepted` wird; ein anderer Wert ist eine Konfiguration, keine Änderung des Modells.
+- Negativ: Die Löschfrist von 90 Tagen ist eine konservative Setzung dieser Entscheidung; das Lastenheft verlangt nur,
+  dass die Frist konfigurierbar und ihr Default dokumentiert ist. Ein anderer Wert ist eine Konfiguration, keine
+  Änderung des Modells.
 - Negativ: Beim Austritt werden die Zuordnungen im System entzogen und bei der Rückkehr nicht wiederhergestellt; eine
-  Rückkehr bedeutet neue Zuweisungen (oder die Ableitung des Regelkatalogs).
+  Rückkehr bedeutet neue Zuweisungen (oder die Ableitung des Regelkatalogs). Nach der Löschung entsteht in jedem Ziel
+  ein neues Konto mit neuer externer Kennung; das gelöschte kehrt nicht zurück.
 - Negativ: Der codierte Grund steht im append-only Audit
   ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)) und ist dort nach
   [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) nicht änderbar; ob das
@@ -150,7 +157,7 @@ Compare-and-Set**
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-010` laufen in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter gegen das Fake-Zielsystem und je ausgeliefertem Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
+| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-014` laufen in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter gegen das Fake-Zielsystem und je ausgeliefertem Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `lifecycleCoverage` mit allen Szenario-IDs für `fake` und für jedes ausgelieferte Ziel und `clock = FIXED`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make lifecycle-e2e-report` |
 | Security-Negativtests | `SEC-20` (Vier-Augen-Regel), `SEC-21` (Grund erscheint in keinem Ziel, Log oder Fehler) und `SEC-22` (kein vorzeitiges oder doppeltes Löschen) bestehen in beiden Runtimes ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Connector-Artefakt hat eine Abhängigkeit auf `open-iam-identity`; der generische Kern kennt den Lebenszyklus nicht ([`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) Nr. 1, [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
@@ -160,7 +167,8 @@ Compare-and-Set**
 Erneut prüfen, wenn
 
 - der Auftraggeber einen weiteren Grund, eine abweichende Wirkung je Grund oder einen weiteren zulässigen Wechsel des
-  Grundes benennt ([`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ändert sich);
+  Grundes benennt ([`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ändert sich) oder
+  einen anderen Default der Löschfrist verlangt;
 - die Metrik `iam.lifecycle.due.age` in zwei aufeinanderfolgenden Releases im Probebetrieb über dem Zweifachen von
   `LIFECYCLE_DUE_CHECK_INTERVAL` ([`SPEC-230`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) liegt;
 - die rechtliche Einordnung des Datenschutzbeauftragten

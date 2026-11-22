@@ -14,6 +14,7 @@
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität),
 [`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
+[`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
 [ADR-0008](0008-generischer-framework-kern.md)
 
 **Schärft:** [`ARC-027`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -99,10 +100,15 @@ veröffentlichten BLF-Artefakte**.
 6. Eine veröffentlichte Koordinate wird nie überschrieben
    ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) Nr. 6). Die Versionierungs- und
    Kompatibilitätspolitik führt [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
-7. Koordinaten und Veröffentlichungsweg sind Vorgabe des Auftraggebers
-   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith)) und stehen in
-   [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten); diese ADR trifft dazu keine eigene
-   Entscheidung.
+7. Koordinaten, Veröffentlichungsweg und Lizenz sind Vorgaben des Auftraggebers: Veröffentlicht wird ausschließlich in
+   ein öffentliches Maven-Repository bei Cloudsmith, nicht über Maven Central
+   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith)), und jedes Artefakt steht
+   unter MIT ([`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit)). Die Werte stehen in
+   [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
+   [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain); Verbraucher beziehen
+   die Artefakte über die Repository-Adresse, die die Release-Dokumentation nennt
+   ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)). Diese ADR
+   trifft dazu keine eigene Entscheidung.
 
 ## Verglichene Alternativen
 
@@ -141,8 +147,8 @@ veröffentlichten BLF-Artefakte**.
 | Modulgrenzen | Alias der Modulgrenzen-Regeln von `make architecture-check` ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates), Regeln: [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); `P-03` und `P-04` sind `ARCH-NEG-02` und `ARCH-NEG-01` ([`SPEC-066`](../../../spec/spezifikation.md#spec-066--negative-publikationsfixtures)) | `make module-boundary-check` |
 | BOM | Genau ein Eintrag je veröffentlichtem BLF-JAR, keine Drittanbieter-Einträge, Versionen gleich der BOM-Version ([`SPEC-060`](../../../spec/spezifikation.md#spec-060--bom-inhalt-und-auflösungsregeln); `P-01`, `P-02`) | `make bom-check` |
 | API | JVM-/Kotlin-ABI gegen das freigegebene Baseline-Release; ein nicht genehmigter Bruch blockiert ([`SPEC-063`](../../../spec/spezifikation.md#spec-063--abi--und-versionierungsvertrag); `P-05`) | `make api-compatibility-check` |
-| Consumer | Externe Maven- und Gradle-Auflösung ausschließlich aus dem Release-Kandidaten-Repository, Embedded-Smoke ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests); `P-08`) | `make consumer-smoke` |
-| Publikation | Pflichtchecks tatsächlich ausgeführt und für denselben Commit und Release-Kandidaten gültig; fehlende oder übersprungene Pflichtchecks blockieren ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates); `P-07`) | `make publication-check` |
+| Consumer | Externe Maven- und Gradle-Auflösung ausschließlich aus dem Release-Kandidaten-Repository und nach der Veröffentlichung über die Repository-Adresse der Release-Dokumentation, Embedded-Smoke ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests); `P-08`) | `make consumer-smoke` |
+| Publikation | Pflichtchecks tatsächlich ausgeführt und für denselben Commit und Release-Kandidaten gültig; fehlende oder übersprungene Pflichtchecks blockieren; im Test-Repository vor dem Hochladen zu Cloudsmith Signatur nach SPEC-168 je Datei, SHA-256 im Release-Manifest, POM-Elemente, `-sources`/`-javadoc`, keine bereits veröffentlichte Version und die Lizenz MIT in POM, SBOM und `LICENSE` ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates); `P-07`) | `make publication-check` |
 
 Exit-Codes und Fixtures der Gates legen
 [`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates) und

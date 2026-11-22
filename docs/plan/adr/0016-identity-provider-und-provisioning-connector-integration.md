@@ -218,7 +218,7 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
 | Option | Vorteil | Nachteil |
 |---|---|---|
 | A — Eigenbau auf den JDK-Kryptoprimitiven | Keine Fremdabhängigkeit | Sicherheitskritischer Eigencode für JWS-Verarbeitung, JWKS-Cache und Rotation; jeder Fehler ist ein Bypass der Vertrauensgrenze |
-| **B — JOSE-/JWT-Bibliothek ohne Framework-Bindung (Kandidaten: Nimbus JOSE+JWT, jose4j, java-jwt)** | Geprüfte Verarbeitung von JWS und JWKS; im Adaptermodul gekapselt und austauschbar | Eine Fremdabhängigkeit mit eigenem Release-Rhythmus; die Algorithmus-Erzwingung ist je Bibliothek zu prüfen und durch die Negativtests nachzuweisen |
+| **B — JOSE-/JWT-Bibliothek ohne Framework-Bindung (Kandidaten: Nimbus JOSE+JWT, jose4j, java-jwt)** | Geprüfte Verarbeitung von JWS und JWKS; im Adaptermodul gekapselt und austauschbar | Eine Fremdabhängigkeit mit eigenem Release-Rhythmus; die Algorithmus-Erzwingung ist je Bibliothek eigens durch die Negativtests nachzuweisen |
 | C — Resource-Server-Unterstützung eines Anwendungs-Frameworks (Kandidaten: Spring Security, Ktor-Authentifizierung) | Fertige Filterkette und Konfiguration | Bindet den generischen Adapter an ein Web-Framework, dessen Wahl nach [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 1 nur die Referenzanwendung und den REST-Betriebsadapter betrifft und das für die Library-Module keine Pflicht sein darf ([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) |
 | D — Token-Introspection am IdP statt lokaler Validierung | Widerruf wirkt sofort; kein JWKS-Cache | [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze) verlangt die kryptographische Signaturprüfung; jede Anfrage hinge an der Erreichbarkeit des IdP |
 
@@ -263,10 +263,11 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
   Issuer zu konfigurieren.
 - Negativ: Zwei technische Identitäten mit getrennten Rechten und eine Mappingpflege zwischen Token-Principal und
   Zielsystemkonto sind zu betreiben; die Rollenmenge des Service-Accounts führt
-  [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) und ist gegen die gepinnte
-  Keycloak-Version zu prüfen.
-- Folgepflicht: Rollenmenge des Service-Accounts und Policy der Anbindung (Security Owner,
-  [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)) sind vor Aktivierung der Gates zu prüfen
+  [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen); welche Rollen das je
+  gepinnter Keycloak-Version sind, ermittelt `KC-E2E-007` in jedem Lauf (Bericht `requiredRolesPerTask`).
+- Folgepflicht: Die Policy der Anbindung verantwortet der Security Owner
+  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)), und die Betreiberanleitung übernimmt
+  die Rollenmenge, die `KC-E2E-007` ermittelt
   ([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze),
   [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),
   [`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise)).
@@ -296,8 +297,9 @@ Erneut prüfen, wenn
   akzeptiert wird (etwa manipulierte Signatur, unzulässiger Algorithmus, ID-Token als Bearer oder manipulierte
   Discovery-Antwort), wenn `KC-E2E-002` eine Mutation oder Provisionierung nach ungültigem Token zeigt oder wenn
   `KC-E2E-004` oder `KC-E2E-005` eine doppelte Wirkung oder eine stille Erfolgsmeldung ausweist
-  ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)); dann sind
-  Bibliothekswahl, Typregel und Fehlerklassifikation des Clients zu prüfen (Messgröße: ein solcher Fall genügt);
+  ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)); dann stehen
+  Bibliothekswahl, Typregel und Fehlerklassifikation des Clients erneut zur Entscheidung (Messgröße: ein solcher Fall
+  genügt);
 - die unterstützte Keycloak-Version ([`SPEC-170`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) einen vom
   eigenen Client genutzten Endpunkt nicht oder anders trägt, das gewählte Credential-Verfahren vom HTTP-Transport nicht
   unterstützt wird, `KC-E2E-007` (a) bis (d) für die gepinnte Version nicht bestehbar ist oder die gewählte

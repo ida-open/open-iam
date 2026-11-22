@@ -23,7 +23,9 @@ Die Tokenprüfung nimmt nur Verfahren aus einer Allowlist an
 empfiehlt den PKCS#1-v1.5-Padding in neuen Systemen weder für Verschlüsselung noch für Signaturen und nennt ihn in der
 Tabelle der RSA-Signaturen nicht; `RS256` (RSASSA-PKCS1-v1_5 mit SHA-256) entspricht dem nicht
 ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
-Zeile 3). `RS256` ist zugleich das Verfahren, das gängige Identity Provider standardmäßig verwenden.
+Zeile 3). `RS256` ist zugleich ein verbreitetes Standardverfahren von Identity Providern: Ein neuer Realm von Keycloak
+signiert mit `RS256` und einem RSA-Schlüssel von 2048 Bit (Quelltext des Tags 26.8.2, `DefaultKeyProviders`,
+`AbstractGeneratedRsaKeyProviderFactory`).
 [`LH-RB-14`](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) verlangt, dass eine
 Abweichung von der Richtlinie ausgewiesen und entschieden ist.
 
@@ -48,7 +50,7 @@ nennt keinen Algorithmus.
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — `RS256` mit mindestens 3000 Bit zulassen (gewählt)** | Interoperabilität mit gängigen Identity Providern; die Schlüssellänge entspricht der Empfehlung der Richtlinie für RSA; eine Regel für alle RSA-Verfahren | Abweichung von der Richtlinie beim Padding; Aussteller mit 2048-Bit-Schlüsseln werden abgelehnt |
+| **A — `RS256` mit mindestens 3000 Bit zulassen (gewählt)** | Interoperabilität mit Ausstellern, die `RS256` mit einem Schlüssel ab 3000 Bit signieren (etwa ein Keycloak-Realm mit einem Schlüssel von 3072 Bit); die Schlüssellänge entspricht der Empfehlung der Richtlinie für RSA; eine Regel für alle RSA-Verfahren | Abweichung von der Richtlinie beim Padding; Aussteller mit 2048-Bit-Schlüsseln werden abgelehnt, auch ein unveränderter Keycloak-Realm; der Gewinn gegenüber B besteht nur für Aussteller, die `RS256` mit mindestens 3000 Bit anbieten |
 | B — `RS256` nicht zulassen | Konform mit der Richtlinie, kleinere Allowlist, weniger Angriffsfläche durch das ältere Padding | Aussteller, die nur `RS256` anbieten, sind nicht anbindbar; der Aussteller wäre umzukonfigurieren oder ein Vermittler einzusetzen |
 | C — `RS256` ab 2048 Bit zulassen | Größte Interoperabilität: Die Standardschlüssel vieler Aussteller würden akzeptiert | Verletzt die Schlüssellänge der Richtlinie zusätzlich zum Padding; widerspricht der bereits getroffenen Mindestlänge von 3000 Bit für alle RSA-Verfahren; zwei Regeln je Verfahren |
 | D — Zulassung je Aussteller konfigurierbar | Die Zulassung ist je Aussteller wählbar, und die Standardeinstellung bleibt streng | Mehr Konfigurationsfläche und ein Prüfpfad mehr; ein Fehler in der Konfiguration öffnet das Verfahren; die Abweichung wäre je Installation verschieden und schwerer nachzuweisen |
@@ -56,10 +58,10 @@ nennt keinen Algorithmus.
 ## Konsequenzen
 
 - Positiv: Aussteller mit `RS256` und einem Schlüssel ab 3000 Bit sind anbindbar, ohne die Mindestlänge zu senken.
-- Negativ: Viele Anbieter signieren standardmäßig mit 2048-Bit-RSA-Schlüsseln; Tokens mit einem solchen Schlüssel werden
-  unter dieser Regel abgelehnt, und Betreiber müssen auf mindestens 3072 Bit umstellen. Der Standardschlüssel von
-  Keycloak ist vor dem Einsatz zu prüfen (gegen die Dokumentation des gepinnten Keycloak-Standes zu prüfen); die
-  Testinstanz verwendet `PS256` mit 3072 Bit
+- Negativ: Der Standardschlüssel eines neuen Keycloak-Realms ist ein RSA-Schlüssel von 2048 Bit mit `RS256` (Stand
+  26.8); Tokens eines unveränderten Realms werden unter dieser Regel abgelehnt. Der Betreiber stellt einen Schlüssel ab
+  3000 Bit ein; Keycloak bietet als Längen darüber 3072 und 4096 Bit an. Für andere Aussteller gilt dasselbe, soweit
+  sie mit 2048 Bit signieren. Die Testinstanz verwendet `PS256` mit 3072 Bit
   ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)).
 - Negativ: Das Padding PKCS#1 v1.5 bleibt zugelassen, obwohl die Richtlinie es für neue Systeme nicht empfiehlt; ein
   Angriff auf dieses Padding betrifft vor allem Verschlüsselung, die das System nicht nutzt, bleibt aber ein Restrisiko.

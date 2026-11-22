@@ -13,6 +13,7 @@
 [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin),
 [`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx),
 [`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
+[`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
 [ADR-0012](0012-maven-modularisierung-bom-versionierung.md)
 
 **Schärft:** [`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -40,6 +41,7 @@
 [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten),
 [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
 [`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
 
 ## Kontext
@@ -130,7 +132,12 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
    jeden Befund als `SupplyChainFinding` mit Disposition; ein Befund ohne dokumentierte Bewertung lässt das Gate
    fehlschlagen, ein Score allein entscheidet nicht. Die Lizenzprüfung wertet die Lizenzfelder der SBOM als
    SPDX-Kennungen gegen eine versionierte Allowlist aus; eine nicht zuordenbare Lizenz oder Zuordnung wird zur manuellen
-   Klärung markiert.
+   Klärung markiert. Ihr Geltungsbereich sind die Bestandteile jedes ausgelieferten Artefakts und Images; für ein
+   Werkzeug, das der Build nur aufruft und das in keinem ausgelieferten Artefakt liegt, zählt dessen eigene Lizenz,
+   nicht die seiner Bestandteile ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+   [`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)). Die eigenen Artefakte tragen
+   die Lizenz MIT in POM und SBOM ([`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
+   [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)).
 7. **Ausnahmen.** Ausnahmen sind versionierte Records nach
    [`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag) im Repository. Der Prüfer
    lehnt eine abgelaufene, scope-fremde oder nicht freigegebene Ausnahme mit `DENY` ab und wendet Ausnahmen nur auf
@@ -142,17 +149,18 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
    Signierschlüssel bzw. die Signaturidentität steht nur dem Publikationsschritt zur Verfügung. Die Attestation und die
    Signatur der Release-Artefakte tragen Sigstore mit in-toto-Attestation
    ([`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), der Vertrauensanker ist die OIDC-Identität
-   des Build-Workflows ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Maven Central verlangt
-   signierte Artefakte ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); ob das Central Portal
-   die Sigstore-Signatur anstelle einer detached PGP-Signatur der Artefakte akzeptiert, ist ein Prüfpunkt der
-   Veröffentlichungsprüfung im isolierten Test-Repository
-   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
-   [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität)). Verlangt das
-   Portal die PGP-Signatur, signiert der Publikationsschritt die Artefakte zusätzlich über das Gradle-Signing, und
-   Sigstore bleibt das Verfahren der Attestation; als Provenance-Format ist die in-toto-Attestation mit
-   SLSA-Provenance-Prädikat Kandidat. Kriterien: vom Ziel-Repository akzeptiert, ohne Netz verifizierbar, Schlüssel-
-   bzw. Identitätsverantwortliche benannt, Widerruf bei Kompromittierung möglich. Reproduzierbarkeit wird nicht aus
-   einer Signatur abgeleitet ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)).
+   des Build-Workflows ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Veröffentlicht wird
+   über Cloudsmith ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
+   [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); eine eigene GPG-Signatur der Dateien
+   verlangt die Veröffentlichung nicht. Die Veröffentlichungsprüfung im isolierten Test-Repository prüft je Datei die
+   Signatur nach SPEC-168 gegen den Vertrauensanker und ihren SHA-256 im Release-Manifest
+   ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates),
+   [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität)). Die GPG-Signatur,
+   mit der Cloudsmith das Index-Paket eines Repositorys signiert, ist ein Merkmal des Anbieters, kein Nachweis dieses
+   Projekts. Als Provenance-Format ist die in-toto-Attestation mit SLSA-Provenance-Prädikat Kandidat. Kriterien: ohne
+   Netz verifizierbar, Schlüssel- bzw. Identitätsverantwortliche benannt, Widerruf bei Kompromittierung möglich.
+   Reproduzierbarkeit wird nicht aus einer Signatur abgeleitet
+   ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)).
 9. **Berichtsüberführung.** Die Gates schreiben `SupplyChainGateResult`
    ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) als JSON mit
    `policyVersion` und `toolVersions` einschließlich Stand der Datenbasis; die Exit-Codes folgen
@@ -209,13 +217,13 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
 | Option | Vorteil | Nachteil |
 |---|---|---|
 | A — Nur Prüfsummen (durch [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) ausgeschlossen, zum Vergleich) | Einfach | [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) verlangt Signatur- und Provenance-Prüfung; ein Digest im selben Kanal wie das Artefakt schützt nicht gegen dessen Austausch (`DF-16`), `SC-04` ist nicht erfüllbar |
-| **B — Detached PGP-Signatur über das Gradle-Signing (Kandidat)** | In Gradle eingebaut, etabliert bei Maven-Repositories, mit dem öffentlichen Schlüssel ohne Netz prüfbar | Das Projekt verwaltet und schützt den Schlüssel; Rotation und Widerruf sind manuell; Builder und Workflow der Provenance belegt eine Signatur allein nicht |
-| **C — Sigstore-Signatur (cosign) an die CI-Identität gebunden (Kandidat)** | Kein langlebiger Schlüssel, Bindung an die Build-Identität | Die Verifikation braucht Vertrauenswurzel und Nachweise aus einem Transparenzlog; das Signieren hängt an einem externen Dienst (`TB-08`); das Ziel-Repository muss das Verfahren akzeptieren |
+| B — Detached PGP-Signatur über das Gradle-Signing (nicht gewählt) | In Gradle eingebaut, etabliert bei Maven-Repositories, mit dem öffentlichen Schlüssel ohne Netz prüfbar | Das Projekt verwaltet und schützt den Schlüssel; Rotation und Widerruf sind manuell; Builder und Workflow der Provenance belegt eine Signatur allein nicht; die Veröffentlichung über Cloudsmith verlangt sie nicht (SPEC-065), sie brächte nur die Schlüsselverwaltung dazu |
+| **C — Sigstore-Signatur (cosign) an die CI-Identität gebunden (Kandidat)** | Kein langlebiger Schlüssel, Bindung an die Build-Identität | Die Verifikation braucht Vertrauenswurzel und Nachweise aus einem Transparenzlog; das Signieren hängt an einem externen Dienst (`TB-08`); Verbraucher prüfen mit cosign, nicht mit dem Signaturprüfer eines Maven-Werkzeugs |
 | **D — Attestation als in-toto-Statement mit SLSA-Provenance-Prädikat (Kandidat für das Provenance-Format)** | Standardisierte Struktur für `ReleaseProvenance` ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) | Das Format beweist nichts ohne Signatur nach B oder C und einen Vertrauensanker; die Felder der Spezifikation sind auf das Prädikat abzubilden |
 
-Die Zeilen B bis D sind kein Entweder-oder: Gewählt ist die Klasse „detached, offline prüfbar gegen versionierten
-Vertrauensanker-Satz“. C ist das Verfahren der Attestation, B die zusätzliche Artefaktsignatur, soweit das
-Ziel-Repository sie verlangt, D das Format der Provenance.
+Gewählt ist die Klasse „detached, offline prüfbar gegen versionierten Vertrauensanker-Satz“: C ist das Verfahren der
+Signatur und der Attestation, D das Format der Provenance; B ist nicht gewählt, weil die Veröffentlichung keine
+GPG-Signatur verlangt.
 
 ## Konsequenzen
 
@@ -261,7 +269,7 @@ Ziel-Repository sie verlangt, D das Format der Provenance.
 | SBOM-Scanner mit gepinntem Snapshot (Kandidaten: Grype, Trivy, OSV-Scanner), Policy-Evaluator | Ein Befund ohne Bewertung ergibt `FAIL` (`SC-03`); fehlende oder zu alte Datenbasis ergibt `ERROR` (`SC-06`, `THR-018`, [`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | `make supply-chain-check` |
 | Lizenz-Evaluator | Eine Lizenz außerhalb der Allowlist oder ohne Klärung ergibt `FAIL` (`SC-03`, `THR-015`) | `make supply-chain-check` |
 | Ausnahme-Prüfer | Eine abgelaufene, scope-fremde oder nicht freigegebene Ausnahme ergibt `DENY` und legitimiert nie eine ungültige Signatur oder fehlende SBOM (`SC-05`; [`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)) | `make supply-chain-check` |
-| Signatur- und Attestation-Verifizierer (Kandidaten: PGP, Sigstore) | Eine ungültige oder fehlende Signatur bzw. Attestation ergibt `FAIL` (`SC-04`, `THR-016`; [`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) | `make supply-chain-check` |
+| Signatur- und Attestation-Verifizierer (Sigstore, cosign) | Eine ungültige oder fehlende Signatur bzw. Attestation ergibt `FAIL` (`SC-04`, `THR-016`; [`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) | `make supply-chain-check` |
 | Überführung der Werkzeugausgaben | `SupplyChainGateResult` als JSON mit Status `PASS`, `FAIL` oder `ERROR` und Exit-Code nach [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; eine fehlende oder nicht lesbare Werkzeugausgabe ergibt `ERROR` ([`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates), [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) | `make sbom-check`, `make supply-chain-check` |
 | Pflichtcheck-Nachweis im Publikationsgate | `sbom-check` und `supply-chain-check` wurden für denselben Commit und Release-Kandidaten ausgeführt; fehlende oder übersprungene Pflichtchecks blockieren ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)); `SC-05` prüft, dass das umgangene Gate nicht publiziert | `make publication-check` |
 | Negativfixtures | `SC-01` bis `SC-06` ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) und die Negativtests aus [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht) lösen den vorgesehenen Status aus, und es findet keine Publikation statt | `make sbom-check`, `make supply-chain-check` |
@@ -288,7 +296,8 @@ Ziel-Repository ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerabi
 [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ein Werkzeug betreffen und eines der gewählten
 Werkzeuge sie nicht trägt, oder wenn der Generator die Schema-Version nach
 [`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht erzeugt oder das Ziel-Repository das
-Signaturverfahren nach [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht akzeptiert.
+Signaturverfahren nach [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht akzeptiert, etwa
+weil Cloudsmith einen Upload ohne GPG-Signatur der Dateien abweist.
 Ergänzend bei einer neuen Artefaktklasse wie Container oder Native und bei einem Wechsel des SBOM-Standards.
 
 ## Geschichte

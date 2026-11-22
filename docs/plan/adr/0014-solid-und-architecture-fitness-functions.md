@@ -240,8 +240,8 @@ Erneut prüfen, wenn
 - Detekt einen Schwellwert aus [`SPEC-178`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
   [`SPEC-181`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht als versionierte Toolkonfiguration
   abbilden kann, oder eines der gewählten Werkzeuge Kotlin-Metadaten oder die Modulstruktur nicht trägt;
-- a-check selbst JUnit XML und JSON ausgibt: Der Überführungsschritt entfällt, und die Entscheidung ist auf den
-  verbleibenden Zuschnitt zu prüfen;
+- a-check selbst JUnit XML und JSON ausgibt: Der Überführungsschritt entfällt, und die Entscheidung gilt nur noch für
+  den verbleibenden Zuschnitt;
 - eine neue Runtime oder ein neues Port- und Adaptermodell hinzukommt.
 
 ## Geschichte
