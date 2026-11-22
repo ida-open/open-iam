@@ -63,6 +63,10 @@ leitet dieselbe Datei ab und nutzt die Exporte des Werkzeugs für Flyway oder Li
 Vergleich Datei gegen Datei für Folgeversionen. Destruktive Operationen sind ohne ausdrückliche Freigabe nicht
 ausführbar ([`SPEC-264`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 
+Der zeitliche Ablauf in den drei Phasen Build, Release und Start der Anwendung, mit den Akteuren und der Rollentrennung,
+steht in der Sicht
+([Typregistrierung und Persistenzschema](../../../spec/architecture.md#typregistrierung-und-persistenzschema--arc-063-bis-arc-065)).
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |

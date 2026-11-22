@@ -598,6 +598,50 @@ Datenbank. Das Migrationswerkzeug (`ARC-065`) ändert das Schema nur im Betrieb 
 Anwendung. Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257; Typen zur Laufzeit
 anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar (SPEC-019).
 
+Der zeitliche Ablauf hat drei Phasen mit je einem eigenen Akteur. Im Build leitet der Build die Schemadatei und die
+Snapshots ab und prüft sie ohne Datenbank; im Release oder Deployment führt der Betreiber, in der Regel über seine
+Pipeline, mit der Migrationsrolle die Änderung aus und schreibt das Versionszeichen; beim Start liest die Anwendung mit
+ihrer Betriebsrolle nur dieses Zeichen. Die Anwendung erzeugt die Schemadatei nie selbst und führt sie nie aus; sie
+besitzt keine DDL-Rechte. Die Schritte stehen in SPEC-256 (Ableitung der Schemadatei) und SPEC-257 (Migrationsablauf,
+Rollen und Nachweise).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant T as ARC-063 Typmodule
+  participant B as Build
+  participant P as Betreiber / Pipeline (DDL-Rolle)
+  participant W as ARC-065 Migrationswerkzeug
+  participant D as ARC-013 Persistenz
+  participant A as Anwendung (Betriebsrolle)
+  rect rgb(241,245,255)
+    Note over T,B: Phase 1 - Build
+    B->>T: Typmodule lesen
+    B->>B: make schema-derive: Snapshots, Digest und Schemadatei (d-migrate) ableiten
+    B->>B: make schema-check: Prüfung ohne Datenbank
+  end
+  rect rgb(255,247,214)
+    Note over P,D: Phase 2 - Release und Deployment
+    P->>W: make schema-plan: Plan und Rollback erzeugen
+    P->>W: make schema-migrate: Migration ausführen, danach Vergleich
+    W->>D: DDL mit der Migrationsrolle
+    P->>D: Versionszeichen in blf_schema_state schreiben
+    P->>P: Schemadatei, Plan-Artefakt und Bericht in den Release-Nachweis
+  end
+  rect rgb(232,245,233)
+    Note over A,D: Phase 3 - Start der Anwendung
+    A->>T: Typmodule registrieren, Snapshots ableiten
+    A->>D: nur das Versionszeichen lesen (kein DDL, kein Schreibzugriff)
+    alt Zeichen fehlt oder weicht vom abgeleiteten Digest ab
+      A-->>A: Bootstrap-Fehler, fail-closed
+    else passend
+      A->>A: Typen aktiv, Betrieb mit Betriebsrolle
+    end
+  end
+```
+
+Die Registrierung beim Start (dritte Phase) im Einzelnen:
+
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
