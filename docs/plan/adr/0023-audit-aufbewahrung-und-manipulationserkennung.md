@@ -50,8 +50,8 @@ Schreibdurchsatz nicht unter die Zielwerte drücken ([`LH-QA-05`](../../../spec/
 
 ## Entscheidung
 
-Wir wählen **eine Hash-Kette je Installation mit Prüfpunkten, die der Host mit einem Laufzeit-Signaturverfahren
-signiert** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)).
+Wir wählen **eine Hash-Kette je Installation mit Prüfpunkten, die mit einem Schlüssel der Installation nach einem
+Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)).
 
 1. Jede Installation führt genau eine Kette mit eigener Wurzel; Ereignis und Kettenglied entstehen in der Transaktion
    der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der gemeinsamen transaktionalen Datenbank der
@@ -62,7 +62,7 @@ signiert** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis
    24 h, [`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), bei jedem Lauf des
    Aufbewahrungsverfahrens und nach einem Restore, damit das Verfahren Ereignisse legitim entfernen kann, ohne die Kette
    der verbleibenden Ereignisse zu brechen; jede andere Entfernung hat keinen Prüfpunkt und fällt auf.
-3. Die Signatur folgt einem eigenen Laufzeit-Verfahren mit Schlüssel beim Host und Prüfung ohne Netz
+3. Die Signatur folgt einem eigenen Laufzeit-Verfahren mit einem Schlüssel der Installation und Prüfung ohne Netz
    ([`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), nicht dem Verfahren der Release-Signatur:
    Dessen Vertrauensanker ist die Identität des Build-Workflows
    ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und es hängt an einem externen Dienst, den
@@ -85,7 +85,7 @@ signiert** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis
 | Option | Pro | Contra |
 |---|---|---|
 | A — Nur Datenbankrechte und Trigger, die `UPDATE` und `DELETE` verweigern | Einfach, ohne zusätzliche Daten, in jeder Datenhaltung vorhanden | Ein privilegierter Betreiber umgeht Rechte und Trigger; eine Manipulation bleibt unbemerkt, die Erkennbarkeit aus [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ist nicht erfüllt |
-| **B — Hash-Kette je Installation, Host-signierte Prüfpunkte** | Erkennt Änderung, Entfernung und Einfügung; läuft in Embedded und Distributed ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar | Das Anfügen sperrt den Kettenkopf der Installation bis zum Commit (einschließlich der Commit-Latenz) und serialisiert die Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; der Host verwaltet den Signaturschlüssel |
+| **B — Hash-Kette je Installation, Prüfpunkte mit Signatur der Installation** | Erkennt Änderung, Entfernung und Einfügung; läuft in Embedded und Distributed ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar | Das Anfügen sperrt den Kettenkopf der Installation bis zum Commit (einschließlich der Commit-Latenz) und serialisiert die Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; die Installation braucht eine Verwaltung des Signaturschlüssels |
 | C — Hash-Ketten je Partition (etwa je Aggregat oder Batch) mit einem Prüfpunkt über die Köpfe | Appends verschiedener Partitionen laufen ohne gemeinsame Sperre, der Durchsatz skaliert mit der Zahl der Partitionen | Die Reihenfolge ist nur je Partition prüfbar; eine ganze Partitionskette kann unbemerkt fehlen, wenn der Prüfpunkt die Menge der Köpfe nicht vollständig bindet; Aufbewahrungslauf und Prüfung werden aufwendiger; die Partitionierung ist eine zusätzliche Festlegung |
 | D — Unveränderlicher Objektspeicher (WORM, etwa Objektsperre) als Archiv | Verhindert Änderung auf Speicherebene, auch für Betreiber | Schützt nur das Archiv, nicht die 12 Monate im Online-Speicher; bindet an ein Speicherprodukt und verlangt im Embedded-Betrieb einen zusätzlichen Dienst ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Entfernung nach der Frist ist an die Sperrfrist des Produkts gebunden |
 | E — Externer Transparency-Log-Dienst | Starke Nachweiskraft durch einen Dritten | Netzabhängigkeit für jede Installation, auch für Embedded ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); zusätzlicher Dienst im Betrieb; Prüfpunkte verlassen die Installation |
@@ -115,8 +115,8 @@ signiert** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis
   Embedded-Installation ohne getrennte Schlüsselverwaltung, kann Kette und Prüfpunkte neu berechnen und signieren, und
   die Erkennbarkeit entfällt. Das Löschen des jüngsten Prüfpunkts samt der Ereignisse danach fällt nur auf, wenn die
   Prüfung `lastKnownSequence` aus der Telemetrie kennt. Beides steht in `THR-003`.
-- Folgepflicht: Der Schlüssel liegt beim Host; Besetzung, Rotation, Widerruf und Kompromittierungsmeldung verantwortet
-  der Betreiber der Installation, nicht der Security Owner des Repositories
+- Folgepflicht: Der Schlüssel gehört zur Installation und liegt außerhalb des Frameworks; Besetzung, Rotation, Widerruf
+  und Kompromittierungsmeldung verantwortet der Betreiber der Installation, nicht der Security Owner des Repositories
   ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 6).
 
 ## Fitness Function (falls maschinell prüfbar)

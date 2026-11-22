@@ -16,32 +16,34 @@ Framework nicht verbindlich. Mit einem anderen Runner gilt die Anleitung sinngem
 
 Je Release gilt die Reihenfolge der Betriebsregel
 ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-Nr. 1): zuerst die Schema-App mit der neuen Version der Typmodule, danach der Host bzw. der Betriebsadapter in der neuen
-Version. Ein Host, dessen abgeleiteter Digest vom Versionszeichen der Datenhaltung abweicht, startet nicht; ein bereits
-laufender alter Host bleibt unberührt und lädt den neuen Stand nach
+Nr. 1): zuerst die Schema-App mit der neuen Version der Typmodule, danach die Anwendung bzw. der Betriebsadapter in der
+neuen Version. Passen die registrierten Typen nicht zum veröffentlichten Stand, verweigert das Framework den Start
+(`SCHEMA_VERSION_MISMATCH`); eine bereits laufende Anwendung im alten Release bleibt unberührt, und das Framework in ihr
+lädt den neuen Stand nach
 ([SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart)).
 
 Die Betriebsregel zählt fünf Stufen ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
 Nr. 2), und diese Zählung gilt auch hier: Die Stufen 1 bis 3 sind der Build (Schemadatei und Snapshots ableiten, Skripte
-erzeugen, Image der Schema-App bauen), Stufe 4 ist der Job der Schema-App, Stufe 5 das Deployment des Hosts. Der Job ist
-der einzige Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält einen Runner (in der
+erzeugen, Image der Schema-App bauen), Stufe 4 ist der Job der Schema-App, Stufe 5 das Deployment der Anwendung. Der Job
+ist der einzige Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält einen Runner (in der
 Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein zweiter Job oder ein anderer Container
 für die Migration ist nicht nötig. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist.
 
 Mit Helm lässt sich das als Hook umsetzen: Die Schema-App läuft als Kubernetes-Job und wird als `pre-install`- und
-`pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen des Hosts ausgeführt. Ein Hook `post-upgrade`
-ist dafür falsch (Abschnitt 5, Stolperstein 2). Ohne Helm genügt ein Schritt der Pipeline, der das Image der Schema-App
-vor dem Deployment des Hosts ausführt; die Anleitung gilt dann sinngemäß.
+`pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen der Anwendung ausgeführt. Ein Hook
+`post-upgrade` ist dafür falsch (Abschnitt 5, Stolperstein 2). Ohne Helm genügt ein Schritt der Pipeline, der das Image
+der Schema-App vor dem Deployment der Anwendung ausführt; die Anleitung gilt dann sinngemäß.
 
 ## 2. Gerüst des Charts
 
 ```text
-open-iam-host/
+open-iam-app/
   Chart.yaml
   values.yaml
   templates/
-    host-deployment.yaml          # Deployment des Hosts bzw. des Betriebsadapters
-    host-service.yaml             # optional
+    app-serviceaccount.yaml      # ServiceAccount der Anwendung
+    app-deployment.yaml          # Deployment der Anwendung bzw. des Betriebsadapters
+    app-service.yaml             # optional
     schema-app-rbac.yaml          # Hook-Ressourcen: ServiceAccount und Konfiguration der Schema-App
     schema-app-job.yaml           # Job der Schema-App als Hook
 ```
@@ -51,37 +53,39 @@ open-iam-host/
 ```yaml
 # Beispiel: Chart.yaml
 apiVersion: v2
-name: open-iam-host
-description: Beispiel für den Betrieb eines Hosts mit Schema-App
+name: open-iam-app
+description: Beispiel für den Betrieb einer Anwendung mit Schema-App
 type: application
 version: 0.1.0          # Version des Charts, vom Betreiber vergeben
-appVersion: "0.0.0"     # Release des Hosts, vom Betreiber vergeben
+appVersion: "0.0.0"     # Release der Anwendung, vom Betreiber vergeben
 ```
 
 ```yaml
 # Beispiel: values.yaml (Platzhalter, keine Zugangsdaten)
-host:
-  # Image des Hosts, per Digest festgelegt
-  image: "registry.example.org/team/host@sha256:<DIGEST-DES-HOSTS>"
+app:
+  # Image der Anwendung, per Digest festgelegt
+  image: "registry.example.org/team/app@sha256:<DIGEST-DER-ANWENDUNG>"
   replicas: 2
-  serviceAccountName: open-iam-host          # Betriebsrolle der Anwendung: nur Datenrechte
-  databaseSecret: open-iam-host-db           # Secret mit den Zugangsdaten der Betriebsrolle
+  serviceAccountName: open-iam-app          # Betriebsrolle der Anwendung: nur Datenrechte
+  databaseSecret: open-iam-app-db           # Secret mit den Zugangsdaten der Betriebsrolle
 
 schemaApp:
-  # Image der Schema-App (mit dem Runner und den Skripten), per Digest festgelegt (Bau mit dem Soll-Target
-  # `make schema-app-image`, ob es existiert, sagt `make help`)
+  # Image der Schema-App (mit dem Runner und den Skripten), per Digest festgelegt; gebaut in Stufe 3
+  # des Builds (Abschnitt 1)
   image: "registry.example.org/team/schema-app@sha256:<DIGEST-DER-SCHEMA-APP>"
-  serviceAccountName: open-iam-schema-app    # getrennt vom Host
-  databaseSecret: open-iam-ddl-db            # Secret mit den Zugangsdaten der DDL-Rolle, getrennt vom Host
+  serviceAccountName: open-iam-schema-app    # getrennt von der Anwendung
+  databaseSecret: open-iam-ddl-db            # Secret mit den Zugangsdaten der DDL-Rolle, getrennt von der Anwendung
   principalTokenSecret: open-iam-schema-publisher   # Zugang des startenden Principals (Berechtigung schema.publish)
   phase: expand                              # expand oder contract, siehe Abschnitt 5
   backoffLimit: 2
   activeDeadlineSeconds: 1800
 ```
 
-Die Secrets `open-iam-host-db`, `open-iam-ddl-db` und `open-iam-schema-publisher` legt der Betreiber außerhalb des
-Charts an (etwa mit seiner Secret-Verwaltung); sie stehen nicht im Repository. Die Rolle der Schema-App in der Datenbank
-hat DDL-Rechte und die Schreibrechte auf Versionszeichen, Snapshots, Audit und Outbox, die Betriebsrolle des Hosts nicht
+Die Secrets `open-iam-app-db`, `open-iam-ddl-db` und `open-iam-schema-publisher` legt der Betreiber außerhalb des
+Charts an (etwa mit seiner Secret-Verwaltung); sie stehen nicht im Repository. Die ServiceAccounts legt das Chart an
+(Abschnitt 4): den der Schema-App als Hook-Ressource, den der Anwendung als gewöhnliche Ressource. Die Rolle der
+Schema-App in der Datenbank hat DDL-Rechte und die Schreibrechte auf Versionszeichen, Snapshots, Audit und Outbox, die
+Betriebsrolle der Anwendung nicht
 ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 4;
 [SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 3; Rollen:
 [SPEC-202](../../spec/spezifikation.md#spec-202--rollen-und-freigaben), Nr. 10).
@@ -117,8 +121,16 @@ spec:
                 name: {{ .Values.schemaApp.databaseSecret }}          # Zugang der DDL-Rolle
             - secretRef:
                 name: {{ .Values.schemaApp.principalTokenSecret }}    # Principal mit schema.publish
-          # Die Namen der Umgebungsvariablen und der Pfad des Berichts sind Platzhalter dieses Beispiels;
-          # maßgeblich ist die Konfiguration der Schema-App (SchemaMigrationReport, Kommandos).
+          volumeMounts:
+            - name: schema-app-config
+              mountPath: /etc/schema-app                              # enthält policy.yaml
+              readOnly: true
+          # Die Namen der Umgebungsvariablen und der Pfad der Konfiguration sind Platzhalter dieses
+          # Beispiels; maßgeblich ist die Konfiguration der Schema-App (Kommandos, Policy).
+      volumes:
+        - name: schema-app-config
+          configMap:
+            name: {{ .Release.Name }}-schema-app-config
 ```
 
 Die Hook-Ressourcen, die der Job braucht und die in einer ersten Installation noch nicht existieren, mit kleinerem
@@ -149,33 +161,41 @@ data:
     # Berechtigung schema.publish für die Identität der Pipeline (Platzhalter)
 ```
 
-Der Host als gewöhnliches Deployment, ohne Hook-Annotation, mit eigenem ServiceAccount und eigenem Secret:
+Die Anwendung als gewöhnliches Deployment, ohne Hook-Annotation, mit eigenem ServiceAccount und eigenem Secret:
 
 ```yaml
-# Beispiel: templates/host-deployment.yaml (Auszug)
+# Beispiel: templates/app-serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.app.serviceAccountName }}
+```
+
+```yaml
+# Beispiel: templates/app-deployment.yaml (Auszug)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}-host
+  name: {{ .Release.Name }}-app
 spec:
-  replicas: {{ .Values.host.replicas }}
+  replicas: {{ .Values.app.replicas }}
   selector:
     matchLabels:
-      app.kubernetes.io/name: open-iam-host
+      app.kubernetes.io/name: open-iam-app
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: open-iam-host
+        app.kubernetes.io/name: open-iam-app
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
-      serviceAccountName: {{ .Values.host.serviceAccountName }}
+      serviceAccountName: {{ .Values.app.serviceAccountName }}
       containers:
-        - name: host
-          image: {{ .Values.host.image | quote }}
+        - name: app
+          image: {{ .Values.app.image | quote }}
           envFrom:
             - secretRef:
-                name: {{ .Values.host.databaseSecret }}     # Betriebsrolle, ohne DDL-Rechte
+                name: {{ .Values.app.databaseSecret }}     # Betriebsrolle, ohne DDL-Rechte
 ```
 
 ## 5. Stolpersteine
@@ -189,59 +209,66 @@ spec:
    darauf hin, dass Helm sie nach dem Erreichen des Zustands „Ready“ nicht weiter verwaltet; ihr Aufräumen steuert
    `helm.sh/hook-delete-policy` (Voreinstellung `before-hook-creation`).
 
-2. **`post-upgrade` ist falsch.** Die Helm-Dokumentation (Abschnitt „Hooks and the Release Lifecycle“) hält fest, dass
-   bei gesetztem `--wait` die Bibliothek wartet, bis alle Ressourcen bereit sind, und den `post-install`-Hook nicht
-   vorher ausführt: „Note that if the `--wait` flag is set, the library will wait until all resources are in a ready
-   state and will not run the `post-install` hook until they are ready.“ Ein neuer Host ohne passendes Versionszeichen
-   startet nie und wird nie bereit; ein Hook, der erst danach liefe, würde nie ausgeführt, und `helm upgrade --wait`
-   liefe in die Zeitüberschreitung. Dass die Dokumentation dieselbe Aussage ausdrücklich für `post-upgrade` trifft, ist
-   **gegen die Helm-Dokumentation zu prüfen**; sie beschreibt `post-upgrade` als ausgeführt nach dem Aktualisieren aller
-   Ressourcen. Für die Reihenfolge je Release
+2. **`post-upgrade` ist falsch.** Die Helm-Dokumentation (Abschnitt „Available Hooks“) beschreibt `post-upgrade` als
+   ausgeführt, nachdem alle Ressourcen aktualisiert sind. Ein Job als `post-upgrade`-Hook läuft also nach dem
+   Aktualisieren der Anwendung und verletzt die Reihenfolge je Release
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-   Nr. 1) ist ohnehin `pre-upgrade` die richtige Wahl.
+   Nr. 1): Die neuen Pods der Anwendung starten vor der Schema-App, und das Framework verweigert ihnen ohne passendes
+   Versionszeichen den Start. Die richtige Wahl ist `pre-upgrade`.
 
 3. **Der Hook blockiert, und ein Fehler bricht das Release ab.** Bei einem Job wartet Helm nach der Dokumentation, bis
    er erfolgreich abgeschlossen ist; schlägt der Hook fehl, schlägt das Release fehl. Das ist gewollt: Ohne erfolgreiche
-   Schema-App wird der Host nicht ausgetauscht. `backoffLimit` und `activeDeadlineSeconds` begrenzen die Wiederholungen
-   und die Laufzeit.
+   Schema-App wird die Anwendung nicht ausgetauscht. `backoffLimit` und `activeDeadlineSeconds` begrenzen die
+   Wiederholungen und die Laufzeit.
 
-4. **Wiederholbarkeit.** Die Schema-App ist idempotent: Ein erneuter Lauf mit derselben Version ändert nichts, und ein
-   fehlgeschlagener Lauf lässt das Versionszeichen unverändert
-   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 6). Ein
-   wiederholtes `helm upgrade` nach einem Fehlschlag ist deshalb sicher. Zwei Läufe gleichzeitig weist die Schema-App
-   ab; ein zweites `helm upgrade`, solange der Job läuft, endet mit einem Fehler.
+4. **Wiederholbarkeit.** Ein erneuter Lauf mit demselben Release ändert nichts, wenn Versionszeichen und aktive
+   Snapshots dem Ergebnis schon entsprechen und kein Skript aussteht
+   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 6). Scheitert
+   ein Lauf, bleiben Versionszeichen und Snapshots unverändert, und die Wiederholung desselben Release setzt den Lauf
+   fort (ebenda, Nr. 3). Ein wiederholtes `helm upgrade` nach einem Fehlschlag ist deshalb sicher. Zwei Läufe
+   gleichzeitig schließt die Sperre der Schema-App aus: Der zweite Lauf endet mit Exit 2 (ebenda, Nr. 6), und sein Job
+   schlägt fehl.
 
 5. **Inkompatible Änderungen.** Sie laufen in zwei Schritten
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
    Nr. 2): ein Release mit `phase: expand`, später ein Release (oder ein eigener Lauf) mit `phase: contract`, sobald der
    Migrationslauf `COMPLETED` ist. Der zweite Schritt wird abgewiesen, solange die Daten nicht migriert sind; der Job
-   schlägt dann fehl, und der Host wird nicht ausgetauscht.
+   schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
 
 6. **Rücknahme.** Die Reihenfolge ist umgekehrt
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-   Nr. 4): zuerst der Host auf das vorige Release, danach die Rücknahme des Schemas durch den Lauf `rollback`. Der Port
-   des Runners kennt kein `undo`
+   Nr. 4): zuerst die Anwendung auf das vorige Release, danach die Rücknahme des Schemas durch den Lauf `rollback`. In
+   der Voreinstellung ist die Rücknahme nicht zugelassen; sie braucht die Einstellung `SCHEMA_ALLOW_ROLLBACK` in der
+   Konfiguration der Schema-App und dieselbe Berechtigung und Freigabe wie `migrate`. Der Port des Runners kennt kein
+   `undo`
    ([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung), Nr. 1), und Flyway
    (Open Source Edition), der Runner der Referenzbestückung, kennt keines; die Rücknahme ist deshalb eine
    Vorwärtskorrektur ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das
    Image für den Lauf baut der Build aus dem Stand des vorigen Release, und es enthält die Differenz als neues Skript.
    Enthält die Differenz destruktive Operationen, braucht der Lauf `SCHEMA_ALLOW_DESTRUCTIVE` und die Freigabe eines
-   zweiten Principals; `plan` nennt das vorab. Ein Host des vorigen Release startet erst, wenn das Versionszeichen
-   zurückgesetzt ist; seine Pods bleiben bis dahin nicht bereit. Ein `helm rollback --wait` würde deshalb auf diese Pods
-   warten; ein Hook `post-rollback` liefe mit `--wait` erst danach (dieselbe Verklemmung wie bei Stolperstein 2). Ein
-   möglicher Ablauf: `helm rollback` ohne `--wait`, danach den Job mit dem Argument `rollback` als eigenen Lauf starten
-   und die Pods beobachten. Das mitgelieferte Rücknahme-Skript von d-migrate führt die Schema-App nie aus. Der Ablauf
-   ist ein Vorschlag und gegen die eigene Umgebung zu prüfen.
+   zweiten Principals; `plan` nennt das vorab. Einer Anwendung des vorigen Release verweigert das Framework den Start,
+   bis das Versionszeichen zurückgesetzt ist; ihre Pods werden bis dahin nicht bereit.
+   - Der Job dieses Beispiels ist nur als Hook `pre-install` und `pre-upgrade` annotiert; `helm rollback` startet ihn
+     nicht.
+   - Mit `--wait` markiert `helm rollback` das Release nach der Beschreibung der Option erst als erfolgreich, wenn die
+     Pods bereit sind, und wartet höchstens bis `--timeout`. Vor der Rücknahme des Schemas werden die Pods nicht
+     bereit.
+   - Ein möglicher Ablauf: `helm rollback` ohne `--wait`, danach den Job mit dem Argument `rollback` als eigenen Lauf
+     starten und die Pods beobachten, bis sie bereit sind.
+
+   Das mitgelieferte Rücknahme-Skript von d-migrate führt die Schema-App nie aus. Der Ablauf ist ein Vorschlag; wer ihn
+   übernimmt, erprobt ihn in der eigenen Umgebung.
 
 7. **Rollen und Secrets getrennt.** Die Schema-App hat einen eigenen ServiceAccount und ein eigenes Secret mit den
-   Zugangsdaten der DDL-Rolle; der Host hat beides nicht. Wer `kubectl` oder Helm benutzen darf, um den Job zu starten,
-   trägt damit faktisch die Berechtigung zur Veröffentlichung; der startende Principal der Schema-App muss die
-   Berechtigung `schema.publish` besitzen, ein destruktiver Lauf braucht die Freigabe eines zweiten Principals
+   Zugangsdaten der DDL-Rolle; ServiceAccount und Secret der Anwendung tragen keine DDL-Rechte. Wer `kubectl` oder Helm
+   benutzen darf, um den Job zu starten, trägt damit faktisch die Berechtigung zur Veröffentlichung; der startende
+   Principal der Schema-App muss die Berechtigung `schema.publish` besitzen, ein destruktiver Lauf braucht die Freigabe
+   eines zweiten Principals
    ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 5).
 
 8. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist der
    Bericht `SchemaMigrationReport` ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
-   Nr. 6), den der Betreiber als Nachweis archiviert. Die Anwendung zeigt den Stand des Nachladens in der Introspection
+   Nr. 6), den der Betreiber als Nachweis archiviert. Den Stand des Nachladens zeigt die Introspection des Frameworks
    (`SchemaReloadStatus`,
    [SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart), Nr. 5). Ein Job, den
    die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder wählt
@@ -254,9 +281,11 @@ spec:
    der Treiber der PostgreSQL-JDBC-Treiber, mit Version, Hash und Lizenz in
    [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
    wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
-   SPEC-272 und SPEC-282. Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, führt als
-   eigenen Betreiberschritt `make schema-verify` aus (d-migrate in einem eigenen Container, nur lesend); er gehört nicht
-   zum Job.
+   SPEC-272 und SPEC-282. Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, lässt
+   als eigenen Betreiberschritt d-migrate in einem eigenen Container die Schemadatei mit der Datenbank vergleichen, nur
+   lesend und mit einer lesenden Rolle
+   ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2); dieser Schritt gehört
+   nicht zum Job.
 
 ## 6. Verweise
 

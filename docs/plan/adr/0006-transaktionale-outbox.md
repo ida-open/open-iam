@@ -82,7 +82,7 @@ Outbox-Atomarität.
   nicht synchron.
 - Negativ: Die Outbox liegt im selben Datenspeicher wie der Objektzustand; der Persistenzadapter muss den Rollback aller
   Teile garantieren ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)), im Embedded-Betrieb
-  über den vom Host bereitgestellten Transaktionsadapter.
+  über den Port des Transaktionsadapters.
 - Folgepflicht: Die Crash-Punkte vor Commit, nach Commit vor Zustellung und während der Konsumentenverarbeitung werden
   als Fault-Injection-Fixtures geführt
   ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)).

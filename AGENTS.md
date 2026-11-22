@@ -77,9 +77,9 @@ In dieser Reihenfolge:
 
 
 Kein lokales JDK, Kotlin-, Gradle- oder Maven-Install. Alles läuft über
-`make` (das Docker nutzt). Host braucht nur Docker und GNU `make`.
+`make` (das Docker nutzt). Der Rechner braucht nur Docker und GNU `make`.
 
-**Falsch:** ein Build mit Gradle oder Maven direkt auf dem Host.
+**Falsch:** ein Build mit Gradle oder Maven direkt auf dem Rechner.
 **Richtig:** ein `make`-Target, das den Lauf in einem Container fährt — heute
 `make gates`; neue Build- und Test-Targets entstehen in `repo.mk` und
 bekommen ihre Zeile in `harness/README.md` §Sensors.

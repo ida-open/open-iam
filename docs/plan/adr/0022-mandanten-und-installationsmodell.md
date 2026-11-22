@@ -70,7 +70,7 @@ sie sind verglichen, um die Kosten dieser Zusage sichtbar zu machen.
 | B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Migrationen ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)) laufen je Schema; Ausfall und Last teilen sich alle Mandanten; Outbox und Audit müssen je Schema getrennt geführt werden |
 | C — Eine Runtime mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Mandanten: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen |
 | **D — Single-Tenant-Installation mit `tenantScope` als Präzisierung der Installationsgrenze** | Isolation durch Infrastruktur statt durch Code; der Kern bleibt mandantenfrei; Regelpakete, Schlüssel und Snapshots gelten je Installation | Betrieb und Ressourcen je Mandant; ein Auftraggeber mit vielen kleinen Mandanten trägt höhere Kosten |
-| E — Mandantenkennung auf allen Ports des Kerns, Filterung im Kern, eine Installation je Mandant oder mehrere | Der Kern setzt die Trennung selbst durch und trägt sie in jeder Betriebsform | Jeder Port, jedes Ereignis und jeder Testfall trägt die Kennung; der generische Kern erhält ein Fachkonzept, das nur ein Teil der Hosts nutzt; die Isolation hinge an der Vollständigkeit der Filter statt an der Infrastruktur |
+| E — Mandantenkennung auf allen Ports des Kerns, Filterung im Kern, eine Installation je Mandant oder mehrere | Der Kern setzt die Trennung selbst durch und trägt sie in jeder Betriebsform | Jeder Port, jedes Ereignis und jeder Testfall trägt die Kennung; der generische Kern erhält ein Fachkonzept, das nur ein Teil der Anwendungen nutzt; die Isolation hinge an der Vollständigkeit der Filter statt an der Infrastruktur |
 
 ## Konsequenzen
 
@@ -81,8 +81,9 @@ sie sind verglichen, um die Kosten dieser Zusage sichtbar zu machen.
 - Negativ: Betrieb, Migration und Sicherung laufen je Installation; Shared Multi-Tenancy ist ausdrücklich nicht zugesagt
   ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)).
 - Negativ: Der Testaufbau von `E2E-010` braucht zwei Installationen mit eigener Persistenz.
-- Folgepflicht: Ein Host, der `tenantScope` setzt, konfiguriert den Mandanten der Installation; der Driving Adapter
-  setzt den Wert aus dieser Konfiguration ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+- Folgepflicht: Ist `tenantScope` gesetzt, ist der Mandant der Installation Konfiguration des Frameworks; der Driving
+  Adapter setzt den Wert aus dieser Konfiguration
+  ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

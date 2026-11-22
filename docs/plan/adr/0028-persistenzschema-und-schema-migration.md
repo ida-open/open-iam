@@ -43,14 +43,17 @@
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) verlangt, dass das physische Schema
 des Persistenzadapters aus den registrierten Typen abgeleitet und über ein versioniertes, wiederholbares
 Migrationsverfahren eingespielt wird; beim Start prüft der Adapter die Version und startet bei Abweichung nicht. Das
-Schema folgt den Typen des Hosts ([ADR-0002](0002-code-first-objektmodell.md)): Eine Änderung eines Typs ändert die
-Tabellen, Spalten, Indizes und Eindeutigkeiten. Hosts mit eigener Persistenz erfüllen dieselben Port-Verträge
-([`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) und erhalten das ableitbare
-Schema als Artefakt. Das Projekt läuft Docker-only, und jedes Werkzeug im Build und im Betrieb ist per Digest bzw.
-SHA-256 gepinnt ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)).
+Schema folgt den registrierten Typen ([ADR-0002](0002-code-first-objektmodell.md)): Eine Änderung eines Typs ändert die
+Tabellen, Spalten, Indizes und Eindeutigkeiten. Eine eigene Persistenz anstelle des mitgelieferten Adapters erfüllt
+dieselben Port-Verträge
+([`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)); wie sie ihr Schema anlegt
+und migriert, legt das Framework nicht fest, und das ableitbare Schema liegt als Hilfsartefakt vor. Für jede Persistenz
+gilt: Veröffentlicht wird der Stand der Typen über die Schema-App, und beim Start prüft das Framework nur. Das
+Projekt läuft Docker-only, und jedes Werkzeug im Build und im Betrieb ist per Digest bzw. SHA-256 gepinnt
+([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)).
 
-Entscheidungsdruck: Ohne ein festgelegtes Verfahren entstünde bei jedem Host ein eigenes Schema, die Version von Typen
-und Datenbank ließe sich nicht prüfen, und eine inkompatible Typänderung träfe die Datenbank erst im Betrieb. Eine
+Entscheidungsdruck: Ohne ein festgelegtes Verfahren entstünde in jeder Installation ein eigenes Schema, die Version von
+Typen und Datenbank ließe sich nicht prüfen, und eine inkompatible Typänderung träfe die Datenbank erst im Betrieb. Eine
 Fehlentscheidung betrifft Daten: Eine falsch erzeugte Migration kann Spalten entfernen oder die Datenbank in einem
 Teilzustand lassen. Hinzu kommt, was ins ausgelieferte Image gehört: Ein Werkzeug, das die DDL nur erzeugt, braucht der
 Betrieb nicht, und seine Abhängigkeiten (das Release von d-migrate nennt einen JDBC-Treiber unter den Oracle Free Use
@@ -85,16 +88,19 @@ Konsequenz der Wahl für die Referenzanwendung, keine Entscheidung des Framework
 Änderung die Skripte, den Verlauf des Runners und die Struktur, lässt den Runner `migrate` ausführen und schreibt danach
 das Versionszeichen; der Verlauf des Runners ersetzt das Versionszeichen der Anwendung nicht, denn dieses bindet den
 Digest des Persistenzschemas und die Prüfsummen der angewendeten Skripte. Die Rolle mit DDL-Rechten gehört der
-Schema-App, der Betrieb der Anwendung hat keine DDL-Rechte. Destruktive Operationen sind ohne ausdrückliche Freigabe
+Schema-App; das Framework braucht im Betrieb keine DDL-Rechte. Destruktive Operationen sind ohne ausdrückliche Freigabe
 nicht ausführbar ([`SPEC-264`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 
 Der Port kennt keinen Befehl zum Zurücknehmen von Skripten. Die Rücknahme ist deshalb eine Vorwärtskorrektur: Ein
 Release mit dem früheren Stand der Typmodule erzeugt die Differenz als neues Skript; das von d-migrate erzeugte
-Rücknahme-Skript liegt als Artefakt bei, die Schema-App führt es nie aus. Ein Host mit eigener Persistenz übernimmt
-dieselben Skripte als Artefakt und führt sie mit seinem Werkzeug aus.
+Rücknahme-Skript liegt als Artefakt bei, die Schema-App führt es nie aus. Die Schema-App migriert das Schema des
+mitgelieferten Adapters; wie eine eigene Persistenz ihr Schema anlegt und migriert, legt das Framework nicht fest, es
+verlangt nur die Port-Verträge
+([`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)), und die Skripte liegen
+dafür als Hilfsartefakt vor.
 
-Der zeitliche Ablauf in den fünf Stufen Ableiten, Skripte, Image, Lauf der Schema-App und Host, mit den Akteuren und der
-Rollentrennung, steht in der Sicht
+Der zeitliche Ablauf in den fünf Stufen Ableiten, Skripte, Image, Lauf der Schema-App und Start des Frameworks, mit den
+Akteuren und der Rollentrennung, steht in der Sicht
 ([Typregistrierung, Schema-App und
 Persistenzschema](../../../spec/architecture.md#typregistrierung-schema-app-und-persistenzschema--arc-063-bis-arc-068)).
 
@@ -102,9 +108,9 @@ Persistenzschema](../../../spec/architecture.md#typregistrierung-schema-app-und-
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Schemadatei ableiten, d-migrate erzeugt im Build die Skripte, ein Runner führt sie in der Schema-App aus (gewählt)** | Ein neutrales Format statt DDL je Dialekt; die DDL ist lesbares SQL im Pull Request und als Artefakt mit SHA-256 festgelegt; das Image trägt kein Erzeugungswerkzeug und keinen Oracle-Treiber, nur den JDBC-Treiber des Persistenzprodukts; der Runner ist austauschbar (ADR-0032); Hosts mit eigener Persistenz übernehmen die Skripte; d-migrate ist nur im Build und nicht im privilegierten Betrieb | Zwei Werkzeuge in der Kette; Abhängigkeit von d-migrate, dessen Autor nach dem Namen des Repository-Eigentümers derselbe ist wie der dieses Projekts (Bus-Faktor, Interessenkonflikt), mit junger Versionsgeschichte bei 1.12.0 und einem Format `schema_format: "1.0"`, das sich ändern kann; gelesen ist seine Dokumentation, nicht sein Quelltext; keine Rücknahme durch den Port; der Plan entsteht Datei gegen Datei ohne Blick auf eine Datenbank, ein Zustand außerhalb des Verfahrens fließt nicht ein; der Vergleich der Schema-App ist enger als der von d-migrate (Typen prüft nur der Betreiberschritt `make schema-verify`); ob `schema migrate --output` byte-gleiche Skripte liefert, ist gegen die d-migrate-Dokumentation zu prüfen |
-| B — Handgeschriebene Flyway- oder Liquibase-Skripte | Verbreitete, gut bekannte Werkzeuge; volle Kontrolle über das DDL | Die Skripte folgen nicht automatisch den Typen des Hosts: Jede Typänderung braucht von Hand ein Skript, und die Abweichung zwischen Typ und Schema zeigt sich erst im Betrieb; kein Plan mit Risikoklassifikation; Rücknahme nur, soweit selbst geschrieben |
-| C — Dieselbe Erzeugung, ein bestimmtes Ausführungswerkzeug (Flyway oder Liquibase) fest im Framework | Ein Werkzeug, kein Port | Jeder Host erbt Edition, Lizenz und Lieferkette dieses Werkzeugs; ein Wechsel ist eine Änderung des Frameworks; Vergleich und Begründung der Port-Lösung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md) |
+| **A — Schemadatei ableiten, d-migrate erzeugt im Build die Skripte, ein Runner führt sie in der Schema-App aus (gewählt)** | Ein neutrales Format statt DDL je Dialekt; die DDL ist lesbares SQL im Pull Request und als Artefakt mit SHA-256 festgelegt; das Image trägt kein Erzeugungswerkzeug und keinen Oracle-Treiber, nur den JDBC-Treiber des Persistenzprodukts; der Runner ist austauschbar (ADR-0032); bei eigener Persistenz liegen die Skripte als Hilfsartefakt vor; d-migrate ist nur im Build und nicht im privilegierten Betrieb | Zwei Werkzeuge in der Kette; Abhängigkeit von d-migrate, dessen Autor nach dem Namen des Repository-Eigentümers derselbe ist wie der dieses Projekts (Bus-Faktor, Interessenkonflikt), mit junger Versionsgeschichte bei 1.12.0 und einem Format `schema_format: "1.0"`, das sich ändern kann; gelesen ist seine Dokumentation, nicht sein Quelltext; keine Rücknahme durch den Port; der Plan entsteht Datei gegen Datei ohne Blick auf eine Datenbank, ein Zustand außerhalb des Verfahrens fließt nicht ein; der Vergleich der Schema-App ist enger als der von d-migrate (Typen prüft nur der Betreiberschritt `make schema-verify`); ob `schema migrate --output` byte-gleiche Skripte liefert, ist gegen die d-migrate-Dokumentation zu prüfen |
+| B — Handgeschriebene Flyway- oder Liquibase-Skripte | Verbreitete, gut bekannte Werkzeuge; volle Kontrolle über das DDL | Die Skripte folgen nicht automatisch den Typen: Jede Typänderung braucht von Hand ein Skript, und die Abweichung zwischen Typ und Schema zeigt sich erst im Betrieb; kein Plan mit Risikoklassifikation; Rücknahme nur, soweit selbst geschrieben |
+| C — Dieselbe Erzeugung, ein bestimmtes Ausführungswerkzeug (Flyway oder Liquibase) fest im Framework | Ein Werkzeug, kein Port | Jede Installation erbt Edition, Lizenz und Lieferkette dieses Werkzeugs; ein Wechsel ist eine Änderung des Frameworks; Vergleich und Begründung der Port-Lösung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md) |
 | D — d-migrate im Image der Schema-App ausführen (Native Binary oder Fat JAR) | Plan gegen die echte Datenbank, Vergleich von Schema und Datenbank, Rücknahme mit Prüfung des Zielzustands, ein Werkzeug statt zwei | Das Image trägt d-migrate mit seinen Abhängigkeiten, darunter einen Treiber unter Oracle-Bedingungen, dessen Weiterverbreitung zu klären wäre; zwei Artefaktformen (Native Binary nur `linux-x64` mit glibc, Fat JAR) mit eigenen E2E-Läufen; ein Werkzeug mit junger Versionsgeschichte im privilegierten Betrieb; sein Plan-Artefakt trägt dokumentiert einen SHA-256-`artifactHash`, ob eine Signatur dazukommt, ist zu prüfen |
 | E — d-migrate als Container aus der Schema-App aufrufen | Der Digest ist einfach zu pinnen | Die Schema-App läuft selbst in einem Container: Sie bräuchte einen Container-Daemon oder dessen Socket (Docker-in-Docker) und damit weitreichende Rechte; eine zusätzliche Vertrauensgrenze; ein zweiter Container im Ablauf des Release |
 | F — Schemagenerierung durch ein ORM (etwa Hibernate) | Kein eigenes Werkzeug; das Schema folgt den Entitäten | Das Framework hat keine JPA-Entitäten und verbietet JPA im Kern (`ARCH-NEG-01`); die Generierung zur Laufzeit gibt dem Betrieb der Anwendung DDL-Rechte und liefert keinen Plan, keinen Vergleich und keine Rücknahme |
@@ -123,9 +129,9 @@ war nicht abschließend); die erzeugten Skripte sind lesbares SQL und werden im 
 - Positiv: Das Schema folgt den Typen aus einer Quelle; Umfang, Risiko und Umkehrbarkeit jedes Skripts stehen vor der
   Ausführung im Bericht von d-migrate und im Manifest und sind als Nachweis archivierbar
   ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)).
-- Positiv: Die Anwendung führt nie DDL aus; sie prüft nur das Versionszeichen und startet bei Abweichung nicht. Das
-  ausgelieferte Image enthält kein d-migrate und damit keinen Oracle-Treiber; seine einzige Treiberabhängigkeit ist der
-  JDBC-Treiber des Persistenzprodukts.
+- Positiv: Das Framework in der laufenden Anwendung führt nie DDL aus; es prüft nur das Versionszeichen und verweigert
+  bei Abweichung den Start. Das ausgelieferte Image enthält kein d-migrate und damit keinen Oracle-Treiber; seine
+  einzige Treiberabhängigkeit ist der JDBC-Treiber des Persistenzprodukts.
 - Negativ: Zwei Werkzeuge sind Abhängigkeiten der Werkzeugkette
   ([`ARC-065`](../../../spec/architecture.md#3-externe-abhängigkeiten),
   [`ARC-068`](../../../spec/architecture.md#3-externe-abhängigkeiten)); ihre Artefakte, Images und das Image der
@@ -166,7 +172,7 @@ Erneut prüfen, wenn
 
 - d-migrate nicht mehr gepflegt wird, sein Schemaformat oder seine CLI inkompatibel ändert oder eine der oben genannten
   Prüfungen ein Ergebnis `abweichend` liefert;
-- ein Host einen weiteren Dialekt als PostgreSQL verlangt
+- ein weiterer Dialekt als PostgreSQL verlangt wird
   ([`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) oder das Werkzeug die Anforderungen an den
   Tresor (Namensraum, Rolle) nicht ausdrücken kann;
 - der Auftraggeber eine Rücknahme mit Zustandsprüfung in der Schema-App verlangt (der Port kennt sie nicht,

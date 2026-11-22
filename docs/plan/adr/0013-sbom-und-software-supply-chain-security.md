@@ -12,7 +12,7 @@
 [`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit),
 [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin),
 [`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx),
-[`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central),
+[`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
 [ADR-0012](0012-maven-modularisierung-bom-versionierung.md)
 
 **Schärft:** [`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -146,7 +146,7 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
    signierte Artefakte ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); ob das Central Portal
    die Sigstore-Signatur anstelle einer detached PGP-Signatur der Artefakte akzeptiert, ist ein Prüfpunkt der
    Veröffentlichungsprüfung im isolierten Test-Repository
-   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central),
+   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
    [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität)). Verlangt das
    Portal die PGP-Signatur, signiert der Publikationsschritt die Artefakte zusätzlich über das Gradle-Signing, und
    Sigstore bleibt das Verfahren der Attestation; als Provenance-Format ist die in-toto-Attestation mit
@@ -168,7 +168,7 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
     ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)); die Zugangsdaten zum
     Ziel-Repository liegen nur im Publikationsschritt, der dieses Ergebnis liest
     ([`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht)).
-11. **Abgrenzung.** Kunden erzeugen für ihre Host-Anwendungen und Container eigene SBOMs
+11. **Abgrenzung.** SBOMs für Anwendungen und Container der Kunden erzeugt das Framework nicht
     ([`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release),
     Out-of-Scope). Generator, Scanner und Signaturwerkzeuge bleiben außerhalb des Framework-Kerns. Architektur- und
     ABI-Gates führen [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)

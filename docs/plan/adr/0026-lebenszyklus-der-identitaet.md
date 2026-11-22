@@ -124,7 +124,8 @@ Compare-and-Set**
   verifiziert; Beurlaubung und Sperre löschen nie.
 - Negativ: Die Zeitsteuerung ist ein neuer Bestandteil des Dauerbetriebs. Fällt sie aus, werden Rückkehr und Löschung
   verspätet ausgeführt (nachgeholt), nicht ausgelassen; die Embedded Runtime braucht dafür einen laufenden Worker im
-  Host, und die Uhr des Hosts ist eine Abhängigkeit (`Clock`-Port, in Tests gesetzt).
+  Prozess der Anwendung, und die Uhr ist eine Abhängigkeit, die das Framework über den `Clock`-Port bezieht (in Tests
+  gesetzt).
 - Negativ: Die Löschfrist von 90 Tagen ist eine konservative Setzung. Der Auftraggeber bestätigt sie, ehe die ADR
   `Accepted` wird; ein anderer Wert ist eine Konfiguration, keine Änderung des Modells.
 - Negativ: Beim Austritt werden die Zuordnungen im System entzogen und bei der Rückkehr nicht wiederhergestellt; eine
@@ -142,7 +143,8 @@ Compare-and-Set**
   Verlustfenster verlorene Reaktivierung wiederholt werden kann.
 - Folgepflicht: Die Rolle Security Owner ist im Repository eine Projektrolle
   ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1) und hier zusätzlich die
-  Berechtigung `identity.lifecycle.release-hold` der Installation; deren Zuteilung ist Sache der Policy des Hosts.
+  Berechtigung `identity.lifecycle.release-hold` der Installation; deren Zuteilung legt die Policy der Installation
+  fest.
 
 ## Fitness Function (falls maschinell prüfbar)
 

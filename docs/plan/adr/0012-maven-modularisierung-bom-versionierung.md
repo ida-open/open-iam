@@ -13,7 +13,7 @@
 [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität),
-[`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central),
+[`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
 [ADR-0008](0008-generischer-framework-kern.md)
 
 **Schärft:** [`ARC-027`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -100,7 +100,7 @@ veröffentlichten BLF-Artefakte**.
    ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) Nr. 6). Die Versionierungs- und
    Kompatibilitätspolitik führt [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 7. Koordinaten und Veröffentlichungsweg sind Vorgabe des Auftraggebers
-   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central)) und stehen in
+   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith)) und stehen in
    [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten); diese ADR trifft dazu keine eigene
    Entscheidung.
 

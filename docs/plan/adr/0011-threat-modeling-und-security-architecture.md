@@ -55,7 +55,7 @@ durchgängige Authentisierung, Autorisierung, Least Privilege und Ressourcenbegr
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) messen Abdeckung der Trust
 Boundaries, Paket-Integrität und Privilegientrennung sowie Ressourcengrenzen mit sicherem Abbruch.
 
-Die Embedded Runtime teilt sich eine JVM mit dem Host, und Modulgrenzen des Builds sind keine Sandbox
+Die Embedded Runtime teilt sich eine JVM mit der Anwendung, und Modulgrenzen des Builds sind keine Sandbox
 ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
 Out-of-Scope); die Distributed Runtime kommt mit Netzwerk-, Broker- und Service-Identitätsgrenzen hinzu
 ([`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries)).
@@ -93,8 +93,8 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
    in [`SPEC-049`](../../../spec/spezifikation.md#spec-049--security-review-gate) bis
    [`SPEC-058`](../../../spec/spezifikation.md#spec-058--abnahmekriterien-und-review-grenzen). Die maschinelle Prüfung
    ersetzt keine fachliche Risikoentscheidung.
-5. **Grenze der Zusage.** Eine gemeinsame JVM ist keine Sicherheitsisolierung; für den Embedded-Host-Code gibt es ein
-   Policy- und Review-Gate, keinen Sandbox-Nachweis (`SEC-10`,
+5. **Grenze der Zusage.** Eine gemeinsame JVM ist keine Sicherheitsisolierung; für den Code der Anwendung in derselben
+   JVM gibt es ein Policy- und Review-Gate, keinen Sandbox-Nachweis (`SEC-10`,
    [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
 
 ## Verglichene Alternativen
@@ -103,7 +103,7 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
 |---|---|---|
 | A — Einmaliges Security-Dokument ohne Pflege | Geringer Anfangsaufwand; keine laufende Review-Pflicht | Veraltet mit der ersten Änderung; [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) verlangt ein versioniertes Modell mit Neubewertung bei Änderungen und ein Gate, das bei fehlender Analyse die Freigabe verweigert |
 | B — Nur automatisierte Scanner und Negativtests ohne Modell | Vollständig automatisierbar; keine Pflege eines Registers | Ein Test prüft nur, was jemand als Bedrohung benannt hat; Geschäftslogik- und Architekturmissbrauch (etwa Selbstfreigabe einer privilegierten Regel) hat ohne Modell keinen Auslöser, und [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) verlangt die Zuordnung jeder Trust Boundary zum Modell |
-| C — Threat Modeling nur für die Distributed Runtime | Geringerer Umfang; die Netzwerk- und Broker-Grenzen sind klar benennbar | [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) verlangt Embedded und Distributed; die Grenze zwischen Host-Code und Framework in einer JVM (`TB-07`, `THR-010`, kritisch) bliebe unbewertet |
+| C — Threat Modeling nur für die Distributed Runtime | Geringerer Umfang; die Netzwerk- und Broker-Grenzen sind klar benennbar | [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) verlangt Embedded und Distributed; die Grenze zwischen dem Code der Anwendung und dem Framework in einer JVM (`TB-07`, `THR-010`, kritisch) bliebe unbewertet |
 | **D — STRIDE mit versioniertem Risikoregister, Negativtests und Review-Gate** | Jede Bedrohung hat ID, Owner, Gegenmaßnahme und Negativtest; das Gate verbindet Modell und Freigabe; das Verfahren gilt für beide Runtimes | Pflege- und Reviewaufwand je Änderung; die Qualität hängt an Security Owner und Einstufung, deren Rollen und Schwellen [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) führt |
 
 ## Konsequenzen

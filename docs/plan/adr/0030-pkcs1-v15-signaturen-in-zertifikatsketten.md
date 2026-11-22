@@ -53,13 +53,14 @@ Zertifikatsketten als bewusste, dokumentierte Abweichung von der Richtlinie zu (
 Handshake-Signatur bleibt auf PSS und ECDSA beschränkt, und Signaturen mit SHA-1 oder MD5 werden nie angenommen
 ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 5). Der Anwender kann
 beide Parameter einstellen: die Mindestlänge von 2048 bis 4096 Bit und `ALLOW` oder `DENY`, global und je Zielsystem,
-der Betreiber in der Konfiguration, der Entwickler des Hosts im Code über das Richtlinienobjekt
+der Betreiber in der Konfiguration, der Entwickler der Anwendung im Code über das Richtlinienobjekt
 `TransportSecurityPolicy`; beide Wege führen zur selben Prüfung beim Start. Die Untergrenze von 2048 Bit unterschreitet
 kein Weg, ein ungültiger Wert endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`, und die Zertifikatsprüfung selbst
 ist nicht abschaltbar. Eine Einstellung, die weniger streng ist als die Voreinstellung, ist nie still: Sie erzeugt ein
 Audit-Ereignis `SECURITY_POLICY_RELAXED`, steht im Bericht (`tlsDeviations`) und im Abgleich mit der Richtlinie
 ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
-Zeile 22 und Zeile 23); sie ist eine Entscheidung des Betreibers bzw. des Hosts, kein Befehl eines Clients zur Laufzeit
+Zeile 22 und Zeile 23); sie ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung, kein Befehl eines
+Clients zur Laufzeit
 ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die Signaturen
 der Zugriffstokens bleibt es bei 3000 Bit ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
 

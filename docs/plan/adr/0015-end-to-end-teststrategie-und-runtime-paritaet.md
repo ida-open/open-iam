@@ -108,7 +108,7 @@ Runtime-Harness-Adaptern; die Parität wird über normalisierte fachliche Ergebn
   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest.
 
 Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Joiner-Mover-Leaver-, Antrags-,
-Rezertifizierungs- und UI-E2E liegen in der Host-Anwendung; die Keycloak-Integrations-E2E
+Rezertifizierungs- und UI-E2E gehören nicht dazu; die Keycloak-Integrations-E2E
 ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) führt die
 Spezifikation, ebenso die Library-First-IAM-E2E
 ([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Die
@@ -191,10 +191,10 @@ und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabel
 Erneut prüfen, wenn `make e2e-conformance` für ein Pflichtszenario `E2E-001` bis `E2E-010` eine Paritätsabweichung
 zwischen Embedded und Distributed meldet, deren Ursache nicht in einer Runtime-Implementierung liegt, sondern in der
 Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich dokumentierte
-Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald ein Host mehrere Mandanten
-in einer Installation verlangt: Dann ist zu prüfen, ob das Szenarioformat einen Mandantenkontext trägt und der Katalog
-je Mandant oder global gilt. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer neuen externen
-Prozesswirkung.
+Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald mehrere Mandanten in
+einer Installation verlangt werden: Dann ist zu prüfen, ob das Szenarioformat einen Mandantenkontext trägt und der
+Katalog je Mandant oder global gilt. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer neuen
+externen Prozesswirkung.
 
 ## Geschichte
 

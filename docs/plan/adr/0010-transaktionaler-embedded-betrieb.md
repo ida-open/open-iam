@@ -28,8 +28,9 @@
 ## Kontext
 
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt für
-persistente Mutationen der Embedded Runtime atomare Transaktions- und Outbox-Grenzen mit einem vom Host bereitgestellten
-Transaktionsadapter und erlaubt lokale Worker und persistente Warteschlangen ohne verteilten Message Broker;
+persistente Mutationen der Embedded Runtime atomare Transaktions- und Outbox-Grenzen, deren Transaktion das Framework
+über einen dokumentierten Port bezieht (Transaktionsadapter), und erlaubt lokale Worker und persistente Warteschlangen
+ohne verteilten Message Broker;
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) macht den
 Embedded-Betrieb zum vollwertigen Betriebsmodell ohne Broker oder Workflow-Server,
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) verlangt die erneute Zustellbarkeit
@@ -46,11 +47,12 @@ bereitstellt und die Recalculation-Aufträge ohne Broker dauerhaft macht.
 
 ## Entscheidung
 
-Wir wählen **einen UnitOfWork-Port, dessen Transaktionsadapter der Host bereitstellt, und persistente
-Recalculation-Aufträge, die im selben Commit erfasst und von lokalen Workern verarbeitet werden**.
+Wir wählen **einen UnitOfWork-Port, über den das Framework die Transaktion bezieht (Transaktionsadapter), und
+persistente Recalculation-Aufträge, die im selben Commit erfasst und von lokalen Workern verarbeitet werden**.
 
-Jede persistente Mutation der Embedded Runtime läuft über `UnitOfWork`; der Transaktionsadapter des Hosts garantiert den
-Rollback aller Teile ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
+Jede persistente Mutation der Embedded Runtime läuft über `UnitOfWork`; der Vertrag des Ports verlangt vom
+Transaktionsadapter den Rollback aller Teile
+([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
 [`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith)). Objekt- und Relationsmutation,
 Audit, Outbox-Eintrag und Recalculation-Aufträge
 ([`SPEC-004`](../../../spec/spezifikation.md#spec-004--recalculation-job); interner Command `RecalculateObject.v1`,
@@ -72,23 +74,22 @@ Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Embedded mit Broker oder Workflow-Engine (Kafka, Temporal) für Zustellung und Wiederaufnahme | Dieselbe Zustellmechanik wie in der Distributed Runtime; Wiederholung und Wiederaufnahme leistet das Produkt | Die Kern-Abnahmetests dürfen nicht an fehlendem Kafka oder Temporal scheitern ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), Negative); die Embedded Runtime wäre nicht ohne Broker oder Workflow-Server lauffähig, wie es [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) misst, und der Host trüge dauerhaft zusätzliche Infrastruktur, die ihm global nicht vorgeschrieben ist |
-| B — In-Memory-Queue im Host-Prozess, Neuberechnung nach dem Commit ohne persistenten Auftrag | Kein Auftragsspeicher und keine Retry-Persistenz; geringste Verzögerung bis zur Neuberechnung | Bricht der Prozess zwischen Commit und Verarbeitung ab, ist die Mutation bestätigt und der Auftrag verloren; das ist das Boundary-Szenario von [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und widerspricht der Neustart-Zustellbarkeit aus [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
-| C — Framework-eigener Speicher für Aufträge neben der Datenbank des Hosts | Unabhängig vom Persistenzprodukt des Hosts; das Framework bestimmt Schema und Semantik der Queue selbst | Objektzustand und Auftrag lägen in zwei Datenspeichern, ein gemeinsamer Commit bräuchte eine verteilte Transaktion, die [ADR-0006](./0006-transaktionale-outbox.md) verwirft; [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) legt den Transaktionsadapter in die Verantwortung des Hosts, und zusätzlich entstünde ein zweites Persistenzprodukt neben dem des Hosts |
-| **D — UnitOfWork-Port mit Host-Transaktionsadapter und Auftrag im selben Commit** | Zustand, Audit, Outbox und Auftrag teilen eine lokale Transaktion des Hosts; nach einem Abbruch nach dem Commit liegt der Auftrag vor und wird wiederaufgenommen; der Host behält Persistenzprodukt und Transaktionsgrenzen, und der Port hält die Produktentscheidung aus der Fachlogik heraus | Die Garantie hängt am Adapter des Hosts: Ein Adapter, der den Rollback aller Teile nicht sichert, bricht die Atomarität, und das Framework kann dies nur durch Tests gegen eine echte Datenbank belegen ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); Auftragsrückstau, Wiederholungen und Quarantäne laufen im Datenspeicher des Hosts und gehören zu seinem Betrieb |
+| A — Embedded mit Broker oder Workflow-Engine (Kafka, Temporal) für Zustellung und Wiederaufnahme | Dieselbe Zustellmechanik wie in der Distributed Runtime; Wiederholung und Wiederaufnahme leistet das Produkt | Die Kern-Abnahmetests dürfen nicht an fehlendem Kafka oder Temporal scheitern ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), Negative); die Embedded Runtime wäre nicht ohne Broker oder Workflow-Server lauffähig, wie es [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) misst, und der Embedded-Betrieb verlangte dauerhaft zusätzliche Infrastruktur, die global nicht vorgeschrieben ist |
+| B — In-Memory-Queue im Prozess der Anwendung, Neuberechnung nach dem Commit ohne persistenten Auftrag | Kein Auftragsspeicher und keine Retry-Persistenz; geringste Verzögerung bis zur Neuberechnung | Bricht der Prozess zwischen Commit und Verarbeitung ab, ist die Mutation bestätigt und der Auftrag verloren; das ist das Boundary-Szenario von [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und widerspricht der Neustart-Zustellbarkeit aus [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
+| C — Framework-eigener Speicher für Aufträge neben der Datenbank der Anwendung | Unabhängig vom Persistenzprodukt der Anwendung; das Framework bestimmt Schema und Semantik der Queue selbst | Objektzustand und Auftrag lägen in zwei Datenspeichern, ein gemeinsamer Commit bräuchte eine verteilte Transaktion, die [ADR-0006](./0006-transaktionale-outbox.md) verwirft; [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) bezieht die Transaktion über den Port des Transaktionsadapters, und zusätzlich entstünde ein zweites Persistenzprodukt neben dem der Anwendung |
+| **D — UnitOfWork-Port mit Transaktionsadapter und Auftrag im selben Commit** | Zustand, Audit, Outbox und Auftrag teilen eine lokale Transaktion des Transaktionsadapters; nach einem Abbruch nach dem Commit liegt der Auftrag vor und wird wiederaufgenommen; das Framework legt Persistenzprodukt und Transaktionsgrenzen nicht fest, und der Port hält die Produktentscheidung aus der Fachlogik heraus | Die Garantie hängt am Transaktionsadapter: Ein Adapter, der den Rollback aller Teile nicht sichert, bricht die Atomarität, und das Framework kann dies nur durch Tests gegen eine echte Datenbank belegen ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); Auftragsrückstau, Wiederholungen und Quarantäne laufen im Datenspeicher hinter dem Transaktionsadapter und gehören zu dessen Betrieb |
 
 ## Konsequenzen
 
 - Positiv: Der Embedded-Betrieb ist produktiv nutzbar ohne Kafka, Temporal oder Kubernetes: Ein Abbruch zwischen Commit
   und Verarbeitung lässt den persistenten Auftrag zurück, der nach dem Neustart abgearbeitet wird.
-- Positiv: Der Host bestimmt Persistenzprodukt und Transaktionsgrenzen; die Fachlogik kennt nur den Port
-  ([`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag): Hostanwendungen kontrollieren die
-  Transaktionsgrenzen).
-- Negativ: Ein Host ohne transaktionsfähige Persistenz kann die Embedded Runtime nicht produktiv betreiben, und jeder
-  Transaktionsadapter ist gegen eine echte Testdatenbank auf Rollback aller Teile zu testen.
+- Positiv: Das Framework legt Persistenzprodukt und Transaktionsgrenzen nicht fest; die Fachlogik kennt nur den Port
+  ([`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag)).
+- Negativ: Ohne transaktionsfähige Persistenz hinter dem Port ist die Embedded Runtime nicht produktiv betreibbar, und
+  jeder Transaktionsadapter ist gegen eine echte Testdatenbank auf Rollback aller Teile zu testen.
 - Negativ: Wiederholungen sind begrenzt ([`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); danach
   bleibt ein Auftrag in Quarantäne, bis ihn jemand manuell wieder aufnimmt, und der Auftragsbestand wächst im
-  Datenspeicher des Hosts mit.
+  Datenspeicher hinter dem Transaktionsadapter mit.
 - Folgepflicht: Replay und Idempotenz der lokalen Outbox und des lokalen Workers werden für Embedded zusätzlich als
   `SEC-07E` geprüft ([`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
 

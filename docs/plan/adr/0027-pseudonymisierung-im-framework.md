@@ -67,13 +67,13 @@
 ## Kontext
 
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) verlangt, dass die
-Deklaration des Attributs am Typ (im Code des Hosts) festlegt, ob der Wert eines Textattributs pseudonymisiert wird, und
-zwar stabil (derselbe Klartext ergibt dasselbe Pseudonym) oder rückführbar. Bisher trug das System Attributwerte im
+Deklaration des Attributs am Typ (im Code der Anwendung) festlegt, ob der Wert eines Textattributs pseudonymisiert wird,
+und zwar stabil (derselbe Klartext ergibt dasselbe Pseudonym) oder rückführbar. Bisher trug das System Attributwerte im
 Klartext in Objektzustand, Versionshistorie, Ereignissen und Aufträgen; nur Audit, Logs und Telemetrie waren wertfrei
 ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)). Ein Host, der personenbezogene Attribute wie
-Anmeldename oder E-Mail-Adresse schützen will, hatte darauf keinen Einfluss, weil der Kern diese Orte selbst schreibt.
-Die Datenschutz-Grundverordnung nennt die Pseudonymisierung (Art. 4 Nr. 5) als Begriff mit Zusatzinformationen, die
+[`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)). Personenbezogene Attribute wie Anmeldename oder
+E-Mail-Adresse ließen sich von außen nicht schützen, weil der Kern diese Orte selbst schreibt. Die
+Datenschutz-Grundverordnung nennt die Pseudonymisierung (Art. 4 Nr. 5) als Begriff mit Zusatzinformationen, die
 gesondert aufbewahrt und gesichert werden, als Maßnahme des Datenschutzes durch Technikgestaltung (Art. 25) und der
 Sicherheit der Verarbeitung (Art. 32 Abs. 1 lit. a); die Randbedingung
 [`LH-RB-14`](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) verlangt die Orientierung
@@ -84,8 +84,8 @@ ein Klartext-Fallback möglich ist ([ADR-0006](0006-transaktionale-outbox.md),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)), und sie muss ohne
 Kubernetes, Broker oder externen Dienst in der Embedded Runtime laufen. Der Kern bleibt IAM-frei
-([ADR-0008](0008-generischer-framework-kern.md)); Schlüssel verwahrt der Host, nicht das Framework. Audit-Ereignisse
-tragen schon keine Attributwerte und bleiben unberührt
+([ADR-0008](0008-generischer-framework-kern.md)); die Schlüssel bezieht das Framework über einen Port und verwahrt sie
+nicht. Audit-Ereignisse tragen schon keine Attributwerte und bleiben unberührt
 ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)). Ein Connector erhält nur das, was seine Abbildung
 braucht ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)), und Zielsysteme brauchen den Klartext etwa eines
@@ -93,15 +93,15 @@ Anmeldenamens. Die Regel-Engine ist deterministisch und ohne I/O
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits)) und darf deshalb keinen Tresor befragen.
 
-Entscheidungsdruck: Ohne eine Festlegung im Framework entstünde bei jedem Host eine eigene, nicht prüfbare Lösung, und
-Versionshistorie, Outbox und Aufträge trügen weiter Klartext. Eine Fehlentscheidung betrifft die Schlüsselhaltung: Ein
-verlorener Schlüssel macht Werte unwiederbringlich, ein kompromittierter hebt den Schutz auf.
+Entscheidungsdruck: Ohne eine Festlegung im Framework entstünde in jeder Anwendung eine eigene, nicht prüfbare Lösung,
+und Versionshistorie, Outbox und Aufträge trügen weiter Klartext. Eine Fehlentscheidung betrifft die Schlüsselhaltung:
+Ein verlorener Schlüssel macht Werte unwiederbringlich, ein kompromittierter hebt den Schutz auf.
 
 ## Entscheidung
 
 Wir wählen **einen Port `Pseudonymizer` im Kern (Modul `blf-security`) mit zwei Arten je Attribut: stabil per
 HMAC-SHA-256 mit Attributkontext und rückführbar per Zufallstoken mit gesiegeltem Tresor in derselben transaktionalen
-Datenhaltung, mit Schlüsseln ausschließlich beim Host**
+Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und nicht verwahrt**
 ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge),
 [`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor),
 [`SPEC-237`](../../../spec/spezifikation.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym)).
@@ -132,7 +132,7 @@ Datenhaltung, mit Schlüsseln ausschließlich beim Host**
    ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung)).
 6. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
    Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration in einem neuen Release
-   des Hosts ist eine freigabepflichtige Migration mit Lauf, der Wechsel des Tresorschlüssels ein Lauf ohne Änderung des
+   der Typen ist eine freigabepflichtige Migration mit Lauf, der Wechsel des Tresorschlüssels ein Lauf ohne Änderung des
    Objektzustands ([`SPEC-240`](../../../spec/spezifikation.md#spec-240--löschen-vernichten-und-restore),
    [`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel)).
 
@@ -147,11 +147,11 @@ Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-021
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Port mit HMAC (stabil) und Zufallstoken mit gesiegeltem Tresor (rückführbar), Schlüssel beim Host (**gewählt**) | Pseudonym im Sinn von Art. 4 Nr. 5 DSGVO: Zusatzwissen (Schlüssel, Tresor) getrennt vom Objektzustand; Gleichheitsabfrage ohne Klartext; Rückführung nur über einen auditierten Pfad; Löschen je Person über die Tresoreinträge; HMAC-SHA-256 und AES-256-GCM sind in der TR-02102-1 gelistet (Abschnitte 3.1 und 5.2); läuft in der Embedded Runtime ohne zusätzliche Infrastruktur | Ein neuer Dauerbestandteil (Provider, Tresor, Läufe); ein stabiles Pseudonym lässt sich ohne den Klartext nicht in einen neuen Schlüssel überführen; die Gleichheit der Pseudonyme verrät Gleichheit der Werte (Häufigkeitsanalyse); Regeln können pseudonymisierte Werte nicht verarbeiten |
-| B — Feldverschlüsselung des Werts im Objektzustand (AES-GCM mit Schlüssel des Hosts) | Reversibel ohne Tresor; ein Verfahren | Gleichheitsabfrage nur mit deterministischer Verschlüsselung, die Muster preisgibt, sonst gar nicht; jede Person trägt Chiffrat in Versionen, Ereignissen und Aufträgen, das Löschen je Person erfordert die Vernichtung des gemeinsamen Schlüssels; die IV-Verwaltung nach TR-02102-1 Abschnitt 3.1.2 (höchstens 2^32 Aufrufe je Schlüssel bei zufälligen IV) wäre je Wert zu führen; Schlüsselwechsel verlangt das Umschreiben aller Zustände |
+| A — Port mit HMAC (stabil) und Zufallstoken mit gesiegeltem Tresor (rückführbar), Schlüssel über einen Port (**gewählt**) | Pseudonym im Sinn von Art. 4 Nr. 5 DSGVO: Zusatzwissen (Schlüssel, Tresor) getrennt vom Objektzustand; Gleichheitsabfrage ohne Klartext; Rückführung nur über einen auditierten Pfad; Löschen je Person über die Tresoreinträge; HMAC-SHA-256 und AES-256-GCM sind in der TR-02102-1 gelistet (Abschnitte 3.1 und 5.2); läuft in der Embedded Runtime ohne zusätzliche Infrastruktur | Ein neuer Dauerbestandteil (Provider, Tresor, Läufe); ein stabiles Pseudonym lässt sich ohne den Klartext nicht in einen neuen Schlüssel überführen; die Gleichheit der Pseudonyme verrät Gleichheit der Werte (Häufigkeitsanalyse); Regeln können pseudonymisierte Werte nicht verarbeiten |
+| B — Feldverschlüsselung des Werts im Objektzustand (AES-GCM mit Schlüssel über einen Port) | Reversibel ohne Tresor; ein Verfahren | Gleichheitsabfrage nur mit deterministischer Verschlüsselung, die Muster preisgibt, sonst gar nicht; jede Person trägt Chiffrat in Versionen, Ereignissen und Aufträgen, das Löschen je Person erfordert die Vernichtung des gemeinsamen Schlüssels; die IV-Verwaltung nach TR-02102-1 Abschnitt 3.1.2 (höchstens 2^32 Aufrufe je Schlüssel bei zufälligen IV) wäre je Wert zu führen; Schlüsselwechsel verlangt das Umschreiben aller Zustände |
 | C — Hash des Werts ohne Schlüssel (SHA-256) | Einfach, ohne Schlüsselverwaltung, SHA-256 steht in Tabelle 4.1 der TR-02102-1 | Bei kleinem Wertebereich oder bekanntem Format durch Wörterbuch oder Durchprobieren umkehrbar: Es gibt kein Zusatzwissen, also kein Pseudonym im Sinn von Art. 4 Nr. 5 DSGVO; dieselbe Berechnung in jedem System erlaubt Verkettung über Systeme |
-| D — Aufgabe des Hosts ohne Unterstützung des Frameworks | Kein Code im Framework | Der Kern schreibt Objektzustand, Versionshistorie, Outbox und Aufträge selbst; der Host kann dort nichts ersetzen. Jeder Host baut eine andere Lösung, ohne gemeinsame Orakel, ohne Parität zwischen den Runtimes und ohne prüfbare Rückführung |
-| E — Datenbank- oder Plattformverschlüsselung allein (Datenträger, Tablespace, Spalte durch die Datenbank) | Transparent für die Anwendung; Art. 32 Abs. 1 lit. a nennt die Verschlüsselung | Schützt gegen den Verlust von Datenträgern, nicht gegen Zugriff mit Datenbankrechten und nicht gegen Anwendungspfade; Ereignisse, Aufträge, Exporte und Replays tragen den Klartext; kein Zusatzwissen im Sinn der Pseudonymisierung; sie ergänzt die Entscheidung als Maßnahme des Hosts, ersetzt sie nicht |
+| D — Aufgabe der Anwendung ohne Unterstützung des Frameworks | Kein Code im Framework | Der Kern schreibt Objektzustand, Versionshistorie, Outbox und Aufträge selbst; von außen ist dort nichts ersetzbar. In jeder Anwendung entstünde eine andere Lösung, ohne gemeinsame Orakel, ohne Parität zwischen den Runtimes und ohne prüfbare Rückführung |
+| E — Datenbank- oder Plattformverschlüsselung allein (Datenträger, Tablespace, Spalte durch die Datenbank) | Transparent für die Anwendung; Art. 32 Abs. 1 lit. a nennt die Verschlüsselung | Schützt gegen den Verlust von Datenträgern, nicht gegen Zugriff mit Datenbankrechten und nicht gegen Anwendungspfade; Ereignisse, Aufträge, Exporte und Replays tragen den Klartext; kein Zusatzwissen im Sinn der Pseudonymisierung; sie ergänzt die Entscheidung als Maßnahme des Betriebs, ersetzt sie nicht |
 | F — Rückführung im Connector (der Connector hält Schlüssel und Tresorzugriff) | Der Klartext entsteht erst am Ziel | Jedes Connector-Artefakt bekäme Schlüssel und Tresor und damit eine breite Angriffsfläche; der Connector-Vertrag und das Modulgraph-Gate ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) sperren Abhängigkeiten des Connectors auf Fachmodule und Schlüssel; die Rechtegrenze der Abbildung wäre nicht an einer Stelle durchgesetzt |
 
 ## Konsequenzen
@@ -159,7 +159,7 @@ Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-021
 - Positiv: Objektzustand, Versionshistorie, Ereignisse, Aufträge, Exporte und Replays tragen für konfigurierte Attribute
   nur Formen; die Gleichheitsabfrage bleibt ohne Klartext möglich; die Rückführung ist nur berechtigt möglich und
   auditiert, ihr Pfad im Auftrag ist auf die Attribute der Abbildung begrenzt.
-- Positiv: Der Kern und die Embedded Runtime brauchen nur die Kryptographie des JDK und eine vom Host bereitgestellte
+- Positiv: Der Kern und die Embedded Runtime brauchen nur die Kryptographie des JDK und den Port zur
   Schlüsselverwaltung; der Tresor liegt in der Datenhaltung der Installation und entsteht und vergeht mit der Mutation.
 - Negativ: Ein stabiles Pseudonym lässt sich ohne den Klartext nicht rotieren
   ([`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel)
@@ -174,9 +174,9 @@ Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-021
   (etwa ein Anzeigename aus Vor- und Nachname) kann kein pseudonymisiertes Attribut verwenden, und eine Invariante auf
   dem Klartext ist als Wertebereich zu formulieren.
 - Negativ: Verlust oder Vernichtung eines Schlüssels ist nicht umkehrbar (`THR-030`); die Verwahrung und Sicherung der
-  Schlüssel verantwortet der Host ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 9).
-  Die Vernichtung wirkt auf alle Pseudonyme eines Schlüssels, nicht auf eine Person; die Löschung einer Person bleibt
-  das Löschen ihres Objekts.
+  Schlüssel verantwortet der Betreiber der Installation
+  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 9). Die Vernichtung wirkt auf alle
+  Pseudonyme eines Schlüssels, nicht auf eine Person; die Löschung einer Person bleibt das Löschen ihres Objekts.
 - Negativ: Der Zähler der Siegelungen (höchstens 2^32 je Schlüssel) ist eine Pflicht des Providers; die TR-02102-1 macht
   diese Grenze für zufällige 96-Bit-IV bei GCM verbindlich.
 - Negativ: Zufallsquelle, TLS-Parameter und die Signaturverfahren der Release-Artefakte sind in der Spezifikation nicht
@@ -188,10 +188,11 @@ Abweichung von ihr und steht in [ADR-0029](0029-zulassung-von-rs256-trotz-tr-021
   `TOKENIZED` nach `DETERMINISTIC` (keine Rückstellung auf Klartext); die Gültigkeit einer Freigabe der Rückführung
   beträgt eine Stunde und gilt für ein Objekt; die Zwecke der Rückführung sind ein geschlossener Code ohne Freitext;
   Unicode-Normalform NFC ohne Faltung der Groß- und Kleinschreibung.
-- Folgepflicht: Der Host stellt `PseudonymKeyProvider` und die Tresor-Datenbankrolle bereit und verantwortet Verwahrung,
-  Einführung, Ruhestellung, Widerruf und Vernichtung der Schlüssel; die Berechtigungen `pseudonym.reidentify.request`,
+- Folgepflicht: Das Framework bezieht die Schlüssel über den Port `PseudonymKeyProvider` und den Tresor über eine eigene
+  Datenbankrolle; Verwahrung, Einführung, Ruhestellung, Widerruf und Vernichtung der Schlüssel liegen außerhalb des
+  Frameworks beim Betreiber der Installation; die Berechtigungen `pseudonym.reidentify.request`,
   `pseudonym.reidentify.approve`, `pseudonym.reidentify.target` und `schema.pseudonymization.approve` teilt die Policy
-  des Hosts zu.
+  der Installation zu.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -222,8 +223,8 @@ Erneut prüfen, wenn
   ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) mit
   pseudonymisierten Attributen die Zielwerte von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance)
   verfehlt, deren Ursache in Provider- oder Tresoraufrufen liegt (Messgröße: p95 der Mutation);
-- der Host die Siegelungsgrenze von 2^32 je Schlüssel in zwei aufeinanderfolgenden Releases im Probebetrieb zu mehr als
-  der Hälfte ausschöpft.
+- eine Installation die Siegelungsgrenze von 2^32 je Schlüssel in zwei aufeinanderfolgenden Releases im Probebetrieb zu
+  mehr als der Hälfte ausschöpft.
 
 ## Geschichte
 

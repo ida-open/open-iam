@@ -18,7 +18,7 @@
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)
 
 **Schärft:** [`ARC-045`](../../../spec/architecture.md#arc-045--produkt--und-modulgrenze),
-[`ARC-046`](../../../spec/architecture.md#arc-046--host-owned-embedded-composition),
+[`ARC-046`](../../../spec/architecture.md#arc-046--embedded-komposition-in-der-anwendung),
 [`ARC-047`](../../../spec/architecture.md#arc-047--server-und-distributed-als-adapter),
 [`ARC-048`](../../../spec/architecture.md#arc-048--publikations--und-testgrenze),
 [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag),
@@ -36,9 +36,9 @@
 
 ## Kontext
 
-[`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) verlangt, dass
-Kotlin-/Java-Hostanwendungen IAM-/IGA-Module als veröffentlichte Maven-Artefakte über typisierte In-Process-APIs
-einbinden, ohne separaten IAM-Server;
+[`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) verlangt, dass die
+IAM-/IGA-Module als veröffentlichte Maven-Artefakte in Kotlin-/Java-Anwendungen einbindbar und über typisierte
+In-Process-APIs ohne separaten IAM-Server nutzbar sind;
 [`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter) verlangt
 eine öffentliche, versionierte API, die embedded und über optionale Betriebsadapter nutzbar ist, auch für Java-Consumer.
 [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) schließt für
@@ -74,12 +74,12 @@ derselben Use Cases**.
 1. `open-iam` ist der Projekt- und Produktname; das primäre Produkt ist die einbettbare Library, kein IAM-Server
    ([`ARC-045`](../../../spec/architecture.md#arc-045--produkt--und-modulgrenze)).
 2. IAM-/IGA-Fachmodule liegen oberhalb des BLF-Kerns; dessen Freiheit von IAM-Wissen legt
-   [ADR-0008](./0008-generischer-framework-kern.md) fest. Abhängigkeiten verlaufen Host → IAM → BLF, niemals BLF → IAM
-   ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
+   [ADR-0008](./0008-generischer-framework-kern.md) fest. Abhängigkeiten verlaufen Anwendung → IAM → BLF, niemals BLF →
+   IAM ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
    [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)).
 3. Die Embedded Runtime ist ein vollständiges, serverloses JVM-Betriebsmodell und Pflichtlieferung jedes Release;
-   Host-Anwendung besitzt Prozess, Lebenszyklus und Transaktionsgrenzen
-   ([`ARC-046`](../../../spec/architecture.md#arc-046--host-owned-embedded-composition),
+   Prozess, Lebenszyklus und Transaktionsgrenzen gibt das Framework nicht vor, es bezieht sie über seine Ports
+   ([`ARC-046`](../../../spec/architecture.md#arc-046--embedded-komposition-in-der-anwendung),
    [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag),
    [`SPEC-101`](../../../spec/spezifikation.md#spec-101--embedded-bootstrap)). Kein separater IAM-Server, Kubernetes,
    Kafka, Temporal, Spring oder Keycloak ist erforderlich.
@@ -117,14 +117,14 @@ Keycloak ist ein optionaler IdP bzw. Provisionierungsziel und keine Voraussetzun
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Server-First: IAM-Server als primäres Produkt, Embedded als Sonderfall | Eine Laufzeit zum Betreiben und Aktualisieren; zentrale Durchsetzung von Richtlinien an einer Stelle | [`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) verlangen In-Process-Nutzung ohne IAM-Server; ein Host müsste eine zusätzliche Laufzeit mit eigenem Netzwerkzugriff betreiben, obwohl [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag) den API-Einstieg ohne Netzwerkzugriff verlangt |
-| B — IAM-Funktionen nur im BLF, ohne eigenes IAM-Modul-Set | Ein Modul-Set und ein BOM; keine Kompatibilitätsfrage zwischen BLF- und IAM-Version | Der domänenunabhängige Kern verlöre seine Wiederverwendbarkeit ([`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern)); IAM-Typen im Kern widersprächen [ADR-0008](./0008-generischer-framework-kern.md), und ein Host anderer Domäne trüge IAM-Klassen im Classpath |
+| A — Server-First: IAM-Server als primäres Produkt, Embedded als Sonderfall | Eine Laufzeit zum Betreiben und Aktualisieren; zentrale Durchsetzung von Richtlinien an einer Stelle | [`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) verlangen In-Process-Nutzung ohne IAM-Server; neben der Anwendung liefe eine zusätzliche Laufzeit mit eigenem Netzwerkzugriff, obwohl [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag) den API-Einstieg ohne Netzwerkzugriff verlangt |
+| B — IAM-Funktionen nur im BLF, ohne eigenes IAM-Modul-Set | Ein Modul-Set und ein BOM; keine Kompatibilitätsfrage zwischen BLF- und IAM-Version | Der domänenunabhängige Kern verlöre seine Wiederverwendbarkeit ([`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern)); IAM-Typen im Kern widersprächen [ADR-0008](./0008-generischer-framework-kern.md), und im Classpath einer Anwendung anderer Domäne lägen IAM-Klassen |
 | C — Sofortige Aufteilung in getrennte Repositories für BLF und IAM | Harte Repository-Grenze und unabhängige Release-Zyklen | Der gemeinsam getestete Release-Train ([`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)) müsste repositoryübergreifend koordiniert werden; der Modulzuschnitt ist noch Kandidatenstand ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen)), und eine Repository-Grenze wäre teurer zu korrigieren als eine Modulgrenze |
 | **D — Library-First: IAM-Libraries oberhalb des Kerns, Server und Distributed als optionale Adapter, ein gemeinsamer Quellbaum** | Der Consumer bindet nur ein, was er braucht; die Abnahme läuft ohne Server ([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)); Server und Distributed teilen die Use Cases und prüfen sich über dieselben Orakel | Zwei BOMs und zwei Kompatibilitätsachsen (BLF- und IAM-Version) sind zu pflegen; jede Port-Fähigkeit braucht Embedded- und Adapter-Ausprägung; ohne Server fehlt ein ausgeliefertes Referenzprodukt für den Betrieb |
 
 ## Konsequenzen
 
-- Positiv: Ein Host bindet IAM-Funktionen ein, ohne eine Laufzeit zu betreiben; unbenutzte Module sind keine
+- Positiv: IAM-Funktionen sind ohne eigene Laufzeit einbindbar; unbenutzte Module sind keine
   Pflichtabhängigkeit ([`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries),
   Boundary).
 - Positiv: Die Abnahme der Library-Eigenschaften läuft an externen Kotlin- und Java-Consumern und an den
@@ -152,7 +152,7 @@ Keycloak ist ein optionaler IdP bzw. Provisionierungsziel und keine Voraussetzun
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Keine Rückkante BLF → IAM und keine technischen Pflichtadapter in den IAM-Kernmodulen ([`SPEC-106`](../../../spec/spezifikation.md#spec-106--dependency--sbom--und-security-gates), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e), `ARCH-NEG-09`) | `make architecture-check` |
 | Consumer- und ABI-Gates | Kotlin- und Java-Consumer kompilieren gegen den Release-Kandidaten; öffentliche APIs und binäre Kompatibilität werden gegen Baselines geprüft ([`SPEC-104`](../../../spec/spezifikation.md#spec-104--api--abi--und-consumer-gates)) | `make consumer-smoke`, `make api-compatibility-check` |
-| E2E-Parität | Eine externe Host-Anwendung nutzt IAM-Libraries ohne IAM-Server; Embedded und jedes ausgelieferte Betriebsadapter-Artefakt teilen dieselben Orakel ([`SPEC-105`](../../../spec/spezifikation.md#spec-105--library-first-e2e-oracle), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E-Parität | IAM-Libraries sind in einer externen Consumer-Anwendung ohne IAM-Server nutzbar; Embedded und jedes ausgelieferte Betriebsadapter-Artefakt teilen dieselben Orakel ([`SPEC-105`](../../../spec/spezifikation.md#spec-105--library-first-e2e-oracle), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

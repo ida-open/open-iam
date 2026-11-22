@@ -40,18 +40,18 @@
 [ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md) legen fest, dass die Schema-App die im Build
 erzeugten Skripte selbst ausführt. Offen war, wer das Ausführungswerkzeug wählt. Bisher standen Flyway (Open Source
 Edition) mit Version, Treiber, Basis-Image und Hashes in der Festlegung des Frameworks. Das Framework ist eine Library,
-die ein Host einbettet; Persistenzprodukt und Werkzeuge der Migration gehören zum Betrieb des Hosts, und die Pflicht,
-sich auf ein Produkt festzulegen, trifft die Referenzanwendung
+die eine Anwendung einbettet; Persistenzprodukt und Werkzeuge der Migration legt das Framework nicht fest, und die
+Festlegung auf ein Produkt trifft die Referenzanwendung
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)),
 nicht den Kern. Die Referenzanwendung ist zugleich der Nachweis, dass das Framework funktioniert
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), Glossar des
 Lastenhefts).
 
-Entscheidungsdruck: Wer ein Ausführungswerkzeug im Framework festschreibt, bindet jeden Host an dessen Edition, Lizenz
-und Lieferkette und macht einen Wechsel zu einer Änderung des Frameworks. Wer nichts festlegt, kann nicht prüfen, ob die
-Schema-App ihre Zusagen einhält: Skripte unverändert angewendet, Prüfsummen und Reihenfolge, Versionszeichen erst nach
-erfolgreichem Lauf, fail-closed bei Abweichung. Eine Fehlentscheidung betrifft Daten und die privilegierte Rolle der
-Schema-App.
+Entscheidungsdruck: Wer ein Ausführungswerkzeug im Framework festschreibt, bindet jede Installation an dessen Edition,
+Lizenz und Lieferkette und macht einen Wechsel zu einer Änderung des Frameworks. Wer nichts festlegt, kann nicht prüfen,
+ob die Schema-App ihre Zusagen einhält: Skripte unverändert angewendet, Prüfsummen und Reihenfolge, Versionszeichen erst
+nach erfolgreichem Lauf, fail-closed bei Abweichung. Eine Fehlentscheidung betrifft Daten und die privilegierte Rolle
+der Schema-App.
 
 ## Entscheidung
 
@@ -60,14 +60,14 @@ besteht, und legen das Werkzeug hinter dem Port nur in der Referenzbestückung d
 Betriebsadapter fest: Flyway Open Source Edition als Runner**.
 
 Das Framework legt die Form der Artefakte fest (Schemadatei im Format von d-migrate, Skripte im Namensschema
-`V<n>__<d>.sql`, Manifest, Prüfsummen, Versionszeichen, Berichtsfelder), die Betriebsregel (Schema-App vor Host) und den
-Port samt Vertragsprüfung
+`V<n>__<d>.sql`, Manifest, Prüfsummen, Versionszeichen, Berichtsfelder), die Betriebsregel (Schema-App vor dem Start der
+Anwendung) und den Port samt Vertragsprüfung
 ([`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung)). Es legt keine
 Edition, keine Version, keine Treiberversion, kein Basis-Image und keinen Hash eines Ausführungswerkzeugs fest. Diese
 Werte stehen in der Referenzbestückung
 ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)) und gelten nur für
-die Referenzanwendung und die Betriebsadapter; ein anderer Host wählt eigene Werkzeuge, die dieselbe Form und denselben
-Port erfüllen. Die Vertragsprüfung läuft gegen den Runner der Bestückung und gegen einen Test-Runner, den `blf-testing`
+die Referenzanwendung und die Betriebsadapter; andere Werkzeuge sind zulässig, wenn sie dieselbe Form und denselben Port
+erfüllen. Die Vertragsprüfung läuft gegen den Runner der Bestückung und gegen einen Test-Runner, den `blf-testing`
 liefert; `SCHEMA-E2E-025` zeigt, dass der Austausch Skripte, Versionszeichen und Bericht unverändert lässt.
 
 ## Verglichene Alternativen
@@ -76,10 +76,10 @@ Teilentscheidung 1: Wie bindet das Framework das Ausführungswerkzeug?
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Port `SchemaMigrationRunner` mit austauschbarem Runner und Vertragsprüfung (gewählt)** | Der Host wählt sein Werkzeug nach seiner Lizenz- und Lieferkettenlage; ein Wechsel ändert nur die Bestückung; die Zusagen der Schema-App (unverändert, Reihenfolge, Prüfsummen, Versionszeichen erst nach Erfolg, fail-closed) sind unabhängig vom Werkzeug prüfbar; die Framework-Artefakte tragen kein Ausführungswerkzeug in ihrer Lieferkette | Ein Port mit sieben Regeln und Fällen ist zu pflegen; der Port ist der kleinste gemeinsame Nenner (eine Funktion wie `undo` oder die Zustandsprüfung eines Werkzeugs ist nicht Teil des Vertrags); ein Wechsel des Runners bei bestehender Datenbank braucht eine Übernahme des Verlaufs, die der Host leistet |
-| B — Flyway Open Source Edition fest im Framework | Ein Werkzeug, keine Port-Pflege; verbreitet, Verlauf und Prüfsummen eingebaut | Jeder Host erbt Edition, Lizenz (Redgate-Editionen daneben, EULA) und Lieferkette von Flyway; die Fortführung der Open Source Edition über Version 13 hinaus ist offen; ein Wechsel ist eine Änderung des Frameworks; die Zusagen sind nur mit diesem Werkzeug prüfbar |
-| C — Liquibase fest im Framework | Rücknahme-Blöcke je Changeset möglich; d-migrate exportiert Liquibase (Anfangsstand) | Ein Changelog statt einfacher SQL-Dateien; Folgestände entstehen Datei gegen Datei als Up-Skript, nicht als Changelog; für die Rücknahme gilt dieselbe Einschränkung der Vorwärtskorrektur, solange Funktionen einer kostenpflichtigen Stufe nicht belegt sind (gegen die Liquibase-Dokumentation zu prüfen); dieselbe Bindung aller Hosts wie bei B |
-| D — Nur Skripte und Manifest, kein Runner im Framework; der Betreiber führt sie mit seinem Werkzeug aus, die Schema-App veröffentlicht nur | Das Framework trägt kein Ausführungswerkzeug und keinen Treiber im privilegierten Programm; maximale Freiheit des Hosts | Die Zusagen der Schema-App (Prüfsumme vor jeder Änderung, Versionszeichen erst nach dem Lauf, Strukturprüfung nach dem Lauf, idempotenter Gesamtablauf) liegen außerhalb des Programms und sind nicht prüfbar; zwischen Lauf des Werkzeugs und Veröffentlichung entsteht ein weiterer Schritt, der scheitern kann; die Reihenfolge je Release ist nicht mehr durch ein Programm gesichert |
+| **A — Port `SchemaMigrationRunner` mit austauschbarem Runner und Vertragsprüfung (gewählt)** | Das Werkzeug ist nach der Lizenz- und Lieferkettenlage der Installation wählbar; ein Wechsel ändert nur die Bestückung; die Zusagen der Schema-App (unverändert, Reihenfolge, Prüfsummen, Versionszeichen erst nach Erfolg, fail-closed) sind unabhängig vom Werkzeug prüfbar; die Framework-Artefakte tragen kein Ausführungswerkzeug in ihrer Lieferkette | Ein Port mit sieben Regeln und Fällen ist zu pflegen; der Port ist der kleinste gemeinsame Nenner (eine Funktion wie `undo` oder die Zustandsprüfung eines Werkzeugs ist nicht Teil des Vertrags); ein Wechsel des Runners bei bestehender Datenbank braucht eine Übernahme des Verlaufs außerhalb des Frameworks |
+| B — Flyway Open Source Edition fest im Framework | Ein Werkzeug, keine Port-Pflege; verbreitet, Verlauf und Prüfsummen eingebaut | Jede Installation erbt Edition, Lizenz (Redgate-Editionen daneben, EULA) und Lieferkette von Flyway; die Fortführung der Open Source Edition über Version 13 hinaus ist offen; ein Wechsel ist eine Änderung des Frameworks; die Zusagen sind nur mit diesem Werkzeug prüfbar |
+| C — Liquibase fest im Framework | Rücknahme-Blöcke je Changeset möglich; d-migrate exportiert Liquibase (Anfangsstand) | Ein Changelog statt einfacher SQL-Dateien; Folgestände entstehen Datei gegen Datei als Up-Skript, nicht als Changelog; für die Rücknahme gilt dieselbe Einschränkung der Vorwärtskorrektur, solange Funktionen einer kostenpflichtigen Stufe nicht belegt sind (gegen die Liquibase-Dokumentation zu prüfen); dieselbe Bindung aller Installationen wie bei B |
+| D — Nur Skripte und Manifest, kein Runner im Framework; der Betreiber führt sie mit seinem Werkzeug aus, die Schema-App veröffentlicht nur | Das Framework trägt kein Ausführungswerkzeug und keinen Treiber im privilegierten Programm; maximale Freiheit des Betreibers | Die Zusagen der Schema-App (Prüfsumme vor jeder Änderung, Versionszeichen erst nach dem Lauf, Strukturprüfung nach dem Lauf, idempotenter Gesamtablauf) liegen außerhalb des Programms und sind nicht prüfbar; zwischen Lauf des Werkzeugs und Veröffentlichung entsteht ein weiterer Schritt, der scheitern kann; die Reihenfolge je Release ist nicht mehr durch ein Programm gesichert |
 
 Teilentscheidung 2: Welcher Runner gehört in die Referenzbestückung?
 
@@ -98,9 +98,9 @@ bzw. Digest sichert gegen einen Austausch nach dem Pinnen, nicht gegen einen kom
 
 ## Konsequenzen
 
-- Positiv: Das Framework ist an kein Ausführungswerkzeug gebunden; ein Host mit anderer Lizenz- oder Lieferkettenlage
-  wählt sein Werkzeug, besteht die Fälle `RUNNER-01` bis `RUNNER-07` und behält Form der Skripte, Manifest,
-  Berichtsfelder und Betriebsregel.
+- Positiv: Das Framework ist an kein Ausführungswerkzeug gebunden; ein anderes Werkzeug ist zulässig, wenn es die Fälle
+  `RUNNER-01` bis `RUNNER-07` besteht, und Form der Skripte, Manifest, Berichtsfelder und Betriebsregel bleiben
+  gleich.
 - Positiv: Die Zusagen der Schema-App sind mit jedem Runner prüfbar: Die Fälle laufen in `make contract-test`,
   `SCHEMA-E2E-025` wiederholt den Lauf mit dem Test-Runner.
 - Positiv: Die Referenzanwendung liegt im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung des Release und trägt den
@@ -139,7 +139,7 @@ Erneut prüfen, wenn
   der oben genannten Prüfungen ein Ergebnis `abweichend` liefert;
 - der Auftraggeber eine Rücknahme mit Zustandsprüfung in der Schema-App verlangt (eine Funktion von Flyway Teams, im
   Port nicht vorgesehen);
-- ein Host einen Runner verlangt, der eine der Regeln `RUNNER-01` bis `RUNNER-07` nicht erfüllen kann;
+- ein Runner verlangt wird, der eine der Regeln `RUNNER-01` bis `RUNNER-07` nicht erfüllen kann;
 - ein Release von Flyway, des Treibers oder von d-migrate eine Signatur oder Attestierung trägt, mit der sich der
   Erstbezug absichern lässt.
 

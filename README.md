@@ -28,10 +28,10 @@ Kafka, Kubernetes und Spring sind keine Pflichtbestandteile.
 
 ## Kerngedanke
 
-Open IAM besteht aus Libraries, nicht aus einem Server. Die Hostanwendung
-bindet die Module ein und bestimmt Bootstrap, Lebenszyklus,
-Transaktionsgrenzen und Dependency Injection selbst; für den Einstieg ist
-kein Netzwerkzugriff nötig. Es gibt zwei Library-Familien:
+Open IAM besteht aus Libraries, die eine Anwendung einbettet, nicht aus einem
+Server. Bootstrap, Lebenszyklus, Transaktionsgrenzen und Dependency Injection
+gibt das Framework nicht vor; es bezieht sie über dokumentierte Ports. Für den
+Einstieg ist kein Netzwerkzugriff nötig. Es gibt zwei Library-Familien:
 
 - **BLF (`blf-*`):** Das Business-Logic-Framework ist ein generischer,
   IAM-unabhängiger Kotlin/JVM-Kern für Objekt- und Regelmodell,

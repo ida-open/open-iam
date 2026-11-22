@@ -110,8 +110,8 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
    `TOKEN_REJECTED` und die Transportabbildung legen
    [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) und
    [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) fest. Die Fachautorisierung
-   trifft die Host-Anwendung; eine Keycloak-Adminrolle ist keine IAM-Berechtigung, weil Keycloak sonst zum Pflicht-IdP
-   würde ([`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc)).
+   trifft die Policy-Prüfung des Frameworks; eine Keycloak-Adminrolle ist keine IAM-Berechtigung, weil Keycloak sonst
+   zum Pflicht-IdP würde ([`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc)).
 2. **JWT-Bibliothek.** Die Validierung nutzt eine JOSE-/JWT-Bibliothek ohne Framework-Bindung, die nur das Adaptermodul
    als Implementierungsabhängigkeit trägt; ihre Typen erscheinen nicht in der öffentlichen API, und das BLF-BOM
    verwaltet sie nicht ([`SPEC-109`](../../../spec/spezifikation.md#spec-109--optionale-oidc--und-keycloak-artefakte)).
@@ -198,8 +198,8 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
    Algorithmuswechsel und abgelaufene Tokens an einem echten Keycloak nicht kontrolliert erzeugen lassen; die
    Integration mit dem echten IdP prüfen `KC-E2E-001` und `KC-E2E-002`. Bericht und Harness legt
    [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness) fest, die
-   Nachweise [`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise). Host-spezifische
-   Szenarien ersetzen die generische BLF-E2E-Suite nicht
+   Nachweise [`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise).
+   Anwendungsspezifische Szenarien ersetzen die generische BLF-E2E-Suite nicht
    ([ADR-0015](./0015-end-to-end-teststrategie-und-runtime-paritaet.md)).
 
 ## Verglichene Alternativen
@@ -226,8 +226,8 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
 
 | Option | Vorteil | Nachteil |
 |---|---|---|
-| **A — Schmaler eigener Client auf der Admin REST API** | Keine Keycloak-Bibliothek im Abhängigkeitsbaum der Host-Anwendung; Fehlerklassifikation, Timeouts und 429-Behandlung liegen beim Projekt und sind gegen ein Fake-Zielsystem mit Effektjournal testbar; Basispfad und Realm sind Konfiguration | Das Projekt pflegt die genutzte Teilmenge der API und muss sie je unterstützter Keycloak-Version prüfen |
-| B — Keycloak-eigener Admin-Client | Typisierte Aufrufe, vom Hersteller gepflegt | Zieht nach Annahme zum Prüfen eine eigene HTTP- und JAX-RS-Schicht in die Host-Anwendung; ob Timeouts je Aufruf und Fehlerklassifikation durch den Connector erzwingbar sind und ob die Bibliothek an nicht unterstützte Server-Versionen koppelt (Kriterien (a) bis (c) der Entscheidung), wäre je Version nachzuweisen |
+| **A — Schmaler eigener Client auf der Admin REST API** | Keine Keycloak-Bibliothek im Abhängigkeitsbaum der Anwendung; Fehlerklassifikation, Timeouts und 429-Behandlung liegen beim Projekt und sind gegen ein Fake-Zielsystem mit Effektjournal testbar; Basispfad und Realm sind Konfiguration | Das Projekt pflegt die genutzte Teilmenge der API und muss sie je unterstützter Keycloak-Version prüfen |
+| B — Keycloak-eigener Admin-Client | Typisierte Aufrufe, vom Hersteller gepflegt | Zieht nach Annahme zum Prüfen eine eigene HTTP- und JAX-RS-Schicht in die Anwendung; ob Timeouts je Aufruf und Fehlerklassifikation durch den Connector erzwingbar sind und ob die Bibliothek an nicht unterstützte Server-Versionen koppelt (Kriterien (a) bis (c) der Entscheidung), wäre je Version nachzuweisen |
 | C — Erweiterung im Keycloak-Server oder Zugriff auf dessen Datenbank | Direkter Zugriff auf den Zielzustand | Setzt Eingriffe in den Betrieb des Zielsystems voraus, die die Spezifikation nicht vorsieht, und umgeht dessen Autorisierung und Caches; [`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries) nennt die Admin REST API als Schnittstelle |
 | D — Generisches Provisionierungsprotokoll statt Admin REST API | Zielsystem-unabhängiger Transport | Setzt voraus, dass das Zielsystem dieses Protokoll bereitstellt; die Spezifikation legt die Admin REST API fest ([`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries)) |
 
@@ -245,8 +245,8 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 ## Konsequenzen
 
 - Positiv: Der OIDC-Adapter ist ohne Keycloak nutzbar, und die JWT-Bibliothek ist hinter dem providerneutralen
-  `SecurityContext` austauschbar; der Connector lässt sich gegen ein Fake-Zielsystem mit Effektjournal testen, und die
-  Host-Anwendung erbt keine Keycloak-Bibliothek.
+  `SecurityContext` austauschbar; der Connector lässt sich gegen ein Fake-Zielsystem mit Effektjournal testen, und der
+  Connector bringt keine Keycloak-Bibliothek in die Abhängigkeiten der Anwendung.
 - Positiv: Zwei getrennte Vertrauensgrenzen mit getrennten technischen Identitäten: Ein Inbound-Token ist kein
   Credential für den Admin-Zugriff auf Keycloak, und das Connector-Konto trägt keine Rechte eines Endbenutzers
   ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).

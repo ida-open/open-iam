@@ -36,9 +36,9 @@
 bestätigten Mutation Objektzustand, Outbox-Ereignis und Audit-Nachweis nicht auseinanderfallen und Queue-Aufträge nach
 einem Neustart erneut zustellbar sind. [ADR-0006](./0006-transaktionale-outbox.md) legt die Konsistenzgrenze an die
 lokale Datenbanktransaktion und macht sie vom Produkt unabhängig, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md)
-stellt im Embedded-Betrieb die Transaktionsgrenze über den Host bereit und führt die Aufträge ohne Broker. Zu
-entscheiden ist, mit welchen Produkten die Referenzanwendung und die Betriebsadapter laufen: Die Distributed Runtime
-braucht eine Datenbank für Objektzustand und Outbox und einen Broker für die Zustellung zwischen Services
+bezieht im Embedded-Betrieb die Transaktionsgrenze über den Port des Transaktionsadapters und führt die Aufträge ohne
+Broker. Zu entscheiden ist, mit welchen Produkten die Referenzanwendung und die Betriebsadapter laufen: Die Distributed
+Runtime braucht eine Datenbank für Objektzustand und Outbox und einen Broker für die Zustellung zwischen Services
 ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)), und die E2E-Läufe
 ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)) brauchen eine reproduzierbare
@@ -62,7 +62,7 @@ Nr. 2 und 3); die Embedded Runtime bleibt unverändert produktfrei.
 1. **Persistenz.** PostgreSQL steht hinter dem Persistenzadapter `blf-persistence-jdbc`
    ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) und hält Objektzustand, Audit, Outbox und
    Aufträge in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)). Die Embedded Runtime bindet die
-   Persistenz des Hosts über die `UnitOfWork` ein ([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); ein anderes
+   Persistenz über den Port `UnitOfWork` ein ([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); ein anderes
    Produkt gilt dort, sobald es die Port-Contract-Fixtures
    ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) besteht.
 2. **Messaging.** Kafka trägt den Outbox-Relay und die Ereigniszustellung der Distributed Runtime
@@ -84,7 +84,7 @@ Nr. 2 und 3); die Embedded Runtime bleibt unverändert produktfrei.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Kein Produkt festlegen: Persistenz und Messaging je Host | Keine Produktbindung im Projekt; der Host wählt nach seiner Plattform | Konformitätstest und Dual-Runtime-E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); jede Distributed-Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)) wäre nicht erbringbar |
+| A — Kein Produkt festlegen: Persistenz und Messaging je Anwendung | Keine Produktbindung im Projekt; das Produkt folgt der Plattform der Anwendung | Konformitätstest und Dual-Runtime-E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); jede Distributed-Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)) wäre nicht erbringbar |
 | B — MariaDB oder MySQL statt PostgreSQL | Weit verbreitet, JDBC-Treiber und Betriebswissen vorhanden; `SKIP LOCKED` für nebenläufige Auftragsvergabe steht in den aktuellen Versionen beider Produkte zur Verfügung | DDL wird implizit committet; mehrteilige Schemamigrationen ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)) sind nicht als Ganzes zurückrollbar; der Unterschied zu PostgreSQL liegt in der Transaktionalität der Migration, nicht in der Auftragsvergabe |
 | C — Broker-freier Relay auch in der Distributed Runtime: Services lesen die Outbox des Object-Service als Datenbank-Queue | Kein zusätzlicher Broker, dieselbe Mechanik wie Embedded | Koppelt Services über die Datenbank des Object-Service und verletzt den alleinigen Writer ([`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port)); Skalierung und Replay des Lesens ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) hingen an einer Tabelle |
 | D — RabbitMQ (Streams) oder NATS JetStream statt Kafka | Persistente, wiederabspielbare Logs sind vorhanden (RabbitMQ Streams und Super Streams, JetStream); einfacheres Betriebsmodell für reine Arbeitswarteschlangen und geringerer Ressourcenbedarf | Kein Funktionsmangel, sondern eine Präferenz: Partitionierte Topics mit Consumer-Groups sind das etablierte Modell für horizontal skalierende Worker und den Vergleichstest mit einem und zwei Workern ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)), und Clients und Testwerkzeuge sind für Kafka breiter vorhanden; ein Wechsel bleibt ein Adapterwechsel hinter dem Messaging-Port |

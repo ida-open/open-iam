@@ -51,7 +51,7 @@ Library-Modulen; der Embedded-Betrieb setzt kein Web-Framework voraus
 
 Entscheidungsdruck: Referenzanwendung und REST-Betriebsadapter brauchen genau ein Web-Framework, damit die E2E-Läufe
 gegen eine reproduzierbare Komposition laufen und der Fehlercode-Abbildung ein einziger Adapter entspricht. Die Wahl
-darf weder den Kern noch die Embedded Runtime binden, und ein Host bleibt frei, ein anderes Framework zu verwenden.
+darf weder den Kern noch die Embedded Runtime binden, und die Library schreibt kein Web-Framework vor.
 
 ## Entscheidung
 
@@ -72,7 +72,7 @@ Nr. 1).
 3. **Token-Prüfung.** Die Validierung der Access Tokens bleibt im generischen OIDC-Adapter ohne Framework-Bindung
    ([ADR-0016](./0016-identity-provider-und-provisioning-connector-integration.md)); Ktor reicht den verifizierten
    Sicherheitskontext an den Use Case weiter und ist selbst keine Vertrauensgrenze.
-4. **Hosts.** Ein Host darf ein anderes Framework verwenden, etwa Spring Boot über den optionalen Starter
+4. **Andere Web-Frameworks.** Die Library schreibt Ktor nicht vor; für Spring Boot gibt es den optionalen Starter
    `blf-spring-boot-starter` ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); keines von beiden
    ist Pflicht der Library.
 
@@ -80,17 +80,17 @@ Nr. 1).
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nichts festlegen: Referenzanwendung und Betriebsadapter ohne REST-Adapter, der Host liefert ihn | Keine Framework-Abhängigkeit und keine zusätzliche Angriffsfläche im Projekt | [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) und die Dual-Runtime-E2E ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) setzen einen echten REST-Dienst voraus; ohne Referenzadapter bliebe die Fehlercode-Abbildung ungeprüft, und jeder Host bildete sie anders ab |
-| B — Spring Boot, ebenso auf Driving-Adapter und Bootstrap beschränkt | Größte Verbreitung, vorhandene Betriebs- und Sicherheitserweiterungen, den meisten Hosts vertraut; die Beschränkung auf Adapter und Bootstrap ließe sich wie bei D durchsetzen | Die transitive Abhängigkeitsmenge ist größer und belastet SBOM und Scan ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); Auto-Konfiguration und Klassenpfad-Scanning machen die Verdrahtung der Referenzkomposition weniger explizit, obwohl sie Hosts als Vorlage dient; die Unterschiede sind graduell, die Wahl von D ist insofern eine Präferenz |
+| A — Nichts festlegen: Referenzanwendung und Betriebsadapter ohne REST-Adapter, er entsteht außerhalb des Projekts | Keine Framework-Abhängigkeit und keine zusätzliche Angriffsfläche im Projekt | [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) und die Dual-Runtime-E2E ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) setzen einen echten REST-Dienst voraus; ohne Referenzadapter bliebe die Fehlercode-Abbildung ungeprüft, und sie entstünde in jeder Anwendung anders |
+| B — Spring Boot, ebenso auf Driving-Adapter und Bootstrap beschränkt | Größte Verbreitung, vorhandene Betriebs- und Sicherheitserweiterungen, den meisten Entwicklern vertraut; die Beschränkung auf Adapter und Bootstrap ließe sich wie bei D durchsetzen | Die transitive Abhängigkeitsmenge ist größer und belastet SBOM und Scan ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); Auto-Konfiguration und Klassenpfad-Scanning machen die Verdrahtung der Referenzkomposition weniger explizit, obwohl sie Entwicklern von Anwendungen als Vorlage dient; die Unterschiede sind graduell, die Wahl von D ist insofern eine Präferenz |
 | C — Micronaut oder Quarkus | Compile-Time-Verdrahtung, kurze Startzeit, kleine Laufzeit | Java-first-Frameworks mit Kotlin-Unterstützung und eigener Build-Erweiterung (Codegenerierung bzw. Augmentation) als zusätzlicher Build-Stufe; deren Einfluss auf Architekturprüfung und ABI-Diff ([`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag)) wäre zu belegen, bevor sie die Gates tragen; die Wahl von D ist auch hier eine Präferenz für das Kotlin-native, ohne Codegenerierung auskommende Framework |
-| **D — Ktor, beschränkt auf Adapter und Bootstrap** | In Kotlin geschrieben, konfiguriert ohne Klassenpfad-Scanning, modular mit kleiner Abhängigkeitsmenge; die In-Process-Testengine hält E2E-Läufe schnell | Kleineres Betriebs-Ökosystem als Spring; Verdrahtung (Konfiguration, Health, Metriken) ist selbst zu leisten; ein Host mit Spring baut seinen REST-Adapter über dieselben Driving Ports selbst |
+| **D — Ktor, beschränkt auf Adapter und Bootstrap** | In Kotlin geschrieben, konfiguriert ohne Klassenpfad-Scanning, modular mit kleiner Abhängigkeitsmenge; die In-Process-Testengine hält E2E-Läufe schnell | Kleineres Betriebs-Ökosystem als Spring; Verdrahtung (Konfiguration, Health, Metriken) ist selbst zu leisten; für Spring ist ein REST-Adapter über dieselben Driving Ports eigens zu bauen |
 
 ## Konsequenzen
 
 - Positiv: Der REST-Adapter ist klein und im Adaptermodul gekapselt; Fehlercode-Abbildung und REST-Verträge haben genau
   eine Referenzimplementierung
   ([`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)).
-- Positiv: Spring Boot bleibt als Host-Wahl möglich, ohne dass die Referenz es voraussetzt.
+- Positiv: Spring Boot bleibt in einer Anwendung möglich, ohne dass die Referenz es voraussetzt.
 - Negativ: Wer Spring einsetzt, nutzt den Referenzadapter nicht und muss die Abbildung nach
   [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) selbst erfüllen; die
   Port-Contract-Fixtures ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) sind sein

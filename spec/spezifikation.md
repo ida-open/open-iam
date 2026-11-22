@@ -9,7 +9,7 @@
 ## 1. Algorithmen und Datenflüsse
 
 ### LH-FA-01.a — Typregistrierung und Snapshot-Ableitung
-1. Typmodule des Hosts und der IAM-Module aus dem Classpath laden (SPEC-253 Nr. 1, Nr. 4 und Nr. 7).
+1. Typmodule der Anwendung und der IAM-Module aus dem Classpath laden (SPEC-253 Nr. 1, Nr. 4 und Nr. 7).
 2. Typdeklarationen, Typerweiterungen (SPEC-253 Nr. 8), Referenzen, Ergänzungen und geschlossene Mengen prüfen; Fehler:
    `TYPE_REGISTRATION_INVALID` mit Feldpfad.
 3. Je Typ den Snapshot deterministisch ableiten und seine Versionskennung bilden (SPEC-255 Nr. 1 und Nr. 2).
@@ -21,9 +21,10 @@
 Zyklenprüfung, erlaubte Ausdrucksfunktionen und Veröffentlichung betreffen das Regelpaket (SPEC-027, SPEC-041), nicht
 den Typ. Instanz anlegen: gegen den gepinnten Snapshot validieren (Pflichtattribute, Wertebereiche einschließlich
 Grenzwerten, Kardinalitäten, Eindeutigkeit); bei Verstoß `SCHEMA_VALIDATION_FAILED` bzw. `UNIQUENESS_VIOLATED` mit
-Attributpfad und ohne Instanz. Ein erweiterter Framework-Typ ergibt einen Snapshot (SPEC-253 Nr. 9). Mit
-`blf-persistence-jdbc` veröffentlicht diese Folge die Schema-App (SPEC-269 Nr. 3); der Start des Hosts führt sie als
-Prüfung aus (SPEC-255 Nr. 7).
+Attributpfad und ohne Instanz. Ein erweiterter Framework-Typ ergibt einen Snapshot (SPEC-253 Nr. 9). Diese Folge
+führt die Schema-App aus, und nur sie veröffentlicht, auch bei eigener Persistenz (SPEC-269 Nr. 3); beim Start führt das
+Framework die Schritte 1 bis 4 nur als Prüfung aus, veröffentlicht nichts und verweigert den Start, wenn eine
+abgeleitete `version` nicht der aktiven entspricht (`SCHEMA_VERSION_MISMATCH`, SPEC-255 Nr. 7).
 
 ### LH-FA-02.a — Objektänderung
 Command mit erwarteter Version empfangen; **zuerst** die Berechtigung prüfen (Policy, SPEC-126), **danach** die
@@ -41,7 +42,10 @@ Outbox-Eintrag atomar gespeichert (SPEC-125).
 ### LH-FA-03.a — Recalculation
 Änderungen erzeugen deduplizierbare Aufgaben `(objectId, ruleVersion, causeVersion)` (Embedded: im selben Commit wie die
 Mutation; Distributed: aus dem Ereignis `ObjectChanged.v1`; SPEC-026); Worker wertet den azyklischen Graph aus;
-Ergebnisse werden als versionierte Commands zurückgeschrieben. Wiederholung ist idempotent.
+Ergebnisse werden als versionierte Commands zurückgeschrieben. Wiederholung ist idempotent. Eine Regel liest entlang
+deklarierter Relationen auch Attribute verbundener Objekte (SPEC-186 Nr. 3); deshalb erzeugen auch die Änderung eines
+verbundenen Objekts und das Anlegen oder Löschen einer Relation (SPEC-125) je eine Aufgabe für jedes Objekt, das über
+eine im `dependencyGraph` des Regelpakets (SPEC-027) genannte Relation mit dem geänderten Objekt verbunden ist.
 
 ### LH-FA-04.a — Prozessausführung
 Veröffentlichte Definition referenzieren; Trigger mit eindeutiger Event-ID konsumieren; Instanzzustand persistieren;
@@ -65,9 +69,11 @@ nach Ablauf seiner Aufbewahrung. Die Entscheidung über quarantänierte Provisio
 Policy-Prüfung (Deny-by-default, SPEC-119 Nr. 3).
 
 ### LH-FA-07.a — Schema-Migration
-Beim Start den abgeleiteten Snapshot je Typ gegen den aktiven klassifizieren (kompatibel oder inkompatibel, SPEC-255 Nr.
-3); eine inkompatible Änderung ohne Migrationsstrategie (SPEC-255 Nr. 4) und ein früherer Stand werden mit
-`SCHEMA_INCOMPATIBLE` abgewiesen, der Start ist fail-closed. Die Migrationsstrategie läuft als Auftrag mit
+Im Lauf der Schema-App den abgeleiteten Snapshot je Typ gegen den aktiven klassifizieren (kompatibel oder inkompatibel,
+SPEC-255 Nr. 3); eine inkompatible Änderung ohne Migrationsstrategie (SPEC-255 Nr. 4) und ein früherer Stand werden mit
+`SCHEMA_INCOMPATIBLE` abgewiesen, und nichts wird veröffentlicht. Beim Start prüft das Framework nur, ob jede
+abgeleitete `version` der aktiven entspricht, und verweigert sonst den Start (`SCHEMA_VERSION_MISMATCH`, fail-closed,
+SPEC-255 Nr. 7); es veröffentlicht und migriert beim Start nichts. Die Migrationsstrategie läuft als Auftrag mit
 nachvollziehbarem Fortschritt (SPEC-255 Nr. 4). Das Persistenzschema folgt SPEC-256 und SPEC-257. Das Nachladen eines
 veröffentlichten Stands in der laufenden Anwendung folgt SPEC-270, die Veröffentlichung die Schema-App (SPEC-269).
 
@@ -79,15 +85,19 @@ eine Änderung seines Typs oder seiner Bedeutung brauchen eine neue Vertragsvers
 mit `UNSUPPORTED_CONTRACT_VERSION` ohne Mutation abgewiesen (SPEC-120); Nachweis: E2E-016 (SPEC-085).
 
 ### LH-FA-09.a — Framework als Embedded Library
-1. Host bindet reine Kotlin/JVM-Module und den gewählten Driven-Persistenzadapter ein. 2. Bootstrap verbindet
-   Driving-/Driven-Ports in-process. 3. Host registriert seine Typmodule (Ableitung des Schema-Snapshots, SPEC-253) und
-   veröffentlicht einen Regel-Snapshot. 4. Host ruft `evaluate`/`validate` ohne Netzwerk auf. 5. Ergebnis und verwendete
-   Snapshot-Version werden zurückgegeben. Keine IAM-spezifischen Imports im generischen Kern.
+1. Reine Kotlin/JVM-Module und der gewählte Driven-Persistenzadapter werden in die Anwendung eingebunden. 2. Bootstrap
+   verbindet Driving-/Driven-Ports in-process. 3. Bootstrap registriert die Typmodule der Anwendung (Ableitung des
+   Schema-Snapshots und Prüfung gegen den veröffentlichten Stand, SPEC-253, SPEC-255 Nr. 7); ein Regel-Snapshot wird
+   veröffentlicht. 4. `evaluate`/`validate` werden ohne Netzwerk aufgerufen. 5. Ergebnis und verwendete Snapshot-Version
+   werden zurückgegeben. Keine IAM-spezifischen Imports im generischen Kern.
 
 ### LH-FA-10.a — Transaktionaler Monolith
-Der Host stellt `UnitOfWork` bereit: Version prüfen, synchron validieren, Objekt-/Relationsänderung, Audit und Outbox in
-**einem** lokalen Commit persistieren. Recalculation wird als persistenter Auftrag im selben Commit erfasst, erst nach
-Commit ausgeführt und nach Crash wieder aufgenommen. Ohne Kafka, Temporal oder Kubernetes startbar.
+Das Framework bezieht die Transaktion über den Port `UnitOfWork` (Transaktionsadapter, SPEC-026): Version prüfen,
+synchron validieren, Objekt-/Relationsänderung, Audit und Outbox in **einem** lokalen Commit persistieren. Recalculation
+wird als persistenter Auftrag im selben Commit erfasst, erst nach Commit ausgeführt und nach Crash wieder aufgenommen.
+Ohne Kafka, Temporal oder Kubernetes startbar. Ist beim Start kein Transaktionsadapter angebunden (keine Implementierung
+des Ports `UnitOfWork`), verweigert das Framework den Start mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (SPEC-120), bevor
+es eine Anfrage annimmt und ohne Zugriff auf die Datenhaltung (fail-closed; Nachweis: E2E-017, SPEC-085).
 
 ### LH-FA-11.a — Betriebsmodell-Konformität
 Ein Test-Fixture definiert Regel-Snapshot, initialen Objektzustand, Commands, erwartete Entscheidungen und kanonischen
@@ -122,10 +132,11 @@ Signatur der Freigabeidentität und autorisiertem Herkunftskanal. Bei ungültige
 unbestätigte Version.
 
 ### LH-FA-15.a — Security Enforcement
-Die Host-Anwendung übergibt einen verifizierten Principal-/Service-Kontext; der Use Case prüft Berechtigungen
-unmittelbar vor Mutation. Eingehende Connector-Daten werden gegen das veröffentlichte Schema geprüft. Replay wird über
-Command-ID, Objektversion und idempotente Effekte behandelt. Die deklarative Engine nutzt deterministische Operatoren,
-Limits für Schritte, Laufzeit, Rekursionstiefe und Datenvolumen (SPEC-043) und verbietet I/O, Reflection und Kundencode.
+Der Use Case erhält über den Driving Port einen verifizierten Principal-/Service-Kontext (SPEC-042) und prüft
+Berechtigungen unmittelbar vor Mutation. Eingehende Connector-Daten werden gegen das veröffentlichte Schema geprüft.
+Replay wird über Command-ID, Objektversion und idempotente Effekte behandelt. Die deklarative Engine nutzt
+deterministische Operatoren, Limits für Schritte, Laufzeit, Rekursionstiefe und Datenvolumen (SPEC-043) und verbietet
+I/O, Reflection und Kundencode.
 
 ### LH-FA-16.a — Maven-Modul- und Publikationsmodell
 
@@ -184,9 +195,10 @@ Die fünf Stufen je Release zählt SPEC-257 Nr. 2; diese Zählung gilt in der ge
 Typmodulen die Schemadatei und die Snapshots ableiten (SPEC-256). Stufe 2: d-migrate erzeugt im Build aus der
 Schemadatei die Skripte (SPEC-257 Nr. 2, SPEC-278). Stufe 3: das Image der Schema-App mit dem Runner und den Skripten
 bauen. Stufe 4: die Schema-App führt die Skripte über den Runner aus (SPEC-281) und schreibt danach das Versionszeichen
-(SPEC-257 Nr. 5, SPEC-269 Nr. 3). Stufe 5: der Host startet und prüft das Versionszeichen; bei Abweichung
-`SCHEMA_VERSION_MISMATCH` ohne Schreibzugriff und ohne DDL. Stufe 4 führt die Schema-App aus (SPEC-269), nie die
-Anwendung; die Anwendung prüft das Versionszeichen beim Start und beim Nachladen (SPEC-270 Nr. 2).
+(SPEC-257 Nr. 5, SPEC-269 Nr. 3). Stufe 5: das Framework startet in der Anwendung und prüft nur, ob die registrierten
+Typen zum veröffentlichten Stand passen, mit `blf-persistence-jdbc` auch das Versionszeichen (SPEC-255 Nr. 7); bei
+Abweichung `SCHEMA_VERSION_MISMATCH` ohne Schreibzugriff und ohne DDL. Stufe 4 führt die Schema-App aus (SPEC-269), nie
+das Framework in der Anwendung; das Framework prüft das Versionszeichen beim Start und beim Nachladen (SPEC-270 Nr. 2).
 
 ### LH-FA-35.a — Schema ohne Neustart der Anwendung veröffentlichen
 Die Stufen zählt SPEC-257 Nr. 2. Die Stufen 1 bis 3 laufen im Build: Schemadatei und Snapshots ableiten, d-migrate
@@ -194,23 +206,24 @@ erzeugt die Skripte, das Image der Schema-App mit dem Runner und den Skripten ba
 mit dem Release der Typmodule: Typmodule laden, Snapshots ableiten, Kompatibilität klassifizieren (SPEC-269 Nr. 3),
 Berechtigung und Freigaben prüfen (SPEC-269 Nr. 5), die Skripte über den Runner ausführen (SPEC-281) und danach
 Versionszeichen und Snapshots in einer Transaktion veröffentlichen, mit dem Audit-Ereignis `SCHEMA_PUBLISH` und dem
-Outbox-Ereignis `SchemaPublished.v1` (SPEC-269 Nr. 3, SPEC-270 Nr. 1). Nach Stufe 4 lädt die laufende Anwendung nach
-(Ereignis oder `SCHEMA_RELOAD_INTERVAL`), prüft jeden neuen Snapshot ohne Datenbankänderung und aktiviert ihn für
-Auswertungen, die danach beginnen; laufende Auswertungen bleiben auf ihrem gepinnten Snapshot (SPEC-270 Nr. 2 bis Nr. 4,
-SPEC-027, SPEC-119 Nr. 2). Ein Fehler beim Nachladen lässt den bisherigen Snapshot aktiv: `SCHEMA_RELOAD_FAILED`, kein
-Teilzustand (SPEC-270 Nr. 5). Stufe 5 ist der Host; Reihenfolge je Release, Idempotenz, inkompatible Änderungen im
-Betrieb und Rücknahme: SPEC-271.
+Outbox-Ereignis `SchemaPublished.v1` (SPEC-269 Nr. 3, SPEC-270 Nr. 1). Nach Stufe 4 lädt das Framework in der laufenden
+Anwendung nach (Ereignis oder `SCHEMA_RELOAD_INTERVAL`), prüft jeden neuen Snapshot ohne Datenbankänderung und aktiviert
+ihn für Auswertungen, die danach beginnen; laufende Auswertungen bleiben auf ihrem gepinnten Snapshot (SPEC-270 Nr. 2
+bis Nr. 4, SPEC-027, SPEC-119 Nr. 2). Ein Fehler beim Nachladen lässt den bisherigen Snapshot aktiv:
+`SCHEMA_RELOAD_FAILED`, kein Teilzustand (SPEC-270 Nr. 5). Stufe 5 ist der Start des Frameworks mit dem neuen Release,
+der nur prüft (SPEC-255 Nr. 7); Reihenfolge je Release, Idempotenz, inkompatible Änderungen im Betrieb und Rücknahme:
+SPEC-271.
 
 ## 2. Datenstrukturen und Schemas
 
 ### SPEC-001 — Objektinstanz
 `ObjectInstance { id: UUID, typeId: String, schemaVersion: String, version: Long, properties: Map<String, TypedValue> }`;
 Beziehungen werden gesondert mit eigener Identität und Kardinalitätsvalidierung modelliert. `properties` ist die
-portable Darstellung; der Host arbeitet mit den Kotlin-Typen (SPEC-253 Nr. 5). Der Wert eines pseudonymisierten
+portable Darstellung; der typisierte Zugriff nutzt die Kotlin-Typen (SPEC-253 Nr. 5). Der Wert eines pseudonymisierten
 Attributs ist ein `PseudonymizedValue`, nie der Klartext (SPEC-235 Nr. 3).
 
 ### SPEC-002 — Schema-Snapshot
-`SchemaSnapshot { typeId, version, propertyDefinitions, relationDefinitions }` wird aus der Typdeklaration des Hosts
+`SchemaSnapshot { typeId, version, propertyDefinitions, relationDefinitions }` wird aus der Typdeklaration im Typmodul
 abgeleitet (SPEC-253, SPEC-255); `version` ist die Versionskennung `sha256:<Digest>` (SPEC-255 Nr. 2).
 `propertyDefinitions` tragen Datentyp (SPEC-254), Pflichtkennzeichen, Wertebereich bzw. Größe (Grenzwerte
 eingeschlossen), `unique`, `indexed`, `calculated` und die Eigenschaft `pseudonymization` (`NONE`, `DETERMINISTIC`,
@@ -330,9 +343,9 @@ ist die einzige Definition des Sicherheitskontexts (SPEC-092 verweist darauf).
 - c) `tenantScope` präzisiert die Installationsgrenze: Ist für die Installation ein Mandant konfiguriert, muss der
   Kontext einen `tenantScope` tragen, der diesem Mandanten entspricht; fehlt er oder weicht er ab, lautet die
   Entscheidung `ACCESS_DENIED` (fail-closed). Ohne konfigurierten Mandanten wird `tenantScope` nicht ausgewertet.
-- d) Er wird nicht aus Hostnamen oder Tokenclaims abgeleitet (SPEC-095): Der Driving Adapter (REST und OIDC-Adapter
+- d) Er wird nicht aus Servernamen oder Tokenclaims abgeleitet (SPEC-095): Der Driving Adapter (REST und OIDC-Adapter
   `ARC-055`) setzt ihn aus der Installationskonfiguration, nämlich dem für die Installation konfigurierten Mandanten;
-  ein Host, der den Kern unmittelbar aufruft, setzt ihn ausdrücklich.
+  bei einem unmittelbaren Aufruf des Kerns wird er ausdrücklich im Kontext übergeben, sonst gilt c).
 - e) Aufträge (SPEC-004, SPEC-119 Nr. 3) und Prozessinstanzen (SPEC-124) persistieren den `tenantScope` ihres Auslösers,
   und Worker-, Replay- und Prozesskontexte (`APPLY_COMMAND`, Rückschreiben der Recalculation) laufen als Systemkontext
   mit dem konfigurierten Mandanten; ein Kontext mit fremdem `tenantScope` wird mit `ACCESS_DENIED` abgewiesen.
@@ -352,8 +365,8 @@ für Auswertungsschritte, Rekursionstiefe, Laufzeit und Datenvolumen ab
 - c) Deterministisch sind `maxSteps`, `maxDepth`, `maxInputBytes` und `maxValueBytes`: Gleiche Eingabe und Regelversion
   liefern in jeder Runtime dasselbe Ergebnis; nur sie sind Teil des Paritätsvergleichs, und die Paritätsläufe
   (Konformitäts- und E2E-Läufe, `SEC-05` (a) bis (c)) verwenden ausschließlich sie.
-- d) `maxDuration` ist ein Schutz des Hosts mit eigener Fehlerklasse `EVALUATION_TIMEOUT` (SPEC-120); ob und wann der
-  Abbruch erfolgt, ist nicht Teil des Paritätsvergleichs, er erfolgt aber ebenso ohne partielle Mutation. In
+- d) `maxDuration` ist ein Schutz der Anwendung mit eigener Fehlerklasse `EVALUATION_TIMEOUT` (SPEC-120); ob und wann
+  der Abbruch erfolgt, ist nicht Teil des Paritätsvergleichs, er erfolgt aber ebenso ohne partielle Mutation. In
   Paritätsläufen steht `maxDuration` oberhalb der Testfrist (SPEC-175), und ein `EVALUATION_TIMEOUT` in einem
   Paritätslauf gilt als `ERROR` (Exit 2), nicht als Diff; `SEC-05` (d) prüft `EVALUATION_TIMEOUT` je Runtime einzeln.
 - e) Den Standardwert von `maxDepth` führt allein SPEC-006.
@@ -363,14 +376,15 @@ für Auswertungsschritte, Rekursionstiefe, Laufzeit und Datenvolumen ab
   SPEC-174 (`maxInputBytes`) und SPEC-208 (`maxValueBytes`); ihre Bestätigung regelt SPEC-127.
 
 ### SPEC-123 — Audit-Ereignis
-`AuditEvent { auditId, actor { issuer, principalId }, action, objectRef { kind, typeId?, id, version? }, occurredAt, correlationId, outcome, reasonCode?, decisionId?, rulePackageVersion?, lifecycle?, reidentification?, previousHash, eventHash }`.
+`AuditEvent { auditId, actor { issuer, principalId }, action, objectRef { kind, typeId?, id, version? }, occurredAt, correlationId, outcome, reasonCode?, decisionId?, rulePackageVersion?, lifecycle?, reidentification?, policyChange?, previousHash, eventHash }`.
 
 - a) `lifecycle` steht nur bei `LIFECYCLE_CHANGE` (SPEC-227), `reidentification` nur bei `REIDENTIFICATION` (SPEC-239
-  Nr. 5).
+  Nr. 5) und `policyChange` nur bei `SECURITY_POLICY_RELAXED` (SPEC-267 Nr. 11).
 - b) `action` benennt die fachliche Aktion (etwa Anlegen, Ändern, Löschen, Regelpaket-Freigabe, `PROVISIONING_RESULT`,
   `PROVISIONING_DECISION`, `MAPPING_CHANGE`, `DRIFT_DETECTED`, `DRIFT_REPORTED`, `AUDIT_RETENTION`, `AUDIT_CHECKPOINT`,
   `AUDIT_RESTORE`, `RECALCULATION_DECISION`, `ALLOWLIST_CHANGE`, `LIFECYCLE_CHANGE`, `REIDENTIFICATION`,
-  `PSEUDONYMIZATION_RUN`, `PSEUDONYM_KEY_CHANGE`).
+  `PSEUDONYMIZATION_RUN`, `PSEUDONYM_KEY_CHANGE`, `SCHEMA_PUBLISH`, `SECURITY_POLICY_RELAXED`); die Liste ist
+  abschließend.
 - c) `objectRef` benennt, worauf sich die Aktion bezieht: `kind = OBJECT` für Objekte und Relationen (`typeId`, `id`,
   `version`), `PROVISIONING_ORDER` für einen Provisionierungsauftrag (`id` = Auftragskennung), `MAPPING` für eine
   Abbildungsdefinition (`id`, `version`), `RETENTION_RUN` für einen Lauf des Aufbewahrungsverfahrens,
@@ -379,7 +393,9 @@ für Auswertungsschritte, Rekursionstiefe, Laufzeit und Datenvolumen ab
   Datensatzes, SPEC-224), `PSEUDONYMIZATION_RUN` für einen Lauf der Pseudonymisierung (`id` = `runId`, SPEC-241),
   `PSEUDONYM_KEY` für einen Pseudonymisierungsschlüssel (`id` = `keyId`, SPEC-236 Nr. 4) und `AUDIT_CHAIN` für die Kette
   einer Installation (`id` = Installationskennung, `version` = `sequence` des Prüfpunkts; `AUDIT_CHECKPOINT` und
-  `AUDIT_RESTORE`); Aktionen ohne fachliches Objekt tragen so ebenfalls einen Objektbezug.
+  `AUDIT_RESTORE`), `SCHEMA_RELEASE` für einen Stand der Schema-App (`id` = `persistenceSchemaDigest`) und
+  `SECURITY_POLICY` für eine TLS-Einstellung (`id` = Parameter); Aktionen ohne fachliches Objekt tragen so ebenfalls
+  einen Objektbezug.
 - d) `outcome` ist ein Wert der geschlossenen Menge `EXECUTED`, `REJECTED`, `VERIFIED`, `PERMANENT_FAILURE`,
   `QUARANTINED`, `RESUMED`, `DISCARDED`; er kennzeichnet, ob die Aktion ausgeführt oder abgelehnt wurde, bzw. bei
   Provisionierungsaufträgen deren Ergebnis.
@@ -391,14 +407,11 @@ für Auswertungsschritte, Rekursionstiefe, Laufzeit und Datenvolumen ab
   Zielantworttexte und keine Secrets. Es trägt auch kein Pseudonym; die Pseudonymisierung (SPEC-235) berührt den Inhalt
   der Kette deshalb nicht.
 
-**Schema und Sicherheitsrichtlinie.** Zwei weitere Aktionen ergänzen die Liste: `SCHEMA_PUBLISH` (die Schema-App
-veröffentlicht einen Stand oder lehnt den Lauf ab; `objectRef.kind` ist `SCHEMA_RELEASE` mit dem
-`persistenceSchemaDigest` als `id`, `outcome` `EXECUTED` oder `REJECTED`, `reasonCode` etwa `ACCESS_DENIED`,
-`SCHEMA_MIGRATION_BLOCKED` oder `ROLLBACK`; SPEC-269 Nr. 3, Nr. 5) und `SECURITY_POLICY_RELAXED` (eine TLS-Einstellung
-ist weniger streng als die Voreinstellung; `objectRef.kind` ist `SECURITY_POLICY` mit dem Parameter als `id`, der Akteur
-ist `actor { issuer = "system", principalId = "bootstrap" }`; SPEC-267 Nr. 11). `AuditEvent` trägt dazu das Feld
-`policyChange { parameter, scope, previousValue, newValue }`, das nur bei `SECURITY_POLICY_RELAXED` steht und weder
-Zugangsdaten noch Zertifikatsinhalte enthält.
+**Schema und Sicherheitsrichtlinie.** `SCHEMA_PUBLISH`: Die Schema-App veröffentlicht einen Stand oder lehnt den Lauf
+ab; `outcome` `EXECUTED` oder `REJECTED`, `reasonCode` etwa `ACCESS_DENIED`, `SCHEMA_MIGRATION_BLOCKED` oder `ROLLBACK`
+(SPEC-269 Nr. 3, Nr. 5). `SECURITY_POLICY_RELAXED`: Die wirksame TLS-Einstellung weicht von der Voreinstellung ab,
+lockernd oder verschärfend; der Akteur ist `actor { issuer = "system", principalId = "bootstrap" }` (SPEC-267 Nr. 11).
+`policyChange { parameter, scope, previousValue, newValue }` enthält weder Zugangsdaten noch Zertifikatsinhalte.
 
 **Ergebnis-Audit der Provisionierung.** Jeder Ausgang eines Auftrags erzeugt atomar mit der Zustandsänderung genau ein
 Ereignis `PROVISIONING_RESULT`:
@@ -466,12 +479,10 @@ Technische Ausführung von
      `RECALCULATION_DECISION`, `PROVISIONING_RESULT` und `PROVISIONING_DECISION`, `MAPPING_CHANGE`, `DRIFT_DETECTED` und
      `DRIFT_REPORTED`, die Freigabe von Regelpaketen, `ALLOWLIST_CHANGE`, `LIFECYCLE_CHANGE`, `REIDENTIFICATION`,
      `PSEUDONYMIZATION_RUN`, `PSEUDONYM_KEY_CHANGE`, die als Ereignis erfassten Ablehnungen (SPEC-123),
-     `AUDIT_RETENTION`, `AUDIT_CHECKPOINT` und `AUDIT_RESTORE`.
+     `AUDIT_RETENTION`, `AUDIT_CHECKPOINT`, `AUDIT_RESTORE`, `SCHEMA_PUBLISH` (die Schema-App, in der Transaktion der
+     Veröffentlichung, SPEC-269 Nr. 3) und `SECURITY_POLICY_RELAXED` (der Start des Frameworks, SPEC-267 Nr. 11).
    - c) Eine Aufteilung der Komponenten auf Services (SPEC-122) löst den Append nie aus der Transaktion des Schreibers:
      Jeder Dienst schreibt in dieselbe Datenbank.
-   - d) Zwei weitere Schreiber: `SCHEMA_PUBLISH` (die Schema-App, in der Transaktion der Veröffentlichung, SPEC-269
-     Nr. 3) und `SECURITY_POLICY_RELAXED` (der Start des Hosts, SPEC-267 Nr. 11); beide hängen ihr Ereignis in ihrer
-     Transaktion an.
 2. **Prüfpunkt:**
    `AuditCheckpoint { installationId, sequence, headAuditId, headHash, anchorHash, signedAt, keyId, gap?, signature }`.
    - a) `sequence` steigt je Installation lückenlos ab 1; `headAuditId` und `headHash` bezeichnen das jüngste Ereignis
@@ -483,14 +494,14 @@ Technische Ausführung von
      (SPEC-207) deckt alle Felder außer `signature`.
    - d) Erzeugung: Kettenkopf sperren, Kopf lesen, signieren, Prüfpunkt speichern und das Ereignis `AUDIT_CHECKPOINT`
      anfügen; die Erzeugung eines Prüfpunkts ist damit selbst eine Audit-Aktion.
-   - e) Der Host meldet jeden Prüfpunkt zusätzlich über die Metrik `blf.audit.checkpoint` (Attribut `sequence`, keine
-     Ereignisinhalte; SPEC-130, SPEC-132); diese Meldung liegt außerhalb der Audit-Datenhaltung und ist die Quelle für
-     `lastKnownSequence` (Nr. 4).
+   - e) Das Framework meldet jeden Prüfpunkt zusätzlich über die Metrik `blf.audit.checkpoint` (Attribut `sequence`,
+     keine Ereignisinhalte; SPEC-130, SPEC-132); diese Meldung liegt außerhalb der Audit-Datenhaltung und ist die Quelle
+     für `lastKnownSequence` (Nr. 4).
 3. **Zeitpunkt und Signaturausfall:** Ein Prüfpunkt entsteht im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` (SPEC-193,
    höchstens 24 h), bei jedem Lauf des Aufbewahrungsverfahrens und nach einem Restore. Fällt die Signatur zum
-   Fälligkeitszeitpunkt aus (Schlüssel nicht erreichbar), laufen die Appends weiter; der Host wiederholt die Signatur im
-   Abstand `AUDIT_CHECKPOINT_RETRY` (SPEC-223), bis sie gelingt, meldet den Ausfall als Befund und über die Metrik
-   `blf.audit.checkpoint.age` (Sekunden seit dem jüngsten Prüfpunkt, ohne Attribute; Alarm bei Überschreiten des
+   Fälligkeitszeitpunkt aus (Schlüssel nicht erreichbar), laufen die Appends weiter; das Framework wiederholt die
+   Signatur im Abstand `AUDIT_CHECKPOINT_RETRY` (SPEC-223), bis sie gelingt, meldet den Ausfall als Befund und über die
+   Metrik `blf.audit.checkpoint.age` (Sekunden seit dem jüngsten Prüfpunkt, ohne Attribute; Alarm bei Überschreiten des
    Intervalls), und der nachgeholte Prüfpunkt deckt das Fenster ab, das die Prüfung als `CHECKPOINT_OVERDUE` ausweist.
    Ein Lauf des Aufbewahrungsverfahrens entfernt bei nicht erreichbarem Schlüssel nichts und endet mit dem Befund
    `CHECKPOINT_SIGNING_UNAVAILABLE`.
@@ -520,32 +531,32 @@ Technische Ausführung von
      geladen).
    - h) `CHECKPOINT_KEY_UNKNOWN` bedeutet, dass die `keyId` eines Prüfpunkts im geladenen Schlüsselbestand fehlt.
 5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Schreibzugriffe annimmt, führt
-   der Host `AuditRecovery.recordRestore(lastKnownSequence?)` aus:
-   - (a) Er liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r).
-   - (b) Er bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, `to` der Zeitpunkt des
+   das Framework `AuditRecovery.recordRestore(lastKnownSequence?)` aus:
+   - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r).
+   - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, `to` der Zeitpunkt des
      Abschlusses der Wiederherstellung, `fromSequence` ist r + 1 und `toSequence` ist `lastKnownSequence`, soweit
-     angegeben (der Host nimmt sie aus der Metrik nach Nr. 2), sonst unbekannt.
-   - (c) Er fügt das Ereignis `AUDIT_RESTORE` an (Bereichsgrenzen der Lücke nach (b), wiederhergestellter Kopf
+     angegeben (der Betreiber nimmt sie aus der Metrik nach Nr. 2), sonst unbekannt.
+   - (c) Es fügt das Ereignis `AUDIT_RESTORE` an (Bereichsgrenzen der Lücke nach (b), wiederhergestellter Kopf
      `headAuditId`, keine Inhalte).
-   - (d) Er erzeugt sofort einen neuen Prüfpunkt mit `sequence` = max(r, `lastKnownSequence`) + 1 und dem Feld
+   - (d) Es erzeugt sofort einen neuen Prüfpunkt mit `sequence` = max(r, `lastKnownSequence`) + 1 und dem Feld
      `gap { fromSequence, toSequence, from, to }`; er wird signiert wie jeder Prüfpunkt, sodass die verlorenen
      Prüfpunkte nicht mit neu erzeugten kollidieren.
-   - (e) Danach wendet der Host das Löschprotokoll an (SPEC-125) und startet die Prüfoperation.
+   - (e) Danach wendet das Framework das Löschprotokoll an (SPEC-125) und startet die Prüfoperation.
    - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation: Ein Sprung
      der `sequence`, den kein `gap` mit demselben Bereich erklärt, ist `CHECKPOINT_SEQUENCE_GAP`; ein Ereignis außerhalb
      von `gap.from` bis `gap.to`, das fehlt oder verändert ist, ist weiterhin ein Befund `MANIPULATION`. Der Verlust von
      Audit-Ereignissen bis zum Recovery Point Objective ist damit zulässig und ausgewiesen.
 6. **Schlüssel:** Besetzung, Rotation, Widerruf und Kompromittierungsmeldung der Signaturschlüssel verantwortet der
-   Betreiber der Installation (Host, SPEC-202 Nr. 6). Der Schlüsselbestand führt
+   Betreiber der Installation (SPEC-202 Nr. 6). Der Schlüsselbestand führt
    `AuditSigningKey { keyId, algorithm, publicKey, validFrom, validUntil?, revokedAt?, compromisedFrom? }` (`algorithm`
    ist `ED25519` oder `ECDSA_P256`, SPEC-207; ein anderes Verfahren ist eine Änderung dieser Spezifikation, und ein
    Wechsel des Verfahrens ist ein neuer Schlüssel neben den alten); mehrere Schlüssel gelten nebeneinander, ein neuer ab
-   dem nächsten Prüfpunkt, und der Host hält die öffentlichen Schlüssel aller `keyId` bis zum Ablauf der Aufbewahrung
-   der betroffenen Ereignisse (SPEC-207). Ein widerrufener Schlüssel (`revokedAt`) signiert nicht mehr; seine früheren
-   Prüfpunkte bleiben gültig. Bei Kompromittierung setzt der Host `compromisedFrom`, erzeugt unverzüglich mit einem
-   neuen Schlüssel einen Prüfpunkt, und die Prüfoperation weist Prüfpunkte, die der kompromittierte Schlüssel ab
-   `compromisedFrom` signiert hat, als `KEY_COMPROMISED_WINDOW` aus: Die Ereignisse zwischen dem letzten Prüfpunkt vor
-   `compromisedFrom` und dem neuen Prüfpunkt gelten als nicht geschützt (THR-003).
+   dem nächsten Prüfpunkt, und der Schlüsselbestand hält die öffentlichen Schlüssel aller `keyId` bis zum Ablauf der
+   Aufbewahrung der betroffenen Ereignisse (SPEC-207). Ein widerrufener Schlüssel (`revokedAt`) signiert nicht mehr;
+   seine früheren Prüfpunkte bleiben gültig. Bei Kompromittierung setzt der Betreiber `compromisedFrom`, das Framework
+   erzeugt unverzüglich mit einem neuen Schlüssel einen Prüfpunkt, und die Prüfoperation weist Prüfpunkte, die der
+   kompromittierte Schlüssel ab `compromisedFrom` signiert hat, als `KEY_COMPROMISED_WINDOW` aus: Die Ereignisse
+   zwischen dem letzten Prüfpunkt vor `compromisedFrom` und dem neuen Prüfpunkt gelten als nicht geschützt (THR-003).
 7. **Sicherheitsannahme:** Die Erkennbarkeit gilt nur, wenn Signaturschlüssel und Verifikation dem Administrator der
    Datenhaltung entzogen sind; wer Datenhaltung, Schlüssel und Verifikation zugleich beherrscht, kann Kette und
    Prüfpunkte neu berechnen und signieren (THR-003).
@@ -582,10 +593,11 @@ Statusmenge erfordert eine Änderung dieser Spezifikation.
   `PROVISIONING_DECISION` mit `DISCARDED` und `reasonCode` `SOURCE_OBJECT_DELETED` wird erfasst, und er löst keinen
   Zielaufruf mehr aus.
 - f) **Löschprotokoll:** Jede Löschung eines Objekts schreibt in derselben Transaktion einen Eintrag
-  `{ objectId, deletedAt }` (ohne Attributwerte) in ein Löschprotokoll, das der Host zusätzlich an einen Ablageort
-  außerhalb der wiederherzustellenden Datenhaltung schreibt (append-only, vom Backup der Datenhaltung unabhängig).
-- g) Nach einem Restore und vor der Annahme von Schreibzugriffen (SPEC-222 Nr. 5) wendet der Host jede Löschung des
-  Löschprotokolls an, deren Objekt im wiederhergestellten Stand noch vorhanden ist, mit demselben Umfang (Objekt,
+  `{ objectId, deletedAt }` (ohne Attributwerte) in ein Löschprotokoll, das das Framework zusätzlich über einen Port an
+  einen Ablageort außerhalb der wiederherzustellenden Datenhaltung schreibt (append-only, vom Backup der Datenhaltung
+  unabhängig).
+- g) Nach einem Restore und vor der Annahme von Schreibzugriffen (SPEC-222 Nr. 5) wendet das Framework jede Löschung
+  des Löschprotokolls an, deren Objekt im wiederhergestellten Stand noch vorhanden ist, mit demselben Umfang (Objekt,
   Versionshistorie, Attributwerte in nicht abgeschlossenen Ereignissen und Aufträgen, Tresoreinträge); ein Eintrag,
   dessen Objekt nicht mehr vorhanden ist, bleibt ohne Wirkung.
 
@@ -632,12 +644,12 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-214` | `PROCESS_RETRY_DEFAULTS` | Je Step Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007), Backoff wie SPEC-166, Timeout je Step `ORDER_LEASE_DURATION` (SPEC-164); `WAIT_FOR_EVENT` und `WAIT_FOR_TIMER` tragen ihre Frist in der Definition | Defaults von `retryPolicy` und `timeoutPolicy` einer Prozessdefinition, die keine eigenen Werte nennt (SPEC-005, SPEC-124); erschöpfte Policy oder Timeout führt nach `FAILED` |
 | `SPEC-210` | `PROVISIONING_MAX_READ_RETRIES` | 8 | Höchstzahl lesender Wiederholungen eines Auftrags (Fehler vor dem ersten schreibenden Aufruf, nicht lesbarer Istzustand), unabhängig vom Versuchszähler; nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED`; ein Lease-Ablauf ohne abgesetzten schreibenden Aufruf zählt dazu; das erneute Lesen bei verzögerter Sichtbarkeit zählt nicht dazu, es begrenzt `TARGET_VISIBILITY_WINDOW` (SPEC-119 Nr. 3, SPEC-138 Nr. 5); die Wiederaufnahme aus der Quarantäne setzt den Zähler zurück; Prüfung: `PROV-E2E-005` (SPEC-155) |
 | `SPEC-167` | `ADVISORY_MAX_AGE` | 72 h | Höchstalter des Advisory- und Lizenz-Snapshots im Supply-Chain-Gate (SPEC-073) |
-| `SPEC-168` | `SIGNING_TECHNIQUE` | Sigstore (cosign) mit in-toto-Attestation | Signatur- und Attestationsverfahren für Release-Artefakte und SBOMs (SPEC-072); Laufzeitsignaturen des Hosts folgen SPEC-185 und SPEC-207 |
+| `SPEC-168` | `SIGNING_TECHNIQUE` | Sigstore (cosign) mit in-toto-Attestation; cosign in Version 3.1.4, als Werkzeug-Artefakt mit SHA-256 gepinnt, mit `--signing-algorithm ecdsa-sha2-256-nistp256` (ephemerer Schlüssel ECDSA P-256 mit SHA-256), Zertifikat der Public-Good-Instanz von Fulcio, Eintrag im Transparenzlog Rekor; eine andere Version oder ein anderes Verfahren ist eine reviewte Änderung dieser Zeile | Signatur- und Attestationsverfahren für Release-Artefakte und SBOMs (SPEC-072); Laufzeitsignaturen der Installation folgen SPEC-185 und SPEC-207 |
 | `SPEC-169` | `SBOM_SCHEMA_VERSION` | CycloneDX 1.6 | Gepinnte Schema-Version der SBOM (SPEC-068) |
-| `SPEC-170` | `KEYCLOAK_SUPPORTED_VERSIONS` | Genau eine Hauptversion: die jüngste, für die der Hersteller Sicherheitskorrekturen bereitstellt (Quelle: die Support-Seite des Herstellers, im Bericht genannt), zum Zeitpunkt der Aufnahme in die Harness-Konfiguration; Image per Digest in der Harness-Konfiguration gepinnt; Digest und Hauptversion ändern sich nur durch eine reviewte Änderung der Harness-Konfiguration | Unterstützte Keycloak-Version und Testinstanz der Integrations-E2E (SPEC-117, SPEC-133); jede weitere unterstützte Version braucht eigene E2E-Läufe mit eigenem Digest |
+| `SPEC-170` | `KEYCLOAK_SUPPORTED_VERSIONS` | Genau eine Linie `major.minor`: die jüngste, für die der Hersteller Sicherheitskorrekturen bereitstellt (Quelle: `keycloak.org/security`, Abschnitt „Supported Versions“, im Bericht genannt; der Hersteller korrigiert je `major.minor`-Linie), zum Zeitpunkt der Aufnahme in die Harness-Konfiguration; innerhalb der Linie das jüngste Release; Image per Digest in der Harness-Konfiguration gepinnt; Digest und Linie ändern sich nur durch eine reviewte Änderung der Harness-Konfiguration | Unterstützte Keycloak-Version und Testinstanz der Integrations-E2E (SPEC-117, SPEC-133); jede weitere unterstützte Version braucht eigene E2E-Läufe mit eigenem Digest |
 | `SPEC-171` | `TOKEN_CLOCK_SKEW` | 60 s | Zulässige Uhrzeitabweichung bei der Prüfung von `exp` und `nbf` eines Access Tokens (SPEC-091); ein Token gilt von `nbf` − 60 s bis `exp` + 60 s, außerhalb wird es mit `TOKEN_REJECTED` abgewiesen |
 | `SPEC-172` | `ENGINE_MAX_STEPS` | 100000 | `maxSteps` (SPEC-043): Auswertungsschritte je Auswertung; ein Schritt ist die Auswertung eines Ausdrucksknotens, und eine Funktion über eine Sammlung (`size`, `isEmpty`, `containsItem`, `distinct`) zählt zusätzlich einen Schritt je verarbeitetem Element |
-| `SPEC-173` | `ENGINE_MAX_DURATION` | 1000 ms | `maxDuration` (SPEC-043): Laufzeit je Auswertung, gemessen mit der monotonen Uhr; Schutz des Hosts ohne Paritätsanspruch, Abbruch mit `EVALUATION_TIMEOUT`; die Auswertung ist rein rechnerisch ohne I/O, ein Ausreißer wird abgebrochen, bevor er den Aufrufer blockiert |
+| `SPEC-173` | `ENGINE_MAX_DURATION` | 1000 ms | `maxDuration` (SPEC-043): Laufzeit je Auswertung, gemessen mit der monotonen Uhr; Schutz der Anwendung ohne Paritätsanspruch, Abbruch mit `EVALUATION_TIMEOUT`; die Auswertung ist rein rechnerisch ohne I/O, ein Ausreißer wird abgebrochen, bevor er den Aufrufer blockiert |
 | `SPEC-174` | `ENGINE_MAX_INPUT_BYTES` | 1048576 (1 MiB) | `maxInputBytes` (SPEC-043): Datenvolumen der Eingabe einer Auswertung |
 | `SPEC-208` | `ENGINE_MAX_VALUE_BYTES` | 1048576 (1 MiB) | `maxValueBytes` (SPEC-043): Größe jedes Zwischen- und Ausgabewerts einer Auswertung; Überschreitung: `EVALUATION_BUDGET_EXCEEDED` (SPEC-047) |
 | `SPEC-175` | `TEST_DEADLINE_BUDGET` | 60 s | Deadline je asynchronem Wartepunkt eines Tests der Klasse „synchron“ (Konformität, E2E, Security) mit monotoner Uhr; die Klassen „verzögert sichtbar oder mit Retry“ und „Start und Bereitschaft“ führen SPEC-209 und SPEC-177; Standard für `timeout` (SPEC-028) und `timeoutMs` (SPEC-083) ist der Wert der Klasse des Szenarios; Überschreitung ist im Konformitätslauf `CONFORMANCE_TIMEOUT` (Status `FAIL`, Exit 1), in E2E- und Security-Läufen `ERROR` (Exit 2; SPEC-031, SPEC-087), nie `PASS` |
@@ -650,7 +662,7 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-181` | `MAX_FUNCTIONS_PER_INTERFACE` | 11 | Anfangswert der Toolkonfiguration von `solid-check` (SPEC-077): öffentliche Funktionen eines Interface als Indikator der Interface-Breite (`SOLID-ISP-01`, SPEC-111) |
 | `SPEC-182` | `DRIFT_POLICY` | `RECONCILE_MANAGED` | Umgang mit einer Abweichung des Zielzustands vom Sollzustand (SPEC-119 Nr. 3, SPEC-138 Nr. 6). `RECONCILE_MANAGED`: Abweichungen bei verwalteten Zielobjekten werden erkannt, als `DRIFT_DETECTED` auditiert und über einen neuen Auftrag auf den Sollzustand zurückgeführt; Zielobjekte außerhalb der Abbildung werden nie verändert, nur als `DRIFT_REPORTED` gemeldet. Die zweite zulässige Ausprägung `REPORT_ONLY` erkennt und meldet nur, ohne Rückführung |
 | `SPEC-183` | `DRIFT_CHECK_INTERVAL` | 24 h | Abstand der Drift-Prüfung (Reconciliation mit Vollinventar, SPEC-140) je Ziel und Abbildung |
-| `SPEC-184` | `TRANSPORT_TLS_MIN_VERSION` | TLS 1.2 | Mindestversion der Transportabsicherung zu Zielsystemen, zum Issuer und für eingehende Verbindungen des REST-Driving-Adapters (SPEC-141 Nr. 3, SPEC-091 Nr. 4 und Nr. 5); ausgehandelt wird TLS 1.3, wo beide Seiten es unterstützen; Zertifikatskette und Hostnamen werden immer geprüft; Suiten, Gruppen, Signaturverfahren und Schlüssellängen: SPEC-267 (Abgleich: SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28); Einstellungen des Anwenders: SPEC-276, SPEC-277 |
+| `SPEC-184` | `TRANSPORT_TLS_MIN_VERSION` | TLS 1.2 | Mindestversion der Transportabsicherung zu Zielsystemen, zum Issuer und für eingehende Verbindungen des REST-Driving-Adapters (SPEC-141 Nr. 3, SPEC-091 Nr. 4 und Nr. 5); ausgehandelt wird TLS 1.3, wo beide Seiten es unterstützen; Zertifikatskette und Servernamen werden immer geprüft; Suiten, Gruppen, Signaturverfahren und Schlüssellängen: SPEC-267 (Abgleich: SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28); Einstellungen des Anwenders: SPEC-276, SPEC-277 |
 | `SPEC-185` | `RULE_PACKAGE_SIGNATURE` | Anm. 2 | Nachweis von Freigabe und Herkunft eines Regelpakets vor Aktivierung (Gültigkeit und Widerruf) und beim Laden (Digest und Signatur, SPEC-041, SPEC-027, SPEC-044); die Besetzung der Allowlist verantwortet der Security Owner (SPEC-202); jede Änderung der Allowlist wird als `ALLOWLIST_CHANGE` auditiert (SPEC-123) |
 | `SPEC-188` | `PERF_TEST_ENVIRONMENT` | CI-Runner mit 4 vCPU und 16 GB Arbeitsspeicher, eine PostgreSQL-Instanz als Container mit Digest; der Lastgenerator läuft als eigener Container mit fester Zuteilung von 1 vCPU, Anwendung und PostgreSQL-Instanz teilen die übrigen 3 vCPU | Umgebung der Leistungs- und Skalierungsmessung (SPEC-203) |
 | `SPEC-189` | `PERF_LOAD_PROFILE` | 1.000.000 Objekte zu je 10 Attributen; 90 % Lesen und 10 % Schreiben; 100 Requests/s über 15 min nach Cache-Warmup; Zugriffe gleichverteilt über alle Objekte; jede zehnte Mutation erzeugt einen Provisionierungsauftrag | Lastprofil der Leistungsmessung (SPEC-203); die Zielwerte stehen in [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) |
@@ -658,7 +670,7 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-285` | `API_MUTATION_P95_MS` | 500 ms | Zielwert des 95. Perzentils der Antwortzeit einer Einzelobjekt-Mutation (`PATCH /v1/objects/{id}` mit `If-Match`, SPEC-018) im Lastprofil `PERF_LOAD_PROFILE`; ein Messwert ab diesem Wert ist `FAIL` (SPEC-203 Nr. 1) |
 | `SPEC-190` | `SCALING_MIN_SPEEDUP` | 1,6 bei zwei Workern gegenüber einem Worker (80 % Effizienz); Median aus 5 Läufen; 10.000 Recalculation-Jobs; mit aktiver Audit-Kette | Mindest-Beschleunigung der Skalierungsmessung (SPEC-203); gilt nur für parallelisierbare Aufträge ([LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) |
 | `SPEC-191` | `AUDIT_ONLINE_RETENTION` | 12 Monate | Aufbewahrung eines Audit-Ereignisses im Online-Speicher, danach Überführung ins Archiv (SPEC-123) |
-| `SPEC-192` | `AUDIT_ARCHIVE_RETENTION` | Die regulatorische Frist des Hosts ab Erfassung des Ereignisses, mindestens `AUDIT_ONLINE_RETENTION`, in der Host-Konfiguration benannt; ohne Angabe entfernt das Aufbewahrungsverfahren nichts aus dem Archiv; ein Wert unter `AUDIT_ONLINE_RETENTION` wird bei der Konfigurationsprüfung mit `AUDIT_CONFIGURATION_INVALID` abgewiesen | Aufbewahrung im Archiv, danach Entfernung durch das Aufbewahrungsverfahren (SPEC-123) |
+| `SPEC-192` | `AUDIT_ARCHIVE_RETENTION` | Die regulatorische Frist der Installation ab Erfassung des Ereignisses, mindestens `AUDIT_ONLINE_RETENTION`, in der Konfiguration der Installation benannt; ohne Angabe entfernt das Aufbewahrungsverfahren nichts aus dem Archiv; ein Wert unter `AUDIT_ONLINE_RETENTION` wird bei der Konfigurationsprüfung mit `AUDIT_CONFIGURATION_INVALID` abgewiesen | Aufbewahrung im Archiv, danach Entfernung durch das Aufbewahrungsverfahren (SPEC-123) |
 | `SPEC-193` | `AUDIT_CHAIN_SIGNING_INTERVAL` | 24 h; konfigurierbar bis höchstens 24 h, ein größerer Wert wird bei der Konfigurationsprüfung mit `AUDIT_CONFIGURATION_INVALID` abgewiesen | Abstand, in dem ein Prüfpunkt mit signiertem Kettenkopf der Audit-Hash-Kette entsteht, zusätzlich zu jedem Lauf des Aufbewahrungsverfahrens und nach einem Restore (SPEC-222); die Obergrenze folgt aus „mindestens täglich“ in [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 | `SPEC-194` | `EXCEPTION_MAX_DURATION` | 90 Tage, einmal um höchstens 90 Tage verlängerbar; bei einer Ausnahme zu einem Befund mittlerer Schwere (SPEC-195) 30 Tage, einmal um höchstens 30 Tage verlängerbar | Höchste Gültigkeit einer Ausnahme oder Risikoakzeptanz (SPEC-056, SPEC-071, SPEC-202) |
 | `SPEC-195` | `VULN_BLOCK_THRESHOLD` | Anm. 3 | Freigabeschwelle der Schwachstellenprüfung (SPEC-070, SPEC-073) |
@@ -667,8 +679,8 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-198` | `SIGNING_TRUST_ANCHOR` | Die Identität des Build-Workflows per OIDC (Sigstore): Aussteller und Kennung des Release-Workflows | Vertrauensanker der Release-Attestation und Release-Signatur (SPEC-072, SPEC-168); die Prüfpunkte der Audit-Kette nutzen ihn nicht (SPEC-207) |
 | `SPEC-199` | `SUPPORTED_RUNTIMES` | Die zwei jüngsten JDK-LTS-Versionen (die konkreten Versionen nennt die Harness-Konfiguration); Kotlin: die aktuelle und die vorherige Minor-Version | Unterstützte Laufzeit- und Sprachversionen ([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)); Build und Konformitätstest laufen gegen jede (Laufzeitmatrix in SPEC-064) |
 | `SPEC-200` | `VERSIONING_POLICY` | SemVer 2.0; vor 1.0 dürfen Minor-Versionen brechen, dokumentiert mit Migrationsnotiz; ab 1.0 blockiert der API-Diff jeden Bruch in Minor und Patch; geforderte Anhebung bei einem Bruch: vor 1.0 mindestens Minor, ab 1.0 Major; ohne Bruch genügt Patch; BLF und IAM werden getrennt versioniert, und `open-iam-bom` nennt die kompatible BLF-Versionsspanne | Versionierungs- und Kompatibilitätspolitik (SPEC-063, SPEC-079, SPEC-103) |
-| `SPEC-201` | `MAVEN_PUBLICATION` | Group-ID `io.github.pt9912.openiam` (verifizierbarer Namespace); Basispaket gleich der Group-ID; Veröffentlichung über das Central Portal von Maven Central, signiert | Koordinaten und Veröffentlichungsweg (SPEC-062, SPEC-107, SPEC-108); die Typmodule und die Schema-App des Hosts tragen die Koordinaten des Hosts, nicht diese Group-ID (SPEC-253 Nr. 1) |
-| `SPEC-207` | `AUDIT_CHAIN_SIGNATURE` | Losgelöste Signatur (Ed25519 oder ECDSA P-256, je Schlüssel als `algorithm` im Schlüsselbestand geführt, SPEC-222 Nr. 6) des Prüfpunkts der Audit-Kette; privater Schlüssel beim Host, öffentlicher Schlüssel im Host konfiguriert; Prüfung offline, ohne Netz | Signatur der Prüfpunkte nach SPEC-222, getrennt vom Release-Verfahren (SPEC-168); Besetzung, Rotation, Widerruf und Kompromittierung der Schlüssel verantwortet der Betreiber der Installation (SPEC-202 Nr. 6, SPEC-222 Nr. 6); mehrere Schlüssel gelten nebeneinander, ein neuer gilt ab dem nächsten Prüfpunkt, die Prüfpunkte nennen `keyId`, und der Host hält die öffentlichen Schlüssel aller `keyId` bis zum Ablauf der Aufbewahrung der betroffenen Ereignisse |
+| `SPEC-201` | `MAVEN_PUBLICATION` | Group-ID `io.github.pt9912.openiam` (verifizierbarer Namespace); Basispaket gleich der Group-ID; Veröffentlichung über das Central Portal von Maven Central, signiert | Koordinaten und Veröffentlichungsweg (SPEC-062, SPEC-107, SPEC-108); das Typmodul der Anwendung und die Schema-App des Betreibers tragen eigene Koordinaten, nicht diese Group-ID (SPEC-253 Nr. 1) |
+| `SPEC-207` | `AUDIT_CHAIN_SIGNATURE` | Losgelöste Signatur (Ed25519 oder ECDSA P-256, je Schlüssel als `algorithm` im Schlüsselbestand geführt, SPEC-222 Nr. 6) des Prüfpunkts der Audit-Kette; privater Schlüssel der Installation außerhalb der Audit-Datenhaltung, öffentlicher Schlüssel in der Konfiguration der Installation; Prüfung offline, ohne Netz | Signatur der Prüfpunkte nach SPEC-222, getrennt vom Release-Verfahren (SPEC-168); Besetzung, Rotation, Widerruf und Kompromittierung der Schlüssel verantwortet der Betreiber der Installation (SPEC-202 Nr. 6, SPEC-222 Nr. 6); mehrere Schlüssel gelten nebeneinander, ein neuer gilt ab dem nächsten Prüfpunkt, die Prüfpunkte nennen `keyId`, und der Schlüsselbestand hält die öffentlichen Schlüssel aller `keyId` bis zum Ablauf der Aufbewahrung der betroffenen Ereignisse |
 | `SPEC-223` | `AUDIT_CHECKPOINT_RETRY` | 60 s | Abstand der Wiederholung einer ausgefallenen Prüfpunkt-Signatur, bis sie gelingt (SPEC-222 Nr. 3) |
 | `SPEC-211` | `WAL_ARCHIVE_TIMEOUT` | 60 s | Höchstabstand, nach dem die WAL-Archivierung der Persistenz das laufende Segment archiviert (`archive_timeout` bzw. gleichwertig); Voraussetzung für das Recovery Point Objective von 5 Minuten (SPEC-203 Nr. 4) |
 | `SPEC-229` | `LIFECYCLE_DELETION_PERIOD` | 90 Tage (ganze Tage, mindestens 1); je Installation konfigurierbar | Löschfrist: Zeit zwischen dem Übergang nach `DISABLED` mit dem Grund `LEFT` und dem Sollzustand `DELETED` der verwalteten Konten (SPEC-224 Nr. 1, SPEC-226 Nr. 5); der Wert wird beim Übergang als `deletionDueAt` gespeichert; ein Wert unter 1 wird mit `LIFECYCLE_CONFIGURATION_INVALID` abgewiesen |
@@ -678,8 +690,8 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-233` | `LIFECYCLE_POST_RESTORE_DELAY` | 24 h | Aufschub von `DELETE_DUE` nach dem Abschluss eines Restore (SPEC-226 Nr. 6) |
 | `SPEC-243` | `PSEUDONYM_MAC` | HMAC-SHA-256 (RFC 2104), Ausgabe 256 Bit ungekürzt | Verfahren des stabilen Pseudonyms und des Suchschlüssels des Tresors (SPEC-237 Nr. 3 und Nr. 4); Abgleich: SPEC-251 Nr. 10 |
 | `SPEC-244` | `PSEUDONYM_KEY_BITS` | 256 Bit je Schlüssel (`MAC` und `VAULT`), mindestens 128 Bit; ein Provider mit kürzeren Schlüsseln besteht die Port-Contract-Fixtures nicht (SPEC-078) | Länge der Pseudonymisierungsschlüssel (SPEC-236 Nr. 3); Abgleich: SPEC-251 Nr. 11 |
-| `SPEC-245` | `PSEUDONYM_TOKEN_BITS` | 256 Bit Zufall des Hosts, als Base64url ohne Auffüllzeichen (43 Zeichen) | Token der rückführbaren Pseudonyme (SPEC-237 Nr. 4) |
-| `SPEC-246` | `PSEUDONYM_VAULT_CIPHER` | AES-256-GCM, 96-Bit-IV zufällig je Siegelung, 128-Bit-Tag, zusätzliche authentisierte Daten `context` und `token`; höchstens 2^32 (4294967296) Siegelungen je Schlüssel, die der Provider zählt (jeder Aufruf von `seal`, auch ein zurückgerollter); danach verweigert `seal` mit `PSEUDONYMIZATION_UNAVAILABLE`, bis der Host einen neuen `VAULT`-Schlüssel aktiviert | Siegelung der Tresoreinträge (SPEC-236 Nr. 2); Abgleich: SPEC-251 Nr. 12 |
+| `SPEC-245` | `PSEUDONYM_TOKEN_BITS` | 256 Bit Zufall (`randomBytes` des Ports `PseudonymKeyProvider`, SPEC-236 Nr. 1), als Base64url ohne Auffüllzeichen (43 Zeichen) | Token der rückführbaren Pseudonyme (SPEC-237 Nr. 4) |
+| `SPEC-246` | `PSEUDONYM_VAULT_CIPHER` | AES-256-GCM, 96-Bit-IV zufällig je Siegelung, 128-Bit-Tag, zusätzliche authentisierte Daten `context` und `token`; höchstens 2^32 (4294967296) Siegelungen je Schlüssel, die der Provider zählt (jeder Aufruf von `seal`, auch ein zurückgerollter); danach verweigert `seal` mit `PSEUDONYMIZATION_UNAVAILABLE`, bis über den Port ein neuer `VAULT`-Schlüssel aktiviert wird | Siegelung der Tresoreinträge (SPEC-236 Nr. 2); Abgleich: SPEC-251 Nr. 12 |
 | `SPEC-247` | `REIDENTIFICATION_GRANT_TTL` | 1 h; konfigurierbar von 1 Minute bis 24 Stunden, ein Wert außerhalb wird mit `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen und die bisherige Konfiguration bleibt wirksam | Gültigkeit einer angeforderten bzw. freigegebenen Rückführung ab `requestedAt` bzw. `approvedAt` (SPEC-239 Nr. 3, SPEC-236 Nr. 6) |
 | `SPEC-248` | `PSEUDONYM_REKEY_BATCH_SIZE` | 500 | Höchstzahl der Objekte bzw. Tresoreinträge je Transaktion eines Laufs der Pseudonymisierung (SPEC-241 Nr. 3) |
 | `SPEC-259` | `SCHEMA_DIGEST` | SHA-256 (FIPS 180-4) über die kanonische Form; Versionskennung `sha256:` und 64 Hexziffern | Versionskennung eines Snapshots (SPEC-255 Nr. 2) und `persistenceSchemaDigest` (SPEC-256 Nr. 6); Abgleich: SPEC-251 Nr. 9 |
@@ -689,11 +701,12 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-264` | `SCHEMA_ALLOW_DESTRUCTIVE` | `false` | Ob die Erzeugung der Skripte destruktive Operationen zulässt (`--allow-destructive` bei `make schema-scripts`, SPEC-257 Nr. 2) und damit ob ein Lauf der Schema-App sie ausführen darf; `true` verlangt beim Lauf zusätzlich die Freigabe eines zweiten Principals (SPEC-269 Nr. 5); der Wert gilt je Release und steht im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) |
 | `SPEC-265` | `SCHEMA_MIGRATION_BATCH_SIZE` | 500 | Höchstzahl der Objekte je Transaktion eines `SchemaMigrationRun` (SPEC-255 Nr. 4) |
 | `SPEC-273` | `SCHEMA_RELOAD_INTERVAL` | 60 s; konfigurierbar, mindestens 1 s, ein kleinerer Wert wird beim Start mit `SCHEMA_CONFIGURATION_INVALID` abgewiesen | Höchstabstand, in dem die laufende Anwendung das Versionszeichen und die veröffentlichten Snapshots auf einen neuen Stand prüft, unabhängig vom Ereignis `SchemaPublished.v1` (SPEC-270 Nr. 2) |
-| `SPEC-276` | `TRANSPORT_TLS_RSA_MIN_BITS` | 3000; einstellbar von 2048 bis 4096, global und je Zielsystem; ein Wert außerhalb wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen, die Untergrenze 2048 unterschreitet kein Weg | Mindestlänge des RSA-Schlüssels im Endzertifikat der Gegenstelle einer ausgehenden Verbindung (Zielsystem, Issuer; SPEC-267 Nr. 6); die Voreinstellung folgt BSI TR-02102-2 (Tabelle 14); jeder Wert unter 3000 ist eine ausgewiesene Abweichung (SPEC-267 Nr. 11, SPEC-251 Nr. 23); die Signaturen der Zugriffstokens bleiben bei 3000 Bit (SPEC-091 Nr. 1) |
-| `SPEC-277` | `TRANSPORT_TLS_CERT_PKCS1` | `ALLOW`; die zweite Ausprägung ist `DENY`; global und je Zielsystem | Ob `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` als Signaturen in Zertifikatsketten angenommen werden (SPEC-267 Nr. 5); `ALLOW` ist die bewusste, dokumentierte Abweichung der Voreinstellung (SPEC-251 Nr. 22), `DENY` folgt der Richtlinie; ein anderer Wert wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen |
-| `SPEC-278` | `SCHEMA_SCRIPT_FORM` | Verzeichnis `schema/` im Repository des Hosts: Skript `V<n>__<d>.sql`, Rücknahme-Skript `rollback/R<n>__<d>.sql`, Schemadatei des Stands `states/S<n>__<d>.yaml`, Bericht von d-migrate `reports/V<n>__<d>.report.yaml`, Manifest `schema-scripts.json`; `<n>` ist eine ganze Zahl ab 1, lückenlos aufsteigend in der Folge der Stände (eine Rücknahme nach SPEC-257 Nr. 7 vergibt die nächste Zahl); `<d>` sind die ersten 16 Hexziffern des `persistenceSchemaDigest` des Zielstands; UTF-8, Zeilenende LF; im Image liegen Skripte und Manifest unter `/app/schema/` | Anm. 4 |
+| `SPEC-276` | `TRANSPORT_TLS_RSA_MIN_BITS` | 3000; einstellbar von 2048 bis 4096, global und je Zielsystem; ein Wert außerhalb wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen, die Untergrenze 2048 unterschreitet kein Weg | Mindestlänge des RSA-Schlüssels im Endzertifikat der Gegenstelle jeder TLS-Verbindung des Systems (SPEC-267 Nr. 1 und Nr. 6); die Voreinstellung folgt BSI TR-02102-2 (Tabelle 14); jeder Wert ungleich 3000 ist eine ausgewiesene Abweichung, ein Wert unter 3000 eine Lockerung (SPEC-267 Nr. 11, SPEC-251 Nr. 23); die Signaturen der Zugriffstokens bleiben bei 3000 Bit (SPEC-091 Nr. 1) |
+| `SPEC-277` | `TRANSPORT_TLS_CERT_PKCS1` | `ALLOW`; die zweite Ausprägung ist `DENY`; global und je Zielsystem | Ob `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` als Signaturen in Zertifikatsketten angenommen werden (SPEC-267 Nr. 5); `ALLOW` ist die bewusste, dokumentierte Abweichung der Voreinstellung (SPEC-251 Nr. 22), `DENY` folgt der Richtlinie und ist als Abweichung von der Voreinstellung ausgewiesen (SPEC-267 Nr. 11); ein anderer Wert wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen |
+| `SPEC-278` | `SCHEMA_SCRIPT_FORM` | Verzeichnis `schema/` im Repository der Anwendung: Skript `V<n>__<d>.sql`, Rücknahme-Skript `rollback/R<n>__<d>.sql`, Schemadatei des Stands `states/S<n>__<d>.yaml`, Bericht von d-migrate `reports/V<n>__<d>.report.yaml`, Manifest `schema-scripts.json`; `<n>` ist eine ganze Zahl ab 1, lückenlos aufsteigend in der Folge der Stände (eine Rücknahme nach SPEC-257 Nr. 7 vergibt die nächste Zahl); `<d>` sind die ersten 16 Hexziffern des `persistenceSchemaDigest` des Zielstands; UTF-8, Zeilenende LF; im Image liegen Skripte und Manifest unter `/app/schema/` | Anm. 4 |
 | `SPEC-249` | `AUDIT_CHAIN_HASH` | SHA-256 (FIPS 180-4) über den kanonischen Inhalt eines Ereignisses und `previousHash`; die Kettenwurzel ist der SHA-256 der Installationskennung (UTF-8) | Hashverfahren der Audit-Kette (SPEC-123, SPEC-222); Abgleich: SPEC-251 Nr. 8 |
-| `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` des Hosts (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
+| `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
+| `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -794,16 +807,19 @@ tragen den Code, einen Hinweis zur Behebung (SPEC-204) und die Korrelations-ID, 
 | `REIDENTIFICATION_NOT_POSSIBLE` | 422 |
 | `PSEUDONYM_QUERY_UNSUPPORTED` | 422 |
 | `UNIQUENESS_VIOLATED` | 409 |
+| `OPERATION_UNKNOWN` | 404 |
 
 Die übrigen Codes erreichen keinen Client des REST-Adapters und haben keinen Status: `CONNECTOR_RETRYABLE` und
 `CONNECTOR_PERMANENT_FAILURE` sind Zustand und Fehlercode eines Provisionierungsauftrags,
 `RECALCULATION_ATTEMPTS_EXHAUSTED` der eines Recalculation-Auftrags, `CONFORMANCE_TIMEOUT` und
 `THREAT_MODEL_REVIEW_REQUIRED` Ergebnisse von Gates und `PORT_NOT_CONFIGURED`, `CONNECTOR_CONFIGURATION_INVALID`,
 `AUDIT_CONFIGURATION_INVALID`, `LIFECYCLE_CONFIGURATION_INVALID`, `PSEUDONYMIZATION_CONFIGURATION_INVALID`,
-`TYPE_REGISTRATION_INVALID`, `SCHEMA_INCOMPATIBLE`, `SCHEMA_CHANGE_NOT_APPROVED` und `SCHEMA_VERSION_MISMATCH`
-Bootstrap-Fehler; `SCHEMA_MIGRATION_BLOCKED` ist das Ergebnis eines Gates.
+`TYPE_REGISTRATION_INVALID` und `SCHEMA_VERSION_MISMATCH` Bootstrap-Fehler (die beiden letzten als Ergebnis der Prüfung
+beim Start); `TYPE_REGISTRATION_INVALID`, `SCHEMA_INCOMPATIBLE` und `SCHEMA_CHANGE_NOT_APPROVED` sind außerdem Befunde
+des Laufs der Schema-App, und `SCHEMA_MIGRATION_BLOCKED` ist das Ergebnis eines Gates.
 
-Zusätzlich gilt: `SCHEMA_CONFIGURATION_INVALID` und `TRANSPORT_CONFIGURATION_INVALID` sind Bootstrap-Fehler, und
+Zusätzlich gilt: `SCHEMA_CONFIGURATION_INVALID`, `TRANSPORT_CONFIGURATION_INVALID` und
+`TRANSACTION_ADAPTER_NOT_CONFIGURED` sind Bootstrap-Fehler, und
 `SCHEMA_RELOAD_FAILED` ist der Befund einer laufenden Anwendung, die einen veröffentlichten Stand nicht übernimmt;
 keiner der drei erreicht einen Client des REST-Adapters.
 
@@ -821,14 +837,15 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `MIGRATION_INCOMPATIBLE` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Schemamigration nicht abwärtskompatibel oder Objekte nicht migrierbar | Migration verweigert, kein Zwischenzustand |
 | `TOKEN_REJECTED` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Fehlendes Token, ungültige Signatur, falscher Issuer/Audience, abgelaufenes Token, unzulässiger Algorithmus, nicht bestimmbarer oder falscher Token-Typ (ID-Token statt Access Token), unbekanntes `kid` (SPEC-091) | Keine Mutation, keine Provisionierung |
 | `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt oder Modulversionen sind inkompatibel | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
+| `TRANSACTION_ADAPTER_NOT_CONFIGURED` | [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | Beim Start ist kein Transaktionsadapter angebunden, also keine Implementierung des Ports `UnitOfWork` (SPEC-026, [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith)) | Start abgewiesen (fail-closed), bevor eine Anfrage angenommen wird; kein Zugriff auf die Datenhaltung; Bootstrap-Fehler |
 | `OBJECT_REFERENCED` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Löschung eines Objekts, auf das noch eingehende Referenzen bestehen (SPEC-125) | Löschung abgelehnt, alle beteiligten Objekte unverändert |
 | `RELATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Relation verletzt die veröffentlichte Kardinalität oder verweist auf ein nicht existentes Ziel (SPEC-125) | Änderung vollständig abgelehnt, weder Relation noch Outbox-Ereignis |
 | `AUDIT_EVENT_IMMUTABLE` | [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Änderung oder Löschung eines bestehenden Audit-Ereignisses über den Anwendungspfad (SPEC-123) | Abgelehnt, Ereignis unverändert; der Versuch wird als Audit-Ereignis erfasst |
 | `CONNECTOR_CONFIGURATION_INVALID` | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele) | Die Konfiguration eines Connectors ist ungültig (etwa ein langlebiger statischer Schlüssel, SPEC-146 Nr. 7) | Konfiguration abgewiesen, keine Verbindung, kein Auftrag; Bootstrap-Fehler |
 | `RECALCULATION_ATTEMPTS_EXHAUSTED` | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Versuchszahl eines Recalculation-Auftrags erreicht `MAX_RECALC_ATTEMPTS` (SPEC-007) | Keine weitere automatische Verarbeitung; Auftrag in Quarantäne (SPEC-119 Nr. 1) |
-| `EVALUATION_TIMEOUT` | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Die Laufzeitgrenze `maxDuration` einer Auswertung ist überschritten (Schutz des Hosts, SPEC-043) | Sicherer Abbruch, kein Commit; nicht Teil des Paritätsvergleichs |
+| `EVALUATION_TIMEOUT` | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Die Laufzeitgrenze `maxDuration` einer Auswertung ist überschritten (Schutz der Anwendung, SPEC-043) | Sicherer Abbruch, kein Commit; nicht Teil des Paritätsvergleichs |
 | `AUDIT_CONFIGURATION_INVALID` | [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Die Konfiguration der Audit-Aufbewahrung oder der Prüfpunkte ist ungültig: `AUDIT_CHAIN_SIGNING_INTERVAL` über 24 h (SPEC-193) oder `AUDIT_ARCHIVE_RETENTION` unter `AUDIT_ONLINE_RETENTION` (SPEC-192) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
-| `PROVISIONING_RESUME_REJECTED` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Wiederaufnahme eines Auftrags, der die Rechtegrenze oder den Geltungsbereich verletzt (`PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`, SPEC-119 Nr. 3) | Wiederaufnahme abgelehnt, Auftrag bleibt `QUARANTINED`; zulässig sind Verwerfen und ein neuer Auftrag |
+| `PROVISIONING_RESUME_REJECTED` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Wiederaufnahme eines Auftrags, der die Rechtegrenze oder den Geltungsbereich verletzt (`PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`), oder eines überholten Auftrags (SPEC-119 Nr. 3, SPEC-225 Nr. 3) | Wiederaufnahme abgelehnt, Auftrag bleibt `QUARANTINED`; zulässig sind Verwerfen und ein neuer Auftrag |
 | `LIFECYCLE_TRANSITION_INVALID` | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | Übergang des Lebenszyklus, der für Zustand und Grund nicht vorgesehen ist (SPEC-224 Nr. 3) | Abgelehnt, Zustand, Zuordnungen und Konten unverändert |
 | `LIFECYCLE_REASON_INVALID` | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | Grund der Deaktivierung fehlt, liegt außerhalb der geschlossenen Menge (auch als Freitext) oder ist bei `ACTIVE` gesetzt (SPEC-224 Nr. 1) | Abgelehnt, Zustand unverändert |
 | `LIFECYCLE_RETURN_DATE_INVALID` | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | Rückkehrdatum bei einem anderen Grund als `TEMPORARY_ABSENCE`, kein gültiger Kalendertag oder nicht später als der Tag des Übergangs (SPEC-224 Nr. 3) | Abgelehnt, Zustand unverändert |
@@ -839,13 +856,14 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `REIDENTIFICATION_GRANT_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Freigabe nicht im Zustand `APPROVED`, abgelaufen oder bereits verwendet (SPEC-239 Nr. 3) | Abgelehnt, kein Klartext; als `REIDENTIFICATION` mit `REJECTED` erfasst |
 | `REIDENTIFICATION_NOT_POSSIBLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Das Attribut ist `DETERMINISTIC`, der Schlüssel vernichtet oder der Tresoreintrag fehlt (SPEC-237 Nr. 5, SPEC-240 Nr. 3) | Abgelehnt, kein Klartext |
 | `PSEUDONYM_QUERY_UNSUPPORTED` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Bereichs-, Teiltext-, Muster- oder Sortierabfrage auf einem pseudonymisierten Attribut (SPEC-238 Nr. 2) | Abgelehnt, keine Auswahl |
-| `SCHEMA_CHANGE_NOT_APPROVED` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Änderung von `pseudonymization` ohne Vorschlag und Freigabe durch einen zweiten, berechtigten Principal beim Start (SPEC-255 Nr. 6, SPEC-241 Nr. 2) | Start abgewiesen, der zuletzt aktive Snapshot bleibt aktiv, Bestand unverändert; der Versuch wird als Ablehnung auditiert |
-| `TYPE_REGISTRATION_INVALID` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Typdeklaration ungültig: nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, für den Datentyp nicht zulässige Ergänzung (SPEC-254 Nr. 1), doppelte oder ungültige Kennung (SPEC-253 Nr. 2), `@Pseudonymized` an einem Attribut, das nicht Text oder berechnet ist (SPEC-235 Nr. 1) | Registrierung als Ganzes abgewiesen, Feldpfad ohne Wert, kein Snapshot, Bootstrap-Fehler (fail-closed) |
-| `SCHEMA_INCOMPATIBLE` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Inkompatible Änderung eines Typs ohne passende Migrationsstrategie oder ein Stand, der früher ist als der aktive (SPEC-255 Nr. 3, Nr. 4, Nr. 7); auch im Lauf der Schema-App und als Ursache von `SCHEMA_RELOAD_FAILED` | Registrierung abgewiesen mit Anzahl und betroffenen Typen, aktiver Snapshot und Bestand unverändert, Bootstrap-Fehler bzw. Abbruch des Laufs der Schema-App ohne Änderung der Datenbank |
+| `SCHEMA_CHANGE_NOT_APPROVED` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Änderung von `pseudonymization` ohne Vorschlag und Freigabe durch einen zweiten, berechtigten Principal im Lauf der Schema-App (SPEC-255 Nr. 6, SPEC-241 Nr. 2) | Lauf der Schema-App abgewiesen, nichts veröffentlicht, der zuletzt aktive Snapshot bleibt aktiv, Bestand unverändert; der Versuch wird als Ablehnung auditiert; ein Start mit den geänderten Typen endet mit `SCHEMA_VERSION_MISMATCH` (SPEC-255 Nr. 7) |
+| `TYPE_REGISTRATION_INVALID` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Typdeklaration ungültig: nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, für den Datentyp nicht zulässige Ergänzung (SPEC-254 Nr. 1), doppelte oder ungültige Kennung (SPEC-253 Nr. 2), `@Pseudonymized` an einem Attribut, das nicht vom Datentyp Text ist, und an jedem berechneten Attribut (SPEC-235 Nr. 1) | Registrierung als Ganzes abgewiesen, Feldpfad ohne Wert, kein Snapshot; im Lauf der Schema-App und in `make schema-check` Abbruch ohne Veröffentlichung, beim Start Bootstrap-Fehler der Prüfung (fail-closed), ohne Veröffentlichung |
+| `SCHEMA_INCOMPATIBLE` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Inkompatible Änderung eines Typs ohne passende Migrationsstrategie, auch ein unzulässiger Wechsel von `pseudonymization` (SPEC-241 Nr. 1), oder ein Stand, der früher ist als der aktive (SPEC-255 Nr. 3, Nr. 4, Nr. 7), im Lauf der Schema-App; beim Nachladen als Ursache von `SCHEMA_RELOAD_FAILED` | Registrierung abgewiesen mit Anzahl und betroffenen Typen, aktiver Snapshot und Bestand unverändert, Abbruch des Laufs der Schema-App ohne Änderung der Datenbank und ohne Veröffentlichung; beim Start meldet die Prüfung `SCHEMA_VERSION_MISMATCH` (SPEC-255 Nr. 7) |
 | `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist in der Installation bereits vergeben (SPEC-253 Nr. 6) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein Ereignis |
-| `SCHEMA_VERSION_MISMATCH` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | Das Versionszeichen des Persistenzschemas fehlt oder weicht vom abgeleiteten ab (SPEC-257 Nr. 5), oder die Strukturprüfung der Schema-App bzw. der Vergleich des Schemas mit der Datenbank ergibt einen Unterschied (SPEC-257 Nr. 4) | Bootstrap-Fehler ohne Schreibzugriff und ohne DDL; beim Vergleich Befund `FAIL` |
+| `OPERATION_UNKNOWN` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Anfrage an eine Operation, die die Schnittstelle nicht kennt, etwa eine Operation zum Schreiben von Typen (SPEC-019) | Abgewiesen ohne Wirkung; der REST-Adapter antwortet mit 404 (SPEC-129) |
+| `SCHEMA_VERSION_MISMATCH` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Das Versionszeichen des Persistenzschemas fehlt oder weicht vom abgeleiteten ab (SPEC-257 Nr. 5), beim Start entspricht eine abgeleitete Snapshot-`version` nicht der aktiven (SPEC-255 Nr. 7), oder die Strukturprüfung der Schema-App bzw. der Vergleich des Schemas mit der Datenbank ergibt einen Unterschied (SPEC-257 Nr. 4) | Bootstrap-Fehler ohne Schreibzugriff und ohne DDL; beim Vergleich Befund `FAIL` |
 | `SCHEMA_MIGRATION_BLOCKED` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | Die Schema-App blockiert die Migration: eine destruktive Operation ohne Freigabe (SPEC-269 Nr. 5), eine Abweichung der Prüfsumme eines angewendeten Skripts oder des Verlaufs des Runners (SPEC-257 Nr. 4), `contract` vor `COMPLETED` (SPEC-271 Nr. 2), ein früherer Stand ohne `rollbackTo` im Manifest, oder ein Skript scheitert bei der Ausführung (SPEC-257 Nr. 4) | Migration nicht bzw. nicht vollständig ausgeführt; der Befund nennt den Stand des Verlaufs des Runners; Befund `FAIL` |
-| `SCHEMA_RELOAD_FAILED` | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | Die laufende Anwendung übernimmt einen veröffentlichten Stand nicht: ein inkompatibler Snapshot ohne Strategie, ein Snapshot mit abweichendem Digest, eine Lücke in der `ordinal`, ein nicht lesbarer Snapshot, ein abweichendes Versionszeichen oder ein nicht lesbarer Bestand; `reasonCode` nennt die Ursache (SPEC-270 Nr. 5) | Der bisherige Snapshot bleibt aktiv, kein Teilzustand, Befund in `SchemaReloadStatus`, Wiederholung im nächsten Intervall; kein Client-Fehler |
+| `SCHEMA_RELOAD_FAILED` | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | Das Framework übernimmt in der laufenden Anwendung einen veröffentlichten Stand nicht: ein inkompatibler Snapshot ohne Strategie, ein Snapshot mit abweichendem Digest, eine Lücke in der `ordinal`, ein nicht lesbarer Snapshot, ein abweichendes Versionszeichen oder ein nicht lesbarer Bestand; `reasonCode` nennt die Ursache (SPEC-270 Nr. 5) | Der bisherige Snapshot bleibt aktiv, kein Teilzustand, Befund in `SchemaReloadStatus`, Wiederholung im nächsten Intervall; kein Client-Fehler |
 | `SCHEMA_CONFIGURATION_INVALID` | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | `SCHEMA_RELOAD_INTERVAL` unter 1 s (SPEC-273) | Konfiguration abgewiesen; Bootstrap-Fehler |
 | `TRANSPORT_CONFIGURATION_INVALID` | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | `TRANSPORT_TLS_RSA_MIN_BITS` außerhalb von 2048 bis 4096 oder `TRANSPORT_TLS_CERT_PKCS1` mit einem anderen Wert als `ALLOW` und `DENY`, in der Konfiguration oder im Richtlinienobjekt (SPEC-267 Nr. 11, SPEC-276, SPEC-277) | Start abgewiesen (fail-closed), keine Verbindung, keine Zugangsdaten gesendet; Bootstrap-Fehler |
 | `PSEUDONYMIZATION_CONFIGURATION_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | `REIDENTIFICATION_GRANT_TTL` außerhalb von 1 Minute bis 24 Stunden (SPEC-247) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
@@ -869,7 +887,7 @@ Ereignisse und Worker korrelierbar sind ([LH-QA-03](lastenheft.md#lh-qa-03--obse
 Span-Attribute und Span-Ereignisse tragen keine Objektattributwerte, Tokens oder Secrets (SPEC-029).
 
 ### SPEC-132 — Telemetrie-Export
-Export der Host-Anwendung (Monolith oder Service) für Traces, Metriken und Logs ausschließlich via OTLP zum
+Export aus der Anwendung (Monolith oder Service) für Traces, Metriken und Logs ausschließlich via OTLP zum
 OpenTelemetry Collector ([LH-RB-03](lastenheft.md#lh-rb-03--telemetrie-über-otlp)); Audit-Ereignisse (SPEC-123) laufen
 getrennt davon. Der reine Framework-Kern verlangt keinen laufenden Collector und blockiert keine fachlichen
 Transaktionen bei Exportfehlern.
@@ -882,6 +900,7 @@ Transaktionen bei Exportfehlern.
 | `SPEC-018` | `PATCH /v1/objects/{id}` | Versionierte Mutation mit `If-Match` |
 | `SPEC-019` | `GET /v1/types`, `GET /v1/types/{typeId}` | Lesende Introspection der registrierten Typen: aktive Version, Attribute mit Datentyp, Pflichtkennzeichen, Ergänzungen und `pseudonymization`, Relationen; Berechtigung `schema.read`, Deny-by-default (SPEC-126); es gibt keine schreibende Operation auf Typen und Snapshots (SPEC-253 Nr. 4); die Antwort nennt auch den Zustand des Nachladens (`SchemaReloadStatus`, SPEC-270 Nr. 5) |
 | `SPEC-215` | `GET /v1/objects/{id}` | Objekt lesen; Policy nach SPEC-126, Existenzaussagen nach SPEC-126 |
+| `SPEC-287` | `GET /v1/objects` | Gleichheitsauswahl von Objekten eines Typs nach dem Wert eines Attributs (SPEC-238 Nr. 3): Parameter `typeId`, `attributeId`, `value`, `cursor` und `limit` (SPEC-288); die Antwort nennt je Treffer Kennung und `version`, aufsteigend nach Kennung, und `nextCursor`; Policy nach SPEC-126 je Objekt |
 | `SPEC-216` | `DELETE /v1/objects/{id}` | Objekt löschen mit `If-Match` (Restrict, `OBJECT_REFERENCED`, SPEC-125) |
 | `SPEC-217` | `POST /v1/relations`, `DELETE /v1/relations/{id}` | Relation anlegen bzw. löschen (SPEC-125) |
 | `SPEC-218` | `POST /v1/provisioning-orders/{id}/decision` | Manuelle Entscheidung über einen quarantänierten Auftrag: Wiederaufnahme oder Verwerfen (SPEC-119 Nr. 3) |
@@ -927,8 +946,8 @@ Spezifikation und braucht einen Security-Impact-Record (SPEC-040).
    `BRANCH` (nach dem Ergebnis einer Regelauswertung verzweigen), `APPLY_COMMAND` (einen Command an einen Use Case des
    Driving-Ports richten; die Policy-Prüfung nach SPEC-126 gilt), `EMIT_EVENT` (ein Domain Event über die Outbox
    erzeugen, SPEC-026), `WAIT_FOR_EVENT` (auf ein Domain Event mit passender Korrelations-ID warten, mit Timeout nach
-   SPEC-005), `WAIT_FOR_TIMER` (eine feste Dauer warten) und `INVOKE_ACTIVITY` (eine idempotente Activity aus der vom
-   Host registrierten Menge mit stabiler Command-ID aufrufen; eine Activity enthält keine kundenspezifische
+   SPEC-005), `WAIT_FOR_TIMER` (eine feste Dauer warten) und `INVOKE_ACTIVITY` (eine idempotente Activity aus der
+   registrierten Menge mit stabiler Command-ID aufrufen; eine Activity enthält keine kundenspezifische
    Entscheidungslogik, `ARCH-NEG-07`).
 2. **Ausdrucksfunktionen:** reine, deterministische Funktionen ohne I/O, ohne aktuelle Uhrzeit und ohne Zufall. Jede
    Funktion unterliegt `maxValueBytes` für den Wert, den sie erzeugt (SPEC-043). Text: `concat`, `lower`, `upper`,
@@ -938,7 +957,13 @@ Spezifikation und braucht einen Security-Impact-Record (SPEC-040).
    `toText`, `toNumber`.
 3. **Regeloperatoren:** logisch `and`, `or`, `not`; Vergleich `eq`, `ne`, `lt`, `le`, `gt`, `ge`; Zugehörigkeit `in`;
    arithmetisch `add`, `sub`, `mul`, `div` (eine Division durch null ist ein Auswertungsfehler `EVALUATION_ERROR` ohne
-   Mutation); Bedingung `if`; Attributzugriff `attr` und Existenz `exists`.
+   Mutation); Bedingung `if`; Attributzugriff `attr` und Existenz `exists`. `attr` liest ein Attribut des
+   ausgewerteten Objekts oder, über einen Pfad aus Relationen des Snapshots (`relationDefinitions`, SPEC-002, SPEC-253
+   Nr. 2), ein Attribut eines verbundenen Objekts; ein Schritt über eine Relation mit `max` größer 1 liefert eine
+   Sammlung (Nr. 2). Der Pfad hat im Ausdruck eine feste Länge: Jeder Relationsschritt zählt als eine Ebene gegen
+   `maxDepth`, jedes gelesene Objekt gegen `maxInputBytes` und jeder gelesene Wert als ein Schritt gegen `maxSteps`
+   (SPEC-043); ein Pfad über eine nicht deklarierte Relation wird beim Veröffentlichen abgewiesen. Der Pfad liest nur;
+   eine Operation auf ein verbundenes Objekt gibt es nicht (Nr. 4).
 4. **Operationen eines Regelpakets** (Wirkungen einer Regel, `DecisionTrace.effects`, SPEC-029):
    `SET_CALCULATED_ATTRIBUTE` (Wert eines berechneten Attributs, zurückgeschrieben als versionierter Command, SPEC-004),
    `REJECT` (eine Validierung mit einem Fehlercode ablehnen), `DECIDE` (eine Entscheidung mit Erklärung liefern) und
@@ -953,14 +978,14 @@ Die Referenzanwendung und die Betriebsadapter-Artefakte (SPEC-121 Nr. 3) nutzen 
 Framework-Kern und die IAM-Domänenmodule kennen keines davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht
 hinter einem Port und ist als Adapter austauschbar.
 1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) von `open-iam-server` und für die Referenzanwendung.
-   Der REST-Vertrag (SPEC-017 bis SPEC-019, SPEC-129) hängt nicht am Framework; ein Host darf ein anderes Framework
-   verwenden, etwa Spring Boot über den optionalen Starter (`blf-spring-boot-starter`, SPEC-107).
+   Der REST-Vertrag (SPEC-017 bis SPEC-019, SPEC-129) hängt nicht am Framework; ein anderes Web-Framework ist möglich,
+   etwa Spring Boot über den optionalen Starter (`blf-spring-boot-starter`, SPEC-107).
 2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107) in der Referenzanwendung und
-   in den Betriebsadaptern und als Testdatenbank der E2E (SPEC-086). Die Embedded Runtime bindet die Persistenz des
-   Hosts über die `UnitOfWork` ein (SPEC-026) und ist nicht auf PostgreSQL festgelegt; ein anderes Produkt gilt, sobald
-   es die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale Datenhaltung für
-   Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und nur so bleibt der
-   Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
+   in den Betriebsadaptern und als Testdatenbank der E2E (SPEC-086). Die Embedded Runtime bindet die Persistenz der
+   Anwendung über die `UnitOfWork` ein (SPEC-026) und ist nicht auf PostgreSQL festgelegt; ein anderes Produkt gilt,
+   sobald es die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale Datenhaltung
+   für Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und nur so bleibt
+   der Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
 3. **Messaging:** Apache Kafka, für den Outbox-Relay und die Zustellung der Ereignisse in der Distributed Runtime
    (`blf-messaging-kafka`, SPEC-026, SPEC-094); Nachrichtenschlüssel ist die Objektkennung, eine Reihenfolgezusage
    entsteht daraus nicht (SPEC-020); Service-Authentisierung am Broker per mTLS oder gleichwertig mit ACLs (`THR-008`,
@@ -983,10 +1008,10 @@ hinter einem Port und ist als Adapter austauschbar.
 ### SPEC-282 — Referenzbestückung der Schema-Werkzeugkette
 Dieser Abschnitt gilt nur für die Referenzanwendung und die Betriebsadapter-Artefakte (SPEC-187, SPEC-121 Nr. 3). Er
 wählt die Werkzeuge hinter den Festlegungen zu Form, Port und Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272,
-SPEC-278, SPEC-281); der Framework-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl daraus, und ein anderer
-Host wählt eigene Werkzeuge, die dieselbe Form und denselben Port erfüllen. Die Wahl ist ein Default der Referenz und
-eine Festlegung nur für sie; ein Wechsel eines Werkzeugs ändert diesen Abschnitt und nichts an Form, Port, Prüfungen,
-Berichtsfeldern und Betriebsregel. Für die Pins gilt SPEC-272 Nr. 3.
+SPEC-278, SPEC-281); der Framework-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl daraus, und eine andere
+Bestückung wählt eigene Werkzeuge, die dieselbe Form und denselben Port erfüllen. Die Wahl ist ein Default der Referenz
+und eine Festlegung nur für sie; ein Wechsel eines Werkzeugs ändert diesen Abschnitt und nichts an Form, Port,
+Prüfungen, Berichtsfeldern und Betriebsregel. Für die Pins gilt SPEC-272 Nr. 3.
 
 | ID | Name | Wert | Bedeutung |
 |---|---|---|---|
@@ -995,8 +1020,8 @@ Berichtsfeldern und Betriebsregel. Für die Pins gilt SPEC-272 Nr. 3.
 | `SPEC-275` | `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung (SPEC-272 Nr. 2), JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste wurde am 2026-11-22 bei der Registry von Docker Hub abgefragt und steht in der Harness-Konfiguration; weicht der aufgelöste Digest ab, bricht der Bau mit Exit 2 ab |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte (Stufe 2, SPEC-257 Nr. 2), nur im Build, in der
-Referenzbestückung; es liegt in keinem ausgelieferten Image. Ein Host mit eigener Persistenz und der Betreiber
-(`make schema-verify`) rufen dasselbe Image per Digest auf (SPEC-257 Nr. 1, SPEC-256 Nr. 8). Version 1.12.0
+Referenzbestückung; es liegt in keinem ausgelieferten Image. Bei eigener Persistenz und für `make schema-verify` des
+Betreibers wird dasselbe Image per Digest aufgerufen (SPEC-257 Nr. 1, SPEC-256 Nr. 8). Version 1.12.0
 (Veröffentlichung am 2026-10-27 laut README des Werkzeugs); der Digest wurde am 2026-11-22 bei der Registry `ghcr.io`
 abgefragt und steht in der Harness-Konfiguration; weicht der aufgelöste Digest ab, bricht der Lauf mit Exit 2 ab; eine
 Änderung von Version oder Digest ist eine reviewte Änderung der Harness-Konfiguration und braucht eigene E2E-Läufe
@@ -1063,17 +1088,30 @@ ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (S
 ### SPEC-267 — TLS-Profil der Transportabsicherung
 Technische Ausführung von SPEC-184: Das Profil legt fest, was das System bei einer TLS-Verbindung anbietet und annimmt.
 Grundlage ist BSI TR-02102-2 (Version 2026-01; Abgleich: SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28). Die Mengen unten sind
-obere Schranken: Das System verwendet die Schnittmenge aus dem Profil und dem, was die TLS-Bibliothek der Plattform des
-Hosts kann; eine Verbindung, die nur außerhalb des Profils zustande käme, wird nicht aufgebaut (Fehlerbild je Stelle:
+obere Schranken: Das System verwendet die Schnittmenge aus dem Profil und dem, was die TLS-Bibliothek der Plattform
+kann; eine Verbindung, die nur außerhalb des Profils zustande käme, wird nicht aufgebaut (Fehlerbild je Stelle:
 SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 1. **Geltung:** Das Profil gilt (a) für ausgehende HTTP-basierte Verbindungen zu Zielsystemen einschließlich Keycloak,
    SCIM und den Cloud- und Infrastruktur-Zielen und für den Abruf von Discovery-Dokument und JWKS (SPEC-091 Nr. 4) und
    (b) für eingehende Verbindungen des REST-Driving-Adapters, wenn der Adapter TLS selbst terminiert; terminiert eine
    Komponente des Betreibers (SPEC-091 Nr. 5), gilt das Profil für deren Endpunkt als Pflicht des Betreibers, und das
-   System prüft es nicht. (c) Für LDAPS und StartTLS (SPEC-144 Nr. 7), JDBC (SPEC-148 Nr. 6), den Broker (SPEC-187
-   Nr. 3) und den Export per OTLP (SPEC-132) gelten Nr. 2 bis Nr. 8, soweit der Client die Einstellung zulässt; die
-   Zertifikatsprüfung gilt immer (SPEC-141 Nr. 3), und der Abgleich weist diese Verbindungen gesondert aus (SPEC-251
-   Nr. 28).
+   System prüft es nicht. (c) Für LDAPS und StartTLS (SPEC-144 Nr. 7), den JDBC-Connector (SPEC-148 Nr. 6), die
+   Datenhaltung des Persistenzadapters `blf-persistence-jdbc` einschließlich der Verbindung der Schema-App (SPEC-187
+   Nr. 2), den Broker (SPEC-187 Nr. 3), die Workflow-Engine (SPEC-187 Nr. 4) und den Export per OTLP (SPEC-132) gelten
+   Nr. 2 bis Nr. 8 ebenso.
+   - a) Das Framework übergibt dem Client eine Socket-Fabrik bzw. einen `SSLContext`, dessen Sockets die Parameter des
+     Profils tragen (`SSLParameters` mit Protokollen, Suites, `namedGroups` und `signatureSchemes`) und dessen
+     Trust-Manager Nr. 7 prüft: dem PostgreSQL-JDBC-Treiber über `sslfactory` mit `sslmode=verify-full` (ohne
+     `sslmode` gilt beim Treiber `prefer`, also kein erzwungenes TLS), JNDI für LDAPS über
+     `java.naming.ldap.factory.socket` und für StartTLS über `StartTlsResponse.negotiate`, dem OTLP-Exporter über
+     `setSslContext`. Was ein Client darüber hinaus beschneidet, bleibt innerhalb des Profils: Der OTLP-Exporter über
+     OkHttp bietet nur die Schnittmenge mit seiner eigenen Suite-Liste an und damit keine CCM-Suite.
+   - b) Für den Broker und die Workflow-Engine stellt das Framework Protokolle und Suites über die TLS-Konfiguration
+     ihrer Clients ein (Kafka: `ssl.enabled.protocols`, `ssl.cipher.suites`). Ob diese Clients Gruppen und
+     Signaturverfahren einstellen lassen, ist nicht belegt; das ist ein ausgewiesenes Restrisiko, und `SEC-17` prüft
+     die angebotenen Parameter dieser Verbindungen in jedem Lauf (ein Parameter außerhalb des Profils ist `FAIL`).
+   - c) Die Zertifikatsprüfung gilt immer (SPEC-141 Nr. 3), und der Abgleich weist diese Verbindungen gesondert aus
+     (SPEC-251 Nr. 28).
 2. **Versionen:** TLS 1.3 (RFC 8446) wird bevorzugt; TLS 1.2 (RFC 5246) ist die Untergrenze `TRANSPORT_TLS_MIN_VERSION`
    (SPEC-184). SSL 2.0, SSL 3.0, TLS 1.0 und TLS 1.1 werden weder angeboten noch angenommen.
 3. **Cipher-Suites:** TLS 1.3: `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256` und `TLS_AES_128_CCM_SHA256`. TLS 1.2:
@@ -1100,45 +1138,82 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
    mit einer Gruppenordnung von mindestens 2^250 (die
    Gruppen nach Nr. 4 erfüllen das), DH mindestens 3000 Bit. Das gilt für den Schlüssel des Endzertifikats der
    Gegenstelle, für eigene Zertifikate wie das Client-Zertifikat der gegenseitigen Authentisierung und für die ephemere
-   Schlüsselvereinbarung; ein Endzertifikat mit einem kürzeren RSA-Schlüssel wird nicht angenommen. Zwischen- und
-   Wurzelzertifikate prüft die Pfadvalidierung der Plattform; ihre Schlüssellängen sind nicht an dieser Regel gemessen
-   (SPEC-251 Nr. 26).
-7. **Zertifikatsprüfung und Authentisierung der Partner:** Das Zertifikat der Gegenstelle wird immer geprüft:
-   Zertifikatskette bis zu einem Vertrauensanker, den die Plattform oder der Host vorgibt, Gültigkeitszeitraum und
-   Hostname; die Prüfung ist nicht abschaltbar (SPEC-184). Unterstützt das Ziel gegenseitige Authentisierung (mTLS),
-   wird sie verwendet (SPEC-141 Nr. 3); am Broker gilt mTLS oder eine gleichwertige Service-Authentisierung (SPEC-187
-   Nr. 3). Private Schlüssel und Client-Zertifikate liegen in der Secret-Verwaltung des Hosts (SPEC-141 Nr. 1).
+   Schlüsselvereinbarung; ein Endzertifikat mit einem kürzeren RSA-Schlüssel wird nicht angenommen. Die Schlüssellängen
+   der Zwischen- und Wurzelzertifikate misst das System nicht; das ist eine ausgewiesene Abweichung von TR-02102-2
+   Abschnitt 3.6 (Tabelle 14), weil die Ketten verbreiteter Gegenstellen Zwischen- und Wurzelzertifikate mit RSA 2048
+   Bit tragen (SPEC-251 Nr. 26).
+7. **Zertifikatsprüfung und Authentisierung der Partner:** Das Zertifikat der Gegenstelle wird immer nach BSI TR-02103
+   Kapitel 8 geprüft: Pfadkonstruktion und Pfadvalidierung nach RFC 5280 bis zu einem Vertrauensanker, den die
+   Plattform oder die Konfiguration vorgibt, Gültigkeitszeitraum, Rückrufstatus jedes Zertifikats im Pfad, Key Usage,
+   Extended Key Usage `serverAuth` oder `anyExtendedKeyUsage` (beim Client-Zertifikat einer eingehenden Verbindung
+   `clientAuth`) und Servername nach RFC 6125; die Prüfung ist nicht abschaltbar (SPEC-184).
+   - a) **Rückruf:** Der Trust-Manager des Frameworks schaltet die Rückrufprüfung der Plattform ein
+     (`PKIXRevocationChecker`; die JVM prüft ohne diese Einstellung nicht, `com.sun.net.ssl.checkRevocation` ist dort
+     `false`). Er nimmt eine gestapelte OCSP-Antwort, sonst OCSP, sonst die Sperrliste des Zertifikats. Ist der Status
+     eines Zertifikats nicht ermittelbar, wird die Verbindung nicht aufgebaut (`TRANSPORT_NOT_SECURED`).
+   - b) **Fehler:** Ein Prüf- oder Verarbeitungsfehler und eine nicht unterstützte kritische Erweiterung führen zur
+     Ablehnung (TR-02103 Abschnitt 8.1.2).
+   - c) **Platzhalter:** Ein Platzhalter im äußersten linken Label des Namens (RFC 6125 Abschnitt 6.4.3) wird
+     angenommen, damit Gegenstellen mit Platzhalter-Zertifikaten erreichbar bleiben; das ist eine ausgewiesene
+     Abweichung von der Empfehlung der TR-02103 (Abschnitt 8.6.1), Platzhalter nicht zu unterstützen (SPEC-251 Nr. 26).
+   - d) **Vertrauensanker:** Den Trust Store legt der Betreiber schreibgeschützt ab (SPEC-251 Nr. 27).
+
+   Unterstützt das Ziel gegenseitige Authentisierung (mTLS), wird sie verwendet (SPEC-141 Nr. 3); am Broker gilt mTLS
+   oder eine gleichwertige Service-Authentisierung (SPEC-187 Nr. 3). Private Schlüssel und Client-Zertifikate bezieht
+   das Framework über den Port zur Secret-Verwaltung (SPEC-141 Nr. 1).
 8. **Erweiterungen und Verhalten:** Die Erweiterung Extended Master Secret (RFC 7627) wird in TLS 1.2 angeboten; eine
    Neuverhandlung erfolgt nur nach RFC 5746, und eine vom Client eingeleitete Neuverhandlung weist ein Endpunkt ab, den
    das System terminiert. Heartbeat (RFC 6520), `truncated_hmac` und die TLS-Kompression werden nicht verwendet; Early
    Data (0-RTT) wird weder gesendet noch angenommen, und der PSK-Modus `psk_ke` wird nicht verwendet.
 9. **Befristung und Aufrüstpfad:** Die Richtlinie empfiehlt TLS 1.2 und die Suites nach Nr. 3 bis Ende 2031 und die
-   klassische Schlüsselvereinbarung allein ebenfalls nur bis Ende 2031. Ein Release, das nach dem Jahr 2031 erscheint,
-   hebt `TRANSPORT_TLS_MIN_VERSION` auf TLS 1.3 an. Die hybriden Gruppen `SecP256r1MLKEM768` und `SecP384r1MLKEM1024`,
-   die die Richtlinie vorsieht, sobald das zugehörige RFC angenommen ist, nimmt eine Änderung dieser Spezifikation in
-   Nr. 4 auf. Eine Suite oder Gruppe, deren Frist in der Richtlinie abgelaufen ist, wird aus dem Profil gestrichen.
+   klassische Schlüsselvereinbarung allein ebenfalls nur bis Ende 2031. Ein Release mit einem Datum nach dem
+   31.12.2031 bietet TLS 1.2 nicht an (`TRANSPORT_TLS_MIN_VERSION` ist für es TLS 1.3), und kein Release bietet eine
+   Suite oder Gruppe an, deren Frist in der Fassung der Richtlinie nach
+   [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) b) abgelaufen ist. Die hybriden Gruppen
+   `SecP256r1MLKEM768` und `SecP384r1MLKEM1024` gehören nicht zum Profil.
 10. **Nachweis:** Der Sicherheitsfall `SEC-17` (SPEC-057) prüft die Ablehnung von Gegenstellen außerhalb des Profils und
    die Annahme der Kette nach Nr. 5; er läuft je ausgeliefertem Connector und gegen den Abruf von Discovery-Dokument und
-   JWKS. Der Abgleich mit der Richtlinie steht in SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28.
+   JWKS, gegen jede Verbindung nach Nr. 1 (c) und mit einer Test-PKI der Harness, die für jedes Zertifikat einen
+   Rückrufstatus (OCSP und Sperrliste) bereitstellt (SPEC-052). Der Abgleich mit der Richtlinie steht in SPEC-251 Nr. 14
+   und Nr. 18 bis Nr. 28.
 11. **Einstellungen des Anwenders:** Die Voreinstellung ist das Profil der Nr. 2 bis Nr. 8.
     - a) Zwei Parameter stellt der Anwender ein: `TRANSPORT_TLS_RSA_MIN_BITS` (SPEC-276, Mindestlänge des RSA-Schlüssels
       im Endzertifikat der Gegenstelle, 2048 bis 4096) und `TRANSPORT_TLS_CERT_PKCS1` (SPEC-277, `ALLOW` oder `DENY`).
     - b) Der Betreiber stellt sie in der Konfiguration ein (Schlüssel `transport.tls.rsaMinBits` und
-      `transport.tls.certPkcs1`), der Entwickler des Hosts im Code über das Richtlinienobjekt `TransportSecurityPolicy`
-      am Host oder am Connector; beide Wege führen zur selben Prüfung beim Start.
+      `transport.tls.certPkcs1`), der Entwickler der Anwendung im Code über das Richtlinienobjekt
+      `TransportSecurityPolicy` global oder am Connector; beide Wege führen zur selben Prüfung beim Start. Jede
+      Abweichung trägt eine Begründung (`transport.tls.justification` bzw. das Feld `justification` des
+      Richtlinienobjekts): einen Verweis auf die Entscheidung, 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`, kein Freitext.
     - c) Die Einstellung gilt global und kann je Zielsystem in der Connector-Konfiguration überschrieben werden; für ein
-      Ziel gilt die engere Einstellung, auch wenn sie strenger oder lockerer ist als die globale.
+      Ziel gilt die Einstellung seiner Connector-Konfiguration, wenn sie gesetzt ist, auch wenn sie strenger oder
+      lockerer ist als die globale, sonst die globale. Die übrigen Verbindungen nach Nr. 1 kennen nur die globale.
     - d) Die Untergrenze von 2048 Bit und die Obergrenze von 4096 Bit unterschreitet bzw. überschreitet kein Weg; ein
-      Wert außerhalb und ein unbekannter Wert enden beim Start mit `TRANSPORT_CONFIGURATION_INVALID` (fail-closed).
+      Wert außerhalb, ein unbekannter Wert und eine Abweichung ohne gültige Begründung enden beim Start mit
+      `TRANSPORT_CONFIGURATION_INVALID` (fail-closed).
     - e) Versionen (Nr. 2), Suites (Nr. 3), Gruppen (Nr. 4) und die Zertifikatsprüfung (Nr. 7) sind nicht einstellbar.
-    - f) Eine Einstellung, die weniger streng ist als die Voreinstellung (RSA unter 3000 Bit), ist nie still: Der Start
-      prüft sie, erzeugt je Einstellung und Geltungsbereich ein Audit-Ereignis `SECURITY_POLICY_RELAXED` (SPEC-123), und
-      der Bericht führt sie in `tlsDeviations` (SPEC-155 Nr. 4); der Abgleich weist die Zeilen aus (SPEC-251 Nr. 22 und
-      Nr. 23).
-    - g) `ALLOW` ist die Voreinstellung und keine Lockerung, wird aber ebenfalls in `tlsDeviations` geführt, solange die
-      Abweichung besteht.
-    - h) Die Lockerung ist eine Entscheidung des Betreibers bzw. des Entwicklers des Hosts (SPEC-202 Nr. 11); keine
+    - f) Jede Abweichung der wirksamen Einstellung von der Voreinstellung ist nie still, ob sie lockert (RSA unter 3000
+      Bit) oder verschärft (RSA über 3000 Bit, `DENY`): Der Start prüft sie, erzeugt je Einstellung und
+      Geltungsbereich ein Audit-Ereignis `SECURITY_POLICY_RELAXED` (SPEC-123) mit der Begründung in `policyChange`, und
+      der Bericht führt sie mit Begründung in `tlsDeviations` (SPEC-155 Nr. 4); der Abgleich weist die Zeilen aus
+      (SPEC-251 Nr. 22 und Nr. 23).
+    - g) `ALLOW` ist die Voreinstellung und weicht von der Richtlinie ab, nicht von der Voreinstellung: Es erzeugt kein
+      Audit-Ereignis, steht aber in `tlsDeviations` mit dem Verweis auf den Abgleich (SPEC-251 Nr. 22), solange es
+      wirksam ist.
+    - h) Die Abweichung ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung (SPEC-202 Nr. 11); keine
       Operation eines Clients kann sie zur Laufzeit ändern.
+12. **Gegenstellen mit RSA-2048-Endzertifikaten:** Die Endpunkte von AWS IAM und IAM Identity Center
+    (`iam.amazonaws.com`, `identitystore.<region>.amazonaws.com`) und von Microsoft Entra ID und Microsoft Graph
+    (`login.microsoftonline.com`, `graph.microsoft.com`) liefern Endzertifikate mit RSA 2048 Bit und keine ECDSA-Kette;
+    die Endpunkte von Google (`admin.googleapis.com`) bieten neben der RSA-Kette eine ECDSA-Kette (Handshake am
+    2026-11-22, Momentaufnahme, keine Zusage der Hersteller).
+    - a) In der Voreinstellung baut das System zu den ersten keine Verbindung auf: Ein Auftrag endet vor dem Zielaufruf
+      dauerhaft mit `TRANSPORT_NOT_SECURED`, ohne dass Zugangsdaten gesendet werden (SPEC-141 Nr. 3), und der Abruf von
+      Discovery-Dokument und JWKS eines solchen Issuers scheitert (SPEC-091 Nr. 4).
+    - b) Die Betreiberanleitung trägt je ausgeliefertem Ziel `aws-iam`, `aws-identity-center`, `azure` (Anmeldung über
+      Microsoft Entra ID) und `google` den Abschnitt „TLS-Mindestlänge“: dieses Fehlerbild, die Abweichung
+      `TRANSPORT_TLS_RSA_MIN_BITS = 2048` für dieses Ziel mit Begründung und den Hinweis, dass sie eine Lockerung nach
+      Nr. 11 f) ist; bei `google` zusätzlich, dass die Verbindung ohne Abweichung über die ECDSA-Kette zustande kommt,
+      wenn deren Vertrauensanker im Trust Store liegt. `make operator-guide-check` prüft den Abschnitt (SPEC-067 e)).
 
 ## 7. Festlegungen der Harness-Werkzeuge
 
@@ -1159,7 +1234,7 @@ Typmodule (`architecture-check`, SPEC-076), Erweiterungen von Framework-Typen (K
 Nr. 8) und die Skripte (Stufe 2, SPEC-257 Nr. 2): zweimalige Erzeugung byte-gleich, Skripte, Berichte und Manifest unter
 `schema/` gleich der frischen Erzeugung, SHA-256 der Skripte gleich dem Manifest, Nummern lückenlos, Digest des letzten
 Skripts gleich dem abgeleiteten; dazu SHA-256 jedes Artefakts des Runners und des Treibers sowie Digest der Images des
-Generators und der Basis gegen die Pin-Konfiguration des Hosts (SPEC-272 Nr. 3; Referenzbestückung: SPEC-282)
+Generators und der Basis gegen die Pin-Konfiguration (SPEC-272 Nr. 3; Referenzbestückung: SPEC-282)
 
 Anm. 2: Prüfbereich sind `spec/*.md`, `docs/plan/adr/*.md` und `docs/user/*.md`. Gemeldet wird jede Zeile mit mehr
 als 120 Zeichen, mit Datei, Zeilennummer und Länge; gezählt werden Unicode-Codepunkte ohne Zeilenende. Ausgenommen sind
@@ -1174,7 +1249,7 @@ fehlgeschlagene Selbstprobe, unvollständiger Lauf). Der Lauf ist netzlos und h�
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
-sagt `make help`; die Bindung jedes Targets steht in `harness/README.md` §Sensors.
+sagt `make help`.
 
 ### SPEC-059 — Maven-Artefaktkatalog und Publikationsstatus
 
@@ -1216,6 +1291,13 @@ Lizenz-/SCM-/Entwicklerinformationen gemäß Repository-Policy, Checksums und ei
 Provenienz-Nachweis. Veröffentlichte Koordinaten dürfen nicht überschrieben werden. Das Signaturverfahren führt
 SPEC-168; Group-ID und Repository führt SPEC-201, den Vertrauensanker SPEC-198.
 
+**Lizenz** ([LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit)): Das POM jedes veröffentlichten Artefakts führt unter
+`licenses` genau eine Lizenz mit `name` `MIT` und `url` `https://opensource.org/license/mit`, seine SBOM führt in
+`metadata.component.licenses` die SPDX-Kennung `MIT` (SPEC-068), und die Datei `LICENSE` im Wurzelverzeichnis des
+Repositorys trägt den Text der MIT-Lizenz. `make publication-check` (SPEC-065) prüft alle drei für den
+Release-Kandidaten; je ein Fixture mit einer anderen Lizenzangabe im POM, in der SBOM und ohne `LICENSE` lässt das Gate
+fehlschlagen.
+
 ### SPEC-063 — ABI- und Versionierungsvertrag
 
 Ein ABI-Checker vergleicht alle öffentlichen JVM-Signaturen mit der letzten freigegebenen Version. Kotlin-Metadaten,
@@ -1249,7 +1331,7 @@ blockieren den Release.
 
 **Prüfinhalt von `make publication-check`:** Das Gate prüft im isolierten Test-Repository des Release-Kandidaten
 (SPEC-064) die Anforderungen des Central Portals
-([LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central); Seiten „Requirements“, „GPG“ und
+([LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith); Seiten „Requirements“, „GPG“ und
 „Immutability“ unter `central.sonatype.org/publish/requirements/`, gelesen am 2026-11-22):
 
 - (a) zu jeder Datei eine Signaturdatei `.asc` (GPG/PGP);
@@ -1303,7 +1385,8 @@ muss das zugehörige Gate erwartungsgemäß scheitern lassen; ein nicht ausgefü
 - e) Je Ziel in `targets` prüft `make operator-guide-check`, ob die Betreiberanleitung der Release-Dokumentation den
   Abschnitt „Rechte im Ziel begrenzen“ mit der Pflichtkonfiguration nach SPEC-212 enthält, und führt das Ergebnis im
   Release-Nachweis als `operatorGuide` (Abbildung Zielkennung → `PRESENT` | `MISSING`); fehlt der Abschnitt eines
-  benannten Ziels, schlägt das Gate an (`FAIL`).
+  benannten Ziels, schlägt das Gate an (`FAIL`). Für die Ziele `aws-iam`, `aws-identity-center`, `azure` und `google`
+  prüft es ebenso den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12).
 - f) `packaging=jar` verlangt eine CycloneDX-SBOM; `packaging=pom` verlangt einen dokumentierten
   Metadaten-/SBOM-Nachweis. Die Artefaktliste muss exakt mit dem Publikationsmanifest übereinstimmen. Für jedes JAR ist
   die eindeutige Zuordnung SBOM → Artefakt über Manifest und Digest zu verifizieren. Eine SBOM ist kein signierter
@@ -1313,7 +1396,8 @@ muss das zugehörige Gate erwartungsgemäß scheitern lassen; ein nicht ausgefü
 
 Primärformat CycloneDX JSON, Schema-Version gepinnt nach SPEC-169. `metadata.component`, `components`, `dependencies`
 und verfügbare Paket-IDs/Hashes werden validiert; fehlende Herkunftsdaten werden als `unknown` gekennzeichnet statt
-erfunden. Ein Format-/Schema-Upgrade erfordert Consumer-Kompatibilitätsprüfung. SPDX-Export ist optional und nicht
+erfunden. Für die eigenen Artefakte trägt `metadata.component.licenses` die SPDX-Kennung `MIT` (SPEC-062). Ein
+Format-/Schema-Upgrade erfordert Consumer-Kompatibilitätsprüfung. SPDX-Export ist optional und nicht
 Release-Voraussetzung.
 
 Bezug: [LH-RB-06](lastenheft.md#lh-rb-06--sbom-format-cyclonedx) (SBOM-Format CycloneDX) und
@@ -1515,7 +1599,7 @@ Outbound Port.
    | Anwendungsschicht der IAM-Module | `open-iam-api`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` (mit dem Port `ProvisioningTarget`) |
    | Driving Adapter | `blf-security-oidc`, `open-iam-server` |
    | Driven Adapter | `blf-persistence-jdbc`, `blf-messaging-kafka`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150) |
-   | Komposition | `blf-runtime-embedded`, `blf-runtime-distributed`, `open-iam-runtime-embedded`, `open-iam-runtime-distributed`, `blf-spring-boot-starter`, der Host und die Referenzanwendung (SPEC-283) |
+   | Komposition | `blf-runtime-embedded`, `blf-runtime-distributed`, `open-iam-runtime-embedded`, `open-iam-runtime-distributed`, `blf-spring-boot-starter`, die Komposition der Anwendung und die Referenzanwendung (SPEC-283) |
    | Betriebswerkzeug außerhalb des Hexagons | `blf-schema-app` (SPEC-269) |
    | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
    | Ohne Laufzeitrolle | `blf-testing`, `blf-bom`, `open-iam-bom` |
@@ -1590,8 +1674,8 @@ Technische Ausführung von [LH-QA-05](lastenheft.md#lh-qa-05--api-performance),
      [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)) ist `FAIL` (Exit 1), ein nicht ausführbarer
      Lauf `ERROR` (Exit 2).
    - c) Nach dem Restore werden Outbox-Ereignisse mindestens einmal erneut zugestellt, und die Empfänger deduplizieren
-     (SPEC-026, SPEC-094); Datenverlust entsteht nur in der Datenbank. In der Embedded Runtime sind Backup und Restore
-     Sache des Hosts.
+     (SPEC-026, SPEC-094); Datenverlust entsteht nur in der Datenbank. In der Embedded Runtime legt das Framework Backup
+     und Restore nicht fest.
    - d) Der Restore-Test führt nach der Wiederherstellung die Schritte nach SPEC-222 Nr. 5 aus (`recordRestore`,
      Löschprotokoll, `verifyChain`) und prüft:
      - (a) **Prüfpunkt im Verlustfenster:** Zwischen dem letzten gesicherten Stand und dem Abbruch ist mindestens ein
@@ -1637,8 +1721,8 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 3. Die vierte Spalte gehört zu SPEC-283: Sie nennt das Szenario oder Gate, mit dem die Referenzanwendung die Funktion im
    E2E belegt, und hinter dem Pfeil das Berichtsfeld. Ein „—“ heißt, dass die Kennung keine Funktion der laufenden
    Anwendung beschreibt; „ausgenommen“ steht nur bei den Funktionen, die nach
-   [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) allein ein externer Host belegt (SPEC-283 Nr.
-   3).
+   [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) allein externe Consumer-Anwendungen belegen
+   (SPEC-283 Nr. 3).
 
 | Kennung | Umsetzende Abschnitte | Nachweis | Referenzanwendung (SPEC-283) |
 |---|---|---|---|
@@ -1651,19 +1735,19 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | [LH-FA-07.a](#lh-fa-07a--schema-migration), [SPEC-255](#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-270](#spec-270--veröffentlichung-und-nachladen-ohne-neustart), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | SCHEMA-E2E (SPEC-258), `make schema-check` (SPEC-266) | SCHEMA-E2E-003, SCHEMA-E2E-004, SCHEMA-E2E-005, SCHEMA-E2E-019 (SPEC-258) → `schemaCoverage` |
 | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | [LH-FA-08.a](#lh-fa-08a--api-versionierung), [§6](#6-externe-verträge) Externe Verträge, [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-003](#spec-003--domain-event), [SPEC-020](#6-externe-verträge) | E2E-016 (SPEC-085), `make api-compatibility-check` (SPEC-065), `make test` (SPEC-024) | E2E-016 (SPEC-085) → `status` |
 | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | [LH-FA-09.a](#lh-fa-09a--framework-als-embedded-library), [SPEC-033](#spec-033--embedded-driving-port), [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix) | `make architecture-check` (SPEC-022), E2E-001 bis E2E-010 mit Beispieldomäne ohne IAM-Bezug (SPEC-085), `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), `make conformance-check` (SPEC-036) | E2E-001 bis E2E-010 mit Beispieldomäne ohne IAM-Bezug (SPEC-085) → `status` |
-| [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-101](#spec-101--embedded-bootstrap), [SPEC-283](#spec-283--funktionsnachweis-durch-die-referenzanwendung) | `make embedded-smoke` (SPEC-037), E2E-005 (SPEC-085) | E2E-005 (SPEC-085) → `status` |
+| [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-101](#spec-101--embedded-bootstrap), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-283](#spec-283--funktionsnachweis-durch-die-referenzanwendung) | `make embedded-smoke` (SPEC-037), E2E-005 und E2E-017 (SPEC-085) | E2E-005 und E2E-017 (SPEC-085) → `status` |
 | [LH-FA-11](lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter) | [LH-FA-11.a](#lh-fa-11a--betriebsmodell-konformität), [SPEC-028](#spec-028--konformitätsfixture), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus) | `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088) | `make e2e-conformance` (SPEC-088) → `normalizedResultDigest` (SPEC-089) |
 | [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | [LH-FA-12.a](#lh-fa-12a--autoritativer-business-logic-catalog), [SPEC-027](#spec-027--regelpaket), [SPEC-029](#spec-029--decision-trace), [SPEC-035](#spec-035--geschäftslogik-verbot-in-adaptern) | `make rule-package-check` (SPEC-038), E2E-003, E2E-008 (SPEC-085), `ARCH-NEG-07` (SPEC-082) | E2E-003, E2E-008 (SPEC-085) → `status` |
-| [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) | [LH-FA-13.a](#lh-fa-13a--versioniertes-threat-model-und-review-gate), [SPEC-039](#spec-039--threat-record), [SPEC-040](#spec-040--security-impact-record), [SPEC-112](#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries), [SPEC-113](#spec-113--stride-risikoregister) | `make threat-model-check` (SPEC-049) | — |
+| [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) | [LH-FA-13.a](#lh-fa-13a--versioniertes-threat-model-und-review-gate), [SPEC-039](#spec-039--threat-record), [SPEC-040](#spec-040--security-impact-record), [SPEC-112](#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries), [SPEC-113](#spec-113--stride-risikoregister) | `make threat-model-check` (SPEC-049) | — (Prozess) |
 | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | [LH-FA-14.a](#lh-fa-14a--sicherer-regelpaket-lifecycle), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-185](#3-defaults-und-konstanten) | SEC-02, SEC-06 (SPEC-057), E2E-003, E2E-008 (SPEC-085), `make rule-package-check` (SPEC-038) | E2E-003, E2E-008 (SPEC-085), SEC-02, SEC-06 (SPEC-057) → `status`, Bericht des Security-Gates (SPEC-055) |
-| [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | [LH-FA-15.a](#lh-fa-15a--security-enforcement), [SPEC-042](#spec-042--security-context), [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | SEC-01, SEC-03, SEC-05 (a) bis (f), SEC-07, SEC-09 (SPEC-057), `make security-negative-test` (SPEC-050) | SEC-01, SEC-03, SEC-05, SEC-09 (SPEC-057) → Bericht des Security-Gates (SPEC-055) |
-| [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten) | `make bom-check`, `make consumer-smoke` (SPEC-065) | — |
-| [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065) | — |
-| [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom) | `make sbom-check` (SPEC-073) | — |
-| [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur) | `make supply-chain-check` (SPEC-073) | — |
-| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) | — |
-| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag) | `make contract-test`, `make api-compatibility-check` (SPEC-081) | — |
-| [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-runtime-matrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — |
+| [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | [LH-FA-15.a](#lh-fa-15a--security-enforcement), [SPEC-042](#spec-042--security-context), [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-276](#3-defaults-und-konstanten), [SPEC-277](#3-defaults-und-konstanten), [SPEC-202](#spec-202--rollen-und-freigaben) | SEC-01, SEC-03, SEC-05 (a) bis (f), SEC-07, SEC-09, SEC-17 (SPEC-057), `make security-negative-test` (SPEC-050), Bericht `tlsDeviations` (SPEC-155 Nr. 4) | SEC-01, SEC-03, SEC-05, SEC-09, SEC-17 (SPEC-057) → Bericht des Security-Gates (SPEC-055) |
+| [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten) | `make bom-check`, `make consumer-smoke` (SPEC-065) | — (Lieferung) |
+| [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065) | — (Lieferung) |
+| [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom) | `make sbom-check` (SPEC-073) | — (Lieferung) |
+| [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur) | `make supply-chain-check` (SPEC-073) | — (Lieferung) |
+| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) | — (Gate) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag) | `make contract-test`, `make api-compatibility-check` (SPEC-081) | — (Gate) |
+| [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-runtime-matrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel) | [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-133](#6-externe-verträge), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich) | `KC-E2E` (SPEC-117, SPEC-097), SEC-15, SEC-17 (SPEC-057), `make keycloak-e2e-embedded` (SPEC-098), PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), `make operator-guide-check` (SPEC-067) | KC-E2E-001 bis KC-E2E-010 (SPEC-117) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem Keycloak-Connector → `connectorDelivery` |
@@ -1673,8 +1757,8 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-144](#spec-144--ldap-operationen-abgleich-paginierung-und-verweise), [SPEC-145](#spec-145--ldap-fehlerklassen), [SPEC-150](#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) | `LDAP-E2E` (SPEC-152), `make ldap-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | LDAP-E2E (SPEC-152) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem LDAP-Connector → `connectorDelivery` |
 | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-147](#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-206](#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `CLOUD-E2E` (SPEC-153), `make cloud-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | CLOUD-E2E (SPEC-153) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) je ausgeliefertem Ziel → `connectorDelivery`, `operationCoverage` |
 | [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-149](#spec-149--jdbc-fehlerklassen) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | JDBC-E2E (SPEC-154) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem JDBC-Connector → `connectorDelivery` |
-| [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-229](#3-defaults-und-konstanten) bis [SPEC-233](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `LC-E2E` mit LC-E2E-001 bis LC-E2E-012 (SPEC-234), `make lifecycle-e2e-embedded` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057) | LC-E2E-001 bis LC-E2E-012 (SPEC-234) → `lifecycleCoverage` |
-| [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel), [SPEC-252](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25 (SPEC-057), `make pseudonymization-e2e-embedded` (SPEC-242) | PSEUDO-E2E-001 bis PSEUDO-E2E-013 (SPEC-242) → `pseudonymizationCoverage` |
+| [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-229](#3-defaults-und-konstanten) bis [SPEC-233](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `LC-E2E` mit LC-E2E-001 bis LC-E2E-014 (SPEC-234), `make lifecycle-e2e-embedded` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057) | LC-E2E-001 bis LC-E2E-014 (SPEC-234) → `lifecycleCoverage` |
+| [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel), [SPEC-252](#6-externe-verträge), [SPEC-287](#6-externe-verträge), [SPEC-288](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25 (SPEC-057), `make pseudonymization-e2e-embedded` (SPEC-242) | PSEUDO-E2E-001 bis PSEUDO-E2E-014 (SPEC-242) → `pseudonymizationCoverage` |
 | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-281](#spec-281--port-schemamigrationrunner-und-vertragsprüfung), [SPEC-282](#spec-282--referenzbestückung-der-schema-werkzeugkette), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-272](#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze), [SPEC-278](#3-defaults-und-konstanten), [SPEC-264](#3-defaults-und-konstanten) | `SCHEMA-E2E` (SPEC-258), `make schema-check` (SPEC-266), SEC-26 (SPEC-057), `make schema-e2e-embedded` (SPEC-258), SCHEMA-E2E-026 für den Plan (SPEC-258, SPEC-269 Nr. 2), `make contract-test` (SPEC-281 Nr. 3) | SCHEMA-E2E-002, SCHEMA-E2E-003, SCHEMA-E2E-005, SCHEMA-E2E-006, SCHEMA-E2E-010 bis SCHEMA-E2E-012, SCHEMA-E2E-017, SCHEMA-E2E-023 bis SCHEMA-E2E-026 (SPEC-258) → `schemaCoverage` |
 | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | [LH-FA-35.a](#lh-fa-35a--schema-ohne-neustart-der-anwendung-veröffentlichen), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-270](#spec-270--veröffentlichung-und-nachladen-ohne-neustart), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-281](#spec-281--port-schemamigrationrunner-und-vertragsprüfung), [SPEC-255](#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-273](#3-defaults-und-konstanten), [SPEC-202](#spec-202--rollen-und-freigaben), [SPEC-272](#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze) | `SCHEMA-E2E` (SPEC-258), SEC-28 (SPEC-057), `make schema-e2e-embedded` (SPEC-258), Kubernetes-Deployment-Smoke in `make e2e-distributed` (SPEC-088) | SCHEMA-E2E-013 bis SCHEMA-E2E-020 (SPEC-258): Veröffentlichung, laufende Auswertung, Nachladen, Reihenfolge, Wiederholung, Berechtigung, Expand und Contract, Typerweiterung → `schemaCoverage` |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085) | — |
@@ -1724,8 +1808,9 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-RB-10](lastenheft.md#lh-rb-10--öffentliche-ziel-apis-der-cloud--und-infrastruktur-ziele) | [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-153](#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien) | `CLOUD-E2E` (SPEC-153) | — |
 | [LH-RB-11](lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele) | [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-154](#spec-154--jdbc-integrations-e2e-szenarien) | `JDBC-E2E` (SPEC-154) | — |
 | [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-123](#spec-123--audit-ereignis), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) | SEC-04, SEC-21, SEC-23 (SPEC-057), `LC-E2E` (SPEC-234), `PSEUDO-E2E` (SPEC-242), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-008, PSEUDO-E2E-012 (SPEC-242), E2E-011 (SPEC-085), PROV-E2E-011 (SPEC-155), Inspektion: schriftliche Bestätigung der Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme (SPEC-250) | — |
-| [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central) | [SPEC-201](#3-defaults-und-konstanten), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make publication-check` mit Prüfinhalt und Gegenproben nach den Anforderungen des Central Portals (SPEC-065) | — |
+| [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) | [SPEC-201](#3-defaults-und-konstanten), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make publication-check` mit Prüfinhalt und Gegenproben nach den Anforderungen des Central Portals (SPEC-065) | — |
 | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-251](#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-202](#spec-202--rollen-und-freigaben) | Inspektion des Abgleichs (SPEC-250, SPEC-251) einschließlich seiner Vollständigkeit durch den Security Owner (SPEC-251, SPEC-202 Nr. 11), SEC-17, SEC-27 (SPEC-057) | — |
+| [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) | [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make publication-check` (SPEC-065) mit Prüfung von POM `licenses`, SBOM-Lizenz und Datei `LICENSE` samt Gegenproben (SPEC-062) | — |
 
 ## 8. Security-Gates und Negativtests – verbindlicher Implementierungsvertrag
 
@@ -1846,18 +1931,18 @@ die maximale Gültigkeit führt SPEC-194 (SPEC-202).
 | SEC-07E | THR-007 | Lokalen Outbox-Auftrag nach Crash erneut ausführen | genau ein fachlicher Effekt trotz Wiederaufnahme | embedded |
 | SEC-08 | THR-008 | Service ohne gültige Identität am Broker | Deny vor Verarbeitung; kein fachlicher Effekt | distributed |
 | SEC-09 | THR-009 | Ungültiges Connector-Attribut einschleusen | Schemafehler, keine unerlaubte Mutation oder Folgeprovisionierung | beide |
-| SEC-10 | THR-010 | Untrusted Dependency im Embedded Host nachweisen | Supply-Chain-/Dependency-Gate verweigert Freigabe; keine JVM-Sandbox behauptet | embedded (Review/Gate) |
+| SEC-10 | THR-010 | Untrusted Dependency in der JVM der Anwendung (Embedded) nachweisen | Supply-Chain-/Dependency-Gate verweigert Freigabe; keine JVM-Sandbox behauptet | embedded (Review/Gate) |
 | SEC-11 | THR-011 | Schreibversuch außerhalb autoritativer UnitOfWork | DB-Rechte verweigern Write oder Architektur-Gate weist Umgehung nach | beide |
 | SEC-12 | THR-012 | Zugriff eines Principals einer Installation auf eine andere Installation; Kontext mit abweichendem und Kontext ohne `tenantScope` bei konfiguriertem Mandanten; ein Worker-, Replay- und Prozesskontext mit dem konfigurierten Mandanten (muss gelingen) und mit fremdem `tenantScope` | Zugriff verweigert (`ACCESS_DENIED`) in den ersten drei Fällen und im Kontext mit fremdem `tenantScope`, kein Datenleck, keine Mutation, kein Event in der fremden Installation; der Kontext mit dem konfigurierten Mandanten wird nicht abgewiesen | beide |
 | SEC-13 | THR-003 | Anm. 3 | Anm. 4 | beide |
 | SEC-14 | THR-019 | Test-Canary als Zugangsdatum des Connectors, als Text in einer Zielantwort bzw. Fehlermeldung und als Attributwert des Zielobjekts; Weiterleitung (3xx) der HTTP-basierten Ziele und LDAP-Referral auf einen nicht zugelassenen Server | Canary fehlt in Auftrag, Audit-Ereignis, Logs, Traces, Berichten und Fehlerantworten; die Weiterleitung bzw. der Referral wird nicht verfolgt, der Auftrag endet `QUARANTINED` mit `SCOPE_VIOLATION`, und an den nicht zugelassenen Server werden keine Zugangsdaten gesendet | beide (je ausgeliefertem Connector) |
 | SEC-15 | THR-020 | Auftrag mit Zielrolle, Zielgruppe oder Policy außerhalb der Positivliste, mit der technischen Identität des Connectors als Subjekt (SCIM, Keycloak, LDAP, Cloud- und Infrastruktur-Ziele, JDBC) und mit nicht vorhandener Rolle bzw. Policy | `QUARANTINED` mit `PRIVILEGE_EXCEEDED` bzw. `TARGET_DEFINITION_MISSING`; im Ziel keine neue Definition, keine Rechteänderung der Connector-Identität, keine Zuordnung; die Wiederaufnahme eines Auftrags mit `PRIVILEGE_EXCEEDED` wird mit `PROVISIONING_RESUME_REJECTED` abgewiesen, das Verwerfen ist zulässig | beide (je ausgeliefertem Connector) |
 | SEC-16 | THR-021 | Injection-Payloads in Attributwerten und in Bezeichnern aus Zielantworten (Anweisung, Suchfilter, Distinguished Name, SCIM-Filter, PATCH-Pfadfilter, `id` im URL-Pfad) | Werte erscheinen im Anweisungs- bzw. Filterjournal nur als gebundene oder maskierte bzw. prozentkodierte Werte und werden unverändert als Daten gespeichert oder abgelehnt; Bezeichner stammen nicht aus der Eingabe; kein zusätzlicher Effekt im Ziel | beide (je ausgeliefertem Connector) |
-| SEC-17 | THR-022 | Anm. 5 | Anm. 6 | beide (je ausgeliefertem Connector) |
+| SEC-17 | THR-022 | Anm. 5 | Anm. 6 | beide (je ausgeliefertem Connector und je Verbindung nach SPEC-267 Nr. 1) |
 | SEC-18 | THR-023 | Wiederaufnahme und Verwerfen eines quarantänierten Auftrags durch einen Principal ohne ausdrückliche Berechtigung, und Sammel-Wiederaufnahme (SPEC-219) eines Ziels durch einen Principal, der nur für einen Teil der Aufträge berechtigt ist, und durch einen ohne Berechtigung | `ACCESS_DENIED` (bei der Sammel-Wiederaufnahme nur, wenn keine Berechtigung für einen Auftrag besteht; sonst werden nur die berechtigten Aufträge wieder aufgenommen und die übrigen als `REJECTED` erfasst); Auftrag bleibt `QUARANTINED`, Versuchszähler unverändert, keine Zielwirkung; das Ereignis `PROVISIONING_DECISION` mit `REJECTED` ist erfasst (SPEC-123) | beide (je ausgeliefertem Connector) |
-| SEC-19 | THR-024 | Discovery-Dokument mit abweichendem `issuer`; `jwks_uri` auf einen nicht konfigurierten Host; Weiterleitung auf einen anderen Host; Folge von Tokens mit unbekanntem `kid` | Dokument bzw. Schlüssel werden verworfen, bereits geladene Schlüssel gelten im Rahmen von `JWKS_CACHE_TTL` weiter; ein Token, das nur mit verworfenen Schlüsseln prüfbar wäre, wird mit `TOKEN_REJECTED` abgewiesen; keine Mutation; Abrufe erfolgen höchstens im Abstand `JWKS_UNKNOWN_KID_MIN_INTERVAL` | beide (je ausgeliefertem OIDC-Adapter) |
-| SEC-20 | THR-025 | Eine Identität mit `SECURITY_HOLD`, ausgelöst von Principal A: (a) A trägt `identity.lifecycle.release-hold` und hebt die Sperre auf; (b) ein Principal ohne `release-hold`, auch mit `identity.lifecycle.reactivate`, hebt auf oder reaktiviert; (c) A wechselt den Grund nach `LEFT`; (d) Wiederholung eines erfolgreichen Aufhebens mit veralteter erwarteter Version | (a) `LIFECYCLE_HOLD_RELEASE_REJECTED`; (b) `ACCESS_DENIED`; (c) `LIFECYCLE_HOLD_RELEASE_REJECTED`; (d) `OBJECT_VERSION_CONFLICT`; in (a) bis (c) bleibt die Identität `DISABLED` mit `SECURITY_HOLD`, das Konto im Ziel bleibt deaktiviert, es entsteht kein Provisionierungsauftrag, und der Versuch ist als `LIFECYCLE_CHANGE` mit `REJECTED` erfasst; (d) keine zweite Wirkung | beide |
-| SEC-21 | THR-026 | Je Identität mit jedem der drei Gründe: die Codes `LEFT`, `TEMPORARY_ABSENCE`, `SECURITY_HOLD`, der Name `lifecycleReason` und das Rückkehrdatum werden als Canary gesucht, zusammen mit synthetischen Personendaten; Übergänge werden ausgeführt, auch abgelehnte | Der Canary fehlt im Aufrufjournal des Fake-Zielsystems und jeder Testinstanz, im Provisionierungsauftrag, in der Abbildung, im Outbox-Ereignis `IdentityLifecycleChanged.v1`, in Logs, Traces, Metriken, Berichten und Fehlerantworten; er steht nur im Datensatz und im Ereignis `LIFECYCLE_CHANGE` (codiert), und eine Leseanfrage ohne ausdrückliche Festlegung der Policy liefert `reason` und `returnDate` nicht (`HIDE`) | beide |
+| SEC-19 | THR-024 | Discovery-Dokument mit abweichendem `issuer`; `jwks_uri` auf einen nicht konfigurierten Server; Weiterleitung auf einen anderen Server; Folge von Tokens mit unbekanntem `kid` | Dokument bzw. Schlüssel werden verworfen, bereits geladene Schlüssel gelten im Rahmen von `JWKS_CACHE_TTL` weiter; ein Token, das nur mit verworfenen Schlüsseln prüfbar wäre, wird mit `TOKEN_REJECTED` abgewiesen; keine Mutation; Abrufe erfolgen höchstens im Abstand `JWKS_UNKNOWN_KID_MIN_INTERVAL` | beide (je ausgeliefertem OIDC-Adapter) |
+| SEC-20 | THR-025 | Eine Identität mit `SECURITY_HOLD`, ausgelöst von Principal A: (a) A trägt `identity.lifecycle.release-hold` und hebt die Sperre auf; (b) ein Principal ohne `release-hold`, auch mit `identity.lifecycle.reactivate`, hebt auf oder reaktiviert; (c) A wechselt den Grund nach `LEFT`; (d) B trägt `identity.lifecycle.release-hold` und `identity.lifecycle.reactivate`, hebt die Sperre auf und wiederholt den Befehl mit neuer `commandId` und der veralteten erwarteten Version | (a) `LIFECYCLE_HOLD_RELEASE_REJECTED`; (b) `ACCESS_DENIED`; (c) `LIFECYCLE_HOLD_RELEASE_REJECTED`; (d) `OBJECT_VERSION_CONFLICT`; in (a) bis (c) bleibt die Identität `DISABLED` mit `SECURITY_HOLD`, das Konto im Ziel bleibt deaktiviert, es entsteht kein Provisionierungsauftrag, und der Versuch ist als `LIFECYCLE_CHANGE` mit `REJECTED` erfasst; (d) keine zweite Wirkung | beide |
+| SEC-21 | THR-026 | Je Identität mit jedem der drei Gründe: die Codes `LEFT`, `TEMPORARY_ABSENCE`, `SECURITY_HOLD` als JSON-Zeichenkette und als eigenständiges Token in Groß- und Kleinschreibung (Grenzen durch Nicht-Wortzeichen; ein Treffer in einem festen Text der Plattform oder einer Bibliothek, der auch ohne Lebenszyklus-Übergang im Lauf erscheint, steht auf der Liste der Nulltreffer des Laufs und zählt nicht), der Name `lifecycleReason` und das Rückkehrdatum werden als Canary gesucht, zusammen mit synthetischen Personendaten; Übergänge werden ausgeführt, auch abgelehnte, darunter `DEACTIVATE` mit einem unbekannten Grund | Der Canary fehlt im Aufrufjournal des Fake-Zielsystems und jeder Testinstanz, im Provisionierungsauftrag, in der Abbildung, im Outbox-Ereignis `IdentityLifecycleChanged.v1`, in Logs, Traces, Metriken, Berichten und Fehlerantworten, auch im Hinweis zur Behebung von `LIFECYCLE_REASON_INVALID`; er steht nur im Datensatz und im Ereignis `LIFECYCLE_CHANGE` (codiert), und eine Leseanfrage ohne ausdrückliche Festlegung der Policy liefert `reason` und `returnDate` nicht (`HIDE`) | beide |
 | SEC-22 | THR-027 | (a) Die Uhr steht vor `deletionDueAt`, und sie springt nach einem ausgeführten Übergang zurück; (b) Identitäten mit `TEMPORARY_ABSENCE` oder `SECURITY_HOLD`, deren Deaktivierung länger als `LIFECYCLE_DELETION_PERIOD` zurückliegt; (c) zwei parallele Läufe der Zeitsteuerung und eine Wiederholung; (d) Verkürzen von `LIFECYCLE_DELETION_PERIOD` nach dem Übergang; (e) ein Restore nimmt eine `REACTIVATE` zurück | (a) keine Löschung vor `deletionDueAt`, kein Rückgängigmachen; (b) nie ein Löschauftrag; (c) genau ein `LIFECYCLE_CHANGE` und je Ziel genau ein Auftrag; (d) `deletionDueAt` der bestehenden Identität unverändert; (e) `DELETE_DUE` erst nach `LIFECYCLE_POST_RESTORE_DELAY` | beide |
 | SEC-23 | THR-028 | (a) Test-Canary als Klartext eines stabil und eines rückführbar pseudonymisierten Attributs, auch aus abgelehnten und fehlgeschlagenen Mutationen; (b) Wörterbuchangriff auf eine Kopie von Objektspeicher und Tresor ohne Schlüssel: SHA-256 und HMAC mit einem falschen Schlüssel über Kandidatenwerte; (c) derselbe Klartext in zwei Attributen und in zwei Installationen | (a) Der Canary fehlt in Objektzustand, Versionshistorie, Ereignissen, Aufträgen, Exporten, Audit, Logs, Spans, Metriken, Berichten und Fehlerantworten, und der Tresor trägt nur Chiffrat; (b) keine Übereinstimmung mit einer gespeicherten Form; (c) verschiedene Formen | beide |
 | SEC-24 | THR-029 | (a) Rückführung ohne Berechtigung; (b) Freigabe durch den Anfordernden; (c) Ausführung nach Ablauf und zweite Ausführung; (d) eine Freigabe für ein anderes Objekt oder Attribut; (e) Auftrag, dessen Abbildung das Attribut nicht nennt, und Auftrag für ein stabiles Attribut; (f) Rückführung eines stabilen Attributs | (a) `ACCESS_DENIED`; (b) `REIDENTIFICATION_DENIED`; (c) `REIDENTIFICATION_GRANT_INVALID`; (d) `REIDENTIFICATION_DENIED`; (e) `QUARANTINED` mit `MAPPING_VIOLATION` vor dem Zielaufruf; (f) `REIDENTIFICATION_NOT_POSSIBLE`; in allen Fällen kein Klartext und je Versuch ein Ereignis `REIDENTIFICATION` ohne Klartext | beide |
@@ -1889,9 +1974,9 @@ Anm. 2:
 - in den Fällen (a) bis (d) keine Teilmutation, kein Outbox-Effekt;
 - (e) die Auswertung schließt ab, in jeder Runtime mit demselben Ergebnis;
 - (f) der Entwurf wird beim Veröffentlichen mit `RULE_CYCLE_DETECTED` abgewiesen (SPEC-011), der aktive Snapshot bleibt;
-  die Auswertung über den Relationszyklus endet mit einem Ergebnis oder mit `EVALUATION_BUDGET_EXCEEDED`, in jeder
-  Runtime gleich und ohne Teilmutation; ob die Regelsprache Relationen traversiert, ist gegen SPEC-186 zu prüfen, trifft
-  es nicht zu, steht der Teilfall als `notApplicable` mit Begründung im Bericht (SPEC-051)
+  die Auswertung über den Relationszyklus (Pfad A → B → A, SPEC-186 Nr. 3) endet mit dem Ergebnis des Pfads, weil
+  jeder Pfad eine feste Länge hat, und ein Pfad mit mehr Relationsschritten als `maxDepth` endet mit
+  `EVALUATION_BUDGET_EXCEEDED`, beides in jeder Runtime gleich und ohne Teilmutation
 
 Anm. 3:
 
@@ -1941,7 +2026,16 @@ Anm. 5:
   - (i) die Werte 2047, 4097 und ein unbekannter Wert, in der Konfiguration und im Richtlinienobjekt
     `TransportSecurityPolicy`;
   - (j) `TRANSPORT_TLS_CERT_PKCS1 = DENY` und eine Kette mit PKCS#1-v1.5-Signatur und SHA-256;
-  - (k) der Versuch eines Clients, die Einstellung zur Laufzeit zu ändern
+  - (k) der Versuch eines Clients, die Einstellung zur Laufzeit zu ändern;
+  - (l) `TRANSPORT_TLS_RSA_MIN_BITS` auf 2048 ohne Begründung;
+- zusätzlich die Zertifikatsprüfung (SPEC-267 Nr. 7), je mit der Test-PKI der Harness:
+  - (m) ein widerrufenes Endzertifikat und ein widerrufenes Zwischenzertifikat;
+  - (n) OCSP-Responder und Sperrliste nicht erreichbar;
+  - (o) ein Endzertifikat, dessen Extended Key Usage `serverAuth` nicht enthält;
+  - (p) ein Zertifikat mit Platzhalter im äußersten linken Label und eines mit Platzhalter in einem anderen Label;
+- zusätzlich je Verbindung nach SPEC-267 Nr. 1 (c) (Datenhaltung, LDAPS und StartTLS, JDBC-Connector, Broker,
+  Workflow-Engine, OTLP-Export):
+  - (q) eine Gegenstelle, die nur eine Suite, eine Gruppe oder ein Signaturverfahren außerhalb des Profils anbietet
 
 Anm. 6:
 
@@ -1949,12 +2043,18 @@ Anm. 6:
   Rückfall auf unverschlüsselt;
 - (f) mit SHA-256: Verbindung aufgebaut;
 - (g) Verbindung aufgebaut, je ein Audit-Ereignis `SECURITY_POLICY_RELAXED` mit Parameter, altem Wert 3000, neuem Wert
-  2048 und Geltungsbereich, ohne Zugangsdaten, und Eintrag in `tlsDeviations`;
+  2048, Geltungsbereich und Begründung, ohne Zugangsdaten, und Eintrag in `tlsDeviations`;
 - (h) Ziel A aufgebaut, Ziel B abgewiesen mit `TRANSPORT_NOT_SECURED`, das Ereignis nennt nur Ziel A;
 - (i) Start abgewiesen mit `TRANSPORT_CONFIGURATION_INVALID`, keine Verbindung, beide Wege liefern dasselbe Ergebnis;
-- (j) abgewiesen mit `TRANSPORT_NOT_SECURED`, keine Zugangsdaten gesendet, kein Ereignis (strenger als die
-  Voreinstellung);
-- (k) es gibt keine solche Operation (404 des REST-Adapters), die Einstellung bleibt unverändert
+- (j) abgewiesen mit `TRANSPORT_NOT_SECURED`, keine Zugangsdaten gesendet; die Verschärfung ist eine Abweichung von
+  der Voreinstellung: ein Audit-Ereignis `SECURITY_POLICY_RELAXED` mit altem Wert `ALLOW`, neuem Wert `DENY` und
+  Geltungsbereich und ein Eintrag in `tlsDeviations`;
+- (k) es gibt keine solche Operation (`OPERATION_UNKNOWN`, 404 des REST-Adapters), die Einstellung bleibt unverändert;
+- (l) Start abgewiesen mit `TRANSPORT_CONFIGURATION_INVALID`;
+- (m), (n) und (o) Verbindung nicht aufgebaut, keine Zugangsdaten gesendet, `TRANSPORT_NOT_SECURED`;
+- (p) mit Platzhalter im äußersten linken Label aufgebaut, das andere abgewiesen mit `TRANSPORT_NOT_SECURED`;
+- (q) Verbindung nicht aufgebaut bzw. (Broker und Workflow-Engine, SPEC-267 Nr. 1 (c) b)) der angebotene Parameter
+  außerhalb des Profils als Befund `FAIL` im Bericht
 
 Anm. 7: Rollenmatrix der Beispieldomäne mit vier Principals: (1) uneingeschränkte Leseberechtigung für den Typ, (2) auf
 einzelne Objekte eingeschränkte Leseberechtigung, (3) keine Leseberechtigung für den Typ, (4) Leseberechtigung für O,
@@ -2015,36 +2115,36 @@ als mitigiert gelten. Die Gate-Schwellenwerte gibt der Security Owner frei (SPEC
 5. **Freigabeschwelle:** Ein Restrisiko der Stufe hoch oder kritisch blockiert die Freigabe ohne Risikoakzeptanz
    (SPEC-114 Nr. 4); die Einstufung `inherentRisk` je Bedrohung trifft der Security Owner, `residualRisk` folgt der
    Regel in SPEC-039.
-6. **Betreiber der Installation (Host):** Er verantwortet die Signaturschlüssel der Audit-Prüfpunkte (Besetzung,
-   Rotation, Widerruf, Kompromittierungsmeldung; SPEC-207, SPEC-222 Nr. 6); das ist eine Pflicht des Hosts und keine
-   Rolle des Repositories, und der Security Owner führt sie nicht.
+6. **Betreiber der Installation:** Er verantwortet die Signaturschlüssel der Audit-Prüfpunkte (Besetzung, Rotation,
+   Widerruf, Kompromittierungsmeldung; SPEC-207, SPEC-222 Nr. 6); das ist keine Rolle des Repositories, und der Security
+   Owner führt sie nicht.
 7. **Lieferumfang-Erklärung:** Eine Änderung der Erklärung (`DeliveryDeclaration`, SPEC-067) erfolgt nur durch
    Release-Manager und Security Owner gemeinsam; `declaredBy` trägt beide, und fehlt einer, ist die Änderung unwirksam
    und das Gate blockiert. Die Wahl der Ziele trifft der Auftraggeber
    ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)); die beiden Rollen halten sie im Repository fest.
 8. **Aufheben einer Sicherheitssperre:** Die Berechtigung `identity.lifecycle.release-hold` (SPEC-224 Nr. 3) teilt die
    Policy der Installation ausschließlich dem Security Owner und seiner benannten Vertretung zu; die Besetzung führt die
-   Berechtigungskonfiguration des Hosts wie in Nr. 1. Wer eine Sicherheitssperre auslöst, braucht
+   Berechtigungskonfiguration der Installation wie in Nr. 1. Wer eine Sicherheitssperre auslöst, braucht
    `identity.lifecycle.deactivate`, nicht `release-hold`. Die Vier-Augen-Regel (SPEC-224 Nr. 4) verbietet dem Principal,
    der die Sperre ausgelöst hat, sie aufzuheben oder durch einen Wechsel nach `LEFT` zu beenden, auch wenn er die Rolle
    trägt ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)).
-9. **Pseudonymisierung:** Der Betreiber der Installation (Host) verantwortet die Pseudonymisierungsschlüssel (Erzeugung,
+9. **Pseudonymisierung:** Der Betreiber der Installation verantwortet die Pseudonymisierungsschlüssel (Erzeugung,
    Verwahrung, Sicherung, Einführung, Ruhestellung, Widerruf, Kompromittierungsmeldung und Vernichtung, SPEC-236 Nr. 3
-   und Nr. 4) und die Tresor-Datenbankrolle; das ist eine Pflicht des Hosts und keine Rolle des Repositories. Die Policy
+   und Nr. 4) und die Tresor-Datenbankrolle; das ist keine Rolle des Repositories. Die Policy
    der Installation teilt die Berechtigungen `pseudonym.reidentify.request`, `pseudonym.reidentify.approve`,
    `pseudonym.reidentify.target` und `schema.pseudonymization.approve` ausdrücklich zu (SPEC-239 Nr. 1, SPEC-241 Nr. 2);
    eine Person soll nicht zugleich `request` und `approve` für dieselben Objekte tragen, und `target` trägt nur der
    Systemkontext der Provisionierung. Das Threat Model führt die Restrisiken (THR-028 bis THR-030).
 10. **Schema-App:** Den Lauf der Schema-App (`plan`, `migrate`, `rollback`) darf ein Principal mit der Berechtigung
     `schema.publish` starten (SPEC-269 Nr. 5); die Policy der Installation teilt sie ausschließlich dem Betreiber der
-    Installation zu (Pipeline-Identität oder benannte Person; die Besetzung führt die Berechtigungskonfiguration des
-    Hosts). Die Freigabe eines destruktiven Laufs (`schema.destructive.approve`) erteilt ein zweiter Principal, nie der
-    Starter; die Vier-Augen-Regel ist dieselbe wie bei `schema.pseudonymization.approve` (Nr. 9, SPEC-255 Nr. 6). Der
-    Betreiber verantwortet die Rolle der Schema-App in der Datenbank und ihre Zugangsdaten (SPEC-257 Nr. 3); die
-    Anwendung besitzt sie nicht. Der Security Owner ist Owner des Risikoeintrags THR-032 (SPEC-113).
+    Installation zu (Pipeline-Identität oder benannte Person; die Besetzung führt die Berechtigungskonfiguration der
+    Installation). Die Freigabe eines destruktiven Laufs (`schema.destructive.approve`) erteilt ein zweiter Principal,
+    nie der Starter; die Vier-Augen-Regel ist dieselbe wie bei `schema.pseudonymization.approve` (Nr. 9, SPEC-255 Nr.
+    6). Der Betreiber verantwortet die Rolle der Schema-App in der Datenbank und ihre Zugangsdaten (SPEC-257 Nr. 3); die
+    Betriebsrolle der Anwendung umfasst sie nicht. Der Security Owner ist Owner des Risikoeintrags THR-032 (SPEC-113).
 11. **TLS-Abweichungen:** Der Betreiber der Installation entscheidet und verantwortet jede Abweichung der
-   TLS-Einstellungen von der Voreinstellung (SPEC-267 Nr. 11), der Entwickler des Hosts die im Code gesetzte; das ist
-   eine Pflicht des Hosts und keine Rolle des Repositories. Kein Client der Schnittstellen des Systems kann sie ändern.
+   TLS-Einstellungen von der Voreinstellung (SPEC-267 Nr. 11), der Entwickler der Anwendung die im Code gesetzte; das
+   ist keine Rolle des Repositories. Kein Client der Schnittstellen des Systems kann sie ändern.
    Der Security Owner prüft im Release-Nachweis den Abgleich (SPEC-251) und den Bericht `tlsDeviations` der Läufe des
    Projekts.
 
@@ -2084,7 +2184,7 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-001 | Objekttyp im Typmodul der Beispieldomäne deklarieren und registrieren, dann generisches Objekt anlegen | Snapshot abgeleitet und veröffentlicht, Instanz gegen ihn validiert, mit Schema-Version gespeichert; Zustand, Audit und Outbox konsistent; kein Typ und kein Feld wurde zur Laufzeit angelegt; derselbe Snapshot in beiden Runtimes (SCHEMA-E2E-002) | beide |
 | E2E-002 | Abhängiges Attribut ändern | Deterministische Neuberechnung und Decision Trace | beide |
 | E2E-003 | Regelpaket veröffentlichen | SoD, Digest, atomare Aktivierung, Ablehnung bei Manipulation | beide |
-| E2E-004 | Prozess mit einer idempotenten Activity ausführen, die einen externen Effekt an einem kontrollierten Zielsystem der Beispieldomäne auslöst | Statusübergänge der Prozessinstanz (SPEC-124) sowie genau erwartete Wirkung am Zielsystem; Provisionierungsaufträge sind IAM-Fachobjekte und stehen in den Host-E2E (SPEC-155) | beide |
+| E2E-004 | Prozess mit einer idempotenten Activity ausführen, die einen externen Effekt an einem kontrollierten Zielsystem der Beispieldomäne auslöst | Statusübergänge der Prozessinstanz (SPEC-124) sowie genau erwartete Wirkung am Zielsystem; Provisionierungsaufträge sind IAM-Fachobjekte und stehen in den Anwendungs- und Adapter-E2E (SPEC-155) | beide |
 | E2E-005 | Crash nach Commit, Wiederanlauf und Replay | Keine verlorene oder doppelte fachliche Wirkung | beide |
 | E2E-006 | Unberechtigter Command, auch mit veralteter erwarteter Version | `ACCESS_DENIED` statt `OBJECT_VERSION_CONFLICT`, keine Mutation, keine Outbox, keine Zielwirkung | beide |
 | E2E-007 | Konkurrierende Objektversionen | Konflikt statt stillem Lost Update | beide |
@@ -2093,19 +2193,20 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-010 | Zugriff über Installationsgrenzen: zwei getrennte Installationen A und B, ein Principal nur in A berechtigt | Zugriff auf B verweigert; kein Datenleck, keine Mutation, kein Ereignis in B | beide |
 | E2E-011 | Löschumfang: Objekt O ohne eingehende Referenzen, mit Versionshistorie und einem noch nicht zugestellten Outbox-Ereignis, das Attributwerte von O trägt (synthetische Personendaten); O löschen | O ist nicht mehr lesbar; Versionshistorie und die Attributwerte im Outbox-Ereignis sind entfernt; ein Payload-Scanner mit den synthetischen Werten findet in Objektspeicher, Versionshistorie, Outbox und Aufträgen keinen Treffer; das Audit-Ereignis der Löschung trägt nur Kennungen, und das Löschprotokoll trägt `{ objectId, deletedAt }` (SPEC-125); Aufträge der Provisionierung: `PROV-E2E-011` (SPEC-155), Löschung nach einem Restore: Restore-Test (SPEC-203 Nr. 4 (c)) | beide |
 | E2E-012 | Relationen und Restrict: eine Relation, die die veröffentlichte Kardinalität überschreitet, und eine auf ein nicht vorhandenes Ziel; O löschen, solange P es referenziert; die Relation löschen, danach O löschen | `RELATION_INVALID`, weder Relation noch Outbox-Ereignis; `OBJECT_REFERENCED`, O und P unverändert; die gelöschte Relation ist nicht mehr lesbar und die Löschung auditiert, P bleibt bis auf die Referenz unverändert; danach gelingt die Löschung von O (SPEC-125) | beide |
-| E2E-013 | Prozessdefinition mit unbekanntem Step-Typ und mit `INVOKE_ACTIVITY` für eine Activity außerhalb der vom Host registrierten Menge veröffentlichen (SPEC-186 Nr. 1); ein passendes Ereignis zweimal zustellen | `PROCESS_DEFINITION_INVALID` mit dem Fehlerpfad der Definition, die aktive Definition bleibt; für das doppelt zugestellte Ereignis entsteht genau eine Instanz je `(definitionId, triggerEventId)` mit Definition-Version, Status und Korrelations-ID (SPEC-124) | beide |
+| E2E-013 | Prozessdefinition mit unbekanntem Step-Typ und mit `INVOKE_ACTIVITY` für eine Activity außerhalb der registrierten Menge veröffentlichen (SPEC-186 Nr. 1); ein passendes Ereignis zweimal zustellen | `PROCESS_DEFINITION_INVALID` mit dem Fehlerpfad der Definition, die aktive Definition bleibt; für das doppelt zugestellte Ereignis entsteht genau eine Instanz je `(definitionId, triggerEventId)` mit Definition-Version, Status und Korrelations-ID (SPEC-124) | beide |
 | E2E-014 | Deklarative Kundenlogik: Regelpaket- und Prozessentwürfe mit Ausdrücken, die eine nicht freigegebene Funktion aufrufen (Shell-, SQL- und Reflection-Payload, etwa ein Funktionsname `exec`, `sql` oder ein Klassenpfad); ein Textliteral mit demselben Shell- bzw. SQL-Text; Gegenfall: ein Entwurf nur mit Funktionen aus SPEC-186 Nr. 2 | Die Entwürfe mit nicht freigegebener Funktion werden beim Veröffentlichen mit `RULE_PACKAGE_REJECTED` bzw. `PROCESS_DEFINITION_INVALID` abgewiesen, ohne ausgeführt zu werden: kein Eintrag im Effektjournal der Testdoubles (SPEC-086), kein Zustands- und kein Outbox-Delta, ein Zähler der Nebenwirkungen bleibt 0; der aktive Digest bleibt unverändert; das Textliteral bleibt ein Wert und wird nicht ausgeführt; der Gegenfall wird veröffentlicht | beide |
 | E2E-015 | Telemetrie: ein Command über den REST-Driving-Adapter mit W3C-Trace-Kontext, der ein Outbox-Ereignis und einen Worker-Auftrag erzeugt; Export über OTLP an einen Test-Empfänger (OpenTelemetry Collector der Testumgebung, SPEC-132); synthetische Secrets in Eingabe und Header; danach ein nicht erreichbarer Empfänger | Am Test-Empfänger kommen Traces, Metriken und Logs über OTLP an; die Spans von Command, Outbox-Ereignis und Worker-Auftrag tragen denselben Trace-Kontext und dieselbe `correlation_id` (SPEC-131); ein Payload-Scanner findet die Secrets in keinem Export (SPEC-128, SPEC-029); bei nicht erreichbarem Empfänger gelingt die fachliche Transaktion (SPEC-132) | beide |
 | E2E-016 | Vertragsversion: ein v1-Command (`PATCH /v1/objects/{id}`, SPEC-018) mit Authentisierung und Korrelations-ID; ein v1-Consumer verarbeitet `ObjectChanged.v1` mit einem zusätzlichen optionalen Feld; eine Anfrage mit unbekannter Vertragsversion (`/v2/…`) und eine mit unzulässiger Payload | Die Antwort trägt stabile Identität und Version; die Korrelations-ID steht im Outbox-Ereignis (SPEC-003) und im Audit-Ereignis (SPEC-123); der Consumer verarbeitet die bekannten Felder unverändert (Kompatibilitätsregel, [LH-FA-08.a](#lh-fa-08a--api-versionierung)); unbekannte Version `UNSUPPORTED_CONTRACT_VERSION` (REST: 400), unzulässige Payload `SCHEMA_VALIDATION_FAILED`, jeweils ohne Mutation und ohne Outbox | beide |
+| E2E-017 | Transaktionsadapter: das Framework ohne angebundenen Transaktionsadapter (keine Implementierung von `UnitOfWork`, SPEC-026) starten und danach eine Anfrage senden | Start abgewiesen mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (SPEC-120, [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith)), bevor eine Anfrage angenommen wird; die Anfrage erreicht keinen Use Case; die Datenhaltung ist unverändert (Anweisungsprotokoll der Testdatenbank ohne Anweisung des Prüflings, SPEC-086) | beide |
 
-Die Szenarien E2E-001 bis E2E-016 sind verbindliche Zielabdeckung. Die Szenarien laufen mit mindestens einer
+Die Szenarien E2E-001 bis E2E-017 sind verbindliche Zielabdeckung. Die Szenarien laufen mit mindestens einer
 Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne
-([`LH-RB-04`](lastenheft.md#lh-rb-04--eigenständiger-framework-kern)). UI-/IAM-JML-Szenarien werden separat in der
-Host-Anwendung gepflegt.
+([`LH-RB-04`](lastenheft.md#lh-rb-04--eigenständiger-framework-kern)). UI-/IAM-JML-Szenarien werden separat in den
+Anwendungs- und Adapter-E2E gepflegt (SPEC-090).
 
 ### SPEC-086 — Testumgebung und Runtime-Matrix
 
-`embedded`: die Referenzanwendung (SPEC-283) als Host-Testanwendung in einer JVM, echte Testdatenbank (PostgreSQL,
+`embedded`: die Referenzanwendung (SPEC-283) als Testanwendung in einer JVM, echte Testdatenbank (PostgreSQL,
 SPEC-187)/Transaktion, lokaler Outbox-Worker und kontrolliertes Connector-Zielsystem; **kein** Kubernetes, Kafka oder
 Temporal. `distributed`: echte Services mit Broker (Kafka), Datenbank (PostgreSQL), Workflow-Engine (Temporal) und
 Worker in reproduzierbarer Containerumgebung (SPEC-187); Kubernetes-Deployment zusätzlich mit Kind/k3d oder
@@ -2144,8 +2245,8 @@ dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um. Liefer
 Betriebsadapter-Artefakt aus, entfallen `make e2e-distributed` und der Teil von `make e2e-conformance`, der einen
 Betriebsadapter betrifft; der Bericht weist sie als `NOT_DELIVERED` aus (SPEC-121 Nr. 3).
 
-Der Kubernetes-Deployment-Smoke prüft zusätzlich die Reihenfolge je Release: neuer Host ohne Lauf der Schema-App und mit
-ihm (`SCHEMA-E2E-016`, SPEC-258).
+Der Kubernetes-Deployment-Smoke prüft zusätzlich die Reihenfolge je Release: neues Release der Anwendung ohne Lauf der
+Schema-App und mit ihm (`SCHEMA-E2E-016`, SPEC-258).
 
 ### SPEC-089 — E2E-Reportvertrag
 
@@ -2163,7 +2264,7 @@ keine Resultate erwartet.
 ### SPEC-090 — Abgrenzung und Abnahme
 
 Framework-E2E prüfen nur generische fachliche Workflows. IAM-/IGA-spezifische Joiner-Mover-Leaver-, Antrags-,
-Rezertifizierungs- und UI-E2E liegen in der Host-Anwendung (der Lebenszyklus der Identität: SPEC-234; die
+Rezertifizierungs- und UI-E2E liegen in der Referenzanwendung (der Lebenszyklus der Identität: SPEC-234; die
 Pseudonymisierung: SPEC-242); sie dürfen Framework-E2E nicht ersetzen. Conformance- und Port-Contract-Tests bleiben
 separate Gates; E2E ersetzt weder Unit-, Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen. Ein
 Gate ist erst **technisch nachgewiesen**, wenn Runner, isolierte Umgebung, Testdaten, Reports und reproduzierbare
@@ -2179,7 +2280,7 @@ anderen Status ist ein Befund (`FAIL`, Exit 1); ein Gate ohne Laufnachweis wird 
 Gegenprobe: Ein Release-Nachweis, der ein Gate ohne Laufnachweis ausweist, lässt das Gate fehlschlagen.
 
 ### SPEC-283 — Funktionsnachweis durch die Referenzanwendung
-Die Referenzanwendung (Glossar des Lastenhefts) ist die vom Projekt gelieferte, lauffähige Host-Anwendung, die die
+Die Referenzanwendung (Glossar des Lastenhefts) ist die vom Projekt gelieferte, lauffähige Anwendung, die die
 Library als Embedded Runtime einbindet. Dieser Abschnitt legt ihren Status fest und welche Funktionen des Frameworks sie
 und jedes ausgelieferte Betriebsadapter-Artefakt im E2E belegen; er fügt keine Anforderung hinzu, sondern ordnet
 vorhandene Szenarien und Gates zu (SPEC-280).
@@ -2189,8 +2290,8 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    Supply-Chain-Prüfung des Release (SPEC-070, SPEC-115, SPEC-196): Ihre Abhängigkeiten, auch die Werkzeuge der
    Schema-Werkzeugkette, werden mit ihrer Lizenz geprüft, und Provenienz und SBOM erfassen sie wie die Schema-App der
    Bestückung (SPEC-072, SPEC-269 Nr. 7).
-2. **Rolle im E2E:** Sie ist die Host-Testanwendung der Runtime `embedded` (SPEC-086) und die Host-Anwendung der
-   Host-/Adapter-E2E (SPEC-090, SPEC-155, SPEC-234). Die Szenarien laufen in ihr und in jedem ausgelieferten
+2. **Rolle im E2E:** Sie ist die Testanwendung der Runtime `embedded` (SPEC-086) und die Anwendung der Anwendungs- und
+   Adapter-E2E (SPEC-090, SPEC-155, SPEC-234). Die Szenarien laufen in ihr und in jedem ausgelieferten
    Betriebsadapter-Artefakt (SPEC-121 Nr. 3) mit denselben Fixtures (SPEC-084), mit der Beispieldomäne ohne IAM-Bezug,
    wo das Szenario sie nennt (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090).
 3. **Liste der Funktionen:** Die Funktionen sind die Zeilen von SPEC-280, die in der Spalte „Referenzanwendung“ ein
@@ -2198,8 +2299,12 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    jede funktionale Anforderung, die eine Funktion der laufenden Anwendung beschreibt, mindestens ein Szenario.
    - a) Der Eintrag nennt das Szenario oder Gate und hinter dem Pfeil das Berichtsfeld, in dem der Nachweis steht. Die
      Liste ist geschlossen; eine weitere Funktion ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
-   - b) Ein „—“ in der Spalte heißt: Die Kennung beschreibt keine Funktion der laufenden Anwendung (Gate, Lieferung,
-     Messung, Prozess oder eine Qualitäts- bzw. Randbedingung, deren Prüfung die Spalte „Nachweis“ nennt).
+   - b) Ein „—“ in der Spalte heißt: Die Kennung beschreibt keine Funktion der laufenden Anwendung. Bei einer
+     LH-FA-Kennung steht hinter dem „—“ die Begründung als eine der Klassen Gate, Lieferung, Prozess oder Dokumentation;
+     bei einer LH-QA- oder LH-RB-Kennung nennt die Spalte „Nachweis“ die Prüfung.
+   - e) Einheit ist die LH-FA-Kennung
+     ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)): Jede LH-FA-Kennung des Lastenhefts ist
+     eine Zeile von `functionCoverage` und trägt ein Szenario, „ausgenommen“ oder „—“ mit Begründungsklasse.
    - c) „ausgenommen“ steht nur bei [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und
      [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter): Diese Funktionen
      belegen die externen Kotlin- und Java-Consumer-Anwendungen der Library-First-E2E (SPEC-105), nicht die
@@ -2214,8 +2319,10 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme). Ein Szenario der Spalte, das für `embedded`
    oder für ein ausgeliefertes Betriebsadapter-Artefakt fehlt, doppelt oder nicht ausführbar ist, blockiert (SPEC-089,
    SPEC-155 Nr. 1); ein Eintrag der Spalte, dessen Szenario im Katalog seiner Familie nicht mehr steht, und eine
-   Funktion mit leerer Menge in `functionCoverage` lassen das Gate fehlschlagen. Gegenprobe: Ein aus dem Lauf entferntes
-   Szenario einer Funktion lässt `make e2e-report` fehlschlagen.
+   Funktion mit leerer Menge in `functionCoverage` lassen das Gate fehlschlagen; ebenso eine LH-FA-Kennung des
+   Lastenhefts ohne Zeile in `functionCoverage` und ein „—“ bei einer LH-FA-Kennung ohne Begründungsklasse (Nr. 3 b)).
+   Gegenproben: Ein aus dem Lauf entferntes Szenario einer Funktion und eine aus `functionCoverage` entfernte
+   LH-FA-Zeile lassen `make e2e-report` fehlschlagen.
 5. **Schema-Werkzeugkette:** Die Referenzanwendung belegt die Funktionen der Schema-App mit der Bestückung nach
    SPEC-282; dass das Framework nicht an diese Bestückung gebunden ist, belegt `SCHEMA-E2E-025` (SPEC-258) mit dem
    Test-Runner.
@@ -2256,10 +2363,10 @@ gilt:
 4. **Discovery und JWKS als externer Datenfluss:** Der Abruf von Discovery-Dokument und JWKS ist der Datenfluss DF-17
    über die Vertrauensgrenze TB-10 (SPEC-112); Bedrohung: THR-024, Negativtest: SEC-19. Der Abruf erfolgt nur beim
    konfigurierten Issuer und nur über TLS mit mindestens `TRANSPORT_TLS_MIN_VERSION` (SPEC-184); der `issuer` des
-   Discovery-Dokuments muss dem konfigurierten Wert entsprechen, und `jwks_uri` muss auf den konfigurierten Host des
-   Issuers zeigen. Weiterleitungen auf einen anderen Host oder auf niedrigere Transportsicherheit werden nicht verfolgt.
-   Ein Dokument oder Schlüsselsatz, der eine dieser Regeln verletzt, wird verworfen; bereits geladene Schlüssel bleiben
-   im Rahmen von Nr. 3 gültig.
+   Discovery-Dokuments muss dem konfigurierten Wert entsprechen, und `jwks_uri` muss auf den konfigurierten Server des
+   Issuers zeigen. Weiterleitungen auf einen anderen Server oder auf niedrigere Transportsicherheit werden nicht
+   verfolgt. Ein Dokument oder Schlüsselsatz, der eine dieser Regeln verletzt, wird verworfen; bereits geladene
+   Schlüssel bleiben im Rahmen von Nr. 3 gültig.
 5. **Transport eingehender Aufrufe:** Der REST-Driving-Adapter (TB-01) nimmt Aufrufe mit Bearer-Token nur über TLS mit
    mindestens `TRANSPORT_TLS_MIN_VERSION` (SPEC-184) an; eine vorgelagerte Komponente des Betreibers darf TLS
    terminieren, wenn sie es erzwingt. Ein Token über eine unverschlüsselte Verbindung wird nicht akzeptiert.
@@ -2276,7 +2383,7 @@ Tokenprüfung führt SPEC-096, die Keycloak-Anbindung SPEC-117.
 Der Adapter liefert den `SecurityContext` nach SPEC-042; die normalisierten Berechtigungsclaims werden als `permissions`
 übernommen, `issuer` und `sub` identifizieren den externen Principal, ein `tenantScope` wird nur explizit gesetzt, und
 zwar aus der Installationskonfiguration, nie aus dem Token (SPEC-042); bei konfiguriertem Mandanten ist er Pflicht.
-IAM-Fachautorisierung ist Aufgabe der Host-Anwendung/Policy-Ports und wird nicht aus Keycloak-Adminrollen implizit
+IAM-Fachautorisierung erfolgt über die Policy-Ports (SPEC-126) und wird nicht aus Keycloak-Adminrollen implizit
 abgeleitet. Token und Secrets werden nicht persistiert oder geloggt.
 
 ### SPEC-093 — Provisioning Port und Mapping
@@ -2308,7 +2415,7 @@ SPEC-166. Für die weiteren Zielfamilien gilt derselbe Ablauf (SPEC-137).
 Separate minimal privilegierte technische Identitäten für Provisionierung; TLS, Secret-Management und sichere
 Endpunktkonfiguration.
 
-- a) Realm-/Mandantenmapping ist explizit, nicht aus Hostnamen oder Tokenclaims stillschweigend abzuleiten. Bei
+- a) Realm-/Mandantenmapping ist explizit, nicht aus Servernamen oder Tokenclaims stillschweigend abzuleiten. Bei
   fehlender Mappingentscheidung fail-closed. Das Mandantenmodell ist die Single-Tenant-Installation (SPEC-042); ein
   Realm ist nicht automatisch ein Mandant.
 - b) **Keycloak:** Die technische Identität ist ein dedizierter Client mit Service-Account (Client Credentials), der nur
@@ -2335,25 +2442,25 @@ Logs/Reports. Jede negative Assertion prüft fehlende unautorisierte Wirkung und
 
 ### SPEC-097 — Keycloak-Integrations-E2E
 
-Host-spezifische Keycloak-E2E verwenden eine echte, isolierte Keycloak-Testinstanz und identische fachliche Fixtures für
-Embedded und jedes ausgelieferte Betriebsadapter-Artefakt. Prüfen Token-Validierung, den Konten-Lebenszyklus verwalteter
-Benutzer (Joiner, Änderung, Leaver, ausdrückliches Löschen), autorisierte Gruppen-/Rollenzuweisung, Entzug,
-Wiederholung, Recovery, Reconciliation und Zielzustand. Keine Abhängigkeit der Embedded Suite von
-Kubernetes/Kafka/Temporal. Szenarien `KC-E2E-001–010` stehen in SPEC-117, die familienübergreifenden Pflichtfälle
-`PROV-E2E-001–011` in SPEC-155. Die Keycloak-E2E sind nur für einen ausgelieferten Keycloak-Connector Pflicht; ohne ihn
-weist der Bericht `connectorDelivery[keycloak] = NOT_DELIVERED` aus (SPEC-121 Nr. 5).
+Die Keycloak-E2E (Anwendungs- und Adapter-E2E, SPEC-090) verwenden eine echte, isolierte Keycloak-Testinstanz und
+identische fachliche Fixtures für Embedded und jedes ausgelieferte Betriebsadapter-Artefakt. Prüfen Token-Validierung,
+den Konten-Lebenszyklus verwalteter Benutzer (Joiner, Änderung, Leaver, ausdrückliches Löschen), autorisierte
+Gruppen-/Rollenzuweisung, Entzug, Wiederholung, Recovery, Reconciliation und Zielzustand. Keine Abhängigkeit der
+Embedded Suite von Kubernetes/Kafka/Temporal. Szenarien `KC-E2E-001–010` stehen in SPEC-117, die familienübergreifenden
+Pflichtfälle `PROV-E2E-001–011` in SPEC-155. Die Keycloak-E2E sind nur für einen ausgelieferten Keycloak-Connector
+Pflicht; ohne ihn weist der Bericht `connectorDelivery[keycloak] = NOT_DELIVERED` aus (SPEC-121 Nr. 5).
 
 ### SPEC-098 — Veröffentlichung und Nachweise
 
 Die Targets `make oidc-security-check`, `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` und
-`make keycloak-e2e-report` sind Host-/Adapter-Gates. `make oidc-security-check` führt je ausgeliefertem OIDC-Adapter die
-Authentisierungs-Negativtests (SPEC-096) und die Fälle `SEC-19`, `SEC-27` und `SEC-30` (SPEC-057) in der Embedded
-Runtime und in jedem ausgelieferten Betriebsadapter-Artefakt aus. Die Exit-Codes folgen SPEC-121 Nr. 4: 0 ausschließlich
-bei vollständigen PASS-Nachweisen; jede andere Rückgabe blockiert. Die Keycloak-Host-Gates ergänzen BLF-Conformance und
-Framework-E2E, ersetzen sie nicht; `make keycloak-e2e-distributed` entfällt ohne ausgeliefertes Betriebsadapter-Artefakt
-(SPEC-121 Nr. 3), und alle Keycloak-Targets entfallen ohne ausgelieferten Keycloak-Connector (SPEC-121 Nr. 5). Die
-Keycloak-Version wird über den Image-Digest der Testinstanz fixiert (SPEC-117); die Policy der Anbindung verantwortet
-der Security Owner (SPEC-202).
+`make keycloak-e2e-report` sind Anwendungs- und Adapter-Gates. `make oidc-security-check` führt je ausgeliefertem
+OIDC-Adapter die Authentisierungs-Negativtests (SPEC-096) und die Fälle `SEC-19`, `SEC-27` und `SEC-30` (SPEC-057) in
+der Embedded Runtime und in jedem ausgelieferten Betriebsadapter-Artefakt aus. Die Exit-Codes folgen SPEC-121 Nr. 4: 0
+ausschließlich bei vollständigen PASS-Nachweisen; jede andere Rückgabe blockiert. Die Keycloak-Gates ergänzen
+BLF-Conformance und Framework-E2E, ersetzen sie nicht; `make keycloak-e2e-distributed` entfällt ohne ausgeliefertes
+Betriebsadapter-Artefakt (SPEC-121 Nr. 3), und alle Keycloak-Targets entfallen ohne ausgelieferten Keycloak-Connector
+(SPEC-121 Nr. 5). Die Keycloak-Version wird über den Image-Digest der Testinstanz fixiert (SPEC-117); die Policy der
+Anbindung verantwortet der Security Owner (SPEC-202).
 
 
 ### SPEC-135 — Fehlerklassen der Keycloak-Admin-API
@@ -2419,8 +2526,9 @@ Technische Ausführung von [`LH-FA-26`](lastenheft.md#lh-fa-26--iam-iga-funktion
 
 ### SPEC-099 — Primärer Consumer-Vertrag
 
-Die IAM-/IGA-Library stellt versionierte Kotlin- und Java-verwendbare In-Process-APIs bereit. Hostanwendungen
-kontrollieren Bootstrap, Lifecycle, Transaktionsgrenzen und Dependency Injection. Netzwerkzugriffe sind keine
+Die IAM-/IGA-Library stellt versionierte Kotlin- und Java-verwendbare In-Process-APIs bereit. Bootstrap, Lifecycle,
+Transaktionsgrenzen und Dependency Injection steuert die Library nicht selbst; sie bietet dafür dokumentierte Ports
+(SPEC-025, SPEC-026). Netzwerkzugriffe sind keine
 Voraussetzung für den API-Einstieg.
 
 ### SPEC-100 — IAM-Modulgrenzen
@@ -2431,13 +2539,15 @@ generische BLF-Ports zugreifen, nicht umgekehrt. Die Aufteilung ist eine Kandida
 
 ### SPEC-101 — Embedded Bootstrap
 
-Eine externe Hostanwendung verdrahtet IAM-Ports, BLF-Kern, Persistenz und Audit lokal, lädt ihre Typmodule aus dem
-Classpath und registriert sie (SPEC-253 Nr. 4); kein IAM-Server, HTTP, Kubernetes, Kafka, Temporal, Keycloak oder Spring
+Der Embedded Bootstrap verdrahtet IAM-Ports, BLF-Kern, Persistenz und Audit lokal in der JVM der Anwendung, lädt die
+Typmodule aus dem Classpath und registriert sie als Prüfung gegen den veröffentlichten Stand (SPEC-253 Nr. 4, SPEC-255
+Nr. 7); kein IAM-Server, HTTP, Kubernetes, Kafka, Temporal, Keycloak oder Spring
 ist obligatorisch. Fehlende Ports müssen mit typisiertem Fehler sichtbar werden. Embedded unterstützt dieselben
 fachlichen Invarianten wie Distributed.
 
-Mit `blf-persistence-jdbc` veröffentlicht der Start keine Snapshots: Er leitet sie ab und prüft sie und das
-Versionszeichen (SPEC-255 Nr. 7); veröffentlicht hat sie die Schema-App (SPEC-269).
+Der Start veröffentlicht und migriert nichts, auch bei eigener Persistenz: Er leitet die Snapshots ab und prüft sie
+und, mit `blf-persistence-jdbc`, das Versionszeichen (SPEC-255 Nr. 7); veröffentlicht hat sie die Schema-App
+(SPEC-269).
 
 Bezug: [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) (Embedded-Betrieb ohne
 verteilte Infrastruktur): die Prüfung ist `make embedded-smoke` (SPEC-037); die Testumgebung der Embedded Runtime
@@ -2446,7 +2556,7 @@ beschreibt SPEC-086.
 ### SPEC-102 — Optionale Server-/Distributed-Komposition
 
 REST und Kubernetes sind Adapter/Deployment-Varianten über denselben IAM-Anwendungsfall-Ports, keine zweite fachliche
-Implementierung. Host-API und Remote-API müssen anhand gemeinsamer Contract-Szenarien fachlich übereinstimmen.
+Implementierung. In-Process-API und Remote-API müssen anhand gemeinsamer Contract-Szenarien fachlich übereinstimmen.
 
 ### SPEC-103 — IAM-BOM und Publikation
 
@@ -2468,7 +2578,7 @@ BLF-Version einschließt, mit der der Smoke-Test scheitert, lässt das Gate fehl
 
 ### SPEC-105 — Library-First E2E-Oracle
 
-E2E startet eine fremde Kotlin-/Java-Hostanwendung mit IAM-Libraries und echter Testpersistenz, führt Identity- und
+E2E startet eine fremde Kotlin-/Java-Anwendung mit IAM-Libraries und echter Testpersistenz, führt Identity- und
 Access-Szenarien ([LH-QA-25](lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) und, soweit
 das Release die Module Governance bzw. Provisioning veröffentlicht, deren Szenarien ohne separaten Server aus und
 vergleicht mit jedem ausgelieferten Betriebsadapter-Artefakt. Sicherheit, Audit, Outbox und Fehlerwiederanlauf werden
@@ -2533,9 +2643,9 @@ dagegen normativ für die Architektur-Gates (SPEC-076, SPEC-061); die Kanten wer
 | `blf-security-oidc` | Optionaler generischer OIDC-Adapter (SPEC-109) | Security-Port und OIDC | Pflicht für den Kern; Rückabhängigkeit des Kerns | optional |
 | `blf-bom` | Maven POM / Versionskatalog | Nur `dependencyManagement` | Runtime-Dependency, Drittanbieter-Pins | jedes Release |
 
-Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul des Hosts ist ein Artefakt des Hosts mit den
-Koordinaten des Hosts (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die Schema-App setzt der Host aus
-`blf-schema-app`, seinen Typmodulen und den Typartefakten der IAM-Module zusammen (SPEC-269 Nr. 1).
+Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwendung ist ein eigenes Artefakt mit
+eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die Schema-App wird aus
+`blf-schema-app`, den Typmodulen der Anwendung und den Typartefakten der IAM-Module zusammengesetzt (SPEC-269 Nr. 1).
 
 Als Framework-Artefakt gilt von der Schema-App nur der Framework-Teil `blf-schema-app` mit dem Port
 `SchemaMigrationRunner` (SPEC-281); das fertige Image mit Runner, Treiber und Skripten ist eine Bestückung (SPEC-282).
@@ -2625,16 +2735,17 @@ IAM-Fachlibraries als primäres Produkt bereit. Kein IAM-Artefakt ist ein Pflich
 | `open-iam-connector-keycloak` | Optionales Provisionierungsziel | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-scim` | Optionales Provisionierungsziel SCIM 2.0 (SPEC-142) | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-ldap` | Optionales Provisionierungsziel LDAP (SPEC-144) | IAM-Provisionierungsports | Nein |
-| `open-iam-connector-aws-iam`, `open-iam-connector-aws-identity-center`, `open-iam-connector-kubernetes`, `open-iam-connector-vault`, `open-iam-connector-azure`, `open-iam-connector-google` | Je ein Artefakt je optionalem Cloud- und Infrastruktur-Ziel (SPEC-146), damit die Client-Bibliothek eines Ziels nur in Hosts gelangt, die es nutzen | IAM-Provisionierungsports | Nein |
+| `open-iam-connector-aws-iam`, `open-iam-connector-aws-identity-center`, `open-iam-connector-kubernetes`, `open-iam-connector-vault`, `open-iam-connector-azure`, `open-iam-connector-google` | Je ein Artefakt je optionalem Cloud- und Infrastruktur-Ziel (SPEC-146), damit die Client-Bibliothek eines Ziels nur in Anwendungen gelangt, die es nutzen | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-jdbc` | Optionales Provisionierungsziel Datenbank (SPEC-148) | IAM-Provisionierungsports | Nein |
 | `open-iam-bom` | IAM-Versionskatalog (`pom`) | Eigene veröffentlichte IAM-Artefakte | Nein |
 
-Die Typartefakte stehen im `open-iam-bom`; Host und Schema-App binden sie in derselben Version ein, damit beide für
-dieselben Typen denselben Snapshot-Digest ableiten (SPEC-253 Nr. 7).
+Die Typartefakte stehen im `open-iam-bom` und werden in die Anwendung und in die Schema-App in derselben Version
+eingebunden, damit die Prüfung beim Start und der Lauf der Schema-App für dieselben Typen denselben Snapshot-Digest
+ableiten (SPEC-253 Nr. 7).
 
 `blf-bom` verwaltet BLF-Artefakte, `open-iam-bom` IAM-Artefakte. Die Kompositionsrichtung ist
-`Host → open-iam-api → IAM-Domänenmodule → BLF-Ports/Engine → technische Driven Ports`; die Hostanwendung besitzt
-Lifecycle, Konfiguration, Persistenzintegration und Sicherheitskontext, und optionale REST-, Distributed-, OIDC- und
+`Anwendung → open-iam-api → IAM-Domänenmodule → BLF-Ports/Engine → technische Driven Ports`; Lifecycle, Konfiguration,
+Persistenzintegration und Sicherheitskontext erhält die Library über Ports, und optionale REST-, Distributed-, OIDC- und
 Keycloak-Adapter hängen an Ports, nicht umgekehrt. Koordinaten führt SPEC-201, die BLF/IAM-Versionierungspolitik
 SPEC-200; die Modulnamen sind in der Artefaktmatrix festgelegt, und ein Artefakt gilt erst mit seinem Eintrag im
 Release-Manifest als ausgeliefert. Die Connector-Artefakte der Zielfamilien werden nach der Regel in
@@ -2690,14 +2801,14 @@ ausführbarer Kundencode.
 | Boundary | Grenze | Gilt für |
 |---|---|---|
 | TB-01 | Anwender/Konfigurationsclient → Driving Adapter (API) | Beide |
-| TB-02 | Host/Driving Adapter → Framework Use Case | Beide |
+| TB-02 | Anwendung/Driving Adapter → Framework Use Case | Beide |
 | TB-03 | Rule Catalog → Runtime Snapshot | Beide |
 | TB-04 | Object-Komponente → persistente Daten/Outbox | Beide |
 | TB-05 | Provisioning Adapter → externe Zielsysteme | Beide |
 | TB-06 | Service → Service/Broker | Distributed |
-| TB-07 | Integrationscode des Hosts → gemeinsame JVM | Embedded |
+| TB-07 | Integrationscode der Anwendung → gemeinsame JVM | Embedded |
 | TB-10 | OIDC-Adapter → Aussteller der Identitäten (Discovery, JWKS) | Beide, je ausgeliefertem OIDC-Adapter |
-| TB-11 | Pseudonymisierung → Schlüsselverwaltung des Hosts und Tresor | Beide |
+| TB-11 | Pseudonymisierung → Schlüsselverwaltung (Port `PseudonymKeyProvider`) und Tresor | Beide |
 | TB-12 | Schema-App mit Runner → Datenbank (DDL und Veröffentlichung mit der Rolle der Schema-App) | Beide |
 
 `TB-08` und `TB-09` (Supply Chain) stehen in SPEC-115.
@@ -2720,8 +2831,8 @@ ausführbarer Kundencode.
 | DF-19 | Betrieb → Schema-App (mit Runner) → Datenbank | TB-12 | Skripte und Manifest, DDL, Verlauf des Runners, Versionszeichen und veröffentlichte Snapshots (SPEC-257, SPEC-269) |
 | DF-20 | Datenbank → Anwendung (Nachladen) | TB-04 | Versionszeichen, veröffentlichte Snapshots und Ereignis `SchemaPublished.v1`, nur lesend (SPEC-270) |
 
-`TB-07` (Embedded-JVM) ist die gemeinsame Prozessgrenze zwischen Host, Integrationscode und Framework; sie lässt sich
-nicht durch Gradle-Modulgrenzen absichern.
+`TB-07` (Embedded-JVM) ist die gemeinsame Prozessgrenze zwischen Anwendung, Integrationscode und Framework; sie lässt
+sich nicht durch Gradle-Modulgrenzen absichern.
 
 ### SPEC-113 — STRIDE-Risikoregister
 
@@ -2740,31 +2851,32 @@ nach der vorstehenden Definition).
 | THR-002 | T | Manipulierter Snapshot bei DF-03/10, manipulierte Allowlist der Freigeber-Schlüssel, Rollback auf ein älteres, gültig signiertes Paket; A-02/08 | Beide | Kritisch | Digest, autorisierte Freigabe über signiertes Tupel, immutable Snapshot, auditierte Allowlist mit Gültigkeit und Widerruf, Downgrade-Regel (SPEC-041, SPEC-185) | SEC-02 |
 | THR-003 | R | Bestreiten privilegierter Änderung; Manipulation des Audit-Speichers; A-05 | Beide | Hoch | Anm. 1 | SEC-03, SEC-13 |
 | THR-004 | I | Secrets in OTLP/Decision Trace; A-03 | Beide | Hoch | Redaction, Zugriffskontrolle, separater Audit | SEC-04 |
-| THR-005 | D | Ressourcenerschöpfung durch komplexe Regeln, auch durch exponentiell wachsende Zwischenwerte; A-04 | Beide | Hoch | Deterministische Grenzen MaxSteps/Depth/InputBytes/ValueBytes, Laufzeitgrenze MaxDuration als Schutz des Hosts, sicherer Abbruch | SEC-05 |
+| THR-005 | D | Ressourcenerschöpfung durch komplexe Regeln, auch durch exponentiell wachsende Zwischenwerte; A-04 | Beide | Hoch | Deterministische Grenzen MaxSteps/Depth/InputBytes/ValueBytes, Laufzeitgrenze MaxDuration als Schutz der Anwendung, sicherer Abbruch | SEC-05 |
 | THR-006 | E | Selbstfreigabe privilegierter Regel, auch durch Änderung der Allowlist; A-01/02/08 | Beide | Kritisch | SoD über signierte Principals, explizite Freigaberechte, auditierte Allowlist (SPEC-041, SPEC-185) | SEC-06 |
 | THR-007 | T/E | Replay/Duplikat von Provisionierungs-Events (Distributed: am Broker; Embedded: lokaler Outbox-Auftrag nach Crash); A-04 | Beide | Hoch | Event-Authentizität, Objektversion, Idempotenz | SEC-07 |
 | THR-008 | S | Gefälschte Service-Identität am Broker; A-06 | Distributed | Hoch | mTLS oder äquivalente Service-Authentisierung, ACLs | SEC-08 |
 | THR-009 | T | Manipulierte Connector-Antwort; A-01 | Beide | Hoch | Eingabevalidierung, Schema-/Typprüfung, minimale Rechte | SEC-09 |
-| THR-010 | E | Bösartiger Host-Integrationscode innerhalb derselben JVM; A-01/03 | Embedded | Kritisch | Vertrauenswürdige Adapter, Supply-Chain-Kontrollen; **keine JVM-Sandbox-Garantie** | SEC-10 |
+| THR-010 | E | Bösartiger Integrationscode der Anwendung innerhalb derselben JVM; A-01/03 | Embedded | Kritisch | Vertrauenswürdige Adapter, Supply-Chain-Kontrollen; **keine JVM-Sandbox-Garantie** | SEC-10 |
 | THR-011 | T | Objektänderung außerhalb der autoritativen UnitOfWork; A-01/05 | Beide | Hoch | DB-Rollen, alleiniger Writer, Audit/Outbox-Transaktion | SEC-11 |
 | THR-012 | I | Unbefugtes Lesen einer fremden Installation; A-01 | Beide | Kritisch | Single-Tenant-Installation mit eigener Persistenz je Mandant, Autorisierung und Isolation testen | SEC-12 |
-| THR-024 | S/T/D | Manipulierte, umgeleitete oder überlastende Discovery-/JWKS-Antwort (abweichender `issuer`, `jwks_uri` auf fremden Host, Abruf-Flut durch unbekannte `kid`) bei DF-17; A-07 | Beide (je ausgeliefertem OIDC-Adapter) | Hoch | Issuer und Endpunkte fest konfiguriert, `issuer` und Host der `jwks_uri` geprüft, TLS, keine Weiterleitung auf andere Hosts, ratenbegrenzter Abruf (SPEC-091 Nr. 4) | SEC-19, SEC-30 |
+| THR-024 | S/T/D | Manipulierte, umgeleitete oder überlastende Discovery-/JWKS-Antwort (abweichender `issuer`, `jwks_uri` auf fremden Server, Abruf-Flut durch unbekannte `kid`) bei DF-17; A-07 | Beide (je ausgeliefertem OIDC-Adapter) | Hoch | Issuer und Endpunkte fest konfiguriert, `issuer` und Server der `jwks_uri` geprüft, TLS, keine Weiterleitung auf andere Server, ratenbegrenzter Abruf (SPEC-091 Nr. 4) | SEC-19, SEC-30 |
 | THR-025 | E | Aufheben einer Sicherheitssperre durch den Principal, der sie ausgelöst hat, oder durch einen Principal ohne die Rolle Security Owner, auch über die normale Reaktivierung oder den Wechsel nach `LEFT`, bei DF-01/02; A-01 | Beide | Hoch | Eigene Berechtigung `identity.lifecycle.release-hold` nur für Security Owner und Vertretung (SPEC-202 Nr. 8), Vier-Augen-Regel gegen `holdTriggeredBy`, dieselbe Regel für Aufheben, Reaktivieren und Wechsel nach `LEFT`, Audit auch der Ablehnung (SPEC-224 Nr. 4, SPEC-227). Restrisiko: Eine Person mit zwei Principals kann Auslöser und Aufhebenden stellen; das System erkennt die Person hinter zwei Principals nicht | SEC-20 |
 | THR-026 | I | Offenlegung des Grundes der Deaktivierung (Beurlaubung, Elternzeit, Sicherheitssperre) gegenüber Zielsystemen oder in Logs, Telemetrie, Berichten und Fehlermeldungen bei DF-05, DF-07/DF-11; A-01/A-05 | Beide | Hoch | Der Connector-Vertrag trägt keinen Grund (SPEC-225 Nr. 5); der Grund steht nur im Datensatz und codiert im Audit, nicht in Auftrag, Outbox-Ereignis, Log, Trace, Metrik und Fehlerantwort; geschütztes Attribut beim Lesen (SPEC-227 Nr. 2). Restrisiko: Die Wirkung im Ziel erlaubt einen Rückschluss (bei `LEFT` sind die Zuordnungen im Ziel entzogen, bei Beurlaubung und Sperre bleiben sie, wo das Ziel das Deaktivieren kennt); der Grund selbst gelangt nicht ins Ziel | SEC-21 |
 | THR-027 | T/D | Vorzeitiges oder unbeabsichtigtes Löschen verwalteter Konten durch falsche Fristberechnung, abweichende Uhr, doppelte oder parallele Ausführung der Zeitsteuerung, einen falsch gesetzten Grund oder einen Restore, der eine Reaktivierung zurücknimmt; A-01/A-04 | Beide | Hoch | Fälligkeit nur aus dem beim Übergang gespeicherten `deletionDueAt`, Löschen nur beim Grund `LEFT`, Compare-and-Set je Übergang, Aufschub nach einem Restore, Löschen nur mit Gegenstand und `allowDelete` und durch Lesen verifiziert (SPEC-225, SPEC-226). Restrisiko: Ein Principal mit `identity.lifecycle.deactivate` kann den Grund `LEFT` setzen und nach Ablauf der Frist die Löschung der Konten auslösen; eine Reaktivierung bis dahin macht es rückgängig, danach entstehen neue Konten | SEC-22 |
-| THR-028 | I | Offenlegung des Klartexts pseudonymisierter Attribute durch Wörterbuch- oder Korrelationsangriff auf stabile Pseudonyme bei kleinem Wertebereich, durch Auswertung eines Datenbank-Abzugs samt Tresor oder durch Klartext in Log, Ereignis, Auftrag oder Export bei DF-05, DF-18; A-01/A-09/A-10 | Beide | Hoch | Schlüsselabhängiger MAC mit Attributkontext und Installationskennung (kein ungesalzener Hash, SPEC-237), Schlüssel außerhalb der Datenhaltung beim Host, Tresor gesiegelt und in eigenem Schema mit eigener Rolle, Klartext nur im Speicher (SPEC-235 Nr. 5). Restrisiko: Wer Datenhaltung und Schlüssel zugleich beherrscht, kann Kandidatenwerte bestätigen und rückführbare Werte öffnen; ein kleiner Wertebereich erlaubt dem Besitzer des Schlüssels das Durchprobieren | SEC-23 |
+| THR-028 | I | Offenlegung des Klartexts pseudonymisierter Attribute durch Wörterbuch- oder Korrelationsangriff auf stabile Pseudonyme bei kleinem Wertebereich, durch Auswertung eines Datenbank-Abzugs samt Tresor oder durch Klartext in Log, Ereignis, Auftrag oder Export bei DF-05, DF-18; A-01/A-09/A-10 | Beide | Hoch | Schlüsselabhängiger MAC mit Attributkontext und Installationskennung (kein ungesalzener Hash, SPEC-237), Schlüssel außerhalb der Datenhaltung hinter dem Port `PseudonymKeyProvider`, Tresor gesiegelt und in eigenem Schema mit eigener Rolle, Klartext nur im Speicher (SPEC-235 Nr. 5). Restrisiko: Wer Datenhaltung und Schlüssel zugleich beherrscht, kann Kandidatenwerte bestätigen und rückführbare Werte öffnen; ein kleiner Wertebereich erlaubt dem Besitzer des Schlüssels das Durchprobieren | SEC-23 |
 | THR-029 | E | Missbrauch der Rückführung: Selbstfreigabe, Rückführung ohne Berechtigung, Wiederverwendung oder Verlängerung einer Freigabe, Massenrückführung vieler Objekte, Rückführung eines Attributs außerhalb der Abbildung über einen Auftrag bei DF-01/02, DF-18; A-01/A-10 | Beide | Hoch | Getrennte Berechtigungen, Vier-Augen-Regel, Freigabe je Objekt, befristet und einmalig, Rückführung des Auftrags auf die Attribute der Abbildung begrenzt, Audit jeder Phase ohne Klartext, Metrik der Rückführungen (SPEC-239). Restrisiko: Eine Person mit zwei Principals kann Anforderung und Freigabe stellen; das System erkennt die Person hinter zwei Principals nicht | SEC-24 |
-| THR-030 | D/I | Verlust, Kompromittierung oder Ausfall des Zusatzwissens: Ein verlorener oder vernichteter Schlüssel macht Pseudonyme dauerhaft unlesbar bzw. unbestätigbar, ein kompromittierter Schlüssel hebt den Schutz auf, ein Ausfall von Schlüsselverwaltung oder Tresor blockiert Mutationen bei DF-18; A-09/A-10 | Beide | Hoch | Fail-closed ohne Klartext-Fallback (SPEC-236 Nr. 5), Mehrschlüsselbetrieb mit `keyId`, Läufe für Wechsel und Migration, Schlüsselereignisse als Audit (SPEC-236 Nr. 4, SPEC-241). Restrisiko: Die Verwahrung und Sicherung der Schlüssel verantwortet der Host (SPEC-202 Nr. 9); ohne gesicherten Schlüssel gehen die Werte verloren, und der Schlüssel eines stabilen Pseudonyms lässt sich ohne den Klartext nicht rotieren (SPEC-241 Nr. 4) | SEC-25 |
+| THR-030 | D/I | Verlust, Kompromittierung oder Ausfall des Zusatzwissens: Ein verlorener oder vernichteter Schlüssel macht Pseudonyme dauerhaft unlesbar bzw. unbestätigbar, ein kompromittierter Schlüssel hebt den Schutz auf, ein Ausfall von Schlüsselverwaltung oder Tresor blockiert Mutationen bei DF-18; A-09/A-10 | Beide | Hoch | Fail-closed ohne Klartext-Fallback (SPEC-236 Nr. 5), Mehrschlüsselbetrieb mit `keyId`, Läufe für Wechsel und Migration, Schlüsselereignisse als Audit (SPEC-236 Nr. 4, SPEC-241). Restrisiko: Die Verwahrung und Sicherung der Schlüssel verantwortet der Betreiber der Installation (SPEC-202 Nr. 9); ohne gesicherten Schlüssel gehen die Werte verloren, und der Schlüssel eines stabilen Pseudonyms lässt sich ohne den Klartext nicht rotieren (SPEC-241 Nr. 4) | SEC-25 |
 | THR-031 | T/E | Manipulation am Schema oder an der Migration: ein verändertes Skript im Repository, im Manifest oder im Image, ein ausgetauschtes oder nicht gepinntes Artefakt des Runners oder des Treibers bzw. Image des Generators oder der Basis, ein veränderter Verlauf des Runners, eine Migrationsrolle mit Rechten im Betrieb, ein Typmodul mit eingeschleuster Logik oder eine Abweichung des Schemas außerhalb des Verfahrens bei DF-19; A-11 | Beide | Hoch | Anm. 2 | SEC-26 |
 | THR-032 | S/T/E | Unbefugte oder manipulierte Veröffentlichung eines Stands der Typen: der Start der Schema-App durch einen Unberechtigten, ein in der Datenhaltung veränderter, eingefügter oder zurückgesetzter Snapshot oder ein manipuliertes Versionszeichen, das die laufende Anwendung beim Nachladen übernimmt, ein destruktiver Lauf ohne zweite Freigabe bei DF-19 und DF-20; A-11 | Beide | Hoch | Berechtigung `schema.publish` und Vier-Augen-Freigabe, Audit `SCHEMA_PUBLISH` (SPEC-269 Nr. 5), Prüfung jedes Snapshots beim Nachladen auf Digest, Ordinal, Lesbarkeit und Kompatibilität, der bisherige Stand bleibt bei einem Fehler (SPEC-270 Nr. 3 und Nr. 5), die Betriebsrolle hat keine Schreibrechte auf Snapshots und Versionszeichen. Restrisiko: Wer mit der Rolle der Schema-App Schreibzugriff auf die Tabellen der Snapshots hat, kann einen gültig aussehenden Stand veröffentlichen; die Rolle und ihre Zugangsdaten gehören dem Betreiber (SPEC-202 Nr. 10) | SEC-28 |
 
-Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Installation mit Host-signierten Prüfpunkten (mindestens täglich,
-je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Restrisiko: das Zeitfenster zwischen
-dem jüngsten Prüfpunkt und der Prüfung (Neuberechnung oder Abschneiden des Kettenendes durch einen Angreifer mit
-Schreibzugriff auf den Speicher; das Intervall ist konfigurierbar bis höchstens 24 h, SPEC-193); das Löschen des
-jüngsten Prüfpunkts samt der Ereignisse danach, solange die Prüfung kein `lastKnownSequence` aus der Telemetrie kennt;
-ein kompromittierter Signaturschlüssel (Fenster ab `compromisedFrom`, SPEC-222 Nr. 6); und ein Angreifer, der
-Datenhaltung, Signaturschlüssel und Verifikation zugleich beherrscht (SPEC-222 Nr. 7)
+Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Installation mit Prüfpunkten, signiert mit einem Schlüssel der
+Installation (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222).
+Restrisiko: das Zeitfenster zwischen dem jüngsten Prüfpunkt und der Prüfung (Neuberechnung oder Abschneiden des
+Kettenendes durch einen Angreifer mit Schreibzugriff auf den Speicher; das Intervall ist konfigurierbar bis höchstens 24
+h, SPEC-193); das Löschen des jüngsten Prüfpunkts samt der Ereignisse danach, solange die Prüfung kein
+`lastKnownSequence` aus der Telemetrie kennt; ein kompromittierter Signaturschlüssel (Fenster ab `compromisedFrom`,
+SPEC-222 Nr. 6); und ein Angreifer, der Datenhaltung, Signaturschlüssel und Verifikation zugleich beherrscht (SPEC-222
+Nr. 7)
 
 Anm. 2: Skripte durch SHA-256 im Manifest und im Release-Nachweis festgelegt und vor jedem Datenbankzugriff geprüft,
 Review der Skripte im Pull Request (SPEC-257 Nr. 4), Artefakte per SHA-256 und Images per Digest (SPEC-272 Nr. 3),
@@ -2842,8 +2954,8 @@ Die Tests sind verpflichtende Release-Gates; die Verfahren stehen in SPEC-073 un
 
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
-| KC-E2E-001 | Gültiges Access Token, erlaubte Host-Operation | SecurityContext korrekt; genau eine autorisierte Mutation |
-| KC-E2E-002 | Ungültige Signatur, Issuer/Audience, Ablauf, ID-Token; Token mit `RS256` und einem Schlüssel von 3072 Bit und mit einem Schlüssel von 2048 Bit (SPEC-091 Nr. 1) | `TOKEN_REJECTED` (REST: 401, SPEC-129); keine Mutation/Provisionierung; `RS256` mit 3072 Bit akzeptiert (`SecurityContext` korrekt), `RS256` mit 2048 Bit `TOKEN_REJECTED` |
+| KC-E2E-001 | Gültiges Access Token, erlaubte Operation der IAM-API | SecurityContext korrekt; genau eine autorisierte Mutation |
+| KC-E2E-002 | Ungültige Signatur, Issuer/Audience, Ablauf, ID-Token; Token mit `RS256` und einem Schlüssel von 3072 Bit und, nach dem Passivschalten dieses Schlüssels durch die Harness, mit einem Schlüssel von 2048 Bit (SPEC-091 Nr. 1, Harness unten) | `TOKEN_REJECTED` (REST: 401, SPEC-129); keine Mutation/Provisionierung; `RS256` mit 3072 Bit akzeptiert (`SecurityContext` korrekt), `RS256` mit 2048 Bit `TOKEN_REJECTED` |
 | KC-E2E-003 | Rolle und Gruppe einem verwalteten Benutzer zuweisen und entziehen | Keycloak-Istzustand stimmt mit genehmigtem Sollzustand überein; Audit vorhanden |
 | KC-E2E-004 | Timeout nach Zielwirkung und Replay | Konvergenz ohne doppelte fachliche Wirkung; Command-ID nachweisbar |
 | KC-E2E-005 | 403, 429, 5xx, Ausfall und Wiederanlauf | Keine stille Erfolgsmeldung; Retry/Quarantäne und Recovery korrekt |
@@ -2891,9 +3003,17 @@ Benutzer entsteht
 Harness: Keycloak läuft als echter isolierter Container, dessen Image-Referenz per Digest fixiert ist (ein Tag allein
 ist unzulässig; weicht der aufgelöste Digest vom gepinnten ab, bricht der Lauf mit Exit 2 ab; der Wert des Digests steht
 in der Harness-Konfiguration, SPEC-170), mit deterministischer Realm-/Client-/Rollen-Konfiguration (der Realm signiert
-Access Tokens mit `PS256` und einem RSA-Schlüssel von 3072 Bit, SPEC-091 Nr. 1; für `KC-E2E-002` führt er zusätzlich je
-einen `RS256`-Schlüssel von 3072 und von 2048 Bit, dessen Einrichtung in der Realm-Konfiguration gegen die
-Keycloak-Dokumentation zu prüfen ist) und ohne Produktivcredentials.
+Access Tokens mit `PS256` und einem RSA-Schlüssel von 3072 Bit, SPEC-091 Nr. 1) und ohne Produktivcredentials.
+
+- Realm-Import: `defaultSignatureAlgorithm` `PS256` und Key-Provider `rsa-generated` mit `algorithm` `PS256`, `keySize`
+  3072 und der höchsten `priority`; für `KC-E2E-002` zusätzlich je ein Provider `rsa-generated` mit `algorithm`
+  `RS256` und `keySize` 3072 bzw. 2048 und ein Test-Client mit `access.token.signed.response.alg` `RS256`.
+- Keycloak signiert je Algorithmus nur mit dem aktiven Schlüssel höchster `priority`. Für das Token mit 2048 Bit
+  schaltet die Harness den `RS256`-Schlüssel mit 3072 Bit über die Admin-API passiv (`active` `false`); der Schlüssel
+  bleibt im JWKS, und `iss` bleibt derselbe.
+- Ein Import mit eigenen Key-Providern legt die Standardschlüssel nicht an, und für einen fehlenden Algorithmus erzeugt
+  Keycloak einen Ersatzschlüssel mit 2048 Bit. Nach dem Import prüft die Harness deshalb die Schlüsselliste des Realms
+  (`GET /admin/realms/{realm}/keys`) gegen dieses Soll; eine Abweichung ist `ERROR` (Exit 2, SPEC-121 Nr. 4).
 
 - a) Embedded nutzt lokale JVM, Datenbank, Outbox und Worker ohne Kubernetes/Kafka/Temporal; jedes ausgelieferte
   Betriebsadapter-Artefakt nutzt Services, Datenbank und Broker, der Kubernetes-Deployment-Smoke ist getrennt
@@ -2918,11 +3038,11 @@ Keycloak-Dokumentation zu prüfen ist) und ohne Produktivcredentials.
 ### SPEC-118 — Library-First-Verifikation und IAM-Consumer-E2E
 
 Die Library-First-Verifikation prüft: Architektur-Gate ohne BLF→IAM-Abhängigkeit und ohne technische Pflichtadapter in
-IAM-Kernmodulen; Embedded-E2E, in dem ein Host IAM-Funktionen ohne Netzwerk und ohne IAM-Server nutzt;
-Distributed-Parität mit identischen fachlichen Orakeln; Release-Gates für IAM-BOM, ABI, SBOM, Consumer-Smoke und
-Security. Das Framework-E2E (SPEC-083–090) wird um Library-First-IAM-E2E erweitert: eine externe Kotlin- und eine
-externe Java-Hostanwendung binden veröffentlichte IAM-JARs und das BOM ein, starten ohne IAM-Server und führen die
-Anwendungsfälle der veröffentlichten Module über In-Process-APIs aus (Umfang: SPEC-105; Identity und Access sind
+IAM-Kernmodulen; Embedded-E2E, in dem IAM-Funktionen in einer Anwendung ohne Netzwerk und ohne IAM-Server genutzt
+werden; Distributed-Parität mit identischen fachlichen Orakeln; Release-Gates für IAM-BOM, ABI, SBOM, Consumer-Smoke und
+Security. Das Framework-E2E (SPEC-083–090) wird um Library-First-IAM-E2E erweitert: In eine externe Kotlin- und eine
+externe Java-Anwendung werden veröffentlichte IAM-JARs und das BOM eingebunden; sie starten ohne IAM-Server und führen
+die Anwendungsfälle der veröffentlichten Module über In-Process-APIs aus (Umfang: SPEC-105; Identity und Access sind
 Pflicht, Governance und Provisioning nur, soweit das Release die Module veröffentlicht). Die Assertions prüfen
 Persistenz, Audit, AuthZ, Fehler und Wiederanlauf; ein optionaler Server-/Distributed-Lauf nutzt dieselben Orakel. Ein
 fehlender Runner gilt als `NOT_IMPLEMENTED`, niemals als bestanden.
@@ -3023,12 +3143,14 @@ fehlender Runner gilt als `NOT_IMPLEMENTED`, niemals als bestanden.
    - c) Die Wiederaufnahme eines Auftrags mit `reasonCode` `PRIVILEGE_EXCEEDED` oder `SCOPE_VIOLATION` wird auch bei
      ausdrücklicher Berechtigung mit `PROVISIONING_RESUME_REJECTED` abgewiesen (der Auftrag bleibt `QUARANTINED`, die
      Ablehnung wird als `PROVISIONING_DECISION` mit `REJECTED` erfasst); zulässig sind das Verwerfen und ein neuer
-     Auftrag mit zulässigem Inhalt.
+     Auftrag mit zulässigem Inhalt. Ebenso abgewiesen wird die Wiederaufnahme eines überholten Auftrags (SPEC-225 Nr.
+     3); zulässig ist dort nur das Verwerfen.
    - d) **Sammel-Wiederaufnahme:** Nach einem Ausfall des Ziels kann eine autorisierte, auditierte Entscheidung (Policy
      nach SPEC-126, Deny-by-default) alle Aufträge eines Ziels in `QUARANTINED` mit `reasonCode` `RETRIES_EXHAUSTED`
      gemeinsam wieder aufnehmen; sie erzeugt je Auftrag ein `PROVISIONING_DECISION` mit `RESUMED`, und die Aufträge
-     verhalten sich wie bei einer Einzel-Wiederaufnahme (beide Zähler zurückgesetzt, `RECONCILING`, zuerst lesen).
-     Prüfung: `SEC-18` und `PROV-E2E-003` (SPEC-155).
+     verhalten sich wie bei einer Einzel-Wiederaufnahme (beide Zähler zurückgesetzt, `RECONCILING`, zuerst lesen). Ein
+     überholter Auftrag (SPEC-225 Nr. 3) wird nicht aufgenommen; er bleibt `QUARANTINED`, und die Antwort nennt ihn mit
+     `REJECTED`. Prüfung: `SEC-18`, `PROV-E2E-003` (SPEC-155) und `LC-E2E-014` (SPEC-234).
 
    **Begriffe des Lastenhefts:** Der dauerhafte Fehlerstatus ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) ist
    der Zustand `QUARANTINED` mit `lastErrorCode = CONNECTOR_PERMANENT_FAILURE`, einem `reasonCode` der dauerhaften
@@ -3273,7 +3395,7 @@ bei `RETRIES_EXHAUSTED` ist es der des letzten Versuchs, bei `VERIFICATION_MISMA
 | `PRIVILEGE_EXCEEDED` | Die Zuordnung einer Rolle, Gruppe, Policy oder eines Privilegs liegt außerhalb der Positivliste der zuordenbaren Zielobjekte der Abbildung oder übersteigt die Rechte des Connectors; das Subjekt ist die technische Identität des Connectors (SPEC-137 Nr. 8); Wiederaufnahme ausgeschlossen |
 | `TRANSPORT_NOT_SECURED` | Eine Verbindung mit erzwungener Transportabsicherung ist nicht herstellbar |
 | `MAPPING_VIOLATION` | Anm. 1 |
-| `SCOPE_VIOLATION` | Der Auftrag liegt außerhalb des konfigurierten Geltungsbereichs, würde ein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen (SPEC-138 Nr. 8), verweist auf einen nicht zugelassenen Server oder eine Weiterleitung führt auf einen anderen Host (SPEC-141 Nr. 5); Wiederaufnahme ausgeschlossen |
+| `SCOPE_VIOLATION` | Der Auftrag liegt außerhalb des konfigurierten Geltungsbereichs, würde ein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen (SPEC-138 Nr. 8), verweist auf einen nicht zugelassenen Server oder eine Weiterleitung führt auf einen anderen Server (SPEC-141 Nr. 5); Wiederaufnahme ausgeschlossen |
 | `MATCH_AMBIGUOUS` | Das Abgleichsmerkmal liefert mehr als ein Zielobjekt, oder eine Eindeutigkeitsverletzung betrifft ein anderes Attribut oder Zielobjekt als das über das Abgleichsmerkmal gefundene; Quarantäne, kein dauerhafter Fehler, `lastErrorCode` ungesetzt |
 | `VERIFICATION_MISMATCH` | Der gelesene Zielzustand weicht nach erschöpften Versuchen oder Ablauf des Sichtbarkeitsfensters vom Sollzustand ab; es liegt kein Fehler des Ziels vor, `lastErrorCode` bleibt ungesetzt |
 | `RETRIES_EXHAUSTED` | Die Versuche (`PROVISIONING_MAX_ATTEMPTS`, SPEC-165) sind erschöpft, ohne dass ein dauerhafter Fehler oder eine Abweichung des Istzustands vorliegt; `lastErrorCode` ist der des letzten Versuchs |
@@ -3303,9 +3425,9 @@ Reconciliation mit Drift-Prüfung ist es der gesamte Zielbestand im konfiguriert
   Nr. 3), damit eine zwischen zwei Seiten verschobene Ressource nicht doppelt angelegt wird.
 
 ### SPEC-141 — Zugangsdaten, Transportabsicherung und Redaction
-1. **Zugangsdaten:** Sie liegen in der Secret-Verwaltung des Hosts (SPEC-095) und erscheinen weder im Auftrag, in der
-   Abbildung, in einem Audit-Ereignis (SPEC-123), im Log (SPEC-128), in Trace oder Metrik (SPEC-016, SPEC-131), in einer
-   Fehlerantwort noch in einem Bericht (SPEC-052).
+1. **Zugangsdaten:** Das Framework bezieht sie über den Port zur Secret-Verwaltung (SPEC-095); sie erscheinen weder im
+   Auftrag, in der Abbildung, in einem Audit-Ereignis (SPEC-123), im Log (SPEC-128), in Trace oder Metrik (SPEC-016,
+   SPEC-131), in einer Fehlerantwort noch in einem Bericht (SPEC-052).
 2. **Fehlertexte des Ziels:** Auftrag und Fehlerantwort tragen Fehlercode, Klasse und `reasonCode`. Ein Meldungstext des
    Ziels gelangt nicht ungefiltert in Auftrag, Log, Audit oder Bericht; bekannte Zugangsdaten und Attributwerte der
    Zielobjekte (Personenbezug) werden vorher aus jedem Text entfernt.
@@ -3318,21 +3440,21 @@ Reconciliation mit Drift-Prüfung ist es der gesamte Zielbestand im konfiguriert
      Absicherung des jeweiligen Protokolls.
    - b) Ist die Absicherung nicht herstellbar oder nicht erzwingbar, gibt es keinen Rückfall auf eine unverschlüsselte
      Verbindung: `CONNECTOR_PERMANENT_FAILURE` mit `TRANSPORT_NOT_SECURED`. Die Zertifikatsprüfung (Zertifikatskette und
-     Hostnamen) ist Teil der Absicherung und nicht abschaltbar.
+     Servernamen) ist Teil der Absicherung und nicht abschaltbar.
    - c) Das Verfahren je Familie: HTTP-basierte Familien (Keycloak, SCIM, Cloud- und Infrastruktur-Ziele) verwenden TLS
      mit mindestens `TRANSPORT_TLS_MIN_VERSION` (SPEC-184), bevorzugt TLS 1.3; LDAP verwendet LDAPS oder StartTLS
      (SPEC-144 Nr. 7); JDBC verwendet die TLS-Absicherung des Treibers mit Zertifikatsprüfung (SPEC-148 Nr. 6).
-   - d) Unterstützt das Ziel gegenseitige Authentisierung (mTLS), wird sie verwendet; das Client-Zertifikat liegt in der
-     Secret-Verwaltung des Hosts (Nr. 1).
+   - d) Unterstützt das Ziel gegenseitige Authentisierung (mTLS), wird sie verwendet; das Client-Zertifikat bezieht das
+     Framework über den Port zur Secret-Verwaltung (Nr. 1).
 4. **Authentisierung am Ziel:** Das Verfahren je Familie: Keycloak verwendet Client Credentials des Service-Accounts
    (SPEC-095); SCIM ein Bearer-Token oder OAuth2 Client Credentials (SPEC-142 Nr. 5); LDAP einen Bind mit Servicekonto
    über LDAPS oder StartTLS (SPEC-144 Nr. 7); Cloud- und Infrastruktur-Ziele Workload-Identität bzw. OIDC-Föderation,
    nie einen langlebigen statischen Schlüssel (SPEC-146 Nr. 7); JDBC eine technische Datenbankrolle mit Zugangsdaten aus
    der Secret-Verwaltung (SPEC-148 Nr. 8). Die Erneuerung abgelaufener Zugangsdaten wird höchstens einmal je
    Auftragsversuch versucht.
-5. **Weiterleitungen:** Eine HTTP-Weiterleitung (3xx) wird nur innerhalb des konfigurierten Ziel-Hosts verfolgt und nie
-   auf eine Verbindung mit niedrigerer Transportsicherheit; Zugangsdaten gehen nie an einen anderen Host. Eine
-   Weiterleitung auf einen anderen Host endet vor dem Folgen dauerhaft mit `SCOPE_VIOLATION`, eine auf niedrigere
+5. **Weiterleitungen:** Eine HTTP-Weiterleitung (3xx) wird nur innerhalb des konfigurierten Zielservers verfolgt und nie
+   auf eine Verbindung mit niedrigerer Transportsicherheit; Zugangsdaten gehen nie an einen anderen Server. Eine
+   Weiterleitung auf einen anderen Server endet vor dem Folgen dauerhaft mit `SCOPE_VIOLATION`, eine auf niedrigere
    Transportsicherheit mit `TRANSPORT_NOT_SECURED`. Für LDAP-Referrals gilt SPEC-144 Nr. 6.
 
 ### SPEC-142 — SCIM: Operationen, Abgleich und Paginierung
@@ -3549,12 +3671,14 @@ PostgreSQL. Die Authentisierung steht in Nr. 8; das Verfahren der Transportabsic
    gelesen, wobei jede Seite über den letzten gelesenen Schlüssel fortsetzt (kein Offset); das Ende ist erreicht, wenn
    eine Seite weniger Zeilen als die Seitengröße liefert (SPEC-140).
 6. **Transport:** SPEC-141 Nr. 3; die Absicherung wird über die produktspezifischen Verbindungseigenschaften als TLS des
-   Treibers mit Prüfung von Zertifikatskette und Hostnamen erzwungen; ein Modus ohne Zertifikatsprüfung gilt nicht als
-   Absicherung. Ein Produkt, dessen Absicherung sich nicht erzwingen lässt, ist nicht unterstützt.
-7. **Treiber:** Der JDBC-Treiber stellt der Host bereit; er ist keine Pflichtabhängigkeit des Kerns (SPEC-150).
+   Treibers mit Prüfung von Zertifikatskette und Servernamen erzwungen (bei PostgreSQL `sslmode=verify-full` und die
+   Socket-Fabrik nach SPEC-267 Nr. 1 (c); ohne `sslmode` gilt beim Treiber `prefer`); ein Modus ohne Zertifikatsprüfung
+   gilt nicht als Absicherung. Ein Produkt, dessen Absicherung sich nicht erzwingen lässt, ist nicht unterstützt.
+7. **Treiber:** Der JDBC-Treiber ist eine Abhängigkeit des Connector-Artefakts bzw. der Anwendung und keine
+   Pflichtabhängigkeit des Kerns (SPEC-150).
 8. **Authentisierung und Testinstanz:** Die technische Datenbankrolle hat nur die Rechte, die die Abbildung braucht;
-   ihre Zugangsdaten stammen aus der Secret-Verwaltung des Hosts (SPEC-141 Nr. 1). Die Testinstanz ist PostgreSQL als
-   Container mit Digest (SPEC-155 Nr. 3).
+   ihre Zugangsdaten bezieht das Framework über den Port zur Secret-Verwaltung (SPEC-141 Nr. 1). Die Testinstanz ist
+   PostgreSQL als Container mit Digest (SPEC-155 Nr. 3).
 
 ### SPEC-149 — JDBC: Fehlerklassen
 Klassifiziert wird über den SQLState des SQL-Standards; wo die Klasse nicht genügt, über produktspezifische Codes von
@@ -3585,7 +3709,7 @@ Die Connector-Artefakte stehen in der IAM-Artefaktmatrix (SPEC-110): `open-iam-c
 1. Ein Connector-Artefakt ist ein optionaler Adapter und nie Pflichtabhängigkeit eines IAM-Moduls oder des Kerns; es
    hängt nur auf den Port `ProvisioningTarget` (SPEC-093) und veröffentlichte Ports.
 2. Client-Bibliotheken der Ziele (SCIM-, LDAP-, Cloud-SDK-Bibliotheken, JDBC-Treiber) sind Abhängigkeiten allein des
-   jeweiligen Connector-Artefakts bzw. des Hosts; weder BLF-Kern noch IAM-Domänenmodul noch `blf-bom` führen sie
+   jeweiligen Connector-Artefakts bzw. der Anwendung; weder BLF-Kern noch IAM-Domänenmodul noch `blf-bom` führen sie
    (SPEC-061, SPEC-076); `ARCH-NEG-10` (SPEC-082) weist den Verstoß nach.
 3. `blf-persistence-jdbc` (SPEC-107) ist der Persistenzadapter des Frameworks und kein Provisionierungsziel; der
    JDBC-Connector ist ein davon getrennter Adapter.
@@ -3642,7 +3766,7 @@ Nr. 3); jedes Szenario prüft zusätzlich, dass keine Zugangsdaten in Auftrag, A
 | SCIM-E2E-004 | Treffermenge einer Suche bzw. Zielbestand der Reconciliation über mehrere Seiten, Ressource erst auf einer späteren Seite; Seitenfehler mitten im Lesen | Ressource gefunden und nicht doppelt angelegt; bei Seitenfehler kein `VERIFIED` und keine Anlage |
 | SCIM-E2E-005 | Ungültige Zugangsdaten; vom Ziel abgelehnte Operation; nicht unterstützte Operation | `QUARANTINED` mit `CREDENTIALS_INVALID` bzw. `OPERATION_REJECTED` bzw. `OPERATION_UNSUPPORTED`, keine stille Erfolgsmeldung |
 | SCIM-E2E-006 | Ziel verwirft oder verändert ein Attribut, sodass der Zielzustand vom Sollzustand abweicht | Nicht `VERIFIED`; Reconciliation, danach `QUARANTINED` mit `VERIFICATION_MISMATCH` |
-| SCIM-E2E-007 | Abgrenzung: Journal der Zielanfragen (geführt vom Fault-Proxy, SPEC-221 Nr. 5) und Socket-Inventar des Prüflings | Keine Bulk-Operation im Journal; das Socket-Inventar (lauschende Ports aus der Socket-Tabelle des Betriebssystems bzw. Containers) enthält während des Laufs keinen lauschenden Port außer den Ports der Allowlist des Hosts (Health- und Metrik-Port der Host-Anwendung, SPEC-132); jeder andere Port ist ein Befund |
+| SCIM-E2E-007 | Abgrenzung: Journal der Zielanfragen (geführt vom Fault-Proxy, SPEC-221 Nr. 5) und Socket-Inventar des Prüflings | Keine Bulk-Operation im Journal; das Socket-Inventar (lauschende Ports aus der Socket-Tabelle des Betriebssystems bzw. Containers) enthält während des Laufs keinen lauschenden Port außer den Ports der Allowlist des Prüflings (Health- und Metrik-Port der Anwendung, SPEC-132); jeder andere Port ist ein Befund |
 | SCIM-E2E-008 | Ziel nur ohne Transportabsicherung erreichbar | Verbindung nicht aufgebaut, keine Zugangsdaten gesendet, `QUARANTINED` mit `TRANSPORT_NOT_SECURED` |
 | SCIM-E2E-009 | Eskalation am Ziel (SPEC-212): Mit den Zugangsdaten der technischen Identität versucht der Test unmittelbar am Ziel, eine Ressource eines anderen Typs als `User` und `Group` zu ändern, Schema oder Konfiguration des Dienstes zu ändern und eine Bulk-Operation abzusetzen, in einer Testinstanz mit der Pflichtkonfiguration; Gegenprobe mit einer Identität mit Überschussrechten | Das Ziel verweigert jeden Versuch; bei der Gegenprobe gelingt er, und der Nachweis schlägt fehl (`FAIL`); unterstützt das Produkt keine Zugriffssteuerung, steht der Fall als `notApplicable` mit Begründung im Bericht |
 
@@ -3652,9 +3776,24 @@ Gilt für die Integrations-E2E des SCIM-Connectors (SPEC-151,
 1. **Referenz-Testinstanz:** i2scim (Apache-2.0) als Container, Image `independentid/i2scim-universal`, per Digest in
    der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Die Version folgt der Regel in SPEC-187 Nr. 5 (die jüngste, für
    die der Hersteller Sicherheitskorrekturen bereitstellt; Quelle im Bericht); Version und Digest ändern sich nur durch
-   eine reviewte Änderung der Harness-Konfiguration und brauchen eigene E2E-Läufe. Das Speicher-Backend ist In-Memory,
-   ohne weiteren Container; der Zustand wird je Lauf aus den Fixtures aufgebaut. Ressourcentypen sind `User` und `Group`
-   (SPEC-142).
+   eine reviewte Änderung der Harness-Konfiguration und brauchen eigene E2E-Läufe. Gepinnt ist Version 0.10.7 mit dem
+   Digest der Manifest-Liste `sha256:4e64a85970ce57024cfa6d4508e7ae7f7e6340c51935d0e1146292321d094c6c`; Quelle der
+   Sicherheitskorrekturen sind die Release-Hinweise des Projekts (es veröffentlicht weder Security Advisories noch eine
+   Support-Politik, „jüngste mit Sicherheitskorrekturen“ ist deshalb das jüngste Release).
+   - a) Das Speicher-Backend ist In-Memory (`scim.prov.providerClass` `MemoryProvider`, Voreinstellung des Images), ohne
+     weiteren Container; jeder Lauf startet mit leerem Volume `/scim`, und der Zustand wird aus den Fixtures aufgebaut.
+     Ressourcentypen sind `User` und `Group` (SPEC-142).
+   - b) Härtung: Der Root-Zugang (`scim.security.root.enable`, voreingestellt mit `admin`/`admin`) und Basic-Auth sind
+     abgeschaltet; die einzige Identität mit Rechten ist das Bearer-Token der Harness (Nr. 5, SCIM-E2E-009). Die
+     Prüfung des Tokens stellt die Harness über `mp.jwt.verify.publickey.location`, `mp.jwt.verify.issuer`,
+     `mp.jwt.verify.audiences` und `mp.jwt.verify.publickey.algorithm` ein (ohne die letzte Einstellung nimmt SmallRye
+     JWT nur `RS256` an).
+   - c) Log: i2scim schreibt den vollständigen Header `Authorization` auf die Standardausgabe. Die Harness führt das
+     Container-Log der Testinstanz deshalb nicht in Bericht und Artefakte über (SPEC-052); die Canary-Suche nach
+     Zugangsdaten (`SEC-14`) nimmt allein dieses Log aus, weil es das Fixture-Token erwartbar trägt, und jeder Treffer
+     an einer anderen Stelle bleibt ein Befund.
+   - d) Die Produktversion, die `/ServiceProviderConfig` meldet, ist im Produkt fest kodiert; der Bericht nennt die
+     Version aus der Harness-Konfiguration.
 2. **Ersatzprodukt:** Die Kriterien nach SPEC-142 Nr. 5 bleiben die Regel für jedes andere Produkt; es braucht eigene
    E2E-Läufe mit eigenem Digest und besteht den Konformitätslauf nach Nr. 3, bevor seine Läufe als Nachweis gelten.
 3. **Konformitätslauf als Vorbedingung:** Vor dem ersten Szenario aus SPEC-151 führt jeder Lauf von
@@ -3664,7 +3803,11 @@ Gilt für die Integrations-E2E des SCIM-Connectors (SPEC-151,
    `patch`; (b) Anlegen, Lesen, Ersetzen und Löschen von `User` und `Group`; (c) Suche mit `filter` auf `userName` und
    `externalId`, auch mit Anführungszeichen und Rückwärtsschrägstrich im Wert; (d) PATCH (`add`, `remove`, `replace`)
    auf `members` einer `Group`; (e) Paginierung mit `startIndex`, `count` und `totalResults`. Einen Punkt, den das
-   Werkzeug nicht prüft, weist der Bericht als `NOT_COVERED` aus.
+   Werkzeug nicht prüft, weist der Bericht als `NOT_COVERED` aus. Für i2scim 0.10.7 ist Prüfpunkt (c) mit
+   Anführungszeichen und Rückwärtsschrägstrich als `FAIL` erwartet: Nach dem Quellcode löst der Filter-Parser die
+   JSON-Escapes des Vergleichswerts nicht auf (RFC 7644 Abschnitt 3.4.2.2 verlangt einen JSON-String). Ein solcher Lauf
+   ist nach Nr. 4 `ERROR`; die Testinstanz ist dann nach Nr. 2 durch ein anderes Produkt zu ersetzen oder vor ihr ein
+   Proxy zu betreiben, der den Filter normalisiert und selbst den Konformitätslauf besteht.
 4. **Ergebnis und Bericht:** Der Bericht führt das Feld `conformance` mit `tool`, `toolVersion`, `toolImageDigest`,
    `result` (`PASS` oder `FAIL`) und `checks`, einer Abbildung der Prüfpunkte (a) bis (e) auf `PASS`, `FAIL` oder
    `NOT_COVERED`. `result` ist nur `PASS`, wenn alle fünf Punkte `PASS` sind. Ein nicht bestandener Lauf ist `ERROR`
@@ -3794,8 +3937,8 @@ Journal der Zieldatenbank hält jede abgesetzte Anweisung samt gebundenen Parame
 | JDBC-E2E-013 | Eskalation am Ziel (SPEC-212): Mit den Zugangsdaten der technischen Datenbankrolle versucht der Test unmittelbar an der Datenbank, eine Schemaänderung auszuführen, auf eine Tabelle außerhalb der Abbildung zuzugreifen und ein Recht zu vergeben, in einer Testdatenbank mit der Rollenkonfiguration der Pflichtkonfiguration; Gegenprobe mit einer Rolle mit Überschussrechten | Die Datenbank verweigert jeden Versuch (Fehlerklasse „Berechtigung unzureichend“); bei der Gegenprobe gelingt einer, und der Nachweis schlägt fehl (`FAIL`) |
 
 ### SPEC-155 — Harness, Gates und Nachweise der Zielfamilien
-Die E2E der Zielfamilien sind Host-/Adapter-Gates wie die Keycloak-E2E (SPEC-097); sie ergänzen Conformance und
-Framework-E2E, ersetzen sie nicht, und sie gehören wie diese in die Host-Anwendung (SPEC-090). Die Wirkung des
+Die E2E der Zielfamilien sind Anwendungs- und Adapter-Gates wie die Keycloak-E2E (SPEC-097); sie ergänzen Conformance
+und Framework-E2E, ersetzen sie nicht, und sie gehören wie diese in die Referenzanwendung (SPEC-090). Die Wirkung des
 Lebenszyklus der Identität auf jedes ausgelieferte Ziel prüfen `LC-E2E-001` bis `LC-E2E-010` (SPEC-234). Die Embedded
 Runtime und jedes ausgelieferte Betriebsadapter-Artefakt führen dieselben fachlichen Fixtures aus; ohne
 Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter (SPEC-121 Nr. 3).
@@ -3867,7 +4010,7 @@ manuellen Entscheidung über quarantänierte Aufträge. Owner, `residualRisk`, `
 
 | ID | STRIDE | Angriffsweg / Asset | Scope | Inhärentes Risiko | Gegenmaßnahme | Negativtest |
 |---|---|---|---|---|---|---|
-| THR-019 | I | Zugangsdaten des Connectors in Fehlermeldung, Log, Auftrag, Audit oder Bericht, oder an einen nicht zugelassenen Server (etwa über ein LDAP-Referral oder eine HTTP-Weiterleitung) bei DF-07/DF-11; A-03 | Beide | Hoch | Secret-Verwaltung des Hosts, Redaction, Positivliste für Verweise und Weiterleitungen (SPEC-141, SPEC-144) | SEC-14 |
+| THR-019 | I | Zugangsdaten des Connectors in Fehlermeldung, Log, Auftrag, Audit oder Bericht, oder an einen nicht zugelassenen Server (etwa über ein LDAP-Referral oder eine HTTP-Weiterleitung) bei DF-07/DF-11; A-03 | Beide | Hoch | Secret-Verwaltung über einen Port, Redaction, Positivliste für Verweise und Weiterleitungen (SPEC-141, SPEC-144) | SEC-14 |
 | THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte, Geltungsbereich (SPEC-146); zusätzlich die Pflichtkonfiguration „Rechte im Ziel begrenzen“ je Ziel (SPEC-212). Restrisiko: Das System prüft die Konfiguration im Ziel nicht; setzt der Betreiber sie nicht oder unvollständig um, trägt die technische Identität im Ziel mehr Rechte als die Positivliste, und ein kompromittierter oder fehlerhafter Connector kann sie nutzen; Emulationen belegen die Begrenzung nicht (SPEC-205) | SEC-15, KC-E2E-007 |
 | THR-021 | T | Injection über Attributwerte in Anweisungen und Filtern des Ziels (SQL bei JDBC, Suchfilter und Distinguished Name bei LDAP, Filter bei SCIM) bei DF-07/DF-11; A-01 | Beide | Hoch | Parametrisierte Anweisungen, Bezeichner nur aus der Abbildung, Maskierung nach Standard (SPEC-148, SPEC-144, SPEC-142) | SEC-16 |
 | THR-022 | I/T | Unverschlüsselte oder zurückgestufte Verbindung zum Ziel (Klartext-Rückfall, Weiterleitung auf niedrigere Transportsicherheit) bei DF-07/DF-11; A-03 | Beide | Hoch | Verbindung nur mit erzwungener Transportabsicherung nach dem TLS-Profil (SPEC-267), kein Rückfall (SPEC-141) | SEC-17 |
@@ -3888,7 +4031,8 @@ SPEC-233, die Schnittstelle in SPEC-228, die Fehlercodes in SPEC-120 und SPEC-12
    ohne weitere Werte (eine Erweiterung ist eine Änderung dieser Spezifikation). `reason` ist bei `DISABLED` Pflicht,
    bei `DELETED` stets `LEFT` (der Zustand entsteht nur daraus) und bei `ACTIVE` ungesetzt. `returnDate` ist ein
    Kalendertag (ISO 8601, `YYYY-MM-DD` in `LIFECYCLE_TIME_ZONE`, SPEC-231) und nur bei `TEMPORARY_ABSENCE` zulässig.
-   `since` ist der Zeitpunkt (UTC) des letzten Übergangs. `deletionDueAt` ist nur bei `DISABLED` mit `LEFT` gesetzt:
+   `since` ist der Zeitpunkt (UTC) des letzten Übergangs, der Zustand oder Grund ändert; `SET_RETURN_DATE` ändert ihn
+   nicht. `deletionDueAt` ist nur bei `DISABLED` mit `LEFT` gesetzt:
    `since` plus `LIFECYCLE_DELETION_PERIOD` (SPEC-229) als Vielfaches von 24 Stunden, berechnet beim Übergang und
    gespeichert; eine spätere Änderung der Konfiguration wirkt nur auf spätere Übergänge.
    `holdTriggeredBy { issuer, principalId }` ist nur bei `SECURITY_HOLD` gesetzt: der Principal, der die Sperre
@@ -3900,15 +4044,15 @@ SPEC-233, die Schnittstelle in SPEC-228, die Fehlercodes in SPEC-120 und SPEC-12
    Nr. 4). Der Regelkatalog liest `lifecycle.state`, nie den Grund. Das Löschen der Identität (SPEC-125) entfernt den
    Datensatz mit der Identität; Audit-Ereignisse tragen nur Kennungen und den codierten Grund (SPEC-227).
 3. **Übergänge:** Die Menge ist geschlossen; ein Übergang, der hier nicht steht, wird mit `LIFECYCLE_TRANSITION_INVALID`
-   abgelehnt. `now` ist die Uhr des Hosts (SPEC-226 Nr. 4).
+   abgelehnt. `now` liefert der Port `Clock` (SPEC-226 Nr. 4).
 
    | Übergang | Von | Nach | Berechtigung (SPEC-126) | Wirkung |
    |---|---|---|---|---|
    | `DEACTIVATE` | `ACTIVE` | `DISABLED` mit einem der drei Gründe | `identity.lifecycle.deactivate` | `since` = `now`; bei `LEFT`: `deletionDueAt` gesetzt und Entzug der Zuordnungen; bei `TEMPORARY_ABSENCE`: optionales `returnDate`; bei `SECURITY_HOLD`: `holdTriggeredBy` = der auslösende Principal |
    | `CHANGE_REASON` | `DISABLED` mit `TEMPORARY_ABSENCE` | `DISABLED` mit `LEFT` | `identity.lifecycle.deactivate` | `returnDate` entfällt, Entzug der Zuordnungen, `since` = `now`, `deletionDueAt` neu |
-   | `CHANGE_REASON` | `DISABLED` mit `TEMPORARY_ABSENCE` | `DISABLED` mit `SECURITY_HOLD` | `identity.lifecycle.deactivate` | `returnDate` entfällt, `holdTriggeredBy` = der auslösende Principal |
+   | `CHANGE_REASON` | `DISABLED` mit `TEMPORARY_ABSENCE` | `DISABLED` mit `SECURITY_HOLD` | `identity.lifecycle.deactivate` | `returnDate` entfällt, `since` = `now`, `holdTriggeredBy` = der auslösende Principal |
    | `CHANGE_REASON` | `DISABLED` mit `SECURITY_HOLD` | `DISABLED` mit `LEFT` | `identity.lifecycle.release-hold`, Vier-Augen-Regel (Nr. 4) | wie `TEMPORARY_ABSENCE` nach `LEFT`; `holdTriggeredBy` entfällt |
-   | `SET_RETURN_DATE` | `DISABLED` mit `TEMPORARY_ABSENCE` | derselbe Zustand | `identity.lifecycle.deactivate` | setzt, ändert oder entfernt `returnDate` |
+   | `SET_RETURN_DATE` | `DISABLED` mit `TEMPORARY_ABSENCE` | derselbe Zustand | `identity.lifecycle.deactivate` | setzt, ändert oder entfernt `returnDate`; `since` bleibt |
    | `REACTIVATE` | `DISABLED` mit `LEFT` oder `TEMPORARY_ABSENCE`, oder `DELETED` | `ACTIVE` | `identity.lifecycle.reactivate` | `since` = `now`; `deletionDueAt` und `returnDate` entfallen, die Frist ist abgebrochen |
    | `REACTIVATE` (Aufheben der Sperre) | `DISABLED` mit `SECURITY_HOLD` | `ACTIVE` | `identity.lifecycle.release-hold`, Vier-Augen-Regel (Nr. 4) | wie `REACTIVATE`; `holdTriggeredBy` entfällt |
    | `RETURN_DUE` | `DISABLED` mit `TEMPORARY_ABSENCE` und gesetztem `returnDate` | `ACTIVE` | Auslöser System (SPEC-226) | wie `REACTIVATE` |
@@ -3920,7 +4064,9 @@ SPEC-233, die Schnittstelle in SPEC-228, die Fehlercodes in SPEC-120 und SPEC-12
    Übergangs oder des Befehls `SET_RETURN_DATE` liegen (`LIFECYCLE_RETURN_DATE_INVALID` sonst, auch bei einem anderen
    Grund als `TEMPORARY_ABSENCE`); ein fehlender, unbekannter oder bei `ACTIVE` gesetzter `reason` ist
    `LIFECYCLE_REASON_INVALID`.
-4. **Prüfreihenfolge und Vier-Augen-Regel:** Berechtigung (SPEC-126, Deny-by-default), erwartete Version
+4. **Prüfreihenfolge und Vier-Augen-Regel:** Zuerst der Befehl: Ein `transition`, der kein Befehl des Ports ist
+   (`RETURN_DUE`, `DELETE_DUE` oder ein unbekannter Wert, SPEC-228 Anm. 1), ist `LIFECYCLE_TRANSITION_INVALID` ohne
+   Berechtigungsprüfung. Danach Berechtigung (SPEC-126, Deny-by-default), erwartete Version
    (`OBJECT_VERSION_CONFLICT`), Zulässigkeit des Übergangs (`LIFECYCLE_TRANSITION_INVALID`), Argumente
    (`LIFECYCLE_REASON_INVALID`, `LIFECYCLE_RETURN_DATE_INVALID`), Vier-Augen-Regel. Die Berechtigung
    `identity.lifecycle.release-hold` teilt die Policy der Installation ausschließlich dem Security Owner und seiner
@@ -3944,12 +4090,13 @@ Sollzustandsberechnung der Provisioning-Komponente (SPEC-122) und den Sollzustan
 Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
 1. **Eingaben:** Zustand und Grund aus `IdentityLifecycle` (SPEC-224); die Zuordnungen `E` der Identität laut
    Regelkatalog (Entitlements aus Regeln und erhaltenen Zuweisungen); der Bestand verwalteter Konten der Identität je
-   Ziel (Aufträge in `VERIFIED` mit externer Kennung, SPEC-138 Nr. 1); je Ziel der Gegenstand (SPEC-137 Nr. 10) und
-   `allowDelete` der im Auftrag versionierten Abbildung. Die Wirkung von Zustand und Grund ist eine feste Festlegung
-   dieser Spezifikation und keine kundenspezifische Entscheidung
+   Ziel (die Objekte `account` der Identität mit der externen Kennung nach SPEC-138 Nr. 1, SPEC-253 Nr. 10); je Ziel der
+   Gegenstand (SPEC-137 Nr. 10) und `allowDelete` der im Auftrag versionierten Abbildung. Die Wirkung von Zustand und
+   Grund ist eine feste Festlegung dieser Spezifikation und keine kundenspezifische Entscheidung
    ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)); sie ist deshalb
    keine Regel des Katalogs, sondern Teil der Sollzustandsberechnung. Der Katalog liefert `E`.
-2. **Ableitung:** Je Ziel mit verwaltetem Konto der Identität gilt:
+2. **Ableitung:** Je Ziel mit verwaltetem Konto der Identität und, beim Übergang `REACTIVATE` aus `DELETED`, je Ziel
+   nach Nr. 6 gilt:
 
    | Zustand und Grund | Zuordnungen im Sollzustand | Sollzustand des Kontos | Ziel ohne Deaktivieren |
    |---|---|---|---|
@@ -3965,10 +4112,19 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
    (SPEC-220 Nr. 5), und bei `LEFT` werden sie mit dem Deaktivieren in einem Auftrag entzogen.
 3. **Aufträge:** Jede neue `version` des Datensatzes, die den abgeleiteten Sollzustand eines Ziels ändert, erzeugt für
    jedes Ziel mit verwaltetem Konto der Identität einen Provisionierungsauftrag mit stabiler Command-ID aus
-   `(identityId, version, targetId)`; ein Ziel ohne verwaltetes Konto erhält keinen Auftrag, und für eine Identität, die
-   nicht `ACTIVE` ist, entsteht kein Auftrag, der ein Konto anlegt. Aufträge desselben Paars `(identityId, targetId)`
-   laufen in der Reihenfolge der `version` nacheinander: Ein Auftrag beginnt erst, wenn der frühere des Paars
-   `VERIFIED`, `DISCARDED` oder `QUARANTINED` ist.
+   `(identityId, version, targetId)`; ein Ziel ohne verwaltetes Konto erhält keinen Auftrag, außer beim Übergang
+   `REACTIVATE` aus `DELETED` (Nr. 6), und für eine Identität, die nicht `ACTIVE` ist, entsteht kein Auftrag, der ein
+   Konto anlegt. Aufträge desselben Paars `(identityId, targetId)` laufen in der Reihenfolge der `version`
+   nacheinander: Ein Auftrag beginnt erst, wenn der frühere des Paars `VERIFIED`, `DISCARDED` oder `QUARANTINED` ist.
+   - a) Ein Auftrag ist überholt, sobald für sein Paar ein Auftrag mit größerer `version` entstanden ist; den
+     Sollzustand des Paars setzt allein der jüngste Auftrag, und ein überholter Auftrag hat nach dem Beginn des
+     jüngeren keine Zielwirkung.
+   - b) Ein überholter Auftrag, der nicht in Ausführung ist (`PENDING`, `RETRYABLE`), geht in der Transaktion, in der
+     der jüngere entsteht, ohne Zielwirkung nach `DISCARDED`, erfasst als `PROVISIONING_DECISION` mit `DISCARDED` und
+     `reasonCode` `SUPERSEDED`; ein Auftrag in Ausführung endet regulär, bevor der jüngere beginnt.
+   - c) Ein überholter Auftrag in `QUARANTINED` bleibt dort; seine Wiederaufnahme, einzeln oder gesammelt, wird
+     abgewiesen, und zulässig ist nur das Verwerfen (SPEC-119 Nr. 3 c) und d)). So setzt kein Auftrag nach einem
+     jüngeren einen überholten Sollzustand, etwa ein aktives Konto trotz `SECURITY_HOLD` (Prüfung: `LC-E2E-014`).
 4. **Löschen und `allowDelete`:** `DELETED` setzt je Ziel voraus, dass der Gegenstand das Löschen kennt (nicht die
    Cloud- und Infrastruktur-Ziele) und `allowDelete = true` gilt; sonst bleibt der Sollzustand `DISABLED` bzw. der
    Entzug, es entsteht kein Löschauftrag, und das Ereignis `LIFECYCLE_CHANGE` des Übergangs `DELETE_DUE` nennt die Ziele
@@ -3981,9 +4137,17 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
 6. **Rückkehr:** Nach `REACTIVATE` vor der Löschung ist der Sollzustand `ACTIVE`, und der Connector aktiviert das
    vorhandene verwaltete Konto (gleiche externe Kennung, kein zweites Konto, SPEC-220 Nr. 5 und die Familienabschnitte);
    `E` ist nach `LEFT` leer, bis der Regelkatalog und neue Zuweisungen sie neu bestimmen. Mit dem verifizierten Löschen
-   endet die Verwaltung des Zielobjekts, und seine externe Kennung wird nicht mehr geführt; nach `REACTIVATE` aus
-   `DELETED` legt der Vorab-Abgleich (SPEC-138 Nr. 3) neue Konten an, und ein inzwischen vorhandenes, nicht verwaltetes
-   Zielobjekt mit demselben Abgleichsmerkmal wird nach den Regeln der Erstübernahme übernommen (SPEC-138 Nr. 8).
+   endet die Verwaltung des Zielobjekts: Das Objekt `account` wird entfernt (SPEC-253 Nr. 10), und die externe
+   Kennung wird nicht mehr geführt.
+   - a) Beim Übergang `REACTIVATE` aus `DELETED` hat die Identität deshalb kein verwaltetes Konto. Der Übergang erzeugt
+     in seiner Transaktion (SPEC-224 Nr. 5) für jedes ausgelieferte Ziel, für das der Sollzustand der Identität
+     (`ACTIVE` mit den Zuordnungen `E` und der Abbildung des Ziels, SPEC-122) ein Konto verlangt, einen anlegenden
+     Auftrag mit der Command-ID nach Nr. 3.
+   - b) Der Auftrag beginnt mit dem Vorab-Abgleich (SPEC-138 Nr. 3) und legt ein neues Konto mit neuer externer Kennung
+     an; ein inzwischen vorhandenes, nicht verwaltetes Zielobjekt mit demselben Abgleichsmerkmal wird nach den Regeln
+     der Erstübernahme übernommen (SPEC-138 Nr. 8).
+   - c) Ein Ziel, für das der Sollzustand erst nach neuen Zuweisungen ein Konto verlangt, erhält den anlegenden Auftrag
+     mit der Änderung, die das bewirkt.
 
 ### SPEC-226 — Zeitgesteuerte Übergänge und Löschfrist
 Technische Ausführung der Zeitsteuerung nach [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) durch die
@@ -4005,7 +4169,7 @@ Zeitsteuerung des Lebenszyklus (Worker, Driving Adapter) im Modul `open-iam-iden
 3. **Auslöser:** `actor { issuer = "system", principalId = "lifecycle-scheduler" }`; die Policy-Prüfung (SPEC-126) gilt
    für Principals, nicht für den Auslöser System. `RETURN_DUE` und `DELETE_DUE` sind nur der Zeitsteuerung zugänglich:
    Sie sind keine Befehle des Ports `IdentityLifecyclePort` und keine Operation der REST-Schnittstelle (SPEC-228).
-4. **Uhr:** Die Zeitsteuerung nutzt den Port `Clock` des Hosts; die Tests setzen ihn (SPEC-084, fixierte Uhr, `LC-E2E`,
+4. **Uhr:** Die Zeitsteuerung nutzt den Port `Clock`; die Tests setzen ihn (SPEC-084, fixierte Uhr, `LC-E2E`,
    SPEC-234). Die Fälligkeit tritt nie vor `dueAt` ein; eine Uhr, die hinter `dueAt` zurückspringt, macht einen bereits
    ausgeführten Übergang nicht rückgängig und führt keinen Übergang vor `dueAt` aus.
 5. **Löschfrist:** `LIFECYCLE_DELETION_PERIOD` ist je Installation konfigurierbar (ganze Tage, mindestens 1); ein
@@ -4018,7 +4182,7 @@ Zeitsteuerung des Lebenszyklus (Worker, Driving Adapter) im Modul `open-iam-iden
    (SPEC-233) ab dem Abschluss des Restore aus. Der Aufschub gibt dem Betreiber Zeit, eine im Verlustfenster verlorene
    `REACTIVATE` zu wiederholen, ehe ein Konto wegen des zurückgenommenen Zustands gelöscht wird.
 7. **Beobachtung:** Die Metrik `iam.lifecycle.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht
-   ausgeführten Übergangs, ohne Attribute; SPEC-130) zeigt den Rückstand; der Host alarmiert bei Überschreiten des
+   ausgeführten Übergangs, ohne Attribute; SPEC-130) zeigt den Rückstand; Alarmschwelle ist das Überschreiten des
    zweifachen `LIFECYCLE_DUE_CHECK_INTERVAL`.
 
 ### SPEC-227 — Audit, Datenschutz und Fehlerklassen des Lebenszyklus
@@ -4044,12 +4208,15 @@ Zeitsteuerung des Lebenszyklus (Worker, Driving Adapter) im Modul `open-iam-iden
 3. **Fehlerklassen:** `LIFECYCLE_TRANSITION_INVALID`, `LIFECYCLE_REASON_INVALID`, `LIFECYCLE_RETURN_DATE_INVALID`,
    `LIFECYCLE_HOLD_RELEASE_REJECTED` und `LIFECYCLE_CONFIGURATION_INVALID` stehen in SPEC-120, die REST-Abbildung in
    SPEC-129; Berechtigung und Version nutzen `ACCESS_DENIED` und `OBJECT_VERSION_CONFLICT`, eine unbekannte Identität
-   `OBJECT_NOT_FOUND` (SPEC-126, Existenzaussagen). Ein Fehler lässt Zustand, Zuordnungen und Konten unverändert.
+   `OBJECT_NOT_FOUND` (SPEC-126, Existenzaussagen). Ein Fehler lässt Zustand, Zuordnungen und Konten unverändert. Der
+   Hinweis zur Behebung (SPEC-129, [LH-QA-31](lastenheft.md#lh-qa-31--usability-einstieg-und-fehlermeldungen)) bei
+   `LIFECYCLE_REASON_INVALID` verweist auf die Dokumentation der Gründe und nennt weder einen Grund noch seinen Code
+   noch den Namen `lifecycleReason`; der Attributpfad der Fehlerantwort ist `reason` (Prüfung: `SEC-21`).
 
 ### SPEC-234 — Lebenszyklus-E2E: Szenarien und Gates
 Technische Ausführung von [LH-QA-32](lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e). Die Szenarien sind
-IAM-spezifische Host-/Adapter-E2E (SPEC-090) und ergänzen Conformance und Framework-E2E, ersetzen sie nicht. Jedes
-Szenario läuft mit denselben Fixtures in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter-Artefakt
+IAM-spezifische Anwendungs- und Adapter-E2E (SPEC-090) und ergänzen Conformance und Framework-E2E, ersetzen sie nicht.
+Jedes Szenario läuft mit denselben Fixtures in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter-Artefakt
 (SPEC-121 Nr. 3), mit fixierter und vom Test gesetzter Uhr (SPEC-084, SPEC-226 Nr. 4; keine reale Wartezeit) und gegen
 zwei Arten von Zielen: gegen das Fake-Zielsystem mit Effektjournal des Target-Fake-Rahmens (SPEC-205) immer, und je
 ausgeliefertem Ziel zusätzlich gegen seine Testinstanz (SPEC-155 Nr. 3). Die Szenarien mit „je Ziel“ laufen für jedes
@@ -4060,17 +4227,19 @@ und die Abwesenheit des Grundes im Ziel.
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
 | LC-E2E-001 | Austritt bis Löschung (je Ziel): Identität mit Zuordnungen und verwaltetem Konto; `DEACTIVATE` mit `LEFT`; die Uhr auf `deletionDueAt` minus 1 s, dann auf `deletionDueAt` | Nach `DEACTIVATE`: `DISABLED`/`LEFT`, Rollenzuordnungen im System gelöscht, Konto im Ziel deaktiviert bzw. (Ziel ohne Deaktivieren) die Zuordnungen im Ziel entzogen, durch Lesen verifiziert (`VERIFIED`); vor `deletionDueAt` kein Löschauftrag; danach genau ein `LIFECYCLE_CHANGE` mit `trigger = SYSTEM_DELETE_DUE`, Identität `DELETED` und Konto gelöscht und nicht mehr vorhanden (Ziele mit Gegenstand und `allowDelete`); ein zweiter Lauf der Zeitsteuerung und ein paralleler Lauf erzeugen keine weitere Wirkung |
-| LC-E2E-002 | Rückkehr vor Fristablauf (je Ziel): wie 001 bis zum Deaktivieren, dann `REACTIVATE` mit der Uhr auf `deletionDueAt` minus 1 s; danach die Uhr über `deletionDueAt` | `ACTIVE`; dasselbe Konto aktiviert (gleiche externe Kennung, kein zweites Konto); die Zuordnungen sind nicht wiederhergestellt (`E` leer, bis neue Zuweisungen erfolgen); die Frist ist abgebrochen, die Zeitsteuerung löscht nichts; erneutes `DEACTIVATE` mit `LEFT` beginnt eine neue Frist |
-| LC-E2E-003 | Rückkehr nach Löschung (je Ziel mit Löschen): wie 001 bis `DELETED`, dann `REACTIVATE`; Variante: im Ziel ist inzwischen ein nicht verwaltetes Objekt mit dem Abgleichsmerkmal vorhanden | `ACTIVE`; neue Konten mit neuer externer Kennung nach dem Vorab-Abgleich; Variante: Erstübernahme, nur die Differenz geschrieben, verwaltet erst nach Verifikation (SPEC-138 Nr. 8) |
+| LC-E2E-002 | Rückkehr vor Fristablauf (je Ziel): wie 001 bis zum Deaktivieren, dann `REACTIVATE` mit der Uhr auf `deletionDueAt` minus 1 s; danach die Uhr über `deletionDueAt` | `ACTIVE`; dasselbe Konto aktiviert (gleiche externe Kennung, kein zweites Konto); die zuvor entzogenen Zuweisungen sind nicht wiederhergestellt (die Fixture hat keine Regel, die der Identität Zuordnungen ableitet: `E` ist leer, bis neue Zuweisungen erfolgen); die Frist ist abgebrochen, die Zeitsteuerung löscht nichts; erneutes `DEACTIVATE` mit `LEFT` beginnt eine neue Frist |
+| LC-E2E-003 | Rückkehr nach Löschung (je Ziel mit Löschen): wie 001 bis `DELETED`, dann `REACTIVATE`; Variante: im Ziel ist inzwischen ein nicht verwaltetes Objekt mit dem Abgleichsmerkmal vorhanden | `ACTIVE`; der Übergang erzeugt je Ziel, dessen Sollzustand ein Konto verlangt, genau einen anlegenden Auftrag (SPEC-225 Nr. 6); neue Konten mit neuer externer Kennung nach dem Vorab-Abgleich; Variante: Erstübernahme, nur die Differenz geschrieben, verwaltet erst nach Verifikation (SPEC-138 Nr. 8) |
 | LC-E2E-004 | Beurlaubung mit Rückkehrdatum (je Ziel): `DEACTIVATE` mit `TEMPORARY_ABSENCE` und `returnDate`; die Uhr auf den Beginn des Kalendertags minus 1 s, dann auf den Beginn; danach die Uhr über `LIFECYCLE_DELETION_PERIOD` hinaus (zweiter Lauf ohne Rückkehrdatum) | Während der Beurlaubung Zuordnungen im System erhalten, Konto deaktiviert (Ziel ohne Deaktivieren: Zuordnungen im Ziel entzogen); vor dem Beginn keine Reaktivierung; zum Beginn genau ein `LIFECYCLE_CHANGE` mit `trigger = SYSTEM_RETURN_DUE`, dasselbe Konto aktiviert, die Zuordnungen wieder im Ziel; ohne Rückkehrdatum bleibt die Identität auch nach der Löschfrist `DISABLED`, es wird nie gelöscht |
 | LC-E2E-005 | Rückkehrdatum ändern und entfernen: `SET_RETURN_DATE` auf ein späteres Datum, dann entfernen; ein Datum am Tag der Deaktivierung und davor | Das geänderte Datum ersetzt das bisherige; nach dem Entfernen keine automatische Reaktivierung; je Änderung ein Ereignis; ein Datum am Tag oder davor: `LIFECYCLE_RETURN_DATE_INVALID`, Zustand unverändert |
 | LC-E2E-006 | Sicherheitssperre (je Ziel): Principal A löst `SECURITY_HOLD` aus; Aufheben durch A mit `identity.lifecycle.release-hold`; Aufheben und `REACTIVATE` durch einen Principal mit nur `identity.lifecycle.reactivate`; Wechsel nach `LEFT` durch A; Aufheben durch Principal B als Security Owner (und als dessen Vertretung); die Uhr über die Löschfrist | A: `LIFECYCLE_HOLD_RELEASE_REJECTED`, Ereignis `REJECTED`, Zustand und Konto unverändert; nur `reactivate`: `ACCESS_DENIED`, Ereignis `REJECTED`; Wechsel durch A: `LIFECYCLE_HOLD_RELEASE_REJECTED`; B: `ACTIVE`, dasselbe Konto aktiviert, die Zuordnungen durchgehend erhalten; eine Sperre wird auch nach der Löschfrist nie gelöscht |
 | LC-E2E-007 | Wechsel des Grundes: `TEMPORARY_ABSENCE` mit Rückkehrdatum nach `LEFT`; ein zweiter Lauf nach `SECURITY_HOLD`; `SECURITY_HOLD` nach `LEFT` durch B; unzulässige Wechsel (aus `LEFT`, von `SECURITY_HOLD` nach `TEMPORARY_ABSENCE`, von `TEMPORARY_ABSENCE` auf sich selbst) | Nach `LEFT`: Zuordnungen entzogen, `returnDate` entfällt (die Uhr über das frühere Rückkehrdatum reaktiviert nichts), `deletionDueAt` = Wechsel plus Frist; nach `SECURITY_HOLD`: Zuordnungen erhalten, `holdTriggeredBy` gesetzt; die unzulässigen Wechsel: `LIFECYCLE_TRANSITION_INVALID`, Zustand unverändert |
 | LC-E2E-008 | Wiederaktivieren je Ziel: nach `TEMPORARY_ABSENCE` mit Rückkehrdatum und nach manueller `REACTIVATE`, für jedes ausgelieferte Ziel (Keycloak `enabled`, SCIM `active`, LDAP Konvention bzw. Zuordnungen, JDBC `statusColumn`, `LOGIN` bzw. `NOLOGIN` oder Zuordnungen, Cloud- und Infrastruktur-Ziele Zuordnungen) | Der Zielzustand entspricht dem Sollzustand `ACTIVE` durch Lesen, mit derselben externen Kennung; kein zweites Objekt; in einem Ziel ohne Deaktivieren sind die Zuordnungen aus den im System erhaltenen Zuordnungen wiederhergestellt |
-| LC-E2E-009 | Ziele ohne Löschen: `LEFT` bei einem Ziel mit `allowDelete = false`, bei einem Ziel, dessen Gegenstand das Löschen nicht kennt (Cloud- und Infrastruktur-Ziele), und bei einem Ziel ohne Deaktivieren (LDAP ohne Konvention, JDBC ohne `statusColumn`); die Uhr über `deletionDueAt` | Identität `DELETED`; im Ziel bleibt das Konto deaktiviert bzw. die Zuordnung entzogen, es entsteht kein Löschauftrag und kein `MAPPING_VIOLATION`; `deleteSkippedTargets` nennt das Ziel |
+| LC-E2E-009 | Ziele ohne Löschen: `LEFT` bei einem Ziel mit `allowDelete = false`, bei einem Ziel, dessen Gegenstand das Löschen nicht kennt (Cloud- und Infrastruktur-Ziele), und bei einem Ziel ohne Deaktivieren (LDAP ohne Konvention, JDBC ohne `statusColumn`, jeweils mit `allowDelete = false`); die Uhr über `deletionDueAt` | Identität `DELETED`; im Ziel bleibt das Konto deaktiviert bzw. die Zuordnung entzogen, es entsteht kein Löschauftrag und kein `MAPPING_VIOLATION`; `deleteSkippedTargets` nennt das Ziel |
 | LC-E2E-010 | Ausfall, Parallelität und Restore: Rückkehrdatum und `deletionDueAt` werden während eines Ausfalls der Zeitsteuerung fällig; zwei Worker-Replikate laufen parallel (Distributed); Restore der Datenhaltung nach SPEC-222 Nr. 5 mit einem Übergang `DELETE_DUE` im Verlustfenster | Nach dem Wiederanlauf beide Übergänge nachgeholt, je genau einmal; parallel genau ein `LIFECYCLE_CHANGE` und ein Auftrag je Ziel (Compare-and-Set); nach dem Restore `RETURN_DUE` sofort und `DELETE_DUE` erst nach `LIFECYCLE_POST_RESTORE_DELAY` |
-| LC-E2E-011 | Ungültige Argumente und Übergänge: `DEACTIVATE` ohne `reason`, mit einem Code außerhalb der Menge und mit Freitext als `reason`; `DEACTIVATE` mit `LEFT` bzw. `SECURITY_HOLD` und `returnDate`; `DEACTIVATE` mit `TEMPORARY_ABSENCE` und einem `returnDate` am Tag nach dem Übergang (zulässig); `DEACTIVATE` einer Identität in `DELETED`; eine Anfrage mit `transition = DELETE_DUE` für eine Identität in `ACTIVE` | `LIFECYCLE_REASON_INVALID` bzw. `LIFECYCLE_RETURN_DATE_INVALID` bzw. `LIFECYCLE_TRANSITION_INVALID` (SPEC-120, SPEC-224 Nr. 3 und Nr. 4, SPEC-228); in jedem abgelehnten Fall bleiben Zustand, Zuordnungen und Konten unverändert, es entsteht kein Auftrag und kein `LIFECYCLE_CHANGE` mit `EXECUTED`; das Rückkehrdatum am Folgetag wird angenommen |
+| LC-E2E-011 | Ungültige Argumente und Übergänge, angefordert von einem Principal mit `identity.lifecycle.deactivate`, `identity.lifecycle.reactivate` und `identity.lifecycle.release-hold`: `DEACTIVATE` ohne `reason`, mit einem Code außerhalb der Menge und mit Freitext als `reason`; `DEACTIVATE` mit `LEFT` bzw. `SECURITY_HOLD` und `returnDate`; `DEACTIVATE` mit `TEMPORARY_ABSENCE` und einem `returnDate` am Tag nach dem Übergang (zulässig); `DEACTIVATE` einer Identität in `DELETED`; eine Anfrage mit `transition = DELETE_DUE` für eine Identität in `ACTIVE` | `LIFECYCLE_REASON_INVALID` bzw. `LIFECYCLE_RETURN_DATE_INVALID` bzw. `LIFECYCLE_TRANSITION_INVALID` (SPEC-120, SPEC-224 Nr. 3 und Nr. 4, SPEC-228); in jedem abgelehnten Fall bleiben Zustand, Zuordnungen und Konten unverändert, es entsteht kein Auftrag und kein `LIFECYCLE_CHANGE` mit `EXECUTED`; das Rückkehrdatum am Folgetag wird angenommen |
 | LC-E2E-012 | Konfigurationsprüfung: `LIFECYCLE_DELETION_PERIOD` mit 0, 0,5 und einem nicht numerischen Wert, mit 1 (zulässig, mit einem Austritt und der Uhr auf `deletionDueAt` minus 1 s und auf `deletionDueAt`); `LIFECYCLE_TIME_ZONE` mit einer unbekannten Zeitzone | 0, 0,5, der nicht numerische Wert und die unbekannte Zeitzone: `LIFECYCLE_CONFIGURATION_INVALID` (SPEC-226 Nr. 5, SPEC-229, SPEC-231), die bisherige Konfiguration bleibt wirksam; mit 1 Tag ist `deletionDueAt` einen Tag nach dem Übergang, vor ihm keine Löschung, auf ihm `DELETE_DUE` |
+| LC-E2E-013 | Wechsel in die Sicherheitssperre (je Ziel): `DEACTIVATE` mit `TEMPORARY_ABSENCE` und `returnDate`; Principal A wechselt den Grund nach `SECURITY_HOLD`; die Uhr auf den Beginn des früheren Rückkehrdatums und darüber hinaus; Aufheben durch A und durch Principal B als Security Owner | Nach dem Wechsel: `returnDate` entfällt, `holdTriggeredBy` = A, `since` = Zeitpunkt des Wechsels, die Zuordnungen bleiben im System erhalten; zum früheren Rückkehrdatum kein `RETURN_DUE` und kein `LIFECYCLE_CHANGE`, das Konto bleibt deaktiviert (Ziel ohne Deaktivieren: die Zuordnungen bleiben im Ziel entzogen); der Wechsel ist ein `LIFECYCLE_CHANGE` mit `fromReason = TEMPORARY_ABSENCE` und `toReason = SECURITY_HOLD`; Aufheben durch A `LIFECYCLE_HOLD_RELEASE_REJECTED` mit Ereignis `REJECTED`, durch B `ACTIVE` und dasselbe Konto aktiviert |
+| LC-E2E-014 | Überholter Auftrag (je Ziel): Das Ziel fällt aus; `REACTIVATE` einer Identität mit `TEMPORARY_ABSENCE` erzeugt O2, der mit `RETRIES_EXHAUSTED` nach `QUARANTINED` geht; das Ziel ist wieder erreichbar; `DEACTIVATE` mit `SECURITY_HOLD` erzeugt O3; danach Einzel- und Sammel-Wiederaufnahme der Aufträge des Ziels durch einen berechtigten Principal; zusätzlich zwei Übergänge kurz nacheinander, sodass der ältere Auftrag beim Entstehen des jüngeren noch `PENDING` ist | O3 endet `VERIFIED`, das Konto ist deaktiviert; die Einzel-Wiederaufnahme von O2 wird mit `PROVISIONING_RESUME_REJECTED` abgewiesen, die Sammel-Wiederaufnahme nimmt O2 nicht auf (`REJECTED`), O2 bleibt `QUARANTINED` und lässt sich verwerfen; der noch nicht begonnene ältere Auftrag ist `DISCARDED` mit `reasonCode` `SUPERSEDED` ohne Zielaufruf; nach O3 ist das Konto zu keinem Zeitpunkt aktiv (Effektjournal) |
 
 Gates: `make lifecycle-e2e-embedded` und `make lifecycle-e2e-distributed` führen die Szenarien aus;
 `make lifecycle-e2e-report` validiert Bericht und Abdeckung. Der Bericht (JUnit XML und JSON nach SPEC-089) trägt
@@ -4100,7 +4269,7 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) und `TOKENIZED` (rückführbares
    Pseudonym). Der Wert wird am Feld des Typs mit `@Pseudonymized(DETERMINISTIC)` bzw. `@Pseudonymized(TOKENIZED)`
    deklariert (SPEC-253 Nr. 3; ohne Annotation gilt `NONE`) und ist Teil des unveränderlichen Snapshots (SPEC-002);
-   welche Attribute pseudonymisiert werden, entscheidet allein die Deklaration im Typmodul des Hosts. `DETERMINISTIC`
+   welche Attribute pseudonymisiert werden, entscheidet allein die Deklaration im Typmodul. `DETERMINISTIC`
    und `TOKENIZED` sind nur für Attribute des Datentyps Text zulässig und nicht für berechnete Attribute
    (`@Calculated`); eine andere Deklaration wird bei der Registrierung mit `TYPE_REGISTRATION_INVALID` und dem Feldpfad
    abgewiesen (SPEC-253 Nr. 4). Setzt eine Definition einen Wert ungleich `NONE`, ohne dass die Ports nach SPEC-236
@@ -4129,8 +4298,10 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    Objektzustands außerhalb des berechtigten Lesepfads (SPEC-126), etwa der kanonische Zustand der Konformitäts- und
    E2E-Läufe (SPEC-028, SPEC-089), Berichte und Sicherungen der Persistenz; eine Export-Funktion für Anwender gibt es
    nicht. Testdaten sind synthetisch und werden im Lauf pseudonymisiert (SPEC-052); Ergebnisse, Berichte und Replays
-   tragen nur Formen. Audit-Ereignisse tragen weder Klartext noch Pseudonym (SPEC-123), und Logs, Spans, Metriken,
-   Decision Traces und Fehlerantworten tragen keine Attributwerte (SPEC-128, SPEC-029, SPEC-131).
+   tragen nur Formen. Audit-Ereignisse, Logs, Spans, Metriken, Decision Traces (auch die Erklärung einer Entscheidung,
+   [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) und
+   Fehlerantworten tragen den Wert eines pseudonymisierten Attributs weder als Klartext noch als Form (SPEC-123,
+   SPEC-128, SPEC-029, SPEC-131).
 6. **Kanonisierung für den Paritätsvergleich:** Der kanonische Zustand (SPEC-028) trägt `DETERMINISTIC`-Formen
    unverändert (sie sind je Schlüssel in jeder Runtime gleich); `TOKENIZED`-Formen ersetzt er je Attributkontext durch
    Platzhalter in der Reihenfolge ihres ersten Auftretens im sortierten Zustand, sodass gleiche Formen gleiche
@@ -4142,27 +4313,32 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    `pseudonymize` und `release` laufen in der `UnitOfWork` des Aufrufers (SPEC-026), sodass ein Tresoreintrag atomar mit
    der Mutation entsteht und bei Rollback verschwindet.
    `PseudonymKeyProvider { activeKeyId(purpose), keyState(keyId), mac(keyId, input), seal(keyId, plaintext, aad), open(keyId, sealed, aad), randomBytes(n) }`
-   stellt der Host: Schlüsselmaterial verlässt die Verwahrung des Hosts nicht, das Framework ruft nur diese Operationen
-   auf. `purpose` ist `MAC` oder `VAULT`; beide Zwecke nutzen verschiedene Schlüssel, und kein
-   Pseudonymisierungsschlüssel ist zugleich ein Signaturschlüssel (SPEC-207).
-   `PseudonymVault { find, get, insert, addRef, release }` ist der Driven Port des Tresors; der Tresor-Adapter liegt in
-   `blf-persistence-jdbc` in derselben transaktionalen Datenhaltung der Installation (SPEC-187 Nr. 2), in einem eigenen
-   Schema mit eigener Datenbankrolle, die der Objektspeicher nicht besitzt.
+   ist der Port, über den das Framework die Schlüssel bezieht: Schlüsselmaterial verlässt die Verwahrung hinter dem Port
+   nicht, das Framework ruft nur diese Operationen auf; wie die Schlüssel verwahrt sind, legt das Framework nicht fest.
+   `randomBytes` liefert Zufall eines Generators der Klassen DRG.3, DRG.4, DRT.1, PTG.3 oder NTG.1 nach AIS 20/31 (BSI
+   TR-02102-1 Kapitel 8; Abgleich SPEC-251 Nr. 13); die Klasse weist der Betreiber für seine Plattform nach.
+   `purpose` ist `MAC` oder `VAULT`; beide Zwecke nutzen verschiedene Schlüssel, und kein Pseudonymisierungsschlüssel
+   ist zugleich ein Signaturschlüssel (SPEC-207). `PseudonymVault { find, get, insert, addRef, release }` ist der Driven
+   Port des Tresors; der Tresor-Adapter liegt in `blf-persistence-jdbc` in derselben transaktionalen Datenhaltung der
+   Installation (SPEC-187 Nr. 2), in einem eigenen Schema mit eigener Datenbankrolle, die der Objektspeicher nicht
+   besitzt.
 2. **Tresoreintrag:** `VaultEntry { context, token, lookupKeyId, lookupMac, sealKeyId, sealed, refCount }`. Eindeutig
    sind `(context, token)` und `(context, lookupKeyId, lookupMac)`. `sealed` ist die Siegelung des Klartexts nach
    `PSEUDONYM_VAULT_CIPHER` (SPEC-246) mit den zusätzlichen authentisierten Daten `context` und `token`. `refCount`
    zählt die gespeicherten Objektversionen, die das Token tragen; ein Eintrag mit `refCount` 0 wird entfernt (SPEC-240
-   Nr. 1). Der Tresor trägt nie einen Klartext.
+   Nr. 1). Der Tresor ist die Ablage zur Rückführung, getrennt vom Objektzustand; er hält den Klartext nur gesiegelt
+   (verschlüsselt) und trägt nie einen Klartext.
 3. **Schlüsselzustand:**
    `PseudonymKeyState { keyId, purpose, validFrom, retiredAt?, revokedAt?, compromisedFrom?, destroyedAt? }`; `keyId`
    ist ein Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen. Je Zweck ist genau ein Schlüssel aktiv (`activeKeyId`)
    und bildet neue Pseudonyme und Siegelungen. Ein Schlüssel mit `retiredAt` bildet nichts Neues, bleibt aber lesbar:
    Seine Pseudonyme und Siegelungen gelten weiter, und `equalityForms` bildet je lesbarem `MAC`-Schlüssel eine Form. Ein
    Schlüssel mit `revokedAt` oder `compromisedFrom` darf nur noch der Migrationslauf (SPEC-241 Nr. 3) öffnen. Ein
-   Schlüssel mit `destroyedAt` ist nicht mehr nutzbar (SPEC-240 Nr. 3). Mehrere Schlüssel gelten nebeneinander; der Host
-   hält jeden Schlüssel, unter dem Pseudonyme oder Siegelungen vorliegen, bis zu seiner Vernichtung (SPEC-202 Nr. 9).
-4. **Schlüsselereignisse:** Der Host meldet jede Änderung des Schlüsselzustands (Einführung, Ruhestellung, Widerruf,
-   Kompromittierung, Vernichtung) über `PseudonymKeyProvider`; das Framework erfasst sie als Ereignis
+   Schlüssel mit `destroyedAt` ist nicht mehr nutzbar (SPEC-240 Nr. 3). Mehrere Schlüssel gelten nebeneinander; ein
+   Schlüssel, unter dem Pseudonyme oder Siegelungen vorliegen, ist nutzbar, solange er über den Port verfügbar ist
+   (Verwahrung bis zur Vernichtung: SPEC-202 Nr. 9).
+4. **Schlüsselereignisse:** Jede Änderung des Schlüsselzustands (Einführung, Ruhestellung, Widerruf, Kompromittierung,
+   Vernichtung) meldet der Port `PseudonymKeyProvider`; das Framework erfasst sie als Ereignis
    `PSEUDONYM_KEY_CHANGE` (`objectRef { kind = PSEUDONYM_KEY, id = keyId }`, `outcome = EXECUTED`, `reasonCode` = die
    Art der Änderung `INTRODUCED`, `RETIRED`, `REVOKED`, `COMPROMISED` oder `DESTROYED`, SPEC-123); es trägt nie
    Schlüsselmaterial.
@@ -4188,17 +4364,20 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    liefert je lesbarem `MAC`-Schlüssel die Form des Suchwerts.
 4. **`TOKENIZED`:** `lookupMac = HMAC-SHA-256(key, eingabe(label = L))` mit dem aktiven `MAC`-Schlüssel. Existiert im
    Tresor ein Eintrag zu `(context, lookupKeyId, lookupMac)` für einen lesbaren `MAC`-Schlüssel, wird sein Token
-   wiederverwendet (`addRef`); sonst entsteht ein Token aus `PSEUDONYM_TOKEN_BITS` (SPEC-245) Zufallsbits des Hosts
-   (`randomBytes`), der Klartext wird nach `PSEUDONYM_VAULT_CIPHER` gesiegelt (`seal`), und der Eintrag wird eingefügt;
-   bei einer Kollision von `(context, token)` wird ein neues Token gezogen. Die Form ist `T1.<base64url(token)>` und
-   enthält weder Klartext noch Ableitung davon. Derselbe Klartext im selben Kontext ergibt dieselbe Form (die
-   Gleichheitsabfrage und die Gleichheit in Regeln beruhen darauf); `equalityForms` liefert die Form eines vorhandenen
-   Eintrags oder keine, und legt nie einen Eintrag an.
+   wiederverwendet (`addRef`); sonst entsteht ein Token aus `PSEUDONYM_TOKEN_BITS` (SPEC-245) Zufallsbits aus
+   `randomBytes`, der Klartext wird nach `PSEUDONYM_VAULT_CIPHER` gesiegelt (`seal`), und der Eintrag wird eingefügt;
+   bei einer Kollision von `(context, token)` wird ein neues Token gezogen. Verletzt das Einfügen die Eindeutigkeit von
+   `(context, lookupKeyId, lookupMac)`, weil eine parallele Mutation denselben Klartext eingefügt hat, wird die Mutation
+   ohne Teilzustand zurückgerollt und einmal wiederholt; die Wiederholung findet den Eintrag und verwendet sein Token
+   (`addRef`), und scheitert auch sie, endet die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`. Die Form ist
+   `T1.<base64url(token)>` und enthält weder Klartext noch Ableitung davon. Derselbe Klartext im selben Kontext ergibt
+   dieselbe Form (die Gleichheitsabfrage und die Gleichheit in Regeln beruhen darauf); `equalityForms` liefert die Form
+   eines vorhandenen Eintrags oder keine, und legt nie einen Eintrag an.
 5. **Rückführung:** `reidentify` ist nur für `T1`-Formen möglich: Der Tresoreintrag wird gelesen und mit `open` unter
    `sealKeyId` geöffnet; fehlt der Eintrag oder ist der Schlüssel vernichtet, ist die Rückführung
    `REIDENTIFICATION_NOT_POSSIBLE`.
-6. **Zufall:** Token und Initialisierungsvektoren stammen aus dem kryptographischen Zufallszahlengenerator des Hosts;
-   das Framework verwendet keine eigene Zufallsquelle.
+6. **Zufall:** Token und Initialisierungsvektoren stammen aus dem kryptographischen Zufallszahlengenerator hinter dem
+   Port (`randomBytes`); das Framework verwendet keine eigene Zufallsquelle.
 
 ### SPEC-238 — Regeln und Abfragen auf pseudonymisierten Attributen
 Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erlaubt.
@@ -4209,12 +4388,24 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    Veröffentlichung mit `RULE_PACKAGE_REJECTED` und dem Ausdruckspfad abgewiesen (SPEC-186). Der Vergleich zweier
    `DETERMINISTIC`-Formen mit verschiedener `keyId` ist nicht entscheidbar und ein Auswertungsfehler `EVALUATION_ERROR`
    ohne Mutation. Die Positivliste der Ausdrucksfunktionen wird dadurch nicht erweitert (SPEC-186 Nr. 5).
-2. **Abfragen des Hosts:** Eine Auswahl von Objekten nach dem Wert eines pseudonymisierten Attributs ist nur als
+2. **Abfragen:** Eine Auswahl von Objekten nach dem Wert eines pseudonymisierten Attributs ist nur als
    Gleichheit zulässig, mit den Formen aus `equalityForms` (SPEC-236 Nr. 1); Bereichs-, Teiltext-, Muster-, `LIKE`- und
    Sortier-Operationen auf der Form werden mit `PSEUDONYM_QUERY_UNSUPPORTED` abgewiesen. Ein Persistenzadapter indiziert
    nur die Form, keinen Klartext, und bietet für sie keine Ordnung an.
-3. **Nicht Gegenstand:** Der Kern bietet keine Objektsuche; die Eindeutigkeit (SPEC-253 Nr. 6) ist keine Auswahl und
-   legt den Klartext nicht offen. Käme eine Auswahl nach Attributwert hinzu, gälte für sie diese Festlegung.
+3. **Gleichheitsauswahl:** Die Auswahl nach einem Attributwert ist die Operation
+   `findByAttribute(typeId, attributeId, value, cursor?, limit?)` des Driving Ports (SPEC-033) bzw. `GET /v1/objects`
+   (SPEC-287); sie liefert Kennung und `version` der Objekte des Typs, deren Attribut gleich `value` ist.
+   - a) Bei einem pseudonymisierten Attribut ist `value` Klartext; die Auswahl sucht mit den Formen aus `equalityForms`
+     über alle lesbaren Schlüssel, legt keinen Tresoreintrag an, und weder Klartext noch Form erscheinen in Antwort,
+     Log oder Trace.
+   - b) Die Operation kennt nur die Gleichheit. Eine Anfrage, die einen Bereich, einen Teiltext, ein Muster oder eine
+     Sortierung verlangt (Parameter `from`, `to`, `prefix`, `contains`, `pattern` oder `sort`), wird für ein
+     pseudonymisiertes Attribut mit `PSEUDONYM_QUERY_UNSUPPORTED` und für jedes andere Attribut mit
+     `SCHEMA_VALIDATION_FAILED` abgewiesen.
+   - c) Die Policy gilt je Objekt (SPEC-126): Ein Objekt, das der Principal nicht lesen darf, erscheint nicht, und ein
+     Attribut, das er nicht lesen darf, ist `ACCESS_DENIED`. Die Treffer folgen aufsteigend nach Kennung in Seiten von
+     höchstens `limit` (SPEC-288).
+   - d) Die Eindeutigkeit (SPEC-253 Nr. 6) ist keine Auswahl und legt den Klartext nicht offen.
 
 ### SPEC-239 — Rückführung
 1. **Berechtigungen** (SPEC-126, Deny-by-default; die Besetzung führt die Policy der Installation, SPEC-202 Nr. 9):
@@ -4259,8 +4450,8 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    `reasonCode` nennt bei `REJECTED` den Fehlercode. Das Ereignis trägt keinen Klartext und kein Pseudonym;
    `attributeIds` sind Attributkennungen. Ablehnungen wegen fehlender Berechtigung werden als `REJECTED` erfasst.
 6. **Begrenzung:** Eine Freigabe deckt ein Objekt; eine Rückführung vieler Objekte verlangt eine Freigabe je Objekt. Die
-   Metrik `blf.reidentification.count` (Attribut `purpose`, ohne Kennungen, SPEC-130) zeigt die Rate; der Host alarmiert
-   bei ungewöhnlichem Anstieg (THR-029).
+   Metrik `blf.reidentification.count` (Attribut `purpose`, ohne Kennungen, SPEC-130) zeigt die Rate als Grundlage
+   eines Alarms bei ungewöhnlichem Anstieg (THR-029).
 
 ### SPEC-240 — Löschen, Vernichten und Restore
 1. **Löschen eines Objekts:** Das Löschen nach SPEC-125 ruft in derselben Transaktion `release` für jedes Token jeder
@@ -4272,7 +4463,7 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    Restore und vor der Annahme von Schreibzugriffen (SPEC-222 Nr. 5) wird jede Löschung erneut angewendet,
    einschließlich der Freigabe der Tresoreinträge; ein Tresoreintrag, dessen Schlüssel inzwischen vernichtet ist, bleibt
    unlesbar und wird mit seinem Objekt entfernt.
-3. **Vernichtung eines Schlüssels:** Vernichtet der Host einen Schlüssel, endet jede Nutzung: `equalityForms` bildet
+3. **Vernichtung eines Schlüssels:** Wird ein Schlüssel vernichtet, endet jede Nutzung: `equalityForms` bildet
    keine Form mehr für ihn, `reidentify` ist für Einträge unter `sealKeyId` `REIDENTIFICATION_NOT_POSSIBLE`, und die
    `DETERMINISTIC`-Formen unter dem Schlüssel sind nicht mehr bestätigbar, auch nicht für einen bekannten
    Kandidatenwert. Die Vernichtung wirkt auf alle Pseudonyme des Schlüssels, nicht auf eine Person; die Löschung einer
@@ -4292,23 +4483,26 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
 
 ### SPEC-241 — Änderung der Definition, Migrationsläufe und Schlüsselwechsel
 1. **Zulässige Wechsel von `pseudonymization`:** `NONE → DETERMINISTIC`, `NONE → TOKENIZED` und
-   `TOKENIZED → DETERMINISTIC` (geschlossene Menge, SPEC-121 Nr. 1). Jeder andere Wechsel, auch jede Rückstellung auf
-   `NONE` und `DETERMINISTIC → TOKENIZED` (der Klartext ist nicht mehr vorhanden), wird mit `MIGRATION_INCOMPATIBLE`
-   abgewiesen (SPEC-120); der Klartext eines stabilen Pseudonyms ist nicht rekonstruierbar.
+   `TOKENIZED → DETERMINISTIC` (geschlossene Menge, SPEC-121 Nr. 1;
+   [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b)); der Wechsel von rückführbar
+   auf stabil ist unumkehrbar. Jeder andere Wechsel, auch jede Rückstellung auf `NONE` und `DETERMINISTIC → TOKENIZED`
+   (der Klartext ist nicht mehr vorhanden), wird im Lauf der Schema-App mit `SCHEMA_INCOMPATIBLE` abgewiesen (SPEC-255
+   Nr. 7, SPEC-120), und der Start mit einem solchen Typ endet mit `SCHEMA_VERSION_MISMATCH`, weil kein passender
+   Snapshot veröffentlicht ist; der Klartext eines stabilen Pseudonyms ist nicht rekonstruierbar.
 2. **Freigabe:** Die Registrierung einer Snapshot-Version, die `pseudonymization` ändert, ist eine privilegierte
    Änderung und eine inkompatible Änderung im Sinn von
    [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration): Sie verlangt die Migrationsstrategie mit dem
-   Schritt `PSEUDONYMIZE` (SPEC-255 Nr. 4; den Lauf nach Nr. 3; fehlt sie, `MIGRATION_INCOMPATIBLE`) und Vorschlag und
+   Schritt `PSEUDONYMIZE` (SPEC-255 Nr. 4; den Lauf nach Nr. 3; fehlt sie, `SCHEMA_INCOMPATIBLE`) und Vorschlag und
    Freigabe nach SPEC-255 Nr. 6 durch einen zweiten Principal mit der Berechtigung `schema.pseudonymization.approve`
-   (Autor und Freigeber verschieden, Deny-by-default); fehlt die Freigabe, endet der Start mit
-   `SCHEMA_CHANGE_NOT_APPROVED`, der zuletzt aktive Snapshot bleibt aktiv, und der Versuch wird als Ablehnung auditiert.
-   Die Veröffentlichung und der Lauf werden als `PSEUDONYMIZATION_RUN` erfasst.
+   (Autor und Freigeber verschieden, Deny-by-default); fehlt die Freigabe, endet der Lauf der Schema-App mit
+   `SCHEMA_CHANGE_NOT_APPROVED` und veröffentlicht nichts, der zuletzt aktive Snapshot bleibt aktiv, und der Versuch
+   wird als Ablehnung auditiert. Die Veröffentlichung und der Lauf werden als `PSEUDONYMIZATION_RUN` erfasst.
 3. **Lauf:**
    `PseudonymizationRun { runId, kind, typeId, attributeId, fromMethod, toMethod, status, processed, total, cursor, startedAt }`
    mit `kind` `MIGRATE_TO_PSEUDONYM` (`NONE → …`), `TOKENIZED_TO_STABLE` und `REKEY_VAULT` (Wechsel der Tresorschlüssel)
    und `status` `PENDING`, `RUNNING`, `COMPLETED`, `QUARANTINED`.
-   - a) Der Lauf entsteht in der Transaktion der Veröffentlichung (bzw. bei der Meldung eines Schlüsselwechsels durch
-     den Host, `REKEY_VAULT`) und verarbeitet Objekte aufsteigend nach Kennung in Gruppen von
+   - a) Der Lauf entsteht in der Transaktion der Veröffentlichung (bzw. bei der Meldung eines Schlüsselwechsels über den
+     Port `PseudonymKeyProvider`, `REKEY_VAULT`) und verarbeitet Objekte aufsteigend nach Kennung in Gruppen von
      `PSEUDONYM_REKEY_BATCH_SIZE` (SPEC-248), je Gruppe in einer Transaktion; Wiederholung, Lease, Fencing und
      Wiederaufnahme aus der Quarantäne wie bei den Recalculation-Aufträgen (SPEC-213, SPEC-004).
    - b) Er ersetzt in jeder Version eines Objekts und in nicht abgeschlossenen Ereignissen und Aufträgen den Klartext
@@ -4316,28 +4510,30 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      dessen Wert bereits eine Form der Zielart trägt (etwa durch eine Mutation nach der Veröffentlichung), wird
      übersprungen.
    - c) `TOKENIZED_TO_STABLE` löst jedes Token über den Tresor auf, bildet die `D1`-Form, gibt die Einträge frei und
-     entfernt sie bei `refCount` 0; `REKEY_VAULT` öffnet jeden Eintrag mit dem alten und siegelt ihn mit dem aktiven
-     `VAULT`-Schlüssel neu und berechnet den Suchschlüssel mit dem aktiven `MAC`-Schlüssel, ohne den Objektzustand zu
-     berühren; er darf den Schlüssel öffnen, der `revokedAt` oder `compromisedFrom` trägt (SPEC-236 Nr. 3).
+     entfernt sie bei `refCount` 0; mit `COMPLETED` hat der Tresor keinen Eintrag des Attributkontexts mehr, und jede
+     Rückführung des Attributs endet mit `REIDENTIFICATION_NOT_POSSIBLE` (SPEC-239 Nr. 4); `REKEY_VAULT` öffnet jeden
+     Eintrag mit dem alten und siegelt ihn mit dem aktiven `VAULT`-Schlüssel neu und berechnet den Suchschlüssel mit dem
+     aktiven `MAC`-Schlüssel, ohne den Objektzustand zu berühren; er darf den Schlüssel öffnen, der `revokedAt` oder
+     `compromisedFrom` trägt (SPEC-236 Nr. 3).
    - d) Ein Lauf ist idempotent; sein Fortschritt (`processed`, `total`) ist abfragbar (SPEC-252), und er wird als
      `PSEUDONYMIZATION_RUN` am Anfang und am Ende erfasst (Anzahl, keine Werte).
    - e) Bis zum Abschluss von `MIGRATE_TO_PSEUDONYM` kann ein Bestandsobjekt den Klartext tragen; mit `COMPLETED` trägt
      kein Objekt, keine Version, kein Ereignis und kein Auftrag mehr Klartext (Prüfung: `PSEUDO-E2E-010`).
-4. **Wechsel des Schlüssels:** Führt der Host einen neuen `MAC`-Schlüssel ein, bildet er ab der Aktivierung neue
-   `DETERMINISTIC`-Formen unter der neuen `keyId`. Bestehende `DETERMINISTIC`-Formen bleiben unter ihrer `keyId` gültig
-   und über `equalityForms` auffindbar, solange der Host den Schlüssel bereithält; eine Form lässt sich ohne den
-   Klartext nicht in einen anderen Schlüssel überführen, ein Lauf dafür gibt es nicht. Wer sie neu bilden will, liefert
-   den Klartext über eine normale Mutation (SPEC-235 Nr. 4). Bei `TOKENIZED` bleiben die Formen unverändert; der Lauf
-   `REKEY_VAULT` stellt Suchschlüssel und Siegelung um, und bis zum Abschluss sind der alte und der neue Schlüssel
-   lesbar (`equalityForms` und `reidentify` liefern vor, während und nach dem Lauf dieselben Ergebnisse). Erst nach
-   `COMPLETED` darf der Host den alten Schlüssel vernichten (SPEC-240 Nr. 3).
+4. **Wechsel des Schlüssels:** Wird über den Port ein neuer `MAC`-Schlüssel eingeführt, bildet das Framework ab der
+   Aktivierung neue `DETERMINISTIC`-Formen unter der neuen `keyId`. Bestehende `DETERMINISTIC`-Formen bleiben unter
+   ihrer `keyId` gültig und über `equalityForms` auffindbar, solange der Schlüssel über den Port verfügbar ist; eine
+   Form lässt sich ohne den Klartext nicht in einen anderen Schlüssel überführen, ein Lauf dafür gibt es nicht. Wer sie
+   neu bilden will, liefert den Klartext über eine normale Mutation (SPEC-235 Nr. 4). Bei `TOKENIZED` bleiben die Formen
+   unverändert; der Lauf `REKEY_VAULT` stellt Suchschlüssel und Siegelung um, und bis zum Abschluss sind der alte und
+   der neue Schlüssel lesbar (`equalityForms` und `reidentify` liefern vor, während und nach dem Lauf dieselben
+   Ergebnisse). Erst nach `COMPLETED` darf der alte Schlüssel vernichtet werden (SPEC-240 Nr. 3).
 
 ### SPEC-242 — Pseudonymisierungs-E2E: Szenarien und Gates
 Technische Ausführung von [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e). Die Szenarien
 laufen mit einer Beispieldomäne ohne IAM-Bezug (SPEC-085) als Framework-E2E, mit Ausnahme von `PSEUDO-E2E-007`, das
 IAM-spezifisch ist (SPEC-090), jeweils mit denselben Fixtures in der Embedded Runtime und in jedem ausgelieferten
 Betriebsadapter-Artefakt (SPEC-121 Nr. 3). Der Schlüsselbestand der Tests ist ein Test-Provider mit festen
-Testschlüsseln, ein steuerbarer Zufallsstrom für die Token und die Uhr des Hosts (`Clock`, SPEC-226 Nr. 4), ohne reale
+Testschlüsseln, ein steuerbarer Zufallsstrom für die Token und der Port `Clock` (SPEC-226 Nr. 4), ohne reale
 Wartezeit; produktive Schlüssel sind ausgeschlossen (SPEC-052). Der Payload-Scanner sucht synthetische Klartexte
 (Canary) in Objektspeicher, Versionshistorie, Outbox, Aufträgen, Tresor, Exporten, Audit-Ereignissen, Logs, Spans,
 Metriken, Berichten und Fehlerantworten.
@@ -4347,16 +4543,17 @@ Metriken, Berichten und Fehlerantworten.
 | PSEUDO-E2E-001 | Stabil: Attribut `DETERMINISTIC`; O1 und O2 mit gleichem Klartext, O3 mit anderem; Lesen | O1 und O2 tragen dieselbe `D1`-Form, O3 eine andere; Lesen liefert die Form; der Canary steht in keinem Speicher und keiner Ausgabe; die Formen sind in beiden Runtimes bitgleich (Testschlüssel) |
 | PSEUDO-E2E-002 | Rückführbar: Attribut `TOKENIZED`; O1 und O2 mit gleichem Klartext; O3 mit anderem | O1 und O2 tragen dieselbe `T1`-Form (ein Tresoreintrag, `refCount` 2), O3 eine andere; der Tresor trägt nur Chiffrat; der Canary steht nirgends im Klartext; die Gleichheitsstruktur ist in beiden Runtimes gleich (SPEC-235 Nr. 6) |
 | PSEUDO-E2E-003 | Validierung vor der Pseudonymisierung: Wertebereich Textlänge 1 bis 64 mit 1, 64, 0 und 65 Zeichen; fehlende Pflichtangabe | 1 und 64 gelingen; 0, 65 und fehlend `SCHEMA_VALIDATION_FAILED` mit Attributpfad ohne Wert; kein Tresoreintrag, keine Instanz, kein Ereignis |
-| PSEUDO-E2E-004 | Gleichheitsabfrage und Abfragegrenzen über `equalityForms`; Teiltext, Bereich, Muster, Sortierung | Gleichheit findet genau die Objekte mit dem Klartext (beide Arten); die übrigen Abfragearten `PSEUDONYM_QUERY_UNSUPPORTED`; `equalityForms` legt keinen Tresoreintrag an |
+| PSEUDO-E2E-004 | Gleichheitsauswahl über den Driving Port und `GET /v1/objects` (SPEC-238 Nr. 3, SPEC-287): O1 und O2 mit gleichem Klartext, O3 mit anderem; Teiltext, Bereich, Muster, Sortierung | Die Gleichheit findet O1 und O2 und nicht O3 (beide Arten), die Antwort trägt weder Klartext noch Form; die übrigen Abfragearten `PSEUDONYM_QUERY_UNSUPPORTED`; die Auswahl legt keinen Tresoreintrag an |
 | PSEUDO-E2E-005 | Regelgrenzen: Paket mit `exists` und `eq` desselben Attributs; Paket mit `concat`, `lower`, Vergleich mit Literal und berechnetem Attribut aus einem pseudonymisierten Attribut; zwei `D1`-Formen mit verschiedener `keyId`; Typdeklaration mit Datentyp Zahl und mit einem `@Calculated`-Attribut als pseudonymisiert | Erstes Paket veröffentlicht und reproduzierbar ausgewertet; die übrigen `RULE_PACKAGE_REJECTED`, aktiver Snapshot unverändert; Vergleich über `keyId` `EVALUATION_ERROR` ohne Mutation; die Deklarationen `TYPE_REGISTRATION_INVALID` mit Feldpfad |
 | PSEUDO-E2E-006 | Rückführung auf Anforderung: A fordert an, B gibt frei, A führt aus; Selbstfreigabe durch A; Ausführung nach `expiresAt` (gesteuerte Uhr); zweite Ausführung; Principal ohne Berechtigung; stabiles Attribut; Freigabe für ein anderes Objekt oder Attribut | Der Klartext erscheint genau einmal in der Antwort der Ausführung; Selbstfreigabe `REIDENTIFICATION_DENIED`; Ablauf und Wiederholung `REIDENTIFICATION_GRANT_INVALID`; ohne Berechtigung `ACCESS_DENIED`; stabil `REIDENTIFICATION_NOT_POSSIBLE`; je Phase ein `REIDENTIFICATION`-Ereignis ohne Klartext und ohne Pseudonym, bei Ablehnung mit `REJECTED` |
 | PSEUDO-E2E-007 | Rückführung durch einen Auftrag (Fake-Zielsystem mit Effektjournal, SPEC-205): Abbildung nennt das Attribut; Abbildung nennt es nicht; Attribut `DETERMINISTIC`; Policy verweigert `pseudonym.reidentify.target`; Tresor nicht verfügbar | Das Journal enthält den Klartext genau in den Zielaufrufen des Auftrags und nirgends sonst; Auftrag, Nachweis, Audit, Logs tragen ihn nicht; ein Ereignis `REIDENTIFICATION` mit `TARGET_APPLY` je Versuch; die drei Verstöße `QUARANTINED` mit `MAPPING_VIOLATION` ohne Zielaufruf; Tresorausfall `RETRYABLE` ohne Zielwirkung |
 | PSEUDO-E2E-008 | Löschen und Vernichten: ein Token von O1 und O2; O1 löschen; O2 löschen; Vernichtung eines `MAC`-Schlüssels mit `D1`-Formen; Prüfoperation der Audit-Kette | Nach O1 bleibt der Eintrag (`refCount` 1), nach O2 ist er entfernt; der Scanner findet nichts im Tresor; unter dem vernichteten Schlüssel liefert `equalityForms` nichts und die Formen sind nicht bestätigbar; die Prüfung der Kette besteht ohne Befund |
 | PSEUDO-E2E-009 | Schlüsselwechsel: stabil (neuer `MAC`-Schlüssel, weiteres Objekt mit gleichem Klartext); rückführbar (`REKEY_VAULT`, Abfrage und Rückführung vor, während und nach dem Lauf; alten Schlüssel nach `COMPLETED` vernichten) | Stabil: neue Form unter der neuen `keyId`, `equalityForms` findet beide; rückführbar: Objektzustand unverändert, Ergebnisse vor, während und nach dem Lauf gleich, Rückführung nach der Vernichtung des alten Schlüssels gelingt; Fortschritt abfragbar |
-| PSEUDO-E2E-010 | Änderung der Deklaration im neuen Release des Hosts (Vorschlag und Freigabe nach SPEC-255 Nr. 6): `NONE → TOKENIZED` ohne Freigabe, mit Freigabe durch den Autor, mit Freigabe durch einen zweiten Principal; `TOKENIZED → DETERMINISTIC`; unzulässige Wechsel; ein Bestandsobjekt mit mehreren Versionen und ein wartender Auftrag | Ohne gültige Freigabe `SCHEMA_CHANGE_NOT_APPROVED`, Bestand unverändert; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM`, und mit `COMPLETED` trägt keine Version, kein Ereignis und kein Auftrag den Canary, `version` ist unverändert; `TOKENIZED → DETERMINISTIC` gibt die Tresoreinträge frei; die unzulässigen Wechsel `MIGRATION_INCOMPATIBLE` |
+| PSEUDO-E2E-010 | Änderung der Deklaration im neuen Release des Typmoduls der Anwendung, Lauf der Schema-App (Vorschlag und Freigabe nach SPEC-255 Nr. 6): `NONE → TOKENIZED` ohne Freigabe, mit Freigabe durch den Autor, mit Freigabe durch einen zweiten Principal; unzulässige Wechsel; ein Bestandsobjekt mit mehreren Versionen und ein wartender Auftrag | Ohne gültige Freigabe `SCHEMA_CHANGE_NOT_APPROVED`, Bestand unverändert; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM`, und mit `COMPLETED` trägt keine Version, kein Ereignis und kein Auftrag den Canary, `version` ist unverändert; die unzulässigen Wechsel `SCHEMA_INCOMPATIBLE` im Lauf der Schema-App, und der Start mit diesen Typen endet mit `SCHEMA_VERSION_MISMATCH` |
 | PSEUDO-E2E-011 | Ausfall des Zusatzwissens: Provider und Tresor nicht verfügbar bzw. kein aktiver Schlüssel; Siegelungsgrenze erreicht | Mutation `PSEUDONYMIZATION_UNAVAILABLE`; kein Objekt, kein Tresoreintrag, kein Ereignis, kein Klartext in Log oder Fehlerantwort; nach Wiederherstellung gelingt dieselbe Mutation |
 | PSEUDO-E2E-012 | Restore: Objekt nach der Sicherung löschen; Restore; Wiederanwendung des Löschprotokolls (SPEC-222 Nr. 5); ein Schlüssel nach der Sicherung vernichtet | Objekt, Versionen und Tresoreinträge sind nach der Wiederanwendung und vor der Annahme von Schreibzugriffen entfernt; der Scanner findet nichts; die Prüfung der Kette meldet nur die ausgewiesene Lücke |
 | PSEUDO-E2E-013 | Parität und Export: dieselbe Befehlsfolge in beiden Runtimes, kanonischer Zustand und Berichte | Der kanonische Zustand stimmt nach SPEC-235 Nr. 6 überein; Berichte, Exporte und Replays tragen nur Formen |
+| PSEUDO-E2E-014 | Wechsel von rückführbar auf stabil: Attribut `TOKENIZED` mit Bestand (mehrere Versionen, ein wartender Auftrag, eine erteilte Rückführungsfreigabe); neues Release mit `@Pseudonymized(DETERMINISTIC)`, Lauf der Schema-App ohne Strategie, ohne Freigabe, mit Freigabe durch den Autor und mit Strategie und Freigabe durch einen zweiten Principal; danach Rückführung und Gleichheitsauswahl; danach ein Release mit `@Pseudonymized(TOKENIZED)` | Ohne Strategie `SCHEMA_INCOMPATIBLE`, ohne gültige Freigabe `SCHEMA_CHANGE_NOT_APPROVED`, Bestand und Tresor unverändert; mit beiden läuft `TOKENIZED_TO_STABLE` mit abfragbarem Fortschritt, und mit `COMPLETED` tragen jedes Objekt, jede Version, jedes Ereignis und jeder Auftrag die `D1`-Form, der Tresor hat keinen Eintrag des Attributkontexts; die Gleichheitsauswahl findet dieselben Objekte wie vorher; die Rückführung, auch mit der erteilten Freigabe, endet mit `REIDENTIFICATION_NOT_POSSIBLE`; die Rückstellung auf `TOKENIZED` `SCHEMA_INCOMPATIBLE` |
 
 Gates: `make pseudonymization-e2e-embedded` und `make pseudonymization-e2e-distributed` führen die Szenarien aus;
 `make pseudonymization-e2e-report` validiert Bericht und Abdeckung. Der Bericht (JUnit XML und JSON nach SPEC-089) trägt
@@ -4371,51 +4568,56 @@ es als `NOT_DELIVERED` aus (SPEC-121 Nr. 3). Die Szenarioklasse folgt SPEC-175. 
 
 Technische Ausführung des Nachweises von [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben). Der
 Abgleich ist eine Zuordnung, keine Konformitätsbehauptung (Gegenstand und Grenzen:
-[LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), Out-of-Scope); die Edition bzw. Version der
-Quellen nennt der Auftraggeber vor der Abnahme. Der Abgleich ist Teil des Release-Nachweises
-([LH-QA-26](lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität)).
+[LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), Out-of-Scope); maßgeblich sind die Fassungen
+nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) b). Der Abgleich ist Teil des
+Release-Nachweises ([LH-QA-26](lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität)).
 
 ### SPEC-250 — Abgleich mit der DSGVO und den BSI-Bausteinen
 **Gelesene Quellen:** Das IT-Grundschutz-Kompendium, **Edition 2023** (die Seite „IT-Grundschutz-Bausteine (Edition
 2023)“ auf `bsi.bund.de` ist die aktuelle Ausgabe; die PDFs tragen kein Ausgabedatum), mit den Bausteinen ORP.4
 Identitäts- und Berechtigungsmanagement, OPS.1.1.5 Protokollierung und CON.2 Datenschutz, als PDF von `bsi.bund.de` am
-2026-11-22 vollständig gelesen. Die Datenschutz-Grundverordnung (Verordnung (EU) 2016/679) mit Art. 4 Nr. 5, Art. 5,
-Art. 17, Art. 25 und Art. 32 im Wortlaut gelesen, nach dem Text auf `dsgvo-gesetz.de` am 2026-11-22, weil der Abruf bei
-EUR-Lex keinen Text lieferte; der Abgleich mit der amtlichen Fassung im Amtsblatt ist gegen die Quelle zu prüfen. Das
-Standard-Datenschutzmodell, auf das CON.2 verweist, ist nicht gelesen.
+2026-11-22 vollständig gelesen. Die Datenschutz-Grundverordnung (Verordnung (EU) 2016/679, ABl. L 119 vom 4.5.2016,
+S. 1) mit Art. 4 Nr. 5, Art. 5, Art. 17, Art. 25 und Art. 32 im Wortlaut der amtlichen deutschen Fassung gelesen,
+einschließlich der Berichtigungen ABl. L 314 vom 22.11.2016, S. 72, ABl. L 127 vom 23.5.2018, S. 2 (sie ändert Art. 25
+Abs. 1 und Abs. 2 und Art. 32 Abs. 1) und ABl. L 74 vom 4.3.2021, S. 35, abgerufen beim Amt für Veröffentlichungen der
+EU (CELEX 32016R0679 und konsolidierte Fassung 02016R0679-20160504) am 2026-11-22. Die Tabelle gibt die Artikel
+sinngemäß wieder, nicht wörtlich. Das Standard-Datenschutzmodell, auf das CON.2 verweist, ist nicht gelesen.
 
-**Gegenstand dieser Stufe:** Die Basis-Anforderungen der drei Bausteine sind je Anforderung (A-Nummer) und je Satz
-abgeglichen: ORP.4 mit elf, OPS.1.1.5 mit vier (die Anforderung A2 ist von der Quelle als entfallen geführt) und CON.2
-mit einer Anforderung. Die Standard-Anforderungen und die Anforderungen bei erhöhtem Schutzbedarf sind eine zweite
-Stufe; sie stehen mit ihrer Kennung und ihrem Thema in der Tabelle und tragen den Status
-`nicht Gegenstand dieser Stufe`. Die Artikel der DSGVO sind je Absatz bzw. Buchstabe abgeglichen.
+**Gegenstand:** Die Basis-Anforderungen der drei Bausteine sind je Anforderung (A-Nummer) und je Satz abgeglichen: ORP.4
+mit elf, OPS.1.1.5 mit vier (die Anforderung A2 ist von der Quelle als entfallen geführt) und CON.2 mit einer
+Anforderung. Die Standard-Anforderungen und die Anforderungen bei erhöhtem Schutzbedarf sind nach
+[LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand; sie stehen mit ihrer
+Kennung und ihrem Thema in der Tabelle und tragen den Status `nicht Gegenstand`. Von der DSGVO sind die genannten
+Absätze bzw. Buchstaben abgeglichen: Art. 4 Nr. 5, Art. 5 Abs. 1 lit. c, e und f, Art. 17 Abs. 1, Art. 25 und Art. 32.
 
 Status: `erfüllt` (die Anforderung der Quelle wird durch die genannte Stelle umgesetzt, soweit sie das System betrifft),
-`teilweise` (ein Teil liegt beim Host oder Betreiber oder ist nicht festgelegt), `nicht Gegenstand` (das System regelt
-es nicht) und `nicht Gegenstand dieser Stufe` (Anforderung der zweiten Stufe, nicht bewertet), jeweils mit Begründung.
-Die Sätze einer Anforderung sind in der Begründung als S1, S2 usw. in der Reihenfolge der Quelle bezeichnet.
+`teilweise` (ein Teil liegt außerhalb des Frameworks, beim Betreiber, oder ist nicht festgelegt), `nicht Gegenstand`
+(das System regelt es nicht, oder die Anforderung ist nach
+[LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme), jeweils mit
+Begründung. Die Sätze einer Anforderung sind in der Begründung als S1, S2 usw. in der Reihenfolge der Quelle bezeichnet.
 
 | Quelle und Anforderung | Stelle | Status | Begründung |
 |---|---|---|---|
-| DSGVO Art. 4 Nr. 5, Pseudonymisierung (Begriffsbestimmung): Verarbeitung so, dass die Daten ohne Hinzuziehung zusätzlicher Informationen nicht mehr einer spezifischen Person zugeordnet werden können | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-235 bis SPEC-237, SPEC-243, SPEC-246 | erfüllt | Objektzustand, Ereignisse und Aufträge tragen nur das Pseudonym (SPEC-235); stabil per HMAC-SHA-256 mit Schlüssel, rückführbar per Zufallstoken mit gesiegeltem Tresor; ohne Schlüssel ist keine Zuordnung möglich (SEC-23, Wörterbuchangriff ohne Schlüssel) |
-| DSGVO Art. 4 Nr. 5, Bedingung: die zusätzlichen Informationen werden gesondert aufbewahrt | SPEC-236 Nr. 3 und Nr. 4, SPEC-202 Nr. 9 | teilweise | Das Zusatzwissen (Schlüssel) liegt außerhalb von Objektzustand und Tresor in der Schlüsselverwaltung des Hosts; der Tresor mit den gesiegelten Einträgen liegt in der Datenhaltung der Installation und ist ohne Schlüssel nicht lesbar. Ort, Zugriff und Wechsel der Schlüssel verantwortet der Host |
-| DSGVO Art. 4 Nr. 5, Bedingung: die zusätzlichen Informationen unterliegen technischen und organisatorischen Maßnahmen, die die Nichtzuordnung gewährleisten | SPEC-239 Nr. 1 und Nr. 3, SPEC-240, SPEC-241 Nr. 2, SPEC-246 | teilweise | Technisch: Rückführung nur berechtigt, mit Freigabe durch einen zweiten Principal und auditiert, Siegelung des Tresors, Vernichtung von Schlüsseln. Organisatorisch: Verwahrung, Zugriffsregelung und Kompromittierungsmeldung der Schlüssel liegen beim Host |
-| DSGVO Art. 5 Abs. 1 lit. c, Datenminimierung: dem Zweck angemessen und auf das notwendige Maß beschränkt | SPEC-123, SPEC-128, SPEC-235 | teilweise | Audit, Logs, Traces und Metriken tragen nur Kennungen und keine Attributwerte; Pseudonymisierung je Attribut möglich. Welche Daten das Objektmodell führt, deklariert der Host mit seinen Typen |
-| DSGVO Art. 5 Abs. 1 lit. e, Speicherbegrenzung: Identifizierung nur so lange, wie es für die Zwecke erforderlich ist | SPEC-191, SPEC-192, SPEC-229, SPEC-226 Nr. 5 | teilweise | Aufbewahrungsfristen des Audit (12 Monate online, danach Archiv bis zur Frist des Hosts) und Löschfrist der Identität (90 Tage); die fachliche Aufbewahrungsdauer der Daten legt der Auftraggeber fest |
-| DSGVO Art. 17 Abs. 1, Löschung personenbezogener Daten ohne unangemessene Verzögerung, wenn ein Grund zutrifft | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-125, SPEC-226, SPEC-240 | teilweise | Löschen des Objekts mit Versionshistorie, nicht abgeschlossenen Ereignissen und Aufträgen und Tresoreinträgen, Wiederanwendung nach Restore, Vernichtung von Schlüsseln; Sicherungskopien und bereits zugestellte Ereignisse sind nicht Gegenstand (SPEC-240 Nr. 5). Ob ein Löschgrund zutrifft, entscheidet der Verantwortliche |
+| DSGVO Art. 4 Nr. 5, Pseudonymisierung (Begriffsbestimmung): Verarbeitung personenbezogener Daten so, dass die personenbezogenen Daten ohne Hinzuziehung zusätzlicher Informationen nicht mehr einer spezifischen betroffenen Person zugeordnet werden können | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-235 bis SPEC-237, SPEC-243, SPEC-246 | erfüllt | Objektzustand, Ereignisse und Aufträge tragen nur das Pseudonym (SPEC-235); stabil per HMAC-SHA-256 mit Schlüssel, rückführbar per Zufallstoken mit gesiegeltem Tresor; ohne Schlüssel ist keine Zuordnung möglich (SEC-23, Wörterbuchangriff ohne Schlüssel) |
+| DSGVO Art. 4 Nr. 5, Bedingung: die zusätzlichen Informationen werden gesondert aufbewahrt | SPEC-236 Nr. 3 und Nr. 4, SPEC-202 Nr. 9 | teilweise | Das Zusatzwissen (Schlüssel) liegt außerhalb von Objektzustand und Tresor in der Schlüsselverwaltung hinter dem Port `PseudonymKeyProvider`; der Tresor mit den gesiegelten Einträgen liegt in der Datenhaltung der Installation und ist ohne Schlüssel nicht lesbar. Ort, Zugriff und Wechsel der Schlüssel legt das Framework nicht fest; sie verantwortet der Betreiber (SPEC-202 Nr. 9) |
+| DSGVO Art. 4 Nr. 5, Bedingung: die zusätzlichen Informationen unterliegen technischen und organisatorischen Maßnahmen, die gewährleisten, dass die personenbezogenen Daten nicht einer identifizierten oder identifizierbaren natürlichen Person zugewiesen werden | SPEC-239 Nr. 1 und Nr. 3, SPEC-240, SPEC-241 Nr. 2, SPEC-246 | teilweise | Technisch: Rückführung nur berechtigt, mit Freigabe durch einen zweiten Principal und auditiert, Siegelung des Tresors, Vernichtung von Schlüsseln. Organisatorisch: Verwahrung, Zugriffsregelung und Kompromittierungsmeldung der Schlüssel liegen beim Betreiber (SPEC-202 Nr. 9) |
+| DSGVO Art. 5 Abs. 1 lit. c, Datenminimierung: dem Zweck angemessen und erheblich sowie auf das für die Zwecke der Verarbeitung notwendige Maß beschränkt | SPEC-123, SPEC-128, SPEC-235 | teilweise | Audit, Logs, Traces und Metriken tragen nur Kennungen und keine Attributwerte; Pseudonymisierung je Attribut möglich. Welche Daten das Objektmodell führt, legen die Typen im Typmodul der Anwendung fest |
+| DSGVO Art. 5 Abs. 1 lit. e, Speicherbegrenzung: Identifizierung nur so lange, wie es für die Zwecke erforderlich ist | SPEC-191, SPEC-192, SPEC-229, SPEC-226 Nr. 5 | teilweise | Aufbewahrungsfristen des Audit (12 Monate online, danach Archiv bis zur Frist der Installation). Die Löschfrist (SPEC-229, 90 Tage) bestimmt, wann die Zielkonten einer ausgetretenen Identität gelöscht werden (SPEC-225); die Identität und ihre Daten bleiben im System bestehen (SPEC-224), ihr Löschen ist das Löschen des Objekts (SPEC-125) auf Entscheidung des Verantwortlichen. Die fachliche Aufbewahrungsdauer der Daten legt der Auftraggeber fest |
+| DSGVO Art. 5 Abs. 1 lit. f, Integrität und Vertraulichkeit: angemessene Sicherheit einschließlich Schutz vor unbefugter oder unrechtmäßiger Verarbeitung und vor unbeabsichtigtem Verlust, unbeabsichtigter Zerstörung oder Schädigung durch geeignete technische und organisatorische Maßnahmen | SPEC-126, SPEC-222, SPEC-267, SPEC-235 | teilweise | Deny-by-default, Hash-Kette des Audit mit signierten Prüfpunkten, Transportverschlüsselung nach dem TLS-Profil und Pseudonymisierung sind festgelegt; Sicherung, Verschlüsselung im Ruhezustand und Betrieb der Datenhaltung liegen beim Betreiber |
+| DSGVO Art. 17 Abs. 1, unverzügliche Löschung personenbezogener Daten, sofern einer der Gründe nach lit. a bis f zutrifft | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-125, SPEC-226, SPEC-240 | teilweise | Löschen des Objekts mit Versionshistorie, nicht abgeschlossenen Ereignissen und Aufträgen und Tresoreinträgen, Wiederanwendung nach Restore, Vernichtung von Schlüsseln; Sicherungskopien und bereits zugestellte Ereignisse sind nicht Gegenstand (SPEC-240 Nr. 5). Ob ein Löschgrund zutrifft, entscheidet der Verantwortliche |
 | DSGVO Art. 25 Abs. 1, Datenschutz durch Technikgestaltung: geeignete technische und organisatorische Maßnahmen wie Pseudonymisierung, ausgelegt auf die wirksame Umsetzung der Datenschutzgrundsätze wie Datenminimierung, zum Zeitpunkt der Festlegung der Mittel und der Verarbeitung | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-253, SPEC-123, SPEC-128, SPEC-125 | teilweise | Das Framework stellt Maßnahmen bereit: Pseudonymisierung je Attribut als Deklaration am Typ, Audit und Telemetrie ohne Attributwerte, Löschen des Objekts. Die Auswahl der Maßnahmen und die Beurteilung von Stand der Technik, Kosten und Risiko trifft der Verantwortliche |
-| DSGVO Art. 25 Abs. 2 Satz 1, Voreinstellung: es werden nur Daten verarbeitet, die für den bestimmten Zweck erforderlich sind | SPEC-235 Nr. 1, SPEC-123, SPEC-128 | teilweise | Audit und Telemetrie sind ohne Werte voreingestellt; ein Attribut ist voreingestellt nicht pseudonymisiert (`NONE`) und wird nur auf Entscheidung des Auftraggebers pseudonymisiert; welche Daten das Objektmodell erhebt, deklariert der Host |
-| DSGVO Art. 25 Abs. 2 Satz 2, die Voreinstellung gilt für Menge, Umfang, Speicherfrist und Zugänglichkeit | SPEC-191, SPEC-192, SPEC-229, SPEC-126 | teilweise | Speicherfrist und Zugänglichkeit sind festgelegt (Fristen des Audit, Löschfrist, Deny-by-default); Menge und Umfang der Daten bestimmt der Host mit seinen Typen |
-| DSGVO Art. 25 Abs. 2 Satz 3, personenbezogene Daten sind durch Voreinstellung nicht ohne Eingreifen der Person einer unbestimmten Zahl von Personen zugänglich | SPEC-126 | erfüllt | Ohne ausdrückliche Berechtigung ist kein Zugriff möglich, auch nicht lesend; ein geschütztes Attribut wird ohne ausdrückliche Festlegung der Policy ausgeblendet bzw. beim Schreiben verweigert |
+| DSGVO Art. 25 Abs. 2 Satz 1, Voreinstellung: es werden nur Daten verarbeitet, die für den bestimmten Zweck erforderlich sind | SPEC-235 Nr. 1, SPEC-123, SPEC-128 | teilweise | Audit und Telemetrie sind ohne Werte voreingestellt; ein Attribut ist voreingestellt nicht pseudonymisiert (`NONE`) und wird nur auf Entscheidung des Auftraggebers pseudonymisiert; welche Daten das Objektmodell erhebt, legen die Typen der Anwendung fest |
+| DSGVO Art. 25 Abs. 2 Satz 2, die Voreinstellung gilt für Menge, Umfang, Speicherfrist und Zugänglichkeit | SPEC-191, SPEC-192, SPEC-229, SPEC-126 | teilweise | Speicherfrist und Zugänglichkeit sind festgelegt, soweit das System sie bestimmt: Fristen des Audit, Löschfrist der Zielkonten nach einem Austritt (SPEC-229, SPEC-225; die Identität im System bleibt bestehen) und Deny-by-default; Menge und Umfang der Daten bestimmen die Typen der Anwendung |
+| DSGVO Art. 25 Abs. 2 Satz 3, personenbezogene Daten sind durch Voreinstellung nicht ohne Eingreifen der Person einer unbestimmten Zahl von natürlichen Personen zugänglich | SPEC-126 | erfüllt | Ohne ausdrückliche Berechtigung ist kein Zugriff möglich, auch nicht lesend; ein geschütztes Attribut wird ohne ausdrückliche Festlegung der Policy ausgeblendet bzw. beim Schreiben verweigert |
 | DSGVO Art. 25 Abs. 3, genehmigtes Zertifizierungsverfahren als Nachweisfaktor | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | nicht Gegenstand | Eine Zertifizierung wird nicht zugesagt (Lastenheft, Out-of-Scope) |
-| DSGVO Art. 32 Abs. 1 Einleitung, dem Risiko angemessene technische und organisatorische Maßnahmen unter Berücksichtigung von Stand der Technik, Kosten, Art, Umfang und Zwecken der Verarbeitung | SPEC-049, SPEC-113, SPEC-114 | teilweise | Das Threat Model, die Security-Gates und der Security-Review-Prozess sind festgelegt; die Beurteilung des Risikos der konkreten Verarbeitung und die Angemessenheit trifft der Verantwortliche bzw. der Auftragsverarbeiter |
-| DSGVO Art. 32 Abs. 1 lit. a, Pseudonymisierung und Verschlüsselung personenbezogener Daten | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-235 bis SPEC-237, SPEC-246, SPEC-184, SPEC-267 | teilweise | Pseudonymisierung, Siegelung des Tresors (AES-256-GCM) und Transportverschlüsselung (TLS nach dem Profil) sind festgelegt; die Verschlüsselung der gesamten Datenhaltung im Ruhezustand ist Sache des Hosts bzw. der Plattform |
-| DSGVO Art. 32 Abs. 1 lit. b, Vertraulichkeit, Integrität, Verfügbarkeit und Belastbarkeit der Systeme und Dienste auf Dauer | SPEC-126, SPEC-222, SPEC-119, SPEC-203 | teilweise | Vertraulichkeit: Deny-by-default; Integrität: Hash-Kette des Audit mit signierten Prüfpunkten; Belastbarkeit: Wiederanlauf und Ressourcengrenzen. Betrieb und Verfügbarkeitszusagen des Hosts nach [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) |
-| DSGVO Art. 32 Abs. 1 lit. c, rasche Wiederherstellung der Verfügbarkeit der Daten und des Zugangs nach einem Zwischenfall | SPEC-203 Nr. 4, SPEC-222 Nr. 5, SPEC-240 Nr. 2 | teilweise | Restore als erfasstes Ereignis mit ausgewiesener Lücke, Wiederanwendung der Löschungen, Messung von RPO und RTO; die Sicherung der Datenhaltung (Basis-Backup, WAL-Archivierung) betreibt der Betreiber |
+| DSGVO Art. 32 Abs. 1 Einleitung, geeignete technische und organisatorische Maßnahmen für ein dem Risiko angemessenes Schutzniveau unter Berücksichtigung des Stands der Technik, der Implementierungskosten, der Art, des Umfangs, der Umstände und der Zwecke der Verarbeitung sowie der Eintrittswahrscheinlichkeit und Schwere des Risikos; die Maßnahmen schließen gegebenenfalls unter anderem lit. a bis d ein | SPEC-049, SPEC-113, SPEC-114 | teilweise | Das Threat Model, die Security-Gates und der Security-Review-Prozess sind festgelegt; die Beurteilung des Risikos der konkreten Verarbeitung und die Angemessenheit trifft der Verantwortliche bzw. der Auftragsverarbeiter |
+| DSGVO Art. 32 Abs. 1 lit. a, Pseudonymisierung und Verschlüsselung personenbezogener Daten | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-235 bis SPEC-237, SPEC-246, SPEC-184, SPEC-267 | teilweise | Pseudonymisierung, Siegelung des Tresors (AES-256-GCM) und Transportverschlüsselung (TLS nach dem Profil) sind festgelegt; die Verschlüsselung der gesamten Datenhaltung im Ruhezustand legt das Framework nicht fest (Sache der Plattform) |
+| DSGVO Art. 32 Abs. 1 lit. b, Vertraulichkeit, Integrität, Verfügbarkeit und Belastbarkeit der Systeme und Dienste auf Dauer | SPEC-126, SPEC-222, SPEC-119, SPEC-203 | teilweise | Vertraulichkeit: Deny-by-default; Integrität: Hash-Kette des Audit mit signierten Prüfpunkten; Belastbarkeit: Wiederanlauf und Ressourcengrenzen. Betrieb und Verfügbarkeitszusagen nach [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) |
+| DSGVO Art. 32 Abs. 1 lit. c, rasche Wiederherstellung der Verfügbarkeit der Daten und des Zugangs zu ihnen bei einem physischen oder technischen Zwischenfall | SPEC-203 Nr. 4, SPEC-222 Nr. 5, SPEC-240 Nr. 2 | teilweise | Restore als erfasstes Ereignis mit ausgewiesener Lücke, Wiederanwendung der Löschungen, Messung von RPO und RTO; die Sicherung der Datenhaltung (Basis-Backup, WAL-Archivierung) betreibt der Betreiber |
 | DSGVO Art. 32 Abs. 1 lit. d, Verfahren zur regelmäßigen Überprüfung, Bewertung und Evaluierung der Wirksamkeit der Maßnahmen | SPEC-049 bis SPEC-058, SPEC-114, SPEC-115, SPEC-197 | teilweise | Security-Gates, Negativtests und Nachbewertung der Releases sind festgelegt; der regelmäßige Betrieb und die Überprüfung der Installation liegen beim Betreiber |
 | DSGVO Art. 32 Abs. 2, Risiken durch Vernichtung, Verlust, Veränderung, unbefugte Offenlegung und unbefugten Zugang bei der Beurteilung des Schutzniveaus | SPEC-113 (THR-003, THR-012, THR-028 bis THR-030) | teilweise | Das Threat Register führt diese Risiken mit Gegenmaßnahme und Negativtest; die Beurteilung für die konkrete Verarbeitung trifft der Verantwortliche |
 | DSGVO Art. 32 Abs. 3, Verhaltensregeln und Zertifizierungsverfahren als Nachweisfaktor | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | nicht Gegenstand | Weder eine Zertifizierung noch die Einhaltung genehmigter Verhaltensregeln wird zugesagt (Lastenheft, Out-of-Scope) |
-| DSGVO Art. 32 Abs. 4, unterstellte Personen verarbeiten Daten nur auf Anweisung des Verantwortlichen | SPEC-126 | nicht Gegenstand | Die Weisung an Beschäftigte ist organisatorisch und Sache des Verantwortlichen; technisch begrenzt die ausdrückliche Berechtigung (Deny-by-default), was ein Principal tun kann |
+| DSGVO Art. 32 Abs. 4, Schritte, damit unterstellte natürliche Personen mit Zugang zu personenbezogenen Daten diese nur auf Anweisung des Verantwortlichen verarbeiten, es sei denn, sie sind rechtlich dazu verpflichtet | SPEC-126 | nicht Gegenstand | Die Weisung an Beschäftigte ist organisatorisch und Sache des Verantwortlichen; technisch begrenzt die ausdrückliche Berechtigung (Deny-by-default), was ein Principal tun kann |
 | ORP.4.A1 Regelung für die Einrichtung und Löschung von Benutzenden und Benutzendengruppen (Basis) | SPEC-224, SPEC-226 Nr. 5, SPEC-125, SPEC-138, SPEC-137 Nr. 8, [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | teilweise | Anm. 1 |
 | ORP.4.A2 Einrichtung, Änderung und Entzug von Berechtigungen (Basis) | SPEC-126, SPEC-224 Nr. 3, SPEC-225, SPEC-137 Nr. 8, SPEC-095, SPEC-212, SPEC-202 Nr. 8, [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | teilweise | Anm. 2 |
 | ORP.4.A3 Dokumentation der Benutzendenkennungen und Rechteprofile (Basis) | SPEC-123, SPEC-138 Nr. 1, SPEC-182, SPEC-183, SPEC-126, [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | teilweise | Anm. 3 |
@@ -4423,67 +4625,67 @@ Die Sätze einer Anforderung sind in der Begründung als S1, S2 usw. in der Reih
 | ORP.4.A5 Vergabe von Zutrittsberechtigungen (Basis) | — | nicht Gegenstand | Zutritt zu Räumen und Zutrittsmittel wie Chipkarten sind physisch; das System vergibt keine Zutrittsberechtigungen (S1 bis S5) |
 | ORP.4.A6 Vergabe von Zugangsberechtigungen (Basis) | SPEC-224, SPEC-225, SPEC-123, [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | teilweise | S1 (festlegen, welche Zugangsberechtigungen an welche Personen vergeben und entzogen werden): Der Regelkatalog legt die Zuordnungen fest, die Provisionierung setzt sie in den Zielen um und entzieht sie, jeder Ausgang ist ein Audit-Ereignis. S2 bis S4 (Ausgabe und Entzug von Zugangsmitteln wie Chipkarten dokumentieren, kompromittierte Mittel auswechseln, Schulung): nicht Gegenstand, das System gibt keine Zugangsmittel aus. S5 (bei längeren Abwesenheiten vorübergehend sperren, SOLLTE): Der Grund `TEMPORARY_ABSENCE` deaktiviert die Zielkonten und stellt sie am `returnDate` wieder her |
 | ORP.4.A7 Vergabe von Zugriffsrechten (Basis) | SPEC-126, SPEC-224, SPEC-225, SPEC-123, [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | teilweise | S1 (festlegen, welche Zugriffsrechte an welche Personen vergeben und entzogen werden): Zugriff auf Objekte und Attribute entscheidet die Policy ausdrücklich; Zuordnungen in den Zielen folgen dem Regelkatalog. S2 und S3 (Chipkarten oder Token ausgeben und dokumentieren, Schulung): nicht Gegenstand, das System gibt keine Chipkarten oder Token aus. S4 (bei längeren Abwesenheiten vorübergehend sperren, SOLLTE): wie bei ORP.4.A6, Grund `TEMPORARY_ABSENCE` |
-| ORP.4.A8 Regelung des Passwortgebrauchs (Basis) | — | nicht Gegenstand | S1 bis S14 betreffen Passwörter der Benutzenden und die Regelung ihres Gebrauchs durch die Institution; das System authentisiert über Access Tokens des Issuers und speichert und verarbeitet keine Passwörter der Zielbenutzer (Out-of-Scope von [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel), [LH-FA-28](lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) und [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel)). Zugangsdaten technischer Konten liegen in der Secret-Verwaltung des Hosts und erscheinen in keinem Audit, Log oder Bericht (SPEC-141 Nr. 1) |
-| ORP.4.A9 Identifikation und Authentisierung (Basis) | SPEC-091, SPEC-141 Nr. 1 und Nr. 3, SPEC-095, SPEC-042, [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | teilweise | S1 (Zugriff auf alle IT-Systeme und Dienste durch Identifikation und Authentisierung absichern): Der REST-Adapter nimmt nur geprüfte Access Tokens über TLS an; die Connectoren authentisieren sich am Ziel mit Zugangsdaten aus der Secret-Verwaltung; bei der In-Process-API übergibt der Host den `SecurityContext`, die Authentisierung der Aufrufenden liegt dort beim Host. S2 (vorkonfigurierte Authentisierungsmittel vor dem produktiven Einsatz ändern): Das System liefert keine vorkonfigurierten Authentisierungsmittel; Zugangsdaten sind Konfiguration des Hosts |
+| ORP.4.A8 Regelung des Passwortgebrauchs (Basis) | — | nicht Gegenstand | S1 bis S14 betreffen Passwörter der Benutzenden und die Regelung ihres Gebrauchs durch die Institution; das System authentisiert über Access Tokens des Issuers und speichert und verarbeitet keine Passwörter der Zielbenutzer (Out-of-Scope von [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel), [LH-FA-28](lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) und [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel)). Zugangsdaten technischer Konten bezieht das Framework über den Port zur Secret-Verwaltung; sie erscheinen in keinem Audit, Log oder Bericht (SPEC-141 Nr. 1) |
+| ORP.4.A9 Identifikation und Authentisierung (Basis) | SPEC-091, SPEC-141 Nr. 1 und Nr. 3, SPEC-095, SPEC-042, [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | teilweise | S1 (Zugriff auf alle IT-Systeme und Dienste durch Identifikation und Authentisierung absichern): Der REST-Adapter nimmt nur geprüfte Access Tokens über TLS an; die Connectoren authentisieren sich am Ziel mit Zugangsdaten aus der Secret-Verwaltung; bei der In-Process-API erhält das Framework den `SecurityContext` über den Driving Port, die Authentisierung der Aufrufenden liegt dort außerhalb des Frameworks. S2 (vorkonfigurierte Authentisierungsmittel vor dem produktiven Einsatz ändern): Das System liefert keine vorkonfigurierten Authentisierungsmittel; Zugangsdaten sind Konfiguration der Installation |
 | ORP.4.A22 Regelung zur Passwortqualität (Basis) | — | nicht Gegenstand | S1 bis S3 betreffen die Qualität von Passwörtern der Benutzenden; das System verarbeitet keine Passwörter der Zielbenutzer (siehe ORP.4.A8) |
 | ORP.4.A23 Regelung für passwortverarbeitende Anwendungen und IT-Systeme (Basis) | SPEC-141 Nr. 1 und Nr. 3, SPEC-091 Nr. 5, SPEC-267 | teilweise | Anm. 4 |
-| ORP.4.A10 Schutz von Benutzendenkennungen mit weitreichenden Berechtigungen (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A11 Zurücksetzen von Passwörtern (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A12 Entwicklung eines Authentisierungskonzeptes für IT-Systeme und Anwendungen (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A13 Geeignete Auswahl von Authentisierungsmechanismen (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A14 Kontrolle der Wirksamkeit der Benutzendentrennung am IT-System bzw. an der Anwendung (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A15 Vorgehensweise und Konzeption der Prozesse beim Identitäts- und Berechtigungsmanagement (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A16 Richtlinien für die Zugriffs- und Zugangskontrolle (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A17 Geeignete Auswahl von Identitäts- und Berechtigungsmanagement-Systemen (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A18 Einsatz eines zentralen Authentisierungsdienstes (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A19 Einweisung aller Mitarbeitenden in den Umgang mit Authentisierungsverfahren und -mechanismen (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A20 Notfallvorsorge für das Identitäts- und Berechtigungsmanagement-System (erhöhter Schutzbedarf) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (erhöhter Schutzbedarf-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A21 Mehr-Faktor-Authentisierung (erhöhter Schutzbedarf) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (erhöhter Schutzbedarf-Anforderung); in dieser Stufe nicht bewertet |
-| ORP.4.A24 Vier-Augen-Prinzip für administrative Tätigkeiten (erhöhter Schutzbedarf) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (erhöhter Schutzbedarf-Anforderung); in dieser Stufe nicht bewertet |
+| ORP.4.A10 Schutz von Benutzendenkennungen mit weitreichenden Berechtigungen (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A11 Zurücksetzen von Passwörtern (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A12 Entwicklung eines Authentisierungskonzeptes für IT-Systeme und Anwendungen (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A13 Geeignete Auswahl von Authentisierungsmechanismen (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A14 Kontrolle der Wirksamkeit der Benutzendentrennung am IT-System bzw. an der Anwendung (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A15 Vorgehensweise und Konzeption der Prozesse beim Identitäts- und Berechtigungsmanagement (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A16 Richtlinien für die Zugriffs- und Zugangskontrolle (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A17 Geeignete Auswahl von Identitäts- und Berechtigungsmanagement-Systemen (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A18 Einsatz eines zentralen Authentisierungsdienstes (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A19 Einweisung aller Mitarbeitenden in den Umgang mit Authentisierungsverfahren und -mechanismen (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A20 Notfallvorsorge für das Identitäts- und Berechtigungsmanagement-System (erhöhter Schutzbedarf) | — | nicht Gegenstand | Anforderung bei erhöhtem Schutzbedarf; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A21 Mehr-Faktor-Authentisierung (erhöhter Schutzbedarf) | — | nicht Gegenstand | Anforderung bei erhöhtem Schutzbedarf; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| ORP.4.A24 Vier-Augen-Prinzip für administrative Tätigkeiten (erhöhter Schutzbedarf) | — | nicht Gegenstand | Anforderung bei erhöhtem Schutzbedarf; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
 | OPS.1.1.5.A1 Erstellung einer Sicherheitsrichtlinie für die Protokollierung (Basis) | SPEC-123, SPEC-128, SPEC-132, SPEC-222 | teilweise | Anm. 5 |
 | OPS.1.1.5.A2 (Basis, von der Quelle als entfallen geführt) | — | nicht Gegenstand | Die Quelle führt die Anforderung als ENTFALLEN |
 | OPS.1.1.5.A3 Konfiguration der Protokollierung auf System- und Netzebene (Basis) | SPEC-123, SPEC-227, SPEC-239 Nr. 5, SPEC-128, SPEC-222 Nr. 3 und Nr. 4 | teilweise | Anm. 6 |
-| OPS.1.1.5.A4 Zeitsynchronisation der IT-Systeme (Basis) | SPEC-268, SPEC-128, SPEC-226 Nr. 4 | teilweise | S1 (Systemzeit aller protokollierenden Systeme und Anwendungen immer synchron): Die Zeit stammt aus dem Port `Clock` des Hosts; die Synchronisation der Systemuhren betreibt der Betreiber. S2 (Datums- und Zeitformat der Protokolldateien einheitlich): erfüllt, jeder Zeitstempel in Audit-Ereignissen, Prüfpunkten und Logeinträgen hat das Format `LOG_TIMESTAMP_FORMAT` (UTC, RFC 3339) |
+| OPS.1.1.5.A4 Zeitsynchronisation der IT-Systeme (Basis) | SPEC-268, SPEC-128, SPEC-226 Nr. 4 | teilweise | S1 (Systemzeit aller protokollierenden Systeme und Anwendungen immer synchron): Die Zeit stammt aus dem Port `Clock`; die Synchronisation der Systemuhren betreibt der Betreiber. S2 (Datums- und Zeitformat der Protokolldateien einheitlich): erfüllt, jeder Zeitstempel in Audit-Ereignissen, Prüfpunkten und Logeinträgen hat das Format `LOG_TIMESTAMP_FORMAT` (UTC, RFC 3339) |
 | OPS.1.1.5.A5 Einhaltung rechtlicher Rahmenbedingungen (Basis) | SPEC-123, SPEC-191, SPEC-192, SPEC-222, SPEC-235, [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | teilweise | Anm. 7 |
-| OPS.1.1.5.A6 Aufbau einer zentralen Protokollierungsinfrastruktur (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| OPS.1.1.5.A7 ENTFALLEN (Standard, von der Quelle als entfallen geführt) | — | nicht Gegenstand dieser Stufe | Von der Quelle als ENTFALLEN geführt |
-| OPS.1.1.5.A8 Archivierung von Protokollierungsdaten (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| OPS.1.1.5.A9 Bereitstellung von Protokollierungsdaten für die Auswertung (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| OPS.1.1.5.A10 Zugriffsschutz für Protokollierungsdaten (Standard) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (Standard-Anforderung); in dieser Stufe nicht bewertet |
-| OPS.1.1.5.A11 Steigerung des Protokollierungsumfangs (erhöhter Schutzbedarf) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (erhöhter Schutzbedarf-Anforderung); in dieser Stufe nicht bewertet |
-| OPS.1.1.5.A12 Verschlüsselung der Protokollierungsdaten (erhöhter Schutzbedarf) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (erhöhter Schutzbedarf-Anforderung); in dieser Stufe nicht bewertet |
-| OPS.1.1.5.A13 Hochverfügbare Protokollierungsinfrastruktur (erhöhter Schutzbedarf) | — | nicht Gegenstand dieser Stufe | Zweite Stufe (erhöhter Schutzbedarf-Anforderung); in dieser Stufe nicht bewertet |
+| OPS.1.1.5.A6 Aufbau einer zentralen Protokollierungsinfrastruktur (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| OPS.1.1.5.A7 ENTFALLEN (Standard, von der Quelle als entfallen geführt) | — | nicht Gegenstand | Von der Quelle als ENTFALLEN geführt |
+| OPS.1.1.5.A8 Archivierung von Protokollierungsdaten (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| OPS.1.1.5.A9 Bereitstellung von Protokollierungsdaten für die Auswertung (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| OPS.1.1.5.A10 Zugriffsschutz für Protokollierungsdaten (Standard) | — | nicht Gegenstand | Standard-Anforderung; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| OPS.1.1.5.A11 Steigerung des Protokollierungsumfangs (erhöhter Schutzbedarf) | — | nicht Gegenstand | Anforderung bei erhöhtem Schutzbedarf; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| OPS.1.1.5.A12 Verschlüsselung der Protokollierungsdaten (erhöhter Schutzbedarf) | — | nicht Gegenstand | Anforderung bei erhöhtem Schutzbedarf; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
+| OPS.1.1.5.A13 Hochverfügbare Protokollierungsinfrastruktur (erhöhter Schutzbedarf) | — | nicht Gegenstand | Anforderung bei erhöhtem Schutzbedarf; nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) a) nicht Gegenstand der Abnahme und nicht bewertet |
 | CON.2.A1 Umsetzung Standard-Datenschutzmodell (Basis) | [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-123, SPEC-125, SPEC-235 bis SPEC-241 | teilweise | Anm. 8 |
-| CON.2 Standard-Anforderungen und Anforderungen bei erhöhtem Schutzbedarf | — | nicht Gegenstand dieser Stufe | Der Baustein definiert keine Anforderungen dieser Stufen |
+| CON.2 Standard-Anforderungen und Anforderungen bei erhöhtem Schutzbedarf | — | nicht Gegenstand | Der Baustein definiert keine Standard-Anforderungen und keine Anforderungen bei erhöhtem Schutzbedarf |
 
 Anm. 1: S1 (Einrichten und Löschen regeln): Zustände, Übergänge und Löschfrist der Identität und das Löschen von
 Objekten sind festgelegt; Rollen- und Gruppendefinitionen im Ziel richtet das System weder ein, noch löscht es sie
 (Out-of-Scope der Ziele). S2 (Kennung eindeutig einer Person zuordnen): Jede Identität hat eine eindeutige Kennung, und
 ein Zielkonto ist über das Abgleichsmerkmal einer Identität zugeordnet; ein mehrdeutiger Treffer führt in Quarantäne
-(`MATCH_AMBIGUOUS`); ob ein Identitätsobjekt eine Person ist, legt der Host mit dem Typ fest. S3 (inaktive Kennungen
-deaktivieren, SOLLTE): nicht Gegenstand, die Anmeldeaktivität im Zielsystem ist dem System unbekannt; das Deaktivieren
-ist der Übergang `DEACTIVATE`. S4 (nur über separate administrative Rollen): Jeder Übergang braucht eine ausdrückliche
-Berechtigung (`identity.lifecycle.*`). S5 (nicht benötigte Kennungen, Gast- und Standard-Administrationskonten): Das
-System führt kein eigenes Benutzerverzeichnis und legt keine Konten mit voreingestelltem Zugang an; nicht verwaltete
-Konten im Ziel bleiben unberührt
+(`MATCH_AMBIGUOUS`); ob ein Identitätsobjekt eine Person ist, legt der Typ im Typmodul der Anwendung fest. S3 (inaktive
+Kennungen deaktivieren, SOLLTE): nicht Gegenstand, die Anmeldeaktivität im Zielsystem ist dem System unbekannt; das
+Deaktivieren ist der Übergang `DEACTIVATE`. S4 (nur über separate administrative Rollen): Jeder Übergang braucht eine
+ausdrückliche Berechtigung (`identity.lifecycle.*`). S5 (nicht benötigte Kennungen, Gast- und
+Standard-Administrationskonten): Das System führt kein eigenes Benutzerverzeichnis und legt keine Konten mit
+voreingestelltem Zugang an; nicht verwaltete Konten im Ziel bleiben unberührt
 
 Anm. 2: S1 (nur nach Bedarf, Least Privilege, Need-to-know): Deny-by-default, Positivliste der Software und minimal
 privilegierte technische Identitäten im Ziel; den Bedarf bestimmt der Regelkatalog des Auftraggebers. S2 (bei
 personellen Veränderungen nicht mehr benötigte Kennungen und Berechtigungen entfernen): Austritt entzieht die
 Zuordnungen und deaktiviert die Zielkonten, Beurlaubung und Sperre deaktivieren sie, Zuordnungen aus Regeln folgen dem
-Regelkatalog; die Information über die Veränderung liefert der Host. S3 (über den Standard hinausgehende Berechtigungen
-nur nach Begründung und Prüfung): nicht Gegenstand, Antrags- und Genehmigungsprozesse sind ausgeschlossen (Lastenheft
-§5). S4 (Berechtigungen auf Systemverzeichnisse und -dateien, SOLLTE): nicht Gegenstand, Sache der Plattform des Hosts;
-die Datenbankrollen sind in SPEC-257 Nr. 3 festgelegt. S5 (alle Berechtigungen über separate administrative Rollen):
-Berechtigungen werden nur ausdrücklich durch die Policy der Installation zugeteilt, privilegierte
-(`identity.lifecycle.release-hold`) nur dem Security Owner
+Regelkatalog; die Information über die Veränderung erhält das System über die IAM-API. S3 (über den Standard
+hinausgehende Berechtigungen nur nach Begründung und Prüfung): nicht Gegenstand, Antrags- und Genehmigungsprozesse sind
+ausgeschlossen (Lastenheft §5). S4 (Berechtigungen auf Systemverzeichnisse und -dateien, SOLLTE): nicht Gegenstand,
+Sache der Plattform; die Datenbankrollen sind in SPEC-257 Nr. 3 festgelegt. S5 (alle Berechtigungen über separate
+administrative Rollen): Berechtigungen werden nur ausdrücklich durch die Policy der Installation zugeteilt,
+privilegierte (`identity.lifecycle.release-hold`) nur dem Security Owner
 
 Anm. 3: S1 (zugelassene und angelegte Kennungen, Gruppen und Rechteprofile dokumentieren): Identitäten und Zuordnungen
 sind Objekte und Relationen, Regeln und Berechtigungen stehen im zentralen Katalog, Zielkonten mit externer Kennung in
-den Aufträgen, jede Änderung im Audit; die Zuteilung der Berechtigungen führt die Policy des Hosts. S2 (regelmäßig
-prüfen, ob die Dokumentation den tatsächlichen Stand der Rechtevergabe spiegelt): Die Drift-Prüfung vergleicht den
-Zielzustand alle 24 Stunden mit dem Sollzustand und weist Abweichungen als Ereignis aus. S3 (prüfen, ob die
-Rechtevergabe den Sicherheitsanforderungen und aktuellen Aufgaben entspricht): nicht Gegenstand,
+den Aufträgen, jede Änderung im Audit; die Zuteilung der Berechtigungen führt die Policy der Installation. S2
+(regelmäßig prüfen, ob die Dokumentation den tatsächlichen Stand der Rechtevergabe spiegelt): Die Drift-Prüfung
+vergleicht den Zielzustand alle 24 Stunden mit dem Sollzustand und weist Abweichungen als Ereignis aus. S3 (prüfen, ob
+die Rechtevergabe den Sicherheitsanforderungen und aktuellen Aufgaben entspricht): nicht Gegenstand,
 Rezertifizierungsprozesse sind ausgeschlossen (Lastenheft §5). S4 (Dokumentation vor unberechtigtem Zugriff schützen):
 Lesezugriff nur mit ausdrücklicher Berechtigung, Audit nur autorisiert lesbar (SEC-04). S5 (in die Datensicherung
 einbeziehen, SOLLTE): Die Daten liegen in der Datenhaltung der Installation, deren Sicherung der Betreiber verantwortet
@@ -4492,11 +4694,11 @@ Anm. 4: S1 bis S4, S7 und S8 (Wechsel von Passwörtern, Passwortlänge, alte Pas
 Passwörter der Benutzenden verarbeiten: nicht Gegenstand. S5 und S6 (Standardpasswörter ersetzen, vordefinierte
 Kennungen ändern): Das System liefert weder Standardpasswörter noch vordefinierte Kennungen. S9 und S10 (Passwörter
 sicher speichern, Wechsel bei technischen Konten planen): Zugangsdaten technischer Konten liegen in der
-Secret-Verwaltung des Hosts, Rotation und Abstimmung mit den Anwendungsverantwortlichen liegen beim Betreiber. S11 und
-S12 (nicht unverschlüsselt übertragen, im Intranet verschlüsseln): Zugangsdaten werden erst nach etablierter
-Transportabsicherung nach dem TLS-Profil gesendet, nie unverschlüsselt. S13 (bei erfolglosen Anmeldeversuchen keinen
-Hinweis geben, ob Passwort oder Kennung falsch ist): Das System kennt keine Anmeldung mit Kennung und Passwort; eine
-Zurückweisung nennt den Code `TOKEN_REJECTED` ohne sensible Details (SPEC-129)
+Secret-Verwaltung, die das Framework über einen Port bezieht; Rotation und Abstimmung mit den Anwendungsverantwortlichen
+liegen beim Betreiber. S11 und S12 (nicht unverschlüsselt übertragen, im Intranet verschlüsseln): Zugangsdaten werden
+erst nach etablierter Transportabsicherung nach dem TLS-Profil gesendet, nie unverschlüsselt. S13 (bei erfolglosen
+Anmeldeversuchen keinen Hinweis geben, ob Passwort oder Kennung falsch ist): Das System kennt keine Anmeldung mit
+Kennung und Passwort; eine Zurückweisung nennt den Code `TOKEN_REJECTED` ohne sensible Details (SPEC-129)
 
 Anm. 5: S1, S2 und S4 bis S9 (Richtlinie ausgehend von der allgemeinen Richtlinie erstellen, Anforderungen an Planung,
 Aufbau und Betrieb beschreiben, am Schutzbedarf ausrichten, durch den ISB mit den Fachverantwortlichen erstellen,
@@ -4507,12 +4709,13 @@ Metriken über OTLP); die Richtlinie der Institution kann darauf verweisen
 
 Anm. 6: S1 (alle sicherheitsrelevanten Ereignisse von IT-Systemen und Anwendungen protokollieren): Auf Anwendungsebene
 sind fachliche Aktionen, Ablehnungen, Rückführungen und Schlüsselereignisse Audit-Ereignisse, übrige Ablehnungen stehen
-im Log; die Protokollierung der System- und Netzebene betreibt der Host. S2 (vorhandene Protokollierungsfunktion
-benutzen): erfüllt, das Audit ist Teil jeder Mutation. S3 (Vorgaben des Herstellers beachten): nicht Gegenstand für die
-eingesetzten Produkte des Betreibers. S4 und S5 (stichpunktartig prüfen, ob die Protokollierung noch funktioniert,
-Intervalle in der Richtlinie): Die Prüfoperation der Kette läuft auf Anforderung, nach jedem Lauf der Aufbewahrung und
-nach jedem Restore, und die Metrik `blf.audit.checkpoint.age` alarmiert bei überfälligem Prüfpunkt; die Prüfintervalle
-legt die Richtlinie des Betreibers fest. S6 (zusätzliche Systeme zur Protokollierung integrieren): nicht Gegenstand
+im Log; die Protokollierung der System- und Netzebene liegt außerhalb des Frameworks. S2 (vorhandene
+Protokollierungsfunktion benutzen): erfüllt, das Audit ist Teil jeder Mutation. S3 (Vorgaben des Herstellers beachten):
+nicht Gegenstand für die eingesetzten Produkte des Betreibers. S4 und S5 (stichpunktartig prüfen, ob die Protokollierung
+noch funktioniert, Intervalle in der Richtlinie): Die Prüfoperation der Kette läuft auf Anforderung, nach jedem Lauf der
+Aufbewahrung und nach jedem Restore, und die Metrik `blf.audit.checkpoint.age` alarmiert bei überfälligem Prüfpunkt; die
+Prüfintervalle legt die Richtlinie des Betreibers fest. S6 (zusätzliche Systeme zur Protokollierung integrieren): nicht
+Gegenstand
 
 Anm. 7: S1 (Bestimmungen des Bundes- und Landesdatenschutzes einhalten, siehe CON.2): Audit-Ereignisse tragen nur
 Kennungen, keine Klartext-Personendaten und keine Pseudonyme; die rechtliche Einordnung nimmt der Datenschutzbeauftragte
@@ -4538,13 +4741,13 @@ Einordnung nach der Datenschutz-Grundverordnung schriftlich, einschließlich der
 SPEC-240 Nr. 3; die Bestätigung ist eine Inspektion ohne maschinellen Lauf. Der Release-Nachweis führt sie mit Datum und
 der Fassung des Abgleichs; ohne sie ist die Abnahme nicht erteilt.
 
-**Ausgewiesene Abweichungen der Basis-Stufe:** Abweichung 1 (ORP.4.A4, S1): Das System erzwingt die festgelegten
-Trennungen, bietet aber keine frei definierbare Prüfung auf unvereinbare Zuordnungen an. Entscheidung: nicht umgesetzt,
-weil das Lastenheft sie nicht fordert; der Regelkatalog leitet Zuordnungen ab, eine Konfliktprüfung gehört nicht zu
-seinem Gegenstand, und ihre Aufnahme braucht eine Änderung des Lastenhefts. Abweichung 2 (OPS.1.1.5.A5, S5): Das System
-erkennt einen Eingriff in die Audit-Datenhaltung, verhindert ihn aber nicht auf Datenbankebene; eine nur anhängende
-Berechtigung der Betriebsrolle auf den Audit-Tabellen ist nicht festgelegt. Entscheidung: nicht umgesetzt, weil das
-Aufbewahrungsverfahren in der Betriebsrolle Ereignisse entfernen muss und die Erkennung (SPEC-222) den Eingriff
+**Ausgewiesene Abweichungen bei den Basis-Anforderungen:** Abweichung 1 (ORP.4.A4, S1): Das System erzwingt die
+festgelegten Trennungen, bietet aber keine frei definierbare Prüfung auf unvereinbare Zuordnungen an. Entscheidung:
+nicht umgesetzt, weil das Lastenheft sie nicht fordert; der Regelkatalog leitet Zuordnungen ab, eine Konfliktprüfung
+gehört nicht zu seinem Gegenstand, und ihre Aufnahme braucht eine Änderung des Lastenhefts. Abweichung 2 (OPS.1.1.5.A5,
+S5): Das System erkennt einen Eingriff in die Audit-Datenhaltung, verhindert ihn aber nicht auf Datenbankebene; eine nur
+anhängende Berechtigung der Betriebsrolle auf den Audit-Tabellen ist nicht festgelegt. Entscheidung: nicht umgesetzt,
+weil das Aufbewahrungsverfahren in der Betriebsrolle Ereignisse entfernen muss und die Erkennung (SPEC-222) den Eingriff
 ausweist; die Restrisiken stehen im Threat Model (THR-003).
 
 ### SPEC-251 — Abgleich der kryptographischen Festlegungen mit BSI TR-02102-1
@@ -4559,11 +4762,16 @@ nennt Ed25519 und Edwards-Kurven an keiner Stelle, und als EC-Systemparameter em
 BSI TR-02102-2 „Cryptographic Mechanisms: Recommendations and Key Lengths, Part 2 – Use of Transport Layer Security
 (TLS)“, **Version 2026-01** (Stand 27. Januar 2026), als PDF von `bsi.bund.de` (`.../TG02102/BSI-TR-02102-2.pdf`) am
 2026-11-22 vollständig gelesen (Abschnitte 1 bis 4, Tabellen 2 bis 14). Für die Pfadvalidierung von X.509-Zertifikaten
-verweist sie auf TR-02103 und für Vorhaben der Bundesregierung auf TR-03116-4; beide Richtlinien sind nicht gelesen.
+verweist sie auf BSI TR-02103 „X.509 Zertifikate und Zertifizierungspfadvalidierung“, Version 1.0 (Stand 29.09.2020,
+die einzige Fassung), und für Vorhaben der Bundesregierung auf BSI TR-03116-4 „Kryptographische Vorgaben für Projekte
+der Bundesregierung, Teil 4“ (Stand 2025, 3. Juli 2025); beide als PDF von `bsi.bund.de` am 2026-11-22 gelesen
+(TR-02103 Kapitel 8, TR-03116-4 Kapitel 2, 6 und 7). Die Verfahren von Sigstore sind an cosign 3.1.4 (Quelltext des
+Tags) und am Trust Root der Public-Good-Instanz (Repository `sigstore/root-signing`) am 2026-11-22 festgestellt.
 
-Ergebnis je Zeile: `konform`, `abweichend` (die Spezifikation ist angepasst, oder die Abweichung ist bewusst zugelassen
-und entschieden) oder `nicht geregelt` (die Richtlinie trifft zu dem Verfahren keine Aussage); ein Verfahren, dessen
-Festlegung fehlt, steht als `gegen die TR zu prüfen`.
+Ergebnis je Zeile: `konform`, `abweichend` (die Abweichung ist bewusst zugelassen, ausgewiesen und vom Security Owner
+im Release-Nachweis entschieden, SPEC-202 Nr. 11) oder `nicht geregelt` (die Richtlinie trifft zu dem Verfahren keine
+Aussage); `nicht Gegenstand` steht nur bei einer Zeile ohne kryptographisches Verfahren. Eine Festlegung, die ein
+Verfahren wählt und keine Zeile hat, lässt die Prüfung der Vollständigkeit fehlschlagen.
 
 **ES256 und EdDSA:** Beide Verfahren stehen in der Allowlist der Tokenprüfung (SPEC-091 Nr. 1). Die Richtlinie nennt
 weder die Kurve P-256 noch EdDSA; sie schließt sie damit nicht aus (Abschnitt 1), und ihre übrigen Teile entsprechen den
@@ -4574,22 +4782,22 @@ TR-02102-2 ändert das nicht: Sie lässt `secp256r1` nur im Rahmen von TLS und n
 
 | Nr. | Festlegung (Stelle) | Verfahren und Parameter | Aussage der TR-02102-1 (Version 2026-01) | Ergebnis |
 |---|---|---|---|---|
-| 1 | Access-Token-Prüfung (SPEC-091 Nr. 1) | RSA-Signaturen: Modulus mindestens 3000 Bit | Abschnitt 5.3.1 und 2.3.2, Tabelle 1.2: „The length of the modulus n should be at least 3000 bits“; RSA-Signaturen werden voraussichtlich bis 2035 empfohlen | abweichend (zuvor „ab 2048 Bit“), angepasst auf mindestens 3000 Bit |
+| 1 | Access-Token-Prüfung (SPEC-091 Nr. 1) | RSA-Signaturen: Modulus mindestens 3000 Bit | Abschnitt 5.3.1 und 2.3.2, Tabelle 1.2: „The length of the modulus n should be at least 3000 bits“; RSA-Signaturen werden voraussichtlich bis 2035 empfohlen | konform |
 | 2 | Access-Token-Prüfung (SPEC-091 Nr. 1) | `PS256` (RSASSA-PSS mit SHA-256) | Tabelle 5.4 nennt EMSA-PSS; SHA-256 steht in Tabelle 4.1 | konform |
 | 3 | Access-Token-Prüfung (SPEC-091 Nr. 1) | `RS256` (RSASSA-PKCS1-v1_5) | Abschnitt 1.5: Der PKCS#1-v1.5-Padding wird „in new systems, neither for encryption nor for signature generation“ nicht empfohlen; Tabelle 5.4 nennt ihn nicht | abweichend, bewusst zugelassen (Begründung: Interoperabilität mit gängigen Identity Providern); mit mindestens 3000 Bit Modulus; keine Konformitätsaussage zur TR für diese Zeile |
 | 4 | Access-Token-Prüfung (SPEC-091 Nr. 1) | `ES256` (ECDSA, Kurve P-256, SHA-256) | ECDSA steht in Tabelle 5.5, SHA-256 in Tabelle 4.1, Schlüssellänge nach Abschnitt 5.3.3 „q ≥ 2^250“ (die Gruppenordnung von P-256 liegt bei etwa 2^256); Tabelle B.3 empfiehlt als EC-Systemparameter Brainpool-Kurven, P-256 steht dort nicht; Abschnitt 1: nicht genannte Verfahren sind nicht zwingend unsicher | nicht geregelt (die Kurve P-256 ist in der TR nicht genannt); zugelassen, weil die Richtlinie ein nicht genanntes Verfahren nicht ausschließt, ECDSA, SHA-256 und die Gruppenordnung ihren Tabellen entsprechen und Identity Provider es verwenden können; keine Konformitätsaussage zur Kurve |
 | 5 | Access-Token-Prüfung (SPEC-091 Nr. 1) | `EdDSA` (Ed25519) | Tabelle 5.3 nennt EdDSA nicht, und die Richtlinie nennt Ed25519 und Edwards-Kurven an keiner Stelle; Abschnitt 1: nicht genannte Verfahren sind nicht zwingend unsicher | nicht geregelt (in der TR nicht genannt); zugelassen mit derselben Begründung wie Nr. 4; keine Konformitätsaussage |
 | 6 | Signatur der Regelpaket-Freigabe (SPEC-185) | SHA-256-Digest, Signatur Ed25519 oder ECDSA P-256 | Digest: Tabelle 4.1 konform; Signatur wie Nr. 4 und Nr. 5 | Digest konform; Signatur nicht geregelt |
 | 7 | Signatur der Prüfpunkte der Audit-Kette (SPEC-207, SPEC-222 Nr. 6) | Ed25519 oder ECDSA P-256; Verfahren je Schlüssel (`algorithm`) | wie Nr. 4 und Nr. 5; Abschnitt 2.1 und 5.3: klassische Signaturen werden bis Ende 2035 empfohlen, für Produkte mit Lebensdauer über 2030 ist ein Aufrüstpfad auf quantensichere Verfahren dringend empfohlen | nicht geregelt; Aufrüstpfad: Das Verfahren steht je Schlüssel, ein anderes Verfahren ist ein neuer Schlüssel neben den alten |
-| 8 | Hash der Audit-Kette (SPEC-123, SPEC-249) | SHA-256 | Tabelle 4.1 | konform (zuvor nicht festgelegt, jetzt festgelegt) |
+| 8 | Hash der Audit-Kette (SPEC-123, SPEC-249) | SHA-256 | Tabelle 4.1 | konform |
 | 9 | Digests von Artefakten, Manifest und Lieferumfang-Erklärung (SPEC-067, SPEC-185) und Versionskennung der Schema-Snapshots (SPEC-259); Skripte, Manifest und Werkzeug-Artefakte der Schema-Werkzeugkette (SPEC-272 Nr. 3, SPEC-278, SPEC-282) | SHA-256 | Tabelle 4.1 | konform |
 | 10 | Stabiles Pseudonym und Suchschlüssel des Tresors (SPEC-237, SPEC-243) | HMAC-SHA-256, Ausgabe 256 Bit ungekürzt | Abschnitt 5.2, Tabellen 5.1 und 5.2: HMAC mit einem Hashverfahren der Tabelle 4.1, Schlüssel mindestens 128 Bit, empfohlene Ausgabelänge mindestens 128 Bit | konform |
 | 11 | Pseudonymisierungsschlüssel (SPEC-244) | 256 Bit | Tabelle 5.2: Schlüssel mindestens 128 Bit; Abschnitt 5.2: bei hohem oder langfristigem Schutzbedarf sind 256 Bit ratsam | konform |
 | 12 | Siegelung des Tresors (SPEC-246) | AES-256-GCM, 96-Bit-IV, 128-Bit-Tag, höchstens 2^32 Siegelungen je Schlüssel | Abschnitt 3.1, Tabellen 3.1 und 3.2 (AES-256, GCM); Abschnitt 3.1.2: IV 96 Bit, Tag mindestens 96 Bit, IV darf unter einem Schlüssel nicht wiederholen, bei zufälligen IV höchstens 2^32 Aufrufe je Schlüssel | konform (die Grenze ist in SPEC-246 festgelegt) |
-| 13 | Token und IV (SPEC-237 Nr. 6, SPEC-245) | Zufallsbits des kryptographischen Zufallszahlengenerators des Hosts | Kapitel 8: Zufallszahlengeneratoren der Funktionalitätsklassen DRG.3, DRG.4, PTG.2/PTG.3 bzw. NTG.1 nach AIS 20/31 | gegen die TR zu prüfen (Eigenschaft der Plattform des Hosts, in der Spezifikation nicht belegbar) |
+| 13 | Token und IV (SPEC-237 Nr. 6, SPEC-245) | Zufallsbits des kryptographischen Zufallszahlengenerators hinter dem Port `PseudonymKeyProvider` (`randomBytes`) | Kapitel 8 und TR-02102-2 Abschnitt 4.3: ein Generator der Klassen DRG.3, DRG.4, DRT.1, PTG.3 oder NTG.1 nach AIS 20/31; deterministische Generatoren mit Seed aus PTG.2, PTG.3 oder NTG.1; unter GNU/Linux Seed aus `/dev/random` (Tabelle 8.1); Vorbehalt bei virtualisierten Umgebungen (Abschnitte 8.3 und 8.5) | konform, soweit der Generator hinter dem Port die Zusage des Ports erfüllt: `randomBytes` liefert Zufall eines Generators dieser Klassen, und der Betreiber weist die Klasse für seine Plattform nach, einschließlich der Seed-Quelle in Containern und virtuellen Maschinen (SPEC-236 Nr. 1); das Framework verwendet keine eigene Zufallsquelle (SPEC-237 Nr. 6) |
 | 14 | Versionen der Transportabsicherung (SPEC-184: TLS 1.2 als Untergrenze, TLS 1.3 bevorzugt; SPEC-267 Nr. 2) | TLS zu Zielsystemen, Issuer und REST-Adapter | TR-02102-2 Abschnitt 3.2, Tabelle 2: TLS 1.3 bis 2032+, TLS 1.2 bis 2031, TLS 1.3 bevorzugt; TLS 1.0, TLS 1.1 und SSL werden nicht empfohlen | konform; TLS 1.2 ist befristet bis Ende 2031 (SPEC-267 Nr. 9) |
-| 15 | Signatur und Attestation der Release-Artefakte und SBOMs (SPEC-168, SPEC-198) | Sigstore (cosign) mit in-toto-Attestation; Signaturalgorithmus durch das Werkzeug bestimmt, in der Spezifikation nicht festgelegt | Tabellen 5.3 bis 5.5 und 4.1 | gegen die TR zu prüfen, sobald das Verfahren feststeht |
-| 16 | Signatur der Maven-Artefakte (SPEC-201, SPEC-065, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central)) | Signatur mit GPG/PGP (`.asc` je Datei) nach den Anforderungen des Central Portals (SPEC-065); Algorithmus und Schlüssellänge in der Spezifikation nicht festgelegt | Tabellen 5.3 bis 5.5 und 4.1 | gegen die TR zu prüfen, sobald das Verfahren feststeht |
+| 15 | Signatur und Attestation der Release-Artefakte und SBOMs (SPEC-168, SPEC-198) | Sigstore (cosign 3.1.4) mit in-toto-Attestation; Signatur mit ephemerem Schlüssel ECDSA P-256 und SHA-256 (`ecdsa-sha2-256-nistp256`), Zertifikat von Fulcio (Kette ECDSA P-384 mit SHA-384), Transparenzlog Rekor (ECDSA P-256 bzw. Ed25519) | ECDSA Tabelle 5.5, SHA-256 und SHA-384 Tabelle 4.1, Gruppenordnung Abschnitt 5.3.3; die Kurven P-256 und P-384 und Ed25519 nennt die TR nicht (Tabelle B.3) | Hash konform; Signatur nicht geregelt wie Nr. 4 und Nr. 5 (cosign bietet keine Brainpool-Kurve an); keine Konformitätsaussage zur Kurve |
+| 16 | Signatur der Maven-Artefakte (SPEC-201, SPEC-065, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith)) | Signatur mit GPG/PGP (`.asc` je Datei) nach den Anforderungen des Central Portals (SPEC-065); Algorithmus und Schlüssellänge in der Spezifikation nicht festgelegt | Tabellen 5.3 bis 5.5 und 4.1 | gegen die TR zu prüfen, sobald das Verfahren feststeht |
 | 17 | Passwörter und Passwortableitung | Das System speichert und verarbeitet keine Passwörter (Passwörter der Zielbenutzer sind ausgeschlossen) | Abschnitt 6.3 und B.1.2 | nicht Gegenstand |
 | 18 | TLS-1.2-Cipher-Suites (SPEC-267 Nr. 3) | ECDHE mit GCM (ECDSA und RSA) und ECDHE_ECDSA mit CCM; kein CBC, kein DHE, kein Schlüsseltransport, kein PSK | Abschnitt 3.3.1.1, Tabelle 3: diese Suites bis 2031; CBC nur mit Encrypt-then-MAC; DHE bis 2029; Tabelle 4: Suites ohne Perfect Forward Secrecy nur bis 2026 | konform (Teilmenge der Tabelle 3) |
 | 19 | TLS-1.3-Cipher-Suites (SPEC-267 Nr. 3) | `TLS_AES_256_GCM_SHA384`, `TLS_AES_128_GCM_SHA256`, `TLS_AES_128_CCM_SHA256` | Abschnitt 3.4.4, Tabelle 13: dieselben drei Suites bis 2032+ | konform |
@@ -4598,10 +4806,10 @@ TR-02102-2 ändert das nicht: Sie lässt `secp256r1` nur im Rahmen von TLS und n
 | 22 | Signaturen in Zertifikaten (SPEC-267 Nr. 5) | `rsa_pss_*` und `ecdsa_*` sowie zusätzlich `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384`, `rsa_pkcs1_sha512` in Zertifikatsketten | Tabelle 12: `rsa_pkcs1_*` nur bis 2025 (PKCS#1 v1.5, vgl. Abschnitt 1.5 der TR-02102-1); PSS und ECDSA bis 2032+; die Fassung 2026-01 hat die Empfehlung von RSA-Signaturen mit PKCS#1 v1.5 eingestellt (Dokumenthistorie) | abweichend, bewusst zugelassen (Zertifikatsketten der Gegenstellen liegen nicht in der Hand des Systems); für PSS und ECDSA konform; keine Konformitätsaussage zu `rsa_pkcs1_*`; die Zulassung ist die Voreinstellung (`TRANSPORT_TLS_CERT_PKCS1 = ALLOW`, SPEC-277) und durch den Anwender abschaltbar (`DENY`, SPEC-267 Nr. 11); die wirksame Einstellung steht in `tlsDeviations` (SPEC-155 Nr. 4) |
 | 23 | Schlüssellängen (SPEC-267 Nr. 6) | RSA mindestens 3000 Bit, ECDSA und ECDH Gruppenordnung mindestens 2^250, DH mindestens 3000 Bit; für das Endzertifikat der Gegenstelle, eigene Zertifikate und die ephemere Schlüsselvereinbarung | Abschnitt 3.6.1, Tabelle 14: RSA 3000 Bit, ECDSA und ECDH 250 Bit, DH 3000 Bit | konform bei Voreinstellung (`TRANSPORT_TLS_RSA_MIN_BITS` = 3000, SPEC-276); eine Absenkung bis 2048 Bit ist eine Abweichung, die der Anwender konfigurieren kann und die ausgewiesen ist (Audit-Ereignis `SECURITY_POLICY_RELAXED`, `tlsDeviations`, SPEC-267 Nr. 11), und für sie wird keine Konformität behauptet; Zwischen- und Wurzelzertifikate der Kette: Nr. 26 |
 | 24 | Erweiterungen und Verhalten (SPEC-267 Nr. 8) | Extended Master Secret in TLS 1.2; Neuverhandlung nur nach RFC 5746; kein Heartbeat, kein `truncated_hmac`, keine Kompression; kein 0-RTT, kein `psk_ke` | Abschnitte 3.3.4.1 bis 3.3.4.7 und 3.4.5.1: RFC 5746 empfohlen, clientseitige Neuverhandlung vom Server abzuweisen, Extended Master Secret empfohlen, Heartbeat und `truncated_hmac` nicht verwenden, Kompression nicht verwenden, wenn die Einschleusung von Klartext nicht ausgeschlossen ist; Abschnitt 3.4.1: 0-RTT nicht empfohlen, `psk_ke` nur nach Beratung durch Fachleute | konform (Festlegung des Profils; die Plattform bestimmt, was sie einstellen lässt, SPEC-267) |
-| 25 | Authentisierung der Partner (SPEC-267 Nr. 7) | Zertifikat der Gegenstelle immer geprüft; mTLS, wo das Ziel es unterstützt, und am Broker | Abschnitt 3.5: im Web ist mindestens die Authentisierung des Servers nötig, in geschlossenen Systemen in der Regel beidseitige; für Vorhaben der Bundesregierung gilt TR-03116-4 | konform zu Abschnitt 3.5; TR-03116-4 nicht gelesen, gegen die TR zu prüfen, falls der Auftraggeber ein Vorhaben der Bundesregierung betreibt |
-| 26 | Zertifikatspfadvalidierung und Schlüssellängen der Zwischen- und Wurzelzertifikate (SPEC-267 Nr. 6 und Nr. 7) | Pfadvalidierung der Plattform bis zu einem Vertrauensanker | Abschnitt 3.5: Empfehlungen zu X.509-Zertifikaten und Pfadvalidierung in TR-02103 | gegen die TR zu prüfen (TR-02103, nicht gelesen) |
-| 27 | Schlüsselspeicherung, ephemere Schlüssel und Zufallszahlen der TLS-Verbindung (SPEC-267 Nr. 7) | private Schlüssel in der Secret-Verwaltung des Hosts; ephemere Schlüssel und Zufall durch die TLS-Bibliothek der Plattform | Abschnitt 4.1: private Schlüssel gegen Kopieren, Missbrauch und Manipulation schützen; 4.2: ephemere Schlüssel nach der Nutzung unwiderruflich löschen; 4.3: Zufallszahlengenerator DRG.3, DRG.4, DRT.1, PTG.3 oder NTG.1 | gegen die TR zu prüfen (Eigenschaft der Plattform und der Secret-Verwaltung des Hosts, in der Spezifikation nicht belegbar) |
-| 28 | Verbindungen, deren Client die TLS-Parameter nicht frei einstellen lässt: LDAPS und StartTLS, JDBC, Broker, OTLP-Export (SPEC-267 Nr. 1) | das Profil, soweit der Treiber oder Client es zulässt; die Zertifikatsprüfung immer | Abschnitte 3.2 bis 3.6 | gegen die TR zu prüfen (je Produkt: einstellbare Suites, Gruppen und Signaturverfahren des Treibers bzw. Clients) |
+| 25 | Authentisierung der Partner (SPEC-267 Nr. 7) | Zertifikat der Gegenstelle immer geprüft; mTLS, wo das Ziel es unterstützt, und am Broker | Abschnitt 3.5: im Web ist mindestens die Authentisierung des Servers nötig, in geschlossenen Systemen in der Regel beidseitige; für Vorhaben der Bundesregierung gilt TR-03116-4 | konform zu Abschnitt 3.5. TR-03116-4 gilt für Vorhaben der Bundesregierung und ist keine Quelle nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben); zur Information: konform sind Versionen, Pflicht-Suites, Kurven und Signaturen (Tabellen 1 und 5 bis 9), kein 0-RTT (2.3.1) und die Rückrufprüfung aller Zertifikate der Kette (6.1.3, SPEC-267 Nr. 7 a)); abweichend sind Platzhalter (6.1.2, SPEC-267 Nr. 7 c)), Zertifikatssignaturen mit PKCS#1 v1.5 und RSA unter 3072 Bit (6.1.4, Tabellen 29 und 31; Nr. 22 und Nr. 23); nicht festgelegt ist die Sitzungsdauer von höchstens 48 Stunden (2.1.1) |
+| 26 | Zertifikatspfadvalidierung und Schlüssellängen der Zwischen- und Wurzelzertifikate (SPEC-267 Nr. 6 und Nr. 7) | Pfadkonstruktion und Pfadvalidierung nach RFC 5280 bis zu einem Vertrauensanker, Rückrufprüfung jedes Zertifikats im Pfad, Key Usage, Extended Key Usage, Name nach RFC 6125, Ablehnung bei Fehlern, Platzhalter im linken Label; Schlüssellängen der Zwischen- und Wurzelzertifikate nicht gemessen (SPEC-267 Nr. 6 und Nr. 7) | TR-02103 Kapitel 8: Pfadvalidierung nach RFC 5280, Rückrufprüfung jedes Zertifikats im Pfad (8.5), Key Usage, Extended Key Usage `serverAuth` und Name nach RFC 6125, Empfehlung, Platzhalter nicht zu unterstützen (8.6.1), Fehler führen zur Ablehnung (8.1.2), Vertrauensanker schreibgeschützt (8.2.2.2); Schlüssellängen der zertifikatssignierenden Schlüssel nach TR-02102-2 Abschnitt 3.6, Tabelle 14 | konform: Pfadvalidierung, Gültigkeit, Rückrufprüfung, Key Usage, Extended Key Usage, Namensprüfung und Ablehnung bei Fehlern (SPEC-267 Nr. 7); abweichend: Platzhalter im äußersten linken Label (SPEC-267 Nr. 7 c)) und die nicht gemessenen Schlüssellängen der Zwischen- und Wurzelzertifikate (SPEC-267 Nr. 6; die Ketten verbreiteter Gegenstellen tragen RSA 2048 Bit); Vertrauensanker: Nr. 27 |
+| 27 | Schlüsselspeicherung, ephemere Schlüssel und Zufallszahlen der TLS-Verbindung (SPEC-267 Nr. 7) | private Schlüssel in der Secret-Verwaltung (über einen Port bezogen); ephemere Schlüssel und Zufall durch die TLS-Bibliothek der Plattform | Abschnitt 4.1: private Schlüssel gegen Kopieren, Missbrauch und Manipulation schützen, Vertrauensanker manipulationssicher ablegen; 4.2: ephemere Schlüssel nur für eine Verbindung verwenden und nach der Nutzung unwiderruflich löschen; 4.3: Zufallszahlengenerator DRG.3, DRG.4, DRT.1, PTG.3 oder NTG.1; TR-02103 8.2.2.2 und TR-03116-4 Kapitel 7.3 und 7.4 inhaltsgleich | konform, soweit die Plattform die Bedingungen erfüllt (Pflicht des Betreibers): private Schlüssel und Client-Zertifikate in der Secret-Verwaltung geschützt gegen Kopieren, Missbrauch und Manipulation (4.1), Trust Store schreibgeschützt (4.1, SPEC-267 Nr. 7 d)), eine TLS-Bibliothek, die ephemere Schlüssel nur für eine Verbindung verwendet, nicht persistiert und nach der Nutzung löscht (4.2), und ein Zufallszahlengenerator nach Nr. 13 (4.3); das Framework hält keinen privaten Schlüssel außerhalb dieser Verwaltung (SPEC-141 Nr. 1) |
+| 28 | Verbindungen über Clients mit eigener TLS-Einstellung: Datenhaltung und Schema-App, JDBC-Connector, LDAPS und StartTLS, Broker, Workflow-Engine, OTLP-Export (SPEC-267 Nr. 1 (c)) | das Profil über eine Socket-Fabrik bzw. einen `SSLContext` des Frameworks (PostgreSQL-JDBC 42.7.14 über `sslfactory` mit `sslmode=verify-full`, JNDI über `java.naming.ldap.factory.socket` und `StartTlsResponse.negotiate`, OTLP-Exporter 1.68.0 über `setSslContext`); Broker und Workflow-Engine: Protokolle und Suites über die Konfiguration ihrer Clients; die Zertifikatsprüfung immer | Abschnitte 3.2 bis 3.6 | konform für Datenhaltung, Schema-App, JDBC-Connector, LDAPS, StartTLS und OTLP-Export (der OTLP-Exporter über OkHttp bietet nur eine Teilmenge der Suites an, keine CCM-Suite); Broker und Workflow-Engine: Protokolle und Suites konform, Gruppen und Signaturverfahren am Client nicht belegt, als Restrisiko ausgewiesen und in jedem Lauf von `SEC-17` geprüft (SPEC-267 Nr. 1 (c) b)) |
 | 29 | Prüfsummen im Verlauf des Runners (SPEC-282 Nr. 1, SPEC-257 Nr. 6) | CRC32 der Flyway-Dokumentation | — (kein kryptographisches Verfahren: die Prüfsumme erkennt Abweichungen eines angewendeten Skripts, die Unverändertheit sichert SHA-256, Nr. 9) | nicht Gegenstand |
 | 30 | Prüfsummendateien der Veröffentlichung (SPEC-065) | `.md5` und `.sha1` je Datei, verlangt vom Central Portal | — (vom Central Portal verlangtes Dateiformat; Integrität und Herkunft sichern die Signaturen Nr. 15 und Nr. 16); ob die TR MD5 und SHA-1 für diesen Einsatz behandelt, ist gegen die TR zu prüfen | nicht Gegenstand |
 
@@ -4615,11 +4823,11 @@ Zeilen ab und hält das Ergebnis mit der Fassung dieses Dokuments im Release-Nac
 Verfahren wählt und keine Zeile hat, lässt die Prüfung fehlschlagen; die Freigabe ist dann verweigert, bis die Zeile
 ergänzt ist.
 
-Folgen für die Spezifikation: SPEC-091 Nr. 1 (Allowlist und RSA-Modulus), SPEC-222 Nr. 6 und SPEC-207 (`algorithm`),
-SPEC-243 bis SPEC-246 und SPEC-249 (Verfahren und Parameter), SPEC-184 und SPEC-267 (TLS-Profil) und die Testinstanz der
-Tokenprüfung (SPEC-117, `PS256` mit 3072 Bit) sind an diese Zeilen angepasst. Eine Zeile `gegen die TR zu prüfen` ist
-vor der Abnahme zu schließen; sie wird im Release-Nachweis mit der gelesenen Fassung ausgewiesen
-([LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben)). Die Befristungen der Richtlinie (TLS 1.2
+Die Zeilen und SPEC-091 Nr. 1 (Allowlist und RSA-Modulus), SPEC-222 Nr. 6 und SPEC-207 (`algorithm`), SPEC-168
+(Signatur der Release-Artefakte), SPEC-243 bis SPEC-246 und SPEC-249 (Verfahren und Parameter), SPEC-184 und SPEC-267
+(TLS-Profil) und die Testinstanz der Tokenprüfung (SPEC-117, `PS256` mit 3072 Bit) stimmen überein; der Release-Nachweis
+weist den Abgleich mit den Fassungen nach [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) b)
+aus. Die Befristungen der Richtlinie (TLS 1.2
 und klassische Schlüsselvereinbarung bis Ende 2031, klassische Signaturen bis Ende 2035) gehören zum Abgleich (SPEC-267
 Nr. 9).
 
@@ -4635,10 +4843,11 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
 `blf-catalog`, die Ableitung des Persistenzschemas und die Prüfung seiner Version in `blf-persistence-jdbc` (SPEC-107).
 
 - a) Die Skripte für das Persistenzschema erzeugt d-migrate im Build (SPEC-257 Nr. 2); ausgeführt werden sie in der
-  Schema-App über den Port `SchemaMigrationRunner` (SPEC-281) von einem Runner, den der Host wählt (die
-  Referenzbestückung: SPEC-282).
+  Schema-App über den Port `SchemaMigrationRunner` (SPEC-281) von einem Runner, den die Bestückung der Schema-App
+  wählt (die Referenzbestückung: SPEC-282).
 - b) Die Schema-App (SPEC-269) ist ein eigenes Programm des Betreibers, das selbst migriert und die Snapshots
-  veröffentlicht, nie in der Laufzeit der Anwendung; die Anwendung lädt die Snapshots ohne Neustart nach (SPEC-270).
+  veröffentlicht, nie in der Laufzeit der Anwendung; das Framework in der Anwendung lädt die Snapshots ohne Neustart
+  nach (SPEC-270) und prüft beim Start nur (SPEC-255 Nr. 7).
 - c) Die Defaults stehen in SPEC-259 bis SPEC-265, SPEC-273 und SPEC-278, die Pins der Referenzbestückung in SPEC-282,
   das Gate in SPEC-266, die Fehlercodes in SPEC-120 und SPEC-129.
 - d) Aussagen über d-migrate stützen sich auf dessen README, das Anwenderhandbuch und die CLI-Spezifikation (Stand der
@@ -4649,7 +4858,7 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
 
 ### SPEC-253 — Typdeklaration und Registrierung
 1. **Typmodul:** Ein Typmodul ist eine eigene Bibliothek (Gradle-Projekt `java-library` bzw. Kotlin-JVM-Bibliothek) und
-   damit ein eigenes Maven-Artefakt: Das Typmodul des Hosts trägt die Koordinaten des Hosts (SPEC-201), die Typartefakte
+   damit ein eigenes Maven-Artefakt: Das Typmodul der Anwendung trägt eigene Koordinaten (SPEC-201), die Typartefakte
    der IAM-Module folgen Nr. 7.
    - a) Es enthält ausschließlich Typdeklarationen, Annotationen und reine Datenklassen und hängt nur von den
      Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den JDK-Datentypen nach SPEC-254 ab; die
@@ -4674,11 +4883,11 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
 3. **Ergänzungen (geschlossene Menge, SPEC-121 Nr. 1):** `@Range(min, max)` (Wertebereich einer Zahl, Grenzen
    eingeschlossen), `@Size(min, max)` (Länge eines Textes in Zeichen bzw. Anzahl der Elemente einer Liste, Grenzen
    eingeschlossen), `@Decimal(precision, scale)` (Pflicht bei `BigDecimal`), `@Unique`, `@Indexed`, `@Calculated` (das
-   Attribut setzt nur ein Regelpaket mit `SET_CALCULATED_ATTRIBUTE`, nie ein Command des Hosts; es ist nullbar) und
+   Attribut setzt nur ein Regelpaket mit `SET_CALCULATED_ATTRIBUTE`, nie ein Command; es ist nullbar) und
    `@Pseudonymized(DETERMINISTIC | TOKENIZED)` (SPEC-235 Nr. 1). Welche Ergänzung für welchen Datentyp zulässig ist,
    legt SPEC-254 Nr. 1 fest.
 4. **Registrierung:** Der Bootstrap (SPEC-101) und die Schema-App (SPEC-269) laden die Typmodule über
-   `ServiceLoader<TypeModuleProvider>` aus dem Classpath, den der Host zur Buildzeit festlegt; ein Laden von Typmodulen
+   `ServiceLoader<TypeModuleProvider>` aus dem Classpath, der zur Buildzeit festgelegt ist; ein Laden von Typmodulen
    zur Laufzeit, aus Datei oder aus dem Netz gibt es nicht (das Nachladen von Snapshots regelt SPEC-270).
    - a) Der Provider ist die einzige Klasse eines Typmoduls mit Inhalt jenseits der Datenklassen: Er nennt nur die Liste
      der Typklassen (eine Property mit Initialisierer, keine Methode mit Rumpf).
@@ -4690,14 +4899,15 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
    - d) Die Reihenfolge der Konstruktorparameter und der Annotationen geht nicht in das Ergebnis ein, die kanonische
      Form sortiert (SPEC-255 Nr. 2).
    - e) `TypeRegistry.register` prüft Deklarationen, Referenzen und geschlossene Mengen, leitet die Snapshots ab, prüft
-     Persistenzversion und Kompatibilität und veröffentlicht sie in einer Transaktion (SPEC-255 Nr. 7).
+     Persistenzversion und Kompatibilität und veröffentlicht sie im Lauf der Schema-App in einer Transaktion; beim Start
+     prüft sie nur und veröffentlicht nichts (SPEC-255 Nr. 7).
    - f) Ein Fehler der Deklaration, auch eine fehlende Annotation und ein nicht unterstützter Typ, endet mit
      `TYPE_REGISTRATION_INVALID` und dem Feldpfad `typeId.attributeId` ohne Wert; die Registrierung scheitert als
      Ganzes, ohne Teilzustand.
-5. **Typisierter Zugriff:** Der Host arbeitet mit den Kotlin-Typen. Der Mapper der Typregistratur überträgt zwischen Typ
-   und `properties: Map<String, TypedValue>` (SPEC-001); diese Darstellung bleibt die portable Form der Ports,
-   Ereignisse und REST-Verträge, und die REST-Verträge liefern und erwarten Felder gemäß Snapshot (SPEC-017, SPEC-018,
-   SPEC-215). Die Typdeklaration ändert die Verträge nicht.
+5. **Typisierter Zugriff:** Der typisierte Zugriff nutzt die Kotlin-Typen. Der Mapper der Typregistratur überträgt
+   zwischen Typ und `properties: Map<String, TypedValue>` (SPEC-001); diese Darstellung bleibt die portable Form der
+   Ports, Ereignisse und REST-Verträge, und die REST-Verträge liefern und erwarten Felder gemäß Snapshot (SPEC-017,
+   SPEC-018, SPEC-215). Die Typdeklaration ändert die Verträge nicht.
 6. **Eindeutigkeit:** `@Unique` gilt je Typ und Attribut in der Installation; ein fehlender Wert nimmt an ihr nicht
    teil. Die UnitOfWork prüft sie nach der Pseudonymisierung (SPEC-235 Nr. 4) über die Form des Werts, und der Index des
    Persistenzschemas (SPEC-256 Nr. 4) sichert sie gegen konkurrierende Mutationen: Ein Verstoß, den die Prüfung oder die
@@ -4709,15 +4919,16 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
    `open-iam-provisioning-types` (Typ `account`: das verwaltete Konto einer Identität in einem Ziel). Jedes ist ein
    Typmodul nach Nr. 1, enthält nur Typdeklarationen und Annotationen, hängt nur von `blf-api` ab und registriert sich
    über `ServiceLoader<TypeModuleProvider>`; es ist nicht Teil des Moduls mit der Logik (`open-iam-identity`,
-   `open-iam-access`, `open-iam-provisioning`). Host und Schema-App binden die Typartefakte in derselben Version über
-   `open-iam-bom` ein (SPEC-110); beide leiten damit für dieselben Typen denselben Snapshot-Digest ab, und die Version
+   `open-iam-access`, `open-iam-provisioning`). Die Typartefakte werden in die Anwendung und in die Schema-App in
+   derselben Version über `open-iam-bom` eingebunden (SPEC-110); die Prüfung beim Start und der Lauf der Schema-App
+   leiten damit für dieselben Typen denselben Snapshot-Digest ab, und die Version
    des Typartefakts folgt dem IAM-Release-Train (SPEC-200). Das Grundschema ohne Typbezug (Outbox, Audit, Lebenszyklus,
    Aufträge, Snapshots, Versionszeichen) ist kein Typ, sondern eine Ressource des Moduls (SPEC-256 Nr. 1).
 8. **Erweiterung eines Framework-Typs:** Das Framework gibt einen Typ mit `@Extensible` an seiner Typklasse frei;
    freigegeben sind genau `identity`, `role` und `account` (geschlossene Menge, SPEC-121 Nr. 1), nicht die internen
    Datensätze des Grundschemas, die keine Typen sind.
-   - a) Ein Typ des Hosts wird nicht erweitert, sondern geändert.
-   - b) Der Host erweitert einen freigegebenen Typ mit einer Datenklasse in seinem Typmodul, die
+   - a) Ein Typ im Typmodul der Anwendung wird nicht erweitert, sondern geändert.
+   - b) Ein freigegebener Typ wird mit einer Datenklasse im Typmodul der Anwendung erweitert, die
      `@ExtendsType(typeId = "identity")` trägt: Ihre Konstruktorfelder sind zusätzliche Attribute des Typs, und die
      Ergänzungen (`@Range`, `@Size`, `@Decimal`, `@Unique`, `@Indexed`, `@Pseudonymized`, `@Calculated`) gelten nach
      SPEC-254 Nr. 1 wie bei jedem Attribut.
@@ -4734,17 +4945,36 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
      - (d) Attribute des Frameworks sind nicht überschreibbar, nicht änderbar und nicht entfernbar.
    - d) Dieselbe Prüfung läuft bei jeder Registrierung und in `make schema-check` (SPEC-266); ein Versionssprung des
      Frameworks, der den Zieltyp nicht mehr freigibt oder ein Attribut mit dem Namen einer Erweiterung einführt, wird
-     dort und beim Start des Hosts fail-closed erkannt (`TYPE_REGISTRATION_INVALID`).
+     dort, im Lauf der Schema-App und bei der Prüfung beim Start fail-closed erkannt (`TYPE_REGISTRATION_INVALID`).
 9. **Zusammenführung und Zugriff:** Die Ableitung führt je erweitertem Typ die Attribute des Frameworks und alle
    Erweiterungen deterministisch zu einem Snapshot, einer Tabelle `obj_<typeId>` und einer Historientabelle zusammen
    (SPEC-255, SPEC-256 Nr. 2); die kanonische Form sortiert nach `attributeId`, der Digest umfasst die Erweiterungen und
    ist von der Reihenfolge der Typmodule und der Erweiterungen unabhängig. Ein Erweiterungsattribut ist im Snapshot, in
    `properties`, in den REST-Verträgen, in Regeln und in der Pseudonymisierung ein Attribut wie jedes andere; der
-   Snapshot trägt keinen Hinweis auf seine Herkunft. Typisierter Zugriff: Der Host liest und schreibt die Erweiterung
-   über seine Erweiterungsklasse, die auf dasselbe `ObjectInstance` abgebildet wird wie die Klasse des Frameworks (zwei
-   Sichten auf dasselbe Objekt; der Mapper der Typregistratur unterstützt mehrere Sichten je Typ). Eine Sicht überträgt
-   und ändert nur die Attribute, die ihre Klasse kennt; alle anderen Attribute des Objekts bleiben bei einer Änderung
-   unverändert.
+   Snapshot trägt keinen Hinweis auf seine Herkunft. Typisierter Zugriff: Die Erweiterung wird über die
+   Erweiterungsklasse im Typmodul der Anwendung gelesen und geschrieben, die auf dasselbe `ObjectInstance` abgebildet
+   wird wie die Klasse des Frameworks (zwei Sichten auf dasselbe Objekt; der Mapper der Typregistratur unterstützt
+   mehrere Sichten je Typ). Eine Sicht überträgt und ändert nur die Attribute, die ihre Klasse kennt; alle anderen
+   Attribute des Objekts bleiben bei einer Änderung unverändert.
+10. **Attribute der Typen `role` und `account`:** Die Typartefakte nach Nr. 7 deklarieren für `role` und `account` nur,
+    was der Lebenszyklus der Identität und die Provisionierung brauchen
+    ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung),
+    [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel),
+    [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)); alles Weitere ist eine Erweiterung nach Nr. 8.
+    - a) `role`: `name` (Text, Pflicht, `@Unique`, `@Size(1, 255)`) ist der stabile Schlüssel, über den die
+      Positivliste der Abbildung eines Ziels die Rolle einer Rolle, Gruppe oder Policy des Ziels zuordnet (SPEC-137
+      Nr. 8). Die Zuweisung einer Rolle an eine Identität ist die Relation `role_assignment` am Typ `role` mit dem Ziel
+      `identity` (`min` 0, ohne Obergrenze); sie ist eine Zuweisung im Sinn von SPEC-225 Nr. 1 und wird bei `LEFT`
+      entzogen (SPEC-224 Nr. 5).
+    - b) `account`: das verwaltete Konto einer Identität in einem Ziel, mit `targetId` (Text, Pflicht; die Zielkennung
+      der Konfiguration, SPEC-093), `externalId` (Text, Pflicht; die externe Kennung nach SPEC-138 Nr. 1, bei JDBC die
+      Schlüsselwerte in kanonischer Textform), `state` (`enum` mit `ACTIVE` und `DISABLED`; der zuletzt durch Lesen
+      verifizierte Zustand des Kontos) und der Relation `account_of` mit dem Ziel `identity` (`min` 1, `max` 1). Je
+      Identität und `targetId` gibt es höchstens ein `account`.
+    - c) `account` schreibt allein die Provisioning-Komponente (SPEC-122), in der Transaktion, in der ein Auftrag
+      `VERIFIED` wird: Sie legt das Objekt an, sobald das Zielobjekt verwaltet ist (SPEC-138 Nr. 8), setzt `state` nach
+      dem verifizierten Zustand und entfernt das Objekt mit dem verifizierten Löschen (SPEC-225 Nr. 6). Ein Command der
+      Driving Ports und eine Operation eines Regelpakets schreiben `account` nie; Regeln lesen es (SPEC-186 Nr. 3).
 
 ### SPEC-254 — Datentypen und Typabbildung
 Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ eines Feldes wird mit
@@ -4821,10 +5051,10 @@ nennt die Stelle der d-migrate-Dokumentation (Anwenderhandbuch: AH; CLI-Spezifik
    `approveSchemaChange(typeId, version)` (Berechtigung `schema.pseudonymization.approve`, Freigeber verschieden vom
    Autor, Deny-by-default) vermerkt die Freigabe. Im Lauf der Schema-App findet die Registrierung den `DRAFT` mit
    gleicher `version` und gültiger Freigabe, veröffentlicht ihn (`DRAFT → PUBLISHED`) und legt den Lauf an (SPEC-241
-   Nr. 3). Fehlt der `DRAFT` oder die Freigabe, endet der Lauf mit `SCHEMA_CHANGE_NOT_APPROVED` und der Start eines
-   Hosts mit eigener Persistenz ebenso; der zuletzt aktive Snapshot bleibt
-   aktiv, der Bestand unverändert, und der Versuch wird als Ablehnung auditiert (SPEC-123).
-7. **Reihenfolge der Registrierung (Schema-App und Start des Hosts):**
+   Nr. 3). Fehlt der `DRAFT` oder die Freigabe, endet der Lauf mit `SCHEMA_CHANGE_NOT_APPROVED`, auch bei eigener
+   Persistenz, und veröffentlicht nichts; der zuletzt aktive Snapshot bleibt aktiv, der Bestand unverändert, und der
+   Versuch wird als Ablehnung auditiert (SPEC-123).
+7. **Reihenfolge der Registrierung (Schema-App und Prüfung beim Start):**
    - (1) Typmodule laden und Deklarationen prüfen (SPEC-253),
    - (2) Snapshots ableiten und Versionen bilden,
    - (3) bei `blf-persistence-jdbc` die Version des Persistenzschemas prüfen (SPEC-257 Nr. 5),
@@ -4837,12 +5067,13 @@ nennt die Stelle der d-migrate-Dokumentation (Anwenderhandbuch: AH; CLI-Spezifik
      `PUBLISHED`, und die `ordinal` zählt je Typ fortlaufend.
    - Scheitert ein Typ, scheitert die Registrierung als Ganzes. Eine Auswertung pinnt den bei ihrem Start aktiven
      Snapshot (SPEC-027, SPEC-119 Nr. 2).
-   - Mit `blf-persistence-jdbc` veröffentlicht nur die Schema-App (Schritt 5, SPEC-269 Nr. 3); der Start des Hosts führt
-     die Schritte 1 bis 4 als Prüfung aus, veröffentlicht nichts und startet nur, wenn jede abgeleitete `version` der
-     aktiven entspricht: Weicht das Versionszeichen vom abgeleiteten Digest ab, etwa bei einem Host mit den Typen eines
-     früheren Stands, endet der Start vor Schritt 4 mit `SCHEMA_VERSION_MISMATCH` (Schritt 3).
-   - Ein Host mit eigener Persistenz (SPEC-256 Nr. 8) führt Schritt 5 beim Start aus und weist einen früheren Stand mit
-     `SCHEMA_INCOMPATIBLE` ab.
+   - Nur die Schema-App veröffentlicht (Schritt 5, SPEC-269 Nr. 3), auch bei eigener Persistenz (SPEC-256 Nr. 8). Beim
+     Start führt das Framework die Schritte 1 bis 3 und den Vergleich nach Schritt 4 nur als Prüfung aus, veröffentlicht
+     und migriert nichts und startet nur, wenn jede aus den registrierten Typen abgeleitete `version` der des aktiven
+     Snapshots gleicht (Digest-Gleichheit; einen neueren, verträglichen Stand lädt nur eine laufende Instanz nach,
+     SPEC-270); sonst endet der Start mit `SCHEMA_VERSION_MISMATCH`, ohne Schreibzugriff (fail-closed). Mit
+     `blf-persistence-jdbc` weicht bei den Typen eines früheren Stands schon das Versionszeichen vom abgeleiteten Digest
+     ab, und der Start endet vor Schritt 4 (Schritt 3).
    - Die Rücknahme (SPEC-271 Nr. 4) ist die einzige Ausnahme von der Regel, dass ein früherer Stand nicht erneut
      veröffentlicht wird.
 
@@ -4850,7 +5081,7 @@ nennt die Stelle der d-migrate-Dokumentation (Anwenderhandbuch: AH; CLI-Spezifik
 Der Adapter `blf-persistence-jdbc` leitet aus den Snapshots eine Schemadatei im neutralen Format von d-migrate ab
 (`schema_format: "1.0"`, AH F.1) und erzeugt selbst kein DDL: Die DDL erzeugt d-migrate im Build aus dieser Datei
 (Stufe 2, SPEC-257 Nr. 2). Die Ableitung (Stufe 1) läuft im Framework-Teil der Schema-App (SPEC-269), die den Adapter
-als Bibliothek nutzt, und in der Anwendung nur, um das Versionszeichen zu prüfen (SPEC-257 Nr. 5).
+als Bibliothek nutzt, und beim Start in der Anwendung nur, um das Versionszeichen zu prüfen (SPEC-257 Nr. 5).
 1. **Datei:** `schema_format: "1.0"`, `name: "open-iam"`, `version: "1.0.0"` (konstant; die Version des Schemas ist der
    Digest nach Nr. 6, nicht dieses Feld; ob das Werkzeug für `version` weitere Formen verlangt, ist gegen die
    d-migrate-Dokumentation zu prüfen), `tables` und, soweit nötig, `custom_types`. Das Grundschema des Adapters (Outbox,
@@ -4873,10 +5104,12 @@ als Bibliothek nutzt, und in der Anwendung nur, um das Versionszeichen zu prüfe
    `restrict` entspricht dem Löschen mit `OBJECT_REFERENCED` (SPEC-125) auf Ebene der Datenbank (AH F.5). Die
    Kardinalität prüft die UnitOfWork; hat die Relation `max` 1, kommt ein eindeutiger Index auf `source_id` hinzu.
 4. **Eindeutigkeit und Indizes:** `@Unique` ergibt `indices` mit `unique: true` auf der Spalte, `@Indexed` einen Index
-   ohne `unique` (AH F.6, Art `btree`, der Standard). Bei einem pseudonymisierten Attribut trägt der Index die Form, nie
-   einen Klartext; er dient der Gleichheit und der Eindeutigkeit, und das Framework bietet über ihn keine Ordnung an
-   (SPEC-238 Nr. 2). Die Namen sind `ux_` bzw. `ix_` und die ersten 16 Hexziffern von SHA-256 über `<Tabelle>.<Spalte>`;
-   Namenslängen und Namensregeln je Dialekt sind gegen die d-migrate-Dokumentation zu prüfen.
+   ohne `unique` (AH F.6, Art `btree`, der Standard). Ein pseudonymisiertes Attribut erhält stets einen Index auf seiner
+   Spalte, auch ohne `@Indexed` (mit `unique: true` nur bei `@Unique`), weil die Gleichheitsauswahl ihn nutzt (SPEC-238
+   Nr. 3, [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)). Bei einem pseudonymisierten Attribut
+   trägt der Index die Form, nie einen Klartext; er dient der Gleichheit und der Eindeutigkeit, und das Framework bietet
+   über ihn keine Ordnung an (SPEC-238 Nr. 2). Die Namen sind `ux_` bzw. `ix_` und die ersten 16 Hexziffern von SHA-256
+   über `<Tabelle>.<Spalte>`; Namenslängen und Namensregeln je Dialekt sind gegen die d-migrate-Dokumentation zu prüfen.
 5. **Namen:** Tabellen tragen die Präfixe `obj_`, `rel_` oder `blf_`, Attributspalten den Präfix `a_`; damit kollidiert
    kein Name mit dem reservierten Support-Objektnamen des Werkzeugs (`E124`, CLI) und kein Attributname mit einem
    reservierten Wort des Dialekts (`W004`, CLI).
@@ -4888,12 +5121,14 @@ als Bibliothek nutzt, und in der Anwendung nur, um das Versionszeichen zu prüfe
    Rolle. Ob das neutrale Format Namensräume und Rollen ausdrückt, ist gegen die d-migrate-Dokumentation zu prüfen; bis
    dahin legt der Betreiber Namensraum und Rolle an (SPEC-202 Nr. 9), und die Schemadatei führt die Tabellen des Tresors
    unter dem Präfix `blf_vault_`.
-8. **Host mit eigener Persistenz:** Der Host erhält die Schemadatei (`make schema-derive`) und die erzeugten Skripte
-   samt Manifest (`make schema-scripts`, SPEC-278) als Artefakt und führt die Skripte mit seinem eigenen Werkzeug aus
-   (Flyway, Liquibase oder ein anderes). Für Flyway sind sie unmittelbar verwendbar. Für Liquibase erzeugt d-migrate den
-   vollständigen Anfangsstand mit `export liquibase`, keinen Diff (AH 3.11); für Folgeversionen bleibt das Up-Skript
-   Datei gegen Datei die Grundlage (SPEC-257 Nr. 2). Seine Persistenz besteht die Port-Contract-Fixtures (SPEC-078),
-   darunter `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`; die Verwendung der Artefakte ist Hilfe, kein Zwang.
+8. **Eigene Persistenz:** Wie eine eigene Persistenz anstelle von `blf-persistence-jdbc` ihr Schema anlegt und migriert,
+   legt das Framework nicht fest; den Stand der Typen veröffentlicht auch dann nur die Schema-App (SPEC-269), und beim
+   Start prüft das Framework nur (SPEC-255 Nr. 7). Als Hilfsartefakt liegen die Schemadatei (`make schema-derive`) und
+   die erzeugten Skripte samt Manifest (`make schema-scripts`, SPEC-278) vor, ausführbar etwa mit Flyway, Liquibase oder
+   einem anderen Werkzeug. Für Flyway sind sie unmittelbar verwendbar. Für Liquibase erzeugt d-migrate den vollständigen
+   Anfangsstand mit `export liquibase`, keinen Diff (AH 3.11); für Folgeversionen bleibt das Up-Skript Datei gegen Datei
+   die Grundlage (SPEC-257 Nr. 2). Die eigene Persistenz besteht die Port-Contract-Fixtures (SPEC-078), darunter
+   `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`; die Verwendung der Artefakte ist Hilfe, kein Zwang.
 9. **Phase:** Die Ableitung kennt die Phase `expand` (Voreinstellung) und `contract` (SPEC-271 Nr. 2). `expand` leitet
    ein Attribut, das eine noch nicht abgeschlossene Migrationsstrategie auffüllt, ohne `required: true` ab und lässt
    entfernte Attribute und Typen bestehen; `contract` leitet die endgültige Datei ab. Ohne Änderung, die eine Strategie
@@ -4909,11 +5144,12 @@ als Bibliothek nutzt, und in der Anwendung nur, um das Versionszeichen zu prüfe
      (SPEC-281) und führt dort die Skripte aus.
    - c) Das Framework legt die Form der Skripte, das Manifest, die Prüfungen, den Bericht und den Port fest (Nr. 4 bis
      Nr. 6, SPEC-278, SPEC-281), aber keine Runner-Bibliothek, keine Version und keinen Hash eines Ausführungswerkzeugs;
-     diese Wahl trifft die Bestückung des Hosts, die der Referenzanwendung und der Betriebsadapter steht in SPEC-282.
+     diese Wahl trifft die Bestückung der Schema-App, die der Referenzanwendung und der Betriebsadapter steht in
+     SPEC-282.
    - d) Die Schema-App migriert selbst, in ihrem eigenen Prozess: Es gibt keinen externen Migrationsschritt, keinen
      weiteren Container (kein Docker-in-Docker) und keine Orchestrierung mehrerer Container. Sie läuft nie im Prozess
      der Anwendung, und `blf-persistence-jdbc` startet kein Werkzeug und führt kein DDL aus.
-   - e) Ein Host mit eigener Persistenz ruft d-migrate bei Bedarf ebenso per Digest auf (mit
+   - e) Bei eigener Persistenz (SPEC-256 Nr. 8) wird d-migrate bei Bedarf ebenso per Digest aufgerufen (mit
      `--user "$(id -u):$(id -g)"`, AH 2.1).
    - f) Die Lizenz jedes Werkzeugs unterliegt der Lizenzpolicy (SPEC-196, SPEC-070, SPEC-272 Nr. 5); die Werkzeuge
      gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115).
@@ -4930,15 +5166,16 @@ als Bibliothek nutzt, und in der Anwendung nur, um das Versionszeichen zu prüfe
      destruktive Operationen mit Exit 8, solange `SCHEMA_ALLOW_DESTRUCTIVE` (SPEC-264) nicht `true` ist. Die Stufen 1
      und 2 laufen je Phase (SPEC-256 Nr. 9); sind beide Dateien byte-gleich, entsteht ein Skript. Gleicht der Digest
      der Ableitung dem Digest des letzten Standes, entsteht kein Skript. Gleicht er dem eines früheren Standes, ist es
-     eine Rücknahme (Nr. 7). Skripte, Berichte, Schemadateien der Stände und Manifest liegen im Repository des Hosts
-     und stehen im Pull Request zur Prüfung.
+     eine Rücknahme (Nr. 7). Skripte, Berichte, Schemadateien der Stände und Manifest liegen im Repository der
+     Anwendung und stehen im Pull Request zur Prüfung.
    - Stufe 3, Image bauen: `make schema-app-image` baut das Image der Schema-App aus den Typmodulen, `blf-schema-app`,
      dem Runner, dem Treiber, den Skripten und dem Manifest (SPEC-272 Nr. 2).
    - Stufe 4, Lauf der Schema-App: `make schema-plan`, `make schema-migrate` und `make schema-rollback` rufen das
      gleichnamige Kommando im Image auf (SPEC-269 Nr. 2); der Ablauf mit den Prüfungen (Nr. 4), dem Lauf des Runners,
      dem Versionszeichen (Nr. 5) und der Veröffentlichung der Snapshots steht in SPEC-269 Nr. 3.
-   - Stufe 5, Host: Der Host bzw. der Betriebsadapter in der neuen Version startet und prüft das Versionszeichen
-     (Nr. 5).
+   - Stufe 5, Start des Frameworks: Das Framework startet in der Anwendung bzw. im Betriebsadapter in der neuen Version
+     und prüft nur, ob die registrierten Typen zum veröffentlichten Stand passen, mit dem Versionszeichen (Nr. 5,
+     SPEC-255 Nr. 7).
 
    Außerhalb dieser Stufen steht der optionale Betreiberschritt `make schema-verify`: Er ruft d-migrate in einem
    eigenen Container mit `schema compare --source file:schema.yaml --target db:<alias>` auf, nur lesend und mit einer
@@ -4948,8 +5185,8 @@ als Bibliothek nutzt, und in der Anwendung nur, um das Versionszeichen zu prüfe
 3. **Rollen:** Die Migration läuft mit einer eigenen Datenbankrolle mit DDL-Rechten und den Rechten für den Verlauf des
    Runners, die der Betrieb der Anwendung nicht besitzt; die Betriebsrolle der Anwendung hat nur Rechte auf die Daten.
    Beide Rollen und ihre Zugangsdaten verantwortet der Betreiber (SPEC-202). Die Schema-App läuft mit der Rolle mit
-   DDL-Rechten und schreibt mit ihr zusätzlich Versionszeichen, Snapshots und Ereignisse (SPEC-269 Nr. 4), nie die
-   Anwendung.
+   DDL-Rechten und schreibt mit ihr zusätzlich Versionszeichen, Snapshots und Ereignisse (SPEC-269 Nr. 4), nie das
+   Framework in der Anwendung.
 4. **Prüfungen und Ergebnis je Lauf:** Vor jeder Änderung prüft die Schema-App in dieser Reihenfolge:
    - (a) den SHA-256 jedes Skripts und des Manifests gegen die Ablage im Image (Abweichung: Exit 2 vor jedem
      Datenbankzugriff);
@@ -5019,12 +5256,11 @@ als Bibliothek nutzt, und in der Anwendung nur, um das Versionszeichen zu prüfe
    - e) `planFullyRollbackable` und `destructiveCount` je Skript stehen vorab im Manifest und in `plan`: Entfernt die
      Differenz Strukturen mit Daten, ist sie destruktiv und braucht `SCHEMA_ALLOW_DESTRUCTIVE` und die Freigabe nach
      SPEC-269 Nr. 5.
-   - f) Das von d-migrate erzeugte Rücknahme-Skript (`R<n>`) ist ein Artefakt für Betreiber und Hosts mit eigener
+   - f) Das von d-migrate erzeugte Rücknahme-Skript (`R<n>`) ist ein Artefakt für Betreiber, auch für eine eigene
      Persistenz; die Schema-App führt es nie aus und trägt keine Zusage für seine Ausführung: Nach einer manuellen
      Ausführung weichen der Verlauf des Runners und das Versionszeichen von der Datenbank ab, und der nächste Lauf der
      Schema-App bricht nach Nr. 4 ab.
-8. **Zielbild:** Der Lauf-Status der Targets steht in `harness/README.md` §Sensors; ein Target ohne ausführbare
-   Implementierung hat den Status `NOT_IMPLEMENTED` (SPEC-121 Nr. 2).
+8. **Zielbild:** Ein Target ohne ausführbare Implementierung hat den Status `NOT_IMPLEMENTED` (SPEC-121 Nr. 2).
 
 ### SPEC-258 — Schema-E2E: Szenarien und Gates
 Technische Ausführung von [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration). Die
@@ -5039,27 +5275,27 @@ Bestückung (SPEC-282); `SCHEMA-E2E-025` zeigt, dass ein anderer Runner dasselbe
 | SCHEMA-E2E-001 | Typmodul mit Text-, Zahlen- und Referenzattribut registrieren; Instanz anlegen und lesen | Snapshot abgeleitet und veröffentlicht, Instanz gegen ihn validiert, mit `schemaVersion` gespeichert und lesbar; lesende Introspection (SPEC-019) nennt den Typ; kein Typ und kein Feld wurde zur Laufzeit angelegt |
 | SCHEMA-E2E-002 | Determinismus: zweimal ableiten, Deklarationen in vertauschter Reihenfolge, in beiden Runtimes; zweimal die Skripte erzeugen (Stufe 2) | Gleiche `version` je Typ, byte-gleiche `schema.yaml`, gleicher `persistenceSchemaDigest`; byte-gleiche Skripte, Berichte und Manifest mit gleichem SHA-256; Abweichung lässt den Paritätsvergleich bzw. `make schema-check` fehlschlagen |
 | SCHEMA-E2E-003 | Kompatible Erweiterung (neues nullbares Attribut): Skripte (Stufe 2), Lauf der Schema-App mit dem Runner, Start; Wiederholung des Laufs | v1 bleibt referenzierbar (`RETIRED`), Bestand lesbar, v2 aktiv; der Verlauf des Runners nennt genau das neue Skript als erfolgreich, die Strukturprüfung ohne Unterschied; Wiederholung wendet kein Skript an und ändert nichts |
-| SCHEMA-E2E-004 | Inkompatible Änderung (nullbar zu Pflicht, Bestand ohne Wert) ohne Strategie; dann mit `DEFAULT` | Ohne Strategie `SCHEMA_INCOMPATIBLE` mit Anzahl und Typen, Start abgewiesen, Bestand unverändert; mit Strategie läuft `SchemaMigrationRun` mit Fortschritt, danach verletzt kein Objekt das Pflichtattribut |
-| SCHEMA-E2E-005 | Rückfall: Host mit den Typen von v1 gegen den aktiven Snapshot v2; zusätzlich ein Host mit eigener Persistenz | Start abgewiesen: `SCHEMA_VERSION_MISMATCH` (Versionszeichen v2, abgeleitet v1), beim Host mit eigener Persistenz ohne Versionszeichen `SCHEMA_INCOMPATIBLE`; v2 unverändert, nichts erneut veröffentlicht |
+| SCHEMA-E2E-004 | Inkompatible Änderung (nullbar zu Pflicht, Bestand ohne Wert) ohne Strategie; dann mit `DEFAULT` | Ohne Strategie endet der Lauf der Schema-App mit `SCHEMA_INCOMPATIBLE` mit Anzahl und Typen und veröffentlicht nichts, der Start mit den geänderten Typen wird mit `SCHEMA_VERSION_MISMATCH` abgewiesen, Bestand unverändert; mit Strategie läuft `SchemaMigrationRun` mit Fortschritt, danach verletzt kein Objekt das Pflichtattribut |
+| SCHEMA-E2E-005 | Rückfall: Start des Frameworks mit den Typen von v1 gegen den aktiven Snapshot v2; zusätzlich mit eigener Persistenz | Start abgewiesen: `SCHEMA_VERSION_MISMATCH` (Versionszeichen v2, abgeleitet v1), mit eigener Persistenz ebenso (abgeleitete `version` v1, aktive v2); v2 unverändert, nichts erneut veröffentlicht |
 | SCHEMA-E2E-006 | Eindeutigkeit: Duplikat; Löschen und erneutes Anlegen; zwei konkurrierende Mutationen mit demselben Wert; pseudonymisiertes Attribut (`DETERMINISTIC`, `TOKENIZED`) und nach einem Schlüsselwechsel | Duplikat und die unterlegene konkurrierende Mutation `UNIQUENESS_VIOLATED` ohne Wert; nach dem Löschen gelingt das Anlegen; bei `DETERMINISTIC` nach dem Schlüsselwechsel erkennt die UnitOfWork die Doppelung über `equalityForms` |
 | SCHEMA-E2E-007 | Wertebereich 1 bis 100 mit 1, 100, 0, 101; nullbares Attribut ohne Wert; Referenz-Kardinalität an der Grenze | Grenzwerte gelingen; 0 und 101 `SCHEMA_VALIDATION_FAILED` mit Attributpfad; keine Instanz |
 | SCHEMA-E2E-008 | Ungültige Deklarationen: nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, `@Pseudonymized` an einer Zahl und an einem `@Calculated`-Attribut, `@Range` an einem Text, `BigDecimal` ohne `@Decimal` | Je Fall `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert, kein Snapshot, Start abgewiesen |
-| SCHEMA-E2E-009 | Logik im Typmodul (Methode mit Rumpf, Abhängigkeit auf ein Adaptermodul) und Typen zur Laufzeit (eine Route `POST /v1/schemas/{type}/publish` und jede Operation zum Schreiben von Typen) | `architecture-check` meldet `ARCH-NEG-12`; die Route existiert nicht (404 des REST-Adapters); der Snapshot bleibt unverändert; `GET /v1/types` verlangt `schema.read` (Deny-by-default) |
+| SCHEMA-E2E-009 | Logik im Typmodul (Methode mit Rumpf, Abhängigkeit auf ein Adaptermodul) und Typen zur Laufzeit (eine Route `POST /v1/schemas/{type}/publish` und jede Operation zum Schreiben von Typen) | `architecture-check` meldet `ARCH-NEG-12`; die Route existiert nicht (`OPERATION_UNKNOWN`, 404 des REST-Adapters); der Snapshot bleibt unverändert; `GET /v1/types` verlangt `schema.read` (Deny-by-default) |
 | SCHEMA-E2E-010 | Persistenz: Migration aus der leeren Datenbank; Start mit abweichendem und mit fehlendem Versionszeichen; destruktive Änderung ohne und mit `SCHEMA_ALLOW_DESTRUCTIVE`; Rücknahme als Vorwärtskorrektur (SPEC-257 Nr. 7); Abweichung außerhalb des Verfahrens | Strukturprüfung ohne Unterschied; `SCHEMA_VERSION_MISMATCH` ohne DDL der Betriebsrolle; ohne Freigabe `SCHEMA_MIGRATION_BLOCKED` und Daten unverändert; die Rücknahme stellt Struktur und Versionszeichen der Vorversion her, der Verlauf des Runners ist um ein Skript länger; eine Abweichung (Tabelle, Spalte oder Index außerhalb des Verfahrens) ist `FAIL` bei der Strukturprüfung und bei der Migration, nicht überschrieben |
-| SCHEMA-E2E-011 | Pseudonymisiertes Attribut: Schema und Datenbank-Abzug nach Anlegen von Objekten mit Canary; Pseudonymisierung eines bestehenden Attributs über Vorschlag, Freigabe durch einen zweiten Principal und Start | Die Spalte trägt nur die Form, der Canary steht nirgends, der Index liegt auf der Spalte; Start ohne Vorschlag oder mit Freigabe durch den Autor `SCHEMA_CHANGE_NOT_APPROVED`; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM` (PSEUDO-E2E-010) |
-| SCHEMA-E2E-012 | Ein Skript im Image bzw. das Manifest nach der Erzeugung verändern; Artefakt des Runners, Treiber, Basis-Image und Generator-Image mit abweichendem SHA-256 bzw. Digest; Host mit eigener Persistenz | Abweichender SHA-256 eines Skripts oder Artefakts bzw. Digest: Exit 2 vor der Verwendung und vor jedem Datenbankzugriff, keine Migration; abweichende Skripte im Repository lassen `make schema-check` fehlschlagen; die eigene Persistenz besteht die Port-Contract-Fixtures, Schemadatei und Skripte liegen als Artefakt vor |
-| SCHEMA-E2E-013 | Veröffentlichung ohne Neustart: laufende Anwendung im Stand v1; neues Release mit einem neuen optionalen Feld; Schema-App ausführen; Feld über `properties` und die REST-Verträge setzen und lesen; Digest der Schema-App mit dem des Host-Starts vergleichen | Die Schema-App veröffentlicht v2 (Versionszeichen, Snapshots, `SCHEMA_PUBLISH`, `SchemaPublished.v1`); die Anwendung lädt ohne Neustart nach, auch ohne das Ereignis binnen `SCHEMA_RELOAD_INTERVAL`; `version` und `persistenceSchemaDigest` aus der Schema-App sind byte-gleich denen aus dem Host-Start; das Feld ist nutzbar, und die Anwendung hat kein DDL ausgeführt (Betriebsrolle ohne DDL-Rechte) |
+| SCHEMA-E2E-011 | Pseudonymisiertes Attribut: Schema und Datenbank-Abzug nach Anlegen von Objekten mit Canary; Pseudonymisierung eines bestehenden Attributs über Vorschlag, Freigabe durch einen zweiten Principal und Lauf der Schema-App | Die Spalte trägt nur die Form, der Canary steht nirgends, der Index liegt auf der Spalte, auch ohne `@Indexed` am Attribut (SPEC-256 Nr. 4); Lauf der Schema-App ohne Vorschlag oder mit Freigabe durch den Autor `SCHEMA_CHANGE_NOT_APPROVED`, nichts veröffentlicht; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM` (PSEUDO-E2E-010) |
+| SCHEMA-E2E-012 | Ein Skript im Image bzw. das Manifest nach der Erzeugung verändern; Artefakt des Runners, Treiber, Basis-Image und Generator-Image mit abweichendem SHA-256 bzw. Digest; eigene Persistenz | Abweichender SHA-256 eines Skripts oder Artefakts bzw. Digest: Exit 2 vor der Verwendung und vor jedem Datenbankzugriff, keine Migration; abweichende Skripte im Repository lassen `make schema-check` fehlschlagen; die eigene Persistenz besteht die Port-Contract-Fixtures, Schemadatei und Skripte liegen als Artefakt vor |
+| SCHEMA-E2E-013 | Veröffentlichung ohne Neustart: laufende Anwendung im Stand v1; neues Release mit einem neuen optionalen Feld; Schema-App ausführen; Feld über `properties` und die REST-Verträge setzen und lesen; Digest der Schema-App mit dem der Prüfung beim Start vergleichen | Die Schema-App veröffentlicht v2 (Versionszeichen, Snapshots, `SCHEMA_PUBLISH`, `SchemaPublished.v1`); das Framework lädt in der Anwendung ohne Neustart nach, auch ohne das Ereignis binnen `SCHEMA_RELOAD_INTERVAL`; `version` und `persistenceSchemaDigest` aus der Schema-App sind byte-gleich denen aus der Prüfung beim Start; das Feld ist nutzbar, und das Framework hat in der Anwendung kein DDL ausgeführt (Betriebsrolle ohne DDL-Rechte) |
 | SCHEMA-E2E-014 | Eine Auswertung läuft auf v1 (blockierter Test-Worker), während v2 veröffentlicht und nachgeladen wird; danach eine neue Auswertung | Die erste Auswertung bleibt auf v1 und schließt gegen v1 ab; die danach begonnene nutzt v2; kein Teilzustand |
 | SCHEMA-E2E-015 | Nachladen: in der Datenhaltung ein inkompatibler Snapshot ohne Strategie, ein Snapshot mit verändertem Inhalt, eine Lücke in der `ordinal` und ein Snapshot mit nicht lesbarem Datentyp; danach ein gültiger Snapshot | Je Fall `SCHEMA_RELOAD_FAILED` mit `reasonCode`, der bisherige Snapshot bleibt aktiv, kein Teilzustand, Befund in `SchemaReloadStatus` und Metrik `blf.schema.reload`; der gültige Snapshot wird im nächsten Intervall übernommen |
-| SCHEMA-E2E-016 | Reihenfolge: neuer Host ohne Lauf der Schema-App, danach mit Lauf; Neustart einer Instanz des alten Release nach der Veröffentlichung (in der Embedded Runtime als Startreihenfolge, im Betriebsadapter als Kubernetes-Deployment-Smoke, SPEC-088) | Der neue Host ohne Lauf startet nicht (`SCHEMA_VERSION_MISMATCH`) und ändert nichts, der alte läuft unberührt weiter; mit Lauf startet er und nutzt die neuen Felder; die neu gestartete alte Instanz startet nicht (`SCHEMA_VERSION_MISMATCH`), die übrigen laufen weiter |
+| SCHEMA-E2E-016 | Reihenfolge: Start mit dem neuen Release ohne Lauf der Schema-App, danach mit Lauf; Neustart einer Instanz des alten Release nach der Veröffentlichung (in der Embedded Runtime als Startreihenfolge, im Betriebsadapter als Kubernetes-Deployment-Smoke, SPEC-088) | Ohne Lauf verweigert das Framework den Start (`SCHEMA_VERSION_MISMATCH`), veröffentlicht und ändert nichts, die Instanz des alten Release läuft unberührt weiter; mit Lauf startet das Framework und nutzt die neuen Felder; die neu gestartete alte Instanz startet nicht (`SCHEMA_VERSION_MISMATCH`), die übrigen laufen weiter |
 | SCHEMA-E2E-017 | Wiederholung desselben Release; ein Lauf, dessen Skript bei der Ausführung scheitert (Fehlerinjektion), und seine Wiederholung; zwei Läufe gleichzeitig | Die Wiederholung ändert nichts (keine neue `ordinal`, kein Ereignis, kein `SCHEMA_PUBLISH`); der fehlgeschlagene Lauf lässt Versionszeichen und Snapshots unverändert (`SCHEMA_MIGRATION_BLOCKED`), das fehlgeschlagene Skript ist zurückgerollt, der Befund nennt den Stand des Verlaufs des Runners, und die Wiederholung nach Behebung der Ursache stellt den Stand her; der zweite parallele Lauf endet mit Exit 2 |
 | SCHEMA-E2E-018 | Berechtigung: Lauf ohne `schema.publish`; destruktiver Lauf ohne Freigabe, mit Freigabe durch den Starter und mit Freigabe durch einen zweiten Principal; die Betriebsrolle versucht DDL und die Veröffentlichung | `ACCESS_DENIED` bzw. `SCHEMA_MIGRATION_BLOCKED`, Datenbank unverändert, `SCHEMA_PUBLISH` mit `REJECTED`; mit Freigabe des zweiten Principals gelingt der Lauf; die Datenbank weist die Betriebsrolle ab; die Anwendung bietet keine Route zum Veröffentlichen (404 des REST-Adapters) |
 | SCHEMA-E2E-019 | Expand und Contract: neues Pflichtattribut mit `DEFAULT`; Phase `expand`, der `SchemaMigrationRun` läuft, Phase `contract` vor und nach `COMPLETED`; eine Instanz des alten Release während des Laufs | `expand` veröffentlicht den neuen Snapshot, die Datenbank trägt das Attribut ohne `required`, alte und neue Objekte sind lesbar, die alte Instanz bleibt in Betrieb; `contract` vor `COMPLETED` `SCHEMA_MIGRATION_BLOCKED`; danach wird verengt, und kein Objekt verletzt das Pflichtattribut |
-| SCHEMA-E2E-020 | Typerweiterung: den Typ `identity` um ein nullbares Feld `x_...` erweitern (mit `@Unique` und mit `@Pseudonymized`), Schema-App, Altobjekte lesen, Feld setzen, Zugriff über Erweiterungsklasse und Framework-Klasse | Ein Snapshot und eine Tabelle `obj_identity` mit der Spalte `a_x_...`; der Digest umfasst die Erweiterung und ist in Schema-App und Host gleich; Altobjekte sind lesbar mit ungesetztem Feld; beide Sichten zeigen dasselbe Objekt, und eine Änderung über die Framework-Klasse lässt das Erweiterungsfeld unverändert; Eindeutigkeit wirkt, und der Canary des pseudonymisierten Feldes fehlt in der Spalte; das Feld ist ohne Neustart nutzbar |
-| SCHEMA-E2E-021 | Ungültige Erweiterungen: Überschreiben eines Attributs des Frameworks, ein Name ohne `x_`, dieselbe `attributeId` in zwei Erweiterungen, Erweiterung eines Typs ohne `@Extensible` und eines unbekannten Typs, Erweiterung eines Typs des Hosts, Pflichtattribut ohne Strategie; Entfernen einer Erweiterung; Release des Frameworks, das den Typ nicht mehr freigibt | Je Fall `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert, kein Snapshot, `schema-check` und Start schlagen fehl; das Entfernen ohne Strategie ist `SCHEMA_INCOMPATIBLE`, mit Strategie (`DROP`, `confirmDestructive`) läuft es |
+| SCHEMA-E2E-020 | Typerweiterung: den Typ `identity` um ein nullbares Feld `x_...` erweitern (mit `@Unique` und mit `@Pseudonymized`), Schema-App, Altobjekte lesen, Feld setzen, Zugriff über Erweiterungsklasse und Framework-Klasse | Ein Snapshot und eine Tabelle `obj_identity` mit der Spalte `a_x_...`; der Digest umfasst die Erweiterung und ist in der Schema-App und in der Prüfung beim Start gleich; Altobjekte sind lesbar mit ungesetztem Feld; beide Sichten zeigen dasselbe Objekt, und eine Änderung über die Framework-Klasse lässt das Erweiterungsfeld unverändert; Eindeutigkeit wirkt, und der Canary des pseudonymisierten Feldes fehlt in der Spalte; das Feld ist ohne Neustart nutzbar |
+| SCHEMA-E2E-021 | Ungültige Erweiterungen: Überschreiben eines Attributs des Frameworks, ein Name ohne `x_`, dieselbe `attributeId` in zwei Erweiterungen, Erweiterung eines Typs ohne `@Extensible` und eines unbekannten Typs, Erweiterung eines Typs der Anwendung, Pflichtattribut ohne Strategie; Entfernen einer Erweiterung; Release des Frameworks, das den Typ nicht mehr freigibt | Je Fall `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert, kein Snapshot, `schema-check` und Start schlagen fehl; das Entfernen ohne Strategie ist im Lauf der Schema-App `SCHEMA_INCOMPATIBLE`, mit Strategie (`DROP`, `confirmDestructive`) läuft es |
 | SCHEMA-E2E-022 | Lesen der Typmodule: fehlende Annotation, nicht unterstützter Typ, ein Typmodul mit `init`-Block bzw. Methode (Build), eine Klasse außerhalb des festgelegten Classpath | `TYPE_REGISTRATION_INVALID` mit Feldpfad; `architecture-check` meldet `ARCH-NEG-12`; nur Klassen des Classpath werden geladen, nie aus Datei oder Netz, und das Laden führt keinen Code der Typmodule aus (Zähler der Nebenwirkungen 0) |
 | SCHEMA-E2E-023 | Prüfsummenabweichung: ein bereits angewendetes Skript im Image ändern; Prüfsumme oder Version im Verlauf des Runners ändern; `appliedScripts` des Versionszeichens ändern; im Manifest fehlt ein Skript oder eines kommt hinzu | Abbruch vor jeder Änderung: SHA-256-Abweichung Exit 2, Abweichung bei `validate` des Runners bzw. des Verlaufs vom Versionszeichen `SCHEMA_MIGRATION_BLOCKED`; Datenbank, Versionszeichen und Snapshots unverändert, kein `SCHEMA_PUBLISH` mit Wirkung |
-| SCHEMA-E2E-024 | Rücknahme-Release: Release mit einem neuen Feld, danach ein Release mit den Typmodulen des vorigen Stands; Host auf das vorige Release zurücksetzen, `rollback` der Schema-App; `rollback` ohne `rollbackTo` im Manifest; destruktive Differenz ohne und mit Freigabe; Rücknahme gegen ein außerhalb des Verfahrens verändertes Schema | Stufe 2 erzeugt die Differenz und trägt `rollbackTo` ein; nach dem Lauf entspricht die Struktur dem vorigen Stand, das Versionszeichen trägt dessen Digest, die Snapshots des vorigen Stands sind erneut mit neuer `ordinal` veröffentlicht (`SCHEMA_PUBLISH`, `reasonCode` `ROLLBACK`), der Host des vorigen Release startet; ohne `rollbackTo` `SCHEMA_INCOMPATIBLE`; die destruktive Differenz ohne Freigabe `SCHEMA_MIGRATION_BLOCKED`, Daten unverändert; die Rücknahme gegen das veränderte Schema wird wie die Abweichung in SCHEMA-E2E-010 abgewiesen, das Schema bleibt unverändert |
+| SCHEMA-E2E-024 | Rücknahme-Release: Release mit einem neuen Feld, danach ein Release mit den Typmodulen des vorigen Stands; Anwendung auf das vorige Release zurücksetzen, `rollback` der Schema-App; `rollback` ohne `rollbackTo` im Manifest; destruktive Differenz ohne und mit Freigabe; Rücknahme gegen ein außerhalb des Verfahrens verändertes Schema | Stufe 2 erzeugt die Differenz und trägt `rollbackTo` ein; nach dem Lauf entspricht die Struktur dem vorigen Stand, das Versionszeichen trägt dessen Digest, die Snapshots des vorigen Stands sind erneut mit neuer `ordinal` veröffentlicht (`SCHEMA_PUBLISH`, `reasonCode` `ROLLBACK`), das Framework startet mit dem vorigen Release; ohne `rollbackTo` `SCHEMA_INCOMPATIBLE`; die destruktive Differenz ohne Freigabe `SCHEMA_MIGRATION_BLOCKED`, Daten unverändert; die Rücknahme gegen das veränderte Schema wird wie die Abweichung in SCHEMA-E2E-010 abgewiesen, das Schema bleibt unverändert |
 | SCHEMA-E2E-025 | Austausch des Runners: derselbe Release (Skripte und Manifest) und dieselben Schritte (leere Datenbank, Folgeversion, Wiederholung, ein Skript scheitert, ein angewendetes Skript weicht ab) einmal mit dem Runner der Bestückung (SPEC-282) und einmal mit dem Test-Runner (SPEC-281 Nr. 4) | Anm. 1 |
 | SCHEMA-E2E-026 | Plan (`make schema-plan`, SPEC-269 Nr. 2): gegen eine Datenbank in v1 mit ausstehendem Skript für v2, gegen eine destruktive Differenz, gegen eine Rücknahme mit `rollbackTo`; Plan ohne `schema.publish` | Die Datenbank bleibt unverändert (Strukturprüfung, Verlauf des Runners und Versionszeichen gleich); `SchemaMigrationPlan` nennt je ausstehendem Skript `n`, `operationsTotal`, `destructiveCount` und `planFullyRollbackable` aus dem Manifest (SPEC-278), bei der destruktiven Differenz `destructiveCount` größer 0 bzw. `planFullyRollbackable = false`, trägt `snapshotVersions` und ist mit seinem SHA-256 archiviert; ohne Berechtigung `ACCESS_DENIED` und `SCHEMA_PUBLISH` mit `REJECTED` (SPEC-269 Nr. 5) |
 | SCHEMA-E2E-027 | Pflichtangaben einer Instanz: ein Pflichtattribut ohne Wert; eine Referenz mit einer Zahl von Zielen eins über der höchsten Kardinalität | Je Fall `SCHEMA_VALIDATION_FAILED` mit Attributpfad ohne Wert (SPEC-010, [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung)); keine Instanz, kein Outbox-Ereignis |
@@ -5083,17 +5319,18 @@ Nr. 3).
 
 ### SPEC-269 — Schema-App: Aufbau, Kommandos, Ablauf und Rolle
 Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) und
-[LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen). Die Schema-App ist mit `blf-persistence-jdbc` die
-einzige Komponente, die das Persistenzschema ändert und Snapshots der Typen veröffentlicht; die Anwendung tut beides
-nie. Sie migriert selbst: Der Runner ist Teil ihres Images, und der Lauf braucht keinen weiteren Schritt und keinen
-weiteren Container (SPEC-257 Nr. 1).
+[LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen). Die Schema-App ist die einzige Komponente, die
+Snapshots der Typen veröffentlicht, auch bei eigener Persistenz (SPEC-256 Nr. 8), und mit `blf-persistence-jdbc` die
+einzige, die das Persistenzschema ändert; das Framework in der Anwendung tut beides nie, auch nicht beim Start. Sie
+migriert selbst: Der Runner ist Teil ihres Images, und der Lauf braucht keinen weiteren Schritt und keinen weiteren
+Container (SPEC-257 Nr. 1).
 1. **Aufbau:** Die Schema-App ist ein eigenständiges Programm (Kommandozeile, ein Prozess je Lauf), zusammengesetzt aus
-   dem Framework-Teil `blf-schema-app` (SPEC-107) mit dem Port `SchemaMigrationRunner` (SPEC-281), den Typmodulen des
-   Hosts und der IAM-Module als Abhängigkeit im Classpath (SPEC-253 Nr. 1 und Nr. 7), einem Runner mit dem Treiber des
-   Persistenzprodukts (SPEC-272 Nr. 1) und den Skripten mit dem Manifest des Release (SPEC-278). Sie enthält kein
+   dem Framework-Teil `blf-schema-app` (SPEC-107) mit dem Port `SchemaMigrationRunner` (SPEC-281), den Typmodulen der
+   Anwendung und der IAM-Module als Abhängigkeit im Classpath (SPEC-253 Nr. 1 und Nr. 7), einem Runner mit dem Treiber
+   des Persistenzprodukts (SPEC-272 Nr. 1) und den Skripten mit dem Manifest des Release (SPEC-278). Sie enthält kein
    d-migrate, keine Geschäftslogik, keinen Driving Adapter, keinen Worker und keine Regel-Engine; sie liest die
    Grundschema-Ressourcen der Module (SPEC-256 Nr. 1), ohne eine Klasse dieser Module zu laden (`ARCH-NEG-13`,
-   SPEC-082). Die Anwendung enthält sie nie, und sie läuft nie im Prozess der Anwendung.
+   SPEC-082). Sie ist nie Teil der Anwendung und läuft nie im Prozess der Anwendung.
 2. **Kommandos und Targets (Soll):** `derive` (`make schema-derive`, Stufe 1: Snapshots, Digests und Schemadatei, ohne
    Datenbank) und `check` (`make schema-check`, SPEC-266) laufen im Build mit dem Framework-Teil und den Typmodulen.
    - a) `plan` (`make schema-plan`) liest nur: Es führt die Prüfungen nach SPEC-257 Nr. 4 aus und nennt die ausstehenden
@@ -5141,14 +5378,14 @@ weiteren Container (SPEC-257 Nr. 1).
    schreiben. Die Betriebsrolle der Anwendung hat weder DDL-Rechte noch das Recht, Snapshots zu veröffentlichen oder das
    Versionszeichen zu schreiben; sie darf beides lesen.
 5. **Berechtigung und Freigabe:** Der Lauf von `plan`, `migrate` und `rollback` trägt den Access Token des startenden
-   Principals, den die Schema-App wie die Anwendung prüft (SPEC-091), und verlangt die Berechtigung `schema.publish`
-   (Deny-by-default, Policy der Installation als Konfiguration der Schema-App, SPEC-126, SPEC-202 Nr. 10). Ohne sie
-   endet der Lauf mit `ACCESS_DENIED` vor jeder Änderung, und der Versuch wird als Ablehnung (`SCHEMA_PUBLISH` mit
-   `REJECTED`) auditiert, soweit die Datenbank erreichbar ist. Eine privilegierte Änderung (Wechsel von
-   `pseudonymization`) verlangt Vorschlag und Freigabe nach SPEC-255 Nr. 6. Enthält ein ausstehendes Skript nach dem
-   Manifest destruktive Operationen (`destructiveCount` größer 0, `allowDestructive` `true`, SPEC-264), verlangt der
-   Lauf zusätzlich die Freigabe eines zweiten Principals mit `schema.destructive.approve`, der nicht der Starter ist;
-   fehlt sie, ist das Ergebnis `SCHEMA_MIGRATION_BLOCKED`, und die Datenbank bleibt unverändert.
+   Principals, den die Schema-App wie das Framework in der Anwendung prüft (SPEC-091), und verlangt die Berechtigung
+   `schema.publish` (Deny-by-default, Policy der Installation als Konfiguration der Schema-App, SPEC-126, SPEC-202 Nr.
+   10). Ohne sie endet der Lauf mit `ACCESS_DENIED` vor jeder Änderung, und der Versuch wird als Ablehnung
+   (`SCHEMA_PUBLISH` mit `REJECTED`) auditiert, soweit die Datenbank erreichbar ist. Eine privilegierte Änderung
+   (Wechsel von `pseudonymization`) verlangt Vorschlag und Freigabe nach SPEC-255 Nr. 6. Enthält ein ausstehendes Skript
+   nach dem Manifest destruktive Operationen (`destructiveCount` größer 0, `allowDestructive` `true`, SPEC-264),
+   verlangt der Lauf zusätzlich die Freigabe eines zweiten Principals mit `schema.destructive.approve`, der nicht der
+   Starter ist; fehlt sie, ist das Ergebnis `SCHEMA_MIGRATION_BLOCKED`, und die Datenbank bleibt unverändert.
 6. **Idempotenz und Sperre:** Ein Lauf mit demselben Release ändert nichts, wenn Versionszeichen und aktive Snapshots
    dem Ergebnis bereits entsprechen und kein Skript aussteht: keine neue `ordinal`, kein Ereignis `SCHEMA_PUBLISH` mit
    Wirkung und kein Ereignis `SchemaPublished.v1`. Zwei Läufe gleichzeitig sind ausgeschlossen: Der Lauf hält bis zu
@@ -5178,33 +5415,35 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
 4. **Aktivierung:** Besteht jeder neue Snapshot die Prüfung, werden alle gemeinsam atomar aktiv (je Instanz im Speicher,
    kein Teilzustand). Auswertungen, die danach beginnen, pinnen den neuen Snapshot; laufende bleiben auf dem Snapshot,
    den sie beim Start gepinnt haben (SPEC-027, SPEC-119 Nr. 2), und ein Objekt trägt die `schemaVersion`, gegen die es
-   validiert wurde (SPEC-001). Neue Felder sind sofort über `properties`, die REST-Verträge gemäß Snapshot (SPEC-253
-   Nr. 5, SPEC-019, SPEC-215) und in Regeln, `@Unique`, `@Indexed` und der Pseudonymisierung nutzbar. Der typisierte
-   Zugriff nutzt weiterhin die Klassen des Hosts: Ein Feld, das keine Klasse des laufenden Release kennt, ist darüber
-   erst nach einem Release des Hosts erreichbar, und eine typisierte Änderung eines Objekts lässt die Attribute
-   unverändert, die ihre Klasse nicht kennt (SPEC-253 Nr. 9).
+   validiert wurde (SPEC-001). Neue Felder sind sofort über `properties`, die REST-Verträge gemäß Snapshot (SPEC-253 Nr.
+   5, SPEC-019, SPEC-215) und in Regeln, `@Unique`, `@Indexed` und der Pseudonymisierung nutzbar. Der typisierte Zugriff
+   nutzt weiterhin die Klassen im Typmodul der Anwendung: Ein Feld, das keine Klasse des laufenden Release kennt, ist
+   darüber erst nach einem neuen Release der Anwendung erreichbar, und eine typisierte Änderung eines Objekts lässt die
+   Attribute unverändert, die ihre Klasse nicht kennt (SPEC-253 Nr. 9).
 5. **Fehler:** Besteht ein Snapshot die Prüfung nicht oder scheitert das Lesen, bleibt der bisherige Stand aktiv (kein
    Teilzustand): Fehlerklasse `SCHEMA_RELOAD_FAILED` (SPEC-120) mit der Ursache als `reasonCode`
    (`SCHEMA_INCOMPATIBLE`, `SNAPSHOT_DIGEST_MISMATCH`, `SNAPSHOT_ORDINAL_GAP`, `SNAPSHOT_NOT_READABLE`,
    `SCHEMA_VERSION_MISMATCH`, `STORE_UNAVAILABLE`), ein Logeintrag (SPEC-128, ohne Attributwerte), die Metrik
    `blf.schema.reload` (Attribut `outcome`, SPEC-130) und ein Befund `SchemaReloadStatus { lastSuccessAt,
    lastFailureAt?, reasonCode?, pendingDigest? }`, lesend über die Introspection mit `schema.read` (SPEC-019). Die
-   Wiederholung erfolgt im nächsten Intervall; die Anwendung ändert die Datenbank dabei nie.
+   Wiederholung erfolgt im nächsten Intervall; das Framework ändert die Datenbank dabei nie.
 6. **Instanzen mit verschiedenem Stand (Rolling Update):** Jede Instanz übernimmt veröffentlichte Snapshots nach Nr. 3,
-   unabhängig vom Release ihres Hosts. Ein Start verlangt dagegen, dass der abgeleitete `persistenceSchemaDigest` dem
-   Versionszeichen entspricht (SPEC-257 Nr. 5): Eine Instanz, die mit einem älteren Release neu startet, nachdem die
-   Schema-App einen neuen Stand veröffentlicht hat, startet nicht (`SCHEMA_VERSION_MISMATCH`, fail-closed), und die
-   laufenden Instanzen bleiben unberührt (SPEC-271 Nr. 1).
+   unabhängig vom Release ihrer Anwendung. Beim Start verlangt das Framework dagegen Digest-Gleichheit: Jede aus den
+   registrierten Typen abgeleitete `version` gleicht der des aktiven Snapshots, und der abgeleitete
+   `persistenceSchemaDigest` gleicht dem Versionszeichen (SPEC-255 Nr. 7, SPEC-257 Nr. 5): Eine Instanz, die mit einem
+   älteren Release neu startet, nachdem die Schema-App einen neuen Stand veröffentlicht hat, startet nicht
+   (`SCHEMA_VERSION_MISMATCH`, fail-closed), und die laufenden Instanzen bleiben unberührt (SPEC-271 Nr. 1).
 
 ### SPEC-271 — Betriebsregel: Reihenfolge, Idempotenz, inkompatible Änderungen und Rücknahme
 1. **Reihenfolge je Release:** Die fünf Stufen nach SPEC-257 Nr. 2. Die Stufen 1 bis 3 laufen im Build (Ableiten,
    Skripte erzeugen, Image bauen); Stufe 4 ist der Lauf der Schema-App mit der neuen Version der Typmodule (Prüfungen,
-   Runner, Versionszeichen, Veröffentlichung der Snapshots, SPEC-269 Nr. 3); Stufe 5 ist der Host bzw. der
-   Betriebsadapter in der neuen Version. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen
-   ist; die Schema-App migriert selbst, ein weiterer Migrationsschritt liegt nicht dazwischen. Ein Host, dessen
-   abgeleiteter Digest vom Versionszeichen der Datenhaltung abweicht, startet nicht (`SCHEMA_VERSION_MISMATCH`,
-   fail-closed, SPEC-257 Nr. 5); ein bereits laufender Host des alten Release bleibt unberührt und lädt den neuen
-   Snapshot nach (SPEC-270). Die Schema-App ist idempotent und wiederholbar (SPEC-269 Nr. 6); ein fehlgeschlagener Lauf
+   Runner, Versionszeichen, Veröffentlichung der Snapshots, SPEC-269 Nr. 3); Stufe 5 ist der Start
+   des Frameworks in der Anwendung bzw. im Betriebsadapter in der neuen Version, der nur prüft (SPEC-255 Nr. 7).
+   Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist; die Schema-App migriert selbst,
+   ein weiterer Migrationsschritt liegt nicht dazwischen. Weicht der abgeleitete Digest vom Versionszeichen der
+   Datenhaltung ab, verweigert das Framework den Start (`SCHEMA_VERSION_MISMATCH`, fail-closed, SPEC-257 Nr. 5); ein
+   bereits laufender Prozess des alten Release bleibt unberührt, und das Framework lädt in ihm den neuen Snapshot nach
+   (SPEC-270). Die Schema-App ist idempotent und wiederholbar (SPEC-269 Nr. 6); ein fehlgeschlagener Lauf
    lässt das Versionszeichen unverändert.
 2. **Inkompatible Änderungen im Betrieb (Expand und Contract):** Sie sind nur mit einer Migrationsstrategie
    `@MigratesFrom` zulässig (SPEC-255 Nr. 4) und laufen in zwei Schritten: zwei Läufe `migrate` mit der Phase `expand`
@@ -5226,11 +5465,11 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
    alten und des neuen Release laufen gleichzeitig, sobald der Stand veröffentlicht ist, und beide arbeiten mit dem
    Snapshot, den sie nach SPEC-270 Nr. 4 aktiv haben. Ein Release, das eine nicht mehr lesbare Struktur erwartet, ist
    nur über Nr. 2 zulässig.
-4. **Rücknahme:** Die Reihenfolge ist umgekehrt: Zuerst wird der Host auf das vorige Release zurückgesetzt, danach nimmt
-   `rollback` (`make schema-rollback`) das Schema zurück (SPEC-257 Nr. 7) und setzt das Versionszeichen auf den vorigen
-   Digest. Die Schema-App tut das als Vorwärtskorrektur über den Runner: Das Image dafür baut der Build aus dem Stand
-   des vorigen Release, und Stufe 2 erzeugt die Differenz vom aktuellen zum vorigen Stand; `plan` nennt vorab, ob sie
-   destruktive Operationen enthält. Die Rücknahme veröffentlicht die Snapshots des vorigen Stands erneut mit neuer
+4. **Rücknahme:** Die Reihenfolge ist umgekehrt: Zuerst wird die Anwendung auf das vorige Release zurückgesetzt, danach
+   nimmt `rollback` (`make schema-rollback`) das Schema zurück (SPEC-257 Nr. 7) und setzt das Versionszeichen auf den
+   vorigen Digest. Die Schema-App tut das als Vorwärtskorrektur über den Runner: Das Image dafür baut der Build aus dem
+   Stand des vorigen Release, und Stufe 2 erzeugt die Differenz vom aktuellen zum vorigen Stand; `plan` nennt vorab, ob
+   sie destruktive Operationen enthält. Die Rücknahme veröffentlicht die Snapshots des vorigen Stands erneut mit neuer
    `ordinal` (`SCHEMA_PUBLISH` mit `reasonCode` `ROLLBACK`); sie ist die einzige Ausnahme von der Regel, dass ein
    früherer Stand nicht erneut veröffentlicht wird (SPEC-255 Nr. 7), und braucht dieselbe Berechtigung und Freigabe wie
    `migrate`. Eine Instanz des vorigen Release, die zwischen beiden Schritten startet, wird fail-closed abgewiesen
@@ -5238,19 +5477,21 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
 5. **Umsetzung in Kubernetes mit Helm (eine Umsetzungsmöglichkeit, kein Lieferumfang):** Die Schema-App läuft als
    Kubernetes-Job, der nur ihr Image führt: Der Runner ist darin, die Schema-App migriert selbst.
    - a) Ein Helm-Chart des Betreibers startet ihn als Hook `pre-install` und `pre-upgrade` (Annotation `helm.sh/hook`),
-     also vor dem Anlegen bzw. Aktualisieren der Ressourcen des Hosts.
+     also vor dem Anlegen bzw. Aktualisieren der Ressourcen der Anwendung.
    - b) Nach der Helm-Dokumentation (Abschnitt zu Hooks, helm.sh) laufen diese Hooks, nachdem die Templates gerendert
      sind und bevor Ressourcen angelegt bzw. aktualisiert werden; Helm wartet bei einem Job, bis er erfolgreich
      abgeschlossen ist, und ein fehlgeschlagener Hook lässt das Release fehlschlagen.
    - c) Ein Hook `post-upgrade` ist ungeeignet: Die Dokumentation nennt für `post-install`, dass Helm bei gesetztem
-     `--wait` den Hook erst ausführt, wenn alle Ressourcen bereit sind; ein neuer Host ohne passendes Versionszeichen
-     wird nach Nr. 1 nie bereit, der Hook liefe also nie. Dass dieselbe Aussage für `post-upgrade` ausdrücklich in der
-     Dokumentation steht, ist gegen die Helm-Dokumentation zu prüfen.
+     `--wait` den Hook erst ausführt, wenn alle Ressourcen bereit sind; eine Instanz des neuen Release wird ohne
+     passendes Versionszeichen nach Nr. 1 nie bereit, weil das Framework den Start verweigert, der Hook liefe also nie.
+     Dass dieselbe Aussage für `post-upgrade` ausdrücklich in der Dokumentation steht, ist gegen die Helm-Dokumentation
+     zu prüfen.
    - d) Ein Helm-Chart als Lieferobjekt gibt es nicht. Ohne Helm genügt jeder Schritt einer Pipeline, der die Schema-App
-     vor dem Deployment des Hosts ausführt (Nr. 1).
+     vor dem Deployment der Anwendung ausführt (Nr. 1).
 
 ### SPEC-272 — Werkzeugkette der Schema-Skripte: Form, Pinning und Vertrauensgrenze
-Dieser Abschnitt gilt für jeden Host; die Werkzeuge und Werte der Referenzbestückung stehen in SPEC-282.
+Dieser Abschnitt gilt für jede Bestückung der Schema-App; die Werkzeuge und Werte der Referenzbestückung stehen in
+SPEC-282.
 1. **Form:** Zwei Rollen an zwei Orten (SPEC-257 Nr. 1). (a) Der Skriptgenerator d-migrate (MIT-Lizenz) läuft nur im
    Build, als Container-Image per Digest, und liegt in keinem ausgelieferten Artefakt. (b) Der Runner liegt als
    Bibliothek hinter dem Port `SchemaMigrationRunner` (SPEC-281) im Image der Schema-App, zusammen mit dem JDBC-Treiber
@@ -5265,10 +5506,10 @@ Dieser Abschnitt gilt für jeden Host; die Werkzeuge und Werte der Referenzbest�
    entsprechen und der Digest des letzten Skripts dem der Ableitung (Stufe 1) gleicht. Die erwarteten Werte stehen im
    Repository, nicht nur im Release.
 3. **Pinning:** Jedes Artefakt der Werkzeugkette (Artefakte des Runners, Treiber) trägt Version, Dateiname und SHA-256,
-   jedes Image (Generator, Basis) einen Digest, in der Pin-Konfiguration des Hosts im Repository; eine Änderung ist eine
-   reviewte Änderung dieser Konfiguration und braucht eigene E2E-Läufe (SPEC-187 Nr. 5). Das Manifest nennt Version und
-   Digest des Generators (`generator`); weichen sie von der Pin-Konfiguration ab, schlägt `make schema-check` fehl. Die
-   Werte der Referenzbestückung stehen in SPEC-261, SPEC-274 und SPEC-275 (SPEC-282 Nr. 3).
+   jedes Image (Generator, Basis) einen Digest, in der Pin-Konfiguration im Repository der Anwendung; eine Änderung ist
+   eine reviewte Änderung dieser Konfiguration und braucht eigene E2E-Läufe (SPEC-187 Nr. 5). Das Manifest nennt Version
+   und Digest des Generators (`generator`); weichen sie von der Pin-Konfiguration ab, schlägt `make schema-check` fehl.
+   Die Werte der Referenzbestückung stehen in SPEC-261, SPEC-274 und SPEC-275 (SPEC-282 Nr. 3).
 4. **Vertrauensgrenze:** Der Hash bzw. Digest sichert gegen den Austausch eines Artefakts nach dem Pinnen, nicht gegen
    ein beim Erstbezug bereits kompromittiertes. Eine Kompromittierung des Generators wirkt über die erzeugten Skripte;
    sie sind lesbares SQL, stehen im Pull Request zur Prüfung und sind durch ihren SHA-256 festgelegt. Eine
@@ -5288,7 +5529,7 @@ Technische Ausführung von [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-a
 [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration) für die Ausführung der Skripte. Die
 Schema-App führt die Skripte des Release nicht selbst aus, sondern über den Port `SchemaMigrationRunner` (SPEC-269
 Nr. 3). Der Port gehört zum Framework-Teil `blf-schema-app` (SPEC-107); jede Runner-Bibliothek ist ein Adapter im
-Prozess der Schema-App (SPEC-257 Nr. 1). Welche Bibliothek ein Host verwendet, bestimmt seine Bestückung (die der
+Prozess der Schema-App (SPEC-257 Nr. 1). Welche Bibliothek die Schema-App verwendet, bestimmt ihre Bestückung (die der
 Referenzanwendung: SPEC-282); die Wahl ändert Form der Skripte, Manifest, Prüfungen, Berichtsfelder und Betriebsregel
 nicht.
 1. **Port:** Der Port hat vier Operationen; `connection` ist die Verbindung der Rolle mit DDL-Rechten (SPEC-257 Nr. 3),
@@ -5325,9 +5566,9 @@ nicht.
 
 3. **Vertragsprüfung:** Je Regel gibt es einen Fall nach dem Muster der Port-Contract-Fixtures (SPEC-078); die Fälle
    laufen in `make contract-test` (SPEC-081) gegen jeden Runner, den ein Release ausliefert (den der Bestückung nach
-   SPEC-282 und den Test-Runner nach Nr. 4), und gegen jeden Runner, den ein Host für die Schema-App verwendet, sobald
-   er sie besteht. Der Bericht nennt je Fall `ruleId`, `runnerName`, `runnerVersion` und das Ergebnis; ein fehlender,
-   doppelter oder nicht ausführbarer Fall blockiert (SPEC-155 Nr. 1).
+   SPEC-282 und den Test-Runner nach Nr. 4), und gegen jeden Runner, den eine andere Bestückung für die Schema-App
+   verwendet, sobald er sie besteht. Der Bericht nennt je Fall `ruleId`, `runnerName`, `runnerVersion` und das Ergebnis;
+   ein fehlender, doppelter oder nicht ausführbarer Fall blockiert (SPEC-155 Nr. 1).
 
    | Fall | Aufbau | Orakel |
    |---|---|---|
@@ -5343,10 +5584,10 @@ nicht.
    Skript eine Transaktion, eigener Verlauf), jeden Aufruf mit seinen Argumenten aufzeichnet und einen Fehler nach
    `RUNNER-04` einspielen kann (Fehlerinjektion, SPEC-087). Er ist ein zweiter Runner im Sinn von `SCHEMA-E2E-025`
    (SPEC-258) und erfüllt dieselben Fälle wie jeder andere.
-5. **Randformen:** Ein Host mit eigener Persistenz (SPEC-256 Nr. 8) erhält dieselben Skripte und führt sie mit seinem
-   Werkzeug aus; für ihn gilt der Port nur, soweit er die Schema-App des Frameworks verwendet. Liest der Runner einen
-   vorhandenen Verlauf nicht, weil ihn ein anderer Runner angelegt hat, ist das eine Abweichung nach `RUNNER-03`; der
-   Wechsel des Runners bei bestehender Datenbank ist Sache des Hosts und kein Gegenstand des Frameworks.
+5. **Randformen:** Wie eine eigene Persistenz (SPEC-256 Nr. 8) ihr Schema migriert, legt das Framework nicht fest; der
+   Port gilt für sie nur, soweit die Skripte über die Schema-App ausgeführt werden. Liest der Runner einen vorhandenen
+   Verlauf nicht, weil ihn ein anderer Runner angelegt hat, ist das eine Abweichung nach `RUNNER-03`; den Wechsel des
+   Runners bei bestehender Datenbank legt das Framework nicht fest.
 
 ## 18. Historie
 
@@ -5401,3 +5642,5 @@ nicht.
 | 2026-11-22 | SPEC-281 bis SPEC-283, SPEC-257, SPEC-258, SPEC-261, SPEC-266, SPEC-269, SPEC-271, SPEC-272, SPEC-274, SPEC-275, SPEC-278, SPEC-280, SPEC-072, SPEC-086, SPEC-107, SPEC-115, SPEC-120, SPEC-187, SPEC-196, SPEC-279, A-11, TB-12, DF-19, THR-031, SEC-26, `RUNNER-01` bis `RUNNER-07`, SCHEMA-E2E-025: Ausführung der Skripte über den austauschbaren Port `SchemaMigrationRunner` mit Vertragsprüfung für jeden Runner und einen Test-Runner; Werkzeugwahl, Pins, Vertrauensgrenze und Lizenzen in der Referenzbestückung der Schema-Werkzeugkette, die nur für die Referenzanwendung und die Betriebsadapter gilt; Berichtsfelder `runnerName`, `runnerVersion` und `runnerChecksum` statt der Felder mit Namen des Werkzeugs; Referenzanwendung als Nachweisanwendung ohne BOM-Eintrag und ohne Kompatibilitätszusage, mit Funktionsnachweis im E2E als vierter Spalte der Rückverfolgbarkeitstabelle und dem Berichtsfeld `functionCoverage` |
 | 2026-11-22 | SPEC-280, SPEC-283, SPEC-284, SPEC-285, SPEC-038, SPEC-050, SPEC-053, SPEC-057, SPEC-064, SPEC-065, SPEC-085, SPEC-090, SPEC-096, SPEC-097, SPEC-098, SPEC-104, SPEC-105, SPEC-106, SPEC-113, SPEC-115, SPEC-116, SPEC-137, SPEC-155, SPEC-199, SPEC-203, SPEC-228, SPEC-234, SPEC-250, SPEC-251, SPEC-258, SPEC-269, [LH-FA-08.a](#lh-fa-08a--api-versionierung), SEC-05, SEC-13, SEC-29, SEC-30, E2E-011 bis E2E-016, PROV-E2E-006 bis PROV-E2E-011, LC-E2E-011, LC-E2E-012, SCHEMA-E2E-024, SCHEMA-E2E-026, SCHEMA-E2E-027, SC-08 bis SC-11, `LIB-E2E-001` bis `LIB-E2E-005`: Korrekturrunde der Rückverfolgbarkeit; fehlende Szenarien für Drift, Fremdbestand, Entzug, nicht verwaltete Zielobjekte und nicht zugelassene Operationen aller Ziele, Lese-Seite der Policy mit Rollenmatrix, Grenzwerte der Engine und zyklische Eingaben, Uhrzeittoleranz und Schlüsselrotation, Löschumfang, Relationen, Prozessdefinition, deklarative Kundenlogik, Telemetrie-Export, Vertragsversion mit Kompatibilitätsregel, Argumente und Konfiguration des Lebenszyklus, Plan der Schema-App mit Bericht `SchemaMigrationPlan`, Grenzfälle der Supply-Chain; Zielwerte der API-Leistung als Konstanten; Laufzeitmatrix je JDK- und Kotlin-Achse; Prüfinhalte von `make publication-check`, `make dependency-check`, `make library-first-e2e`, `make release-evidence-check` und `make oidc-security-check`; Inspektionen der Vollständigkeit des kryptographischen Abgleichs und der Bestätigung der Einordnung durch den Datenschutzbeauftragten; Funktionsnachweis der Referenzanwendung mit Ausnahme der Library-First-Funktionen nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) |
 | 2026-11-22 | SPEC-286: Gate `make line-length-check` für Zeilen über 120 Zeichen in `spec/*.md`, `docs/plan/adr/*.md` und `docs/user/*.md` mit Zählregel, fünf festen Ausnahmen, Selbstprobe und Exit-Codes |
+| 2026-11-22 | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [LH-FA-07.a](#lh-fa-07a--schema-migration), [LH-FA-09.a](#lh-fa-09a--framework-als-embedded-library), [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith), [LH-FA-15.a](#lh-fa-15a--security-enforcement), [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [LH-FA-35.a](#lh-fa-35a--schema-ohne-neustart-der-anwendung-veröffentlichen), SPEC-001, SPEC-002, SPEC-042, SPEC-043, SPEC-085, SPEC-086, SPEC-088, SPEC-090, SPEC-095, SPEC-097 bis SPEC-099, SPEC-101, SPEC-102, SPEC-105, SPEC-107, SPEC-110, SPEC-112, SPEC-113, SPEC-117, SPEC-118, SPEC-120, SPEC-123, SPEC-125, SPEC-129, SPEC-132, SPEC-141, SPEC-148, SPEC-150, SPEC-155, SPEC-168, SPEC-173, SPEC-186, SPEC-187, SPEC-192, SPEC-201 bis SPEC-203, SPEC-207, SPEC-222, SPEC-224, SPEC-226, SPEC-234 bis SPEC-242, SPEC-245, SPEC-246, SPEC-250, SPEC-251, SPEC-253, SPEC-255 bis SPEC-258, SPEC-266 bis SPEC-272, SPEC-278 bis SPEC-283, [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) und [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) (Verfeinerungen): Begriff „Host“ ersetzt; die Spezifikation legt fest, was das Framework tut, nicht was die einbettende Anwendung tut; Pflichten der Anwendung entfallen oder sind Ports des Frameworks (Transaktion, Secret-Verwaltung, Schlüssel der Pseudonymisierung, Uhr, Löschprotokoll); den Stand der Typen veröffentlicht nur die Schema-App, beim Start prüft das Framework nur auf Digest-Gleichheit mit dem aktiven Snapshot und verweigert sonst den Start (`SCHEMA_VERSION_MISMATCH`), `SCHEMA_INCOMPATIBLE` und `SCHEMA_CHANGE_NOT_APPROVED` sind Befunde des Laufs der Schema-App; wie eine eigene Persistenz ihr Schema migriert, legt das Framework nicht fest; Start ohne Transaktionsadapter fail-closed mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` und neuem Szenario im Framework-E2E-Katalog |
+| 2026-11-22 | SPEC-224, SPEC-225, SPEC-119, SPEC-120, SPEC-227, SPEC-234, SEC-20, SEC-21, SPEC-253, SPEC-186, SPEC-057, SPEC-235 bis SPEC-238, SPEC-241, SPEC-242, SPEC-287, SPEC-288, SPEC-129, SPEC-123, SPEC-222, SPEC-267, SPEC-276, SPEC-277, SEC-17, SPEC-148, SPEC-067, SPEC-250, SPEC-251, SPEC-168, SPEC-170, SPEC-117, SPEC-221, SPEC-062, SPEC-068, SPEC-280, SPEC-283, SPEC-136, SPEC-256, SPEC-257, SPEC-258: Aufträge eines Paars ohne Wirkung nach einem jüngeren (überholt), anlegende Aufträge bei der Rückkehr aus `DELETED`, Prüfreihenfolge mit dem Befehl zuerst, `since` nur bei Zustand oder Grund, Wechsel in die Sicherheitssperre und überholter Auftrag als LC-E2E-013 und LC-E2E-014; Attribute von `role` und `account`; Regelsprache liest entlang deklarierter Relationen mit fester Pfadlänge; Gleichheitsauswahl `GET /v1/objects` mit `OBJECT_QUERY_MAX_LIMIT`; ein Code `SCHEMA_INCOMPATIBLE` für unzulässige Wechsel der Pseudonymisierung, Wechsel von rückführbar auf stabil als PSEUDO-E2E-014, Index auf jedem pseudonymisierten Attribut; TLS-Profil für jede TLS-Verbindung mit Socket-Fabrik, Rückrufprüfung, Extended Key Usage und Platzhalterregel nach TR-02103, Bericht und Audit für jede Abweichung mit Begründung, Gegenstellen mit RSA-2048-Endzertifikaten; `OPERATION_UNKNOWN`; Abgleich gegen die amtliche Fassung der DSGVO, TR-02103 und TR-03116-4, Zeilen 13, 15 und 25 bis 28 festgestellt, `nicht Gegenstand` statt Stufen; cosign 3.1.4 mit ECDSA P-256; Keycloak je `major.minor`-Linie und Schlüsselumschaltung der Harness; i2scim 0.10.7 per Digest gehärtet, Prüfpunkt (c) als erwartetes `FAIL`; Lizenz MIT in POM, SBOM und `LICENSE`; Matrix je LH-FA-Kennung mit Begründungsklasse |

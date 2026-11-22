@@ -28,7 +28,7 @@ Zeile 3). `RS256` ist zugleich das Verfahren, das gängige Identity Provider sta
 Abweichung von der Richtlinie ausgewiesen und entschieden ist.
 
 Entscheidungsdruck: Ohne `RS256` verweigert das System Tokens von Ausstellern, die nur dieses Verfahren anbieten oder es
-als Standard führen; die Interoperabilität mit dem Identity Provider des Hosts ist eine Kernanforderung der
+als Standard führen; die Interoperabilität mit dem eingesetzten Identity Provider ist eine Kernanforderung der
 Authentisierung ([`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung)). Eine
 Fehlentscheidung betrifft die Sicherheit der Signaturprüfung: Ein zu kurzer Schlüssel macht Tokens fälschbar.
 
@@ -49,9 +49,9 @@ nennt keinen Algorithmus.
 | Option | Pro | Contra |
 |---|---|---|
 | **A — `RS256` mit mindestens 3000 Bit zulassen (gewählt)** | Interoperabilität mit gängigen Identity Providern; die Schlüssellänge entspricht der Empfehlung der Richtlinie für RSA; eine Regel für alle RSA-Verfahren | Abweichung von der Richtlinie beim Padding; Aussteller mit 2048-Bit-Schlüsseln werden abgelehnt |
-| B — `RS256` nicht zulassen | Konform mit der Richtlinie, kleinere Allowlist, weniger Angriffsfläche durch das ältere Padding | Aussteller, die nur `RS256` anbieten, sind nicht anbindbar; der Host müsste den Aussteller umkonfigurieren oder einen Vermittler einsetzen |
+| B — `RS256` nicht zulassen | Konform mit der Richtlinie, kleinere Allowlist, weniger Angriffsfläche durch das ältere Padding | Aussteller, die nur `RS256` anbieten, sind nicht anbindbar; der Aussteller wäre umzukonfigurieren oder ein Vermittler einzusetzen |
 | C — `RS256` ab 2048 Bit zulassen | Größte Interoperabilität: Die Standardschlüssel vieler Aussteller würden akzeptiert | Verletzt die Schlüssellänge der Richtlinie zusätzlich zum Padding; widerspricht der bereits getroffenen Mindestlänge von 3000 Bit für alle RSA-Verfahren; zwei Regeln je Verfahren |
-| D — Zulassung je Aussteller konfigurierbar | Der Host entscheidet je Aussteller, und die Standardeinstellung bleibt streng | Mehr Konfigurationsfläche und ein Prüfpfad mehr; ein Fehler in der Konfiguration öffnet das Verfahren; die Abweichung wäre je Installation verschieden und schwerer nachzuweisen |
+| D — Zulassung je Aussteller konfigurierbar | Die Zulassung ist je Aussteller wählbar, und die Standardeinstellung bleibt streng | Mehr Konfigurationsfläche und ein Prüfpfad mehr; ein Fehler in der Konfiguration öffnet das Verfahren; die Abweichung wäre je Installation verschieden und schwerer nachzuweisen |
 
 ## Konsequenzen
 
