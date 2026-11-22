@@ -7,7 +7,10 @@ Aussagen stehen in der Spezifikation (Verweise im letzten Abschnitt).
 **nicht zur Lieferung** des Projekts. Die Beispiele tragen keine Zusage, keine Versionsgarantie und keine Prüfung durch
 die Gates des Projekts; wer sie übernimmt, prüft sie gegen seine Umgebung, seine Helm-Version und seine
 Kubernetes-Version. Alle YAML-Blöcke sind Beispiele und enthalten keine Zugangsdaten; Image-Referenzen und Namen sind
-Platzhalter.
+Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung und ihrer Schema-App; welche Werkzeuge deren
+Schema-App verwendet (Runner, Treiber, Basis-Image), steht in der Referenzbestückung
+([SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)) und ist für das
+Framework nicht verbindlich. Mit einem anderen Runner gilt die Anleitung sinngemäß.
 
 ## 1. Ziel und Reihenfolge
 
@@ -18,13 +21,12 @@ Version. Ein Host, dessen abgeleiteter Digest vom Versionszeichen der Datenhaltu
 laufender alter Host bleibt unberührt und lädt den neuen Stand nach
 ([SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart)).
 
-Die Betriebsregel zählt fünf Stufen
-([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2), und diese Zählung gilt
-auch hier: Die Stufen 1 bis 3 sind der Build (Schemadatei und Snapshots ableiten, Skripte erzeugen, Image der
-Schema-App bauen), Stufe 4 ist der Job der Schema-App, Stufe 5 das Deployment des Hosts. Der Job ist der einzige
-Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält Flyway und die Skripte des Release. Ein
-Init-Container, ein zweiter Job oder ein anderer Container für die Migration ist nicht nötig. Die einzige Vorgabe an den
-Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist.
+Die Betriebsregel zählt fünf Stufen ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
+Nr. 2), und diese Zählung gilt auch hier: Die Stufen 1 bis 3 sind der Build (Schemadatei und Snapshots ableiten, Skripte
+erzeugen, Image der Schema-App bauen), Stufe 4 ist der Job der Schema-App, Stufe 5 das Deployment des Hosts. Der Job ist
+der einzige Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält einen Runner (in der
+Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein zweiter Job oder ein anderer Container
+für die Migration ist nicht nötig. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist.
 
 Mit Helm lässt sich das als Hook umsetzen: Die Schema-App läuft als Kubernetes-Job und wird als `pre-install`- und
 `pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen des Hosts ausgeführt. Ein Hook `post-upgrade`
@@ -66,7 +68,7 @@ host:
   databaseSecret: open-iam-host-db           # Secret mit den Zugangsdaten der Betriebsrolle
 
 schemaApp:
-  # Image der Schema-App (mit Flyway und den Skripten), per Digest festgelegt (Bau mit dem Soll-Target
+  # Image der Schema-App (mit dem Runner und den Skripten), per Digest festgelegt (Bau mit dem Soll-Target
   # `make schema-app-image`, ob es existiert, sagt `make help`)
   image: "registry.example.org/team/schema-app@sha256:<DIGEST-DER-SCHEMA-APP>"
   serviceAccountName: open-iam-schema-app    # getrennt vom Host
@@ -217,12 +219,14 @@ spec:
 
 6. **Rücknahme.** Die Reihenfolge ist umgekehrt
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-   Nr. 4): zuerst der Host auf das vorige Release, danach die Rücknahme des Schemas durch den Lauf `rollback`. Flyway
-   (Open Source Edition) kennt kein `undo`; die Rücknahme ist deshalb eine Vorwärtskorrektur
-   ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das Image für den Lauf
-   baut der Build aus dem Stand des vorigen Release, und es enthält die Differenz als neues Skript. Enthält die
-   Differenz destruktive Operationen, braucht der Lauf `SCHEMA_ALLOW_DESTRUCTIVE` und die Freigabe eines zweiten
-   Principals; `plan` nennt das vorab. Ein Host des vorigen Release startet erst, wenn das Versionszeichen
+   Nr. 4): zuerst der Host auf das vorige Release, danach die Rücknahme des Schemas durch den Lauf `rollback`. Der Port
+   des Runners kennt kein `undo`
+   ([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung), Nr. 1), und Flyway
+   (Open Source Edition), der Runner der Referenzbestückung, kennt keines; die Rücknahme ist deshalb eine
+   Vorwärtskorrektur ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das
+   Image für den Lauf baut der Build aus dem Stand des vorigen Release, und es enthält die Differenz als neues Skript.
+   Enthält die Differenz destruktive Operationen, braucht der Lauf `SCHEMA_ALLOW_DESTRUCTIVE` und die Freigabe eines
+   zweiten Principals; `plan` nennt das vorab. Ein Host des vorigen Release startet erst, wenn das Versionszeichen
    zurückgesetzt ist; seine Pods bleiben bis dahin nicht bereit. Ein `helm rollback --wait` würde deshalb auf diese Pods
    warten; ein Hook `post-rollback` liefe mit `--wait` erst danach (dieselbe Verklemmung wie bei Stolperstein 2). Ein
    möglicher Ablauf: `helm rollback` ohne `--wait`, danach den Job mit dem Argument `rollback` als eigenen Lauf starten
@@ -243,13 +247,16 @@ spec:
    die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder wählt
    eine Richtlinie ohne `hook-succeeded`.
 
-9. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält Flyway und den PostgreSQL-Treiber als gepinnte
-   Artefakte und die Skripte des Release, aber kein d-migrate
+9. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts als
+   gepinnte Artefakte und die Skripte des Release, aber kein d-migrate
    ([SPEC-272](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze));
-   d-migrate erzeugt die Skripte nur im Build. Das Image selbst wird wie jedes andere per Digest festgelegt. Die
-   Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen im selben Abschnitt der Spezifikation. Wer die
-   Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, führt als eigenen Betreiberschritt
-   `make schema-verify` aus (d-migrate in einem eigenen Container, nur lesend); er gehört nicht zum Job.
+   d-migrate erzeugt die Skripte nur im Build. In der Referenzbestückung sind der Runner Flyway Open Source Edition und
+   der Treiber der PostgreSQL-JDBC-Treiber, mit Version, Hash und Lizenz in
+   [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
+   wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
+   SPEC-272 und SPEC-282. Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, führt als
+   eigenen Betreiberschritt `make schema-verify` aus (d-migrate in einem eigenen Container, nur lesend); er gehört nicht
+   zum Job.
 
 ## 6. Verweise
 
@@ -263,6 +270,10 @@ Die verbindlichen Festlegungen stehen in der Spezifikation; dieses Dokument verw
   [SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
 - Werkzeugkette der Skripte, Pinning und Vertrauensgrenze:
   [SPEC-272](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze)
+- Port des Runners und seine Vertragsprüfung:
+  [SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung)
+- Werkzeuge und Pins der Referenzbestückung:
+  [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)
 - Persistenzschema, Migrationsablauf, Rollen und Nachweise:
   [SPEC-256](../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
   [SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)

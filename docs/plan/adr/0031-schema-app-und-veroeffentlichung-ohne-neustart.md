@@ -15,7 +15,8 @@
 [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft),
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0028](0028-persistenzschema-und-schema-migration.md),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md)
+[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
+[ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)
 
 **Schärft:** [`ARC-063`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-064`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -34,6 +35,8 @@
 [`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze),
 [`SPEC-273`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung),
+[`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
 [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)
@@ -56,11 +59,13 @@ Pfad für Typen zur Laufzeit öffnen
 ## Entscheidung
 
 Wir wählen **ein eigenes, privilegiertes Programm des Betreibers (Schema-App), das aus den Typmodulen Snapshots und
-Schemadatei ableitet, mit Flyway die im Build erzeugten, durch SHA-256 festgelegten Skripte selbst ausführt und in
-einer Transaktion Versionszeichen und Snapshots veröffentlicht, und eine laufende Anwendung, die den veröffentlichten
-Stand ohne Neustart nachlädt, ohne die Datenbank zu ändern**. Die Schema-App braucht dafür keinen externen
-Migrationsschritt und keinen weiteren Container. Die Reihenfolge je Release ist erst die Schema-App, dann der Host; die
-Stufen zählt [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2.
+Schemadatei ableitet, die im Build erzeugten, durch SHA-256 festgelegten Skripte über einen Runner hinter dem Port
+`SchemaMigrationRunner` selbst ausführt und in einer Transaktion Versionszeichen und Snapshots veröffentlicht, und eine
+laufende Anwendung, die den veröffentlichten Stand ohne Neustart nachlädt, ohne die Datenbank zu ändern**. Die
+Schema-App braucht dafür keinen externen Migrationsschritt und keinen weiteren Container; welches Werkzeug der Runner
+ist, wählt der Host ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)). Die Reihenfolge je Release ist erst
+die Schema-App, dann der Host; die Stufen zählt
+[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2.
 
 Die Schema-App enthält keine Geschäftslogik und läuft mit einer eigenen Rolle der Datenbank; ihr Start ist berechtigt
 und auditiert, ein destruktiver Lauf braucht die Freigabe eines zweiten Principals
@@ -116,8 +121,8 @@ Teilentscheidung 3: Wo liegt ein Typmodul?
 - Positiv: Die privilegierte Stelle ist klein und prüfbar: eigene Rolle, Berechtigung `schema.publish`,
   Vier-Augen-Freigabe, Audit-Ereignis `SCHEMA_PUBLISH`, Bericht im Release-Nachweis.
 - Negativ: Ein weiteres privilegiertes Programm mit Schreibrechten auf Versionszeichen und Snapshots; wer seine Rolle
-  hat, kann einen gültig aussehenden Stand veröffentlichen (Restrisiko, THR-032). Die Schema-App mit Flyway und die
-  Skripte gehören zur Lieferkette ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); der Erstbezug der
+  hat, kann einen gültig aussehenden Stand veröffentlichen (Restrisiko, THR-032). Die Schema-App mit ihrem Runner und
+  die Skripte gehören zur Lieferkette ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); der Erstbezug der
   Werkzeuge bleibt ein dokumentiertes Restrisiko
   ([`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze)).
 - Negativ: Instanzen mit verschiedenem Stand laufen zusammen; eine Instanz mit älterem Release, die nach der
@@ -135,8 +140,9 @@ Teilentscheidung 3: Wo liegt ein Typmodul?
   Schema-App ändert daran nichts.
 - Folgepflicht: Die Typartefakte der IAM-Module und die Erweiterung freigegebener Framework-Typen sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 7 bis Nr. 9 festgelegt
-  ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte, Form von Flyway und Pinning stehen in
-  [ADR-0028](0028-persistenzschema-und-schema-migration.md).
+  ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte und Pinning stehen in
+  [ADR-0028](0028-persistenzschema-und-schema-migration.md), der Port des Runners und die Wahl der Referenzbestückung in
+  [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -157,7 +163,7 @@ Erneut prüfen, wenn
   durch eine Plattform ohne Hooks oder Vorab-Jobs);
 - die Reflection im Framework-Teil ein Fehlerbild erzeugt, das der Annotationsprozessor (Option B der zweiten
   Teilentscheidung) vermiede, oder die Kotlin-Reflection nicht mehr gepflegt wird;
-- ein Release von d-migrate, Flyway oder des Treibers eine Signatur oder Attestierung trägt, mit der der Erstbezug
+- ein Release von d-migrate, des Runners oder des Treibers eine Signatur oder Attestierung trägt, mit der der Erstbezug
   abgesichert werden kann.
 
 ## Geschichte

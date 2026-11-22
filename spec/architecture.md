@@ -35,12 +35,13 @@ flowchart TB
     PSY["ARC-061 Pseudonymisierung"]
     MOD["ARC-063 Typmodule: Host und IAM-Module"]
     SAP["ARC-066 Schema-App"]
-    FLY["ARC-065 Flyway (Bibliothek der Schema-App)"]
+    FLY["ARC-065 Runner der Schema-Skripte (Port SchemaMigrationRunner)"]
     GEN["ARC-068 Skripterzeugung im Build (d-migrate)"]
     RLD["ARC-067 Nachladen der Typregistratur"]
     REG["ARC-001 Typregistratur"]
     SCH["ARC-064 Persistenzschema und Schemaprüfung"]
     KMS["ARC-062 Schlüsselverwaltung des Hosts"]
+    REF["ARC-069 Referenzanwendung (Komposition, Funktionsnachweis)"]
     API --> UC
     UC --> DOM
     UC --> DP
@@ -56,7 +57,9 @@ flowchart TB
     PG --> SCH
     SAP --> MOD
     SAP --> SCH
-    SAP --> FLY
+    SAP -->|"über den Port"| FLY
+    REF -->|"komponiert"| UC
+    REF -->|"trägt Schema-App mit Runner der Bestückung"| SAP
     GEN -->|"Skripte und Manifest im Image"| SAP
     SAP -->|"Snapshots, Versionszeichen, Ereignis"| PG
     PG --> RLD
@@ -121,12 +124,12 @@ flowchart TB
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines vom Host und von den IAM-Modulen mit Typen (Typartefakte); der Host kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath des Hosts und der Schema-App aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
 | `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
-| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm des Betreibers ohne Geschäftslogik: liest die Typmodule, leitet Snapshots ab, führt mit Flyway (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration, Strukturprüfung) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
+| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm des Betreibers ohne Geschäftslogik: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration, Strukturprüfung) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 | `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“, `ARC-063` bis `ARC-065` in „Typregistrierung und Persistenzschema“.
 `ARC-066` bis `ARC-068` sind im selben Abschnitt ergänzt, der damit „Typregistrierung, Schema-App und Persistenzschema“
-heißt.
+heißt. `ARC-069` ist in „E2E-Verifikationsarchitektur“ an der Überschrift definiert.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 
@@ -143,9 +146,10 @@ heißt.
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Uhr des Hosts | Persistenzadapter direkt |
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
-| `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), Flyway (`ARC-065`), die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
+| `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), einen Runner (`ARC-065`) hinter dem Port `SchemaMigrationRunner`, die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
 | `ARC-067`     | Application (BLF-Kern) | Nachladen und Aktivieren veröffentlichter Snapshots | Domain, Driven Port zum lesenden Zugriff auf Versionszeichen und Snapshots | Schreibzugriff und DDL, Schema-App (`ARC-066`) |
 | `ARC-068`     | Build-Werkzeug (Container, nur im Build) | Skripte aus der Schemadatei erzeugen | Die Schemadatei als Datei, das Manifest | Datenbank, Netz, Zugangsdaten, Klassen der Typmodule |
+| `ARC-069`     | Komposition (Host-Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187), `ARC-066` | Fachregeln (`HEX-06`), Eintrag im BOM |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen **derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln.
 
@@ -235,8 +239,8 @@ Abhängigkeit, nicht den Datenfluss.
 | Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061` | Austritt zu Technik und Zielsystemen; gehören der Innenseite |
 | Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports |
 | Driven Adapter | `ARC-009` (Persistenz, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel |
-| Komposition | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021` | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in beiden Runtimes |
-| Betriebswerkzeug außerhalb des Hexagons | `ARC-066`, `ARC-065`, `ARC-068` | Schema-App, ihre Flyway-Bibliothek und das Werkzeug im Build; kein Teil der Anwendung |
+| Komposition | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021`, `ARC-069` (Referenzanwendung) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in beiden Runtimes |
+| Betriebswerkzeug außerhalb des Hexagons | `ARC-066`, `ARC-065`, `ARC-068` | Schema-App, ihr Runner hinter dem Port `SchemaMigrationRunner` und der Skriptgenerator im Build; kein Teil der Anwendung |
 | Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur |
 | Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
 | Prüfung der Struktur | `ARC-033`, `ARC-034`, `ARC-035` | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
@@ -257,7 +261,7 @@ Consumer ist ein Driving Adapter, ein Temporal Client oder ein Kafka Producer ei
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
 | `ARC-062` | Schlüsselverwaltung des Hosts (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
-| `ARC-065` | Flyway (Bibliothek in der Schema-App) | Führt die Skripte des Release in der Reihenfolge ihrer Nummern aus, je Skript in einer Transaktion, prüft ihre Prüfsummen und führt den Verlauf der angewendeten Skripte; läuft im Prozess der Schema-App, nie im Prozess der Anwendung und nie als weiterer Container | Austauschbar, solange die Skripte als versionierte SQL-Dateien ausführbar bleiben; ohne sie keine Migration, die Anwendung startet nur bei passendem Versionszeichen |
+| `ARC-065` | Runner der Schema-Skripte (Bibliothek in der Schema-App, Port `SchemaMigrationRunner`) | Wendet die Skripte des Release unverändert in der Reihenfolge ihrer Nummern an, prüft Prüfsummen und Verlauf der angewendeten Skripte und meldet Name, Version und Prüfsummen für den Bericht (SPEC-281); läuft im Prozess der Schema-App, nie im Prozess der Anwendung und nie als weiterer Container | Austauschbar über den Port: jede Bibliothek, die die Fälle `RUNNER-01` bis `RUNNER-07` besteht; die Wahl der Referenzanwendung steht in SPEC-282; ohne einen Runner keine Migration, die Anwendung startet nur bei passendem Versionszeichen |
 | `ARC-068` | d-migrate (Container, nur im Build) | Erzeugt aus der Schemadatei die DDL als Skripte, Datei gegen Datei ohne Datenbank; liegt in keinem ausgelieferten Image | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt und die Skripte die vorgeschriebene Form haben; ohne es entstehen keine Skripte |
 
 ## Betriebsmodelle und Datenbesitz
@@ -483,8 +487,9 @@ Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet j
 | Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
 | Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1, Nr. 4 und Nr. 8, SPEC-019 |
 | Das Schema ändert und Snapshots veröffentlicht nur ein Lauf der Schema-App des Betreibers mit eigener Rolle, berechtigt und auditiert; ohne passendes Versionszeichen startet die Anwendung nicht | `ARC-064`, `ARC-065`, `ARC-066` | SPEC-257 Nr. 3 und Nr. 5, SPEC-269 Nr. 4 und Nr. 5 |
-| Die Schema-App migriert selbst und enthält kein d-migrate; die Skripte entstehen im Build und sind durch ihren SHA-256 festgelegt | `ARC-065`, `ARC-066`, `ARC-068` | SPEC-257 Nr. 1 und Nr. 4, SPEC-272 Nr. 1 |
+| Die Schema-App migriert selbst über einen austauschbaren Runner und enthält kein d-migrate; die Skripte entstehen im Build und sind durch ihren SHA-256 festgelegt; das Framework ist an keine Werkzeugwahl der Bestückung gebunden | `ARC-065`, `ARC-066`, `ARC-068` | SPEC-257 Nr. 1 und Nr. 4, SPEC-272 Nr. 1, SPEC-281 |
 | Die laufende Anwendung übernimmt einen veröffentlichten Stand nur nach Prüfung, ohne Änderung der Datenbank; bei einem Fehler bleibt der bisherige Stand aktiv, laufende Auswertungen bleiben auf ihrem Snapshot | `ARC-067`, `ARC-001` | SPEC-270 Nr. 3 bis Nr. 5, SPEC-119 Nr. 2 |
+| Die Referenzanwendung belegt die Funktionen des Frameworks im E2E und ist keine veröffentlichte Library-API | `ARC-069` | SPEC-283, SPEC-187 Nr. 7 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 
@@ -540,6 +545,40 @@ flowchart TD
     D --> O
     O --> G["ARC-040 Paritätsvergleich + CI-Gate"]
     X["Kontrolliertes externes Zielsystem"] --> O
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+### ARC-069 — Referenzanwendung und Funktionsnachweis
+
+Die Referenzanwendung ist die vom Projekt gelieferte Host-Anwendung auf der Embedded Runtime (`ARC-020`): Sie komponiert
+Kern, IAM-Module, Typmodule und die Adapter der Bestückung (SPEC-187) und trägt die Schema-App mit dem Runner der
+Bestückung (`ARC-066`, `ARC-065`, SPEC-282). In der Verifikationskette ist sie der Prüfling der Runtime `embedded`
+(`ARC-038`); jedes ausgelieferte Betriebsadapter-Artefakt (`ARC-021`) durchläuft dieselben Szenarien. Welche Funktion
+des Frameworks durch welches Szenario belegt ist, steht in der Spalte „Referenzanwendung“ der Rückverfolgbarkeitstabelle
+(SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab. Die Referenzanwendung ist ein Nachweis und kein
+veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt keine Kompatibilitätszusage. Das Framework kennt
+keine Wahl ihrer Bestückung; die Werkzeuge der Schema-Skripte stehen hinter dem Port `SchemaMigrationRunner`
+(`ARC-065`).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TD
+  subgraph BGBOX[" "]
+    REF["ARC-069 Referenzanwendung: Kern, IAM-Module, Typmodule, Adapter der Bestückung"]
+    SAP["ARC-066 Schema-App mit ARC-065 Runner der Bestückung"]
+    SZ["ARC-037 Szenarien: E2E, Schema-E2E, Lebenszyklus-E2E, Pseudonymisierungs-E2E, Connector-E2E"]
+    ADP["Jedes ausgelieferte Betriebsadapter-Artefakt (ARC-021)"]
+    ARCH["ARC-035 architecture-check über die Komposition"]
+    ORA["ARC-039 Orakel und Bericht je Funktion"]
+    GATE["ARC-040 E2E-Gate"]
+    REF --> SAP
+    SZ -->|"läuft in"| REF
+    SZ -->|"läuft in"| ADP
+    ARCH --> REF
+    REF --> ORA
+    ADP --> ORA
+    ORA --> GATE
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
@@ -714,20 +753,21 @@ sequenceDiagram
 Typen deklarieren der Host und die IAM-Module je in einem Typmodul (`ARC-063`), einer eigenen Bibliothek. Einen
 freigegebenen IAM-Typ, etwa die Identität, kann der Host um eigene Felder erweitern; die Ableitung führt die Felder des
 Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen. Die Schema-App (`ARC-066`) hängt von
-denselben Typmodulen in derselben Version ab wie der Host, liest sie per Reflection, leitet Snapshots ab, führt mit
-Flyway (`ARC-065`) die Skripte aus, die die Skripterzeugung (`ARC-068`) im Build aus der Schemadatei erzeugt hat,
-und veröffentlicht die Snapshots. Die Anwendung registriert
-die Typen beim Start nur als Prüfung (`ARC-001`, `ARC-064`) und lädt veröffentlichte Snapshots im Betrieb nach
-(`ARC-067`); sie führt nie DDL aus und besitzt keine DDL-Rechte. Typen zur Laufzeit anzulegen oder zu ändern ist nicht
-vorgesehen, die Typregistratur ist nur lesend einsehbar (SPEC-019). Verfahren, Typabbildung und Kompatibilitätsklassen
-stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und Betriebsregel in SPEC-269 bis SPEC-272.
+denselben Typmodulen in derselben Version ab wie der Host, liest sie per Reflection, leitet Snapshots ab, führt über den
+Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die Skripte aus, die die Skripterzeugung (`ARC-068`) im Build
+aus der Schemadatei erzeugt hat, und veröffentlicht die Snapshots. Welche Bibliothek der Runner ist, wählt der Host; die
+Bestückung der Referenzanwendung nennt SPEC-282. Die Anwendung registriert die Typen beim Start nur als Prüfung
+(`ARC-001`, `ARC-064`) und lädt veröffentlichte Snapshots im Betrieb nach (`ARC-067`); sie führt nie DDL aus und besitzt
+keine DDL-Rechte. Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend
+einsehbar (SPEC-019). Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257, Schema-App,
+Nachladen und Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281.
 
 Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
 Stufe 1: Der Build leitet Snapshots und Schemadatei ab und prüft sie ohne Datenbank. Stufe 2: Die Skripterzeugung
 (`ARC-068`) erzeugt im Build aus der Schemadatei die DDL als Skripte mit Manifest; sie sind im Pull Request prüfbar.
-Stufe 3: Der Build baut das Image der Schema-App mit Flyway und den Skripten. Stufe 4: Der Betreiber führt die
+Stufe 3: Der Build baut das Image der Schema-App mit dem Runner und den Skripten. Stufe 4: Der Betreiber führt die
 Schema-App mit der Rolle der Schema-App aus, in der Regel über seine Pipeline oder einen Hook vor dem Deployment; sie
-prüft, migriert mit Flyway selbst und veröffentlicht den Stand. Danach lädt die laufende Anwendung ihn nach, ohne
+prüft, migriert über den Runner selbst und veröffentlicht den Stand. Danach lädt die laufende Anwendung ihn nach, ohne
 Neustart. Stufe 5: Die neue Version des Hosts startet, liest nur das Versionszeichen und bringt für den typisierten
 Zugriff die neuen Klassen mit. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist
 (SPEC-271); ein weiterer Migrationsschritt oder eine weitere Komponente liegt nicht dazwischen.
@@ -740,7 +780,7 @@ sequenceDiagram
   participant G as ARC-068 Skripterzeugung (d-migrate)
   participant P as Betreiber / Pipeline
   participant S as ARC-066 Schema-App (DDL-Rolle)
-  participant F as ARC-065 Flyway
+  participant F as ARC-065 Runner (Port SchemaMigrationRunner)
   participant D as ARC-013 Persistenz
   participant A as Anwendung (laufend, Betriebsrolle)
   participant H as neuer Host (Release)
@@ -756,15 +796,15 @@ sequenceDiagram
   end
   rect rgb(230,240,250)
     Note over B: Stufe 3 - Image bauen
-    B->>B: make schema-app-image: Typmodule, blf-schema-app, Flyway, Skripte und Manifest
+    B->>B: make schema-app-image: Typmodule, blf-schema-app, Runner, Skripte und Manifest
   end
   rect rgb(255,247,214)
     Note over P,D: Stufe 4 - Lauf der Schema-App (migriert selbst)
     P->>S: Kommando migrate mit Berechtigung schema.publish
     S->>T: Typmodule laden, per Reflection lesen, Snapshots ableiten
     S->>S: SHA-256 der Skripte, Prüfung des Verlaufs, Strukturprüfung
-    S->>F: Flyway migrate: ausstehende Skripte
-    F->>D: DDL mit der Rolle der Schema-App, Verlauf von Flyway
+    S->>F: Runner migrate: ausstehende Skripte
+    F->>D: DDL mit der Rolle der Schema-App, Verlauf des Runners
     S->>D: in einer Transaktion: Versionszeichen, Snapshots, Audit SCHEMA_PUBLISH, Ereignis SchemaPublished.v1
   end
   rect rgb(232,245,233)
