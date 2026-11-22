@@ -1,0 +1,66 @@
+# ADR-0019: Web-Framework für Referenzanwendung und REST-Betriebsadapter
+
+**Status:** Proposed
+
+**Datum:** 2026-11-22
+
+**Autor:** Architekturentwurf
+
+**Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter), [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle), [`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur), [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung), [ADR-0001](0001-hexagonale-kotlin-module.md), [ADR-0007](0007-deploymentunabhängige-runtime.md), [ADR-0017](0017-open-iam-library-first.md)
+
+**Schärft:** [`ARC-007`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-047`](../../../spec/architecture.md#arc-047--server-und-distributed-als-adapter), [`SPEC-017`](../../../spec/spezifikation.md#6-externe-verträge), [`SPEC-018`](../../../spec/spezifikation.md#6-externe-verträge), [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge), [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix), [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes), [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+
+## Kontext
+
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt eine monolithische Referenzanwendung, in der die Kern-Abnahmetests laufen, und [`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter) dieselben IAM-Anwendungsfälle über optionale Betriebsadapter. Ein REST-Betriebsadapter (`open-iam-server`, [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)) braucht einen REST-Driving-Adapter mit den Verträgen [`SPEC-017`](../../../spec/spezifikation.md#6-externe-verträge) bis [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge) und der Transportabbildung der Fehlercodes ([`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)); die Dual-Runtime-E2E ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) starten ihn als echten Dienst. Zugleich halten [`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur) und [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) Frameworks aus Domain und Application heraus, [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) aus Kern und Library-Modulen; der Embedded-Betrieb setzt kein Web-Framework voraus ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)).
+
+Entscheidungsdruck: Referenzanwendung und REST-Betriebsadapter brauchen genau ein Web-Framework, damit die E2E-Läufe gegen eine reproduzierbare Komposition laufen und der Fehlercode-Abbildung ein einziger Adapter entspricht. Die Wahl darf weder den Kern noch die Embedded Runtime binden, und ein Host bleibt frei, ein anderes Framework zu verwenden.
+
+## Entscheidung
+
+Wir wählen **Ktor als Web-Framework der Referenzanwendung und des REST-Betriebsadapters `open-iam-server`, beschränkt auf Driving-Adapter und Bootstrap** ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 1).
+
+1. **Ort.** Ktor steht ausschließlich im REST-Driving-Adapter und im Bootstrap der Referenzanwendung. Kern, IAM-Domänenmodule und Application-Schicht importieren kein `io.ktor` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); die Embedded-Module lösen es nicht auf.
+2. **Vertrag.** Der REST-Vertrag ([`SPEC-017`](../../../spec/spezifikation.md#6-externe-verträge) bis [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge), [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)) wird im Adapter auf Ktor abgebildet; die Fehlercodes bleiben transportfrei im Kern.
+3. **Token-Prüfung.** Die Validierung der Access Tokens bleibt im generischen OIDC-Adapter ohne Framework-Bindung ([ADR-0016](./0016-identity-provider-und-provisioning-connector-integration.md)); Ktor reicht den verifizierten Sicherheitskontext an den Use Case weiter und ist selbst keine Vertrauensgrenze.
+4. **Hosts.** Ein Host darf ein anderes Framework verwenden, etwa Spring Boot über den optionalen Starter `blf-spring-boot-starter` ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); keines von beiden ist Pflicht der Library.
+
+## Verglichene Alternativen
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Nichts festlegen: Referenzanwendung und Betriebsadapter ohne REST-Adapter, der Host liefert ihn | Keine Framework-Abhängigkeit und keine zusätzliche Angriffsfläche im Projekt | [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) und die Dual-Runtime-E2E ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) setzen einen echten REST-Dienst voraus; ohne Referenzadapter bliebe die Fehlercode-Abbildung ungeprüft, und jeder Host bildete sie anders ab |
+| B — Spring Boot | Größte Verbreitung, vorhandene Betriebs- und Sicherheitserweiterungen, den meisten Hosts vertraut | Auto-Konfiguration, Klassenpfad-Scanning und Reflection ziehen das Framework in die Komposition der Referenzanwendung, die Hosts als Vorlage dient und gerade zeigen soll, dass die Library ohne Spring läuft ([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)); die größere transitive Abhängigkeitsmenge belastet SBOM und Scan ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)) |
+| C — Micronaut oder Quarkus | Compile-Time-Verdrahtung, kurze Startzeit, kleine Laufzeit | Eigene Build-Erweiterung mit Codegenerierung bzw. Augmentation im Gradle-Build, die Gate-Läufe und die ABI-Prüfung ([`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag)) beeinflusst; Kotlin ist dort nicht die Primärsprache |
+| **D — Ktor, beschränkt auf Adapter und Bootstrap** | In Kotlin geschrieben, konfiguriert ohne Klassenpfad-Scanning, modular mit kleiner Abhängigkeitsmenge; die In-Process-Testengine hält E2E-Läufe schnell | Kleineres Betriebs-Ökosystem als Spring; Verdrahtung (Konfiguration, Health, Metriken) ist selbst zu leisten; ein Host mit Spring baut seinen REST-Adapter über dieselben Driving Ports selbst |
+
+## Konsequenzen
+
+- Positiv: Der REST-Adapter ist klein und im Adaptermodul gekapselt; Fehlercode-Abbildung und REST-Verträge haben genau eine Referenzimplementierung ([`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)).
+- Positiv: Spring Boot bleibt als Host-Wahl möglich, ohne dass die Referenz es voraussetzt.
+- Negativ: Wer Spring einsetzt, nutzt den Referenzadapter nicht und muss die Abbildung nach [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) selbst erfüllen; die Port-Contract-Fixtures ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) sind sein Maßstab.
+- Negativ: Ktor und seine Plugins sind Abhängigkeiten des Adapter-Artefakts und gehen in SBOM, Schwachstellen-Scan und ABI-Prüfung ein ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
+- Folgepflicht: Die Ktor-Version wird in der Toolkonfiguration gepinnt; `io.ktor` steht in der Verbotsliste des Kerns neben Spring und Kafka ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)).
+
+## Fitness Function (falls maschinell prüfbar)
+
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+|---|---|---|
+| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder kernnahe Module noch IAM-Domänenmodule noch die Application-Schicht importieren `io.ktor`; es steht nur in `open-iam-server` und der Referenzanwendung ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 1) | `make architecture-check` |
+| Consumer-Smoke | Der aufgelöste Abhängigkeitsbaum von `blf-runtime-embedded` und `open-iam-runtime-embedded` enthält kein Ktor ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | `make consumer-smoke` |
+| E2E | `E2E-006` über den REST-Adapter: `ACCESS_DENIED` wird als 403 geliefert, nie als 409 ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)) | `make e2e-distributed` |
+
+## Re-Evaluierungs-Trigger
+
+Erneut prüfen, wenn
+
+- `make architecture-check` eine Ausnahme ([`SPEC-080`](../../../spec/spezifikation.md#spec-080--architektur-ausnahmevertrag)) für `io.ktor` in einem Modul außerhalb von Adapter und Bootstrap verlangt (Messgröße: eine Ausnahme);
+- ein Ktor-Typ in der öffentlichen API eines veröffentlichten Artefakts erscheint und der ABI-Diff ([`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag)) ihn meldet;
+- der Schwachstellen-Scan ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)) für die gepinnte Ktor-Version einen kritischen Befund ohne verfügbare Korrektur meldet, der über die Gültigkeit seiner Ausnahme ([`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)) hinaus offen bleibt;
+- ein Driving-Adapter-Kanal nach [`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port) (etwa gRPC) von Ktor nicht getragen wird.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-11-22 | Proposed | — |

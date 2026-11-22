@@ -1,0 +1,69 @@
+# ADR-0020: Persistenz- und Messagingprodukt
+
+**Status:** Proposed
+
+**Datum:** 2026-11-22
+
+**Autor:** Architekturentwurf
+
+**Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime), [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle), [ADR-0006](0006-transaktionale-outbox.md), [ADR-0007](0007-deploymentunabhängige-runtime.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md)
+
+**Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge), [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix), [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+
+## Kontext
+
+[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) verlangt, dass nach einer bestätigten Mutation Objektzustand, Outbox-Ereignis und Audit-Nachweis nicht auseinanderfallen und Queue-Aufträge nach einem Neustart erneut zustellbar sind. [ADR-0006](./0006-transaktionale-outbox.md) legt die Konsistenzgrenze an die lokale Datenbanktransaktion und macht sie vom Produkt unabhängig, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md) stellt im Embedded-Betrieb die Transaktionsgrenze über den Host bereit und führt die Aufträge ohne Broker. Offen blieb, mit welchen Produkten die Referenzanwendung und die Betriebsadapter laufen: Die Distributed Runtime braucht eine Datenbank für Objektzustand und Outbox und einen Broker für die Zustellung zwischen Services ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)), und die E2E-Läufe ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)) brauchen eine reproduzierbare Testumgebung mit echten Produkten. [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) schließen aus, dass der Embedded-Betrieb an einen Broker gebunden wird.
+
+Entscheidungsdruck: Ohne ein festgelegtes Referenzprodukt bleiben Port-Contract-Fixtures, Konformitätstest und Dual-Runtime-E2E ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime)) ohne reproduzierbaren Gegenstand; zugleich dürfen weder Kern noch IAM-Module ein Produkt kennen.
+
+## Entscheidung
+
+Wir wählen **PostgreSQL als Persistenzprodukt und Apache Kafka als Messagingprodukt der Referenzanwendung und der Betriebsadapter** ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 2 und 3); die Embedded Runtime bleibt unverändert produktfrei.
+
+1. **Persistenz.** PostgreSQL steht hinter dem Persistenzadapter `blf-persistence-jdbc` ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) und hält Objektzustand, Audit, Outbox und Aufträge in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)). Die Embedded Runtime bindet die Persistenz des Hosts über die `UnitOfWork` ein ([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); ein anderes Produkt gilt dort, sobald es die Port-Contract-Fixtures ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) besteht.
+2. **Messaging.** Kafka trägt den Outbox-Relay und die Ereigniszustellung der Distributed Runtime (`blf-messaging-kafka`, [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge), [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Der Relay liest die Outbox nach dem Commit und veröffentlicht mindestens einmal; die Empfänger sind idempotent. Als Schlüssel dient die Objektkennung; eine Reihenfolgezusage entsteht daraus nicht ([ADR-0006](./0006-transaktionale-outbox.md)). Die Service-Authentisierung am Broker erfolgt per mTLS oder gleichwertig mit ACLs ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister), `THR-008`).
+3. **Embedded.** Persistente lokale Queue und lokaler Worker, kein Broker ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
+4. **Testinstanzen.** Beide Produkte laufen in den Tests als Container, per Digest gepinnt ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 5, [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
+
+## Verglichene Alternativen
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Kein Produkt festlegen: Persistenz und Messaging je Host | Keine Produktbindung im Projekt; der Host wählt nach seiner Plattform | Konformitätstest und Dual-Runtime-E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); jede Distributed-Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime)) wäre nicht erbringbar |
+| B — MariaDB oder MySQL statt PostgreSQL | Weit verbreitet, JDBC-Treiber und Betriebswissen vorhanden | DDL wird implizit committet; Schemamigrationen ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)) sind nicht atomar und nicht zurückrollbar; weniger Mittel für nebenläufige Auftragsvergabe und Constraints auf Objektbeziehungen als `SKIP LOCKED` und deklarative Constraints |
+| C — Broker-freier Relay auch in der Distributed Runtime: Services lesen die Outbox des Object-Service als Datenbank-Queue | Kein zusätzlicher Broker, dieselbe Mechanik wie Embedded | Koppelt Services über die Datenbank des Object-Service und verletzt den alleinigen Writer ([`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port)); Skalierung und Replay des Lesens ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) hingen an einer Tabelle |
+| D — RabbitMQ oder NATS JetStream statt Kafka | Einfacheres Betriebsmodell für reine Arbeitswarteschlangen; geringerer Ressourcenbedarf | Kein replaybares, partitioniertes Log wie bei Kafka für die Wiederaufnahme nach Fehlern und für den Vergleichstest mit einem und zwei Workern ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)); kleineres Ökosystem für Replay und Betrieb unter Kubernetes |
+| **E — PostgreSQL und Kafka** | PostgreSQL: transaktionale DDL, `SKIP LOCKED` für Aufträge, strenge Constraints, freie Lizenz; Kafka: dauerhaftes, partitioniertes Log mit Consumer-Groups für horizontale Worker und Replay, mTLS und ACLs | Betriebsaufwand beider Produkte (Kafka-Cluster, Datenbank-Betrieb); Zustellung mindestens einmal verlangt idempotente Empfänger; produktspezifische SQL-Mittel mindern die Portabilität, die der Persistenzadapter über Contract-Fixtures sichern muss |
+
+## Konsequenzen
+
+- Positiv: Konformitätstest, Port-Contract-Fixtures und Dual-Runtime-E2E laufen gegen reproduzierbare Produkte; die Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt vom Produkt unabhängig.
+- Positiv: Der Embedded-Betrieb wird nicht berührt; die Kern-Abnahmetests brauchen weder Kafka noch einen Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
+- Negativ: Die Distributed Runtime verlangt zwei betriebene Produkte; ein Release ohne Betriebsadapter-Artefakt entlastet davon ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
+- Negativ: Der Persistenzadapter darf produktspezifische SQL-Mittel nur hinter dem Port nutzen; ein Wechsel des Produkts bleibt ein Adapterwechsel mit neuen Fixtures.
+- Folgepflicht: Je Produkt genau eine Hauptversion mit Langzeit-Support, Image per Digest in der Harness-Konfiguration ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 5); die Lizenzen der Treiber und Clients werden im Lizenz-Gate geprüft ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
+
+## Fitness Function (falls maschinell prüfbar)
+
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+|---|---|---|
+| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kern, IAM-Domänenmodule und Application-Schicht importieren weder einen PostgreSQL-Treiber noch Kafka-Clients; sie stehen nur in `blf-persistence-jdbc` bzw. `blf-messaging-kafka` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| Port-Contract-Tests | Der Persistenzadapter besteht die Fixtures einschließlich Rollback aller Teile und Idempotenz bei Wiederholung gegen PostgreSQL ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
+| Embedded-Smoke | Der Monolith startet und erholt sich nach Crash ohne Kafka ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
+| E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen über Kafka keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
+
+## Re-Evaluierungs-Trigger
+
+Erneut prüfen, wenn
+
+- ein Port-Contract-Fixture ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) für den Persistenzadapter nur mit einem produktspezifischen SQL-Mittel bestehbar ist, das sich nicht hinter dem Port kapseln lässt (Messgröße: ein Fixture);
+- `E2E-005` bei ordnungsgemäß ausgeführtem Lauf eine verlorene oder doppelte fachliche Wirkung meldet, deren Ursache in der Zustellung über Kafka und nicht in einem Empfänger liegt;
+- der Vergleichstest mit einem und zwei Workern ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) gegen die vereinbarten Zielwerte den Outbox-Relay oder die Partitionierung als Engpass ausweist;
+- für die gepinnte Hauptversion eines der beiden Produkte keine Sicherheitskorrekturen mehr erscheinen.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-11-22 | Proposed | — |
+| 2026-11-22 | Verweis auf vereinbarte Zielwerte statt auf eine ausstehende Vereinbarung | — |

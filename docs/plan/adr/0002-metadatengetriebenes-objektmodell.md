@@ -8,7 +8,7 @@
 
 **Bezug:** [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--dynamische-objektmodelle), [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime), [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
 
-**Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish), [`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz), [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot)
+**Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish), [`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz), [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot), [`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder), [`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
 
 ## Kontext
 
@@ -18,7 +18,7 @@
 
 Wir wählen **Versionierte deklarative Schemata mit unveränderlichen veröffentlichten Snapshots**.
 
-Objekttypen, Attribute, Relationen, Kardinalitäten und Validierungsregeln sind Metadaten. Ein Schemaentwurf wird beim Publish geprüft und als unveränderlicher Snapshot mit Versionskennung veröffentlicht ([`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish)). Eine Objektinstanz trägt die Schema-Version, gegen die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz)); eine Schemaänderung erzeugt einen neuen Snapshot und verändert keinen veröffentlichten. Welche Ausdrücke Validierungs- und berechnete Regeln enthalten dürfen, legt [ADR-0003](./0003-deklarative-ausdruckssprache.md) fest.
+Objekttypen, Attribute, Relationen, Kardinalitäten und Validierungsregeln sind Metadaten. Ein Schemaentwurf wird beim Publish geprüft und als unveränderlicher Snapshot mit Versionskennung veröffentlicht ([`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish)). Eine Objektinstanz trägt die Schema-Version, gegen die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz)); eine Schemaänderung erzeugt einen neuen Snapshot und verändert keinen veröffentlichten. Der Lifecycle-Status (`DRAFT`, `PUBLISHED`, `RETIRED`, [`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ist ein vom Snapshot-Inhalt getrennter Eintrag, der nur vorwärts fortgeschrieben wird; der Inhalt bleibt unverändert. Welche Ausdrücke Validierungs- und berechnete Regeln enthalten dürfen, legt [ADR-0003](./0003-deklarative-ausdruckssprache.md) fest.
 
 ## Verglichene Alternativen
 
@@ -34,18 +34,18 @@ Objekttypen, Attribute, Relationen, Kardinalitäten und Validierungsregeln sind 
 - Positiv: Objekttypen ändern sich ohne Anwendungsdeployment; der Snapshot ist lokal verfügbar, sodass kein Schreibzugriff einen Metadata Service aufrufen muss.
 - Positiv: Jede Instanz und jede Auswertung ist auf eine Schema-Version zurückführbar; frühere Versionen bleiben reproduzierbar.
 - Negativ: Mehrere Schema-Versionen koexistieren im Bestand; inkompatible Änderungen verlangen eine Kompatibilitätsprüfung vor der Aktivierung und einen Migrationsplan; ohne ihn wird die Veröffentlichung abgewiesen und der Bestand bleibt unverändert.
-- Negativ: Typfehler in Metadaten zeigen sich beim Publish oder beim Schreiben, nicht beim Kompilieren; der Ausdrucksumfang von Validierungsregeln ist durch die Positivliste aus [ADR-0003](./0003-deklarative-ausdruckssprache.md) begrenzt.
+- Negativ: Typfehler in Metadaten zeigen sich beim Publish oder beim Schreiben (`SCHEMA_VALIDATION_FAILED`, [`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)), nicht beim Kompilieren; der Ausdrucksumfang von Validierungsregeln ist durch die Positivliste aus [ADR-0003](./0003-deklarative-ausdruckssprache.md) begrenzt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E | `E2E-001`: Objekttyp als Metadaten veröffentlichen und Objekt anlegen, ohne Neubau oder Neustart der Host-Anwendung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| Regelpaket-Prüfung | Veröffentlichte Snapshots sind unveränderlich ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
+| E2E | `E2E-001`: Objekttyp als Metadaten veröffentlichen und Objekt anlegen, ohne Änderung von Anwendungscode und ohne neues Deployment ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Regelpaket-Prüfung | Der Inhalt veröffentlichter Snapshots bleibt unverändert (Digest), der Lifecycle-Status wird nur vorwärts fortgeschrieben ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn die Entscheidung über das Mandanten- und Installationsmodell ([Offene Entscheidungen](../../../spec/lastenheft.md#offene-entscheidungen)) festlegt, ob Typdefinitionen und Snapshots global oder je Mandant gelten, und Versionierung oder Unveränderlichkeit dadurch je Mandant statt global verlangt wird.
+Erneut prüfen, wenn ein Host Typdefinitionen und Snapshots je Mandant statt je Installation verlangt ([ADR-0022](./0022-mandanten-und-installationsmodell.md)) und Versionierung oder Unveränderlichkeit dadurch je Mandant statt global verlangt wird.
 
 ## Geschichte
 
@@ -53,3 +53,6 @@ Erneut prüfen, wenn die Entscheidung über das Mandanten- und Installationsmode
 |---|---|---|
 | 2026-10-23 | Proposed | — |
 | 2026-11-21 | Kontext, Alternativen, Konsequenzen und Re-Evaluierungs-Trigger ausgearbeitet | — |
+| 2026-11-21 | `Schärft` um SPEC-008, SPEC-010 und SPEC-038 ergänzt, Lifecycle-Status vom Snapshot-Inhalt getrennt, Fitness Function an die Spezifikation angeglichen | — |
+| 2026-11-21 | `Schärft` ohne ARC-002 (die Object-Komponente mit Outbox schärft ADR-0006) | — |
+| 2026-11-22 | Offen-Aussage zum Mandanten- und Installationsmodell durch Verweis auf ADR-0022 ersetzt | — |
