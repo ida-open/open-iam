@@ -225,7 +225,7 @@ targets:
 # trace (hermetisch, kein git): gelesen nur von --trace, also von make doc-trace und
 # make doc-complete, nicht von make docs-check. requirements fuehrt je Reihe des Lastenhefts
 # einen eigenen Eintrag: das Standardmuster des Pins erkennt in diesem Lastenheft nur die
-# LH-QA-Ueberschriften (gemessen am 2026-11-22: 35 von 84 Kennungen).
+# LH-QA-Ueberschriften.
 # coverage zaehlt die Spezifikation als kuratierte Deckung (Label Spec): eine Anforderung gilt
 # als gedeckt, wenn die Spezifikation sie ausserhalb ihrer Historie nennt. Die Historie bleibt
 # aussen vor, weil eine Zeile dort eine Aenderung protokolliert und keine Umsetzung belegt.

@@ -4,18 +4,21 @@
 # Aufruf: sh tools/harness/line-length-check.sh [datei ...]
 # Ohne Argumente gilt der Pruefbereich spec/*.md, docs/plan/adr/*.md und docs/user/*.md, relativ zum
 # Arbeitsverzeichnis (der Wurzel des Repos). make line-length-check faehrt das Skript im Container
-# (POSIX-sh und BusyBox-awk, netzlos); es setzt nur sh und ein POSIX-awk voraus.
+# (POSIX-sh und BusyBox-awk, netzlos). Grenze: geprueft ist es nur mit dem BusyBox-awk dieses
+# Bildes; ein anderes awk muss Intervall-Ausdruecke ({m,n}) in regulaeren Ausdruecken kennen.
 #
 # Zusage: Exit 0 ohne Befund, Exit 1 mit mindestens einem Befund (je Befund eine Zeile
 # datei:zeile: laenge), Exit 2 bei Bedien- oder Umgebungsfehler: unbekannte Option, nicht lesbare
 # Datei, leerer Pruefbereich, fehlendes Pruefprogramm, fehlgeschlagene Selbstprobe oder ein Lauf,
 # der nicht bis zum Ende kam.
 #
-# Die Zaehlregel und die Ausnahmen stehen im Kopf von line-length-check.awk. Die Schwelle steht
-# hier als Konstante und hat keinen Parameter.
+# Rang-Zeiger: Pruefregel, Ausnahmen und Exit-Codes legt SPEC-286 fest (spec/spezifikation.md,
+# Abschnitt 7, Anm. 2); line-length-check.awk setzt sie um. Die Schwelle steht hier als Konstante
+# und hat keinen Parameter.
 #
-# Kopplung: die Selbstprobe unten haelt die Ausnahmen gegen feste Beispielzeilen. Wer eine Ausnahme
-# in line-length-check.awk aendert, zieht die Probe und ihre Erwartung nach.
+# Kopplung: die Selbstprobe unten haelt Zaehlung und Ausnahmen gegen feste Beispielzeilen, in beide
+# Richtungen: je Ausnahme eine Zeile, die frei bleibt, und eine Randform, die gemeldet wird. Wer
+# line-length-check.awk aendert, zieht die Probe und ihre Erwartung nach.
 set -u
 
 MAX=120
@@ -37,24 +40,46 @@ case "${1-}" in
 -*) fehler "unbekannte Option $1 (Aufruf: line-length-check.sh [datei ...])" ;;
 esac
 
-# Selbstprobe: genau die Zeilen 1 und 12 sind Befunde. Zeile 3 (120 Umlaute, 240 Bytes) prueft
-# die Zaehlung in Zeichen statt Bytes; die uebrigen Zeilen pruefen je eine Ausnahme.
+# Selbstprobe: genau die Zeilen 1, 4, 14, 19, 20, 22, 23 und 25 sind Befunde.
+# Zaehlung: Zeile 3 (120 Umlaute, 240 Bytes) faengt eine Zaehlung in Bytes, Zeile 4 (100 ASCII
+# und 21 Umlaute, 121 Zeichen) eine Zaehlung, die Umlaute zu gering zaehlt.
+# Ausnahmen, frei: ATX- und Setext-Ueberschrift (2, 16 mit 17), Tabelle (5), Zaun (6 bis 8),
+# Ein-Element-Zeilen (9, 10, 13), Link-Referenzdefinition mit Titel (12).
+# Randformen, gemeldet: Prosa neben Code und Link (14), Backticks im Info-String oeffnen keinen
+# Zaun (19 und 20), eine Definition unterbricht keinen Absatz (23), eine Trennlinie nach
+# Leerzeile unterstreicht nichts (25 mit 27).
 lang=$(printf '%130s' '' | tr ' ' 'x')
 umlaute=$(printf '%120s' '' | sed 's/ /ä/g')
-erwartet='1 12 __ENDE__ 2'
+gemischt="$(printf '%100s' '' | tr ' ' 'a')$(printf '%21s' '' | sed 's/ /ä/g')"
+erwartet='1 4 14 19 20 22 23 25 __ENDE__ 8'
 probe=$(printf '%s\n' \
 	"Prosa $lang" \
 	"# Ueberschrift $lang" \
 	"$umlaute" \
+	"$gemischt" \
 	"| Zelle $lang |" \
 	'```mermaid' \
 	"$lang" \
 	'```' \
 	"  ([\`SPEC-001\`](spezifikation.md#$lang))." \
 	"\`Typ { feld: $lang }\`;" \
-	"[marke]: https://example.org/$lang" \
+	'' \
+	"[marke]: https://example.org/$lang \"Titel\"" \
 	"<https://example.org/$lang>" \
-	"Prosa mit \`code\` und [link](ziel) $lang" |
+	"Prosa mit \`code\` und [link](ziel) $lang" \
+	'' \
+	"Setext $lang" \
+	'---' \
+	'' \
+	"\`\`\`a\` ist kein Zaun $lang" \
+	"$lang" \
+	'' \
+	"Absatz $lang" \
+	"[marke]: https://example.org/$lang" \
+	'' \
+	"Trennlinie $lang" \
+	'' \
+	'---' |
 	awk -v max="$MAX" -v probe=1 -f "$PROG")
 [ "$(echo $probe)" = "$erwartet" ] || fehler "Selbstprobe fehlgeschlagen (erwartet: $erwartet, erhalten: $(echo $probe))"
 
