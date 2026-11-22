@@ -222,6 +222,33 @@ targets:
   doc-tables: [harness/README.md, harness/mk/ai-harness-init.md]
   authority: [harness/README.md, harness/mk/ai-harness-init.md]
   authority-disjoint: true
+# trace (hermetisch, kein git): gelesen nur von --trace, also von make doc-trace und
+# make doc-complete, nicht von make docs-check. requirements fuehrt je Reihe des Lastenhefts
+# einen eigenen Eintrag: das Standardmuster des Pins erkennt in diesem Lastenheft nur die
+# LH-QA-Ueberschriften (gemessen am 2026-11-22: 35 von 84 Kennungen).
+# coverage zaehlt die Spezifikation als kuratierte Deckung (Label Spec): eine Anforderung gilt
+# als gedeckt, wenn die Spezifikation sie ausserhalb ihrer Historie nennt. Die Historie bleibt
+# aussen vor, weil eine Zeile dort eine Aenderung protokolliert und keine Umsetzung belegt.
+# exclude-sections nennt den vollen Ueberschriftentext ohne Rauten; aendert sich die Nummer der
+# Historie, ist der Eintrag nachzuziehen (eine Sektion ohne Treffer ist laut Handbuch ein
+# Fehlerbild des Blocks).
+# Grenze: gedeckt heisst genannt, nicht nachgewiesen. Ob der genannte Nachweis die Anforderung
+# traegt, steht in der Rueckverfolgbarkeitstabelle der Spezifikation und faengt nur der Reviewer.
+trace:
+  requirements:
+    - source: spec/lastenheft.md
+      id-pattern: 'LH-FA-\d{2}'
+      format: headings
+    - source: spec/lastenheft.md
+      id-pattern: 'LH-QA-\d{2}'
+      format: headings
+    - source: spec/lastenheft.md
+      id-pattern: 'LH-RB-\d{2}'
+      format: headings
+  coverage:
+    - files: [spec/spezifikation.md]
+      label: Spec
+      exclude-sections: ["18. Historie"]
 # structure (hermetisch, kein git, opt-in): die Zellen der zwei Spalten begrenzen die Prosa
 # der Gate- und Werkzeug-Tabelle; Herkunft und Schwelle stehen im Kopfkommentar oben.
 structure:
