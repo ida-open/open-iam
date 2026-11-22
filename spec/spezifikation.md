@@ -707,7 +707,7 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-259` | `SCHEMA_DIGEST` | SHA-256 (FIPS 180-4) über die kanonische Form; Versionskennung `sha256:` und 64 Hexziffern | Versionskennung eines Snapshots (SPEC-255 Nr. 2) und `persistenceSchemaDigest` (SPEC-256 Nr. 6); Abgleich: SPEC-251 Nr. 9 |
 | `SPEC-260` | `PERSISTENCE_DIALECT` | `postgresql` (Dialektkennung von d-migrate) | Zieldialekt der Ableitung und Migration von `blf-persistence-jdbc` (SPEC-187 Nr. 2, SPEC-254 Nr. 3) |
 | `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der längste daraus abgeleitete Name (`fk_rel_<relationId>_target_id`, 57 Byte) bleibt unter der Grenze von 63 Byte des Dialekts `postgresql` (SPEC-256 Nr. 4); d-migrate prüft die Länge nicht, die Grenze hält diese Festlegung |
-| `SPEC-263` | `PSEUDONYM_COLUMN_MAX_LENGTH` | 128 | Länge der Spalte eines pseudonymisierten Attributs (SPEC-256 Nr. 2); die längste Form `D1.<keyId>.<43 Zeichen>` hat höchstens 111 Zeichen (SPEC-235 Nr. 3, SPEC-236 Nr. 3, SPEC-243) |
+| `SPEC-263` | `PSEUDONYM_COLUMN_MAX_LENGTH` | 128 | Länge der Spalte eines pseudonymisierten Attributs (SPEC-256 Nr. 2) und der Spalte `form` der Formtabelle (SPEC-256 Nr. 10); die längste Form `D1.<keyId>.<43 Zeichen>` hat höchstens 111 Zeichen (SPEC-235 Nr. 3, SPEC-236 Nr. 3, SPEC-243) |
 | `SPEC-264` | `SCHEMA_ALLOW_DESTRUCTIVE` | `false` | Ob die Erzeugung der Skripte destruktive Operationen zulässt (`--allow-destructive` bei `make schema-scripts`, SPEC-257 Nr. 2) und damit ob ein Lauf der Schema-App sie ausführen darf; `true` verlangt beim Lauf zusätzlich die Freigabe eines zweiten Principals (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release und steht im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) |
 | `SPEC-289` | `SCHEMA_ALLOW_ROLLBACK` | `false` | Ob ein Release, dessen Typmodule den Stand eines früheren Release ergeben, als Rücknahme gilt (SPEC-257 Nr. 7, SPEC-271 Nr. 4): Nur mit `true` erzeugt `make schema-scripts` die Differenz zum früheren Stand und trägt `rollbackTo` in das Manifest ein; mit `false` endet Stufe 2 mit `SCHEMA_INCOMPATIBLE` (`FAIL`), und ohne `rollbackTo` weist der Lauf der Schema-App den früheren Stand mit `SCHEMA_INCOMPATIBLE` ab; `rollback` braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release, und `rollbackTo` im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) weist ihn aus |
 | `SPEC-265` | `SCHEMA_MIGRATION_BATCH_SIZE` | 500 | Höchstzahl der Objekte je Transaktion eines `SchemaMigrationRun` (SPEC-255 Nr. 4) |
@@ -847,7 +847,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | Code | Bezug | Auslöser | Verhalten |
 |---|---|---|---|
 | `OBJECT_NOT_FOUND` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Lesen, Ändern oder Löschen einer Kennung, die nicht vorhanden ist, durch einen Principal mit Leseberechtigung für den Typ (SPEC-126, Existenzaussagen) | Keine Mutation |
-| `EVALUATION_ERROR` | [LH-QA-14](lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | Fehler der Auswertung innerhalb der Grenzen, etwa Division durch null oder ein Typfehler zur Laufzeit (SPEC-186 Nr. 3) | Auswertung abgebrochen, keine Mutation, kein Outbox-Effekt |
+| `EVALUATION_ERROR` | [LH-QA-14](lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | Fehler der Auswertung innerhalb der Grenzen, etwa Division durch null oder ein Typfehler zur Laufzeit (SPEC-186 Nr. 3), auch der Vergleich zweier stabiler Pseudonyme ohne gemeinsamen lesbaren Schlüssel (SPEC-238 Nr. 1) | Auswertung abgebrochen, keine Mutation, kein Outbox-Effekt |
 | `UNSUPPORTED_CONTRACT_VERSION` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | Unbekannte oder nicht unterstützte Vertragsversion | Keine Mutation |
 | `PROCESS_DEFINITION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Unbekannter Step-Typ oder nicht erlaubte Aktion (SPEC-121) | Veröffentlichung verweigert, Fehlerpfad der Definition |
 | `CONNECTOR_PERMANENT_FAILURE` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Dauerhafter Fehler einer der Klassen nach SPEC-139: ungültige Zugangsdaten, fehlende Rechte, Validierungs- oder Schemaverstoß, fehlende Definition im Ziel, Verstoß gegen Rechtegrenze, Geltungsbereich oder Abbildung, fehlende Transportabsicherung (Keycloak: SPEC-135); ein mehrdeutiger Treffer gehört nicht dazu, er ist Quarantäne mit `MATCH_AMBIGUOUS`; der Ursachencode steht im Auftrag (SPEC-139), und der Fehlercode gilt auch für Verstöße, die vor dem Aufruf erkannt werden | Keine automatische Wiederholung; der Auftrag geht nach `QUARANTINED` und verlässt den Zustand nur durch eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen, SPEC-119 Nr. 3) |
@@ -876,7 +876,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `SCHEMA_CHANGE_NOT_APPROVED` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Änderung von `pseudonymization` ohne gültige Freigabe durch einen zweiten, berechtigten Principal im Lauf der Schema-App (SPEC-255 Nr. 6, SPEC-269 Nr. 8, SPEC-241 Nr. 2) | Lauf der Schema-App abgewiesen, nichts veröffentlicht, der zuletzt aktive Snapshot bleibt aktiv, Bestand unverändert; der Versuch wird als Ablehnung auditiert; ein Start mit den geänderten Typen endet mit `SCHEMA_VERSION_MISMATCH` (SPEC-255 Nr. 7) |
 | `TYPE_REGISTRATION_INVALID` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Typdeklaration ungültig: nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, für den Datentyp nicht zulässige Ergänzung (SPEC-254 Nr. 1), doppelte oder ungültige Kennung (SPEC-253 Nr. 2), `@Pseudonymized` an einem Attribut, das nicht vom Datentyp Text ist, und an jedem berechneten Attribut (SPEC-235 Nr. 1) | Registrierung als Ganzes abgewiesen, Feldpfad ohne Wert, kein Snapshot; im Lauf der Schema-App und in `make schema-check` Abbruch ohne Veröffentlichung, beim Start Bootstrap-Fehler der Prüfung (fail-closed), ohne Veröffentlichung |
 | `SCHEMA_INCOMPATIBLE` | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Inkompatible Änderung eines Typs ohne passende Migrationsstrategie, auch ein unzulässiger Wechsel von `pseudonymization` (SPEC-241 Nr. 1), oder ein Stand, der früher ist als der aktive, ohne zugelassene Rücknahme (SPEC-255 Nr. 3, Nr. 4, Nr. 7, SPEC-289), im Lauf der Schema-App und in Stufe 2 (SPEC-257 Nr. 2); beim Nachladen als Ursache von `SCHEMA_RELOAD_FAILED` | Registrierung abgewiesen mit Anzahl und betroffenen Typen, aktiver Snapshot und Bestand unverändert, Abbruch des Laufs der Schema-App ohne Änderung der Datenbank und ohne Veröffentlichung; beim Start meldet die Prüfung `SCHEMA_VERSION_MISMATCH` (SPEC-255 Nr. 7) |
-| `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist in der Installation bereits vergeben (SPEC-253 Nr. 6) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein Ereignis |
+| `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist in der Installation bereits vergeben (SPEC-253 Nr. 6), bei einem stabil pseudonymisierten Attribut auch unter einem früheren, noch lesbaren Schlüssel (SPEC-235 Nr. 7) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein Ereignis |
 | `OPERATION_UNKNOWN` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Anfrage an eine Operation, die die Schnittstelle nicht kennt, etwa eine Operation zum Schreiben von Typen (SPEC-019) | Abgewiesen ohne Wirkung; der REST-Adapter antwortet mit 404 (SPEC-129) |
 | `SCHEMA_VERSION_MISMATCH` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Das Versionszeichen des Persistenzschemas fehlt oder weicht vom abgeleiteten ab (SPEC-257 Nr. 5), beim Start entspricht eine abgeleitete Snapshot-`version` nicht der aktiven (SPEC-255 Nr. 7), oder die Strukturprüfung der Schema-App bzw. der Vergleich des Schemas mit der Datenbank ergibt einen Unterschied (SPEC-257 Nr. 4) | Bootstrap-Fehler ohne Schreibzugriff und ohne DDL; beim Vergleich Befund `FAIL` |
 | `SCHEMA_MIGRATION_BLOCKED` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | Die Schema-App blockiert die Migration: eine destruktive Operation ohne gültige Freigabe (SPEC-269 Nr. 5 und Nr. 8), eine Abweichung der Prüfsumme eines angewendeten Skripts oder des Verlaufs des Runners (SPEC-257 Nr. 4), `contract` vor `COMPLETED` (SPEC-271 Nr. 2) oder ein Skript scheitert bei der Ausführung (SPEC-257 Nr. 4) | Migration nicht bzw. nicht vollständig ausgeführt; der Befund nennt den Stand des Verlaufs des Runners; Befund `FAIL` |
@@ -1821,7 +1821,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-147](#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-206](#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `CLOUD-E2E` (SPEC-153), `make cloud-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | CLOUD-E2E (SPEC-153) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) je ausgeliefertem Ziel → `connectorDelivery`, `operationCoverage` |
 | [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-149](#spec-149--jdbc-fehlerklassen) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | JDBC-E2E (SPEC-154) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem JDBC-Connector → `connectorDelivery` |
 | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-229](#3-defaults-und-konstanten) bis [SPEC-233](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `LC-E2E` mit LC-E2E-001 bis LC-E2E-014 (SPEC-234), `make lifecycle-e2e-embedded` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057) | LC-E2E-001 bis LC-E2E-014 (SPEC-234) → `lifecycleCoverage` |
-| [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel), [SPEC-252](#6-externe-verträge), [SPEC-287](#6-externe-verträge), [SPEC-288](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25 (SPEC-057), `make pseudonymization-e2e-embedded` (SPEC-242) | PSEUDO-E2E-001 bis PSEUDO-E2E-014 (SPEC-242) → `pseudonymizationCoverage` |
+| [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-252](#6-externe-verträge), [SPEC-287](#6-externe-verträge), [SPEC-288](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25 (SPEC-057), `make pseudonymization-e2e-embedded` (SPEC-242) | PSEUDO-E2E-001 bis PSEUDO-E2E-015 (SPEC-242) → `pseudonymizationCoverage` |
 | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-281](#spec-281--port-schemamigrationrunner-und-vertragsprüfung), [SPEC-282](#spec-282--referenzbestückung-der-schema-werkzeugkette), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-272](#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze), [SPEC-278](#3-defaults-und-konstanten), [SPEC-264](#3-defaults-und-konstanten) | `SCHEMA-E2E` (SPEC-258), `make schema-check` (SPEC-266), SEC-26 (SPEC-057), `make schema-e2e-embedded` (SPEC-258), SCHEMA-E2E-026 für den Plan (SPEC-258, SPEC-269 Nr. 2), `make contract-test` (SPEC-281 Nr. 3) | SCHEMA-E2E-002, SCHEMA-E2E-003, SCHEMA-E2E-005, SCHEMA-E2E-006, SCHEMA-E2E-010 bis SCHEMA-E2E-012, SCHEMA-E2E-017, SCHEMA-E2E-023 bis SCHEMA-E2E-026 (SPEC-258) → `schemaCoverage` |
 | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | [LH-FA-35.a](#lh-fa-35a--schema-ohne-neustart-der-anwendung-veröffentlichen), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-270](#spec-270--veröffentlichung-und-nachladen-ohne-neustart), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-281](#spec-281--port-schemamigrationrunner-und-vertragsprüfung), [SPEC-255](#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-273](#3-defaults-und-konstanten), [SPEC-202](#spec-202--rollen-und-freigaben), [SPEC-272](#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze) | `SCHEMA-E2E` (SPEC-258), SEC-28 (SPEC-057), `make schema-e2e-embedded` (SPEC-258), Kubernetes-Deployment-Smoke in `make e2e-distributed` (SPEC-088) | SCHEMA-E2E-013 bis SCHEMA-E2E-020 (SPEC-258): Veröffentlichung, laufende Auswertung, Nachladen, Reihenfolge, Wiederholung, Berechtigung, Expand und Contract, Typerweiterung → `schemaCoverage` |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085) | — |
@@ -4350,21 +4350,22 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    wird als Klartext pseudonymisiert; eine Form als Eingabe gibt es nur im Migrationslauf (SPEC-241).
 4. **Reihenfolge einer Mutation:** Berechtigung (SPEC-126), erwartete Version, Schema-Validierung am Klartext (Datentyp,
    Pflichtangabe, Wertebereich einschließlich der Grenzwerte, Kardinalität; Fehler mit `SCHEMA_VALIDATION_FAILED` und
-   Attributpfad ohne Wert), Pseudonymisierung (SPEC-237), Eindeutigkeit über die Form (SPEC-253 Nr. 6), danach die
-   synchronen Regeln und Invarianten der Engine auf dem Zustand mit den Pseudonymen (SPEC-238), schließlich der atomare
-   Commit von Objekt, Tresoreintrag, Audit, Outbox und Aufträgen (SPEC-026). Eine Invariante, die den Klartext prüfen
-   müsste, ist als Wertebereich des Attributs zu formulieren. Ist die Pseudonymisierung nicht möglich, scheitert die
-   Mutation mit `PSEUDONYMIZATION_UNAVAILABLE` (fail-closed): kein Klartext-Fallback, kein Teilzustand, kein Ereignis,
-   und das Log nennt weder Wert noch Pseudonym (SPEC-128).
+   Attributpfad ohne Wert), Pseudonymisierung (SPEC-237) samt Gleichheitsformen (Nr. 7), Eindeutigkeit (SPEC-253
+   Nr. 6), danach die synchronen Regeln und Invarianten der Engine auf dem Zustand mit den Pseudonymen (SPEC-238),
+   schließlich der atomare Commit von Objekt, Gleichheitsformen, Tresoreintrag, Audit, Outbox und Aufträgen (SPEC-026).
+   Eine Invariante, die den Klartext prüfen müsste, ist als Wertebereich des Attributs zu formulieren. Ist die
+   Pseudonymisierung nicht möglich, scheitert die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE` (fail-closed): kein
+   Klartext-Fallback, kein Teilzustand, kein Ereignis, und das Log nennt weder Wert noch Pseudonym (SPEC-128).
 5. **Wirkungsbereich:** Der Klartext erscheint nur (a) im Speicher des Aufrufs, bis er pseudonymisiert ist, (b) im
    Speicher einer Rückführung bis zur Ausgabe an den berechtigten Aufrufer bzw. bis zum Ende des Versuchs eines Auftrags
    (SPEC-239) und (c) bei `TOKENIZED` im gesiegelten Tresoreintrag (SPEC-236). Nur die Form tragen: der Objektzustand
-   und jede Version der Versionshistorie, die Payloads der Outbox-Ereignisse (SPEC-003, SPEC-020), die persistierten
-   Provisionierungsaufträge (SPEC-119 Nr. 3), jeder Export und jedes Replay. Als Export gilt jede Ausgabe eines
-   Objektzustands außerhalb des berechtigten Lesepfads (SPEC-126), etwa der kanonische Zustand der Konformitäts- und
-   E2E-Läufe (SPEC-028, SPEC-089), Berichte und Sicherungen der Persistenz; eine Export-Funktion für Anwender gibt es
-   nicht. Testdaten sind synthetisch und werden im Lauf pseudonymisiert (SPEC-052); Ergebnisse, Berichte und Replays
-   tragen nur Formen. Audit-Ereignisse, Logs, Spans, Metriken, Decision Traces (auch die Erklärung einer Entscheidung,
+   samt Gleichheitsformen (Nr. 7) und jede Version der Versionshistorie, die Payloads der Outbox-Ereignisse (SPEC-003,
+   SPEC-020), die persistierten Provisionierungsaufträge (SPEC-119 Nr. 3), jeder Export und jedes Replay. Als Export
+   gilt jede Ausgabe eines Objektzustands außerhalb des berechtigten Lesepfads (SPEC-126), etwa der kanonische Zustand
+   der Konformitäts- und E2E-Läufe (SPEC-028, SPEC-089), Berichte und Sicherungen der Persistenz; eine Export-Funktion
+   für Anwender gibt es nicht. Testdaten sind synthetisch und werden im Lauf pseudonymisiert (SPEC-052); Ergebnisse,
+   Berichte und Replays tragen nur Formen. Audit-Ereignisse, Logs, Spans, Metriken, Decision Traces (auch die Erklärung
+   einer Entscheidung,
    [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) und
    Fehlerantworten tragen den Wert eines pseudonymisierten Attributs weder als Klartext noch als Form (SPEC-123,
    SPEC-128, SPEC-029, SPEC-131).
@@ -4372,12 +4373,32 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    unverändert (sie sind je Schlüssel in jeder Runtime gleich); `TOKENIZED`-Formen ersetzt er je Attributkontext durch
    Platzhalter in der Reihenfolge ihres ersten Auftretens im sortierten Zustand, sodass gleiche Formen gleiche
    Platzhalter erhalten und die Gleichheitsstruktur erhalten bleibt, der Zufallswert nicht verglichen wird.
+7. **Gleichheitsformen eines stabilen Attributs:** Zu jedem Wert eines `DETERMINISTIC`-Attributs speichert das
+   Framework neben der Form im Objektzustand (Nr. 3, gebildet unter dem aktiven Schlüssel) die Gleichheitsformen: die
+   Form desselben Klartexts unter jedem lesbaren `MAC`-Schlüssel (SPEC-236 Nr. 3), gebildet mit `equalityForms` und in
+   der Transaktion der Mutation gespeichert (SPEC-256 Nr. 10). Die Form im Objektzustand ist stets eine von ihnen.
+   - a) Eine Mutation, die den Wert setzt, ersetzt die Gleichheitsformen des Objekts für dieses Attribut, eine Mutation,
+     die ihn entfernt, entfernt sie; eine Mutation, die das Attribut nicht nennt, hat den Klartext nicht und lässt sie
+     unverändert.
+   - b) Die Gleichheitsauswahl (SPEC-238 Nr. 3), der Vergleich `eq` bzw. `ne` in Regeln (SPEC-238 Nr. 1) und die
+     Eindeutigkeit (SPEC-253 Nr. 6) prüfen gegen die Gleichheitsformen, nicht gegen die Form im Objektzustand.
+   - c) Formen unter einem neuen Schlüssel entstehen nur, wo der Klartext vorliegt: in einer Mutation, die den Wert
+     setzt, und in den Läufen `MIGRATE_TO_PSEUDONYM` und `TOKENIZED_TO_STABLE` (SPEC-241 Nr. 3), die je Gruppe unter
+     den dann lesbaren Schlüsseln bilden. Einen Lauf, der einem Bestandsobjekt ohne Klartext Formen ergänzt, gibt es
+     nicht: Ein Bestandsobjekt trägt bis zu einer solchen Mutation nur die Gleichheitsformen der früheren Schlüssel,
+     bleibt über sie gültig und auffindbar und nimmt an der Eindeutigkeit teil, solange einer dieser Schlüssel lesbar
+     ist ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c)).
+   - d) Mit der Vernichtung eines Schlüssels entfallen seine Gleichheitsformen (SPEC-240 Nr. 3). Ein Objekt ohne
+     Gleichheitsform unter einem lesbaren Schlüssel findet die Auswahl nicht mehr, und es nimmt an der Eindeutigkeit
+     nicht mehr teil: Ein weiteres Objekt mit seinem Klartext wird danach angenommen.
 
 ### SPEC-236 — Pseudonymizer, Schlüsselbestand und Tresor
 1. **Ports:**
    `Pseudonymizer { pseudonymize(context, method, clear): PseudonymizedValue, equalityForms(context, method, clear): List<PseudonymizedValue>, reidentify(context, value): ClearValue, release(context, values) }`;
    `pseudonymize` und `release` laufen in der `UnitOfWork` des Aufrufers (SPEC-026), sodass ein Tresoreintrag atomar mit
-   der Mutation entsteht und bei Rollback verschwindet.
+   der Mutation entsteht und bei Rollback verschwindet. Bei `DETERMINISTIC` bildet die Mutation mit `equalityForms`
+   zugleich die Gleichheitsformen des Werts (SPEC-235 Nr. 7), aus demselben Schlüsselbestand wie die Form von
+   `pseudonymize`.
    `PseudonymKeyProvider { activeKeyId(purpose), keyState(keyId), mac(keyId, input), seal(keyId, plaintext, aad), open(keyId, sealed, aad), randomBytes(n) }`
    ist der Port, über den das Framework die Schlüssel bezieht: Schlüsselmaterial verlässt die Verwahrung hinter dem Port
    nicht, das Framework ruft nur diese Operationen auf; wie die Schlüssel verwahrt sind, legt das Framework nicht fest.
@@ -4398,7 +4419,8 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    `PseudonymKeyState { keyId, purpose, validFrom, retiredAt?, revokedAt?, compromisedFrom?, destroyedAt? }`; `keyId`
    ist ein Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen. Je Zweck ist genau ein Schlüssel aktiv (`activeKeyId`)
    und bildet neue Pseudonyme und Siegelungen. Ein Schlüssel mit `retiredAt` bildet nichts Neues, bleibt aber lesbar:
-   Seine Pseudonyme und Siegelungen gelten weiter, und `equalityForms` bildet je lesbarem `MAC`-Schlüssel eine Form. Ein
+   Seine Pseudonyme und Siegelungen gelten weiter. Lesbar sind der aktive und die ruhenden Schlüssel; `equalityForms`
+   bildet je lesbarem `MAC`-Schlüssel eine Form. Ein
    Schlüssel mit `revokedAt` oder `compromisedFrom` darf nur noch der Migrationslauf (SPEC-241 Nr. 3) öffnen. Ein
    Schlüssel mit `destroyedAt` ist nicht mehr nutzbar (SPEC-240 Nr. 3). Mehrere Schlüssel gelten nebeneinander; ein
    Schlüssel, unter dem Pseudonyme oder Siegelungen vorliegen, ist nutzbar, solange er über den Port verfügbar ist
@@ -4427,7 +4449,7 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    dem aktiven `MAC`-Schlüssel; die Form ist `D1.<keyId>.<base64url(mac)>` ohne Auffüllzeichen. Derselbe Klartext,
    Kontext und Schlüssel ergibt dieselbe Form; ohne den Schlüssel ist weder der Klartext ermittelbar noch eine Form für
    einen Kandidatenwert berechenbar. Rückführbar ist die Form nicht (`REIDENTIFICATION_NOT_POSSIBLE`). `equalityForms`
-   liefert je lesbarem `MAC`-Schlüssel die Form des Suchwerts.
+   liefert je lesbarem `MAC`-Schlüssel die Form des Werts; gespeichert sind das die Gleichheitsformen (SPEC-235 Nr. 7).
 4. **`TOKENIZED`:** `lookupMac = HMAC-SHA-256(key, eingabe(label = L))` mit dem aktiven `MAC`-Schlüssel. Existiert im
    Tresor ein Eintrag zu `(context, lookupKeyId, lookupMac)` für einen lesbaren `MAC`-Schlüssel, wird sein Token
    wiederverwendet (`addRef`); sonst entsteht ein Token aus `PSEUDONYM_TOKEN_BITS` (SPEC-245) Zufallsbits aus
@@ -4451,19 +4473,24 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    `exists`, `isNull` und als Vergleich `eq` bzw. `ne` mit einem Wert desselben Attributs (gleicher `AttributeContext`)
    zulässig; jede andere Verwendung (jede Ausdrucksfunktion, jeder andere Operator, der Vergleich mit einem
    Text-Literal, die Eingabe eines berechneten Attributs, die Ausgabe in `DECIDE` oder `REQUEST_ACTION`) wird bei der
-   Veröffentlichung mit `RULE_PACKAGE_REJECTED` und dem Ausdruckspfad abgewiesen (SPEC-186). Der Vergleich zweier
-   `DETERMINISTIC`-Formen mit verschiedener `keyId` ist nicht entscheidbar und ein Auswertungsfehler `EVALUATION_ERROR`
-   ohne Mutation. Die Positivliste der Ausdrucksfunktionen wird dadurch nicht erweitert (SPEC-186 Nr. 5).
+   Veröffentlichung mit `RULE_PACKAGE_REJECTED` und dem Ausdruckspfad abgewiesen (SPEC-186). Zwei `DETERMINISTIC`-Werte
+   vergleicht die Engine über ihre Gleichheitsformen (SPEC-235 Nr. 7): gleich, wenn sie unter einem lesbaren Schlüssel
+   dieselbe Form tragen, ungleich, wenn sie unter einem gemeinsamen lesbaren Schlüssel verschiedene tragen; ohne
+   gemeinsamen lesbaren Schlüssel (nach der Vernichtung eines Schlüssels) ist der Vergleich nicht entscheidbar und ein
+   Auswertungsfehler `EVALUATION_ERROR` ohne Mutation. Die Positivliste der Ausdrucksfunktionen wird dadurch nicht
+   erweitert (SPEC-186 Nr. 5).
 2. **Abfragen:** Eine Auswahl von Objekten nach dem Wert eines pseudonymisierten Attributs ist nur als
-   Gleichheit zulässig, mit den Formen aus `equalityForms` (SPEC-236 Nr. 1); Bereichs-, Teiltext-, Muster-, `LIKE`- und
-   Sortier-Operationen auf der Form werden mit `PSEUDONYM_QUERY_UNSUPPORTED` abgewiesen. Ein Persistenzadapter indiziert
-   nur die Form, keinen Klartext, und bietet für sie keine Ordnung an.
+   Gleichheit zulässig, mit den Formen aus `equalityForms` (SPEC-236 Nr. 1), bei `DETERMINISTIC` gesucht in den
+   Gleichheitsformen (SPEC-235 Nr. 7), bei `TOKENIZED` in der Spalte des Attributs; Bereichs-, Teiltext-, Muster-,
+   `LIKE`- und Sortier-Operationen auf der Form werden mit `PSEUDONYM_QUERY_UNSUPPORTED` abgewiesen. Ein
+   Persistenzadapter indiziert nur die Form, keinen Klartext, und bietet für sie keine Ordnung an.
 3. **Gleichheitsauswahl:** Die Auswahl nach einem Attributwert ist die Operation
    `findByAttribute(typeId, attributeId, value, cursor?, limit?)` des Driving Ports (SPEC-033) bzw. `GET /v1/objects`
    (SPEC-287); sie liefert Kennung und `version` der Objekte des Typs, deren Attribut gleich `value` ist.
    - a) Bei einem pseudonymisierten Attribut ist `value` Klartext; die Auswahl sucht mit den Formen aus `equalityForms`
-     über alle lesbaren Schlüssel, legt keinen Tresoreintrag an, und weder Klartext noch Form erscheinen in Antwort,
-     Log oder Trace.
+     über alle lesbaren Schlüssel nach Nr. 2, findet damit bei `DETERMINISTIC` auch die Objekte, die nur Formen unter
+     einem früheren lesbaren Schlüssel tragen, legt keinen Tresoreintrag an, und weder Klartext noch Form erscheinen in
+     Antwort, Log oder Trace.
    - b) Die Operation kennt nur die Gleichheit. Eine Anfrage, die einen Bereich, einen Teiltext, ein Muster oder eine
      Sortierung verlangt (Parameter `from`, `to`, `prefix`, `contains`, `pattern` oder `sort`), wird für ein
      pseudonymisiertes Attribut mit `PSEUDONYM_QUERY_UNSUPPORTED` und für jedes andere Attribut mit
@@ -4522,17 +4549,22 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
 ### SPEC-240 — Löschen, Vernichten und Restore
 1. **Löschen eines Objekts:** Das Löschen nach SPEC-125 ruft in derselben Transaktion `release` für jedes Token jeder
    Version des Objekts auf (`refCount` sinkt je gespeicherter Version um 1); bei `refCount` 0 wird der Tresoreintrag
-   entfernt, ein Token, das ein anderes Objekt trägt, bleibt bestehen. Die Löschung entfernt außerdem die nicht
-   abgeschlossenen Ereignisse und Aufträge mit der Form (SPEC-125). Der Payload-Scanner findet danach den Klartext weder
+   entfernt, ein Token, das ein anderes Objekt trägt, bleibt bestehen. Die Löschung entfernt außerdem die
+   Gleichheitsformen des Objekts (SPEC-235 Nr. 7) und die nicht abgeschlossenen Ereignisse und Aufträge mit der Form
+   (SPEC-125). Der Payload-Scanner findet danach den Klartext weder
    im Objektspeicher noch im Tresor.
 2. **Löschprotokoll und Restore:** Das Löschprotokoll (SPEC-125) enthält keine Werte und keine Formen. Nach einem
    Restore und vor der Annahme von Schreibzugriffen (SPEC-222 Nr. 5) wird jede Löschung erneut angewendet,
    einschließlich der Freigabe der Tresoreinträge; ein Tresoreintrag, dessen Schlüssel inzwischen vernichtet ist, bleibt
-   unlesbar und wird mit seinem Objekt entfernt.
-3. **Vernichtung eines Schlüssels:** Wird ein Schlüssel vernichtet, endet jede Nutzung: `equalityForms` bildet
-   keine Form mehr für ihn, `reidentify` ist für Einträge unter `sealKeyId` `REIDENTIFICATION_NOT_POSSIBLE`, und die
+   unlesbar und wird mit seinem Objekt entfernt. Tragen die wiederhergestellten Gleichheitsformen einen Schlüssel, der
+   inzwischen vernichtet ist, legt das Framework für ihn in demselben Schritt den Lauf `PURGE_KEY_FORMS` erneut an
+   (Nr. 3).
+3. **Vernichtung eines Schlüssels:** Wird ein Schlüssel vernichtet, endet jede Nutzung: `equalityForms` bildet keine
+   Form mehr für ihn, `reidentify` ist für Einträge unter `sealKeyId` `REIDENTIFICATION_NOT_POSSIBLE`, und die
    `DETERMINISTIC`-Formen unter dem Schlüssel sind nicht mehr bestätigbar, auch nicht für einen bekannten
-   Kandidatenwert. Die Vernichtung wirkt auf alle Pseudonyme des Schlüssels, nicht auf eine Person; die Löschung einer
+   Kandidatenwert. Die Gleichheitsformen unter einem vernichteten `MAC`-Schlüssel entfallen: Auswahl, Regeln und
+   Eindeutigkeit nutzen sie ab der Vernichtung nicht mehr (SPEC-235 Nr. 7), und der Lauf `PURGE_KEY_FORMS` (SPEC-241 Nr.
+   3) entfernt sie. Die Vernichtung wirkt auf alle Pseudonyme des Schlüssels, nicht auf eine Person; die Löschung einer
    Person bleibt das Löschen ihres Objekts (Nr. 1). Ob die Wirkung eine Anonymisierung im Sinn des Datenschutzrechts
    ist, ordnet der Datenschutzbeauftragte des Auftraggebers ein
    ([LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)). Vor der Vernichtung eines `MAC`- oder
@@ -4566,10 +4598,12 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    `PSEUDONYMIZATION_RUN` erfasst.
 3. **Lauf:**
    `PseudonymizationRun { runId, kind, typeId, attributeId, fromMethod, toMethod, status, processed, total, cursor, startedAt }`
-   mit `kind` `MIGRATE_TO_PSEUDONYM` (`NONE → …`), `TOKENIZED_TO_STABLE` und `REKEY_VAULT` (Wechsel der Tresorschlüssel)
-   und `status` `PENDING`, `RUNNING`, `COMPLETED`, `QUARANTINED`.
+   mit `kind` `MIGRATE_TO_PSEUDONYM` (`NONE → …`), `TOKENIZED_TO_STABLE`, `REKEY_VAULT` (Wechsel der Tresorschlüssel)
+   und `PURGE_KEY_FORMS` (Entfernen der Gleichheitsformen eines vernichteten `MAC`-Schlüssels, je
+   `DETERMINISTIC`-Attribut ein Lauf) und `status` `PENDING`, `RUNNING`, `COMPLETED`, `QUARANTINED`.
    - a) Der Lauf entsteht in der Transaktion der Veröffentlichung (bzw. bei der Meldung eines Schlüsselwechsels über den
-     Port `PseudonymKeyProvider`, `REKEY_VAULT`) und verarbeitet Objekte aufsteigend nach Kennung in Gruppen von
+     Port `PseudonymKeyProvider`, `REKEY_VAULT`, und bei der Meldung `DESTROYED` eines `MAC`-Schlüssels,
+     `PURGE_KEY_FORMS`) und verarbeitet Objekte aufsteigend nach Kennung in Gruppen von
      `PSEUDONYM_REKEY_BATCH_SIZE` (SPEC-248), je Gruppe in einer Transaktion; Wiederholung, Lease, Fencing und
      Wiederaufnahme aus der Quarantäne wie bei den Recalculation-Aufträgen (SPEC-213, SPEC-004).
    - b) Er ersetzt in jeder Version eines Objekts und in nicht abgeschlossenen Ereignissen und Aufträgen den Klartext
@@ -4581,19 +4615,24 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      Rückführung des Attributs endet mit `REIDENTIFICATION_NOT_POSSIBLE` (SPEC-239 Nr. 4); `REKEY_VAULT` öffnet jeden
      Eintrag mit dem alten und siegelt ihn mit dem aktiven `VAULT`-Schlüssel neu und berechnet den Suchschlüssel mit dem
      aktiven `MAC`-Schlüssel, ohne den Objektzustand zu berühren; er darf den Schlüssel öffnen, der `revokedAt` oder
-     `compromisedFrom` trägt (SPEC-236 Nr. 3).
+     `compromisedFrom` trägt (SPEC-236 Nr. 3). `MIGRATE_TO_PSEUDONYM` nach `DETERMINISTIC` und `TOKENIZED_TO_STABLE`
+     haben den Klartext und speichern je Objekt die Gleichheitsformen unter den bei der Gruppe lesbaren Schlüsseln
+     (SPEC-235 Nr. 7); `PURGE_KEY_FORMS` löscht die Gleichheitsformen des vernichteten Schlüssels und berührt weder den
+     Objektzustand noch eine Form unter einem anderen Schlüssel.
    - d) Ein Lauf ist idempotent; sein Fortschritt (`processed`, `total`) ist abfragbar (SPEC-252), und er wird als
      `PSEUDONYMIZATION_RUN` am Anfang und am Ende erfasst (Anzahl, keine Werte).
    - e) Bis zum Abschluss von `MIGRATE_TO_PSEUDONYM` kann ein Bestandsobjekt den Klartext tragen; mit `COMPLETED` trägt
      kein Objekt, keine Version, kein Ereignis und kein Auftrag mehr Klartext (Prüfung: `PSEUDO-E2E-010`).
 4. **Wechsel des Schlüssels:** Wird über den Port ein neuer `MAC`-Schlüssel eingeführt, bildet das Framework ab der
-   Aktivierung neue `DETERMINISTIC`-Formen unter der neuen `keyId`. Bestehende `DETERMINISTIC`-Formen bleiben unter
-   ihrer `keyId` gültig und über `equalityForms` auffindbar, solange der Schlüssel über den Port verfügbar ist; eine
-   Form lässt sich ohne den Klartext nicht in einen anderen Schlüssel überführen, ein Lauf dafür gibt es nicht. Wer sie
-   neu bilden will, liefert den Klartext über eine normale Mutation (SPEC-235 Nr. 4). Bei `TOKENIZED` bleiben die Formen
-   unverändert; der Lauf `REKEY_VAULT` stellt Suchschlüssel und Siegelung um, und bis zum Abschluss sind der alte und
-   der neue Schlüssel lesbar (`equalityForms` und `reidentify` liefern vor, während und nach dem Lauf dieselben
-   Ergebnisse). Erst nach `COMPLETED` darf der alte Schlüssel vernichtet werden (SPEC-240 Nr. 3).
+   Aktivierung in jeder Mutation, die den Wert setzt, die Form im Objektzustand unter der neuen `keyId` und speichert
+   die Gleichheitsformen unter ihr und unter jedem weiterhin lesbaren früheren Schlüssel (SPEC-235 Nr. 7). Bestehende
+   `DETERMINISTIC`-Formen bleiben unter ihrer `keyId` gültig, und ihre Objekte bleiben über die Gleichheitsformen
+   auffindbar und Teil der Eindeutigkeit, solange der Schlüssel lesbar ist; eine Form lässt sich ohne den Klartext nicht
+   in einen anderen Schlüssel überführen, einen Lauf dafür gibt es nicht. Wer sie neu bilden will, liefert den Klartext
+   über eine normale Mutation (SPEC-235 Nr. 4), die beide ersetzt. Bei `TOKENIZED` bleiben die Formen unverändert; der
+   Lauf `REKEY_VAULT` stellt Suchschlüssel und Siegelung um, und bis zum Abschluss sind der alte und der neue Schlüssel
+   lesbar (`equalityForms` und `reidentify` liefern vor, während und nach dem Lauf dieselben Ergebnisse). Erst nach
+   `COMPLETED` darf der alte Schlüssel vernichtet werden (SPEC-240 Nr. 3).
 
 ### SPEC-242 — Pseudonymisierungs-E2E: Szenarien und Gates
 Technische Ausführung von [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e). Die Szenarien
@@ -4611,7 +4650,7 @@ Metriken, Berichten und Fehlerantworten.
 | PSEUDO-E2E-002 | Rückführbar: Attribut `TOKENIZED`; O1 und O2 mit gleichem Klartext; O3 mit anderem | O1 und O2 tragen dieselbe `T1`-Form (ein Tresoreintrag, `refCount` 2), O3 eine andere; der Tresor trägt nur Chiffrat; der Canary steht nirgends im Klartext; die Gleichheitsstruktur ist in beiden Runtimes gleich (SPEC-235 Nr. 6) |
 | PSEUDO-E2E-003 | Validierung vor der Pseudonymisierung: Wertebereich Textlänge 1 bis 64 mit 1, 64, 0 und 65 Zeichen; fehlende Pflichtangabe | 1 und 64 gelingen; 0, 65 und fehlend `SCHEMA_VALIDATION_FAILED` mit Attributpfad ohne Wert; kein Tresoreintrag, keine Instanz, kein Ereignis |
 | PSEUDO-E2E-004 | Gleichheitsauswahl über den Driving Port und `GET /v1/objects` (SPEC-238 Nr. 3, SPEC-287): O1 und O2 mit gleichem Klartext, O3 mit anderem; Teiltext, Bereich, Muster, Sortierung | Die Gleichheit findet O1 und O2 und nicht O3 (beide Arten), die Antwort trägt weder Klartext noch Form; die übrigen Abfragearten `PSEUDONYM_QUERY_UNSUPPORTED`; die Auswahl legt keinen Tresoreintrag an |
-| PSEUDO-E2E-005 | Regelgrenzen: Paket mit `exists` und `eq` desselben Attributs; Paket mit `concat`, `lower`, Vergleich mit Literal und berechnetem Attribut aus einem pseudonymisierten Attribut; zwei `D1`-Formen mit verschiedener `keyId`; Typdeklaration mit Datentyp Zahl und mit einem `@Calculated`-Attribut als pseudonymisiert | Erstes Paket veröffentlicht und reproduzierbar ausgewertet; die übrigen `RULE_PACKAGE_REJECTED`, aktiver Snapshot unverändert; Vergleich über `keyId` `EVALUATION_ERROR` ohne Mutation; die Deklarationen `TYPE_REGISTRATION_INVALID` mit Feldpfad |
+| PSEUDO-E2E-005 | Regelgrenzen: Paket mit `exists` und `eq` desselben Attributs; Paket mit `concat`, `lower`, Vergleich mit Literal und berechnetem Attribut aus einem pseudonymisierten Attribut; zwei `D1`-Werte ohne gemeinsamen lesbaren Schlüssel; Typdeklaration mit Datentyp Zahl und mit einem `@Calculated`-Attribut als pseudonymisiert | Erstes Paket veröffentlicht und reproduzierbar ausgewertet; die übrigen `RULE_PACKAGE_REJECTED`, aktiver Snapshot unverändert; Vergleich ohne gemeinsamen lesbaren Schlüssel `EVALUATION_ERROR` ohne Mutation; die Deklarationen `TYPE_REGISTRATION_INVALID` mit Feldpfad |
 | PSEUDO-E2E-006 | Rückführung auf Anforderung: A fordert an, B gibt frei, A führt aus; Selbstfreigabe durch A; Ausführung nach `expiresAt` (gesteuerte Uhr); zweite Ausführung; Principal ohne Berechtigung; stabiles Attribut; Freigabe für ein anderes Objekt oder Attribut | Der Klartext erscheint genau einmal in der Antwort der Ausführung; Selbstfreigabe `REIDENTIFICATION_DENIED`; Ablauf und Wiederholung `REIDENTIFICATION_GRANT_INVALID`; ohne Berechtigung `ACCESS_DENIED`; stabil `REIDENTIFICATION_NOT_POSSIBLE`; je Phase ein `REIDENTIFICATION`-Ereignis ohne Klartext und ohne Pseudonym, bei Ablehnung mit `REJECTED` |
 | PSEUDO-E2E-007 | Rückführung durch einen Auftrag (Fake-Zielsystem mit Effektjournal, SPEC-205): Abbildung nennt das Attribut; Abbildung nennt es nicht; Attribut `DETERMINISTIC`; Policy verweigert `pseudonym.reidentify.target`; Tresor nicht verfügbar | Das Journal enthält den Klartext genau in den Zielaufrufen des Auftrags und nirgends sonst; Auftrag, Nachweis, Audit, Logs tragen ihn nicht; ein Ereignis `REIDENTIFICATION` mit `TARGET_APPLY` je Versuch; die drei Verstöße `QUARANTINED` mit `MAPPING_VIOLATION` ohne Zielaufruf; Tresorausfall `RETRYABLE` ohne Zielwirkung |
 | PSEUDO-E2E-008 | Löschen und Vernichten: ein Token von O1 und O2; O1 löschen; O2 löschen; Vernichtung eines `MAC`-Schlüssels mit `D1`-Formen; Prüfoperation der Audit-Kette | Nach O1 bleibt der Eintrag (`refCount` 1), nach O2 ist er entfernt; der Scanner findet nichts im Tresor; unter dem vernichteten Schlüssel liefert `equalityForms` nichts und die Formen sind nicht bestätigbar; die Prüfung der Kette besteht ohne Befund |
@@ -4621,6 +4660,7 @@ Metriken, Berichten und Fehlerantworten.
 | PSEUDO-E2E-012 | Restore: Objekt nach der Sicherung löschen; Restore; Wiederanwendung des Löschprotokolls (SPEC-222 Nr. 5); ein Schlüssel nach der Sicherung vernichtet | Objekt, Versionen und Tresoreinträge sind nach der Wiederanwendung und vor der Annahme von Schreibzugriffen entfernt; der Scanner findet nichts; die Prüfung der Kette meldet nur die ausgewiesene Lücke |
 | PSEUDO-E2E-013 | Parität und Export: dieselbe Befehlsfolge in beiden Runtimes, kanonischer Zustand und Berichte | Der kanonische Zustand stimmt nach SPEC-235 Nr. 6 überein; Berichte, Exporte und Replays tragen nur Formen |
 | PSEUDO-E2E-014 | Wechsel von rückführbar auf stabil: Attribut `TOKENIZED` mit Bestand (mehrere Versionen, ein wartender Auftrag, eine erteilte Rückführungsfreigabe); neues Release mit `@Pseudonymized(DETERMINISTIC)`, Lauf der Schema-App ohne Strategie, ohne Freigabe, mit Freigabe durch den Autor und mit Strategie und Freigabe durch einen zweiten Principal; danach Rückführung und Gleichheitsauswahl; danach ein Release mit `@Pseudonymized(TOKENIZED)` | Ohne Strategie `SCHEMA_INCOMPATIBLE`, ohne gültige Freigabe `SCHEMA_CHANGE_NOT_APPROVED`, Bestand und Tresor unverändert; mit beiden läuft `TOKENIZED_TO_STABLE` mit abfragbarem Fortschritt, und mit `COMPLETED` tragen jedes Objekt, jede Version, jedes Ereignis und jeder Auftrag die `D1`-Form, der Tresor hat keinen Eintrag des Attributkontexts; die Gleichheitsauswahl findet dieselben Objekte wie vorher; die Rückführung, auch mit der erteilten Freigabe, endet mit `REIDENTIFICATION_NOT_POSSIBLE`; die Rückstellung auf `TOKENIZED` `SCHEMA_INCOMPATIBLE` |
+| PSEUDO-E2E-015 | Gleichheit und Eindeutigkeit über einen Schlüsselwechsel (stabil): Attribut `DETERMINISTIC` mit `@Unique` und eines ohne; O1 je mit Klartext K unter Schlüssel S1; S2 über den Port eingeführt; ein weiteres Objekt mit K; zwei gleichzeitige Anlagen mit einem neuen Klartext, eine mit einem Schlüsselbestand ohne S2, eine mit S2 (gesteuerter Test-Provider); O3 mit K im Attribut ohne `@Unique`, Gleichheitsauswahl und Regel `eq` zwischen O1 und O3; danach S1 vernichten | Das weitere Objekt `UNIQUENESS_VIOLATED`; von den gleichzeitigen Anlagen gelingt genau eine, die andere `UNIQUENESS_VIOLATED` aus dem Index der Formtabelle; O3 trägt im Objektzustand die Form unter S2 und Gleichheitsformen unter S1 und S2, O1 nur unter S1; die Auswahl findet O1 und O3, `eq` ist wahr; nach der Vernichtung endet `PURGE_KEY_FORMS` mit `COMPLETED`, keine Zeile unter S1 bleibt, die Auswahl findet nur O3, `eq` ist `EVALUATION_ERROR`, und ein Objekt mit K im Attribut mit `@Unique` wird angenommen; der Canary steht nirgends |
 
 Gates: `make pseudonymization-e2e-embedded` und `make pseudonymization-e2e-distributed` führen die Szenarien aus;
 `make pseudonymization-e2e-report` validiert Bericht und Abdeckung. Der Bericht (JUnit XML und JSON nach SPEC-089) trägt
@@ -4979,8 +5019,11 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
    teil. Die UnitOfWork prüft sie nach der Pseudonymisierung (SPEC-235 Nr. 4) über die Form des Werts, und der Index des
    Persistenzschemas (SPEC-256 Nr. 4) sichert sie gegen konkurrierende Mutationen: Ein Verstoß, den die Prüfung oder die
    Datenbank erkennt, ist `UNIQUENESS_VIOLATED` ohne Wert, ohne Instanz und ohne Ereignis. Bei `DETERMINISTIC` prüft die
-   UnitOfWork über alle lesbaren Schlüssel (`equalityForms`, SPEC-236 Nr. 1); der Index trägt die Eindeutigkeit nur je
-   Form und fängt deshalb nach einem Schlüsselwechsel keine Doppelung unter zwei Schlüsseln ab.
+   UnitOfWork die Gleichheitsformen des Werts unter allen lesbaren Schlüsseln (SPEC-235 Nr. 7) gegen die gespeicherten
+   Gleichheitsformen anderer Objekte, und der eindeutige Index der Formtabelle (SPEC-256 Nr. 10) sichert sie in der
+   Datenbank, auch für zwei gleichzeitige Mutationen im Moment eines Schlüsselwechsels: Solange der frühere Schlüssel
+   lesbar ist, bilden beide Mutationen ihre Gleichheitsformen auch unter ihm, gleich ob ihr Schlüsselbestand den neuen
+   Schlüssel schon enthält, und die zweite Einfügung derselben Form verletzt den Index.
 7. **Typartefakte der IAM-Module:** Jedes IAM-Modul mit eigenen Objekttypen liefert sie als eigenes Typartefakt:
    `open-iam-identity-types` (Typ `identity`), `open-iam-access-types` (Typ `role`) und
    `open-iam-provisioning-types` (Typ `account`: das verwaltete Konto einer Identität in einem Ziel). Jedes ist ein
@@ -5059,7 +5102,7 @@ nennt die Stelle der d-migrate-Dokumentation (Anwenderhandbuch: AH; CLI-Spezifik
 | `UUID` | `UUID` | `uuid` | AH Anhang C |
 | `enum class` | `ENUM` | `text` ohne Längenangabe; der Wert ist der Name der Konstante, die Werteliste führt der Snapshot (`enumValues`), und die UnitOfWork prüft sie (Nr. 2) | AH Anhang C: `text`. `enum` mit `values` wird nicht verwendet: d-migrate bildet eine Inline-Enum für PostgreSQL als CHECK ab, und im Vergleich Datei gegen Datei kennt das Up-Skript den Katalognamen des alten CHECK nicht und löst ihn nicht (DDL §12; Quelltext `PostgresDiffTableOps.kt`, `PostgresDiffRenderContext.kt`), der Name des CHECK überschritte bei langen Kennungen zudem 63 Byte (SPEC-262) |
 | `List<String>`, `List<Long>` | `LIST` | `json` | AH Anhang C: `json` ist auf allen Dialekten vorhanden; `array` hat nur PostgreSQL als echten Typ (Anhang C), deshalb wird es nicht verwendet |
-| `@Pseudonymized` an einem `String` | `TEXT` (Pseudonym) | `text` mit `max_length` = `PSEUDONYM_COLUMN_MAX_LENGTH` | SPEC-263; AH F.3 |
+| `@Pseudonymized` an einem `String` | `TEXT` (Pseudonym) | `text` mit `max_length` = `PSEUDONYM_COLUMN_MAX_LENGTH`; bei `DETERMINISTIC` zusätzlich die Formtabelle (SPEC-256 Nr. 10) | SPEC-263; AH F.3 |
 
 1. **Zulässige Ergänzungen:** `@Range` an `INTEGER` und `DECIMAL`; `@Size` an `TEXT` und `LIST`; `@Decimal` nur an
    `DECIMAL` (dort Pflicht); `@Unique` und `@Indexed` an jedem Datentyp außer `LIST`; `@Pseudonymized` nur an `TEXT`;
@@ -5176,18 +5219,20 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    Kardinalität prüft die UnitOfWork; hat die Relation `max` 1, kommt ein eindeutiger Index auf `source_id` hinzu.
 4. **Eindeutigkeit und Indizes:** `@Unique` ergibt `indices` mit `unique: true` auf der Spalte, `@Indexed` einen Index
    ohne `unique` (AH F.6, Art `btree`, der Standard). Ein pseudonymisiertes Attribut erhält stets einen Index auf seiner
-   Spalte, auch ohne `@Indexed` (mit `unique: true` nur bei `@Unique`), weil die Gleichheitsauswahl ihn nutzt (SPEC-238
-   Nr. 3, [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)). Bei einem pseudonymisierten Attribut
+   Spalte, auch ohne `@Indexed` (mit `unique: true` nur bei `@Unique`), weil die Gleichheitsauswahl ihn bei `TOKENIZED`
+   nutzt (SPEC-238 Nr. 3, [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) und der Wechsel von
+   `TOKENIZED` auf `DETERMINISTIC` (SPEC-241 Nr. 1) die Spalte damit unverändert lässt; bei `DETERMINISTIC` tragen
+   Auswahl und Eindeutigkeit über alle lesbaren Schlüssel die Formtabelle (Nr. 10). Bei einem pseudonymisierten Attribut
    trägt der Index die Form, nie einen Klartext; er dient der Gleichheit und der Eindeutigkeit, und das Framework bietet
    über ihn keine Ordnung an (SPEC-238 Nr. 2). Die Namen sind `ux_` bzw. `ix_` und die ersten 16 Hexziffern von SHA-256
    über `<Tabelle>.<Spalte>` (19 Zeichen). d-migrate übernimmt explizite Namen unverändert und prüft ihre Länge nicht;
    PostgreSQL kürzt Bezeichner über 63 Byte. Mit `IDENTIFIER_MAX_LENGTH` (SPEC-262) bleibt jeder Name, den der Adapter
    oder d-migrate vergibt, darunter (`fk_<Tabelle>_<Spalte>` höchstens 57 Byte); einen CHECK leitet die Ableitung nicht
    ab (SPEC-254 Nr. 2).
-5. **Namen:** Tabellen tragen die Präfixe `obj_`, `rel_`, `blf_` oder `iam_`, Attributspalten den Präfix `a_`. Kein
-   Name beginnt mit `dmg_`, dem Präfix der Support-Objekte von d-migrate (`E124`, CLI). d-migrate setzt jeden
-   Bezeichner für PostgreSQL in Anführungszeichen, ein reserviertes Wort stört die erzeugten Skripte also nicht; der
-   Präfix `a_` hält die Spalten auch ohne Anführungszeichen abfragbar.
+5. **Namen:** Tabellen tragen die Präfixe `obj_`, `rel_`, `pfm_` (Nr. 10), `blf_` oder `iam_`, Attributspalten den
+   Präfix `a_`. Kein Name beginnt mit `dmg_`, dem Präfix der Support-Objekte von d-migrate (`E124`, CLI). d-migrate
+   setzt jeden Bezeichner für PostgreSQL in Anführungszeichen, ein reserviertes Wort stört die erzeugten Skripte also
+   nicht; der Präfix `a_` hält die Spalten auch ohne Anführungszeichen abfragbar.
 6. **Kanonische Form und Digest:** UTF-8, Zeilenende LF, Schlüssel aufsteigend, Tabellen nach Namen.
    `persistenceSchemaDigest` ist `SCHEMA_DIGEST` (SPEC-259) über die Bytes der Datei. Dieselben Snapshots, dieselbe
    Phase (Nr. 9) und dieselbe Version des Adapters ergeben byte-gleiche Dateien in jeder Runtime; die Erweiterungen
@@ -5209,6 +5254,23 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    entfernte Attribute und Typen bestehen; `contract` leitet die endgültige Datei ab. Ohne Änderung, die eine Strategie
    braucht, sind beide Dateien byte-gleich. Das Versionszeichen nennt die Phase (SPEC-257 Nr. 5), und der Start leitet
    die Datei für diese Phase ab.
+10. **Formtabelle eines stabilen Attributs:** Jedes Attribut mit `pseudonymization` `DETERMINISTIC` erhält eine
+    Tabelle der Gleichheitsformen (SPEC-235 Nr. 7) `pfm_` und die ersten 16 Hexziffern von SHA-256 über
+    `<typeId>.<attributeId>` (20 Zeichen) mit den Spalten `id` (`uuid`, Pflicht, `references` auf `obj_<typeId>.id` mit
+    `on_delete: restrict`), `key_id` (`text`, Pflicht, `max_length` 64, SPEC-236 Nr. 3) und `form` (`text`, Pflicht,
+    `max_length` = `PSEUDONYM_COLUMN_MAX_LENGTH`), Primärschlüssel `[id, key_id]`: je Objekt und lesbarem Schlüssel
+    eine Zeile.
+    - a) Auf `form` liegt genau ein Index, mit `unique: true` genau bei `@Unique`; Name nach Nr. 4 über
+      `<Tabelle>.form`. Weil die Form die `keyId` enthält (SPEC-237 Nr. 3), ist dieser Index die Eindeutigkeit über
+      Attribut, `keyId` und Form.
+    - b) Eine Tabelle je Attribut, nicht eine gemeinsame mit einer Spalte für das Attribut: `@Unique` gilt je Attribut,
+      und die Schemadatei leitet Indizes nur über ganze Spalten ab (Nr. 4); ein Teilindex trüge wie ein CHECK einen
+      SQL-Ausdruck und hinge vom Dialekt ab (SPEC-254 Nr. 2). So bildet ein gewöhnlicher Index die Eindeutigkeit genau
+      dieses Attributs ab, und das Hinzufügen oder Entfernen von `@Unique` ändert wie bei der Spalte nur den Index.
+    - c) Der Name ist abgeleitet statt aus `typeId` und `attributeId` zusammengesetzt, weil dieser bis zu 85 Byte
+      lang wäre, über der Grenze von 63 Byte (SPEC-262); `fk_<Tabelle>_id` hat 26 Byte.
+    - d) Die Zeilen schreibt die UnitOfWork in der Transaktion der Mutation, die Läufe nach SPEC-241 Nr. 3 in der
+      Transaktion ihrer Gruppe; das Löschen eines Objekts entfernt sie vor dem Objekt (SPEC-240 Nr. 1).
 
 ### SPEC-257 — Migrationsablauf und Nachweise
 1. **Form und Werkzeuge:** Zwei Werkzeuge an zwei Orten und ein Port dazwischen.
@@ -5279,9 +5341,9 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    - (b) `validate` des Runners (Prüfsummen und Namen der angewendeten Skripte, fehlende oder zusätzliche Skripte,
      `RUNNER-03`);
    - (c) den Verlauf des Runners gegen `appliedScripts` des Versionszeichens (Nr. 5);
-   - (d) die Strukturprüfung: Tabellen mit den Präfixen `obj_`, `rel_`, `blf_` und `iam_`, ihre Spalten mit Nullbarkeit,
-     Primärschlüssel und die Indizes `ux_` und `ix_` gegen die Schemadatei des aktiven Stands, gelesen über die
-     Metadaten der JDBC-Verbindung. Typen vergleicht nur `make schema-verify`.
+   - (d) die Strukturprüfung: Tabellen mit den Präfixen `obj_`, `rel_`, `pfm_`, `blf_` und `iam_`, ihre Spalten mit
+     Nullbarkeit, Primärschlüssel und die Indizes `ux_` und `ix_` gegen die Schemadatei des aktiven Stands, gelesen
+     über die Metadaten der JDBC-Verbindung. Typen vergleicht nur `make schema-verify`.
    - Eine Abweichung in (b) oder (c) ist `SCHEMA_MIGRATION_BLOCKED`, in (d) `SCHEMA_VERSION_MISMATCH`; beide sind
      `FAIL`, und die Datenbank bleibt unverändert im Sinn von SPEC-269 Nr. 3.
    - Die Exit-Codes der Schema-App folgen SPEC-121 Nr. 4: `0` bei `PASS`, `1` bei einem Befund (`FAIL`), `2` bei einem
@@ -5365,12 +5427,12 @@ Bestückung (SPEC-282); `SCHEMA-E2E-025` zeigt, dass ein anderer Runner dasselbe
 | SCHEMA-E2E-003 | Kompatible Erweiterung (neues nullbares Attribut): Skripte (Stufe 2), Lauf der Schema-App mit dem Runner, Start; Wiederholung des Laufs | v1 bleibt referenzierbar (`RETIRED`), Bestand lesbar, v2 aktiv; der Verlauf des Runners nennt genau das neue Skript als erfolgreich, die Strukturprüfung ohne Unterschied; Wiederholung wendet kein Skript an und ändert nichts |
 | SCHEMA-E2E-004 | Inkompatible Änderung (nullbar zu Pflicht, Bestand ohne Wert) ohne Strategie; dann mit `DEFAULT` | Ohne Strategie endet der Lauf der Schema-App mit `SCHEMA_INCOMPATIBLE` mit Anzahl und Typen und veröffentlicht nichts, der Start mit den geänderten Typen wird mit `SCHEMA_VERSION_MISMATCH` abgewiesen, Bestand unverändert; mit Strategie läuft `SchemaMigrationRun` mit Fortschritt, danach verletzt kein Objekt das Pflichtattribut |
 | SCHEMA-E2E-005 | Rückfall: Start des Frameworks mit den Typen von v1 gegen den aktiven Snapshot v2; zusätzlich mit eigener Persistenz | Start abgewiesen: `SCHEMA_VERSION_MISMATCH` (Versionszeichen v2, abgeleitet v1), mit eigener Persistenz ebenso (abgeleitete `version` v1, aktive v2); v2 unverändert, nichts erneut veröffentlicht |
-| SCHEMA-E2E-006 | Eindeutigkeit: Duplikat; Löschen und erneutes Anlegen; zwei konkurrierende Mutationen mit demselben Wert; pseudonymisiertes Attribut (`DETERMINISTIC`, `TOKENIZED`) und nach einem Schlüsselwechsel | Duplikat und die unterlegene konkurrierende Mutation `UNIQUENESS_VIOLATED` ohne Wert; nach dem Löschen gelingt das Anlegen; bei `DETERMINISTIC` nach dem Schlüsselwechsel erkennt die UnitOfWork die Doppelung über `equalityForms` |
+| SCHEMA-E2E-006 | Eindeutigkeit: Duplikat; Löschen und erneutes Anlegen; zwei konkurrierende Mutationen mit demselben Wert; pseudonymisiertes Attribut (`DETERMINISTIC`, `TOKENIZED`) und nach einem Schlüsselwechsel | Duplikat und die unterlegene konkurrierende Mutation `UNIQUENESS_VIOLATED` ohne Wert; nach dem Löschen gelingt das Anlegen; bei `DETERMINISTIC` nach dem Schlüsselwechsel erkennen die UnitOfWork und der Index der Formtabelle (SPEC-256 Nr. 10) die Doppelung, auch bei zwei konkurrierenden Mutationen im Moment des Wechsels (PSEUDO-E2E-015) |
 | SCHEMA-E2E-007 | Wertebereich 1 bis 100 mit 1, 100, 0, 101; nullbares Attribut ohne Wert; Referenz-Kardinalität an der Grenze | Grenzwerte gelingen; 0 und 101 `SCHEMA_VALIDATION_FAILED` mit Attributpfad; keine Instanz |
 | SCHEMA-E2E-008 | Ungültige Deklarationen: nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, `@Pseudonymized` an einer Zahl und an einem `@Calculated`-Attribut, `@Range` an einem Text, `BigDecimal` ohne `@Decimal` | Je Fall `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert, kein Snapshot, Start abgewiesen |
 | SCHEMA-E2E-009 | Logik im Typmodul (Methode mit Rumpf, Abhängigkeit auf ein Adaptermodul) und Typen zur Laufzeit (eine Route `POST /v1/schemas/{type}/publish` und jede Operation zum Schreiben von Typen) | `architecture-check` meldet `ARCH-NEG-12`; die Route existiert nicht (`OPERATION_UNKNOWN`, 404 des REST-Adapters); der Snapshot bleibt unverändert; `GET /v1/types` verlangt `schema.read` (Deny-by-default) |
 | SCHEMA-E2E-010 | Persistenz: Migration aus der leeren Datenbank; Start mit abweichendem und mit fehlendem Versionszeichen; destruktive Änderung ohne und mit `SCHEMA_ALLOW_DESTRUCTIVE`; Rücknahme als Vorwärtskorrektur (SPEC-257 Nr. 7); Abweichung außerhalb des Verfahrens | Strukturprüfung ohne Unterschied; `SCHEMA_VERSION_MISMATCH` ohne DDL der Betriebsrolle; ohne Freigabe `SCHEMA_MIGRATION_BLOCKED` und Daten unverändert; die Rücknahme stellt Struktur und Versionszeichen der Vorversion her, der Verlauf des Runners ist um ein Skript länger; eine Abweichung (Tabelle, Spalte oder Index außerhalb des Verfahrens) ist `FAIL` bei der Strukturprüfung und bei der Migration, nicht überschrieben |
-| SCHEMA-E2E-011 | Pseudonymisiertes Attribut: Schema und Datenbank-Abzug nach Anlegen von Objekten mit Canary; Pseudonymisierung eines bestehenden Attributs über `approve` eines zweiten Principals und Lauf der Schema-App | Die Spalte trägt nur die Form, der Canary steht nirgends, genau ein Index liegt auf der Spalte, auch ohne `@Indexed` am Attribut (SPEC-256 Nr. 4), und kein weiterer Index (etwa für Teiltext, Muster oder Sortierung) nennt die Spalte; Lauf der Schema-App ohne Freigabe oder mit Freigabe durch den Starter `SCHEMA_CHANGE_NOT_APPROVED`, nichts veröffentlicht; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM` (PSEUDO-E2E-010) |
+| SCHEMA-E2E-011 | Pseudonymisiertes Attribut: Schema und Datenbank-Abzug nach Anlegen von Objekten mit Canary; Pseudonymisierung eines bestehenden Attributs über `approve` eines zweiten Principals und Lauf der Schema-App | Die Spalte trägt nur die Form, der Canary steht nirgends, genau ein Index liegt auf der Spalte, auch ohne `@Indexed` am Attribut (SPEC-256 Nr. 4), und kein weiterer Index (etwa für Teiltext, Muster oder Sortierung) nennt die Spalte; bei `DETERMINISTIC` trägt die Formtabelle (SPEC-256 Nr. 10) nur Formen, mit genau einem Index auf `form`; Lauf der Schema-App ohne Freigabe oder mit Freigabe durch den Starter `SCHEMA_CHANGE_NOT_APPROVED`, nichts veröffentlicht; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM` (PSEUDO-E2E-010) |
 | SCHEMA-E2E-012 | Ein Skript im Image bzw. das Manifest nach der Erzeugung verändern; Artefakt des Runners, eine transitive Abhängigkeit des Runners, Treiber, Basis-Image und Generator-Image mit abweichendem SHA-256 bzw. Digest, und ein transitives Artefakt ohne Eintrag in der Verifikationsdatei; eigene Persistenz | Abweichender SHA-256 eines Skripts oder Artefakts bzw. Digest: Exit 2 vor der Verwendung und vor jedem Datenbankzugriff, keine Migration; abweichende Skripte im Repository lassen `make schema-check` fehlschlagen; die eigene Persistenz besteht die Port-Contract-Fixtures, Schemadatei und Skripte liegen als Artefakt vor |
 | SCHEMA-E2E-013 | Veröffentlichung ohne Neustart: laufende Anwendung im Stand v1; neues Release mit einem neuen optionalen Feld; Schema-App ausführen; Feld über `properties` und die REST-Verträge setzen und lesen; Digest der Schema-App mit dem der Prüfung beim Start vergleichen | Die Schema-App veröffentlicht v2 (Versionszeichen, Snapshots, `SCHEMA_PUBLISH`, `SchemaPublished.v1`); das Framework lädt in der Anwendung ohne Neustart nach, auch ohne das Ereignis binnen `SCHEMA_RELOAD_INTERVAL`; `version` und `persistenceSchemaDigest` aus der Schema-App sind byte-gleich denen aus der Prüfung beim Start; das Feld ist nutzbar, und das Framework hat in der Anwendung kein DDL ausgeführt (Betriebsrolle ohne DDL-Rechte) |
 | SCHEMA-E2E-014 | Eine Auswertung läuft auf v1 (blockierter Test-Worker), während v2 veröffentlicht und nachgeladen wird; danach eine neue Auswertung | Die erste Auswertung bleibt auf v1 und schließt gegen v1 ab; die danach begonnene nutzt v2; kein Teilzustand |
@@ -5778,3 +5840,4 @@ nicht.
 | 2026-11-22 | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [LH-FA-07.a](#lh-fa-07a--schema-migration), [LH-FA-09.a](#lh-fa-09a--framework-als-embedded-library), [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith), [LH-FA-15.a](#lh-fa-15a--security-enforcement), [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [LH-FA-35.a](#lh-fa-35a--schema-ohne-neustart-der-anwendung-veröffentlichen), SPEC-001, SPEC-002, SPEC-042, SPEC-043, SPEC-085, SPEC-086, SPEC-088, SPEC-090, SPEC-095, SPEC-097 bis SPEC-099, SPEC-101, SPEC-102, SPEC-105, SPEC-107, SPEC-110, SPEC-112, SPEC-113, SPEC-117, SPEC-118, SPEC-120, SPEC-123, SPEC-125, SPEC-129, SPEC-132, SPEC-141, SPEC-148, SPEC-150, SPEC-155, SPEC-168, SPEC-173, SPEC-186, SPEC-187, SPEC-192, SPEC-201 bis SPEC-203, SPEC-207, SPEC-222, SPEC-224, SPEC-226, SPEC-234 bis SPEC-242, SPEC-245, SPEC-246, SPEC-250, SPEC-251, SPEC-253, SPEC-255 bis SPEC-258, SPEC-266 bis SPEC-272, SPEC-278 bis SPEC-283, [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) und [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) (Verfeinerungen): Begriff „Host“ ersetzt; die Spezifikation legt fest, was das Framework tut, nicht was die einbettende Anwendung tut; Pflichten der Anwendung entfallen oder sind Ports des Frameworks (Transaktion, Secret-Verwaltung, Schlüssel der Pseudonymisierung, Uhr, Löschprotokoll); den Stand der Typen veröffentlicht nur die Schema-App, beim Start prüft das Framework nur auf Digest-Gleichheit mit dem aktiven Snapshot und verweigert sonst den Start (`SCHEMA_VERSION_MISMATCH`), `SCHEMA_INCOMPATIBLE` und `SCHEMA_CHANGE_NOT_APPROVED` sind Befunde des Laufs der Schema-App; wie eine eigene Persistenz ihr Schema migriert, legt das Framework nicht fest; Start ohne Transaktionsadapter fail-closed mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` und neuem Szenario im Framework-E2E-Katalog |
 | 2026-11-22 | SPEC-224, SPEC-225, SPEC-119, SPEC-120, SPEC-227, SPEC-234, SEC-20, SEC-21, SPEC-253, SPEC-186, SPEC-057, SPEC-235 bis SPEC-238, SPEC-241, SPEC-242, SPEC-287, SPEC-288, SPEC-129, SPEC-123, SPEC-222, SPEC-267, SPEC-276, SPEC-277, SEC-17, SPEC-148, SPEC-067, SPEC-250, SPEC-251, SPEC-168, SPEC-170, SPEC-117, SPEC-221, SPEC-062, SPEC-068, SPEC-280, SPEC-283, SPEC-136, SPEC-256, SPEC-257, SPEC-258: Aufträge eines Paars ohne Wirkung nach einem jüngeren (überholt), anlegende Aufträge bei der Rückkehr aus `DELETED`, Prüfreihenfolge mit dem Befehl zuerst, `since` nur bei Zustand oder Grund, Wechsel in die Sicherheitssperre und überholter Auftrag als LC-E2E-013 und LC-E2E-014; Attribute von `role` und `account`; Regelsprache liest entlang deklarierter Relationen mit fester Pfadlänge; Gleichheitsauswahl `GET /v1/objects` mit `OBJECT_QUERY_MAX_LIMIT`; ein Code `SCHEMA_INCOMPATIBLE` für unzulässige Wechsel der Pseudonymisierung, Wechsel von rückführbar auf stabil als PSEUDO-E2E-014, Index auf jedem pseudonymisierten Attribut; TLS-Profil für jede TLS-Verbindung mit Socket-Fabrik, Rückrufprüfung, Extended Key Usage und Platzhalterregel nach TR-02103, Bericht und Audit für jede Abweichung mit Begründung, Gegenstellen mit RSA-2048-Endzertifikaten; `OPERATION_UNKNOWN`; Abgleich gegen die amtliche Fassung der DSGVO, TR-02103 und TR-03116-4, Zeilen 13, 15 und 25 bis 28 festgestellt, `nicht Gegenstand` statt Stufen; cosign 3.1.4 mit ECDSA P-256; Keycloak je `major.minor`-Linie und Schlüsselumschaltung der Harness; i2scim 0.10.7 per Digest gehärtet, Prüfpunkt (c) als erwartetes `FAIL`; Lizenz MIT in POM, SBOM und `LICENSE`; Matrix je LH-FA-Kennung mit Begründungsklasse |
 | 2026-11-22 | SPEC-008, SPEC-025, SPEC-062, SPEC-064, SPEC-065, SPEC-070, SPEC-082, SPEC-085, SPEC-113, SPEC-120, SPEC-123, SPEC-125, SPEC-196, SPEC-201, SPEC-202, SPEC-222, SPEC-241, SPEC-251, SPEC-254 bis SPEC-258, SPEC-262, SPEC-264, SPEC-266, SPEC-269 bis SPEC-272, SPEC-278 bis SPEC-283, SPEC-286, SPEC-289, SPEC-290, SEC-28, E2E-018, E2E-019, [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen), [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart), [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) und [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit): Freigabe eines Laufs der Schema-App als Kommando `approve` mit Datensatz, Bindung an Manifest und Stand der Typen, Gültigkeit `SCHEMA_APPROVAL_TTL` und einmaliger Verwendung, Audit `SCHEMA_APPROVAL`; Ablauf der Schema-App mit den Prüfungen ohne Datenbank zuerst, der Berechtigung vor der Klassifikation, Strukturprüfung nach der Migration gegen die Schemadatei der Phase und „Datenbank unverändert“ mit dem Audit der Ablehnung als einziger Zeile; Rolle der Schema-App als Eigentümerin der Tabellen, Zählung ohne Werte; Rücknahme nur mit `SCHEMA_ALLOW_ROLLBACK`, Nachladen eines Rücknahme-Stands, Reihenfolge der Rücknahme beim Betreiber, Umsetzung mit Helm entfernt; Pinning der transitiven Abhängigkeiten von Runner und Treiber; Anfangsstand mit `schema generate`, Namen der Skripte als eigene Festlegung, Rücknahme-Skript in eigenem Aufruf, Abbildung aller Exit-Codes von d-migrate; Belege zu d-migrate 1.12.0 (Namenslängen, Kopf, Namensräume, `E124`, `E008`, Transaktionen, Signatur, `ojdbc11`), `ENUM` als Text ohne CHECK, Geltungsbereich der Lizenzpolicy; Flyway-Aussagen der Referenzbestückung über die Vertragsfälle belegt, Lückenprüfung im Adapter; Veröffentlichung über Cloudsmith mit Prüfinhalt von `make publication-check`, Consumer-Smoke über die Repository-Adresse und Abgleichszeilen 16 und 30; Hauptrolle und Paketrolle der Module, Randform der Nutzung von Adaptern durch Schema-App und Komposition; Port `DeletionLogArchive`; Simulation über `evaluate`; Zeilenregel nach CommonMark |
+| 2026-11-22 | SPEC-235, SPEC-236, SPEC-237, SPEC-238, SPEC-240, SPEC-241, SPEC-242, SPEC-253, SPEC-254, SPEC-256, SPEC-257, SPEC-258, SPEC-263, SPEC-120, SPEC-280, PSEUDO-E2E-005, PSEUDO-E2E-015, SCHEMA-E2E-006, SCHEMA-E2E-011, [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute): Gleichheitsformen eines stabilen Attributs unter allen lesbaren Schlüsseln, bei jeder Mutation mit Klartext und in den Läufen mit Klartext gespeichert; Gleichheitsauswahl, Vergleich in Regeln und Eindeutigkeit über sie, auch über einen Schlüsselwechsel und bei gleichzeitigen Anlagen; Formtabelle `pfm_` je Attribut mit eindeutigem Index auf der Form; Bestandsobjekte ohne neue Mutation bleiben unter ihrem Schlüssel auffindbar; Lauf `PURGE_KEY_FORMS` nach der Vernichtung eines Schlüssels |
