@@ -13,7 +13,12 @@ oben ist ein Frische-Marker, kein Protokoll.
 
 ## Architekturgrundsatz
 
-Der **Kotlin/JVM-Framework-Kern** ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und Netzwerktransport. Er enthält das vom Host im Code typisiert deklarierte Objektmodell, das deklarative Regelmodell und die gemeinsame Auswertungssemantik. **Embedded** (vollwertiger modularer Monolith, in jedem Release geliefert) und **Distributed** (Microservices auf Kubernetes, optional) haben fachlich dieselbe Semantik. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale Auswertung ist zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services implementiert.
+Der **Kotlin/JVM-Framework-Kern** ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und
+Netzwerktransport. Er enthält das vom Host im Code typisiert deklarierte Objektmodell, das deklarative Regelmodell und
+die gemeinsame Auswertungssemantik. **Embedded** (vollwertiger modularer Monolith, in jedem Release geliefert) und
+**Distributed** (Microservices auf Kubernetes, optional) haben fachlich dieselbe Semantik. Ein logisch zentraler
+Regelkatalog veröffentlicht unveränderliche Snapshots; lokale Auswertung ist zulässig. Kundenspezifische Entscheidungen
+werden nicht in Connectoren oder externen Business-Services implementiert.
 
 ## 1. Komponenten-Übersicht
 
@@ -127,11 +132,15 @@ flowchart TB
 | `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm des Betreibers ohne Geschäftslogik: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration, Strukturprüfung) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 | `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 
-`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“, `ARC-063` bis `ARC-065` in „Typregistrierung und Persistenzschema“.
+`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
+Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“
+ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“, `ARC-063` bis `ARC-065` in „Typregistrierung und
+Persistenzschema“.
 `ARC-066` bis `ARC-068` sind im selben Abschnitt ergänzt, der damit „Typregistrierung, Schema-App und Persistenzschema“
 heißt. `ARC-069` ist in „E2E-Verifikationsarchitektur“ an der Überschrift definiert.
 
-`ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
+`ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die
+Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 
 ## 2. Schichten und Constraints
 
@@ -151,9 +160,14 @@ heißt. `ARC-069` ist in „E2E-Verifikationsarchitektur“ an der Überschrift 
 | `ARC-068`     | Build-Werkzeug (Container, nur im Build) | Skripte aus der Schemadatei erzeugen | Die Schemadatei als Datei, das Manifest | Datenbank, Netz, Zugangsdaten, Klassen der Typmodule |
 | `ARC-069`     | Komposition (Host-Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187), `ARC-066` | Fachregeln (`HEX-06`), Eintrag im BOM |
 
-`ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen **derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln.
+`ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
+und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen
+**derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln.
 
-Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann Driving Adapter sein, ein Temporal Client Driven Adapter. Gleiches gilt für Kafka Consumer/Producer. Die Object-Komponente ist der einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); im Monolithen besitzt sie die Mutation innerhalb einer lokalen UnitOfWork.
+Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann Driving Adapter sein, ein Temporal
+Client Driven Adapter. Gleiches gilt für Kafka Consumer/Producer. Die Object-Komponente ist der einzige autoritative
+Writer für Objekt- und Relationszustand (SPEC-034); im Monolithen besitzt sie die Mutation innerhalb einer lokalen
+UnitOfWork.
 
 ## Hexagonale Struktur — Abbildung von LH-RB-02
 
@@ -278,7 +292,8 @@ Consumer ist ein Driving Adapter, ein Temporal Client oder ein Kafka Producer ei
 | Deployment            | Eine JVM ohne Kubernetes             | Kubernetes-Deployments                                               |
 | Fachliche Konformität | `ARC-022`                            | `ARC-022`                                                            |
 
-**Kein Verteilen fachlicher Entscheidungen:** Prozess- und Connector-Adapter setzen ausschließlich zentral entschiedene Effekte um. `ARC-023` erklärt Entscheidungen anhand derselben Regelversion; keine zweite Rule Engine.
+**Kein Verteilen fachlicher Entscheidungen:** Prozess- und Connector-Adapter setzen ausschließlich zentral entschiedene
+Effekte um. `ARC-023` erklärt Entscheidungen anhand derselben Regelversion; keine zweite Rule Engine.
 
 ## 4. Sequenz-Diagramme
 
@@ -311,7 +326,8 @@ sequenceDiagram
   end
 ```
 
-Die Berechtigung wird vor der Versionsprüfung entschieden; ein nicht Berechtigter erhält nie einen Versionskonflikt (SPEC-009, SPEC-126).
+Die Berechtigung wird vor der Versionsprüfung entschieden; ein nicht Berechtigter erhält nie einen Versionskonflikt
+(SPEC-009, SPEC-126).
 
 ### Use-Case: LH-FA-03 — Berechnung (Distributed: Auftrag aus dem Ereignis)
 ```mermaid
@@ -411,11 +427,15 @@ sequenceDiagram
   end
 ```
 
-Zustände und Übergänge: SPEC-119 Nr. 3; Fehlerklassen und Ursachencodes: SPEC-139. Die manuelle Entscheidung über einen quarantänierten Auftrag (Wiederaufnahme oder Verwerfen) entscheidet die Policy-Komponente `ARC-006`; sie wird als Audit-Ereignis erfasst (SPEC-119 Nr. 3, SPEC-123).
+Zustände und Übergänge: SPEC-119 Nr. 3; Fehlerklassen und Ursachencodes: SPEC-139. Die manuelle Entscheidung über einen
+quarantänierten Auftrag (Wiederaufnahme oder Verwerfen) entscheidet die Policy-Komponente `ARC-006`; sie wird als
+Audit-Ereignis erfasst (SPEC-119 Nr. 3, SPEC-123).
 
 ## Security Architecture und Threat Modeling
 
-Assets (A-01 bis A-10), Trust Boundaries (TB-01 bis TB-11) und Datenflüsse (DF-01 bis DF-18) sind in SPEC-112 und SPEC-115 definiert; diese Sicht führt sie nicht ein, sondern zeigt die Flüsse und nennt je Fluss die Boundary der Spezifikation. TB-07 ist keine Prozessisolierung (SPEC-112).
+Assets (A-01 bis A-10), Trust Boundaries (TB-01 bis TB-11) und Datenflüsse (DF-01 bis DF-18) sind in SPEC-112 und
+SPEC-115 definiert; diese Sicht führt sie nicht ein, sondern zeigt die Flüsse und nennt je Fluss die Boundary der
+Spezifikation. TB-07 ist keine Prozessisolierung (SPEC-112).
 
 ### Data Flow Diagram — gemeinsamer fachlicher Datenfluss
 
@@ -443,7 +463,8 @@ flowchart LR
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-Das Diagramm zeigt **logische** Flüsse; im Monolithen laufen B/C/E im selben Prozess, Distributed nutzt zusätzlich TB-06 für Netzwerk- und Brokergrenzen.
+Das Diagramm zeigt **logische** Flüsse; im Monolithen laufen B/C/E im selben Prozess, Distributed nutzt zusätzlich TB-06
+für Netzwerk- und Brokergrenzen.
 
 ### Data Flow Diagram — Distributed Runtime
 
@@ -466,7 +487,9 @@ flowchart LR
 
 ### Security Invariants
 
-Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet jeder die Komponente und die Festlegung zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [`LH-FA-15`](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)).
+Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet jeder die Komponente und die Festlegung
+zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
+[`LH-FA-15`](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)).
 
 | Invariante | Komponente | Festlegung |
 | --- | --- | --- |
@@ -495,11 +518,14 @@ Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 
 ### Security-Verifikationsarchitektur
 
-`Threat Registry → Security Impact Review → Fixture Validator → Embedded/Distributed Runner → State/Audit/Outbox/Telemetry Oracles → JUnit + JSON Report → Release Gate`. Der JSON-Report ist autoritativ und bindet Commit und Artefakt-Digest; bei fehlendem Runner oder fehlenden Ergebnissen wird nicht freigegeben. Verträge: SPEC-051 bis SPEC-058.
+`Threat Registry → Security Impact Review → Fixture Validator → Embedded/Distributed Runner → State/Audit/Outbox/Telemetry Oracles → JUnit + JSON Report → Release Gate`.
+Der JSON-Report ist autoritativ und bindet Commit und Artefakt-Digest; bei fehlendem Runner oder fehlenden Ergebnissen
+wird nicht freigegeben. Verträge: SPEC-051 bis SPEC-058.
 
 ## Maven-Modularisierung, BOM und Release-Architektur
 
-Die Modulmatrix und die Abhängigkeitsrichtung je Artefakt legt SPEC-107 fest; welche Artefakte ein Release veröffentlicht, weist sein Release-Manifest aus (SPEC-059).
+Die Modulmatrix und die Abhängigkeitsrichtung je Artefakt legt SPEC-107 fest; welche Artefakte ein Release
+veröffentlicht, weist sein Release-Manifest aus (SPEC-059).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -519,21 +545,31 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-**Gestrichelte BOM-Kanten sind ausschließlich Versionsverwaltung, keine Laufzeit- oder transitiven Modulabhängigkeiten.** Die Dependency-Richtung von Kern und Adaptern ist ausschließlich nach innen gerichtet. Consumer-Smoke und API-Kompatibilität: SPEC-063, SPEC-064; das BOM steuert nur BLF-Artefakte (SPEC-060).
+**Gestrichelte BOM-Kanten sind ausschließlich Versionsverwaltung, keine Laufzeit- oder transitiven
+Modulabhängigkeiten.** Die Dependency-Richtung von Kern und Adaptern ist ausschließlich nach innen gerichtet.
+Consumer-Smoke und API-Kompatibilität: SPEC-063, SPEC-064; das BOM steuert nur BLF-Artefakte (SPEC-060).
 
 ## Software Supply Chain und Release-Vertrauensgrenze
 
-Der Release-Prozess ist **Build/CI → aufgelöste Dependencies → JAR/POM → SBOM und Release-Manifest → Vulnerability-/Lizenzbewertung → Provenance/Signaturprüfung → Maven-Publikation**. `TB-08` und `TB-09` (SPEC-115) begrenzen ihn nach außen. Die Build-Pipeline gehört nicht zur Rule-Engine-Runtime; `ARC-030` bis `ARC-032` sind Build-/Release-Komponenten und koppeln den Framework-Kern nicht mit Scanner- oder Signatur-Abhängigkeiten.
+Der Release-Prozess ist **Build/CI → aufgelöste Dependencies → JAR/POM → SBOM und Release-Manifest →
+Vulnerability-/Lizenzbewertung → Provenance/Signaturprüfung → Maven-Publikation**. `TB-08` und `TB-09` (SPEC-115)
+begrenzen ihn nach außen. Die Build-Pipeline gehört nicht zur Rule-Engine-Runtime; `ARC-030` bis `ARC-032` sind
+Build-/Release-Komponenten und koppeln den Framework-Kern nicht mit Scanner- oder Signatur-Abhängigkeiten.
 
-Das Gate ist fail-closed (SPEC-073). Die Nachbewertung bereits veröffentlichter Releases nach späteren Advisories führt SPEC-115. Orakel: SPEC-116.
+Das Gate ist fail-closed (SPEC-073). Die Nachbewertung bereits veröffentlichter Releases nach späteren Advisories führt
+SPEC-115. Orakel: SPEC-116.
 
 ## SOLID und Architecture Fitness Functions
 
-`ARC-033` bis `ARC-036` (§1) werden durch die Regelmatrix SPEC-111, die Modul-Abhängigkeitsregeln SPEC-061 und SPEC-076 sowie die Negativfixtures SPEC-082 geprüft. Statische Metriken ersetzen kein fachliches Designreview. Kundenspezifische Entscheidungen bleiben im autoritativen Business Logic Catalog; Connectoren bilden keine zweite Regel-Engine.
+`ARC-033` bis `ARC-036` (§1) werden durch die Regelmatrix SPEC-111, die Modul-Abhängigkeitsregeln SPEC-061 und SPEC-076
+sowie die Negativfixtures SPEC-082 geprüft. Statische Metriken ersetzen kein fachliches Designreview. Kundenspezifische
+Entscheidungen bleiben im autoritativen Business Logic Catalog; Connectoren bilden keine zweite Regel-Engine.
 
 ## E2E-Verifikationsarchitektur
 
-`ARC-037` bis `ARC-040` (§1) bilden die Verifikationskette: einmal definierte Szenarien (`tests/e2e/`), zwei Runtime-Harnesses, ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis SPEC-090; E2E-010 prüft die Mandantentrennung der Single-Tenant-Installation (SPEC-085).
+`ARC-037` bis `ARC-040` (§1) bilden die Verifikationskette: einmal definierte Szenarien (`tests/e2e/`), zwei
+Runtime-Harnesses, ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis SPEC-090; E2E-010 prüft die
+Mandantentrennung der Single-Tenant-Installation (SPEC-085).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -606,19 +642,28 @@ flowchart TD
 
 ### ARC-041 — Zwei unabhängige Trust Boundaries
 
-Inbound OIDC-Authentisierung (`Keycloak IdP → ARC-055 OIDC Adapter → SecurityContext → Host-Autorisierung`; der Abruf von Discovery und JWKS ist der Fluss DF-17 über TB-10, SPEC-091) und Outbound Provisionierung (`BLF-Auftrag/Outbox → ARC-050 Keycloak-Connector → Keycloak Admin API`) sind getrennte Vertrauensgrenzen mit separaten Credentials, Ports und Verantwortlichkeiten. Die BLF-Engine kennt keine Keycloak-REST- oder Realm-Modelle.
+Inbound OIDC-Authentisierung (`Keycloak IdP → ARC-055 OIDC Adapter → SecurityContext → Host-Autorisierung`; der Abruf
+von Discovery und JWKS ist der Fluss DF-17 über TB-10, SPEC-091) und Outbound Provisionierung
+(`BLF-Auftrag/Outbox → ARC-050 Keycloak-Connector → Keycloak Admin API`) sind getrennte Vertrauensgrenzen mit separaten
+Credentials, Ports und Verantwortlichkeiten. Die BLF-Engine kennt keine Keycloak-REST- oder Realm-Modelle.
 
 ### ARC-042 — Modulgrenzen und Dependency Inversion
 
-`blf-security-oidc` ist ein optionales Artefakt (generischer OIDC-Adapter); der Keycloak-Connector ist das Connector-Artefakt `open-iam-connector-keycloak` (SPEC-110) und gehört nicht in den BLF-BOM. Adapter hängen von generischen Ports ab, und vom Kern führt keine Kante zum Keycloak-Adapter; die Engine trägt kein Keycloak-SDK als transitive Pflichtabhängigkeit (SPEC-061, SPEC-137).
+`blf-security-oidc` ist ein optionales Artefakt (generischer OIDC-Adapter); der Keycloak-Connector ist das
+Connector-Artefakt `open-iam-connector-keycloak` (SPEC-110) und gehört nicht in den BLF-BOM. Adapter hängen von
+generischen Ports ab, und vom Kern führt keine Kante zum Keycloak-Adapter; die Engine trägt kein Keycloak-SDK als
+transitive Pflichtabhängigkeit (SPEC-061, SPEC-137).
 
 ### ARC-043 — Provisionierungszustandsmaschine
 
-Die Provisioning-Komponente (`ARC-005`) führt Zustände, Übergänge und persistierte Felder nach SPEC-119 Nr. 3 für alle Zielfamilien gleichermaßen.
+Die Provisioning-Komponente (`ARC-005`) führt Zustände, Übergänge und persistierte Felder nach SPEC-119 Nr. 3 für alle
+Zielfamilien gleichermaßen.
 
 ### ARC-044 — Testgrenzen und Runtime-Parität
 
-Generische Framework-E2E bleiben von Keycloak und den übrigen Zielfamilien unabhängig. Die IAM-/IGA-Host-E2E gegen echte Zielinstanzen (SPEC-117, SPEC-151 bis SPEC-154) prüfen jede ausgelieferte Runtime-Komposition, Negativfälle und Recovery. Reale Secrets erscheinen weder in JUnit-XML noch in JSON-Evidenz.
+Generische Framework-E2E bleiben von Keycloak und den übrigen Zielfamilien unabhängig. Die IAM-/IGA-Host-E2E gegen echte
+Zielinstanzen (SPEC-117, SPEC-151 bis SPEC-154) prüfen jede ausgelieferte Runtime-Komposition, Negativfälle und
+Recovery. Reale Secrets erscheinen weder in JUnit-XML noch in JSON-Evidenz.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -637,7 +682,12 @@ flowchart TD
 
 ## Provisionierungsziele — Connector-Familien (ARC-049 bis ARC-054)
 
-Alle Connectoren erfüllen denselben Vertrag am Port `ARC-049` (SPEC-137) und durchlaufen dieselbe Sequenz (§4, Provisionierung) und dieselbe Zustandsmaschine (`ARC-043`). Je Ziel gibt es einen Connector als optionalen Driven Adapter, nach Zielfamilie gegliedert (bei Cloud und Infrastruktur sechs Connectoren, je Ziel ein Connector-Artefakt, `ARC-053` bezeichnet die Familie; ein Artefakt kann mehrere Ausprägungen eines Ziels tragen, etwa `jdbc:<Produkt>`); das System ist ausschließlich Client des Ziels. Die Familien-Festlegungen stehen in SPEC-142 bis SPEC-149, die Artefaktkandidaten und Abhängigkeitsregeln in SPEC-150.
+Alle Connectoren erfüllen denselben Vertrag am Port `ARC-049` (SPEC-137) und durchlaufen dieselbe Sequenz (§4,
+Provisionierung) und dieselbe Zustandsmaschine (`ARC-043`). Je Ziel gibt es einen Connector als optionalen Driven
+Adapter, nach Zielfamilie gegliedert (bei Cloud und Infrastruktur sechs Connectoren, je Ziel ein Connector-Artefakt,
+`ARC-053` bezeichnet die Familie; ein Artefakt kann mehrere Ausprägungen eines Ziels tragen, etwa `jdbc:<Produkt>`); das
+System ist ausschließlich Client des Ziels. Die Familien-Festlegungen stehen in SPEC-142 bis SPEC-149, die
+Artefaktkandidaten und Abhängigkeitsregeln in SPEC-150.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -658,11 +708,16 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen Connector (SPEC-137).
+Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele
+liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen
+Connector (SPEC-137).
 
 ## Lebenszyklus der Identität — ARC-059 und ARC-060
 
-Eine Identität hat den Zustand `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) oder `DELETED`; `ARC-059` führt Zustand und Übergänge, `ARC-060` löst die zeitgesteuerten Übergänge aus. Zustand und Grund bestimmen den Sollzustand der Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grund (SPEC-225). Die Übergänge und ihre Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226.
+Eine Identität hat den Zustand `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) oder `DELETED`; `ARC-059` führt
+Zustand und Übergänge, `ARC-060` löst die zeitgesteuerten Übergänge aus. Zustand und Grund bestimmen den Sollzustand der
+Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grund (SPEC-225). Die Übergänge und ihre
+Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -723,7 +778,9 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-Die Rückführung auf Anforderung braucht zwei verschiedene Principals; im Pfad des Auftrags löst die Provisioning-Komponente die Attribute der Abbildung im Speicher des Versuchs auf, der Connector erhält nur den Klartext des Aufrufs und hat weder Schlüssel noch Tresor (SPEC-239).
+Die Rückführung auf Anforderung braucht zwei verschiedene Principals; im Pfad des Auftrags löst die
+Provisioning-Komponente die Attribute der Abbildung im Speicher des Versuchs auf, der Connector erhält nur den Klartext
+des Aufrufs und hat weder Schlüssel noch Tresor (SPEC-239).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -852,19 +909,27 @@ sequenceDiagram
 
 ### ARC-045 — Produkt- und Modulgrenze
 
-`open-iam` ist das **einbettbare IAM-/IGA-Framework** als Hauptprodukt. Der generische BLF-Kern ist eine wiederverwendbare interne Architekturschicht mit eigenständig veröffentlichbaren Artefakten; IAM-/IGA-Libraries sind ebenfalls eigenständig konsumierbar. Eine Rückabhängigkeit von BLF auf IAM gibt es nicht (SPEC-061, SPEC-106).
+`open-iam` ist das **einbettbare IAM-/IGA-Framework** als Hauptprodukt. Der generische BLF-Kern ist eine
+wiederverwendbare interne Architekturschicht mit eigenständig veröffentlichbaren Artefakten; IAM-/IGA-Libraries sind
+ebenfalls eigenständig konsumierbar. Eine Rückabhängigkeit von BLF auf IAM gibt es nicht (SPEC-061, SPEC-106).
 
 ### ARC-046 — Host-owned Embedded Composition
 
-Die Hostanwendung besitzt Prozess, Lebenszyklus, Transaktions-/UoW-Einbindung und technische Adapter. IAM-Libraries exponieren typisierte Ports und Use Cases. Embedded setzt weder einen zentralen IAM-Server noch HTTP-Loopback, Spring, Kafka, Kubernetes, Temporal oder Keycloak voraus (SPEC-101).
+Die Hostanwendung besitzt Prozess, Lebenszyklus, Transaktions-/UoW-Einbindung und technische Adapter. IAM-Libraries
+exponieren typisierte Ports und Use Cases. Embedded setzt weder einen zentralen IAM-Server noch HTTP-Loopback, Spring,
+Kafka, Kubernetes, Temporal oder Keycloak voraus (SPEC-101).
 
 ### ARC-047 — Server und Distributed als Adapter
 
-Ein optionaler Betriebsadapter (`open-iam-server` bzw. Distributed Runtime) exponiert dieselben IAM-Use-Cases. Er setzt die Use-Cases um; die Geschäftslogik liegt im Katalog (SPEC-102). Konforme Runtime-Kompositionen teilen die Rule-/Process-Engine und IAM-Fachverträge.
+Ein optionaler Betriebsadapter (`open-iam-server` bzw. Distributed Runtime) exponiert dieselben IAM-Use-Cases. Er setzt
+die Use-Cases um; die Geschäftslogik liegt im Katalog (SPEC-102). Konforme Runtime-Kompositionen teilen die
+Rule-/Process-Engine und IAM-Fachverträge.
 
 ### ARC-048 — Publikations- und Testgrenze
 
-IAM-BOM und BLF-BOM sind getrennte Versionierungskataloge mit expliziter Kompatibilitätspolitik. Externe Kotlin-/Java-Consumer, ABI-/Dependency-Gates und die E2E jeder ausgelieferten Runtime prüfen die Produktgrenze. `open-iam-server` ist keine zwingende Abhängigkeit der Libraries.
+IAM-BOM und BLF-BOM sind getrennte Versionierungskataloge mit expliziter Kompatibilitätspolitik. Externe
+Kotlin-/Java-Consumer, ABI-/Dependency-Gates und die E2E jeder ausgelieferten Runtime prüfen die Produktgrenze.
+`open-iam-server` ist keine zwingende Abhängigkeit der Libraries.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%

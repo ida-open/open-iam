@@ -6,26 +6,73 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e), [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard), [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel), [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [ADR-0013](0013-sbom-und-software-supply-chain-security.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md)
+**Bezug:** [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e),
+[`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard),
+[`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel),
+[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
+[ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md)
 
-**Schärft:** [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung), [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien), [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien), [`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)
+**Schärft:** [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung),
+[`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien),
+[`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
+[`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)
 
 ## Kontext
 
-[`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) verlangt für einen ausgelieferten SCIM-Connector Integrations-E2E gegen eine reale SCIM-Testinstanz (Service Provider), reproduzierbar und mit deterministischen Fixtures; [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard) bindet die Anbindung an SCIM 2.0 (RFC 7642, RFC 7643, RFC 7644). Die Gates laufen ohne Netz und ohne produktive Zugangsdaten ([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel)), und Images werden per Digest gepinnt ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3). [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 5 verlangte bisher nur „einen quelloffenen SCIM-Server als Container“, dessen Produkt die Harness-Konfiguration nach Kriterien festlegt (Lizenz nach [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten), SCIM 2.0 mit `filter`, PATCH und Service-Provider-Konfiguration, Sicherheitskorrekturen des Herstellers). Ein Produkt war nicht benannt; der Re-Review hat beanstandet, dass die E2E-Läufe damit nicht reproduzierbar sind und die Fehlerinjektion nicht entscheidbar ist.
+[`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) verlangt für einen
+ausgelieferten SCIM-Connector Integrations-E2E gegen eine reale SCIM-Testinstanz (Service Provider), reproduzierbar und
+mit deterministischen Fixtures; [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard) bindet die
+Anbindung an SCIM 2.0 (RFC 7642, RFC 7643, RFC 7644). Die Gates laufen ohne Netz und ohne produktive Zugangsdaten
+([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel)), und Images werden per Digest
+gepinnt ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
+[`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 5 verlangte bisher
+nur „einen quelloffenen SCIM-Server als Container“, dessen Produkt die Harness-Konfiguration nach Kriterien festlegt
+(Lizenz nach [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten), SCIM 2.0 mit `filter`, PATCH und
+Service-Provider-Konfiguration, Sicherheitskorrekturen des Herstellers). Ein Produkt war nicht benannt; der Re-Review
+hat beanstandet, dass die E2E-Läufe damit nicht reproduzierbar sind und die Fehlerinjektion nicht entscheidbar ist.
 
-Die Fälle der Szenarien [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) setzen Zustände voraus, die ein fertiges Produkt nicht auf Anforderung erzeugt: eine Antwort 429 mit `Retry-After` in vier Ausprägungen (`SCIM-E2E-003`), ein Verbindungsabbruch nach der Zielwirkung (`SCIM-E2E-002`), einen Seitenfehler mitten im Lesen (`SCIM-E2E-004`), ein verworfenes Attribut (`SCIM-E2E-006`) und das Journal der Zielanfragen (`SCIM-E2E-007`). Dieselbe Lage lösen die Cloud-Ziele mit einem Fault-Proxy des gemeinsamen Target-Fake-Rahmens ([ADR-0024](0024-testumgebungen-der-cloud-ziele.md), [`SPEC-205`](../../../spec/spezifikation.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 7); die Fehlerinjektion hängt deshalb unabhängig vom Produkt am Proxy.
+Die Fälle der Szenarien [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) setzen
+Zustände voraus, die ein fertiges Produkt nicht auf Anforderung erzeugt: eine Antwort 429 mit `Retry-After` in vier
+Ausprägungen (`SCIM-E2E-003`), ein Verbindungsabbruch nach der Zielwirkung (`SCIM-E2E-002`), einen Seitenfehler mitten
+im Lesen (`SCIM-E2E-004`), ein verworfenes Attribut (`SCIM-E2E-006`) und das Journal der Zielanfragen (`SCIM-E2E-007`).
+Dieselbe Lage lösen die Cloud-Ziele mit einem Fault-Proxy des gemeinsamen Target-Fake-Rahmens
+([ADR-0024](0024-testumgebungen-der-cloud-ziele.md),
+[`SPEC-205`](../../../spec/spezifikation.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele),
+[`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 7); die
+Fehlerinjektion hängt deshalb unabhängig vom Produkt am Proxy.
 
-Entscheidungsdruck: Ohne benanntes Produkt hat der Pflichtfall von [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) keinen Gegenstand, und ein Produkt, das SCIM 2.0 nur teilweise spricht, ließe den Connector gegen eine Abweichung vom Standard bestehen, statt gegen den Standard.
+Entscheidungsdruck: Ohne benanntes Produkt hat der Pflichtfall von
+[`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) keinen Gegenstand, und ein
+Produkt, das SCIM 2.0 nur teilweise spricht, ließe den Connector gegen eine Abweichung vom Standard bestehen, statt
+gegen den Standard.
 
 ## Entscheidung
 
-Wir wählen **i2scim als Referenz-Testinstanz, per Digest gepinnt, mit einem Konformitätslauf (scim2-tester) als Vorbedingung der SCIM-Integrations-E2E und der Fehlerinjektion über den gemeinsamen Fault-Proxy** ([`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)).
+Wir wählen **i2scim als Referenz-Testinstanz, per Digest gepinnt, mit einem Konformitätslauf (scim2-tester) als
+Vorbedingung der SCIM-Integrations-E2E und der Fehlerinjektion über den gemeinsamen Fault-Proxy**
+([`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)).
 
-1. **Produkt.** i2scim (Apache-2.0, Java/Quarkus, Image `independentid/i2scim-universal`) laut Projektbeschreibung: SCIM-Protokoll nach RFC 7644 außer Bulk (Bulk verwendet der Connector nicht, [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 1), Filter, PATCH, konfigurierbare Ressourcentypen und Schema nach RFC 7643, bedingte Anfragen nach RFC 7232, Authentisierung mit JWT-Bearer nach RFC 7523, Speicher-Backend In-Memory oder MongoDB. Die Testinstanz nutzt In-Memory ohne weiteren Container; die Version folgt der Regel aus [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 5.
-2. **Konformitätslauf als Vorbedingung.** Vor dem ersten Szenario prüft scim2-tester (Apache-2.0, als Container mit Digest) die Testinstanz über den Proxy ohne Injektion auf die Punkte, die der Connector braucht: Service-Provider-Konfiguration mit `filter` und `patch`, Anlegen, Lesen, Ersetzen und Löschen, Suche mit Filter samt Maskierung, PATCH auf `members`, Paginierung. Das Ergebnis steht im Berichtsfeld `conformance`; ein nicht bestandener Lauf ist `ERROR` (Exit 2), kein Szenario läuft. Dann fällt dieses Produkt aus, und das Kriterienverfahren aus [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 5 greift für ein anderes Produkt.
-3. **Fehlerinjektion und Journal über den Proxy.** Abbruch, Latenz, 429, 5xx, Seitenfehler, Weiterleitungen, das Verändern eines Attributs und das Journal der Zielanfragen stammen aus dem Fault-Proxy des Target-Fake-Rahmens, nicht aus dem Produkt. Aussteller des Bearer-Tokens bzw. Token-Endpunkt ist die Harness.
-4. **Zu prüfende Eigenschaften.** Die folgenden Eigenschaften von i2scim sind nach den verfügbaren Angaben nicht belegt; die ADR behauptet sie nicht, und jede hat eine Prüfung und eine Folge:
+1. **Produkt.** i2scim (Apache-2.0, Java/Quarkus, Image `independentid/i2scim-universal`) laut Projektbeschreibung:
+   SCIM-Protokoll nach RFC 7644 außer Bulk (Bulk verwendet der Connector nicht,
+   [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 1), Filter,
+   PATCH, konfigurierbare Ressourcentypen und Schema nach RFC 7643, bedingte Anfragen nach RFC 7232, Authentisierung mit
+   JWT-Bearer nach RFC 7523, Speicher-Backend In-Memory oder MongoDB. Die Testinstanz nutzt In-Memory ohne weiteren
+   Container; die Version folgt der Regel aus
+   [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+   Nr. 5.
+2. **Konformitätslauf als Vorbedingung.** Vor dem ersten Szenario prüft scim2-tester (Apache-2.0, als Container mit
+   Digest) die Testinstanz über den Proxy ohne Injektion auf die Punkte, die der Connector braucht:
+   Service-Provider-Konfiguration mit `filter` und `patch`, Anlegen, Lesen, Ersetzen und Löschen, Suche mit Filter samt
+   Maskierung, PATCH auf `members`, Paginierung. Das Ergebnis steht im Berichtsfeld `conformance`; ein nicht bestandener
+   Lauf ist `ERROR` (Exit 2), kein Szenario läuft. Dann fällt dieses Produkt aus, und das Kriterienverfahren aus
+   [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 5 greift für ein
+   anderes Produkt.
+3. **Fehlerinjektion und Journal über den Proxy.** Abbruch, Latenz, 429, 5xx, Seitenfehler, Weiterleitungen, das
+   Verändern eines Attributs und das Journal der Zielanfragen stammen aus dem Fault-Proxy des Target-Fake-Rahmens, nicht
+   aus dem Produkt. Aussteller des Bearer-Tokens bzw. Token-Endpunkt ist die Harness.
+4. **Zu prüfende Eigenschaften.** Die folgenden Eigenschaften von i2scim sind nach den verfügbaren Angaben nicht belegt;
+   die ADR behauptet sie nicht, und jede hat eine Prüfung und eine Folge:
 
 | Eigenschaft | Prüfung | Folge bei Nichterfüllung |
 |---|---|---|
@@ -48,16 +95,29 @@ Wir wählen **i2scim als Referenz-Testinstanz, per Digest gepinnt, mit einem Kon
 | F — Nichts festlegen (Produkt nur nach Kriterien in der Harness-Konfiguration) | Kein Festlegungsaufwand; das Produkt ist frei wählbar | Der Zustand, den der Re-Review beanstandet hat: Läufe nicht reproduzierbar, das Orakel hängt vom gewählten Produkt, Fehlerinjektion nicht entscheidbar |
 | **G — i2scim, per Digest, mit Konformitätslauf (scim2-tester) und Fehlerinjektion über den gemeinsamen Proxy** | Reale Instanz mit freier Lizenz; der Konformitätslauf belegt vor jedem E2E-Lauf, dass die Instanz die Eigenschaften hat, die der Connector braucht, statt sie anzunehmen; ein Produkt, das ihn nicht besteht, fällt entschieden aus; die Fehlerinjektion ist produktunabhängig und einheitlich mit den übrigen Zielfamilien | Zwei weitere gepinnte Container (Testinstanz und Werkzeug); der Konformitätslauf belegt nur die geprüften Punkte, nicht ganz SCIM; der Proxy ist eigener Code, der gepflegt werden muss; die Wahl eines kleinen Projekts bleibt ein Abhängigkeitsrisiko |
 
-Die Konformitätswerkzeuge scim2-tester (Python, Apache-2.0), scim-sanity (MIT), die scimply-Suite (Go, MIT) und `scim-compliance-tests` von SCIMple (Java) sind nach Lizenz und Aktivität gesichtet, aber nicht ausgeführt worden; scim2-tester ist gewählt, weil es als eigenständiges Werkzeug gegen einen laufenden Endpunkt läuft und seine Lizenz in [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) erlaubt ist. Seine Abdeckung der Prüfpunkte ist Teil der zu prüfenden Eigenschaften (Entscheidung Nr. 4).
+Die Konformitätswerkzeuge scim2-tester (Python, Apache-2.0), scim-sanity (MIT), die scimply-Suite (Go, MIT) und
+`scim-compliance-tests` von SCIMple (Java) sind nach Lizenz und Aktivität gesichtet, aber nicht ausgeführt worden;
+scim2-tester ist gewählt, weil es als eigenständiges Werkzeug gegen einen laufenden Endpunkt läuft und seine Lizenz in
+[`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) erlaubt ist. Seine Abdeckung der Prüfpunkte ist
+Teil der zu prüfenden Eigenschaften (Entscheidung Nr. 4).
 
 ## Konsequenzen
 
-- Positiv: Die SCIM-E2E haben ein benanntes, per Digest reproduzierbares Produkt; der Bericht trägt `targetVersion`, `targetImageDigest` und `conformance` ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4).
-- Positiv: Fehlerinjektion und Journal sind unabhängig vom Produkt und wie bei den übrigen Zielfamilien entscheidbar (`SCIM-E2E-002` bis `SCIM-E2E-004`, `SCIM-E2E-006`, `SCIM-E2E-007`).
-- Positiv: Ein Produkt mit einer Lücke im Standard fällt vor den Szenarien auf, nicht als scheinbarer Fehler des Connectors.
-- Negativ: Die Instanz belegt SCIM 2.0 für diesen Server, nicht für jeden Service Provider; weitere Zielsysteme brauchen nach [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) eigene Läufe mit eigenem Digest. Herstellerspezifische Abweichungen sind nach [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) nicht Gegenstand.
+- Positiv: Die SCIM-E2E haben ein benanntes, per Digest reproduzierbares Produkt; der Bericht trägt `targetVersion`,
+  `targetImageDigest` und `conformance`
+  ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4).
+- Positiv: Fehlerinjektion und Journal sind unabhängig vom Produkt und wie bei den übrigen Zielfamilien entscheidbar
+  (`SCIM-E2E-002` bis `SCIM-E2E-004`, `SCIM-E2E-006`, `SCIM-E2E-007`).
+- Positiv: Ein Produkt mit einer Lücke im Standard fällt vor den Szenarien auf, nicht als scheinbarer Fehler des
+  Connectors.
+- Negativ: Die Instanz belegt SCIM 2.0 für diesen Server, nicht für jeden Service Provider; weitere Zielsysteme brauchen
+  nach [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) eigene Läufe mit eigenem Digest.
+  Herstellerspezifische Abweichungen sind nach
+  [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) nicht Gegenstand.
 - Negativ: Ein Wechsel des Produkts ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen.
-- Folgepflicht: Image von i2scim und Werkzeug werden per Digest gepinnt und im Lizenz- und Advisory-Gate geprüft ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); die Tabelle der zu prüfenden Eigenschaften (Entscheidung Nr. 4) ist vor dem Übergang nach `Accepted` mit dem ersten Konformitätslauf zu belegen.
+- Folgepflicht: Image von i2scim und Werkzeug werden per Digest gepinnt und im Lizenz- und Advisory-Gate geprüft
+  ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); die Tabelle der zu prüfenden Eigenschaften
+  (Entscheidung Nr. 4) ist vor dem Übergang nach `Accepted` mit dem ersten Konformitätslauf zu belegen.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -70,11 +130,20 @@ Die Konformitätswerkzeuge scim2-tester (Python, Apache-2.0), scim-sanity (MIT),
 
 Erneut prüfen, wenn
 
-- der Konformitätslauf für die gepinnte Version `FAIL` oder `NOT_COVERED` meldet und eine neuere Version desselben Produkts den Befund nicht behebt (Messgröße: ein `ERROR` aus dem Berichtsfeld `conformance` in zwei aufeinanderfolgenden Aufnahmen einer neuen Version);
-- i2scim seit zwölf Monaten keine Veröffentlichung hat oder für einen Advisory mit CVSS-Basiswert ab 7,0 ([`SPEC-195`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) gegen die gepinnte Version innerhalb von 90 Tagen keine Korrektur erscheint;
-- die Lizenz von i2scim oder von scim2-tester wechselt und nicht mehr in [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) steht;
-- ein Pflichtfall aus [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) nur mit einem Zustand bestehbar ist, den weder die Testinstanz noch der Fault-Proxy erzeugt (der Bericht weist ihn als `notApplicable` aus, [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 7);
-- ein fertiges Server-Image mit Hauptversion 1 oder höher, Sicherheitskorrekturen des Herstellers und bestandenem Konformitätslauf verfügbar wird.
+- der Konformitätslauf für die gepinnte Version `FAIL` oder `NOT_COVERED` meldet und eine neuere Version desselben
+  Produkts den Befund nicht behebt (Messgröße: ein `ERROR` aus dem Berichtsfeld `conformance` in zwei
+  aufeinanderfolgenden Aufnahmen einer neuen Version);
+- i2scim seit zwölf Monaten keine Veröffentlichung hat oder für einen Advisory mit CVSS-Basiswert ab 7,0
+  ([`SPEC-195`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) gegen die gepinnte Version innerhalb von 90
+  Tagen keine Korrektur erscheint;
+- die Lizenz von i2scim oder von scim2-tester wechselt und nicht mehr in
+  [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) steht;
+- ein Pflichtfall aus [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) nur mit
+  einem Zustand bestehbar ist, den weder die Testinstanz noch der Fault-Proxy erzeugt (der Bericht weist ihn als
+  `notApplicable` aus,
+  [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 7);
+- ein fertiges Server-Image mit Hauptversion 1 oder höher, Sicherheitskorrekturen des Herstellers und bestandenem
+  Konformitätslauf verfügbar wird.
 
 ## Geschichte
 

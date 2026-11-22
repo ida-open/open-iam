@@ -6,23 +6,63 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz), [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp), [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance), [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
+**Bezug:** [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
+[`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp),
+[`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+[`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
 
-**Schärft:** [`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-015`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen), [`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder), [`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume), [`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder), [`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)
+**Schärft:** [`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
+[`SPEC-015`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
+[`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
+[`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
+[`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures),
+[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
+[`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
+[`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder),
+[`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume),
+[`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder),
+[`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)
 
 ## Kontext
 
-[`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) schreibt vor, Traces, Metriken und Logs per OTLP an einen OpenTelemetry Collector als einheitlichen Empfänger zu exportieren und das fachliche Audit unabhängig davon persistent zu halten. [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) gilt für Monolith und Microservices gleichermaßen und verlangt, dass die Telemetrie keine Passwörter, Tokens, vollständigen Attributwerte oder sonstigen Geheimnisse enthält; nachgewiesen wird das mit einem Test-Empfänger und einem Payload-Scanner mit synthetischen Secrets, der null Treffer ergeben muss. Das Risiko ist im Threat Model geführt (`THR-004`: Secrets in OTLP und Decision Trace, vorläufig hoch, [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)). Welche Exportziele eingesetzt werden, ist am Collector konfigurierbar ([`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Ein Collector-Ausfall darf fachliche Transaktionen nicht blockieren ([Fehlermodelle und Resilienz](../../../spec/architecture.md#5-fehlermodelle-und-resilienz)), und der Framework-Kern verlangt keinen laufenden Collector ([Metriken und Tracing-Felder](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)). Domain-Module sind zudem unabhängig von Telemetrie-Clients ([`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)).
+[`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) schreibt vor, Traces, Metriken und Logs per
+OTLP an einen OpenTelemetry Collector als einheitlichen Empfänger zu exportieren und das fachliche Audit unabhängig
+davon persistent zu halten. [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) gilt für
+Monolith und Microservices gleichermaßen und verlangt, dass die Telemetrie keine Passwörter, Tokens, vollständigen
+Attributwerte oder sonstigen Geheimnisse enthält; nachgewiesen wird das mit einem Test-Empfänger und einem
+Payload-Scanner mit synthetischen Secrets, der null Treffer ergeben muss. Das Risiko ist im Threat Model geführt
+(`THR-004`: Secrets in OTLP und Decision Trace, vorläufig hoch,
+[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)). Welche Exportziele eingesetzt werden, ist
+am Collector konfigurierbar ([`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Ein Collector-Ausfall
+darf fachliche Transaktionen nicht blockieren
+([Fehlermodelle und Resilienz](../../../spec/architecture.md#5-fehlermodelle-und-resilienz)), und der Framework-Kern
+verlangt keinen laufenden Collector
+([Metriken und Tracing-Felder](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)). Domain-Module sind zudem
+unabhängig von Telemetrie-Clients
+([`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)).
 
 ## Entscheidung
 
 Wir wählen **OTLP-Telemetrie ausschließlich an OTel Collector; Audit separat**.
 
-Monolith und Services exportieren Traces, Metriken und Logs ausschließlich per OTLP an einen OpenTelemetry Collector; weitere Exportziele werden dort konfiguriert, nicht in der Anwendung. Das fachliche Audit läuft nicht über die Telemetrie, sondern wird separat persistent gehalten. Die OTel-Anbindung ist ein optionaler Adapter (Kandidat `blf-observability-otel`, [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); der Kern kennt nur einen Observability-Port. Namensräume der Metriken, darunter `iam.connector.operation` der Connectoren ([`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume), [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)), Logfelder ([`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)), Trace- und Span-Felder ([`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder)) und den Export ([`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)) legt die Spezifikation fest.
+Monolith und Services exportieren Traces, Metriken und Logs ausschließlich per OTLP an einen OpenTelemetry Collector;
+weitere Exportziele werden dort konfiguriert, nicht in der Anwendung. Das fachliche Audit läuft nicht über die
+Telemetrie, sondern wird separat persistent gehalten. Die OTel-Anbindung ist ein optionaler Adapter (Kandidat
+`blf-observability-otel`, [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); der Kern kennt nur
+einen Observability-Port. Namensräume der Metriken, darunter `iam.connector.operation` der Connectoren
+([`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume),
+[`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)), Logfelder
+([`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)), Trace- und Span-Felder
+([`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder)) und den Export
+([`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)) legt die Spezifikation fest.
 
 ## Verglichene Alternativen
 
-Die Optionen A bis C sind durch [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) und [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ausgeschlossen; sie sind verglichen, um die Kosten dieser Vorgabe sichtbar zu machen.
+Die Optionen A bis C sind durch [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) und
+[`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ausgeschlossen; sie sind verglichen,
+um die Kosten dieser Vorgabe sichtbar zu machen.
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -33,11 +73,20 @@ Die Optionen A bis C sind durch [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-0
 
 ## Konsequenzen
 
-- Positiv: Exportziele lassen sich ohne Änderung der Anwendungen wechseln oder ergänzen, und die Korrelation beider Runtimes ist an einem Empfänger prüfbar.
-- Positiv: Telemetrie und Audit sind getrennt ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)): Der Verlust von Telemetrie bei einem Collector-Ausfall ist hinnehmbar, der Audit-Nachweis bleibt davon unberührt.
+- Positiv: Exportziele lassen sich ohne Änderung der Anwendungen wechseln oder ergänzen, und die Korrelation beider
+  Runtimes ist an einem Empfänger prüfbar.
+- Positiv: Telemetrie und Audit sind getrennt
+  ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)):
+  Der Verlust von Telemetrie bei einem Collector-Ausfall ist hinnehmbar, der Audit-Nachweis bleibt davon unberührt.
 - Negativ: Wer Telemetrie will, betreibt einen Collector, auch im Monolithen; der Kern selbst verlangt keinen.
-- Negativ: Der Collector entbindet nicht von der Redaktion an der Quelle: Die Grenzen der Metriken (keine Objektattribute, Personenkennungen oder Credentials, [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder) bis [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)) gelten für jedes neue Metrik- und Span-Attribut.
-- Folgepflicht: Der Nachweis nach [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) (Test-Empfänger, Payload-Scanner) wird im E2E-Fall `E2E-009` geführt ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
+- Negativ: Der Collector entbindet nicht von der Redaktion an der Quelle: Die Grenzen der Metriken (keine
+  Objektattribute, Personenkennungen oder Credentials,
+  [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder) bis
+  [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)) gelten für jedes neue Metrik- und
+  Span-Attribut.
+- Folgepflicht: Der Nachweis nach [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz)
+  (Test-Empfänger, Payload-Scanner) wird im E2E-Fall `E2E-009` geführt
+  ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -48,7 +97,14 @@ Die Optionen A bis C sind durch [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-0
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `E2E-009` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) Secrets in Traces oder Logs oder eine fehlende Korrelation am Test-Empfänger meldet, oder wenn die Leistungsmessung ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) zeigt, dass der Export über den Collector die für die Auswertung der SLOs ([`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance), [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)) nötigen Telemetriedaten nicht in der geforderten Vollständigkeit liefert.
+Erneut prüfen, wenn `E2E-009`
+([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) Secrets in Traces oder Logs
+oder eine fehlende Korrelation am Test-Empfänger meldet, oder wenn die Leistungsmessung
+([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) zeigt,
+dass der Export über den Collector die für die Auswertung der SLOs
+([`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)) nötigen Telemetriedaten nicht in
+der geforderten Vollständigkeit liefert.
 
 ## Geschichte
 

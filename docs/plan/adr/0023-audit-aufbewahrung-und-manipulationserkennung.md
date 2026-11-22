@@ -6,26 +6,79 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität), [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance), [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), [ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
+**Bezug:** [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+[`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
+[`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
 
-**Schärft:** [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis), [`SPEC-191`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-192`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister), [`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [`SPEC-223`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`ARC-056`](../../../spec/architecture.md#1-komponenten-übersicht)
+**Schärft:** [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
+[`SPEC-191`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-192`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
+[`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
+[`SPEC-223`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`ARC-056`](../../../spec/architecture.md#1-komponenten-übersicht)
 
 ## Kontext
 
-[`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) verlangt append-only erfasste Audit-Ereignisse mit 12 Monaten im Online-Speicher und danach im Archiv bis zum Ablauf der regulatorischen Frist; [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) verlangt, dass eine Manipulation am Audit-Speicher erkennbar ist, eine verfahrensgemäße Entfernung die Prüfung der übrigen Ereignisse aber besteht. Der Anwendungspfad lehnt Änderung und Löschung ab ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)); zu lösen ist, wie ein Eingriff am Speicher selbst auffällt, etwa durch einen Administrator der Datenhaltung, und wie die Entfernung nach der Frist die Nachweiskette nicht bricht.
+[`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) verlangt append-only erfasste
+Audit-Ereignisse mit 12 Monaten im Online-Speicher und danach im Archiv bis zum Ablauf der regulatorischen Frist;
+[`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
+verlangt, dass eine Manipulation am Audit-Speicher erkennbar ist, eine verfahrensgemäße Entfernung die Prüfung der
+übrigen Ereignisse aber besteht. Der Anwendungspfad lehnt Änderung und Löschung ab
+([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)); zu lösen ist, wie ein Eingriff am Speicher
+selbst auffällt, etwa durch einen Administrator der Datenhaltung, und wie die Entfernung nach der Frist die
+Nachweiskette nicht bricht.
 
-Entscheidungsdruck: Datenbankrechte allein verhindern keinen Eingriff eines privilegierten Betreibers. Die Lösung muss in der Embedded Runtime ohne Netzdienst laufen, weil die Kernfunktionen in einem JVM-Prozess aufrufbar bleiben und fehlende verteilte Infrastruktur sie nicht scheitern lassen darf ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)). Und sie darf den Schreibdurchsatz nicht unter die Zielwerte drücken ([`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance), [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)), denn nach [ADR-0006](0006-transaktionale-outbox.md) entsteht das Audit-Ereignis in der Transaktion der Mutation.
+Entscheidungsdruck: Datenbankrechte allein verhindern keinen Eingriff eines privilegierten Betreibers. Die Lösung muss
+in der Embedded Runtime ohne Netzdienst laufen, weil die Kernfunktionen in einem JVM-Prozess aufrufbar bleiben und
+fehlende verteilte Infrastruktur sie nicht scheitern lassen darf
+([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)). Und sie darf den
+Schreibdurchsatz nicht unter die Zielwerte drücken ([`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)), denn nach
+[ADR-0006](0006-transaktionale-outbox.md) entsteht das Audit-Ereignis in der Transaktion der Mutation.
 
 ## Entscheidung
 
-Wir wählen **eine Hash-Kette je Installation mit Prüfpunkten, die der Host mit einem Laufzeit-Signaturverfahren signiert** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)).
+Wir wählen **eine Hash-Kette je Installation mit Prüfpunkten, die der Host mit einem Laufzeit-Signaturverfahren
+signiert** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)).
 
-1. Jede Installation führt genau eine Kette mit eigener Wurzel; Ereignis und Kettenglied entstehen in der Transaktion der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der gemeinsamen transaktionalen Datenbank der Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer Installation, auch einer aufgeteilten Distributed Runtime, schreiben in diese eine Datenbank; ohne sie gäbe es keine gemeinsame Sperre und keine Commit-Reihenfolge der Kette.
-2. Ein Prüfpunkt signiert den Kettenkopf und den Anker der Entfernung. Er entsteht mindestens täglich (Abstand höchstens 24 h, [`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), bei jedem Lauf des Aufbewahrungsverfahrens und nach einem Restore, damit das Verfahren Ereignisse legitim entfernen kann, ohne die Kette der verbleibenden Ereignisse zu brechen; jede andere Entfernung hat keinen Prüfpunkt und fällt auf.
-3. Die Signatur folgt einem eigenen Laufzeit-Verfahren mit Schlüssel beim Host und Prüfung ohne Netz ([`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), nicht dem Verfahren der Release-Signatur: Dessen Vertrauensanker ist die Identität des Build-Workflows ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und es hängt an einem externen Dienst, den eine Embedded-Installation nicht voraussetzen darf.
-4. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein Restore ist ein erfasstes Ereignis, das die Lücke ausweist, sodass die Prüfung sie von Manipulation unterscheidet ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)). Ein getrennter Ablageort der Prüfpunkte würde nach einem Restore auf Prüfpunkte zeigen, deren Kopf es nicht mehr gibt.
-5. Das Zeitfenster zwischen dem jüngsten Prüfpunkt und der Prüfung bleibt als Restrisiko in `THR-003` ausgewiesen ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); das Intervall ist konfigurierbar, aber nicht über 24 h ([`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität): mindestens täglich).
-6. Audit-Ereignisse tragen nur Kennungen und keine Klartext-Personendaten ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
+1. Jede Installation führt genau eine Kette mit eigener Wurzel; Ereignis und Kettenglied entstehen in der Transaktion
+   der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der gemeinsamen transaktionalen Datenbank der
+   Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer Installation, auch einer aufgeteilten
+   Distributed Runtime, schreiben in diese eine Datenbank; ohne sie gäbe es keine gemeinsame Sperre und keine
+   Commit-Reihenfolge der Kette.
+2. Ein Prüfpunkt signiert den Kettenkopf und den Anker der Entfernung. Er entsteht mindestens täglich (Abstand höchstens
+   24 h, [`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), bei jedem Lauf des
+   Aufbewahrungsverfahrens und nach einem Restore, damit das Verfahren Ereignisse legitim entfernen kann, ohne die Kette
+   der verbleibenden Ereignisse zu brechen; jede andere Entfernung hat keinen Prüfpunkt und fällt auf.
+3. Die Signatur folgt einem eigenen Laufzeit-Verfahren mit Schlüssel beim Host und Prüfung ohne Netz
+   ([`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), nicht dem Verfahren der Release-Signatur:
+   Dessen Vertrauensanker ist die Identität des Build-Workflows
+   ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und es hängt an einem externen Dienst, den
+   eine Embedded-Installation nicht voraussetzen darf.
+4. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein
+   Restore ist ein erfasstes Ereignis, das die Lücke ausweist, sodass die Prüfung sie von Manipulation unterscheidet
+   ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
+   Ein getrennter Ablageort der Prüfpunkte würde nach einem Restore auf Prüfpunkte zeigen, deren Kopf es nicht mehr
+   gibt.
+5. Das Zeitfenster zwischen dem jüngsten Prüfpunkt und der Prüfung bleibt als Restrisiko in `THR-003` ausgewiesen
+   ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); das Intervall ist konfigurierbar,
+   aber nicht über 24 h
+   ([`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität):
+   mindestens täglich).
+6. Audit-Ereignisse tragen nur Kennungen und keine Klartext-Personendaten
+   ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
 
 ## Verglichene Alternativen
 
@@ -39,12 +92,32 @@ Wir wählen **eine Hash-Kette je Installation mit Prüfpunkten, die der Host mit
 
 ## Konsequenzen
 
-- Positiv: Eine Manipulation am Speicher wird erkennbar, ohne die Embedded Runtime an einen Dienst zu binden; die Prüfung ist ein lokaler Lauf über Kette und Prüfpunkte.
-- Positiv: Die Entfernung nach der regulatorischen Frist bleibt nachvollziehbar und prüfbar, weil das Verfahren einen signierten Prüfpunkt mit dem Anker setzt.
-- Negativ: Alle Schreiber einer Installation serialisieren am Kettenkopf: Mutationen, Recalculation-Rückschreibungen, `PROVISIONING_RESULT` und `PROVISIONING_DECISION`, Aufbewahrungsläufe, Prüfpunkte und Restore ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr. 1). Die Sperre dauert bis zum Commit; die Obergrenze der Append-Rate je Installation ist der Kehrwert der Commit-Latenz (Annahme zum Prüfen: bei 2 bis 10 ms rund 100 bis 500 Appends je Sekunde). Das Lastprofil von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) liegt mit rund zehn Mutationen je Sekunde plus den Ausgängen der Provisionierung darunter; der engere Fall ist die Skalierungsmessung von [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): 10.000 Recalculation-Jobs erzeugen je ein Ereignis, die serielle Append-Zeit (bei 5 ms 50 s je Lauf) verkürzt kein zusätzlicher Worker und begrenzt damit die erreichbare Beschleunigung. Die Lastmessung mit aktiver Kette ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) weist den Einfluss aus.
-- Negativ: Zwischen zwei Prüfpunkten ist ein Eingriff erst mit dem nächsten nachweisbar; das Intervall ist konfigurierbar bis höchstens 24 h.
-- Negativ: Die Erkennbarkeit gilt nur, wenn Signaturschlüssel und Prüfpunkt-Verifikation dem Datenhaltungs-Administrator entzogen sind; wer Datenhaltung, Schlüssel und Verifikation zugleich beherrscht, etwa der Betreiber einer Embedded-Installation ohne getrennte Schlüsselverwaltung, kann Kette und Prüfpunkte neu berechnen und signieren, und die Erkennbarkeit entfällt. Das Löschen des jüngsten Prüfpunkts samt der Ereignisse danach fällt nur auf, wenn die Prüfung `lastKnownSequence` aus der Telemetrie kennt. Beides steht in `THR-003`.
-- Folgepflicht: Der Schlüssel liegt beim Host; Besetzung, Rotation, Widerruf und Kompromittierungsmeldung verantwortet der Betreiber der Installation, nicht der Security Owner des Repositories ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 6).
+- Positiv: Eine Manipulation am Speicher wird erkennbar, ohne die Embedded Runtime an einen Dienst zu binden; die
+  Prüfung ist ein lokaler Lauf über Kette und Prüfpunkte.
+- Positiv: Die Entfernung nach der regulatorischen Frist bleibt nachvollziehbar und prüfbar, weil das Verfahren einen
+  signierten Prüfpunkt mit dem Anker setzt.
+- Negativ: Alle Schreiber einer Installation serialisieren am Kettenkopf: Mutationen, Recalculation-Rückschreibungen,
+  `PROVISIONING_RESULT` und `PROVISIONING_DECISION`, Aufbewahrungsläufe, Prüfpunkte und Restore
+  ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr.
+  1). Die Sperre dauert bis zum Commit; die Obergrenze der Append-Rate je Installation ist der Kehrwert der
+  Commit-Latenz (Annahme zum Prüfen: bei 2 bis 10 ms rund 100 bis 500 Appends je Sekunde). Das Lastprofil von
+  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) liegt mit rund zehn Mutationen je Sekunde plus den
+  Ausgängen der Provisionierung darunter; der engere Fall ist die Skalierungsmessung von
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung): 10.000 Recalculation-Jobs
+  erzeugen je ein Ereignis, die serielle Append-Zeit (bei 5 ms 50 s je Lauf) verkürzt kein zusätzlicher Worker und
+  begrenzt damit die erreichbare Beschleunigung. Die Lastmessung mit aktiver Kette
+  ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) weist
+  den Einfluss aus.
+- Negativ: Zwischen zwei Prüfpunkten ist ein Eingriff erst mit dem nächsten nachweisbar; das Intervall ist
+  konfigurierbar bis höchstens 24 h.
+- Negativ: Die Erkennbarkeit gilt nur, wenn Signaturschlüssel und Prüfpunkt-Verifikation dem Datenhaltungs-Administrator
+  entzogen sind; wer Datenhaltung, Schlüssel und Verifikation zugleich beherrscht, etwa der Betreiber einer
+  Embedded-Installation ohne getrennte Schlüsselverwaltung, kann Kette und Prüfpunkte neu berechnen und signieren, und
+  die Erkennbarkeit entfällt. Das Löschen des jüngsten Prüfpunkts samt der Ereignisse danach fällt nur auf, wenn die
+  Prüfung `lastKnownSequence` aus der Telemetrie kennt. Beides steht in `THR-003`.
+- Folgepflicht: Der Schlüssel liegt beim Host; Besetzung, Rotation, Widerruf und Kompromittierungsmeldung verantwortet
+  der Betreiber der Installation, nicht der Security Owner des Repositories
+  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 6).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -59,8 +132,13 @@ Wir wählen **eine Hash-Kette je Installation mit Prüfpunkten, die der Host mit
 
 Erneut prüfen, wenn
 
-- `SEC-13` einen Eingriff am Speicher nicht meldet oder die Kette nach einem Lauf des Aufbewahrungsverfahrens nicht mehr prüfbar ist;
-- die Lastmessung mit aktiver Kette ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) einen Zielwert von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder die Mindest-Beschleunigung von [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlt und der Anteil der Sperrwartezeit am Kettenkopf der größte Anteil der Schreibzeit ist (dann Option C bewerten);
+- `SEC-13` einen Eingriff am Speicher nicht meldet oder die Kette nach einem Lauf des Aufbewahrungsverfahrens nicht mehr
+  prüfbar ist;
+- die Lastmessung mit aktiver Kette
+  ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) einen
+  Zielwert von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder die Mindest-Beschleunigung von
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlt und der Anteil der
+  Sperrwartezeit am Kettenkopf der größte Anteil der Schreibzeit ist (dann Option C bewerten);
 - die regulatorische Frist eines Auftraggebers einen Speicher mit Sperrfrist (WORM) verlangt.
 
 ## Geschichte

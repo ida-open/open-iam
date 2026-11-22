@@ -6,19 +6,90 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität), [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle), [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)
+**Bezug:**
+[`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
+[`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle),
+[`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)
 
-**Schärft:** [`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-018`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-022`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-09.a`](../../../spec/spezifikation.md#lh-fa-09a--framework-als-embedded-library), [`LH-FA-11.a`](../../../spec/spezifikation.md#lh-fa-11a--betriebsmodell-konformität), [`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture), [`SPEC-031`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder), [`SPEC-033`](../../../spec/spezifikation.md#spec-033--embedded-driving-port), [`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port), [`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus), [`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten), [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)
+**Schärft:** [`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-018`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-022`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`LH-FA-09.a`](../../../spec/spezifikation.md#lh-fa-09a--framework-als-embedded-library),
+[`LH-FA-11.a`](../../../spec/spezifikation.md#lh-fa-11a--betriebsmodell-konformität),
+[`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture),
+[`SPEC-031`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
+[`SPEC-033`](../../../spec/spezifikation.md#spec-033--embedded-driving-port),
+[`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port),
+[`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung),
+[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
+[`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten),
+[`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
+[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)
 
 ## Kontext
 
-[`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) verlangt einen Framework-Kern, der weder ein Kubernetes-Cluster noch einen Netzwerkdienst voraussetzt; [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) machen den Betrieb im modularen Monolithen zu einem produktiv nutzbaren Betriebsmodell statt zu einem Demo- oder Testmodus, und [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) nennt Kubernetes zusätzlich als Zielplattform des optional verteilten Betriebs. Dieselben veröffentlichten Metadaten- und Regelpakete müssen in beiden Betriebsmodellen ohne fachliche Anpassung laufen und nach Abschluss aller Aufträge dieselben kanonischen Ergebnisse liefern ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität)). Die Embedded Runtime ist Pflichtlieferung jedes Release, die Distributed Runtime ist ein optionales Betriebsadapter-Artefakt ([Glossar](../../../spec/lastenheft.md#6-glossar)); für jedes ausgelieferte Betriebsadapter-Artefakt sind Parität und Dual-Runtime-E2E Release-Gate ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)). Zulässig sind dagegen Unterschiede bei Zustellung, Latenz und Transaktionsgrenzen: Der Monolith committet lokal atomar, die Distributed Runtime garantiert ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)). Weil Runtime-Adapter denselben Engine-Kern verwenden müssen ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)), dürfen sich die Betriebsmodelle nur in Adaptern und Bootstrap unterscheiden, nicht in der Fachsemantik. Persistenz- und Messagingprodukt legt [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) fest, die Dauer des Testzeitfensters für asynchrone Verarbeitung [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
+[`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+verlangt einen Framework-Kern, der weder ein Kubernetes-Cluster noch einen Netzwerkdienst voraussetzt;
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) machen den Betrieb im
+modularen Monolithen zu einem produktiv nutzbaren Betriebsmodell statt zu einem Demo- oder Testmodus, und
+[`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) nennt Kubernetes zusätzlich
+als Zielplattform des optional verteilten Betriebs. Dieselben veröffentlichten Metadaten- und Regelpakete müssen in
+beiden Betriebsmodellen ohne fachliche Anpassung laufen und nach Abschluss aller Aufträge dieselben kanonischen
+Ergebnisse liefern
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität)). Die Embedded Runtime ist
+Pflichtlieferung jedes Release, die Distributed Runtime ist ein optionales Betriebsadapter-Artefakt
+([Glossar](../../../spec/lastenheft.md#6-glossar)); für jedes ausgelieferte Betriebsadapter-Artefakt sind Parität und
+Dual-Runtime-E2E Release-Gate ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)).
+Zulässig sind dagegen Unterschiede bei Zustellung, Latenz und Transaktionsgrenzen: Der Monolith committet lokal atomar,
+die Distributed Runtime garantiert ACID nur innerhalb der Object-Service-Grenze
+([Betriebsmodelle und Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)). Weil Runtime-Adapter
+denselben Engine-Kern verwenden müssen
+([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)), dürfen sich die
+Betriebsmodelle nur in Adaptern und Bootstrap unterscheiden, nicht in der Fachsemantik. Persistenz- und Messagingprodukt
+legt
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+fest, die Dauer des Testzeitfensters für asynchrone Verarbeitung
+[`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 
 ## Entscheidung
 
 Wir wählen **eine gemeinsame Engine mit zwei Kompositionen: Embedded Runtime und Distributed Runtime**.
 
-Embedded Runtime ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht)) und Distributed Runtime ([`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)) komponieren dieselbe fachliche Engine und dieselben Port-Contracts; keine der beiden implementiert Geschäftsregeln ([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints)). `blf-runtime-embedded` und `blf-runtime-distributed` verwenden dieselbe Engine-Version ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)). Sie unterscheiden sich im Driving Adapter (lokale JVM-API nach [`SPEC-033`](../../../spec/spezifikation.md#spec-033--embedded-driving-port), versionierte Commands nach [`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port)), in den Driven Adaptern und im Bootstrap. Kubernetes ist die Deployment-Variante der Distributed Runtime und für die Embedded Runtime nicht erforderlich ([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Die fachliche Gleichheit beider Kompositionen wird mit denselben Fixtures nachgewiesen ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)); eine Abweichung blockiert die Veröffentlichung der betroffenen Runtime-Version ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), Negative). Ein Release ohne Betriebsadapter-Artefakt ist zulässig; ob ein Artefakt ausgeliefert ist, entscheidet das Release-Manifest ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)), wann die Läufe gegen einen Betriebsadapter entfallen und wie der Bericht das ausweist, legt [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest. Die Aufteilung der logischen Komponenten auf Services ist in der Distributed Runtime Sache des Betriebs ([`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten)). Transaktion und Queue der Embedded Runtime regelt [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), die Freiheit des Kerns von IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln).
+Embedded Runtime ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht)) und Distributed Runtime
+([`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)) komponieren dieselbe fachliche Engine und dieselben
+Port-Contracts; keine der beiden implementiert Geschäftsregeln
+([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints)). `blf-runtime-embedded` und
+`blf-runtime-distributed` verwenden dieselbe Engine-Version
+([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)). Sie unterscheiden sich im Driving
+Adapter (lokale JVM-API nach [`SPEC-033`](../../../spec/spezifikation.md#spec-033--embedded-driving-port), versionierte
+Commands nach [`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port)), in den Driven Adaptern
+und im Bootstrap. Kubernetes ist die Deployment-Variante der Distributed Runtime und für die Embedded Runtime nicht
+erforderlich ([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Die fachliche Gleichheit beider
+Kompositionen wird mit denselben Fixtures nachgewiesen
+([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)); eine Abweichung blockiert die
+Veröffentlichung der betroffenen Runtime-Version
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+Negative). Ein Release ohne Betriebsadapter-Artefakt ist zulässig; ob ein Artefakt ausgeliefert ist, entscheidet das
+Release-Manifest ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)), wann die
+Läufe gegen einen Betriebsadapter entfallen und wie der Bericht das ausweist, legt
+[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest. Die Aufteilung
+der logischen Komponenten auf Services ist in der Distributed Runtime Sache des Betriebs
+([`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten)). Transaktion und Queue der Embedded
+Runtime regelt [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), die Freiheit des Kerns von
+IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln).
 
 ## Verglichene Alternativen
 
@@ -31,12 +102,30 @@ Embedded Runtime ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übers
 
 ## Konsequenzen
 
-- Positiv: Ein für den Monolithen veröffentlichtes Regelpaket läuft ohne fachliche Anpassung in Microservices und umgekehrt; ein Embedded-Host braucht weder Kubernetes noch Broker noch Workflow-Server, weil dort eine persistente lokale Queue und ein lokaler Prozessadapter an deren Stelle treten ([`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
-- Positiv: Ein fachlicher Unterschied zwischen den Runtimes ist ein Fehler mit benanntem Ort: Der Konformitätstest schlägt mit Regelversion, Eingabedaten und Ergebnis-Diff fehl ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), Negative).
-- Negativ: Die Parität der Distributed Runtime ist erst nach Queue-Leerlauf prüfbar, und ein Timeout gilt als Testfehler (`CONFORMANCE_TIMEOUT`, [`SPEC-031`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)), nicht als erlaubte Abweichung ([`LH-FA-11.a`](../../../spec/spezifikation.md#lh-fa-11a--betriebsmodell-konformität)); das Zeitfenster ist der Default `TEST_DEADLINE_BUDGET` ([`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Technische IDs, Zeitstempel und die Reihenfolge unabhängiger Ereignisse sind vom Vergleich ausgenommen, Fachregeln dürfen deshalb nicht von ihnen abhängen.
-- Negativ: Ohne Betriebsadapter-Artefakt im Release bleibt die Parität zwischen den Betriebsmodellen ungeprüft; der Bericht weist das nach [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 aus, und die Aussage „Parität nachgewiesen“ gilt nur für ausgelieferte Runtimes.
-- Negativ: Embedded- und Distributed-Adapter, ihre Test-Harnesses und die Umgebung der Distributed-Läufe sind dauerhaft zu pflegen; jede neue Port-Fähigkeit braucht beide Ausprägungen.
-- Folgepflicht: Beide Runtimes laufen gegen dieselben Fixtures mit demselben Regelpaket-Digest ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture), [`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
+- Positiv: Ein für den Monolithen veröffentlichtes Regelpaket läuft ohne fachliche Anpassung in Microservices und
+  umgekehrt; ein Embedded-Host braucht weder Kubernetes noch Broker noch Workflow-Server, weil dort eine persistente
+  lokale Queue und ein lokaler Prozessadapter an deren Stelle treten
+  ([`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+  [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
+- Positiv: Ein fachlicher Unterschied zwischen den Runtimes ist ein Fehler mit benanntem Ort: Der Konformitätstest
+  schlägt mit Regelversion, Eingabedaten und Ergebnis-Diff fehl
+  ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+  Negative).
+- Negativ: Die Parität der Distributed Runtime ist erst nach Queue-Leerlauf prüfbar, und ein Timeout gilt als Testfehler
+  (`CONFORMANCE_TIMEOUT`, [`SPEC-031`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)), nicht als
+  erlaubte Abweichung ([`LH-FA-11.a`](../../../spec/spezifikation.md#lh-fa-11a--betriebsmodell-konformität)); das
+  Zeitfenster ist der Default `TEST_DEADLINE_BUDGET`
+  ([`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Technische IDs, Zeitstempel und die
+  Reihenfolge unabhängiger Ereignisse sind vom Vergleich ausgenommen, Fachregeln dürfen deshalb nicht von ihnen
+  abhängen.
+- Negativ: Ohne Betriebsadapter-Artefakt im Release bleibt die Parität zwischen den Betriebsmodellen ungeprüft; der
+  Bericht weist das nach [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
+  Nr. 3 aus, und die Aussage „Parität nachgewiesen“ gilt nur für ausgelieferte Runtimes.
+- Negativ: Embedded- und Distributed-Adapter, ihre Test-Harnesses und die Umgebung der Distributed-Läufe sind dauerhaft
+  zu pflegen; jede neue Port-Fähigkeit braucht beide Ausprägungen.
+- Folgepflicht: Beide Runtimes laufen gegen dieselben Fixtures mit demselben Regelpaket-Digest
+  ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture),
+  [`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -49,7 +138,13 @@ Embedded Runtime ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übers
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `make conformance-check` zwischen Embedded und Distributed Runtime einen fachlichen Diff meldet, dessen Ursache in der Engine und nicht in einem Adapter oder einer Fixture liegt, oder wenn ein Produkt der Referenzbestückung ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)) ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben Ports beider Runtimes abbilden lässt (Messgröße: ein Port-Contract-Fixture, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture), besteht nicht).
+Erneut prüfen, wenn `make conformance-check` zwischen Embedded und Distributed Runtime einen fachlichen Diff meldet,
+dessen Ursache in der Engine und nicht in einem Adapter oder einer Fixture liegt, oder wenn ein Produkt der
+Referenzbestückung
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter))
+ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben Ports beider Runtimes abbilden lässt
+(Messgröße: ein Port-Contract-Fixture, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
+besteht nicht).
 
 ## Geschichte
 

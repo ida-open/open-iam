@@ -6,24 +6,70 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
+**Bezug:** [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
+[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
+[`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0006](0006-transaktionale-outbox.md),
+[ADR-0010](0010-transaktionaler-embedded-betrieb.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
 
-**Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz), [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
+**Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition),
+[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
+[`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz),
+[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
 
 ## Kontext
 
-[`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) verlangt versionierte, persistente Prozesse mit nachvollziehbarem Status, Wiederanlauf und idempotenter Verarbeitung; die Embedded Runtime darf nach [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) nicht an einem Workflow-Server hängen, und [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter) verlangt gleiche fachliche Ergebnisse in beiden Runtimes. Die Spezifikation legt die Prozessinstanz mit ihrem Status und der Eindeutigkeit je `(definitionId, triggerEventId)` fest ([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) und schließt die Step-Typen einer Prozessdefinition ab ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)); der Prozesskern `blf-process` darf keine konkrete Workflow-Engine enthalten ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)). [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten) sieht eine optionale Durable-Prozessausführung in der Distributed Runtime vor, Embedded führt Prozesse über einen persistenten lokalen Adapter ([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)).
+[`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) verlangt versionierte,
+persistente Prozesse mit nachvollziehbarem Status, Wiederanlauf und idempotenter Verarbeitung; die Embedded Runtime darf
+nach [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) nicht an einem
+Workflow-Server hängen, und
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)
+verlangt gleiche fachliche Ergebnisse in beiden Runtimes. Die Spezifikation legt die Prozessinstanz mit ihrem Status und
+der Eindeutigkeit je `(definitionId, triggerEventId)` fest
+([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) und schließt die Step-Typen einer
+Prozessdefinition ab
+([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition));
+der Prozesskern `blf-process` darf keine konkrete Workflow-Engine enthalten
+([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
+[`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten) sieht eine optionale Durable-Prozessausführung in
+der Distributed Runtime vor, Embedded führt Prozesse über einen persistenten lokalen Adapter
+([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)).
 
-Entscheidungsdruck: In der Distributed Runtime sind langlebige Prozesse mit Timern, Warten auf Ereignisse und Wiederholung über Services hinweg zu betreiben; zugleich dürfen Prozessdefinitionen ausschließlich deklarativ bleiben ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), [ADR-0003](./0003-deklarative-ausdruckssprache.md)), und die fachliche Semantik muss in beiden Runtimes dieselbe sein.
+Entscheidungsdruck: In der Distributed Runtime sind langlebige Prozesse mit Timern, Warten auf Ereignisse und
+Wiederholung über Services hinweg zu betreiben; zugleich dürfen Prozessdefinitionen ausschließlich deklarativ bleiben
+([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
+[ADR-0003](./0003-deklarative-ausdruckssprache.md)), und die fachliche Semantik muss in beiden Runtimes dieselbe sein.
 
 ## Entscheidung
 
-Wir wählen **die eigene deklarative Prozessausführung als einzige Semantik beider Runtimes und Temporal als optionalen Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distributed`** ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 4).
+Wir wählen **die eigene deklarative Prozessausführung als einzige Semantik beider Runtimes und Temporal als optionalen
+Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distributed`**
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+Nr. 4).
 
-1. **Eine Semantik.** Prozessdefinition ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)), Step-Typen ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)) und Instanzstatus ([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) gelten unabhängig von der Engine. Die Embedded Runtime führt Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben Commit, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); `blf-process` bleibt ohne Engine-Abhängigkeit.
-2. **Temporal als Adapter.** Der Adapter in `blf-runtime-distributed` führt dieselbe deklarative Definition mit einem generischen, deterministischen Interpreter-Workflow aus; `INVOKE_ACTIVITY` und die anderen Step-Typen werden auf Activities und Timer abgebildet. Es gibt keinen kundenspezifischen Workflow-Code.
-3. **Status bleibt fachlich.** Status, Idempotenz und Fortsetzung der Instanz bestimmt [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz); der Zustand der Engine ersetzt sie nicht.
-4. **Optional.** Ohne Betriebsadapter-Artefakt entfällt Temporal ganz ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
+1. **Eine Semantik.** Prozessdefinition ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)),
+   Step-Typen
+   ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
+   und Instanzstatus ([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) gelten unabhängig von der
+   Engine. Die Embedded Runtime führt Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben
+   Commit, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); `blf-process` bleibt ohne Engine-Abhängigkeit.
+2. **Temporal als Adapter.** Der Adapter in `blf-runtime-distributed` führt dieselbe deklarative Definition mit einem
+   generischen, deterministischen Interpreter-Workflow aus; `INVOKE_ACTIVITY` und die anderen Step-Typen werden auf
+   Activities und Timer abgebildet. Es gibt keinen kundenspezifischen Workflow-Code.
+3. **Status bleibt fachlich.** Status, Idempotenz und Fortsetzung der Instanz bestimmt
+   [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz); der Zustand der Engine ersetzt sie nicht.
+4. **Optional.** Ohne Betriebsadapter-Artefakt entfällt Temporal ganz
+   ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
 
 ## Verglichene Alternativen
 
@@ -37,11 +83,18 @@ Wir wählen **die eigene deklarative Prozessausführung als einzige Semantik bei
 
 ## Konsequenzen
 
-- Positiv: Embedded bleibt frei von Workflow-Infrastruktur; Prozesse laufen in beiden Runtimes mit derselben fachlichen Semantik.
+- Positiv: Embedded bleibt frei von Workflow-Infrastruktur; Prozesse laufen in beiden Runtimes mit derselben fachlichen
+  Semantik.
 - Positiv: Die Distributed Runtime bekommt Timer, Signale und Wiederholung, ohne dass Kundenlogik in der Engine steht.
-- Negativ: Zwei Ausführungswege müssen gleichwertig bleiben; Abweichungen zeigen sich im Konformitätstest ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) und in `E2E-004` und `E2E-005` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
-- Negativ: Die Historie einer sehr langlebigen Prozessinstanz wächst in der Engine; Prozessdefinitionen mit vielen Schritten sind in der Distributed Runtime entsprechend zu begrenzen.
-- Folgepflicht: Version und Image von Temporal in der Harness-Konfiguration pinnen ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 5); der Adapter-Zuschnitt (eigenes Artefakt oder Teil von `blf-runtime-distributed`) folgt dem Kandidatenstand der Modulmatrix ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
+- Negativ: Zwei Ausführungswege müssen gleichwertig bleiben; Abweichungen zeigen sich im Konformitätstest
+  ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) und in `E2E-004` und `E2E-005`
+  ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
+- Negativ: Die Historie einer sehr langlebigen Prozessinstanz wächst in der Engine; Prozessdefinitionen mit vielen
+  Schritten sind in der Distributed Runtime entsprechend zu begrenzen.
+- Folgepflicht: Version und Image von Temporal in der Harness-Konfiguration pinnen
+  ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+  Nr. 5); der Adapter-Zuschnitt (eigenes Artefakt oder Teil von `blf-runtime-distributed`) folgt dem Kandidatenstand der
+  Modulmatrix ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -56,11 +109,18 @@ Wir wählen **die eigene deklarative Prozessausführung als einzige Semantik bei
 
 Erneut prüfen, wenn
 
-- `make conformance-check` zwischen eigener Ausführung und Temporal-Adapter einen Diff im Instanzstatus meldet, der sich nicht im Adapter beheben lässt (Messgröße: ein Fall);
+- `make conformance-check` zwischen eigener Ausführung und Temporal-Adapter einen Diff im Instanzstatus meldet, der sich
+  nicht im Adapter beheben lässt (Messgröße: ein Fall);
 - eine Prozessinstanz die Historiengrenze der Engine erreicht;
-- die Distributed Runtime so wenige langlebige Prozesse und Timer trägt, dass die eigene Ausführung die Zielwerte aus [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) erreicht und der Adapter keinen messbaren Vorteil bringt (Messgröße: Vergleichslauf mit eigener Ausführung statt Temporal);
-- in zwei aufeinanderfolgenden Releases kein Betriebsadapter-Artefakt ausgeliefert wird ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3): Dann ist zu prüfen, ob der Adapter weiter gepflegt wird;
-- ein Release Prozessdefinitionen verlangt, die sich nicht mit den Step-Typen aus [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) ausdrücken lassen und eine Erweiterung der geschlossenen Menge erfordern.
+- die Distributed Runtime so wenige langlebige Prozesse und Timer trägt, dass die eigene Ausführung die Zielwerte aus
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) erreicht und der Adapter
+  keinen messbaren Vorteil bringt (Messgröße: Vergleichslauf mit eigener Ausführung statt Temporal);
+- in zwei aufeinanderfolgenden Releases kein Betriebsadapter-Artefakt ausgeliefert wird
+  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3): Dann ist zu
+  prüfen, ob der Adapter weiter gepflegt wird;
+- ein Release Prozessdefinitionen verlangt, die sich nicht mit den Step-Typen aus
+  [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
+  ausdrücken lassen und eine Erweiterung der geschlossenen Menge erfordern.
 
 ## Geschichte
 

@@ -6,27 +6,115 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter), [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e), [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität), [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md)
+**Bezug:**
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter),
+[`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
+[`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
+[`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
+[`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md)
 
-**Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-040`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung), [`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat), [`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel), [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix), [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes), [`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag), [`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus), [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-177`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter), [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)
+**Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-040`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung),
+[`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat),
+[`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel),
+[`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
+[`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix),
+[`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery),
+[`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes),
+[`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag),
+[`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme),
+[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
+[`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-177`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
+[`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)
 
 ## Kontext
 
-[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter) verlangt, vollständige generische Abläufe vom öffentlichen Driving Port bis zu Objektzustand, Audit, Outbox, Prozess und simuliertem Zielsystem mit denselben fachlichen Szenariodefinitionen für Embedded und Distributed Runtime zu prüfen. [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) fordert identische normalisierte Ergebnisse gemeinsamer Fixtures, isolierte und reproduzierbare Läufe und die Zuordnung zu Commit und Artefakt-Digest, [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) Assertions über API-Antworten hinaus mit begrenztem Polling statt fixer Sleeps, [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) Pflichtfälle für Regelpaket-Freigabe, Snapshot-Pinning, Crash und Wiederanlauf, Idempotenz, Konkurrenz, unberechtigte Zugriffe, Audit und Secret-Redaction. Die Parität selbst fordern [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter) und [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität): gleiche kanonische Ergebnisse nach Abschluss aller Aufträge bei zulässig abweichender Zustellung, Latenz und Reihenfolge. Die Distributed Runtime ist ein optionales Betriebsadapter-Artefakt ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); für jedes ausgelieferte Betriebsadapter-Artefakt ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern bleibt IAM-unabhängig ([ADR-0008](./0008-generischer-framework-kern.md)); der Szenariokatalog setzt keine IAM-Fachobjekte voraus ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
+[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter) verlangt,
+vollständige generische Abläufe vom öffentlichen Driving Port bis zu Objektzustand, Audit, Outbox, Prozess und
+simuliertem Zielsystem mit denselben fachlichen Szenariodefinitionen für Embedded und Distributed Runtime zu prüfen.
+[`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) fordert identische normalisierte
+Ergebnisse gemeinsamer Fixtures, isolierte und reproduzierbare Läufe und die Zuordnung zu Commit und Artefakt-Digest,
+[`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) Assertions über
+API-Antworten hinaus mit begrenztem Polling statt fixer Sleeps,
+[`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
+Pflichtfälle für Regelpaket-Freigabe, Snapshot-Pinning, Crash und Wiederanlauf, Idempotenz, Konkurrenz, unberechtigte
+Zugriffe, Audit und Secret-Redaction. Die Parität selbst fordern
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter) und
+[`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität): gleiche kanonische
+Ergebnisse nach Abschluss aller Aufträge bei zulässig abweichender Zustellung, Latenz und Reihenfolge. Die Distributed
+Runtime ist ein optionales Betriebsadapter-Artefakt
+([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); für jedes ausgelieferte
+Betriebsadapter-Artefakt ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
+([ADR-0008](./0008-generischer-framework-kern.md)); der Szenariokatalog setzt keine IAM-Fachobjekte voraus
+([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
 
-Das Mandanten- und Installationsmodell ist die Single-Tenant-Installation ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)), `E2E-010` prüft die Trennung ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)); das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und [`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die Referenzprodukte der Harnesses [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter). Die Spezifikation legt Szenarioformat ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)), Runner ([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)), Katalog ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)), Testumgebung ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)), Fault Injection ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)), CI-Stufen ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)), Report ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), Abgrenzung ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)) und Ergebnisstatus ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) fest; Entscheidungsdruck ist der Zuschnitt von Fixtures, Runner und Orakel, der eine Fachsemantik für beide Runtimes prüft, ohne Infrastrukturunterschiede zu verdecken.
+Das Mandanten- und Installationsmodell ist die Single-Tenant-Installation
+([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)), `E2E-010` prüft die Trennung
+([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
+das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
+[`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die Referenzprodukte der Harnesses
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter).
+Die Spezifikation legt Szenarioformat ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)),
+Runner ([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)), Katalog
+([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)), Testumgebung
+([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)), Fault Injection
+([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)), CI-Stufen
+([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)), Report
+([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), Abgrenzung
+([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)) und Ergebnisstatus
+([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) fest; Entscheidungsdruck
+ist der Zuschnitt von Fixtures, Runner und Orakel, der eine Fachsemantik für beide Runtimes prüft, ohne
+Infrastrukturunterschiede zu verdecken.
 
 ## Entscheidung
 
-Wir wählen **einen versionierten, generischen E2E-Szenariokatalog mit gemeinsamen Fixtures, einem Runner und zwei Runtime-Harness-Adaptern; die Parität wird über normalisierte fachliche Ergebnisse geprüft**.
+Wir wählen **einen versionierten, generischen E2E-Szenariokatalog mit gemeinsamen Fixtures, einem Runner und zwei
+Runtime-Harness-Adaptern; die Parität wird über normalisierte fachliche Ergebnisse geprüft**.
 
-- **Szenariokatalog** ([`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht)): Die Szenarien `E2E-001` bis `E2E-010` sind verbindliche Zielabdeckung, `E2E-010` prüft die Mandantentrennung der Single-Tenant-Installation ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)). Jeder Schritt eines Szenarios ist ein öffentlicher Driving-Port-Command oder eine kontrollierte Fault-Injection-Aktion.
-- **Runtime-Harness** ([`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht)): Derselbe Runner lädt dasselbe Fixture in `embedded` und `distributed`. Embedded läuft ohne Kubernetes, Kafka oder Temporal, Distributed prüft Services, Broker, Workflow-Engine und Worker und zusätzlich ein Kubernetes-Deployment ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)). Jeder Test startet aus einem isolierten Seed-Zustand mit fixierter Clock und gepinnter Regelversion.
-- **Orakel** ([`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht)): Assertions prüfen kanonisierte fachliche Endzustände und Nebenwirkungen (Objektzustand, Decision Trace, Prozessstatus, Audit, Outbox, Snapshot-Version, externe Effekte) statt technischer Transportdetails. Technische IDs, Uhrzeiten und interne Nachrichtenreihenfolgen werden nur verglichen, wenn sie eine fachliche Invariante darstellen ([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)).
-- **Parität**: Der Paritätsreport vergleicht den `normalizedResultDigest` je Szenario beider Runtimes und dokumentiert Abweichungen als strukturierten Diff ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)).
-- **Gate** ([`ARC-040`](../../../spec/architecture.md#1-komponenten-übersicht)): Pflicht-E2E sind CI- und Release-Gates nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) mit JUnit XML und JSON-Report. Das Gate ist fail-closed: Nur `PASS` ist grün; `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`, `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Ob ein Betriebsadapter-Artefakt ausgeliefert ist, entscheidet das Release-Manifest ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)); wann die Läufe gegen einen Betriebsadapter entfallen und wie der Bericht sie ausweist (Pflichtfeld `runtimeDelivery`, [`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), legt [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest.
+- **Szenariokatalog** ([`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht)): Die Szenarien `E2E-001` bis
+  `E2E-010` sind verbindliche Zielabdeckung, `E2E-010` prüft die Mandantentrennung der Single-Tenant-Installation
+  ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)). Jeder Schritt eines
+  Szenarios ist ein öffentlicher Driving-Port-Command oder eine kontrollierte Fault-Injection-Aktion.
+- **Runtime-Harness** ([`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht)): Derselbe Runner lädt
+  dasselbe Fixture in `embedded` und `distributed`. Embedded läuft ohne Kubernetes, Kafka oder Temporal, Distributed
+  prüft Services, Broker, Workflow-Engine und Worker und zusätzlich ein Kubernetes-Deployment
+  ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)). Jeder Test startet aus einem
+  isolierten Seed-Zustand mit fixierter Clock und gepinnter Regelversion.
+- **Orakel** ([`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht)): Assertions prüfen kanonisierte
+  fachliche Endzustände und Nebenwirkungen (Objektzustand, Decision Trace, Prozessstatus, Audit, Outbox,
+  Snapshot-Version, externe Effekte) statt technischer Transportdetails. Technische IDs, Uhrzeiten und interne
+  Nachrichtenreihenfolgen werden nur verglichen, wenn sie eine fachliche Invariante darstellen
+  ([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)).
+- **Parität**: Der Paritätsreport vergleicht den `normalizedResultDigest` je Szenario beider Runtimes und dokumentiert
+  Abweichungen als strukturierten Diff ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)).
+- **Gate** ([`ARC-040`](../../../spec/architecture.md#1-komponenten-übersicht)): Pflicht-E2E sind CI- und Release-Gates
+  nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) mit JUnit XML und
+  JSON-Report. Das Gate ist fail-closed: Nur `PASS` ist grün; `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`,
+  `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren
+  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Ob ein
+  Betriebsadapter-Artefakt ausgeliefert ist, entscheidet das Release-Manifest
+  ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)); wann die Läufe gegen
+  einen Betriebsadapter entfallen und wie der Bericht sie ausweist (Pflichtfeld `runtimeDelivery`,
+  [`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), legt
+  [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest.
 
-Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Joiner-Mover-Leaver-, Antrags-, Rezertifizierungs- und UI-E2E liegen in der Host-Anwendung; die Keycloak-Integrations-E2E ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) führt die Spezifikation, ebenso die Library-First-IAM-E2E ([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Die Outbox-Semantik, die `E2E-005` prüft, begründet [ADR-0006](./0006-transaktionale-outbox.md). E2E ersetzt weder Unit-, Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
+Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Joiner-Mover-Leaver-, Antrags-,
+Rezertifizierungs- und UI-E2E liegen in der Host-Anwendung; die Keycloak-Integrations-E2E
+([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) führt die
+Spezifikation, ebenso die Library-First-IAM-E2E
+([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Die
+Outbox-Semantik, die `E2E-005` prüft, begründet [ADR-0006](./0006-transaktionale-outbox.md). E2E ersetzt weder Unit-,
+Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
+([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
 
 ## Verglichene Alternativen
 
@@ -39,17 +127,47 @@ Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Joiner
 
 ## Konsequenzen
 
-- Positiv: Die fachliche Erwartung eines Szenarios steht einmal im Fixture und gilt für beide Runtimes; eine Abweichung zwischen Embedded und Distributed erscheint im Paritätsreport als Diff des `normalizedResultDigest` ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)).
-- Positiv: Der Embedded-Lauf braucht weder Kubernetes noch Kafka noch Temporal; im Pull Request läuft `make e2e-embedded` mit einem gekennzeichneten Smoke-Subset, auf Main/Integration die vollständigen Pflichtfälle beider Runtimes ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
-- Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
-- Negativ: Ein Release ohne Betriebsadapter-Artefakt besteht das Gate allein mit den Embedded-Läufen; die Parität bleibt dann ungeprüft und erscheint nach [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 als nicht ausgeliefert, nicht als grün.
-- Negativ: Zwei Harness-Adapter, der gemeinsame Runner und das kanonische Orakel sind zu pflegen; jede neue externe Prozesswirkung braucht Effektjournal und Testdouble an der Systemgrenze ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)).
-- Negativ: Was die Normalisierung nicht vergleicht (technische IDs, Uhrzeiten, interne Nachrichtenreihenfolgen), wird nicht geprüft; eine fachliche Invariante, die an der Reihenfolge hängt, muss deshalb ausdrücklich im Orakel stehen. Die Kanonisierung entfernt ausschließlich dokumentierte technische Metadaten ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)), und gemeinsame fachliche Fixtures dürfen keine Infrastrukturunterschiede verdecken ([`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
-- Negativ: Asynchronität wird zustandsbasiert mit monotoner Deadline und konfigurierbarem Backoff geprüft, nicht über feste Sleeps; ein Timeout, eine nicht erreichbare Infrastruktur oder ein nicht beobachtbarer Zustand ist `ERROR` ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)). Der Wert des Deadline-Budgets ist `TEST_DEADLINE_BUDGET` ([`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
-- Negativ: E2E-Szenario ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)), Konformitätsfixture ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)) und Security-Fixture ([`SPEC-051`](../../../spec/spezifikation.md#spec-051--gemeinsamer-security-fixture-vertrag)) sind getrennte Formate mit getrennten Gates; `make conformance-check` ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) bleibt ein eigenes Gate und wird durch E2E nicht ersetzt ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
-- Negativ: `E2E-010` verlangt im Testaufbau zwei getrennte Installationen mit eigener Persistenz und verteuert den Lauf der Dual-Runtime-E2E.
-- Folgepflicht: Fehler, Recovery, Idempotenz, Snapshot-Pinning, Security und Audit werden über öffentliche Ports und reale technische Integrationsgrenzen getestet; Crash-Fixtures legen den Fehlerpunkt exakt fest (vor Commit, nach Commit vor Zustellung, während der Consumer-Verarbeitung; [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)).
-- Folgepflicht: Ein Gate gilt erst als technisch nachgewiesen, wenn Runner, isolierte Umgebung, Testdaten, Reports und reproduzierbare CI-Läufe für denselben Commit und Artefakt-Digest vorliegen ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
+- Positiv: Die fachliche Erwartung eines Szenarios steht einmal im Fixture und gilt für beide Runtimes; eine Abweichung
+  zwischen Embedded und Distributed erscheint im Paritätsreport als Diff des `normalizedResultDigest`
+  ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)).
+- Positiv: Der Embedded-Lauf braucht weder Kubernetes noch Kafka noch Temporal; im Pull Request läuft
+  `make e2e-embedded` mit einem gekennzeichneten Smoke-Subset, auf Main/Integration die vollständigen Pflichtfälle
+  beider Runtimes ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
+- Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen
+  Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um
+  ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
+- Negativ: Ein Release ohne Betriebsadapter-Artefakt besteht das Gate allein mit den Embedded-Läufen; die Parität bleibt
+  dann ungeprüft und erscheint nach
+  [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 als nicht
+  ausgeliefert, nicht als grün.
+- Negativ: Zwei Harness-Adapter, der gemeinsame Runner und das kanonische Orakel sind zu pflegen; jede neue externe
+  Prozesswirkung braucht Effektjournal und Testdouble an der Systemgrenze
+  ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)).
+- Negativ: Was die Normalisierung nicht vergleicht (technische IDs, Uhrzeiten, interne Nachrichtenreihenfolgen), wird
+  nicht geprüft; eine fachliche Invariante, die an der Reihenfolge hängt, muss deshalb ausdrücklich im Orakel stehen.
+  Die Kanonisierung entfernt ausschließlich dokumentierte technische Metadaten
+  ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)), und gemeinsame fachliche Fixtures dürfen
+  keine Infrastrukturunterschiede verdecken
+  ([`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
+- Negativ: Asynchronität wird zustandsbasiert mit monotoner Deadline und konfigurierbarem Backoff geprüft, nicht über
+  feste Sleeps; ein Timeout, eine nicht erreichbare Infrastruktur oder ein nicht beobachtbarer Zustand ist `ERROR`
+  ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)). Der Wert des
+  Deadline-Budgets ist `TEST_DEADLINE_BUDGET` ([`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+- Negativ: E2E-Szenario ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)), Konformitätsfixture
+  ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)) und Security-Fixture
+  ([`SPEC-051`](../../../spec/spezifikation.md#spec-051--gemeinsamer-security-fixture-vertrag)) sind getrennte Formate
+  mit getrennten Gates; `make conformance-check`
+  ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) bleibt ein eigenes Gate und wird
+  durch E2E nicht ersetzt ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
+- Negativ: `E2E-010` verlangt im Testaufbau zwei getrennte Installationen mit eigener Persistenz und verteuert den Lauf
+  der Dual-Runtime-E2E.
+- Folgepflicht: Fehler, Recovery, Idempotenz, Snapshot-Pinning, Security und Audit werden über öffentliche Ports und
+  reale technische Integrationsgrenzen getestet; Crash-Fixtures legen den Fehlerpunkt exakt fest (vor Commit, nach
+  Commit vor Zustellung, während der Consumer-Verarbeitung;
+  [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)).
+- Folgepflicht: Ein Gate gilt erst als technisch nachgewiesen, wenn Runner, isolierte Umgebung, Testdaten, Reports und
+  reproduzierbare CI-Läufe für denselben Commit und Artefakt-Digest vorliegen
+  ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -62,11 +180,21 @@ Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Joiner
 | Reportprüfung | Reports nach `tests/e2e/report.schema.json` und Abdeckungsmatrix; fehlende, doppelte oder nicht zugeordnete Resultate blockieren ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)) | `make e2e-report` |
 | Ergebnisstatus der vier Targets | Exit-Codes nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) und [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; nur `PASS` ist grün, `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`, `NOT_IMPLEMENTED` und fehlende Pflichtresultate blockieren ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 2) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance`, `make e2e-report` |
 
-Stufen und Exit-Codes der Targets legt [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) fest. Die Nightly-Läufe (Chaos, Last, Resilienz) führt [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) als nicht automatisch grün und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabelle.
+Stufen und Exit-Codes der Targets legt
+[`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) fest. Die Nightly-Läufe
+(Chaos, Last, Resilienz) führt
+[`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) als nicht automatisch grün
+und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabelle.
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `make e2e-conformance` für ein Pflichtszenario `E2E-001` bis `E2E-010` eine Paritätsabweichung zwischen Embedded und Distributed meldet, deren Ursache nicht in einer Runtime-Implementierung liegt, sondern in der Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich dokumentierte Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald ein Host mehrere Mandanten in einer Installation verlangt: Dann ist zu prüfen, ob das Szenarioformat einen Mandantenkontext trägt und der Katalog je Mandant oder global gilt. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer neuen externen Prozesswirkung.
+Erneut prüfen, wenn `make e2e-conformance` für ein Pflichtszenario `E2E-001` bis `E2E-010` eine Paritätsabweichung
+zwischen Embedded und Distributed meldet, deren Ursache nicht in einer Runtime-Implementierung liegt, sondern in der
+Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich dokumentierte
+Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald ein Host mehrere Mandanten
+in einer Installation verlangt: Dann ist zu prüfen, ob das Szenarioformat einen Mandantenkontext trägt und der Katalog
+je Mandant oder global gilt. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer neuen externen
+Prozesswirkung.
 
 ## Geschichte
 

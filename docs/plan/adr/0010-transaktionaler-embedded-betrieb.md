@@ -6,21 +6,67 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [ADR-0006](0006-transaktionale-outbox.md)
+**Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+[ADR-0006](0006-transaktionale-outbox.md)
 
-**Schärft:** [`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-022`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith), [`SPEC-004`](../../../spec/spezifikation.md#spec-004--recalculation-job), [`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-021`](../../../spec/spezifikation.md#6-externe-verträge), [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen), [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)
+**Schärft:** [`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-022`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith),
+[`SPEC-004`](../../../spec/spezifikation.md#spec-004--recalculation-job),
+[`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-021`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
+[`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
+[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)
 
 ## Kontext
 
-[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt für persistente Mutationen der Embedded Runtime atomare Transaktions- und Outbox-Grenzen mit einem vom Host bereitgestellten Transaktionsadapter und erlaubt lokale Worker und persistente Warteschlangen ohne verteilten Message Broker; [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) macht den Embedded-Betrieb zum vollwertigen Betriebsmodell ohne Broker oder Workflow-Server, [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) verlangt die erneute Zustellbarkeit von Queue-Aufträgen nach einem Neustart, und [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) verlangt, dass eine Neuberechnung nach einem Abbruch zwischen Commit und Verarbeitung ohne doppelte fachliche Wirkung wiederaufgenommen wird.
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt für
+persistente Mutationen der Embedded Runtime atomare Transaktions- und Outbox-Grenzen mit einem vom Host bereitgestellten
+Transaktionsadapter und erlaubt lokale Worker und persistente Warteschlangen ohne verteilten Message Broker;
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) macht den
+Embedded-Betrieb zum vollwertigen Betriebsmodell ohne Broker oder Workflow-Server,
+[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) verlangt die erneute Zustellbarkeit
+von Queue-Aufträgen nach einem Neustart, und
+[`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) verlangt, dass
+eine Neuberechnung nach einem Abbruch zwischen Commit und Verarbeitung ohne doppelte fachliche Wirkung wiederaufgenommen
+wird.
 
-Entscheidungsdruck: Die Referenzprodukte für Persistenz und Messaging legt [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) fest, der Embedded-Betrieb darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox entscheidet [ADR-0006](./0006-transaktionale-outbox.md); hier ist zu entscheiden, wie die Embedded Runtime die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge ohne Broker dauerhaft macht.
+Entscheidungsdruck: Die Referenzprodukte für Persistenz und Messaging legt
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+fest, der Embedded-Betrieb darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox entscheidet
+[ADR-0006](./0006-transaktionale-outbox.md); hier ist zu entscheiden, wie die Embedded Runtime die Transaktionsgrenze
+bereitstellt und die Recalculation-Aufträge ohne Broker dauerhaft macht.
 
 ## Entscheidung
 
-Wir wählen **einen UnitOfWork-Port, dessen Transaktionsadapter der Host bereitstellt, und persistente Recalculation-Aufträge, die im selben Commit erfasst und von lokalen Workern verarbeitet werden**.
+Wir wählen **einen UnitOfWork-Port, dessen Transaktionsadapter der Host bereitstellt, und persistente
+Recalculation-Aufträge, die im selben Commit erfasst und von lokalen Workern verarbeitet werden**.
 
-Jede persistente Mutation der Embedded Runtime läuft über `UnitOfWork`; der Transaktionsadapter des Hosts garantiert den Rollback aller Teile ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith)). Objekt- und Relationsmutation, Audit, Outbox-Eintrag und Recalculation-Aufträge ([`SPEC-004`](../../../spec/spezifikation.md#spec-004--recalculation-job); interner Command `RecalculateObject.v1`, [`SPEC-021`](../../../spec/spezifikation.md#6-externe-verträge)) werden in einem lokalen Commit festgeschrieben; die Atomarität der Outbox und der Versand nach dem Commit gelten nach [ADR-0006](./0006-transaktionale-outbox.md). Ein lokaler Worker führt einen Auftrag erst nach dem Commit mit derselben Engine aus und nimmt offene Aufträge nach einem Neustart wieder auf; Wiederholungen sind über den Aufgabenschlüssel `(objectId, ruleVersion, causeVersion)` deduplizierbar ([`LH-FA-03.a`](../../../spec/spezifikation.md#lh-fa-03a--recalculation)). Nach `MAX_RECALC_ATTEMPTS` ([`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) endet die Wiederholung mit `RECALCULATION_ATTEMPTS_EXHAUSTED` ([`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)), und der Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr. 1). Verteilte Infrastruktur ist keine Voraussetzung; Persistenz- und Messagingprodukt bleiben hinter den Ports ([`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
+Jede persistente Mutation der Embedded Runtime läuft über `UnitOfWork`; der Transaktionsadapter des Hosts garantiert den
+Rollback aller Teile ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
+[`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith)). Objekt- und Relationsmutation,
+Audit, Outbox-Eintrag und Recalculation-Aufträge
+([`SPEC-004`](../../../spec/spezifikation.md#spec-004--recalculation-job); interner Command `RecalculateObject.v1`,
+[`SPEC-021`](../../../spec/spezifikation.md#6-externe-verträge)) werden in einem lokalen Commit festgeschrieben; die
+Atomarität der Outbox und der Versand nach dem Commit gelten nach [ADR-0006](./0006-transaktionale-outbox.md). Ein
+lokaler Worker führt einen Auftrag erst nach dem Commit mit derselben Engine aus und nimmt offene Aufträge nach einem
+Neustart wieder auf; Wiederholungen sind über den Aufgabenschlüssel `(objectId, ruleVersion, causeVersion)`
+deduplizierbar ([`LH-FA-03.a`](../../../spec/spezifikation.md#lh-fa-03a--recalculation)). Nach `MAX_RECALC_ATTEMPTS`
+([`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) endet die Wiederholung mit
+`RECALCULATION_ATTEMPTS_EXHAUSTED`
+([`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)), und der
+Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
+([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr.
+1). Verteilte Infrastruktur ist keine Voraussetzung; Persistenz- und Messagingprodukt bleiben hinter den Ports
+([`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 
 ## Verglichene Alternativen
 
@@ -33,11 +79,18 @@ Jede persistente Mutation der Embedded Runtime läuft über `UnitOfWork`; der Tr
 
 ## Konsequenzen
 
-- Positiv: Der Embedded-Betrieb ist produktiv nutzbar ohne Kafka, Temporal oder Kubernetes: Ein Abbruch zwischen Commit und Verarbeitung lässt den persistenten Auftrag zurück, der nach dem Neustart abgearbeitet wird.
-- Positiv: Der Host bestimmt Persistenzprodukt und Transaktionsgrenzen; die Fachlogik kennt nur den Port ([`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag): Hostanwendungen kontrollieren die Transaktionsgrenzen).
-- Negativ: Ein Host ohne transaktionsfähige Persistenz kann die Embedded Runtime nicht produktiv betreiben, und jeder Transaktionsadapter ist gegen eine echte Testdatenbank auf Rollback aller Teile zu testen.
-- Negativ: Wiederholungen sind begrenzt ([`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); danach bleibt ein Auftrag in Quarantäne, bis ihn jemand manuell wieder aufnimmt, und der Auftragsbestand wächst im Datenspeicher des Hosts mit.
-- Folgepflicht: Replay und Idempotenz der lokalen Outbox und des lokalen Workers werden für Embedded zusätzlich als `SEC-07E` geprüft ([`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
+- Positiv: Der Embedded-Betrieb ist produktiv nutzbar ohne Kafka, Temporal oder Kubernetes: Ein Abbruch zwischen Commit
+  und Verarbeitung lässt den persistenten Auftrag zurück, der nach dem Neustart abgearbeitet wird.
+- Positiv: Der Host bestimmt Persistenzprodukt und Transaktionsgrenzen; die Fachlogik kennt nur den Port
+  ([`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag): Hostanwendungen kontrollieren die
+  Transaktionsgrenzen).
+- Negativ: Ein Host ohne transaktionsfähige Persistenz kann die Embedded Runtime nicht produktiv betreiben, und jeder
+  Transaktionsadapter ist gegen eine echte Testdatenbank auf Rollback aller Teile zu testen.
+- Negativ: Wiederholungen sind begrenzt ([`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); danach
+  bleibt ein Auftrag in Quarantäne, bis ihn jemand manuell wieder aufnimmt, und der Auftragsbestand wächst im
+  Datenspeicher des Hosts mit.
+- Folgepflicht: Replay und Idempotenz der lokalen Outbox und des lokalen Workers werden für Embedded zusätzlich als
+  `SEC-07E` geprüft ([`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -50,7 +103,11 @@ Jede persistente Mutation der Embedded Runtime läuft über `UnitOfWork`; der Tr
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `make embedded-smoke` einen nach dem Commit verlorenen oder nach der Wiederaufnahme doppelt wirksamen Recalculation-Auftrag meldet, der nicht am Transaktionsadapter, sondern am Zuschnitt des UnitOfWork-Ports liegt, oder wenn der Transaktionsadapter eines Produkts Objektzustand, Audit, Outbox und Aufträge nicht in einem lokalen Commit festschreiben kann (Messgröße: ein Port-Contract-Fixture, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture), besteht nicht).
+Erneut prüfen, wenn `make embedded-smoke` einen nach dem Commit verlorenen oder nach der Wiederaufnahme doppelt
+wirksamen Recalculation-Auftrag meldet, der nicht am Transaktionsadapter, sondern am Zuschnitt des UnitOfWork-Ports
+liegt, oder wenn der Transaktionsadapter eines Produkts Objektzustand, Audit, Outbox und Aufträge nicht in einem lokalen
+Commit festschreiben kann (Messgröße: ein Port-Contract-Fixture,
+[`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture), besteht nicht).
 
 ## Geschichte
 

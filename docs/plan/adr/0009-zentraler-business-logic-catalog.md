@@ -6,19 +6,63 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz), [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern), [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), [ADR-0003](0003-deklarative-ausdruckssprache.md)
+**Bezug:**
+[`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
+[`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz),
+[`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern),
+[`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
+[ADR-0003](0003-deklarative-ausdruckssprache.md)
 
-**Schärft:** [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-023`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog), [`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket), [`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace), [`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder), [`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern), [`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)
+**Schärft:** [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-023`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog),
+[`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket),
+[`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace),
+[`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
+[`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern),
+[`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
+[`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)
 
 ## Kontext
 
-[`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) verlangt einen logisch zentralen, versionierten und deklarativen Regelkatalog als einzige Quelle kundenspezifischer Entscheidungen, [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) die Rückführbarkeit jeder Entscheidung auf eine veröffentlichte Regeldefinition und Version sowie Validierung und Simulation vor der Aktivierung. „Zentral“ bezeichnet die autoritative Definition und Veröffentlichung, nicht einen verpflichtenden Netzwerkdienst; eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), Boundary). Beide Runtimes müssen dieselben Entscheidungen treffen ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)), und der Kern darf keinen Netzwerkdienst voraussetzen ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)); der Katalog definiert und veröffentlicht deshalb zentral, die Auswertung muss aber dort laufen können, wo die Mutation stattfindet ([`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht): Ports und Snapshots, kein verpflichtender zentraler Remote-Service). Fachliche Regeln bleiben nach [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern) deklarativ und zentral katalogisiert.
+[`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+verlangt einen logisch zentralen, versionierten und deklarativen Regelkatalog als einzige Quelle kundenspezifischer
+Entscheidungen, [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) die Rückführbarkeit
+jeder Entscheidung auf eine veröffentlichte Regeldefinition und Version sowie Validierung und Simulation vor der
+Aktivierung. „Zentral“ bezeichnet die autoritative Definition und Veröffentlichung, nicht einen verpflichtenden
+Netzwerkdienst; eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden
+([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
+Boundary). Beide Runtimes müssen dieselben Entscheidungen treffen
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)),
+und der Kern darf keinen Netzwerkdienst voraussetzen
+([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework));
+der Katalog definiert und veröffentlicht deshalb zentral, die Auswertung muss aber dort laufen können, wo die Mutation
+stattfindet ([`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht): Ports und Snapshots, kein
+verpflichtender zentraler Remote-Service). Fachliche Regeln bleiben nach
+[`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern) deklarativ und zentral katalogisiert.
 
 ## Entscheidung
 
-Wir wählen **einen logisch zentralen, versionierten Katalog mit unveränderlichen Regelpaket-Snapshots, die eine gemeinsame Engine lokal auswertet**.
+Wir wählen **einen logisch zentralen, versionierten Katalog mit unveränderlichen Regelpaket-Snapshots, die eine
+gemeinsame Engine lokal auswertet**.
 
-Der Katalog ist die einzige autoritative Quelle kundenspezifischer Entscheidungen. Ein Entwurf wird typgeprüft, auf Zyklen und unerlaubte Operationen geprüft und als unveränderliche Paketversion atomar veröffentlicht ([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog), [`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket)). Jede Auswertung pinnt genau eine veröffentlichte Version; fehlt sie lokal, bricht die Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` ab, und es gibt keinen stillen Wechsel auf die neueste Version ([`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)). Embedded und Distributed Runtime werten denselben Snapshot lokal mit derselben Engine aus; ein zentraler Remote-Regeldienst ist keine Voraussetzung. Entscheidungen tragen `rulePackageVersion` und `decisionId` ([`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)), Simulation ist read-only. Adapter und Connectoren setzen Entscheidungen um und treffen keine ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)). Freigabe und Integritätsnachweis der Pakete regelt [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis), die Ausdruckssprache der Regeln [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition).
+Der Katalog ist die einzige autoritative Quelle kundenspezifischer Entscheidungen. Ein Entwurf wird typgeprüft, auf
+Zyklen und unerlaubte Operationen geprüft und als unveränderliche Paketversion atomar veröffentlicht
+([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog),
+[`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket)). Jede Auswertung pinnt genau eine veröffentlichte
+Version; fehlt sie lokal, bricht die Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` ab, und es gibt keinen stillen Wechsel auf
+die neueste Version ([`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)). Embedded und
+Distributed Runtime werten denselben Snapshot lokal mit derselben Engine aus; ein zentraler Remote-Regeldienst ist keine
+Voraussetzung. Entscheidungen tragen `rulePackageVersion` und `decisionId`
+([`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)), Simulation ist read-only. Adapter und
+Connectoren setzen Entscheidungen um und treffen keine
+([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)). Freigabe und
+Integritätsnachweis der Pakete regelt
+[`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis), die Ausdruckssprache der Regeln
+[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition).
 
 ## Verglichene Alternativen
 
@@ -31,12 +75,22 @@ Der Katalog ist die einzige autoritative Quelle kundenspezifischer Entscheidunge
 
 ## Konsequenzen
 
-- Positiv: Jede Entscheidung ist über `rulePackageVersion` und `decisionId` auf Regeldefinition und Version zurückführbar; die Wirkung einer Regeländerung zeigen Abhängigkeitsgraph und Simulation vor der Aktivierung.
-- Positiv: Der Katalog ist keine Laufzeitabhängigkeit der Auswertung: Eine Embedded-Host-Anwendung lädt freigegebene Snapshots lokal, ohne Netzwerkdienst.
-- Negativ: Was die Positivlisten ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) nicht ausdrücken, darf auch kein Connector ersatzweise entscheiden; eine Fachanforderung außerhalb des Ausdrucksumfangs verlangt eine Erweiterung der Engine mit Review und Threat-Model-Neubewertung ([ADR-0003](./0003-deklarative-ausdruckssprache.md)).
-- Negativ: Die Kontrolle gegen Geschäftslogik in Adaptern ist nur zum Teil automatisierbar; Import- und Architekturprüfung werden durch fachliche Code-Reviews ergänzt ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
-- Negativ: Eine Veröffentlichung wirkt nur für neue Auswertungen; laufende behalten ihre Version, und fehlt ein Snapshot lokal, entsteht ein Fehler statt eines Ersatzergebnisses.
-- Folgepflicht: Die Erklärung einer Entscheidung enthält keine geheimen Attribute ([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog), [`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)).
+- Positiv: Jede Entscheidung ist über `rulePackageVersion` und `decisionId` auf Regeldefinition und Version
+  zurückführbar; die Wirkung einer Regeländerung zeigen Abhängigkeitsgraph und Simulation vor der Aktivierung.
+- Positiv: Der Katalog ist keine Laufzeitabhängigkeit der Auswertung: Eine Embedded-Host-Anwendung lädt freigegebene
+  Snapshots lokal, ohne Netzwerkdienst.
+- Negativ: Was die Positivlisten
+  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) nicht ausdrücken, darf
+  auch kein Connector ersatzweise entscheiden; eine Fachanforderung außerhalb des Ausdrucksumfangs verlangt eine
+  Erweiterung der Engine mit Review und Threat-Model-Neubewertung ([ADR-0003](./0003-deklarative-ausdruckssprache.md)).
+- Negativ: Die Kontrolle gegen Geschäftslogik in Adaptern ist nur zum Teil automatisierbar; Import- und
+  Architekturprüfung werden durch fachliche Code-Reviews ergänzt
+  ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
+- Negativ: Eine Veröffentlichung wirkt nur für neue Auswertungen; laufende behalten ihre Version, und fehlt ein Snapshot
+  lokal, entsteht ein Fehler statt eines Ersatzergebnisses.
+- Folgepflicht: Die Erklärung einer Entscheidung enthält keine geheimen Attribute
+  ([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog),
+  [`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -49,7 +103,13 @@ Der Katalog ist die einzige autoritative Quelle kundenspezifischer Entscheidunge
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `E2E-008` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) meldet, dass ein laufender Request nach einem Snapshot-Wechsel nicht an die Version bei seinem Start gebunden blieb, oder wenn die Festlegung der Positivlisten für Step-Typen, Ausdrucksfunktionen, Regeloperatoren und Paketoperationen ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)) eine fachliche Anforderung zeigt, die sich im Katalog nicht ausdrücken lässt und deshalb in einem Adapter entschieden würde.
+Erneut prüfen, wenn `E2E-008`
+([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) meldet, dass ein laufender
+Request nach einem Snapshot-Wechsel nicht an die Version bei seinem Start gebunden blieb, oder wenn die Festlegung der
+Positivlisten für Step-Typen, Ausdrucksfunktionen, Regeloperatoren und Paketoperationen
+([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
+eine fachliche Anforderung zeigt, die sich im Katalog nicht ausdrücken lässt und deshalb in einem Adapter entschieden
+würde.
 
 ## Geschichte
 

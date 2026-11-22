@@ -43,7 +43,8 @@
 - Die Nummer 0004 ist nicht vergeben; Nummern werden nicht neu vergeben.
 - ADRs sind nach `Accepted` **immutable** (siehe Baseline-Regelwerk `modul-04-adrs.md`).
 - Schärfungen entstehen als neue ADR mit `Supersedes ADR-NNNN`.
-- Bei jeder neuen ADR und bei jeder Statusänderung (etwa `Proposed` nach `Accepted`): diesen Index mitziehen (Titel, Status, Bezug); er führt kein Datum.
+- Bei jeder neuen ADR und bei jeder Statusänderung (etwa `Proposed` nach `Accepted`): diesen Index mitziehen (Titel,
+  Status, Bezug); er führt kein Datum.
 - Jede ADR deklariert im `**Schärft:**`-Feld *aufwärts*, welche Spec-Stelle
   sie verbindlich macht (Baseline-Regelwerk `grundlagen-referenz-richtung.md` §Referenz-Richtung (SDP)) —
   als Kennung (`SPEC-*`, `ARC-*`, `LH-FA-*.<Buchstabe>`), ersatzweise als
@@ -51,4 +52,7 @@
   einzeln, nicht als Bereich, damit eine Suche nach einer Kennung die ADR findet.
   Prozess-ADRs ohne Spec-Stratum tragen `—`; die ADR eines Gates, dessen
   Werkzeug festlegt, was es prüft, schärft dessen Spec-Stelle.
-- Die Make-Targets der Fitness-Function-Tabellen nennen den Soll-Zustand der Gates ([`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)); ob ein Target existiert, sagt `make help`, und seine Bindung steht in [`harness/README.md`](../../../harness/README.md#sensors-feedback-gates) §Sensors.
+- Die Make-Targets der Fitness-Function-Tabellen nennen den Soll-Zustand der Gates
+  ([`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)); ob ein Target existiert, sagt
+  `make help`, und seine Bindung steht in [`harness/README.md`](../../../harness/README.md#sensors-feedback-gates)
+  §Sensors.

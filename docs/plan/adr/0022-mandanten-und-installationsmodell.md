@@ -6,28 +6,63 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e), [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [ADR-0002](0002-code-first-objektmodell.md), [ADR-0008](0008-generischer-framework-kern.md)
+**Bezug:**
+[`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
+[`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
+[`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
+[`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration),
+[ADR-0002](0002-code-first-objektmodell.md), [ADR-0008](0008-generischer-framework-kern.md)
 
-**Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context), [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix), [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen), [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)
+**Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
+[`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix),
+[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
+[`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),
+[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)
 
 ## Kontext
 
-[`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) verlangt, dass ein nicht autorisierter Akteur keine fremden Objekte liest, und [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) fordert einen Pflichtfall zur Mandantentrennung. Der Auftraggeber legt die Single-Tenant-Installation als Grundmodell fest: Eine Installation gehört genau einem Mandanten, und mehrere Mandanten in einer Installation sind ausgeschlossen. Zu entscheiden ist, ob der Kern ein Mandantenkonzept kennt, wo die Trennung durchgesetzt wird und welche Rolle `tenantScope` im Sicherheitskontext spielt ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)); das bestimmt Schema, Persistenz, Regelpakete und Testaufbau jeder Runtime.
+[`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) verlangt, dass ein nicht autorisierter Akteur
+keine fremden Objekte liest, und
+[`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
+fordert einen Pflichtfall zur Mandantentrennung. Der Auftraggeber legt die Single-Tenant-Installation als Grundmodell
+fest: Eine Installation gehört genau einem Mandanten, und mehrere Mandanten in einer Installation sind ausgeschlossen.
+Zu entscheiden ist, ob der Kern ein Mandantenkonzept kennt, wo die Trennung durchgesetzt wird und welche Rolle
+`tenantScope` im Sicherheitskontext spielt ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context));
+das bestimmt Schema, Persistenz, Regelpakete und Testaufbau jeder Runtime.
 
-Entscheidungsdruck: Ein Mandantenkonzept im Kern wäre ein IAM-fremdes Fachkonzept im generischen Framework ([ADR-0008](0008-generischer-framework-kern.md)), und jede Shared-Variante verschiebt die Isolationsgarantie von der Infrastruktur in jede Abfrage.
+Entscheidungsdruck: Ein Mandantenkonzept im Kern wäre ein IAM-fremdes Fachkonzept im generischen Framework
+([ADR-0008](0008-generischer-framework-kern.md)), und jede Shared-Variante verschiebt die Isolationsgarantie von der
+Infrastruktur in jede Abfrage.
 
 ## Entscheidung
 
-Wir wählen die **Single-Tenant-Installation: Mandanten werden durch getrennte Installationen mit eigener Persistenz getrennt, der Kern kennt keine Mandantenkennung an Ports und in Daten, und `tenantScope` präzisiert nur die Installationsgrenze im Sicherheitskontext, die der Kern fail-closed prüft** ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+Wir wählen die **Single-Tenant-Installation: Mandanten werden durch getrennte Installationen mit eigener Persistenz
+getrennt, der Kern kennt keine Mandantenkennung an Ports und in Daten, und `tenantScope` präzisiert nur die
+Installationsgrenze im Sicherheitskontext, die der Kern fail-closed prüft**
+([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
 
-1. Eine Installation (Datenhaltung, Outbox, Audit, Regelpakete, Schlüssel) gehört genau einem Mandanten, weil nur getrennte Installationen die Isolation durch Infrastruktur tragen; es gibt keinen Zugriffspfad zwischen Installationen.
-2. Ist für die Installation ein Mandant konfiguriert, ist `tenantScope` im Sicherheitskontext Pflicht, und die Autorisierung entscheidet fail-closed; woher der Wert kommt und was für Worker- und Prozesskontexte gilt, legen [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context) und [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) fest. Der Grund für die Regel: Ein aus dem Token abgeleiteter Wert ließe den Aussteller bestimmen, in welcher Installation er gilt.
-3. Ein Keycloak-Realm ist nicht automatisch ein Mandant ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
-4. `E2E-010` und `SEC-12` prüfen zwei getrennte Installationen A und B mit einem Principal, der nur in A berechtigt ist, und die Fälle des Kontexts mit abweichendem und ohne `tenantScope` sowie der Worker-, Replay- und Prozesskontexte ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)).
+1. Eine Installation (Datenhaltung, Outbox, Audit, Regelpakete, Schlüssel) gehört genau einem Mandanten, weil nur
+   getrennte Installationen die Isolation durch Infrastruktur tragen; es gibt keinen Zugriffspfad zwischen
+   Installationen.
+2. Ist für die Installation ein Mandant konfiguriert, ist `tenantScope` im Sicherheitskontext Pflicht, und die
+   Autorisierung entscheidet fail-closed; woher der Wert kommt und was für Worker- und Prozesskontexte gilt, legen
+   [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context) und
+   [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) fest. Der Grund für die
+   Regel: Ein aus dem Token abgeleiteter Wert ließe den Aussteller bestimmen, in welcher Installation er gilt.
+3. Ein Keycloak-Realm ist nicht automatisch ein Mandant
+   ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
+4. `E2E-010` und `SEC-12` prüfen zwei getrennte Installationen A und B mit einem Principal, der nur in A berechtigt ist,
+   und die Fälle des Kontexts mit abweichendem und ohne `tenantScope` sowie der Worker-, Replay- und Prozesskontexte
+   ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
+   [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)).
 
 ## Verglichene Alternativen
 
-Die Optionen A bis C und E ordnen mehrere Mandanten einer Installation zu, was das Lastenheft ausschließt ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)); sie sind verglichen, um die Kosten dieser Zusage sichtbar zu machen.
+Die Optionen A bis C und E ordnen mehrere Mandanten einer Installation zu, was das Lastenheft ausschließt
+([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
+sie sind verglichen, um die Kosten dieser Zusage sichtbar zu machen.
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -39,11 +74,15 @@ Die Optionen A bis C und E ordnen mehrere Mandanten einer Installation zu, was d
 
 ## Konsequenzen
 
-- Positiv: Die Trennung ist eine Eigenschaft des Betriebs und mit dem Isolationsfall nachweisbar, ohne dass der Kern ein Mandantenkonzept braucht.
-- Positiv: Typdefinitionen, Snapshots und Regelpakete ([ADR-0002](0002-code-first-objektmodell.md)) gelten je Installation und bleiben global innerhalb dieser.
-- Negativ: Betrieb, Migration und Sicherung laufen je Installation; Shared Multi-Tenancy ist ausdrücklich nicht zugesagt ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)).
+- Positiv: Die Trennung ist eine Eigenschaft des Betriebs und mit dem Isolationsfall nachweisbar, ohne dass der Kern ein
+  Mandantenkonzept braucht.
+- Positiv: Typdefinitionen, Snapshots und Regelpakete ([ADR-0002](0002-code-first-objektmodell.md)) gelten je
+  Installation und bleiben global innerhalb dieser.
+- Negativ: Betrieb, Migration und Sicherung laufen je Installation; Shared Multi-Tenancy ist ausdrücklich nicht zugesagt
+  ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)).
 - Negativ: Der Testaufbau von `E2E-010` braucht zwei Installationen mit eigener Persistenz.
-- Folgepflicht: Ein Host, der `tenantScope` setzt, konfiguriert den Mandanten der Installation; der Driving Adapter setzt den Wert aus dieser Konfiguration ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+- Folgepflicht: Ein Host, der `tenantScope` setzt, konfiguriert den Mandanten der Installation; der Driving Adapter
+  setzt den Wert aus dieser Konfiguration ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -56,8 +95,10 @@ Die Optionen A bis C und E ordnen mehrere Mandanten einer Installation zu, was d
 
 Erneut prüfen, wenn
 
-- der Auftraggeber mehrere Mandanten in einer Installation verlangt (das Lastenheft wird dann geändert, [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
-- `E2E-010` oder `SEC-12` bei ordnungsgemäß ausgeführtem Lauf einen Zugriff über die Installationsgrenze meldet, dessen Ursache in einer gemeinsam genutzten Ressource liegt (etwa einem geteilten Regelpaket-Speicher oder Schlüsselbund);
+- der Auftraggeber mehrere Mandanten in einer Installation verlangt (das Lastenheft wird dann geändert,
+  [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
+- `E2E-010` oder `SEC-12` bei ordnungsgemäß ausgeführtem Lauf einen Zugriff über die Installationsgrenze meldet, dessen
+  Ursache in einer gemeinsam genutzten Ressource liegt (etwa einem geteilten Regelpaket-Speicher oder Schlüsselbund);
 - ein Änderungsantrag zum Lastenheft die Zahl der Installationen je Betreiber als nicht tragbar ausweist.
 
 ## Geschichte

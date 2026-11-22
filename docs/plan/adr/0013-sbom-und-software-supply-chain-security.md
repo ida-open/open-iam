@@ -6,31 +6,173 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release), [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft), [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität), [`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit), [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin), [`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx), [`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central), [ADR-0012](0012-maven-modularisierung-bom-versionierung.md)
+**Bezug:** [`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release),
+[`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft),
+[`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität),
+[`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit),
+[`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin),
+[`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx),
+[`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central),
+[ADR-0012](0012-maven-modularisierung-bom-versionierung.md)
 
-**Schärft:** [`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-031`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-18.a`](../../../spec/spezifikation.md#lh-fa-18a--sbom-release-vertrag), [`LH-FA-19.a`](../../../spec/spezifikation.md#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain), [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung), [`SPEC-068`](../../../spec/spezifikation.md#spec-068--cyclonedx-sbom-vertrag), [`SPEC-069`](../../../spec/spezifikation.md#spec-069--aggregierte-release-sbom), [`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy), [`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag), [`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur), [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates), [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht), [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister), [`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel), [`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag), [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus), [`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+**Schärft:** [`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-031`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`LH-FA-18.a`](../../../spec/spezifikation.md#lh-fa-18a--sbom-release-vertrag),
+[`LH-FA-19.a`](../../../spec/spezifikation.md#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag),
+[`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain),
+[`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung),
+[`SPEC-068`](../../../spec/spezifikation.md#spec-068--cyclonedx-sbom-vertrag),
+[`SPEC-069`](../../../spec/spezifikation.md#spec-069--aggregierte-release-sbom),
+[`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy),
+[`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag),
+[`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur),
+[`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates),
+[`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht),
+[`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister),
+[`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel),
+[`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates),
+[`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
+[`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag),
+[`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten),
+[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
+[`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
 
 ## Kontext
 
-Das Maven BOM verwaltet Versionen, ist aber keine SBOM ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)): Es weist weder die aufgelösten transitiven Abhängigkeiten noch deren Herkunft aus. [`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) und [`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) verlangen je veröffentlichtem JAR eine schema-valide SBOM im Format nach [`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx) und eine aggregierte Release-SBOM, [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) und [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) Schwachstellen-, Lizenz-, Provenance- und Signaturprüfung mit befristeten Ausnahmen; ein unbewerteter Verstoß, eine ungültige Signatur oder fehlende Provenance lassen das Release-Gate fehlschlagen, und es wird nichts publiziert. Die Verträge (Manifest, Format, Aggregat, Policy, Ausnahmen, Provenance, Gates, Bericht) legt die Spezifikation fest ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung) bis [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)), die Bedrohungen [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister) (`THR-013` bis `THR-018`) und die Negativfixtures [`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel). Die Spezifikation führt Generator, Scanner und Signing als Teil des Build- und Release-Prozesses und ordnet Generator und Scanner kein Produkt zu ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)); das Signaturverfahren führt [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
+Das Maven BOM verwaltet Versionen, ist aber keine SBOM
+([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)): Es weist weder die aufgelösten
+transitiven Abhängigkeiten noch deren Herkunft aus.
+[`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) und
+[`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) verlangen je
+veröffentlichtem JAR eine schema-valide SBOM im Format nach
+[`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx) und eine aggregierte Release-SBOM,
+[`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft)
+und [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) Schwachstellen-,
+Lizenz-, Provenance- und Signaturprüfung mit befristeten Ausnahmen; ein unbewerteter Verstoß, eine ungültige Signatur
+oder fehlende Provenance lassen das Release-Gate fehlschlagen, und es wird nichts publiziert. Die Verträge (Manifest,
+Format, Aggregat, Policy, Ausnahmen, Provenance, Gates, Bericht) legt die Spezifikation fest
+([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung) bis
+[`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)), die Bedrohungen
+[`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister) (`THR-013` bis `THR-018`)
+und die Negativfixtures [`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel). Die
+Spezifikation führt Generator, Scanner und Signing als Teil des Build- und Release-Prozesses und ordnet Generator und
+Scanner kein Produkt zu ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)); das
+Signaturverfahren führt [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 
-Schwellenwerte, Lizenz- und Schwachstellen-Policy, Vertrauensanker und Nachbewertung führt die Spezifikation als Defaults ([`SPEC-195`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-197`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); SBOM-Schema-Version, Signaturverfahren und Höchstalter der Datenbasis führt die Spezifikation als Defaults ([`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Entscheidungsdruck: Die Werkzeuge sind selbst Eingaben der Supply Chain und müssen ohne Netz laufen ([`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates)); die Komponenten [`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht) bis [`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht) dürfen den Kern nicht mit Scanner- oder Signaturabhängigkeiten koppeln ([Software Supply Chain und Release-Vertrauensgrenze](../../../spec/architecture.md#software-supply-chain-und-release-vertrauensgrenze)).
+Schwellenwerte, Lizenz- und Schwachstellen-Policy, Vertrauensanker und Nachbewertung führt die Spezifikation als
+Defaults ([`SPEC-195`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-197`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); SBOM-Schema-Version, Signaturverfahren und
+Höchstalter der Datenbasis führt die Spezifikation als Defaults
+([`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Entscheidungsdruck: Die Werkzeuge sind selbst
+Eingaben der Supply Chain und müssen ohne Netz laufen
+([`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates)); die Komponenten
+[`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht) bis
+[`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht) dürfen den Kern nicht mit Scanner- oder
+Signaturabhängigkeiten koppeln
+([Software Supply Chain und Release-Vertrauensgrenze](../../../spec/architecture.md#software-supply-chain-und-release-vertrauensgrenze)).
 
 ## Entscheidung
 
-Wir wählen **je veröffentlichtem JAR eine CycloneDX-SBOM aus den aufgelösten Gradle-Abhängigkeiten, ein Aggregat aus Release-Manifest und Artefakt-SBOMs sowie Supply-Chain-Gates mit gepinnten, ohne Netz lauffähigen Werkzeugen**. Wo diese ADR ein Produkt nennt, ist es ein **Kandidat** für die genannte Werkzeugklasse, und die Klasse ist die Entscheidung; das Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich ändert.
+Wir wählen **je veröffentlichtem JAR eine CycloneDX-SBOM aus den aufgelösten Gradle-Abhängigkeiten, ein Aggregat aus
+Release-Manifest und Artefakt-SBOMs sowie Supply-Chain-Gates mit gepinnten, ohne Netz lauffähigen Werkzeugen**. Wo diese
+ADR ein Produkt nennt, ist es ein **Kandidat** für die genannte Werkzeugklasse, und die Klasse ist die Entscheidung; das
+Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich ändert.
 
-1. **Format und Erzeugung.** Das primäre Format ist CycloneDX JSON; die Schema-Version ist gepinnt ([`SPEC-068`](../../../spec/spezifikation.md#spec-068--cyclonedx-sbom-vertrag), [`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), SPDX ist optional und ohne Gate-Wirkung. Die SBOM je JAR erzeugt ein im Gradle-Build laufender Generator aus den aufgelösten Abhängigkeiten, die das veröffentlichte POM und die Gradle Module Metadata für dieses Artefakt ausweisen; fehlende Herkunftsdaten werden als `unknown` geführt. Kandidat: das CycloneDX-Gradle-Plugin. Der Generator ist eine Build-Abhängigkeit und keine Runtime-Library des Frameworks ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)).
-2. **Manifest und Metadaten-Nachweis.** Ein projekteigener Release-Prüfer, ein Gradle-Task im Build, erzeugt das Release-Manifest nach [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung) und legt es mit der Build-ID im Release-Archiv ab; danach wird es nur gelesen. Ein generisches Werkzeug kennt das projekteigene Manifest nicht. Für `blf-bom` (`packaging=pom`) führt das Manifest einen Metadaten-Nachweis (`metadataEvidencePath`) mit Koordinaten, POM-Digest und den `dependencyManagement`-Einträgen; es entsteht weder ein JAR noch eine als ausführbar dargestellte Komponente ([`SPEC-069`](../../../spec/spezifikation.md#spec-069--aggregierte-release-sbom)). Das BOM selbst und den Release-Train regelt [ADR-0012](./0012-maven-modularisierung-bom-versionierung.md).
-3. **Aggregat.** Die aggregierte Release-SBOM wird aus dem Manifest und den Artefakt-SBOMs gebildet, nicht aus der Projektstruktur des Builds; dadurch kann ein nicht publizierter Adapter nicht in das Aggregat gelangen. Komponenten werden über ihre purl dedupliziert, Abhängigkeitskanten bleiben erhalten. Kandidat ist die Merge-Funktion eines CycloneDX-Kommandozeilenwerkzeugs; gegenüber einem projekteigenen Aggregator wird der Kandidat gewählt, mit dem die Negativfixtures „nicht publizierter Adapter im Aggregat“ und „fehlende transitive Dependency“ ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) bestehen.
-4. **Integrität der Eingaben.** Gradle Dependency-Verification mit versionierten Prüfsummen und eine Positivliste zugelassener Repositories gelten für Abhängigkeiten, Build-Plugins und die Werkzeuge dieser Entscheidung ([`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister), `DF-12`); eine abweichende Prüfsumme bricht den Build.
-5. **Schema- und Manifest-Prüfung (`make sbom-check`).** Jede SBOM wird offline gegen das im Repository gepinnte CycloneDX-JSON-Schema validiert (Kandidaten: die Validierung eines CycloneDX-Kommandozeilenwerkzeugs oder ein generischer JSON-Schema-Validator). Der Release-Prüfer vergleicht die Artefaktliste mit dem Publikationsmanifest, ordnet jede SBOM über Digest und Manifest genau einem Artefakt zu, löst alle Referenzen in `components` und `dependencies` auf und gleicht die SBOM-Komponenten mit der Abhängigkeitsauflösung ab, die er selbst über Gradle ausliest und nicht vom Generator übernimmt.
-6. **Schwachstellen- und Lizenzprüfung (`make supply-chain-check`).** Der Scanner liest die SBOM und ordnet über purl zu; seine Datenbasis ist ein gepinnter Snapshot, dessen Stand und Digest im Bericht stehen ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)). Das Gate liest den Snapshot, den ein vorgelagerter Schritt des Release-Prozesses bereitstellt; Laufbedingungen, Höchstalter (`ADVISORY_MAX_AGE`, [`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und das Ergebnis bei fehlendem oder zu altem Snapshot legt [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) fest, die Negativfixture ist `SC-06` ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)). Kandidaten für den Scanner: Grype, Trivy, OSV-Scanner; Kriterien der Auswahl sind der SBOM-Eingang, die purl-Zuordnung, der Betrieb ohne Netz und eine strukturierte Ausgabe mit Advisory-ID und Komponente. Ein projekteigener Policy-Evaluator führt jeden Befund als `SupplyChainFinding` mit Disposition; ein Befund ohne dokumentierte Bewertung lässt das Gate fehlschlagen, ein Score allein entscheidet nicht. Die Lizenzprüfung wertet die Lizenzfelder der SBOM als SPDX-Kennungen gegen eine versionierte Allowlist aus; eine nicht zuordenbare Lizenz oder Zuordnung wird zur manuellen Klärung markiert.
-7. **Ausnahmen.** Ausnahmen sind versionierte Records nach [`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag) im Repository. Der Prüfer lehnt eine abgelaufene, scope-fremde oder nicht freigegebene Ausnahme mit `DENY` ab und wendet Ausnahmen nur auf Scan- und Lizenzbefunde an, nie auf ungültige Signaturen, fehlende SBOMs oder ungesicherte Herkunft. Die Freigabe wird mit demselben Vertrauensankerverfahren authentisiert wie die Provenance.
-8. **Signatur und Provenance.** Artefakte, ihre SBOMs und die `ReleaseProvenance` ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) werden mit detached Signaturen beglaubigt, die das Gate offline gegen einen im Repository versionierten Vertrauensanker-Satz prüft; der Signierschlüssel bzw. die Signaturidentität steht nur dem Publikationsschritt zur Verfügung. Die Attestation und die Signatur der Release-Artefakte tragen Sigstore mit in-toto-Attestation ([`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), der Vertrauensanker ist die OIDC-Identität des Build-Workflows ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Maven Central verlangt signierte Artefakte ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); ob das Central Portal die Sigstore-Signatur anstelle einer detached PGP-Signatur der Artefakte akzeptiert, ist ein Prüfpunkt der Veröffentlichungsprüfung im isolierten Test-Repository ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central), [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität)). Verlangt das Portal die PGP-Signatur, signiert der Publikationsschritt die Artefakte zusätzlich über das Gradle-Signing, und Sigstore bleibt das Verfahren der Attestation; als Provenance-Format ist die in-toto-Attestation mit SLSA-Provenance-Prädikat Kandidat. Kriterien: vom Ziel-Repository akzeptiert, ohne Netz verifizierbar, Schlüssel- bzw. Identitätsverantwortliche benannt, Widerruf bei Kompromittierung möglich. Reproduzierbarkeit wird nicht aus einer Signatur abgeleitet ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)).
-9. **Berichtsüberführung.** Die Gates schreiben `SupplyChainGateResult` ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) als JSON mit `policyVersion` und `toolVersions` einschließlich Stand der Datenbasis; die Exit-Codes folgen [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) und [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; das JSON ist autoritativ, die JUnit-XML-Ansicht wird daraus abgeleitet ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)). Weil Scanner und Validatoren ihre Ergebnisse als Text oder in eigenen Strukturen und mit eigenen Exit-Codes liefern, liest der Prüfer deren strukturierte Ausgabe und bildet sie ab; ein Werkzeug-Exit wird nicht als Gate-Ergebnis übernommen, und eine fehlende oder nicht lesbare Werkzeugausgabe ist `ERROR`.
-10. **Publikation (`make publication-check`).** Die Veröffentlichung setzt voraus, dass `make sbom-check` und `make supply-chain-check` für denselben Commit und Release-Kandidaten ausgeführt wurden und `PASS` melden ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)); die Zugangsdaten zum Ziel-Repository liegen nur im Publikationsschritt, der dieses Ergebnis liest ([`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht)).
-11. **Abgrenzung.** Kunden erzeugen für ihre Host-Anwendungen und Container eigene SBOMs ([`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release), Out-of-Scope). Generator, Scanner und Signaturwerkzeuge bleiben außerhalb des Framework-Kerns. Architektur- und ABI-Gates führen [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check) und [`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag).
+1. **Format und Erzeugung.** Das primäre Format ist CycloneDX JSON; die Schema-Version ist gepinnt
+   ([`SPEC-068`](../../../spec/spezifikation.md#spec-068--cyclonedx-sbom-vertrag),
+   [`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), SPDX ist optional und ohne Gate-Wirkung. Die
+   SBOM je JAR erzeugt ein im Gradle-Build laufender Generator aus den aufgelösten Abhängigkeiten, die das
+   veröffentlichte POM und die Gradle Module Metadata für dieses Artefakt ausweisen; fehlende Herkunftsdaten werden als
+   `unknown` geführt. Kandidat: das CycloneDX-Gradle-Plugin. Der Generator ist eine Build-Abhängigkeit und keine
+   Runtime-Library des Frameworks ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)).
+2. **Manifest und Metadaten-Nachweis.** Ein projekteigener Release-Prüfer, ein Gradle-Task im Build, erzeugt das
+   Release-Manifest nach [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung) und
+   legt es mit der Build-ID im Release-Archiv ab; danach wird es nur gelesen. Ein generisches Werkzeug kennt das
+   projekteigene Manifest nicht. Für `blf-bom` (`packaging=pom`) führt das Manifest einen Metadaten-Nachweis
+   (`metadataEvidencePath`) mit Koordinaten, POM-Digest und den `dependencyManagement`-Einträgen; es entsteht weder ein
+   JAR noch eine als ausführbar dargestellte Komponente
+   ([`SPEC-069`](../../../spec/spezifikation.md#spec-069--aggregierte-release-sbom)). Das BOM selbst und den
+   Release-Train regelt [ADR-0012](./0012-maven-modularisierung-bom-versionierung.md).
+3. **Aggregat.** Die aggregierte Release-SBOM wird aus dem Manifest und den Artefakt-SBOMs gebildet, nicht aus der
+   Projektstruktur des Builds; dadurch kann ein nicht publizierter Adapter nicht in das Aggregat gelangen. Komponenten
+   werden über ihre purl dedupliziert, Abhängigkeitskanten bleiben erhalten. Kandidat ist die Merge-Funktion eines
+   CycloneDX-Kommandozeilenwerkzeugs; gegenüber einem projekteigenen Aggregator wird der Kandidat gewählt, mit dem die
+   Negativfixtures „nicht publizierter Adapter im Aggregat“ und „fehlende transitive Dependency“
+   ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) bestehen.
+4. **Integrität der Eingaben.** Gradle Dependency-Verification mit versionierten Prüfsummen und eine Positivliste
+   zugelassener Repositories gelten für Abhängigkeiten, Build-Plugins und die Werkzeuge dieser Entscheidung
+   ([`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister), `DF-12`); eine
+   abweichende Prüfsumme bricht den Build.
+5. **Schema- und Manifest-Prüfung (`make sbom-check`).** Jede SBOM wird offline gegen das im Repository gepinnte
+   CycloneDX-JSON-Schema validiert (Kandidaten: die Validierung eines CycloneDX-Kommandozeilenwerkzeugs oder ein
+   generischer JSON-Schema-Validator). Der Release-Prüfer vergleicht die Artefaktliste mit dem Publikationsmanifest,
+   ordnet jede SBOM über Digest und Manifest genau einem Artefakt zu, löst alle Referenzen in `components` und
+   `dependencies` auf und gleicht die SBOM-Komponenten mit der Abhängigkeitsauflösung ab, die er selbst über Gradle
+   ausliest und nicht vom Generator übernimmt.
+6. **Schwachstellen- und Lizenzprüfung (`make supply-chain-check`).** Der Scanner liest die SBOM und ordnet über purl
+   zu; seine Datenbasis ist ein gepinnter Snapshot, dessen Stand und Digest im Bericht stehen
+   ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)). Das Gate liest den Snapshot,
+   den ein vorgelagerter Schritt des Release-Prozesses bereitstellt; Laufbedingungen, Höchstalter (`ADVISORY_MAX_AGE`,
+   [`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und das Ergebnis bei fehlendem oder zu altem
+   Snapshot legt [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) fest, die Negativfixture
+   ist `SC-06` ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)). Kandidaten für
+   den Scanner: Grype, Trivy, OSV-Scanner; Kriterien der Auswahl sind der SBOM-Eingang, die purl-Zuordnung, der Betrieb
+   ohne Netz und eine strukturierte Ausgabe mit Advisory-ID und Komponente. Ein projekteigener Policy-Evaluator führt
+   jeden Befund als `SupplyChainFinding` mit Disposition; ein Befund ohne dokumentierte Bewertung lässt das Gate
+   fehlschlagen, ein Score allein entscheidet nicht. Die Lizenzprüfung wertet die Lizenzfelder der SBOM als
+   SPDX-Kennungen gegen eine versionierte Allowlist aus; eine nicht zuordenbare Lizenz oder Zuordnung wird zur manuellen
+   Klärung markiert.
+7. **Ausnahmen.** Ausnahmen sind versionierte Records nach
+   [`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag) im Repository. Der Prüfer
+   lehnt eine abgelaufene, scope-fremde oder nicht freigegebene Ausnahme mit `DENY` ab und wendet Ausnahmen nur auf
+   Scan- und Lizenzbefunde an, nie auf ungültige Signaturen, fehlende SBOMs oder ungesicherte Herkunft. Die Freigabe
+   wird mit demselben Vertrauensankerverfahren authentisiert wie die Provenance.
+8. **Signatur und Provenance.** Artefakte, ihre SBOMs und die `ReleaseProvenance`
+   ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) werden mit detached Signaturen
+   beglaubigt, die das Gate offline gegen einen im Repository versionierten Vertrauensanker-Satz prüft; der
+   Signierschlüssel bzw. die Signaturidentität steht nur dem Publikationsschritt zur Verfügung. Die Attestation und die
+   Signatur der Release-Artefakte tragen Sigstore mit in-toto-Attestation
+   ([`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), der Vertrauensanker ist die OIDC-Identität
+   des Build-Workflows ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Maven Central verlangt
+   signierte Artefakte ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); ob das Central Portal
+   die Sigstore-Signatur anstelle einer detached PGP-Signatur der Artefakte akzeptiert, ist ein Prüfpunkt der
+   Veröffentlichungsprüfung im isolierten Test-Repository
+   ([`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central),
+   [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität)). Verlangt das
+   Portal die PGP-Signatur, signiert der Publikationsschritt die Artefakte zusätzlich über das Gradle-Signing, und
+   Sigstore bleibt das Verfahren der Attestation; als Provenance-Format ist die in-toto-Attestation mit
+   SLSA-Provenance-Prädikat Kandidat. Kriterien: vom Ziel-Repository akzeptiert, ohne Netz verifizierbar, Schlüssel-
+   bzw. Identitätsverantwortliche benannt, Widerruf bei Kompromittierung möglich. Reproduzierbarkeit wird nicht aus
+   einer Signatur abgeleitet ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)).
+9. **Berichtsüberführung.** Die Gates schreiben `SupplyChainGateResult`
+   ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) als JSON mit
+   `policyVersion` und `toolVersions` einschließlich Stand der Datenbasis; die Exit-Codes folgen
+   [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) und
+   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; das JSON ist
+   autoritativ, die JUnit-XML-Ansicht wird daraus abgeleitet
+   ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)). Weil Scanner und
+   Validatoren ihre Ergebnisse als Text oder in eigenen Strukturen und mit eigenen Exit-Codes liefern, liest der Prüfer
+   deren strukturierte Ausgabe und bildet sie ab; ein Werkzeug-Exit wird nicht als Gate-Ergebnis übernommen, und eine
+   fehlende oder nicht lesbare Werkzeugausgabe ist `ERROR`.
+10. **Publikation (`make publication-check`).** Die Veröffentlichung setzt voraus, dass `make sbom-check` und
+    `make supply-chain-check` für denselben Commit und Release-Kandidaten ausgeführt wurden und `PASS` melden
+    ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)); die Zugangsdaten zum
+    Ziel-Repository liegen nur im Publikationsschritt, der dieses Ergebnis liest
+    ([`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht)).
+11. **Abgrenzung.** Kunden erzeugen für ihre Host-Anwendungen und Container eigene SBOMs
+    ([`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release),
+    Out-of-Scope). Generator, Scanner und Signaturwerkzeuge bleiben außerhalb des Framework-Kerns. Architektur- und
+    ABI-Gates führen [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)
+    und [`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag).
 
 ## Verglichene Alternativen
 
@@ -71,19 +213,43 @@ Wir wählen **je veröffentlichtem JAR eine CycloneDX-SBOM aus den aufgelösten 
 | **C — Sigstore-Signatur (cosign) an die CI-Identität gebunden (Kandidat)** | Kein langlebiger Schlüssel, Bindung an die Build-Identität | Die Verifikation braucht Vertrauenswurzel und Nachweise aus einem Transparenzlog; das Signieren hängt an einem externen Dienst (`TB-08`); das Ziel-Repository muss das Verfahren akzeptieren |
 | **D — Attestation als in-toto-Statement mit SLSA-Provenance-Prädikat (Kandidat für das Provenance-Format)** | Standardisierte Struktur für `ReleaseProvenance` ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) | Das Format beweist nichts ohne Signatur nach B oder C und einen Vertrauensanker; die Felder der Spezifikation sind auf das Prädikat abzubilden |
 
-Die Zeilen B bis D sind kein Entweder-oder: Gewählt ist die Klasse „detached, offline prüfbar gegen versionierten Vertrauensanker-Satz“. C ist das Verfahren der Attestation, B die zusätzliche Artefaktsignatur, soweit das Ziel-Repository sie verlangt, D das Format der Provenance.
+Die Zeilen B bis D sind kein Entweder-oder: Gewählt ist die Klasse „detached, offline prüfbar gegen versionierten
+Vertrauensanker-Satz“. C ist das Verfahren der Attestation, B die zusätzliche Artefaktsignatur, soweit das
+Ziel-Repository sie verlangt, D das Format der Provenance.
 
 ## Konsequenzen
 
-- Positiv: Jede Library ist isoliert prüfbar; das Manifest bindet SBOM, Artefakt-Digest und Build-ID, und eine geänderte JAR-Datei oder eine falsch zugeordnete SBOM fällt im Digest-Abgleich auf ([`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit)).
-- Positiv: Das Gate ist ohne Netz wiederholbar und nennt die verwendete Datenbasis; weil der Scanner die SBOM statt des Builds liest, lässt sich ein bereits veröffentlichter Release mit den archivierten SBOMs und einer neuen Datenbasis erneut bewerten ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)).
-- Positiv: Die Verträge liegen in offenen Formaten (CycloneDX JSON, JSON-Bericht); ein Produktwechsel von Generator, Scanner oder Signaturverfahren ändert den Überführungsschritt, nicht die Verträge der Spezifikation.
-- Negativ: Generator, Scanner und Signaturwerkzeug sind selbst Eingaben der Supply Chain und unterliegen der Dependency-Verification; deren Prüfsummen sind bei jeder Änderung von Abhängigkeiten, Plugins und Werkzeugen nachzuziehen.
-- Negativ: Der Snapshot der Datenbasis und der Vertrauensanker-Satz brauchen Verantwortliche und einen Aktualisierungsschritt; solange die Rollen nicht besetzt sind ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)), ist das Gate nicht betreibbar.
-- Negativ: Die SBOM ist so vollständig wie die Gradle-Auflösung; in ein JAR eingebettete oder umgepackte Komponenten erscheinen nicht, und der Abgleich des Prüfers mit der Auflösung weist die Konformität des Generators nach, nicht die Vollständigkeit der Auflösung selbst. Scan-Ergebnisse sind zeitpunktbezogen und benötigen bei neuen Advisories eine erneute Bewertung.
-- Negativ: Die Zuordnung über purl findet nur, was die Datenbank unter einer purl führt; nicht zuordenbare Befunde gehen in die manuelle Klärung, und Ausnahmen binden Freigeber und Ablaufdaten.
-- Negativ: Die SBOM ist kein Sicherheitsbeweis und ersetzt weder Penetrationstests noch Laufzeit-Sicherheitsmaßnahmen; sie ist auch kein signierter Build-Nachweis ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)).
-- Folgepflicht: Vertrauensanker, Schwellenwerte, Lizenz-Allowlist und Fristen führen [`SPEC-194`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis [`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten) als Defaults; die Rollen für Ausnahmen führt [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) und sind vor der ersten öffentlichen Veröffentlichung zu besetzen; ohne Besetzung ist kein produktiver Release freigabefähig ([`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain), [`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy), [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister)).
+- Positiv: Jede Library ist isoliert prüfbar; das Manifest bindet SBOM, Artefakt-Digest und Build-ID, und eine geänderte
+  JAR-Datei oder eine falsch zugeordnete SBOM fällt im Digest-Abgleich auf
+  ([`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit)).
+- Positiv: Das Gate ist ohne Netz wiederholbar und nennt die verwendete Datenbasis; weil der Scanner die SBOM statt des
+  Builds liest, lässt sich ein bereits veröffentlichter Release mit den archivierten SBOMs und einer neuen Datenbasis
+  erneut bewerten ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)).
+- Positiv: Die Verträge liegen in offenen Formaten (CycloneDX JSON, JSON-Bericht); ein Produktwechsel von Generator,
+  Scanner oder Signaturverfahren ändert den Überführungsschritt, nicht die Verträge der Spezifikation.
+- Negativ: Generator, Scanner und Signaturwerkzeug sind selbst Eingaben der Supply Chain und unterliegen der
+  Dependency-Verification; deren Prüfsummen sind bei jeder Änderung von Abhängigkeiten, Plugins und Werkzeugen
+  nachzuziehen.
+- Negativ: Der Snapshot der Datenbasis und der Vertrauensanker-Satz brauchen Verantwortliche und einen
+  Aktualisierungsschritt; solange die Rollen nicht besetzt sind
+  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)), ist das Gate nicht betreibbar.
+- Negativ: Die SBOM ist so vollständig wie die Gradle-Auflösung; in ein JAR eingebettete oder umgepackte Komponenten
+  erscheinen nicht, und der Abgleich des Prüfers mit der Auflösung weist die Konformität des Generators nach, nicht die
+  Vollständigkeit der Auflösung selbst. Scan-Ergebnisse sind zeitpunktbezogen und benötigen bei neuen Advisories eine
+  erneute Bewertung.
+- Negativ: Die Zuordnung über purl findet nur, was die Datenbank unter einer purl führt; nicht zuordenbare Befunde gehen
+  in die manuelle Klärung, und Ausnahmen binden Freigeber und Ablaufdaten.
+- Negativ: Die SBOM ist kein Sicherheitsbeweis und ersetzt weder Penetrationstests noch Laufzeit-Sicherheitsmaßnahmen;
+  sie ist auch kein signierter Build-Nachweis
+  ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)).
+- Folgepflicht: Vertrauensanker, Schwellenwerte, Lizenz-Allowlist und Fristen führen
+  [`SPEC-194`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
+  [`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten) als Defaults; die Rollen für Ausnahmen führt
+  [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) und sind vor der ersten öffentlichen
+  Veröffentlichung zu besetzen; ohne Besetzung ist kein produktiver Release freigabefähig
+  ([`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain),
+  [`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy),
+  [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -100,11 +266,30 @@ Die Zeilen B bis D sind kein Entweder-oder: Gewählt ist die Klasse „detached,
 | Pflichtcheck-Nachweis im Publikationsgate | `sbom-check` und `supply-chain-check` wurden für denselben Commit und Release-Kandidaten ausgeführt; fehlende oder übersprungene Pflichtchecks blockieren ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)); `SC-05` prüft, dass das umgangene Gate nicht publiziert | `make publication-check` |
 | Negativfixtures | `SC-01` bis `SC-06` ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) und die Negativtests aus [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht) lösen den vorgesehenen Status aus, und es findet keine Publikation statt | `make sbom-check`, `make supply-chain-check` |
 
-Exit-Codes legen [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) (`make sbom-check`, `make supply-chain-check`) und [`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates) (`make publication-check`) fest. Schema-Version ([`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), Höchstalter der Datenbasis ([`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und Signaturverfahren ([`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) führt die Spezifikation als konfigurierbare Defaults; Schwellenwerte und Lizenz-Allowlist stehen versioniert in der Release-Policy.
+Exit-Codes legen [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) (`make sbom-check`,
+`make supply-chain-check`) und [`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)
+(`make publication-check`) fest. Schema-Version
+([`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), Höchstalter der Datenbasis
+([`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und Signaturverfahren
+([`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) führt die Spezifikation als konfigurierbare
+Defaults; Schwellenwerte und Lizenz-Allowlist stehen versioniert in der Release-Policy.
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn eine Negativfixture `SC-01` bis `SC-06` ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) oder einer der Negativtests aus [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht) nicht mit dem vorgesehenen Status im Bericht erscheint oder eine Publikation nicht verhindert, oder wenn der Prüfer bei einem veröffentlichten Artefakt eine Abweichung zwischen SBOM und Gradle-Auflösung meldet, die der Generator nicht erklärt. Ebenso, wenn die Festlegungen zu Vertrauensankern, Lizenz- und Schwachstellenpolicy, Verantwortlichen und Ziel-Repository ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy), [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister), [`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ein Werkzeug betreffen und eines der gewählten Werkzeuge sie nicht trägt, oder wenn der Generator die Schema-Version nach [`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht erzeugt oder das Ziel-Repository das Signaturverfahren nach [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht akzeptiert. Ergänzend bei einer neuen Artefaktklasse wie Container oder Native und bei einem Wechsel des SBOM-Standards.
+Erneut prüfen, wenn eine Negativfixture `SC-01` bis `SC-06`
+([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) oder einer der Negativtests aus
+[`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht) nicht mit dem
+vorgesehenen Status im Bericht erscheint oder eine Publikation nicht verhindert, oder wenn der Prüfer bei einem
+veröffentlichten Artefakt eine Abweichung zwischen SBOM und Gradle-Auflösung meldet, die der Generator nicht erklärt.
+Ebenso, wenn die Festlegungen zu Vertrauensankern, Lizenz- und Schwachstellenpolicy, Verantwortlichen und
+Ziel-Repository ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy),
+[`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister),
+[`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ein Werkzeug betreffen und eines der gewählten
+Werkzeuge sie nicht trägt, oder wenn der Generator die Schema-Version nach
+[`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht erzeugt oder das Ziel-Repository das
+Signaturverfahren nach [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht akzeptiert.
+Ergänzend bei einer neuen Artefaktklasse wie Container oder Native und bei einem Wechsel des SBOM-Standards.
 
 ## Geschichte
 
