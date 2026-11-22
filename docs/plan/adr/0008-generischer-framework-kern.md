@@ -6,9 +6,9 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern), [ADR-0001](./0001-hexagonale-kotlin-module.md)
+**Bezug:** [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern), [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), [ADR-0001](0001-hexagonale-kotlin-module.md), [ADR-0002](0002-metadatengetriebenes-objektmodell.md)
 
-**Schärft:** [`ARC-018`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-023`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-025`](../../../spec/spezifikation.md#spec-025--framework-api-und-runtime), [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)
+**Schärft:** [`ARC-018`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht), [`ARC-023`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-025`](../../../spec/spezifikation.md#spec-025--framework-api-und-runtime), [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)
 
 ## Kontext
 
@@ -18,7 +18,7 @@
 
 Wir wählen **einen domänenneutralen BLF-Kern ohne IAM-Typen und IAM/IGA als separates Modul-Set oberhalb des Kerns**.
 
-Der Kern (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)) stellt Objektmodell, Metadaten, Regeln, Prozesse, Entscheidungen und Abhängigkeitsanalyse als generische Konzepte über die Ports aus [`SPEC-025`](../../../spec/spezifikation.md#spec-025--framework-api-und-runtime) bereit; IAM-Begriffe und IAM-Typen kommen in Kern-Ports nicht vor. IAM-/IGA-Funktionen liegen in eigenen Modulen, die vom Kern abhängen; eine Kante vom Kern zu einem IAM-Modul gibt es nicht. Dass der Kern eigenständig benutzbar ist, belegen der Modulgraph des Builds ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) und eine Referenzanwendung in einer zweiten, nicht-IAM-Beispieldomäne ([`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern)). Die Freiheit des Kerns von Frameworks, Adaptern und technischen Clients folgt aus der Schichtung nach [ADR-0001](./0001-hexagonale-kotlin-module.md); den Library-First-Zuschnitt des IAM-Produkts oberhalb des Kerns beschreibt [ADR-0017](./0017-open-iam-library-first.md).
+Der Kern (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)) stellt Objektmodell, Metadaten, Regeln, Prozesse, Entscheidungen und Abhängigkeitsanalyse als generische Konzepte über die Ports aus [`SPEC-025`](../../../spec/spezifikation.md#spec-025--framework-api-und-runtime) bereit; IAM-Begriffe und IAM-Typen kommen in Kern-Ports nicht vor. IAM-/IGA-Funktionen liegen in eigenen Modulen, die vom Kern abhängen; eine Kante vom Kern zu einem IAM-Modul gibt es nicht. Dass der Kern eigenständig benutzbar ist, belegen der Modulgraph des Builds ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) und eine Referenzanwendung in einer zweiten, nicht-IAM-Beispieldomäne ([`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern)). Die Freiheit des Kerns von Frameworks, Adaptern und technischen Clients folgt aus der Schichtung nach [ADR-0001](./0001-hexagonale-kotlin-module.md); den Zuschnitt des IAM-Produkts oberhalb des Kerns führt [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix).
 
 ## Verglichene Alternativen
 
@@ -53,7 +53,3 @@ Erneut prüfen, wenn `make architecture-check` eine Rückkante BLF → IAM melde
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
-| 2026-11-21 | Kontext, Alternativen, Konsequenzen und Re-Evaluierungs-Trigger ausgearbeitet | — |
-| 2026-11-21 | Fitness Function um `ARCH-NEG-09` (IAM-Import im Kern) ergänzt | — |
-| 2026-11-21 | Trigger mit Messgröße gefasst | — |
-| 2026-11-22 | Offen-Aussage zur Versionierungspolitik durch Verweis auf SPEC-200 ersetzt | — |

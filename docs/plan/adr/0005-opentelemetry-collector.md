@@ -6,7 +6,7 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz), [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp), [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+**Bezug:** [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz), [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp), [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance), [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)
 
 **Schärft:** [`ARC-012`](../../../spec/architecture.md#3-externe-abhängigkeiten), [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-015`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen), [`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder), [`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume), [`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder), [`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)
 
@@ -21,6 +21,8 @@ Wir wählen **OTLP-Telemetrie ausschließlich an OTel Collector; Audit separat**
 Monolith und Services exportieren Traces, Metriken und Logs ausschließlich per OTLP an einen OpenTelemetry Collector; weitere Exportziele werden dort konfiguriert, nicht in der Anwendung. Das fachliche Audit läuft nicht über die Telemetrie, sondern wird separat persistent gehalten. Die OTel-Anbindung ist ein optionaler Adapter (Kandidat `blf-observability-otel`, [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); der Kern kennt nur einen Observability-Port. Namensräume der Metriken, darunter `iam.connector.operation` der Connectoren ([`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume), [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)), Logfelder ([`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)), Trace- und Span-Felder ([`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder)) und den Export ([`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)) legt die Spezifikation fest.
 
 ## Verglichene Alternativen
+
+Die Optionen A bis C sind durch [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) und [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ausgeschlossen; sie sind verglichen, um die Kosten dieser Vorgabe sichtbar zu machen.
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -53,7 +55,3 @@ Erneut prüfen, wenn `E2E-009` ([`SPEC-085`](../../../spec/spezifikation.md#spec
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
-| 2026-11-21 | Kontext, Alternativen, Konsequenzen und Re-Evaluierungs-Trigger ausgearbeitet | — |
-| 2026-11-21 | `Schärft` um SPEC-128 und SPEC-130 bis SPEC-132 ergänzt | — |
-| 2026-11-21 | Fitness Function um `ARCH-NEG-08` ergänzt, Metrik `iam.connector.operation` genannt, `Schärft` um SPEC-082 ergänzt | — |
-| 2026-11-22 | Offen-Aussage zu den Betriebs-SLOs durch Verweis auf SPEC-203 und die Zielwerte des Lastenhefts ersetzt | — |

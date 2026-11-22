@@ -6,21 +6,23 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--dynamische-objektmodelle), [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime), [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+**Bezug:** [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--dynamische-objektmodelle), [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter), [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)
 
-**Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish), [`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz), [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot), [`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder), [`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
+**Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht), [`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish), [`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz), [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot), [`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten), [`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder), [`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
 
 ## Kontext
 
-[`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--dynamische-objektmodelle) verlangt, dass Kundenadministratoren Objekttypen, Pflichtfelder, Wertebereiche, Referenzen und Kardinalitäten als versionierte Metadaten definieren, ohne dass sich Anwendungscode oder Deployment ändern; Instanzen werden gegen den veröffentlichten Snapshot validiert und mit ihrer Schema-Version gespeichert. [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration) fordert unveränderliche Versionen: Eine frühere Version bleibt reproduzierbar referenzierbar, inkompatible Änderungen brauchen eine geprüfte Migrationsstrategie. Eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)), und Schreibzugriffe lesen ihn lokal, ohne synchronen Aufruf eines Metadata Service ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)). Beide Runtimes müssen dieselben Metadaten ohne fachliche Anpassung verwenden ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-und-distributed-runtime)), und kundenseitig ausführbarer Code ist ausgeschlossen ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)); das Objektmodell muss daher rein deklarativ beschrieben sein.
+[`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--dynamische-objektmodelle) verlangt, dass Kundenadministratoren Objekttypen, Pflichtfelder, Wertebereiche, Referenzen und Kardinalitäten als versionierte Metadaten definieren, ohne dass sich Anwendungscode oder Deployment ändern; Instanzen werden gegen den veröffentlichten Snapshot validiert und mit ihrer Schema-Version gespeichert. [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration) fordert unveränderliche Versionen: Eine frühere Version bleibt reproduzierbar referenzierbar, inkompatible Änderungen brauchen eine geprüfte Migrationsstrategie. Eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)), und Schreibzugriffe lesen ihn lokal, ohne synchronen Aufruf eines Metadata Service ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)). Beide Runtimes müssen dieselben Metadaten ohne fachliche Anpassung verwenden ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)), und kundenseitig ausführbarer Code ist ausgeschlossen ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)); das Objektmodell muss daher rein deklarativ beschrieben sein.
 
 ## Entscheidung
 
 Wir wählen **Versionierte deklarative Schemata mit unveränderlichen veröffentlichten Snapshots**.
 
-Objekttypen, Attribute, Relationen, Kardinalitäten und Validierungsregeln sind Metadaten. Ein Schemaentwurf wird beim Publish geprüft und als unveränderlicher Snapshot mit Versionskennung veröffentlicht ([`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish)). Eine Objektinstanz trägt die Schema-Version, gegen die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz)); eine Schemaänderung erzeugt einen neuen Snapshot und verändert keinen veröffentlichten. Der Lifecycle-Status (`DRAFT`, `PUBLISHED`, `RETIRED`, [`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ist ein vom Snapshot-Inhalt getrennter Eintrag, der nur vorwärts fortgeschrieben wird; der Inhalt bleibt unverändert. Welche Ausdrücke Validierungs- und berechnete Regeln enthalten dürfen, legt [ADR-0003](./0003-deklarative-ausdruckssprache.md) fest.
+Objekttypen, Attribute, Relationen, Kardinalitäten und Validierungsregeln sind Metadaten. Ein Schemaentwurf wird beim Publish geprüft und als unveränderlicher Snapshot mit Versionskennung veröffentlicht ([`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--schema-publish)). Eine Objektinstanz trägt die Schema-Version, gegen die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz)); eine Schemaänderung erzeugt einen neuen Snapshot und verändert keinen veröffentlichten. Der Lifecycle-Status (`DRAFT`, `PUBLISHED`, `RETIRED`, [`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ist ein vom Snapshot-Inhalt getrennter Eintrag, der nur vorwärts fortgeschrieben wird; der Inhalt bleibt unverändert. Welche Ausdrücke Validierungs- und berechnete Regeln enthalten dürfen, legt [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) fest.
 
 ## Verglichene Alternativen
+
+Option C ist durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen und steht zum Vergleich.
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -34,7 +36,7 @@ Objekttypen, Attribute, Relationen, Kardinalitäten und Validierungsregeln sind 
 - Positiv: Objekttypen ändern sich ohne Anwendungsdeployment; der Snapshot ist lokal verfügbar, sodass kein Schreibzugriff einen Metadata Service aufrufen muss.
 - Positiv: Jede Instanz und jede Auswertung ist auf eine Schema-Version zurückführbar; frühere Versionen bleiben reproduzierbar.
 - Negativ: Mehrere Schema-Versionen koexistieren im Bestand; inkompatible Änderungen verlangen eine Kompatibilitätsprüfung vor der Aktivierung und einen Migrationsplan; ohne ihn wird die Veröffentlichung abgewiesen und der Bestand bleibt unverändert.
-- Negativ: Typfehler in Metadaten zeigen sich beim Publish oder beim Schreiben (`SCHEMA_VALIDATION_FAILED`, [`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)), nicht beim Kompilieren; der Ausdrucksumfang von Validierungsregeln ist durch die Positivliste aus [ADR-0003](./0003-deklarative-ausdruckssprache.md) begrenzt.
+- Negativ: Typfehler in Metadaten zeigen sich beim Publish oder beim Schreiben (`SCHEMA_VALIDATION_FAILED`, [`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)), nicht beim Kompilieren; der Ausdrucksumfang von Validierungsregeln ist durch die Positivliste aus [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition) begrenzt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -45,14 +47,10 @@ Objekttypen, Attribute, Relationen, Kardinalitäten und Validierungsregeln sind 
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn ein Host Typdefinitionen und Snapshots je Mandant statt je Installation verlangt ([ADR-0022](./0022-mandanten-und-installationsmodell.md)) und Versionierung oder Unveränderlichkeit dadurch je Mandant statt global verlangt wird.
+Erneut prüfen, wenn ein Host Typdefinitionen und Snapshots je Mandant statt je Installation verlangt (Installationsgrenze, [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)) und Versionierung oder Unveränderlichkeit dadurch je Mandant statt global verlangt wird.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
-| 2026-11-21 | Kontext, Alternativen, Konsequenzen und Re-Evaluierungs-Trigger ausgearbeitet | — |
-| 2026-11-21 | `Schärft` um SPEC-008, SPEC-010 und SPEC-038 ergänzt, Lifecycle-Status vom Snapshot-Inhalt getrennt, Fitness Function an die Spezifikation angeglichen | — |
-| 2026-11-21 | `Schärft` ohne ARC-002 (die Object-Komponente mit Outbox schärft ADR-0006) | — |
-| 2026-11-22 | Offen-Aussage zum Mandanten- und Installationsmodell durch Verweis auf ADR-0022 ersetzt | — |
