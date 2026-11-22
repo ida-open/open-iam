@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.22.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.23.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-22
 
@@ -9,6 +9,11 @@
 ## 1. Zweck und Geltungsbereich
 
 Ziel ist **Open IAM als primär einbettbares, quelloffenes IAM-/IGA-Library-Framework für Kotlin/Java-Anwendungen**, auf Basis eines wiederverwendbaren, deploymentunabhängigen Kotlin/JVM-Business-Logic-Frameworks (BLF), mit kundenseitig ausschließlich deklarativ anpassbarer Fachlogik und einem vom Host im Code typisiert deklarierten Objektmodell, Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen und Provisionierung. Abnahmegegenstand der IAM-Funktionen sind die im Glossar genannten IAM-Anwendungsfälle und der Lebenszyklus der Identität (LH-FA-32); Antrags-, Genehmigungs- und Rezertifizierungsprozesse sind bis zu einer Änderung des Lastenhefts kein Abnahmegegenstand (§5). Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, eine Embedded Runtime für modulare Monolithen, eine optionale Distributed Runtime für Microservices sowie IAM-spezifische Backend-Funktionen, die Registrierung der typisierten Objekttypen mit Ableitung von Schema-Snapshot und Persistenzschema (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und Prozessdefinitionen, Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit und die Pseudonymisierung konfigurierter Attribute (LH-FA-33). Die Embedded Runtime (einbettbare Library im modularen Monolithen) ist Pflichtlieferung jedes Release; die Distributed Runtime (Kubernetes-Microservices) und jeder weitere Server-Adapter sind als Betriebsadapter (siehe Glossar) für den Host optional. Liefert ein Release ein Betriebsadapter-Artefakt aus, gelten für jedes ausgelieferte Betriebsadapter-Artefakt die Parität (LH-FA-11, LH-QA-10) und die Runtime-übergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21) als Release-Gate; ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter und werden als „nicht ausgeliefert“ ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Embedded-Nutzung**. Objekttypen und Felder deklariert der Host typisiert im Code, nicht zur Laufzeit (LH-FA-01); Regelpakete und Prozessdefinitionen werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, bei Einsatz eines Betriebsadapters zusätzlich dessen Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System (siehe §5). Provisionierungsziele sind optional: Sie sind kein Pflicht-Provisionierungsziel des Hosts und kein Pflichtbestandteil der Lieferung; Einheit der Lieferung ist das einzelne Ziel, und ein Ziel wird nur nach der Lieferregel in LH-FA-05 ausgeliefert (Benennung in der Lieferumfang-Erklärung, Voraussetzung ist eine reproduzierbare Testumgebung). LH-FA-25 und LH-FA-28 bis LH-FA-31 gelten je für jedes ausgelieferte Ziel; ein Release ohne ein Ziel verletzt die Anforderung nicht, weist das Ziel aber als „nicht ausgeliefert“ aus. Grundmodell ist die Single-Tenant-Installation: Eine Installation gehört genau einem Mandanten, und Mandanten werden durch getrennte Installationen getrennt (LH-FA-23, LH-QA-07).
+
+Zum System gehört außerdem die Schema-App (LH-FA-35): ein eigenständiges, privilegiertes Programm des Betreibers, das
+das Persistenzschema aus den Typen eines Release ableitet und migriert und den veröffentlichten Stand der Typen in die
+Datenhaltung schreibt, damit die laufende Anwendung ihn ohne Neustart übernimmt. Sie enthält keine Geschäftslogik und
+ist nicht Teil der Anwendung.
 
 **Abnahmeverständnis:** Jedes funktionale Kriterium besitzt Happy Path, Boundary, Negative und expliziten Out-of-Scope. Die Szenarien sind Soll-Kriterien für die Abnahme, keine Behauptung bereits bestandener Tests. Die Zielwerte der Qualitätsanforderungen sind vereinbart und stehen in der jeweiligen Anforderung.
 
@@ -36,7 +41,12 @@ Referenzen und Kardinalitäten typisiert im Code (Kotlin; Java-Typen über Annot
 Start Validierung, Persistenz (LH-FA-34) und einen unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und
 Pflichtfeld ergeben sich aus dem Typ des Feldes (ein nicht nullbares Feld ist Pflicht); Wertebereich, Eindeutigkeit und
 Pseudonymisierung (LH-FA-33) sind optionale Ergänzungen am Feld. Ein neues Feld oder ein neuer Typ ist eine Codeänderung
-des Hosts und damit ein neues Release des Hosts; kein Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie.
+in den Typen des Hosts und damit ein neues Release dieser Typen; kein Workflow zur Laufzeit legt Typen oder Felder an
+oder ändert sie. Wie ein neues Release der Typen ohne Neustart der laufenden Anwendung veröffentlicht wird, regelt
+LH-FA-35. Die Typen der fachlichen Module des Frameworks (etwa Identität, Rolle und Konto) liefert das Framework; der
+Host kann einen solchen Typ, den das Framework dafür freigibt, um eigene Felder erweitern, ohne das Framework zu ändern.
+Ein Pflichtfeld in einer Erweiterung braucht wie jedes neue Pflichtfeld eine Migrationsstrategie (LH-FA-07). Die
+Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
 Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsregeln, berechnete Attribute und Prozesse
 über die Typen bleiben deklarativ und werden als Regelpakete geführt (LH-FA-03, LH-FA-12). Die registrierten Typen sind
 über die Metadaten-API lesbar (Introspection).
@@ -73,10 +83,25 @@ Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsreg
   des Systems einen Objekttyp oder ein Feld anlegen, ändern oder entfernen will. Dann: gibt es keine solche Operation;
   die Anfrage wird mit dem dokumentierten Fehler für eine unbekannte Operation abgewiesen, und der Snapshot bleibt
   unverändert.
+- **Happy Path (Typerweiterung):** Gegeben: Der Typ Identität des Frameworks ist für Erweiterungen freigegeben, und der
+  Host deklariert dazu ein weiteres nullbares Feld. Wenn: das neue Release der Typen nach LH-FA-35 veröffentlicht wird.
+  Dann: das Feld gehört zum Snapshot des Typs Identität, ohne dass das Framework geändert wurde, und ist ohne Neustart
+  der Anwendung nutzbar; Anlegen, Lesen, Regeln, Eindeutigkeit und Pseudonymisierung (LH-FA-33) gelten wie bei jedem
+  anderen Feld.
+- **Boundary (Typerweiterung):** Gegeben: Bestandsobjekte des erweiterten Typs ohne das neue Feld. Wenn: sie gelesen
+  werden. Dann: sie bleiben lesbar, das Feld ist ungesetzt, und kein Bestandsobjekt verletzt die Deklaration.
+- **Negative (Typerweiterung):** Gegeben: Eine Erweiterung, die ein Feld des Frameworks überschreibt, einen Feldnamen
+  doppelt vergibt (auch in zwei Erweiterungen), mit einem Feldnamen des Frameworks kollidiert (auch nach einem
+  Versionssprung des Frameworks) oder einen Typ erweitert, den das Framework nicht freigibt. Wenn: der Host
+  registriert. Dann: wird die Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen; es entsteht kein
+  Snapshot, und der Host startet nicht mit diesem Typ (fail-closed); eine Kollision nach einem Versionssprung meldet
+  schon die Prüfung im Build.
 
 **Out-of-Scope:** Automatische Generierung beliebiger kundeneigener UI-Komponenten; die Definition, Änderung oder
 Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit (kein Schreiben von Typen über die
-Metadaten-API, kein Schema-Entwurf und keine Veröffentlichung durch Administratoren); Logik in Typdeklarationen.
+Metadaten-API, kein Schema-Entwurf und keine Veröffentlichung durch Administratoren); Logik in Typdeklarationen; das
+Ändern oder Entfernen von Feldern des Frameworks durch den Host; die Erweiterung interner Datensätze des Frameworks
+(Audit, Lebenszyklus, Aufträge, Outbox).
 
 ---
 
@@ -140,6 +165,11 @@ Metadaten-API, kein Schema-Entwurf und keine Veröffentlichung durch Administrat
 - **Negative:** Gegeben: Der Connector erhält ungültige Zugangsdaten, einen dauerhaften Validierungsfehler, eine vom Zielsystem dauerhaft abgelehnte Operation, eine im Ziel nicht vorhandene Rolle, Gruppe oder Policy oder einen Auftrag, den die Abbildung nicht zulässt. Wenn: eine Operation gestartet wird. Dann: der Auftrag erhält einen dauerhaften Fehlerstatus mit diagnostizierbarem Fehlercode; keine unendliche Retry-Schleife; das Ergebnis wird als Audit-Ereignis erfasst; er wird nicht automatisch weiterverarbeitet, und den Ausgang bestimmt ausschließlich die manuelle Entscheidung nach dem Kriterium „Negative (Quarantäne)“.
 - **Negative (Quarantäne):** Gegeben: Die Wiederholungen eines Auftrags sind erschöpft, das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte, oder der Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab. Wenn: der Auftrag nicht abgeschlossen werden kann. Dann: wechselt er in Quarantäne und wird nicht automatisch weiterverarbeitet; den Ausgang bestimmt ausschließlich eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen). Eine nicht ausdrücklich berechtigte Entscheidung wird abgewiesen (Deny-by-default); der Auftrag bleibt in Quarantäne und der Versuch wird auditiert.
 - **Negative (Transport):** Gegeben: Für ein Zielsystem ist keine Transportabsicherung der Verbindung gegeben. Wenn: eine Operation gestartet wird. Dann: wird keine Verbindung aufgebaut und keine Zugangsdaten werden übertragen; der Auftrag endet im dauerhaften Fehlerstatus, nicht in stillschweigendem Erfolg.
+- **Boundary (Transport, Abweichung):** Gegeben: Der Anwender hat die Anforderung an das Zertifikat der Gegenstelle
+  bewusst gelockert (etwa eine kürzere Schlüssellänge), für alle Ziele oder für ein Ziel. Wenn: die Anwendung startet
+  und die Verbindung aufgebaut wird. Dann: gilt die Lockerung nur im benannten Bereich, ist begründet und im Bericht und
+  im Audit ausgewiesen; die Zertifikatsprüfung bleibt in jedem Fall aktiv, und ein Wert unter der festen Untergrenze
+  wird beim Start abgewiesen (LH-RB-14).
 - **Negative (Rechtegrenze):** Gegeben: Ein Auftrag, der im Zielsystem Rechte erweitern, den Geltungsbereich verlassen oder ein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen würde. Wenn: der Auftrag ausgeführt wird. Dann: endet er vor dem Zielaufruf im dauerhaften Fehlerstatus ohne Wirkung im Zielsystem; seine Wiederaufnahme wird abgewiesen, solange der Auftrag die Grenze verletzt (zulässig sind das Verwerfen und ein neuer Auftrag mit zulässigem Inhalt).
 - **Boundary (Drift):** Gegeben: Ein vom System verwaltetes Objekt im Zielsystem wurde nach einem erfolgreichen Auftrag von dritter Seite geändert. Wenn: der Abgleich mit dem Sollzustand läuft. Dann: wird die Abweichung erkannt und als Audit-Ereignis erfasst; ob sie auf den Sollzustand zurückgeführt oder nur gemeldet wird, bestimmt die dokumentierte, konfigurierbare Drift-Policy.
 - **Boundary (Fremdbestand):** Gegeben: Im Zielsystem existieren Objekte oder Zuordnungen, die das System nicht verwaltet. Wenn: Aufträge ausgeführt oder der Zielbestand abgeglichen wird. Dann: bleiben sie unverändert; sie werden höchstens gemeldet und nie geändert, deaktiviert oder gelöscht.
@@ -183,7 +213,8 @@ abgeleiteten Snapshot mit dem zuletzt veröffentlichten: Eine kompatible Änderu
 eine neue Version; eine inkompatible Änderung (Änderung des Datentyps, neues Pflichtfeld, engerer Wertebereich,
 entferntes Feld) benötigt eine explizite geprüfte Migrationsstrategie, sonst wird die Registrierung abgewiesen und der
 Host startet nicht mit diesem Typ (fail-closed). Ein Stand, der älter ist als der zuletzt veröffentlichte, wird nicht
-veröffentlicht.
+veröffentlicht. Dieselben Regeln gelten, wenn die Schema-App den Stand vor dem Start des Hosts
+veröffentlicht und wenn die laufende Anwendung einen veröffentlichten Stand nachlädt (LH-FA-35).
 
 **Akzeptanzkriterien:**
 
@@ -650,7 +681,8 @@ prüft der Adapter, dass die Version des Datenbankschemas der des aktiven Snapsh
 Abweichung nicht (fail-closed), ohne die Datenbank zu ändern. Das System ändert das Schema nie ohne einen ausdrücklichen
 Migrationsauftrag des Betreibers; destruktive Änderungen (Entfernen von Spalten oder Tabellen, die Daten tragen) sind
 ohne ausdrückliche Freigabe nicht ausführbar. Ein Host mit eigener Persistenz erfüllt dieselben Port-Verträge (LH-FA-21)
-und erhält das aus den Typen ableitbare Schema als Artefakt; die Verwendung ist Hilfe, kein Zwang.
+und erhält das aus den Typen ableitbare Schema als Artefakt; die Verwendung ist Hilfe, kein Zwang. Das Verfahren führt
+ein eigenes Programm des Betreibers aus, nicht die Anwendung (LH-FA-35).
 
 **Akzeptanzkriterien:**
 
@@ -685,6 +717,61 @@ und erhält das aus den Typen ableitbare Schema als Artefakt; die Verwendung ist
 **Out-of-Scope:** Die Übertragung von Daten zwischen Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung
 der Typen folgen; Tabellen der Host-Anwendung außerhalb der Tabellen des Frameworks; die automatische Ausführung
 destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsverfahren.
+
+---
+
+### LH-FA-35 — Schema ohne Neustart der Anwendung veröffentlichen
+
+**Beschreibung:** Ein neues Release der Typen (LH-FA-01) und des Persistenzschemas (LH-FA-34) wird im Betrieb ohne
+Neustart der laufenden Anwendung veröffentlicht. Der Betreiber führt dafür ein eigenes, privilegiertes Programm aus
+(Schema-App, Glossar), das nur die Typen sowie die Ableitung und Migration des Schemas enthält, keine Geschäftslogik
+und keine Schnittstelle für Benutzer der Anwendung; es läuft mit Datenbankrechten, die die Anwendung nicht hat. Die
+laufende Anwendung lädt den veröffentlichten Stand nach, prüft ihn ohne Änderung der Datenbank und nutzt ihn für neue
+Auswertungen; laufende Auswertungen bleiben auf dem Stand, mit dem sie begonnen haben. Ein neues Feld ist damit sofort
+über die generischen Schnittstellen, über Regeln, Eindeutigkeit und Pseudonymisierung nutzbar; der typisierte Zugriff
+im Code des Hosts braucht weiterhin ein Release des Hosts. Je Release gilt die Reihenfolge: zuerst die Schema-App,
+danach der Host in der neuen Version; ein Host, dessen Typen nicht zum veröffentlichten Stand passen, startet nicht.
+Das Starten der Schema-App und die Freigabe privilegierter Änderungen sind berechtigt, auditiert und folgen der
+Vier-Augen-Regel (LH-FA-33); die Schema-App und ihre Werkzeuge gehören zur Lieferkette und zum Release-Nachweis
+(LH-FA-19).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine laufende Anwendung im Stand v1 und ein Release mit einem neuen optionalen Feld. Wenn:
+  der Betreiber die Schema-App ausführt. Dann: ist der Stand v2 veröffentlicht, die Datenbank trägt das Feld, und die
+  Anwendung nutzt v2 ohne Neustart; das Feld lässt sich über die generischen Schnittstellen setzen und lesen. Die
+  Anwendung hat kein DDL ausgeführt.
+- **Happy Path (Reihenfolge):** Gegeben: Ein Release mit neuen Typen und einem neuen Host. Wenn: der Betreiber zuerst
+  die Schema-App ausführt und danach den neuen Host startet. Dann: startet der Host und nutzt die neuen Felder; die
+  Schema-App und der Host ergeben für dieselben Typen dieselbe Versionskennung.
+- **Boundary (laufende Auswertung):** Gegeben: Eine Auswertung läuft auf v1, während v2 veröffentlicht und nachgeladen
+  wird. Wenn: sie abschließt. Dann: sie lief vollständig gegen v1; erst danach beginnende Auswertungen nutzen v2.
+- **Boundary (Wiederholung):** Gegeben: Die Schema-App wird mit demselben Release erneut ausgeführt, oder ein Lauf ist
+  fehlgeschlagen. Wenn: der Lauf wiederholt wird. Dann: ändert die Wiederholung eines erfolgreichen Laufs nichts; ein
+  fehlgeschlagener Lauf hat Stand und Versionszeichen unverändert gelassen, und die Wiederholung stellt den Stand her.
+- **Boundary (Instanzen mit verschiedenem Stand):** Gegeben: Eine Instanz mit einem älteren Release des Hosts läuft
+  weiter, während v2 veröffentlicht wird. Wenn: sie v2 nachlädt. Dann: bleibt sie in Betrieb und liest v2 als Daten;
+  ihr typisierter Zugriff kennt nur ihre Felder, und eine Änderung eines Objekts lässt Felder, die sie nicht kennt,
+  unverändert.
+- **Boundary (inkompatible Änderung im Betrieb):** Gegeben: Eine inkompatible Änderung mit geprüfter
+  Migrationsstrategie. Wenn: sie im Betrieb veröffentlicht wird. Dann: geschieht das in zwei Schritten (erweitern,
+  später verengen); alter und neuer Stand bleiben bis zum Abschluss der Migration lesbar, und der zweite Schritt wird
+  abgewiesen, solange die Migration nicht abgeschlossen ist.
+- **Negative (inkompatibler Stand):** Gegeben: Ein inkompatibler Stand ohne Migrationsstrategie erreicht die laufende
+  Anwendung. Wenn: sie ihn nachlädt. Dann: wird er mit einer eindeutigen Fehlerkennung abgewiesen, die Anwendung bleibt
+  auf dem bisherigen Stand, der Fehler ist als Befund sichtbar, und es entsteht kein Teilzustand.
+- **Negative (Reihenfolge):** Gegeben: Ein neuer Host, ohne dass die Schema-App für sein Release gelaufen ist. Wenn: er
+  startet. Dann: startet er nicht und ändert nichts; die laufenden Instanzen des alten Release bleiben unberührt.
+- **Negative (Berechtigung):** Gegeben: Ein Principal ohne Berechtigung startet die Schema-App, oder ein destruktiver
+  bzw. privilegierter Lauf hat keine Freigabe durch einen zweiten Principal. Wenn: der Lauf gestartet wird. Dann: wird
+  er abgewiesen, die Datenbank bleibt unverändert, und der Versuch ist auditiert.
+- **Negative (Anwendung):** Gegeben: Die laufende Anwendung. Wenn: sie das Schema ändern oder einen Stand
+  veröffentlichen soll. Dann: ist das nicht möglich; sie hat weder die Rechte noch eine solche Operation.
+
+**Out-of-Scope:** Typisierter Zugriff auf ein neues Feld im Code des Hosts ohne Release des Hosts; das Nachladen von
+Code in die laufende Anwendung (Typen sind Daten); die Änderung von Typen durch Administratoren zur Laufzeit; der
+Betrieb der Schema-App als Dienst mit Schnittstelle; ein vom Projekt geliefertes Deployment-Paket (etwa ein Helm-Chart)
+zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
 
 ---
 
@@ -871,6 +958,23 @@ destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsver
   LH-FA-34 (inkompatible Änderung ohne Strategie, älterer Stand, destruktive Änderung, Abweichung, Versionsabweichung
   beim Start) mit unveränderter Datenbank; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
+### LH-QA-35 — Reproduzierbare Veröffentlichung ohne Neustart
+
+- **Anforderung:** Dasselbe Typmodul ergibt im Programm zur Veröffentlichung (Schema-App) und im Host dieselbe
+  Versionskennung des Snapshots und dasselbe Persistenzschema. Die Veröffentlichung ohne Neustart (LH-FA-35), das
+  Nachladen der Anwendung und die vorgeschriebene Reihenfolge je Release sind in der Embedded Runtime und in jedem
+  ausgelieferten Betriebsadapter gegen eine echte Testdatenbank nachgewiesen. Das Werkzeug der Schema-App ist durch
+  eine Prüfsumme festgelegt; weicht das bezogene Artefakt ab, bricht der Lauf vor jedem Datenbankzugriff ab. Ein
+  fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
+- **Messmethode:** Vergleich der Versionskennung und des Schemas aus der Schema-App mit dem Ergebnis des Host-Starts
+  (byte-gleich); Veröffentlichung eines neuen optionalen Felds gegen eine laufende Anwendung ohne Neustart und Nutzung
+  des Felds; eine laufende Auswertung bleibt auf dem alten Stand; Nachladen eines inkompatiblen oder veränderten
+  Stands (abgewiesen, Anwendung unverändert); Reihenfolge im Deployment (neuer Host ohne Lauf der Schema-App startet
+  nicht und der alte läuft weiter, mit Lauf startet er); Wiederholung und fehlgeschlagener Lauf; fehlende Berechtigung
+  und fehlende Freigabe; Werkzeug-Artefakt mit abweichender Prüfsumme; Erweiterung eines Frameworktyps (LH-FA-01) mit
+  Alt-Objekten, Überschreiben, Doppelname und nicht freigegebenem Typ; Gegenprobe: ein entfernter Test bzw. Runner
+  lässt das Gate fehlschlagen.
+
 ### LH-RB-01 — Plattform: Kotlin, JVM und Betriebsmodelle
 
 - **Art:** technisch
@@ -952,6 +1056,12 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
 - **Art:** rechtlich
 - **Vorgabe:** Das System orientiert sich bei Datenschutz und Sicherheit an der Datenschutz-Grundverordnung (Art. 4 Nr. 5 Pseudonymisierung, Art. 25 Datenschutz durch Technikgestaltung und durch datenschutzfreundliche Voreinstellungen, Art. 32 Sicherheit der Verarbeitung) und an den Bausteinen ORP.4 Identitäts- und Berechtigungsmanagement, OPS.1.1.5 Protokollierung und CON.2 Datenschutz des IT-Grundschutz-Kompendiums des BSI sowie an den Technischen Richtlinien BSI TR-02102-1 (Kryptographische Verfahren: Empfehlungen und Schlüssellängen) für jedes kryptographische Verfahren des Systems und BSI TR-02102-2 (Verwendung von Transport Layer Security) für jede TLS-Verbindung des Systems. Von den Bausteinen sind die Basis-Anforderungen Gegenstand der Abnahme; die Standard-Anforderungen und die Anforderungen bei erhöhtem Schutzbedarf sind eine zweite Stufe, die im Abgleich als nicht Gegenstand dieser Stufe ausgewiesen ist. Es wird keine Konformität und keine Zertifizierung zugesagt (LH-FA-06, Out-of-Scope). Maßgeblich ist je Quelle die zum Zeitpunkt der Abnahme aktuell gültige Fassung; welche Edition bzw. Version der Auftraggeber zugrunde legt, nennt er vor der Abnahme schriftlich.
 - **Nachweis:** Ein dokumentierter, im Release-Nachweis archivierter Abgleich der Anforderungen dieses Lastenhefts mit den genannten Quellen: je Anforderung bzw. Maßnahme der Quelle (bei den Bausteinen je Basis-Anforderung) die Stelle der Umsetzung und der Status (erfüllt, teilweise, nicht Gegenstand) mit Begründung; für jedes kryptographische Verfahren des Systems und jede Festlegung der TLS-Verbindungen der Abgleich mit der jeweiligen Technischen Richtlinie (konform, abweichend, in der Richtlinie nicht geregelt) mit der gelesenen Fassung; eine Abweichung ist ausgewiesen und entschieden. Der Abgleich ist vollständig, wenn jedes im System festgelegte kryptographische Verfahren einen Eintrag trägt; ein Verfahren ohne Eintrag lässt die Prüfung fehlschlagen.
+- **Konfiguration:** Abweichungen von den Technischen Richtlinien in der Konfiguration der TLS-Verbindungen sind
+  durch den Anwender einstellbar (der Betreiber per Konfiguration, der Entwickler des Hosts im Code), begründet und
+  ausgewiesen; sie gelten global oder je Zielsystem, und eine feste Untergrenze kann der Anwender nicht unterschreiten.
+  Die Voreinstellung entspricht der Richtlinie, soweit die Abweichung nicht bewusst und dokumentiert zugelassen ist;
+  jede Abweichung der wirksamen Einstellung von der Voreinstellung erzeugt einen Nachweis (Bericht und Audit-Ereignis),
+  nie eine stille Lockerung, und kein Client kann sie zur Laufzeit ändern.
 
 ## 5. Globale Out-of-Scope-Punkte
 
@@ -977,8 +1087,12 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, bei Einsatz eines Betriebsadapters zusätzlich dessen Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
 | Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln |
 | Snapshot | Unveränderlicher, veröffentlichter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; die Versionskennung des Schemas folgt aus seinem Inhalt |
-| Typmodul | Vom Host bereitgestelltes Modul, das ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik (LH-FA-01) |
-| Registrierung | Beim Start des Hosts: Ableitung des Snapshots aus den Typmodulen, Kompatibilitätsprüfung gegen den zuletzt veröffentlichten Stand und Veröffentlichung (LH-FA-01, LH-FA-07) |
+| Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; der Host und die fachlichen Module des Frameworks stellen je eines bereit (LH-FA-01) |
+| Registrierung | Ableitung des Snapshots aus den Typmodulen, Kompatibilitätsprüfung gegen den zuletzt veröffentlichten Stand und Veröffentlichung; beim Start des Hosts und im Lauf der Schema-App (LH-FA-01, LH-FA-07, LH-FA-35) |
+| Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
+| Typerweiterung | Vom Host deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
+| Schema-App | Eigenständiges, privilegiertes Programm des Betreibers, das aus den Typen eines Release das Persistenzschema ableitet und migriert und den veröffentlichten Stand der Typen in die Datenhaltung schreibt; ohne Geschäftslogik, nicht Teil der Anwendung (LH-FA-35) |
+| Nachladen | Übernahme eines von der Schema-App veröffentlichten Stands der Typen durch die laufende Anwendung ohne Neustart; sie prüft ihn, ändert die Datenbank nicht und nutzt ihn für neue Auswertungen (LH-FA-35) |
 | Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
 | Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
@@ -1079,3 +1193,4 @@ Da der Dokumentstatus **Draft** ist, handelt es sich um eine überarbeitete Entw
 | 0.20.0 | 2026-11-22 | Pseudonymisierung konfigurierbarer Attribute: Art (stabil oder rückführbar) und Wirkungsbereich in der Metadatendefinition, Reihenfolge von Validierung und Pseudonymisierung, Grenzen für Regeln und Abfragen, Rückführung nur berechtigt und auditiert mit Vier-Augen-Regel, Zusatzwissen beim Host, Löschen und Vernichten, Änderung der Definition und Wechsel des Schlüssels (LH-FA-33, LH-QA-33); Orientierung an DSGVO, BSI-Bausteinen und BSI TR-02102-1 als Randbedingung (LH-RB-14); LH-FA-02, LH-FA-05, LH-FA-06, LH-RB-12, Stakeholder, §1 und Glossar angeglichen | — |
 | 0.21.0 | 2026-11-22 | Code-first-Objektmodell: Der Host deklariert Objekttypen und Felder typisiert im Code, das Framework leitet Validierung, Persistenz und Schema-Snapshot ab; Pflichtfeld aus Nicht-Nullbarkeit, Wertebereich, Eindeutigkeit und Pseudonymisierung als optionale Ergänzungen; die Definition von Typen und Feldern durch Administratoren zur Laufzeit entfällt, die Metadaten-API liest Typen nur (LH-FA-01, §1, §2, §5, Glossar); Kompatibilitätsprüfung und Migrationsstrategie beim Start (LH-FA-07); Parität des Snapshots (LH-FA-11); Pseudonymisierung als Deklaration am Typ (LH-FA-33, LH-FA-02); Persistenzschema aus den Typen mit versioniertem Migrationsverfahren (LH-FA-34, LH-QA-34) | — |
 | 0.22.0 | 2026-11-22 | Orientierung an BSI-Vorgaben: BSI TR-02102-2 für TLS neben BSI TR-02102-1; Basis-Anforderungen der Bausteine als Gegenstand der Abnahme, Standard- und erhöhte Anforderungen als zweite Stufe, Abgleich je Anforderung und Verfahren (LH-RB-14) | — |
+| 0.23.0 | 2026-11-22 | Schema ohne Neustart der Anwendung: Schema-App als privilegiertes Programm des Betreibers, Nachladen des veröffentlichten Stands, Reihenfolge je Release, Berechtigung und Freigabe (LH-FA-35, LH-QA-35, LH-FA-07, LH-FA-34); Erweiterung freigegebener Framework-Typen durch den Host (LH-FA-01); Abweichungen von den Technischen Richtlinien in der TLS-Konfiguration durch den Anwender einstellbar und ausgewiesen (LH-RB-14, LH-FA-05) | — |

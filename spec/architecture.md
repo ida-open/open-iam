@@ -33,7 +33,9 @@ flowchart TB
     LCY["ARC-059 Lebenszyklus der Identität"]
     LSC["ARC-060 Zeitsteuerung des Lebenszyklus"]
     PSY["ARC-061 Pseudonymisierung"]
-    MOD["ARC-063 Typmodul des Hosts"]
+    MOD["ARC-063 Typmodule: Host und IAM-Module"]
+    SAP["ARC-066 Schema-App"]
+    RLD["ARC-067 Nachladen der Typregistratur"]
     REG["ARC-001 Typregistratur"]
     SCH["ARC-064 Persistenzschema und Schemaprüfung"]
     KMS["ARC-062 Schlüsselverwaltung des Hosts"]
@@ -50,6 +52,11 @@ flowchart TB
     MOD --> REG
     REG --> PG
     PG --> SCH
+    SAP --> MOD
+    SAP --> SCH
+    SAP -->|"Snapshots, Versionszeichen, Ereignis"| PG
+    PG --> RLD
+    RLD --> REG
     PSY --> KMS
     PSY --> PG
     PG --> RLY
@@ -108,10 +115,14 @@ flowchart TB
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
-| `ARC-063` | Typmodul | Artefakt des Hosts mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik; wird zur Buildzeit des Hosts in den Classpath aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines vom Host und von den IAM-Modulen mit Typen (Typartefakte); der Host kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath des Hosts und der Schema-App aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
+| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm des Betreibers ohne Geschäftslogik: liest die Typmodule, leitet Snapshots und Schemadatei ab, ruft das Migrationswerkzeug (`ARC-065`) auf und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; läuft mit eigener Rolle der Datenbank, nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
+| `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“, `ARC-063` bis `ARC-065` in „Typregistrierung und Persistenzschema“.
+`ARC-066` und `ARC-067` sind im selben Abschnitt ergänzt, der damit „Typregistrierung, Schema-App und Persistenzschema“
+heißt.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 
@@ -128,6 +139,8 @@ flowchart TB
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Uhr des Hosts | Persistenzadapter direkt |
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
+| `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), das Werkzeug `ARC-065`, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`) |
+| `ARC-067`     | Application (BLF-Kern) | Nachladen und Aktivieren veröffentlichter Snapshots | Domain, Driven Port zum lesenden Zugriff auf Versionszeichen und Snapshots | Schreibzugriff und DDL, Schema-App (`ARC-066`) |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen **derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln.
 
@@ -145,7 +158,7 @@ Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
 | `ARC-062` | Schlüsselverwaltung des Hosts (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
-| `ARC-065` | Migrationswerkzeug (Container-Image) | Erzeugt DDL aus der Schemadatei, plant und führt Migrationen aus, vergleicht Schema und Datenbank; läuft im Build und im Betrieb, nie im Prozess der Anwendung | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt; ohne es keine Migration, die Anwendung startet nur bei passendem Versionszeichen |
+| `ARC-065` | Migrationswerkzeug (Artefakt in der Schema-App) | Erzeugt DDL aus der Schemadatei, plant und führt Migrationen aus, vergleicht Schema und Datenbank; läuft als Prozess der Schema-App (Native Binary oder Fat JAR, per SHA-256 gepinnt), nie im Prozess der Anwendung; ein Host mit eigener Persistenz kann es als Container-Image aufrufen | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt; ohne es keine Migration, die Anwendung startet nur bei passendem Versionszeichen |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -368,8 +381,9 @@ Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet j
 | Der Klartext eines pseudonymisierten Attributs steht nur im Speicher der Operation und im gesiegelten Tresor, nie in Objektzustand, Version, Ereignis, Auftrag, Export, Audit, Log oder Fehlerantwort | `ARC-061`, `ARC-056`, `ARC-058` | SPEC-235 Nr. 5, SPEC-123, SPEC-128 |
 | Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, im Auftrag nur für Attribute der Abbildung, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123 |
 | Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
-| Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1 und Nr. 4, SPEC-019 |
-| Das Schema ändert nur ein Migrationslauf des Betreibers mit eigener Rolle; ohne passendes Versionszeichen startet die Anwendung nicht | `ARC-064`, `ARC-065` | SPEC-257 Nr. 3 und Nr. 5 |
+| Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1, Nr. 4 und Nr. 8, SPEC-019 |
+| Das Schema ändert und Snapshots veröffentlicht nur ein Lauf der Schema-App des Betreibers mit eigener Rolle, berechtigt und auditiert; ohne passendes Versionszeichen startet die Anwendung nicht | `ARC-064`, `ARC-065`, `ARC-066` | SPEC-257 Nr. 3 und Nr. 5, SPEC-269 Nr. 4 und Nr. 5 |
+| Die laufende Anwendung übernimmt einen veröffentlichten Stand nur nach Prüfung, ohne Änderung der Datenbank; bei einem Fehler bleibt der bisherige Stand aktiv, laufende Auswertungen bleiben auf ihrem Snapshot | `ARC-067`, `ARC-001` | SPEC-270 Nr. 3 bis Nr. 5, SPEC-119 Nr. 2 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 
@@ -549,7 +563,12 @@ flowchart TD
 
 ## Pseudonymisierung — ARC-061 und ARC-062
 
-Die Deklaration am Typ (`ARC-063`) legt fest, ob ein Textattribut pseudonymisiert wird (stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür die Schlüsselverwaltung des Hosts (`ARC-062`) und, bei rückführbaren Pseudonymen, den Tresor in derselben Datenhaltung auf. Die Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in SPEC-238. Die Komponente gehört zum generischen Kern und kennt keine IAM-Module (SPEC-107).
+Die Deklaration am Typ (`ARC-063`, auch in einer Erweiterung) legt fest, ob ein Textattribut pseudonymisiert wird
+(stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür
+die Schlüsselverwaltung des Hosts (`ARC-062`) und, bei rückführbaren Pseudonymen, den Tresor in derselben Datenhaltung
+auf. Die Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in SPEC-235 bis SPEC-237, die
+Grenzen für Regeln und Abfragen in SPEC-238. Die Komponente gehört zum generischen Kern und kennt keine IAM-Module
+(SPEC-107).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -589,87 +608,88 @@ sequenceDiagram
   end
 ```
 
-## Typregistrierung und Persistenzschema — ARC-063 bis ARC-065
+## Typregistrierung, Schema-App und Persistenzschema — ARC-063 bis ARC-067
 
-Der Host deklariert Objekttypen und Felder typisiert in einem Typmodul (`ARC-063`). Beim Start registriert die
-Typregistratur (`ARC-001`) die Typen, leitet daraus je Typ einen unveränderlichen Snapshot ab und vergleicht ihn mit dem
-aktiven; der Persistenzadapter (`ARC-064`) leitet aus den Snapshots die Schemadatei ab und prüft das Versionszeichen der
-Datenbank. Das Migrationswerkzeug (`ARC-065`) ändert das Schema nur im Betrieb und im Build, nie im Prozess der
-Anwendung. Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257; Typen zur Laufzeit
-anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar (SPEC-019).
+Typen deklarieren der Host und die IAM-Module je in einem Typmodul (`ARC-063`), einer eigenen Bibliothek. Einen
+freigegebenen IAM-Typ, etwa die Identität, kann der Host um eigene Felder erweitern; die Ableitung führt die Felder des
+Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen. Die Schema-App (`ARC-066`) hängt von
+denselben Typmodulen in derselben Version ab wie der Host, liest sie per Reflection, leitet Snapshots und Schemadatei
+ab, ändert mit dem Migrationswerkzeug (`ARC-065`) das Schema und veröffentlicht die Snapshots. Die Anwendung registriert
+die Typen beim Start nur als Prüfung (`ARC-001`, `ARC-064`) und lädt veröffentlichte Snapshots im Betrieb nach
+(`ARC-067`); sie führt nie DDL aus und besitzt keine DDL-Rechte. Typen zur Laufzeit anzulegen oder zu ändern ist nicht
+vorgesehen, die Typregistratur ist nur lesend einsehbar (SPEC-019). Verfahren, Typabbildung und Kompatibilitätsklassen
+stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und Betriebsregel in SPEC-269 bis SPEC-272.
 
-Der zeitliche Ablauf hat drei Phasen mit je einem eigenen Akteur. Im Build leitet der Build die Schemadatei und die
-Snapshots ab und prüft sie ohne Datenbank; im Release oder Deployment führt der Betreiber, in der Regel über seine
-Pipeline, mit der Migrationsrolle die Änderung aus und schreibt das Versionszeichen; beim Start liest die Anwendung mit
-ihrer Betriebsrolle nur dieses Zeichen. Die Anwendung erzeugt die Schemadatei nie selbst und führt sie nie aus; sie
-besitzt keine DDL-Rechte. Die Schritte stehen in SPEC-256 (Ableitung der Schemadatei) und SPEC-257 (Migrationsablauf,
-Rollen und Nachweise).
+Der zeitliche Ablauf hat vier Phasen mit je eigenem Akteur. Im Build leitet der Build Snapshots und Schemadatei ab,
+prüft sie ohne Datenbank und baut das Image der Schema-App. Im Lauf der Schema-App führt der Betreiber, in der Regel
+über seine Pipeline, mit der Rolle der Schema-App die Änderung aus und veröffentlicht den Stand. Die laufende Anwendung
+lädt ihn danach nach, ohne Neustart. Mit dem Release des Hosts startet schließlich die neue Version, die nur das
+Versionszeichen liest und für typisierten Zugriff die neuen Klassen mitbringt. Die Reihenfolge je Release ist: erst die
+Schema-App, dann der Host (SPEC-271).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
   participant T as ARC-063 Typmodule
   participant B as Build
-  participant P as Betreiber / Pipeline (DDL-Rolle)
+  participant P as Betreiber / Pipeline
+  participant S as ARC-066 Schema-App (DDL-Rolle)
   participant W as ARC-065 Migrationswerkzeug
   participant D as ARC-013 Persistenz
-  participant A as Anwendung (Betriebsrolle)
+  participant A as Anwendung (laufend, Betriebsrolle)
+  participant H as neuer Host (Release)
   rect rgb(241,245,255)
     Note over T,B: Phase 1 - Build
     B->>T: Typmodule lesen
-    B->>B: make schema-derive: Snapshots, Digest und Schemadatei (d-migrate) ableiten
-    B->>B: make schema-check: Prüfung ohne Datenbank
+    B->>B: make schema-derive und make schema-check: Snapshots, Digest, Schemadatei, Prüfung ohne Datenbank
+    B->>B: make schema-app-image: Typmodule, blf-schema-app und gepinntes Werkzeug
   end
   rect rgb(255,247,214)
-    Note over P,D: Phase 2 - Release und Deployment
-    P->>W: make schema-plan: Plan und Rollback erzeugen
-    P->>W: make schema-migrate: Migration ausführen, danach Vergleich
-    W->>D: DDL mit der Migrationsrolle
-    P->>D: Versionszeichen in blf_schema_state schreiben
-    P->>P: Schemadatei, Plan-Artefakt und Bericht in den Release-Nachweis
+    Note over P,D: Phase 2 - Lauf der Schema-App
+    P->>S: Kommando migrate mit Berechtigung schema.publish
+    S->>T: Typmodule laden, per Reflection lesen, Snapshots ableiten
+    S->>W: Plan, Migration, Vergleich
+    W->>D: DDL mit der Rolle der Schema-App
+    S->>D: in einer Transaktion: Versionszeichen, Snapshots, Audit SCHEMA_PUBLISH, Ereignis SchemaPublished.v1
   end
   rect rgb(232,245,233)
-    Note over A,D: Phase 3 - Start der Anwendung
-    A->>T: Typmodule registrieren, Snapshots ableiten
-    A->>D: nur das Versionszeichen lesen (kein DDL, kein Schreibzugriff)
-    alt Zeichen fehlt oder weicht vom abgeleiteten Digest ab
-      A-->>A: Bootstrap-Fehler, fail-closed
+    Note over A,D: Phase 3 - Nachladen ohne Neustart
+    A->>D: Ereignis oder Intervall: Versionszeichen und neue Snapshots lesen (kein DDL)
+    A->>A: Snapshots prüfen, atomar aktivieren; laufende Auswertungen bleiben gepinnt
+  end
+  rect rgb(250,235,240)
+    Note over H,D: Phase 4 - Host-Release
+    H->>T: Typmodule registrieren, Digest ableiten
+    H->>D: nur das Versionszeichen lesen
+    alt Zeichen fehlt oder weicht ab
+      H-->>H: Bootstrap-Fehler, fail-closed
     else passend
-      A->>A: Typen aktiv, Betrieb mit Betriebsrolle
+      H->>H: Typen aktiv, typisierter Zugriff auf die neuen Felder
     end
   end
 ```
 
-Die Registrierung beim Start (dritte Phase) im Einzelnen:
+Das Nachladen (dritte Phase) im Einzelnen; ein Fehler lässt den bisherigen Stand aktiv:
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
-  participant B as Betrieb
-  participant W as ARC-065 Migrationswerkzeug
   participant D as ARC-013 Persistenz
-  participant H as Host-Start (Bootstrap)
-  participant R as ARC-001 Typregistratur
-  participant S as ARC-064 Schemaprüfung
+  participant R as ARC-067 Nachladen
+  participant G as ARC-001 Typregistratur
+  participant E as Auswertung (laufend)
   rect rgb(241,245,255)
-    B->>W: Plan, Migration und Vergleich mit der Schemadatei
-    W->>D: DDL mit der Migrationsrolle
-    B->>D: Versionszeichen schreiben
-    H->>R: Typmodule (ARC-063) laden und registrieren
-    R->>R: Deklaration prüfen, Snapshots und Versionen ableiten
-    R->>S: Schemadatei ableiten, Versionszeichen prüfen
-    S->>D: Versionszeichen lesen (ohne DDL)
-    alt Versionszeichen fehlt oder weicht ab
-      S-->>H: Bootstrap-Fehler, keine Schreibzugriffe
-    else passend
-      R->>R: gegen aktiven Snapshot klassifizieren
-      alt inkompatibel ohne Strategie oder früherer Stand
-        R-->>H: Registrierung abgewiesen (fail-closed)
-      else kompatibel oder mit Strategie und Freigabe
-        R->>D: Snapshots veröffentlichen (eine Transaktion)
-        R-->>H: Typen aktiv
-      end
+    D-->>R: Ereignis SchemaPublished.v1 oder Ablauf des Intervalls
+    R->>D: Versionszeichen und neue Snapshots lesen
+    R->>R: Digest, Ordinal, Lesbarkeit und Kompatibilität prüfen
+    alt Prüfung bestanden
+      R->>G: alle neuen Snapshots atomar aktivieren
+      G-->>E: neue Auswertungen pinnen den neuen Snapshot
+    else Prüfung nicht bestanden
+      R-->>G: bisheriger Snapshot bleibt aktiv
+      R-->>R: Befund SCHEMA_RELOAD_FAILED, Wiederholung im nächsten Intervall
     end
+    Note over E: laufende Auswertungen bleiben auf ihrem gepinnten Snapshot
   end
 ```
 

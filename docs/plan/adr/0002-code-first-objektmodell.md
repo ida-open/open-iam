@@ -13,7 +13,9 @@
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
-[ADR-0028](0028-persistenzschema-und-schema-migration.md)
+[`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen),
+[ADR-0028](0028-persistenzschema-und-schema-migration.md),
+[ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md)
 
 **Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-063`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -27,7 +29,9 @@
 [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
 [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung),
 [`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
-[`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie)
+[`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
+[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+[`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
 
 ## Kontext
 
@@ -76,6 +80,11 @@ fortgeschriebener Eintrag. Die Metadaten-API liest Typen und schreibt sie nicht
 die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz)); die Typen sind als
 `properties: Map<String, TypedValue>` die portable Darstellung der Ports, Ereignisse und REST-Verträge.
 
+Eigene Felder an Framework-Typen sind eine Teilentscheidung (unten): Der Host erweitert einen vom Framework mit
+`@Extensible` freigegebenen Typ mit `@ExtendsType`; die Ableitung führt die Felder des Frameworks und die Erweiterungen
+zu einem Snapshot und einer Tabelle zusammen
+([`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 8 und Nr. 9).
+
 ## Verglichene Alternativen
 
 Option E ist durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)
@@ -88,6 +97,23 @@ ausgeschlossen und steht zum Vergleich.
 | C — Schemalose, offene Attribute ohne Typdefinition | Neue Attribute sind sofort speicherbar, kein Registrierungsschritt | Pflichtfelder, Kardinalitäten, Eindeutigkeit und Referenzprüfung haben keine Grundlage; ohne Schema-Version an der Instanz fehlt die Kompatibilitätsprüfung ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)); die Pseudonymisierung ließe sich nicht je Attribut deklarieren ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
 | D — Hybrid: Code-first-Typen, zusätzlich Felder zur Laufzeit ergänzbar | Der Kern ist typisiert, und der Kunde kann einzelne Felder ohne Release ergänzen | Zwei Quellen der Wahrheit; der Snapshot ist nicht mehr aus dem Code ableitbar, die Parität der Runtimes braucht zusätzlich den Abgleich des Laufzeitbestands; der schreibende Laufzeitpfad samt Migration kehrt zurück |
 | E — Beliebige Plugins und Skripte als Typ- und Validierungslogik | Beliebig ausdrucksstarke Typlogik | Kundenseitig ausführbarer Code ist durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Referenzen, Zyklen und erlaubte Ausdrücke ließen sich an Code nicht prüfen |
+
+## Teilentscheidung: Eigene Felder an Framework-Typen
+
+Der Host braucht eigene Felder an den Typen, die das Framework liefert (Identität, Rolle, Konto), ohne das Framework zu
+ändern ([`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), Typerweiterung). Wir
+wählen **`@ExtendsType` mit Zusammenführung**: Der Host deklariert eine Datenklasse mit `@ExtendsType(typeId =
+"identity")`, deren Konstruktorfelder zusätzliche Attribute des freigegebenen Typs sind; die Ableitung führt sie mit den
+Feldern des Frameworks deterministisch zu einem Snapshot und einer Tabelle zusammen. Erweiterungsattribute tragen das
+Präfix `x_`, das das Framework nie vergibt, sind nullbar (ein Pflichtattribut nur mit Migrationsstrategie), und die
+Felder des Frameworks bleiben unveränderlich. Erweiterbar ist nur ein Typ mit `@Extensible`: `identity`, `role` und
+`account`, nicht die internen Datensätze des Frameworks.
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Erweiterungstyp mit Relation (ein eigener Typ des Hosts, 1:1 mit dem Framework-Typ verbunden) | Der Framework-Typ bleibt unverändert; keine Zusammenführung und keine Kollision der Feldnamen | Zwei Objekte und zwei Tabellen je Entität mit Join bei jedem Lesen; Eindeutigkeit und Index über Felder beider Typen nicht möglich; die 1:1-Relation und ihre Konsistenz beim Löschen und bei Konkurrenz sind zu pflegen (Restrict, Kardinalität); REST und Introspection zeigen zwei Objekte; Regeln und Pseudonymisierung arbeiten je Typ getrennt |
+| **B — `@ExtendsType` mit Zusammenführung zu einem Snapshot und einer Tabelle (gewählt)** | Ein Objekt, ein Snapshot, eine Tabelle; das Feld ist in REST, Regeln, Eindeutigkeit, Index und Pseudonymisierung ein Feld wie jedes andere und ohne Neustart nutzbar; der Digest umfasst die Erweiterung | Die Typen des Hosts koppeln an die Typen des Frameworks: Ein Versionssprung des Frameworks kann die Freigabe oder Namen ändern (abgesichert durch das Präfix `x_` und die Prüfung in `schema-check` und beim Start); das Framework muss Erweiterbarkeit zusagen und darf die Tabelle nicht frei umbauen; der Mapper braucht mehrere Sichten auf dasselbe Objekt; das Entfernen einer Erweiterung ist eine inkompatible Änderung |
+| C — Offene Attribute (eine `Map` ohne Deklaration am Typ) | Kein Registrierungsschritt, keine Migration | Keine Typprüfung, keine Pflichtfelder, keine Eindeutigkeit und kein Index je Feld, keine Pseudonymisierung je Attribut, keine Schema-Version der Felder; dieselben Gründe wie bei Option C der Hauptentscheidung |
 
 ## Konsequenzen
 
@@ -103,6 +129,11 @@ ausgeschlossen und steht zum Vergleich.
 - Negativ: Typfehler zeigen sich bei der Registrierung (`TYPE_REGISTRATION_INVALID`) und bei Instanzen als
   `SCHEMA_VALIDATION_FAILED` ([`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)); die
   Eigenschaften bleiben zur Laufzeit gegen den Snapshot geprüft (`Map<String, TypedValue>`).
+- Positiv: Der Host erweitert Identität, Rolle und Konto um eigene Felder, ohne das Framework zu ändern; das Feld ist
+  nach dem Lauf der Schema-App ohne Neustart nutzbar
+  ([ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md)).
+- Negativ: Die Erweiterung koppelt den Host an die Freigabe (`@Extensible`) und den Namensraum der Typen des Frameworks;
+  wer ein Feld des Frameworks ändern oder entfernen will, kann das nicht, es ist nicht Gegenstand der Erweiterung.
 - Folgepflicht: Eindeutigkeit, Typabbildung und Migrationsstrategie sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) bis
   [`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie)
@@ -112,8 +143,9 @@ ausgeschlossen und steht zum Vergleich.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E | `E2E-001` und `SCHEMA-E2E-001` bis `SCHEMA-E2E-012`: Typ registrieren, Snapshot ableiten, Instanz anlegen, Determinismus, Kompatibilität, Rückfall, Eindeutigkeit, ungültige Deklarationen ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make e2e-embedded`, `make e2e-distributed`, `make schema-e2e-embedded`, `make schema-e2e-distributed` |
+| E2E | `E2E-001` und `SCHEMA-E2E-001` bis `SCHEMA-E2E-012`, `SCHEMA-E2E-020` und `SCHEMA-E2E-021` (Erweiterung eines Framework-Typs, Kollision, Überschreiben, nicht erweiterbarer Typ): Typ registrieren, Snapshot ableiten, Instanz anlegen, Determinismus, Kompatibilität, Rückfall, Eindeutigkeit, ungültige Deklarationen ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make e2e-embedded`, `make e2e-distributed`, `make schema-e2e-embedded`, `make schema-e2e-distributed` |
 | Schema-Prüfung | Ableitung zweimal byte-gleich, Kompatibilität gegen den letzten freigegebenen Snapshot, Rückfall ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
+| Schema-Prüfung | Erweiterung eines Framework-Typs: Kollision, `@Extensible`-Ziel, Präfix `x_` ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Architekturtest | `ARCH-NEG-12`: Logik oder nicht zulässige Abhängigkeit in einem Typmodul ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 | Regelpaket-Prüfung | Der Inhalt veröffentlichter Snapshots bleibt unverändert (Digest), der Lifecycle-Status wird nur vorwärts fortgeschrieben ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
 
@@ -122,6 +154,8 @@ ausgeschlossen und steht zum Vergleich.
 Erneut prüfen, wenn
 
 - der Auftraggeber Felder oder Typen ohne Release des Hosts verlangt (Option D oder B);
+- ein Host Felder des Frameworks ändern oder entfernen will oder die Erweiterung eines Typs verlangt, den das Framework
+  nicht freigibt (Teilentscheidung, Option B);
 - ein Host Typdefinitionen und Snapshots je Mandant statt je Installation verlangt (Installationsgrenze,
   [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot) bleibt je Installation) und Versionierung oder
   Unveränderlichkeit je Mandant verlangt wird.

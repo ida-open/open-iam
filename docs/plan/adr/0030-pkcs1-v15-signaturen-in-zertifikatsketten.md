@@ -1,4 +1,4 @@
-# ADR-0030: Zulassung von PKCS#1-v1.5-Signaturen in Zertifikatsketten trotz TR-02102-2
+# ADR-0030: Zulassung von PKCS#1-v1.5-Signaturen in Zertifikatsketten trotz TR-02102-2 und einstellbare Zertifikatsanforderungen
 
 **Status:** Proposed
 
@@ -15,7 +15,12 @@
 **Schärft:** [`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung),
 [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
 [`SPEC-184`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)
+[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-276`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-277`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
+[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
+[`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)
 
 ## Kontext
 
@@ -39,52 +44,68 @@ Zielsysteme zu prüfen und hier nicht belegt.
 
 ## Entscheidung
 
-Wir wählen **`rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` in der Menge der Signaturverfahren für
-Zertifikate (`signature_algorithms_cert`), als bewusste, dokumentierte Abweichung von BSI TR-02102-2**; alle übrigen
-Teile des Profils folgen der Richtlinie.
+Wir wählen **eine Voreinstellung nach BSI TR-02102-2 und zwei Einstellungen, mit denen der Anwender die Anforderungen an
+das Zertifikat der Gegenstelle bewusst ändern kann, begründet und ausgewiesen**.
 
-Die Handshake-Signatur (`signature_algorithms`) bleibt auf PSS und ECDSA beschränkt, und der Schlüssel des
-Endzertifikats muss die Mindestlänge der Richtlinie erfüllen (RSA mindestens 3000 Bit), wie bei `RS256` in
-[ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md). Signaturen mit SHA-1 oder MD5 werden nie angenommen
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 5). Die Zeile 22 des
-Abgleichs steht als „abweichend, bewusst zugelassen“; für sie wird keine Konformität zur Richtlinie behauptet.
+Die Voreinstellung verlangt für das Endzertifikat der Gegenstelle einen RSA-Schlüssel von mindestens 3000 Bit
+(`TRANSPORT_TLS_RSA_MIN_BITS`) und lässt `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` in
+Zertifikatsketten als bewusste, dokumentierte Abweichung von der Richtlinie zu (`TRANSPORT_TLS_CERT_PKCS1 = ALLOW`); die
+Handshake-Signatur bleibt auf PSS und ECDSA beschränkt, und Signaturen mit SHA-1 oder MD5 werden nie angenommen
+([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 5). Der Anwender kann
+beide Parameter einstellen: die Mindestlänge von 2048 bis 4096 Bit und `ALLOW` oder `DENY`, global und je Zielsystem,
+der Betreiber in der Konfiguration, der Entwickler des Hosts im Code über das Richtlinienobjekt
+`TransportSecurityPolicy`; beide Wege führen zur selben Prüfung beim Start. Die Untergrenze von 2048 Bit unterschreitet
+kein Weg, ein ungültiger Wert endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`, und die Zertifikatsprüfung selbst
+ist nicht abschaltbar. Eine Einstellung, die weniger streng ist als die Voreinstellung, ist nie still: Sie erzeugt ein
+Audit-Ereignis `SECURITY_POLICY_RELAXED`, steht im Bericht (`tlsDeviations`) und im Abgleich mit der Richtlinie
+([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+Zeile 22 und Zeile 23); sie ist eine Entscheidung des Betreibers bzw. des Hosts, kein Befehl eines Clients zur Laufzeit
+([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die Signaturen
+der Zugriffstokens bleibt es bei 3000 Bit ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
 
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — PKCS#1 v1.5 mit SHA-2 in Zertifikatsketten zulassen, Endzertifikat nach der Richtlinie (gewählt)** | Ziele, deren Kette dieses Padding trägt, sind anbindbar; die Schlüssellänge des Endzertifikats und der Handshake folgen der Richtlinie; eine Regel, wie bei `RS256` | Abweichung von der Richtlinie bei der Signatur in der Kette; ein Angriff auf das Padding betrifft die Echtheitsprüfung der Kette |
-| B — Keine PKCS#1-v1.5-Signaturen, PSS oder ECDSA in jeder Kette | Konform mit der Richtlinie; kleinere Menge angenommener Verfahren | Ziele mit PKCS#1-v1.5-Kette sind nicht anbindbar; der Betreiber müsste die Kette des Ziels austauschen oder einen Vermittler einsetzen, den das System nicht kennt |
-| C — Wie A, zusätzlich RSA-Endzertifikate ab 2048 Bit | Größte Interoperabilität: Endzertifikate mit 2048-Bit-Schlüsseln würden angenommen | Verletzt zusätzlich die Schlüssellänge der Richtlinie (die Fassung 2020-01 der TR-02102-1 führte RSA ab 2000 Bit nur bis Ende 2023 fort); widerspricht der Mindestlänge von 3000 Bit der Entscheidung zu `RS256`; zwei Regeln je Verfahren |
-| D — Zulassung je Ziel konfigurierbar | Der Host entscheidet je Ziel, und die Voreinstellung bleibt streng | Mehr Konfigurationsfläche und ein Prüfpfad mehr; ein Konfigurationsfehler öffnet das Verfahren; die Abweichung wäre je Installation verschieden und schwerer nachzuweisen |
+| A — Feste Regel: PKCS#1 v1.5 mit SHA-2 in Ketten zulassen, Endzertifikat mindestens 3000 Bit (die frühere Entscheidung; jetzt die Voreinstellung) | Eine Regel, wie bei `RS256`; kein Konfigurationsweg, der sich verstellen lässt; Ziele mit PKCS#1-v1.5-Kette und Endzertifikat ab 3000 Bit sind anbindbar | Ziele mit einem 2048-Bit-Endzertifikat sind nicht anbindbar, und der Anwender kann die Anforderung selbst bei eigener Verantwortung nicht ändern; die Abweichung beim Padding ist fest |
+| B — Keine PKCS#1-v1.5-Signaturen in Ketten (Richtlinie) | Konform mit der Richtlinie; kleinere Menge angenommener Verfahren | Ziele mit PKCS#1-v1.5-Kette sind nicht anbindbar (nicht belegt, ob die Zielsysteme es verwenden) |
+| C — RSA-Endzertifikate ab 2048 Bit fest zulassen | Größte Interoperabilität | Verletzt die Schlüssellänge der Richtlinie für alle Installationen; widerspricht der Mindestlänge der Tokenprüfung ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)); kein Ausweis je Installation |
+| **D — Voreinstellung nach der Richtlinie, Lockerung und Verschärfung durch den Anwender einstellbar und ausgewiesen (gewählt)** | A ist die Voreinstellung; B (`DENY`) und C (2048 Bit) sind Einstellungen des Anwenders; wer ein Ziel mit 2048-Bit-Endzertifikat anbinden muss, kann es bewusst, begrenzt auf dieses Ziel, tun; jede Abweichung ist ausgewiesen und auditiert | Mehr Konfigurationsfläche und ein Prüfpfad mehr (Konfiguration und Code); ein Konfigurationsfehler oder eine unbedachte Lockerung schwächt die Echtheitsprüfung des Ziels; die Abweichung ist je Installation verschieden und der Abgleich muss sie je Lauf ausweisen |
 
 ## Konsequenzen
 
-- Positiv: Ziele mit einer PKCS#1-v1.5-signierten Kette und einem Endzertifikat ab 3000 Bit sind anbindbar, ohne die
-  Mindestlänge der Schlüssel zu senken.
-- Negativ: Viele Betreiber setzen RSA-Endzertifikate mit 2048 Bit ein (nicht belegt, gegen die Zertifikate der
-  Zielsysteme zu prüfen); ein solches Ziel wird unter dieser Regel abgewiesen, und der Betreiber des Ziels muss auf
-  mindestens 3072 Bit umstellen. Dieselbe Folge trifft die Tokenprüfung nach ADR-0029.
-- Negativ: Das Padding PKCS#1 v1.5 bleibt in Zertifikatsketten zugelassen, obwohl die Richtlinie es nicht mehr
-  empfiehlt; die Echtheit der Kette beruht für diese Ketten auf einem Verfahren, das die Richtlinie nicht mehr trägt.
-- Negativ: Die Schlüssellängen der Zwischen- und Wurzelzertifikate und die Pfadvalidierung insgesamt sind nicht gegen
-  die Richtlinie gemessen; sie verweist dafür auf TR-02103, die nicht gelesen ist
-  ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+- Positiv: Die Voreinstellung ist konform (RSA-Endzertifikate ab 3000 Bit) bzw. eine ausgewiesene Abweichung (PKCS#1
+  v1.5 in Ketten); der Anwender kann ein Ziel mit 2048-Bit-Endzertifikat anbinden, ohne das Projekt ändern zu müssen.
+- Negativ: Die Verantwortung für eine Lockerung liegt beim Anwender: Ein Endzertifikat mit 2048 Bit liegt unter der
+  Empfehlung der Richtlinie, und der Anwender entscheidet, ob das Ziel das rechtfertigt. Das System behauptet für die
+  gelockerte Einstellung keine Konformität; die Abgleichszeilen nennen die Voreinstellung als konform und die Abweichung
+  als durch den Anwender konfigurierbar und ausgewiesen.
+- Negativ: Die Verbindungsfähigkeit zu Zielen mit 2048-Bit-Endzertifikat hängt von dieser Entscheidung des Anwenders ab;
+  ohne sie wird ein solches Ziel unter der Voreinstellung abgewiesen. Dieselbe Folge trifft die Tokenprüfung, für die es
+  keine Einstellung gibt ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
+- Negativ: Das Padding PKCS#1 v1.5 bleibt in der Voreinstellung in Zertifikatsketten zugelassen, obwohl die Richtlinie
+  es nicht mehr empfiehlt; die Schlüssellängen der Zwischen- und Wurzelzertifikate und die Pfadvalidierung sind nicht
+  gegen die Richtlinie gemessen (TR-02103 nicht gelesen,
+  [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
   Zeile 26).
-- Folgepflicht: Die Abweichung steht im Abgleich der Richtlinie und im Release-Nachweis
+- Folgepflicht: Jede wirksame Abweichung steht im Bericht `tlsDeviations`, im Audit-Ereignis `SECURITY_POLICY_RELAXED`
+  und im Abgleich der Richtlinie
   ([`LH-RB-14`](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird abgewiesen ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (k): Lockerung auf 2048 Bit global und je Ziel mit Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte, `DENY`, keine Änderung zur Laufzeit ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Bericht | `tlsDeviations` führt jede wirksame Abweichung je Zielsystem; eine gelockerte Einstellung ohne Eintrag lässt das Gate fehlschlagen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn
 
 - eine neue Fassung von BSI TR-02102-2 PKCS#1-v1.5-Signaturen in Zertifikaten ausdrücklich zulässt oder ausschließt;
+- die Berichte `tlsDeviations` zeigen, dass Anwender die Mindestlänge regelmäßig senken müssen und die Voreinstellung
+  nicht mehr zur Verbreitung der Endzertifikate passt;
 - die gelesenen Ketten der ausgelieferten Ziele ausnahmslos PSS oder ECDSA verwenden, sodass die Abweichung entfallen
   kann;
 - ein Angriff auf RSASSA-PKCS1-v1_5 mit SHA-2 bei Schlüsseln ab 3000 Bit bekannt wird.
