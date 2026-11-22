@@ -61,6 +61,7 @@ Diese Datei dupliziert sie nicht.
 | Target | Vertrag | Bindung |
 |---|---|---|
 | `make docs-check` | Doku-Referenzen (d-check); das Gate, das die Vorlage mitbringt | — |
+| `make line-length-check` | Prosazeilen über 120 Zeichen in `spec/*.md`, `docs/plan/adr/*.md`, `docs/user/*.md`; Ausnahmen, Selbstprobe und Exit-Codes: `SPEC-286` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
