@@ -30,11 +30,17 @@ flowchart TB
     AUD["ARC-056 Audit-Komponente"]
     RLY["ARC-057 Outbox-Relay"]
     OBS["ARC-058 Observability-Port"]
+    LCY["ARC-059 Lebenszyklus der Identität"]
+    LSC["ARC-060 Zeitsteuerung des Lebenszyklus"]
     API --> UC
     UC --> DOM
     UC --> DP
     UC --> AUD
     UC --> OBS
+    UC --> LCY
+    LSC --> LCY
+    LCY --> AUD
+    LCY --> DP
     PG --> RLY
     RLY --> EXT
     PG --> DP
@@ -88,8 +94,10 @@ flowchart TB
 | `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, signierte Prüfpunkte der Hash-Kette je Installation, Prüfoperation und Restore-Erfassung; Append in der Transaktion des Schreibers (SPEC-123, SPEC-222) |
 | `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal (SPEC-026, SPEC-094) |
 | `ARC-058` | Observability-Port | Telemetrie-Port des Kerns mit optionalem OTLP-Adapter zum Collector (SPEC-132) |
+| `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
+| `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
 
-`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift.
+`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 
@@ -103,6 +111,8 @@ flowchart TB
 | `ARC-009`     | Driven      | Implementiert Driven Ports  | Ports, Domain, Technik            | Driving Adapter                       |
 | `ARC-050` bis `ARC-054` | Driven (Connector) | Implementiert `ARC-049` für genau ein Ziel | `ARC-049`, veröffentlichte Ports, Client-Bibliothek des eigenen Ziels | Kern-Interna, Driving Adapter, Client-Bibliotheken anderer Zielfamilien (SPEC-150) |
 | `ARC-010`     | Bootstrap   | Verdrahtung                 | Alle für DI erforderlichen Module | Fachregeln implementieren             |
+| `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
+| `ARC-060`     | Driving (Worker) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Uhr des Hosts | Persistenzadapter direkt |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen **derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln.
 
@@ -333,6 +343,8 @@ Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet j
 | Threat-Model-Review bei neuen Flüssen, Rechten, Operatoren oder Boundaries | `ARC-024` | SPEC-040, SPEC-056, SPEC-114 |
 | Discovery und JWKS nur vom konfigurierten Issuer, Tokens ohne verifizierten Schlüssel abgewiesen | `ARC-055` | SPEC-091, SPEC-112 |
 | Entscheidung über quarantänierte Aufträge nur mit ausdrücklicher Berechtigung, auditiert | `ARC-005`, `ARC-006` | SPEC-119 Nr. 3, SPEC-123, SPEC-126 |
+| Eine Sicherheitssperre hebt nur der Security Owner auf, und nicht der Principal, der sie ausgelöst hat | `ARC-059`, `ARC-006` | SPEC-202 Nr. 8, SPEC-224 Nr. 4 |
+| Der Grund der Deaktivierung erreicht kein Zielsystem, kein Log und keine Fehlermeldung | `ARC-059`, `ARC-049`, `ARC-058` | SPEC-225 Nr. 5, SPEC-227 Nr. 2 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 
@@ -405,6 +417,7 @@ flowchart TD
 | Ressourcenlimit der Regel-Engine | Sicherer Abbruch ohne Teilmutation | SPEC-043, SPEC-047 |
 | Dauerhafter Fehler asynchroner Aufträge | Backoff, Quarantäne, manuelle Entscheidung (Wiederaufnahme oder Verwerfen) | SPEC-119 Nr. 1 und Nr. 3 |
 | Zielsystem-Fehler | Fehlerklasse, Zustand des Auftrags, Reconciliation, Ergebnis-Audit | SPEC-119 Nr. 3, SPEC-123, SPEC-135, SPEC-139 |
+| Ausfall der Zeitsteuerung des Lebenszyklus | Fällige Übergänge werden beim nächsten Lauf nachgeholt, je genau einmal (Compare-and-Set) | SPEC-226 |
 | Distributed ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | SPEC-034 |
 | Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | SPEC-031, SPEC-036 |
 | OTel-Collector nicht erreichbar | Keine Blockade fachlicher Transaktionen (Observability-Port `ARC-058`) | SPEC-132 |
@@ -466,6 +479,47 @@ flowchart TD
 ```
 
 Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen Connector (SPEC-137).
+
+## Lebenszyklus der Identität — ARC-059 und ARC-060
+
+Eine Identität hat den Zustand `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) oder `DELETED`; `ARC-059` führt Zustand und Übergänge, `ARC-060` löst die zeitgesteuerten Übergänge aus. Zustand und Grund bestimmen den Sollzustand der Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grund (SPEC-225). Die Übergänge und ihre Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+stateDiagram-v2
+  [*] --> ACTIVE
+  state "DISABLED mit LEFT" as DLEFT
+  state "DISABLED mit TEMPORARY_ABSENCE" as DTEMP
+  state "DISABLED mit SECURITY_HOLD" as DHOLD
+  ACTIVE --> DLEFT : Deaktivieren
+  ACTIVE --> DTEMP : Deaktivieren
+  ACTIVE --> DHOLD : Deaktivieren
+  DTEMP --> DLEFT : Grund wechseln
+  DTEMP --> DHOLD : Grund wechseln
+  DHOLD --> DLEFT : Grund wechseln (Security Owner)
+  DLEFT --> ACTIVE : Reaktivieren
+  DTEMP --> ACTIVE : Reaktivieren, Rückkehrdatum (System)
+  DHOLD --> ACTIVE : Aufheben (Security Owner)
+  DLEFT --> DELETED : Löschfrist abgelaufen (System)
+  DELETED --> ACTIVE : Reaktivieren (neue Konten)
+```
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TD
+  subgraph BGBOX[" "]
+    LSC["ARC-060 Zeitsteuerung"] -->|"fälliger Übergang, Auslöser System"| LCY["ARC-059 Lebenszyklus der Identität"]
+    HOSTC["ARC-007 Driving Adapter: Befehl eines Principals"] --> LCY
+    LCY -->|"Datensatz, Audit, Outbox, Aufträge in einer Transaktion"| D[("ARC-013 Persistenz")]
+    LCY --> AUD["ARC-056 Audit-Komponente"]
+    D --> RLY["ARC-057 Outbox-Relay"]
+    RLY --> PROV["ARC-005 Provisioning-Komponente: Sollzustand aus Zustand und Grund"]
+    PROV --> PORT["ARC-049 Provisionierungs-Port: nur Sollzustand"]
+    PORT --> CON["ARC-050 bis ARC-054 Connector"]
+    CON --> T["ARC-017 Zielsystem"]
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
 
 ## Open IAM Library-First — ARC-045 bis ARC-048
 
