@@ -18,9 +18,18 @@ Version. Ein Host, dessen abgeleiteter Digest vom Versionszeichen der Datenhaltu
 laufender alter Host bleibt unberührt und lädt den neuen Stand nach
 ([SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart)).
 
+Die Betriebsregel zählt fünf Stufen
+([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2), und diese Zählung gilt
+auch hier: Die Stufen 1 bis 3 sind der Build (Schemadatei und Snapshots ableiten, Skripte erzeugen, Image der
+Schema-App bauen), Stufe 4 ist der Job der Schema-App, Stufe 5 das Deployment des Hosts. Der Job ist der einzige
+Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält Flyway und die Skripte des Release. Ein
+Init-Container, ein zweiter Job oder ein anderer Container für die Migration ist nicht nötig. Die einzige Vorgabe an den
+Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist.
+
 Mit Helm lässt sich das als Hook umsetzen: Die Schema-App läuft als Kubernetes-Job und wird als `pre-install`- und
 `pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen des Hosts ausgeführt. Ein Hook `post-upgrade`
-ist dafür falsch (Abschnitt 5, Stolperstein 2).
+ist dafür falsch (Abschnitt 5, Stolperstein 2). Ohne Helm genügt ein Schritt der Pipeline, der das Image der Schema-App
+vor dem Deployment des Hosts ausführt; die Anleitung gilt dann sinngemäß.
 
 ## 2. Gerüst des Charts
 
@@ -57,7 +66,8 @@ host:
   databaseSecret: open-iam-host-db           # Secret mit den Zugangsdaten der Betriebsrolle
 
 schemaApp:
-  # Image der Schema-App, per Digest festgelegt (Bau mit dem Soll-Target `make schema-app-image`, ob es existiert, sagt `make help`)
+  # Image der Schema-App (mit Flyway und den Skripten), per Digest festgelegt (Bau mit dem Soll-Target
+  # `make schema-app-image`, ob es existiert, sagt `make help`)
   image: "registry.example.org/team/schema-app@sha256:<DIGEST-DER-SCHEMA-APP>"
   serviceAccountName: open-iam-schema-app    # getrennt vom Host
   databaseSecret: open-iam-ddl-db            # Secret mit den Zugangsdaten der DDL-Rolle, getrennt vom Host
@@ -207,12 +217,17 @@ spec:
 
 6. **Rücknahme.** Die Reihenfolge ist umgekehrt
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-   Nr. 4): zuerst der Host auf das vorige Release, danach die Rücknahme des Schemas (`rollback`), und nur bei einem
-   Plan, der vollständig umkehrbar ist. Ein Host des vorigen Release startet erst, wenn das Versionszeichen
+   Nr. 4): zuerst der Host auf das vorige Release, danach die Rücknahme des Schemas durch den Lauf `rollback`. Flyway
+   (Open Source Edition) kennt kein `undo`; die Rücknahme ist deshalb eine Vorwärtskorrektur
+   ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das Image für den Lauf
+   baut der Build aus dem Stand des vorigen Release, und es enthält die Differenz als neues Skript. Enthält die
+   Differenz destruktive Operationen, braucht der Lauf `SCHEMA_ALLOW_DESTRUCTIVE` und die Freigabe eines zweiten
+   Principals; `plan` nennt das vorab. Ein Host des vorigen Release startet erst, wenn das Versionszeichen
    zurückgesetzt ist; seine Pods bleiben bis dahin nicht bereit. Ein `helm rollback --wait` würde deshalb auf diese Pods
    warten; ein Hook `post-rollback` liefe mit `--wait` erst danach (dieselbe Verklemmung wie bei Stolperstein 2). Ein
-   möglicher Ablauf: `helm rollback` ohne `--wait`, danach den Job `rollback` als eigenen Lauf starten und die Pods
-   beobachten. Der Ablauf ist ein Vorschlag und gegen die eigene Umgebung zu prüfen.
+   möglicher Ablauf: `helm rollback` ohne `--wait`, danach den Job mit dem Argument `rollback` als eigenen Lauf starten
+   und die Pods beobachten. Das mitgelieferte Rücknahme-Skript von d-migrate führt die Schema-App nie aus. Der Ablauf
+   ist ein Vorschlag und gegen die eigene Umgebung zu prüfen.
 
 7. **Rollen und Secrets getrennt.** Die Schema-App hat einen eigenen ServiceAccount und ein eigenes Secret mit den
    Zugangsdaten der DDL-Rolle; der Host hat beides nicht. Wer `kubectl` oder Helm benutzen darf, um den Job zu starten,
@@ -228,10 +243,13 @@ spec:
    die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder wählt
    eine Richtlinie ohne `hook-succeeded`.
 
-9. **Werkzeug und Lieferkette.** Das Image der Schema-App enthält das Werkzeug als gepinntes Artefakt
-   ([SPEC-272](../../spec/spezifikation.md#spec-272--werkzeug-der-schema-app-form-pinning-und-vertrauensgrenze)); das
-   Image selbst wird wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur
-   Lizenz stehen im selben Abschnitt der Spezifikation.
+9. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält Flyway und den PostgreSQL-Treiber als gepinnte
+   Artefakte und die Skripte des Release, aber kein d-migrate
+   ([SPEC-272](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze));
+   d-migrate erzeugt die Skripte nur im Build. Das Image selbst wird wie jedes andere per Digest festgelegt. Die
+   Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen im selben Abschnitt der Spezifikation. Wer die
+   Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, führt als eigenen Betreiberschritt
+   `make schema-verify` aus (d-migrate in einem eigenen Container, nur lesend); er gehört nicht zum Job.
 
 ## 6. Verweise
 
@@ -243,8 +261,8 @@ Die verbindlichen Festlegungen stehen in der Spezifikation; dieses Dokument verw
   [SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart)
 - Betriebsregel mit Reihenfolge, Idempotenz, Expand und Contract, Rücknahme:
   [SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
-- Werkzeug, Pinning und Vertrauensgrenze:
-  [SPEC-272](../../spec/spezifikation.md#spec-272--werkzeug-der-schema-app-form-pinning-und-vertrauensgrenze)
+- Werkzeugkette der Skripte, Pinning und Vertrauensgrenze:
+  [SPEC-272](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze)
 - Persistenzschema, Migrationsablauf, Rollen und Nachweise:
   [SPEC-256](../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
   [SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)

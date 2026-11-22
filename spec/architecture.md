@@ -35,6 +35,8 @@ flowchart TB
     PSY["ARC-061 Pseudonymisierung"]
     MOD["ARC-063 Typmodule: Host und IAM-Module"]
     SAP["ARC-066 Schema-App"]
+    FLY["ARC-065 Flyway (Bibliothek der Schema-App)"]
+    GEN["ARC-068 Skripterzeugung im Build (d-migrate)"]
     RLD["ARC-067 Nachladen der Typregistratur"]
     REG["ARC-001 Typregistratur"]
     SCH["ARC-064 Persistenzschema und Schemaprüfung"]
@@ -54,6 +56,8 @@ flowchart TB
     PG --> SCH
     SAP --> MOD
     SAP --> SCH
+    SAP --> FLY
+    GEN -->|"Skripte und Manifest im Image"| SAP
     SAP -->|"Snapshots, Versionszeichen, Ereignis"| PG
     PG --> RLD
     RLD --> REG
@@ -117,11 +121,11 @@ flowchart TB
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines vom Host und von den IAM-Modulen mit Typen (Typartefakte); der Host kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath des Hosts und der Schema-App aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
 | `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
-| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm des Betreibers ohne Geschäftslogik: liest die Typmodule, leitet Snapshots und Schemadatei ab, ruft das Migrationswerkzeug (`ARC-065`) auf und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; läuft mit eigener Rolle der Datenbank, nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
+| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm des Betreibers ohne Geschäftslogik: liest die Typmodule, leitet Snapshots ab, führt mit Flyway (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration, Strukturprüfung) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 | `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“, `ARC-063` bis `ARC-065` in „Typregistrierung und Persistenzschema“.
-`ARC-066` und `ARC-067` sind im selben Abschnitt ergänzt, der damit „Typregistrierung, Schema-App und Persistenzschema“
+`ARC-066` bis `ARC-068` sind im selben Abschnitt ergänzt, der damit „Typregistrierung, Schema-App und Persistenzschema“
 heißt.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
@@ -139,8 +143,9 @@ heißt.
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Uhr des Hosts | Persistenzadapter direkt |
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
-| `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), das Werkzeug `ARC-065`, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`) |
+| `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), Flyway (`ARC-065`), die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
 | `ARC-067`     | Application (BLF-Kern) | Nachladen und Aktivieren veröffentlichter Snapshots | Domain, Driven Port zum lesenden Zugriff auf Versionszeichen und Snapshots | Schreibzugriff und DDL, Schema-App (`ARC-066`) |
+| `ARC-068`     | Build-Werkzeug (Container, nur im Build) | Skripte aus der Schemadatei erzeugen | Die Schemadatei als Datei, das Manifest | Datenbank, Netz, Zugangsdaten, Klassen der Typmodule |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen **derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln.
 
@@ -158,7 +163,8 @@ Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
 | `ARC-062` | Schlüsselverwaltung des Hosts (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
-| `ARC-065` | Migrationswerkzeug (Artefakt in der Schema-App) | Erzeugt DDL aus der Schemadatei, plant und führt Migrationen aus, vergleicht Schema und Datenbank; läuft als Prozess der Schema-App (Native Binary oder Fat JAR, per SHA-256 gepinnt), nie im Prozess der Anwendung; ein Host mit eigener Persistenz kann es als Container-Image aufrufen | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt; ohne es keine Migration, die Anwendung startet nur bei passendem Versionszeichen |
+| `ARC-065` | Flyway (Bibliothek in der Schema-App) | Führt die Skripte des Release in der Reihenfolge ihrer Nummern aus, je Skript in einer Transaktion, prüft ihre Prüfsummen und führt den Verlauf der angewendeten Skripte; läuft im Prozess der Schema-App, nie im Prozess der Anwendung und nie als weiterer Container | Austauschbar, solange die Skripte als versionierte SQL-Dateien ausführbar bleiben; ohne sie keine Migration, die Anwendung startet nur bei passendem Versionszeichen |
+| `ARC-068` | d-migrate (Container, nur im Build) | Erzeugt aus der Schemadatei die DDL als Skripte, Datei gegen Datei ohne Datenbank; liegt in keinem ausgelieferten Image | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt und die Skripte die vorgeschriebene Form haben; ohne es entstehen keine Skripte |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -383,6 +389,7 @@ Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet j
 | Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
 | Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1, Nr. 4 und Nr. 8, SPEC-019 |
 | Das Schema ändert und Snapshots veröffentlicht nur ein Lauf der Schema-App des Betreibers mit eigener Rolle, berechtigt und auditiert; ohne passendes Versionszeichen startet die Anwendung nicht | `ARC-064`, `ARC-065`, `ARC-066` | SPEC-257 Nr. 3 und Nr. 5, SPEC-269 Nr. 4 und Nr. 5 |
+| Die Schema-App migriert selbst und enthält kein d-migrate; die Skripte entstehen im Build und sind durch ihren SHA-256 festgelegt | `ARC-065`, `ARC-066`, `ARC-068` | SPEC-257 Nr. 1 und Nr. 4, SPEC-272 Nr. 1 |
 | Die laufende Anwendung übernimmt einen veröffentlichten Stand nur nach Prüfung, ohne Änderung der Datenbank; bei einem Fehler bleibt der bisherige Stand aktiv, laufende Auswertungen bleiben auf ihrem Snapshot | `ARC-067`, `ARC-001` | SPEC-270 Nr. 3 bis Nr. 5, SPEC-119 Nr. 2 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
@@ -608,57 +615,71 @@ sequenceDiagram
   end
 ```
 
-## Typregistrierung, Schema-App und Persistenzschema — ARC-063 bis ARC-067
+## Typregistrierung, Schema-App und Persistenzschema — ARC-063 bis ARC-068
 
 Typen deklarieren der Host und die IAM-Module je in einem Typmodul (`ARC-063`), einer eigenen Bibliothek. Einen
 freigegebenen IAM-Typ, etwa die Identität, kann der Host um eigene Felder erweitern; die Ableitung führt die Felder des
 Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen. Die Schema-App (`ARC-066`) hängt von
-denselben Typmodulen in derselben Version ab wie der Host, liest sie per Reflection, leitet Snapshots und Schemadatei
-ab, ändert mit dem Migrationswerkzeug (`ARC-065`) das Schema und veröffentlicht die Snapshots. Die Anwendung registriert
+denselben Typmodulen in derselben Version ab wie der Host, liest sie per Reflection, leitet Snapshots ab, führt mit
+Flyway (`ARC-065`) die Skripte aus, die die Skripterzeugung (`ARC-068`) im Build aus der Schemadatei erzeugt hat,
+und veröffentlicht die Snapshots. Die Anwendung registriert
 die Typen beim Start nur als Prüfung (`ARC-001`, `ARC-064`) und lädt veröffentlichte Snapshots im Betrieb nach
 (`ARC-067`); sie führt nie DDL aus und besitzt keine DDL-Rechte. Typen zur Laufzeit anzulegen oder zu ändern ist nicht
 vorgesehen, die Typregistratur ist nur lesend einsehbar (SPEC-019). Verfahren, Typabbildung und Kompatibilitätsklassen
 stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und Betriebsregel in SPEC-269 bis SPEC-272.
 
-Der zeitliche Ablauf hat vier Phasen mit je eigenem Akteur. Im Build leitet der Build Snapshots und Schemadatei ab,
-prüft sie ohne Datenbank und baut das Image der Schema-App. Im Lauf der Schema-App führt der Betreiber, in der Regel
-über seine Pipeline, mit der Rolle der Schema-App die Änderung aus und veröffentlicht den Stand. Die laufende Anwendung
-lädt ihn danach nach, ohne Neustart. Mit dem Release des Hosts startet schließlich die neue Version, die nur das
-Versionszeichen liest und für typisierten Zugriff die neuen Klassen mitbringt. Die Reihenfolge je Release ist: erst die
-Schema-App, dann der Host (SPEC-271).
+Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
+Stufe 1: Der Build leitet Snapshots und Schemadatei ab und prüft sie ohne Datenbank. Stufe 2: Die Skripterzeugung
+(`ARC-068`) erzeugt im Build aus der Schemadatei die DDL als Skripte mit Manifest; sie sind im Pull Request prüfbar.
+Stufe 3: Der Build baut das Image der Schema-App mit Flyway und den Skripten. Stufe 4: Der Betreiber führt die
+Schema-App mit der Rolle der Schema-App aus, in der Regel über seine Pipeline oder einen Hook vor dem Deployment; sie
+prüft, migriert mit Flyway selbst und veröffentlicht den Stand. Danach lädt die laufende Anwendung ihn nach, ohne
+Neustart. Stufe 5: Die neue Version des Hosts startet, liest nur das Versionszeichen und bringt für den typisierten
+Zugriff die neuen Klassen mit. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist
+(SPEC-271); ein weiterer Migrationsschritt oder eine weitere Komponente liegt nicht dazwischen.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
   participant T as ARC-063 Typmodule
   participant B as Build
+  participant G as ARC-068 Skripterzeugung (d-migrate)
   participant P as Betreiber / Pipeline
   participant S as ARC-066 Schema-App (DDL-Rolle)
-  participant W as ARC-065 Migrationswerkzeug
+  participant F as ARC-065 Flyway
   participant D as ARC-013 Persistenz
   participant A as Anwendung (laufend, Betriebsrolle)
   participant H as neuer Host (Release)
   rect rgb(241,245,255)
-    Note over T,B: Phase 1 - Build
+    Note over T,B: Stufe 1 - Ableiten
     B->>T: Typmodule lesen
     B->>B: make schema-derive und make schema-check: Snapshots, Digest, Schemadatei, Prüfung ohne Datenbank
-    B->>B: make schema-app-image: Typmodule, blf-schema-app und gepinntes Werkzeug
+  end
+  rect rgb(237,242,247)
+    Note over B,G: Stufe 2 - Skripte erzeugen (Build, ohne Datenbank)
+    B->>G: make schema-scripts: Schemadatei und letzter veröffentlichter Stand
+    G-->>B: Skripte und Berichte, dazu das Manifest mit SHA-256; Review im Pull Request
+  end
+  rect rgb(230,240,250)
+    Note over B: Stufe 3 - Image bauen
+    B->>B: make schema-app-image: Typmodule, blf-schema-app, Flyway, Skripte und Manifest
   end
   rect rgb(255,247,214)
-    Note over P,D: Phase 2 - Lauf der Schema-App
+    Note over P,D: Stufe 4 - Lauf der Schema-App (migriert selbst)
     P->>S: Kommando migrate mit Berechtigung schema.publish
     S->>T: Typmodule laden, per Reflection lesen, Snapshots ableiten
-    S->>W: Plan, Migration, Vergleich
-    W->>D: DDL mit der Rolle der Schema-App
+    S->>S: SHA-256 der Skripte, Prüfung des Verlaufs, Strukturprüfung
+    S->>F: Flyway migrate: ausstehende Skripte
+    F->>D: DDL mit der Rolle der Schema-App, Verlauf von Flyway
     S->>D: in einer Transaktion: Versionszeichen, Snapshots, Audit SCHEMA_PUBLISH, Ereignis SchemaPublished.v1
   end
   rect rgb(232,245,233)
-    Note over A,D: Phase 3 - Nachladen ohne Neustart
+    Note over A,D: Nachladen ohne Neustart (nach Stufe 4)
     A->>D: Ereignis oder Intervall: Versionszeichen und neue Snapshots lesen (kein DDL)
     A->>A: Snapshots prüfen, atomar aktivieren; laufende Auswertungen bleiben gepinnt
   end
   rect rgb(250,235,240)
-    Note over H,D: Phase 4 - Host-Release
+    Note over H,D: Stufe 5 - Host-Release
     H->>T: Typmodule registrieren, Digest ableiten
     H->>D: nur das Versionszeichen lesen
     alt Zeichen fehlt oder weicht ab
@@ -669,7 +690,7 @@ sequenceDiagram
   end
 ```
 
-Das Nachladen (dritte Phase) im Einzelnen; ein Fehler lässt den bisherigen Stand aktiv:
+Das Nachladen (nach Stufe 4) im Einzelnen; ein Fehler lässt den bisherigen Stand aktiv:
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%

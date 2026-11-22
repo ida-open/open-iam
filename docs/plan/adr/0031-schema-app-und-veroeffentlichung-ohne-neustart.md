@@ -20,6 +20,7 @@
 **Schärft:** [`ARC-063`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-064`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-065`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-068`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-066`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-067`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung),
@@ -30,8 +31,9 @@
 [`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle),
 [`SPEC-270`](../../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart),
 [`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-[`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeug-der-schema-app-form-pinning-und-vertrauensgrenze),
+[`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze),
 [`SPEC-273`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
 [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)
@@ -54,9 +56,11 @@ Pfad für Typen zur Laufzeit öffnen
 ## Entscheidung
 
 Wir wählen **ein eigenes, privilegiertes Programm des Betreibers (Schema-App), das aus den Typmodulen Snapshots und
-Schemadatei ableitet, mit dem gepinnten Migrationswerkzeug das Schema ändert und in einer Transaktion Versionszeichen
-und Snapshots veröffentlicht, und eine laufende Anwendung, die den veröffentlichten Stand ohne Neustart nachlädt, ohne
-die Datenbank zu ändern**. Die Reihenfolge je Release ist erst die Schema-App, dann der Host.
+Schemadatei ableitet, mit Flyway die im Build erzeugten, durch SHA-256 festgelegten Skripte selbst ausführt und in
+einer Transaktion Versionszeichen und Snapshots veröffentlicht, und eine laufende Anwendung, die den veröffentlichten
+Stand ohne Neustart nachlädt, ohne die Datenbank zu ändern**. Die Schema-App braucht dafür keinen externen
+Migrationsschritt und keinen weiteren Container. Die Reihenfolge je Release ist erst die Schema-App, dann der Host; die
+Stufen zählt [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2.
 
 Die Schema-App enthält keine Geschäftslogik und läuft mit einer eigenen Rolle der Datenbank; ihr Start ist berechtigt
 und auditiert, ein destruktiver Lauf braucht die Freigabe eines zweiten Principals
@@ -66,6 +70,7 @@ Kompatibilität, aktiviert ihn atomar für neue Auswertungen, lässt laufende Au
 behält bei einem Fehler den bisherigen Stand
 ([`SPEC-270`](../../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart)). Inkompatible
 Änderungen laufen im Betrieb in zwei Schritten (erweitern, später verengen), die Rücknahme in umgekehrter Reihenfolge
+als Vorwärtskorrektur
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)).
 
 Zwei Teilentscheidungen gehören dazu. Erstens liest die Schema-App die Typmodule als Build-Abhängigkeit **per
@@ -111,15 +116,16 @@ Teilentscheidung 3: Wo liegt ein Typmodul?
 - Positiv: Die privilegierte Stelle ist klein und prüfbar: eigene Rolle, Berechtigung `schema.publish`,
   Vier-Augen-Freigabe, Audit-Ereignis `SCHEMA_PUBLISH`, Bericht im Release-Nachweis.
 - Negativ: Ein weiteres privilegiertes Programm mit Schreibrechten auf Versionszeichen und Snapshots; wer seine Rolle
-  hat, kann einen gültig aussehenden Stand veröffentlichen (Restrisiko, THR-032). Die Schema-App und das Werkzeug
-  gehören zur Lieferkette ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); der Erstbezug des Werkzeugs
-  bleibt ein dokumentiertes Restrisiko
-  ([`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeug-der-schema-app-form-pinning-und-vertrauensgrenze)).
+  hat, kann einen gültig aussehenden Stand veröffentlichen (Restrisiko, THR-032). Die Schema-App mit Flyway und die
+  Skripte gehören zur Lieferkette ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); der Erstbezug der
+  Werkzeuge bleibt ein dokumentiertes Restrisiko
+  ([`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze)).
 - Negativ: Instanzen mit verschiedenem Stand laufen zusammen; eine Instanz mit älterem Release, die nach der
   Veröffentlichung neu startet, startet nicht (fail-closed). Das ist gewollt, erzeugt aber im gestaffelten Austausch
   einen kurzen Zustand mit weniger Instanzen.
-- Negativ: Die Rücknahme ist aufwendig: Sie veröffentlicht den früheren Stand erneut und ist nur bei einem umkehrbaren
-  Plan möglich; inkompatible Änderungen brauchen zwei Läufe und eine abgeschlossene Datenmigration dazwischen.
+- Negativ: Die Rücknahme ist aufwendig: Sie ist eine Vorwärtskorrektur mit einem neuen Skript, veröffentlicht den
+  früheren Stand erneut und braucht bei einer Differenz, die Daten entfernt, die Freigabe eines zweiten Principals;
+  inkompatible Änderungen brauchen zwei Läufe und eine abgeschlossene Datenmigration dazwischen.
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel, die ein Deployment einhalten muss. Mit Helm lässt sie sich
   als Hook `pre-install` und `pre-upgrade` umsetzen; die Aussage, `post-upgrade` führe mit `--wait` zu einer
   Verklemmung, ist für `post-upgrade` gegen die Helm-Dokumentation zu prüfen, belegt ist sie dort für `post-install`
@@ -129,16 +135,16 @@ Teilentscheidung 3: Wo liegt ein Typmodul?
   Schema-App ändert daran nichts.
 - Folgepflicht: Die Typartefakte der IAM-Module und die Erweiterung freigegebener Framework-Typen sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 7 bis Nr. 9 festgelegt
-  ([ADR-0002](0002-code-first-objektmodell.md)); Werkzeugform und Pinning stehen in
+  ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte, Form von Flyway und Pinning stehen in
   [ADR-0028](0028-persistenzschema-und-schema-migration.md).
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019` und `SCHEMA-E2E-022`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung, Expand und Contract, Lesen der Typmodule; Digest der Schema-App gleich dem des Host-Starts ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
+| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` und `SCHEMA-E2E-023`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung, Expand und Contract, Lesen der Typmodule; Digest der Schema-App gleich dem des Host-Starts ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
 | Architekturtest | `ARCH-NEG-12` und `ARCH-NEG-13`: Logik oder Abhängigkeit in einem Typmodul, Geschäftslogik oder Adapter in der Schema-App ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
-| Schema-Prüfung | Ableitung byte-gleich, Kompatibilität, Erweiterungen, SHA-256 des Werkzeug-Artefakts ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
+| Schema-Prüfung | Ableitung und Skripte byte-gleich, Kompatibilität, Erweiterungen, SHA-256 der Artefakte ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Security-Negativtest | `SEC-28`: Berechtigung, Freigabe, veränderter Snapshot beim Nachladen, Rolle der Anwendung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
@@ -151,7 +157,8 @@ Erneut prüfen, wenn
   durch eine Plattform ohne Hooks oder Vorab-Jobs);
 - die Reflection im Framework-Teil ein Fehlerbild erzeugt, das der Annotationsprozessor (Option B der zweiten
   Teilentscheidung) vermiede, oder die Kotlin-Reflection nicht mehr gepflegt wird;
-- ein Release des Werkzeugs eine Signatur oder Attestierung trägt, mit der der Erstbezug abgesichert werden kann.
+- ein Release von d-migrate, Flyway oder des Treibers eine Signatur oder Attestierung trägt, mit der der Erstbezug
+  abgesichert werden kann.
 
 ## Geschichte
 
