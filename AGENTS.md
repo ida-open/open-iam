@@ -168,22 +168,6 @@ Umplanungen, keine Schließungen und keine erreichten Meilensteine.
 Herkunft in **ein** auflösbares Feld (`LH-*`, `ADR-*`, `· seit welle-<Kennung>`).
 Was daneben steht, liest jeder Lauf mit und bezahlt es mit Kontext.
 
-### 3.8 Prosa in den Spec-, ADR- und Betriebsdokumenten höchstens 120 Zeichen je Zeile
-
-In `spec/*.md`, `docs/plan/adr/*.md` und `docs/user/*.md` werden Absätze und Listenpunkte bei höchstens 120 Zeichen
-umbrochen. Länger darf nur sein, was `SPEC-286` ausnimmt (Code-Block, Überschrift, Tabellenzeile,
-Link-Referenzdefinition, Zeile mit genau einem Code-Span, Link oder einer URL); einen Marker dafür gibt es nicht.
-
-**Falsch:** ein Absatz als eine Zeile von 600 Zeichen.
-**Richtig:** derselbe Absatz auf Zeilen bis 120 Zeichen umbrochen, am Wortende.
-
-**Begründung:** Ein Diff färbt dann die geänderte Zeile statt des ganzen Absatzes; Review und Verifikation lesen die
-Spec-Straten und ADRs über Diffs.
-
-**Durchsetzung:** `make line-length-check` in `make gates`.
-**Herkunft:** [ADR-0033](docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) · **Auflösungs-Trigger:**
-permanent; Schwelle und Ausnahmen ändert nur eine Folge-ADR (§3.6).
-
 
 
 

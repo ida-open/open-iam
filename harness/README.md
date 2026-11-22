@@ -61,7 +61,8 @@ Diese Datei dupliziert sie nicht.
 | Target | Vertrag | Bindung |
 |---|---|---|
 | `make docs-check` | Doku-Referenzen (d-check); das Gate, das die Vorlage mitbringt | — |
-| `make line-length-check` | Prosazeilen über 120 Zeichen in `spec/*.md`, `docs/plan/adr/*.md`, `docs/user/*.md`; Ausnahmen, Selbstprobe und Exit-Codes: `SPEC-286` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
+| `make pin-sync-check` | Gepinnte Werte an mehreren Stellen gleich (d-check `pinsync`, Pins in `.d-check.yml`): Bild des Zeilenlängen-Gates und Transport-Bild | — |
+| `make line-length-check` | Prosazeilen höchstens 120 Zeichen; Vertrag `SPEC-286` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
@@ -90,7 +91,7 @@ Diese Datei dupliziert sie nicht.
 - Die drei Spec-Straten referenzieren nur aufwärts: das Lastenheft nur `LH-*`, Spezifikation und Sicht nie ADR, Slice, Welle oder Commit-Hash (AGENTS.md §3.4).
 - Das Lastenheft ist Draft: Änderungen daran sind erlaubt, aber eine eigene, reviewte Änderung — nicht Nebenprodukt eines Slice.
 - `.harness/baseline/` ist vendored und wird nicht von Hand geändert; `make baseline-verify` hält es gegen `SHA256SUMS`.
-- `harness/mk/` und `harness/mk/ai-harness-init.md` schreibt das Werkzeug neu; eigene Targets gehören nach `repo.mk`.
+- `harness/mk/` und `harness/mk/ai-harness-init.md` schreibt das Werkzeug neu; eigene Targets gehören nach `repo.mk` oder in ein Fragment unter `tools/mk/`, das `repo.mk` einbindet.
 - Läufe brauchen nur Docker und GNU `make`; die Gates laufen ohne Netz. Keine Zugangsdaten, Schlüssel oder Tokens im Repo.
 
 ## Minimal agent workflow

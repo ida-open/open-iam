@@ -67,8 +67,9 @@ Regeln dieser Sektion: mindestens drei Optionen mit Pro/Contra — „nichts tun
 - Negativ: Eine neue Form, die sich nicht teilen lässt (etwa ein Code-Span mit Text danach), ist rot, bis die Zeile
   anders gesetzt oder die Ausnahme per Folge-ADR erweitert ist.
 - Negativ: Das Gate misst die Länge, nicht die Gliederung; ob ein Absatz sinnvoll umbrochen ist, prüft der Reviewer.
-- Folgepflicht: Zeile in `harness/README.md` §Sensors, Hard Rule in `AGENTS.md` §3; ein Wechsel des Bildes oder der
-  Schwelle ist eine Folge-ADR (`AGENTS.md` §3.6).
+- Folgepflicht: Zeile in `harness/README.md` §Sensors; ein Wechsel des Bildes oder der Schwelle ist eine Folge-ADR
+  (`AGENTS.md` §3.6). Eine eigene Hard Rule in `AGENTS.md` bekommt die Regel nicht: Das Gate setzt sie durch, und die
+  Festlegung steht in `SPEC-286`.
 
 ## Fitness Function (falls maschinell prüfbar)
 
