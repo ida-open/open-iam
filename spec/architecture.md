@@ -32,6 +32,8 @@ flowchart TB
     OBS["ARC-058 Observability-Port"]
     LCY["ARC-059 Lebenszyklus der Identität"]
     LSC["ARC-060 Zeitsteuerung des Lebenszyklus"]
+    PSY["ARC-061 Pseudonymisierung"]
+    KMS["ARC-062 Schlüsselverwaltung des Hosts"]
     API --> UC
     UC --> DOM
     UC --> DP
@@ -41,6 +43,9 @@ flowchart TB
     LSC --> LCY
     LCY --> AUD
     LCY --> DP
+    UC --> PSY
+    PSY --> KMS
+    PSY --> PG
     PG --> RLY
     RLY --> EXT
     PG --> DP
@@ -96,8 +101,9 @@ flowchart TB
 | `ARC-058` | Observability-Port | Telemetrie-Port des Kerns mit optionalem OTLP-Adapter zum Collector (SPEC-132) |
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
+| `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
 
-`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt.
+`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 
@@ -113,6 +119,7 @@ flowchart TB
 | `ARC-010`     | Bootstrap   | Verdrahtung                 | Alle für DI erforderlichen Module | Fachregeln implementieren             |
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Uhr des Hosts | Persistenzadapter direkt |
+| `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen **derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln.
 
@@ -129,6 +136,7 @@ Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann
 | `ARC-015` | Workflow Engine (Temporal)                   | Optionale Durable-Prozessausführung in Distributed Runtime | Embedded: persistenter lokaler Prozessadapter            |
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
+| `ARC-062` | Schlüsselverwaltung des Hosts (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -281,7 +289,7 @@ Zustände und Übergänge: SPEC-119 Nr. 3; Fehlerklassen und Ursachencodes: SPEC
 
 ## Security Architecture und Threat Modeling
 
-Assets (A-01 bis A-07), Trust Boundaries (TB-01 bis TB-10) und Datenflüsse (DF-01 bis DF-17) sind in SPEC-112 und SPEC-115 definiert; diese Sicht führt sie nicht ein, sondern zeigt die Flüsse und nennt je Fluss die Boundary der Spezifikation. TB-07 ist keine Prozessisolierung (SPEC-112).
+Assets (A-01 bis A-10), Trust Boundaries (TB-01 bis TB-11) und Datenflüsse (DF-01 bis DF-18) sind in SPEC-112 und SPEC-115 definiert; diese Sicht führt sie nicht ein, sondern zeigt die Flüsse und nennt je Fluss die Boundary der Spezifikation. TB-07 ist keine Prozessisolierung (SPEC-112).
 
 ### Data Flow Diagram — gemeinsamer fachlicher Datenfluss
 
@@ -302,6 +310,9 @@ flowchart LR
     PT --> CN["ARC-050 bis ARC-054 Connector"]
     CN -->|"DF-07 (TB-05)"| T["ARC-017 Zielsystem"]
     OA["ARC-055 Optionaler OIDC-Adapter"] -->|"DF-17 (TB-10)"| IP["ARC-016 Identity Provider: Discovery, JWKS"]
+    C -->|"DF-18 (TB-11)"| PS["ARC-061 Pseudonymisierung"]
+    PS -->|"DF-18 (TB-11)"| KM["ARC-062 Schlüsselverwaltung des Hosts"]
+    PS -->|"DF-05 (TB-04)"| D
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
@@ -345,6 +356,9 @@ Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet j
 | Entscheidung über quarantänierte Aufträge nur mit ausdrücklicher Berechtigung, auditiert | `ARC-005`, `ARC-006` | SPEC-119 Nr. 3, SPEC-123, SPEC-126 |
 | Eine Sicherheitssperre hebt nur der Security Owner auf, und nicht der Principal, der sie ausgelöst hat | `ARC-059`, `ARC-006` | SPEC-202 Nr. 8, SPEC-224 Nr. 4 |
 | Der Grund der Deaktivierung erreicht kein Zielsystem, kein Log und keine Fehlermeldung | `ARC-059`, `ARC-049`, `ARC-058` | SPEC-225 Nr. 5, SPEC-227 Nr. 2 |
+| Der Klartext eines pseudonymisierten Attributs steht nur im Speicher der Operation und im gesiegelten Tresor, nie in Objektzustand, Version, Ereignis, Auftrag, Export, Audit, Log oder Fehlerantwort | `ARC-061`, `ARC-056`, `ARC-058` | SPEC-235 Nr. 5, SPEC-123, SPEC-128 |
+| Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, im Auftrag nur für Attribute der Abbildung, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123 |
+| Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 
@@ -418,6 +432,7 @@ flowchart TD
 | Dauerhafter Fehler asynchroner Aufträge | Backoff, Quarantäne, manuelle Entscheidung (Wiederaufnahme oder Verwerfen) | SPEC-119 Nr. 1 und Nr. 3 |
 | Zielsystem-Fehler | Fehlerklasse, Zustand des Auftrags, Reconciliation, Ergebnis-Audit | SPEC-119 Nr. 3, SPEC-123, SPEC-135, SPEC-139 |
 | Ausfall der Zeitsteuerung des Lebenszyklus | Fällige Übergänge werden beim nächsten Lauf nachgeholt, je genau einmal (Compare-and-Set) | SPEC-226 |
+| Schlüsselverwaltung oder Tresor nicht verfügbar | Mutation scheitert fail-closed, kein Klartext-Fallback; im Auftrag temporärer Fehler ohne Zielwirkung | SPEC-236 Nr. 5, SPEC-239 Nr. 2 |
 | Distributed ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | SPEC-034 |
 | Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | SPEC-031, SPEC-036 |
 | OTel-Collector nicht erreichbar | Keine Blockade fachlicher Transaktionen (Observability-Port `ARC-058`) | SPEC-132 |
@@ -519,6 +534,48 @@ flowchart TD
     CON --> T["ARC-017 Zielsystem"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+## Pseudonymisierung — ARC-061 und ARC-062
+
+Die veröffentlichte Attributdefinition legt fest, ob ein Textattribut pseudonymisiert wird (stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür die Schlüsselverwaltung des Hosts (`ARC-062`) und, bei rückführbaren Pseudonymen, den Tresor in derselben Datenhaltung auf. Die Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in SPEC-238. Die Komponente gehört zum generischen Kern und kennt keine IAM-Module (SPEC-107).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TD
+  subgraph BGBOX[" "]
+    V["ARC-008 Use Case: Schema-Validierung am Klartext"] -->|"pseudonymize"| PSY["ARC-061 Pseudonymisierung"]
+    PSY -->|"MAC, Siegelung, Zufall"| KMS["ARC-062 Schlüsselverwaltung des Hosts"]
+    PSY -->|"Tresoreintrag (rückführbar)"| D[("ARC-013 Persistenz: Objektzustand und Tresor")]
+    PSY --> E["ARC-018 Business Logic Engine: Regeln auf dem Zustand mit Formen"]
+    E -->|"Objekt, Audit, Outbox, Aufträge nur mit Formen"| D
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Die Rückführung auf Anforderung braucht zwei verschiedene Principals; im Pfad des Auftrags löst die Provisioning-Komponente die Attribute der Abbildung im Speicher des Versuchs auf, der Connector erhält nur den Klartext des Aufrufs und hat weder Schlüssel noch Tresor (SPEC-239).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant A as Principal A (Anfordernder)
+  participant B as Principal B (Freigeber)
+  participant R as ARC-061 Pseudonymisierung
+  participant Y as ARC-006 Policy
+  participant U as ARC-056 Audit
+  participant K as ARC-062 Schlüsselverwaltung
+  rect rgb(241,245,255)
+    A->>R: Rückführung anfordern (Objekt, Attribute, Zweck)
+    R->>Y: Berechtigung request und Lesen
+    R->>U: Ereignis REQUESTED
+    B->>R: Freigabe
+    R->>Y: Berechtigung approve, B ungleich A
+    R->>U: Ereignis APPROVED
+    A->>R: Ausführung innerhalb der Frist
+    R->>K: Tresoreintrag öffnen
+    R->>U: Ereignis EXECUTED ohne Klartext
+    R-->>A: Klartext genau einmal
+  end
 ```
 
 ## Open IAM Library-First — ARC-045 bis ARC-048
