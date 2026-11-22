@@ -6,7 +6,7 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e), [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [ADR-0002](0002-metadatengetriebenes-objektmodell.md), [ADR-0008](0008-generischer-framework-kern.md)
+**Bezug:** [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e), [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [ADR-0002](0002-code-first-objektmodell.md), [ADR-0008](0008-generischer-framework-kern.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht), [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context), [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix), [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen), [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)
 
@@ -40,7 +40,7 @@ Die Optionen A bis C und E ordnen mehrere Mandanten einer Installation zu, was d
 ## Konsequenzen
 
 - Positiv: Die Trennung ist eine Eigenschaft des Betriebs und mit dem Isolationsfall nachweisbar, ohne dass der Kern ein Mandantenkonzept braucht.
-- Positiv: Typdefinitionen, Snapshots und Regelpakete ([ADR-0002](0002-metadatengetriebenes-objektmodell.md)) gelten je Installation und bleiben global innerhalb dieser.
+- Positiv: Typdefinitionen, Snapshots und Regelpakete ([ADR-0002](0002-code-first-objektmodell.md)) gelten je Installation und bleiben global innerhalb dieser.
 - Negativ: Betrieb, Migration und Sicherung laufen je Installation; Shared Multi-Tenancy ist ausdrücklich nicht zugesagt ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)).
 - Negativ: Der Testaufbau von `E2E-010` braucht zwei Installationen mit eigener Persistenz.
 - Folgepflicht: Ein Host, der `tenantScope` setzt, konfiguriert den Mandanten der Installation; der Driving Adapter setzt den Wert aus dieser Konfiguration ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).

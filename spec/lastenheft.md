@@ -1,6 +1,6 @@
-# Lastenheft — Metadata-driven IAM/IGA
+# Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.20.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.21.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-22
 
@@ -8,7 +8,7 @@
 
 ## 1. Zweck und Geltungsbereich
 
-Ziel ist **Open IAM als primär einbettbares, quelloffenes IAM-/IGA-Library-Framework für Kotlin/Java-Anwendungen**, auf Basis eines wiederverwendbaren, deploymentunabhängigen Kotlin/JVM-Business-Logic-Frameworks (BLF), mit kundenseitig ausschließlich deklarativ anpassbarer Fachlogik mit frei definierbarem Objektmodell, Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen und Provisionierung. Abnahmegegenstand der IAM-Funktionen sind die im Glossar genannten IAM-Anwendungsfälle und der Lebenszyklus der Identität (LH-FA-32); Antrags-, Genehmigungs- und Rezertifizierungsprozesse sind bis zu einer Änderung des Lastenhefts kein Abnahmegegenstand (§5). Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, eine Embedded Runtime für modulare Monolithen, eine optionale Distributed Runtime für Microservices sowie IAM-spezifische Backend-Funktionen, Metadatenverwaltung, Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit und die Pseudonymisierung konfigurierter Attribute (LH-FA-33). Die Embedded Runtime (einbettbare Library im modularen Monolithen) ist Pflichtlieferung jedes Release; die Distributed Runtime (Kubernetes-Microservices) und jeder weitere Server-Adapter sind als Betriebsadapter (siehe Glossar) für den Host optional. Liefert ein Release ein Betriebsadapter-Artefakt aus, gelten für jedes ausgelieferte Betriebsadapter-Artefakt die Parität (LH-FA-11, LH-QA-10) und die Runtime-übergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21) als Release-Gate; ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter und werden als „nicht ausgeliefert“ ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Embedded-Nutzung**. Metadaten werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, bei Einsatz eines Betriebsadapters zusätzlich dessen Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System (siehe §5). Provisionierungsziele sind optional: Sie sind kein Pflicht-Provisionierungsziel des Hosts und kein Pflichtbestandteil der Lieferung; Einheit der Lieferung ist das einzelne Ziel, und ein Ziel wird nur nach der Lieferregel in LH-FA-05 ausgeliefert (Benennung in der Lieferumfang-Erklärung, Voraussetzung ist eine reproduzierbare Testumgebung). LH-FA-25 und LH-FA-28 bis LH-FA-31 gelten je für jedes ausgelieferte Ziel; ein Release ohne ein Ziel verletzt die Anforderung nicht, weist das Ziel aber als „nicht ausgeliefert“ aus. Grundmodell ist die Single-Tenant-Installation: Eine Installation gehört genau einem Mandanten, und Mandanten werden durch getrennte Installationen getrennt (LH-FA-23, LH-QA-07).
+Ziel ist **Open IAM als primär einbettbares, quelloffenes IAM-/IGA-Library-Framework für Kotlin/Java-Anwendungen**, auf Basis eines wiederverwendbaren, deploymentunabhängigen Kotlin/JVM-Business-Logic-Frameworks (BLF), mit kundenseitig ausschließlich deklarativ anpassbarer Fachlogik und einem vom Host im Code typisiert deklarierten Objektmodell, Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen und Provisionierung. Abnahmegegenstand der IAM-Funktionen sind die im Glossar genannten IAM-Anwendungsfälle und der Lebenszyklus der Identität (LH-FA-32); Antrags-, Genehmigungs- und Rezertifizierungsprozesse sind bis zu einer Änderung des Lastenhefts kein Abnahmegegenstand (§5). Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, eine Embedded Runtime für modulare Monolithen, eine optionale Distributed Runtime für Microservices sowie IAM-spezifische Backend-Funktionen, die Registrierung der typisierten Objekttypen mit Ableitung von Schema-Snapshot und Persistenzschema (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und Prozessdefinitionen, Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit und die Pseudonymisierung konfigurierter Attribute (LH-FA-33). Die Embedded Runtime (einbettbare Library im modularen Monolithen) ist Pflichtlieferung jedes Release; die Distributed Runtime (Kubernetes-Microservices) und jeder weitere Server-Adapter sind als Betriebsadapter (siehe Glossar) für den Host optional. Liefert ein Release ein Betriebsadapter-Artefakt aus, gelten für jedes ausgelieferte Betriebsadapter-Artefakt die Parität (LH-FA-11, LH-QA-10) und die Runtime-übergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21) als Release-Gate; ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter und werden als „nicht ausgeliefert“ ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Embedded-Nutzung**. Objekttypen und Felder deklariert der Host typisiert im Code, nicht zur Laufzeit (LH-FA-01); Regelpakete und Prozessdefinitionen werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, bei Einsatz eines Betriebsadapters zusätzlich dessen Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System (siehe §5). Provisionierungsziele sind optional: Sie sind kein Pflicht-Provisionierungsziel des Hosts und kein Pflichtbestandteil der Lieferung; Einheit der Lieferung ist das einzelne Ziel, und ein Ziel wird nur nach der Lieferregel in LH-FA-05 ausgeliefert (Benennung in der Lieferumfang-Erklärung, Voraussetzung ist eine reproduzierbare Testumgebung). LH-FA-25 und LH-FA-28 bis LH-FA-31 gelten je für jedes ausgelieferte Ziel; ein Release ohne ein Ziel verletzt die Anforderung nicht, weist das Ziel aber als „nicht ausgeliefert“ aus. Grundmodell ist die Single-Tenant-Installation: Eine Installation gehört genau einem Mandanten, und Mandanten werden durch getrennte Installationen getrennt (LH-FA-23, LH-QA-07).
 
 **Abnahmeverständnis:** Jedes funktionale Kriterium besitzt Happy Path, Boundary, Negative und expliziten Out-of-Scope. Die Szenarien sind Soll-Kriterien für die Abnahme, keine Behauptung bereits bestandener Tests. Die Zielwerte der Qualitätsanforderungen sind vereinbart und stehen in der jeweiligen Anforderung.
 
@@ -21,33 +21,68 @@ Derzeit sind keine Entscheidungen des Auftraggebers offen. Eine neue offene Ents
 | Stakeholder | Rolle | Erwartung |
 |---|---|---|
 | Plattformbetreiber | Betrieb und Sicherheit | Kontrollierbare Deployments, Wiederanlauf und Diagnose |
-| Kundenadministrator | Modellkonfiguration | Eigene Objekttypen und Regeln über die Metadaten-API ohne Anwendungsprogrammierung |
+| Kundenadministrator | Regelkonfiguration | Eigene Regeln, Berechnungen und Prozesse über die Metadaten-API ohne Anwendungsprogrammierung; die Objekttypen deklariert der Host |
 | IAM-Fachverantwortliche | Prozess- und Governance-Owner | Nachvollziehbare Identitäts- und Berechtigungsprozesse |
-| Entwickler/Integrator | Framework-Embedding, API- und Connector-Nutzer | In-Process-API, versionierte Verträge und stabile Erweiterungspunkte |
+| Entwickler/Integrator | Framework-Embedding, API- und Connector-Nutzer | Typisierte Deklaration von Objekttypen und Feldern im Code, In-Process-API, versionierte Verträge und stabile Erweiterungspunkte |
 | Auditor | Prüfung | Unveränderbar nachvollziehbare fachliche Ereignisse |
 | Datenschutzbeauftragter des Auftraggebers | Rechtliche Einordnung | Bestätigt vor der Abnahme die rechtliche Einordnung nach der Datenschutz-Grundverordnung einschließlich der Wirkung der Pseudonymisierung (LH-RB-12, LH-FA-33) |
 
 ## 3. Funktionale Anforderungen
 
-### LH-FA-01 — Dynamische Objektmodelle
+### LH-FA-01 — Typisiertes Objektmodell im Code
 
-**Beschreibung:** Kundenadministratoren definieren und pflegen über die Metadaten-API ohne Anwendungsdeployment typisierte Objekttypen, Pflichtfelder, Wertebereiche, Referenzen und Kardinalitäten als versionierte Metadaten.
+**Beschreibung:** Der Host (die Entwickler der Anwendung, die das Framework einbettet) deklariert Objekttypen, Felder,
+Referenzen und Kardinalitäten typisiert im Code (Kotlin; Java-Typen über Annotationen). Das Framework leitet daraus beim
+Start Validierung, Persistenz (LH-FA-34) und einen unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und
+Pflichtfeld ergeben sich aus dem Typ des Feldes (ein nicht nullbares Feld ist Pflicht); Wertebereich, Eindeutigkeit und
+Pseudonymisierung (LH-FA-33) sind optionale Ergänzungen am Feld. Ein neues Feld oder ein neuer Typ ist eine Codeänderung
+des Hosts und damit ein neues Release des Hosts; kein Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie.
+Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsregeln, berechnete Attribute und Prozesse
+über die Typen bleiben deklarativ und werden als Regelpakete geführt (LH-FA-03, LH-FA-12). Die registrierten Typen sind
+über die Metadaten-API lesbar (Introspection).
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Ein berechtigter Administrator und ein Schemaentwurf mit Text-, Zahlen- und Referenzattribut liegen vor. Wenn: der Entwurf validiert und veröffentlicht und anschließend eine gültige Instanz über die API angelegt wird. Dann: die Instanz wird gegen den veröffentlichten Snapshot validiert, mit Schema-Version gespeichert und ist wieder lesbar; kein Anwendungscode und kein Deployment wurden geändert.
-- **Boundary:** Gegeben: Ein optionales Attribut fehlt und eine erlaubte Referenz-Kardinalität wird exakt erreicht. Wenn: die Instanz angelegt wird. Dann: das fehlende optionale Attribut ist zulässig und die Grenzkardinalität wird akzeptiert.
-- **Boundary (Wertebereich):** Gegeben: Ein Zahlenattribut mit dem Wertebereich 1 bis 100. Wenn: Instanzen mit dem Wert 1 und mit dem Wert 100 angelegt werden. Dann: beide Grenzwerte werden akzeptiert.
-- **Negative:** Gegeben: Ein Pflichtattribut fehlt oder eine Referenz überschreitet die definierte Kardinalität. Wenn: die Instanz angelegt wird. Dann: die Anfrage wird mit einem strukturierten Validierungsfehler samt Attributpfad abgelehnt; es entsteht keine Instanz.
-- **Negative (Wertebereich):** Gegeben: Dasselbe Zahlenattribut mit dem Wertebereich 1 bis 100. Wenn: eine Instanz mit dem Wert 0 oder mit dem Wert 101 angelegt wird. Dann: die Anfrage wird mit einem strukturierten Validierungsfehler samt Attributpfad abgelehnt; es entsteht keine Instanz.
+- **Happy Path:** Gegeben: Ein Typmodul des Hosts deklariert einen Objekttyp mit Text-, Zahlen- und Referenzfeld. Wenn:
+  der Host den Typ registriert und anschließend eine gültige Instanz über die API anlegt. Dann: der Snapshot ist
+  abgeleitet und veröffentlicht, die Instanz wird gegen ihn validiert, mit Schema-Version gespeichert und ist wieder
+  lesbar; der Typ ist über die lesende Metadaten-API einsehbar; zur Laufzeit wurde kein Typ und kein Feld angelegt oder
+  geändert.
+- **Boundary:** Gegeben: Ein nullbares Feld fehlt und eine erlaubte Referenz-Kardinalität wird exakt erreicht. Wenn: die
+  Instanz angelegt wird. Dann: das fehlende nullbare Feld ist zulässig und die Grenzkardinalität wird akzeptiert.
+- **Boundary (Wertebereich):** Gegeben: Ein Zahlenfeld mit dem Wertebereich 1 bis 100. Wenn: Instanzen mit dem Wert 1
+  und mit dem Wert 100 angelegt werden. Dann: beide Grenzwerte werden akzeptiert.
+- **Boundary (Eindeutigkeit):** Gegeben: Ein Textfeld mit der Ergänzung „eindeutig“ und ein Objekt O1 mit dem Wert W.
+  Wenn: ein weiteres Objekt desselben Typs mit dem Wert W angelegt wird, und wenn danach O1 gelöscht und erneut ein
+  Objekt mit dem Wert W angelegt wird. Dann: wird das weitere Objekt mit einer eindeutigen Fehlerkennung abgelehnt und
+  es entsteht keine Instanz; nach dem Löschen von O1 gelingt das Anlegen.
+- **Negative:** Gegeben: Ein Pflichtfeld fehlt oder eine Referenz überschreitet die deklarierte Kardinalität. Wenn: die
+  Instanz angelegt wird. Dann: die Anfrage wird mit einem strukturierten Validierungsfehler samt Attributpfad abgelehnt;
+  es entsteht keine Instanz.
+- **Negative (Wertebereich):** Gegeben: Dasselbe Zahlenfeld mit dem Wertebereich 1 bis 100. Wenn: eine Instanz mit dem
+  Wert 0 oder mit dem Wert 101 angelegt wird. Dann: die Anfrage wird mit einem strukturierten Validierungsfehler samt
+  Attributpfad abgelehnt; es entsteht keine Instanz.
+- **Negative (Typdeklaration):** Gegeben: Eine Typdeklaration mit einem nicht unterstützten Datentyp, einer Referenz auf
+  einen nicht registrierten Typ oder einer Ergänzung, die für den Datentyp des Feldes nicht zulässig ist. Wenn: der Typ
+  registriert wird. Dann: wird die Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen; es entsteht
+  kein Snapshot, und der Host startet nicht mit diesem Typ (fail-closed).
+- **Negative (Logik im Typmodul):** Gegeben: Ein Typmodul enthält ausführbare Logik über Daten hinaus (etwa eine
+  Berechnung, einen Zugriff auf Datei, Netz oder Datenbank oder eine Abhängigkeit auf ein Adaptermodul). Wenn: die
+  Architekturprüfung läuft. Dann: schlägt der Build mit nachvollziehbarer Verletzung fehl.
+- **Negative (Typen zur Laufzeit):** Gegeben: Ein Principal mit allen Berechtigungen. Wenn: er über eine Schnittstelle
+  des Systems einen Objekttyp oder ein Feld anlegen, ändern oder entfernen will. Dann: gibt es keine solche Operation;
+  die Anfrage wird mit dem dokumentierten Fehler für eine unbekannte Operation abgewiesen, und der Snapshot bleibt
+  unverändert.
 
-**Out-of-Scope:** Automatische Generierung beliebiger kundeneigener UI-Komponenten.
+**Out-of-Scope:** Automatische Generierung beliebiger kundeneigener UI-Komponenten; die Definition, Änderung oder
+Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit (kein Schreiben von Typen über die
+Metadaten-API, kein Schema-Entwurf und keine Veröffentlichung durch Administratoren); Logik in Typdeklarationen.
 
 ---
 
 ### LH-FA-02 — Objekt- und Relationsverwaltung
 
-**Beschreibung:** Objekte und Relationen können versionskontrolliert angelegt, geändert und gelöscht werden; Schreibkonflikte verhindern stille Datenverluste. Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen auf es bestehen; jede Löschung wird auditiert. Objekt- und Relationszustand wird ausschließlich über die autoritative Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert definiert (LH-FA-33), tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt.
+**Beschreibung:** Objekte und Relationen können versionskontrolliert angelegt, geändert und gelöscht werden; Schreibkonflikte verhindern stille Datenverluste. Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen auf es bestehen; jede Löschung wird auditiert. Objekt- und Relationszustand wird ausschließlich über die autoritative Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert deklariert (LH-FA-33), tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt.
 
 **Akzeptanzkriterien:**
 
@@ -142,13 +177,34 @@ Derzeit sind keine Entscheidungen des Auftraggebers offen. Eine neue offene Ents
 
 ### LH-FA-07 — Schemaversionierung und Migration
 
-**Beschreibung:** Metadatenschemata sind unveränderlich versioniert; inkompatible Änderungen benötigen eine explizite geprüfte Migrationsstrategie.
+**Beschreibung:** Der aus den registrierten Typen abgeleitete Schema-Snapshot ist unveränderlich versioniert; seine
+Versionskennung folgt aus seinem Inhalt, gleiche Typen ergeben dieselbe Version. Beim Start vergleicht das Framework den
+abgeleiteten Snapshot mit dem zuletzt veröffentlichten: Eine kompatible Änderung (etwa ein neues nullbares Feld) ergibt
+eine neue Version; eine inkompatible Änderung (Änderung des Datentyps, neues Pflichtfeld, engerer Wertebereich,
+entferntes Feld) benötigt eine explizite geprüfte Migrationsstrategie, sonst wird die Registrierung abgewiesen und der
+Host startet nicht mit diesem Typ (fail-closed). Ein Stand, der älter ist als der zuletzt veröffentlichte, wird nicht
+veröffentlicht.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Ein veröffentlichter Snapshot v1 und bestehende Instanzen sind vorhanden. Wenn: eine kompatible Erweiterung als v2 veröffentlicht wird. Dann: v1 bleibt reproduzierbar referenzierbar und neue Instanzen können v2 verwenden.
-- **Boundary:** Gegeben: Ein bisher optionales Feld soll in v2 verpflichtend werden und Bestandsobjekte enthalten keinen Wert. Wenn: eine Kompatibilitätsprüfung ausgeführt wird. Dann: der Konflikt wird vor Aktivierung mit Anzahl und betroffenen Typen gemeldet; v1 bleibt gültig.
-- **Negative:** Gegeben: Eine inkompatible Schemaänderung wird ohne Migrationsplan veröffentlicht. Wenn: die Veröffentlichung versucht wird. Dann: sie wird abgewiesen und Bestandsdaten bleiben unverändert.
+- **Happy Path:** Gegeben: Ein veröffentlichter Snapshot v1 und bestehende Instanzen sind vorhanden. Wenn: ein neues
+  Release des Hosts mit einer kompatiblen Erweiterung (neues nullbares Feld) startet. Dann: v2 wird veröffentlicht, v1
+  bleibt reproduzierbar referenzierbar, die Bestandsinstanzen bleiben lesbar und neue Instanzen können v2 verwenden.
+- **Happy Path (unveränderte Typen):** Gegeben: Ein veröffentlichter Snapshot v1. Wenn: derselbe Host erneut startet.
+  Dann: es entsteht keine neue Version, und die Versionskennung ist unverändert.
+- **Boundary:** Gegeben: Ein bisher nullbares Feld ist im neuen Release nicht nullbar, und Bestandsobjekte enthalten
+  keinen Wert; es gibt keine Migrationsstrategie. Wenn: die Kompatibilitätsprüfung beim Start ausgeführt wird. Dann: der
+  Konflikt wird vor der Aktivierung mit Anzahl und betroffenen Typen gemeldet; v1 bleibt gültig, und der Host startet
+  nicht mit dem geänderten Typ.
+- **Boundary (Migrationsstrategie):** Gegeben: Dieselbe Änderung mit einer geprüften Migrationsstrategie, die einen
+  Vorgabewert für fehlende Werte setzt. Wenn: das Release startet. Dann: die Migration läuft mit nachvollziehbarem
+  Fortschritt; danach ist v2 aktiv, und kein Bestandsobjekt verletzt das Pflichtfeld.
+- **Negative:** Gegeben: Eine inkompatible Änderung ohne Migrationsstrategie. Wenn: der Typ registriert wird. Dann: die
+  Registrierung wird mit einer eindeutigen Fehlerkennung abgewiesen, der Start ist fail-closed und die Bestandsdaten
+  bleiben unverändert.
+- **Negative (älterer Stand):** Gegeben: Der aktive Snapshot ist v2. Wenn: ein Host mit den Typen von v1 startet. Dann:
+  wird v1 nicht erneut veröffentlicht, der Start wird mit einer eindeutigen Fehlerkennung abgewiesen und v2 bleibt
+  unverändert.
 
 **Out-of-Scope:** Automatische verlustfreie Migration beliebiger kundenspezifischer Daten.
 
@@ -174,7 +230,7 @@ Derzeit sind keine Entscheidungen des Auftraggebers offen. Eine neue offene Ents
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Eine unabhängige Kotlin/JVM-Beispielanwendung ohne IAM-spezifische Abhängigkeiten. Wenn: sie das Framework als Bibliothek einbindet, einen eigenen Objekttyp und ein deklaratives Regelpaket veröffentlicht und eine Regel über den In-Process-Port auswertet. Dann: erhält sie ein reproduzierbares Ergebnis, ohne Framework-Server, Kubernetes oder Remote-API-Aufruf; die Beispieldomäne enthält keine IAM-spezifischen Abhängigkeiten.
+- **Happy Path:** Gegeben: Eine unabhängige Kotlin/JVM-Beispielanwendung ohne IAM-spezifische Abhängigkeiten. Wenn: sie das Framework als Bibliothek einbindet, einen eigenen Objekttyp im Code deklariert und registriert, ein deklaratives Regelpaket veröffentlicht und eine Regel über den In-Process-Port auswertet. Dann: erhält sie ein reproduzierbares Ergebnis, ohne Framework-Server, Kubernetes oder Remote-API-Aufruf; die Beispieldomäne enthält keine IAM-spezifischen Abhängigkeiten.
 - **Boundary:** Gegeben: Eine Host-Anwendung nutzt ausschließlich den veröffentlichten Framework-API-Vertrag. Wenn: sie eine unterstützte kompatible Framework-Version einsetzt. Dann: laufen die dokumentierten Vertrags- und Konformitätstests unverändert; inkompatible Änderungen sind über eine neue Hauptversion ausgewiesen.
 - **Negative:** Gegeben: Ein Modul des Framework-Kerns importiert IAM-spezifische Klassen oder einen HTTP-, Kubernetes-, Datenbank- oder Messaging-Adapter. Wenn: die Architekturprüfung ausgeführt wird. Dann: schlägt der Build mit nachvollziehbarer Abhängigkeitsverletzung fehl.
 
@@ -198,13 +254,16 @@ Derzeit sind keine Entscheidungen des Auftraggebers offen. Eine neue offene Ents
 
 ### LH-FA-11 — Fachliche Parität zwischen Embedded Runtime und Betriebsadapter
 
-**Beschreibung:** Dieselben veröffentlichten Metadaten- und Regelpakete müssen ohne fachliche Anpassung in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter verwendbar sein. Die Auswertung verwendet dieselbe versionierte Engine und dieselbe fachliche Semantik. Infrastrukturabhängige Zustellungs- und Latenzunterschiede sind ausdrücklich zulässig. Die Anforderung gilt für jedes ausgelieferte Betriebsadapter-Artefakt (siehe Glossar); ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter ausdrücklich.
+**Beschreibung:** Dieselben Typmodule (mit demselben abgeleiteten Snapshot) und Regelpakete müssen ohne fachliche Anpassung in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter verwendbar sein. Die Auswertung verwendet dieselbe versionierte Engine und dieselbe fachliche Semantik. Infrastrukturabhängige Zustellungs- und Latenzunterschiede sind ausdrücklich zulässig. Die Anforderung gilt für jedes ausgelieferte Betriebsadapter-Artefakt (siehe Glossar); ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter ausdrücklich.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein fixierter Schema- und Regel-Snapshot sowie identische Anfangsdaten und eine Folge von Commands. Wenn: die Konformitätssuite dieselbe Folge in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter ausführt und alle asynchronen Aufträge abgeschlossen sind. Dann: stimmen die kanonisch normalisierten fachlichen Objektzustände, Berechnungsresultate und Entscheidungen überein.
 - **Boundary:** Gegeben: In einem Betriebsadapter werden Ereignisse wiederholt oder in unterschiedlicher zulässiger Reihenfolge zugestellt. Wenn: die Verarbeitung innerhalb des dokumentierten, versionierten Testzeitfensters abgeschlossen wird. Dann: stimmt nach vollständiger Verarbeitung das fachliche Endergebnis mit dem der Embedded Runtime überein; technische Event-IDs und Zeitstempel dürfen abweichen. Wird das Zeitfenster überschritten, gilt der Test als fehlgeschlagen, nicht als bestanden.
 - **Boundary (Release ohne Betriebsadapter-Artefakt):** Gegeben: Ein Release enthält kein Betriebsadapter-Artefakt. Wenn: die Konformitätssuite läuft. Dann: werden die Embedded-Läufe vollständig ausgeführt, die Läufe gegen einen Betriebsadapter im Ergebnisbericht als „nicht ausgeliefert“ ausgewiesen, weder als bestanden noch stillschweigend übersprungen.
+- **Boundary (Snapshot):** Gegeben: Dasselbe Typmodul wird in der Embedded Runtime und in jedem ausgelieferten
+  Betriebsadapter registriert. Wenn: der Snapshot abgeleitet wird. Dann: sind Inhalt und Versionskennung des Snapshots
+  identisch; eine Abweichung lässt die Konformitätssuite fehlschlagen.
 - **Negative:** Gegeben: Eine Regel liefert in der Embedded Runtime und in einem Betriebsadapter unterschiedliche fachliche Ergebnisse. Wenn: der gemeinsame Konformitätstest läuft. Dann: schlägt er mit Regelversion, Eingabedaten und einem fachlichen Ergebnis-Diff fehl; eine Veröffentlichung der betroffenen Runtime-Version wird blockiert.
 
 **Out-of-Scope:** Identische Transaktionsgrenzen, Antwortzeiten oder globale ACID-Garantien zwischen Monolith und verteilten Diensten; ob und wann ein Abbruch durch die Laufzeitgrenze der Regel-Engine erfolgt (LH-FA-15); er ist nicht Teil des Paritätsvergleichs.
@@ -545,7 +604,7 @@ Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 
 ### LH-FA-33 — Pseudonymisierung konfigurierbarer Attribute
 
-**Beschreibung:** Die veröffentlichte Metadatendefinition eines Attributs (LH-FA-01) legt fest, ob sein Wert pseudonymisiert wird; welche Attribute pseudonymisiert werden, entscheidet diese Definition, nicht Code. Pseudonymisiert heißt: Der Wert wird durch ein Pseudonym ersetzt, das ohne Zusatzwissen nicht auf den Klartext zurückführbar ist; das Zusatzwissen wird getrennt vom Objektzustand gehalten und gegen unbefugten Zugriff geschützt (Glossar: Pseudonymisierung, Pseudonym, Zusatzwissen). Die Definition wählt je Attribut eine von zwei Arten: *stabil* (derselbe Klartext ergibt dasselbe Pseudonym; der Klartext ist aus dem Pseudonym nicht zurückführbar, ein bekannter Kandidatenwert lässt sich aber mit dem Zusatzwissen bestätigen) oder *rückführbar* (der Klartext ist nur mit dem Zusatzwissen und nur nach den Regeln dieser Anforderung zurückführbar). Pseudonymisierbar sind Attribute vom Datentyp Text; berechnete Attribute sind es nicht.
+**Beschreibung:** Die Deklaration eines Attributs am Typ (LH-FA-01) legt fest, ob sein Wert pseudonymisiert wird; welche Attribute pseudonymisiert werden, entscheidet diese Deklaration im Code des Hosts, nicht eine Eingabe zur Laufzeit. Pseudonymisiert heißt: Der Wert wird durch ein Pseudonym ersetzt, das ohne Zusatzwissen nicht auf den Klartext zurückführbar ist; das Zusatzwissen wird getrennt vom Objektzustand gehalten und gegen unbefugten Zugriff geschützt (Glossar: Pseudonymisierung, Pseudonym, Zusatzwissen). Die Deklaration wählt je Attribut eine von zwei Arten: *stabil* (derselbe Klartext ergibt dasselbe Pseudonym; der Klartext ist aus dem Pseudonym nicht zurückführbar, ein bekannter Kandidatenwert lässt sich aber mit dem Zusatzwissen bestätigen) oder *rückführbar* (der Klartext ist nur mit dem Zusatzwissen und nur nach den Regeln dieser Anforderung zurückführbar). Pseudonymisierbar sind Attribute vom Datentyp Text; berechnete Attribute sind es nicht.
 
 **Wirkungsbereich:** Ein pseudonymisiertes Attribut erscheint als Klartext weder im Objektzustand und in der Versionshistorie noch in Ereignissen, Aufträgen, Exporten, Replays und Testdaten. Audit-Ereignisse, Logs, Telemetrie, Entscheidungsnachweise und Fehlermeldungen tragen ohnehin keine Attributwerte (LH-FA-06, LH-QA-03, LH-RB-12) und tragen auch kein Pseudonym. Der Klartext existiert nur im Speicher der Operation, die ihn entgegennimmt oder nach einer Rückführung verwendet, und, bei einem rückführbaren Attribut, im getrennt gehaltenen Zusatzwissen. Ein Lesezugriff liefert das Pseudonym; den Klartext liefert nur die Rückführung.
 
@@ -553,18 +612,18 @@ Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 
 **Rückführung:** Den Klartext eines rückführbaren Attributs erhält nur ein ausdrücklich berechtigter Principal oder der Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt (LH-FA-05); jede Rückführung ist ein Audit-Ereignis ohne Klartext (LH-FA-06). Eine Rückführung auf Anforderung eines Principals verlangt die Freigabe durch einen anderen Principal (Vier-Augen-Regel); die Freigabe ist befristet und genau einmal verwendbar. Ein stabiles Pseudonym ist nicht rückführbar.
 
-**Zusatzwissen, Löschen und Änderungen:** Das Zusatzwissen (insbesondere die Schlüssel) stellt der Host bereit und verantwortet Verwahrung, Wechsel und Vernichtung; ist es nicht verfügbar, scheitert die Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird. Das Löschen eines Objekts (LH-FA-02) entfernt sein Pseudonym und das nur zu ihm gehörende Zusatzwissen zur Rückführung; die Vernichtung eines Schlüssels macht die mit ihm gebildeten Pseudonyme unumkehrbar. Ob diese Wirkung eine Anonymisierung im Sinn des Datenschutzrechts ist, ordnet der Datenschutzbeauftragte des Auftraggebers ein (LH-RB-12). Die Pseudonymisierung eines bestehenden Attributs ist eine versionierte, freigegebene Änderung der Definition mit Migrationsauftrag und nachvollziehbarem Fortschritt; ein stilles Umschalten gibt es nicht. Bei einem rückführbaren Attribut stellt ein Migrationsauftrag das Zusatzwissen auf einen neuen Schlüssel um; bei einem stabilen Attribut gilt ein neuer Schlüssel für neue Pseudonyme, und die bestehenden bleiben unter ihrem Schlüssel gültig und abfragbar, solange der Host ihn bereithält (ein stabiles Pseudonym lässt sich ohne den Klartext nicht in einen neuen Schlüssel überführen).
+**Zusatzwissen, Löschen und Änderungen:** Das Zusatzwissen (insbesondere die Schlüssel) stellt der Host bereit und verantwortet Verwahrung, Wechsel und Vernichtung; ist es nicht verfügbar, scheitert die Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird. Das Löschen eines Objekts (LH-FA-02) entfernt sein Pseudonym und das nur zu ihm gehörende Zusatzwissen zur Rückführung; die Vernichtung eines Schlüssels macht die mit ihm gebildeten Pseudonyme unumkehrbar. Ob diese Wirkung eine Anonymisierung im Sinn des Datenschutzrechts ist, ordnet der Datenschutzbeauftragte des Auftraggebers ein (LH-RB-12). Die Pseudonymisierung eines bestehenden Attributs ist eine Änderung der Deklaration in einem neuen Release des Hosts; als inkompatible Änderung (LH-FA-07) verlangt sie eine Migrationsstrategie und die Freigabe durch einen zweiten Principal und läuft als Migrationsauftrag mit nachvollziehbarem Fortschritt; ein stilles Umschalten gibt es nicht. Bei einem rückführbaren Attribut stellt ein Migrationsauftrag das Zusatzwissen auf einen neuen Schlüssel um; bei einem stabilen Attribut gilt ein neuer Schlüssel für neue Pseudonyme, und die bestehenden bleiben unter ihrem Schlüssel gültig und abfragbar, solange der Host ihn bereithält (ein stabiles Pseudonym lässt sich ohne den Klartext nicht in einen neuen Schlüssel überführen).
 
 **Akzeptanzkriterien:**
 
-- **Happy Path (stabil):** Gegeben: Ein Objekttyp mit einem Textattribut, dessen veröffentlichte Definition es als stabil pseudonymisiert ausweist, und zwei Objekte O1 und O2 mit demselben synthetischen Klartext in diesem Attribut. Wenn: ein berechtigter Client O1 und O2 anlegt und O1 liest. Dann: tragen Objektzustand, Versionshistorie, Ereignisse und Aufträge nur das Pseudonym; O1 und O2 tragen dasselbe Pseudonym; die Antwort auf das Lesen enthält das Pseudonym, nicht den Klartext; ein Payload-Scanner mit dem synthetischen Klartext findet ihn in Objektspeicher, Versionshistorie, Ereignissen, Aufträgen, Exporten, Audit-Ereignissen, Logs, Telemetrie und Fehlermeldungen nicht; kein Anwendungscode und kein Deployment wurde geändert.
+- **Happy Path (stabil):** Gegeben: Ein Objekttyp mit einem Textattribut, dessen Deklaration es als stabil pseudonymisiert ausweist, und zwei Objekte O1 und O2 mit demselben synthetischen Klartext in diesem Attribut. Wenn: ein berechtigter Client O1 und O2 anlegt und O1 liest. Dann: tragen Objektzustand, Versionshistorie, Ereignisse und Aufträge nur das Pseudonym; O1 und O2 tragen dasselbe Pseudonym; die Antwort auf das Lesen enthält das Pseudonym, nicht den Klartext; ein Payload-Scanner mit dem synthetischen Klartext findet ihn in Objektspeicher, Versionshistorie, Ereignissen, Aufträgen, Exporten, Audit-Ereignissen, Logs, Telemetrie und Fehlermeldungen nicht.
 - **Happy Path (Gleichheitsabfrage):** Gegeben: O1 und O2 wie zuvor und ein weiteres Objekt O3 mit anderem Klartext. Wenn: eine Abfrage auf Gleichheit mit dem Klartext von O1 ausgeführt wird. Dann: findet sie O1 und O2 und nicht O3, und die Abfrage legt den Klartext nicht offen.
 - **Happy Path (rückführbar, Provisionierung):** Gegeben: Ein rückführbar pseudonymisiertes Attribut (etwa der Anmeldename), die Abbildung eines ausgelieferten Ziels nennt es, und ein Auftrag legt ein Konto im Ziel an. Wenn: der Auftrag ausgeführt wird. Dann: erhält das Zielsystem den Klartext und der Auftrag endet erfolgreich; Auftrag, Audit-Ereignisse, Logs und Telemetrie tragen den Klartext nicht; die Rückführung ist als Audit-Ereignis mit Zweck und Attributkennung, ohne Klartext, erfasst.
 - **Happy Path (Rückführung auf Anforderung):** Gegeben: Principal A mit der Berechtigung zur Anforderung, Principal B als anderer Principal mit der Berechtigung zur Freigabe und ein rückführbar pseudonymisiertes Attribut eines Objekts. Wenn: A die Rückführung anfordert, B sie freigibt und A sie innerhalb der Frist ausführt. Dann: erhält A den Klartext genau einmal; Anforderung, Freigabe und Ausführung sind als Audit-Ereignisse ohne Klartext erfasst.
 - **Boundary (Validierung vor Pseudonymisierung):** Gegeben: Ein pseudonymisiertes Textattribut mit dem Wertebereich 1 bis 64 Zeichen. Wenn: Instanzen mit 1, 64, 0 und 65 Zeichen angelegt werden. Dann: werden die Grenzwerte 1 und 64 akzeptiert, 0 und 65 mit einem strukturierten Validierungsfehler samt Attributpfad abgelehnt; die Fehlermeldung enthält den Klartext nicht, und es entsteht weder eine Instanz noch ein Eintrag des Zusatzwissens.
 - **Boundary (Regeln):** Gegeben: Zwei Regelpakete, das erste prüft auf ein pseudonymisiertes Attribut nur Existenz und die Gleichheit zweier Werte desselben Attributs, das zweite verwendet es in einem Teiltext- oder Verkettungsausdruck. Wenn: beide veröffentlicht werden sollen. Dann: wird das erste veröffentlicht und liefert ein reproduzierbares Ergebnis; das zweite wird mit einer eindeutigen Fehlerkennung abgewiesen, und der zuletzt gültige Snapshot bleibt aktiv.
 - **Boundary (Abfragearten):** Gegeben: Ein pseudonymisiertes Attribut. Wenn: eine Bereichs-, Teiltext-, Muster- oder sortierte Abfrage auf diesem Attribut verlangt wird. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen; die Gleichheitsabfrage bleibt zulässig.
-- **Boundary (Pseudonymisierung eines bestehenden Attributs):** Gegeben: Ein Attribut mit Bestandsdaten im Klartext, dessen Definition auf pseudonymisiert umgestellt werden soll. Wenn: die geänderte Definition ohne Migrationsstrategie bzw. ohne Freigabe durch einen zweiten Principal veröffentlicht werden soll, und wenn sie mit Migrationsstrategie und Freigabe veröffentlicht wird. Dann: wird sie im ersten Fall abgewiesen und der Bestand bleibt unverändert; im zweiten Fall pseudonymisiert der Auftrag Objektzustand und Versionshistorie mit nachvollziehbarem Fortschritt, und nach seinem Abschluss trägt kein Objekt und keine Version den Klartext mehr.
+- **Boundary (Pseudonymisierung eines bestehenden Attributs):** Gegeben: Ein Attribut mit Bestandsdaten im Klartext, dessen Deklaration in einem neuen Release des Hosts auf pseudonymisiert umgestellt ist. Wenn: der geänderte Typ ohne Migrationsstrategie bzw. ohne Freigabe durch einen zweiten Principal registriert wird, und wenn er mit Migrationsstrategie und Freigabe registriert wird. Dann: wird sie im ersten Fall abgewiesen und der Bestand bleibt unverändert; im zweiten Fall pseudonymisiert der Auftrag Objektzustand und Versionshistorie mit nachvollziehbarem Fortschritt, und nach seinem Abschluss trägt kein Objekt und keine Version den Klartext mehr.
 - **Boundary (Wechsel des Schlüssels, stabil):** Gegeben: Objekte mit stabil pseudonymisiertem Attribut, und der Host führt einen neuen Schlüssel ein. Wenn: ein weiteres Objekt mit demselben Klartext angelegt und die Gleichheitsabfrage ausgeführt wird. Dann: trägt das neue Objekt das Pseudonym des neuen Schlüssels, die vorhandenen behalten ihres, und die Gleichheitsabfrage findet alle Objekte mit dem Klartext; nach der Vernichtung des alten Schlüssels sind dessen Pseudonyme nicht mehr bestätigbar und die Abfrage findet sie nicht mehr.
 - **Boundary (Wechsel des Schlüssels, rückführbar):** Gegeben: Objekte mit rückführbar pseudonymisiertem Attribut, und der Host führt einen neuen Schlüssel ein. Wenn: der Migrationsauftrag läuft und wenn er abgeschlossen ist. Dann: bleibt der Objektzustand unverändert, und Rückführung und Gleichheitsabfrage liefern vor, während und nach dem Auftrag dieselben Ergebnisse; nach dem Abschluss kann der Host den alten Schlüssel vernichten, ohne dass eine Rückführung scheitert; der Fortschritt ist nachvollziehbar.
 - **Boundary (Löschen und Vernichten):** Gegeben: Objekt O mit einem rückführbar pseudonymisierten Attribut und ein Objekt P mit einem stabil pseudonymisierten Attribut. Wenn: O gelöscht wird und der Host den Schlüssel von P vernichtet. Dann: sind Pseudonym und zugehöriges Zusatzwissen von O entfernt, und ein Payload-Scanner findet O nicht mehr; das Pseudonym von P ist nicht mehr bestätigbar, auch nicht mit einem bekannten Kandidatenwert; die Prüfung der Manipulationserkennung (LH-QA-13) besteht danach ohne Befund.
@@ -574,11 +633,58 @@ Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 - **Negative (Vier-Augen-Regel):** Gegeben: Eine angeforderte Rückführung. Wenn: der Anfordernde selbst freigibt, die Freigabe abgelaufen ist oder eine bereits verwendete Freigabe erneut verwendet wird. Dann: wird die Rückführung jeweils abgelehnt und liefert keinen Klartext; die Ablehnung ist als Audit-Ereignis erfasst.
 - **Negative (stabiles Pseudonym):** Gegeben: Ein stabil pseudonymisiertes Attribut. Wenn: seine Rückführung angefordert wird. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen, weil das Pseudonym nicht rückführbar ist.
 - **Negative (Abbildung):** Gegeben: Ein Auftrag verlangt den Klartext eines rückführbaren Attributs, das die Abbildung des Ziels nicht nennt. Wenn: der Auftrag ausgeführt wird. Dann: endet er vor dem Zielaufruf im dauerhaften Fehlerstatus ohne Wirkung im Zielsystem, und es wird kein Klartext übergeben.
-- **Negative (Änderung der Definition):** Gegeben: Die Definition eines pseudonymisierten Attributs soll auf Klartext zurückgestellt oder von stabil auf rückführbar umgestellt werden. Wenn: die Änderung veröffentlicht werden soll. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen; die bisherige Definition bleibt aktiv und der Bestand unverändert.
-- **Negative (Datentyp):** Gegeben: Eine Definition, die ein Attribut eines anderen Datentyps als Text oder ein berechnetes Attribut als pseudonymisiert ausweist. Wenn: sie veröffentlicht werden soll. Dann: wird sie mit einem strukturierten Validierungsfehler samt Attributpfad abgewiesen.
+- **Negative (Änderung der Definition):** Gegeben: Die Deklaration eines pseudonymisierten Attributs ist in einem neuen Release des Hosts auf Klartext zurückgestellt oder von stabil auf rückführbar umgestellt. Wenn: der Typ registriert wird. Dann: wird die Registrierung mit einer eindeutigen Fehlerkennung abgewiesen, der Host startet nicht mit diesem Typ; die bisherige Deklaration bleibt wirksam und der Bestand unverändert.
+- **Negative (Datentyp):** Gegeben: Eine Typdeklaration, die ein Feld eines anderen Datentyps als Text oder ein berechnetes Attribut als pseudonymisiert ausweist. Wenn: der Typ registriert wird. Dann: wird die Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen, und es entsteht kein Snapshot.
 - **Negative (Offenlegung):** Gegeben: Objekte mit pseudonymisierten Attributen und synthetischen Personendaten, auch aus abgelehnten und fehlgeschlagenen Operationen. Wenn: Zielsysteme, Logs, Telemetrie, Fehlermeldungen, Exporte und Audit-Ereignisse geprüft werden. Dann: enthalten sie den Klartext nicht.
 
 **Out-of-Scope:** Eine Anonymität, die auch gegen Dritte mit eigenen Zusatzinformationen oder gegen die Kombination mehrerer Merkmale besteht (die Einordnung nimmt der Datenschutzbeauftragte vor, LH-RB-12); Attribute anderer Datentypen als Text; die Pseudonymisierung von Kennungen (Objekt-, Principal- und Auftragskennungen); die Zurücknahme einer Pseudonymisierung (Rückstellung eines Attributs auf Klartext); Teiltext-, Bereichs- und Mustersuche auf pseudonymisierten Attributen; formaterhaltende oder sprechende Pseudonyme; das Entfernen von Personendaten aus Sicherungskopien selbst und aus bereits zugestellten Ereignissen (LH-FA-02); die Pseudonymisierung von Daten im Zielsystem; die Verwahrung, Erzeugung und der Betrieb der Schlüssel (Verantwortung des Hosts); eine Benutzeroberfläche für Anforderung und Freigabe der Rückführung.
+
+---
+
+### LH-FA-34 — Persistenzschema aus den Typen
+
+**Beschreibung:** Das physische Schema des mitgelieferten Persistenzadapters für relationale Datenbanken wird aus den
+registrierten Typen abgeleitet (Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld) und über ein
+versioniertes, wiederholbares Migrationsverfahren eingespielt. Das Schema trägt die Version des Snapshots; beim Start
+prüft der Adapter, dass die Version des Datenbankschemas der des aktiven Snapshots entspricht, und startet bei
+Abweichung nicht (fail-closed), ohne die Datenbank zu ändern. Das System ändert das Schema nie ohne einen ausdrücklichen
+Migrationsauftrag des Betreibers; destruktive Änderungen (Entfernen von Spalten oder Tabellen, die Daten tragen) sind
+ohne ausdrückliche Freigabe nicht ausführbar. Ein Host mit eigener Persistenz erfüllt dieselben Port-Verträge (LH-FA-21)
+und erhält das aus den Typen ableitbare Schema als Artefakt; die Verwendung ist Hilfe, kein Zwang.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine leere Datenbank und registrierte Typen. Wenn: der Betreiber das Migrationsverfahren
+  ausführt und der Host startet. Dann: entspricht das Schema der Version des Snapshots, Instanzen sind speicherbar und
+  lesbar, und Eindeutigkeit und Index aus den Ergänzungen am Feld sind in der Datenbank wirksam (ein Verstoß wird auch
+  von der Datenbank abgewiesen).
+- **Happy Path (Folgeversion):** Gegeben: Eine Datenbank in Version v1 mit Bestand und ein kompatibler Snapshot v2.
+  Wenn: das Migrationsverfahren ausgeführt wird. Dann: bleibt der Bestand unverändert lesbar und das Schema ist in
+  Version v2; eine Wiederholung des Verfahrens ändert nichts.
+- **Boundary (Prüfung beim Start):** Gegeben: Das Datenbankschema ist in Version v1, der aktive Snapshot in Version v2
+  (oder umgekehrt). Wenn: der Host startet. Dann: wird der Start mit einer eindeutigen Fehlerkennung abgewiesen; die
+  Datenbank bleibt unverändert.
+- **Boundary (Plan):** Gegeben: Ein Migrationsauftrag. Wenn: er als Plan angefordert wird. Dann: nennt der Plan die
+  Änderungen, ihr Risiko und ihre Umkehrbarkeit, ohne die Datenbank zu ändern; er ist als Nachweis archivierbar und an
+  die Snapshot-Version gebunden.
+- **Boundary (Rücknahme):** Gegeben: Eine ausgeführte, umkehrbare Migration. Wenn: sie zurückgenommen wird. Dann: ist
+  das Schema wieder in der Vorversion; eine nicht umkehrbare Operation meldet der Plan vorab, und eine Rücknahme gegen
+  ein abgewichenes Schema wird abgewiesen.
+- **Boundary (pseudonymisiertes Feld):** Gegeben: Ein pseudonymisiertes Textfeld (LH-FA-33). Wenn: das Schema abgeleitet
+  wird. Dann: nimmt die Spalte nur das Pseudonym auf, die Gleichheitsabfrage nutzt einen Index auf dem Pseudonym, und
+  für Bereichs-, Teiltext-, Muster- und sortierte Abfragen auf diesem Feld wird kein Index angelegt.
+- **Boundary (eigene Persistenz):** Gegeben: Ein Host mit eigener Persistenz. Wenn: die Port-Contract-Tests laufen.
+  Dann: bestehen sie unverändert, und das aus den Typen ableitbare Schema liegt als Artefakt vor.
+- **Negative (destruktive Änderung):** Gegeben: Ein Snapshot entfernt ein Feld oder einen Typ, zu dem Daten vorliegen.
+  Wenn: das Migrationsverfahren ohne ausdrückliche Freigabe ausgeführt wird. Dann: wird es abgewiesen, und die Daten
+  bleiben unverändert.
+- **Negative (Abweichung):** Gegeben: Das Datenbankschema wurde außerhalb des Verfahrens verändert. Wenn: das
+  Migrationsverfahren oder die Prüfung des Betreibers auf Abweichung ausgeführt wird. Dann: wird die Abweichung gemeldet
+  und der Vorgang abgewiesen; das Schema wird nicht stillschweigend überschrieben.
+
+**Out-of-Scope:** Die Übertragung von Daten zwischen Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung
+der Typen folgen; Tabellen der Host-Anwendung außerhalb der Tabellen des Frameworks; die automatische Ausführung
+destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsverfahren.
 
 ---
 
@@ -749,6 +855,22 @@ Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 - **Anforderung:** Die Pseudonymisierung (LH-FA-33) ist je ausgelieferter Runtime reproduzierbar nachgewiesen: gegen eine Beispieldomäne ohne IAM-Bezug und, für die Rückführung durch einen Provisionierungsauftrag, gegen das Fake-Zielsystem mit Effektjournal; Zusatzwissen und Uhr sind im Test steuerbar. Pflichtfälle sind stabile und rückführbare Pseudonymisierung, Validierung vor der Pseudonymisierung, Gleichheitsabfrage und die Grenzen der Abfragearten, die Grenzen der Regeln, Rückführung auf Anforderung (berechtigt, unberechtigt, Vier-Augen-Regel, Frist, Einmalverwendung), Rückführung durch einen Auftrag (mit und ohne Nennung in der Abbildung), Löschen eines Objekts und Vernichtung eines Schlüssels, Wechsel des Schlüssels, Pseudonymisierung eines bestehenden Attributs, Ausfall des Zusatzwissens und Restore. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Stabile Pseudonyme sind je Schlüssel in jeder Runtime gleich; bei rückführbaren Pseudonymen stimmen die Runtimes in der Gleichheitsstruktur der Werte überein (gleicher Klartext, gleiches Pseudonym).
 - **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions je Pflichtfall und je ausgelieferter Runtime einschließlich der Kriterien aus LH-FA-33: Der Klartext steht nach der Operation in keinem Objektzustand, keiner Version, keinem Ereignis, keinem Auftrag und keinem Export, und die Rückführung ist nur berechtigt möglich und je Ausführung als Audit-Ereignis ohne Klartext erfasst; Payload-Scanner nach LH-RB-12 mit synthetischen Personendaten über Zielsysteme, Logs, Telemetrie, Fehlermeldungen, Audit-Ereignisse und die Ablage des Zusatzwissens (dort nur verschlüsselt, ohne Klartext-Treffer); Vergleich der Pseudonyme und der Gleichheitsstruktur zwischen den Runtimes; Gegenproben: eine unberechtigte oder abgelaufene Rückführung liefert keinen Klartext, und ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
+### LH-QA-34 — Reproduzierbare Schema-Ableitung und Migration
+
+- **Anforderung:** Die Ableitung des Schema-Snapshots und des Persistenzschemas aus den registrierten Typen (LH-FA-01,
+  LH-FA-07, LH-FA-34) ist deterministisch und je ausgelieferter Runtime reproduzierbar nachgewiesen: Dasselbe Typmodul
+  ergibt in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter denselben Snapshot und dieselbe
+  Versionskennung (LH-FA-11) und dasselbe Persistenzschema. Das Migrationsverfahren ist gegen eine reale Testdatenbank
+  nachgewiesen: aus der leeren Datenbank, von der Vorversion mit Bestand, in der Wiederholung, in der Rücknahme, bei
+  Abweichung des Schemas und bei Abweichung der Version beim Start. Ein fehlender oder nicht ausführbarer Test bzw.
+  Runner blockiert das Gate und gilt nie als bestanden.
+- **Messmethode:** Zweimalige Ableitung desselben Typmoduls mit Vergleich von Snapshot und Schema (byte-gleich);
+  Vergleich der Versionskennung zwischen den Runtimes; Migration je Version aus der leeren Datenbank und von der
+  Vorversion mit einem Bestand synthetischer Objekte, anschließender Vergleich des Datenbankschemas mit dem erwarteten
+  und Lesen des Bestands; Wiederholung (keine Änderung) und Rücknahme (Vorversion); Negativfälle nach LH-FA-07 und
+  LH-FA-34 (inkompatible Änderung ohne Strategie, älterer Stand, destruktive Änderung, Abweichung, Versionsabweichung
+  beim Start) mit unveränderter Datenbank; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
+
 ### LH-RB-01 — Plattform: Kotlin, JVM und Betriebsmodelle
 
 - **Art:** technisch
@@ -837,6 +959,8 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 
 - Keine Funktionsparität zu One Identity Manager.
 - Keine Ausführung kundeneigener Skripte, Plugins oder beliebiger SQL-Abfragen.
+- Keine Definition, Änderung oder Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit: Typen
+  deklariert der Host im Code (LH-FA-01); die Metadaten-API schreibt keine Typen und liest sie nur.
 - Keine Abnahme von Antrags-, Genehmigungs- und Rezertifizierungsprozessen; Abnahmegegenstand der IAM-Funktionen sind die IAM-Anwendungsfälle des Glossars und der Lebenszyklus der Identität (LH-FA-32).
 - Keine Verpflichtung zu einer bestimmten UI oder zu allen denkbaren Connectoren; ausgeliefert wird ein Ziel nur nach der Regel in LH-FA-05.
 - Keine Pflicht zur Nutzung von Kubernetes, Kafka oder Temporal im Monolithen.
@@ -847,12 +971,14 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 
 | Begriff | Bedeutung im Lastenheft |
 |---|---|
-| Objekttyp (Object Type) | Versionierte, deklarative Definition eines Objekttyps |
-| Objektinstanz (Object Instance) | Persistierte Instanz eines veröffentlichten Objekttyps; in den Kriterien kurz „Instanz“ |
+| Objekttyp (Object Type) | Vom Host im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
+| Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
 | BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
-| Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, bei Einsatz eines Betriebsadapters zusätzlich dessen Schnittstelle), über die Objekttypen, Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden |
+| Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, bei Einsatz eines Betriebsadapters zusätzlich dessen Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
 | Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln |
-| Snapshot | Unveränderlicher, veröffentlichter Stand der Schema- und Regelmetadaten, auf den sich eine Auswertung festlegt |
+| Snapshot | Unveränderlicher, veröffentlichter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; die Versionskennung des Schemas folgt aus seinem Inhalt |
+| Typmodul | Vom Host bereitgestelltes Modul, das ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik (LH-FA-01) |
+| Registrierung | Beim Start des Hosts: Ableitung des Snapshots aus den Typmodulen, Kompatibilitätsprüfung gegen den zuletzt veröffentlichten Stand und Veröffentlichung (LH-FA-01, LH-FA-07) |
 | Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
 | Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
@@ -889,7 +1015,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten (Kennung des Objekts und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12) |
 | Pseudonymisierung | Verarbeitung eines Attributwerts so, dass er ohne Zusatzwissen nicht mehr dem Klartext (und damit der Person) zugeordnet werden kann, sofern das Zusatzwissen gesondert gehalten und technisch gesichert wird (LH-FA-33; Begriff nach Art. 4 Nr. 5 der Datenschutz-Grundverordnung, LH-RB-14); sie ist weder Verschlüsselung der Datenhaltung noch Löschung |
 | Pseudonym | Wert, der anstelle des Klartexts eines pseudonymisierten Attributs gespeichert und weitergegeben wird; stabil (derselbe Klartext ergibt dasselbe Pseudonym, nicht rückführbar) oder rückführbar (LH-FA-33) |
-| Pseudonymisiertes Attribut | Textattribut, dessen veröffentlichte Definition eine stabile oder rückführbare Pseudonymisierung vorsieht (LH-FA-33) |
+| Pseudonymisiertes Attribut | Textfeld, dessen Deklaration am Typ eine stabile oder rückführbare Pseudonymisierung vorsieht (LH-FA-33) |
 | Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; der Host hält sie getrennt vom Objektzustand (LH-FA-33) |
 | Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert, auf Anforderung eines Principals mit Freigabe durch einen anderen Principal (LH-FA-33) |
 | Dauerhafter Fehlerstatus | Zustand eines Provisionierungsauftrags nach einem dauerhaften Fehler; er wird wie die Quarantäne nicht automatisch weiterverarbeitet (LH-FA-05) |
@@ -951,3 +1077,4 @@ Da der Dokumentstatus **Draft** ist, handelt es sich um eine überarbeitete Entw
 | 0.18.5 | 2026-11-22 | Korrekturrunde: Lieferregel präzisiert (Lieferumfang-Erklärung als Eingabe des Release-Nachweises, Voraussetzung ist eine reproduzierbare Testumgebung, Release-Gate und Release-Nachweis im Glossar), Gegenstand je Ziel mit Anlegen, Ändern, Aktivieren und Deaktivieren, Löschen, Zuordnen und Entziehen festgelegt, Rechtegrenze, Abbildung, Positivliste, Geltungsbereich, Erstübernahme und technische Identität bestimmt, Endstatus und Auslöser der Quarantäne vereinheitlicht (LH-FA-05, LH-FA-25, LH-FA-28 bis LH-FA-31, LH-QA-24, LH-QA-27 bis LH-QA-30); Keycloak-Wiedereintritt, Leaver-Zugriffsaussage und Rechte der technischen Identität prüfbar gefasst (LH-FA-25); Audit: Absicherung, Prüfung und Restore bestimmt, Fristen mit Kriterien, Restore als dokumentiertes Ereignis mit ausgewiesener Lücke (LH-FA-06, LH-QA-08, LH-QA-13); Löschumfang und Löschen nach Restore (LH-FA-02, LH-RB-12); Grenzen der Regel-Engine einheitlich formuliert (LH-FA-11, LH-FA-15, LH-QA-14); Messmethoden von LH-QA-05, LH-QA-06, LH-QA-08, LH-QA-12, LH-QA-18, LH-QA-26 und LH-QA-29 geschärft, Positivlauf der Workload-Identität (LH-RB-10), Nachweis je ausgeliefertem Verzeichnis (LH-RB-09); Verweise in LH-FA-16 und LH-FA-18 korrigiert, Abnahmegegenstand in §1 eingegrenzt; nachgetragen zu 0.18.3: Verweise und Schärfungen in LH-FA-16 bis LH-FA-20, Versionsspanne in LH-QA-26, Achsen in LH-RB-01 und Out-of-Scope in LH-FA-11 | — |
 | 0.19.0 | 2026-11-22 | Lebenszyklus der Identität mit Zuständen, codierten Gründen der Deaktivierung (Austritt, Beurlaubung, Sicherheitssperre), Wirkung je Grund auf die Konten der ausgelieferten Ziele, Löschfrist, zeitgesteuerten Übergängen, Vier-Augen-Regel beim Aufheben der Sicherheitssperre und Datenschutz des Grundes (LH-FA-32, LH-QA-32, LH-RB-12); Abnahmegegenstand (§1, §5), Glossar, LH-FA-05, LH-FA-25, LH-FA-28 bis LH-FA-31 und Messmethoden von LH-QA-24 und LH-QA-27 bis LH-QA-30 angeglichen | — |
 | 0.20.0 | 2026-11-22 | Pseudonymisierung konfigurierbarer Attribute: Art (stabil oder rückführbar) und Wirkungsbereich in der Metadatendefinition, Reihenfolge von Validierung und Pseudonymisierung, Grenzen für Regeln und Abfragen, Rückführung nur berechtigt und auditiert mit Vier-Augen-Regel, Zusatzwissen beim Host, Löschen und Vernichten, Änderung der Definition und Wechsel des Schlüssels (LH-FA-33, LH-QA-33); Orientierung an DSGVO, BSI-Bausteinen und BSI TR-02102-1 als Randbedingung (LH-RB-14); LH-FA-02, LH-FA-05, LH-FA-06, LH-RB-12, Stakeholder, §1 und Glossar angeglichen | — |
+| 0.21.0 | 2026-11-22 | Code-first-Objektmodell: Der Host deklariert Objekttypen und Felder typisiert im Code, das Framework leitet Validierung, Persistenz und Schema-Snapshot ab; Pflichtfeld aus Nicht-Nullbarkeit, Wertebereich, Eindeutigkeit und Pseudonymisierung als optionale Ergänzungen; die Definition von Typen und Feldern durch Administratoren zur Laufzeit entfällt, die Metadaten-API liest Typen nur (LH-FA-01, §1, §2, §5, Glossar); Kompatibilitätsprüfung und Migrationsstrategie beim Start (LH-FA-07); Parität des Snapshots (LH-FA-11); Pseudonymisierung als Deklaration am Typ (LH-FA-33, LH-FA-02); Persistenzschema aus den Typen mit versioniertem Migrationsverfahren (LH-FA-34, LH-QA-34) | — |

@@ -13,7 +13,7 @@ oben ist ein Frische-Marker, kein Protokoll.
 
 ## Architekturgrundsatz
 
-Der **Kotlin/JVM-Framework-Kern** ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und Netzwerktransport. Er enthält deklaratives Objekt-/Regelmodell und gemeinsame Auswertungssemantik. **Embedded** (vollwertiger modularer Monolith, in jedem Release geliefert) und **Distributed** (Microservices auf Kubernetes, optional) haben fachlich dieselbe Semantik. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale Auswertung ist zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services implementiert.
+Der **Kotlin/JVM-Framework-Kern** ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und Netzwerktransport. Er enthält das vom Host im Code typisiert deklarierte Objektmodell, das deklarative Regelmodell und die gemeinsame Auswertungssemantik. **Embedded** (vollwertiger modularer Monolith, in jedem Release geliefert) und **Distributed** (Microservices auf Kubernetes, optional) haben fachlich dieselbe Semantik. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale Auswertung ist zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services implementiert.
 
 ## 1. Komponenten-Übersicht
 
@@ -33,6 +33,9 @@ flowchart TB
     LCY["ARC-059 Lebenszyklus der Identität"]
     LSC["ARC-060 Zeitsteuerung des Lebenszyklus"]
     PSY["ARC-061 Pseudonymisierung"]
+    MOD["ARC-063 Typmodul des Hosts"]
+    REG["ARC-001 Typregistratur"]
+    SCH["ARC-064 Persistenzschema und Schemaprüfung"]
     KMS["ARC-062 Schlüsselverwaltung des Hosts"]
     API --> UC
     UC --> DOM
@@ -44,6 +47,9 @@ flowchart TB
     LCY --> AUD
     LCY --> DP
     UC --> PSY
+    MOD --> REG
+    REG --> PG
+    PG --> SCH
     PSY --> KMS
     PSY --> PG
     PG --> RLY
@@ -56,7 +62,7 @@ flowchart TB
 
 | ID        | Komponente                                                      | Rolle                                                     |
 | --------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| `ARC-001` | Metadata-Komponente                                             | Schemaentwurf, Validierung, unveränderliche Snapshots     |
+| `ARC-001` | Typregistratur (Metadata-Komponente)                            | Registrierung der Typmodule, Ableitung und Kompatibilitätsprüfung unveränderlicher Snapshots, lesende Introspection |
 | `ARC-002` | Object-Komponente                                               | Autoritative Objekt-/Relationsmutation und Outbox         |
 | `ARC-003` | Calculation-Komponente                                          | Abhängigkeitsgraph, persistente Recalculation Jobs        |
 | `ARC-004` | Process-Komponente                                              | Deklarative Prozesse und langlebige Ausführung            |
@@ -102,8 +108,10 @@ flowchart TB
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
+| `ARC-063` | Typmodul | Artefakt des Hosts mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik; wird zur Buildzeit des Hosts in den Classpath aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
+| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
 
-`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“.
+`ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM Library-First“ definiert, jeweils an der Überschrift; `ARC-059` und `ARC-060` sind in „Lebenszyklus der Identität“ ergänzt, `ARC-061` und `ARC-062` in „Pseudonymisierung“, `ARC-063` bis `ARC-065` in „Typregistrierung und Persistenzschema“.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 
@@ -137,6 +145,7 @@ Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
 | `ARC-062` | Schlüsselverwaltung des Hosts (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
+| `ARC-065` | Migrationswerkzeug (Container-Image) | Erzeugt DDL aus der Schemadatei, plant und führt Migrationen aus, vergleicht Schema und Datenbank; läuft im Build und im Betrieb, nie im Prozess der Anwendung | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt; ohne es keine Migration, die Anwendung startet nur bei passendem Versionszeichen |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -146,7 +155,7 @@ Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann
 | Framework             | JVM-Bibliothek im Host               | Dieselbe JVM-Bibliothek in fachlichen Services                       |
 | Driving               | In-Process-API; REST optional        | REST/gRPC/Consumer als Driving Adapter                               |
 | Driven                | Lokale UnitOfWork, persistente Queue | Transaktionale Outbox, Broker/Worker                                 |
-| Schema/Regeln         | Gepinnter lokaler Snapshot           | Identischer gepinnter Snapshot pro Auswertung                        |
+| Schema/Regeln         | Aus den Typmodulen abgeleiteter, gepinnter lokaler Snapshot | Identischer gepinnter Snapshot pro Auswertung (gleiche Versionskennung bei gleichem Typmodul) |
 | Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus dem Ereignis `ObjectChanged.v1`, dedupliziert (SPEC-026) |
 | Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`), Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
 | Deployment            | Eine JVM ohne Kubernetes             | Kubernetes-Deployments                                               |
@@ -359,6 +368,8 @@ Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet j
 | Der Klartext eines pseudonymisierten Attributs steht nur im Speicher der Operation und im gesiegelten Tresor, nie in Objektzustand, Version, Ereignis, Auftrag, Export, Audit, Log oder Fehlerantwort | `ARC-061`, `ARC-056`, `ARC-058` | SPEC-235 Nr. 5, SPEC-123, SPEC-128 |
 | Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, im Auftrag nur für Attribute der Abbildung, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123 |
 | Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
+| Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1 und Nr. 4, SPEC-019 |
+| Das Schema ändert nur ein Migrationslauf des Betreibers mit eigener Rolle; ohne passendes Versionszeichen startet die Anwendung nicht | `ARC-064`, `ARC-065` | SPEC-257 Nr. 3 und Nr. 5 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 
@@ -538,7 +549,7 @@ flowchart TD
 
 ## Pseudonymisierung — ARC-061 und ARC-062
 
-Die veröffentlichte Attributdefinition legt fest, ob ein Textattribut pseudonymisiert wird (stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür die Schlüsselverwaltung des Hosts (`ARC-062`) und, bei rückführbaren Pseudonymen, den Tresor in derselben Datenhaltung auf. Die Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in SPEC-238. Die Komponente gehört zum generischen Kern und kennt keine IAM-Module (SPEC-107).
+Die Deklaration am Typ (`ARC-063`) legt fest, ob ein Textattribut pseudonymisiert wird (stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür die Schlüsselverwaltung des Hosts (`ARC-062`) und, bei rückführbaren Pseudonymen, den Tresor in derselben Datenhaltung auf. Die Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in SPEC-238. Die Komponente gehört zum generischen Kern und kennt keine IAM-Module (SPEC-107).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -575,6 +586,46 @@ sequenceDiagram
     R->>K: Tresoreintrag öffnen
     R->>U: Ereignis EXECUTED ohne Klartext
     R-->>A: Klartext genau einmal
+  end
+```
+
+## Typregistrierung und Persistenzschema — ARC-063 bis ARC-065
+
+Der Host deklariert Objekttypen und Felder typisiert in einem Typmodul (`ARC-063`). Beim Start registriert die
+Typregistratur (`ARC-001`) die Typen, leitet daraus je Typ einen unveränderlichen Snapshot ab und vergleicht ihn mit dem
+aktiven; der Persistenzadapter (`ARC-064`) leitet aus den Snapshots die Schemadatei ab und prüft das Versionszeichen der
+Datenbank. Das Migrationswerkzeug (`ARC-065`) ändert das Schema nur im Betrieb und im Build, nie im Prozess der
+Anwendung. Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257; Typen zur Laufzeit
+anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar (SPEC-019).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant B as Betrieb
+  participant W as ARC-065 Migrationswerkzeug
+  participant D as ARC-013 Persistenz
+  participant H as Host-Start (Bootstrap)
+  participant R as ARC-001 Typregistratur
+  participant S as ARC-064 Schemaprüfung
+  rect rgb(241,245,255)
+    B->>W: Plan, Migration und Vergleich mit der Schemadatei
+    W->>D: DDL mit der Migrationsrolle
+    B->>D: Versionszeichen schreiben
+    H->>R: Typmodule (ARC-063) laden und registrieren
+    R->>R: Deklaration prüfen, Snapshots und Versionen ableiten
+    R->>S: Schemadatei ableiten, Versionszeichen prüfen
+    S->>D: Versionszeichen lesen (ohne DDL)
+    alt Versionszeichen fehlt oder weicht ab
+      S-->>H: Bootstrap-Fehler, keine Schreibzugriffe
+    else passend
+      R->>R: gegen aktiven Snapshot klassifizieren
+      alt inkompatibel ohne Strategie oder früherer Stand
+        R-->>H: Registrierung abgewiesen (fail-closed)
+      else kompatibel oder mit Strategie und Freigabe
+        R->>D: Snapshots veröffentlichen (eine Transaktion)
+        R-->>H: Typen aktiv
+      end
+    end
   end
 ```
 
