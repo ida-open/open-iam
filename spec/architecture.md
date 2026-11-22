@@ -27,9 +27,16 @@ flowchart TB
     DP["Driven Ports (darunter ARC-049 Provisionierungs-Port)"]
     PG["ARC-009 Driven Adapter: Persistenz / Outbox"]
     EXT["ARC-009 Driven Adapter: Messaging / Connector / Workflow Client"]
+    AUD["ARC-056 Audit-Komponente"]
+    RLY["ARC-057 Outbox-Relay"]
+    OBS["ARC-058 Observability-Port"]
     API --> UC
     UC --> DOM
     UC --> DP
+    UC --> AUD
+    UC --> OBS
+    PG --> RLY
+    RLY --> EXT
     PG --> DP
     EXT --> DP
   end
@@ -78,7 +85,7 @@ flowchart TB
 | `ARC-053` | Cloud-/Infrastruktur-Connector | Optionaler Connector für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter) |
 | `ARC-054` | JDBC-Connector | Optionaler Connector für relationale Datenbanken über JDBC (Driven Adapter) |
 | `ARC-055` | OIDC-Adapter | Optionaler generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite) |
-| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren und signierte Prüfpunkte der Hash-Kette je Installation (SPEC-123) |
+| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, signierte Prüfpunkte der Hash-Kette je Installation, Prüfoperation und Restore-Erfassung; Append in der Transaktion des Schreibers (SPEC-123, SPEC-222) |
 | `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal (SPEC-026, SPEC-094) |
 | `ARC-058` | Observability-Port | Telemetrie-Port des Kerns mit optionalem OTLP-Adapter zum Collector (SPEC-132) |
 
@@ -123,7 +130,7 @@ Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann
 | Driven                | Lokale UnitOfWork, persistente Queue | Transaktionale Outbox, Broker/Worker                                 |
 | Schema/Regeln         | Gepinnter lokaler Snapshot           | Identischer gepinnter Snapshot pro Auswertung                        |
 | Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus dem Ereignis `ObjectChanged.v1`, dedupliziert (SPEC-026) |
-| Konsistenz            | Lokale ACID-Transaktion              | ACID nur innerhalb der Grenze der Object-Komponente, sonst eventual consistency |
+| Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`), Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
 | Deployment            | Eine JVM ohne Kubernetes             | Kubernetes-Deployments                                               |
 | Fachliche Konformität | `ARC-022`                            | `ARC-022`                                                            |
 
@@ -277,6 +284,8 @@ flowchart LR
     P["ARC-019 Rule Catalog / Freigabe"] -->|"DF-03 (TB-03)"| E["ARC-018 Business Logic Engine"]
     C -->|"DF-04 (keine Boundary)"| E
     C -->|"DF-05 (TB-04)"| D[("ARC-013 Persistenz")]
+    C -->|"DF-05 (TB-04)"| AU["ARC-056 Audit-Komponente"]
+    AU -->|"DF-05 (TB-04)"| D
     D -->|"DF-06 (TB-04)"| WK["ARC-007 Worker"]
     WK --> W["ARC-004 Prozess, ARC-005 Provisioning"]
     W --> PT["ARC-049 Provisionierungs-Port"]
@@ -295,7 +304,9 @@ Das Diagramm zeigt **logische** Flüsse; im Monolithen laufen B/C/E im selben Pr
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
 flowchart LR
   subgraph BGBOX[" "]
-    S1["ARC-002 Object-Komponente"] -->|"DF-08 (TB-06)"| M["ARC-014 Broker"]
+    S1["ARC-002 Object-Komponente"] --> RLY2["ARC-057 Outbox-Relay"]
+    RLY2 -->|"DF-08 (TB-06)"| M["ARC-014 Broker"]
+    S1 --> AU2["ARC-056 Audit-Komponente"]
     M -->|"DF-09 (TB-06)"| S2["Worker (ARC-007)"]
     K["ARC-019 Katalog / Snapshot-Abruf"] -->|"DF-10 (TB-03/TB-06)"| S2
     S2 --> PV2["ARC-005 Provisioning-Komponente"]
@@ -317,7 +328,7 @@ Die Invarianten sind keine eigenen Anforderungen der Sicht; die Tabelle ordnet j
 | Deklarative Regeln ohne Kundencode, unter Budget | `ARC-026` | SPEC-043, SPEC-119 Nr. 4 |
 | Connectoren mit minimalen Rechten, Zieldaten unvertraut | `ARC-049` bis `ARC-054` | SPEC-119 Nr. 5, SPEC-137, SPEC-141 |
 | Audit und Telemetrie getrennt, keine Secrets in Logs, Traces, Decision Traces | `ARC-026`, `ARC-056`, `ARC-058` | SPEC-029, SPEC-123, SPEC-132 |
-| Manipulation am Audit-Speicher wird über die Kette und signierte Prüfpunkte erkannt | `ARC-056` | SPEC-123, SPEC-207 |
+| Manipulation am Audit-Speicher wird über die Kette und signierte Prüfpunkte erkannt; ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden | `ARC-056` | SPEC-123, SPEC-207, SPEC-222 |
 | Replay ohne zusätzliche Berechtigung, authentisierte Service-Identitäten | `ARC-021` | SPEC-053, SPEC-057 |
 | Threat-Model-Review bei neuen Flüssen, Rechten, Operatoren oder Boundaries | `ARC-024` | SPEC-040, SPEC-056, SPEC-114 |
 | Discovery und JWKS nur vom konfigurierten Issuer, Tokens ohne verifizierten Schlüssel abgewiesen | `ARC-055` | SPEC-091, SPEC-112 |
@@ -406,7 +417,7 @@ Inbound OIDC-Authentisierung (`Keycloak IdP → ARC-055 OIDC Adapter → Securit
 
 ### ARC-042 — Modulgrenzen und Dependency Inversion
 
-`blf-security-oidc` ist ein optionaler generischer Kandidat; der Keycloak-Connector ist das Publikationskandidat `open-iam-connector-keycloak` (SPEC-110) und gehört nicht in den BLF-BOM. Adapter hängen von generischen Ports ab, und vom Kern führt keine Kante zum Keycloak-Adapter; die Engine trägt kein Keycloak-SDK als transitive Pflichtabhängigkeit (SPEC-061, SPEC-137).
+`blf-security-oidc` ist ein optionales Artefakt (generischer OIDC-Adapter); der Keycloak-Connector ist das Connector-Artefakt `open-iam-connector-keycloak` (SPEC-110) und gehört nicht in den BLF-BOM. Adapter hängen von generischen Ports ab, und vom Kern führt keine Kante zum Keycloak-Adapter; die Engine trägt kein Keycloak-SDK als transitive Pflichtabhängigkeit (SPEC-061, SPEC-137).
 
 ### ARC-043 — Provisionierungszustandsmaschine
 
@@ -433,7 +444,7 @@ flowchart TD
 
 ## Provisionierungsziele — Connector-Familien (ARC-049 bis ARC-054)
 
-Alle Connectoren erfüllen denselben Vertrag am Port `ARC-049` (SPEC-137) und durchlaufen dieselbe Sequenz (§4, Provisionierung) und dieselbe Zustandsmaschine (`ARC-043`). Je Ziel gibt es einen Connector als optionalen Driven Adapter, nach Zielfamilie gegliedert (bei Cloud und Infrastruktur sechs Connectoren, `ARC-053` bezeichnet die Ausprägung); das System ist ausschließlich Client des Ziels. Die Familien-Festlegungen stehen in SPEC-142 bis SPEC-149, die Artefaktkandidaten und Abhängigkeitsregeln in SPEC-150.
+Alle Connectoren erfüllen denselben Vertrag am Port `ARC-049` (SPEC-137) und durchlaufen dieselbe Sequenz (§4, Provisionierung) und dieselbe Zustandsmaschine (`ARC-043`). Je Ziel gibt es einen Connector als optionalen Driven Adapter, nach Zielfamilie gegliedert (bei Cloud und Infrastruktur sechs Connectoren, je Ziel ein Connector-Artefakt, `ARC-053` bezeichnet die Familie; ein Artefakt kann mehrere Ausprägungen eines Ziels tragen, etwa `jdbc:<Produkt>`); das System ist ausschließlich Client des Ziels. Die Familien-Festlegungen stehen in SPEC-142 bis SPEC-149, die Artefaktkandidaten und Abhängigkeitsregeln in SPEC-150.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%

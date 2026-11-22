@@ -18,12 +18,12 @@ Entscheidungsdruck: Ein Mandantenkonzept im Kern wäre ein IAM-fremdes Fachkonze
 
 ## Entscheidung
 
-Wir wählen die **Single-Tenant-Installation: Mandanten werden durch getrennte Installationen mit eigener Persistenz getrennt, der Kern kennt kein Mandantenkonzept, und `tenantScope` präzisiert nur die Installationsgrenze im Sicherheitskontext** ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+Wir wählen die **Single-Tenant-Installation: Mandanten werden durch getrennte Installationen mit eigener Persistenz getrennt, der Kern kennt keine Mandantenkennung an Ports und in Daten, und `tenantScope` präzisiert nur die Installationsgrenze im Sicherheitskontext, die der Kern fail-closed prüft** ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
 
-1. Eine Installation (Datenhaltung, Outbox, Audit, Regelpakete, Schlüssel) gehört genau einem Mandanten; es gibt keinen Zugriffspfad zwischen Installationen.
-2. Ist für die Installation ein Mandant konfiguriert, ist `tenantScope` im Sicherheitskontext Pflicht, und die Autorisierung entscheidet fail-closed ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)); abgeleitet wird er nie aus Hostnamen oder Tokenclaims ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
+1. Eine Installation (Datenhaltung, Outbox, Audit, Regelpakete, Schlüssel) gehört genau einem Mandanten, weil nur getrennte Installationen die Isolation durch Infrastruktur tragen; es gibt keinen Zugriffspfad zwischen Installationen.
+2. Ist für die Installation ein Mandant konfiguriert, ist `tenantScope` im Sicherheitskontext Pflicht, und die Autorisierung entscheidet fail-closed; woher der Wert kommt und was für Worker- und Prozesskontexte gilt, legen [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context) und [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) fest. Der Grund für die Regel: Ein aus dem Token abgeleiteter Wert ließe den Aussteller bestimmen, in welcher Installation er gilt.
 3. Ein Keycloak-Realm ist nicht automatisch ein Mandant ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
-4. `E2E-010` und `SEC-12` prüfen zwei getrennte Installationen A und B mit einem Principal, der nur in A berechtigt ist, und die Fälle des Kontexts mit abweichendem und ohne `tenantScope` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)).
+4. `E2E-010` und `SEC-12` prüfen zwei getrennte Installationen A und B mit einem Principal, der nur in A berechtigt ist, und die Fälle des Kontexts mit abweichendem und ohne `tenantScope` sowie der Worker-, Replay- und Prozesskontexte ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)).
 
 ## Verglichene Alternativen
 
@@ -43,7 +43,7 @@ Die Optionen A bis C und E ordnen mehrere Mandanten einer Installation zu, was d
 - Positiv: Typdefinitionen, Snapshots und Regelpakete ([ADR-0002](0002-metadatengetriebenes-objektmodell.md)) gelten je Installation und bleiben global innerhalb dieser.
 - Negativ: Betrieb, Migration und Sicherung laufen je Installation; Shared Multi-Tenancy ist ausdrücklich nicht zugesagt ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)).
 - Negativ: Der Testaufbau von `E2E-010` braucht zwei Installationen mit eigener Persistenz.
-- Folgepflicht: Ein Host, der `tenantScope` setzt, konfiguriert den Mandanten der Installation; die Konfiguration wird beim Start validiert.
+- Folgepflicht: Ein Host, der `tenantScope` setzt, konfiguriert den Mandanten der Installation; der Driving Adapter setzt den Wert aus dieser Konfiguration ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
