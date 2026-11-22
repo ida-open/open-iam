@@ -151,6 +151,100 @@ heißt.
 
 Abhängigkeiten sind compile-time nach innen gerichtet. Ein Temporal Worker kann Driving Adapter sein, ein Temporal Client Driven Adapter. Gleiches gilt für Kafka Consumer/Producer. Die Object-Komponente ist der einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); im Monolithen besitzt sie die Mutation innerhalb einer lokalen UnitOfWork.
 
+## Hexagonale Struktur — Abbildung von LH-RB-02
+
+Die Sicht bildet die Randbedingung [LH-RB-02](lastenheft.md#lh-rb-02--hexagonale-architektur) ab: hexagonale
+Architektur mit expliziten Driving und Driven Ports und Adaptern. Sie führt keinen eigenen Anspruch ein, sondern
+ordnet die Komponenten aus §1 und §2 den Rollen des Hexagons zu. Der Nachweis der Randbedingung ist
+[LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung); die Regeln und ihre
+Prüfung stehen in SPEC-279.
+
+Kern und Anwendungsschicht liegen in der Mitte. Ihre Grenze nach außen bilden Ports: Driving Ports sind der Eintritt,
+über sie lösen Aufrufer einen Use Case aus; Driven Ports sind der Austritt, über sie nutzt die Anwendung Persistenz,
+Messaging, Audit, Telemetrie und Zielsysteme. Links stehen die Driving Adapter, die einen Transport in den Aufruf
+eines Driving Ports übersetzen, rechts die Driven Adapter, die einen Driven Port mit einer Technik oder einem
+Zielsystem umsetzen. Die Abhängigkeiten zeigen zur Compile-Zeit nur nach innen: Ein Adapter kennt den Port, den er
+aufruft oder implementiert; Kern und Anwendungsschicht kennen weder einen Adapter noch eine Technik.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX[" "]
+    CL["Anwender, Broker"]
+    subgraph DRV["Driving Adapter (Eintritt)"]
+      DA1["ARC-007 Driving Adapter: REST, Consumer, Worker"]
+      DA2["ARC-055 OIDC-Adapter"]
+      DA3["ARC-060 Zeitsteuerung des Lebenszyklus (Worker)"]
+    end
+    subgraph HEX["Hexagon: Kern und Anwendungsschicht"]
+      DPI["ARC-008 Driving Ports"]
+      APP["ARC-008 Application: Use Cases, dazu ARC-001, ARC-002 bis ARC-006, ARC-059, ARC-061, ARC-067"]
+      DOM["ARC-018 Kern und ARC-008 Domain: Objekte, Regeln, Invarianten"]
+      DPO["ARC-008 Driven Ports: ARC-049 Provisionierungs-Port, ARC-056 Audit-Port, ARC-058 Observability-Port, Persistenz-, Messaging- und Policy-Port"]
+    end
+    subgraph DRN["Driven Adapter (Austritt)"]
+      VA1["ARC-009 Persistenz und Outbox, ARC-064 Schemaprüfung"]
+      VA2["ARC-009 Messaging und Workflow Client"]
+      VA3["ARC-050 bis ARC-054 Connectoren"]
+      VA4["ARC-009 OTLP-Adapter"]
+    end
+    IDP["ARC-016 Identity Provider"]
+    E1["ARC-013 Relationale Persistenz"]
+    E2["ARC-014 Messaging, ARC-015 Workflow Engine"]
+    E3["ARC-017 Provisionierungs-Zielsysteme"]
+    E4["ARC-012 OpenTelemetry Collector"]
+    SAP["ARC-066 Schema-App (Betriebswerkzeug außerhalb des Hexagons)"]
+    CL --> DA1
+    DA1 --> DPI
+    DA2 --> DPI
+    DA3 --> DPI
+    DA2 --> IDP
+    DPI --> APP
+    APP --> DOM
+    APP --> DPO
+    VA1 --> DPO
+    VA2 --> DPO
+    VA3 --> DPO
+    VA4 --> DPO
+    VA1 --> E1
+    VA2 --> E2
+    VA3 --> E3
+    VA4 --> E4
+    SAP -->|"nutzt als Bibliothek"| VA1
+    DOM -.->|"verboten"| VA1
+    APP -.->|"verboten"| VA3
+    DA1 -.->|"verboten"| VA1
+    VA1 -.->|"verboten"| DA1
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+  style HEX fill:#fff7d6,stroke:#3730a3,color:#0b1220
+  linkStyle 17,18,19,20 stroke:#b91c1c,stroke-width:2px,stroke-dasharray:6 4
+```
+
+Legende: Ein durchgezogener Pfeil ist eine erlaubte Abhängigkeit (Aufruf eines Ports oder Implementierung eines Ports)
+bzw. ein Aufruf nach außen. Ein gestrichelter roter Pfeil mit der Beschriftung „verboten“ ist eine Kante, die der
+`architecture-check` abweist: Kern oder Anwendungsschicht zu einem Adapter, ein Driving Adapter zu einem Driven
+Adapter und ein Driven Adapter zu einem Driving Adapter (SPEC-279). Die Pfeile zwischen Adapter und Port zeigen die
+Abhängigkeit, nicht den Datenfluss.
+
+| Rolle | Komponenten | Hinweis |
+| ----- | ----------- | ------- |
+| Kern (Domain) | `ARC-018`, `ARC-008` Domain | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
+| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-067` im BLF; `ARC-005`, `ARC-059` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
+| Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module |
+| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061` | Austritt zu Technik und Zielsystemen; gehören der Innenseite |
+| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports |
+| Driven Adapter | `ARC-009` (Persistenz, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel |
+| Komposition | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021` | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in beiden Runtimes |
+| Betriebswerkzeug außerhalb des Hexagons | `ARC-066`, `ARC-065`, `ARC-068` | Schema-App, ihre Flyway-Bibliothek und das Werkzeug im Build; kein Teil der Anwendung |
+| Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur |
+| Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
+| Prüfung der Struktur | `ARC-033`, `ARC-034`, `ARC-035` | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
+
+Embedded und Distributed Runtime sind zwei Kompositionen **desselben** Hexagons: Sie hängen unterschiedliche Adapter
+an dieselben Ports, die fachliche Engine ist dieselbe (`ARC-020`, `ARC-021`). Ein Temporal Worker oder ein Kafka
+Consumer ist ein Driving Adapter, ein Temporal Client oder ein Kafka Producer ein Driven Adapter.
+
 ## 3. Externe Abhängigkeiten
 
 | ID        | System/Schnittstelle                         | Rolle                                                      | Substituierbarkeit                                       |

@@ -150,14 +150,26 @@ Laufzeit durch Principals geschrieben; die lesende Introspection steht in SPEC-0
 ### SPEC-026 — UnitOfWork und Outbox
 `UnitOfWork.execute(command, expectedVersion, operation)` führt Policy-Prüfung (SPEC-126), Versionsprüfung, Schema-/Regelprüfung und Objekt-/Relationsmutation, fachlichen Audit, Outbox-Append und die Anlage der Recalculation-Aufträge (SPEC-004) atomar aus. Die Anlage der Aufträge geschieht in der Embedded Runtime im selben Commit; in der Distributed Runtime legt der Calculation-Consumer sie aus dem Ereignis `ObjectChanged.v1` an und dedupliziert über `(objectId, ruleVersion, causeVersion)`. Adapter müssen Rollback aller Teile garantieren; `OutboxPublisher` versendet erst nach Commit und darf Duplikate erzeugen. Ein fehlgeschlagener Commit erzeugt keinen bestätigten Event.
 
+Bezug: [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) (Zuverlässigkeit und Wiederanlauf):
+Objektzustand, Outbox-Eintrag und Audit-Nachweis entstehen in einer Transaktion; den Prozessabbruch vor und nach dem
+Commit prüft SPEC-087, die erneute Zustellung SPEC-094.
+
 ### SPEC-027 — Regelpaket
 `RulePackage { packageId, version, schemaRefs, rules, dependencyGraph, digest }`; der Lifecycle-Status ist ein getrennter, nur vorwärts fortgeschriebener Eintrag `RulePackageLifecycle { packageId, version, status }` mit `status = DRAFT | PUBLISHED | RETIRED` (SPEC-008). Ab `PUBLISHED` ist der Inhalt unveränderlich; der `digest` bezieht sich ausschließlich auf den Inhalt, nicht auf den Status. Auswertung pinnt genau eine veröffentlichte Version; bei fehlendem Snapshot wird vor fachlicher Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` abgebrochen.
 
 ### SPEC-028 — Konformitätsfixture
 `ConformanceFixture { fixtureId, rulePackageDigest, initialState, commands, expectedDecisions, expectedCanonicalState, timeout }`; ohne Angabe gilt `TEST_DEADLINE_BUDGET` (SPEC-175) als `timeout`. Kanonisierung entfernt ausschließlich dokumentierte technische Metadaten; fachliche IDs und Werte bleiben erhalten; die Formen pseudonymisierter Attribute kanonisiert SPEC-235 Nr. 6. Gleichheit wird erst nach nachgewiesener Abarbeitung aller abhängigen Aufträge geprüft.
 
+Bezug: [LH-QA-10](lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität) (Betriebsmodellübergreifende
+Konformität): der Lauf ist `make conformance-check` (SPEC-036), die Parität der E2E-Szenarien steht in SPEC-084 und
+SPEC-089.
+
 ### SPEC-029 — Decision Trace
 `DecisionTrace { decisionId, rulePackageVersion, inputObjectVersion, matchedRuleIds, effects, correlationId }`; für Simulation `persisted=false`. Telemetrie (Logs, Spans, Metriken) und Debug-Ausgabe tragen keine Attributwerte, sondern nur Kennungen (Objekt-, Typ-, Attribut- und Regelkennungen); Werte erscheinen nur im autorisierten Lesepfad (SPEC-126); fachlicher Audit verwendet ein getrenntes Berechtigungskonzept.
+
+Bezug: [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) (Zentralität und Regeltransparenz): jede
+Entscheidung ist über `rulePackageVersion` auf eine veröffentlichte Regeldefinition zurückführbar; das Verbot von
+Geschäftslogik in Adaptern steht in SPEC-035.
 
 ### SPEC-039 — Threat Record
 `ThreatRecord { threatId, dfdFlowIds, boundaryIds, strideCategory, assetIds, attackScenario, likelihood, impact, inherentRisk, residualRisk, owner, controls, testIds, status, reviewDate }`. Pflichtfelder dürfen nicht fehlen; Risikoakzeptanz benötigt genehmigenden Principal, Begründung und Ablaufdatum. `inherentRisk` ist das Risiko ohne Gegenmaßnahme; `residualRisk` ist gleich `inherentRisk`, solange die Gegenmaßnahme nicht implementiert ist oder der Negativtest des Eintrags für den Commit keinen `PASS`-Report hat (SPEC-055), und darf danach vom Security Owner herabgesetzt werden. `status` ist `OPEN`, `MITIGATED` (Gegenmaßnahme implementiert, Negativtest bestanden) oder `ACCEPTED` (Risikoakzeptanz nach SPEC-056).
@@ -216,6 +228,9 @@ Jeder Zugriff, lesend wie schreibend, auf Objekte und Attribute wird vom Policy-
 
 **Existenzaussagen.** Die Berechtigung wird vor jeder Aussage über Existenz oder Zustand eines Objekts geprüft: Für eine Kennung, die nicht vorhanden ist, entscheidet die Policy auf Typebene; ohne Leseberechtigung für den Typ lautet die Antwort `ACCESS_DENIED`, ebenso, wenn die Leseberechtigung für den Typ auf einzelne Objekte eingeschränkt ist (sonst ließe sich die Existenz eines nicht lesbaren Objekts an der Differenz zu `OBJECT_NOT_FOUND` ableiten), und nur bei uneingeschränkter Leseberechtigung für den Typ `OBJECT_NOT_FOUND`. Ein Objekt, das der Principal nicht lesen darf, wird nie mit einem anderen Code als `ACCESS_DENIED` beantwortet. `RELATION_INVALID` (Ziel existiert nicht) und `OBJECT_REFERENCED` nennen keine Kennung und keine Existenz eines Objekts, das der Principal nicht lesen darf: Ein nicht vorhandenes und ein nicht lesbares Ziel sind in `RELATION_INVALID` nicht unterscheidbar, und `OBJECT_REFERENCED` nennt nur die Kennungen lesbarer Referenzierer.
 
+Bezug: [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) (Berechtigungsisolation): Deny-by-default gilt für
+Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2E-006 und E2E-010 (SPEC-085).
+
 ## 3. Defaults und Konstanten
 
 | ID | Konstante | Default | Zweck |
@@ -268,7 +283,7 @@ Jeder Zugriff, lesend wie schreibend, auf Objekte und Attribute wird vom Policy-
 | `SPEC-196` | `LICENSE_POLICY` | Erlaubt: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, EPL-2.0, MPL-2.0; verboten: AGPL, SSPL, GPL ohne Classpath-Ausnahme; jede andere Lizenz wird zur manuellen Klärung markiert | Lizenzpolitik der Lizenzprüfung (SPEC-070, SPEC-073); die Lizenzen von Flyway, Treiber und Werkzeugen der Skripte gehören zur Prüfung (SPEC-272 Nr. 5) |
 | `SPEC-197` | `SUPPLY_CHAIN_REEVALUATION` | Täglich neue Bewertung der veröffentlichten SBOMs gegen den aktuellen Advisory-Stand; bei einem Advisory der Schwere kritisch erscheint binnen 7 Tagen ein Release mit Korrektur | Nachbewertung bereits veröffentlichter Releases (SPEC-115) |
 | `SPEC-198` | `SIGNING_TRUST_ANCHOR` | Die Identität des Build-Workflows per OIDC (Sigstore): Aussteller und Kennung des Release-Workflows | Vertrauensanker der Release-Attestation und Release-Signatur (SPEC-072, SPEC-168); die Prüfpunkte der Audit-Kette nutzen ihn nicht (SPEC-207) |
-| `SPEC-199` | `SUPPORTED_RUNTIMES` | Die zwei jüngsten JDK-LTS-Versionen (die konkreten Versionen nennt die Harness-Konfiguration); Kotlin: die aktuelle und die vorherige Minor-Version | Unterstützte Laufzeit- und Sprachversionen; Build und Konformitätstest laufen gegen jede (SPEC-064) |
+| `SPEC-199` | `SUPPORTED_RUNTIMES` | Die zwei jüngsten JDK-LTS-Versionen (die konkreten Versionen nennt die Harness-Konfiguration); Kotlin: die aktuelle und die vorherige Minor-Version | Unterstützte Laufzeit- und Sprachversionen ([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)); Build und Konformitätstest laufen gegen jede (SPEC-064) |
 | `SPEC-200` | `VERSIONING_POLICY` | SemVer 2.0; vor 1.0 dürfen Minor-Versionen brechen, dokumentiert mit Migrationsnotiz; ab 1.0 blockiert der API-Diff jeden Bruch in Minor und Patch; geforderte Anhebung bei einem Bruch: vor 1.0 mindestens Minor, ab 1.0 Major; ohne Bruch genügt Patch; BLF und IAM werden getrennt versioniert, und `open-iam-bom` nennt die kompatible BLF-Versionsspanne | Versionierungs- und Kompatibilitätspolitik (SPEC-063, SPEC-079, SPEC-103) |
 | `SPEC-201` | `MAVEN_PUBLICATION` | Group-ID `io.github.pt9912.openiam` (verifizierbarer Namespace); Basispaket gleich der Group-ID; Veröffentlichung über das Central Portal von Maven Central, signiert | Koordinaten und Veröffentlichungsweg (SPEC-062, SPEC-107, SPEC-108); die Typmodule und die Schema-App des Hosts tragen die Koordinaten des Hosts, nicht diese Group-ID (SPEC-253 Nr. 1) |
 | `SPEC-207` | `AUDIT_CHAIN_SIGNATURE` | Losgelöste Signatur (Ed25519 oder ECDSA P-256, je Schlüssel als `algorithm` im Schlüsselbestand geführt, SPEC-222 Nr. 6) des Prüfpunkts der Audit-Kette; privater Schlüssel beim Host, öffentlicher Schlüssel im Host konfiguriert; Prüfung offline, ohne Netz | Signatur der Prüfpunkte nach SPEC-222, getrennt vom Release-Verfahren (SPEC-168); Besetzung, Rotation, Widerruf und Kompromittierung der Schlüssel verantwortet der Betreiber der Installation (SPEC-202 Nr. 6, SPEC-222 Nr. 6); mehrere Schlüssel gelten nebeneinander, ein neuer gilt ab dem nächsten Prüfpunkt, die Prüfpunkte nennen `keyId`, und der Host hält die öffentlichen Schlüssel aller `keyId` bis zum Ablauf der Aufbewahrung der betroffenen Ereignisse |
@@ -457,6 +472,9 @@ Externe Commands werden über versionierte Driving Adapter in dieselben Applicat
 ### SPEC-035 — Geschäftslogik-Verbot in Adaptern
 Driven Adapter implementieren technische Effekte und Mapping, keine kundenspezifischen fachlichen Entscheidungen. Architekturprüfungen prüfen Imports und verbotene Abhängigkeiten; fachliche Code-Reviews ergänzen die nicht vollständig automatisierbare Kontrolle.
 
+Bezug: [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz); die Prüfung ist `ARCH-NEG-07` (SPEC-082)
+und die Regel `HEX-06` (SPEC-279).
+
 ### SPEC-186 — Geschlossene Mengen der Regelsprache und der Prozessdefinition
 Die Mengen sind geschlossen (SPEC-121 Nr. 1): Was hier nicht steht, wird beim Veröffentlichen abgewiesen (`RULE_PACKAGE_REJECTED` bzw. `PROCESS_DEFINITION_INVALID`, SPEC-120). Eine Erweiterung ist eine Änderung dieser Spezifikation und braucht einen Security-Impact-Record (SPEC-040).
 1. **Step-Typen** einer Prozessdefinition (SPEC-005): `EVALUATE_RULE` (ein veröffentlichtes Regelpaket auswerten), `BRANCH` (nach dem Ergebnis einer Regelauswertung verzweigen), `APPLY_COMMAND` (einen Command an einen Use Case des Driving-Ports richten; die Policy-Prüfung nach SPEC-126 gilt), `EMIT_EVENT` (ein Domain Event über die Outbox erzeugen, SPEC-026), `WAIT_FOR_EVENT` (auf ein Domain Event mit passender Korrelations-ID warten, mit Timeout nach SPEC-005), `WAIT_FOR_TIMER` (eine feste Dauer warten) und `INVOKE_ACTIVITY` (eine idempotente Activity aus der vom Host registrierten Menge mit stabiler Command-ID aufrufen; eine Activity enthält keine kundenspezifische Entscheidungslogik, `ARCH-NEG-07`).
@@ -554,7 +572,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 
 | ID | Werkzeug | Prüfkriterium |
 |---|---|---|
-| `SPEC-022` | `make architecture-check` | Das eine Gate für Zyklen, Importverbote und Modulgrenzen: Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter (Regeln und Umfang: SPEC-076, SPEC-111) |
+| `SPEC-022` | `make architecture-check` | Das eine Gate für Zyklen, Importverbote und Modulgrenzen: Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter (Regeln und Umfang: SPEC-076, SPEC-111; die Regeln der hexagonalen Struktur: SPEC-279) |
 | `SPEC-023` | `make docs-check` | Links und Anker lösen auf; jede `LH-*`-Kennung außerhalb ihrer Definition trägt einen Link auf das Lastenheft; Referenz-Richtung der Spec-Straten (Spezifikation und Sicht nennen keine ADR, keinen Slice, keine Welle); Pfadangaben lösen auf. Das Gate prüft die Auflösung der Entscheidungs- und `LH-`-Kennungen; die Auflösung von `SPEC-*`- und `ARC-*`-Kennungen und die Pflichtabschnitte der Spec-Dateien prüft es nicht |
 | `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen |
 | `SPEC-036` | `make conformance-check` | Gleiche Fixtures in Embedded und Distributed Runtime; kanonische fachliche Ergebnisse identisch; Timeout und Diff als Fehler; der Lauf gegen einen Betriebsadapter findet je ausgeliefertem Betriebsadapter-Artefakt statt; ohne ein solches Artefakt entfällt er und wird als `NOT_DELIVERED` ausgewiesen (SPEC-121 Nr. 3) |
@@ -577,6 +595,10 @@ Die Matrix SPEC-107 führt 14 funktionale Artefakte und ein BOM, dazu das option
 
 Der generische Kern (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`) darf keine IAM-spezifischen, Spring-, Ktor-, Kafka-, Temporal-, Kubernetes-, Datenbanktreiber-, Zielsystem-Client- oder konkreten OTel-Adapter-Abhängigkeiten besitzen. Technische Adapter hängen nur **nach innen** auf veröffentlichte Ports/Modelle; `blf-runtime-embedded` und `blf-runtime-distributed` verwenden dieselbe Engine-Version. Keine Zyklen zwischen Gradle-Projekten; Test-Fixtures dürfen keine produktiven Abhängigkeitskanten einschleusen. Die Spalten „Erlaubte Abhängigkeit“ und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates; die Liste der Kandidaten ist es nicht.
 
+Bezug: [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) (Modulgrenzen und Dependency-Hygiene);
+die Fail-Fixtures sind `ARCH-NEG-01`, `ARCH-NEG-02`, `ARCH-NEG-09` und `ARCH-NEG-10` (SPEC-082), die Conformance-Tests
+führt SPEC-036 aus.
+
 ### SPEC-062 — Publikationsmetadaten und Supply Chain
 
 Jedes veröffentlichte JAR enthält korrekte Maven-Koordinaten, transitive POM-Abhängigkeiten und Gradle Module Metadata, Lizenz-/SCM-/Entwicklerinformationen gemäß Repository-Policy, Checksums und einen zum Build gehörenden Provenienz-Nachweis. Veröffentlichte Koordinaten dürfen nicht überschrieben werden. Das Signaturverfahren führt SPEC-168; Group-ID und Repository führt SPEC-201, den Vertrauensanker SPEC-198.
@@ -593,6 +615,9 @@ Ein Maven- und ein Gradle-Kotlin-DSL-Consumer lösen `blf-bom` und veröffentlic
 
 `make module-boundary-check` ist eine Teilmenge von `make architecture-check` (SPEC-076) und ein Alias, keine zweite Regelquelle: Es ruft nur die Modulgrenzen-Regeln auf (Gradle-Projektkanten, Zyklen, verbotene Kernabhängigkeiten) und teilt Ausnahmevertrag (SPEC-080) und Berichtsform (SPEC-081). Weitere Targets: `make bom-check`, `make api-compatibility-check`, `make consumer-smoke`, `make publication-check` und `make operator-guide-check` (SPEC-067). Ein Gate ist nur grün, wenn der Check **tatsächlich ausgeführt** wurde und für denselben Commit/Release-Kandidaten gilt. Die Exit-Codes folgen SPEC-121 Nr. 4; fehlende oder übersprungene Pflichtchecks blockieren den Release.
 
+Bezug: [LH-QA-16](lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) (Veröffentlichungsqualität und
+Kompatibilität): das BOM regelt SPEC-060, die ABI-Prüfung SPEC-063, die isolierten Consumer-Tests SPEC-064.
+
 ### SPEC-066 — Negative Publikationsfixtures
 
 Die Prüfsuite enthält mindestens: (P-01) absichtlich fehlender BOM-Eintrag, (P-02) BOM referenziert nicht veröffentlichtes JAR, (P-03) Modulzyklus (derselbe Fall wie `ARCH-NEG-02`, SPEC-082), (P-04) verbotene Spring-/Kafka-Abhängigkeit im Kern (derselbe Fall wie `ARCH-NEG-01`); beide Fixtures sind identisch mit denen aus SPEC-082 und laufen im Publikationspfad über `module-boundary-check`, (P-05) unbeabsichtigter API-Bruch, dazu an der Grenze: (P-05a) Bruch mit Patch-Anhebung vor 1.0, (P-05b) Bruch mit Minor-Anhebung ab 1.0, (P-05c) Bruch mit Major-Anhebung ohne gemeinsame Freigabe nach SPEC-202 Nr. 3, jeweils blockiert, und als zulässiger Gegenfall ein Bruch mit Minor-Anhebung vor 1.0 mit Migrationsnotiz, (P-06) abweichende Engine-Version zwischen Runtimes (geprüft durch `conformance-check`), (P-07) überschreibbarer Release und (P-08) fehlerhafte transitive POM-Auflösung. Jedes Fixture muss das zugehörige Gate erwartungsgemäß scheitern lassen; ein nicht ausgeführtes Fixture ist kein PASS.
@@ -605,6 +630,10 @@ Die Prüfsuite enthält mindestens: (P-01) absichtlich fehlender BOM-Eintrag, (P
 
 Primärformat CycloneDX JSON, Schema-Version gepinnt nach SPEC-169. `metadata.component`, `components`, `dependencies` und verfügbare Paket-IDs/Hashes werden validiert; fehlende Herkunftsdaten werden als `unknown` gekennzeichnet statt erfunden. Ein Format-/Schema-Upgrade erfordert Consumer-Kompatibilitätsprüfung. SPDX-Export ist optional und nicht Release-Voraussetzung.
 
+Bezug: [LH-RB-06](lastenheft.md#lh-rb-06--sbom-format-cyclonedx) (SBOM-Format CycloneDX) und
+[LH-QA-17](lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) (SBOM-Vollständigkeit und
+Rückverfolgbarkeit); die Schema-Validierung jeder SBOM gehört zu `make sbom-check` (SPEC-073).
+
 ### SPEC-069 — Aggregierte Release-SBOM
 
 Aggregat referenziert den vollständigen veröffentlichten Artefaktsatz einschließlich optional publizierter Adapter, dedupliziert Komponenten anhand ihrer purl und erhält Abhängigkeitskanten. Es ersetzt nicht die individuellen JAR-SBOMs. Eine reine BOM-POM-Datei darf nicht als ausführbare Komponente dargestellt werden.
@@ -616,6 +645,10 @@ Aggregat referenziert den vollständigen veröffentlichten Artefaktsatz einschli
 ### SPEC-071 — Ausnahme- und Risikoakzeptanzvertrag
 
 `SupplyChainException { exceptionId, artifact, component, version, findingId, owner, justification, approver, approvedAt, expiresAt, compensatingControls }`. Ablauf, Scope-Abweichung, fehlende Freigabe oder nachträgliche Manipulation führen zu `DENY`. Ausnahmen dürfen ungültige Signaturen, fehlende SBOMs, ungesicherte Herkunft, einen Treffer in der KEV-Liste oder eine verbotene Lizenz nicht legitimieren.
+
+Bezug: [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) (Supply-Chain-Gates und
+Ausnahmedisziplin): Höchstdauern SPEC-194, Schwellen SPEC-195, Lizenzklassen SPEC-196, tägliche Neubewertung SPEC-197,
+Vertrauensanker SPEC-198, Gate SPEC-073.
 
 ### SPEC-072 — Provenance und Signatur
 
@@ -651,6 +684,10 @@ Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den JDK-Datentypen 
 Typdeklarationen, Annotationen und reine Datenklassen; jede weitere Abhängigkeit und jede Logik weist
 `architecture-check` ab (`ARCH-NEG-12`); `blf-schema-app` darf keine Geschäftslogik tragen (`ARCH-NEG-13`, SPEC-082).
 
+Bezug: [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+(Architekturkonformität: Schichtung und Abhängigkeitsrichtung): die Regeln der hexagonalen Struktur (`HEX-01` bis
+`HEX-06`) und ihre Fixtures führt SPEC-279.
+
 ### SPEC-077 — SOLID-Heuristik und Review-Record
 
 `solid-check` führt statische Heuristiken für Komplexität, Größe und Interface-Breite sowie projektspezifische Architekturregeln und die Quelltext-Prüfung auf Inline-Suppression (SPEC-111) aus; Kandidaten für die Werkzeuge sind Detekt und Konsist für Kotlin-Quellen; Java-Quellen prüft eine Textmuster-Prüfung auf `@SuppressWarnings`. `DesignReview { changeId, affectedModules, srpRationale, extensionPoint, portSegregation, dependencyDirection, reviewer, reviewedAt }` wird bei neuen öffentlichen Ports, Modulen oder komplexen Komponenten verpflichtend. Die Prüfung liest die wirksamen Schwellwerte aus der versionierten Toolkonfiguration; deren Anfangswerte sind die Defaults SPEC-178 bis SPEC-181.
@@ -659,6 +696,9 @@ Typdeklarationen, Annotationen und reine Datenklassen; jede weitere Abhängigkei
 
 `PortContractFixture { portId, adapterId, initialState, command, expectedResult, expectedError, expectedState, expectedAudit, expectedOutboxEffects, retryScenario }`. Für identische fachliche Eingaben gelten identische Invarianten; Unterschiede bei technischen IDs/Uhrzeiten werden kanonisiert.
 
+Bezug: [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) (Adapter-Vertragskonformität
+und ABI-Stabilität): den ABI-Vergleich regelt SPEC-079, die isolierten Consumer-Tests SPEC-064.
+
 ### SPEC-079 — API-/ABI-Kompatibilitätsvertrag
 
 `ApiCompatibilityReport { artifact, previousVersion, candidateVersion, breakingChanges, requiredBump, actualBump, versionDecisionId, approvedBy, status }`; `requiredBump` folgt der Regel in SPEC-200, `actualBump` ist die Anhebung von `previousVersion` auf `candidateVersion`, und ein `actualBump` unter `requiredBump` blockiert (`FAIL`); `approvedBy` nennt Release-Manager und Security Owner gemeinsam (SPEC-202). Ein nicht genehmigter ABI-Bruch blockiert Release; Kotlin-Metadaten und Java-Nutzbarkeit werden berücksichtigt. Noch nicht freigegebene Erstversionen besitzen keine fiktive Referenzversion.
@@ -666,6 +706,10 @@ Typdeklarationen, Annotationen und reine Datenklassen; jede weitere Abhängigkei
 ### SPEC-080 — Architektur-Ausnahmevertrag
 
 `ArchitectureException { exceptionId, ruleId, scope, owner, rationale, approvedBy, expiresAt, reviewIssue }`. Eine abgelaufene, unvollständige oder scope-fremde Ausnahme blockiert das Gate. Keine Ausnahme erlaubt verstreute kundenspezifische Geschäftslogik oder eine unautorisierte Privilegienentscheidung.
+
+Bezug: [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
+(Architekturkonformität: prüfbare Ausnahmen und Durchsetzung): Gate und Berichte stehen in SPEC-081, die Fixture zur
+abgelaufenen Ausnahme ist `ARCH-NEG-06` (SPEC-082).
 
 ### SPEC-081 — CI-Gates und Reports
 
@@ -677,6 +721,93 @@ Typdeklarationen, Annotationen und reine Datenklassen; jede weitere Abhängigkei
 
 `ARCH-NEG-13` Abhängigkeit von `blf-schema-app` auf einen Driving Adapter, einen Worker, die Regel-Engine oder ein
 IAM-Modul als Klasse, und jeder Aufruf der Schreib-API der Schema-App aus der Anwendung (SPEC-269 Nr. 1).
+
+`ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
+Adaptermoduls (`blf-persistence-jdbc`, `blf-messaging-kafka`, `blf-observability-otel`, `blf-security-oidc`,
+`open-iam-server` oder ein Connector-Artefakt); Befund `HEX-01`.
+
+`ARCH-NEG-15` Ein Driving Adapter (REST, Consumer, Worker, OIDC-Adapter) importiert einen Driven Adapter oder dessen
+Technik, etwa der REST-Adapter den Persistenzadapter oder einen Connector, statt einen Driving Port aufzurufen; Befund
+`HEX-03`.
+
+`ARCH-NEG-16` Ein Driven Adapter importiert einen Driving Adapter; Befund `HEX-04`.
+
+`ARCH-NEG-17` Ein Port ist in einem Adaptermodul deklariert (eine Schnittstelle, die ein anderes Modul implementiert
+oder aufruft), oder `ProvisioningTarget` ist außerhalb von `open-iam-provisioning` deklariert; Befund `HEX-05`.
+
+Jedes dieser Fixtures ist ein Testprojekt, das nur die genannte Kante einführt. Erwarteter Befund: Exit `1` von
+`architecture-check` (SPEC-121 Nr. 4) mit Regel-ID, Modul, Datei und verletzter Abhängigkeit (SPEC-075, SPEC-081);
+ohne diesen Befund gilt das Fixture als fehlgeschlagen (SPEC-082).
+
+### SPEC-279 — Hexagonale Struktur und Nachweis
+
+Technische Ausführung der Randbedingung [LH-RB-02](lastenheft.md#lh-rb-02--hexagonale-architektur) (hexagonale
+Architektur mit expliziten Driving und Driven Ports und Adaptern). Der Nachweis ist
+[LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung); Durchsetzung und
+Ausnahmen regelt [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung). Das
+Lastenheft nennt die Ports „Inbound“ und „Outbound“: Ein Driving Port ist ein Inbound Port, ein Driven Port ein
+Outbound Port.
+
+1. **Begriffe:**
+   - **Kern:** die generischen Module des BLF (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`,
+     `blf-catalog`, `blf-security`, SPEC-061); er enthält die Domain (reine Fachregeln, Invarianten) und kennt kein IAM.
+   - **Anwendungsschicht:** Use Cases und Port-Verträge auf dem Kern; im BLF Teil der Kern-Module, im IAM die
+     Fachmodule `open-iam-identity`, `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` über
+     `open-iam-api` (SPEC-110).
+   - **Hexagon:** Kern und Anwendungsschicht zusammen; seine Grenze nach außen bilden ausschließlich Ports.
+   - **Driving Port:** Schnittstelle der Anwendungsschicht, über die ein Aufrufer einen Use Case auslöst
+     (`BusinessLogicRuntime`, SPEC-033; die Use-Case-Verträge von `open-iam-api`).
+   - **Driven Port:** Schnittstelle, die Kern oder Anwendungsschicht für Technik und Zielsysteme verlangen und selbst
+     besitzen: Persistenz, Messaging, Audit, Observability, Policy, `PseudonymKeyProvider`, `PseudonymVault` und
+     `ProvisioningTarget`.
+   - **Driving Adapter:** übersetzt einen Transport in den Aufruf eines Driving Ports: REST, gRPC, Consumer und Worker
+     (SPEC-034), darunter der OIDC-Adapter (SPEC-091).
+   - **Driven Adapter:** setzt einen Driven Port mit einer Technik oder einem Zielsystem um: Persistenz, Messaging,
+     Telemetrie-Export und die Connectoren (SPEC-150).
+   - **Komposition:** verdrahtet Adapter mit Ports (SPEC-101, SPEC-110); sie ist die einzige Stelle, die beide Seiten
+     kennt, und enthält keine Fachregel (SPEC-035).
+2. **Abbildung auf die Module** (SPEC-107, SPEC-110); jedes Modul der Matrizen hat genau eine Rolle:
+
+   | Rolle | Module |
+   |---|---|
+   | Kern | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security` |
+   | Anwendungsschicht der IAM-Module | `open-iam-api`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` (mit dem Port `ProvisioningTarget`) |
+   | Driving Adapter | `blf-security-oidc`, `open-iam-server` |
+   | Driven Adapter | `blf-persistence-jdbc`, `blf-messaging-kafka`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150) |
+   | Komposition | `blf-runtime-embedded`, `blf-runtime-distributed`, `open-iam-runtime-embedded`, `open-iam-runtime-distributed`, `blf-spring-boot-starter` und der Host |
+   | Betriebswerkzeug außerhalb des Hexagons | `blf-schema-app` (SPEC-269) |
+   | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
+   | Ohne Laufzeitrolle | `blf-testing`, `blf-bom`, `open-iam-bom` |
+
+   Ein Modul ohne Rolle in dieser Tabelle ist ein Fehler des Prüfaufbaus (Exit `2`, SPEC-121 Nr. 4).
+3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
+   Die Regel-ID ist die `ruleId` des Architecture Rule Record (SPEC-075).
+
+   | ruleId | Regel | Festlegung |
+   |---|---|---|
+   | `HEX-01` | Abhängigkeitsrichtung | Jede Abhängigkeit zeigt nach innen: Driving Adapter zu Driving Port, Anwendungsschicht zu Domain und Driven Port, Driven Adapter zu Driven Port. Keine Kante führt von Kern oder Anwendungsschicht zu einem Adapter, weder direkt noch transitiv, auf Gradle-Ebene und im Bytecode. |
+   | `HEX-02` | Keine Technik im Hexagon | Kern und Anwendungsschicht importieren weder Framework noch Client-Bibliothek eines Zielsystems, Datenbanktreiber, Messaging-Client oder Telemetrie-Client (SPEC-061, SPEC-076); technische Wirkung entsteht nur über Driven Ports. |
+   | `HEX-03` | Driving Adapter nur über Driving Ports | Ein Driving Adapter ruft nur Driving Ports auf und bildet Transport-DTOs ab; er kennt keinen Driven Adapter und keine Technik eines solchen. |
+   | `HEX-04` | Driven Adapter implementieren Driven Ports | Ein Driven Adapter implementiert Driven Ports und nutzt Ports, Domain-Typen und die Technik seines Ziels; er kennt keinen Driving Adapter. Ein Connector hängt nur auf `ProvisioningTarget` und veröffentlichte Ports (SPEC-150 Nr. 1). |
+   | `HEX-05` | Ports gehören der Innenseite | Ein Port ist in einem Kern-Modul oder in dem IAM-Modul seiner Fachlichkeit deklariert, nie in einem Adaptermodul; ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-provisioning`, nicht im Kern (SPEC-093). |
+   | `HEX-06` | Adapter ohne Fachentscheidung | Adapter übersetzen und setzen Technik um; sie treffen keine kundenspezifische fachliche Entscheidung (SPEC-035). |
+
+4. **Nachweis von [LH-RB-02](lastenheft.md#lh-rb-02--hexagonale-architektur):** Jede Regel hat eine Prüfung und einen
+   Bericht; die Fixtures sind Teil von SPEC-082. Das Gate `architecture-check` (SPEC-076) liefert JUnit XML und JSON
+   mit Regel-ID, Modul, Datei und verletzter Abhängigkeit (SPEC-081).
+
+   | Regel | Prüfung | Fixtures | Bericht |
+   |---|---|---|---|
+   | `HEX-01` | Gradle-Projektkanten, Bytecode- und Importprüfung des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02` | `architecture-check` |
+   | `HEX-02` | Importverbote des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10` | `architecture-check` |
+   | `HEX-03` | Importprüfung der Driving Adapter | `ARCH-NEG-15` | `architecture-check` |
+   | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16` | `architecture-check` |
+   | `HEX-05` | Prüfung des Orts der Port-Deklaration und der Modulkanten | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
+   | `HEX-06` | Importprüfung (SPEC-035), Port-Contracts (SPEC-078) und fachliches Review | `ARCH-NEG-07`, `ARCH-NEG-03`, `ARCH-NEG-04` | `architecture-check`, `contract-test` |
+
+5. **Randformen:** Die Typmodule unterliegen den Regeln für Typmodule (`ARCH-NEG-12`, SPEC-076), das Betriebswerkzeug
+   `blf-schema-app` der Regel `ARCH-NEG-13`. Test-Fixtures führen keine produktive Abhängigkeitskante ein (SPEC-061).
+   Eine Ausnahme von einer Regel `HEX-nn` ist eine Architektur-Ausnahme nach SPEC-080.
 
 ### SPEC-203 — Leistungs-, Skalierungs- und Wiederherstellungsmessung
 Technische Ausführung von [LH-QA-05](lastenheft.md#lh-qa-05--api-performance), [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) und [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit).
@@ -691,13 +822,116 @@ Technische Ausführung von [LH-QA-31](lastenheft.md#lh-qa-31--usability-einstieg
 1. **Quickstart:** Mindestens drei Entwickler, die nicht zum Projektteam gehören, bauen je ausgehend von einem leeren Projekt mit der veröffentlichten Dokumentation den Quickstart. Das Protokoll `QuickstartRun { runId, participantIndependent, startedAt, finishedAt, outcome }` je Lauf liegt im Release-Nachweis; die Messung ist erfüllt, wenn der Median der Dauer der Läufe mit `participantIndependent = true` höchstens 30 Minuten beträgt.
 2. **Fehlerkatalog:** `make usability-check` prüft, dass jeder Fehlercode der Tabellen in diesem Dokument (SPEC-009 bis SPEC-048, SPEC-120, SPEC-139) ein englischer Bezeichner ist (Muster `[A-Z][A-Z0-9_]*`) und eine Hinweiskennung (`hint`) trägt; eine Fehlerantwort trägt Code und Hinweis (SPEC-129). Zusätzlich prüft das Target per Quelltextprüfung, dass jede Fehlerstelle der Library ihren Fehler über das Fehlercode-Register erzeugt. Die Gegenprobe ist ein Fixture mit einem Code ohne Hinweis und ein Fixture mit einer Fehlerstelle ohne registrierten Code, die die Prüfung fehlschlagen lassen.
 
+### SPEC-280 — Rückverfolgbarkeit Lastenheft → Spezifikation
+
+Die Tabelle ordnet jede im Lastenheft definierte Kennung den Abschnitten zu, die sie technisch ausführen, und nennt
+den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinzu.
+
+1. Jede im Lastenheft definierte Kennung steht genau einmal in der Tabelle; eine zurückgezogene Kennung ist als
+   „zurückgezogen“ geführt.
+2. Der Nachweis nennt, womit geprüft wird: ein Gate (`make`-Ziel), ein E2E-Szenario oder eine Szenarioreihe, ein Fall
+   des Security-Testkatalogs (SPEC-057) oder eine Inspektion, das ist ein Review ohne maschinellen Lauf.
+
+| Kennung | Umsetzende Abschnitte | Nachweis |
+|---|---|---|
+| [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-255](#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `make schema-check` (SPEC-266), SCHEMA-E2E (SPEC-258), `ARCH-NEG-12` (SPEC-082) |
+| [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | [LH-FA-02.a](#lh-fa-02a--objektänderung), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | E2E-006, E2E-007, E2E-010 (SPEC-085), `make test` (SPEC-024) |
+| [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | [LH-FA-03.a](#lh-fa-03a--recalculation), [SPEC-004](#spec-004--recalculation-job), [SPEC-213](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | E2E-002 (SPEC-085), `make test` (SPEC-024) |
+| [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | [LH-FA-04.a](#lh-fa-04a--prozessausführung), [SPEC-005](#spec-005--prozessdefinition), [SPEC-124](#spec-124--prozessinstanz), [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-214](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | E2E-004 (SPEC-085), `make test` (SPEC-024) |
+| [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | [LH-FA-05.a](#lh-fa-05a--provisionierung), [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-119](#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen), [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-138](#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation), [SPEC-212](#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `PROV-E2E` (SPEC-155) und die Integrations-E2E der Ziele (SPEC-117, SPEC-151 bis SPEC-154), SEC-15, SEC-18 (SPEC-057) |
+| [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | [LH-FA-06.a](#lh-fa-06a--autorisierung-und-audit), [SPEC-123](#spec-123--audit-ereignis), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | SEC-03, SEC-13 (SPEC-057), E2E-009 (SPEC-085), Restore-Test (SPEC-203 Nr. 4) |
+| [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | [LH-FA-07.a](#lh-fa-07a--schema-migration), [SPEC-255](#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-270](#spec-270--veröffentlichung-und-nachladen-ohne-neustart), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | SCHEMA-E2E (SPEC-258), `make schema-check` (SPEC-266) |
+| [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | [LH-FA-08.a](#lh-fa-08a--api-versionierung), [§6](#6-externe-verträge) Externe Verträge, [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `make test` (SPEC-024) |
+| [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | [LH-FA-09.a](#lh-fa-09a--framework-als-embedded-library), [SPEC-033](#spec-033--embedded-driving-port), [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix) | `make architecture-check` (SPEC-022), E2E-001 bis E2E-010 mit Beispieldomäne ohne IAM-Bezug (SPEC-085) |
+| [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-101](#spec-101--embedded-bootstrap) | `make embedded-smoke` (SPEC-037), E2E-005 (SPEC-085) |
+| [LH-FA-11](lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter) | [LH-FA-11.a](#lh-fa-11a--betriebsmodell-konformität), [SPEC-028](#spec-028--konformitätsfixture), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus) | `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088) |
+| [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | [LH-FA-12.a](#lh-fa-12a--autoritativer-business-logic-catalog), [SPEC-027](#spec-027--regelpaket), [SPEC-029](#spec-029--decision-trace), [SPEC-035](#spec-035--geschäftslogik-verbot-in-adaptern) | `make rule-package-check` (SPEC-038), E2E-003, E2E-008 (SPEC-085), `ARCH-NEG-07` (SPEC-082) |
+| [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) | [LH-FA-13.a](#lh-fa-13a--versioniertes-threat-model-und-review-gate), [SPEC-039](#spec-039--threat-record), [SPEC-040](#spec-040--security-impact-record), [SPEC-112](#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries), [SPEC-113](#spec-113--stride-risikoregister) | `make threat-model-check` (SPEC-049) |
+| [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | [LH-FA-14.a](#lh-fa-14a--sicherer-regelpaket-lifecycle), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-185](#3-defaults-und-konstanten) | SEC-02, SEC-06 (SPEC-057), E2E-003 (SPEC-085), `make rule-package-check` (SPEC-038) |
+| [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | [LH-FA-15.a](#lh-fa-15a--security-enforcement), [SPEC-042](#spec-042--security-context), [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | SEC-05, SEC-07, SEC-09 (SPEC-057), `make security-negative-test` (SPEC-050) |
+| [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten) | `make bom-check`, `make consumer-smoke` (SPEC-065) |
+| [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065) |
+| [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom) | `make sbom-check` (SPEC-073) |
+| [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur) | `make supply-chain-check` (SPEC-073) |
+| [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag) | `make contract-test`, `make api-compatibility-check` (SPEC-081) |
+| [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-runtime-matrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) |
+| [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme) | E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088) |
+| [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27 (SPEC-057) |
+| [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel) | [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-133](#6-externe-verträge), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich) | `KC-E2E` (SPEC-117, SPEC-097), SEC-15 (SPEC-057) |
+| [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | [SPEC-099](#spec-099--primärer-consumer-vertrag), [SPEC-100](#spec-100--iam-modulgrenzen), [SPEC-101](#spec-101--embedded-bootstrap), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | Library-First-E2E (SPEC-105, SPEC-118) |
+| [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter) | [SPEC-102](#spec-102--optionale-server-distributed-komposition), [SPEC-103](#spec-103--iam-bom-und-publikation), [SPEC-104](#spec-104--api--abi--und-consumer-gates), [SPEC-110](#spec-110--iam-artefaktmatrix) | `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), `make architecture-check` (SPEC-022) |
+| [LH-FA-28](lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-142](#spec-142--scim-operationen-abgleich-und-paginierung), [SPEC-143](#spec-143--scim-fehlerklassen), [SPEC-150](#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) | `SCIM-E2E` (SPEC-151, SPEC-221), `make scim-e2e-embedded` |
+| [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-144](#spec-144--ldap-operationen-abgleich-paginierung-und-verweise), [SPEC-145](#spec-145--ldap-fehlerklassen), [SPEC-150](#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) | `LDAP-E2E` (SPEC-152), `make ldap-e2e-embedded` |
+| [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-147](#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-206](#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `CLOUD-E2E` (SPEC-153), `make cloud-e2e-embedded` |
+| [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-149](#spec-149--jdbc-fehlerklassen) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded` |
+| [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `LC-E2E` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057) |
+| [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel), [SPEC-252](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25 (SPEC-057) |
+| [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `SCHEMA-E2E` (SPEC-258), `make schema-check` (SPEC-266), SEC-26 (SPEC-057) |
+| [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | [LH-FA-35.a](#lh-fa-35a--schema-ohne-neustart-der-anwendung-veröffentlichen), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-270](#spec-270--veröffentlichung-und-nachladen-ohne-neustart), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `SCHEMA-E2E` (SPEC-258), SEC-28 (SPEC-057) |
+| [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050) |
+| [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057) |
+| [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export) | E2E-009 (SPEC-085), SEC-04 (SPEC-057) |
+| [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) |
+| [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) | [SPEC-188](#3-defaults-und-konstanten), [SPEC-189](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1 | `make performance-test` (SPEC-203) |
+| [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) | [SPEC-190](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 2 und Nr. 3 | `make performance-test` (SPEC-203) |
+| [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) | [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-042](#spec-042--security-context) | SEC-01, SEC-12 (SPEC-057), E2E-006, E2E-010 (SPEC-085) |
+| [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 4 und Nr. 5, [SPEC-211](#3-defaults-und-konstanten), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | Restore-Test und Probebetrieb (SPEC-203) |
+| [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) | [SPEC-101](#spec-101--embedded-bootstrap), [SPEC-033](#spec-033--embedded-driving-port), [SPEC-086](#spec-086--testumgebung-und-runtime-matrix) | `make embedded-smoke` (SPEC-037), `make e2e-embedded` (SPEC-088) |
+| [LH-QA-10](lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität) | [SPEC-028](#spec-028--konformitätsfixture), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-089](#spec-089--e2e-reportvertrag) | `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088) |
+| [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) | [SPEC-029](#spec-029--decision-trace), [SPEC-035](#spec-035--geschäftslogik-verbot-in-adaptern), [SPEC-027](#spec-027--regelpaket) | `make rule-package-check` (SPEC-038), `ARCH-NEG-07` (SPEC-082) |
+| [LH-QA-12](lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) | [SPEC-049](#spec-049--security-review-gate), [SPEC-113](#spec-113--stride-risikoregister), [SPEC-114](#spec-114--security-review-prozess) | `make threat-model-check` (SPEC-049) |
+| [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | [SPEC-123](#spec-123--audit-ereignis), [SPEC-193](#3-defaults-und-konstanten), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | SEC-02, SEC-03, SEC-13 (SPEC-057) |
+| [LH-QA-14](lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | SEC-05 (SPEC-057) |
+| [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) | [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten) | `make architecture-check` und `make module-boundary-check` (SPEC-065), `ARCH-NEG-01`, `ARCH-NEG-02`, `ARCH-NEG-09`, `ARCH-NEG-10` (SPEC-082) |
+| [LH-QA-16](lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität) | [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make bom-check`, `make consumer-smoke`, `make api-compatibility-check`, `make publication-check` (SPEC-065) |
+| [LH-QA-17](lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) | [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-073](#spec-073--sbom-supply-chain-gates) | `make sbom-check` (SPEC-073), `SC`-Fälle (SPEC-116) |
+| [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) | [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur), [SPEC-194](#3-defaults-und-konstanten), [SPEC-195](#3-defaults-und-konstanten), [SPEC-196](#3-defaults-und-konstanten), [SPEC-197](#3-defaults-und-konstanten), [SPEC-198](#3-defaults-und-konstanten) | `make supply-chain-check` (SPEC-073), `SC`-Fälle (SPEC-116) |
+| [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) | [SPEC-080](#spec-080--architektur-ausnahmevertrag), [SPEC-081](#spec-081--ci-gates-und-reports), [SPEC-082](#spec-082--negative-architecture-fixtures) | `make architecture-check`, `ARCH-NEG-06` (SPEC-082) |
+| [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) | [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `make consumer-smoke` (SPEC-065) |
+| [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-report` (SPEC-088) |
+| [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery) | `make e2e-conformance` (SPEC-088), E2E-005 (SPEC-085) |
+| [LH-QA-23](lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion) | [SPEC-050](#spec-050--security-negativtests), [SPEC-096](#spec-096--authentisierungs--und-connector-negativtests), [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-128](#spec-128--logfelder) | `make security-negative-test` (SPEC-050), SEC-01, SEC-04, SEC-09, SEC-15 (SPEC-057) |
+| [LH-QA-24](lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) | [SPEC-097](#spec-097--keycloak-integrations-e2e), [SPEC-117](#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich) | `KC-E2E` (SPEC-117), `make keycloak-e2e-embedded` |
+| [LH-QA-25](lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) | [SPEC-099](#spec-099--primärer-consumer-vertrag), [SPEC-101](#spec-101--embedded-bootstrap), [SPEC-105](#spec-105--library-first-e2e-oracle), [SPEC-106](#spec-106--dependency--sbom--und-security-gates) | Library-First-E2E (SPEC-105), Dependency-Gates (SPEC-106) |
+| [LH-QA-26](lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität) | [SPEC-103](#spec-103--iam-bom-und-publikation), [SPEC-104](#spec-104--api--abi--und-consumer-gates), [SPEC-106](#spec-106--dependency--sbom--und-security-gates), [SPEC-110](#spec-110--iam-artefaktmatrix) | `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), Dependency-Gates (SPEC-106) |
+| [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) | [SPEC-151](#spec-151--scim-integrations-e2e-szenarien), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien), [SPEC-221](#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) | `SCIM-E2E` (SPEC-151), `make scim-e2e-embedded` |
+| [LH-QA-28](lastenheft.md#lh-qa-28--reproduzierbare-ldap-integrations-e2e) | [SPEC-152](#spec-152--ldap-integrations-e2e-szenarien), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien) | `LDAP-E2E` (SPEC-152), `make ldap-e2e-embedded` |
+| [LH-QA-29](lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e) | [SPEC-153](#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-206](#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) | `CLOUD-E2E` (SPEC-153), `make cloud-e2e-embedded` |
+| [LH-QA-30](lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e) | [SPEC-154](#spec-154--jdbc-integrations-e2e-szenarien), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded` |
+| [LH-QA-31](lastenheft.md#lh-qa-31--usability-einstieg-und-fehlermeldungen) | [SPEC-204](#spec-204--usability-prüfung), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `make usability-check` und Quickstart-Läufe (SPEC-204) |
+| [LH-QA-32](lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-234](#spec-234--lebenszyklus-e2e-szenarien-und-gates) | `LC-E2E` (SPEC-234), `make lifecycle-e2e-embedded` |
+| [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-242](#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | `PSEUDO-E2E` (SPEC-242), `make pseudonymization-e2e-embedded` |
+| [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration) | [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-258](#spec-258--schema-e2e-szenarien-und-gates) | `SCHEMA-E2E` (SPEC-258), `make schema-e2e-embedded`, `make schema-check` (SPEC-266) |
+| [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart) | [SPEC-258](#spec-258--schema-e2e-szenarien-und-gates), [SPEC-270](#spec-270--veröffentlichung-und-nachladen-ohne-neustart), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme) | `SCHEMA-E2E` (SPEC-258), `make schema-e2e-embedded` |
+| [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) | [SPEC-199](#3-defaults-und-konstanten), [SPEC-086](#spec-086--testumgebung-und-runtime-matrix), [SPEC-101](#spec-101--embedded-bootstrap) | Build und Konformitätstest je JDK- und Kotlin-Achse (SPEC-064, SPEC-199), `make embedded-smoke` (SPEC-037) |
+| [LH-RB-02](lastenheft.md#lh-rb-02--hexagonale-architektur) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-022](#7-festlegungen-der-harness-werkzeuge), [SPEC-033](#spec-033--embedded-driving-port), [SPEC-034](#spec-034--distributed-driving-port) | wie bei [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung): `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) |
+| [LH-RB-03](lastenheft.md#lh-rb-03--telemetrie-über-otlp) | [SPEC-132](#spec-132--telemetrie-export), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check) | E2E-009 (SPEC-085), `ARCH-NEG-08` (SPEC-082) |
+| [LH-RB-04](lastenheft.md#lh-rb-04--eigenständiger-framework-kern) | [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog) | E2E-001 bis E2E-010 mit Beispieldomäne (SPEC-085), `ARCH-NEG-09` (SPEC-082) |
+| [LH-RB-05](lastenheft.md#lh-rb-05--zurückgezogen-randbedingung) | zurückgezogen | — |
+| [LH-RB-06](lastenheft.md#lh-rb-06--sbom-format-cyclonedx) | [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) |
+| [LH-RB-07](lastenheft.md#lh-rb-07--authentisierung-über-oidc) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-096](#spec-096--authentisierungs--und-connector-negativtests), [SPEC-117](#spec-117--keycloak-integrations-e2e-szenarien-und-harness) | Authentisierungs-Negativtests (SPEC-096), `KC-E2E` (SPEC-117) |
+| [LH-RB-08](lastenheft.md#lh-rb-08--scim-20-standard) | [SPEC-142](#spec-142--scim-operationen-abgleich-und-paginierung), [SPEC-143](#spec-143--scim-fehlerklassen) | `SCIM-E2E` (SPEC-151, SPEC-221) |
+| [LH-RB-09](lastenheft.md#lh-rb-09--ldap-v3-standard) | [SPEC-144](#spec-144--ldap-operationen-abgleich-paginierung-und-verweise), [SPEC-145](#spec-145--ldap-fehlerklassen) | `LDAP-E2E` (SPEC-152) |
+| [LH-RB-10](lastenheft.md#lh-rb-10--öffentliche-ziel-apis-der-cloud--und-infrastruktur-ziele) | [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-153](#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien) | `CLOUD-E2E` (SPEC-153) |
+| [LH-RB-11](lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele) | [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-154](#spec-154--jdbc-integrations-e2e-szenarien) | `JDBC-E2E` (SPEC-154) |
+| [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen) | SEC-04, SEC-21, SEC-23 (SPEC-057), `LC-E2E` (SPEC-234), `PSEUDO-E2E` (SPEC-242) |
+| [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-maven-central) | [SPEC-201](#3-defaults-und-konstanten), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make publication-check` (SPEC-065) |
+| [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-251](#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung) | Inspektion des Abgleichs (SPEC-250, SPEC-251), SEC-17, SEC-27 (SPEC-057) |
+
 ## 8. Security-Gates und Negativtests – verbindlicher Implementierungsvertrag
 
 ### SPEC-049 — Security-Review-Gate
 `make threat-model-check`: prüft DFD- und Threat-IDs, gültige Referenzen, Pflichtfelder (SPEC-039), dokumentierte Review-Entscheidung und nicht akzeptierte hohe/kritische Risiken. Die maschinelle Prüfung ersetzt keine fachliche Risikoentscheidung. Quelle der ThreatRecords sind die Register in SPEC-113, SPEC-115 und SPEC-156; das Gate liest sie aus dieser Spezifikation.
 
+Bezug: [LH-QA-12](lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) (Threat-Model-Abdeckung und
+Security-Gates); der Review-Prozess steht in SPEC-114.
+
 ### SPEC-050 — Security-Negativtests
 `make security-negative-test`: ungültige Regelpakete, SoD-Verletzungen, unautorisierte Mutationen, Replay, manipulierte Connector-Daten, Zugangsdaten-Leck, Rechte-Eskalation des Connectors, nicht berechtigte manuelle Entscheidung über quarantänierte Aufträge, unzulässiges Aufheben einer Sicherheitssperre, Offenlegung des Grundes der Deaktivierung und vorzeitiges Löschen durch die Zeitsteuerung des Lebenszyklus, Offenlegung pseudonymisierter Werte, Missbrauch der Rückführung und Ausfall des Zusatzwissens, manipulierte OIDC-Discovery- und JWKS-Antworten, Injection über Attributwerte, unverschlüsselte Verbindung zum Ziel, Ressourcenerschöpfung und Secret-Redaction. Beide Runtimes werden mit denselben fachlichen Fixtures getestet; netzwerkbezogene Tests gelten zusätzlich für Distributed. Die Läufe gegen einen Betriebsadapter finden je ausgeliefertem Betriebsadapter-Artefakt statt und entfallen ohne ein solches Artefakt (SPEC-121 Nr. 3).
+
+Bezug: [LH-QA-23](lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion) (Sicherheit:
+Sicherheitsgrenzen und Secret-Redaktion); die Fälle stehen in SPEC-057 und SPEC-096.
 
 ### SPEC-051 — Gemeinsamer Security-Fixture-Vertrag
 
@@ -814,6 +1048,10 @@ Ein versioniertes JSON-Fixture enthält `schemaVersion`, `scenarioId`, `requirem
 
 Ein gemeinsamer Runner lädt **dasselbe** Fixture in `embedded` und in jedes ausgelieferte Betriebsadapter-Artefakt; Runtime-Adapter (`embedded` und je ausgeliefertem Betriebsadapter-Artefakt `distributed`, SPEC-121 Nr. 3) starten reale Framework-Komponenten und kontrollierte Testdoubles nur an externen Systemgrenzen. Der Runner vergleicht kanonisierte fachliche Zustände, stabile Decision-Trace-Felder, Audit-Korrelation, Outbox-/Prozesszustände und externe Effektjournale. Nicht verglichen werden technische IDs, Uhrzeiten, interne Nachrichtenreihenfolgen oder Transportdetails, sofern sie keine fachliche Invariante darstellen. Jeder Test startet aus isoliertem Seed-Zustand mit fixierter Clock und gepinnter Regelversion.
 
+Bezug: [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) (Reproduzierbare End-to-End-Abnahme) und
+[LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) (Nachweis vollständiger Prozesswirkungen):
+die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das begrenzte Polling steht in SPEC-087.
+
 ### SPEC-085 — Verbindlicher Framework-E2E-Katalog
 
 | ID | Ablauf | Fachliches Orakel | Runtimes |
@@ -838,6 +1076,9 @@ Die Szenarien E2E-001 bis E2E-010 sind verbindliche Zielabdeckung. Die Szenarien
 ### SPEC-087 — Asynchronität, Fehler und Recovery
 
 Der Runner pollt fachliche Zustände mit monotoner Deadline (`TEST_DEADLINE_BUDGET` bzw. der Deadline der Szenarioklasse, SPEC-175, SPEC-209) und konfigurierbarem Backoff (`TEST_POLL_BACKOFF`, SPEC-176); keine fixen `sleep()`-Wartezeiten als Synchronisationsmechanismus. Crash-Fixtures definieren exakt den Fehlerpunkt (vor Commit, nach Commit/vor Zustellung, während Consumer-Verarbeitung). Ein Timeout, nicht erreichbare Infrastruktur oder nicht beobachtbarer Zustand ist `ERROR`, nicht `PASS`. Wiederholungen dürfen fachliche Effekte nicht verdoppeln. Fault Injection muss reproduzierbar und vom Test orchestriert sein.
+
+Bezug: [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen); die Crash-Fixtures dienen zugleich
+dem Nachweis von [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
 
 ### SPEC-088 — CI-Stufen, Make-Targets und Exit-Codes
 
@@ -876,6 +1117,9 @@ Nur validierte Access Tokens dürfen einen `SecurityContext` (SPEC-042) erzeugen
 5. **Transport eingehender Aufrufe:** Der REST-Driving-Adapter (TB-01) nimmt Aufrufe mit Bearer-Token nur über TLS mit mindestens `TRANSPORT_TLS_MIN_VERSION` (SPEC-184) an; eine vorgelagerte Komponente des Betreibers darf TLS terminieren, wenn sie es erzwingt. Ein Token über eine unverschlüsselte Verbindung wird nicht akzeptiert.
 
 Fehlende oder unpassende Claims blockieren vor fachlicher Mutation. Zugelassene Issuer und Endpunkte sind fest konfiguriert. Das Lastenheft schreibt Clients keinen OAuth-Flow vor; die Referenz-Test-Clients der Integrations-E2E (SPEC-117) nutzen Authorization Code mit PKCE (Benutzerkontext) bzw. Client Credentials (Servicekontext).
+
+Bezug: [LH-RB-07](lastenheft.md#lh-rb-07--authentisierung-über-oidc) (Authentisierung über OIDC): die Pflichtfälle der
+Tokenprüfung führt SPEC-096, die Keycloak-Anbindung SPEC-117.
 
 ### SPEC-092 — Providerneutraler SecurityContext
 
@@ -953,6 +1197,10 @@ Eine externe Hostanwendung verdrahtet IAM-Ports, BLF-Kern, Persistenz und Audit 
 
 Mit `blf-persistence-jdbc` veröffentlicht der Start keine Snapshots: Er leitet sie ab und prüft sie und das
 Versionszeichen (SPEC-255 Nr. 7); veröffentlicht hat sie die Schema-App (SPEC-269).
+
+Bezug: [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) (Embedded-Betrieb ohne
+verteilte Infrastruktur): die Prüfung ist `make embedded-smoke` (SPEC-037); die Testumgebung der Embedded Runtime
+beschreibt SPEC-086.
 
 ### SPEC-102 — Optionale Server-/Distributed-Komposition
 
@@ -1087,7 +1335,7 @@ dieselben Typen denselben Snapshot-Digest ableiten (SPEC-253 Nr. 7).
 | SOLID-OCP-01 | OCP | Neue Kundenlogik wird deklarativ über Katalog/Ports ergänzt, nicht durch Connector-Entscheidungen | ARCH-NEG-07, Erweiterungsfixture | `architecture-check` |
 | SOLID-LSP-01 | LSP | Adapter erfüllen denselben Port-Contract samt Fehlern, Retry und Idempotenz | ARCH-NEG-03/04, Contract-Fixtures | `contract-test` |
 | SOLID-ISP-01 | ISP | Öffentliche Ports sind use-case-orientiert; breite Universal-Interfaces brauchen Review | API-Review, Kotlin-Strukturregeln | `solid-check` + Review |
-| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09/10, Gradle-Graph, Bytecode-Prüfung (Kandidat ArchUnit) | `architecture-check` |
+| SOLID-DIP-01 | DIP | Core kennt keine konkreten Adapter/Frameworks | ARCH-NEG-01/02/09/10/14, Gradle-Graph, Bytecode-Prüfung (Kandidat ArchUnit) | `architecture-check` |
 | SOLID-API-01 | API | Kein unautorisierter ABI-Bruch veröffentlichter Maven-Artefakte | ARCH-NEG-05, ABI-Diff | `api-compatibility-check` |
 | SOLID-SUP-01 | Suppression | Kein Inline-Suppression im Quelltext (`@Suppress("...")` in Kotlin, `@SuppressWarnings("...")` in Java); Ausnahmen stehen nur in der zentralen Konfiguration des Linters, mit Begründung | Quelltext-Prüfung auf beide Annotationen; eine Bytecode-Prüfung scheidet aus, weil beide Annotationen nur im Quelltext stehen | `solid-check` |
 | SOLID-EXC-01 | Ausnahme | Scope, Owner, Genehmigung und Ablaufdatum vorhanden | ARCH-NEG-06 | Alle betroffenen Gates |
@@ -2620,3 +2868,4 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
 | 2026-11-22 | SPEC-267, SPEC-268, SPEC-184, SPEC-128, SPEC-057, SPEC-250, SPEC-251, SEC-17, THR-022: TLS-Profil nach BSI TR-02102-2 (Versionen, Cipher-Suites, Gruppen, Signaturverfahren, Schlüssellängen, Erweiterungen) mit dem Abgleich als SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28; `ES256` und `EdDSA` als „nicht geregelt“ mit Begründung geführt; Abgleich mit DSGVO (Art. 4 Nr. 5, Art. 5, Art. 17, Art. 25, Art. 32) und den Basis-Anforderungen von ORP.4, OPS.1.1.5 und CON.2 je Anforderung und Satz, Standard- und erhöhte Anforderungen als zweite Stufe; Zeitformat der Protokollierung |
 | 2026-11-22 | SPEC-269 bis SPEC-277, SPEC-253 bis SPEC-258, SPEC-261, SPEC-264, SPEC-266, SPEC-267, SPEC-184, SPEC-251, SPEC-019, SPEC-072, SPEC-082, SPEC-088, SPEC-101, SPEC-107, SPEC-110, SPEC-112, SPEC-113, SPEC-115, SPEC-120, SPEC-122, SPEC-123, SPEC-129, SPEC-155, SPEC-196, SPEC-201, SPEC-202, SPEC-222, SPEC-057, SEC-17, SEC-26, SEC-28, THR-031, THR-032, DF-19, DF-20, TB-12, A-11, `ARCH-NEG-13`, SCHEMA-E2E-005, SCHEMA-E2E-012 bis SCHEMA-E2E-022: Schema-App als eigenständiges, privilegiertes Programm (Ablauf, Rolle, Berechtigung und Freigabe, Idempotenz), Veröffentlichung und Nachladen des Standes der Typen ohne Neustart mit Ereignis, Prüfung je Snapshot und Fehlerklasse, Betriebsregel mit Reihenfolge, Expand und Contract, Rücknahme und Umsetzung mit Helm-Hook, Werkzeug-Artefakte mit Pinning und Vertrauensgrenze, Typmodule als eigene Bibliotheken, Lesen per Reflection, Typartefakte der IAM-Module und Erweiterung freigegebener Framework-Typen durch den Host (`@ExtendsType`, Zusammenführung zu einem Snapshot und einer Tabelle); Einstellungen des Anwenders für die TLS-Anforderungen an Zertifikate (`TRANSPORT_TLS_RSA_MIN_BITS`, `TRANSPORT_TLS_CERT_PKCS1`) mit Audit-Ereignis `SECURITY_POLICY_RELAXED` und Bericht `tlsDeviations` |
 | 2026-11-22 | SPEC-256, SPEC-257, SPEC-258, SPEC-269, SPEC-271, SPEC-272, SPEC-261, SPEC-264, SPEC-266, SPEC-274, SPEC-275, SPEC-278, SPEC-072, SPEC-115, SPEC-196, SPEC-120, SPEC-253, A-11, TB-12, DF-19, THR-031, SEC-26, SCHEMA-E2E-002, SCHEMA-E2E-003, SCHEMA-E2E-010, SCHEMA-E2E-012, SCHEMA-E2E-017, SCHEMA-E2E-023, SCHEMA-E2E-024, [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) und [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) (Verfeinerungen): Ablauf je Release in fünf Stufen (Ableiten, Skripte, Image, Lauf der Schema-App, Host); d-migrate erzeugt im Build aus der Schemadatei die DDL als Flyway-Skripte (Image per Digest), das Image der Schema-App enthält Flyway (Open Source Edition 13.13.0) und die Skripte, aber kein d-migrate; die Schema-App migriert selbst, mit Prüfungen vor der Änderung (SHA-256 der Skripte, Flyway `validate`, Verlauf gegen das Versionszeichen, Strukturprüfung); Manifest und Bericht der Schema-App ersetzen das Plan-Artefakt; Rücknahme als Vorwärtskorrektur (`rollbackTo`), das Rücknahme-Skript als Artefakt; Pins für Flyway, Treiber und Basis-Image |
+| 2026-11-22 | SPEC-279, SPEC-280, SPEC-082, SPEC-076, SPEC-022, SPEC-035, SPEC-111, `ARCH-NEG-14` bis `ARCH-NEG-17`, `HEX-01` bis `HEX-06`: hexagonale Struktur als Festlegung mit Begriffen, Modulrollen, sechs Regeln und Nachweis je Regel als Abbildung von [LH-RB-02](lastenheft.md#lh-rb-02--hexagonale-architektur) (Nachweis [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)); Rückverfolgbarkeit Lastenheft → Spezifikation als Tabelle aller Kennungen mit Abschnitten und Nachweis; Bezug-Sätze zu [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur), [LH-QA-10](lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität), [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz), [LH-QA-12](lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates), [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-16](lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität), [LH-QA-17](lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit), [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung), [LH-QA-20](lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität), [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-22](lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen), [LH-QA-23](lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion), [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle), [LH-RB-06](lastenheft.md#lh-rb-06--sbom-format-cyclonedx), [LH-RB-07](lastenheft.md#lh-rb-07--authentisierung-über-oidc) in den ausführenden Abschnitten |
