@@ -807,17 +807,20 @@ sequenceDiagram
 
 ## Typregistrierung, Schema-App und Persistenzschema — ARC-063 bis ARC-068
 
-Typen deklarieren der Host und die IAM-Module je in einem Typmodul (`ARC-063`), einer eigenen Bibliothek. Einen
-freigegebenen IAM-Typ, etwa die Identität, kann der Host um eigene Felder erweitern; die Ableitung führt die Felder des
-Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen. Die Schema-App (`ARC-066`) hängt von
-denselben Typmodulen in derselben Version ab wie der Host, liest sie per Reflection, leitet Snapshots ab, führt über den
-Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die Skripte aus, die die Skripterzeugung (`ARC-068`) im Build
-aus der Schemadatei erzeugt hat, und veröffentlicht die Snapshots. Welche Bibliothek der Runner ist, wählt der Host; die
-Bestückung der Referenzanwendung nennt SPEC-282. Die Anwendung registriert die Typen beim Start nur als Prüfung
-(`ARC-001`, `ARC-064`) und lädt veröffentlichte Snapshots im Betrieb nach (`ARC-067`); sie führt nie DDL aus und besitzt
-keine DDL-Rechte. Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend
-einsehbar (SPEC-019). Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257, Schema-App,
-Nachladen und Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281.
+Typen deklarieren der Host und die IAM-Module je in einem Typmodul (`ARC-063`), einer eigenen Bibliothek.
+
+- a) Einen freigegebenen IAM-Typ, etwa die Identität, kann der Host um eigene Felder erweitern; die Ableitung führt die
+  Felder des Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen.
+- b) Die Schema-App (`ARC-066`) hängt von denselben Typmodulen in derselben Version ab wie der Host, liest sie per
+  Reflection, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die Skripte
+  aus, die die Skripterzeugung (`ARC-068`) im Build aus der Schemadatei erzeugt hat, und veröffentlicht die Snapshots.
+  Welche Bibliothek der Runner ist, wählt der Host; die Bestückung der Referenzanwendung nennt SPEC-282.
+- c) Die Anwendung registriert die Typen beim Start nur als Prüfung (`ARC-001`, `ARC-064`) und lädt veröffentlichte
+  Snapshots im Betrieb nach (`ARC-067`); sie führt nie DDL aus und besitzt keine DDL-Rechte.
+- d) Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar
+  (SPEC-019).
+- e) Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und
+  Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281.
 
 Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
 Stufe 1: Der Build leitet Snapshots und Schemadatei ab und prüft sie ohne Datenbank. Stufe 2: Die Skripterzeugung

@@ -11,29 +11,34 @@
 Ziel ist **Open IAM als primär einbettbares, quelloffenes IAM-/IGA-Library-Framework für Kotlin/Java-Anwendungen**, auf
 Basis eines wiederverwendbaren, deploymentunabhängigen Kotlin/JVM-Business-Logic-Frameworks (BLF), mit kundenseitig
 ausschließlich deklarativ anpassbarer Fachlogik und einem vom Host im Code typisiert deklarierten Objektmodell,
-Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen und Provisionierung. Abnahmegegenstand
-der IAM-Funktionen sind die im Glossar genannten IAM-Anwendungsfälle und der Lebenszyklus der Identität (LH-FA-32);
-Antrags-, Genehmigungs- und Rezertifizierungsprozesse sind bis zu einer Änderung des Lastenhefts kein Abnahmegegenstand
-(§5). Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, eine
-Embedded Runtime für modulare Monolithen, eine optionale Distributed Runtime für Microservices sowie IAM-spezifische
-Backend-Funktionen, die Registrierung der typisierten Objekttypen mit Ableitung von Schema-Snapshot und Persistenzschema
-(LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und Prozessdefinitionen, Integrationsschnittstellen, Berechnungs-
-und Prozessverarbeitung, fachliches Audit und die Pseudonymisierung konfigurierter Attribute (LH-FA-33). Die Embedded
-Runtime (einbettbare Library im modularen Monolithen) ist Pflichtlieferung jedes Release; die Distributed Runtime
-(Kubernetes-Microservices) und jeder weitere Server-Adapter sind als Betriebsadapter (siehe Glossar) für den Host
-optional. Liefert ein Release ein Betriebsadapter-Artefakt aus, gelten für jedes ausgelieferte Betriebsadapter-Artefakt
-die Parität (LH-FA-11, LH-QA-10) und die Runtime-übergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21) als Release-Gate; ohne
-Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter und werden als „nicht ausgeliefert“
-ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Embedded-Nutzung**. Objekttypen und Felder
-deklariert der Host typisiert im Code, nicht zur Laufzeit (LH-FA-01); Regelpakete und Prozessdefinitionen werden über
-die Metadaten-API der Library gepflegt (typisierte In-Process-API, bei Einsatz eines Betriebsadapters zusätzlich dessen
-Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System (siehe §5). Provisionierungsziele sind
-optional: Sie sind kein Pflicht-Provisionierungsziel des Hosts und kein Pflichtbestandteil der Lieferung; Einheit der
-Lieferung ist das einzelne Ziel, und ein Ziel wird nur nach der Lieferregel in LH-FA-05 ausgeliefert (Benennung in der
-Lieferumfang-Erklärung, Voraussetzung ist eine reproduzierbare Testumgebung). LH-FA-25 und LH-FA-28 bis LH-FA-31 gelten
-je für jedes ausgelieferte Ziel; ein Release ohne ein Ziel verletzt die Anforderung nicht, weist das Ziel aber als
-„nicht ausgeliefert“ aus. Grundmodell ist die Single-Tenant-Installation: Eine Installation gehört genau einem
-Mandanten, und Mandanten werden durch getrennte Installationen getrennt (LH-FA-23, LH-QA-07).
+Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen und Provisionierung.
+
+- a) Abnahmegegenstand der IAM-Funktionen sind die im Glossar genannten IAM-Anwendungsfälle und der Lebenszyklus der
+  Identität (LH-FA-32); Antrags-, Genehmigungs- und Rezertifizierungsprozesse sind bis zu einer Änderung des Lastenhefts
+  kein Abnahmegegenstand (§5).
+- b) Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, eine
+  Embedded Runtime für modulare Monolithen, eine optionale Distributed Runtime für Microservices sowie IAM-spezifische
+  Backend-Funktionen, die Registrierung der typisierten Objekttypen mit Ableitung von Schema-Snapshot und
+  Persistenzschema (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und Prozessdefinitionen,
+  Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit und die Pseudonymisierung
+  konfigurierter Attribute (LH-FA-33).
+- c) Die Embedded Runtime (einbettbare Library im modularen Monolithen) ist Pflichtlieferung jedes Release; die
+  Distributed Runtime (Kubernetes-Microservices) und jeder weitere Server-Adapter sind als Betriebsadapter (siehe
+  Glossar) für den Host optional. Liefert ein Release ein Betriebsadapter-Artefakt aus, gelten für jedes ausgelieferte
+  Betriebsadapter-Artefakt die Parität (LH-FA-11, LH-QA-10) und die Runtime-übergreifende E2E (LH-FA-22, LH-FA-23,
+  LH-QA-21) als Release-Gate; ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen Betriebsadapter und werden
+  als „nicht ausgeliefert“ ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Embedded-Nutzung**.
+- d) Objekttypen und Felder deklariert der Host typisiert im Code, nicht zur Laufzeit (LH-FA-01); Regelpakete und
+  Prozessdefinitionen werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, bei Einsatz eines
+  Betriebsadapters zusätzlich dessen Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System (siehe
+  §5).
+- e) Provisionierungsziele sind optional: Sie sind kein Pflicht-Provisionierungsziel des Hosts und kein
+  Pflichtbestandteil der Lieferung; Einheit der Lieferung ist das einzelne Ziel, und ein Ziel wird nur nach der
+  Lieferregel in LH-FA-05 ausgeliefert (Benennung in der Lieferumfang-Erklärung, Voraussetzung ist eine reproduzierbare
+  Testumgebung). LH-FA-25 und LH-FA-28 bis LH-FA-31 gelten je für jedes ausgelieferte Ziel; ein Release ohne ein Ziel
+  verletzt die Anforderung nicht, weist das Ziel aber als „nicht ausgeliefert“ aus.
+- f) Grundmodell ist die Single-Tenant-Installation: Eine Installation gehört genau einem Mandanten, und Mandanten
+  werden durch getrennte Installationen getrennt (LH-FA-23, LH-QA-07).
 
 Zum System gehört außerdem die Schema-App (LH-FA-35): ein eigenständiges, privilegiertes Programm des Betreibers, das
 das Persistenzschema aus den Typen eines Release ableitet und migriert und den veröffentlichten Stand der Typen in die
@@ -66,19 +71,21 @@ betroffene Größe ausdrücklich offen und kein Wert in diesem Dokument dadurch 
 ### LH-FA-01 — Typisiertes Objektmodell im Code
 
 **Beschreibung:** Der Host (die Entwickler der Anwendung, die das Framework einbettet) deklariert Objekttypen, Felder,
-Referenzen und Kardinalitäten typisiert im Code (Kotlin; Java-Typen über Annotationen). Das Framework leitet daraus beim
-Start Validierung, Persistenz (LH-FA-34) und einen unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und
-Pflichtfeld ergeben sich aus dem Typ des Feldes (ein nicht nullbares Feld ist Pflicht); Wertebereich, Eindeutigkeit und
-Pseudonymisierung (LH-FA-33) sind optionale Ergänzungen am Feld. Ein neues Feld oder ein neuer Typ ist eine Codeänderung
-in den Typen des Hosts und damit ein neues Release dieser Typen; kein Workflow zur Laufzeit legt Typen oder Felder an
-oder ändert sie. Wie ein neues Release der Typen ohne Neustart der laufenden Anwendung veröffentlicht wird, regelt
-LH-FA-35. Die Typen der fachlichen Module des Frameworks (etwa Identität, Rolle und Konto) liefert das Framework; der
-Host kann einen solchen Typ, den das Framework dafür freigibt, um eigene Felder erweitern, ohne das Framework zu ändern.
-Ein Pflichtfeld in einer Erweiterung braucht wie jedes neue Pflichtfeld eine Migrationsstrategie (LH-FA-07). Die
-Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
-Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsregeln, berechnete Attribute und Prozesse
-über die Typen bleiben deklarativ und werden als Regelpakete geführt (LH-FA-03, LH-FA-12). Die registrierten Typen sind
-über die Metadaten-API lesbar (Introspection).
+Referenzen und Kardinalitäten typisiert im Code (Kotlin; Java-Typen über Annotationen).
+
+- a) Das Framework leitet daraus beim Start Validierung, Persistenz (LH-FA-34) und einen unveränderlichen, versionierten
+  Schema-Snapshot ab. Datentyp und Pflichtfeld ergeben sich aus dem Typ des Feldes (ein nicht nullbares Feld ist
+  Pflicht); Wertebereich, Eindeutigkeit und Pseudonymisierung (LH-FA-33) sind optionale Ergänzungen am Feld.
+- b) Ein neues Feld oder ein neuer Typ ist eine Codeänderung in den Typen des Hosts und damit ein neues Release dieser
+  Typen; kein Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie. Wie ein neues Release der Typen ohne
+  Neustart der laufenden Anwendung veröffentlicht wird, regelt LH-FA-35.
+- c) Die Typen der fachlichen Module des Frameworks (etwa Identität, Rolle und Konto) liefert das Framework; der Host
+  kann einen solchen Typ, den das Framework dafür freigibt, um eigene Felder erweitern, ohne das Framework zu ändern.
+  Ein Pflichtfeld in einer Erweiterung braucht wie jedes neue Pflichtfeld eine Migrationsstrategie (LH-FA-07). Die
+  Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
+- d) Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsregeln, berechnete Attribute und
+  Prozesse über die Typen bleiben deklarativ und werden als Regelpakete geführt (LH-FA-03, LH-FA-12). Die registrierten
+  Typen sind über die Metadaten-API lesbar (Introspection).
 
 **Akzeptanzkriterien:**
 
@@ -226,39 +233,45 @@ Wiederanlauf und idempotenter Verarbeitung.
 ### LH-FA-05 — Provisionierung
 
 **Beschreibung:** Zielsysteme werden über austauschbare Connectoren mit einem berechneten Sollzustand abgeglichen;
-Fehler und Wiederholungen sind kontrolliert. Gegenstand der Provisionierung je Ziel — Anlegen, Ändern, Aktivieren und
-Deaktivieren, Löschen, Zuordnen und Entziehen — legen LH-FA-25 und LH-FA-28 bis LH-FA-31 fest; was dort nicht genannt
-ist, ist nicht Gegenstand. Welche Operation ein Ziel für das Verlassen, die Beurlaubung oder die Sicherheitssperre einer
-Identität erhält, bestimmt der Lebenszyklus der Identität (LH-FA-32); der Connector kennt den Grund nicht. Ein als
-pseudonymisiert definiertes Attribut (LH-FA-33) erhält ein Ziel nur dann im Klartext, wenn die Abbildung des Ziels es
-nennt und das Attribut rückführbar ist; die Rückführung ist auditiert, und ein Auftrag, der den Klartext eines Attributs
-außerhalb der Abbildung verlangt, verletzt die Abbildung. Das Ergebnis jedes Provisionierungsauftrags (erfolgreich,
-dauerhafter Fehler, Quarantäne, manuelle Entscheidung) wird als Audit-Ereignis erfasst (LH-FA-06). Eine Verbindung zu
-einem Zielsystem ohne Transportabsicherung wird für keinen Connector aufgebaut. Der Endstatus eines nicht erfolgreichen
-Auftrags folgt der Ursache: Ein dauerhafter Fehler (ungültige Zugangsdaten, fehlende Rechte im Ziel, dauerhafter
-Validierungs- oder Schemaverstoß, vom Zielsystem dauerhaft abgelehnte Operation, im Ziel nicht vorhandene Rolle, Gruppe,
-Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung, Verstoß gegen die Abbildung, Verletzung
-der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte Wiederholungen und ein nicht aufklärbarer
-Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte, oder der Zielzustand weicht
-auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne. Beide Zustände werden nicht
-automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle Entscheidung. Die Rechtegrenze
-ist verletzt, wenn ein Auftrag im Zielsystem Rechte erweitern würde (etwa eine Zuordnung außerhalb der Positivliste der
-Abbildung oder an die technische Identität des Connectors selbst), den Geltungsbereich verlassen würde oder ein
-Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet (Glossar: Abbildung, Positivliste,
-Geltungsbereich, Verwaltetes Zielobjekt). Die Rechte der technischen Identität eines Connectors sind im Zielsystem auf
-den Gegenstand der Abbildung begrenzt; diese Begrenzung ist eine Pflichtkonfiguration des Betreibers („Rechte im Ziel
-begrenzen“), die die Betreiberanleitung je ausgeliefertem Ziel nennt, und ersetzt die Prüfung durch das System nicht.
-Einheit der Lieferregel ist das Ziel: Keycloak, ein SCIM-Dienst (eine Service-Instanz), ein LDAP-Verzeichnis (ein
-Verzeichnisdienst), jedes der Cloud- und Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine
-JDBC-Datenbank; eine Gruppierung wie „Cloud- und Infrastruktur-Ziele“ dient nur der Gliederung. Lieferregel: Der
-Auftraggeber benennt die auszuliefernden Ziele in der Lieferumfang-Erklärung; ein Ziel wird ausgeliefert, wenn die
-Erklärung es benennt, und nicht ausgeliefert, wenn sie es nicht benennt. Die Erklärung ist die Eingabe des
-Release-Nachweises; Release-Manifest und Artefakte werden aus ihr abgeleitet, nicht umgekehrt. Benennen kann der
-Auftraggeber ein Ziel nur, wenn für es eine reproduzierbare Testumgebung nach LH-QA-24 und LH-QA-27 bis LH-QA-30
-existiert; existiert keine, kann das Ziel nicht benannt und damit nicht ausgeliefert werden. Für Google Workspace /
-Cloud Identity ist die Testumgebung eine reproduzierbare Emulation der Directory API, für ein anderes Verzeichnis als
-das Referenzverzeichnis (LH-RB-09, etwa Active Directory) eine reproduzierbare Testinstanz dieses Verzeichnisses; beides
-ist im Release-Nachweis eigens auszuweisen. Eine feste Reihenfolge der Connectoren gibt es nicht.
+Fehler und Wiederholungen sind kontrolliert.
+
+- a) Gegenstand der Provisionierung je Ziel — Anlegen, Ändern, Aktivieren und Deaktivieren, Löschen, Zuordnen und
+  Entziehen — legen LH-FA-25 und LH-FA-28 bis LH-FA-31 fest; was dort nicht genannt ist, ist nicht Gegenstand. Welche
+  Operation ein Ziel für das Verlassen, die Beurlaubung oder die Sicherheitssperre einer Identität erhält, bestimmt der
+  Lebenszyklus der Identität (LH-FA-32); der Connector kennt den Grund nicht.
+- b) Ein als pseudonymisiert definiertes Attribut (LH-FA-33) erhält ein Ziel nur dann im Klartext, wenn die Abbildung
+  des Ziels es nennt und das Attribut rückführbar ist; die Rückführung ist auditiert, und ein Auftrag, der den Klartext
+  eines Attributs außerhalb der Abbildung verlangt, verletzt die Abbildung.
+- c) Das Ergebnis jedes Provisionierungsauftrags (erfolgreich, dauerhafter Fehler, Quarantäne, manuelle Entscheidung)
+  wird als Audit-Ereignis erfasst (LH-FA-06). Eine Verbindung zu einem Zielsystem ohne Transportabsicherung wird für
+  keinen Connector aufgebaut.
+- d) Der Endstatus eines nicht erfolgreichen Auftrags folgt der Ursache: Ein dauerhafter Fehler (ungültige Zugangsdaten,
+  fehlende Rechte im Ziel, dauerhafter Validierungs- oder Schemaverstoß, vom Zielsystem dauerhaft abgelehnte Operation,
+  im Ziel nicht vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung,
+  Verstoß gegen die Abbildung, Verletzung der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte
+  Wiederholungen und ein nicht aufklärbarer Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation
+  mehrere Zielobjekte, oder der Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab)
+  führen in Quarantäne. Beide Zustände werden nicht automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen
+  entscheidet nur die manuelle Entscheidung.
+- e) Die Rechtegrenze ist verletzt, wenn ein Auftrag im Zielsystem Rechte erweitern würde (etwa eine Zuordnung außerhalb
+  der Positivliste der Abbildung oder an die technische Identität des Connectors selbst), den Geltungsbereich verlassen
+  würde oder ein Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet (Glossar: Abbildung,
+  Positivliste, Geltungsbereich, Verwaltetes Zielobjekt). Die Rechte der technischen Identität eines Connectors sind im
+  Zielsystem auf den Gegenstand der Abbildung begrenzt; diese Begrenzung ist eine Pflichtkonfiguration des Betreibers
+  („Rechte im Ziel begrenzen“), die die Betreiberanleitung je ausgeliefertem Ziel nennt, und ersetzt die Prüfung durch
+  das System nicht.
+- f) Einheit der Lieferregel ist das Ziel: Keycloak, ein SCIM-Dienst (eine Service-Instanz), ein LDAP-Verzeichnis (ein
+  Verzeichnisdienst), jedes der Cloud- und Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine
+  JDBC-Datenbank; eine Gruppierung wie „Cloud- und Infrastruktur-Ziele“ dient nur der Gliederung.
+- g) Lieferregel: Der Auftraggeber benennt die auszuliefernden Ziele in der Lieferumfang-Erklärung; ein Ziel wird
+  ausgeliefert, wenn die Erklärung es benennt, und nicht ausgeliefert, wenn sie es nicht benennt. Die Erklärung ist die
+  Eingabe des Release-Nachweises; Release-Manifest und Artefakte werden aus ihr abgeleitet, nicht umgekehrt. Benennen
+  kann der Auftraggeber ein Ziel nur, wenn für es eine reproduzierbare Testumgebung nach LH-QA-24 und LH-QA-27 bis
+  LH-QA-30 existiert; existiert keine, kann das Ziel nicht benannt und damit nicht ausgeliefert werden.
+- h) Für Google Workspace / Cloud Identity ist die Testumgebung eine reproduzierbare Emulation der Directory API, für
+  ein anderes Verzeichnis als das Referenzverzeichnis (LH-RB-09, etwa Active Directory) eine reproduzierbare Testinstanz
+  dieses Verzeichnisses; beides ist im Release-Nachweis eigens auszuweisen. Eine feste Reihenfolge der Connectoren gibt
+  es nicht.
 
 **Akzeptanzkriterien:**
 
@@ -332,19 +345,22 @@ Rechte im Zielsystem durch das System selbst.
 ### LH-FA-06 — Governance, Autorisierung und Audit
 
 **Beschreibung:** Alle Zugriffe (Lesen und Schreiben) auf Objekte und Attribute unterliegen einer standardmäßig
-verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar. Audit-Ereignisse sind append-only: Ein
-einmal erfasstes Ereignis wird nicht geändert oder gelöscht; ein Ablauf ist nur durch das dokumentierte, selbst als
-Ereignis erfasste Aufbewahrungsverfahren zulässig. Ein Ereignis wird 12 Monate im Online-Speicher aufbewahrt und danach
-in ein Archiv überführt, in dem es bis zum Ablauf der regulatorischen Frist des Auftraggebers verbleibt; erst danach
-darf das Aufbewahrungsverfahren es entfernen. Die regulatorische Frist benennt der Auftraggeber je Installation als
-Konfigurationswert (Dauer ab Erfassung des Ereignisses, mindestens 12 Monate; ein kürzerer Wert wird abgewiesen); ist
-keine benannt, entfernt das Aufbewahrungsverfahren nichts. „Aufbewahrung abgelaufen“ bezeichnet den Ablauf dieser Frist.
-Eine Manipulation am Audit-Speicher wird bei der Prüfung gemeldet, soweit das Ereignis vor der letzten Absicherung
-erfasst wurde (LH-QA-13; „Absicherung“ und „Prüfung“ sind im Glossar bestimmt). Ein Restore der Datenhaltung (LH-QA-08)
-ist ein dokumentiertes, selbst als Ereignis erfasstes Vorgehen: Der dabei entstehende Verlust von Ereignissen bis zum
-Recovery Point Objective ist zulässig, wird als Lücke ausgewiesen und von der Prüfung nicht als Manipulation gemeldet.
-Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten; jede Rückführung eines pseudonymisierten Werts
-(LH-FA-33) ist ein Audit-Ereignis ohne Klartext.
+verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
+
+- a) Audit-Ereignisse sind append-only: Ein einmal erfasstes Ereignis wird nicht geändert oder gelöscht; ein Ablauf ist
+  nur durch das dokumentierte, selbst als Ereignis erfasste Aufbewahrungsverfahren zulässig.
+- b) Ein Ereignis wird 12 Monate im Online-Speicher aufbewahrt und danach in ein Archiv überführt, in dem es bis zum
+  Ablauf der regulatorischen Frist des Auftraggebers verbleibt; erst danach darf das Aufbewahrungsverfahren es
+  entfernen. Die regulatorische Frist benennt der Auftraggeber je Installation als Konfigurationswert (Dauer ab
+  Erfassung des Ereignisses, mindestens 12 Monate; ein kürzerer Wert wird abgewiesen); ist keine benannt, entfernt das
+  Aufbewahrungsverfahren nichts. „Aufbewahrung abgelaufen“ bezeichnet den Ablauf dieser Frist.
+- c) Eine Manipulation am Audit-Speicher wird bei der Prüfung gemeldet, soweit das Ereignis vor der letzten Absicherung
+  erfasst wurde (LH-QA-13; „Absicherung“ und „Prüfung“ sind im Glossar bestimmt).
+- d) Ein Restore der Datenhaltung (LH-QA-08) ist ein dokumentiertes, selbst als Ereignis erfasstes Vorgehen: Der dabei
+  entstehende Verlust von Ereignissen bis zum Recovery Point Objective ist zulässig, wird als Lücke ausgewiesen und von
+  der Prüfung nicht als Manipulation gemeldet.
+- e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten; jede Rückführung eines pseudonymisierten Werts
+  (LH-FA-33) ist ein Audit-Ereignis ohne Klartext.
 
 **Akzeptanzkriterien:**
 
@@ -873,20 +889,24 @@ Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen
 ### LH-FA-25 — Keycloak als optionales Provisionierungsziel
 
 **Beschreibung:** Keycloak ist ein optionales Provisionierungsziel: Ein Connector setzt kataloggesteuerte Änderungen an
-Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzustand (Randbedingung: LH-RB-07). Gegenstand
-ist der Konten-Lebenszyklus verwalteter Benutzer — Anlegen, Ändern der Stammdaten, Aktivieren, Deaktivieren und Löschen
-— sowie das Zuordnen und Entziehen vorhandener Realm- und Client-Rollen und vorhandener Gruppen für diese Benutzer.
-Geltungsbereich ist ein Realm. Verwaltet ist ein Benutzer, den ein Auftrag des Systems angelegt hat oder den das System
-nach der Erstübernahme (siehe Kriterium) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und
-bestätigt hat; alle anderen Benutzer sind Fremdbestand: Sie bleiben unberührt und werden höchstens gemeldet. Das
-Verlassen eines Benutzers (Leaver) bedeutet das Deaktivieren, das reversibel ist: Das Aktivieren stellt den Zugang
-wieder her, und ein erneuter Eintritt eines deaktivierten verwalteten Benutzers aktiviert ihn, statt einen zweiten
-anzulegen; gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur, wenn die Abbildung das Löschen
-zulässt; wann der Sollzustand das Deaktivieren, das Aktivieren und das Löschen verlangt, legt der Lebenszyklus der
-Identität fest (LH-FA-32). Rollen- und Gruppen-Definitionen und die Konfiguration des Realms sind nicht Gegenstand. Die
-technische Identität des Connectors (bei Keycloak ein Service-Account) ist eine eigene, dedizierte Identität, die nur
-die Rechte trägt, die für diesen Gegenstand nötig sind; Rechte zur Konfiguration des Realms gehören nicht dazu. Die
-Policy der Anbindung verantwortet der Security Owner. Die Kriterien gelten für jeden ausgelieferten Keycloak-Connector.
+Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzustand (Randbedingung: LH-RB-07).
+
+- a) Gegenstand ist der Konten-Lebenszyklus verwalteter Benutzer — Anlegen, Ändern der Stammdaten, Aktivieren,
+  Deaktivieren und Löschen — sowie das Zuordnen und Entziehen vorhandener Realm- und Client-Rollen und vorhandener
+  Gruppen für diese Benutzer. Geltungsbereich ist ein Realm.
+- b) Verwaltet ist ein Benutzer, den ein Auftrag des Systems angelegt hat oder den das System nach der Erstübernahme
+  (siehe Kriterium) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; alle
+  anderen Benutzer sind Fremdbestand: Sie bleiben unberührt und werden höchstens gemeldet.
+- c) Das Verlassen eines Benutzers (Leaver) bedeutet das Deaktivieren, das reversibel ist: Das Aktivieren stellt den
+  Zugang wieder her, und ein erneuter Eintritt eines deaktivierten verwalteten Benutzers aktiviert ihn, statt einen
+  zweiten anzulegen; gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur, wenn die Abbildung das
+  Löschen zulässt; wann der Sollzustand das Deaktivieren, das Aktivieren und das Löschen verlangt, legt der Lebenszyklus
+  der Identität fest (LH-FA-32).
+- d) Rollen- und Gruppen-Definitionen und die Konfiguration des Realms sind nicht Gegenstand.
+- e) Die technische Identität des Connectors (bei Keycloak ein Service-Account) ist eine eigene, dedizierte Identität,
+  die nur die Rechte trägt, die für diesen Gegenstand nötig sind; Rechte zur Konfiguration des Realms gehören nicht
+  dazu. Die Policy der Anbindung verantwortet der Security Owner. Die Kriterien gelten für jeden ausgelieferten
+  Keycloak-Connector.
 
 **Akzeptanzkriterien:**
 
@@ -1036,17 +1056,21 @@ generische Verwaltung von SCIM-Zielsystemen im BLF-Kern.
 
 **Beschreibung:** Ein LDAP-v3-Verzeichnisdienst ist ein optionales Provisionierungsziel: Ein Connector setzt
 kataloggesteuerte Änderungen an Benutzern und Gruppen als LDAP-Client um und verifiziert den Zielzustand (Randbedingung:
-LH-RB-09). Gegenstand sind Benutzer und Gruppen: Anlegen, Ändern (bei einer Gruppe einschließlich der Mitglieder, die
-zugeordnet und entzogen werden) und Löschen; gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur,
-wenn die Abbildung das Löschen zulässt. Deaktivieren und Aktivieren eines Benutzers sind nur Gegenstand, wenn die
-Abbildung dafür eine Konvention benennt (ein Attribut mit dem Wert des deaktivierten Zustands); ohne Konvention bedeutet
-das Verlassen den Entzug der Zuordnungen und kein Deaktivieren; wann der Sollzustand Deaktivieren, Aktivieren oder
-Löschen verlangt, legt der Lebenszyklus der Identität fest (LH-FA-32). Geltungsbereich ist ein Teilbaum des
-Verzeichnisses (die Suchbasis der Abbildung). Das System ist dabei ausschließlich Client; es stellt keinen LDAP-Dienst
-bereit. Das Referenzverzeichnis legt LH-RB-09 fest; weitere Verzeichnisdienste, etwa Active Directory, werden nur nach
-der Lieferregel in LH-FA-05 ausgeliefert. Die Kriterien gelten für jeden ausgelieferten LDAP-Connector (Ziel: ein
-LDAP-Verzeichnis); Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium
-„Erstübernahme“ in LH-FA-25.
+LH-RB-09).
+
+- a) Gegenstand sind Benutzer und Gruppen: Anlegen, Ändern (bei einer Gruppe einschließlich der Mitglieder, die
+  zugeordnet und entzogen werden) und Löschen; gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur,
+  wenn die Abbildung das Löschen zulässt.
+- b) Deaktivieren und Aktivieren eines Benutzers sind nur Gegenstand, wenn die Abbildung dafür eine Konvention benennt
+  (ein Attribut mit dem Wert des deaktivierten Zustands); ohne Konvention bedeutet das Verlassen den Entzug der
+  Zuordnungen und kein Deaktivieren; wann der Sollzustand Deaktivieren, Aktivieren oder Löschen verlangt, legt der
+  Lebenszyklus der Identität fest (LH-FA-32).
+- c) Geltungsbereich ist ein Teilbaum des Verzeichnisses (die Suchbasis der Abbildung). Das System ist dabei
+  ausschließlich Client; es stellt keinen LDAP-Dienst bereit.
+- d) Das Referenzverzeichnis legt LH-RB-09 fest; weitere Verzeichnisdienste, etwa Active Directory, werden nur nach der
+  Lieferregel in LH-FA-05 ausgeliefert.
+- e) Die Kriterien gelten für jeden ausgelieferten LDAP-Connector (Ziel: ein LDAP-Verzeichnis); Erstübernahme,
+  Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
 
 **Akzeptanzkriterien:**
 
@@ -1078,18 +1102,23 @@ dem Verzeichnis; generische Verzeichnisverwaltung im BLF-Kern.
 
 ### LH-FA-30 — Cloud- und Infrastruktur-Ziele als optionale Provisionierungsziele
 
-**Beschreibung:** Die folgenden Cloud- und Infrastrukturdienste sind optionale Provisionierungsziele. Je ausgeliefertem
-Ziel setzt ein Connector kataloggesteuerte Änderungen an Identitäten und deren Zuordnung zu bereits im Ziel definierten
-Rollen, Berechtigungssätzen oder Policies um und verifiziert den Zielzustand (Randbedingung: LH-RB-10). Das Anhängen
-oder Lösen einer vorhandenen Policy an eine vorhandene Rolle ist eine Zuordnung und keine Definition; die Rollen-,
-Berechtigungssatz- und Policy-Definitionen selbst sind nicht Gegenstand. Gegenstand ist bei allen Zielen das Zuordnen
-und Entziehen der Zuordnung; wo unten Identitäten (Benutzer, Gruppen, Entities) genannt sind, gehören auch ihr Anlegen
-und Ändern dazu, ihr Deaktivieren oder Löschen dagegen nicht: Das Verlassen bedeutet bei den Cloud- und
-Infrastruktur-Zielen den Entzug der Zuordnungen im Ziel, bei Beurlaubung und Sicherheitssperre einer Identität solange
-sie deaktiviert ist (LH-FA-32). Der Connector authentisiert sich am Ziel über Workload-Identität bzw. OIDC-Föderation,
-nicht über langlebige Schlüssel. Je Konfiguration gilt genau ein Geltungsbereich, der je Ziel unten festgelegt ist. Die
-Kriterien gelten für jedes ausgelieferte Ziel; Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05
-und dem Kriterium „Erstübernahme“ in LH-FA-25. Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
+**Beschreibung:** Die folgenden Cloud- und Infrastrukturdienste sind optionale Provisionierungsziele.
+
+- a) Je ausgeliefertem Ziel setzt ein Connector kataloggesteuerte Änderungen an Identitäten und deren Zuordnung zu
+  bereits im Ziel definierten Rollen, Berechtigungssätzen oder Policies um und verifiziert den Zielzustand
+  (Randbedingung: LH-RB-10).
+- b) Das Anhängen oder Lösen einer vorhandenen Policy an eine vorhandene Rolle ist eine Zuordnung und keine Definition;
+  die Rollen-, Berechtigungssatz- und Policy-Definitionen selbst sind nicht Gegenstand.
+- c) Gegenstand ist bei allen Zielen das Zuordnen und Entziehen der Zuordnung; wo unten Identitäten (Benutzer, Gruppen,
+  Entities) genannt sind, gehören auch ihr Anlegen und Ändern dazu, ihr Deaktivieren oder Löschen dagegen nicht: Das
+  Verlassen bedeutet bei den Cloud- und Infrastruktur-Zielen den Entzug der Zuordnungen im Ziel, bei Beurlaubung und
+  Sicherheitssperre einer Identität solange sie deaktiviert ist (LH-FA-32).
+- d) Der Connector authentisiert sich am Ziel über Workload-Identität bzw. OIDC-Föderation, nicht über langlebige
+  Schlüssel. Je Konfiguration gilt genau ein Geltungsbereich, der je Ziel unten festgelegt ist.
+- e) Die Kriterien gelten für jedes ausgelieferte Ziel; Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach
+  LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
+
+Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
 
 - **AWS IAM:** Benutzer und Gruppen innerhalb eines AWS-Kontos sowie die Zuordnung bereits vorhandener verwalteter
   Policies zu Benutzern, Gruppen und vorhandenen Rollen; Geltungsbereich ist ein AWS-Konto.
@@ -1147,22 +1176,26 @@ Geltungsbereiche hinaus; eine globale ACID-Transaktion mit dem Ziel; generische 
 
 **Beschreibung:** Eine relationale Datenbank einer Anwendung ist ein optionales Provisionierungsziel: Ein Connector
 setzt kataloggesteuerte Änderungen an Benutzern und Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung:
-LH-RB-11). Gegenstand ist je konfiguriertem Ziel entweder die Verwaltung von Datenbankkonten und -rollen oder von
-Benutzer- und Rollenzeilen in Tabellen der Anwendung, und zwar je Abbildungsart: bei Benutzer- und Rollenzeilen das
-Anlegen, Ändern und Löschen von Zeilen, das Setzen eines in der Abbildung benannten Statuskennzeichens (Aktivieren und
-Deaktivieren) sowie das Zuordnen und Entziehen von Rollenzuordnungen; bei Datenbankkonten und -rollen das Anlegen,
-Ändern und Löschen von Konten, das Sperren und Freigeben der Anmeldung (Deaktivieren und Aktivieren) sowie das Zuordnen
-und Entziehen von Rollenmitgliedschaften. Gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur, wenn
-die Abbildung das Löschen zulässt; das Leaver-Verhalten ist das Deaktivieren, wo die Abbildung es vorsieht, sonst der
-Entzug der Zuordnungen; wann der Sollzustand Deaktivieren, Aktivieren oder Löschen verlangt, legt der Lebenszyklus der
-Identität fest (LH-FA-32). Geltungsbereich sind die Tabellen der Abbildung bzw. die Konten und Rollen ihrer Positivliste
-in einer Datenbank. Die Abbildung auf Tabellen, Spalten bzw. Datenbankrollen ist deklarative Konfiguration des
-Connectors; das System führt keine vom Kunden formulierten SQL-Anweisungen aus (LH-QA-01). Unterstütztes Produkt ist
-PostgreSQL (LH-RB-11); die Verwaltung von Datenbankkonten und -rollen ist nur dafür vorgesehen. Die technische
-Datenbankrolle des Connectors hat nur die Rechte, die die Abbildung braucht, und ihre Zugangsdaten stammen aus der
-Secret-Verwaltung des Hosts (Glossar). Die Kriterien gelten für jeden ausgelieferten JDBC-Connector (Ziel: je
-unterstütztem Produkt eine Datenbank); Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem
-Kriterium „Erstübernahme“ in LH-FA-25.
+LH-RB-11).
+
+- a) Gegenstand ist je konfiguriertem Ziel entweder die Verwaltung von Datenbankkonten und -rollen oder von Benutzer-
+  und Rollenzeilen in Tabellen der Anwendung, und zwar je Abbildungsart: bei Benutzer- und Rollenzeilen das Anlegen,
+  Ändern und Löschen von Zeilen, das Setzen eines in der Abbildung benannten Statuskennzeichens (Aktivieren und
+  Deaktivieren) sowie das Zuordnen und Entziehen von Rollenzuordnungen; bei Datenbankkonten und -rollen das Anlegen,
+  Ändern und Löschen von Konten, das Sperren und Freigeben der Anmeldung (Deaktivieren und Aktivieren) sowie das
+  Zuordnen und Entziehen von Rollenmitgliedschaften.
+- b) Gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur, wenn die Abbildung das Löschen zulässt;
+  das Leaver-Verhalten ist das Deaktivieren, wo die Abbildung es vorsieht, sonst der Entzug der Zuordnungen; wann der
+  Sollzustand Deaktivieren, Aktivieren oder Löschen verlangt, legt der Lebenszyklus der Identität fest (LH-FA-32).
+- c) Geltungsbereich sind die Tabellen der Abbildung bzw. die Konten und Rollen ihrer Positivliste in einer Datenbank.
+- d) Die Abbildung auf Tabellen, Spalten bzw. Datenbankrollen ist deklarative Konfiguration des Connectors; das System
+  führt keine vom Kunden formulierten SQL-Anweisungen aus (LH-QA-01).
+- e) Unterstütztes Produkt ist PostgreSQL (LH-RB-11); die Verwaltung von Datenbankkonten und -rollen ist nur dafür
+  vorgesehen.
+- f) Die technische Datenbankrolle des Connectors hat nur die Rechte, die die Abbildung braucht, und ihre Zugangsdaten
+  stammen aus der Secret-Verwaltung des Hosts (Glossar).
+- g) Die Kriterien gelten für jeden ausgelieferten JDBC-Connector (Ziel: je unterstütztem Produkt eine Datenbank);
+  Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
 
 **Akzeptanzkriterien:**
 
@@ -1179,15 +1212,17 @@ Kriterium „Erstübernahme“ in LH-FA-25.
   Zieldatenbank, ein Attributwert mit SQL-Injection-Payload, ein nicht in der Abbildung konfigurierter Tabellen- oder
   Spaltenname, ein Löschauftrag, den die Abbildung nicht zulässt, ein Auftrag auf ein nicht verwaltetes Zielobjekt, eine
   Verbindung ohne Transportabsicherung oder ein Zielzustand, der nach der Operation vom Sollzustand abweicht. Wenn: der
-  Auftrag ausgeführt wird. Dann: endet er nach der Zuordnung in LH-FA-05 (ungültige Zugangsdaten, fehlende
-  Datenbankrechte, Constraint-Verletzung, Verstoß gegen die Abbildung einschließlich nicht zugelassenem Löschen, Auftrag
-  auf ein nicht verwaltetes Zielobjekt und fehlende Transportabsicherung im dauerhaften Fehlerstatus; ein auch nach
-  erschöpften Wiederholungen weiterhin abweichender Zielzustand in Quarantäne), nicht in stillschweigendem Erfolg;
-  Attributwerte werden ausschließlich als Parameter übergeben, nie als SQL-Text ausgeführt; Bezeichner stammen nur aus
-  der validierten Abbildung und werden, auch wo das Produkt keine Parameter zulässt (etwa in Verwaltungsanweisungen für
-  Datenbankkonten und -rollen), nur nach Validierung gegen die Abbildung und produktgerechter Quotierung verwendet, nie
-  als vom Kunden formulierter SQL-Text; eine Verbindung ohne Transportabsicherung wird nicht aufgebaut; Zugangsdaten
-  erscheinen weder in Fehlermeldungen noch in Protokollen.
+  Auftrag ausgeführt wird.
+  - a) Dann: endet er nach der Zuordnung in LH-FA-05 (ungültige Zugangsdaten, fehlende Datenbankrechte,
+    Constraint-Verletzung, Verstoß gegen die Abbildung einschließlich nicht zugelassenem Löschen, Auftrag auf ein nicht
+    verwaltetes Zielobjekt und fehlende Transportabsicherung im dauerhaften Fehlerstatus; ein auch nach erschöpften
+    Wiederholungen weiterhin abweichender Zielzustand in Quarantäne), nicht in stillschweigendem Erfolg;
+  - b) Attributwerte werden ausschließlich als Parameter übergeben, nie als SQL-Text ausgeführt;
+  - c) Bezeichner stammen nur aus der validierten Abbildung und werden, auch wo das Produkt keine Parameter zulässt
+    (etwa in Verwaltungsanweisungen für Datenbankkonten und -rollen), nur nach Validierung gegen die Abbildung und
+    produktgerechter Quotierung verwendet, nie als vom Kunden formulierter SQL-Text;
+  - d) eine Verbindung ohne Transportabsicherung wird nicht aufgebaut; Zugangsdaten erscheinen weder in Fehlermeldungen
+    noch in Protokollen.
 
 **Out-of-Scope:** Vom Kunden formulierte SQL-Anweisungen, Skripte oder Stored Procedures; Schemaänderungen an
 Anwendungsdaten (Tabellen, Spalten, Indizes) und Migrationen der Zieldatenbank, wobei die Verwaltung von Datenbankkonten
@@ -1348,16 +1383,19 @@ Pseudonym ist nicht rückführbar.
 
 **Zusatzwissen, Löschen und Änderungen:** Das Zusatzwissen (insbesondere die Schlüssel) stellt der Host bereit und
 verantwortet Verwahrung, Wechsel und Vernichtung; ist es nicht verfügbar, scheitert die Mutation, ohne dass ein Klartext
-oder ein Teilzustand gespeichert wird. Das Löschen eines Objekts (LH-FA-02) entfernt sein Pseudonym und das nur zu ihm
-gehörende Zusatzwissen zur Rückführung; die Vernichtung eines Schlüssels macht die mit ihm gebildeten Pseudonyme
-unumkehrbar. Ob diese Wirkung eine Anonymisierung im Sinn des Datenschutzrechts ist, ordnet der Datenschutzbeauftragte
-des Auftraggebers ein (LH-RB-12). Die Pseudonymisierung eines bestehenden Attributs ist eine Änderung der Deklaration in
-einem neuen Release des Hosts; als inkompatible Änderung (LH-FA-07) verlangt sie eine Migrationsstrategie und die
-Freigabe durch einen zweiten Principal und läuft als Migrationsauftrag mit nachvollziehbarem Fortschritt; ein stilles
-Umschalten gibt es nicht. Bei einem rückführbaren Attribut stellt ein Migrationsauftrag das Zusatzwissen auf einen neuen
-Schlüssel um; bei einem stabilen Attribut gilt ein neuer Schlüssel für neue Pseudonyme, und die bestehenden bleiben
-unter ihrem Schlüssel gültig und abfragbar, solange der Host ihn bereithält (ein stabiles Pseudonym lässt sich ohne den
-Klartext nicht in einen neuen Schlüssel überführen).
+oder ein Teilzustand gespeichert wird.
+
+- a) Das Löschen eines Objekts (LH-FA-02) entfernt sein Pseudonym und das nur zu ihm gehörende Zusatzwissen zur
+  Rückführung; die Vernichtung eines Schlüssels macht die mit ihm gebildeten Pseudonyme unumkehrbar. Ob diese Wirkung
+  eine Anonymisierung im Sinn des Datenschutzrechts ist, ordnet der Datenschutzbeauftragte des Auftraggebers ein
+  (LH-RB-12).
+- b) Die Pseudonymisierung eines bestehenden Attributs ist eine Änderung der Deklaration in einem neuen Release des
+  Hosts; als inkompatible Änderung (LH-FA-07) verlangt sie eine Migrationsstrategie und die Freigabe durch einen zweiten
+  Principal und läuft als Migrationsauftrag mit nachvollziehbarem Fortschritt; ein stilles Umschalten gibt es nicht.
+- c) Bei einem rückführbaren Attribut stellt ein Migrationsauftrag das Zusatzwissen auf einen neuen Schlüssel um; bei
+  einem stabilen Attribut gilt ein neuer Schlüssel für neue Pseudonyme, und die bestehenden bleiben unter ihrem
+  Schlüssel gültig und abfragbar, solange der Host ihn bereithält (ein stabiles Pseudonym lässt sich ohne den Klartext
+  nicht in einen neuen Schlüssel überführen).
 
 **Akzeptanzkriterien:**
 
@@ -1507,17 +1545,20 @@ Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch ein ne
 ### LH-FA-35 — Schema ohne Neustart der Anwendung veröffentlichen
 
 **Beschreibung:** Ein neues Release der Typen (LH-FA-01) und des Persistenzschemas (LH-FA-34) wird im Betrieb ohne
-Neustart der laufenden Anwendung veröffentlicht. Der Betreiber führt dafür ein eigenes, privilegiertes Programm aus
-(Schema-App, Glossar), das nur die Typen sowie die Ableitung und Migration des Schemas enthält, keine Geschäftslogik
-und keine Schnittstelle für Benutzer der Anwendung; es läuft mit Datenbankrechten, die die Anwendung nicht hat. Die
-laufende Anwendung lädt den veröffentlichten Stand nach, prüft ihn ohne Änderung der Datenbank und nutzt ihn für neue
-Auswertungen; laufende Auswertungen bleiben auf dem Stand, mit dem sie begonnen haben. Ein neues Feld ist damit sofort
-über die generischen Schnittstellen, über Regeln, Eindeutigkeit und Pseudonymisierung nutzbar; der typisierte Zugriff
-im Code des Hosts braucht weiterhin ein Release des Hosts. Je Release gilt die Reihenfolge: zuerst die Schema-App,
-danach der Host in der neuen Version; ein Host, dessen Typen nicht zum veröffentlichten Stand passen, startet nicht.
-Das Starten der Schema-App und die Freigabe privilegierter Änderungen sind berechtigt, auditiert und folgen der
-Vier-Augen-Regel (LH-FA-33); die Schema-App und ihre Werkzeuge gehören zur Lieferkette und zum Release-Nachweis
-(LH-FA-19).
+Neustart der laufenden Anwendung veröffentlicht.
+
+- a) Der Betreiber führt dafür ein eigenes, privilegiertes Programm aus (Schema-App, Glossar), das nur die Typen sowie
+  die Ableitung und Migration des Schemas enthält, keine Geschäftslogik und keine Schnittstelle für Benutzer der
+  Anwendung; es läuft mit Datenbankrechten, die die Anwendung nicht hat.
+- b) Die laufende Anwendung lädt den veröffentlichten Stand nach, prüft ihn ohne Änderung der Datenbank und nutzt ihn
+  für neue Auswertungen; laufende Auswertungen bleiben auf dem Stand, mit dem sie begonnen haben.
+- c) Ein neues Feld ist damit sofort über die generischen Schnittstellen, über Regeln, Eindeutigkeit und
+  Pseudonymisierung nutzbar; der typisierte Zugriff im Code des Hosts braucht weiterhin ein Release des Hosts.
+- d) Je Release gilt die Reihenfolge: zuerst die Schema-App, danach der Host in der neuen Version; ein Host, dessen
+  Typen nicht zum veröffentlichten Stand passen, startet nicht.
+- e) Das Starten der Schema-App und die Freigabe privilegierter Änderungen sind berechtigt, auditiert und folgen der
+  Vier-Augen-Regel (LH-FA-33); die Schema-App und ihre Werkzeuge gehören zur Lieferkette und zum Release-Nachweis
+  (LH-FA-19).
 
 **Akzeptanzkriterien:**
 
@@ -1616,10 +1657,9 @@ zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
 - **Anforderung:** Bei 10.000 unabhängigen Recalculation-Jobs erreicht der Durchsatz mit zwei Workern mindestens das
   1,6-Fache des Durchsatzes mit einem Worker (80 % Effizienz), ohne Ergebnisabweichungen oder doppelte wirksame
   Änderungen; die Quote gilt nur für parallelisierbare Aufträge. Ein Provisionierungsauftrag erreicht das Zielsystem
-  im 95.
-  Perzentil in unter 60 Sekunden ab seiner Erzeugung; die Erzeugung ist der Commit des Auftrags, das Erreichen der erste
-  Aufruf des Connectors am Zielsystem (lesend oder schreibend), unabhängig davon, ob dieser Aufruf gelingt. Aufträge,
-  die nach LH-FA-05 vor dem Zielaufruf enden (Verletzung der Rechtegrenze, Auftrag auf ein nicht verwaltetes
+  im 95. Perzentil in unter 60 Sekunden ab seiner Erzeugung; die Erzeugung ist der Commit des Auftrags, das Erreichen
+  der erste Aufruf des Connectors am Zielsystem (lesend oder schreibend), unabhängig davon, ob dieser Aufruf gelingt.
+  Aufträge, die nach LH-FA-05 vor dem Zielaufruf enden (Verletzung der Rechtegrenze, Auftrag auf ein nicht verwaltetes
   Zielobjekt), erreichen das Zielsystem nie und sind nicht Teil der Messung.
 - **Messmethode:** Vergleichstest mit einem und zwei Worker-Replikaten bei identischem Datensatz und derselben Umgebung
   wie LH-QA-05, mit aktiver Audit-Manipulationserkennung (LH-QA-13); die Beschleunigung ist der Median aus 5 Läufen;
@@ -1639,17 +1679,18 @@ zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
 
 - **Anforderung:** Persistente Daten sind durch dokumentierte Backup-/Restore-Verfahren wiederherstellbar; ein Restore
   muss Konsistenz von Objekten, Schemaversionen, Outbox, Audit und Jobs erhalten, und zwar so, dass die Prüfung nach
-  LH-QA-13 nach dem Restore ohne Manipulationsbefund besteht. Ein Restore ist ein dokumentiertes, selbst als
-  Audit-Ereignis erfasstes Vorgehen: Der Verlust von Audit-Ereignissen bis zum Recovery Point Objective ist zulässig und
-  wird als Lücke ausgewiesen (LH-FA-06, LH-QA-13); eine Löschung personenbezogener Daten nach dem Stand der Sicherung
-  wird erneut angewendet (LH-RB-12). Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time
-  Objective höchstens 1 Stunde; beide gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der
-  Datenbank; Outbox-Ereignisse werden mindestens einmal zugestellt (LH-QA-02). Im Embedded-Betrieb sind Backup und
-  Wiederherstellung Sache des Hosts; die Werte werden für die Referenzanwendung eingehalten und nachgewiesen, für
-  Host-Anwendungen gibt es keine Zusage. Die Verfügbarkeit eines Betriebsadapters beträgt 99,9 % je Kalendermonat (ohne
-  Betriebsadapter-Artefakt entfällt sie und wird als „nicht ausgeliefert“ ausgewiesen, LH-FA-11); Zeiten des
-  Totalausfalls der Datenhaltung (dafür gilt das Recovery Time Objective) und angekündigte Wartung zählen nicht als
-  Ausfall.
+  LH-QA-13 nach dem Restore ohne Manipulationsbefund besteht.
+  - a) Ein Restore ist ein dokumentiertes, selbst als Audit-Ereignis erfasstes Vorgehen: Der Verlust von
+    Audit-Ereignissen bis zum Recovery Point Objective ist zulässig und wird als Lücke ausgewiesen (LH-FA-06, LH-QA-13);
+    eine Löschung personenbezogener Daten nach dem Stand der Sicherung wird erneut angewendet (LH-RB-12).
+  - b) Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time Objective höchstens 1 Stunde; beide
+    gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank; Outbox-Ereignisse werden
+    mindestens einmal zugestellt (LH-QA-02).
+  - c) Im Embedded-Betrieb sind Backup und Wiederherstellung Sache des Hosts; die Werte werden für die Referenzanwendung
+    eingehalten und nachgewiesen, für Host-Anwendungen gibt es keine Zusage.
+  - d) Die Verfügbarkeit eines Betriebsadapters beträgt 99,9 % je Kalendermonat (ohne Betriebsadapter-Artefakt entfällt
+    sie und wird als „nicht ausgeliefert“ ausgewiesen, LH-FA-11); Zeiten des Totalausfalls der Datenhaltung (dafür gilt
+    das Recovery Time Objective) und angekündigte Wartung zählen nicht als Ausfall.
 - **Messmethode:** Wiederherstellung in isolierter Testumgebung mit dem Datenumfang von LH-QA-05; referenzielle
   Konsistenz und Replay-/Idempotenzverhalten prüfen. Das RPO ist der Zeitversatz zwischen der letzten bestätigten
   Mutation vor dem Abbruch der Datenhaltung und dem letzten wiederhergestellten Stand; das RTO die Zeit vom Beginn der
@@ -1697,21 +1738,24 @@ zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
 
 ### LH-QA-13 — Regelpaket-Integrität, Privilegientrennung und Audit-Integrität
 
-- **Anforderung:** Veröffentlichte Pakete sind unveränderlich und gegen Manipulation verifizierbar. Privilegierte
-  Regeländerungen erfordern getrennte Rollen für Erstellung und Freigabe; die Engine akzeptiert keine ungeprüften
-  Snapshots. Audit-Ereignisse sind append-only (LH-FA-06): Ein erfasstes Ereignis wird nicht geändert oder gelöscht;
-  Änderung oder Löschung über den Anwendungspfad wird abgelehnt und erfasst; ein Ablauf ist nur durch das dokumentierte,
-  selbst als Ereignis erfasste Aufbewahrungsverfahren zulässig; Manipulation am Speicher ist erkennbar: Jede
-  nachträgliche Veränderung, Entfernung oder Einfügung außerhalb des Aufbewahrungsverfahrens wird bei der Prüfung
-  gemeldet, soweit das Ereignis vor der letzten Absicherung erfasst wurde (Glossar: Absicherung, Prüfung); ein
-  verfahrensgemäß entferntes Ereignis lässt die Prüfung der übrigen Ereignisse bestehen. Die Absicherung erfolgt
-  mindestens täglich (Abstand höchstens 24 Stunden) und bei jedem Lauf des Aufbewahrungsverfahrens; fällt sie aus,
-  werden die Ereignisse weiter erfasst, die Absicherung wird nachgeholt, und der Ausfall und der betroffene Zeitraum
-  werden gemeldet. Eine gefälschte, fehlende oder in ihrer Reihenfolge lückenhafte Absicherung wird ebenfalls gemeldet.
-  Ein Restore (LH-QA-08) ist ein dokumentiertes, als Audit-Ereignis erfasstes Vorgehen: Die dabei verlorenen Ereignisse
-  bis zum Recovery Point Objective sind als Lücke ausgewiesen, werden nicht als Manipulation gemeldet, und nach dem
-  Restore entsteht eine neue Absicherung. Die Aufbewahrungsdauer beträgt 12 Monate im Online-Speicher, danach bleibt ein
-  Ereignis im Archiv bis zum Ablauf der regulatorischen Frist (LH-FA-06).
+- **Anforderung:** Veröffentlichte Pakete sind unveränderlich und gegen Manipulation verifizierbar.
+  - a) Privilegierte Regeländerungen erfordern getrennte Rollen für Erstellung und Freigabe; die Engine akzeptiert keine
+    ungeprüften Snapshots.
+  - b) Audit-Ereignisse sind append-only (LH-FA-06): Ein erfasstes Ereignis wird nicht geändert oder gelöscht; Änderung
+    oder Löschung über den Anwendungspfad wird abgelehnt und erfasst; ein Ablauf ist nur durch das dokumentierte, selbst
+    als Ereignis erfasste Aufbewahrungsverfahren zulässig; Manipulation am Speicher ist erkennbar: Jede nachträgliche
+    Veränderung, Entfernung oder Einfügung außerhalb des Aufbewahrungsverfahrens wird bei der Prüfung gemeldet, soweit
+    das Ereignis vor der letzten Absicherung erfasst wurde (Glossar: Absicherung, Prüfung); ein verfahrensgemäß
+    entferntes Ereignis lässt die Prüfung der übrigen Ereignisse bestehen.
+  - c) Die Absicherung erfolgt mindestens täglich (Abstand höchstens 24 Stunden) und bei jedem Lauf des
+    Aufbewahrungsverfahrens; fällt sie aus, werden die Ereignisse weiter erfasst, die Absicherung wird nachgeholt, und
+    der Ausfall und der betroffene Zeitraum werden gemeldet. Eine gefälschte, fehlende oder in ihrer Reihenfolge
+    lückenhafte Absicherung wird ebenfalls gemeldet.
+  - d) Ein Restore (LH-QA-08) ist ein dokumentiertes, als Audit-Ereignis erfasstes Vorgehen: Die dabei verlorenen
+    Ereignisse bis zum Recovery Point Objective sind als Lücke ausgewiesen, werden nicht als Manipulation gemeldet, und
+    nach dem Restore entsteht eine neue Absicherung.
+  - e) Die Aufbewahrungsdauer beträgt 12 Monate im Online-Speicher, danach bleibt ein Ereignis im Archiv bis zum Ablauf
+    der regulatorischen Frist (LH-FA-06).
 - **Messmethode:** Manipulations-, Rollenmissbrauchs-, Replay- und Snapshot-Wechseltests; Nachweis eines Audit-Eintrags
   ohne Secret-Inhalte; Negativtest, der ein bestehendes Audit-Ereignis über den Anwendungspfad zu ändern und zu löschen
   versucht (Ablehnung und Erfassung des Versuchs prüfen), Prüfung, dass nur das Aufbewahrungsverfahren Ereignisse nach
@@ -1761,16 +1805,18 @@ zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
 ### LH-QA-18 — Supply-Chain-Gates und Ausnahmedisziplin
 
 - **Anforderung:** Keine Release-Freigabe bei nicht bewerteten Policy-Verstößen, ungültiger Signatur/Provenance oder
-  unzulässiger Lizenz. Ausnahmen sind durch den Security Owner genehmigt, auf betroffene Komponente und Version begrenzt
-  und befristet: höchstens 90 Tage, einmal um höchstens 90 Tage verlängerbar; bei einer Schwachstelle mittlerer Schwere
-  höchstens 30 Tage, einmal um höchstens 30 Tage verlängerbar. Eine Ausnahme kann einen Schwachstellenbefund freigeben
-  (LH-FA-19), nicht aber eine ungültige Signatur oder Provenance, einen Treffer in der Liste aktiv ausgenutzter
-  Schwachstellen oder eine verbotene Lizenz. Die Freigabe wird blockiert bei einer bekannten Schwachstelle mit CVSS-Wert
-  ab 7,0, für die eine Korrektur verfügbar ist, bei einem Treffer in der Liste aktiv ausgenutzter Schwachstellen
-  (KEV-Liste der US-Behörde CISA) und bei einer Lizenz, die AGPL, SSPL oder GPL ohne Classpath-Ausnahme ist. Der
-  Vertrauensanker der Herkunftsnachweise ist die Identität des Build-Workflows (OIDC); bereits veröffentlichte Releases
-  werden täglich neu bewertet, und bei einem Advisory der Schwere kritisch (Quelle: die Advisory-Datenbasis des
-  Release-Prozesses) erscheint binnen 7 Tagen ein Release mit Korrektur.
+  unzulässiger Lizenz.
+  - a) Ausnahmen sind durch den Security Owner genehmigt, auf betroffene Komponente und Version begrenzt und befristet:
+    höchstens 90 Tage, einmal um höchstens 90 Tage verlängerbar; bei einer Schwachstelle mittlerer Schwere höchstens 30
+    Tage, einmal um höchstens 30 Tage verlängerbar. Eine Ausnahme kann einen Schwachstellenbefund freigeben (LH-FA-19),
+    nicht aber eine ungültige Signatur oder Provenance, einen Treffer in der Liste aktiv ausgenutzter Schwachstellen
+    oder eine verbotene Lizenz.
+  - b) Die Freigabe wird blockiert bei einer bekannten Schwachstelle mit CVSS-Wert ab 7,0, für die eine Korrektur
+    verfügbar ist, bei einem Treffer in der Liste aktiv ausgenutzter Schwachstellen (KEV-Liste der US-Behörde CISA) und
+    bei einer Lizenz, die AGPL, SSPL oder GPL ohne Classpath-Ausnahme ist.
+  - c) Der Vertrauensanker der Herkunftsnachweise ist die Identität des Build-Workflows (OIDC); bereits veröffentlichte
+    Releases werden täglich neu bewertet, und bei einem Advisory der Schwere kritisch (Quelle: die Advisory-Datenbasis
+    des Release-Prozesses) erscheint binnen 7 Tagen ein Release mit Korrektur.
 - **Messmethode:** Negative Gate-Fixtures, Bericht-/Freigabeprüfung und verifizierter Veröffentlichungsnachweis;
   Schwellenwerte, Lizenzklassen und Fristen werden als Fixtures an der Grenze geprüft: der Schwellenwert CVSS 6,9 (nicht
   blockiert) und 7,0 (blockiert); eine Ausnahme mit der Höchstdauer (zulässig) und mit der Höchstdauer plus einem Tag
