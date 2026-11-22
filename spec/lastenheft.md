@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.23.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.24.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-22
 
@@ -699,8 +699,9 @@ ein eigenes Programm des Betreibers aus, nicht die Anwendung (LH-FA-35).
 - **Boundary (Plan):** Gegeben: Ein Migrationsauftrag. Wenn: er als Plan angefordert wird. Dann: nennt der Plan die
   Änderungen, ihr Risiko und ihre Umkehrbarkeit, ohne die Datenbank zu ändern; er ist als Nachweis archivierbar und an
   die Snapshot-Version gebunden.
-- **Boundary (Rücknahme):** Gegeben: Eine ausgeführte, umkehrbare Migration. Wenn: sie zurückgenommen wird. Dann: ist
-  das Schema wieder in der Vorversion; eine nicht umkehrbare Operation meldet der Plan vorab, und eine Rücknahme gegen
+- **Boundary (Rücknahme):** Gegeben: Eine ausgeführte, umkehrbare Migration. Wenn: sie zurückgenommen wird. Dann: stellt
+  ein neues Release, dessen Typen den Stand der Vorversion ergeben, diesen Stand als Vorwärtskorrektur her, und das
+  Schema ist wieder in der Vorversion; eine nicht umkehrbare Operation meldet der Plan vorab, und eine Rücknahme gegen
   ein abgewichenes Schema wird abgewiesen.
 - **Boundary (pseudonymisiertes Feld):** Gegeben: Ein pseudonymisiertes Textfeld (LH-FA-33). Wenn: das Schema abgeleitet
   wird. Dann: nimmt die Spalte nur das Pseudonym auf, die Gleichheitsabfrage nutzt einen Index auf dem Pseudonym, und
@@ -716,7 +717,8 @@ ein eigenes Programm des Betreibers aus, nicht die Anwendung (LH-FA-35).
 
 **Out-of-Scope:** Die Übertragung von Daten zwischen Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung
 der Typen folgen; Tabellen der Host-Anwendung außerhalb der Tabellen des Frameworks; die automatische Ausführung
-destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsverfahren.
+destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsverfahren; das Zurückspielen eines
+Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch ein neues Release.
 
 ---
 
@@ -879,8 +881,20 @@ zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
 
 ### LH-QA-21 — Reproduzierbare End-to-End-Abnahme
 
-- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Embedded Runtime und jedes ausgelieferte Betriebsadapter-Artefakt mit identischen normalisierten Ergebnissen. Jeder Lauf ist isoliert, reproduzierbar, zeitlich begrenzt und einem Commit/Artefakt-Digest zugeordnet.
-- **Messmethode:** E2E-Matrix, normalisierte Ergebnis-Diffs, deterministische Testdaten, maschinenlesbare Reports; fehlende oder nicht ausführbare Pflichtfälle blockieren die Freigabe; ohne Betriebsadapter-Artefakt im Release wird der Lauf gegen einen Betriebsadapter als „nicht ausgeliefert“ ausgewiesen (LH-FA-11).
+- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Embedded Runtime und jedes ausgelieferte
+  Betriebsadapter-Artefakt mit identischen normalisierten Ergebnissen. Jeder Lauf ist isoliert, reproduzierbar, zeitlich
+  begrenzt und einem Commit/Artefakt-Digest zugeordnet. Die Referenzanwendung belegt jede in diesem Lastenheft
+  geforderte Funktion des Frameworks, die die laufende Anwendung ausführt, durch mindestens ein Szenario der E2E-Matrix;
+  dieselben Szenarien laufen gegen jedes ausgelieferte Betriebsadapter-Artefakt. Eine Funktion ohne Szenario blockiert
+  die Freigabe. Die Funktion eines optional ausgelieferten Ziels oder Betriebsadapters ist belegt, soweit das Release es
+  ausliefert, und sonst als „nicht ausgeliefert“ ausgewiesen (LH-FA-05, LH-FA-11). Ausdrücklich ausgenommen sind die
+  Funktionen, die nur ein externer Host belegen kann: die Einbindung der Libraries in eine fremde Host-Anwendung
+  (LH-FA-26) und die Nutzung der öffentlichen Library-API durch externe Verbraucher (LH-FA-27); sie belegen die externen
+  Consumer-Anwendungen nach LH-QA-25.
+- **Messmethode:** E2E-Matrix, normalisierte Ergebnis-Diffs, deterministische Testdaten, maschinenlesbare Reports;
+  Abdeckungsmatrix Funktion → Szenario je Runtime im E2E-Bericht; fehlende oder nicht ausführbare Pflichtfälle
+  blockieren die Freigabe; ohne Betriebsadapter-Artefakt im Release wird der Lauf gegen einen Betriebsadapter als „nicht
+  ausgeliefert“ ausgewiesen (LH-FA-11); Gegenprobe: ein entferntes Szenario lässt das Gate fehlschlagen.
 
 ### LH-QA-22 — Nachweis vollständiger Prozesswirkungen
 
@@ -963,17 +977,19 @@ zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
 - **Anforderung:** Dasselbe Typmodul ergibt im Programm zur Veröffentlichung (Schema-App) und im Host dieselbe
   Versionskennung des Snapshots und dasselbe Persistenzschema. Die Veröffentlichung ohne Neustart (LH-FA-35), das
   Nachladen der Anwendung und die vorgeschriebene Reihenfolge je Release sind in der Embedded Runtime und in jedem
-  ausgelieferten Betriebsadapter gegen eine echte Testdatenbank nachgewiesen. Das Werkzeug der Schema-App ist durch
-  eine Prüfsumme festgelegt; weicht das bezogene Artefakt ab, bricht der Lauf vor jedem Datenbankzugriff ab. Ein
-  fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
+  ausgelieferten Betriebsadapter gegen eine echte Testdatenbank nachgewiesen. Jedes Werkzeug-Artefakt der Schema-App
+  (Runner, Treiber, Basis) ist durch eine Prüfsumme bzw. einen Digest festgelegt, den der Host konfiguriert; weicht ein
+  bezogenes Artefakt davon ab, bricht der Lauf vor jedem Datenbankzugriff ab. Ein fehlender oder nicht ausführbarer Test
+  bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Vergleich der Versionskennung und des Schemas aus der Schema-App mit dem Ergebnis des Host-Starts
   (byte-gleich); Veröffentlichung eines neuen optionalen Felds gegen eine laufende Anwendung ohne Neustart und Nutzung
-  des Felds; eine laufende Auswertung bleibt auf dem alten Stand; Nachladen eines inkompatiblen oder veränderten
-  Stands (abgewiesen, Anwendung unverändert); Reihenfolge im Deployment (neuer Host ohne Lauf der Schema-App startet
-  nicht und der alte läuft weiter, mit Lauf startet er); Wiederholung und fehlgeschlagener Lauf; fehlende Berechtigung
-  und fehlende Freigabe; Werkzeug-Artefakt mit abweichender Prüfsumme; Erweiterung eines Frameworktyps (LH-FA-01) mit
-  Alt-Objekten, Überschreiben, Doppelname und nicht freigegebenem Typ; Gegenprobe: ein entfernter Test bzw. Runner
-  lässt das Gate fehlschlagen.
+  des Felds; eine laufende Auswertung bleibt auf dem alten Stand; Nachladen eines inkompatiblen oder veränderten Stands
+  (abgewiesen, Anwendung unverändert); Reihenfolge im Deployment (neuer Host ohne Lauf der Schema-App startet nicht und
+  der alte läuft weiter, mit Lauf startet er); Wiederholung und fehlgeschlagener Lauf; fehlende Berechtigung und
+  fehlende Freigabe; je Werkzeug-Artefakt (Runner, Treiber, Basis) eine abweichende Prüfsumme bzw. ein abweichender
+  Digest, Abbruch vor jedem Datenbankzugriff; Erweiterung eines Frameworktyps (LH-FA-01) mit Alt-Objekten,
+  Überschreiben, Doppelname und nicht freigegebenem Typ; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate
+  fehlschlagen.
 
 ### LH-RB-01 — Plattform: Kotlin, JVM und Betriebsmodelle
 
@@ -1138,7 +1154,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | JDBC | Java-Standardschnittstelle für den Zugriff auf relationale Datenbanken; das System nutzt sie als Client für Datenbank-Ziele (LH-FA-31) |
 | LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
 | SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
-| Referenzanwendung | Vom Projekt gelieferte, lauffähige Host-Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie ist Teil des Release-Nachweises |
+| Referenzanwendung | Vom Projekt gelieferte, lauffähige Host-Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises |
 | Transportabsicherung | Verschlüsselte Verbindung zum Zielsystem einschließlich Prüfung des Zertifikats und der Identität des Zielsystems; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
 | Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); Mandanten sind getrennte Installationen und kein externer Identitätsbereich |
 | Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
@@ -1194,3 +1210,4 @@ Da der Dokumentstatus **Draft** ist, handelt es sich um eine überarbeitete Entw
 | 0.21.0 | 2026-11-22 | Code-first-Objektmodell: Der Host deklariert Objekttypen und Felder typisiert im Code, das Framework leitet Validierung, Persistenz und Schema-Snapshot ab; Pflichtfeld aus Nicht-Nullbarkeit, Wertebereich, Eindeutigkeit und Pseudonymisierung als optionale Ergänzungen; die Definition von Typen und Feldern durch Administratoren zur Laufzeit entfällt, die Metadaten-API liest Typen nur (LH-FA-01, §1, §2, §5, Glossar); Kompatibilitätsprüfung und Migrationsstrategie beim Start (LH-FA-07); Parität des Snapshots (LH-FA-11); Pseudonymisierung als Deklaration am Typ (LH-FA-33, LH-FA-02); Persistenzschema aus den Typen mit versioniertem Migrationsverfahren (LH-FA-34, LH-QA-34) | — |
 | 0.22.0 | 2026-11-22 | Orientierung an BSI-Vorgaben: BSI TR-02102-2 für TLS neben BSI TR-02102-1; Basis-Anforderungen der Bausteine als Gegenstand der Abnahme, Standard- und erhöhte Anforderungen als zweite Stufe, Abgleich je Anforderung und Verfahren (LH-RB-14) | — |
 | 0.23.0 | 2026-11-22 | Schema ohne Neustart der Anwendung: Schema-App als privilegiertes Programm des Betreibers, Nachladen des veröffentlichten Stands, Reihenfolge je Release, Berechtigung und Freigabe (LH-FA-35, LH-QA-35, LH-FA-07, LH-FA-34); Erweiterung freigegebener Framework-Typen durch den Host (LH-FA-01); Abweichungen von den Technischen Richtlinien in der TLS-Konfiguration durch den Anwender einstellbar und ausgewiesen (LH-RB-14, LH-FA-05) | — |
+| 0.24.0 | 2026-11-22 | Präzisierungen: Festlegung jedes Werkzeug-Artefakts der Schema-App durch Prüfsumme bzw. Digest (LH-QA-35); Rücknahme als Vorwärtskorrektur durch ein neues Release (LH-FA-34); Funktionsnachweis durch die Referenzanwendung mit Abdeckungsmatrix, Gegenprobe und benannter Ausnahme für externe Hosts (LH-QA-21), Glossar „Referenzanwendung“ | — |
