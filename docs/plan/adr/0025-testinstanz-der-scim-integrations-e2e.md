@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-23
 
 **Autor:** Architekturentwurf
 
@@ -49,7 +49,10 @@ Prüfpunkte (a) bis (e) aus
 [`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)
 Nr. 3 (i2scim 0.10.7, Keycloak 26.8.2, scim2-server 0.8.7), zwei davon zusätzlich mit scim2-tester 0.6.5. Unabhängig
 vom Produkt gilt: scim2-tester 0.6.5 hat keine Prüfung für Filter und Paginierung, die Prüfpunkte (c) und (e) blieben
-mit ihm allein bei jedem Produkt `NOT_COVERED`.
+mit ihm allein bei jedem Produkt `NOT_COVERED`. Seine Prüfung der Service-Provider-Konfiguration prüft Abruf, Schema und
+die Ablehnung schreibender Methoden, nicht die gemeldeten Fähigkeiten (im Lauf gegen scim2-server liest keine der 309
+Prüfungen `filter.supported`, `patch.supported` oder `bulk.supported`), und für PATCH auf `members` hat es kein Orakel
+für `replace` und `remove` ohne Filter; die Prüfpunkte (a) und (d) deckte es mit ihm allein nicht ab.
 
 Entscheidungsdruck: Ohne benanntes Produkt hat der Pflichtfall von
 [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) keinen Gegenstand, und ein
@@ -59,12 +62,12 @@ gegen den Standard.
 ## Entscheidung
 
 Wir wählen **scim2-server als Referenz-Testinstanz, per Digest gepinnt, mit einem Konformitätslauf als Vorbedingung
-der SCIM-Integrations-E2E (scim2-tester für die Prüfpunkte (a), (b) und (d), ein eigener Prüfsatz der Harness ohne
-scim2-models für (c) und (e)) und der Fehlerinjektion über den gemeinsamen Fault-Proxy**
+der SCIM-Integrations-E2E (scim2-tester für den Prüfpunkt (b), ein eigener Prüfsatz der Harness ohne scim2-models für
+(a), (c), (d) und (e)) und der Fehlerinjektion über den gemeinsamen Fault-Proxy**
 ([`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)).
 
 1. **Produkt.** scim2-server (Apache-2.0, Projekt python-scim, Python), Image `ghcr.io/python-scim/scim2-server`,
-   Version 0.8.7 (Tag-Commit `4df71de6b9a9f86cf80fdf3c3b6bcf42a69a17f1`) mit dem Digest der Manifest-Liste
+   Version 0.8.7 mit dem Digest der Manifest-Liste
    `sha256:0eed0df4a38eb7b609eff9b441a8b0fefd7118bf8b3a5c83f8cd15cef6d2d39f`. Die Testinstanz nutzt den
    In-Memory-Speicher ohne weiteren Container; jeder Lauf startet einen frischen Container, und der Zustand entsteht aus
    den Fixtures über die API. Die Version folgt der Regel aus
@@ -86,11 +89,12 @@ scim2-models für (c) und (e)) und der Fehlerinjektion über den gemeinsamen Fau
    `bulk` nicht unterstützt; (b) Anlegen, Lesen, Ersetzen und Löschen von `User` und `Group`; (c) Suche mit Filter
    samt Maskierung, `\uXXXX`, Groß- und Kleinschreibung, Gruppierung, `not` und ungültigen Filtern; (d) PATCH auf
    `members`; (e) Paginierung.
-   - a) Werkzeug für (a), (b) und (d) ist scim2-tester 0.6.5 (Apache-2.0) im Image
-     `ghcr.io/python-scim/scim2-cli:0.8.0`, per Digest gepinnt; ein eigenes Image von scim2-tester ist nicht
-     öffentlich.
-   - b) Für (c) und (e) führt die Harness einen eigenen, festen Prüfsatz aus, der jeden Filter selbst nach RFC 7644
-     kodiert und nicht auf scim2-models aufbaut, der Bibliothek unter scim2-server und scim2-tester.
+   - a) Werkzeug für (b) ist scim2-tester 0.6.5 (Apache-2.0) im Image `ghcr.io/python-scim/scim2-cli:0.8.0`, per
+     Digest gepinnt; ein eigenes Image von scim2-tester ist nicht öffentlich.
+   - b) Für (a), (c), (d) und (e) führt die Harness einen eigenen, festen Prüfsatz aus, der nicht auf scim2-models
+     aufbaut, der Bibliothek unter scim2-server und scim2-tester: Er liest die gemeldeten Fähigkeiten der
+     Service-Provider-Konfiguration (`filter` und `patch` unterstützt, `bulk` nicht), kodiert jeden Filter selbst nach
+     RFC 7644 und liest nach jedem PATCH auf `members` die Gruppe, auch nach `replace` und `remove` ohne Filter.
    - c) Das Ergebnis steht im Berichtsfeld `conformance`, je Prüfpunkt mit `result` und `source` (`tool` oder
      `harness`). Ein nicht bestandener Lauf ist `ERROR` (Exit 2), kein Szenario läuft. Dann fällt dieses Produkt aus,
      und das Kriterienverfahren aus
@@ -106,10 +110,10 @@ scim2-models für (c) und (e)) und der Fehlerinjektion über den gemeinsamen Fau
 
 | Eigenschaft | Befund aus Quelltext, Dokumentation und Lauf | Prüfung je Lauf | Folge bei Nichterfüllung |
 |---|---|---|---|
-| Service-Provider-Konfiguration (RFC 7644) mit `filter`, `patch` und ETag-Angabe, ohne Bulk | belegt im Lauf: `filter`, `patch` und `etag` unterstützt; `bulk` voreingestellt unterstützt, mit der Datei der Harness nicht, `POST /Bulk` ergibt dann 501 | Prüfpunkt (a) | `ERROR`, Produkt fällt aus (Nr. 2) |
-| Anlegen, Lesen, Ersetzen, Löschen von `User` und `Group` | belegt im Lauf | Prüfpunkt (b) | `ERROR`, Produkt fällt aus |
+| Service-Provider-Konfiguration (RFC 7644) mit `filter` und `patch`, ohne Bulk | belegt im Lauf: `filter` und `patch` unterstützt; `bulk` voreingestellt unterstützt, mit der Datei der Harness nicht, `POST /Bulk` ergibt dann 501; `etag` meldet die Datei ebenfalls, ein Prüfpunkt ist es nicht | Prüfpunkt (a), Prüfsatz der Harness | `ERROR`, Produkt fällt aus (Nr. 2) |
+| Anlegen, Lesen, Ersetzen, Löschen von `User` und `Group` | belegt im Lauf | Prüfpunkt (b), scim2-tester | `ERROR`, Produkt fällt aus |
 | Filter mit maskierten Werten nach RFC 7644 Abschnitt 3.4.2.2 | belegt: Die Grammatik von scim2-models liest den Vergleichswert als JSON-String (`scim2_models/path/grammar.py`); im Lauf treffen alle maskierten Suchen genau den richtigen Benutzer, `\uXXXX` wird aufgelöst, Operatoren gelten ohne Rücksicht auf Groß- und Kleinschreibung, ungültige Filter ergeben 400 `invalidFilter` | Prüfpunkt (c), Prüfsatz der Harness | `ERROR`, Produkt fällt aus |
-| PATCH (`add`, `remove`, `replace`) auf `members` | belegt im Lauf, auch `replace` und `remove` ohne Filter; die Antwort ist 204 ohne Body, der Connector liest den Zustand danach ohnehin (Verifikation) | Prüfpunkt (d) | `ERROR`, Produkt fällt aus |
+| PATCH (`add`, `remove`, `replace`) auf `members` | belegt im Lauf, auch `replace` und `remove` ohne Filter; die Antwort ist 204 ohne Body, der Connector liest den Zustand danach ohnehin (Verifikation) | Prüfpunkt (d), Prüfsatz der Harness | `ERROR`, Produkt fällt aus |
 | Paginierung mit `startIndex`, `count` und `totalResults` | belegt im Lauf | Prüfpunkt (e), Prüfsatz der Harness | `ERROR`, Produkt fällt aus |
 | Prüfung des Tokens der Harness (RFC 9068, JWKS der Harness) | belegt im Lauf: gültiges Token angenommen, falsche Audience und fehlendes Token mit 401 abgewiesen | `SCIM-E2E-001` mit gültigem, `SCIM-E2E-005` mit ungültigem Token | `ERROR` der Testumgebung, Produkt fällt aus |
 | Log ohne Zugangsdaten | belegt im Lauf: ohne `--debug` kein Token im Container-Log | Canary-Suche `SEC-14` schließt das Log der Instanz ein | Ein Treffer ist ein Befund |
@@ -119,8 +123,8 @@ scim2-models für (c) und (e)) und der Fehlerinjektion über den gemeinsamen Fau
 
 Der Konformitätslauf mit scim2-tester ist für diesen Server kein unabhängiges Orakel: Server, Werkzeug und die
 gemeinsame Bibliothek scim2-models pflegt derselbe Maintainer, und liest scim2-models den Standard falsch, bestehen
-Server und Werkzeug zusammen. Für (c) und (e) schließt der eigene Prüfsatz diese Lücke, weil er ohne scim2-models
-kodiert und feste Orakel aus RFC 7644 trägt; für (a), (b) und (d) bleibt sie als Restrisiko (Konsequenzen).
+Server und Werkzeug zusammen. Für (a), (c), (d) und (e) schließt der eigene Prüfsatz diese Lücke, weil er ohne
+scim2-models kodiert und feste Orakel aus RFC 7644 trägt; für (b) bleibt sie als Restrisiko (Konsequenzen).
 
 ## Verglichene Alternativen
 
@@ -134,7 +138,7 @@ kodiert und feste Orakel aus RFC 7644 trägt; für (a), (b) und (d) bleibt sie a
 | F — Übrige gesichtete Server (Janssen 2.6.1, Apache Syncope 4.1.4, WSO2 IS 7.3.0, scimgateway 6.3.0, Microsoft SCIMReferenceCode, Casdoor 4.30.0, Keystone) | Fertige Server unter freien Lizenzen | Laut Quelltext lösen Syncope, WSO2, scimgateway, Microsoft und Casdoor die Escapes des Vergleichswerts nicht auf (Prüfpunkt (c)); Janssen kennt nur klein geschriebene Operatoren und braucht 8 GB RAM, Consul, Vault und eine Datenbank; Syncope und Casdoor brauchen eine Datenbank, Microsoft hat kein Image; Keystone ist seit 2022 archiviert; Zitadel steht unter AGPL-3.0 (in [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) verboten), das Ping-SDK, das SCIM-SDK und elimity sind Bibliotheken |
 | G — Kommerzielles oder gehostetes SCIM-Zielsystem als Testkonto | Echtes Verhalten eines Anbieters einschließlich seiner Eigenheiten | Verlangt Netz und Zugangsdaten im Gate, ist nicht reproduzierbar und verletzt die Regel ohne produktive oder fremde Zugangsdaten ([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel)); als optionale Zusatzprüfung zulässig, nicht als Pflichtcheck |
 | H — Nichts festlegen (Produkt nur nach Kriterien in der Harness-Konfiguration) | Kein Festlegungsaufwand; das Produkt ist frei wählbar | Läufe sind nicht reproduzierbar, das Orakel hängt vom gewählten Produkt, und die Fehlerinjektion ist nicht entscheidbar |
-| **I — scim2-server, per Digest, mit Konformitätslauf (scim2-tester und Prüfsatz der Harness) und Fehlerinjektion über den gemeinsamen Proxy (gewählt)** | Das einzige gesichtete Produkt, das alle fünf Prüfpunkte im Lauf besteht, auch (c) mit `\"`, `\\` und `\uXXXX`; prüft das Token der Harness selbst; meldet ETags und beantwortet ein veraltetes `If-Match` mit 412; Bulk lässt sich abschalten; Apache-2.0; der Konformitätslauf belegt vor jedem E2E-Lauf, dass die Instanz die Eigenschaften hat, die der Connector braucht; die Fehlerinjektion ist produktunabhängig | Ein Projekt in 0.x mit einem einzigen Maintainer, ohne Advisories und ohne Support-Politik; ein Test-Server, kein Produktivprodukt; kein Rechtemodell, daher `SCIM-E2E-009` nur `notApplicable`; scim2-tester ist für diesen Server kein unabhängiges Orakel; der Prüfsatz für (c) und (e) ist eigener Code der Harness; zwei weitere gepinnte Container (Testinstanz und Werkzeug) |
+| **I — scim2-server, per Digest, mit Konformitätslauf (scim2-tester und Prüfsatz der Harness) und Fehlerinjektion über den gemeinsamen Proxy (gewählt)** | Das einzige gesichtete Produkt, das alle fünf Prüfpunkte im Lauf besteht, auch (c) mit `\"`, `\\` und `\uXXXX`; prüft das Token der Harness selbst; meldet ETags und beantwortet ein veraltetes `If-Match` mit 412 (in der Probe, kein Prüfpunkt des Konformitätslaufs); Bulk lässt sich abschalten; Apache-2.0; der Konformitätslauf belegt vor jedem E2E-Lauf, dass die Instanz die Eigenschaften hat, die der Connector braucht; die Fehlerinjektion ist produktunabhängig | Ein Projekt in 0.x mit einem einzigen Maintainer, ohne Advisories und ohne Support-Politik; ein Test-Server, kein Produktivprodukt; kein Rechtemodell, daher `SCIM-E2E-009` nur `notApplicable`; scim2-tester ist für diesen Server kein unabhängiges Orakel; der Prüfsatz für (a), (c), (d) und (e) ist eigener Code der Harness; zwei weitere gepinnte Container (Testinstanz und Werkzeug) |
 
 Unter den Konformitätswerkzeugen ist scim2-tester (Python, Apache-2.0) gewählt, weil es als eigenständiges Werkzeug
 gegen einen laufenden Endpunkt läuft und seine Lizenz in
@@ -154,9 +158,10 @@ nicht ausgeführt worden; ein zweites Werkzeug zur Querprüfung ist nicht Teil d
   (`SCIM-E2E-002` bis `SCIM-E2E-004`, `SCIM-E2E-006`, `SCIM-E2E-007`).
 - Positiv: Ein Produkt mit einer Lücke im Standard fällt vor den Szenarien auf, nicht als scheinbarer Fehler des
   Connectors.
-- Negativ: Für die Prüfpunkte (a), (b) und (d) ist das Orakel nicht unabhängig vom Produkt; eine falsche Lesart des
-  Standards in scim2-models, die Server und Werkzeug teilen, bleibt dort unentdeckt.
-- Negativ: Der Prüfsatz für (c) und (e) ist eigener Code der Harness mit eigener Pflege; seine Fälle und Orakel legt
+- Negativ: Für den Prüfpunkt (b) ist das Orakel nicht unabhängig vom Produkt; eine falsche Lesart des Standards in
+  scim2-models, die Server und Werkzeug teilen, bleibt dort unentdeckt.
+- Negativ: Der Prüfsatz für (a), (c), (d) und (e) ist eigener Code der Harness mit eigener Pflege; seine Fälle und
+  Orakel legt
   [`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)
   Nr. 3 b) fest.
 - Negativ: Bus-Faktor 1 und eine Version in 0.x; Lastverhalten und Timeouts des Test-Servers sind nicht produktnah,
@@ -177,7 +182,7 @@ nicht ausgeführt worden; ein zweites Werkzeug zur Querprüfung ist nicht Teil d
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Integrations-E2E mit Konformitätslauf | Je ausgeliefertem SCIM-Connector läuft vor `SCIM-E2E-001` der Konformitätslauf gegen die Testinstanz; ein nicht bestandener Lauf ist `ERROR` (Exit 2), kein Szenario läuft; danach alle Szenarien `SCIM-E2E-001` bis `SCIM-E2E-009` in Embedded und jedem ausgelieferten Betriebsadapter, `SCIM-E2E-009` gegen die Referenz-Testinstanz als `notApplicable` mit Begründung ([`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) Nr. 3 und 4, [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien)) | `make scim-e2e-embedded`, `make scim-e2e-distributed` |
-| Berichtsprüfung | Der Bericht trägt `conformance` mit `result = PASS` und allen Prüfpunkten `PASS`, je mit `source` (`tool` für (a), (b) und (d), `harness` für (c) und (e)), dazu `targetVersion` und bei Containern `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf mit Exit 2 ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 und 4) | `make connector-e2e-report` |
+| Berichtsprüfung | Der Bericht trägt `conformance` mit `result = PASS` und allen Prüfpunkten `PASS`, je mit `source` (`tool` für (b), `harness` für (a), (c), (d) und (e)), dazu `targetVersion` und bei Containern `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf mit Exit 2 ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 und 4) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -195,7 +200,8 @@ Erneut prüfen, wenn
   [keycloak#55307](https://github.com/keycloak/keycloak/issues/55307) (`replace` und `remove` auf `members`) in einer
   Version behebt, für die der Hersteller Sicherheitskorrekturen bereitstellt: dann Keycloak als Testinstanz bewerten,
   weil dort Advisories des Herstellers erscheinen;
-- scim2-tester Prüfungen für Filter oder Paginierung erhält: dann den eigenen Prüfsatz mit dem Werkzeug abgleichen;
+- scim2-tester Prüfungen für Filter, Paginierung, die gemeldeten Fähigkeiten der Service-Provider-Konfiguration oder
+  `replace` und `remove` ohne Filter auf `members` erhält: dann den eigenen Prüfsatz mit dem Werkzeug abgleichen;
 - scim2-server ein Rechtemodell erhält: dann `SCIM-E2E-009` gegen die Referenz-Testinstanz als Pflichtfall führen;
 - ein Pflichtfall aus [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) nur mit
   einem Zustand bestehbar ist, den weder die Testinstanz noch der Fault-Proxy erzeugt (der Bericht weist ihn als
@@ -208,4 +214,4 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-22 | Proposed | — |
+| 2026-11-23 | Proposed | — |

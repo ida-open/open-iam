@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-23
 
 **Autor:** Architekturentwurf
 
@@ -50,8 +50,10 @@ ein neues Release der Typen und des Persistenzschemas im Betrieb ohne Neustart d
 wird: Ein neues Feld soll sofort über die generischen Schnittstellen nutzbar sein. Dieselbe Anforderung legt fest, dass
 das Framework in der laufenden Anwendung keine Rechte zur Änderung des Schemas braucht und es nicht ändert, dass ein
 eigenes, privilegiertes Programm des Betreibers ohne Geschäftslogik den Stand veröffentlicht und migriert (a), und dass
-jeder Lauf berechtigt und auditiert ist und ein Lauf mit destruktiver Änderung oder mit der Pseudonymisierung eines
-bestehenden Attributs die Freigabe eines zweiten Principals braucht (e).
+jeder Lauf berechtigt und auditiert ist und ein Lauf mit destruktiver Änderung oder mit einem Wechsel der
+Pseudonymisierung nach [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+b) (Pseudonymisierung eines bestehenden Attributs, Wechsel von rückführbar auf stabil) die Freigabe eines zweiten
+Principals braucht (e).
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) verlangt das versionierte,
 wiederholbare Migrationsverfahren, [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)
 dass ein älterer Stand in der Voreinstellung nicht veröffentlicht wird und die Rücknahme in der Konfiguration zulassbar
@@ -105,8 +107,12 @@ Schema-App in der Voreinstellung nicht (`SCHEMA_ALLOW_ROLLBACK` = `false`). Frü
 Snapshot-Versionen, nicht nach dem Digest der Schemadatei: Ein Vorwärts-Release mit neuen Snapshots, dessen Schemadatei
 der eines früheren Stands gleicht, ist keine Rücknahme. Eingeschaltet ist es eine Rücknahme als Vorwärtskorrektur, mit
 einem neuen Skript, soweit die Schemadatei abweicht, sonst ohne Skript, mit denselben Prüfungen, derselben
-Berechtigung und denselben Freigaben wie `migrate` und ohne Migrationsstrategie. Die Schema-App veröffentlicht die
-Snapshots des früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz
+Berechtigung und denselben Freigaben wie `migrate` und ohne Migrationsstrategie. Sie setzt den Stand voraus, den sie
+zurücknimmt: Steht außer ihrem Skript ein weiteres aus, weist die Schema-App sie vor jeder Änderung ab, und scheitert
+ihr Skript an Bestand, bleiben Versionszeichen, Snapshots und Bestand unverändert (`SCHEMA_MIGRATION_BLOCKED`,
+[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c) und d)). Nach dem
+erfolgreichen Skript veröffentlicht die Schema-App die Snapshots des früheren Stands mit dem Grund `ROLLBACK` im
+Lebenszyklus des Snapshots, und eine laufende Instanz
 übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
 Nr. 4). In welcher Reihenfolge der Betreiber Anwendung und Schema zurücknimmt, legt das Framework nicht fest; es
@@ -166,7 +172,8 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
   bisherigen Stand aktiv.
 - Positiv: Die privilegierte Stelle ist klein und prüfbar: eigene Rolle, Berechtigung `schema.publish`,
   Vier-Augen-Freigabe als gebundener, befristeter und einmaliger Datensatz, Audit-Ereignisse `SCHEMA_PUBLISH` und
-  `SCHEMA_APPROVAL`, Bericht im Release-Nachweis.
+  `SCHEMA_APPROVAL`, bei einer TLS-Abweichung der Verbindung `persistence` auch `SECURITY_POLICY_RELAXED`
+  ([ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md)), Bericht im Release-Nachweis.
 - Negativ: Ein weiteres privilegiertes Programm mit Schreibrechten auf Versionszeichen und Snapshots; wer seine Rolle
   hat, kann einen gültig aussehenden Stand veröffentlichen (Restrisiko, THR-032). Als Eigentümerin der Tabellen kann
   die Rolle Objektdaten lesen und schreiben; die Schema-App tut es nur zum Zählen, eine Rechtezusage darüber hinaus
@@ -221,4 +228,4 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-22 | Proposed | — |
+| 2026-11-23 | Proposed | — |

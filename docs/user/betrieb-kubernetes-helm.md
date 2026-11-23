@@ -227,7 +227,9 @@ spec:
    ein Lauf, bleiben Versionszeichen und Snapshots unverändert, und die Wiederholung desselben Release setzt den Lauf
    fort (ebenda, Nr. 3). Ein wiederholtes `helm upgrade` nach einem Fehlschlag ist deshalb sicher. Zwei Läufe
    gleichzeitig schließt die Sperre der Schema-App aus: Der zweite Lauf endet mit Exit 2 (ebenda, Nr. 6), und sein Job
-   schlägt fehl.
+   schlägt fehl. Auch ein Release ohne Skript (nur neue Snapshots, etwa eine andere Reihenfolge der Werte eines `ENUM`)
+   braucht den Lauf: Er migriert nichts, veröffentlicht aber Snapshots und Versionszeichen
+   ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2).
 
 5. **Inkompatible Änderungen.** Sie laufen in zwei Schritten
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
@@ -246,10 +248,22 @@ spec:
    ([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung), Nr. 1), und Flyway
    (Open Source Edition), der Runner der Referenzbestückung, kennt keines; die Rücknahme ist deshalb eine
    Vorwärtskorrektur ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das
-   Image für den Lauf baut der Build aus dem vorigen Stand, und es enthält die Differenz als neues Skript. Enthält die
-   Differenz destruktive Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE` (der Wert gilt ebenfalls
-   je Release und steht im Manifest), und der Lauf braucht die Freigabe eines zweiten Principals; `plan` nennt das
-   vorab.
+   Image für den Lauf baut der Build aus dem vorigen Stand, und es enthält die Differenz als neues Skript, soweit die
+   Schemadatei abweicht; ändert die Rücknahme nur Snapshots, enthält es keines. Enthält die Differenz destruktive
+   Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE` (der Wert gilt ebenfalls je Release und steht
+   im Manifest), und der Lauf braucht die Freigabe eines zweiten Principals; `plan` nennt das vorab.
+
+   Die Rücknahme setzt den Stand voraus, den sie zurücknimmt (ebenda, Nr. 7 c) und d)):
+   - Steht außer dem Skript der Rücknahme ein weiteres aus, etwa weil ein Lauf des zurückzunehmenden Release nicht
+     abgeschlossen ist, endet `rollback` vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` und nennt die ausstehenden
+     Skripte; der Job schlägt fehl. Abhilfe: zuerst den Stand herstellen, den die Rücknahme zurücknimmt (den Lauf
+     `migrate` des zurückzunehmenden Release wiederholen, Stolperstein 4), danach `rollback` erneut starten.
+   - Verletzt der Bestand den früheren Stand, etwa weil Objekte einen Wert eines `ENUM` tragen, den der frühere Stand
+     nicht kennt, scheitert das Skript der Rücknahme und ist zurückgerollt; `rollback` endet mit
+     `SCHEMA_MIGRATION_BLOCKED`, Versionszeichen, Snapshots und Bestand bleiben unverändert. Die Rücknahme ändert keinen
+     Bestand; eine Bereinigung braucht ein eigenes Release mit Migrationsstrategie
+     ([SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
+     Nr. 4).
 
    In welcher Reihenfolge Anwendung und Schema zurückgenommen werden, wählt der Betreiber; das Framework legt sie nicht
    fest und verweigert nur einer startenden Instanz den Start, deren registrierte Typen nicht zum veröffentlichten
@@ -288,10 +302,14 @@ spec:
    gleichen `snapshotVersions`, also für genau ein Release und eine Phase, bis `SCHEMA_APPROVAL_TTL` nach der Freigabe
    abgelaufen ist (Voreinstellung 24 Stunden, [SPEC-290](../../spec/spezifikation.md#3-defaults-und-konstanten)), und
    genau einmal; ein gescheiterter Lauf verbraucht sie nicht. Wer den Lauf startet, kann ihn nicht selbst freigeben.
-   `approve` läuft deshalb vor `helm upgrade`, etwa als eigener Job mit dem Image des Release, dem Argument `approve`,
-   dem Zugang der DDL-Rolle und dem Access Token des zweiten Principals (ebenda, Nr. 2 g)). Fehlt die Freigabe, endet
-   der Hook mit `SCHEMA_MIGRATION_BLOCKED` (destruktiv) bzw. `SCHEMA_CHANGE_NOT_APPROVED` (Pseudonymisierung), die
-   Datenbank bleibt unverändert, und die Anwendung wird nicht ausgetauscht.
+   `approve` läuft deshalb vor `helm upgrade`, etwa als eigener Job mit dem Image des Release, den Argumenten
+   `approve --kind <Art> --phase <Phase>` (je verlangte Art ein Aufruf), dem Zugang der DDL-Rolle und dem Access Token
+   des zweiten Principals (ebenda, Nr. 2 e) und g)). `--phase` ist die Phase des Jobs, den die Freigabe decken soll
+   (`schemaApp.phase`); ohne den Parameter gilt `expand` wie bei `migrate`. Eine destruktive Operation liegt meist in
+   `contract` (Stolperstein 5): Ein `approve` ohne `--phase contract` legt für sie keine Freigabe an (ebenda,
+   Nr. 8 e)). Fehlt die Freigabe, endet der Hook mit `SCHEMA_MIGRATION_BLOCKED` (destruktiv) bzw.
+   `SCHEMA_CHANGE_NOT_APPROVED` (Pseudonymisierung), die Datenbank bleibt unverändert, und die Anwendung wird nicht
+   ausgetauscht.
 
 9. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist der
    Bericht `SchemaMigrationReport` ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
@@ -309,10 +327,16 @@ spec:
     [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
     wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
     SPEC-272 und SPEC-282. Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, lässt
-    als eigenen Betreiberschritt d-migrate in einem eigenen Container die Schemadatei mit der Datenbank vergleichen, nur
-    lesend und mit einer lesenden Rolle
-    ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2); dieser Schritt gehört
-    nicht zum Job.
+    als eigenen Betreiberschritt d-migrate in einem eigenen Container die Vergleichsform des aktiven Stands mit der
+    Datenbank vergleichen
+    ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2 a) und b)); dieser
+    Schritt gehört nicht zum Job. Die Vergleichsform ist die Schemadatei des Stands ohne die CHECKs der
+    `ENUM`-Spalten. Die Rolle des Schritts sieht diese CHECKs nicht; ein Vergleich gegen `schema.yaml` meldet deshalb
+    je `ENUM`-Spalte eine Abweichung, die es nicht gibt. Die CHECKs prüft die Strukturprüfung der Schema-App. Die
+    Rolle des Schritts ist eine eigene Rolle mit nur `CONNECT` auf die Datenbank, `USAGE` auf das Schema und
+    `REFERENCES` auf jede Tabelle der Schemadatei, ohne `SELECT`, ohne Schreibrecht, ohne `CREATE` und ohne
+    Mitgliedschaft in einer anderen Rolle (ebenda, Nr. 2 a)). Eine Rolle mit mehr Rechten gibt dem unsignierten Image
+    von d-migrate Zugriff auf die Daten der Installation (THR-031 in der Spezifikation).
 
 11. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
     in der Voreinstellung

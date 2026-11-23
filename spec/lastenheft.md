@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.27.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.28.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-23
 
@@ -302,7 +302,7 @@ Fehler und Wiederholungen sind kontrolliert.
 - **Boundary (Transport, Abweichung):** Gegeben: Der Anwender hat die Anforderung an das Zertifikat der Gegenstelle
   bewusst gelockert (etwa eine kürzere Schlüssellänge), für alle Ziele oder für ein Ziel. Wenn: das Framework startet
   und die Verbindung aufgebaut wird. Dann: gilt die Lockerung nur im benannten Bereich, ist begründet und im Bericht und
-  im Audit ausgewiesen; die Zertifikatsprüfung bleibt in jedem Fall aktiv, und ein Wert unter der dokumentierten
+  im Audit ausgewiesen; die übrige Prüfung des Zertifikats bleibt aktiv, und ein Wert unter der dokumentierten
   Untergrenze wird beim Start abgewiesen (LH-FA-15).
 - **Negative (Rechtegrenze):** Gegeben: Ein Auftrag, der im Zielsystem Rechte erweitern, den Geltungsbereich verlassen
   oder ein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen würde. Wenn: der Auftrag ausgeführt wird.
@@ -358,7 +358,7 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   entstehende Verlust von Ereignissen bis zum Recovery Point Objective ist zulässig, wird als Lücke ausgewiesen und von
   der Prüfung nicht als Manipulation gemeldet.
 - e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten; jede Rückführung eines pseudonymisierten Werts
-  (LH-FA-33) ist ein Audit-Ereignis ohne Klartext.
+  wird ohne Klartext auditiert, in der Form nach LH-FA-33.
 
 **Akzeptanzkriterien:**
 
@@ -421,7 +421,8 @@ Wertebereich, entferntes Feld) benötigt eine explizite geprüfte Migrationsstra
 abgewiesen und nichts veröffentlicht. Ein Stand, der älter ist als der zuletzt veröffentlichte, wird in der
 Voreinstellung nicht veröffentlicht. Ist die Rücknahme in der Konfiguration zugelassen, ist er ein neues Release: Die
 Kompatibilitätsprüfung weist seine Änderungen aus, eine Migrationsstrategie braucht er nicht, und eine destruktive
-Änderung darin braucht die Freigabe nach LH-FA-35 e) (LH-FA-34, Boundary „Rücknahme“).
+Änderung darin braucht die Freigabe nach LH-FA-35 e); verletzt der Bestand den älteren Stand, wird die Rücknahme
+abgewiesen (LH-FA-34, Boundary „Rücknahme“ und Negative „Rücknahme gegen Bestand“).
 Dieselben Regeln gelten, wenn das Framework in der laufenden Anwendung einen veröffentlichten Stand nachlädt; was beim
 Start gilt, regelt LH-FA-35 d).
 
@@ -652,8 +653,8 @@ und Telemetrie dürfen keine Secrets offenlegen.
 - a) Für jede TLS-Verbindung des Systems entspricht die Voreinstellung den Technischen Richtlinien nach LH-RB-14, soweit
   eine Abweichung nicht im Abgleich nach LH-RB-14 ausgewiesen und vom Security Owner entschieden ist.
 - b) Abweichungen von der Voreinstellung sind einstellbar (per Konfiguration oder im Code), global, je Zielsystem oder
-  je Verbindung des Systems, und tragen eine Begründung. Eine dokumentierte, versionierte Untergrenze lässt sich nicht
-  unterschreiten. Jede Abweichung der wirksamen Einstellung von der Voreinstellung erzeugt einen Bericht und ein
+  je Verbindung ohne Zielsystem, und tragen eine Begründung. Eine dokumentierte, versionierte Untergrenze lässt sich
+  nicht unterschreiten. Jede Abweichung der wirksamen Einstellung von der Voreinstellung erzeugt einen Bericht und ein
   Audit-Ereignis, nie eine stille Lockerung, und kein Client kann die Einstellung zur Laufzeit ändern.
 
 **Akzeptanzkriterien:**
@@ -674,7 +675,7 @@ und Telemetrie dürfen keine Secrets offenlegen.
   beziehungsweise dedupliziert; es entsteht keine unautorisierte Berechtigung und keine Secret-Ausgabe.
 - **Boundary (TLS-Abweichung):** Gegeben: Für eine TLS-Verbindung des Systems ist mit Begründung eine Abweichung von der
   Voreinstellung eingestellt (etwa eine kürzere Mindestlänge des Schlüssels im Zertifikat der Gegenstelle), global, für
-  ein Zielsystem oder für eine Verbindung des Systems. Wenn: das Framework startet und die Verbindungen aufgebaut
+  ein Zielsystem oder für eine Verbindung ohne Zielsystem. Wenn: das Framework startet und die Verbindungen aufgebaut
   werden. Dann: gilt die Abweichung nur im eingestellten Bereich, die übrigen Verbindungen behalten ihre Einstellung,
   Bericht und Audit-Ereignis weisen sie mit ihrer Begründung aus, und die übrige Prüfung des Zertifikats bleibt aktiv.
 - **Negative (TLS-Abweichung):** Gegeben: Eine Einstellung unter der dokumentierten Untergrenze, eine Abweichung ohne
@@ -1412,12 +1413,14 @@ der mehr verlangt, wird bei der Veröffentlichung abgewiesen. Abfragen auf einem
 Gleichheit mit einem Klartext-Suchwert beschränkt; Bereichs-, Teiltext-, Muster- und sortierte Abfragen gibt es nicht.
 
 **Rückführung:** Den Klartext eines rückführbaren Attributs erhalten nur ein ausdrücklich berechtigter Principal, der
-Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt (LH-FA-05), und der Migrationsauftrag eines
-Wechsels dieses Attributs von rückführbar auf stabil (b)); jede Rückführung ist ein Audit-Ereignis ohne Klartext
-(LH-FA-06), die Rückführungen eines solchen Migrationsauftrags erfasst ein Audit-Ereignis je Auftrag mit der Anzahl der
-Objekte. Eine Rückführung auf Anforderung eines Principals verlangt die Freigabe durch einen anderen Principal
-(Vier-Augen-Regel); die Freigabe ist befristet und genau einmal verwendbar. Die Rückführungen des Migrationsauftrags
-trägt die eine Freigabe des Wechsels nach b). Ein stabiles Pseudonym ist nicht rückführbar.
+Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt (LH-FA-05), der Migrationsauftrag eines
+Wechsels dieses Attributs von rückführbar auf stabil (b)) und der Migrationsauftrag eines Wechsels seines Schlüssels
+(c)). Jede Rückführung ist ein Audit-Ereignis ohne Klartext (LH-FA-06); abweichend davon erfasst die Rückführungen
+eines Migrationsauftrags ein Audit-Ereignis je Auftrag mit der Anzahl der Objekte, nicht eines je Rückführung. Eine
+Rückführung auf Anforderung eines Principals verlangt die Freigabe durch einen anderen Principal (Vier-Augen-Regel);
+die Freigabe ist befristet und genau einmal verwendbar. Die Rückführungen des Migrationsauftrags nach b) trägt die eine
+Freigabe des Wechsels, die des Migrationsauftrags nach c) der über den Port gemeldete Wechsel des Schlüssels. Ein
+stabiles Pseudonym ist nicht rückführbar.
 
 **Zusatzwissen, Löschen und Änderungen:** Die Schlüssel des Zusatzwissens bezieht das Framework über einen Port;
 Verwahrung, Wechsel und Vernichtung der Schlüssel legt das Framework nicht fest. Die Ablage zur Rückführung hält das
@@ -1499,7 +1502,8 @@ Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird.
   über den Port wird ein neuer Schlüssel eingeführt. Wenn: der Migrationsauftrag läuft und wenn er abgeschlossen ist.
   Dann: bleibt der Objektzustand unverändert, und Rückführung und Gleichheitsabfrage liefern vor, während und nach dem
   Auftrag dieselben Ergebnisse; wird nach dem Abschluss der alte Schlüssel vernichtet, scheitert keine Rückführung; der
-  Fortschritt ist nachvollziehbar.
+  Fortschritt ist nachvollziehbar, und die Rückführungen des Auftrags sind als Audit-Ereignis mit der Anzahl der
+  Objekte und ohne Klartext erfasst.
 - **Boundary (Löschen und Vernichten):** Gegeben: Objekt O mit einem rückführbar pseudonymisierten Attribut und ein
   Objekt P mit einem stabil pseudonymisierten Attribut. Wenn: O gelöscht wird und der Schlüssel von P vernichtet
   wird. Dann: sind Pseudonym und zugehöriges Zusatzwissen von O entfernt, und ein Payload-Scanner findet O nicht
@@ -1576,11 +1580,12 @@ mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der lau
 - **Boundary (Plan):** Gegeben: Ein Migrationsauftrag. Wenn: er als Plan angefordert wird. Dann: nennt der Plan die
   Änderungen, ihr Risiko und ihre Umkehrbarkeit, ohne die Datenbank zu ändern; er ist als Nachweis archivierbar und an
   die Snapshot-Version gebunden.
-- **Boundary (Rücknahme):** Gegeben: Eine ausgeführte, umkehrbare Migration, und die Rücknahme ist in der Konfiguration
-  zugelassen. Wenn: sie zurückgenommen wird. Dann: stellt ein neues Release, dessen Typen den Stand der Vorversion
-  ergeben, diesen Stand ohne Migrationsstrategie als Vorwärtskorrektur her (LH-FA-07), und das Schema ist wieder in der
-  Vorversion; eine nicht umkehrbare Operation meldet der Plan vorab, eine destruktive Änderung der Rücknahme braucht die
-  Freigabe nach LH-FA-35 e), und eine Rücknahme gegen ein abgewichenes Schema wird abgewiesen.
+- **Boundary (Rücknahme):** Gegeben: Eine ausgeführte, umkehrbare Migration, die Rücknahme ist in der Konfiguration
+  zugelassen, und der Bestand erfüllt den Stand der Vorversion. Wenn: sie zurückgenommen wird. Dann: stellt ein neues
+  Release, dessen Typen den Stand der Vorversion ergeben, diesen Stand ohne Migrationsstrategie als Vorwärtskorrektur
+  her (LH-FA-07), und das Schema ist wieder in der Vorversion; eine nicht umkehrbare Operation meldet der Plan vorab,
+  eine destruktive Änderung der Rücknahme braucht die Freigabe nach LH-FA-35 e), und eine Rücknahme gegen ein
+  abgewichenes Schema wird abgewiesen.
 - **Boundary (pseudonymisiertes Feld):** Gegeben: Ein pseudonymisiertes Textfeld (LH-FA-33). Wenn: das Schema abgeleitet
   wird. Dann: nimmt die Spalte nur das Pseudonym auf, die Gleichheitsabfrage nutzt einen Index auf dem Pseudonym, und
   für Bereichs-, Teiltext-, Muster- und sortierte Abfragen auf diesem Feld wird kein Index angelegt.
@@ -1590,6 +1595,11 @@ mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der lau
 - **Negative (destruktive Änderung):** Gegeben: Ein Snapshot entfernt ein Feld oder einen Typ, zu dem Daten vorliegen.
   Wenn: das Migrationsverfahren ohne ausdrückliche Freigabe ausgeführt wird. Dann: wird es abgewiesen, und die Daten
   bleiben unverändert.
+- **Negative (Rücknahme gegen Bestand):** Gegeben: Eine zugelassene Rücknahme, und der Bestand verletzt den Stand der
+  Vorversion (etwa tragen Objekte einen Wert, den der Wertebereich der Vorversion nicht kennt). Wenn: das
+  Migrationsverfahren die Rücknahme ausführt. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen und ist
+  nicht teilweise angewendet; Schema, veröffentlichter Stand und Bestand bleiben auf dem Stand vor dem Lauf, und der
+  Bestand wird nicht ohne Migrationsstrategie geändert.
 - **Negative (Abweichung):** Gegeben: Das Datenbankschema wurde außerhalb des Verfahrens verändert. Wenn: das
   Migrationsverfahren oder die Prüfung des Betreibers auf Abweichung ausgeführt wird. Dann: wird die Abweichung gemeldet
   und der Vorgang abgewiesen; das Schema wird nicht stillschweigend überschrieben.
@@ -2092,7 +2102,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions je Pflichtfall und je ausgelieferter Runtime
   einschließlich der Kriterien aus LH-FA-33: Der Klartext steht nach der Operation in keinem Objektzustand, keiner
   Version, keinem Ereignis, keinem Auftrag und keinem Export, und die Rückführung ist nur berechtigt möglich und je
-  Ausführung als Audit-Ereignis ohne Klartext erfasst (beim Migrationsauftrag des Wechsels je Auftrag mit Anzahl);
+  Ausführung als Audit-Ereignis ohne Klartext erfasst (bei einem Migrationsauftrag je Auftrag mit Anzahl);
   Payload-Scanner nach LH-RB-12 mit synthetischen Personendaten über Zielsysteme, Logs, Telemetrie, Fehlermeldungen,
   Entscheidungsnachweise, Audit-Ereignisse und die Ablage des Zusatzwissens (dort nur verschlüsselt, ohne
   Klartext-Treffer); derselbe Scanner mit den gebildeten Pseudonymen über Audit-Ereignisse, Logs, Telemetrie,
@@ -2114,7 +2124,8 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Vorversion mit einem Bestand synthetischer Objekte, anschließender Vergleich des Datenbankschemas mit dem erwarteten
   und Lesen des Bestands; Wiederholung (keine Änderung) und Rücknahme (Vorversion, in der Konfiguration zugelassen);
   Negativfälle nach LH-FA-07 und LH-FA-34 (inkompatible Änderung ohne Strategie, älterer Stand in der Voreinstellung,
-  destruktive Änderung, Abweichung, Versionsabweichung beim Start) mit unveränderter Datenbank; Gegenprobe: ein
+  Rücknahme gegen Bestand, der den Stand der Vorversion verletzt, destruktive Änderung, Abweichung,
+  Versionsabweichung beim Start) mit unveränderter Datenbank; Gegenprobe: ein
   entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 ### LH-QA-35 — Reproduzierbare Veröffentlichung ohne Neustart
@@ -2129,10 +2140,12 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   nie als bestanden.
 - **Messmethode:** Vergleich der Versionskennung und des Schemas aus der Schema-App mit dem Ergebnis des Starts des
   Frameworks (byte-gleich); Veröffentlichung eines neuen optionalen Felds gegen eine laufende Anwendung ohne Neustart
-  und Nutzung des Felds; eine laufende Auswertung bleibt auf dem alten Stand; Nachladen eines inkompatiblen oder
-  veränderten Stands (abgewiesen, Stand im Framework unverändert); Reihenfolge im Deployment (das Framework mit
-  geänderten Typen eines neuen Release verweigert ohne Lauf der Schema-App den Start, und der Prozess mit dem alten
-  Release läuft weiter; mit Lauf startet es; mit unveränderten Typen startet es ohne Lauf); Wiederholung und
+  und Nutzung des Felds; eine laufende Auswertung bleibt auf dem alten Stand; Nachladen eines inkompatiblen Stands
+  ohne Migrationsstrategie, der kein zugelassener Rücknahme-Stand ist, oder eines veränderten Stands (abgewiesen, Stand
+  im Framework unverändert); Nachladen eines zugelassenen Rücknahme-Stands (nachgeladen und genutzt); Reihenfolge im
+  Deployment (das Framework mit geänderten Typen eines neuen Release verweigert ohne Lauf der Schema-App den Start, und
+  der Prozess mit dem alten Release läuft weiter; mit Lauf startet es; mit unveränderten Typen startet es ohne Lauf);
+  Wiederholung und
   fehlgeschlagener Lauf; fehlende Berechtigung und fehlende Freigabe; je Werkzeug-Artefakt (Migrationswerkzeug,
   Datenbanktreiber, Laufzeitbasis) eine abweichende Prüfsumme bzw. ein abweichender
   Digest, Abbruch vor jedem Datenbankzugriff; Erweiterung eines Frameworktyps (LH-FA-01) mit Alt-Objekten,
@@ -2254,7 +2267,8 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
 - **Nachweis:**
   - a) Vor der Veröffentlichung, blockierend im Release-Gate: die Veröffentlichungsprüfung im isolierten
     Test-Repository mit Signatur- und Metadatenprüfung und den Consumer-Smoke-Tests (LH-QA-16) sowie die Prüfung, dass
-    die Release-Konfiguration als Veröffentlichungsziel nur das Repository bei Cloudsmith nennt.
+    die Release-Konfiguration als Veröffentlichungsziel nur das Repository bei Cloudsmith nennt; das isolierte
+    Test-Repository dieser Prüfung ist kein Veröffentlichungsziel.
   - b) Nach der Veröffentlichung: Die Consumer-Smoke-Tests lösen die Artefakte über die in der Release-Dokumentation
     genannte Repository-Adresse auf (LH-QA-16). Ein Fehler ist im Release-Nachweis ausgewiesen; die veröffentlichte
     Version wird nicht überschrieben (LH-FA-17), und die Korrektur erscheint als neues Release.
@@ -2288,7 +2302,7 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
 
 - **Art:** rechtlich
 - **Vorgabe:** Das Projekt und jedes veröffentlichte Artefakt stehen unter der MIT-Lizenz.
-- **Nachweis:** Das Repository und jedes veröffentlichte Artefakt tragen den Text der MIT-Lizenz; die
+- **Nachweis:** Der Quelltext des Projekts und jedes veröffentlichte Artefakt tragen den Text der MIT-Lizenz; die
   Veröffentlichungsprüfung (LH-QA-16) prüft die Lizenzangabe MIT in den POM-Metadaten jedes veröffentlichten Artefakts
   und in seiner SBOM (LH-FA-18).
 
@@ -2366,7 +2380,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Pseudonymisiertes Attribut | Textfeld, dessen Deklaration am Typ eine stabile oder rückführbare Pseudonymisierung vorsieht (LH-FA-33) |
 | Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; das Framework hält die Ablage getrennt vom Objektzustand und bezieht die Schlüssel über einen Port (LH-FA-33) |
 | Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); einen Lauf der Schema-App, der eine Freigabe braucht, gibt ein anderer Principal als der Startende frei (LH-FA-35 e)); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32) |
-| Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert: auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels von rückführbar auf stabil, den die Freigabe dieses Wechsels trägt (LH-FA-33) |
+| Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Auftrag mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, im Migrationsauftrag eines Wechsels von rückführbar auf stabil, den die Freigabe dieses Wechsels trägt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | Dauerhafter Fehlerstatus | Zustand eines Provisionierungsauftrags nach einem dauerhaften Fehler; er wird wie die Quarantäne nicht automatisch weiterverarbeitet (LH-FA-05) |
 | Betriebsadapter | Optional ausgeliefertes Artefakt, das die Library in einem anderen Betriebsmodell als eingebettet betreibt (Distributed Runtime, Server-Adapter); Parität (LH-FA-11) und Runtime-übergreifende E2E (LH-FA-22) gelten für jedes ausgelieferte Betriebsadapter-Artefakt |
 | Realm | Isolierter Identitätsbereich eines Keycloak-Servers; verwendet in LH-FA-24 und LH-FA-25 |
@@ -2374,9 +2388,9 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
 | SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine, die Schema-App ist keine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
-| Beispielanwendung | Vom Projekt gelieferter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
+| Beispielanwendung | Vom Projekt gelieferter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
 | Referenzanwendung | Vom Projekt gelieferte, lauffähige Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises |
-| Transportabsicherung | Verschlüsselte Verbindung zum Zielsystem einschließlich Prüfung des Zertifikats und der Identität des Zielsystems; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
+| Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
 | Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); Mandanten sind getrennte Installationen und kein externer Identitätsbereich |
 | Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
 | Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
@@ -2437,3 +2451,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.25.0 | 2026-11-22 | Begriff „Host“ ersetzt: Das Lastenheft legt fest, was das Framework tut, nicht was die einbettende Anwendung tut; Pflichten der Anwendung entfallen oder sind Ports des Frameworks (Transaktion, Secret-Verwaltung, Schlüssel des Zusatzwissens) (LH-FA-10, LH-FA-31, LH-FA-33, LH-QA-08); ohne Transaktionsadapter verweigert das Framework den Start (LH-FA-10); beim Start gleiche Versionskennung, beim Nachladen ein verträglicher Stand (LH-FA-35); nur die Schema-App veröffentlicht den Stand der Typen und migriert das Schema des mitgelieferten Adapters, wie eine eigene Persistenz migriert wird, legt das Framework nicht fest; beim Start prüft das Framework nur, ob die registrierten Typen zum veröffentlichten Stand passen, und verweigert sonst den Start (LH-FA-01, LH-FA-07, LH-FA-34, LH-FA-35, LH-QA-35); LH-FA-09, LH-FA-26, LH-QA-05, LH-QA-21, LH-RB-14, §1, §2, §5 und Glossar angeglichen, Glossar „Anwendung“ neu, „Secret-Verwaltung“ als Port gefasst | — |
 | 0.26.0 | 2026-11-22 | Korrekturrunde: die Startregel steht einmal in LH-FA-35 d), LH-FA-01, LH-FA-07 und Glossar „Registrierung“ verweisen darauf; mit unveränderten Typen startet das Framework ohne neuen Lauf der Schema-App (LH-FA-35, LH-QA-35); ein älterer Stand wird in der Voreinstellung nicht veröffentlicht, die Rücknahme ist in der Konfiguration zulassbar (LH-FA-07, LH-FA-34, LH-FA-35, LH-QA-34); Veröffentlichung der Typen und Schema-Migration als eigener Lauf der Schema-App (LH-FA-09, LH-FA-10, LH-QA-09); freigabepflichtige Läufe und Release-Nachweis der Schema-App (LH-FA-35), Vier-Augen-Regel im Glossar; einstellbare TLS-Abweichungen als Kriterien für jede TLS-Verbindung (LH-FA-15, LH-FA-05, LH-RB-14); maßgebliche Fassungen der Quellen und sachlicher Ausschluss der Standard- und der erhöhten Anforderungen (LH-RB-14); Wirkungsbereich und Ablage der Pseudonymisierung (LH-FA-33, Glossar); Wechsel in die Sicherheitssperre, Konten nach der Rückkehr aus `DELETED` und Fehlermeldung bei ungültigem Grund (LH-FA-32, LH-QA-32); Einheit der Abdeckungsmatrix (LH-QA-21); Werkzeug-Artefakte der Schema-App benannt (LH-QA-35); Veröffentlichung ausschließlich über Cloudsmith, nicht über Maven Central (LH-RB-13); Lizenz MIT als Randbedingung (LH-RB-15); Abschnitt „Offene Entscheidungen“ entfernt; Wechsel eines Attributs von rückführbar auf stabil mit Migrationsstrategie und zweiter Freigabe zugelassen, unumkehrbar (LH-FA-33); Gleichheit und Eindeutigkeit stabiler Pseudonyme über einen Schlüsselwechsel hinweg, solange der frühere Schlüssel lesbar ist (LH-FA-33) | — |
 | 0.27.0 | 2026-11-23 | Korrekturrunde: Beim Start veröffentlicht und migriert das Framework nichts, die Prüfung der Version des Datenbankschemas durch den mitgelieferten Adapter gilt daneben; nachgeladen wird ein Stand, der die Regeln der Schemaversionierung erfüllt (LH-FA-35); eine zugelassene Rücknahme braucht keine Migrationsstrategie, ihre destruktiven Änderungen brauchen die Freigabe (LH-FA-07, LH-FA-34); freigabepflichtig ist jeder Wechsel der Pseudonymisierung (LH-FA-35); das Framework führt im Prozess der Anwendung kein DDL aus und braucht dort keine Rechte zur Änderung des Schemas, ohne Pflicht an die Anwendung (LH-FA-35); der Migrationsauftrag des Wechsels von rückführbar auf stabil erhält den Klartext, getragen von der Freigabe des Wechsels und je Auftrag auditiert (LH-FA-33, Glossar); Eindeutigkeit bei gleichzeitigen Anlagen im Moment des Schlüsselwechsels, keine Gleichheit und Eindeutigkeit gegenüber Pseudonymen eines vernichteten Schlüssels (LH-FA-33); Pflichtfälle und Pseudonym-Scanner der Pseudonymisierungs-E2E (LH-QA-33); Nachweis der Veröffentlichung vor und nach der Veröffentlichung getrennt, Prüfung des einzigen Veröffentlichungsziels (LH-RB-13, LH-QA-16); Nachweis der Lizenz ohne Dateinamen (LH-RB-15); Datenbank eines beliebigen Fachsystems als Ziel (LH-FA-31); TLS-Abweichung ohne Begründung, Abweichung je Verbindung des Systems (LH-FA-15); Prüfaufbauten statt Anwendung als Subjekt (LH-FA-09, LH-FA-26, LH-FA-27), Glossar „Beispielanwendung“ neu; Signaturnachweis (LH-FA-18); Begründungsklasse „Prozess“ (LH-QA-21); §1 und Glossar „Schema-App“, „Snapshot“, „Zusatzwissen“, „Vier-Augen-Regel“ und „Rückführung“ angeglichen; nachgetragen zu 0.25.0: LH-FA-02, LH-FA-18, LH-QA-03 und LH-RB-12 angeglichen | — |
+| 0.28.0 | 2026-11-23 | Korrekturrunde: eine zugelassene Rücknahme gegen Bestand, der den Stand der Vorversion verletzt, wird abgewiesen und ändert nichts (LH-FA-07, LH-FA-34, LH-QA-34); der Migrationsauftrag eines Wechsels des Schlüssels erhält den Klartext, getragen vom gemeldeten Wechsel und je Auftrag auditiert, Vorrang des Audits je Auftrag vor dem je Rückführung (LH-FA-06, LH-FA-33, LH-QA-33, Glossar „Rückführung“); TLS-Abweichung je Verbindung ohne Zielsystem (LH-FA-15); die übrige Prüfung des Zertifikats bleibt aktiv (LH-FA-05); Nachladen eines zugelassenen Rücknahme-Stands als Messfall (LH-QA-35); das Test-Repository der Veröffentlichungsprüfung ist kein Veröffentlichungsziel (LH-RB-13); Lizenztext im Quelltext des Projekts (LH-RB-15); Glossar „Beispielanwendung“ und „Transportabsicherung“ angeglichen | — |

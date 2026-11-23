@@ -57,8 +57,12 @@ eine Aufgabe für jedes Objekt, dessen Regeln über einen Pfad das geänderte Ob
    vom Typ t zwischen A und B angelegt oder gelöscht, folgt es jedem Pfad mit einem Schritt über t von A aus rückwärts
    über die Schritte vor t; beim Löschen gilt der Stand vor der Löschung.
 3. **Beide Runtimes:** Die Embedded Runtime bestimmt die Objekte im Commit der Änderung, der Calculation-Consumer der
-   Distributed Runtime aus dem Ereignis mit dem Stand der Relationen zur Version der Ursache; beide liefern dieselbe
-   Menge (Prüfung: E2E-002, SPEC-085).
+   Distributed Runtime bei der Verarbeitung des Ereignisses: den Schritt über eine gelöschte Relation aus dem Ereignis
+   (`sourceId`, `targetId`, SPEC-291), die übrigen Schritte des Pfads aus dem Stand der Relationen bei der Verarbeitung
+   (einen früheren Stand der Relationen führt keine Datenstruktur, SPEC-125). Ändert sich bis zur Verarbeitung keine
+   Relation des Pfads, liefern beide dieselbe Menge; sonst kann sie abweichen, und weil jede solche Relationsänderung
+   eigene Aufgaben erzeugt, ist das Ergebnis nach der Verarbeitung aller Aufgaben in beiden Runtimes dasselbe (Prüfung:
+   E2E-002, SPEC-085).
 
 ### LH-FA-04.a — Prozessausführung
 Veröffentlichte Definition referenzieren; Trigger mit eindeutiger Event-ID konsumieren; Instanzzustand persistieren;
@@ -86,11 +90,14 @@ Im Lauf der Schema-App den abgeleiteten Snapshot je Typ gegen den aktiven klassi
 SPEC-255 Nr. 3); eine inkompatible Änderung ohne Migrationsstrategie (SPEC-255 Nr. 4) und ein früherer Stand werden mit
 `SCHEMA_INCOMPATIBLE` abgewiesen, und nichts wird veröffentlicht; einen früheren Stand veröffentlicht nur eine
 zugelassene Rücknahme (`SCHEMA_ALLOW_ROLLBACK`, SPEC-289; SPEC-271 Nr. 4), die keine Migrationsstrategie braucht.
-Beim Start veröffentlicht und migriert das Framework nichts; es prüft, ob jede abgeleitete `version` der aktiven
-entspricht, und verweigert sonst den Start (`SCHEMA_VERSION_MISMATCH`, fail-closed, SPEC-255 Nr. 7); die Prüfung des
-Versionszeichens durch `blf-persistence-jdbc` (SPEC-257 Nr. 5) gilt daneben. Die Migrationsstrategie läuft als Auftrag
-mit nachvollziehbarem Fortschritt (SPEC-255 Nr. 4). Das Persistenzschema folgt SPEC-256 und SPEC-257. Das Nachladen
-eines veröffentlichten Stands in der laufenden Anwendung folgt SPEC-270, die Veröffentlichung die Schema-App
+Verletzt der Bestand den früheren Stand, scheitert die Rücknahme mit `SCHEMA_MIGRATION_BLOCKED`: Ihr Skript ist
+zurückgerollt, Versionszeichen und Snapshots bleiben unverändert, und der Bestand wird nicht geändert (SPEC-257
+Nr. 7 d), SPEC-269 Nr. 3, [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), Negative „Rücknahme gegen
+Bestand“). Beim Start veröffentlicht und migriert das Framework nichts; es prüft, ob jede abgeleitete `version` der
+aktiven entspricht, und verweigert sonst den Start (`SCHEMA_VERSION_MISMATCH`, fail-closed, SPEC-255 Nr. 7); die Prüfung
+des Versionszeichens durch `blf-persistence-jdbc` (SPEC-257 Nr. 5) gilt daneben. Die Migrationsstrategie läuft als
+Auftrag mit nachvollziehbarem Fortschritt (SPEC-255 Nr. 4). Das Persistenzschema folgt SPEC-256 und SPEC-257. Das
+Nachladen eines veröffentlichten Stands in der laufenden Anwendung folgt SPEC-270, die Veröffentlichung die Schema-App
 (SPEC-269).
 
 ### LH-FA-08.a — API-Versionierung
@@ -248,9 +255,11 @@ eingeschlossen), `unique`, `indexed`, `calculated` und die Eigenschaft `pseudony
 das den Snapshot über `schemaRefs` referenziert. Der Inhalt eines veröffentlichten Snapshots ist unveränderlich. Der
 Lifecycle-Status (SPEC-008) ist **nicht** Teil des Snapshots, sondern ein getrennter Eintrag
 `SnapshotLifecycle { typeId, version, ordinal, status, reason }`, der nur vorwärts fortgeschrieben wird (`ordinal` zählt
-die Versionen je Typ fortlaufend; `reason` ist `PUBLISH` oder, bei einer Rücknahme, `ROLLBACK`, SPEC-271 Nr. 4; beides
-schreibt nur die Schema-App, SPEC-269 Nr. 3); ein `RETIRED`-Snapshot bleibt reproduzierbar referenzierbar. Der Snapshot
-wird nicht zur Laufzeit durch Principals geschrieben; die lesende Introspection steht in SPEC-019.
+die Einträge, also die Veröffentlichungen, je Typ fortlaufend und ist mit `typeId` der Schlüssel des Eintrags; dieselbe
+`version` kommt nach einer Rücknahme in mehreren Einträgen vor; `reason` ist `PUBLISH` oder, bei einer Rücknahme,
+`ROLLBACK`, SPEC-271 Nr. 4; beides schreibt nur die Schema-App, SPEC-269 Nr. 3); ein `RETIRED`-Snapshot bleibt
+reproduzierbar referenzierbar. Der Snapshot wird nicht zur Laufzeit durch Principals geschrieben; die lesende
+Introspection steht in SPEC-019.
 
 ### SPEC-003 — Domain Event
 `DomainEvent { eventId, aggregateId, aggregateVersion, type, schemaVersion, occurredAt, correlationId, payloadRef }`.
@@ -280,10 +289,11 @@ Step-Typen (SPEC-186); fehlen `retryPolicy` oder `timeoutPolicy`, gelten die Def
 
 ### SPEC-025 — Framework API und Runtime
 `BusinessLogicRuntime { validate(ValidationRequest): ValidationResult, evaluate(EvaluationRequest): EvaluationResult, analyzeDependencies(DependencyRequest): DependencyGraph, findByAttribute(AttributeQuery): ObjectPage }`;
-Die Gleichheitsauswahl (SPEC-238 Nr. 3) nimmt `AttributeQuery { typeId, attributeId, value, cursor?, limit? }` und
-liefert `ObjectPage { items: List<{ id, version }>, nextCursor? }`.
-Eingaben tragen `rulePackageVersion`, `schemaVersion` und `correlationId`; keine Transport- oder IAM-spezifischen Typen
-im API-Modul. Die Simulation
+Die Gleichheitsauswahl (SPEC-238 Nr. 3) nimmt
+`AttributeQuery { typeId, attributeId, value, cursor?, limit?, schemaVersion, correlationId }` und liefert
+`ObjectPage { items: List<{ id, version }>, nextCursor? }`; diese Signatur ist die einzige der Operation.
+Die übrigen Eingaben tragen `rulePackageVersion`, `schemaVersion` und `correlationId`; keine Transport- oder
+IAM-spezifischen Typen im API-Modul. Die Simulation
 ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik))
 ist `evaluate` mit `EvaluationRequest.simulate = true` (Voreinstellung `false`) und der Teständerung als Eingabe: Das
 Ergebnis nennt die betroffenen Objekte, die verwendete `rulePackageVersion`, den Decision Trace mit `persisted=false`
@@ -444,7 +454,8 @@ ab; `outcome` `EXECUTED` oder `REJECTED`, `reasonCode` etwa `ACCESS_DENIED`, `SC
 Nr. 8); `objectRef` ist `SCHEMA_RELEASE`, `reasonCode` die Art der Freigabe (`DESTRUCTIVE` oder `PSEUDONYMIZATION`)
 bzw. der Ablehnungsgrund. `SECURITY_POLICY_RELAXED`: Die wirksame TLS-Einstellung weicht von der Voreinstellung ab,
 lockernd oder verschärfend; der Name gilt für beide Richtungen, und welche vorliegt, nennen `previousValue` und
-`newValue`. Der Akteur ist `actor { issuer = "system", principalId = "bootstrap" }` (SPEC-267 Nr. 11).
+`newValue`. Der Akteur ist `actor { issuer = "system", principalId = "bootstrap" }` beim Start des Frameworks und
+`actor { issuer = "system", principalId = "schema-app" }` im Lauf der Schema-App (SPEC-267 Nr. 11 f) und i)).
 `policyChange { parameter, scope, previousValue, newValue, justification }` trägt in `justification` die Begründung
 der Abweichung (SPEC-267 Nr. 11 b)) und enthält weder Zugangsdaten noch Zertifikatsinhalte.
 
@@ -517,7 +528,8 @@ Technische Ausführung von
      `PSEUDONYMIZATION_RUN`, `PSEUDONYM_KEY_CHANGE`, die als Ereignis erfassten Ablehnungen (SPEC-123),
      `AUDIT_RETENTION`, `AUDIT_CHECKPOINT`, `AUDIT_RESTORE`, `SCHEMA_PUBLISH` (die Schema-App, in der Transaktion der
      Veröffentlichung, SPEC-269 Nr. 3), `SCHEMA_APPROVAL` (die Schema-App, in der Transaktion der Freigabe, SPEC-269
-     Nr. 8) und `SECURITY_POLICY_RELAXED` (der Start des Frameworks, SPEC-267 Nr. 11).
+     Nr. 8) und `SECURITY_POLICY_RELAXED` (der Start des Frameworks und der Lauf der Schema-App, SPEC-267 Nr. 11 f)
+     und i)).
    - c) Eine Aufteilung der Komponenten auf Services (SPEC-122) löst den Append nie aus der Transaktion des Schreibers:
      Jeder Dienst schreibt in dieselbe Datenbank.
 2. **Prüfpunkt:**
@@ -608,7 +620,9 @@ Nach einem Absturz wird die Instanz aus `currentStep` und dem persistierten Zust
 Statusmenge erfordert eine Änderung dieser Spezifikation.
 
 ### SPEC-125 — Relationen und Löschen
-`RelationInstance { relationId, relationTypeId, sourceId, targetId, version }` mit eigener Identität.
+`RelationInstance { relationId, relationTypeId, sourceId, targetId, version }` mit eigener Identität: `relationId` ist
+die Kennung der Instanz, `relationTypeId` die Kennung ihrer Deklaration, die die Typregistrierung und das
+Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
 
 - a) Eine Relation wird nur gespeichert, wenn die Kardinalität der veröffentlichten `relationDefinitions` eingehalten
   ist und das Ziel existiert; sonst wird die Änderung vollständig mit `RELATION_INVALID` abgelehnt, und weder Relation
@@ -734,17 +748,17 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-248` | `PSEUDONYM_REKEY_BATCH_SIZE` | 500 | Höchstzahl der Objekte bzw. Tresoreinträge je Transaktion eines Laufs der Pseudonymisierung (SPEC-241 Nr. 3) |
 | `SPEC-259` | `SCHEMA_DIGEST` | SHA-256 (FIPS 180-4) über die kanonische Form; Versionskennung `sha256:` und 64 Hexziffern | Versionskennung eines Snapshots (SPEC-255 Nr. 2) und `persistenceSchemaDigest` (SPEC-256 Nr. 6); Abgleich: SPEC-251 Nr. 9 |
 | `SPEC-260` | `PERSISTENCE_DIALECT` | `postgresql` (Dialektkennung von d-migrate) | Zieldialekt der Ableitung und Migration von `blf-persistence-jdbc` (SPEC-187 Nr. 2, SPEC-254 Nr. 3) |
-| `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der längste daraus abgeleitete Name ohne CHECK (`fk_rel_<relationId>_target_id`, 57 Byte) bleibt unter der Grenze von 63 Byte des Dialekts `postgresql` (SPEC-256 Nr. 4); für ein Attribut vom Datentyp `ENUM` sind `typeId` und `attributeId` zusammen zusätzlich höchstens 50 Byte lang, weil der Name seines CHECK `obj_<typeId>_a_<attributeId>_check` 13 Byte mehr trägt (SPEC-253 Nr. 2, SPEC-256 Nr. 11); d-migrate prüft die Länge nicht, die Grenze hält diese Festlegung |
+| `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der längste daraus abgeleitete Name (`fk_rel_<relationId>_target_id`, 57 Byte; der CHECK eines `ENUM` `ck_a_<attributeId>` höchstens 45 Byte, SPEC-256 Nr. 11) bleibt unter der Grenze von 63 Byte des Dialekts `postgresql` (SPEC-256 Nr. 4); d-migrate prüft die Länge nicht, die Grenze hält diese Festlegung |
 | `SPEC-263` | `PSEUDONYM_COLUMN_MAX_LENGTH` | 128 | Länge der Spalte eines pseudonymisierten Attributs (SPEC-256 Nr. 2) und der Spalte `form` der Formtabelle (SPEC-256 Nr. 10); die längste Form `D1.<keyId>.<43 Zeichen>` hat höchstens 111 Zeichen (SPEC-235 Nr. 3, SPEC-236 Nr. 3, SPEC-243) |
 | `SPEC-264` | `SCHEMA_ALLOW_DESTRUCTIVE` | `false` | Ob die Erzeugung der Skripte destruktive Operationen zulässt (`--allow-destructive` bei `make schema-scripts`, SPEC-257 Nr. 2) und damit ob ein Lauf der Schema-App sie ausführen darf; `true` verlangt beim Lauf zusätzlich die Freigabe eines zweiten Principals (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release und steht im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) |
-| `SPEC-289` | `SCHEMA_ALLOW_ROLLBACK` | `false` | Ob ein Release, dessen Typmodule für einen Typ eine frühere Snapshot-Version ergeben (SPEC-255 Nr. 7, SPEC-257 Nr. 2), als Rücknahme gilt (SPEC-257 Nr. 7, SPEC-271 Nr. 4): Nur mit `true` erzeugt `make schema-scripts` die Differenz zum früheren Stand, soweit die Schemadatei abweicht, und trägt `rollbackTo` mit den `snapshotVersions` in das Manifest ein; mit `false` endet Stufe 2 mit `SCHEMA_INCOMPATIBLE` (`FAIL`), und ohne `rollbackTo` weist der Lauf der Schema-App den früheren Stand mit `SCHEMA_INCOMPATIBLE` ab; `rollback` braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release, und `rollbackTo` im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) weist ihn aus |
+| `SPEC-289` | `SCHEMA_ALLOW_ROLLBACK` | `false` | Ob ein Release, dessen Typmodule für einen Typ eine frühere Snapshot-Version ergeben (SPEC-255 Nr. 7, SPEC-257 Nr. 2), als Rücknahme gilt (SPEC-257 Nr. 7, SPEC-271 Nr. 4): Nur mit `true` erzeugt `make schema-scripts` die Differenz zum früheren Stand, soweit die Schemadatei abweicht, und trägt `rollbackTo` mit den `snapshotVersions` in das Manifest dieses Release ein (SPEC-278 Anm. 4); mit `false` endet Stufe 2 mit `SCHEMA_INCOMPATIBLE` (`FAIL`), und ohne `rollbackTo` weist der Lauf der Schema-App den früheren Stand mit `SCHEMA_INCOMPATIBLE` ab; `rollback` braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release, und `rollbackTo` im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) weist ihn aus |
 | `SPEC-265` | `SCHEMA_MIGRATION_BATCH_SIZE` | 500 | Höchstzahl der Objekte je Transaktion eines `SchemaMigrationRun` (SPEC-255 Nr. 4) |
 | `SPEC-273` | `SCHEMA_RELOAD_INTERVAL` | 60 s; konfigurierbar, mindestens 1 s, ein kleinerer Wert wird beim Start mit `SCHEMA_CONFIGURATION_INVALID` abgewiesen | Höchstabstand, in dem das Framework in der laufenden Anwendung das Versionszeichen und die veröffentlichten Snapshots auf einen neuen Stand prüft, unabhängig vom Ereignis `SchemaPublished.v1` (SPEC-270 Nr. 2) |
 | `SPEC-290` | `SCHEMA_APPROVAL_TTL` | 24 h; konfigurierbar von 5 Minuten bis 7 Tagen, ein Wert außerhalb wird beim Start der Schema-App mit `SCHEMA_CONFIGURATION_INVALID` abgewiesen | Gültigkeit einer Freigabe eines Laufs der Schema-App ab `approvedAt` (SPEC-269 Nr. 8) |
 | `SPEC-276` | `TRANSPORT_TLS_RSA_MIN_BITS` | 3000; einstellbar von 2048 bis 4096, global, je Zielsystem und je Verbindung ohne Zielsystem (SPEC-267 Nr. 11 c)); ein Wert außerhalb wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen, die Untergrenze 2048 unterschreitet kein Weg | Mindestlänge des RSA-Schlüssels im Endzertifikat der Gegenstelle jeder TLS-Verbindung des Systems (SPEC-267 Nr. 1 und Nr. 6); die Voreinstellung folgt BSI TR-02102-2 (Tabelle 14); jeder Wert ungleich 3000 ist eine ausgewiesene Abweichung, ein Wert unter 3000 eine Lockerung (SPEC-267 Nr. 11, SPEC-251 Nr. 23); die Signaturen der Zugriffstokens bleiben bei 3000 Bit (SPEC-091 Nr. 1) |
 | `SPEC-277` | `TRANSPORT_TLS_CERT_PKCS1` | `ALLOW`; die zweite Ausprägung ist `DENY`; global, je Zielsystem und je Verbindung ohne Zielsystem (SPEC-267 Nr. 11 c)) | Ob `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` als Signaturen in Zertifikatsketten angenommen werden (SPEC-267 Nr. 5); `ALLOW` ist die bewusste, dokumentierte Abweichung der Voreinstellung (SPEC-251 Nr. 22), `DENY` folgt der Richtlinie und ist als Abweichung von der Voreinstellung ausgewiesen (SPEC-267 Nr. 11); ein anderer Wert wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen |
-| `SPEC-293` | `TRANSPORT_TLS_REVOCATION_CHECK` | `REQUIRE`; die zweite Ausprägung ist `OFF`; global, je Zielsystem und je Verbindung ohne Zielsystem (SPEC-267 Nr. 11 c)) | Ob der Trust-Manager den Rückrufstatus jedes Zertifikats im Pfad prüft (SPEC-267 Nr. 7 a)); `REQUIRE` folgt TR-02103 Abschnitt 8.5, `OFF` ist eine Lockerung nach SPEC-267 Nr. 11 mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, bei der die übrige Zertifikatsprüfung unverändert gilt (Abgleich: SPEC-251 Nr. 26); ein anderer Wert wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen |
-| `SPEC-278` | `SCHEMA_SCRIPT_FORM` | Verzeichnis `schema/` im Repository der Anwendung: Skript `V<n>__<d>.sql`, Rücknahme-Skript `rollback/R<n>__<d>.sql`, Schemadatei des Stands in Katalogform `states/S<n>__<d>.yaml` und in Vergleichsform `states/S<n>__<d>.verify.yaml` (SPEC-256 Nr. 11), Bericht von d-migrate `reports/V<n>__<d>.report.yaml` (YAML, `--report-format yaml`), Manifest `schema-scripts.json`; `<n>` ist eine ganze Zahl ab 1, lückenlos aufsteigend in der Folge der Stände (eine Rücknahme nach SPEC-257 Nr. 7 vergibt die nächste Zahl); `<d>` sind die ersten 16 Hexziffern des `persistenceSchemaDigest` des Zielstands; UTF-8, Zeilenende LF; im Image liegen Skripte und Manifest unter `/app/schema/` | Anm. 4 |
+| `SPEC-293` | `TRANSPORT_TLS_REVOCATION_CHECK` | `REQUIRE`; die zweite Ausprägung ist `OFF`; einstellbar je Zielsystem und je Verbindung ohne Zielsystem (SPEC-267 Nr. 11 c)); ein globales `OFF` wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen (SPEC-267 Nr. 11 d)) | Ob der Trust-Manager den Rückrufstatus jedes Zertifikats im Pfad prüft (SPEC-267 Nr. 7 a)); `REQUIRE` folgt TR-02103 Abschnitt 8.5, `OFF` ist eine Lockerung nach SPEC-267 Nr. 11 mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, bei der die übrige Zertifikatsprüfung unverändert gilt (Abgleich: SPEC-251 Nr. 26); ein anderer Wert wird beim Start mit `TRANSPORT_CONFIGURATION_INVALID` abgewiesen |
+| `SPEC-278` | `SCHEMA_SCRIPT_FORM` | Verzeichnis `schema/` im Repository der Anwendung: Skript `V<n>__<d>.sql`, Rücknahme-Skript `rollback/R<n>__<d>.sql`, Datei des Stands `states/S<n>__<d>.yaml` (byte-gleich `schema.yaml` des Zielstands) und seine Vergleichsform `states/S<n>__<d>.verify.yaml` (SPEC-256 Nr. 11), Bericht von d-migrate `reports/V<n>__<d>.report.yaml` (YAML, `--report-format yaml`), Manifest `schema-scripts.json`; `<n>` ist eine ganze Zahl ab 1, lückenlos aufsteigend in der Folge der Stände (eine Rücknahme nach SPEC-257 Nr. 7 vergibt die nächste Zahl); `<d>` sind die ersten 16 Hexziffern des `persistenceSchemaDigest` des Zielstands; UTF-8, Zeilenende LF; im Image liegen Skripte, Dateien der Stände und Manifest unter `/app/schema/` | Anm. 4 |
 | `SPEC-249` | `AUDIT_CHAIN_HASH` | SHA-256 (FIPS 180-4) über den kanonischen Inhalt eines Ereignisses und `previousHash`; die Kettenwurzel ist der SHA-256 der Installationskennung (UTF-8) | Hashverfahren der Audit-Kette (SPEC-123, SPEC-222); Abgleich: SPEC-251 Nr. 8 |
 | `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
 | `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen |
@@ -781,15 +795,18 @@ Runner erhält Nummer, Name und Inhalt über `ScriptSet` (SPEC-281 Nr. 1). Das M
 `rollbackTo?` (`{ n, persistenceSchemaDigest, snapshotVersions }`), `snapshotStands` (Liste der Stände der Typen in der
 Folge der Releases, je Eintrag `{ snapshotVersions, persistenceSchemaDigest }`; Stufe 2 hängt einen Eintrag an, sobald
 die abgeleiteten `snapshotVersions` vom letzten Eintrag abweichen, auch ohne Skript, SPEC-257 Nr. 2) und je Skript
-`{ n, file, sha256, phase, persistenceSchemaDigest, previousSchemaDigest?, operationsTotal, destructiveCount, planFullyRollbackable, rollbackFile?, rollbackSha256?, reportSha256, stateSha256, verifySha256 }`;
-die Größen stammen aus dem Bericht von d-migrate zum Skript (`summary` des Plans von `schema migrate`, AH 3.5);
-`planFullyRollbackable` heißt dort, dass die Anweisungen des Skripts transaktional laufen, nicht, dass ein
-Rücknahme-Skript möglich ist (AH 3.5). Für den Anfangsstand (`n` = 1, SPEC-257 Nr. 2) ist `operationsTotal` der Wert
-`summary.statements` des Berichts von `schema generate`, `destructiveCount` 0 und `planFullyRollbackable` `true`, weil
-d-migrate für PostgreSQL nur transaktionale Anweisungen erzeugt (SPEC-257 Nr. 4). `stateSha256` und `verifySha256`
-sind die SHA-256 der Katalog- und der Vergleichsform des Zielstands des Skripts (SPEC-256 Nr. 11). Skripte,
-Rücknahme-Skripte, Berichte, Schemadateien der Stände und Manifest sind im Pull Request prüfbar und Release-Artefakte
-mit SHA-256 (SPEC-072)
+`{ n, file, sha256, phase, persistenceSchemaDigest, previousSchemaDigest?, operationsTotal, destructiveCount, planFullyRollbackable, rollbackFile?, rollbackSha256?, reportSha256, verifySha256 }`.
+`phase` ist die Phase, in der das Skript entsteht; eine Phase ohne Änderung erzeugt keines (SPEC-257 Nr. 2).
+`rollbackTo` steht nur im Manifest eines Release, das eine Rücknahme ist (SPEC-257 Nr. 7); `n` ist die Nummer ihres
+Skripts, und entsteht keines, die des maßgeblichen Skripts nach SPEC-257 Nr. 2, dessen `persistenceSchemaDigest` dem der
+Rücknahme gleicht. Die Größen stammen aus dem Bericht von d-migrate zum Skript (`summary` des Plans von
+`schema migrate`, AH 3.5); `planFullyRollbackable` heißt dort, dass die Anweisungen des Skripts transaktional laufen,
+nicht, dass ein Rücknahme-Skript möglich ist (AH 3.5). Für den Anfangsstand (`n` = 1, SPEC-257 Nr. 2) ist
+`operationsTotal` der Wert `summary.statements` des Berichts von `schema generate`, `destructiveCount` 0 und
+`planFullyRollbackable` `true`, weil d-migrate für PostgreSQL nur transaktionale Anweisungen erzeugt (SPEC-257 Nr. 4).
+Der SHA-256 der Datei des Zielstands eines Skripts ist sein `persistenceSchemaDigest` (SPEC-256 Nr. 6 und Nr. 11),
+`verifySha256` der SHA-256 ihrer Vergleichsform. Skripte, Rücknahme-Skripte, Berichte, Dateien und Vergleichsformen der
+Stände und Manifest sind im Pull Request prüfbar und Release-Artefakte mit SHA-256 (SPEC-072)
 
 ### SPEC-127 — Bestätigung der Defaults
 Jeder Default ist konfigurierbar und gilt, bis eine Änderung der Spezifikation einen anderen Wert festlegt. Die
@@ -814,7 +831,7 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 | `SPEC-046` | `ACCESS_DENIED` | Dieselbe Festlegung wie SPEC-012; die Kennung bleibt als Verweis bestehen | Keine eigene Festlegung; maßgeblich ist SPEC-012 |
 | `SPEC-047` | `EVALUATION_BUDGET_EXCEEDED` | Eine deterministische Grenze (`maxSteps`, `maxDepth`, `maxInputBytes`, `maxValueBytes`) ist überschritten | Sicherer Abbruch, kein Commit; die Fehlerantwort und der Decision Trace nennen die ausgelöste Grenze (`limit`) |
 | `SPEC-048` | `THREAT_MODEL_REVIEW_REQUIRED` | Pflichtanalyse fehlt | Release-Gate blockiert |
-| `SPEC-292` | `QUERY_ATTRIBUTE_NOT_INDEXED` | Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287) nach einem Attribut, das weder pseudonymisiert ist noch `@Indexed` oder `@Unique` trägt (SPEC-253 Nr. 3) | Abgewiesen ohne Auswahl; geprüft erst nach bestandener Berechtigung für den Typ (SPEC-126) |
+| `SPEC-292` | `QUERY_ATTRIBUTE_NOT_INDEXED` | Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287) nach einem Attribut, das weder pseudonymisiert ist noch `@Indexed` oder `@Unique` trägt (SPEC-253 Nr. 3) | Abgewiesen ohne Auswahl; Prüfreihenfolge: SPEC-238 Nr. 3 c) |
 
 ### SPEC-128 — Logfelder
 Logfelder: `timestamp` (Format `LOG_TIMESTAMP_FORMAT`, SPEC-268), `correlation_id`, `operation`, `result`,
@@ -872,7 +889,10 @@ des Laufs der Schema-App, und `SCHEMA_MIGRATION_BLOCKED` ist das Ergebnis eines 
 Zusätzlich gilt: `SCHEMA_CONFIGURATION_INVALID`, `TRANSPORT_CONFIGURATION_INVALID` und
 `TRANSACTION_ADAPTER_NOT_CONFIGURED` sind Bootstrap-Fehler, und `SCHEMA_RELOAD_FAILED` ist der Befund des Frameworks in
 der laufenden Anwendung, wenn es einen veröffentlichten Stand nicht übernimmt; keiner dieser vier Codes erreicht einen
-Client des REST-Adapters.
+Client des REST-Adapters. `TRANSPORT_NOT_SECURED` ist außer Ursachencode eines Auftrags (SPEC-139) auch
+Bootstrap-Fehler: Das Framework kann beim Start die Verbindung zur Datenhaltung von `blf-persistence-jdbc` nicht mit
+erzwungener Transportabsicherung herstellen (SPEC-267 Nr. 7 a)), auch weil `resolve` ihr Client-Zertifikat nicht liefert
+(SPEC-095 f) (2)).
 
 ### SPEC-120 — Fehlercodes zu den Negative-Kriterien des Lastenhefts
 
@@ -912,10 +932,10 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist in der Installation bereits vergeben (SPEC-253 Nr. 6), bei einem stabil pseudonymisierten Attribut auch unter einem früheren, noch lesbaren Schlüssel (SPEC-235 Nr. 7) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein Ereignis |
 | `OPERATION_UNKNOWN` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Anfrage an eine Operation, die die Schnittstelle nicht kennt, etwa eine Operation zum Schreiben von Typen (SPEC-019) | Abgewiesen ohne Wirkung; der REST-Adapter antwortet mit 404 (SPEC-129) |
 | `SCHEMA_VERSION_MISMATCH` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) | Das Versionszeichen des Persistenzschemas fehlt oder weicht vom abgeleiteten ab (SPEC-257 Nr. 5), beim Start entspricht eine abgeleitete Snapshot-`version` nicht der aktiven (SPEC-255 Nr. 7), oder die Strukturprüfung der Schema-App bzw. der Vergleich des Schemas mit der Datenbank ergibt einen Unterschied (SPEC-257 Nr. 4) | Bootstrap-Fehler ohne Schreibzugriff und ohne DDL; beim Vergleich Befund `FAIL` |
-| `SCHEMA_MIGRATION_BLOCKED` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | Die Schema-App blockiert die Migration: eine destruktive Operation ohne gültige Freigabe (SPEC-269 Nr. 5 und Nr. 8), eine Abweichung der Prüfsumme eines angewendeten Skripts oder des Verlaufs des Runners (SPEC-257 Nr. 4), `contract` vor `COMPLETED` (SPEC-271 Nr. 2) oder ein Skript scheitert bei der Ausführung (SPEC-257 Nr. 4) | Migration nicht bzw. nicht vollständig ausgeführt; der Befund nennt den Stand des Verlaufs des Runners; Befund `FAIL` |
+| `SCHEMA_MIGRATION_BLOCKED` | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | Die Schema-App blockiert die Migration: eine destruktive Operation ohne gültige Freigabe (SPEC-269 Nr. 5 und Nr. 8), eine Abweichung der Prüfsumme eines angewendeten Skripts oder des Verlaufs des Runners (SPEC-257 Nr. 4), `contract` vor `COMPLETED` (SPEC-271 Nr. 2), `rollback` mit einem weiteren ausstehenden Skript (SPEC-257 Nr. 7 c)) oder ein Skript scheitert bei der Ausführung, auch das einer Rücknahme an Bestand (SPEC-257 Nr. 4, Nr. 7 d)) | Migration nicht bzw. nicht vollständig ausgeführt; der Befund nennt den Stand des Verlaufs des Runners; Befund `FAIL` |
 | `SCHEMA_RELOAD_FAILED` | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | Das Framework übernimmt in der laufenden Anwendung einen veröffentlichten Stand nicht: ein inkompatibler Snapshot ohne Strategie, ein Snapshot mit abweichendem Digest, eine Lücke in der `ordinal`, ein nicht lesbarer Snapshot, ein abweichendes Versionszeichen oder ein nicht lesbarer Bestand; `reasonCode` nennt die Ursache (SPEC-270 Nr. 5) | Der bisherige Snapshot bleibt aktiv, kein Teilzustand, Befund in `SchemaReloadStatus`, Wiederholung im nächsten Intervall; kein Client-Fehler |
 | `SCHEMA_CONFIGURATION_INVALID` | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | `SCHEMA_RELOAD_INTERVAL` unter 1 s (SPEC-273) oder `SCHEMA_APPROVAL_TTL` außerhalb von 5 Minuten bis 7 Tagen (SPEC-290) | Konfiguration abgewiesen; Bootstrap-Fehler bzw. Abbruch des Laufs der Schema-App mit Exit 2 |
-| `TRANSPORT_CONFIGURATION_INVALID` | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | `TRANSPORT_TLS_RSA_MIN_BITS` außerhalb von 2048 bis 4096, `TRANSPORT_TLS_CERT_PKCS1` mit einem anderen Wert als `ALLOW` und `DENY`, `TRANSPORT_TLS_REVOCATION_CHECK` mit einem anderen Wert als `REQUIRE` und `OFF`, eine Abweichung von der Voreinstellung ohne gültige Begründung oder ein Geltungsbereich mit unbekanntem Namen einer Verbindung, in der Konfiguration oder im Richtlinienobjekt (SPEC-267 Nr. 11 b) bis d), SPEC-276, SPEC-277, SPEC-293) | Start abgewiesen (fail-closed), keine Verbindung, keine Zugangsdaten gesendet; Bootstrap-Fehler |
+| `TRANSPORT_CONFIGURATION_INVALID` | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | `TRANSPORT_TLS_RSA_MIN_BITS` außerhalb von 2048 bis 4096, `TRANSPORT_TLS_CERT_PKCS1` mit einem anderen Wert als `ALLOW` und `DENY`, `TRANSPORT_TLS_REVOCATION_CHECK` mit einem anderen Wert als `REQUIRE` und `OFF` oder global mit `OFF`, eine Abweichung von der Voreinstellung ohne gültige Begründung oder ein Geltungsbereich mit unbekanntem Namen einer Verbindung, je in der Konfiguration oder im Richtlinienobjekt, sowie derselbe Parameter im selben Geltungsbereich mit verschiedenem Wert oder verschiedener Begründung in beiden (SPEC-267 Nr. 11 b) bis d), SPEC-276, SPEC-277, SPEC-293) | Start abgewiesen (fail-closed), keine Verbindung, keine Zugangsdaten gesendet; Bootstrap-Fehler bzw. Abbruch des Laufs der Schema-App mit Exit 2 vor jedem Datenbankzugriff (SPEC-267 Nr. 11 i)) |
 | `PSEUDONYMIZATION_CONFIGURATION_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | `REIDENTIFICATION_GRANT_TTL` außerhalb von 1 Minute bis 24 Stunden (SPEC-247) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
 
 ## 5. Metriken und Tracing-Felder
@@ -1060,26 +1080,26 @@ hinter einem Port und ist als Adapter austauschbar.
 ### SPEC-282 — Referenzbestückung der Schema-Werkzeugkette
 Dieser Abschnitt gilt nur für die Referenzanwendung (SPEC-187, SPEC-283), nicht für die Betriebsadapter-Artefakte und
 die übrigen veröffentlichten Artefakte des Frameworks: Sie legen keinen Runner fest, und ihre Schema-App bestückt der
-Betreiber wie bei jeder Anwendung. Er wählt die Werkzeuge hinter den Festlegungen zu Form, Port und Betriebsregel
-(SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281); der Framework-Kern, `blf-schema-app` und die IAM-Module
-kennen keine Wahl daraus, und eine andere Bestückung wählt eigene Werkzeuge, die dieselbe Form und denselben Port
-erfüllen. Die Wahl ist ein Default der Referenz und eine Festlegung nur für sie; ein Wechsel eines Werkzeugs ändert
-diesen Abschnitt und nichts an Form, Port, Prüfungen, Berichtsfeldern und Betriebsregel. Für die Pins gilt SPEC-272
-Nr. 3.
+Betreiber wie bei jeder Anwendung. Die Referenzbestückung wählt die Werkzeuge hinter den Festlegungen zu Form, Port und
+Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281); der Framework-Kern, `blf-schema-app` und die
+IAM-Module kennen keine Wahl daraus, und eine andere Bestückung wählt eigene Werkzeuge, die dieselbe Form und denselben
+Port erfüllen. Die Wahl ist ein Default der Referenz und eine Festlegung nur für sie; ein Wechsel eines Werkzeugs ändert
+diesen Abschnitt und nichts an Form, Port, Prüfungen, Berichtsfeldern und Betriebsregel. Für die Pins gilt
+SPEC-272 Nr. 3.
 
 | ID | Name | Wert | Bedeutung |
 |---|---|---|---|
-| `SPEC-261` | `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.12.0@sha256:308f27753036c9cc423f716b9fc4c9e68016543a8003ecd2f8282e05a2ee6491` | Anm. 1 |
+| `SPEC-261` | `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.12.1@sha256:9bf3e144ec8311c0ebe8c6c60ffb2081582f3c987f18a6ca5cd012e7b97bb604` | Anm. 1 |
 | `SPEC-274` | `REF_SCHEMA_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
 | `SPEC-275` | `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung (SPEC-272 Nr. 2), JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste wurde am 2026-11-22 bei der Registry von Docker Hub abgefragt und steht in der Harness-Konfiguration; weicht der aufgelöste Digest ab, bricht der Bau mit Exit 2 ab |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte (Stufe 2, SPEC-257 Nr. 2) im Build der
 Referenzbestückung; es liegt in keinem ausgelieferten Image. Bei eigener Persistenz und für `make schema-verify` des
-Betreibers wird dasselbe Image per Digest aufgerufen (SPEC-257 Nr. 1, SPEC-256 Nr. 8). Version 1.12.0
-(Veröffentlichung am 2026-10-27 laut README des Werkzeugs); der Digest wurde am 2026-11-22 bei der Registry `ghcr.io`
-abgefragt und steht in der Harness-Konfiguration; weicht der aufgelöste Digest ab, bricht der Lauf mit Exit 2 ab; eine
-Änderung von Version oder Digest ist eine reviewte Änderung der Harness-Konfiguration und braucht eigene E2E-Läufe
-(SPEC-187 Nr. 5)
+Betreibers wird dasselbe Image per Digest aufgerufen (SPEC-257 Nr. 1, SPEC-256 Nr. 8). Version 1.12.1 (Veröffentlichung
+am 2026-11-23 laut README des Werkzeugs), das Image der JVM, nicht die Variante `-native`; der Digest der Manifest-Liste
+wurde am 2026-11-23 bei der Registry `ghcr.io` abgefragt und steht in der Harness-Konfiguration; weicht der aufgelöste
+Digest ab, bricht der Lauf mit Exit 2 ab; eine Änderung von Version oder Digest ist eine reviewte Änderung der
+Harness-Konfiguration und braucht eigene E2E-Läufe (SPEC-187 Nr. 5)
 
 Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywaydb`, veröffentlicht am 2026-11-19):
 `flyway-core-13.13.0.jar` mit SHA-256 `2b86eac1b6b5aeb7bc1f39aa487c5aea1d24b3b433875c3cea95b1d6bc4f9681`;
@@ -1116,14 +1136,14 @@ reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 N
      fehlgeschlagenes Skript keinen Teilzustand hinterlässt, belegt der Vertragsfall `RUNNER-04` gegen diese Bestückung.
    - e) Flyway kennt in der Open Source Edition keinen Befehl `undo`; die Flyway-Dokumentation führt ihn als Funktion
      von Flyway Teams.
-2. **Generator:** d-migrate 1.12.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`; weicht
+2. **Generator:** d-migrate 1.12.1 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`; weicht
    der aufgelöste Digest ab, bricht der Lauf mit Exit 2 ab (SPEC-257 Nr. 1). Die Treiberabhängigkeit des Images der
    Schema-App ist der PostgreSQL-JDBC-Treiber (`REF_SCHEMA_RUNNER_ARTIFACTS`), die Basis das Image in
    `REF_SCHEMA_APP_BASE_IMAGE`.
 3. **Pins:** Die Tabelle oben führt Version und Hash bzw. Digest jedes Werkzeugs; die Kennungen SPEC-261, SPEC-274 und
    SPEC-275 gelten nur hier, und ihre Namen tragen das Präfix `REF_`, weil sie Defaults der Referenz sind.
 4. **Vertrauensgrenze der Bestückung:**
-   - (a) d-migrate: Das Release `v1.12.0` trägt keine Signatur und keine Attestierung: keine Signaturdatei unter den
+   - (a) d-migrate: Das Release `v1.12.1` trägt keine Signatur und keine Attestierung: keine Signaturdatei unter den
      Assets, keine Attestierung bei GitHub, keine Referrer und keine cosign-Tags am Digest in
      `REF_SCHEMA_GENERATOR_IMAGE`; die `.sha256`-Dateien des Releases liegen unsigniert im selben Kanal wie die
      Artefakte. Der Digest im Repository sichert gegen den Austausch des Images nach dem Pinnen, nicht gegen ein beim
@@ -1259,12 +1279,15 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
       `transport.tls.certPkcs1` und `transport.tls.revocationCheck`; für eine Verbindung nach c)
       `transport.tls.connections.<Name>.rsaMinBits`, `.certPkcs1`, `.revocationCheck` und `.justification`), der
       Entwickler der Anwendung im Code über das Richtlinienobjekt `TransportSecurityPolicy` global, am Connector oder
-      für eine Verbindung nach c); beide Wege führen zur selben Prüfung beim Start. Jede Abweichung trägt in ihrem
+      für eine Verbindung nach c); beide Wege führen zur selben Prüfung beim Start. Setzen beide denselben Parameter im
+      selben Geltungsbereich, ist das bei gleichem Wert und gleicher Begründung zulässig; verschiedene Werte oder
+      Begründungen enden beim Start mit `TRANSPORT_CONFIGURATION_INVALID`. Jede Abweichung trägt in ihrem
       Geltungsbereich eine Begründung (global `transport.tls.justification`, je Zielsystem die Begründung in der
       Connector-Konfiguration, je Verbindung `transport.tls.connections.<Name>.justification`, im Code das Feld
       `justification` des Richtlinienobjekts): einen Verweis auf die Entscheidung, 1 bis 128 Zeichen aus
       `[A-Za-z0-9._:/-]`, kein Freitext.
-    - c) **Geltungsbereiche:** Eine Einstellung gilt global, je Zielsystem oder je Verbindung ohne Zielsystem.
+    - c) **Geltungsbereiche:** Eine Einstellung gilt global, je Zielsystem oder je Verbindung ohne Zielsystem;
+      `TRANSPORT_TLS_REVOCATION_CHECK = OFF` gilt nur je Zielsystem oder je Verbindung, nicht global (d)).
       - (1) Ein Zielsystem ist eine Connector-Konfiguration (`targetId`, SPEC-093); zu ihm gehören die Verbindungen
         seines Connectors nach Nr. 1 (a) und (c) (HTTP-basierte Ziele, LDAPS und StartTLS, JDBC-Connector). Jede
         Verbindung nach Nr. 1 ohne Zielsystem hat einen eigenen Geltungsbereich mit festem Namen: `persistence`
@@ -1272,10 +1295,10 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
         `workflow-engine`, `otlp` (Export per OTLP), `oidc-issuer` (Abruf von Discovery-Dokument und JWKS, SPEC-091
         Nr. 4) und `rest-inbound` (eingehende Verbindungen des REST-Driving-Adapters, wenn er TLS selbst terminiert,
         Nr. 1 (b)). Eine Verbindung gehört zu genau einem Zielsystem oder zu genau einem dieser Namen.
-      - (2) Rangfolge: Für eine Verbindung gilt je Parameter die Einstellung ihrer Verbindung, wenn sie gesetzt ist,
-        sonst die ihres Zielsystems, sonst die globale, sonst die Voreinstellung; die engere gilt auch, wenn sie
-        strenger oder lockerer ist als die weitere. Eine Einstellung wirkt nur in ihrem Geltungsbereich; die übrigen
-        Verbindungen behalten ihre.
+      - (2) Rangfolge: Für eine Verbindung gilt je Parameter die Einstellung ihres Geltungsbereichs nach (1) (ihr
+        Zielsystem oder ihr Name), wenn sie gesetzt ist, sonst die globale, sonst die Voreinstellung; die engere gilt
+        auch, wenn sie strenger oder lockerer ist als die globale. Eine Einstellung wirkt nur in ihrem Geltungsbereich;
+        die übrigen Verbindungen behalten ihre.
       - (3) Ein Name, der nicht in (1) steht, endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`. Eine Einstellung
         für einen Namen, dessen Verbindung der Prozess nicht aufbaut (etwa `broker` in der Embedded Runtime, jeder
         Name außer `persistence` in der Schema-App), wirkt nicht; sie erzeugt kein Audit-Ereignis und keinen Eintrag
@@ -1283,7 +1306,8 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
       - (4) Begründungspflicht, Untergrenze (d)), Audit-Ereignis und Bericht (f)) und Startabbruch gelten in jedem
         Geltungsbereich gleich.
     - d) Die Untergrenze von 2048 Bit und die Obergrenze von 4096 Bit unterschreitet bzw. überschreitet kein Weg; ein
-      Wert außerhalb, ein unbekannter Wert und eine Abweichung ohne gültige Begründung enden beim Start mit
+      Wert außerhalb, ein unbekannter Wert, ein globales `TRANSPORT_TLS_REVOCATION_CHECK = OFF` (in der Konfiguration
+      oder im Richtlinienobjekt, auch mit Begründung) und eine Abweichung ohne gültige Begründung enden beim Start mit
       `TRANSPORT_CONFIGURATION_INVALID` (fail-closed).
     - e) Versionen (Nr. 2), Suites (Nr. 3), Gruppen (Nr. 4) und die Zertifikatsprüfung (Nr. 7) außer der Rückrufprüfung
       sind nicht einstellbar.
@@ -1299,6 +1323,17 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
       wirksam ist.
     - h) Die Abweichung ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung (SPEC-202 Nr. 11); keine
       Operation eines Clients kann sie zur Laufzeit ändern.
+    - i) **Lauf der Schema-App:** Die Schema-App baut nur die Verbindung `persistence` auf; für sie gilt die Einstellung
+      nach c) (2) aus der Konfiguration der Schema-App (globale Schlüssel und `transport.tls.connections.persistence`;
+      ein Richtlinienobjekt im Code führt sie nicht). Sie prüft die Einstellung wie der Start des Frameworks nach b)
+      und d), bevor sie die Verbindung aufbaut; ein Fehler beendet den Lauf mit Exit 2 (`ERROR`) vor jedem
+      Datenbankzugriff, mit `TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht. Jeder Lauf, der die Verbindung
+      aufbaut (`plan`, `migrate`, `rollback`, `approve`, SPEC-269 Nr. 2), erfasst eine wirksame Abweichung nach f): je
+      Einstellung ein Ereignis `SECURITY_POLICY_RELAXED` mit dem Geltungsbereich, in den die Einstellung gehört
+      (`global` oder `connection:persistence`), in einer eigenen Transaktion unmittelbar nach dem Aufbau der Verbindung
+      und vor jedem anderen Schreibzugriff, auch wenn der Lauf danach abgewiesen wird; sein Bericht (bei `plan`
+      `SchemaMigrationPlan`, sonst `SchemaMigrationReport`, SPEC-269 Nr. 2 b), SPEC-257 Nr. 6) führt sie in
+      `tlsDeviations` in der Form von SPEC-155 Nr. 4.
 12. **Gegenstellen mit RSA-2048-Endzertifikaten:** Die Endpunkte von AWS IAM und IAM Identity Center
     (`iam.amazonaws.com`, `identitystore.<region>.amazonaws.com`) und von Microsoft Entra ID und Microsoft Graph
     (`login.microsoftonline.com`, `graph.microsoft.com`) liefern Endzertifikate mit RSA 2048 Bit und keine ECDSA-Kette;
@@ -1337,12 +1372,13 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 Anm. 1: Ohne Datenbank: Ableitung zweimal mit byte-gleichem Ergebnis, `schema validate` von d-migrate mit Exit 0,
 Kompatibilität gegen den letzten freigegebenen Snapshot des Repositorys, Rückfall auf einen früheren Stand, Regeln für
 Typmodule (`architecture-check`, SPEC-076), Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253
-Nr. 8) und die Skripte (Stufe 2, SPEC-257 Nr. 2): zweimalige Erzeugung byte-gleich, Skripte, Berichte, Katalog- und
-Vergleichsformen der Stände (SPEC-256 Nr. 11) und Manifest unter `schema/` gleich der frischen Erzeugung, SHA-256 der
-Skripte und Schemadateien der Stände gleich dem Manifest, Nummern lückenlos, Digest des letzten Skripts gleich dem
-abgeleiteten, `snapshotStands` fortgeschrieben (SPEC-278 Anm. 4); dazu SHA-256 jedes Artefakts des Runners und des
-Treibers sowie Digest der Images des Generators und der Basis gegen die Pin-Konfiguration einschließlich der
-Verifikationsdatei der transitiven Abhängigkeiten (SPEC-272 Nr. 3; Referenzbestückung: SPEC-282)
+Nr. 8) und die Skripte (Stufe 2, SPEC-257 Nr. 2): zweimalige Erzeugung byte-gleich, Skripte, Berichte, Dateien und
+Vergleichsformen der Stände (SPEC-256 Nr. 11) und Manifest unter `schema/` gleich der frischen Erzeugung, jeder SHA-256
+des Manifests gleich dem der Datei, der Digest jeder Datei eines Stands gleich dem `persistenceSchemaDigest` ihres
+Skripts, Nummern lückenlos, je Phase Digest des maßgeblichen Skripts (SPEC-257 Nr. 2) gleich dem abgeleiteten,
+`snapshotStands` fortgeschrieben (SPEC-278 Anm. 4); dazu SHA-256 jedes Artefakts des Runners und des Treibers sowie
+Digest der Images des Generators und der Basis gegen die Pin-Konfiguration einschließlich der Verifikationsdatei der
+transitiven Abhängigkeiten (SPEC-272 Nr. 3; Referenzbestückung: SPEC-282)
 
 Anm. 2: Prüfbereich sind `spec/*.md`, `docs/plan/adr/*.md` und `docs/user/*.md`. Gemeldet wird jede Zeile mit mehr
 als 120 Zeichen, mit Datei, Zeilennummer und Länge; gezählt werden Unicode-Codepunkte ohne Zeilenende. Ausgenommen sind
@@ -1350,20 +1386,31 @@ fünf Formen, die das Prüfskript als feste Regeln führt (kein Marker im Text):
 auch Mermaid, samt Zaunzeilen; (2) Überschriften; (3) Tabellenzeilen, deren erstes Zeichen nach der Einrückung `|` ist;
 (4) Link-Referenzdefinitionen; (5) Zeilen, die außer Einrückung, öffnenden Klammern oder Hervorhebungszeichen davor
 und schließenden Klammern oder Satzzeichen danach genau ein Element tragen: einen Inline-Code-Span, einen
-Markdown-Link, einen Autolink oder eine URL. Die Formen (1), (2) und (4) sind die Blöcke, die CommonMark aus dem
-Text bildet: Überschriften in ATX- und Setext-Form, auch in einem Listenpunkt oder Zitat, Link-Referenzdefinitionen mit
-Titel, auch über mehrere Zeilen, und ein umzäunter Block, der mit seinem Container endet; ein Backtick-Zaun mit einem
-Backtick im Info-String öffnet keinen Block. Die Formen (3) und (5) gelten am Wortlaut der Zeile. Die Schwelle ist eine
-Konstante ohne Parameter. Vor dem Lauf prüft eine Selbstprobe mit festen Beispielzeilen die Zählung und die Ausnahmen.
-Exit 0 ohne Befund, Exit 1 mit mindestens einem Befund, Exit 2 bei Bedien- oder Umgebungsfehler (unbekannte Option,
-nicht lesbare Datei, leerer Prüfbereich, fehlgeschlagene Selbstprobe, unvollständiger Lauf). Der Lauf ist netzlos und
-hängt das Repository nur lesend ein.
+Markdown-Link, einen Autolink oder eine URL. Die Formen (1), (2) und (4) liest das Skript als die Blöcke, die
+CommonMark aus dem Text bildet, mit den Grenzen unten: Überschriften in ATX- und Setext-Form, auch in einem Listenpunkt
+oder Zitat, Link-Referenzdefinitionen mit Titel, auch über mehrere Zeilen, und ein umzäunter Block, der mit seinem
+Container endet; ein Backtick-Zaun mit einem Backtick im Info-String öffnet keinen Block. Die Formen (3) und (5) gelten
+am Wortlaut der Zeile. Grenzen des Skripts: Ein eingerückter Code-Block (vier Leerzeichen Einrückung) ist keine
+Ausnahme; seine Zeilen zählen wie Prosa. Einen Tabulator in der Einrückung zählt das Skript mit Stopps im Abstand 4 ab
+dem Rest der Zeile nach den Zitat- und Listenmarkern, nicht ab dem Zeilenanfang wie CommonMark. Folgt ein Tabulator
+auf einen solchen Marker, grenzt es Blöcke deshalb anders ab als CommonMark, in beiden Richtungen: Nach einer Zeile
+`>`, Tabulator und Zaun hält es den Zaun im Zitat offen, und eine lange Prosazeile danach bleibt ungemeldet; nach
+einem Listenpunkt `-`, Tabulator und Text meldet es die Zeilen eines Zauns mit vier Leerzeichen Einrückung in diesem
+Listenpunkt. Die Schwelle ist eine Konstante ohne Parameter. Vor dem Lauf prüft eine Selbstprobe mit festen
+Beispielzeilen die Zählung und je Ausnahme eine freie und eine gemeldete Zeile, dazu Container und einen HTML-Block;
+sie belegt nicht jede Form, die das Skript liest, etwa keinen mehrzeiligen Titel und keinen Tabulator. Exit 0 ohne
+Befund, Exit 1 mit mindestens einem Befund, Exit 2 bei Bedien- oder Umgebungsfehler (unbekannte Option, nicht lesbare
+Datei, leerer Prüfbereich, fehlendes Prüfprogramm, fehlgeschlagene Selbstprobe, unvollständiger Lauf). Der Lauf ist
+netzlos und hängt das Repository nur lesend ein.
 
 Anm. 3: Jeder Pin des Blocks `pinsync` in `.d-check.yml` hat in allen dort genannten Quellen denselben Wert. Die Quellen
 sind das Bild des Gates `make line-length-check` und das Transport-Bild des Bootstraps (Pin `curl-image`). Ein
-abweichender Wert ist ein Befund (`pinsync-mismatch`), ebenso eine Quelle, in der das Muster des Pins nicht trifft
-(`pinsync-no-match`); ein nicht treffendes Muster besteht nie still. Exit 0 ohne Befund, Exit 1 mit mindestens einem
-Befund. Der Lauf ist netzlos und hängt das Repository nur lesend ein.
+abweichender Wert ist ein Befund (`pinsync-mismatch`), ebenso eine Quelle, in der das Muster des Pins in keiner Zeile
+trifft (`pinsync-no-match`) oder in mehr als einer (`pinsync-ambiguous`); ein Muster, das nicht genau eine Zeile
+trifft, besteht nie still. Exit 0 ohne Befund, Exit 1 mit mindestens einem Befund, Exit 2 bei einem Eingabefehler
+ohne Befund: ein Pin mit weniger als zwei Quellen, ein Muster ohne genau eine Fanggruppe, eine Quelle, die fehlt, ein
+Verzeichnis oder ein Symlink ist oder sich nicht lesen lässt, und jede andere ungültige Konfiguration (d-check 0.91.0,
+Verfahren des Moduls `pinsync`). Der Lauf ist netzlos und hängt das Repository nur lesend ein.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -1478,7 +1525,8 @@ ist eine Festlegung dieser Spezifikation:
   jedem Artefakt;
 - (g) die Release-Konfiguration des Builds nennt als Veröffentlichungsziel genau das Repository nach SPEC-201 (Endpunkt
   zum Hochladen) und kein weiteres, auch nicht Maven Central
-  ([LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) a)).
+  ([LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) a)); das isolierte Test-Repository dieser
+  Prüfung (SPEC-064) ist kein Veröffentlichungsziel und zählt nicht als weiteres.
 
 Ein fehlendes oder abweichendes Element ist ein Befund (`FAIL`, Exit 1). Gegenprobe: Je ein Fixture ohne Signatur, mit
 abweichendem SHA-256, ohne `scm`, ohne `-sources.jar`, mit einer bereits veröffentlichten Version und mit einem zweiten
@@ -1520,11 +1568,14 @@ muss das zugehörige Gate erwartungsgemäß scheitern lassen; ein nicht ausgefü
   SPEC-121 Nr. 4).
 - e) Je Ziel in `targets` prüft `make operator-guide-check`, ob die Betreiberanleitung der Release-Dokumentation den
   Abschnitt „Rechte im Ziel begrenzen“ mit der Pflichtkonfiguration nach SPEC-212 enthält, und führt das Ergebnis im
-  Release-Nachweis als `operatorGuide` (Abbildung Zielkennung → `PRESENT` | `MISSING`); fehlt der Abschnitt eines
+  Release-Nachweis als `operatorGuide` (Liste von `{ target?, section, result }` mit `result` `PRESENT` oder
+  `MISSING`, `section` dem Namen des Abschnitts und `target` der Zielkennung, bei einem Abschnitt ohne Ziel ohne
+  `target`); fehlt der Abschnitt eines
   benannten Ziels, schlägt das Gate an (`FAIL`). Für die Ziele `aws-iam`, `aws-identity-center`, `azure` und `google`
   prüft es ebenso den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12 b)). Unabhängig von `targets` prüft es den
   Abschnitt „Rückrufprüfung“ (SPEC-267 Nr. 7 a)) und, wenn das Release den OIDC-Adapter ausliefert, den Abschnitt
-  „OIDC-Issuer mit RSA-2048-Endzertifikat“ (SPEC-267 Nr. 12 c)); `operatorGuide` führt beide unter ihrem Namen.
+  „OIDC-Issuer mit RSA-2048-Endzertifikat“ (SPEC-267 Nr. 12 c)); `operatorGuide` führt beide ohne `target`, und ein
+  fehlender schlägt ebenso an.
 - f) `packaging=jar` verlangt eine CycloneDX-SBOM; `packaging=pom` verlangt einen dokumentierten
   Metadaten-/SBOM-Nachweis. Die Artefaktliste muss exakt mit dem Publikationsmanifest übereinstimmen. Für jedes JAR ist
   die eindeutige Zuordnung SBOM → Artefakt über Manifest und Digest zu verifizieren. Eine SBOM ist kein signierter
@@ -2203,11 +2254,14 @@ Anm. 5:
   - (h) 2048 mit Begründung nur für Ziel A und ein Endzertifikat mit 2048 Bit bei Ziel B;
   - (i) die Werte 2047, 4097 und ein unbekannter Wert, global, für Ziel A und für die Verbindung `persistence`, sowie
     ein Geltungsbereich mit unbekanntem Namen einer Verbindung, je in der Konfiguration und im Richtlinienobjekt
-    `TransportSecurityPolicy`;
+    `TransportSecurityPolicy`; die Fälle global und `persistence` auch in der Konfiguration eines Laufs der
+    Schema-App;
   - (j) `TRANSPORT_TLS_CERT_PKCS1 = DENY` mit Begründung und eine Kette mit PKCS#1-v1.5-Signatur und SHA-256;
   - (k) der Versuch eines Clients, die Einstellung zur Laufzeit zu ändern;
   - (l) `TRANSPORT_TLS_RSA_MIN_BITS` auf 2048 bzw. `TRANSPORT_TLS_REVOCATION_CHECK` auf `OFF`, jeweils ohne Begründung,
-    global, für Ziel A und für die Verbindung `persistence`;
+    global, für Ziel A und für die Verbindung `persistence`, sowie `TRANSPORT_TLS_REVOCATION_CHECK = OFF` mit
+    Begründung global, je in der Konfiguration und im Richtlinienobjekt; die Fälle global und `persistence` auch in
+    der Konfiguration eines Laufs der Schema-App;
 - zusätzlich die Zertifikatsprüfung (SPEC-267 Nr. 7), je mit der Test-PKI der Harness:
   - (m) ein widerrufenes Endzertifikat und ein widerrufenes Zwischenzertifikat;
   - (n) OCSP-Responder und Sperrliste nicht erreichbar;
@@ -2227,7 +2281,11 @@ Anm. 5:
   - (t) `TRANSPORT_TLS_RSA_MIN_BITS = 2048` mit Begründung global, 3000 für die Verbindung `broker` und für Ziel A, je
     eine Gegenstelle mit einem Endzertifikat mit 2048 Bit beim Broker, bei Ziel A, bei Ziel B und beim OTLP-Export;
   - (u) `TRANSPORT_TLS_RSA_MIN_BITS = 2048` mit Begründung nur für die Verbindung `oidc-issuer`, ein Issuer und Ziel A
-    je mit einem Endzertifikat mit 2048 Bit
+    je mit einem Endzertifikat mit 2048 Bit;
+- zusätzlich beide Wege im selben Geltungsbereich (SPEC-267 Nr. 11 b)):
+  - (v) `TRANSPORT_TLS_RSA_MIN_BITS` für Ziel A in der Konfiguration und im Richtlinienobjekt, einmal beide 2048 mit
+    derselben Begründung, einmal 2048 und 2560, einmal beide 2048 mit verschiedenen Begründungen, je mit einem
+    Endzertifikat mit 2048 Bit bei Ziel A
 
 Anm. 6:
 
@@ -2240,11 +2298,14 @@ Anm. 6:
 - (h) Ziel A aufgebaut, Ziel B abgewiesen mit `TRANSPORT_NOT_SECURED`, das Ereignis nennt nur Ziel A und die
   Begründung;
 - (i) Start abgewiesen mit `TRANSPORT_CONFIGURATION_INVALID`, keine Verbindung, beide Wege liefern dasselbe Ergebnis;
+  der Lauf der Schema-App endet mit Exit 2 vor jedem Datenbankzugriff, mit demselben Code als Ursache im Bericht;
 - (j) abgewiesen mit `TRANSPORT_NOT_SECURED`, keine Zugangsdaten gesendet; die Verschärfung ist eine Abweichung von
   der Voreinstellung: ein Audit-Ereignis `SECURITY_POLICY_RELAXED` mit altem Wert `ALLOW`, neuem Wert `DENY`,
   Geltungsbereich und Begründung und ein Eintrag in `tlsDeviations` mit der Begründung;
 - (k) es gibt keine solche Operation (`OPERATION_UNKNOWN`, 404 des REST-Adapters), die Einstellung bleibt unverändert;
-- (l) Start abgewiesen mit `TRANSPORT_CONFIGURATION_INVALID`, keine Verbindung;
+- (l) Start abgewiesen mit `TRANSPORT_CONFIGURATION_INVALID`, keine Verbindung, auch beim globalen `OFF` mit
+  Begründung; der Lauf der Schema-App endet mit Exit 2 vor jedem Datenbankzugriff, mit demselben Code als Ursache im
+  Bericht;
 - (m), (n) und (o) Verbindung nicht aufgebaut, keine Zugangsdaten gesendet, `TRANSPORT_NOT_SECURED`;
 - (p) mit Platzhalter im äußersten linken Label aufgebaut, das andere abgewiesen mit `TRANSPORT_NOT_SECURED`;
 - (q) Verbindung nicht aufgebaut bzw. (Broker und Workflow-Engine, SPEC-267 Nr. 1 (c) b)) der angebotene Parameter
@@ -2254,14 +2315,18 @@ Anm. 6:
   Audit-Ereignis `SECURITY_POLICY_RELAXED` mit altem Wert `REQUIRE`, neuem Wert `OFF`, Geltungsbereich Ziel A und
   Begründung und ein Eintrag in `tlsDeviations`;
 - (s) Datenhaltung aufgebaut (das Framework startet, der Lauf der Schema-App erreicht die Datenbank), Broker und Ziel A
-  nicht aufgebaut mit `TRANSPORT_NOT_SECURED`, keine Zugangsdaten gesendet; im Framework ein Audit-Ereignis
-  `SECURITY_POLICY_RELAXED` mit Geltungsbereich `connection:persistence` und Begründung und ein Eintrag in
-  `tlsDeviations`;
+  nicht aufgebaut mit `TRANSPORT_NOT_SECURED`, keine Zugangsdaten gesendet; im Framework und im Lauf der Schema-App je
+  ein Audit-Ereignis `SECURITY_POLICY_RELAXED` mit Geltungsbereich `connection:persistence`, Begründung und dem
+  Akteur `bootstrap` bzw. `schema-app` und ein Eintrag in `tlsDeviations`, beim Lauf der Schema-App in dessen
+  Bericht (SPEC-267 Nr. 11 i));
 - (t) Broker und Ziel A nicht aufgebaut mit `TRANSPORT_NOT_SECURED`, Ziel B und OTLP-Export aufgebaut; ein
   Audit-Ereignis mit Geltungsbereich `global`, keines für `broker` und Ziel A (ihre wirksame Einstellung ist die
   Voreinstellung), und `tlsDeviations` führt nur den globalen Eintrag;
 - (u) Discovery-Dokument und JWKS abgerufen, ein Token des Issuers angenommen; Ziel A nicht aufgebaut mit
-  `TRANSPORT_NOT_SECURED`; ein Audit-Ereignis mit Geltungsbereich `connection:oidc-issuer` und Begründung
+  `TRANSPORT_NOT_SECURED`; ein Audit-Ereignis mit Geltungsbereich `connection:oidc-issuer` und Begründung;
+- (v) mit gleichem Wert und gleicher Begründung Ziel A aufgebaut und genau ein Audit-Ereignis mit Geltungsbereich
+  `target:<targetId>`; mit verschiedenem Wert oder verschiedener Begründung Start abgewiesen mit
+  `TRANSPORT_CONFIGURATION_INVALID`, keine Verbindung
 
 Anm. 7: Rollenmatrix der Beispieldomäne mit vier Principals: (1) uneingeschränkte Leseberechtigung für den Typ, (2) auf
 einzelne Objekte eingeschränkte Leseberechtigung, (3) keine Leseberechtigung für den Typ, (4) Leseberechtigung für O,
@@ -2276,7 +2341,8 @@ aber nicht für das geschützte Attribut A, das einen Canary trägt.
     nicht lesbares Objekt referenziert;
   - (f) Listen: `GET /v1/types` ohne `schema.read`, die Sammel-Wiederaufnahme (SPEC-219) mit Berechtigung für einen
     Teil der Aufträge und die Gleichheitsauswahl (`GET /v1/objects` und `findByAttribute`, SPEC-287, SPEC-238 Nr. 3)
-    über ein `@Indexed`-Attribut mit drei Treffern, deren erster für (2) nicht lesbar ist, mit `limit` 1, und über A;
+    über ein `@Indexed`-Attribut mit drei Treffern, deren erster für (2) nicht lesbar ist, mit `limit` 1, und über A,
+    das weder pseudonymisiert ist noch `@Indexed` oder `@Unique` trägt;
   - (g) Antworten, Event-Payloads (SPEC-020) und Fehlermeldungen aller Fälle
 
 Anm. 8:
@@ -2291,8 +2357,8 @@ Anm. 8:
 - (f) `ACCESS_DENIED` bzw. eine Antwort, die je Auftrag nur Kennung und `RESUMED` oder `REJECTED` nennt; die
   Gleichheitsauswahl liefert für (1) alle Treffer, für (2) nur die lesbaren, wobei `limit` und `nextCursor` nur sie
   zählen und Seiten und Cursor dieselben sind wie bei einem Bestand ohne das nicht lesbare Objekt, für (3)
-  `ACCESS_DENIED`, und die Auswahl über A ist für (4) `ACCESS_DENIED`, gleich ob für A `HIDE`, `DENY` oder keine
-  Festlegung gilt und ob ein Treffer besteht;
+  `ACCESS_DENIED`, und die Auswahl über A ist für (4) `ACCESS_DENIED`, nie `QUERY_ATTRIBUTE_NOT_INDEXED`, gleich ob für
+  A `HIDE`, `DENY` oder keine Festlegung gilt und ob ein Treffer besteht (Prüfreihenfolge SPEC-238 Nr. 3 c));
 - (g) der Canary fehlt überall;
 - in allen Fällen keine Mutation, keine Outbox (SPEC-126).
 - Die Listenoperationen des REST-Vertrags über Objekte und Aufträge (§6) sind die Gleichheitsauswahl (SPEC-287) und die
@@ -2396,7 +2462,7 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | ID | Ablauf | Fachliches Orakel | Runtimes |
 |---|---|---|---|
 | E2E-001 | Objekttyp im Typmodul der Beispieldomäne deklarieren und registrieren, dann generisches Objekt anlegen | Snapshot abgeleitet und veröffentlicht, Instanz gegen ihn validiert, mit Schema-Version gespeichert; Zustand, Audit und Outbox konsistent; kein Typ und kein Feld wurde zur Laufzeit angelegt; derselbe Snapshot in beiden Runtimes (SCHEMA-E2E-002) | beide |
-| E2E-002 | Abhängiges Attribut ändern; Neuberechnung über Relationen: eine Regel auf X liest über den Pfad X → Y → Z ein Attribut von Z; Z ändern, die Relation Y → Z löschen und neu anlegen; zwei Objekte Z1 und Z2 mit derselben `version` kurz nacheinander ändern; ein Ereignis doppelt zustellen | Deterministische Neuberechnung und Decision Trace; je Ursache genau eine Aufgabe für X mit `causeId` und `causeVersion` der Ursache ([LH-FA-03.a](#lh-fa-03a--recalculation)), X trägt danach den Wert aus dem aktuellen Z bzw. den Wert ohne Z; die Änderungen von Z1 und Z2 ergeben zwei Aufgaben, das doppelt zugestellte Ereignis keine weitere; in beiden Runtimes dieselben Aufgaben und dasselbe Ergebnis | beide |
+| E2E-002 | Abhängiges Attribut ändern; Neuberechnung über Relationen: eine Regel auf X liest über den Pfad X → Y → Z ein Attribut von Z; Z ändern, die Relation Y → Z löschen und neu anlegen, jeder Schritt nach der Verarbeitung des vorigen; zwei Objekte Z1 und Z2 mit derselben `version` kurz nacheinander ändern; ein Ereignis doppelt zustellen | Deterministische Neuberechnung und Decision Trace; je Ursache genau eine Aufgabe für X mit `causeId` und `causeVersion` der Ursache ([LH-FA-03.a](#lh-fa-03a--recalculation)), X trägt danach den Wert aus dem aktuellen Z bzw. den Wert ohne Z; die Änderungen von Z1 und Z2 ergeben zwei Aufgaben, das doppelt zugestellte Ereignis keine weitere; in beiden Runtimes dieselben Aufgaben und dasselbe Ergebnis | beide |
 | E2E-003 | Regelpaket veröffentlichen | SoD, Digest, atomare Aktivierung, Ablehnung bei Manipulation | beide |
 | E2E-004 | Prozess mit einer idempotenten Activity ausführen, die einen externen Effekt an einem kontrollierten Zielsystem der Beispieldomäne auslöst | Statusübergänge der Prozessinstanz (SPEC-124) sowie genau erwartete Wirkung am Zielsystem; Provisionierungsaufträge sind IAM-Fachobjekte und stehen in den Anwendungs- und Adapter-E2E (SPEC-155) | beide |
 | E2E-005 | Crash nach Commit, Wiederanlauf und Replay | Keine verlorene oder doppelte fachliche Wirkung | beide |
@@ -2660,7 +2726,8 @@ Endpunktkonfiguration.
   - (2) Nennt die Konfiguration eine Referenz und ist der Port nicht angebunden, endet der Bootstrap mit
     `PORT_NOT_CONFIGURED` (SPEC-120). Scheitert `resolve`, ist das für einen Auftrag ein temporärer Fehler vor dem
     ersten schreibenden Aufruf (`RETRYABLE`, SPEC-119 Nr. 3) und für eine Verbindung nach SPEC-267 Nr. 1 eine
-    Verbindung, die nicht aufgebaut wird.
+    Verbindung, die nicht aufgebaut wird (`TRANSPORT_NOT_SECURED`; bei der Datenhaltung beim Start ein
+    Bootstrap-Fehler, SPEC-129).
   - (3) Kein Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht (SPEC-141 Nr. 1); der Adapter besteht die
     Port-Contract-Fixtures (SPEC-078), einschließlich dieser Fehlerfälle.
 
@@ -3060,7 +3127,7 @@ ausführbarer Kundencode.
 | DF-11 | Worker → Zielsystem | TB-05 | idempotente Aktion |
 | DF-17 | OIDC-Adapter → Aussteller (Discovery-Dokument, JWKS) | TB-10 | Abruf der Issuer-Konfiguration und des Schlüsselmaterials (SPEC-091 Nr. 4) |
 | DF-18 | Use Case und Provisioning-Komponente → Pseudonymisierung → Schlüsselverwaltung und Tresor | TB-11 | Klartext zur Pseudonymisierung bzw. nach Rückführung, Aufrufe von MAC, Siegelung und Öffnung, Tresoreinträge (SPEC-236, SPEC-239) |
-| DF-19 | Betrieb → Schema-App (mit Runner) → Datenbank | TB-12 | Skripte und Manifest, DDL, Verlauf des Runners, Versionszeichen und veröffentlichte Snapshots (SPEC-257, SPEC-269) |
+| DF-19 | Betrieb → Schema-App (mit Runner) → Datenbank | TB-12 | Skripte, Dateien der Stände und Manifest, DDL, Verlauf des Runners, Versionszeichen und veröffentlichte Snapshots (SPEC-257, SPEC-269) |
 | DF-20 | Datenbank → Anwendung (Nachladen) | TB-04 | Versionszeichen, veröffentlichte Snapshots und Ereignis `SchemaPublished.v1`, nur lesend (SPEC-270) |
 
 `TB-07` (Embedded-JVM) ist die gemeinsame Prozessgrenze zwischen Anwendung, Integrationscode und Framework; sie lässt
@@ -3099,7 +3166,7 @@ nach der vorstehenden Definition).
 | THR-029 | E | Missbrauch der Rückführung: Selbstfreigabe, Rückführung ohne Berechtigung, Wiederverwendung oder Verlängerung einer Freigabe, Massenrückführung vieler Objekte, Rückführung eines Attributs außerhalb der Abbildung über einen Auftrag bei DF-01/02, DF-18; A-01/A-10 | Beide | Hoch | Getrennte Berechtigungen, Vier-Augen-Regel, Freigabe je Objekt, befristet und einmalig, Rückführung des Auftrags auf die Attribute der Abbildung begrenzt, Audit jeder Phase ohne Klartext, Metrik der Rückführungen (SPEC-239). Restrisiko: Eine Person mit zwei Principals kann Anforderung und Freigabe stellen; das System erkennt die Person hinter zwei Principals nicht | SEC-24 |
 | THR-030 | D/I | Verlust, Kompromittierung oder Ausfall des Zusatzwissens: Ein verlorener oder vernichteter Schlüssel macht Pseudonyme dauerhaft unlesbar bzw. unbestätigbar, ein kompromittierter Schlüssel hebt den Schutz auf, ein Ausfall von Schlüsselverwaltung oder Tresor blockiert Mutationen bei DF-18; A-09/A-10 | Beide | Hoch | Fail-closed ohne Klartext-Fallback (SPEC-236 Nr. 5), Mehrschlüsselbetrieb mit `keyId`, Läufe für Wechsel und Migration, Schlüsselereignisse als Audit (SPEC-236 Nr. 4, SPEC-241). Restrisiko: Die Verwahrung und Sicherung der Schlüssel verantwortet der Betreiber der Installation (SPEC-202 Nr. 9); ohne gesicherten Schlüssel gehen die Werte verloren, und der Schlüssel eines stabilen Pseudonyms lässt sich ohne den Klartext nicht rotieren (SPEC-241 Nr. 4); ein widerrufener oder kompromittierter `MAC`-Schlüssel bleibt für Gleichheit und Eindeutigkeit lesbar, bis er vernichtet ist, und seine Formen bleiben bis dahin für den Angreifer bestätigbar (SPEC-236 Nr. 3 a)) | SEC-25 |
 | THR-031 | T/E | Manipulation am Schema oder an der Migration: ein verändertes Skript im Repository, im Manifest oder im Image, ein ausgetauschtes oder nicht gepinntes Artefakt des Runners oder des Treibers bzw. Image des Generators oder der Basis, ein veränderter Verlauf des Runners, eine Migrationsrolle mit Rechten im Betrieb, ein Typmodul mit eingeschleuster Logik, eine Abweichung des Schemas außerhalb des Verfahrens oder ein kompromittiertes Image von d-migrate im Betreiberschritt `make schema-verify` an der Datenbank der Installation bei DF-19; A-11 | Beide | Hoch | Anm. 2 | SEC-26 |
-| THR-032 | S/T/E | Unbefugte oder manipulierte Veröffentlichung eines Stands der Typen: der Start der Schema-App durch einen Unberechtigten, ein in der Datenhaltung veränderter, eingefügter oder zurückgesetzter Snapshot oder ein manipuliertes Versionszeichen, das das Framework in der laufenden Anwendung beim Nachladen übernimmt, ein destruktiver Lauf ohne zweite Freigabe bei DF-19 und DF-20; A-11 | Beide | Hoch | Berechtigung `schema.publish` und Vier-Augen-Freigabe mit Bindung an Manifest und Stand der Typen, Gültigkeit und einmaliger Verwendung, Audit `SCHEMA_PUBLISH` und `SCHEMA_APPROVAL` (SPEC-269 Nr. 5 und Nr. 8), Prüfung jedes Snapshots beim Nachladen auf Digest, Ordinal, Lesbarkeit und Kompatibilität, der bisherige Stand bleibt bei einem Fehler (SPEC-270 Nr. 3 und Nr. 5), das Framework in der Anwendung schreibt weder Snapshots noch Versionszeichen und braucht dafür keine Rechte. Restrisiko: Wer mit der Rolle der Schema-App Schreibzugriff auf die Tabellen der Snapshots hat, kann einen gültig aussehenden Stand veröffentlichen; die Rolle und ihre Zugangsdaten gehören dem Betreiber (SPEC-202 Nr. 10) | SEC-28 |
+| THR-032 | S/T/E | Unbefugte oder manipulierte Veröffentlichung eines Stands der Typen: der Start der Schema-App durch einen Unberechtigten, ein in der Datenhaltung veränderter, eingefügter oder zurückgesetzter Snapshot oder ein manipuliertes Versionszeichen, das das Framework in der laufenden Anwendung beim Nachladen übernimmt, ein destruktiver Lauf ohne zweite Freigabe bei DF-19 und DF-20; A-11 | Beide | Hoch | Berechtigung `schema.publish` und Vier-Augen-Freigabe mit Bindung an Manifest und Stand der Typen, Gültigkeit und einmaliger Verwendung, Audit `SCHEMA_PUBLISH` und `SCHEMA_APPROVAL` (SPEC-269 Nr. 5 und Nr. 8), Prüfung jedes Snapshots beim Nachladen auf Digest, Ordinal, Lesbarkeit und Kompatibilität, der bisherige Stand bleibt bei einem Fehler (SPEC-270 Nr. 3 und Nr. 5), das Framework in der Anwendung schreibt weder Snapshots noch Versionszeichen und braucht dafür keine Rechte. Restrisiko: Wer mit der Rolle der Schema-App Schreibzugriff auf die Tabellen der Snapshots hat, kann einen gültig aussehenden Stand veröffentlichen; die Rolle und ihre Zugangsdaten gehören dem Betreiber (SPEC-202 Nr. 10). Ebenso gibt der Betreiber der Rolle der Anwendung ihre Rechte (SPEC-269 Nr. 4 c)); gibt er ihr Schreibrechte auf Snapshots, ihren Lebenszyklus oder das Versionszeichen, kann ein kompromittierter Prozess der Anwendung einen Stand veröffentlichen, ohne dass ein Test des Frameworks das deckt | SEC-28 |
 
 Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Installation mit Prüfpunkten, signiert mit einem Schlüssel der
 Installation (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222).
@@ -3125,7 +3192,10 @@ abfließen lassen, soweit der Container außer der Datenbank weitere Ziele errei
 Vergleichsergebnis melden. Gegenmaßnahmen, die das senken: der Container erreicht nur die Datenbank, die Zugangsdaten
 der Rolle gelten nur für diesen Schritt, und die Strukturprüfung der Schema-App (SPEC-257 Nr. 4 (d)) hängt nicht am
 Ergebnis von `make schema-verify`. Eine Rolle mit mehr Rechten als nach SPEC-257 Nr. 2 a) ist eine Abweichung des
-Betreibers außerhalb dieser Bewertung
+Betreibers außerhalb dieser Bewertung. Die Rechte der Rolle, mit der die Anwendung verbunden ist, legt das Framework
+nicht fest (SPEC-269 Nr. 4 c)); gibt der Betreiber ihr DDL-Rechte, kann ein kompromittierter Prozess der Anwendung am
+Verfahren vorbei migrieren. Das ist ein Restrisiko in der Verantwortung des Betreibers (SPEC-202 Nr. 10), das kein Test
+des Frameworks deckt; `SEC-26` (e) prüft nur, dass das Framework selbst kein DDL absetzt
 
 ### SPEC-114 — Security-Review-Prozess
 
@@ -3307,8 +3377,8 @@ fehlender Runner gilt als `NOT_IMPLEMENTED`, niemals als bestanden.
    umfasst Vorprüfung, Vorab-Abgleich, `apply` und Verifikation; der Worker hält den Auftrag mit einer Lease der Dauer
    `ORDER_LEASE_DURATION` (SPEC-164) und verlängert sie während der Bearbeitung. Ein Fehler **vor** dem ersten
    schreibenden Aufruf (Vorprüfung, lesender Aufruf, Vorab-Abgleich) hat keine Zielwirkung: Er ist temporär
-   (`RETRYABLE`) oder dauerhaft (`QUARANTINED`) und führt nie nach `RECONCILING`. Nur der unbekannte Ausgang eines
-   schreibenden Aufrufs führt nach `RECONCILING`. Übergänge:
+   (`RETRYABLE`) oder dauerhaft (`QUARANTINED`) und führt nie nach `RECONCILING`. Nach `RECONCILING` führen nur der
+   unbekannte Ausgang eines schreibenden Aufrufs, ein abweichender Istzustand und eine abgelaufene Lease. Übergänge:
    - `PENDING → IN_PROGRESS`: Ein Worker übernimmt den Auftrag.
    - `IN_PROGRESS → VERIFIED`: Der gelesene Istzustand entspricht dem Sollzustand (SPEC-094).
    - `IN_PROGRESS → RETRYABLE`: Temporärer Fehler ohne Zielwirkung (etwa 429 oder ein Fehler eines lesenden Aufrufs,
@@ -3339,8 +3409,8 @@ fehlender Runner gilt als `NOT_IMPLEMENTED`, niemals als bestanden.
      ohne weiteren schreibenden Aufruf.
    - `RETRYABLE → RECONCILING`: Ein überholter Auftrag, dessen gesendeter schreibender Aufruf einen unbekannten Ausgang
      hat, liest nach dem Backoff nur den Istzustand (SPEC-225 Nr. 3 b) (3)).
-   - `RECONCILING → DISCARDED`: Der Auftrag ist überholt, und das Lesen hat den Ausgang seines gesendeten Aufrufs
-     geklärt (SPEC-225 Nr. 3 b) (3)); es folgt kein erneutes `apply`.
+   - `RECONCILING → DISCARDED`: Der Auftrag ist überholt, und das Lesen des Istzustands ist abgeschlossen, bei
+     unbekanntem Ausgang mit dessen Klärung (SPEC-225 Nr. 3 b) (3)); es folgt kein erneutes `apply`.
    - `PENDING`, `RETRYABLE`, `RECONCILING` oder `QUARANTINED → DISCARDED`: Das Quellobjekt des Auftrags wird gelöscht
      (SPEC-125); der Auftrag wird ohne manuelle Entscheidung verworfen, und ein Auftrag in `IN_PROGRESS` wird beim
      nächsten Compare-and-Set verworfen, ohne weiteren schreibenden Aufruf.
@@ -3355,9 +3425,11 @@ fehlender Runner gilt als `NOT_IMPLEMENTED`, niemals als bestanden.
    Ergebnis werden nur per Compare-and-Set auf die `leaseVersion` des Workers geschrieben, und ein schreibender Aufruf
    des `apply` (bei Keycloak und anderen Zielen sind es mehrere) wird nur gesendet, solange die Lease noch mindestens
    `TARGET_CONNECT_TIMEOUT` plus `TARGET_REQUEST_TIMEOUT` (SPEC-162, SPEC-163) gilt; die Prüfung erfolgt vor jedem
-   schreibenden Aufruf einschließlich des Verbindungsaufbaus. Ein Worker, dessen Schreibversuch am Compare-and-Set
-   scheitert (abgelaufene Lease, Pause, Netzpartition), verwirft sein Ergebnis und setzt keinen weiteren Zielaufruf ab;
-   die Wirkung eines bereits gesendeten `apply` klärt der Worker, der die Lease danach übernimmt, über `RECONCILING`.
+   schreibenden Aufruf einschließlich des Verbindungsaufbaus und prüft auch, ob der Auftrag überholt ist; ein überholter
+   Auftrag sendet keinen schreibenden Aufruf mehr (SPEC-225 Nr. 3 b)). Ein Worker, dessen Schreibversuch am
+   Compare-and-Set scheitert (abgelaufene Lease, Pause, Netzpartition), verwirft sein Ergebnis und setzt keinen weiteren
+   Zielaufruf ab; die Wirkung eines bereits gesendeten `apply` klärt der Worker, der die Lease danach übernimmt, über
+   `RECONCILING`.
 
    **Wiederaufnahme aus unbekanntem Ausgang:** Jede Wiederaufnahme nach Timeout, Absturz, abgelaufener Lease oder aus
    der Quarantäne läuft über `RECONCILING`; ein `apply` folgt nur, wenn der gelesene Istzustand vom Sollzustand
@@ -4031,7 +4103,7 @@ Gilt für die Integrations-E2E des SCIM-Connectors (SPEC-151,
    in der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Die Version folgt der Regel in SPEC-187 Nr. 5 (die jüngste,
    für die der Hersteller Sicherheitskorrekturen bereitstellt; Quelle im Bericht); Version und Digest ändern sich nur
    durch eine reviewte Änderung der Harness-Konfiguration und brauchen eigene E2E-Läufe. Gepinnt ist Version 0.8.7
-   (Tag-Commit `4df71de6b9a9f86cf80fdf3c3b6bcf42a69a17f1`, Image erstellt am 2026-11-20) mit dem Digest der
+   (Image erstellt am 2026-11-20) mit dem Digest der
    Manifest-Liste `sha256:0eed0df4a38eb7b609eff9b441a8b0fefd7118bf8b3a5c83f8cd15cef6d2d39f`; Quelle der
    Sicherheitskorrekturen sind die Releases des Projekts mit ihren Abhängigkeits-Updates (es veröffentlicht weder
    Security Advisories noch eine Support-Politik, „jüngste mit Sicherheitskorrekturen“ ist deshalb das jüngste
@@ -4066,15 +4138,19 @@ Gilt für die Integrations-E2E des SCIM-Connectors (SPEC-151,
    Löschen von `User` und `Group`; (c) Suche mit `filter` auf `userName` und `externalId`; (d) PATCH (`add`, `remove`,
    `replace`) auf `members` einer `Group` (RFC 7644 Abschnitt 3.5.2); (e) Paginierung mit `startIndex`, `count` und
    `totalResults`.
-   - a) Werkzeug für (a), (b) und (d) ist scim2-tester 0.6.5 (Apache-2.0) im Image
+   - a) Werkzeug für (b) ist scim2-tester 0.6.5 (Apache-2.0) im Image
      `ghcr.io/python-scim/scim2-cli:0.8.0@sha256:eeadcd1545f1f5f5eb07f928aa403d9eb949c34f7e7018cf44dd8ba62c42e56a`,
      gepinnt in der Harness-Konfiguration; ein eigenes Image von scim2-tester ist nicht öffentlich. scim2-tester 0.6.5
-     hat keine Prüfung für Filter und Paginierung (seine Prüfungen: Discovery, CRUD, Attributauswahl, PATCH).
-   - b) Für (c) und (e) führt die Harness einen eigenen, festen Prüfsatz aus. Er baut nicht auf scim2-models auf, der
-     Bibliothek unter scim2-server und scim2-tester, sondern kodiert jeden Filter selbst nach RFC 7644 Abschnitt
-     3.4.2.2 (`compValue` ist ein JSON-String) und prozentkodiert ihn in der Anfrage (RFC 3986). Fixtures: Benutzer mit
-     `userName` bzw. `externalId` `qa"b`/`ext"1`, `bs\c`/`ext\2`, `sp" q`/`ext" 3`, `plain1`/`ext4` und
+     hat keine Prüfung für Filter und Paginierung (seine Prüfungen: Discovery, CRUD, Attributauswahl, PATCH); seine
+     Prüfung der Service-Provider-Konfiguration prüft Abruf, Schema und die Ablehnung schreibender Methoden, nicht die
+     gemeldeten Fähigkeiten, und für PATCH auf `members` hat es kein Orakel für `replace` und `remove` ohne Filter.
+   - b) Für (a), (c), (d) und (e) führt die Harness einen eigenen, festen Prüfsatz aus. Er baut nicht auf scim2-models
+     auf, der Bibliothek unter scim2-server und scim2-tester, sondern kodiert jeden Filter selbst nach RFC 7644
+     Abschnitt 3.4.2.2 (`compValue` ist ein JSON-String) und prozentkodiert ihn in der Anfrage (RFC 3986). Fixtures:
+     Benutzer mit `userName` bzw. `externalId` `qa"b`/`ext"1`, `bs\c`/`ext\2`, `sp" q`/`ext" 3`, `plain1`/`ext4` und
      `MixedCase`/`ExtCase`, alle mit `active` `true`, und eine Gruppe mit `externalId` `g"1`. Fälle und Orakel:
+     - (a) Service-Provider-Konfiguration: `GET /ServiceProviderConfig` ergibt 200 mit `filter.supported` `true`,
+       `patch.supported` `true` und `bulk.supported` `false`.
      - (c1) Maskierte Werte: `userName eq "qa\"b"`, `userName eq "bs\\c"`, `userName eq "sp\" q"`,
        `externalId eq "ext\"1"`, `externalId eq "ext\\2"` und `externalId eq "ext\" 3"` treffen je genau den richtigen
        Benutzer; `externalId eq "g\"1"` auf `Group` trifft genau die Gruppe.
@@ -4086,15 +4162,20 @@ Gilt für die Integrations-E2E des SCIM-Connectors (SPEC-151,
        diese zwei, `not (userName eq "plain1")` genau die übrigen vier.
      - (c5) Ungültige Filter: `userName eq "qa"b"` und ein nicht abgeschlossener String `userName eq "qa` ergeben je
        400 mit `scimType` `invalidFilter` und keine Treffer.
+     - (d) PATCH auf `members` einer weiteren Gruppe mit dem Mitglied `plain1`, nach jedem Schritt mit `GET` der Gruppe
+       gelesen, jede Antwort 200 oder 204: (d1) `add` mit den Werten von `qa"b` und `bs\c` ergibt genau `plain1`,
+       `qa"b`, `bs\c`; (d2) `remove` mit dem Pfad `members[value eq "<id von bs\c>"]` ergibt genau `plain1`, `qa"b`;
+       (d3) `replace` ohne Filter mit `MixedCase` und `sp" q` ergibt genau diese zwei (RFC 7644 Abschnitt 3.5.2.3); (d4)
+       `remove` ohne Filter ergibt keine Mitglieder (Abschnitt 3.5.2.2).
      - (e) Paginierung: Die fünf Benutzer mit `count=2` ergeben Seiten mit `startIndex` 1, 3 und 5, `itemsPerPage` 2, 2
        und 1, auf jeder Seite `totalResults` 5, und jeder Benutzer erscheint genau einmal.
 4. **Ergebnis und Bericht:** Der Bericht führt das Feld `conformance` mit `tool`, `toolVersion`, `toolImageDigest`,
    `result` (`PASS` oder `FAIL`) und `checks`, einer Abbildung der Prüfpunkte (a) bis (e) auf `{ result, source }` mit
-   `result` `PASS`, `FAIL` oder `NOT_COVERED` und `source` `tool` (scim2-tester) bzw. `harness` (Prüfsatz nach Nr. 3
-   b)); bei (c) und (e) zählt der Prüfsatz wie ein Werkzeugergebnis und nennt je Fall sein Ergebnis. `result` ist nur
-   `PASS`, wenn alle fünf Punkte `PASS` sind. Ein nicht bestandener Lauf ist `ERROR` (Exit 2, SPEC-121 Nr. 4) wie jeder
-   andere Mangel der Testumgebung: Kein Szenario aus SPEC-151 wird gestartet, und kein Pflichtfall gilt als bestanden.
-   Ein Bericht eines ausgelieferten SCIM-Connectors ohne `conformance` blockiert (SPEC-155 Nr. 1).
+   `result` `PASS`, `FAIL` oder `NOT_COVERED` und `source` `tool` (scim2-tester, nur (b)) bzw. `harness` (Prüfsatz nach
+   Nr. 3 b), (a), (c), (d) und (e)); der Prüfsatz zählt wie ein Werkzeugergebnis und nennt je Fall sein Ergebnis.
+   `result` ist nur `PASS`, wenn alle fünf Punkte `PASS` sind. Ein nicht bestandener Lauf ist `ERROR` (Exit 2, SPEC-121
+   Nr. 4) wie jeder andere Mangel der Testumgebung: Kein Szenario aus SPEC-151 wird gestartet, und kein Pflichtfall gilt
+   als bestanden. Ein Bericht eines ausgelieferten SCIM-Connectors ohne `conformance` blockiert (SPEC-155 Nr. 1).
 5. **Fehlerinjektion, Journal und Aussteller:** Fehler (Verbindungsabbruch auch nach der Zielwirkung, Latenz bis zum
    Timeout, 429 mit `Retry-After`, 5xx, Seitenfehler mitten im Lesen, Weiterleitungen) erzeugt der Fault-Proxy vor der
    Testinstanz, nicht das Produkt; ebenso entfernt oder verändert der protokollbewusste Proxy ein Attribut in Anfrage
@@ -4412,11 +4493,12 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
        unbekannten Ausgang hat (`PENDING`, `RETRYABLE` nach einem Fehler ohne Zielwirkung);
      - (2) in `IN_PROGRESS` bei der Prüfung vor dem nächsten schreibenden Aufruf, auch innerhalb eines `apply` mit
        mehreren Aufrufen, wenn kein gesendeter Aufruf einen unbekannten Ausgang hat;
-     - (3) mit unbekanntem Ausgang eines gesendeten Aufrufs (`RECONCILING`, auch wenn er erst nach dem Entstehen des
-       jüngeren dorthin geht, und `RETRYABLE` aus `RECONCILING`), sobald das Lesen des Istzustands den Ausgang geklärt
-       hat, bei einem Ziel mit verzögerter Sichtbarkeit nach Ablauf des Sichtbarkeitsfensters (SPEC-138 Nr. 5), ohne
-       erneutes `apply`; erreicht er vorher die Grenze der lesenden Wiederholungen (SPEC-210), geht er nach
-       `QUARANTINED`, und es gilt c).
+     - (3) in `RECONCILING`, gleich aus welchem Grund er dort ist (unbekannter Ausgang eines gesendeten Aufrufs,
+       abweichender Istzustand oder abgelaufene Lease), auch wenn er erst nach dem Entstehen des jüngeren dorthin geht,
+       und in `RETRYABLE` aus `RECONCILING`: sobald das Lesen des Istzustands abgeschlossen ist (bei unbekanntem
+       Ausgang: sobald es ihn geklärt hat), bei einem Ziel mit verzögerter Sichtbarkeit nach Ablauf des
+       Sichtbarkeitsfensters (SPEC-138 Nr. 5), ohne erneutes `apply`; erreicht er vorher die Grenze der lesenden
+       Wiederholungen (SPEC-210), geht er nach `QUARANTINED`, und es gilt c).
      - Der jüngere beginnt erst danach. Die Zielwirkung des überholten Auftrags ist damit auf die schreibenden Aufrufe
        begrenzt, die er vor dem Entstehen des jüngeren gesendet hat; ihren Ausgang liest der jüngere im Vorab-Abgleich
        (SPEC-138 Nr. 3).
@@ -4594,8 +4676,8 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    Klartext-Fallback, kein Teilzustand, kein Ereignis, und das Log nennt weder Wert noch Pseudonym (SPEC-128).
 5. **Wirkungsbereich:** Der Klartext erscheint nur (a) im Speicher des Aufrufs, bis er pseudonymisiert ist, (b) im
    Speicher einer Rückführung bis zur Ausgabe an den berechtigten Aufrufer bzw. bis zum Ende des Versuchs eines Auftrags
-   (SPEC-239), (c) bei `TOKENIZED` im gesiegelten Tresoreintrag (SPEC-236) und (d) im Speicher einer Gruppe des Laufs
-   `TOKENIZED_TO_STABLE` bis zu ihrem Commit (SPEC-239 Nr. 7). Nur die Form tragen: der Objektzustand
+   (SPEC-239), (c) bei `TOKENIZED` im gesiegelten Tresoreintrag (SPEC-236) und (d) im Speicher einer Gruppe der Läufe
+   `TOKENIZED_TO_STABLE` und `REKEY_VAULT` bis zu ihrem Commit (SPEC-239 Nr. 7). Nur die Form tragen: der Objektzustand
    samt Gleichheitsformen (Nr. 7) und jede Version der Versionshistorie, die Payloads der Outbox-Ereignisse (SPEC-003,
    SPEC-020), die persistierten Provisionierungsaufträge (SPEC-119 Nr. 3), jeder Export und jedes Replay. Als Export
    gilt jede Ausgabe eines Objektzustands außerhalb des berechtigten Lesepfads (SPEC-126), etwa der kanonische Zustand
@@ -4730,10 +4812,10 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    `LIKE`- und Sortier-Operationen auf der Form werden mit `PSEUDONYM_QUERY_UNSUPPORTED` abgewiesen. Ein
    Persistenzadapter indiziert nur die Form, keinen Klartext, und bietet für sie keine Ordnung an.
 3. **Gleichheitsauswahl:** Die Auswahl nach einem Attributwert ist die Operation
-   `findByAttribute(typeId, attributeId, value, cursor?, limit?)` des Driving Ports (SPEC-033) bzw. `GET /v1/objects`
+   `findByAttribute(AttributeQuery): ObjectPage` des Driving Ports (Signatur: SPEC-025; SPEC-033) bzw. `GET /v1/objects`
    (SPEC-287); sie liefert Kennung und `version` der Objekte des Typs, deren Attribut gleich `value` ist. Zugesagt ist
    sie für pseudonymisierte Attribute und für Attribute mit `@Indexed` oder `@Unique` (SPEC-253 Nr. 3), für die ein
-   Index besteht (SPEC-256 Nr. 4); für jedes andere Attribut weist das Framework sie nach der Berechtigungsprüfung mit
+   Index besteht (SPEC-256 Nr. 4); für jedes andere Attribut weist das Framework sie in Schritt (4) von c) mit
    `QUERY_ATTRIBUTE_NOT_INDEXED` (SPEC-292) ab.
    - a) Bei einem pseudonymisierten Attribut ist `value` Klartext; die Auswahl sucht mit den Formen aus `equalityForms`
      über alle lesbaren Schlüssel nach Nr. 2, findet damit bei `DETERMINISTIC` auch die Objekte, die nur Formen unter
@@ -4743,12 +4825,16 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      Sortierung verlangt (Parameter `from`, `to`, `prefix`, `contains`, `pattern` oder `sort`), wird für ein
      pseudonymisiertes Attribut mit `PSEUDONYM_QUERY_UNSUPPORTED` und für jedes andere Attribut mit
      `SCHEMA_VALIDATION_FAILED` abgewiesen.
-   - c) Die Policy gilt je Objekt (SPEC-126): Ohne Leseberechtigung für den Typ ist die Antwort `ACCESS_DENIED`; ein
-     Objekt, das der Principal nicht lesen darf, erscheint nicht; ein Attribut, das er nicht für jedes Objekt des Typs
-     lesen darf, ist `ACCESS_DENIED`, gleich ob für es `HIDE`, `DENY` oder keine Festlegung gilt und ob ein Treffer
-     besteht. Die Treffer folgen aufsteigend nach Kennung in Seiten von höchstens `limit` lesbaren Treffern (SPEC-288);
-     `nextCursor` ist die Kennung des letzten gelieferten Treffers und steht nur, wenn ein weiterer lesbarer Treffer
-     folgt. Nicht lesbare Objekte zählen weder gegen `limit` noch gehen sie in den Cursor ein (Prüfung: `SEC-29`).
+   - c) **Prüfreihenfolge** (die einzige Festlegung; SPEC-292 und `SEC-29` verweisen hierher), Policy nach SPEC-126:
+     (1) ohne Leseberechtigung für den Typ `ACCESS_DENIED`; (2) erlaubt die Policy dem Principal das Lesen des Attributs
+     nicht (geschütztes Attribut, Attributregel), `ACCESS_DENIED`, gleich ob für es `HIDE`, `DENY` oder keine Festlegung
+     gilt, ob ein Treffer besteht und ob es einen Index hat; die Attributregel hängt nicht davon ab, welche Objekte des
+     Typs der Principal lesen darf; (3) die Abfrageart nach b); (4) ein Attribut ohne Zusage nach Nr. 3
+     `QUERY_ATTRIBUTE_NOT_INDEXED`; (5) die Auswahl, in der ein Objekt, das der Principal nicht lesen darf
+     (Objektregel), nicht erscheint. Die Treffer folgen aufsteigend nach Kennung in Seiten von höchstens `limit`
+     lesbaren Treffern (SPEC-288); `nextCursor` ist die Kennung des letzten gelieferten Treffers und steht nur, wenn ein
+     weiterer lesbarer Treffer folgt. Nicht lesbare Objekte zählen weder gegen `limit` noch gehen sie in den Cursor ein
+     (Prüfung: `SEC-29`).
    - d) Die Eindeutigkeit (SPEC-253 Nr. 6) ist keine Auswahl und legt den Klartext nicht offen.
 
 ### SPEC-239 — Rückführung
@@ -4799,16 +4885,24 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
 6. **Begrenzung:** Eine Freigabe deckt ein Objekt; eine Rückführung vieler Objekte verlangt eine Freigabe je Objekt. Die
    Metrik `blf.reidentification.count` (Attribut `purpose`, ohne Kennungen, SPEC-130) zeigt die Rate als Grundlage
    eines Alarms bei ungewöhnlichem Anstieg (THR-029).
-7. **Rückführung im Lauf `TOKENIZED_TO_STABLE`:** Der Lauf (SPEC-241 Nr. 3) ist der dritte berechtigte Empfänger des
-   Klartexts ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), Rückführung). Er löst je
-   Gruppe die Tokens des Attributkontexts im Systemkontext `issuer = "system"`, `principalId = "pseudonymization-run"`
-   auf, hält den Klartext nur im Speicher der Gruppe bis zu ihrem Commit und gibt ihn an keine Stelle aus.
-   - a) Getragen ist das von der einen Freigabe des Wechsels (SPEC-241 Nr. 2); eine Freigabe je Objekt nach Nr. 3 und
-     die Berechtigungen nach Nr. 1 braucht der Lauf nicht, und kein anderer Lauf erhält den Klartext.
-   - b) In der Transaktion, in der der Lauf `COMPLETED` erreicht, entsteht genau ein Ereignis `REIDENTIFICATION` mit
-     `objectRef { kind = PSEUDONYMIZATION_RUN, id = runId }`, `outcome = EXECUTED`, `phase = MIGRATION` und
-     `objectCount` (Zahl der aufgelösten Objekte), ohne Klartext und ohne Pseudonym; bis dahin weisen das Ereignis
-     `PSEUDONYMIZATION_RUN` am Anfang und der Fortschritt `processed` den Lauf aus (SPEC-241 Nr. 3 d)).
+7. **Rückführung in den Läufen `TOKENIZED_TO_STABLE` und `REKEY_VAULT`:** Diese Läufe (SPEC-241 Nr. 3) sind der dritte
+   und der vierte berechtigte Empfänger des Klartexts
+   ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), Rückführung). Ein solcher Lauf
+   öffnet je Gruppe die Tresoreinträge des Attributkontexts im Systemkontext `issuer = "system"`,
+   `principalId = "pseudonymization-run"`, hält den Klartext nur im Speicher der Gruppe bis zu ihrem Commit und gibt ihn
+   an keine Stelle aus; `REKEY_VAULT` siegelt ihn nur neu (SPEC-241 Nr. 3 c)).
+   - a) Getragen ist `TOKENIZED_TO_STABLE` von der einen Freigabe des Wechsels (SPEC-241 Nr. 2) und `REKEY_VAULT` von
+     dem über den Port `PseudonymKeyProvider` gemeldeten Wechsel des Schlüssels (SPEC-241 Nr. 3 a) und Nr. 4); eine
+     Freigabe je Objekt nach Nr. 3 und die Berechtigungen nach Nr. 1 braucht der Lauf nicht, und kein anderer Lauf
+     öffnet einen Tresoreintrag.
+   - b) In der Transaktion, in der der Lauf `COMPLETED` erreicht oder nach `QUARANTINED` geht, entsteht genau ein
+     Ereignis `REIDENTIFICATION` mit `objectRef { kind = PSEUDONYMIZATION_RUN, id = runId }`, `outcome = EXECUTED`,
+     `phase = MIGRATION` und `objectCount`, ohne Klartext und ohne Pseudonym. `objectCount` ist die Zahl der Objekte,
+     deren Einträge die seit dem Anfang des Laufs bzw. seit seinem vorigen solchen Ereignis committeten Gruppen
+     geöffnet haben. Ein Lauf ohne Quarantäne erzeugt so genau ein Ereignis; nach einer Wiederaufnahme aus der
+     Quarantäne erfasst das nächste Ereignis die übrigen Objekte, und die Summe der `objectCount` eines Laufs ist die
+     Zahl seiner aufgelösten Objekte. Bis zum Ereignis weisen das Ereignis `PSEUDONYMIZATION_RUN` am Anfang und der
+     Fortschritt `processed` den Lauf aus (SPEC-241 Nr. 3 d)).
 
 ### SPEC-240 — Löschen, Vernichten und Restore
 1. **Löschen eines Objekts:** Das Löschen nach SPEC-125 ruft in derselben Transaktion `release` für jedes Token jeder
@@ -4875,10 +4969,10 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      dessen Wert bereits eine Form der Zielart trägt (etwa durch eine Mutation nach der Veröffentlichung), wird
      übersprungen.
    - c) `TOKENIZED_TO_STABLE` löst jedes Token über den Tresor auf (SPEC-239 Nr. 7), bildet die `D1`-Form, gibt die
-     Einträge frei und
-     entfernt sie bei `refCount` 0; mit `COMPLETED` hat der Tresor keinen Eintrag des Attributkontexts mehr, und jede
-     Rückführung des Attributs endet mit `REIDENTIFICATION_NOT_POSSIBLE` (SPEC-239 Nr. 4); `REKEY_VAULT` öffnet jeden
-     Eintrag mit dem alten und siegelt ihn mit dem aktiven `VAULT`-Schlüssel neu und berechnet den Suchschlüssel mit dem
+     Einträge frei und entfernt sie bei `refCount` 0; mit `COMPLETED` hat der Tresor keinen Eintrag des
+     Attributkontexts mehr, und jede Rückführung des Attributs endet mit `REIDENTIFICATION_NOT_POSSIBLE` (SPEC-239
+     Nr. 4); `REKEY_VAULT` öffnet jeden Eintrag mit dem alten Schlüssel (SPEC-239 Nr. 7), siegelt ihn mit dem aktiven
+     `VAULT`-Schlüssel neu und berechnet den Suchschlüssel mit dem
      aktiven `MAC`-Schlüssel, ohne den Objektzustand zu berühren; er darf den Schlüssel öffnen, der `revokedAt` oder
      `compromisedFrom` trägt (SPEC-236 Nr. 3). `MIGRATE_TO_PSEUDONYM` nach `DETERMINISTIC` und `TOKENIZED_TO_STABLE`
      haben den Klartext und speichern je Objekt die Gleichheitsformen unter den bei der Gruppe lesbaren Schlüsseln
@@ -4921,12 +5015,12 @@ und `T1`) in Audit-Ereignissen, Logs, Spans, Metriken, Decision Traces und Fehle
 | PSEUDO-E2E-006 | Rückführung auf Anforderung: A fordert an, B gibt frei, A führt aus; Selbstfreigabe durch A; Ausführung nach `expiresAt` (gesteuerte Uhr); zweite Ausführung; Principal ohne Berechtigung; stabiles Attribut; Freigabe für ein anderes Objekt oder Attribut | Der Klartext erscheint genau einmal in der Antwort der Ausführung; Selbstfreigabe `REIDENTIFICATION_DENIED`; Ablauf und Wiederholung `REIDENTIFICATION_GRANT_INVALID`; ohne Berechtigung `ACCESS_DENIED`; stabil `REIDENTIFICATION_NOT_POSSIBLE`; je Phase ein `REIDENTIFICATION`-Ereignis ohne Klartext und ohne Pseudonym, bei Ablehnung mit `REJECTED` |
 | PSEUDO-E2E-007 | Rückführung durch einen Auftrag (Fake-Zielsystem mit Effektjournal, SPEC-205): Abbildung nennt das Attribut; Abbildung nennt es nicht; Attribut `DETERMINISTIC`; Policy verweigert `pseudonym.reidentify.target`; Tresor nicht verfügbar | Das Journal enthält den Klartext genau in den Zielaufrufen des Auftrags und nirgends sonst; Auftrag, Nachweis, Audit, Logs tragen ihn nicht; ein Ereignis `REIDENTIFICATION` mit `TARGET_APPLY` je Versuch; die drei Verstöße `QUARANTINED` mit `MAPPING_VIOLATION` ohne Zielaufruf; Tresorausfall `RETRYABLE` ohne Zielwirkung |
 | PSEUDO-E2E-008 | Löschen und Vernichten: ein Token von O1 und O2; O1 löschen; O2 löschen; Vernichtung eines `MAC`-Schlüssels mit `D1`-Formen; Prüfoperation der Audit-Kette | Nach O1 bleibt der Eintrag (`refCount` 1), nach O2 ist er entfernt; der Scanner findet nichts im Tresor; unter dem vernichteten Schlüssel liefert `equalityForms` nichts und die Formen sind nicht bestätigbar; die Prüfung der Kette besteht ohne Befund |
-| PSEUDO-E2E-009 | Schlüsselwechsel: stabil (neuer `MAC`-Schlüssel, weiteres Objekt mit gleichem Klartext); rückführbar (`REKEY_VAULT`, Abfrage und Rückführung vor, während und nach dem Lauf; alten Schlüssel nach `COMPLETED` vernichten) | Stabil: neue Form unter der neuen `keyId`, `equalityForms` findet beide; rückführbar: Objektzustand unverändert, Ergebnisse vor, während und nach dem Lauf gleich, Rückführung nach der Vernichtung des alten Schlüssels gelingt; Fortschritt abfragbar |
+| PSEUDO-E2E-009 | Schlüsselwechsel: stabil (neuer `MAC`-Schlüssel, weiteres Objekt mit gleichem Klartext); rückführbar (`REKEY_VAULT`, Abfrage und Rückführung vor, während und nach dem Lauf; alten Schlüssel nach `COMPLETED` vernichten) | Stabil: neue Form unter der neuen `keyId`, `equalityForms` findet beide; rückführbar: Objektzustand unverändert, Ergebnisse vor, während und nach dem Lauf gleich, Rückführung nach der Vernichtung des alten Schlüssels gelingt; Fortschritt abfragbar; mit `COMPLETED` genau ein Ereignis `REIDENTIFICATION` mit `phase = MIGRATION` und `objectCount` gleich der Zahl der Objekte des Attributs, ohne Klartext und ohne Pseudonym (SPEC-239 Nr. 7) |
 | PSEUDO-E2E-010 | Änderung der Deklaration im neuen Release des Typmoduls der Anwendung, Lauf der Schema-App (Freigabe nach SPEC-269 Nr. 8): `NONE → TOKENIZED` ohne Freigabe, mit Freigabe durch den Starter, mit Freigabe durch einen zweiten Principal; unzulässige Wechsel; ein Bestandsobjekt mit mehreren Versionen und ein wartender Auftrag | Ohne gültige Freigabe `SCHEMA_CHANGE_NOT_APPROVED`, Bestand unverändert; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM`, und mit `COMPLETED` trägt keine Version, kein Ereignis und kein Auftrag den Canary, `version` ist unverändert; die unzulässigen Wechsel `SCHEMA_INCOMPATIBLE` im Lauf der Schema-App, und der Start mit diesen Typen endet mit `SCHEMA_VERSION_MISMATCH` |
 | PSEUDO-E2E-011 | Ausfall des Zusatzwissens: Provider und Tresor nicht verfügbar bzw. kein aktiver Schlüssel; Siegelungsgrenze erreicht | Mutation `PSEUDONYMIZATION_UNAVAILABLE`; kein Objekt, kein Tresoreintrag, kein Ereignis, kein Klartext in Log oder Fehlerantwort; nach Wiederherstellung gelingt dieselbe Mutation |
 | PSEUDO-E2E-012 | Restore: Objekt nach der Sicherung löschen; Restore; Wiederanwendung des Löschprotokolls (SPEC-222 Nr. 5); ein Schlüssel nach der Sicherung vernichtet | Objekt, Versionen und Tresoreinträge sind nach der Wiederanwendung und vor der Annahme von Schreibzugriffen entfernt; der Scanner findet nichts; die Prüfung der Kette meldet nur die ausgewiesene Lücke |
 | PSEUDO-E2E-013 | Parität und Export: dieselbe Befehlsfolge in beiden Runtimes, kanonischer Zustand und Berichte | Der kanonische Zustand stimmt nach SPEC-235 Nr. 6 überein; Berichte, Exporte und Replays tragen nur Formen |
-| PSEUDO-E2E-014 | Wechsel von rückführbar auf stabil: Attribut `TOKENIZED` mit Bestand (mehrere Versionen, ein wartender Auftrag, eine erteilte Rückführungsfreigabe); neues Release mit `@Pseudonymized(DETERMINISTIC)`, Lauf der Schema-App ohne Strategie, ohne Freigabe, mit Freigabe durch den Starter des Laufs und mit Strategie und Freigabe durch einen zweiten Principal; danach Rückführung und Gleichheitsauswahl; danach ein Release mit `@Pseudonymized(TOKENIZED)` | Ohne Strategie `SCHEMA_INCOMPATIBLE`, ohne gültige Freigabe `SCHEMA_CHANGE_NOT_APPROVED`, Bestand und Tresor unverändert; mit beiden läuft `TOKENIZED_TO_STABLE` mit abfragbarem Fortschritt, und mit `COMPLETED` tragen jedes Objekt, jede Version, jedes Ereignis und jeder Auftrag die `D1`-Form, der Tresor hat keinen Eintrag des Attributkontexts; genau ein Ereignis `REIDENTIFICATION` mit `phase = MIGRATION` und `objectCount` gleich der Zahl der Objekte, ohne Klartext und ohne Pseudonym (SPEC-239 Nr. 7); die Gleichheitsauswahl findet dieselben Objekte wie vorher; die Rückführung, auch mit der erteilten Freigabe, endet mit `REIDENTIFICATION_NOT_POSSIBLE`; die Rückstellung auf `TOKENIZED` `SCHEMA_INCOMPATIBLE` |
+| PSEUDO-E2E-014 | Wechsel von rückführbar auf stabil: Attribut `TOKENIZED` mit Bestand (mehrere Versionen, ein wartender Auftrag, eine erteilte Rückführungsfreigabe); neues Release mit `@Pseudonymized(DETERMINISTIC)`, Lauf der Schema-App ohne Strategie, ohne Freigabe, mit Freigabe durch den Starter des Laufs und mit Strategie und Freigabe durch einen zweiten Principal; danach Rückführung und Gleichheitsauswahl; danach ein Release mit `@Pseudonymized(TOKENIZED)`; derselbe Wechsel mit einem Tresor, der nach der ersten Gruppe dauerhaft ausfällt, bis der Lauf nach `QUARANTINED` geht, dann Wiederaufnahme | Ohne Strategie `SCHEMA_INCOMPATIBLE`, ohne gültige Freigabe `SCHEMA_CHANGE_NOT_APPROVED`, Bestand und Tresor unverändert; mit beiden läuft `TOKENIZED_TO_STABLE` mit abfragbarem Fortschritt, und mit `COMPLETED` tragen jedes Objekt, jede Version, jedes Ereignis und jeder Auftrag die `D1`-Form, der Tresor hat keinen Eintrag des Attributkontexts; genau ein Ereignis `REIDENTIFICATION` mit `phase = MIGRATION` und `objectCount` gleich der Zahl der Objekte, ohne Klartext und ohne Pseudonym (SPEC-239 Nr. 7); die Gleichheitsauswahl findet dieselben Objekte wie vorher; die Rückführung, auch mit der erteilten Freigabe, endet mit `REIDENTIFICATION_NOT_POSSIBLE`; die Rückstellung auf `TOKENIZED` `SCHEMA_INCOMPATIBLE`; mit dem Tresorausfall beim Übergang nach `QUARANTINED` ein Ereignis `REIDENTIFICATION` mit `objectCount` gleich den Objekten der ersten Gruppe, mit `COMPLETED` nach der Wiederaufnahme ein zweites mit den übrigen, die Summe gleich der Zahl der Objekte |
 | PSEUDO-E2E-015 | Gleichheit und Eindeutigkeit über einen Schlüsselwechsel (stabil): Attribut `DETERMINISTIC` mit `@Unique` und eines ohne; O1 je mit Klartext K unter Schlüssel S1; S2 über den Port eingeführt; ein weiteres Objekt mit K; zwei gleichzeitige Anlagen mit K nach der Einführung; zwei gleichzeitige Anlagen mit einem neuen Klartext, eine mit einem Schlüsselbestand ohne S2, eine mit S2 (gesteuerter Test-Provider); O3 mit K im Attribut ohne `@Unique`, Gleichheitsauswahl und Regel `eq` zwischen O1 und O3; danach S1 vernichten | Das weitere Objekt `UNIQUENESS_VIOLATED`; die beiden gleichzeitigen Anlagen mit K je `UNIQUENESS_VIOLATED`; von den gleichzeitigen Anlagen mit dem neuen Klartext gelingt genau eine, die andere `UNIQUENESS_VIOLATED` aus dem Index der Formtabelle; O3 trägt im Objektzustand die Form unter S2 und Gleichheitsformen unter S1 und S2, O1 nur unter S1; die Auswahl findet O1 und O3, `eq` ist wahr; nach der Vernichtung endet `PURGE_KEY_FORMS` mit `COMPLETED`, keine Zeile unter S1 bleibt, die Auswahl findet nur O3, `eq` ist `EVALUATION_ERROR`, und ein Objekt mit K im Attribut mit `@Unique` wird angenommen; der Canary steht nirgends |
 | PSEUDO-E2E-016 | Widerruf und Kompromittierung eines `MAC`-Schlüssels (stabil): Attribut `DETERMINISTIC` mit `@Unique`; O1 mit Klartext K unter S1; S2 eingeführt; S1 über den Port widerrufen (`revokedAt`); ein weiteres Objekt mit K, Gleichheitsauswahl nach K und Regel `eq` zwischen O1 und einem Objekt mit K im Attribut ohne `@Unique`; dasselbe mit S1 als kompromittiert gemeldet (`compromisedFrom`); der Test-Provider nennt danach S1 als aktiven Schlüssel | Nach Widerruf und nach Kompromittierung: das weitere Objekt `UNIQUENESS_VIOLATED`, die Auswahl findet O1, `eq` ist wahr (SPEC-236 Nr. 3 a)); neue Formen im Objektzustand stehen unter S2, die Gleichheitsformen unter S1 und S2; je Änderung ein Ereignis `PSEUDONYM_KEY_CHANGE` mit `REVOKED` bzw. `COMPROMISED`; nennt der Provider S1 als aktiv, endet eine Mutation mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Teilzustand (SPEC-236 Nr. 5); der Canary steht nirgends |
 
@@ -5227,7 +5321,7 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
 - c) Die Defaults stehen in SPEC-259 bis SPEC-265, SPEC-273 und SPEC-278, die Pins der Referenzbestückung in SPEC-282,
   das Gate in SPEC-266, die Fehlercodes in SPEC-120 und SPEC-129.
 - d) Aussagen über d-migrate stützen sich auf dessen README, das Anwenderhandbuch (AH), die CLI-Spezifikation (CLI),
-  die Regeln der DDL-Erzeugung (DDL) und den Quelltext im Tag `v1.12.0`, Aussagen über Flyway in SPEC-282 auf die
+  die Regeln der DDL-Erzeugung (DDL) und den Quelltext im Tag `v1.12.1`, Aussagen über Flyway in SPEC-282 auf die
   Dokumentation von Redgate (documentation.red-gate.com, abgerufen am 2026-11-22) und auf Maven Central. Was diese
   Quellen nicht belegen, legt diese Spezifikation selbst fest, oder es belegt der Vertragsfall des Runners gegen die
   Bestückung (SPEC-281 Nr. 3).
@@ -5251,14 +5345,13 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
 2. **Deklaration:** Ein Objekttyp ist eine Kotlin-`data class` (Java: ein Record oder eine Klasse mit den Annotationen)
    mit `@ObjectType(id = typeId)`; jedes Konstruktorfeld ist ein Attribut mit `attributeId` (Voreinstellung: der
    Feldname; abweichend über `@Attribute(id)`). `typeId` und `attributeId` entsprechen `[a-z][a-z0-9_]*` mit höchstens
-   `IDENTIFIER_MAX_LENGTH` Zeichen (SPEC-262) und sind je Typ bzw. je Installation eindeutig. Für ein Attribut vom
-   Datentyp `ENUM` (SPEC-254) sind `typeId` und `attributeId` zusammen höchstens 50 Byte lang, damit der Name des CHECK
-   `obj_<typeId>_a_<attributeId>_check` (SPEC-256 Nr. 11) in 63 Byte passt; sonst endet die Registrierung mit
-   `TYPE_REGISTRATION_INVALID` und dem Feldpfad. Ein Attribut ist Pflicht,
-   wenn sein Kotlin-Typ nicht nullbar ist (Java: `@Required`). Eine Relation wird am Typ mit
-   `@Relation(id = relationId, target = typeId des Zieltyps, min, max)` deklariert (wiederholbar); das Ziel kann ein Typ
-   eines anderen Typmoduls sein und wird bei der Registrierung über alle geladenen Typmodule aufgelöst; `relationId` ist
-   installationsweit eindeutig, `min` und `max` sind die Kardinalität (SPEC-125).
+   `IDENTIFIER_MAX_LENGTH` Zeichen (SPEC-262) und sind je Typ bzw. je Installation eindeutig. Die Namen der Konstanten
+   eines Attributs vom Datentyp `ENUM` (SPEC-254) entsprechen `[A-Za-z][A-Za-z0-9_]*`, weil der CHECK der Spalte sie als
+   Zeichenketten in SQL führt (SPEC-256 Nr. 11); sonst endet die Registrierung mit `TYPE_REGISTRATION_INVALID` und dem
+   Feldpfad. Ein Attribut ist Pflicht, wenn sein Kotlin-Typ nicht nullbar ist (Java: `@Required`). Eine Relation wird am
+   Typ mit `@Relation(id = relationId, target = typeId des Zieltyps, min, max)` deklariert (wiederholbar); das Ziel kann
+   ein Typ eines anderen Typmoduls sein und wird bei der Registrierung über alle geladenen Typmodule aufgelöst;
+   `relationId` ist installationsweit eindeutig, `min` und `max` sind die Kardinalität (SPEC-125).
 3. **Ergänzungen (geschlossene Menge, SPEC-121 Nr. 1):** `@Range(min, max)` (Wertebereich einer Zahl, Grenzen
    eingeschlossen), `@Size(min, max)` (Länge eines Textes in Zeichen bzw. Anzahl der Elemente einer Liste, Grenzen
    eingeschlossen), `@Decimal(precision, scale)` (Pflicht bei `BigDecimal`), `@Unique`, `@Indexed`, `@Calculated` (das
@@ -5362,7 +5455,7 @@ der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Sn
 Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ eines Feldes wird mit
 `TYPE_REGISTRATION_INVALID` abgewiesen. Die Spalte „d-migrate“ nennt den Typ des neutralen Schemas (SPEC-256); „Beleg“
 nennt die Stelle der d-migrate-Dokumentation (Anwenderhandbuch: AH; CLI-Spezifikation: CLI; Regeln der DDL-Erzeugung:
-DDL) bzw. des Quelltexts im Tag `v1.12.0`.
+DDL) bzw. des Quelltexts im Tag `v1.12.1`.
 
 | Kotlin-/Java-Typ | Datentyp | d-migrate-Typ und Attribute | Beleg |
 |---|---|---|---|
@@ -5373,7 +5466,7 @@ DDL) bzw. des Quelltexts im Tag `v1.12.0`.
 | `LocalDate` | `DATE` | `date` | AH Anhang C |
 | `Instant` | `DATETIME` (UTC-Zeitpunkt) | `datetime` mit `timezone: true` | AH F.3: `timezone: true` ist `WITH TIME ZONE` |
 | `UUID` | `UUID` | `uuid` | AH Anhang C |
-| `enum class` | `ENUM` | `enum` mit `values` (Inline, ohne `custom_types` und ohne `ref_type`): die Namen der Konstanten in der Reihenfolge der Deklaration; der Wert der Spalte ist der Name der Konstante, die Werteliste führt auch der Snapshot (`enumValues`), und die UnitOfWork prüft sie (Nr. 2). d-migrate erzeugt daraus für PostgreSQL eine Textspalte mit einem unbenannten CHECK, dem PostgreSQL den Namen `<tabelle>_<spalte>_check` gibt; die Schemadatei eines Stands führt ihn mit diesem Namen (Katalogform, SPEC-256 Nr. 11). d-migrate vergleicht die Werte als Menge: Eine andere Reihenfolge erzeugt kein Skript, ändert aber die Version des Snapshots (SPEC-255 Nr. 2) | DDL, Typabbildung PostgreSQL: „`enum` inline → `TEXT` + `CHECK` Constraint; unbenannt“; DDL, Abschnitt „Wertevorrat-CHECK einer Inline-Enum (PostgreSQL)“: Der Up löst den alten CHECK unter seinem Katalognamen, und „steht in der Ist-Seite ein alter Wertevorrat-CHECK mit Namen, gilt das als Beleg“; Quelltext `PostgresColumnConstraintHelper.kt` (CHECK an der Spalte), `PostgresDiffTableOps.kt` (neue Tabelle und Spalte mit CHECK), `EnumCheckProjection.kt` (`declaredVocabulary`: Werte sortiert verglichen), `PostgresEnumCheckRollback.kt` (Rücknahme nur mit Namen in der Ist-Seite). Ohne den Namen in der Ist-Datei bleibt der alte CHECK beim Up stehen, und ein zusätzlicher Wert wird weiter abgewiesen; ein benannter Typ (`custom_types` mit `ref_type`) wird nicht verwendet, weil d-migrate jede Änderung seiner Werte mit Exit 8 blockiert (`AlterCustomType`, `PostgresDiffDdlGenerator.kt`) |
+| `enum class` | `ENUM` | `text` ohne `max_length` und in `constraints` der Tabelle der CHECK `{ name: ck_<spalte>, type: check, expression: "<spalte> IN ('<wert>', …)" }` (SPEC-256 Nr. 11): der Wert der Spalte ist der Name der Konstante, die Werte stehen aufsteigend nach der Bytefolge ihrer Namen in UTF-8; die Reihenfolge der Deklaration führt nur der Snapshot (`enumValues`), und die UnitOfWork prüft die Werteliste (Nr. 2). Eine andere Reihenfolge der Konstanten ändert die Version des Snapshots (SPEC-255 Nr. 2), nicht die Schemadatei, und erzeugt kein Skript | DDL §3.6, Abschnitt „Wertevorrat einer Spalte: Spaltenänderung oder Constraint“: Führt das Soll die Spalte als Textspalte mit eigenem CHECK, löst der Plan bei geändertem Wertevorrat den alten unter seinem Namen und legt den neuen unter seinem Namen an (`DROP CONSTRAINT` + `ADD CONSTRAINT`), ebenso für einen CHECK, der hinzukommt oder entfällt; gleicher Wertevorrat in anderer Schreibweise ist keine Änderung; AH 3.14 (Hinweis „Werteliste als eigener, benannter `CHECK` an einer Textspalte“: der Rollback wird auch Datei gegen Datei nicht blockiert); AH F.7 (`type: check` mit `expression`); Quelltext `EnumCheckFolding.kt`. `type: enum` wird nicht verwendet, weil d-migrate daraus einen unbenannten CHECK erzeugt, dessen Namen PostgreSQL vergibt (DDL, Abschnitt „Wertevorrat-CHECK einer Inline-Enum (PostgreSQL)“), ein benannter Typ (`custom_types` mit `ref_type`) nicht, weil d-migrate jede Änderung seiner Werte mit Exit 8 blockiert (`AlterCustomType`, `PostgresDiffDdlGenerator.kt`) |
 | `List<String>`, `List<Long>` | `LIST` | `json` | AH Anhang C: `json` ist auf allen Dialekten vorhanden; `array` hat nur PostgreSQL als echten Typ (Anhang C), deshalb wird es nicht verwendet |
 | `@Pseudonymized` an einem `String` | `TEXT` (Pseudonym) | `text` mit `max_length` = `PSEUDONYM_COLUMN_MAX_LENGTH`; bei `DETERMINISTIC` zusätzlich die Formtabelle (SPEC-256 Nr. 10) | SPEC-263; AH F.3 |
 
@@ -5384,9 +5477,9 @@ DDL) bzw. des Quelltexts im Tag `v1.12.0`.
 2. **Prüfung statt Constraint:** Wertebereich, Länge, Kardinalität und die Werteliste eines `ENUM` prüft die UnitOfWork
    am Klartext (SPEC-235 Nr. 4); das Persistenzschema leitet dafür keinen eigenen CHECK-Constraint ab, weil ein
    Constraint im neutralen Format einen SQL-Ausdruck trägt (AH F.7) und damit vom Dialekt abhängt. Ausnahme ist `ENUM`:
-   Die Werteliste setzt zusätzlich die Datenbank durch, mit genau einem CHECK je Spalte, den d-migrate aus `type: enum`
-   erzeugt; `schema.yaml` führt dafür keinen Eintrag in `constraints` und keine SQL-Zeile, nur die Katalogform der
-   Stände nennt den Namen (SPEC-256 Nr. 11).
+   Die Werteliste setzt zusätzlich die Datenbank durch, mit genau einem benannten CHECK je Spalte in `constraints` der
+   Tabelle (SPEC-256 Nr. 11); sein Ausdruck `<spalte> IN (…)` ist die Form, die d-migrate als Wertevorrat der Spalte
+   liest (DDL §3.6).
 3. **Dialekt:** Die Abbildung gilt für den Dialekt `PERSISTENCE_DIALECT` (SPEC-260). Ein weiterer Dialekt gilt nach
    SPEC-187 Nr. 2, sobald er die Port-Contract-Fixtures besteht; die Tabelle der Typen je Dialekt führt AH Anhang C.
 4. **Erweiterungsattribute:** Für ein Erweiterungsattribut (SPEC-253 Nr. 8) gelten dieselben Datentypen, Ergänzungen und
@@ -5408,18 +5501,18 @@ DDL) bzw. des Quelltexts im Tag `v1.12.0`.
 3. **Kompatibilität (geschlossene Mengen):** *Kompatibel* sind ein neuer Typ, ein neues nullbares Attribut, eine neue
    Relation mit `min` 0, ein weiterer Wertebereich oder eine größere Länge, ein zusätzlicher Wert eines `ENUM` (ein
    Skript mit `destructiveCount` 0, ohne Freigabe), eine andere Reihenfolge der Werte eines `ENUM` (neue Version des
-   Snapshots, kein Skript), das Hinzufügen und das Entfernen von `@Indexed` sowie das Entfernen von `@Unique`.
-   *Inkompatibel* sind die Änderung des Datentyps, ein neues Pflichtattribut, der Wechsel von nullbar zu nicht nullbar,
-   ein engerer Wertebereich oder eine kleinere Länge, ein entferntes Attribut, ein entfernter Typ oder eine entfernte
-   Relation, ein entfernter oder umbenannter Wert eines `ENUM` (ein Umbenennen ist ein entfernter und ein zusätzlicher
-   Wert), eine engere Kardinalität, ein neues `@Unique` und jede Änderung von `pseudonymization`. Ein entfernter Wert
-   eines `ENUM` ist nicht destruktiv im Sinn von
+   Snapshots, Schemadatei unverändert, kein Skript), das Hinzufügen und das Entfernen von `@Indexed` sowie das Entfernen
+   von `@Unique`. *Inkompatibel* sind die Änderung des Datentyps, ein neues Pflichtattribut, der Wechsel von nullbar zu
+   nicht nullbar, ein engerer Wertebereich oder eine kleinere Länge, ein entferntes Attribut, ein entfernter Typ oder
+   eine entfernte Relation, ein entfernter oder umbenannter Wert eines `ENUM` (ein Umbenennen ist ein entfernter und ein
+   zusätzlicher Wert), eine engere Kardinalität, ein neues `@Unique` und jede Änderung von `pseudonymization`. Ein
+   entfernter Wert eines `ENUM` ist nicht destruktiv im Sinn von
    [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen): Das Skript verengt nur den CHECK
-   (`destructiveCount` 0); trägt Bestand den Wert noch, scheitert es und wird zurückgerollt
-   (`SCHEMA_MIGRATION_BLOCKED`, SPEC-257 Nr. 4). Ein Umbenennen eines Attributs gibt es nicht; es ist ein entferntes
-   und ein neues Attribut, es sei denn, die Strategie nennt den Schritt `RENAME`. Für Erweiterungsattribute gilt
-   dasselbe: Ein neues nullbares Erweiterungsattribut ist kompatibel, das Entfernen eines Erweiterungsattributs
-   inkompatibel (Strategie mit `DROP` nötig).
+   (`destructiveCount` 0); trägt Bestand den Wert noch, scheitert es und wird zurückgerollt (`SCHEMA_MIGRATION_BLOCKED`,
+   SPEC-257 Nr. 4). Ein Umbenennen eines Attributs gibt es nicht; es ist ein entferntes und ein neues Attribut, es sei
+   denn, die Strategie nennt den Schritt `RENAME`. Für Erweiterungsattribute gilt dasselbe: Ein neues nullbares
+   Erweiterungsattribut ist kompatibel, das Entfernen eines Erweiterungsattributs inkompatibel (Strategie mit `DROP`
+   nötig).
 4. **Migrationsstrategie:** Eine inkompatible Änderung braucht am Typ eine Deklaration `@MigratesFrom(version, steps)`
    mit der Version, von der sie ausgeht, und Schritten aus der geschlossenen Menge `DEFAULT(attributeId, wert)` (setzt
    für fehlende Werte eine Konstante), `RENAME(von, nach)`, `DROP(attributeId)` (entfernt die Werte; destruktiv und nur
@@ -5478,7 +5571,9 @@ DDL) bzw. des Quelltexts im Tag `v1.12.0`.
    - Die Rücknahme (SPEC-271 Nr. 4) ist die einzige Ausnahme von der Regel, dass ein früherer Stand nicht erneut
      veröffentlicht wird; sie gilt nur mit `SCHEMA_ALLOW_ROLLBACK` `true` (SPEC-289). Früher ist ein Stand, wenn die
      abgeleitete `version` eines Typs einen früheren Snapshot dieses Typs bezeichnet; dieselbe Größe gilt in Stufe 2
-     (SPEC-257 Nr. 2) und im Lauf der Schema-App, nie der Digest der Schemadatei.
+     (SPEC-257 Nr. 2) und im Lauf der Schema-App, nie der Digest der Schemadatei. Das gilt auch für einen Stand, den
+     eine Rücknahme zurückgenommen hat: Ein Release, das ihn wieder einführt, ist selbst eine Rücknahme (Grund
+     `ROLLBACK`) und endet ohne `SCHEMA_ALLOW_ROLLBACK` `true` mit `SCHEMA_INCOMPATIBLE`.
 
 ### SPEC-256 — Persistenzschema: Ableitung der Schemadatei
 Der Adapter `blf-persistence-jdbc` leitet aus den Snapshots eine Schemadatei im neutralen Format von d-migrate ab
@@ -5517,14 +5612,15 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    über ihn keine Ordnung an (SPEC-238 Nr. 2). Die Namen sind `ux_` bzw. `ix_` und die ersten 16 Hexziffern von SHA-256
    über `<Tabelle>.<Spalte>` (19 Zeichen). d-migrate übernimmt explizite Namen unverändert und prüft ihre Länge nicht;
    PostgreSQL kürzt Bezeichner über 63 Byte. Mit `IDENTIFIER_MAX_LENGTH` (SPEC-262) bleibt jeder Name, den der Adapter
-   oder d-migrate vergibt, darunter (`fk_<Tabelle>_<Spalte>` höchstens 57 Byte), und den Namen, den PostgreSQL dem CHECK
-   eines `ENUM` gibt, hält die Grenze nach SPEC-253 Nr. 2 darunter; einen CHECK leitet die Ableitung nur über
-   `type: enum` ab (SPEC-254 Nr. 2, Nr. 11).
+   oder d-migrate vergibt, darunter (`fk_<Tabelle>_<Spalte>` höchstens 57 Byte, der CHECK eines `ENUM`
+   `ck_a_<attributeId>` höchstens 45 Byte); einen CHECK leitet die Ableitung nur für ein `ENUM` ab (SPEC-254 Nr. 2,
+   Nr. 11).
 5. **Namen:** Tabellen tragen die Präfixe `obj_`, `rel_`, `pfm_` (Nr. 10), `blf_` oder `iam_`, Attributspalten den
    Präfix `a_`. Kein Name beginnt mit `dmg_`, dem Präfix der Support-Objekte von d-migrate (`E124`, CLI). d-migrate
    setzt jeden Bezeichner für PostgreSQL in Anführungszeichen, ein reserviertes Wort stört die erzeugten Skripte also
    nicht; der Präfix `a_` hält die Spalten auch ohne Anführungszeichen abfragbar.
-6. **Kanonische Form und Digest:** UTF-8, Zeilenende LF, Schlüssel aufsteigend, Tabellen nach Namen.
+6. **Kanonische Form und Digest:** UTF-8, Zeilenende LF, Schlüssel aufsteigend, Tabellen nach Namen, die Einträge in
+   `constraints` nach `name`, die Werte eines `ENUM` nach Nr. 11 a).
    `persistenceSchemaDigest` ist `SCHEMA_DIGEST` (SPEC-259) über die Bytes der Datei. Dieselben Snapshots, dieselbe
    Phase (Nr. 9) und dieselbe Version des Adapters ergeben byte-gleiche Dateien in jeder Runtime; die Erweiterungen
    eines Typs gehen in die Datei und damit in den Digest ein.
@@ -5543,11 +5639,10 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    Artefakte ist Hilfe, kein Zwang.
 9. **Phase:** Die Ableitung kennt die Phase `expand` (Voreinstellung) und `contract` (SPEC-271 Nr. 2). `expand` leitet
    ein Attribut, das eine noch nicht abgeschlossene Migrationsstrategie auffüllt, ohne `required: true` ab, lässt
-   entfernte Attribute und Typen bestehen und führt bei einem `ENUM` mit entfernten Werten in `values` die Vereinigung
-   aus alter und neuer Werteliste (erst die neue Liste, dann die entfernten Werte in ihrer alten Reihenfolge);
-   `contract` leitet die endgültige Datei mit der neuen Werteliste ab. Ohne Änderung, die eine Strategie braucht, sind
-   beide Dateien byte-gleich. Das Versionszeichen nennt die Phase (SPEC-257 Nr. 5), und der Start leitet die Datei für
-   diese Phase ab.
+   entfernte Attribute und Typen bestehen und führt bei einem `ENUM` mit entfernten Werten im CHECK die Vereinigung aus
+   alter und neuer Werteliste, sortiert nach Nr. 11 a); `contract` leitet die endgültige Datei mit der neuen Werteliste
+   ab. Ohne Änderung, die eine Strategie braucht, sind beide Dateien byte-gleich. Das Versionszeichen nennt die Phase
+   (SPEC-257 Nr. 5), und der Start leitet die Datei für diese Phase ab.
 10. **Formtabelle eines stabilen Attributs:** Jedes Attribut mit `pseudonymization` `DETERMINISTIC` erhält eine
     Tabelle der Gleichheitsformen (SPEC-235 Nr. 7) `pfm_` und die ersten 16 Hexziffern von SHA-256 über
     `<typeId>.<attributeId>` (20 Zeichen) mit den Spalten `id` (`uuid`, Pflicht, `references` auf `obj_<typeId>.id` mit
@@ -5567,25 +5662,26 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
       Transaktion ihrer Gruppe; das Löschen eines Objekts entfernt sie vor dem Objekt (SPEC-240 Nr. 1). Die Zeilen
       unter einem widerrufenen oder kompromittierten `MAC`-Schlüssel bleiben, solange er lesbar ist (SPEC-236 Nr. 3 a));
       erst der Lauf `PURGE_KEY_FORMS` nach seiner Vernichtung entfernt sie (SPEC-241 Nr. 3).
-11. **Katalogform und Vergleichsform der Stände:** Die Schemadatei eines Stands unter `schema/states/` (SPEC-278), die
-    Stufe 2 an d-migrate als `--target file:` gibt (SPEC-257 Nr. 2) und gegen die die Schema-App die Struktur prüft
-    (SPEC-257 Nr. 4 (d)), ist die Katalogform: `schema.yaml` des Stands, ergänzt je Spalte vom Typ `enum` um genau
-    einen Eintrag in `constraints` ihrer Tabelle,
-    `{ name: <tabelle>_<spalte>_check, type: check, expression: "<spalte> IN ('<wert>', …)" }`, mit den Werten in
-    der Reihenfolge von `values`. Der Name ist der, den PostgreSQL dem unbenannten CHECK gibt, den d-migrate erzeugt
-    (SPEC-254); er hat höchstens 63 Byte (SPEC-253 Nr. 2), und kein anderer Constraint der Schemadatei trägt ihn (die
-    übrigen Namen tragen die Präfixe `ux_`, `ix_` und `fk_`, Nr. 4). Ohne `ENUM` ist die Katalogform byte-gleich mit
-    `schema.yaml`; sie entsteht in Stufe 1 aus derselben Ableitung.
-    - a) Mit dem Namen in der Ist-Datei löst das Up-Skript bei einer geänderten Werteliste den alten CHECK
-      (`DROP CONSTRAINT IF EXISTS`) und legt den neuen unbenannt an, und das Rücknahme-Skript entsteht (SPEC-254, Beleg
-      DDL). Eine andere Reihenfolge der Werte erzeugt kein Skript.
-    - b) `schema.yaml` führt den CHECK nicht: Trägt die Eingabe von `schema generate` oder die Soll-Seite von
-      `schema migrate` den benannten CHECK zusätzlich zu `type: enum`, erzeugt d-migrate zwei CHECKs.
-    - c) `persistenceSchemaDigest` bleibt der Digest von `schema.yaml` (Nr. 6); die Katalogform trägt einen eigenen
-      SHA-256 im Manifest (`stateSha256`, SPEC-278 Anm. 4).
-    - d) Die Vergleichsform `states/S<n>__<d>.verify.yaml` ist `schema.yaml` des Stands, in der jede Spalte vom Typ
-      `enum` als `text` ohne `values` steht; sie ist die Eingabe von `make schema-verify` (SPEC-257 Nr. 2 a)) und trägt
-      ebenfalls einen eigenen SHA-256 im Manifest (`verifySha256`).
+11. **Datei und Vergleichsform der Stände, CHECK eines `ENUM`:** Die Datei eines Stands unter `schema/states/`
+    (SPEC-278) ist byte-gleich `schema.yaml` dieses Stands; ihr SHA-256 ist der `persistenceSchemaDigest` ihres Skripts
+    (Nr. 6). Stufe 2 gibt sie d-migrate als `--target file:` (SPEC-257 Nr. 2), und die Schema-App prüft gegen sie die
+    Struktur (SPEC-257 Nr. 4 (d)).
+    - a) Je Spalte vom Datentyp `ENUM` führt `constraints` ihrer Tabelle genau einen Eintrag
+      `{ name: ck_<spalte>, type: check, expression: "<spalte> IN ('<wert>', …)" }`, also `ck_a_<attributeId>`, mit den
+      Werten aufsteigend nach der Bytefolge ihrer Namen in UTF-8 und `', '` zwischen zwei Werten. Der Name ist je
+      Tabelle eindeutig, weil `attributeId` je Typ eindeutig ist und die übrigen Namen die Präfixe `ux_`, `ix_` und
+      `fk_` tragen (Nr. 4); über Tabellen hinweg verlangt PostgreSQL keine Eindeutigkeit (PostgreSQL-Dokumentation
+      „pg_constraint“, Spalte `conname`: „not necessarily unique“, abgerufen am 2026-11-23). `ck_a_<attributeId>` hat
+      höchstens 45 Byte (SPEC-262).
+    - b) d-migrate (SPEC-254, Beleg DDL §3.6): Eine geänderte Werteliste ergibt `DROP CONSTRAINT "ck_…"` und
+      `ADD CONSTRAINT "ck_…" CHECK (…)`, das Rücknahme-Skript dasselbe mit der alten Liste, beides mit
+      `destructiveCount` 0; eine neue Tabelle oder Spalte erhält den CHECK unter seinem Namen, eine entfernte Spalte
+      nimmt ihn mit.
+    - c) Eine reine Umordnung der Konstanten ändert die Datei nicht und erzeugt kein Skript; sie ergibt nur einen neuen
+      Snapshot (SPEC-255 Nr. 2 und Nr. 3).
+    - d) Die Vergleichsform `states/S<n>__<d>.verify.yaml` ist `schema.yaml` des Stands ohne die CHECKs nach a); sie ist
+      die Eingabe von `make schema-verify` (SPEC-257 Nr. 2 a), b)) und trägt einen eigenen SHA-256 im Manifest
+      (`verifySha256`).
     - e) Das Anlegen eines CHECK ohne `NOT VALID` prüft jede Zeile der Tabelle und hält dabei die Sperre
       `ACCESS EXCLUSIVE` (PostgreSQL-Dokumentation „ALTER TABLE“, abgerufen am 2026-11-23); d-migrate erzeugt kein
       `NOT VALID` und meldet im Bericht `planRequiresExclusiveAccess`. Restrisiko für den Betrieb: Für die Dauer der
@@ -5611,8 +5707,8 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
      Nr. 5); die Werkzeuge gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115).
 2. **Ablauf je Release in fünf Stufen (Make-Targets, Soll):** Diese Zählung gilt in der gesamten Spezifikation und in
    der Sicht; jedes Target läuft in einem Container (Docker-only).
-   - Stufe 1, Ableiten: `make schema-derive` leitet aus den Typmodulen die Schemadatei `schema.yaml`, ihre Katalogform
-     und ihre Vergleichsform (SPEC-256 Nr. 11), die Snapshots und die Digests ab; `make schema-check` (SPEC-266) prüft
+   - Stufe 1, Ableiten: `make schema-derive` leitet aus den Typmodulen je Phase die Schemadatei `schema.yaml` und ihre
+     Vergleichsform (SPEC-256 Nr. 9 und Nr. 11), die Snapshots und die Digests ab; `make schema-check` (SPEC-266) prüft
      sie ohne Datenbank.
    - Stufe 2, Skripte erzeugen: `make schema-scripts` lässt d-migrate aus der Schemadatei die DDL als Skripte
      erzeugen und legt Namen und Ablage nach SPEC-278 selbst über die Ausgabepfade fest.
@@ -5620,30 +5716,36 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
        `schema generate` und den Optionen `--source schema.yaml`, `--target postgresql`,
        `--output schema/V1__<d>.sql`, `--report schema/reports/V1__<d>.report.yaml` und `--deterministic` (AH 3.2
        und Anhang A.4). Ein Objekt, das d-migrate dabei auslässt, endet mit Exit 8 (`skipped_objects`, CLI §2.1).
-     - Jeder Folgestand ist das Up-Skript als Differenz gegen die Katalogform des letzten veröffentlichten Stands
-       unter `schema/states/` (SPEC-256 Nr. 11), Datei gegen Datei ohne Datenbank, mit dem Kommando `schema migrate`
-       und den Optionen `--source schema.yaml`, `--target file:<Katalogform des letzten Stands>`,
-       `--dialect postgresql`, `--output …`, `--report …` und `--report-format yaml` (AH 3.5; CLI, Flag-Tabelle von
-       `schema migrate`). Die Option `--deterministic` kennt `schema migrate` nicht, nur `schema generate`; dass zwei
-       Erzeugungen byte-gleiche Skripte und Berichte ergeben, prüft `make schema-check` (SPEC-266 Anm. 1). Das
-       Rücknahme-Skript erzeugt ein eigener Aufruf mit `--generate-rollback --rollback-output …`; blockiert d-migrate
-       den Down (Exit 8, `downBlocked`), fehlen `rollbackFile` und `rollbackSha256` im Manifest, und das Up-Skript gilt
-       unverändert. Zu jedem Skript legt Stufe 2 Katalogform und Vergleichsform des Zielstands unter `schema/states/`
-       ab (SPEC-278).
+     - Jeder Folgestand ist das Up-Skript als Differenz gegen die Datei des Stands des letzten Skripts vor dieser Phase
+       unter `schema/states/` (SPEC-256 Nr. 11; für `contract` der Stand nach `expand` desselben Release, siehe unten),
+       Datei gegen Datei ohne Datenbank, mit dem Kommando `schema migrate` und den Optionen `--source schema.yaml`,
+       `--target file:<Datei dieses Stands>`, `--dialect postgresql`, `--output …`, `--report …` und
+       `--report-format yaml` (AH 3.5; CLI, Flag-Tabelle von `schema migrate`). Die Option `--deterministic` kennt
+       `schema migrate` nicht, nur `schema generate`; dass zwei Erzeugungen byte-gleiche Skripte und Berichte ergeben,
+       prüft `make schema-check` (SPEC-266 Anm. 1). Das Rücknahme-Skript erzeugt ein eigener Aufruf mit
+       `--generate-rollback --rollback-output …`; blockiert d-migrate den Down (Exit 8, `downBlocked`), fehlen
+       `rollbackFile` und `rollbackSha256` im Manifest, und das Up-Skript gilt unverändert. Zu jedem Skript legt Stufe 2
+       die Datei und die Vergleichsform des Zielstands unter `schema/states/` ab (SPEC-278).
      - d-migrate blockiert destruktive Operationen mit Exit 8, solange `SCHEMA_ALLOW_DESTRUCTIVE` (SPEC-264) nicht
        `true` ist.
-     - Die Stufen 1 und 2 laufen je Phase (SPEC-256 Nr. 9); sind beide Dateien byte-gleich, entsteht ein Skript.
-       Gleicht der Digest der Ableitung dem Digest des letzten Standes, entsteht kein Skript.
+     - Die Stufen 1 und 2 laufen je Phase (SPEC-256 Nr. 9), erst `expand`, dann `contract`. Maßgeblich für eine Phase
+       ist das letzte Skript im Manifest bis einschließlich dieser Phase dieses Release, und hat die Phase keines, das
+       letzte Skript davor (eine frühere Phase oder ein früheres Release). Gleicht der Digest der Datei der Phase dem
+       `persistenceSchemaDigest` des letzten Skripts vor dieser Phase, entsteht kein Skript; sonst entsteht eines, das
+       diese Phase trägt (SPEC-278 Anm. 4). Sind beide Dateien byte-gleich, entsteht höchstens ein Skript, in `expand`.
+       `contract` wird gegen die Datei von `expand` desselben Release erzeugt, die Stufe 1 desselben Laufs ableitet.
+       Ein Release ganz ohne Skript (nur neue Snapshots) migriert nichts; sein Lauf der Schema-App veröffentlicht nur
+       Snapshots und Versionszeichen (SPEC-269 Nr. 3).
      - Ob ein Stand früher ist, entscheiden die Snapshot-Versionen, nicht der Digest der Schemadatei (SPEC-255 Nr. 7):
        Das Manifest führt in `snapshotStands` die `snapshotVersions` jedes Stands der Typen (SPEC-278 Anm. 4). Nennt
        die Ableitung für einen Typ eine Version, die ein früherer Eintrag für ihn trägt und der letzte nicht, ist der
        Stand mit `SCHEMA_ALLOW_ROLLBACK` `true` eine Rücknahme (Nr. 7, SPEC-289), auch wenn die Schemadatei gleich
        bleibt und kein Skript entsteht; sonst endet Stufe 2 mit `SCHEMA_INCOMPATIBLE`. Ein Stand mit neuen
        Snapshot-Versionen ist keine Rücknahme, auch wenn seine Schemadatei der eines früheren Stands gleicht.
-     - Skripte, Berichte, Schemadateien der Stände und Manifest liegen im Repository der Anwendung und stehen im Pull
-       Request zur Prüfung.
+     - Skripte, Berichte, Dateien und Vergleichsformen der Stände und Manifest liegen im Repository der Anwendung und
+       stehen im Pull Request zur Prüfung.
    - Stufe 3, Image bauen: `make schema-app-image` baut das Image der Schema-App aus den Typmodulen, `blf-schema-app`,
-     dem Runner, dem Treiber, den Skripten und dem Manifest (SPEC-272 Nr. 2).
+     dem Runner, dem Treiber, den Skripten, den Dateien der Stände und dem Manifest (SPEC-272 Nr. 2).
    - Stufe 4, Lauf der Schema-App: `make schema-plan`, `make schema-approve`, `make schema-migrate` und
      `make schema-rollback` rufen das gleichnamige Kommando im Image auf (SPEC-269 Nr. 2); der Ablauf mit den Prüfungen
      (Nr. 4), dem Lauf des Runners, dem Versionszeichen (Nr. 5) und der Veröffentlichung der Snapshots steht in SPEC-269
@@ -5661,14 +5763,17 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    - a) **Rolle:** Der Schritt läuft mit einer eigenen lesenden Rolle mit `CONNECT` auf die Datenbank, `USAGE` auf das
      Schema und `REFERENCES` auf jede Tabelle der Schemadatei, ohne weiteres Recht: kein `SELECT` und kein Schreibrecht
      auf eine Tabelle, kein `CREATE` auf einem Schema und keine Mitgliedschaft in einer anderen Rolle. Grund: Der
-     PostgreSQL-Leser von d-migrate 1.12.0 liest Tabellen, Spalten und CHECKs aus `information_schema` (`tables`,
+     PostgreSQL-Leser von d-migrate 1.12.1 liest Tabellen, Spalten und CHECKs aus `information_schema` (`tables`,
      `columns`, `table_constraints`, `check_constraints`), Primär-, Fremd- und eindeutige Schlüssel sowie Indizes aus
      `pg_catalog` (`pg_constraint`, `pg_index`, `pg_class`, `pg_attribute`) und keine Zeile einer Tabelle (Quelltext
      `PostgresTableMetadataQueries.kt`, `PostgresSchemaStructureReaders.kt`). `pg_catalog` ist für jede Rolle lesbar;
      `information_schema` zeigt eine Tabelle und ihre Spalten nur mit einem Recht an ihr und ihre Constraints nur mit
      einem Recht außer `SELECT` (PostgreSQL-Dokumentation „tables“, „columns“, „table_constraints“, abgerufen am
      2026-11-23). `REFERENCES` leistet das, ohne Daten lesbar oder änderbar zu machen; ohne `CREATE` legt die Rolle
-     damit auch keinen Fremdschlüssel an.
+     damit auch keinen Fremdschlüssel an. Die Rechte, die jede Rolle über `PUBLIC` erbt (auf der Datenbank etwa
+     `TEMPORARY`, PostgreSQL-Dokumentation „Privileges“, abgerufen am 2026-11-23), bleiben bestehen; sie geben kein
+     Recht an einer Tabelle der Schemadatei, und zwischen einer temporären und einer dauerhaften Tabelle gibt es keinen
+     Fremdschlüssel (PostgreSQL-Dokumentation „CREATE TABLE“, `REFERENCES`).
    - b) **CHECKs:** `check_constraints` zeigt nur Constraints, deren Eigentümer eine aktive Rolle des Benutzers ist
      (PostgreSQL-Dokumentation „check_constraints“, abgerufen am 2026-11-23). Die Rolle nach a) sieht den CHECK einer
      `ENUM`-Spalte also nicht, und d-migrate liest die Spalte als `text`; der Schritt vergleicht deshalb gegen die
@@ -5683,8 +5788,9 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    mit ihr zusätzlich Versionszeichen, Snapshots und Ereignisse (SPEC-269 Nr. 4), nie das Framework in der Anwendung.
 4. **Prüfungen und Ergebnis je Lauf:** Vor jeder Änderung prüft die Schema-App in dieser Reihenfolge; (a) läuft vor
    jedem Datenbankzugriff, (b) bis (d) nach dem Nehmen der Sperre (SPEC-269 Nr. 3):
-   - (a) den SHA-256 jedes Skripts und des Manifests gegen die Ablage im Image (Abweichung: Exit 2 vor jedem
-     Datenbankzugriff);
+   - (a) den SHA-256 jedes Skripts, jeder Datei eines Stands (gleich dem `persistenceSchemaDigest` ihres Skripts,
+     SPEC-278 Anm. 4) und des Manifests gegen die Ablage im Image (Abweichung, auch eine fehlende Datei: Exit 2 vor
+     jedem Datenbankzugriff);
    - (b) `validate` des Runners (Prüfsummen und Namen der angewendeten Skripte, fehlende oder zusätzliche Skripte,
      `RUNNER-03`);
    - (c) den Verlauf des Runners gegen `appliedScripts` des Versionszeichens (Nr. 5): Der Verlauf beginnt mit
@@ -5693,12 +5799,15 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
      hinterlassen hat; jede andere Abweichung ist ein Befund;
    - (d) die Strukturprüfung: Tabellen mit den Präfixen `obj_`, `rel_`, `pfm_`, `blf_` und `iam_`, ihre Spalten mit
      Nullbarkeit, Primärschlüssel und die Indizes `ux_` und `ix_`, gelesen über die Metadaten der JDBC-Verbindung, und
-     je Spalte vom Typ `enum` genau ein CHECK mit dem Namen und der Werteliste der Katalogform, gelesen aus dem Katalog
-     von PostgreSQL (`pg_constraint`; die Metadaten der JDBC-Verbindung führen keine CHECKs). Verglichen wird mit der
-     Katalogform (SPEC-256 Nr. 11) des Stands des letzten Skripts im Verlauf nach (c), also des aktiven Stands oder,
-     nach einem gescheiterten Lauf, des Stands des letzten erfolgreich angewendeten Skripts (`states/S<n>__<d>.yaml`,
-     SPEC-278). Ein zweiter CHECK an der Spalte, ein fehlender oder einer mit anderer Werteliste ist eine Abweichung.
-     Typen vergleicht nur `make schema-verify`.
+     die CHECKs dieser Tabellen mit Namen und Werteliste, gelesen aus dem Katalog von PostgreSQL (`pg_constraint`; die
+     Metadaten der JDBC-Verbindung führen keine CHECKs, und `pg_get_constraintdef` liefert die Liste als
+     `= ANY (ARRAY[…])`). Verglichen wird mit der Datei des Stands (SPEC-256 Nr. 11) des letzten Skripts im Verlauf
+     nach (c), also des aktiven Stands oder, nach einem gescheiterten Lauf, des Stands des letzten erfolgreich
+     angewendeten Skripts (`states/S<n>__<d>.yaml` im Image, SPEC-278); ohne angewendetes Skript trägt die Datenbank
+     keine dieser Tabellen. Je Spalte vom Datentyp `ENUM` besteht genau der CHECK `ck_<spalte>` der Datei, und seine
+     Werte gleichen denen der Datei als Menge; Reihenfolge und Schreibweise zählen nicht. Ein fehlender CHECK, einer mit
+     anderer Wertemenge und ein CHECK, den die Datei nicht führt, sind eine Abweichung. Typen vergleicht nur
+     `make schema-verify`.
    - Eine Abweichung in (b) oder (c) ist `SCHEMA_MIGRATION_BLOCKED`, in (d) `SCHEMA_VERSION_MISMATCH`; beide sind
      `FAIL`, und die Datenbank bleibt unverändert im Sinn von SPEC-269 Nr. 3.
    - Die Exit-Codes der Schema-App folgen SPEC-121 Nr. 4: `0` bei `PASS`, `1` bei einem Befund (`FAIL`), `2` bei einem
@@ -5707,8 +5816,9 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    - Scheitert ein Skript bei der Ausführung, wendet der Runner kein weiteres Skript an und lässt das fehlgeschlagene
      nicht teilweise angewendet (`RUNNER-04`, SPEC-281 Nr. 2): d-migrate erzeugt für PostgreSQL ohne
      `--pg-concurrent-indexes` nur Anweisungen, die in einer Transaktion laufen (DDL; Quelltext
-     `PostgresDiffRenderContext.kt`), und `make schema-scripts` setzt die Option nie. Früher angewendete Skripte
-     desselben Laufs bleiben angewendet; der Befund ist `SCHEMA_MIGRATION_BLOCKED` und nennt den Stand des
+     `PostgresDiffRenderContext.kt`), und `make schema-scripts` setzt die Option nie. Die Skripte enthalten weder
+     `BEGIN` noch `COMMIT`; die Transaktion je Skript setzt der Lauf über den Runner (`RUNNER-04`). Früher angewendete
+     Skripte desselben Laufs bleiben angewendet; der Befund ist `SCHEMA_MIGRATION_BLOCKED` und nennt den Stand des
      Verlaufs. Die Wiederholung desselben Release besteht (c) und (d) nach den Regeln oben und setzt mit dem
      fehlgeschlagenen Skript fort.
    - Im Build bildet `make schema-scripts` die Exit-Codes von d-migrate (AH Anhang B, CLI §2) so ab: `0` ist `PASS`;
@@ -5740,11 +5850,15 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    SchemaMigrationReport { runId, snapshotVersions, persistenceSchemaDigest, phase, previousSchemaDigest?,
                            runnerName, runnerVersion, generatorVersion, generatorImageDigest,
                            scriptsManifestSha256, appliedScripts, dialect, operationsTotal,
-                           destructiveCount, planFullyRollbackable, rollbackTo?, exitCode, status }
+                           destructiveCount, planFullyRollbackable, rollbackTo?, approvalId?,
+                           tlsDeviations, exitCode, status }
    ```
 
    Die Größen `operationsTotal`, `destructiveCount` und `planFullyRollbackable` summieren die Berichte der angewendeten
    Skripte aus dem Manifest (AH 3.5). `runnerName` und `runnerVersion` liefert der Runner (`RUNNER-06`), sie fehlen nie.
+   `tlsDeviations` nennt die wirksamen Abweichungen der Verbindung `persistence` (SPEC-267 Nr. 11 i)), leer ohne
+   Abweichung. Den Bericht erzeugen `migrate`, `rollback` und `approve`; bei `approve` ist `appliedScripts` leer, und
+   `approvalId` nennt die angelegte Freigabe (fehlt sie, braucht der Stand keine, SPEC-269 Nr. 8 e)).
    Der Bericht wird archiviert, mit seinem SHA-256 geführt und ist Nachweis des Release-Nachweises. Die Prüfsummen des
    Runners erkennen Abweichungen eines angewendeten Skripts, sind aber kein kryptographischer Nachweis; maßgeblich für
    die Unverändertheit der Skripte sind ihr SHA-256 und das Manifest. Der SHA-256 des Release-Nachweises ersetzt die
@@ -5752,16 +5866,22 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
 7. **Rücknahme:** Der Port kennt keinen Befehl zum Zurücknehmen von Skripten (SPEC-281 Nr. 1).
    - a) Die Schema-App führt nie ein Rücknahme-Skript aus; die Rücknahme ist eine Vorwärtskorrektur.
    - b) Nennen die Typmodule eines Release für einen Typ eine frühere Snapshot-Version (Nr. 2) und ist
-     `SCHEMA_ALLOW_ROLLBACK` `true` (SPEC-289), erzeugt Stufe 2 das Skript als Differenz vom letzten zum abgeleiteten
-     Stand, soweit die Schemadatei abweicht, und trägt `rollbackTo` mit den abgeleiteten `snapshotVersions` im Manifest
-     ein, auch wenn kein Skript entsteht.
-   - c) `rollback` (`make schema-rollback`) führt ein solches Skript wie `migrate` mit dem Runner aus, setzt das
+     `SCHEMA_ALLOW_ROLLBACK` `true` (SPEC-289), erzeugt Stufe 2 höchstens ein Skript, als Differenz vom letzten zum
+     abgeleiteten Stand, soweit die Schemadatei abweicht, und trägt `rollbackTo` mit den abgeleiteten `snapshotVersions`
+     im Manifest ein, auch wenn kein Skript entsteht (`n` nach SPEC-278 Anm. 4).
+   - c) `rollback` (`make schema-rollback`) führt den Ablauf von `migrate` aus (SPEC-269 Nr. 3): Erst wendet der Runner
+     das Skript an ((j)), dann folgt die Strukturprüfung ((k)), und erst danach setzt die Transaktion nach (l) das
      Versionszeichen auf den Digest der abgeleiteten Schemadatei und veröffentlicht die Snapshots des früheren Stands
-     erneut mit neuer `ordinal` und dem Grund `ROLLBACK` im `SnapshotLifecycle` (SPEC-002, SPEC-271 Nr. 4).
+     erneut mit neuer `ordinal` und dem Grund `ROLLBACK` im `SnapshotLifecycle` (SPEC-002, SPEC-271 Nr. 4). Steht außer
+     dem Skript der Rücknahme ein weiteres aus, endet `rollback` in (i) vor jeder Änderung mit
+     `SCHEMA_MIGRATION_BLOCKED` und nennt die ausstehenden Skripte; die Rücknahme setzt den Stand voraus, den sie
+     zurücknimmt.
    - d) Ohne `rollbackTo`, oder wenn dessen `snapshotVersions` nicht den abgeleiteten gleichen, ist ein früherer Stand
      `SCHEMA_INCOMPATIBLE`. Die Prüfungen nach Nr. 4 gelten unverändert, ein abgewichenes Schema wird abgewiesen.
-     Scheitert das Skript einer Rücknahme an Bestand (etwa ein entfernter Wert eines `ENUM`, den Objekte noch tragen),
-     ist der Befund `SCHEMA_MIGRATION_BLOCKED`, und das Skript ist zurückgerollt (Nr. 4).
+     Scheitert das Skript einer Rücknahme an Bestand (etwa ein entfernter Wert eines `ENUM`, den Objekte noch tragen;
+     [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), Negative „Rücknahme gegen Bestand“), ist der
+     Befund `SCHEMA_MIGRATION_BLOCKED`: Das Skript ist in seiner Transaktion zurückgerollt (Nr. 4), Versionszeichen,
+     Snapshots und Bestand bleiben unverändert, und die Datenbank ist unverändert im Sinn von SPEC-269 Nr. 3.
    - e) `planFullyRollbackable` und `destructiveCount` je Skript stehen vorab im Manifest und in `plan`: Entfernt die
      Differenz Strukturen mit Daten, ist sie destruktiv und braucht `SCHEMA_ALLOW_DESTRUCTIVE` und die Freigabe nach
      SPEC-269 Nr. 8.
@@ -5783,34 +5903,34 @@ Betriebsadapter-Artefakt; `SCHEMA-E2E-025` zeigt, dass ein anderer Runner dassel
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
 | SCHEMA-E2E-001 | Typmodul mit Text-, Zahlen- und Referenzattribut registrieren; Instanz anlegen und lesen | Snapshot abgeleitet und veröffentlicht, Instanz gegen ihn validiert, mit `schemaVersion` gespeichert und lesbar; lesende Introspection (SPEC-019) nennt den Typ; kein Typ und kein Feld wurde zur Laufzeit angelegt |
-| SCHEMA-E2E-002 | Determinismus: zweimal ableiten, Deklarationen in vertauschter Reihenfolge, in beiden Runtimes; zweimal die Skripte erzeugen (Stufe 2) | Gleiche `version` je Typ, byte-gleiche `schema.yaml`, gleicher `persistenceSchemaDigest`; byte-gleiche Skripte, Berichte, Katalog- und Vergleichsformen und Manifest mit gleichem SHA-256, ohne Option `--deterministic` bei `schema migrate` (SPEC-257 Nr. 2); Abweichung lässt den Paritätsvergleich bzw. `make schema-check` fehlschlagen |
+| SCHEMA-E2E-002 | Determinismus: zweimal ableiten, Deklarationen in vertauschter Reihenfolge, in beiden Runtimes; zweimal die Skripte erzeugen (Stufe 2) | Gleiche `version` je Typ, byte-gleiche `schema.yaml`, gleicher `persistenceSchemaDigest`; byte-gleiche Skripte, Berichte, Dateien und Vergleichsformen der Stände und Manifest mit gleichem SHA-256, ohne Option `--deterministic` bei `schema migrate` (SPEC-257 Nr. 2); Abweichung lässt den Paritätsvergleich bzw. `make schema-check` fehlschlagen |
 | SCHEMA-E2E-003 | Kompatible Erweiterung (neues nullbares Attribut): Skripte (Stufe 2), Lauf der Schema-App mit dem Runner, Start; Wiederholung des Laufs | v1 bleibt referenzierbar (`RETIRED`), Bestand lesbar, v2 aktiv; der Verlauf des Runners nennt genau das neue Skript als erfolgreich, die Strukturprüfung ohne Unterschied; Wiederholung wendet kein Skript an und ändert nichts |
 | SCHEMA-E2E-004 | Inkompatible Änderung (nullbar zu Pflicht, Bestand ohne Wert) ohne Strategie; dann mit `DEFAULT` | Ohne Strategie endet der Lauf der Schema-App mit `SCHEMA_INCOMPATIBLE` mit Anzahl und Typen und veröffentlicht nichts, der Start mit den geänderten Typen wird mit `SCHEMA_VERSION_MISMATCH` abgewiesen, Bestand unverändert; mit Strategie läuft `SchemaMigrationRun` mit Fortschritt, danach verletzt kein Objekt das Pflichtattribut |
 | SCHEMA-E2E-005 | Rückfall: Start des Frameworks mit den Typen von v1 gegen den aktiven Snapshot v2; zusätzlich mit eigener Persistenz | Start abgewiesen: `SCHEMA_VERSION_MISMATCH` (Versionszeichen v2, abgeleitet v1), mit eigener Persistenz ebenso (abgeleitete `version` v1, aktive v2); v2 unverändert, nichts erneut veröffentlicht |
 | SCHEMA-E2E-006 | Eindeutigkeit: Duplikat; Löschen und erneutes Anlegen; zwei konkurrierende Mutationen mit demselben Wert; pseudonymisiertes Attribut (`DETERMINISTIC`, `TOKENIZED`) und nach einem Schlüsselwechsel | Duplikat und die unterlegene konkurrierende Mutation `UNIQUENESS_VIOLATED` ohne Wert; nach dem Löschen gelingt das Anlegen; bei `DETERMINISTIC` nach dem Schlüsselwechsel erkennen die UnitOfWork und der Index der Formtabelle (SPEC-256 Nr. 10) die Doppelung, auch bei zwei konkurrierenden Mutationen im Moment des Wechsels (PSEUDO-E2E-015) |
 | SCHEMA-E2E-007 | Wertebereich 1 bis 100 mit 1, 100, 0, 101; nullbares Attribut ohne Wert; Referenz-Kardinalität an der Grenze | Grenzwerte gelingen; 0 und 101 `SCHEMA_VALIDATION_FAILED` mit Attributpfad; keine Instanz |
-| SCHEMA-E2E-008 | Ungültige Deklarationen: nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, `@Pseudonymized` an einer Zahl und an einem `@Calculated`-Attribut, `@Range` an einem Text, `BigDecimal` ohne `@Decimal`, ein `ENUM`-Attribut, dessen `typeId` und `attributeId` zusammen 51 Byte lang sind (Gegenprobe: 50 Byte gelingen, SPEC-253 Nr. 2) | Je Fall `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert, kein Snapshot, Start abgewiesen |
+| SCHEMA-E2E-008 | Ungültige Deklarationen: nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, `@Pseudonymized` an einer Zahl und an einem `@Calculated`-Attribut, `@Range` an einem Text, `BigDecimal` ohne `@Decimal`, ein `ENUM` mit einer Konstante außerhalb `[A-Za-z][A-Za-z0-9_]*` (ein Name in Backticks mit Apostroph; Gegenprobe: `attributeId` mit 40 Zeichen ergibt `ck_a_<attributeId>` mit 45 Byte ungekürzt, SPEC-253 Nr. 2, SPEC-262) | Je Fall `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert, kein Snapshot, Start abgewiesen |
 | SCHEMA-E2E-009 | Logik im Typmodul (Methode mit Rumpf, Abhängigkeit auf ein Adaptermodul) und Typen zur Laufzeit (eine Route `POST /v1/schemas/{type}/publish` und jede Operation zum Schreiben von Typen) | `architecture-check` meldet `ARCH-NEG-12`; die Route existiert nicht (`OPERATION_UNKNOWN`, 404 des REST-Adapters); der Snapshot bleibt unverändert; `GET /v1/types` verlangt `schema.read` (Deny-by-default) |
 | SCHEMA-E2E-010 | Persistenz: Migration aus der leeren Datenbank; Start mit abweichendem und mit fehlendem Versionszeichen; destruktive Änderung ohne und mit `SCHEMA_ALLOW_DESTRUCTIVE`; Rücknahme als Vorwärtskorrektur (SPEC-257 Nr. 7); Abweichung außerhalb des Verfahrens | Strukturprüfung ohne Unterschied; `SCHEMA_VERSION_MISMATCH` ohne DDL der Betriebsrolle; ohne Freigabe `SCHEMA_MIGRATION_BLOCKED` und Daten unverändert; die Rücknahme stellt Struktur und Versionszeichen der Vorversion her, der Verlauf des Runners ist um ein Skript länger; eine Abweichung (Tabelle, Spalte oder Index außerhalb des Verfahrens) ist `FAIL` bei der Strukturprüfung und bei der Migration, nicht überschrieben |
 | SCHEMA-E2E-011 | Pseudonymisiertes Attribut: Schema und Datenbank-Abzug nach Anlegen von Objekten mit Canary; Pseudonymisierung eines bestehenden Attributs über `approve` eines zweiten Principals und Lauf der Schema-App | Die Spalte trägt nur die Form, der Canary steht nirgends, genau ein Index liegt auf der Spalte, auch ohne `@Indexed` am Attribut (SPEC-256 Nr. 4), und kein weiterer Index (etwa für Teiltext, Muster oder Sortierung) nennt die Spalte; bei `DETERMINISTIC` trägt die Formtabelle (SPEC-256 Nr. 10) nur Formen, mit genau einem Index auf `form`; Lauf der Schema-App ohne Freigabe oder mit Freigabe durch den Starter `SCHEMA_CHANGE_NOT_APPROVED`, nichts veröffentlicht; mit Freigabe läuft `MIGRATE_TO_PSEUDONYM` (PSEUDO-E2E-010) |
-| SCHEMA-E2E-012 | Ein Skript im Image bzw. das Manifest nach der Erzeugung verändern; Artefakt des Runners, eine transitive Abhängigkeit des Runners, Treiber, Basis-Image und Generator-Image mit abweichendem SHA-256 bzw. Digest, und ein transitives Artefakt ohne Eintrag in der Verifikationsdatei; eigene Persistenz | Abweichender SHA-256 eines Skripts oder Artefakts bzw. Digest: Exit 2 vor der Verwendung und vor jedem Datenbankzugriff, keine Migration; abweichende Skripte im Repository lassen `make schema-check` fehlschlagen; die eigene Persistenz besteht die Port-Contract-Fixtures, Schemadatei und Skripte liegen als Artefakt vor |
+| SCHEMA-E2E-012 | Ein Skript im Image bzw. das Manifest nach der Erzeugung verändern; eine Datei eines Stands im Image verändern und eine entfernen; Artefakt des Runners, eine transitive Abhängigkeit des Runners, Treiber, Basis-Image und Generator-Image mit abweichendem SHA-256 bzw. Digest, und ein transitives Artefakt ohne Eintrag in der Verifikationsdatei; eigene Persistenz | Abweichender SHA-256 eines Skripts, einer Datei eines Stands (gegen den `persistenceSchemaDigest` ihres Skripts) oder eines Artefakts bzw. Digest und eine fehlende Datei eines Stands: Exit 2 vor der Verwendung und vor jedem Datenbankzugriff, keine Migration; abweichende Skripte im Repository lassen `make schema-check` fehlschlagen; die eigene Persistenz besteht die Port-Contract-Fixtures, Schemadatei und Skripte liegen als Artefakt vor |
 | SCHEMA-E2E-013 | Veröffentlichung ohne Neustart: laufende Anwendung im Stand v1; neues Release mit einem neuen optionalen Feld; Schema-App ausführen; Feld über `properties` und die REST-Verträge setzen und lesen; Digest der Schema-App mit dem der Prüfung beim Start vergleichen | Die Schema-App veröffentlicht v2 (Versionszeichen, Snapshots, `SCHEMA_PUBLISH`, `SchemaPublished.v1`); das Framework lädt in der Anwendung ohne Neustart nach, auch ohne das Ereignis binnen `SCHEMA_RELOAD_INTERVAL`; `version` und `persistenceSchemaDigest` aus der Schema-App sind byte-gleich denen aus der Prüfung beim Start; das Feld ist nutzbar, und das Framework hat in der Anwendung kein DDL ausgeführt (Anweisungsprotokoll der Testdatenbank) |
 | SCHEMA-E2E-014 | Eine Auswertung läuft auf v1 (blockierter Test-Worker), während v2 veröffentlicht und nachgeladen wird; danach eine neue Auswertung | Die erste Auswertung bleibt auf v1 und schließt gegen v1 ab; die danach begonnene nutzt v2; kein Teilzustand |
 | SCHEMA-E2E-015 | Nachladen: in der Datenhaltung ein inkompatibler Snapshot ohne Strategie, ein Snapshot mit verändertem Inhalt, eine Lücke in der `ordinal` und ein Snapshot mit nicht lesbarem Datentyp; danach ein gültiger Snapshot | Je Fall `SCHEMA_RELOAD_FAILED` mit `reasonCode`, der bisherige Snapshot bleibt aktiv, kein Teilzustand, Befund in `SchemaReloadStatus` und Metrik `blf.schema.reload`; der gültige Snapshot wird im nächsten Intervall übernommen |
 | SCHEMA-E2E-016 | Reihenfolge: Start mit dem neuen Release ohne Lauf der Schema-App, danach mit Lauf; Neustart einer Instanz des alten Release nach der Veröffentlichung (in der Embedded Runtime als Startreihenfolge, im Betriebsadapter als Kubernetes-Deployment-Smoke, SPEC-088) | Ohne Lauf verweigert das Framework den Start (`SCHEMA_VERSION_MISMATCH`), veröffentlicht und ändert nichts, die Instanz des alten Release läuft unberührt weiter; mit Lauf startet das Framework und nutzt die neuen Felder; die neu gestartete alte Instanz startet nicht (`SCHEMA_VERSION_MISMATCH`), die übrigen laufen weiter |
-| SCHEMA-E2E-017 | Wiederholung desselben Release; ein Lauf mit zwei ausstehenden Skripten, dessen zweites Skript bei der Ausführung scheitert (Fehlerinjektion), und seine Wiederholung; zwei Läufe gleichzeitig | Die Wiederholung ändert nichts (keine neue `ordinal`, kein Ereignis, kein `SCHEMA_PUBLISH`); der fehlgeschlagene Lauf lässt Versionszeichen und Snapshots unverändert (`SCHEMA_MIGRATION_BLOCKED`), das fehlgeschlagene Skript ist zurückgerollt, das erste bleibt angewendet, der Befund nennt den Stand des Verlaufs des Runners; die Wiederholung nach Behebung der Ursache besteht die Prüfung des Verlaufs und die Strukturprüfung gegen den Stand des ersten Skripts (SPEC-257 Nr. 4 (c), (d)), wendet nur das zweite an und stellt den Stand her; der zweite parallele Lauf endet mit Exit 2 |
-| SCHEMA-E2E-018 | Berechtigung: Lauf ohne `schema.publish` mit zugleich inkompatiblen Typen; destruktiver Lauf ohne Freigabe, mit Freigabe durch den Starter, mit einer abgelaufenen, einer verbrauchten, einer an ein anderes Manifest und einer an die andere Phase gebundenen Freigabe und mit Freigabe durch einen zweiten Principal; Anweisungsprotokoll der Testdatenbank für den Prozess der Anwendung | `ACCESS_DENIED` vor der Klassifikation, ohne Anzahl und Typen, bzw. `SCHEMA_MIGRATION_BLOCKED`; die Datenbank ist unverändert im Sinn von SPEC-269 Nr. 3 (das Audit-Ereignis `SCHEMA_PUBLISH` mit `REJECTED` ist die einzige neue Zeile); mit Freigabe des zweiten Principals gelingt der Lauf, und die Freigabe ist danach verbraucht; die Freigabe für die andere Phase deckt den Lauf nicht; das Protokoll zeigt aus dem Prozess der Anwendung kein DDL und keinen Schreibzugriff auf Snapshots und Versionszeichen; die Anwendung bietet keine Route zum Veröffentlichen (404 des REST-Adapters) |
-| SCHEMA-E2E-019 | Expand und Contract: neues Pflichtattribut mit `DEFAULT`; Phase `expand`, der `SchemaMigrationRun` läuft, Phase `contract` vor und nach `COMPLETED`; eine Instanz des alten Release während des Laufs | `expand` veröffentlicht den neuen Snapshot, die Datenbank trägt das Attribut ohne `required`, alte und neue Objekte sind lesbar, die alte Instanz bleibt in Betrieb; `contract` vor `COMPLETED` `SCHEMA_MIGRATION_BLOCKED`; danach wird verengt, und kein Objekt verletzt das Pflichtattribut |
+| SCHEMA-E2E-017 | Wiederholung desselben Release; ein Lauf mit zwei ausstehenden Skripten, dessen zweites Skript bei der Ausführung scheitert (Fehlerinjektion), und seine Wiederholung; zwei Läufe gleichzeitig | Die Wiederholung ändert nichts (keine neue `ordinal`, kein Ereignis, kein `SCHEMA_PUBLISH`); der fehlgeschlagene Lauf lässt Versionszeichen und Snapshots unverändert (`SCHEMA_MIGRATION_BLOCKED`), das fehlgeschlagene Skript ist zurückgerollt, das erste bleibt angewendet, der Befund nennt den Stand des Verlaufs des Runners; die Wiederholung nach Behebung der Ursache besteht die Prüfung des Verlaufs und die Strukturprüfung gegen die Datei des Stands des ersten Skripts im Image (SPEC-257 Nr. 4 (c), (d)), wendet nur das zweite an und stellt den Stand her; der zweite parallele Lauf endet mit Exit 2 |
+| SCHEMA-E2E-018 | Berechtigung: Lauf ohne `schema.publish` mit zugleich inkompatiblen Typen; destruktiver Lauf ohne Freigabe, mit Freigabe durch den Starter, mit einer abgelaufenen, einer verbrauchten, einer an ein anderes Manifest und einer an die andere Phase gebundenen Freigabe und mit Freigabe durch einen zweiten Principal; Anweisungsprotokoll der Testdatenbank für den Prozess der Anwendung | `ACCESS_DENIED` vor der Klassifikation, ohne Anzahl und Typen, bzw. `SCHEMA_MIGRATION_BLOCKED`; die Datenbank ist unverändert im Sinn von SPEC-269 Nr. 3 (ohne TLS-Abweichung ist das Audit-Ereignis `SCHEMA_PUBLISH` mit `REJECTED` die einzige neue Zeile); mit Freigabe des zweiten Principals gelingt der Lauf, und die Freigabe ist danach verbraucht; die Freigabe für die andere Phase deckt den Lauf nicht; das Protokoll zeigt aus dem Prozess der Anwendung kein DDL und keinen Schreibzugriff auf Snapshots und Versionszeichen; die Anwendung bietet keine Route zum Veröffentlichen (404 des REST-Adapters) |
+| SCHEMA-E2E-019 | Expand und Contract: neues Pflichtattribut mit `DEFAULT`; Phase `expand`, der `SchemaMigrationRun` läuft, Phase `contract` vor und nach `COMPLETED`; eine Instanz des alten Release während des Laufs | Stufe 2 erzeugt je Phase ein Skript, das seine Phase trägt (SPEC-278 Anm. 4); `expand` veröffentlicht den neuen Snapshot, die Datenbank trägt das Attribut ohne `required`, alte und neue Objekte sind lesbar, die alte Instanz bleibt in Betrieb; `contract` vor `COMPLETED` `SCHEMA_MIGRATION_BLOCKED`; danach wird verengt, und kein Objekt verletzt das Pflichtattribut |
 | SCHEMA-E2E-020 | Typerweiterung: den Typ `identity` um ein nullbares Feld `x_...` erweitern (mit `@Unique` und mit `@Pseudonymized`), Schema-App, Altobjekte lesen, Feld setzen, Zugriff über Erweiterungsklasse und Framework-Klasse | Ein Snapshot und eine Tabelle `obj_identity` mit der Spalte `a_x_...`; der Digest umfasst die Erweiterung und ist in der Schema-App und in der Prüfung beim Start gleich; Altobjekte sind lesbar mit ungesetztem Feld; beide Sichten zeigen dasselbe Objekt, und eine Änderung über die Framework-Klasse lässt das Erweiterungsfeld unverändert; Eindeutigkeit wirkt, und der Canary des pseudonymisierten Feldes fehlt in der Spalte; das Feld ist ohne Neustart nutzbar |
 | SCHEMA-E2E-021 | Ungültige Erweiterungen: Überschreiben eines Attributs des Frameworks, ein Name ohne `x_`, dieselbe `attributeId` in zwei Erweiterungen, Erweiterung eines Typs ohne `@Extensible` und eines unbekannten Typs, Erweiterung eines Typs der Anwendung, Pflichtattribut ohne Strategie; Entfernen einer Erweiterung; Release des Frameworks, das den Typ nicht mehr freigibt | Je Fall `TYPE_REGISTRATION_INVALID` mit Feldpfad ohne Wert, kein Snapshot, `schema-check` und Start schlagen fehl; das Entfernen ohne Strategie ist im Lauf der Schema-App `SCHEMA_INCOMPATIBLE`, mit Strategie (`DROP`, `confirmDestructive`) läuft es |
 | SCHEMA-E2E-022 | Lesen der Typmodule: fehlende Annotation, nicht unterstützter Typ, ein Typmodul mit `init`-Block bzw. Methode (Build), eine Klasse außerhalb des festgelegten Classpath | `TYPE_REGISTRATION_INVALID` mit Feldpfad; `architecture-check` meldet `ARCH-NEG-12`; nur Klassen des Classpath werden geladen, nie aus Datei oder Netz, und das Laden führt keinen Code der Typmodule aus (Zähler der Nebenwirkungen 0) |
 | SCHEMA-E2E-023 | Prüfsummenabweichung: ein bereits angewendetes Skript im Image ändern; Prüfsumme oder Version im Verlauf des Runners ändern; `appliedScripts` des Versionszeichens ändern; im Manifest fehlt ein Skript oder eines kommt hinzu | Abbruch vor jeder Änderung: SHA-256-Abweichung Exit 2, Abweichung bei `validate` des Runners bzw. des Verlaufs vom Versionszeichen `SCHEMA_MIGRATION_BLOCKED`; Datenbank, Versionszeichen und Snapshots unverändert, kein `SCHEMA_PUBLISH` mit Wirkung |
-| SCHEMA-E2E-024 | Rücknahme-Release: Release mit einem neuen Feld, danach ein Release mit den Typmodulen des vorigen Stands, einmal mit `SCHEMA_ALLOW_ROLLBACK` `false` und einmal mit `true`; `rollback` der Schema-App, während eine Instanz des neueren Release läuft; Anwendung auf das vorige Release zurücksetzen; `rollback` ohne `rollbackTo` im Manifest; destruktive Differenz ohne und mit Freigabe; Rücknahme gegen ein außerhalb des Verfahrens verändertes Schema; Rücknahme eines Release, das nur Snapshots ändert (ein weiterer `@Range`, Schemadatei gleich); ein Vorwärts-Release mit neuen Snapshots, dessen Schemadatei der eines früheren Stands gleicht | Mit `false` endet Stufe 2 mit `SCHEMA_INCOMPATIBLE` ohne Skript; mit `true` erzeugt Stufe 2 die Differenz und trägt `rollbackTo` ein; nach dem Lauf entspricht die Struktur dem vorigen Stand, das Versionszeichen trägt dessen Digest, die Snapshots des vorigen Stands sind erneut mit neuer `ordinal` und `reason` `ROLLBACK` im `SnapshotLifecycle` veröffentlicht (`SCHEMA_PUBLISH`, `reasonCode` `ROLLBACK`), die laufende Instanz lädt den Rücknahme-Stand nach (SPEC-270 Nr. 3 (d)), und das Framework startet mit dem vorigen Release; ohne `rollbackTo` `SCHEMA_INCOMPATIBLE`; die destruktive Differenz ohne Freigabe `SCHEMA_MIGRATION_BLOCKED`, Daten unverändert; die Rücknahme gegen das veränderte Schema wird wie die Abweichung in SCHEMA-E2E-010 abgewiesen, das Schema bleibt unverändert; das Release, das nur Snapshots ändert, ist mit `true` eine Rücknahme ohne Skript (`rollbackTo` mit `snapshotVersions`) und veröffentlicht den vorigen Stand, mit `false` `SCHEMA_INCOMPATIBLE`; das Vorwärts-Release ist keine Rücknahme und gelingt mit `false` |
+| SCHEMA-E2E-024 | Rücknahme-Release: Release mit einem neuen Feld, danach ein Release mit den Typmodulen des vorigen Stands, einmal mit `SCHEMA_ALLOW_ROLLBACK` `false` und einmal mit `true`; `rollback` der Schema-App, während eine Instanz des neueren Release läuft; Anwendung auf das vorige Release zurücksetzen; `rollback` ohne `rollbackTo` im Manifest; destruktive Differenz ohne und mit Freigabe; Rücknahme gegen ein außerhalb des Verfahrens verändertes Schema; Rücknahme eines Release, das nur Snapshots ändert (ein weiterer `@Range`, Schemadatei gleich); ein Vorwärts-Release mit neuen Snapshots, dessen Schemadatei der eines früheren Stands gleicht; danach ein Release, das einen zurückgenommenen Stand wieder einführt; `rollback`, während vor dem Skript der Rücknahme ein weiteres Skript aussteht | Mit `false` endet Stufe 2 mit `SCHEMA_INCOMPATIBLE` ohne Skript; mit `true` erzeugt Stufe 2 die Differenz und trägt `rollbackTo` ein; nach dem Lauf entspricht die Struktur dem vorigen Stand, das Versionszeichen trägt dessen Digest, die Snapshots des vorigen Stands sind erneut mit neuer `ordinal` und `reason` `ROLLBACK` im `SnapshotLifecycle` veröffentlicht (`SCHEMA_PUBLISH`, `reasonCode` `ROLLBACK`), die laufende Instanz lädt den Rücknahme-Stand nach (SPEC-270 Nr. 3 (d)) und nutzt ihn (ein danach angelegtes Objekt wird gegen ihn validiert und trägt seine `schemaVersion`), und das Framework startet mit dem vorigen Release; ohne `rollbackTo` `SCHEMA_INCOMPATIBLE`; die destruktive Differenz ohne Freigabe `SCHEMA_MIGRATION_BLOCKED`, Daten unverändert; die Rücknahme gegen das veränderte Schema wird wie die Abweichung in SCHEMA-E2E-010 abgewiesen, das Schema bleibt unverändert; das Release, das nur Snapshots ändert, ist mit `true` eine Rücknahme ohne Skript (`rollbackTo` mit `snapshotVersions` und dem `n` des maßgeblichen Skripts, SPEC-278 Anm. 4) und veröffentlicht den vorigen Stand, mit `false` `SCHEMA_INCOMPATIBLE`; das Vorwärts-Release ist keine Rücknahme, gelingt mit `false`, und sein Manifest führt kein `rollbackTo`; das Release, das den zurückgenommenen Stand wieder einführt, ist eine Rücknahme (mit `false` `SCHEMA_INCOMPATIBLE`, mit `true` `reason` `ROLLBACK`, SPEC-255 Nr. 7); `rollback` mit dem weiteren ausstehenden Skript endet vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` und nennt es (SPEC-257 Nr. 7 c)) |
 | SCHEMA-E2E-025 | Austausch des Runners: derselbe Release (Skripte und Manifest) und dieselben Schritte (leere Datenbank, Folgeversion, Wiederholung, ein Skript scheitert, ein angewendetes Skript weicht ab) einmal mit dem Runner der Bestückung (SPEC-282) und einmal mit dem Test-Runner (SPEC-281 Nr. 4) | Anm. 1 |
 | SCHEMA-E2E-026 | Plan (`make schema-plan`, SPEC-269 Nr. 2): gegen eine Datenbank in v1 mit ausstehendem Skript für v2, gegen eine destruktive Differenz, gegen eine Rücknahme mit `rollbackTo`; Plan ohne `schema.publish` | Die Datenbank bleibt unverändert (Strukturprüfung, Verlauf des Runners und Versionszeichen gleich); `SchemaMigrationPlan` nennt je ausstehendem Skript `n`, `operationsTotal`, `destructiveCount` und `planFullyRollbackable` aus dem Manifest (SPEC-278), bei der destruktiven Differenz `destructiveCount` größer 0, trägt `snapshotVersions` und ist mit seinem SHA-256 archiviert; ohne Berechtigung `ACCESS_DENIED` und `SCHEMA_PUBLISH` mit `REJECTED` (SPEC-269 Nr. 5) |
 | SCHEMA-E2E-027 | Pflichtangaben einer Instanz: ein Pflichtattribut ohne Wert; eine Referenz mit einer Zahl von Zielen eins über der höchsten Kardinalität | Je Fall `SCHEMA_VALIDATION_FAILED` mit Attributpfad ohne Wert (SPEC-010, [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung)); keine Instanz, kein Outbox-Ereignis |
-| SCHEMA-E2E-028 | `ENUM`, Wert hinzugefügt, gegen echtes PostgreSQL: Attribut mit `ACTIVE`, `DISABLED`; Release mit zusätzlichem `LOCKED`; Objekt mit `LOCKED` anlegen; Release mit vertauschter Reihenfolge der Werte; danach Rücknahme auf den Stand ohne `LOCKED` mit `SCHEMA_ALLOW_ROLLBACK` `true`, einmal ohne und einmal mit einem Objekt mit `LOCKED`; ein Schreiber an der UnitOfWork vorbei setzt einen Wert außerhalb der Liste | Ein Skript mit `destructiveCount` 0, ohne Freigabe: Es löst den alten CHECK (`<tabelle>_<spalte>_check`) und legt den neuen an; danach trägt die Spalte genau einen CHECK mit der neuen Liste (Strukturprüfung aus dem Katalog), und das Objekt mit `LOCKED` wird angelegt; die vertauschte Reihenfolge erzeugt kein Skript, aber eine neue `version` des Snapshots; die Rücknahme ohne Bestand stellt den CHECK mit der alten Liste her, mit Bestand endet sie mit `SCHEMA_MIGRATION_BLOCKED`, das Skript ist zurückgerollt, Versionszeichen und Snapshots unverändert; den Wert außerhalb der Liste weist die Datenbank ab |
-| SCHEMA-E2E-029 | `ENUM`, Wert entfernt mit Bestand, gegen echtes PostgreSQL: Attribut mit `ACTIVE`, `DISABLED`, `LOCKED`, Objekte mit `LOCKED`; Release ohne `LOCKED` ohne Strategie; dann mit `REPLACE_VALUE(state, LOCKED, DISABLED)`: Phase `expand`, der `SchemaMigrationRun` läuft, Phase `contract` vor und nach `COMPLETED`; danach Rücknahme auf den Stand mit `LOCKED` | Ohne Strategie `SCHEMA_INCOMPATIBLE`, nichts veröffentlicht; mit Strategie trägt die Spalte nach `expand` den CHECK mit der Vereinigung beider Listen, neue Objekte mit `LOCKED` weist die UnitOfWork ab, der Lauf setzt jedes `LOCKED` auf `DISABLED`; `contract` vor `COMPLETED` `SCHEMA_MIGRATION_BLOCKED`, danach trägt die Spalte genau einen CHECK ohne `LOCKED`, und kein Objekt trägt `LOCKED`; keine der Änderungen ist destruktiv (`destructiveCount` 0); die Rücknahme stellt den CHECK mit `LOCKED` her, ohne Migrationsstrategie |
+| SCHEMA-E2E-028 | `ENUM`, Wert hinzugefügt, gegen echtes PostgreSQL: Attribut `state` mit `ACTIVE`, `DISABLED`; Release mit zusätzlichem `LOCKED`; Objekt mit `LOCKED` anlegen; Release mit vertauschter Reihenfolge der Werte; danach Rücknahme auf den Stand ohne `LOCKED` mit `SCHEMA_ALLOW_ROLLBACK` `true`, einmal ohne und einmal mit einem Objekt mit `LOCKED`; ein Schreiber an der UnitOfWork vorbei setzt einen Wert außerhalb der Liste | Ein Skript mit `destructiveCount` 0, ohne Freigabe: Es löst den CHECK `ck_a_state` (`DROP CONSTRAINT`) und legt ihn unter demselben Namen mit der neuen Liste an; danach trägt die Spalte genau den CHECK `ck_a_state` mit der neuen Wertemenge (Strukturprüfung aus dem Katalog), und das Objekt mit `LOCKED` wird angelegt; die vertauschte Reihenfolge lässt `schema.yaml` und `persistenceSchemaDigest` unverändert und erzeugt kein Skript, ergibt aber eine neue `version` des Snapshots, die der Lauf der Schema-App veröffentlicht und mit der das Framework startet; die Rücknahme ohne Bestand stellt den CHECK mit der alten Liste her, mit Bestand endet sie mit `SCHEMA_MIGRATION_BLOCKED`, das Skript ist zurückgerollt, und Versionszeichen, Snapshots, Bestand und CHECK sind unverändert (Datenbank unverändert im Sinn von SPEC-269 Nr. 3); den Wert außerhalb der Liste weist die Datenbank ab |
+| SCHEMA-E2E-029 | `ENUM`, Wert entfernt mit Bestand, gegen echtes PostgreSQL, im selben Fixture nach SCHEMA-E2E-019: Attribut `state` mit `ACTIVE`, `DISABLED`, `LOCKED`, Objekte mit `LOCKED`; Release ohne `LOCKED` ohne Strategie; dann mit `REPLACE_VALUE(state, LOCKED, DISABLED)`: Phase `expand`, der `SchemaMigrationRun` läuft, Phase `contract` vor und nach `COMPLETED`; danach Rücknahme auf den Stand mit `LOCKED` | Ohne Strategie `SCHEMA_INCOMPATIBLE`, nichts veröffentlicht; mit Strategie gleicht die Datei von `expand` (Vereinigung beider Listen, sortiert) der des vorigen Stands, `expand` erzeugt kein Skript, und der Lauf mit `--phase expand` besteht die Prüfung des Digests gegen das letzte Skript des vorigen Release (SPEC-257 Nr. 2, SPEC-269 Nr. 3 (c)), wendet kein Skript an, veröffentlicht den Snapshot und legt den Lauf an; die Spalte trägt weiter den CHECK mit `LOCKED`, neue Objekte mit `LOCKED` weist die UnitOfWork ab, der Lauf setzt jedes `LOCKED` auf `DISABLED`; `contract` vor `COMPLETED` `SCHEMA_MIGRATION_BLOCKED`, danach wendet er das Skript der Phase `contract` an, die Spalte trägt genau den CHECK `ck_a_state` ohne `LOCKED`, und kein Objekt trägt `LOCKED`; keine der Änderungen ist destruktiv (`destructiveCount` 0); die Rücknahme stellt den CHECK mit `LOCKED` her, ohne Migrationsstrategie |
 
 Anm. 1: In beiden Läufen: die Skripte sind unverändert und in der Reihenfolge ihrer Nummern angewendet (das
 Anweisungsprotokoll der Testdatenbank gleicht dem Inhalt der Skripte), die Strukturprüfung zeigt keinen Unterschied, das
@@ -5840,7 +5960,8 @@ Container (SPEC-257 Nr. 1).
 1. **Aufbau:** Die Schema-App ist ein eigenständiges Programm (Kommandozeile, ein Prozess je Lauf), zusammengesetzt aus
    dem Framework-Teil `blf-schema-app` (SPEC-107) mit dem Port `SchemaMigrationRunner` (SPEC-281), den Typmodulen der
    Anwendung und der IAM-Module als Abhängigkeit im Classpath (SPEC-253 Nr. 1 und Nr. 7), einem Runner mit dem Treiber
-   des Persistenzprodukts (SPEC-272 Nr. 1) und den Skripten mit dem Manifest des Release (SPEC-278). Sie enthält kein
+   des Persistenzprodukts (SPEC-272 Nr. 1) und den Skripten mit den Dateien der Stände und dem Manifest des Release
+   (SPEC-278). Sie enthält kein
    d-migrate, keine Geschäftslogik, keinen Driving Adapter, keinen Worker und keine Regel-Engine; sie liest die
    Grundschema-Ressourcen der Module (SPEC-256 Nr. 1), ohne eine Klasse dieser Module zu laden (`ARCH-NEG-13`,
    SPEC-082). Sie ist nie Teil der Anwendung und läuft nie im Prozess der Anwendung.
@@ -5850,20 +5971,22 @@ Container (SPEC-257 Nr. 1).
      fehlenden Freigabe in (h) nicht ab und nennt die ausstehenden Skripte mit Umfang, Risiko und Umkehrbarkeit aus dem
      Manifest.
    - b) Seine Ausgabe ist der Bericht `SchemaMigrationPlan` mit den Feldern `runId`, `snapshotVersions`,
-     `persistenceSchemaDigest`, `previousSchemaDigest?`, `scriptsManifestSha256`, `pendingScripts`, `requiredApprovals`
-     und `rollbackTo?`. `pendingScripts` führt je ausstehendem Skript `n`, `phase`, `operationsTotal`,
-     `destructiveCount`, `planFullyRollbackable` (die Anweisungen laufen transaktional, SPEC-278 Anm. 4) und
-     `reversible` (`true`, wenn `destructiveCount` 0 ist und ein Rücknahme-Skript vorliegt) aus dem Manifest (SPEC-278);
-     `requiredApprovals` nennt die Arten der Freigabe, die der Lauf braucht (Nr. 8).
+        `persistenceSchemaDigest`, `previousSchemaDigest?`, `scriptsManifestSha256`, `pendingScripts`,
+        `requiredApprovals`, `rollbackTo?` und `tlsDeviations` (SPEC-267 Nr. 11 i), SPEC-257 Nr. 6). `pendingScripts`
+        führt je ausstehendem Skript `n`, `phase`, `operationsTotal`, `destructiveCount`, `planFullyRollbackable` (die
+        Anweisungen laufen transaktional, SPEC-278 Anm. 4) und `reversible` (`true`, wenn `destructiveCount` 0 ist und
+        ein Rücknahme-Skript vorliegt) aus dem Manifest (SPEC-278); `requiredApprovals` nennt die Arten der Freigabe,
+        die der Lauf braucht (Nr. 8).
    - c) Der Bericht ist an `snapshotVersions` gebunden und wird wie `SchemaMigrationReport` archiviert und mit seinem
-     SHA-256 geführt (SPEC-257 Nr. 6); `plan` ändert die Datenbank nicht.
+     SHA-256 geführt (SPEC-257 Nr. 6); `plan` lässt die Datenbank unverändert im Sinn von Nr. 3.
    - d) `migrate` (`make schema-migrate`) führt den Ablauf nach Nr. 3 aus, `rollback` (`make schema-rollback`, SPEC-257
      Nr. 7, SPEC-271 Nr. 4) denselben Ablauf für eine Rücknahme.
    - e) `approve` (`make schema-approve`) legt eine Freigabe nach Nr. 8 an. Es nimmt die verlangte Art als Parameter
      `--kind` (`DESTRUCTIVE` oder `PSEUDONYMIZATION`) und die Phase als `--phase` (Voreinstellung `expand`, wie bei
      `migrate`, SPEC-271 Nr. 2); ein anderer Wert von `--kind` ist ein Bedienfehler (Exit 2, vor jedem
      Datenbankzugriff). Es führt die Schritte (a) bis (g) und (i) nach Nr. 3 für diese Phase aus, prüft in (e) die
-     Berechtigung der Art nach Nr. 8 a) und ändert außer der Freigabe und ihrem Audit-Ereignis nichts.
+     Berechtigung der Art nach Nr. 8 a) und ändert außer der Freigabe, ihrem Audit-Ereignis und den Audit-Ereignissen
+     einer TLS-Abweichung (SPEC-267 Nr. 11 i)) nichts; sein Bericht ist `SchemaMigrationReport` (SPEC-257 Nr. 6).
    - f) `make schema-scripts` (Stufe 2) und `make schema-app-image` (Stufe 3) sind Targets des Builds und kein Kommando
      der Schema-App.
    - g) `plan`, `migrate`, `rollback` und `approve` brauchen die Verbindung: Zugangsdaten der Rolle mit DDL-Rechten aus
@@ -5874,9 +5997,12 @@ Container (SPEC-257 Nr. 1).
      `TYPE_REGISTRATION_INVALID`),
    - (b) Snapshots ableiten und `version` bilden (SPEC-255 Nr. 1 und Nr. 2),
    - (c) die Schemadatei der Phase ableiten (SPEC-256, SPEC-271 Nr. 2) und prüfen, dass ihr Digest dem
-     `persistenceSchemaDigest` des letzten Skripts der Phase im Manifest gleicht; sonst gehört das Image nicht zu diesen
-     Typmodulen (Exit 2 vor jedem Datenbankzugriff),
-   - (d) den SHA-256 jedes Skripts und des Manifests prüfen (SPEC-257 Nr. 4 (a), Exit 2 vor jedem Datenbankzugriff),
+     `persistenceSchemaDigest` des maßgeblichen Skripts der Phase im Manifest gleicht (SPEC-257 Nr. 2: das letzte bis
+     einschließlich dieser Phase dieses Release, ohne eigenes Skript der Phase das letzte davor); sonst gehört das Image
+     nicht zu diesen Typmodulen (Exit 2 vor jedem Datenbankzugriff),
+   - (d) den SHA-256 jedes Skripts, jeder Datei eines Stands und des Manifests prüfen (SPEC-257 Nr. 4 (a), Exit 2 vor
+     jedem Datenbankzugriff); erst danach baut der Lauf die Verbindung auf und erfasst eine wirksame TLS-Abweichung
+     (SPEC-267 Nr. 11 i)),
    - (e) Access Token und Berechtigung prüfen (Nr. 5), ohne Datenbank,
    - (f) die Sperre nach Nr. 6 nehmen,
    - (g) die Kompatibilität je Typ gegen den aktiven Snapshot klassifizieren (SPEC-255 Nr. 3, Nr. 4 und Nr. 7; ein
@@ -5884,19 +6010,21 @@ Container (SPEC-257 Nr. 1).
      `snapshotVersions` den abgeleiteten gleichen, SPEC-257 Nr. 7) und für eine Strategie die
      betroffenen Objekte je Typ zählen (Nr. 4),
    - (h) die Freigaben prüfen (Nr. 8),
-   - (i) die Prüfungen nach SPEC-257 Nr. 4 (b) bis (d) ausführen,
+   - (i) die Prüfungen nach SPEC-257 Nr. 4 (b) bis (d) ausführen, bei `rollback` zusätzlich SPEC-257 Nr. 7 c),
    - (j) den Runner `migrate` ausführen lassen: alle ausstehenden Skripte unverändert und in der Reihenfolge ihrer
-     Nummern bis zum letzten Skript der Phase (`targetN`, SPEC-281 Nr. 1 und Nr. 2),
-   - (k) die Strukturprüfung wiederholen, jetzt gegen die in (c) abgeleitete Schemadatei der Phase,
+     Nummern bis zum maßgeblichen Skript der Phase nach (c) (`targetN`, SPEC-281 Nr. 1 und Nr. 2); steht keines aus,
+     wendet er nichts an, der Lauf migriert nichts, und (l) gilt unverändert (Idempotenz nach Nr. 6),
+   - (k) die Strukturprüfung wiederholen, jetzt gegen die in (c) abgeleitete Schemadatei der Phase (sie gleicht der
+     Datei des Stands des maßgeblichen Skripts),
    - (l) in einer Transaktion das Versionszeichen schreiben (SPEC-257 Nr. 5), die Snapshots veröffentlichen (SPEC-255
      Nr. 7: der vorige Snapshot nach `RETIRED`, der neue nach `PUBLISHED`), die `SchemaMigrationRun` mit `total` aus
      der Zählung in (g) anlegen (SPEC-255 Nr. 4), die verwendeten Freigaben verbrauchen (Nr. 8), das Audit-Ereignis
      `SCHEMA_PUBLISH` anfügen (SPEC-123) und das Outbox-Ereignis `SchemaPublished.v1` ablegen (SPEC-270 Nr. 1).
    - **Datenbank unverändert:** Die Schritte (a) bis (i) ändern die Datenbank nicht: Struktur, Verlauf des Runners,
      Versionszeichen, Snapshots und ihr Lebenszyklus, Läufe, Freigaben und Objektdaten bleiben gleich. Die Sperre (f)
-     ist keine Änderung, und das Audit-Ereignis einer Ablehnung (Nr. 5, Nr. 8) ist die einzige Zeile, die ein
-     abgewiesener Lauf schreibt. In diesem Sinn heißt „Datenbank unverändert“ in den Festlegungen und Orakeln der
-     Schema-App (SPEC-257, SPEC-258, SEC-28).
+     ist keine Änderung. Ein abgewiesener Lauf schreibt nur das Audit-Ereignis der Ablehnung (Nr. 5, Nr. 8) und die
+     Audit-Ereignisse einer wirksamen TLS-Abweichung (SPEC-267 Nr. 11 i)). In diesem Sinn heißt „Datenbank unverändert“
+     in den Festlegungen und Orakeln der Schema-App (SPEC-257, SPEC-258, SEC-28).
    - Scheitert (j), wendet der Runner kein weiteres Skript an und lässt das fehlgeschlagene nicht teilweise angewendet
      (`RUNNER-04`), früher angewendete Skripte des Laufs bleiben angewendet (SPEC-257 Nr. 4); Versionszeichen und
      Snapshots bleiben unverändert, die Freigaben bleiben unverbraucht, der Befund ist `SCHEMA_MIGRATION_BLOCKED`, und
@@ -6009,21 +6137,21 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
 ### SPEC-271 — Betriebsregel: Reihenfolge, Idempotenz, inkompatible Änderungen und Rücknahme
 1. **Reihenfolge je Release:** Die fünf Stufen nach SPEC-257 Nr. 2. Die Stufen 1 bis 3 laufen im Build (Ableiten,
    Skripte erzeugen, Image bauen); Stufe 4 ist der Lauf der Schema-App mit der neuen Version der Typmodule (Prüfungen,
-   Runner, Versionszeichen, Veröffentlichung der Snapshots, SPEC-269 Nr. 3); Stufe 5 ist der Start des Frameworks in
-   der Anwendung bzw. im Betriebsadapter in der neuen Version, der nichts veröffentlicht und nichts migriert, sondern
-   prüft (SPEC-255 Nr. 7). Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist; die
-   Schema-App migriert selbst, ein weiterer Migrationsschritt liegt nicht dazwischen. Für die Rücknahme gilt diese
-   Vorgabe nicht; ihre Reihenfolge legt Nr. 4 c) fest. Weicht der abgeleitete Digest vom Versionszeichen der
+   Runner, Versionszeichen, Veröffentlichung der Snapshots, SPEC-269 Nr. 3); Stufe 5 ist der Start des Frameworks in der
+   Anwendung bzw. im Betriebsadapter in der neuen Version, der nichts veröffentlicht und nichts migriert, sondern prüft
+   (SPEC-255 Nr. 7). Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist; die Schema-App
+   migriert selbst, ein weiterer Migrationsschritt liegt nicht dazwischen. Für die Rücknahme gilt diese Vorgabe nicht;
+   ihre Reihenfolge legt das Framework nicht fest (Nr. 4 c)). Weicht der abgeleitete Digest vom Versionszeichen der
    Datenhaltung ab, verweigert das Framework den Start (`SCHEMA_VERSION_MISMATCH`, fail-closed, SPEC-257 Nr. 5); ein
    bereits laufender Prozess des alten Release bleibt unberührt, und das Framework lädt in ihm den neuen Snapshot nach
-   (SPEC-270). Die Schema-App ist idempotent und wiederholbar (SPEC-269 Nr. 6); ein fehlgeschlagener Lauf
-   lässt das Versionszeichen unverändert.
+   (SPEC-270). Die Schema-App ist idempotent und wiederholbar (SPEC-269 Nr. 6); ein fehlgeschlagener Lauf lässt das
+   Versionszeichen unverändert.
 2. **Inkompatible Änderungen im Betrieb (Expand und Contract):** Sie sind nur mit einer Migrationsstrategie
    `@MigratesFrom` zulässig (SPEC-255 Nr. 4) und laufen in zwei Schritten: zwei Läufe `migrate` mit der Phase `expand`
    und `contract` (Parameter `--phase`, Voreinstellung `expand`).
-   - a) Stufe 2 erzeugt die Skripte beider Phasen mit aufeinanderfolgenden Nummern; der Lauf mit `--phase expand`
-     migriert bis zum letzten Skript der Phase `expand`, der mit `--phase contract` bis zum letzten der Phase `contract`
-     (`targetN`, SPEC-281 Nr. 1).
+   - a) Stufe 2 erzeugt die Skripte beider Phasen mit aufeinanderfolgenden Nummern, eine Phase ohne Änderung keines;
+     der Lauf mit `--phase expand` bzw. `--phase contract` migriert bis zum maßgeblichen Skript der Phase (SPEC-257
+     Nr. 2; `targetN`, SPEC-281 Nr. 1).
    - b) `expand` erweitert die Struktur (neue Tabellen und Spalten) und verengt nichts: Ein Attribut, das die Strategie
      auffüllt, trägt in der Datenbank kein `required: true`, und entfernte Attribute und Typen bleiben bestehen
      (SPEC-256 Nr. 9); die Schema-App veröffentlicht den neuen Snapshot und legt den `SchemaMigrationRun` an, den der
@@ -6033,7 +6161,7 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
      `SchemaMigrationRun` des betroffenen Typs nicht `COMPLETED` ist; danach verengt er (Pflicht, Entfernen; destruktive
      Operationen nur mit `SCHEMA_ALLOW_DESTRUCTIVE` und Freigabe nach SPEC-269 Nr. 8).
    - e) Das Versionszeichen trägt die Phase (SPEC-257 Nr. 5). Braucht keine Änderung eine Strategie, sind beide Phasen
-     byte-gleich, und ein Lauf genügt.
+     byte-gleich, es entsteht höchstens ein Skript (in `expand`), und ein Lauf genügt.
 3. **Rolling Update:** Die Reihenfolge nach Nr. 1 gilt auch beim gestaffelten Austausch der Instanzen: Instanzen des
    alten und des neuen Release laufen gleichzeitig, sobald der Stand veröffentlicht ist, und beide arbeiten mit dem
    Snapshot, den sie nach SPEC-270 Nr. 4 aktiv haben. Ein Release, das eine nicht mehr lesbare Struktur erwartet, ist
@@ -6058,19 +6186,20 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
 Dieser Abschnitt gilt für jede Bestückung der Schema-App; die Werkzeuge und Werte der Referenzbestückung stehen in
 SPEC-282.
 1. **Form:** Zwei Rollen an zwei Orten (SPEC-257 Nr. 1). (a) Der Skriptgenerator d-migrate (MIT-Lizenz) läuft als
-   Container-Image per Digest im Build und, nur lesend, im Betreiberschritt `make schema-verify` (SPEC-257 Nr. 2 a));
-   er liegt in keinem ausgelieferten Artefakt und läuft nie im Lauf der Schema-App. (b) Der Runner liegt als
-   Bibliothek hinter dem Port `SchemaMigrationRunner` (SPEC-281) im Image der Schema-App, zusammen mit dem JDBC-Treiber
-   des Persistenzprodukts, der einzigen Treiberabhängigkeit des Images. Das Image enthält die Skripte und das Manifest
-   des Release (SPEC-278), kein d-migrate und keinen Treiber für ein anderes Datenbanksystem. Der Runner läuft im
-   Prozess der Schema-App, nicht als Container-Aufruf (kein Docker-in-Docker), liest die Skripte aus dem Dateisystem des
-   Images und bietet keine Operation, die Objekte entfernt oder den Verlauf verändert (SPEC-281 Nr. 1).
+   Container-Image per Digest im Build und, nur lesend, im Betreiberschritt `make schema-verify` (SPEC-257 Nr. 2 a)); er
+   liegt in keinem ausgelieferten Artefakt und läuft nie im Lauf der Schema-App. (b) Der Runner liegt als Bibliothek
+   hinter dem Port `SchemaMigrationRunner` (SPEC-281) im Image der Schema-App, zusammen mit dem JDBC-Treiber des
+   Persistenzprodukts, der einzigen Treiberabhängigkeit des Images. Das Image enthält die Skripte, die Dateien der
+   Stände und das Manifest des Release (SPEC-278), kein d-migrate und keinen Treiber für ein anderes Datenbanksystem.
+   Der Runner läuft im Prozess der Schema-App, nicht als Container-Aufruf (kein Docker-in-Docker), liest die Skripte aus
+   dem Dateisystem des Images und bietet keine Operation, die Objekte entfernt oder den Verlauf verändert (SPEC-281
+   Nr. 1).
 2. **Bau des Images:** `make schema-app-image` baut das Image Docker-only aus den Typmodulen, `blf-schema-app`, den
-   Artefakten des Runners und des Treibers, den Skripten und dem Manifest auf der gepinnten Basis. Der Bezug vergleicht
-   den SHA-256 jedes Artefakts mit dem Wert der Pin-Konfiguration (Nr. 3) und bricht bei Abweichung mit Exit 2 ab, vor
-   der Verwendung und vor jedem Datenbankzugriff; der Bau prüft außerdem, dass die Skripte unter `schema/` dem Manifest
-   entsprechen und der Digest des letzten Skripts dem der Ableitung (Stufe 1) gleicht. Die erwarteten Werte stehen im
-   Repository, nicht nur im Release.
+   Artefakten des Runners und des Treibers, den Skripten, den Dateien der Stände und dem Manifest auf der gepinnten
+   Basis. Der Bezug vergleicht den SHA-256 jedes Artefakts mit dem Wert der Pin-Konfiguration (Nr. 3) und bricht bei
+   Abweichung mit Exit 2 ab, vor der Verwendung und vor jedem Datenbankzugriff; der Bau prüft außerdem, dass die Skripte
+   unter `schema/` dem Manifest entsprechen und je Phase der Digest des maßgeblichen Skripts (SPEC-257 Nr. 2) dem der
+   Ableitung (Stufe 1) gleicht. Die erwarteten Werte stehen im Repository, nicht nur im Release.
 3. **Pinning:** Jedes Artefakt der Werkzeugkette (Artefakte des Runners, Treiber) trägt Version, Dateiname und SHA-256,
    jedes Image (Generator, Basis) einen Digest, in der Pin-Konfiguration im Repository der Anwendung. Die transitiven
    Abhängigkeiten von Runner und Treiber, die in das Image gelangen, stehen mit Version und SHA-256 in der
@@ -6220,3 +6349,4 @@ nicht.
 | 2026-11-22 | SPEC-008, SPEC-025, SPEC-062, SPEC-064, SPEC-065, SPEC-070, SPEC-082, SPEC-085, SPEC-113, SPEC-120, SPEC-123, SPEC-125, SPEC-196, SPEC-201, SPEC-202, SPEC-222, SPEC-241, SPEC-251, SPEC-254 bis SPEC-258, SPEC-262, SPEC-264, SPEC-266, SPEC-269 bis SPEC-272, SPEC-278 bis SPEC-283, SPEC-286, SPEC-289, SPEC-290, SEC-28, E2E-018, E2E-019, [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen), [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart), [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) und [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit): Freigabe eines Laufs der Schema-App als Kommando `approve` mit Datensatz, Bindung an Manifest und Stand der Typen, Gültigkeit `SCHEMA_APPROVAL_TTL` und einmaliger Verwendung, Audit `SCHEMA_APPROVAL`; Ablauf der Schema-App mit den Prüfungen ohne Datenbank zuerst, der Berechtigung vor der Klassifikation, Strukturprüfung nach der Migration gegen die Schemadatei der Phase und „Datenbank unverändert“ mit dem Audit der Ablehnung als einziger Zeile; Rolle der Schema-App als Eigentümerin der Tabellen, Zählung ohne Werte; Rücknahme nur mit `SCHEMA_ALLOW_ROLLBACK`, Nachladen eines Rücknahme-Stands, Reihenfolge der Rücknahme beim Betreiber, Umsetzung mit Helm entfernt; Pinning der transitiven Abhängigkeiten von Runner und Treiber; Anfangsstand mit `schema generate`, Namen der Skripte als eigene Festlegung, Rücknahme-Skript in eigenem Aufruf, Abbildung aller Exit-Codes von d-migrate; Belege zu d-migrate 1.12.0 (Namenslängen, Kopf, Namensräume, `E124`, `E008`, Transaktionen, Signatur, `ojdbc11`), `ENUM` als Text ohne CHECK, Geltungsbereich der Lizenzpolicy; Flyway-Aussagen der Referenzbestückung über die Vertragsfälle belegt, Lückenprüfung im Adapter; Veröffentlichung über Cloudsmith mit Prüfinhalt von `make publication-check`, Consumer-Smoke über die Repository-Adresse und Abgleichszeilen 16 und 30; Hauptrolle und Paketrolle der Module, Randform der Nutzung von Adaptern durch Schema-App und Komposition; Port `DeletionLogArchive`; Simulation über `evaluate`; Zeilenregel nach CommonMark |
 | 2026-11-22 | SPEC-235, SPEC-236, SPEC-237, SPEC-238, SPEC-240, SPEC-241, SPEC-242, SPEC-253, SPEC-254, SPEC-256, SPEC-257, SPEC-258, SPEC-263, SPEC-120, SPEC-280, PSEUDO-E2E-005, PSEUDO-E2E-015, SCHEMA-E2E-006, SCHEMA-E2E-011, [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute): Gleichheitsformen eines stabilen Attributs unter allen lesbaren Schlüsseln, bei jeder Mutation mit Klartext und in den Läufen mit Klartext gespeichert; Gleichheitsauswahl, Vergleich in Regeln und Eindeutigkeit über sie, auch über einen Schlüsselwechsel und bei gleichzeitigen Anlagen; Formtabelle `pfm_` je Attribut mit eindeutigem Index auf der Form; Bestandsobjekte ohne neue Mutation bleiben unter ihrem Schlüssel auffindbar; Lauf `PURGE_KEY_FORMS` nach der Vernichtung eines Schlüssels |
 | 2026-11-23 | [LH-FA-03.a](#lh-fa-03a--recalculation), [LH-FA-07.a](#lh-fa-07a--schema-migration), [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [LH-FA-35.a](#lh-fa-35a--schema-ohne-neustart-der-anwendung-veröffentlichen), SPEC-002, SPEC-004, SPEC-025, SPEC-026, SPEC-027, SPEC-052, SPEC-057, SPEC-062, SPEC-064, SPEC-065, SPEC-067, SPEC-085, SPEC-095, SPEC-105, SPEC-113, SPEC-117, SPEC-119, SPEC-120, SPEC-123, SPEC-129, SPEC-141, SPEC-142, SPEC-148, SPEC-151, SPEC-155, SPEC-156, SPEC-184, SPEC-187, SPEC-202, SPEC-221, SPEC-225, SPEC-234 bis SPEC-236, SPEC-238, SPEC-239, SPEC-241, SPEC-242, SPEC-250, SPEC-251, SPEC-253 bis SPEC-258, SPEC-262, SPEC-266, SPEC-267, SPEC-269 bis SPEC-273, SPEC-276, SPEC-277, SPEC-278 bis SPEC-283, SPEC-286, SPEC-287, SPEC-289, neu SPEC-291 bis SPEC-294, SEC-17, SEC-21, SEC-23, SEC-26, SEC-28, SEC-29, THR-022, THR-030, THR-031, THR-032, E2E-002, LIB-E2E-003, LC-E2E-009, LC-E2E-014, PSEUDO-E2E-004, PSEUDO-E2E-014, PSEUDO-E2E-015, neu PSEUDO-E2E-016, SCIM-E2E-009, SCHEMA-E2E-002, SCHEMA-E2E-008, SCHEMA-E2E-013, SCHEMA-E2E-017, SCHEMA-E2E-018, SCHEMA-E2E-024, neu SCHEMA-E2E-028 und SCHEMA-E2E-029: Neuberechnung über Pfade und Relationsänderungen mit Ursache und `RelationChanged.v1`; überholte Aufträge ohne weiteren schreibenden Aufruf; Rückrufprüfung als begründete Abweichung `TRANSPORT_TLS_REVOCATION_CHECK`, Test-PKI, Startabbruch mit `TRANSPORT_NOT_SECURED` bei gescheiterter Rückrufprüfung zur Datenhaltung und Abschnitte der Betreiberanleitung zu Rückrufprüfung und OIDC-Issuer mit RSA 2048 in `make operator-guide-check`; Port `SecretProvider`; widerrufene und kompromittierte `MAC`-Schlüssel bleiben für Gleichheit und Eindeutigkeit lesbar; Begründung im Audit der TLS-Abweichung; TLS-Abweichungen auch je Verbindung ohne Zielsystem (`transport.tls.connections.<Name>`, Rangfolge Verbindung vor Zielsystem vor global, Geltungsbereich in `policyChange.scope` und `tlsDeviations`); Gleichheitsauswahl nur für pseudonymisierte und indizierte Attribute mit Berechtigungsmatrix (`QUERY_ATTRIBUTE_NOT_INDEXED`); Migrationsauftrag des Wechsels als Empfänger des Klartexts; Pseudonym-Scanner; Zieldatenbank eines beliebigen Fachsystems; `MIGRATION_INCOMPATIBLE` entfernt; `ENUM` als Werteliste in der Spalte (`type: enum` mit CHECK, Länge von `typeId` und `attributeId` höchstens 50 Byte) mit Katalog- und Vergleichsform der Stände, Strukturprüfung des CHECK aus dem Katalog, Vereinigung der Werte in `expand` und Schritt `REPLACE_VALUE`; `schema migrate` ohne `--deterministic` mit `--report-format yaml`; früherer Stand an den Snapshot-Versionen erkannt (`snapshotStands`, `rollbackTo` mit `snapshotVersions`), Grund `ROLLBACK` im `SnapshotLifecycle` für das Nachladen; Wiederholung nach teilweise angewendetem Lauf; Freigabe mit Art und Phase; d-migrate im Betreiberschritt `make schema-verify` mit lesender Rolle (`REFERENCES`) und Restrisiko; keine Rechtezusage an die Anwendung; Flyway nur in der Referenzanwendung; SCIM-Testinstanz scim2-server 0.8.7 mit eigenem Prüfsatz der Harness für Filter und Paginierung; Lizenztext in jedem veröffentlichten Artefakt, einziges Veröffentlichungsziel und Consumer-Smoke nach der Veröffentlichung im Release-Nachweis; Gate `make pin-sync-check`; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen), [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e), [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration), [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith), [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben), [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) |
+| 2026-11-23 | SPEC-266, SPEC-286, SPEC-294, [LH-FA-03.a](#lh-fa-03a--recalculation), [LH-FA-07.a](#lh-fa-07a--schema-migration), SPEC-002, SPEC-025, SPEC-057, SPEC-065, SPEC-067, SPEC-095, SPEC-113, SPEC-119, SPEC-120, SPEC-123, SPEC-125, SPEC-129, SPEC-221, SPEC-222, SPEC-225, SPEC-235, SPEC-238, SPEC-239, SPEC-241, SPEC-242, SPEC-267, SPEC-282, SPEC-292, SPEC-293, SEC-17, SEC-29, THR-031, THR-032, E2E-002, PSEUDO-E2E-009, PSEUDO-E2E-014, SPEC-112, SPEC-253 bis SPEC-258, SPEC-261, SPEC-262, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-289, SCHEMA-E2E-002, SCHEMA-E2E-008, SCHEMA-E2E-012, SCHEMA-E2E-017 bis SCHEMA-E2E-019, SCHEMA-E2E-024, SCHEMA-E2E-028, SCHEMA-E2E-029: `make schema-check` prüft die Dateien und Vergleichsformen der Stände und jeden SHA-256 des Manifests gegen seine Datei; Grenzen des Gates `make line-length-check` (eingerückter Code-Block, Tabulator nach Zitat- oder Listenmarker) und Umfang seiner Selbstprobe; `make pin-sync-check` mit dem Befund `pinsync-ambiguous` und Exit 2 bei einem Eingabefehler; TLS-Abweichungen im Lauf der Schema-App mit Prüfung, Audit-Ereignis `SECURITY_POLICY_RELAXED` und `tlsDeviations` im Bericht; kein globales `OFF` der Rückrufprüfung; derselbe Parameter in Konfiguration und Richtlinienobjekt nur mit gleichem Wert und gleicher Begründung; `TRANSPORT_NOT_SECURED` als Bootstrap-Fehler der Datenhaltung; der Lauf `REKEY_VAULT` als Empfänger des Klartexts; Audit-Ereignis `REIDENTIFICATION` der Läufe auch beim Übergang nach `QUARANTINED`; Prüfpunkte (a) und (d) des SCIM-Konformitätslaufs im Prüfsatz der Harness, Pin der Testinstanz ohne Tag-Commit; vollständige Prüfreihenfolge der Gleichheitsauswahl an einer Stelle, eine Signatur von `findByAttribute`; überholter Auftrag in `RECONCILING` aus jedem Grund; Neuberechnung der Distributed Runtime mit dem Stand der Relationen bei der Verarbeitung; `ordinal` zählt Veröffentlichungen; Rücknahme gegen Bestand; Restrisiko der Rechte der Rolle der Anwendung; Form von `operatorGuide`; Test-Repository der Veröffentlichungsprüfung kein Veröffentlichungsziel; Kennungen der Relationen; d-migrate 1.12.1; `ENUM` als Textspalte mit benanntem CHECK `ck_a_<attributeId>` in `constraints` der Schemadatei, Werte sortiert, Namen der Konstanten `[A-Za-z][A-Za-z0-9_]*`, Grenze von 50 Byte entfällt; Katalogform entfällt, die Datei eines Stands ist seine Schemadatei, liegt im Image und wird über `persistenceSchemaDigest` geprüft, `stateSha256` entfällt; Strukturprüfung der CHECKs als Wertemenge; maßgebliches Skript einer Phase, Phase ohne eigenes Skript, `contract` gegen den Stand nach `expand`, Release ohne Skript; `rollbackTo` nur im Manifest der Rücknahme, mit `n` auch ohne Skript; Rücknahme nur ohne weiteres ausstehendes Skript, Versionszeichen und Snapshots erst nach erfolgreichem Skript; Wiedereinführung eines zurückgenommenen Stands ist eine Rücknahme; `tlsDeviations` in Plan und Bericht der Schema-App, Bericht von `approve` mit `approvalId`, Audit der TLS-Abweichung in einem abgewiesenen Lauf; Rechte über `PUBLIC` der lesenden Rolle; Reihenfolge der Rücknahme legt das Framework nicht fest; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen), [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e), [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration), [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart), [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) |

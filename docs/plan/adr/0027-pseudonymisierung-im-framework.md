@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-23
 
 **Autor:** Architekturentwurf
 
@@ -141,7 +141,9 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
 6. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung braucht sie zwei verschiedene Principals, ist je
    Objekt, befristet und einmalig und wird je Phase auditiert; im Auftrag löst die Provisioning-Komponente die Attribute
    der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels von
-   rückführbar auf stabil ist der dritte Empfänger, getragen von der einen Freigabe des Wechsels und je Lauf auditiert
+   rückführbar auf stabil ist der dritte Empfänger, getragen von der einen Freigabe des Wechsels, der Lauf des Wechsels
+   des Tresorschlüssels (`REKEY_VAULT`) der vierte, getragen von dem über den Port gemeldeten Wechsel des Schlüssels;
+   beide werden je Lauf mit Anzahl auditiert, auch beim Übergang nach `QUARANTINED`
    ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung) Nr. 7).
 7. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
    Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration in einem neuen Release
@@ -267,4 +269,4 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-22 | Proposed | — |
+| 2026-11-23 | Proposed | — |

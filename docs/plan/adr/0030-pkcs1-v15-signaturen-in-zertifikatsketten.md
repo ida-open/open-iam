@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-23
 
 **Autor:** Architekturentwurf
 
@@ -58,7 +58,7 @@ bereitstellt (etwa eine interne CA ohne Verteilpunkt), ist mit der Prüfung nich
 Datenhaltung, startet das Framework nicht. Dasselbe Muster zeigt der Abruf beim Issuer, wenn dessen Endpunkt ein
 RSA-2048-Endzertifikat liefert (etwa Microsoft Entra ID): Beide Verbindungen gehören zu keinem Zielsystem.
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) b)
-lässt Abweichungen global, je Zielsystem oder je Verbindung des Systems zu; eine Abweichung, die nur global
+lässt Abweichungen global, je Zielsystem oder je Verbindung ohne Zielsystem zu; eine Abweichung, die nur global
 einstellbar ist, lockerte für eine solche Verbindung alle übrigen Verbindungen ohne Zielsystem mit.
 
 ## Entscheidung
@@ -77,8 +77,13 @@ jedes Zertifikats im Pfad wird geprüft (`TRANSPORT_TLS_REVOCATION_CHECK = REQUI
 Verbindung nicht aufgebaut (`TRANSPORT_NOT_SECURED`,
 [`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a)). Der Anwender kann
 die drei Parameter einstellen: die Mindestlänge von 2048 bis 4096 Bit, `ALLOW` oder `DENY` und `REQUIRE` oder `OFF`,
-global, je Zielsystem und je Verbindung ohne Zielsystem, der Betreiber in der Konfiguration, der Entwickler der
-Anwendung im Code über das Richtlinienobjekt `TransportSecurityPolicy`; beide Wege führen zur selben Prüfung beim Start.
+global, je Zielsystem und je Verbindung ohne Zielsystem; `OFF` gilt nur je Zielsystem oder je Verbindung ohne
+Zielsystem, und ein globales `OFF` endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`, auch mit Begründung
+([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 c) und d)). Der
+Betreiber stellt sie in der Konfiguration ein, der Entwickler der Anwendung im Code über das Richtlinienobjekt
+`TransportSecurityPolicy`; beide Wege führen zur selben Prüfung beim Start. Setzen beide denselben Parameter im selben
+Geltungsbereich, ist das nur mit gleichem Wert und gleicher Begründung zulässig; sonst endet der Start mit
+`TRANSPORT_CONFIGURATION_INVALID` (Nr. 11 b)).
 Jede Verbindung ohne Zielsystem trägt einen festen Namen (`persistence` für die Datenhaltung einschließlich der
 Schema-App, `broker`, `workflow-engine`, `otlp`, `oidc-issuer`, `rest-inbound`); für eine Verbindung gilt die
 Einstellung ihres Namens bzw. ihres Zielsystems vor der globalen und die globale vor der Voreinstellung, und ein
@@ -92,10 +97,10 @@ Abweichung ist nie still, ob sie lockert oder verschärft: Sie erzeugt je Geltun
 `SECURITY_POLICY_RELAXED` (der Name bleibt auch für eine Verschärfung), steht im Bericht (`tlsDeviations`) und im
 Abgleich mit der Richtlinie
 ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
-Zeile 22 und Zeile 23); sie ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung, kein Befehl eines
-Clients zur Laufzeit ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung)
-Nr. 11). Für die Signaturen der Zugriffstokens bleibt es bei 3000 Bit
-([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
+Zeile 22, Zeile 23 und Zeile 26); sie ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung, kein
+Befehl eines Clients zur Laufzeit
+([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die
+Signaturen der Zugriffstokens bleibt es bei 3000 Bit ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
 
 Die Voreinstellung bleibt bei 3000 Bit, auch wenn verbreitete Ziele darunter liegen: Zu AWS IAM, IAM Identity Center,
 Microsoft Entra ID und Microsoft Graph baut das System in der Voreinstellung keine Verbindung auf
@@ -119,6 +124,18 @@ Fehlerbild und Abweichung im Abschnitt „Rückrufprüfung“, und `make operato
 ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a),
 [`SPEC-293`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 
+Die Schema-App baut nur die Verbindung `persistence` auf und liest ihre Einstellung nur aus ihrer eigenen
+Konfiguration (die globalen Schlüssel und die der Verbindung `persistence`; ein Richtlinienobjekt im Code führt sie
+nicht). Sie prüft die Einstellung wie der Start des Frameworks, bevor sie die Verbindung aufbaut; ein Fehler beendet den
+Lauf mit Exit 2 vor jedem Datenbankzugriff, mit `TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht. Jeder Lauf,
+der die Verbindung aufbaut (`plan`, `migrate`, `rollback` und `approve`), erfasst eine wirksame Abweichung selbst: je
+Einstellung ein Audit-Ereignis `SECURITY_POLICY_RELAXED` mit dem Akteur `schema-app`, in einer eigenen Transaktion
+unmittelbar nach dem Aufbau der Verbindung und vor jedem anderen Schreibzugriff, auch wenn der Lauf danach abgewiesen
+wird, und ein Eintrag in `tlsDeviations` seines Berichts
+([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 i)). Damit ist auch
+eine Abweichung auditiert, die nur in der Konfiguration der Schema-App steht und eine Verbindung mit DDL-Rechten
+lockert.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -135,7 +152,8 @@ Teilentscheidung: Wie wird der Rückrufstatus geprüft?
 | A — Rückrufprüfung fest, nicht abschaltbar | Konform mit TR-02103 Abschnitt 8.5 in jeder Installation; kein Konfigurationsweg, der sich verstellen lässt | Eine Gegenstelle ohne OCSP und Sperrliste ist nie erreichbar; trifft es die Datenhaltung, startet das Framework nie, und der Anwender kann auch bei eigener Verantwortung nichts tun |
 | B — Voreinstellung der Plattform (die JVM prüft den Rückrufstatus nicht) | Keine eigene Logik; jede Gegenstelle mit gültiger Kette ist erreichbar | Ein widerrufenes Zertifikat wird angenommen; die Abweichung von der Richtlinie gälte still in jeder Installation |
 | C — Prüfen mit Rückfall: ist der Status nicht ermittelbar, trotzdem verbinden | Widerrufene Zertifikate werden erkannt, wenn der Status erreichbar ist; keine Gegenstelle fällt aus | Wer den Weg zum OCSP-Responder und zur Sperrliste sperrt, schaltet die Prüfung ab; die Abweichung entsteht im Lauf, nicht durch eine Entscheidung, und ist weder begründet noch auditiert |
-| **D — Prüfung in der Voreinstellung (`REQUIRE`), Abschalten (`OFF`) nur als begründete, auditierte und ausgewiesene Abweichung im Geltungsbereich nach der folgenden Teilentscheidung (gewählt)** | Die Voreinstellung folgt der Richtlinie; eine Gegenstelle ohne Rückrufstatus ist bewusst anbindbar, begrenzt auf ihre Verbindung; die übrige Zertifikatsprüfung bleibt; jede Abweichung steht in Audit, Bericht und Abgleich | Ein Parameter mehr; mit `OFF` wird ein widerrufenes Zertifikat der Gegenstelle angenommen |
+| **D — Prüfung in der Voreinstellung (`REQUIRE`), Abschalten (`OFF`) nur als begründete, auditierte und ausgewiesene Abweichung je Zielsystem oder je Verbindung ohne Zielsystem, nie global (gewählt)** | Die Voreinstellung folgt der Richtlinie; eine Gegenstelle ohne Rückrufstatus ist bewusst anbindbar, begrenzt auf ihre Verbindung; kein einzelner Eintrag schaltet die Prüfung für alle Verbindungen ab; die übrige Zertifikatsprüfung bleibt; jede Abweichung steht in Audit, Bericht und Abgleich | Ein Parameter mehr; mit `OFF` wird ein widerrufenes Zertifikat der Gegenstelle angenommen; wer mehrere Gegenstellen ohne Rückrufstatus anbindet, setzt `OFF` für jede einzeln |
+| E — Wie D, `OFF` aber auch global | Eine Einstellung genügt, wenn viele Gegenstellen keinen Rückrufstatus bereitstellen; dieselbe Form wie die übrigen Parameter | Ein einziger begründeter Eintrag schaltet die Rückrufprüfung für jede Verbindung ab, auch für `persistence` und `oidc-issuer` und für jedes später angebundene Ziel; jede Verbindung, die die Prüfung behalten soll, muss `REQUIRE` ausdrücklich setzen |
 
 Teilentscheidung: Wo gilt eine Abweichung?
 
@@ -144,7 +162,17 @@ Teilentscheidung: Wo gilt eine Abweichung?
 | A — Nur global | Eine Einstellung, kleinste Konfigurationsfläche | Jede Abweichung gilt für alle Verbindungen; wer ein Ziel mit 2048-Bit-Endzertifikat anbindet, lockert auch Datenhaltung und Issuer |
 | B — Global und je Zielsystem; die Verbindungen ohne Zielsystem nur global | Die Ziele lassen sich einzeln lockern; keine Namen für Verbindungen | Eine Abweichung nur für die Datenhaltung oder nur für den Issuer gibt es nicht: Sie wird global gesetzt, lockert Broker, Workflow-Engine, OTLP und die übrigen Verbindungen ohne Zielsystem mit, und jedes Ziel muss sie ausdrücklich überschreiben |
 | C — Je Endpunkt (Rechnername und Port), frei konfigurierbar | Feinste Begrenzung, auch innerhalb eines Ziels | Die Zuordnung hängt an Adressen, die sich mit der Umgebung ändern; ein Tippfehler trifft keinen Endpunkt und bleibt unbemerkt; Audit und Bericht hätten keinen stabilen Geltungsbereich |
-| **D — Global, je Zielsystem und je Verbindung ohne Zielsystem unter festem Namen, Rangfolge Verbindung vor Zielsystem vor global (gewählt)** | Jede Verbindung lässt sich einzeln lockern, ohne die übrigen mitzulockern; feste Namen ergeben stabile Geltungsbereiche in Audit und Bericht; ein unbekannter Name verhindert den Start | Sechs Namen, die der Betreiber kennen muss; eine Einstellung für eine Verbindung, die der Prozess nicht aufbaut, wirkt nicht; eine neue Verbindung ohne Zielsystem braucht einen neuen Namen |
+| **D — Global, je Zielsystem und je Verbindung ohne Zielsystem unter festem Namen; für eine Verbindung gilt die Einstellung ihres Zielsystems bzw. ihres Namens vor der globalen (gewählt)** | Jede Verbindung lässt sich einzeln lockern, ohne die übrigen mitzulockern; feste Namen ergeben stabile Geltungsbereiche in Audit und Bericht; ein unbekannter Name verhindert den Start | Sechs Namen, die der Betreiber kennen muss; eine Einstellung für eine Verbindung, die der Prozess nicht aufbaut, wirkt nicht; eine neue Verbindung ohne Zielsystem braucht einen neuen Namen |
+
+Teilentscheidung: Was gilt, wenn Konfiguration und Richtlinienobjekt denselben Parameter im selben Geltungsbereich
+setzen?
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Die Konfiguration gilt vor dem Richtlinienobjekt | Der Betreiber hat das letzte Wort, ohne Release der Anwendung | Eine Verschärfung des Entwicklers lässt sich still aufheben; welcher Wert und welche Begründung gelten, zeigt erst das Audit |
+| B — Das Richtlinienobjekt gilt vor der Konfiguration | Der Entwickler legt fest, was die Anwendung braucht | Eine Einstellung des Betreibers wirkt nicht, ohne dass der Start es meldet; ändern lässt sie sich nur mit einem Release |
+| **C — Gleicher Wert und gleiche Begründung sind zulässig, verschiedene Werte oder Begründungen brechen den Start mit `TRANSPORT_CONFIGURATION_INVALID` ab (gewählt)** | Keine stille Wahl zwischen zwei Quellen (fail-closed); die Begründung in Audit und Bericht ist eindeutig; dieselbe Angabe an beiden Stellen bleibt erlaubt | Ein Widerspruch verhindert den Start, bis eine Seite angepasst ist; der Betreiber muss die Einstellungen im Code kennen |
+| D — Beide gelten, die strengere setzt sich durch | Die wirksame Einstellung ist nie lockerer als eine der beiden | Welche Begründung gilt, bleibt offen; eine bewusste Lockerung einer Seite wirkt still nicht, und „strenger“ ist für eine Mischung aus Mindestlänge, Padding und Rückrufprüfung je Parameter verschieden |
 
 ## Konsequenzen
 
@@ -171,7 +199,11 @@ Teilentscheidung: Wo gilt eine Abweichung?
   gilt nur für `persistence` und damit auch für die Schema-App, nicht für die übrigen Verbindungen (SPEC-267
   Nr. 11 c)).
 - Negativ: Der Betreiber muss die Namen der Verbindungen ohne Zielsystem kennen; ein unbekannter Name verhindert den
-  Start (`TRANSPORT_CONFIGURATION_INVALID`), eine Einstellung für eine nicht aufgebaute Verbindung wirkt nicht.
+  Start (`TRANSPORT_CONFIGURATION_INVALID`), eine Einstellung für eine nicht aufgebaute Verbindung wirkt nicht. Ein
+  globales `OFF` und ein Widerspruch zwischen Konfiguration und Richtlinienobjekt verhindern den Start ebenso.
+- Negativ: Eine Abweichung der Verbindung `persistence` steht in der Konfiguration der Anwendung und in der der
+  Schema-App; jeder Lauf der Schema-App schreibt für sie ein eigenes Audit-Ereignis, auch `plan` und ein abgewiesener
+  Lauf.
 - Folgepflicht: Die Betreiberanleitung führt je Cloud-Ziel den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12 b)) und
   die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ (Nr. 7 a), Nr. 12 c)). Jede
   wirksame Abweichung steht im Bericht `tlsDeviations`, im Audit-Ereignis `SECURITY_POLICY_RELAXED`
@@ -182,7 +214,7 @@ Teilentscheidung: Wo gilt eine Abweichung?
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (l): Lockerung auf 2048 Bit global und je Ziel, Verschärfung, jeweils mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte und fehlende Begründung, `DENY`, keine Änderung zur Laufzeit, dazu in (i) ein unbekannter Name einer Verbindung; (m) und (n): widerrufene Zertifikate und nicht erreichbarer Rückrufstatus abgewiesen; (r): `OFF` mit Begründung nur für ein Ziel, die übrige Prüfung gilt weiter; (s) bis (u): Abweichung nur für `persistence` bzw. `oidc-issuer` und Rangfolge Verbindung vor global ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (l): Lockerung auf 2048 Bit global und je Ziel, Verschärfung, jeweils mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte und fehlende Begründung, `DENY`, keine Änderung zur Laufzeit, dazu in (i) ein unbekannter Name einer Verbindung und in (l) ein globales `OFF` auch mit Begründung, (i) und (l) auch in der Konfiguration eines Laufs der Schema-App (Exit 2 vor jedem Datenbankzugriff); (m) und (n): widerrufene Zertifikate und nicht erreichbarer Rückrufstatus abgewiesen; (r): `OFF` mit Begründung nur für ein Ziel, die übrige Prüfung gilt weiter; (s) bis (u): Abweichung nur für `persistence` bzw. `oidc-issuer`, im Lauf der Schema-App mit Audit-Ereignis des Akteurs `schema-app` und Eintrag in `tlsDeviations` seines Berichts, und Rangfolge Verbindung vor global; (v): derselbe Parameter in Konfiguration und Richtlinienobjekt mit gleichem und mit verschiedenem Wert bzw. verschiedener Begründung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Betreiberanleitung | Je ausgeliefertem Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` der Abschnitt „TLS-Mindestlänge“ mit Fehlerbild und Abweichung, dazu die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a), Nr. 12 b) und c)) | `make operator-guide-check` |
 | Bericht | `tlsDeviations` führt jede wirksame Abweichung je Geltungsbereich (global, Zielsystem, Verbindung ohne Zielsystem) mit Begründung; eine abweichende Einstellung ohne Eintrag lässt das Gate fehlschlagen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 
@@ -197,7 +229,10 @@ Erneut prüfen, wenn
   kann, oder die Endpunkte von AWS und Microsoft Endzertifikate ab 3000 Bit oder eine ECDSA-Kette liefern, sodass die
   Abweichung je Ziel entfallen kann;
 - ein Angriff auf RSASSA-PKCS1-v1_5 mit SHA-2 bei Schlüsseln ab 3000 Bit bekannt wird;
-- die Berichte `tlsDeviations` zeigen, dass Anwender die Rückrufprüfung regelmäßig abschalten;
+- die Berichte `tlsDeviations` zeigen, dass Anwender die Rückrufprüfung regelmäßig abschalten, oder `OFF` für so
+  viele Ziele einzeln setzen, dass ein globales `OFF` verlangt wird;
+- Betreiber eine Einstellung des Richtlinienobjekts ohne Release der Anwendung ändern müssen, sodass der Startabbruch
+  bei verschiedenen Werten den Betrieb blockiert;
 - eine Verbindung ohne Zielsystem hinzukommt, die keinem der festen Namen entspricht, oder Anwender eine Abweichung für
   einzelne Endpunkte innerhalb eines Ziels verlangen.
 
@@ -205,4 +240,4 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-22 | Proposed | — |
+| 2026-11-23 | Proposed | — |

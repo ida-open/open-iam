@@ -20,6 +20,10 @@
 # Richtungen: je Ausnahme eine Zeile, die frei bleibt, und eine Randform, die gemeldet wird, dazu
 # Container (Zitat im Listenpunkt, Zaun im Zitat) und ein HTML-Block. Wer line-length-check.awk
 # aendert, zieht die Probe und ihre Erwartung nach.
+#
+# Grenze: die Probe belegt nur die Formen, die die Liste ueber den Beispielzeilen nennt, nicht jeden
+# Zweig von line-length-check.awk (etwa keinen mehrzeiligen Titel und keinen Tabulator); die Grenzen
+# des Programms nennt SPEC-286.
 set -u
 
 MAX=120
@@ -51,7 +55,7 @@ esac
 #   Zitat im Listenpunkt); gemeldet 25 mit 27 (Trennlinie nach Leerzeile), 29 (ATX ohne
 #   Leerzeichen), 32 (die Trennlinie 33 beendet den Absatz, 35 unterstreicht ihn nicht).
 # - Tabelle: frei 5; gemeldet 30 (| nicht am Zeilenanfang).
-# - Link-Referenzdefinition: frei 12 (mit Titel), 45 mit 46 (Titel auf der Folgezeile);
+# - Link-Referenzdefinition: frei 12 (mit Titel), 45 mit 46 (lange Titelzeile auf der Folgezeile);
 #   gemeldet 23 (eine Definition unterbricht keinen Absatz).
 # - Ein-Element-Zeile: frei 9, 10, 13; gemeldet 14 (Prosa neben Code und Link).
 # HTML-Block: gemeldet 43 (die Zaunzeile 40 im Block oeffnet keinen Zaun).
@@ -105,7 +109,7 @@ probe=$(printf '%s\n' \
 	"Prosa nach HTML $lang" \
 	'' \
 	"[marke]: https://example.org/$lang" \
-	'  "Titel"' \
+	"  \"Titel $lang\"" \
 	'' \
 	'> ```' \
 	"> $lang" \

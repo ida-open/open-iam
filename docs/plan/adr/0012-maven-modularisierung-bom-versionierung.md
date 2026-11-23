@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-20
+**Datum:** 2026-11-23
 
 **Autor:** Architekturentwurf
 
@@ -109,7 +109,8 @@ veröffentlichten BLF-Artefakte**.
    die Artefakte über die Repository-Adresse, die die Release-Dokumentation nennt
    ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)). Diese ADR
    trifft dazu keine eigene Entscheidung. Für die Gates folgt daraus: Die Release-Konfiguration nennt als
-   Veröffentlichungsziel genau dieses Repository und kein weiteres
+   Veröffentlichungsziel genau dieses Repository und kein weiteres; das isolierte Test-Repository der
+   Veröffentlichungsprüfung ist kein Veröffentlichungsziel
    ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates) (g)); den Text der Lizenz trägt
    jedes veröffentlichte Artefakt, ein JAR als `META-INF/LICENSE`, ein POM ohne JAR als Kommentar
    ([`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)); der Consumer-Smoke
@@ -181,4 +182,4 @@ Erneut prüfen, wenn
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-20 | Proposed | — |
+| 2026-11-23 | Proposed | — |

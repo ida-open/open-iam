@@ -30,8 +30,10 @@ Einstellbar sind genau drei Parameter (SPEC-267 Nr. 11 a) und b);
 
 Der Betreiber setzt sie in der Konfiguration, der Entwickler der Anwendung im Code über das Richtlinienobjekt
 `TransportSecurityPolicy` (global, am Connector oder für eine Verbindung ohne Zielsystem); beide Wege führen zur selben
-Prüfung beim Start (SPEC-267 Nr. 11 b)). Nicht einstellbar
-sind Versionen, Cipher-Suites, Gruppen und die Zertifikatsprüfung außer der Rückrufprüfung (SPEC-267 Nr. 11 e)). Kein
+Prüfung beim Start (SPEC-267 Nr. 11 b)). Setzen beide denselben Parameter im selben Geltungsbereich, ist das nur mit
+gleichem Wert und gleicher Begründung zulässig; verschiedene Werte oder Begründungen verhindern den Start mit
+`TRANSPORT_CONFIGURATION_INVALID` (Abschnitt 2). Es gibt keinen Vorrang einer Seite. Nicht einstellbar sind
+Versionen, Cipher-Suites, Gruppen und die Zertifikatsprüfung außer der Rückrufprüfung (SPEC-267 Nr. 11 e)). Kein
 Client der Schnittstellen des Systems kann eine Einstellung zur Laufzeit ändern (SPEC-267 Nr. 11 h)). Den Trust Store
 legt der Betreiber schreibgeschützt ab (SPEC-267 Nr. 7 d)).
 
@@ -56,6 +58,9 @@ Zielsystem
 - Für eine Verbindung gilt je Parameter die Einstellung ihres Namens bzw. ihres Zielsystems, wenn sie gesetzt ist,
   sonst die globale, sonst die Voreinstellung; die engere gilt auch, wenn sie strenger oder lockerer ist als die
   globale. Eine Abweichung wirkt nur in ihrem Geltungsbereich; die übrigen Verbindungen behalten ihre Einstellung.
+- `TRANSPORT_TLS_REVOCATION_CHECK = OFF` gilt nur je Zielsystem oder je Verbindung ohne Zielsystem. Ein globales `OFF`
+  (`transport.tls.revocationCheck = OFF` oder global im Richtlinienobjekt) verhindert den Start mit
+  `TRANSPORT_CONFIGURATION_INVALID` (Abschnitt 2); global ist für diesen Parameter nur `REQUIRE` zulässig.
 - Ein unbekannter Name verhindert den Start mit `TRANSPORT_CONFIGURATION_INVALID` (Abschnitt 2). Eine Einstellung für
   eine Verbindung, die der Prozess nicht aufbaut (etwa `broker` in der Embedded Runtime oder jeder Name außer
   `persistence` in der Schema-App), wirkt nicht und erzeugt weder Audit-Ereignis noch Eintrag im Bericht.
@@ -76,12 +81,15 @@ transport.tls.connections.persistence.justification   = change:CHG-0000-0000
 ```
 
 **Startabbruch ohne Begründung:** Fehlt die Begründung oder ist sie ungültig, liegt ein Wert außerhalb von 2048 bis
-4096, ist ein Wert unbekannt oder nennt die Konfiguration eine Verbindung mit unbekanntem Namen, verweigert das
-Framework den Start mit `TRANSPORT_CONFIGURATION_INVALID`: keine Verbindung, keine Zugangsdaten gesendet,
-Bootstrap-Fehler (fail-closed;
+4096, ist ein Wert unbekannt, steht `OFF` der Rückrufprüfung global, setzen Konfiguration und Richtlinienobjekt
+denselben Parameter im selben Geltungsbereich mit verschiedenem Wert oder verschiedener Begründung oder nennt die
+Konfiguration eine Verbindung mit unbekanntem Namen, verweigert das Framework den Start mit
+`TRANSPORT_CONFIGURATION_INVALID`: keine Verbindung, keine
+Zugangsdaten gesendet, Bootstrap-Fehler (fail-closed;
 [SPEC-120](../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), SPEC-267
-Nr. 11 c) und d)). Abhilfe: die Begründung im zulässigen Format ergänzen bzw. den Wert oder Namen korrigieren und neu
-starten.
+Nr. 11 b) bis d)). Abhilfe: die Begründung im zulässigen Format ergänzen bzw. den Wert oder Namen korrigieren, im
+Widerspruch beider Wege eine Seite angleichen oder entfernen, und neu starten. Ein Lauf der Schema-App endet in
+denselben Fällen mit Exit 2 vor jedem Datenbankzugriff, mit `TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht.
 
 **Nachweis:** Beim Start erzeugt das Framework je abweichender Einstellung und Geltungsbereich ein Audit-Ereignis
 `SECURITY_POLICY_RELAXED`; der Name gilt für beide Richtungen, welche vorliegt, zeigen `previousValue` und `newValue`
@@ -89,8 +97,26 @@ starten.
 `policyChange { parameter, scope, previousValue, newValue, justification }` mit der Begründung in
 `policyChange.justification` und dem Geltungsbereich in `policyChange.scope` (`global`, `target:<targetId>` oder
 `connection:<Name>`), den Akteur `actor { issuer = "system", principalId = "bootstrap" }` und weder
-Zugangsdaten noch Zertifikatsinhalte. `TRANSPORT_TLS_CERT_PKCS1 = ALLOW` ist die Voreinstellung und erzeugt kein
-Ereignis (SPEC-267 Nr. 11 g)).
+Zugangsdaten noch Zertifikatsinhalte. Zusätzlich führt der Bericht jede Abweichung mit Begründung und Geltungsbereich
+in `tlsDeviations` ([SPEC-155](../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
+Nr. 4). `TRANSPORT_TLS_CERT_PKCS1 = ALLOW` ist die Voreinstellung und erzeugt kein Ereignis, steht aber in
+`tlsDeviations`, solange es wirksam ist (SPEC-267 Nr. 11 g)).
+
+**Lauf der Schema-App** (SPEC-267 Nr. 11 i)): Die Schema-App baut nur die Verbindung `persistence` auf und liest ihre
+Einstellung nur aus ihrer eigenen Konfiguration, den globalen Schlüsseln und `transport.tls.connections.persistence`;
+ein Richtlinienobjekt im Code führt sie nicht. Sie prüft die Einstellung wie der Start des Frameworks, bevor sie die
+Verbindung aufbaut. Jeder Lauf, der die Verbindung aufbaut (`plan`, `migrate`, `rollback` und `approve`), auditiert
+eine wirksame Abweichung selbst:
+
+- je Einstellung ein Ereignis `SECURITY_POLICY_RELAXED` mit dem Geltungsbereich `global` oder `connection:persistence`
+  und dem Akteur `actor { issuer = "system", principalId = "schema-app" }` (SPEC-123);
+- in einer eigenen Transaktion unmittelbar nach dem Aufbau der Verbindung, vor jedem anderen Schreibzugriff, auch wenn
+  der Lauf danach abgewiesen wird; ein abgewiesener Lauf hinterlässt deshalb neben dem Audit-Ereignis der Ablehnung
+  auch dieses Ereignis;
+- im Bericht des Laufs in `tlsDeviations`: bei `plan` in `SchemaMigrationPlan`, sonst in `SchemaMigrationReport`.
+
+Eine Abweichung, die nur in der Konfiguration der Schema-App steht, ist damit ebenso auditiert wie eine des Frameworks.
+Steht sie in beiden Konfigurationen, erzeugt jeder Prozess sein eigenes Ereignis.
 
 ## 3. Rückrufprüfung (`TRANSPORT_TLS_REVOCATION_CHECK`)
 
@@ -118,9 +144,12 @@ ohne Verteilpunkt), ist nicht erreichbar (SPEC-267 Nr. 7 a)).
    Gültigkeit, Key Usage, Extended Key Usage, Servername) gilt unverändert (SPEC-267 Nr. 7 a), SPEC-293).
    - Für ein Zielsystem setzt der Betreiber `OFF` in dessen Connector-Konfiguration; die übrigen Ziele behalten
      `REQUIRE`.
-   - Für die Datenhaltung (und damit die Schema-App) setzt der Betreiber `OFF` für die Verbindung `persistence`
-     (Beispiel in Abschnitt 2); Broker, Workflow-Engine, OTLP, der Abruf beim Issuer und die Ziele behalten
-     `REQUIRE`.
+   - Für die Datenhaltung setzt der Betreiber `OFF` für die Verbindung `persistence` (Beispiel in Abschnitt 2);
+     Broker, Workflow-Engine, OTLP, der Abruf beim Issuer und die Ziele behalten `REQUIRE`. Die Schema-App ist ein
+     eigener Prozess mit eigener Konfiguration: Die Einstellung gehört in die Konfiguration der Anwendung und in die
+     der Schema-App (im Helm-Beispiel die ConfigMap des Jobs); fehlt sie in einer, behält dieser Prozess das
+     Fehlerbild.
+   - Ein globales `OFF` gibt es nicht (Abschnitt 1, Geltungsbereich).
    - Für eine andere Verbindung ohne Zielsystem gilt dasselbe unter ihrem Namen (Abschnitt 1, Geltungsbereich).
 
 **Restrisiko:** Mit `OFF` nimmt das System ein widerrufenes Zertifikat der Gegenstelle an (Threat-Register THR-022 in
