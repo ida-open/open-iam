@@ -235,38 +235,65 @@ spec:
    Migrationslauf `COMPLETED` ist. Der zweite Schritt wird abgewiesen, solange die Daten nicht migriert sind; der Job
    schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
 
-6. **Rücknahme.** Die Reihenfolge ist umgekehrt
+6. **Rücknahme.** Eine Rücknahme ist ein eigenes Release, dessen Typmodule den vorigen Stand ergeben
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-   Nr. 4): zuerst die Anwendung auf das vorige Release, danach die Rücknahme des Schemas durch den Lauf `rollback`. In
-   der Voreinstellung ist die Rücknahme nicht zugelassen; sie braucht die Einstellung `SCHEMA_ALLOW_ROLLBACK` in der
-   Konfiguration der Schema-App und dieselbe Berechtigung und Freigabe wie `migrate`. Der Port des Runners kennt kein
-   `undo`
+   Nr. 4). In der Voreinstellung ist sie nicht zugelassen. Zugelassen wird sie im Build dieses Release, nicht im Job:
+   Mit `SCHEMA_ALLOW_ROLLBACK` `true` erzeugt Stufe 2 die Differenz zum früheren Stand und trägt `rollbackTo` in das
+   Manifest ein ([SPEC-289](../../spec/spezifikation.md#3-defaults-und-konstanten)); ohne den Schalter endet Stufe 2
+   mit `SCHEMA_INCOMPATIBLE`, und ein Image ohne `rollbackTo` weist der Lauf mit demselben Code ab. Der Lauf `rollback`
+   braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (Stolperstein 8). Der Port des Runners kennt
+   kein `undo`
    ([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung), Nr. 1), und Flyway
    (Open Source Edition), der Runner der Referenzbestückung, kennt keines; die Rücknahme ist deshalb eine
    Vorwärtskorrektur ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das
-   Image für den Lauf baut der Build aus dem Stand des vorigen Release, und es enthält die Differenz als neues Skript.
-   Enthält die Differenz destruktive Operationen, braucht der Lauf `SCHEMA_ALLOW_DESTRUCTIVE` und die Freigabe eines
-   zweiten Principals; `plan` nennt das vorab. Einer Anwendung des vorigen Release verweigert das Framework den Start,
-   bis das Versionszeichen zurückgesetzt ist; ihre Pods werden bis dahin nicht bereit.
-   - Der Job dieses Beispiels ist nur als Hook `pre-install` und `pre-upgrade` annotiert; `helm rollback` startet ihn
-     nicht.
-   - Mit `--wait` markiert `helm rollback` das Release nach der Beschreibung der Option erst als erfolgreich, wenn die
-     Pods bereit sind, und wartet höchstens bis `--timeout`. Vor der Rücknahme des Schemas werden die Pods nicht
-     bereit.
-   - Ein möglicher Ablauf: `helm rollback` ohne `--wait`, danach den Job mit dem Argument `rollback` als eigenen Lauf
-     starten und die Pods beobachten, bis sie bereit sind.
+   Image für den Lauf baut der Build aus dem vorigen Stand, und es enthält die Differenz als neues Skript. Enthält die
+   Differenz destruktive Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE` (der Wert gilt ebenfalls
+   je Release und steht im Manifest), und der Lauf braucht die Freigabe eines zweiten Principals; `plan` nennt das
+   vorab.
 
-   Das mitgelieferte Rücknahme-Skript von d-migrate führt die Schema-App nie aus. Der Ablauf ist ein Vorschlag; wer ihn
-   übernimmt, erprobt ihn in der eigenen Umgebung.
+   In welcher Reihenfolge Anwendung und Schema zurückgenommen werden, wählt der Betreiber; das Framework legt sie nicht
+   fest und verweigert nur einer startenden Instanz den Start, deren registrierte Typen nicht zum veröffentlichten
+   Stand passen (ebenda, Nr. 4 c)).
+   - Schema zuerst: Den Lauf `rollback` starten, danach die Anwendung auf das vorige Release setzen. Laufende Instanzen
+     übernehmen den Rücknahme-Stand beim Nachladen
+     ([SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart), Nr. 3 (d));
+     eine Instanz des aktuellen Release, die in dieser Zeit neu startet, startet nicht.
+   - Anwendung zuerst: Die Anwendung auf das vorige Release setzen, danach den Lauf `rollback` starten. Pods des
+     vorigen Release starten erst, wenn das Versionszeichen zurückgesetzt ist, und werden bis dahin nicht bereit.
+
+   Für Helm gilt dabei:
+   - Der Job dieses Beispiels ist nur als Hook `pre-install` und `pre-upgrade` annotiert; `helm rollback` startet ihn
+     nicht. Den Lauf `rollback` startet der Betreiber als eigenen Job mit dem Image des Rücknahme-Release und dem
+     Argument `rollback`.
+   - Mit `--wait` markiert `helm rollback` das Release nach der Beschreibung der Option erst als erfolgreich, wenn die
+     Pods bereit sind, und wartet höchstens bis `--timeout`. Wird die Anwendung zuerst zurückgenommen, werden die Pods
+     vor der Rücknahme des Schemas nicht bereit; `helm rollback` läuft dann ohne `--wait`, und der Betreiber beobachtet
+     die Pods nach dem Lauf `rollback`, bis sie bereit sind.
+
+   Das mitgelieferte Rücknahme-Skript von d-migrate führt die Schema-App nie aus. Beide Abläufe sind Vorschläge; wer
+   einen übernimmt, erprobt ihn in der eigenen Umgebung.
 
 7. **Rollen und Secrets getrennt.** Die Schema-App hat einen eigenen ServiceAccount und ein eigenes Secret mit den
    Zugangsdaten der DDL-Rolle; ServiceAccount und Secret der Anwendung tragen keine DDL-Rechte. Wer `kubectl` oder Helm
    benutzen darf, um den Job zu starten, trägt damit faktisch die Berechtigung zur Veröffentlichung; der startende
-   Principal der Schema-App muss die Berechtigung `schema.publish` besitzen, ein destruktiver Lauf braucht die Freigabe
-   eines zweiten Principals
+   Principal der Schema-App muss die Berechtigung `schema.publish` besitzen
    ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 5).
 
-8. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist der
+8. **Freigabe durch einen zweiten Principal.** Einen Lauf mit einer destruktiven Operation oder mit einem Wechsel von
+   `pseudonymization` gibt ein zweiter Principal vorab mit dem Kommando `approve` der Schema-App frei
+   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 2 e) und
+   Nr. 8). Die Art der Freigabe ist `DESTRUCTIVE` (Berechtigung `schema.destructive.approve`) oder `PSEUDONYMIZATION`
+   (Berechtigung `schema.pseudonymization.approve`); welche Arten ein Lauf braucht, nennt `plan` unter
+   `requiredApprovals`. Eine Freigabe gilt nur für einen Lauf aus einem Image mit gleichem `scriptsManifestSha256` und
+   gleichen `snapshotVersions`, also für genau ein Release und eine Phase, bis `SCHEMA_APPROVAL_TTL` nach der Freigabe
+   abgelaufen ist (Voreinstellung 24 Stunden, [SPEC-290](../../spec/spezifikation.md#3-defaults-und-konstanten)), und
+   genau einmal; ein gescheiterter Lauf verbraucht sie nicht. Wer den Lauf startet, kann ihn nicht selbst freigeben.
+   `approve` läuft deshalb vor `helm upgrade`, etwa als eigener Job mit dem Image des Release, dem Argument `approve`,
+   dem Zugang der DDL-Rolle und dem Access Token des zweiten Principals (ebenda, Nr. 2 g)). Fehlt die Freigabe, endet
+   der Hook mit `SCHEMA_MIGRATION_BLOCKED` (destruktiv) bzw. `SCHEMA_CHANGE_NOT_APPROVED` (Pseudonymisierung), die
+   Datenbank bleibt unverändert, und die Anwendung wird nicht ausgetauscht.
+
+9. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist der
    Bericht `SchemaMigrationReport` ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
    Nr. 6), den der Betreiber als Nachweis archiviert. Den Stand des Nachladens zeigt die Introspection des Frameworks
    (`SchemaReloadStatus`,
@@ -274,18 +301,26 @@ spec:
    die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder wählt
    eine Richtlinie ohne `hook-succeeded`.
 
-9. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts als
-   gepinnte Artefakte und die Skripte des Release, aber kein d-migrate
-   ([SPEC-272](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze));
-   d-migrate erzeugt die Skripte nur im Build. In der Referenzbestückung sind der Runner Flyway Open Source Edition und
-   der Treiber der PostgreSQL-JDBC-Treiber, mit Version, Hash und Lizenz in
-   [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
-   wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
-   SPEC-272 und SPEC-282. Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, lässt
-   als eigenen Betreiberschritt d-migrate in einem eigenen Container die Schemadatei mit der Datenbank vergleichen, nur
-   lesend und mit einer lesenden Rolle
-   ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2); dieser Schritt gehört
-   nicht zum Job.
+10. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts
+    als gepinnte Artefakte und die Skripte des Release, aber kein d-migrate
+    ([SPEC-272](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze));
+    d-migrate erzeugt die Skripte nur im Build. In der Referenzbestückung sind der Runner Flyway Open Source Edition und
+    der Treiber der PostgreSQL-JDBC-Treiber, mit Version, Hash und Lizenz in
+    [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
+    wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
+    SPEC-272 und SPEC-282. Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, lässt
+    als eigenen Betreiberschritt d-migrate in einem eigenen Container die Schemadatei mit der Datenbank vergleichen, nur
+    lesend und mit einer lesenden Rolle
+    ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2); dieser Schritt gehört
+    nicht zum Job.
+
+11. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
+    in der Voreinstellung
+    ([SPEC-267](../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung), Nr. 1 (c) und Nr. 7 a)).
+    Stellt der Aussteller des Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa eine interne CA ohne
+    Verteilpunkt), läuft die Schema-App nicht, der Job schlägt fehl, und das Framework in der Anwendung startet
+    ebenso nicht. Fehlerbild und Abhilfe stehen in [Betrieb der Transportabsicherung](betrieb-transportabsicherung.md),
+    Abschnitt 3.
 
 ## 6. Verweise
 

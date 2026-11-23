@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework mit Embedded und Distributed Runtime
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-11-22.
+**Status:** Aktiv. **Letzte Änderung:** 2026-11-23.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -135,7 +135,7 @@ flowchart TB
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „E2E-Verifikationsarchitektur“ definiert, jeweils an der Überschrift; `ARC-062`,
-`ARC-065` und `ARC-068` stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und
+`ARC-065`, `ARC-068` und `ARC-070` stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und
 „Typregistrierung, Schema-App und Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` bis `ARC-068`.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Embedded betreibt sie im selben Prozess; die
@@ -156,7 +156,7 @@ Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
 | `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), einen Runner (`ARC-065`) hinter dem Port `SchemaMigrationRunner`, die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
 | `ARC-067`     | Application (BLF-Kern) | Nachladen und Aktivieren veröffentlichter Snapshots | Domain, Driven Port zum lesenden Zugriff auf Versionszeichen und Snapshots | Schreibzugriff und DDL, Schema-App (`ARC-066`) |
-| `ARC-068`     | Build-Werkzeug (Container, nur im Build) | Skripte aus der Schemadatei erzeugen | Die Schemadatei als Datei, das Manifest | Datenbank, Netz, Zugangsdaten, Klassen der Typmodule |
+| `ARC-068`     | Build-Werkzeug (Container per Digest; im Build und, nur lesend, im Betreiberschritt `make schema-verify`) | Skripte aus der Schemadatei erzeugen; im Betreiberschritt die Struktur der Datenbank mit der Vergleichsform des Stands vergleichen | Die Schemadatei, ihre Katalog- und Vergleichsform als Datei, das Manifest; im Betreiberschritt die Verbindung einer lesenden Rolle ohne Zugriff auf Zeilen (SPEC-257 Nr. 2 a)) | Im Build Datenbank, Netz und Zugangsdaten; immer Schreibzugriff, DDL, Zeilen der Tabellen, Klassen der Typmodule, Lauf der Schema-App |
 | `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM, Schema-App (`ARC-066`, eigenes Programm, `ARCH-NEG-13`) |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
@@ -250,13 +250,13 @@ Abhängigkeit, nicht den Datenfluss.
 | Kern (Domain) | `ARC-018`, `ARC-008` Domain | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
 | Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-067` im BLF; `ARC-005`, `ARC-059` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
 | Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module |
-| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061` | Austritt zu Technik und Zielsystemen; gehören der Innenseite |
+| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite |
 | Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports |
 | Driven Adapter | `ARC-009` (Persistenz, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel |
 | Komposition | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021`, `ARC-069` (Referenzanwendung) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in beiden Runtimes |
 | Betriebswerkzeug außerhalb des Hexagons | `ARC-066`, `ARC-065`, `ARC-068` | Schema-App, ihr Runner hinter dem Port `SchemaMigrationRunner` und der Skriptgenerator im Build; kein Teil der Anwendung |
 | Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur |
-| Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
+| Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062`, `ARC-070` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
 | Prüfung der Struktur | `ARC-033`, `ARC-034`, `ARC-035` | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
 
 Embedded und Distributed Runtime sind zwei Kompositionen **desselben** Hexagons: Sie hängen unterschiedliche Adapter
@@ -278,7 +278,8 @@ Nr. 2).
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
 | `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
 | `ARC-065` | Runner der Schema-Skripte (Bibliothek in der Schema-App, Port `SchemaMigrationRunner`) | Wendet die Skripte des Release unverändert in der Reihenfolge ihrer Nummern an, prüft Prüfsummen und Verlauf der angewendeten Skripte und meldet Name, Version und Prüfsummen für den Bericht (SPEC-281); läuft im Prozess der Schema-App, nie im Prozess der Anwendung und nie als weiterer Container | Austauschbar über den Port: jede Bibliothek, die die Fälle `RUNNER-01` bis `RUNNER-07` besteht; die Wahl der Referenzanwendung steht in SPEC-282; ohne einen Runner keine Migration, das Framework startet in der Anwendung nur bei passendem Versionszeichen |
-| `ARC-068` | d-migrate (Container, nur im Build) | Erzeugt aus der Schemadatei die DDL als Skripte, Datei gegen Datei ohne Datenbank; liegt in keinem ausgelieferten Image | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt und die Skripte die vorgeschriebene Form haben; ohne es entstehen keine Skripte |
+| `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz der Konfiguration bezieht (SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; ohne angebundenen Port endet der Start mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
+| `ARC-068` | d-migrate (Container per Digest, im Build und im Betreiberschritt `make schema-verify`) | Erzeugt im Build aus der Schemadatei die DDL als Skripte, Datei gegen Datei ohne Datenbank; vergleicht im Betreiberschritt nur lesend die Struktur der Datenbank (SPEC-257 Nr. 2 a)); liegt in keinem ausgelieferten Image | Austauschbar, solange die Schemadatei im neutralen Format ableitbar bleibt und die Skripte die vorgeschriebene Form haben; ohne es entstehen keine Skripte |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -289,7 +290,7 @@ Nr. 2).
 | Driving               | In-Process-API; REST optional        | REST/gRPC/Consumer als Driving Adapter                               |
 | Driven                | Lokale UnitOfWork, persistente Queue | Transaktionale Outbox, Broker/Worker                                 |
 | Schema/Regeln         | Aus den Typmodulen abgeleiteter, gepinnter lokaler Snapshot | Identischer gepinnter Snapshot pro Auswertung (gleiche Versionskennung bei gleichem Typmodul) |
-| Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus dem Ereignis `ObjectChanged.v1`, dedupliziert (SPEC-026) |
+| Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v1` und `RelationChanged.v1`, dedupliziert (SPEC-026) |
 | Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`), Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
 | Deployment            | Eine JVM ohne Kubernetes             | Kubernetes-Deployments                                               |
 | Fachliche Konformität | `ARC-022`                            | `ARC-022`                                                            |
@@ -340,7 +341,7 @@ sequenceDiagram
   participant J as Job Repository
   participant O as Object Command API
   rect rgb(241,245,255)
-    E->>Q: ObjectChanged
+    E->>Q: ObjectChanged oder RelationChanged
     Q->>J: enqueue deduplicated job
     Q->>J: claim due job
     Q->>Q: evaluate bounded DSL
@@ -825,25 +826,27 @@ Bibliothek.
   Referenzanwendung nennt SPEC-282.
 - c) Das Framework registriert die Typen beim Start in der Anwendung nur als Prüfung (`ARC-001`, `ARC-064`; die
   abgeleitete Versionskennung muss der des aktiven Snapshots gleichen), veröffentlicht und migriert dabei nichts und
-  lädt veröffentlichte Snapshots im Betrieb nach (`ARC-067`); es führt nie DDL aus, und die Betriebsrolle der Anwendung
-  hat keine DDL-Rechte.
+  lädt veröffentlichte Snapshots im Betrieb nach (`ARC-067`); es führt nie DDL aus und braucht keine DDL-Rechte.
 - d) Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar
   (SPEC-019).
 - e) Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und
   Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281.
 
 Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
-Stufe 1: Der Build leitet Snapshots und Schemadatei ab und prüft sie ohne Datenbank. Stufe 2: Die Skripterzeugung
-(`ARC-068`) erzeugt im Build aus der Schemadatei die DDL als Skripte mit Manifest; sie sind im Pull Request prüfbar.
+Stufe 1: Der Build leitet Snapshots und Schemadatei samt Katalog- und Vergleichsform ab und prüft sie ohne Datenbank.
+Stufe 2: Die Skripterzeugung (`ARC-068`) erzeugt im Build aus der Schemadatei und der Katalogform des letzten Stands
+die DDL als Skripte mit Manifest; sie sind im Pull Request prüfbar.
 Stufe 3: Der Build baut das Image der Schema-App mit dem Runner und den Skripten. Stufe 4: Der Betreiber führt die
 Schema-App mit der Rolle der Schema-App aus, in der Regel über seine Pipeline oder einen Hook vor dem Deployment; sie
 prüft zuerst ohne Datenbank und die Berechtigung, migriert über den Runner selbst und veröffentlicht den Stand. Braucht
 der Lauf eine Freigabe, erteilt sie vorher ein zweiter Principal mit dem Kommando `approve` (SPEC-269 Nr. 8). Danach
 lädt das Framework in der laufenden Anwendung ihn nach, ohne Neustart. Stufe 5, Start des Frameworks: Das Framework
-startet mit dem neuen Release der Anwendung, prüft nur, ob die registrierten Typen zum veröffentlichten Stand passen
-(Versionszeichen), und verweigert sonst den Start; das neue Release bringt für den typisierten Zugriff die neuen Klassen
-mit. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5 abgeschlossen ist (SPEC-271); ein weiterer
-Migrationsschritt oder eine weitere Komponente liegt nicht dazwischen.
+startet mit dem neuen Release der Anwendung, veröffentlicht und migriert nichts, prüft, ob die registrierten Typen zum
+veröffentlichten Stand passen (Versionszeichen), und verweigert sonst den Start; das neue Release bringt für den
+typisierten Zugriff die neuen Klassen mit. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5
+abgeschlossen ist (SPEC-271); ein weiterer Migrationsschritt oder eine weitere Komponente liegt nicht dazwischen. Für
+eine Rücknahme gilt die Vorgabe nicht, ihre Reihenfolge wählt der Betreiber. Außerhalb der Stufen vergleicht der
+Betreiber bei Bedarf mit `ARC-068` nur lesend die Struktur der Datenbank (`make schema-verify`).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -864,7 +867,7 @@ sequenceDiagram
   end
   rect rgb(237,242,247)
     Note over B,G: Stufe 2 - Skripte erzeugen (Build, ohne Datenbank)
-    B->>G: make schema-scripts: Schemadatei und letzter veröffentlichter Stand
+    B->>G: make schema-scripts: Schemadatei und Katalogform des letzten veröffentlichten Stands
     G-->>B: Skripte und Berichte, dazu das Manifest mit SHA-256; Review im Pull Request
   end
   rect rgb(230,240,250)
@@ -874,20 +877,37 @@ sequenceDiagram
   rect rgb(255,247,214)
     Note over P,D: Stufe 4 - Lauf der Schema-App (migriert selbst)
     opt destruktive Operation oder Wechsel der Pseudonymisierung
-      P->>S: Kommando approve durch einen zweiten Principal
-      S->>D: Freigabe, gebunden an Manifest und Stand der Typen, Audit SCHEMA_APPROVAL
+      P->>S: Kommando approve mit Art und Phase durch einen zweiten Principal
+      S->>D: Freigabe, gebunden an Manifest, Stand der Typen und Phase, Audit SCHEMA_APPROVAL
     end
     P->>S: Kommando migrate mit Berechtigung schema.publish
     S->>T: Typmodule laden, per Reflection lesen, Snapshots ableiten
-    S->>S: ohne Datenbank: Digest der Schemadatei gegen das Manifest, SHA-256 der Skripte, Token und Berechtigung
-    alt Prüfung ohne Datenbank oder Berechtigung scheitert
-      S-->>P: Exit 2 bzw. ACCESS_DENIED, Datenbank unverändert (nur das Audit der Ablehnung)
+    S->>S: ohne Datenbank: Digest der Schemadatei gegen das Manifest, SHA-256 der Skripte
+    alt Prüfung ohne Datenbank scheitert
+      S-->>P: Exit 2, kein Datenbankzugriff, kein Audit
+    else Token oder Berechtigung fehlt
+      S-->>P: ACCESS_DENIED vor jedem Lesen der Datenbank, nur das Audit der Ablehnung
     else bestanden
       S->>D: Sperre nehmen, Kompatibilität klassifizieren, Freigaben, Verlauf und Struktur prüfen (lesend)
-      S->>F: Runner migrate: ausstehende Skripte
-      F->>D: DDL mit der Rolle der Schema-App, Verlauf des Runners
-      S->>D: Strukturprüfung gegen die Schemadatei der Phase
-      S->>D: in einer Transaktion: Versionszeichen, Snapshots, Lauf, Freigabe verbraucht, Audit SCHEMA_PUBLISH, Ereignis SchemaPublished.v1
+      alt zweiter Lauf hält die Sperre
+        S-->>P: Exit 2, Datenbank unverändert
+      else inkompatibel ohne Strategie, Freigabe fehlt oder Verlauf bzw. Struktur weicht ab
+        S-->>P: SCHEMA_INCOMPATIBLE, SCHEMA_MIGRATION_BLOCKED, SCHEMA_CHANGE_NOT_APPROVED bzw. SCHEMA_VERSION_MISMATCH, Datenbank unverändert (nur das Audit der Ablehnung)
+      else Prüfungen bestanden
+        S->>F: Runner migrate: ausstehende Skripte
+        F->>D: DDL mit der Rolle der Schema-App, Verlauf des Runners
+        alt ein Skript scheitert
+          F-->>S: failedN, das Skript ist zurückgerollt, frühere bleiben angewendet
+          S-->>P: SCHEMA_MIGRATION_BLOCKED, Versionszeichen und Snapshots unverändert, Freigabe unverbraucht
+        else alle Skripte angewendet
+          S->>D: Strukturprüfung gegen die Katalogform der Phase
+          alt Struktur weicht ab
+            S-->>P: SCHEMA_VERSION_MISMATCH, Versionszeichen und Snapshots unverändert
+          else Struktur passt
+            S->>D: in einer Transaktion: Versionszeichen, Snapshots, Lauf, Freigabe verbraucht, Audit SCHEMA_PUBLISH, Ereignis SchemaPublished.v1
+          end
+        end
+      end
     end
   end
   rect rgb(232,245,233)
@@ -919,7 +939,7 @@ sequenceDiagram
   rect rgb(241,245,255)
     D-->>R: Ereignis SchemaPublished.v1 oder Ablauf des Intervalls
     R->>D: Versionszeichen und neue Snapshots lesen
-    R->>R: Digest, Ordinal, Lesbarkeit, Kompatibilität (oder Rücknahme) und Versionszeichen prüfen
+    R->>R: Digest, Ordinal, Lesbarkeit, Kompatibilität, Strategie oder Rücknahme (Grund im SnapshotLifecycle) und Versionszeichen prüfen
     alt Prüfung bestanden
       R->>G: alle neuen Snapshots atomar aktivieren
       G-->>E: neue Auswertungen pinnen den neuen Snapshot

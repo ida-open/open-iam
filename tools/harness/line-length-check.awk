@@ -12,9 +12,14 @@
 # (0x80-0xBF) fallen vor der Laengenmessung weg, ein abschliessendes CR zaehlt nicht mit.
 # Voraussetzung ist UTF-8-Text.
 #
-# Grenze: Container verfolgt das Programm ueber Zitat-Marker am Zeilenanfang und einen Stapel der
-# Inhaltsspalten von Listenpunkten. Ein Zitat hinter einem Listenmarker liest es nicht als Zitat;
-# HTML-Bloecke erkennt es nicht, ihre Zeilen zaehlen als Prosa.
+# Zusage zu den Containern: Zitate und Listenpunkte stehen auf einem Stapel, in beliebiger
+# Schachtelung; je Zeile gelten die Container, deren Marker bzw. Einrueckung sie traegt, und eine
+# faule Fortsetzung laesst den Stapel stehen. HTML-Bloecke (Arten 1 bis 7 nach CommonMark) liest
+# es als Block: ihre Zeilen zaehlen als Prosa, und ein Zaun, eine Ueberschrift oder eine
+# Definition darin ist keiner.
+#
+# Grenze: Einrueckung zaehlt es mit Tabulatorstopps im Abstand 4 ab dem Rest der Zeile nach den
+# Containern, nicht ab dem Zeilenanfang.
 #
 # Ausgabe: je Befund "datei:zeile: laenge Zeichen (hoechstens max)"; mit probe=1 nur die
 # Zeilennummer, in Zeilenfolge. Die letzte Zeile ist immer "__ENDE__ <anzahl>": fehlt sie, ist
@@ -38,6 +43,18 @@ function einzug(s,    i, c, n) {
 		else break
 	}
 	return n
+}
+
+# s ohne die ersten k Spalten Einrueckung.
+function abschneiden(s, k,    i, c, n) {
+	n = 0
+	for (i = 1; i <= length(s) && n < k; i++) {
+		c = substr(s, i, 1)
+		if (c == " ") n++
+		else if (c == "\t") n += 4 - n % 4
+		else break
+	}
+	return substr(s, i)
 }
 
 function melden(nr, n) {
@@ -69,12 +86,28 @@ function titel_offen(s) {
 	return 0
 }
 
+# Art des HTML-Blocks, den s (ohne Einrueckung) beginnt, nach CommonMark: 1 bis 7, sonst 0.
+function html_art(s,    k) {
+	if (s !~ /^</) return 0
+	k = tolower(s)
+	if (k ~ /^<(pre|script|style|textarea)([ \t>]|$)/) return 1
+	if (k ~ /^<!--/) return 2
+	if (k ~ /^<\?/) return 3
+	if (k ~ /^<![a-z]/) return 4
+	if (s ~ /^<!\[CDATA\[/) return 5
+	if (k ~ ("^</?(" blockname ")([ \t]|/?>|$)")) return 6
+	if (k ~ ("^(" offentag "|" schlusstag ")[ \t]*$")) return 7
+	return 0
+}
+
 function merkmale() {
 	kern = inhalt
 	sub(/^[ \t]+/, "", kern)
 	atx = kern ~ /^#{1,6}([ \t]|$)/
 	hr = kern ~ /^((\*[ \t]*){3,}|(-[ \t]*){3,}|(_[ \t]*){3,})$/
 	unterstrich = kern ~ /^(=+|-+)[ \t]*$/
+	zitat = kern ~ /^>/
+	html = html_art(kern)
 	zaunauf = 0
 	if (match(kern, /^(```+|~~~+)/)) {
 		zaunlauf = substr(kern, 1, RLENGTH)
@@ -94,6 +127,7 @@ function merkmale() {
 function zuruecksetzen() {
 	ausgeben()
 	zaun = ""
+	block = 0
 	absatz = 0
 	def = 0
 	tiefe = 0
@@ -123,6 +157,20 @@ BEGIN {
 	bruch[1] = "^([^\"\\\\]|\\\\.)*\""
 	bruch[2] = "^([^'\\\\]|\\\\.)*'"
 	bruch[3] = "^([^()\\\\]|\\\\.)*[()]"
+
+	blockname = "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|" \
+		"details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|" \
+		"h1|h2|h3|h4|h5|h6|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|" \
+		"noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|" \
+		"thead|title|tr|track|ul"
+	attribut = "[ \t]+[a-z_:][a-z0-9_.:-]*([ \t]*=[ \t]*([^ \t\"'=<>`]+|'[^']*'|\"[^\"]*\"))?"
+	offentag = "<[a-z][a-z0-9-]*(" attribut ")*[ \t]*/?>"
+	schlusstag = "</[a-z][a-z0-9-]*[ \t]*>"
+	blockende[1] = "</(pre|script|style|textarea)>"
+	blockende[2] = "-->"
+	blockende[3] = "\\?>"
+	blockende[4] = ">"
+	blockende[5] = "\\]\\]>"
 }
 
 FNR == 1 {
@@ -130,6 +178,8 @@ FNR == 1 {
 	datei = FILENAME
 }
 
+# Container der Zeile: m ist die Zahl der offenen Container, die die Zeile fortsetzt; inhalt ist
+# der Rest der Zeile dahinter, ein dessen Einrueckung.
 {
 	zeile = $0
 	sub(/\r$/, "", zeile)
@@ -137,11 +187,20 @@ FNR == 1 {
 	lang = n > max && zeile !~ /^[ \t]*\|/ && zeile !~ element
 
 	inhalt = zeile
-	q = 0
-	while (match(inhalt, /^ ? ? ?>/)) {
-		inhalt = substr(inhalt, RLENGTH + 1)
-		sub(/^ /, "", inhalt)
-		q++
+	off = 0
+	for (m = 0; m < tiefe; m++) {
+		if (art[m + 1] == "q") {
+			if (!match(inhalt, /^ ? ? ?>/)) break
+			inhalt = substr(inhalt, RLENGTH + 1)
+			sub(/^ /, "", inhalt)
+			off = 0
+		} else {
+			if (inhalt !~ /^[ \t]*$/) {
+				if (off + einzug(inhalt) < spalte[m + 1]) break
+				inhalt = abschneiden(inhalt, spalte[m + 1] - off)
+			}
+			off = spalte[m + 1]
+		}
 	}
 	leer = inhalt ~ /^[ \t]*$/
 	ein = einzug(inhalt)
@@ -151,8 +210,8 @@ FNR == 1 {
 # Umzaeunter Code-Block: endet an einer Zaunzeile desselben Zeichens, mindestens so lang wie die
 # oeffnende, oder mit seinem Container.
 zaun != "" {
-	if (q >= zaunq && (leer || ein >= zaunbasis)) {
-		if (ein - zaunbasis <= 3 && kern ~ /^(```+|~~~+)[ \t]*$/) {
+	if (m >= tiefe) {
+		if (ein <= 3 && kern ~ /^(```+|~~~+)[ \t]*$/) {
 			z = kern
 			gsub(/[ \t]/, "", z)
 			if (substr(z, 1, 1) == substr(zaun, 1, 1) && length(z) >= length(zaun)) zaun = ""
@@ -160,6 +219,17 @@ zaun != "" {
 		next
 	}
 	zaun = ""
+}
+
+# HTML-Block: die Arten 1 bis 5 enden an der Zeile mit ihrer Endmarke, 6 und 7 vor einer
+# Leerzeile; jeder endet mit seinem Container.
+block != 0 {
+	if (m >= tiefe && !(block >= 6 && leer)) {
+		if (lang) melden(FNR, n)
+		if (block <= 5 && tolower(inhalt) ~ blockende[block]) block = 0
+		next
+	}
+	block = 0
 }
 
 # Link-Referenzdefinition ueber mehrere Zeilen: 1 Ziel erwartet, 2 Titel moeglich, 3 Titel offen.
@@ -181,8 +251,6 @@ def == 3 {
 	}
 	def = 0
 	absatz = 1
-	absatzq = q
-	absatztiefe = tiefe
 }
 
 def == 1 {
@@ -208,8 +276,6 @@ def == 1 {
 		next
 	}
 	absatz = 1
-	absatzq = q
-	absatztiefe = tiefe
 }
 
 def == 2 {
@@ -230,62 +296,64 @@ leer {
 }
 
 {
-	# Container dieser Zeile, wenn sie keine faule Fortsetzung ist.
-	t2 = tiefe
-	while (t2 > 0 && (ein < stk[t2] || q < stkq[t2])) t2--
-	basis = t2 > 0 ? stk[t2] : 0
-	rel = ein - basis
-
 	if (absatz == 1) {
-		if (q == absatzq && t2 == absatztiefe && rel <= 3 && unterstrich) {
+		# Ein Absatz steht im innersten Container; voll heisst, die Zeile setzt alle fort.
+		voll = m == tiefe
+		if (voll && ein <= 3 && unterstrich) {
 			verwerfen()
 			absatz = 0
 			next
 		}
-		unterbricht = q > absatzq || zeile ~ /^[ \t]*\|/
-		if (rel <= 3) {
-			unterbricht = unterbricht || atx || zaunauf || hr
-			if (marker && (t2 < absatztiefe || (meins && !mleer))) unterbricht = 1
+		unterbricht = zeile ~ /^[ \t]*\|/
+		if (ein <= 3) {
+			unterbricht = unterbricht || zitat || atx || zaunauf || hr || (html && (html <= 6 || !voll))
+			if (marker && (!voll || (meins && !mleer))) unterbricht = 1
 		}
 		if (!unterbricht) {
+			# Fortsetzung, auch faul: der Stapel bleibt stehen.
 			if (lang) vormerken(FNR, n)
 			next
 		}
 		ausgeben()
 		absatz = 0
 	} else if (absatz == 2) {
-		weiter = (absatzart == "code") ? rel >= 4 : kern ~ /^\|/
-		tiefe = t2
+		weiter = (absatzart == "code") ? ein >= 4 : kern ~ /^\|/
+		tiefe = m
 		if (weiter) {
 			if (lang) melden(FNR, n)
 			next
 		}
 		absatz = 0
 	}
-	tiefe = t2
+	tiefe = m
 
-	# Listenmarker abnehmen; jeder legt die Inhaltsspalte seines Punkts auf den Stapel.
-	while (rel <= 3 && marker) {
-		sp = einzug(mrest)
-		spalte = ein + length(mtext) + ((mleer || sp >= 5) ? 1 : sp)
+	# Neue Container abnehmen, Zitat-Marker und Listenmarker in beliebiger Folge; ein Listenpunkt
+	# legt seine Inhaltsspalte ab dem Inhalt des umgebenden Zitats auf den Stapel.
+	while (ein <= 3 && (zitat || marker)) {
 		tiefe++
-		stk[tiefe] = spalte
-		stkq[tiefe] = q
-		if (mleer) next
-		if (sp >= 5) {
-			inhalt = substr(mrest, 2)
-			rel = sp - 1
+		if (zitat) {
+			art[tiefe] = "q"
+			inhalt = substr(kern, 2)
+			sub(/^ /, "", inhalt)
+			off = 0
 		} else {
-			inhalt = mrest
-			sub(/^[ \t]+/, "", inhalt)
-			rel = 0
+			sp = einzug(mrest)
+			art[tiefe] = "l"
+			spalte[tiefe] = off + ein + length(mtext) + ((mleer || sp >= 5) ? 1 : sp)
+			if (sp >= 5) inhalt = substr(mrest, 2)
+			else {
+				inhalt = mrest
+				sub(/^[ \t]+/, "", inhalt)
+			}
+			off = spalte[tiefe]
 		}
-		ein = spalte + rel
-		basis = spalte
+		leer = inhalt ~ /^[ \t]*$/
+		ein = einzug(inhalt)
 		merkmale()
 	}
+	if (leer) next
 
-	if (rel >= 4) {
+	if (ein >= 4) {
 		absatz = 2
 		absatzart = "code"
 		if (lang) melden(FNR, n)
@@ -294,8 +362,12 @@ leer {
 	if (atx) next
 	if (zaunauf) {
 		zaun = zaunlauf
-		zaunq = q
-		zaunbasis = basis
+		next
+	}
+	if (html) {
+		block = html
+		if (lang) melden(FNR, n)
+		if (block <= 5 && tolower(inhalt) ~ blockende[block]) block = 0
 		next
 	}
 	if (hr) {
@@ -328,8 +400,6 @@ leer {
 		}
 	}
 	absatz = 1
-	absatzq = q
-	absatztiefe = tiefe
 	if (lang) vormerken(FNR, n)
 }
 

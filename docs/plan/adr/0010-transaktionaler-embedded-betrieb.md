@@ -47,8 +47,16 @@ bereitstellt und die Recalculation-Aufträge ohne Broker dauerhaft macht.
 
 ## Entscheidung
 
-Wir wählen **einen UnitOfWork-Port, über den das Framework die Transaktion bezieht (Transaktionsadapter), und
-persistente Recalculation-Aufträge, die im selben Commit erfasst und von lokalen Workern verarbeitet werden**.
+Wir wählen **einen UnitOfWork-Port, über den das Framework die Transaktion bezieht (Transaktionsadapter), ohne den es
+nicht startet, und persistente Recalculation-Aufträge, die im selben Commit erfasst und von lokalen Workern verarbeitet
+werden**.
+
+Ist beim Start kein Transaktionsadapter angebunden, also keine Implementierung des Ports `UnitOfWork`, verweigert das
+Framework den Start mit `TRANSACTION_ADAPTER_NOT_CONFIGURED`, bevor es eine Anfrage annimmt und ohne Zugriff auf die
+Datenhaltung (fail-closed;
+[`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith),
+[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)). Eine
+Voreinstellung ohne Transaktion, etwa ein `UnitOfWork` im Speicher, gibt es nicht, auch nicht für Entwicklung und Test.
 
 Jede persistente Mutation der Embedded Runtime läuft über `UnitOfWork`; der Vertrag des Ports verlangt vom
 Transaktionsadapter den Rollback aller Teile
@@ -59,7 +67,7 @@ Audit, Outbox-Eintrag und Recalculation-Aufträge
 [`SPEC-021`](../../../spec/spezifikation.md#6-externe-verträge)) werden in einem lokalen Commit festgeschrieben; die
 Atomarität der Outbox und der Versand nach dem Commit gelten nach [ADR-0006](./0006-transaktionale-outbox.md). Ein
 lokaler Worker führt einen Auftrag erst nach dem Commit mit derselben Engine aus und nimmt offene Aufträge nach einem
-Neustart wieder auf; Wiederholungen sind über den Aufgabenschlüssel `(objectId, ruleVersion, causeVersion)`
+Neustart wieder auf; Wiederholungen sind über den Aufgabenschlüssel `(objectId, ruleVersion, causeId, causeVersion)`
 deduplizierbar ([`LH-FA-03.a`](../../../spec/spezifikation.md#lh-fa-03a--recalculation)). Nach `MAX_RECALC_ATTEMPTS`
 ([`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) endet die Wiederholung mit
 `RECALCULATION_ATTEMPTS_EXHAUSTED`
@@ -77,7 +85,8 @@ Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
 | A — Embedded mit Broker oder Workflow-Engine (Kafka, Temporal) für Zustellung und Wiederaufnahme | Dieselbe Zustellmechanik wie in der Distributed Runtime; Wiederholung und Wiederaufnahme leistet das Produkt | Die Kern-Abnahmetests dürfen nicht an fehlendem Kafka oder Temporal scheitern ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), Negative); die Embedded Runtime wäre nicht ohne Broker oder Workflow-Server lauffähig, wie es [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) misst, und der Embedded-Betrieb verlangte dauerhaft zusätzliche Infrastruktur, die global nicht vorgeschrieben ist |
 | B — In-Memory-Queue im Prozess der Anwendung, Neuberechnung nach dem Commit ohne persistenten Auftrag | Kein Auftragsspeicher und keine Retry-Persistenz; geringste Verzögerung bis zur Neuberechnung | Bricht der Prozess zwischen Commit und Verarbeitung ab, ist die Mutation bestätigt und der Auftrag verloren; das ist das Boundary-Szenario von [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und widerspricht der Neustart-Zustellbarkeit aus [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
 | C — Framework-eigener Speicher für Aufträge neben der Datenbank der Anwendung | Unabhängig vom Persistenzprodukt der Anwendung; das Framework bestimmt Schema und Semantik der Queue selbst | Objektzustand und Auftrag lägen in zwei Datenspeichern, ein gemeinsamer Commit bräuchte eine verteilte Transaktion, die [ADR-0006](./0006-transaktionale-outbox.md) verwirft; [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) bezieht die Transaktion über den Port des Transaktionsadapters, und zusätzlich entstünde ein zweites Persistenzprodukt neben dem der Anwendung |
-| **D — UnitOfWork-Port mit Transaktionsadapter und Auftrag im selben Commit** | Zustand, Audit, Outbox und Auftrag teilen eine lokale Transaktion des Transaktionsadapters; nach einem Abbruch nach dem Commit liegt der Auftrag vor und wird wiederaufgenommen; das Framework legt Persistenzprodukt und Transaktionsgrenzen nicht fest, und der Port hält die Produktentscheidung aus der Fachlogik heraus | Die Garantie hängt am Transaktionsadapter: Ein Adapter, der den Rollback aller Teile nicht sichert, bricht die Atomarität, und das Framework kann dies nur durch Tests gegen eine echte Datenbank belegen ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); Auftragsrückstau, Wiederholungen und Quarantäne laufen im Datenspeicher hinter dem Transaktionsadapter und gehören zu dessen Betrieb |
+| D — Ohne angebundenen Transaktionsadapter mit einem `UnitOfWork` im Speicher starten (durch [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), Negative, ausgeschlossen, zum Vergleich) | Start ohne Datenbank, etwa für Entwicklung und Test | Mutationen, Audit und Aufträge gingen beim Neustart verloren, ohne dass ein Aufrufer es bemerkt; ein versehentlich so gestarteter Betrieb bestätigte Mutationen ohne Dauerhaftigkeit; Tests gegen den Speicher belegen den Rollback aller Teile nicht |
+| **E — UnitOfWork-Port mit Transaktionsadapter und Auftrag im selben Commit, ohne Adapter kein Start (gewählt)** | Zustand, Audit, Outbox und Auftrag teilen eine lokale Transaktion des Transaktionsadapters; nach einem Abbruch nach dem Commit liegt der Auftrag vor und wird wiederaufgenommen; das Framework legt Persistenzprodukt und Transaktionsgrenzen nicht fest, und der Port hält die Produktentscheidung aus der Fachlogik heraus | Die Garantie hängt am Transaktionsadapter: Ein Adapter, der den Rollback aller Teile nicht sichert, bricht die Atomarität, und das Framework kann dies nur durch Tests gegen eine echte Datenbank belegen ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); Auftragsrückstau, Wiederholungen und Quarantäne laufen im Datenspeicher hinter dem Transaktionsadapter und gehören zu dessen Betrieb |
 
 ## Konsequenzen
 
@@ -85,8 +94,10 @@ Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
   und Verarbeitung lässt den persistenten Auftrag zurück, der nach dem Neustart abgearbeitet wird.
 - Positiv: Das Framework legt Persistenzprodukt und Transaktionsgrenzen nicht fest; die Fachlogik kennt nur den Port
   ([`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag)).
-- Negativ: Ohne transaktionsfähige Persistenz hinter dem Port ist die Embedded Runtime nicht produktiv betreibbar, und
-  jeder Transaktionsadapter ist gegen eine echte Testdatenbank auf Rollback aller Teile zu testen.
+- Negativ: Ohne angebundenen Transaktionsadapter startet das Framework nicht
+  (`TRANSACTION_ADAPTER_NOT_CONFIGURED`), in keinem Betrieb; jede Installation, auch eine Test- oder
+  Entwicklungsumgebung, braucht eine transaktionsfähige Persistenz hinter dem Port, und jeder Transaktionsadapter wird
+  gegen eine echte Testdatenbank auf Rollback aller Teile getestet.
 - Negativ: Wiederholungen sind begrenzt ([`SPEC-007`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); danach
   bleibt ein Auftrag in Quarantäne, bis ihn jemand manuell wieder aufnimmt, und der Auftragsbestand wächst im
   Datenspeicher hinter dem Transaktionsadapter mit.
@@ -99,6 +110,7 @@ Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
 |---|---|---|
 | Embedded-Smoke | Der Monolith startet ohne Kubernetes, Kafka und Temporal; Commit/Crash-Recovery und lokale Port-Aufrufe werden geprüft ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 | E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen in der Embedded Runtime keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded` |
+| E2E | `E2E-017`: Start ohne angebundenen Transaktionsadapter wird mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` abgewiesen, bevor eine Anfrage angenommen wird; die Datenhaltung bleibt unverändert ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Security-Negativtest | `SEC-07E`: Ein lokaler Outbox-Auftrag, nach einem Crash erneut ausgeführt, hat genau einen fachlichen Effekt ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest | `blf-runtime-embedded` hat keine Pflichtabhängigkeit auf Kafka, Spring oder Kubernetes ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
 

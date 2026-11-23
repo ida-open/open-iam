@@ -10,7 +10,8 @@
 Gate-Zuordnung: [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates) und die Festlegungen der
 Harness-Werkzeuge ([`SPEC-023`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), das Doku-Gate)
 
-**Schärft:** [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
+**Schärft:** [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -42,8 +43,12 @@ stehen in [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness
 
 Das Bild ist `curlimages/curl` mit dem Digest, den das Repo für den Transport des Trägers bereits pinnt (Alpine mit
 BusyBox-sh und -awk). Das Bild von d-check trägt keine Shell und scheidet aus; ein weiteres Basis-Image wäre ein
-zusätzlicher Pin ohne zusätzlichen Nutzen. Die Ausnahmen sind Regeln des Skripts, kein Marker im Text: Ein Marker
-wäre ein Ausweg, den jeder Lauf setzen kann, und hebt die Grenze für beliebige Prosa auf.
+zusätzlicher Pin ohne zusätzlichen Nutzen. Damit beide Stellen denselben Digest tragen, prüft das Gate
+`make pin-sync-check` in `make gates` den Pin des Gate-Bilds gegen den des Transport-Bilds
+(`tools/harness/traeger-fetch.sh`); Quellen, Befunde und Exit-Codes stehen in
+[`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge). Die Ausnahmen sind Regeln des
+Skripts, kein Marker im Text: Ein Marker wäre ein Ausweg, den jeder Lauf setzen kann, und hebt die Grenze für beliebige
+Prosa auf.
 
 ## Verglichene Alternativen
 
@@ -76,6 +81,7 @@ Regeln dieser Sektion: mindestens drei Optionen mit Pro/Contra — „nichts tun
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | `tools/harness/line-length-check.sh` mit BusyBox-awk | Keine Zeile über 120 Zeichen außerhalb der fünf Ausnahmen; Exit 1 mit `datei:zeile: länge` je Befund | `make line-length-check` |
+| d-check, Modul `pinsync` | Das Bild des Gates und das Transport-Bild tragen denselben Digest; ein abweichender Wert ist `pinsync-mismatch`, eine Quelle ohne Treffer des Musters `pinsync-no-match`, Exit 1 ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make pin-sync-check` |
 
 Gegenprobe in beiden Richtungen (Baseline-Regelwerk `modul-13-quality-gates.md` §Fitness Function aus einem ADR-Satz):
 
@@ -93,6 +99,8 @@ Erneut prüfen, wenn
 - eine Zeile des Prüfbereichs sich weder teilen noch einer der fünf Ausnahmen zuordnen lässt;
 - der Prüfbereich wächst, etwa um Slice-Pläne unter `docs/plan/planning/` oder um Review-Reports;
 - das Bild `curlimages/curl` mit dem gepinnten Digest nicht mehr bezogen werden kann oder ohne BusyBox-awk erscheint;
+- ein Lauf des Bootstraps den Digest des Transport-Bilds in `tools/harness/traeger-fetch.sh` ändert (Befund
+  `pinsync-mismatch` in `make pin-sync-check`): dann das Bild des Gates nachziehen oder die Kopplung lösen;
 - das Repo einen Markdown-Formatierer als Gate oder Werkzeug aufnimmt.
 
 ## Geschichte

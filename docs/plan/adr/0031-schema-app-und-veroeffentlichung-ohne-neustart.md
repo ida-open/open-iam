@@ -59,8 +59,8 @@ ist. Typen sind Daten ohne Logik ([ADR-0002](0002-code-first-objektmodell.md)), 
 und Betrieb laufen Docker-only.
 
 Entscheidungsdruck: Das Schema ist der Teil, dessen Fehlentscheidung Daten und Rechtetrennung trifft. Ein Weg, das
-Schema ohne Neustart zu ändern, darf dem Framework in der laufenden Anwendung keine DDL-Rechte geben und keinen
-schreibenden Pfad für Typen zur Laufzeit öffnen
+Schema ohne Neustart zu ändern, darf das Framework in der laufenden Anwendung weder DDL ausführen noch DDL-Rechte
+brauchen lassen und keinen schreibenden Pfad für Typen zur Laufzeit öffnen
 ([`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), Out-of-Scope).
 
 ## Entscheidung
@@ -71,19 +71,24 @@ Schemadatei ableitet, die im Build erzeugten, durch SHA-256 festgelegten Skripte
 einzige Stelle, die den Stand der Typen veröffentlicht, auch bei eigener Persistenz, und die das Schema des
 mitgelieferten Adapters migriert, und ein
 Framework, das in der laufenden Anwendung den veröffentlichten Stand ohne Neustart nachlädt, ohne die Datenbank zu
-ändern, und beim Start nur prüft, ob die registrierten Typen zum veröffentlichten Stand passen, und sonst den Start
-verweigert**. Beim Start veröffentlicht und migriert das Framework nichts. Die Schema-App braucht keinen externen
+ändern, und beim Start nichts veröffentlicht und migriert, sondern prüft, ob die registrierten Typen zum
+veröffentlichten Stand passen, und sonst den Start verweigert**. Die Prüfungen des mitgelieferten Adapters beim Start,
+etwa die des Versionszeichens, gelten daneben
+([`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) d)). Die
+Schema-App braucht keinen externen
 Migrationsschritt und keinen weiteren Container; welches Werkzeug der Runner ist, legt das Framework nicht fest
 ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)). Je Release läuft zuerst die Schema-App, danach folgt
 der Start mit den neuen Typen; die Stufen zählt
-[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2.
+[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2. Für die Rücknahme gilt
+diese Reihenfolge nicht (unten).
 
 Die Schema-App enthält keine Geschäftslogik und läuft mit einer eigenen Rolle der Datenbank, die Eigentümerin der
 Tabellen ist (PostgreSQL verlangt das Eigentum für `ALTER TABLE`); Objektdaten liest sie nur zum Zählen für eine
 Migrationsstrategie und schreibt sie nie. Jeder Lauf trägt den Access Token des startenden Principals und braucht die
 Berechtigung `schema.publish`, vor jedem Lesen der Datenbank geprüft. Ein Lauf mit destruktiver Operation oder mit
 einem Wechsel der Pseudonymisierung braucht eine Freigabe, die ein zweiter Principal vorab mit dem Kommando `approve`
-anlegt: als Datensatz gebunden an Manifest und Snapshot-Versionen genau eines Release, befristet
+anlegt: als Datensatz der verlangten Art (`DESTRUCTIVE` oder `PSEUDONYMIZATION`, Parameter `--kind`), gebunden an
+Manifest, Snapshot-Versionen und Phase (`--phase`) genau eines Release, befristet
 (`SCHEMA_APPROVAL_TTL`), genau einmal verwendbar, und nie vom Starter des Laufs
 ([`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 5 und Nr. 8).
 Kein Kommando nimmt einen zweiten Token als Parameter an. Das Framework
@@ -95,10 +100,14 @@ ihrem gepinnten Snapshot und behält bei einem Fehler den bisherigen Stand
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
 Nr. 2).
 
-**Rücknahme.** Ein Release, dessen Typmodule den Stand eines früheren Release ergeben, veröffentlicht die Schema-App in
-der Voreinstellung nicht (`SCHEMA_ALLOW_ROLLBACK` = `false`); eingeschaltet ist es eine Rücknahme als
-Vorwärtskorrektur mit einem neuen Skript, mit denselben Prüfungen, derselben Berechtigung und denselben Freigaben wie
-`migrate`, und eine laufende Instanz übernimmt den Rücknahme-Stand beim Nachladen
+**Rücknahme.** Ein Release, dessen Typmodule für einen Typ eine frühere Snapshot-Version ergeben, veröffentlicht die
+Schema-App in der Voreinstellung nicht (`SCHEMA_ALLOW_ROLLBACK` = `false`). Früher ist ein Stand nach den
+Snapshot-Versionen, nicht nach dem Digest der Schemadatei: Ein Vorwärts-Release mit neuen Snapshots, dessen Schemadatei
+der eines früheren Stands gleicht, ist keine Rücknahme. Eingeschaltet ist es eine Rücknahme als Vorwärtskorrektur, mit
+einem neuen Skript, soweit die Schemadatei abweicht, sonst ohne Skript, mit denselben Prüfungen, derselben
+Berechtigung und denselben Freigaben wie `migrate` und ohne Migrationsstrategie. Die Schema-App veröffentlicht die
+Snapshots des früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz
+übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
 Nr. 4). In welcher Reihenfolge der Betreiber Anwendung und Schema zurücknimmt, legt das Framework nicht fest; es
 verweigert nur den Start, wenn die registrierten Typen nicht zum veröffentlichten Stand passen.
@@ -117,7 +126,7 @@ Teilentscheidung 1: Wie wird das Schema ohne Neustart der Anwendung veröffentli
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Schema-App mit eigener Rolle, Nachladen in der Anwendung (gewählt)** | Das Framework in der laufenden Anwendung bleibt ohne DDL-Rechte; die privilegierte Stelle ist ein eigenes, kleines Programm ohne Geschäftslogik mit eigener Berechtigung, Freigabe und Audit; Reihenfolge und Idempotenz sind prüfbar; Nachladen ist lesend und fail-closed; die Schritte des Migrationsverfahrens ([ADR-0028](0028-persistenzschema-und-schema-migration.md)) bleiben dieselben | Ein weiteres Artefakt, ein weiteres privilegiertes Programm und eine weitere Rolle im Betrieb, in Lieferkette und Threat Model; die Schema-App kann einen gültig aussehenden Stand veröffentlichen, wer ihre Rolle hat; Instanzen mit verschiedenem Stand müssen zusammen laufen; ein typisierter Zugriff braucht weiterhin ein Release der Anwendung |
+| **A — Schema-App mit eigener Rolle, Nachladen in der Anwendung (gewählt)** | Das Framework in der laufenden Anwendung führt kein DDL aus und braucht keine DDL-Rechte; die privilegierte Stelle ist ein eigenes, kleines Programm ohne Geschäftslogik mit eigener Berechtigung, Freigabe und Audit; Reihenfolge und Idempotenz sind prüfbar; Nachladen ist lesend und fail-closed; die Schritte des Migrationsverfahrens ([ADR-0028](0028-persistenzschema-und-schema-migration.md)) bleiben dieselben | Ein weiteres Artefakt, ein weiteres privilegiertes Programm und eine weitere Rolle im Betrieb, in Lieferkette und Threat Model; die Schema-App kann einen gültig aussehenden Stand veröffentlichen, wer ihre Rolle hat; Instanzen mit verschiedenem Stand müssen zusammen laufen; ein typisierter Zugriff braucht weiterhin ein Release der Anwendung |
 | B — DDL in der Anwendung mit einer zweiten Verbindung (DDL-Rolle; durch [`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) a) ausgeschlossen, zum Vergleich) | Kein weiteres Artefakt; Veröffentlichung und Nachladen im selben Prozess | Das Framework in der laufenden Anwendung bräuchte Rechte zur Änderung des Schemas, die [`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) a) ausschließt; der Prozess der Anwendung hielte DDL-Rechte und Zugangsdaten dafür; ein Fehler oder eine Schwachstelle in ihm wirkte mit diesen Rechten; die Trennung der Rollen von [ADR-0028](0028-persistenzschema-und-schema-migration.md) entfällt |
 | C — Neustart nach dem Build (durch [`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) ausgeschlossen, zum Vergleich) | Einfach, kein Nachladen, kein Zustand mit gemischtem Stand | Verfehlt die Anforderung: Jedes neue Feld kostet einen Neustart und bei mehreren Instanzen einen gestaffelten Austausch |
 | D — Administrations-Schnittstelle zur Laufzeit (REST-Operation zum Veröffentlichen; durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) und [`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) a) ausgeschlossen, zum Vergleich) | Bequem für einen Betreiber | Ein schreibender Pfad für Typen und Schema in der Anwendung, den [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausschließt; der Prozess der Anwendung bräuchte DDL-Rechte oder eine Vermittlung; neue Angriffsfläche an der Trust Boundary der Nutzer |
@@ -153,7 +162,8 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 ## Konsequenzen
 
 - Positiv: Ein neues optionales Feld ist nach dem Lauf der Schema-App ohne Neustart nutzbar; das Framework in der
-  laufenden Anwendung bleibt ohne DDL-Rechte, und ein Fehler beim Nachladen lässt den bisherigen Stand aktiv.
+  laufenden Anwendung führt kein DDL aus und braucht keine DDL-Rechte, und ein Fehler beim Nachladen lässt den
+  bisherigen Stand aktiv.
 - Positiv: Die privilegierte Stelle ist klein und prüfbar: eigene Rolle, Berechtigung `schema.publish`,
   Vier-Augen-Freigabe als gebundener, befristeter und einmaliger Datensatz, Audit-Ereignisse `SCHEMA_PUBLISH` und
   `SCHEMA_APPROVAL`, Bericht im Release-Nachweis.
@@ -168,9 +178,9 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
   Veröffentlichung neu startet, verweigert das Framework den Start (fail-closed). Das ist gewollt, erzeugt aber im
   gestaffelten Austausch einen kurzen Zustand mit weniger Instanzen.
 - Negativ: Die Rücknahme ist aufwendig und in der Voreinstellung ausgeschaltet: Zugelassen ist sie eine
-  Vorwärtskorrektur mit einem neuen Skript, veröffentlicht den früheren Stand erneut und braucht bei einer Differenz,
-  die Daten entfernt, die Freigabe eines zweiten Principals; inkompatible Änderungen brauchen zwei Läufe und eine
-  abgeschlossene Datenmigration dazwischen.
+  Vorwärtskorrektur, mit einem neuen Skript, soweit die Schemadatei abweicht, veröffentlicht den früheren Stand
+  erneut und braucht bei einer Differenz, die Daten entfernt, die Freigabe eines zweiten Principals; inkompatible
+  Änderungen brauchen zwei Läufe und eine abgeschlossene Datenmigration dazwischen.
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel; ohne sie verweigert das Framework den Start. Wie der
   Betreiber sie herstellt (ein Schritt der Pipeline oder ein Vorab-Job seiner Plattform), legt das Framework nicht fest
   ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
@@ -190,7 +200,7 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 | Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024` und `SCHEMA-E2E-026`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
 | Architekturtest | `ARCH-NEG-12` und `ARCH-NEG-13`: Logik oder Abhängigkeit in einem Typmodul, Geschäftslogik oder Adapter in der Schema-App ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Schema-Prüfung | Ableitung und Skripte byte-gleich, Kompatibilität, Erweiterungen, SHA-256 der Artefakte ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
-| Security-Negativtest | `SEC-28`: Berechtigung, Freigabe, veränderter Snapshot beim Nachladen, Rolle der Anwendung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtest | `SEC-28`: Berechtigung, Freigabe, veränderter Snapshot beim Nachladen, Wiederholung, `contract` vor Abschluss des Migrationslaufs ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

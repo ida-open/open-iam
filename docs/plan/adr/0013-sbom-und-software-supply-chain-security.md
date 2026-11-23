@@ -136,7 +136,8 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
    Werkzeug, das der Build nur aufruft und das in keinem ausgelieferten Artefakt liegt, zählt dessen eigene Lizenz,
    nicht die seiner Bestandteile ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)). Die eigenen Artefakte tragen
-   die Lizenz MIT in POM und SBOM ([`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
+   die Lizenz MIT in POM und SBOM und ihren Text in jedem veröffentlichten Artefakt
+   ([`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
    [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)).
 7. **Ausnahmen.** Ausnahmen sind versionierte Records nach
    [`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag) im Repository. Der Prüfer

@@ -61,7 +61,7 @@ Diese Datei dupliziert sie nicht.
 | Target | Vertrag | Bindung |
 |---|---|---|
 | `make docs-check` | Doku-Referenzen (d-check); das Gate, das die Vorlage mitbringt | — |
-| `make pin-sync-check` | Gepinnte Werte an mehreren Stellen gleich (d-check `pinsync`, Pins in `.d-check.yml`): Bild des Zeilenlängen-Gates und Transport-Bild | — |
+| `make pin-sync-check` | Gepinnte Werte an mehreren Stellen gleich (d-check `pinsync`, Pins in `.d-check.yml`): Bild des Zeilenlängen-Gates und Transport-Bild; Vertrag `SPEC-294` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
 | `make line-length-check` | Prosazeilen höchstens 120 Zeichen; Vertrag `SPEC-286` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
 | `make gates` | alle inneren Gates | — |
 
@@ -69,11 +69,13 @@ Diese Datei dupliziert sie nicht.
 
 | Target | Tut was | Bindung |
 |---|---|---|
-| — | Eigene Werkzeug-Targets hat dieses Repo bisher nicht; die der Werkzeug-Fragmente stehen im Teil darunter | — |
+| — | Eigene Werkzeug-Targets führt dieses Repo nicht; die der Werkzeug-Fragmente stehen im Teil darunter | — |
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).
-**Nicht behauptet** (geplant): Build-, Test-, Architektur-, API-Kompatibilitäts- und Suppression-Gates — sie entstehen mit dem ersten Code (siehe `spec/spezifikation.md`, Gate-Abschnitte).
+**Nicht behauptet:** Die Tabelle führt nur Targets, die das Makefile kennt. Build-, Test-, Architektur-,
+API-Kompatibilitäts- und Suppression-Gates legt `spec/spezifikation.md` in ihren Gate-Abschnitten fest; als Gate
+dieses Repos behauptet die Tabelle sie nicht.
 
 **Targets der Werkzeug-Fragmente:** [`mk/ai-harness-init.md`](mk/ai-harness-init.md) — der Teil dieses Index, den `ai-harness-init` bei jedem Lauf neu schreibt; was das Repo über eines dieser Targets entscheidet, steht in dieser Zeile.
 

@@ -17,8 +17,9 @@
 # und hat keinen Parameter.
 #
 # Kopplung: die Selbstprobe unten haelt Zaehlung und Ausnahmen gegen feste Beispielzeilen, in beide
-# Richtungen: je Ausnahme eine Zeile, die frei bleibt, und eine Randform, die gemeldet wird. Wer
-# line-length-check.awk aendert, zieht die Probe und ihre Erwartung nach.
+# Richtungen: je Ausnahme eine Zeile, die frei bleibt, und eine Randform, die gemeldet wird, dazu
+# Container (Zitat im Listenpunkt, Zaun im Zitat) und ein HTML-Block. Wer line-length-check.awk
+# aendert, zieht die Probe und ihre Erwartung nach.
 set -u
 
 MAX=120
@@ -40,18 +41,24 @@ case "${1-}" in
 -*) fehler "unbekannte Option $1 (Aufruf: line-length-check.sh [datei ...])" ;;
 esac
 
-# Selbstprobe: genau die Zeilen 1, 4, 14, 19, 20, 22, 23 und 25 sind Befunde.
+# Selbstprobe: genau die Zeilen 1, 4, 14, 19, 20, 22, 23, 25, 29, 30, 32, 43 und 50 sind Befunde.
 # Zaehlung: Zeile 3 (120 Umlaute, 240 Bytes) faengt eine Zaehlung in Bytes, Zeile 4 (100 ASCII
 # und 21 Umlaute, 121 Zeichen) eine Zaehlung, die Umlaute zu gering zaehlt.
-# Ausnahmen, frei: ATX- und Setext-Ueberschrift (2, 16 mit 17), Tabelle (5), Zaun (6 bis 8),
-# Ein-Element-Zeilen (9, 10, 13), Link-Referenzdefinition mit Titel (12).
-# Randformen, gemeldet: Prosa neben Code und Link (14), Backticks im Info-String oeffnen keinen
-# Zaun (19 und 20), eine Definition unterbricht keinen Absatz (23), eine Trennlinie nach
-# Leerzeile unterstreicht nichts (25 mit 27).
+# Je Ausnahme frei und gemeldet:
+# - Zaun: frei 6 bis 8 und 49 (Zaun im Zitat); gemeldet 19 und 20 (Backticks im Info-String
+#   oeffnen keinen Zaun), 50 (der Zaun endet mit seinem Zitat).
+# - Ueberschrift: frei 2 (ATX), 16 mit 17 (Setext), 34 mit 35 (Setext nach Trennlinie), 37 (ATX im
+#   Zitat im Listenpunkt); gemeldet 25 mit 27 (Trennlinie nach Leerzeile), 29 (ATX ohne
+#   Leerzeichen), 32 (die Trennlinie 33 beendet den Absatz, 35 unterstreicht ihn nicht).
+# - Tabelle: frei 5; gemeldet 30 (| nicht am Zeilenanfang).
+# - Link-Referenzdefinition: frei 12 (mit Titel), 45 mit 46 (Titel auf der Folgezeile);
+#   gemeldet 23 (eine Definition unterbricht keinen Absatz).
+# - Ein-Element-Zeile: frei 9, 10, 13; gemeldet 14 (Prosa neben Code und Link).
+# HTML-Block: gemeldet 43 (die Zaunzeile 40 im Block oeffnet keinen Zaun).
 lang=$(printf '%130s' '' | tr ' ' 'x')
 umlaute=$(printf '%120s' '' | sed 's/ /ä/g')
 gemischt="$(printf '%100s' '' | tr ' ' 'a')$(printf '%21s' '' | sed 's/ /ä/g')"
-erwartet='1 4 14 19 20 22 23 25 __ENDE__ 8'
+erwartet='1 4 14 19 20 22 23 25 29 30 32 43 50 __ENDE__ 13'
 probe=$(printf '%s\n' \
 	"Prosa $lang" \
 	"# Ueberschrift $lang" \
@@ -79,7 +86,30 @@ probe=$(printf '%s\n' \
 	'' \
 	"Trennlinie $lang" \
 	'' \
-	'---' |
+	'---' \
+	'' \
+	"#x keine Ueberschrift $lang" \
+	"Prosa | keine Tabelle $lang |" \
+	'' \
+	"Absatz $lang" \
+	'***' \
+	"Setext $lang" \
+	'---' \
+	'' \
+	"- > # Ueberschrift $lang" \
+	'' \
+	'<div>' \
+	'```' \
+	'</div>' \
+	'' \
+	"Prosa nach HTML $lang" \
+	'' \
+	"[marke]: https://example.org/$lang" \
+	'  "Titel"' \
+	'' \
+	'> ```' \
+	"> $lang" \
+	"Prosa nach Zaun $lang" |
 	awk -v max="$MAX" -v probe=1 -f "$PROG")
 [ "$(echo $probe)" = "$erwartet" ] || fehler "Selbstprobe fehlgeschlagen (erwartet: $erwartet, erhalten: $(echo $probe))"
 

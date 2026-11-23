@@ -63,8 +63,8 @@ folgt den Typen ([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzsc
 Wir wählen **ein Code-first-Objektmodell: Typen stehen in Typmodulen ohne Logik, das Framework leitet daraus je Typ
 einen unveränderlichen Snapshot mit einem Digest als Versionskennung ab, nur die Schema-App veröffentlicht ihn nach
 einer Kompatibilitätsprüfung gegen den zuletzt veröffentlichten Stand und weist inkompatible Änderungen ohne
-Migrationsstrategie ab, und beim Start prüft das Framework nur, ob die registrierten Typen zum veröffentlichten Stand
-passen, und verweigert sonst den Start (fail-closed)**.
+Migrationsstrategie ab, und beim Start veröffentlicht und migriert das Framework nichts, prüft, ob die registrierten
+Typen zum veröffentlichten Stand passen, und verweigert sonst den Start (fail-closed)**.
 
 Datentyp und Pflichtfeld folgen aus dem Kotlin-Typ (nicht nullbar ist Pflicht); Wertebereich, Länge, Eindeutigkeit,
 Index, berechnetes Attribut und Pseudonymisierung sind optionale Annotationen

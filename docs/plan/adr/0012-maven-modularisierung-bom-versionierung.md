@@ -108,7 +108,13 @@ veröffentlichten BLF-Artefakte**.
    [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain); Verbraucher beziehen
    die Artefakte über die Repository-Adresse, die die Release-Dokumentation nennt
    ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)). Diese ADR
-   trifft dazu keine eigene Entscheidung.
+   trifft dazu keine eigene Entscheidung. Für die Gates folgt daraus: Die Release-Konfiguration nennt als
+   Veröffentlichungsziel genau dieses Repository und kein weiteres
+   ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates) (g)); den Text der Lizenz trägt
+   jedes veröffentlichte Artefakt, ein JAR als `META-INF/LICENSE`, ein POM ohne JAR als Kommentar
+   ([`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)); der Consumer-Smoke
+   vor der Veröffentlichung blockiert, der Lauf über die Repository-Adresse danach steht als `postPublicationSmoke` im
+   Release-Nachweis, und ein Fehler dort wird mit einem neuen Release korrigiert, nie durch Überschreiben.
 
 ## Verglichene Alternativen
 
@@ -147,8 +153,8 @@ veröffentlichten BLF-Artefakte**.
 | Modulgrenzen | Alias der Modulgrenzen-Regeln von `make architecture-check` ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates), Regeln: [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); `P-03` und `P-04` sind `ARCH-NEG-02` und `ARCH-NEG-01` ([`SPEC-066`](../../../spec/spezifikation.md#spec-066--negative-publikationsfixtures)) | `make module-boundary-check` |
 | BOM | Genau ein Eintrag je veröffentlichtem BLF-JAR, keine Drittanbieter-Einträge, Versionen gleich der BOM-Version ([`SPEC-060`](../../../spec/spezifikation.md#spec-060--bom-inhalt-und-auflösungsregeln); `P-01`, `P-02`) | `make bom-check` |
 | API | JVM-/Kotlin-ABI gegen das freigegebene Baseline-Release; ein nicht genehmigter Bruch blockiert ([`SPEC-063`](../../../spec/spezifikation.md#spec-063--abi--und-versionierungsvertrag); `P-05`) | `make api-compatibility-check` |
-| Consumer | Externe Maven- und Gradle-Auflösung ausschließlich aus dem Release-Kandidaten-Repository und nach der Veröffentlichung über die Repository-Adresse der Release-Dokumentation, Embedded-Smoke ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests); `P-08`) | `make consumer-smoke` |
-| Publikation | Pflichtchecks tatsächlich ausgeführt und für denselben Commit und Release-Kandidaten gültig; fehlende oder übersprungene Pflichtchecks blockieren; im Test-Repository vor dem Hochladen zu Cloudsmith Signatur nach SPEC-168 je Datei, SHA-256 im Release-Manifest, POM-Elemente, `-sources`/`-javadoc`, keine bereits veröffentlichte Version und die Lizenz MIT in POM, SBOM und `LICENSE` ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates); `P-07`) | `make publication-check` |
+| Consumer | Externe Maven- und Gradle-Auflösung ausschließlich aus dem Release-Kandidaten-Repository, blockierend vor der Veröffentlichung, und nach der Veröffentlichung über die Repository-Adresse der Release-Dokumentation mit dem Ergebnis `postPublicationSmoke` im Release-Nachweis, Embedded-Smoke ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests); `P-08`) | `make consumer-smoke` |
+| Publikation | Pflichtchecks tatsächlich ausgeführt und für denselben Commit und Release-Kandidaten gültig; fehlende oder übersprungene Pflichtchecks blockieren; im Test-Repository vor dem Hochladen zu Cloudsmith Signatur nach SPEC-168 je Datei, SHA-256 im Release-Manifest, POM-Elemente, `-sources`/`-javadoc`, keine bereits veröffentlichte Version, die Lizenz MIT in POM, SBOM und `LICENSE` und ihr Text in jedem Artefakt, genau ein Veröffentlichungsziel in der Release-Konfiguration ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates); `P-07`) | `make publication-check` |
 
 Exit-Codes und Fixtures der Gates legen
 [`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates) und

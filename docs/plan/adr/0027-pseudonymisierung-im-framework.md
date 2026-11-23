@@ -134,12 +134,15 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    Nr. 7, [`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 10).
    Gleichheitsauswahl, Vergleich in Regeln und Eindeutigkeit prüfen gegen diese Formen; solange ein früherer Schlüssel
    lesbar ist, bleiben Gleichheit und Eindeutigkeit über Pseudonyme unter altem und neuem Schlüssel entscheidbar, auch
-   bei zwei gleichzeitigen Anlagen im Moment des Wechsels. Nach der Vernichtung eines Schlüssels entfernt ein Lauf
-   `PURGE_KEY_FORMS` seine Formen.
+   bei zwei gleichzeitigen Anlagen im Moment des Wechsels. Lesbar ist jeder über den Port verfügbare, nicht vernichtete
+   `MAC`-Schlüssel, auch ein widerrufener oder kompromittierter; ein solcher ist nie aktiv
+   ([`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 3 a)). Nach der
+   Vernichtung eines Schlüssels entfernt ein Lauf `PURGE_KEY_FORMS` seine Formen.
 6. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung braucht sie zwei verschiedene Principals, ist je
    Objekt, befristet und einmalig und wird je Phase auditiert; im Auftrag löst die Provisioning-Komponente die Attribute
-   der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor
-   ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung)).
+   der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels von
+   rückführbar auf stabil ist der dritte Empfänger, getragen von der einen Freigabe des Wechsels und je Lauf auditiert
+   ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung) Nr. 7).
 7. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
    Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration in einem neuen Release
    der Typen ist eine freigabepflichtige Migration mit Lauf, der Wechsel von rückführbar auf stabil ist zugelassen und
@@ -157,7 +160,7 @@ entscheidbar?
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Gleichheitsformen unter jedem lesbaren Schlüssel je Wert speichern (gewählt)** | Gleichheitsauswahl, Regeln und `@Unique` entscheiden über alte und neue Formen, auch bei zwei gleichzeitigen Anlagen im Moment des Wechsels (Eindeutigkeit über den Index der Formtabelle); kein Klartext nötig, weil die Formen bei der Mutation entstehen, die ihn hat | Je lesbarem Schlüssel eine Zeile mehr je Wert; eine Tabelle je stabilem Attribut; ein Objekt, das seit dem Wechsel nicht geändert wurde, hat keine Form unter dem neuen Schlüssel, und nach der Vernichtung des alten ist es nicht mehr auffindbar; ein Lauf zum Entfernen der Formen eines vernichteten Schlüssels |
+| **A — Gleichheitsformen unter jedem lesbaren Schlüssel je Wert speichern (gewählt)** | Gleichheitsauswahl, Regeln und `@Unique` entscheiden über alte und neue Formen, auch bei zwei gleichzeitigen Anlagen im Moment des Wechsels (Eindeutigkeit über den Index der Formtabelle); kein Klartext nötig, weil die Formen bei der Mutation entstehen, die ihn hat | Je lesbarem Schlüssel eine Zeile mehr je Wert; eine Tabelle je stabilem Attribut; ein Objekt, das seit dem Wechsel nicht geändert wurde, hat keine Form unter dem neuen Schlüssel: Nach der Vernichtung des alten ist es nicht mehr auffindbar und nimmt nicht mehr an der Eindeutigkeit teil, ein weiteres Objekt mit seinem Klartext wird dann angenommen; ein Lauf zum Entfernen der Formen eines vernichteten Schlüssels |
 | B — Nur die Form unter dem aktiven Schlüssel speichern, Suche über die Formen aller lesbaren Schlüssel | Kein zusätzlicher Speicher | Zwei Werte mit Formen unter verschiedenen Schlüsseln sind in Regeln nicht vergleichbar; zwei gleichzeitige Anlagen desselben Klartexts unter altem und neuem Schlüssel verletzen `@Unique` unerkannt; verfehlt [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) |
 | C — Beim Wechsel alle Formen unter den neuen Schlüssel überführen | Eine Form je Wert, keine Formtabelle | Ein stabiles Pseudonym lässt sich ohne den Klartext nicht überführen; der Klartext ist nicht gespeichert, ein Lauf dafür ist nicht möglich |
 | D — Einen Wechsel des `MAC`-Schlüssels nicht zulassen | Keine Mehrdeutigkeit der Formen | Ein kompromittierter Schlüssel bliebe in Gebrauch; [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) verlangt den Wechsel |
@@ -187,8 +190,14 @@ entscheidbar?
   Tresor den Klartext hält.
 - Negativ: Die Gleichheitsformen kosten je lesbarem `MAC`-Schlüssel eine Zeile je Wert eines stabilen Attributs und
   einen Index; mit der Zahl lesbarer Schlüssel wächst der Aufwand jeder Mutation. Ein Objekt, das seit dem Wechsel
-  nicht geändert wurde, hat nur Formen unter den älteren Schlüsseln und ist nach deren Vernichtung nicht mehr
-  auffindbar; wer das vermeiden will, liefert den Klartext vor der Vernichtung über eine Mutation erneut.
+  nicht geändert wurde, hat nur Formen unter den älteren Schlüsseln. Nach deren Vernichtung ist es über die
+  Gleichheitsauswahl nicht mehr auffindbar und nimmt nicht mehr an der Eindeutigkeit teil: Ein weiteres Objekt mit
+  seinem Klartext wird angenommen, und bei `@Unique` entsteht ein Duplikat
+  ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
+  Nr. 7 d)). Eine Form unter dem neuen Schlüssel entsteht nur mit einer Mutation, die den Klartext liefert.
+- Negativ: Ein widerrufener oder kompromittierter `MAC`-Schlüssel bleibt bis zu seiner Vernichtung lesbar; unter ihm
+  gebildete Formen kann ein Angreifer mit dem Schlüssel für Kandidatenwerte bestätigen, bis die Vernichtung Gleichheit
+  und Eindeutigkeit gegenüber diesen Formen beendet (`THR-030`).
 - Negativ: Die Gleichheit der Pseudonyme zeigt Gleichheit der Werte innerhalb eines Attributkontexts
   (Häufigkeitsanalyse, Korrelation zwischen Objekten); wer Datenhaltung und Schlüssel zugleich beherrscht, kann
   Kandidatenwerte bestätigen und rückführbare Werte öffnen; das steht als Restrisiko in `THR-028` und `THR-029`
