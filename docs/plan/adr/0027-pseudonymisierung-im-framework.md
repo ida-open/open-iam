@@ -111,12 +111,14 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    am Feld des Typs mit `@Pseudonymized` deklariert und gehört damit zum unveränderlichen Snapshot; sie gilt nur für
    Textattribute. Objektzustand, Versionshistorie, Outbox-Payloads (auch erneut zugestellte), persistierte Aufträge
    und Exporte tragen nur die Form; Audit, Logs, Telemetrie, Entscheidungsnachweise und Fehlerantworten tragen weder
-   Klartext noch Form; der Klartext existiert im Speicher der Operation und, bei `TOKENIZED`, gesiegelt im Tresor
-   ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)).
+   Klartext noch Form; der Klartext existiert im Speicher der Operation und, bei `TOKENIZED`, gesiegelt im
+   Tresor, festgelegt in
+   [`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge).
 2. **Reihenfolge.** Die Schema-Validierung läuft am Klartext, danach wird pseudonymisiert, danach laufen die Regeln auf
-   dem Zustand mit den Formen; fällt Schlüssel oder Tresor aus, scheitert die Mutation ohne Fallback
-   ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge),
-   [`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor)).
+   dem Zustand mit den Formen; fällt Schlüssel oder Tresor aus, scheitert die Mutation ohne Fallback,
+   nach
+   [`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
+   und [`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor).
 3. **Verfahren.** `DETERMINISTIC` ist HMAC-SHA-256 über Installation, Typ, Attribut und NFC-normalisierten Klartext mit
    längenpräfixierter Kodierung; `TOKENIZED` ist ein 256-Bit-Zufallstoken, dessen Klartext mit AES-256-GCM gesiegelt im
    Tresor liegt, gefunden über einen HMAC-Suchschlüssel, sodass derselbe Klartext im selben Kontext dasselbe Token
@@ -143,7 +145,9 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels von
    rückführbar auf stabil ist der dritte Empfänger, getragen von der einen Freigabe des Wechsels, der Lauf des Wechsels
    des Tresorschlüssels (`REKEY_VAULT`) der vierte, getragen von dem über den Port gemeldeten Wechsel des Schlüssels;
-   beide werden je Lauf mit Anzahl auditiert, auch beim Übergang nach `QUARANTINED`
+   beide werden mit Anzahl auditiert, mit einem Ereignis je Lauf des Auftrags, nicht je Rückführung. Ein Lauf reicht
+   vom Start oder von der Wiederaufnahme aus `QUARANTINED` bis `COMPLETED` oder `QUARANTINED`; die Anzahlen aller
+   Läufe eines abgeschlossenen Auftrags ergeben zusammen die Zahl seiner Objekte
    ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung) Nr. 7).
 7. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
    Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration in einem neuen Release

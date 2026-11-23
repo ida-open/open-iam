@@ -51,8 +51,22 @@ Nr. 3 (i2scim 0.10.7, Keycloak 26.8.2, scim2-server 0.8.7), zwei davon zusätzli
 vom Produkt gilt: scim2-tester 0.6.5 hat keine Prüfung für Filter und Paginierung, die Prüfpunkte (c) und (e) blieben
 mit ihm allein bei jedem Produkt `NOT_COVERED`. Seine Prüfung der Service-Provider-Konfiguration prüft Abruf, Schema und
 die Ablehnung schreibender Methoden, nicht die gemeldeten Fähigkeiten (im Lauf gegen scim2-server liest keine der 309
-Prüfungen `filter.supported`, `patch.supported` oder `bulk.supported`), und für PATCH auf `members` hat es kein Orakel
-für `replace` und `remove` ohne Filter; die Prüfpunkte (a) und (d) deckte es mit ihm allein nicht ab.
+Prüfungen `filter.supported`, `patch.supported` oder `bulk.supported`), und ein Orakel für PATCH auf `members` mit
+`replace` und `remove` ohne Filter ist für es nicht belegt; die Prüfpunkte (a) und (d) deckte es mit ihm allein nicht
+ab.
+
+Die Läufe vom 2026-11-23, auf die sich diese ADR stützt, liefen mit diesen Images (Manifest-Liste); Probe und
+Rohergebnisse liegen nicht im Repository, sondern in der Ablage der Recherche (`scim-ersatz/` mit dem Bericht
+`belege/scim-ersatz.md`, Skripte `scripts/scim_probe.py` und `scripts/kc_test.py`):
+
+| Lauf | Image | Rohergebnis |
+|---|---|---|
+| eigene Probe (a) bis (e), scim2-server 0.8.7 | `ghcr.io/python-scim/scim2-server:0.8.7@sha256:0eed0df4a38eb7b609eff9b441a8b0fefd7118bf8b3a5c83f8cd15cef6d2d39f` | `py-result.json` |
+| eigene Probe, Keycloak 26.8.2 | `quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3` | `kc-result.json` |
+| eigene Probe, i2scim 0.10.7 | `independentid/i2scim-universal:0.10.7@sha256:4e64a85970ce57024cfa6d4508e7ae7f7e6340c51935d0e1146292321d094c6c` | `i2-result.json` |
+| scim2-tester 0.6.5 gegen scim2-server und Keycloak, `--seed 42` | `ghcr.io/python-scim/scim2-cli:0.8.0@sha256:eeadcd1545f1f5f5eb07f928aa403d9eb949c34f7e7018cf44dd8ba62c42e56a` | `tester-py.jsonl`, `tester-kc.jsonl` |
+
+Aussagen über die übrigen Kandidaten stützen sich nur auf den Quelltext am Release-Tag, nicht auf einen Lauf.
 
 Entscheidungsdruck: Ohne benanntes Produkt hat der Pflichtfall von
 [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) keinen Gegenstand, und ein
@@ -70,9 +84,9 @@ der SCIM-Integrations-E2E (scim2-tester für den Prüfpunkt (b), ein eigener Pr�
    Version 0.8.7 mit dem Digest der Manifest-Liste
    `sha256:0eed0df4a38eb7b609eff9b441a8b0fefd7118bf8b3a5c83f8cd15cef6d2d39f`. Die Testinstanz nutzt den
    In-Memory-Speicher ohne weiteren Container; jeder Lauf startet einen frischen Container, und der Zustand entsteht aus
-   den Fixtures über die API. Die Version folgt der Regel aus
-   [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-   Nr. 5; weil das Projekt weder Security Advisories noch eine Support-Politik veröffentlicht, ist die Quelle der
+   den Fixtures über die API. Die Version folgt der Regel aus [`SPEC-187`
+   Nr. 5](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter);
+   weil das Projekt weder Security Advisories noch eine Support-Politik veröffentlicht, ist die Quelle der
    Sicherheitskorrekturen das jüngste Release mit seinen Abhängigkeits-Updates.
    - a) Härtung: Die Instanz startet nur mit `--oauth-issuer`, `--oauth-audience` und `--oauth-jwks-uri` der Harness
      und mit der Service-Provider-Konfiguration der Harness, die `bulk` abschaltet. Nicht gesetzt sind

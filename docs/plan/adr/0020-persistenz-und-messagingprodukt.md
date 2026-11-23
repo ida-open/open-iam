@@ -69,16 +69,17 @@ Nr. 2 und 3); die Embedded Runtime bleibt unverändert produktfrei.
    (`blf-messaging-kafka`, [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
    [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Der Relay liest die
    Outbox nach dem Commit und veröffentlicht mindestens einmal; die Empfänger sind idempotent. Nachrichtenschlüssel und
-   Reihenfolgezusage legt
-   [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-   Nr. 3 fest. Die Service-Authentisierung am Broker erfolgt per mTLS oder gleichwertig mit ACLs
+   Reihenfolgezusage legt [`SPEC-187`
+   Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+   fest. Die Service-Authentisierung am Broker erfolgt per mTLS oder gleichwertig mit ACLs
    ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister), `THR-008`).
 3. **Embedded.** Persistente lokale Queue und lokaler Worker, kein Broker
    ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
    [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 4. **Testinstanzen.** Beide Produkte laufen in den Tests als Container, per Digest gepinnt
-   ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-   Nr. 5, [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
+   ([`SPEC-187`
+   Nr. 5](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+   [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
 
 ## Verglichene Alternativen
 
@@ -102,8 +103,9 @@ Nr. 2 und 3); die Embedded Runtime bleibt unverändert produktfrei.
   bleibt ein Adapterwechsel mit neuen Fixtures.
 - Folgepflicht: Je Produkt genau eine Hauptversion, für die der Hersteller Sicherheitskorrekturen bereitstellt, Image
   per Digest in der Harness-Konfiguration
-  ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-  Nr. 5); die Lizenzen der Treiber und Clients werden im Lizenz-Gate geprüft
+  ([`SPEC-187`
+  Nr. 5](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter));
+  die Lizenzen der Treiber und Clients werden im Lizenz-Gate geprüft
   ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
 
 ## Fitness Function (falls maschinell prüfbar)

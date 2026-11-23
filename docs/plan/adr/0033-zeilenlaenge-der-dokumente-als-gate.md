@@ -102,7 +102,7 @@ Teilentscheidung 2: Wie bleibt der Pin des Gate-Bilds gleich dem des Transport-B
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | `tools/harness/line-length-check.sh` mit BusyBox-awk | Keine Zeile über 120 Zeichen außerhalb der fünf Ausnahmen; Exit 1 mit `datei:zeile: länge` je Befund | `make line-length-check` |
-| d-check, Modul `pinsync` | Das Bild des Gates und das Transport-Bild tragen denselben Digest; ein abweichender Wert ist `pinsync-mismatch`, eine Quelle ohne Treffer des Musters `pinsync-no-match`, Exit 1 ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make pin-sync-check` |
+| d-check, Modul `pinsync` | Das Bild des Gates und das Transport-Bild tragen denselben Digest; ein abweichender Wert ist `pinsync-mismatch`, eine Quelle ohne Treffer des Musters `pinsync-no-match`, eine mit mehr als einer treffenden Zeile `pinsync-ambiguous`, jeweils Exit 1; ein Eingabefehler (Pin mit weniger als zwei Quellen, Muster ohne genau eine Fanggruppe, fehlende, nicht lesbare Quelle, Verzeichnis oder Symlink) endet mit Exit 2 ohne Befund ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make pin-sync-check` |
 
 Gegenprobe in beiden Richtungen (Baseline-Regelwerk `modul-13-quality-gates.md` §Fitness Function aus einem ADR-Satz):
 

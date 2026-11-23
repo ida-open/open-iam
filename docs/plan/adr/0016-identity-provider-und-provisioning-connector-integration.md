@@ -172,8 +172,8 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
    [`SPEC-141`](../../../spec/spezifikation.md#spec-141--zugangsdaten-transportabsicherung-und-redaction) Nr. 4),
    getrennt von jedem Inbound-Pfad, weil ein Inbound-Principal sonst Administrationsrechte erbte; die Rechte begrenzt
    [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) und zusätzlich der
-   Betreiber im Keycloak
-   ([`SPEC-212`](../../../spec/spezifikation.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers));
+   Betreiber im Keycloak nach
+   [`SPEC-212`](../../../spec/spezifikation.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers);
    `KC-E2E-007` belegt das für die gepinnte Version.
 6. **Verantwortung.** `blf-security-oidc` ist ein optionales, wiederverwendbares Framework-Artefakt; der
    Keycloak-Connector ist das Connector-Artefakt `open-iam-connector-keycloak`, ein optionaler Adapter ohne Aufnahme in

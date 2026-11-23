@@ -65,8 +65,8 @@ nennt keinen Algorithmus.
   ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)).
 - Negativ: Das Padding PKCS#1 v1.5 bleibt zugelassen, obwohl die Richtlinie es für neue Systeme nicht empfiehlt; ein
   Angriff auf dieses Padding betrifft vor allem Verschlüsselung, die das System nicht nutzt, bleibt aber ein Restrisiko.
-- Folgepflicht: Die Abweichung steht im Abgleich der Richtlinie
-  ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1))
+- Folgepflicht: Die Abweichung steht im Abgleich der Richtlinie nach
+  [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
   und im Release-Nachweis ([`LH-RB-14`](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben)).
 
 ## Fitness Function (falls maschinell prüfbar)

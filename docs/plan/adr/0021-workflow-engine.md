@@ -58,8 +58,8 @@ Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distribu
 Nr. 4).
 
 1. **Eine Semantik.** Prozessdefinition ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)),
-   Step-Typen
-   ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
+   Step-Typen nach
+   [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
    und Instanzstatus ([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) gelten unabhängig von der
    Engine. Die Embedded Runtime führt Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben
    Commit, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); `blf-process` bleibt ohne Engine-Abhängigkeit.
@@ -92,8 +92,9 @@ Nr. 4).
 - Negativ: Die Historie einer sehr langlebigen Prozessinstanz wächst in der Engine; Prozessdefinitionen mit vielen
   Schritten sind in der Distributed Runtime entsprechend zu begrenzen.
 - Folgepflicht: Version und Image von Temporal in der Harness-Konfiguration pinnen
-  ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-  Nr. 5); der Adapter-Zuschnitt (eigenes Artefakt oder Teil von `blf-runtime-distributed`) folgt dem Kandidatenstand der
+  ([`SPEC-187`
+  Nr. 5](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter));
+  der Adapter-Zuschnitt (eigenes Artefakt oder Teil von `blf-runtime-distributed`) folgt dem Kandidatenstand der
   Modulmatrix ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 
 ## Fitness Function (falls maschinell prüfbar)

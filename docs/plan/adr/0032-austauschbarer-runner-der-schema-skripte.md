@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-23
 
 **Autor:** Architekturentwurf
 
@@ -16,7 +16,8 @@
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [ADR-0028](0028-persistenzschema-und-schema-migration.md),
 [ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md), [ADR-0020](0020-persistenz-und-messagingprodukt.md)
+[ADR-0013](0013-sbom-und-software-supply-chain-security.md), [ADR-0020](0020-persistenz-und-messagingprodukt.md),
+[ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md)
 
 **Schärft:** [`ARC-065`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-066`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -155,11 +156,21 @@ bzw. Digest sichert gegen einen Austausch nach dem Pinnen, nicht gegen einen kom
   Nr. 4 und SPEC-282 Nr. 4).
 - Negativ (Referenzbestückung): Flyway Open Source Edition kennt keinen `undo`-Befehl (die Dokumentation führt ihn als
   Funktion von Flyway Teams); die Rücknahme ist eine Vorwärtskorrektur, die der Port auch für andere Runner so festlegt.
-- Negativ (Referenzbestückung): Was Flyway mit den Skripten tut, belegt die Vertragsprüfung gegen die Bestückung, nicht
-  die Dokumentation allein: `RUNNER-01` zeigt, dass Flyway mit `placeholderReplacement = false` die Bytes unverändert
-  anwendet, `RUNNER-04` zeigt zusammen mit d-migrate, das für PostgreSQL nur transaktionale Anweisungen erzeugt, dass
-  ein fehlgeschlagenes Skript keinen Teilzustand hinterlässt; die Prüfung auf Lücken und Nachholen (`RUNNER-02`) liegt
-  im Adapter, nicht in Flyway (SPEC-282 Nr. 1).
+- Negativ (Referenzbestückung): Was Flyway mit den Skripten tut, ist erst mit der Vertragsprüfung gegen die
+  Bestückung belegt, nicht durch die Dokumentation allein; eine Probe mit Flyway 13.13.0 liegt nicht vor. `RUNNER-01`
+  prüft, dass Flyway mit `placeholderReplacement = false` die Bytes unverändert anwendet, `RUNNER-04` zusammen mit
+  d-migrate, das für PostgreSQL nur transaktionale Anweisungen erzeugt, dass ein fehlgeschlagenes Skript keinen
+  Teilzustand hinterlässt; die Prüfung auf Lücken und Nachholen (`RUNNER-02`) liegt im Adapter, nicht in Flyway
+  (SPEC-282 Nr. 1).
+- Negativ (Referenzbestückung): Der Port verlangt mit `firstScriptWrite`, dass der Runner Anweisungen der Schema-App
+  in der Transaktion des ersten Skripts nach dessen Anweisungen ausführt, gemeinsam festgeschrieben oder keines
+  (`RUNNER-05`,
+  [`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung) Nr. 1; Anlass
+  ist das Audit einer TLS-Abweichung bei der Erstinstallation,
+  [ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md)). Ob Flyway das kann, etwa über einen Callback in der
+  Transaktion der Migration, ist nicht belegt; ebenso nicht, ob Flyway vor dem ersten Skript seine Verlaufstabelle in
+  einer eigenen Transaktion anlegt. Bis der Fall `RUNNER-05` gegen die Bestückung läuft, ist nicht belegt, dass die
+  Referenzbestückung den Port erfüllt.
 - Folgepflicht: Die Fälle des Runners sind Teil der Port-Contract-Fixtures (SPEC-281 Nr. 3); wer einen Runner
   austauscht, ändert die Bestückung (SPEC-282) und besteht dieselben Fälle.
 
@@ -185,10 +196,12 @@ Erneut prüfen, wenn
 - der Auftraggeber verlangt, dass ein Betriebsadapter-Artefakt mit einem Runner ausgeliefert wird (Option B oder C der
   dritten Teilentscheidung);
 - ein Release von Flyway, des Treibers oder von d-migrate eine Signatur oder Attestierung trägt, mit der sich der
-  Erstbezug absichern lässt.
+  Erstbezug absichern lässt;
+- der Fall `RUNNER-05` mit `firstScriptWrite` erstmals gegen Flyway läuft: besteht er nicht, die zweite
+  Teilentscheidung erneut bewerten (ein anderer Runner der Bibliotheksform oder ein eigener Runner, Option E).
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-22 | Proposed | — |
+| 2026-11-23 | Proposed | — |

@@ -1,4 +1,4 @@
-# ADR-0030: Zulassung von PKCS#1-v1.5-Signaturen in Zertifikatsketten trotz TR-02102-2 und einstellbare Zertifikatsanforderungen
+# ADR-0030: PKCS#1 v1.5 in Zertifikatsketten trotz TR-02102-2 und einstellbare Zertifikatsanforderungen
 
 **Status:** Proposed
 
@@ -23,6 +23,8 @@
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
 [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
+[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle),
+[`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung),
 [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben),
 [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)
 
@@ -118,23 +120,38 @@ Die Rückrufprüfung bleibt auch dort in der Voreinstellung, wo die Gegenstelle 
 Datenhaltung von `blf-persistence-jdbc` endet dann der Start des Frameworks mit `TRANSPORT_NOT_SECURED` ohne
 Schreibzugriff, ein Lauf der Schema-App vor jeder Änderung mit Exit 2 und demselben Code als Ursache. Abhilfe ist die
 Abweichung `TRANSPORT_TLS_REVOCATION_CHECK = OFF` mit Begründung für die betroffene Verbindung (für die Datenhaltung
-`persistence`, für ein Ziel dessen Connector-Konfiguration); die übrigen Verbindungen prüfen weiter. Die
-Betreiberanleitung nennt
-Fehlerbild und Abweichung im Abschnitt „Rückrufprüfung“, und `make operator-guide-check` prüft ihn
+`persistence`, in der Konfiguration der Anwendung für das Framework und in der eigenen Konfiguration der Schema-App
+für deren Lauf; für ein Ziel dessen Connector-Konfiguration); die übrigen Verbindungen prüfen weiter. Die
+Betreiberanleitung nennt Fehlerbild und Abweichung im Abschnitt „Rückrufprüfung“, und `make operator-guide-check`
+prüft ihn
 ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a),
 [`SPEC-293`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 
 Die Schema-App baut nur die Verbindung `persistence` auf und liest ihre Einstellung nur aus ihrer eigenen
-Konfiguration (die globalen Schlüssel und die der Verbindung `persistence`; ein Richtlinienobjekt im Code führt sie
-nicht). Sie prüft die Einstellung wie der Start des Frameworks, bevor sie die Verbindung aufbaut; ein Fehler beendet den
-Lauf mit Exit 2 vor jedem Datenbankzugriff, mit `TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht. Jeder Lauf,
-der die Verbindung aufbaut (`plan`, `migrate`, `rollback` und `approve`), erfasst eine wirksame Abweichung selbst: je
-Einstellung ein Audit-Ereignis `SECURITY_POLICY_RELAXED` mit dem Akteur `schema-app`, in einer eigenen Transaktion
-unmittelbar nach dem Aufbau der Verbindung und vor jedem anderen Schreibzugriff, auch wenn der Lauf danach abgewiesen
-wird, und ein Eintrag in `tlsDeviations` seines Berichts
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 i)). Damit ist auch
-eine Abweichung auditiert, die nur in der Konfiguration der Schema-App steht und eine Verbindung mit DDL-Rechten
-lockert.
+Konfiguration (die globalen Schlüssel und `transport.tls.connections.<Name>`, von denen nur `persistence` wirkt; ein
+Richtlinienobjekt im Code führt sie nicht). Sie prüft die Einstellung wie der Start des Frameworks, auch auf einen
+unbekannten Namen, bevor sie die Verbindung aufbaut; ein Fehler beendet den Lauf mit Exit 2 vor jedem
+Datenbankzugriff, mit `TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht. Jeder Lauf, der die Verbindung aufbaut
+(`plan`, `migrate`, `rollback` und `approve`), erfasst eine wirksame Abweichung selbst: je Einstellung ein
+Audit-Ereignis `SECURITY_POLICY_RELAXED` mit dem Akteur `schema-app` und ein Eintrag in `tlsDeviations` seines
+Berichts. Kein Lauf mit wirksamer Abweichung endet, ohne dass ihre Ereignisse geschrieben sind, außer mit Exit 2
+([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 i)):
+
+1. Besteht die Audit-Tabelle des Grundschemas, schreibt der Lauf die Ereignisse in einer eigenen Transaktion
+   unmittelbar nach dem Aufbau der Verbindung und vor jedem anderen Schreibzugriff, auch wenn er danach abgewiesen
+   wird.
+2. Fehlt sie, schreibt `migrate` die Ereignisse in der Transaktion des ersten Skripts nach dessen Anweisungen, die die
+   Tabelle anlegen: Skript und Ereignisse werden gemeinsam festgeschrieben oder keines von beiden. Die Schema-App
+   übergibt sie dem Runner dafür als `firstScriptWrite`
+   ([`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung) Nr. 1,
+   `RUNNER-05`).
+3. Fehlt sie und ist der Lauf `plan`, `rollback` oder `approve`, oder endet ein `migrate`, ohne dass die Transaktion
+   des ersten Skripts festgeschrieben ist, endet der Lauf mit Exit 2 und `TRANSPORT_DEVIATION_NOT_AUDITABLE`
+   ([`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)),
+   ohne Ereignis und vor jedem Schreibzugriff bzw. ohne die Anweisungen des ersten Skripts.
+
+Damit ist auch eine Abweichung auditiert, die nur in der Konfiguration der Schema-App steht und eine Verbindung mit
+DDL-Rechten lockert, auch bei der Erstinstallation.
 
 ## Verglichene Alternativen
 
@@ -174,6 +191,17 @@ setzen?
 | **C — Gleicher Wert und gleiche Begründung sind zulässig, verschiedene Werte oder Begründungen brechen den Start mit `TRANSPORT_CONFIGURATION_INVALID` ab (gewählt)** | Keine stille Wahl zwischen zwei Quellen (fail-closed); die Begründung in Audit und Bericht ist eindeutig; dieselbe Angabe an beiden Stellen bleibt erlaubt | Ein Widerspruch verhindert den Start, bis eine Seite angepasst ist; der Betreiber muss die Einstellungen im Code kennen |
 | D — Beide gelten, die strengere setzt sich durch | Die wirksame Einstellung ist nie lockerer als eine der beiden | Welche Begründung gilt, bleibt offen; eine bewusste Lockerung einer Seite wirkt still nicht, und „strenger“ ist für eine Mischung aus Mindestlänge, Padding und Rückrufprüfung je Parameter verschieden |
 
+Teilentscheidung: Wie auditiert ein Lauf der Schema-App eine wirksame Abweichung auf einer Datenbank, deren
+Audit-Tabelle noch fehlt (Erstinstallation)?
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — `migrate` schreibt die Ereignisse in der Transaktion des ersten Skripts nach dessen Anweisungen (`firstScriptWrite` des Ports), jeder andere Lauf endet mit Exit 2 und `TRANSPORT_DEVIATION_NOT_AUDITABLE` (gewählt)** | Kein Lauf mit gelockerter Verbindung endet ohne geschriebenes Ereignis, außer mit Exit 2; die Erstinstallation ist auch mit einer Abweichung möglich, etwa ohne Rückrufstatus der Datenbank; Skript und Ereignis gelingen gemeinsam oder keines; das Framework erzeugt kein eigenes DDL | Der Port bekommt einen Parameter und `RUNNER-05` eine Ausnahme; jeder Runner muss Anweisungen der Schema-App in der Transaktion des ersten Skripts ausführen können; `plan` auf der leeren Datenbank mit Abweichung endet mit Exit 2 |
+| B — Jeder Lauf auf einer Datenbank ohne Audit-Tabelle endet mit wirksamer Abweichung mit Exit 2, auch `migrate` | Keine Änderung am Port; einfache Regel | Die Erstinstallation ist mit einer Abweichung unmöglich: Fehlt der Datenbank der Rückrufstatus, gibt es keinen Weg, das Grundschema anzulegen, ohne die Abweichung vorher still zu entfernen |
+| C — `migrate` schreibt die Ereignisse in einer eigenen Transaktion nach dem ersten Skript | Keine Ausnahme in `RUNNER-05`; der Runner bleibt frei von Anweisungen der Schema-App | Zwischen dem festgeschriebenen ersten Skript und dem Ereignis liegt ein Fenster: Bricht der Lauf dort ab, hat eine gelockerte Verbindung DDL ausgeführt, ohne dass ein Ereignis steht |
+| D — Die Ereignisse nur in Bericht und Log, ohne Audit-Ereignis | Kein Schreibzugriff nötig, keine Änderung am Port | Die Abweichung steht nicht im Audit; Bericht und Log ersetzen es nicht ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) b) verlangt eine auditierte Abweichung) |
+| E — Die Schema-App legt die Audit-Tabelle vor dem ersten Skript mit eigenem DDL an | Das Ereignis steht immer vor jedem anderen Schreibzugriff | Das Framework erzeugte eigenes DDL außerhalb der erzeugten, geprüften Skripte und des Manifests; Struktur und Verlauf wichen vom ersten Skript ab |
+
 ## Konsequenzen
 
 - Positiv: Die Voreinstellung ist konform (RSA-Endzertifikate ab 3000 Bit) bzw. eine ausgewiesene Abweichung (PKCS#1
@@ -190,20 +218,25 @@ setzen?
 - Negativ: Das Padding PKCS#1 v1.5 bleibt in der Voreinstellung in Zertifikatsketten zugelassen, obwohl die Richtlinie
   es nicht mehr empfiehlt. Die Pfadvalidierung ist konform zu BSI TR-02103; die Schlüssellängen der Zwischen- und
   Wurzelzertifikate misst das System nicht, und das ist eine ausgewiesene Abweichung, weil die Ketten verbreiteter
-  Gegenstellen dort RSA 2048 Bit tragen
-  ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
-  Zeile 26).
+  Gegenstellen dort RSA 2048 Bit tragen; ausgewiesen ist sie in Zeile 26 von
+  [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1).
 - Negativ: Mit `TRANSPORT_TLS_REVOCATION_CHECK = OFF` nimmt das System ein widerrufenes Zertifikat der Gegenstelle an;
   die Verantwortung liegt beim Anwender, der die Abweichung begründet. Ohne sie ist eine Gegenstelle ohne Rückrufstatus
   nicht erreichbar, und für die Datenhaltung verweigert das Framework den Start. Die Abweichung für die Datenhaltung
-  gilt nur für `persistence` und damit auch für die Schema-App, nicht für die übrigen Verbindungen (SPEC-267
-  Nr. 11 c)).
+  gilt nur für `persistence`, nicht für die übrigen Verbindungen (SPEC-267 Nr. 11 c)); im Framework wirkt sie aus der
+  Konfiguration der Anwendung, im Lauf der Schema-App nur aus deren eigener Konfiguration (Nr. 11 i)). Steht sie nur
+  in der Konfiguration der Anwendung, endet jeder Lauf der Schema-App weiter mit Exit 2 und `TRANSPORT_NOT_SECURED`.
 - Negativ: Der Betreiber muss die Namen der Verbindungen ohne Zielsystem kennen; ein unbekannter Name verhindert den
   Start (`TRANSPORT_CONFIGURATION_INVALID`), eine Einstellung für eine nicht aufgebaute Verbindung wirkt nicht. Ein
   globales `OFF` und ein Widerspruch zwischen Konfiguration und Richtlinienobjekt verhindern den Start ebenso.
 - Negativ: Eine Abweichung der Verbindung `persistence` steht in der Konfiguration der Anwendung und in der der
   Schema-App; jeder Lauf der Schema-App schreibt für sie ein eigenes Audit-Ereignis, auch `plan` und ein abgewiesener
-  Lauf.
+  Lauf. Auf einer Datenbank ohne Audit-Tabelle ist nur der `migrate` mit gültiger Berechtigung möglich, der den
+  Anfangsstand anlegt; `plan`, `rollback` und `approve` enden dort mit einer wirksamen Abweichung mit Exit 2.
+- Negativ: Der Port `SchemaMigrationRunner` trägt mit `firstScriptWrite` Anweisungen der Schema-App in die Transaktion
+  des ersten Skripts; `RUNNER-05` hat dafür eine Ausnahme, und jeder Runner muss sie bestehen. Ob der Runner der
+  Referenzbestückung das kann, ist nicht belegt
+  ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)).
 - Folgepflicht: Die Betreiberanleitung führt je Cloud-Ziel den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12 b)) und
   die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ (Nr. 7 a), Nr. 12 c)). Jede
   wirksame Abweichung steht im Bericht `tlsDeviations`, im Audit-Ereignis `SECURITY_POLICY_RELAXED`
@@ -214,7 +247,7 @@ setzen?
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (l): Lockerung auf 2048 Bit global und je Ziel, Verschärfung, jeweils mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte und fehlende Begründung, `DENY`, keine Änderung zur Laufzeit, dazu in (i) ein unbekannter Name einer Verbindung und in (l) ein globales `OFF` auch mit Begründung, (i) und (l) auch in der Konfiguration eines Laufs der Schema-App (Exit 2 vor jedem Datenbankzugriff); (m) und (n): widerrufene Zertifikate und nicht erreichbarer Rückrufstatus abgewiesen; (r): `OFF` mit Begründung nur für ein Ziel, die übrige Prüfung gilt weiter; (s) bis (u): Abweichung nur für `persistence` bzw. `oidc-issuer`, im Lauf der Schema-App mit Audit-Ereignis des Akteurs `schema-app` und Eintrag in `tlsDeviations` seines Berichts, und Rangfolge Verbindung vor global; (v): derselbe Parameter in Konfiguration und Richtlinienobjekt mit gleichem und mit verschiedenem Wert bzw. verschiedener Begründung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (l): Lockerung auf 2048 Bit global und je Ziel, Verschärfung, jeweils mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte und fehlende Begründung, `DENY`, keine Änderung zur Laufzeit, dazu in (i) ein unbekannter Name einer Verbindung und in (l) ein globales `OFF` auch mit Begründung, (i) und (l) auch in der Konfiguration eines Laufs der Schema-App (Exit 2 vor jedem Datenbankzugriff); (m) und (n): widerrufene Zertifikate und nicht erreichbarer Rückrufstatus abgewiesen; (r): `OFF` mit Begründung nur für ein Ziel, die übrige Prüfung gilt weiter; (s) bis (u): Abweichung nur für `persistence` bzw. `oidc-issuer`, im Lauf der Schema-App mit Audit-Ereignis des Akteurs `schema-app` und Eintrag in `tlsDeviations` seines Berichts, auch bei `plan` und einem abgewiesenen Lauf, auf einer Datenbank ohne Audit-Tabelle Exit 2 mit `TRANSPORT_DEVIATION_NOT_AUDITABLE` für `plan`, einen abgewiesenen `migrate` und ein gescheitertes erstes Skript und das Ereignis in der Transaktion des ersten Skripts für den `migrate` des Anfangsstands, und Rangfolge Verbindung vor global; (v): derselbe Parameter in Konfiguration und Richtlinienobjekt mit gleichem und mit verschiedenem Wert bzw. verschiedener Begründung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Betreiberanleitung | Je ausgeliefertem Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` der Abschnitt „TLS-Mindestlänge“ mit Fehlerbild und Abweichung, dazu die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a), Nr. 12 b) und c)) | `make operator-guide-check` |
 | Bericht | `tlsDeviations` führt jede wirksame Abweichung je Geltungsbereich (global, Zielsystem, Verbindung ohne Zielsystem) mit Begründung; eine abweichende Einstellung ohne Eintrag lässt das Gate fehlschlagen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 
@@ -234,7 +267,9 @@ Erneut prüfen, wenn
 - Betreiber eine Einstellung des Richtlinienobjekts ohne Release der Anwendung ändern müssen, sodass der Startabbruch
   bei verschiedenen Werten den Betrieb blockiert;
 - eine Verbindung ohne Zielsystem hinzukommt, die keinem der festen Namen entspricht, oder Anwender eine Abweichung für
-  einzelne Endpunkte innerhalb eines Ziels verlangen.
+  einzelne Endpunkte innerhalb eines Ziels verlangen;
+- ein Runner, auch der der Referenzbestückung, den Fall `RUNNER-05` mit `firstScriptWrite` nicht besteht: dann die
+  Teilentscheidung zum Audit auf einer Datenbank ohne Audit-Tabelle erneut bewerten.
 
 ## Geschichte
 

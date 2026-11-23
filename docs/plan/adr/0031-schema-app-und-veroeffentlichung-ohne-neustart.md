@@ -16,7 +16,8 @@
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0028](0028-persistenzschema-und-schema-migration.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
-[ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)
+[ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
+[ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md)
 
 **Schärft:** [`ARC-063`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-064`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -85,12 +86,12 @@ der Start mit den neuen Typen; die Stufen zählt
 diese Reihenfolge nicht (unten).
 
 Die Schema-App enthält keine Geschäftslogik und läuft mit einer eigenen Rolle der Datenbank, die Eigentümerin der
-Tabellen ist (PostgreSQL verlangt das Eigentum für `ALTER TABLE`); Objektdaten liest sie nur zum Zählen für eine
-Migrationsstrategie und schreibt sie nie. Jeder Lauf trägt den Access Token des startenden Principals und braucht die
-Berechtigung `schema.publish`, vor jedem Lesen der Datenbank geprüft. Ein Lauf mit destruktiver Operation oder mit
-einem Wechsel der Pseudonymisierung braucht eine Freigabe, die ein zweiter Principal vorab mit dem Kommando `approve`
-anlegt: als Datensatz der verlangten Art (`DESTRUCTIVE` oder `PSEUDONYMIZATION`, Parameter `--kind`), gebunden an
-Manifest, Snapshot-Versionen und Phase (`--phase`) genau eines Release, befristet
+Tabellen ist (PostgreSQL verlangt das Eigentum für `ALTER TABLE`); Objektdaten liest sie nur zum Zählen, für eine
+Migrationsstrategie und vor einer Rücknahme, und schreibt sie nie. Jeder Lauf trägt den Access Token des startenden
+Principals und braucht die Berechtigung `schema.publish`, vor jedem Lesen der Datenbank geprüft. Ein Lauf mit
+destruktiver Operation oder mit einem Wechsel der Pseudonymisierung braucht eine Freigabe, die ein zweiter Principal
+vorab mit dem Kommando `approve` anlegt: als Datensatz der verlangten Art (`DESTRUCTIVE` oder `PSEUDONYMIZATION`,
+Parameter `--kind`), gebunden an Manifest, Snapshot-Versionen und Phase (`--phase`) genau eines Release, befristet
 (`SCHEMA_APPROVAL_TTL`), genau einmal verwendbar, und nie vom Starter des Laufs
 ([`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 5 und Nr. 8).
 Kein Kommando nimmt einen zweiten Token als Parameter an. Das Framework
@@ -107,13 +108,20 @@ Schema-App in der Voreinstellung nicht (`SCHEMA_ALLOW_ROLLBACK` = `false`). Frü
 Snapshot-Versionen, nicht nach dem Digest der Schemadatei: Ein Vorwärts-Release mit neuen Snapshots, dessen Schemadatei
 der eines früheren Stands gleicht, ist keine Rücknahme. Eingeschaltet ist es eine Rücknahme als Vorwärtskorrektur, mit
 einem neuen Skript, soweit die Schemadatei abweicht, sonst ohne Skript, mit denselben Prüfungen, derselben
-Berechtigung und denselben Freigaben wie `migrate` und ohne Migrationsstrategie. Sie setzt den Stand voraus, den sie
-zurücknimmt: Steht außer ihrem Skript ein weiteres aus, weist die Schema-App sie vor jeder Änderung ab, und scheitert
-ihr Skript an Bestand, bleiben Versionszeichen, Snapshots und Bestand unverändert (`SCHEMA_MIGRATION_BLOCKED`,
-[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c) und d)). Nach dem
-erfolgreichen Skript veröffentlicht die Schema-App die Snapshots des früheren Stands mit dem Grund `ROLLBACK` im
-Lebenszyklus des Snapshots, und eine laufende Instanz
-übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
+Berechtigung und denselben Freigaben wie `migrate` und ohne Migrationsstrategie, auch wenn die Typmodule des
+früheren Stands noch eine deklarieren: höchstens ein Skript in der Phase `expand`, kein Migrationslauf. Sie setzt den
+Stand voraus, den sie zurücknimmt: Steht außer ihrem Skript ein weiteres aus, weist die Schema-App sie vor jeder
+Änderung ab, auch das Skript der Phase `contract` eines Release, das nur bis `expand` migriert ist. Bestand, der eine
+Bedingung des früheren Stands verletzt, weist sie vor jeder Änderung ab: Bedingungen, die die Datenbank nicht selbst
+erzwingt (Wertebereich, Länge einer Liste, Mindestlänge eines nicht pseudonymisierten Texts, Kardinalität), prüft sie
+durch Zählen, ohne einen Wert auszulesen; eine verengte Länge eines pseudonymisierten Attributs lässt sich ohne
+Klartext nicht prüfen und wird stets abgewiesen; Bestand, den die Datenbank prüft, lässt das Skript in seiner
+Transaktion scheitern. In allen Fällen bleiben Schema, Versionszeichen, Snapshots und Bestand unverändert
+(`SCHEMA_MIGRATION_BLOCKED`,
+[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 b) bis d), g) und h)).
+Nach dem erfolgreichen Skript veröffentlicht die Schema-App die Snapshots des früheren Stands mit dem Grund
+`ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz übernimmt den Rücknahme-Stand an diesem Grund
+beim Nachladen
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
 Nr. 4). In welcher Reihenfolge der Betreiber Anwendung und Schema zurücknimmt, legt das Framework nicht fest; es
 verweigert nur den Start, wenn die registrierten Typen nicht zum veröffentlichten Stand passen.
@@ -188,6 +196,15 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
   Vorwärtskorrektur, mit einem neuen Skript, soweit die Schemadatei abweicht, veröffentlicht den früheren Stand
   erneut und braucht bei einer Differenz, die Daten entfernt, die Freigabe eines zweiten Principals; inkompatible
   Änderungen brauchen zwei Läufe und eine abgeschlossene Datenmigration dazwischen.
+- Negativ (Grenze): Eine Rücknahme aus dem Stand nach `expand` gibt es nicht. Ist ein Release mit
+  Migrationsstrategie nur bis `expand` migriert, steht das Skript seiner Phase `contract` aus, und `rollback` endet
+  vor jeder Änderung; der Weg zurück führt über den abgeschlossenen Migrationslauf und `contract`, erst danach ist
+  `rollback` möglich
+  ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c)). Scheitert der
+  Migrationslauf dauerhaft, bleibt die Installation bis zu seiner Korrektur im Stand nach `expand`.
+- Negativ: Eine Rücknahme, die die Länge eines pseudonymisierten Attributs verengt, ist nie möglich, auch wenn jeder
+  Wert passt; wer zurück muss, braucht ein Release, das die Länge des aktiven Stands behält. Eine Rücknahme gegen
+  Bestand außerhalb des früheren Stands ist erst nach der Korrektur des Bestands über die Anwendung möglich.
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel; ohne sie verweigert das Framework den Start. Wie der
   Betreiber sie herstellt (ein Schritt der Pipeline oder ein Vorab-Job seiner Plattform), legt das Framework nicht fest
   ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
@@ -204,7 +221,7 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024` und `SCHEMA-E2E-026`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
+| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024`, `SCHEMA-E2E-026` und `SCHEMA-E2E-030`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, auch gegen Bestand, den die Datenbank nicht prüft, und mit verengter Länge eines pseudonymisierten Attributs, Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
 | Architekturtest | `ARCH-NEG-12` und `ARCH-NEG-13`: Logik oder Abhängigkeit in einem Typmodul, Geschäftslogik oder Adapter in der Schema-App ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Schema-Prüfung | Ableitung und Skripte byte-gleich, Kompatibilität, Erweiterungen, SHA-256 der Artefakte ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Security-Negativtest | `SEC-28`: Berechtigung, Freigabe, veränderter Snapshot beim Nachladen, Wiederholung, `contract` vor Abschluss des Migrationslaufs ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |

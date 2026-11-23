@@ -70,9 +70,11 @@ gewöhnlicher Constraint, eine geänderte Liste ergibt `DROP CONSTRAINT` und `AD
 Rückweg das Spiegelbild (CHANGELOG des Tags, Abschnitt „Fixed“; DDL §3.6 „Wertevorrat einer Spalte: Spaltenänderung
 oder Constraint“). Deshalb pinnt die Werkzeugkette 1.12.1, als Image der JVM
 `ghcr.io/pt9912/d-migrate:1.12.1@sha256:9bf3e144ec8311c0ebe8c6c60ffb2081582f3c987f18a6ca5cd012e7b97bb604`
-([`SPEC-261`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)). Eine Probe mit
-diesem Image am 2026-11-23 belegt das Verhalten Datei gegen Datei, im Vergleich gegen eine Datenbank PostgreSQL 18 und
-bei der Ausführung der erzeugten Anweisungen dort (Teilentscheidung 2).
+([`SPEC-261`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)). Proben mit
+diesem Image am 2026-11-23 belegen das Verhalten Datei gegen Datei, im Vergleich gegen eine Datenbank PostgreSQL 18 und
+bei der Ausführung der erzeugten Anweisungen dort; Image, Ablage und Umfang jeder Probe stehen unter „Belege“ am Ende
+dieses Abschnitts, und jede Aussage über das Verhalten von d-migrate nennt ihren Beleg (P1 bis P4 oder eine Stelle des
+Quelltexts bzw. der Dokumentation am Tag).
 
 Entscheidungsdruck: Ohne ein festgelegtes Verfahren entstünde in jeder Installation ein eigenes Schema, die Version von
 Typen und Datenbank ließe sich nicht prüfen, und eine inkompatible Typänderung träfe die Datenbank erst im Betrieb. Eine
@@ -83,6 +85,22 @@ den Oracle Free Use Terms and Conditions, die nicht in der Lizenzpolicy stehen
 ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 5); als
 Bestandteil eines ausgelieferten Images unterläge er ihr
 ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+
+**Belege.** Quelltext und Dokumentation sind am Tag `v1.12.1` des Repositorys von d-migrate gelesen
+(`git show v1.12.1:<pfad>`): AH ist `v1.12.1:docs/user/anwenderhandbuch.md`, DDL ist
+`v1.12.1:spec/ddl-generation-rules.md` (§3.6 ab Z. 498, Abschnitt „Wertevorrat einer Spalte“ ab Z. 568), der Leser
+für PostgreSQL ist
+`v1.12.1:adapters/driven/driver-postgresql/src/main/kotlin/dev/dmigrate/driver/postgresql/PostgresTableMetadataQueries.kt`.
+Die Proben liegen nicht im Repository, sondern in der Arbeitsablage der Korrekturläufe vom 2026-11-23, je Probe ein
+Verzeichnis mit den Ein- und Ausgaben; P1 bis P3 enthalten den Aufruf (`dm.sh`), P1 und P3 eine `README.txt`.
+PostgreSQL lief dort ohne Verbindung nach außen.
+
+| Beleg | Image (Form) | Gegenstelle | Ablage | Was die Probe zeigt |
+|---|---|---|---|---|
+| P1 | `ghcr.io/pt9912/d-migrate:1.12.1@sha256:9bf3e144ec8311c0ebe8c6c60ffb2081582f3c987f18a6ca5cd012e7b97bb604` (JVM) | `postgres:18-alpine` (18.7) | `r6b-probe/` | Datei gegen Datei: Anfangsstand mit `schema generate --deterministic`; geänderte Werteliste in einer von drei Tabellen mit `ck_a_state` ergibt `DROP CONSTRAINT` und `ADD CONSTRAINT` nur dort, Rückweg spiegelbildlich, `destructiveCount` 0, `planHasImplicitCommitDdl: false`, kein `NOT VALID`, kein `BEGIN`; umgeordnete Liste 0 Anweisungen; zweimal erzeugt byte-gleich. In PostgreSQL (`pg_constraint.out`): derselbe Name in drei Tabellen und ein Name mit 45 Byte ungekürzt angelegt. `schema compare` mit der Rolle aus `CONNECT`, `USAGE` und `REFERENCES` gegen die Vergleichsform meldet keinen CHECK, obwohl die Datenbank sie führt (`cmp-verifier.out`). Mit der Eigentümerrolle (`cmp-owner.out`, `Vdb.sql`) vertauscht `schema compare` die Ausdrücke gleichnamiger CHECKs, und `schema migrate --target db:` plant gegen die unveränderte Datenbank für jede der drei Tabellen `DROP` und `ADD`. Das Rücknahme-Skript trägt `"createdByVersion":"d-migrate (dev)"` |
+| P2 | wie P1 | `postgres:18-alpine` | `issue-ck/`, als Reproduktion in [d-migrate#77](https://github.com/pt9912/d-migrate/issues/77) | Zwei Tabellen mit CHECK gleichen Namens und verschiedenen Listen, aus derselben Datei angelegt: `schema migrate --target db:` plant 4 Anweisungen, bei jedem Lauf wieder; mit verschiedenen Namen 0 |
+| P3 | wie P1; PostgreSQL `postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` | PostgreSQL 18.7 | `k6adr/` | `--version` meldet `d-migrate version 1.12.1`. Namen mit 72 und 75 Byte: `schema validate` und `schema generate` enden mit Exit 0, ohne Warnung, ungekürzt; `schema migrate` kennt `--deterministic` nicht. In PostgreSQL (`pg/run.out`): das Rücknahme-Skript aus P1, das die Werteliste verengt, scheitert an einer Zeile mit dem entfernten Wert in seiner Transaktion („violated by some row“), der CHECK bleibt mit der alten Liste, und `pg_get_constraintdef` gibt sie als `= ANY (ARRAY[…])` wieder |
+| P4 | `ghcr.io/pt9912/d-migrate:1.12.0@sha256:308f27753036c9cc423f716b9fc4c9e68016543a8003ecd2f8282e05a2ee6491` (JVM) | keine | `enumprobe/`, `r5b-probe/in/col*` | Optionen B bis D der zweiten Teilentscheidung, Datei gegen Datei; ein Lauf in PostgreSQL ist dazu nicht abgelegt |
 
 ## Entscheidung
 
@@ -135,8 +153,11 @@ gleicht, ist keine Rücknahme. Die Rücknahme setzt den Stand voraus, den sie zu
 weiteres aus, weist die Schema-App sie vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` ab
 ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c)). Erst nach dem
 erfolgreichen Skript und der Strukturprüfung setzt sie das Versionszeichen und veröffentlicht die Snapshots des
-früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, den das Nachladen liest; scheitert das Skript
-an Bestand, bleiben Versionszeichen, Snapshots und Bestand unverändert (Nr. 7 d)). Das von d-migrate erzeugte
+früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, den das Nachladen liest. Bestand, der eine
+Bedingung des früheren Stands verletzt, weist sie vor jeder Änderung ab: Was die Datenbank nicht selbst erzwingt,
+zählt sie vorab (Nr. 7 g)), eine verengte Länge eines pseudonymisierten Attributs weist sie stets ab (Nr. 7 h)), und
+scheitert das Skript an Bestand, den die Datenbank prüft, bleiben Versionszeichen, Snapshots und Bestand unverändert
+(Nr. 7 d)). Das von d-migrate erzeugte
 Rücknahme-Skript liegt als Artefakt
 bei, die Schema-App führt es nie aus. Die Schema-App migriert das Schema des mitgelieferten Adapters; wie
 eine eigene Persistenz ihr Schema anlegt und migriert, legt das Framework nicht fest, es verlangt nur die
@@ -156,15 +177,15 @@ ist, PostgreSQL verlangt für ihn über Tabellen hinweg keine Eindeutigkeit, und
 Zeichenketten in SQL trägt, entsprechen sie `[A-Za-z][A-Za-z0-9_]*`
 ([`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 2). Eine geänderte Liste
 ergibt in Stufe 2 `DROP CONSTRAINT` und `ADD CONSTRAINT` unter dem Namen, das Rücknahme-Skript dasselbe mit der alten
-Liste, beides mit `destructiveCount` 0; eine reine Umordnung der Konstanten ändert die Datei nicht und erzeugt kein
+Liste, beides mit `destructiveCount` 0 (P1); eine reine Umordnung der Konstanten ändert die Datei nicht und erzeugt kein
 Skript, nur einen neuen Snapshot (Nr. 11 b) und c)). Die Datei eines Stands unter `schema/states/`, gegen die Stufe 2
 das nächste Skript erzeugt, ist byte-gleich `schema.yaml` dieses Stands; ihr SHA-256 ist der `persistenceSchemaDigest`
 ihres Skripts, sie liegt im Image der Schema-App, und die Schema-App prüft sie vor jedem Datenbankzugriff gegen diesen
 Digest ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 4 (a)). Die
 Strukturprüfung der Schema-App liest je `ENUM`-Spalte den CHECK `ck_<spalte>` aus dem Katalog von PostgreSQL, weil die
 Metadaten der JDBC-Verbindung keine CHECKs führen, und vergleicht seine Werte mit der Datei des Stands als Menge, weil
-PostgreSQL die Liste in der Form `= ANY (ARRAY[…])` wiedergibt; ein fehlender CHECK, einer mit anderer Wertemenge und
-einer, den die Datei nicht führt, sind eine Abweichung (Nr. 4 (d)).
+PostgreSQL die Liste in der Form `= ANY (ARRAY[…])` wiedergibt (P3); ein fehlender CHECK, einer mit anderer Wertemenge
+und einer, den die Datei nicht führt, sind eine Abweichung (Nr. 4 (d)).
 
 **Geänderte Werteliste (Teilentscheidung 3).** Ein zusätzlicher Wert ist kompatibel (ein Skript ohne destruktive
 Operation, ohne Freigabe); eine andere Reihenfolge ergibt eine neue Version des Snapshots und kein Skript, weil die
@@ -176,7 +197,7 @@ Nr. 3 und Nr. 4). `REPLACE_VALUE` läuft als Migrationslauf zwischen `expand`, d
 führt, und `contract`, der verengt (SPEC-256 Nr. 9). Ein entfernter Wert ist nicht destruktiv im Sinn von
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen): Trägt Bestand ihn noch, etwa bei
 einer Rücknahme, scheitert das Skript, wird in seiner Transaktion zurückgerollt und endet mit
-`SCHEMA_MIGRATION_BLOCKED`; der alte CHECK bleibt stehen.
+`SCHEMA_MIGRATION_BLOCKED`; der alte CHECK bleibt stehen (P3).
 
 **Zweiter Einsatzort von d-migrate.** Außerhalb der fünf Stufen kann der Betreiber die Datenbank mit
 `make schema-verify` gegen die Vergleichsform des aktiven Stands vergleichen (`schema compare`); der Vergleich prüft
@@ -187,10 +208,10 @@ gepinnte Image in einem eigenen Container auf, mit Zugangsdaten über `credentia
 eigenen Rolle, die nur `CONNECT` auf die Datenbank, `USAGE` auf das Schema und `REFERENCES` auf die Tabellen der
 Schemadatei hat: kein `SELECT`, kein Schreibrecht, kein `CREATE` und keine Mitgliedschaft in einer anderen Rolle
 ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2 a)). Der Leser von
-d-migrate liest für den Vergleich nur `information_schema` und `pg_catalog` und keine Zeile einer Tabelle; ohne ein
-Recht außer `SELECT` zeigte `information_schema` die Constraints nicht. Die CHECKs der `ENUM`-Spalten sieht diese Rolle
-nicht, weil `information_schema` sie nur dem Eigentümer zeigt; deshalb ist die Vergleichsform `schema.yaml` des Stands
-ohne diese CHECKs, mit eigenem SHA-256 im Manifest
+d-migrate liest für den Vergleich nur `information_schema` und `pg_catalog` und keine Zeile einer Tabelle (Quelltext
+des Lesers); ohne ein Recht außer `SELECT` zeigte `information_schema` die Constraints nicht. Die CHECKs der
+`ENUM`-Spalten sieht diese Rolle nicht, weil `information_schema` sie nur dem Eigentümer zeigt (P1); deshalb ist die
+Vergleichsform `schema.yaml` des Stands ohne diese CHECKs, mit eigenem SHA-256 im Manifest
 ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 11 d)), und die
 Wertelisten prüft die Strukturprüfung der Schema-App. Damit hat d-migrate dort, anders als im Build, eine Verbindung
 zur Datenbank der Installation, aber kein Recht auf deren Daten.
@@ -216,17 +237,19 @@ Teilentscheidung 1: Wie entsteht die Migration, und wo läuft sie?
 | H — Schemaloser JSON-Speicher (eine Tabelle, ein Dokument je Objekt) | Kein Schema, keine Migration der Tabellen | Eindeutigkeit und Index je Feld nur über Ausdrucksindizes; Referenzintegrität (`restrict`) und Pflichtfelder liegen nicht in der Datenbank; ein Abzug trägt die Struktur nicht, und die Abweichungsprüfung entfällt |
 
 Teilentscheidung 2: Wie bildet die Schemadatei einen Aufzählungstyp ab? Grundlage sind Quelltext, CHANGELOG und
-DDL-Regeln von d-migrate am Tag `v1.12.1` und Proben mit dem gepinnten Image am 2026-11-23: Datei gegen Datei, im
-Vergleich gegen eine Datenbank PostgreSQL 18 und mit den erzeugten Anweisungen in PostgreSQL 18 (derselbe Name in zwei
-Tabellen, Rücknahme gegen Bestand in einer Transaktion). Die Optionen B bis D stützen sich auf Proben mit 1.12.0;
-nach dem CHANGELOG von 1.12.1 verhalten sich `type: enum` und ein benannter Typ unverändert.
+DDL-Regeln von d-migrate am Tag `v1.12.1` und die Proben P1 bis P3 mit dem gepinnten Image (JVM) am 2026-11-23: Datei
+gegen Datei, im Vergleich gegen eine Datenbank PostgreSQL 18 und mit den erzeugten Anweisungen in PostgreSQL 18
+(derselbe Name in drei Tabellen, Rücknahme gegen Bestand in einer Transaktion). Die Optionen B bis D stützen sich auf
+die Probe P4 mit 1.12.0. Der CHANGELOG von 1.12.1 sagt, ein `enum` im Soll verhalte sich wie bisher; einen benannten
+Typ (`custom_types`) nennt er nicht. Dass sich die Optionen B bis D unter 1.12.1 wie unter 1.12.0 verhalten, ist nicht
+belegt.
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — `text` mit genau einem benannten CHECK `ck_<spalte>` in `constraints` der Schemadatei, Werte sortiert (gewählt)** | Die Datenbank setzt die Werteliste durch, auch gegen einen Schreiber an der UnitOfWork vorbei; den Namen legt die Ableitung fest, er ist je Tabelle eindeutig und kurz (höchstens 45 Byte), kein Name von PostgreSQL; die Datei eines Stands ist sein `schema.yaml`, ohne zweite Form und ohne eigenen SHA-256; d-migrate erzeugt alle Anweisungen (`DROP CONSTRAINT` und `ADD CONSTRAINT` unter dem Namen, Rückweg spiegelbildlich, `destructiveCount` 0), das Framework kein eigenes DDL; derselbe Wertevorrat in der Schreibweise von PostgreSQL (`= ANY (ARRAY[…])`) ergibt im Vergleich gegen die Datenbank keine Anweisung; ein zusätzlicher Wert braucht keine Freigabe, eine Umordnung erzeugt kein Skript | Hängt am Verhalten ab d-migrate 1.12.1 (bis 1.12.0 ging der CHECK still verloren, [d-migrate#76](https://github.com/pt9912/d-migrate/issues/76)); der CHECK trägt einen SQL-Ausdruck des Dialekts `postgresql`, eine Ausnahme von der Regel „Prüfung statt Constraint“ (SPEC-254 Nr. 2); die Namen der Konstanten sind auf `[A-Za-z][A-Za-z0-9_]*` begrenzt; das Anlegen eines CHECK prüft die ganze Tabelle unter der Sperre `ACCESS EXCLUSIVE`, und d-migrate erzeugt kein `NOT VALID`; die lesende Rolle von `make schema-verify` sieht den CHECK nicht, eine Vergleichsform je Stand bleibt nötig |
-| B — `type: enum` mit `values` (Inline) und eine Katalogform je Stand mit dem Namen, den PostgreSQL dem unbenannten CHECK gibt | Lief schon mit d-migrate 1.12.0; die Schemadatei bleibt frei von SQL-Ausdrücken | Zwei Formen je Stand (`schema.yaml` und Katalogform mit eigenem SHA-256) neben der Vergleichsform; stützt sich auf eine Regel der DDL-Dokumentation („steht in der Ist-Seite ein alter Wertevorrat-CHECK mit Namen, gilt das als Beleg“) und auf den Namen `obj_<typeId>_a_<attributeId>_check`, den PostgreSQL vergibt; dieser Name passt nur mit höchstens 50 Byte für `typeId` und `attributeId` in 63 Byte und ist nicht kollisionsfrei: Typ `foo` mit Attribut `a_bar` und Typ `foo_a` mit Attribut `bar` ergeben denselben Namen, PostgreSQL nummeriert den zweiten (`…_check1`), das Up-Skript löst dann mit `DROP CONSTRAINT IF EXISTS` nichts und legt einen zweiten CHECK an, und die Rücknahme blockiert (Probe gegen PostgreSQL 18, 2026-11-23) |
-| C — `type: enum` mit `values` (Inline), Ist-Datei ohne Namen des CHECK | Eine Datei je Stand; die Datenbank setzt die Liste beim Anfangsstand durch | Still falsch: Beim Folgestand legt d-migrate den neuen CHECK neben den alten, ohne den alten zu lösen; in PostgreSQL gälten beide, und ein zusätzlicher Wert würde weiter abgewiesen; ein Rücknahme-Skript entsteht nicht (Exit 8) |
-| D — Benannter Typ (`custom_types` mit `kind: enum` und `ref_type`, in PostgreSQL `CREATE TYPE … AS ENUM`) | Ein Typ der Datenbank, die Werteliste steht im Katalog | d-migrate beendet jede Änderung der Werte mit Exit 8 (`AlterCustomType`); jede Änderung der Liste bliebe DDL von Hand, außerhalb von Stufe 2 und Manifest; ein versionierter Typname endet ebenfalls mit Exit 8, neben `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION` mit `MANUAL_ACTION_REQUIRED`, `ROLLBACK_NOT_POSSIBLE` und `PG_USING_OVERLAY_MISSING`, sodass auch mit Freigabe kein Skript entstünde |
+| **A — `text` mit genau einem benannten CHECK `ck_<spalte>` in `constraints` der Schemadatei, Werte sortiert (gewählt)** | Die Datenbank setzt die Werteliste durch, auch gegen einen Schreiber an der UnitOfWork vorbei; den Namen legt die Ableitung fest, er ist je Tabelle eindeutig und kurz (höchstens 45 Byte), kein Name von PostgreSQL; die Datei eines Stands ist sein `schema.yaml`, ohne zweite Form und ohne eigenen SHA-256; d-migrate erzeugt alle Anweisungen (`DROP CONSTRAINT` und `ADD CONSTRAINT` unter dem Namen, Rückweg spiegelbildlich, `destructiveCount` 0), das Framework kein eigenes DDL (P1); derselbe Wertevorrat in der Schreibweise von PostgreSQL (`= ANY (ARRAY[…])`) ergibt in `schema migrate` gegen die Datenbank keine Anweisung, solange der Name des CHECK im Schema nur einmal vorkommt (P2, DDL „Wertevorrat einer Spalte“); ein zusätzlicher Wert braucht keine Freigabe, eine Umordnung erzeugt kein Skript | Hängt am Verhalten ab d-migrate 1.12.1 (bis 1.12.0 ging der CHECK still verloren, [d-migrate#76](https://github.com/pt9912/d-migrate/issues/76)); der CHECK trägt einen SQL-Ausdruck des Dialekts `postgresql`, eine Ausnahme von der Regel „Prüfung statt Constraint“ (SPEC-254 Nr. 2); die Namen der Konstanten sind auf `[A-Za-z][A-Za-z0-9_]*` begrenzt; das Anlegen eines CHECK prüft die ganze Tabelle unter der Sperre `ACCESS EXCLUSIVE`, und d-migrate erzeugt kein `NOT VALID`; die lesende Rolle von `make schema-verify` sieht den CHECK nicht, eine Vergleichsform je Stand bleibt nötig; derselbe Name `ck_<spalte>` steht in mehreren Tabellen, und den liest der Leser von d-migrate 1.12.1 falsch zu (P1, P2, [d-migrate#77](https://github.com/pt9912/d-migrate/issues/77)): `schema compare` mit einer Rolle, die die CHECKs sieht, vertauscht die Ausdrücke, und `schema migrate --target db:` plant bei jedem Lauf `DROP` und `ADD`; die festgelegten Abläufe nutzen beides nicht |
+| B — `type: enum` mit `values` (Inline) und eine Katalogform je Stand mit dem Namen, den PostgreSQL dem unbenannten CHECK gibt | Lief schon mit d-migrate 1.12.0; die Schemadatei bleibt frei von SQL-Ausdrücken | Zwei Formen je Stand (`schema.yaml` und Katalogform mit eigenem SHA-256) neben der Vergleichsform; stützt sich auf eine Regel der DDL-Dokumentation („steht in der Ist-Seite ein alter Wertevorrat-CHECK mit Namen, gilt das als Beleg“) und auf den Namen `obj_<typeId>_a_<attributeId>_check`, den PostgreSQL vergibt; dieser Name passt nur mit höchstens 50 Byte für `typeId` und `attributeId` in 63 Byte und ist nicht kollisionsfrei: Typ `foo` mit Attribut `a_bar` und Typ `foo_a` mit Attribut `bar` ergeben denselben Namen, PostgreSQL nummeriert den zweiten (`…_check1`), das Up-Skript löst dann mit `DROP CONSTRAINT IF EXISTS` nichts und legt einen zweiten CHECK an, und die Rücknahme blockiert mit Exit 8 (`POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN`); Up-Skript und blockierte Rücknahme belegt P4, die Nummerierung durch PostgreSQL und den zweiten CHECK belegt kein abgelegter Lauf |
+| C — `type: enum` mit `values` (Inline), Ist-Datei ohne Namen des CHECK | Eine Datei je Stand; die Datenbank setzt die Liste beim Anfangsstand durch | Still falsch: Beim Folgestand legt d-migrate den neuen CHECK neben den alten, ohne den alten zu lösen; in PostgreSQL gälten beide, und ein zusätzlicher Wert würde weiter abgewiesen; ein Rücknahme-Skript entsteht nicht (Exit 8, `ROLLBACK_NOT_POSSIBLE`; P4) |
+| D — Benannter Typ (`custom_types` mit `kind: enum` und `ref_type`, in PostgreSQL `CREATE TYPE … AS ENUM`) | Ein Typ der Datenbank, die Werteliste steht im Katalog | d-migrate beendet jede Änderung der Werte mit Exit 8 (`AlterCustomType`); jede Änderung der Liste bliebe DDL von Hand, außerhalb von Stufe 2 und Manifest; ein versionierter Typname endet ebenfalls mit Exit 8, neben `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION` mit `MANUAL_ACTION_REQUIRED`, `ROLLBACK_NOT_POSSIBLE` und `PG_USING_OVERLAY_MISSING`, sodass auch mit Freigabe kein Skript entstünde (P4) |
 | E — `text` ohne CHECK, nur die UnitOfWork prüft die Liste | Kein CHECK, kein Name, keine Sperre beim Anlegen; jede Änderung der Liste ohne Skript | Keine Durchsetzung in der Datenbank: Ein Schreiber an der UnitOfWork vorbei setzt jeden Text, und ein Abzug trägt die Liste nicht |
 | F — Eigenes DDL für den CHECK neben den erzeugten Skripten | Volle Kontrolle über Name, `NOT VALID` und Reihenfolge | Das Framework erzeugte selbst DDL, das nicht aus derselben Schemadatei stammt; eigener Code für Ersetzen und Rücknahme in jedem Dialekt (wie Option G der ersten Teilentscheidung, im Kleinen) |
 
@@ -278,7 +301,8 @@ erzeugten Skripte sind lesbares SQL und werden im Pull Request geprüft.
 - Negativ: Zwischen DDL und Versionszeichen liegt kein atomares Fenster; ein Start dazwischen wird abgewiesen, die
   Wiederholung des Zeichenschritts schließt es. Scheitert ein Skript, bleiben früher angewendete Skripte des Laufs
   angewendet; das fehlgeschlagene hinterlässt keinen Teilzustand, weil d-migrate für PostgreSQL ohne
-  `--pg-concurrent-indexes` nur Anweisungen erzeugt, die in einer Transaktion laufen
+  `--pg-concurrent-indexes` nur Anweisungen erzeugt, die in einer Transaktion laufen (AH 3.5; in P1
+  `planHasImplicitCommitDdl: false` je Skript)
   ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 4).
 - Negativ: Die Abbildung des `ENUM` hängt am Verhalten von d-migrate ab 1.12.1 für einen benannten CHECK an einer
   Textspalte; die Fälle `SCHEMA-E2E-028` und `SCHEMA-E2E-029` prüfen sie in jedem Lauf gegen echtes PostgreSQL. Der
@@ -293,14 +317,29 @@ erzeugten Skripte sind lesbares SQL und werden im Pull Request geprüft.
   Release ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2,
   [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4).
 - Negativ: Ändert ein Skript die Werteliste eines `ENUM`, prüft PostgreSQL beim Anlegen des CHECK jede Zeile der
-  Tabelle und hält dabei die Sperre `ACCESS EXCLUSIVE`; d-migrate erzeugt kein `NOT VALID`. Für die Dauer der Prüfung
+  Tabelle und hält dabei die Sperre `ACCESS EXCLUSIVE`; d-migrate erzeugt kein `NOT VALID` (P1). Für die Dauer der
+  Prüfung
   einer großen Tabelle sind Zugriffe auf sie blockiert
   ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 11 e)).
-- Negativ: d-migrate prüft keine Namenslänge und drückt im neutralen Format weder Namensräume noch Rollen aus. Die
+- Negativ: d-migrate prüft keine Namenslänge (P3) und drückt im neutralen Format weder Namensräume noch Rollen aus. Die
   Längen hält die eigene Festlegung
   ([`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), Namensraum und Rolle des Tresors legt der
   Betreiber an ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr.
   7).
+- Negativ (Restrisiko): Der Leser von d-migrate 1.12.1 verbindet CHECKs nur über Name und Schema
+  (`PostgresTableMetadataQueries.kt` Z. 249 bis 258; P1, P2;
+  [d-migrate#77](https://github.com/pt9912/d-migrate/issues/77)). Weil derselbe Name `ck_<spalte>` in mehreren
+  Tabellen steht, meldet `schema compare` mit einer Rolle, die die CHECKs sieht, falsche Ausdrücke, und
+  `schema migrate --target db:` plant gegen eine unveränderte Datenbank bei jedem Lauf `DROP` und `ADD`, mit Exit 0
+  und ohne Diagnose. Die festgelegten Abläufe trifft das nicht: Stufe 2 vergleicht Datei gegen Datei,
+  `make schema-verify` läuft mit einer Rolle, die die CHECKs nicht sieht, und die Strukturprüfung der Schema-App liest
+  `pg_constraint` je Tabelle selbst. Betroffen ist, wer d-migrate mit einer Eigentümerrolle gegen die Datenbank laufen
+  lässt, etwa für eine eigene Persistenz; ein solcher Plan ist nicht verwendbar, bis das Issue behoben ist.
+- Negativ: Das Rücknahme-Skript von d-migrate 1.12.1 nennt im Kopf `"createdByVersion":"d-migrate (dev)"`, obwohl
+  `--version` desselben Images 1.12.1 meldet (P1, P3;
+  [d-migrate#78](https://github.com/pt9912/d-migrate/issues/78)). Die Angabe belegt die erzeugende Version nicht;
+  maßgeblich sind `generator { version, imageDigest }` im Manifest
+  ([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4).
 - Folgepflicht: Skripte, Rücknahme-Skripte, Berichte, Manifest und der Bericht der Schema-App sind Nachweise des
   Release-Nachweises ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)).
 
@@ -325,6 +364,12 @@ Erneut prüfen, wenn
   Rückweg, derselbe Wertevorrat in anderer Schreibweise, `NOT VALID`) oder `SCHEMA-E2E-028` bzw. `SCHEMA-E2E-029` nach
   einem Versionssprung fehlschlägt: dann die zweite Teilentscheidung erneut bewerten, bei `NOT VALID` auch die Sperre
   beim Anlegen des CHECK;
+- [d-migrate#77](https://github.com/pt9912/d-migrate/issues/77) in einer Version behoben ist, auf die die Werkzeugkette
+  wechselt: dann prüfen, ob ein Vergleich mit einer Rolle, die die CHECKs sieht, die Strukturprüfung der Schema-App
+  ergänzen soll; ebenso, wenn ein Schritt des Verfahrens d-migrate mit einer solchen Rolle gegen die Datenbank aufrufen
+  soll, solange das Issue offen ist;
+- die Werkzeugkette auf eine Version von d-migrate wechselt oder die Optionen B bis D der zweiten Teilentscheidung
+  erneut bewertet werden: dann die Proben P1 bis P4 mit dem neuen Image wiederholen, weil P4 nur 1.12.0 belegt;
 - ein weiterer Dialekt als PostgreSQL verlangt wird
   ([`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); der CHECK trägt einen Ausdruck des
   Dialekts `postgresql`;

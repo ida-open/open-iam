@@ -239,8 +239,9 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
   Connectoren aus, die er validiert, und der Rest wird nach
   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 5 ausgewiesen.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
-  ([`SPEC-138`](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation)
-  Nr. 5, [`SPEC-148`](../../../spec/spezifikation.md#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung)
+  ([`SPEC-138`
+  Nr. 5](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
+  [`SPEC-148`](../../../spec/spezifikation.md#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung)
   Nr. 4); wird es zum Sonderfall im Vertrag, verliert der Vertrag seine Funktion.
 - Negativ: Eine Änderung des Vertrags oder der Ursachencode-Menge
   ([`SPEC-139`](../../../spec/spezifikation.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren), geschlossene
@@ -296,13 +297,14 @@ Erneut prüfen, wenn
   kann;
 - `make connector-e2e-report` bei ordnungsgemäß ausgeführtem Lauf `VERIFICATION_MISMATCH` meldet, weil ein Ziel
   Änderungen länger verzögert sichtbar macht, als die Retry-Policy abdeckt
-  ([`SPEC-138`](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation)
-  Nr. 5);
+  ([`SPEC-138`
+  Nr. 5](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation));
 - die Regel zum Connector-Umfang ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)) ein Ziel
   einschließt, dessen Protokoll weder einen stabilen Abgleich über ein Merkmal noch das Lesen des gesamten Zielbestands
   erlaubt
-  ([`SPEC-138`](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation)
-  Nr. 2, [`SPEC-140`](../../../spec/spezifikation.md#spec-140--paginierung-des-zielbestands)).
+  ([`SPEC-138`
+  Nr. 2](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
+  [`SPEC-140`](../../../spec/spezifikation.md#spec-140--paginierung-des-zielbestands)).
 
 ## Geschichte
 

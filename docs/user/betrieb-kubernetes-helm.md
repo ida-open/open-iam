@@ -253,17 +253,36 @@ spec:
    Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE` (der Wert gilt ebenfalls je Release und steht
    im Manifest), und der Lauf braucht die Freigabe eines zweiten Principals; `plan` nennt das vorab.
 
-   Die Rücknahme setzt den Stand voraus, den sie zurücknimmt (ebenda, Nr. 7 c) und d)):
+   Die Rücknahme wendet keine Migrationsstrategie an, auch wenn die Typmodule des früheren Stands noch eine deklarieren,
+   und legt keinen Migrationslauf an (ebenda, Nr. 7 b)). Sie setzt den Stand voraus, den sie zurücknimmt (ebenda,
+   Nr. 7 c), d), g) und h)):
    - Steht außer dem Skript der Rücknahme ein weiteres aus, etwa weil ein Lauf des zurückzunehmenden Release nicht
      abgeschlossen ist, endet `rollback` vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` und nennt die ausstehenden
      Skripte; der Job schlägt fehl. Abhilfe: zuerst den Stand herstellen, den die Rücknahme zurücknimmt (den Lauf
      `migrate` des zurückzunehmenden Release wiederholen, Stolperstein 4), danach `rollback` erneut starten.
-   - Verletzt der Bestand den früheren Stand, etwa weil Objekte einen Wert eines `ENUM` tragen, den der frühere Stand
-     nicht kennt, scheitert das Skript der Rücknahme und ist zurückgerollt; `rollback` endet mit
-     `SCHEMA_MIGRATION_BLOCKED`, Versionszeichen, Snapshots und Bestand bleiben unverändert. Die Rücknahme ändert keinen
-     Bestand; eine Bereinigung braucht ein eigenes Release mit Migrationsstrategie
-     ([SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
-     Nr. 4).
+   - Ist das zurückzunehmende Release eines mit Migrationsstrategie und bisher nur mit `phase: expand` gelaufen, steht
+     das Skript seiner Phase `contract` aus, und `rollback` endet ebenso; ein `migrate` mit `phase: expand` ändert
+     daran nichts. Eine Rücknahme aus dem Stand nach `expand` gibt es nicht. Der Weg zurück: den Migrationslauf bis
+     `COMPLETED` abschließen, den Lauf mit `phase: contract` starten (Stolperstein 5) und danach `rollback`. Solange
+     der Migrationslauf nicht abgeschlossen ist, bleibt die Installation im Stand nach `expand`.
+   - Verletzt der Bestand eine Bedingung des früheren Stands, die die Datenbank nicht selbst prüft (Wertebereich,
+     Mindestlänge eines nicht pseudonymisierten Texts, Länge einer Liste, Kardinalität einer Relation), zählt die
+     Schema-App das vor jeder Änderung, ohne Werte auszulesen; `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED`, und
+     der Befund nennt je Fall Typ, Attribut bzw. Relation, Bedingung und Anzahl. Abhilfe: den Bestand über die
+     Anwendung so ändern, dass er den früheren Stand erfüllt, und `rollback` erneut starten.
+   - Verengt der frühere Stand die Länge eines pseudonymisierten Attributs, endet `rollback` stets vor jeder Änderung
+     mit `SCHEMA_MIGRATION_BLOCKED` und nennt Typ und Attribut, auch wenn jeder Wert passt: Die Datenbank trägt nur das
+     Pseudonym, und für die Prüfung wird kein Klartext zurückgeführt. Eine Abhilfe über den Bestand gibt es nicht; eine
+     solche Rücknahme ist nicht möglich, und wer zurück muss, braucht ein Release, das die Länge des aktiven Stands
+     behält.
+   - Verletzt der Bestand eine Bedingung, die die Datenbank selbst prüft, etwa weil Objekte einen Wert eines `ENUM`
+     tragen, den der frühere Stand nicht kennt, scheitert das Skript der Rücknahme und ist zurückgerollt; `rollback`
+     endet mit `SCHEMA_MIGRATION_BLOCKED`.
+
+   In allen diesen Fällen bleiben Schema, Versionszeichen, Snapshots und Bestand unverändert. Die Rücknahme ändert
+   keinen Bestand; eine Bereinigung braucht ein eigenes Release mit Migrationsstrategie
+   ([SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
+   Nr. 4).
 
    In welcher Reihenfolge Anwendung und Schema zurückgenommen werden, wählt der Betreiber; das Framework legt sie nicht
    fest und verweigert nur einer startenden Instanz den Start, deren registrierte Typen nicht zum veröffentlichten
@@ -320,8 +339,8 @@ spec:
    eine Richtlinie ohne `hook-succeeded`.
 
 10. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts
-    als gepinnte Artefakte und die Skripte des Release, aber kein d-migrate
-    ([SPEC-272](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze));
+    als gepinnte Artefakte und die Skripte des Release, aber kein d-migrate (nach [SPEC-272
+    Nr. 1](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze));
     d-migrate erzeugt die Skripte nur im Build. In der Referenzbestückung sind der Runner Flyway Open Source Edition und
     der Treiber der PostgreSQL-JDBC-Treiber, mit Version, Hash und Lizenz in
     [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
@@ -330,13 +349,16 @@ spec:
     als eigenen Betreiberschritt d-migrate in einem eigenen Container die Vergleichsform des aktiven Stands mit der
     Datenbank vergleichen
     ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2 a) und b)); dieser
-    Schritt gehört nicht zum Job. Die Vergleichsform ist die Schemadatei des Stands ohne die CHECKs der
-    `ENUM`-Spalten. Die Rolle des Schritts sieht diese CHECKs nicht; ein Vergleich gegen `schema.yaml` meldet deshalb
-    je `ENUM`-Spalte eine Abweichung, die es nicht gibt. Die CHECKs prüft die Strukturprüfung der Schema-App. Die
-    Rolle des Schritts ist eine eigene Rolle mit nur `CONNECT` auf die Datenbank, `USAGE` auf das Schema und
-    `REFERENCES` auf jede Tabelle der Schemadatei, ohne `SELECT`, ohne Schreibrecht, ohne `CREATE` und ohne
-    Mitgliedschaft in einer anderen Rolle (ebenda, Nr. 2 a)). Eine Rolle mit mehr Rechten gibt dem unsignierten Image
-    von d-migrate Zugriff auf die Daten der Installation (THR-031 in der Spezifikation).
+    Schritt gehört nicht zum Job. Die Vergleichsform ist die Schemadatei des Stands ohne die CHECKs der `ENUM`-Spalten.
+    Sie liegt nicht im Image der Schema-App; der Betreiber nimmt sie als Release-Artefakt mit SHA-256 aus den Artefakten
+    des Release, das aktiv ist (`states/S<n>__<d>.verify.yaml`, ebenda, Nr. 6). Die Rolle des Schritts sieht diese
+    CHECKs nicht; ein Vergleich gegen `schema.yaml` meldet deshalb je `ENUM`-Spalte eine Abweichung, die es nicht gibt.
+    Die CHECKs prüft die Strukturprüfung der Schema-App. Die Rolle des Schritts ist eine eigene Rolle mit `CONNECT` auf
+    die Datenbank, `USAGE` auf das Schema und an den Tabellen der Schemadatei nur `REFERENCES`, ohne `SELECT`, ohne
+    Schreibrecht, ohne `CREATE` und ohne Mitgliedschaft in einer anderen Rolle (ebenda, Nr. 2 a)). Die Rechte, die jede
+    Rolle über `PUBLIC` erbt, bleiben bestehen; sie geben kein Recht an einer Tabelle der Schemadatei. Eine Rolle mit
+    mehr Rechten an diesen Tabellen gibt dem unsignierten Image von d-migrate Zugriff auf die Daten der Installation
+    (THR-031 in der Spezifikation).
 
 11. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
     in der Voreinstellung
@@ -344,7 +366,9 @@ spec:
     Stellt der Aussteller des Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa eine interne CA ohne
     Verteilpunkt), läuft die Schema-App nicht, der Job schlägt fehl, und das Framework in der Anwendung startet
     ebenso nicht. Fehlerbild und Abhilfe stehen in [Betrieb der Transportabsicherung](betrieb-transportabsicherung.md),
-    Abschnitt 3.
+    Abschnitt 3. Bei der Erstinstallation mit einer solchen Abweichung kann nur der Lauf `migrate` des Anfangsstands
+    laufen; `plan` und `approve` enden auf der leeren Datenbank mit Exit 2 (ebenda, Abschnitt 2, „Erstinstallation mit
+    Abweichung“).
 
 ## 6. Verweise
 

@@ -80,7 +80,8 @@ Eingaben der Supply Chain und müssen ohne Netz laufen
 [`ARC-030`](../../../spec/architecture.md#1-komponenten-übersicht) bis
 [`ARC-032`](../../../spec/architecture.md#1-komponenten-übersicht) dürfen den Kern nicht mit Scanner- oder
 Signaturabhängigkeiten koppeln
-([Software Supply Chain und Release-Vertrauensgrenze](../../../spec/architecture.md#software-supply-chain-und-release-vertrauensgrenze)).
+([Software Supply Chain und
+Release-Vertrauensgrenze](../../../spec/architecture.md#software-supply-chain-und-release-vertrauensgrenze)).
 
 ## Entscheidung
 

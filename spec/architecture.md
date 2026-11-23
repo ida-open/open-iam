@@ -521,7 +521,16 @@ Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 
 ### Security-Verifikationsarchitektur
 
-`Threat Registry → Security Impact Review → Fixture Validator → Embedded/Distributed Runner → State/Audit/Outbox/Telemetry Oracles → JUnit + JSON Report → Release Gate`.
+```text
+Threat Registry
+→ Security Impact Review
+→ Fixture Validator
+→ Embedded/Distributed Runner
+→ State/Audit/Outbox/Telemetry Oracles
+→ JUnit + JSON Report
+→ Release Gate
+```
+
 Der JSON-Report ist autoritativ und bindet Commit und Artefakt-Digest; bei fehlendem Runner oder fehlenden Ergebnissen
 wird nicht freigegeben. Verträge: SPEC-051 bis SPEC-058.
 
@@ -723,24 +732,26 @@ Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grun
 Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
 stateDiagram-v2
-  [*] --> ACTIVE
-  state "DISABLED mit LEFT" as DLEFT
-  state "DISABLED mit TEMPORARY_ABSENCE" as DTEMP
-  state "DISABLED mit SECURITY_HOLD" as DHOLD
-  ACTIVE --> DLEFT : Deaktivieren
-  ACTIVE --> DTEMP : Deaktivieren
-  ACTIVE --> DHOLD : Deaktivieren
-  DTEMP --> DTEMP : Rückkehrdatum setzen, ändern oder entfernen
-  DTEMP --> DLEFT : Grund wechseln
-  DTEMP --> DHOLD : Grund wechseln
-  DHOLD --> DLEFT : Grund wechseln (Security Owner)
-  DLEFT --> ACTIVE : Reaktivieren
-  DTEMP --> ACTIVE : Reaktivieren, Rückkehrdatum (System)
-  DHOLD --> ACTIVE : Aufheben (Security Owner)
-  DLEFT --> DELETED : Löschfrist abgelaufen (System)
-  DELETED --> ACTIVE : Reaktivieren (neue Konten)
+  state " " as BGBOX {
+    [*] --> ACTIVE
+    state "DISABLED mit LEFT" as DLEFT
+    state "DISABLED mit TEMPORARY_ABSENCE" as DTEMP
+    state "DISABLED mit SECURITY_HOLD" as DHOLD
+    ACTIVE --> DLEFT : Deaktivieren
+    ACTIVE --> DTEMP : Deaktivieren
+    ACTIVE --> DHOLD : Deaktivieren
+    DTEMP --> DTEMP : Rückkehrdatum setzen, ändern oder entfernen
+    DTEMP --> DLEFT : Grund wechseln
+    DTEMP --> DHOLD : Grund wechseln
+    DHOLD --> DLEFT : Grund wechseln (Security Owner)
+    DLEFT --> ACTIVE : Reaktivieren
+    DTEMP --> ACTIVE : Reaktivieren, Rückkehrdatum (System)
+    DHOLD --> ACTIVE : Aufheben (Security Owner)
+    DLEFT --> DELETED : Löschfrist abgelaufen (System)
+    DELETED --> ACTIVE : Reaktivieren (neue Konten)
+  }
 ```
 
 ```mermaid
@@ -852,81 +863,104 @@ Betreiber bei Bedarf mit `ARC-068` nur lesend die Struktur der Datenbank (`make 
 Schema-App die Verbindung auf, auditiert er eine wirksame Abweichung der Transportabsicherung zuerst, auch wenn er
 danach abgewiesen wird.
 
+Stufen 1 bis 3 im Build:
+
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
   participant T as ARC-063 Typmodule
   participant B as Build
-  participant G as ARC-068 Skripterzeugung (d-migrate)
-  participant P as Betreiber / Pipeline
-  participant S as ARC-066 Schema-App (DDL-Rolle)
-  participant F as ARC-065 Runner (Port SchemaMigrationRunner)
-  participant D as ARC-013 Persistenz
-  participant A as Framework in der laufenden Anwendung (Betriebsrolle)
-  participant H as Anwendung, neues Release (Framework eingebettet)
+  participant G as ARC-068 Skripterzeugung
   rect rgb(241,245,255)
-    Note over T,B: Stufe 1 - Ableiten
+    Note over T,G: Stufe 1 - Ableiten
     B->>T: Typmodule lesen
-    B->>B: make schema-derive und make schema-check: Snapshots, Digest, Schemadatei, Prüfung ohne Datenbank
+    B->>B: make schema-derive, make schema-check
+    Note over T,G: Stufe 2 - Skripte erzeugen (ohne Datenbank)
+    B->>G: make schema-scripts: Schemadatei je Phase, Stand davor
+    G-->>B: Skripte, Berichte, Manifest mit SHA-256
+    Note over T,G: Stufe 3 - Image bauen
+    B->>B: make schema-app-image
   end
-  rect rgb(237,242,247)
-    Note over B,G: Stufe 2 - Skripte erzeugen (Build, ohne Datenbank)
-    B->>G: make schema-scripts: je Phase Schemadatei und Datei des Stands davor
-    G-->>B: Skripte und Berichte, dazu das Manifest mit SHA-256; Review im Pull Request
-  end
-  rect rgb(230,240,250)
-    Note over B: Stufe 3 - Image bauen
-    B->>B: make schema-app-image: Typmodule, blf-schema-app, Runner, Skripte, Dateien der Stände und Manifest
-  end
+```
+
+Stufe 4, der Lauf der Schema-App:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant P as Betreiber / Pipeline
+  participant S as ARC-066 Schema-App
+  participant F as ARC-065 Runner
+  participant D as ARC-013 Persistenz
   rect rgb(255,247,214)
-    Note over P,D: Stufe 4 - Lauf der Schema-App (migriert selbst)
-    opt destruktive Operation oder Wechsel der Pseudonymisierung
-      P->>S: Kommando approve mit Art und Phase durch einen zweiten Principal
-      S->>D: Freigabe, gebunden an Manifest, Stand der Typen und Phase, Audit SCHEMA_APPROVAL
+    opt Freigabe nötig
+      P->>S: approve durch zweiten Principal
+      S->>D: Freigabe, Audit SCHEMA_APPROVAL
     end
-    P->>S: Kommando migrate mit Berechtigung schema.publish
-    S->>T: Typmodule laden, per Reflection lesen, Snapshots ableiten
-    S->>S: ohne Datenbank: Digest der Schemadatei gegen das Manifest, SHA-256 der Skripte und der Dateien der Stände
+    P->>S: migrate mit schema.publish
+    S->>S: Snapshots ableiten, ohne Datenbank prüfen
     alt Prüfung ohne Datenbank scheitert
-      S-->>P: Exit 2, kein Datenbankzugriff, kein Audit
-    else Token oder Berechtigung fehlt
-      S-->>P: ACCESS_DENIED vor jedem Lesen der Datenbank, nur Audit (Ablehnung, TLS-Abweichung)
+      S-->>P: Exit 2, kein Datenbankzugriff
+    else Berechtigung fehlt
+      S-->>P: ACCESS_DENIED, nur Audit
     else bestanden
-      S->>D: Sperre nehmen, Kompatibilität klassifizieren, Freigaben, Verlauf und Struktur prüfen (lesend)
-      alt zweiter Lauf hält die Sperre
+      S->>D: Sperre, Klassifikation, Freigaben, Verlauf, Struktur (lesend)
+      alt Sperre belegt
         S-->>P: Exit 2, Datenbank unverändert
-      else inkompatibel ohne Strategie, Freigabe fehlt oder Verlauf bzw. Struktur weicht ab
-        S-->>P: SCHEMA_INCOMPATIBLE, SCHEMA_MIGRATION_BLOCKED, SCHEMA_CHANGE_NOT_APPROVED bzw. SCHEMA_VERSION_MISMATCH, Datenbank unverändert (nur Audit: Ablehnung, TLS-Abweichung)
-      else Prüfungen bestanden
-        S->>F: Runner migrate: ausstehende Skripte bis zum maßgeblichen Skript der Phase (keines: nichts anzuwenden)
-        F->>D: DDL mit der Rolle der Schema-App, Verlauf des Runners
+      else abgewiesen
+        S-->>P: Fehlercode, Datenbank unverändert, nur Audit
+      else bestanden
+        S->>F: migrate bis zum maßgeblichen Skript der Phase
+        F->>D: Skripte mit der Rolle der Schema-App
         alt ein Skript scheitert
-          F-->>S: failedN, das Skript ist zurückgerollt, frühere bleiben angewendet
-          S-->>P: SCHEMA_MIGRATION_BLOCKED, Versionszeichen und Snapshots unverändert, Freigabe unverbraucht
-        else alle Skripte angewendet
-          S->>D: Strukturprüfung gegen die Schemadatei der Phase (CHECKs als Wertemenge)
+          F-->>S: failedN, Skript zurückgerollt
+          S-->>P: SCHEMA_MIGRATION_BLOCKED
+        else alle angewendet
+          S->>D: Strukturprüfung (CHECKs als Wertemenge)
           alt Struktur weicht ab
-            S-->>P: SCHEMA_VERSION_MISMATCH, Versionszeichen und Snapshots unverändert
+            S-->>P: SCHEMA_VERSION_MISMATCH
           else Struktur passt
-            S->>D: in einer Transaktion: Versionszeichen, Snapshots, Lauf, Freigabe verbraucht, Audit SCHEMA_PUBLISH, Ereignis SchemaPublished.v1
+            S->>D: Veröffentlichung in einer Transaktion
           end
         end
       end
     end
   end
-  rect rgb(232,245,233)
-    Note over A,D: Nachladen ohne Neustart (nach Stufe 4)
-    A->>D: Ereignis oder Intervall: Versionszeichen und neue Snapshots lesen (kein DDL)
-    A->>A: Snapshots prüfen, atomar aktivieren; laufende Auswertungen bleiben gepinnt
-  end
+```
+
+Die Ausgänge von Stufe 4 im Einzelnen:
+
+- Freigabe: Sie ist nötig für eine destruktive Operation oder einen Wechsel der Pseudonymisierung und gebunden an
+  Manifest, Stand der Typen, Art und Phase.
+- Prüfung ohne Datenbank: Digest der Schemadatei gegen das Manifest, SHA-256 der Skripte und der Dateien der Stände;
+  scheitert sie, entsteht kein Audit.
+- Abweisung nach dem Lesen: `SCHEMA_INCOMPATIBLE`, `SCHEMA_MIGRATION_BLOCKED`, `SCHEMA_CHANGE_NOT_APPROVED` bzw.
+  `SCHEMA_VERSION_MISMATCH`, wenn eine Änderung ohne Strategie inkompatibel ist, eine Freigabe fehlt oder Verlauf bzw.
+  Struktur abweicht; bei einer Rücknahme zählt die Klassifikation den Bestand, ohne Werte zu lesen.
+- „Nur Audit“ heißt: das Audit der Ablehnung und einer wirksamen TLS-Abweichung. Fehlt die Audit-Tabelle, entsteht
+  kein Audit, und ein Lauf mit TLS-Abweichung endet mit Exit 2; nur `migrate` schreibt das Audit der TLS-Abweichung
+  dann in der Transaktion des ersten Skripts.
+- Skript gescheitert: Es ist zurückgerollt, frühere Skripte bleiben angewendet; Versionszeichen und Snapshots bleiben
+  unverändert, die Freigabe unverbraucht. Steht kein Skript aus, ist nichts anzuwenden.
+- Struktur weicht ab: Versionszeichen und Snapshots bleiben unverändert.
+- Veröffentlichung: Versionszeichen, Snapshots, Lauf, verbrauchte Freigabe, Audit `SCHEMA_PUBLISH` und Ereignis
+  `SchemaPublished.v1` in einer Transaktion.
+
+Stufe 5, der Start des Frameworks mit dem neuen Release der Anwendung (nur Prüfung, keine Veröffentlichung):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant H as Anwendung, neues Release
+  participant T as ARC-063 Typmodule
+  participant D as ARC-013 Persistenz
   rect rgb(250,235,240)
-    Note over H,D: Stufe 5 - Start des Frameworks (nur Prüfung)
-    H->>T: Framework: Typmodule laden, Snapshots und Digest ableiten (keine Veröffentlichung)
-    H->>D: nur Versionszeichen und aktive Snapshots lesen
+    H->>T: Framework leitet Snapshots und Digest ab
+    H->>D: Versionszeichen und aktive Snapshots lesen
     alt Zeichen oder Versionskennung fehlt oder weicht ab
-      H-->>H: Start verweigert (SCHEMA_VERSION_MISMATCH), nichts veröffentlicht, fail-closed
+      H-->>H: Start verweigert (SCHEMA_VERSION_MISMATCH)
     else passend
-      H->>H: Typen aktiv, typisierter Zugriff auf die neuen Felder
+      H->>H: Typen aktiv, typisierter Zugriff
     end
   end
 ```

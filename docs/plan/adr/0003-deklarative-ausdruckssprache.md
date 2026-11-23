@@ -81,8 +81,8 @@ werden.
   die Defaults wie `MAX_EXPRESSION_DEPTH` ([`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind
   konfigurierbare Defaults, die gelten, bis Lasttests und Bedrohungsanalyse einen anderen Wert belegen
   ([`SPEC-127`](../../../spec/spezifikation.md#spec-127--bestätigung-der-defaults)).
-- Folgepflicht: Die Positivliste
-  ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
+- Folgepflicht: Die Positivliste nach
+  [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
   und die Budgetwerte ([`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits),
   [`SPEC-172`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
   [`SPEC-174`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind festgelegt und konfigurierbar; eine

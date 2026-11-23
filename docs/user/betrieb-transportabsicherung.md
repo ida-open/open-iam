@@ -88,8 +88,11 @@ Konfiguration eine Verbindung mit unbekanntem Namen, verweigert das Framework de
 Zugangsdaten gesendet, Bootstrap-Fehler (fail-closed;
 [SPEC-120](../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), SPEC-267
 Nr. 11 b) bis d)). Abhilfe: die Begründung im zulässigen Format ergänzen bzw. den Wert oder Namen korrigieren, im
-Widerspruch beider Wege eine Seite angleichen oder entfernen, und neu starten. Ein Lauf der Schema-App endet in
-denselben Fällen mit Exit 2 vor jedem Datenbankzugriff, mit `TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht.
+Widerspruch beider Wege eine Seite angleichen oder entfernen, und neu starten. Ein Lauf der Schema-App prüft ihre
+eigene Konfiguration auf dieselben Fälle außer dem Widerspruch zum Richtlinienobjekt, das sie nicht führt: fehlende
+oder ungültige Begründung, Wert außerhalb des Bereichs oder unbekannt, globales `OFF` und eine Verbindung mit
+unbekanntem Namen. Jeder dieser Fälle beendet den Lauf mit Exit 2 vor jedem Datenbankzugriff, mit
+`TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht (SPEC-267 Nr. 11 i)).
 
 **Nachweis:** Beim Start erzeugt das Framework je abweichender Einstellung und Geltungsbereich ein Audit-Ereignis
 `SECURITY_POLICY_RELAXED`; der Name gilt für beide Richtungen, welche vorliegt, zeigen `previousValue` und `newValue`
@@ -103,20 +106,41 @@ Nr. 4). `TRANSPORT_TLS_CERT_PKCS1 = ALLOW` ist die Voreinstellung und erzeugt ke
 `tlsDeviations`, solange es wirksam ist (SPEC-267 Nr. 11 g)).
 
 **Lauf der Schema-App** (SPEC-267 Nr. 11 i)): Die Schema-App baut nur die Verbindung `persistence` auf und liest ihre
-Einstellung nur aus ihrer eigenen Konfiguration, den globalen Schlüsseln und `transport.tls.connections.persistence`;
-ein Richtlinienobjekt im Code führt sie nicht. Sie prüft die Einstellung wie der Start des Frameworks, bevor sie die
-Verbindung aufbaut. Jeder Lauf, der die Verbindung aufbaut (`plan`, `migrate`, `rollback` und `approve`), auditiert
-eine wirksame Abweichung selbst:
+Einstellung nur aus ihrer eigenen Konfiguration, den globalen Schlüsseln und `transport.tls.connections.<Name>`, von
+denen nur `persistence` wirkt; ein Richtlinienobjekt im Code führt sie nicht. Sie prüft die Einstellung wie der Start
+des Frameworks, bevor sie die Verbindung aufbaut. Jeder Lauf, der die Verbindung aufbaut (`plan`, `migrate`,
+`rollback` und `approve`), auditiert eine wirksame Abweichung selbst:
 
 - je Einstellung ein Ereignis `SECURITY_POLICY_RELAXED` mit dem Geltungsbereich `global` oder `connection:persistence`
   und dem Akteur `actor { issuer = "system", principalId = "schema-app" }` (SPEC-123);
-- in einer eigenen Transaktion unmittelbar nach dem Aufbau der Verbindung, vor jedem anderen Schreibzugriff, auch wenn
-  der Lauf danach abgewiesen wird; ein abgewiesener Lauf hinterlässt deshalb neben dem Audit-Ereignis der Ablehnung
-  auch dieses Ereignis;
+- besteht die Audit-Tabelle schon, in einer eigenen Transaktion unmittelbar nach dem Aufbau der Verbindung, vor jedem
+  anderen Schreibzugriff, auch wenn der Lauf danach abgewiesen wird; ein abgewiesener Lauf hinterlässt deshalb neben
+  dem Audit-Ereignis der Ablehnung auch dieses Ereignis;
 - im Bericht des Laufs in `tlsDeviations`: bei `plan` in `SchemaMigrationPlan`, sonst in `SchemaMigrationReport`.
 
 Eine Abweichung, die nur in der Konfiguration der Schema-App steht, ist damit ebenso auditiert wie eine des Frameworks.
-Steht sie in beiden Konfigurationen, erzeugt jeder Prozess sein eigenes Ereignis.
+Steht sie in beiden Konfigurationen, erzeugt jeder Prozess sein eigenes Ereignis. Kein Lauf mit wirksamer Abweichung
+endet, ohne dass ihre Ereignisse geschrieben sind, außer mit Exit 2.
+
+**Erstinstallation mit Abweichung** (SPEC-267 Nr. 11 i) (2) und (3)): Auf einer leeren Datenbank fehlt die
+Audit-Tabelle; sie entsteht erst mit dem ersten Skript des Anfangsstands. Ist dort eine Abweichung wirksam, etwa
+`persistence.revocationCheck = OFF`, weil die Datenbank keinen Rückrufstatus bereitstellt, gilt:
+
+- Der erste `migrate` mit gültiger Berechtigung `schema.publish` schreibt die Ereignisse in der Transaktion des ersten
+  Skripts, nach dessen Anweisungen: Skript und Ereignisse werden gemeinsam festgeschrieben oder keines von beiden.
+  Danach gilt der Regelfall oben.
+- `plan`, `rollback` und `approve` enden auf der leeren Datenbank mit Exit 2 und
+  `TRANSPORT_DEVIATION_NOT_AUDITABLE`
+  ([SPEC-120](../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) vor jedem
+  Schreibzugriff, die Abweichung steht in `tlsDeviations` des Berichts. Ein `plan` vor der Erstinstallation ist mit
+  einer Abweichung deshalb nicht möglich.
+- Ein `migrate`, der endet, bevor die Transaktion des ersten Skripts festgeschrieben ist (etwa ohne gültige
+  Berechtigung oder weil das erste Skript scheitert), endet ebenso mit Exit 2 und
+  `TRANSPORT_DEVIATION_NOT_AUDITABLE`; der Befund, der ihn beendet hat, steht daneben im Bericht. Die Datenbank trägt
+  danach keine Tabelle des Grundschemas und kein Ereignis.
+
+Abhilfe: einen Befund, der den Lauf beendet hat, beheben und den Anfangsstand mit einem `migrate` mit gültiger
+Berechtigung anlegen; danach laufen `plan`, `rollback` und `approve` wie gewohnt.
 
 ## 3. Rückrufprüfung (`TRANSPORT_TLS_REVOCATION_CHECK`)
 

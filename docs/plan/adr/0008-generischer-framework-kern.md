@@ -77,9 +77,10 @@ Frameworks, Adaptern und technischen Clients folgt aus der Schichtung nach
   Minor- oder Patch-Version ein Gate-Fehler.
 - Negativ: Der Kern bietet keine IAM-Komfortfunktionen; was IAM an Fachbegriffen braucht, entsteht in den IAM-Modulen
   auf den generischen Ports.
-- Folgepflicht: Die Referenzanwendung in einer zweiten Beispieldomäne ist der Nachweis der Randbedingung
-  ([`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern)) und das Happy-Path-Szenario von
-  [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework).
+- Folgepflicht: Das Happy-Path-Szenario von
+  [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+  ist die Referenzanwendung in einer zweiten Beispieldomäne; sie ist zugleich der Nachweis der Randbedingung
+  ([`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
