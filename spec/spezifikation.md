@@ -3561,8 +3561,8 @@ BLF; der Lebenszyklus der Identität gehört zum IAM-Modul `open-iam-identity` (
   [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel)); Zielsysteme sind
   Connector-spezifisch; der gemeinsame Vertrag und die Zielfamilien stehen in SPEC-137.
 
-Die Schema-App (SPEC-269) ist keine logische Komponente der Anwendung, sondern ein eigenes Programm des Betreibers mit
-eigener Rolle in der Datenbank. Sie nutzt die Metadata-Komponente (Typregistratur und Snapshot-Ableitung) und den
+Die Schema-App (SPEC-269) ist keine logische Komponente der Anwendung, sondern ein eigenes Programm neben der Anwendung
+mit eigener Rolle in der Datenbank. Sie nutzt die Metadata-Komponente (Typregistratur und Snapshot-Ableitung) und den
 Persistenzadapter als Bibliotheken; das Nachladen in der Anwendung ist Teil der Metadata-Komponente (SPEC-270).
 
 ## 13. Provisionierungsziele: Connector-Vertrag und Zielfamilien
@@ -5348,6 +5348,17 @@ Bestückung einer Schema-App gehört zur Anwendung, die der Referenzanwendung st
 Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Snapshots und das Nachladen in
 `blf-catalog`, die Ableitung des Persistenzschemas und die Prüfung seiner Version in `blf-persistence-jdbc` (SPEC-107).
 
+Gegenstand der Abschnitte dieses Kapitels:
+
+| Gegenstand | Abschnitte |
+|---|---|
+| Framework: Typregistratur, Snapshots, Ableitung des Schemas | SPEC-253, SPEC-254, SPEC-255, SPEC-256 |
+| Framework: Framework-Teil der Schema-App (Kommandos, Ablauf, Berechtigung, Freigabe, Nachladen), Ablauf und Betriebsregel | SPEC-257, SPEC-269, SPEC-270, SPEC-271 |
+| Framework: Verträge und Ports der Werkzeuge | SPEC-281 (Runner), SPEC-295 (Generator), SPEC-297 (Strukturleser) |
+| Regeln für jede Bestückung einer Schema-App (Sache des Entwicklers/Integrators) | SPEC-272 |
+| Nachweis mit der Schema-App der Referenzanwendung | SPEC-258 |
+| Referenzbestückung (Werkzeuge, Pins, Dialekt der Referenz) | SPEC-282 in Kapitel 18 |
+
 - a) Die Skripte für das Persistenzschema erzeugt im Build ein Skriptgenerator hinter dem Vertrag SPEC-295 (SPEC-257
   Nr. 2); ausgeführt werden sie in der Schema-App über den Port `SchemaMigrationRunner` (SPEC-281) von einem Runner.
   Generator und Runner wählt die Bestückung (die Referenzbestückung: SPEC-282).
@@ -5698,7 +5709,7 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    legt das Framework nicht fest; den Stand der Typen veröffentlicht auch dann nur die Schema-App (SPEC-269), und beim
    Start veröffentlicht und migriert das Framework nichts, sondern prüft (SPEC-255 Nr. 7). Als Hilfsartefakt liegen die
    Schemadatei (`make schema-derive`) und die erzeugten Skripte samt Manifest (`make schema-scripts`, SPEC-278) vor,
-   ausführbar mit einem Migrationswerkzeug nach Wahl des Betreibers. Ein Werkzeug, das ein eigenes Format verlangt,
+   ausführbar mit einem Migrationswerkzeug nach Wahl der Anwendung. Ein Werkzeug, das ein eigenes Format verlangt,
    nimmt das Up-Skript Datei gegen Datei als Grundlage (SPEC-257 Nr. 2); was die Referenzbestückung dafür zusätzlich
    erzeugt, steht in SPEC-282. Die eigene Persistenz besteht die Port-Contract-Fixtures (SPEC-078),
    darunter `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`; die Verwendung der Artefakte ist Hilfe, kein Zwang.
@@ -6172,9 +6183,9 @@ Container (SPEC-257 Nr. 1).
 4. **Rolle in der Datenbank:** Die Schema-App läuft mit der Rolle nach SPEC-257 Nr. 3: DDL-Rechte, Rechte auf den
    Verlauf des Runners und Schreibrechte auf die Tabellen für Versionszeichen, Snapshots und ihren Lebenszyklus, Läufe,
    Freigaben, Audit und Outbox (Grundschema `blf_*` und `iam_*`).
-   - a) Die Rolle der Schema-App ist Eigentümerin der Tabellen `obj_*` und `rel_*`, weil der Dialekt der Referenz für
-     `ALTER TABLE` das Eigentum verlangt (SPEC-282), und kann deren Objektdaten lesen und schreiben; eine
-     Rechtezusage darüber hinaus gibt die Spezifikation nicht.
+   - a) Die Rolle der Schema-App kann die Tabellen `obj_*` und `rel_*` ändern und deren Objektdaten lesen und
+     schreiben; ob sie dafür Eigentümerin sein muss, bestimmt der Dialekt (der Dialekt der Referenz: Dokumentation der
+     Referenzanwendung); eine Rechtezusage darüber hinaus gibt die Spezifikation nicht.
    - b) Die Schema-App liest Objekt- und Relationsdaten nur zum Zählen in Schritt (g) (`count` je Typ und Bedingung,
      ohne Werte; für eine Strategie und bei einer Rücknahme nach SPEC-257 Nr. 7 g)) und schreibt sie nie; die Werte
      überträgt der Worker der Anwendung im `SchemaMigrationRun` (SPEC-255 Nr. 4).
@@ -6193,7 +6204,8 @@ Container (SPEC-257 Nr. 1).
 6. **Idempotenz und Sperre:** Ein Lauf mit demselben Release ändert nichts, wenn Versionszeichen und aktive Snapshots
    dem Ergebnis bereits entsprechen und kein Skript aussteht: keine neue `ordinal`, kein Ereignis `SCHEMA_PUBLISH` mit
    Wirkung und kein Ereignis `SchemaPublished.v1`. Zwei Läufe gleichzeitig sind ausgeschlossen: Der Lauf hält bis zu
-   seinem Ende eine Sperre in der Datenbank (Referenz: SPEC-282); ein zweiter Lauf endet mit Exit 2.
+   seinem Ende eine Sperre in der Datenbank (die der Referenz: Dokumentation der Referenzanwendung); ein zweiter Lauf
+endet mit Exit 2.
 7. **Nachweis:** Der Bericht `SchemaMigrationReport` (SPEC-257 Nr. 6) gehört zum Release-Nachweis; die Schema-App ist
    ein Artefakt der Provenienz (SPEC-072) und trägt eine SBOM (SPEC-067).
 8. **Freigabe (Vier-Augen-Regel,
@@ -6650,7 +6662,7 @@ hinter einem Port und ist als Adapter austauschbar.
 6. **Schema-Werkzeugkette:** Generator, Runner, Treiber und Basis-Image der Schema-App der Referenzanwendung stehen in
    SPEC-282; das Framework legt sie nicht fest, nur den Vertrag des Generators und den Port des Runners (SPEC-257 Nr. 1,
    SPEC-281, SPEC-295). Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest; die Schema-App einer
-   Installation mit Betriebsadapter bestückt der Betreiber wie bei jeder Anwendung.
+   Installation mit Betriebsadapter setzt der Entwickler/Integrator der Anwendung zusammen.
 7. **Status der Referenzanwendung:** Sie ist vom Projekt bereitgestellte Nachweisanwendung ohne BOM-Eintrag und ohne
    Kompatibilitätszusage und liegt im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung des Release (SPEC-283 Nr. 1).
 
@@ -6658,7 +6670,7 @@ hinter einem Port und ist als Adapter austauschbar.
 Dieser Abschnitt gilt nur für die Referenzanwendung, die Beispielimplementierung des Projekts (SPEC-187, SPEC-283); das
 Framework setzt kein Werkzeug der Schema-Werkzeugkette und kein Datenbankprodukt voraus. Er gilt nicht für die
 Betriebsadapter-Artefakte und die übrigen veröffentlichten Artefakte des Frameworks: Sie legen weder Generator noch
-Runner fest, und ihre Schema-App bestückt der Betreiber wie bei jeder Anwendung.
+Runner fest, und ihre Schema-App setzt der Entwickler/Integrator der Anwendung zusammen.
 1. **Bestückung:** Die Referenzanwendung bestückt den Build und ihre Schema-App mit Werkzeugen ihrer Wahl hinter den
    Festlegungen zu Form, Port, Vertrag und Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281,
    SPEC-295, SPEC-297): einem Generator (SPEC-295), einem Runner (SPEC-281), einem Strukturleser (SPEC-297) mit seinem
@@ -6743,4 +6755,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-21 | Modulmatrix, Publikationsinvarianten, Threat-Register und Supply-Chain-Orakel; Fehlercodes mit geschlossenen Mengen; Provisionierungszustandsmaschine mit Lease, Wiederaufnahme und manueller Entscheidung; Audit-Ereignis, Relationen und Löschen, Zugriffsentscheidung; Logfelder, Metriken und Trace-Felder; externe Verträge von Keycloak-Admin-API und OIDC-Issuer; Provisionierungsziele (Connector-Vertrag, SCIM, LDAP, Cloud, JDBC) mit E2E-Szenarien und Bedrohungsregister; offene Punkte entfernt, Zielbild-Formulierungen |
 | 2026-11-22 | Defaults und Referenzbestückung; Audit-Kette mit signierten Prüfpunkten; Cloud-Ziele AWS IAM und IAM Identity Center, Keycloak-Connector und SCIM-Testinstanz; Lebenszyklus der Identität; Pseudonymisierung konfigurierbarer Attribute; Code-first-Objektmodell, Persistenzschema aus den Typen, Schema-App, Veröffentlichung ohne Neustart und austauschbarer Runner; TLS-Profil, Abgleich mit BSI-Richtlinien, DSGVO und Grundschutz-Bausteinen; hexagonale Struktur und Rückverfolgbarkeit; Zeilenlängen-Gate; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration)–10, [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)–12, [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)–23, [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart), [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)–02, [LH-RB-06](lastenheft.md#lh-rb-06--sbom-format-cyclonedx)–07, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith), [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) |
 | 2026-11-23 | TLS-Abweichungen je Verbindung, auch in der Schema-App, mit Audit; Gleichheitsauswahl nur für pseudonymisierte, indizierte Attribute; `ENUM` als Textspalte mit CHECK; früherer Stand an den Snapshot-Versionen, Rücknahme gegen Bestand mit Grenzen; lesende Rolle des Betreiberschritts `make schema-verify`; Prüfreihenfolge, Quarantäne und Neuberechnung der Provisionierung; Lizenztext und Veröffentlichung; Gate `make pin-sync-check`; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)–07, [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel)–35, [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e), [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e)–35, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith)–15 |
-| 2026-11-24 | Skriptgenerator hinter einem Vertrag mit Operationen, Berichtsfeldern, Regelmenge und Vertragsfällen; Werkzeugwahl, Pins und Grenzen nur in der Referenzbestückung, auf Festlegungen gekürzt; Dialekt der Persistenz als Parameter der Bestückung und Strukturleser als Port mit Vertrag; Klassifikation der Differenz erst im Lauf der Schema-App; Rücknahme zählt Bestand nach Länge, `precision` und `scale` und weist den Wechsel der Pseudonymisierung ab; `cause` und `finding` in Bericht und Plan; Anmerkungen der Gates auf Prüfregel gekürzt, Historie verdichtet; Werkzeugwahl der Referenzanwendung aus der Spezifikation in ihre Dokumentation verlegt; Klarstellungen des Lastenhefts 0.30.0 zur Rücknahme ohne prüfbaren Bestand, zur Zahl der Objekte eines Migrationsauftrags und zu seiner Unterbrechung; betroffene Anforderungen: [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration); Kapitel 18 Referenzanwendung mit SPEC-187, SPEC-282 und SPEC-283, die Schema-App als Programm neben der Anwendung |
+| 2026-11-24 | Skriptgenerator hinter einem Vertrag mit Operationen, Berichtsfeldern, Regelmenge und Vertragsfällen; Werkzeugwahl, Pins und Grenzen nur in der Referenzbestückung, auf Festlegungen gekürzt; Dialekt der Persistenz als Parameter der Bestückung und Strukturleser als Port mit Vertrag; Klassifikation der Differenz erst im Lauf der Schema-App; Rücknahme zählt Bestand nach Länge, `precision` und `scale` und weist den Wechsel der Pseudonymisierung ab; `cause` und `finding` in Bericht und Plan; Anmerkungen der Gates auf Prüfregel gekürzt, Historie verdichtet; Werkzeugwahl der Referenzanwendung aus der Spezifikation in ihre Dokumentation verlegt; Klarstellungen des Lastenhefts 0.30.0 zur Rücknahme ohne prüfbaren Bestand, zur Zahl der Objekte eines Migrationsauftrags und zu seiner Unterbrechung; betroffene Anforderungen: [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration); Kapitel 18 Referenzanwendung mit SPEC-187, SPEC-282 und SPEC-283, die Schema-App als Programm neben der Anwendung, Zuordnung der Abschnitte von Kapitel 17 nach Gegenstand |
