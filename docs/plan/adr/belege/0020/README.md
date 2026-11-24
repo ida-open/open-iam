@@ -1,6 +1,6 @@
 # Belege zu ADR-0020
 
-Läufe vom 2026-11-24. Die Aussagen über PostgreSQL stehen in [`ADR-0020`](../../0020-persistenz-und-messagingprodukt.md) und in SPEC-282 Nr. 7 als Aussagen der
+Läufe vom 2026-11-24. Die Aussagen über PostgreSQL stehen in [`ADR-0020`](../../0020-persistenz-und-messagingprodukt.md) und in der Dokumentation der Referenzanwendung als Aussagen der
 Referenzbestückung; die Proben belegen sie für PostgreSQL 18.7.
 
 | Probe | Image | Verzeichnis | Inhalt |

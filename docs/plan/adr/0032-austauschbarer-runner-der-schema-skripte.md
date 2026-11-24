@@ -62,7 +62,7 @@ lief nicht: was es mit den Skripten tut, belegt erst die Vertragsprüfung gegen 
 |---|---|---|---|
 | Flyway Open Source Edition 13.13.0 (`flyway-core`, `flyway-database-postgresql`, `flyway-database-cockroachdb`) und `org.postgresql:postgresql:42.7.14` liegen bei Maven Central (Gruppen `org.flywaydb` bzw. `org.postgresql`); veröffentlicht am 2026-11-19 bzw. 2026-10-07 | Maven Central, Verzeichnislisten der Versionen | 2026-11-24 | P1 `abfrage.out` |
 | `flyway-database-cockroachdb` ist laut POM eine Abhängigkeit von `flyway-database-postgresql` | POM von `flyway-database-postgresql` 13.13.0 | 2026-11-24 | P1 |
-| Maven Central führt zu den Dateien `.sha1`, `.md5` und `.asc` (beim Treiber auch `.asc.sha1` und `.asc.md5`), keine SHA-256; die SHA-256 der Pins sind aus dem Bezug berechnet und gleich den Pins in SPEC-282; die SHA-1 aus dem Bezug gleichen denen von Maven Central | Maven Central, Dateien der Versionen; berechnet aus dem Bezug (die frühere Fassung der Spezifikation nannte die Berechnung vom 2026-11-22) | 2026-11-24 | P1 |
+| Maven Central führt zu den Dateien `.sha1`, `.md5` und `.asc` (beim Treiber auch `.asc.sha1` und `.asc.md5`), keine SHA-256; die SHA-256 der Pins sind aus dem Bezug berechnet und gleich den Pins in der Dokumentation der Referenzanwendung; die SHA-1 aus dem Bezug gleichen denen von Maven Central | Maven Central, Dateien der Versionen; berechnet aus dem Bezug (die frühere Fassung der Spezifikation nannte die Berechnung vom 2026-11-22) | 2026-11-24 | P1 |
 | Lizenz Apache-2.0 (`flyway-parent` 13.13.0, Lizenz-URL auf die `README.txt` des Repositorys von Flyway) und BSD-2-Clause (`postgresql` 42.7.14); die Redgate Edition hat die Maven-Gruppe `com.redgate.flyway` und den Bezug über `download.red-gate.com` | POM; Dokumentation von Flyway, Seite „API (Java)“ | 2026-11-24 | P1 |
 | Flyway verlangt Java 17 oder neuer, ab Flyway 14 Java 21 | Dokumentation von Flyway, „API (Java)“, Abschnitt „Supported Java Versions“ | 2026-11-24 | P1 |
 | Voreinstellungen `cleanDisabled` `true`, `outOfOrder` `false`, `validateOnMigrate` `true`, `placeholderReplacement` `true` (die Bestückung setzt es auf `false`) | Dokumentation von Flyway, Einstellungen `flyway.cleanDisabled`, `flyway.outOfOrder`, `flyway.validateOnMigrate`, `flyway.placeholderReplacement` | 2026-11-24 | P1 |
@@ -172,13 +172,14 @@ bzw. Digest sichert gegen einen Austausch nach dem Pinnen, nicht gegen einen kom
 - Negativ: Ein Port, sieben Vertragsregeln und ein Test-Runner sind zu pflegen; ein Runner kann Verhalten haben, das der
   Vertrag nicht erfasst (der Port ist der kleinste gemeinsame Nenner).
 - Negativ (Referenzbestückung): Flyway Open Source Edition 13.13.0, der PostgreSQL-JDBC-Treiber, das Basis-Image und das
-  Image von d-migrate stehen als Pins in SPEC-282; zwei Werkzeuge sind Abhängigkeiten der Werkzeugkette, ihre Artefakte,
+  Image von d-migrate stehen als Pins in der Dokumentation der Referenzanwendung; zwei Werkzeuge sind Abhängigkeiten
+  der Werkzeugkette, ihre Artefakte,
   Images und das Image der Schema-App gehören in die Supply-Chain-Prüfung (ADR-0013), und eine Änderung von Version,
   SHA-256 oder Digest braucht eigene E2E-Läufe.
 - Negativ (Referenzbestückung): Der Erstbezug der Artefakte ist nicht durch eine geprüfte Signatur gesichert: d-migrate
   trägt keine, und die Signaturdateien (`.asc`) von Maven Central prüft der Bezug nicht; die SHA-256 der
   Pin-Konfiguration sind aus dem Bezug berechnet und schließen nur den späteren Austausch aus (Restrisiko in SPEC-272
-  Nr. 4 und SPEC-282 Nr. 4).
+  Nr. 4 und SPEC-282).
 - Negativ (Referenzbestückung): Flyway Open Source Edition kennt keinen `undo`-Befehl (die Dokumentation führt ihn als
   Funktion von Flyway Teams); die Rücknahme ist eine Vorwärtskorrektur, die der Port auch für andere Runner so festlegt.
 - Negativ (Referenzbestückung): Was Flyway mit den Skripten tut, ist erst mit der Vertragsprüfung gegen die
@@ -186,7 +187,7 @@ bzw. Digest sichert gegen einen Austausch nach dem Pinnen, nicht gegen einen kom
   prüft, dass Flyway mit `placeholderReplacement = false` die Bytes unverändert anwendet, `RUNNER-04` zusammen mit
   d-migrate, das für PostgreSQL nur transaktionale Anweisungen erzeugt, dass ein fehlgeschlagenes Skript keinen
   Teilzustand hinterlässt; die Prüfung auf Lücken und Nachholen (`RUNNER-02`) liegt im Adapter, nicht in Flyway
-  (SPEC-282 Nr. 1).
+  (Dokumentation der Referenzanwendung).
 - Negativ (Referenzbestückung): Der Port verlangt mit `firstScriptWrite`, dass der Runner Anweisungen der Schema-App
   in der Transaktion des ersten Skripts nach dessen Anweisungen ausführt, gemeinsam festgeschrieben oder keines
   (`RUNNER-05`,
@@ -202,7 +203,7 @@ bzw. Digest sichert gegen einen Austausch nach dem Pinnen, nicht gegen einen kom
   d-migrate nur den vollständigen Anfangsstand (`export liquibase`, Anwenderhandbuch von d-migrate 3.11, Z. 1256 bis
   1260 und 1272 am Tag `v1.13.0`), keinen Diff, und ein Folgestand bleibt SQL.
 - Folgepflicht: Die Fälle des Runners sind Teil der Port-Contract-Fixtures (SPEC-281 Nr. 3); wer einen Runner
-  austauscht, ändert die Bestückung (SPEC-282) und besteht dieselben Fälle.
+  austauscht, ändert die Bestückung (Dokumentation der Referenzanwendung) und besteht dieselben Fälle.
 
 ## Fitness Function (falls maschinell prüfbar)
 
