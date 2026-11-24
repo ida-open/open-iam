@@ -1,7 +1,7 @@
 status: blocked
 exitCode: 8
-source: ds.yaml
-target: d1.yaml
+source: e2.yaml
+target: e1.yaml
 dialect: POSTGRESQL
 planOnly: false
 bodyDisplay: SCRUBBED_ONLY
@@ -31,13 +31,13 @@ summary:
   extensionInstallStatements: []
 blockers:
   - reason: MANUAL_ACTION_REQUIRED
-    operationIds: ["AlterColumnType:COLUMN:1204614a5358:8eb49af750ce"]
+    operationIds: ["AlterColumnType:COLUMN:0268d5b75c71:a5ff427b5a5c"]
     diagnosticCodes: []
 diagnostics:
-  - code: PG_USING_OVERLAY_MISSING
+  - code: POSTGRES_ENUM_CHECK_NAME_UNKNOWN
     severity: BLOCKER
-    message: AlterColumnType obj_order.a_amount from DECIMAL(12,4) to DECIMAL(12,2) requires a valid using-expression migration overlay.
-    operationId: AlterColumnType:COLUMN:1204614a5358:8eb49af750ce
+    message: "Operation AlterColumnType:COLUMN:0268d5b75c71:a5ff427b5a5c changes the value list of 'obj_account.a_state', but the current side is a file: it carries the values inline, without the name of the CHECK the database holds. The up direction cannot drop the old CHECK, and adding the new one alone would leave the old one in place (it keeps rejecting the new values). Run schema migrate against the database (--target db:...): there the name of the existing CHECK is read from the catalog."
+    operationId: AlterColumnType:COLUMN:0268d5b75c71:a5ff427b5a5c
 materializedViews: []
 overlays: []
 sqliteCastPreflights: []

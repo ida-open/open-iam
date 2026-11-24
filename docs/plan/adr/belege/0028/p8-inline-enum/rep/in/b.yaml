@@ -1,9 +1,0 @@
-schema_format: "1.0"
-name: "repro"
-version: "1.0.0"
-tables:
-  t_a:
-    columns:
-      id: { type: integer, required: true }
-      state: { type: enum, values: ["ACTIVE", "DISABLED", "LOCKED"] }
-    primary_key: [id]

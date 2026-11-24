@@ -244,8 +244,8 @@ spec:
 
    Nicht jede Änderung lässt sich so ausrollen. Eine Erweiterung von `@Decimal` (`scale` wird nicht kleiner, und die
    Stellen vor dem Komma, `precision` − `scale`, werden nicht weniger) ist kompatibel; jede andere Änderung von
-   `@Decimal` ist inkompatibel, keine Migrationsstrategie deckt sie ab, und der Build weist sie in Stufe 2 stets mit
-   `SCHEMA_INCOMPATIBLE` ab, ohne Skript
+   `@Decimal` ist inkompatibel, und keine Migrationsstrategie deckt sie ab: Die Schema-App weist sie in Stufe 4 mit
+   `SCHEMA_INCOMPATIBLE` ab
    ([SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
    Nr. 3). Eine größere Höchstlänge (`@Size(max)`) und ihr Wegfall sind kompatibel, eine kleinere oder neue
    Höchstlänge ist inkompatibel (SPEC-255 Nr. 3).
@@ -258,9 +258,10 @@ spec:
    [SPEC-120](../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)). Mit dem
    Generator der Referenzanwendung (d-migrate,
    [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette), Nr. 2 d)) endet so
-   jede Änderung von `@Decimal`, auch die kompatible Erweiterung, und jede kleinere oder neue Höchstlänge eines nicht
-   pseudonymisierten Texts. Eine größere Höchstlänge und den Wegfall von `@Size(max)` erzeugt er, die Rücknahme eines
-   solchen Skripts aber nicht (Stolperstein 6).
+   jede Verengung von `@Decimal` (kleinere `scale` oder weniger Stellen vor dem Komma) und jede andere Änderung von
+   `precision` oder `scale` sowie jede kleinere oder neue Höchstlänge eines nicht pseudonymisierten Texts. Die
+   Erweiterung von `@Decimal` erzeugt er, ebenso eine größere Höchstlänge und den Wegfall von `@Size(max)`; die
+   Rücknahme eines solchen Skripts erzeugt er nicht (Stolperstein 6).
 
 6. **Rücknahme.** Eine Rücknahme ist ein eigenes Release, dessen Typmodule den vorigen Stand ergeben
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
@@ -290,17 +291,19 @@ spec:
    Bericht `SchemaMigrationReport` führt die Einträge der angewendeten Skripte (SPEC-257 Nr. 6). Der Generator der
    Referenzanwendung meldet das für jedes Skript, das die Höchstlänge einer Textspalte vergrößert oder entfernt
    (`@Size(max)` größer oder weggefallen): Grund `TEXT_LENGTH_WIDENED` mit der Höchstlänge vorher und nachher
-   (`maxLengthBefore`, `maxLengthAfter`; die zweite fehlt bei entfernter Länge), denn die Rücknahme verengte die Länge
-   wieder, und die erzeugt er nicht (SPEC-282 Nr. 2 c) und d)). Wer eine solche Migration ausrollt, liest `plan`
+   (`maxLengthBefore`, `maxLengthAfter`; die zweite fehlt bei entfernter Länge), und für jedes Skript, das `precision`
+   oder `scale` eines `decimal` erweitert (`@Decimal`): Grund `DECIMAL_WIDENED` mit `precisionBefore`, `scaleBefore`,
+   `precisionAfter` und `scaleAfter`. Die Rücknahme verengte die Länge bzw. `precision` oder `scale` wieder, und die
+   erzeugt er nicht (SPEC-278 Anm. 4; SPEC-282 Nr. 2 c) und d)). Wer eine solche Migration ausrollt, liest `plan`
    deshalb vorher: Danach führt kein Weg zurück außer einem Release, das die größere Länge behält.
    `planFullyRollbackable` und ein Rücknahme-Skript des Generators im Manifest ändern daran nichts;
    `planFullyRollbackable` heißt nur, dass die Anweisungen des Skripts transaktional laufen. Ein Release der Rücknahme
    hinter einem Skript mit `irreversible` endet im Build in Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`; der
    Befund übernimmt Grund und Diagnosen des Generators und nennt den Eintrag `irreversible` des Skripts, das die
-   Rücknahme zurücknähme (mit der Referenzanwendung `TEXT_LENGTH_WIDENED` mit den Höchstlängen); es entsteht kein
-   Skript, und das Manifest bleibt unverändert (SPEC-257 Nr. 7 b)). Mit der Referenzanwendung trifft das auch die
-   Pseudonymisierung eines Attributs mit `@Size(max)`: Die Spalte eines pseudonymisierten Attributs hat keine
-   Höchstlänge
+   Rücknahme zurücknähme (mit der Referenzanwendung `TEXT_LENGTH_WIDENED` mit den Höchstlängen bzw. `DECIMAL_WIDENED`
+   mit `precision` und `scale`); es entsteht kein Skript, und das Manifest bleibt unverändert
+   (SPEC-257 Nr. 7 b)). Mit der Referenzanwendung trifft das auch die Pseudonymisierung eines Attributs mit
+   `@Size(max)`: Die Spalte eines pseudonymisierten Attributs hat keine Höchstlänge
    ([SPEC-254](../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)), der Wechsel entfernt die Länge,
    und eine Rückstellung von `pseudonymization` weist die Schema-App ohnehin ab
    ([SPEC-241](../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel),
@@ -415,21 +418,19 @@ spec:
     den Artefakten dieses Release (SPEC-257 Nr. 6).
 
     Der Generator der Referenzanwendung bietet `compare` an: `make schema-verify` ruft dort `schema compare` von
-    d-migrate auf (SPEC-282 Nr. 2 g)). Mit ihm endet der Schritt für jeden Stand mit einer `ENUM`-Spalte stets mit
-    `FAIL` (Exit 1, `SCHEMA_VERSION_MISMATCH`), auch wenn die Struktur passt, also schon mit dem Typ `account` der
-    IAM-Module (Attribut `state`). Grund: `schema compare` vergleicht den Ausdruck eines CHECK als Text. Die Datei des
-    Stands führt den CHECK `ck_<spalte>` einer `ENUM`-Spalte als `<spalte> IN ('<wert>', …)`, PostgreSQL gibt ihn als
-    `(<spalte> = ANY (ARRAY['<wert>'::text, …]))` zurück (SPEC-282 Nr. 2 g) (b)). Die Ausgabe liest der Betreiber
-    deshalb so: Eine Zeile `~ constraint ck_<spalte>`, die links `IN (…)` und rechts `= ANY (ARRAY[…])` mit denselben
-    Werten nennt, ist diese Grenze und keine Abweichung. Jede andere Zeile ist eine echte Abweichung, auch eine Zeile
-    `~ constraint ck_<spalte>` mit anderen Werten auf beiden Seiten. Der Exit-Code allein sagt für einen solchen Stand
-    deshalb nichts. Die CHECKs prüft die Strukturprüfung der Schema-App, als Wertemenge (SPEC-257 Nr. 2 b) und
-    Nr. 4 (d)).
+    d-migrate auf (SPEC-282 Nr. 2 g)). `schema compare` wertet den CHECK einer `ENUM`-Spalte als gleich, wenn Datei
+    und Datenbank denselben Wertevorrat aufzählen, auch wenn die Datei `<spalte> IN ('<wert>', …)` führt und
+    PostgreSQL `(<spalte> = ANY (ARRAY['<wert>'::text, …]))` zurückgibt (SPEC-282 Nr. 2 g) (b)). Bei passender
+    Struktur endet der Schritt deshalb mit `PASS` (Exit 0), auch für einen Stand mit `ENUM`-Spalte, also schon mit dem
+    Typ `account` der IAM-Module (Attribut `state`). Jede Zeile mit einer Abweichung ist eine echte Abweichung, auch
+    ein CHECK mit anderem Wertevorrat, ein fehlender und ein zusätzlicher CHECK; der Schritt endet dann mit `FAIL`
+    (Exit 1, `SCHEMA_VERSION_MISMATCH`). Die CHECKs prüft auch die Strukturprüfung der Schema-App, als Wertemenge
+    (SPEC-257 Nr. 2 b) und Nr. 4 (d)).
 
     ```text
-    # Beispiel: Ausgabe von make schema-verify der Referenzanwendung bei passender Struktur (Auszug)
-    ~ obj_account:
-        ~ constraint ck_a_state (check: a_state IN ('ACTIVE', 'DISABLED')) -> ck_a_state (check: (a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+    # Beispiel: Ausgabe von make schema-verify der Referenzanwendung bei passender Struktur
+    Status: IDENTICAL
+    No differences found.
     ```
 
     Der Schritt läuft mit einer eigenen Rolle, die nur liest: kein Recht, das eine Zeile einer Tabelle lesbar macht,

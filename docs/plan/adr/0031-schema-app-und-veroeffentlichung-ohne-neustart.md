@@ -40,6 +40,7 @@
 [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung),
 [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
+[`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators),
 [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
@@ -130,8 +131,9 @@ Gegenrichtung er nicht erzeugen wird, meldet der Generator schon beim Erzeugen d
 nicht umkehrbar, und Manifest, `plan` und Bericht weisen es vorab aus
 ([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4,
 [`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Mit
-dem Generator der Referenzbestückung gilt das für jedes Skript, das eine Textlänge vergrößert oder entfernt; die
-Grenze des Werkzeugs dahinter steht in [ADR-0028](0028-persistenzschema-und-schema-migration.md).
+dem Generator der Referenzbestückung gilt das für jedes Skript, das eine Textlänge vergrößert oder entfernt oder
+`precision` oder `scale` eines `decimal` erweitert; die Grenze des Werkzeugs dahinter steht in
+[ADR-0028](0028-persistenzschema-und-schema-migration.md).
 Nach dem erfolgreichen Skript veröffentlicht die Schema-App die Snapshots des früheren Stands mit dem Grund
 `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz übernimmt den Rücknahme-Stand an diesem Grund
 beim Nachladen
@@ -227,16 +229,22 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
   Generators `planFullyRollbackable: true` meldet (`planFullyRollbackable` heißt nur, dass alle Anweisungen in einer
   Transaktion laufen, SPEC-278 Anm. 4).
 - Negativ (Grenze der Referenzbestückung): Mit dem Generator der Referenzbestückung ist eine Migration, die die Länge
-  einer Textspalte vergrößert oder entfernt, nicht umkehrbar, auch bei der Pseudonymisierung eines Attributs mit
-  `@Size(max)`, dessen Spalte die Länge verliert; der Grund ist `TEXT_LENGTH_WIDENED`
+  einer Textspalte vergrößert oder entfernt oder `precision` oder `scale` einer `decimal`-Spalte erweitert, nicht
+  umkehrbar, auch bei der Pseudonymisierung eines Attributs mit `@Size(max)`, dessen Spalte die Länge verliert; der
+  Grund ist `TEXT_LENGTH_WIDENED` bzw. `DECIMAL_WIDENED`
   ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 c);
   [ADR-0028](0028-persistenzschema-und-schema-migration.md)).
 - Negativ (Grenze der Referenzbestückung): Die Kompatibilität einer Typänderung ist fachlich (SPEC-255 Nr. 3): Die
-  Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht weniger werden,
-  ist kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Der Generator der
-  Referenzbestückung erzeugt aber keine Änderung von `precision` oder `scale` und meldet `BLOCKED`; das Release mit
-  einer solchen Erweiterung endet in Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`, ohne Skript, und die
-  Schema-App veröffentlicht es nicht (SPEC-282 Nr. 2 d), `SCHEMA-E2E-031`).
+  Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht weniger werden, ist
+  kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Der Generator der
+  Referenzbestückung erzeugt die Erweiterung (d-migrate 1.13.0, P5 in ADR-0028), aber nicht ihre Rücknahme: Das Skript
+  trägt `irreversible` mit dem Grund `DECIMAL_WIDENED`, und die Rücknahme endet in Stufe 2 mit `FAIL` und
+  `SCHEMA_GENERATION_BLOCKED`. Die Verengung klassifiziert erst die Schema-App
+  ([`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 3 (g)); Stufe
+  2 ruft den Generator mit der Differenz, er meldet `BLOCKED` (ohne Overlay, P5), und Stufe 2 endet mit `FAIL` und
+  `SCHEMA_GENERATION_BLOCKED`, ohne Skript, sodass das Release nicht über den Build hinauskommt
+  ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 d),
+  `SCHEMA-E2E-031`).
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel; ohne sie verweigert das Framework den Start. Wie der
   Betreiber sie herstellt (ein Schritt der Pipeline oder ein Vorab-Job seiner Plattform), legt das Framework nicht fest
   ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
@@ -253,7 +261,7 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024`, `SCHEMA-E2E-026`, `SCHEMA-E2E-030` und `SCHEMA-E2E-031`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, auch gegen Bestand, den die Datenbank nicht prüft, mit verengter Länge eines pseudonymisierten Attributs und nach einer erweiterten Textlänge (in Stufe 2 mit `SCHEMA_GENERATION_BLOCKED` abgewiesen, im Plan vorab als nicht umkehrbar genannt), kompatible Erweiterung von `@Decimal`, die der Generator der Referenzbestückung nicht erzeugt, Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
+| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024`, `SCHEMA-E2E-026`, `SCHEMA-E2E-030` und `SCHEMA-E2E-031`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, auch gegen Bestand, den die Datenbank nicht prüft, mit verengter Länge eines pseudonymisierten Attributs und nach einer erweiterten Textlänge (in Stufe 2 mit `SCHEMA_GENERATION_BLOCKED` abgewiesen, im Plan vorab als nicht umkehrbar genannt), Erweiterung von `@Decimal` mit `irreversible` (`DECIMAL_WIDENED`) und ihre Rücknahme (in Stufe 2 mit `SCHEMA_GENERATION_BLOCKED` abgewiesen), Verengung von `@Decimal` (in Stufe 2 mit `SCHEMA_GENERATION_BLOCKED` abgewiesen), Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
 | Architekturtest | `ARCH-NEG-12` und `ARCH-NEG-13`: Logik oder Abhängigkeit in einem Typmodul, Geschäftslogik oder Adapter in der Schema-App ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Schema-Prüfung | Ableitung und Skripte byte-gleich, Kompatibilität, Erweiterungen, SHA-256 der Artefakte ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Security-Negativtest | `SEC-28`: Berechtigung, Freigabe, veränderter Snapshot beim Nachladen, Wiederholung, `contract` vor Abschluss des Migrationslaufs ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
@@ -272,10 +280,10 @@ Erneut prüfen, wenn
   Teilentscheidung) vermiede, oder die Kotlin-Reflection nicht mehr gepflegt wird;
 - ein Release des Generators oder des Runners der Referenzbestückung oder des Treibers eine Signatur oder Attestierung
   trägt, mit der der Erstbezug abgesichert werden kann;
-- der Generator der Referenzbestückung eine kleinere Textlänge ohne Overlay erzeugt
-  ([ADR-0028](0028-persistenzschema-und-schema-migration.md)): dann meldet er für eine erweiterte Textlänge kein
-  `irreversible` mehr (`GEN-08`), und die Rücknahme danach entsteht; prüfen, ob die Prüfung des Bestands durch die
-  Datenbank (SPEC-257 Nr. 7 d)) für sie genügt;
+- der Generator der Referenzbestückung eine kleinere Textlänge oder die Verengung eines `decimal` ohne Overlay erzeugt
+  ([ADR-0028](0028-persistenzschema-und-schema-migration.md)): dann meldet er für eine erweiterte Textlänge bzw. ein
+  erweitertes `decimal` kein `irreversible` mehr (`GEN-08`), und die Rücknahme danach entsteht; prüfen, ob die Prüfung
+  des Bestands durch die Datenbank (SPEC-257 Nr. 7 d)) für sie genügt;
 - eine kompatible Änderung, die der Generator der Bestückung nicht erzeugt (`SCHEMA_GENERATION_BLOCKED`), ein
   verlangtes Release verhindert: dann prüfen, ob die Bestückung gewechselt oder die Regel der Kompatibilität
   (SPEC-255 Nr. 3) für diesen Fall geändert wird.

@@ -1,8 +1,0 @@
-dw (14,4) exit 8 PG_USING_OVERLAY_MISSING
-dp (10,4) exit 8 PG_USING_OVERLAY_MISSING
-ds (12,2) exit 8 PG_USING_OVERLAY_MISSING
-dsw (12,6) exit 8 PG_USING_OVERLAY_MISSING
-tu->t1 (TEXT -> VARCHAR(64)) exit 8 PG_USING_OVERLAY_MISSING
-t1->tw (VARCHAR(64) -> VARCHAR(128)) exit 0: ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE VARCHAR(128); | Rueckweg: ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE VARCHAR(64); | planFullyRollbackable planFullyRollbackable: true
-t1->tu (VARCHAR(64) -> TEXT) exit 0: ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE TEXT;
-tw->t1 (Ruecknahme, VARCHAR(128) -> VARCHAR(64)) exit 8 PG_USING_OVERLAY_MISSING

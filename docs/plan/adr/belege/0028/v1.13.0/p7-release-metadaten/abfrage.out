@@ -1,0 +1,29 @@
+## Abfrage 2026-11-24T07:52Z
+## gh release view v1.13.0 -R pt9912/d-migrate (Datum, Assets)
+2026-11-24T07:24:30Z
+d-migrate-1.13.0-all.jar
+d-migrate-1.13.0-homebrew.tar.gz
+d-migrate-1.13.0-linux-x64
+d-migrate-1.13.0-linux-x64.sha256
+d-migrate-1.13.0-windows-x64.exe
+d-migrate-1.13.0-windows-x64.exe.sha256
+d-migrate-1.13.0.sha256
+d-migrate-1.13.0.tar
+d-migrate-1.13.0.zip
+THIRD-PARTY-NOTICES.md
+## GitHub-Attestations-API zum Digest
+{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/attestations#list-attestations","status":"404"}gh: Not Found (HTTP 404)
+## cosign-Signatur-Tag
+ERROR: ghcr.io/pt9912/d-migrate:sha256-ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d.sig: not found
+## Index des Images
+application/vnd.oci.image.index.v1+json
+sha256:55befe52fd59a700c9fa43e1c038287e56c6f4022d87158ecf678019347d21de {'architecture': 'amd64', 'os': 'linux'} None
+sha256:6cb0443b2cc7cf7bed1fad73689fea1d71cb38df1af5b97aa3e4c874c41e763d {'architecture': 'unknown', 'os': 'unknown'} {'vnd.docker.reference.digest': 'sha256:55befe52fd59a700c9fa43e1c038287e56c6f4022d87158ecf678019347d21de', 'vnd.docker.reference.type': 'attestation-manifest'}
+## Attestation-Manifest (Schichten)
+application/vnd.in-toto+json {'in-toto.io/predicate-type': 'https://slsa.dev/provenance/v1'}
+## --version
+d-migrate version 1.13.0
+## THIRD-PARTY-NOTICES.md des Releases (SHA-256)
+ea4590a9cc3874608d4c38013bc69aecbda16d7dc54eb1bf85681704edf876c7
+## ojdbc-Version am Tag v1.13.0
+24:oracleJdbcVersion=23.26.3.0.0

@@ -1,1 +1,0 @@
-ALTER TABLE "t_a" ADD CHECK ("state" IN ('ACTIVE', 'DISABLED', 'LOCKED'));

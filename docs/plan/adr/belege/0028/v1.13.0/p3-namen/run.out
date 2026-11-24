@@ -1,4 +1,4 @@
-d-migrate version 1.12.2
+d-migrate version 1.13.0
 Validating schema 'p' v1.0.0...
 
   Tables:      1 found
@@ -14,6 +14,4 @@ validate 0
 DDL written to long.sql
 Report written to long.report.yaml
 generate 0
-Usage: d-migrate schema migrate [<options>]
-
 Error: no such option --deterministic

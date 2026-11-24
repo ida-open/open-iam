@@ -1,1 +1,0 @@
-ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE TEXT;

@@ -1,7 +1,7 @@
 status: blocked
 exitCode: 8
-source: dp.yaml
-target: d1.yaml
+source: d1.yaml
+target: dw.yaml
 dialect: POSTGRESQL
 planOnly: false
 bodyDisplay: SCRUBBED_ONLY
@@ -31,13 +31,13 @@ summary:
   extensionInstallStatements: []
 blockers:
   - reason: MANUAL_ACTION_REQUIRED
-    operationIds: ["AlterColumnType:COLUMN:1204614a5358:0cb0eb494307"]
+    operationIds: ["AlterColumnType:COLUMN:1204614a5358:e59ab863c336"]
     diagnosticCodes: []
 diagnostics:
   - code: PG_USING_OVERLAY_MISSING
     severity: BLOCKER
-    message: AlterColumnType obj_order.a_amount from DECIMAL(12,4) to DECIMAL(10,4) requires a valid using-expression migration overlay.
-    operationId: AlterColumnType:COLUMN:1204614a5358:0cb0eb494307
+    message: AlterColumnType obj_order.a_amount from DECIMAL(14,4) to DECIMAL(12,4) requires a valid using-expression migration overlay.
+    operationId: AlterColumnType:COLUMN:1204614a5358:e59ab863c336
 materializedViews: []
 overlays: []
 sqliteCastPreflights: []

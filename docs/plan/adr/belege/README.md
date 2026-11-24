@@ -12,4 +12,7 @@ Regeln der Ablage:
   Umgebung.
 - Kein Gate führt die Skripte aus. Sie laufen nur mit Docker, und jeder Aufruf eines Images nennt dessen Digest.
 - Eine wiederholte Probe mit einem neuen Image bekommt ein eigenes Unterverzeichnis. Die frühere bleibt liegen,
-  solange die ADR sie nennt.
+  solange die ADR eine Aussage trägt, die sich auf ihre Version bezieht; sonst löst die neue sie ab.
+- Abgelegt sind Skripte, Eingaben, Protokolle und die Ausgaben, die ein Text der ADR oder das `README.md` des
+  Verzeichnisses beim Namen nennt. Was ein Skript beim Lauf neu erzeugt und kein Text zitiert, liegt nicht bei; das
+  `README.md` sagt es je Probe.

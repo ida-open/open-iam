@@ -7,5 +7,5 @@ tables:
       id: { type: uuid, required: true }
       schema_version: { type: text, required: true }
       version: { type: biginteger, required: true }
-      a_amount: { type: decimal, precision: 12, scale: 4 }
+      a_amount: { type: decimal, precision: 14, scale: 6 }
     primary_key: [id]

@@ -1,3 +1,0 @@
-ALTER TABLE "obj_account" DROP CONSTRAINT IF EXISTS "ck_0123456789abcdef";
-
-ALTER TABLE "obj_account" ALTER COLUMN "a_state" TYPE TEXT;
