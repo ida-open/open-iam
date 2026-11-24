@@ -60,7 +60,7 @@ Diese Datei dupliziert sie nicht.
 
 | Target | Vertrag | Bindung |
 |---|---|---|
-| [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen und Zeilenlänge der Markdown-Dateien (d-check, Modul `linelength`; Vertrag `SPEC-286`); das Gate, das die Vorlage mitbringt | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
+| [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen, Zeilenlänge der Markdown-Dateien (`linelength`, `SPEC-286`) und Gleichlauf gepinnter Werte (`pinsync`, `SPEC-294`); das Gate, das die Vorlage mitbringt | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md), [ADR-0025](../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**

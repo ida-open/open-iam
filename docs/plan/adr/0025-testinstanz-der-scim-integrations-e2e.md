@@ -16,7 +16,8 @@
 **Schärft:** [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung),
 [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien),
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
-[`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e)
+[`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e),
+[`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
 
 ## Kontext
 
@@ -200,6 +201,7 @@ nicht ausgeführt worden; ein zweites Werkzeug zur Querprüfung ist nicht Teil d
 |---|---|---|
 | Integrations-E2E mit Konformitätslauf | Je ausgeliefertem SCIM-Connector läuft vor `SCIM-E2E-001` der Konformitätslauf gegen die Testinstanz; ein nicht bestandener Lauf ist `ERROR` (Exit 2), kein Szenario läuft; danach alle Szenarien `SCIM-E2E-001` bis `SCIM-E2E-009` in Embedded und jedem ausgelieferten Betriebsadapter, `SCIM-E2E-009` gegen die Referenz-Testinstanz als `notApplicable` mit Begründung ([`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) Nr. 3 und 4, [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien)) | `make scim-e2e-embedded`, `make scim-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `conformance` mit `result = PASS` und allen Prüfpunkten `PASS`, je mit `source` (`tool` für (b), `harness` für (a), (c), (d) und (e)), dazu `targetVersion` und bei Containern `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf mit Exit 2 ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 und 4) | `make connector-e2e-report` |
+| d-check, Modul `pinsync` | Der Image-Digest von scim2-server und der von scim2-cli, den [`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) festlegt, ist derselbe wie der bei den Läufen dieser ADR; ein abweichender Wert ist `pinsync-mismatch`, Exit 1 ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md)) | `make docs-check` |
 
 ## Re-Evaluierungs-Trigger
 

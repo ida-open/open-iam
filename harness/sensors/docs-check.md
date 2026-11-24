@@ -1,10 +1,10 @@
-# `make docs-check` — Doku-Gate: Referenzen und Zeilenlänge
+# `make docs-check` — Doku-Gate: Referenzen, Zeilenlänge und Gleichlauf gepinnter Werte
 
 ## Vertrag
 
 Verletzt ist: ein Verweis der Dokumente löst nicht auf, eine Kennung trägt keinen Link, eine Regel der Module in
-`modules:` von `.d-check.yml` ist verletzt, oder eine Zeile einer Markdown-Datei der Scan-Menge hat mehr als 120
-Zeichen. Die Referenzen legt
+`modules:` von `.d-check.yml` ist verletzt, eine Zeile einer Markdown-Datei der Scan-Menge hat mehr als 120
+Zeichen, oder ein Pin des Blocks `pinsync` hat in seinen Quellen nicht denselben Wert. Die Referenzen legt
 [`SPEC-023`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest; Prüfbereich, Zählweise, Ausnahmen
 und Schwelle der Zeilenlänge legt [`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest.
 Diese Datei sagt zur Zeilenlänge, wo das Grün endet und wie ein Lauf zu lesen ist.
@@ -30,6 +30,15 @@ Diese Datei sagt zur Zeilenlänge, wo das Grün endet und wie ein Lauf zu lesen 
 die Zahl der geprüften Dateien und Zeilen und die über ein Wort ausgenommenen Zeilen. Sie sagt etwas über die
 Scan-Menge, nicht über das Repo.
 
+## Grenze — was das Grün des Gleichlaufs der Pins nicht abdeckt
+
+Das Modul `pinsync` prüft nur die Pins und Quellen im Block `pinsync` von `.d-check.yml`; ein Wert, der an zwei Stellen
+steht und dort nicht eingetragen ist, fällt nicht auf. Pins und Befundarten legt
+[`SPEC-294`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest. Eingabefehler enden mit Exit 2 ohne
+Befund: ein Pin mit weniger als zwei Quellen, ein Muster ohne genau eine Fanggruppe, eine Quelle, die fehlt, ein
+Verzeichnis oder ein Symlink ist oder sich nicht lesen lässt, und jede andere ungültige Konfiguration. Trifft ein Muster
+keine oder mehr als eine Zeile, ist das ein Befund (`pinsync-no-match`, `pinsync-ambiguous`), kein stilles Grün.
+
 ## Ausgabe und Ausgänge
 
 Je Befund eine Zeile mit Datei und Zeile, dem Grund-Code und der Meldung; für die Zeilenlänge `max-chars=120`,
@@ -46,6 +55,8 @@ festlegt.
 
 ## Bindung
 
-[`ADR-0033`](../../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) (Zeilenlänge) · Spec-Kennungen
-[`SPEC-023`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) und
-[`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) · Schwelle 120 Zeichen
+[`ADR-0033`](../../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) (Zeilenlänge) und
+[`ADR-0025`](../../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) (Pins der Testinstanz) · Spec-Kennungen
+[`SPEC-023`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) und
+[`SPEC-294`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) · Schwelle 120 Zeichen

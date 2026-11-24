@@ -1418,7 +1418,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-266` | `make schema-check` | Anm. 1 |
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
 | `SPEC-286` | `make docs-check` (Modul `linelength`) | Anm. 2 |
-| `SPEC-294` | zurückgezogen | Das Gate entfällt; die Kennung bleibt vergeben |
+| `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 
 Anm. 1: Ohne Datenbank: Ableitung zweimal mit byte-gleichem Ergebnis, Prüfung der Schemadatei gegen das Schemaformat
 (SPEC-256; mit der Referenzbestückung: SPEC-282), Rückfall auf einen früheren Stand (SPEC-257 Nr. 2; die
@@ -1442,6 +1442,13 @@ höchstens drei Leerzeichen stehen; (3) eine Zeile mit einem Wort, das allein l�
 URL. Überschriften, Link-Referenzdefinitionen und Zeilen mit einem einzelnen Link oder Code-Span sind nicht
 ausgenommen. Ein Marker im Text nimmt keine Zeile aus. Die Schwelle steht in `linelength.max-chars` der Konfiguration
 von d-check und ist die einzige Stelle, die sie nennt.
+
+Anm. 3: Das Modul `pinsync` von d-check läuft in `make docs-check`. Jeder Pin des Blocks `pinsync` in `.d-check.yml`
+hat in allen dort genannten Quellen denselben Wert. Pins sind die Image-Digests der SCIM-Testinstanz und ihres
+Prüfwerkzeugs (SPEC-221 Nr. 1); Quellen sind die Spezifikation und das Dokument des Repos, das dieselben Digests bei den
+Läufen nennt, auf die sich die Testinstanz stützt. Ein abweichender Wert ist ein Befund (`pinsync-mismatch`), ebenso
+eine Quelle, in der das Muster des Pins in keiner Zeile trifft (`pinsync-no-match`) oder in mehr als einer
+(`pinsync-ambiguous`); ein Muster, das nicht genau eine Zeile trifft, besteht nie still.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,

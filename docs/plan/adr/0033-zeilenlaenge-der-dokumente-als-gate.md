@@ -51,9 +51,9 @@ der Bootstrap aus Vorlagen ablegt; ihre `description` steht im Frontmatter in ei
 selbst schreibt, gibt es keine Ausnahme.
 
 Damit entfallen das Skript, das eigene Bild, ein eigenes Target und die Kopplung des Bildes an das Transport-Bild des
-Bootstraps. Der Abgleich dieses Pins, das Gate `make pin-sync-check` mit dem Modul `pinsync` und die Kennung `SPEC-294`
-entfallen mit ihnen: Das Gate trägt keinen eigenen Pin mehr, und ein anderer Pin, der an zwei Stellen stünde, ist
-im Repo nicht bekannt.
+Bootstraps. Der Abgleich dieses Pins entfällt mit ihnen, und mit ihm das Gate `make pin-sync-check`: Das Gate trägt
+keinen eigenen Pin mehr. Das Modul `pinsync` bleibt für andere Pins als Teil von `make docs-check`; welche, regelt
+[ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md).
 
 ## Verglichene Alternativen
 
