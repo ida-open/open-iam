@@ -160,7 +160,7 @@ ohne Verteilpunkt), ist nicht erreichbar.
    - Ein globales `OFF` gibt es nicht (Abschnitt 1, Geltungsbereich).
    - Für eine andere Verbindung ohne Zielsystem gilt dasselbe unter ihrem Namen (Abschnitt 1, Geltungsbereich).
 
-**Restrisiko:** Mit `OFF` nimmt das System ein widerrufenes Zertifikat der Gegenstelle an an. Die Abweichung ist
+**Restrisiko:** Mit `OFF` nimmt das System ein widerrufenes Zertifikat der Gegenstelle an. Die Abweichung ist
 begründet, auditiert und ausgewiesen; für sie gilt keine Konformitätsaussage zur TR-02103.
 
 ## 4. TLS-Mindestlänge: Zielsysteme mit RSA-2048-Endzertifikaten
