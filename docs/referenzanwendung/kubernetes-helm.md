@@ -28,9 +28,9 @@ Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein
 für die Migration ist nicht nötig.
 
 Mit Helm lässt sich das als Hook umsetzen: Die Schema-App läuft als Kubernetes-Job und wird als `pre-install`- und
-`pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen der Anwendung ausgeführt. Ein Hook
-`post-upgrade` ist dafür falsch (Abschnitt 5, Stolperstein 2). Ohne Helm genügt ein Schritt der Pipeline, der das Image
-der Schema-App vor dem Deployment der Anwendung ausführt; die Anleitung gilt dann sinngemäß.
+`pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen der Anwendung ausgeführt. Ohne Helm genügt
+ein Schritt der Pipeline, der das Image der Schema-App vor dem Deployment der Anwendung ausführt; die Anleitung gilt
+dann sinngemäß.
 
 ## 2. Gerüst des Charts
 
@@ -204,23 +204,17 @@ spec:
    darauf hin, dass Helm sie nach dem Erreichen des Zustands „Ready“ nicht weiter verwaltet; ihr Aufräumen steuert
    `helm.sh/hook-delete-policy` (Voreinstellung `before-hook-creation`).
 
-2. **`post-upgrade` ist falsch.** Die Helm-Dokumentation (Abschnitt „Available Hooks“) beschreibt `post-upgrade` als
-   ausgeführt, nachdem alle Ressourcen aktualisiert sind. Ein Job als `post-upgrade`-Hook läuft also nach dem
-   Aktualisieren der Anwendung und verletzt die Reihenfolge je Release: Die neuen Pods der Anwendung starten vor der
-   Schema-App, und das Framework verweigert ihnen ohne passendes Versionszeichen den Start. Die richtige Wahl ist
-   `pre-upgrade`.
-
-3. **Der Hook blockiert, und ein Fehler bricht das Release ab.** Bei einem Job wartet Helm nach der Dokumentation, bis
+2. **Der Hook blockiert, und ein Fehler bricht das Release ab.** Bei einem Job wartet Helm nach der Dokumentation, bis
    er erfolgreich abgeschlossen ist; schlägt der Hook fehl, schlägt das Release fehl. Das ist gewollt: Ohne erfolgreiche
    Schema-App wird die Anwendung nicht ausgetauscht. `backoffLimit` und `activeDeadlineSeconds` begrenzen die
    Wiederholungen und die Laufzeit.
 
-4. **Wiederholbarkeit.** Die Regeln stehen in der Anleitung (Abschnitt 2). Für Helm folgt daraus: Ein wiederholtes
+3. **Wiederholbarkeit.** Die Regeln stehen in der Anleitung (Abschnitt 2). Für Helm folgt daraus: Ein wiederholtes
    `helm upgrade` nach einem Fehlschlag ist sicher. Läuft zugleich ein zweiter Job, endet er mit Exit 2 und schlägt
    fehl. Auch ein Release ohne Skript (nur neue Snapshots, etwa eine andere Reihenfolge der Werte eines `ENUM`)
    braucht den Job: Er migriert nichts, veröffentlicht aber Snapshots und Versionszeichen.
 
-5. **Inkompatible Änderungen.** Der Ablauf (Expand und Contract) steht in der Anleitung (Abschnitt 5). Mit Helm: ein
+4. **Inkompatible Änderungen.** Der Ablauf (Expand und Contract) steht in der Anleitung (Abschnitt 5). Mit Helm: ein
    Release mit `phase: expand`, später ein Release (oder ein eigener Lauf) mit `phase: contract`, sobald der
    Migrationslauf `COMPLETED` ist. Der zweite Schritt wird abgewiesen, solange die Daten nicht migriert sind; der Job
    schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
@@ -233,7 +227,7 @@ spec:
    eine weitere Kardinalität kompatibel, eine größere oder neue Mindestlänge und eine engere Kardinalität
    inkompatibel.
 
-   Der Build klassifiziert die Differenz nicht; Stufe 2 entscheidet nur, ob der Stand früher ist (Stolperstein 6).
+   Der Build klassifiziert die Differenz nicht; Stufe 2 entscheidet nur, ob der Stand früher ist (Stolperstein 5).
    Ob der Build für eine Änderung ein Skript erzeugt, hängt am Skriptgenerator: Erzeugt er es nicht, auch für
    eine kompatible Änderung, meldet er `BLOCKED`, und Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`. Der
    Befund übernimmt Grund und Diagnosen des Generators und nennt je betroffener Spalte Tabelle, Spalte, Typ und
@@ -243,9 +237,9 @@ spec:
    jede Verengung von `@Decimal` (kleinere `scale` oder weniger Stellen vor dem Komma) und jede andere Änderung von
    `precision` oder `scale` sowie jede kleinere oder neue Höchstlänge eines nicht pseudonymisierten Texts. Die
    Erweiterung von `@Decimal` erzeugt er, ebenso eine größere Höchstlänge und den Wegfall von `@Size(max)`; die
-   Rücknahme eines solchen Skripts erzeugt er nicht (Stolperstein 6).
+   Rücknahme eines solchen Skripts erzeugt er nicht (Stolperstein 5).
 
-6. **Rücknahme.** Ablauf, Voraussetzungen und Grenzen der Rücknahme stehen in der Anleitung (Abschnitt 6). Für die
+5. **Rücknahme.** Ablauf, Voraussetzungen und Grenzen der Rücknahme stehen in der Anleitung (Abschnitt 6). Für die
    Referenzanwendung gilt zusätzlich:
 
 - Der Port des Runners kennt kein `undo`, und Flyway (Open Source Edition), der Runner der Referenzbestückung, kennt
@@ -276,27 +270,27 @@ spec:
    Beide Abläufe (Schema zuerst, Anwendung zuerst) sind Vorschläge; wer einen übernimmt, erprobt ihn in der eigenen
    Umgebung.
 
-7. **Rollen und Secrets getrennt.** Die Schema-App hat einen eigenen ServiceAccount und ein eigenes Secret mit den
+6. **Rollen und Secrets getrennt.** Die Schema-App hat einen eigenen ServiceAccount und ein eigenes Secret mit den
    Zugangsdaten der DDL-Rolle; ServiceAccount und Secret der Anwendung tragen keine DDL-Rechte. Wer `kubectl` oder Helm
    benutzen darf, um den Job zu starten, trägt damit faktisch die Berechtigung zur Veröffentlichung; der startende
    Principal der Schema-App muss die Berechtigung `schema.publish` besitzen.
 
-8. **Freigabe durch einen zweiten Principal.** Wann sie nötig ist und wie lange sie gilt, steht in der Anleitung
+7. **Freigabe durch einen zweiten Principal.** Wann sie nötig ist und wie lange sie gilt, steht in der Anleitung
    (Abschnitt 4); welche Arten ein Lauf braucht, nennt `plan` unter `requiredApprovals`. Mit Helm läuft `approve` vor
    `helm upgrade`, etwa als eigener Job mit dem Image des Release, den Argumenten `approve --kind <Art> --phase
    <Phase>` (je verlangte Art ein Aufruf), dem Zugang der DDL-Rolle und dem Access Token des zweiten Principals.
    `--phase` ist die Phase des Jobs, den die Freigabe decken soll (`schemaApp.phase`); ohne den Parameter gilt
-   `expand` wie bei `migrate`. Eine destruktive Operation liegt meist in `contract` (Stolperstein 5): Ein `approve`
+   `expand` wie bei `migrate`. Eine destruktive Operation liegt meist in `contract` (Stolperstein 4): Ein `approve`
    ohne `--phase contract` legt für sie keine Freigabe an. Fehlt die Freigabe, endet der Hook mit
    `SCHEMA_MIGRATION_BLOCKED` bzw. `SCHEMA_CHANGE_NOT_APPROVED`, und die Anwendung wird nicht ausgetauscht.
 
-9. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist
+8. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist
    der Bericht `SchemaMigrationReport`, den der Betreiber als Nachweis archiviert (Anleitung, Abschnitt 3). Den Stand
    des Nachladens zeigt die Introspection des Frameworks (`SchemaReloadStatus`, Anleitung, Abschnitt 8). Ein Job, den
    die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder
    wählt eine Richtlinie ohne `hook-succeeded`.
 
-10. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts
+9. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts
     als gepinnte Artefakte und die Skripte des Release, aber keinen Skriptgenerator; der Generator erzeugt die
     Skripte nur im Build, hinter dem Vertrag des Frameworks. In der Referenzbestückung sind der Generator d-migrate,
     der Runner Flyway Open Source Edition und der Treiber der PostgreSQL-JDBC-Treiber, und der Dialekt der Persistenz
@@ -350,7 +344,7 @@ spec:
     einem unsignierten Image ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 4 (a); THR-031 in der
     Spezifikation).
 
-11. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
+10. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
     in der Voreinstellung. Stellt der Aussteller des Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa
     eine interne CA ohne Verteilpunkt), läuft die Schema-App nicht, der Job schlägt fehl, und das Framework in der
     Anwendung startet ebenso nicht. Fehlerbild und Abhilfe stehen in [Betrieb der
