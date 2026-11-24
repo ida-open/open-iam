@@ -1,0 +1,9 @@
+schema_format: "1.0"
+name: "t"
+version: "1.0.0"
+tables:
+  t1:
+    columns:
+      id: { type: uuid, required: true }
+      amount: { type: decimal, precision: 0, scale: 2 }
+    primary_key: [id]

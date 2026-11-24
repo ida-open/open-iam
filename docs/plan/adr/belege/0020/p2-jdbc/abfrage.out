@@ -1,0 +1,8 @@
+## (a) javap java.sql.DatabaseMetaData: Methoden für Tabellen, Spalten, Schlüssel, Indizes; danach Methoden mit check oder constraint im Namen
+openjdk version "21.0.13" 2026-10-20 LTS
+getColumns( getExportedKeys( getImportedKeys( getIndexInfo( getPrimaryKeys( getTables( 
+(keine Methode)
+## (b) Dokumentation des Treibers
+## https://jdbc.postgresql.org/documentation/use/ (abgerufen am 2026-11-24)
+  Treffer: sslmode ( String ) Default prefer possible values include disable , allow , prefer , require , verify-ca and verify-full . require , allow and prefer all default to a non-validating SSL factory and do not check the validity of the certificate or the host name. verify-ca validates the certificate, but does not verify the hostname. verify-full will validate that 
+  Treffer: sslfactory( String ) Default org.postgresql.ssl.LibPQFactory

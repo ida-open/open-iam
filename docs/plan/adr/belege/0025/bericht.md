@@ -1,8 +1,8 @@
 # Ersatz für i2scim als SCIM-Testinstanz (ADR-0025, SPEC-221)
 
-Stand: 2026-11-23. Recherche ohne Änderung am Repository. Läufe in Docker nur im Scratchpad
-(`/tmp/claude-1000/-Development-open-iam/60706d2b-a053-4fb9-bfec-3724a366b47c/scratchpad/scim-ersatz/`), Netz nur zum
-Ziehen von Images und Quelltext.
+Stand: 2026-11-23. Recherche ohne Änderung am Repository. Läufe in Docker in einer Arbeitsablage außerhalb des
+Repositorys (nicht abgelegt; abgelegt sind die Skripte und Rohergebnisse, siehe Abschnitt 8), Netz nur zum Ziehen von
+Images und Quelltext.
 
 ## Kurzfazit
 
@@ -56,7 +56,7 @@ SCIM-E2E-009).
 - Quelltext je Kandidat am Release-Tag gelesen (Commit-SHA in der URL), mit Schwerpunkt auf dem Weg vom
   Filter-Token bis zum Vergleichswert.
 - Lauf mit einer eigenen Probe gegen drei Instanzen (i2scim 0.10.7, Keycloak 26.8.2, scim2-server 0.8.7). Das Skript
-  `scripts/scim_probe.py` bzw. `scripts/kc_test.py` im Scratchpad-Verzeichnis oben prüft (a) bis (e). Die Probe legt
+  `scripts/scim_probe.py` bzw. `scripts/kc_test.py` prüft (a) bis (e). Die Probe legt
   Benutzer mit `userName`/`externalId` `qa"b`/`ext"1`, `bs\c`/`ext\2`, `sp" q`/`ext" 3`, `plain1`/`ext4` und
   `MixedCase`/`ExtCase` an und sucht danach mit JSON-maskierten Filtern. Dazu kommen `\u`-Escapes, Gruppierung,
   `not`, ungültige Filter, PUT, PATCH `members` (`add` als Array, `remove` mit Filter, `replace` ohne Filter, `remove`
@@ -402,14 +402,20 @@ Risiken:
 
 Bewertung: Der Proxy ist teurer und schwächer als der Wechsel zu scim2-server, das die Punkte ohne Nachbau erfüllt.
 
-## 8. Artefakte im Scratchpad
+## 8. Artefakte der Recherche
 
-`/tmp/claude-1000/-Development-open-iam/60706d2b-a053-4fb9-bfec-3724a366b47c/scratchpad/scim-ersatz/` enthält:
+Abgelegt unter `belege/0025/`:
 
 - `scripts/scim_probe.py` und `scripts/kc_test.py` (Probe), `scripts/kc_add_enterprise.py`;
 - `py-result.json`, `kc-result.json`, `i2-result.json` (Lauf-Rohdaten), `tester-py.jsonl` und `tester-kc.jsonl`
-  (scim2-tester);
-- `oauth/www/jwks.json` und `oauth/www/spc.json` (der private Fixture-Schlüssel ist gelöscht);
-- `src/` mit den Quelltext-Klonen an den genannten Commits.
+  (scim2-tester).
+
+Nicht abgelegt (die Arbeitsablage der Recherche liegt außerhalb des Repositorys):
+
+- `oauth/www/jwks.json` (Schlüsselsatz des Token-Endpunkts der Probe; der private Fixture-Schlüssel ist gelöscht) und
+  `oauth/www/spc.json` (Service-Provider-Konfiguration der Testinstanz; ihr Inhalt, `bulk.supported=false` und
+  `filter`, `patch` und `etag` `true`, steht in Abschnitt 5);
+- `src/` mit den Quelltext-Klonen an den genannten Commits (sie liegen an den Release-Tags der genannten
+  Repositorys).
 
 Alle Container (`scimtest-*`) und das Netz `scimtest-net` sind entfernt.

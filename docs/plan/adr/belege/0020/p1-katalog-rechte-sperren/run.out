@@ -1,0 +1,74 @@
+
+== Version
+PostgreSQL 18.7 on x86_64-pc-linux-musl,
+
+== pg_constraint: derselbe CHECK-Name in zwei Tabellen (conname ist nicht eindeutig), NOT NULL als contype n
+ tabelle |        conname         | contype 
+---------+------------------------+---------
+ obj_a   | ck_a_state             | c
+ obj_a   | obj_a_id_not_null      | n
+ obj_a   | obj_a_pkey             | p
+ obj_b   | ck_a_state             | c
+ obj_b   | obj_b_a_state_not_null | n
+ obj_b   | obj_b_id_not_null      | n
+ obj_b   | obj_b_pkey             | p
+(7 rows)
+
+
+== pg_get_constraintdef: Werteliste als = ANY (ARRAY[...]) trotz IN (...) in der Anweisung
+obj_a|CHECK ((a_state = ANY (ARRAY['ON'::text, 'OFF'::text])))
+obj_b|CHECK ((a_state = ANY (ARRAY['ON'::text, 'OFF'::text, 'AUTO'::text])))
+
+== ALTER TABLE verlangt das Eigentum (Rolle other)
+ERROR:  must be owner of table obj_a
+
+== Der Eigentümer entzieht sich ein Recht und erteilt es sich wieder
+REVOKE
+ERROR:  permission denied for table obj_a
+GRANT
+0
+
+== CHECK ohne NOT VALID: Sperre und Prüfung jeder Zeile
+BEGIN
+ALTER TABLE
+        mode         | granted 
+---------------------+---------
+ AccessExclusiveLock | t
+(1 row)
+
+ROLLBACK
+-- die Zeile 'AUTO' verletzt den engeren CHECK:
+ERROR:  check constraint "ck_a_state3" of relation "obj_a" is violated by some row
+-- mit NOT VALID wird die vorhandene Zeile nicht geprüft:
+ALTER TABLE
+
+== Rolle ver ohne Tabellenrecht: information_schema zeigt nichts, pg_catalog liest sie
+tables|0
+columns|0
+pg_constraint contype c|1
+
+== Rolle ver mit REFERENCES: information_schema zeigt Tabelle und Spalten, keine Zeile lesbar
+tables|1
+columns|3
+pg_constraint contype c|1
+ERROR:  permission denied for table obj_a
+ERROR:  permission denied for table obj_a
+ERROR:  permission denied for schema public
+LINE 1: CREATE TABLE obj_c (id int);
+                     ^
+
+== Rechte über PUBLIC (Rolle ver): TEMPORARY auf der Datenbank, CREATE auf Datenbank und Schema
+t|f|f
+
+== Fremdschlüssel zwischen temporärer und dauerhafter Tabelle (beide Richtungen)
+ERROR:  constraints on temporary tables may reference only temporary tables
+CREATE TABLE
+ERROR:  constraints on permanent tables may reference only permanent tables
+
+== Advisory Lock: zweite Sitzung erhält die Sperre nicht
+f
+
+== archive_timeout
+0
+1min
+sighup

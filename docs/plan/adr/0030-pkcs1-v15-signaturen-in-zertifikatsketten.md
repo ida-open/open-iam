@@ -44,14 +44,15 @@ verlangen für jede TLS-Verbindung eine Voreinstellung nach den Richtlinien, sow
 Owner entschieden ist, und Abweichungen von der Voreinstellung, die einstellbar, begründet, ausgewiesen und auditiert
 sind und eine dokumentierte Untergrenze nicht unterschreiten.
 
-Entscheidungsdruck: Verlangt das System für jede Kette PSS oder ECDSA, weist es jedes Ziel ab, dessen Kette mit
-PKCS#1 v1.5 signiert ist, und die Anbindung der Ziele nach
-[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) scheitert an Zertifikaten, die das System nicht
-beeinflusst. Eine Fehlentscheidung betrifft die Echtheit der Gegenstelle: Eine zu schwache Signatur in der Kette macht
-ein gefälschtes Zertifikat möglich. Die Ketten verbreiteter Ziele verwenden dieses Padding: Die Endpunkte von AWS IAM
-und IAM Identity Center und von Microsoft Entra ID und Microsoft Graph liefern Ketten mit `sha256WithRSAEncryption`
-(PKCS#1 v1.5) und Endzertifikate mit RSA 2048 Bit und keine ECDSA-Kette; Google bietet daneben eine ECDSA-Kette
-(Handshake am 2026-11-22, Momentaufnahme,
+Entscheidungsdruck: Verlangt das System für jede Kette PSS oder ECDSA, weist es jedes Ziel ab, dessen Kette mit PKCS#1
+v1.5 signiert ist, und die Anbindung der Ziele nach [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)
+scheitert an Zertifikaten, die das System nicht beeinflusst. Eine Fehlentscheidung betrifft die Echtheit der
+Gegenstelle: Eine zu schwache Signatur in der Kette macht ein gefälschtes Zertifikat möglich. Die Ketten verbreiteter
+Ziele verwenden dieses Padding: Die Endpunkte von AWS IAM und IAM Identity Center und von Microsoft Entra ID und
+Microsoft Graph liefern Ketten mit RSA-Signaturen im PKCS#1-v1.5-Padding (`sha256WithRSAEncryption` bei Amazon,
+`sha384WithRSAEncryption` bei Microsoft) und Endzertifikate mit RSA 2048 Bit und keine ECDSA-Kette;
+`admin.googleapis.com` sendet eine ECDSA-Kette (Handshake am 2026-11-24, Momentaufnahme, P1 unter
+[`belege/0030/`](belege/0030/README.md);
 [`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 12).
 
 Dasselbe gilt für den Rückrufstatus: BSI TR-02103 Abschnitt 8.5 verlangt seine Prüfung für jedes Zertifikat im Pfad,
@@ -62,6 +63,22 @@ RSA-2048-Endzertifikat liefert (etwa Microsoft Entra ID): Beide Verbindungen geh
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) b)
 lässt Abweichungen global, je Zielsystem oder je Verbindung ohne Zielsystem zu; eine Abweichung, die nur global
 einstellbar ist, lockerte für eine solche Verbindung alle übrigen Verbindungen ohne Zielsystem mit.
+
+**Belege.** Die Angaben zu den Ketten fremder Endpunkte sind am 2026-11-24 mit einem Handshake geprüft
+([`belege/0030/`](belege/0030/README.md), P1); die Richtlinien beruhen auf den Lesungen vom 2026-11-22, eine erneute
+Abfrage liegt nicht vor.
+
+| Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
+|---|---|---|---|
+| Die Endpunkte `iam.amazonaws.com` und `identitystore.eu-central-1.amazonaws.com` senden RSA-Ketten mit `sha256WithRSAEncryption` und Endzertifikat RSA 2048; mit auf ECDSA beschränkten Signaturverfahren scheitert der Handshake | Handshake mit OpenSSL 3.5.9 (Image mit Digest) | 2026-11-24 | P1 `run.out` |
+| Die Endpunkte `graph.microsoft.com` und `login.microsoftonline.com` senden RSA-Ketten mit `sha384WithRSAEncryption` und Endzertifikat RSA 2048; mit auf ECDSA beschränkten Signaturverfahren scheitert der Handshake | dasselbe | 2026-11-24 | P1 `run.out` |
+| `admin.googleapis.com` sendet eine ECDSA-Kette (`prime256v1`, `ecdsa-with-SHA256`) auch ohne Einschränkung | dasselbe | 2026-11-24 | P1 `run.out` |
+| BSI TR-02102-2 „Cryptographic Mechanisms: Recommendations and Key Lengths, Part 2 – Use of Transport Layer Security (TLS)“, Version 2026-01 (Stand 27. Januar 2026), empfiehlt `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` für `signature_algorithms_cert` nur bis 2025 (Tabelle 12 und Hinweis); die Dokumenthistorie nennt die Einstellung der Empfehlung | bsi.bund.de, PDF `…/TG02102/BSI-TR-02102-2.pdf`, vollständig gelesen (Abschnitte 1 bis 4, Tabellen 2 bis 14) | 2026-11-22 | — |
+| BSI TR-02103 „X.509 Zertifikate und Zertifizierungspfadvalidierung“, Version 1.0 (Stand 29.09.2020, die einzige Fassung), verlangt in Abschnitt 8.5 die Rückrufprüfung für jedes Zertifikat im Pfad; BSI TR-03116-4 (Stand 2025, 3. Juli 2025) ist für Vorhaben der Bundesregierung gelesen | bsi.bund.de, PDF; TR-02103 Kapitel 8, TR-03116-4 Kapitel 2, 6 und 7 | 2026-11-22 | — |
+
+Die Beobachtung vom 2026-11-22, auf die die frühere Fassung dieser ADR sich stützte, ist nicht abgelegt; die Probe vom
+2026-11-24 zeigt bei Microsoft `sha384WithRSAEncryption` statt `sha256WithRSAEncryption` und bei Google eine
+ECDSA-Kette ohne Einschränkung.
 
 ## Entscheidung
 

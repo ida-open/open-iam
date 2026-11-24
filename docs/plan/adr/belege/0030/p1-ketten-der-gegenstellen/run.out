@@ -1,0 +1,98 @@
+# 2026-11-24
+OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)
+
+== iam.amazonaws.com: ohne Einschränkung
+Handshake: zustande gekommen
+Peer signature type: rsa_pss_rsae_sha256
+Verify return code: 0 (ok)
+0 s:CN=iam.amazonaws.com
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+1 s:C=US, O=Amazon, CN=Amazon RSA 2048 M04
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+2 s:C=US, O=Amazon, CN=Amazon Root CA 1
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+
+== iam.amazonaws.com: nur ECDSA
+Handshake: gescheitert
+28BBA249C3750000:error:0A000172:SSL routines:tls12_check_peer_sigalg:wrong signature type:ssl/t1_lib.c:2779:
+Verify return code: 0 (ok)
+0 s:CN=iam.amazonaws.com
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+1 s:C=US, O=Amazon, CN=Amazon RSA 2048 M04
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+2 s:C=US, O=Amazon, CN=Amazon Root CA 1
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+
+== identitystore.eu-central-1.amazonaws.com: ohne Einschränkung
+Handshake: zustande gekommen
+Peer signature type: rsa_pss_rsae_sha256
+Verify return code: 0 (ok)
+0 s:CN=identitystore.eu-central-1.amazonaws.com
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+1 s:C=US, O=Amazon, CN=Amazon RSA 2048 M01
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+2 s:C=US, O=Amazon, CN=Amazon Root CA 1
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+
+== identitystore.eu-central-1.amazonaws.com: nur ECDSA
+Handshake: gescheitert
+284B1D59707B0000:error:0A000172:SSL routines:tls12_check_peer_sigalg:wrong signature type:ssl/t1_lib.c:2779:
+Verify return code: 0 (ok)
+0 s:CN=identitystore.eu-central-1.amazonaws.com
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+1 s:C=US, O=Amazon, CN=Amazon RSA 2048 M01
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+2 s:C=US, O=Amazon, CN=Amazon Root CA 1
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+
+== graph.microsoft.com: ohne Einschränkung
+Handshake: zustande gekommen
+Peer signature type: rsa_pss_rsae_sha256
+Verify return code: 0 (ok)
+0 s:C=US, ST=WA, L=Redmond, O=Microsoft Corporation, CN=graph.microsoft.com
+a:PKEY: RSA, 2048 (bit); sigalg: sha384WithRSAEncryption
+1 s:C=US, O=Microsoft Corporation, CN=Microsoft TLS G2 RSA CA OCSP 16
+a:PKEY: RSA, 4096 (bit); sigalg: sha384WithRSAEncryption
+2 s:C=US, O=Microsoft Corporation, CN=Microsoft TLS RSA Root G2
+a:PKEY: RSA, 4096 (bit); sigalg: sha384WithRSAEncryption
+
+== graph.microsoft.com: nur ECDSA
+Handshake: gescheitert
+no peer certificate available
+Verify return code: 0 (ok)
+
+== login.microsoftonline.com: ohne Einschränkung
+Handshake: zustande gekommen
+Peer signature type: rsa_pss_rsae_sha256
+Verify return code: 0 (ok)
+0 s:C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=stamp2.login.microsoftonline.com
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+1 s:C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1
+a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+
+== login.microsoftonline.com: nur ECDSA
+Handshake: gescheitert
+no peer certificate available
+Verify return code: 0 (ok)
+
+== admin.googleapis.com: ohne Einschränkung
+Handshake: zustande gekommen
+Peer signature type: ecdsa_secp256r1_sha256
+Verify return code: 0 (ok)
+0 s:CN=upload.video.google.com
+a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+1 s:C=US, O=Google Trust Services, CN=WE2
+a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+2 s:C=US, O=Google Trust Services LLC, CN=GTS Root R4
+a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+
+== admin.googleapis.com: nur ECDSA
+Handshake: zustande gekommen
+Peer signature type: ecdsa_secp256r1_sha256
+Verify return code: 0 (ok)
+0 s:CN=upload.video.google.com
+a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA256
+1 s:C=US, O=Google Trust Services, CN=WE2
+a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+2 s:C=US, O=Google Trust Services LLC, CN=GTS Root R4
+a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption

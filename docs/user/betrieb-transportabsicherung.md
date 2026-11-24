@@ -92,7 +92,7 @@ Widerspruch beider Wege eine Seite angleichen oder entfernen, und neu starten. E
 eigene Konfiguration auf dieselben Fälle außer dem Widerspruch zum Richtlinienobjekt, das sie nicht führt: fehlende
 oder ungültige Begründung, Wert außerhalb des Bereichs oder unbekannt, globales `OFF` und eine Verbindung mit
 unbekanntem Namen. Jeder dieser Fälle beendet den Lauf mit Exit 2 vor jedem Datenbankzugriff, mit
-`TRANSPORT_CONFIGURATION_INVALID` als Ursache im Bericht (SPEC-267 Nr. 11 i)).
+`TRANSPORT_CONFIGURATION_INVALID` als `cause` im Bericht (SPEC-267 Nr. 11 i)).
 
 **Nachweis:** Beim Start erzeugt das Framework je abweichender Einstellung und Geltungsbereich ein Audit-Ereignis
 `SECURITY_POLICY_RELAXED`; der Name gilt für beide Richtungen, welche vorliegt, zeigen `previousValue` und `newValue`
@@ -132,15 +132,18 @@ Audit-Tabelle; sie entsteht erst mit dem ersten Skript des Anfangsstands. Ist do
 - `plan`, `rollback` und `approve` enden auf der leeren Datenbank mit Exit 2 und
   `TRANSPORT_DEVIATION_NOT_AUDITABLE`
   ([SPEC-120](../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) vor jedem
-  Schreibzugriff, die Abweichung steht in `tlsDeviations` des Berichts. Ein `plan` vor der Erstinstallation ist mit
-  einer Abweichung deshalb nicht möglich.
+  Schreibzugriff, die Abweichung steht in `tlsDeviations` und der Code in `cause` des Berichts. Ein `plan` vor der
+  Erstinstallation ist mit einer Abweichung deshalb nicht möglich.
 - Ein `migrate`, der endet, bevor die Transaktion des ersten Skripts festgeschrieben ist (etwa ohne gültige
   Berechtigung oder weil das erste Skript scheitert), endet ebenso mit Exit 2 und
-  `TRANSPORT_DEVIATION_NOT_AUDITABLE`; der Befund, der ihn beendet hat, steht daneben im Bericht. Die Datenbank trägt
-  danach keine Tabelle des Grundschemas und kein Ereignis.
+  `TRANSPORT_DEVIATION_NOT_AUDITABLE` als `cause`; der Befund, der ihn beendet hat, steht daneben als `finding` im
+  Bericht. Die Datenbank trägt danach keine Tabelle des Grundschemas und kein Ereignis.
+- Ein `migrate` bei nicht leerem Verlauf des Runners, dem die Audit-Tabelle fehlt (Skripte sind angewendet, die Tabelle
+  besteht nicht), endet ebenso mit Exit 2 und `TRANSPORT_DEVIATION_NOT_AUDITABLE`, vor jedem Schreibzugriff.
 
 Abhilfe: einen Befund, der den Lauf beendet hat, beheben und den Anfangsstand mit einem `migrate` mit gültiger
-Berechtigung anlegen; danach laufen `plan`, `rollback` und `approve` wie gewohnt.
+Berechtigung anlegen; bei nicht leerem Verlauf den Stand aus dem Verfahren herstellen (SPEC-257 Nr. 4 (d)). Danach
+laufen `plan`, `rollback` und `approve` wie gewohnt.
 
 ## 3. Rückrufprüfung (`TRANSPORT_TLS_REVOCATION_CHECK`)
 

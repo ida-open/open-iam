@@ -11,8 +11,11 @@ Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung, der Bei
 ihrer Schema-App. Welche Werkzeuge dort verwendet werden (Skriptgenerator, Runner, Treiber, Basis-Image), steht in der
 Referenzbestückung ([SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)) und
 ist für das Framework nicht verbindlich: Das Framework legt für den Generator einen Vertrag fest
-([SPEC-295](../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators)) und für den Runner einen Port
-([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung)), aber kein Werkzeug.
+([SPEC-295](../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators)), für den Runner einen Port
+([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung)) und für das Lesen
+der Struktur der Datenbank den Port `SchemaStructureReader`
+([SPEC-297](../../spec/spezifikation.md#spec-297--port-schemastructurereader-und-vertragsprüfung)), aber kein Werkzeug
+und kein Datenbankprodukt.
 Mit einem anderen Generator oder Runner gilt die Anleitung sinngemäß; was nur für die Werkzeuge der Referenzanwendung
 gilt, sagt der Text an der jeweiligen Stelle.
 
@@ -248,9 +251,12 @@ spec:
    `SCHEMA_INCOMPATIBLE` ab
    ([SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
    Nr. 3). Eine größere Höchstlänge (`@Size(max)`) und ihr Wegfall sind kompatibel, eine kleinere oder neue
-   Höchstlänge ist inkompatibel (SPEC-255 Nr. 3).
+   Höchstlänge ist inkompatibel; ebenso sind eine kleinere oder entfallene Mindestlänge (`@Size(min)`) und eine weitere
+   Kardinalität kompatibel, eine größere oder neue Mindestlänge und eine engere Kardinalität inkompatibel
+   (SPEC-255 Nr. 3).
 
-   Ob der Build für eine Änderung ein Skript erzeugt, hängt außerdem am Skriptgenerator: Erzeugt er es nicht, auch für
+   Der Build klassifiziert die Differenz nicht; Stufe 2 entscheidet nur, ob der Stand früher ist (Stolperstein 6).
+   Ob der Build für eine Änderung ein Skript erzeugt, hängt am Skriptgenerator: Erzeugt er es nicht, auch für
    eine kompatible Änderung, meldet er `BLOCKED`, und Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`. Der
    Befund übernimmt Grund und Diagnosen des Generators und nennt je betroffener Spalte Tabelle, Spalte, Typ und
    Attribut; es entsteht kein Skript, und das Manifest bleibt unverändert
@@ -268,9 +274,9 @@ spec:
    Nr. 4). In der Voreinstellung ist sie nicht zugelassen. Zugelassen wird sie im Build dieses Release, nicht im Job:
    Mit `SCHEMA_ALLOW_ROLLBACK` `true` erzeugt Stufe 2 die Differenz zum früheren Stand und trägt `rollbackTo` in das
    Manifest ein ([SPEC-289](../../spec/spezifikation.md#3-defaults-und-konstanten)); ohne den Schalter endet Stufe 2
-   mit `SCHEMA_INCOMPATIBLE`, und ein Image ohne `rollbackTo` weist der Lauf mit demselben Code ab. Der Lauf `rollback`
-   braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (Stolperstein 8). Der Port des Runners kennt
-   kein `undo`
+   vor dem Aufruf des Generators mit `SCHEMA_INCOMPATIBLE`, und ein Image ohne `rollbackTo` weist der Lauf mit demselben
+   Code ab. Der Lauf `rollback` braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (Stolperstein 8).
+   Der Port des Runners kennt kein `undo`
    ([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung), Nr. 1), und Flyway
    (Open Source Edition), der Runner der Referenzbestückung, kennt keines; die Rücknahme ist deshalb eine
    Vorwärtskorrektur ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das
@@ -304,14 +310,14 @@ spec:
    mit `precision` und `scale`); es entsteht kein Skript, und das Manifest bleibt unverändert
    (SPEC-257 Nr. 7 b)). Mit der Referenzanwendung trifft das auch die Pseudonymisierung eines Attributs mit
    `@Size(max)`: Die Spalte eines pseudonymisierten Attributs hat keine Höchstlänge
-   ([SPEC-254](../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)), der Wechsel entfernt die Länge,
-   und eine Rückstellung von `pseudonymization` weist die Schema-App ohnehin ab
+   ([SPEC-254](../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)), und der Wechsel entfernt die Länge.
+   Eine Rücknahme, die `pseudonymization` ändert, weist die Schema-App ohnehin mit `SCHEMA_INCOMPATIBLE` ab
    ([SPEC-241](../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel),
-   Nr. 1).
+   Nr. 1; SPEC-257 Nr. 7 i)).
 
    Die Rücknahme wendet keine Migrationsstrategie an, auch wenn die Typmodule des früheren Stands noch eine deklarieren,
    und legt keinen Migrationslauf an (SPEC-257 Nr. 7 b)). Sie setzt den Stand voraus, den sie zurücknimmt (ebenda,
-   Nr. 7 c), d), g) und h)):
+   Nr. 7 c), d), g), h) und i)):
    - Steht außer dem Skript der Rücknahme ein weiteres aus, etwa weil ein Lauf des zurückzunehmenden Release nicht
      abgeschlossen ist, endet `rollback` vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` und nennt die ausstehenden
      Skripte; der Job schlägt fehl. Abhilfe: zuerst den Stand herstellen, den die Rücknahme zurücknimmt (den Lauf
@@ -321,19 +327,27 @@ spec:
      daran nichts. Eine Rücknahme aus dem Stand nach `expand` gibt es nicht. Der Weg zurück: den Migrationslauf bis
      `COMPLETED` abschließen, den Lauf mit `phase: contract` starten (Stolperstein 5) und danach `rollback`. Solange
      der Migrationslauf nicht abgeschlossen ist, bleibt die Installation im Stand nach `expand`.
-   - Verletzt der Bestand eine Bedingung des früheren Stands, die die Datenbank nicht selbst prüft (Wertebereich,
-     Mindestlänge eines nicht pseudonymisierten Texts, Länge einer Liste, Kardinalität einer Relation), zählt die
-     Schema-App das vor jeder Änderung, ohne Werte auszulesen; `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED`, und
-     der Befund nennt je Fall Typ, Attribut bzw. Relation, Bedingung und Anzahl. Abhilfe: den Bestand über die
+   - Verletzt der Bestand eine Bedingung des früheren Stands, die die Schemadatei des früheren Stands nicht selbst als
+     Constraint ausdrückt (Wertebereich, Länge eines nicht pseudonymisierten Texts, Länge einer Liste, Kardinalität
+     einer Relation, `precision` und `scale` eines `decimal`), zählt die Schema-App das vor jeder Änderung, ohne Werte
+     auszulesen; bei einem `decimal` zählt sie die Objekte, deren Wert sich im früheren Stand nicht darstellen lässt.
+     `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED`, und der Befund nennt je Fall Typ, Attribut bzw. Relation,
+     Bedingung und Anzahl. Abhilfe: den Bestand über die
      Anwendung so ändern, dass er den früheren Stand erfüllt, und `rollback` erneut starten.
    - Verengt der frühere Stand die Länge eines pseudonymisierten Attributs, endet `rollback` stets vor jeder Änderung
      mit `SCHEMA_MIGRATION_BLOCKED` und nennt Typ und Attribut, auch wenn jeder Wert passt: Die Datenbank trägt nur das
      Pseudonym, und für die Prüfung wird kein Klartext zurückgeführt. Eine Abhilfe über den Bestand gibt es nicht; eine
      solche Rücknahme ist nicht möglich, und wer zurück muss, braucht ein Release, das die Länge des aktiven Stands
      behält.
-   - Verletzt der Bestand eine Bedingung, die die Datenbank selbst prüft, etwa weil Objekte einen Wert eines `ENUM`
-     tragen, den der frühere Stand nicht kennt, scheitert das Skript der Rücknahme und ist zurückgerollt; `rollback`
-     endet mit `SCHEMA_MIGRATION_BLOCKED`.
+   - Verletzt der Bestand einen Constraint der Schemadatei des früheren Stands (`required`, eindeutiger Index, CHECK
+     einer Werteliste), etwa weil Objekte einen Wert eines `ENUM` tragen, den der frühere Stand nicht kennt, scheitert
+     das Skript der Rücknahme und ist zurückgerollt; `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED`.
+   - Ändert der frühere Stand `pseudonymization` eines Attributs gegenüber dem aktiven Stand, endet `rollback` vor jeder
+     Änderung mit `SCHEMA_INCOMPATIBLE`, auch wenn kein Bestand betroffen ist.
+
+   `plan` führt dieselben Prüfungen aus: Bei einem Befund einer Rücknahme endet es wie `rollback`, mit demselben Code
+   und demselben Exit-Code, und lässt die Datenbank unverändert
+   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 2 a)).
 
    In allen diesen Fällen bleiben Schema, Versionszeichen, Snapshots und Bestand unverändert. Die Rücknahme ändert
    keinen Bestand; eine Bereinigung braucht ein eigenes Release mit Migrationsstrategie
@@ -399,11 +413,15 @@ spec:
     Nr. 1](../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze));
     der Generator erzeugt die Skripte nur im Build, hinter dem Vertrag
     [SPEC-295](../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators). In der Referenzbestückung sind der
-    Generator d-migrate, der Runner Flyway Open Source Edition und der Treiber der PostgreSQL-JDBC-Treiber, mit Version,
-    Hash bzw. Digest und Lizenz in
+    Generator d-migrate, der Runner Flyway Open Source Edition und der Treiber der PostgreSQL-JDBC-Treiber, und der
+    Dialekt der Persistenz ist PostgreSQL (SPEC-296), mit Version, Hash bzw. Digest und Lizenz in
     [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
     wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
     SPEC-272 und SPEC-282.
+
+    Die Strukturprüfung der Schema-App liest die Struktur über den Port `SchemaStructureReader` (SPEC-297) und
+    vergleicht Tabellen, Spalten mit Nullbarkeit, Primärschlüssel, Indizes und CHECKs mit der Datei des Stands
+    (SPEC-257 Nr. 4 (d)); mit der Referenzanwendung liest ihn der Leser für PostgreSQL (SPEC-282 Nr. 7 f)).
 
     Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut (etwa die Typen der Spalten),
     kann als eigenen Betreiberschritt `make schema-verify` laufen lassen. Der Schritt ist optional und läuft nur, wenn
@@ -437,10 +455,10 @@ spec:
     kein Schreibrecht auf eine Tabelle, kein `CREATE` auf einem Schema und keine Mitgliedschaft in einer anderen Rolle
     (SPEC-257 Nr. 2 a)); welche Rechte der Generator darüber hinaus braucht, nennt die Bestückung. Für die
     Referenzanwendung hat die Rolle `CONNECT` auf die Datenbank, `USAGE` auf das Schema und an den Tabellen der
-    Schemadatei nur `REFERENCES`, ohne `SELECT` und ohne weiteres Recht (SPEC-282 Nr. 2 g) (a)). Tabellen und Spalten
-    liest d-migrate aus `information_schema`, das sie nur mit einem Recht an der Tabelle zeigt; Schlüssel, Indizes und
-    CHECKs liest es aus `pg_catalog`, das jede Rolle lesen kann. Die Rolle sieht damit auch die CHECKs. Die Rechte, die
-    jede Rolle über `PUBLIC` erbt, bleiben bestehen; sie geben kein Recht an einer Tabelle der Schemadatei. Eine Rolle
+    Schemadatei nur `REFERENCES`, ohne `SELECT` und ohne weiteres Recht (SPEC-282 Nr. 2 g) (a)). Die Rolle liest damit
+    Struktur und Katalog der Tabellen und keine Zeile einer Tabelle und sieht auch jeden CHECK (SPEC-282 Nr. 2 g) (b)).
+    Die Rechte, die jede Rolle über `PUBLIC` erbt, bleiben bestehen; sie geben kein Recht an einer Tabelle der
+    Schemadatei. Eine Rolle
     mit mehr Rechten an diesen Tabellen gibt dem Image des Generators Zugriff auf die Daten der Installation, in der
     Referenzanwendung einem unsignierten Image (SPEC-282 Nr. 4 (a); THR-031 in der Spezifikation).
 
@@ -451,8 +469,8 @@ spec:
     Verteilpunkt), läuft die Schema-App nicht, der Job schlägt fehl, und das Framework in der Anwendung startet
     ebenso nicht. Fehlerbild und Abhilfe stehen in [Betrieb der Transportabsicherung](betrieb-transportabsicherung.md),
     Abschnitt 3. Bei der Erstinstallation mit einer solchen Abweichung kann nur der Lauf `migrate` des Anfangsstands
-    laufen; `plan` und `approve` enden auf der leeren Datenbank mit Exit 2 (ebenda, Abschnitt 2, „Erstinstallation mit
-    Abweichung“).
+    laufen; `plan`, `rollback` und `approve` enden auf der leeren Datenbank mit Exit 2 (ebenda, Abschnitt 2,
+    „Erstinstallation mit Abweichung“).
 
 ## 6. Verweise
 

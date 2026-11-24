@@ -3,6 +3,8 @@ set -u
 cd "$(dirname "$0")"
 OWNPW=$(od -An -tx1 -N12 /dev/urandom | tr -d " \n"); VERPW=$(od -An -tx1 -N12 /dev/urandom | tr -d " \n")
 PG=postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+cleanup() { docker rm -f k8epg >/dev/null 2>&1; docker network rm k8enet >/dev/null 2>&1; rm -f in/ver.url in/own.url; }
+trap cleanup EXIT INT TERM
 echo "== --version"; ./dm.sh --version
 echo "== generate e1"; ./dm.sh schema generate --source e1.yaml --target postgresql --deterministic --output V1.sql --report V1.report.yaml; echo "exit $?"; grep -v "^--" in/V1.sql
 echo "== migrate e2 gegen file:e1 (Wert dazu)"; ./dm.sh schema migrate --source e2.yaml --target file:e1.yaml --dialect postgresql --output V2.sql --report V2.report.yaml --report-format yaml; echo "exit $?"; grep -v "^--" in/V2.sql; grep -E "code:|downBlocked|destructiveCount" in/V2.report.yaml
@@ -25,4 +27,3 @@ q -c "SELECT conrelid::regclass||'|'||conname||'|'||pg_get_constraintdef(oid) FR
 echo "== compare file:e2 gegen db:verifier nach V2"; ./dm.sh schema compare --source file:e2.yaml --target db:verifier; echo "exit $?"
 echo "== Zeile mit LOCKED, dann V3 (Wert weg) anwenden"; q -q -c "INSERT INTO obj_account VALUES (gen_random_uuid(), 'LOCKED')"; q -1 -q < in/V3.sql; echo "exit $?"
 q -c "SELECT conrelid::regclass||'|'||conname||'|'||pg_get_constraintdef(oid) FROM pg_constraint WHERE contype='c' ORDER BY 1"
-docker rm -f k8epg >/dev/null; docker network rm k8enet >/dev/null; rm -f in/ver.url in/own.url

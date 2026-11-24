@@ -67,6 +67,10 @@ und Rohergebnisse liegen unter [`belege/0025/`](belege/0025/README.md):
 
 Aussagen über die übrigen Kandidaten stützen sich nur auf den Quelltext am Release-Tag, nicht auf einen Lauf.
 
+Die Images tragen laut `docker image inspect` (Abfrage am 2026-11-24, [`images.out`](belege/0025/images.out)) diese
+Erstellungsdaten: scim2-server 0.8.7 am 2026-11-20 (15:35 UTC), scim2-cli 0.8.0 am 2026-11-17 und i2scim 0.10.7 am
+2026-11-19. Der Digest ist der der Manifest-Liste aus der Tabelle; für Keycloak liegt kein Erstellungsdatum bei.
+
 Entscheidungsdruck: Ohne benanntes Produkt hat der Pflichtfall von
 [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) keinen Gegenstand, und ein
 Produkt, das SCIM 2.0 nur teilweise spricht, ließe den Connector gegen eine Abweichung vom Standard bestehen, statt

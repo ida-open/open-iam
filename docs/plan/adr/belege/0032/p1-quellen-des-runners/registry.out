@@ -1,0 +1,2 @@
+registry-1.docker.io/library/eclipse-temurin:21-jre -> sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d (application/vnd.oci.image.index.v1+json); Pin der Referenzbestückung sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d; gleich
+ghcr.io/pt9912/d-migrate:1.13.0 -> sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d (application/vnd.oci.image.index.v1+json); Pin der Referenzbestückung sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d; gleich

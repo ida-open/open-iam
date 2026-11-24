@@ -83,6 +83,22 @@ Signaturabhängigkeiten koppeln
 ([Software Supply Chain und
 Release-Vertrauensgrenze](../../../spec/architecture.md#software-supply-chain-und-release-vertrauensgrenze)).
 
+**Belege.** Die Aussagen über Cloudsmith und Sigstore, auf die sich die Veröffentlichung stützt, sind für die
+Dokumentation von Cloudsmith am 2026-11-24 abgefragt; das Skript und die Ausgabe liegen unter
+[`belege/0013/`](belege/0013/README.md) (P1). Die Angabe zu cosign und dem Trust Root von Sigstore stammt von einer
+Lesung am 2026-11-22 und ist nicht erneut geprüft.
+
+| Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
+|---|---|---|---|
+| Cloudsmith nimmt Maven-Artefakte über `https://maven.cloudsmith.io/<workspace>/<repository>/` an, Verbraucher lesen über `https://dl.cloudsmith.io/public/<workspace>/<repository>/maven/` ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | Dokumentation von Cloudsmith, „Maven Repository“, Abschnitte „Upload via Maven“ und „Public repositories“ | 2026-11-24 (frühere Fassung: 2026-11-22) | P1 |
+| Zum Hochladen braucht Cloudsmith mindestens die Paketdatei und die POM-Datei ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates), `make publication-check`) | „Maven Repository“, Abschnitt „Required Files“ | 2026-11-24 (2026-11-22) | P1 |
+| Eine vorhandene Release-Version ersetzt Cloudsmith nur mit der Repository-Einstellung „Replace packages by default“; sie bleibt aus ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Dass Cloudsmith bei ausgeschalteter Einstellung nicht ersetzt, ist aus dem Satz der Dokumentation gefolgert | „Maven Repository“, Frage zum Ersetzen einer Version | 2026-11-24 (2026-11-22) | P1 |
+| Cloudsmith benennt Snapshots mit Zeitstempel und Build-Nummer um (`<version>-<Zeitstempel>-<Nummer>`) und lässt das nicht abschalten | „Maven Repository“, Frage zur Umbenennung von `X.X.X-SNAPSHOT` | 2026-11-24 (2026-11-22) | P1 |
+| Cloudsmith signiert für Maven das Index-Paket mit GPG, mit dem Schlüssel des Repositorys (Merkmal des Anbieters, kein Nachweis dieses Projekts) | Dokumentation von Cloudsmith, „Package signing“ (`supply-chain-security/signing-keys`), Zeile Maven: GPG, Index, Paket | 2026-11-24 (2026-11-22) | P1 |
+| Die Verfahren von Sigstore ([`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind an cosign 3.1.4 (Quelltext des Tags) und am Trust Root der Public-Good-Instanz (Repository `sigstore/root-signing`) festgestellt | Quelltext von cosign am Tag 3.1.4; Repository `sigstore/root-signing` | 2026-11-22, nicht erneut geprüft | — |
+
+Nicht belegt ist, dass die gepinnte Version von cosign und der Trust Root heute noch dieselben Verfahren führen.
+
 ## Entscheidung
 
 Wir wählen **je veröffentlichtem JAR eine CycloneDX-SBOM aus den aufgelösten Gradle-Abhängigkeiten, ein Aggregat aus

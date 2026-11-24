@@ -1,0 +1,30 @@
+Seite: https://docs.getmoto.org/en/latest/docs/services/iam.html (abgerufen am 2026-11-24)
+Operationen aus SPEC-206 Nr. 1, zuletzt die zwei Operationen, die der Connector nicht aufruft:
+  CreateUser: [X] create_user
+  GetUser: [X] get_user
+  UpdateUser: [X] update_user
+  DeleteUser: [X] delete_user
+  ListUsers: [X] list_users
+  TagUser: [X] tag_user
+  ListUserTags: [X] list_user_tags
+  CreateGroup: [X] create_group
+  GetGroup: [X] get_group Pagination is not yet implemented
+  UpdateGroup: [X] update_group
+  DeleteGroup: [X] delete_group
+  ListGroups: [X] list_groups
+  AddUserToGroup: [X] add_user_to_group
+  RemoveUserFromGroup: [X] remove_user_from_group
+  AttachUserPolicy: [X] attach_user_policy
+  DetachUserPolicy: [X] detach_user_policy
+  ListAttachedUserPolicies: [X] list_attached_user_policies
+  AttachGroupPolicy: [X] attach_group_policy
+  DetachGroupPolicy: [X] detach_group_policy
+  ListAttachedGroupPolicies: [X] list_attached_group_policies
+  AttachRolePolicy: [X] attach_role_policy
+  DetachRolePolicy: [X] detach_role_policy
+  ListAttachedRolePolicies: [X] list_attached_role_policies
+  GetRole: [X] get_role
+  ListRoles: [X] list_roles
+  GetPolicy: [X] get_policy
+  ListGroupsForUser: [ ] list_groups_for_user
+  ListEntitiesForPolicy: [ ] list_entities_for_policy

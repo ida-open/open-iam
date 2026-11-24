@@ -83,7 +83,7 @@ exit 1
 exit 0
 0
 == V2 anwenden
-./run.sh: 23: cannot open in/V2.sql: No such file
+./run.sh: 25: cannot open in/V2.sql: No such file
 exit 2
 -|cardinal_number_domain_check|CHECK ((VALUE >= 0))
 -|yes_or_no_check|CHECK (((VALUE)::text = ANY ((ARRAY['YES'::character varying, 'NO'::character varying])::text[])))
@@ -109,8 +109,8 @@ Tables:
 exit 1
 == Zeile mit LOCKED, dann V3 (Wert weg) anwenden
 ERROR:  new row for relation "obj_account" violates check constraint "obj_account_a_state_check"
-DETAIL:  Failing row contains (b2b50e79-6556-46e9-bd04-850dbc269bc9, LOCKED).
-./run.sh: 26: cannot open in/V3.sql: No such file
+DETAIL:  Failing row contains (6a260a01-f8bb-41d8-82da-6a74860784aa, LOCKED).
+./run.sh: 28: cannot open in/V3.sql: No such file
 exit 2
 -|cardinal_number_domain_check|CHECK ((VALUE >= 0))
 -|yes_or_no_check|CHECK (((VALUE)::text = ANY ((ARRAY['YES'::character varying, 'NO'::character varying])::text[])))

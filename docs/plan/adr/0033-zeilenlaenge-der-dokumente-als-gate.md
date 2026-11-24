@@ -38,21 +38,23 @@ er als unteilbar.
 Wir wählen **ein eigenes Gate `make line-length-check` in `make gates`**: ein Prüfskript unter `tools/harness/`
 (POSIX-sh und awk), das im Container ohne Netz jede Zeile über 120 Zeichen in `spec/*.md`, `docs/plan/adr/*.md` und
 `docs/user/*.md` meldet, mit fünf festen Ausnahmen (Code-Blöcke, Überschriften, Tabellenzeilen,
-Link-Referenzdefinitionen, Zeilen mit genau einem Code-Span, Link oder einer URL). Prüfregel, Ausnahmen und Exit-Codes
-stehen in [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge).
+Link-Referenzdefinitionen, Zeilen mit genau einem Code-Span, Link oder einer URL). Prüfregel und Ausnahmen stehen in
+[`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), Exit-Codes, Grenzen des Skripts und
+Selbstprobe in [`harness/sensors/line-length-check.md`](../../../harness/sensors/line-length-check.md).
 
 Das Bild ist `curlimages/curl` mit dem Digest, den das Repo für den Transport des Trägers bereits pinnt (Alpine mit
 BusyBox-sh und -awk). Das Bild von d-check trägt keine Shell und scheidet aus; ein weiteres Basis-Image wäre ein
 zusätzlicher Pin ohne zusätzlichen Nutzen. Die Ausnahmen sind Regeln des Skripts, kein Marker im Text: Ein Marker wäre
 ein Ausweg, den jeder Lauf setzen kann, und hebt die Grenze für beliebige Prosa auf. Das Skript liest einige Randformen
 anders als CommonMark (eingerückter Code-Block, Tabulator nach einem Zitat- oder Listenmarker); diese Grenzen nennt
-[`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), und ausgebaut wird es nicht, solange
-es eine Überbrückung bis zu einer Prüfung der Zeilenlänge durch d-check ist.
+[`harness/sensors/line-length-check.md`](../../../harness/sensors/line-length-check.md), und ausgebaut wird es nicht,
+solange es eine Überbrückung bis zu einer Prüfung der Zeilenlänge durch d-check ist.
 
-**Gleichlauf der Pins (Teilentscheidung 2).** Damit Gate-Bild und Transport-Bild denselben Digest tragen, prüft das Gate
-`make pin-sync-check` in `make gates` mit dem Modul `pinsync` von d-check den Pin des Gate-Bilds
-(`tools/mk/line-length.mk`) gegen den des Transport-Bilds (`tools/harness/traeger-fetch.sh`); Quellen, Befunde und
-Exit-Codes stehen in [`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge). Ein neuer Digest
+**Gleichlauf der Pins (Teilentscheidung 2).** Damit Gate-Bild und Transport-Bild denselben Digest tragen, prüft das
+Gate `make pin-sync-check` in `make gates` mit dem Modul `pinsync` von d-check den Pin des Gate-Bilds
+(`tools/mk/line-length.mk`) gegen den des Transport-Bilds (`tools/harness/traeger-fetch.sh`); Quellen und Befunde
+stehen in [`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), Exit-Codes und
+Eingabefehler in [`harness/sensors/pin-sync-check.md`](../../../harness/sensors/pin-sync-check.md). Ein neuer Digest
 desselben Bildes `curlimages/curl`, den ein Lauf des Bootstraps in das Transport-Bild schreibt, ist kein Wechsel des
 Bildes im Sinn der Folgepflicht unten: Der Pin des Gates zieht in derselben Änderung nach, ohne Folge-ADR, wenn die
 Selbstprobe mit dem neuen Digest besteht. Ein anderes Bild oder eine andere Schwelle bleibt eine Folge-ADR.
@@ -102,7 +104,7 @@ Teilentscheidung 2: Wie bleibt der Pin des Gate-Bilds gleich dem des Transport-B
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | `tools/harness/line-length-check.sh` mit BusyBox-awk | Keine Zeile über 120 Zeichen außerhalb der fünf Ausnahmen; Exit 1 mit `datei:zeile: länge` je Befund | `make line-length-check` |
-| d-check, Modul `pinsync` | Das Bild des Gates und das Transport-Bild tragen denselben Digest; ein abweichender Wert ist `pinsync-mismatch`, eine Quelle ohne Treffer des Musters `pinsync-no-match`, eine mit mehr als einer treffenden Zeile `pinsync-ambiguous`, jeweils Exit 1; ein Eingabefehler (Pin mit weniger als zwei Quellen, Muster ohne genau eine Fanggruppe, fehlende, nicht lesbare Quelle, Verzeichnis oder Symlink) endet mit Exit 2 ohne Befund ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make pin-sync-check` |
+| d-check, Modul `pinsync` | Das Bild des Gates und das Transport-Bild tragen denselben Digest; ein abweichender Wert ist `pinsync-mismatch`, eine Quelle ohne Treffer des Musters `pinsync-no-match`, eine mit mehr als einer treffenden Zeile `pinsync-ambiguous`, jeweils Exit 1; ein Eingabefehler (Pin mit weniger als zwei Quellen, Muster ohne genau eine Fanggruppe, fehlende, nicht lesbare Quelle, Verzeichnis oder Symlink) endet mit Exit 2 ohne Befund ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`harness/sensors/pin-sync-check.md`](../../../harness/sensors/pin-sync-check.md)) | `make pin-sync-check` |
 
 Gegenprobe in beiden Richtungen (Baseline-Regelwerk `modul-13-quality-gates.md` §Fitness Function aus einem ADR-Satz):
 

@@ -9,7 +9,7 @@ m() {
     --output "$out.sql" --report "$out.report.yaml" --report-format yaml "$@" >/dev/null 2>&1
   rc=$?
   echo "== $label: exit $rc"
-  grep -E "^status:|planFullyRollbackable|- code:" "in/$out.report.yaml" | sed 's/^/   /'
+  grep -E "^status:|destructiveCount|planFullyRollbackable|- code:" "in/$out.report.yaml" | sed 's/^/   /'
   case "$*" in *--generate-rollback*) grep -E "downBlocked" "in/$out.report.yaml" | sed 's/^/   /';; esac
   [ -f "in/$out.sql" ] && grep -v '^--' "in/$out.sql" | grep . | sed 's/^/   up:   /'
   [ -f "in/$out.down.sql" ] && grep -v '^--' "in/$out.down.sql" | grep . | sed 's/^/   down: /'

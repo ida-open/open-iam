@@ -34,6 +34,13 @@ als Standard führen; die Interoperabilität mit dem eingesetzten Identity Provi
 Authentisierung ([`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung)). Eine
 Fehlentscheidung betrifft die Sicherheit der Signaturprüfung: Ein zu kurzer Schlüssel macht Tokens fälschbar.
 
+**Belege.** Die Aussagen über BSI TR-02102-1 beruhen auf der Lesung vom 2026-11-22; eine erneute Abfrage liegt nicht
+vor.
+
+| Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
+|---|---|---|---|
+| BSI TR-02102-1 „Cryptographic Mechanisms: Recommendations and Key Lengths“, Version 2026-01 (Stand 23. Januar 2026), nennt den PKCS#1-v1.5-Padding in der Tabelle der RSA-Signaturen nicht und empfiehlt ihn in neuen Systemen weder für Verschlüsselung noch für Signaturen | bsi.bund.de, PDF `…/TG02102/BSI-TR-02102-1.pdf`, im Wortlaut gelesen: Abschnitte 1.1, 1.5, 2.1, 2.3.2, 3.1, 4, 5.2, 5.3, Kapitel 8, Anhänge B.1 und B.3 | 2026-11-22 | — |
+
 ## Entscheidung
 
 Wir wählen **`RS256` in der Allowlist der Tokenprüfung mit einem RSA-Modulus von mindestens 3000 Bit als bewusste,

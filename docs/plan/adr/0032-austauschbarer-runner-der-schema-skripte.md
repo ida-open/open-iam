@@ -53,6 +53,29 @@ ob die Schema-App ihre Zusagen einhält: Skripte unverändert angewendet, Prüfs
 nach erfolgreichem Lauf, fail-closed bei Abweichung. Eine Fehlentscheidung betrifft Daten und die privilegierte Rolle
 der Schema-App.
 
+**Belege.** Die Aussagen über Flyway, den Treiber und die Registries, auf die sich die Referenzbestückung
+([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)) stützt, sind am
+2026-11-24 abgefragt; Skripte und Ausgaben liegen unter [`belege/0032/`](belege/0032/README.md) (P1). Flyway selbst
+lief nicht: was es mit den Skripten tut, belegt erst die Vertragsprüfung gegen die Bestückung.
+
+| Aussage | Quelle | Abruf | Beleg |
+|---|---|---|---|
+| Flyway Open Source Edition 13.13.0 (`flyway-core`, `flyway-database-postgresql`, `flyway-database-cockroachdb`) und `org.postgresql:postgresql:42.7.14` liegen bei Maven Central (Gruppen `org.flywaydb` bzw. `org.postgresql`); veröffentlicht am 2026-11-19 bzw. 2026-10-07 | Maven Central, Verzeichnislisten der Versionen | 2026-11-24 | P1 `abfrage.out` |
+| `flyway-database-cockroachdb` ist laut POM eine Abhängigkeit von `flyway-database-postgresql` | POM von `flyway-database-postgresql` 13.13.0 | 2026-11-24 | P1 |
+| Maven Central führt zu den Dateien `.sha1`, `.md5` und `.asc` (beim Treiber auch `.asc.sha1` und `.asc.md5`), keine SHA-256; die SHA-256 der Pins sind aus dem Bezug berechnet und gleich den Pins in SPEC-282; die SHA-1 aus dem Bezug gleichen denen von Maven Central | Maven Central, Dateien der Versionen; berechnet aus dem Bezug (die frühere Fassung der Spezifikation nannte die Berechnung vom 2026-11-22) | 2026-11-24 | P1 |
+| Lizenz Apache-2.0 (`flyway-parent` 13.13.0, Lizenz-URL auf die `README.txt` des Repositorys von Flyway) und BSD-2-Clause (`postgresql` 42.7.14); die Redgate Edition hat die Maven-Gruppe `com.redgate.flyway` und den Bezug über `download.red-gate.com` | POM; Dokumentation von Flyway, Seite „API (Java)“ | 2026-11-24 | P1 |
+| Flyway verlangt Java 17 oder neuer, ab Flyway 14 Java 21 | Dokumentation von Flyway, „API (Java)“, Abschnitt „Supported Java Versions“ | 2026-11-24 | P1 |
+| Voreinstellungen `cleanDisabled` `true`, `outOfOrder` `false`, `validateOnMigrate` `true`, `placeholderReplacement` `true` (die Bestückung setzt es auf `false`) | Dokumentation von Flyway, Einstellungen `flyway.cleanDisabled`, `flyway.outOfOrder`, `flyway.validateOnMigrate`, `flyway.placeholderReplacement` | 2026-11-24 | P1 |
+| Die Prüfsummen von Flyway sind CRC32 (für SQL-Migrationen) | Dokumentation von Flyway, Befehl `validate` | 2026-11-24 | P1 |
+| Flyway führt Skripte in einer Transaktion aus (`executeInTransaction` Voreinstellung `true`); `group` bündelt ausstehende Migrationen nur für Datenbanken mit DDL in Transaktionen. Dass ein fehlgeschlagenes Skript zurückgerollt wird, ist daraus gefolgert, nicht belegt | Dokumentation von Flyway, Einstellungen `flyway.executeInTransaction` und `flyway.group` | 2026-11-24 | P1; `RUNNER-04` |
+| `undo` gehört nicht zur Open Source Edition (die Dokumentation führt es als Funktion von Flyway Teams) | Dokumentation von Flyway, Befehl `undo` | 2026-11-24 | P1 |
+| Digest der Manifest-Liste von `eclipse-temurin:21-jre` bei Docker Hub gleich `REF_SCHEMA_APP_BASE_IMAGE` (SPEC-275); die frühere Fassung nannte die Abfrage vom 2026-11-22 | Registry Docker Hub, `/v2/library/eclipse-temurin/manifests/21-jre` | 2026-11-24 | P1 `registry.out` |
+
+Nicht belegt sind die Aussage, dass Flyway nach der Dokumentation ein fehlgeschlagenes Skript zurückrollt (siehe
+Tabelle), die Fortführung der Open Source Edition über Version 13 hinaus und die Eignung der Skripte im Namensschema
+`V<n>__<d>.sql` für Flyway ohne Umbau; die Namen folgen dem Schema `V<Version>__<Beschreibung>.sql`, ein Lauf mit
+Flyway liegt nicht vor.
+
 ## Entscheidung
 
 Wir wählen **einen Port `SchemaMigrationRunner` mit sieben Vertragsregeln und einer Vertragsprüfung, die jeder Runner
@@ -106,7 +129,7 @@ Teilentscheidung 1: Wie bindet das Framework das Ausführungswerkzeug?
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Port `SchemaMigrationRunner` mit austauschbarem Runner und Vertragsprüfung (gewählt)** | Das Werkzeug ist nach der Lizenz- und Lieferkettenlage der Installation wählbar, unter den Bibliotheken, die SQL-Dateien im Prozess anwenden; ein Wechsel ändert nur die Bestückung; die Zusagen der Schema-App (unverändert, Reihenfolge, Prüfsummen, Versionszeichen erst nach Erfolg, fail-closed) sind unabhängig vom Werkzeug prüfbar; die Framework-Artefakte tragen kein Ausführungswerkzeug in ihrer Lieferkette | Ein Port mit sieben Regeln und Fällen ist zu pflegen; der Port ist der kleinste gemeinsame Nenner (eine Funktion wie `undo` oder die Zustandsprüfung eines Werkzeugs ist nicht Teil des Vertrags); Werkzeuge, die nur als Kommandozeile, Container oder mit Changelog laufen, sind ausgeschlossen; ein Wechsel des Runners bei bestehender Datenbank braucht eine Übernahme des Verlaufs außerhalb des Frameworks |
-| B — Flyway Open Source Edition fest im Framework | Ein Werkzeug, keine Port-Pflege; verbreitet, Verlauf und Prüfsummen eingebaut | Jede Installation erbt Edition, Lizenz (Redgate-Editionen daneben, EULA) und Lieferkette von Flyway; die Fortführung der Open Source Edition über Version 13 hinaus ist an Redgate gebunden; ein Wechsel ist eine Änderung des Frameworks; die Zusagen sind nur mit diesem Werkzeug prüfbar |
+| B — Flyway Open Source Edition fest im Framework | Ein Werkzeug, keine Port-Pflege; verbreitet, Verlauf und Prüfsummen eingebaut | Jede Installation erbt Edition, Lizenz (Redgate-Editionen daneben, EULA) und Lieferkette von Flyway; die Open Source Edition gibt Redgate heraus (Entwickler-Organisation im POM), ob sie über Version 13 hinaus fortgeführt wird, ist nicht belegt; ein Wechsel ist eine Änderung des Frameworks; die Zusagen sind nur mit diesem Werkzeug prüfbar |
 | C — Liquibase fest im Framework | Ein verbreitetes Werkzeug; d-migrate erzeugt den Anfangsstand auch als Liquibase-Changelog (`export liquibase`, Anwenderhandbuch von d-migrate 3.11) | Ein Changelog statt einfacher SQL-Dateien; Folgestände erzeugt d-migrate nur als SQL-Differenz (`schema migrate`), nicht als Changelog, und angewendet würde ein anderes Format als das geprüfte; dieselbe Bindung aller Installationen wie bei B |
 | D — Nur Skripte und Manifest, kein Runner im Framework; der Betreiber führt sie mit seinem Werkzeug aus, die Schema-App veröffentlicht nur | Das Framework trägt kein Ausführungswerkzeug und keinen Treiber im privilegierten Programm; maximale Freiheit des Betreibers | Die Zusagen der Schema-App (Prüfsumme vor jeder Änderung, Versionszeichen erst nach dem Lauf, Strukturprüfung nach dem Lauf, idempotenter Gesamtablauf) liegen außerhalb des Programms und sind nicht prüfbar; zwischen Lauf des Werkzeugs und Veröffentlichung entsteht ein weiterer Schritt, der scheitern kann; die Reihenfolge je Release ist nicht mehr durch ein Programm gesichert |
 
@@ -114,11 +137,11 @@ Teilentscheidung 2: Welcher Runner gehört in die Referenzbestückung?
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Flyway Open Source Edition als Bibliothek im Prozess der Schema-App (gewählt)** | Ein Prozess und ein Image; keine zweite Vertrauensgrenze; die Schema-App steuert Reihenfolge, Zielstand je Phase und Prüfungen selbst; die Java-API (`Flyway.configure()`) ist für den Start aus einer Anwendung dokumentiert; Verlauf und Prüfsummen sind eingebaut; Apache-2.0 (POM und `README.txt`, SPEC-282 Nr. 5) | Flyway und seine Abhängigkeiten liegen im Classpath der Schema-App; ein Wechsel der Version ist ein Release der Schema-App (ab Flyway 14 verlangt die Flyway-Dokumentation Java 21, SPEC-282 Anm. 3); kein `undo` in der Open Source Edition; die Prüfsummen sind CRC32 |
+| **A — Flyway Open Source Edition als Bibliothek im Prozess der Schema-App (gewählt)** | Ein Prozess und ein Image; keine zweite Vertrauensgrenze; die Schema-App steuert Reihenfolge, Zielstand je Phase und Prüfungen selbst; die Java-API (`Flyway.configure()`) ist für den Start aus einer Anwendung dokumentiert; Verlauf und Prüfsummen sind eingebaut; Apache-2.0 (POM von `flyway-parent`, Belege unten) | Flyway und seine Abhängigkeiten liegen im Classpath der Schema-App; ein Wechsel der Version ist ein Release der Schema-App (ab Flyway 14 verlangt die Flyway-Dokumentation Java 21, Belege unten); kein `undo` in der Open Source Edition; die Prüfsummen sind CRC32 |
 | B — Liquibase als Bibliothek | Eine zweite verbreitete Werkzeugfamilie | Ein Changelog statt SQL-Dateien im Namensschema der Skripte (siehe Teilentscheidung 1, Option C); kein Gewinn für die benötigten Funktionen |
 | C — Flyway-Kommandozeile oder -Image als eigener Container neben der Schema-App | Das Werkzeug bleibt vom Programm getrennt | Verletzt die Eigenschaft 1 der Entscheidung: ein zweiter Container und eine Orchestrierung im Release (Docker-in-Docker oder ein weiterer Schritt); das Versionszeichen müsste außerhalb des Laufs des Werkzeugs geschrieben werden; ein weiterer Schritt, der scheitern kann |
 | D — Redgate Edition (Community) von Flyway | Dieselbe Funktionsfamilie mit Anschluss an die kostenpflichtigen Stufen | Bezug unter der Redgate EULA, nicht in der Lizenzpolitik (SPEC-196); `undo` bleibt Teams vorbehalten; kein Gewinn für die benötigten Funktionen (`migrate`, `validate`, `info`) |
-| E — Eigener Runner im Projekt (JDBC, eigener Verlauf) | Keine Fremdabhängigkeit; auf PostgreSQL zugeschnitten | Wir bauen und warten Verlauf, Prüfsummen, Sperren und Fehlerverhalten (Teilzustand) selbst; jedes Fehlerbild eines Migrationswerkzeugs ist eigener Aufwand; der Test-Runner von `blf-testing` ist dafür nicht gedacht |
+| E — Eigener Runner im Projekt (JDBC, eigener Verlauf) | Keine Fremdabhängigkeit; auf das Produkt der Referenz zugeschnitten | Wir bauen und warten Verlauf, Prüfsummen, Sperren und Fehlerverhalten (Teilzustand) selbst; jedes Fehlerbild eines Migrationswerkzeugs ist eigener Aufwand; der Test-Runner von `blf-testing` ist dafür nicht gedacht |
 
 Teilentscheidung 3: Für welche Artefakte gilt die Referenzbestückung?
 
@@ -173,6 +196,11 @@ bzw. Digest sichert gegen einen Austausch nach dem Pinnen, nicht gegen einen kom
   Transaktion der Migration, ist nicht belegt; ebenso nicht, ob Flyway vor dem ersten Skript seine Verlaufstabelle in
   einer eigenen Transaktion anlegt. Bis der Fall `RUNNER-05` gegen die Bestückung läuft, ist nicht belegt, dass die
   Referenzbestückung den Port erfüllt.
+- Negativ: Bei eigener Persistenz führt der Betreiber die Skripte mit einem Migrationswerkzeug seiner Wahl aus
+  ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 8). Ein
+  Werkzeug, das ein eigenes Format verlangt, nimmt das Up-Skript Datei gegen Datei als Grundlage: Für Liquibase erzeugt
+  d-migrate nur den vollständigen Anfangsstand (`export liquibase`, Anwenderhandbuch von d-migrate 3.11, Z. 1256 bis
+  1260 und 1272 am Tag `v1.13.0`), keinen Diff, und ein Folgestand bleibt SQL.
 - Folgepflicht: Die Fälle des Runners sind Teil der Port-Contract-Fixtures (SPEC-281 Nr. 3); wer einen Runner
   austauscht, ändert die Bestückung (SPEC-282) und besteht dieselben Fälle.
 

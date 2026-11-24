@@ -98,6 +98,16 @@ Entscheidungsdruck: Ohne eine Festlegung im Framework entstünde in jeder Anwend
 und Versionshistorie, Outbox und Aufträge trügen weiter Klartext. Eine Fehlentscheidung betrifft die Schlüsselhaltung:
 Ein verlorener Schlüssel macht Werte unwiederbringlich, ein kompromittierter hebt den Schutz auf.
 
+**Belege.** Die Quellen des Abgleichs mit der DSGVO und den Grundschutz-Bausteinen
+([`SPEC-250`](../../../spec/spezifikation.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen)) sind am
+2026-11-22 gelesen; eine erneute Abfrage liegt nicht vor.
+
+| Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
+|---|---|---|---|
+| Das IT-Grundschutz-Kompendium Edition 2023 ist die aktuelle Ausgabe; die PDFs tragen kein Ausgabedatum | bsi.bund.de, Seite „IT-Grundschutz-Bausteine (Edition 2023)“ | 2026-11-22 | — |
+| Die Bausteine ORP.4, OPS.1.1.5 und CON.2 sind vollständig gelesen | Kompendium Edition 2023, Bausteine als PDF von bsi.bund.de | 2026-11-22 | — |
+| Die Datenschutz-Grundverordnung (Verordnung (EU) 2016/679) ist mit Art. 4 Nr. 5, 5, 17, 25 und 32 im Wortlaut der deutschen Fassung gelesen, mit der konsolidierten Fassung 02016R0679-20160504 | Amt für Veröffentlichungen der EU (EUR-Lex), CELEX 32016R0679 und konsolidierte Fassung 02016R0679-20160504 | 2026-11-22 | — |
+
 ## Entscheidung
 
 Wir wählen **einen Port `Pseudonymizer` im Kern (Modul `blf-security`) mit zwei Arten je Attribut: stabil per

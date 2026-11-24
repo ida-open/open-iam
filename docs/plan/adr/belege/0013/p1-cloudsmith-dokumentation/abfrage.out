@@ -1,0 +1,9 @@
+## https://docs.cloudsmith.com/formats/maven-repository (abgerufen am 2026-11-24)
+  Treffer: The endpoint for the native Maven API is: https://maven.cloudsmith.io/WORKSPACE/REPOSITORY/
+  Treffer: https://dl.cloudsmith.io/public/WORKSPACE/REPOSITORY/maven/
+  Treffer: You will always need at least the package file and the POM file for uploading.
+  Treffer: To let a deploy replace a version, turn on Replace packages by default in the repository settings .
+  Treffer: Snapshots are handled differently from release artifacts because there can be many snapshots of the same version, which is why it got renamed.
+  Treffer: it would sync as 1.0.0-&lt;DATETIME&gt;-1
+## https://docs.cloudsmith.com/supply-chain-security/signing-keys (abgerufen am 2026-11-24)
+  Treffer: Maven GPG Index Package

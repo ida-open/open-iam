@@ -59,6 +59,20 @@ Target-Fake-Rahmen**
    ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4); ein Lauf
    gegen ein echtes Testkonto ist eine optionale Zusatzprüfung.
 
+**Belege.** Die Abdeckung des Dienstes IAM durch moto ist am 2026-11-24 an der Dokumentation von moto abgefragt; das
+Skript und die Ausgabe liegen unter [`belege/0024/`](belege/0024/README.md) (P1).
+
+| Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
+|---|---|---|---|
+| Alle Operationen aus [`SPEC-206`](../../../spec/spezifikation.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) Nr. 1 sind in moto als implementiert markiert (`[X]`) | Dokumentation von moto, Seite „iam“ (`docs.getmoto.org/en/latest/docs/services/iam.html`) | 2026-11-24 | P1 |
+| `GetGroup` hat keine Paginierung (Hinweis „Pagination is not yet implemented“); für die übrigen Operationen aus Nr. 1 nennt die Seite keinen Hinweis zu `Marker` und `MaxItems` | dieselbe Seite | 2026-11-24 | P1 |
+| `ListGroupsForUser` und `ListEntitiesForPolicy`, die der Connector nicht aufruft, sind in moto nicht implementiert (`[ ]`) | dieselbe Seite | 2026-11-24 | P1 |
+
+Nicht belegt ist, dass die gepinnte Version von moto dieselben Markierungen trägt; die Seite beschreibt die Version
+`latest`, und der Abdeckungsnachweis
+([`SPEC-206`](../../../spec/spezifikation.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) Nr. 5)
+belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |

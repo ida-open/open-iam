@@ -61,8 +61,8 @@ Diese Datei dupliziert sie nicht.
 | Target | Vertrag | Bindung |
 |---|---|---|
 | `make docs-check` | Doku-Referenzen (d-check); das Gate, das die Vorlage mitbringt | — |
-| `make pin-sync-check` | Gepinnte Werte an mehreren Stellen gleich (d-check `pinsync`, Pins in `.d-check.yml`): Bild des Zeilenlängen-Gates und Transport-Bild; Vertrag `SPEC-294` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
-| `make line-length-check` | Prosazeilen höchstens 120 Zeichen; Vertrag `SPEC-286` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
+| [`make pin-sync-check`](sensors/pin-sync-check.md) | Gepinnte Werte an mehreren Stellen gleich (d-check `pinsync`, Pins in `.d-check.yml`): Bild des Zeilenlängen-Gates und Transport-Bild; Vertrag `SPEC-294` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
+| [`make line-length-check`](sensors/line-length-check.md) | Prosazeilen höchstens 120 Zeichen; Vertrag `SPEC-286` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**

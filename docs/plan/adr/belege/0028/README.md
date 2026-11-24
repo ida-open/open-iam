@@ -3,25 +3,28 @@
 Proben vom 2026-11-23 bis 2026-11-24, geordnet nach der Version des Images: `v1.13.0/` trägt die Proben der
 Referenzbestückung, `v1.12.2/`, `v1.12.1/` und `v1.12.0/` nur die Proben, auf die ADR-0028 sich für diese Version
 beruft. d-migrate läuft in jedem Unterverzeichnis mit Skript über `dm.sh`, das sein Unterverzeichnis `in` als `/w`
-einhängt, ohne Netz. PostgreSQL ist
+einhängt, ohne Netz; nur in P2 und P8 hängt der Container von d-migrate im internen Docker-Netz der Probe-Datenbank
+(`NET` in `run.sh`). PostgreSQL ist
 `postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` (18.7), in einem internen
-Docker-Netz ohne Zugang nach außen. Container und Netze entfernt das Skript am Ende.
+Docker-Netz ohne Zugang nach außen. Container, Netze und Zugangsdateien entfernt ein `trap` im Skript, auch bei einem
+Abbruch.
 
-Abgelegt sind je Probe die Skripte (`dm.sh`, `run.sh`), die Eingaben (`.yaml`), das Protokoll (`.out`) und die
+Abgelegt sind je Probe die Skripte (`dm.sh`, `run.sh`, `abfrage.py`), die Eingaben (`.yaml`), das Protokoll (`.out`) und die
 Ausgaben (`.sql`, `.report.yaml`), die ADR-0028 oder dieses `README.md` beim Namen nennt. Alles, was ein Skript beim
 Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausgaben `.err`, Zugangsdateien und
 `.d-migrate.yaml`), liegt nicht bei; das Skript erzeugt es wieder.
 
 | Probe | Image von d-migrate (Form) | Verzeichnis | Inhalt |
 |---|---|---|---|
-| P1 | `ghcr.io/pt9912/d-migrate:1.13.0@sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d` (JVM) | [`v1.13.0/p1-datei-gegen-datei/`](v1.13.0/p1-datei-gegen-datei/) | Datei gegen Datei, ohne Datenbank und ohne Netz; Ergebnis je Aufruf in `gen.out`; Skripte `V1` bis `V5`, `Vrev` und Rücknahme-Skript `R2`; Berichte `V2` bis `V4` |
+| P1 | `ghcr.io/pt9912/d-migrate:1.13.0@sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d` (JVM) | [`v1.13.0/p1-datei-gegen-datei/`](v1.13.0/p1-datei-gegen-datei/) | Datei gegen Datei, ohne Datenbank und ohne Netz; Aufrufe in `run.sh`, Ergebnis je Aufruf in `gen.out`; Skripte `V1` bis `V5`, `Vrev` und Rücknahme-Skript `R2`; Berichte `V2` bis `V4` |
 | P2 | wie P1 | [`v1.13.0/p2-datenbank/`](v1.13.0/p2-datenbank/) | Gegen PostgreSQL mit Eigentümerrolle und lesender Rolle; Ablauf in `run.sh`, Ergebnis in `run.out` |
-| P3 | wie P1 | [`v1.13.0/p3-namen/`](v1.13.0/p3-namen/) | Namen über 63 Byte; `schema migrate` ohne `--deterministic`; `run.out` |
-| P4 | Skripte aus P1 mit `ghcr.io/pt9912/d-migrate:1.12.1@sha256:9bf3e144ec8311c0ebe8c6c60ffb2081582f3c987f18a6ca5cd012e7b97bb604` (JVM); ihr Rumpf ist mit 1.13.0 derselbe | [`v1.12.1/p4-ruecknahme-postgresql/`](v1.12.1/p4-ruecknahme-postgresql/) | Rücknahme-Skript, das die Werteliste verengt, in PostgreSQL gegen eine Zeile mit dem entfernten Wert; `run.out` |
+| P3 | wie P1 | [`v1.13.0/p3-namen/`](v1.13.0/p3-namen/) | Namen über 63 Byte; `schema migrate` ohne `--deterministic`; Aufrufe in `run.sh`, Ergebnis in `run.out` |
+| P4 | Skripte aus P1 mit `ghcr.io/pt9912/d-migrate:1.12.1@sha256:9bf3e144ec8311c0ebe8c6c60ffb2081582f3c987f18a6ca5cd012e7b97bb604` (JVM); ihr Rumpf ist mit 1.13.0 derselbe | [`v1.12.1/p4-ruecknahme-postgresql/`](v1.12.1/p4-ruecknahme-postgresql/) | Rücknahme-Skript, das die Werteliste verengt, in PostgreSQL gegen eine Zeile mit dem entfernten Wert; `run.sh` spielt die abgelegten Skripte ein, Ergebnis in `run.out` |
 | P5 | wie P1 | [`v1.13.0/p5-typaenderung/`](v1.13.0/p5-typaenderung/) | Änderung von `precision`/`scale` einer `decimal`-Spalte und von `max_length`, Datei gegen Datei, mit und ohne Rücknahme-Skript; Aufrufe in `run.sh`, Ergebnis in `run.out` |
 | P6 | `ghcr.io/pt9912/d-migrate@sha256:308f27753036c9cc423f716b9fc4c9e68016543a8003ecd2f8282e05a2ee6491` (1.12.0, JVM) | [`v1.12.0/p6-optionen-enum/`](v1.12.0/p6-optionen-enum/) | Optionen B bis D der zweiten Teilentscheidung, Datei gegen Datei, ohne Lauf in PostgreSQL: Eingaben und `ergebnisse.md` |
-| P7 | wie P1 | [`v1.13.0/p7-release-metadaten/`](v1.13.0/p7-release-metadaten/) | Release, Attestierungen, Index des Images, Notices und Treiberversion; Abfrage am 2026-11-24 in `abfrage.out` |
+| P7 | wie P1 | [`v1.13.0/p7-release-metadaten/`](v1.13.0/p7-release-metadaten/) | Release, Attestierungen, Index des Images, Notices und Treiberversion; Abfrage am 2026-11-24: `run.sh`, `abfrage.py`, Ergebnis in `abfrage.out` |
 | P8 | wie P1 in `v1.13.0/`, `ghcr.io/pt9912/d-migrate:1.12.2@sha256:c77ba32b8de270514f74a845d203f51e0602e13bec01a37167b0f4833feb83d2` (JVM) in `v1.12.2/` | [`v1.13.0/p8-inline-enum/`](v1.13.0/p8-inline-enum/), [`v1.12.2/p8-inline-enum/`](v1.12.2/p8-inline-enum/) | Inline-`enum` (`type: enum`) Datei gegen Datei und gegen PostgreSQL; `run.out`; ungequotete Werte in `ungequotet.out` (nur 1.13.0) |
+| P9 | wie P1 | [`v1.13.0/p9-konfiguration-und-bericht/`](v1.13.0/p9-konfiguration-und-bericht/) | Vorrang der Konfiguration (`--config`, `D_MIGRATE_CONFIG`, `.d-migrate.yaml`), Form des Berichts von `schema migrate`, Exit 3 und 7 ohne Bericht bei `schema generate`, Name eines Fremdschlüssels; Aufrufe in `run.sh`, Ergebnis in `run.out` |
 
 ## Ergebnisse
 
@@ -62,16 +65,25 @@ Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausg
   CHECK` mit der neuen Liste, kein `DROP` des alten (Exit 0, keine Diagnose); in PostgreSQL stehen danach zwei CHECKs,
   und der alte weist den neuen Wert ab. Der Rückweg blockiert mit `POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN`
   (Exit 8). Ohne Anführungszeichen liest d-migrate `[OFF, ON]` als `'false', 'true'` (`in/V1.sql`).
+- **P9 (1.13.0):** Eine `.d-migrate.yaml` mit `default_schema: app` im Arbeitsverzeichnis wirkt ohne `--config`
+  (`CREATE TABLE "app"."select"`); `--config` mit einer Datei `{}` und `D_MIGRATE_CONFIG` mit derselben Datei heben sie auf;
+  eine leere Datei als `--config` endet mit Exit 7. `summary.operationsTotal` und `summary.statementsTotal` sind zwei
+  Zähler (Operationen, Anweisungen); `blockers[].reason` trägt `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION` mit gehashter
+  `operationIds` und `diagnostics: []`. `schema generate` schreibt bei Exit 3 (`E010`) und Exit 7 keinen Bericht,
+  `schema migrate` bei Exit 3 einen (`status: validation_failed`). Fremdschlüssel: `fk_<Tabelle>_<Spalte>` bei `schema
+  generate`, unbenanntes `REFERENCES` bei `schema migrate`.
 
 ## Was nicht oder nicht mehr abgelegt ist
 
-- **P1:** Ein Skript zum Lauf von `gen.out` liegt nicht bei; die Aufrufe ergeben sich aus `gen.out` und den Berichten
-  (`source`, `target`). Nicht abgelegt sind `V1.report.yaml`, die Berichte `V5` und `Vrev` und die Rücknahme-Skripte
+- **P1:** Nicht abgelegt sind `V1.report.yaml`, die Berichte `V5` und `Vrev` und die Rücknahme-Skripte
   `R3` und `R4`.
 - **P2, P8 (1.13.0 und 1.12.2):** Die Reproduktionen mit einer Tabelle (`rep/`, für d-migrate#80 und #81) liegen nicht
   mehr bei; die Proben mit zwei Tabellen decken sie ab. Das Skript erzeugt die erzeugten Skripte und Berichte neu;
   `in/.d-migrate.yaml` und die Zugangsdateien schreibt es zur Laufzeit.
 - **P3:** Der Bericht `long.report.yaml` liegt nicht bei.
+- **P4:** Der Aufruf von d-migrate 1.12.1, der `V1.sql`, `V2.sql` und `R2.sql` erzeugte, ist nicht abgelegt; `run.sh` spielt die
+  abgelegten Skripte ein. `R2.sql` trägt `d-migrate (dev)` als erzeugende Version ([d-migrate#78](https://github.com/pt9912/d-migrate/issues/78)).
+- **P7:** Der erste Lauf vom 2026-11-24 ohne Skript ist ersetzt; `abfrage.out` stammt aus dem Lauf mit `run.sh`.
 - **P5:** Die übrigen Skripte und Berichte (`V_<von>_<nach>.sql`, `.report.yaml`) erzeugt `run.sh` neu; sie stehen als
   Auszug in `run.out`.
 - **P6:** Die Ausgaben (`.sql`, `.report.yaml`, `.err`) liegen nicht mehr bei; `ergebnisse.md` fasst sie zusammen.
@@ -94,3 +106,16 @@ Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausg
 - `v1.13.0/p3-namen/in/long.sql` ist mit demselben Aufruf wie in `run.out` neu erzeugt.
 - In `v1.12.0/p6-optionen-enum/` liegen die Eingaben der Läufe in einem Verzeichnis; `col2.yaml` und `col.cat.yaml`
   stammen aus der damaligen Probe der Option mit Spalte (`r5b`).
+- `v1.13.0/p1-datei-gegen-datei/run.sh`, `v1.13.0/p3-namen/run.sh` und `v1.12.1/p4-ruecknahme-postgresql/run.sh` sind
+  nachträglich geschrieben und am 2026-11-24 gelaufen: `run.sh` von P1 erzeugt `gen.out` und jede abgelegte Datei von `in/`
+  byte-gleich, `run.sh` von P3 `run.out` und `in/long.sql`, `run.sh` von P4 `run.out`. Die Aufrufe der ersten Läufe sind
+  daraus rekonstruiert, nicht erinnert.
+- `v1.13.0/p7-release-metadaten/abfrage.out` ist ein neuer Lauf (2026-11-24, 12:29 UTC) mit `run.sh` und `abfrage.py`;
+  er fragt GitHub und `ghcr.io` ab statt der Befehle `gh` und `cosign` des ersten Laufs.
+- `v1.13.0/p5-typaenderung/in/dp.yaml`, `in/ds.yaml` und `in/dsw.yaml` unterscheiden sich von `in/d1.yaml` nur in
+  `a_amount` (Name des Schemas und die Spalten `schema_version` und `version` stehen jetzt wie in `d1.yaml`); der erste
+  Lauf trug `name: "repro"` und ließ die beiden Spalten weg, sodass er zwei `DropColumn` enthielt. `run.sh` gibt
+  zusätzlich `destructiveCount` aus; `run.out` ist der neue Lauf.
+- `run.sh` von `v1.13.0/p2-datenbank/`, `v1.13.0/p8-inline-enum/` und `v1.12.2/p8-inline-enum/` räumen jetzt mit einem
+  `trap` auf; `v1.13.0/p8-inline-enum/run.out` ist neu gefahren (Zeilennummern der Meldungen des Skripts und eine UUID
+  weichen vom ersten Lauf ab).

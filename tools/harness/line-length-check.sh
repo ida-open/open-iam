@@ -12,9 +12,9 @@
 # Datei, leerer Pruefbereich, fehlendes Pruefprogramm, fehlgeschlagene Selbstprobe oder ein Lauf,
 # der nicht bis zum Ende kam.
 #
-# Rang-Zeiger: Pruefregel, Ausnahmen und Exit-Codes legt SPEC-286 fest (spec/spezifikation.md,
-# Abschnitt 7, Anm. 2); line-length-check.awk setzt sie um. Die Schwelle steht hier als Konstante
-# und hat keinen Parameter.
+# Rang-Zeiger: Pruefregel und Ausnahmen legt SPEC-286 fest (spec/spezifikation.md, Abschnitt 7);
+# line-length-check.awk setzt sie um. Grenzen und Exit-Codes stehen in
+# harness/sensors/line-length-check.md. Die Schwelle steht hier als Konstante und hat keinen Parameter.
 #
 # Kopplung: die Selbstprobe unten haelt Zaehlung und Ausnahmen gegen feste Beispielzeilen, in beide
 # Richtungen: je Ausnahme eine Zeile, die frei bleibt, und eine Randform, die gemeldet wird, dazu
@@ -23,7 +23,7 @@
 #
 # Grenze: die Probe belegt nur die Formen, die die Liste ueber den Beispielzeilen nennt, nicht jeden
 # Zweig von line-length-check.awk (etwa keinen mehrzeiligen Titel und keinen Tabulator); die Grenzen
-# des Programms nennt SPEC-286.
+# des Programms nennt harness/sensors/line-length-check.md.
 set -u
 
 MAX=120

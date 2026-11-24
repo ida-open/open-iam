@@ -129,7 +129,7 @@ flowchart TB
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung und der Schema-App aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; liest für die Strukturprüfung der Schema-App die Struktur der Datenbank hinter dem Port `SchemaStructureReader`, der den Katalog des Dialekts kapselt (SPEC-297); führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
 | `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm des Betreibers ohne Geschäftslogik: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration, Strukturprüfung) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 | `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 
@@ -271,7 +271,7 @@ Nr. 2).
 | --------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
 | `ARC-011` | Kubernetes                                   | Deployment und Skalierung **nur der Distributed Runtime**  | Nicht erforderlich für Embedded Runtime                  |
 | `ARC-012` | OpenTelemetry Collector                      | OTLP-Empfänger für Telemetrie                              | Exportziele konfigurierbar                               |
-| `ARC-013` | Relationale Persistenz (PostgreSQL)          | Transaktionale Objekt- und Outbox-Speicherung              | Adapter austauschbar, Migration aufwendig                |
+| `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung              | Adapter austauschbar, Migration aufwendig                |
 | `ARC-014` | Messaging (Kafka)                            | Asynchrone Eventverteilung in Distributed Runtime          | Im Monolithen persistente lokale Queue; kein Brokerzwang |
 | `ARC-015` | Workflow Engine (Temporal)                   | Optionale Durable-Prozessausführung in Distributed Runtime | Embedded: persistenter lokaler Prozessadapter            |
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
@@ -279,7 +279,7 @@ Nr. 2).
 | `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
 | `ARC-065` | Runner der Schema-Skripte (Bibliothek in der Schema-App, Port `SchemaMigrationRunner`) | Wendet die Skripte des Release unverändert in der Reihenfolge ihrer Nummern an, prüft Prüfsummen und Verlauf der angewendeten Skripte und meldet Name, Version und Prüfsummen für den Bericht (SPEC-281); läuft im Prozess der Schema-App, nie im Prozess der Anwendung und nie als weiterer Container | Austauschbar über den Port: jede Bibliothek, die die Fälle `RUNNER-01` bis `RUNNER-07` besteht; die Wahl der Referenzanwendung steht in SPEC-282; ohne einen Runner keine Migration, das Framework startet in der Anwendung nur bei passendem Versionszeichen |
 | `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz der Konfiguration bezieht (SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; nennt die Konfiguration eine Referenz und ist der Port nicht angebunden, endet der Start mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
-| `ARC-068` | Skriptgenerator (Vertrag, im Build; optional `compare` im Betreiberschritt `make schema-verify`) | Erzeugt im Build aus der Schemadatei die DDL als Skripte, Datei gegen Datei ohne Datenbank, und meldet je Skript die Berichtsfelder und `BLOCKED` mit Grund (SPEC-295); vergleicht im Betreiberschritt, wenn er `compare` anbietet, nur lesend die Struktur der Datenbank (SPEC-257 Nr. 2); liegt in keinem ausgelieferten Image | Austauschbar über den Vertrag: jedes Werkzeug, das die Fälle `GEN-01` bis `GEN-10` besteht; die Wahl der Referenzanwendung steht in SPEC-282; ohne einen Generator entstehen keine Skripte |
+| `ARC-068` | Skriptgenerator (Vertrag, im Build; optional `compare` im Betreiberschritt `make schema-verify`) | Erzeugt im Build aus der Schemadatei die DDL als Skripte, Datei gegen Datei ohne Datenbank, und meldet je Skript die Berichtsfelder und `BLOCKED` mit Grund (SPEC-295); vergleicht im Betreiberschritt, wenn er `compare` anbietet, nur lesend die Struktur der Datenbank (SPEC-257 Nr. 2); liegt in keinem ausgelieferten Image | Austauschbar über den Vertrag: jedes Werkzeug, das die Fälle `GEN-01` bis `GEN-09` besteht, mit der Fähigkeit `compare` auch `GEN-10`; die Wahl der Referenzanwendung steht in SPEC-282; ohne einen Generator entstehen keine Skripte |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -601,13 +601,15 @@ flowchart TD
 
 Die Referenzanwendung ist die vom Projekt gelieferte Anwendung auf der Embedded Runtime (`ARC-020`): Sie komponiert
 Kern, IAM-Module, Typmodule und die Adapter der Bestückung (SPEC-187); zu ihrer Bestückung gehört die Schema-App mit dem
-Runner (`ARC-066`, `ARC-065`, SPEC-282), die als eigenes Programm des Betreibers läuft. In der Verifikationskette ist
+Runner (`ARC-066`, `ARC-065`, SPEC-282), die als eigenes Programm des Betreibers läuft, und im Build der
+Skriptgenerator (`ARC-068`). In der Verifikationskette ist
 sie der Prüfling der Runtime `embedded` (`ARC-038`); jedes ausgelieferte Betriebsadapter-Artefakt (`ARC-021`) durchläuft
 dieselben Szenarien. Welche Funktion des Frameworks durch welches Szenario belegt ist, steht in der Spalte
 „Referenzanwendung“ der Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab.
 Die Referenzanwendung ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt
-keine Kompatibilitätszusage. Das Framework kennt keine Wahl ihrer Bestückung; die Werkzeuge der Schema-Skripte stehen
-hinter dem Port `SchemaMigrationRunner` (`ARC-065`).
+keine Kompatibilitätszusage. Das Framework kennt keine Wahl ihrer Bestückung; der Runner steht hinter dem Port
+`SchemaMigrationRunner` (`ARC-065`), der Skriptgenerator hinter dem Vertrag (`ARC-068`) und der Leser des Katalogs
+hinter dem Port `SchemaStructureReader` (`ARC-064`).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -615,12 +617,14 @@ flowchart TD
   subgraph BGBOX[" "]
     REF["ARC-069 Referenzanwendung: Kern, IAM-Module, Typmodule, Adapter der Bestückung"]
     SAP["ARC-066 Schema-App mit ARC-065 Runner der Bestückung"]
+    GENR["ARC-068 Skriptgenerator der Bestückung, im Build"]
     SZ["ARC-037 Szenarien: E2E, Schema-E2E, Lebenszyklus-E2E, Pseudonymisierungs-E2E, Connector-E2E"]
     ADP["Jedes ausgelieferte Betriebsadapter-Artefakt (ARC-021)"]
     ARCH["ARC-035 architecture-check über die Komposition"]
     ORA["ARC-039 Orakel und Bericht je Funktion"]
     GATE["ARC-040 E2E-Gate"]
     REF -.->|"Bestückung, eigener Prozess"| SAP
+    REF -.->|"Bestückung, im Build"| GENR
     SZ -->|"läuft in"| REF
     SZ -->|"läuft in"| ADP
     ARCH --> REF
@@ -841,7 +845,8 @@ Bibliothek.
 - d) Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar
   (SPEC-019).
 - e) Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und
-  Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281, der Vertrag des Generators in SPEC-295.
+  Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281, der Vertrag des Generators in SPEC-295, der
+  Port des Strukturlesers in SPEC-297.
 
 Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
 Stufe 1: Der Build leitet je Phase Snapshots und Schemadatei ab und prüft sie ohne Datenbank.
@@ -861,8 +866,8 @@ abgeschlossen ist (SPEC-271); ein weiterer Migrationsschritt oder eine weitere K
 eine Rücknahme gilt die Vorgabe nicht, ihre Reihenfolge wählt der Betreiber. Außerhalb der Stufen vergleicht der
 Betreiber bei Bedarf mit `ARC-068` nur lesend die Struktur der Datenbank mit der Datei des aktiven Stands
 (`make schema-verify`, wenn der Generator `compare` anbietet; SPEC-257 Nr. 2). Baut ein Lauf der Schema-App die
-Verbindung auf, auditiert er eine wirksame Abweichung der Transportabsicherung zuerst, auch wenn er danach abgewiesen
-wird.
+Verbindung auf und besteht die Audit-Tabelle, auditiert er eine wirksame Abweichung der Transportabsicherung zuerst,
+auch wenn er danach abgewiesen wird; fehlt sie, gilt der Punkt „Nur Audit“ unten.
 
 Stufen 1 bis 3 im Build:
 
@@ -939,8 +944,9 @@ Die Ausgänge von Stufe 4 im Einzelnen:
   `SCHEMA_VERSION_MISMATCH`, wenn eine Änderung ohne Strategie inkompatibel ist, eine Freigabe fehlt oder Verlauf bzw.
   Struktur abweicht; bei einer Rücknahme zählt die Klassifikation den Bestand, ohne Werte zu lesen.
 - „Nur Audit“ heißt: das Audit der Ablehnung und einer wirksamen TLS-Abweichung. Fehlt die Audit-Tabelle, entsteht
-  kein Audit, und ein Lauf mit TLS-Abweichung endet mit Exit 2; nur `migrate` schreibt das Audit der TLS-Abweichung
-  dann in der Transaktion des ersten Skripts.
+  kein Audit, und ein Lauf mit TLS-Abweichung endet mit Exit 2; ausgenommen ist `migrate` bei leerem Verlauf des
+  Runners: Er schreibt das Audit der TLS-Abweichung in der Transaktion des ersten Skripts und endet nur mit Exit 2,
+  wenn er davor oder an diesem Skript scheitert.
 - Skript gescheitert: Es ist zurückgerollt, frühere Skripte bleiben angewendet; Versionszeichen und Snapshots bleiben
   unverändert, die Freigabe unverbraucht. Steht kein Skript aus, ist nichts anzuwenden.
 - Struktur weicht ab: Versionszeichen und Snapshots bleiben unverändert.

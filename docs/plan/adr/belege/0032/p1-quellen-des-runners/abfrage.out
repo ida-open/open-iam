@@ -1,0 +1,29 @@
+## Maven Central: Dateien, Veröffentlichungsdatum, Prüfsummen
+flyway-core-13.13.0.jar: veröffentlicht 2026-11-19 10:39, 825821 Byte; Dateien mit Endung ['.asc', '.md5', '.sha1']
+  SHA-1 Maven Central 0818804bf671e993ac34f2272cd2c73dd578d438 == berechnet
+  SHA-256 berechnet 2b86eac1b6b5aeb7bc1f39aa487c5aea1d24b3b433875c3cea95b1d6bc4f9681 == Pin
+flyway-database-postgresql-13.13.0.jar: veröffentlicht 2026-11-19 10:39, 32623 Byte; Dateien mit Endung ['.asc', '.md5', '.sha1']
+  SHA-1 Maven Central f6d8180bad8daa09ad1e6c1ef5687edb5fd39563 == berechnet
+  SHA-256 berechnet 4eecce17133eb64f960014ee1c6606182730eba7836ce0c46342a348be32661c == Pin
+flyway-database-cockroachdb-13.13.0.jar: veröffentlicht 2026-11-19 10:39, 22801 Byte; Dateien mit Endung ['.asc', '.md5', '.sha1']
+  SHA-1 Maven Central 5cba21dfcb2c7b4fa337c1fdd934dfc24857a75a == berechnet
+  SHA-256 berechnet a4edcb3217c580e83e479e0d85df979399037a6357b387ad4c97347fdc4a3381 == Pin
+postgresql-42.7.14.jar: veröffentlicht 2026-10-07 21:41, 1221004 Byte; Dateien mit Endung ['.asc', '.asc.md5', '.asc.sha1', '.md5', '.sha1']
+  SHA-1 Maven Central 0e7c94ce80cb1dd9875ff44ffe6a40a8aaa3eefd == berechnet
+  SHA-256 berechnet 73914527305a40cce504b0d3d90b23caf565136912d607ae8ae7c5895512332c == Pin
+## POM: Lizenz, Abhängigkeit
+flyway-parent 13.13.0: <licenses> <license> <name>Apache License, Version 2.0</name> <url>https://github.com/flyway/flyway/blob/main/README.txt</url> <distribution>repo</distribution> </license> </licenses>
+  Entwickler-Organisation: Redgate Software
+flyway-database-postgresql 13.13.0 hängt ab von: ['flyway-parent', 'flyway-database-postgresql', 'flyway-core', 'flyway-database-cockroachdb']
+postgresql 42.7.14: <licenses> <license> <name>BSD-2-Clause</name> <url>https://jdbc.postgresql.org/about/license.html</url> <distribution>repo</distribution> <comments>BSD-2-Clause, copyright PostgreSQL Global Development Group</comments> </license> </licenses>
+## Dokumentation von Flyway (documentation.red-gate.com), abgerufen am 2026-11-24
+reference/usage/api-java: Supported Java Versions Java JDK 17+ Flyway is built with language level 17. Note: Starting with Flyway v14, Java 21 will be required. Download Redgate Edition Maven &lt;rep
+reference/usage/api-java: Download Redgate Edition Maven &lt;repositories&gt; ... &lt;repository&gt; &lt;id&gt; redgate &lt;/id&gt; &lt;url&gt; https://download.red-gate.com/maven/release &lt;/url&gt; &lt;/repository&gt; ... &lt;/repositories&gt; &lt;dependencies&gt; ... &lt;dependency&gt; &lt;groupId&gt; com.redgate.flyway &lt;/groupId&gt; &lt;artifactId&gt; flyway-core &lt;/artifactId&gt; &lt;version&gt; 13.13.0 &lt;/version&gt; &lt;/dependency&gt; &lt;!-- If you 
+reference/configuration/flyway-namespace/flyway-clean-disabled-setting: Whether to disable clean. This is especially useful for producti | Type Boolean Default true
+reference/configuration/flyway-namespace/flyway-out-of-order-setting: Type Boolean Default false
+reference/configuration/flyway-namespace/flyway-validate-on-migrate-setting: Type Boolean Default true
+reference/configuration/flyway-namespace/flyway-placeholder-replacement-setting: Whether placeholders should be replaced. | Type Boolean Default true
+reference/configuration/flyway-namespace/flyway-execute-in-transaction-setting: Whether Flyway should execute SQL within a transaction. | Type Boolean Default true
+reference/configuration/flyway-namespace/flyway-group-setting: (only recommended for databases with support for DDL transactions)
+reference/commands/validate: Validate works by storing a checksum (CRC32 for SQL migrations)
+reference/commands/undo: Description Flyway Teams Undoes the most recently applied versioned migration.

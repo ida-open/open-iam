@@ -2,8 +2,9 @@
 # aus repo.mk. Gate-Index: harness/README.md, Abschnitt Sensors.
 #
 # line-length-check — Gate ueber die Zeilenlaenge der Prosa in spec/*.md, docs/plan/adr/*.md und
-# docs/user/*.md. Pruefregel, Ausnahmen und Exit-Codes: SPEC-286 in spec/spezifikation.md; das
-# Skript tools/harness/line-length-check.sh traegt sie als feste Regeln.
+# docs/user/*.md. Pruefregel und Ausnahmen: SPEC-286 in spec/spezifikation.md; Grenzen, Exit-Codes und
+# Ausgabe: harness/sensors/line-length-check.md. Das Skript tools/harness/line-length-check.sh traegt
+# die Regeln der Spec als feste Regeln.
 #
 # Das Bild ist Alpine mit BusyBox (sh, awk) und laeuft ohne Netz mit dem Repo nur lesend
 # eingehaengt. Kopplung: derselbe Digest wie das Transport-Bild in tools/harness/traeger-fetch.sh;
