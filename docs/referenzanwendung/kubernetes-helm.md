@@ -377,9 +377,9 @@ spec:
     Stellt der Aussteller des Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa eine interne CA ohne
     Verteilpunkt), läuft die Schema-App nicht, der Job schlägt fehl, und das Framework in der Anwendung startet
     ebenso nicht. Fehlerbild und Abhilfe stehen in [Betrieb der
-    Transportabsicherung](../user/betrieb-transportabsicherung.md), Abschnitt 3. Bei der Erstinstallation mit einer
+    Transportabsicherung](../user/betrieb-transportabsicherung.md), Abschnitt 2.1. Bei der Erstinstallation mit einer
     solchen Abweichung kann nur der Lauf `migrate` des Anfangsstands laufen; `plan`, `rollback` und `approve` enden
-    auf der leeren Datenbank mit Exit 2 (ebenda, Abschnitt 2, „Erstinstallation mit Abweichung“).
+    auf der leeren Datenbank mit Exit 2 (ebenda, Abschnitt 4, „Erstinstallation mit Abweichung“).
 
 ## 6. Verweise
 
