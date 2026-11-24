@@ -248,7 +248,7 @@ trace:
   coverage:
     - files: [spec/spezifikation.md]
       label: Spec
-      exclude-sections: ["18. Historie"]
+      exclude-sections: ["19. Historie"]
 # structure (hermetisch, kein git, opt-in): die Zellen der zwei Spalten begrenzen die Prosa
 # der Gate- und Werkzeug-Tabelle; Herkunft und Schwelle stehen im Kopfkommentar oben.
 structure:

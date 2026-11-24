@@ -1136,71 +1136,6 @@ Spezifikation und braucht einen Security-Impact-Record (SPEC-040).
    `exists`, `isNull` und als `eq` bzw. `ne` mit einem Wert desselben Attributs zulässig (SPEC-238 Nr. 1); die
    Positivlisten der Nr. 2 und Nr. 3 werden dadurch nicht erweitert, sondern für diese Attribute eingeschränkt.
 
-### SPEC-187 — Referenzbestückung der Referenzanwendung und der Betriebsadapter
-Die Referenzanwendung und die Betriebsadapter-Artefakte (SPEC-121 Nr. 3) nutzen die folgenden Produkte. Der
-Framework-Kern und die IAM-Domänenmodule kennen keines davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht
-hinter einem Port und ist als Adapter austauschbar.
-1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) von `open-iam-server` und für die Referenzanwendung.
-   Der REST-Vertrag (SPEC-017 bis SPEC-019, SPEC-129) hängt nicht am Framework; ein anderes Web-Framework ist möglich,
-   etwa Spring Boot über den optionalen Starter (`blf-spring-boot-starter`, SPEC-107).
-2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107) in der Referenzanwendung und
-   in den Betriebsadaptern und als Testdatenbank der E2E (SPEC-086). Die Embedded Runtime bindet die Persistenz der
-   Anwendung über die `UnitOfWork` ein (SPEC-026) und ist nicht auf PostgreSQL festgelegt; ein anderes Produkt gilt,
-   sobald es die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale Datenhaltung
-   für Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und nur so bleibt
-   der Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
-3. **Messaging:** Apache Kafka, für den Outbox-Relay und die Zustellung der Ereignisse in der Distributed Runtime
-   (`blf-messaging-kafka`, SPEC-026, SPEC-094); Nachrichtenschlüssel ist die Objektkennung, eine Reihenfolgezusage
-   entsteht daraus nicht (SPEC-020); Service-Authentisierung am Broker per mTLS oder gleichwertig mit ACLs (`THR-008`,
-   SPEC-113). Die Embedded Runtime verwendet die persistente lokale Queue und keinen Broker (SPEC-026).
-4. **Workflow-Engine:** Temporal, ausschließlich im optionalen Betriebsadapter-Artefakt `blf-runtime-distributed` als
-   Driven Adapter hinter dem Prozess-Port für die Ausführung von Prozessinstanzen. Status, Idempotenz und Fortsetzung
-   der Instanz bleiben nach SPEC-124 maßgeblich; der Zustand der Engine ersetzt sie nicht. Die Embedded Runtime führt
-   Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben Commit, SPEC-026); der Prozesskern
-   `blf-process` enthält keine konkrete Workflow-Engine (SPEC-107).
-5. **Testinstanzen und Versionen:** Die Produkte laufen in den Tests als Container, die Image-Referenz ist per Digest in
-   der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Unterstützt ist je Produkt genau eine Hauptversion: die jüngste,
-   für die der Hersteller Sicherheitskorrekturen bereitstellt (Quelle im Bericht), zum Zeitpunkt der Aufnahme in die
-   Harness-Konfiguration; eine Änderung von Hauptversion oder Digest ist eine reviewte Änderung der
-   Harness-Konfiguration und braucht eigene E2E-Läufe.
-6. **Schema-Werkzeugkette:** Generator, Runner, Treiber und Basis-Image der Schema-App der Referenzanwendung stehen in
-   SPEC-282; das Framework legt sie nicht fest, nur den Vertrag des Generators und den Port des Runners (SPEC-257 Nr. 1,
-   SPEC-281, SPEC-295). Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest; die Schema-App einer
-   Installation mit Betriebsadapter bestückt der Betreiber wie bei jeder Anwendung.
-7. **Status der Referenzanwendung:** Sie ist vom Projekt gelieferte Nachweisanwendung ohne BOM-Eintrag und ohne
-   Kompatibilitätszusage und liegt im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung des Release (SPEC-283 Nr. 1).
-
-### SPEC-282 — Referenzbestückung der Schema-Werkzeugkette
-Dieser Abschnitt gilt nur für die Referenzanwendung, die Beispielimplementierung des Projekts (SPEC-187, SPEC-283); das
-Framework setzt kein Werkzeug der Schema-Werkzeugkette und kein Datenbankprodukt voraus. Er gilt nicht für die
-Betriebsadapter-Artefakte und die übrigen veröffentlichten Artefakte des Frameworks: Sie legen weder Generator noch
-Runner fest, und ihre Schema-App bestückt der Betreiber wie bei jeder Anwendung.
-1. **Bestückung:** Die Referenzanwendung bestückt den Build und ihre Schema-App mit Werkzeugen ihrer Wahl hinter den
-   Festlegungen zu Form, Port, Vertrag und Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281,
-   SPEC-295, SPEC-297): einem Generator (SPEC-295), einem Runner (SPEC-281), einem Strukturleser (SPEC-297) mit seinem
-   JDBC-Treiber und einem Basis-Image der Schema-App. Welche Werkzeuge, Versionen, Aufrufe und Grenzen das sind, steht
-   in der Dokumentation der Referenzanwendung; der Framework-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl
-   daraus.
-2. **Pflicht:** Die Bestückung besteht die Vertragsfälle `GEN-*` (SPEC-295 Nr. 5), `RUNNER-*` (SPEC-281 Nr. 3) und
-   `STRUCT-*` (SPEC-297), und ein anderer Generator oder Runner derselben Verträge liefert dasselbe Ergebnis
-   (`SCHEMA-E2E-025`, `SCHEMA-E2E-032`, SPEC-258). Ein Wechsel eines Werkzeugs ändert nur die Dokumentation der
-   Referenzanwendung und ihre Pins, nichts an Form, Port, Vertrag, Prüfungen, Berichtsfeldern und Betriebsregel.
-3. **Pins:** Das Image des Generators, die Artefakte des Runners und des Treibers, das Basis-Image und der Dialekt der
-   Referenz sind Werte der Referenz mit den Kennungen der Tabelle; Digests und SHA-256 stehen in der
-   Harness-Konfiguration, jeder Pin nach SPEC-272 Nr. 3. Weicht ein Wert ab, bricht der Lauf mit Exit 2 ab; eine
-   Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 5). Die Werte
-   nennt die Dokumentation der Referenzanwendung.
-4. **Bezüge und Lizenz:** Die Werkzeuge der Bestückung gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115) und
-   liegen im Geltungsbereich der Lizenzpolicy (SPEC-196, SPEC-070); ihre Bezüge, Lizenzen und die Vertrauensgrenze des
-   Bezugs nennt die Dokumentation der Referenzanwendung, das Restrisiko steht in THR-031 (SPEC-113).
-
-| ID | Name | Bedeutung |
-|---|---|---|
-| `SPEC-261` | `REF_SCHEMA_GENERATOR_IMAGE` | Image des Generators (Stufe 2 und Betreiberschritt `make schema-verify`), per Digest gepinnt; läuft im Build und in keinem ausgelieferten Image |
-| `SPEC-274` | `REF_SCHEMA_RUNNER_ARTIFACTS` | Artefakte des Runners und des JDBC-Treibers im Image der Schema-App, je Artefakt Version und SHA-256 |
-| `SPEC-296` | `REF_PERSISTENCE_DIALECT` | Wert von `PERSISTENCE_DIALECT` (SPEC-260) für die Referenzanwendung (SPEC-187 Nr. 2): Dialekt von `make schema-scripts`, des Strukturlesers (SPEC-297) und der Testdatenbank (SPEC-086) |
-| `SPEC-275` | `REF_SCHEMA_APP_BASE_IMAGE` | Basis-Image des Images der Schema-App (SPEC-272 Nr. 2), per Digest gepinnt |
-
 ### SPEC-267 — TLS-Profil der Transportabsicherung
 Technische Ausführung von SPEC-184: Das Profil legt fest, was das System bei einer TLS-Verbindung anbietet und annimmt.
 Grundlage ist BSI TR-02102-2 (Version 2026-01; Abgleich: SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28). Die Mengen unten sind
@@ -2670,55 +2605,6 @@ SPEC-081, SPEC-089). Ein ausgewiesenes Gate ohne Laufnachweis, mit dem Laufnachw
 anderen Status ist ein Befund (`FAIL`, Exit 1); ein Gate ohne Laufnachweis wird als `NOT_IMPLEMENTED` ausgewiesen.
 Gegenprobe: Ein Release-Nachweis, der ein Gate ohne Laufnachweis ausweist, lässt das Gate fehlschlagen.
 
-### SPEC-283 — Funktionsnachweis durch die Referenzanwendung
-Die Referenzanwendung (Glossar des Lastenhefts) ist die vom Projekt gelieferte, lauffähige Anwendung, die die
-Library als Embedded Runtime einbindet. Dieser Abschnitt legt ihren Status fest und welche Funktionen des Frameworks sie
-und jedes ausgelieferte Betriebsadapter-Artefakt im E2E belegen; er fügt keine Anforderung hinzu, sondern ordnet
-vorhandene Szenarien und Gates zu (SPEC-280).
-1. **Status:** Die Referenzanwendung ist eine Nachweisanwendung und Teil des Release-Nachweises. Sie ist kein
-   veröffentlichtes Artefakt der Library: Sie hat keinen Eintrag im BOM (SPEC-108) und trägt keine Kompatibilitätszusage
-   (SPEC-063); ihre Bestückung steht in SPEC-187 und SPEC-282. Sie liegt im Geltungsbereich der Lizenz- und
-   Supply-Chain-Prüfung des Release (SPEC-070, SPEC-115, SPEC-196): Ihre Abhängigkeiten, auch die Werkzeuge der
-   Schema-Werkzeugkette, werden mit ihrer Lizenz geprüft, und Provenienz und SBOM erfassen sie wie die Schema-App der
-   Bestückung (SPEC-072, SPEC-269 Nr. 7).
-2. **Rolle im E2E:** Sie ist die Testanwendung der Runtime `embedded` (SPEC-086) und die Anwendung der Anwendungs- und
-   Adapter-E2E (SPEC-090, SPEC-155, SPEC-234). Die Szenarien laufen in ihr und in jedem ausgelieferten
-   Betriebsadapter-Artefakt (SPEC-121 Nr. 3) mit denselben Fixtures (SPEC-084), mit der Beispieldomäne ohne IAM-Bezug,
-   wo das Szenario sie nennt (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090).
-3. **Liste der Funktionen:** Die Funktionen sind die Zeilen von SPEC-280, die in der Spalte „Referenzanwendung“ ein
-   Szenario oder Gate tragen; nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) trägt dort
-   jede funktionale Anforderung, die eine Funktion der laufenden Anwendung beschreibt, mindestens ein Szenario.
-   - a) Der Eintrag nennt das Szenario oder Gate und hinter dem Pfeil das Berichtsfeld, in dem der Nachweis steht. Die
-     Liste ist geschlossen; eine weitere Funktion ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
-   - b) Ein „—“ in der Spalte heißt: Die Kennung beschreibt keine Funktion der laufenden Anwendung. Bei einer
-     LH-FA-Kennung steht hinter dem „—“ die Begründung als eine der Klassen Gate, Lieferung, Prozess (ein Entwicklungs-
-     oder Freigabeprozess des Projekts) oder Dokumentation;
-     bei einer LH-QA- oder LH-RB-Kennung nennt die Spalte „Nachweis“ die Prüfung.
-   - c) „ausgenommen“ steht nur bei [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und
-     [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter): Diese Funktionen
-     belegen die externen Kotlin- und Java-Consumer-Anwendungen der Library-First-E2E (SPEC-105), nicht die
-     Referenzanwendung.
-   - d) Funktionen, deren Ziel optional ausgeliefert wird (Connectoren, OIDC-Adapter), sind belegt, soweit das Release
-     es ausliefert, sonst weist der Bericht `NOT_DELIVERED` aus (SPEC-121 Nr. 5).
-   - e) Einheit ist die LH-FA-Kennung
-     ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)): Jede LH-FA-Kennung des Lastenhefts ist
-     eine Zeile von `functionCoverage` und trägt ein Szenario, „ausgenommen“ oder „—“ mit Begründungsklasse.
-4. **Bericht:** `make e2e-report` (SPEC-088) bildet die Spalte auf die Berichte ab. `status` ist das Feld je
-   `scenarioId` und `runtime` nach SPEC-089; `schemaCoverage`, `lifecycleCoverage`, `pseudonymizationCoverage` und
-   `connectorDelivery` tragen die Berichte ihrer Familien (SPEC-258, SPEC-234, SPEC-242, SPEC-155). Zusätzlich trägt der
-   Bericht `functionCoverage` (Abbildung Kennung der Funktion auf Runtime auf die bestandenen Szenario-IDs bzw.
-   Gate-Ergebnisse); er ist die Abdeckungsmatrix Funktion → Szenario nach
-   [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme). Ein Szenario der Spalte, das für `embedded`
-   oder für ein ausgeliefertes Betriebsadapter-Artefakt fehlt, doppelt oder nicht ausführbar ist, blockiert (SPEC-089,
-   SPEC-155 Nr. 1); ein Eintrag der Spalte, dessen Szenario im Katalog seiner Familie nicht mehr steht, und eine
-   Funktion mit leerer Menge in `functionCoverage` lassen das Gate fehlschlagen; ebenso eine LH-FA-Kennung des
-   Lastenhefts ohne Zeile in `functionCoverage` und ein „—“ bei einer LH-FA-Kennung ohne Begründungsklasse (Nr. 3 b)).
-   Gegenproben: Ein aus dem Lauf entferntes Szenario einer Funktion und eine aus `functionCoverage` entfernte
-   LH-FA-Zeile lassen `make e2e-report` fehlschlagen.
-5. **Schema-Werkzeugkette:** Die Referenzanwendung belegt die Funktionen der Schema-App mit der Bestückung nach
-   SPEC-282; dass das Framework nicht an diese Bestückung gebunden ist, belegen `SCHEMA-E2E-025` und `SCHEMA-E2E-032`
-   (SPEC-258) mit dem Test-Runner und dem Test-Generator.
-
 ## 10. OIDC und Keycloak-Referenzintegration
 
 Technische Ausführung von [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) und
@@ -3060,9 +2946,9 @@ eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110.
 
 Als Framework-Artefakt gilt von der Schema-App nur der Framework-Teil `blf-schema-app` mit dem Port
 `SchemaMigrationRunner` (SPEC-281); das fertige Image mit Runner, Treiber und Skripten ist eine Bestückung (SPEC-282).
-Die Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die vom Projekt gelieferte Nachweisanwendung und
-kein veröffentlichtes Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine
-Kompatibilitätszusage (SPEC-063).
+Die Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte
+Nachweisanwendung und kein veröffentlichtes Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt
+keine Kompatibilitätszusage (SPEC-063).
 
 Die Maven-Artefakte sind Publikationsmodule, nicht automatisch 1:1 Gradle-Projekte. Der generische Kern erhält keine
 Abhängigkeit auf IAM/IGA, Spring, Kafka, JPA oder Kubernetes; Embedded und Distributed verwenden dieselben fachlichen
@@ -5456,16 +5342,20 @@ Technische Ausführung von [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objekt
 [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen),
 [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration) und
-[LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart) im generischen BLF: Die Annotationen
-der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Snapshots und das Nachladen in
+[LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart) im generischen BLF: Dieses Kapitel
+gilt dem Framework und legt den Framework-Teil der Schema-App, die Ports und den Vertrag des Skriptgenerators fest; die
+Bestückung einer Schema-App gehört zur Anwendung, die der Referenzanwendung steht in Kapitel 18. Die Annotationen der
+Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Snapshots und das Nachladen in
 `blf-catalog`, die Ableitung des Persistenzschemas und die Prüfung seiner Version in `blf-persistence-jdbc` (SPEC-107).
 
 - a) Die Skripte für das Persistenzschema erzeugt im Build ein Skriptgenerator hinter dem Vertrag SPEC-295 (SPEC-257
   Nr. 2); ausgeführt werden sie in der Schema-App über den Port `SchemaMigrationRunner` (SPEC-281) von einem Runner.
   Generator und Runner wählt die Bestückung (die Referenzbestückung: SPEC-282).
-- b) Die Schema-App (SPEC-269) ist ein eigenes Programm des Betreibers, das selbst migriert und die Snapshots
-  veröffentlicht, nie in der Laufzeit der Anwendung; das Framework in der Anwendung lädt die Snapshots ohne Neustart
-  nach (SPEC-270) und veröffentlicht und migriert beim Start nichts, sondern prüft (SPEC-255 Nr. 7).
+- b) Die Schema-App (SPEC-269) ist ein eigenes Programm neben der Anwendung, das der Entwickler/Integrator aus dem
+  Framework-Teil und den Typen seiner Anwendung zusammensetzt und der Plattformbetreiber ausführt; es migriert selbst
+  und veröffentlicht die Snapshots, nie in der Laufzeit der Anwendung; das Framework in der Anwendung lädt die
+  Snapshots ohne Neustart nach (SPEC-270) und veröffentlicht und migriert beim Start nichts, sondern prüft
+  (SPEC-255 Nr. 7).
 - c) Die Defaults stehen in SPEC-259 bis SPEC-265, SPEC-273 und SPEC-278, die Pins der Referenzbestückung in SPEC-282,
   das Gate in SPEC-266, der Vertrag des Skriptgenerators in SPEC-295, der Port des Strukturlesers in SPEC-297, die
   Fehlercodes in SPEC-120 und SPEC-129.
@@ -6723,7 +6613,128 @@ Nr. 7). Die Wahl ändert Schemaformat (SPEC-256), Prüfung (SPEC-257 Nr. 4 (d)) 
 5. **Randformen:** Bei eigener Persistenz (SPEC-256 Nr. 8) gilt der Port nur, soweit die Schema-App die Struktur prüft;
    wie eine eigene Persistenz ihre Struktur ausweist, legt das Framework nicht fest.
 
-## 18. Historie
+## 18. Referenzanwendung
+
+Die Referenzanwendung ist der Nachweisträger des Projekts und nicht Teil des Frameworks
+([Lastenheft §1, Abgrenzung](lastenheft.md#abgrenzung-framework-referenzanwendung-anwendung)). Dieses Kapitel legt fest,
+womit sie bestückt ist und was sie nachweist. Festlegungen des Frameworks stehen nicht hier; jedes andere Kapitel gilt
+dem Framework.
+
+### SPEC-187 — Referenzbestückung der Referenzanwendung und der Betriebsadapter
+Die Referenzanwendung und die Betriebsadapter-Artefakte (SPEC-121 Nr. 3) nutzen die folgenden Produkte. Der
+Framework-Kern und die IAM-Domänenmodule kennen keines davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht
+hinter einem Port und ist als Adapter austauschbar.
+1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) von `open-iam-server` und für die Referenzanwendung.
+   Der REST-Vertrag (SPEC-017 bis SPEC-019, SPEC-129) hängt nicht am Framework; ein anderes Web-Framework ist möglich,
+   etwa Spring Boot über den optionalen Starter (`blf-spring-boot-starter`, SPEC-107).
+2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107) in der Referenzanwendung und
+   in den Betriebsadaptern und als Testdatenbank der E2E (SPEC-086). Die Embedded Runtime bindet die Persistenz der
+   Anwendung über die `UnitOfWork` ein (SPEC-026) und ist nicht auf PostgreSQL festgelegt; ein anderes Produkt gilt,
+   sobald es die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale Datenhaltung
+   für Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und nur so bleibt
+   der Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
+3. **Messaging:** Apache Kafka, für den Outbox-Relay und die Zustellung der Ereignisse in der Distributed Runtime
+   (`blf-messaging-kafka`, SPEC-026, SPEC-094); Nachrichtenschlüssel ist die Objektkennung, eine Reihenfolgezusage
+   entsteht daraus nicht (SPEC-020); Service-Authentisierung am Broker per mTLS oder gleichwertig mit ACLs (`THR-008`,
+   SPEC-113). Die Embedded Runtime verwendet die persistente lokale Queue und keinen Broker (SPEC-026).
+4. **Workflow-Engine:** Temporal, ausschließlich im optionalen Betriebsadapter-Artefakt `blf-runtime-distributed` als
+   Driven Adapter hinter dem Prozess-Port für die Ausführung von Prozessinstanzen. Status, Idempotenz und Fortsetzung
+   der Instanz bleiben nach SPEC-124 maßgeblich; der Zustand der Engine ersetzt sie nicht. Die Embedded Runtime führt
+   Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben Commit, SPEC-026); der Prozesskern
+   `blf-process` enthält keine konkrete Workflow-Engine (SPEC-107).
+5. **Testinstanzen und Versionen:** Die Produkte laufen in den Tests als Container, die Image-Referenz ist per Digest in
+   der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Unterstützt ist je Produkt genau eine Hauptversion: die jüngste,
+   für die der Hersteller Sicherheitskorrekturen bereitstellt (Quelle im Bericht), zum Zeitpunkt der Aufnahme in die
+   Harness-Konfiguration; eine Änderung von Hauptversion oder Digest ist eine reviewte Änderung der
+   Harness-Konfiguration und braucht eigene E2E-Läufe.
+6. **Schema-Werkzeugkette:** Generator, Runner, Treiber und Basis-Image der Schema-App der Referenzanwendung stehen in
+   SPEC-282; das Framework legt sie nicht fest, nur den Vertrag des Generators und den Port des Runners (SPEC-257 Nr. 1,
+   SPEC-281, SPEC-295). Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest; die Schema-App einer
+   Installation mit Betriebsadapter bestückt der Betreiber wie bei jeder Anwendung.
+7. **Status der Referenzanwendung:** Sie ist vom Projekt bereitgestellte Nachweisanwendung ohne BOM-Eintrag und ohne
+   Kompatibilitätszusage und liegt im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung des Release (SPEC-283 Nr. 1).
+
+### SPEC-282 — Referenzbestückung der Schema-Werkzeugkette
+Dieser Abschnitt gilt nur für die Referenzanwendung, die Beispielimplementierung des Projekts (SPEC-187, SPEC-283); das
+Framework setzt kein Werkzeug der Schema-Werkzeugkette und kein Datenbankprodukt voraus. Er gilt nicht für die
+Betriebsadapter-Artefakte und die übrigen veröffentlichten Artefakte des Frameworks: Sie legen weder Generator noch
+Runner fest, und ihre Schema-App bestückt der Betreiber wie bei jeder Anwendung.
+1. **Bestückung:** Die Referenzanwendung bestückt den Build und ihre Schema-App mit Werkzeugen ihrer Wahl hinter den
+   Festlegungen zu Form, Port, Vertrag und Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281,
+   SPEC-295, SPEC-297): einem Generator (SPEC-295), einem Runner (SPEC-281), einem Strukturleser (SPEC-297) mit seinem
+   JDBC-Treiber und einem Basis-Image der Schema-App. Welche Werkzeuge, Versionen, Aufrufe und Grenzen das sind, steht
+   in der Dokumentation der Referenzanwendung; der Framework-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl
+   daraus.
+2. **Pflicht:** Die Bestückung besteht die Vertragsfälle `GEN-*` (SPEC-295 Nr. 5), `RUNNER-*` (SPEC-281 Nr. 3) und
+   `STRUCT-*` (SPEC-297), und ein anderer Generator oder Runner derselben Verträge liefert dasselbe Ergebnis
+   (`SCHEMA-E2E-025`, `SCHEMA-E2E-032`, SPEC-258). Ein Wechsel eines Werkzeugs ändert nur die Dokumentation der
+   Referenzanwendung und ihre Pins, nichts an Form, Port, Vertrag, Prüfungen, Berichtsfeldern und Betriebsregel.
+3. **Pins:** Das Image des Generators, die Artefakte des Runners und des Treibers, das Basis-Image und der Dialekt der
+   Referenz sind Werte der Referenz mit den Kennungen der Tabelle; Digests und SHA-256 stehen in der
+   Harness-Konfiguration, jeder Pin nach SPEC-272 Nr. 3. Weicht ein Wert ab, bricht der Lauf mit Exit 2 ab; eine
+   Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 5). Die Werte
+   nennt die Dokumentation der Referenzanwendung.
+4. **Bezüge und Lizenz:** Die Werkzeuge der Bestückung gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115) und
+   liegen im Geltungsbereich der Lizenzpolicy (SPEC-196, SPEC-070); ihre Bezüge, Lizenzen und die Vertrauensgrenze des
+   Bezugs nennt die Dokumentation der Referenzanwendung, das Restrisiko steht in THR-031 (SPEC-113).
+
+| ID | Name | Bedeutung |
+|---|---|---|
+| `SPEC-261` | `REF_SCHEMA_GENERATOR_IMAGE` | Image des Generators (Stufe 2 und Betreiberschritt `make schema-verify`), per Digest gepinnt; läuft im Build und in keinem ausgelieferten Image |
+| `SPEC-274` | `REF_SCHEMA_RUNNER_ARTIFACTS` | Artefakte des Runners und des JDBC-Treibers im Image der Schema-App, je Artefakt Version und SHA-256 |
+| `SPEC-296` | `REF_PERSISTENCE_DIALECT` | Wert von `PERSISTENCE_DIALECT` (SPEC-260) für die Referenzanwendung (SPEC-187 Nr. 2): Dialekt von `make schema-scripts`, des Strukturlesers (SPEC-297) und der Testdatenbank (SPEC-086) |
+| `SPEC-275` | `REF_SCHEMA_APP_BASE_IMAGE` | Basis-Image des Images der Schema-App (SPEC-272 Nr. 2), per Digest gepinnt |
+
+### SPEC-283 — Funktionsnachweis durch die Referenzanwendung
+Die Referenzanwendung (Glossar des Lastenhefts) ist die vom Projekt bereitgestellte, lauffähige Anwendung, die die
+Library als Embedded Runtime einbindet. Dieser Abschnitt legt ihren Status fest und welche Funktionen des Frameworks sie
+und jedes ausgelieferte Betriebsadapter-Artefakt im E2E belegen; er fügt keine Anforderung hinzu, sondern ordnet
+vorhandene Szenarien und Gates zu (SPEC-280).
+1. **Status:** Die Referenzanwendung ist eine Nachweisanwendung und Teil des Release-Nachweises. Sie ist kein
+   veröffentlichtes Artefakt der Library: Sie hat keinen Eintrag im BOM (SPEC-108) und trägt keine Kompatibilitätszusage
+   (SPEC-063); ihre Bestückung steht in SPEC-187 und SPEC-282. Sie liegt im Geltungsbereich der Lizenz- und
+   Supply-Chain-Prüfung des Release (SPEC-070, SPEC-115, SPEC-196): Ihre Abhängigkeiten, auch die Werkzeuge der
+   Schema-Werkzeugkette, werden mit ihrer Lizenz geprüft, und Provenienz und SBOM erfassen sie wie die Schema-App der
+   Bestückung (SPEC-072, SPEC-269 Nr. 7).
+2. **Rolle im E2E:** Sie ist die Testanwendung der Runtime `embedded` (SPEC-086) und die Anwendung der Anwendungs- und
+   Adapter-E2E (SPEC-090, SPEC-155, SPEC-234). Die Szenarien laufen in ihr und in jedem ausgelieferten
+   Betriebsadapter-Artefakt (SPEC-121 Nr. 3) mit denselben Fixtures (SPEC-084), mit der Beispieldomäne ohne IAM-Bezug,
+   wo das Szenario sie nennt (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090).
+3. **Liste der Funktionen:** Die Funktionen sind die Zeilen von SPEC-280, die in der Spalte „Referenzanwendung“ ein
+   Szenario oder Gate tragen; nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) trägt dort
+   jede funktionale Anforderung, die eine Funktion der laufenden Anwendung beschreibt, mindestens ein Szenario.
+   - a) Der Eintrag nennt das Szenario oder Gate und hinter dem Pfeil das Berichtsfeld, in dem der Nachweis steht. Die
+     Liste ist geschlossen; eine weitere Funktion ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
+   - b) Ein „—“ in der Spalte heißt: Die Kennung beschreibt keine Funktion der laufenden Anwendung. Bei einer
+     LH-FA-Kennung steht hinter dem „—“ die Begründung als eine der Klassen Gate, Lieferung, Prozess (ein Entwicklungs-
+     oder Freigabeprozess des Projekts) oder Dokumentation;
+     bei einer LH-QA- oder LH-RB-Kennung nennt die Spalte „Nachweis“ die Prüfung.
+   - c) „ausgenommen“ steht nur bei [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und
+     [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter): Diese Funktionen
+     belegen die externen Kotlin- und Java-Consumer-Anwendungen der Library-First-E2E (SPEC-105), nicht die
+     Referenzanwendung.
+   - d) Funktionen, deren Ziel optional ausgeliefert wird (Connectoren, OIDC-Adapter), sind belegt, soweit das Release
+     es ausliefert, sonst weist der Bericht `NOT_DELIVERED` aus (SPEC-121 Nr. 5).
+   - e) Einheit ist die LH-FA-Kennung
+     ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)): Jede LH-FA-Kennung des Lastenhefts ist
+     eine Zeile von `functionCoverage` und trägt ein Szenario, „ausgenommen“ oder „—“ mit Begründungsklasse.
+4. **Bericht:** `make e2e-report` (SPEC-088) bildet die Spalte auf die Berichte ab. `status` ist das Feld je
+   `scenarioId` und `runtime` nach SPEC-089; `schemaCoverage`, `lifecycleCoverage`, `pseudonymizationCoverage` und
+   `connectorDelivery` tragen die Berichte ihrer Familien (SPEC-258, SPEC-234, SPEC-242, SPEC-155). Zusätzlich trägt der
+   Bericht `functionCoverage` (Abbildung Kennung der Funktion auf Runtime auf die bestandenen Szenario-IDs bzw.
+   Gate-Ergebnisse); er ist die Abdeckungsmatrix Funktion → Szenario nach
+   [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme). Ein Szenario der Spalte, das für `embedded`
+   oder für ein ausgeliefertes Betriebsadapter-Artefakt fehlt, doppelt oder nicht ausführbar ist, blockiert (SPEC-089,
+   SPEC-155 Nr. 1); ein Eintrag der Spalte, dessen Szenario im Katalog seiner Familie nicht mehr steht, und eine
+   Funktion mit leerer Menge in `functionCoverage` lassen das Gate fehlschlagen; ebenso eine LH-FA-Kennung des
+   Lastenhefts ohne Zeile in `functionCoverage` und ein „—“ bei einer LH-FA-Kennung ohne Begründungsklasse (Nr. 3 b)).
+   Gegenproben: Ein aus dem Lauf entferntes Szenario einer Funktion und eine aus `functionCoverage` entfernte
+   LH-FA-Zeile lassen `make e2e-report` fehlschlagen.
+5. **Schema-Werkzeugkette:** Die Referenzanwendung belegt die Funktionen der Schema-App mit der Bestückung nach
+   SPEC-282; dass das Framework nicht an diese Bestückung gebunden ist, belegen `SCHEMA-E2E-025` und `SCHEMA-E2E-032`
+   (SPEC-258) mit dem Test-Runner und dem Test-Generator.
+
+## 19. Historie
 
 | Datum | Änderung |
 |---|---|
@@ -6732,4 +6743,4 @@ Nr. 7). Die Wahl ändert Schemaformat (SPEC-256), Prüfung (SPEC-257 Nr. 4 (d)) 
 | 2026-11-21 | Modulmatrix, Publikationsinvarianten, Threat-Register und Supply-Chain-Orakel; Fehlercodes mit geschlossenen Mengen; Provisionierungszustandsmaschine mit Lease, Wiederaufnahme und manueller Entscheidung; Audit-Ereignis, Relationen und Löschen, Zugriffsentscheidung; Logfelder, Metriken und Trace-Felder; externe Verträge von Keycloak-Admin-API und OIDC-Issuer; Provisionierungsziele (Connector-Vertrag, SCIM, LDAP, Cloud, JDBC) mit E2E-Szenarien und Bedrohungsregister; offene Punkte entfernt, Zielbild-Formulierungen |
 | 2026-11-22 | Defaults und Referenzbestückung; Audit-Kette mit signierten Prüfpunkten; Cloud-Ziele AWS IAM und IAM Identity Center, Keycloak-Connector und SCIM-Testinstanz; Lebenszyklus der Identität; Pseudonymisierung konfigurierbarer Attribute; Code-first-Objektmodell, Persistenzschema aus den Typen, Schema-App, Veröffentlichung ohne Neustart und austauschbarer Runner; TLS-Profil, Abgleich mit BSI-Richtlinien, DSGVO und Grundschutz-Bausteinen; hexagonale Struktur und Rückverfolgbarkeit; Zeilenlängen-Gate; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration)–10, [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)–12, [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)–23, [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart), [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)–02, [LH-RB-06](lastenheft.md#lh-rb-06--sbom-format-cyclonedx)–07, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith), [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) |
 | 2026-11-23 | TLS-Abweichungen je Verbindung, auch in der Schema-App, mit Audit; Gleichheitsauswahl nur für pseudonymisierte, indizierte Attribute; `ENUM` als Textspalte mit CHECK; früherer Stand an den Snapshot-Versionen, Rücknahme gegen Bestand mit Grenzen; lesende Rolle des Betreiberschritts `make schema-verify`; Prüfreihenfolge, Quarantäne und Neuberechnung der Provisionierung; Lizenztext und Veröffentlichung; Gate `make pin-sync-check`; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)–07, [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel)–35, [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e), [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e)–35, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith)–15 |
-| 2026-11-24 | Skriptgenerator hinter einem Vertrag mit Operationen, Berichtsfeldern, Regelmenge und Vertragsfällen; Werkzeugwahl, Pins und Grenzen nur in der Referenzbestückung, auf Festlegungen gekürzt; Dialekt der Persistenz als Parameter der Bestückung und Strukturleser als Port mit Vertrag; Klassifikation der Differenz erst im Lauf der Schema-App; Rücknahme zählt Bestand nach Länge, `precision` und `scale` und weist den Wechsel der Pseudonymisierung ab; `cause` und `finding` in Bericht und Plan; Anmerkungen der Gates auf Prüfregel gekürzt, Historie verdichtet; Werkzeugwahl der Referenzanwendung aus der Spezifikation in ihre Dokumentation verlegt; Klarstellungen des Lastenhefts 0.30.0 zur Rücknahme ohne prüfbaren Bestand, zur Zahl der Objekte eines Migrationsauftrags und zu seiner Unterbrechung; betroffene Anforderungen: [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration) |
+| 2026-11-24 | Skriptgenerator hinter einem Vertrag mit Operationen, Berichtsfeldern, Regelmenge und Vertragsfällen; Werkzeugwahl, Pins und Grenzen nur in der Referenzbestückung, auf Festlegungen gekürzt; Dialekt der Persistenz als Parameter der Bestückung und Strukturleser als Port mit Vertrag; Klassifikation der Differenz erst im Lauf der Schema-App; Rücknahme zählt Bestand nach Länge, `precision` und `scale` und weist den Wechsel der Pseudonymisierung ab; `cause` und `finding` in Bericht und Plan; Anmerkungen der Gates auf Prüfregel gekürzt, Historie verdichtet; Werkzeugwahl der Referenzanwendung aus der Spezifikation in ihre Dokumentation verlegt; Klarstellungen des Lastenhefts 0.30.0 zur Rücknahme ohne prüfbaren Bestand, zur Zahl der Objekte eines Migrationsauftrags und zu seiner Unterbrechung; betroffene Anforderungen: [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration); Kapitel 18 Referenzanwendung mit SPEC-187, SPEC-282 und SPEC-283, die Schema-App als Programm neben der Anwendung |

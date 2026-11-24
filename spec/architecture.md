@@ -597,9 +597,14 @@ flowchart TD
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
+## Referenzanwendung — ARC-069
+
+Die Referenzanwendung ist Nachweisträger und nicht Teil des Frameworks; dieser Abschnitt zeigt ihre Komposition, die
+übrigen Abschnitte zeigen das Framework.
+
 ### ARC-069 — Referenzanwendung und Funktionsnachweis
 
-Die Referenzanwendung ist die vom Projekt gelieferte Anwendung auf der Embedded Runtime (`ARC-020`): Sie komponiert
+Die Referenzanwendung ist die vom Projekt bereitgestellte Anwendung auf der Embedded Runtime (`ARC-020`): Sie komponiert
 Kern, IAM-Module, Typmodule und die Adapter der Bestückung (SPEC-187); zu ihrer Bestückung gehört die Schema-App mit dem
 Runner (`ARC-066`, `ARC-065`, SPEC-282), die als eigenes Programm des Betreibers läuft, und im Build der
 Skriptgenerator (`ARC-068`). In der Verifikationskette ist
