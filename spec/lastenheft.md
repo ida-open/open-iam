@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.30.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.31.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-24
 
@@ -40,11 +40,43 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
 - f) Grundmodell ist die Single-Tenant-Installation: Eine Installation gehört genau einem Mandanten, und Mandanten
   werden durch getrennte Installationen getrennt (LH-FA-23, LH-QA-07).
 
-Zum System gehört außerdem die Schema-App (LH-FA-35): ein eigenständiges, privilegiertes Programm des Betreibers, das
-das Persistenzschema aus den Typen eines Release ableitet und migriert und den veröffentlichten Stand der Typen in die
-Datenhaltung schreibt, damit das Framework ihn in der laufenden Anwendung ohne Neustart übernimmt. Nur sie
-veröffentlicht den Stand der Typen und migriert das Schema des mitgelieferten Persistenzadapters (LH-FA-34). Sie enthält
-keine Geschäftslogik und ist nicht Teil der Anwendung.
+### Abgrenzung: Framework, Referenzanwendung, Anwendung
+
+Das Lastenheft unterscheidet, was das Projekt als Framework zusagt, was es als Referenzanwendung zum Nachweis
+bereitstellt und was zu einer Anwendung gehört, die das Framework einbettet. Die Begriffe stehen im Glossar.
+
+#### Framework
+
+Die Lieferung des Projekts ist das Framework: die veröffentlichte Library mit dem BLF-Kern, den IAM-/IGA-Modulen, den
+Runtimes, den Adaptern und dem Framework-Teil der Schema-App (b, c). Nur für das Framework gibt das Lastenheft
+Zusagen. Jede Anforderung in §3 und §4 gilt ihm, soweit sie nicht ausdrücklich einen anderen Gegenstand nennt.
+
+#### Referenzanwendung
+
+Die Referenzanwendung ist eine vom Projekt bereitgestellte, lauffähige Anwendung und Nachweisträger: Sie trägt die
+Abnahmetests und Messungen (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08, LH-QA-21) und ist Teil des Release-Nachweises. Sie
+gehört nicht zur Lieferung und nicht zum Framework und trägt keine eigene Zusage. Welche Werkzeuge und Produkte ihre
+Bestückung einsetzt, legt das Lastenheft nicht fest; die gemessenen Werte gelten für sie und für kein anderes
+Programm.
+
+#### Anwendung und Schema-App
+
+Eine Anwendung ist ein Programm, das das Framework einbettet. Was sie über die Ports des Frameworks hinaus tut, legt
+das Lastenheft nicht fest. Neben jeder Anwendung steht die Schema-App (LH-FA-35): ein eigenständiges, privilegiertes
+Programm, das das Persistenzschema aus den Typen eines Release ableitet und migriert und den veröffentlichten Stand
+der Typen in die Datenhaltung schreibt, damit das Framework ihn in der laufenden Anwendung ohne Neustart übernimmt.
+Nur sie veröffentlicht den Stand der Typen und migriert das Schema des mitgelieferten Persistenzadapters (LH-FA-34).
+Sie enthält keine Geschäftslogik und ist nicht Teil der Anwendung.
+
+Die Schema-App gehört nicht zum Framework. Das Framework liefert den Framework-Teil der Schema-App; die Schema-App
+entsteht erst, wenn dieser mit den Typen einer Anwendung zu einem Programm zusammengesetzt wird. Die Zusagen von
+LH-FA-34 und LH-FA-35 erbringt der Framework-Teil; die Schema-App der Referenzanwendung weist sie nach.
+
+#### Rollen
+
+Der Entwickler/Integrator (§2) bettet das Framework ein, deklariert die Typen im Code und setzt die Schema-App seiner
+Anwendung zusammen. Der Plattformbetreiber (§2) betreibt die Installation und führt die Schema-App aus. „Betreiber“
+meint im Lastenheft den Plattformbetreiber.
 
 **Abnahmeverständnis:** Jedes funktionale Kriterium besitzt Happy Path, Boundary, Negative und expliziten Out-of-Scope.
 Die Szenarien sind Soll-Kriterien für die Abnahme, keine Behauptung bereits bestandener Tests. Die Zielwerte der
@@ -506,7 +538,7 @@ Code-Plugin-System.
 ### LH-FA-10 — Vollwertiger Betrieb im modularen Monolithen
 
 **Beschreibung:** Das Framework ist als Embedded Runtime innerhalb eines einzelnen JVM-Prozesses produktiv nutzbar;
-Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App des Frameworks (LH-FA-35). Es
+Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App (LH-FA-35). Es
 stellt für Bootstrap, Konfiguration und Lifecycle dokumentierte Ports bereit. Für persistente Mutationen definiert das
 Framework verbindliche Anforderungen an atomare Transaktions- und Outbox-Grenzen und bezieht die Transaktion über einen
 dokumentierten Port (Transaktionsadapter), dessen Vertrag diese Grenzen festlegt; ist kein Transaktionsadapter
@@ -1631,10 +1663,11 @@ Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch ein ne
 **Beschreibung:** Ein neues Release der Typen (LH-FA-01) und des Persistenzschemas (LH-FA-34) wird im Betrieb ohne
 Neustart der laufenden Anwendung veröffentlicht.
 
-- a) Der Betreiber führt dafür ein eigenes, privilegiertes Programm aus (Schema-App, Glossar), das nur die Typen sowie
-  die Ableitung und Migration des Schemas enthält, keine Geschäftslogik und keine Schnittstelle für Benutzer der
-  Anwendung; es läuft mit eigenen Datenbankrechten. Das Framework führt im Prozess der Anwendung nie DDL aus, ändert
-  das Schema dort nicht und braucht dort keine Rechte zur Änderung des Schemas.
+- a) Dafür läuft neben der Anwendung ein eigenes, privilegiertes Programm (Schema-App, Glossar), das der
+  Plattformbetreiber ausführt. Es enthält nur die Typen sowie die Ableitung und Migration des Schemas, keine
+  Geschäftslogik und keine Schnittstelle für Benutzer der Anwendung, und läuft mit eigenen Datenbankrechten. Das
+  Framework liefert dafür den Framework-Teil der Schema-App (Glossar), nicht die Schema-App. Es führt im Prozess der
+  Anwendung nie DDL aus, ändert das Schema dort nicht und braucht dort keine Rechte zur Änderung des Schemas.
 - b) Das Framework in der laufenden Anwendung lädt den veröffentlichten Stand nach, prüft ihn ohne Änderung der
   Datenbank und nutzt ihn für neue Auswertungen; laufende Auswertungen bleiben auf dem Stand, mit dem sie begonnen
   haben.
@@ -1806,7 +1839,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 ### LH-QA-09 — Embedded-Betrieb ohne verteilte Infrastruktur
 
 - **Anforderung:** Alle Kernfunktionen des Frameworks sind innerhalb eines einzelnen JVM-Prozesses aufrufbar;
-  Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App des Frameworks (LH-FA-35).
+  Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App (LH-FA-35).
   Verteilte Laufzeitkomponenten sind optionale Adapter; die Embedded Runtime ist kein reiner Demo- oder Testmodus.
 - **Messmethode:** CI-Test der monolithischen Referenzanwendung ohne Kubernetes, Broker oder Workflow-Server, nach einem
   Lauf der Schema-App für die Typen der Referenzanwendung; Ausführung der funktionalen Konformitätssuite einschließlich
@@ -2357,7 +2390,11 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Registrierung | Ableitung des Snapshots aus den Typmodulen und Prüfung gegen den veröffentlichten Stand; veröffentlicht wird nur im Lauf der Schema-App nach der Kompatibilitätsprüfung gegen den zuletzt veröffentlichten Stand; was beim Start gilt, regelt LH-FA-35 d) (LH-FA-01, LH-FA-07) |
 | Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
 | Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
-| Schema-App | Eigenständiges, privilegiertes Programm des Betreibers, das aus den Typen eines Release das Persistenzschema ableitet und migriert und den veröffentlichten Stand der Typen in die Datenhaltung schreibt; nur sie veröffentlicht den Stand und migriert das Schema des mitgelieferten Persistenzadapters (LH-FA-34); ohne Geschäftslogik, nicht Teil der Anwendung (LH-FA-35) |
+| Schema-App | Eigenständiges, privilegiertes Programm neben einer Anwendung, nicht Teil des Frameworks und nicht Teil des Prozesses der Anwendung: Der Entwickler/Integrator setzt es aus dem Framework-Teil der Schema-App und den Typen der Anwendung zusammen, der Plattformbetreiber führt es aus; es leitet aus den Typen eines Release das Persistenzschema ab und migriert es und schreibt den veröffentlichten Stand der Typen in die Datenhaltung; nur sie veröffentlicht den Stand und migriert das Schema des mitgelieferten Persistenzadapters (LH-FA-34); ohne Geschäftslogik (LH-FA-35) |
+| Framework-Teil der Schema-App | Vom Projekt gelieferter Bestandteil des Frameworks, aus dem eine Anwendung ihre Schema-App zusammensetzt; er erbringt, was LH-FA-34 und LH-FA-35 vom Lauf verlangen, und ist ohne die Typen einer Anwendung nicht lauffähig (LH-FA-35 e) |
+| Framework | Die Lieferung des Projekts, die veröffentlichte Library: BLF-Kern, IAM-/IGA-Module, Runtimes, Adapter und Framework-Teil der Schema-App; Gegenstand aller Zusagen des Lastenhefts. Die Referenzanwendung, die Beispielanwendungen und die Schema-App einer Anwendung gehören nicht dazu (§1) |
+| Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt und die Schema-App ausführt; das Lastenheft nennt ihn kurz „Betreiber“ |
+| Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet, die Typen im Code deklariert und die Schema-App seiner Anwendung aus dem Framework-Teil zusammensetzt |
 | Nachladen | Übernahme eines von der Schema-App veröffentlichten Stands der Typen durch das Framework in der laufenden Anwendung ohne Neustart; es prüft ihn, ändert die Datenbank nicht und nutzt ihn für neue Auswertungen (LH-FA-35) |
 | Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
@@ -2406,8 +2443,8 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
 | SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine, die Schema-App ist keine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
-| Beispielanwendung | Vom Projekt gelieferter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
-| Referenzanwendung | Vom Projekt gelieferte, lauffähige Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises |
+| Beispielanwendung | Vom Projekt bereitgestellter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
+| Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
 | Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
 | Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); Mandanten sind getrennte Installationen und kein externer Identitätsbereich |
 | Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
@@ -2472,3 +2509,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.28.0 | 2026-11-23 | Korrekturrunde: eine zugelassene Rücknahme gegen Bestand, der den Stand der Vorversion verletzt, wird abgewiesen und ändert nichts (LH-FA-07, LH-FA-34, LH-QA-34); der Migrationsauftrag eines Wechsels des Schlüssels erhält den Klartext, getragen vom gemeldeten Wechsel und je Auftrag auditiert, Vorrang des Audits je Auftrag vor dem je Rückführung (LH-FA-06, LH-FA-33, LH-QA-33, Glossar „Rückführung“); TLS-Abweichung je Verbindung ohne Zielsystem (LH-FA-15); die übrige Prüfung des Zertifikats bleibt aktiv (LH-FA-05); Nachladen eines zugelassenen Rücknahme-Stands als Messfall (LH-QA-35); das Test-Repository der Veröffentlichungsprüfung ist kein Veröffentlichungsziel (LH-RB-13); Lizenztext im Quelltext des Projekts (LH-RB-15); Glossar „Beispielanwendung“ und „Transportabsicherung“ angeglichen | — |
 | 0.29.0 | 2026-11-23 | Korrekturrunde: die Rückführungen eines Migrationsauftrags sind je Lauf mit der Anzahl der Objekte auditiert, auch für den Lauf nach der Wiederaufnahme eines unterbrochenen Auftrags; ein Lauf reicht vom Start oder von der Wiederaufnahme bis zum Abschluss oder zur Unterbrechung (LH-FA-33, LH-QA-33, Glossar „Rückführung“); eine zugelassene Rücknahme, deren Bedingung sich am Bestand ohne Klartext nicht prüfen lässt, wird stets abgewiesen, auch bei erfüllendem Bestand (LH-FA-07, LH-FA-34, LH-QA-34) | — |
 | 0.30.0 | 2026-11-24 | Klarstellungen: die Abweisung einer Rücknahme ohne prüfbaren Bestand gilt für eine Bedingung, die die Rücknahme gegenüber dem aktuellen Stand verengt (LH-FA-07, LH-FA-34, LH-QA-34); die Anzahlen der Läufe eines Migrationsauftrags ergeben die Zahl der Objekte, deren Rückführung der Auftrag braucht (LH-FA-33, LH-QA-33); die Unterbrechung eines Migrationsauftrags hat einen Auslöser und ihre Wiederaufnahme einen Pflichtfall (LH-FA-33, LH-QA-33, Glossar „Quarantäne“) | — |
+| 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09) | — |
