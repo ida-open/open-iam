@@ -326,9 +326,9 @@ spec:
      `migrate` des zurückzunehmenden Release wiederholen, Stolperstein 4), danach `rollback` erneut starten.
    - Ist das zurückzunehmende Release eines mit Migrationsstrategie und bisher nur mit `phase: expand` gelaufen, steht
      das Skript seiner Phase `contract` aus, und `rollback` endet ebenso; ein `migrate` mit `phase: expand` ändert
-     daran nichts. Eine Rücknahme aus dem Stand nach `expand` gibt es nicht. Der Weg zurück: den Migrationslauf bis
-     `COMPLETED` abschließen, den Lauf mit `phase: contract` starten (Stolperstein 5) und danach `rollback`. Solange
-     der Migrationslauf nicht abgeschlossen ist, bleibt die Installation im Stand nach `expand`.
+     daran nichts. Eine Rücknahme aus dem Stand nach `expand` legt die Spezifikation nicht fest. Der Weg zurück: den
+     Migrationslauf bis `COMPLETED` abschließen, den Lauf mit `phase: contract` starten (Stolperstein 5) und danach
+     `rollback`. Solange der Migrationslauf nicht abgeschlossen ist, bleibt die Installation im Stand nach `expand`.
    - Verletzt der Bestand eine Bedingung des früheren Stands, die die Schemadatei des früheren Stands nicht selbst als
      Constraint ausdrückt (Wertebereich, Länge eines nicht pseudonymisierten Texts, Länge einer Liste, Kardinalität
      einer Relation, `precision` und `scale` eines `decimal`), zählt die Schema-App das vor jeder Änderung, ohne Werte
@@ -427,16 +427,16 @@ spec:
     Referenzanwendung](referenzanwendung-schema-werkzeuge.md) Nr. 7 f)).
 
     Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut (etwa die Typen der Spalten),
-    kann als eigenen Betreiberschritt `make schema-verify` laufen lassen. Der Schritt ist optional und läuft nur, wenn
-    der Generator der Bestückung die Fähigkeit `compare` anbietet; dann vergleicht der Generator in einem eigenen
-    Container die Datei des aktiven Stands mit der Datenbank
-    ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2; SPEC-295 Nr. 2). Ohne
-    `compare` entfällt der Schritt. Er gehört nicht zum Job und ist keine Prüfung des Frameworks: Die Prüfung des
-    Frameworks ist die Strukturprüfung der Schema-App (SPEC-257 Nr. 4 (d)), und sie hängt nicht am Ergebnis von
-    `make schema-verify`. Gleich ist `PASS`, Abweichungen sind `FAIL` mit `SCHEMA_VERSION_MISMATCH` (SPEC-257 Nr. 2).
-    Die Datei des aktiven Stands ist `states/S<n>__<d>.yaml` des Release, das aktiv ist, byte-gleich mit dessen
-    `schema.yaml`. Sie liegt nicht im Image der Schema-App; der Betreiber nimmt sie als Release-Artefakt mit SHA-256 aus
-    den Artefakten dieses Release (SPEC-257 Nr. 6).
+    kann als eigenen Betreiberschritt `make schema-verify` laufen lassen; das Target gehört zur Referenzanwendung,
+    dieses Repository führt es nicht. Der Schritt ist optional und läuft nur, wenn der Generator der Bestückung die
+    Fähigkeit `compare` anbietet; dann vergleicht der Generator in einem eigenen Container die Datei des aktiven
+    Stands mit der Datenbank ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2;
+    SPEC-295 Nr. 2). Ohne `compare` entfällt der Schritt. Er gehört nicht zum Job und ist keine Prüfung des
+    Frameworks: Die Prüfung des Frameworks ist die Strukturprüfung der Schema-App (SPEC-257 Nr. 4 (d)), und sie hängt
+    nicht am Ergebnis von `make schema-verify`. Gleich ist `PASS`, Abweichungen sind `FAIL` mit
+    `SCHEMA_VERSION_MISMATCH` (SPEC-257 Nr. 2). Die Datei des aktiven Stands ist `states/S<n>__<d>.yaml` des Release,
+    das aktiv ist, byte-gleich mit dessen `schema.yaml`. Sie liegt nicht im Image der Schema-App; der Betreiber nimmt
+    sie als Release-Artefakt mit SHA-256 aus den Artefakten dieses Release (SPEC-257 Nr. 6).
 
     Der Generator der Referenzanwendung bietet `compare` an: `make schema-verify` ruft dort `schema compare` von
     d-migrate auf ([Werkzeuge der Referenzanwendung](referenzanwendung-schema-werkzeuge.md) Nr. 2 g)). `schema
@@ -451,7 +451,7 @@ spec:
     (SPEC-257 Nr. 2 b) und Nr. 4 (d)).
 
     ```text
-    # Beispiel: Ausgabe von make schema-verify der Referenzanwendung bei passender Struktur
+    # Beispiel (Auszug): Ausgabe von make schema-verify der Referenzanwendung bei passender Struktur
     Status: IDENTICAL
     No differences found.
     ```
