@@ -1187,10 +1187,9 @@ Runner fest, und ihre Schema-App bestückt der Betreiber wie bei jeder Anwendung
    Referenzanwendung und ihre Pins, nichts an Form, Port, Vertrag, Prüfungen, Berichtsfeldern und Betriebsregel.
 3. **Pins:** Das Image des Generators, die Artefakte des Runners und des Treibers, das Basis-Image und der Dialekt der
    Referenz sind Werte der Referenz mit den Kennungen der Tabelle; Digests und SHA-256 stehen in der
-   Harness-Konfiguration,
-   jeder Pin nach SPEC-272 Nr. 3. Weicht ein Wert ab, bricht der Lauf mit Exit 2 ab; eine Änderung ist eine reviewte
-   Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 5). Die Werte nennt die Dokumentation der
-   Referenzanwendung.
+   Harness-Konfiguration, jeder Pin nach SPEC-272 Nr. 3. Weicht ein Wert ab, bricht der Lauf mit Exit 2 ab; eine
+   Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 5). Die Werte
+   nennt die Dokumentation der Referenzanwendung.
 4. **Bezüge und Lizenz:** Die Werkzeuge der Bestückung gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115) und
    liegen im Geltungsbereich der Lizenzpolicy (SPEC-196, SPEC-070); ihre Bezüge, Lizenzen und die Vertrauensgrenze des
    Bezugs nennt die Dokumentation der Referenzanwendung, das Restrisiko steht in THR-031 (SPEC-113).
@@ -1418,8 +1417,8 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-037` | `make embedded-smoke` | Monolith ohne Kubernetes/Kafka/Temporal starten, Commit/Crash-Recovery und lokale Port-Aufrufe prüfen |
 | `SPEC-266` | `make schema-check` | Anm. 1 |
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
-| `SPEC-286` | `make line-length-check` | Anm. 2 |
-| `SPEC-294` | `make pin-sync-check` | Anm. 3 |
+| `SPEC-286` | `make docs-check` (Modul `linelength`) | Anm. 2 |
+| `SPEC-294` | zurückgezogen | Das Gate entfällt; die Kennung bleibt vergeben |
 
 Anm. 1: Ohne Datenbank: Ableitung zweimal mit byte-gleichem Ergebnis, Prüfung der Schemadatei gegen das Schemaformat
 (SPEC-256; mit der Referenzbestückung: SPEC-282), Rückfall auf einen früheren Stand (SPEC-257 Nr. 2; die
@@ -1433,22 +1432,16 @@ fortgeschrieben (SPEC-278 Anm. 4); dazu SHA-256 jedes Artefakts des Runners und 
 Generators und der Basis gegen die Pin-Konfiguration einschließlich der Verifikationsdatei der transitiven
 Abhängigkeiten (SPEC-272 Nr. 3; Referenzbestückung: SPEC-282)
 
-Anm. 2: Prüfbereich sind `spec/*.md`, `docs/plan/adr/*.md` und `docs/user/*.md`. Gemeldet wird jede Zeile mit mehr
-als 120 Zeichen, mit Datei, Zeilennummer und Länge; gezählt werden Unicode-Codepunkte ohne Zeilenende. Ausgenommen sind
-fünf feste Formen: (1) Zeilen in umzäunten Code-Blöcken, auch Mermaid, samt Zaunzeilen; (2) Überschriften; (3)
-Tabellenzeilen, deren erstes Zeichen nach der Einrückung `|` ist; (4) Link-Referenzdefinitionen; (5) Zeilen, die außer
-Einrückung, öffnenden Klammern oder Hervorhebungszeichen davor und schließenden Klammern oder Satzzeichen danach genau
-ein Element tragen: einen Inline-Code-Span, einen Markdown-Link, einen Autolink oder eine URL. (1), (2) und (4) gelten
-für die Blöcke, die CommonMark aus dem Text bildet (Überschriften in ATX- und Setext-Form, auch in einem Listenpunkt
-oder Zitat; Link-Referenzdefinitionen mit Titel, auch über mehrere Zeilen; ein umzäunter Block endet mit seinem
-Container; ein Backtick-Zaun mit einem Backtick im Info-String öffnet keinen Block); (3) und (5) gelten am Wortlaut der
-Zeile. Ein eingerückter Code-Block ist keine Ausnahme. Die Schwelle ist eine Konstante ohne Parameter.
-
-Anm. 3: Jeder Pin des Blocks `pinsync` in `.d-check.yml` hat in allen dort genannten Quellen denselben Wert. Die Quellen
-sind das Bild des Gates `make line-length-check` und das Transport-Bild des Bootstraps (Pin `curl-image`). Ein
-abweichender Wert ist ein Befund (`pinsync-mismatch`), ebenso eine Quelle, in der das Muster des Pins in keiner Zeile
-trifft (`pinsync-no-match`) oder in mehr als einer (`pinsync-ambiguous`); ein Muster, das nicht genau eine Zeile
-trifft, besteht nie still.
+Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
+Scan-Menge von d-check (Block `scan` in `.d-check.yml`) ohne die Dateien in `exempt-paths` des Blocks `linelength`: die
+Datei, die das Werkzeug `ai-harness-init` bei jedem Lauf neu schreibt, und die Rollen-Typen und Workflow-Commands unter
+`.claude/`, deren `description` im Frontmatter in einer Zeile steht. Gemeldet wird jede Zeile mit mehr als 120 Zeichen,
+mit Datei, Zeilennummer und Länge; gezählt werden Unicode-Codepunkte der Zeile ohne Zeilenende. Ausgenommen sind drei
+Formen: (1) Zeilen in umzäunten Code-Blöcken samt Zaunzeilen, auch Mermaid; (2) Tabellenzeilen, vor deren erstem `|`
+höchstens drei Leerzeichen stehen; (3) eine Zeile mit einem Wort, das allein länger als 120 Zeichen ist, etwa eine lange
+URL. Überschriften, Link-Referenzdefinitionen und Zeilen mit einem einzelnen Link oder Code-Span sind nicht
+ausgenommen. Ein Marker im Text nimmt keine Zeile aus. Die Schwelle steht in `linelength.max-chars` der Konfiguration
+von d-check und ist die einzige Stelle, die sie nennt.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -1891,9 +1884,9 @@ Outbound Port.
 
      | Modul | Hauptrolle | Paket der zweiten Rolle |
      |---|---|---|
-     | `open-iam-identity` | Anwendungsschicht | `adapter.driving`: Worker der Zeitsteuerung des Lebenszyklus (SPEC-226) |
+     | `open-iam-identity` | Anwendungsschicht | `adapter.driving`: Worker der Zeitsteuerung (SPEC-226) |
      | `blf-messaging-kafka` | Driven Adapter | `adapter.driving`: Consumer der Ereignisse (SPEC-094) |
-     | `blf-runtime-distributed` | Komposition | `adapter.driven`: Adapter des Prozess-Ports für Temporal (SPEC-187 Nr. 4) |
+     | `blf-runtime-distributed` | Komposition | `adapter.driven`: Prozess-Port-Adapter für Temporal (SPEC-187 Nr. 4) |
      | `open-iam-server` | Komposition | `adapter.driving`: REST-Driving-Adapter (SPEC-129) |
 
    - c) Ein Paket `adapter.driving` oder `adapter.driven` in einem Modul, das die Tabelle unter b) nicht nennt, ist ein

@@ -1,39 +1,51 @@
-# `make line-length-check` — meldet Prosazeilen über 120 Zeichen
+# `make docs-check` — Doku-Gate: Referenzen und Zeilenlänge
 
 ## Vertrag
 
-Verletzt ist: eine Prosazeile hat mehr als 120 Zeichen. Prüfbereich, Zählweise, Ausnahmen und Schwelle legt
-[`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest; diese Datei sagt, wo das Grün
-endet und wie ein Lauf zu lesen ist.
+Verletzt ist: ein Verweis der Dokumente löst nicht auf, eine Kennung trägt keinen Link, eine Regel der Module in
+`modules:` von `.d-check.yml` ist verletzt, oder eine Zeile einer Markdown-Datei der Scan-Menge hat mehr als 120
+Zeichen. Die Referenzen legt
+[`SPEC-023`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest; Prüfbereich, Zählweise, Ausnahmen
+und Schwelle der Zeilenlänge legt [`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest.
+Diese Datei sagt zur Zeilenlänge, wo das Grün endet und wie ein Lauf zu lesen ist.
 
-## Grenze — was das Grün nicht abdeckt
+## Grenze — was das Grün der Zeilenlänge nicht abdeckt
 
-1. **Eingerückter Code-Block** — er ist keine Ausnahme; seine Zeilen zählen wie Prosa.
-2. **Tabulator in der Einrückung** — das Skript zählt ihn mit Stopps im Abstand 4 ab dem Rest der Zeile nach den
-   Zitat- und Listenmarkern, nicht ab dem Zeilenanfang wie CommonMark. Folgt ein Tabulator auf einen solchen Marker,
-   grenzt es Blöcke deshalb anders ab als CommonMark, in beiden Richtungen: Nach einer Zeile `>`, Tabulator und Zaun
-   hält es den Zaun im Zitat offen, und eine lange Prosazeile danach bleibt ungemeldet; nach einem Listenpunkt `-`,
-   Tabulator und Text meldet es die Zeilen eines Zauns mit vier Leerzeichen Einrückung in diesem Listenpunkt.
-3. **Selbstprobe** — vor dem Lauf prüft eine Selbstprobe mit festen Beispielzeilen die Zählung und je Ausnahme eine
-   freie und eine gemeldete Zeile, dazu Container und einen HTML-Block; sie belegt nicht jede Form, die das Skript
-   liest, etwa keinen mehrzeiligen Titel und keinen Tabulator.
+1. **Eingerückter Code-Block ohne Zaun** — er ist keine Ausnahme; seine Zeilen zählen wie Prosa. Ein Zaun hinter `>`
+   (Zitat) ebenso: Seine Zeilen werden gemessen.
+2. **Eingerückte Tabellenzeile ab vier Leerzeichen** — ausgenommen sind nur Zeilen mit bis zu drei Leerzeichen vor dem
+   `|`. Eine Tabelle unter einer Listenmarke von vier Spalten (`10. `) oder in einer verschachtelten Liste steht mit
+   vier und mehr Leerzeichen davor und wird gemessen, ebenso eine Zeile mit Tabulator oder geschütztem Leerzeichen
+   (U+00A0) vor dem `|`, eine Zeile `> |` und eine Zeile ohne führendes `|`.
+3. **Kein Listenkontext** — das Modul kennt keine Listen; eine Tabelle auf der Zeile der Listenmarke (`- | a | b |`)
+   beginnt nicht mit Leerzeichen und `|` und wird gemessen.
+4. **Ein Wort über der Grenze** — eine Zeile mit einem Wort, das allein länger als 120 Zeichen ist (etwa eine lange
+   URL), ist ausgenommen, auch mit umbrechbarem Text davor.
+5. **Kein Zeilen-Marker** — `d-check:ignore` wirkt für diese Prüfung nicht.
+6. **Ausgenommene Dateien** — `harness/mk/ai-harness-init.md` schreibt das Werkzeug `ai-harness-init` bei jedem Lauf
+   neu, und die Rollen-Typen und Workflow-Commands unter `.claude/` legt der Bootstrap aus Vorlagen ab; beide stehen in
+   `exempt-paths` des Blocks `linelength` in `.d-check.yml` und werden nicht gemessen.
 
-**Wie groß der Ausschnitt ist, sagt der Lauf, nicht diese Datei:** `make line-length-check` nennt am Ende die Zahl der
-geprüften Dateien. Sie sagt etwas über den Prüfbereich, nicht über das Repo.
+**Wie groß der Ausschnitt ist, sagt der Lauf, nicht diese Datei:** `make docs-check` nennt auf stderr zur Zeilenlänge
+die Zahl der geprüften Dateien und Zeilen und die über ein Wort ausgenommenen Zeilen. Sie sagt etwas über die
+Scan-Menge, nicht über das Repo.
 
 ## Ausgabe und Ausgänge
 
-Je Befund eine Zeile mit Datei, Zeilennummer und Länge; ohne Befund nennt der Lauf die Zahl der geprüften Dateien.
+Je Befund eine Zeile mit Datei und Zeile, dem Grund-Code und der Meldung; für die Zeilenlänge `max-chars=120`,
+`line-chars-exceeded` und die gemessene Länge.
 
 | Exit | Bedeutung |
 |---|---|
 | 0 | kein Befund |
 | 1 | mindestens ein Befund |
-| 2 | Bedien- oder Umgebungsfehler: unbekannte Option, nicht lesbare Datei, leerer Prüfbereich, fehlendes Prüfprogramm, fehlgeschlagene Selbstprobe, unvollständiger Lauf |
+| 2 | Eingabefehler: eine Konfiguration von d-check ist ungültig, etwa `linelength.max-chars` fehlt oder ist keine ganze Zahl, ein Schlüssel ist unbekannt, oder ein Glob in `targets.makefiles` trifft keine Datei |
 
-Der Lauf ist netzlos und hängt das Repository nur lesend ein.
+Der Lauf ist netzlos und hängt das Repository nur lesend ein; er läuft im Bild von d-check, das `d-check.mk` per Digest
+festlegt.
 
 ## Bindung
 
-[`ADR-0033`](../../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) · Spec-Kennung
+[`ADR-0033`](../../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) (Zeilenlänge) · Spec-Kennungen
+[`SPEC-023`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) und
 [`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) · Schwelle 120 Zeichen

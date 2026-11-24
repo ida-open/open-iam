@@ -8,6 +8,6 @@ Lauf vom 2026-11-24, ohne Netz.
 
 ## Was nicht belegt ist
 
-- Die Probe zeigt das Verhalten für PostgreSQL 18.7 und die Anweisungsform `ALTER COLUMN … TYPE`; ein anderer Dialekt kann
-  anders runden oder abweisen. Das Framework nimmt darüber nichts an
+- Die Probe zeigt das Verhalten für PostgreSQL 18.7 und die Anweisungsform `ALTER COLUMN … TYPE`; ein anderer Dialekt
+  kann anders runden oder abweisen. Das Framework nimmt darüber nichts an
   ([`ADR-0031`](../../0031-schema-app-und-veroeffentlichung-ohne-neustart.md), Teilentscheidung 5).

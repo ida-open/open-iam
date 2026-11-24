@@ -9,9 +9,9 @@ Läufe vom 2026-11-23. Jede Testinstanz lief als Container per Digest auf `127.0
 | eigene Probe, i2scim 0.10.7 | `independentid/i2scim-universal:0.10.7@sha256:4e64a85970ce57024cfa6d4508e7ae7f7e6340c51935d0e1146292321d094c6c` | `i2-result.json` |
 | scim2-tester 0.6.5 gegen scim2-server und Keycloak, `--seed 42` | `ghcr.io/python-scim/scim2-cli:0.8.0@sha256:eeadcd1545f1f5f5eb07f928aa403d9eb949c34f7e7018cf44dd8ba62c42e56a` | `tester-py.jsonl`, `tester-kc.jsonl` |
 
-Die Tabelle gleicht der in [`ADR-0025`](../../0025-testinstanz-der-scim-integrations-e2e.md) („Die Läufe vom 2026-11-23“);
-`images.sh` und `images.out` nennen Digest und Erstellungsdatum der Images, wie sie lokal vorliegen (Abfrage am
-2026-11-24).
+Die Tabelle gleicht der in [`ADR-0025`](../../0025-testinstanz-der-scim-integrations-e2e.md) („Die Läufe vom
+2026-11-23“); `images.sh` und `images.out` nennen Digest und Erstellungsdatum der Images, wie sie lokal vorliegen
+(Abfrage am 2026-11-24).
 
 | Datei | Inhalt |
 |---|---|
@@ -38,6 +38,6 @@ Die Tabelle gleicht der in [`ADR-0025`](../../0025-testinstanz-der-scim-integrat
 - Die Skripte lesen den Administrator von Keycloak (`KC_ADMIN`, `KC_ADMIN_PASSWORD`) und das Secret des Probe-Clients
   (`SCIM_CLIENT_SECRET`) aus der Umgebung. Im Lauf standen dort die Startwerte des Probe-Containers und ein festes
   Secret des Probe-Realms als Literale; sonst ist der Code unverändert.
-- `bericht.md` ist der Bericht bis auf einen Marker `d-check:ignore` an einem Pfad im Repository von Janssen und die
-  Abschnitte, die den Pfad der Arbeitsablage nannten (Kopf und Abschnitt 8): Sie nennen jetzt, was abgelegt und was nicht
-  abgelegt ist. Die Rohergebnisse tragen hier dieselben Namen wie im Bericht.
+- `bericht.md` ist der Bericht bis auf einen Marker `d-check:ignore` an einem Pfad bei Janssen und die
+  Abschnitte, die den Pfad der Arbeitsablage nannten (Kopf und Abschnitt 8): Sie nennen jetzt, was abgelegt und was
+  nicht abgelegt ist. Die Rohergebnisse tragen hier dieselben Namen wie im Bericht.

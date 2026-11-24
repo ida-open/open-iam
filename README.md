@@ -59,7 +59,12 @@ Die Modulschnitte sind ein Vorschlag, die endgültige Aufteilung ist offen
 
 ## Was macht es vertrauenswürdig?
 
-- **Prozess:** [`AGENTS.md`](AGENTS.md) (Hard Rules), [`harness/README.md`](harness/README.md) (Source Precedence, Gates).
-- **Verträge:** [`spec/lastenheft.md`](spec/lastenheft.md) (`LH-*`-IDs mit Akzeptanzkriterien), [`spec/spezifikation.md`](spec/spezifikation.md) (`SPEC-*`), [`spec/architecture.md`](spec/architecture.md) (`ARC-*`).
-- **Gates:** `make baseline-verify` und `make docs-check`, beide in `make gates`; weitere Gates stehen in [`harness/README.md`](harness/README.md) §Sensors.
-- **Auditierbarkeit:** Entscheidungen in [`docs/plan/adr/`](docs/plan/adr/), Planung in [`docs/plan/planning/`](docs/plan/planning/).
+- **Prozess:** [`AGENTS.md`](AGENTS.md) (Hard Rules), [`harness/README.md`](harness/README.md) (Source Precedence,
+  Gates).
+- **Verträge:** [`spec/lastenheft.md`](spec/lastenheft.md) (`LH-*`-IDs mit Akzeptanzkriterien),
+  [`spec/spezifikation.md`](spec/spezifikation.md) (`SPEC-*`), [`spec/architecture.md`](spec/architecture.md)
+  (`ARC-*`).
+- **Gates:** `make baseline-verify` und `make docs-check`, beide in `make gates`; weitere Gates stehen in
+  [`harness/README.md`](harness/README.md) §Sensors.
+- **Auditierbarkeit:** Entscheidungen in [`docs/plan/adr/`](docs/plan/adr/), Planung in
+  [`docs/plan/planning/`](docs/plan/planning/).

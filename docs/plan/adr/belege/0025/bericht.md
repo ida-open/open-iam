@@ -62,7 +62,8 @@ SCIM-E2E-009).
   `not`, ungültige Filter, PUT, PATCH `members` (`add` als Array, `remove` mit Filter, `replace` ohne Filter, `remove`
   ohne Filter), Paging mit `count=2`, die Fehler 404/401, Bulk und ETag. Rohergebnisse: `i2-result.json`,
   `kc-result.json`, `py-result.json`.
-- Zusätzlich lief scim2-tester 0.6.5 (über `ghcr.io/python-scim/scim2-cli:0.8.0@sha256:eeadcd1545f1f5f5eb07f928aa403d9eb949c34f7e7018cf44dd8ba62c42e56a`,
+- Zusätzlich lief scim2-tester 0.6.5 (über
+  `ghcr.io/python-scim/scim2-cli:0.8.0@sha256:eeadcd1545f1f5f5eb07f928aa403d9eb949c34f7e7018cf44dd8ba62c42e56a`,
   denn ein eigenes Image von scim2-tester ist auf ghcr nicht öffentlich: `403`) gegen Keycloak und scim2-server, mit
   `--seed 42`. Rohergebnisse: `tester-kc.jsonl`, `tester-py.jsonl`.
 - Nicht gelaufen: Janssen (Mindestanforderung 8 GB RAM, Consul, Vault, Datenbank, Traefik), WSO2 IS, Syncope,
@@ -141,7 +142,8 @@ Nicht untersucht: Kanidm (eigenes SCIM-Profil), authentik (SCIM-Quelle als Einga
   veraltetem `If-Match` 412 `Failed to update. Resource has changed on the server`; PUT einer `Group` mit `members` 200
   (das ist der Ersatzweg aus SPEC-142 Nr. 2).
 - [8] OAuth-Lauf mit Fixture-Schlüsselpaar (RSA 2048, RS256): eine JWKS-Datei hinter einem statischen HTTP-Server,
-  Start mit `--oauth-issuer https://issuer.test --oauth-audience https://scim.test/v2 --oauth-jwks-uri http://…/jwks.json --service-provider-config spc.json`.
+  Start mit `--oauth-issuer https://issuer.test --oauth-audience https://scim.test/v2 --oauth-jwks-uri
+  http://…/jwks.json --service-provider-config spc.json`.
   Ergebnisse: gültiges Token (`typ` `at+jwt`, `iss`, `aud`, `sub`, `client_id`, `iat`, `exp`, `jti`) 200; falsches
   `aud` 401 `Invalid access token: Invalid claim: 'aud'`; ohne Token 401 mit `WWW-Authenticate: Bearer`. Mit der
   SPC-Datei meldet die Instanz `bulk.supported=false`, und `POST /Bulk` ergibt 501 `Bulk is not supported`.
@@ -216,8 +218,9 @@ Nicht untersucht: Kanidm (eigenes SCIM-Profil), authentik (SCIM-Quelle als Einga
 
 ### Übrige Kandidaten
 
-- [19] Janssen: `docs/janssen-server/install/docker-install/quick-start.md` am Tag v2.6.1 (Commit <!-- d-check:ignore (Pfad im Repository von Janssen am Tag v2.6.1, nicht in diesem) -->
-  `ed46610617f8fd01fb8be439a31a49fe83a6c764`): „This image is for testing and development purposes only“,
+- [19] Janssen: `docs/janssen-server/install/docker-install/quick-start.md` <!-- d-check:ignore (Pfad bei Janssen) -->
+  am Tag v2.6.1 (Commit `ed46610617f8fd01fb8be439a31a49fe83a6c764`): „This image is for testing and development
+  purposes only“,
   Systemanforderung „8 GB RAM, 4 CPU, 20 GB Disk“, Start dauert „~3–5 minutes“, mit Consul, Vault, MySQL/PostgreSQL und
   Traefik.
 - [20] <https://github.com/JanssenProject/jans/blob/ed46610617f8fd01fb8be439a31a49fe83a6c764/jans-scim/server/src/main/antlr4/io/jans/scim/service/antlr/scimFilter/antlr4/ScimFilter.g4#L9-L53>:
@@ -309,7 +312,8 @@ geschehen. Die Spezifikation darf keine ADR nennen (Decken-Regel).
   beiden Punkte prüft ein Harness-eigener Prüfsatz (feste Fälle wie in Abschnitt 2: maskierte Werte mit `\"`, `\\`,
   `\uXXXX`, Wert mit Leerzeichen nach maskiertem Quote, Gruppierung, `not`, ungültiger Filter mit 400
   `invalidFilter`, Paging mit `count` unter `totalResults`). Er stützt sich nicht auf scim2-models. Ohne diesen
-  Prüfsatz ist `result` bei jedem Produkt nie `PASS`. Das Werkzeug-Image ist `ghcr.io/python-scim/scim2-cli:0.8.0@sha256:eeadcd15…`
+  Prüfsatz ist `result` bei jedem Produkt nie `PASS`. Das Werkzeug-Image ist
+  `ghcr.io/python-scim/scim2-cli:0.8.0@sha256:eeadcd15…`
   (enthält scim2-tester 0.6.5); ein eigenes Image von scim2-tester ist nicht öffentlich.
 - **Nr. 4 Tabelle neu**, je Zeile Befund, Prüfung, Folge:
   - SPC: `filter`, `patch` und `etag` wahr, `bulk` voreingestellt wahr und per SPC-Datei falsch; Prüfpunkt (a)

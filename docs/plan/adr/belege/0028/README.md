@@ -9,10 +9,10 @@ einhängt, ohne Netz; nur in P2 und P8 hängt der Container von d-migrate im int
 Docker-Netz ohne Zugang nach außen. Container, Netze und Zugangsdateien entfernt ein `trap` im Skript, auch bei einem
 Abbruch.
 
-Abgelegt sind je Probe die Skripte (`dm.sh`, `run.sh`, `abfrage.py`), die Eingaben (`.yaml`), das Protokoll (`.out`) und die
-Ausgaben (`.sql`, `.report.yaml`), die ADR-0028 oder dieses `README.md` beim Namen nennt. Alles, was ein Skript beim
-Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausgaben `.err`, Zugangsdateien und
-`.d-migrate.yaml`), liegt nicht bei; das Skript erzeugt es wieder.
+Abgelegt sind je Probe die Skripte (`dm.sh`, `run.sh`, `abfrage.py`), die Eingaben (`.yaml`), das Protokoll (`.out`)
+und die Ausgaben (`.sql`, `.report.yaml`), die ADR-0028 oder dieses `README.md` beim Namen nennt. Alles, was ein
+Skript beim Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausgaben `.err`, Zugangsdateien
+und `.d-migrate.yaml`), liegt nicht bei; das Skript erzeugt es wieder.
 
 | Probe | Image von d-migrate (Form) | Verzeichnis | Inhalt |
 |---|---|---|---|
@@ -66,12 +66,12 @@ Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausg
   und der alte weist den neuen Wert ab. Der Rückweg blockiert mit `POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN`
   (Exit 8). Ohne Anführungszeichen liest d-migrate `[OFF, ON]` als `'false', 'true'` (`in/V1.sql`).
 - **P9 (1.13.0):** Eine `.d-migrate.yaml` mit `default_schema: app` im Arbeitsverzeichnis wirkt ohne `--config`
-  (`CREATE TABLE "app"."select"`); `--config` mit einer Datei `{}` und `D_MIGRATE_CONFIG` mit derselben Datei heben sie auf;
-  eine leere Datei als `--config` endet mit Exit 7. `summary.operationsTotal` und `summary.statementsTotal` sind zwei
-  Zähler (Operationen, Anweisungen); `blockers[].reason` trägt `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION` mit gehashter
-  `operationIds` und `diagnostics: []`. `schema generate` schreibt bei Exit 3 (`E010`) und Exit 7 keinen Bericht,
-  `schema migrate` bei Exit 3 einen (`status: validation_failed`). Fremdschlüssel: `fk_<Tabelle>_<Spalte>` bei `schema
-  generate`, unbenanntes `REFERENCES` bei `schema migrate`.
+  (`CREATE TABLE "app"."select"`); `--config` mit einer Datei `{}` und `D_MIGRATE_CONFIG` mit derselben Datei heben
+  sie auf; eine leere Datei als `--config` endet mit Exit 7. `summary.operationsTotal` und `summary.statementsTotal`
+  sind zwei Zähler (Operationen, Anweisungen); `blockers[].reason` trägt `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION`
+  mit gehashter `operationIds` und `diagnostics: []`. `schema generate` schreibt bei Exit 3 (`E010`) und Exit 7 keinen
+  Bericht, `schema migrate` bei Exit 3 einen (`status: validation_failed`). Fremdschlüssel: `fk_<Tabelle>_<Spalte>`
+  bei `schema generate`, unbenanntes `REFERENCES` bei `schema migrate`.
 
 ## Was nicht oder nicht mehr abgelegt ist
 
@@ -81,8 +81,9 @@ Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausg
   mehr bei; die Proben mit zwei Tabellen decken sie ab. Das Skript erzeugt die erzeugten Skripte und Berichte neu;
   `in/.d-migrate.yaml` und die Zugangsdateien schreibt es zur Laufzeit.
 - **P3:** Der Bericht `long.report.yaml` liegt nicht bei.
-- **P4:** Der Aufruf von d-migrate 1.12.1, der `V1.sql`, `V2.sql` und `R2.sql` erzeugte, ist nicht abgelegt; `run.sh` spielt die
-  abgelegten Skripte ein. `R2.sql` trägt `d-migrate (dev)` als erzeugende Version ([d-migrate#78](https://github.com/pt9912/d-migrate/issues/78)).
+- **P4:** Der Aufruf von d-migrate 1.12.1, der `V1.sql`, `V2.sql` und `R2.sql` erzeugte, ist nicht abgelegt; `run.sh`
+  spielt die abgelegten Skripte ein. `R2.sql` trägt `d-migrate (dev)` als erzeugende Version
+  ([d-migrate#78](https://github.com/pt9912/d-migrate/issues/78)).
 - **P7:** Der erste Lauf vom 2026-11-24 ohne Skript ist ersetzt; `abfrage.out` stammt aus dem Lauf mit `run.sh`.
 - **P5:** Die übrigen Skripte und Berichte (`V_<von>_<nach>.sql`, `.report.yaml`) erzeugt `run.sh` neu; sie stehen als
   Auszug in `run.out`.
@@ -107,9 +108,9 @@ Lauf neu erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausg
 - In `v1.12.0/p6-optionen-enum/` liegen die Eingaben der Läufe in einem Verzeichnis; `col2.yaml` und `col.cat.yaml`
   stammen aus der damaligen Probe der Option mit Spalte (`r5b`).
 - `v1.13.0/p1-datei-gegen-datei/run.sh`, `v1.13.0/p3-namen/run.sh` und `v1.12.1/p4-ruecknahme-postgresql/run.sh` sind
-  nachträglich geschrieben und am 2026-11-24 gelaufen: `run.sh` von P1 erzeugt `gen.out` und jede abgelegte Datei von `in/`
-  byte-gleich, `run.sh` von P3 `run.out` und `in/long.sql`, `run.sh` von P4 `run.out`. Die Aufrufe der ersten Läufe sind
-  daraus rekonstruiert, nicht erinnert.
+  nachträglich geschrieben und am 2026-11-24 gelaufen: `run.sh` von P1 erzeugt `gen.out` und jede abgelegte Datei von
+  `in/` byte-gleich, `run.sh` von P3 `run.out` und `in/long.sql`, `run.sh` von P4 `run.out`. Die Aufrufe der ersten
+  Läufe sind daraus rekonstruiert, nicht erinnert.
 - `v1.13.0/p7-release-metadaten/abfrage.out` ist ein neuer Lauf (2026-11-24, 12:29 UTC) mit `run.sh` und `abfrage.py`;
   er fragt GitHub und `ghcr.io` ab statt der Befehle `gh` und `cosign` des ersten Laufs.
 - `v1.13.0/p5-typaenderung/in/dp.yaml`, `in/ds.yaml` und `in/dsw.yaml` unterscheiden sich von `in/d1.yaml` nur in

@@ -1,4 +1,4 @@
-# ADR-0033: Zeilenlänge der Spec-, ADR- und Betriebsdokumente als Gate und Gleichlauf seines Bild-Pins
+# ADR-0033: Zeilenlänge der Markdown-Dokumente als Gate mit dem Modul `linelength` von d-check
 
 **Status:** Proposed
 
@@ -10,8 +10,7 @@
 Gate-Zuordnung: [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates) und die Festlegungen der
 Harness-Werkzeuge ([`SPEC-023`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), das Doku-Gate)
 
-**Schärft:** [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
-[`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
+**Schärft:** [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -20,44 +19,41 @@ Harness-Werkzeuge ([`SPEC-023`](../../../spec/spezifikation.md#7-festlegungen-de
 ## Kontext
 
 Spezifikation, Lastenheft, Sicht, ADRs und Betriebsdoku sind auf höchstens 120 Zeichen je Zeile umbrochen und
-inhaltlich gegliedert. Über 120 Zeichen liegen nur noch Zeilen, die sich nicht sinnvoll teilen lassen: ein einzelner
-Inline-Code-Span (etwa eine Datenstruktur-Signatur) oder ein einzelner Link mit langem Anker, dazu Überschriften,
-Tabellenzeilen sowie Code- und Mermaid-Blöcke.
+inhaltlich gegliedert. Über 120 Zeichen liegen nur noch Zeilen, die sich nicht sinnvoll teilen lassen: Tabellenzeilen,
+Code- und Mermaid-Blöcke und Zeilen mit einem Wort über der Grenze, etwa einer langen URL.
 
 Kurze Zeilen machen einen Diff zeilengenau: Eine geänderte Aussage färbt eine Zeile, nicht einen Absatz von mehreren
 tausend Zeichen. Review und Verifikation lesen die Spec-Straten und ADRs über Diffs; ein Absatz in einer einzigen Zeile
 verbirgt die geänderte Stelle. Ohne Prüfung wächst die Länge mit jedem Lauf zurück, der Prosa ohne Umbruch schreibt.
 
 Annahme: Die Dokumente sind UTF-8 und GitHub-flavored Markdown. Ein weicher Zeilenumbruch innerhalb eines Absatzes
-ändert die Darstellung nicht. Ein Code-Span ließe sich technisch ebenfalls umbrechen (der Umbruch wird zum
-Leerzeichen), aber die Suche nach einer Signatur oder einem Anker fände ihn dann nicht mehr in einer Zeile; darum gilt
-er als unteilbar.
+ändert die Darstellung nicht.
+
+Das Repo hatte die Prüfung zunächst als eigenes Skript in einem Alpine-Bild (BusyBox-sh und -awk) geführt, weil das
+Bild von d-check keine Shell trägt und d-check die Zeilenlänge nicht prüfte. Das war als Überbrückung gedacht. d-check
+0.92.0 bringt das Modul `linelength` mit; d-check 0.93.0 nimmt auf Anfrage dieses Repos (d-check#20) auch eine
+eingerückte Tabellenzeile aus, wie sie eine Tabelle in einem Listenpunkt trägt.
 
 ## Entscheidung
 
-Wir wählen **ein eigenes Gate `make line-length-check` in `make gates`**: ein Prüfskript unter `tools/harness/`
-(POSIX-sh und awk), das im Container ohne Netz jede Zeile über 120 Zeichen in `spec/*.md`, `docs/plan/adr/*.md` und
-`docs/user/*.md` meldet, mit fünf festen Ausnahmen (Code-Blöcke, Überschriften, Tabellenzeilen,
-Link-Referenzdefinitionen, Zeilen mit genau einem Code-Span, Link oder einer URL). Prüfregel und Ausnahmen stehen in
-[`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), Exit-Codes, Grenzen des Skripts und
-Selbstprobe in [`harness/sensors/line-length-check.md`](../../../harness/sensors/line-length-check.md).
+Wir wählen **das Modul `linelength` von d-check als Teil des Doku-Gates `make docs-check`**: ein Eintrag `linelength`
+in `modules:` von `.d-check.yml`, kein eigenes Target. Das Gate läuft damit in `make gates`, im Bild von d-check, das
+`d-check.mk` per Digest festlegt, ohne Netz und mit dem Repo nur lesend eingehängt. Die Schwelle
+(`linelength.max-chars`, 120) steht in `.d-check.yml`. Prüfbereich, Zählweise und die drei Ausnahmen des Moduls
+(Code-Blöcke, Tabellenzeilen mit bis zu drei Leerzeichen vor dem `|`, ein Wort über der Grenze) legt
+[`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest, Grenzen und Ausgänge
+[`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md).
 
-Das Bild ist `curlimages/curl` mit dem Digest, den das Repo für den Transport des Trägers bereits pinnt (Alpine mit
-BusyBox-sh und -awk). Das Bild von d-check trägt keine Shell und scheidet aus; ein weiteres Basis-Image wäre ein
-zusätzlicher Pin ohne zusätzlichen Nutzen. Die Ausnahmen sind Regeln des Skripts, kein Marker im Text: Ein Marker wäre
-ein Ausweg, den jeder Lauf setzen kann, und hebt die Grenze für beliebige Prosa auf. Das Skript liest einige Randformen
-anders als CommonMark (eingerückter Code-Block, Tabulator nach einem Zitat- oder Listenmarker); diese Grenzen nennt
-[`harness/sensors/line-length-check.md`](../../../harness/sensors/line-length-check.md), und ausgebaut wird es nicht,
-solange es eine Überbrückung bis zu einer Prüfung der Zeilenlänge durch d-check ist.
+Geprüft wird die ganze Scan-Menge von d-check, nicht mehr nur `spec/`, `docs/plan/adr/` und `docs/user/`. Zwei
+Dateigruppen stehen in `exempt-paths`, weil niemand sie von Hand umbricht: `harness/mk/ai-harness-init.md` (das
+Werkzeug `ai-harness-init` schreibt sie bei jedem Lauf neu) und `.claude/**` (Rollen-Typen und Workflow-Commands, die
+der Bootstrap aus Vorlagen ablegt; ihre `description` steht im Frontmatter in einer Zeile). Für Dateien, die das Repo
+selbst schreibt, gibt es keine Ausnahme.
 
-**Gleichlauf der Pins (Teilentscheidung 2).** Damit Gate-Bild und Transport-Bild denselben Digest tragen, prüft das
-Gate `make pin-sync-check` in `make gates` mit dem Modul `pinsync` von d-check den Pin des Gate-Bilds
-(`tools/mk/line-length.mk`) gegen den des Transport-Bilds (`tools/harness/traeger-fetch.sh`); Quellen und Befunde
-stehen in [`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), Exit-Codes und
-Eingabefehler in [`harness/sensors/pin-sync-check.md`](../../../harness/sensors/pin-sync-check.md). Ein neuer Digest
-desselben Bildes `curlimages/curl`, den ein Lauf des Bootstraps in das Transport-Bild schreibt, ist kein Wechsel des
-Bildes im Sinn der Folgepflicht unten: Der Pin des Gates zieht in derselben Änderung nach, ohne Folge-ADR, wenn die
-Selbstprobe mit dem neuen Digest besteht. Ein anderes Bild oder eine andere Schwelle bleibt eine Folge-ADR.
+Damit entfallen das Skript, das eigene Bild, ein eigenes Target und die Kopplung des Bildes an das Transport-Bild des
+Bootstraps. Der Abgleich dieses Pins, das Gate `make pin-sync-check` mit dem Modul `pinsync` und die Kennung `SPEC-294`
+entfallen mit ihnen: Das Gate trägt keinen eigenen Pin mehr, und ein anderer Pin, der an zwei Stellen stünde, ist
+im Repo nicht bekannt.
 
 ## Verglichene Alternativen
 
@@ -66,67 +62,48 @@ Regeln dieser Sektion: mindestens drei Optionen mit Pro/Contra — „nichts tun
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Gate in `make gates` (gewählt)** | Rückfall wird vor dem Handoff rot, mit Datei, Zeile und Länge; netzlos, im gepinnten Bild; die Ausnahmen sind prüfbar festgelegt | Ein Skript mehr in `tools/harness/`; die Ausnahmen sind eine eigene Grammatik neben Markdown und müssen bei neuen Formen nachgezogen werden |
-| B — nur Konvention in `AGENTS.md` | Kein Werkzeug, keine Wartung | Halb durchgesetzt (Baseline-Regelwerk `modul-09-implementierung.md` §Hard Rules): ein Lauf unter Druck vergisst sie, und der Rückfall fällt erst im Review auf |
+| **A — Modul `linelength` von d-check in `modules:`, Teil von `make docs-check` (gewählt)** | Kein eigenes Skript, kein zweites Bild, kein eigenes Target, kein Pin-Abgleich; dasselbe Werkzeug und dasselbe Bild wie das Doku-Gate; eine Antwort auf die Frage, was Code-Block und Tabellenzeile ist; Rückfall wird vor dem Handoff rot, mit Datei, Zeile und Länge; netzlos | Kein Marker im Text; strenger als das frühere Skript: Überschriften, Link-Referenzdefinitionen und eine Zeile mit einem einzelnen Link oder Code-Span sind nicht ausgenommen; eine Tabelle ab vier Leerzeichen Einrückung (verschachtelte Liste) wird gemessen; die Ausnahmen sind die des Moduls und ändern sich mit seinen Releases |
+| B — eigenes Skript im Alpine-Bild (der frühere Stand) | Die fünf Ausnahmen genau so, wie das Repo sie wollte; keine Abhängigkeit von Release-Notes eines Werkzeugs | Eine eigene Grammatik neben Markdown, die an Randformen anders liest als CommonMark; ein Skript, ein Bild und ein Pin-Abgleich mehr; die Selbstprobe belegt nicht jede Form |
 | C — Formatierer oder Autowrap beim Commit | Kein Befund, die Länge wird hergestellt statt gemeldet | Schreibt Text ohne Review um; ein Markdown-Formatierer bräuchte ein weiteres Bild und ändert auch Listen, Tabellen und Hervorhebungen; ein Hook greift erst nach `make hooks-install` und ist mit `--no-verify` umgehbar |
 | D — Zeilenlänge im Lastenheft verlangen | Abnahmebindend | Die Zeilenlänge ist keine Zusage an den Auftraggeber, sondern eine Form des Repos; ändern ließe sie sich nur per Change Request |
 | E — nichts tun | Kein Aufwand | Die Länge wächst mit jedem Lauf zurück; der Umbruch und die Gliederung wären einmalige Arbeit ohne Bestand |
-
-Teilentscheidung 2: Wie bleibt der Pin des Gate-Bilds gleich dem des Transport-Bilds?
-
-| Option | Pro | Contra |
-|---|---|---|
-| **A — Prüfung mit d-check `pinsync` als eigenes Gate in `make gates` (gewählt)** | Beide Quellen bleiben, wie ihre Eigentümer sie schreiben; ein abweichender Digest ist vor dem Handoff rot, mit beiden Fundstellen; netzlos im bereits gepinnten Bild von d-check; ein Muster, das nicht genau eine Zeile trifft, besteht nie still | Ein weiteres Gate und ein Block in `.d-check.yml`; das Gate meldet nur, der Pin des Gates wird von Hand nachgezogen |
-| B — Eine Stelle: `tools/mk/line-length.mk` liest den Digest aus `tools/harness/traeger-fetch.sh` | Kein zweiter Wert, kein Abgleich | Das Makefile hinge am Text eines Skripts, das der Bootstrap neu schreibt; ändert sich dessen Form, fällt der Wert still leer oder falsch aus; die umgekehrte Richtung scheidet aus, weil das Repo das Skript des Bootstraps nicht ändert |
-| C — Abgleich nur im Review | Kein Werkzeug | Halb durchgesetzt: ein Lauf des Bootstraps hebt den Digest ohne Diff im Prüfbereich des Reviewers, und die beiden Pins laufen still auseinander |
-| D — Eigenes Bild mit eigenem Pin für das Gate, ohne Kopplung | Keine Kopplung an den Bootstrap | Ein zusätzlicher Pin ohne zusätzlichen Nutzen, mit eigener Pflege und eigener Prüfung im Lizenz- und Advisory-Gate |
 
 ## Konsequenzen
 
 - Positiv: Diffs der Spec-Straten, ADRs und Betriebsdoku bleiben zeilengenau; ein Lauf, der einen Absatz in eine Zeile
   schreibt, ist vor dem Handoff rot.
-- Positiv: Die Ausnahmen stehen an einer Stelle (Skript und
-  [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) statt als Marker verstreut.
-- Negativ: Eine neue Form, die sich nicht teilen lässt (etwa ein Code-Span mit Text danach), ist rot, bis die Zeile
-  anders gesetzt oder die Ausnahme per Folge-ADR erweitert ist.
+- Positiv: Das Gate hat keinen eigenen Pin und keine eigene Grammatik; ein Hub des Pins von d-check ändert es mit dem
+  Doku-Gate in einem Schritt.
+- Negativ: Eine neue Form, die sich nicht teilen lässt (eine Überschrift, eine Link-Referenzdefinition oder ein langer
+  Code-Span mit Text davor), ist rot, bis die Zeile anders gesetzt ist; ein Marker im Text nimmt sie nicht aus.
+- Negativ: Die Ausnahmen sind die des Moduls. Eine Änderung der Ausnahmen in einem Release von d-check ändert das Gate;
+  [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md) nennt die Grenzen, und ein Wechsel des Pins
+  prüft `make docs-check` vor und nach dem Wechsel.
 - Negativ: Das Gate misst die Länge, nicht die Gliederung; ob ein Absatz sinnvoll umbrochen ist, prüft der Reviewer.
-- Negativ: In den Randformen, die das Skript anders liest als CommonMark, kann eine lange Zeile ungemeldet bleiben
-  oder eine Zeile eines Zauns gemeldet werden; die Selbstprobe belegt nicht jede Form, die das Skript liest
-  ([`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
-- Negativ: Hebt ein Lauf des Bootstraps den Digest des Transport-Bilds, ist `make pin-sync-check` rot, bis der Pin des
-  Gates nachgezogen ist.
-- Folgepflicht: Zeile in `harness/README.md` §Sensors; ein Wechsel des Bildes oder der Schwelle ist eine Folge-ADR
-  (`AGENTS.md` §3.6), ein neuer Digest desselben Bildes nach Teilentscheidung 2 nicht. Eine eigene Hard Rule in
-  `AGENTS.md` bekommt die Regel nicht: Das Gate setzt sie durch, und die Festlegung steht in `SPEC-286`.
+- Folgepflicht: Die Zeile von `make docs-check` in `harness/README.md` §Sensors nennt die Zeilenlänge; eine Senkung der
+  Schwelle oder ein Eintrag für eigene Dateien in `exempt-paths` ist eine Folge-ADR (`AGENTS.md` §3.6). Eine eigene Hard
+  Rule in `AGENTS.md` bekommt die Regel nicht: Das Gate setzt sie durch, und die Festlegung steht in `SPEC-286`.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| `tools/harness/line-length-check.sh` mit BusyBox-awk | Keine Zeile über 120 Zeichen außerhalb der fünf Ausnahmen; Exit 1 mit `datei:zeile: länge` je Befund | `make line-length-check` |
-| d-check, Modul `pinsync` | Das Bild des Gates und das Transport-Bild tragen denselben Digest; ein abweichender Wert ist `pinsync-mismatch`, eine Quelle ohne Treffer des Musters `pinsync-no-match`, eine mit mehr als einer treffenden Zeile `pinsync-ambiguous`, jeweils Exit 1; ein Eingabefehler (Pin mit weniger als zwei Quellen, Muster ohne genau eine Fanggruppe, fehlende, nicht lesbare Quelle, Verzeichnis oder Symlink) endet mit Exit 2 ohne Befund ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`harness/sensors/pin-sync-check.md`](../../../harness/sensors/pin-sync-check.md)) | `make pin-sync-check` |
+| d-check, Modul `linelength` | Keine Zeile über 120 Zeichen in den Markdown-Dateien der Scan-Menge außerhalb der drei Ausnahmen und der Dateien in `exempt-paths`; Exit 1 mit `datei:zeile` und Länge je Befund; ein Eingabefehler der Konfiguration endet mit Exit 2 ([`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md)) | `make docs-check` |
 
 Gegenprobe in beiden Richtungen (Baseline-Regelwerk `modul-13-quality-gates.md` §Fitness Function aus einem ADR-Satz):
 
-- Bei jedem Lauf prüft eine Selbstprobe feste Beispielzeilen, darunter eine zu lange Prosazeile (Befund erwartet),
-  eine Zeile aus 120 Umlauten (Zählung in Zeichen, kein Befund) und je Ausnahme eine freie und eine gemeldete Zeile;
-  weicht das Ergebnis ab, endet der Lauf mit Exit 2. Sie belegt die Formen ihrer Liste, nicht jede Form, die das
-  Skript liest.
-- Eine Testdatei mit einer absichtlich zu langen Prosazeile, als Parameter übergeben, ergibt Exit 1 mit genau dieser
-  Zeile; Tabellenzeile, Mermaid-Block und Link-Zeile derselben Datei bleiben still. Der unveränderte Bestand ergibt
-  Exit 0.
+- Eine Datei mit einer absichtlich zu langen Prosazeile ergibt Exit 1 mit genau dieser Zeile; eine Tabellenzeile in
+  einem Listenpunkt mit drei Leerzeichen, ein Zaun-Block und eine Zeile mit einer langen URL derselben Datei bleiben
+  still. Der unveränderte Bestand ergibt Exit 0.
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn
 
-- eine Zeile des Prüfbereichs sich weder teilen noch einer der fünf Ausnahmen zuordnen lässt;
-- der Prüfbereich wächst, etwa um Slice-Pläne unter `docs/plan/planning/` oder um Review-Reports;
-- das Bild `curlimages/curl` mit dem gepinnten Digest nicht mehr bezogen werden kann oder ohne BusyBox-awk erscheint;
-- ein Lauf des Bootstraps ein anderes Bild als `curlimages/curl` in `tools/harness/traeger-fetch.sh` schreibt oder
-  die Selbstprobe mit einem neuen Digest desselben Bildes scheitert: dann die Kopplung lösen (Option D der zweiten
-  Teilentscheidung) oder ein anderes Bild wählen;
-- eine Version von d-check die Zeilenlänge selbst prüft: dann das Gate auf d-check umstellen und das Skript entfernen;
+- eine Zeile des Prüfbereichs sich weder teilen noch einer der drei Ausnahmen zuordnen lässt, etwa eine Tabelle in einer
+  verschachtelten Liste;
+- ein Release von d-check die Ausnahmen oder die Zählweise des Moduls ändert;
+- die Scan-Menge von d-check wächst, etwa um Slice-Pläne unter `docs/plan/planning/` oder um Review-Reports;
 - das Repo einen Markdown-Formatierer als Gate oder Werkzeug aufnimmt.
 
 ## Geschichte
