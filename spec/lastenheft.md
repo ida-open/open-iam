@@ -95,7 +95,12 @@ Qualitätsanforderungen sind vereinbart und stehen in der jeweiligen Anforderung
 
 ## 3. Funktionale Anforderungen
 
-### LH-FA-01 — Typisiertes Objektmodell im Code
+### 3.1 Framework
+
+Anforderungen, deren Gegenstand die Funktion des Frameworks ist (§1, Abgrenzung). Die Referenzanwendung kommt hier nur
+als Träger eines Nachweises vor.
+
+#### LH-FA-01 — Typisiertes Objektmodell im Code
 
 **Beschreibung:** Das Framework nimmt Objekttypen, Felder, Referenzen und Kardinalitäten als typisierte Deklarationen im
 Code entgegen (Kotlin; Java-Typen über Annotationen), aus dem Typmodul der Anwendung und aus den Typmodulen seiner
@@ -171,7 +176,7 @@ Frameworks (Audit, Lebenszyklus, Aufträge, Outbox).
 
 ---
 
-### LH-FA-02 — Objekt- und Relationsverwaltung
+#### LH-FA-02 — Objekt- und Relationsverwaltung
 
 **Beschreibung:** Objekte und Relationen können versionskontrolliert angelegt, geändert und gelöscht werden;
 Schreibkonflikte verhindern stille Datenverluste. Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen
@@ -219,7 +224,7 @@ Wiederanwendung der Löschung nach einem Restore).
 
 ---
 
-### LH-FA-03 — Berechnete Attribute und dauerhafte Neuberechnung
+#### LH-FA-03 — Berechnete Attribute und dauerhafte Neuberechnung
 
 **Beschreibung:** Deklarative Value Templates berechnen Attribute auf Basis versionierter Regeln; Änderungen an Objekten
 und Relationen stoßen dauerhafte, deduplizierbare Neuberechnungen an.
@@ -240,7 +245,7 @@ und Relationen stoßen dauerhafte, deduplizierbare Neuberechnungen an.
 
 ---
 
-### LH-FA-04 — Ereignisse und deklarative Prozesse
+#### LH-FA-04 — Ereignisse und deklarative Prozesse
 
 **Beschreibung:** Fachliche Ereignisse starten versionierte, persistente Prozesse mit nachvollziehbarem Status,
 Wiederanlauf und idempotenter Verarbeitung.
@@ -260,7 +265,7 @@ Wiederanlauf und idempotenter Verarbeitung.
 
 ---
 
-### LH-FA-05 — Provisionierung
+#### LH-FA-05 — Provisionierung
 
 **Beschreibung:** Zielsysteme werden über austauschbare Connectoren mit einem berechneten Sollzustand abgeglichen;
 Fehler und Wiederholungen sind kontrolliert.
@@ -372,7 +377,7 @@ Rechte im Zielsystem durch das System selbst.
 
 ---
 
-### LH-FA-06 — Governance, Autorisierung und Audit
+#### LH-FA-06 — Governance, Autorisierung und Audit
 
 **Beschreibung:** Alle Zugriffe (Lesen und Schreiben) auf Objekte und Attribute unterliegen einer standardmäßig
 verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
@@ -443,7 +448,7 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
 
 ---
 
-### LH-FA-07 — Schemaversionierung und Migration
+#### LH-FA-07 — Schemaversionierung und Migration
 
 **Beschreibung:** Der aus den registrierten Typen abgeleitete Schema-Snapshot ist unveränderlich versioniert; seine
 Versionskennung folgt aus seinem Inhalt, gleiche Typen ergeben dieselbe Version. Die Schema-App vergleicht den
@@ -489,7 +494,7 @@ Start gilt, regelt LH-FA-35 d).
 
 ---
 
-### LH-FA-08 — Integrationsschnittstellen und Vertragsversionierung
+#### LH-FA-08 — Integrationsschnittstellen und Vertragsversionierung
 
 **Beschreibung:** Versionierte APIs und asynchrone Ereignisse ermöglichen technische Adapter ohne Kopplung der Domain an
 konkrete Transporttechnologien.
@@ -508,7 +513,7 @@ konkrete Transporttechnologien.
 
 ---
 
-### LH-FA-09 — Wiederverwendbares, deploymentunabhängiges Business Logic Framework
+#### LH-FA-09 — Wiederverwendbares, deploymentunabhängiges Business Logic Framework
 
 **Beschreibung:** Ein eigenständig nutzbarer Kotlin/JVM-Framework-Kern stellt Objektmodell, Metadaten, deklarative
 Regeln, Abhängigkeitsanalyse und fachliche Entscheidungen über stabile In-Process-Ports bereit. IAM-spezifische Regeln
@@ -535,7 +540,7 @@ Code-Plugin-System.
 
 ---
 
-### LH-FA-10 — Vollwertiger Betrieb im modularen Monolithen
+#### LH-FA-10 — Vollwertiger Betrieb im modularen Monolithen
 
 **Beschreibung:** Das Framework ist als Embedded Runtime innerhalb eines einzelnen JVM-Prozesses produktiv nutzbar;
 Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App (LH-FA-35). Es
@@ -565,7 +570,7 @@ verwendet werden, ohne einen verteilten Message Broker vorauszusetzen.
 
 ---
 
-### LH-FA-11 — Fachliche Parität zwischen Embedded Runtime und Betriebsadapter
+#### LH-FA-11 — Fachliche Parität zwischen Embedded Runtime und Betriebsadapter
 
 **Beschreibung:** Dieselben Typmodule (mit demselben abgeleiteten Snapshot) und Regelpakete müssen ohne fachliche
 Anpassung in der Embedded Runtime und in jedem ausgelieferten Betriebsadapter verwendbar sein. Die Auswertung verwendet
@@ -601,7 +606,7 @@ Teil des Paritätsvergleichs.
 
 ---
 
-### LH-FA-12 — Zentrale Verwaltung und Nachvollziehbarkeit der Geschäftslogik
+#### LH-FA-12 — Zentrale Verwaltung und Nachvollziehbarkeit der Geschäftslogik
 
 **Beschreibung:** Sämtliche kundenspezifischen Geschäftsentscheidungen werden ausschließlich über einen logisch
 zentralen, versionierten deklarativen Regelkatalog definiert. Technische Adapter und Connectoren dürfen keine eigenen
@@ -628,7 +633,7 @@ Runtime kann freigegebene Snapshots lokal laden.
 
 ---
 
-### LH-FA-13 — Nachvollziehbares Threat Modeling
+#### LH-FA-13 — Nachvollziehbares Threat Modeling
 
 **Beschreibung:** Für Framework, IAM-/IGA-Anwendung, Embedded Runtime und Distributed Runtime werden schützenswerte
 Assets, Datenflüsse, Vertrauensgrenzen, Bedrohungen nach STRIDE, Risiken, Gegenmaßnahmen und Verifikationsnachweise
@@ -653,7 +658,7 @@ Schnittstellen lösen eine Neubewertung vor Freigabe aus.
 
 ---
 
-### LH-FA-14 — Integrität und Freigabe deklarativer Regelpakete
+#### LH-FA-14 — Integrität und Freigabe deklarativer Regelpakete
 
 **Beschreibung:** Regelpakete werden vor Aktivierung hinsichtlich Syntax, Typen, zulässigen Operatoren, Abhängigkeiten,
 Berechtigungen und Integrität geprüft. Erstellung, Prüfung und Freigabe privilegierter Regeländerungen werden getrennt
@@ -676,7 +681,7 @@ und autorisierter Herkunft.
 
 ---
 
-### LH-FA-15 — Durchsetzung von Sicherheitsgrenzen und Missbrauchsschutz
+#### LH-FA-15 — Durchsetzung von Sicherheitsgrenzen und Missbrauchsschutz
 
 **Beschreibung:** Kritische Objekt-, Rollen- und Provisionierungsoperationen erfordern durchgängig Authentisierung,
 kontextbezogene Autorisierung, überprüfbare Service-Identität (Distributed Runtime) und Least-Privilege-Rechte. Externe
@@ -721,7 +726,7 @@ keine Sandbox.
 
 ---
 
-### LH-FA-16 — Modulare Maven-Publikation und BOM
+#### LH-FA-16 — Modulare Maven-Publikation und BOM
 
 **Beschreibung:** Das generische Kotlin/JVM Business Logic Framework wird als versionierte Maven-Artefakte mit
 expliziten öffentlichen APIs und einem importierbaren BOM ausgeliefert. Die Embedded Runtime bleibt ohne Kubernetes,
@@ -750,7 +755,7 @@ aller Drittanbieter-Abhängigkeiten der Kundenanwendung.
 
 ---
 
-### LH-FA-17 — Kompatibilität und reproduzierbare Framework-Releases
+#### LH-FA-17 — Kompatibilität und reproduzierbare Framework-Releases
 
 **Beschreibung:** Öffentliche JVM-/Kotlin-APIs, Maven-POMs und BOM werden als gemeinsam getesteter Release-Train mit
 einheitlicher Framework-Version veröffentlicht. Kompatibilitätsprüfungen erkennen unerlaubte Binär-/API-Brüche; externe
@@ -780,7 +785,7 @@ werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionssp
 
 ---
 
-### LH-FA-18 — SBOM pro veröffentlichtem Framework-Artefakt und Release
+#### LH-FA-18 — SBOM pro veröffentlichtem Framework-Artefakt und Release
 
 **Beschreibung:** Jede tatsächlich veröffentlichte Framework-Bibliothek wird mit einer maschinenlesbaren, auf genau den
 Build bezogenen SBOM im Format gemäß LH-RB-06 ausgeliefert; zusätzlich entsteht eine aggregierte Release-SBOM. Die SBOM
@@ -806,7 +811,7 @@ nicht selbst Teil eines vom Projekt veröffentlichten Release-Artefakts sind.
 
 ---
 
-### LH-FA-19 — Software-Supply-Chain-Prüfung und nachvollziehbare Release-Herkunft
+#### LH-FA-19 — Software-Supply-Chain-Prüfung und nachvollziehbare Release-Herkunft
 
 **Beschreibung:** Der Release-Prozess prüft veröffentlichte Abhängigkeiten auf bekannte Schwachstellen und
 Lizenzkonflikte, archiviert Ergebnisse und genehmigte befristete Ausnahmen und verknüpft SBOM, Artefakt-Digest,
@@ -829,7 +834,7 @@ auf beliebiger Kundeninfrastruktur.
 
 ---
 
-### LH-FA-20 — Durchsetzbare Architektur- und SOLID-Regeln
+#### LH-FA-20 — Durchsetzbare Architektur- und SOLID-Regeln
 
 **Beschreibung:** Das generische Kotlin/JVM-Framework setzt SOLID über dokumentierte Verantwortlichkeiten, explizite
 Ports, kontrollierte Modulabhängigkeiten, gemeinsame Adapterverträge und verbindliche Architektur-Reviews durch. Die
@@ -852,7 +857,7 @@ zentrale deklarative Geschäftslogik darf nicht in Adaptern, Controllern oder Co
 
 ---
 
-### LH-FA-21 — Port-Contracts und API-Kompatibilität
+#### LH-FA-21 — Port-Contracts und API-Kompatibilität
 
 **Beschreibung:** Jeder austauschbare Driven Adapter erfüllt einen versionierten Port-Vertrag mit Vorbedingungen,
 Nachbedingungen, Fehlern, Transaktions- und Idempotenzsemantik. Öffentliche Maven-APIs werden auf Binärkompatibilität
@@ -875,60 +880,7 @@ geprüft; inkompatible Änderungen benötigen eine explizite Versionsentscheidun
 
 ---
 
-### LH-FA-22 — End-to-End-Tests für Embedded Runtime und Betriebsadapter
-
-**Beschreibung:** Vollständige generische Framework-Abläufe werden vom öffentlichen Driving Port bis zum autoritativen
-Objektzustand, Audit, Outbox, Prozess und simulierten externen Zielsystem mit **denselben fachlichen
-Szenariodefinitionen** für die Embedded Runtime und jedes ausgelieferte Betriebsadapter-Artefakt geprüft. Embedded muss
-ohne Kubernetes, Kafka oder Temporal testbar sein; ein Betriebsadapter erhält zusätzliche
-Infrastruktur-/Netzwerkprüfungen und ist nur Gegenstand der Prüfung, wenn das Release ein Betriebsadapter-Artefakt
-ausliefert; sonst entfallen diese Läufe und werden als „nicht ausgeliefert“ ausgewiesen (LH-FA-11).
-
-**Akzeptanzkriterien:**
-
-- **Happy Path:** Gegeben: Ein generisches Objekt wird erstellt und regelgesteuert geändert, nach derselben fachlichen
-  Szenariodefinition. Wenn: das Szenario auf der Embedded Runtime und jedem ausgelieferten Betriebsadapter ausgeführt
-  wird. Dann: liefern alle denselben normalisierten Objektzustand, dieselben fachlichen Entscheidungen und dieselben
-  externen Wirkungen.
-- **Boundary:** Gegeben: Ein asynchroner Prozess. Wenn: die Prüfung auf sein Ergebnis wartet. Dann: wartet sie
-  zustandsbasiert bis zu einem dokumentierten, versionierten Deadline-Budget und vergleicht keine instabilen technischen
-  Zeitstempel oder internen Event-Reihenfolgen.
-- **Negative:** Gegeben: Eine Runtime erzeugt einen abweichenden fachlichen Effekt oder eine fehlende
-  Audit-/Outbox-Wirkung, oder ein Test wird ohne Laufnachweis als bestanden markiert. Wenn: die E2E-Suite läuft. Dann:
-  blockiert das Gate.
-
-**Out-of-Scope:** UI-Tests und konkrete Joiner-Mover-Leaver-Fachprozesse der IAM-/IGA-Anwendung.
-
----
-
-### LH-FA-23 — Wiederanlauf-, Sicherheits-, Release- und Mandantentrennungs-E2E
-
-**Beschreibung:** Verbindliche E2E-Fälle decken Regelpaket-Freigabe, Snapshot-Pinning, Fehler/Wiederanlauf, Idempotenz,
-konkurrierende Änderungen, unberechtigte Zugriffe, Audit und Secret-Redaction ab. Release-Gates unterscheiden schnelle
-Embedded-Smokes, vollständige Suiten für die Embedded Runtime und jedes ausgelieferte Betriebsadapter-Artefakt sowie
-zusätzliche Infrastrukturtests der Betriebsadapter; ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen
-Betriebsadapter und werden als „nicht ausgeliefert“ ausgewiesen (LH-FA-11). Ein Pflichtfall prüft die Mandantentrennung
-des Grundmodells der Single-Tenant-Installation: Zugriffe über Installationsgrenzen hinweg werden verweigert.
-
-**Akzeptanzkriterien:**
-
-- **Happy Path:** Gegeben: Ein Provisionierungsauftrag wird nach simuliertem Crash wiederholt. Wenn: der Wiederanlauf
-  abgeschlossen ist. Dann: ist genau eine fachliche Wirkung entstanden; Zustand, Audit und Outbox bleiben konsistent.
-- **Boundary (Mandantentrennung):** Gegeben: Zwei getrennte Installationen A und B mit eigener Persistenz und ein
-  Principal, der nur in A berechtigt ist. Wenn: er auf ein Objekt von B zugreift. Dann: wird der Zugriff verweigert,
-  ohne Datenleck, Mutation oder Ereignis in B.
-- **Negative:** Gegeben: Ein unberechtigter Request oder ein manipuliertes Regelpaket. Wenn: er bzw. es in der E2E-Suite
-  verarbeitet wird. Dann: entsteht weder eine Mutation noch ein Outbox-Auftrag noch ein externer Effekt; entsteht eine
-  solche Wirkung, schlägt der E2E-Test fehl.
-- **Negative (Release-Freigabe):** Gegeben: Der Fall zur Mandantentrennung ist nicht ausgeführt, fehlgeschlagen oder
-  ohne Laufnachweis. Wenn: eine Release-Freigabe angefordert wird. Dann: wird sie verweigert; ein nicht ausgeführter
-  Pflichtfall wird weder als bestanden gewertet noch stillschweigend übersprungen.
-
-**Out-of-Scope:** Ersatz von Unit-, Port-Contract-, Security-Negativ- oder Performance-Tests.
-
----
-
-### LH-FA-24 — Providerneutrale Authentisierung
+#### LH-FA-24 — Providerneutrale Authentisierung
 
 **Beschreibung:** Aufrufer werden über OIDC-Access-Tokens authentisiert, ohne die Anwendungsfälle an einen bestimmten
 Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen Sicherheitskontext.
@@ -948,7 +900,7 @@ Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen
 
 ---
 
-### LH-FA-25 — Keycloak als optionales Provisionierungsziel
+#### LH-FA-25 — Keycloak als optionales Provisionierungsziel
 
 **Beschreibung:** Keycloak ist ein optionales Provisionierungsziel: Ein Connector setzt kataloggesteuerte Änderungen an
 Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzustand (Randbedingung: LH-RB-07).
@@ -1031,7 +983,7 @@ mit Keycloak; generische Keycloak-Verwaltung im BLF-Kern; die Beendigung bereits
 
 ---
 
-### LH-FA-26 — IAM-/IGA-Funktionen als einbettbare Libraries
+#### LH-FA-26 — IAM-/IGA-Funktionen als einbettbare Libraries
 
 **Beschreibung:** Die IAM-/IGA-Module sind je nach Bedarf über veröffentlichte Maven-Artefakte direkt in
 Kotlin-/Java-Anwendungen einbindbar und über typisierte In-Process-APIs ohne separaten IAM-Server nutzbar.
@@ -1052,7 +1004,7 @@ Kotlin-/Java-Anwendungen einbindbar und über typisierte In-Process-APIs ohne se
 
 ---
 
-### LH-FA-27 — Öffentliche IAM-Library-API und optionale Betriebsadapter
+#### LH-FA-27 — Öffentliche IAM-Library-API und optionale Betriebsadapter
 
 **Beschreibung:** Die IAM-Library stellt eine öffentliche, versionierte API bereit, die embedded und über optionale
 Betriebsadapter (siehe Glossar) nutzbar ist; Java-Consumer verwenden sie ohne Kotlin-spezifische Annahmen. Ohne
@@ -1074,7 +1026,7 @@ ausgewiesen (LH-FA-11).
 
 ---
 
-### LH-FA-28 — SCIM 2.0 als optionales Provisionierungsziel
+#### LH-FA-28 — SCIM 2.0 als optionales Provisionierungsziel
 
 **Beschreibung:** Ein SCIM-2.0-Dienst (Service Provider) ist ein optionales Provisionierungsziel: Ein Connector setzt
 kataloggesteuerte Änderungen an Benutzern und Gruppen als SCIM-Client um und verifiziert den Zielzustand (Randbedingung:
@@ -1114,7 +1066,7 @@ generische Verwaltung von SCIM-Zielsystemen im BLF-Kern.
 
 ---
 
-### LH-FA-29 — LDAP als optionales Provisionierungsziel
+#### LH-FA-29 — LDAP als optionales Provisionierungsziel
 
 **Beschreibung:** Ein LDAP-v3-Verzeichnisdienst ist ein optionales Provisionierungsziel: Ein Connector setzt
 kataloggesteuerte Änderungen an Benutzern und Gruppen als LDAP-Client um und verifiziert den Zielzustand (Randbedingung:
@@ -1162,7 +1114,7 @@ dem Verzeichnis; generische Verzeichnisverwaltung im BLF-Kern.
 
 ---
 
-### LH-FA-30 — Cloud- und Infrastruktur-Ziele als optionale Provisionierungsziele
+#### LH-FA-30 — Cloud- und Infrastruktur-Ziele als optionale Provisionierungsziele
 
 **Beschreibung:** Die folgenden Cloud- und Infrastrukturdienste sind optionale Provisionierungsziele.
 
@@ -1234,7 +1186,7 @@ Geltungsbereiche hinaus; eine globale ACID-Transaktion mit dem Ziel; generische 
 
 ---
 
-### LH-FA-31 — JDBC-/Datenbank-Connector als optionales Provisionierungsziel
+#### LH-FA-31 — JDBC-/Datenbank-Connector als optionales Provisionierungsziel
 
 **Beschreibung:** Eine relationale Datenbank eines beliebigen Fachsystems (nicht nur der Anwendung, die das Framework
 einbettet) ist ein optionales Provisionierungsziel: Ein Connector setzt kataloggesteuerte Änderungen an Benutzern und
@@ -1294,7 +1246,7 @@ Synchronisation von Passwörtern der Zielbenutzer; Zugriff auf Daten außerhalb 
 
 ---
 
-### LH-FA-32 — Lebenszyklus der Identität
+#### LH-FA-32 — Lebenszyklus der Identität
 
 **Beschreibung:** Jede Identität des Systems hat einen Zustand: `ACTIVE`, `DISABLED` oder `DELETED`; eine neu angelegte
 Identität ist `ACTIVE`. Der Zustand `DISABLED` trägt als Pflichtangabe den Grund der Deaktivierung (`lifecycleReason`),
@@ -1419,7 +1371,7 @@ Sitzungen (LH-FA-25); die Benachrichtigung von Personen.
 
 ---
 
-### LH-FA-33 — Pseudonymisierung konfigurierbarer Attribute
+#### LH-FA-33 — Pseudonymisierung konfigurierbarer Attribute
 
 **Beschreibung:** Die Deklaration eines Attributs am Typ (LH-FA-01) legt fest, ob sein Wert pseudonymisiert wird; welche
 Attribute pseudonymisiert werden, entscheidet diese Deklaration im Code, nicht eine Eingabe zur Laufzeit.
@@ -1592,7 +1544,7 @@ eines vernichteten Schlüssels.
 
 ---
 
-### LH-FA-34 — Persistenzschema aus den Typen
+#### LH-FA-34 — Persistenzschema aus den Typen
 
 **Beschreibung:** Das physische Schema des mitgelieferten Persistenzadapters für relationale Datenbanken wird aus den
 registrierten Typen abgeleitet (Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld) und über ein
@@ -1658,7 +1610,7 @@ Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch ein ne
 
 ---
 
-### LH-FA-35 — Schema ohne Neustart der Anwendung veröffentlichen
+#### LH-FA-35 — Schema ohne Neustart der Anwendung veröffentlichen
 
 **Beschreibung:** Ein neues Release der Typen (LH-FA-01) und des Persistenzschemas (LH-FA-34) wird im Betrieb ohne
 Neustart der laufenden Anwendung veröffentlicht.
@@ -1734,16 +1686,79 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 
 ---
 
+### 3.2 Nachweis durch die Referenzanwendung und die Testaufbauten
+
+Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
+sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt beim Framework.
+
+#### LH-FA-22 — End-to-End-Tests für Embedded Runtime und Betriebsadapter
+
+**Beschreibung:** Vollständige generische Framework-Abläufe werden vom öffentlichen Driving Port bis zum autoritativen
+Objektzustand, Audit, Outbox, Prozess und simulierten externen Zielsystem mit **denselben fachlichen
+Szenariodefinitionen** für die Embedded Runtime und jedes ausgelieferte Betriebsadapter-Artefakt geprüft. Embedded muss
+ohne Kubernetes, Kafka oder Temporal testbar sein; ein Betriebsadapter erhält zusätzliche
+Infrastruktur-/Netzwerkprüfungen und ist nur Gegenstand der Prüfung, wenn das Release ein Betriebsadapter-Artefakt
+ausliefert; sonst entfallen diese Läufe und werden als „nicht ausgeliefert“ ausgewiesen (LH-FA-11).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Ein generisches Objekt wird erstellt und regelgesteuert geändert, nach derselben fachlichen
+  Szenariodefinition. Wenn: das Szenario auf der Embedded Runtime und jedem ausgelieferten Betriebsadapter ausgeführt
+  wird. Dann: liefern alle denselben normalisierten Objektzustand, dieselben fachlichen Entscheidungen und dieselben
+  externen Wirkungen.
+- **Boundary:** Gegeben: Ein asynchroner Prozess. Wenn: die Prüfung auf sein Ergebnis wartet. Dann: wartet sie
+  zustandsbasiert bis zu einem dokumentierten, versionierten Deadline-Budget und vergleicht keine instabilen technischen
+  Zeitstempel oder internen Event-Reihenfolgen.
+- **Negative:** Gegeben: Eine Runtime erzeugt einen abweichenden fachlichen Effekt oder eine fehlende
+  Audit-/Outbox-Wirkung, oder ein Test wird ohne Laufnachweis als bestanden markiert. Wenn: die E2E-Suite läuft. Dann:
+  blockiert das Gate.
+
+**Out-of-Scope:** UI-Tests und konkrete Joiner-Mover-Leaver-Fachprozesse der IAM-/IGA-Anwendung.
+
+---
+
+#### LH-FA-23 — Wiederanlauf-, Sicherheits-, Release- und Mandantentrennungs-E2E
+
+**Beschreibung:** Verbindliche E2E-Fälle decken Regelpaket-Freigabe, Snapshot-Pinning, Fehler/Wiederanlauf, Idempotenz,
+konkurrierende Änderungen, unberechtigte Zugriffe, Audit und Secret-Redaction ab. Release-Gates unterscheiden schnelle
+Embedded-Smokes, vollständige Suiten für die Embedded Runtime und jedes ausgelieferte Betriebsadapter-Artefakt sowie
+zusätzliche Infrastrukturtests der Betriebsadapter; ohne Betriebsadapter-Artefakt entfallen die Läufe gegen einen
+Betriebsadapter und werden als „nicht ausgeliefert“ ausgewiesen (LH-FA-11). Ein Pflichtfall prüft die Mandantentrennung
+des Grundmodells der Single-Tenant-Installation: Zugriffe über Installationsgrenzen hinweg werden verweigert.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Ein Provisionierungsauftrag wird nach simuliertem Crash wiederholt. Wenn: der Wiederanlauf
+  abgeschlossen ist. Dann: ist genau eine fachliche Wirkung entstanden; Zustand, Audit und Outbox bleiben konsistent.
+- **Boundary (Mandantentrennung):** Gegeben: Zwei getrennte Installationen A und B mit eigener Persistenz und ein
+  Principal, der nur in A berechtigt ist. Wenn: er auf ein Objekt von B zugreift. Dann: wird der Zugriff verweigert,
+  ohne Datenleck, Mutation oder Ereignis in B.
+- **Negative:** Gegeben: Ein unberechtigter Request oder ein manipuliertes Regelpaket. Wenn: er bzw. es in der E2E-Suite
+  verarbeitet wird. Dann: entsteht weder eine Mutation noch ein Outbox-Auftrag noch ein externer Effekt; entsteht eine
+  solche Wirkung, schlägt der E2E-Test fehl.
+- **Negative (Release-Freigabe):** Gegeben: Der Fall zur Mandantentrennung ist nicht ausgeführt, fehlgeschlagen oder
+  ohne Laufnachweis. Wenn: eine Release-Freigabe angefordert wird. Dann: wird sie verweigert; ein nicht ausgeführter
+  Pflichtfall wird weder als bestanden gewertet noch stillschweigend übersprungen.
+
+**Out-of-Scope:** Ersatz von Unit-, Port-Contract-, Security-Negativ- oder Performance-Tests.
+
+---
+
 ## 4. Nichtfunktionale Anforderungen und Randbedingungen
 
-### LH-QA-01 — Sicherheit: ausschließlich deklarative Kundenlogik
+### 4.1 Framework: Qualitätsanforderungen
+
+Anforderungen, deren Gegenstand die Funktion des Frameworks ist (§1, Abgrenzung). Die Referenzanwendung kommt hier nur
+als Träger eines Nachweises vor.
+
+#### LH-QA-01 — Sicherheit: ausschließlich deklarative Kundenlogik
 
 - **Anforderung:** Keine vom Kunden eingereichten Skripte, SQL-Fragmente, Binärplugins, dynamische Klassen oder nicht
   freigegebenen Funktionsaufrufe werden ausgeführt; jeder Ausdruck hat Positivliste, Typprüfung und Ressourcenbudget.
 - **Messmethode:** Automatisierte Positiv-/Negativtests mit erlaubten Funktionen sowie Shell-/SQL-/Reflection-Payloads;
   Publish muss unzulässige Konstrukte zurückweisen, ohne sie auszuführen.
 
-### LH-QA-02 — Zuverlässigkeit und Wiederanlauf
+#### LH-QA-02 — Zuverlässigkeit und Wiederanlauf
 
 - **Anforderung:** Nach bestätigter Objektmutation dürfen Objektzustand, Outbox-Ereignis und fachlicher Audit-Nachweis
   nicht auseinanderfallen; Queue-Aufträge müssen nach Neustart erneut zustellbar sein; Outbox-Ereignisse werden
@@ -1751,7 +1766,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Integrationstest mit erzwungenem Prozessabbruch vor/nach Commit und erneutem Worker-Start;
   Datenbankzustand, Outbox und Queue gegen erwartete Zustände vergleichen.
 
-### LH-QA-03 — Observability und Datenschutz
+#### LH-QA-03 — Observability und Datenschutz
 
 - **Anforderung:** Das Framework exportiert in der Referenzanwendung und in jedem ausgelieferten
   Betriebsadapter-Artefakt Traces, Metriken und Logs über die in LH-RB-03 vorgegebene Telemetrie-Schnittstelle;
@@ -1759,7 +1774,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** End-to-End-Test mit Test-Empfänger der Telemetrie; Korrelation über HTTP, Events und Worker
   nachweisen; Payload-Scanner mit synthetischen Secrets muss null Treffer ergeben.
 
-### LH-QA-04 — Architekturkonformität: Schichtung und Abhängigkeitsrichtung
+#### LH-QA-04 — Architekturkonformität: Schichtung und Abhängigkeitsrichtung
 
 - **Anforderung:** Domain-Module sind unabhängig von Frameworks, Adaptern, Datenbank-Clients, Messaging-Clients und
   Telemetrie-Clients; Driving Adapters rufen Inbound Ports auf, Driven Adapters implementieren Outbound Ports. Die
@@ -1767,7 +1782,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Abhängigkeitsprüfung des Build-Systems und automatisierte Import-/Architekturtests; bewusst
   eingeführte verbotene Abhängigkeit muss den Check fehlschlagen lassen.
 
-### LH-QA-05 — API-Performance
+#### LH-QA-05 — API-Performance
 
 - **Anforderung:** Im Lastprofil der Messmethode liegt das 95. Perzentil der Antwortzeit bei
   Einzelobjekt-Leseoperationen (Abruf eines Objekts über seine Identität) unter 200 ms und bei Einzelobjekt-Mutationen
@@ -1786,7 +1801,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   (LH-QA-13) sind im Lastpfad aktiv. Anfragen, die mit einem Fehler enden (auch ein Versionskonflikt), zählen mit ihrer
   Dauer in das Perzentil; Ergebnisprotokoll mit Perzentilen je Operationsart und der Fehlerrate.
 
-### LH-QA-06 — Skalierbarkeit und Queue-Verarbeitung
+#### LH-QA-06 — Skalierbarkeit und Queue-Verarbeitung
 
 - **Anforderung:** Bei 10.000 unabhängigen Recalculation-Jobs erreicht der Durchsatz mit zwei Workern mindestens das
   1,6-Fache des Durchsatzes mit einem Worker (80 % Effizienz), ohne Ergebnisabweichungen oder doppelte wirksame
@@ -1802,14 +1817,14 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Provisionierungsauftrag erzeugt; das Ergebnisprotokoll nennt Zahl der Aufträge und Perzentil, und Aufträge, deren
   erster Aufruf scheitert, zählen mit ihrer Dauer bis zu diesem Aufruf mit.
 
-### LH-QA-07 — Berechtigungsisolation
+#### LH-QA-07 — Berechtigungsisolation
 
 - **Anforderung:** Ein nicht autorisierter Akteur darf keine fremden oder geschützten Objekte/Attribute über API,
   Eventpayloads oder Fehlermeldungen auslesen; Deny-by-default gilt für alle Zugriffe (Lesen und Schreiben).
 - **Messmethode:** Rollenmatrix-basierte Negativtests für Lesen, Schreiben, Listen, Referenzen und Fehlermeldungen;
   Zugriffe eines Principals einer Installation auf eine andere Installation (Single-Tenant-Installation, LH-FA-23).
 
-### LH-QA-08 — Betrieb und Wiederherstellbarkeit
+#### LH-QA-08 — Betrieb und Wiederherstellbarkeit
 
 - **Anforderung:** Persistente Daten sind durch dokumentierte Backup-/Restore-Verfahren wiederherstellbar; ein Restore
   muss Konsistenz von Objekten, Schemaversionen, Outbox, Audit und Jobs erhalten, und zwar so, dass die Prüfung nach
@@ -1836,7 +1851,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Betriebsadapters erfolgreich ist); abnahmefähig ist sie durch einen Probebetrieb über mindestens einen Kalendermonat
   mit Messprotokoll, danach wird sie im Betrieb ausgewiesen.
 
-### LH-QA-09 — Embedded-Betrieb ohne verteilte Infrastruktur
+#### LH-QA-09 — Embedded-Betrieb ohne verteilte Infrastruktur
 
 - **Anforderung:** Alle Kernfunktionen des Frameworks sind innerhalb eines einzelnen JVM-Prozesses aufrufbar;
   Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App (LH-FA-35).
@@ -1845,7 +1860,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Lauf der Schema-App für die Typen der Referenzanwendung; Ausführung der funktionalen Konformitätssuite einschließlich
   Neustart- und Wiederanlaufszenario.
 
-### LH-QA-10 — Betriebsmodellübergreifende Konformität
+#### LH-QA-10 — Betriebsmodellübergreifende Konformität
 
 - **Anforderung:** Für identische, versionierte Regelpakete, Anfangszustände und fachliche Eingaben liefern die Embedded
   Runtime und jedes ausgelieferte Betriebsadapter-Artefakt nach Abschluss aller ausstehenden Aufträge identische
@@ -1854,7 +1869,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Parametrisierte gemeinsame Testfälle mit Ergebnis-Diff für Objektzustand, Regelentscheidung,
   Fehlercode und Abhängigkeitseffekte; absichtliche Abweichung muss den Quality Gate fehlschlagen lassen.
 
-### LH-QA-11 — Zentralität und Regeltransparenz
+#### LH-QA-11 — Zentralität und Regeltransparenz
 
 - **Anforderung:** Jede kundenspezifische fachliche Entscheidung ist auf eine veröffentlichte Regeldefinition und
   Version zurückführbar. Regeländerungen lassen sich vor Aktivierung validieren und simulieren; technische Connectoren
@@ -1862,7 +1877,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Automatisierte Prüfungen für Snapshot-Pinning, Entscheidungsprotokolle, Simulation ohne Seiteneffekt,
   Abhängigkeitsanalyse und verbotene Geschäftslogik in Adaptern.
 
-### LH-QA-12 — Threat-Model-Abdeckung und Security-Gates
+#### LH-QA-12 — Threat-Model-Abdeckung und Security-Gates
 
 - **Anforderung:** Jede produktive Trust Boundary und jeder privilegierte Datenfluss muss einem versionierten Threat
   Model zugeordnet sein; jede als hoch/kritisch eingestufte Bedrohung benötigt eine geprüfte Gegenmaßnahme oder eine
@@ -1871,7 +1886,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Review der DFDs, Bedrohungs-IDs und Traceability-Matrix; CI prüft fehlende Pflichtfelder/Referenzen.
   Fachliches Security-Review bleibt erforderlich.
 
-### LH-QA-13 — Regelpaket-Integrität, Privilegientrennung und Audit-Integrität
+#### LH-QA-13 — Regelpaket-Integrität, Privilegientrennung und Audit-Integrität
 
 - **Anforderung:** Veröffentlichte Pakete sind unveränderlich und gegen Manipulation verifizierbar.
   - a) Privilegierte Regeländerungen erfordern getrennte Rollen für Erstellung und Freigabe; die Engine akzeptiert keine
@@ -1902,7 +1917,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Restore mit einer Absicherung im Verlustfenster (ausgewiesene Lücke ohne Manipulationsbefund, eine Veränderung
   außerhalb der Lücke wird gemeldet).
 
-### LH-QA-14 — Ressourcengrenzen und sichere Fehler
+#### LH-QA-14 — Ressourcengrenzen und sichere Fehler
 
 - **Anforderung:** Die Rule Engine setzt konfigurierbare, testbare Limits für Auswertungsschritte, Laufzeit, Rekursion
   und Datenvolumen (Eingabe, Zwischen- und Ausgabewerte) gegen dokumentierte, versionierte Grenzwerte durch. Bei
@@ -1914,7 +1929,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Paritätsvergleichs; die Paritätsläufe verwenden nur die deterministischen Grenzen (Schritte, Rekursionstiefe,
   Datenvolumen), die Laufzeitgrenze wird je Runtime einzeln geprüft.
 
-### LH-QA-15 — Modulgrenzen und Dependency-Hygiene
+#### LH-QA-15 — Modulgrenzen und Dependency-Hygiene
 
 - **Anforderung:** Öffentliche BLF-Artefakte haben dokumentierte API- und Abhängigkeitsgrenzen; es gibt keine
   Modulzyklen. Der generische Kern hängt nicht von IAM, Spring, Kafka, Kubernetes oder technischen Adaptern ab.
@@ -1922,7 +1937,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Abhängigkeitsgraph des Builds, Architekturregel-Tests, Fail-Fixtures mit verbotener Abhängigkeit und
   Conformance-Tests für die Embedded Runtime und jedes ausgelieferte Betriebsadapter-Artefakt.
 
-### LH-QA-16 — Veröffentlichungsqualität und Kompatibilität
+#### LH-QA-16 — Veröffentlichungsqualität und Kompatibilität
 
 - **Anforderung:** Ein Release enthält ein gültiges Maven BOM mit ausschließlich publizierten BLF-Artefakten,
   vollständige Maven-Metadaten, unveränderliche Versionen und dokumentierte API-Kompatibilitätsentscheidungen.
@@ -1931,7 +1946,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   einschließlich Signatur (LH-FA-19) und Lizenzangabe (LH-RB-15); Release-Gate blockiert bei Fehlern. Nach der
   Veröffentlichung: dieselben Consumer-Smoke-Tests über die Repository-Adresse der Release-Dokumentation (LH-RB-13).
 
-### LH-QA-17 — SBOM-Vollständigkeit und Rückverfolgbarkeit
+#### LH-QA-17 — SBOM-Vollständigkeit und Rückverfolgbarkeit
 
 - **Anforderung:** 100 % der tatsächlich publizierten Framework-Artefakte besitzen einen nachprüfbaren
   SBOM-/Metadaten-Nachweis nach Artefakttyp; jedes veröffentlichte JAR besitzt eine SBOM im Format gemäß LH-RB-06.
@@ -1939,7 +1954,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Schema-/Referenzvalidierung, Vergleich gegen Publikationsmanifest und Artefakt-Digests, negativer
   Tampering-Test.
 
-### LH-QA-18 — Supply-Chain-Gates und Ausnahmedisziplin
+#### LH-QA-18 — Supply-Chain-Gates und Ausnahmedisziplin
 
 - **Anforderung:** Keine Release-Freigabe bei nicht bewerteten Policy-Verstößen, ungültiger Signatur/Provenance oder
   unzulässiger Lizenz.
@@ -1961,7 +1976,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   veröffentlichten Advisory zu einem bereits veröffentlichten Release geprüft, das binnen eines Tages einen Befund mit
   der Frist von 7 Tagen erzeugt.
 
-### LH-QA-19 — Architekturkonformität: prüfbare Ausnahmen und Durchsetzung
+#### LH-QA-19 — Architekturkonformität: prüfbare Ausnahmen und Durchsetzung
 
 - **Anforderung:** Verbotene Modul-/Paketabhängigkeiten und Zyklen im Sinne von LH-QA-04 blockieren Pull Requests;
   technische Ausnahmen besitzen Regel-ID, Owner, Begründung, Scope und Ablaufdatum. SOLID-Heuristiken sind keine
@@ -1969,7 +1984,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Abhängigkeitsgraph des Builds, statische Architektur- und Code-Analyse, Review-Checkliste und
   Negativfixtures; abgelaufene Ausnahmen führen zum Gate-Fehler.
 
-### LH-QA-20 — Adapter-Vertragskonformität und ABI-Stabilität
+#### LH-QA-20 — Adapter-Vertragskonformität und ABI-Stabilität
 
 - **Anforderung:** Jeder veröffentlichte Adapter erfüllt seine Port-Contracts; öffentliche Maven-APIs werden gegen die
   letzte freigegebene Version verglichen. Die Embedded Runtime und jedes ausgelieferte Betriebsadapter-Artefakt
@@ -1977,7 +1992,55 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
 - **Messmethode:** Gemeinsame Contract-Tests, Conformance-Fixtures, Kotlin-/JVM-ABI-Diff und isolierte
   Maven-/Gradle-Consumer-Smoke-Tests.
 
-### LH-QA-21 — Reproduzierbare End-to-End-Abnahme
+#### LH-QA-23 — Sicherheit: Sicherheitsgrenzen und Secret-Redaktion
+
+- **Anforderung:** Bei fehlender oder ungültiger Authentisierung bzw. Autorisierung erfolgt keine fachliche Mutation;
+  Tokenvalidierung, Least Privilege und die Isolation externer Identitätsbereiche halten den Negativtests stand;
+  Telemetrie, Audit und Fehlermeldungen enthalten keine Secrets (Secret-Redaktion).
+- **Messmethode:** Negativtests für Tokenvalidierung, Least Privilege, Isolation externer Identitätsbereiche und
+  Secret-Redaktion; in jedem Negativfall wird geprüft, dass keine fachliche Mutation stattgefunden hat.
+
+#### LH-QA-25 — Wartbarkeit: Library-First, minimale Laufzeitkopplung
+
+- **Anforderung:** Für die in LH-FA-26 genannten Module (IAM-API, Identity und Access, Embedded Runtime) ist im
+  aufgelösten Abhängigkeitsbaum weder ein separater IAM-Server noch Spring, Kafka, Kubernetes oder Keycloak eine
+  Pflichtabhängigkeit; ihre Anwendungsfälle laufen in einer externen Kotlin- und einer externen Java-Consumer-Anwendung
+  ohne separaten IAM-Server.
+- **Messmethode:** Externe Kotlin- und Java-Consumer-Smoke-Tests ohne separaten IAM-Server; Abhängigkeitsbaum-Prüfung
+  des veröffentlichten Artefakts gegen die genannten Pflichtabhängigkeiten; Gegenprobe: eine bewusst eingeführte
+  Pflichtabhängigkeit lässt die Prüfung fehlschlagen.
+
+#### LH-QA-26 — Wartbarkeit: IAM-Publikations- und Kompatibilitätsqualität
+
+- **Anforderung:** IAM-BOM, veröffentlichte POMs, API/ABI-Baselines, SBOM/Provenienz und Contract-/E2E-Parität werden an
+  den tatsächlichen Release-Artefakten geprüft. Jedes im Release-Nachweis als implementiert ausgewiesene Gate besitzt
+  einen archivierten Laufnachweis zu genau diesem Release; ein Gate ohne Laufnachweis wird nicht als implementiert oder
+  bestanden ausgewiesen.
+- **Messmethode:** Abgleich der im Release-Nachweis ausgewiesenen Gates gegen die archivierten Laufnachweise; Prüfung
+  von IAM-BOM (einschließlich der genannten kompatiblen BLF-Versionsspanne: die Consumer-Smoke-Tests bestehen mit der
+  niedrigsten und der höchsten Version der Spanne, beide eingeschlossen), POMs, API/ABI-Baselines, SBOM/Provenienz und
+  Contract-/E2E-Parität an den veröffentlichten Artefakten; Gegenprobe: ein ausgewiesenes Gate ohne Laufnachweis lässt
+  die Prüfung fehlschlagen.
+
+#### LH-QA-31 — Usability: Einstieg und Fehlermeldungen
+
+- **Anforderung:** Ein unabhängiger Entwickler (mit Kotlin- oder Java-Erfahrung, ohne Kenntnis des Projekts) baut mit
+  der veröffentlichten Dokumentation ausgehend von einem leeren Projekt einen lauffähigen Quickstart in höchstens 30
+  Minuten (Median der Durchläufe). Jede Fehlermeldung, die die Library selbst erzeugt, trägt einen stabilen Fehlercode
+  (englischer Bezeichner) und einen Hinweis zur Behebung; Fehler fremder Bibliotheken und der JVM sind ausgenommen,
+  soweit die Library sie nicht selbst meldet.
+- **Messmethode:** Zeitmessung von mindestens drei Quickstart-Durchläufen durch Entwickler, die nicht zum Projektteam
+  gehören, jeweils vom leeren Projekt bis zum lauffähigen Quickstart; der Median ist der Messwert, die Protokolle liegen
+  im Release-Nachweis. Fehlercode-Register der Library: Jede Fehlerstelle der Library liefert einen im Register
+  geführten Code, und jeder registrierte Code trägt einen Hinweis; Gegenprobe: ein Fehlercode ohne Hinweis oder eine
+  Fehlerstelle ohne registrierten Code lässt die Prüfung fehlschlagen.
+
+### 4.2 Nachweis durch die Referenzanwendung und die Testaufbauten
+
+Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
+sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt beim Framework.
+
+#### LH-QA-21 — Reproduzierbare End-to-End-Abnahme
 
 - **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Embedded Runtime und jedes ausgelieferte
   Betriebsadapter-Artefakt mit identischen normalisierten Ergebnissen. Jeder Lauf ist isoliert, reproduzierbar, zeitlich
@@ -1999,22 +2062,14 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   ausgeliefert“ ausgewiesen (LH-FA-11); Gegenproben: ein entferntes Szenario und eine fehlende LH-FA-Zeile lassen das
   Gate fehlschlagen.
 
-### LH-QA-22 — Nachweis vollständiger Prozesswirkungen
+#### LH-QA-22 — Nachweis vollständiger Prozesswirkungen
 
 - **Anforderung:** E2E-Assertions prüfen neben API-Antworten auch persistierten Zustand, Audit, Outbox, Prozessstatus,
   Snapshot-Version und beobachtete externe Effekte. Asynchrone Tests nutzen begrenztes Polling statt fixer Sleeps.
 - **Messmethode:** Zustandsorakel, Fake-Zielsystem mit Effektjournal, Crash-/Replay- und Konkurrenz-Fixtures, isolierte
   Testumgebungen.
 
-### LH-QA-23 — Sicherheit: Sicherheitsgrenzen und Secret-Redaktion
-
-- **Anforderung:** Bei fehlender oder ungültiger Authentisierung bzw. Autorisierung erfolgt keine fachliche Mutation;
-  Tokenvalidierung, Least Privilege und die Isolation externer Identitätsbereiche halten den Negativtests stand;
-  Telemetrie, Audit und Fehlermeldungen enthalten keine Secrets (Secret-Redaktion).
-- **Messmethode:** Negativtests für Tokenvalidierung, Least Privilege, Isolation externer Identitätsbereiche und
-  Secret-Redaktion; in jedem Negativfall wird geprüft, dass keine fachliche Mutation stattgefunden hat.
-
-### LH-QA-24 — Reproduzierbare Keycloak-Integrations-E2E
+#### LH-QA-24 — Reproduzierbare Keycloak-Integrations-E2E
 
 - **Anforderung:** Sofern ein Keycloak-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
   deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
@@ -2029,29 +2084,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung); die Wirkung des Lebenszyklus der Identität auf dieses
   Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
-### LH-QA-25 — Wartbarkeit: Library-First, minimale Laufzeitkopplung
-
-- **Anforderung:** Für die in LH-FA-26 genannten Module (IAM-API, Identity und Access, Embedded Runtime) ist im
-  aufgelösten Abhängigkeitsbaum weder ein separater IAM-Server noch Spring, Kafka, Kubernetes oder Keycloak eine
-  Pflichtabhängigkeit; ihre Anwendungsfälle laufen in einer externen Kotlin- und einer externen Java-Consumer-Anwendung
-  ohne separaten IAM-Server.
-- **Messmethode:** Externe Kotlin- und Java-Consumer-Smoke-Tests ohne separaten IAM-Server; Abhängigkeitsbaum-Prüfung
-  des veröffentlichten Artefakts gegen die genannten Pflichtabhängigkeiten; Gegenprobe: eine bewusst eingeführte
-  Pflichtabhängigkeit lässt die Prüfung fehlschlagen.
-
-### LH-QA-26 — Wartbarkeit: IAM-Publikations- und Kompatibilitätsqualität
-
-- **Anforderung:** IAM-BOM, veröffentlichte POMs, API/ABI-Baselines, SBOM/Provenienz und Contract-/E2E-Parität werden an
-  den tatsächlichen Release-Artefakten geprüft. Jedes im Release-Nachweis als implementiert ausgewiesene Gate besitzt
-  einen archivierten Laufnachweis zu genau diesem Release; ein Gate ohne Laufnachweis wird nicht als implementiert oder
-  bestanden ausgewiesen.
-- **Messmethode:** Abgleich der im Release-Nachweis ausgewiesenen Gates gegen die archivierten Laufnachweise; Prüfung
-  von IAM-BOM (einschließlich der genannten kompatiblen BLF-Versionsspanne: die Consumer-Smoke-Tests bestehen mit der
-  niedrigsten und der höchsten Version der Spanne, beide eingeschlossen), POMs, API/ABI-Baselines, SBOM/Provenienz und
-  Contract-/E2E-Parität an den veröffentlichten Artefakten; Gegenprobe: ein ausgewiesenes Gate ohne Laufnachweis lässt
-  die Prüfung fehlschlagen.
-
-### LH-QA-27 — Reproduzierbare SCIM-Integrations-E2E
+#### LH-QA-27 — Reproduzierbare SCIM-Integrations-E2E
 
 - **Anforderung:** Sofern ein SCIM-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
   deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
@@ -2063,7 +2096,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test
   bzw. Runner lässt das Gate fehlschlagen.
 
-### LH-QA-28 — Reproduzierbare LDAP-Integrations-E2E
+#### LH-QA-28 — Reproduzierbare LDAP-Integrations-E2E
 
 - **Anforderung:** Sofern ein LDAP-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
   deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
@@ -2075,7 +2108,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test
   bzw. Runner lässt das Gate fehlschlagen.
 
-### LH-QA-29 — Reproduzierbare Cloud- und Infrastruktur-Integrations-E2E
+#### LH-QA-29 — Reproduzierbare Cloud- und Infrastruktur-Integrations-E2E
 
 - **Anforderung:** Für jeden ausgelieferten Connector nach LH-FA-30 laufen die Integrations-E2E reproduzierbar mit
   deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
@@ -2092,7 +2125,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner
   lässt das Gate fehlschlagen.
 
-### LH-QA-30 — Reproduzierbare Datenbank-Integrations-E2E
+#### LH-QA-30 — Reproduzierbare Datenbank-Integrations-E2E
 
 - **Anforderung:** Sofern ein JDBC-Connector ausgeliefert wird, laufen seine Integrations-E2E je unterstütztem
   Datenbankprodukt reproduzierbar mit deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder
@@ -2104,20 +2137,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Betreiberanleitung (LH-FA-05); die Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32
   nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
-### LH-QA-31 — Usability: Einstieg und Fehlermeldungen
-
-- **Anforderung:** Ein unabhängiger Entwickler (mit Kotlin- oder Java-Erfahrung, ohne Kenntnis des Projekts) baut mit
-  der veröffentlichten Dokumentation ausgehend von einem leeren Projekt einen lauffähigen Quickstart in höchstens 30
-  Minuten (Median der Durchläufe). Jede Fehlermeldung, die die Library selbst erzeugt, trägt einen stabilen Fehlercode
-  (englischer Bezeichner) und einen Hinweis zur Behebung; Fehler fremder Bibliotheken und der JVM sind ausgenommen,
-  soweit die Library sie nicht selbst meldet.
-- **Messmethode:** Zeitmessung von mindestens drei Quickstart-Durchläufen durch Entwickler, die nicht zum Projektteam
-  gehören, jeweils vom leeren Projekt bis zum lauffähigen Quickstart; der Median ist der Messwert, die Protokolle liegen
-  im Release-Nachweis. Fehlercode-Register der Library: Jede Fehlerstelle der Library liefert einen im Register
-  geführten Code, und jeder registrierte Code trägt einen Hinweis; Gegenprobe: ein Fehlercode ohne Hinweis oder eine
-  Fehlerstelle ohne registrierten Code lässt die Prüfung fehlschlagen.
-
-### LH-QA-32 — Reproduzierbare Lebenszyklus-E2E
+#### LH-QA-32 — Reproduzierbare Lebenszyklus-E2E
 
 - **Anforderung:** Der Lebenszyklus der Identität (LH-FA-32) ist je ausgelieferter Runtime reproduzierbar nachgewiesen:
   gegen ein Fake-Zielsystem mit Effektjournal immer, und je ausgeliefertem Ziel gegen dessen Testumgebung (LH-QA-24,
@@ -2134,7 +2154,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   LH-RB-12 über Zielsysteme, Logs, Telemetrie und Fehlermeldungen mit dem Grund jedes Falls; Gegenprobe: ein entfernter
   Test bzw. Runner lässt das Gate fehlschlagen.
 
-### LH-QA-33 — Reproduzierbare Pseudonymisierungs-E2E
+#### LH-QA-33 — Reproduzierbare Pseudonymisierungs-E2E
 
 - **Anforderung:** Die Pseudonymisierung (LH-FA-33) ist je ausgelieferter Runtime reproduzierbar nachgewiesen: gegen
   eine Beispieldomäne ohne IAM-Bezug und, für die Rückführung durch einen Provisionierungsauftrag, gegen das
@@ -2160,7 +2180,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   zwischen den Runtimes; Gegenproben: eine unberechtigte oder abgelaufene Rückführung liefert keinen Klartext, und ein
   entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
-### LH-QA-34 — Reproduzierbare Schema-Ableitung und Migration
+#### LH-QA-34 — Reproduzierbare Schema-Ableitung und Migration
 
 - **Anforderung:** Die Ableitung des Schema-Snapshots und des Persistenzschemas aus den registrierten Typen (LH-FA-01,
   LH-FA-07, LH-FA-34) ist deterministisch und je ausgelieferter Runtime reproduzierbar nachgewiesen: Dasselbe Typmodul
@@ -2179,7 +2199,7 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Versionsabweichung beim Start) mit unveränderter Datenbank; Gegenprobe: ein
   entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
-### LH-QA-35 — Reproduzierbare Veröffentlichung ohne Neustart
+#### LH-QA-35 — Reproduzierbare Veröffentlichung ohne Neustart
 
 - **Anforderung:** Dasselbe Typmodul ergibt im Programm zur Veröffentlichung (Schema-App) und beim Start des Frameworks
   dieselbe Versionskennung des Snapshots und dasselbe Persistenzschema. Die Veröffentlichung ohne Neustart (LH-FA-35),
@@ -2203,7 +2223,11 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Überschreiben, Doppelname und nicht freigegebenem Typ; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate
   fehlschlagen.
 
-### LH-RB-01 — Plattform: Kotlin, JVM und Betriebsmodelle
+### 4.3 Randbedingungen
+
+Randbedingungen des Auftraggebers an die Umsetzung des Frameworks; sie beschreiben keine Funktion.
+
+#### LH-RB-01 — Plattform: Kotlin, JVM und Betriebsmodelle
 
 - **Art:** technisch
 - **Vorgabe:** Kotlin/JVM für Framework, Backend und Worker; produktiv unterstützter modularer Monolith ohne Kubernetes
@@ -2214,37 +2238,37 @@ ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne St
   Konformitätstest laufen je Achse gegen jede unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und gegen jede
   unterstützte Kotlin-Version (mit dem jüngsten JDK).
 
-### LH-RB-02 — Hexagonale Architektur
+#### LH-RB-02 — Hexagonale Architektur
 
 - **Art:** technisch
 - **Vorgabe:** Hexagonale Architektur mit expliziten Driving und Driven Ports/Adaptern.
 - **Nachweis:** Gemäß LH-QA-04 (Abhängigkeitsprüfung und automatisierte Architekturtests).
 
-### LH-RB-03 — Telemetrie über OTLP
+#### LH-RB-03 — Telemetrie über OTLP
 
 - **Art:** technisch
 - **Vorgabe:** Telemetrie (Traces, Metriken, Logs) wird per OTLP an einen OpenTelemetry Collector als einheitlichen
   Empfänger exportiert (Anforderung: LH-QA-03); fachliches Audit wird unabhängig davon persistent gehalten.
 - **Nachweis:** OTLP-Konfiguration, Telemetrie-Test und Audit-Integrationstest prüfen.
 
-### LH-RB-04 — Eigenständiger Framework-Kern
+#### LH-RB-04 — Eigenständiger Framework-Kern
 
 - **Art:** technisch
 - **Vorgabe:** Der Framework-Kern ist eigenständig und IAM-domänenunabhängig; Remote- und Persistenzintegration erfolgen
   nur über optionale Adapter gemäß LH-RB-02. Anforderungen: LH-FA-09, LH-FA-12; Grenzen: LH-QA-15.
 - **Nachweis:** Gemäß LH-QA-15 sowie die Referenzanwendung in einer zweiten Beispieldomäne (LH-FA-09).
 
-### LH-RB-05 — zurückgezogen (Randbedingung)
+#### LH-RB-05 — zurückgezogen (Randbedingung)
 
 Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die Nummer bleibt vergeben.
 
-### LH-RB-06 — SBOM-Format CycloneDX
+#### LH-RB-06 — SBOM-Format CycloneDX
 
 - **Art:** technisch
 - **Vorgabe:** SBOMs werden maschinenlesbar im Format CycloneDX erzeugt (Anforderungen: LH-FA-18, LH-QA-17).
 - **Nachweis:** Schema-Validierung jeder erzeugten SBOM gegen das Formatschema als Teil der Release-Prüfung (LH-QA-17).
 
-### LH-RB-07 — Authentisierung über OIDC
+#### LH-RB-07 — Authentisierung über OIDC
 
 - **Art:** technisch
 - **Vorgabe:** Authentisierung erfolgt über OpenID Connect (OIDC); Keycloak ist kein Pflicht-IdP. Anforderungen:
@@ -2252,14 +2276,14 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
 - **Nachweis:** Tests der Tokenprüfung gemäß LH-FA-24 für die OIDC-Authentisierung; Sofern ein Keycloak-Connector
   ausgeliefert wird, Integrations-E2E gegen eine reale Keycloak-Testinstanz (LH-QA-24) für die Keycloak-Anbindung.
 
-### LH-RB-08 — SCIM-2.0-Standard
+#### LH-RB-08 — SCIM-2.0-Standard
 
 - **Art:** technisch
 - **Vorgabe:** Die Anbindung von SCIM-Zielsystemen folgt SCIM 2.0 (RFC 7642, RFC 7643, RFC 7644); das Zielsystem ist
   optional und kein Pflicht-Provisionierungsziel. Anforderung: LH-FA-28.
 - **Nachweis:** Integrations-E2E gegen eine reale SCIM-Testinstanz (LH-QA-27).
 
-### LH-RB-09 — LDAP-v3-Standard
+#### LH-RB-09 — LDAP-v3-Standard
 
 - **Art:** technisch
 - **Vorgabe:** Die Anbindung von Verzeichnisdiensten folgt LDAP v3 (RFC 4510 bis RFC 4519); das Referenzverzeichnis ist
@@ -2267,7 +2291,7 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
 - **Nachweis:** Integrations-E2E gegen eine reale Testinstanz des Referenzverzeichnisses und, wenn ein anderes
   Verzeichnis ausgeliefert wird, gegen eine reale Testinstanz dieses Verzeichnisses (LH-QA-28).
 
-### LH-RB-10 — Öffentliche Ziel-APIs der Cloud- und Infrastruktur-Ziele
+#### LH-RB-10 — Öffentliche Ziel-APIs der Cloud- und Infrastruktur-Ziele
 
 - **Art:** technisch
 - **Vorgabe:** Die Anbindung der Ziele nach LH-FA-30 erfolgt über die öffentlich dokumentierten APIs der jeweiligen
@@ -2279,14 +2303,14 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
   Konfigurationsprüfung, die einen langlebigen statischen Schlüssel abweist (LH-FA-30, LH-QA-29); ein Lauf mit
   Workload-Identität gegen ein echtes Testkonto ist die optionale Zusatzprüfung von LH-QA-29.
 
-### LH-RB-11 — JDBC als Zugriffsschnittstelle der Datenbank-Ziele
+#### LH-RB-11 — JDBC als Zugriffsschnittstelle der Datenbank-Ziele
 
 - **Art:** technisch
 - **Vorgabe:** Der Zugriff auf Datenbank-Ziele erfolgt über JDBC; unterstütztes Produkt ist PostgreSQL; das Ziel ist
   optional und kein Pflicht-Provisionierungsziel. Anforderung: LH-FA-31.
 - **Nachweis:** Integrations-E2E gegen eine reale Testdatenbank je unterstütztem Produkt (LH-QA-30).
 
-### LH-RB-12 — Datenschutz: personenbezogene Daten
+#### LH-RB-12 — Datenschutz: personenbezogene Daten
 
 - **Art:** rechtlich
 - **Vorgabe:** Das Löschen personenbezogener Daten ist das Löschen des Objekts als Command mit Restrict-Semantik
@@ -2308,7 +2332,7 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
   Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); schriftliche Bestätigung der rechtlichen
   Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme.
 
-### LH-RB-13 — Veröffentlichung über Cloudsmith
+#### LH-RB-13 — Veröffentlichung über Cloudsmith
 
 - **Art:** technisch
 - **Vorgabe:** Release-Artefakte werden ausschließlich über ein öffentliches Maven-Repository bei Cloudsmith im
@@ -2324,7 +2348,7 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
     genannte Repository-Adresse auf (LH-QA-16). Ein Fehler ist im Release-Nachweis ausgewiesen; die veröffentlichte
     Version wird nicht überschrieben (LH-FA-17), und die Korrektur erscheint als neues Release.
 
-### LH-RB-14 — Orientierung an DSGVO und BSI-Vorgaben
+#### LH-RB-14 — Orientierung an DSGVO und BSI-Vorgaben
 
 - **Art:** rechtlich
 - **Vorgabe:** Das System orientiert sich bei Datenschutz und Sicherheit an der Datenschutz-Grundverordnung (Art. 4 Nr.
@@ -2349,7 +2373,7 @@ Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die N
   vom Security Owner entschieden. Der Abgleich ist vollständig, wenn jedes im System festgelegte kryptographische
   Verfahren einen Eintrag trägt; ein Verfahren ohne Eintrag lässt die Prüfung fehlschlagen.
 
-### LH-RB-15 — Lizenz MIT
+#### LH-RB-15 — Lizenz MIT
 
 - **Art:** rechtlich
 - **Vorgabe:** Das Projekt und jedes veröffentlichte Artefakt stehen unter der MIT-Lizenz.
@@ -2509,4 +2533,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.28.0 | 2026-11-23 | Korrekturrunde: eine zugelassene Rücknahme gegen Bestand, der den Stand der Vorversion verletzt, wird abgewiesen und ändert nichts (LH-FA-07, LH-FA-34, LH-QA-34); der Migrationsauftrag eines Wechsels des Schlüssels erhält den Klartext, getragen vom gemeldeten Wechsel und je Auftrag auditiert, Vorrang des Audits je Auftrag vor dem je Rückführung (LH-FA-06, LH-FA-33, LH-QA-33, Glossar „Rückführung“); TLS-Abweichung je Verbindung ohne Zielsystem (LH-FA-15); die übrige Prüfung des Zertifikats bleibt aktiv (LH-FA-05); Nachladen eines zugelassenen Rücknahme-Stands als Messfall (LH-QA-35); das Test-Repository der Veröffentlichungsprüfung ist kein Veröffentlichungsziel (LH-RB-13); Lizenztext im Quelltext des Projekts (LH-RB-15); Glossar „Beispielanwendung“ und „Transportabsicherung“ angeglichen | — |
 | 0.29.0 | 2026-11-23 | Korrekturrunde: die Rückführungen eines Migrationsauftrags sind je Lauf mit der Anzahl der Objekte auditiert, auch für den Lauf nach der Wiederaufnahme eines unterbrochenen Auftrags; ein Lauf reicht vom Start oder von der Wiederaufnahme bis zum Abschluss oder zur Unterbrechung (LH-FA-33, LH-QA-33, Glossar „Rückführung“); eine zugelassene Rücknahme, deren Bedingung sich am Bestand ohne Klartext nicht prüfen lässt, wird stets abgewiesen, auch bei erfüllendem Bestand (LH-FA-07, LH-FA-34, LH-QA-34) | — |
 | 0.30.0 | 2026-11-24 | Klarstellungen: die Abweisung einer Rücknahme ohne prüfbaren Bestand gilt für eine Bedingung, die die Rücknahme gegenüber dem aktuellen Stand verengt (LH-FA-07, LH-FA-34, LH-QA-34); die Anzahlen der Läufe eines Migrationsauftrags ergeben die Zahl der Objekte, deren Rückführung der Auftrag braucht (LH-FA-33, LH-QA-33); die Unterbrechung eines Migrationsauftrags hat einen Auslöser und ihre Wiederaufnahme einen Pflichtfall (LH-FA-33, LH-QA-33, Glossar „Quarantäne“) | — |
-| 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09) | — |
+| 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09); die Anforderungen in §3 und §4 sind nach Gegenstand gruppiert (Framework, Nachweis, Randbedingungen), die Kennungen und der Wortlaut sind unverändert | — |
