@@ -237,6 +237,14 @@ spec:
    Migrationslauf `COMPLETED` ist. Der zweite Schritt wird abgewiesen, solange die Daten nicht migriert sind; der Job
    schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
 
+   Nicht jede inkompatible Änderung lässt sich so ausrollen. Eine Änderung von `@Decimal` (`precision` oder `scale`,
+   auch eine Erweiterung) deckt keine Migrationsstrategie ab: Der Build weist sie in Stufe 2 stets mit
+   `SCHEMA_INCOMPATIBLE` ab, und es entsteht kein Skript
+   ([SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
+   Nr. 3). Eine kleinere oder neue Höchstlänge (`@Size(max)`) eines nicht pseudonymisierten Texts erzeugt Stufe 2
+   ebenso nicht und endet mit `FAIL` (ebenda). Eine größere Höchstlänge und der Wegfall von `@Size(max)` sind
+   kompatibel, aber nicht umkehrbar (Stolperstein 6).
+
 6. **Rücknahme.** Eine Rücknahme ist ein eigenes Release, dessen Typmodule den vorigen Stand ergeben
    ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
    Nr. 4). In der Voreinstellung ist sie nicht zugelassen. Zugelassen wird sie im Build dieses Release, nicht im Job:
@@ -253,8 +261,28 @@ spec:
    Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE` (der Wert gilt ebenfalls je Release und steht
    im Manifest), und der Lauf braucht die Freigabe eines zweiten Principals; `plan` nennt das vorab.
 
+   Nicht umkehrbar ist eine Migration, deren Skript die Höchstlänge einer Textspalte vergrößert oder entfernt
+   (`@Size(max)` größer oder weggefallen): Ihre Rücknahme verengte die Länge wieder, und eine solche Rücknahme erzeugt
+   der Build nicht (SPEC-257 Nr. 7 b)). Das steht vor dem Ausrollen fest. Das Manifest führt für das Skript den Eintrag
+   `irreversible` mit dem Grund `TEXT_LENGTH_WIDENED`, Tabelle, Spalte, Typ, Attribut und der Höchstlänge vorher und
+   nachher ([SPEC-278](../../spec/spezifikation.md#3-defaults-und-konstanten), Anm. 4); `plan` nennt das Skript mit
+   diesem Eintrag und mit `reversible` `false`
+   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 2 b)), und der
+   Bericht `SchemaMigrationReport` führt die Einträge der angewendeten Skripte (SPEC-257 Nr. 6). Wer eine solche
+   Migration ausrollt, liest `plan` deshalb vorher: Danach führt kein Weg zurück außer einem Release, das die größere
+   Länge behält. `planFullyRollbackable` und ein Rücknahme-Skript von d-migrate im Manifest ändern daran nichts;
+   `planFullyRollbackable` heißt nur, dass die Anweisungen des Skripts transaktional laufen. Ein Release der
+   Rücknahme, das die Länge verengte, endet im Build in Stufe 2 mit `FAIL` und `SCHEMA_INCOMPATIBLE`; der Befund nennt
+   denselben Grund mit beiden Höchstlängen, es entsteht kein Skript, und das Manifest bleibt unverändert (SPEC-257
+   Nr. 7 b)). Dasselbe trifft die Pseudonymisierung eines Attributs mit `@Size(max)`: Die Spalte eines
+   pseudonymisierten Attributs hat keine Höchstlänge
+   ([SPEC-254](../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)), der Wechsel entfernt die Länge,
+   und eine Rückstellung von `pseudonymization` weist die Schema-App ohnehin ab
+   ([SPEC-241](../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel),
+   Nr. 1).
+
    Die Rücknahme wendet keine Migrationsstrategie an, auch wenn die Typmodule des früheren Stands noch eine deklarieren,
-   und legt keinen Migrationslauf an (ebenda, Nr. 7 b)). Sie setzt den Stand voraus, den sie zurücknimmt (ebenda,
+   und legt keinen Migrationslauf an (SPEC-257 Nr. 7 b)). Sie setzt den Stand voraus, den sie zurücknimmt (ebenda,
    Nr. 7 c), d), g) und h)):
    - Steht außer dem Skript der Rücknahme ein weiteres aus, etwa weil ein Lauf des zurückzunehmenden Release nicht
      abgeschlossen ist, endet `rollback` vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` und nennt die ausstehenden
@@ -286,7 +314,7 @@ spec:
 
    In welcher Reihenfolge Anwendung und Schema zurückgenommen werden, wählt der Betreiber; das Framework legt sie nicht
    fest und verweigert nur einer startenden Instanz den Start, deren registrierte Typen nicht zum veröffentlichten
-   Stand passen (ebenda, Nr. 4 c)).
+   Stand passen (SPEC-271 Nr. 4 c)).
    - Schema zuerst: Den Lauf `rollback` starten, danach die Anwendung auf das vorige Release setzen. Laufende Instanzen
      übernehmen den Rücknahme-Stand beim Nachladen
      ([SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart), Nr. 3 (d));
@@ -345,20 +373,39 @@ spec:
     der Treiber der PostgreSQL-JDBC-Treiber, mit Version, Hash und Lizenz in
     [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette). Das Image selbst wird
     wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
-    SPEC-272 und SPEC-282. Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut, lässt
-    als eigenen Betreiberschritt d-migrate in einem eigenen Container die Vergleichsform des aktiven Stands mit der
-    Datenbank vergleichen
+    SPEC-272 und SPEC-282.
+
+    Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut (etwa die Typen der Spalten),
+    lässt als eigenen Betreiberschritt `make schema-verify` laufen: d-migrate vergleicht in einem eigenen Container die
+    Datei des aktiven Stands mit der Datenbank
     ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2 a) und b)); dieser
-    Schritt gehört nicht zum Job. Die Vergleichsform ist die Schemadatei des Stands ohne die CHECKs der `ENUM`-Spalten.
-    Sie liegt nicht im Image der Schema-App; der Betreiber nimmt sie als Release-Artefakt mit SHA-256 aus den Artefakten
-    des Release, das aktiv ist (`states/S<n>__<d>.verify.yaml`, ebenda, Nr. 6). Die Rolle des Schritts sieht diese
-    CHECKs nicht; ein Vergleich gegen `schema.yaml` meldet deshalb je `ENUM`-Spalte eine Abweichung, die es nicht gibt.
-    Die CHECKs prüft die Strukturprüfung der Schema-App. Die Rolle des Schritts ist eine eigene Rolle mit `CONNECT` auf
-    die Datenbank, `USAGE` auf das Schema und an den Tabellen der Schemadatei nur `REFERENCES`, ohne `SELECT`, ohne
-    Schreibrecht, ohne `CREATE` und ohne Mitgliedschaft in einer anderen Rolle (ebenda, Nr. 2 a)). Die Rechte, die jede
-    Rolle über `PUBLIC` erbt, bleiben bestehen; sie geben kein Recht an einer Tabelle der Schemadatei. Eine Rolle mit
-    mehr Rechten an diesen Tabellen gibt dem unsignierten Image von d-migrate Zugriff auf die Daten der Installation
-    (THR-031 in der Spezifikation).
+    Schritt gehört nicht zum Job. Die Datei des aktiven Stands ist `states/S<n>__<d>.yaml` des Release, das aktiv ist,
+    byte-gleich mit dessen `schema.yaml`. Sie liegt nicht im Image der Schema-App; der Betreiber nimmt sie als
+    Release-Artefakt mit SHA-256 aus den Artefakten dieses Release (ebenda, Nr. 6).
+
+    Mit dem gepinnten d-migrate (SPEC-282) endet der Schritt für jeden Stand mit einer `ENUM`-Spalte stets mit `FAIL`
+    (Exit 1, `SCHEMA_VERSION_MISMATCH`), auch wenn die Struktur passt, also schon mit dem Typ `account` der IAM-Module
+    (Attribut `state`). Grund: `schema compare` vergleicht den Ausdruck eines CHECK als Text. Die Datei des Stands führt
+    den CHECK `ck_<spalte>` einer `ENUM`-Spalte als `<spalte> IN ('<wert>', …)`, PostgreSQL gibt ihn als
+    `(<spalte> = ANY (ARRAY['<wert>'::text, …]))` zurück (SPEC-257 Nr. 2 b)). Die Ausgabe liest der Betreiber deshalb
+    so: Eine Zeile `~ constraint ck_<spalte>`, die links `IN (…)` und rechts `= ANY (ARRAY[…])` mit denselben Werten
+    nennt, ist diese Grenze und keine Abweichung. Jede andere Zeile ist eine echte Abweichung, auch eine Zeile
+    `~ constraint ck_<spalte>` mit anderen Werten auf beiden Seiten. Der Exit-Code allein sagt für einen solchen Stand
+    deshalb nichts. Die CHECKs prüft die Strukturprüfung der Schema-App, als Wertemenge (ebenda, Nr. 4 (d)).
+
+    ```text
+    # Beispiel: Ausgabe von make schema-verify bei passender Struktur (Auszug)
+    ~ obj_account:
+        ~ constraint ck_a_state (check: a_state IN ('ACTIVE', 'DISABLED')) -> ck_a_state (check: (a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+    ```
+
+    Die Rolle des Schritts ist eine eigene Rolle mit `CONNECT` auf die Datenbank, `USAGE` auf das Schema und an den
+    Tabellen der Schemadatei nur `REFERENCES`, ohne `SELECT`, ohne Schreibrecht, ohne `CREATE` und ohne Mitgliedschaft
+    in einer anderen Rolle (ebenda, Nr. 2 a)). Tabellen und Spalten liest d-migrate aus `information_schema`, das sie
+    nur mit einem Recht an der Tabelle zeigt; Schlüssel, Indizes und CHECKs liest es aus `pg_catalog`, das jede Rolle
+    lesen kann. Die Rolle sieht damit auch die CHECKs. Die Rechte, die jede Rolle über `PUBLIC` erbt, bleiben bestehen;
+    sie geben kein Recht an einer Tabelle der Schemadatei. Eine Rolle mit mehr Rechten an diesen Tabellen gibt dem
+    unsignierten Image von d-migrate Zugriff auf die Daten der Installation (THR-031 in der Spezifikation).
 
 11. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
     in der Voreinstellung
@@ -386,6 +433,8 @@ Die verbindlichen Festlegungen stehen in der Spezifikation; dieses Dokument verw
   [SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung)
 - Werkzeuge und Pins der Referenzbestückung:
   [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)
+- Kompatibilität und Migrationsstrategie:
+  [SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie)
 - Persistenzschema, Migrationsablauf, Rollen und Nachweise:
   [SPEC-256](../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
   [SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)

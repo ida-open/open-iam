@@ -1,0 +1,305 @@
+{
+ "a_spc": {
+  "status": 200,
+  "filter": {
+   "supported": true,
+   "maxResults": 100
+  },
+  "patch": {
+   "supported": true
+  },
+  "etag": {
+   "supported": false
+  },
+  "bulk": {
+   "supported": false,
+   "maxOperations": 0,
+   "maxPayloadSize": 0
+  }
+ },
+ "b_create_user_quote": {
+  "status": 201,
+  "userName": "qa\"b",
+  "externalId": "ext\"1",
+  "detail": null
+ },
+ "b_create_user_bslash": {
+  "status": 201,
+  "userName": "bs\\c",
+  "externalId": "ext\\2",
+  "detail": null
+ },
+ "b_create_user_space_quote": {
+  "status": 201,
+  "userName": "sp\" q",
+  "externalId": "ext\" 3",
+  "detail": null
+ },
+ "b_create_user_plain": {
+  "status": 201,
+  "userName": "plain1",
+  "externalId": "ext4",
+  "detail": null
+ },
+ "b_create_user_upper": {
+  "status": 201,
+  "userName": "mixedcase",
+  "externalId": "ExtCase",
+  "detail": null
+ },
+ "c_filters": [
+  {
+   "filter": "userName eq \"qa\\\"b\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "qa\"b"
+   ]
+  },
+  {
+   "filter": "userName eq \"bs\\\\c\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "bs\\c"
+   ]
+  },
+  {
+   "filter": "userName eq \"sp\\\" q\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "sp\" q"
+   ]
+  },
+  {
+   "filter": "externalId eq \"ext\\\"1\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "qa\"b"
+   ]
+  },
+  {
+   "filter": "externalId eq \"ext\\\\2\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "bs\\c"
+   ]
+  },
+  {
+   "filter": "externalId eq \"ext\\\" 3\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "sp\" q"
+   ]
+  },
+  {
+   "filter": "externalId eq \"ext\\u00224\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "externalId eq \"\\u0065xt4\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "userName eq \"mixedcase\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "mixedcase"
+   ]
+  },
+  {
+   "filter": "externalId eq \"extcase\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "(userName eq \"plain1\" or userName eq \"qa\\\"b\") and active eq true",
+   "status": 200,
+   "totalResults": 2,
+   "userNames": [
+    "plain1",
+    "qa\"b"
+   ]
+  },
+  {
+   "filter": "not (userName eq \"plain1\")",
+   "status": 200,
+   "totalResults": 4,
+   "userNames": [
+    "bs\\c",
+    "mixedcase",
+    "qa\"b",
+    "sp\" q"
+   ]
+  },
+  {
+   "filter": "userName eq \"unterminated",
+   "status": 400,
+   "body": {
+    "schemas": [
+     "urn:ietf:params:scim:api:messages:2.0:Error"
+    ],
+    "status": "400",
+    "scimType": "invalidFilter",
+    "detail": "Invalid filter syntax: position 25: missing {TRUE, FALSE, NULL, STRING, NUMBER} at '<EOF>'"
+   }
+  },
+  {
+   "filter": "userName eq \"qa\"b\"",
+   "status": 400,
+   "body": {
+    "schemas": [
+     "urn:ietf:params:scim:api:messages:2.0:Error"
+    ],
+    "status": "400",
+    "scimType": "invalidFilter",
+    "detail": "Invalid filter syntax: position 16: extraneous input 'b' expecting <EOF>"
+   }
+  }
+ ],
+ "b_put_user": {
+  "status": 200,
+  "name": {
+   "formatted": "P One",
+   "familyName": "One",
+   "givenName": "P"
+  }
+ },
+ "b_put_user_change_externalId": {
+  "status": 200,
+  "body": "ext4-changed"
+ },
+ "b_create_group": {
+  "status": 201,
+  "body": {
+   "schemas": [
+    "urn:ietf:params:scim:schemas:core:2.0:Group"
+   ],
+   "id": "9613c8c4-1732-411c-820e-d1ca10c26427",
+   "externalId": "g\"1",
+   "meta": {
+    "resourceType": "Group",
+    "created": "2026-11-23T05:01:25.784Z",
+    "lastModified": "2026-11-23T05:01:25.784Z",
+    "location": "http://127.0.0.1:18080/realms/scimprobe/scim/v2/Groups/9613c8c4-1732-411c-820e-d1ca10c26427"
+   },
+   "displayName": "grp1"
+  }
+ },
+ "c_group_filter_externalId_quote": {
+  "status": 200,
+  "totalResults": 1
+ },
+ "b_put_group_without_members": {
+  "status": 200,
+  "displayName": "grp1-renamed"
+ },
+ "d_patch_add_members_array": {
+  "status": 200,
+  "members": [
+   "316f39c9-3aac-4abe-b4b5-453d9464fc76",
+   "6a68c293-4363-4cd7-a779-d4fa334ceb9f"
+  ],
+  "expected": [
+   "316f39c9-3aac-4abe-b4b5-453d9464fc76",
+   "6a68c293-4363-4cd7-a779-d4fa334ceb9f"
+  ]
+ },
+ "d_patch_remove_member_filter": {
+  "status": 200,
+  "members": [
+   "6a68c293-4363-4cd7-a779-d4fa334ceb9f"
+  ],
+  "expected": [
+   "6a68c293-4363-4cd7-a779-d4fa334ceb9f"
+  ]
+ },
+ "d_patch_replace_members": {
+  "status": 200,
+  "body": null,
+  "members": [
+   "6a68c293-4363-4cd7-a779-d4fa334ceb9f",
+   "8abda6d1-a60a-49cd-89a4-5ecd95b2545a",
+   "e262a630-3e5f-4daa-b0a9-814b9d53dc4e"
+  ],
+  "expected": [
+   "8abda6d1-a60a-49cd-89a4-5ecd95b2545a",
+   "e262a630-3e5f-4daa-b0a9-814b9d53dc4e"
+  ]
+ },
+ "d_patch_remove_all_members": {
+  "status": 200,
+  "members": [
+   "6a68c293-4363-4cd7-a779-d4fa334ceb9f",
+   "8abda6d1-a60a-49cd-89a4-5ecd95b2545a",
+   "e262a630-3e5f-4daa-b0a9-814b9d53dc4e"
+  ]
+ },
+ "d_patch_add_without_path": {
+  "status": 200,
+  "body": null,
+  "members": [
+   "6a68c293-4363-4cd7-a779-d4fa334ceb9f",
+   "8abda6d1-a60a-49cd-89a4-5ecd95b2545a",
+   "e262a630-3e5f-4daa-b0a9-814b9d53dc4e"
+  ]
+ },
+ "e_paging": [
+  {
+   "startIndex": 1,
+   "itemsPerPage": 2,
+   "totalResults": 5,
+   "n": 2
+  },
+  {
+   "startIndex": 3,
+   "itemsPerPage": 2,
+   "totalResults": 5,
+   "n": 2
+  },
+  {
+   "startIndex": 5,
+   "itemsPerPage": 1,
+   "totalResults": 5,
+   "n": 1
+  }
+ ],
+ "error_404": {
+  "status": 404,
+  "body": {
+   "schemas": [
+    "urn:ietf:params:scim:api:messages:2.0:Error"
+   ],
+   "status": "404",
+   "detail": "Resource not found with id does-not-exist"
+  }
+ },
+ "error_401": {
+  "status": 401,
+  "body": {
+   "schemas": [
+    "urn:ietf:params:scim:api:messages:2.0:Error"
+   ],
+   "status": "401",
+   "detail": "Bearer token required"
+  }
+ },
+ "bulk": {
+  "status": 404
+ },
+ "etag_header": null,
+ "meta_version": null,
+ "b_delete_user_status": 204,
+ "b_delete_group_status": 204,
+ "b_get_deleted_group_status": 404
+}

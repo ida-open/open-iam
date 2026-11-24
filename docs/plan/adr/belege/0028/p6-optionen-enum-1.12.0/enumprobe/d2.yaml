@@ -1,0 +1,11 @@
+schema_format: "1.0"
+name: "p"
+version: "1.0.0"
+tables:
+  obj_account:
+    columns:
+      id: { type: uuid }
+      a_state: { type: text }
+    primary_key: [id]
+    constraints:
+      - { name: ck_fedcba9876543210, type: check, expression: "a_state IN ('ACTIVE', 'DISABLED', 'LOCKED')" }

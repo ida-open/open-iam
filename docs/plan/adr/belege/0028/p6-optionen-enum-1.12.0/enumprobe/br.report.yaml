@@ -1,0 +1,47 @@
+status: blocked
+exitCode: 8
+source: b2.yaml
+target: b1.yaml
+dialect: POSTGRESQL
+planOnly: false
+bodyDisplay: SCRUBBED_ONLY
+bodyEmbedding:
+  status: DISABLED
+  version: body-embed.v1
+  source: NONE
+summary:
+  operationsTotal: 1
+  operationsRendered: 0
+  operationsSkipped: 1
+  statementsTotal: 0
+  destructiveCount: 0
+  manualActionCount: 0
+  nonReversibleCount: 0
+  primaryBlockedReason: DIALECT_UNSUPPORTED_OPERATION
+  downStatementsTotal: 0
+  downBlocked: true
+  planHasImplicitCommitDdl: false
+  planFullyRollbackable: true
+  planRequiresExclusiveAccess: false
+  catalogProbeMode: SCHEMA_ONLY
+  spatialProfile: POSTGIS
+  requiredExtensions: []
+  verifiedExtensions: []
+  missingExtensions: []
+  extensionInstallStatements: []
+blockers:
+  - reason: DIALECT_UNSUPPORTED_OPERATION
+    operationIds: ["AlterCustomType:CUSTOM_TYPE:38fe9d1b4bc0:0aadcc666545"]
+    diagnosticCodes: []
+  - reason: DIALECT_UNSUPPORTED_OPERATION
+    operationIds: ["AlterCustomType:CUSTOM_TYPE:38fe9d1b4bc0:0aadcc666545"]
+    diagnosticCodes: []
+diagnostics:
+  - code: POSTGRES_RENDER_SKIP
+    severity: BLOCKER
+    message: Operation AlterCustomType is not in the first PostgreSQL matrix.
+    operationId: AlterCustomType:CUSTOM_TYPE:38fe9d1b4bc0:0aadcc666545
+materializedViews: []
+overlays: []
+sqliteCastPreflights: []
+mysqlSequenceCanonicity: []

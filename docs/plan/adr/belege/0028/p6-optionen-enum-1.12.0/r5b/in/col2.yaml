@@ -1,0 +1,14 @@
+schema_format: "1.0"
+name: "open-iam"
+version: "1.0.0"
+tables:
+  obj_foo:
+    columns:
+      id: { type: uuid }
+      a_a_bar: { type: enum, values: [X] }
+    primary_key: [id]
+  obj_foo_a:
+    columns:
+      id: { type: uuid }
+      a_bar: { type: enum, values: [X, Y] }
+    primary_key: [id]

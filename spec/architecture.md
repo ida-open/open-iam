@@ -156,7 +156,7 @@ Aufteilung auf Services ist in der Distributed Runtime Sache des Betriebs.
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
 | `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), einen Runner (`ARC-065`) hinter dem Port `SchemaMigrationRunner`, die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
 | `ARC-067`     | Application (BLF-Kern) | Nachladen und Aktivieren veröffentlichter Snapshots | Domain, Driven Port zum lesenden Zugriff auf Versionszeichen und Snapshots | Schreibzugriff und DDL, Schema-App (`ARC-066`) |
-| `ARC-068`     | Build-Werkzeug (Container per Digest; im Build und, nur lesend, im Betreiberschritt `make schema-verify`) | Skripte aus der Schemadatei erzeugen; im Betreiberschritt die Struktur der Datenbank mit der Vergleichsform des Stands vergleichen | Die Schemadatei, die Dateien und Vergleichsformen der Stände, das Manifest; im Betreiberschritt die Verbindung einer lesenden Rolle ohne Zugriff auf Zeilen (SPEC-257 Nr. 2 a)) | Im Build Datenbank, Netz und Zugangsdaten; immer Schreibzugriff, DDL, Zeilen der Tabellen, Klassen der Typmodule, Lauf der Schema-App |
+| `ARC-068`     | Build-Werkzeug (Container per Digest; im Build und, nur lesend, im Betreiberschritt `make schema-verify`) | Skripte aus der Schemadatei erzeugen; im Betreiberschritt die Struktur der Datenbank mit der Datei des Stands vergleichen | Die Schemadatei, die Dateien der Stände, das Manifest; im Betreiberschritt die Verbindung einer lesenden Rolle ohne Zugriff auf Zeilen (SPEC-257 Nr. 2 a)) | Im Build Datenbank, Netz und Zugangsdaten; immer Schreibzugriff, DDL, Zeilen der Tabellen, Klassen der Typmodule, Lauf der Schema-App |
 | `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM, Schema-App (`ARC-066`, eigenes Programm, `ARCH-NEG-13`) |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
@@ -844,7 +844,7 @@ Bibliothek.
   Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281.
 
 Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
-Stufe 1: Der Build leitet je Phase Snapshots und Schemadatei samt Vergleichsform ab und prüft sie ohne Datenbank.
+Stufe 1: Der Build leitet je Phase Snapshots und Schemadatei ab und prüft sie ohne Datenbank.
 Stufe 2: Die Skripterzeugung (`ARC-068`) erzeugt im Build je Phase aus der Schemadatei und der Datei des Stands davor
 die DDL als Skripte mit Manifest; eine Phase ohne Änderung erzeugt kein Skript, und `contract` geht vom Stand nach
 `expand` desselben Release aus. Die Datei eines Stands ist seine Schemadatei; sie führt den CHECK eines `ENUM` unter
@@ -859,9 +859,9 @@ Typen zum veröffentlichten Stand passen (Versionszeichen), und verweigert sonst
 den typisierten Zugriff die neuen Klassen mit. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5
 abgeschlossen ist (SPEC-271); ein weiterer Migrationsschritt oder eine weitere Komponente liegt nicht dazwischen. Für
 eine Rücknahme gilt die Vorgabe nicht, ihre Reihenfolge wählt der Betreiber. Außerhalb der Stufen vergleicht der
-Betreiber bei Bedarf mit `ARC-068` nur lesend die Struktur der Datenbank (`make schema-verify`). Baut ein Lauf der
-Schema-App die Verbindung auf, auditiert er eine wirksame Abweichung der Transportabsicherung zuerst, auch wenn er
-danach abgewiesen wird.
+Betreiber bei Bedarf mit `ARC-068` nur lesend die Struktur der Datenbank mit der Datei des aktiven Stands
+(`make schema-verify`, Grenze beim CHECK eines `ENUM`: SPEC-257 Nr. 2 b)). Baut ein Lauf der Schema-App die Verbindung
+auf, auditiert er eine wirksame Abweichung der Transportabsicherung zuerst, auch wenn er danach abgewiesen wird.
 
 Stufen 1 bis 3 im Build:
 

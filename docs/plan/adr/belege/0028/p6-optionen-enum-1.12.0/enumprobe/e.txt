@@ -1,0 +1,3 @@
+Usage: d-migrate schema migrate [<options>]
+
+Error: no such option --deterministic

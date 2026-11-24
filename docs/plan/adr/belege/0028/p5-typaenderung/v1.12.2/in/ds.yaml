@@ -1,0 +1,9 @@
+schema_format: "1.0"
+name: "repro"
+version: "1.0.0"
+tables:
+  obj_order:
+    columns:
+      id: { type: uuid, required: true }
+      a_amount: { type: decimal, precision: 12, scale: 2 }
+    primary_key: [id]

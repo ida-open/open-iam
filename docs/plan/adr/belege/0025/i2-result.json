@@ -1,0 +1,327 @@
+{
+ "a_spc": {
+  "status": 200,
+  "filter": {
+   "supported": true,
+   "maxResults": 1000
+  },
+  "patch": {
+   "supported": true
+  },
+  "etag": null,
+  "bulk": {
+   "supported": false,
+   "maxOperations": 0,
+   "maxPayloadSize": 0
+  }
+ },
+ "b_create_user_quote": {
+  "status": 201,
+  "userName": "qa\"b",
+  "externalId": "ext\"1",
+  "detail": null
+ },
+ "b_create_user_bslash": {
+  "status": 201,
+  "userName": "bs\\c",
+  "externalId": "ext\\2",
+  "detail": null
+ },
+ "b_create_user_space_quote": {
+  "status": 201,
+  "userName": "sp\" q",
+  "externalId": "ext\" 3",
+  "detail": null
+ },
+ "b_create_user_plain": {
+  "status": 201,
+  "userName": "plain1",
+  "externalId": "ext4",
+  "detail": null
+ },
+ "b_create_user_upper": {
+  "status": 201,
+  "userName": "MixedCase",
+  "externalId": "ExtCase",
+  "detail": null
+ },
+ "c_filters": [
+  {
+   "filter": "userName eq \"qa\\\"b\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "userName eq \"bs\\\\c\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "userName eq \"sp\\\" q\"",
+   "status": 400,
+   "body": {
+    "schemas": [
+     "urn:ietf:params:scim:api:messages:2.0:Error"
+    ],
+    "scimType": "invalidFilter",
+    "detail": "Invalid filter: attribute 'q\"' has no comparison operator",
+    "status": 400
+   }
+  },
+  {
+   "filter": "externalId eq \"ext\\\"1\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "externalId eq \"ext\\\\2\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "externalId eq \"ext\\\" 3\"",
+   "status": 400,
+   "body": {
+    "schemas": [
+     "urn:ietf:params:scim:api:messages:2.0:Error"
+    ],
+    "scimType": "invalidFilter",
+    "detail": "Invalid filter: attribute '3\"' has no comparison operator",
+    "status": 400
+   }
+  },
+  {
+   "filter": "externalId eq \"ext\\u00224\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "externalId eq \"\\u0065xt4\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "userName eq \"mixedcase\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "externalId eq \"extcase\"",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "(userName eq \"plain1\" or userName eq \"qa\\\"b\") and active eq true",
+   "status": 400,
+   "body": {
+    "schemas": [
+     "urn:ietf:params:scim:api:messages:2.0:Error"
+    ],
+    "scimType": "invalidFilter",
+    "detail": "Invalid filter: missing close ')' bracket",
+    "status": 400
+   }
+  },
+  {
+   "filter": "not (userName eq \"plain1\")",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "plain1"
+   ]
+  },
+  {
+   "filter": "userName eq \"unterminated",
+   "status": 200,
+   "totalResults": 0,
+   "userNames": []
+  },
+  {
+   "filter": "userName eq \"qa\"b\"",
+   "status": 200,
+   "totalResults": 1,
+   "userNames": [
+    "qa\"b"
+   ]
+  }
+ ],
+ "b_put_user": {
+  "status": 200,
+  "name": {
+   "givenName": "P",
+   "familyName": "One"
+  }
+ },
+ "b_put_user_change_externalId": {
+  "status": 200,
+  "body": "ext4-changed"
+ },
+ "b_create_group": {
+  "status": 201,
+  "body": {
+   "schemas": [
+    "urn:ietf:params:scim:schemas:core:2.0:Group"
+   ],
+   "id": "f8c2b333-1d36-4eb0-a82a-86941dee8551",
+   "externalId": "g\"1",
+   "meta": {
+    "created": "2026-11-23T05:14:14Z",
+    "lastModified": "2026-11-23T05:14:14Z",
+    "revisions": [
+     {
+      "date": "2026-11-23T05:14:14Z",
+      "value": "ff93aaa7-d0c7-4595-b8f4-c50f1605e4af"
+     }
+    ],
+    "resourceType": "Group",
+    "version": "a9e3439b3349f1bd83e9bf7388282e69",
+    "location": "/Groups/f8c2b333-1d36-4eb0-a82a-86941dee8551",
+    "acis": [
+     {
+      "path": "/Groups",
+      "name": "Allow Authenticated access to search groups",
+      "targetAttrs": "displayName,members",
+      "rights": "search",
+      "actors": [
+       "role=user",
+       "role=bearer",
+       "role=root"
+      ]
+     },
+     {
+      "path": "/Groups",
+      "name": "Allow Authenticated access read groups",
+      "targetAttrs": "displayName",
+      "rights": "read",
+      "actors": [
+       "role=user",
+       "role=bearer",
+       "role=root"
+      ]
+     },
+     {
+      "path": "/",
+      "name": "Administrators can read, search, compare all records and operational attributes",
+      "targetAttrs": "*",
+      "rights": "read,search",
+      "actors": [
+       "role=admin",
+       "role=root"
+      ]
+     },
+     {
+      "path": "/",
+      "name": "Admins can update all resources",
+      "targetAttrs": "*",
+      "rights": "add,modify,delete",
+      "actors": [
+       "role=admin",
+       "role=root"
+      ]
+     }
+    ]
+   },
+   "displayName": "grp1"
+  }
+ },
+ "c_group_filter_externalId_quote": {
+  "status": 200,
+  "totalResults": 0
+ },
+ "b_put_group_without_members": {
+  "status": 200,
+  "displayName": "grp1-renamed"
+ },
+ "d_patch_add_members_array": {
+  "status": 200,
+  "members": [
+   "14dda118-2099-466a-84b2-3157bb6087a3",
+   "c8e16ed2-0c07-444f-b823-7ab47e0e0448"
+  ],
+  "expected": [
+   "14dda118-2099-466a-84b2-3157bb6087a3",
+   "c8e16ed2-0c07-444f-b823-7ab47e0e0448"
+  ]
+ },
+ "d_patch_remove_member_filter": {
+  "status": 200,
+  "members": [
+   "c8e16ed2-0c07-444f-b823-7ab47e0e0448"
+  ],
+  "expected": [
+   "c8e16ed2-0c07-444f-b823-7ab47e0e0448"
+  ]
+ },
+ "d_patch_replace_members": {
+  "status": 200,
+  "body": null,
+  "members": [
+   "21a50db3-8b07-4cb1-8b40-0906f310d676",
+   "6ffe6213-4c08-4dcc-9218-d3908e1fa052"
+  ],
+  "expected": [
+   "21a50db3-8b07-4cb1-8b40-0906f310d676",
+   "6ffe6213-4c08-4dcc-9218-d3908e1fa052"
+  ]
+ },
+ "d_patch_remove_all_members": {
+  "status": 200,
+  "members": []
+ },
+ "d_patch_add_without_path": {
+  "status": 200,
+  "body": null,
+  "members": [
+   "c8e16ed2-0c07-444f-b823-7ab47e0e0448"
+  ]
+ },
+ "e_paging": [
+  {
+   "startIndex": 1,
+   "itemsPerPage": 2,
+   "totalResults": 5,
+   "n": 2
+  },
+  {
+   "startIndex": 3,
+   "itemsPerPage": 2,
+   "totalResults": 5,
+   "n": 2
+  },
+  {
+   "startIndex": 5,
+   "itemsPerPage": 1,
+   "totalResults": 5,
+   "n": 1
+  }
+ ],
+ "error_404": {
+  "status": 404,
+  "body": {
+   "schemas": [
+    "urn:ietf:params:scim:api:messages:2.0:Error"
+   ],
+   "status": 404
+  }
+ },
+ "error_401": {
+  "status": 401,
+  "body": ""
+ },
+ "bulk": {
+  "status": 200
+ },
+ "etag_header": "\"a738dde6eef1320f8f964bb197e29b2c\"",
+ "meta_version": "a738dde6eef1320f8f964bb197e29b2c",
+ "b_delete_user_status": 204,
+ "b_delete_group_status": 204,
+ "b_get_deleted_group_status": 404
+}

@@ -1,0 +1,9 @@
+schema_format: "1.0"
+name: "p"
+version: "1.0.0"
+tables:
+  obj_account:
+    columns:
+      id: { type: uuid }
+      a_state: { type: enum, values: [ACTIVE, DISABLED] }
+    primary_key: [id]

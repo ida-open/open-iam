@@ -1,0 +1,8 @@
+rb exit 0
+"createdByVersion":"1.12.2"
+in/R.down.sql
+decimal widen exit 8
+  primaryBlockedReason: MANUAL_ACTION_REQUIRED
+  - code: PG_USING_OVERLAY_MISSING
+text narrow exit 8
+  - code: PG_USING_OVERLAY_MISSING

@@ -55,9 +55,8 @@ Prüfungen `filter.supported`, `patch.supported` oder `bulk.supported`), und ein
 `replace` und `remove` ohne Filter ist für es nicht belegt; die Prüfpunkte (a) und (d) deckte es mit ihm allein nicht
 ab.
 
-Die Läufe vom 2026-11-23, auf die sich diese ADR stützt, liefen mit diesen Images (Manifest-Liste); Probe und
-Rohergebnisse liegen nicht im Repository, sondern in der Ablage der Recherche (`scim-ersatz/` mit dem Bericht
-`belege/scim-ersatz.md`, Skripte `scripts/scim_probe.py` und `scripts/kc_test.py`):
+Die Läufe vom 2026-11-23, auf die sich diese ADR stützt, liefen mit diesen Images (Manifest-Liste); Bericht, Skripte
+und Rohergebnisse liegen unter [`belege/0025/`](belege/0025/README.md):
 
 | Lauf | Image | Rohergebnis |
 |---|---|---|

@@ -1,0 +1,57 @@
+status: blocked
+exitCode: 8
+source: f1.yaml
+target: f2.yaml
+dialect: POSTGRESQL
+planOnly: false
+bodyDisplay: SCRUBBED_ONLY
+bodyEmbedding:
+  status: DISABLED
+  version: body-embed.v1
+  source: NONE
+summary:
+  operationsTotal: 3
+  operationsRendered: 2
+  operationsSkipped: 1
+  statementsTotal: 2
+  destructiveCount: 1
+  manualActionCount: 1
+  nonReversibleCount: 1
+  primaryBlockedReason: DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION
+  downStatementsTotal: 1
+  downBlocked: true
+  planHasImplicitCommitDdl: false
+  planFullyRollbackable: true
+  planRequiresExclusiveAccess: false
+  catalogProbeMode: SCHEMA_ONLY
+  spatialProfile: POSTGIS
+  requiredExtensions: []
+  verifiedExtensions: []
+  missingExtensions: []
+  extensionInstallStatements: []
+blockers:
+  - reason: MANUAL_ACTION_REQUIRED
+    operationIds: ["AlterColumnType:COLUMN:0268d5b75c71:c525dc3d165a"]
+    diagnosticCodes: []
+  - reason: DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION
+    operationIds: ["DropCustomType:CUSTOM_TYPE:cfaac92c459a:1fdad10596ae"]
+    diagnosticCodes: []
+  - reason: MANUAL_ACTION_REQUIRED
+    operationIds: ["AlterColumnType:COLUMN:0268d5b75c71:c525dc3d165a"]
+    diagnosticCodes: []
+  - reason: ROLLBACK_NOT_POSSIBLE
+    operationIds: ["DropCustomType:CUSTOM_TYPE:cfaac92c459a:1fdad10596ae"]
+    diagnosticCodes: []
+diagnostics:
+  - code: PG_USING_OVERLAY_MISSING
+    severity: BLOCKER
+    message: AlterColumnType obj_account.a_state from TEXT to TEXT requires a valid using-expression migration overlay.
+    operationId: AlterColumnType:COLUMN:0268d5b75c71:c525dc3d165a
+  - code: POSTGRES_RENDER_SKIP
+    severity: BLOCKER
+    message: "Operation DropCustomType:CUSTOM_TYPE:cfaac92c459a:1fdad10596ae is NOT_REVERSIBLE; cannot render down direction."
+    operationId: DropCustomType:CUSTOM_TYPE:cfaac92c459a:1fdad10596ae
+materializedViews: []
+overlays: []
+sqliteCastPreflights: []
+mysqlSequenceCanonicity: []

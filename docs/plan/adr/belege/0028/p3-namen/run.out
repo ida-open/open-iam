@@ -1,0 +1,19 @@
+d-migrate version 1.12.2
+Validating schema 'p' v1.0.0...
+
+  Tables:      1 found
+  Columns:     2 found
+  Indices:     0 found
+  Constraints: 1 found
+
+Results:
+  ✓ Validation passed
+
+Validation passed: 0 warning(s)
+validate 0
+DDL written to long.sql
+Report written to long.report.yaml
+generate 0
+Usage: d-migrate schema migrate [<options>]
+
+Error: no such option --deterministic

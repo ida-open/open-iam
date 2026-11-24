@@ -40,6 +40,7 @@
 [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung),
 [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
+[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
 [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)
@@ -118,7 +119,14 @@ durch Zählen, ohne einen Wert auszulesen; eine verengte Länge eines pseudonymi
 Klartext nicht prüfen und wird stets abgewiesen; Bestand, den die Datenbank prüft, lässt das Skript in seiner
 Transaktion scheitern. In allen Fällen bleiben Schema, Versionszeichen, Snapshots und Bestand unverändert
 (`SCHEMA_MIGRATION_BLOCKED`,
-[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 b) bis d), g) und h)).
+[`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c), d), g) und h)). Eine
+Rücknahme, deren Differenz die Länge einer Textspalte verengt, entsteht schon im Build nicht: Stufe 2 endet vor dem
+Aufruf von d-migrate mit `SCHEMA_INCOMPATIBLE`, nennt Tabelle, Spalte, Typ, Attribut und die Längen beider Stände und
+erzeugt kein Skript (Nr. 7 b); die Grenze des Werkzeugs dahinter steht in
+[ADR-0028](0028-persistenzschema-und-schema-migration.md)). Ein Skript, das eine Länge vergrößert oder entfernt, ist
+deshalb nicht umkehrbar, und Manifest, `plan` und Bericht weisen es vorab mit `irreversible` aus
+([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4,
+[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)).
 Nach dem erfolgreichen Skript veröffentlicht die Schema-App die Snapshots des früheren Stands mit dem Grund
 `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz übernimmt den Rücknahme-Stand an diesem Grund
 beim Nachladen
@@ -205,6 +213,14 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 - Negativ: Eine Rücknahme, die die Länge eines pseudonymisierten Attributs verengt, ist nie möglich, auch wenn jeder
   Wert passt; wer zurück muss, braucht ein Release, das die Länge des aktiven Stands behält. Eine Rücknahme gegen
   Bestand außerhalb des früheren Stands ist erst nach der Korrektur des Bestands über die Anwendung möglich.
+- Negativ (Grenze): Eine Migration, die die Länge einer Textspalte vergrößert oder entfernt, ist nicht umkehrbar, auch
+  bei der Pseudonymisierung eines Attributs mit `@Size(max)`, dessen Spalte die Länge verliert; die Rücknahme endet in
+  Stufe 2 mit `SCHEMA_INCOMPATIBLE`
+  ([`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
+  [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 b)). Wer zurück muss,
+  braucht ein Release, das die Länge des aktiven Stands behält. Die Angabe `irreversible` in Manifest und `plan` nennt
+  das vor dem Lauf, und `reversible` ist für ein solches Skript `false`, auch wenn der Bericht von d-migrate
+  `planFullyRollbackable: true` meldet ([ADR-0028](0028-persistenzschema-und-schema-migration.md)).
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel; ohne sie verweigert das Framework den Start. Wie der
   Betreiber sie herstellt (ein Schritt der Pipeline oder ein Vorab-Job seiner Plattform), legt das Framework nicht fest
   ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
@@ -221,7 +237,7 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024`, `SCHEMA-E2E-026` und `SCHEMA-E2E-030`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, auch gegen Bestand, den die Datenbank nicht prüft, und mit verengter Länge eines pseudonymisierten Attributs, Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
+| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024`, `SCHEMA-E2E-026`, `SCHEMA-E2E-030` und `SCHEMA-E2E-031`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, auch gegen Bestand, den die Datenbank nicht prüft, mit verengter Länge eines pseudonymisierten Attributs und nach einer erweiterten Textlänge (in Stufe 2 abgewiesen, im Plan vorab als nicht umkehrbar genannt), Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
 | Architekturtest | `ARCH-NEG-12` und `ARCH-NEG-13`: Logik oder Abhängigkeit in einem Typmodul, Geschäftslogik oder Adapter in der Schema-App ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Schema-Prüfung | Ableitung und Skripte byte-gleich, Kompatibilität, Erweiterungen, SHA-256 der Artefakte ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Security-Negativtest | `SEC-28`: Berechtigung, Freigabe, veränderter Snapshot beim Nachladen, Wiederholung, `contract` vor Abschluss des Migrationslaufs ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
@@ -239,7 +255,10 @@ Erneut prüfen, wenn
 - die Reflection im Framework-Teil ein Fehlerbild erzeugt, das der Annotationsprozessor (Option B der zweiten
   Teilentscheidung) vermiede, oder die Kotlin-Reflection nicht mehr gepflegt wird;
 - ein Release von d-migrate, des Runners oder des Treibers eine Signatur oder Attestierung trägt, mit der der Erstbezug
-  abgesichert werden kann.
+  abgesichert werden kann;
+- die Werkzeugkette eine kleinere Textlänge ohne Overlay erzeugen kann
+  ([ADR-0028](0028-persistenzschema-und-schema-migration.md)): dann prüfen, ob die Rücknahme nach einer erweiterten
+  Textlänge zugelassen wird und `irreversible` dafür entfällt.
 
 ## Geschichte
 

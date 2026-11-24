@@ -1,0 +1,1 @@
+ALTER TABLE "obj_account" ADD CHECK ("a_state" IN ('ACTIVE', 'DISABLED', 'LOCKED'));

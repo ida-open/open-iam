@@ -1,0 +1,44 @@
+status: blocked
+exitCode: 8
+source: col2.yaml
+target: col.cat.yaml
+dialect: POSTGRESQL
+planOnly: false
+bodyDisplay: SCRUBBED_ONLY
+bodyEmbedding:
+  status: DISABLED
+  version: body-embed.v1
+  source: NONE
+summary:
+  operationsTotal: 1
+  operationsRendered: 1
+  operationsSkipped: 0
+  statementsTotal: 2
+  destructiveCount: 0
+  manualActionCount: 0
+  nonReversibleCount: 0
+  primaryBlockedReason: ROLLBACK_NOT_POSSIBLE
+  downStatementsTotal: 0
+  downBlocked: true
+  planHasImplicitCommitDdl: false
+  planFullyRollbackable: true
+  planRequiresExclusiveAccess: true
+  catalogProbeMode: SCHEMA_ONLY
+  spatialProfile: POSTGIS
+  requiredExtensions: []
+  verifiedExtensions: []
+  missingExtensions: []
+  extensionInstallStatements: []
+blockers:
+  - reason: ROLLBACK_NOT_POSSIBLE
+    operationIds: ["AlterColumnType:COLUMN:98ac6b10ecba:17cadf1b211a"]
+    diagnosticCodes: []
+diagnostics:
+  - code: POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN
+    severity: BLOCKER
+    message: "Operation AlterColumnType:COLUMN:98ac6b10ecba:17cadf1b211a created the value CHECK of 'obj_foo_a.a_bar' under a server-chosen name that the renderer cannot determine safely (name taken, truncated, or no catalog available). The down direction cannot drop it, so it would leave the widened or stale CHECK in place."
+    operationId: AlterColumnType:COLUMN:98ac6b10ecba:17cadf1b211a
+materializedViews: []
+overlays: []
+sqliteCastPreflights: []
+mysqlSequenceCanonicity: []
