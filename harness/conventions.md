@@ -190,7 +190,7 @@ sie gilt für jeden Lauf.
 | MR | Titel | Geltungsbereich | Ersetzt-Baseline-Regel |
 |---|---|---|---|
 | [MR-001](conventions/MR-001-belege-der-adrs.md) | Belege der ADRs im Repository | `docs/plan/adr/belege/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v6.18.1/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
-| [MR-002](conventions/MR-002-dokumentation-nach-zielgruppe.md) | Dokumentation nach Zielgruppe | `docs/user/`, `docs/referenzanwendung/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v6.18.1/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
+| [MR-002](conventions/MR-002-dokumentation-nach-zielgruppe.md) | Dokumentation nach Zielgruppe | `docs/user/`, `docs/developer/`, `docs/maintainer/`, `docs/referenzanwendung/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v6.18.1/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
 
 ### Aufgelöste Adaptionen
 
