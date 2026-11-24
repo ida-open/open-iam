@@ -788,7 +788,7 @@ werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionssp
 #### LH-FA-18 — SBOM pro veröffentlichtem Framework-Artefakt und Release
 
 **Beschreibung:** Jede tatsächlich veröffentlichte Framework-Bibliothek wird mit einer maschinenlesbaren, auf genau den
-Build bezogenen SBOM im Format gemäß LH-RB-06 ausgeliefert; zusätzlich entsteht eine aggregierte Release-SBOM. Die SBOM
+Build bezogenen SBOM ausgeliefert; zusätzlich entsteht eine aggregierte Release-SBOM. Die SBOM
 beschreibt aufgelöste Komponenten, Versionen, Dependency-Beziehungen, Herkunft soweit ermittelbar und den Bezug zum
 veröffentlichten Artefakt. Sie ist kein Ersatz für eine kundenspezifische Anwendungs-/Container-SBOM.
 
@@ -1949,7 +1949,7 @@ als Träger eines Nachweises vor.
 #### LH-QA-17 — SBOM-Vollständigkeit und Rückverfolgbarkeit
 
 - **Anforderung:** 100 % der tatsächlich publizierten Framework-Artefakte besitzen einen nachprüfbaren
-  SBOM-/Metadaten-Nachweis nach Artefakttyp; jedes veröffentlichte JAR besitzt eine SBOM im Format gemäß LH-RB-06.
+  SBOM-/Metadaten-Nachweis nach Artefakttyp; jedes veröffentlichte JAR besitzt eine maschinenlesbare SBOM.
   Aggregierte Release-SBOM und Artefaktliste stimmen überein.
 - **Messmethode:** Schema-/Referenzvalidierung, Vergleich gegen Publikationsmanifest und Artefakt-Digests, negativer
   Tampering-Test.
@@ -2225,7 +2225,8 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 
 ### 4.3 Randbedingungen
 
-Randbedingungen des Auftraggebers an die Umsetzung des Frameworks; sie beschreiben keine Funktion.
+Randbedingungen sind Vorgaben des Auftraggebers oder von außen (Standards, Schnittstellen, Recht), die die Umsetzung
+einschränken und keine Funktion beschreiben. Ein Eintrag, der keine solche Vorgabe ist, ist zurückgezogen.
 
 #### LH-RB-01 — Plattform: Kotlin, JVM und Betriebsmodelle
 
@@ -2238,11 +2239,10 @@ Randbedingungen des Auftraggebers an die Umsetzung des Frameworks; sie beschreib
   Konformitätstest laufen je Achse gegen jede unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und gegen jede
   unterstützte Kotlin-Version (mit dem jüngsten JDK).
 
-#### LH-RB-02 — Hexagonale Architektur
+#### LH-RB-02 — zurückgezogen (Randbedingung)
 
-- **Art:** technisch
-- **Vorgabe:** Hexagonale Architektur mit expliziten Driving und Driven Ports/Adaptern.
-- **Nachweis:** Gemäß LH-QA-04 (Abhängigkeitsprüfung und automatisierte Architekturtests).
+Der Eintrag war eine Entscheidung des Projekts und keine Vorgabe des Auftraggebers; die Forderung nach einer
+Schichtung mit Driving und Driven Ports und Adaptern steht in LH-QA-04 und LH-FA-20. Die Nummer bleibt vergeben.
 
 #### LH-RB-03 — Telemetrie über OTLP
 
@@ -2251,22 +2251,19 @@ Randbedingungen des Auftraggebers an die Umsetzung des Frameworks; sie beschreib
   Empfänger exportiert (Anforderung: LH-QA-03); fachliches Audit wird unabhängig davon persistent gehalten.
 - **Nachweis:** OTLP-Konfiguration, Telemetrie-Test und Audit-Integrationstest prüfen.
 
-#### LH-RB-04 — Eigenständiger Framework-Kern
+#### LH-RB-04 — zurückgezogen (Randbedingung)
 
-- **Art:** technisch
-- **Vorgabe:** Der Framework-Kern ist eigenständig und IAM-domänenunabhängig; Remote- und Persistenzintegration erfolgen
-  nur über optionale Adapter gemäß LH-RB-02. Anforderungen: LH-FA-09, LH-FA-12; Grenzen: LH-QA-15.
-- **Nachweis:** Gemäß LH-QA-15 sowie die Referenzanwendung in einer zweiten Beispieldomäne (LH-FA-09).
+Der Eintrag war eine Entscheidung des Projekts und keine Vorgabe des Auftraggebers; die Forderung nach einem
+eigenständigen, IAM-domänenunabhängigen Kern steht in LH-FA-09, LH-FA-12 und LH-QA-15. Die Nummer bleibt vergeben.
 
 #### LH-RB-05 — zurückgezogen (Randbedingung)
 
 Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die Nummer bleibt vergeben.
 
-#### LH-RB-06 — SBOM-Format CycloneDX
+#### LH-RB-06 — zurückgezogen (Randbedingung)
 
-- **Art:** technisch
-- **Vorgabe:** SBOMs werden maschinenlesbar im Format CycloneDX erzeugt (Anforderungen: LH-FA-18, LH-QA-17).
-- **Nachweis:** Schema-Validierung jeder erzeugten SBOM gegen das Formatschema als Teil der Release-Prüfung (LH-QA-17).
+Der Eintrag war eine Entscheidung des Projekts und keine Vorgabe des Auftraggebers; das Lastenheft verlangt eine
+maschinenlesbare SBOM (LH-FA-18, LH-QA-17) und legt ihr Format nicht fest. Die Nummer bleibt vergeben.
 
 #### LH-RB-07 — Authentisierung über OIDC
 
@@ -2533,4 +2530,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.28.0 | 2026-11-23 | Korrekturrunde: eine zugelassene Rücknahme gegen Bestand, der den Stand der Vorversion verletzt, wird abgewiesen und ändert nichts (LH-FA-07, LH-FA-34, LH-QA-34); der Migrationsauftrag eines Wechsels des Schlüssels erhält den Klartext, getragen vom gemeldeten Wechsel und je Auftrag auditiert, Vorrang des Audits je Auftrag vor dem je Rückführung (LH-FA-06, LH-FA-33, LH-QA-33, Glossar „Rückführung“); TLS-Abweichung je Verbindung ohne Zielsystem (LH-FA-15); die übrige Prüfung des Zertifikats bleibt aktiv (LH-FA-05); Nachladen eines zugelassenen Rücknahme-Stands als Messfall (LH-QA-35); das Test-Repository der Veröffentlichungsprüfung ist kein Veröffentlichungsziel (LH-RB-13); Lizenztext im Quelltext des Projekts (LH-RB-15); Glossar „Beispielanwendung“ und „Transportabsicherung“ angeglichen | — |
 | 0.29.0 | 2026-11-23 | Korrekturrunde: die Rückführungen eines Migrationsauftrags sind je Lauf mit der Anzahl der Objekte auditiert, auch für den Lauf nach der Wiederaufnahme eines unterbrochenen Auftrags; ein Lauf reicht vom Start oder von der Wiederaufnahme bis zum Abschluss oder zur Unterbrechung (LH-FA-33, LH-QA-33, Glossar „Rückführung“); eine zugelassene Rücknahme, deren Bedingung sich am Bestand ohne Klartext nicht prüfen lässt, wird stets abgewiesen, auch bei erfüllendem Bestand (LH-FA-07, LH-FA-34, LH-QA-34) | — |
 | 0.30.0 | 2026-11-24 | Klarstellungen: die Abweisung einer Rücknahme ohne prüfbaren Bestand gilt für eine Bedingung, die die Rücknahme gegenüber dem aktuellen Stand verengt (LH-FA-07, LH-FA-34, LH-QA-34); die Anzahlen der Läufe eines Migrationsauftrags ergeben die Zahl der Objekte, deren Rückführung der Auftrag braucht (LH-FA-33, LH-QA-33); die Unterbrechung eines Migrationsauftrags hat einen Auslöser und ihre Wiederaufnahme einen Pflichtfall (LH-FA-33, LH-QA-33, Glossar „Quarantäne“) | — |
-| 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09); die Anforderungen in §3 und §4 sind nach Gegenstand gruppiert (Framework, Nachweis, Randbedingungen), die Kennungen und der Wortlaut sind unverändert | — |
+| 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09); die Anforderungen in §3 und §4 sind nach Gegenstand gruppiert (Framework, Nachweis, Randbedingungen), die Kennungen und der Wortlaut sind unverändert; LH-RB-02, LH-RB-04 und LH-RB-06 sind zurückgezogen, weil sie keine Vorgaben des Auftraggebers waren (LH-QA-04, LH-FA-09, LH-FA-18) | — |

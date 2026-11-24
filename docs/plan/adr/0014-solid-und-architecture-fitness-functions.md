@@ -14,7 +14,6 @@
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
 [`LH-QA-20`](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
-[`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur),
 [ADR-0001](0001-hexagonale-kotlin-module.md), [ADR-0012](0012-maven-modularisierung-bom-versionierung.md),
 [ADR-0008](0008-generischer-framework-kern.md), [ADR-0009](0009-zentraler-business-logic-catalog.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md)
@@ -45,9 +44,8 @@
 
 ## Kontext
 
-[`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur) und
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
-verlangen eine hexagonale Schichtung mit prüfbarer Abhängigkeitsrichtung,
+verlangt eine hexagonale Schichtung mit prüfbarer Abhängigkeitsrichtung,
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und
 [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) eine
 Prüfung von Modulgrenzen und Zyklen, die Pull Requests blockiert, mit befristeten, begründeten Ausnahmen.

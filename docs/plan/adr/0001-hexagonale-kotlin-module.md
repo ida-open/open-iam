@@ -7,7 +7,6 @@
 **Autor:** Architekturentwurf
 
 **Bezug:** [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle),
-[`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur),
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
@@ -30,21 +29,20 @@
 
 ## Kontext
 
-[`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur) schreibt eine hexagonale Architektur mit
-expliziten Driving und Driven Ports und Adaptern vor.
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
-verlangt, dass Domain-Module von Frameworks, Adaptern sowie Datenbank-, Messaging- und Telemetrie-Clients unabhängig
-sind, und weist das über eine Abhängigkeitsprüfung des Build-Systems und automatisierte Architekturtests nach; eine
-bewusst eingeführte verbotene Abhängigkeit muss den Check fehlschlagen lassen. Dieselbe Fachlogik läuft in zwei
-Betriebsmodellen ([`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle):
-modularer Monolith ohne Kubernetes und optional verteilter Betrieb), die sich nur in Driving- und Driven-Adaptern und im
-Bootstrap unterscheiden ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)). Web-Framework, Persistenz- und Messagingprodukt der
-Referenzanwendung und der Betriebsadapter führt die Referenzbestückung
+verlangt eine Schichtung mit expliziten Driving und Driven Ports und Adaptern und dass Domain-Module von Frameworks,
+Adaptern sowie Datenbank-, Messaging- und Telemetrie-Clients unabhängig sind, und weist das über eine
+Abhängigkeitsprüfung des Build-Systems und automatisierte Architekturtests nach; eine bewusst eingeführte verbotene
+Abhängigkeit muss den Check fehlschlagen lassen. Dieselbe Fachlogik läuft in zwei Betriebsmodellen
+([`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle): modularer Monolith ohne
+Kubernetes und optional verteilter Betrieb), die sich nur in Driving- und Driven-Adaptern und im Bootstrap
+unterscheiden ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)). Web-Framework, Persistenz- und Messagingprodukt
+der Referenzanwendung und der Betriebsadapter führt die Referenzbestückung
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter));
 die Fachlogik darf an keines davon gebunden sein. Die Architektursicht lässt Abhängigkeiten compile-time nach innen
-laufen ([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints)); das Lastenheft schreibt
-kein Build-Werkzeug vor, die Spezifikation setzt Gradle-Projektkanten voraus
+laufen ([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints)); das Lastenheft
+schreibt kein Build-Werkzeug vor, die Spezifikation setzt Gradle-Projektkanten voraus
 ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
 [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)).
 

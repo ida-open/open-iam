@@ -8,7 +8,6 @@
 
 **Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter),
-[`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur),
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
@@ -34,14 +33,14 @@
 
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt eine
 monolithische Referenzanwendung, in der die Kern-Abnahmetests laufen, und
-[`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter) dieselben
-IAM-Anwendungsfälle über optionale Betriebsadapter. Ein REST-Betriebsadapter (`open-iam-server`,
+[`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter)
+dieselben IAM-Anwendungsfälle über optionale Betriebsadapter. Ein REST-Betriebsadapter (`open-iam-server`,
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)) braucht einen REST-Driving-Adapter mit den
 Verträgen [`SPEC-017`](../../../spec/spezifikation.md#6-externe-verträge) bis
 [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge) und der Transportabbildung der Fehlercodes
 ([`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)); die Dual-Runtime-E2E
 ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) starten ihn als echten
-Dienst. Zugleich halten [`LH-RB-02`](../../../spec/lastenheft.md#lh-rb-02--hexagonale-architektur) und
+Dienst. Zugleich hält
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
 Frameworks aus Domain und Application heraus,
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und

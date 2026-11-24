@@ -168,11 +168,12 @@ Client Driven Adapter. Gleiches gilt für Kafka Consumer/Producer. Die Object-Ko
 Writer für Objekt- und Relationszustand (SPEC-034); im Monolithen besitzt sie die Mutation innerhalb einer lokalen
 UnitOfWork.
 
-## Hexagonale Struktur — Abbildung von LH-RB-02
+## Hexagonale Struktur — Abbildung von LH-QA-04
 
-Die Sicht bildet die Randbedingung [LH-RB-02](lastenheft.md#lh-rb-02--hexagonale-architektur) ab: hexagonale
+Die Sicht bildet die Anforderung
+[LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) ab: hexagonale
 Architektur mit expliziten Driving und Driven Ports und Adaptern. Sie führt keinen eigenen Anspruch ein, sondern
-ordnet die Komponenten aus §1 und §2 den Rollen des Hexagons zu. Der Nachweis der Randbedingung ist
+ordnet die Komponenten aus §1 und §2 den Rollen des Hexagons zu. Der Nachweis ist die Prüfung nach
 [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung); die Regeln und ihre
 Prüfung stehen in SPEC-279.
 

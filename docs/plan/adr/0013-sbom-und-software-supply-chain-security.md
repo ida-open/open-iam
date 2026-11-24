@@ -11,7 +11,6 @@
 [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität),
 [`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit),
 [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin),
-[`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx),
 [`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
 [`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
 [ADR-0012](0012-maven-modularisierung-bom-versionierung.md)
@@ -51,8 +50,9 @@ Das Maven BOM verwaltet Versionen, ist aber keine SBOM
 transitiven Abhängigkeiten noch deren Herkunft aus.
 [`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) und
 [`LH-QA-17`](../../../spec/lastenheft.md#lh-qa-17--sbom-vollständigkeit-und-rückverfolgbarkeit) verlangen je
-veröffentlichtem JAR eine schema-valide SBOM im Format nach
-[`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx) und eine aggregierte Release-SBOM,
+veröffentlichtem JAR eine schema-valide SBOM nach
+[`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) und eine
+aggregierte Release-SBOM,
 [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft)
 und [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) Schwachstellen-,
 Lizenz-, Provenance- und Signaturprüfung mit befristeten Ausnahmen; ein unbewerteter Verstoß, eine ungültige Signatur
@@ -60,11 +60,12 @@ oder fehlende Provenance lassen das Release-Gate fehlschlagen, und es wird nicht
 Format, Aggregat, Policy, Ausnahmen, Provenance, Gates, Bericht) legt die Spezifikation fest
 ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung) bis
 [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)), die Bedrohungen
-[`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister) (`THR-013` bis `THR-018`)
-und die Negativfixtures [`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel). Die
-Spezifikation führt Generator, Scanner und Signing als Teil des Build- und Release-Prozesses und ordnet Generator und
-Scanner kein Produkt zu ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)); das
-Signaturverfahren führt [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
+[`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister) (`THR-013` bis
+`THR-018`) und die Negativfixtures
+[`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel). Die Spezifikation führt
+Generator, Scanner und Signing als Teil des Build- und Release-Prozesses und ordnet Generator und Scanner kein Produkt
+zu ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten)); das Signaturverfahren führt
+[`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 
 Schwellenwerte, Lizenz- und Schwachstellen-Policy, Vertrauensanker und Nachbewertung führt die Spezifikation als
 Defaults ([`SPEC-195`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
@@ -282,7 +283,7 @@ GPG-Signatur verlangt.
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Gradle Dependency-Verification, Repository-Positivliste | Eine abweichende Prüfsumme oder ein nicht zugelassenes Repository lässt den Build scheitern (`SC-01`, `THR-013`; [`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) | `make supply-chain-check` |
-| JSON-Schema-Validierung gegen das gepinnte CycloneDX-Schema (Kandidaten: CycloneDX-Kommandozeilenwerkzeug, generischer Validator) | Jede Artefakt-SBOM und die Aggregat-SBOM sind schema-valide ([`LH-RB-06`](../../../spec/lastenheft.md#lh-rb-06--sbom-format-cyclonedx)); eine ungültige SBOM lässt das Gate fehlschlagen ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) | `make sbom-check` |
+| JSON-Schema-Validierung gegen das gepinnte CycloneDX-Schema (Kandidaten: CycloneDX-Kommandozeilenwerkzeug, generischer Validator) | Jede Artefakt-SBOM und die Aggregat-SBOM sind schema-valide ([`LH-FA-18`](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release)); eine ungültige SBOM lässt das Gate fehlschlagen ([`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) | `make sbom-check` |
 | Projekteigener Release-Prüfer | Artefaktliste gleich Publikationsmanifest; SBOM über Digest genau einem Artefakt zugeordnet; Referenzen auflösbar; SBOM-Komponenten gleich Gradle-Auflösung; Aggregat nur mit Manifest-Artefakten (`SC-02`; [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung), [`SPEC-069`](../../../spec/spezifikation.md#spec-069--aggregierte-release-sbom)) | `make sbom-check` |
 | SBOM-Scanner mit gepinntem Snapshot (Kandidaten: Grype, Trivy, OSV-Scanner), Policy-Evaluator | Ein Befund ohne Bewertung ergibt `FAIL` (`SC-03`); fehlende oder zu alte Datenbasis ergibt `ERROR` (`SC-06`, `THR-018`, [`SPEC-167`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | `make supply-chain-check` |
 | Lizenz-Evaluator | Eine Lizenz außerhalb der Allowlist oder ohne Klärung ergibt `FAIL` (`SC-03`, `THR-015`) | `make supply-chain-check` |

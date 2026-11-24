@@ -9,7 +9,6 @@
 **Bezug:**
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz),
-[`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern),
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
@@ -30,10 +29,10 @@
 
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
 verlangt einen logisch zentralen, versionierten und deklarativen Regelkatalog als einzige Quelle kundenspezifischer
-Entscheidungen, [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) die Rückführbarkeit
-jeder Entscheidung auf eine veröffentlichte Regeldefinition und Version sowie Validierung und Simulation vor der
-Aktivierung. „Zentral“ bezeichnet die autoritative Definition und Veröffentlichung, nicht einen verpflichtenden
-Netzwerkdienst; eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden
+Entscheidungen, [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) die
+Rückführbarkeit jeder Entscheidung auf eine veröffentlichte Regeldefinition und Version sowie Validierung und
+Simulation vor der Aktivierung. „Zentral“ bezeichnet die autoritative Definition und Veröffentlichung, nicht einen
+verpflichtenden Netzwerkdienst; eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 Boundary). Beide Runtimes müssen dieselben Entscheidungen treffen
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)),
@@ -42,7 +41,8 @@ und der Kern darf keinen Netzwerkdienst voraussetzen
 der Katalog definiert und veröffentlicht deshalb zentral, die Auswertung muss aber dort laufen können, wo die Mutation
 stattfindet ([`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht): Ports und Snapshots, kein
 verpflichtender zentraler Remote-Service). Fachliche Regeln bleiben nach
-[`LH-RB-04`](../../../spec/lastenheft.md#lh-rb-04--eigenständiger-framework-kern) deklarativ und zentral katalogisiert.
+[`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+deklarativ und zentral katalogisiert.
 
 ## Entscheidung
 
