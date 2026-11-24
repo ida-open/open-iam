@@ -10,8 +10,8 @@ keine Zugangsdaten.
 
 **Was das Framework liefert:** keine fertige Schema-App, sondern ihren Framework-Teil. Die Schema-App entsteht erst in
 Ihrer Anwendung, wenn Sie den Framework-Teil mit den Typen Ihrer Anwendung zu einem Programm zusammensetzen. Ein
-Beispiel für eine solche Schema-App, samt Bereitstellung in Kubernetes mit Helm, liefert die Referenzanwendung
-([Beispiel mit Helm](../referenzanwendung/kubernetes-helm.md)); es gehört zur Referenzanwendung und ist keine Vorgabe.
+Beispiel für eine solche Schema-App und ihre Bereitstellung steht in der Dokumentation der Referenzanwendung
+([Beispiel der Referenzanwendung](../referenzanwendung/kubernetes-helm.md)); es ist keine Vorgabe.
 
 ## 1. Was Sie zusammensetzen
 
@@ -27,7 +27,7 @@ Sie setzen aus fünf Teilen ein Programm zusammen (Kommandozeile, ein Prozess je
 | Framework-Teil der Schema-App mit dem Port `SchemaMigrationRunner` | liefert das Framework |
 | Typmodule Ihrer Anwendung und der IAM-Module, die Sie einsetzen | Ihre Anwendung und das Framework |
 | ein Runner, der den Port `SchemaMigrationRunner` erfüllt, mit dem Treiber Ihres Datenbankprodukts | Ihre Wahl |
-| ein Strukturleser für Ihr Datenbankprodukt (Port `SchemaStructureReader`) | der Persistenzadapter oder Ihre Wahl |
+| ein Leser der Struktur Ihrer Datenbank (Port `SchemaStructureReader`, der zum Persistenzadapter gehört) | der Persistenzadapter oder Ihre Wahl |
 | die Skripte und das Manifest des Release | Ihr Build, mit einem Skriptgenerator Ihrer Wahl |
 
 Die Schema-App enthält keinen Skriptgenerator, keine Geschäftslogik, keinen Driving Adapter, keinen Worker und keine
@@ -58,12 +58,12 @@ Instanzen bleiben unberührt. Sind die Typen eines Release unverändert, startet
 Schema-App.
 
 **Was in laufenden Instanzen geschieht:** Jede Instanz prüft in einem festen Abstand, ob ein neuer Stand
-veröffentlicht ist (Voreinstellung 60 Sekunden, einstellbar ab 1 Sekunde); die Veröffentlichung beschleunigt das nur.
-Ein neuer Stand wird geprüft und dann ganz oder gar nicht aktiv. Auswertungen, die danach beginnen, nutzen ihn;
-laufende bleiben auf ihrem Stand. Neue Felder sind sofort über die generischen Schnittstellen, Regeln und die
-Pseudonymisierung nutzbar. Der typisierte Zugriff im Code braucht weiterhin ein neues Release Ihrer Anwendung.
-Scheitert das Nachladen, bleibt der bisherige Stand aktiv, und das Framework ändert die Datenbank dabei nie (Abschnitt
-8).
+veröffentlicht ist (Voreinstellung 60 Sekunden, einstellbar ab 1 Sekunde über `SCHEMA_RELOAD_INTERVAL`); die
+Veröffentlichung beschleunigt das nur. Ein neuer Stand wird geprüft und dann ganz oder gar nicht aktiv. Auswertungen,
+die danach beginnen, nutzen ihn; laufende bleiben auf ihrem Stand. Neue Felder sind sofort über die generischen
+Schnittstellen, Regeln und die Pseudonymisierung nutzbar. Der typisierte Zugriff im Code braucht weiterhin ein neues
+Release Ihrer Anwendung. Scheitert das Nachladen, bleibt der bisherige Stand aktiv, und das Framework ändert die
+Datenbank dabei nie (Abschnitt 8).
 
 **Wiederholbar:** Ein Lauf mit demselben Release ändert nichts, wenn der Stand schon veröffentlicht ist und kein
 Skript aussteht. Zwei Läufe gleichzeitig sind ausgeschlossen: Ein zweiter Lauf endet mit Exit 2. Ein fehlgeschlagener
@@ -85,9 +85,10 @@ nicht ab, sondern nennt sie. Ein anderer Befund beendet `plan` wie den Lauf selb
 Exit-Nummer.
 
 **Berichte und Exit:** `migrate`, `rollback` und `approve` liefern den Bericht `SchemaMigrationReport`. Beide Berichte
-gehören zum Nachweis des Release und sind mit ihrem SHA-256 zu archivieren. Exit 2 bedeutet: Der Lauf hat vor jedem
-Datenbankzugriff abgebrochen oder eine Eingabe war ungültig, etwa ein falscher Parameter, eine ungültige Konfiguration
-oder eine Prüfsumme, die nicht zum Release passt.
+gehören zum Nachweis des Release und sind mit ihrem SHA-256 zu archivieren. Exit 2 bedeutet einen Abbruch ohne
+Änderung der Datenbank wegen ungültiger Eingabe oder Umgebung: etwa ein falscher Parameter, eine ungültige
+Konfiguration, eine Prüfsumme, die nicht zum Release passt, ein zweiter gleichzeitiger Lauf oder eine TLS-Abweichung,
+die sich nicht auditieren lässt.
 
 **Reihenfolge der Prüfung im Lauf:** Zuerst alles, was keine Datenbank braucht (Typen laden und prüfen, Stände
 ableiten, Prüfsummen vergleichen), dann die Berechtigung, dann die Schritte, die die Datenbank nur lesen, dann die
@@ -105,7 +106,7 @@ Datenbank erreichbar ist. Kein Kommando nimmt einen zweiten Token oder einen Pri
 **Wann ein zweiter Principal freigeben muss (Vier-Augen-Regel):**
 
 - bei einem Lauf mit einer destruktiven Operation (ein Skript, dessen Manifest destruktive Operationen ausweist,
-  und `SCHEMA_ALLOW_DESTRUCTIVE` ist `true`; Voreinstellung `false`),
+  und der Build des Release hat sie mit `SCHEMA_ALLOW_DESTRUCTIVE = true` erzeugt; Voreinstellung `false`),
 - bei einem Lauf, der die Pseudonymisierung eines bestehenden Attributs einführt oder wechselt.
 
 **So geben Sie frei:**
@@ -114,8 +115,8 @@ Datenbank erreichbar ist. Kein Kommando nimmt einen zweiten Token oder einen Pri
    `--kind PSEUDONYMIZATION` und der Phase (`--phase`, Voreinstellung `expand`). Er braucht die Berechtigung
    `schema.destructive.approve` bzw. `schema.pseudonymization.approve`.
 2. Die Freigabe gilt für genau ein Release und eine Phase, also nur für ein Programm mit demselben Manifest und
-   denselben Ständen der Typen, und genau einmal. Sie verfällt nach 24 Stunden (einstellbar von 5 Minuten bis 7
-   Tagen). Ein gescheiterter Lauf verbraucht sie nicht.
+   denselben Ständen der Typen, und genau einmal. Sie verfällt nach 24 Stunden (`SCHEMA_APPROVAL_TTL`, einstellbar von
+   5 Minuten bis 7 Tagen). Ein gescheiterter Lauf verbraucht sie nicht.
 3. Dann startet der Principal `migrate`. Fehlt die Freigabe, ist sie abgelaufen oder hat der Starter sie selbst
    gegeben, endet der Lauf mit `SCHEMA_MIGRATION_BLOCKED` (destruktiv) bzw. `SCHEMA_CHANGE_NOT_APPROVED`
    (Pseudonymisierung), und die Datenbank bleibt unverändert.
@@ -134,8 +135,8 @@ nur mit einer Migrationsstrategie `@MigratesFrom` zulässig und läuft in zwei L
    Worker Ihrer Anwendung in Gruppen abarbeitet. Alter und neuer Stand sind bis zum Abschluss gleichzeitig lesbar.
 2. **`contract`** (`--phase contract`): Erst wenn der `SchemaMigrationRun` des betroffenen Typs abgeschlossen ist
    (`COMPLETED`), verengt dieser Lauf die Struktur (Pflicht, Entfernen). Vorher weist er sich mit
-   `SCHEMA_MIGRATION_BLOCKED` ab. Destruktive Operationen laufen nur mit `SCHEMA_ALLOW_DESTRUCTIVE` und der Freigabe
-   aus Abschnitt 4.
+   `SCHEMA_MIGRATION_BLOCKED` ab. Destruktive Operationen laufen nur, wenn der Build die Skripte mit
+   `SCHEMA_ALLOW_DESTRUCTIVE = true` erzeugt hat, und mit der Freigabe aus Abschnitt 4.
 
 Braucht keine Änderung eine Strategie, sind beide Phasen gleich, und ein Lauf genügt. Beim gestaffelten Austausch der
 Instanzen (Rolling Update) gilt dieselbe Reihenfolge: Instanzen des alten und des neuen Release laufen gleichzeitig,
@@ -144,8 +145,9 @@ mehr lesbare Struktur erwartet, ist nur über Expand und Contract zulässig.
 
 ## 6. Rücknahme
 
-In der Voreinstellung wird ein früherer Stand der Typen nicht veröffentlicht. Eine Rücknahme ist nur mit
-`SCHEMA_ALLOW_ROLLBACK = true` zulässig und ein Release, dessen Typmodule den vorigen Stand ergeben:
+In der Voreinstellung wird ein früherer Stand der Typen nicht veröffentlicht. Eine Rücknahme ist nur mit zulässig,
+wenn der Build des Release sie mit `SCHEMA_ALLOW_ROLLBACK = true` erzeugt, und sie ist ein Release, dessen Typmodule
+den vorigen Stand ergeben:
 
 1. Bauen Sie das Programm aus dem vorigen Stand der Typmodule. Der Generator erzeugt die Differenz vom aktuellen
    zum vorigen Stand.

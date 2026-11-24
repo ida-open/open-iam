@@ -33,7 +33,7 @@ legt der Plattformbetreiber schreibgeschützt ab.
 | `TRANSPORT_DEVIATION_NOT_AUDITABLE` | Abweichung auf einer Datenbank ohne Audit-Tabelle | 4 |
 | `PORT_NOT_CONFIGURED` | Referenz auf ein Secret, aber kein `SecretProvider` angebunden | 5 |
 
-### 2.1 Die Gegenstelle liefert keinen Rückrufstatus
+### 2.1 Rückrufprüfung: Die Gegenstelle liefert keinen Rückrufstatus
 
 In der Voreinstellung (`TRANSPORT_TLS_REVOCATION_CHECK = REQUIRE`) prüft das Framework den Rückrufstatus jedes
 Zertifikats im Pfad. Es nimmt eine gestapelte OCSP-Antwort, sonst OCSP, sonst die Sperrliste des Zertifikats. Ist der
@@ -63,7 +63,7 @@ Verteilpunkt.
 **Restrisiko:** Mit `OFF` nimmt das System ein widerrufenes Zertifikat der Gegenstelle an. Die Abweichung ist begründet,
 auditiert und ausgewiesen; für sie gilt keine Konformitätsaussage zur TR-02103.
 
-### 2.2 Ein Ziel liefert ein Endzertifikat mit RSA 2048 Bit
+### 2.2 TLS-Mindestlänge: Ein Ziel liefert ein Endzertifikat mit RSA 2048 Bit
 
 In der Voreinstellung nimmt das System ein Endzertifikat der Gegenstelle mit einem RSA-Schlüssel unter 3000 Bit nicht
 an. Die Endpunkte von AWS IAM und IAM Identity Center (`iam.amazonaws.com`, `identitystore.<region>.amazonaws.com`) und
@@ -87,7 +87,7 @@ gesendet werden.
 Die Schlüssellängen der Zwischen- und Wurzelzertifikate misst das System nicht; eine Kette mit
 RSA-2048-Zwischenzertifikaten braucht deshalb keine Abweichung, solange das Endzertifikat die Mindestlänge erfüllt.
 
-### 2.3 Der OIDC-Issuer liefert ein Endzertifikat mit RSA 2048 Bit
+### 2.3 OIDC-Issuer mit RSA-2048-Endzertifikat
 
 **Fehlerbild ohne Abweichung:** Liefert der Endpunkt des OIDC-Issuers ein Endzertifikat mit RSA 2048 Bit (etwa Microsoft
 Entra ID), scheitert der Abruf von Discovery-Dokument und JWKS, und jedes Token dieses Issuers wird mit `TOKEN_REJECTED`

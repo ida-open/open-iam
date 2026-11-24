@@ -1846,9 +1846,10 @@ Outbound Port.
    | `HEX-05` | Ports gehören der Innenseite | Ein Port ist in einem Kern-Modul oder in dem IAM-Modul seiner Fachlichkeit deklariert, nie in einem Adaptermodul; ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-provisioning`, nicht im Kern (SPEC-093). |
    | `HEX-06` | Adapter ohne Fachentscheidung | Adapter übersetzen und setzen Technik um; sie treffen keine kundenspezifische fachliche Entscheidung (SPEC-035). |
 
-4. **Nachweis von [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung):**
-Jede Regel hat eine Prüfung und einen Bericht; die Fixtures sind Teil von SPEC-082. Das Gate `architecture-check`
-(SPEC-076) liefert JUnit XML und JSON mit Regel-ID, Modul, Datei und verletzter Abhängigkeit (SPEC-081).
+4. **Nachweis von
+   [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung):** Jede Regel hat
+   eine Prüfung und einen Bericht; die Fixtures sind Teil von SPEC-082. Das Gate `architecture-check` (SPEC-076)
+   liefert JUnit XML und JSON mit Regel-ID, Modul, Datei und verletzter Abhängigkeit (SPEC-081).
 
    | Regel | Prüfung | Fixtures | Bericht |
    |---|---|---|---|
@@ -6206,7 +6207,7 @@ Container (SPEC-257 Nr. 1).
    dem Ergebnis bereits entsprechen und kein Skript aussteht: keine neue `ordinal`, kein Ereignis `SCHEMA_PUBLISH` mit
    Wirkung und kein Ereignis `SchemaPublished.v1`. Zwei Läufe gleichzeitig sind ausgeschlossen: Der Lauf hält bis zu
    seinem Ende eine Sperre in der Datenbank (die der Referenz: Dokumentation der Referenzanwendung); ein zweiter Lauf
-endet mit Exit 2.
+   endet mit Exit 2.
 7. **Nachweis:** Der Bericht `SchemaMigrationReport` (SPEC-257 Nr. 6) gehört zum Release-Nachweis; die Schema-App ist
    ein Artefakt der Provenienz (SPEC-072) und trägt eine SBOM (SPEC-067).
 8. **Freigabe (Vier-Augen-Regel,

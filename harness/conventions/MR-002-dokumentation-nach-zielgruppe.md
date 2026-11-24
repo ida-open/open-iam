@@ -16,4 +16,5 @@
 - **Begründung:** Eine Anleitung, die Framework und Beispielimplementierung mischt, lässt den Benutzer des Frameworks
   Werkzeuge der Beispielimplementierung für Vorgaben halten. Die Baseline führt `docs/user/*` als einziges Verzeichnis
   dieser Art und kennt die Trennung nach Zielgruppe nicht.
-- **Auflösungs-Trigger:** permanent.
+- **Auflösungs-Trigger:** Die Spezifikation benennt ein Modul der Referenzanwendung; ihre Dokumentation zieht dann zu
+  dessen Code. Die Aufteilung nach Zielgruppe bleibt.

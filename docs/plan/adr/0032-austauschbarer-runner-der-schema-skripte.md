@@ -80,9 +80,9 @@ Flyway liegt nicht vor.
 
 Wir wählen **einen Port `SchemaMigrationRunner` mit sieben Vertragsregeln und einer Vertragsprüfung, die jeder Runner
 besteht, und legen das Werkzeug hinter dem Port nur in der Referenzbestückung der Referenzanwendung fest: Flyway Open
-Source Edition als Runner. Die Betriebsadapter-Artefakte und die übrigen veröffentlichten Artefakte des Frameworks legen
-keinen Runner fest**; die Schema-App einer Installation mit Betriebsadapter bestückt der Betreiber wie bei jeder
-Anwendung
+Source Edition als Runner. Die Betriebsadapter-Artefakte und die übrigen veröffentlichten Artefakte des Frameworks
+legen keinen Runner fest**; die Schema-App einer Installation mit Betriebsadapter setzt der Entwickler/Integrator der
+Anwendung zusammen
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
 Nr. 6).
 

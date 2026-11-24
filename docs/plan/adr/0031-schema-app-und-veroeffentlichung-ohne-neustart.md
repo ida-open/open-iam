@@ -71,7 +71,7 @@ brauchen lassen und keinen schreibenden Pfad für Typen zur Laufzeit öffnen
 
 ## Entscheidung
 
-Wir wählen **ein eigenes, privilegiertes Programm des Betreibers (Schema-App), das aus den Typmodulen Snapshots und
+Wir wählen **ein eigenes, privilegiertes Programm neben der Anwendung (Schema-App), das aus den Typmodulen Snapshots und
 Schemadatei ableitet, die im Build erzeugten, durch SHA-256 festgelegten Skripte über einen Runner hinter dem Port
 `SchemaMigrationRunner` selbst ausführt und in einer Transaktion Versionszeichen und Snapshots veröffentlicht, als
 einzige Stelle, die den Stand der Typen veröffentlicht, auch bei eigener Persistenz, und die das Schema des
