@@ -41,11 +41,11 @@ Spezifikation.
 Ein Release durchläuft fünf Stufen. Die ersten drei laufen in Ihrem Build, die vierte führt der Betreiber aus, die
 fünfte ist der Start Ihrer Anwendung:
 
-1.  1. Ableiten: aus den Typen entstehen die Snapshots, ihre Digests und die Schemadatei, ohne Datenbank.
-2.  2. Skripte erzeugen: der Generator erzeugt aus der Schemadatei die Skripte des Release.
-3.  3. Image bauen: Skripte, Manifest, Typmodule, Runner und Framework-Teil kommen in das Programm.
-4.  4. Lauf der Schema-App: Prüfungen, Migration, Versionszeichen und Veröffentlichung der Snapshots.
-5.  5. Start der Anwendung in der neuen Version: Das Framework veröffentlicht und migriert dabei nichts, sondern prüft
+1. Ableiten: aus den Typen entstehen die Snapshots, ihre Digests und die Schemadatei, ohne Datenbank.
+2. Skripte erzeugen: der Generator erzeugt aus der Schemadatei die Skripte des Release.
+3. Image bauen: Skripte, Manifest, Typmodule, Runner und Framework-Teil kommen in das Programm.
+4. Lauf der Schema-App: Prüfungen, Migration, Versionszeichen und Veröffentlichung der Snapshots.
+5. Start der Anwendung in der neuen Version: Das Framework veröffentlicht und migriert dabei nichts, sondern prüft
    nur.
 
 **Die einzige Vorgabe an den Betrieb:** Stufe 4 ist abgeschlossen, bevor Stufe 5 beginnt. Zwischen beiden liegt kein
@@ -104,19 +104,19 @@ Datenbank erreichbar ist. Kein Kommando nimmt einen zweiten Token oder einen Pri
 
 **Wann ein zweiter Principal freigeben muss (Vier-Augen-Regel):**
 
--  - bei einem Lauf mit einer destruktiven Operation (ein Skript, dessen Manifest destruktive Operationen ausweist,
+- bei einem Lauf mit einer destruktiven Operation (ein Skript, dessen Manifest destruktive Operationen ausweist,
   und `SCHEMA_ALLOW_DESTRUCTIVE` ist `true`; Voreinstellung `false`),
--  - bei einem Lauf, der die Pseudonymisierung eines bestehenden Attributs einführt oder wechselt.
+- bei einem Lauf, der die Pseudonymisierung eines bestehenden Attributs einführt oder wechselt.
 
 **So geben Sie frei:**
 
-1.  1. Ein anderer Principal als der, der den Lauf startet, führt vorab `approve` aus, mit `--kind DESTRUCTIVE` oder
+1. Ein anderer Principal als der, der den Lauf startet, führt vorab `approve` aus, mit `--kind DESTRUCTIVE` oder
    `--kind PSEUDONYMIZATION` und der Phase (`--phase`, Voreinstellung `expand`). Er braucht die Berechtigung
    `schema.destructive.approve` bzw. `schema.pseudonymization.approve`.
-2.  2. Die Freigabe gilt für genau ein Release und eine Phase, also nur für ein Programm mit demselben Manifest und
+2. Die Freigabe gilt für genau ein Release und eine Phase, also nur für ein Programm mit demselben Manifest und
    denselben Ständen der Typen, und genau einmal. Sie verfällt nach 24 Stunden (einstellbar von 5 Minuten bis 7
    Tagen). Ein gescheiterter Lauf verbraucht sie nicht.
-3.  3. Dann startet der Principal `migrate`. Fehlt die Freigabe, ist sie abgelaufen oder hat der Starter sie selbst
+3. Dann startet der Principal `migrate`. Fehlt die Freigabe, ist sie abgelaufen oder hat der Starter sie selbst
    gegeben, endet der Lauf mit `SCHEMA_MIGRATION_BLOCKED` (destruktiv) bzw. `SCHEMA_CHANGE_NOT_APPROVED`
    (Pseudonymisierung), und die Datenbank bleibt unverändert.
 
@@ -128,11 +128,11 @@ ist kein Fehler.
 Eine Änderung, die der bisherige Stand nicht lesen kann (etwa ein neues Pflichtfeld oder ein entferntes Attribut), ist
 nur mit einer Migrationsstrategie `@MigratesFrom` zulässig und läuft in zwei Läufen von `migrate`:
 
-1.  1. **`expand`** (`--phase expand`, die Voreinstellung): Die Struktur wird erweitert und nichts verengt. Ein
+1. **`expand`** (`--phase expand`, die Voreinstellung): Die Struktur wird erweitert und nichts verengt. Ein
    Attribut, das die Strategie auffüllt, trägt in der Datenbank noch keine Pflicht, entfernte Attribute und Typen
    bleiben bestehen. Die Schema-App veröffentlicht den neuen Stand und legt einen `SchemaMigrationRun` an, den der
    Worker Ihrer Anwendung in Gruppen abarbeitet. Alter und neuer Stand sind bis zum Abschluss gleichzeitig lesbar.
-2.  2. **`contract`** (`--phase contract`): Erst wenn der `SchemaMigrationRun` des betroffenen Typs abgeschlossen ist
+2. **`contract`** (`--phase contract`): Erst wenn der `SchemaMigrationRun` des betroffenen Typs abgeschlossen ist
    (`COMPLETED`), verengt dieser Lauf die Struktur (Pflicht, Entfernen). Vorher weist er sich mit
    `SCHEMA_MIGRATION_BLOCKED` ab. Destruktive Operationen laufen nur mit `SCHEMA_ALLOW_DESTRUCTIVE` und der Freigabe
    aus Abschnitt 4.
@@ -147,19 +147,58 @@ mehr lesbare Struktur erwartet, ist nur über Expand und Contract zulässig.
 In der Voreinstellung wird ein früherer Stand der Typen nicht veröffentlicht. Eine Rücknahme ist nur mit
 `SCHEMA_ALLOW_ROLLBACK = true` zulässig und ein Release, dessen Typmodule den vorigen Stand ergeben:
 
-1.  1. Bauen Sie das Programm aus dem vorigen Stand der Typmodule. Der Generator erzeugt die Differenz vom aktuellen
+1. Bauen Sie das Programm aus dem vorigen Stand der Typmodule. Der Generator erzeugt die Differenz vom aktuellen
    zum vorigen Stand.
-2.  2. Prüfen Sie mit `plan`, ob die Rücknahme destruktive Operationen enthält.
-3.  3. Führen Sie `rollback` aus. Es braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate`.
+2. Prüfen Sie mit `plan`, ob die Rücknahme destruktive Operationen enthält.
+3. Führen Sie `rollback` aus. Es braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate`.
 
 `rollback` nimmt das Schema als Vorwärtskorrektur zurück und veröffentlicht die Snapshots des vorigen Stands erneut.
-Eine laufende Instanz übernimmt ihn beim Nachladen. In welcher Reihenfolge Sie Anwendung und Schema zurücknehmen, legt
-das Framework nicht fest; beim Start verweigert es den Start, wenn die Typen nicht zum veröffentlichten Stand passen.
+Eine laufende Instanz übernimmt ihn beim Nachladen.
 
-**Grenzen:** `rollback` weist vor jeder Änderung ab, wenn das Skript, das zurückgenommen werden soll, als nicht
-umkehrbar gekennzeichnet ist, wenn Bestand den früheren Stand verletzt, wenn ein pseudonymisiertes Attribut dafür
-verengt werden müsste oder wenn die Pseudonymisierung eines Attributs wechselt. Zwischen `expand` und `contract` endet
-`rollback`.
+**Was `rollback` voraussetzt:** Eine Rücknahme setzt den Stand voraus, den sie zurücknimmt. Sie wendet keine
+Migrationsstrategie an und legt keinen Migrationslauf an. In den folgenden Fällen bleiben Schema, Versionszeichen,
+Stände und Bestand unverändert:
+
+- Steht außer dem Skript der Rücknahme ein weiteres aus (etwa weil ein Lauf des zurückzunehmenden Release nicht
+  abgeschlossen ist), endet `rollback` vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` und nennt die ausstehenden
+  Skripte. Abhilfe: zuerst den Stand herstellen, den die Rücknahme zurücknimmt (den Lauf `migrate` des
+  zurückzunehmenden Release wiederholen), danach `rollback` erneut starten.
+- Ist das zurückzunehmende Release eines mit Migrationsstrategie und bisher nur mit `expand` gelaufen, steht das
+  Skript seiner Phase `contract` aus, und `rollback` endet ebenso. Eine Rücknahme aus dem Stand nach `expand` legt die
+  Spezifikation nicht fest. Der Weg zurück: den Migrationslauf bis `COMPLETED` abschließen, den Lauf mit `contract`
+  starten und danach `rollback`.
+- Verletzt der Bestand eine Bedingung des früheren Stands, die die Schemadatei nicht selbst als Constraint ausdrückt
+  (Wertebereich, Länge eines nicht pseudonymisierten Texts, Länge einer Liste, Kardinalität einer Relation,
+  `precision` und `scale` eines `decimal`), zählt die Schema-App das vor jeder Änderung, ohne Werte auszulesen.
+  `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED` und nennt Typ, Attribut bzw. Relation, Bedingung und Anzahl.
+  Abhilfe: den Bestand über die Anwendung so ändern, dass er den früheren Stand erfüllt, und `rollback` erneut
+  starten.
+- Verengt der frühere Stand die Länge eines pseudonymisierten Attributs, endet `rollback` stets vor jeder Änderung mit
+  `SCHEMA_MIGRATION_BLOCKED` und nennt Typ und Attribut, auch wenn jeder Wert passt: Die Datenbank trägt nur das
+  Pseudonym, und für die Prüfung wird kein Klartext zurückgeführt. Eine Abhilfe über den Bestand gibt es nicht; wer
+  zurück muss, braucht ein Release, das die Länge des aktiven Stands behält.
+- Verletzt der Bestand einen Constraint der Schemadatei des früheren Stands (Pflichtfeld, eindeutiger Index, CHECK
+  einer Werteliste), etwa weil Objekte einen Wert tragen, den der frühere Stand nicht kennt, scheitert das Skript der
+  Rücknahme und ist zurückgerollt. `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED`.
+- Ändert der frühere Stand die Pseudonymisierung eines Attributs, endet `rollback` vor jeder Änderung mit
+  `SCHEMA_INCOMPATIBLE`, auch wenn kein Bestand betroffen ist.
+
+`plan` führt dieselben Prüfungen aus und endet bei einem Befund einer Rücknahme wie `rollback`, mit demselben Code und
+derselben Exit-Nummer; die Datenbank bleibt unverändert. Die Rücknahme ändert keinen Bestand; eine Bereinigung braucht
+ein eigenes Release mit Migrationsstrategie.
+
+**Nicht umkehrbare Skripte:** Erzeugt der Generator die Gegenrichtung eines Skripts nicht, kennzeichnet das Manifest
+das Skript je betroffener Spalte als nicht umkehrbar, mit dem Grund des Generators, und `plan` nennt das Skript als
+nicht umkehrbar. Wer eine solche Migration ausrollt, liest `plan` vorher: Danach führt kein Weg zurück außer einem
+Release, das den erweiterten Stand behält. Ein Release der Rücknahme hinter einem solchen Skript entsteht im Build
+nicht.
+
+**Reihenfolge von Anwendung und Schema:** Das Framework legt sie nicht fest. Sie können das Schema zuerst zurücknehmen
+und danach die Anwendung auf das vorige Release setzen: Laufende Instanzen übernehmen den Rücknahme-Stand beim
+Nachladen, eine Instanz des aktuellen Release, die in dieser Zeit neu startet, startet nicht. Oder Sie nehmen zuerst
+die Anwendung zurück und starten danach `rollback`: Instanzen des vorigen Release starten erst, wenn das
+Versionszeichen zurückgesetzt ist, und sind bis dahin nicht bereit. Das Rücknahme-Skript, das der Generator mitliefern
+kann, führt die Schema-App nie aus.
 
 ## 7. Datenbankrolle und Verbindung
 

@@ -1,7 +1,10 @@
 # Betrieb auf Kubernetes mit Helm: Vorschlag für Chart und Schema-App
 
-**Art dieses Dokuments:** Betriebsanleitung. Sie enthält keine Anforderungen und keine Festlegungen; die verbindlichen
-Aussagen stehen in der Spezifikation (Verweise im letzten Abschnitt).
+**Art dieses Dokuments:** Beispiel der Referenzanwendung. Es enthält keine Anforderungen und keine Festlegungen; die
+verbindlichen Aussagen stehen in der Spezifikation (Verweise im letzten Abschnitt). Die allgemeinen Regeln für den
+Betrieb einer Schema-App stehen in der [Anleitung zum Einsetzen des
+Framework-Teils](../user/typen-ohne-neustart-veroeffentlichen.md); dieses Dokument zeigt nur, wie die
+Referenzanwendung sie mit Kubernetes und Helm umsetzt.
 
 **Was dieses Dokument ist, und was nicht:** Es ist ein **Vorschlag zum Kopieren und Anpassen**. Ein Helm-Chart gehört
 **nicht zur Lieferung** des Projekts. Die Beispiele tragen keine Zusage, keine Versionsgarantie und keine Prüfung durch
@@ -22,21 +25,13 @@ gilt, sagt der Text an der jeweiligen Stelle.
 
 ## 1. Ziel und Reihenfolge
 
-Je Release gilt die Reihenfolge der Betriebsregel
-([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-Nr. 1): zuerst die Schema-App mit der neuen Version der Typmodule, danach die Anwendung bzw. der Betriebsadapter in der
-neuen Version. Passen die registrierten Typen nicht zum veröffentlichten Stand, verweigert das Framework den Start
-(`SCHEMA_VERSION_MISMATCH`); eine bereits laufende Anwendung im alten Release bleibt unberührt, und das Framework in ihr
-lädt den neuen Stand nach
-([SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart)).
-
-Die Betriebsregel zählt fünf Stufen ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
-Nr. 2), und diese Zählung gilt auch hier: Die Stufen 1 bis 3 sind der Build (Schemadatei und Snapshots ableiten, Skripte
-mit dem Skriptgenerator erzeugen, Image der Schema-App bauen), Stufe 4 ist der Job der Schema-App, Stufe 5 das
-Deployment der Anwendung. Der Job ist der einzige Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image
-enthält einen Runner (in der Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein zweiter
-Job oder ein anderer Container für die Migration ist nicht nötig. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4
-vor Stufe 5 abgeschlossen ist.
+Je Release gilt die Reihenfolge der [Anleitung zum Einsetzen des
+Framework-Teils](../user/typen-ohne-neustart-veroeffentlichen.md) (Abschnitt 2): zuerst die Schema-App mit der neuen
+Version der Typmodule (Stufe 4), danach die Anwendung bzw. der Betriebsadapter in der neuen Version (Stufe 5); die
+Stufen 1 bis 3 sind der Build. Hier ist Stufe 4 der Job der Schema-App und Stufe 5 das Deployment der Anwendung. Der
+Job ist der einzige Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält einen Runner (in der
+Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein zweiter Job oder ein anderer Container
+für die Migration ist nicht nötig.
 
 Mit Helm lässt sich das als Hook umsetzen: Die Schema-App läuft als Kubernetes-Job und wird als `pre-install`- und
 `pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen der Anwendung ausgeführt. Ein Hook
@@ -230,19 +225,13 @@ spec:
    Schema-App wird die Anwendung nicht ausgetauscht. `backoffLimit` und `activeDeadlineSeconds` begrenzen die
    Wiederholungen und die Laufzeit.
 
-4. **Wiederholbarkeit.** Ein erneuter Lauf mit demselben Release ändert nichts, wenn Versionszeichen und aktive
-   Snapshots dem Ergebnis schon entsprechen und kein Skript aussteht
-   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 6). Scheitert
-   ein Lauf, bleiben Versionszeichen und Snapshots unverändert, und die Wiederholung desselben Release setzt den Lauf
-   fort (ebenda, Nr. 3). Ein wiederholtes `helm upgrade` nach einem Fehlschlag ist deshalb sicher. Zwei Läufe
-   gleichzeitig schließt die Sperre der Schema-App aus: Der zweite Lauf endet mit Exit 2 (ebenda, Nr. 6), und sein Job
-   schlägt fehl. Auch ein Release ohne Skript (nur neue Snapshots, etwa eine andere Reihenfolge der Werte eines `ENUM`)
-   braucht den Lauf: Er migriert nichts, veröffentlicht aber Snapshots und Versionszeichen
-   ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 2).
+4. **Wiederholbarkeit.** Die Regeln stehen in der Anleitung (Abschnitt 2). Für Helm folgt daraus: Ein wiederholtes
+   `helm upgrade` nach einem Fehlschlag ist sicher. Läuft zugleich ein zweiter Job, endet er mit Exit 2 und schlägt
+   fehl. Auch ein Release ohne Skript (nur neue Snapshots, etwa eine andere Reihenfolge der Werte eines `ENUM`)
+   braucht den Job: Er migriert nichts, veröffentlicht aber Snapshots und Versionszeichen.
 
-5. **Inkompatible Änderungen.** Sie laufen in zwei Schritten
-   ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-   Nr. 2): ein Release mit `phase: expand`, später ein Release (oder ein eigener Lauf) mit `phase: contract`, sobald der
+5. **Inkompatible Änderungen.** Der Ablauf (Expand und Contract) steht in der Anleitung (Abschnitt 5). Mit Helm: ein
+   Release mit `phase: expand`, später ein Release (oder ein eigener Lauf) mit `phase: contract`, sobald der
    Migrationslauf `COMPLETED` ist. Der zweite Schritt wird abgewiesen, solange die Daten nicht migriert sind; der Job
    schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
 
@@ -270,113 +259,36 @@ spec:
    Erweiterung von `@Decimal` erzeugt er, ebenso eine größere Höchstlänge und den Wegfall von `@Size(max)`; die
    Rücknahme eines solchen Skripts erzeugt er nicht (Stolperstein 6).
 
-6. **Rücknahme.** Eine Rücknahme ist ein eigenes Release, dessen Typmodule den vorigen Stand ergeben
-   ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
-   Nr. 4). In der Voreinstellung ist sie nicht zugelassen. Zugelassen wird sie im Build dieses Release, nicht im Job:
-   Mit `SCHEMA_ALLOW_ROLLBACK` `true` erzeugt Stufe 2 die Differenz zum früheren Stand und trägt `rollbackTo` in das
-   Manifest ein ([SPEC-289](../../spec/spezifikation.md#3-defaults-und-konstanten)); ohne den Schalter endet Stufe 2
-   vor dem Aufruf des Generators mit `SCHEMA_INCOMPATIBLE`, und ein Image ohne `rollbackTo` weist der Lauf mit demselben
-   Code ab. Der Lauf `rollback` braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (Stolperstein 8).
-   Der Port des Runners kennt kein `undo`
-   ([SPEC-281](../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung), Nr. 1), und Flyway
-   (Open Source Edition), der Runner der Referenzbestückung, kennt keines; die Rücknahme ist deshalb eine
-   Vorwärtskorrektur ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 7): Das
-   Image für den Lauf baut der Build aus dem vorigen Stand, und es enthält die Differenz als neues Skript, soweit die
-   Schemadatei abweicht; ändert die Rücknahme nur Snapshots, enthält es keines. Enthält die Differenz destruktive
-   Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE` (der Wert gilt ebenfalls je Release und steht
-   im Manifest; ohne ihn endet Stufe 2 mit `SCHEMA_GENERATION_BLOCKED`), und der Lauf braucht die Freigabe eines
-   zweiten Principals; `plan` nennt das vorab.
+6. **Rücknahme.** Ablauf, Voraussetzungen und Grenzen der Rücknahme stehen in der Anleitung (Abschnitt 6). Für die
+   Referenzanwendung gilt zusätzlich:
 
-   Ob die Rücknahme eines Skripts später entstehen kann, steht vor dem Ausrollen fest, und der Skriptgenerator meldet
-   es: Erzeugt er die Gegenrichtung eines Skripts nicht, führt das Manifest für das Skript je betroffener Spalte einen
-   Eintrag `irreversible` mit dem Grund des Generators, Tabelle und Spalte, bei der Spalte eines Attributs mit Typ und
-   Attribut, und den weiteren Angaben des Generators
-   ([SPEC-278](../../spec/spezifikation.md#3-defaults-und-konstanten), Anm. 4;
-   [SPEC-295](../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators), Nr. 3). `plan` nennt das Skript mit
-   diesem Eintrag und mit `reversible` `false`
-   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 2 b)), und der
-   Bericht `SchemaMigrationReport` führt die Einträge der angewendeten Skripte (SPEC-257 Nr. 6). Der Generator der
-   Referenzanwendung meldet das für jedes Skript, das die Höchstlänge einer Textspalte vergrößert oder entfernt
-   (`@Size(max)` größer oder weggefallen): Grund `TEXT_LENGTH_WIDENED` mit der Höchstlänge vorher und nachher
-   (`maxLengthBefore`, `maxLengthAfter`; die zweite fehlt bei entfernter Länge), und für jedes Skript, das `precision`
-   oder `scale` eines `decimal` erweitert (`@Decimal`): Grund `DECIMAL_WIDENED` mit `precisionBefore`, `scaleBefore`,
-   `precisionAfter` und `scaleAfter`. Die Rücknahme verengte die Länge bzw. `precision` oder `scale` wieder, und die
-   erzeugt er nicht (SPEC-278 Anm. 4; [Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2
-   c) und d)). Wer eine solche Migration ausrollt, liest `plan`
-   deshalb vorher: Danach führt kein Weg zurück außer einem Release, das die größere Länge behält.
-   `planFullyRollbackable` und ein Rücknahme-Skript des Generators im Manifest ändern daran nichts;
-   `planFullyRollbackable` heißt nur, dass die Anweisungen des Skripts transaktional laufen. Ein Release der Rücknahme
-   hinter einem Skript mit `irreversible` endet im Build in Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`; der
-   Befund übernimmt Grund und Diagnosen des Generators und nennt den Eintrag `irreversible` des Skripts, das die
-   Rücknahme zurücknähme (mit der Referenzanwendung `TEXT_LENGTH_WIDENED` mit den Höchstlängen bzw. `DECIMAL_WIDENED`
-   mit `precision` und `scale`); es entsteht kein Skript, und das Manifest bleibt unverändert
-   (SPEC-257 Nr. 7 b)). Mit der Referenzanwendung trifft das auch die Pseudonymisierung eines Attributs mit
-   `@Size(max)`: Die Spalte eines pseudonymisierten Attributs hat keine Höchstlänge
-   ([SPEC-254](../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)), und der Wechsel entfernt die Länge.
-   Eine Rücknahme, die `pseudonymization` ändert, weist die Schema-App ohnehin mit `SCHEMA_INCOMPATIBLE` ab
-   ([SPEC-241](../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel),
-   Nr. 1; SPEC-257 Nr. 7 i)).
+- Der Port des Runners kennt kein `undo`, und Flyway (Open Source Edition), der Runner der Referenzbestückung, kennt
+   keines; die Rücknahme ist deshalb eine Vorwärtskorrektur über einen eigenen Lauf mit dem Image des vorigen Stands.
+   Das Image dafür baut der Build; es enthält die Differenz als neues Skript, soweit die Schemadatei abweicht.
+   Zugelassen wird die Rücknahme im Build dieses Release, nicht im Job: Mit `SCHEMA_ALLOW_ROLLBACK` `true` erzeugt
+   Stufe 2 die Differenz und trägt `rollbackTo` in das Manifest ein; ohne den Schalter endet Stufe 2 mit
+   `SCHEMA_INCOMPATIBLE`, und ein Image ohne `rollbackTo` weist der Lauf mit demselben Code ab. Enthält die Differenz
+   destruktive Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE`; ohne ihn endet Stufe 2 mit
+   `SCHEMA_GENERATION_BLOCKED`.
+- Der Generator der Referenzanwendung meldet ein Skript als nicht umkehrbar (`irreversible`), wenn es die Höchstlänge
+   einer Textspalte vergrößert oder entfernt (`@Size(max)` größer oder weggefallen): Grund `TEXT_LENGTH_WIDENED` mit
+   der Höchstlänge vorher und nachher (`maxLengthBefore`, `maxLengthAfter`; die zweite fehlt bei entfernter Länge),
+   oder `precision` bzw. `scale` eines `decimal` erweitert (`@Decimal`): Grund `DECIMAL_WIDENED` mit
+   `precisionBefore`, `scaleBefore`, `precisionAfter` und `scaleAfter`. Die Rücknahme verengte die Länge bzw.
+   `precision` oder `scale` wieder, und die erzeugt er nicht ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md)
+   Nr. 2 c) und d)). Mit der Referenzanwendung trifft das auch die Pseudonymisierung eines Attributs mit `@Size(max)`,
+   denn die Spalte eines pseudonymisierten Attributs hat keine Höchstlänge. `planFullyRollbackable` und ein
+   Rücknahme-Skript des Generators im Manifest ändern daran nichts; `planFullyRollbackable` heißt nur, dass die
+   Anweisungen des Skripts transaktional laufen.
+- Für Helm: Der Job dieses Beispiels ist nur als Hook `pre-install` und `pre-upgrade` annotiert; `helm rollback`
+   startet ihn nicht. Den Lauf `rollback` startet der Betreiber als eigenen Job mit dem Image des Rücknahme-Release
+   und dem Argument `rollback`. Mit `--wait` markiert `helm rollback` das Release nach der Beschreibung der Option
+   erst als erfolgreich, wenn die Pods bereit sind, und wartet höchstens bis `--timeout`. Wird die Anwendung zuerst
+   zurückgenommen, werden die Pods vor der Rücknahme des Schemas nicht bereit; `helm rollback` läuft dann ohne
+   `--wait`, und der Betreiber beobachtet die Pods nach dem Lauf `rollback`, bis sie bereit sind.
 
-   Die Rücknahme wendet keine Migrationsstrategie an, auch wenn die Typmodule des früheren Stands noch eine deklarieren,
-   und legt keinen Migrationslauf an (SPEC-257 Nr. 7 b)). Sie setzt den Stand voraus, den sie zurücknimmt (ebenda,
-   Nr. 7 c), d), g), h) und i)):
-   - Steht außer dem Skript der Rücknahme ein weiteres aus, etwa weil ein Lauf des zurückzunehmenden Release nicht
-     abgeschlossen ist, endet `rollback` vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` und nennt die ausstehenden
-     Skripte; der Job schlägt fehl. Abhilfe: zuerst den Stand herstellen, den die Rücknahme zurücknimmt (den Lauf
-     `migrate` des zurückzunehmenden Release wiederholen, Stolperstein 4), danach `rollback` erneut starten.
-   - Ist das zurückzunehmende Release eines mit Migrationsstrategie und bisher nur mit `phase: expand` gelaufen, steht
-     das Skript seiner Phase `contract` aus, und `rollback` endet ebenso; ein `migrate` mit `phase: expand` ändert
-     daran nichts. Eine Rücknahme aus dem Stand nach `expand` legt die Spezifikation nicht fest. Der Weg zurück: den
-     Migrationslauf bis `COMPLETED` abschließen, den Lauf mit `phase: contract` starten (Stolperstein 5) und danach
-     `rollback`. Solange der Migrationslauf nicht abgeschlossen ist, bleibt die Installation im Stand nach `expand`.
-   - Verletzt der Bestand eine Bedingung des früheren Stands, die die Schemadatei des früheren Stands nicht selbst als
-     Constraint ausdrückt (Wertebereich, Länge eines nicht pseudonymisierten Texts, Länge einer Liste, Kardinalität
-     einer Relation, `precision` und `scale` eines `decimal`), zählt die Schema-App das vor jeder Änderung, ohne Werte
-     auszulesen; bei einem `decimal` zählt sie die Objekte, deren Wert sich im früheren Stand nicht darstellen lässt.
-     `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED`, und der Befund nennt je Fall Typ, Attribut bzw. Relation,
-     Bedingung und Anzahl. Abhilfe: den Bestand über die
-     Anwendung so ändern, dass er den früheren Stand erfüllt, und `rollback` erneut starten.
-   - Verengt der frühere Stand die Länge eines pseudonymisierten Attributs, endet `rollback` stets vor jeder Änderung
-     mit `SCHEMA_MIGRATION_BLOCKED` und nennt Typ und Attribut, auch wenn jeder Wert passt: Die Datenbank trägt nur das
-     Pseudonym, und für die Prüfung wird kein Klartext zurückgeführt. Eine Abhilfe über den Bestand gibt es nicht; eine
-     solche Rücknahme ist nicht möglich, und wer zurück muss, braucht ein Release, das die Länge des aktiven Stands
-     behält.
-   - Verletzt der Bestand einen Constraint der Schemadatei des früheren Stands (`required`, eindeutiger Index, CHECK
-     einer Werteliste), etwa weil Objekte einen Wert eines `ENUM` tragen, den der frühere Stand nicht kennt, scheitert
-     das Skript der Rücknahme und ist zurückgerollt; `rollback` endet mit `SCHEMA_MIGRATION_BLOCKED`.
-   - Ändert der frühere Stand `pseudonymization` eines Attributs gegenüber dem aktiven Stand, endet `rollback` vor jeder
-     Änderung mit `SCHEMA_INCOMPATIBLE`, auch wenn kein Bestand betroffen ist.
-
-   `plan` führt dieselben Prüfungen aus: Bei einem Befund einer Rücknahme endet es wie `rollback`, mit demselben Code
-   und demselben Exit-Code, und lässt die Datenbank unverändert
-   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 2 a)).
-
-   In allen diesen Fällen bleiben Schema, Versionszeichen, Snapshots und Bestand unverändert. Die Rücknahme ändert
-   keinen Bestand; eine Bereinigung braucht ein eigenes Release mit Migrationsstrategie
-   ([SPEC-255](../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie),
-   Nr. 4).
-
-   In welcher Reihenfolge Anwendung und Schema zurückgenommen werden, wählt der Betreiber; das Framework legt sie nicht
-   fest und verweigert nur einer startenden Instanz den Start, deren registrierte Typen nicht zum veröffentlichten
-   Stand passen (SPEC-271 Nr. 4 c)).
-   - Schema zuerst: Den Lauf `rollback` starten, danach die Anwendung auf das vorige Release setzen. Laufende Instanzen
-     übernehmen den Rücknahme-Stand beim Nachladen
-     ([SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart), Nr. 3 (d));
-     eine Instanz des aktuellen Release, die in dieser Zeit neu startet, startet nicht.
-   - Anwendung zuerst: Die Anwendung auf das vorige Release setzen, danach den Lauf `rollback` starten. Pods des
-     vorigen Release starten erst, wenn das Versionszeichen zurückgesetzt ist, und werden bis dahin nicht bereit.
-
-   Für Helm gilt dabei:
-   - Der Job dieses Beispiels ist nur als Hook `pre-install` und `pre-upgrade` annotiert; `helm rollback` startet ihn
-     nicht. Den Lauf `rollback` startet der Betreiber als eigenen Job mit dem Image des Rücknahme-Release und dem
-     Argument `rollback`.
-   - Mit `--wait` markiert `helm rollback` das Release nach der Beschreibung der Option erst als erfolgreich, wenn die
-     Pods bereit sind, und wartet höchstens bis `--timeout`. Wird die Anwendung zuerst zurückgenommen, werden die Pods
-     vor der Rücknahme des Schemas nicht bereit; `helm rollback` läuft dann ohne `--wait`, und der Betreiber beobachtet
-     die Pods nach dem Lauf `rollback`, bis sie bereit sind.
-
-   Das mitgelieferte Rücknahme-Skript des Generators (`R<n>`) führt die Schema-App nie aus (SPEC-257 Nr. 7 a) und f)).
-   Beide Abläufe sind Vorschläge; wer einen übernimmt, erprobt ihn in der eigenen Umgebung.
+   Beide Abläufe (Schema zuerst, Anwendung zuerst) sind Vorschläge; wer einen übernimmt, erprobt ihn in der eigenen
+   Umgebung.
 
 7. **Rollen und Secrets getrennt.** Die Schema-App hat einen eigenen ServiceAccount und ein eigenes Secret mit den
    Zugangsdaten der DDL-Rolle; ServiceAccount und Secret der Anwendung tragen keine DDL-Rechte. Wer `kubectl` oder Helm
@@ -384,31 +296,20 @@ spec:
    Principal der Schema-App muss die Berechtigung `schema.publish` besitzen
    ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 5).
 
-8. **Freigabe durch einen zweiten Principal.** Einen Lauf mit einer destruktiven Operation oder mit einem Wechsel von
-   `pseudonymization` gibt ein zweiter Principal vorab mit dem Kommando `approve` der Schema-App frei
-   ([SPEC-269](../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), Nr. 2 e) und
-   Nr. 8). Die Art der Freigabe ist `DESTRUCTIVE` (Berechtigung `schema.destructive.approve`) oder `PSEUDONYMIZATION`
-   (Berechtigung `schema.pseudonymization.approve`); welche Arten ein Lauf braucht, nennt `plan` unter
-   `requiredApprovals`. Eine Freigabe gilt nur für einen Lauf aus einem Image mit gleichem `scriptsManifestSha256` und
-   gleichen `snapshotVersions`, also für genau ein Release und eine Phase, bis `SCHEMA_APPROVAL_TTL` nach der Freigabe
-   abgelaufen ist (Voreinstellung 24 Stunden, [SPEC-290](../../spec/spezifikation.md#3-defaults-und-konstanten)), und
-   genau einmal; ein gescheiterter Lauf verbraucht sie nicht. Wer den Lauf startet, kann ihn nicht selbst freigeben.
-   `approve` läuft deshalb vor `helm upgrade`, etwa als eigener Job mit dem Image des Release, den Argumenten
-   `approve --kind <Art> --phase <Phase>` (je verlangte Art ein Aufruf), dem Zugang der DDL-Rolle und dem Access Token
-   des zweiten Principals (ebenda, Nr. 2 e) und g)). `--phase` ist die Phase des Jobs, den die Freigabe decken soll
-   (`schemaApp.phase`); ohne den Parameter gilt `expand` wie bei `migrate`. Eine destruktive Operation liegt meist in
-   `contract` (Stolperstein 5): Ein `approve` ohne `--phase contract` legt für sie keine Freigabe an (ebenda,
-   Nr. 8 e)). Fehlt die Freigabe, endet der Hook mit `SCHEMA_MIGRATION_BLOCKED` (destruktiv) bzw.
-   `SCHEMA_CHANGE_NOT_APPROVED` (Pseudonymisierung), die Datenbank bleibt unverändert, und die Anwendung wird nicht
-   ausgetauscht.
+8. **Freigabe durch einen zweiten Principal.** Wann sie nötig ist und wie lange sie gilt, steht in der Anleitung
+   (Abschnitt 4); welche Arten ein Lauf braucht, nennt `plan` unter `requiredApprovals`. Mit Helm läuft `approve` vor
+   `helm upgrade`, etwa als eigener Job mit dem Image des Release, den Argumenten `approve --kind <Art> --phase
+   <Phase>` (je verlangte Art ein Aufruf), dem Zugang der DDL-Rolle und dem Access Token des zweiten Principals.
+   `--phase` ist die Phase des Jobs, den die Freigabe decken soll (`schemaApp.phase`); ohne den Parameter gilt
+   `expand` wie bei `migrate`. Eine destruktive Operation liegt meist in `contract` (Stolperstein 5): Ein `approve`
+   ohne `--phase contract` legt für sie keine Freigabe an. Fehlt die Freigabe, endet der Hook mit
+   `SCHEMA_MIGRATION_BLOCKED` bzw. `SCHEMA_CHANGE_NOT_APPROVED`, und die Anwendung wird nicht ausgetauscht.
 
-9. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist der
-   Bericht `SchemaMigrationReport` ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
-   Nr. 6), den der Betreiber als Nachweis archiviert. Den Stand des Nachladens zeigt die Introspection des Frameworks
-   (`SchemaReloadStatus`,
-   [SPEC-270](../../spec/spezifikation.md#spec-270--veröffentlichung-und-nachladen-ohne-neustart), Nr. 5). Ein Job, den
-   die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder wählt
-   eine Richtlinie ohne `hook-succeeded`.
+9. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist
+   der Bericht `SchemaMigrationReport`, den der Betreiber als Nachweis archiviert (Anleitung, Abschnitt 3). Den Stand
+   des Nachladens zeigt die Introspection des Frameworks (`SchemaReloadStatus`, Anleitung, Abschnitt 8). Ein Job, den
+   die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder
+   wählt eine Richtlinie ohne `hook-succeeded`.
 
 10. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts
     als gepinnte Artefakte und die Skripte des Release, aber keinen Skriptgenerator (nach [SPEC-272
