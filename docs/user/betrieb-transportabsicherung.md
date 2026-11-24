@@ -158,9 +158,10 @@ ohne Verteilpunkt), ist nicht erreichbar (SPEC-267 Nr. 7 a)).
 - Bei einem Zielsystem endet der Auftrag mit `CONNECTOR_PERMANENT_FAILURE` und `TRANSPORT_NOT_SECURED`; es gibt keinen
   Rückfall auf eine unverschlüsselte Verbindung
   ([SPEC-141](../../spec/spezifikation.md#spec-141--zugangsdaten-transportabsicherung-und-redaction), Nr. 3 b)).
-- Bei der Datenhaltung von `blf-persistence-jdbc` startet das Framework nicht, und die Schema-App läuft nicht. Mit
-  dem Helm-Beispiel schlägt dann der Job der Schema-App fehl, und die Anwendung wird nicht ausgetauscht
-  ([Betrieb mit Helm](../referenzanwendung/kubernetes-helm.md), Abschnitt 5, Stolperstein 3).
+- Bei der Datenhaltung von `blf-persistence-jdbc` startet das Framework nicht, und die Schema-App läuft nicht. Der Lauf
+  der Schema-App schlägt dann fehl, und die Anwendung wird nicht ausgetauscht
+  ([SPEC-271](../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme),
+  Nr. 1).
 
 **Lösung:**
 
@@ -174,8 +175,7 @@ ohne Verteilpunkt), ist nicht erreichbar (SPEC-267 Nr. 7 a)).
    - Für die Datenhaltung setzt der Betreiber `OFF` für die Verbindung `persistence` (Beispiel in Abschnitt 2);
      Broker, Workflow-Engine, OTLP, der Abruf beim Issuer und die Ziele behalten `REQUIRE`. Die Schema-App ist ein
      eigener Prozess mit eigener Konfiguration: Die Einstellung gehört in die Konfiguration der Anwendung und in die
-     der Schema-App (im Helm-Beispiel die ConfigMap des Jobs); fehlt sie in einer, behält dieser Prozess das
-     Fehlerbild.
+     der Schema-App; fehlt sie in einer, behält dieser Prozess das Fehlerbild.
    - Ein globales `OFF` gibt es nicht (Abschnitt 1, Geltungsbereich).
    - Für eine andere Verbindung ohne Zielsystem gilt dasselbe unter ihrem Namen (Abschnitt 1, Geltungsbereich).
 
