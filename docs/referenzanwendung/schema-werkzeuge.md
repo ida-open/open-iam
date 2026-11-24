@@ -218,8 +218,9 @@ Version nach SPEC-187 Nr. 5). Die Festlegungen des Frameworks, die vom Dialekt a
 - b) CHECK: Der Name eines CHECK muss nur je Tabelle eindeutig sein (SPEC-256 Nr. 11 a)). Das Anlegen eines CHECK
   ohne `NOT VALID` prüft jede Zeile der Tabelle und hält die Sperre `ACCESS EXCLUSIVE` (SPEC-256 Nr. 11 d)).
 - c) Rolle und Sperre: PostgreSQL verlangt für `ALTER TABLE` das Eigentum an der Tabelle; der Eigentümer hält alle
-  Rechte an ihr und kann sie sich jederzeit wieder erteilen (SPEC-269 Nr. 4 a)). Die Sperre eines Laufs der
-  Schema-App ist ein Advisory Lock (SPEC-269 Nr. 6).
+  Rechte an ihr und kann sie sich jederzeit wieder erteilen. Die Rolle der Schema-App ist deshalb Eigentümerin der
+  Tabellen `obj_*` und `rel_*` (SPEC-269 Nr. 4 a) überlässt das dem Dialekt). Die Sperre eines Laufs der Schema-App
+  (SPEC-269 Nr. 6) hält die Referenzbestückung als Advisory Lock.
 - d) TLS: Dem JDBC-Treiber `org.postgresql:postgresql` (`REF_SCHEMA_RUNNER_ARTIFACTS`) übergibt das Framework die
   Socket-Fabrik über `sslfactory` und setzt `sslmode=verify-full`; ohne `sslmode` gilt beim Treiber `prefer`, also
   kein erzwungenes TLS (SPEC-267 Nr. 1 (c) a), SPEC-251 Nr. 28).

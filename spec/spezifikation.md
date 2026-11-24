@@ -6186,8 +6186,8 @@ Container (SPEC-257 Nr. 1).
    Verlauf des Runners und Schreibrechte auf die Tabellen für Versionszeichen, Snapshots und ihren Lebenszyklus, Läufe,
    Freigaben, Audit und Outbox (Grundschema `blf_*` und `iam_*`).
    - a) Die Rolle der Schema-App kann die Tabellen `obj_*` und `rel_*` ändern und deren Objektdaten lesen und
-     schreiben; ob sie dafür Eigentümerin sein muss, bestimmt der Dialekt (der Dialekt der Referenz: Dokumentation der
-     Referenzanwendung); eine Rechtezusage darüber hinaus gibt die Spezifikation nicht.
+     schreiben; ob sie dafür Eigentümerin sein muss, bestimmt der Dialekt; eine Rechtezusage darüber hinaus gibt die
+     Spezifikation nicht.
    - b) Die Schema-App liest Objekt- und Relationsdaten nur zum Zählen in Schritt (g) (`count` je Typ und Bedingung,
      ohne Werte; für eine Strategie und bei einer Rücknahme nach SPEC-257 Nr. 7 g)) und schreibt sie nie; die Werte
      überträgt der Worker der Anwendung im `SchemaMigrationRun` (SPEC-255 Nr. 4).
@@ -6206,8 +6206,7 @@ Container (SPEC-257 Nr. 1).
 6. **Idempotenz und Sperre:** Ein Lauf mit demselben Release ändert nichts, wenn Versionszeichen und aktive Snapshots
    dem Ergebnis bereits entsprechen und kein Skript aussteht: keine neue `ordinal`, kein Ereignis `SCHEMA_PUBLISH` mit
    Wirkung und kein Ereignis `SchemaPublished.v1`. Zwei Läufe gleichzeitig sind ausgeschlossen: Der Lauf hält bis zu
-   seinem Ende eine Sperre in der Datenbank (die der Referenz: Dokumentation der Referenzanwendung); ein zweiter Lauf
-   endet mit Exit 2.
+   seinem Ende eine Sperre in der Datenbank, die die Bestückung bereitstellt; ein zweiter Lauf endet mit Exit 2.
 7. **Nachweis:** Der Bericht `SchemaMigrationReport` (SPEC-257 Nr. 6) gehört zum Release-Nachweis; die Schema-App ist
    ein Artefakt der Provenienz (SPEC-072) und trägt eine SBOM (SPEC-067).
 8. **Freigabe (Vier-Augen-Regel,
@@ -6676,9 +6675,8 @@ Runner fest, und ihre Schema-App setzt der Entwickler/Integrator der Anwendung z
 1. **Bestückung:** Die Referenzanwendung bestückt den Build und ihre Schema-App mit Werkzeugen ihrer Wahl hinter den
    Festlegungen zu Form, Port, Vertrag und Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281,
    SPEC-295, SPEC-297): einem Generator (SPEC-295), einem Runner (SPEC-281), einem Strukturleser (SPEC-297) mit seinem
-   JDBC-Treiber und einem Basis-Image der Schema-App. Welche Werkzeuge, Versionen, Aufrufe und Grenzen das sind, steht
-   in der Dokumentation der Referenzanwendung; der Framework-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl
-   daraus.
+   JDBC-Treiber und einem Basis-Image der Schema-App. Welche Werkzeuge, Versionen, Aufrufe und Grenzen das sind,
+   bestimmt die Referenzanwendung; der Framework-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl daraus.
 2. **Pflicht:** Die Bestückung besteht die Vertragsfälle `GEN-*` (SPEC-295 Nr. 5), `RUNNER-*` (SPEC-281 Nr. 3) und
    `STRUCT-*` (SPEC-297), und ein anderer Generator oder Runner derselben Verträge liefert dasselbe Ergebnis
    (`SCHEMA-E2E-025`, `SCHEMA-E2E-032`, SPEC-258). Ein Wechsel eines Werkzeugs ändert nur die Dokumentation der
@@ -6687,10 +6685,10 @@ Runner fest, und ihre Schema-App setzt der Entwickler/Integrator der Anwendung z
    Referenz sind Werte der Referenz mit den Kennungen der Tabelle; Digests und SHA-256 stehen in der
    Harness-Konfiguration, jeder Pin nach SPEC-272 Nr. 3. Weicht ein Wert ab, bricht der Lauf mit Exit 2 ab; eine
    Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 5). Die Werte
-   nennt die Dokumentation der Referenzanwendung.
-4. **Bezüge und Lizenz:** Die Werkzeuge der Bestückung gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115) und
-   liegen im Geltungsbereich der Lizenzpolicy (SPEC-196, SPEC-070); ihre Bezüge, Lizenzen und die Vertrauensgrenze des
-   Bezugs nennt die Dokumentation der Referenzanwendung, das Restrisiko steht in THR-031 (SPEC-113).
+   der Pins legt die Bestückung fest.
+4. **Bezüge und Lizenz:** Die Werkzeuge der Bestückung gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115)
+   und liegen im Geltungsbereich der Lizenzpolicy (SPEC-196, SPEC-070); ihre Bezüge, Lizenzen und die Vertrauensgrenze
+   des Bezugs bestimmt die Bestückung, das Restrisiko steht in THR-031 (SPEC-113).
 
 | ID | Name | Bedeutung |
 |---|---|---|
