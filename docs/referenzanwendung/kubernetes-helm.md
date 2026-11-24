@@ -9,7 +9,7 @@ die Gates des Projekts; wer sie übernimmt, prüft sie gegen seine Umgebung, sei
 Kubernetes-Version. Alle YAML-Blöcke sind Beispiele und enthalten keine Zugangsdaten; Image-Referenzen und Namen sind
 Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung, der Beispielimplementierung des Projekts, und
 ihrer Schema-App. Welche Werkzeuge dort verwendet werden (Skriptgenerator, Runner, Treiber, Basis-Image), steht in der
-[Werkzeuge der Referenzanwendung](../maintainer/schema-werkzeuge.md) (in der Spezifikation: Referenzbestückung
+[Werkzeuge der Referenzanwendung](schema-werkzeuge.md) (in der Spezifikation: Referenzbestückung
 [SPEC-282](../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)) und
 ist für das Framework nicht verbindlich: Das Framework legt für den Generator einen Vertrag fest
 ([SPEC-295](../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators)), für den Runner einen Port
@@ -264,7 +264,7 @@ spec:
    ([SPEC-257](../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise), Nr. 4; Code:
    [SPEC-120](../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)). Mit dem
    Generator der Referenzanwendung (d-migrate,
-   [Werkzeuge der Referenzanwendung](../maintainer/schema-werkzeuge.md), Nr. 2 d)) endet so
+   [Werkzeuge der Referenzanwendung](schema-werkzeuge.md), Nr. 2 d)) endet so
    jede Verengung von `@Decimal` (kleinere `scale` oder weniger Stellen vor dem Komma) und jede andere Änderung von
    `precision` oder `scale` sowie jede kleinere oder neue Höchstlänge eines nicht pseudonymisierten Texts. Die
    Erweiterung von `@Decimal` erzeugt er, ebenso eine größere Höchstlänge und den Wegfall von `@Size(max)`; die
@@ -301,7 +301,7 @@ spec:
    (`maxLengthBefore`, `maxLengthAfter`; die zweite fehlt bei entfernter Länge), und für jedes Skript, das `precision`
    oder `scale` eines `decimal` erweitert (`@Decimal`): Grund `DECIMAL_WIDENED` mit `precisionBefore`, `scaleBefore`,
    `precisionAfter` und `scaleAfter`. Die Rücknahme verengte die Länge bzw. `precision` oder `scale` wieder, und die
-   erzeugt er nicht (SPEC-278 Anm. 4; [Werkzeuge der Referenzanwendung](../maintainer/schema-werkzeuge.md) Nr. 2
+   erzeugt er nicht (SPEC-278 Anm. 4; [Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2
    c) und d)). Wer eine solche Migration ausrollt, liest `plan`
    deshalb vorher: Danach führt kein Weg zurück außer einem Release, das die größere Länge behält.
    `planFullyRollbackable` und ein Rücknahme-Skript des Generators im Manifest ändern daran nichts;
@@ -417,14 +417,14 @@ spec:
     [SPEC-295](../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators). In der Referenzbestückung sind der
     Generator d-migrate, der Runner Flyway Open Source Edition und der Treiber der PostgreSQL-JDBC-Treiber, und der
     Dialekt der Persistenz ist PostgreSQL (SPEC-296), mit Version, Hash bzw. Digest und Lizenz in
-    [Werkzeuge der Referenzanwendung](../maintainer/schema-werkzeuge.md). Das Image selbst wird
+    [Werkzeuge der Referenzanwendung](schema-werkzeuge.md). Das Image selbst wird
     wie jedes andere per Digest festgelegt. Die Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen in
     SPEC-272 und im Dokument zu den Werkzeugen der Referenzanwendung.
 
     Die Strukturprüfung der Schema-App liest die Struktur über den Port `SchemaStructureReader` (SPEC-297) und
     vergleicht Tabellen, Spalten mit Nullbarkeit, Primärschlüssel, Indizes und CHECKs mit der Datei des Stands
     (SPEC-257 Nr. 4 (d)); mit der Referenzanwendung liest ihn der Leser für PostgreSQL ([Werkzeuge der
-    Referenzanwendung](../maintainer/schema-werkzeuge.md) Nr. 7 f)).
+    Referenzanwendung](schema-werkzeuge.md) Nr. 7 f)).
 
     Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut (etwa die Typen der Spalten),
     kann als eigenen Betreiberschritt `make schema-verify` laufen lassen; das Target gehört zur Referenzanwendung,
@@ -439,11 +439,11 @@ spec:
     sie als Release-Artefakt mit SHA-256 aus den Artefakten dieses Release (SPEC-257 Nr. 6).
 
     Der Generator der Referenzanwendung bietet `compare` an: `make schema-verify` ruft dort `schema compare` von
-    d-migrate auf ([Werkzeuge der Referenzanwendung](../maintainer/schema-werkzeuge.md) Nr. 2 g)). `schema
+    d-migrate auf ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2 g)). `schema
     compare` wertet den CHECK einer `ENUM`-Spalte als gleich, wenn Datei
     und Datenbank denselben Wertevorrat aufzählen, auch wenn die Datei `<spalte> IN ('<wert>', …)` führt und
     PostgreSQL `(<spalte> = ANY (ARRAY['<wert>'::text, …]))` zurückgibt ([Werkzeuge der
-    Referenzanwendung](../maintainer/schema-werkzeuge.md) Nr. 2 g) (b)). Bei passender
+    Referenzanwendung](schema-werkzeuge.md) Nr. 2 g) (b)). Bei passender
     Struktur endet der Schritt deshalb mit `PASS` (Exit 0), auch für einen Stand mit `ENUM`-Spalte, also schon mit dem
     Typ `account` der IAM-Module (Attribut `state`). Jede Zeile mit einer Abweichung ist eine echte Abweichung, auch
     ein CHECK mit anderem Wertevorrat, ein fehlender und ein zusätzlicher CHECK; der Schritt endet dann mit `FAIL`
@@ -461,14 +461,14 @@ spec:
     (SPEC-257 Nr. 2 a)); welche Rechte der Generator darüber hinaus braucht, nennt die Bestückung. Für die
     Referenzanwendung hat die Rolle `CONNECT` auf die Datenbank, `USAGE` auf das Schema und an den Tabellen der
     Schemadatei nur `REFERENCES`, ohne `SELECT` und ohne weiteres Recht ([Werkzeuge der
-    Referenzanwendung](../maintainer/schema-werkzeuge.md) Nr. 2 g) (a)). Die Rolle liest damit
+    Referenzanwendung](schema-werkzeuge.md) Nr. 2 g) (a)). Die Rolle liest damit
     Struktur und Katalog der Tabellen und keine Zeile einer Tabelle und sieht auch jeden CHECK ([Werkzeuge der
-    Referenzanwendung](../maintainer/schema-werkzeuge.md) Nr. 2 g) (b)).
+    Referenzanwendung](schema-werkzeuge.md) Nr. 2 g) (b)).
     Die Rechte, die jede Rolle über `PUBLIC` erbt, bleiben bestehen; sie geben kein Recht an einer Tabelle der
     Schemadatei. Eine Rolle
     mit mehr Rechten an diesen Tabellen gibt dem Image des Generators Zugriff auf die Daten der Installation, in der
     Referenzanwendung einem unsignierten Image ([Werkzeuge der
-    Referenzanwendung](../maintainer/schema-werkzeuge.md) Nr. 4 (a); THR-031 in der Spezifikation).
+    Referenzanwendung](schema-werkzeuge.md) Nr. 4 (a); THR-031 in der Spezifikation).
 
 11. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
     in der Voreinstellung
