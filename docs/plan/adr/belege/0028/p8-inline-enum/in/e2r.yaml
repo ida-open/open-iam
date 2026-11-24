@@ -1,0 +1,14 @@
+schema_format: "1.0"
+name: "open-iam"
+version: "1.0.0"
+tables:
+  obj_account:
+    columns:
+      id: { type: uuid, required: true }
+      a_state: { type: enum, values: [LOCKED, ACTIVE, DISABLED] }
+    primary_key: [id]
+  obj_device:
+    columns:
+      id: { type: uuid, required: true }
+      a_state: { type: enum, values: [OFF, ON] }
+    primary_key: [id]

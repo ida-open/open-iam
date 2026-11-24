@@ -41,7 +41,9 @@
 [`SPEC-275`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
 [`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung),
 [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
-[`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators),
+[`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)
 
 ## Kontext
 
@@ -57,9 +59,14 @@ gilt: Den Stand der Typen veröffentlicht nur die Schema-App; beim Start veröff
 nichts, es prüft, ob die registrierten Typen zum veröffentlichten Stand passen, und verweigert sonst den Start
 ([`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) d)). Das
 Projekt läuft Docker-only, und jedes Werkzeug im Build und im Betrieb ist per Digest bzw. SHA-256 gepinnt
-([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)). Zitiert ist
-d-migrate am Tag `v1.12.2` nach seinem Anwenderhandbuch (im Folgenden AH), den Regeln seiner DDL-Erzeugung (im
-Folgenden DDL), seinem CHANGELOG und seinem Quelltext.
+([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)). Die Wahl
+der Werkzeuge gehört nur in die Beispielimplementierung, die Referenzanwendung
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)),
+nicht in das Framework; für den Runner der Skripte legt [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)
+das mit einem Port fest, und für den Generator der Skripte entscheidet es diese ADR (Teilentscheidung 5). Der Generator
+der Referenzbestückung ist d-migrate. Zitiert ist d-migrate am Tag `v1.12.2` nach seinem Anwenderhandbuch (im
+Folgenden AH), den Regeln seiner DDL-Erzeugung (im Folgenden DDL), seinem CHANGELOG und seinem Quelltext; seine
+Grenzen sind Grenzen dieser Bestückung, nicht des Frameworks.
 
 Ein Aufzählungstyp (`ENUM`) trägt eine Werteliste, die sich mit den Typen ändert. Setzt nur die UnitOfWork sie durch,
 nimmt die Datenbank von einem Schreiber an ihr vorbei jeden Text an. Setzt die Datenbank sie mit einem CHECK durch,
@@ -75,15 +82,20 @@ PostgreSQL verband gleichnamige CHECKs verschiedener Tabellen nur über Name und
 (`PostgresTableMetadataQueries.kt`, Z. 247 bis 275), und gegen eine Datenbank mit demselben Namen `ck_a_state` in
 zwei Tabellen liest `schema compare` je Tabelle ihren eigenen Ausdruck, während `schema migrate --target db:` keine
 Anweisung plant (P2). Das Rücknahme-Skript nannte als erzeugende Version `d-migrate (dev)`
-([d-migrate#78](https://github.com/pt9912/d-migrate/issues/78)); mit 1.12.2 nennt es `1.12.2` (P1). Deshalb pinnt
-die Werkzeugkette 1.12.2, als Image der JVM (Manifest-Liste)
+([d-migrate#78](https://github.com/pt9912/d-migrate/issues/78)); mit 1.12.2 nennt es `1.12.2` (P1). Eine
+Werteliste als Inline-`enum` (`type: enum`) ändert d-migrate 1.12.2 dagegen Datei gegen Datei still falsch: Das
+Up-Skript legt nur einen neuen, unbenannten CHECK an und löst den alten nicht, mit Exit 0 und ohne Diagnose, und in
+PostgreSQL weist danach der alte CHECK den neuen Wert ab (P8,
+[d-migrate#81](https://github.com/pt9912/d-migrate/issues/81)). Deshalb pinnt die Referenzbestückung 1.12.2, als
+Image der JVM (Manifest-Liste)
 `ghcr.io/pt9912/d-migrate:1.12.2@sha256:c77ba32b8de270514f74a845d203f51e0602e13bec01a37167b0f4833feb83d2`
 ([`SPEC-261`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
-[`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Anm. 1). Proben
-mit diesem Image am 2026-11-23 belegen das Verhalten Datei gegen Datei, im Vergleich gegen eine Datenbank
-PostgreSQL 18 und bei der Ausführung der erzeugten Anweisungen dort; Image, Ablage und Umfang jeder Probe stehen unter
-„Belege“ am Ende dieses Abschnitts, und jede Aussage über das Verhalten von d-migrate nennt ihren Beleg (P1 bis P7
-oder eine Stelle des Quelltexts bzw. der Dokumentation am Tag `v1.12.2`).
+[`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Anm. 1), und die
+Schemadatei führt eine Werteliste nicht als Inline-`enum`. Proben mit diesem Image am 2026-11-23 und 2026-11-24
+belegen das Verhalten Datei gegen Datei, im Vergleich gegen eine Datenbank PostgreSQL 18 und bei der Ausführung der
+erzeugten Anweisungen dort; Image, Ablage und Umfang jeder Probe stehen unter „Belege“ am Ende dieses Abschnitts, und
+jede Aussage über das Verhalten von d-migrate nennt ihren Beleg (P1 bis P8 oder eine Stelle des Quelltexts bzw. der
+Dokumentation am Tag `v1.12.2`).
 
 Entscheidungsdruck: Ohne ein festgelegtes Verfahren entstünde in jeder Installation ein eigenes Schema, die Version von
 Typen und Datenbank ließe sich nicht prüfen, und eine inkompatible Typänderung träfe die Datenbank erst im Betrieb. Eine
@@ -93,7 +105,11 @@ Lauf der Schema-App nicht, und jede Form des Releases von d-migrate enthält den
 den Oracle Free Use Terms and Conditions, die nicht in der Lizenzpolicy stehen
 ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 5); als
 Bestandteil eines ausgelieferten Images unterläge er ihr
-([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Wer den Generator im Framework festschreibt,
+bindet zudem jede Installation an dessen Lieferkette und macht seine Grenzen zu Regeln des Frameworks: Mit d-migrate
+1.12.2 wäre jede Änderung von `@Decimal` inkompatibel, weil es keine erzeugt (P5,
+[d-migrate#79](https://github.com/pt9912/d-migrate/issues/79)), und der Vergleich gegen die Datenbank endete für
+jeden Stand mit `ENUM` mit einer Abweichung (P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)).
 
 **Belege.** Quelltext und Dokumentation sind am Tag `v1.12.2` des Repositorys von d-migrate gelesen
 (`git show v1.12.2:<pfad>`), die Zeilenangaben beziehen sich auf diesen Tag: AH ist
@@ -101,11 +117,11 @@ Bestandteil eines ausgelieferten Images unterläge er ihr
 „Wertevorrat einer Spalte“ ab Z. 568), CHANGELOG ist `v1.12.2:CHANGELOG.md`, README ist `v1.12.2:README.md`; der Leser
 für PostgreSQL und der Erzeuger der Differenz liegen unter
 `v1.12.2:adapters/driven/driver-postgresql/src/main/kotlin/dev/dmigrate/driver/postgresql/`
-(`PostgresTableMetadataQueries.kt`, `PostgresSchemaStructureReaders.kt`, `PostgresDiffSqlBuilders.kt`). Die Proben
-liegen unter [`belege/0028/`](belege/0028/README.md), je Probe ein Unterverzeichnis mit Aufruf (`dm.sh` bzw.
-`run.sh`), Ein- und Ausgaben; das `README.md` dort ordnet jede Probe ihrem Image zu. PostgreSQL ist
-`postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` (18.7) in einem internen
-Docker-Netz ohne Zugang nach außen; die Läufe Datei gegen Datei haben kein Netz.
+(`PostgresTableMetadataQueries.kt`, `PostgresSchemaStructureReaders.kt`, `PostgresDiffSqlBuilders.kt`,
+`PostgresDiffDdlGenerator.kt`). Die Proben liegen unter [`belege/0028/`](belege/0028/README.md), je Probe ein
+Unterverzeichnis mit Aufruf (`dm.sh` bzw. `run.sh`), Ein- und Ausgaben; das `README.md` dort ordnet jede Probe ihrem
+Image zu. PostgreSQL ist `postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71`
+(18.7) in einem internen Docker-Netz ohne Zugang nach außen; die Läufe Datei gegen Datei haben kein Netz.
 
 | Beleg | Image von d-migrate (Form) | Gegenstelle | Unterverzeichnis | Was die Probe zeigt |
 |---|---|---|---|---|
@@ -116,17 +132,22 @@ Docker-Netz ohne Zugang nach außen; die Läufe Datei gegen Datei haben kein Net
 | P5 | `ghcr.io/pt9912/d-migrate:1.12.1@sha256:9bf3e144ec8311c0ebe8c6c60ffb2081582f3c987f18a6ca5cd012e7b97bb604` (JVM) in `v1.12.1/`, wie P1 in `v1.12.2/` | keine | [`p5-typaenderung/`](belege/0028/p5-typaenderung/) | Spalte `decimal` (12, 4) nach (14, 4), (10, 4), (12, 2) und (12, 6) und Text mit `max_length` 64 nach 32: Exit 8 mit `PG_USING_OVERLAY_MISSING` und `MANUAL_ACTION_REQUIRED`, in beiden Versionen (Berichte unter `v1.12.1/in/` und `v1.12.2/in/`, `v1.12.2/probe2.out`); ebenso mit 1.12.2 ein Text ohne Länge nach `max_length` 64 (`v1.12.2/run.out`); `max_length` 64 nach 128 und der Wegfall der Länge ergeben mit 1.12.1 `ALTER COLUMN … TYPE` mit Exit 0 und `planFullyRollbackable: true` (`v1.12.1/in/V_tw.sql`, `V_tu.sql` und ihre Berichte), mit 1.12.2 ebenso (`v1.12.2/in/Vtw.sql`, `Vtu.sql`); das Rücknahme-Skript `Rtw.sql` von 1.12.2 verengt wieder auf 64, das Release der Rücknahme (128 nach 64) endet dagegen mit Exit 8 (`v1.12.2/run.out`). Reproduktion für [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79) |
 | P6 | `ghcr.io/pt9912/d-migrate@sha256:308f27753036c9cc423f716b9fc4c9e68016543a8003ecd2f8282e05a2ee6491` (1.12.0, JVM) | keine | [`p6-optionen-enum-1.12.0/`](belege/0028/p6-optionen-enum-1.12.0/) | Optionen B bis D der zweiten Teilentscheidung, Datei gegen Datei (`enumprobe/`, `r5b/in/col*`); ein Lauf in PostgreSQL ist dazu nicht abgelegt |
 | P7 | wie P1 | GitHub und `ghcr.io` | [`p7-release-metadaten/`](belege/0028/p7-release-metadaten/) | Abfrage am 2026-11-24 (`abfrage.out`): Release `v1.12.2` vom 2026-11-23 ohne Signaturdatei unter den Assets; die Attestations-API von GitHub kennt den Digest nicht (404), kein cosign-Tag `sha256-<digest>.sig`; der Index führt neben dem Manifest für `linux/amd64` ein `attestation-manifest` mit einer unsignierten SLSA-Provenienz (`application/vnd.in-toto+json`, `https://slsa.dev/provenance/v1`); SHA-256 von `THIRD-PARTY-NOTICES.md` `ea4590a9…876c7`; `oracleJdbcVersion=23.26.3.0.0` (`gradle.properties` Z. 24 am Tag `v1.12.2`) |
+| P8 | wie P1 | PostgreSQL 18.7, Eigentümerrolle und lesende Rolle mit `CONNECT`, `USAGE` und `REFERENCES` | [`p8-inline-enum/`](belege/0028/p8-inline-enum/) | Lauf am 2026-11-24, `--version` meldet `d-migrate version 1.12.2` (`run.out` Z. 2). Schemadatei mit zwei Tabellen, je mit einer Spalte `a_state` als `type: enum` mit `values` (`in/e1.yaml`): `schema generate` legt je Spalte einen unbenannten CHECK an (`V1.sql`), PostgreSQL nennt ihn `obj_account_a_state_check` (Z. 39); ohne Anführungszeichen liest d-migrate die Werte `[OFF, ON]` als `'false', 'true'` (Z. 16). Ein zusätzlicher Wert (`in/e2.yaml`) ergibt Datei gegen Datei nur `ALTER TABLE … ADD CHECK` mit der neuen Liste, kein Lösen des alten, Exit 0, `destructiveCount` 0, `diagnostics: []` (Z. 19 bis 23, `in/V2.report.yaml`); mit `--generate-rollback` Exit 8 mit `downBlocked: true` und `POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN` (Z. 24 bis 27); der entfernte Wert ergibt wieder nur `ADD CHECK` (Z. 28 bis 31), die Umordnung 0 Anweisungen (Z. 32 bis 34). In PostgreSQL stehen nach `V2` zwei CHECKs (`…_check` mit der alten, `…_check1` mit der neuen Liste, Z. 87 f.), und eine Zeile mit dem neuen Wert weist der alte ab (Z. 110); `schema compare` meldet je Spalte `enum(…) -> text` und den CHECK als hinzugekommen (Exit 1, Z. 41 bis 58), `schema migrate --target db:` plant mit beiden Rollen 0 Anweisungen (Z. 59 bis 61 und 80 bis 82). `rep/` ist die Reproduktion für [d-migrate#81](https://github.com/pt9912/d-migrate/issues/81) mit einer Tabelle (`rep/run.out`) |
 
-Nicht als Probe abgelegt ist das Verhalten der Optionen B bis D der zweiten Teilentscheidung unter 1.12.1 und 1.12.2
-(P6 belegt nur 1.12.0).
+Nicht als Probe abgelegt ist das Verhalten der Optionen B und D der zweiten Teilentscheidung unter 1.12.1 und 1.12.2
+(P6 belegt nur 1.12.0); Option C belegt P8 mit 1.12.2.
 
 ## Entscheidung
 
-Wir wählen **die Ableitung einer Schemadatei im neutralen Format von d-migrate aus den Snapshots, die Erzeugung der DDL
-als versionierte Skripte durch d-migrate im Build (Container per Digest, ohne Datenbank) und die Ausführung dieser
-Skripte über den austauschbaren Port `SchemaMigrationRunner` im Image der Schema-App, die selbst migriert, mit einem
-Versionszeichen in der Datenbank, das der Adapter beim Start und beim Nachladen prüft, ohne selbst DDL auszuführen**.
-Den Port und die Wahl des Werkzeugs dahinter begründet [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
+Wir wählen **die Ableitung einer Schemadatei im neutralen Schemaformat (Version `1.0`, Quelle: Anwenderhandbuch von
+d-migrate, Anhang F) aus den Snapshots, die Erzeugung der DDL als versionierte Skripte im Build durch einen
+austauschbaren Skriptgenerator hinter einem Vertrag des Frameworks (Container per Digest, ohne Datenbank und ohne Netz),
+mit d-migrate als Generator nur der Referenzbestückung, und die Ausführung dieser Skripte über den austauschbaren Port
+`SchemaMigrationRunner` im Image der Schema-App, die selbst migriert, mit einem Versionszeichen in der Datenbank, das
+der Adapter beim Start und beim Nachladen prüft, ohne selbst DDL auszuführen**. Den Vertrag des Generators begründet
+die fünfte Teilentscheidung unten
+([`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators)), den Port und die Wahl des
+Runners [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
 
 Der Adapter leitet die Schemadatei deterministisch ab (Tabellen je Typ und Relation, Spalten nach
 [`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung), Indizes und Eindeutigkeit aus den
@@ -134,12 +155,16 @@ Annotationen, Index auf der Form eines pseudonymisierten Attributs) und bildet d
 ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)). Einen
 Aufzählungstyp bildet sie nach der zweiten Teilentscheidung als Textspalte mit einem benannten CHECK ab, die Spalte
 eines pseudonymisierten Attributs nach der vierten als `text` ohne `max_length`. Im Build
-erzeugt d-migrate die Skripte: den Anfangsstand als vollständiges DDL der Schemadatei mit
-`schema generate --deterministic`, jeden Folgestand mit `schema migrate` und `--report-format yaml` als Differenz
-gegen die Datei des Stands des letzten Skripts vor dieser Phase (für `contract` gegen die Datei von `expand` desselben
-Release), Datei gegen Datei ohne Datenbank. `schema migrate` kennt `--deterministic` nicht; dass zwei
-Erzeugungen byte-gleiche Skripte und Berichte ergeben, prüft `make schema-check` in jedem Lauf
-([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)). Name und Ablage der Skripte
+erzeugt der Generator die Skripte mit den Operationen des Vertrags: den Anfangsstand als vollständiges DDL der
+Schemadatei mit `initial`, jeden Folgestand mit `diff` als Differenz gegen die Datei des Stands des letzten Skripts vor
+dieser Phase (für `contract` gegen die Datei von `expand` desselben Release), Datei gegen Datei ohne Datenbank
+([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2, SPEC-295 Nr. 2). Dass
+zwei Erzeugungen byte-gleiche Skripte und Berichte ergeben, verlangt `GEN-01`, und `make schema-check` prüft es in
+jedem Lauf selbst ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)). In der
+Referenzbestückung sind das `schema generate --deterministic` und `schema migrate` mit `--report-format yaml`;
+`schema migrate` kennt `--deterministic` nicht (P3,
+[`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 a)). Name
+und Ablage der Skripte
 (`V<n>__<d>.sql`) sind eine eigene Festlegung der Spezifikation, die `make schema-scripts` über die Ausgabepfade setzt;
 ein Runner erhält Nummer, Name und Inhalt über den Port. Die Skripte liegen im Repository, sind im Pull Request
 prüfbar und tragen ihren SHA-256 im Manifest und im Release-Nachweis
@@ -147,12 +172,14 @@ prüfbar und tragen ihren SHA-256 im Manifest und im Release-Nachweis
 [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 
 Das Image der Schema-App ([ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md)) enthält einen Runner
-hinter dem Port, den JDBC-Treiber, die Skripte und das Manifest, aber kein d-migrate und damit keinen Oracle-Treiber;
-Artefakte und Images sind per SHA-256 bzw. Digest gepinnt
+hinter dem Port, den JDBC-Treiber, die Skripte und das Manifest, aber keinen Skriptgenerator (SPEC-295 Nr. 1), in der
+Referenzbestückung also kein d-migrate und damit keinen Oracle-Treiber; Artefakte und Images sind per SHA-256 bzw.
+Digest gepinnt
 ([`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze)).
 Die Werte der Referenzbestückung stehen in
-[`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette); ihre Wahl und ihre
-Folgen begründet [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md). Die Schema-App prüft vor jeder Änderung
+[`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette); die Wahl des
+Runners begründet [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md), die des Generators die fünfte
+Teilentscheidung. Die Schema-App prüft vor jeder Änderung
 die Skripte, den Verlauf des Runners und die Struktur, lässt den Runner `migrate` ausführen und schreibt danach das
 Versionszeichen; der Verlauf des Runners ersetzt das Versionszeichen der Anwendung nicht, denn dieses bindet den Digest
 des Persistenzschemas und die Prüfsummen der angewendeten Skripte. Die Rolle mit DDL-Rechten gehört der Schema-App. Das
@@ -171,44 +198,49 @@ die nur Snapshots ändert, hat kein Skript, und ein Vorwärts-Release, dessen Sc
 gleicht, ist keine Rücknahme. Die Rücknahme setzt den Stand voraus, den sie zurücknimmt: Steht außer ihrem Skript ein
 weiteres aus, weist die Schema-App sie vor jeder Änderung mit `SCHEMA_MIGRATION_BLOCKED` ab
 ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c)). Erst nach dem
-erfolgreichen Skript und der Strukturprüfung setzt sie das Versionszeichen und veröffentlicht die Snapshots des
-früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, den das Nachladen liest. Bestand, der eine
-Bedingung des früheren Stands verletzt, weist sie vor jeder Änderung ab: Was die Datenbank nicht selbst erzwingt,
-zählt sie vorab (Nr. 7 g)), eine verengte Länge eines pseudonymisierten Attributs weist sie stets ab (Nr. 7 h)), und
-scheitert das Skript an Bestand, den die Datenbank prüft, bleiben Versionszeichen, Snapshots und Bestand unverändert
-(Nr. 7 d)). Eine Rücknahme, deren Differenz die Länge einer Textspalte verengt, entsteht nicht: d-migrate erzeugt
-die Verengung ohne Overlay nicht (P5), und Stufe 2 endet vor seinem Aufruf mit `SCHEMA_INCOMPATIBLE` (Nr. 7 b)). Ein
-Skript, das eine Länge vergrößert oder entfernt, weisen Manifest, `plan` und Bericht der Schema-App deshalb vorab als
-nicht umkehrbar aus (`irreversible`,
-[`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4). Das von d-migrate erzeugte
-Rücknahme-Skript liegt als Artefakt
-bei, die Schema-App führt es nie aus. Die Schema-App migriert das Schema des mitgelieferten Adapters; wie
-eine eigene Persistenz ihr Schema anlegt und migriert, legt das Framework nicht fest, es verlangt nur die
-Port-Verträge ([`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)), und die
-Skripte liegen dafür als Hilfsartefakt vor.
+erfolgreichen Skript und der Strukturprüfung setzt sie das Versionszeichen und veröffentlicht die Snapshots des früheren
+Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, den das Nachladen liest. Bestand, der eine Bedingung des
+früheren Stands verletzt, weist sie vor jeder Änderung ab: Was die Datenbank nicht selbst erzwingt, zählt sie vorab (Nr.
+7 g)), eine verengte Länge eines pseudonymisierten Attributs weist sie stets ab (Nr. 7 h)), und scheitert das Skript an
+Bestand, den die Datenbank prüft, bleiben Versionszeichen, Snapshots und Bestand unverändert (Nr. 7 d)). Eine Rücknahme,
+deren Differenz der Generator nicht erzeugt, entsteht nicht: Er meldet `BLOCKED`, und Stufe 2 endet mit `FAIL` und
+`SCHEMA_GENERATION_BLOCKED`, übernimmt Grund und Diagnosen des Generators und erzeugt kein Skript (Nr. 7 b) und Nr. 4,
+[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)). Welche
+Gegenrichtung er nicht erzeugen wird, meldet der Generator schon beim Erzeugen des Vorwärtsskripts (`irreversible`,
+`GEN-08`), und Manifest, `plan` und Bericht der Schema-App weisen das Skript damit vorab als nicht umkehrbar aus
+([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4). In der Referenzbestückung betrifft das
+jedes Skript, das eine Textlänge vergrößert oder entfernt: d-migrate erzeugt die Verengung ohne Overlay nicht (P5), und
+der Adapter der Bestückung meldet dafür `TEXT_LENGTH_WIDENED` (SPEC-282 Nr. 2 c) und d)). Das Rücknahme-Skript des
+Generators liegt als Artefakt bei, die Schema-App führt es nie aus. Die Schema-App migriert das Schema des
+mitgelieferten Adapters; wie eine eigene Persistenz ihr Schema anlegt und migriert, legt das Framework nicht fest, es
+verlangt nur die Port-Verträge
+([`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)), und die Skripte liegen
+dafür als Hilfsartefakt vor.
 
 **Aufzählungstyp (Teilentscheidung 2).** Die Schemadatei führt die Spalte eines `ENUM` als `type: text` und in
 `constraints` ihrer Tabelle genau einen benannten CHECK
 `{ name: ck_<spalte>, type: check, expression: "<spalte> IN ('A', 'B')" }`, also `ck_a_<attributeId>`, mit den Werten
 aufsteigend nach der Bytefolge ihrer Namen in UTF-8; `type: enum` und `custom_types` führt sie nicht
 ([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 11 a)). Die
-Reihenfolge der Deklaration führt nur der Snapshot (`enumValues`), und die UnitOfWork prüft die Werteliste zusätzlich.
-Den Namen legt die Ableitung fest, nicht PostgreSQL: Er ist je Tabelle eindeutig, weil `attributeId` je Typ eindeutig
-ist, PostgreSQL verlangt für ihn über Tabellen hinweg keine Eindeutigkeit (P2), und er hat höchstens 45 Byte
+[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 11 a); Gründe in
+Option C und D unten und in der fünften Teilentscheidung). Die Reihenfolge der Deklaration führt nur der Snapshot
+(`enumValues`), und die UnitOfWork prüft die Werteliste zusätzlich. Den Namen legt die Ableitung fest, nicht PostgreSQL:
+Er ist je Tabelle eindeutig, weil `attributeId` je Typ eindeutig ist, PostgreSQL verlangt für ihn über Tabellen hinweg
+keine Eindeutigkeit (P2), und er hat höchstens 45 Byte
 ([`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Weil der Ausdruck die Namen der Konstanten als
 Zeichenketten in SQL trägt, entsprechen sie `[A-Za-z][A-Za-z0-9_]*`
-([`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 2). Eine geänderte Liste
-ergibt in Stufe 2 `DROP CONSTRAINT` und `ADD CONSTRAINT` unter dem Namen, das Rücknahme-Skript dasselbe mit der alten
-Liste, beides mit `destructiveCount` 0 (P1); eine reine Umordnung der Konstanten ändert die Datei nicht und erzeugt kein
-Skript, nur einen neuen Snapshot (Nr. 11 b) und c)). Die Datei eines Stands unter `schema/states/`, gegen die Stufe 2
-das nächste Skript erzeugt, ist byte-gleich `schema.yaml` dieses Stands; ihr SHA-256 ist der `persistenceSchemaDigest`
-ihres Skripts, sie liegt im Image der Schema-App, und die Schema-App prüft sie vor jedem Datenbankzugriff gegen diesen
-Digest ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 4 (a)). Die
-Strukturprüfung der Schema-App liest je `ENUM`-Spalte den CHECK `ck_<spalte>` aus dem Katalog von PostgreSQL, weil die
-Metadaten der JDBC-Verbindung keine CHECKs führen, und vergleicht seine Werte mit der Datei des Stands als Menge, weil
-PostgreSQL die Liste in der Form `= ANY (ARRAY[…])` wiedergibt (P2, P4); ein fehlender CHECK, einer mit anderer
-Wertemenge und einer, den die Datei nicht führt, sind eine Abweichung (Nr. 4 (d)).
+([`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 2). Jeder Generator
+behandelt diesen CHECK als Werteliste der Spalte (`GEN-04`): Eine geänderte Liste ergibt in Stufe 2 `DROP CONSTRAINT`
+und `ADD CONSTRAINT` unter dem Namen, das Rücknahme-Skript dasselbe mit der alten Liste, beides mit `destructiveCount` 0
+(mit der Referenzbestückung P1); eine reine Umordnung der Konstanten ändert die Datei nicht und erzeugt kein Skript, nur
+einen neuen Snapshot (Nr. 11 b) und c)). Die Datei eines Stands unter `schema/states/`, gegen die Stufe 2 das nächste
+Skript erzeugt, ist byte-gleich `schema.yaml` dieses Stands; ihr SHA-256 ist der `persistenceSchemaDigest` ihres
+Skripts, sie liegt im Image der Schema-App, und die Schema-App prüft sie vor jedem Datenbankzugriff gegen diesen Digest
+([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 4 (a)). Die Strukturprüfung
+der Schema-App liest je `ENUM`-Spalte den CHECK `ck_<spalte>` aus dem Katalog von PostgreSQL, weil die Metadaten der
+JDBC-Verbindung keine CHECKs führen, und vergleicht seine Werte mit der Datei des Stands als Menge, weil PostgreSQL die
+Liste in der Form `= ANY (ARRAY[…])` wiedergibt (P2, P4); ein fehlender CHECK, einer mit anderer Wertemenge und einer,
+den die Datei nicht führt, sind eine Abweichung (Nr. 4 (d)).
 
 **Geänderte Werteliste (Teilentscheidung 3).** Ein zusätzlicher Wert ist kompatibel (ein Skript ohne destruktive
 Operation, ohne Freigabe); eine andere Reihenfolge ergibt eine neue Version des Snapshots und kein Skript, weil die
@@ -222,42 +254,87 @@ führt, und `contract`, der verengt (SPEC-256 Nr. 9). Ein entfernter Wert ist ni
 einer Rücknahme, scheitert das Skript, wird in seiner Transaktion zurückgerollt und endet mit
 `SCHEMA_MIGRATION_BLOCKED`; der alte CHECK bleibt stehen (P4).
 
-**Zweiter Einsatzort von d-migrate.** Außerhalb der fünf Stufen kann der Betreiber die Datenbank mit
-`make schema-verify` gegen die Datei des aktiven Stands vergleichen (`schema compare`); die Datei
-(`states/S<n>__<d>.yaml`, byte-gleich `schema.yaml`) erhält er als Release-Artefakt. Der Vergleich prüft auch die Typen
-der Spalten und ist darin genauer als die Strukturprüfung der Schema-App
-([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2 und Nr. 6). Der Schritt ist
-optional, gehört nicht zum Lauf der Schema-App und hat eine eigene Vertrauensgrenze: Er ruft dasselbe per Digest
-gepinnte Image in einem eigenen Container auf, mit Zugangsdaten über `credentialRef`, nie im Klartext, und mit einer
-eigenen Rolle, die nur `CONNECT` auf die Datenbank, `USAGE` auf das Schema und `REFERENCES` auf die Tabellen der
-Schemadatei hat: kein `SELECT`, kein Schreibrecht, kein `CREATE` und keine Mitgliedschaft in einer anderen Rolle
-([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2 a)). Der Leser von
-d-migrate 1.12.2 liest Tabellen und Spalten aus `information_schema` (`PostgresTableMetadataQueries.kt`, Z. 12 bis 16
-und 49 bis 83), Schlüssel und CHECKs aus `pg_constraint` (Z. 175 bis 184, 191 bis 206, 224 bis 238 und 247 bis 264)
-und Indizes aus `pg_index` (Z. 277 bis 317), je Tabelle in dieser Folge (`PostgresSchemaStructureReaders.kt`, Z. 15
-und 48 bis 53), und keine Zeile einer Tabelle. `information_schema` zeigt eine Tabelle und ihre Spalten nur mit einem
-Recht an ihr (SPEC-257 Nr. 2 a)); `REFERENCES` ist ein solches Recht, ohne Daten lesbar oder änderbar zu machen. Mit
-dieser Rolle sieht d-migrate auch die CHECKs (P2). `schema compare` vergleicht ihren Ausdruck aber als Text und
-meldet den CHECK jeder `ENUM`-Spalte als geändert, weil PostgreSQL ihn als `= ANY (ARRAY[…])` wiedergibt und die Datei
-des Stands `IN (…)` führt (P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)). Für einen Stand mit
-mindestens einer `ENUM`-Spalte endet `make schema-verify` deshalb stets mit `FAIL`, auch bei passender Struktur
-(SPEC-257 Nr. 2 b)); die Wertelisten prüft die Strukturprüfung der Schema-App als Menge, und das Framework bearbeitet
-die Ausgabe von `schema compare` nicht nach. Damit hat d-migrate dort, anders als im Build, eine Verbindung zur
-Datenbank der Installation, aber kein Recht auf deren Daten.
+**`compare` als optionaler Betreiberschritt.** Außerhalb der fünf Stufen kann der Betreiber die Datenbank mit
+`make schema-verify` gegen die Datei des aktiven Stands vergleichen, wenn der Generator der Bestückung die optionale
+Fähigkeit `compare` des Vertrags anbietet (SPEC-295 Nr. 2); die Datei (`states/S<n>__<d>.yaml`, byte-gleich
+`schema.yaml`) erhält er als Release-Artefakt
+([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2 und Nr. 6). Der Schritt
+ist optional, gehört nicht zum Lauf der Schema-App, ist keine Prüfung des Frameworks und hat eine eigene
+Vertrauensgrenze: Er ruft das per Digest gepinnte Image des Generators in einem eigenen Container auf, mit
+Zugangsdaten über eine Referenz, nie im Klartext, und mit einer eigenen Rolle, die nur liest (`GEN-10`, SPEC-257
+Nr. 2 a)). Die Prüfung des Frameworks bleibt die Strukturprüfung der Schema-App (Nr. 4 (d)), die die Wertelisten als
+Menge vergleicht. In der Referenzbestückung ist der Schritt `schema compare` von d-migrate; er prüft auch die Typen der
+Spalten und ist darin genauer als die Strukturprüfung. Die Rolle hat dort nur `CONNECT` auf die Datenbank, `USAGE` auf
+das Schema und `REFERENCES` auf die Tabellen der Schemadatei: kein `SELECT`, kein Schreibrecht, kein `CREATE` und keine
+Mitgliedschaft in einer anderen Rolle
+([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 g) (a)).
+Der Leser von d-migrate 1.12.2 liest Tabellen und Spalten aus `information_schema` (`PostgresTableMetadataQueries.kt`,
+Z. 12 bis 16 und 49 bis 83), Schlüssel und CHECKs aus `pg_constraint` (Z. 175 bis 184, 191 bis 206, 224 bis 238 und 247
+bis 264) und Indizes aus `pg_index` (Z. 277 bis 317), je Tabelle in dieser Folge (`PostgresSchemaStructureReaders.kt`,
+Z. 15 und 48 bis 53), und keine Zeile einer Tabelle. `information_schema` zeigt eine Tabelle und ihre Spalten nur mit
+einem Recht an ihr (SPEC-282 Nr. 2 g) (a)); `REFERENCES` ist ein solches Recht, ohne Daten lesbar oder änderbar zu
+machen. Mit dieser Rolle sieht d-migrate auch die CHECKs (P2). `schema compare` vergleicht ihren Ausdruck aber als
+Text und meldet den CHECK jeder `ENUM`-Spalte als geändert, weil PostgreSQL ihn als `= ANY (ARRAY[…])` wiedergibt und
+die Datei des Stands `IN (…)` führt (P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)). Für einen
+Stand mit mindestens einer `ENUM`-Spalte endet `make schema-verify` mit dieser Bestückung deshalb stets mit `FAIL`,
+auch bei passender Struktur (SPEC-282 Nr. 2 g) (b)); das Framework bearbeitet die Ausgabe von `compare` nicht nach.
+Damit hat der Generator der Referenzbestückung dort, anders als im Build, eine Verbindung zur Datenbank der
+Installation, aber kein Recht auf deren Daten.
 
 **Spalte eines pseudonymisierten Attributs (Teilentscheidung 4).** Die Spalte eines pseudonymisierten Attributs ist
 `text` ohne `max_length`, auch bei `@Size(max)` am Attribut
 ([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)). Sie trägt nur die Form, deren
 Länge ihr Format auf höchstens 111 Zeichen begrenzt; `PSEUDONYM_COLUMN_MAX_LENGTH` gilt nur für die Spalte `form` der
 Formtabelle ([`SPEC-263`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 10), und
-`@Size` prüft die UnitOfWork am Klartext (SPEC-254 Nr. 2). Ein zulässiger Wechsel von `pseudonymization`
-([`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel)
-Nr. 1) lässt die Spalte damit unverändert oder entfernt die `max_length` eines vorigen `@Size(max)`. Beides erzeugt
-d-migrate ohne Overlay: `isSafeImplicitCast` lässt zwischen zwei Texten jede Änderung ohne neue oder kleinere Länge zu
-(`PostgresDiffSqlBuilders.kt`, Z. 224 bis 231), und der Wegfall der Länge ergibt `ALTER COLUMN … TYPE` mit Exit 0
-(P5, mit 1.12.1; die Funktion ist zwischen beiden Tags unverändert). Eine Spalte mit Länge bekäme beim Wechsel eines
-Textes ohne `@Size(max)` eine neue `max_length`, und die erzeugt d-migrate ohne Overlay nicht (P5).
+[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 10), und `@Size`
+prüft die UnitOfWork am Klartext (SPEC-254 Nr. 2). Ein zulässiger Wechsel von `pseudonymization`
+([`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel) Nr.
+1) lässt die Spalte damit unverändert oder entfernt die `max_length` eines vorigen `@Size(max)`. Beides erzeugt der
+Generator der Referenzbestückung ohne Overlay (SPEC-282 Nr. 2 d)): `isSafeImplicitCast` von d-migrate lässt zwischen
+zwei Texten jede Änderung ohne neue oder kleinere Länge zu (`PostgresDiffSqlBuilders.kt`, Z. 224 bis 231), und der
+Wegfall der Länge ergibt `ALTER COLUMN … TYPE` mit Exit 0 (P5, mit 1.12.1; die Funktion ist zwischen beiden Tags
+unverändert). Eine Spalte mit Länge bekäme beim Wechsel eines Textes ohne `@Size(max)` eine neue `max_length`, und die
+erzeugt d-migrate ohne Overlay nicht (P5). Die Wahl hängt nicht an diesem Generator: Eine Spalte, die beim Wechsel
+unverändert bleibt oder nur ihre Länge verliert, verlangt von keinem Generator eine verengende Typänderung.
+
+**Generator hinter einem Vertrag (Teilentscheidung 5).** Das Framework legt den Generator der Skripte nicht fest,
+sondern einen Vertrag, den jeder Generator erfüllt
+([`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators)): ein Schritt des Builds in einem
+Container per Digest, ohne Datenbank und ohne Netz (Nr. 1), mit den Operationen `initial` und `diff` und der
+optionalen Fähigkeit `compare` (Nr. 2), einem Bericht mit festen Feldern, darunter `operationsTotal`,
+`destructiveCount`, `planFullyRollbackable` und `irreversible` (Nr. 3), dem Ergebnis `PASS`, `BLOCKED` oder `ERROR`
+und der geschlossenen Regelmenge `GEN-01` bis `GEN-10` (Nr. 4). Die Fälle der Regeln laufen in `make contract-test`
+gegen den Generator der Bestückung und gegen einen Test-Generator aus `blf-testing` (Nr. 5 und Nr. 6), und
+`SCHEMA-E2E-032` zeigt mit beiden Generatoren für dieselben Typmodule eine Datenbank ohne Unterschied in der
+Strukturprüfung, mit gleichem `persistenceSchemaDigest`, gleichen Snapshots und gleicher `version`
+([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)). Meldet der Generator
+`BLOCKED`, endet Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`, ohne Skript und mit unverändertem Manifest
+(SPEC-257 Nr. 4, SPEC-120). Die Wahl des Werkzeugs trifft wie beim Runner
+([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)) nur die Bestückung der Referenzanwendung: d-migrate
+1.12.2 mit einem Adapter, der die Operationen auf Kommandos und die Exit-Codes und Berichte auf das Ergebnis des
+Vertrags abbildet (SPEC-282 Nr. 2 a) bis c)). Die Betriebsadapter-Artefakte und die übrigen veröffentlichten
+Artefakte legen keinen Generator fest (SPEC-282).
+
+Vier Festlegungen gehören dazu. Erstens bleibt das Format der Schemadatei das neutrale Schemaformat von d-migrate,
+Version `1.0`, als Format des Frameworks mit seiner Quelle
+([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)); ein eigenes Format
+brauchte einen eigenen Generator oder eine Übersetzung in ein Format, das ein Generator liest. Innerhalb des Formats
+führt die Schemadatei eine Werteliste als `text` mit `ck_<spalte>` (Teilentscheidung 2), weil die beiden anderen Formen
+des Formats mit dem Generator der Referenzbestückung nicht tragen: Eine Inline-`enum` ändert die Werteliste Datei gegen
+Datei still falsch (P8, [d-migrate#81](https://github.com/pt9912/d-migrate/issues/81)), und einen benannten Typ
+(`custom_types`) rendert d-migrate bei geänderten Werten nicht (`AlterCustomType` in der Kategorie `UNSUPPORTED`,
+`PostgresDiffDdlGenerator.kt` am Tag `v1.12.2`, Z. 23 f. und 176 f.; Exit 8 mit 1.12.0, P6). Der Vertrag macht die
+gewählte Form für jeden Generator verbindlich (`GEN-04`). Zweitens ist die Kompatibilität eine fachliche Regel der
+Ableitung, keine Fähigkeit des Generators
+([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie) Nr.
+3): Eine Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma
+(`precision − scale`) nicht weniger werden, ist kompatibel, jede andere Änderung von `@Decimal` inkompatibel. Erzeugt
+der Generator eine kompatible Änderung nicht, meldet er `BLOCKED` (`GEN-06`); mit der Referenzbestückung gilt das für
+jede Änderung von `precision` oder `scale` (P5, [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79); SPEC-282
+Nr. 2 d)), und `SCHEMA-E2E-031` prüft es mit `@Decimal(12, 4)` nach `@Decimal(14, 4)`. Drittens meldet der Generator die
+Umkehrbarkeit (`irreversible`, `GEN-08`), nicht eine eigene Vorprüfung von Stufe 2; Stufe 2 übernimmt Grund und Diagnose
+des Generators und ergänzt Typ und Attribut aus der Zuordnung der Ableitung (SPEC-257 Nr. 4). Viertens ist `compare`
+optional, und `make schema-verify` nutzt es nur, wenn der Generator der Bestückung es anbietet (oben).
 
 Der zeitliche Ablauf in den fünf Stufen Ableiten, Skripte, Image, Lauf der Schema-App und Start des Frameworks, mit den
 Akteuren und der Rollentrennung, steht in der Sicht
@@ -270,11 +347,11 @@ Teilentscheidung 1: Wie entsteht die Migration, und wo läuft sie?
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Schemadatei ableiten, d-migrate erzeugt im Build die Skripte, ein Runner führt sie in der Schema-App aus (gewählt)** | Ein neutrales Format statt DDL je Dialekt; die DDL ist lesbares SQL im Pull Request und als Artefakt mit SHA-256 festgelegt; das Image trägt kein Erzeugungswerkzeug und keinen Oracle-Treiber, nur den JDBC-Treiber des Persistenzprodukts; der Runner ist austauschbar (ADR-0032); bei eigener Persistenz liegen die Skripte als Hilfsartefakt vor; im Lauf der Schema-App hat d-migrate keine Verbindung zur Datenbank | Zwei Werkzeuge in der Kette; Abhängigkeit von d-migrate, dessen Autor nach dem Namen des Repository-Eigentümers derselbe ist wie der dieses Projekts (Bus-Faktor, Interessenkonflikt), mit junger Versionsgeschichte (erstes Release 0.1.0 am 2026-04-05, 1.12.2 am 2026-11-23, CHANGELOG Z. 6524 und Z. 10) und einem Format `schema_format: "1.0"` (AH Anhang F.1, Z. 4088 bis 4092), das sich ändern kann; keine Rücknahme durch den Port; der Plan entsteht Datei gegen Datei ohne Blick auf eine Datenbank, ein Zustand außerhalb des Verfahrens fließt nicht ein; ohne Overlay erzeugt d-migrate keine Änderung von `precision` oder `scale` eines `decimal`, auch keine Erweiterung, und keine neue oder kleinere Textlänge (P5, [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79)): Jede Änderung von `@Decimal` ist deshalb `SCHEMA_INCOMPATIBLE`, eine neue oder kleinere Länge endet in Stufe 2 mit `FAIL`, und eine erweiterte Textlänge ist nicht umkehrbar; die Strukturprüfung der Schema-App ist enger als der Vergleich von d-migrate (Typen prüft nur der Betreiberschritt `make schema-verify`, der d-migrate mit einer Verbindung zur Datenbank aufruft und für einen Stand mit `ENUM` stets mit `FAIL` endet, P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)); die Byte-Gleichheit der Skripte sagt das Werkzeug nur für `schema generate` mit `--deterministic` zu (Laufzeit-Zeitstempel entfallen, AH 3.2, Z. 305 bis 313); `schema migrate` kennt die Option nicht (P3), und `make schema-check` prüft die Gleichheit zweier Erzeugungen in jedem Lauf |
+| **A — Schemadatei ableiten, ein Skriptgenerator hinter einem Vertrag erzeugt im Build die Skripte, ein Runner führt sie in der Schema-App aus (gewählt)** | Ein neutrales Format statt DDL je Dialekt; die DDL ist lesbares SQL im Pull Request und als Artefakt mit SHA-256 festgelegt; das Image trägt kein Erzeugungswerkzeug, in der Referenzbestückung also keinen Oracle-Treiber, nur den JDBC-Treiber des Persistenzprodukts; Generator und Runner sind austauschbar (Teilentscheidung 5, ADR-0032); bei eigener Persistenz liegen die Skripte als Hilfsartefakt vor; im Lauf der Schema-App hat der Generator keine Verbindung zur Datenbank | Zwei Werkzeuge in der Kette, je hinter einem Vertrag bzw. Port; das Format ist das eines fremden Werkzeugs (`schema_format: "1.0"`, AH Anhang F.1, Z. 4088 bis 4092) und kann sich ändern; keine Rücknahme durch den Port; der Plan entsteht Datei gegen Datei ohne Blick auf eine Datenbank, ein Zustand außerhalb des Verfahrens fließt nicht ein; was der Generator der Bestückung nicht erzeugt, endet in Stufe 2 mit `FAIL`, auch eine kompatible Änderung (mit der Referenz jede Änderung von `@Decimal` und jede neue oder kleinere Textlänge, P5, [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79)), und eine Gegenrichtung, die er nicht erzeugt, macht das Skript nicht umkehrbar; die Strukturprüfung der Schema-App prüft keine Typen (Typen prüft nur der optionale Betreiberschritt `make schema-verify`, der mit der Referenz für einen Stand mit `ENUM` stets mit `FAIL` endet, P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)); die Byte-Gleichheit verlangt der Vertrag (`GEN-01`), und `make schema-check` prüft sie in jedem Lauf selbst, weil die Referenz sie nur für `schema generate` mit `--deterministic` zusagt (AH 3.2, Z. 305 bis 313) und `schema migrate` die Option nicht kennt (P3); die Werkzeugrisiken des Generators der Referenz (Bus-Faktor, junge Versionsgeschichte, Lizenz, Erstbezug) stehen bei Teilentscheidung 5 |
 | B — Handgeschriebene Flyway- oder Liquibase-Skripte | Verbreitete, gut bekannte Werkzeuge; volle Kontrolle über das DDL | Die Skripte folgen nicht automatisch den Typen: Jede Typänderung braucht von Hand ein Skript, und die Abweichung zwischen Typ und Schema zeigt sich erst im Betrieb; kein Plan mit Risikoklassifikation; Rücknahme nur, soweit selbst geschrieben |
 | C — Dieselbe Erzeugung, ein bestimmtes Ausführungswerkzeug (Flyway oder Liquibase) fest im Framework | Ein Werkzeug, kein Port | Jede Installation erbt Edition, Lizenz und Lieferkette dieses Werkzeugs; ein Wechsel ist eine Änderung des Frameworks; Vergleich und Begründung der Port-Lösung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md) |
-| D — d-migrate im Image der Schema-App ausführen (Native Binary oder Fat JAR) | Plan gegen die echte Datenbank, Vergleich von Schema und Datenbank, Rücknahme mit Prüfung des Zielzustands, ein Werkzeug statt zwei | Das Image trägt d-migrate mit seinen Abhängigkeiten, darunter `ojdbc11` unter den Oracle Free Use Terms, die nicht in der Lizenzpolicy stehen und als Bestandteil eines ausgelieferten Images unter sie fielen (SPEC-196); zwei Artefaktformen (Native Binary für Linux nur `linux-x64`, gegen glibc gelinkt, README Z. 426 bis 432; Fat JAR) mit eigenen E2E-Läufen; ein Werkzeug mit junger Versionsgeschichte und ohne Signatur des Releases (SPEC-282 Nr. 4) im privilegierten Betrieb |
-| E — d-migrate als Container aus der Schema-App aufrufen | Der Digest ist einfach zu pinnen | Die Schema-App läuft selbst in einem Container: Sie bräuchte einen Container-Daemon oder dessen Socket (Docker-in-Docker) und damit weitreichende Rechte; eine zusätzliche Vertrauensgrenze; ein zweiter Container im Ablauf des Release |
+| D — Den Generator im Image der Schema-App ausführen (mit der Referenz d-migrate als Native Binary oder Fat JAR) | Plan gegen die echte Datenbank, Vergleich von Schema und Datenbank, Rücknahme mit Prüfung des Zielzustands, ein Werkzeug statt zwei | Das privilegierte Image trüge den Generator; mit der Referenz d-migrate mit seinen Abhängigkeiten, darunter `ojdbc11` unter den Oracle Free Use Terms, die nicht in der Lizenzpolicy stehen und als Bestandteil eines ausgelieferten Images unter sie fielen (SPEC-196); zwei Artefaktformen (Native Binary für Linux nur `linux-x64`, gegen glibc gelinkt, README Z. 426 bis 432; Fat JAR) mit eigenen E2E-Läufen; ein Werkzeug mit junger Versionsgeschichte und ohne Signatur des Releases (SPEC-282 Nr. 4) im privilegierten Betrieb |
+| E — Den Generator als Container aus der Schema-App aufrufen | Der Digest ist einfach zu pinnen | Die Schema-App läuft selbst in einem Container: Sie bräuchte einen Container-Daemon oder dessen Socket (Docker-in-Docker) und damit weitreichende Rechte; eine zusätzliche Vertrauensgrenze; ein zweiter Container im Ablauf des Release |
 | F — Schemagenerierung durch ein ORM (etwa Hibernate) | Kein eigenes Werkzeug; das Schema folgt den Entitäten | Das Framework hat keine JPA-Entitäten und verbietet JPA im Kern (`ARCH-NEG-01`); die Generierung zur Laufzeit gibt dem Betrieb der Anwendung DDL-Rechte und liefert keinen Plan, keinen Vergleich und keine Rücknahme |
 | G — Eigener DDL-Generator im Adapter | Volle Kontrolle, keine Fremdabhängigkeit, auf PostgreSQL zugeschnitten | Wir bauen und warten Planung, Diff und Abweichungsprüfung selbst; jeder weitere Dialekt ist eigener Aufwand; die Fehlerklassen eines Migrationswerkzeugs (Teilzustand, Sperren, Umbenennen) sind aufwendig und riskant |
 | H — Schemaloser JSON-Speicher (eine Tabelle, ein Dokument je Objekt) | Kein Schema, keine Migration der Tabellen | Eindeutigkeit und Index je Feld nur über Ausdrucksindizes; Referenzintegrität (`restrict`) und Pflichtfelder liegen nicht in der Datenbank; ein Abzug trägt die Struktur nicht, und die Abweichungsprüfung entfällt |
@@ -283,17 +360,20 @@ Teilentscheidung 2: Wie bildet die Schemadatei einen Aufzählungstyp ab? Grundla
 DDL-Regeln von d-migrate am Tag `v1.12.2` und die Proben P1 bis P4 vom 2026-11-23: P1 bis P3 mit dem gepinnten Image
 (JVM), P4 mit den Skripten aus 1.12.1, deren Rumpf P1 mit 1.12.2 gleich zeigt; Datei gegen Datei, im Vergleich gegen
 eine Datenbank PostgreSQL 18 und mit den erzeugten Anweisungen in PostgreSQL 18 (derselbe Name in zwei Tabellen,
-Rücknahme gegen Bestand in einer Transaktion). Die Optionen B bis D stützen sich auf die Probe P6 mit 1.12.0. Der
-CHANGELOG von 1.12.1 sagt, ein `enum` im Soll verhalte sich wie bisher (Z. 71 f.); einen benannten Typ
-(`custom_types`) nennt er nicht. Dass sich die Optionen B bis D unter 1.12.2 wie unter 1.12.0 verhalten, ist nicht
-belegt.
+Rücknahme gegen Bestand in einer Transaktion). Die Optionen B und D stützen sich auf die Probe P6 mit 1.12.0,
+Option C auf P8 mit 1.12.2 vom 2026-11-24 und P6. Der CHANGELOG von 1.12.1 sagt, ein `enum` im Soll verhalte sich wie
+bisher (Z. 71 f.); einen benannten Typ (`custom_types`) nennt er nicht. Dass sich die Optionen B und D unter 1.12.2 wie
+unter 1.12.0 verhalten, ist nicht belegt; für D zeigt der Quelltext am Tag `v1.12.2`, dass d-migrate `AlterCustomType`
+nicht rendert (`PostgresDiffDdlGenerator.kt`, Z. 23 f. und 176 f.). Die Option betrifft das Format, das jeder
+Generator liest; die Belege sind die der Referenzbestückung, und `GEN-04` macht die gewählte Behandlung für jeden
+Generator verbindlich.
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — `text` mit genau einem benannten CHECK `ck_<spalte>` in `constraints` der Schemadatei, Werte sortiert (gewählt)** | Die Datenbank setzt die Werteliste durch, auch gegen einen Schreiber an der UnitOfWork vorbei; den Namen legt die Ableitung fest, er ist je Tabelle eindeutig und kurz (höchstens 45 Byte), kein Name von PostgreSQL; die Datei eines Stands ist sein `schema.yaml`, ohne zweite Form und ohne eigenen SHA-256; d-migrate erzeugt alle Anweisungen (`DROP CONSTRAINT` und `ADD CONSTRAINT` unter dem Namen, Rückweg spiegelbildlich, `destructiveCount` 0), das Framework kein eigenes DDL (P1); derselbe Wertevorrat in der Schreibweise von PostgreSQL (`= ANY (ARRAY[…])`) ergibt in `schema migrate` gegen die Datenbank keine Anweisung, auch mit demselben Namen in zwei Tabellen (P2; DDL „Wertevorrat einer Spalte“, Z. 584 f.); ein zusätzlicher Wert braucht keine Freigabe, eine Umordnung erzeugt kein Skript | Hängt am Verhalten ab d-migrate 1.12.1 (bis 1.12.0 ging der CHECK still verloren, [d-migrate#76](https://github.com/pt9912/d-migrate/issues/76)); der CHECK trägt einen SQL-Ausdruck des Dialekts `postgresql`, eine Ausnahme von der Regel „Prüfung statt Constraint“ (SPEC-254 Nr. 2); die Namen der Konstanten sind auf `[A-Za-z][A-Za-z0-9_]*` begrenzt; das Anlegen eines CHECK prüft die ganze Tabelle unter der Sperre `ACCESS EXCLUSIVE`, und d-migrate erzeugt kein `NOT VALID` (P1); `schema compare` vergleicht den Ausdruck des CHECK als Text und meldet ihn in der Schreibweise von PostgreSQL als geändert, sodass `make schema-verify` für einen Stand mit `ENUM` stets mit `FAIL` endet (P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)) |
+| **A — `text` mit genau einem benannten CHECK `ck_<spalte>` in `constraints` der Schemadatei, Werte sortiert (gewählt)** | Die Datenbank setzt die Werteliste durch, auch gegen einen Schreiber an der UnitOfWork vorbei; den Namen legt die Ableitung fest, er ist je Tabelle eindeutig und kurz (höchstens 45 Byte), kein Name von PostgreSQL; die Datei eines Stands ist sein `schema.yaml`, ohne zweite Form und ohne eigenen SHA-256; der Generator erzeugt alle Anweisungen nach `GEN-04` (`DROP CONSTRAINT` und `ADD CONSTRAINT` unter dem Namen, Rückweg spiegelbildlich, `destructiveCount` 0), das Framework kein eigenes DDL (Referenz: P1); derselbe Wertevorrat in der Schreibweise von PostgreSQL (`= ANY (ARRAY[…])`) ergibt mit der Referenz in `schema migrate` gegen die Datenbank keine Anweisung, auch mit demselben Namen in zwei Tabellen (P2; DDL „Wertevorrat einer Spalte“, Z. 584 f.); ein zusätzlicher Wert braucht keine Freigabe, eine Umordnung erzeugt kein Skript | Verlangt von jedem Generator die Regel `GEN-04`; die Referenz erfüllt sie ab d-migrate 1.12.1 (bis 1.12.0 ging der CHECK still verloren, [d-migrate#76](https://github.com/pt9912/d-migrate/issues/76)); der CHECK trägt einen SQL-Ausdruck des Dialekts `postgresql`, eine Ausnahme von der Regel „Prüfung statt Constraint“ (SPEC-254 Nr. 2); die Namen der Konstanten sind auf `[A-Za-z][A-Za-z0-9_]*` begrenzt; das Anlegen eines CHECK prüft die ganze Tabelle unter der Sperre `ACCESS EXCLUSIVE`, und die Referenz erzeugt kein `NOT VALID` (P1); `schema compare` der Referenz vergleicht den Ausdruck des CHECK als Text und meldet ihn in der Schreibweise von PostgreSQL als geändert, sodass `make schema-verify` mit der Referenz für einen Stand mit `ENUM` stets mit `FAIL` endet (P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)) |
 | B — `type: enum` mit `values` (Inline) und eine Katalogform je Stand mit dem Namen, den PostgreSQL dem unbenannten CHECK gibt | Lief schon mit d-migrate 1.12.0; die Schemadatei bleibt frei von SQL-Ausdrücken | Zwei Formen je Stand (`schema.yaml` und Katalogform mit eigenem SHA-256); stützt sich auf eine Regel der DDL-Dokumentation („steht in der Ist-Seite ein alter Wertevorrat-CHECK mit Namen, gilt das als Beleg“) und auf den Namen `obj_<typeId>_a_<attributeId>_check`, den PostgreSQL vergibt; dieser Name passt nur mit höchstens 50 Byte für `typeId` und `attributeId` in 63 Byte und ist nicht kollisionsfrei: Typ `foo` mit Attribut `a_bar` und Typ `foo_a` mit Attribut `bar` ergeben denselben Namen, PostgreSQL nummeriert den zweiten (`…_check1`), das Up-Skript löst dann mit `DROP CONSTRAINT IF EXISTS` nichts und legt einen zweiten CHECK an, und die Rücknahme blockiert mit Exit 8 (`POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN`); Up-Skript und blockierte Rücknahme belegt P6, die Nummerierung durch PostgreSQL und den zweiten CHECK belegt kein abgelegter Lauf |
-| C — `type: enum` mit `values` (Inline), Ist-Datei ohne Namen des CHECK | Eine Datei je Stand; die Datenbank setzt die Liste beim Anfangsstand durch | Still falsch: Beim Folgestand legt d-migrate den neuen CHECK neben den alten, ohne den alten zu lösen; in PostgreSQL gälten beide, und ein zusätzlicher Wert würde weiter abgewiesen; ein Rücknahme-Skript entsteht nicht (Exit 8, `ROLLBACK_NOT_POSSIBLE`; P6) |
-| D — Benannter Typ (`custom_types` mit `kind: enum` und `ref_type`, in PostgreSQL `CREATE TYPE … AS ENUM`) | Ein Typ der Datenbank, die Werteliste steht im Katalog | d-migrate beendet jede Änderung der Werte mit Exit 8 (`AlterCustomType`); jede Änderung der Liste bliebe DDL von Hand, außerhalb von Stufe 2 und Manifest; ein versionierter Typname endet ebenfalls mit Exit 8, neben `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION` mit `MANUAL_ACTION_REQUIRED`, `ROLLBACK_NOT_POSSIBLE` und `PG_USING_OVERLAY_MISSING`, sodass auch mit Freigabe kein Skript entstünde (P6) |
+| C — `type: enum` mit `values` (Inline), Ist-Datei ohne Namen des CHECK | Eine Datei je Stand; die Datenbank setzt die Liste beim Anfangsstand durch | Still falsch: Beim Folgestand legt d-migrate 1.12.2 Datei gegen Datei nur den neuen, unbenannten CHECK an (`ADD CHECK`), ohne den alten zu lösen, mit Exit 0 und ohne Diagnose; in PostgreSQL gelten danach beide, und der alte weist den zusätzlichen Wert ab (P8, [d-migrate#81](https://github.com/pt9912/d-migrate/issues/81)); ein entfernter Wert ergibt ebenso nur `ADD CHECK` (P8); ein Rücknahme-Skript entsteht nicht (Exit 8, mit 1.12.2 `POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN`, P8; mit 1.12.0 `ROLLBACK_NOT_POSSIBLE`, P6); `schema compare` meldet die Spalte als `enum(…) -> text` (P8); die Werte `OFF` und `ON` ohne Anführungszeichen liest d-migrate als `'false'` und `'true'` (P8, `V1.sql`) |
+| D — Benannter Typ (`custom_types` mit `kind: enum` und `ref_type`, in PostgreSQL `CREATE TYPE … AS ENUM`) | Ein Typ der Datenbank, die Werteliste steht im Katalog | d-migrate beendet jede Änderung der Werte mit Exit 8 (`AlterCustomType`; P6 mit 1.12.0; am Tag `v1.12.2` rendert `PostgresDiffDdlGenerator.kt` die Operation nicht, Z. 23 f. und 176 f.); jede Änderung der Liste bliebe DDL von Hand, außerhalb von Stufe 2 und Manifest; ein versionierter Typname endet ebenfalls mit Exit 8, neben `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION` mit `MANUAL_ACTION_REQUIRED`, `ROLLBACK_NOT_POSSIBLE` und `PG_USING_OVERLAY_MISSING`, sodass auch mit Freigabe kein Skript entstünde (P6) |
 | E — `text` ohne CHECK, nur die UnitOfWork prüft die Liste | Kein CHECK, kein Name, keine Sperre beim Anlegen; jede Änderung der Liste ohne Skript | Keine Durchsetzung in der Datenbank: Ein Schreiber an der UnitOfWork vorbei setzt jeden Text, und ein Abzug trägt die Liste nicht |
 | F — Eigenes DDL für den CHECK neben den erzeugten Skripten | Volle Kontrolle über Name, `NOT VALID` und Reihenfolge | Das Framework erzeugte selbst DDL, das nicht aus derselben Schemadatei stammt; eigener Code für Ersetzen und Rücknahme in jedem Dialekt (wie Option G der ersten Teilentscheidung, im Kleinen) |
 
@@ -307,14 +387,25 @@ Teilentscheidung 3: Wie wird ein entfernter oder umbenannter Wert eines Aufzähl
 | D — Das Skript scheitert am Bestand, der Betreiber bereinigt vorher von Hand | Kein Schritt im Framework | Eine Änderung der Daten außerhalb des Verfahrens, ohne Audit und nicht reproduzierbar; der Lauf der Schema-App hängt von einem Schritt ab, den kein Nachweis erfasst |
 
 Teilentscheidung 4: Welchen Typ hat die Spalte eines pseudonymisierten Attributs? Grundlage sind P5 und
-`isSafeImplicitCast` am Tag `v1.12.2`.
+`isSafeImplicitCast` am Tag `v1.12.2`, also der Generator der Referenzbestückung.
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — `text` ohne `max_length`, auch bei `@Size(max)` am Attribut (gewählt)** | Jeder zulässige Wechsel nach SPEC-241 Nr. 1 lässt die Spalte unverändert oder entfernt ihre Länge, und beides erzeugt d-migrate ohne Overlay (P5, `isSafeImplicitCast`); kein Overlay und kein eigenes DDL; die Pseudonymisierung eines bestehenden Textes ist mit jeder Höchstlänge und ohne Höchstlänge baubar ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b)) | Die Datenbank begrenzt die Länge der Spalte nicht; ein Schreiber an der UnitOfWork vorbei kann längeren Text setzen, wie bei jeder Prüfung statt Constraint (SPEC-254 Nr. 2); der Wechsel eines Attributs mit `@Size(max)` entfernt die Länge der Spalte und ist damit nicht umkehrbar (`irreversible`, SPEC-278 Anm. 4; `SCHEMA-E2E-011`) |
+| **A — `text` ohne `max_length`, auch bei `@Size(max)` am Attribut (gewählt)** | Jeder zulässige Wechsel nach SPEC-241 Nr. 1 lässt die Spalte unverändert oder entfernt ihre Länge, und beides erzeugt der Generator der Referenz ohne Overlay (P5, `isSafeImplicitCast`); kein Overlay und kein eigenes DDL; die Pseudonymisierung eines bestehenden Textes ist mit jeder Höchstlänge und ohne Höchstlänge baubar ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b)) | Die Datenbank begrenzt die Länge der Spalte nicht; ein Schreiber an der UnitOfWork vorbei kann längeren Text setzen, wie bei jeder Prüfung statt Constraint (SPEC-254 Nr. 2); der Wechsel eines Attributs mit `@Size(max)` entfernt die Länge der Spalte und ist mit der Referenz nicht umkehrbar (`irreversible`, SPEC-278 Anm. 4, SPEC-282 Nr. 2 c); `SCHEMA-E2E-011`) |
 | B — `text` mit `max_length` gleich `PSEUDONYM_COLUMN_MAX_LENGTH` (128) und ein Overlay mit `USING` für den Wechsel | Die Datenbank begrenzt die Länge der Form | Ein Overlay ist ein SQL-Fragment des Frameworks neben der Schemadatei, nicht aus ihr erzeugt und je Dialekt zu pflegen (wie Option F der zweiten Teilentscheidung); ohne Overlay endet der Wechsel eines Textes ohne `@Size(max)` oder mit größerer Höchstlänge mit Exit 8 (neue bzw. kleinere `max_length`, P5) |
-| C — `text` mit `max_length` 128 wie bei der Formtabelle, der Wechsel nur für Attribute mit `@Size(max)` von höchstens 128 | Die Datenbank begrenzt die Länge; der Wechsel ist eine größere Länge, die d-migrate ohne Overlay erzeugt (P5, `isSafeImplicitCast`) | Ein Text ohne `@Size(max)` oder mit größerer Höchstlänge ließe sich nicht pseudonymisieren, obwohl [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b) die Pseudonymisierung eines bestehenden Attributs zusagt; die größere Länge ist wie bei A nicht umkehrbar |
+| C — `text` mit `max_length` 128 wie bei der Formtabelle, der Wechsel nur für Attribute mit `@Size(max)` von höchstens 128 | Die Datenbank begrenzt die Länge; der Wechsel ist eine größere Länge, die der Generator der Referenz ohne Overlay erzeugt (P5, `isSafeImplicitCast`) | Ein Text ohne `@Size(max)` oder mit größerer Höchstlänge ließe sich nicht pseudonymisieren, obwohl [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b) die Pseudonymisierung eines bestehenden Attributs zusagt; die größere Länge ist wie bei A nicht umkehrbar |
 | D — `max_length` der Spalte gleich `@Size(max)` des Attributs | Beim Wechsel ändert sich die Spalte nicht, solange `@Size(max)` bleibt | Die Form (bis 111 Zeichen, SPEC-263) passt nicht in eine kürzere Spalte; die Länge der Spalte folgte dem Klartext, den sie nicht trägt |
+
+Teilentscheidung 5: Legt das Framework den Generator der Skripte fest? Grundlage ist der Auftrag, die Wahl der
+Werkzeuge nur in der Referenzanwendung zu treffen (SPEC-187), die Port-Lösung für den Runner
+([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)) und die Proben P1 bis P8 der Referenzbestückung.
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Vertrag des Frameworks (SPEC-295) mit d-migrate als Generator der Referenzbestückung (gewählt)** | Die Werkzeugwahl trifft nur die Beispielimplementierung, wie beim Runner; kein veröffentlichtes Artefakt des Frameworks und kein Betriebsadapter trägt einen Generator in seiner Lieferkette; die Grenzen der Referenz (P5 und [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79), P2 und [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80), P8 und [d-migrate#81](https://github.com/pt9912/d-migrate/issues/81)) werden keine Regeln des Frameworks, die Kompatibilität bleibt fachlich (SPEC-255 Nr. 3); Determinismus, Abgeschlossenheit, destruktiv nur mit Freigabe, Werteliste, kein Teilergebnis und Umkehrbarkeit sind mit jedem Generator prüfbar (`GEN-01` bis `GEN-10`, `SCHEMA-E2E-032`); ein Wechsel ändert nur SPEC-282 | Ein Vertrag mit zehn Regeln, ein Test-Generator und ein Adapter der Bestückung sind zu pflegen; der Vertrag ist der kleinste gemeinsame Nenner, eine Fähigkeit eines Werkzeugs darüber hinaus nutzt das Framework nicht; mit der Referenz endet eine kompatible Erweiterung von `@Decimal` in Stufe 2 trotzdem mit `FAIL` (`SCHEMA_GENERATION_BLOCKED`), Kompatibilität und Erzeugbarkeit fallen auseinander; `irreversible` meldet d-migrate nicht, der Adapter bestimmt es aus beiden Dateien (SPEC-282 Nr. 2 c)); das Format bleibt das eines fremden Werkzeugs, das ein anderer Generator lesen muss; den Wechsel des Generators bei einem Repository mit bestehenden Skripten legt das Framework nicht fest (SPEC-295 Nr. 7) |
+| B — d-migrate fest im Framework (bisheriger Stand) | Kein Vertrag, kein Adapter, kein Test-Generator; Kommandos, Optionen und Exit-Codes stehen unmittelbar in der Spezifikation; eine Abbildung weniger | Jede Installation erbt d-migrate mit seiner Lieferkette: ein Release ohne Signatur (P7), eine junge Versionsgeschichte (erstes Release 0.1.0 am 2026-04-05, 1.12.2 am 2026-11-23, CHANGELOG Z. 6524 und Z. 10) und ein Autor, der nach dem Namen des Repository-Eigentümers derselbe ist wie der dieses Projekts (Bus-Faktor, Interessenkonflikt); die Grenzen des Werkzeugs würden Regeln des Frameworks (jede Änderung von `@Decimal` inkompatibel, P5; `make schema-verify` mit `ENUM` stets `FAIL`, P2); ein Wechsel ist eine Änderung des Frameworks; die Zusagen der Erzeugung sind nur mit diesem Werkzeug prüfbar; widerspricht der Regel, die Werkzeugwahl nur in der Referenzanwendung zu treffen, die ADR-0032 für den Runner umsetzt |
+| C — Eigener Generator im Framework | Keine Fremdabhängigkeit; Grenzen wie bei `decimal`, Textlänge und Inline-`enum` liegen in eigener Hand; `irreversible` entsteht dort, wo die Differenz entsteht | Wir bauen und warten Planung, Differenz, DDL je Dialekt und Risikoklassifikation selbst (wie Option G der ersten Teilentscheidung); jeder weitere Dialekt ist eigener Aufwand; die Fehlerklassen eines Migrationswerkzeugs (Teilzustand, Sperren, Umbenennen) sind aufwendig und riskant; auch dieser Generator bindet jede Installation an eine Wahl des Frameworks |
+| D — Nur das Format ohne Vertrag des Generators (das Framework legt Schemadatei, Form der Skripte und Manifest fest, wie die Skripte entstehen, bleibt der Bestückung) | Kleinste Festlegung; jede Bestückung ist frei | Die Felder `operationsTotal`, `destructiveCount`, `planFullyRollbackable` und `irreversible` im Manifest hätten keine festgelegte Bedeutung; Determinismus, destruktiv nur mit Freigabe, die Werteliste unter `ck_<spalte>` und das Verbot eines Teilergebnisses wären nicht prüfbar, und ein still falsches Skript wie das der Inline-`enum` (P8) fiele keinem Fall auf; Stufe 2 könnte das Ergebnis eines Generators nicht einheitlich auf `PASS`, `FAIL` und `ERROR` abbilden; der Austausch ließe sich nicht belegen |
 
 Das Ausführungswerkzeug, seine Form in der Schema-App (Bibliothek im Prozess statt Container), seine Alternativen und
 die Quellen und Vertrauensgrenzen der Artefakte der Referenzbestückung stehen in
@@ -325,55 +416,69 @@ bei GitHub und keine cosign-Tags am Digest. Der Index des Images führt eine uns
 sie ist keine Signatur und sichert nicht gegen ein beim Erstbezug kompromittiertes Image
 ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 4 (a);
 Abfrage P7). Die erzeugten Skripte sind lesbares SQL und werden im Pull Request
-geprüft.
+geprüft. Das betrifft nur die Referenzbestückung.
 
 ## Konsequenzen
 
 - Positiv: Das Schema folgt den Typen aus einer Quelle; Umfang, Risiko und Umkehrbarkeit jedes Skripts stehen vor der
-  Ausführung im Bericht von d-migrate und im Manifest, die Umkehrbarkeit dort auch mit der Angabe `irreversible` des
-  Frameworks, und sind als Nachweis archivierbar
+  Ausführung im Bericht des Generators und im Manifest, die Umkehrbarkeit dort mit der Angabe `irreversible`, die der
+  Generator meldet (`GEN-08`), und sind als Nachweis archivierbar
   ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
-  [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4).
+  [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4, SPEC-295 Nr. 3).
 - Positiv: Das Framework in der laufenden Anwendung führt nie DDL aus; beim Start prüft es, ob die registrierten Typen
   zum veröffentlichten Stand passen, mit `blf-persistence-jdbc` dazu das Versionszeichen, und verweigert sonst den
-  Start. Das ausgelieferte Image enthält kein d-migrate und damit keinen Oracle-Treiber; seine
-  einzige Treiberabhängigkeit ist der JDBC-Treiber des Persistenzprodukts.
+  Start. Das ausgelieferte Image enthält keinen Skriptgenerator, in der Referenzbestückung also kein d-migrate und
+  keinen Oracle-Treiber; seine einzige Treiberabhängigkeit ist der JDBC-Treiber des Persistenzprodukts.
+- Positiv: Die Wahl des Generators gilt nur für die Referenzanwendung; kein veröffentlichtes Artefakt des Frameworks,
+  auch kein Betriebsadapter, legt einen fest. Ein anderer Generator ist zulässig, wenn er `GEN-01` bis `GEN-10` besteht;
+  Schemaformat, Form der Skripte, Manifest, Prüfungen und Betriebsregel bleiben gleich
+  ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 6). Die
+  Kompatibilität einer Typänderung ist eine fachliche Regel und hängt nicht an seinen Grenzen (SPEC-255 Nr. 3).
 - Positiv: Die Datenbank setzt die Werteliste eines `ENUM` unter einem Namen durch, den die Ableitung festlegt, und
   jede Änderung der Liste ist ein erzeugtes, transaktionales Skript mit Rücknahme-Skript; ein zusätzlicher Wert braucht
   keine Freigabe, ein entfernter keinen Datenverlust (`REPLACE_VALUE`), eine Umordnung kein Skript. Die Datei eines
   Stands ist seine Schemadatei; sie braucht keine eigene Form und keinen eigenen SHA-256, und `make schema-verify`
   vergleicht gegen dieselbe Datei.
-- Negativ: Zwei Werkzeuge sind Abhängigkeiten der Werkzeugkette
+- Negativ: Zwei Werkzeuge sind Abhängigkeiten der Werkzeugkette, je hinter einem Vertrag bzw. Port
   ([`ARC-065`](../../../spec/architecture.md#3-externe-abhängigkeiten),
-  [`ARC-068`](../../../spec/architecture.md#3-externe-abhängigkeiten)); Pins, Supply-Chain-Prüfung und der ungesicherte
-  Erstbezug der Referenzbestückung sind Folgen der Wahl in
-  [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md) und stehen dort.
-- Negativ: Der Betreiberschritt `make schema-verify` gibt einem Werkzeug ohne Signatur des Releases eine Verbindung zur
-  Datenbank der Installation. Mit der Rolle aus `CONNECT`, `USAGE` und `REFERENCES` liest ein beim Erstbezug
-  kompromittiertes Image dort den Katalog, aber keine Zeile einer Tabelle, auch nicht die Formtabellen und den Tresor,
-  und ändert nichts. Das Restrisiko steht in `THR-031`
+  [`ARC-068`](../../../spec/architecture.md#3-externe-abhängigkeiten)); ein Vertrag mit zehn Regeln, ein
+  Test-Generator und der Adapter der Referenzbestückung sind zu pflegen, und der Vertrag erfasst kein Verhalten
+  außerhalb seiner Regeln. Pins, Supply-Chain-Prüfung und der ungesicherte Erstbezug der Referenzbestückung stehen für
+  den Runner in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md), für den Generator in SPEC-282 Nr. 4 (a)
+  und Nr. 5.
+- Negativ (Referenzbestückung): Der Betreiberschritt `make schema-verify` gibt einem Werkzeug ohne Signatur des Releases
+  eine Verbindung zur Datenbank der Installation. Mit der Rolle aus `CONNECT`, `USAGE` und `REFERENCES` liest ein beim
+  Erstbezug kompromittiertes Image dort den Katalog, aber keine Zeile einer Tabelle, auch nicht die Formtabellen und den
+  Tresor, und ändert nichts. Das Restrisiko steht in `THR-031`
   ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); wer es nicht tragen will, lässt den
   optionalen Schritt aus, und die Strukturprüfung der Schema-App bleibt.
-- Negativ (Grenze): Die Rolle von `make schema-verify` sieht die CHECKs, aber `schema compare` von d-migrate 1.12.2
-  vergleicht ihren Ausdruck als Text und meldet den CHECK jeder `ENUM`-Spalte als geändert (`IN (…)` gegen
-  `= ANY (ARRAY[…])`; P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)). Für einen Stand mit
-  mindestens einer `ENUM`-Spalte endet der Schritt deshalb stets mit `FAIL` (Exit 1, `SCHEMA_VERSION_MISMATCH`), auch
-  bei passender Struktur ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2
-  b)); eine Abweichung an Tabelle, Spalte, Schlüssel oder Index steht in derselben Ausgabe, das Ergebnis `FAIL` allein
+- Negativ (Grenze der Referenzbestückung): Die Rolle von `make schema-verify` sieht die CHECKs, aber `schema compare`
+  von d-migrate 1.12.2 vergleicht ihren Ausdruck als Text und meldet den CHECK jeder `ENUM`-Spalte als geändert
+  (`IN (…)` gegen `= ANY (ARRAY[…])`; P2, [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80)). Für einen
+  Stand mit mindestens einer `ENUM`-Spalte endet der Schritt deshalb stets mit `FAIL` (Exit 1,
+  `SCHEMA_VERSION_MISMATCH`), auch bei passender Struktur
+  ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 g) (b));
+  eine Abweichung an Tabelle, Spalte, Schlüssel oder Index steht in derselben Ausgabe, das Ergebnis `FAIL` allein
   unterscheidet sie nicht von dieser Grenze. Die Wertemengen prüft die Strukturprüfung der Schema-App.
 - Negativ: Die Rücknahme ist eine Vorwärtskorrektur; eine Rücknahme mit Prüfung des Zielzustands durch das Werkzeug
-  und ein signiertes Plan-Artefakt gibt es nicht. Die Strukturprüfung der Schema-App ist enger als der Vergleich von
-  d-migrate und prüft keine Typen.
+  und ein signiertes Plan-Artefakt gibt es nicht. Die Strukturprüfung der Schema-App prüft keine Typen; Typen vergleicht
+  nur `compare`, wenn der Generator der Bestückung es anbietet.
 - Negativ: Zwischen DDL und Versionszeichen liegt kein atomares Fenster; ein Start dazwischen wird abgewiesen, die
   Wiederholung des Zeichenschritts schließt es. Scheitert ein Skript, bleiben früher angewendete Skripte des Laufs
-  angewendet; das fehlgeschlagene hinterlässt keinen Teilzustand, weil d-migrate für PostgreSQL ohne
-  `--pg-concurrent-indexes` nur Anweisungen erzeugt, die in einer Transaktion laufen (AH 3.5, Z. 878 bis 885; in P1
-  `planHasImplicitCommitDdl: false` in jedem Bericht von `schema migrate`)
-  ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 4).
-- Negativ: Die Abbildung des `ENUM` hängt am Verhalten von d-migrate ab 1.12.1 für einen benannten CHECK an einer
-  Textspalte; die Fälle `SCHEMA-E2E-028` und `SCHEMA-E2E-029` prüfen sie in jedem Lauf gegen echtes PostgreSQL. Der
-  CHECK ist ein SQL-Ausdruck des Dialekts `postgresql`, und die Namen der Konstanten sind auf `[A-Za-z][A-Za-z0-9_]*`
-  begrenzt.
+  angewendet; das fehlgeschlagene hinterlässt keinen Teilzustand, wenn der Generator für das Skript
+  `planFullyRollbackable` `true` meldet (`GEN-07`,
+  [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 4). Die Referenzbestückung
+  erzeugt für PostgreSQL ohne `--pg-concurrent-indexes` nur Anweisungen, die in einer Transaktion laufen (AH 3.5, Z. 878
+  bis 885; in P1 `planHasImplicitCommitDdl: false` in jedem Bericht von `schema migrate`; SPEC-282 Nr. 2 f)).
+- Negativ: Die Abbildung des `ENUM` verlangt von jedem Generator `GEN-04`; die Referenz erfüllt sie ab d-migrate 1.12.1
+  für einen benannten CHECK an einer Textspalte. Der Vertragsfall `GEN-04` und die Fälle `SCHEMA-E2E-028` und
+  `SCHEMA-E2E-029` prüfen sie in jedem Lauf gegen echtes PostgreSQL. Der CHECK ist ein SQL-Ausdruck des Dialekts
+  `postgresql`, und die Namen der Konstanten sind auf `[A-Za-z][A-Za-z0-9_]*` begrenzt.
+- Negativ (Grenze der Referenzbestückung): Eine Werteliste als Inline-`enum` ändert d-migrate 1.12.2 Datei gegen Datei
+  still falsch (P8, [d-migrate#81](https://github.com/pt9912/d-migrate/issues/81)); die Schemadatei verwendet die Form
+  deshalb nicht ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)
+  Nr. 2 e)), und ein Generator, der die Werteliste unter `ck_<spalte>` so behandelte, fiele im Vertragsfall `GEN-04`
+  durch.
 - Negativ: Nicht jede Phase hat ein eigenes Skript. Ein Skript trägt die Phase, in der es entsteht, eine Phase ohne
   Änderung erzeugt keines, und ein Release nur mit neuen Snapshots migriert nichts. Prüfung des Digests und Ziel des
   Runners einer Phase beziehen sich deshalb auf das maßgebliche Skript: das letzte bis einschließlich dieser Phase
@@ -382,46 +487,53 @@ geprüft.
   Release ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 2,
   [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4).
 - Negativ: Ändert ein Skript die Werteliste eines `ENUM`, prüft PostgreSQL beim Anlegen des CHECK jede Zeile der
-  Tabelle und hält dabei die Sperre `ACCESS EXCLUSIVE`; d-migrate erzeugt kein `NOT VALID` (P1). Für die Dauer der
-  Prüfung
-  einer großen Tabelle sind Zugriffe auf sie blockiert
+  Tabelle und hält dabei die Sperre `ACCESS EXCLUSIVE`; der Generator der Referenz erzeugt kein `NOT VALID` (P1). Für
+  die Dauer der Prüfung einer großen Tabelle sind Zugriffe auf sie blockiert
   ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 11 d)).
-- Negativ: d-migrate prüft keine Namenslänge (P3) und drückt im neutralen Format weder Namensräume noch Rollen aus. Die
-  Längen hält die eigene Festlegung
+- Negativ: Der Generator übernimmt Namen unverändert (`GEN-05`); die Referenz prüft keine Namenslänge (P3), und das
+  neutrale Format drückt weder Namensräume noch Rollen aus. Die Längen hält die eigene Festlegung
   ([`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), Namensraum und Rolle des Tresors legt der
   Betreiber an ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr.
   7).
-- Negativ (Grenze): Ohne Overlay erzeugt d-migrate 1.12.2 die Typänderung einer Spalte nur für `text` ohne neue oder
-  kleinere Länge und für die Erweiterung ganzzahliger Typen (`PostgresDiffSqlBuilders.kt`, `isSafeImplicitCast`,
-  Z. 224 bis 237). Jede Änderung von `precision` oder `scale` eines `decimal`, auch eine Erweiterung, und jede neue
-  oder kleinere `max_length` endet mit Exit 8 (`PG_USING_OVERLAY_MISSING`, P5; für die Erweiterung eines `decimal`
-  [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79)). Jede Änderung von `@Decimal` ist deshalb inkompatibel,
-  kein Schritt der Strategie deckt sie ab, und sie ist `SCHEMA_INCOMPATIBLE`; eine kleinere Länge und ein neues
-  `@Size(max)` sind inkompatibel, und Stufe 2 erzeugt für sie kein Skript
+- Negativ (Grenze der Referenzbestückung): Ohne Overlay erzeugt d-migrate 1.12.2 die Typänderung einer Spalte nur für
+  `text` ohne neue oder kleinere Länge und für die Erweiterung ganzzahliger Typen (`PostgresDiffSqlBuilders.kt`,
+  `isSafeImplicitCast`, Z. 224 bis 237). Jede Änderung von `precision` oder `scale` eines `decimal`, auch eine
+  Erweiterung, und jede neue oder kleinere `max_length` endet mit Exit 8 (`PG_USING_OVERLAY_MISSING`, P5; für die
+  Erweiterung eines `decimal` [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79)), also mit `BLOCKED` und in
+  Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`
+  ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 b) und d)).
+  Die Erweiterung von `@Decimal` ist im Framework kompatibel, endet mit dieser Bestückung aber ohne Skript; jede andere
+  Änderung von `@Decimal` ist inkompatibel, kein Schritt der Strategie deckt sie ab, und sie ist
+  `SCHEMA_INCOMPATIBLE`; eine kleinere Länge und ein neues `@Size(max)` sind inkompatibel
   ([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie)
   Nr. 3; `SCHEMA-E2E-031`).
-- Negativ (Grenze): Eine Migration, deren Skript die `max_length` einer Spalte vergrößert oder entfernt, ist nicht
-  umkehrbar: Ihre Rücknahme verengte die Länge, und die entsteht in Stufe 2 nicht
-  ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 b)). d-migrate meldet
-  für eine solche Änderung `planFullyRollbackable: true` (P5 mit 1.12.1, `V_tw.report.yaml`). Manifest, `plan` und
-  Bericht der Schema-App weisen das Skript deshalb vorab mit der Angabe `irreversible` des Frameworks als nicht
-  umkehrbar aus, mit Tabelle, Spalte, Typ, Attribut und den Längen beider Stände; `planFullyRollbackable` behält die
-  Bedeutung, die d-migrate ihm gibt ([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4,
+- Negativ (Grenze der Referenzbestückung): Eine Migration, deren Skript die `max_length` einer Spalte vergrößert oder
+  entfernt, ist mit dieser Bestückung nicht umkehrbar: Ihre Rücknahme verengte die Länge, die d-migrate nicht erzeugt,
+  und endet in Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`
+  ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 b)). d-migrate meldet für
+  die Erweiterung `planFullyRollbackable: true` und erzeugt dafür ein Rücknahme-Skript (P5 mit 1.12.2:
+  `v1.12.2/in/Vtw.report.yaml` und `Rtw.sql`; mit 1.12.1 ebenso `V_tw.report.yaml`), aber kein `irreversible`; der
+  Adapter der Bestückung bestimmt es aus den Dateien beider Stände und meldet `TEXT_LENGTH_WIDENED` mit den Längen
+  beider Stände (SPEC-282 Nr. 2 c)). Manifest, `plan` und Bericht der Schema-App weisen das Skript damit vorab als nicht
+  umkehrbar aus, mit Tabelle, Spalte, Typ und Attribut; `planFullyRollbackable` behält die Bedeutung, die der Vertrag
+  ihm gibt (`GEN-07`, [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4,
   [`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Das
   betrifft auch die Pseudonymisierung eines Attributs mit `@Size(max)` (Teilentscheidung 4, `SCHEMA-E2E-011`).
 - Negativ: Die Datenbank begrenzt die Länge der Spalte eines pseudonymisierten Attributs nicht; die Länge der Form
   hält ihr Format (höchstens 111 Zeichen,
   [`SPEC-263`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), `@Size` prüft die UnitOfWork am Klartext.
 - Folgepflicht: Skripte, Rücknahme-Skripte, Berichte, Manifest und der Bericht der Schema-App sind Nachweise des
-  Release-Nachweises ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)).
+  Release-Nachweises ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)). Wer den
+  Generator austauscht, ändert die Bestückung (SPEC-282) und besteht dieselben Fälle (SPEC-295 Nr. 5).
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Schema-Prüfung | Ableitung und Skripte zweimal erzeugt byte-gleich, `schema validate` mit Exit 0, Kompatibilität, Skripte gleich Manifest, SHA-256 der Artefakte und Digest der Images ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
-| Schema-E2E | `SCHEMA-E2E-001` bis `SCHEMA-E2E-012`, `SCHEMA-E2E-023`, `SCHEMA-E2E-024`, `SCHEMA-E2E-026`, `SCHEMA-E2E-028`, `SCHEMA-E2E-029` und `SCHEMA-E2E-031` laufen in beiden Runtimes gegen eine echte Testdatenbank bzw. in Stufe 2 Datei gegen Datei: Migration aus der leeren Datenbank, Folgeversion, Wiederholung, Rücknahme, auch mit einem weiteren ausstehenden Skript, destruktive Änderung, Abweichung, Prüfsummenabweichung auch einer veränderten oder fehlenden Datei eines Stands im Image, Versionszeichen, Plan, Spalte eines pseudonymisierten Attributs ohne Länge, `ENUM` mit zusätzlichem Wert, mit Umordnung ohne Skript, mit Rücknahme gegen Bestand und mit entferntem Wert im Fixture nach `SCHEMA-E2E-019`, dessen Phase `expand` kein eigenes Skript hat, Änderung von `@Decimal` ohne Skript und nicht umkehrbare Erweiterung einer Textlänge ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
-| Betriebsprüfung | Strukturprüfung der Schema-App ohne Unterschied, je `ENUM`-Spalte genau der CHECK `ck_<spalte>` mit der Wertemenge des Stands und kein weiterer; optional Vergleich der Datei des aktiven Stands gegen die Datenbank mit d-migrate und der Rolle mit `REFERENCES`, für einen Stand mit `ENUM` stets `FAIL` (Grenze nach SPEC-257 Nr. 2 b)) ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)) | `make schema-plan`, `make schema-verify` |
+| Schema-Prüfung | Ableitung und Skripte zweimal erzeugt byte-gleich, Prüfung der Schemadatei gegen das Schemaformat, Kompatibilität, Skripte gleich Manifest, SHA-256 der Artefakte und Digest der Images ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
+| Generator-Contract-Test | `GEN-01` bis `GEN-10` gegen den Generator der Bestückung und den Test-Generator, `GEN-10` nur bei `compare`; ein fehlender, doppelter oder nicht ausführbarer Fall blockiert ([`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators) Nr. 5) | `make contract-test` |
+| Schema-E2E | `SCHEMA-E2E-001` bis `SCHEMA-E2E-012`, `SCHEMA-E2E-023`, `SCHEMA-E2E-024`, `SCHEMA-E2E-026`, `SCHEMA-E2E-028`, `SCHEMA-E2E-029`, `SCHEMA-E2E-031` und `SCHEMA-E2E-032` laufen in beiden Runtimes gegen eine echte Testdatenbank bzw. in Stufe 2 Datei gegen Datei: Migration aus der leeren Datenbank, Folgeversion, Wiederholung, Rücknahme, auch mit einem weiteren ausstehenden Skript, destruktive Änderung, Abweichung, Prüfsummenabweichung auch einer veränderten oder fehlenden Datei eines Stands im Image, Versionszeichen, Plan, Spalte eines pseudonymisierten Attributs ohne Länge, `ENUM` mit zusätzlichem Wert, mit Umordnung ohne Skript, mit Rücknahme gegen Bestand und mit entferntem Wert im Fixture nach `SCHEMA-E2E-019`, dessen Phase `expand` kein eigenes Skript hat, kompatible Erweiterung von `@Decimal`, die der Generator der Referenz mit `BLOCKED` beantwortet (`SCHEMA_GENERATION_BLOCKED`, kein Skript), nicht umkehrbare Erweiterung einer Textlänge, deren Rücknahme mit `SCHEMA_GENERATION_BLOCKED` endet, und Austausch des Generators gegen den Test-Generator mit gleichem Ergebnis ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
+| Betriebsprüfung | Strukturprüfung der Schema-App ohne Unterschied, je `ENUM`-Spalte genau der CHECK `ck_<spalte>` mit der Wertemenge des Stands und kein weiterer; optional `compare` des Generators der Bestückung gegen die Datei des aktiven Stands mit einer nur lesenden Rolle, mit der Referenz und der Rolle mit `REFERENCES` für einen Stand mit `ENUM` stets `FAIL` (Grenze nach SPEC-282 Nr. 2 g) (b)) ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise)) | `make schema-plan`, `make schema-verify` |
 | Port-Contract-Test | `RUNNER-01` bis `RUNNER-07` gegen jeden Runner ([`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung)) | `make contract-test` |
 | Security-Negativtest | `SEC-26`: verändertes Skript oder Manifest, abweichender SHA-256 eines Artefakts bzw. Image-Digest, Typmodul mit Logik, Abweichung, veränderter Verlauf ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
@@ -429,24 +541,34 @@ geprüft.
 
 Erneut prüfen, wenn
 
+- ein anderer Generator als der der Referenzbestückung `GEN-01` bis `GEN-10` und `SCHEMA-E2E-032` besteht und für die
+  Referenz in Frage kommt: dann die Wahl der fünften Teilentscheidung für die Bestückung erneut bewerten (ein Wechsel
+  ändert nur SPEC-282); ebenso, wenn ein Vertragsfall gegen die Bestückung fehlschlägt;
+- ein Generator verlangt wird, der eine der Regeln `GEN-01` bis `GEN-10` nicht erfüllen kann, oder ein Generator eine
+  Fähigkeit bietet, die das Framework nutzen soll und die der Vertrag nicht kennt: dann den Vertrag erneut bewerten;
 - d-migrate nicht mehr gepflegt wird, sein Schemaformat oder seine CLI inkompatibel ändert, zwei Erzeugungen derselben
   Skripte nicht mehr byte-gleich sind (`make schema-check` schlägt bei zweimaliger Erzeugung fehl) oder für PostgreSQL
-  eine Anweisung außerhalb einer Transaktion erzeugt, ohne dass `--pg-concurrent-indexes` gesetzt ist;
+  eine Anweisung außerhalb einer Transaktion erzeugt, ohne dass `--pg-concurrent-indexes` gesetzt ist; bei einer
+  inkompatiblen Änderung des Formats auch die Festlegung auf das neutrale Schemaformat (fünfte Teilentscheidung);
 - d-migrate den Umgang mit einem benannten Wertevorrat-CHECK an einer Textspalte ändert (Ersetzen unter seinem Namen,
-  Rückweg, derselbe Wertevorrat in anderer Schreibweise, `NOT VALID`) oder `SCHEMA-E2E-028` bzw. `SCHEMA-E2E-029` nach
-  einem Versionssprung fehlschlägt: dann die zweite Teilentscheidung erneut bewerten, bei `NOT VALID` auch die Sperre
-  beim Anlegen des CHECK;
-- [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80) in einer Version behoben ist, auf die die
-  Werkzeugkette wechselt (`schema compare` meldet denselben Wertevorrat in der Schreibweise von PostgreSQL nicht mehr
-  als Änderung): dann entfällt die Grenze von `make schema-verify` (SPEC-257 Nr. 2 b)), und der Schritt vergleicht
-  auch die Wertelisten der CHECKs;
+  Rückweg, derselbe Wertevorrat in anderer Schreibweise, `NOT VALID`) oder der Vertragsfall `GEN-04`, `SCHEMA-E2E-028`
+  bzw. `SCHEMA-E2E-029` nach einem Versionssprung fehlschlägt: dann die zweite Teilentscheidung erneut bewerten, bei
+  `NOT VALID` auch die Sperre beim Anlegen des CHECK;
 - [d-migrate#79](https://github.com/pt9912/d-migrate/issues/79) in einer Version behoben ist, auf die die
-  Werkzeugkette wechselt (d-migrate erzeugt die Erweiterung eines `decimal` ohne Overlay): dann die Erweiterung von
-  `@Decimal` kompatibel machen (SPEC-255 Nr. 3);
-- d-migrate eine neue oder kleinere `max_length` ohne Overlay erzeugt: dann die vierte Teilentscheidung und die
-  Angabe `irreversible` (SPEC-278 Anm. 4) erneut bewerten;
-- die Werkzeugkette auf eine Version von d-migrate wechselt oder die Optionen B bis D der zweiten Teilentscheidung
-  erneut bewertet werden: dann die Proben P1 bis P7 mit dem neuen Image wiederholen, weil P6 nur 1.12.0 belegt;
+  Referenzbestückung wechselt (d-migrate erzeugt die Erweiterung eines `decimal` ohne Overlay): dann entfällt die
+  Grenze der Bestückung (SPEC-282 Nr. 2 d)), und `SCHEMA-E2E-031` Fall (1) erwartet ein Skript; die Kompatibilität
+  nach SPEC-255 Nr. 3 bleibt;
+- [d-migrate#80](https://github.com/pt9912/d-migrate/issues/80) in einer Version behoben ist, auf die die
+  Referenzbestückung wechselt (`schema compare` meldet denselben Wertevorrat in der Schreibweise von PostgreSQL nicht
+  mehr als Änderung): dann entfällt die Grenze von `make schema-verify` (SPEC-282 Nr. 2 g) (b)), und der Schritt
+  vergleicht auch die Wertelisten der CHECKs;
+- [d-migrate#81](https://github.com/pt9912/d-migrate/issues/81) in einer Version behoben ist, auf die die
+  Referenzbestückung wechselt (eine geänderte Inline-`enum` löst den alten CHECK): dann Option C der zweiten
+  Teilentscheidung erneut bewerten;
+- d-migrate eine neue oder kleinere `max_length` ohne Overlay erzeugt: dann die vierte Teilentscheidung und den Grund
+  `TEXT_LENGTH_WIDENED` der Bestückung (SPEC-282 Nr. 2 c)) erneut bewerten;
+- die Referenzbestückung auf eine Version von d-migrate wechselt oder die Optionen B bis D der zweiten Teilentscheidung
+  erneut bewertet werden: dann die Proben P1 bis P8 mit dem neuen Image wiederholen, weil P6 nur 1.12.0 belegt;
 - ein weiterer Dialekt als PostgreSQL verlangt wird
   ([`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); der CHECK trägt einen Ausdruck des
   Dialekts `postgresql`;

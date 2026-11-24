@@ -14,6 +14,7 @@ Unterverzeichnis `in` als `/w` einhängt. PostgreSQL ist
 | P5 | `ghcr.io/pt9912/d-migrate:1.12.1@sha256:9bf3e144ec8311c0ebe8c6c60ffb2081582f3c987f18a6ca5cd012e7b97bb604` (JVM) und wie P1 | [`p5-typaenderung/`](p5-typaenderung/) | Änderung von `precision`/`scale` und von `max_length`, Datei gegen Datei; Reproduktion für d-migrate#79 |
 | P6 | `ghcr.io/pt9912/d-migrate@sha256:308f27753036c9cc423f716b9fc4c9e68016543a8003ecd2f8282e05a2ee6491` (1.12.0, JVM) | [`p6-optionen-enum-1.12.0/`](p6-optionen-enum-1.12.0/) | Optionen B bis D der zweiten Teilentscheidung, Datei gegen Datei, ohne Lauf in PostgreSQL |
 | P7 | wie P1 | [`p7-release-metadaten/`](p7-release-metadaten/) | Release, Attestierungen, Index des Images, Notices und Treiberversion; Abfrage am 2026-11-24 in `abfrage.out` |
+| P8 | wie P1 | [`p8-inline-enum/`](p8-inline-enum/) | Inline-`enum` (`type: enum`) Datei gegen Datei und gegen PostgreSQL; `run.out`; Reproduktion für d-migrate#81 in `rep/` |
 
 ## Ergebnisse
 
@@ -36,6 +37,11 @@ Unterverzeichnis `in` als `/w` einhängt. PostgreSQL ist
   1.12.2 (`v1.12.2/in/Vtw.sql`, `Vtu.sql`); das Release der Rücknahme von 128 auf 64 endet mit 1.12.2 mit Exit 8,
   obwohl d-migrate für die Erweiterung ein Rücknahme-Skript erzeugt (`Rtw.sql`). Der Quelltext
   (`PostgresDiffSqlBuilders.kt`, `isSafeImplicitCast`) ist zwischen beiden Tags unverändert.
+- **P8:** Ändert sich die Werteliste einer Inline-`enum`, enthält das Up-Skript Datei gegen Datei nur `ADD CHECK` mit
+  der neuen Liste, kein `DROP` des alten (Exit 0, keine Diagnose); in PostgreSQL stehen danach zwei CHECKs, und der
+  alte weist den neuen Wert ab. Der Rückweg blockiert mit `POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN` (Exit 8).
+  `schema compare` meldet die Spalte als `enum(…) -> text` mit einem zusätzlichen CHECK; `schema migrate --target
+  db:` plant 0 Anweisungen. Ohne Anführungszeichen liest d-migrate `[OFF, ON]` als `'false', 'true'` (`V1.sql`).
 
 ## Änderungen beim Ablegen
 

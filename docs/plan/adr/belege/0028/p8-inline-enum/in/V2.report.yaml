@@ -1,0 +1,37 @@
+status: ok
+exitCode: 0
+source: e2.yaml
+target: e1.yaml
+dialect: POSTGRESQL
+planOnly: false
+bodyDisplay: SCRUBBED_ONLY
+bodyEmbedding:
+  status: DISABLED
+  version: body-embed.v1
+  source: NONE
+summary:
+  operationsTotal: 1
+  operationsRendered: 1
+  operationsSkipped: 0
+  statementsTotal: 1
+  destructiveCount: 0
+  manualActionCount: 0
+  nonReversibleCount: 0
+  primaryBlockedReason: null
+  downStatementsTotal: null
+  downBlocked: false
+  planHasImplicitCommitDdl: false
+  planFullyRollbackable: true
+  planRequiresExclusiveAccess: true
+  catalogProbeMode: SCHEMA_ONLY
+  spatialProfile: POSTGIS
+  requiredExtensions: []
+  verifiedExtensions: []
+  missingExtensions: []
+  extensionInstallStatements: []
+blockers: []
+diagnostics: []
+materializedViews: []
+overlays: []
+sqliteCastPreflights: []
+mysqlSequenceCanonicity: []

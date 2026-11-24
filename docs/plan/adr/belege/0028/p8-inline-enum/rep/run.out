@@ -1,0 +1,17 @@
+d-migrate version 1.12.2
+DDL written to a.sql
+Report written to a.report.yaml
+migrate exit 0
+-- up.sql:
+ALTER TABLE "t_a" ADD CHECK ("state" IN ('ACTIVE', 'DISABLED', 'LOCKED'));
+status: ok
+  destructiveCount: 0
+diagnostics: []
+a.sql und up.sql angewendet: exit 0
+-- pg_constraint:
+t_a_state_check1|CHECK ((state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'LOCKED'::text])))
+t_a_state_check|CHECK ((state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+-- INSERT LOCKED:
+ERROR:  new row for relation "t_a" violates check constraint "t_a_state_check"
+DETAIL:  Failing row contains (1, LOCKED).
+exit 1

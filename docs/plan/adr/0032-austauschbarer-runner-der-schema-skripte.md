@@ -88,7 +88,9 @@ Zwei Eigenschaften verlangt das Framework von jedem Runner, nicht nur von dem de
    Prüfungen, und ein Container aus dem Container der Schema-App bräuchte einen Container-Daemon mit weitreichenden
    Rechten.
 2. **Skripte als SQL-Dateien, unverändert angewendet** (`RUNNER-01`). Geprüft und durch SHA-256 festgelegt sind die
-   Bytes, die d-migrate erzeugt; ein Runner, der nur ein eigenes Changelog-Format ausführt, wendete etwas anderes an
+   Bytes, die der Skriptgenerator erzeugt
+   ([`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators); in der Referenzbestückung
+   d-migrate); ein Runner, der nur ein eigenes Changelog-Format ausführt, wendete etwas anderes an
    als das, was im Pull Request geprüft wurde. Das Namensschema ist eine Festlegung der Spezifikation, kein Format eines
    Werkzeugs ([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); der Runner erhält Nummer, Name
    und Inhalt über `ScriptSet`.

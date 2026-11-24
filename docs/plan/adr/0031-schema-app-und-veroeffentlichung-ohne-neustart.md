@@ -120,13 +120,18 @@ Klartext nicht prüfen und wird stets abgewiesen; Bestand, den die Datenbank pr�
 Transaktion scheitern. In allen Fällen bleiben Schema, Versionszeichen, Snapshots und Bestand unverändert
 (`SCHEMA_MIGRATION_BLOCKED`,
 [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c), d), g) und h)). Eine
-Rücknahme, deren Differenz die Länge einer Textspalte verengt, entsteht schon im Build nicht: Stufe 2 endet vor dem
-Aufruf von d-migrate mit `SCHEMA_INCOMPATIBLE`, nennt Tabelle, Spalte, Typ, Attribut und die Längen beider Stände und
-erzeugt kein Skript (Nr. 7 b); die Grenze des Werkzeugs dahinter steht in
-[ADR-0028](0028-persistenzschema-und-schema-migration.md)). Ein Skript, das eine Länge vergrößert oder entfernt, ist
-deshalb nicht umkehrbar, und Manifest, `plan` und Bericht weisen es vorab mit `irreversible` aus
+Rücknahme, deren Differenz der Skriptgenerator nicht erzeugt, entsteht schon im Build nicht: Er meldet `BLOCKED`, und
+Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`, übernimmt Grund und Diagnosen des Generators, nennt
+Tabelle, Spalte, Typ und Attribut und den Eintrag `irreversible` des Skripts, das sie zurücknähme, und erzeugt kein
+Skript (Nr. 7 b),
+[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)). Welche
+Gegenrichtung er nicht erzeugen wird, meldet der Generator schon beim Erzeugen des Vorwärtsskripts (`irreversible`,
+[`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators) `GEN-08`); ein solches Skript ist
+nicht umkehrbar, und Manifest, `plan` und Bericht weisen es vorab aus
 ([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4,
-[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)).
+[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Mit
+dem Generator der Referenzbestückung gilt das für jedes Skript, das eine Textlänge vergrößert oder entfernt; die
+Grenze des Werkzeugs dahinter steht in [ADR-0028](0028-persistenzschema-und-schema-migration.md).
 Nach dem erfolgreichen Skript veröffentlicht die Schema-App die Snapshots des früheren Stands mit dem Grund
 `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz übernimmt den Rücknahme-Stand an diesem Grund
 beim Nachladen
@@ -179,7 +184,7 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 | A — Nie; ein früherer Stand wird immer abgewiesen | Kein Weg zurück, den ein Fehler auslösen kann; die Folge der Stände ist streng monoton | Ein fehlerhaftes Release lässt sich nur durch ein weiteres Release mit neuer Versionskennung korrigieren; die Konfiguration, die [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration) verlangt, fehlt |
 | B — Immer; ein früherer Stand gilt stets als Rücknahme | Einfache Rücknahme ohne Einstellung | Ein versehentlich gebautes altes Release migriert und veröffentlicht ohne bewusste Entscheidung; widerspricht der Voreinstellung nach [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration) |
 | **C — Zulassbar in der Konfiguration, Voreinstellung aus (`SCHEMA_ALLOW_ROLLBACK`), eingeschaltet mit denselben Prüfungen, Berechtigungen und Freigaben wie `migrate` (gewählt)** | Die Voreinstellung schützt vor dem versehentlichen alten Stand; wer zurücknehmen muss, tut es bewusst je Release, ausgewiesen in Manifest und Bericht (`rollbackTo`); Nachladen und Startprüfung bleiben dieselben | Eine Einstellung mehr je Release; die Reihenfolge von Anwendung und Schema bei der Rücknahme liegt beim Betreiber |
-| D — Rücknahme durch Ausführen des Rücknahme-Skripts von d-migrate | Das Skript liegt ohnehin bei | Der Port kennt keine Rücknahme ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)); Verlauf des Runners und Versionszeichen wichen von der Datenbank ab, und der nächste Lauf bräche ab |
+| D — Rücknahme durch Ausführen des Rücknahme-Skripts des Generators | Das Skript liegt ohnehin bei | Der Port kennt keine Rücknahme ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)); Verlauf des Runners und Versionszeichen wichen von der Datenbank ab, und der nächste Lauf bräche ab |
 
 ## Konsequenzen
 
@@ -213,14 +218,25 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
 - Negativ: Eine Rücknahme, die die Länge eines pseudonymisierten Attributs verengt, ist nie möglich, auch wenn jeder
   Wert passt; wer zurück muss, braucht ein Release, das die Länge des aktiven Stands behält. Eine Rücknahme gegen
   Bestand außerhalb des früheren Stands ist erst nach der Korrektur des Bestands über die Anwendung möglich.
-- Negativ (Grenze): Eine Migration, die die Länge einer Textspalte vergrößert oder entfernt, ist nicht umkehrbar, auch
-  bei der Pseudonymisierung eines Attributs mit `@Size(max)`, dessen Spalte die Länge verliert; die Rücknahme endet in
-  Stufe 2 mit `SCHEMA_INCOMPATIBLE`
+- Negativ: Eine Rücknahme hinter einem Skript mit `irreversible` gibt es nicht; sie endet in Stufe 2 mit `FAIL` und
+  `SCHEMA_GENERATION_BLOCKED`
   ([`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
   [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 b)). Wer zurück muss,
-  braucht ein Release, das die Länge des aktiven Stands behält. Die Angabe `irreversible` in Manifest und `plan` nennt
-  das vor dem Lauf, und `reversible` ist für ein solches Skript `false`, auch wenn der Bericht von d-migrate
-  `planFullyRollbackable: true` meldet ([ADR-0028](0028-persistenzschema-und-schema-migration.md)).
+  braucht ein Release, das die betroffene Spalte wie im aktiven Stand behält. Die Angabe `irreversible` in Manifest und
+  `plan` nennt das vor dem Lauf, und `reversible` ist für ein solches Skript `false`, auch wenn der Bericht des
+  Generators `planFullyRollbackable: true` meldet (`planFullyRollbackable` heißt nur, dass alle Anweisungen in einer
+  Transaktion laufen, SPEC-278 Anm. 4).
+- Negativ (Grenze der Referenzbestückung): Mit dem Generator der Referenzbestückung ist eine Migration, die die Länge
+  einer Textspalte vergrößert oder entfernt, nicht umkehrbar, auch bei der Pseudonymisierung eines Attributs mit
+  `@Size(max)`, dessen Spalte die Länge verliert; der Grund ist `TEXT_LENGTH_WIDENED`
+  ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 c);
+  [ADR-0028](0028-persistenzschema-und-schema-migration.md)).
+- Negativ (Grenze der Referenzbestückung): Die Kompatibilität einer Typänderung ist fachlich (SPEC-255 Nr. 3): Die
+  Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht weniger werden,
+  ist kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Der Generator der
+  Referenzbestückung erzeugt aber keine Änderung von `precision` oder `scale` und meldet `BLOCKED`; das Release mit
+  einer solchen Erweiterung endet in Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`, ohne Skript, und die
+  Schema-App veröffentlicht es nicht (SPEC-282 Nr. 2 d), `SCHEMA-E2E-031`).
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel; ohne sie verweigert das Framework den Start. Wie der
   Betreiber sie herstellt (ein Schritt der Pipeline oder ein Vorab-Job seiner Plattform), legt das Framework nicht fest
   ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
@@ -229,15 +245,15 @@ Teilentscheidung 4: Darf die Schema-App einen früheren Stand erneut veröffentl
   die Schema-App ändert daran nichts.
 - Folgepflicht: Die Typartefakte der IAM-Module und die Erweiterung freigegebener Framework-Typen sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 7 bis Nr. 9 festgelegt
-  ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte und Pinning stehen in
-  [ADR-0028](0028-persistenzschema-und-schema-migration.md), der Port des Runners und die Wahl der Referenzbestückung in
-  [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
+  ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte, der Vertrag des Generators und die Wahl seiner
+  Referenzbestückung stehen in [ADR-0028](0028-persistenzschema-und-schema-migration.md), der Port des Runners und die
+  Wahl von dessen Referenzbestückung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024`, `SCHEMA-E2E-026`, `SCHEMA-E2E-030` und `SCHEMA-E2E-031`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, auch gegen Bestand, den die Datenbank nicht prüft, mit verengter Länge eines pseudonymisierten Attributs und nach einer erweiterten Textlänge (in Stufe 2 abgewiesen, im Plan vorab als nicht umkehrbar genannt), Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
+| Schema-E2E | `SCHEMA-E2E-013` bis `SCHEMA-E2E-019`, `SCHEMA-E2E-022` bis `SCHEMA-E2E-024`, `SCHEMA-E2E-026`, `SCHEMA-E2E-030` und `SCHEMA-E2E-031`: Veröffentlichung ohne Neustart, gepinnte Auswertung, Nachladen mit Fehlerfällen, Reihenfolge im Deployment, Idempotenz, Berechtigung und Freigabe, Expand und Contract, Lesen der Typmodule, Rücknahme, auch gegen Bestand, den die Datenbank nicht prüft, mit verengter Länge eines pseudonymisierten Attributs und nach einer erweiterten Textlänge (in Stufe 2 mit `SCHEMA_GENERATION_BLOCKED` abgewiesen, im Plan vorab als nicht umkehrbar genannt), kompatible Erweiterung von `@Decimal`, die der Generator der Referenzbestückung nicht erzeugt, Plan; Digest der Schema-App gleich dem beim Start des Frameworks ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)) | `make schema-e2e-embedded`, `make schema-e2e-distributed`, `make schema-e2e-report` |
 | Architekturtest | `ARCH-NEG-12` und `ARCH-NEG-13`: Logik oder Abhängigkeit in einem Typmodul, Geschäftslogik oder Adapter in der Schema-App ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Schema-Prüfung | Ableitung und Skripte byte-gleich, Kompatibilität, Erweiterungen, SHA-256 der Artefakte ([`SPEC-266`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make schema-check` |
 | Security-Negativtest | `SEC-28`: Berechtigung, Freigabe, veränderter Snapshot beim Nachladen, Wiederholung, `contract` vor Abschluss des Migrationslaufs ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
@@ -254,11 +270,15 @@ Erneut prüfen, wenn
   ausführen kann (etwa durch eine Plattform ohne Hooks oder Vorab-Jobs);
 - die Reflection im Framework-Teil ein Fehlerbild erzeugt, das der Annotationsprozessor (Option B der zweiten
   Teilentscheidung) vermiede, oder die Kotlin-Reflection nicht mehr gepflegt wird;
-- ein Release von d-migrate, des Runners oder des Treibers eine Signatur oder Attestierung trägt, mit der der Erstbezug
-  abgesichert werden kann;
-- die Werkzeugkette eine kleinere Textlänge ohne Overlay erzeugen kann
-  ([ADR-0028](0028-persistenzschema-und-schema-migration.md)): dann prüfen, ob die Rücknahme nach einer erweiterten
-  Textlänge zugelassen wird und `irreversible` dafür entfällt.
+- ein Release des Generators oder des Runners der Referenzbestückung oder des Treibers eine Signatur oder Attestierung
+  trägt, mit der der Erstbezug abgesichert werden kann;
+- der Generator der Referenzbestückung eine kleinere Textlänge ohne Overlay erzeugt
+  ([ADR-0028](0028-persistenzschema-und-schema-migration.md)): dann meldet er für eine erweiterte Textlänge kein
+  `irreversible` mehr (`GEN-08`), und die Rücknahme danach entsteht; prüfen, ob die Prüfung des Bestands durch die
+  Datenbank (SPEC-257 Nr. 7 d)) für sie genügt;
+- eine kompatible Änderung, die der Generator der Bestückung nicht erzeugt (`SCHEMA_GENERATION_BLOCKED`), ein
+  verlangtes Release verhindert: dann prüfen, ob die Bestückung gewechselt oder die Regel der Kompatibilität
+  (SPEC-255 Nr. 3) für diesen Fall geändert wird.
 
 ## Geschichte
 
