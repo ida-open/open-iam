@@ -7,8 +7,8 @@
 **Autor:** Architekturentwurf
 
 **Bezug:**
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
-[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-weitere-kompositionen),
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
 [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
@@ -38,22 +38,24 @@
 
 ## Kontext
 
-[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter) verlangt,
-vollständige generische Abläufe vom öffentlichen Driving Port bis zu Objektzustand, Audit, Outbox, Prozess und
-simuliertem Zielsystem mit denselben fachlichen Szenariodefinitionen für Embedded und Distributed Runtime zu prüfen.
-[`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) fordert identische normalisierte
-Ergebnisse gemeinsamer Fixtures, isolierte und reproduzierbare Läufe und die Zuordnung zu Commit und Artefakt-Digest,
-[`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) Assertions über
-API-Antworten hinaus mit begrenztem Polling statt fixer Sleeps,
+[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-weitere-kompositionen)
+verlangt, vollständige generische Abläufe vom öffentlichen Driving Port bis zu Objektzustand, Audit, Outbox, Prozess
+und simuliertem Zielsystem mit denselben fachlichen Szenariodefinitionen für die Embedded Runtime und jede weitere
+Komposition der Referenzanwendung zu prüfen.
+[`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) fordert identische
+normalisierte Ergebnisse gemeinsamer Fixtures, isolierte und reproduzierbare Läufe und die Zuordnung zu Commit und
+Artefakt-Digest, [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)
+Assertions über API-Antworten hinaus mit begrenztem Polling statt fixer Sleeps,
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
 Pflichtfälle für Regelpaket-Freigabe, Snapshot-Pinning, Crash und Wiederanlauf, Idempotenz, Konkurrenz, unberechtigte
 Zugriffe, Audit und Secret-Redaction. Die Parität selbst fordern
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter) und
-[`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität): gleiche kanonische
-Ergebnisse nach Abschluss aller Aufträge bei zulässig abweichender Zustellung, Latenz und Reihenfolge. Die Distributed
-Runtime ist ein optionales Betriebsadapter-Artefakt
-([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); für jedes ausgelieferte
-Betriebsadapter-Artefakt ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)
+und [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität): gleiche kanonische
+Ergebnisse nach Abschluss aller Aufträge bei zulässig abweichender Zustellung, Latenz und Reihenfolge. Die Komposition
+bildet die Anwendung, nicht das Framework: Die Referenzanwendung bildet die Embedded Runtime in jedem Release und eine
+Distributed Runtime oder einen Server optional als weitere Komposition ([Zweck und
+Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); für jede weitere Komposition der
+Referenzanwendung ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
 ([ADR-0008](./0008-generischer-framework-kern.md)); der Szenariokatalog setzt keine IAM-Fachobjekte voraus
 ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
 
@@ -100,10 +102,10 @@ Runtime-Harness-Adaptern; die Parität wird über normalisierte fachliche Ergebn
   nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) mit JUnit XML und
   JSON-Report. Das Gate ist fail-closed: Nur `PASS` ist grün; `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`,
   `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren
-  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Ob ein
-  Betriebsadapter-Artefakt ausgeliefert ist, entscheidet das Release-Manifest
+  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Ob die
+  Referenzanwendung eine weitere Komposition bildet, entscheidet das Release-Manifest
   ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)); wann die Läufe gegen
-  einen Betriebsadapter entfallen und wie der Bericht sie ausweist (Pflichtfeld `runtimeDelivery`,
+  eine weitere Komposition entfallen und wie der Bericht sie ausweist (Pflichtfeld `runtimeDelivery`,
   [`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), legt
   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest.
 
@@ -121,7 +123,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 | Option | Vorteile | Nachteile |
 |---|---|---|
 | A — Nur Unit- und Integrationstests je Runtime | Schnell, ohne Containerumgebung und lokal ausführbar | Beweist nicht, dass Objektänderung, Regelberechnung, Persistenz, Audit, Outbox, Prozessausführung und Zielsystemwirkung als Ablauf zusammenarbeiten ([`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)); keine Aussage über die Parität beider Runtimes ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)); [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) verlangt Crash und Wiederanlauf über reale Integrationsgrenzen |
-| B — Getrennte E2E-Suites je Runtime | Jede Suite ist auf die Infrastruktur ihrer Runtime zugeschnitten; kein gemeinsamer Runner nötig | [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-betriebsadapter) und [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) verlangen dieselben Szenariodefinitionen und Fixtures; zwei getrennt gepflegte Erwartungen driften auseinander, und eine Paritätsabweichung zeigte sich nur als Differenz zweier unabhängiger Orakel |
+| B — Getrennte E2E-Suites je Runtime | Jede Suite ist auf die Infrastruktur ihrer Runtime zugeschnitten; kein gemeinsamer Runner nötig | [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-weitere-kompositionen) und [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) verlangen dieselben Szenariodefinitionen und Fixtures; zwei getrennt gepflegte Erwartungen driften auseinander, und eine Paritätsabweichung zeigte sich nur als Differenz zweier unabhängiger Orakel |
 | C — Gemeinsame Szenarien mit Runtime-Doubles (In-Memory-Ersatz für Persistenz, Outbox und Broker) statt echter Komponenten | Schnell, deterministisch und ohne Containerbetrieb; auch Distributed läuft ohne Broker | [`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel) lässt Testdoubles nur an externen Systemgrenzen zu und [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix) verlangt echte Testdatenbank, Transaktion, Broker und Worker; Crash nach Commit und Replay ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)) prüften bei einem Double nur das Double und nicht die Transaktions- und Outbox-Semantik der Runtime |
 | **D — Gemeinsame Fixtures mit einem Runner und zwei Runtime-Harness-Adaptern, Parität über normalisierte Ergebnisse** | Eine fachliche Erwartung für beide Runtimes; echte Komponenten und reale Integrationsgrenzen; Embedded bleibt ohne verteilte Infrastruktur ausführbar und eignet sich als Smoke im Pull Request; Abweichungen erscheinen als strukturierter Diff | Harness- und Orakelpflege für zwei Adapter; Distributed-Läufe brauchen eine Containerumgebung samt Kubernetes-Testumgebung und laufen deshalb erst auf Main/Integration und Release; die Normalisierung muss eng bleiben, damit sie keine fachliche Abweichung verdeckt |
 
@@ -136,10 +138,10 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 - Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen
   Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um
   ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
-- Negativ: Ein Release ohne Betriebsadapter-Artefakt besteht das Gate allein mit den Embedded-Läufen; die Parität bleibt
-  dann ungeprüft und erscheint nach
+- Negativ: Ein Release, dessen Referenzanwendung keine weitere Komposition bildet, besteht das Gate allein mit den
+  Embedded-Läufen; die Parität bleibt dann ungeprüft und erscheint nach
   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 als nicht
-  ausgeliefert, nicht als grün.
+  gebildet, nicht als grün.
 - Negativ: Zwei Harness-Adapter, der gemeinsame Runner und das kanonische Orakel sind zu pflegen; jede neue externe
   Prozesswirkung braucht Effektjournal und Testdouble an der Systemgrenze
   ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)).

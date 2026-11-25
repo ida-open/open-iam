@@ -11,7 +11,7 @@
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
 [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -38,9 +38,11 @@ Entscheidungsdruck: Der Embedded-Betrieb setzt keinen verteilten Message Broker 
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)), in der Distributed
 Runtime gilt ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und
-Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und das Messagingprodukt der Distributed
-Runtime legt [`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 3
-fest. Die Konsistenzgrenze muss deshalb an der Datenbanktransaktion der Mutation liegen und nicht am Transport.
+Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und das Messagingprodukt des
+Broker-Adapters legt
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
+Nr. 3 fest ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)). Die Konsistenzgrenze muss deshalb an der
+Datenbanktransaktion der Mutation liegen und nicht am Transport.
 
 ## Entscheidung
 
@@ -76,7 +78,7 @@ Outbox-Atomarität.
   gleichermaßen.
 - Negativ: Zustellung mindestens einmal bedeutet Duplikate bei Wiederholung; die Reihenfolge unabhängiger Ereignisse ist
   nicht zugesagt
-  ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)
+  ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)
   lässt unterschiedliche Reihenfolgen ausdrücklich zu). Folgeverarbeitung ist erst nach Commit und Versand sichtbar,
   nicht synchron.
 - Negativ: Die Outbox liegt im selben Datenspeicher wie der Objektzustand; der Persistenzadapter muss den Rollback aller

@@ -49,9 +49,8 @@ privilegierte Rolle der Schema-App.
 
 Wir wählen **einen Port `SchemaMigrationRunner` mit sieben Vertragsregeln und einer Vertragsprüfung, die jeder Runner
 besteht. Das Werkzeug hinter dem Port legt nur die Bestückung der Referenzanwendung fest
-([ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)); die Betriebsadapter-Artefakte und die
-übrigen veröffentlichten Artefakte des Frameworks legen keinen Runner fest**; die Schema-App einer Installation mit
-Betriebsadapter setzt der Entwickler/Integrator der Anwendung zusammen
+([ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)); kein veröffentlichtes Artefakt des
+Frameworks legt einen Runner fest**; die Schema-App einer Anwendung setzt ihr Entwickler/Integrator zusammen
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 4).
 
 Das Framework legt die Form der Artefakte fest (Schemadatei im Format von d-migrate, Skripte im eigenen Namensschema
@@ -62,10 +61,9 @@ Edition, keine Version, keine Treiberversion, kein Basis-Image und keinen Hash e
 Werte stehen in der Referenzbestückung ([ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)) und
 gelten nur für die Referenzanwendung. Die Vertragsprüfung läuft gegen den Runner der Bestückung und gegen einen
 Test-Runner, den `blf-testing` liefert; `SCHEMA-E2E-025` zeigt, dass der Austausch Skripte, Versionszeichen und
-Bericht unverändert lässt. Die Schema-E2E gegen ein Betriebsadapter-Artefakt laufen mit der Schema-App der
-Referenzanwendung und deren Runner
-([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)); das Artefakt selbst bringt
-keinen mit.
+Bericht unverändert lässt. Die Schema-E2E gegen eine weitere Komposition der Referenzanwendung laufen mit
+deren Schema-App und deren Runner
+([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)).
 
 Zwei Eigenschaften verlangt das Framework von jedem Runner, nicht nur von dem der Referenz; sie begrenzen die Wahl:
 
@@ -107,8 +105,8 @@ Teilentscheidung 2: Für welche Artefakte legt das Framework einen Runner fest?
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Für kein veröffentlichtes Artefakt; nur die Bestückung der Referenzanwendung legt einen fest (gewählt)** | Kein veröffentlichtes Artefakt des Frameworks trägt ein Ausführungswerkzeug in seiner Lieferkette; eine Installation mit Betriebsadapter wählt ihren Runner nach derselben Regel wie jede Anwendung; die Referenzanwendung bleibt die einzige Stelle mit Pins der Werkzeugkette | Wer einen Betriebsadapter einsetzt, bestückt seine Schema-App selbst; die Schema-E2E gegen ein Betriebsadapter-Artefakt brauchen die Schema-App der Referenzanwendung |
-| B — Für die Betriebsadapter-Artefakte | Ein Betriebsadapter ist mit Runner sofort einsetzbar | Das Werkzeug würde Abhängigkeit eines veröffentlichten, optionalen Artefakts (etwa `blf-runtime-distributed`); jede Installation mit Betriebsadapter erbte Edition, Lizenz und Lieferkette dieses Werkzeugs, die der Port nach Teilentscheidung 1 gerade vermeidet |
+| **A — Für kein veröffentlichtes Artefakt; nur die Bestückung der Referenzanwendung legt einen fest (gewählt)** | Kein veröffentlichtes Artefakt des Frameworks trägt ein Ausführungswerkzeug in seiner Lieferkette; jede Anwendung wählt ihren Runner selbst; die Referenzanwendung bleibt die einzige Stelle mit Pins der Werkzeugkette | Jede Anwendung bestückt ihre Schema-App selbst; die Schema-E2E gegen eine weitere Komposition der Referenzanwendung brauchen deren Schema-App |
+| B — Für das Persistenz-Adapter-Modul `blf-persistence-jdbc` | Der Adapter ist mit Runner sofort einsetzbar | Das Werkzeug würde Abhängigkeit eines veröffentlichten, optionalen Artefakts (`blf-persistence-jdbc`); jede Anwendung, die den Adapter einbindet, erbte Edition, Lizenz und Lieferkette dieses Werkzeugs, die der Port nach Teilentscheidung 1 gerade vermeidet |
 | C — Ein eigenes Artefakt „Schema-App mit Runner“ neben `blf-schema-app` | Bequemer Einstieg ohne eigene Bestückung | Ein weiteres veröffentlichtes Artefakt mit Pins der Werkzeugkette, Supply-Chain-Prüfung und Kompatibilitätszusage; die Wahl der Referenz würde zur Vorgabe für jede Installation, die es nutzt |
 
 Quellen und Vertrauensgrenzen der Artefakte der Werkzeugkette stehen in
@@ -123,8 +121,8 @@ die Pins der Referenzbestückung und der Erstbezug ihrer Artefakte in
   Berichtsfelder und Betriebsregel bleiben gleich.
 - Positiv: Die Zusagen der Schema-App sind mit jedem Runner prüfbar: Die Fälle laufen in `make contract-test`,
   `SCHEMA-E2E-025` wiederholt den Lauf mit dem Test-Runner.
-- Positiv: Die Werkzeugwahl betrifft nur die Referenzanwendung; kein veröffentlichtes Artefakt des Frameworks, auch
-  kein Betriebsadapter, trägt ein Ausführungswerkzeug in seiner Lieferkette. Dass die Referenzanwendung den
+- Positiv: Die Werkzeugwahl betrifft nur die Referenzanwendung; kein veröffentlichtes Artefakt des Frameworks trägt
+  ein Ausführungswerkzeug in seiner Lieferkette. Dass die Referenzanwendung den
   Funktionsnachweis trägt, nicht im BOM steht und im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung liegt, legen
   [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) und
   [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1 fest,
@@ -161,8 +159,8 @@ Erneut prüfen, wenn
   Port nicht vorgesehen);
 - ein Runner verlangt wird, der eine der Regeln `RUNNER-01` bis `RUNNER-07` nicht erfüllen kann, etwa ein Werkzeug,
   das nur als Kommandozeile läuft;
-- der Auftraggeber verlangt, dass ein Betriebsadapter-Artefakt mit einem Runner ausgeliefert wird (Option B oder C der
-  zweiten Teilentscheidung).
+- der Auftraggeber verlangt, dass ein veröffentlichtes Artefakt des Frameworks mit einem Runner ausgeliefert wird
+  (Option B oder C der zweiten Teilentscheidung).
 
 ## Geschichte
 

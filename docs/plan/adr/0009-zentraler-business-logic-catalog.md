@@ -10,7 +10,7 @@
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz),
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [ADR-0003](0003-deklarative-ausdruckssprache.md)
 
@@ -35,7 +35,7 @@ Simulation vor der Aktivierung. „Zentral“ bezeichnet die autoritative Defini
 verpflichtenden Netzwerkdienst; eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 Boundary). Beide Runtimes müssen dieselben Entscheidungen treffen
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)),
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)),
 und der Kern darf keinen Netzwerkdienst voraussetzen
 ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework));
 der Katalog definiert und veröffentlicht deshalb zentral, die Auswertung muss aber dort laufen können, wo die Mutation
@@ -54,9 +54,9 @@ Zyklen und unerlaubte Operationen geprüft und als unveränderliche Paketversion
 ([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog),
 [`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket)). Jede Auswertung pinnt genau eine veröffentlichte
 Version; fehlt sie lokal, bricht die Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` ab, und es gibt keinen stillen Wechsel auf
-die neueste Version ([`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)). Embedded und
-Distributed Runtime werten denselben Snapshot lokal mit derselben Engine aus; ein zentraler Remote-Regeldienst ist keine
-Voraussetzung. Entscheidungen tragen `rulePackageVersion` und `decisionId`
+die neueste Version ([`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)). Jede
+Komposition (Embedded Runtime, Distributed Runtime) wertet denselben Snapshot lokal mit derselben Engine aus; ein
+zentraler Remote-Regeldienst ist keine Voraussetzung. Entscheidungen tragen `rulePackageVersion` und `decisionId`
 ([`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)), Simulation ist read-only. Adapter und
 Connectoren setzen Entscheidungen um und treffen keine
 ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)). Freigabe und

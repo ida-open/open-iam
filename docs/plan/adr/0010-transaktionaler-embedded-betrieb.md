@@ -39,12 +39,13 @@ von Queue-Aufträgen nach einem Neustart, und
 eine Neuberechnung nach einem Abbruch zwischen Commit und Verarbeitung ohne doppelte fachliche Wirkung wiederaufgenommen
 wird.
 
-Entscheidungsdruck: Die Referenzprodukte für Persistenz und Messaging legen
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) und
-[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) fest, der
-Embedded-Betrieb darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox entscheidet
-[ADR-0006](./0006-transaktionale-outbox.md); hier ist zu entscheiden, wie die Embedded Runtime die Transaktionsgrenze
-bereitstellt und die Recalculation-Aufträge ohne Broker dauerhaft macht.
+Entscheidungsdruck: Das Persistenzprodukt der Referenzanwendung legt
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) fest, die
+Produktbindung des Broker-Adapters
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen);
+die Embedded Runtime einer Anwendung darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox
+entscheidet [ADR-0006](./0006-transaktionale-outbox.md); hier ist zu entscheiden, wie die Embedded Runtime, die die
+Anwendung bildet, die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge ohne Broker dauerhaft macht.
 
 ## Entscheidung
 
@@ -113,7 +114,7 @@ Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
 | E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen in der Embedded Runtime keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded` |
 | E2E | `E2E-017`: Start ohne angebundenen Transaktionsadapter wird mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` abgewiesen, bevor eine Anfrage angenommen wird; die Datenhaltung bleibt unverändert ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Security-Negativtest | `SEC-07E`: Ein lokaler Outbox-Auftrag, nach einem Crash erneut ausgeführt, hat genau einen fachlichen Effekt ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Architekturtest | `blf-runtime-embedded` hat keine Pflichtabhängigkeit auf Kafka, Spring oder Kubernetes ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
+| Architekturtest | Kein Framework-Modul, das eine Embedded Runtime braucht (Kern, Ports, Persistenzadapter), hat eine Pflichtabhängigkeit auf Kafka, Spring oder Kubernetes ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 

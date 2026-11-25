@@ -21,11 +21,11 @@ gilt, sagt der Text an der jeweiligen Stelle.
 
 Je Release gilt die Reihenfolge der [Anleitung zum Einsetzen des
 Framework-Teils](../user/typen-ohne-neustart-veroeffentlichen.md) (Abschnitt 2): zuerst die Schema-App mit der neuen
-Version der Typmodule (Stufe 4), danach die Anwendung bzw. der Betriebsadapter in der neuen Version (Stufe 5); die
-Stufen 1 bis 3 sind der Build. Hier ist Stufe 4 der Job der Schema-App und Stufe 5 das Deployment der Anwendung. Der
-Job ist der einzige Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält einen Runner (in der
-Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein zweiter Job oder ein anderer Container
-für die Migration ist nicht nötig.
+Version der Typmodule (Stufe 4), danach die Anwendung bzw. jeder Service der Komposition in der neuen Version
+(Stufe 5); die Stufen 1 bis 3 sind der Build. Hier ist Stufe 4 der Job der Schema-App und Stufe 5 das Deployment der
+Anwendung. Der Job ist der einzige Migrationsschritt: Die Schema-App migriert selbst, denn ihr Image enthält einen
+Runner (in der Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein zweiter Job oder ein
+anderer Container für die Migration ist nicht nötig.
 
 Mit Helm lässt sich das als Hook umsetzen: Die Schema-App läuft als Kubernetes-Job und wird als `pre-install`- und
 `pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen der Anwendung ausgeführt. Ohne Helm genügt
@@ -40,7 +40,7 @@ open-iam-app/
   values.yaml
   templates/
     app-serviceaccount.yaml      # ServiceAccount der Anwendung
-    app-deployment.yaml          # Deployment der Anwendung bzw. des Betriebsadapters
+    app-deployment.yaml          # Deployment der Anwendung bzw. eines Services der Komposition
     app-service.yaml             # optional
     schema-app-rbac.yaml          # Hook-Ressourcen: ServiceAccount und Konfiguration der Schema-App
     schema-app-job.yaml           # Job der Schema-App als Hook

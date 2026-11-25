@@ -58,7 +58,7 @@ Wir wählen **Flyway Open Source Edition als Bibliothek im Prozess der Schema-Ap
 Port `SchemaMigrationRunner`, mit einem Adapter, der die Operationen des Ports auf die Java-API von Flyway abbildet**.
 Edition, Version, Treiberversion, Basis-Image und Hashes stehen in der Referenzbestückung
 ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)) und gelten nur
-für die Referenzanwendung; die Betriebsadapter-Artefakte legen keinen Runner fest
+für die Referenzanwendung; kein veröffentlichtes Artefakt des Frameworks legt einen Runner fest
 ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md) Teilentscheidung 2).
 
 Flyway erfüllt die beiden Eigenschaften, die der Port von jedem Runner verlangt: Es läuft als Bibliothek im Prozess

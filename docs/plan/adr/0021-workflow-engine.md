@@ -8,7 +8,7 @@
 
 **Bezug:** [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
@@ -24,7 +24,7 @@
 [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz),
 [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
 [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
-[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte),
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
 [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
 
 ## Kontext
@@ -34,7 +34,7 @@ persistente Prozesse mit nachvollziehbarem Status, Wiederanlauf und idempotenter
 nach [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) nicht an einem
 Workflow-Server hängen, und
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter)
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)
 verlangt gleiche fachliche Ergebnisse in beiden Runtimes. Die Spezifikation legt die Prozessinstanz mit ihrem Status und
 der Eindeutigkeit je `(definitionId, triggerEventId)` fest
 ([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) und schließt die Step-Typen einer
@@ -53,9 +53,10 @@ Wiederholung über Services hinweg zu betreiben; zugleich dürfen Prozessdefinit
 
 ## Entscheidung
 
-Wir wählen **die eigene deklarative Prozessausführung als einzige Semantik beider Runtimes und Temporal als optionalen
-Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distributed`**
-([`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 4).
+Wir wählen **die eigene deklarative Prozessausführung als einzige Semantik jeder Komposition und Temporal als optionalen
+Driven Adapter ausschließlich im eigenen Framework-Modul `blf-process-temporal`**
+([`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
+Nr. 4).
 
 1. **Eine Semantik.** Prozessdefinition ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)),
    Step-Typen nach
@@ -63,12 +64,14 @@ Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distribu
    und Instanzstatus ([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) gelten unabhängig von der
    Engine. Die Embedded Runtime führt Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben
    Commit, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); `blf-process` bleibt ohne Engine-Abhängigkeit.
-2. **Temporal als Adapter.** Der Adapter in `blf-runtime-distributed` führt dieselbe deklarative Definition mit einem
-   generischen, deterministischen Interpreter-Workflow aus; `INVOKE_ACTIVITY` und die anderen Step-Typen werden auf
-   Activities und Timer abgebildet. Es gibt keinen kundenspezifischen Workflow-Code.
+2. **Temporal als Adapter.** Der Adapter `blf-process-temporal` (Rolle Driven Adapter) führt dieselbe deklarative
+   Definition mit einem generischen, deterministischen Interpreter-Workflow aus; `INVOKE_ACTIVITY` und die anderen
+   Step-Typen werden auf Activities und Timer abgebildet. Es gibt keinen kundenspezifischen Workflow-Code.
 3. **Status bleibt fachlich.** Status, Idempotenz und Fortsetzung der Instanz bestimmt
    [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz); der Zustand der Engine ersetzt sie nicht.
-4. **Optional.** Ohne Betriebsadapter-Artefakt entfällt Temporal ganz
+4. **Optional, Sache der Anwendung.** Das Framework liefert den Adapter, aber keine Komposition: Eine Anwendung bindet
+   ihn in ihre Komposition ein, wenn sie Prozessinstanzen von Temporal ausführen lassen will. Ohne den Adapter entfällt
+   Temporal ganz; bildet die Referenzanwendung keine weitere Komposition mit ihm, entfallen die Läufe gegen ihn
    ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
 
 ## Verglichene Alternativen
@@ -79,7 +82,8 @@ Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distribu
 | B — Camunda 8 / Zeebe (BPMN) | Etablierte Modellierung und Betriebswerkzeuge | BPMN führt Modellelemente und Ausdrücke ein, die über die geschlossenen Step-Typen ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)) hinausgehen und Kundenlogik in die Definition tragen könnten ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)); ein Broker-Cluster ist zusätzlich zu betreiben; die Lizenzbedingungen der Self-Managed-Edition sind vor einer Aufnahme im Lizenz-Gate zu klären, denn eine Lizenz außerhalb der Liste von [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) wird zur manuellen Klärung markiert |
 | C — Eingebettete JVM-Workflow-Engine (BPMN, etwa Flowable oder Operaton) in beiden Runtimes | Läuft ohne Server in der JVM der Anwendung; eine Engine und eine Semantik für beide Runtimes | BPMN-Elemente und Ausdrücke gehen über die geschlossenen Step-Typen ([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)) hinaus; ob die Engine ihren Zustand im selben Commit wie die `UnitOfWork` und die Outbox der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) schreibt, wäre je Engine und Version nachzuweisen, bevor die Zusage aus [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) gilt; der Ausschluss stützt sich auf die BPMN-Elemente über die geschlossenen Step-Typen hinaus |
 | D — Temporal als Pflicht in allen Runtimes | Eine Engine, eine Semantik | Der Embedded-Betrieb bräuchte einen Temporal-Server und verfehlte [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) |
-| **E — Eigene Semantik, Temporal als Adapter nur in der Distributed Runtime** | Der Embedded-Betrieb bleibt ohne Infrastruktur; die Distributed Runtime erhält dauerhafte Timer, Signale und Wiederholung durch ein ausgereiftes Produkt; die Semantik ist in der Spezifikation verankert und im Konformitätstest vergleichbar | Die Schrittausführung existiert zweimal (eigene Ausführung und Temporal-Adapter) und muss gleich bleiben; die Eigenbau-Last der Embedded Runtime entfällt nicht; der Interpreter-Workflow muss die Determinismus-Regeln von Temporal einhalten; Temporal-Server und seine Persistenz sind zu betreiben |
+| **E — Eigene Semantik, Temporal als optionaler Adapter im eigenen Modul `blf-process-temporal` für die Distributed Runtime** | Der Embedded-Betrieb bleibt ohne Infrastruktur; die Distributed Runtime erhält dauerhafte Timer, Signale und Wiederholung durch ein ausgereiftes Produkt; die Semantik ist in der Spezifikation verankert und im Konformitätstest vergleichbar | Die Schrittausführung existiert zweimal (eigene Ausführung und Temporal-Adapter) und muss gleich bleiben; die Eigenbau-Last der Embedded Runtime entfällt nicht; der Interpreter-Workflow muss die Determinismus-Regeln von Temporal einhalten; Temporal-Server und seine Persistenz sind zu betreiben; das Framework pflegt ein weiteres Modul mit Temporal-SDK |
+| F — Das Framework liefert nur den Prozess-Port, den Temporal-Adapter baut jede Anwendung selbst | Das Framework trägt keine Temporal-Abhängigkeit und kein Modul dafür | Jede Anwendung baut den deterministischen Interpreter-Workflow neu; die Gleichheit der Semantik ist dann im Konformitätstest ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) nicht für einen gemeinsamen Adapter nachweisbar, und die Determinismus-Regeln von Temporal würden mehrfach und unterschiedlich umgesetzt |
 
 ## Konsequenzen
 
@@ -91,18 +95,19 @@ Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distribu
   ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
 - Negativ: Die Historie einer sehr langlebigen Prozessinstanz wächst in der Engine; Prozessdefinitionen mit vielen
   Schritten sind in der Distributed Runtime entsprechend zu begrenzen.
-- Folgepflicht: Version und Image von Temporal in der Harness-Konfiguration pinnen
-  ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
-  der Adapter-Zuschnitt (eigenes Artefakt oder Teil von `blf-runtime-distributed`) folgt dem Kandidatenstand der
-  Modulmatrix ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
+- Folgepflicht: Der Zuschnitt des Moduls `blf-process-temporal` folgt dem Kandidatenstand der Modulmatrix
+  ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)). Setzt eine Komposition der
+  Referenzanwendung den Adapter ein, pinnt die Referenzanwendung Version und Image des Temporal-Servers in der
+  Harness-Konfiguration
+  ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder `blf-process` noch Kern noch IAM-Domänenmodule importieren `io.temporal`; es steht nur in `blf-runtime-distributed` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
+| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder `blf-process` noch Kern noch IAM-Domänenmodule importieren `io.temporal`; es steht nur in `blf-process-temporal` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
 | Konformitätstest | Dieselben Fixtures liefern mit der eigenen Ausführung und mit dem Temporal-Adapter denselben Instanzstatus und dieselben Endzustände ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture), [`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make conformance-check` |
-| E2E | `E2E-004` und `E2E-005`: Statusübergänge und Wiederanlauf ohne verlorene oder doppelte Wirkung in jeder ausgelieferten Runtime ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E | `E2E-004` und `E2E-005`: Statusübergänge und Wiederanlauf ohne verlorene oder doppelte Wirkung in jeder gebildeten Komposition der Referenzanwendung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Embedded-Smoke | Der Monolith startet ohne Temporal ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 
 ## Re-Evaluierungs-Trigger
@@ -115,7 +120,7 @@ Erneut prüfen, wenn
 - die Distributed Runtime so wenige langlebige Prozesse und Timer trägt, dass die eigene Ausführung die Zielwerte aus
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) erreicht und der Adapter
   keinen messbaren Vorteil bringt (Messgröße: Vergleichslauf mit eigener Ausführung statt Temporal);
-- in zwei aufeinanderfolgenden Releases kein Betriebsadapter-Artefakt ausgeliefert wird
+- in zwei aufeinanderfolgenden Releases keine Komposition der Referenzanwendung den Adapter einsetzt
   ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3): Dann ist zu
   prüfen, ob der Adapter weiter gepflegt wird;
 - ein Release Prozessdefinitionen verlangt, die sich nicht mit den Step-Typen aus

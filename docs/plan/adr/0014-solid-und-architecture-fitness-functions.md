@@ -55,7 +55,7 @@ Architektur- und SOLID-Regeln (die Schwellwerte führt die Spezifikation als Anf
 [`SPEC-181`](../../../spec/spezifikation.md#3-defaults-und-konstanten)),
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und
 [`LH-QA-20`](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität) gemeinsame
-Port-Contracts und einen API-Vergleich für jede ausgelieferte Runtime.
+Port-Contracts und einen API-Vergleich für jedes veröffentlichte Adapter-Modul.
 
 Die Spezifikation legt fest, was die Gates prüfen und wie sie an ihren Randformen entscheiden: Regel-ID und Befundform
 ([`SPEC-075`](../../../spec/spezifikation.md#spec-075--architecture-rule-record)), Modulgraph und verbotene

@@ -8,7 +8,7 @@
 
 **Bezug:** [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)
@@ -36,11 +36,11 @@ direkter oder transitiver Selbstabhängigkeit wird vor der Veröffentlichung abg
 Kundenskripte, SQL-Fragmente, Binärplugins und dynamische Klassen aus und verlangt für jeden Ausdruck Positivliste,
 Typprüfung und Ressourcenbudget.
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ergänzt konfigurierbare Limits
-für Auswertungsschritte, Laufzeit, Rekursion und Datenvolumen mit sicherem Abbruch ohne partielle Mutation. Embedded und
-Distributed Runtime müssen dieselben Ergebnisse liefern
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-betriebsadapter));
-die Ausdruckssprache gehört deshalb zur gemeinsamen Engine und nicht zu einer Runtime. Welche Funktionen und Operatoren
-die Positivliste enthält, legt
+für Auswertungsschritte, Laufzeit, Rekursion und Datenvolumen mit sicherem Abbruch ohne partielle Mutation. Die
+Embedded Runtime und jede weitere Komposition müssen dieselben Ergebnisse liefern
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen));
+die Ausdruckssprache gehört deshalb zur gemeinsamen Engine und nicht zu einer Komposition. Welche Funktionen und
+Operatoren die Positivliste enthält, legt
 [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
 fest; jede nicht ausdrücklich zugelassene Variante gilt als nicht erlaubt
 ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)).

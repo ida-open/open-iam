@@ -5,7 +5,7 @@ Generator der Skripte, den Runner, den Treiber und das Basis-Image verwendet und
 Beispiel ohne Zusage, ohne Versionsgarantie und ohne Anforderung. Das Framework setzt keines dieser Werkzeuge und kein
 Datenbankprodukt voraus: Es legt nur die Form der Skripte, den Port `SchemaMigrationRunner` und den Vertrag des
 Skriptgenerators fest; eine andere Anwendung bestückt ihre Schema-App mit eigenen Werkzeugen, die dieselben Verträge
-erfüllen. Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest.
+erfüllen. Kein veröffentlichtes Artefakt des Frameworks legt Generator oder Runner fest.
 
 Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alternativen und den Belegen, steht in
 [ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md) (Generator),

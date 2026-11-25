@@ -101,7 +101,7 @@ belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Integrations-E2E | Alle Szenarien `CLOUD-E2E-001` bis `CLOUD-E2E-013` laufen je ausgeliefertem Ziel gegen die Umgebung nach [`SPEC-205`](../../../spec/spezifikation.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) in Embedded und jedem ausgelieferten Betriebsadapter ([`SPEC-153`](../../../spec/spezifikation.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
+| Integrations-E2E | Alle Szenarien `CLOUD-E2E-001` bis `CLOUD-E2E-013` laufen je ausgeliefertem Ziel gegen die Umgebung nach [`SPEC-205`](../../../spec/spezifikation.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) in der Embedded Runtime und in jeder weiteren Komposition der Referenzanwendung ([`SPEC-153`](../../../spec/spezifikation.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | Berichtsprüfung | Jeder Bericht trägt `testEnvironment`, bei Containern `targetImageDigest`; ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf mit Exit 2 ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 und 4) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger
