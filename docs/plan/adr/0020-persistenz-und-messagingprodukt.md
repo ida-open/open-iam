@@ -60,7 +60,8 @@ Das Framework legt kein Produkt fest, es legt Ports und Verträge fest (Persiste
 ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)) mit den Port-Contract-Fixtures,
 Messaging über den Port von [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge), Skriptgenerator und
 Runner der Schema-Werkzeugkette ([ADR-0028](0028-persistenzschema-und-schema-migration.md),
-[ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md))). Die Produkte sind die Wahl der Referenzbestückung der
+[ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
+[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md))). Die Produkte sind die Wahl der Referenzbestückung der
 Referenzanwendung und der Betriebsadapter; der Dialekt der Persistenz ist ein Parameter der Bestückung
 (`PERSISTENCE_DIALECT`, [`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und die Referenz
 setzt `postgresql` (`REF_PERSISTENCE_DIALECT`,
@@ -140,7 +141,8 @@ DDL, `SKIP LOCKED`, Streams); kein Lauf und keine Fundstelle stützt sie.
 - Negativ: Der Persistenzadapter darf produktspezifische SQL-Mittel nur hinter dem Port nutzen; ein Wechsel des
   Produkts bleibt ein Adapterwechsel mit neuen Fixtures, bei der Schema-Werkzeugkette mit einem Generator und einem
   Runner, die ihre Vertragsfälle bestehen ([ADR-0028](0028-persistenzschema-und-schema-migration.md),
-  [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)).
+  [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
+  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)).
 - Folgepflicht: Je Produkt genau eine Hauptversion, für die der Hersteller Sicherheitskorrekturen bereitstellt, Image
   per Digest in der Harness-Konfiguration
   ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));

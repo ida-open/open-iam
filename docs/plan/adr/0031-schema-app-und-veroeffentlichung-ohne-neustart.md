@@ -138,7 +138,7 @@ nicht umkehrbar, und Manifest, `plan` und Bericht weisen es vorab aus
 [`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Mit dem
 Generator der Referenzbestückung gilt das für jedes Skript, das eine Textlänge vergrößert oder entfernt oder
 `precision` oder `scale` eines `decimal` erweitert; die Grenze des Werkzeugs dahinter steht in
-[ADR-0028](0028-persistenzschema-und-schema-migration.md). Nach dem erfolgreichen Skript veröffentlicht die Schema-App
+[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md). Nach dem erfolgreichen Skript veröffentlicht die Schema-App
 die Snapshots des früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz
 übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
@@ -260,16 +260,17 @@ die Out-of-Scope-Zeile „Zurücknahme einer Pseudonymisierung“ von
   umkehrbar, auch bei der Pseudonymisierung eines Attributs mit `@Size(max)`, dessen Spalte die Länge verliert; der
   Grund ist `TEXT_LENGTH_WIDENED` bzw. `DECIMAL_WIDENED`
   ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 c);
-  [ADR-0028](0028-persistenzschema-und-schema-migration.md)).
+  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)).
 - Negativ (Grenze der Referenzbestückung): Die Kompatibilität einer Typänderung ist fachlich (SPEC-255 Nr. 3): Die
-  Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht weniger werden, ist
-  kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Der Generator der
-  Referenzbestückung erzeugt die Erweiterung (d-migrate 1.14.0, P5 in ADR-0028), aber nicht ihre Rücknahme: Das Skript
-  trägt `irreversible` mit dem Grund `DECIMAL_WIDENED`, und die Rücknahme endet in Stufe 2 mit `FAIL` und
+  Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht weniger werden,
+  ist kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Der Generator der
+  Referenzbestückung erzeugt die Erweiterung (d-migrate 1.14.0, P5 in
+  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)), aber nicht ihre Rücknahme: Das Skript trägt
+  `irreversible` mit dem Grund `DECIMAL_WIDENED`, und die Rücknahme endet in Stufe 2 mit `FAIL` und
   `SCHEMA_GENERATION_BLOCKED`. Die Verengung klassifiziert erst die Schema-App
-  ([`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 3 (g)); Stufe
-  2 ruft den Generator mit der Differenz, er meldet `BLOCKED` (ohne Overlay, P5), und Stufe 2 endet mit `FAIL` und
-  `SCHEMA_GENERATION_BLOCKED`, ohne Skript, sodass das Release nicht über den Build hinauskommt
+  ([`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 3 (g));
+  Stufe 2 ruft den Generator mit der Differenz, er meldet `BLOCKED` (ohne Overlay, P5), und Stufe 2 endet mit `FAIL`
+  und `SCHEMA_GENERATION_BLOCKED`, ohne Skript, sodass das Release nicht über den Build hinauskommt
   ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 d),
   `SCHEMA-E2E-031`).
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel; ohne sie verweigert das Framework den Start. Wie der
@@ -280,9 +281,10 @@ die Out-of-Scope-Zeile „Zurücknahme einer Pseudonymisierung“ von
   die Schema-App ändert daran nichts.
 - Folgepflicht: Die Typartefakte der IAM-Module und die Erweiterung freigegebener Framework-Typen sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 7 bis Nr. 9 festgelegt
-  ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte, der Vertrag des Generators und die Wahl seiner
-  Referenzbestückung stehen in [ADR-0028](0028-persistenzschema-und-schema-migration.md), der Port des Runners und die
-  Wahl von dessen Referenzbestückung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
+  ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte und der Vertrag des Generators stehen in
+  [ADR-0028](0028-persistenzschema-und-schema-migration.md), die Wahl seiner Referenzbestückung in
+  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md), der Port des Runners und die Wahl von dessen
+  Referenzbestückung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -308,7 +310,7 @@ Erneut prüfen, wenn
 - ein Release des Generators oder des Runners der Referenzbestückung oder des Treibers eine Signatur oder Attestierung
   trägt, mit der der Erstbezug abgesichert werden kann;
 - der Generator der Referenzbestückung eine kleinere Textlänge oder die Verengung eines `decimal` ohne Overlay erzeugt
-  ([ADR-0028](0028-persistenzschema-und-schema-migration.md)): dann meldet er für eine erweiterte Textlänge bzw. ein
+  ([ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)): dann meldet er für eine erweiterte Textlänge bzw. ein
   erweitertes `decimal` kein `irreversible` mehr (`GEN-08`), und die Rücknahme danach entsteht; prüfen, ob die Prüfung
   des Bestands durch die Datenbank (SPEC-257 Nr. 7 d)) für sie genügt;
 - der Auftraggeber verlangt, dass eine Rücknahme `pseudonymization` ändert, oder dass die Schema-App Werte statt Zahlen

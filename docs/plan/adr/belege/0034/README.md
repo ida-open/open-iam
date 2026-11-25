@@ -1,4 +1,4 @@
-# Belege zu ADR-0028
+# Belege zu ADR-0034
 
 Proben vom 2026-11-25 mit d-migrate 1.14.0, als Image der JVM
 `ghcr.io/pt9912/d-migrate:1.14.0@sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162`. d-migrate
@@ -10,7 +10,7 @@ auch bei einem Abbruch. Ein Aufruf `./run.sh > run.out 2>&1` im Verzeichnis eine
 `gen.out` selbst, P7 `abfrage.out`.
 
 Abgelegt sind je Probe die Skripte (`dm.sh`, `run.sh`), die Eingaben (`.yaml`), das Protokoll (`.out`) und die
-Ausgaben (`.sql`, `.report.yaml`), die ADR-0028 oder dieses `README.md` beim Namen nennt. Was ein Skript beim Lauf neu
+Ausgaben (`.sql`, `.report.yaml`), die ADR-0034 oder dieses `README.md` beim Namen nennt. Was ein Skript beim Lauf neu
 erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausgaben, Zugangsdateien und `.d-migrate.yaml`),
 liegt nicht bei; das Skript erzeugt es wieder. P6 ist nicht vergeben.
 

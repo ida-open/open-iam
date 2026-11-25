@@ -8,7 +8,8 @@ Skriptgenerators fest; eine andere Anwendung bestückt ihre Schema-App mit eigen
 erfüllen. Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest.
 
 Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alternativen und den Belegen, steht in
-[ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md) (Generator, Format),
+[ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md) (Generator),
+[ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md) (Format, Vertrag des Generators),
 [ADR-0032](../plan/adr/0032-austauschbarer-runner-der-schema-skripte.md) (Runner) und
 [ADR-0020](../plan/adr/0020-persistenz-und-messagingprodukt.md) (Datenbank). Die Verweise auf `GEN-*` und `RUNNER-*`
 nennen die Vertragsfälle, die diese Wahl besteht.
@@ -114,7 +115,7 @@ was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
   steht der Name in der Datei. Mit `values_constraint: ck_<spalte>` an einer Inline-`enum` löst d-migrate den alten
   CHECK auch Datei gegen Datei unter dem Namen; die Schemadatei nutzt das nicht, weil `schema compare` die Spalte dann
   als `enum(…) -> text` mit hinzugekommenem CHECK meldet, auch bei passender Datenbank (P10 in
-  [ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md)). Einen ungequoteten Wert eines Textfelds, den
+  [ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md)). Einen ungequoteten Wert eines Textfelds, den
   YAML 1.1 als Wahrheitswert, Zahl oder leer liest (`OFF`, `010`, `~`), weist d-migrate beim Lesen mit Exit 7 ab; die
   Schemadatei führt keinen solchen Wert: Keiner ihrer Namen und festen Werte wird so gelesen, `schema_format` und
   `version` stehen in Anführungszeichen, und die Werte eines `ENUM` stehen als Teil der Zeichenkette des CHECK. Einen

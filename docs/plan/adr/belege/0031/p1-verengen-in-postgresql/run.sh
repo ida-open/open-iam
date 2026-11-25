@@ -1,6 +1,6 @@
 #!/bin/sh
 # Probe P1 zu ADR-0031: Was PostgreSQL 18 beim Verengen einer Spalte mit Bestand tut, ohne Netz.
-# Anweisungsform wie das Rücknahme-Skript des Generators der Referenz (P5 in ADR-0028): ALTER COLUMN ... TYPE.
+# Anweisungsform wie das Rücknahme-Skript des Generators der Referenz (P5 in ADR-0034): ALTER COLUMN ... TYPE.
 set -u
 cd "$(dirname "$0")"
 PG=postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
