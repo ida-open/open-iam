@@ -10,7 +10,8 @@ erfüllen. Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest.
 Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alternativen und den Belegen, steht in
 [ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md) (Generator),
 [ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md) (Format, Vertrag des Generators),
-[ADR-0032](../plan/adr/0032-austauschbarer-runner-der-schema-skripte.md) (Runner) und
+[ADR-0035](../plan/adr/0035-referenzbestueckung-des-runners-der-schema-skripte.md) (Runner),
+[ADR-0032](../plan/adr/0032-austauschbarer-runner-der-schema-skripte.md) (Port des Runners) und
 [ADR-0020](../plan/adr/0020-persistenz-und-messagingprodukt.md) (Datenbank). Die Verweise auf `GEN-*` und `RUNNER-*`
 nennen die Vertragsfälle, die diese Wahl besteht.
 

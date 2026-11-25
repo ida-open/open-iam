@@ -109,25 +109,25 @@ Nr. 2).
 
 **Rücknahme.** Ein Release, dessen Typmodule für einen Typ eine frühere Snapshot-Version ergeben, veröffentlicht die
 Schema-App in der Voreinstellung nicht (`SCHEMA_ALLOW_ROLLBACK` = `false`). Früher ist ein Stand nach den
-Snapshot-Versionen, nicht nach dem Digest der Schemadatei: Ein Vorwärts-Release mit neuen Snapshots, dessen Schemadatei
-der eines früheren Stands gleicht, ist keine Rücknahme. Eingeschaltet ist es eine Rücknahme als Vorwärtskorrektur, mit
-einem neuen Skript, soweit die Schemadatei abweicht, sonst ohne Skript, mit denselben Prüfungen, derselben Berechtigung
-und denselben Freigaben wie `migrate` und ohne Migrationsstrategie, auch wenn die Typmodule des früheren Stands noch
-eine deklarieren: höchstens ein Skript in der Phase `expand`, kein Migrationslauf. Sie setzt den Stand voraus, den sie
-zurücknimmt: Steht außer ihrem Skript ein weiteres aus, weist die Schema-App sie vor jeder Änderung ab, auch das Skript
-der Phase `contract` eines Release, das nur bis `expand` migriert ist. Bestand, der eine Bedingung des früheren Stands
-verletzt, weist sie vor jeder Änderung ab: Bedingungen, die die Datenbank nicht selbst erzwingt (Wertebereich, Länge
-eines nicht pseudonymisierten Texts und einer Liste, Kardinalität, `precision` und `scale` eines `decimal`), prüft sie
-durch Zählen, ohne einen Wert auszulesen und ohne eine Annahme über das Verhalten einer Datenbank beim Verengen; eine
-verengte Länge eines pseudonymisierten Attributs lässt sich ohne Klartext nicht prüfen und wird stets abgewiesen;
-Bestand, den die Datenbank prüft, lässt das Skript in seiner Transaktion scheitern. Ändert der frühere Stand
-`pseudonymization` eines Attributs, weist sie die Rücknahme vor jeder Änderung mit `SCHEMA_INCOMPATIBLE` ab
-(Out-of-Scope „Zurücknahme einer Pseudonymisierung“ in
+Snapshot-Versionen, nicht nach dem Digest der Schemadatei: Ein Vorwärts-Release mit neuen Snapshots, dessen
+Schemadatei der eines früheren Stands gleicht, ist keine Rücknahme. Eingeschaltet ist es eine Rücknahme als
+Vorwärtskorrektur, mit einem neuen Skript, soweit die Schemadatei abweicht, sonst ohne Skript, mit denselben
+Prüfungen, derselben Berechtigung und denselben Freigaben wie `migrate` und ohne Migrationsstrategie, auch wenn die
+Typmodule des früheren Stands noch eine deklarieren: höchstens ein Skript in der Phase `expand`, kein Migrationslauf.
+Sie setzt den Stand voraus, den sie zurücknimmt: Steht außer ihrem Skript ein weiteres aus, weist die Schema-App sie
+vor jeder Änderung ab, auch das Skript der Phase `contract` eines Release, das nur bis `expand` migriert ist. Bestand,
+der eine Bedingung des früheren Stands verletzt, weist sie vor jeder Änderung ab: Bedingungen, die die Datenbank nicht
+selbst erzwingt (Wertebereich, Länge eines nicht pseudonymisierten Texts und einer Liste, Kardinalität, `precision`
+und `scale` eines `decimal`), prüft sie durch Zählen, ohne einen Wert auszulesen und ohne eine Annahme über das
+Verhalten einer Datenbank beim Verengen; eine verengte Länge eines pseudonymisierten Attributs lässt sich ohne
+Klartext nicht prüfen und wird stets abgewiesen; Bestand, den die Datenbank prüft, lässt das Skript in seiner
+Transaktion scheitern. Ändert der frühere Stand `pseudonymization` eines Attributs, weist sie die Rücknahme vor jeder
+Änderung mit `SCHEMA_INCOMPATIBLE` ab (Out-of-Scope „Zurücknahme einer Pseudonymisierung“ in
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)). In den übrigen
 Fällen bleiben Schema, Versionszeichen, Snapshots und Bestand unverändert (`SCHEMA_MIGRATION_BLOCKED`,
 [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise) Nr. 7 c), d), g), h) und i);
-Begründung in Teilentscheidung 5). Eine Rücknahme, deren Differenz der Skriptgenerator nicht erzeugt, entsteht schon im
-Build nicht: Er meldet `BLOCKED`, und Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`, übernimmt Grund und
+Begründung in Teilentscheidung 5). Eine Rücknahme, deren Differenz der Skriptgenerator nicht erzeugt, entsteht schon
+im Build nicht: Er meldet `BLOCKED`, und Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`, übernimmt Grund und
 Diagnosen des Generators, nennt Tabelle, Spalte, Typ und Attribut und den Eintrag `irreversible` des Skripts, das sie
 zurücknähme, und erzeugt kein Skript (Nr. 7 b),
 [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)). Welche
@@ -135,12 +135,11 @@ Gegenrichtung er nicht erzeugen wird, meldet der Generator schon beim Erzeugen d
 [`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators) `GEN-08`); ein solches Skript ist
 nicht umkehrbar, und Manifest, `plan` und Bericht weisen es vorab aus
 ([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4,
-[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Mit dem
-Generator der Referenzbestückung gilt das für jedes Skript, das eine Textlänge vergrößert oder entfernt oder
-`precision` oder `scale` eines `decimal` erweitert; die Grenze des Werkzeugs dahinter steht in
-[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md). Nach dem erfolgreichen Skript veröffentlicht die Schema-App
-die Snapshots des früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende Instanz
-übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
+[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Welche
+Skripte der Generator der Referenzbestückung so ausweist, steht in
+[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md). Nach dem erfolgreichen Skript veröffentlicht die
+Schema-App die Snapshots des früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende
+Instanz übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
 Nr. 4). In welcher Reihenfolge der Betreiber Anwendung und Schema zurücknimmt, legt das Framework nicht fest; es
 verweigert nur den Start, wenn die registrierten Typen nicht zum veröffentlichten Stand passen.
@@ -255,24 +254,18 @@ die Out-of-Scope-Zeile „Zurücknahme einer Pseudonymisierung“ von
   `plan` nennt das vor dem Lauf, und `reversible` ist für ein solches Skript `false`, auch wenn der Bericht des
   Generators `planFullyRollbackable: true` meldet (`planFullyRollbackable` heißt nur, dass alle Anweisungen in einer
   Transaktion laufen, SPEC-278 Anm. 4).
-- Negativ (Grenze der Referenzbestückung): Mit dem Generator der Referenzbestückung ist eine Migration, die die Länge
-  einer Textspalte vergrößert oder entfernt oder `precision` oder `scale` einer `decimal`-Spalte erweitert, nicht
-  umkehrbar, auch bei der Pseudonymisierung eines Attributs mit `@Size(max)`, dessen Spalte die Länge verliert; der
-  Grund ist `TEXT_LENGTH_WIDENED` bzw. `DECIMAL_WIDENED`
-  ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 c);
-  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)).
-- Negativ (Grenze der Referenzbestückung): Die Kompatibilität einer Typänderung ist fachlich (SPEC-255 Nr. 3): Die
-  Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht weniger werden,
-  ist kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Der Generator der
-  Referenzbestückung erzeugt die Erweiterung (d-migrate 1.14.0, P5 in
-  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)), aber nicht ihre Rücknahme: Das Skript trägt
-  `irreversible` mit dem Grund `DECIMAL_WIDENED`, und die Rücknahme endet in Stufe 2 mit `FAIL` und
-  `SCHEMA_GENERATION_BLOCKED`. Die Verengung klassifiziert erst die Schema-App
+- Negativ: Ein Skript, dessen Gegenrichtung der Generator nicht erzeugt, ist nicht umkehrbar, auch bei der
+  Pseudonymisierung eines Attributs mit `@Size(max)`, dessen Spalte die Länge verliert; den Grund meldet der Generator
+  oder sein Adapter. Welche Skripte der Generator der Referenzbestückung so ausweist, steht in
+  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md).
+- Negativ: Die Kompatibilität einer Typänderung ist fachlich
+  ([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie)
+  Nr. 3): Die Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht
+  weniger werden, ist kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Die
+  Verengung klassifiziert erst die Schema-App
   ([`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 3 (g));
-  Stufe 2 ruft den Generator mit der Differenz, er meldet `BLOCKED` (ohne Overlay, P5), und Stufe 2 endet mit `FAIL`
-  und `SCHEMA_GENERATION_BLOCKED`, ohne Skript, sodass das Release nicht über den Build hinauskommt
-  ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette) Nr. 2 d),
-  `SCHEMA-E2E-031`).
+  Stufe 2 ruft den Generator mit der Differenz, er meldet `BLOCKED`, und Stufe 2 endet mit `FAIL` und
+  `SCHEMA_GENERATION_BLOCKED`, ohne Skript, sodass das Release nicht über den Build hinauskommt (`SCHEMA-E2E-031`).
 - Negativ: Die Reihenfolge je Release ist eine Betriebsregel; ohne sie verweigert das Framework den Start. Wie der
   Betreiber sie herstellt (ein Schritt der Pipeline oder ein Vorab-Job seiner Plattform), legt das Framework nicht fest
   ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
@@ -284,7 +277,8 @@ die Out-of-Scope-Zeile „Zurücknahme einer Pseudonymisierung“ von
   ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte und der Vertrag des Generators stehen in
   [ADR-0028](0028-persistenzschema-und-schema-migration.md), die Wahl seiner Referenzbestückung in
   [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md), der Port des Runners und die Wahl von dessen
-  Referenzbestückung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
+  Referenzbestückung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)
+  und [ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -307,12 +301,9 @@ Erneut prüfen, wenn
   ausführen kann (etwa durch eine Plattform ohne Hooks oder Vorab-Jobs);
 - die Reflection im Framework-Teil ein Fehlerbild erzeugt, das der Annotationsprozessor (Option B der zweiten
   Teilentscheidung) vermiede, oder die Kotlin-Reflection nicht mehr gepflegt wird;
-- ein Release des Generators oder des Runners der Referenzbestückung oder des Treibers eine Signatur oder Attestierung
-  trägt, mit der der Erstbezug abgesichert werden kann;
-- der Generator der Referenzbestückung eine kleinere Textlänge oder die Verengung eines `decimal` ohne Overlay erzeugt
-  ([ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)): dann meldet er für eine erweiterte Textlänge bzw. ein
-  erweitertes `decimal` kein `irreversible` mehr (`GEN-08`), und die Rücknahme danach entsteht; prüfen, ob die Prüfung
-  des Bestands durch die Datenbank (SPEC-257 Nr. 7 d)) für sie genügt;
+- ein Generator die Gegenrichtung einer erweiterten Textlänge oder eines erweiterten `decimal` erzeugt: dann meldet er
+  für sie kein `irreversible` mehr (`GEN-08`), und die Rücknahme danach entsteht; prüfen, ob die Prüfung des Bestands
+  durch die Datenbank (SPEC-257 Nr. 7 d)) für sie genügt ([ADR-0034](0034-referenzbestueckung-der-schema-skripte.md));
 - der Auftraggeber verlangt, dass eine Rücknahme `pseudonymization` ändert, oder dass die Schema-App Werte statt Zahlen
   liest: dann die fünfte Teilentscheidung neu bewerten (Option C oder E);
 - ein Dialekt beim Verengen von `precision` oder `scale` den Bestand abweist, statt zu runden, oder DDL für ein

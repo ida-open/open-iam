@@ -1,4 +1,4 @@
-# Probe P1 zu ADR-0032: Quellen der Artefakte des Runners (Maven Central) und Dokumentation von Flyway.
+# Probe P1 zu ADR-0035: Quellen der Artefakte des Runners (Maven Central) und Dokumentation von Flyway.
 # Läuft in run.sh im Image python:3.12-slim (Digest dort); braucht Netz, schreibt nichts.
 import hashlib, re, sys, urllib.request
 

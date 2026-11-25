@@ -1,4 +1,4 @@
-# Belege zu ADR-0032
+# Belege zu ADR-0035
 
 Abfragen vom 2026-11-24 (Netz erforderlich, schreiben nur `*.out`).
 

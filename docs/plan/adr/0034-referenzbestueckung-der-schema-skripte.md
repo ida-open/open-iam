@@ -11,7 +11,7 @@
 [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft),
 [`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen),
 [ADR-0028](0028-persistenzschema-und-schema-migration.md),
-[ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),,
+[ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
 [ADR-0020](0020-persistenz-und-messagingprodukt.md)
 
 **Schärft:** [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
@@ -144,7 +144,7 @@ festlegen.
 | `schema compare` wertet `IN (…)` und `= ANY (ARRAY[…])` mit gleichen Werten als gleich (Nr. 2 g) (b)) | AH 3.4; `RawTextFolding.kt`; `ConstraintDiffContract.kt`; `SchemaCompareSemantics.kt` | P2 |
 | Leser von d-migrate: Tabellen und Spalten aus `information_schema`, Schlüssel und CHECKs aus `pg_constraint`, Indizes aus `pg_index`, je Tabelle, keine Zeile einer Tabelle (Nr. 2 g) (a)) | `PostgresTableMetadataQueries.kt`; `PostgresSchemaStructureReaders.kt` | P2 (beide Rollen); Sicht der Rolle auf `information_schema`, `pg_catalog` und `PUBLIC`: P1 der Ablage zu [ADR-0020](0020-persistenz-und-messagingprodukt.md) |
 | Release und Image ohne Signatur und Attestierung; Index mit unsignierter SLSA-Provenienz (Nr. 4 (a)) | Release `v1.14.0` bei GitHub; Index von `ghcr.io/pt9912/d-migrate` | P7 |
-| Digest der Manifest-Liste des Tags `1.14.0`, abgefragt am 2026-11-25 (Anm. 1) | Registry `ghcr.io`: `sha256:844d5c47…da162`, gleich dem Pin | P7 (Index), `belege/0032/p1-quellen-des-runners/registry.out` |
+| Digest der Manifest-Liste des Tags `1.14.0`, abgefragt am 2026-11-25 (Anm. 1) | Registry `ghcr.io`: `sha256:844d5c47…da162`, gleich dem Pin | P7 (Index), `belege/0035/p1-quellen-des-runners/registry.out` |
 | Veröffentlichung von 1.14.0 am 2026-11-25 (Anm. 1) | Release (`published_at`) | P7 |
 | d-migrate führt in jeder Form `ojdbc11` 23.26.3.0.0 unter den Oracle Free Use Terms and Conditions (Nr. 5) | `THIRD-PARTY-NOTICES.md`, SHA-256 `ea4590a9…876c7`; `gradle.properties` | P7 |
 

@@ -61,10 +61,11 @@ Das Framework legt kein Produkt fest, es legt Ports und Verträge fest (Persiste
 Messaging über den Port von [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge), Skriptgenerator und
 Runner der Schema-Werkzeugkette ([ADR-0028](0028-persistenzschema-und-schema-migration.md),
 [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
-[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md))). Die Produkte sind die Wahl der Referenzbestückung der
-Referenzanwendung und der Betriebsadapter; der Dialekt der Persistenz ist ein Parameter der Bestückung
-(`PERSISTENCE_DIALECT`, [`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und die Referenz
-setzt `postgresql` (`REF_PERSISTENCE_DIALECT`,
+[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md),
+[ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md))). Die Produkte sind die Wahl der
+Referenzbestückung der Referenzanwendung und der Betriebsadapter; der Dialekt der Persistenz ist ein Parameter der
+Bestückung (`PERSISTENCE_DIALECT`, [`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und die
+Referenz setzt `postgresql` (`REF_PERSISTENCE_DIALECT`,
 [`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)). Was vom Dialekt
 abhängt, steht in [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)
 Nr. 7, nicht in einem Abschnitt des Frameworks.
@@ -142,7 +143,8 @@ DDL, `SKIP LOCKED`, Streams); kein Lauf und keine Fundstelle stützt sie.
   Produkts bleibt ein Adapterwechsel mit neuen Fixtures, bei der Schema-Werkzeugkette mit einem Generator und einem
   Runner, die ihre Vertragsfälle bestehen ([ADR-0028](0028-persistenzschema-und-schema-migration.md),
   [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
-  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)).
+  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md),
+  [ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)).
 - Folgepflicht: Je Produkt genau eine Hauptversion, für die der Hersteller Sicherheitskorrekturen bereitstellt, Image
   per Digest in der Harness-Konfiguration
   ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
