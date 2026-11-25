@@ -193,138 +193,93 @@ spec:
                 name: {{ .Values.app.databaseSecret }}     # Betriebsrolle, ohne DDL-Rechte
 ```
 
-## 5. Stolpersteine
+## 5. Hinweise zum Betrieb
 
-1. **Ein `pre-install`-Hook läuft, bevor die übrigen Ressourcen des Charts existieren.** Die Helm-Dokumentation
-   (Abschnitt „Available Hooks“, helm.sh) beschreibt `pre-install` als ausgeführt nach dem Rendern der Templates, aber
-   vor dem Anlegen jeder Ressource in Kubernetes. ServiceAccount, ConfigMap und Secret, die der Job braucht, müssen
-   deshalb schon vorhanden sein: entweder vorab bereitgestellt (die Secrets mit Zugangsdaten gehören dem Betreiber und
-   stehen ohnehin außerhalb des Charts) oder als Hook-Ressourcen mit kleinerem `helm.sh/hook-weight` im Chart angelegt
-   (Beispiel oben, Gewicht `"-10"` gegen `"0"`). Hook-Ressourcen gehören nicht zum Release: Die Dokumentation weist
-   darauf hin, dass Helm sie nach dem Erreichen des Zustands „Ready“ nicht weiter verwaltet; ihr Aufräumen steuert
-   `helm.sh/hook-delete-policy` (Voreinstellung `before-hook-creation`).
-
-2. **Der Hook blockiert, und ein Fehler bricht das Release ab.** Bei einem Job wartet Helm nach der Dokumentation, bis
-   er erfolgreich abgeschlossen ist; schlägt der Hook fehl, schlägt das Release fehl. Das ist gewollt: Ohne erfolgreiche
-   Schema-App wird die Anwendung nicht ausgetauscht. `backoffLimit` und `activeDeadlineSeconds` begrenzen die
+1. **Hook-Ressourcen.** Der Job läuft als `pre-install`- und `pre-upgrade`-Hook, also nach dem Rendern der Templates
+   und vor dem Anlegen der übrigen Ressourcen. ServiceAccount, ConfigMap und Secret, die er braucht, sind deshalb
+   vorab bereitgestellt (die Secrets mit Zugangsdaten gehören dem Betreiber und stehen außerhalb des Charts) oder als
+   Hook-Ressourcen mit kleinerem `helm.sh/hook-weight` im Chart angelegt (Beispiel oben, Gewicht `"-10"` gegen `"0"`).
+   Hook-Ressourcen gehören nicht zum Release; ihr Aufräumen steuert `helm.sh/hook-delete-policy` (Voreinstellung
+   `before-hook-creation`).
+2. **Der Hook blockiert.** Helm wartet, bis der Job erfolgreich abgeschlossen ist; schlägt er fehl, schlägt das
+   Release fehl, und die Anwendung wird nicht ausgetauscht. `backoffLimit` und `activeDeadlineSeconds` begrenzen die
    Wiederholungen und die Laufzeit.
+3. **Wiederholbarkeit.** Die Regeln stehen in der [Anleitung](../user/typen-ohne-neustart-veroeffentlichen.md)
+   (Abschnitt 2). Ein wiederholtes `helm upgrade` nach einem Fehlschlag ist sicher. Läuft zugleich ein zweiter Job,
+   endet er mit Exit 2 und schlägt fehl. Auch ein Release ohne Skript (nur neue Snapshots, etwa eine andere
+   Reihenfolge der Werte eines `ENUM`) braucht den Job: Er migriert nichts, veröffentlicht aber Snapshots und
+   Versionszeichen.
+4. **Inkompatible Änderungen.** Der Ablauf (Expand und Contract) und die Regeln, welche Änderungen kompatibel sind,
+   stehen in der [Anleitung](../user/typen-ohne-neustart-veroeffentlichen.md) (Abschnitt 5). Mit Helm: ein Release mit
+   `phase: expand`, später ein Release (oder ein eigener Lauf) mit `phase: contract`, sobald der Migrationslauf
+   `COMPLETED` ist. Der zweite Schritt wird abgewiesen, solange die Daten nicht migriert sind; der Job schlägt dann
+   fehl.
 
-3. **Wiederholbarkeit.** Die Regeln stehen in der Anleitung (Abschnitt 2). Für Helm folgt daraus: Ein wiederholtes
-   `helm upgrade` nach einem Fehlschlag ist sicher. Läuft zugleich ein zweiter Job, endet er mit Exit 2 und schlägt
-   fehl. Auch ein Release ohne Skript (nur neue Snapshots, etwa eine andere Reihenfolge der Werte eines `ENUM`)
-   braucht den Job: Er migriert nichts, veröffentlicht aber Snapshots und Versionszeichen.
+      Ob der Build für eine Änderung ein Skript erzeugt, hängt am Skriptgenerator. Der Generator der Referenzanwendung
+   (d-migrate, [Werkzeuge der Referenzanwendung](schema-werkzeuge.md), Nr. 2 d)) erzeugt Skripte für die Erweiterung
+   von `@Decimal`, eine größere Höchstlänge und den Wegfall von `@Size(max)`. Jede Verengung von `@Decimal`, jede
+   andere Änderung von `precision` oder `scale` und jede kleinere oder neue Höchstlänge eines nicht pseudonymisierten
+   Texts meldet er als `BLOCKED`, und Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`.
 
-4. **Inkompatible Änderungen.** Der Ablauf (Expand und Contract) steht in der Anleitung (Abschnitt 5). Mit Helm: ein
-   Release mit `phase: expand`, später ein Release (oder ein eigener Lauf) mit `phase: contract`, sobald der
-   Migrationslauf `COMPLETED` ist. Der zweite Schritt wird abgewiesen, solange die Daten nicht migriert sind; der Job
-   schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
+5. **Rücknahme.** Ablauf, Voraussetzungen und Grenzen stehen in der
+   [Anleitung](../user/typen-ohne-neustart-veroeffentlichen.md) (Abschnitt 6). Für die Referenzanwendung gilt
+   zusätzlich:
 
-   Nicht jede Änderung lässt sich so ausrollen. Eine Erweiterung von `@Decimal` (`scale` wird nicht kleiner, und die
-   Stellen vor dem Komma, `precision` − `scale`, werden nicht weniger) ist kompatibel; jede andere Änderung von
-   `@Decimal` ist inkompatibel, und keine Migrationsstrategie deckt sie ab: Die Schema-App weist sie in Stufe 4 mit
-   `SCHEMA_INCOMPATIBLE` ab. Eine größere Höchstlänge (`@Size(max)`) und ihr Wegfall sind kompatibel, eine kleinere
-   oder neue Höchstlänge ist inkompatibel; ebenso sind eine kleinere oder entfallene Mindestlänge (`@Size(min)`) und
-   eine weitere Kardinalität kompatibel, eine größere oder neue Mindestlänge und eine engere Kardinalität
-   inkompatibel.
-
-   Der Build klassifiziert die Differenz nicht; Stufe 2 entscheidet nur, ob der Stand früher ist (Stolperstein 5).
-   Ob der Build für eine Änderung ein Skript erzeugt, hängt am Skriptgenerator: Erzeugt er es nicht, auch für
-   eine kompatible Änderung, meldet er `BLOCKED`, und Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`. Der
-   Befund übernimmt Grund und Diagnosen des Generators und nennt je betroffener Spalte Tabelle, Spalte, Typ und
-   Attribut; es entsteht kein Skript, und das Manifest bleibt unverändert. Mit dem
-   Generator der Referenzanwendung (d-migrate,
-   [Werkzeuge der Referenzanwendung](schema-werkzeuge.md), Nr. 2 d)) endet so
-   jede Verengung von `@Decimal` (kleinere `scale` oder weniger Stellen vor dem Komma) und jede andere Änderung von
-   `precision` oder `scale` sowie jede kleinere oder neue Höchstlänge eines nicht pseudonymisierten Texts. Die
-   Erweiterung von `@Decimal` erzeugt er, ebenso eine größere Höchstlänge und den Wegfall von `@Size(max)`; die
-   Rücknahme eines solchen Skripts erzeugt er nicht (Stolperstein 5).
-
-5. **Rücknahme.** Ablauf, Voraussetzungen und Grenzen der Rücknahme stehen in der Anleitung (Abschnitt 6). Für die
-   Referenzanwendung gilt zusätzlich:
-
-- Der Port des Runners kennt kein `undo`, und Flyway (Open Source Edition), der Runner der Referenzbestückung, kennt
-   keines; die Rücknahme ist deshalb eine Vorwärtskorrektur über einen eigenen Lauf mit dem Image des vorigen Stands.
-   Das Image dafür baut der Build; es enthält die Differenz als neues Skript, soweit die Schemadatei abweicht.
-   Zugelassen wird die Rücknahme im Build dieses Release, nicht im Job: Mit `SCHEMA_ALLOW_ROLLBACK` `true` erzeugt
-   Stufe 2 die Differenz und trägt `rollbackTo` in das Manifest ein; ohne den Schalter endet Stufe 2 mit
-   `SCHEMA_INCOMPATIBLE`, und ein Image ohne `rollbackTo` weist der Lauf mit demselben Code ab. Enthält die Differenz
-   destruktive Operationen, braucht der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE`; ohne ihn endet Stufe 2 mit
-   `SCHEMA_GENERATION_BLOCKED`.
-- Der Generator der Referenzanwendung meldet ein Skript als nicht umkehrbar (`irreversible`), wenn es die Höchstlänge
-   einer Textspalte vergrößert oder entfernt (`@Size(max)` größer oder weggefallen): Grund `TEXT_LENGTH_WIDENED` mit
-   der Höchstlänge vorher und nachher (`maxLengthBefore`, `maxLengthAfter`; die zweite fehlt bei entfernter Länge),
-   oder `precision` bzw. `scale` eines `decimal` erweitert (`@Decimal`): Grund `DECIMAL_WIDENED` mit
-   `precisionBefore`, `scaleBefore`, `precisionAfter` und `scaleAfter`. Die Rücknahme verengte die Länge bzw.
-   `precision` oder `scale` wieder, und die erzeugt er nicht ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md)
-   Nr. 2 c) und d)). Mit der Referenzanwendung trifft das auch die Pseudonymisierung eines Attributs mit `@Size(max)`,
-   denn die Spalte eines pseudonymisierten Attributs hat keine Höchstlänge. `planFullyRollbackable` und ein
-   Rücknahme-Skript des Generators im Manifest ändern daran nichts; `planFullyRollbackable` heißt nur, dass die
-   Anweisungen des Skripts transaktional laufen.
-- Für Helm: Der Job dieses Beispiels ist nur als Hook `pre-install` und `pre-upgrade` annotiert; `helm rollback`
-   startet ihn nicht. Den Lauf `rollback` startet der Betreiber als eigenen Job mit dem Image des Rücknahme-Release
-   und dem Argument `rollback`. Mit `--wait` markiert `helm rollback` das Release nach der Beschreibung der Option
-   erst als erfolgreich, wenn die Pods bereit sind, und wartet höchstens bis `--timeout`. Wird die Anwendung zuerst
-   zurückgenommen, werden die Pods vor der Rücknahme des Schemas nicht bereit; `helm rollback` läuft dann ohne
-   `--wait`, und der Betreiber beobachtet die Pods nach dem Lauf `rollback`, bis sie bereit sind.
-
-   Beide Abläufe (Schema zuerst, Anwendung zuerst) sind Vorschläge; wer einen übernimmt, erprobt ihn in der eigenen
-   Umgebung.
+   - Der Port des Runners kennt kein `undo`, und Flyway (Open Source Edition), der Runner der Referenzbestückung,
+     kennt keines. Die Rücknahme ist deshalb eine Vorwärtskorrektur über einen eigenen Lauf mit dem Image des vorigen
+     Stands; der Build baut es und legt die Differenz als neues Skript bei, soweit die Schemadatei abweicht.
+     Zugelassen wird die Rücknahme im Build dieses Release, nicht im Job: Mit `SCHEMA_ALLOW_ROLLBACK = true` erzeugt
+     Stufe 2 die Differenz und trägt `rollbackTo` in das Manifest ein. Enthält die Differenz destruktive Operationen,
+     setzt der Build zusätzlich `SCHEMA_ALLOW_DESTRUCTIVE = true`.
+   - Der Generator der Referenzanwendung kennzeichnet ein Skript als nicht umkehrbar (`irreversible`), wenn es die
+     Höchstlänge einer Textspalte vergrößert oder entfernt (`@Size(max)`): Grund `TEXT_LENGTH_WIDENED` mit
+     `maxLengthBefore` und `maxLengthAfter` (die zweite fehlt bei entfernter Länge), oder wenn es `precision` bzw.
+     `scale` eines `decimal` erweitert (`@Decimal`): Grund `DECIMAL_WIDENED` mit `precisionBefore`, `scaleBefore`,
+     `precisionAfter` und `scaleAfter` ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2 c) und d)). Das
+     trifft auch die Pseudonymisierung eines Attributs mit `@Size(max)`, denn die Spalte eines pseudonymisierten
+     Attributs hat keine Höchstlänge.
+   - Für Helm: Der Job dieses Beispiels ist nur als Hook `pre-install` und `pre-upgrade` annotiert; `helm rollback`
+     startet ihn nicht. Den Lauf `rollback` startet der Betreiber als eigenen Job mit dem Image des Rücknahme-Release
+     und dem Argument `rollback`. Wird die Anwendung zuerst zurückgenommen, werden ihre Pods erst bereit, wenn das
+     Schema zurückgesetzt ist; `helm rollback` läuft dann ohne `--wait`, und der Betreiber beobachtet die Pods nach
+     dem Lauf `rollback`, bis sie bereit sind. Beide Abläufe (Schema zuerst, Anwendung zuerst) sind Vorschläge; wer
+     einen übernimmt, erprobt ihn in der eigenen Umgebung.
 
 6. **Rollen und Secrets getrennt.** Die Schema-App hat einen eigenen ServiceAccount und ein eigenes Secret mit den
-   Zugangsdaten der DDL-Rolle; ServiceAccount und Secret der Anwendung tragen keine DDL-Rechte. Wer `kubectl` oder Helm
-   benutzen darf, um den Job zu starten, trägt damit faktisch die Berechtigung zur Veröffentlichung; der startende
-   Principal der Schema-App muss die Berechtigung `schema.publish` besitzen.
+   Zugangsdaten der DDL-Rolle; ServiceAccount und Secret der Anwendung tragen keine DDL-Rechte. Wer `kubectl` oder
+   Helm benutzen darf, um den Job zu starten, trägt damit faktisch die Berechtigung zur Veröffentlichung; der
+   startende Principal der Schema-App besitzt die Berechtigung `schema.publish`.
 
-7. **Freigabe durch einen zweiten Principal.** Wann sie nötig ist und wie lange sie gilt, steht in der Anleitung
-   (Abschnitt 4); welche Arten ein Lauf braucht, nennt `plan` unter `requiredApprovals`. Mit Helm läuft `approve` vor
-   `helm upgrade`, etwa als eigener Job mit dem Image des Release, den Argumenten `approve --kind <Art> --phase
-   <Phase>` (je verlangte Art ein Aufruf), dem Zugang der DDL-Rolle und dem Access Token des zweiten Principals.
-   `--phase` ist die Phase des Jobs, den die Freigabe decken soll (`schemaApp.phase`); ohne den Parameter gilt
-   `expand` wie bei `migrate`. Eine destruktive Operation liegt meist in `contract` (Stolperstein 4): Ein `approve`
-   ohne `--phase contract` legt für sie keine Freigabe an. Fehlt die Freigabe, endet der Hook mit
+7. **Freigabe durch einen zweiten Principal.** Wann sie nötig ist und wie lange sie gilt, steht in der
+   [Anleitung](../user/typen-ohne-neustart-veroeffentlichen.md) (Abschnitt 4); welche Arten ein Lauf braucht, nennt
+   `plan` unter `requiredApprovals`. Mit Helm läuft `approve` vor `helm upgrade`, etwa als eigener Job mit dem Image
+   des Release, den Argumenten `approve --kind <Art> --phase <Phase>` (je verlangte Art ein Aufruf), dem Zugang der
+   DDL-Rolle und dem Access Token des zweiten Principals. `--phase` ist die Phase des Jobs, den die Freigabe decken
+   soll (`schemaApp.phase`); ohne den Parameter gilt `expand` wie bei `migrate`. Eine destruktive Operation liegt
+   meist in `contract` (Punkt 4); dafür läuft `approve` mit `--phase contract`. Fehlt die Freigabe, endet der Hook mit
    `SCHEMA_MIGRATION_BLOCKED` bzw. `SCHEMA_CHANGE_NOT_APPROVED`, und die Anwendung wird nicht ausgetauscht.
 
 8. **Beobachtung.** Den Verlauf zeigen die Logs des Jobs (`kubectl logs job/<release>-schema-app`); das Ergebnis ist
    der Bericht `SchemaMigrationReport`, den der Betreiber als Nachweis archiviert (Anleitung, Abschnitt 3). Den Stand
-   des Nachladens zeigt die Introspection des Frameworks (`SchemaReloadStatus`, Anleitung, Abschnitt 8). Ein Job, den
-   die Löschrichtlinie `hook-succeeded` entfernt, hinterlässt keine Logs; wer sie braucht, sichert sie vorher oder
-   wählt eine Richtlinie ohne `hook-succeeded`.
+   des Nachladens zeigt die Introspection des Frameworks (`SchemaReloadStatus`, Anleitung, Abschnitt 8). Die
+   Löschrichtlinie `hook-succeeded` entfernt den Job samt Logs; wer sie braucht, sichert sie vorher oder wählt eine
+   andere Richtlinie.
 
 9. **Werkzeuge und Lieferkette.** Das Image der Schema-App enthält den Runner und den Treiber des Persistenzprodukts
-    als gepinnte Artefakte und die Skripte des Release, aber keinen Skriptgenerator; der Generator erzeugt die
-    Skripte nur im Build, hinter dem Vertrag des Frameworks. In der Referenzbestückung sind der Generator d-migrate,
-    der Runner Flyway Open Source Edition und der Treiber der PostgreSQL-JDBC-Treiber, und der Dialekt der Persistenz
-    ist PostgreSQL, mit Version, Hash bzw. Digest und Lizenz in [Werkzeuge der
-    Referenzanwendung](schema-werkzeuge.md). Das Image selbst wird wie jedes andere per Digest festgelegt. Die
-    Vertrauensgrenze des Erstbezugs und die Hinweise zur Lizenz stehen im Dokument zu den Werkzeugen der
-    Referenzanwendung.
+   als gepinnte Artefakte und die Skripte des Release. Der Generator erzeugt die Skripte nur im Build. In der
+   Referenzbestückung sind der Generator d-migrate, der Runner Flyway Open Source Edition und der Treiber der
+   PostgreSQL-JDBC-Treiber, und der Dialekt der Persistenz ist PostgreSQL; Version, Hash bzw. Digest, Lizenz und die
+   Vertrauensgrenze des Erstbezugs stehen in [Werkzeuge der Referenzanwendung](schema-werkzeuge.md). Das Image selbst
+   wird wie jedes andere per Digest festgelegt.
 
-    Die Strukturprüfung der Schema-App liest die Struktur über den Port `SchemaStructureReader` und vergleicht
-    Tabellen, Spalten mit Nullbarkeit, Primärschlüssel, Indizes und CHECKs mit der Datei des Stands; mit der
-    Referenzanwendung liest ihn der Leser für PostgreSQL ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 7
-    f)).
-
-    Wer die Struktur genauer prüfen will, als es die Strukturprüfung der Schema-App tut (etwa die Typen der Spalten),
-    kann als eigenen Betreiberschritt `make schema-verify` laufen lassen; das Target gehört zur Referenzanwendung,
-    dieses Repository führt es nicht. Der Schritt ist optional und läuft nur, wenn der Generator der Bestückung die
-    Fähigkeit `compare` anbietet; dann vergleicht der Generator in einem eigenen Container die Datei des aktiven
-    Stands mit der Datenbank. Ohne `compare` entfällt der Schritt. Er gehört nicht zum Job und ist keine Prüfung des
-    Frameworks: Die Prüfung des Frameworks ist die Strukturprüfung der Schema-App, und sie hängt
-    nicht am Ergebnis von `make schema-verify`. Gleich ist `PASS`, Abweichungen sind `FAIL` mit
-    `SCHEMA_VERSION_MISMATCH`. Die Datei des aktiven Stands ist `states/S<n>__<d>.yaml` des Release,
-    das aktiv ist, byte-gleich mit dessen `schema.yaml`. Sie liegt nicht im Image der Schema-App; der Betreiber nimmt
-    sie als Release-Artefakt mit SHA-256 aus den Artefakten dieses Release.
-
-    Der Generator der Referenzanwendung bietet `compare` an: `make schema-verify` ruft dort `schema compare` von
-    d-migrate auf ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2 g)). `schema compare` wertet den CHECK
-    einer `ENUM`-Spalte als gleich, wenn Datei und Datenbank denselben Wertevorrat aufzählen, auch wenn die Datei
-    `<spalte> IN ('<wert>', …)` führt und PostgreSQL `(<spalte> = ANY (ARRAY['<wert>'::text, …]))` zurückgibt
-    ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2 g) (b)). Bei passender Struktur endet der Schritt
-    deshalb mit `PASS` (Exit 0), auch für einen Stand mit `ENUM`-Spalte, also schon mit dem Typ `account` der
-    IAM-Module (Attribut `state`). Jede Zeile mit einer Abweichung ist eine echte Abweichung, auch ein CHECK mit
-    anderem Wertevorrat, ein fehlender und ein zusätzlicher CHECK; der Schritt endet dann mit `FAIL` (Exit 1,
-    `SCHEMA_VERSION_MISMATCH`). Die CHECKs prüft auch die Strukturprüfung der Schema-App, als Wertemenge und Nr. 4
-    (d)).
+        Als optionalen Betreiberschritt, der die Struktur genauer prüft als die Schema-App (etwa die Typen der
+    Spalten), bietet die Referenzanwendung `make schema-verify` an; das Target gehört zur Referenzanwendung, dieses
+    Repository führt es nicht. Es läuft nicht im Job und hängt nicht an der Strukturprüfung der Schema-App. Bei
+    passender Struktur endet es mit `PASS` (Exit 0), bei einer Abweichung mit `FAIL` (Exit 1,
+    `SCHEMA_VERSION_MISMATCH`); es läuft mit einer eigenen, nur lesenden Rolle. Die Datei des aktiven Stands ist
+    `states/S<n>__<d>.yaml` des Release; der Betreiber nimmt sie als Release-Artefakt mit SHA-256 aus den Artefakten
+    dieses Release. Ablauf, Rolle und Rechte stehen in [Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2
+    g).
 
     ```text
     # Beispiel (Auszug): Ausgabe von make schema-verify der Referenzanwendung bei passender Struktur
@@ -332,22 +287,10 @@ spec:
     No differences found.
     ```
 
-    Der Schritt läuft mit einer eigenen Rolle, die nur liest: kein Recht, das eine Zeile einer Tabelle lesbar macht,
-    kein Schreibrecht auf eine Tabelle, kein `CREATE` auf einem Schema und keine Mitgliedschaft in einer anderen
-    Rolle; welche Rechte der Generator darüber hinaus braucht, nennt die Bestückung. Für die Referenzanwendung hat die
-    Rolle `CONNECT` auf die Datenbank, `USAGE` auf das Schema und an den Tabellen der Schemadatei nur `REFERENCES`,
-    ohne `SELECT` und ohne weiteres Recht ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2 g) (a)). Die
-    Rolle liest damit Struktur und Katalog der Tabellen und keine Zeile einer Tabelle und sieht auch jeden CHECK
-    ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2 g) (b)). Die Rechte, die jede Rolle über `PUBLIC`
-    erbt, bleiben bestehen; sie geben kein Recht an einer Tabelle der Schemadatei. Eine Rolle mit mehr Rechten an
-    diesen Tabellen gibt dem Image des Generators Zugriff auf die Daten der Installation, in der Referenzanwendung
-    einem unsignierten Image ([Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 4 (a); THR-031 in der
-    Spezifikation).
-
 10. **TLS zur Datenhaltung.** Die Verbindung der Schema-App zur Datenhaltung folgt dem TLS-Profil mit Rückrufprüfung
-    in der Voreinstellung. Stellt der Aussteller des Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa
-    eine interne CA ohne Verteilpunkt), läuft die Schema-App nicht, der Job schlägt fehl, und das Framework in der
-    Anwendung startet ebenso nicht. Fehlerbild und Abhilfe stehen in [Betrieb der
-    Transportabsicherung](../user/betrieb-transportabsicherung.md), Abschnitt 2.1. Bei der Erstinstallation mit einer
-    solchen Abweichung kann nur der Lauf `migrate` des Anfangsstands laufen; `plan`, `rollback` und `approve` enden
-    auf der leeren Datenbank mit Exit 2 (ebenda, Abschnitt 4, „Erstinstallation mit Abweichung“).
+   in der Voreinstellung. Stellt der Aussteller des Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa
+   eine interne CA ohne Verteilpunkt), läuft die Schema-App nicht, der Job schlägt fehl, und das Framework in der
+   Anwendung startet ebenso nicht. Fehlerbild und Abhilfe stehen in [Betrieb der
+   Transportabsicherung](../user/betrieb-transportabsicherung.md), Abschnitt 2.1. Bei der Erstinstallation mit einer
+   solchen Abweichung kann nur der Lauf `migrate` des Anfangsstands laufen; `plan`, `rollback` und `approve` enden auf
+   der leeren Datenbank mit Exit 2 (ebenda, Abschnitt 4).

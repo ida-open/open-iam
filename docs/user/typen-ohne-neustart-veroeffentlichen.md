@@ -138,6 +138,20 @@ nur mit einer Migrationsstrategie `@MigratesFrom` zulässig und läuft in zwei L
    `SCHEMA_MIGRATION_BLOCKED` ab. Destruktive Operationen laufen nur, wenn der Build die Skripte mit
    `SCHEMA_ALLOW_DESTRUCTIVE = true` erzeugt hat, und mit der Freigabe aus Abschnitt 4.
 
+**Welche Änderungen kompatibel sind:**
+
+- Kompatibel sind die Erweiterung von `@Decimal` (`scale` wird nicht kleiner, und die Stellen vor dem Komma,
+  `precision − scale`, werden nicht weniger), eine größere Höchstlänge (`@Size(max)`) und ihr Wegfall, eine kleinere
+  oder entfallene Mindestlänge (`@Size(min)`) und eine weitere Kardinalität.
+- Inkompatibel sind jede andere Änderung von `@Decimal`, eine kleinere oder neue Höchstlänge, eine größere oder neue
+  Mindestlänge und eine engere Kardinalität. Eine inkompatible Änderung von `@Decimal` deckt keine Migrationsstrategie
+  ab; die Schema-App weist sie in Stufe 4 mit `SCHEMA_INCOMPATIBLE` ab.
+
+**Ob der Build ein Skript erzeugt:** Das hängt an Ihrem Skriptgenerator. Erzeugt er für eine Änderung kein Skript,
+auch nicht für eine kompatible, meldet er `BLOCKED`, und Stufe 2 endet mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`. Der
+Befund übernimmt Grund und Diagnosen des Generators und nennt je betroffener Spalte Tabelle, Spalte, Typ und Attribut;
+es entsteht kein Skript, und das Manifest bleibt unverändert.
+
 Braucht keine Änderung eine Strategie, sind beide Phasen gleich, und ein Lauf genügt. Beim gestaffelten Austausch der
 Instanzen (Rolling Update) gilt dieselbe Reihenfolge: Instanzen des alten und des neuen Release laufen gleichzeitig,
 sobald der Stand veröffentlicht ist, und jede arbeitet mit dem Stand, den sie aktiv hat. Ein Release, das eine nicht
@@ -230,6 +244,7 @@ stehen in der [Betriebsanleitung der Transportabsicherung](betrieb-transportabsi
 | `SCHEMA_CHANGE_NOT_APPROVED` | Ein Wechsel der Pseudonymisierung ist nicht freigegeben | Freigabe nach Abschnitt 4 anlegen |
 | `SCHEMA_VERSION_MISMATCH` | Der Stand der Typen im Code passt nicht zum veröffentlichten Stand | Schema-App mit den Typen dieses Release ausführen, dann starten |
 | `SCHEMA_RELOAD_FAILED` | Eine laufende Instanz konnte einen neuen Stand nicht übernehmen; der bisherige Stand bleibt aktiv | `reasonCode` lesen (unten), Ursache beheben; die Wiederholung folgt im nächsten Intervall |
+| `SCHEMA_GENERATION_BLOCKED` | Der Generator erzeugt im Build (Stufe 2) für eine Änderung kein Skript | Befund lesen und die Änderung so schneiden, dass der Generator sie abbildet |
 | `SCHEMA_CONFIGURATION_INVALID` | Ein Konfigurationswert liegt außerhalb des zulässigen Bereichs | Wert korrigieren |
 
 **`reasonCode` bei `SCHEMA_RELOAD_FAILED`:** `SCHEMA_INCOMPATIBLE` (der Stand ist nicht lesbar oder nicht gedeckt),

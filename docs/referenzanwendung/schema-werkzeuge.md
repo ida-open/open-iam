@@ -37,10 +37,9 @@ Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess der Schema-App
 
 ## 2. Generator
 
-d-migrate 1.13.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`, hinter
-dem Vertrag des Skriptgenerators mit einem Adapter der Bestückung, der die Operationen des Vertrags auf
-Aufrufe von d-migrate und dessen Exit-Codes und Berichte auf das Ergebnis des Vertrags abbildet; weicht der
-aufgelöste Digest ab, bricht der Lauf mit Exit 2 ab. Die Treiberabhängigkeit des Images der
+d-migrate 1.13.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`, hinter dem Vertrag des
+Skriptgenerators mit einem Adapter der Bestückung, der die Operationen des Vertrags auf Aufrufe von d-migrate und
+dessen Exit-Codes und Berichte auf das Ergebnis des Vertrags abbildet. Die Treiberabhängigkeit des Images der
 Schema-App ist der PostgreSQL-JDBC-Treiber (`REF_SCHEMA_RUNNER_ARTIFACTS`), die Basis das Image in
 `REF_SCHEMA_APP_BASE_IMAGE`. Die Aussagen dieser Nummer über das Verhalten von d-migrate gelten für Version 1.13.0;
 was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
@@ -104,7 +103,7 @@ was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
   `<Tabelle>_<Spalte>_fkey` (höchstens 59 Byte). Für PostgreSQL setzt d-migrate jeden Bezeichner in Anführungszeichen
   und rendert ihn unqualifiziert; die Support-Objekte von d-migrate tragen den Präfix `dmg_` (`dmg_sequences`,
   `dmg_nextval`, `dmg_setval`; `E124`), PostgreSQL legt sie nicht an, und kein Name der Schemadatei trägt ihn. Einen
-  CHECK legt d-migrate ohne `NOT VALID` an und meldet im Bericht `planRequiresExclusiveAccess`, Nr. 7 b)).
+  CHECK legt d-migrate ohne `NOT VALID` an und meldet im Bericht `planRequiresExclusiveAccess` (Nr. 7 b)).
 - e) Werteliste (`GEN-04`): Führt das Soll die Spalte als Textspalte mit eigenem CHECK, löst der Plan bei geändertem
   Wertevorrat den alten unter seinem Namen und legt den neuen unter seinem Namen an (`DROP CONSTRAINT` + `ADD
   CONSTRAINT`), ebenso für einen CHECK, der hinzukommt oder entfällt; gleicher Wertevorrat in anderer Schreibweise ist
@@ -143,23 +142,20 @@ was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
 
 ## 3. Werte der Pins
 
-Die Werte stehen in der Harness-Konfiguration des Repositorys; ein Wechsel von Version, SHA-256 oder Digest ist eine
-reviewte Änderung dieser Konfiguration und braucht eigene E2E-Läufe. Für das Pinning gilt: Weicht ein Digest oder
-SHA-256 ab, bricht der Lauf bzw. der Bau mit Exit 2 ab.
+Die Werte stehen in der Harness-Konfiguration des Repositorys. Weicht ein Digest oder SHA-256 ab, bricht der Lauf bzw.
+der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 6.
 
 | Name | Wert | Bedeutung |
 |---|---|---|
 | `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.13.0@sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d` | Anm. 1 |
 | `REF_SCHEMA_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
 | `REF_PERSISTENCE_DIALECT` | `postgresql` | Wert von `PERSISTENCE_DIALECT` für die Referenzanwendung: Dialekt von `make schema-scripts`, des Strukturlesers und der Testdatenbank; die Festlegungen des Dialekts stehen in Nr. 7 |
-| `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung, JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste steht in der Harness-Konfiguration; weicht der aufgelöste Digest ab, bricht der Bau mit Exit 2 ab |
+| `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung, JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte (Stufe 2) im Build der
 Referenzbestückung; es liegt in keinem ausgelieferten Image. Bei eigener Persistenz und für `make schema-verify` des
 Betreibers wird dasselbe Image per Digest aufgerufen. Version 1.13.0, das Image der
-JVM, nicht die Variante `-native`; der Digest der Manifest-Liste steht in der Harness-Konfiguration; weicht der
-aufgelöste Digest ab, bricht der Lauf mit Exit 2 ab; eine Änderung von Version oder Digest ist eine reviewte Änderung
-der Harness-Konfiguration und braucht eigene E2E-Läufe
+JVM, nicht die Variante `-native`; der Digest der Manifest-Liste steht in der Harness-Konfiguration.
 
 Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywaydb`):
 `flyway-core-13.13.0.jar` mit SHA-256 `2b86eac1b6b5aeb7bc1f39aa487c5aea1d24b3b433875c3cea95b1d6bc4f9681`;
@@ -170,10 +166,9 @@ Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywayd
 `73914527305a40cce504b0d3d90b23caf565136912d607ae8ae7c5895512332c`
 
 Anm. 3: Laufzeitartefakte im Image der Schema-App der Referenzbestückung; ihre SHA-256 stehen in der
-Harness-Konfiguration des Repositorys und werden beim Bezug geprüft: Weicht ein SHA-256 ab, bricht der Bau mit Exit 2
-ab. Die übrigen transitiven Abhängigkeiten dieser Artefakte stehen mit Version und SHA-256 in der Verifikationsdatei
-des Builds und in der SBOM. Flyway verlangt Java 17 oder neuer, ab Flyway 14 Java 21. Eine
-Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen
+Harness-Konfiguration des Repositorys und werden beim Bezug geprüft. Die übrigen transitiven Abhängigkeiten dieser
+Artefakte stehen mit Version und SHA-256 in der Verifikationsdatei des Builds und in der SBOM. Flyway verlangt Java 17
+oder neuer, ab Flyway 14 Java 21.
 
 ## 4. Vertrauensgrenze der Bestückung
 
@@ -190,8 +185,7 @@ des Builds und in der SBOM. Flyway verlangt Java 17 oder neuer, ab Flyway 14 Jav
 ## 5. Lizenz
 
 Flyway Open Source Edition steht unter der Apache License 2.0, der PostgreSQL-JDBC-Treiber unter
-BSD-2-Clause; beide stehen in `LICENSE_POLICY`. Daneben gibt es die Redgate Edition (Community, Teams,
-Enterprise; Maven-Gruppe `com.redgate.flyway`), für deren Bezug die Redgate EULA gilt; sie wird nicht verwendet.
+BSD-2-Clause; beide stehen in `LICENSE_POLICY`. 
 d-migrate führt in jeder Form seines Releases (Container-Image, Fat-JAR, Native Binary) den Oracle-JDBC-Treiber
 `ojdbc11` 23.26.3.0.0 unter den Oracle Free Use Terms and Conditions. Das Image der Schema-App enthält d-migrate
 nicht und verbreitet den Treiber damit nicht weiter. d-migrate ist ein Werkzeug, das der Build nur aufruft: Nach dem
@@ -215,8 +209,8 @@ die vom Dialekt abhängen, gelten für die Referenz so:
   ohne `NOT VALID` prüft jede Zeile der Tabelle und hält die Sperre `ACCESS EXCLUSIVE`.
 - c) Rolle und Sperre: PostgreSQL verlangt für `ALTER TABLE` das Eigentum an der Tabelle; der Eigentümer hält alle
   Rechte an ihr und kann sie sich jederzeit wieder erteilen. Die Rolle der Schema-App ist deshalb Eigentümerin der
-  Tabellen `obj_*` und `rel_*` überlässt das dem Dialekt). Die Sperre eines Laufs der Schema-App hält die
-  Referenzbestückung als Advisory Lock.
+  Tabellen `obj_*` und `rel_*`; das Framework überlässt das dem Dialekt. Die Sperre eines Laufs der Schema-App hält
+  die Referenzbestückung als Advisory Lock.
 - d) TLS: Dem JDBC-Treiber `org.postgresql:postgresql` (`REF_SCHEMA_RUNNER_ARTIFACTS`) übergibt das Framework die
   Socket-Fabrik über `sslfactory` und setzt `sslmode=verify-full`; ohne `sslmode` gilt beim Treiber `prefer`, also
   kein erzwungenes TLS.
