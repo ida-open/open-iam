@@ -62,9 +62,7 @@ Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eig
 des Moduls folgt der Hauptrolle. In der Liste stehen `open-iam-identity` (Worker der Zeitsteuerung) und
 `blf-messaging-kafka` (Consumer)
 ([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Der Temporal-Adapter
-`blf-process-temporal` hat nur die Rolle Driven Adapter und steht deshalb nicht in der Liste. Aufbau und Schichtung
-der Anwendung, die das Framework einbindet, auch der Referenzanwendung, legt
-[ADR-0037](0037-aufbau-der-referenzanwendung.md) fest.
+`blf-process-temporal` hat nur die Rolle Driven Adapter und steht deshalb nicht in der Liste.
 
 | Option | Pro | Contra |
 |---|---|---|
