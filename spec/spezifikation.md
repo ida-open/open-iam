@@ -5673,7 +5673,7 @@ Quelle des Formats (SPEC-256).
 
 ### SPEC-256 — Persistenzschema: Ableitung der Schemadatei
 Der Adapter `blf-persistence-jdbc` leitet aus den Snapshots eine Schemadatei im neutralen Schemaformat Version `1.0` ab
-(`schema_format: "1.0"`; Quelle des Formats ist das Anwenderhandbuch von d-migrate, Anhang F, am Tag `v1.13.0`, im
+(`schema_format: "1.0"`; Quelle des Formats ist das Anwenderhandbuch von d-migrate, Anhang F, am Tag `v1.14.0`, im
 Folgenden AH) und erzeugt selbst kein DDL: Die DDL erzeugt der Skriptgenerator im Build aus dieser Datei (Stufe 2,
 SPEC-257 Nr. 2, SPEC-295). Die Ableitung (Stufe 1) läuft im Framework-Teil der Schema-App (SPEC-269), die den Adapter
 als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit dem Versionszeichen (SPEC-257 Nr. 5).

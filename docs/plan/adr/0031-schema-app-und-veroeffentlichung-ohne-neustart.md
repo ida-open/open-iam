@@ -264,7 +264,7 @@ die Out-of-Scope-Zeile „Zurücknahme einer Pseudonymisierung“ von
 - Negativ (Grenze der Referenzbestückung): Die Kompatibilität einer Typänderung ist fachlich (SPEC-255 Nr. 3): Die
   Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht weniger werden, ist
   kompatibel, jede andere Änderung von `@Decimal` inkompatibel (`SCHEMA_INCOMPATIBLE`). Der Generator der
-  Referenzbestückung erzeugt die Erweiterung (d-migrate 1.13.0, P5 in ADR-0028), aber nicht ihre Rücknahme: Das Skript
+  Referenzbestückung erzeugt die Erweiterung (d-migrate 1.14.0, P5 in ADR-0028), aber nicht ihre Rücknahme: Das Skript
   trägt `irreversible` mit dem Grund `DECIMAL_WIDENED`, und die Rücknahme endet in Stufe 2 mit `FAIL` und
   `SCHEMA_GENERATION_BLOCKED`. Die Verengung klassifiziert erst die Schema-App
   ([`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 3 (g)); Stufe

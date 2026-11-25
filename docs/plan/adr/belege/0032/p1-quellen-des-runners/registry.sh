@@ -1,5 +1,5 @@
 #!/bin/sh
-# Digest der Tags eclipse-temurin:21-jre und d-migrate:1.13.0 bei ihren Registries; Netz erforderlich.
+# Digest der Tags eclipse-temurin:21-jre und d-migrate:1.14.0 bei ihren Registries; Netz erforderlich.
 set -u
 cd "$(dirname "$0")"
 docker run --rm -v "$PWD:/w:ro" -w /w \

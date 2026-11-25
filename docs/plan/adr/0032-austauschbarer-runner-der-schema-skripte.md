@@ -198,9 +198,9 @@ bzw. Digest sichert gegen einen Austausch nach dem Pinnen, nicht gegen einen kom
   Referenzbestückung den Port erfüllt.
 - Negativ: Bei eigener Persistenz führt der Betreiber die Skripte mit einem Migrationswerkzeug seiner Wahl aus
   ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 8). Ein
-  Werkzeug, das ein eigenes Format verlangt, nimmt das Up-Skript Datei gegen Datei als Grundlage: Für Liquibase erzeugt
-  d-migrate nur den vollständigen Anfangsstand (`export liquibase`, Anwenderhandbuch von d-migrate 3.11, Z. 1256 bis
-  1260 und 1272 am Tag `v1.13.0`), keinen Diff, und ein Folgestand bleibt SQL.
+  Werkzeug, das ein eigenes Format verlangt, nimmt das Up-Skript Datei gegen Datei als Grundlage: Für Liquibase
+  erzeugt d-migrate nur den vollständigen Anfangsstand (`export liquibase`, Anwenderhandbuch von d-migrate 3.11 am Tag
+  `v1.14.0`), keinen Diff, und ein Folgestand bleibt SQL.
 - Folgepflicht: Die Fälle des Runners sind Teil der Port-Contract-Fixtures (SPEC-281 Nr. 3); wer einen Runner
   austauscht, ändert die Bestückung (Dokumentation der Referenzanwendung) und besteht dieselben Fälle.
 

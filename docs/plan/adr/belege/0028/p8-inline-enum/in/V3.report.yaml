@@ -1,0 +1,44 @@
+status: blocked
+exitCode: 8
+source: e1.yaml
+target: e2.yaml
+dialect: POSTGRESQL
+planOnly: false
+bodyDisplay: SCRUBBED_ONLY
+bodyEmbedding:
+  status: DISABLED
+  version: body-embed.v1
+  source: NONE
+summary:
+  operationsTotal: 1
+  operationsRendered: 0
+  operationsSkipped: 1
+  statementsTotal: 0
+  destructiveCount: 0
+  manualActionCount: 0
+  nonReversibleCount: 0
+  primaryBlockedReason: MANUAL_ACTION_REQUIRED
+  downStatementsTotal: null
+  downBlocked: false
+  planHasImplicitCommitDdl: false
+  planFullyRollbackable: true
+  planRequiresExclusiveAccess: false
+  catalogProbeMode: SCHEMA_ONLY
+  spatialProfile: POSTGIS
+  requiredExtensions: []
+  verifiedExtensions: []
+  missingExtensions: []
+  extensionInstallStatements: []
+blockers:
+  - reason: MANUAL_ACTION_REQUIRED
+    operationIds: ["AlterColumnType:COLUMN:0268d5b75c71:bc9f20fb4d25"]
+    diagnosticCodes: []
+diagnostics:
+  - code: POSTGRES_ENUM_CHECK_NAME_UNKNOWN
+    severity: BLOCKER
+    message: "Operation AlterColumnType:COLUMN:0268d5b75c71:bc9f20fb4d25 changes the value list of 'obj_account.a_state', but the current side is a file: it carries the values inline, without the name of the CHECK the database holds. The up direction cannot drop the old CHECK, and adding the new one alone would leave the old one in place (it keeps rejecting the new values). Run schema migrate against the database (--target db:...), where the name of the existing CHECK is read from the catalog, or name the CHECK in the schema (values_constraint) so that it is known here."
+    operationId: AlterColumnType:COLUMN:0268d5b75c71:bc9f20fb4d25
+materializedViews: []
+overlays: []
+sqliteCastPreflights: []
+mysqlSequenceCanonicity: []

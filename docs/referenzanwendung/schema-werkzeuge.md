@@ -36,11 +36,11 @@ Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess der Schema-App
 
 ## 2. Generator
 
-d-migrate 1.13.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`, hinter dem Vertrag des
+d-migrate 1.14.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`, hinter dem Vertrag des
 Skriptgenerators mit einem Adapter der Bestückung, der die Operationen des Vertrags auf Aufrufe von d-migrate und
 dessen Exit-Codes und Berichte auf das Ergebnis des Vertrags abbildet. Die Treiberabhängigkeit des Images der
 Schema-App ist der PostgreSQL-JDBC-Treiber (`REF_SCHEMA_RUNNER_ARTIFACTS`), die Basis das Image in
-`REF_SCHEMA_APP_BASE_IMAGE`. Die Aussagen dieser Nummer über das Verhalten von d-migrate gelten für Version 1.13.0;
+`REF_SCHEMA_APP_BASE_IMAGE`. Die Aussagen dieser Nummer über das Verhalten von d-migrate gelten für Version 1.14.0;
 was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
 
 - a) Abbildung auf den Vertrag: `info` liefert den Namen `d-migrate` und die Version des Pins; die
@@ -85,7 +85,7 @@ was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
   `precisionAfter` und `scaleAfter`. Die Rücknahme verengte Länge, `precision` oder `scale` und ist nach d)
   blockiert (`GEN-08`); d-migrate meldet für das Vorwärtsskript trotzdem `planFullyRollbackable` `true` und erzeugt
   ein Rücknahme-Skript.
-- d) Grenzen: Ohne Overlay erzeugt d-migrate 1.13.0 die Typänderung einer Spalte nur für `text` ohne Verengung
+- d) Grenzen: Ohne Overlay erzeugt d-migrate 1.14.0 die Typänderung einer Spalte nur für `text` ohne Verengung
   (größere oder entfallene `max_length`), für die Erweiterung ganzzahliger Typen und für die Erweiterung eines
   `decimal` (`scale` nicht kleiner und `precision − scale` nicht kleiner, wie es die Kompatibilitätsregel des
   Frameworks verlangt; als `ALTER COLUMN … TYPE DECIMAL(p',s')` ohne `USING`); jede Verengung, jede andere Änderung
@@ -107,15 +107,19 @@ was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
   Wertevorrat den alten unter seinem Namen und legt den neuen unter seinem Namen an (`DROP CONSTRAINT` + `ADD
   CONSTRAINT`), ebenso für einen CHECK, der hinzukommt oder entfällt; gleicher Wertevorrat in anderer Schreibweise ist
   keine Änderung. Den Rollback einer solchen Werteliste blockiert d-migrate auch Datei gegen Datei nicht. Die
-  Schemadatei verwendet `type: enum` nicht: Daraus erzeugt d-migrate einen unbenannten CHECK, dessen Namen PostgreSQL
-  vergibt, und eine Datei kennt den Katalognamen des alten CHECK nicht; eine geänderte Werteliste endet deshalb Datei
-  gegen Datei mit Exit 8 und `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`, also mit `BLOCKED`; nur gegen die Datenbank löst
-  d-migrate den alten CHECK unter seinem Katalognamen. Beim benannten CHECK `ck_<spalte>` steht der Name in der Datei.
-  Einen ungequoteten Wert eines Textfelds, den YAML 1.1 als Wahrheitswert, Zahl oder leer liest (`OFF`, `010`, `~`),
-  weist d-migrate beim Lesen mit Exit 7 ab; die Schemadatei führt keinen solchen Wert: Keiner ihrer Namen und festen
-  Werte wird so gelesen, `schema_format` und `version` stehen in Anführungszeichen, und die Werte eines `ENUM` stehen
-  als Teil der Zeichenkette des CHECK. Einen benannten Typ (`custom_types` mit `ref_type`) verwendet sie nicht, weil
-  d-migrate jede Änderung seiner Werte mit Exit 8 blockiert.
+  Schemadatei verwendet `type: enum` ohne `values_constraint` nicht: Daraus erzeugt d-migrate einen unbenannten CHECK,
+  dessen Namen PostgreSQL vergibt, und eine Datei kennt den Katalognamen des alten CHECK nicht; eine geänderte
+  Werteliste endet deshalb Datei gegen Datei mit Exit 8 und `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`, also mit `BLOCKED`;
+  nur gegen die Datenbank löst d-migrate den alten CHECK unter seinem Katalognamen. Beim benannten CHECK `ck_<spalte>`
+  steht der Name in der Datei. Mit `values_constraint: ck_<spalte>` an einer Inline-`enum` löst d-migrate den alten
+  CHECK auch Datei gegen Datei unter dem Namen; die Schemadatei nutzt das nicht, weil `schema compare` die Spalte dann
+  als `enum(…) -> text` mit hinzugekommenem CHECK meldet, auch bei passender Datenbank (P10 in
+  [ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md)). Einen ungequoteten Wert eines Textfelds, den
+  YAML 1.1 als Wahrheitswert, Zahl oder leer liest (`OFF`, `010`, `~`), weist d-migrate beim Lesen mit Exit 7 ab; die
+  Schemadatei führt keinen solchen Wert: Keiner ihrer Namen und festen Werte wird so gelesen, `schema_format` und
+  `version` stehen in Anführungszeichen, und die Werte eines `ENUM` stehen als Teil der Zeichenkette des CHECK. Einen
+  benannten Typ (`custom_types` mit `ref_type`) verwendet sie nicht, weil d-migrate jede Änderung seiner Werte mit
+  Exit 8 blockiert.
 - f) Transaktion (`GEN-07`): d-migrate erzeugt für PostgreSQL ohne `--pg-concurrent-indexes` nur Anweisungen, die in
   einer Transaktion laufen, und der Adapter setzt die Option nie; die Skripte enthalten weder `BEGIN` noch `COMMIT`.
 - g) `compare`: `make schema-verify` ruft das Image per Digest in einem eigenen Container gegen die
@@ -129,7 +133,7 @@ was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
     `PUBLIC` erbt, bleiben bestehen und geben kein Recht an einer Tabelle der Schemadatei.
   - (b) CHECKs: Den CHECK liest d-migrate aus `pg_constraint` über `conrelid` mit `contype = 'c'`, den Ausdruck mit
     `pg_get_expr(conbin, conrelid)`; die Rolle nach (a) sieht damit jeden CHECK der Tabellen der Schemadatei. `schema
-    compare` von d-migrate 1.13.0 wertet zwei CHECKs gleichen Namens als gleich, wenn beide für dieselbe Textspalte
+    compare` von d-migrate 1.14.0 wertet zwei CHECKs gleichen Namens als gleich, wenn beide für dieselbe Textspalte
     denselben Wertevorrat aufzählen: als `IN`-Liste, als `= ANY (ARRAY[…])`, in der einelementigen `=`-Form oder als
     OR-Kette, in jeder Reihenfolge, und wenn jeder Cast in beiden Ausdrücken auf `text` oder `character varying` ohne
     Länge geht. Den CHECK `ck_<spalte>` einer `ENUM`-Spalte gibt PostgreSQL als `(<spalte> = ANY
@@ -145,14 +149,14 @@ der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 6.
 
 | Name | Wert | Bedeutung |
 |---|---|---|
-| `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.13.0@sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d` | Anm. 1 |
+| `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.14.0@sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162` | Anm. 1 |
 | `REF_SCHEMA_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
 | `REF_PERSISTENCE_DIALECT` | `postgresql` | Wert von `PERSISTENCE_DIALECT` für die Referenzanwendung: Dialekt von `make schema-scripts` und der Testdatenbank; die Festlegungen des Dialekts stehen in Nr. 7 |
 | `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung, JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte (Stufe 2) im Build der
 Referenzbestückung; es liegt in keinem ausgelieferten Image. Bei eigener Persistenz und für `make schema-verify` des
-Betreibers wird dasselbe Image per Digest aufgerufen. Version 1.13.0, das Image der
+Betreibers wird dasselbe Image per Digest aufgerufen. Version 1.14.0, das Image der
 JVM, nicht die Variante `-native`; der Digest der Manifest-Liste steht in der Harness-Konfiguration.
 
 Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywaydb`):
@@ -170,7 +174,7 @@ oder neuer, ab Flyway 14 Java 21.
 
 ## 4. Vertrauensgrenze der Bestückung
 
-- (a) d-migrate: Das Release `v1.13.0` trägt keine Signatur und keine Attestierung, das Image keine cosign-Signatur;
+- (a) d-migrate: Das Release `v1.14.0` trägt keine Signatur und keine Attestierung, das Image keine cosign-Signatur;
   die `.sha256`-Dateien des Releases liegen unsigniert im selben Kanal wie die Artefakte. Die SLSA-Provenienz im
   Index des Images ist unsigniert, keine Signatur und kein Nachweis gegen ein beim Erstbezug kompromittiertes Image.
   Der Digest im Repository sichert gegen den Austausch des Images nach dem Pinnen, nicht gegen ein beim Erstbezug

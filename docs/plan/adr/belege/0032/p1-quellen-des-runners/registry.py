@@ -18,8 +18,8 @@ for registry, token_url, name, tag, pin in [
      "https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/eclipse-temurin:pull",
      "library/eclipse-temurin", "21-jre",
      "sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d"),
-    ("ghcr.io", "https://ghcr.io/token?scope=repository:pt9912/d-migrate:pull", "pt9912/d-migrate", "1.13.0",
-     "sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d"),
+    ("ghcr.io", "https://ghcr.io/token?scope=repository:pt9912/d-migrate:pull", "pt9912/d-migrate", "1.14.0",
+     "sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162"),
 ]:
     d, ct = digest(registry, token_url, name, tag)
     print(f"{registry}/{name}:{tag} -> {d} ({ct}); Pin der Referenzbestückung {pin}; "
