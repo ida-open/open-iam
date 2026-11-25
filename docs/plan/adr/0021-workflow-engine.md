@@ -9,6 +9,7 @@
 **Bezug:** [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
@@ -71,7 +72,9 @@ Nr. 4).
    [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz); der Zustand der Engine ersetzt sie nicht.
 4. **Optional, Sache der Anwendung.** Das Framework liefert den Adapter, aber keine Komposition: Eine Anwendung bindet
    ihn in ihre Komposition ein, wenn sie Prozessinstanzen von Temporal ausführen lassen will. Ohne den Adapter entfällt
-   Temporal ganz.
+   Temporal ganz. Eine andere Engine ist ein anderer Adapter hinter demselben Port, den ein Anwender nach
+   [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) selbst schreiben kann, mit
+   dem öffentlichen Port und den Vertragsfällen des Testkits ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)).
 
 ## Verglichene Alternativen
 

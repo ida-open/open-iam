@@ -99,7 +99,7 @@ Snapshots unverändert, und der Bestand wird nicht geändert (SPEC-269 Nr. 3,
 [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen), Negativen „Rücknahme gegen Bestand“ und „Rücknahme
 ohne prüfbaren Bestand“). Beim Start veröffentlicht und migriert das Framework nichts; es prüft, ob jede abgeleitete
 `version` der aktiven entspricht, und verweigert sonst den Start (`SCHEMA_VERSION_MISMATCH`, fail-closed, SPEC-255
-Nr. 7); die Prüfung des Versionszeichens durch `blf-persistence-jdbc` (SPEC-257 Nr. 5) gilt daneben. Die
+Nr. 7); die Prüfung des Versionszeichens durch `blf-persistence-postgresql` (SPEC-257 Nr. 5) gilt daneben. Die
 Migrationsstrategie läuft als Auftrag mit nachvollziehbarem Fortschritt (SPEC-255 Nr. 4). Das Persistenzschema folgt
 SPEC-256 und SPEC-257. Das Nachladen eines veröffentlichten Stands in der laufenden Anwendung folgt SPEC-270, die
 Veröffentlichung die Schema-App (SPEC-269).
@@ -216,19 +216,23 @@ Transaktionsgrenzen und Negativfällen. Ein Adapter-Runner führt identische Fix
 und gegen jede Implementierung einer weiteren Komposition der Referenzanwendung aus, soweit der Port im jeweiligen
 Betriebsmodell existiert. Ein ABI-Diff vergleicht öffentliche Maven-APIs mit dem letzten freigegebenen Release; Breaking
 Changes benötigen eine dokumentierte Versionierungsentscheidung. Technische Unterschiede bei Retry, Netzwerk und Queue
-sind zulässig, nicht jedoch fachliche Ergebnisabweichungen.
+sind zulässig, nicht jedoch fachliche Ergebnisabweichungen. Die Port-Contract-Fixtures aller Ports und die
+Contract-Szenarien der Driving Ports liegen im Testkit `blf-testing` vor, damit ein Anwender zu jedem Driving und
+Driven Port einen eigenen Adapter schreiben und seine Konformität über öffentliche APIs nachweisen kann (SPEC-299).
 
 
 ### LH-FA-34.a — Persistenzschema aus den Typen
 Die fünf Stufen je Release zählt SPEC-257 Nr. 2; diese Zählung gilt in der gesamten Spezifikation. Stufe 1: aus den
-Typmodulen die Schemadatei und die Snapshots ableiten (SPEC-256). Stufe 2: der Skriptgenerator erzeugt im Build aus der
-Schemadatei die Skripte (Vertrag: SPEC-295; SPEC-257 Nr. 2, SPEC-278). Stufe 3: das Image der Schema-App mit dem Runner
-und den Skripten bauen. Stufe 4: die Schema-App führt die Skripte über den Runner aus (SPEC-281) und schreibt danach das
-Versionszeichen (SPEC-257 Nr. 5, SPEC-269 Nr. 3). Stufe 5: das Framework startet in der Anwendung, veröffentlicht und
-migriert nichts und prüft, ob die registrierten Typen zum veröffentlichten Stand passen, mit `blf-persistence-jdbc` auch
-das Versionszeichen (SPEC-255 Nr. 7); bei Abweichung `SCHEMA_VERSION_MISMATCH` ohne Schreibzugriff und ohne DDL. Stufe 4
-führt die Schema-App aus (SPEC-269), nie das Framework in der Anwendung; das Framework prüft das Versionszeichen beim
-Start und beim Nachladen (SPEC-270 Nr. 2).
+Typmodulen die Schemadatei und die Snapshots ableiten (SPEC-256). Stufe 2: der Skriptgenerator erzeugt im Build aus
+der Schemadatei die Skripte (Vertrag: SPEC-295; SPEC-257 Nr. 2, SPEC-278). Stufe 3: das Image der Schema-App mit dem
+Runner und den Skripten bauen. Stufe 4: die Schema-App führt die Skripte über den Runner aus (SPEC-281) und schreibt
+danach das Versionszeichen (SPEC-257 Nr. 5, SPEC-269 Nr. 3). Stufe 5: das Framework startet in der Anwendung,
+veröffentlicht und migriert nichts und prüft, ob die registrierten Typen zum veröffentlichten Stand passen, mit
+`blf-persistence-postgresql` auch das Versionszeichen (SPEC-255 Nr. 7); bei Abweichung `SCHEMA_VERSION_MISMATCH` ohne
+Schreibzugriff und ohne DDL. Stufe 4 führt die Schema-App aus (SPEC-269), nie das Framework in der Anwendung; das
+Framework prüft das Versionszeichen beim Start und beim Nachladen (SPEC-270 Nr. 2). Der mitgelieferte Persistenzadapter
+`blf-persistence-postgresql` gilt für PostgreSQL; ein weiteres Datenbankprodukt bedient ein eigener Adapter, den ein
+Anwender schreibt (SPEC-299 Nr. 3).
 
 ### LH-FA-35.a — Schema ohne Neustart der Anwendung veröffentlichen
 Die Stufen zählt SPEC-257 Nr. 2. Die Stufen 1 bis 3 laufen im Build: Schemadatei und Snapshots ableiten, der
@@ -822,8 +826,8 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-247` | `REIDENTIFICATION_GRANT_TTL` | 1 h; konfigurierbar von 1 Minute bis 24 Stunden, ein Wert außerhalb wird mit `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen und die bisherige Konfiguration bleibt wirksam | Gültigkeit einer angeforderten bzw. freigegebenen Rückführung ab `requestedAt` bzw. `approvedAt` (SPEC-239 Nr. 3, SPEC-236 Nr. 6) |
 | `SPEC-248` | `PSEUDONYM_REKEY_BATCH_SIZE` | 500 | Höchstzahl der Objekte bzw. Tresoreinträge je Transaktion eines Laufs der Pseudonymisierung (SPEC-241 Nr. 3) |
 | `SPEC-259` | `SCHEMA_DIGEST` | SHA-256 (FIPS 180-4) über die kanonische Form; Versionskennung `sha256:` und 64 Hexziffern | Versionskennung eines Snapshots (SPEC-255 Nr. 2) und `persistenceSchemaDigest` (SPEC-256 Nr. 6); Abgleich: SPEC-251 Nr. 9 |
-| `SPEC-260` | `PERSISTENCE_DIALECT` | Parameter der Bestückung; das Framework setzt keinen Wert | Zieldialekt der Ableitung und Migration von `blf-persistence-jdbc` (SPEC-298 Nr. 2, SPEC-254 Nr. 3); `make schema-scripts` übergibt ihn dem Skriptgenerator als Dialekt (SPEC-295 Nr. 2); der Wert der Referenz steht in `REF_PERSISTENCE_DIALECT` (SPEC-296) |
-| `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der CHECK eines `ENUM` `ck_a_<attributeId>` hat höchstens 45 Byte (SPEC-256 Nr. 11), ein aus Tabelle und Spalte gebildeter Fremdschlüsselname (`rel_<relationId>` und `target_id`, mit dem Präfix `fk_` 57 Byte, mit dem Suffix `_fkey` 59 Byte) höchstens 59 Byte; beide bleiben unter der Bezeichnergrenze von 63 Byte, die das Framework für `PERSISTENCE_DIALECT` annimmt (SPEC-256 Nr. 4; die Grenze der Referenz: SPEC-282); die Grenze hält diese Festlegung, nicht der Skriptgenerator (`GEN-05`, SPEC-295 Nr. 4) |
+| `SPEC-260` | `PERSISTENCE_DIALECT` | `postgresql`; feste Eigenschaft des Persistenzadapters, kein Parameter | Dialekt des mitgelieferten Persistenzadapters `blf-persistence-postgresql`, Zieldialekt der Ableitung und Migration (SPEC-298 Nr. 2, SPEC-254 Nr. 3); `make schema-scripts` entnimmt ihn dem Adapter und übergibt ihn dem Skriptgenerator als Dialekt (SPEC-295 Nr. 2); ein weiterer Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt (SPEC-299 Nr. 3); die Referenzanwendung nutzt den Dialekt des Adapters (SPEC-296) |
+| `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der CHECK eines `ENUM` `ck_a_<attributeId>` hat höchstens 45 Byte (SPEC-256 Nr. 11), ein aus Tabelle und Spalte gebildeter Fremdschlüsselname (`rel_<relationId>` und `target_id`, mit dem Präfix `fk_` 57 Byte, mit dem Suffix `_fkey` 59 Byte) höchstens 59 Byte; beide bleiben unter der Bezeichnergrenze von 63 Byte, die der Dialekt `PERSISTENCE_DIALECT` des Adapters setzt (SPEC-256 Nr. 4); die Grenze hält diese Festlegung, nicht der Skriptgenerator (`GEN-05`, SPEC-295 Nr. 4) |
 | `SPEC-263` | `PSEUDONYM_COLUMN_MAX_LENGTH` | 128 | Länge der Spalte `form` der Formtabelle (SPEC-256 Nr. 10); die Spalte eines pseudonymisierten Attributs ist `text` ohne `max_length` (SPEC-254); die längste Form `D1.<keyId>.<43 Zeichen>` hat höchstens 111 Zeichen (SPEC-235 Nr. 3, SPEC-236 Nr. 3, SPEC-243) |
 | `SPEC-264` | `SCHEMA_ALLOW_DESTRUCTIVE` | `false` | Ob die Erzeugung der Skripte destruktive Operationen zulässt (Option `allowDestructive` des Skriptgenerators bei `make schema-scripts`, SPEC-295 Nr. 2, SPEC-257 Nr. 2) und damit ob ein Lauf der Schema-App sie ausführen darf; `true` verlangt beim Lauf zusätzlich die Freigabe eines zweiten Principals (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release und steht im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) |
 | `SPEC-289` | `SCHEMA_ALLOW_ROLLBACK` | `false` | Ob ein Release, dessen Typmodule für einen Typ eine frühere Snapshot-Version ergeben (SPEC-255 Nr. 7, SPEC-257 Nr. 2), als Rücknahme gilt (SPEC-257 Nr. 7, SPEC-271 Nr. 4): Nur mit `true` erzeugt `make schema-scripts` die Differenz zum früheren Stand, soweit die Schemadatei abweicht, und trägt `rollbackTo` mit den `snapshotVersions` in das Manifest dieses Release ein (SPEC-278 Anm. 4); mit `false` endet Stufe 2 mit `SCHEMA_INCOMPATIBLE` (`FAIL`), und ohne `rollbackTo` weist der Lauf der Schema-App den früheren Stand mit `SCHEMA_INCOMPATIBLE` ab; `rollback` braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release, und `rollbackTo` im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) weist ihn aus |
@@ -978,13 +982,13 @@ des Laufs der Schema-App, und `SCHEMA_MIGRATION_BLOCKED` ist das Ergebnis eines 
 von Stufe 2 (SPEC-257 Nr. 4).
 
 Zusätzlich gilt: `SCHEMA_CONFIGURATION_INVALID`, `TRANSPORT_CONFIGURATION_INVALID` und
-`TRANSACTION_ADAPTER_NOT_CONFIGURED` sind Bootstrap-Fehler, und `SCHEMA_RELOAD_FAILED` ist der Befund des Frameworks in
-der laufenden Anwendung, wenn es einen veröffentlichten Stand nicht übernimmt; keiner dieser vier Codes erreicht einen
-Client des REST-Adapters, ebenso wenig `TRANSPORT_DEVIATION_NOT_AUDITABLE`, die Ursache eines Abbruchs des Laufs der
-Schema-App (SPEC-267 Nr. 11 i)). `TRANSPORT_NOT_SECURED` ist außer Ursachencode eines Auftrags (SPEC-139) auch
-Bootstrap-Fehler: Das Framework kann beim Start die Verbindung zur Datenhaltung von `blf-persistence-jdbc` nicht mit
-erzwungener Transportabsicherung herstellen (SPEC-267 Nr. 7 a)), auch weil `resolve` ihr Client-Zertifikat nicht liefert
-(SPEC-095 f) (2)).
+`TRANSACTION_ADAPTER_NOT_CONFIGURED` sind Bootstrap-Fehler, und `SCHEMA_RELOAD_FAILED` ist der Befund des Frameworks
+in der laufenden Anwendung, wenn es einen veröffentlichten Stand nicht übernimmt; keiner dieser vier Codes erreicht
+einen Client des REST-Adapters, ebenso wenig `TRANSPORT_DEVIATION_NOT_AUDITABLE`, die Ursache eines Abbruchs des Laufs
+der Schema-App (SPEC-267 Nr. 11 i)). `TRANSPORT_NOT_SECURED` ist außer Ursachencode eines Auftrags (SPEC-139) auch
+Bootstrap-Fehler: Das Framework kann beim Start die Verbindung zur Datenhaltung von `blf-persistence-postgresql` nicht
+mit erzwungener Transportabsicherung herstellen (SPEC-267 Nr. 7 a)), auch weil `resolve` ihr Client-Zertifikat nicht
+liefert (SPEC-095 f) (2)).
 
 ### SPEC-120 — Fehlercodes zu den Negative-Kriterien des Lastenhefts
 
@@ -1053,7 +1057,7 @@ Span-Attribute und Span-Ereignisse tragen keine Objektattributwerte, Tokens oder
 ### SPEC-132 — Telemetrie-Export
 Export aus der Anwendung (Monolith oder Service) für Traces, Metriken und Logs ausschließlich via OTLP zum
 OpenTelemetry Collector ([LH-RB-03](lastenheft.md#lh-rb-03--telemetrie-über-otlp)); Audit-Ereignisse (SPEC-123) laufen
-getrennt davon. Der reine Framework-Kern verlangt keinen laufenden Collector und blockiert keine fachlichen
+getrennt davon. Der reine BLF-Kern verlangt keinen laufenden Collector und blockiert keine fachlichen
 Transaktionen bei Exportfehlern.
 
 ## 6. Externe Verträge
@@ -1140,7 +1144,7 @@ Spezifikation und braucht einen Security-Impact-Record (SPEC-040).
 
 ### SPEC-298 — Produktbindung der Adapter und Bestückung weiterer Kompositionen
 Die Adapter-Module des Frameworks (SPEC-107) binden die folgenden Produkte; dieselben Produkte bestücken die weiteren
-Kompositionen der Referenzanwendung (SPEC-283 Nr. 2) und die Datenhaltung einer Installation. Der Framework-Kern und die
+Kompositionen der Referenzanwendung (SPEC-283 Nr. 2) und die Datenhaltung einer Installation. Der BLF-Kern und die
 IAM-Domänenmodule kennen keines davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und
 ist als Adapter austauschbar. Das Framework liefert keine Komposition (SPEC-101); die Bestückung der Referenzanwendung
 steht in SPEC-187.
@@ -1148,12 +1152,13 @@ steht in SPEC-187.
    Web-Framework; den REST-Driving-Adapter einer Komposition setzt das Web-Framework um, das die Komposition wählt, die
    Referenzanwendung mit Ktor (SPEC-187 Nr. 1). Der optionale Starter (`blf-spring-boot-starter`, SPEC-107) ist ein
    Adapter für Spring Boot und kein Web-Framework.
-2. **Persistenz:** über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107); das Produkt bestimmt der Dialekt
-   `PERSISTENCE_DIALECT` (SPEC-260). Die Embedded Runtime bindet die Persistenz der Anwendung über die `UnitOfWork`
-   ein (SPEC-026) und ist nicht auf ein Produkt festgelegt; ein anderes Produkt gilt, sobald es die
-   Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale Datenhaltung für
-   Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und nur so bleibt der
-   Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
+2. **Persistenz:** über den Persistenzadapter `blf-persistence-postgresql` (SPEC-107), den Adapter für PostgreSQL; sein
+   Dialekt `PERSISTENCE_DIALECT` (SPEC-260) ist eine feste Eigenschaft des Adapters. Die Embedded Runtime bindet die
+   Persistenz der Anwendung über die `UnitOfWork` ein (SPEC-026) und ist nicht auf ein Produkt festgelegt. Ein Adapter
+   für ein anderes Datenbankprodukt gehört nicht zur Lieferung; ihn schreibt ein Anwender selbst (SPEC-299), und er
+   gilt, sobald er die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale
+   Datenhaltung für Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und
+   nur so bleibt der Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
 3. **Messaging:** Apache Kafka, für den Outbox-Relay und die Zustellung der Ereignisse in der Distributed Runtime
    (`blf-messaging-kafka`, SPEC-026, SPEC-094); Nachrichtenschlüssel ist die Objektkennung, eine Reihenfolgezusage
    entsteht daraus nicht (SPEC-020); Service-Authentisierung am Broker per mTLS oder gleichwertig mit ACLs (`THR-008`,
@@ -1175,9 +1180,9 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
    (b) für eingehende Verbindungen des REST-Driving-Adapters, wenn der Adapter TLS selbst terminiert; terminiert eine
    Komponente des Betreibers (SPEC-091 Nr. 5), gilt das Profil für deren Endpunkt als Pflicht des Betreibers, und das
    System prüft es nicht. (c) Für LDAPS und StartTLS (SPEC-144 Nr. 7), den JDBC-Connector (SPEC-148 Nr. 6), die
-   Datenhaltung des Persistenzadapters `blf-persistence-jdbc` einschließlich der Verbindung der Schema-App (SPEC-298
-   Nr. 2), den Broker (SPEC-298 Nr. 3), die Workflow-Engine (SPEC-298 Nr. 4) und den Export per OTLP (SPEC-132) gelten
-   Nr. 2 bis Nr. 8 ebenso.
+   Datenhaltung des Persistenzadapters `blf-persistence-postgresql` einschließlich der Verbindung der Schema-App
+   (SPEC-298 Nr. 2), den Broker (SPEC-298 Nr. 3), die Workflow-Engine (SPEC-298 Nr. 4) und den Export per OTLP
+   (SPEC-132) gelten Nr. 2 bis Nr. 8 ebenso.
    - a) Das Framework übergibt dem Client eine Socket-Fabrik bzw. einen `SSLContext`, dessen Sockets die Parameter des
      Profils tragen (`SSLParameters` mit Protokollen, Suites, `namedGroups` und `signatureSchemes`) und dessen
      Trust-Manager Nr. 7 prüft: dem JDBC-Treiber über seine Socket-Fabrik und die Einstellung des Treibers, die TLS mit
@@ -1233,7 +1238,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
      eines Zertifikats nicht ermittelbar, wird die Verbindung nicht aufgebaut (`TRANSPORT_NOT_SECURED`). Das gilt in
      der Voreinstellung `TRANSPORT_TLS_REVOCATION_CHECK = REQUIRE` (SPEC-293). Fehlerbild: Eine Gegenstelle, deren
      Aussteller weder OCSP noch eine Sperrliste bereitstellt (etwa eine interne CA ohne Verteilpunkt), ist nicht
-     erreichbar. Bei der Datenhaltung von `blf-persistence-jdbc` endet der Start des Frameworks mit
+     erreichbar. Bei der Datenhaltung von `blf-persistence-postgresql` endet der Start des Frameworks mit
      `TRANSPORT_NOT_SECURED` (SPEC-139: eine Verbindung mit erzwungener Transportabsicherung ist nicht herstellbar),
      ohne Schreibzugriff, und ein Lauf der Schema-App endet vor jeder Änderung mit Exit 2 (`ERROR`, fehlende
      Verbindung, SPEC-257 Nr. 4) und demselben Code als Ursache im Bericht. Abhilfe ist die Abweichung
@@ -1288,7 +1293,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
       - (1) Ein Zielsystem ist eine Connector-Konfiguration (`targetId`, SPEC-093); zu ihm gehören die Verbindungen
         seines Connectors nach Nr. 1 (a) und (c) (HTTP-basierte Ziele, LDAPS und StartTLS, JDBC-Connector). Jede
         Verbindung nach Nr. 1 ohne Zielsystem hat einen eigenen Geltungsbereich mit festem Namen: `persistence`
-        (Datenhaltung von `blf-persistence-jdbc` einschließlich der Verbindung der Schema-App), `broker`,
+        (Datenhaltung von `blf-persistence-postgresql` einschließlich der Verbindung der Schema-App), `broker`,
         `workflow-engine`, `otlp` (Export per OTLP), `oidc-issuer` (Abruf von Discovery-Dokument und JWKS, SPEC-091
         Nr. 4) und `rest-inbound` (eingehende Verbindungen des REST-Driving-Adapters, wenn er TLS selbst terminiert,
         Nr. 1 (b)). Eine Verbindung gehört zu genau einem Zielsystem oder zu genau einem dieser Namen.
@@ -1768,6 +1773,8 @@ deterministische Exit-Codes (SPEC-121 Nr. 4), JUnit XML sowie maschinenlesbaren 
 betroffener Komponente, Ergebnis und Ausnahme-ID. PR: Architektur, SOLID und betroffene Contracts; Release: vollständige
 Contracts, Conformance und ABI. Die Ausnahme-ID im Bericht ist die `exceptionId` der Ausnahme nach SPEC-080. Fehlende
 Tools, fehlende Referenzartefakte bei bestehenden Releases oder nicht ausführbare Tests dürfen nicht als Erfolg gelten.
+Der Nachweis eines eigenen Adapters (`OWN-ADAPTER-01` bis `OWN-ADAPTER-03`, SPEC-299 Nr. 5) gehört zu
+`make contract-test`; die Prüfung der öffentlichen Ports (SPEC-299 Nr. 1 a)) zu `make api-compatibility-check`.
 
 ### SPEC-082 — Negative Architecture Fixtures
 
@@ -1786,7 +1793,7 @@ IAM-Modul als Klasse, und jede Abhängigkeit eines Moduls der Anwendung, auch de
 `blf-schema-app` (SPEC-269 Nr. 1).
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
-Adaptermoduls (`blf-persistence-jdbc`, `blf-messaging-kafka`, `blf-observability-otel`, `blf-security-oidc`,
+Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-observability-otel`, `blf-security-oidc`,
 `blf-process-temporal` oder ein Connector-Artefakt); Befund `HEX-01`.
 
 `ARCH-NEG-15` Ein Driving Adapter (REST, Consumer, Worker, OIDC-Adapter) importiert einen Driven Adapter oder dessen
@@ -1812,23 +1819,34 @@ Ausnahmen regelt [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prü
 Lastenheft nennt die Ports „Inbound“ und „Outbound“: Ein Driving Port ist ein Inbound Port, ein Driven Port ein
 Outbound Port.
 
-1. **Begriffe:**
-   - **Kern:** die generischen Module des BLF (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`,
-     `blf-catalog`, `blf-security`, SPEC-061); er enthält die Domain (reine Fachregeln, Invarianten) und kennt kein IAM.
+1. **Begriffe:** Sie folgen dem Glossar des Lastenhefts.
+   - **Framework:** die Lieferung des Projekts mit allem, was die hexagonale Architektur ausmacht (Kern,
+     Anwendungsschicht, Ports und Adapter), und den Werkzeugen; die Komposition, die Referenzanwendung, die
+     Beispielanwendungen und die Schema-App einer Anwendung gehören nicht dazu.
+   - **BLF-Kern (kurz Kern):** die generischen Module des BLF (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`,
+     `blf-process`, `blf-catalog`, `blf-security`, SPEC-061); er enthält die Domain (reine Fachregeln, Invarianten) und
+     kennt kein IAM.
    - **Anwendungsschicht:** Use Cases und Port-Verträge auf dem Kern; im BLF Teil der Kern-Module, im IAM die
      Fachmodule `open-iam-identity`, `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` über
      `open-iam-api` (SPEC-110).
    - **Hexagon:** Kern und Anwendungsschicht zusammen; seine Grenze nach außen bilden ausschließlich Ports.
+   - **Port:** Schnittstelle, die das Hexagon nach außen begrenzt; öffentlich, versioniert und mit Vertragsprüfung
+     (SPEC-078, SPEC-299 Nr. 1).
    - **Driving Port:** Schnittstelle der Anwendungsschicht, über die ein Aufrufer einen Use Case auslöst
      (`BusinessLogicRuntime`, SPEC-033; die Use-Case-Verträge von `open-iam-api`).
    - **Driven Port:** Schnittstelle, die Kern oder Anwendungsschicht für Technik und Zielsysteme verlangen und selbst
      besitzen: Persistenz, Messaging, Audit, Observability, Policy, `PseudonymKeyProvider`, `PseudonymVault`,
      `DeletionLogArchive`, `SecretProvider` (SPEC-095 f)) und `ProvisioningTarget`; für jeden gelten die
      Port-Contract-Fixtures (SPEC-078).
+   - **Adapter:** Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet,
+     als Driving Adapter oder Driven Adapter; der Anwender kann zu jedem Port einen eigenen Adapter schreiben
+     (SPEC-299), und mitgeliefert wird je Technik ein optionaler Adapter.
    - **Driving Adapter:** übersetzt einen Transport in den Aufruf eines Driving Ports: REST, gRPC, Consumer und Worker
      (SPEC-034), darunter der OIDC-Adapter (SPEC-091).
    - **Driven Adapter:** setzt einen Driven Port mit einer Technik oder einem Zielsystem um: Persistenz, Messaging,
      Telemetrie-Export und die Connectoren (SPEC-150).
+   - **Werkzeug:** Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: der Framework-Teil der
+     Schema-App und das Testkit.
    - **Komposition:** verdrahtet Adapter mit Ports (SPEC-101, SPEC-110); sie ist die einzige Stelle, die beide Seiten
      kennt, und enthält keine Fachregel (SPEC-035). Sie bildet die Anwendung, nicht das Framework (SPEC-101).
 2. **Abbildung auf die Module** (SPEC-107, SPEC-110); jedes Modul der Matrizen hat genau eine Hauptrolle:
@@ -1838,11 +1856,11 @@ Outbound Port.
    | Kern | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security` |
    | Anwendungsschicht der IAM-Module | `open-iam-api`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` (mit dem Port `ProvisioningTarget`) |
    | Driving Adapter | `blf-security-oidc` |
-   | Driven Adapter | `blf-persistence-jdbc`, `blf-messaging-kafka`, `blf-process-temporal`, `blf-observability-otel`, `blf-spring-boot-starter`, die Artefakte `open-iam-connector-*` (SPEC-150) |
+   | Driven Adapter | `blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-process-temporal`, `blf-observability-otel`, `blf-spring-boot-starter`, die Artefakte `open-iam-connector-*` (SPEC-150) |
    | Komposition | kein Modul des Frameworks: die Komposition der Anwendung und die Referenzanwendung (SPEC-283) mit ihrem REST-Driving-Adapter (SPEC-129) |
-   | Betriebswerkzeug außerhalb des Hexagons | `blf-schema-app` (SPEC-269) |
+   | Werkzeug außerhalb des Hexagons | `blf-schema-app` (SPEC-269), `blf-testing` (SPEC-299 Nr. 2) |
    | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
-   | Ohne Laufzeitrolle | `blf-testing`, `blf-bom`, `open-iam-bom` |
+   | Ohne Laufzeitrolle | `blf-bom`, `open-iam-bom` |
 
    Ein Modul ohne Rolle in dieser Tabelle ist ein Fehler des Prüfaufbaus (Exit `2`, SPEC-121 Nr. 4).
 
@@ -1886,15 +1904,15 @@ Outbound Port.
    | `HEX-05` | Prüfung des Orts der Port-Deklaration und der Modulkanten | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
    | `HEX-06` | Importprüfung (SPEC-035), Port-Contracts (SPEC-078) und fachliches Review | `ARCH-NEG-07`, `ARCH-NEG-03`, `ARCH-NEG-04` | `architecture-check`, `contract-test` |
 
-5. **Randformen:** Die Typmodule unterliegen den Regeln für Typmodule (`ARCH-NEG-12`, SPEC-076), das Betriebswerkzeug
-   `blf-schema-app` der Regel `ARCH-NEG-13`; der Port `SchemaMigrationRunner` (SPEC-281) gehört diesem Betriebswerkzeug,
-   und eine Runner-Bibliothek enthält keine Geschäftslogik. `HEX-05` und `ARCH-NEG-17` betreffen Schnittstellen, die
-   Kern, Anwendungsschicht oder ein anderer Adapter implementiert oder aufruft. Die öffentlichen Klassen, über die
-   `blf-schema-app` und die Komposition einen Adapter nutzen, sind kein Port: die Ableitung der Schemadatei und
-   die Prüfung des Versionszeichens in `blf-persistence-jdbc` (SPEC-256, SPEC-257 Nr. 5) und die Verdrahtung der Adapter
-   (SPEC-101); sie sind Klassen, keine Schnittstellen, die ein anderes Modul implementiert. Test-Fixtures führen keine
-   produktive Abhängigkeitskante ein (SPEC-061). Eine Ausnahme von einer Regel `HEX-nn` ist eine Architektur-Ausnahme
-   nach SPEC-080.
+5. **Randformen:** Die Typmodule unterliegen den Regeln für Typmodule (`ARCH-NEG-12`, SPEC-076), das Werkzeug
+   `blf-schema-app` der Regel `ARCH-NEG-13`; der Port `SchemaMigrationRunner` (SPEC-281) gehört diesem
+   Werkzeug, und eine Runner-Bibliothek enthält keine Geschäftslogik. `HEX-05` und `ARCH-NEG-17` betreffen
+   Schnittstellen, die Kern, Anwendungsschicht oder ein anderer Adapter implementiert oder aufruft. Die öffentlichen
+   Klassen, über die `blf-schema-app` und die Komposition einen Adapter nutzen, sind kein Port: die Ableitung der
+   Schemadatei und die Prüfung des Versionszeichens in `blf-persistence-postgresql` (SPEC-256, SPEC-257 Nr. 5) und die
+   Verdrahtung der Adapter (SPEC-101); sie sind Klassen, keine Schnittstellen, die ein anderes Modul implementiert.
+   Test-Fixtures führen keine produktive Abhängigkeitskante ein (SPEC-061). Eine Ausnahme von einer Regel `HEX-nn` ist
+   eine Architektur-Ausnahme nach SPEC-080.
 
 ### SPEC-203 — Leistungs-, Skalierungs- und Wiederherstellungsmessung
 Technische Ausführung von [LH-QA-05](lastenheft.md#lh-qa-05--api-performance),
@@ -2007,7 +2025,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur) | `make supply-chain-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) | — (Gate) |
-| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag) | `make contract-test`, `make api-compatibility-check` (SPEC-081) | — (Gate) |
+| [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | `make contract-test`, `make api-compatibility-check` (SPEC-081), `OWN-ADAPTER-01` bis `OWN-ADAPTER-03` (SPEC-299 Nr. 5) | — (Gate) |
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-weitere-kompositionen) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-runtime-matrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
@@ -2020,7 +2038,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-149](#spec-149--jdbc-fehlerklassen) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | JDBC-E2E (SPEC-154) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem JDBC-Connector → `connectorDelivery` |
 | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-229](#3-defaults-und-konstanten) bis [SPEC-233](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `LC-E2E` mit LC-E2E-001 bis LC-E2E-014 (SPEC-234), `make lifecycle-e2e-embedded` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057) | LC-E2E-001 bis LC-E2E-014 (SPEC-234) → `lifecycleCoverage` |
 | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-252](#6-externe-verträge), [SPEC-287](#6-externe-verträge), [SPEC-288](#3-defaults-und-konstanten), [SPEC-292](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25 (SPEC-057), `make pseudonymization-e2e-embedded` (SPEC-242) | PSEUDO-E2E-001 bis PSEUDO-E2E-016 (SPEC-242) → `pseudonymizationCoverage` |
-| [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-281](#spec-281--port-schemamigrationrunner-und-vertragsprüfung), [SPEC-295](#spec-295--vertrag-des-skriptgenerators), [SPEC-282](#spec-282--referenzbestückung-der-schema-werkzeugkette), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-272](#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze), [SPEC-278](#3-defaults-und-konstanten), [SPEC-264](#3-defaults-und-konstanten) | `SCHEMA-E2E` (SPEC-258), `make schema-check` (SPEC-266), SEC-26 (SPEC-057), `make schema-e2e-embedded` (SPEC-258), SCHEMA-E2E-026 für den Plan (SPEC-258, SPEC-269 Nr. 2), `make contract-test` (SPEC-281 Nr. 3, SPEC-295 Nr. 5) | SCHEMA-E2E-002, SCHEMA-E2E-003, SCHEMA-E2E-005, SCHEMA-E2E-006, SCHEMA-E2E-010 bis SCHEMA-E2E-012, SCHEMA-E2E-017, SCHEMA-E2E-023 bis SCHEMA-E2E-026, SCHEMA-E2E-028 bis SCHEMA-E2E-033 (SPEC-258) → `schemaCoverage` |
+| [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-281](#spec-281--port-schemamigrationrunner-und-vertragsprüfung), [SPEC-295](#spec-295--vertrag-des-skriptgenerators), [SPEC-282](#spec-282--referenzbestückung-der-schema-werkzeugkette), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-272](#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze), [SPEC-278](#3-defaults-und-konstanten), [SPEC-264](#3-defaults-und-konstanten), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | `SCHEMA-E2E` (SPEC-258), `make schema-check` (SPEC-266), SEC-26 (SPEC-057), `make schema-e2e-embedded` (SPEC-258), SCHEMA-E2E-026 für den Plan (SPEC-258, SPEC-269 Nr. 2), `make contract-test` (SPEC-281 Nr. 3, SPEC-295 Nr. 5) | SCHEMA-E2E-002, SCHEMA-E2E-003, SCHEMA-E2E-005, SCHEMA-E2E-006, SCHEMA-E2E-010 bis SCHEMA-E2E-012, SCHEMA-E2E-017, SCHEMA-E2E-023 bis SCHEMA-E2E-026, SCHEMA-E2E-028 bis SCHEMA-E2E-033 (SPEC-258) → `schemaCoverage` |
 | [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) | [LH-FA-35.a](#lh-fa-35a--schema-ohne-neustart-der-anwendung-veröffentlichen), [SPEC-269](#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle), [SPEC-270](#spec-270--veröffentlichung-und-nachladen-ohne-neustart), [SPEC-271](#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-281](#spec-281--port-schemamigrationrunner-und-vertragsprüfung), [SPEC-255](#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie), [SPEC-257](#spec-257--migrationsablauf-und-nachweise), [SPEC-273](#3-defaults-und-konstanten), [SPEC-202](#spec-202--rollen-und-freigaben), [SPEC-272](#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze) | `SCHEMA-E2E` (SPEC-258), SEC-28 (SPEC-057), `make schema-e2e-embedded` (SPEC-258), Kubernetes-Deployment-Smoke in `make e2e-distributed` (SPEC-088) | SCHEMA-E2E-013 bis SCHEMA-E2E-020 (SPEC-258): Veröffentlichung, laufende Auswertung, Nachladen, Reihenfolge, Wiederholung, Berechtigung, Expand und Contract, Typerweiterung → `schemaCoverage` |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057) | — |
@@ -2562,8 +2580,8 @@ UI-/IAM-JML-Szenarien werden separat in den Anwendungs- und Adapter-E2E gepflegt
 Nr. 2)/Transaktion, lokaler Outbox-Worker und kontrolliertes Connector-Zielsystem; **kein** Kubernetes, Kafka oder
 Temporal. `distributed`: die weitere Komposition der Referenzanwendung als echte Services mit Broker (SPEC-298 Nr. 3),
 Datenbank (SPEC-187 Nr. 2), Workflow-Engine (SPEC-298 Nr. 4) und Worker in reproduzierbarer Containerumgebung
-(SPEC-187); der Dialekt der Testdatenbank ist `PERSISTENCE_DIALECT` (SPEC-260), bei der Referenz
-`REF_PERSISTENCE_DIALECT` (SPEC-296), und Orakel, die die Testdatenbank nennen, nehmen ihn an; Kubernetes-Deployment
+(SPEC-187); der Dialekt der Testdatenbank ist der des Persistenzadapters, `PERSISTENCE_DIALECT` (SPEC-260, bei der
+Referenz SPEC-296), und Orakel, die die Testdatenbank nennen, nehmen ihn an; Kubernetes-Deployment
 zusätzlich mit Kind/k3d oder gleichwertiger Umgebung. Externe Systeme werden über kontrollierte HTTP-/Event-Testdoubles
 mit Effektjournal abgebildet. Tests isolieren Schemas/Topics/Namespaces und löschen Daten nach Lauf; produktive
 Credentials/Zielsysteme sind ausgeschlossen.
@@ -2881,7 +2899,7 @@ Reihenfolge erzeugt (`TRANSACTION_ADAPTER_NOT_CONFIGURED`, `PORT_NOT_CONFIGURED`
 weitere Kompositionen (SPEC-283 Nr. 2).
 
 Der Start veröffentlicht und migriert nichts, auch bei eigener Persistenz: Er leitet die Snapshots ab und prüft sie
-und, mit `blf-persistence-jdbc`, das Versionszeichen (SPEC-255 Nr. 7); veröffentlicht hat sie die Schema-App
+und, mit `blf-persistence-postgresql`, das Versionszeichen (SPEC-255 Nr. 7); veröffentlicht hat sie die Schema-App
 (SPEC-269).
 
 Bezug: [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) (Embedded-Betrieb ohne
@@ -2956,28 +2974,30 @@ IAM-Anwendung. `NOT_IMPLEMENTED` ist kein PASS.
 
 ### SPEC-107 — BLF-Modulmatrix
 
-Die Matrix legt den Zuschnitt fest, den jeder Release bestätigt; ein Modul erhält nicht zwingend ein eigenes
-öffentliches JAR. Die Abhängigkeitsrichtung je Artefakt (Spalten „Erlaubte Abhängigkeit“ und „Verboten / Bedingung“) ist
-dagegen normativ für die Architektur-Gates (SPEC-076, SPEC-061); die Kanten werden als Build-Regeln durchgesetzt. Die
-`groupId` führt SPEC-201.
+Die Matrix legt den Zuschnitt des Frameworks fest, den jeder Release bestätigt; ein Modul erhält nicht zwingend ein
+eigenes öffentliches JAR. Das Framework besteht aus dem BLF-Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den
+Ports (Driving und Driven) und den Adaptern, dazu den Werkzeugen (dem Framework-Teil der Schema-App und dem Testkit);
+die Rolle je Modul nennt die Spalte „Schicht / Rolle“, ihre Abbildung SPEC-279 Nr. 2. Die Abhängigkeitsrichtung je
+Artefakt (Spalten „Erlaubte Abhängigkeit“ und „Verboten / Bedingung“) ist dagegen normativ für die Architektur-Gates
+(SPEC-076, SPEC-061); die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 
 | Artefakt | Schicht / Rolle | Erlaubte Abhängigkeit (Richtung) | Verboten / Bedingung | Lieferung |
 |---|---|---|---|---|
-| `blf-api` | Öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM | jedes Release |
-| `blf-model` | Domänenneutrale Typen | `blf-api` soweit erforderlich | IAM, Framework-Adapter | jedes Release |
-| `blf-rules` | Deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O | jedes Release |
-| `blf-engine` | Auswertung/Dependencies | `blf-rules`, `blf-model`, `blf-api` | Kafka, Spring, DB-Treiber | jedes Release |
-| `blf-process` | Generischer Prozesskern | `blf-api`, `blf-model` | Konkrete Workflow-Engine | jedes Release |
-| `blf-catalog` | Paket-/Snapshot-Verträge; Typregistratur, Snapshot-Ableitung und Nachladen (SPEC-253, SPEC-255, SPEC-270) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern | jedes Release |
-| `blf-security` | Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung | jedes Release |
-| `blf-testing` | Testkit/Conformance; Test-Runner für den Port `SchemaMigrationRunner` (SPEC-281), Test-Generator für den Vertrag des Skriptgenerators (SPEC-295) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit | optional |
-| `blf-schema-app` | Framework-Teil der Schema-App: Kommandozeile, Ablauf, Port `SchemaMigrationRunner` und Lesen der Typmodule per Reflection (SPEC-269, SPEC-281) | `blf-api`, `blf-catalog`, `blf-persistence-jdbc` | Geschäftslogik, Driving Adapter, Worker, Regel-Engine; IAM-Module als Klassen (ihre Ressourcen darf er lesen) | optional |
-| `blf-persistence-jdbc` | Optionaler DB-Adapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung des Persistenzschemas und Prüfung seiner Version, SPEC-256, SPEC-257) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns | optional |
-| `blf-observability-otel` | Optionaler OTel-Adapter | Observability-Port und OTel | Pflicht für reine Kern-Auswertung | optional |
-| `blf-messaging-kafka` | Optionaler Broker-Adapter | Messaging-Port und Kafka | Pflicht für Embedded | optional |
+| `blf-api` | BLF-Kern: öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM | jedes Release |
+| `blf-model` | BLF-Kern: domänenneutrale Typen | `blf-api` soweit erforderlich | IAM, Framework-Adapter | jedes Release |
+| `blf-rules` | BLF-Kern: deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O | jedes Release |
+| `blf-engine` | BLF-Kern: Auswertung/Dependencies | `blf-rules`, `blf-model`, `blf-api` | Kafka, Spring, DB-Treiber | jedes Release |
+| `blf-process` | BLF-Kern: generischer Prozesskern | `blf-api`, `blf-model` | Konkrete Workflow-Engine | jedes Release |
+| `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge; Typregistratur, Snapshot-Ableitung und Nachladen (SPEC-253, SPEC-255, SPEC-270) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern | jedes Release |
+| `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung | jedes Release |
+| `blf-testing` | Werkzeug: Testkit/Conformance; Port-Contract-Fixtures aller Ports und Contract-Szenarien der Driving Ports (SPEC-078, SPEC-299 Nr. 2); Test-Runner für den Port `SchemaMigrationRunner` (SPEC-281), Test-Generator für den Vertrag des Skriptgenerators (SPEC-295) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit | optional |
+| `blf-schema-app` | Werkzeug: Framework-Teil der Schema-App: Kommandozeile, Ablauf, Port `SchemaMigrationRunner` und Lesen der Typmodule per Reflection (SPEC-269, SPEC-281) | `blf-api`, `blf-catalog`, `blf-persistence-postgresql` | Geschäftslogik, Driving Adapter, Worker, Regel-Engine; IAM-Module als Klassen (ihre Ressourcen darf er lesen) | optional |
+| `blf-persistence-postgresql` | Optionaler Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung des Persistenzschemas und Prüfung seiner Version, SPEC-256, SPEC-257); jedes weitere Datenbankprodukt ist ein eigener Adapter mit eigenen Port-Contract-Fixtures, Generator und Runner (SPEC-299 Nr. 3) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns | optional |
+| `blf-observability-otel` | Optionaler Driven Adapter für OTel | Observability-Port und OTel | Pflicht für reine Kern-Auswertung | optional |
+| `blf-messaging-kafka` | Optionaler Driven Adapter für den Broker (Consumer als Driving Adapter, SPEC-279 Nr. 2 b)) | Messaging-Port und Kafka | Pflicht für Embedded | optional |
 | `blf-process-temporal` | Optionaler Prozess-Port-Adapter (Driven Adapter) für Temporal; die Instanz bleibt nach SPEC-124 maßgeblich | Prozess-Port (`blf-api`) und Temporal-Client | Pflicht für Embedded; eigene fachliche Engine; Rückabhängigkeit des Kerns | optional |
 | `blf-spring-boot-starter` | Optionaler Boot-Adapter (Adapter, keine Komposition) für die Ports von Bootstrap, Konfiguration und Lifecycle (SPEC-099) | BLF-Publikations-API und Spring | Rückabhängigkeit des Kerns | optional |
-| `blf-security-oidc` | Optionaler generischer OIDC-Adapter (SPEC-109) | Security-Port und OIDC | Pflicht für den Kern; Rückabhängigkeit des Kerns | optional |
+| `blf-security-oidc` | Optionaler generischer OIDC-Adapter, Driving Adapter (SPEC-109) | Security-Port und OIDC | Pflicht für den Kern; Rückabhängigkeit des Kerns | optional |
 | `blf-bom` | Maven POM / Versionskatalog | Nur `dependencyManagement` | Runtime-Dependency, Drittanbieter-Pins | jedes Release |
 
 Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwendung ist ein eigenes Artefakt mit
@@ -2992,9 +3012,10 @@ keine Kompatibilitätszusage (SPEC-063).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
-`blf-persistence-jdbc`, `blf-messaging-kafka`, `blf-process-temporal`, `blf-observability-otel` und
-`blf-spring-boot-starter` sind Adapter des Frameworks; welche Adapter eine Komposition einbindet, bestimmt sie selbst,
-und welches Produkt ein Adapter bindet, legt SPEC-298 fest.
+`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-process-temporal`, `blf-observability-otel` und
+`blf-spring-boot-starter` sind Adapter des Frameworks, `blf-testing` und `blf-schema-app` Werkzeuge; welche Adapter eine
+Komposition einbindet, bestimmt sie selbst, und welches Produkt ein Adapter bindet, legt SPEC-298 fest. Zu jedem Port
+kann ein Anwender einen eigenen Adapter schreiben; was das Framework dafür zugänglich macht, legt SPEC-299 fest.
 
 Die Maven-Artefakte sind Publikationsmodule, nicht automatisch 1:1 Gradle-Projekte. Der generische Kern erhält keine
 Abhängigkeit auf IAM/IGA, Spring, Kafka, JPA oder Kubernetes; jede Komposition verwendet dieselben fachlichen
@@ -3021,7 +3042,7 @@ Einbindung (illustrativ; die Version ist ein Platzhalter, keine veröffentlichte
 dependencies {
     implementation(platform("io.github.pt9912.openiam:blf-bom:1.0.0"))
     implementation("io.github.pt9912.openiam:blf-engine")
-    implementation("io.github.pt9912.openiam:blf-persistence-jdbc")
+    implementation("io.github.pt9912.openiam:blf-persistence-postgresql")
     testImplementation("io.github.pt9912.openiam:blf-testing")
 }
 ```
@@ -4078,7 +4099,7 @@ Die Connector-Artefakte stehen in der IAM-Artefaktmatrix (SPEC-110): `open-iam-c
 2. Client-Bibliotheken der Ziele (SCIM-, LDAP-, Cloud-SDK-Bibliotheken, JDBC-Treiber) sind Abhängigkeiten allein des
    jeweiligen Connector-Artefakts bzw. der Anwendung; weder BLF-Kern noch IAM-Domänenmodul noch `blf-bom` führen sie
    (SPEC-061, SPEC-076); `ARCH-NEG-10` (SPEC-082) weist den Verstoß nach.
-3. `blf-persistence-jdbc` (SPEC-107) ist der Persistenzadapter des Frameworks und kein Provisionierungsziel; der
+3. `blf-persistence-postgresql` (SPEC-107) ist der Persistenzadapter des Frameworks und kein Provisionierungsziel; der
    JDBC-Connector ist ein davon getrennter Adapter.
 4. Jedes ausgelieferte Connector-Artefakt trägt SBOM und Provenance wie jedes veröffentlichte JAR (SPEC-106); die
    Aufnahme in `open-iam-bom` folgt SPEC-103.
@@ -4681,7 +4702,7 @@ Lebenszyklus sind `SEC-20` bis `SEC-22` (SPEC-057).
 Technische Ausführung von [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) und
 [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) im generischen BLF: Die Ports
 `Pseudonymizer`, `PseudonymKeyProvider` und `PseudonymVault` liegen in `blf-api`, die Umsetzung (Verfahren, Rückführung,
-Läufe) in `blf-security`, der Tresor-Adapter in `blf-persistence-jdbc` (SPEC-107). Die Modulwahl folgt aus den
+Läufe) in `blf-security`, der Tresor-Adapter in `blf-persistence-postgresql` (SPEC-107). Die Modulwahl folgt aus den
 Abhängigkeitsregeln der Matrix: `blf-security` hängt nur von `blf-api` und `blf-model` ab und braucht allein die
 Kryptographie des JDK (`javax.crypto`), die Annotation `@Pseudonymized` gehört in `blf-api` und die Eigenschaft der
 Attributdefinition in `blf-model`, und die Fähigkeit hat keinen IAM-Bezug (SPEC-061, `ARCH-NEG-09`); die
@@ -4776,15 +4797,14 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    ```
 
    `PseudonymKeyProvider` ist der Port, über den das Framework die Schlüssel bezieht: Schlüsselmaterial verlässt die
-   Verwahrung hinter dem Port nicht, das Framework ruft nur diese Operationen auf; wie die Schlüssel verwahrt sind, legt
-   das Framework nicht fest.
-   `randomBytes` liefert Zufall eines Generators der Klassen DRG.3, DRG.4, DRT.1, PTG.3 oder NTG.1 nach AIS 20/31 (BSI
-   TR-02102-1 Kapitel 8; Abgleich SPEC-251 Nr. 13); die Klasse weist der Betreiber für seine Plattform nach.
-   `purpose` ist `MAC` oder `VAULT`; beide Zwecke nutzen verschiedene Schlüssel, und kein Pseudonymisierungsschlüssel
-   ist zugleich ein Signaturschlüssel (SPEC-207). `PseudonymVault { find, get, insert, addRef, release }` ist der Driven
-   Port des Tresors; der Tresor-Adapter liegt in `blf-persistence-jdbc` in derselben transaktionalen Datenhaltung der
-   Installation (SPEC-298 Nr. 2), in einem eigenen Schema mit eigener Datenbankrolle, die der Objektspeicher nicht
-   besitzt.
+   Verwahrung hinter dem Port nicht, das Framework ruft nur diese Operationen auf; wie die Schlüssel verwahrt sind,
+   legt das Framework nicht fest. `randomBytes` liefert Zufall eines Generators der Klassen DRG.3, DRG.4, DRT.1, PTG.3
+   oder NTG.1 nach AIS 20/31 (BSI TR-02102-1 Kapitel 8; Abgleich SPEC-251 Nr. 13); die Klasse weist der Betreiber für
+   seine Plattform nach. `purpose` ist `MAC` oder `VAULT`; beide Zwecke nutzen verschiedene Schlüssel, und kein
+   Pseudonymisierungsschlüssel ist zugleich ein Signaturschlüssel (SPEC-207). `PseudonymVault { find, get, insert,
+   addRef, release }` ist der Driven Port des Tresors; der Tresor-Adapter liegt in `blf-persistence-postgresql` in
+   derselben transaktionalen Datenhaltung der Installation (SPEC-298 Nr. 2), in einem eigenen Schema mit eigener
+   Datenbankrolle, die der Objektspeicher nicht besitzt.
 2. **Tresoreintrag:** `VaultEntry { context, token, lookupKeyId, lookupMac, sealKeyId, sealed, refCount }`. Eindeutig
    sind `(context, token)` und `(context, lookupKeyId, lookupMac)`. `sealed` ist die Siegelung des Klartexts nach
    `PSEUDONYM_VAULT_CIPHER` (SPEC-246) mit den zusätzlichen authentisierten Daten `context` und `token`. `refCount`
@@ -5382,14 +5402,17 @@ Nr. 9).
 
 Technische Ausführung von [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code),
 [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration),
+[LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (für den Persistenzadapter und den Zugang zu
+Ports und Vertragsfällen),
 [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen),
 [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration) und
 [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart) im generischen BLF: Dieses Kapitel
-gilt dem Framework und legt den Framework-Teil der Schema-App, die Ports und den Vertrag des Skriptgenerators fest; die
-Bestückung einer Schema-App gehört zur Anwendung, die der Referenzanwendung steht in Kapitel 18. Die Annotationen der
-Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Snapshots und das Nachladen in
-`blf-catalog`, die Ableitung des Persistenzschemas und die Prüfung seiner Version in `blf-persistence-jdbc` (SPEC-107).
+gilt dem Framework und legt den Framework-Teil der Schema-App, die Ports und den Vertrag des Skriptgenerators fest;
+die Bestückung einer Schema-App gehört zur Anwendung, die der Referenzanwendung steht in Kapitel 18. Die Annotationen
+der Typdeklaration liegen in `blf-api`, die Typregistratur, die Ableitung der Snapshots und das Nachladen in
+`blf-catalog`, die Ableitung des Persistenzschemas und die Prüfung seiner Version in `blf-persistence-postgresql`
+(SPEC-107).
 
 Gegenstand der Abschnitte dieses Kapitels:
 
@@ -5398,9 +5421,10 @@ Gegenstand der Abschnitte dieses Kapitels:
 | Framework: Typregistratur, Snapshots, Ableitung des Schemas | SPEC-253, SPEC-254, SPEC-255, SPEC-256 |
 | Framework: Framework-Teil der Schema-App (Kommandos, Ablauf, Berechtigung, Freigabe, Nachladen), Ablauf und Betriebsregel | SPEC-257, SPEC-269, SPEC-270, SPEC-271 |
 | Framework: Verträge und Ports der Werkzeuge | SPEC-281 (Runner), SPEC-295 (Generator) |
+| Framework: Zugang zu Ports, Vertragsfällen und Hilfsartefakten für einen eigenen Adapter | SPEC-299 |
 | Aufbau und Pinning der Schema-App der Referenzanwendung, Muster für andere Anwendungen | SPEC-272 |
 | Nachweis mit der Schema-App der Referenzanwendung | SPEC-258 |
-| Referenzbestückung (Werkzeuge, Pins, Dialekt der Referenz) | SPEC-282 in Kapitel 18 |
+| Referenzbestückung (Werkzeuge, Pins) | SPEC-282 in Kapitel 18 |
 
 - a) Die Skripte für das Persistenzschema erzeugt im Build ein Skriptgenerator hinter dem Vertrag SPEC-295 (SPEC-257
   Nr. 2); ausgeführt werden sie in der Schema-App über den Port `SchemaMigrationRunner` (SPEC-281) von einem Runner.
@@ -5570,7 +5594,8 @@ Quelle des Formats (SPEC-256).
    Die Werteliste setzt zusätzlich die Datenbank durch, mit genau einem benannten CHECK je Spalte in `constraints` der
    Tabelle (SPEC-256 Nr. 11); sein Ausdruck `<spalte> IN (…)` ist die Form, die der Skriptgenerator als Werteliste der
    Spalte behandelt (`GEN-04`, SPEC-295 Nr. 4).
-3. **Dialekt:** Die Abbildung gilt für den Dialekt `PERSISTENCE_DIALECT` (SPEC-260). Ein weiterer Dialekt gilt nach
+3. **Dialekt:** Die Abbildung gilt für den Dialekt `PERSISTENCE_DIALECT` (SPEC-260), den des Persistenzadapters
+   `blf-persistence-postgresql`. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt und gilt nach
    SPEC-298 Nr. 2, sobald er die Port-Contract-Fixtures besteht; die Tabelle der Typen je Dialekt führt AH Anhang C.
 4. **Erweiterungsattribute:** Für ein Erweiterungsattribut (SPEC-253 Nr. 8) gelten dieselben Datentypen, Ergänzungen und
    Abbildungen wie bei jedem Attribut; seine Spalte heißt `a_<attributeId>` (also `a_x_<name>`, SPEC-256 Nr. 2).
@@ -5665,7 +5690,7 @@ Quelle des Formats (SPEC-256).
 7. **Reihenfolge der Registrierung (Schema-App und Prüfung beim Start):**
    - (1) Typmodule laden und Deklarationen prüfen (SPEC-253),
    - (2) Snapshots ableiten und Versionen bilden,
-   - (3) bei `blf-persistence-jdbc` die Version des Persistenzschemas prüfen (SPEC-257 Nr. 5),
+   - (3) bei `blf-persistence-postgresql` die Version des Persistenzschemas prüfen (SPEC-257 Nr. 5),
    - (4) je Typ gegen den aktiven Snapshot vergleichen: gleiche `version` ändert nichts; ein kompatibler Nachfolger wird
      veröffentlicht; ein inkompatibler Nachfolger wird nur mit Strategie (und bei Privileg mit Freigabe) veröffentlicht
      und legt den Lauf an, sonst `SCHEMA_INCOMPATIBLE` bzw. `SCHEMA_CHANGE_NOT_APPROVED`; eine `version`, die einen
@@ -5676,13 +5701,13 @@ Quelle des Formats (SPEC-256).
    - Scheitert ein Typ, scheitert die Registrierung als Ganzes. Eine Auswertung pinnt den bei ihrem Start aktiven
      Snapshot (SPEC-027, SPEC-119 Nr. 2).
    - Nur die Schema-App veröffentlicht (Schritt 5, SPEC-269 Nr. 3), auch bei eigener Persistenz (SPEC-256 Nr. 8). Beim
-     Start führt das Framework die Schritte 1 bis 3 und den Vergleich nach Schritt 4 nur als Prüfung aus, veröffentlicht
-     und migriert nichts und startet nur, wenn jede aus den registrierten Typen abgeleitete `version` der des aktiven
-     Snapshots gleicht (Digest-Gleichheit; einen neueren Stand, der die Regeln von
-     [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) erfüllt, lädt nur eine laufende Instanz nach,
-     SPEC-270 Nr. 3 (d)); sonst endet der Start mit `SCHEMA_VERSION_MISMATCH`, ohne Schreibzugriff (fail-closed). Mit
-     `blf-persistence-jdbc` weicht bei den Typen eines früheren Stands schon das Versionszeichen vom abgeleiteten Digest
-     ab, und der Start endet vor Schritt 4 (Schritt 3).
+     Start führt das Framework die Schritte 1 bis 3 und den Vergleich nach Schritt 4 nur als Prüfung aus,
+     veröffentlicht und migriert nichts und startet nur, wenn jede aus den registrierten Typen abgeleitete `version`
+     der des aktiven Snapshots gleicht (Digest-Gleichheit; einen neueren Stand, der die Regeln von
+     [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration) erfüllt, lädt nur eine laufende Instanz
+     nach, SPEC-270 Nr. 3 (d)); sonst endet der Start mit `SCHEMA_VERSION_MISMATCH`, ohne Schreibzugriff
+     (fail-closed). Mit `blf-persistence-postgresql` weicht bei den Typen eines früheren Stands schon das
+     Versionszeichen vom abgeleiteten Digest ab, und der Start endet vor Schritt 4 (Schritt 3).
    - Die Rücknahme (SPEC-271 Nr. 4) ist die einzige Ausnahme von der Regel, dass ein früherer Stand nicht erneut
      veröffentlicht wird; sie gilt nur mit `SCHEMA_ALLOW_ROLLBACK` `true` (SPEC-289). Früher ist ein Stand, wenn die
      abgeleitete `version` eines Typs einen früheren Snapshot dieses Typs bezeichnet; dieselbe Größe gilt in Stufe 2
@@ -5691,11 +5716,12 @@ Quelle des Formats (SPEC-256).
      `ROLLBACK`) und endet ohne `SCHEMA_ALLOW_ROLLBACK` `true` mit `SCHEMA_INCOMPATIBLE`.
 
 ### SPEC-256 — Persistenzschema: Ableitung der Schemadatei
-Der Adapter `blf-persistence-jdbc` leitet aus den Snapshots eine Schemadatei im neutralen Schemaformat Version `1.0` ab
-(`schema_format: "1.0"`; Quelle des Formats ist das Anwenderhandbuch von d-migrate, Anhang F, am Tag `v1.14.0`, im
-Folgenden AH) und erzeugt selbst kein DDL: Die DDL erzeugt der Skriptgenerator im Build aus dieser Datei (Stufe 2,
-SPEC-257 Nr. 2, SPEC-295). Die Ableitung (Stufe 1) läuft im Framework-Teil der Schema-App (SPEC-269), die den Adapter
-als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit dem Versionszeichen (SPEC-257 Nr. 5).
+Der Adapter `blf-persistence-postgresql` leitet aus den Snapshots eine Schemadatei im neutralen Schemaformat Version
+`1.0` ab (`schema_format: "1.0"`; Quelle des Formats ist das Anwenderhandbuch von d-migrate, Anhang F, am Tag
+`v1.14.0`, im Folgenden AH) und erzeugt selbst kein DDL: Die DDL erzeugt der Skriptgenerator im Build aus dieser Datei
+(Stufe 2, SPEC-257 Nr. 2, SPEC-295). Die Ableitung (Stufe 1) läuft im Framework-Teil der Schema-App (SPEC-269), die
+den Adapter als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit dem Versionszeichen
+(SPEC-257 Nr. 5).
 1. **Datei:** `schema_format: "1.0"`, `name: "open-iam"`, `version: "1.0.0"` (konstant; die Version des Schemas ist der
    Digest nach Nr. 6, nicht dieses Feld; das Format verlangt für `version` nur eine nichtleere Zeichenkette, und die
    Pflichtfelder des Kopfs sind `schema_format`, `name` und `version`, AH Anhang F.1) und `tables`; `custom_types` führt
@@ -5727,7 +5753,7 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    trägt der Index die Form, nie einen Klartext; er dient der Gleichheit und der Eindeutigkeit, und das Framework bietet
    über ihn keine Ordnung an (SPEC-238 Nr. 2). Die Namen sind `ux_` bzw. `ix_` und die ersten 16 Hexziffern von SHA-256
    über `<Tabelle>.<Spalte>` (19 Zeichen). Der Skriptgenerator übernimmt explizite Namen unverändert (`GEN-05`, SPEC-295
-   Nr. 4); ein Dialekt kann Bezeichner über seiner Grenze kürzen (Referenz: 63 Byte, SPEC-282). Mit
+   Nr. 4); ein Dialekt kann Bezeichner über seiner Grenze kürzen (`postgresql`: 63 Byte). Mit
    `IDENTIFIER_MAX_LENGTH` (SPEC-262) bleibt jeder Name, den der Adapter vergibt, unter 63 Byte (der CHECK eines `ENUM`
    `ck_a_<attributeId>` höchstens 45 Byte), ebenso der Name eines Fremdschlüssels, den ein Generator aus Tabelle und
    Spalte bildet (höchstens 59 Byte, SPEC-262; der Generator der Referenz: SPEC-282); einen CHECK leitet die
@@ -5746,14 +5772,16 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
    Rolle. Das Schemaformat drückt weder Namensräume noch Rollen oder Rechte aus (AH Anhang F), und der Skriptgenerator
    erzeugt die Bezeichner ohne Namensraum (`GEN-05`); Namensraum und Rolle legt deshalb der Betreiber an (SPEC-202
    Nr. 9), und die Schemadatei führt die Tabellen des Tresors unter dem Präfix `blf_vault_`.
-8. **Eigene Persistenz:** Wie eine eigene Persistenz anstelle von `blf-persistence-jdbc` ihr Schema anlegt und migriert,
-   legt das Framework nicht fest; den Stand der Typen veröffentlicht auch dann nur die Schema-App (SPEC-269), und beim
-   Start veröffentlicht und migriert das Framework nichts, sondern prüft (SPEC-255 Nr. 7). Als Hilfsartefakt liegen die
-   Schemadatei (`make schema-derive`) und die erzeugten Skripte samt Manifest (`make schema-scripts`, SPEC-278) vor,
-   ausführbar mit einem Migrationswerkzeug nach Wahl der Anwendung. Ein Werkzeug, das ein eigenes Format verlangt,
-   nimmt das Up-Skript Datei gegen Datei als Grundlage (SPEC-257 Nr. 2); was die Referenzbestückung dafür zusätzlich
-   erzeugt, steht in SPEC-282. Die eigene Persistenz besteht die Port-Contract-Fixtures (SPEC-078),
-   darunter `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`; die Verwendung der Artefakte ist Hilfe, kein Zwang.
+8. **Eigene Persistenz:** Wie eine eigene Persistenz anstelle von `blf-persistence-postgresql` ihr Schema anlegt und
+   migriert, legt das Framework nicht fest; den Stand der Typen veröffentlicht auch dann nur die Schema-App
+   (SPEC-269), und beim Start veröffentlicht und migriert das Framework nichts, sondern prüft (SPEC-255 Nr. 7). Als
+   Hilfsartefakt liegen die Schemadatei (`make schema-derive`) und die erzeugten Skripte samt Manifest (`make
+   schema-scripts`, SPEC-278) vor, ausführbar mit einem Migrationswerkzeug nach Wahl der Anwendung. Ein Werkzeug, das
+   ein eigenes Format verlangt, nimmt das Up-Skript Datei gegen Datei als Grundlage (SPEC-257 Nr. 2); was die
+   Referenzbestückung dafür zusätzlich erzeugt, steht in SPEC-282. Die eigene Persistenz besteht die
+   Port-Contract-Fixtures (SPEC-078), darunter `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`; die Verwendung der
+   Artefakte ist Hilfe, kein Zwang. Welche Bausteine ein Anwender für einen eigenen Persistenzadapter vorfindet, nennt
+   SPEC-299 Nr. 3.
 9. **Phase:** Die Ableitung kennt die Phase `expand` (Voreinstellung) und `contract` (SPEC-271 Nr. 2). `expand` leitet
    ein Attribut, das eine anwendbare Migrationsstrategie (SPEC-255 Nr. 4 e)) auffüllt, ohne `required: true` ab, lässt
    gegenüber dem Ausgangsstand entfernte Attribute und Typen bestehen und führt bei einem `ENUM` mit gegenüber dem
@@ -5814,11 +5842,11 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
      (SPEC-281) und führt dort die Skripte aus.
    - c) Das Framework legt das Schemaformat, die Form der Skripte, das Manifest, die Prüfungen, den Bericht, den
      Vertrag des Generators und den Port des Runners fest (Nr. 4 bis Nr. 6, SPEC-256, SPEC-278, SPEC-281, SPEC-295),
-     aber keinen Generator, keine Runner-Bibliothek, keinen Dialekt und keine Version und keinen Hash eines Werkzeugs;
-     diese Wahl trifft die Bestückung; die der Referenzanwendung steht in SPEC-282.
+     aber keinen Generator, keine Runner-Bibliothek und keine Version und keinen Hash eines Werkzeugs; diese Wahl trifft
+     die Bestückung; die der Referenzanwendung steht in SPEC-282. Der Dialekt ist der des Persistenzadapters (SPEC-260).
    - d) Die Schema-App migriert selbst, in ihrem eigenen Prozess: Es gibt keinen externen Migrationsschritt, keinen
      weiteren Container (kein Docker-in-Docker) und keine Orchestrierung mehrerer Container. Sie läuft nie im Prozess
-     der Anwendung, und `blf-persistence-jdbc` startet kein Werkzeug und führt kein DDL aus.
+     der Anwendung, und `blf-persistence-postgresql` startet kein Werkzeug und führt kein DDL aus.
    - e) Bei eigener Persistenz (SPEC-256 Nr. 8) wird der Generator bei Bedarf ebenso per Digest aufgerufen (Aufruf der
      Referenzbestückung: SPEC-282).
    - f) Die Lizenzen der Werkzeuge unterliegen der Lizenzpolicy in deren Geltungsbereich (SPEC-196, SPEC-070, SPEC-272
@@ -5941,7 +5969,7 @@ als Bibliothek nutzt, und beim Start in der Anwendung nur für den Vergleich mit
 
    `runnerChecksum` ist die Prüfsumme des Runners aus seinem Verlauf (SPEC-281 Nr. 2, `RUNNER-06`).
    `fromSnapshotVersions` ist der Ausgangsstand des Laufs, der die Zeile schreibt (SPEC-255 Nr. 4 e)); er fehlt beim
-   Anfangsstand und nach einer Rücknahme. Beim Start liest `blf-persistence-jdbc` die Zeile und vergleicht
+   Anfangsstand und nach einer Rücknahme. Beim Start liest `blf-persistence-postgresql` die Zeile und vergleicht
    `persistenceSchemaDigest` mit dem für die Phase der Zeile abgeleiteten, mit `fromSnapshotVersions` als
    Ausgangsstand (beim Nachladen nur lesend, SPEC-270 Nr. 2); fehlt sie oder weicht sie ab, endet der Bootstrap mit
    `SCHEMA_VERSION_MISMATCH`, ohne Schreibzugriff und ohne DDL. Zwischen DDL und Versionszeichen liegt kein atomares
@@ -6117,10 +6145,10 @@ ausführbarer Pflichtfall blockiert und gilt nie als bestanden, ein entfernter P
 Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) und
 [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen). Die Schema-App ist die einzige Komponente, die
 Snapshots der Typen veröffentlicht, auch bei eigener Persistenz (SPEC-256 Nr. 8), und bei der Persistenz über
-`blf-persistence-jdbc` die einzige, die das Persistenzschema ändert (der Adapter selbst führt kein DDL aus, SPEC-257
-Nr. 1 d)); das Framework in der Anwendung tut beides nie, auch nicht beim Start. Sie
-migriert selbst: Der Runner ist Teil ihres Images, und der Lauf braucht keinen weiteren Schritt und keinen weiteren
-Container (SPEC-257 Nr. 1).
+`blf-persistence-postgresql` die einzige, die das Persistenzschema ändert (der Adapter selbst führt kein DDL aus,
+SPEC-257 Nr. 1 d)); das Framework in der Anwendung tut beides nie, auch nicht beim Start. Sie migriert selbst: Der
+Runner ist Teil ihres Images, und der Lauf braucht keinen weiteren Schritt und keinen weiteren Container (SPEC-257 Nr.
+1).
 1. **Aufbau:** Die Schema-App ist ein eigenständiges Programm (Kommandozeile, ein Prozess je Lauf), zusammengesetzt aus
    dem Framework-Teil `blf-schema-app` (SPEC-107) mit dem Port `SchemaMigrationRunner` (SPEC-281), den Typmodulen der
    Anwendung und der IAM-Module als Abhängigkeit im Classpath (SPEC-253 Nr. 1 und Nr. 7), einem Runner mit dem Treiber
@@ -6493,9 +6521,10 @@ Generator ist ein Werkzeug der Bestückung (die der Referenzanwendung: SPEC-282)
 (SPEC-256), Form der Skripte und Manifest (SPEC-278), Prüfungen, Berichtsfelder und Betriebsregel nicht.
 1. **Form:** Der Generator ist ein Schritt des Builds: ein Programm in einem Container, dessen Image per Digest gepinnt
    ist (SPEC-272 Nr. 3), Docker-only, im Build ohne Datenbank und ohne Netz. Er liest Schemadateien im Format von
-   SPEC-256, schreibt Skripte in SQL des Dialekts `PERSISTENCE_DIALECT` (SPEC-260) und je Aufruf einen Bericht. Er liegt
-   in keinem ausgelieferten Image, läuft nie im Lauf der Schema-App und erhält nie die Verbindung der Rolle mit
-   DDL-Rechten. Namen und Ablage der Skripte legt `make schema-scripts` über die Ausgabepfade fest (SPEC-278).
+   SPEC-256, schreibt Skripte in SQL des Dialekts, den der Persistenzadapter vorgibt (`PERSISTENCE_DIALECT`,
+   SPEC-260), und je Aufruf einen Bericht. Er liegt in keinem ausgelieferten Image, läuft nie im Lauf der Schema-App und
+   erhält nie die Verbindung der Rolle mit DDL-Rechten. Namen und Ablage der Skripte legt `make schema-scripts` über
+   die Ausgabepfade fest (SPEC-278).
 2. **Operationen:**
 
    ```text
@@ -6508,6 +6537,9 @@ Generator ist ein Werkzeug der Bestückung (die der Referenzanwendung: SPEC-282)
    GeneratorResult { status, script?, rollbackScript?, report }
    ```
 
+   - `dialect` ist der Dialekt des Persistenzadapters (SPEC-260); `make schema-scripts` entnimmt ihn dem Adapter, ein
+     Aufrufer wählt ihn nicht. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt und braucht
+     einen Generator, der ihn erzeugt (SPEC-299 Nr. 3).
    - `target` und `from` sind Schemadateien nach SPEC-256. `initial` erzeugt das vollständige DDL von `target`
      (Anfangsstand); `diff` das Up-Skript von `from` nach `target`, Datei gegen Datei, und mit `withRollback` zusätzlich
      das Rücknahme-Skript von `target` nach `from`, wenn der Generator es erzeugt; sonst fehlt `rollbackScript`, und
@@ -6599,6 +6631,56 @@ liest die Struktur der Datenbank nicht zurück. Die Prüfung auf Abweichung des 
 Betreibers); der Vergleich mit der Datei des Stands ist der optionale Schritt `make schema-verify` (SPEC-257 Nr. 2).
 Die Kennung bleibt vergeben.
 
+### SPEC-299 — Eigener Adapter: Zugang zu Ports, Vertragsfällen und Hilfsartefakten
+Technische Ausführung von [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) (Kriterium
+„Boundary (eigener Adapter)“) und [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) (weitere
+Datenbankprodukte bedienen weitere Adapter). Ein Anwender kann zu jedem Driving Port und zu jedem Driven Port einen
+eigenen Adapter schreiben und seine Konformität nachweisen, ohne ein internes Paket des Frameworks zu nutzen und ohne
+Kenntnis des Quelltexts. Dieser Abschnitt legt fest, was das Framework dafür zugänglich macht; er fügt keine
+Anforderung hinzu.
+1. **Ports:** Jeder Port, Driving wie Driven, liegt in einem Kern-Modul oder in dem IAM-Modul seiner Fachlichkeit
+   (`HEX-05`, SPEC-279 Nr. 3), ist dokumentiert und gehört zur öffentlichen, versionierten API, die der ABI-Vergleich
+   erfasst (SPEC-063, SPEC-079). Ein Adapter nutzt nur öffentliche APIs.
+   - a) Ein Port, der nur über ein internes Paket erreichbar ist, dessen Deklaration also nicht zur API gehört, die der
+     ABI-Vergleich erfasst, ist ein Befund von `make api-compatibility-check` (SPEC-081) und blockiert das Release-Gate
+     (Exit `1`, SPEC-121 Nr. 4). Die Prüfung gilt für jede `portId` der Port-Contract-Fixtures (SPEC-078).
+2. **Vertragsfälle im Testkit:** `blf-testing` (SPEC-107) macht die Vertragsfälle aller Ports über seine öffentliche
+   API zugänglich.
+   - a) Für jeden Driven Port liegen die Port-Contract-Fixtures (SPEC-078) vor, auch die Negativfälle der Fehler- und
+     Idempotenzsemantik.
+   - b) Für jeden Driving Port liegen die Contract-Szenarien gegen den Driving Port vor (SPEC-102); ein Driving Adapter
+     besteht sie, wenn seine Aufrufe des Driving Ports die erwarteten Ergebnisse liefern.
+   - c) Ein Fall besteht bei Erfüllung des Vertrags und schlägt bei einer Verletzung fehl; der Bericht nennt je Fall
+     Fixture-Kennung, Adapter und Ergebnis (SPEC-081).
+3. **Persistenzadapter:** Ein Adapter für ein weiteres Datenbankprodukt ist ein Driven Adapter für die Ports der
+   Persistenz und führt seinen eigenen Dialekt (SPEC-260). Das Framework liefert nur `blf-persistence-postgresql`
+   (SPEC-107); jedes weitere Produkt schreibt der Anwender. Zusätzlich zu Nr. 2 sind die Bausteine um den Port
+   zugänglich:
+   - a) die Schemadatei und ihre Ableitung (SPEC-256),
+   - b) der Vertrag des Skriptgenerators mit den Vertragsfällen `GEN-*` (SPEC-295), den ein Generator für den Dialekt
+     des Adapters erfüllt,
+   - c) der Port `SchemaMigrationRunner` mit den Vertragsfällen `RUNNER-*` (SPEC-281),
+   - d) das Versionszeichen und seine Prüfung beim Start (SPEC-257 Nr. 5),
+   - e) die erzeugten Skripte mit dem Manifest als Hilfsartefakte (SPEC-256 Nr. 8, SPEC-278); ihre Verwendung ist
+     Hilfe, kein Zwang.
+
+   Wie der Adapter sein Schema anlegt und migriert, legt das Framework nicht fest (SPEC-256 Nr. 8); er besteht die
+   Port-Contract-Fixtures nach Nr. 2.
+4. **Anwenderdokumentation:** Sie beschreibt, wie ein Anwender zu einem Driving oder Driven Port einen eigenen Adapter
+   schreibt und seine Konformität nachweist: wo die Ports liegen und welche APIs er nutzt (Nr. 1), wie er die
+   Vertragsfälle aufruft (Nr. 2) und, für einen Persistenzadapter, wie er die Bausteine nutzt (Nr. 3).
+5. **Nachweis:** Das Kriterium „Boundary (eigener Adapter)“ prüft `make contract-test` (SPEC-081) mit einem
+   Beispiel-Adapter im Testkit-Test: einem Testprojekt, das nur die veröffentlichten Artefakte als Abhängigkeit trägt
+   und die Fälle nach Nr. 2 gegen einen Driven Adapter und gegen einen Driving Adapter laufen lässt; die Prüfung nach
+   Nr. 1 a) läuft in `make api-compatibility-check`. Ein fehlender, doppelter oder nicht ausführbarer Fall blockiert
+   (SPEC-155 Nr. 1).
+
+   | Fall | Aufbau | Orakel |
+   |---|---|---|
+   | `OWN-ADAPTER-01` | Beispiel-Adapter für einen Driven Port, dessen Fixtures das Testkit führt (Nr. 2 a)), einmal vertragskonform, einmal mit eingespielter Verletzung der Fehler- oder Idempotenzsemantik (Fehlerinjektion, SPEC-087) | Vertragskonform: alle Fixtures bestehen; mit Verletzung: das Fixture der verletzten Semantik schlägt fehl |
+   | `OWN-ADAPTER-02` | Beispiel-Adapter für den Driving Port `BusinessLogicRuntime` (SPEC-033), dessen Contract-Szenarien das Testkit führt (Nr. 2 b)), einmal vertragskonform, einmal mit eingespielter Abweichung des Ergebnisses | Vertragskonform: alle Szenarien bestehen; mit Abweichung: das betroffene Szenario schlägt fehl |
+   | `OWN-ADAPTER-03` | Abhängigkeits- und Importinventar der Beispiel-Adapter; ein Port, der nur über ein internes Paket erreichbar ist (Nr. 1 a)) | Beide Adapter nutzen nur öffentliche APIs und kein internes Paket; für den Port im internen Paket meldet `make api-compatibility-check` einen Befund |
+
 ## 18. Referenzanwendung
 
 Die Referenzanwendung ist der Nachweisträger des Projekts und nicht Teil des Frameworks ([Lastenheft §1,
@@ -6607,13 +6689,13 @@ bestückt ist und was sie nachweist. Festlegungen des Frameworks stehen nicht hi
 Framework, mit den Ausnahmen, die die Tabelle in Kapitel 17 nennt.
 
 ### SPEC-187 — Referenzbestückung der Referenzanwendung
-Die Referenzanwendung nutzt die folgenden Produkte. Der Framework-Kern und die IAM-Domänenmodule kennen keines davon
+Die Referenzanwendung nutzt die folgenden Produkte. Der BLF-Kern und die IAM-Domänenmodule kennen keines davon
 (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Die
 Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen steht in SPEC-298.
 1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) der Referenzanwendung
    (SPEC-298 Nr. 1).
-2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107) in der Referenzanwendung, in
-   den Läufen ihrer weiteren Kompositionen und als Testdatenbank der E2E (SPEC-086).
+2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-postgresql` (SPEC-107) in der
+   Referenzanwendung, in den Läufen ihrer weiteren Kompositionen und als Testdatenbank der E2E (SPEC-086).
 3. **Testinstanzen und Versionen:** Die Produkte laufen in den Tests als Container, die Image-Referenz ist per Digest in
    der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Unterstützt ist je Produkt genau eine Hauptversion: die jüngste,
    für die der Hersteller Sicherheitskorrekturen bereitstellt (Quelle im Bericht), zum Zeitpunkt der Aufnahme in die
@@ -6628,20 +6710,20 @@ Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen ste
 
 ### SPEC-282 — Referenzbestückung der Schema-Werkzeugkette
 Dieser Abschnitt gilt nur für die Referenzanwendung, die Beispielimplementierung des Projekts (SPEC-187, SPEC-283); das
-Framework setzt kein Werkzeug der Schema-Werkzeugkette und kein Datenbankprodukt voraus. Er gilt nicht für die
-veröffentlichten Artefakte des Frameworks: Sie legen weder Generator noch Runner fest, und die Schema-App einer
-Anwendung setzt der Entwickler/Integrator der Anwendung zusammen.
+Framework setzt kein Werkzeug der Schema-Werkzeugkette voraus, und den Dialekt gibt der Persistenzadapter vor
+(SPEC-260). Er gilt nicht für die veröffentlichten Artefakte des Frameworks: Sie legen weder Generator noch Runner
+fest, und die Schema-App einer Anwendung setzt der Entwickler/Integrator der Anwendung zusammen.
 1. **Bestückung:** Die Referenzanwendung bestückt den Build und ihre Schema-App mit Werkzeugen ihrer Wahl hinter den
    Festlegungen zu Form, Port, Vertrag und Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281,
    SPEC-295): einem Generator (SPEC-295), einem Runner (SPEC-281), einem JDBC-Treiber und einem Basis-Image der
    Schema-App. Welche Werkzeuge, Versionen, Aufrufe und Grenzen das sind, bestimmt die Referenzanwendung; der
-   Framework-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl daraus.
+   BLF-Kern, `blf-schema-app` und die IAM-Module kennen keine Wahl daraus.
 2. **Pflicht:** Die Bestückung besteht die Vertragsfälle `GEN-*` (SPEC-295 Nr. 5) und `RUNNER-*` (SPEC-281 Nr. 3), und
    ein anderer Generator oder Runner derselben Verträge liefert dasselbe Ergebnis (`SCHEMA-E2E-025`, `SCHEMA-E2E-032`,
    SPEC-258). Ein Wechsel eines Werkzeugs ändert nur die Dokumentation der Referenzanwendung und ihre Pins, nichts an
    Form, Port, Vertrag, Prüfungen, Berichtsfeldern und Betriebsregel.
-3. **Pins:** Das Image des Generators, die Artefakte des Runners und des Treibers, das Basis-Image und der Dialekt der
-   Referenz sind Werte der Referenz mit den Kennungen der Tabelle; Digests und SHA-256 stehen in der
+3. **Pins:** Das Image des Generators, die Artefakte des Runners und des Treibers und das Basis-Image sind Werte der
+   Referenz mit den Kennungen der Tabelle; Digests und SHA-256 stehen in der
    Harness-Konfiguration, jeder Pin nach SPEC-272 Nr. 3. Weicht ein Wert ab, bricht der Lauf mit Exit 2 ab; eine
    Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 3). Die Werte
    der Pins legt die Bestückung fest.
@@ -6653,7 +6735,7 @@ Anwendung setzt der Entwickler/Integrator der Anwendung zusammen.
 |---|---|---|
 | `SPEC-261` | `REF_SCHEMA_GENERATOR_IMAGE` | Image des Generators (Stufe 2 und Betreiberschritt `make schema-verify`), per Digest gepinnt; läuft im Build und in keinem ausgelieferten Image |
 | `SPEC-274` | `REF_SCHEMA_RUNNER_ARTIFACTS` | Artefakte des Runners und des JDBC-Treibers im Image der Schema-App, je Artefakt Version und SHA-256 |
-| `SPEC-296` | `REF_PERSISTENCE_DIALECT` | Wert von `PERSISTENCE_DIALECT` (SPEC-260) für die Referenzanwendung (SPEC-187 Nr. 2): Dialekt von `make schema-scripts` und der Testdatenbank (SPEC-086) |
+| `SPEC-296` | `REF_PERSISTENCE_DIALECT` | Dialekt der Referenzanwendung (SPEC-187 Nr. 2): kein eigener Pin, sondern der Dialekt des Persistenzadapters `PERSISTENCE_DIALECT` (SPEC-260); er gilt für `make schema-scripts` und die Testdatenbank (SPEC-086) |
 | `SPEC-275` | `REF_SCHEMA_APP_BASE_IMAGE` | Basis-Image des Images der Schema-App (SPEC-272 Nr. 2), per Digest gepinnt |
 
 ### SPEC-283 — Funktionsnachweis durch die Referenzanwendung
@@ -6719,3 +6801,4 @@ Anforderung hinzu, sondern ordnet vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-24 | Skriptgenerator hinter einem Vertrag mit Operationen, Berichtsfeldern, Regelmenge und Vertragsfällen; Werkzeugwahl, Pins und Grenzen nur in der Referenzbestückung, auf Festlegungen gekürzt; Dialekt der Persistenz als Parameter der Bestückung und Strukturleser als Port mit Vertrag; Klassifikation der Differenz erst im Lauf der Schema-App; Rücknahme zählt Bestand nach Länge, `precision` und `scale` und weist den Wechsel der Pseudonymisierung ab; `cause` und `finding` in Bericht und Plan; Anmerkungen der Gates auf Prüfregel gekürzt, Historie verdichtet; Werkzeugwahl der Referenzanwendung aus der Spezifikation in ihre Dokumentation verlegt; Klarstellungen des Lastenhefts 0.30.0 zur Rücknahme ohne prüfbaren Bestand, zur Zahl der Objekte eines Migrationsauftrags und zu seiner Unterbrechung; betroffene Anforderungen: [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration); Kapitel 18 Referenzanwendung mit SPEC-187, SPEC-282 und SPEC-283, die Schema-App als Programm neben der Anwendung, Zuordnung der Abschnitte von Kapitel 17 nach Gegenstand; drei Randbedingungen des Lastenhefts sind zurückgezogen, ihre Festlegungen stützen sich auf die verbleibenden Anforderungen |
 | 2026-11-25 | Die Bestückung der Betriebsadapter-Artefakte steht in einem eigenen Abschnitt neben den externen Verträgen, die Referenzbestückung gilt nur der Referenzanwendung; Aufbau und Pinning der Schema-App der Referenzanwendung gelten als Muster für andere Anwendungen; Rückverfolgbarkeit der zurückgezogenen Randbedingungen nachgeführt; die Strukturprüfung der Schema-App und der Port des Strukturlesers entfallen, die Prüfung des Datenbankschemas auf Abweichung liegt beim Betreiber |
 | 2026-11-25 | Die Komposition aus Kern, Ports und Adaptern (Embedded Runtime, Distributed Runtime, Server) bildet die Anwendung, das Framework liefert Bausteine und keine Komposition; die Kompositionsmodule entfallen aus den Modulmatrizen, ein Adapter-Modul für die Workflow-Engine tritt hinzu, der Starter für Spring Boot gilt als Adapter; die Referenzanwendung bildet die Embedded Runtime in jedem Release und optional weitere Kompositionen; Läufe gegen eine weitere Komposition, die nicht gebildet ist, weist der Bericht als nicht gebildet aus; die Anwenderdokumentation beschreibt die Komposition; Produktbindung der Adapter getrennt von der Bestückung der Referenzanwendung; betroffene Anforderungen: [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)–11, [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-weitere-kompositionen), [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) |
+| 2026-11-25 | Das Framework besteht aus BLF-Kern, Anwendungsschicht, Ports, Adaptern und Werkzeugen, Modulmatrix und hexagonale Struktur folgen dem Glossar; der Anwender kann zu jedem Driving und jedem Driven Port einen eigenen Adapter schreiben, das Framework macht dafür Ports, Vertragsfälle und Hilfsartefakte zugänglich (eigener Abschnitt mit Nachweis durch einen Beispiel-Adapter); der mitgelieferte Persistenzadapter gilt für PostgreSQL, sein Dialekt ist eine feste Eigenschaft statt eines Parameters der Bestückung, und jedes weitere Datenbankprodukt bedient ein eigener Adapter des Anwenders |

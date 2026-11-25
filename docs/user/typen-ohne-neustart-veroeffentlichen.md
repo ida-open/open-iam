@@ -16,9 +16,9 @@ Beispiel für eine solche Schema-App und ihre Bereitstellung steht in der Dokume
 ## 1. Was Sie zusammensetzen
 
 Die Schema-App ist ein eigenes Programm neben Ihrer Anwendung, mit eigener Datenbankrolle. Sie leitet aus den Typen
-eines Release das Persistenzschema ab, migriert die Datenbank und veröffentlicht den Stand der Typen, damit das
-Framework in der laufenden Anwendung ihn ohne Neustart übernimmt. Nur sie veröffentlicht und migriert; das Framework
-in Ihrer Anwendung führt nie DDL aus, auch nicht beim Start.
+eines Release das Persistenzschema ab, migriert die Datenbank des mitgelieferten Persistenzadapters (PostgreSQL) und
+veröffentlicht den Stand der Typen, damit das Framework in der laufenden Anwendung ihn ohne Neustart übernimmt. Nur sie
+veröffentlicht und migriert; das Framework in Ihrer Anwendung führt nie DDL aus, auch nicht beim Start.
 
 Sie setzen aus vier Teilen ein Programm zusammen (Kommandozeile, ein Prozess je Lauf):
 
@@ -34,7 +34,8 @@ Die Schema-App enthält keinen Skriptgenerator, keine Geschäftslogik, keinen Dr
 Regel-Engine, und sie läuft nie im Prozess Ihrer Anwendung. Welchen Runner und Generator Sie wählen,
 legt das Framework nicht fest. Die Wahl ändert weder die Form der Skripte noch die Prüfungen, die Berichte oder die
 Betriebsregeln in dieser Anleitung. Jedes Werkzeug muss die Verträge seines Ports bestehen; wie, steht in der
-Spezifikation.
+Spezifikation. Für ein anderes Datenbankprodukt als PostgreSQL schreiben Sie
+den Adapter selbst ([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md), Abschnitt 5).
 
 ## 2. Ein Release veröffentlichen
 

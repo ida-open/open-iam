@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.34.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.35.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-25
 
@@ -49,11 +49,12 @@ bereitstellt und was zu einer Anwendung gehört, die das Framework einbettet. Di
 
 #### Framework
 
-Die Lieferung des Projekts ist das Framework: die veröffentlichte Library mit dem BLF-Kern, den IAM-/IGA-Modulen, den
-Adaptern, den Ports für die Komposition und dem Framework-Teil der Schema-App. Das Lastenheft sagt dem Framework seine
-Funktionen und Qualitäten zu. Jede Anforderung in §3 und §4 gilt ihm, soweit sie nicht ausdrücklich einen anderen
-Gegenstand nennt; die Werte einzelner Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und
-ihre weiteren Kompositionen.
+Die Lieferung des Projekts ist das Framework: die veröffentlichte Library mit allem, was die hexagonale Architektur
+ausmacht, dem BLF-Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern,
+dazu den Werkzeugen (Framework-Teil der Schema-App, Testkit). Das Lastenheft sagt dem Framework seine Funktionen und
+Qualitäten zu. Jede Anforderung in §3 und §4 gilt ihm, soweit sie nicht ausdrücklich einen anderen Gegenstand nennt;
+nennt sie einen Teil (Kern, Anwendungsschicht, Port, Adapter, Werkzeug), gilt sie diesem Teil; die Werte einzelner
+Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und ihre weiteren Kompositionen.
 
 #### Referenzanwendung
 
@@ -873,7 +874,10 @@ zentrale deklarative Geschäftslogik darf nicht in Adaptern, Controllern oder Co
 
 **Beschreibung:** Jeder austauschbare Driven Adapter erfüllt einen versionierten Port-Vertrag mit Vorbedingungen,
 Nachbedingungen, Fehlern, Transaktions- und Idempotenzsemantik. Öffentliche Maven-APIs werden auf Binärkompatibilität
-geprüft; inkompatible Änderungen benötigen eine explizite Versionsentscheidung.
+geprüft; inkompatible Änderungen benötigen eine explizite Versionsentscheidung. Jeder Port, Driving wie Driven, ist
+öffentlich, dokumentiert und versioniert, und seine Vertragsfälle liegen als Testkit vor, sodass ein Anwender einen
+eigenen Adapter schreiben und seine Konformität nachweisen kann, ohne ein internes Paket des Frameworks zu nutzen. Die
+Anwenderdokumentation beschreibt, wie.
 
 **Akzeptanzkriterien:**
 
@@ -884,9 +888,13 @@ geprüft; inkompatible Änderungen benötigen eine explizite Versionsentscheidun
   von Release-Manager und Security Owner gemeinsam, und mit Versionsanhebung genau auf der geforderten Höhe. Wenn: der
   Release freigegeben werden soll. Dann: ist die Freigabe zulässig; fehlt der Entscheid oder liegt die Anhebung unter
   der geforderten, blockiert das Gate.
-- **Negative:** Gegeben: Eine Adapterimplementierung verletzt die vereinbarte Fehler- oder Idempotenzsemantik, oder ein
-  Release enthält einen nicht freigegebenen ABI-Bruch. Wenn: Contract-Test bzw. Release-Gate laufen. Dann: blockiert das
-  Gate.
+- **Boundary (eigener Adapter):** Gegeben: Ein Anwender schreibt nach der Anwenderdokumentation und ohne Kenntnis des
+  Quelltexts einen Driven Adapter für einen Driven Port und einen Driving Adapter für einen Driving Port. Wenn: er die
+  Vertragsfälle des Testkits gegen sie laufen lässt. Dann: bestehen sie bei Erfüllung des Vertrags und schlagen bei
+  einer Verletzung fehl; beide Adapter kommen mit öffentlichen APIs des Frameworks aus.
+- **Negative:** Gegeben: Eine Adapterimplementierung verletzt die vereinbarte Fehler- oder Idempotenzsemantik, oder
+  ein Release enthält einen nicht freigegebenen ABI-Bruch, oder ein Port ist nur über ein internes Paket erreichbar.
+  Wenn: Contract-Test bzw. Release-Gate laufen. Dann: blockiert das Gate.
 
 **Out-of-Scope:** Erzwingen identischer technischer Latenzen oder interner Algorithmen der Adapter.
 
@@ -1557,18 +1565,19 @@ eines vernichteten Schlüssels.
 
 #### LH-FA-34 — Persistenzschema aus den Typen
 
-**Beschreibung:** Das physische Schema des mitgelieferten Persistenzadapters für relationale Datenbanken wird aus den
+**Beschreibung:** Das physische Schema des mitgelieferten Persistenzadapters (für PostgreSQL) wird aus den
 registrierten Typen abgeleitet (Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld) und über ein
 versioniertes, wiederholbares Migrationsverfahren eingespielt. Das Schema trägt die Version des Snapshots; beim Start
 prüft der Adapter, dass die Version des Datenbankschemas der des aktiven Snapshots entspricht, und startet bei
 Abweichung nicht (fail-closed), ohne die Datenbank zu ändern. Eine Abweichung der Struktur bei unverändertem
 Versionszeichen erkennt das Framework nicht; die Prüfung darauf liegt beim Betreiber. Das System ändert das Schema nie
 ohne einen ausdrücklichen Migrationsauftrag des Betreibers; destruktive Änderungen (Entfernen von Spalten oder
-Tabellen, die Daten tragen) sind ohne ausdrückliche Freigabe nicht ausführbar. Eine eigene Persistenz anstelle des
-mitgelieferten Adapters erfüllt dieselben Port-Verträge (LH-FA-21); wie ihr Schema entsteht und migriert wird, legt
-das Framework nicht fest. Das aus den Typen ableitbare Schema liegt als Artefakt vor; die Verwendung ist Hilfe, kein
-Zwang. Das Verfahren für den mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der laufenden
-Anwendung (LH-FA-35).
+Tabellen, die Daten tragen) sind ohne ausdrückliche Freigabe nicht ausführbar. Weitere Datenbankprodukte bedienen
+weitere Adapter, die ein Anwender nach LH-FA-21 selbst schreibt; eine eigene Persistenz anstelle des mitgelieferten
+Adapters erfüllt dieselben Port-Verträge (LH-FA-21); wie ihr Schema entsteht und migriert wird, legt das Framework
+nicht fest. Das aus den Typen ableitbare Schema liegt als Artefakt vor; die Verwendung ist Hilfe, kein Zwang. Das
+Verfahren für den mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der laufenden Anwendung
+(LH-FA-35).
 
 **Akzeptanzkriterien:**
 
@@ -1616,11 +1625,12 @@ Anwendung (LH-FA-35).
   Migrationsverfahren des Betreibers oder seine Prüfung auf Abweichung ausgeführt wird. Dann: wird die Abweichung
   gemeldet und der Vorgang abgewiesen; das Schema wird nicht stillschweigend überschrieben.
 
-**Out-of-Scope:** Die Übertragung von Daten zwischen Datenbankprodukten; Schemaänderungen, die nicht aus einer
-Änderung der Typen folgen; Tabellen der Anwendung außerhalb der Tabellen des Frameworks; die automatische Ausführung
-destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsverfahren; das Zurücklesen der Struktur der
-Datenbank durch das Framework (die Prüfung auf Abweichung liegt beim Betreiber); das Zurückspielen eines
-Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch ein neues Release.
+**Out-of-Scope:** Mitgelieferte Adapter für weitere Datenbankprodukte; die Übertragung von Daten zwischen
+Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung der Typen folgen; Tabellen der Anwendung außerhalb
+der Tabellen des Frameworks; die automatische Ausführung destruktiver Änderungen; eine Administrationsoberfläche für
+das Migrationsverfahren; das Zurücklesen der Struktur der Datenbank durch das Framework (die Prüfung auf Abweichung
+liegt beim Betreiber); das Zurückspielen eines Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch
+ein neues Release.
 
 ---
 
@@ -2430,7 +2440,12 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
 | Schema-App | Eigenständiges, privilegiertes Programm neben einer Anwendung, nicht Teil des Frameworks und nicht Teil des Prozesses der Anwendung: Der Entwickler/Integrator setzt es aus dem Framework-Teil der Schema-App und den Typen der Anwendung zusammen, der Plattformbetreiber führt es aus; es leitet aus den Typen eines Release das Persistenzschema ab und migriert es und schreibt den veröffentlichten Stand der Typen in die Datenhaltung; nur sie veröffentlicht den Stand und migriert das Schema des mitgelieferten Persistenzadapters (LH-FA-34); ohne Geschäftslogik (LH-FA-35) |
 | Framework-Teil der Schema-App | Vom Projekt gelieferter Bestandteil des Frameworks, aus dem eine Anwendung ihre Schema-App zusammensetzt; er erbringt, was LH-FA-34 und LH-FA-35 vom Lauf verlangen, und ist ohne die Typen einer Anwendung nicht lauffähig (LH-FA-35 e) |
-| Framework | Die Lieferung des Projekts, die veröffentlichte Library: BLF-Kern, IAM-/IGA-Module, Runtimes, Adapter und Framework-Teil der Schema-App; Gegenstand aller Zusagen des Lastenhefts. Die Referenzanwendung, die Beispielanwendungen und die Schema-App einer Anwendung gehören nicht dazu (§1) |
+| Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und die Werkzeuge (Framework-Teil der Schema-App, Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung, die Beispielanwendungen und die Schema-App einer Anwendung gehören nicht dazu (§1) |
+| BLF-Kern | Domain des Frameworks: domänenneutrales Objektmodell, Regeln, Engine, Prozesse, Katalog und Security; kennt weder IAM noch ein Produkt |
+| Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
+| Port | Schnittstelle, die das Hexagon nach außen hin begrenzt: Driving Port (Inbound, löst einen Use Case aus) oder Driven Port (Outbound, verlangt Technik oder ein Zielsystem); öffentlich, versioniert, mit Vertragsprüfung (LH-FA-21) |
+| Adapter | Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet (Driving Adapter oder Driven Adapter); der Anwender kann eigene Adapter schreiben (LH-FA-21), und mitgeliefert wird je Technik ein optionaler Adapter |
+| Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: der Framework-Teil der Schema-App und das Testkit |
 | Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt und die Schema-App ausführt; das Lastenheft nennt ihn kurz „Betreiber“ |
 | Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet, die Typen im Code deklariert und die Schema-App seiner Anwendung aus dem Framework-Teil zusammensetzt |
 | Nachladen | Übernahme eines von der Schema-App veröffentlichten Stands der Typen durch das Framework in der laufenden Anwendung ohne Neustart; es prüft ihn, ändert die Datenbank nicht und nutzt ihn für neue Auswertungen (LH-FA-35) |
@@ -2552,3 +2567,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.32.0 | 2026-11-25 | Klarstellungen zum Gegenstand: Die Pflicht zur Festlegung der Werkzeug-Artefakte gilt für die Schema-App der Referenzanwendung, für die einer anderen Anwendung gibt das Lastenheft keine Zusage (LH-QA-35); Einleitungen der Gruppen 3.1 und 4.1 getrennt; die Werte einzelner Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und die ausgelieferten Betriebsadapter-Artefakte (LH-QA-05) | — |
 | 0.33.0 | 2026-11-25 | Klarstellung zum Negativfall der Abweichung außerhalb des Verfahrens: Das Migrationsverfahren und die Prüfung auf Abweichung sind die des Betreibers; das Framework liest die Struktur der Datenbank nicht zurück und erkennt eine Abweichung bei unverändertem Versionszeichen nicht (LH-FA-34) | — |
 | 0.34.0 | 2026-11-25 | Die Komposition (Embedded Runtime, Distributed Runtime, Server) bildet die Anwendung, nicht das Framework: Der Begriff „Betriebsadapter“ entfällt, an seine Stelle tritt die weitere Komposition der Referenzanwendung (optional, „nicht gebildet“ statt „nicht ausgeliefert“); Parität und Runtime-übergreifende E2E gelten für die Embedded Runtime und jede weitere Komposition der Referenzanwendung; die Embedded Runtime ist keine Pflichtlieferung des Releases, die Referenzanwendung bildet sie in jedem Release (LH-FA-10 mit der Pflicht, die Komposition in der Anwenderdokumentation zu beschreiben, LH-FA-11, LH-FA-16, LH-FA-22, LH-FA-23, LH-FA-26, LH-FA-27, LH-QA-03, LH-QA-04, LH-QA-08, LH-QA-09, LH-QA-10, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-25) |
+| 0.35.0 | 2026-11-25 | Benennung nach der hexagonalen Architektur: Das Framework besteht aus BLF-Kern, Anwendungsschicht, Ports, Adaptern und Werkzeugen (Glossar: Framework, BLF-Kern, Anwendungsschicht, Port, Adapter, Werkzeug); der Anwender kann zu jedem Driving- und Driven-Port einen eigenen Adapter schreiben (LH-FA-21); der mitgelieferte Persistenzadapter ist der für PostgreSQL, weitere Datenbankprodukte bedienen weitere Adapter (LH-FA-34) |

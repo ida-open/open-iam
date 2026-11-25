@@ -13,10 +13,14 @@ oben ist ein Frische-Marker, kein Protokoll.
 
 ## Architekturgrundsatz
 
-Der **Kotlin/JVM-Framework-Kern** ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und
+Der **Kotlin/JVM-Kern** (BLF-Kern) ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und
 Netzwerktransport. Er enthält das im Code typisiert deklarierte Objektmodell, das deklarative Regelmodell und
-die gemeinsame Auswertungssemantik. Das Framework liefert Bausteine: Kern, IAM-Module, Ports und Adapter-Module. Die
-**Komposition**, die sie verdrahtet, bildet die Anwendung; die Anwenderdokumentation beschreibt, wie. **Embedded**
+die gemeinsame Auswertungssemantik. Das **Framework** besteht aus allem, was die hexagonale Architektur ausmacht: dem
+Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern, dazu den
+Werkzeugen (Framework-Teil der Schema-App, Testkit). Kern und Anwendungsschicht bilden das Hexagon und enthalten kein
+Produkt; jedes Produkt steht in einem Adapter hinter einem Port. Die **Komposition**, die Ports und Adapter verdrahtet,
+bildet die Anwendung; die Anwenderdokumentation beschreibt, wie. Komposition, Referenzanwendung und die Schema-App einer
+Anwendung gehören nicht zum Framework. **Embedded**
 (vollwertiger modularer Monolith in einer JVM) und **Distributed** (Microservices, etwa auf Kubernetes) sind
 Kompositionen mit fachlich derselben Semantik. Die Referenzanwendung bildet die Embedded Runtime in jedem Release und
 optional weitere Kompositionen. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale
@@ -33,7 +37,7 @@ flowchart TB
     UC["ARC-008 Application: Driving Ports und Use Cases"]
     DOM["ARC-008 Domain: Objekte, Regeln, Invarianten"]
     DP["Driven Ports (darunter ARC-049 Provisionierungs-Port)"]
-    PG["ARC-009 Driven Adapter: Persistenz / Outbox"]
+    PG["ARC-009 Driven Adapter: Persistenz (PostgreSQL) / Outbox"]
     EXT["ARC-009 Driven Adapter: Messaging / Connector / Workflow Client"]
     AUD["ARC-056 Audit-Komponente"]
     RLY["ARC-057 Outbox-Relay"]
@@ -91,11 +95,11 @@ flowchart TB
 | `ARC-004` | Process-Komponente                                              | Deklarative Prozesse und langlebige Ausführung            |
 | `ARC-005` | Provisioning-Komponente                                         | Soll-/Ist-Abgleich, Connector-Steuerung und Zustandsmaschine; IAM-Modul `open-iam-provisioning` (SPEC-110) |
 | `ARC-006` | Policy-Komponente                                               | Fachliche Autorisierung                                   |
-| `ARC-007` | Driving Adapter                                                 | REST, Consumer, Worker ruft Driving Ports auf             |
+| `ARC-007` | Driving Adapter                                                 | REST, Consumer, Worker ruft Driving Ports auf; zu jedem Driving Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
 | `ARC-008` | Application/Domain                                              | Use Cases, Invarianten und fachliche Modelle              |
-| `ARC-009` | Driven Adapter                                                  | Implementiert Persistenz-, Messaging- und Connector-Ports |
+| `ARC-009` | Driven Adapter                                                  | Implementiert Persistenz-, Messaging- und Connector-Ports; der mitgelieferte Persistenzadapter `blf-persistence-postgresql` bedient PostgreSQL, ein anderes Datenbankprodukt bedient ein weiterer Adapter, den ein Anwender selbst schreibt; zu jedem Driven Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
 | `ARC-010` | Bootstrap                                                       | Dependency Injection und technische Konfiguration; Teil der Komposition der Anwendung, das Framework liefert die Ports dafür |
-| `ARC-018` | Business Logic Framework Core | IAM-unabhängige Kotlin-Bibliothek, Domain/Rules/Dependencies |
+| `ARC-018` | BLF-Kern (Business Logic Framework Core) | IAM-unabhängige Kotlin-Bibliothek, Domain/Rules/Dependencies; kennt kein Produkt |
 | `ARC-019` | Business Logic Catalog | Autoritative Regeldefinitionen, atomare Veröffentlichung, lokale Snapshots |
 | `ARC-020` | Embedded Runtime | Komposition, die die Anwendung bildet; das Framework liefert sie nicht: verdrahtet In-Process-Driving-Ports, lokale Worker, UnitOfWork und Persistenzadapter in einer JVM; die Referenzanwendung bildet sie in jedem Release |
 | `ARC-021` | Distributed Runtime | Komposition, die die Anwendung bildet; das Framework liefert sie nicht: verdrahtet Service-Bootstrap, Remote-Adapter, Messaging und verteilte Worker; die Referenzanwendung kann sie als weitere Komposition bilden |
@@ -104,14 +108,14 @@ flowchart TB
 | `ARC-024` | Threat Model Registry | STRIDE-Bedrohungen, Risiko-Owner, Kontrollen, Verifikationsnachweise |
 | `ARC-025` | Rule Package Approval Boundary | Freigabe, Integritätsprüfung und sichere Snapshot-Aktivierung |
 | `ARC-026` | Security Enforcement | Principal-Kontext, Autorisierung, Ressourcenlimits und Secret-Redaction |
-| `ARC-027` | Maven Module Boundary | Fachliche Kernmodule und optionale Adapter mit gerichteten Abhängigkeiten |
+| `ARC-027` | Maven Module Boundary | Module des Frameworks (Kern, Anwendungsschicht, Ports, optionale Adapter, Werkzeuge) mit gerichteten Abhängigkeiten; je Datenbankprodukt ein Persistenzadapter: mitgeliefert ist `blf-persistence-postgresql`, ein weiteres Produkt bedient ein Adapter, den ein Anwender selbst schreibt |
 | `ARC-028` | BLF BOM / Release Train | Ein versionskonsistenter Satz tatsächlich publizierter Framework-Artefakte |
 | `ARC-029` | Publication Verification | ABI-, Metadaten-, Consumer- und Runtime-Conformance-Gates |
 | `ARC-030` | SBOM Generator / Release Manifest | Erzeugt Artefakt-SBOMs und aggregierte Release-SBOM auf Basis aufgelöster Build-Abhängigkeiten |
 | `ARC-031` | Supply Chain Verification Gate | Validiert SBOM/Artefakt-Digests, Vulnerability-/Lizenzpolicy, Ausnahmen und Provenance |
 | `ARC-032` | Attestation / Publication Boundary | Verknüpft Build-Identität, Artefakte und SBOMs kryptografisch und blockiert unsichere Publikation |
-| `ARC-033` | Modulgraph | Gerichteter Modulgraph: Kern und Domain-Module ohne Adapter-, Framework- oder IAM-Abhängigkeit; Adapter hängen von Ports ab |
-| `ARC-034` | Port Contracts | Versionierte Port-Contracts mit identischen fachlichen Invarianten und gemeinsamen Tests für jede Komposition der Referenzanwendung |
+| `ARC-033` | Modulgraph | Gerichteter Modulgraph: Kern und Domain-Module ohne Adapter-, Spring-/Ktor- oder IAM-Abhängigkeit; Adapter hängen von Ports ab |
+| `ARC-034` | Port Contracts | Öffentliche, versionierte Port-Contracts mit identischen fachlichen Invarianten; ihre Vertragsfälle liegen als Testkit vor, für jeden mitgelieferten und jeden eigenen Adapter, und laufen für jede Komposition der Referenzanwendung ([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
 | `ARC-035` | Architecture Fitness Functions | CI-Gates für Modulgraph, SOLID-Heuristiken, Port-Contracts und ABI-Kompatibilität |
 | `ARC-036` | Designreview und Ausnahmen | Fachliche SOLID-Beurteilung und befristete, begründete Ausnahmen |
 | `ARC-037` | E2E-Szenariokatalog | Generische, einmal definierte fachliche Abläufe und Assertions ohne IAM-Domänenobjekte |
@@ -132,8 +136,8 @@ flowchart TB
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung und der Schema-App aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
-| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm neben der Anwendung ohne Geschäftslogik, vom Entwickler/Integrator aus dem Framework-Teil und den Typen der Anwendung zusammengesetzt und vom Plattformbetreiber ausgeführt: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
+| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den Snapshots die Schemadatei für PostgreSQL ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus; der Dialekt ist Eigenschaft des Adapters, ein weiterer Adapter bringt Ableitung und Migration für sein Produkt selbst mit, und das Framework legt sie für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm neben der Anwendung ohne Geschäftslogik, nicht Teil des Frameworks; der Entwickler/Integrator setzt es aus dem Framework-Teil der Schema-App und den Typen der Anwendung zusammen, der Plattformbetreiber führt es aus: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 | `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
@@ -148,16 +152,16 @@ die Aufteilung auf Services ist in einer Distributed Runtime Sache der Anwendung
 
 | Komponente(n) | Schicht     | Verantwortlichkeit          | Darf importieren                  | Darf NICHT importieren                |
 | ------------- | ----------- | --------------------------- | --------------------------------- | ------------------------------------- |
-| `ARC-008`     | Domain      | Reine Kotlin-Fachregeln     | Kotlin/JDK, eigene Domain-Typen   | Framework, Datenbank, Transport, OTel |
-| `ARC-008`     | Application | Use Cases und Port-Verträge | Domain                            | Konkrete Adapter, Framework           |
-| `ARC-007`     | Driving     | Transport zu Use Case       | Driving Ports, DTO-Mapping        | Persistenzadapter direkt              |
-| `ARC-009`     | Driven      | Implementiert Driven Ports  | Ports, Domain, Technik            | Driving Adapter                       |
+| `ARC-008`     | Domain      | Reine Kotlin-Fachregeln     | Kotlin/JDK, eigene Domain-Typen   | Spring/Ktor, Datenbank, Transport, OTel |
+| `ARC-008`     | Application | Use Cases und Port-Verträge | Domain                            | Konkrete Adapter, Spring/Ktor         |
+| `ARC-007`     | Driving     | Transport zu Use Case; mitgeliefert oder vom Anwender geschrieben | Driving Ports, DTO-Mapping | Persistenzadapter direkt |
+| `ARC-009`     | Driven      | Implementiert Driven Ports; mitgeliefert oder vom Anwender geschrieben | Ports, Domain, Technik | Driving Adapter |
 | `ARC-050` bis `ARC-054` | Driven (Connector) | Implementiert `ARC-049` für genau ein Ziel | `ARC-049`, veröffentlichte Ports, Client-Bibliothek des eigenen Ziels | Kern-Interna, Driving Adapter, Client-Bibliotheken anderer Zielfamilien (SPEC-150) |
 | `ARC-010`     | Bootstrap   | Verdrahtung                 | Alle für DI erforderlichen Module | Fachregeln implementieren             |
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity`, SPEC-279 Nr. 2) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
-| `ARC-066`     | Betriebswerkzeug (eigenes Programm) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), einen Runner (`ARC-065`) hinter dem Port `SchemaMigrationRunner`, die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
+| `ARC-066`     | Schema-App (eigenes Programm der Anwendung aus dem Framework-Teil) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), einen Runner (`ARC-065`) hinter dem Port `SchemaMigrationRunner`, die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
 | `ARC-067`     | Application (BLF-Kern) | Nachladen und Aktivieren veröffentlichter Snapshots | Domain, Driven Port zum lesenden Zugriff auf Versionszeichen und Snapshots | Schreibzugriff und DDL, Schema-App (`ARC-066`) |
 | `ARC-068`     | Build-Werkzeug hinter dem Vertrag des Skriptgenerators (Container per Digest; im Build und, nur lesend und nur mit der optionalen Fähigkeit `compare`, im Betreiberschritt `make schema-verify`) | Skripte aus der Schemadatei erzeugen; im Betreiberschritt, wenn er `compare` anbietet, die Struktur der Datenbank mit der Datei des Stands vergleichen | Die Schemadatei, die Dateien der Stände, das Manifest; im Betreiberschritt die Verbindung einer lesenden Rolle ohne Zugriff auf Zeilen (SPEC-257 Nr. 2 a)) | Im Build Datenbank, Netz und Zugangsdaten; immer Schreibzugriff, DDL, Zeilen der Tabellen, Klassen der Typmodule, Lauf der Schema-App |
 | `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM, Schema-App (`ARC-066`, eigenes Programm, `ARCH-NEG-13`) |
@@ -169,9 +173,11 @@ Framework liefert sie nicht.
 
 Abhängigkeiten sind compile-time nach innen gerichtet. Der Temporal-Adapter ist das eigene optionale Adapter-Modul
 `blf-process-temporal` mit der Rolle `adapter.driven`, der Kafka-Adapter `blf-messaging-kafka` ebenso; ein Kafka
-Consumer ist Driving Adapter, ein Kafka Producer Driven Adapter. Die Object-Komponente ist der einzige autoritative
-Writer für Objekt- und Relationszustand (SPEC-034); im Monolithen besitzt sie die Mutation innerhalb einer lokalen
-UnitOfWork.
+Consumer ist Driving Adapter, ein Kafka Producer Driven Adapter. Der mitgelieferte Persistenzadapter ist das
+Adapter-Modul `blf-persistence-postgresql` mit derselben Rolle und bedient PostgreSQL; jedes weitere Datenbankprodukt
+bedient ein weiterer Adapter, den ein Anwender nach „Eigene Adapter“ selbst schreibt. Die Object-Komponente ist der
+einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); im Monolithen besitzt sie die Mutation
+innerhalb einer lokalen UnitOfWork.
 
 ## Hexagonale Struktur — Abbildung von LH-QA-04
 
@@ -182,12 +188,14 @@ ordnet die Komponenten aus §1 und §2 den Rollen des Hexagons zu. Der Nachweis 
 [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung); die Regeln und ihre
 Prüfung stehen in SPEC-279.
 
-Kern und Anwendungsschicht liegen in der Mitte. Ihre Grenze nach außen bilden Ports: Driving Ports sind der Eintritt,
-über sie lösen Aufrufer einen Use Case aus; Driven Ports sind der Austritt, über sie nutzt die Anwendungsschicht
-Persistenz, Messaging, Audit, Telemetrie und Zielsysteme. Links stehen die Driving Adapter, die einen Transport in den
-Aufruf eines Driving Ports übersetzen, rechts die Driven Adapter, die einen Driven Port mit einer Technik oder einem
-Zielsystem umsetzen. Die Abhängigkeiten zeigen zur Compile-Zeit nur nach innen: Ein Adapter kennt den Port, den er
-aufruft oder implementiert; Kern und Anwendungsschicht kennen weder einen Adapter noch eine Technik.
+Das Framework umfasst das Hexagon (Kern und Anwendungsschicht), die Ports, die Adapter und die Werkzeuge. Kern und
+Anwendungsschicht liegen in der Mitte und enthalten kein Produkt. Ihre Grenze nach außen bilden Ports: Driving Ports
+sind der Eintritt, über sie lösen Aufrufer einen Use Case aus; Driven Ports sind der Austritt, über sie nutzt die
+Anwendungsschicht Persistenz, Messaging, Audit, Telemetrie und Zielsysteme. Links stehen die Driving Adapter, die
+einen Transport in den Aufruf eines Driving Ports übersetzen, rechts die Driven Adapter, die einen Driven Port mit
+einer Technik oder einem Zielsystem umsetzen. Die Abhängigkeiten zeigen zur Compile-Zeit nur nach innen: Ein Adapter
+kennt den Port, den er aufruft oder implementiert; Kern und Anwendungsschicht kennen weder einen Adapter noch eine
+Technik.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -206,17 +214,17 @@ flowchart LR
       DPO["ARC-008 Driven Ports: ARC-049 Provisionierungs-Port, ARC-056 Audit-Port, ARC-058 Observability-Port, Persistenz-, Messaging- und Policy-Port"]
     end
     subgraph DRN["Driven Adapter (Austritt)"]
-      VA1["ARC-009 Persistenz und Outbox, ARC-064 Schemaprüfung"]
+      VA1["ARC-009 Persistenzadapter für PostgreSQL und Outbox, ARC-064 Schemaprüfung"]
       VA2["ARC-009 Messaging und Workflow Client"]
       VA3["ARC-050 bis ARC-054 Connectoren"]
       VA4["ARC-009 OTLP-Adapter"]
     end
     IDP["ARC-016 Identity Provider"]
-    E1["ARC-013 Relationale Persistenz"]
+    E1["ARC-013 Relationale Persistenz (PostgreSQL)"]
     E2["ARC-014 Messaging, ARC-015 Workflow Engine"]
     E3["ARC-017 Provisionierungs-Zielsysteme"]
     E4["ARC-012 OpenTelemetry Collector"]
-    SAP["ARC-066 Schema-App (Betriebswerkzeug außerhalb des Hexagons)"]
+    SAP["ARC-066 Schema-App (Programm der Anwendung außerhalb des Hexagons)"]
     CL --> DA1
     DA1 --> DPI
     DA2 --> DPI
@@ -255,12 +263,13 @@ Abhängigkeit, nicht den Datenfluss.
 | ----- | ----------- | ------- |
 | Kern (Domain) | `ARC-018`, `ARC-008` Domain | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
 | Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-067` im BLF; `ARC-005`, `ARC-059` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
-| Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module |
-| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite |
-| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports |
-| Driven Adapter | `ARC-009` (Persistenz, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel |
+| Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module; öffentlich und versioniert |
+| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert |
+| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
+| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
 | Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021`, `ARC-069` (Referenzanwendung: bildet `ARC-020`, optional `ARC-021`) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
-| Betriebswerkzeug außerhalb des Hexagons | `ARC-066`, `ARC-065`, `ARC-068` | Schema-App, ihr Runner hinter dem Port `SchemaMigrationRunner` und der Skriptgenerator im Build; kein Teil der Anwendung |
+| Werkzeug des Frameworks außerhalb des Hexagons | Framework-Teil der Schema-App (nutzt `ARC-001` und `ARC-064` als Bibliotheken; Port `SchemaMigrationRunner`), Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert sie |
+| Schema-App der Anwendung (nicht Teil des Frameworks) | `ARC-066`, `ARC-065`, `ARC-068` | Programm, das der Entwickler/Integrator aus dem Framework-Teil und den Typen der Anwendung zusammensetzt, mit dem Runner hinter dem Port `SchemaMigrationRunner` und dem Skriptgenerator im Build; kein Teil der Anwendung |
 | Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur |
 | Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062`, `ARC-070` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
 | Prüfung der Struktur | `ARC-033`, `ARC-034`, `ARC-035` | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
@@ -270,13 +279,61 @@ Adapter an dieselben Ports, die fachliche Engine ist dieselbe (`ARC-020`, `ARC-0
 Adapter, ein Kafka Producer oder der Temporal-Adapter (`blf-process-temporal`) ein Driven Adapter. Liegt ein Adapter in
 einem Modul mit einer anderen Hauptrolle, steht er dort in einem eigenen Paket der zweiten Rolle (SPEC-279 Nr. 2).
 
+### Eigene Adapter
+
+Ein Anwender kann zu jedem Driving Port und zu jedem Driven Port einen eigenen Adapter schreiben. Die Ports sind
+öffentlich, dokumentiert und versioniert, und ihre Vertragsfälle liegen im Testkit vor; der Anwender weist die
+Konformität seines Adapters damit nach, ohne ein internes Paket des Frameworks zu nutzen
+([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). Ein eigener Adapter steht neben den
+mitgelieferten, hängt wie sie nur von Ports ab und wird in der Komposition der Anwendung verdrahtet. Die Sicht führt
+dazu keine Anforderung ein (Festlegung:
+[`SPEC-299`](spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)); sie
+zeigt, wo ein eigener Adapter in die Struktur passt.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX[" "]
+    subgraph FW["Framework"]
+      HX["Hexagon: Kern und Anwendungsschicht, kein Produkt"]
+      PT["Port, Driving oder Driven: öffentlich, versioniert"]
+      FA["Adapter des Frameworks, etwa blf-persistence-postgresql"]
+      TK["Testkit: Vertragsfälle des Ports (ARC-034)"]
+    end
+    subgraph AN["Anwendung"]
+      OA["Eigener Adapter, etwa für ein anderes Datenbankprodukt"]
+      KO["Komposition (ARC-010): verdrahtet die gewählten Adapter"]
+    end
+    HX --- PT
+    FA -->|"implementiert oder ruft auf"| PT
+    OA -->|"implementiert oder ruft auf"| PT
+    TK -.->|"prüft Konformität"| FA
+    TK -.->|"prüft Konformität"| OA
+    KO -->|"verdrahtet"| FA
+    KO -->|"verdrahtet"| OA
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+  style FW fill:#fff7d6,stroke:#3730a3,color:#0b1220
+```
+
+| Port | Adapter des Frameworks | Platz für einen eigenen Adapter | Vertragsfälle im Testkit |
+| ---- | ---------------------- | ------------------------------- | ------------------------ |
+| Driving Ports: lokale API und Use-Case-Verträge (`ARC-008`) | OIDC-Adapter `ARC-055` (`blf-security-oidc`), Worker der Zeitsteuerung `ARC-060` | Driving Adapter für einen weiteren Transport oder Aufrufer | Vertragsfälle der Driving Ports |
+| Driven Port Persistenz und Outbox | Persistenzadapter `blf-persistence-postgresql` (`ARC-009`, mit `ARC-064`) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; wie sein Schema entsteht und migriert wird, legt das Framework nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) | Port-Contract-Fixtures der Persistenz (`ARC-034`) |
+| Driven Port Messaging | `blf-messaging-kafka` (`ARC-014`) | Adapter für einen anderen Broker | Vertragsfälle des Messaging-Ports |
+| Driven Port Prozessausführung | `blf-process-temporal` (`ARC-015`) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
+| Driven Port Observability (`ARC-058`) | OTLP-Adapter `blf-observability-otel` (`ARC-012`) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
+| Provisionierungs-Port `ARC-049` | Connectoren `ARC-050` bis `ARC-054` (`ARC-017`) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
+| Ports `SecretProvider` (`ARC-070`), `PseudonymKeyProvider` (`ARC-062`), `PseudonymVault` | Der Tresor der Pseudonyme liegt im Persistenzadapter; für die übrigen liefert das Framework keinen Adapter | Adapter zur Secret-Verwaltung bzw. Schlüsselverwaltung der Plattform | Vertragsfälle des jeweiligen Ports |
+| Port `SchemaMigrationRunner` (`ARC-065`) | Kein Adapter des Frameworks; die Bestückung wählt die Bibliothek | Runner einer anderen Bibliothek | Fälle `RUNNER-01` bis `RUNNER-07` des Testkits |
+
 ## 3. Externe Abhängigkeiten
 
 | ID        | System/Schnittstelle                         | Rolle                                                      | Substituierbarkeit                                       |
 | --------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
 | `ARC-011` | Kubernetes                                   | Deployment und Skalierung **nur einer Distributed Runtime** | Nicht erforderlich für die Embedded Runtime              |
 | `ARC-012` | OpenTelemetry Collector                      | OTLP-Empfänger für Telemetrie                              | Exportziele konfigurierbar                               |
-| `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung              | Adapter austauschbar, Migration aufwendig                |
+| `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung; der mitgelieferte Adapter bedient PostgreSQL | Adapter austauschbar: ein anderes Datenbankprodukt bedient ein Adapter des Anwenders; Migration aufwendig |
 | `ARC-014` | Messaging (Kafka)                            | Asynchrone Eventverteilung in einer Distributed Runtime    | Im Monolithen persistente lokale Queue; kein Brokerzwang |
 | `ARC-015` | Workflow Engine (Temporal)                   | Optionale Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal` | Embedded: persistenter lokaler Prozessadapter            |
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
@@ -553,7 +610,7 @@ flowchart TD
     EMB["ARC-020 Embedded Runtime: Komposition der Anwendung"]
     DIST["ARC-021 Distributed Runtime: weitere Komposition, optional"]
     CORE["ARC-018 gemeinsamer Engine-Kern"]
-    JDBC["ARC-027 blf-persistence-jdbc: optional"] --> API["BLF Ports / API"]
+    JDBC["ARC-027 blf-persistence-postgresql: optional"] --> API["BLF Ports / API"]
     KAFKA["ARC-027 blf-messaging-kafka: optional"] --> API
     TEMP["ARC-027 blf-process-temporal: optional"] --> API
     CORE --> API
@@ -584,7 +641,7 @@ BLF-Artefakte (SPEC-060).
 Der Release-Prozess ist **Build/CI → aufgelöste Dependencies → JAR/POM → SBOM und Release-Manifest →
 Vulnerability-/Lizenzbewertung → Provenance/Signaturprüfung → Maven-Publikation**. `TB-08` und `TB-09` (SPEC-115)
 begrenzen ihn nach außen. Die Build-Pipeline gehört nicht zur Rule-Engine-Runtime; `ARC-030` bis `ARC-032` sind
-Build-/Release-Komponenten und koppeln den Framework-Kern nicht mit Scanner- oder Signatur-Abhängigkeiten.
+Build-/Release-Komponenten und koppeln den BLF-Kern nicht mit Scanner- oder Signatur-Abhängigkeiten.
 
 Das Gate ist fail-closed (SPEC-073). Die Nachbewertung bereits veröffentlichter Releases nach späteren Advisories führt
 SPEC-115. Orakel: SPEC-116.
@@ -859,11 +916,12 @@ Bibliothek.
 
 - a) Einen freigegebenen IAM-Typ, etwa die Identität, kann das Typmodul der Anwendung um eigene Felder erweitern; die
   Ableitung führt die Felder des Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen.
-- b) Die Schema-App (`ARC-066`) hängt von denselben Typmodulen in derselben Version ab wie die Anwendung, liest sie per
-  Reflection, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die Skripte
-  aus, die der Skriptgenerator (`ARC-068`) im Build aus der Schemadatei erzeugt hat, und veröffentlicht als einzige
-  Komponente die Snapshots. Welche Bibliothek der Runner und welches Werkzeug der Generator ist, wählt die Bestückung;
-  die Bestückung der Referenzanwendung nennt SPEC-282.
+- b) Die Schema-App (`ARC-066`), das Programm der Anwendung aus dem Framework-Teil der Schema-App und den Typmodulen,
+  hängt von denselben Typmodulen in derselben Version ab wie die Anwendung, liest sie per Reflection, leitet Snapshots
+  ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die Skripte aus, die der
+  Skriptgenerator (`ARC-068`) im Build aus der Schemadatei erzeugt hat, und veröffentlicht als einzige Komponente die
+  Snapshots. Welche Bibliothek der Runner und welches Werkzeug der Generator ist, wählt die Bestückung; die Bestückung
+  der Referenzanwendung nennt SPEC-282.
 - c) Das Framework registriert die Typen beim Start in der Anwendung nur als Prüfung (`ARC-001`, `ARC-064`; die
   abgeleitete Versionskennung muss der des aktiven Snapshots gleichen), veröffentlicht und migriert dabei nichts und
   lädt veröffentlichte Snapshots im Betrieb nach (`ARC-067`); es führt nie DDL aus und braucht keine DDL-Rechte.

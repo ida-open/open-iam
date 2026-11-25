@@ -1,8 +1,8 @@
-# Belege zu ADR-0020
+# Belege zu ADR-0038
 
 Läufe vom 2026-11-24. Die Aussagen über PostgreSQL stehen in
-[`ADR-0020`](../../0020-persistenz-und-messagingprodukt.md) und in der Dokumentation der Referenzanwendung als
-Aussagen der Referenzbestückung; die Proben belegen sie für PostgreSQL 18.7.
+[`ADR-0038`](../../0038-postgresql-als-produkt-des-persistenzadapters.md) und in der Dokumentation der
+Referenzanwendung; die Proben belegen sie für PostgreSQL 18.7.
 
 | Probe | Image | Verzeichnis | Inhalt |
 |---|---|---|---|
@@ -11,10 +11,9 @@ Aussagen der Referenzbestückung; die Proben belegen sie für PostgreSQL 18.7.
 
 ## Was nicht belegt ist
 
-- Die Aussagen der Alternativen von [`ADR-0020`](../../0020-persistenz-und-messagingprodukt.md) über MariaDB, MySQL,
-  RabbitMQ, NATS und Kafka (implizites Commit von DDL,
-  `SKIP LOCKED`, Streams, Consumer-Groups) stützen sich auf keine abgelegte Probe und keine Fundstelle; sie tragen die
-  Entscheidung nicht allein, die Referenzbestückung wählt PostgreSQL und Kafka als Präferenz.
+- Die Aussagen der Alternative B von [`ADR-0038`](../../0038-postgresql-als-produkt-des-persistenzadapters.md) über
+  MariaDB und MySQL (implizites Commit von DDL, `SKIP LOCKED`) stützen sich auf keine abgelegte Probe und keine
+  Fundstelle; sie tragen die Entscheidung nicht allein, PostgreSQL ist eine Präferenz.
 - `archive_timeout` setzt P1 per `ALTER SYSTEM` und lädt neu; die Wirkung auf die WAL-Archivierung und das Recovery
   Point Objective (SPEC-203 Nr. 4) belegt P1 nicht.
 - Die Aussage, dass die Voreinstellung `prefer` des Treibers kein erzwungenes TLS ist, ist die der Dokumentation, kein

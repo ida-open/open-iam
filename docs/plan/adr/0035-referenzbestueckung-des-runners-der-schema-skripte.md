@@ -12,7 +12,7 @@
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
-[ADR-0020](0020-persistenz-und-messagingprodukt.md),
+[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md),
 [ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md),
 [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)
 

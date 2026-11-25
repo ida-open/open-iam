@@ -89,8 +89,9 @@ der Start mit den neuen Typen; die Stufen zählt
 diese Reihenfolge nicht (unten).
 
 Die Schema-App enthält keine Geschäftslogik und läuft mit einer eigenen Rolle der Datenbank, die Eigentümerin der
-Tabellen ist (ein Dialekt kann das Eigentum für `ALTER TABLE` verlangen; PostgreSQL, die Referenz, tut es, P1 der
-Ablage zu [ADR-0020](0020-persistenz-und-messagingprodukt.md)); Objektdaten liest sie nur zum Zählen, für eine
+Tabellen ist (ein Dialekt kann das Eigentum für `ALTER TABLE` verlangen; PostgreSQL, das Produkt des mitgelieferten
+Persistenzadapters, tut es, P1 der Ablage zu
+[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)); Objektdaten liest sie nur zum Zählen, für eine
 Migrationsstrategie und vor einer Rücknahme, und schreibt sie nie. Jeder Lauf trägt den Access Token des startenden
 Principals und braucht die Berechtigung `schema.publish`, vor jedem Lesen der Datenbank geprüft. Ein Lauf mit
 destruktiver Operation oder mit einem Wechsel der Pseudonymisierung braucht eine Freigabe, die ein zweiter Principal
@@ -301,9 +302,9 @@ Erneut prüfen, wenn
   durch die Datenbank (SPEC-257 Nr. 7 d)) für sie genügt;
 - der Auftraggeber verlangt, dass eine Rücknahme `pseudonymization` ändert, oder dass die Schema-App Werte statt Zahlen
   liest: dann die fünfte Teilentscheidung neu bewerten (Option C oder E);
-- ein Dialekt beim Verengen von `precision` oder `scale` den Bestand abweist, statt zu runden, oder DDL für ein
-  `decimal` zurückrollt, sodass die Datenbank den Bestand selbst prüft: dann prüfen, ob das Zählen für diesen Dialekt
-  entfallen kann (Option B).
+- ein Datenbankprodukt beim Verengen von `precision` oder `scale` den Bestand abweist, statt zu runden, oder DDL für
+  ein `decimal` zurückrollt, sodass die Datenbank den Bestand selbst prüft: dann prüfen, ob das Zählen für dieses
+  Produkt entfallen kann (Option B).
 - eine kompatible Änderung, die der Generator der Bestückung nicht erzeugt (`SCHEMA_GENERATION_BLOCKED`), ein
   verlangtes Release verhindert: dann prüfen, ob die Bestückung gewechselt oder die Regel der Kompatibilität
   (SPEC-255 Nr. 3) für diesen Fall geändert wird.

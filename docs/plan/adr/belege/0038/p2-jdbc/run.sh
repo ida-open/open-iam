@@ -1,5 +1,5 @@
 #!/bin/sh
-# Probe P2 zu ADR-0020: (a) Methoden von java.sql.DatabaseMetaData zu CHECK-Constraints (ohne Netz),
+# Probe P2 zu ADR-0038: (a) Methoden von java.sql.DatabaseMetaData zu CHECK-Constraints (ohne Netz),
 # (b) Dokumentation des PostgreSQL-JDBC-Treibers zu sslmode und sslfactory (mit Netz).
 set -u
 cd "$(dirname "$0")"

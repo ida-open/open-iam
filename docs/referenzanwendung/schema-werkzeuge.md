@@ -12,8 +12,8 @@ Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alterna
 [ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md) (Format, Vertrag des Generators),
 [ADR-0035](../plan/adr/0035-referenzbestueckung-des-runners-der-schema-skripte.md) (Runner),
 [ADR-0032](../plan/adr/0032-austauschbarer-runner-der-schema-skripte.md) (Port des Runners) und
-[ADR-0020](../plan/adr/0020-persistenz-und-messagingprodukt.md) (Datenbank). Die Verweise auf `GEN-*` und `RUNNER-*`
-nennen die Vertragsfälle, die diese Wahl besteht.
+[ADR-0038](../plan/adr/0038-postgresql-als-produkt-des-persistenzadapters.md) (Datenbank). Die Verweise auf `GEN-*` und
+`RUNNER-*` nennen die Vertragsfälle, die diese Wahl besteht.
 
 ## 1. Runner
 
@@ -46,7 +46,7 @@ Schema-App ist der PostgreSQL-JDBC-Treiber (`REF_SCHEMA_RUNNER_ARTIFACTS`), die 
 was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
 
 - a) Abbildung auf den Vertrag: `info` liefert den Namen `d-migrate` und die Version des Pins; die
-  Dialektkennung von d-migrate für `REF_PERSISTENCE_DIALECT` ist `postgresql`. `initial` ist das Kommando
+  Dialektkennung von d-migrate für den Dialekt des Persistenzadapters ist `postgresql`. `initial` ist das Kommando
   `schema generate` mit den Optionen `--source schema.yaml`, `--target postgresql`, `--output schema/V1__<d>.sql`,
   `--report schema/reports/V1__<d>.report.yaml` und `--deterministic`. `diff` ist das Kommando `schema migrate`
   Datei gegen Datei mit den Optionen `--source schema.yaml`, `--target file:<Datei des Ausgangsstands>`,
@@ -153,7 +153,6 @@ der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 6.
 |---|---|---|
 | `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.14.0@sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162` | Anm. 1 |
 | `REF_SCHEMA_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
-| `REF_PERSISTENCE_DIALECT` | `postgresql` | Wert von `PERSISTENCE_DIALECT` für die Referenzanwendung: Dialekt von `make schema-scripts` und der Testdatenbank; die Festlegungen des Dialekts stehen in Nr. 7 |
 | `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung, JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte (Stufe 2) im Build der
@@ -205,7 +204,7 @@ und dem Test-Generator.
 
 ## 7. Persistenzdialekt
 
-Der Dialekt der Persistenz der Referenz ist PostgreSQL (`REF_PERSISTENCE_DIALECT`). Die Festlegungen des Frameworks,
+Der Persistenzadapter bedient PostgreSQL. Die Festlegungen des Frameworks,
 die vom Dialekt abhängen, gelten für die Referenz so:
 
 - a) Bezeichner: PostgreSQL kürzt Bezeichner über 63 Byte.

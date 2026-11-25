@@ -99,7 +99,7 @@ Teilentscheidung 2: Für welche Artefakte legt das Framework einen Runner fest?
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Für kein veröffentlichtes Artefakt; nur die Anwendung legt einen fest (gewählt)** | Kein veröffentlichtes Artefakt des Frameworks trägt ein Ausführungswerkzeug in seiner Lieferkette; jede Anwendung wählt ihren Runner selbst | Jede Anwendung bestückt ihre Schema-App selbst; die Schema-E2E gegen eine weitere Komposition der Referenzanwendung brauchen deren Schema-App |
-| B — Für das Persistenz-Adapter-Modul `blf-persistence-jdbc` | Der Adapter ist mit Runner sofort einsetzbar | Das Werkzeug würde Abhängigkeit eines veröffentlichten, optionalen Artefakts (`blf-persistence-jdbc`); jede Anwendung, die den Adapter einbindet, erbte Edition, Lizenz und Lieferkette dieses Werkzeugs, die der Port nach Teilentscheidung 1 gerade vermeidet |
+| B — Für das Persistenz-Adapter-Modul `blf-persistence-postgresql` | Der Adapter ist mit Runner sofort einsetzbar | Das Werkzeug würde Abhängigkeit eines veröffentlichten, optionalen Artefakts (`blf-persistence-postgresql`); jede Anwendung, die den Adapter einbindet, erbte Edition, Lizenz und Lieferkette dieses Werkzeugs, die der Port nach Teilentscheidung 1 gerade vermeidet |
 | C — Ein eigenes Artefakt „Schema-App mit Runner“ neben `blf-schema-app` | Bequemer Einstieg ohne eigene Bestückung | Ein weiteres veröffentlichtes Artefakt mit Pins der Werkzeugkette, Supply-Chain-Prüfung und Kompatibilitätszusage; die Wahl der Referenz würde zur Vorgabe für jede Installation, die es nutzt |
 
 Quellen und Vertrauensgrenzen der Artefakte der Werkzeugkette stehen in

@@ -11,8 +11,8 @@ den Entwickler/Integrator, der sie im Code setzt. Die Beispiele sind Platzhalter
 
 In der Regel nicht. Jede TLS-Verbindung des Systems folgt dem TLS-Profil des Frameworks: die Verbindungen zu den
 Zielsystemen, der Abruf von Discovery-Dokument und JWKS des OIDC-Issuers, eingehende Verbindungen des
-REST-Driving-Adapters, wenn er TLS selbst terminiert, die Datenhaltung von `blf-persistence-jdbc` einschließlich der
-Verbindung der Schema-App, der Broker, die Workflow-Engine und der Export per OTLP. Die Voreinstellung folgt BSI
+REST-Driving-Adapters, wenn er TLS selbst terminiert, die Datenhaltung von `blf-persistence-postgresql` einschließlich
+der Verbindung der Schema-App, der Broker, die Workflow-Engine und der Export per OTLP. Die Voreinstellung folgt BSI
 TR-02102-2 und TR-02103. Es gibt keinen Rückfall auf eine unverschlüsselte Verbindung.
 
 Eine Einstellung brauchen Sie nur, wenn eine Gegenstelle die Voreinstellung nicht erfüllt. Die häufigen Fälle stehen in
@@ -42,8 +42,8 @@ eine Gegenstelle, deren Aussteller weder OCSP noch eine Sperrliste bereitstellt,
 Verteilpunkt.
 
 - Bei einem Zielsystem endet der Auftrag mit `CONNECTOR_PERMANENT_FAILURE` und `TRANSPORT_NOT_SECURED`.
-- Bei der Datenhaltung von `blf-persistence-jdbc` startet das Framework nicht, und die Schema-App läuft nicht. Der Lauf
-  der Schema-App schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
+- Bei der Datenhaltung von `blf-persistence-postgresql` startet das Framework nicht, und die Schema-App läuft nicht.
+  Der Lauf der Schema-App schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
 
 **Abhilfe:**
 
@@ -152,7 +152,7 @@ Parameter nur `REQUIRE` zulässig.
 
 | Name | Verbindung |
 |---|---|
-| `persistence` | Datenhaltung von `blf-persistence-jdbc` einschließlich der Verbindung der Schema-App |
+| `persistence` | Datenhaltung von `blf-persistence-postgresql` einschließlich der Verbindung der Schema-App |
 | `broker` | Broker |
 | `workflow-engine` | Workflow-Engine |
 | `otlp` | Export per OTLP |

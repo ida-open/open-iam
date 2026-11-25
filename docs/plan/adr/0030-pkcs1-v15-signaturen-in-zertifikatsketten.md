@@ -135,7 +135,7 @@ behalten 3000, und die Betreiberanleitung nennt das im Abschnitt „OIDC-Issuer 
 (Nr. 12 c)).
 
 Die Rückrufprüfung bleibt auch dort in der Voreinstellung, wo die Gegenstelle keinen Rückrufstatus bereitstellt. Für die
-Datenhaltung von `blf-persistence-jdbc` endet dann der Start des Frameworks mit `TRANSPORT_NOT_SECURED` ohne
+Datenhaltung von `blf-persistence-postgresql` endet dann der Start des Frameworks mit `TRANSPORT_NOT_SECURED` ohne
 Schreibzugriff, ein Lauf der Schema-App vor jeder Änderung mit Exit 2 und demselben Code als Ursache. Abhilfe ist die
 Abweichung `TRANSPORT_TLS_REVOCATION_CHECK = OFF` mit Begründung für die betroffene Verbindung (für die Datenhaltung
 `persistence`, in der Konfiguration der Anwendung für das Framework und in der eigenen Konfiguration der Schema-App

@@ -8,11 +8,12 @@
 
 **Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md),
-[ADR-0014](0014-solid-und-architecture-fitness-functions.md), [ADR-0020](0020-persistenz-und-messagingprodukt.md)
+[ADR-0014](0014-solid-und-architecture-fitness-functions.md)
 
 **Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -63,7 +64,11 @@ Nr. 3); der Port bleibt produktfrei, und die Embedded Runtime braucht den Adapte
 3. **Authentisierung.** Services authentisieren sich am Broker per mTLS oder gleichwertig und sind per ACL beschränkt
    ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister), `THR-008`).
 4. **Austausch.** Ein anderer Broker ist ein anderer Adapter hinter demselben Port; er gilt, sobald er die
-   Port-Contract-Fixtures ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) besteht.
+   Port-Contract-Fixtures ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) besteht. Ein
+   Anwender kann ihn nach
+   [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) selbst schreiben, mit dem
+   öffentlichen Port und den Vertragsfällen des Testkits
+   ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)).
 
 ## Verglichene Alternativen
 

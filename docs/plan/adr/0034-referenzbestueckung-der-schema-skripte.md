@@ -12,7 +12,7 @@
 [`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen),
 [ADR-0028](0028-persistenzschema-und-schema-migration.md),
 [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md),
-[ADR-0020](0020-persistenz-und-messagingprodukt.md)
+[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
 **Schärft:** [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-261`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
@@ -142,7 +142,7 @@ festlegen.
 | Nur Anweisungen in einer Transaktion ohne `--pg-concurrent-indexes` (Nr. 2 f), `GEN-07`) | AH 3.5; `PostgresDiffRenderContext.kt` | P1 (`planHasImplicitCommitDdl: false`) |
 | `schema compare` gegen die Datenbank mit `credentialRef`, nie im Klartext (Nr. 2 g)) | AH 4.4; AH A.4 und CLI, Optionen `--source` und `--target`: CLI | P2 |
 | `schema compare` wertet `IN (…)` und `= ANY (ARRAY[…])` mit gleichen Werten als gleich (Nr. 2 g) (b)) | AH 3.4; `RawTextFolding.kt`; `ConstraintDiffContract.kt`; `SchemaCompareSemantics.kt` | P2 |
-| Leser von d-migrate: Tabellen und Spalten aus `information_schema`, Schlüssel und CHECKs aus `pg_constraint`, Indizes aus `pg_index`, je Tabelle, keine Zeile einer Tabelle (Nr. 2 g) (a)) | `PostgresTableMetadataQueries.kt`; `PostgresSchemaStructureReaders.kt` | P2 (beide Rollen); Sicht der Rolle auf `information_schema`, `pg_catalog` und `PUBLIC`: P1 der Ablage zu [ADR-0020](0020-persistenz-und-messagingprodukt.md) |
+| Leser von d-migrate: Tabellen und Spalten aus `information_schema`, Schlüssel und CHECKs aus `pg_constraint`, Indizes aus `pg_index`, je Tabelle, keine Zeile einer Tabelle (Nr. 2 g) (a)) | `PostgresTableMetadataQueries.kt`; `PostgresSchemaStructureReaders.kt` | P2 (beide Rollen); Sicht der Rolle auf `information_schema`, `pg_catalog` und `PUBLIC`: P1 der Ablage zu [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md) |
 | Release und Image ohne Signatur und Attestierung; Index mit unsignierter SLSA-Provenienz (Nr. 4 (a)) | Release `v1.14.0` bei GitHub; Index von `ghcr.io/pt9912/d-migrate` | P7 |
 | Digest der Manifest-Liste des Tags `1.14.0`, abgefragt am 2026-11-25 (Anm. 1) | Registry `ghcr.io`: `sha256:844d5c47…da162`, gleich dem Pin | P7 (Index), `belege/0035/p1-quellen-des-runners/registry.out` |
 | Veröffentlichung von 1.14.0 am 2026-11-25 (Anm. 1) | Release (`published_at`) | P7 |
@@ -280,8 +280,8 @@ Teilentscheidung.
   ein Generator, der die Werteliste unter `ck_<spalte>` so behandelte, fiele im Vertragsfall `GEN-04` durch.
 - Negativ: Ändert ein Skript die Werteliste eines `ENUM`, prüft PostgreSQL beim Anlegen des CHECK jede Zeile der
   Tabelle und hält dabei die Sperre `ACCESS EXCLUSIVE` (P1 der Ablage zu
-  [ADR-0020](0020-persistenz-und-messagingprodukt.md)); d-migrate erzeugt kein `NOT VALID` (P1). Für die Dauer der
-  Prüfung einer großen Tabelle sind Zugriffe auf sie blockiert
+  [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)); d-migrate erzeugt kein `NOT VALID` (P1). Für die
+  Dauer der Prüfung einer großen Tabelle sind Zugriffe auf sie blockiert
   ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 11 d)).
 - Negativ: d-migrate übernimmt Namen unverändert (`GEN-05`) und prüft keine Namenslänge (P3); die Längen hält die eigene
   Festlegung ([`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).

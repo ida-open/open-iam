@@ -12,11 +12,16 @@ Bausteine und diese Anleitung, aber keine fertige Komposition.
 
 Das Framework liefert:
 
-- den **Kern** (Objektmodell, Regeln, Entscheidungen, Prozesse) und die **IAM-/IGA-Module** als Libraries,
-- die **Ports**, über die der Kern Persistenz, Transaktion, Secrets, Messaging und Prozessausführung bezieht,
-- optionale **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-jdbc`,
-- den **Framework-Teil der Schema-App**, mit dem Sie ein eigenes Programm zur Veröffentlichung der Typen bauen
-  ([Typen ohne Neustart veröffentlichen](typen-ohne-neustart-veroeffentlichen.md)).
+- den **Kern** (Objektmodell, Regeln, Entscheidungen, Prozesse) und die **Anwendungsschicht** mit den IAM-/IGA-Modulen
+  als Libraries; zusammen bilden sie das Hexagon,
+- die **Ports**, über die Kern und Anwendungsschicht Persistenz, Transaktion, Secrets, Messaging und Prozessausführung
+  beziehen (Driven Ports) und über die Aufrufer ihre Anwendungsfälle auslösen (Driving Ports),
+- je Technik einen optionalen **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-postgresql`, der
+  PostgreSQL bedient; ein anderes Datenbankprodukt, einen anderen Broker oder einen eigenen Transport bedienen Adapter,
+  die Sie selbst schreiben ([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md)),
+- die **Werkzeuge**: den Framework-Teil der Schema-App, mit dem Sie ein eigenes Programm zur Veröffentlichung der Typen
+  bauen ([Typen ohne Neustart veröffentlichen](typen-ohne-neustart-veroeffentlichen.md)), und das Testkit
+  `blf-testing`.
 
 Sie bilden:
 
@@ -37,8 +42,8 @@ Workflow-Server. Sie ist produktiv nutzbar und kein reiner Testmodus.
 ### 2.1 Bausteine einbinden
 
 Binden Sie über das BOM des Frameworks die Artefakte ein, die Ihre Anwendung braucht: den Kern, die IAM-Module, die Sie
-verwenden, und den Persistenzadapter. Alle Artefakte stammen aus demselben Release; ein Modul aus einer anderen Version
-weist der Start ab (`PORT_NOT_CONFIGURED`).
+verwenden, und einen Persistenzadapter (den mitgelieferten für PostgreSQL oder Ihren eigenen). Alle Artefakte stammen
+aus demselben Release; ein Modul aus einer anderen Version weist der Start ab (`PORT_NOT_CONFIGURED`).
 
 ### 2.2 Ports anbinden
 
@@ -112,6 +117,8 @@ der Datenbank.
 
 ## 4. Weiterlesen
 
+- [Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md): einen Adapter für einen Port des Frameworks
+  schreiben und seine Konformität mit dem Testkit nachweisen.
 - [Typen ohne Neustart veröffentlichen](typen-ohne-neustart-veroeffentlichen.md): das Programm der Schema-App und die
   Reihenfolge je Release im Einzelnen.
 - [TLS-Verbindungen betreiben](betrieb-transportabsicherung.md): Verbindungen zur Datenhaltung, zum Broker und zu den

@@ -1,4 +1,4 @@
-# Probe P2 zu ADR-0020 (Teil b): Aussagen der Dokumentation des PostgreSQL-JDBC-Treibers.
+# Probe P2 zu ADR-0038 (Teil b): Aussagen der Dokumentation des PostgreSQL-JDBC-Treibers.
 import re, urllib.request
 
 URL = "https://jdbc.postgresql.org/documentation/use/"

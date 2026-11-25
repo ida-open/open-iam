@@ -1,4 +1,4 @@
-# ADR-0028: Persistenzschema und Schema-Migration des JDBC-Adapters
+# ADR-0028: Persistenzschema und Schema-Migration des Persistenzadapters
 
 **Status:** Proposed
 
@@ -15,7 +15,8 @@
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`LH-FA-35`](../../../spec/lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen),
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
-[ADR-0020](0020-persistenz-und-messagingprodukt.md), [ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md),
+[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md),
+[ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md),
 [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)
 
 **Schärft:** [`ARC-064`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -87,7 +88,9 @@ die selbst migriert, mit einem Versionszeichen in der Datenbank, das der Adapter
 ohne selbst DDL auszuführen**. Den Vertrag des Generators begründet die fünfte Teilentscheidung unten
 ([`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators)), und den Port des Runners
 [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md). Das Framework liest die Struktur der Datenbank nicht
-zurück (sechste Teilentscheidung unten); der Dialekt der Persistenz ist ein Parameter der Bestückung.
+zurück (sechste Teilentscheidung unten); der Dialekt ist Eigenschaft des Persistenzadapters für PostgreSQL
+([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)); weitere Datenbankprodukte bedienen weitere
+Adapter.
 
 Der Adapter leitet die Schemadatei deterministisch ab (Tabellen je Typ und Relation, Spalten nach
 [`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung), Indizes und Eindeutigkeit aus den
@@ -320,15 +323,16 @@ Framework festzulegen, und die Port-Lösung für den Runner
 | D — Nur das Format ohne Vertrag des Generators (das Framework legt Schemadatei, Form der Skripte und Manifest fest, wie die Skripte entstehen, bleibt der Bestückung) | Kleinste Festlegung; jede Bestückung ist frei | Die Felder `operationsTotal`, `destructiveCount`, `planFullyRollbackable` und `irreversible` im Manifest hätten keine festgelegte Bedeutung; Determinismus, destruktiv nur mit Freigabe, die Werteliste unter `ck_<spalte>` und das Verbot eines Teilergebnisses wären nicht prüfbar, und ein still falsches Skript fiele keinem Fall auf; Stufe 2 könnte das Ergebnis eines Generators nicht einheitlich auf `PASS`, `FAIL` und `ERROR` abbilden; der Austausch ließe sich nicht belegen |
 
 Teilentscheidung 6: Wer prüft die Struktur der Datenbank auf Abweichung? Grundlage sind das Lastenheft
-([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)), die Entscheidung, keine Produkte
-im Framework zu wählen, und die Proben P1 und P2 der Ablage zu [ADR-0020](0020-persistenz-und-messagingprodukt.md).
+([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)), die Entscheidung, dass das
+Framework weder Generator noch Runner der Skripte festlegt, und die Proben P1 und P2 der Ablage zu
+[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md).
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Keine Strukturprüfung im Framework; die Prüfung auf Abweichung liegt beim Betreiber, optional mit `compare` des Generators (gewählt)** | Entspricht dem Lastenheft (Migrationsverfahren oder Prüfung des Betreibers); kein Port, kein Leser je Dialekt, kein Test-Leser, keine Vertragsfälle; das Framework bleibt dialektneutral und ohne Katalog; `compare` prüft auch die Typen | Eine Abweichung der Struktur bei unverändertem Versionszeichen meldet das Framework nicht selbst; wer sie melden lassen will, führt `compare` aus (nur mit einem Generator, der es anbietet) oder prüft anders; der Betreiberschritt hat eine eigene Vertrauensgrenze |
-| B — Port `SchemaStructureReader` mit Vertrag, ein Leser je Dialekt als Adapter (verworfen) | Das Framework bleibt dialektneutral; was die Schema-App prüft, steht im Framework, wie ein Dialekt es liest, in der Bestückung; jeder Leser besteht dieselben Fälle (Katalogform wie `contype = 'n'` oder `= ANY (ARRAY[…])` ist durch `STRUCT-02` und `STRUCT-04` geprüft, nicht Regel des Frameworks); ein Test-Leser führt die Strukturprüfung ohne Katalog aus; ein Wechsel oder ein weiterer Dialekt ändert nur die Bestückung | Ein Port mit sechs Regeln, ein Test-Leser und ein Leser je Dialekt sind zu pflegen; der Port ist der kleinste gemeinsame Nenner (er führt keine Typen, die vergleicht nur `compare`); die Fälle brauchen eine Testdatenbank des Dialekts ; das Lastenheft verlangt die Rückleseprüfung im Framework nicht, und sie macht aus einem „oder“ des Lastenhefts eine feste Pflicht des Frameworks |
-| C — Katalogabfrage für PostgreSQL fest im Persistenzadapter, ohne Port (verworfen) | Kein Port, kein Test-Leser, ein Code; der Katalog ist für PostgreSQL ausgelesen und belegt (P1 der Ablage zu ADR-0020) | PostgreSQL wird Festlegung des Frameworks, obwohl Produkte nur in der Referenz stehen; jeder weitere Dialekt ändert das Framework; Katalogformen von PostgreSQL (`contype = 'n'` ab 18, `= ANY (ARRAY[…])`) würden Regeln des Frameworks ohne Vertragsfall; die Strukturprüfung ließe sich ohne Katalog nicht prüfen |
-| D — Nur die Metadaten der JDBC-Verbindung (`DatabaseMetaData`), ohne CHECKs (verworfen) | Dialektneutral, kein Katalog, kein eigener Leser | `DatabaseMetaData` hat keine Methode zu CHECK-Constraints (P2 der Ablage zu ADR-0020, `javap`): Die Wertemenge eines `ENUM` (Teilentscheidung 2) bliebe ungeprüft, ein fehlender oder abweichender `ck_<spalte>` fiele nicht auf, und gerade die Durchsetzung in der Datenbank wäre die Lücke der Strukturprüfung |
+| **A — Keine Strukturprüfung im Framework; die Prüfung auf Abweichung liegt beim Betreiber, optional mit `compare` des Generators (gewählt)** | Entspricht dem Lastenheft (Migrationsverfahren oder Prüfung des Betreibers); kein Port, kein Leser je Dialekt, kein Test-Leser, keine Vertragsfälle; das Framework liest keinen Katalog; `compare` prüft auch die Typen | Eine Abweichung der Struktur bei unverändertem Versionszeichen meldet das Framework nicht selbst; wer sie melden lassen will, führt `compare` aus (nur mit einem Generator, der es anbietet) oder prüft anders; der Betreiberschritt hat eine eigene Vertrauensgrenze |
+| B — Port `SchemaStructureReader` mit Vertrag, ein Leser je Dialekt als Adapter (verworfen) | Das Framework liest keinen Katalog; was die Schema-App prüft, steht im Framework, wie ein Dialekt es liest, in der Bestückung; jeder Leser besteht dieselben Fälle (Katalogform wie `contype = 'n'` oder `= ANY (ARRAY[…])` ist durch `STRUCT-02` und `STRUCT-04` geprüft, nicht Regel des Frameworks); ein Test-Leser führt die Strukturprüfung ohne Katalog aus; ein Wechsel oder ein weiteres Datenbankprodukt ändert nur die Bestückung | Ein Port mit sechs Regeln, ein Test-Leser und ein Leser je Dialekt sind zu pflegen; der Port ist der kleinste gemeinsame Nenner (er führt keine Typen, die vergleicht nur `compare`); die Fälle brauchen eine Testdatenbank des Dialekts ; das Lastenheft verlangt die Rückleseprüfung im Framework nicht, und sie macht aus einem „oder“ des Lastenhefts eine feste Pflicht des Frameworks |
+| C — Katalogabfrage für PostgreSQL fest im Persistenzadapter, ohne Port (verworfen) | Kein Port, kein Test-Leser, ein Code; der Katalog ist für PostgreSQL ausgelesen und belegt (P1 der Ablage zu ADR-0038) | Die Abfrage wäre Regel des Persistenzadapters für PostgreSQL und bräuchte für jeden weiteren Adapter eine eigene, die kein Vertragsfall des Frameworks prüft; Katalogformen von PostgreSQL (`contype = 'n'` ab 18, `= ANY (ARRAY[…])`) würden Regeln des Frameworks ohne Vertragsfall; die Strukturprüfung ließe sich ohne Katalog nicht prüfen |
+| D — Nur die Metadaten der JDBC-Verbindung (`DatabaseMetaData`), ohne CHECKs (verworfen) | Dialektneutral, kein Katalog, kein eigener Leser | `DatabaseMetaData` hat keine Methode zu CHECK-Constraints (P2 der Ablage zu ADR-0038, `javap`): Die Wertemenge eines `ENUM` (Teilentscheidung 2) bliebe ungeprüft, ein fehlender oder abweichender `ck_<spalte>` fiele nicht auf, und gerade die Durchsetzung in der Datenbank wäre die Lücke der Strukturprüfung |
 | E — Vergleich über `compare` im Lauf der Schema-App statt eines eigenen Lesers (verworfen) | Kein Leser im Framework; `compare` prüft auch die Typen | `compare` ist optional, nicht jeder Generator bietet es; der Lauf der privilegierten Schema-App riefe einen Container mit dem Generator und einer Verbindung zur Datenbank auf (Option E der ersten Teilentscheidung: ein Container-Daemon im Image der Schema-App, eine zusätzliche Vertrauensgrenze); ein Generator mit Verbindung zur Datenbank im privilegierten Betrieb; das Ergebnis hängt an der Berichtsform des Werkzeugs, nicht an einem Vertrag des Frameworks |
 
 Das Ausführungswerkzeug, seine Form in der Schema-App (Bibliothek im Prozess statt Container), seine Alternativen und
@@ -345,7 +349,7 @@ und in
   ([`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
   [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4, SPEC-295 Nr. 3).
 - Positiv: Das Framework in der laufenden Anwendung führt nie DDL aus; beim Start prüft es, ob die registrierten Typen
-  zum veröffentlichten Stand passen, mit `blf-persistence-jdbc` dazu das Versionszeichen, und verweigert sonst den
+  zum veröffentlichten Stand passen, mit `blf-persistence-postgresql` dazu das Versionszeichen, und verweigert sonst den
   Start. Das ausgelieferte Image enthält keinen Skriptgenerator; seine einzige Treiberabhängigkeit ist der
   JDBC-Treiber des Persistenzprodukts.
 - Positiv: Das Framework legt keinen Generator fest; kein veröffentlichtes Artefakt des Frameworks
@@ -364,7 +368,8 @@ und in
   Test-Generator und der Adapter einer Bestückung sind zu pflegen, und der Vertrag erfasst kein Verhalten
   außerhalb seiner Regeln.
 - Positiv: Das Framework liest die Struktur der Datenbank nicht zurück: kein Port, kein Leser je Dialekt, kein
-  Test-Leser und keine Vertragsfälle dafür; ein weiterer Dialekt braucht nur Generator und Runner.
+  Test-Leser und keine Vertragsfälle dafür; ein weiterer Adapter für ein anderes Datenbankprodukt braucht für sein
+  Schema nur Generator und Runner.
 - Negativ: Eine Abweichung der Struktur bei unverändertem Versionszeichen (von Hand geändertes Schema, ein teilweise
   angewendetes Skript ohne Transaktion) erkennt weder der Start noch die Schema-App; sie ist Sache der Prüfung des
   Betreibers. Wer sie braucht, führt `compare` aus.
@@ -389,9 +394,9 @@ und in
   [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4).
 - Negativ: Ändert ein Skript die Werteliste eines `ENUM`, prüft die Datenbank beim Anlegen des CHECK jede Zeile der
   Tabelle und kann dabei Zugriffe sperren (PostgreSQL: Sperre `ACCESS EXCLUSIVE`, P1 der Ablage zu
-  [ADR-0020](0020-persistenz-und-messagingprodukt.md)). Für die Dauer der Prüfung einer großen Tabelle sind Zugriffe
-  auf sie blockiert ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)
-  Nr. 11 d)).
+  [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)). Für die Dauer der Prüfung einer großen Tabelle
+  sind Zugriffe auf sie blockiert
+  ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 11 d)).
 - Negativ: Der Generator übernimmt Namen unverändert (`GEN-05`) und muss keine Namenslänge prüfen; das neutrale Format
   drückt weder Namensräume noch Rollen aus. Die Längen hält die eigene Festlegung
   ([`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), Namensraum und Rolle des Tresors legt der
@@ -443,10 +448,10 @@ Erneut prüfen, wenn
 - ein Generator den Umgang mit einem benannten Wertevorrat-CHECK an einer Textspalte nicht nach `GEN-04` leistet oder
   der Vertragsfall `GEN-04`, `SCHEMA-E2E-028` bzw. `SCHEMA-E2E-029` fehlschlägt: dann die zweite Teilentscheidung
   erneut bewerten, bei einem CHECK ohne `NOT VALID` auch die Sperre beim Anlegen;
-- ein weiterer Dialekt neben dem bestückten verlangt wird
-  ([`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)): dann braucht er einen Generator, der
-  `GEN-01` bis `GEN-10` besteht; der CHECK `ck_<spalte>` trägt den Ausdruck `<spalte> IN (…)`, den nicht jeder Dialekt
-  gleich wiedergibt;
+- ein Adapter für ein weiteres Datenbankprodukt neben `blf-persistence-postgresql` verlangt wird
+  ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
+  Nr. 3): dann braucht er einen Generator, der `GEN-01` bis `GEN-10` besteht; der CHECK `ck_<spalte>` trägt den
+  Ausdruck `<spalte> IN (…)`, den nicht jedes Produkt gleich wiedergibt;
 - das Lastenheft die Rückleseprüfung der Struktur im Framework verlangt oder der Betreiber die Prüfung auf Abweichung
   nicht leisten kann, oder `DatabaseMetaData` eine Methode zu CHECK-Constraints erhält: dann Teilentscheidung 6 erneut
   bewerten (Option B oder D);

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Probe P1 zu ADR-0020: Katalog, Rechte und Sperren von PostgreSQL 18, ohne Netz.
+# Probe P1 zu ADR-0038: Katalog, Rechte und Sperren von PostgreSQL 18, ohne Netz.
 # Alle Sitzungen laufen über den lokalen Socket im Container; der Container hat kein Netz.
 set -u
 cd "$(dirname "$0")"
