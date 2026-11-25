@@ -38,12 +38,12 @@ Abhängigkeit muss den Check fehlschlagen lassen. Dieselbe Fachlogik läuft in z
 Kubernetes und optional verteilter Betrieb), die sich nur in Driving- und Driven-Adaptern und im Bootstrap
 unterscheiden; beide sind Kompositionen, die die Anwendung bildet
 ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)). Web-Framework, Persistenz- und Messagingprodukt
-der Referenzanwendung führt die Referenzbestückung
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
-die Fachlogik darf an keines davon gebunden sein. Die Architektursicht lässt Abhängigkeiten compile-time nach innen
-laufen ([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints)); das Lastenheft
-schreibt kein Build-Werkzeug vor, die Spezifikation setzt Gradle-Projektkanten voraus
+[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)). Das Framework selbst ist hexagonal geschnitten;
+die Fachlogik darf an kein Web-Framework, Persistenz- oder Messagingprodukt gebunden sein. Die Produkte wählt die
+Referenzanwendung ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)),
+nicht das Framework. Die Architektursicht lässt Abhängigkeiten compile-time nach innen laufen ([Schichten und
+Constraints](../../../spec/architecture.md#2-schichten-und-constraints)); das Lastenheft schreibt kein Build-Werkzeug
+vor, die Spezifikation setzt Gradle-Projektkanten voraus
 ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
 [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)).
 
@@ -53,9 +53,10 @@ Wir wählen **hexagonale Schichtung (Domain, Application, Driving-/Driven-Ports 
 den Adapter-Modulen; Gradle-Modulgrenzen**.
 
 Domain und Application liegen in Gradle-Modulen ohne Abhängigkeit auf Frameworks, Adapter sowie Datenbank-, Messaging-
-und Telemetrie-Clients. Driving Adapter rufen Inbound Ports auf, Driven Adapter implementieren Outbound Ports, und das
-Bootstrap-Modul verdrahtet beide. Abhängigkeiten laufen ausschließlich nach innen; Modulzyklen sind verboten. Ob ein
-Gradle-Modul als Maven-Artefakt veröffentlicht wird, ist davon getrennt und in
+und Telemetrie-Clients. Driving Adapter rufen Inbound Ports auf, Driven Adapter implementieren Outbound Ports, und die
+Komposition der Anwendung verdrahtet beide; sie ist kein Modul des Frameworks, folgt aber derselben
+Abhängigkeitsrichtung. Abhängigkeiten laufen ausschließlich nach innen; Modulzyklen sind verboten. Ob ein Gradle-Modul
+als Maven-Artefakt veröffentlicht wird, ist davon getrennt und in
 [`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus) geregelt.
 
 Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen legt
