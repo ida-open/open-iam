@@ -129,8 +129,8 @@ flowchart TB
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung und der Schema-App aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; liest für die Strukturprüfung der Schema-App die Struktur der Datenbank hinter dem Port `SchemaStructureReader`, der den Katalog des Dialekts kapselt (SPEC-297); führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
-| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm neben der Anwendung ohne Geschäftslogik, vom Entwickler/Integrator aus dem Framework-Teil und den Typen der Anwendung zusammengesetzt und vom Plattformbetreiber ausgeführt: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration, Strukturprüfung) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
+| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter: leitet aus den Snapshots die Schemadatei ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm neben der Anwendung ohne Geschäftslogik, vom Entwickler/Integrator aus dem Framework-Teil und den Typen der Anwendung zusammengesetzt und vom Plattformbetreiber ausgeführt: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 | `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
@@ -614,8 +614,7 @@ dieselben Szenarien. Welche Funktion des Frameworks durch welches Szenario beleg
 „Referenzanwendung“ der Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab.
 Die Referenzanwendung ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt
 keine Kompatibilitätszusage. Das Framework kennt keine Wahl ihrer Bestückung; der Runner steht hinter dem Port
-`SchemaMigrationRunner` (`ARC-065`), der Skriptgenerator hinter dem Vertrag (`ARC-068`) und der Leser des Katalogs
-hinter dem Port `SchemaStructureReader` (`ARC-064`).
+`SchemaMigrationRunner` (`ARC-065`), und der Skriptgenerator hinter dem Vertrag (`ARC-068`).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -851,8 +850,7 @@ Bibliothek.
 - d) Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar
   (SPEC-019).
 - e) Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und
-  Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281, der Vertrag des Generators in SPEC-295, der
-  Port des Strukturlesers in SPEC-297.
+  Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281, der Vertrag des Generators in SPEC-295.
 
 Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
 Stufe 1: Der Build leitet je Phase Snapshots und Schemadatei ab und prüft sie ohne Datenbank.
@@ -928,12 +926,7 @@ sequenceDiagram
           F-->>S: failedN, Skript zurückgerollt
           S-->>P: SCHEMA_MIGRATION_BLOCKED
         else alle angewendet
-          S->>D: Strukturprüfung (CHECKs als Wertemenge)
-          alt Struktur weicht ab
-            S-->>P: SCHEMA_VERSION_MISMATCH
-          else Struktur passt
-            S->>D: Veröffentlichung in einer Transaktion
-          end
+          S->>D: Veröffentlichung in einer Transaktion
         end
       end
     end

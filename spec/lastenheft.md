@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.32.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.33.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-25
 
@@ -1552,12 +1552,14 @@ eines vernichteten Schlüssels.
 registrierten Typen abgeleitet (Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld) und über ein
 versioniertes, wiederholbares Migrationsverfahren eingespielt. Das Schema trägt die Version des Snapshots; beim Start
 prüft der Adapter, dass die Version des Datenbankschemas der des aktiven Snapshots entspricht, und startet bei
-Abweichung nicht (fail-closed), ohne die Datenbank zu ändern. Das System ändert das Schema nie ohne einen ausdrücklichen
-Migrationsauftrag des Betreibers; destruktive Änderungen (Entfernen von Spalten oder Tabellen, die Daten tragen) sind
-ohne ausdrückliche Freigabe nicht ausführbar. Eine eigene Persistenz anstelle des mitgelieferten Adapters erfüllt
-dieselben Port-Verträge (LH-FA-21); wie ihr Schema entsteht und migriert wird, legt das Framework nicht fest. Das aus
-den Typen ableitbare Schema liegt als Artefakt vor; die Verwendung ist Hilfe, kein Zwang. Das Verfahren für den
-mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der laufenden Anwendung (LH-FA-35).
+Abweichung nicht (fail-closed), ohne die Datenbank zu ändern. Eine Abweichung der Struktur bei unverändertem
+Versionszeichen erkennt das Framework nicht; die Prüfung darauf liegt beim Betreiber. Das System ändert das Schema nie
+ohne einen ausdrücklichen Migrationsauftrag des Betreibers; destruktive Änderungen (Entfernen von Spalten oder
+Tabellen, die Daten tragen) sind ohne ausdrückliche Freigabe nicht ausführbar. Eine eigene Persistenz anstelle des
+mitgelieferten Adapters erfüllt dieselben Port-Verträge (LH-FA-21); wie ihr Schema entsteht und migriert wird, legt
+das Framework nicht fest. Das aus den Typen ableitbare Schema liegt als Artefakt vor; die Verwendung ist Hilfe, kein
+Zwang. Das Verfahren für den mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der laufenden
+Anwendung (LH-FA-35).
 
 **Akzeptanzkriterien:**
 
@@ -1602,12 +1604,13 @@ mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der lau
   Stand der Vorversion erfüllt; Schema, veröffentlichter Stand und Bestand bleiben auf dem Stand vor dem Lauf, und für
   die Prüfung wird kein Klartext zurückgeführt.
 - **Negative (Abweichung):** Gegeben: Das Datenbankschema wurde außerhalb des Verfahrens verändert. Wenn: das
-  Migrationsverfahren oder die Prüfung des Betreibers auf Abweichung ausgeführt wird. Dann: wird die Abweichung gemeldet
-  und der Vorgang abgewiesen; das Schema wird nicht stillschweigend überschrieben.
+  Migrationsverfahren des Betreibers oder seine Prüfung auf Abweichung ausgeführt wird. Dann: wird die Abweichung
+  gemeldet und der Vorgang abgewiesen; das Schema wird nicht stillschweigend überschrieben.
 
-**Out-of-Scope:** Die Übertragung von Daten zwischen Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung
-der Typen folgen; Tabellen der Anwendung außerhalb der Tabellen des Frameworks; die automatische Ausführung
-destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsverfahren; das Zurückspielen eines
+**Out-of-Scope:** Die Übertragung von Daten zwischen Datenbankprodukten; Schemaänderungen, die nicht aus einer
+Änderung der Typen folgen; Tabellen der Anwendung außerhalb der Tabellen des Frameworks; die automatische Ausführung
+destruktiver Änderungen; eine Administrationsoberfläche für das Migrationsverfahren; das Zurücklesen der Struktur der
+Datenbank durch das Framework (die Prüfung auf Abweichung liegt beim Betreiber); das Zurückspielen eines
 Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch ein neues Release.
 
 ---
@@ -2534,3 +2537,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.30.0 | 2026-11-24 | Klarstellungen: die Abweisung einer Rücknahme ohne prüfbaren Bestand gilt für eine Bedingung, die die Rücknahme gegenüber dem aktuellen Stand verengt (LH-FA-07, LH-FA-34, LH-QA-34); die Anzahlen der Läufe eines Migrationsauftrags ergeben die Zahl der Objekte, deren Rückführung der Auftrag braucht (LH-FA-33, LH-QA-33); die Unterbrechung eines Migrationsauftrags hat einen Auslöser und ihre Wiederaufnahme einen Pflichtfall (LH-FA-33, LH-QA-33, Glossar „Quarantäne“) | — |
 | 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09); die Anforderungen in §3 und §4 sind nach Gegenstand gruppiert (Framework, Nachweis, Randbedingungen), die Kennungen sind unverändert und der Wortlaut ändert sich nur in LH-FA-10, LH-FA-18, LH-FA-35, LH-QA-09 und LH-QA-17; LH-RB-02, LH-RB-04 und LH-RB-06 sind zurückgezogen, weil sie keine Vorgaben des Auftraggebers waren (LH-QA-04, LH-FA-09, LH-FA-18) | — |
 | 0.32.0 | 2026-11-25 | Klarstellungen zum Gegenstand: Die Pflicht zur Festlegung der Werkzeug-Artefakte gilt für die Schema-App der Referenzanwendung, für die einer anderen Anwendung gibt das Lastenheft keine Zusage (LH-QA-35); Einleitungen der Gruppen 3.1 und 4.1 getrennt; die Werte einzelner Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und die ausgelieferten Betriebsadapter-Artefakte (LH-QA-05) | — |
+| 0.33.0 | 2026-11-25 | Klarstellung zum Negativfall der Abweichung außerhalb des Verfahrens: Das Migrationsverfahren und die Prüfung auf Abweichung sind die des Betreibers; das Framework liest die Struktur der Datenbank nicht zurück und erkennt eine Abweichung bei unverändertem Versionszeichen nicht (LH-FA-34) | — |

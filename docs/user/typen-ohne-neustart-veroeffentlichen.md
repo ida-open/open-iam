@@ -20,18 +20,18 @@ eines Release das Persistenzschema ab, migriert die Datenbank und veröffentlich
 Framework in der laufenden Anwendung ihn ohne Neustart übernimmt. Nur sie veröffentlicht und migriert; das Framework
 in Ihrer Anwendung führt nie DDL aus, auch nicht beim Start.
 
-Sie setzen aus fünf Teilen ein Programm zusammen (Kommandozeile, ein Prozess je Lauf):
+Sie setzen aus vier Teilen ein Programm zusammen (Kommandozeile, ein Prozess je Lauf):
 
 | Teil | Woher |
 |---|---|
 | Framework-Teil der Schema-App mit dem Port `SchemaMigrationRunner` | liefert das Framework |
 | Typmodule Ihrer Anwendung und der IAM-Module, die Sie einsetzen | Ihre Anwendung und das Framework |
 | ein Runner, der den Port `SchemaMigrationRunner` erfüllt, mit dem Treiber Ihres Datenbankprodukts | Ihre Wahl |
-| ein Leser der Struktur Ihrer Datenbank (Port `SchemaStructureReader`, der zum Persistenzadapter gehört) | der Persistenzadapter oder Ihre Wahl |
+
 | die Skripte und das Manifest des Release | Ihr Build, mit einem Skriptgenerator Ihrer Wahl |
 
 Die Schema-App enthält keinen Skriptgenerator, keine Geschäftslogik, keinen Driving Adapter, keinen Worker und keine
-Regel-Engine, und sie läuft nie im Prozess Ihrer Anwendung. Welchen Runner, Generator und Strukturleser Sie wählen,
+Regel-Engine, und sie läuft nie im Prozess Ihrer Anwendung. Welchen Runner und Generator Sie wählen,
 legt das Framework nicht fest. Die Wahl ändert weder die Form der Skripte noch die Prüfungen, die Berichte oder die
 Betriebsregeln in dieser Anleitung. Jedes Werkzeug muss die Verträge seines Ports bestehen; wie, steht in der
 Spezifikation.
@@ -225,6 +225,10 @@ nie. Ob die Rolle Eigentümerin der Objekttabellen sein muss, bestimmt Ihr Daten
 
 **Rolle Ihrer Anwendung:** Das Framework in Ihrer Anwendung braucht keine Rechte zur Änderung des Schemas. Es liest
 das Versionszeichen und die veröffentlichten Stände. Die Rechte vergibt der Plattformbetreiber.
+
+**Abweichungen der Struktur:** Das Framework prüft beim Start nur das Versionszeichen gegen den Stand der Typen. Ob
+Tabellen, Indizes und CHECKs der Datenbank dem veröffentlichten Stand entsprechen, prüfen Sie als Betreiber selbst,
+etwa mit dem Vergleich Ihres Skriptgenerators (`compare`, wenn er ihn anbietet).
 
 **Zugangsdaten:** Die Zugangsdaten der Rolle mit DDL-Rechten kommen aus Umgebungsvariablen oder Dateien des
 Betreibers, nie aus dem Repository und nie aus dem Programm selbst.

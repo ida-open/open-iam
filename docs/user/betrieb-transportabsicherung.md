@@ -232,7 +232,7 @@ Datenbank keinen Rückrufstatus bereitstellt, gilt:
   besteht nicht), endet ebenso mit Exit 2 und `TRANSPORT_DEVIATION_NOT_AUDITABLE`, vor jedem Schreibzugriff.
 
 **Abhilfe:** Beheben Sie einen Befund, der den Lauf beendet hat, und legen Sie den Anfangsstand mit einem `migrate` mit
-gültiger Berechtigung an; bei nicht leerem Verlauf stellen Sie den Stand nach dem Verfahren der Spezifikation her.
+gültiger Berechtigung an; bei nicht leerem Verlauf stellen Sie den Stand nach Ihrem Verfahren her.
 Danach laufen `plan`, `rollback` und `approve` wie gewohnt. Wie Sie die Schema-App sonst einsetzen, steht in der
 [Anleitung zum Einsetzen des Framework-Teils](typen-ohne-neustart-veroeffentlichen.md).
 

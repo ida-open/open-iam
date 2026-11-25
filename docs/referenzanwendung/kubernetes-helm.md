@@ -13,9 +13,9 @@ Kubernetes-Version. Alle YAML-Blöcke sind Beispiele und enthalten keine Zugangs
 Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung, der Beispielimplementierung des Projekts, und
 ihrer Schema-App. Welche Werkzeuge dort verwendet werden (Skriptgenerator, Runner, Treiber, Basis-Image), steht in der
 [Werkzeuge der Referenzanwendung](schema-werkzeuge.md) und ist für das Framework nicht verbindlich: Das Framework legt
-für den Generator einen Vertrag fest, für den Runner einen Port und für das Lesen der Struktur der Datenbank den Port
-`SchemaStructureReader`, aber kein Werkzeug und kein Datenbankprodukt. Mit einem anderen Generator oder Runner gilt
-die Anleitung sinngemäß; was nur für die Werkzeuge der Referenzanwendung gilt, sagt der Text an der jeweiligen Stelle.
+für den Generator einen Vertrag fest und für den Runner einen Port, aber kein Werkzeug und kein Datenbankprodukt. Mit
+einem anderen Generator oder Runner gilt die Anleitung sinngemäß; was nur für die Werkzeuge der Referenzanwendung
+gilt, sagt der Text an der jeweiligen Stelle.
 
 ## 1. Ziel und Reihenfolge
 
@@ -272,14 +272,13 @@ spec:
    Vertrauensgrenze des Erstbezugs stehen in [Werkzeuge der Referenzanwendung](schema-werkzeuge.md). Das Image selbst
    wird wie jedes andere per Digest festgelegt.
 
-        Als optionalen Betreiberschritt, der die Struktur genauer prüft als die Schema-App (etwa die Typen der
-    Spalten), bietet die Referenzanwendung `make schema-verify` an; das Target gehört zur Referenzanwendung, dieses
-    Repository führt es nicht. Es läuft nicht im Job und hängt nicht an der Strukturprüfung der Schema-App. Bei
-    passender Struktur endet es mit `PASS` (Exit 0), bei einer Abweichung mit `FAIL` (Exit 1,
-    `SCHEMA_VERSION_MISMATCH`); es läuft mit einer eigenen, nur lesenden Rolle. Die Datei des aktiven Stands ist
-    `states/S<n>__<d>.yaml` des Release; der Betreiber nimmt sie als Release-Artefakt mit SHA-256 aus den Artefakten
-    dieses Release. Ablauf, Rolle und Rechte stehen in [Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2
-    g).
+        Als optionalen Betreiberschritt, der das Schema der Datenbank mit der Datei des Stands vergleicht (auch die
+        Typen der Spalten), bietet die Referenzanwendung `make schema-verify` an; das Target gehört zur
+        Referenzanwendung, dieses Repository führt es nicht. Es läuft nicht im Job. Bei passender Struktur endet es
+        mit `PASS` (Exit 0), bei einer Abweichung mit `FAIL` (Exit 1, `SCHEMA_VERSION_MISMATCH`); es läuft mit einer
+        eigenen, nur lesenden Rolle. Die Datei des aktiven Stands ist `states/S<n>__<d>.yaml` des Release; der
+        Betreiber nimmt sie als Release-Artefakt mit SHA-256 aus den Artefakten dieses Release. Ablauf, Rolle und
+        Rechte stehen in [Werkzeuge der Referenzanwendung](schema-werkzeuge.md) Nr. 2 g).
 
     ```text
     # Beispiel (Auszug): Ausgabe von make schema-verify der Referenzanwendung bei passender Struktur

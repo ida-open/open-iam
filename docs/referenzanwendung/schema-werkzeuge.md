@@ -1,18 +1,17 @@
 # Referenzanwendung: Werkzeuge der Schema-Werkzeugkette
 
-Dieses Dokument beschreibt, welche Werkzeuge die Referenzanwendung (die Beispielimplementierung des Projekts) für
-den Generator der Skripte, den Runner, den Strukturleser, den Treiber und das Basis-Image verwendet und wie sie
-sie bestückt. Es ist ein Beispiel ohne Zusage, ohne Versionsgarantie und ohne Anforderung. Das Framework setzt
-keines dieser Werkzeuge und kein Datenbankprodukt voraus: Es legt nur die Form der Skripte, den Port
-`SchemaMigrationRunner`, den Vertrag des Skriptgenerators und den Port
-`SchemaStructureReader` fest; eine andere Anwendung bestückt ihre Schema-App mit eigenen Werkzeugen, die
-dieselben Verträge erfüllen. Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest.
+Dieses Dokument beschreibt, welche Werkzeuge die Referenzanwendung (die Beispielimplementierung des Projekts) für den
+Generator der Skripte, den Runner, den Treiber und das Basis-Image verwendet und wie sie sie bestückt. Es ist ein
+Beispiel ohne Zusage, ohne Versionsgarantie und ohne Anforderung. Das Framework setzt keines dieser Werkzeuge und kein
+Datenbankprodukt voraus: Es legt nur die Form der Skripte, den Port `SchemaMigrationRunner` und den Vertrag des
+Skriptgenerators fest; eine andere Anwendung bestückt ihre Schema-App mit eigenen Werkzeugen, die dieselben Verträge
+erfüllen. Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest.
 
 Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alternativen und den Belegen, steht in
-[ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md) (Generator, Format, Strukturleser),
+[ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md) (Generator, Format),
 [ADR-0032](../plan/adr/0032-austauschbarer-runner-der-schema-skripte.md) (Runner) und
-[ADR-0020](../plan/adr/0020-persistenz-und-messagingprodukt.md) (Datenbank). Die Verweise auf `GEN-*`, `RUNNER-*` und
-`STRUCT-*` nennen die Vertragsfälle, die diese Wahl besteht.
+[ADR-0020](../plan/adr/0020-persistenz-und-messagingprodukt.md) (Datenbank). Die Verweise auf `GEN-*` und `RUNNER-*`
+nennen die Vertragsfälle, die diese Wahl besteht.
 
 ## 1. Runner
 
@@ -122,8 +121,7 @@ was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
 - g) `compare`: `make schema-verify` ruft das Image per Digest in einem eigenen Container gegen die
   Datenbank der Installation auf, mit `schema compare --source file:<Datei des aktiven Stands> --target db:<alias>`;
   die Verbindung nennt `.d-migrate.yaml` mit `credentialRef` (`env:` oder `file:`), nie ein Klartextpasswort.
-  Verglichen werden Tabellen, Spalten mit Typ und Nullbarkeit, Schlüssel, Indizes und CHECKs, also auch die Typen,
-  die die Strukturprüfung der Schema-App nicht vergleicht.
+  Verglichen werden Tabellen, Spalten mit Typ und Nullbarkeit, Schlüssel, Indizes und CHECKs, also auch die Typen.
   - (a) Rolle: Die Rolle dieses Schritts hat für diese Bestückung `CONNECT` auf die Datenbank, `USAGE` auf das
     Schema und `REFERENCES` auf jede Tabelle der Schemadatei, ohne weiteres Recht: kein `SELECT` und kein
     Schreibrecht auf eine Tabelle, kein `CREATE` auf einem Schema und keine Mitgliedschaft in einer anderen Rolle.
@@ -149,7 +147,7 @@ der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 6.
 |---|---|---|
 | `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.13.0@sha256:ea0b0cba63da45c236c2ca34cbac9d4e3b55bfe659171b6bbf65ca518926db3d` | Anm. 1 |
 | `REF_SCHEMA_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
-| `REF_PERSISTENCE_DIALECT` | `postgresql` | Wert von `PERSISTENCE_DIALECT` für die Referenzanwendung: Dialekt von `make schema-scripts`, des Strukturlesers und der Testdatenbank; die Festlegungen des Dialekts stehen in Nr. 7 |
+| `REF_PERSISTENCE_DIALECT` | `postgresql` | Wert von `PERSISTENCE_DIALECT` für die Referenzanwendung: Dialekt von `make schema-scripts` und der Testdatenbank; die Festlegungen des Dialekts stehen in Nr. 7 |
 | `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung, JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte (Stufe 2) im Build der
@@ -215,8 +213,3 @@ die vom Dialekt abhängen, gelten für die Referenz so:
   Socket-Fabrik über `sslfactory` und setzt `sslmode=verify-full`; ohne `sslmode` gilt beim Treiber `prefer`, also
   kein erzwungenes TLS.
 - e) Sicherung: Basis-Backup und WAL-Archivierung mit `archive_timeout` gleich `WAL_ARCHIVE_TIMEOUT`.
-- f) Strukturleser: Der Leser für PostgreSQL liest Tabellen, Spalten mit Nullbarkeit, Primärschlüssel und
-  Indizes über die Metadaten der JDBC-Verbindung und die CHECKs aus `pg_constraint` mit `contype = 'c'`. PostgreSQL
-  18 führt dort auch `NOT NULL` als Zeilen mit `contype = 'n'`, die keine CHECKs sind. Die Metadaten der
-  JDBC-Verbindung führen keine CHECKs, und `pg_get_constraintdef` liefert die Werteliste als `= ANY (ARRAY[…])`;
-  der Leser bildet daraus die Wertemenge.

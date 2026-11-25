@@ -32,8 +32,7 @@
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
 [`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
-[`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
-[`SPEC-297`](../../../spec/spezifikation.md#spec-297--port-schemastructurereader-und-vertragsprüfung)
+[`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)
 
 ## Kontext
 
@@ -59,12 +58,12 @@ ohne reproduzierbaren Gegenstand; zugleich dürfen weder Kern noch IAM-Module ei
 
 Das Framework legt kein Produkt fest, es legt Ports und Verträge fest (Persistenz über `UnitOfWork`
 ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)) mit den Port-Contract-Fixtures,
-Messaging über den Port von [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge), Skriptgenerator, Runner
-und Strukturleser der Schema-Werkzeugkette ([ADR-0028](0028-persistenzschema-und-schema-migration.md),
+Messaging über den Port von [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge), Skriptgenerator und
+Runner der Schema-Werkzeugkette ([ADR-0028](0028-persistenzschema-und-schema-migration.md),
 [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md))). Die Produkte sind die Wahl der Referenzbestückung der
 Referenzanwendung und der Betriebsadapter; der Dialekt der Persistenz ist ein Parameter der Bestückung
-(`PERSISTENCE_DIALECT`, [`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und die Referenz setzt
-`postgresql` (`REF_PERSISTENCE_DIALECT`,
+(`PERSISTENCE_DIALECT`, [`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und die Referenz
+setzt `postgresql` (`REF_PERSISTENCE_DIALECT`,
 [`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)). Was vom Dialekt
 abhängt, steht in [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)
 Nr. 7, nicht in einem Abschnitt des Frameworks.
@@ -114,7 +113,7 @@ Treibers geprüft; Skripte und Ausgaben liegen unter [`belege/0020/`](belege/002
 | Rechte über `PUBLIC` (`TEMPORARY` auf der Datenbank) bleiben bestehen; zwischen einer temporären und einer dauerhaften Tabelle gibt es keinen Fremdschlüssel (Dokumentation der Referenzanwendung) | P1, Abschnitte „Rechte über PUBLIC“ und „Fremdschlüssel“ | 2026-11-24 |
 | Die Sperre eines Laufs der Schema-App ist ein Advisory Lock (SPEC-269 Nr. 6, Dokumentation der Referenzanwendung) | P1, Abschnitt „Advisory Lock“ | 2026-11-24 |
 | `archive_timeout` ist eine Einstellung der Datenhaltung (Voreinstellung 0, nach `ALTER SYSTEM` und Neuladen `1min`, Kontext `sighup`; SPEC-282, SPEC-211) | P1, Abschnitt „archive_timeout“ | 2026-11-24 |
-| `java.sql.DatabaseMetaData` hat keine Methode zu CHECK-Constraints (SPEC-282, SPEC-297) | P2 (a) | 2026-11-24 |
+| `java.sql.DatabaseMetaData` hat keine Methode zu CHECK-Constraints (SPEC-282) | P2 (a) | 2026-11-24 |
 | Der JDBC-Treiber `org.postgresql:postgresql` hat `sslmode` mit der Voreinstellung `prefer` (kein erzwungenes TLS) und `sslfactory` (Dokumentation der Referenzanwendung) | Dokumentation des Treibers, Seite „Initializing the Driver“, Abschnitt „Connection Parameters“; P2 (b) | 2026-11-24 |
 
 Nicht belegt sind die Aussagen der Alternativen B und D über MariaDB, MySQL, RabbitMQ und NATS (implizites Commit von
@@ -139,9 +138,9 @@ DDL, `SKIP LOCKED`, Streams); kein Lauf und keine Fundstelle stützt sie.
 - Negativ: Die Distributed Runtime verlangt zwei betriebene Produkte; ein Release ohne Betriebsadapter-Artefakt
   entlastet davon ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
 - Negativ: Der Persistenzadapter darf produktspezifische SQL-Mittel nur hinter dem Port nutzen; ein Wechsel des
-  Produkts bleibt ein Adapterwechsel mit neuen Fixtures, bei der Schema-Werkzeugkette mit einem Strukturleser, der
-  `STRUCT-01` bis `STRUCT-06` besteht ([ADR-0028](0028-persistenzschema-und-schema-migration.md), sechste
-  Teilentscheidung).
+  Produkts bleibt ein Adapterwechsel mit neuen Fixtures, bei der Schema-Werkzeugkette mit einem Generator und einem
+  Runner, die ihre Vertragsfälle bestehen ([ADR-0028](0028-persistenzschema-und-schema-migration.md),
+  [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)).
 - Folgepflicht: Je Produkt genau eine Hauptversion, für die der Hersteller Sicherheitskorrekturen bereitstellt, Image
   per Digest in der Harness-Konfiguration
   ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
@@ -154,7 +153,6 @@ DDL, `SKIP LOCKED`, Streams); kein Lauf und keine Fundstelle stützt sie.
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kern, IAM-Domänenmodule und Application-Schicht importieren weder einen PostgreSQL-Treiber noch Kafka-Clients; sie stehen nur in `blf-persistence-jdbc` bzw. `blf-messaging-kafka` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 | Port-Contract-Tests | Der Persistenzadapter besteht die Fixtures einschließlich Rollback aller Teile und Idempotenz bei Wiederholung gegen PostgreSQL ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
-| Port-Contract-Tests | Der Strukturleser des Dialekts besteht `STRUCT-01` bis `STRUCT-06` gegen die Testdatenbank ([`SPEC-297`](../../../spec/spezifikation.md#spec-297--port-schemastructurereader-und-vertragsprüfung) Nr. 3) | `make contract-test` |
 | Embedded-Smoke | Der Monolith startet und erholt sich nach Crash ohne Kafka ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 | E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen über Kafka keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 
@@ -171,9 +169,9 @@ Erneut prüfen, wenn
   ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) gegen die vereinbarten
   Zielwerte den Outbox-Relay oder die Partitionierung als Engpass ausweist;
 - für die gepinnte Hauptversion eines der beiden Produkte keine Sicherheitskorrekturen mehr erscheinen;
-- ein weiterer Dialekt der Persistenz verlangt wird (`PERSISTENCE_DIALECT`): dann braucht er einen Strukturleser nach
-  [`SPEC-297`](../../../spec/spezifikation.md#spec-297--port-schemastructurereader-und-vertragsprüfung) und einen
-  Generator nach [`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators); die Wahl der
+- ein weiterer Dialekt der Persistenz verlangt wird (`PERSISTENCE_DIALECT`): dann braucht er einen Generator nach
+  [`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators) und einen Runner nach
+  [`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung); die Wahl der
   Produkte hier bleibt die der Referenzbestückung.
 
 ## Geschichte
