@@ -25,7 +25,8 @@
 [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte),
 [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
 [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
@@ -72,10 +73,11 @@ Nr. 7, nicht in einem Abschnitt des Frameworks.
 
 Wir wählen **PostgreSQL als Persistenzprodukt und Apache Kafka als Messagingprodukt in der Referenzbestückung der
 Referenzanwendung und der Betriebsadapter**
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-Nr. 2 und 3, [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
-[`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)); das Framework legt
-kein Produkt fest, die Embedded Runtime bleibt unverändert produktfrei.
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 2,
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 3,
+[`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
+[`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette)); das Framework
+legt kein Produkt fest, die Embedded Runtime bleibt unverändert produktfrei.
 
 1. **Persistenz.** In der Referenzbestückung steht PostgreSQL hinter dem Persistenzadapter `blf-persistence-jdbc`
    ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) und hält Objektzustand, Audit, Outbox und
@@ -86,17 +88,16 @@ kein Produkt fest, die Embedded Runtime bleibt unverändert produktfrei.
 2. **Messaging.** In der Referenzbestückung trägt Kafka den Outbox-Relay und die Ereigniszustellung der Distributed
    Runtime (`blf-messaging-kafka`, [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
    [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Der Relay liest die
-   Outbox nach dem Commit und veröffentlicht mindestens einmal; die Empfänger sind idempotent. Nachrichtenschlüssel und
-   Reihenfolgezusage legt [`SPEC-187` Nr.
-   3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) fest.
-   Die Service-Authentisierung am Broker erfolgt per mTLS oder gleichwertig mit ACLs
+   Outbox nach dem Commit und veröffentlicht mindestens einmal; die Empfänger sind idempotent. Nachrichtenschlüssel
+   und Reihenfolgezusage legt [`SPEC-298` Nr.
+   3](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) fest. Die
+   Service-Authentisierung am Broker erfolgt per mTLS oder gleichwertig mit ACLs
    ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister), `THR-008`).
 3. **Embedded.** Persistente lokale Queue und lokaler Worker, kein Broker
    ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
    [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 4. **Testinstanzen.** Beide Produkte laufen in den Tests als Container, per Digest gepinnt
-   ([`SPEC-187`
-   Nr. 5](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+   ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
    [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
 
 **Belege.** Die Aussagen über PostgreSQL, die die Referenzbestückung trägt (Katalog, Eigentum, Sperre, Rechte, Advisory
@@ -143,8 +144,7 @@ DDL, `SKIP LOCKED`, Streams); kein Lauf und keine Fundstelle stützt sie.
   Teilentscheidung).
 - Folgepflicht: Je Produkt genau eine Hauptversion, für die der Hersteller Sicherheitskorrekturen bereitstellt, Image
   per Digest in der Harness-Konfiguration
-  ([`SPEC-187`
-  Nr. 5](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter));
+  ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
   die Lizenzen der Treiber und Clients werden im Lizenz-Gate geprüft
   ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
 

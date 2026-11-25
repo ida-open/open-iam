@@ -32,7 +32,7 @@
 [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-177`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
 [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)
 
@@ -62,7 +62,7 @@ Das Mandanten- und Installationsmodell ist die Single-Tenant-Installation
 ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
 das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
 [`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die Referenzprodukte der Harnesses
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter).
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung).
 Die Spezifikation legt Szenarioformat ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)),
 Runner ([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)), Katalog
 ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)), Testumgebung

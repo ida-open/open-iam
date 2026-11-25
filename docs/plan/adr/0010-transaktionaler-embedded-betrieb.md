@@ -39,9 +39,10 @@ von Queue-Aufträgen nach einem Neustart, und
 eine Neuberechnung nach einem Abbruch zwischen Commit und Verarbeitung ohne doppelte fachliche Wirkung wiederaufgenommen
 wird.
 
-Entscheidungsdruck: Die Referenzprodukte für Persistenz und Messaging legt
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-fest, der Embedded-Betrieb darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox entscheidet
+Entscheidungsdruck: Die Referenzprodukte für Persistenz und Messaging legen
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) und
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) fest, der
+Embedded-Betrieb darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox entscheidet
 [ADR-0006](./0006-transaktionale-outbox.md); hier ist zu entscheiden, wie die Embedded Runtime die Transaktionsgrenze
 bereitstellt und die Recalculation-Aufträge ohne Broker dauerhaft macht.
 

@@ -820,7 +820,7 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-247` | `REIDENTIFICATION_GRANT_TTL` | 1 h; konfigurierbar von 1 Minute bis 24 Stunden, ein Wert außerhalb wird mit `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen und die bisherige Konfiguration bleibt wirksam | Gültigkeit einer angeforderten bzw. freigegebenen Rückführung ab `requestedAt` bzw. `approvedAt` (SPEC-239 Nr. 3, SPEC-236 Nr. 6) |
 | `SPEC-248` | `PSEUDONYM_REKEY_BATCH_SIZE` | 500 | Höchstzahl der Objekte bzw. Tresoreinträge je Transaktion eines Laufs der Pseudonymisierung (SPEC-241 Nr. 3) |
 | `SPEC-259` | `SCHEMA_DIGEST` | SHA-256 (FIPS 180-4) über die kanonische Form; Versionskennung `sha256:` und 64 Hexziffern | Versionskennung eines Snapshots (SPEC-255 Nr. 2) und `persistenceSchemaDigest` (SPEC-256 Nr. 6); Abgleich: SPEC-251 Nr. 9 |
-| `SPEC-260` | `PERSISTENCE_DIALECT` | Parameter der Bestückung; das Framework setzt keinen Wert | Zieldialekt der Ableitung und Migration von `blf-persistence-jdbc` (SPEC-187 Nr. 2, SPEC-254 Nr. 3); `make schema-scripts` übergibt ihn dem Skriptgenerator als Dialekt (SPEC-295 Nr. 2), und er bestimmt den Strukturleser der Schema-App (SPEC-297); der Wert der Referenz steht in `REF_PERSISTENCE_DIALECT` (SPEC-296) |
+| `SPEC-260` | `PERSISTENCE_DIALECT` | Parameter der Bestückung; das Framework setzt keinen Wert | Zieldialekt der Ableitung und Migration von `blf-persistence-jdbc` (SPEC-298 Nr. 2, SPEC-254 Nr. 3); `make schema-scripts` übergibt ihn dem Skriptgenerator als Dialekt (SPEC-295 Nr. 2), und er bestimmt den Strukturleser der Schema-App (SPEC-297); der Wert der Referenz steht in `REF_PERSISTENCE_DIALECT` (SPEC-296) |
 | `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der CHECK eines `ENUM` `ck_a_<attributeId>` hat höchstens 45 Byte (SPEC-256 Nr. 11), ein aus Tabelle und Spalte gebildeter Fremdschlüsselname (`rel_<relationId>` und `target_id`, mit dem Präfix `fk_` 57 Byte, mit dem Suffix `_fkey` 59 Byte) höchstens 59 Byte; beide bleiben unter der Bezeichnergrenze von 63 Byte, die das Framework für `PERSISTENCE_DIALECT` annimmt (SPEC-256 Nr. 4; die Grenze der Referenz: SPEC-282); die Grenze hält diese Festlegung, nicht der Skriptgenerator (`GEN-05`, SPEC-295 Nr. 4) |
 | `SPEC-263` | `PSEUDONYM_COLUMN_MAX_LENGTH` | 128 | Länge der Spalte `form` der Formtabelle (SPEC-256 Nr. 10); die Spalte eines pseudonymisierten Attributs ist `text` ohne `max_length` (SPEC-254); die längste Form `D1.<keyId>.<43 Zeichen>` hat höchstens 111 Zeichen (SPEC-235 Nr. 3, SPEC-236 Nr. 3, SPEC-243) |
 | `SPEC-264` | `SCHEMA_ALLOW_DESTRUCTIVE` | `false` | Ob die Erzeugung der Skripte destruktive Operationen zulässt (Option `allowDestructive` des Skriptgenerators bei `make schema-scripts`, SPEC-295 Nr. 2, SPEC-257 Nr. 2) und damit ob ein Lauf der Schema-App sie ausführen darf; `true` verlangt beim Lauf zusätzlich die Freigabe eines zweiten Principals (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release und steht im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) |
@@ -1136,6 +1136,29 @@ Spezifikation und braucht einen Security-Impact-Record (SPEC-040).
    `exists`, `isNull` und als `eq` bzw. `ne` mit einem Wert desselben Attributs zulässig (SPEC-238 Nr. 1); die
    Positivlisten der Nr. 2 und Nr. 3 werden dadurch nicht erweitert, sondern für diese Attribute eingeschränkt.
 
+### SPEC-298 — Bestückung der Betriebsadapter-Artefakte
+Die Betriebsadapter-Artefakte (SPEC-121 Nr. 3) und die Datenhaltung einer Installation nutzen die folgenden Produkte.
+Der Framework-Kern und die IAM-Domänenmodule kennen keines davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt
+steht hinter einem Port und ist als Adapter austauschbar. Die Bestückung der Referenzanwendung steht in SPEC-187.
+1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) von `open-iam-server`. Der REST-Vertrag (SPEC-017
+   bis SPEC-019, SPEC-129) hängt nicht am Framework; ein anderes Web-Framework ist möglich, etwa Spring Boot über den
+   optionalen Starter (`blf-spring-boot-starter`, SPEC-107).
+2. **Persistenz:** über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107); das Produkt bestimmt der Dialekt
+   `PERSISTENCE_DIALECT` (SPEC-260). Die Embedded Runtime bindet die Persistenz der Anwendung über die `UnitOfWork`
+   ein (SPEC-026) und ist nicht auf ein Produkt festgelegt; ein anderes Produkt gilt, sobald es die
+   Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale Datenhaltung für
+   Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und nur so bleibt der
+   Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
+3. **Messaging:** Apache Kafka, für den Outbox-Relay und die Zustellung der Ereignisse in der Distributed Runtime
+   (`blf-messaging-kafka`, SPEC-026, SPEC-094); Nachrichtenschlüssel ist die Objektkennung, eine Reihenfolgezusage
+   entsteht daraus nicht (SPEC-020); Service-Authentisierung am Broker per mTLS oder gleichwertig mit ACLs (`THR-008`,
+   SPEC-113). Die Embedded Runtime verwendet die persistente lokale Queue und keinen Broker (SPEC-026).
+4. **Workflow-Engine:** Temporal, ausschließlich im optionalen Betriebsadapter-Artefakt `blf-runtime-distributed` als
+   Driven Adapter hinter dem Prozess-Port für die Ausführung von Prozessinstanzen. Status, Idempotenz und Fortsetzung
+   der Instanz bleiben nach SPEC-124 maßgeblich; der Zustand der Engine ersetzt sie nicht. Die Embedded Runtime führt
+   Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben Commit, SPEC-026); der Prozesskern
+   `blf-process` enthält keine konkrete Workflow-Engine (SPEC-107).
+
 ### SPEC-267 — TLS-Profil der Transportabsicherung
 Technische Ausführung von SPEC-184: Das Profil legt fest, was das System bei einer TLS-Verbindung anbietet und annimmt.
 Grundlage ist BSI TR-02102-2 (Version 2026-01; Abgleich: SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28). Die Mengen unten sind
@@ -1147,8 +1170,8 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
    (b) für eingehende Verbindungen des REST-Driving-Adapters, wenn der Adapter TLS selbst terminiert; terminiert eine
    Komponente des Betreibers (SPEC-091 Nr. 5), gilt das Profil für deren Endpunkt als Pflicht des Betreibers, und das
    System prüft es nicht. (c) Für LDAPS und StartTLS (SPEC-144 Nr. 7), den JDBC-Connector (SPEC-148 Nr. 6), die
-   Datenhaltung des Persistenzadapters `blf-persistence-jdbc` einschließlich der Verbindung der Schema-App (SPEC-187
-   Nr. 2), den Broker (SPEC-187 Nr. 3), die Workflow-Engine (SPEC-187 Nr. 4) und den Export per OTLP (SPEC-132) gelten
+   Datenhaltung des Persistenzadapters `blf-persistence-jdbc` einschließlich der Verbindung der Schema-App (SPEC-298
+   Nr. 2), den Broker (SPEC-298 Nr. 3), die Workflow-Engine (SPEC-298 Nr. 4) und den Export per OTLP (SPEC-132) gelten
    Nr. 2 bis Nr. 8 ebenso.
    - a) Das Framework übergibt dem Client eine Socket-Fabrik bzw. einen `SSLContext`, dessen Sockets die Parameter des
      Profils tragen (`SSLParameters` mit Protokollen, Suites, `namedGroups` und `signatureSchemes`) und dessen
@@ -1223,7 +1246,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
    - d) **Vertrauensanker:** Den Trust Store legt der Betreiber schreibgeschützt ab (SPEC-251 Nr. 27).
 
    Unterstützt das Ziel gegenseitige Authentisierung (mTLS), wird sie verwendet (SPEC-141 Nr. 3); am Broker gilt mTLS
-   oder eine gleichwertige Service-Authentisierung (SPEC-187 Nr. 3). Private Schlüssel und Client-Zertifikate bezieht
+   oder eine gleichwertige Service-Authentisierung (SPEC-298 Nr. 3). Private Schlüssel und Client-Zertifikate bezieht
    das Framework über den Port `SecretProvider` (SPEC-095 f)).
 8. **Erweiterungen und Verhalten:** Die Erweiterung Extended Master Secret (RFC 7627) wird in TLS 1.2 angeboten; eine
    Neuverhandlung erfolgt nur nach RFC 5746, und eine vom Client eingeleitete Neuverhandlung weist ein Endpunkt ab, den
@@ -1829,7 +1852,7 @@ Outbound Port.
      |---|---|---|
      | `open-iam-identity` | Anwendungsschicht | `adapter.driving`: Worker der Zeitsteuerung (SPEC-226) |
      | `blf-messaging-kafka` | Driven Adapter | `adapter.driving`: Consumer der Ereignisse (SPEC-094) |
-     | `blf-runtime-distributed` | Komposition | `adapter.driven`: Prozess-Port-Adapter für Temporal (SPEC-187 Nr. 4) |
+     | `blf-runtime-distributed` | Komposition | `adapter.driven`: Prozess-Port-Adapter für Temporal (SPEC-298 Nr. 4) |
      | `open-iam-server` | Komposition | `adapter.driving`: REST-Driving-Adapter (SPEC-129) |
 
    - c) Ein Paket `adapter.driving` oder `adapter.driven` in einem Modul, das die Tabelle unter b) nicht nennt, ist ein
@@ -1978,7 +2001,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | [LH-FA-15.a](#lh-fa-15a--security-enforcement), [SPEC-042](#spec-042--security-context), [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-276](#3-defaults-und-konstanten), [SPEC-277](#3-defaults-und-konstanten), [SPEC-293](#3-defaults-und-konstanten), [SPEC-052](#spec-052--security-test-harness-und-orakel), [SPEC-202](#spec-202--rollen-und-freigaben) | SEC-01, SEC-03, SEC-05 (a) bis (f), SEC-07, SEC-09, SEC-17 (SPEC-057), `make security-negative-test` (SPEC-050), Bericht `tlsDeviations` (SPEC-155 Nr. 4) | SEC-01, SEC-03, SEC-05, SEC-09, SEC-17 (SPEC-057) → Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten) | `make bom-check`, `make consumer-smoke` (SPEC-065) | — (Lieferung) |
 | [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065) | — (Lieferung) |
-| [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom) | `make sbom-check` (SPEC-073) | — (Lieferung) |
+| [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur) | `make supply-chain-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) | [LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), [SPEC-075](#spec-075--architecture-rule-record), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-077](#spec-077--solid-heuristik-und-review-record), [SPEC-111](#spec-111--solid-regelmatrix), [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis) | `make architecture-check`, `make solid-check` (SPEC-081), `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) | — (Gate) |
 | [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | [LH-FA-21.a](#lh-fa-21a--gemeinsame-port-contracts-und-abi-gate), [SPEC-078](#spec-078--port-contract-fixture), [SPEC-079](#spec-079--api-abi-kompatibilitätsvertrag) | `make contract-test`, `make api-compatibility-check` (SPEC-081) | — (Gate) |
@@ -1987,7 +2010,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel) | [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-133](#6-externe-verträge), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich) | `KC-E2E` (SPEC-117, SPEC-097), SEC-15, SEC-17 (SPEC-057), `make keycloak-e2e-embedded` (SPEC-098), PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), `make operator-guide-check` (SPEC-067) | KC-E2E-001 bis KC-E2E-010 (SPEC-117) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem Keycloak-Connector → `connectorDelivery` |
 | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | [SPEC-099](#spec-099--primärer-consumer-vertrag), [SPEC-100](#spec-100--iam-modulgrenzen), [SPEC-101](#spec-101--embedded-bootstrap), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `make library-first-e2e` mit LIB-E2E-001 bis LIB-E2E-005 (SPEC-105, SPEC-118), `make dependency-check` (SPEC-106) | ausgenommen nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme): LIB-E2E-001 bis LIB-E2E-003, LIB-E2E-005 der externen Consumer-Anwendungen (SPEC-105) → Bericht von `make library-first-e2e` |
-| [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter) | [SPEC-102](#spec-102--optionale-server-distributed-komposition), [SPEC-103](#spec-103--iam-bom-und-publikation), [SPEC-104](#spec-104--api--abi--und-consumer-gates), [SPEC-110](#spec-110--iam-artefaktmatrix) | `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), `make architecture-check` (SPEC-022), `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088), `make library-first-e2e` mit LIB-E2E-001 und LIB-E2E-004 (SPEC-105) | ausgenommen nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme): LIB-E2E-001, LIB-E2E-004 der externen Consumer-Anwendungen (SPEC-105) → Bericht von `make library-first-e2e` |
+| [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-optionale-betriebsadapter) | [SPEC-102](#spec-102--optionale-server-distributed-komposition), [SPEC-103](#spec-103--iam-bom-und-publikation), [SPEC-104](#spec-104--api--abi--und-consumer-gates), [SPEC-110](#spec-110--iam-artefaktmatrix), [SPEC-298](#spec-298--bestückung-der-betriebsadapter-artefakte) | `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), `make architecture-check` (SPEC-022), `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088), `make library-first-e2e` mit LIB-E2E-001 und LIB-E2E-004 (SPEC-105) | ausgenommen nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme): LIB-E2E-001, LIB-E2E-004 der externen Consumer-Anwendungen (SPEC-105) → Bericht von `make library-first-e2e` |
 | [LH-FA-28](lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-142](#spec-142--scim-operationen-abgleich-und-paginierung), [SPEC-143](#spec-143--scim-fehlerklassen), [SPEC-150](#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) | `SCIM-E2E` (SPEC-151, SPEC-221), `make scim-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | SCIM-E2E (SPEC-151) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem SCIM-Connector → `connectorDelivery` |
 | [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-144](#spec-144--ldap-operationen-abgleich-paginierung-und-verweise), [SPEC-145](#spec-145--ldap-fehlerklassen), [SPEC-150](#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) | `LDAP-E2E` (SPEC-152), `make ldap-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | LDAP-E2E (SPEC-152) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) bei ausgeliefertem LDAP-Connector → `connectorDelivery` |
 | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-147](#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-206](#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `CLOUD-E2E` (SPEC-153), `make cloud-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | CLOUD-E2E (SPEC-153) und PROV-E2E-001 bis PROV-E2E-011 (SPEC-155 Nr. 6) je ausgeliefertem Ziel → `connectorDelivery`, `operationCoverage` |
@@ -1999,7 +2022,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085) | — |
-| [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) | — |
+| [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) | [SPEC-279](#spec-279--hexagonale-struktur-und-nachweis), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-022](#7-festlegungen-der-harness-werkzeuge), [SPEC-033](#spec-033--embedded-driving-port), [SPEC-034](#spec-034--distributed-driving-port) | `make architecture-check`, `ARCH-NEG-01` bis `ARCH-NEG-17` (SPEC-082) | `make architecture-check` über die Module und die Komposition der Referenzanwendung (SPEC-279), `ARCH-NEG-14` bis `ARCH-NEG-17` (SPEC-082) → Bericht des Gates mit `ruleId` (SPEC-081) |
 | [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) | [SPEC-188](#3-defaults-und-konstanten), [SPEC-189](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1, [SPEC-284](#3-defaults-und-konstanten), [SPEC-285](#3-defaults-und-konstanten) | `make performance-test` (SPEC-203) | — |
 | [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) | [SPEC-190](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 2 und Nr. 3 | `make performance-test` (SPEC-203) | — |
 | [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) | [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-042](#spec-042--security-context) | SEC-01, SEC-12, SEC-29 (SPEC-057), E2E-006, E2E-010 (SPEC-085) | — |
@@ -3556,7 +3579,7 @@ BLF; der Lebenszyklus der Identität gehört zum IAM-Modul `open-iam-identity` (
 - a) Embedded betreibt sie im selben Prozess; die Aufteilung auf Services ist in der Distributed Runtime Sache des
   Betriebs, mit der Grenze, dass alle Dienste einer Installation dieselbe transaktionale Datenbank für Objekt-,
   Auftrags-, Outbox- und Audit-Speicher nutzen: Eine Aufteilung löst den Audit-Append nie aus der Transaktion der
-  Mutation, des Auftrags oder der Entscheidung, die ihn erzeugt (SPEC-123, SPEC-222 Nr. 1, SPEC-187 Nr. 2).
+  Mutation, des Auftrags oder der Entscheidung, die ihn erzeugt (SPEC-123, SPEC-222 Nr. 1, SPEC-298 Nr. 2).
 - b) Fachliche Autorisierung ist Aufgabe der Policy-Ports (SPEC-092).
 - c) Welche Provisionierungsziele ein Release ausliefert, folgt der Regel der Anforderung
   ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung),
@@ -3959,7 +3982,7 @@ Die Fehler jedes Ziels werden nach HTTP-Status bzw. gleichwertigem Fehlercode de
 ### SPEC-148 — JDBC: Abbildung, Anweisungen, Transaktion und Paginierung
 Gilt für relationale Datenbanken über JDBC
 ([LH-RB-11](lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele)). Unterstütztes Produkt ist
-PostgreSQL (genau eine Hauptversion nach SPEC-187 Nr. 5). Die Zieldatenbank gehört einem beliebigen Fachsystem, nicht
+PostgreSQL (genau eine Hauptversion nach SPEC-187 Nr. 3). Die Zieldatenbank gehört einem beliebigen Fachsystem, nicht
 nur der Anwendung, die das Framework einbettet. Die Abbildung auf Benutzer- und Rollentabellen der Zieldatenbank
 (`APPLICATION_TABLES`) ist deklaratives Mapping; Datenbankkonten und -rollen (`ACCOUNTS_AND_ROLES`) gibt es nur für
 PostgreSQL. Die Authentisierung steht in Nr. 8; das Verfahren der Transportabsicherung je Produkt: SPEC-141 Nr. 3.
@@ -4101,7 +4124,7 @@ Gilt für die Integrations-E2E des SCIM-Connectors (SPEC-151,
 [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e)).
 1. **Referenz-Testinstanz:** scim2-server (Apache-2.0, Projekt python-scim, Quelle
    `https://github.com/python-scim/scim2-server`) als Container, Image `ghcr.io/python-scim/scim2-server`, per Digest
-   in der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Die Version folgt der Regel in SPEC-187 Nr. 5 (die jüngste,
+   in der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Die Version folgt der Regel in SPEC-187 Nr. 3 (die jüngste,
    für die der Hersteller Sicherheitskorrekturen bereitstellt; Quelle im Bericht); Version und Digest ändern sich nur
    durch eine reviewte Änderung der Harness-Konfiguration und brauchen eigene E2E-Läufe. Gepinnt ist Version 0.8.7
    mit dem Digest der Manifest-Liste `sha256:0eed0df4a38eb7b609eff9b441a8b0fefd7118bf8b3a5c83f8cd15cef6d2d39f`;
@@ -4742,7 +4765,7 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    `purpose` ist `MAC` oder `VAULT`; beide Zwecke nutzen verschiedene Schlüssel, und kein Pseudonymisierungsschlüssel
    ist zugleich ein Signaturschlüssel (SPEC-207). `PseudonymVault { find, get, insert, addRef, release }` ist der Driven
    Port des Tresors; der Tresor-Adapter liegt in `blf-persistence-jdbc` in derselben transaktionalen Datenhaltung der
-   Installation (SPEC-187 Nr. 2), in einem eigenen Schema mit eigener Datenbankrolle, die der Objektspeicher nicht
+   Installation (SPEC-298 Nr. 2), in einem eigenen Schema mit eigener Datenbankrolle, die der Objektspeicher nicht
    besitzt.
 2. **Tresoreintrag:** `VaultEntry { context, token, lookupKeyId, lookupMac, sealKeyId, sealed, refCount }`. Eindeutig
    sind `(context, token)` und `(context, lookupKeyId, lookupMac)`. `sealed` ist die Siegelung des Klartexts nach
@@ -5357,7 +5380,7 @@ Gegenstand der Abschnitte dieses Kapitels:
 | Framework: Typregistratur, Snapshots, Ableitung des Schemas | SPEC-253, SPEC-254, SPEC-255, SPEC-256 |
 | Framework: Framework-Teil der Schema-App (Kommandos, Ablauf, Berechtigung, Freigabe, Nachladen), Ablauf und Betriebsregel | SPEC-257, SPEC-269, SPEC-270, SPEC-271 |
 | Framework: Verträge und Ports der Werkzeuge | SPEC-281 (Runner), SPEC-295 (Generator), SPEC-297 (Strukturleser) |
-| Regeln für jede Bestückung einer Schema-App (Sache des Entwicklers/Integrators) | SPEC-272 |
+| Aufbau und Pinning der Schema-App der Referenzanwendung, Muster für andere Anwendungen | SPEC-272 |
 | Nachweis mit der Schema-App der Referenzanwendung | SPEC-258 |
 | Referenzbestückung (Werkzeuge, Pins, Dialekt der Referenz) | SPEC-282 in Kapitel 18 |
 
@@ -5531,7 +5554,7 @@ Quelle des Formats (SPEC-256).
    Tabelle (SPEC-256 Nr. 11); sein Ausdruck `<spalte> IN (…)` ist die Form, die der Skriptgenerator als Werteliste der
    Spalte behandelt (`GEN-04`, SPEC-295 Nr. 4).
 3. **Dialekt:** Die Abbildung gilt für den Dialekt `PERSISTENCE_DIALECT` (SPEC-260). Ein weiterer Dialekt gilt nach
-   SPEC-187 Nr. 2, sobald er die Port-Contract-Fixtures besteht, darunter die Fälle des Strukturlesers (SPEC-297); die
+   SPEC-298 Nr. 2, sobald er die Port-Contract-Fixtures besteht, darunter die Fälle des Strukturlesers (SPEC-297); die
    Tabelle der Typen je Dialekt führt AH Anhang C.
 4. **Erweiterungsattribute:** Für ein Erweiterungsattribut (SPEC-253 Nr. 8) gelten dieselben Datentypen, Ergänzungen und
    Abbildungen wie bei jedem Attribut; seine Spalte heißt `a_<attributeId>` (also `a_x_<name>`, SPEC-256 Nr. 2).
@@ -6207,8 +6230,9 @@ Container (SPEC-257 Nr. 1).
    dem Ergebnis bereits entsprechen und kein Skript aussteht: keine neue `ordinal`, kein Ereignis `SCHEMA_PUBLISH` mit
    Wirkung und kein Ereignis `SchemaPublished.v1`. Zwei Läufe gleichzeitig sind ausgeschlossen: Der Lauf hält bis zu
    seinem Ende eine Sperre in der Datenbank, die die Bestückung bereitstellt; ein zweiter Lauf endet mit Exit 2.
-7. **Nachweis:** Der Bericht `SchemaMigrationReport` (SPEC-257 Nr. 6) gehört zum Release-Nachweis; die Schema-App ist
-   ein Artefakt der Provenienz (SPEC-072) und trägt eine SBOM (SPEC-067).
+7. **Nachweis:** Der Bericht `SchemaMigrationReport` (SPEC-257 Nr. 6) gehört zum Release-Nachweis; der Framework-Teil
+   der Schema-App ist ein Artefakt der Provenienz (SPEC-072) und trägt eine SBOM (SPEC-067); die Schema-App der
+   Referenzanwendung gehört zu deren Release-Nachweis (SPEC-283).
 8. **Freigabe (Vier-Augen-Regel,
    [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen) e)):** Einen Lauf mit einer
    destruktiven Operation (ein ausstehendes Skript mit `destructiveCount` größer 0 nach dem Manifest, `allowDestructive`
@@ -6339,8 +6363,10 @@ Technische Ausführung von [LH-FA-35](lastenheft.md#lh-fa-35--schema-ohne-neusta
      SPEC-255 Nr. 7).
 
 ### SPEC-272 — Werkzeugkette der Schema-Skripte: Form, Pinning und Vertrauensgrenze
-Dieser Abschnitt gilt für jede Bestückung der Schema-App; die Werkzeuge und Werte der Referenzbestückung stehen in
-SPEC-282.
+Dieser Abschnitt legt fest, wie die Schema-App der Referenzanwendung aus ihren Werkzeugen aufgebaut und gepinnt ist
+(Nachweis zu [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart)); die Werkzeuge und
+Werte stehen in SPEC-282. Eine andere Anwendung kann denselben Aufbau wählen; das Framework verlangt ihn von ihr
+nicht.
 1. **Form:** Zwei Rollen an zwei Orten (SPEC-257 Nr. 1). (a) Der Skriptgenerator (Vertrag SPEC-295) läuft als
    Container-Image per Digest im Build und, nur lesend und nur mit der Fähigkeit `compare`, im Betreiberschritt
    `make schema-verify` (SPEC-257 Nr. 2); er liegt in keinem ausgelieferten Artefakt und läuft nie im Lauf der
@@ -6362,7 +6388,7 @@ SPEC-282.
    Verifikationsdatei des Builds (bei Gradle die Dependency-Verification `gradle/verification-metadata.xml`); ein
    Artefakt ohne Eintrag oder mit abweichendem SHA-256 bricht den Bau mit Exit 2 ab. Die Verifikationsdatei gehört zur
    Pin-Konfiguration; eine Änderung ist
-   eine reviewte Änderung dieser Konfiguration und braucht eigene E2E-Läufe (SPEC-187 Nr. 5). Das Manifest nennt Version
+   eine reviewte Änderung dieser Konfiguration und braucht eigene E2E-Läufe (SPEC-187 Nr. 3). Das Manifest nennt Version
    und Digest des Generators (`generator`); weichen sie von der Pin-Konfiguration ab, schlägt `make schema-check` fehl.
    Die Werte der Referenzbestückung stehen in SPEC-261, SPEC-274 und SPEC-275 (SPEC-282).
 4. **Vertrauensgrenze:** Der Hash bzw. Digest sichert gegen den Austausch eines Artefakts nach dem Pinnen, nicht gegen
@@ -6628,43 +6654,29 @@ Nr. 7). Die Wahl ändert Schemaformat (SPEC-256), Prüfung (SPEC-257 Nr. 4 (d)) 
 
 ## 18. Referenzanwendung
 
-Die Referenzanwendung ist der Nachweisträger des Projekts und nicht Teil des Frameworks
-([Lastenheft §1, Abgrenzung](lastenheft.md#abgrenzung-framework-referenzanwendung-anwendung)). Dieses Kapitel legt fest,
-womit sie bestückt ist und was sie nachweist. Festlegungen des Frameworks stehen nicht hier; jedes andere Kapitel gilt
-dem Framework.
+Die Referenzanwendung ist der Nachweisträger des Projekts und nicht Teil des Frameworks ([Lastenheft §1,
+Abgrenzung](lastenheft.md#abgrenzung-framework-referenzanwendung-anwendung)). Dieses Kapitel legt fest, womit sie
+bestückt ist und was sie nachweist. Festlegungen des Frameworks stehen nicht hier; die übrigen Kapitel gelten dem
+Framework, mit den Ausnahmen, die die Tabelle in Kapitel 17 nennt.
 
-### SPEC-187 — Referenzbestückung der Referenzanwendung und der Betriebsadapter
-Die Referenzanwendung und die Betriebsadapter-Artefakte (SPEC-121 Nr. 3) nutzen die folgenden Produkte. Der
-Framework-Kern und die IAM-Domänenmodule kennen keines davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht
-hinter einem Port und ist als Adapter austauschbar.
-1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) von `open-iam-server` und für die Referenzanwendung.
-   Der REST-Vertrag (SPEC-017 bis SPEC-019, SPEC-129) hängt nicht am Framework; ein anderes Web-Framework ist möglich,
-   etwa Spring Boot über den optionalen Starter (`blf-spring-boot-starter`, SPEC-107).
-2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107) in der Referenzanwendung und
-   in den Betriebsadaptern und als Testdatenbank der E2E (SPEC-086). Die Embedded Runtime bindet die Persistenz der
-   Anwendung über die `UnitOfWork` ein (SPEC-026) und ist nicht auf PostgreSQL festgelegt; ein anderes Produkt gilt,
-   sobald es die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale Datenhaltung
-   für Objekt-, Auftrags-, Outbox- und Audit-Speicher; Services der Distributed Runtime teilen sie, und nur so bleibt
-   der Audit-Append in der Transaktion der Mutation (SPEC-122, SPEC-222 Nr. 1).
-3. **Messaging:** Apache Kafka, für den Outbox-Relay und die Zustellung der Ereignisse in der Distributed Runtime
-   (`blf-messaging-kafka`, SPEC-026, SPEC-094); Nachrichtenschlüssel ist die Objektkennung, eine Reihenfolgezusage
-   entsteht daraus nicht (SPEC-020); Service-Authentisierung am Broker per mTLS oder gleichwertig mit ACLs (`THR-008`,
-   SPEC-113). Die Embedded Runtime verwendet die persistente lokale Queue und keinen Broker (SPEC-026).
-4. **Workflow-Engine:** Temporal, ausschließlich im optionalen Betriebsadapter-Artefakt `blf-runtime-distributed` als
-   Driven Adapter hinter dem Prozess-Port für die Ausführung von Prozessinstanzen. Status, Idempotenz und Fortsetzung
-   der Instanz bleiben nach SPEC-124 maßgeblich; der Zustand der Engine ersetzt sie nicht. Die Embedded Runtime führt
-   Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben Commit, SPEC-026); der Prozesskern
-   `blf-process` enthält keine konkrete Workflow-Engine (SPEC-107).
-5. **Testinstanzen und Versionen:** Die Produkte laufen in den Tests als Container, die Image-Referenz ist per Digest in
+### SPEC-187 — Referenzbestückung der Referenzanwendung
+Die Referenzanwendung nutzt die folgenden Produkte. Der Framework-Kern und die IAM-Domänenmodule kennen keines davon
+(SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Die
+Bestückung der Betriebsadapter-Artefakte steht in SPEC-298.
+1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) der Referenzanwendung; derselbe Adapter gehört zu
+   `open-iam-server` (SPEC-298 Nr. 1).
+2. **Persistenz:** PostgreSQL, über den Persistenzadapter `blf-persistence-jdbc` (SPEC-107) in der Referenzanwendung, in
+   den Läufen der Betriebsadapter-Artefakte und als Testdatenbank der E2E (SPEC-086).
+3. **Testinstanzen und Versionen:** Die Produkte laufen in den Tests als Container, die Image-Referenz ist per Digest in
    der Harness-Konfiguration gepinnt (SPEC-155 Nr. 3). Unterstützt ist je Produkt genau eine Hauptversion: die jüngste,
    für die der Hersteller Sicherheitskorrekturen bereitstellt (Quelle im Bericht), zum Zeitpunkt der Aufnahme in die
    Harness-Konfiguration; eine Änderung von Hauptversion oder Digest ist eine reviewte Änderung der
    Harness-Konfiguration und braucht eigene E2E-Läufe.
-6. **Schema-Werkzeugkette:** Generator, Runner, Treiber und Basis-Image der Schema-App der Referenzanwendung stehen in
+4. **Schema-Werkzeugkette:** Generator, Runner, Treiber und Basis-Image der Schema-App der Referenzanwendung stehen in
    SPEC-282; das Framework legt sie nicht fest, nur den Vertrag des Generators und den Port des Runners (SPEC-257 Nr. 1,
    SPEC-281, SPEC-295). Die Betriebsadapter-Artefakte legen weder Generator noch Runner fest; die Schema-App einer
    Installation mit Betriebsadapter setzt der Entwickler/Integrator der Anwendung zusammen.
-7. **Status der Referenzanwendung:** Sie ist vom Projekt bereitgestellte Nachweisanwendung ohne BOM-Eintrag und ohne
+5. **Status der Referenzanwendung:** Sie ist vom Projekt bereitgestellte Nachweisanwendung ohne BOM-Eintrag und ohne
    Kompatibilitätszusage und liegt im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung des Release (SPEC-283 Nr. 1).
 
 ### SPEC-282 — Referenzbestückung der Schema-Werkzeugkette
@@ -6684,7 +6696,7 @@ Runner fest, und ihre Schema-App setzt der Entwickler/Integrator der Anwendung z
 3. **Pins:** Das Image des Generators, die Artefakte des Runners und des Treibers, das Basis-Image und der Dialekt der
    Referenz sind Werte der Referenz mit den Kennungen der Tabelle; Digests und SHA-256 stehen in der
    Harness-Konfiguration, jeder Pin nach SPEC-272 Nr. 3. Weicht ein Wert ab, bricht der Lauf mit Exit 2 ab; eine
-   Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 5). Die Werte
+   Änderung ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen (SPEC-187 Nr. 3). Die Werte
    der Pins legt die Bestückung fest.
 4. **Bezüge und Lizenz:** Die Werkzeuge der Bestückung gehören zur Werkzeugkette der Supply-Chain-Prüfung (SPEC-115)
    und liegen im Geltungsbereich der Lizenzpolicy (SPEC-196, SPEC-070); ihre Bezüge, Lizenzen und die Vertrauensgrenze
@@ -6756,3 +6768,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-22 | Defaults und Referenzbestückung; Audit-Kette mit signierten Prüfpunkten; Cloud-Ziele AWS IAM und IAM Identity Center, Keycloak-Connector und SCIM-Testinstanz; Lebenszyklus der Identität; Pseudonymisierung konfigurierbarer Attribute; Code-first-Objektmodell, Persistenzschema aus den Typen, Schema-App, Veröffentlichung ohne Neustart und austauschbarer Runner; TLS-Profil, Abgleich mit BSI-Richtlinien, DSGVO und Grundschutz-Bausteinen; hexagonale Struktur und Rückverfolgbarkeit; Zeilenlängen-Gate; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration)–10, [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-09](lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)–12, [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)–23, [LH-QA-35](lastenheft.md#lh-qa-35--reproduzierbare-veröffentlichung-ohne-neustart), [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)–02, [LH-RB-06](lastenheft.md#lh-rb-06--zurückgezogen-randbedingung)–07, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith), [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) |
 | 2026-11-23 | TLS-Abweichungen je Verbindung, auch in der Schema-App, mit Audit; Gleichheitsauswahl nur für pseudonymisierte, indizierte Attribute; `ENUM` als Textspalte mit CHECK; früherer Stand an den Snapshot-Versionen, Rücknahme gegen Bestand mit Grenzen; lesende Rolle des Betreiberschritts `make schema-verify`; Prüfreihenfolge, Quarantäne und Neuberechnung der Provisionierung; Lizenztext und Veröffentlichung; Gate `make pin-sync-check`; betroffene Anforderungen: [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)–07, [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel)–35, [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e), [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e)–35, [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith)–15 |
 | 2026-11-24 | Skriptgenerator hinter einem Vertrag mit Operationen, Berichtsfeldern, Regelmenge und Vertragsfällen; Werkzeugwahl, Pins und Grenzen nur in der Referenzbestückung, auf Festlegungen gekürzt; Dialekt der Persistenz als Parameter der Bestückung und Strukturleser als Port mit Vertrag; Klassifikation der Differenz erst im Lauf der Schema-App; Rücknahme zählt Bestand nach Länge, `precision` und `scale` und weist den Wechsel der Pseudonymisierung ab; `cause` und `finding` in Bericht und Plan; Anmerkungen der Gates auf Prüfregel gekürzt, Historie verdichtet; Werkzeugwahl der Referenzanwendung aus der Spezifikation in ihre Dokumentation verlegt; Klarstellungen des Lastenhefts 0.30.0 zur Rücknahme ohne prüfbaren Bestand, zur Zahl der Objekte eines Migrationsauftrags und zu seiner Unterbrechung; betroffene Anforderungen: [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-migration), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)–35, [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e), [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung-und-migration); Kapitel 18 Referenzanwendung mit SPEC-187, SPEC-282 und SPEC-283, die Schema-App als Programm neben der Anwendung, Zuordnung der Abschnitte von Kapitel 17 nach Gegenstand; drei Randbedingungen des Lastenhefts sind zurückgezogen, ihre Festlegungen stützen sich auf die verbleibenden Anforderungen |
+| 2026-11-25 | Die Bestückung der Betriebsadapter-Artefakte steht in einem eigenen Abschnitt neben den externen Verträgen, die Referenzbestückung gilt nur der Referenzanwendung; Aufbau und Pinning der Schema-App der Referenzanwendung gelten als Muster für andere Anwendungen; Rückverfolgbarkeit der zurückgezogenen Randbedingungen nachgeführt |

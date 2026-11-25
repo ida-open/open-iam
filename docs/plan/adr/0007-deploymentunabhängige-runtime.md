@@ -60,7 +60,7 @@ denselben Engine-Kern verwenden müssen
 ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)), dürfen sich die
 Betriebsmodelle nur in Adaptern und Bootstrap unterscheiden, nicht in der Fachsemantik. Persistenz- und Messagingprodukt
 legt
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)
 fest, die Dauer des Testzeitfensters für asynchrone Verarbeitung
 [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 
@@ -141,7 +141,7 @@ IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängig
 Erneut prüfen, wenn `make conformance-check` zwischen Embedded und Distributed Runtime einen fachlichen Diff meldet,
 dessen Ursache in der Engine und nicht in einem Adapter oder einer Fixture liegt, oder wenn ein Produkt der
 Referenzbestückung
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter))
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung))
 ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben Ports beider Runtimes abbilden lässt
 (Messgröße: ein Port-Contract-Fixture, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
 besteht nicht).

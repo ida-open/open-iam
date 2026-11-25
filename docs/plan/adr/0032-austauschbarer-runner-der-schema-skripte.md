@@ -32,7 +32,7 @@
 [`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze),
 [`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung),
 [`SPEC-282`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister),
 [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
 
@@ -43,7 +43,7 @@
 erzeugten Skripte selbst ausführt. Wer das Ausführungswerkzeug wählt, ist damit nicht entschieden. Das Framework ist
 eine Library, die eine Anwendung einbettet; Persistenzprodukt und Werkzeuge der Migration legt das Framework nicht fest,
 und die Festlegung auf ein Produkt trifft die Referenzanwendung
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)),
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)),
 nicht den Kern. Die Referenzanwendung ist zugleich der Nachweis, dass das Framework funktioniert
 ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), Glossar des Lastenhefts).
 
@@ -83,8 +83,7 @@ besteht, und legen das Werkzeug hinter dem Port nur in der Referenzbestückung d
 Source Edition als Runner. Die Betriebsadapter-Artefakte und die übrigen veröffentlichten Artefakte des Frameworks
 legen keinen Runner fest**; die Schema-App einer Installation mit Betriebsadapter setzt der Entwickler/Integrator der
 Anwendung zusammen
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-Nr. 6).
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 4).
 
 Das Framework legt die Form der Artefakte fest (Schemadatei im Format von d-migrate, Skripte im eigenen Namensschema
 `V<n>__<d>.sql`, Manifest, Prüfsummen, Versionszeichen, Berichtsfelder), die Betriebsregel (Schema-App vor dem Start der

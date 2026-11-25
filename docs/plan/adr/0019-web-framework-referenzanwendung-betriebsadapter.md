@@ -26,7 +26,8 @@
 [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
 [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)
 
 ## Kontext
@@ -56,8 +57,7 @@ darf weder den Kern noch die Embedded Runtime binden, und die Library schreibt k
 
 Wir wählen **Ktor als Web-Framework der Referenzanwendung und des REST-Betriebsadapters `open-iam-server`, beschränkt
 auf Driving-Adapter und Bootstrap**
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-Nr. 1).
+([`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 1).
 
 1. **Ort.** Ktor steht ausschließlich im REST-Driving-Adapter und im Bootstrap der Referenzanwendung. Kern,
    IAM-Domänenmodule und Application-Schicht importieren kein `io.ktor`
@@ -104,7 +104,7 @@ Nr. 1).
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder kernnahe Module noch IAM-Domänenmodule noch die Application-Schicht importieren `io.ktor`; es steht nur in `open-iam-server` und der Referenzanwendung ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter) Nr. 1) | `make architecture-check` |
+| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder kernnahe Module noch IAM-Domänenmodule noch die Application-Schicht importieren `io.ktor`; es steht nur in `open-iam-server` und der Referenzanwendung ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 1) | `make architecture-check` |
 | Consumer-Smoke | Der aufgelöste Abhängigkeitsbaum von `blf-runtime-embedded` und `open-iam-runtime-embedded` enthält kein Ktor ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | `make consumer-smoke` |
 | E2E | `E2E-006` über den REST-Adapter: `ACCESS_DENIED` wird als 403 geliefert, nie als 409 ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)) | `make e2e-distributed` |
 

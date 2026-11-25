@@ -23,7 +23,8 @@
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz),
 [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte),
 [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
 
 ## Kontext
@@ -54,8 +55,7 @@ Wiederholung über Services hinweg zu betreiben; zugleich dürfen Prozessdefinit
 
 Wir wählen **die eigene deklarative Prozessausführung als einzige Semantik beider Runtimes und Temporal als optionalen
 Driven Adapter ausschließlich im Betriebsadapter-Artefakt `blf-runtime-distributed`**
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-Nr. 4).
+([`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 4).
 
 1. **Eine Semantik.** Prozessdefinition ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)),
    Step-Typen nach
@@ -92,8 +92,7 @@ Nr. 4).
 - Negativ: Die Historie einer sehr langlebigen Prozessinstanz wächst in der Engine; Prozessdefinitionen mit vielen
   Schritten sind in der Distributed Runtime entsprechend zu begrenzen.
 - Folgepflicht: Version und Image von Temporal in der Harness-Konfiguration pinnen
-  ([`SPEC-187`
-  Nr. 5](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter));
+  ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
   der Adapter-Zuschnitt (eigenes Artefakt oder Teil von `blf-runtime-distributed`) folgt dem Kandidatenstand der
   Modulmatrix ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 

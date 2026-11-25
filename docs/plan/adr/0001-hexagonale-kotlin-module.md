@@ -39,7 +39,7 @@ Kubernetes und optional verteilter Betrieb), die sich nur in Driving- und Driven
 unterscheiden ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)). Web-Framework, Persistenz- und Messagingprodukt
 der Referenzanwendung und der Betriebsadapter führt die Referenzbestückung
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter));
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
 die Fachlogik darf an keines davon gebunden sein. Die Architektursicht lässt Abhängigkeiten compile-time nach innen
 laufen ([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints)); das Lastenheft
 schreibt kein Build-Werkzeug vor, die Spezifikation setzt Gradle-Projektkanten voraus

@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.31.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.32.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-24
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-25
 
 ---
 
@@ -48,16 +48,18 @@ bereitstellt und was zu einer Anwendung gehört, die das Framework einbettet. Di
 #### Framework
 
 Die Lieferung des Projekts ist das Framework: die veröffentlichte Library mit dem BLF-Kern, den IAM-/IGA-Modulen, den
-Runtimes, den Adaptern und dem Framework-Teil der Schema-App (b, c). Nur für das Framework gibt das Lastenheft
-Zusagen. Jede Anforderung in §3 und §4 gilt ihm, soweit sie nicht ausdrücklich einen anderen Gegenstand nennt.
+Runtimes, den Adaptern und dem Framework-Teil der Schema-App. Das Lastenheft sagt dem Framework seine Funktionen und
+Qualitäten zu. Jede Anforderung in §3 und §4 gilt ihm, soweit sie nicht ausdrücklich einen anderen Gegenstand nennt;
+die Werte einzelner Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und die ausgelieferten
+Betriebsadapter-Artefakte.
 
 #### Referenzanwendung
 
 Die Referenzanwendung ist eine vom Projekt bereitgestellte, lauffähige Anwendung und Nachweisträger: Sie trägt die
 Abnahmetests und Messungen (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08, LH-QA-21) und ist Teil des Release-Nachweises. Sie
-gehört nicht zur Lieferung und nicht zum Framework und trägt keine eigene Zusage. Welche Werkzeuge und Produkte ihre
-Bestückung einsetzt, legt das Lastenheft nicht fest; die gemessenen Werte gelten für sie und für kein anderes
-Programm.
+gehört nicht zur Lieferung und nicht zum Framework; sie weist die Zusagen für das Framework nach und trägt keine
+eigene. Welche Werkzeuge und Produkte ihre Bestückung einsetzt, legt das Lastenheft nicht fest; die gemessenen Werte
+gelten für sie und für kein anderes Programm.
 
 #### Anwendung und Schema-App
 
@@ -1748,8 +1750,8 @@ des Grundmodells der Single-Tenant-Installation: Zugriffe über Installationsgre
 
 ### 4.1 Framework: Qualitätsanforderungen
 
-Anforderungen, deren Gegenstand die Funktion des Frameworks ist (§1, Abgrenzung). Die Referenzanwendung kommt hier nur
-als Träger eines Nachweises vor.
+Qualitätsanforderungen an das Framework (§1, Abgrenzung), etwa zu Sicherheit, Zuverlässigkeit, Leistung, Wartbarkeit
+und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 #### LH-QA-01 — Sicherheit: ausschließlich deklarative Kundenlogik
 
@@ -2201,27 +2203,27 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 
 #### LH-QA-35 — Reproduzierbare Veröffentlichung ohne Neustart
 
-- **Anforderung:** Dasselbe Typmodul ergibt im Programm zur Veröffentlichung (Schema-App) und beim Start des Frameworks
-  dieselbe Versionskennung des Snapshots und dasselbe Persistenzschema. Die Veröffentlichung ohne Neustart (LH-FA-35),
-  das Nachladen im Framework und die vorgeschriebene Reihenfolge je Release sind in der Embedded Runtime und in jedem
-  ausgelieferten Betriebsadapter gegen eine echte Testdatenbank nachgewiesen. Jedes Werkzeug-Artefakt der Schema-App
-  (Migrationswerkzeug, Datenbanktreiber und die Laufzeitbasis, auf der sie ausgeführt wird) ist durch eine Prüfsumme
-  bzw. einen Digest in der Konfiguration der Schema-App festgelegt; weicht ein bezogenes Artefakt davon ab, bricht der
-  Lauf vor jedem Datenbankzugriff ab. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt
-  nie als bestanden.
+- **Anforderung:** Dasselbe Typmodul ergibt im Programm zur Veröffentlichung (Schema-App) und beim Start des
+  Frameworks dieselbe Versionskennung des Snapshots und dasselbe Persistenzschema. Die Veröffentlichung ohne Neustart
+  (LH-FA-35), das Nachladen im Framework und die vorgeschriebene Reihenfolge je Release sind in der Embedded Runtime
+  und in jedem ausgelieferten Betriebsadapter gegen eine echte Testdatenbank nachgewiesen. Jedes Werkzeug-Artefakt der
+  Schema-App der Referenzanwendung (Migrationswerkzeug, Datenbanktreiber und die Laufzeitbasis, auf der sie ausgeführt
+  wird) ist durch eine Prüfsumme bzw. einen Digest in der Konfiguration der Schema-App festgelegt; weicht ein
+  bezogenes Artefakt davon ab, bricht der Lauf vor jedem Datenbankzugriff ab. Die Schema-App einer anderen Anwendung
+  setzt deren Entwickler/Integrator zusammen; dafür gibt das Lastenheft keine Zusage. Ein fehlender oder nicht
+  ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Vergleich der Versionskennung und des Schemas aus der Schema-App mit dem Ergebnis des Starts des
   Frameworks (byte-gleich); Veröffentlichung eines neuen optionalen Felds gegen eine laufende Anwendung ohne Neustart
   und Nutzung des Felds; eine laufende Auswertung bleibt auf dem alten Stand; Nachladen eines inkompatiblen Stands
-  ohne Migrationsstrategie, der kein zugelassener Rücknahme-Stand ist, oder eines veränderten Stands (abgewiesen, Stand
-  im Framework unverändert); Nachladen eines zugelassenen Rücknahme-Stands (nachgeladen und genutzt); Reihenfolge im
-  Deployment (das Framework mit geänderten Typen eines neuen Release verweigert ohne Lauf der Schema-App den Start, und
-  der Prozess mit dem alten Release läuft weiter; mit Lauf startet es; mit unveränderten Typen startet es ohne Lauf);
-  Wiederholung und
-  fehlgeschlagener Lauf; fehlende Berechtigung und fehlende Freigabe; je Werkzeug-Artefakt (Migrationswerkzeug,
-  Datenbanktreiber, Laufzeitbasis) eine abweichende Prüfsumme bzw. ein abweichender
-  Digest, Abbruch vor jedem Datenbankzugriff; Erweiterung eines Frameworktyps (LH-FA-01) mit Alt-Objekten,
-  Überschreiben, Doppelname und nicht freigegebenem Typ; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate
-  fehlschlagen.
+  ohne Migrationsstrategie, der kein zugelassener Rücknahme-Stand ist, oder eines veränderten Stands (abgewiesen,
+  Stand im Framework unverändert); Nachladen eines zugelassenen Rücknahme-Stands (nachgeladen und genutzt);
+  Reihenfolge im Deployment (das Framework mit geänderten Typen eines neuen Release verweigert ohne Lauf der
+  Schema-App den Start, und der Prozess mit dem alten Release läuft weiter; mit Lauf startet es; mit unveränderten
+  Typen startet es ohne Lauf); Wiederholung und fehlgeschlagener Lauf; fehlende Berechtigung und fehlende Freigabe; je
+  Werkzeug-Artefakt der Referenzanwendung (Migrationswerkzeug, Datenbanktreiber, Laufzeitbasis) eine abweichende
+  Prüfsumme bzw. ein abweichender Digest, Abbruch vor jedem Datenbankzugriff; Erweiterung eines Frameworktyps
+  (LH-FA-01) mit Alt-Objekten, Überschreiben, Doppelname und nicht freigegebenem Typ; Gegenprobe: ein entfernter Test
+  bzw. Runner lässt das Gate fehlschlagen.
 
 ### 4.3 Randbedingungen
 
@@ -2531,3 +2533,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.29.0 | 2026-11-23 | Korrekturrunde: die Rückführungen eines Migrationsauftrags sind je Lauf mit der Anzahl der Objekte auditiert, auch für den Lauf nach der Wiederaufnahme eines unterbrochenen Auftrags; ein Lauf reicht vom Start oder von der Wiederaufnahme bis zum Abschluss oder zur Unterbrechung (LH-FA-33, LH-QA-33, Glossar „Rückführung“); eine zugelassene Rücknahme, deren Bedingung sich am Bestand ohne Klartext nicht prüfen lässt, wird stets abgewiesen, auch bei erfüllendem Bestand (LH-FA-07, LH-FA-34, LH-QA-34) | — |
 | 0.30.0 | 2026-11-24 | Klarstellungen: die Abweisung einer Rücknahme ohne prüfbaren Bestand gilt für eine Bedingung, die die Rücknahme gegenüber dem aktuellen Stand verengt (LH-FA-07, LH-FA-34, LH-QA-34); die Anzahlen der Läufe eines Migrationsauftrags ergeben die Zahl der Objekte, deren Rückführung der Auftrag braucht (LH-FA-33, LH-QA-33); die Unterbrechung eines Migrationsauftrags hat einen Auslöser und ihre Wiederaufnahme einen Pflichtfall (LH-FA-33, LH-QA-33, Glossar „Quarantäne“) | — |
 | 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09); die Anforderungen in §3 und §4 sind nach Gegenstand gruppiert (Framework, Nachweis, Randbedingungen), die Kennungen sind unverändert und der Wortlaut ändert sich nur in LH-FA-10, LH-FA-18, LH-FA-35, LH-QA-09 und LH-QA-17; LH-RB-02, LH-RB-04 und LH-RB-06 sind zurückgezogen, weil sie keine Vorgaben des Auftraggebers waren (LH-QA-04, LH-FA-09, LH-FA-18) | — |
+| 0.32.0 | 2026-11-25 | Klarstellungen zum Gegenstand: Die Pflicht zur Festlegung der Werkzeug-Artefakte gilt für die Schema-App der Referenzanwendung, für die einer anderen Anwendung gibt das Lastenheft keine Zusage (LH-QA-35); Einleitungen der Gruppen 3.1 und 4.1 getrennt; die Werte einzelner Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und die ausgelieferten Betriebsadapter-Artefakte (LH-QA-05) | — |

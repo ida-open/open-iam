@@ -45,7 +45,7 @@
 [`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
 [`SPEC-297`](../../../spec/spezifikation.md#spec-297--port-schemastructurereader-und-vertragsprüfung),
 [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter),
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel),
 [`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)
@@ -66,7 +66,7 @@ nichts, es prüft, ob die registrierten Typen zum veröffentlichten Stand passen
 Projekt läuft Docker-only, und jedes Werkzeug im Build und im Betrieb ist per Digest bzw. SHA-256 gepinnt
 ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)). Die Wahl
 der Werkzeuge gehört nur in die Beispielimplementierung, die Referenzanwendung
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)),
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)),
 nicht in das Framework; für den Runner der Skripte legt [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)
 das mit einem Port fest, und für den Generator der Skripte entscheidet es diese ADR (Teilentscheidung 5). Der Generator
 der Referenzbestückung ist d-migrate. Zitiert ist d-migrate am Tag `v1.13.0` nach seinem Anwenderhandbuch (im
@@ -516,7 +516,7 @@ Werkzeuge nur in der Referenzanwendung zu treffen (SPEC-187), die Port-Lösung f
 
 Teilentscheidung 6: Wie liest die Schema-App die Struktur der Datenbank für die Strukturprüfung? Grundlage sind die
 Entscheidung, Produkte nur in der Referenzbestückung zu wählen
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)),
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)),
 die Proben P1 und P2 der Ablage zu [ADR-0020](0020-persistenz-und-messagingprodukt.md) und P2 und P4 dieser Ablage.
 
 | Option | Pro | Contra |

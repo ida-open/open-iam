@@ -37,11 +37,10 @@ verlangt, dass ein mehrfach zugestelltes Ereignis wie eine einmalige Verarbeitun
 Entscheidungsdruck: Der Embedded-Betrieb setzt keinen verteilten Message Broker voraus
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)), in der Distributed
-Runtime gilt ACID nur innerhalb der Object-Service-Grenze
-([Betriebsmodelle und Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und das
-Messagingprodukt der Distributed Runtime legt
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-Nr. 3 fest. Die Konsistenzgrenze muss deshalb an der Datenbanktransaktion der Mutation liegen und nicht am Transport.
+Runtime gilt ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und
+Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und das Messagingprodukt der Distributed
+Runtime legt [`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 3
+fest. Die Konsistenzgrenze muss deshalb an der Datenbanktransaktion der Mutation liegen und nicht am Transport.
 
 ## Entscheidung
 

@@ -47,16 +47,16 @@ Pflichtabhängigkeit aus, und
 [`LH-QA-26`](../../../spec/lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität) verlangt
 die Prüfung von IAM-BOM, POMs, ABI-Baselines, SBOM, Provenienz und Parität an den tatsächlichen Release-Artefakten.
 
-Die Embedded Runtime ist Pflichtlieferung jedes Release, die Distributed Runtime ein optionales Betriebsadapter-Artefakt
-([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich),
+Die Embedded Runtime ist Pflichtlieferung jedes Release, die Distributed Runtime ein optionales
+Betriebsadapter-Artefakt ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich),
 [Glossar](../../../spec/lastenheft.md#6-glossar)); der generische BLF-Kern und beide Betriebsmodelle bleiben erhalten
 ([ADR-0007](./0007-deploymentunabhängige-runtime.md), [ADR-0008](./0008-generischer-framework-kern.md)). Group-ID,
 Basispaket und Veröffentlichungsweg führt [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die
 Versionierungs- und Kompatibilitätspolitik einschließlich Kotlin-/JDK-Supportmatrix
 [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
 [`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten); das Web-Framework der Betriebsadapter legt
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung-und-der-betriebsadapter)
-Nr. 1 fest. Den Modulzuschnitt der IAM-Artefakte führt die Spezifikation als Kandidatenstand
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--bestückung-der-betriebsadapter-artefakte) Nr. 1 fest. Den
+Modulzuschnitt der IAM-Artefakte führt die Spezifikation als Kandidatenstand
 ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)), die Koordinaten des IAM-BOM
 [`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation).
