@@ -16,10 +16,7 @@
 **Schärft:** [`ARC-007`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-008`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-018`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-022`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
 [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
@@ -35,13 +32,10 @@ Adaptern sowie Datenbank-, Messaging- und Telemetrie-Clients unabhängig sind, u
 Abhängigkeitsprüfung des Build-Systems und automatisierte Architekturtests nach; eine bewusst eingeführte verbotene
 Abhängigkeit muss den Check fehlschlagen lassen. Dieselbe Fachlogik läuft in zwei Betriebsmodellen
 ([`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle): modularer Monolith ohne
-Kubernetes und optional verteilter Betrieb), die sich nur in Driving- und Driven-Adaptern und im Bootstrap
-unterscheiden; beide sind Kompositionen, die die Anwendung bildet
-([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)). Das Framework selbst ist hexagonal geschnitten;
-die Fachlogik darf an kein Web-Framework, Persistenz- oder Messagingprodukt gebunden sein. Die Produkte wählt die
-Referenzanwendung ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)),
-nicht das Framework. Die Architektursicht lässt Abhängigkeiten compile-time nach innen laufen ([Schichten und
+Kubernetes und optional verteilter Betrieb), die sich nur in Driving- und Driven-Adaptern und in der Komposition
+unterscheiden; die Komposition bildet die Anwendung. Das Framework ist hexagonal geschnitten, und die Fachlogik darf
+an kein Web-Framework, Persistenz- oder Messagingprodukt gebunden sein. Die Architektursicht lässt Abhängigkeiten
+compile-time nach innen laufen ([Schichten und
 Constraints](../../../spec/architecture.md#2-schichten-und-constraints)); das Lastenheft schreibt kein Build-Werkzeug
 vor, die Spezifikation setzt Gradle-Projektkanten voraus
 ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
@@ -54,23 +48,23 @@ den Adapter-Modulen; Gradle-Modulgrenzen**.
 
 Domain und Application liegen in Gradle-Modulen ohne Abhängigkeit auf Frameworks, Adapter sowie Datenbank-, Messaging-
 und Telemetrie-Clients. Driving Adapter rufen Inbound Ports auf, Driven Adapter implementieren Outbound Ports, und die
-Komposition der Anwendung verdrahtet beide; sie ist kein Modul des Frameworks, folgt aber derselben
-Abhängigkeitsrichtung. Abhängigkeiten laufen ausschließlich nach innen; Modulzyklen sind verboten. Ob ein Gradle-Modul
-als Maven-Artefakt veröffentlicht wird, ist davon getrennt und in
-[`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus) geregelt.
+Komposition der Anwendung verdrahtet beide; sie ist kein Modul des Frameworks. Abhängigkeiten laufen ausschließlich
+nach innen; Modulzyklen sind verboten. Ob ein Gradle-Modul als Maven-Artefakt veröffentlicht wird, ist davon getrennt
+und in [`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus) geregelt.
 
 Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen legt
 [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln) fest.
 
 **Teilentscheidung: Rolle je Modul.** Jedes Modul der Modulmatrizen hat genau eine Hauptrolle im Hexagon (Kern,
-Anwendungsschicht, Driving Adapter, Driven Adapter, Komposition oder eine Rolle außerhalb des Hexagons). Eine zweite
-Rolle hat ein Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eigenen Paket
-`adapter.driving` bzw. `adapter.driven` unter seinem Basispaket; die Regeln `HEX-01` bis `HEX-06` gelten je Paket nach
-dessen Rolle, der Rest des Moduls folgt der Hauptrolle. In der Liste stehen `open-iam-identity` (Worker der
-Zeitsteuerung) und `blf-messaging-kafka` (Consumer)
-([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Der
-Temporal-Adapter `blf-process-temporal` hat nur die Rolle Driven Adapter und steht deshalb nicht in der Liste; die
-Kompositionen der Anwendung liegen außerhalb der Modulmatrix des Frameworks.
+Anwendungsschicht, Driving Adapter, Driven Adapter oder eine Rolle außerhalb des Hexagons). Eine zweite Rolle hat ein
+Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eigenen Paket `adapter.driving` bzw.
+`adapter.driven` unter seinem Basispaket; die Regeln `HEX-01` bis `HEX-06` gelten je Paket nach dessen Rolle, der Rest
+des Moduls folgt der Hauptrolle. In der Liste stehen `open-iam-identity` (Worker der Zeitsteuerung) und
+`blf-messaging-kafka` (Consumer)
+([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Der Temporal-Adapter
+`blf-process-temporal` hat nur die Rolle Driven Adapter und steht deshalb nicht in der Liste. Aufbau und Schichtung
+der Anwendung, die das Framework einbindet, auch der Referenzanwendung, legt
+[ADR-0037](0037-aufbau-der-referenzanwendung.md) fest.
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -85,9 +79,9 @@ Kompositionen der Anwendung liegen außerhalb der Modulmatrix des Frameworks.
 |---|---|---|
 | A — Klassische Framework-Schichten in einem Modul (Controller, Service, Repository) | Framework-Funktionen wie Transaktionsverwaltung und Persistenz-Mapping sind in der Fachlogik direkt nutzbar; an den Schichtgrenzen entsteht kein Mapping | Domain-Typen würden Framework- und Persistenztypen enthalten; die in [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) geforderte Unabhängigkeit ist so nicht herstellbar, und der Kern wäre an ein konkretes Framework- und Persistenzprodukt gebunden |
 | B — Hexagonale Schichtung nur über Package-Konventionen in einem Modul | Ports und Adapter ohne Mehr-Modul-Build; der Zuschnitt lässt sich durch Verschieben von Paketen ändern | Der Compiler lässt jeden Import zu, die Richtung wird erst von einer nachgelagerten Importprüfung erkannt; der Kern ist nicht als eigenes Artefakt ohne Adapter-Klassen auslieferbar, wie es [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) für einen von Spring, Kafka und Kubernetes freien Kern verlangt |
-| C — Vertikale Module je logischer Komponente (Metadata, Object, Calculation, …), jeweils intern geschichtet | Änderungen und Besitz je Komponente gebündelt; der Schnitt könnte dem Distributed-Deployment folgen | Die Aufteilung auf Services ist Sache des Betriebs ([`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten)) und würde vorweggenommen; die Richtungsregeln müssten je Komponente wiederholt werden, obwohl alle Kompositionen denselben Engine-Kern nutzen ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
-| D — Schichtmodule (Domain, Application, Adapter, Bootstrap) mit Maven-Reaktor-Modulen statt Gradle | Maven ist das Zielformat der Publikation ([`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)): POMs entstehen ohne Umweg, und deklarierte Abhängigkeiten sind ebenfalls zur Compile-Zeit begrenzt | Maven kennt keine Trennung von `api` und `implementation`: Compile-Abhängigkeiten sind für Verbraucher transitiv sichtbar, sodass der Kern Adaptertypen nicht vor ihnen verbergen kann; zudem setzt [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain) für veröffentlichte JARs neben dem POM Gradle Module Metadata voraus, und [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests) und [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) legen Gradle-Projektkanten, Gradle-Consumer und Gradle-Plattformen fest; ein Wechsel änderte Gates, Berichte und Consumer-Nachweise, ohne dass das Lastenheft ein Build-Werkzeug vorgibt |
-| **E — Schichtmodule (Domain, Application, Adapter, Bootstrap) mit Gradle-Modulgrenzen** | Gradle erlaubt nur deklarierte Abhängigkeiten: ein verbotener Import wird zum Kompilierfehler, eine verbotene Modulkante vom Modulgraph-Check erkannt ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); Embedded und Distributed komponieren dieselben Domain- und Application-Module | Jede Adaptergrenze braucht Mapping zwischen Transport- oder Persistenzmodell und Domänenmodell; ein falscher Modulzuschnitt ist teurer zu korrigieren als eine Paketverschiebung, und [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) führt den Zuschnitt als Kandidatenliste |
+| C — Vertikale Module je logischer Komponente (Metadata, Object, Calculation, …), jeweils intern geschichtet | Änderungen und Besitz je Komponente gebündelt; der Schnitt könnte dem Distributed-Deployment folgen | Die Aufteilung auf Services ist Sache des Betriebs ([`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten)) und würde vorweggenommen; die Richtungsregeln müssten je Komponente wiederholt werden, obwohl alle Kompositionen einer Anwendung denselben Engine-Kern nutzen ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| D — Schichtmodule (Domain, Application, Adapter) mit Maven-Reaktor-Modulen statt Gradle | Maven ist das Zielformat der Publikation ([`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)): POMs entstehen ohne Umweg, und deklarierte Abhängigkeiten sind ebenfalls zur Compile-Zeit begrenzt | Maven kennt keine Trennung von `api` und `implementation`: Compile-Abhängigkeiten sind für Verbraucher transitiv sichtbar, sodass der Kern Adaptertypen nicht vor ihnen verbergen kann; zudem setzt [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain) für veröffentlichte JARs neben dem POM Gradle Module Metadata voraus, und [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests) und [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) legen Gradle-Projektkanten, Gradle-Consumer und Gradle-Plattformen fest; ein Wechsel änderte Gates, Berichte und Consumer-Nachweise, ohne dass das Lastenheft ein Build-Werkzeug vorgibt |
+| **E — Schichtmodule (Domain, Application, Adapter) mit Gradle-Modulgrenzen** | Gradle erlaubt nur deklarierte Abhängigkeiten: ein verbotener Import wird zum Kompilierfehler, eine verbotene Modulkante vom Modulgraph-Check erkannt ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); jede Komposition einer Anwendung bindet dieselben Domain- und Application-Module ein | Jede Adaptergrenze braucht Mapping zwischen Transport- oder Persistenzmodell und Domänenmodell; ein falscher Modulzuschnitt ist teurer zu korrigieren als eine Paketverschiebung, und [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) führt den Zuschnitt als Kandidatenliste |
 
 ## Konsequenzen
 
