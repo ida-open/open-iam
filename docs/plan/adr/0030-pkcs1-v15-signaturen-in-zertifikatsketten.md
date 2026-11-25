@@ -252,9 +252,8 @@ Audit-Tabelle noch fehlt (Erstinstallation)?
   Lauf. Auf einer Datenbank ohne Audit-Tabelle ist nur der `migrate` mit gültiger Berechtigung möglich, der den
   Anfangsstand anlegt; `plan`, `rollback` und `approve` enden dort mit einer wirksamen Abweichung mit Exit 2.
 - Negativ: Der Port `SchemaMigrationRunner` trägt mit `firstScriptWrite` Anweisungen der Schema-App in die Transaktion
-  des ersten Skripts; `RUNNER-05` hat dafür eine Ausnahme, und jeder Runner muss sie bestehen. Ob der Runner der
-  Referenzbestückung das kann, ist nicht belegt
-  ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)).
+  des ersten Skripts; `RUNNER-05` hat dafür eine Ausnahme, und jeder Runner muss sie bestehen. Ob ein Runner das kann,
+  prüft `RUNNER-05` ([ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)).
 - Folgepflicht: Die Betreiberanleitung führt je Cloud-Ziel den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12 b)) und
   die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ (Nr. 7 a), Nr. 12 c)). Jede
   wirksame Abweichung steht im Bericht `tlsDeviations`, im Audit-Ereignis `SECURITY_POLICY_RELAXED`
@@ -286,7 +285,7 @@ Erneut prüfen, wenn
   bei verschiedenen Werten den Betrieb blockiert;
 - eine Verbindung ohne Zielsystem hinzukommt, die keinem der festen Namen entspricht, oder Anwender eine Abweichung für
   einzelne Endpunkte innerhalb eines Ziels verlangen;
-- ein Runner, auch der der Referenzbestückung, den Fall `RUNNER-05` mit `firstScriptWrite` nicht besteht: dann die
+- ein Runner den Fall `RUNNER-05` mit `firstScriptWrite` nicht besteht: dann die
   Teilentscheidung zum Audit auf einer Datenbank ohne Audit-Tabelle erneut bewerten.
 
 ## Geschichte

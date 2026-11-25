@@ -47,18 +47,15 @@ Pflichtabhängigkeit aus, und
 [`LH-QA-26`](../../../spec/lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität) verlangt
 die Prüfung von IAM-BOM, POMs, ABI-Baselines, SBOM, Provenienz und Parität an den tatsächlichen Release-Artefakten.
 
-Die Komposition (Embedded Runtime, Distributed Runtime, Server) bildet die Anwendung; die Referenzanwendung bildet die
-Embedded Runtime in jedem Release und weitere Kompositionen optional ([Zweck und
+Die Komposition (Embedded Runtime, Distributed Runtime, Server) bildet die Anwendung ([Zweck und
 Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich),
 [Glossar](../../../spec/lastenheft.md#6-glossar)); der generische BLF-Kern und beide Betriebsmodelle bleiben erhalten
 ([ADR-0007](./0007-deploymentunabhängige-runtime.md), [ADR-0008](./0008-generischer-framework-kern.md)). Group-ID,
 Basispaket und Veröffentlichungsweg führt [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die
 Versionierungs- und Kompatibilitätspolitik einschließlich Kotlin-/JDK-Supportmatrix
 [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
-[`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten); das Web-Framework der Referenzanwendung legt
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 1 fest. Den
-Modulzuschnitt der IAM-Artefakte führt die Spezifikation als Kandidatenstand
-([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
+[`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten); den Modulzuschnitt der IAM-Artefakte führt die
+Spezifikation als Kandidatenstand ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)), die Koordinaten des IAM-BOM
 [`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation).
 
@@ -78,9 +75,8 @@ Kompositionen derselben Use Cases, die die Anwendung bildet**.
    [ADR-0008](./0008-generischer-framework-kern.md) fest. Abhängigkeiten verlaufen Anwendung → IAM → BLF, niemals BLF →
    IAM ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
    [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)).
-3. Die Embedded Runtime ist ein vollständiges, serverloses JVM-Betriebsmodell, das die Anwendung bildet; die
-   Referenzanwendung bildet sie in jedem Release. Prozess, Lebenszyklus und Transaktionsgrenzen gibt das Framework
-   nicht vor, es bezieht sie über seine Ports
+3. Die Embedded Runtime ist ein vollständiges, serverloses JVM-Betriebsmodell, das die Anwendung bildet. Prozess,
+   Lebenszyklus und Transaktionsgrenzen gibt das Framework nicht vor, es bezieht sie über seine Ports
    ([`ARC-046`](../../../spec/architecture.md#arc-046--embedded-komposition-in-der-anwendung),
    [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag),
    [`SPEC-101`](../../../spec/spezifikation.md#spec-101--embedded-bootstrap)). Kein separater IAM-Server, Kubernetes,
@@ -133,8 +129,8 @@ Keycloak ist ein optionaler IdP bzw. Provisionierungsziel und keine Voraussetzun
 - Positiv: Die Abnahme der Library-Eigenschaften läuft an externen Kotlin- und Java-Consumern und an den
   Release-Artefakten, nicht an einem Server.
 - Negativ: Wer einen betriebsfertigen IAM-Dienst erwartet, bekommt vom Framework nur die Bausteine und die
-  Beschreibung der Komposition; eine Server-Komposition bildet die Anwendung, und die Referenzanwendung bildet sie
-  optional ([`SPEC-102`](../../../spec/spezifikation.md#spec-102--optionale-server-distributed-komposition)). Welche
+  Beschreibung der Komposition; eine Server-Komposition bildet die Anwendung
+  ([`SPEC-102`](../../../spec/spezifikation.md#spec-102--optionale-server-distributed-komposition)). Welche
   Kompositionen ein Release bildet, zeigt sein Release-Manifest
   ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)).
 - Negativ: Das BLF-BOM und das IAM-BOM sind getrennt zu versionieren; die gemeinsame Kompatibilitätspolitik führt

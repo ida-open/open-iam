@@ -85,9 +85,8 @@ Fundstelle stützt sie.
   ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
 - Negativ: Eine Anwendung mit Distributed Runtime betreibt einen Kafka-Cluster, wenn sie den Adapter einsetzt; ein
   anderer Broker ist ein eigener Adapter mit eigenen Fixtures.
-- Folgepflicht: Welche Version von Kafka die Referenzanwendung in ihren weiteren Kompositionen als Testinstanz
-  einsetzt und wie sie sie pinnt, steht in [ADR-0020](./0020-persistenz-und-messagingprodukt.md); die Lizenzen der
-  Clients werden im Lizenz-Gate geprüft ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
+- Folgepflicht: Die Lizenzen der Clients werden im Lizenz-Gate geprüft
+  ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

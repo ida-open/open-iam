@@ -71,8 +71,7 @@ Nr. 4).
    [`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz); der Zustand der Engine ersetzt sie nicht.
 4. **Optional, Sache der Anwendung.** Das Framework liefert den Adapter, aber keine Komposition: Eine Anwendung bindet
    ihn in ihre Komposition ein, wenn sie Prozessinstanzen von Temporal ausführen lassen will. Ohne den Adapter entfällt
-   Temporal ganz; bildet die Referenzanwendung keine weitere Komposition mit ihm, entfallen die Läufe gegen ihn
-   ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
+   Temporal ganz.
 
 ## Verglichene Alternativen
 
@@ -96,10 +95,7 @@ Nr. 4).
 - Negativ: Die Historie einer sehr langlebigen Prozessinstanz wächst in der Engine; Prozessdefinitionen mit vielen
   Schritten sind in der Distributed Runtime entsprechend zu begrenzen.
 - Folgepflicht: Der Zuschnitt des Moduls `blf-process-temporal` folgt dem Kandidatenstand der Modulmatrix
-  ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)). Setzt eine Komposition der
-  Referenzanwendung den Adapter ein, pinnt die Referenzanwendung Version und Image des Temporal-Servers in der
-  Harness-Konfiguration
-  ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)).
+  ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

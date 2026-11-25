@@ -39,9 +39,7 @@ von Queue-Aufträgen nach einem Neustart, und
 eine Neuberechnung nach einem Abbruch zwischen Commit und Verarbeitung ohne doppelte fachliche Wirkung wiederaufgenommen
 wird.
 
-Entscheidungsdruck: Das Persistenzprodukt der Referenzanwendung legt
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) fest, die
-Produktbindung des Broker-Adapters
+Entscheidungsdruck: Die Produktbindung des Persistenz- und des Broker-Adapters legt
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen);
 die Embedded Runtime einer Anwendung darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox
 entscheidet [ADR-0006](./0006-transaktionale-outbox.md); hier ist zu entscheiden, wie die Embedded Runtime, die die

@@ -42,30 +42,26 @@
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
 verlangt einen Framework-Kern, der weder ein Kubernetes-Cluster noch einen Netzwerkdienst voraussetzt;
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) machen den Betrieb im
-modularen Monolithen zu einem produktiv nutzbaren Betriebsmodell statt zu einem Demo- oder Testmodus, und
-[`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) nennt Kubernetes zusätzlich
-als Zielplattform des optional verteilten Betriebs. Dieselben Typmodule, veröffentlichten Snapshots und Regelpakete
-müssen in beiden Betriebsmodellen ohne fachliche Anpassung laufen und nach Abschluss aller Aufträge dieselben
-kanonischen Ergebnisse liefern
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) machen den Betrieb
+im modularen Monolithen zu einem produktiv nutzbaren Betriebsmodell statt zu einem Demo- oder Testmodus, und
+[`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) nennt Kubernetes
+zusätzlich als Zielplattform des optional verteilten Betriebs. Dieselben Typmodule, veröffentlichten Snapshots und
+Regelpakete müssen in beiden Betriebsmodellen ohne fachliche Anpassung laufen und nach Abschluss aller Aufträge
+dieselben kanonischen Ergebnisse liefern
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
 [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität)). Die Komposition, also
-die Verdrahtung von Kern, Ports und Adaptern zur Embedded Runtime, zur Distributed Runtime oder zu einem Server, bildet
-die Anwendung; das Framework liefert die Bausteine und beschreibt die Komposition in der Anwenderdokumentation
+die Verdrahtung von Kern, Ports und Adaptern zur Embedded Runtime, zur Distributed Runtime oder zu einem Server,
+bildet die Anwendung; das Framework liefert die Bausteine und beschreibt die Komposition in der Anwenderdokumentation
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[Glossar](../../../spec/lastenheft.md#6-glossar)). Die Referenzanwendung bildet die Embedded Runtime in jedem Release
-und optional eine weitere Komposition; für jede weitere Komposition der Referenzanwendung sind Parität und
-Dual-Runtime-E2E Release-Gate ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)).
-Zulässig sind dagegen Unterschiede bei Zustellung, Latenz und Transaktionsgrenzen: Der Monolith committet lokal atomar,
-die Distributed Runtime garantiert ACID nur innerhalb der Object-Service-Grenze
-([Betriebsmodelle und Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)). Weil die
-Kompositionen denselben Engine-Kern verwenden müssen
+[Glossar](../../../spec/lastenheft.md#6-glossar)). Für jede weitere Komposition sind Parität und Dual-Runtime-E2E
+Release-Gate ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)). Zulässig sind
+dagegen Unterschiede bei Zustellung, Latenz und Transaktionsgrenzen: Der Monolith committet lokal atomar, die
+Distributed Runtime garantiert ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und
+Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)). Weil die Kompositionen denselben
+Engine-Kern verwenden müssen
 ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)), dürfen sich die
-Betriebsmodelle nur in Adaptern und Bootstrap unterscheiden, nicht in der Fachsemantik. Persistenz- und Messagingprodukt
-der Referenzanwendung legt
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)
-fest, die Dauer des Testzeitfensters für asynchrone Verarbeitung
-[`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
+Betriebsmodelle nur in Adaptern und Bootstrap unterscheiden, nicht in der Fachsemantik. Die Dauer des Testzeitfensters
+für asynchrone Verarbeitung [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 
 ## Entscheidung
 
@@ -73,8 +69,7 @@ Wir wählen **eine gemeinsame Engine mit zwei Kompositionen: Embedded Runtime un
 bildet die Komposition, das Framework liefert die Bausteine**.
 
 Das Framework liefert Kern, IAM-Module, Ports und Adapter-Module, aber keine Komposition: Es gibt kein Framework-Modul
-`blf-runtime-embedded` oder `blf-runtime-distributed`. Die Referenzanwendung bildet die Embedded Runtime in jedem
-Release und eine Distributed Runtime oder einen Server optional als weitere Komposition.
+`blf-runtime-embedded` oder `blf-runtime-distributed`. 
 
 Embedded Runtime ([`ARC-020`](../../../spec/architecture.md#1-komponenten-übersicht)) und Distributed Runtime
 ([`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht)) komponieren dieselbe fachliche Engine und dieselben
@@ -90,7 +85,7 @@ Kompositionen wird mit denselben Fixtures nachgewiesen
 ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)); eine Abweichung blockiert die
 Veröffentlichung der betroffenen Runtime-Version
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
-Negative). Eine Referenzanwendung ohne weitere Komposition ist zulässig; welche Kompositionen ein Release bildet,
+Negative). Welche Kompositionen ein Release bildet,
 entscheidet das Release-Manifest
 ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)), wann die
 Läufe gegen eine weitere Komposition entfallen und wie der Bericht das ausweist, legt
@@ -151,12 +146,10 @@ IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängig
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn `make conformance-check` zwischen Embedded und Distributed Runtime einen fachlichen Diff meldet,
-dessen Ursache in der Engine und nicht in einem Adapter oder einer Fixture liegt, oder wenn ein Produkt der
-Referenzbestückung
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung))
-ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben Ports beider Runtimes abbilden lässt
-(Messgröße: ein Port-Contract-Fixture, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
-besteht nicht).
+dessen Ursache in der Engine und nicht in einem Adapter oder einer Fixture liegt, oder wenn ein Produkt, an das ein
+Adapter bindet, ein Transaktions- oder Zustellmodell hat, das sich nicht hinter denselben Ports beider Runtimes
+abbilden lässt (Messgröße: ein Port-Contract-Fixture,
+[`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture), besteht nicht).
 
 ## Geschichte
 

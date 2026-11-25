@@ -51,8 +51,7 @@ BOM-Gültigkeit, unveränderliche Versionen und dokumentierte Kompatibilitätsen
 ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework))
 bleibt als eingebettete Library ohne Kubernetes, Kafka, Spring und Netzwerk nutzbar; Adapter und Integrationen sind
 optionale Artefakte, und eine Komposition (Embedded Runtime, Distributed Runtime, Server) liefert das Framework nicht:
-Sie ist Sache der Anwendung, und eine Referenzanwendung ohne weitere Komposition ist zulässig
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)).
+Sie ist Sache der Anwendung.
 Interne Gradle-Module und veröffentlichte Maven-Artefakte sind nicht dasselbe: Die Modulmatrix führt mögliche
 Publikationsmodule als Kandidaten, nicht als Zusage
 ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).

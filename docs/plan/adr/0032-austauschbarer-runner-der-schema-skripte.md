@@ -13,12 +13,10 @@
 [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft),
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [ADR-0028](0028-persistenzschema-und-schema-migration.md),
 [ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md), [ADR-0020](0020-persistenz-und-messagingprodukt.md),
-[ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md),
-[ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)
+[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
+[ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md)
 
 **Schärft:** [`ARC-065`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-066`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -36,8 +34,7 @@
 [ADR-0031](0031-schema-app-und-veroeffentlichung-ohne-neustart.md) legen fest, dass die Schema-App die im Build
 erzeugten Skripte selbst ausführt. Wer das Ausführungswerkzeug wählt, ist damit nicht entschieden. Das Framework ist
 eine Library, die eine Anwendung einbettet; Persistenzprodukt und Werkzeuge der Migration legt das Framework nicht
-fest, und die Festlegung auf ein Produkt trifft die Referenzanwendung
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)), nicht den Kern.
+fest, und die Festlegung auf ein Produkt trifft die Anwendung, nicht der Kern.
 
 Entscheidungsdruck: Wer ein Ausführungswerkzeug im Framework festschreibt, bindet jede Installation an dessen Edition,
 Lizenz und Lieferkette und macht einen Wechsel zu einer Änderung des Frameworks. Wer nichts festlegt, kann nicht
@@ -48,24 +45,20 @@ privilegierte Rolle der Schema-App.
 ## Entscheidung
 
 Wir wählen **einen Port `SchemaMigrationRunner` mit sieben Vertragsregeln und einer Vertragsprüfung, die jeder Runner
-besteht. Das Werkzeug hinter dem Port legt nur die Bestückung der Referenzanwendung fest
-([ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)); kein veröffentlichtes Artefakt des
-Frameworks legt einen Runner fest**; die Schema-App einer Anwendung setzt ihr Entwickler/Integrator zusammen
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 4).
+besteht. Das Werkzeug hinter dem Port legt die Anwendung in ihrer Bestückung fest; kein veröffentlichtes Artefakt des
+Frameworks legt einen Runner fest**; die Schema-App einer Anwendung setzt ihr Entwickler/Integrator zusammen.
 
 Das Framework legt die Form der Artefakte fest (Schemadatei im Format von d-migrate, Skripte im eigenen Namensschema
 `V<n>__<d>.sql`, Manifest, Prüfsummen, Versionszeichen, Berichtsfelder), die Betriebsregel (Schema-App vor dem Start
 der Anwendung) und den Port samt Vertragsprüfung
 ([`SPEC-281`](../../../spec/spezifikation.md#spec-281--port-schemamigrationrunner-und-vertragsprüfung)). Es legt keine
 Edition, keine Version, keine Treiberversion, kein Basis-Image und keinen Hash eines Ausführungswerkzeugs fest. Diese
-Werte stehen in der Referenzbestückung ([ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)) und
-gelten nur für die Referenzanwendung. Die Vertragsprüfung läuft gegen den Runner der Bestückung und gegen einen
-Test-Runner, den `blf-testing` liefert; `SCHEMA-E2E-025` zeigt, dass der Austausch Skripte, Versionszeichen und
-Bericht unverändert lässt. Die Schema-E2E gegen eine weitere Komposition der Referenzanwendung laufen mit
-deren Schema-App und deren Runner
-([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)).
+Werte legt die Bestückung der Anwendung fest. Die Vertragsprüfung läuft gegen den Runner der Bestückung und gegen
+einen Test-Runner, den `blf-testing` liefert; `SCHEMA-E2E-025` zeigt, dass der Austausch Skripte, Versionszeichen und
+Bericht unverändert lässt. Die Schema-E2E gegen eine weitere Komposition der Referenzanwendung laufen mit deren
+Schema-App und deren Runner ([`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates)).
 
-Zwei Eigenschaften verlangt das Framework von jedem Runner, nicht nur von dem der Referenz; sie begrenzen die Wahl:
+Zwei Eigenschaften verlangt das Framework von jedem Runner, nicht nur von einem bestimmten; sie begrenzen die Wahl:
 
 
 1. **Bibliothek im Prozess der Schema-App** (`RUNNER-07`,
@@ -105,14 +98,12 @@ Teilentscheidung 2: Für welche Artefakte legt das Framework einen Runner fest?
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Für kein veröffentlichtes Artefakt; nur die Bestückung der Referenzanwendung legt einen fest (gewählt)** | Kein veröffentlichtes Artefakt des Frameworks trägt ein Ausführungswerkzeug in seiner Lieferkette; jede Anwendung wählt ihren Runner selbst; die Referenzanwendung bleibt die einzige Stelle mit Pins der Werkzeugkette | Jede Anwendung bestückt ihre Schema-App selbst; die Schema-E2E gegen eine weitere Komposition der Referenzanwendung brauchen deren Schema-App |
+| **A — Für kein veröffentlichtes Artefakt; nur die Anwendung legt einen fest (gewählt)** | Kein veröffentlichtes Artefakt des Frameworks trägt ein Ausführungswerkzeug in seiner Lieferkette; jede Anwendung wählt ihren Runner selbst | Jede Anwendung bestückt ihre Schema-App selbst; die Schema-E2E gegen eine weitere Komposition der Referenzanwendung brauchen deren Schema-App |
 | B — Für das Persistenz-Adapter-Modul `blf-persistence-jdbc` | Der Adapter ist mit Runner sofort einsetzbar | Das Werkzeug würde Abhängigkeit eines veröffentlichten, optionalen Artefakts (`blf-persistence-jdbc`); jede Anwendung, die den Adapter einbindet, erbte Edition, Lizenz und Lieferkette dieses Werkzeugs, die der Port nach Teilentscheidung 1 gerade vermeidet |
 | C — Ein eigenes Artefakt „Schema-App mit Runner“ neben `blf-schema-app` | Bequemer Einstieg ohne eigene Bestückung | Ein weiteres veröffentlichtes Artefakt mit Pins der Werkzeugkette, Supply-Chain-Prüfung und Kompatibilitätszusage; die Wahl der Referenz würde zur Vorgabe für jede Installation, die es nutzt |
 
 Quellen und Vertrauensgrenzen der Artefakte der Werkzeugkette stehen in
-[`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze);
-die Pins der Referenzbestückung und der Erstbezug ihrer Artefakte in
-[ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md).
+[`SPEC-272`](../../../spec/spezifikation.md#spec-272--werkzeugkette-der-schema-skripte-form-pinning-und-vertrauensgrenze).
 
 ## Konsequenzen
 
@@ -121,12 +112,8 @@ die Pins der Referenzbestückung und der Erstbezug ihrer Artefakte in
   Berichtsfelder und Betriebsregel bleiben gleich.
 - Positiv: Die Zusagen der Schema-App sind mit jedem Runner prüfbar: Die Fälle laufen in `make contract-test`,
   `SCHEMA-E2E-025` wiederholt den Lauf mit dem Test-Runner.
-- Positiv: Die Werkzeugwahl betrifft nur die Referenzanwendung; kein veröffentlichtes Artefakt des Frameworks trägt
-  ein Ausführungswerkzeug in seiner Lieferkette. Dass die Referenzanwendung den
-  Funktionsnachweis trägt, nicht im BOM steht und im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung liegt, legen
-  [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) und
-  [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1 fest,
-  nicht diese ADR.
+- Positiv: Das Framework legt kein Ausführungswerkzeug fest; kein veröffentlichtes Artefakt des Frameworks trägt
+  ein Ausführungswerkzeug in seiner Lieferkette.
 - Negativ: Ein Port, sieben Vertragsregeln und ein Test-Runner sind zu pflegen; ein Runner kann Verhalten haben, das der
   Vertrag nicht erfasst (der Port ist der kleinste gemeinsame Nenner).
 - Negativ: Der Port verlangt mit `firstScriptWrite`, dass der Runner Anweisungen der Schema-App in der Transaktion des
@@ -136,11 +123,9 @@ die Pins der Referenzbestückung und der Erstbezug ihrer Artefakte in
   [ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md)).
 - Negativ: Bei eigener Persistenz führt der Betreiber die Skripte mit einem Migrationswerkzeug seiner Wahl aus
   ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 8). Ein
-  Werkzeug, das ein eigenes Format verlangt, nimmt das Up-Skript Datei gegen Datei als Grundlage; ob der Generator der
-  Bestückung dieses Format erzeugt, steht in [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md).
+  Werkzeug, das ein eigenes Format verlangt, nimmt das Up-Skript Datei gegen Datei als Grundlage.
 - Folgepflicht: Die Fälle des Runners sind Teil der Port-Contract-Fixtures (SPEC-281 Nr. 3); wer einen Runner
-  austauscht, ändert die Bestückung ([ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)) und
-  besteht dieselben Fälle.
+  austauscht, besteht dieselben Fälle.
 
 ## Fitness Function (falls maschinell prüfbar)
 

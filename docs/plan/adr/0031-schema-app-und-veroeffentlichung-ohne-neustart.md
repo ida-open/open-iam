@@ -135,11 +135,9 @@ Gegenrichtung er nicht erzeugen wird, meldet der Generator schon beim Erzeugen d
 [`SPEC-295`](../../../spec/spezifikation.md#spec-295--vertrag-des-skriptgenerators) `GEN-08`); ein solches Skript ist
 nicht umkehrbar, und Manifest, `plan` und Bericht weisen es vorab aus
 ([`SPEC-278`](../../../spec/spezifikation.md#3-defaults-und-konstanten) Anm. 4,
-[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Welche
-Skripte der Generator der Referenzbestückung so ausweist, steht in
-[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md). Nach dem erfolgreichen Skript veröffentlicht die
-Schema-App die Snapshots des früheren Stands mit dem Grund `ROLLBACK` im Lebenszyklus des Snapshots, und eine laufende
-Instanz übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
+[`SPEC-269`](../../../spec/spezifikation.md#spec-269--schema-app-aufbau-kommandos-ablauf-und-rolle) Nr. 2 b)). Nach
+dem erfolgreichen Skript veröffentlicht die Schema-App die Snapshots des früheren Stands mit dem Grund `ROLLBACK` im
+Lebenszyklus des Snapshots, und eine laufende Instanz übernimmt den Rücknahme-Stand an diesem Grund beim Nachladen
 ([`SPEC-271`](../../../spec/spezifikation.md#spec-271--betriebsregel-reihenfolge-idempotenz-inkompatible-änderungen-und-rücknahme)
 Nr. 4). In welcher Reihenfolge der Betreiber Anwendung und Schema zurücknimmt, legt das Framework nicht fest; es
 verweigert nur den Start, wenn die registrierten Typen nicht zum veröffentlichten Stand passen.
@@ -256,8 +254,7 @@ die Out-of-Scope-Zeile „Zurücknahme einer Pseudonymisierung“ von
   Transaktion laufen, SPEC-278 Anm. 4).
 - Negativ: Ein Skript, dessen Gegenrichtung der Generator nicht erzeugt, ist nicht umkehrbar, auch bei der
   Pseudonymisierung eines Attributs mit `@Size(max)`, dessen Spalte die Länge verliert; den Grund meldet der Generator
-  oder sein Adapter. Welche Skripte der Generator der Referenzbestückung so ausweist, steht in
-  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md).
+  oder sein Adapter.
 - Negativ: Die Kompatibilität einer Typänderung ist fachlich
   ([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-kompatibilität-und-migrationsstrategie)
   Nr. 3): Die Erweiterung von `@Decimal`, bei der `scale` nicht kleiner wird und die Stellen vor dem Komma nicht
@@ -275,10 +272,8 @@ die Out-of-Scope-Zeile „Zurücknahme einer Pseudonymisierung“ von
 - Folgepflicht: Die Typartefakte der IAM-Module und die Erweiterung freigegebener Framework-Typen sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 7 bis Nr. 9 festgelegt
   ([ADR-0002](0002-code-first-objektmodell.md)); Erzeugung der Skripte und der Vertrag des Generators stehen in
-  [ADR-0028](0028-persistenzschema-und-schema-migration.md), die Wahl seiner Referenzbestückung in
-  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md), der Port des Runners und die Wahl von dessen
-  Referenzbestückung in [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md)
-  und [ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md).
+  [ADR-0028](0028-persistenzschema-und-schema-migration.md), der Port des Runners in
+  [ADR-0032](0032-austauschbarer-runner-der-schema-skripte.md).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -303,7 +298,7 @@ Erneut prüfen, wenn
   Teilentscheidung) vermiede, oder die Kotlin-Reflection nicht mehr gepflegt wird;
 - ein Generator die Gegenrichtung einer erweiterten Textlänge oder eines erweiterten `decimal` erzeugt: dann meldet er
   für sie kein `irreversible` mehr (`GEN-08`), und die Rücknahme danach entsteht; prüfen, ob die Prüfung des Bestands
-  durch die Datenbank (SPEC-257 Nr. 7 d)) für sie genügt ([ADR-0034](0034-referenzbestueckung-der-schema-skripte.md));
+  durch die Datenbank (SPEC-257 Nr. 7 d)) für sie genügt;
 - der Auftraggeber verlangt, dass eine Rücknahme `pseudonymization` ändert, oder dass die Schema-App Werte statt Zahlen
   liest: dann die fünfte Teilentscheidung neu bewerten (Option C oder E);
 - ein Dialekt beim Verengen von `precision` oder `scale` den Bestand abweist, statt zu runden, oder DDL für ein

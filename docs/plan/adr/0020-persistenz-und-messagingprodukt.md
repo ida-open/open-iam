@@ -142,10 +142,12 @@ kein Lauf und keine Fundstelle stützt sie.
   [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md),
   [ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md)).
 - Folgepflicht: Je Produkt genau eine Hauptversion, für die der Hersteller Sicherheitskorrekturen bereitstellt, Image
-  per Digest in der Harness-Konfiguration
-  ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung));
-  die Lizenzen der Treiber und Clients werden im Lizenz-Gate geprüft
-  ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
+  per Digest in der Harness-Konfiguration ([`SPEC-187` Nr.
+  3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)); die Lizenzen der Treiber und
+  Clients werden im Lizenz-Gate geprüft ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)). Das gilt auch
+  für Kafka ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)) und den Temporal-Server
+  ([ADR-0021](./0021-workflow-engine.md)), soweit eine weitere Komposition der Referenzanwendung sie als Testinstanz
+  einsetzt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
