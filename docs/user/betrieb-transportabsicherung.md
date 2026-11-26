@@ -11,9 +11,13 @@ den Entwickler/Integrator, der sie im Code setzt. Die Beispiele sind Platzhalter
 
 In der Regel nicht. Jede TLS-Verbindung des Systems folgt dem TLS-Profil des Frameworks: die Verbindungen zu den
 Zielsystemen, der Abruf von Discovery-Dokument und JWKS des OIDC-Issuers, eingehende Verbindungen des
-REST-Driving-Adapters, wenn er TLS selbst terminiert, die Datenhaltung von `blf-persistence-postgresql` einschließlich
-der Verbindung der Schema-App, der Broker, die Workflow-Engine und der Export per OTLP. Die Voreinstellung folgt BSI
-TR-02102-2 und TR-02103. Es gibt keinen Rückfall auf eine unverschlüsselte Verbindung.
+REST-Driving-Adapters, wenn er TLS selbst terminiert, die Datenhaltung von `blf-persistence-postgresql`, der Broker,
+die Workflow-Engine und der Export per OTLP. Die Voreinstellung folgt BSI TR-02102-2 und TR-02103. Es gibt keinen
+Rückfall auf eine unverschlüsselte Verbindung.
+
+Nicht dazu gehört die Verbindung, mit der Ihr eigenes Verfahren zur Schemaaktualisierung die Datenbank erreicht, etwa
+ein Migrationsschritt Ihrer Auslieferung: Das Framework führt keinen solchen Schritt. Richten Sie diese Verbindung
+selbst nach demselben Profil aus.
 
 Eine Einstellung brauchen Sie nur, wenn eine Gegenstelle die Voreinstellung nicht erfüllt. Die häufigen Fälle stehen in
 Abschnitt 2, das Einrichten einer Abweichung in Abschnitt 3.
@@ -29,9 +33,8 @@ legt der Plattformbetreiber schreibgeschützt ab.
 | `TRANSPORT_NOT_SECURED`, Gegenstelle ohne OCSP und Sperrliste | Der Rückrufstatus ist nicht ermittelbar | 2.1 |
 | `TRANSPORT_NOT_SECURED` bei `aws-iam`, `aws-identity-center`, `azure` | Endzertifikat mit RSA 2048 Bit | 2.2 |
 | `TOKEN_REJECTED` für jedes Token eines Issuers | Endzertifikat des Issuers mit RSA 2048 Bit | 2.3 |
-| Anwendung oder Lauf der Schema-App startet nicht, `TRANSPORT_CONFIGURATION_INVALID` | Ungültige TLS-Konfiguration | 2.4 |
-| `TRANSPORT_DEVIATION_NOT_AUDITABLE` | Abweichung auf einer Datenbank ohne Audit-Tabelle | 4 |
-| `PORT_NOT_CONFIGURED` | Referenz auf ein Secret, aber kein `SecretProvider` angebunden | 5 |
+| Die Anwendung startet nicht, `TRANSPORT_CONFIGURATION_INVALID` | Ungültige TLS-Konfiguration | 2.4 |
+| `PORT_NOT_CONFIGURED` | Referenz auf ein Secret, aber kein `SecretProvider` angebunden | 4 |
 
 ### 2.1 Rückrufprüfung: Die Gegenstelle liefert keinen Rückrufstatus
 
@@ -42,8 +45,7 @@ eine Gegenstelle, deren Aussteller weder OCSP noch eine Sperrliste bereitstellt,
 Verteilpunkt.
 
 - Bei einem Zielsystem endet der Auftrag mit `CONNECTOR_PERMANENT_FAILURE` und `TRANSPORT_NOT_SECURED`.
-- Bei der Datenhaltung von `blf-persistence-postgresql` startet das Framework nicht, und die Schema-App läuft nicht.
-  Der Lauf der Schema-App schlägt dann fehl, und die Anwendung wird nicht ausgetauscht.
+- Bei der Datenhaltung von `blf-persistence-postgresql` startet das Framework nicht.
 
 **Abhilfe:**
 
@@ -54,9 +56,7 @@ Verteilpunkt.
    Key Usage, Extended Key Usage, Servername) gilt unverändert.
    - Für ein Zielsystem setzen Sie `OFF` in dessen Connector-Konfiguration; die übrigen Ziele behalten `REQUIRE`.
    - Für die Datenhaltung setzen Sie `OFF` für die Verbindung `persistence` (Beispiel in Abschnitt 3); Broker,
-     Workflow-Engine, OTLP, der Abruf beim Issuer und die Ziele behalten `REQUIRE`. Die Schema-App ist ein eigener
-     Prozess mit eigener Konfiguration: Die Einstellung gehört in die Konfiguration der Anwendung und in die der
-     Schema-App; fehlt sie in einer, behält dieser Prozess das Fehlerbild.
+     Workflow-Engine, OTLP, der Abruf beim Issuer und die Ziele behalten `REQUIRE`.
    - Ein globales `OFF` gibt es nicht.
    - Für eine andere Verbindung ohne Zielsystem gilt dasselbe unter ihrem Namen.
 
@@ -123,10 +123,6 @@ Ursache ist eine dieser:
 **Abhilfe:** die Begründung im zulässigen Format ergänzen, den Wert oder den Namen korrigieren, im Widerspruch beider
 Wege eine Seite angleichen oder entfernen, und neu starten.
 
-Ein Lauf der Schema-App prüft ihre eigene Konfiguration auf dieselben Fälle außer dem Widerspruch zum Richtlinienobjekt,
-das sie nicht führt. Jeder Fall beendet den Lauf mit Exit 2 vor jedem Datenbankzugriff, mit
-`TRANSPORT_CONFIGURATION_INVALID` als `cause` im Bericht.
-
 ## 3. Eine Abweichung einrichten
 
 Gehen Sie in vier Schritten vor.
@@ -152,7 +148,7 @@ Parameter nur `REQUIRE` zulässig.
 
 | Name | Verbindung |
 |---|---|
-| `persistence` | Datenhaltung von `blf-persistence-postgresql` einschließlich der Verbindung der Schema-App |
+| `persistence` | Datenhaltung von `blf-persistence-postgresql` |
 | `broker` | Broker |
 | `workflow-engine` | Workflow-Engine |
 | `otlp` | Export per OTLP |
@@ -163,8 +159,7 @@ Für eine Verbindung gilt je Parameter die Einstellung ihres Namens bzw. ihres Z
 die globale, sonst die Voreinstellung; die engere gilt auch, wenn sie strenger oder lockerer ist als die globale. Eine
 Abweichung wirkt nur in ihrem Geltungsbereich; die übrigen Verbindungen behalten ihre Einstellung. Ein unbekannter Name
 verhindert den Start. Eine Einstellung für eine Verbindung, die der Prozess nicht aufbaut (etwa `broker` in der
-Embedded Runtime oder jeder Name außer `persistence` in der Schema-App), wirkt nicht und erzeugt weder Audit-Ereignis
-noch Eintrag im Bericht.
+Embedded Runtime), wirkt nicht und erzeugt weder Audit-Ereignis noch Eintrag im Bericht.
 
 **3. Begründung eintragen.** Jede Einstellung, die von der Voreinstellung abweicht, trägt in ihrem Geltungsbereich eine
 Begründung: global `transport.tls.justification`, je Zielsystem die Begründung in der Connector-Konfiguration, je
@@ -193,50 +188,7 @@ justification }` mit der Begründung in `policyChange.justification` und dem Gel
 Begründung und Geltungsbereich in `tlsDeviations`. `TRANSPORT_TLS_CERT_PKCS1 = ALLOW` ist die Voreinstellung und
 erzeugt kein Ereignis, steht aber in `tlsDeviations`, solange es wirksam ist.
 
-## 4. Datenbank und Schema-App
-
-Die Schema-App ist ein eigenes Programm mit eigener Konfiguration. Sie baut nur die Verbindung `persistence` auf und
-liest ihre Einstellung nur aus ihrer eigenen Konfiguration, den globalen Schlüsseln und
-`transport.tls.connections.<Name>`, von denen nur `persistence` wirkt; ein Richtlinienobjekt im Code führt sie nicht.
-Sie prüft die Einstellung wie der Start des Frameworks, bevor sie die Verbindung aufbaut. Steht eine Abweichung nur in
-ihrer Konfiguration, ist sie damit ebenso auditiert wie eine des Frameworks; steht sie in beiden Konfigurationen,
-erzeugt jeder Prozess sein eigenes Ereignis.
-
-**Was jeder Lauf auditiert:** Jeder Lauf, der die Verbindung aufbaut (`plan`, `migrate`, `rollback` und `approve`),
-auditiert eine wirksame Abweichung selbst:
-
-- je Einstellung ein Ereignis `SECURITY_POLICY_RELAXED` mit dem Geltungsbereich `global` oder `connection:persistence`
-  und dem Akteur `actor { issuer = "system", principalId = "schema-app" }`;
-- besteht die Audit-Tabelle schon, in einer eigenen Transaktion unmittelbar nach dem Aufbau der Verbindung, vor jedem
-  anderen Schreibzugriff, auch wenn der Lauf danach abgewiesen wird; ein abgewiesener Lauf hinterlässt deshalb neben dem
-  Audit-Ereignis der Ablehnung auch dieses Ereignis;
-- im Bericht des Laufs in `tlsDeviations`: bei `plan` in `SchemaMigrationPlan`, sonst in `SchemaMigrationReport`.
-
-Kein Lauf mit wirksamer Abweichung endet, ohne dass ihre Ereignisse geschrieben sind, außer mit Exit 2.
-
-**Erstinstallation mit Abweichung:** Auf einer leeren Datenbank fehlt die Audit-Tabelle; sie entsteht erst mit dem
-ersten Skript des Anfangsstands. Ist dort eine Abweichung wirksam, etwa `persistence.revocationCheck = OFF`, weil die
-Datenbank keinen Rückrufstatus bereitstellt, gilt:
-
-- Der erste `migrate` mit gültiger Berechtigung `schema.publish` schreibt die Ereignisse in der Transaktion des ersten
-  Skripts, nach dessen Anweisungen: Skript und Ereignisse werden gemeinsam festgeschrieben oder keines von beiden.
-  Danach gilt der Regelfall oben.
-- `plan`, `rollback` und `approve` enden auf der leeren Datenbank mit Exit 2 und `TRANSPORT_DEVIATION_NOT_AUDITABLE` vor
-  jedem Schreibzugriff, die Abweichung steht in `tlsDeviations` und der Code in `cause` des Berichts. Ein `plan` vor der
-  Erstinstallation ist mit einer Abweichung deshalb nicht möglich.
-- Ein `migrate`, der endet, bevor die Transaktion des ersten Skripts festgeschrieben ist (etwa ohne gültige
-  Berechtigung oder weil das erste Skript scheitert), endet ebenso mit Exit 2 und `TRANSPORT_DEVIATION_NOT_AUDITABLE`
-  als `cause`; der Befund, der ihn beendet hat, steht daneben als `finding` im Bericht. Die Datenbank trägt danach keine
-  Tabelle des Grundschemas und kein Ereignis.
-- Ein `migrate` bei nicht leerem Verlauf des Runners, dem die Audit-Tabelle fehlt (Skripte sind angewendet, die Tabelle
-  besteht nicht), endet ebenso mit Exit 2 und `TRANSPORT_DEVIATION_NOT_AUDITABLE`, vor jedem Schreibzugriff.
-
-**Abhilfe:** Beheben Sie einen Befund, der den Lauf beendet hat, und legen Sie den Anfangsstand mit einem `migrate` mit
-gültiger Berechtigung an; bei nicht leerem Verlauf stellen Sie den Stand nach Ihrem Verfahren her.
-Danach laufen `plan`, `rollback` und `approve` wie gewohnt. Wie Sie die Schema-App sonst einsetzen, steht in der
-[Anleitung zum Einsetzen des Framework-Teils](typen-ohne-neustart-veroeffentlichen.md).
-
-## 5. Private Schlüssel und Client-Zertifikate
+## 4. Private Schlüssel und Client-Zertifikate
 
 Private Schlüssel und Client-Zertifikate der gegenseitigen Authentisierung bezieht das Framework über den Port
 `SecretProvider`. Die Konfiguration einer Verbindung trägt nur die Referenz, nie den Wert. Wie die Secrets verwahrt und

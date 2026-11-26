@@ -19,14 +19,14 @@ Das Framework liefert:
 - je Technik einen optionalen **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-postgresql`, der
   PostgreSQL bedient; ein anderes Datenbankprodukt, einen anderen Broker oder einen eigenen Transport bedienen Adapter,
   die Sie selbst schreiben ([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md)),
-- die **Werkzeuge**: den Framework-Teil der Schema-App, mit dem Sie ein eigenes Programm zur Veröffentlichung der Typen
-  bauen ([Typen ohne Neustart veröffentlichen](typen-ohne-neustart-veroeffentlichen.md)), und das Testkit
-  `blf-testing`.
+- das Testkit `blf-testing` mit den Vertragsfällen der Ports. Der Persistenzadapter leitet außerdem aus den
+  registrierten Typen eine Schemadatei ab, als Hilfsartefakt für Ihre Skripte; das Framework führt nie DDL aus.
 
 Sie bilden:
 
 - den **Start** der Anwendung: Bootstrap, Konfiguration, Lifecycle und Dependency Injection. Das Framework steuert sie
   nicht selbst, sondern bietet dokumentierte Ports dafür,
+- das **Schema** der Datenbank: Sie halten es mit einem eigenen Verfahren aktuell (Abschnitt 2.3),
 - die **Auswahl der Adapter** und die Anbindung der Ports, für die Ihre Anwendung keinen Adapter des Frameworks nutzt,
 - die **Betriebsform**: alles in einem JVM-Prozess (Embedded Runtime) oder mehrere unabhängige Services (verteilte
   Komposition).
@@ -57,32 +57,38 @@ Anfrage annimmt:
 | Ein anderer erforderlicher Port, oder ein Modul aus einer anderen Version | `PORT_NOT_CONFIGURED` |
 | Ein `SecretProvider`, obwohl die Konfiguration eine Referenz auf ein Secret nennt | `PORT_NOT_CONFIGURED` |
 | Eine Typdeklaration ist ungültig | `TYPE_REGISTRATION_INVALID` |
-| Das Versionszeichen der Datenbank passt nicht zu den registrierten Typen | `SCHEMA_VERSION_MISMATCH` |
 
 Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung, Audit, Ausgangsnachricht
 (Outbox) und die Anlage der Neuberechnungsaufträge. Die Aufträge verarbeiten lokale Worker aus einer persistenten
 Warteschlange; nach einem Neustart setzen sie fort, ohne doppelte fachliche Wirkung. Einen verteilten Broker braucht
 dafür nichts.
 
-### 2.3 Typmodule registrieren und Reihenfolge einhalten
+### 2.3 Typmodule registrieren und das Schema aktuell halten
 
-Ihr Bootstrap lädt die Typmodule aus dem Classpath und registriert sie. Der Start **veröffentlicht und migriert
-nichts**: Er leitet die Snapshots ab und prüft sie gegen den veröffentlichten Stand und, mit dem Persistenzadapter, das
-Versionszeichen der Datenbank. Veröffentlicht hat den Stand das Programm der Schema-App. Je Release gilt deshalb die
-Reihenfolge:
+Ihr Bootstrap lädt die Typmodule aus dem Classpath und registriert sie. Daraus leitet das Framework die Validierung und
+einen unveränderlichen, versionierten Snapshot der Typen ab. Eine Änderung der Typen ist ein neues Release Ihrer
+Anwendung und gilt mit dessen Start; das Framework lädt Typen nicht nach.
+
+Das Framework migriert die Datenbank nicht und führt auch beim Start kein DDL aus. Das Schema halten Sie selbst
+aktuell, mit einem Verfahren Ihrer Wahl, etwa einem Schritt Ihres Builds oder Ihrer Auslieferung. Als Hilfe leitet der
+mitgelieferte Persistenzadapter aus den registrierten Typen eine Schemadatei in einem neutralen Format ab; Sie
+erzeugen daraus die Skripte Ihres Datenbankprodukts. Die Verwendung ist kein Zwang. Je Release bietet sich diese
+Reihenfolge an:
 
 1. Typmodule in der neuen Version bauen.
-2. Schema-App ausführen (Skripte anwenden, Versionszeichen setzen, Snapshots veröffentlichen).
-3. Anwendung in der neuen Version starten.
+2. Schemadatei ableiten und die Skripte erzeugen, im Build.
+3. Skripte auf die Datenbank anwenden, mit einer eigenen Rolle, die DDL darf.
+4. Anwendung in der neuen Version starten, mit einer Rolle ohne DDL-Rechte.
 
-Eine Anwendung, die vor der Schema-App startet, verweigert den Start; sie ändert nichts an der Datenhaltung.
+Das Framework prüft nicht, ob das Schema zu den Typen des Release passt. Einen Vergleich zweier Snapshots bietet es als
+Funktion an; was Sie mit seinem Ergebnis tun, etwa migrieren oder ablehnen, entscheiden Sie.
 
 ### 2.4 Ihre Prüfung der Komposition
 
-Prüfen Sie Ihre Komposition ohne verteilte Infrastruktur: Starten Sie die Anwendung nach einem Lauf der Schema-App,
-führen Sie die fachlichen Konformitätsfälle des Frameworks aus (dasselbe Szenario muss in jeder Ihrer Kompositionen
-dieselben normalisierten Ergebnisse liefern) und beenden Sie die Anwendung zwischen Commit und Verarbeitung eines
-Berechnungsauftrags: Nach dem Neustart wird der Auftrag aufgenommen.
+Prüfen Sie Ihre Komposition ohne verteilte Infrastruktur: Starten Sie die Anwendung auf einem Schema, das Sie für
+dieses Release aktualisiert haben, und führen Sie die fachlichen Konformitätsfälle des Frameworks aus (dasselbe Szenario
+muss in jeder Ihrer Kompositionen dieselben normalisierten Ergebnisse liefern). Beenden Sie die Anwendung zwischen
+Commit und Verarbeitung eines Berechnungsauftrags: Nach dem Neustart wird der Auftrag aufgenommen.
 
 ## 3. Verteilte Komposition: mehrere unabhängige Services
 
@@ -104,22 +110,21 @@ fachliche Regel; sie verteilt dieselbe Engine auf mehrere Prozesse.
 - **Service-Identität:** Authentisieren Sie die Services am Broker gegenseitig (mTLS oder gleichwertig) und beschränken
   Sie sie per Zugriffsliste.
 
-### 3.2 Dieselbe Reihenfolge, derselbe Start
+### 3.2 Dieselbe Reihenfolge je Release
 
-Die Reihenfolge je Release gilt unverändert: erst die Schema-App, dann alle Services. Jeder Service prüft beim Start die
-Typen gegen den veröffentlichten Stand und verweigert den Start, wenn er nicht passt.
+Die Reihenfolge je Release gilt unverändert (Abschnitt 2.3): erst das Schema aktualisieren, dann alle Services starten.
+Alle Services einer Installation laufen mit denselben Typmodulen desselben Release; das Framework vergleicht sie nicht
+über Prozesse hinweg.
 
 ### 3.3 Plattform
 
 Wie Sie die Services bereitstellen (Container, Orchestrierung, Hilfsprogramme für Vorab-Läufe), entscheidet Ihre
-Plattform; das Framework schreibt sie nicht vor. Die Schema-App muss vor den Services laufen, mit einer eigenen Rolle
-der Datenbank.
+Plattform; das Framework schreibt sie nicht vor. Das Schema aktualisieren Sie vor dem Start der Services, mit einer
+eigenen Rolle der Datenbank.
 
 ## 4. Weiterlesen
 
 - [Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md): einen Adapter für einen Port des Frameworks
   schreiben und seine Konformität mit dem Testkit nachweisen.
-- [Typen ohne Neustart veröffentlichen](typen-ohne-neustart-veroeffentlichen.md): das Programm der Schema-App und die
-  Reihenfolge je Release im Einzelnen.
 - [TLS-Verbindungen betreiben](betrieb-transportabsicherung.md): Verbindungen zur Datenhaltung, zum Broker und zu den
   Zielsystemen sowie der Umgang mit Secrets.

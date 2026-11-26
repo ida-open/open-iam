@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.35.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.36.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-25
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
 ---
 
@@ -19,9 +19,9 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
 - b) Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, die
   Bausteine, aus denen eine Anwendung ihre Komposition bildet (Ports für Bootstrap, Konfiguration und Lifecycle,
   Adapter), sowie IAM-spezifische Backend-Funktionen, die Registrierung der typisierten Objekttypen mit Ableitung von
-  Schema-Snapshot und Persistenzschema (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und Prozessdefinitionen,
-  Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit und die Pseudonymisierung
-  konfigurierter Attribute (LH-FA-33).
+  Schema-Snapshot und Schemadatei des Persistenzadapters (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und
+  Prozessdefinitionen, Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit und die
+  Pseudonymisierung konfigurierter Attribute (LH-FA-33).
 - c) Das Framework ist ohne Kubernetes, Kafka, Spring oder Netzwerk in einem JVM-Prozess nutzbar. Die Komposition
   (Embedded Runtime, Distributed Runtime oder ein Server) bildet die Anwendung: Das Framework liefert Bausteine und
   beschreibt in der Anwenderdokumentation, wie eine Anwendung ihre Komposition bildet, liefert aber keine Komposition
@@ -51,7 +51,7 @@ bereitstellt und was zu einer Anwendung gehört, die das Framework einbettet. Di
 
 Die Lieferung des Projekts ist das Framework: die veröffentlichte Library mit allem, was die hexagonale Architektur
 ausmacht, dem BLF-Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern,
-dazu den Werkzeugen (Framework-Teil der Schema-App, Testkit). Das Lastenheft sagt dem Framework seine Funktionen und
+dazu dem Werkzeug (Testkit). Das Lastenheft sagt dem Framework seine Funktionen und
 Qualitäten zu. Jede Anforderung in §3 und §4 gilt ihm, soweit sie nicht ausdrücklich einen anderen Gegenstand nennt;
 nennt sie einen Teil (Kern, Anwendungsschicht, Port, Adapter, Werkzeug), gilt sie diesem Teil; die Werte einzelner
 Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und ihre weiteren Kompositionen.
@@ -64,24 +64,18 @@ gehört nicht zur Lieferung und nicht zum Framework; sie weist die Zusagen für 
 eigene. Welche Werkzeuge und Produkte ihre Bestückung einsetzt, legt das Lastenheft nicht fest; die gemessenen Werte
 gelten für sie und für kein anderes Programm.
 
-#### Anwendung und Schema-App
+#### Anwendung
 
 Eine Anwendung ist ein Programm, das das Framework einbettet. Was sie über die Ports des Frameworks hinaus tut, legt
-das Lastenheft nicht fest. Neben jeder Anwendung steht die Schema-App (LH-FA-35): ein eigenständiges, privilegiertes
-Programm, das das Persistenzschema aus den Typen eines Release ableitet und migriert und den veröffentlichten Stand
-der Typen in die Datenhaltung schreibt, damit das Framework ihn in der laufenden Anwendung ohne Neustart übernimmt.
-Nur sie veröffentlicht den Stand der Typen und migriert das Schema des mitgelieferten Persistenzadapters (LH-FA-34).
-Sie enthält keine Geschäftslogik und ist nicht Teil der Anwendung.
-
-Die Schema-App gehört nicht zum Framework. Das Framework liefert den Framework-Teil der Schema-App; die Schema-App
-entsteht erst, wenn dieser mit den Typen einer Anwendung zu einem Programm zusammengesetzt wird. Die Zusagen von
-LH-FA-34 und LH-FA-35 erbringt der Framework-Teil; die Schema-App der Referenzanwendung weist sie nach.
+das Lastenheft nicht fest. Das gilt auch für das Schema ihrer Datenhaltung: Das Framework leitet aus den Typen die
+Schemadatei des Persistenzadapters ab (LH-FA-34); Anlegen, Migrieren und Aktuellhalten des Schemas und die
+Veröffentlichung eines neuen Stands der Typen ohne Neustart sind nicht Gegenstand des Lastenhefts. Eine Änderung der
+Typen ist ein neues Release der Anwendung und gilt mit dessen Start (LH-FA-01).
 
 #### Rollen
 
-Der Entwickler/Integrator (§2) bettet das Framework ein, deklariert die Typen im Code und setzt die Schema-App seiner
-Anwendung zusammen. Der Plattformbetreiber (§2) betreibt die Installation und führt die Schema-App aus. „Betreiber“
-meint im Lastenheft den Plattformbetreiber.
+Der Entwickler/Integrator (§2) bettet das Framework ein und deklariert die Typen im Code. Der Plattformbetreiber (§2)
+betreibt die Installation. „Betreiber“ meint im Lastenheft den Plattformbetreiber.
 
 **Abnahmeverständnis:** Jedes funktionale Kriterium besitzt Happy Path, Boundary, Negative und expliziten Out-of-Scope.
 Die Szenarien sind Soll-Kriterien für die Abnahme, keine Behauptung bereits bestandener Tests. Die Zielwerte der
@@ -111,17 +105,17 @@ als Träger eines Nachweises vor.
 Code entgegen (Kotlin; Java-Typen über Annotationen), aus dem Typmodul der Anwendung und aus den Typmodulen seiner
 fachlichen Module.
 
-- a) Das Framework leitet daraus Validierung, Persistenz (LH-FA-34) und einen unveränderlichen, versionierten
-  Schema-Snapshot ab. Veröffentlicht wird der Snapshot nur im Lauf der Schema-App; was beim Start gilt, regelt LH-FA-35
-  d). Datentyp und Pflichtfeld ergeben sich aus dem Typ des Feldes (ein nicht nullbares Feld ist Pflicht); Wertebereich,
-  Eindeutigkeit und Pseudonymisierung (LH-FA-33) sind optionale Ergänzungen am Feld.
-- b) Ein neues Feld oder ein neuer Typ ist eine Codeänderung im Typmodul und damit ein neues Release dieser Typen; kein
-  Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie. Wie ein neues Release der Typen ohne Neustart der
-  laufenden Anwendung veröffentlicht wird, regelt LH-FA-35.
+- a) Das Framework registriert die Typen beim Start und leitet daraus Validierung, Persistenz (LH-FA-34) und einen
+  unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und Pflichtfeld ergeben sich aus dem Typ des Feldes (ein
+  nicht nullbares Feld ist Pflicht); Wertebereich, Eindeutigkeit und Pseudonymisierung (LH-FA-33) sind optionale
+  Ergänzungen am Feld.
+- b) Ein neues Feld oder ein neuer Typ ist eine Codeänderung im Typmodul und damit ein neues Release dieser Typen, das
+  mit dem Start der Anwendung gilt; kein Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie. Eine
+  Veröffentlichung eines Stands der Typen und ein Nachladen in der laufenden Anwendung gibt es nicht.
 - c) Die Typen der fachlichen Module des Frameworks (etwa Identität, Rolle und Konto) liefert das Framework; einen
   solchen Typ, den das Framework dafür freigibt, kann das Typmodul der Anwendung um eigene Felder erweitern, ohne dass
-  das Framework geändert wird. Ein Pflichtfeld in einer Erweiterung braucht wie jedes neue Pflichtfeld eine
-  Migrationsstrategie (LH-FA-07). Die Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
+  das Framework geändert wird. Ein Pflichtfeld in einer Erweiterung ist wie jedes neue Pflichtfeld eine
+  inkompatible Änderung (LH-FA-07). Die Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
 - d) Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsregeln, berechnete Attribute und
   Prozesse über die Typen bleiben deklarativ und werden als Regelpakete geführt (LH-FA-03, LH-FA-12). Die registrierten
   Typen sind über die Metadaten-API lesbar (Introspection).
@@ -129,9 +123,8 @@ fachlichen Module.
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein Typmodul der Anwendung deklariert einen Objekttyp mit Text-, Zahlen- und Referenzfeld.
-  Wenn: die Schema-App den Stand dieser Typen veröffentlicht, das Framework mit ihnen startet und anschließend eine
-  gültige Instanz über die API angelegt wird. Dann: der Snapshot ist im Lauf der Schema-App abgeleitet und
-  veröffentlicht, die beim Start registrierten Typen passen zu ihm, die Instanz wird gegen ihn validiert, mit
+  Wenn: das Framework mit diesen Typen startet und anschließend eine gültige Instanz über die API angelegt wird. Dann:
+  der Snapshot ist beim Start aus den registrierten Typen abgeleitet, die Instanz wird gegen ihn validiert, mit
   Schema-Version gespeichert und ist wieder lesbar; der Typ ist über die lesende Metadaten-API einsehbar; zur Laufzeit
   wurde kein Typ und kein Feld angelegt oder geändert.
 - **Boundary:** Gegeben: Ein nullbares Feld fehlt und eine erlaubte Referenz-Kardinalität wird exakt erreicht. Wenn: die
@@ -160,10 +153,9 @@ fachlichen Module.
   die Anfrage wird mit dem dokumentierten Fehler für eine unbekannte Operation abgewiesen, und der Snapshot bleibt
   unverändert.
 - **Happy Path (Typerweiterung):** Gegeben: Der Typ Identität des Frameworks ist für Erweiterungen freigegeben, und das
-  Typmodul der Anwendung deklariert dazu ein weiteres nullbares Feld. Wenn: das neue Release der Typen nach LH-FA-35
-  veröffentlicht wird. Dann: das Feld gehört zum Snapshot des Typs Identität, ohne dass das Framework geändert wurde,
-  und ist ohne Neustart der Anwendung nutzbar; Anlegen, Lesen, Regeln, Eindeutigkeit und Pseudonymisierung (LH-FA-33)
-  gelten wie bei jedem anderen Feld.
+  Typmodul der Anwendung deklariert dazu ein weiteres nullbares Feld. Wenn: das Framework mit dem neuen Release der
+  Typen startet. Dann: das Feld gehört zum Snapshot des Typs Identität, ohne dass das Framework geändert wurde, und ist
+  nutzbar; Anlegen, Lesen, Regeln, Eindeutigkeit und Pseudonymisierung (LH-FA-33) gelten wie bei jedem anderen Feld.
 - **Boundary (Typerweiterung):** Gegeben: Bestandsobjekte des erweiterten Typs ohne das neue Feld. Wenn: sie gelesen
   werden. Dann: sie bleiben lesbar, das Feld ist ungesetzt, und kein Bestandsobjekt verletzt die Deklaration.
 - **Negative (Typerweiterung):** Gegeben: Eine Erweiterung, die ein Feld des Frameworks überschreibt, einen Feldnamen
@@ -175,9 +167,10 @@ fachlichen Module.
 
 **Out-of-Scope:** Automatische Generierung beliebiger kundeneigener UI-Komponenten; die Definition, Änderung oder
 Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit (kein Schreiben von Typen über die
-Metadaten-API, kein Schema-Entwurf und keine Veröffentlichung durch Administratoren); Logik in Typdeklarationen; das
-Ändern oder Entfernen von Feldern des Frameworks durch eine Typerweiterung; die Erweiterung interner Datensätze des
-Frameworks (Audit, Lebenszyklus, Aufträge, Outbox).
+Metadaten-API und kein Schema-Entwurf durch Administratoren); die Veröffentlichung eines Stands der Typen und das
+Nachladen eines Stands in der laufenden Anwendung ohne Neustart; Logik in Typdeklarationen; das Ändern oder Entfernen
+von Feldern des Frameworks durch eine Typerweiterung; die Erweiterung interner Datensätze des Frameworks (Audit,
+Lebenszyklus, Aufträge, Outbox).
 
 ---
 
@@ -453,49 +446,40 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
 
 ---
 
-#### LH-FA-07 — Schemaversionierung und Migration
+#### LH-FA-07 — Schemaversionierung und Kompatibilitätsvergleich
 
 **Beschreibung:** Der aus den registrierten Typen abgeleitete Schema-Snapshot ist unveränderlich versioniert; seine
-Versionskennung folgt aus seinem Inhalt, gleiche Typen ergeben dieselbe Version. Die Schema-App vergleicht den
-abgeleiteten Snapshot mit dem zuletzt veröffentlichten (LH-FA-35): Eine kompatible Änderung (etwa ein neues nullbares
-Feld) ergibt eine neue Version; eine inkompatible Änderung (Änderung des Datentyps, neues Pflichtfeld, engerer
-Wertebereich, entferntes Feld) benötigt eine explizite geprüfte Migrationsstrategie, sonst wird die Registrierung
-abgewiesen und nichts veröffentlicht. Ein Stand, der älter ist als der zuletzt veröffentlichte, wird in der
-Voreinstellung nicht veröffentlicht. Ist die Rücknahme in der Konfiguration zugelassen, ist er ein neues Release: Die
-Kompatibilitätsprüfung weist seine Änderungen aus, eine Migrationsstrategie braucht er nicht, und eine destruktive
-Änderung darin braucht die Freigabe nach LH-FA-35 e); verletzt der Bestand den älteren Stand oder verengt sie eine
-Bedingung, die sich am Bestand ohne Klartext nicht prüfen lässt, wird die Rücknahme abgewiesen (LH-FA-34, Boundary
-„Rücknahme“ und Negativen „Rücknahme gegen Bestand“ und „Rücknahme ohne prüfbaren Bestand“).
-Dieselben Regeln gelten, wenn das Framework in der laufenden Anwendung einen veröffentlichten Stand nachlädt; was beim
-Start gilt, regelt LH-FA-35 d).
+Versionskennung folgt aus seinem Inhalt, gleiche Typen ergeben dieselbe Version. Eine Auswertung legt sich auf eine
+Version fest (Glossar: Snapshot). Zusätzlich vergleicht das Framework zwei Snapshots als Funktion: Der Vergleich
+klassifiziert den Unterschied als kompatibel (etwa ein neues nullbares Feld) oder inkompatibel (Änderung des
+Datentyps, neues Pflichtfeld, engerer Wertebereich, entferntes Feld, geänderte Pseudonymisierung eines Attributs) und
+nennt die Liste der Änderungen. Das Framework wendet den Vergleich nicht von sich aus an: Es weist keine Registrierung
+wegen einer Änderung ab, migriert keinen Bestand und veröffentlicht keinen Stand; was mit dem Ergebnis geschieht, ist
+nicht Gegenstand des Lastenhefts.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Ein veröffentlichter Snapshot v1 und bestehende Instanzen sind vorhanden. Wenn: die
-  Schema-App ein neues Release der Typen mit einer kompatiblen Erweiterung (neues nullbares Feld) ausführt und das
-  Framework danach mit diesen Typen startet. Dann: v2 wird von der Schema-App veröffentlicht, das Framework startet mit
-  v2, v1 bleibt reproduzierbar referenzierbar, die Bestandsinstanzen bleiben lesbar und neue Instanzen können v2
-  verwenden.
-- **Happy Path (unveränderte Typen):** Gegeben: Ein veröffentlichter Snapshot v1. Wenn: die Schema-App mit denselben
-  Typen erneut läuft und das Framework mit ihnen erneut startet. Dann: es entsteht keine neue Version, und die
-  Versionskennung ist unverändert.
-- **Boundary:** Gegeben: Ein bisher nullbares Feld ist im neuen Release nicht nullbar, und Bestandsobjekte enthalten
-  keinen Wert; es gibt keine Migrationsstrategie. Wenn: die Schema-App die Kompatibilitätsprüfung ausführt. Dann: der
-  Konflikt wird vor der Veröffentlichung mit Anzahl und betroffenen Typen gemeldet; v1 bleibt gültig, die Schema-App
-  veröffentlicht den geänderten Typ nicht, und das Framework verweigert den Start mit dem geänderten Typ.
-- **Boundary (Migrationsstrategie):** Gegeben: Dieselbe Änderung mit einer geprüften Migrationsstrategie, die einen
-  Vorgabewert für fehlende Werte setzt. Wenn: die Schema-App das Release ausführt. Dann: die Migration läuft mit
-  nachvollziehbarem Fortschritt; danach ist v2 veröffentlicht und aktiv, und kein Bestandsobjekt verletzt das
-  Pflichtfeld.
-- **Negative:** Gegeben: Eine inkompatible Änderung ohne Migrationsstrategie, die keine zugelassene Rücknahme ist. Wenn:
-  die Schema-App den Typ registriert oder das Framework mit ihm startet. Dann: die Registrierung wird mit einer
-  eindeutigen Fehlerkennung abgewiesen, die Schema-App veröffentlicht nichts, das Framework verweigert den Start
-  (fail-closed), und die Bestandsdaten bleiben unverändert.
-- **Negative (älterer Stand):** Gegeben: Der aktive Snapshot ist v2, und die Rücknahme ist in der Konfiguration nicht
-  zugelassen (Voreinstellung). Wenn: ein Stand mit den Typen von v1 veröffentlicht werden soll. Dann: veröffentlicht
-  die Schema-App v1 nicht, der Lauf wird mit einer eindeutigen Fehlerkennung abgewiesen, und v2 bleibt unverändert.
+- **Happy Path:** Gegeben: Zwei Release-Stände der Typen; der zweite fügt ein neues nullbares Feld hinzu. Wenn: aus
+  beiden der Snapshot abgeleitet und beide verglichen werden. Dann: haben sie verschiedene Versionskennungen, der
+  Vergleich klassifiziert die Änderung als kompatibel und nennt das neue Feld, und beide Snapshots bleiben
+  unverändert.
+- **Happy Path (unveränderte Typen):** Gegeben: Ein abgeleiteter Snapshot v1. Wenn: aus denselben Typen erneut
+  abgeleitet wird, auch bei einem erneuten Start des Frameworks. Dann: die Versionskennung ist unverändert, und der
+  Vergleich nennt keine Änderung.
+- **Boundary:** Gegeben: Ein bisher nullbares Feld ist im zweiten Stand nicht nullbar. Wenn: beide Snapshots verglichen
+  werden. Dann: klassifiziert der Vergleich die Änderung als inkompatibel und nennt Typ und Feld; beide Snapshots
+  bleiben unverändert.
+- **Boundary (Änderungsarten):** Gegeben: Je ein zweiter Stand mit geändertem Datentyp, neuem Pflichtfeld, engerem
+  Wertebereich, entferntem Feld bzw. geänderter Pseudonymisierung eines Attributs und ein zweiter Stand mit einem neuen
+  nullbaren Feld. Wenn: er jeweils mit dem ersten verglichen wird. Dann: sind die ersten fünf inkompatibel und der
+  letzte kompatibel, jeweils mit der Liste der Änderungen.
+- **Negative:** Gegeben: Typen eines neuen Release, die gegenüber dem Stand des vorigen Release eine inkompatible
+  Änderung enthalten. Wenn: das Framework mit ihnen startet. Dann: leitet es den Snapshot ab und startet; es weist
+  die Registrierung nicht wegen der Änderung ab, migriert keinen Bestand und ändert die Datenhaltung nicht.
 
-**Out-of-Scope:** Automatische verlustfreie Migration beliebiger kundenspezifischer Daten.
+**Out-of-Scope:** Eine Migrationsstrategie und die Migration von Bestand, auch die automatische verlustfreie Migration
+beliebiger kundenspezifischer Daten; die Veröffentlichung eines Stands der Typen und das Nachladen in der laufenden
+Anwendung; die Ablehnung einer Registrierung gegen einen früheren Stand; die Rücknahme eines Stands.
 
 ---
 
@@ -528,8 +512,8 @@ voraussetzen.
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine unabhängige Kotlin/JVM-Beispielanwendung (Glossar) ohne IAM-spezifische Abhängigkeiten
-  bindet das Framework als Bibliothek ein und deklariert einen eigenen Objekttyp im Code, dessen Stand die Schema-App
-  veröffentlicht hat (LH-FA-35). Wenn: das Framework den Typ registriert, ein deklaratives Regelpaket veröffentlicht
+  bindet das Framework als Bibliothek ein und deklariert einen eigenen Objekttyp im Code. Wenn: das Framework den Typ
+  registriert, ein deklaratives Regelpaket veröffentlicht
   wird und eine Regel über den In-Process-Port ausgewertet wird. Dann: liefert das Framework ein reproduzierbares
   Ergebnis, ohne Framework-Server, Kubernetes oder Remote-API-Aufruf; die Beispieldomäne enthält keine IAM-spezifischen
   Abhängigkeiten.
@@ -548,22 +532,21 @@ Code-Plugin-System.
 #### LH-FA-10 — Vollwertiger Betrieb im modularen Monolithen
 
 **Beschreibung:** Das Framework ist in einer Anwendung als Embedded Runtime innerhalb eines einzelnen JVM-Prozesses
-produktiv nutzbar; Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App (LH-FA-35).
-Es stellt für Bootstrap, Konfiguration und Lifecycle dokumentierte Ports bereit. Für persistente Mutationen definiert
-das Framework verbindliche Anforderungen an atomare Transaktions- und Outbox-Grenzen und bezieht die Transaktion über
-einen dokumentierten Port (Transaktionsadapter), dessen Vertrag diese Grenzen festlegt; ist kein Transaktionsadapter
-angebunden, verweigert das Framework den Start (fail-closed). Lokale Worker und persistente Warteschlangen dürfen
-verwendet werden, ohne einen verteilten Message Broker vorauszusetzen. Die Anwenderdokumentation beschreibt, wie eine
-Anwendung die Embedded Runtime und eine verteilte Komposition aus Kern, Ports und Adaptern bildet: die einzubindenden
-Bausteine, die anzubindenden Ports, die Reihenfolge von Veröffentlichung, Start und Betrieb sowie die Fehler, die ein
-fehlender Port oder eine falsche Reihenfolge erzeugt.
+produktiv nutzbar. Es stellt für Bootstrap, Konfiguration und Lifecycle dokumentierte Ports bereit. Für persistente
+Mutationen definiert das Framework verbindliche Anforderungen an atomare Transaktions- und Outbox-Grenzen und bezieht
+die Transaktion über einen dokumentierten Port (Transaktionsadapter), dessen Vertrag diese Grenzen festlegt; ist kein
+Transaktionsadapter angebunden, verweigert das Framework den Start (fail-closed). Lokale Worker und persistente
+Warteschlangen dürfen verwendet werden, ohne einen verteilten Message Broker vorauszusetzen. Die
+Anwenderdokumentation beschreibt, wie eine Anwendung die Embedded Runtime und eine verteilte Komposition aus Kern,
+Ports und Adaptern bildet: die einzubindenden Bausteine, die anzubindenden Ports, die Reihenfolge von Start und Betrieb
+sowie die Fehler, die ein fehlender Port oder eine falsche Reihenfolge erzeugt.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Eine monolithische Referenzanwendung mit konfiguriertem Persistenzadapter, einem von der
-  Schema-App veröffentlichten Stand ihrer Typen und veröffentlichtem Regelpaket. Wenn: eine Objektänderung erfolgt, die
-  synchrone Validierung und eine nachgelagerte Neuberechnung auslöst. Dann: erfolgen Validierung und Commit atomar; die
-  Neuberechnung wird dauerhaft eingeplant und nach Neustart wiederaufgenommen, ohne doppelte fachliche Wirkung.
+- **Happy Path:** Gegeben: Eine monolithische Referenzanwendung mit konfiguriertem Persistenzadapter, ihren
+  registrierten Typen und veröffentlichtem Regelpaket. Wenn: eine Objektänderung erfolgt, die synchrone Validierung und
+  eine nachgelagerte Neuberechnung auslöst. Dann: erfolgen Validierung und Commit atomar; die Neuberechnung wird
+  dauerhaft eingeplant und nach Neustart wiederaufgenommen, ohne doppelte fachliche Wirkung.
 - **Boundary:** Gegeben: Die Anwendung wird zwischen Commit und Verarbeitung eines persistenten Berechnungsauftrags
   beendet. Wenn: sie erneut gestartet wird. Dann: wird der ausstehende Auftrag wiederaufgenommen, ohne eine doppelte
   wirksame Änderung zu erzeugen.
@@ -1417,19 +1400,17 @@ der mehr verlangt, wird bei der Veröffentlichung abgewiesen. Abfragen auf einem
 Gleichheit mit einem Klartext-Suchwert beschränkt; Bereichs-, Teiltext-, Muster- und sortierte Abfragen gibt es nicht.
 
 **Rückführung:** Den Klartext eines rückführbaren Attributs erhalten nur ein ausdrücklich berechtigter Principal, der
-Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt (LH-FA-05), der Migrationsauftrag eines
-Wechsels dieses Attributs von rückführbar auf stabil (b)) und der Migrationsauftrag eines Wechsels seines Schlüssels
-(c)). Jede Rückführung ist ein Audit-Ereignis ohne Klartext (LH-FA-06); abweichend davon erfasst die Rückführungen
-eines Migrationsauftrags ein Audit-Ereignis je Lauf des Auftrags mit der Anzahl der Objekte, nicht eines je
-Rückführung, auch für den Lauf nach der Wiederaufnahme eines unterbrochenen Auftrags. Ein Lauf reicht vom Start oder
-von der Wiederaufnahme des Auftrags bis zu seinem Abschluss oder seiner Unterbrechung durch einen Fehler, den die
-Wiederholung nicht behebt, etwa den Ausfall des Zusatzwissens (der Auftrag wartet dann in der Quarantäne auf eine
-autorisierte Wiederaufnahme); bei einem abgeschlossenen
-Auftrag ergeben die Anzahlen aller seiner Läufe zusammen die Zahl der Objekte, deren Rückführung der Auftrag braucht.
-Eine Rückführung auf Anforderung eines Principals verlangt die Freigabe durch einen anderen Principal
-(Vier-Augen-Regel); die Freigabe ist befristet und genau einmal verwendbar. Die Rückführungen des Migrationsauftrags
-nach b) trägt die eine Freigabe des Wechsels, die des Migrationsauftrags nach c) der über den Port gemeldete Wechsel
-des Schlüssels. Ein stabiles Pseudonym ist nicht rückführbar.
+Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt (LH-FA-05), und der Migrationsauftrag eines
+Wechsels seines Schlüssels (c)). Jede Rückführung ist ein Audit-Ereignis ohne Klartext (LH-FA-06); abweichend davon
+erfasst die Rückführungen eines Migrationsauftrags ein Audit-Ereignis je Lauf des Auftrags mit der Anzahl der Objekte,
+nicht eines je Rückführung, auch für den Lauf nach der Wiederaufnahme eines unterbrochenen Auftrags. Ein Lauf reicht vom
+Start oder von der Wiederaufnahme des Auftrags bis zu seinem Abschluss oder seiner Unterbrechung durch einen Fehler, den
+die Wiederholung nicht behebt, etwa den Ausfall des Zusatzwissens (der Auftrag wartet dann in der Quarantäne auf eine
+autorisierte Wiederaufnahme); bei einem abgeschlossenen Auftrag ergeben die Anzahlen aller seiner Läufe zusammen die
+Zahl der Objekte, deren Rückführung der Auftrag braucht. Eine Rückführung auf Anforderung eines Principals verlangt die
+Freigabe durch einen anderen Principal (Vier-Augen-Regel); die Freigabe ist befristet und genau einmal verwendbar. Die
+Rückführungen des Migrationsauftrags nach c) trägt der über den Port gemeldete Wechsel des Schlüssels. Ein stabiles
+Pseudonym ist nicht rückführbar.
 
 **Zusatzwissen, Löschen und Änderungen:** Die Schlüssel des Zusatzwissens bezieht das Framework über einen Port;
 Verwahrung, Wechsel und Vernichtung der Schlüssel legt das Framework nicht fest. Die Ablage zur Rückführung hält das
@@ -1440,11 +1421,10 @@ Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird.
   Rückführung; die Vernichtung eines Schlüssels macht die mit ihm gebildeten Pseudonyme unumkehrbar. Ob diese Wirkung
   eine Anonymisierung im Sinn des Datenschutzrechts ist, ordnet der Datenschutzbeauftragte des Auftraggebers ein
   (LH-RB-12).
-- b) Die Pseudonymisierung eines bestehenden Attributs ist eine Änderung der Deklaration in einem neuen Release der
-  Typen; als inkompatible Änderung (LH-FA-07) verlangt sie eine Migrationsstrategie und die Freigabe durch einen zweiten
-  Principal und läuft als Migrationsauftrag mit nachvollziehbarem Fortschritt; ein stilles Umschalten gibt es nicht.
-  Dasselbe gilt für den Wechsel eines Attributs von rückführbar auf stabil; er ist unumkehrbar: Nach Abschluss des
-  Auftrags ist die Ablage zur Rückführung für dieses Attribut gelöscht, und eine Rückführung ist nicht mehr möglich.
+- b) Die Pseudonymisierung eines bestehenden Attributs und der Wechsel eines Attributs von rückführbar auf stabil sind
+  keine Funktion des Frameworks: Es stellt keinen Bestand um und führt dafür keinen Migrationsauftrag aus; der Vergleich
+  zweier Snapshots (LH-FA-07) weist die geänderte Deklaration als inkompatible Änderung aus. Der Wirkungsbereich gilt
+  für Werte, die unter der geltenden Deklaration gebildet werden.
 - c) Bei einem rückführbaren Attribut stellt ein Migrationsauftrag das Zusatzwissen auf einen neuen Schlüssel um; bei
   einem stabilen Attribut gilt ein neuer Schlüssel für neue Pseudonyme, und die bestehenden bleiben unter ihrem
   Schlüssel gültig und abfragbar, solange er über den Port verfügbar ist (ein stabiles Pseudonym lässt sich ohne den
@@ -1484,20 +1464,10 @@ Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird.
 - **Boundary (Abfragearten):** Gegeben: Ein pseudonymisiertes Attribut. Wenn: eine Bereichs-, Teiltext-, Muster- oder
   sortierte Abfrage auf diesem Attribut verlangt wird. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen;
   die Gleichheitsabfrage bleibt zulässig.
-- **Boundary (Pseudonymisierung eines bestehenden Attributs):** Gegeben: Ein Attribut mit Bestandsdaten im Klartext,
-  dessen Deklaration in einem neuen Release der Typen auf pseudonymisiert umgestellt ist. Wenn: der geänderte Typ ohne
-  Migrationsstrategie bzw. ohne Freigabe durch einen zweiten Principal registriert wird, und wenn er mit
-  Migrationsstrategie und Freigabe registriert wird. Dann: wird sie im ersten Fall abgewiesen und der Bestand bleibt
-  unverändert; im zweiten Fall pseudonymisiert der Auftrag Objektzustand und Versionshistorie mit nachvollziehbarem
-  Fortschritt, und nach seinem Abschluss trägt kein Objekt und keine Version den Klartext mehr.
-- **Boundary (Wechsel von rückführbar auf stabil):** Gegeben: Objekte mit rückführbar pseudonymisiertem Attribut, dessen
-  Deklaration in einem neuen Release der Typen auf stabil umgestellt ist. Wenn: der geänderte Typ ohne
-  Migrationsstrategie bzw. ohne Freigabe durch einen zweiten Principal registriert wird, und wenn er mit beiden
-  registriert wird. Dann: wird die Umstellung im ersten Fall abgewiesen und der Bestand bleibt unverändert; im zweiten
-  Fall trägt nach Abschluss des Auftrags jedes Objekt das stabile Pseudonym, die Rückführungen des Auftrags sind je
-  Lauf als Audit-Ereignis mit der Anzahl der Objekte und ohne Klartext erfasst, die Anzahlen ergeben zusammen die Zahl
-  der Objekte, deren Rückführung der Auftrag braucht, die Ablage zur Rückführung für dieses Attribut ist gelöscht, und
-  eine angeforderte Rückführung wird mit einer eindeutigen Fehlerkennung abgewiesen.
+- **Negative (Umstellung des Bestands):** Gegeben: Ein Attribut mit Bestandsdaten im Klartext, dessen Deklaration in
+  einem neuen Release der Typen auf pseudonymisiert umgestellt ist. Wenn: das Framework mit diesem Release startet.
+  Dann: ändert es keinen Bestandswert und führt keinen Migrationsauftrag aus; der Vergleich der beiden Snapshots weist
+  die Umstellung als inkompatibel aus.
 - **Boundary (Wechsel des Schlüssels, stabil):** Gegeben: Objekte mit stabil pseudonymisiertem Attribut, und über den
   Port wird ein neuer Schlüssel eingeführt. Wenn: ein weiteres Objekt mit demselben Klartext angelegt und die
   Gleichheitsabfrage ausgeführt wird. Dann: trägt das neue Objekt das Pseudonym des neuen Schlüssels, die vorhandenen
@@ -1540,10 +1510,6 @@ Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird.
 - **Negative (Abbildung):** Gegeben: Ein Auftrag verlangt den Klartext eines rückführbaren Attributs, das die Abbildung
   des Ziels nicht nennt. Wenn: der Auftrag ausgeführt wird. Dann: endet er vor dem Zielaufruf im dauerhaften
   Fehlerstatus ohne Wirkung im Zielsystem, und es wird kein Klartext übergeben.
-- **Negative (Änderung der Definition):** Gegeben: Die Deklaration eines pseudonymisierten Attributs ist in einem neuen
-  Release der Typen auf Klartext zurückgestellt oder von stabil auf rückführbar umgestellt. Wenn: der Typ registriert
-  wird. Dann: wird die Registrierung mit einer eindeutigen Fehlerkennung abgewiesen, das Framework verweigert den Start
-  mit diesem Typ; die bisherige Deklaration bleibt wirksam und der Bestand unverändert.
 - **Negative (Datentyp):** Gegeben: Eine Typdeklaration, die ein Feld eines anderen Datentyps als Text oder ein
   berechnetes Attribut als pseudonymisiert ausweist. Wenn: der Typ registriert wird. Dann: wird die Registrierung mit
   einem strukturierten Fehler samt Feldpfad abgewiesen, und es entsteht kein Snapshot.
@@ -1559,154 +1525,43 @@ pseudonymisierten Attributen; formaterhaltende oder sprechende Pseudonyme; das E
 Sicherungskopien selbst und aus bereits zugestellten Ereignissen (LH-FA-02); die Pseudonymisierung von Daten im
 Zielsystem; die Verwahrung, Erzeugung und der Betrieb der Schlüssel (das Framework bezieht sie über einen Port); eine
 Benutzeroberfläche für Anforderung und Freigabe der Rückführung; Gleichheit und Eindeutigkeit gegenüber Pseudonymen
-eines vernichteten Schlüssels.
+eines vernichteten Schlüssels; die Umstellung des Bestands bei einer geänderten Deklaration der Pseudonymisierung (b)).
 
 ---
 
 #### LH-FA-34 — Persistenzschema aus den Typen
 
-**Beschreibung:** Das physische Schema des mitgelieferten Persistenzadapters (für PostgreSQL) wird aus den
-registrierten Typen abgeleitet (Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld) und über ein
-versioniertes, wiederholbares Migrationsverfahren eingespielt. Das Schema trägt die Version des Snapshots; beim Start
-prüft der Adapter, dass die Version des Datenbankschemas der des aktiven Snapshots entspricht, und startet bei
-Abweichung nicht (fail-closed), ohne die Datenbank zu ändern. Eine Abweichung der Struktur bei unverändertem
-Versionszeichen erkennt das Framework nicht; die Prüfung darauf liegt beim Betreiber. Das System ändert das Schema nie
-ohne einen ausdrücklichen Migrationsauftrag des Betreibers; destruktive Änderungen (Entfernen von Spalten oder
-Tabellen, die Daten tragen) sind ohne ausdrückliche Freigabe nicht ausführbar. Weitere Datenbankprodukte bedienen
-weitere Adapter, die ein Anwender nach LH-FA-21 selbst schreibt; eine eigene Persistenz anstelle des mitgelieferten
-Adapters erfüllt dieselben Port-Verträge (LH-FA-21); wie ihr Schema entsteht und migriert wird, legt das Framework
-nicht fest. Das aus den Typen ableitbare Schema liegt als Artefakt vor; die Verwendung ist Hilfe, kein Zwang. Das
-Verfahren für den mitgelieferten Adapter führt die Schema-App aus, nicht das Framework in der laufenden Anwendung
-(LH-FA-35).
+**Beschreibung:** Der mitgelieferte Persistenzadapter (für PostgreSQL) leitet aus den registrierten Typen eine
+neutrale Schemadatei ab: die Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld, die
+Pseudonymisierung und die Grundtabellen des Adapters. Gleiche Typen ergeben dieselbe Datei; die Ableitung ist
+reproduzierbar (LH-QA-34). Die Datei liegt als Artefakt vor; ihre Verwendung ist Hilfe, kein Zwang. Der Adapter führt
+nie DDL aus. Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die Prüfung des
+Schemas beim Start, Freigaben, Plan und Rücknahme sind nicht Gegenstand des Frameworks. Weitere Datenbankprodukte
+bedienen weitere Adapter, die ein Anwender nach LH-FA-21 selbst schreibt; ein solcher Adapter und eine eigene
+Persistenz anstelle des mitgelieferten Adapters erfüllen dieselben Port-Verträge (LH-FA-21) und leiten ihr Schema
+selbst ab.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Eine leere Datenbank und registrierte Typen. Wenn: der Betreiber das Migrationsverfahren
-  ausführt und das Framework startet. Dann: entspricht das Schema der Version des Snapshots, Instanzen sind speicherbar
-  und lesbar, und Eindeutigkeit und Index aus den Ergänzungen am Feld sind in der Datenbank wirksam (ein Verstoß wird
-  auch von der Datenbank abgewiesen).
-- **Happy Path (Folgeversion):** Gegeben: Eine Datenbank in Version v1 mit Bestand und ein kompatibler Snapshot v2.
-  Wenn: das Migrationsverfahren ausgeführt wird. Dann: bleibt der Bestand unverändert lesbar und das Schema ist in
-  Version v2; eine Wiederholung des Verfahrens ändert nichts.
-- **Boundary (Prüfung beim Start):** Gegeben: Das Datenbankschema ist in Version v1, der aktive Snapshot in Version v2
-  (oder umgekehrt). Wenn: das Framework startet. Dann: wird der Start mit einer eindeutigen Fehlerkennung abgewiesen;
-  die Datenbank bleibt unverändert.
-- **Boundary (Plan):** Gegeben: Ein Migrationsauftrag. Wenn: er als Plan angefordert wird. Dann: nennt der Plan die
-  Änderungen, ihr Risiko und ihre Umkehrbarkeit, ohne die Datenbank zu ändern; er ist als Nachweis archivierbar und an
-  die Snapshot-Version gebunden.
-- **Boundary (Rücknahme):** Gegeben: Eine ausgeführte, umkehrbare Migration, die Rücknahme ist in der Konfiguration
-  zugelassen, der Bestand erfüllt den Stand der Vorversion, und jede Bedingung dieses Stands, die die Rücknahme
-  gegenüber dem aktuellen Stand verengt, lässt sich am Bestand ohne Klartext prüfen. Wenn: sie zurückgenommen wird.
-  Dann: stellt ein neues Release, dessen Typen den Stand der Vorversion ergeben, diesen Stand ohne Migrationsstrategie
-  als Vorwärtskorrektur her (LH-FA-07), und das Schema ist wieder in der Vorversion; eine nicht umkehrbare Operation
-  meldet der Plan vorab, eine destruktive Änderung der Rücknahme braucht die Freigabe nach LH-FA-35 e), und eine
-  Rücknahme gegen ein abgewichenes Schema wird abgewiesen.
-- **Boundary (pseudonymisiertes Feld):** Gegeben: Ein pseudonymisiertes Textfeld (LH-FA-33). Wenn: das Schema abgeleitet
-  wird. Dann: nimmt die Spalte nur das Pseudonym auf, die Gleichheitsabfrage nutzt einen Index auf dem Pseudonym, und
-  für Bereichs-, Teiltext-, Muster- und sortierte Abfragen auf diesem Feld wird kein Index angelegt.
+- **Happy Path:** Gegeben: Registrierte Typen. Wenn: der Adapter die Schemadatei zweimal ableitet und die Datei auf eine
+  leere Testdatenbank angewendet wird. Dann: sind beide Dateien und ihre Digests gleich, Instanzen sind speicherbar und
+  lesbar, und Eindeutigkeit und Index aus den Ergänzungen am Feld sind in der Datenbank wirksam (ein Verstoß wird auch
+  von der Datenbank abgewiesen).
+- **Boundary (pseudonymisiertes Feld):** Gegeben: Ein pseudonymisiertes Textfeld (LH-FA-33). Wenn: die Schemadatei
+  abgeleitet wird. Dann: nimmt die Spalte nur das Pseudonym auf, die Gleichheitsabfrage nutzt einen Index auf dem
+  Pseudonym, und für Bereichs-, Teiltext-, Muster- und sortierte Abfragen auf diesem Feld wird kein Index angelegt.
 - **Boundary (eigene Persistenz):** Gegeben: Eine eigene Persistenz anstelle des mitgelieferten Adapters. Wenn: die
-  Port-Contract-Tests laufen.
-  Dann: bestehen sie unverändert, und das aus den Typen ableitbare Schema liegt als Artefakt vor.
-- **Negative (destruktive Änderung):** Gegeben: Ein Snapshot entfernt ein Feld oder einen Typ, zu dem Daten vorliegen.
-  Wenn: das Migrationsverfahren ohne ausdrückliche Freigabe ausgeführt wird. Dann: wird es abgewiesen, und die Daten
-  bleiben unverändert.
-- **Negative (Rücknahme gegen Bestand):** Gegeben: Eine zugelassene Rücknahme, und der Bestand verletzt den Stand der
-  Vorversion (etwa tragen Objekte einen Wert, den der Wertebereich der Vorversion nicht kennt). Wenn: das
-  Migrationsverfahren die Rücknahme ausführt. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen und ist
-  nicht teilweise angewendet; Schema, veröffentlichter Stand und Bestand bleiben auf dem Stand vor dem Lauf, und der
-  Bestand wird nicht ohne Migrationsstrategie geändert.
-- **Negative (Rücknahme ohne prüfbaren Bestand):** Gegeben: Eine zugelassene Rücknahme, deren Stand der Vorversion an
-  ein pseudonymisiertes Attribut (LH-FA-33) eine gegenüber dem aktuellen Stand engere Bedingung stellt, die sich am
-  Bestand ohne Klartext nicht prüfen lässt (etwa eine kleinere Höchstlänge). Wenn: das Migrationsverfahren die
-  Rücknahme ausführt. Dann: wird sie stets mit einer eindeutigen Fehlerkennung abgewiesen, auch wenn der Bestand den
-  Stand der Vorversion erfüllt; Schema, veröffentlichter Stand und Bestand bleiben auf dem Stand vor dem Lauf, und für
-  die Prüfung wird kein Klartext zurückgeführt.
-- **Negative (Abweichung):** Gegeben: Das Datenbankschema wurde außerhalb des Verfahrens verändert. Wenn: das
-  Migrationsverfahren des Betreibers oder seine Prüfung auf Abweichung ausgeführt wird. Dann: wird die Abweichung
-  gemeldet und der Vorgang abgewiesen; das Schema wird nicht stillschweigend überschrieben.
+  Port-Contract-Tests laufen. Dann: bestehen sie unverändert, und die aus den Typen ableitbare Schemadatei liegt als
+  Artefakt vor.
+- **Negative (kein DDL):** Gegeben: Der Persistenzadapter in einer laufenden Anwendung, auch beim Start. Wenn: er
+  Instanzen speichert und liest. Dann: führt er kein DDL aus, ändert das Schema nicht, prüft beim Start keine Version
+  des Datenbankschemas und braucht keine Rechte zur Änderung des Schemas.
 
 **Out-of-Scope:** Mitgelieferte Adapter für weitere Datenbankprodukte; die Übertragung von Daten zwischen
 Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung der Typen folgen; Tabellen der Anwendung außerhalb
-der Tabellen des Frameworks; die automatische Ausführung destruktiver Änderungen; eine Administrationsoberfläche für
-das Migrationsverfahren; das Zurücklesen der Struktur der Datenbank durch das Framework (die Prüfung auf Abweichung
-liegt beim Betreiber); das Zurückspielen eines Rücknahme-Skripts, denn die Rücknahme ist eine Vorwärtskorrektur durch
-ein neues Release.
-
----
-
-#### LH-FA-35 — Schema ohne Neustart der Anwendung veröffentlichen
-
-**Beschreibung:** Ein neues Release der Typen (LH-FA-01) und des Persistenzschemas (LH-FA-34) wird im Betrieb ohne
-Neustart der laufenden Anwendung veröffentlicht.
-
-- a) Dafür läuft neben der Anwendung ein eigenes, privilegiertes Programm (Schema-App, Glossar), das der
-  Plattformbetreiber ausführt. Es enthält nur die Typen sowie die Ableitung und Migration des Schemas, keine
-  Geschäftslogik und keine Schnittstelle für Benutzer der Anwendung, und läuft mit eigenen Datenbankrechten. Das
-  Framework liefert dafür den Framework-Teil der Schema-App (Glossar), nicht die Schema-App. Es führt im Prozess der
-  Anwendung nie DDL aus, ändert das Schema dort nicht und braucht dort keine Rechte zur Änderung des Schemas.
-- b) Das Framework in der laufenden Anwendung lädt den veröffentlichten Stand nach, prüft ihn ohne Änderung der
-  Datenbank und nutzt ihn für neue Auswertungen; laufende Auswertungen bleiben auf dem Stand, mit dem sie begonnen
-  haben.
-- c) Ein neues Feld ist damit sofort über die generischen Schnittstellen, über Regeln, Eindeutigkeit und
-  Pseudonymisierung nutzbar; der typisierte Zugriff im Code der Anwendung braucht weiterhin ein neues Release der
-  Anwendung.
-- d) Nur die Schema-App veröffentlicht den Stand der Typen und migriert das Schema des mitgelieferten Adapters
-  (LH-FA-34); ein Release, dessen Typen eine andere Versionskennung ergeben als der aktive Snapshot, braucht deshalb
-  zuerst ihren Lauf. Beim Start veröffentlicht und migriert das Framework nichts; es prüft, ob die registrierten Typen
-  zum veröffentlichten Stand passen, und verweigert sonst den Start (fail-closed). Die übrigen Prüfungen beim Start,
-  etwa die der Version des Datenbankschemas durch den mitgelieferten Adapter (LH-FA-34), gelten daneben. „Passen“
-  heißt beim Start: Die aus den registrierten Typen abgeleitete Versionskennung gleicht der des aktiven Snapshots
-  (LH-FA-07); mit den Typen eines Release, die unverändert sind, startet das Framework deshalb ohne neuen Lauf der
-  Schema-App. Eine schon laufende Instanz lädt dagegen einen später veröffentlichten Stand nach (b), der die Regeln von
-  LH-FA-07 erfüllt: eine kompatible Änderung, eine inkompatible Änderung mit Migrationsstrategie oder einen
-  zugelassenen Rücknahme-Stand.
-- e) Jeder Lauf der Schema-App ist berechtigt und auditiert. Ein Lauf mit einer destruktiven Änderung (LH-FA-34) oder
-  mit einem Wechsel der Pseudonymisierung nach LH-FA-33 b) (Pseudonymisierung eines bestehenden Attributs, Wechsel von
-  rückführbar auf stabil) braucht zusätzlich die Freigabe durch einen zweiten Principal (Vier-Augen-Regel, Glossar). Der
-  Framework-Teil der Schema-App gehört zur Lieferkette und zum Release-Nachweis des Frameworks (LH-FA-19); die
-  Schema-App der Referenzanwendung gehört mit dieser zum Release-Nachweis.
-
-**Akzeptanzkriterien:**
-
-- **Happy Path:** Gegeben: Eine laufende Anwendung im Stand v1 und ein Release mit einem neuen optionalen Feld. Wenn:
-  ein berechtigter Principal die Schema-App ausführt. Dann: ist der Stand v2 veröffentlicht, die Datenbank trägt das
-  Feld, und das Framework in der laufenden Anwendung nutzt v2 ohne Neustart; das Feld lässt sich über die generischen
-  Schnittstellen setzen und lesen. Das Framework hat in der laufenden Anwendung kein DDL ausgeführt.
-- **Happy Path (Reihenfolge):** Gegeben: Ein Release mit neuen Typen. Wenn: der Betreiber zuerst die Schema-App
-  ausführt und danach das Framework mit den neuen Typen startet. Dann: startet das Framework und nutzt die neuen Felder;
-  die Schema-App und das Framework ergeben für dieselben Typen dieselbe Versionskennung.
-- **Boundary (laufende Auswertung):** Gegeben: Eine Auswertung läuft auf v1, während v2 veröffentlicht und nachgeladen
-  wird. Wenn: sie abschließt. Dann: sie lief vollständig gegen v1; erst danach beginnende Auswertungen nutzen v2.
-- **Boundary (Wiederholung):** Gegeben: Die Schema-App wird mit demselben Release erneut ausgeführt, oder ein Lauf ist
-  fehlgeschlagen. Wenn: der Lauf wiederholt wird. Dann: ändert die Wiederholung eines erfolgreichen Laufs nichts; ein
-  fehlgeschlagener Lauf hat Stand und Versionskennung unverändert gelassen, und die Wiederholung stellt den Stand her.
-- **Boundary (Instanzen mit verschiedenem Stand):** Gegeben: Ein Prozess mit einem älteren Release der Typen läuft
-  weiter, während v2 veröffentlicht wird. Wenn: das Framework in ihm v2 nachlädt. Dann: bleibt der Prozess in Betrieb,
-  und das Framework liest v2 als Daten; der typisierte Zugriff kennt nur die Felder des älteren Release, und eine
-  Änderung eines Objekts lässt Felder, die dieses Release nicht kennt, unverändert.
-- **Boundary (inkompatible Änderung im Betrieb):** Gegeben: Eine inkompatible Änderung mit geprüfter
-  Migrationsstrategie. Wenn: sie im Betrieb veröffentlicht wird. Dann: geschieht das in zwei Schritten (erweitern,
-  später verengen); alter und neuer Stand bleiben bis zum Abschluss der Migration lesbar, und der zweite Schritt wird
-  abgewiesen, solange die Migration nicht abgeschlossen ist.
-- **Negative (inkompatibler Stand):** Gegeben: Ein inkompatibler Stand ohne Migrationsstrategie, der kein zugelassener
-  Rücknahme-Stand ist, erreicht das Framework in der laufenden Anwendung. Wenn: es ihn nachlädt. Dann: wird er mit einer
-  eindeutigen Fehlerkennung abgewiesen, das Framework bleibt auf dem bisherigen Stand, der Fehler ist als Befund
-  sichtbar, und es entsteht kein Teilzustand.
-- **Negative (Reihenfolge):** Gegeben: Die Typen eines neuen Release ergeben eine andere Versionskennung als der aktive
-  Snapshot, und die Schema-App ist für dieses Release nicht gelaufen. Wenn: das Framework mit ihnen startet. Dann:
-  verweigert es den Start, veröffentlicht und migriert nichts und ändert nichts; laufende Prozesse mit dem alten Release
-  bleiben unberührt.
-- **Negative (Berechtigung):** Gegeben: Ein Principal ohne Berechtigung startet die Schema-App, oder ein Lauf, der nach
-  e) eine Freigabe braucht, hat keine Freigabe oder nur eine Freigabe des startenden Principals. Wenn: der Lauf
-  gestartet wird. Dann: wird er abgewiesen, die Datenbank bleibt unverändert, und der Versuch ist auditiert.
-- **Negative (Anwendung):** Gegeben: Das Framework in der laufenden Anwendung, auch beim Start. Wenn: es das Schema
-  ändern oder einen Stand veröffentlichen soll. Dann: ist das nicht möglich; es hat keine solche Operation, führt im
-  Prozess der Anwendung kein DDL aus und braucht dort keine Rechte zur Änderung des Schemas.
-
-**Out-of-Scope:** Typisierter Zugriff auf ein neues Feld im Code der Anwendung ohne neues Release der Anwendung; das
-Nachladen von Code in die laufende Anwendung (Typen sind Daten); die Änderung von Typen durch Administratoren zur
-Laufzeit; der Betrieb der Schema-App als Dienst mit Schnittstelle; ein vom Projekt geliefertes Deployment-Paket (etwa
-ein Helm-Chart) zur Ausführung der Reihenfolge; die Migration von Daten ohne Strategie.
+der Tabellen des Frameworks; Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die
+Prüfung des Schemas beim Start, das Nachladen eines Stands der Typen, Freigaben, Plan und Rücknahme; eine
+Administrationsoberfläche für das Schema; das Zurücklesen der Struktur der Datenbank durch das Framework.
 
 ---
 
@@ -1879,13 +1734,11 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 #### LH-QA-09 — Embedded-Betrieb ohne verteilte Infrastruktur
 
-- **Anforderung:** Alle Kernfunktionen des Frameworks sind innerhalb eines einzelnen JVM-Prozesses aufrufbar;
-  Veröffentlichung der Typen und Schema-Migration laufen als eigener Lauf der Schema-App (LH-FA-35). Verteilte
-  Laufzeitkomponenten sind optionale Adapter, und die Komposition bildet die Anwendung; die Embedded Runtime ist kein
-  reiner Demo- oder Testmodus.
-- **Messmethode:** CI-Test der monolithischen Referenzanwendung ohne Kubernetes, Broker oder Workflow-Server, nach einem
-  Lauf der Schema-App für die Typen der Referenzanwendung; Ausführung der funktionalen Konformitätssuite einschließlich
-  Neustart- und Wiederanlaufszenario.
+- **Anforderung:** Alle Kernfunktionen des Frameworks sind innerhalb eines einzelnen JVM-Prozesses aufrufbar.
+  Verteilte Laufzeitkomponenten sind optionale Adapter, und die Komposition bildet die Anwendung; die Embedded Runtime
+  ist kein reiner Demo- oder Testmodus.
+- **Messmethode:** CI-Test der monolithischen Referenzanwendung ohne Kubernetes, Broker oder Workflow-Server;
+  Ausführung der funktionalen Konformitätssuite einschließlich Neustart- und Wiederanlaufszenario.
 
 #### LH-QA-10 — Betriebsmodellübergreifende Konformität
 
@@ -2190,11 +2043,11 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   Abfragearten, die Grenzen der Regeln, Rückführung auf Anforderung (berechtigt, unberechtigt, Vier-Augen-Regel, Frist,
   Einmalverwendung), Rückführung durch einen Auftrag (mit und ohne Nennung in der Abbildung), Löschen eines Objekts und
   Vernichtung eines Schlüssels, Wechsel des Schlüssels (bei einem eindeutigen Attribut auch mit gleichzeitigen Anlagen),
-  Pseudonymisierung eines bestehenden Attributs, Wechsel von rückführbar auf stabil (mit abgewiesener Rückführung
-  danach), Ausfall des Zusatzwissens (bei einem Migrationsauftrag mit Unterbrechung des Laufs und Wiederaufnahme) und
-  Restore. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
-  Stabile Pseudonyme sind je Schlüssel in jeder Runtime gleich; bei rückführbaren Pseudonymen stimmen die Runtimes in
-  der Gleichheitsstruktur der Werte überein (gleicher Klartext, gleiches Pseudonym).
+  Änderung der Deklaration eines Attributs mit Bestand (ohne Umstellung des Bestands), Ausfall des Zusatzwissens (bei
+  einem Migrationsauftrag mit Unterbrechung des Laufs und Wiederaufnahme) und Restore. Ein fehlender oder nicht
+  ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Stabile Pseudonyme sind je Schlüssel in
+  jeder Runtime gleich; bei rückführbaren Pseudonymen stimmen die Runtimes in der Gleichheitsstruktur der Werte überein
+  (gleicher Klartext, gleiches Pseudonym).
 - **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions je Pflichtfall und je ausgelieferter Runtime
   einschließlich der Kriterien aus LH-FA-33: Der Klartext steht nach der Operation in keinem Objektzustand, keiner
   Version, keinem Ereignis, keinem Auftrag und keinem Export, und die Rückführung ist nur berechtigt möglich und je
@@ -2207,48 +2060,21 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   zwischen den Runtimes; Gegenproben: eine unberechtigte oder abgelaufene Rückführung liefert keinen Klartext, und ein
   entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
-#### LH-QA-34 — Reproduzierbare Schema-Ableitung und Migration
+#### LH-QA-34 — Reproduzierbare Schema-Ableitung
 
-- **Anforderung:** Die Ableitung des Schema-Snapshots und des Persistenzschemas aus den registrierten Typen (LH-FA-01,
-  LH-FA-07, LH-FA-34) ist deterministisch und je Komposition reproduzierbar nachgewiesen: Dasselbe Typmodul ergibt in
-  der Embedded Runtime und in jeder weiteren Komposition denselben Snapshot und dieselbe Versionskennung (LH-FA-11)
-  und dasselbe Persistenzschema. Das Migrationsverfahren ist gegen eine reale Testdatenbank nachgewiesen: aus der
-  leeren Datenbank, von der Vorversion mit Bestand, in der Wiederholung, in der Rücknahme, bei Abweichung des Schemas
-  und bei Abweichung der Version beim Start. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate
-  und gilt nie als bestanden.
-- **Messmethode:** Zweimalige Ableitung desselben Typmoduls mit Vergleich von Snapshot und Schema (byte-gleich);
-  Vergleich der Versionskennung zwischen den Runtimes; Migration je Version aus der leeren Datenbank und von der
-  Vorversion mit einem Bestand synthetischer Objekte, anschließender Vergleich des Datenbankschemas mit dem erwarteten
-  und Lesen des Bestands; Wiederholung (keine Änderung) und Rücknahme (Vorversion, in der Konfiguration zugelassen);
-  Negativfälle nach LH-FA-07 und LH-FA-34 (inkompatible Änderung ohne Strategie, älterer Stand in der Voreinstellung,
-  Rücknahme gegen Bestand, der den Stand der Vorversion verletzt, Rücknahme mit einer am Bestand ohne Klartext nicht
-  prüfbaren Bedingung auch bei erfüllendem Bestand, destruktive Änderung, Abweichung,
-  Versionsabweichung beim Start) mit unveränderter Datenbank; Gegenprobe: ein
-  entfernter Test bzw. Runner lässt das Gate fehlschlagen.
-
-#### LH-QA-35 — Reproduzierbare Veröffentlichung ohne Neustart
-
-- **Anforderung:** Dasselbe Typmodul ergibt im Programm zur Veröffentlichung (Schema-App) und beim Start des
-  Frameworks dieselbe Versionskennung des Snapshots und dasselbe Persistenzschema. Die Veröffentlichung ohne Neustart
-  (LH-FA-35), das Nachladen im Framework und die vorgeschriebene Reihenfolge je Release sind in der Embedded Runtime
-  und in jeder weiteren Komposition gegen eine echte Testdatenbank nachgewiesen. Jedes Werkzeug-Artefakt der
-  Schema-App der Referenzanwendung (Migrationswerkzeug, Datenbanktreiber und die Laufzeitbasis, auf der sie ausgeführt
-  wird) ist durch eine Prüfsumme bzw. einen Digest in der Konfiguration der Schema-App festgelegt; weicht ein
-  bezogenes Artefakt davon ab, bricht der Lauf vor jedem Datenbankzugriff ab. Die Schema-App einer anderen Anwendung
-  setzt deren Entwickler/Integrator zusammen; dafür gibt das Lastenheft keine Zusage. Ein fehlender oder nicht
-  ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
-- **Messmethode:** Vergleich der Versionskennung und des Schemas aus der Schema-App mit dem Ergebnis des Starts des
-  Frameworks (byte-gleich); Veröffentlichung eines neuen optionalen Felds gegen eine laufende Anwendung ohne Neustart
-  und Nutzung des Felds; eine laufende Auswertung bleibt auf dem alten Stand; Nachladen eines inkompatiblen Stands
-  ohne Migrationsstrategie, der kein zugelassener Rücknahme-Stand ist, oder eines veränderten Stands (abgewiesen,
-  Stand im Framework unverändert); Nachladen eines zugelassenen Rücknahme-Stands (nachgeladen und genutzt);
-  Reihenfolge im Deployment (das Framework mit geänderten Typen eines neuen Release verweigert ohne Lauf der
-  Schema-App den Start, und der Prozess mit dem alten Release läuft weiter; mit Lauf startet es; mit unveränderten
-  Typen startet es ohne Lauf); Wiederholung und fehlgeschlagener Lauf; fehlende Berechtigung und fehlende Freigabe; je
-  Werkzeug-Artefakt der Referenzanwendung (Migrationswerkzeug, Datenbanktreiber, Laufzeitbasis) eine abweichende
-  Prüfsumme bzw. ein abweichender Digest, Abbruch vor jedem Datenbankzugriff; Erweiterung eines Frameworktyps
-  (LH-FA-01) mit Alt-Objekten, Überschreiben, Doppelname und nicht freigegebenem Typ; Gegenprobe: ein entfernter Test
-  bzw. Runner lässt das Gate fehlschlagen.
+- **Anforderung:** Die Ableitung des Schema-Snapshots, der Vergleich zweier Snapshots und die Ableitung der Schemadatei
+  des Persistenzadapters aus den registrierten Typen (LH-FA-01, LH-FA-07, LH-FA-34) sind deterministisch und je
+  Komposition reproduzierbar nachgewiesen: Dasselbe Typmodul ergibt in der Embedded Runtime und in jeder weiteren
+  Komposition denselben Snapshot und dieselbe Versionskennung (LH-FA-11) und dieselbe Schemadatei. Die Schemadatei ist
+  gegen eine reale Testdatenbank nachgewiesen: aus der leeren Datenbank angewendet, mit Speichern und Lesen von
+  Instanzen und wirksamer Eindeutigkeit und wirksamem Index. Die Erweiterung eines Frameworktyps (LH-FA-01) ist
+  nachgewiesen. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
+- **Messmethode:** Zweimalige Ableitung desselben Typmoduls mit Vergleich von Snapshot und Schemadatei (byte-gleich);
+  Vergleich der Versionskennung zwischen den Runtimes; Anwendung der Schemadatei auf eine leere Testdatenbank,
+  anschließend Speichern und Lesen synthetischer Objekte und Prüfung von Eindeutigkeit und Index; Vergleich zweier
+  Snapshots je Änderungsart nach LH-FA-07 (kompatibel und inkompatibel) mit der erwarteten Liste der Änderungen;
+  Erweiterung eines Frameworktyps mit Bestandsobjekten, Überschreiben, Doppelname und nicht freigegebenem Typ;
+  Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 ### 4.3 Randbedingungen
 
@@ -2413,6 +2239,9 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 - Keine Ausführung kundeneigener Skripte, Plugins oder beliebiger SQL-Abfragen.
 - Keine Definition, Änderung oder Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit: Typen
   werden im Code deklariert (LH-FA-01); die Metadaten-API schreibt keine Typen und liest sie nur.
+- Keine Veröffentlichung eines neuen Stands der Typen in einer laufenden Anwendung ohne Neustart und keine Migration
+  des Schemas durch das Framework: Eine Änderung der Typen ist ein neues Release und gilt mit dem Start (LH-FA-01,
+  LH-FA-34).
 - Keine Abnahme von Antrags-, Genehmigungs- und Rezertifizierungsprozessen; Abnahmegegenstand der IAM-Funktionen sind
   die IAM-Anwendungsfälle des Glossars und der Lebenszyklus der Identität (LH-FA-32).
 - Keine Verpflichtung zu einer bestimmten UI oder zu allen denkbaren Connectoren; ausgeliefert wird ein Ziel nur nach
@@ -2433,22 +2262,19 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
 | Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, bei einer Server-Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
 | Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln |
-| Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; veröffentlicht wird ein Schema-Snapshot nur im Lauf der Schema-App (LH-FA-01, LH-FA-35); die Versionskennung des Schemas folgt aus seinem Inhalt |
+| Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
 | Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von den fachlichen Modulen des Frameworks (LH-FA-01) |
-| Registrierung | Ableitung des Snapshots aus den Typmodulen und Prüfung gegen den veröffentlichten Stand; veröffentlicht wird nur im Lauf der Schema-App nach der Kompatibilitätsprüfung gegen den zuletzt veröffentlichten Stand; was beim Start gilt, regelt LH-FA-35 d) (LH-FA-01, LH-FA-07) |
+| Registrierung | Beim Start des Frameworks: Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration verweigert den Start (LH-FA-01) |
 | Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
 | Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
-| Schema-App | Eigenständiges, privilegiertes Programm neben einer Anwendung, nicht Teil des Frameworks und nicht Teil des Prozesses der Anwendung: Der Entwickler/Integrator setzt es aus dem Framework-Teil der Schema-App und den Typen der Anwendung zusammen, der Plattformbetreiber führt es aus; es leitet aus den Typen eines Release das Persistenzschema ab und migriert es und schreibt den veröffentlichten Stand der Typen in die Datenhaltung; nur sie veröffentlicht den Stand und migriert das Schema des mitgelieferten Persistenzadapters (LH-FA-34); ohne Geschäftslogik (LH-FA-35) |
-| Framework-Teil der Schema-App | Vom Projekt gelieferter Bestandteil des Frameworks, aus dem eine Anwendung ihre Schema-App zusammensetzt; er erbringt, was LH-FA-34 und LH-FA-35 vom Lauf verlangen, und ist ohne die Typen einer Anwendung nicht lauffähig (LH-FA-35 e) |
-| Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und die Werkzeuge (Framework-Teil der Schema-App, Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung, die Beispielanwendungen und die Schema-App einer Anwendung gehören nicht dazu (§1) |
+| Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und das Werkzeug (Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung und die Beispielanwendungen gehören nicht dazu (§1) |
 | BLF-Kern | Domain des Frameworks: domänenneutrales Objektmodell, Regeln, Engine, Prozesse, Katalog und Security; kennt weder IAM noch ein Produkt |
 | Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
 | Port | Schnittstelle, die das Hexagon nach außen hin begrenzt: Driving Port (Inbound, löst einen Use Case aus) oder Driven Port (Outbound, verlangt Technik oder ein Zielsystem); öffentlich, versioniert, mit Vertragsprüfung (LH-FA-21) |
 | Adapter | Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet (Driving Adapter oder Driven Adapter); der Anwender kann eigene Adapter schreiben (LH-FA-21), und mitgeliefert wird je Technik ein optionaler Adapter |
-| Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: der Framework-Teil der Schema-App und das Testkit |
-| Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt und die Schema-App ausführt; das Lastenheft nennt ihn kurz „Betreiber“ |
-| Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet, die Typen im Code deklariert und die Schema-App seiner Anwendung aus dem Framework-Teil zusammensetzt |
-| Nachladen | Übernahme eines von der Schema-App veröffentlichten Stands der Typen durch das Framework in der laufenden Anwendung ohne Neustart; es prüft ihn, ändert die Datenbank nicht und nutzt ihn für neue Auswertungen (LH-FA-35) |
+| Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
+| Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt; das Lastenheft nennt ihn kurz „Betreiber“ |
+| Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
 | Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
 | Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
@@ -2487,8 +2313,8 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Pseudonym | Wert, der anstelle des Klartexts eines pseudonymisierten Attributs gespeichert und weitergegeben wird; stabil (derselbe Klartext ergibt dasselbe Pseudonym, nicht rückführbar) oder rückführbar (LH-FA-33) |
 | Pseudonymisiertes Attribut | Textfeld, dessen Deklaration am Typ eine stabile oder rückführbare Pseudonymisierung vorsieht (LH-FA-33) |
 | Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; das Framework hält die Ablage getrennt vom Objektzustand und bezieht die Schlüssel über einen Port (LH-FA-33) |
-| Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); einen Lauf der Schema-App, der eine Freigabe braucht, gibt ein anderer Principal als der Startende frei (LH-FA-35 e)); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32) |
-| Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, im Migrationsauftrag eines Wechsels von rückführbar auf stabil, den die Freigabe dieses Wechsels trägt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
+| Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32) |
+| Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | Dauerhafter Fehlerstatus | Zustand eines Provisionierungsauftrags nach einem dauerhaften Fehler; er wird wie die Quarantäne nicht automatisch weiterverarbeitet (LH-FA-05) |
 | Komposition | Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung (Embedded Runtime, Distributed Runtime, Server); sie ist Sache der Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie man sie bildet (LH-FA-10), aber keine Komposition |
 | Weitere Komposition | Komposition der Referenzanwendung neben der Embedded Runtime (Distributed Runtime, Server); optional. Parität (LH-FA-11) und Runtime-übergreifende E2E (LH-FA-22) gelten für jede weitere Komposition, die die Referenzanwendung bildet |
@@ -2496,7 +2322,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | JDBC | Java-Standardschnittstelle für den Zugriff auf relationale Datenbanken; das System nutzt sie als Client für Datenbank-Ziele (LH-FA-31) |
 | LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
 | SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
-| Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine, die Schema-App ist keine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
+| Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
 | Beispielanwendung | Vom Projekt bereitgestellter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
 | Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und optional weitere Kompositionen bildet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
 | Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
@@ -2568,3 +2394,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.33.0 | 2026-11-25 | Klarstellung zum Negativfall der Abweichung außerhalb des Verfahrens: Das Migrationsverfahren und die Prüfung auf Abweichung sind die des Betreibers; das Framework liest die Struktur der Datenbank nicht zurück und erkennt eine Abweichung bei unverändertem Versionszeichen nicht (LH-FA-34) | — |
 | 0.34.0 | 2026-11-25 | Die Komposition (Embedded Runtime, Distributed Runtime, Server) bildet die Anwendung, nicht das Framework: Der Begriff „Betriebsadapter“ entfällt, an seine Stelle tritt die weitere Komposition der Referenzanwendung (optional, „nicht gebildet“ statt „nicht ausgeliefert“); Parität und Runtime-übergreifende E2E gelten für die Embedded Runtime und jede weitere Komposition der Referenzanwendung; die Embedded Runtime ist keine Pflichtlieferung des Releases, die Referenzanwendung bildet sie in jedem Release (LH-FA-10 mit der Pflicht, die Komposition in der Anwenderdokumentation zu beschreiben, LH-FA-11, LH-FA-16, LH-FA-22, LH-FA-23, LH-FA-26, LH-FA-27, LH-QA-03, LH-QA-04, LH-QA-08, LH-QA-09, LH-QA-10, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-25) |
 | 0.35.0 | 2026-11-25 | Benennung nach der hexagonalen Architektur: Das Framework besteht aus BLF-Kern, Anwendungsschicht, Ports, Adaptern und Werkzeugen (Glossar: Framework, BLF-Kern, Anwendungsschicht, Port, Adapter, Werkzeug); der Anwender kann zu jedem Driving- und Driven-Port einen eigenen Adapter schreiben (LH-FA-21); der mitgelieferte Persistenzadapter ist der für PostgreSQL, weitere Datenbankprodukte bedienen weitere Adapter (LH-FA-34) |
+| 0.36.0 | 2026-11-26 | LH-FA-35 entfällt, die Nummer bleibt unbelegt, ebenso LH-QA-35: Das Framework veröffentlicht keinen Stand der Typen ohne Neustart und lädt keinen nach, führt kein Versionszeichen der Datenbank und prüft beim Start keinen veröffentlichten Stand; die Typen werden beim Start registriert, eine Änderung der Typen ist ein neues Release und gilt mit dessen Start (LH-FA-01); Schema-App, Framework-Teil der Schema-App, berechtigte und freigegebene Läufe sowie Nachladen entfallen, das Werkzeug des Frameworks ist nur das Testkit (§1, Glossar, LH-FA-09, LH-FA-10, LH-QA-09); LH-FA-07 ist Schemaversionierung und Kompatibilitätsvergleich zweier Snapshots, Migrationsstrategie, Veröffentlichung, Ablehnung der Registrierung und Rücknahme entfallen; LH-FA-34: der Persistenzadapter leitet die Schemadatei ab und führt nie DDL aus, Migrationsverfahren, Plan, Rücknahme, Versionszeichen, Prüfung beim Start und Freigabe entfallen (LH-QA-34 entsprechend, mit der Erweiterung von Frameworktypen aus dem früheren LH-QA-35); LH-FA-33: Die Umstellung der Pseudonymisierung eines bestehenden Attributs und der Wechsel von rückführbar auf stabil entfallen, der Wechsel des Schlüssels bleibt (LH-QA-33); neuer Punkt in §5 | — |

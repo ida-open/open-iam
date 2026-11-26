@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-11-25.
+**Status:** Aktiv. **Letzte Änderung:** 2026-11-26.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -16,11 +16,10 @@ oben ist ein Frische-Marker, kein Protokoll.
 Der **Kotlin/JVM-Kern** (BLF-Kern) ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und
 Netzwerktransport. Er enthält das im Code typisiert deklarierte Objektmodell, das deklarative Regelmodell und
 die gemeinsame Auswertungssemantik. Das **Framework** besteht aus allem, was die hexagonale Architektur ausmacht: dem
-Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern, dazu den
-Werkzeugen (Framework-Teil der Schema-App, Testkit). Kern und Anwendungsschicht bilden das Hexagon und enthalten kein
-Produkt; jedes Produkt steht in einem Adapter hinter einem Port. Die **Komposition**, die Ports und Adapter verdrahtet,
-bildet die Anwendung; die Anwenderdokumentation beschreibt, wie. Komposition, Referenzanwendung und die Schema-App einer
-Anwendung gehören nicht zum Framework. **Embedded**
+Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern, dazu dem
+Testkit als Werkzeug. Kern und Anwendungsschicht bilden das Hexagon und enthalten kein Produkt; jedes Produkt steht in
+einem Adapter hinter einem Port. Die **Komposition**, die Ports und Adapter verdrahtet, bildet die Anwendung; die
+Anwenderdokumentation beschreibt, wie. Komposition und Referenzanwendung gehören nicht zum Framework. **Embedded**
 (vollwertiger modularer Monolith in einer JVM) und **Distributed** (Microservices, etwa auf Kubernetes) sind
 Kompositionen mit fachlich derselben Semantik. Die Referenzanwendung bildet die Embedded Runtime in jedem Release und
 optional weitere Kompositionen. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale
@@ -46,12 +45,8 @@ flowchart TB
     LSC["ARC-060 Zeitsteuerung des Lebenszyklus"]
     PSY["ARC-061 Pseudonymisierung"]
     MOD["ARC-063 Typmodule: Anwendung und IAM-Module"]
-    SAP["ARC-066 Schema-App"]
-    FLY["ARC-065 Runner der Schema-Skripte (Port SchemaMigrationRunner)"]
-    GEN["ARC-068 Skriptgenerator (Vertrag, im Build)"]
-    RLD["ARC-067 Nachladen der Typregistratur"]
     REG["ARC-001 Typregistratur"]
-    SCH["ARC-064 Persistenzschema und Schemaprüfung"]
+    SCH["ARC-064 Persistenzschema: Ableitung der Schemadatei"]
     KMS["ARC-062 Schlüsselverwaltung (hinter dem Port)"]
     REF["ARC-069 Referenzanwendung (bildet die Komposition ARC-020, optional ARC-021; Funktionsnachweis)"]
     API --> UC
@@ -65,18 +60,8 @@ flowchart TB
     LCY --> DP
     UC --> PSY
     MOD --> REG
-    REG -->|"Prüfung gegen den veröffentlichten Stand, lesend"| PG
     PG --> SCH
-    SAP --> MOD
-    SAP -->|"als Bibliothek"| REG
-    SAP --> SCH
-    SAP -->|"über den Port"| FLY
     REF -->|"komponiert"| UC
-    REF -.->|"Bestückung der Schema-App, eigener Prozess"| SAP
-    GEN -->|"Skripte und Manifest im Image"| SAP
-    SAP -->|"Snapshots, Versionszeichen, Ereignis"| PG
-    PG --> RLD
-    RLD --> REG
     PSY --> KMS
     PSY --> PG
     PG --> RLY
@@ -89,7 +74,7 @@ flowchart TB
 
 | ID        | Komponente                                                      | Rolle                                                     |
 | --------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| `ARC-001` | Typregistratur (Metadata-Komponente)                            | Registrierung der Typmodule, Ableitung und Kompatibilitätsprüfung unveränderlicher Snapshots, lesende Introspection |
+| `ARC-001` | Typregistratur (Metadata-Komponente)                            | Registrierung der Typmodule beim Start, Ableitung unveränderlicher Snapshots mit ihrer Versionskennung, Vergleich zweier Snapshots, lesende Introspection |
 | `ARC-002` | Object-Komponente                                               | Autoritative Objekt-/Relationsmutation und Outbox         |
 | `ARC-003` | Calculation-Komponente                                          | Abhängigkeitsgraph, persistente Recalculation Jobs        |
 | `ARC-004` | Process-Komponente                                              | Deklarative Prozesse und langlebige Ausführung            |
@@ -135,15 +120,14 @@ flowchart TB
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
-| `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung und der Schema-App aufgenommen ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| `ARC-064` | Persistenzschema und Schemaprüfung | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den Snapshots die Schemadatei für PostgreSQL ab, hält das Grundschema und prüft beim Start und beim Nachladen das Versionszeichen der Datenbank; führt kein DDL aus; der Dialekt ist Eigenschaft des Adapters, ein weiterer Adapter bringt Ableitung und Migration für sein Produkt selbst mit, und das Framework legt sie für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
-| `ARC-066` | Schema-App | Eigenständiges, privilegiertes Programm neben der Anwendung ohne Geschäftslogik, nicht Teil des Frameworks; der Entwickler/Integrator setzt es aus dem Framework-Teil der Schema-App und den Typen der Anwendung zusammen, der Plattformbetreiber führt es aus: liest die Typmodule, leitet Snapshots ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die im Build erzeugten Skripte aus (Prüfungen, Migration) und veröffentlicht in einer Transaktion Versionszeichen und Snapshots mit Audit- und Outbox-Ereignis; sie migriert selbst, läuft mit eigener Rolle der Datenbank und nie in der Anwendung ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
-| `ARC-067` | Nachladen der Typregistratur | Teil der Typregistratur (`ARC-001`) in der laufenden Anwendung: liest auf Ereignis oder Intervall das Versionszeichen und die veröffentlichten Snapshots, prüft sie und aktiviert sie für neue Auswertungen; ändert die Datenbank nie, bei einem Fehler bleibt der bisherige Stand aktiv ([`LH-FA-35`](lastenheft.md#lh-fa-35--schema-ohne-neustart-der-anwendung-veröffentlichen)) |
+| `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung aufgenommen und beim Start registriert ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
+| `ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
-Library-First“ und `ARC-069` in „E2E-Verifikationsarchitektur“ definiert, jeweils an der Überschrift; `ARC-062`,
-`ARC-065`, `ARC-068` und `ARC-070` stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und
-„Typregistrierung, Schema-App und Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` bis `ARC-068`.
+Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
+stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und „Typregistrierung und
+Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` und `ARC-064`. Die Kennungen `ARC-065` bis
+`ARC-068` sind nicht vergeben.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Eine Embedded Runtime betreibt sie im selben Prozess;
 die Aufteilung auf Services ist in einer Distributed Runtime Sache der Anwendung und des Betriebs.
@@ -161,10 +145,7 @@ die Aufteilung auf Services ist in einer Distributed Runtime Sache der Anwendung
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity`, SPEC-279 Nr. 2) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
-| `ARC-066`     | Schema-App (eigenes Programm der Anwendung aus dem Framework-Teil) | Ableiten, Migrieren und Veröffentlichen der Typen | `ARC-001` und `ARC-064` als Bibliotheken, die Typmodule (`ARC-063`), einen Runner (`ARC-065`) hinter dem Port `SchemaMigrationRunner`, die Skripte des Release, die Ressourcen der Module | Driving Adapter, Worker, Regel-Engine, Klassen der IAM-Module (SPEC-107, `ARCH-NEG-13`), `ARC-068` |
-| `ARC-067`     | Application (BLF-Kern) | Nachladen und Aktivieren veröffentlichter Snapshots | Domain, Driven Port zum lesenden Zugriff auf Versionszeichen und Snapshots | Schreibzugriff und DDL, Schema-App (`ARC-066`) |
-| `ARC-068`     | Build-Werkzeug hinter dem Vertrag des Skriptgenerators (Container per Digest; im Build und, nur lesend und nur mit der optionalen Fähigkeit `compare`, im Betreiberschritt `make schema-verify`) | Skripte aus der Schemadatei erzeugen; im Betreiberschritt, wenn er `compare` anbietet, die Struktur der Datenbank mit der Datei des Stands vergleichen | Die Schemadatei, die Dateien der Stände, das Manifest; im Betreiberschritt die Verbindung einer lesenden Rolle ohne Zugriff auf Zeilen (SPEC-257 Nr. 2 a)) | Im Build Datenbank, Netz und Zugangsdaten; immer Schreibzugriff, DDL, Zeilen der Tabellen, Klassen der Typmodule, Lauf der Schema-App |
-| `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM, Schema-App (`ARC-066`, eigenes Programm, `ARCH-NEG-13`) |
+| `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
 und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen
@@ -209,12 +190,12 @@ flowchart LR
     end
     subgraph HEX["Hexagon: Kern und Anwendungsschicht"]
       DPI["ARC-008 Driving Ports"]
-      APP["ARC-008 Application: Use Cases, dazu ARC-001, ARC-002 bis ARC-006, ARC-059, ARC-061, ARC-067"]
+      APP["ARC-008 Application: Use Cases, dazu ARC-001, ARC-002 bis ARC-006, ARC-059, ARC-061"]
       DOM["ARC-018 Kern und ARC-008 Domain: Objekte, Regeln, Invarianten"]
       DPO["ARC-008 Driven Ports: ARC-049 Provisionierungs-Port, ARC-056 Audit-Port, ARC-058 Observability-Port, Persistenz-, Messaging- und Policy-Port"]
     end
     subgraph DRN["Driven Adapter (Austritt)"]
-      VA1["ARC-009 Persistenzadapter für PostgreSQL und Outbox, ARC-064 Schemaprüfung"]
+      VA1["ARC-009 Persistenzadapter für PostgreSQL und Outbox, ARC-064 Ableitung der Schemadatei"]
       VA2["ARC-009 Messaging und Workflow Client"]
       VA3["ARC-050 bis ARC-054 Connectoren"]
       VA4["ARC-009 OTLP-Adapter"]
@@ -224,7 +205,6 @@ flowchart LR
     E2["ARC-014 Messaging, ARC-015 Workflow Engine"]
     E3["ARC-017 Provisionierungs-Zielsysteme"]
     E4["ARC-012 OpenTelemetry Collector"]
-    SAP["ARC-066 Schema-App (Programm der Anwendung außerhalb des Hexagons)"]
     CL --> DA1
     DA1 --> DPI
     DA2 --> DPI
@@ -241,16 +221,14 @@ flowchart LR
     VA2 --> E2
     VA3 --> E3
     VA4 --> E4
-    SAP -->|"nutzt als Bibliothek"| VA1
     DOM -.->|"verboten"| VA1
     APP -.->|"verboten"| VA3
     DA1 -.->|"verboten"| VA1
     VA1 -.->|"verboten"| DA1
-    SAP -->|"nutzt ARC-001 als Bibliothek"| APP
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
   style HEX fill:#fff7d6,stroke:#3730a3,color:#0b1220
-  linkStyle 17,18,19,20 stroke:#b91c1c,stroke-width:2px,stroke-dasharray:6 4
+  linkStyle 16,17,18,19 stroke:#b91c1c,stroke-width:2px,stroke-dasharray:6 4
 ```
 
 Legende: Ein durchgezogener Pfeil ist eine erlaubte Abhängigkeit (Aufruf eines Ports oder Implementierung eines Ports)
@@ -262,15 +240,14 @@ Abhängigkeit, nicht den Datenfluss.
 | Rolle | Komponenten | Hinweis |
 | ----- | ----------- | ------- |
 | Kern (Domain) | `ARC-018`, `ARC-008` Domain | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
-| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-067` im BLF; `ARC-005`, `ARC-059` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
+| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061` im BLF; `ARC-005`, `ARC-059` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
 | Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module; öffentlich und versioniert |
 | Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert |
 | Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
 | Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
 | Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021`, `ARC-069` (Referenzanwendung: bildet `ARC-020`, optional `ARC-021`) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
-| Werkzeug des Frameworks außerhalb des Hexagons | Framework-Teil der Schema-App (nutzt `ARC-001` und `ARC-064` als Bibliotheken; Port `SchemaMigrationRunner`), Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert sie |
-| Schema-App der Anwendung (nicht Teil des Frameworks) | `ARC-066`, `ARC-065`, `ARC-068` | Programm, das der Entwickler/Integrator aus dem Framework-Teil und den Typen der Anwendung zusammensetzt, mit dem Runner hinter dem Port `SchemaMigrationRunner` und dem Skriptgenerator im Build; kein Teil der Anwendung |
-| Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur |
+| Werkzeug des Frameworks außerhalb des Hexagons | Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert es |
+| Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur beim Start |
 | Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062`, `ARC-070` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
 | Prüfung der Struktur | `ARC-033`, `ARC-034`, `ARC-035` | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
 
@@ -319,13 +296,12 @@ flowchart LR
 | Port | Adapter des Frameworks | Platz für einen eigenen Adapter | Vertragsfälle im Testkit |
 | ---- | ---------------------- | ------------------------------- | ------------------------ |
 | Driving Ports: lokale API und Use-Case-Verträge (`ARC-008`) | OIDC-Adapter `ARC-055` (`blf-security-oidc`), Worker der Zeitsteuerung `ARC-060` | Driving Adapter für einen weiteren Transport oder Aufrufer | Vertragsfälle der Driving Ports |
-| Driven Port Persistenz und Outbox | Persistenzadapter `blf-persistence-postgresql` (`ARC-009`, mit `ARC-064`) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; wie sein Schema entsteht und migriert wird, legt das Framework nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) | Port-Contract-Fixtures der Persistenz (`ARC-034`) |
+| Driven Port Persistenz und Outbox | Persistenzadapter `blf-persistence-postgresql` (`ARC-009`, mit `ARC-064`) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; sein Schema leitet er selbst ab, das Framework legt es nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) | Port-Contract-Fixtures der Persistenz (`ARC-034`) |
 | Driven Port Messaging | `blf-messaging-kafka` (`ARC-014`) | Adapter für einen anderen Broker | Vertragsfälle des Messaging-Ports |
 | Driven Port Prozessausführung | `blf-process-temporal` (`ARC-015`) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
 | Driven Port Observability (`ARC-058`) | OTLP-Adapter `blf-observability-otel` (`ARC-012`) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
 | Provisionierungs-Port `ARC-049` | Connectoren `ARC-050` bis `ARC-054` (`ARC-017`) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
 | Ports `SecretProvider` (`ARC-070`), `PseudonymKeyProvider` (`ARC-062`), `PseudonymVault` | Der Tresor der Pseudonyme liegt im Persistenzadapter; für die übrigen liefert das Framework keinen Adapter | Adapter zur Secret-Verwaltung bzw. Schlüsselverwaltung der Plattform | Vertragsfälle des jeweiligen Ports |
-| Port `SchemaMigrationRunner` (`ARC-065`) | Kein Adapter des Frameworks; die Bestückung wählt die Bibliothek | Runner einer anderen Bibliothek | Fälle `RUNNER-01` bis `RUNNER-07` des Testkits |
 
 ## 3. Externe Abhängigkeiten
 
@@ -339,9 +315,7 @@ flowchart LR
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
 | `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
-| `ARC-065` | Runner der Schema-Skripte (Bibliothek in der Schema-App, Port `SchemaMigrationRunner`) | Wendet die Skripte des Release unverändert in der Reihenfolge ihrer Nummern an, prüft Prüfsummen und Verlauf der angewendeten Skripte und meldet Name, Version und Prüfsummen für den Bericht (SPEC-281); läuft im Prozess der Schema-App, nie im Prozess der Anwendung und nie als weiterer Container | Austauschbar über den Port: jede Bibliothek, die die Fälle `RUNNER-01` bis `RUNNER-07` besteht; die Wahl der Referenzanwendung steht in SPEC-282; ohne einen Runner keine Migration, das Framework startet in der Anwendung nur bei passendem Versionszeichen |
 | `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz der Konfiguration bezieht (SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; nennt die Konfiguration eine Referenz und ist der Port nicht angebunden, endet der Start mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
-| `ARC-068` | Skriptgenerator (Vertrag, im Build; optional `compare` im Betreiberschritt `make schema-verify`) | Erzeugt im Build aus der Schemadatei die DDL als Skripte, Datei gegen Datei ohne Datenbank, und meldet je Skript die Berichtsfelder und `BLOCKED` mit Grund (SPEC-295); vergleicht im Betreiberschritt, wenn er `compare` anbietet, nur lesend die Struktur der Datenbank (SPEC-257 Nr. 2); liegt in keinem ausgelieferten Image | Austauschbar über den Vertrag: jedes Werkzeug, das die Fälle `GEN-01` bis `GEN-09` besteht, mit der Fähigkeit `compare` auch `GEN-10`; die Wahl der Referenzanwendung steht in SPEC-282; ohne einen Generator entstehen keine Skripte |
 
 ## Betriebsmodelle und Datenbesitz
 
@@ -574,9 +548,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, im Auftrag nur für Attribute der Abbildung, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123 |
 | Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
 | Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1, Nr. 4 und Nr. 8, SPEC-019 |
-| Das Schema ändert und Snapshots veröffentlicht nur ein Lauf der Schema-App mit eigener Rolle, berechtigt und auditiert; ohne passendes Versionszeichen verweigert das Framework den Start | `ARC-064`, `ARC-065`, `ARC-066` | SPEC-257 Nr. 3 und Nr. 5, SPEC-269 Nr. 4 und Nr. 5 |
-| Die Schema-App migriert selbst über einen austauschbaren Runner und enthält keinen Skriptgenerator; die Skripte entstehen im Build über einen austauschbaren Generator und sind durch ihren SHA-256 festgelegt; das Framework ist an keine Werkzeugwahl der Bestückung gebunden | `ARC-065`, `ARC-066`, `ARC-068` | SPEC-257 Nr. 1 und Nr. 4, SPEC-272 Nr. 1, SPEC-281, SPEC-295 |
-| Das Framework in der laufenden Anwendung übernimmt einen veröffentlichten Stand nur nach Prüfung, ohne Änderung der Datenbank; bei einem Fehler bleibt der bisherige Stand aktiv, laufende Auswertungen bleiben auf ihrem Snapshot | `ARC-067`, `ARC-001` | SPEC-270 Nr. 3 bis Nr. 5, SPEC-119 Nr. 2 |
+| Der Persistenzadapter führt nie DDL aus; die abgeleitete Schemadatei ist ein Artefakt, kein Eingriff in die Datenbank | `ARC-064` | SPEC-256 |
 | Die Referenzanwendung belegt die Funktionen des Frameworks im E2E und ist keine veröffentlichte Library-API | `ARC-069` | SPEC-283, SPEC-187 Nr. 5 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
@@ -681,31 +653,28 @@ Die Referenzanwendung ist Nachweisträger und nicht Teil des Frameworks; dieser 
 
 Die Referenzanwendung ist die vom Projekt bereitgestellte Anwendung. Sie bildet die Embedded Runtime (`ARC-020`) in
 jedem Release und optional weitere Kompositionen, etwa eine Distributed Runtime (`ARC-021`) oder einen Server: Sie
-komponiert Kern, IAM-Module, Typmodule und die Adapter der Bestückung (SPEC-187); zu ihrer Bestückung gehört die
-Schema-App mit dem Runner (`ARC-066`, `ARC-065`, SPEC-282), die als eigenes Programm neben der Anwendung läuft, und im
-Build der Skriptgenerator (`ARC-068`). In der Verifikationskette ist sie mit der Embedded Runtime der Prüfling der
-Runtime `embedded` (`ARC-038`); jede weitere Komposition, die sie bildet, durchläuft dieselben Szenarien. Bildet sie
-keine weitere Komposition, entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen. Welche Funktion des
-Frameworks durch welches Szenario belegt ist, steht in der Spalte „Referenzanwendung“ der Rückverfolgbarkeitstabelle
-(SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab. Die Referenzanwendung ist ein Nachweis und kein
-veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt keine Kompatibilitätszusage; ihre Kompositionen
-sind keine Module des Frameworks. Das Framework kennt keine Wahl ihrer Bestückung; der Runner steht hinter dem Port
-`SchemaMigrationRunner` (`ARC-065`), und der Skriptgenerator hinter dem Vertrag (`ARC-068`).
+komponiert Kern, IAM-Module, Typmodule und die Adapter der Bestückung (SPEC-187); zu ihrer Bestückung gehört ein
+Migrationsschritt, der ihr Schema aktuell hält (SPEC-282). In der Verifikationskette ist sie mit der Embedded Runtime
+der Prüfling der Runtime `embedded` (`ARC-038`); jede weitere Komposition, die sie bildet, durchläuft dieselben
+Szenarien. Bildet sie keine weitere Komposition, entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen.
+Welche Funktion des Frameworks durch welches Szenario belegt ist, steht in der Spalte „Referenzanwendung“ der
+Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab. Die Referenzanwendung
+ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt keine
+Kompatibilitätszusage; ihre Kompositionen sind keine Module des Frameworks. Das Framework kennt keine Wahl ihrer
+Bestückung.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
 flowchart TD
   subgraph BGBOX[" "]
     REF["ARC-069 Referenzanwendung: Embedded Runtime (ARC-020) aus Kern, IAM-Modulen, Typmodulen, Adaptern der Bestückung"]
-    SAP["ARC-066 Schema-App mit ARC-065 Runner der Bestückung"]
-    GENR["ARC-068 Skriptgenerator der Bestückung, im Build"]
-    SZ["ARC-037 Szenarien: E2E, Schema-E2E, Lebenszyklus-E2E, Pseudonymisierungs-E2E, Connector-E2E"]
+    MIG["Migrationsschritt der Referenzanwendung (Bestückung)"]
+    SZ["ARC-037 Szenarien: E2E, Lebenszyklus-E2E, Pseudonymisierungs-E2E, Connector-E2E"]
     ADP["Jede weitere Komposition der Referenzanwendung, etwa Distributed Runtime (ARC-021)"]
     ARCH["ARC-035 architecture-check über die Komposition"]
     ORA["ARC-039 Orakel und Bericht je Funktion"]
     GATE["ARC-040 E2E-Gate"]
-    REF -.->|"Bestückung, eigener Prozess"| SAP
-    REF -.->|"Bestückung, im Build"| GENR
+    REF -.->|"Bestückung"| MIG
     REF -.->|"bildet optional"| ADP
     SZ -->|"läuft in"| REF
     SZ -->|"läuft in"| ADP
@@ -909,168 +878,40 @@ sequenceDiagram
   end
 ```
 
-## Typregistrierung, Schema-App und Persistenzschema — ARC-063 bis ARC-068
+## Typregistrierung und Persistenzschema — ARC-063 und ARC-064
 
 Typen werden im Typmodul der Anwendung und in den Typmodulen der IAM-Module deklariert (`ARC-063`), je einer eigenen
 Bibliothek.
 
 - a) Einen freigegebenen IAM-Typ, etwa die Identität, kann das Typmodul der Anwendung um eigene Felder erweitern; die
   Ableitung führt die Felder des Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen.
-- b) Die Schema-App (`ARC-066`), das Programm der Anwendung aus dem Framework-Teil der Schema-App und den Typmodulen,
-  hängt von denselben Typmodulen in derselben Version ab wie die Anwendung, liest sie per Reflection, leitet Snapshots
-  ab, führt über den Port `SchemaMigrationRunner` mit einem Runner (`ARC-065`) die Skripte aus, die der
-  Skriptgenerator (`ARC-068`) im Build aus der Schemadatei erzeugt hat, und veröffentlicht als einzige Komponente die
-  Snapshots. Welche Bibliothek der Runner und welches Werkzeug der Generator ist, wählt die Bestückung; die Bestückung
-  der Referenzanwendung nennt SPEC-282.
-- c) Das Framework registriert die Typen beim Start in der Anwendung nur als Prüfung (`ARC-001`, `ARC-064`; die
-  abgeleitete Versionskennung muss der des aktiven Snapshots gleichen), veröffentlicht und migriert dabei nichts und
-  lädt veröffentlichte Snapshots im Betrieb nach (`ARC-067`); es führt nie DDL aus und braucht keine DDL-Rechte.
+- b) Das Framework registriert die Typmodule beim Start der Anwendung (`ARC-001`) und leitet daraus Validierung und
+  einen unveränderlichen Snapshot ab, dessen Versionskennung aus dem Inhalt folgt; gleiche Typen ergeben dieselbe
+  Versionskennung. Eine Änderung der Typen ist ein neues Release der Anwendung und gilt mit dessen Start. Der Vergleich
+  zweier Snapshots ist eine Funktion des Frameworks; was die Anwendung mit dem Ergebnis tut, ist ihre Sache.
+- c) Der Persistenzadapter (`ARC-064`) leitet aus den registrierten Typen die neutrale Schemadatei ab; gleiche Typen
+  ergeben dieselbe Datei und denselben Digest. Er führt nie DDL aus und braucht keine DDL-Rechte. Die Datei liegt als
+  Artefakt vor, ihre Verwendung ist Hilfe, kein Zwang: Wie die Anwendung ihr Schema aktuell hält, ist ihre Sache.
 - d) Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar
   (SPEC-019).
-- e) Verfahren, Typabbildung und Kompatibilitätsklassen stehen in SPEC-253 bis SPEC-257, Schema-App, Nachladen und
-  Betriebsregel in SPEC-269 bis SPEC-272, der Port des Runners in SPEC-281, der Vertrag des Generators in SPEC-295.
-
-Der zeitliche Ablauf hat fünf Stufen mit je eigenem Akteur; die Zählung ist die der Spezifikation (SPEC-257 Nr. 2).
-Stufe 1: Der Build leitet je Phase Snapshots und Schemadatei ab und prüft sie ohne Datenbank.
-Stufe 2: Der Skriptgenerator (`ARC-068`) erzeugt im Build je Phase aus der Schemadatei und der Datei des Stands davor
-die DDL als Skripte mit Manifest; eine Phase ohne Änderung erzeugt kein Skript, und `contract` geht vom Stand nach
-`expand` desselben Release aus. Die Datei eines Stands ist seine Schemadatei; sie führt den CHECK eines `ENUM` unter
-eigenem Namen. Skripte und Dateien sind im Pull Request prüfbar.
-Stufe 3: Der Build baut das Image der Schema-App mit dem Runner, den Skripten und den Dateien der Stände. Stufe 4: Der
-Betreiber führt die Schema-App mit der Rolle der Schema-App aus, in der Regel über seine Pipeline oder einen Hook vor
-dem Deployment; sie prüft zuerst ohne Datenbank und die Berechtigung, migriert über den Runner selbst und veröffentlicht
-den Stand. Braucht der Lauf eine Freigabe, erteilt sie vorher ein zweiter Principal mit dem Kommando `approve` (SPEC-269
-Nr. 8). Danach lädt das Framework in der laufenden Anwendung ihn nach, ohne Neustart. Stufe 5, Start des Frameworks: Das
-Framework startet mit dem neuen Release der Anwendung, veröffentlicht und migriert nichts, prüft, ob die registrierten
-Typen zum veröffentlichten Stand passen (Versionszeichen), und verweigert sonst den Start; das neue Release bringt für
-den typisierten Zugriff die neuen Klassen mit. Die einzige Vorgabe an den Betrieb ist, dass Stufe 4 vor Stufe 5
-abgeschlossen ist (SPEC-271); ein weiterer Migrationsschritt oder eine weitere Komponente liegt nicht dazwischen. Für
-eine Rücknahme gilt die Vorgabe nicht, ihre Reihenfolge wählt der Betreiber. Außerhalb der Stufen vergleicht der
-Betreiber bei Bedarf mit `ARC-068` nur lesend die Struktur der Datenbank mit der Datei des aktiven Stands
-(`make schema-verify`, wenn der Generator `compare` anbietet; SPEC-257 Nr. 2). Baut ein Lauf der Schema-App die
-Verbindung auf und besteht die Audit-Tabelle, auditiert er eine wirksame Abweichung der Transportabsicherung zuerst,
-auch wenn er danach abgewiesen wird; fehlt sie, gilt der Punkt „Nur Audit“ unten.
-
-Stufen 1 bis 3 im Build:
+- e) Verfahren, Typabbildung, Snapshot und Vergleich, Schemadatei und Digest stehen in SPEC-253 bis SPEC-256 und
+  SPEC-259.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
-sequenceDiagram
-  participant T as ARC-063 Typmodule
-  participant B as Build
-  participant G as ARC-068 Skriptgenerator
-  rect rgb(241,245,255)
-    Note over T,G: Stufe 1 - Ableiten
-    B->>T: Typmodule lesen
-    B->>B: make schema-derive, make schema-check
-    Note over T,G: Stufe 2 - Skripte erzeugen (ohne Datenbank)
-    B->>G: make schema-scripts: Schemadatei je Phase, Stand davor
-    G-->>B: Skripte, Berichte, Manifest mit SHA-256
-    Note over T,G: Stufe 3 - Image bauen
-    B->>B: make schema-app-image
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX[" "]
+    MOD["ARC-063 Typmodule: Anwendung und IAM-Module"]
+    REG["ARC-001 Typregistratur: Registrierung beim Start"]
+    SNP["Unveränderlicher Snapshot mit Versionskennung"]
+    PER["ARC-064 Persistenzadapter: Ableitung der Schemadatei"]
+    DAT["Schemadatei (Artefakt, kein DDL)"]
+    MOD -->|"Start der Anwendung"| REG
+    REG --> SNP
+    REG --> PER
+    PER --> DAT
   end
-```
-
-Stufe 4, der Lauf der Schema-App:
-
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
-sequenceDiagram
-  participant P as Betreiber / Pipeline
-  participant S as ARC-066 Schema-App
-  participant F as ARC-065 Runner
-  participant D as ARC-013 Persistenz
-  rect rgb(255,247,214)
-    opt Freigabe nötig
-      P->>S: approve durch zweiten Principal
-      S->>D: Freigabe, Audit SCHEMA_APPROVAL
-    end
-    P->>S: migrate mit schema.publish
-    S->>S: Snapshots ableiten, ohne Datenbank prüfen
-    alt Prüfung ohne Datenbank scheitert
-      S-->>P: Exit 2, kein Datenbankzugriff
-    else Berechtigung fehlt
-      S-->>P: ACCESS_DENIED, nur Audit
-    else bestanden
-      S->>D: Sperre, Klassifikation, Freigaben, Verlauf, Struktur (lesend)
-      alt Sperre belegt
-        S-->>P: Exit 2, Datenbank unverändert
-      else abgewiesen
-        S-->>P: Fehlercode, Datenbank unverändert, nur Audit
-      else bestanden
-        S->>F: migrate bis zum maßgeblichen Skript der Phase
-        F->>D: Skripte mit der Rolle der Schema-App
-        alt ein Skript scheitert
-          F-->>S: failedN, Skript zurückgerollt
-          S-->>P: SCHEMA_MIGRATION_BLOCKED
-        else alle angewendet
-          S->>D: Veröffentlichung in einer Transaktion
-        end
-      end
-    end
-  end
-```
-
-Die Ausgänge von Stufe 4 im Einzelnen:
-
-- Freigabe: Sie ist nötig für eine destruktive Operation oder einen Wechsel der Pseudonymisierung und gebunden an
-  Manifest, Stand der Typen, Art und Phase.
-- Prüfung ohne Datenbank: Digest der Schemadatei gegen das Manifest, SHA-256 der Skripte und der Dateien der Stände;
-  scheitert sie, entsteht kein Audit.
-- Abweisung nach dem Lesen: `SCHEMA_INCOMPATIBLE`, `SCHEMA_MIGRATION_BLOCKED`, `SCHEMA_CHANGE_NOT_APPROVED` bzw.
-  `SCHEMA_VERSION_MISMATCH`, wenn eine Änderung ohne Strategie inkompatibel ist, eine Freigabe fehlt oder Verlauf bzw.
-  Struktur abweicht; bei einer Rücknahme zählt die Klassifikation den Bestand, ohne Werte zu lesen.
-- „Nur Audit“ heißt: das Audit der Ablehnung und einer wirksamen TLS-Abweichung. Fehlt die Audit-Tabelle, entsteht
-  kein Audit, und ein Lauf mit TLS-Abweichung endet mit Exit 2; ausgenommen ist `migrate` bei leerem Verlauf des
-  Runners: Er schreibt das Audit der TLS-Abweichung in der Transaktion des ersten Skripts und endet nur mit Exit 2,
-  wenn er davor oder an diesem Skript scheitert.
-- Skript gescheitert: Es ist zurückgerollt, frühere Skripte bleiben angewendet; Versionszeichen und Snapshots bleiben
-  unverändert, die Freigabe unverbraucht. Steht kein Skript aus, ist nichts anzuwenden.
-- Struktur weicht ab: Versionszeichen und Snapshots bleiben unverändert.
-- Veröffentlichung: Versionszeichen, Snapshots, Lauf, verbrauchte Freigabe, Audit `SCHEMA_PUBLISH` und Ereignis
-  `SchemaPublished.v1` in einer Transaktion.
-
-Stufe 5, der Start des Frameworks mit dem neuen Release der Anwendung (nur Prüfung, keine Veröffentlichung):
-
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
-sequenceDiagram
-  participant H as Anwendung, neues Release
-  participant T as ARC-063 Typmodule
-  participant D as ARC-013 Persistenz
-  rect rgb(250,235,240)
-    H->>T: Framework leitet Snapshots und Digest ab
-    H->>D: Versionszeichen und aktive Snapshots lesen
-    alt Zeichen oder Versionskennung fehlt oder weicht ab
-      H-->>H: Start verweigert (SCHEMA_VERSION_MISMATCH)
-    else passend
-      H->>H: Typen aktiv, typisierter Zugriff
-    end
-  end
-```
-
-Das Nachladen (nach Stufe 4) im Einzelnen; ein Fehler lässt den bisherigen Stand aktiv:
-
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
-sequenceDiagram
-  participant D as ARC-013 Persistenz
-  participant R as ARC-067 Nachladen
-  participant G as ARC-001 Typregistratur
-  participant E as Auswertung (laufend)
-  rect rgb(241,245,255)
-    D-->>R: Ereignis SchemaPublished.v1 oder Ablauf des Intervalls
-    R->>D: Versionszeichen und neue Snapshots lesen
-    R->>R: Digest, Ordinal, Lesbarkeit, Kompatibilität, Strategie oder Rücknahme (Grund im SnapshotLifecycle) und Versionszeichen prüfen
-    alt Prüfung bestanden
-      R->>G: alle neuen Snapshots atomar aktivieren
-      G-->>E: neue Auswertungen pinnen den neuen Snapshot
-    else Prüfung nicht bestanden
-      R-->>G: bisheriger Snapshot bleibt aktiv
-      R-->>R: Befund SCHEMA_RELOAD_FAILED, Wiederholung im nächsten Intervall
-    end
-    Note over E: laufende Auswertungen bleiben auf ihrem gepinnten Snapshot
-  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
 ## Open IAM Library-First — ARC-045 bis ARC-048

@@ -10,7 +10,7 @@
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
 [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
-[`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration),
+[`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich),
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0008](0008-generischer-framework-kern.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -67,7 +67,7 @@ sie sind verglichen, um die Kosten dieser Zusage sichtbar zu machen.
 | Option | Pro | Contra |
 |---|---|---|
 | A — Shared Multi-Tenancy mit Mandantenspalte in einer Datenhaltung | Ein Betrieb für alle Mandanten, geringste Infrastrukturkosten | Jede Abfrage, jeder Index und jedes Ereignis muss den Mandanten tragen; ein vergessener Filter ist ein Datenleck (`THR-012`, [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); der Kern erhält ein Fachkonzept, das er sonst nicht braucht |
-| B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Migrationen ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-migration)) laufen je Schema; Ausfall und Last teilen sich alle Mandanten; Outbox und Audit müssen je Schema getrennt geführt werden |
+| B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Migrationen der Anwendung laufen je Schema; Ausfall und Last teilen sich alle Mandanten; Outbox und Audit müssen je Schema getrennt geführt werden |
 | C — Eine Runtime mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Mandanten: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen |
 | **D — Single-Tenant-Installation mit `tenantScope` als Präzisierung der Installationsgrenze** | Isolation durch Infrastruktur statt durch Code; der Kern bleibt mandantenfrei; Regelpakete, Schlüssel und Snapshots gelten je Installation | Betrieb und Ressourcen je Mandant; ein Auftraggeber mit vielen kleinen Mandanten trägt höhere Kosten |
 | E — Mandantenkennung auf allen Ports des Kerns, Filterung im Kern, eine Installation je Mandant oder mehrere | Der Kern setzt die Trennung selbst durch und trägt sie in jeder Betriebsform | Jeder Port, jedes Ereignis und jeder Testfall trägt die Kennung; der generische Kern erhält ein Fachkonzept, das nur ein Teil der Anwendungen nutzt; die Isolation hinge an der Vollständigkeit der Filter statt an der Infrastruktur |

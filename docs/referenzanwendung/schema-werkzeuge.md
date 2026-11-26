@@ -1,164 +1,114 @@
-# Referenzanwendung: Werkzeuge der Schema-Werkzeugkette
+# Referenzanwendung: Werkzeuge des Migrationsschritts
 
-Dieses Dokument beschreibt, welche Werkzeuge die Referenzanwendung (die Beispielimplementierung des Projekts) für den
-Generator der Skripte, den Runner, den Treiber und das Basis-Image verwendet und wie sie sie bestückt. Es ist ein
-Beispiel ohne Zusage, ohne Versionsgarantie und ohne Anforderung. Das Framework setzt keines dieser Werkzeuge und kein
-Datenbankprodukt voraus: Es legt nur die Form der Skripte, den Port `SchemaMigrationRunner` und den Vertrag des
-Skriptgenerators fest; eine andere Anwendung bestückt ihre Schema-App mit eigenen Werkzeugen, die dieselben Verträge
-erfüllen. Kein veröffentlichtes Artefakt des Frameworks legt Generator oder Runner fest.
+Dieses Dokument beschreibt, wie die Referenzanwendung (die Beispielimplementierung des Projekts) ihr Schema aktuell
+hält und welche Werkzeuge sie dafür verwendet: den Generator der Skripte, den Runner, den Treiber und das Basis-Image.
+Es ist ein Beispiel ohne Zusage, ohne Versionsgarantie und ohne Anforderung. Das Framework setzt keines dieser Werkzeuge
+und kein Datenbankprodukt voraus: Es leitet nur die Schemadatei ab und führt nie DDL aus. Wie eine Anwendung ihr Schema
+aktuell hält, bestimmt sie selbst. Kein Artefakt des Frameworks legt Generator oder Runner fest.
 
 Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alternativen und den Belegen, steht in
 [ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md) (Generator),
-[ADR-0028](../plan/adr/0028-persistenzschema-und-schema-migration.md) (Format, Vertrag des Generators),
-[ADR-0035](../plan/adr/0035-referenzbestueckung-des-runners-der-schema-skripte.md) (Runner),
-[ADR-0032](../plan/adr/0032-austauschbarer-runner-der-schema-skripte.md) (Port des Runners) und
-[ADR-0038](../plan/adr/0038-postgresql-als-produkt-des-persistenzadapters.md) (Datenbank). Die Verweise auf `GEN-*` und
-`RUNNER-*` nennen die Vertragsfälle, die diese Wahl besteht.
+[ADR-0035](../plan/adr/0035-referenzbestueckung-des-runners-der-schema-skripte.md) (Runner) und
+[ADR-0038](../plan/adr/0038-postgresql-als-produkt-des-persistenzadapters.md) (Datenbank).
 
-## 1. Runner
+## 1. Ablauf des Migrationsschritts
 
-Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess der Schema-App, mit den Artefakten in
-`REF_SCHEMA_RUNNER_ARTIFACTS` (`flyway-core`, `flyway-database-postgresql` und dessen Abhängigkeit
-`flyway-database-cockroachdb`).
+Der Migrationsschritt der Referenzanwendung bringt das Schema der Datenbank auf den Stand der Typen eines Release. Er
+hat drei Handgriffe:
 
-- a) Abbildung auf den Port: `history` auf `info`, `validate` auf `validate`, `migrate` auf
-  `migrate` mit der Einstellung `target`, jeweils über die Java-API (`Flyway.configure()`). Vor `migrate` prüft der
-  Adapter selbst, dass die Nummern des Skriptsatzes lückenlos sind und kein Skript mit kleinerem `n` als das letzte
-  angewendete aussteht (`RUNNER-02`); er stützt diese Prüfung nicht auf Flyway.
-- b) Einstellungen: Die Skripte liest Flyway aus dem Dateisystem des Images (`locations`), `cleanDisabled` bleibt
-  `true`, `outOfOrder` bleibt `false`, `validateOnMigrate` bleibt `true`, und `placeholderReplacement` steht
-  ausdrücklich auf `false`. Dass die Skripte unverändert angewendet werden, auch mit Platzhalter-Syntax, belegt der
-  Vertragsfall `RUNNER-01` gegen diese Bestückung.
-- c) Die Prüfsummen von Flyway sind CRC32.
-- d) Flyway führt jedes Skript in einer Transaktion aus und rollt ein fehlgeschlagenes zurück, wenn die Datenbank DDL
-  in einer Transaktion unterstützt. d-migrate erzeugt für PostgreSQL ohne `--pg-concurrent-indexes` nur Anweisungen,
-  die in einer Transaktion laufen (Nr. 2 f)); dass ein fehlgeschlagenes Skript keinen Teilzustand hinterlässt,
-  belegt der Vertragsfall `RUNNER-04` gegen diese Bestückung.
-- e) Der Befehl `undo` gehört nicht zur Open Source Edition und wird nicht verwendet.
+- a) Im Build leitet der Persistenzadapter aus den registrierten Typen die Schemadatei ab. Die Ableitung ist eine
+  öffentliche Funktion des Adapters; der Build der Referenzanwendung ruft sie auf.
+- b) Im Build erzeugt der Generator (Abschnitt 2) aus der Schemadatei die Skripte des Release. Sie kommen in das Image
+  des Migrationsschritts.
+- c) Vor dem Start der Anwendung wendet der Runner (Abschnitt 3) die Skripte in der Reihenfolge ihrer Nummern an. Der
+  Migrationsschritt läuft als eigener Prozess mit einer eigenen Datenbankrolle, die DDL darf; die Anwendung läuft mit
+  einer Betriebsrolle ohne DDL-Rechte und wird erst gestartet, wenn er erfolgreich endet.
+
+Der Migrationsschritt schreibt kein Versionszeichen, veröffentlicht keinen Stand der Typen, lädt nichts nach und
+verlangt keine Freigabe; für Generator und Runner gibt es keinen Vertrag, den das Framework festlegt. Beim Start prüft
+die Anwendung nicht, ob das Schema zu den Typen passt. Ein erneuter Lauf wendet nur die Skripte an, die der Verlauf von
+Flyway noch nicht kennt. Eine Änderung nimmt die Referenzanwendung nicht zurück: Sie korrigiert vorwärts, mit einem
+neuen Skript im nächsten Release.
 
 ## 2. Generator
 
-d-migrate 1.14.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`, hinter dem Vertrag des
-Skriptgenerators mit einem Adapter der Bestückung, der die Operationen des Vertrags auf Aufrufe von d-migrate und
-dessen Exit-Codes und Berichte auf das Ergebnis des Vertrags abbildet. Die Treiberabhängigkeit des Images der
-Schema-App ist der PostgreSQL-JDBC-Treiber (`REF_SCHEMA_RUNNER_ARTIFACTS`), die Basis das Image in
-`REF_SCHEMA_APP_BASE_IMAGE`. Die Aussagen dieser Nummer über das Verhalten von d-migrate gelten für Version 1.14.0;
-was sie nicht festlegen, belegen die Vertragsfälle gegen diese Bestückung.
+d-migrate 1.14.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`. Der Build ruft es ohne
+Datenbank und ohne Netz auf; es liegt in keinem ausgelieferten Image. Die Aussagen dieser Nummer über das Verhalten von
+d-migrate gelten für Version 1.14.0.
 
-- a) Abbildung auf den Vertrag: `info` liefert den Namen `d-migrate` und die Version des Pins; die
-  Dialektkennung von d-migrate für den Dialekt des Persistenzadapters ist `postgresql`. `initial` ist das Kommando
-  `schema generate` mit den Optionen `--source schema.yaml`, `--target postgresql`, `--output schema/V1__<d>.sql`,
-  `--report schema/reports/V1__<d>.report.yaml` und `--deterministic`. `diff` ist das Kommando `schema migrate`
-  Datei gegen Datei mit den Optionen `--source schema.yaml`, `--target file:<Datei des Ausgangsstands>`,
-  `--dialect postgresql`, `--output …`, `--report …` und `--report-format yaml`, mit `allowDestructive` zusätzlich
-  `--allow-destructive`. Die Option `--deterministic` kennt `schema migrate` nicht, nur `schema generate`; dass zwei
-  Erzeugungen byte-gleiche Skripte und Berichte ergeben (`GEN-01`), belegt der Vertragsfall gegen diese Bestückung,
-  und `make schema-check` prüft es. Jeder Aufruf trägt `--config` mit einer Datei mit dem Inhalt
-  `{}`: Weder `D_MIGRATE_CONFIG` noch eine `.d-migrate.yaml` im Arbeitsverzeichnis wirkt (`GEN-02`, `GEN-05`);
-  ausgenommen ist der Aufruf von g). Die Pfade der Aufrufe sind die des Repositorys (`schema/…`, Dateien der Stände
-  unter `schema/states/`) und Teil der Eingaben (`GEN-01`). Das Rücknahme-Skript (`withRollback`) erzeugt ein
-  eigener Aufruf mit `--generate-rollback --rollback-output …`; blockiert d-migrate den Down (Exit 8,
-  `downBlocked`), liefert der Adapter kein Rücknahme-Skript, und das Up-Skript gilt unverändert. `make schema-check`
-  prüft die Schemadatei mit `schema validate` (Exit 0). Bei eigener Persistenz wird das Image mit
-  `--user "$(id -u):$(id -g)"` aufgerufen; für Liquibase erzeugt d-migrate den vollständigen Anfangsstand mit
-  `export liquibase`, keinen Diff.
-- b) Ergebnis: Exit `0` ist `PASS`; `3` (Validierungsfehler der Schemadatei), `7` (die
-  Schemadatei ist nicht lesbar oder nicht als Format lesbar; Konfiguration und Ausgabepfade setzt der Adapter selbst,
-  a)) und `8` (blockiert durch Risiko, Dialekt, Abweichung oder ein ausgelassenes Objekt, etwa `skipped_objects` bei
-  `schema generate`, oder eine destruktive Operation ohne `--allow-destructive`) sind `BLOCKED` mit der Meldung bzw.
-  den Diagnosen von d-migrate als Grund (c)); `1`, `2`, `4`, `5`, `6`, `130` und jeder andere Code sind `ERROR`.
-  `schema compare` meldet mit Exit `0` gleich und mit Exit `1` Abweichungen.
-- c) Bericht: Der Adapter legt den Bericht des Vertrags selbst an, nicht die Datei von d-migrate;
-  `reportSha256` bezieht sich auf die Datei des Adapters. `generatorName` und `generatorVersion` stammen aus `info`
-  (a)), `status` aus b). `operationsTotal` ist bei `diff` `summary.statementsTotal` des Plans von `schema migrate`,
-  die Zahl der Anweisungen (nicht `summary.operationsTotal`, das Operationen zählt), und bei `initial`
-  `summary.statements` des Berichts von `schema generate`; `destructiveCount` und `planFullyRollbackable` stammen aus
-  `summary` des Plans (`planFullyRollbackable` heißt dort, dass die Anweisungen des Skripts transaktional laufen),
-  beim Anfangsstand sind sie 0 und `true` (f)). Bei `BLOCKED` übernimmt der Adapter `blockers[].reason` bzw. die
-  Meldung als `reason` und die Diagnosen des Berichts von d-migrate (`code`, `message`) als `diagnostics`; `table`
-  und `column` bestimmt er aus dem Vergleich der Dateien des Ausgangs- und des Zielstands für jede
-  Spalte, die das Skript entfernt oder verengt. Bei Exit 3 und 7 schreibt d-migrate nicht in jedem Fall einen
-  Bericht: `reason` ist dann `SCHEMA_FILE_INVALID`, und `diagnostics` führt die Meldung von d-migrate ohne `table`
-  und `column`. `irreversible` meldet d-migrate nicht; der Adapter bestimmt es aus den Dateien des Ausgangs- und des
-  Zielstands: je Spalte, deren `max_length` das Skript vergrößert oder entfernt, einen Eintrag mit
-  `reason` `TEXT_LENGTH_WIDENED`, `table`, `column` und den Angaben `maxLengthBefore` und `maxLengthAfter` (fehlt
-  bei entfernter Länge), und je Spalte eines `decimal`, deren `precision` oder `scale` das Skript erweitert, einen
-  Eintrag mit `reason` `DECIMAL_WIDENED`, `table`, `column` und den Angaben `precisionBefore`, `scaleBefore`,
-  `precisionAfter` und `scaleAfter`. Die Rücknahme verengte Länge, `precision` oder `scale` und ist nach d)
-  blockiert (`GEN-08`); d-migrate meldet für das Vorwärtsskript trotzdem `planFullyRollbackable` `true` und erzeugt
-  ein Rücknahme-Skript.
-- d) Grenzen: Ohne Overlay erzeugt d-migrate 1.14.0 die Typänderung einer Spalte nur für `text` ohne Verengung
+- a) Aufrufe: Den Anfangsstand erzeugt `schema generate` mit den Optionen `--source schema.yaml`,
+  `--target postgresql`, `--output schema/V1__<d>.sql`, `--report schema/reports/V1__<d>.report.yaml` und
+  `--deterministic`. Jeden weiteren Stand erzeugt `schema migrate` Datei gegen Datei, mit den Optionen
+  `--source schema.yaml`, `--target file:<Schemadatei des Ausgangsstands>`, `--dialect postgresql`, `--output …`,
+  `--report …` und `--report-format yaml`. Die Option `--deterministic` kennt `schema migrate` nicht, nur
+  `schema generate`. Jeder Aufruf trägt `--config` mit einer Datei mit dem Inhalt `{}`: Weder `D_MIGRATE_CONFIG` noch
+  eine `.d-migrate.yaml` im Arbeitsverzeichnis wirkt. Die Dialektkennung von d-migrate für PostgreSQL ist
+  `postgresql`.
+- b) Ergebnis: Exit `0` ist Erfolg. Exit `3` (Validierungsfehler der Schemadatei), `7` (die Schemadatei ist nicht
+  lesbar oder nicht als Format lesbar) und `8` (blockiert durch Risiko, Dialekt, Abweichung oder ein ausgelassenes
+  Objekt, etwa `skipped_objects` bei `schema generate`, oder eine destruktive Operation ohne `--allow-destructive`)
+  nennen die Meldung von d-migrate als Grund; `1`, `2`, `4`, `5`, `6`, `130` und jeder andere Code sind ein Fehler. In
+  jedem Fall außer Exit `0` endet der Build ohne Skript.
+- c) Grenzen: Ohne Overlay erzeugt d-migrate 1.14.0 die Typänderung einer Spalte nur für `text` ohne Verengung
   (größere oder entfallene `max_length`), für die Erweiterung ganzzahliger Typen und für die Erweiterung eines
-  `decimal` (`scale` nicht kleiner und `precision − scale` nicht kleiner, wie es die Kompatibilitätsregel des
-  Frameworks verlangt; als `ALTER COLUMN … TYPE DECIMAL(p',s')` ohne `USING`); jede Verengung, jede andere Änderung
-  von `precision` oder `scale` eines `decimal` und jede kleinere oder neue `max_length` endet mit Exit 8
-  (`PG_USING_OVERLAY_MISSING`), also mit `BLOCKED` und in Stufe 2 mit `FAIL` und `SCHEMA_GENERATION_BLOCKED`; das gilt
-  auch für eine Rücknahme, die eine Textlänge oder `precision` oder `scale` eines `decimal` verengt. Fehlen
+  `decimal` (`scale` nicht kleiner und `precision − scale` nicht kleiner; als `ALTER COLUMN … TYPE DECIMAL(p',s')` ohne
+  `USING`). Jede Verengung, jede andere Änderung von `precision` oder `scale` eines `decimal` und jede kleinere oder
+  neue `max_length` endet mit Exit 8 (`PG_USING_OVERLAY_MISSING`); der Build erzeugt dann kein Skript. Fehlen
   `precision` oder `scale` eines `decimal`, weist d-migrate die Datei beim Lesen ab (Exit 7); `E010` (Exit 3) meldet
-  `precision` kleiner oder gleich 0 und `scale` kleiner 0. Den Wechsel der Pseudonymisierung eines Attributs, der die
-  Spalte unverändert lässt oder die `max_length` eines `@Size(max)` des vorigen Stands entfernt, erzeugt d-migrate
-  ohne Overlay. Eine Tabelle ohne Primärschlüssel meldet d-migrate nur als Warnung `E008` und weist sie nicht ab; den
-  Primärschlüssel hält die Ableitung. Explizite Namen übernimmt d-migrate unverändert und prüft ihre Länge nicht; den
-  Namen eines Fremdschlüssels vergibt es bei `schema generate` als `fk_<Tabelle>_<Spalte>` (höchstens 57 Byte); bei
-  `schema migrate` legt es neue Tabellen mit unbenanntem `REFERENCES` an, und PostgreSQL vergibt
-  `<Tabelle>_<Spalte>_fkey` (höchstens 59 Byte). Für PostgreSQL setzt d-migrate jeden Bezeichner in Anführungszeichen
-  und rendert ihn unqualifiziert; die Support-Objekte von d-migrate tragen den Präfix `dmg_` (`dmg_sequences`,
-  `dmg_nextval`, `dmg_setval`; `E124`), PostgreSQL legt sie nicht an, und kein Name der Schemadatei trägt ihn. Einen
-  CHECK legt d-migrate ohne `NOT VALID` an und meldet im Bericht `planRequiresExclusiveAccess` (Nr. 7 b)).
-- e) Werteliste (`GEN-04`): Führt das Soll die Spalte als Textspalte mit eigenem CHECK, löst der Plan bei geändertem
-  Wertevorrat den alten unter seinem Namen und legt den neuen unter seinem Namen an (`DROP CONSTRAINT` + `ADD
-  CONSTRAINT`), ebenso für einen CHECK, der hinzukommt oder entfällt; gleicher Wertevorrat in anderer Schreibweise ist
-  keine Änderung. Den Rollback einer solchen Werteliste blockiert d-migrate auch Datei gegen Datei nicht. Die
-  Schemadatei verwendet `type: enum` ohne `values_constraint` nicht: Daraus erzeugt d-migrate einen unbenannten CHECK,
-  dessen Namen PostgreSQL vergibt, und eine Datei kennt den Katalognamen des alten CHECK nicht; eine geänderte
-  Werteliste endet deshalb Datei gegen Datei mit Exit 8 und `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`, also mit `BLOCKED`;
-  nur gegen die Datenbank löst d-migrate den alten CHECK unter seinem Katalognamen. Beim benannten CHECK `ck_<spalte>`
-  steht der Name in der Datei. Mit `values_constraint: ck_<spalte>` an einer Inline-`enum` löst d-migrate den alten
-  CHECK auch Datei gegen Datei unter dem Namen; die Schemadatei nutzt das nicht, weil `schema compare` die Spalte dann
-  als `enum(…) -> text` mit hinzugekommenem CHECK meldet, auch bei passender Datenbank (P10 in
-  [ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md)). Einen ungequoteten Wert eines Textfelds, den
-  YAML 1.1 als Wahrheitswert, Zahl oder leer liest (`OFF`, `010`, `~`), weist d-migrate beim Lesen mit Exit 7 ab; die
-  Schemadatei führt keinen solchen Wert: Keiner ihrer Namen und festen Werte wird so gelesen, `schema_format` und
-  `version` stehen in Anführungszeichen, und die Werte eines `ENUM` stehen als Teil der Zeichenkette des CHECK. Einen
-  benannten Typ (`custom_types` mit `ref_type`) verwendet sie nicht, weil d-migrate jede Änderung seiner Werte mit
-  Exit 8 blockiert.
-- f) Transaktion (`GEN-07`): d-migrate erzeugt für PostgreSQL ohne `--pg-concurrent-indexes` nur Anweisungen, die in
-  einer Transaktion laufen, und der Adapter setzt die Option nie; die Skripte enthalten weder `BEGIN` noch `COMMIT`.
-- g) `compare`: `make schema-verify` ruft das Image per Digest in einem eigenen Container gegen die
-  Datenbank der Installation auf, mit `schema compare --source file:<Datei des aktiven Stands> --target db:<alias>`;
-  die Verbindung nennt `.d-migrate.yaml` mit `credentialRef` (`env:` oder `file:`), nie ein Klartextpasswort.
-  Verglichen werden Tabellen, Spalten mit Typ und Nullbarkeit, Schlüssel, Indizes und CHECKs, also auch die Typen.
-  - (a) Rolle: Die Rolle dieses Schritts hat für diese Bestückung `CONNECT` auf die Datenbank, `USAGE` auf das
-    Schema und `REFERENCES` auf jede Tabelle der Schemadatei, ohne weiteres Recht: kein `SELECT` und kein
-    Schreibrecht auf eine Tabelle, kein `CREATE` auf einem Schema und keine Mitgliedschaft in einer anderen Rolle.
-    Sie liest damit Struktur und Katalog der Tabellen und keine Zeile einer Tabelle; die Rechte, die jede Rolle über
-    `PUBLIC` erbt, bleiben bestehen und geben kein Recht an einer Tabelle der Schemadatei.
-  - (b) CHECKs: Den CHECK liest d-migrate aus `pg_constraint` über `conrelid` mit `contype = 'c'`, den Ausdruck mit
-    `pg_get_expr(conbin, conrelid)`; die Rolle nach (a) sieht damit jeden CHECK der Tabellen der Schemadatei. `schema
-    compare` von d-migrate 1.14.0 wertet zwei CHECKs gleichen Namens als gleich, wenn beide für dieselbe Textspalte
-    denselben Wertevorrat aufzählen: als `IN`-Liste, als `= ANY (ARRAY[…])`, in der einelementigen `=`-Form oder als
-    OR-Kette, in jeder Reihenfolge, und wenn jeder Cast in beiden Ausdrücken auf `text` oder `character varying` ohne
-    Länge geht. Den CHECK `ck_<spalte>` einer `ENUM`-Spalte gibt PostgreSQL als `(<spalte> = ANY
-    (ARRAY['<wert>'::text, …]))` zurück, die Datei des Stands führt `<spalte> IN ('<wert>', …)`; `schema compare`
-    meldet ihn deshalb nicht als Abweichung. `make schema-verify` endet bei passender Struktur mit `PASS` (Exit `0`),
-    auch für einen Stand mit `ENUM`-Spalte; ein anderer Wertevorrat, ein fehlender und ein zusätzlicher CHECK sind
-    eine Abweichung (Exit `1`, `SCHEMA_VERSION_MISMATCH`).
+  `precision` kleiner oder gleich 0 und `scale` kleiner 0. Eine Tabelle ohne Primärschlüssel meldet d-migrate nur als
+  Warnung `E008`; den Primärschlüssel hält die Ableitung. Explizite Namen übernimmt d-migrate unverändert und prüft
+  ihre Länge nicht. Den Namen eines Fremdschlüssels vergibt es bei `schema generate` als `fk_<Tabelle>_<Spalte>`
+  (höchstens 57 Byte); bei `schema migrate` legt es neue Tabellen mit unbenanntem `REFERENCES` an, und PostgreSQL
+  vergibt `<Tabelle>_<Spalte>_fkey` (höchstens 59 Byte). Für PostgreSQL setzt d-migrate jeden Bezeichner in
+  Anführungszeichen und rendert ihn unqualifiziert; die Support-Objekte von d-migrate tragen den Präfix `dmg_`
+  (`dmg_sequences`, `dmg_nextval`, `dmg_setval`; `E124`), PostgreSQL legt sie nicht an, und kein Name der Schemadatei
+  trägt ihn. Einen CHECK legt d-migrate ohne `NOT VALID` an (Abschnitt 7 b)).
+- d) Werteliste: Führt die neue Schemadatei die Spalte als Textspalte mit eigenem CHECK, löst der Plan bei geändertem
+  Wertevorrat den alten unter seinem Namen und legt den neuen unter seinem Namen an (`DROP CONSTRAINT` +
+  `ADD CONSTRAINT`), ebenso für einen CHECK, der hinzukommt oder entfällt; gleicher Wertevorrat in anderer Schreibweise
+  ist keine Änderung. Die Schemadatei verwendet `type: enum` ohne `values_constraint` nicht: Daraus erzeugt d-migrate
+  einen unbenannten CHECK, dessen Namen PostgreSQL vergibt, und eine Datei kennt den Katalognamen des alten CHECK nicht;
+  eine geänderte Werteliste endet deshalb Datei gegen Datei mit Exit 8 und `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`. Beim
+  benannten CHECK `ck_<spalte>` steht der Name in der Datei. Mit `values_constraint: ck_<spalte>` an einer
+  Inline-`enum` löst d-migrate den alten CHECK auch Datei gegen Datei unter dem Namen; die Schemadatei nutzt das nicht
+  (P10 in [ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md)). Einen ungequoteten Wert
+  eines Textfelds, den YAML 1.1 als Wahrheitswert, Zahl oder leer liest (`OFF`, `010`, `~`), weist d-migrate beim Lesen
+  mit Exit 7 ab; die Schemadatei führt keinen solchen Wert: `schema_format` und `version` stehen in Anführungszeichen,
+  und die Werte eines `ENUM` stehen als Teil der Zeichenkette des CHECK. Einen benannten Typ (`custom_types` mit
+  `ref_type`) verwendet sie nicht, weil d-migrate jede Änderung seiner Werte mit Exit 8 blockiert.
+- e) Transaktion: d-migrate erzeugt für PostgreSQL ohne `--pg-concurrent-indexes` nur Anweisungen, die in einer
+  Transaktion laufen; die Referenzanwendung setzt die Option nie, und die Skripte enthalten weder `BEGIN` noch `COMMIT`.
 
-## 3. Werte der Pins
+## 3. Runner
+
+Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess des Migrationsschritts, mit den Artefakten in
+`REF_SCHEMA_RUNNER_ARTIFACTS` (`flyway-core`, `flyway-database-postgresql` und dessen Abhängigkeit
+`flyway-database-cockroachdb`) und dem PostgreSQL-JDBC-Treiber.
+
+- a) Aufruf: `migrate` über die Java-API (`Flyway.configure()`).
+- b) Einstellungen: Die Skripte liest Flyway aus dem Dateisystem des Images (`locations`), `cleanDisabled` bleibt
+  `true`, `outOfOrder` bleibt `false`, `validateOnMigrate` bleibt `true`, und `placeholderReplacement` steht
+  ausdrücklich auf `false`, damit die Skripte unverändert angewendet werden, auch mit Platzhalter-Syntax.
+- c) Die Prüfsummen von Flyway sind CRC32.
+- d) Flyway führt jedes Skript in einer Transaktion aus und rollt ein fehlgeschlagenes zurück, wenn die Datenbank DDL
+  in einer Transaktion unterstützt. d-migrate erzeugt für PostgreSQL nur Anweisungen, die in einer Transaktion laufen
+  (Nr. 2 e)).
+- e) Der Befehl `undo` gehört nicht zur Open Source Edition und wird nicht verwendet.
+
+## 4. Werte der Pins
 
 Die Werte stehen in der Harness-Konfiguration des Repositorys. Weicht ein Digest oder SHA-256 ab, bricht der Lauf bzw.
-der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 6.
+der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 7.
 
 | Name | Wert | Bedeutung |
 |---|---|---|
 | `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.14.0@sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162` | Anm. 1 |
 | `REF_SCHEMA_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
-| `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images der Schema-App der Referenzbestückung, JRE 21 für Flyway und die Schema-App; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
+| `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images des Migrationsschritts, JRE 21 für Flyway und den Migrationsschritt; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
-Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte (Stufe 2) im Build der
-Referenzbestückung; es liegt in keinem ausgelieferten Image. Bei eigener Persistenz und für `make schema-verify` des
-Betreibers wird dasselbe Image per Digest aufgerufen. Version 1.14.0, das Image der
-JVM, nicht die Variante `-native`; der Digest der Manifest-Liste steht in der Harness-Konfiguration.
+Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte im Build der Referenzanwendung; es liegt in keinem
+ausgelieferten Image. Version 1.14.0, das Image der JVM, nicht die Variante `-native`; der Digest der Manifest-Liste
+steht in der Harness-Konfiguration.
 
 Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywaydb`):
 `flyway-core-13.13.0.jar` mit SHA-256 `2b86eac1b6b5aeb7bc1f39aa487c5aea1d24b3b433875c3cea95b1d6bc4f9681`;
@@ -168,12 +118,12 @@ Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywayd
 `org.postgresql:postgresql:42.7.14` mit SHA-256
 `73914527305a40cce504b0d3d90b23caf565136912d607ae8ae7c5895512332c`
 
-Anm. 3: Laufzeitartefakte im Image der Schema-App der Referenzbestückung; ihre SHA-256 stehen in der
-Harness-Konfiguration des Repositorys und werden beim Bezug geprüft. Die übrigen transitiven Abhängigkeiten dieser
-Artefakte stehen mit Version und SHA-256 in der Verifikationsdatei des Builds und in der SBOM. Flyway verlangt Java 17
-oder neuer, ab Flyway 14 Java 21.
+Anm. 3: Laufzeitartefakte im Image des Migrationsschritts; ihre SHA-256 stehen in der Harness-Konfiguration des
+Repositorys und werden beim Bezug geprüft. Die übrigen transitiven Abhängigkeiten dieser Artefakte stehen mit Version
+und SHA-256 in der Verifikationsdatei des Builds und in der SBOM. Flyway verlangt Java 17 oder neuer, ab Flyway 14
+Java 21.
 
-## 4. Vertrauensgrenze der Bestückung
+## 5. Vertrauensgrenze
 
 - (a) d-migrate: Das Release `v1.14.0` trägt keine Signatur und keine Attestierung, das Image keine cosign-Signatur;
   die `.sha256`-Dateien des Releases liegen unsigniert im selben Kanal wie die Artefakte. Die SLSA-Provenienz im
@@ -185,24 +135,23 @@ oder neuer, ab Flyway 14 Java 21.
   aus dem Bezug berechnet, nicht aus einem unabhängigen Kanal.
 - (c) Beides ist ein dokumentiertes Restrisiko (THR-031).
 
-## 5. Lizenz
+## 6. Lizenz
 
 Flyway Open Source Edition steht unter der Apache License 2.0, der PostgreSQL-JDBC-Treiber unter
-BSD-2-Clause; beide stehen in `LICENSE_POLICY`. 
+BSD-2-Clause; beide stehen in `LICENSE_POLICY`.
 d-migrate führt in jeder Form seines Releases (Container-Image, Fat-JAR, Native Binary) den Oracle-JDBC-Treiber
-`ojdbc11` 23.26.3.0.0 unter den Oracle Free Use Terms and Conditions. Das Image der Schema-App enthält d-migrate
-nicht und verbreitet den Treiber damit nicht weiter. d-migrate ist ein Werkzeug, das der Build nur aufruft: Nach dem
-Geltungsbereich von `LICENSE_POLICY` zählt seine eigene Lizenz (MIT), nicht die Lizenz seiner
+`ojdbc11` 23.26.3.0.0 unter den Oracle Free Use Terms and Conditions. Das Image des Migrationsschritts enthält
+d-migrate nicht und verbreitet den Treiber damit nicht weiter. d-migrate ist ein Werkzeug, das der Build nur aufruft:
+Nach dem Geltungsbereich von `LICENSE_POLICY` zählt seine eigene Lizenz (MIT), nicht die Lizenz seiner
 Bestandteile; die Integrität sichert der Digest in `REF_SCHEMA_GENERATOR_IMAGE`.
 
-## 6. Änderung
+## 7. Änderung
 
 Eine Änderung von Version, SHA-256 oder Digest ist eine reviewte Änderung der Harness-Konfiguration und braucht eigene
-E2E-Läufe. Der Austausch eines Werkzeugs der Bestückung gegen ein anderes, das die Verträge des Runners bzw. des
-Generators besteht, ändert nur diesen Abschnitt; `SCHEMA-E2E-025` und `SCHEMA-E2E-032` belegen das mit dem Test-Runner
-und dem Test-Generator.
+E2E-Läufe. Der Austausch eines Werkzeugs gegen ein anderes ändert dieses Dokument und die Pins der Referenzanwendung;
+das Framework ist davon nicht berührt.
 
-## 7. Persistenzdialekt
+## 8. Persistenzdialekt
 
 Der Persistenzadapter bedient PostgreSQL. Die Festlegungen des Frameworks,
 die vom Dialekt abhängen, gelten für die Referenz so:
@@ -210,10 +159,9 @@ die vom Dialekt abhängen, gelten für die Referenz so:
 - a) Bezeichner: PostgreSQL kürzt Bezeichner über 63 Byte.
 - b) CHECK: Der Name eines CHECK muss nur je Tabelle eindeutig sein. Das Anlegen eines CHECK
   ohne `NOT VALID` prüft jede Zeile der Tabelle und hält die Sperre `ACCESS EXCLUSIVE`.
-- c) Rolle und Sperre: PostgreSQL verlangt für `ALTER TABLE` das Eigentum an der Tabelle; der Eigentümer hält alle
-  Rechte an ihr und kann sie sich jederzeit wieder erteilen. Die Rolle der Schema-App ist deshalb Eigentümerin der
-  Tabellen `obj_*` und `rel_*`; das Framework überlässt das dem Dialekt. Die Sperre eines Laufs der Schema-App hält
-  die Referenzbestückung als Advisory Lock.
+- c) Rolle: PostgreSQL verlangt für `ALTER TABLE` das Eigentum an der Tabelle; der Eigentümer hält alle Rechte an ihr
+  und kann sie sich jederzeit wieder erteilen. Die Rolle des Migrationsschritts ist deshalb Eigentümerin der Tabellen
+  `obj_*` und `rel_*`; das Framework überlässt das dem Dialekt.
 - d) TLS: Dem JDBC-Treiber `org.postgresql:postgresql` (`REF_SCHEMA_RUNNER_ARTIFACTS`) übergibt das Framework die
   Socket-Fabrik über `sslfactory` und setzt `sslmode=verify-full`; ohne `sslmode` gilt beim Treiber `prefer`, also
   kein erzwungenes TLS.

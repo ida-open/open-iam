@@ -45,7 +45,7 @@ verlangt einen Framework-Kern, der weder ein Kubernetes-Cluster noch einen Netzw
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) machen den Betrieb
 im modularen Monolithen zu einem produktiv nutzbaren Betriebsmodell statt zu einem Demo- oder Testmodus, und
 [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) nennt Kubernetes
-zusätzlich als Zielplattform des optional verteilten Betriebs. Dieselben Typmodule, veröffentlichten Snapshots und
+zusätzlich als Zielplattform des optional verteilten Betriebs. Dieselben Typmodule, abgeleiteten Snapshots und
 Regelpakete müssen in beiden Betriebsmodellen ohne fachliche Anpassung laufen und nach Abschluss aller Aufträge
 dieselben kanonischen Ergebnisse liefern
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),

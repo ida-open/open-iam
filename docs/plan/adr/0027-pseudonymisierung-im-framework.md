@@ -31,7 +31,7 @@
 [`SPEC-238`](../../../spec/spezifikation.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen),
 [`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung),
 [`SPEC-240`](../../../spec/spezifikation.md#spec-240--löschen-vernichten-und-restore),
-[`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel),
+[`SPEC-241`](../../../spec/spezifikation.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung),
 [`SPEC-242`](../../../spec/spezifikation.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates),
 [`SPEC-243`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-244`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
@@ -152,20 +152,18 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    Vernichtung eines Schlüssels entfernt ein Lauf `PURGE_KEY_FORMS` seine Formen.
 6. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung braucht sie zwei verschiedene Principals, ist je
    Objekt, befristet und einmalig und wird je Phase auditiert; im Auftrag löst die Provisioning-Komponente die Attribute
-   der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels von
-   rückführbar auf stabil ist der dritte Empfänger, getragen von der einen Freigabe des Wechsels, der Lauf des Wechsels
-   des Tresorschlüssels (`REKEY_VAULT`) der vierte, getragen von dem über den Port gemeldeten Wechsel des Schlüssels;
-   beide werden mit Anzahl auditiert, mit einem Ereignis je Lauf des Auftrags, nicht je Rückführung. Ein Lauf reicht
-   vom Start oder von der Wiederaufnahme aus `QUARANTINED` bis `COMPLETED` oder `QUARANTINED`; die Anzahlen aller
+   der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels
+   des Tresorschlüssels (`REKEY_VAULT`) ist der dritte Empfänger, getragen von dem über den Port gemeldeten Wechsel des
+   Schlüssels; er wird mit Anzahl auditiert, mit einem Ereignis je Lauf des Auftrags, nicht je Rückführung. Ein Lauf
+   reicht vom Start oder von der Wiederaufnahme aus `QUARANTINED` bis `COMPLETED` oder `QUARANTINED`; die Anzahlen aller
    Läufe eines abgeschlossenen Auftrags ergeben zusammen die Zahl seiner Objekte
    ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung) Nr. 7).
 7. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
-   Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration in einem neuen Release
-   der Typen ist eine freigabepflichtige Migration mit Lauf, der Wechsel von rückführbar auf stabil ist zugelassen und
-   unumkehrbar (der Tresor hält danach keinen Eintrag des Attributs mehr), der Wechsel des Tresorschlüssels ein Lauf
-   ohne Änderung des Objektzustands
+   Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration eines bestehenden
+   Attributs in einem neuen Release der Typen stellt keinen Bestand um, das Framework führt dafür keinen
+   Migrationsauftrag aus, der Wechsel des Tresorschlüssels ist ein Lauf ohne Änderung des Objektzustands
    ([`SPEC-240`](../../../spec/spezifikation.md#spec-240--löschen-vernichten-und-restore),
-   [`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel)).
+   [`SPEC-241`](../../../spec/spezifikation.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)).
 
 Diese Entscheidung legt die Verfahren der Pseudonymisierung fest. Die Verfahren der Tokenprüfung (Allowlist und
 RSA-Mindestlänge) gehören nicht dazu; ihre Abweichung von der Richtlinie steht in
@@ -200,7 +198,7 @@ entscheidbar?
 - Positiv: Der Kern und die Embedded Runtime brauchen nur die Kryptographie des JDK und den Port zur
   Schlüsselverwaltung; der Tresor liegt in der Datenhaltung der Installation und entsteht und vergeht mit der Mutation.
 - Negativ: Ein stabiles Pseudonym lässt sich ohne den Klartext nicht rotieren
-  ([`SPEC-241`](../../../spec/spezifikation.md#spec-241--änderung-der-definition-migrationsläufe-und-schlüsselwechsel)
+  ([`SPEC-241`](../../../spec/spezifikation.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)
   Nr. 4): Ein neuer Schlüssel gilt für neue Pseudonyme, die alten bleiben unter ihrem Schlüssel abfragbar, und nach der
   Vernichtung des alten Schlüssels sind sie nicht mehr bestätigbar. Rückführbare Pseudonyme sind rotierbar, weil der
   Tresor den Klartext hält.
@@ -231,9 +229,9 @@ entscheidbar?
   weist der Betreiber für seine Plattform nach
   ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
   Nr. 13).
-- Festlegungen, auf denen diese Entscheidung ruht: Pseudonymisierbar sind nur Textattribute, und zulässig sind die
-  Wechsel `NONE` nach `DETERMINISTIC`, `NONE` nach `TOKENIZED` und `TOKENIZED` nach `DETERMINISTIC`, ohne Rückstellung
-  auf Klartext ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b));
+- Festlegungen, auf denen diese Entscheidung ruht: Pseudonymisierbar sind nur Textattribute; die Pseudonymisierung
+  eines bestehenden Attributs und der Wechsel von rückführbar auf stabil stellen keinen Bestand um
+  ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b));
   eine Freigabe der Rückführung gilt eine Stunde und für ein Objekt
   ([`SPEC-247`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); die Zwecke der Rückführung sind ein
   geschlossener Code ohne Freitext
@@ -262,8 +260,8 @@ entscheidbar?
 Erneut prüfen, wenn
 
 - der Datenschutzbeauftragte des Auftraggebers die Wirkung der Vernichtung eines Schlüssels nicht als ausreichend
-  einordnet oder der Auftraggeber weitere Datentypen als Text, die Rückstellung auf Klartext oder eine Rotation stabiler
-  Pseudonyme mit Überführung der bestehenden Formen verlangt
+  einordnet oder der Auftraggeber weitere Datentypen als Text, die Umstellung eines bestehenden Attributs mit Bestand,
+  die Rückstellung auf Klartext oder eine Rotation stabiler Pseudonyme mit Überführung der bestehenden Formen verlangt
   ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ändert sich);
 - eine neue Fassung der TR-02102-1 HMAC-SHA-256, AES-256-GCM oder die Parameter dieser Entscheidung nicht mehr empfiehlt
   oder eine Zeile der Verfahren dieser Entscheidung in

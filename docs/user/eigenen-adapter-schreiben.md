@@ -174,86 +174,29 @@ einen Driven Adapter in die Komposition ein (Abschnitt 3.5).
 ## 5. Sonderfall Persistenz: ein anderes Datenbankprodukt
 
 Ein Adapter für ein anderes Datenbankprodukt erfüllt dieselben Port-Verträge wie der mitgelieferte, darunter die
-Fälle zu `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED` (Abschnitt 3). Zusätzlich brauchen Sie ein Schema und ein
-Verfahren, es zu migrieren. **Wie Ihre Persistenz ihr Schema anlegt und migriert, legt das Framework nicht fest.**
-Zwei Dinge gelten auch dann: Den Stand der Typen veröffentlicht nur die Schema-App, und beim Start veröffentlicht und
-migriert das Framework nichts, sondern prüft.
+Fälle zu `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED` (Abschnitt 3). Zusätzlich brauchen Sie ein Schema Ihres
+Produkts, das zu den registrierten Typen passt. **Wie Sie es anlegen und aktualisieren, legt das Framework nicht
+fest**: Es migriert keine Datenbank, veröffentlicht keinen Stand und prüft beim Start nicht, ob das Schema zu den Typen
+passt. Sie leiten es in Ihrem Adapter selbst ab und bestimmen selbst, wann und wie Sie es anwenden. Der **Dialekt**
+gehört zu Ihrem Adapter, und ein Aufrufer wählt ihn nicht. Die Vertragsfälle der Ports prüfen das Schema nicht.
 
-**Grenze.** Die Schema-App des Frameworks leitet die Schemadatei mit dem Adapter für PostgreSQL ab und veröffentlicht
-Snapshots und Versionszeichen in dessen Schema. Für ein anderes Produkt bietet das Framework dafür keinen Port. Das
-Grundschema und die Typabbildung Ihres Dialekts, die Veröffentlichung der Snapshots, das Versionszeichen und seine
-Prüfung beim Start setzen Sie in Ihrem Adapter und Ihrer Schema-App selbst um. Die Vertragsfälle der Ports prüfen diese
-Teile nicht. Der **Dialekt** gehört zu Ihrem Adapter: Er gibt ihn an, der Skriptgenerator erhält ihn als Eingabe
-`dialect`, und ein Aufrufer wählt ihn nicht.
-
-Als Hilfe bekommen Sie Artefakte, deren Verwendung kein Zwang ist:
+Als Hilfe bekommen Sie Bausteine, deren Verwendung kein Zwang ist:
 
 | Baustein | Was Sie damit tun |
 |---|---|
-| Schemaableitung und Schemadatei | Der Framework-Teil der Schema-App leitet aus den Typen mit seinem Kommando `derive` eine Schemadatei in einem neutralen Format ab, ohne Datenbank. Sie ist die Grundlage für Ihre DDL. |
-| Skriptgenerator | Ein Programm im Build, das aus der Schemadatei die Skripte Ihres Datenbankprodukts erzeugt. Es erfüllt den Vertrag des Skriptgenerators (unten). |
-| Runner hinter dem Port `SchemaMigrationRunner` | Er wendet die Skripte in der Schema-App an, in der Reihenfolge ihrer Nummern, und führt einen eigenen Verlauf. |
-| Versionszeichen | Die Schema-App schreibt es nach dem erfolgreichen Lauf; es ist die Version des abgeleiteten Persistenzschemas. |
-| Prüfung beim Start | Der mitgelieferte Adapter vergleicht das Versionszeichen mit dem abgeleiteten und startet bei Abweichung nicht; für Ihren Adapter sehen Sie sie selbst vor. |
+| Snapshot der Typen | Er ist unveränderlich, seine Versionskennung folgt aus dem Inhalt: Gleiche Typen ergeben dieselbe Version. Er beschreibt, was Ihr Schema abbilden muss. |
+| Vergleich zweier Snapshots | Er klassifiziert den Unterschied zweier Stände als kompatibel oder inkompatibel und listet die Änderungen. Sie entscheiden, ob Sie migrieren oder ablehnen. |
+| Schemaableitung des mitgelieferten Adapters | Sie zeigt an einem Beispiel, welche Tabellen und Eigenschaften zu den Typen gehören. Sie ist eine öffentliche Funktion des Adapters für PostgreSQL und leitet für ein anderes Produkt nichts ab. |
 
-**Schemaableitung und Schemadatei.** Ihr Adapter braucht das Schema, das zu den registrierten Typen passt: je Typ eine
-Tabelle, je Relation eine Tabelle und die Grundtabellen des Adapters für Ausgangsnachrichten, Audit,
-Neuberechnungsaufträge, Löschprotokoll, Tresor und die veröffentlichten Stände. Dieselben Typen ergeben dieselbe
-Schemadatei und damit denselben Digest; er ist die Version des Persistenzschemas. Jede Änderung eines Typs ändert die
-Datei und den Digest, und beides wandert in den Lauf der Schema-App. Das Format der Datei trägt die Version `1.0`
-(`schema_format`); die Spezifikation nennt die Quelle seiner Beschreibung.
+**Was Ihr Schema abbildet.** Ihr Adapter braucht je Typ eine Tabelle, je Relation eine Tabelle und die Grundtabellen des
+Adapters für Ausgangsnachrichten, Audit, Neuberechnungsaufträge, Löschprotokoll und Tresor; dazu Eindeutigkeit und
+Indizes aus den Ergänzungen am Feld und die Pseudonymisierung der Attribute. Dieselben Typen ergeben dasselbe Schema.
 
-**Skriptgenerator.** Er ist ein Programm in einem Container, dessen Image Sie per Digest festlegen, und er hat drei
-Operationen: `initial` erzeugt das vollständige Schema des Anfangsstands, `diff` erzeugt das Skript von einem Stand
-zum nächsten (mit Rücknahme-Skript, wenn er es erzeugt), und das optionale `compare` vergleicht die Schemadatei mit
-einer Datenbank; es liest über die übergebene Verbindung nur Katalog und Metadaten und ändert nichts. `initial` und
-`diff` laufen im Build ohne Datenbank und ohne Netz, und ihre Ausgabe ist bei gleichen Eingaben byte-gleich.
-Weitere Regeln, die Ihr Generator besteht:
-
-- Erzeugt er eine verlangte Änderung nicht vollständig, meldet er `BLOCKED` mit Grund und schreibt weder Skript noch
-  Rücknahme-Skript; der Build endet dann mit `SCHEMA_GENERATION_BLOCKED`. Er lässt kein Objekt still aus.
-- Destruktive Operationen erzeugt er nur, wenn der Build sie zulässt.
-- Ein CHECK der Form `<spalte> IN (…)` an einer Textspalte ist die Werteliste der Spalte: Eine geänderte Liste ersetzt
-  den CHECK unter seinem Namen, dieselben Werte in anderer Reihenfolge ergeben keine Anweisung.
-- Er übernimmt jeden Namen der Schemadatei unverändert und setzt Bezeichner so, dass ein reserviertes Wort Ihres
-  Dialekts das Skript nicht bricht.
-- Ein Skript enthält weder `BEGIN` noch `COMMIT`; der Bericht nennt, ob jede Anweisung in einer Transaktion läuft.
-
-Sein Bericht nennt Name und Version des Generators, die Zahl der Anweisungen, die Zahl der destruktiven Operationen,
-ob das Skript vollständig in einer Transaktion läuft, und die Spalten, deren Gegenrichtung er nicht erzeugt.
-
-**Form der Skripte.** Der Build legt die Skripte im Verzeichnis `schema/` des Repositories Ihrer Anwendung ab:
-`V<n>__<beschreibung>.sql` für das Skript mit der Nummer `n`, `rollback/R<n>__<beschreibung>.sql` für das
-Rücknahme-Skript, `states/S<n>__<beschreibung>.yaml` für die Schemadatei des Zielstands und `reports/` für die Berichte
-des Generators. Das Manifest nennt je Skript Nummer, Datei, SHA-256, Phase, Digest des Persistenzschemas, Zahl der
-Anweisungen und der destruktiven Operationen und den Digest des Berichts, dazu den Dialekt und die Angaben zum
-Generator. Ihr Runner erhält Nummer, Name und Inhalt jedes Skripts als Satz der Skripte.
-
-**Runner.** Er erfüllt den Port `SchemaMigrationRunner` mit vier Operationen: `info` (Name und Version), `history`
-(Verlauf der angewendeten Skripte mit Prüfsumme), `validate` (Abweichungen zwischen Verlauf und Skriptsatz melden,
-ohne etwas zu ändern) und `migrate` (Skripte anwenden). Er wendet die Skripte unverändert und aufsteigend an, scheitert
-ein Skript, wendet er keines weiter an, und er schreibt weder Versionszeichen noch veröffentlichte Stände: Das tut
-danach die Schema-App. Eine Ausnahme: Beim ersten Skript führt er die Anweisungen aus, die die Schema-App ihm als
-`firstScriptWrite` übergibt, in derselben Transaktion nach den Anweisungen des Skripts. Er läuft im Prozess der
-Schema-App und nutzt nur die übergebene Verbindung.
-
-**Versionszeichen und Prüfung beim Start.** Nach dem erfolgreichen Lauf des Runners schreibt die Schema-App das
-Versionszeichen in derselben Transaktion, die den Stand der Typen veröffentlicht. Es hält genau eine Zeile mit dem
-Digest des Persistenzschemas, der Phase, dem Ausgangsstand des Laufs, dem Zeitpunkt, Name und Version des Runners, dem
-Digest des Manifests und der Liste der angewendeten Skripte mit SHA-256 und Prüfsumme des Runners. Beim Start leitet das
-Framework den Stand ab und vergleicht ihn mit dem veröffentlichten Stand; der mitgelieferte Adapter liest zusätzlich
-das Versionszeichen und weist den Start bei Abweichung mit `SCHEMA_VERSION_MISMATCH` ab, ohne die Datenbank zu ändern.
-Für Ihren Adapter sehen Sie dieselbe Prüfung selbst vor, damit er sich wie der mitgelieferte verhält. Eine Abweichung
-der Struktur bei unverändertem Versionszeichen erkennt das Framework nicht; diese Prüfung liegt beim Betreiber.
-
-**Nachweis.** Das Testkit macht die Vertragsfälle für Runner und Generator auf demselben Weg zugänglich wie die der
-Ports und enthält je einen Test-Runner und einen Test-Generator. Beide sind Prüfbausteine für Ihre Schema-App, keine
-Prüflinge: Mit ihnen prüfen Sie Ihre Abläufe, ohne Ihren eigenen Runner oder Generator zu brauchen. Lassen Sie die
-Fälle gegen Ihren Runner und Ihren Generator laufen wie die Fälle der Ports (Abschnitt 3.4). Ein Werkzeug, das einen
-Fall nicht besteht, gehört nicht in die Schema-App.
-
-Wie die Schema-App aus Framework-Teil, Typmodulen, Runner und Skripten entsteht und wie ein Release läuft, steht in
-[Typen ohne Neustart veröffentlichen](typen-ohne-neustart-veroeffentlichen.md).
+**Die Schemadatei des mitgelieferten Adapters.** Der mitgelieferte Adapter leitet aus den Typen eine Schemadatei in
+einem neutralen Format ab (`schema_format` `1.0`), ohne Datenbank; die Spezifikation nennt die Quelle ihrer
+Beschreibung. Dieselben Typen ergeben dieselbe Datei. Aus ihr erzeugen Sie die Skripte eines Datenbankprodukts, wenn
+Sie ein Werkzeug haben, das das Format liest. Das Framework liefert dafür weder einen Skriptgenerator noch einen
+Runner.
 
 ## 6. Typische Fehler und Fehlerbilder
 
@@ -262,15 +205,10 @@ Wie die Schema-App aus Framework-Teil, Typmodulen, Runner und Skripten entsteht 
 | Der Start endet mit `TRANSACTION_ADAPTER_NOT_CONFIGURED`; die Datenhaltung bleibt unverändert | Es ist keine Implementierung des Ports `UnitOfWork` angebunden | Adapter für `UnitOfWork` in der Komposition anbinden (Abschnitt 3.5) |
 | Der Start endet mit `PORT_NOT_CONFIGURED` | Ein erforderlicher Port hat keinen Adapter, oder ein Modul stammt aus einer anderen Version als die übrigen | Adapter für den genannten Port anbinden; alle Artefakte aus demselben Release über das BOM beziehen |
 | Ein Vertragsfall des Testkits schlägt fehl | Der Adapter verletzt den Vertrag: Fehler-, Transaktions- oder Idempotenzsemantik, Rollback eines Teils oder ein falscher Fehlercode | Bericht lesen, Port und Fall im Adapter korrigieren, den Lauf wiederholen |
-| Der Start endet mit `SCHEMA_VERSION_MISMATCH` | Das Versionszeichen fehlt oder passt nicht zu den abgeleiteten Typen, weil die Schema-App für dieses Release nicht lief | Schema-App mit den Typen dieses Release ausführen, dann starten |
-| Der Build endet mit `SCHEMA_GENERATION_BLOCKED` | Ihr Skriptgenerator erzeugt für eine Änderung kein Skript | Befund des Generators lesen und die Änderung so schneiden, dass er sie abbildet |
-| Die Schema-App endet mit `SCHEMA_MIGRATION_BLOCKED` | Ein Skript scheiterte, oder Verlauf und Skriptsatz weichen ab | Befund im Bericht lesen, beheben und den Lauf desselben Release wiederholen |
 | Der Start endet mit `TYPE_REGISTRATION_INVALID` | Eine Typdeklaration ist ungültig | Typmodul korrigieren, neu bauen |
 
 ## 7. Weiterlesen
 
 - [Eine Anwendung aus dem Framework zusammensetzen](komposition.md): die Ports anbinden und den Start prüfen.
-- [Typen ohne Neustart veröffentlichen](typen-ohne-neustart-veroeffentlichen.md): die Schema-App mit Runner und
-  Skriptgenerator.
 - [TLS-Verbindungen betreiben](betrieb-transportabsicherung.md): das TLS-Profil, nach dem Sie die Verbindungen Ihres
   Adapters zu Datenhaltung, Broker und Zielsystemen ausrichten.
