@@ -34,7 +34,7 @@
 bestätigten Mutation Objektzustand, Outbox-Ereignis und Audit-Nachweis nicht auseinanderfallen und Queue-Aufträge nach
 einem Neustart erneut zustellbar sind. [ADR-0006](./0006-transaktionale-outbox.md) legt die Konsistenzgrenze an die
 lokale Datenbanktransaktion und macht sie vom Produkt unabhängig,
-[ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) bezieht im Embedded-Betrieb die
+[ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) bezieht ohne Messaging-Adapter die
 Transaktionsgrenze über den Port des Transaktionsadapters und führt die Aufträge ohne Broker. Der Kern kennt für die
 Persistenz nur Ports und Verträge (Persistenz über `UnitOfWork`,
 [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), mit den Port-Contract-Fixtures,
@@ -106,17 +106,17 @@ kein Lauf und keine Fundstelle stützt sie.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nur die Ports, kein Persistenzadapter im Framework | Keine Produktbindung und keine Treiberabhängigkeit im Projekt; jede Anwendung wählt ihr Produkt | [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) verlangt einen mitgelieferten Persistenzadapter mit abgeleitetem Schema; Konformitätstest und Dual-Runtime-E2E hätten keinen gemeinsam geprüften Gegenstand, und jede Anwendung baute Transaktionsgrenze, Outbox und Schemaprüfung neu ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) |
+| A — Nur die Ports, kein Persistenzadapter im Framework | Keine Produktbindung und keine Treiberabhängigkeit im Projekt; jede Anwendung wählt ihr Produkt | [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) verlangt einen mitgelieferten Persistenzadapter mit abgeleitetem Schema; Konformitätstest und kompositionsübergreifende E2E hätten keinen gemeinsam geprüften Gegenstand, und jede Anwendung baute Transaktionsgrenze, Outbox und Schemaableitung neu ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) |
 | B — MariaDB oder MySQL statt PostgreSQL | Weit verbreitet, JDBC-Treiber und Betriebswissen vorhanden; `SKIP LOCKED` für nebenläufige Auftragsvergabe steht in den aktuellen Versionen beider Produkte zur Verfügung | DDL wird implizit committet; mehrteilige Schemamigrationen einer Anwendung sind nicht als Ganzes zurückrollbar; der Unterschied zu PostgreSQL liegt in der Transaktionalität der Migration, nicht in der Auftragsvergabe |
 | C — Ein generischer JDBC-Adapter, das Produkt als Parameter (Dialekt als Konfigurationswert) | Ein Modul bedient mehrere Produkte; die Anwendung wählt per Konfiguration | Jedes Produkt hat eigene DDL, Kataloge, Sperren und Fehlerbilder; der Adapter trüge Zweige je Produkt, und ein Produkt ohne eigene Fixtures gälte als unterstützt, ohne dass das Framework es prüft; alle Treiber stünden in einem Modul ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | **D — PostgreSQL im optionalen Adapter `blf-persistence-postgresql`, weitere Produkte als weitere Adapter** | PostgreSQL: transaktionale DDL, `SKIP LOCKED` für Aufträge, Constraints, freie Lizenz; ein Adapter, ein Produkt, ein Treiber, geprüft mit den Fixtures; ein weiteres Produkt ist ein Adapter, den der Anwender mit dem Testkit selbst schreibt und nachweist | Das Framework trägt eine Treiberabhängigkeit in einem optionalen Modul; produktspezifische SQL-Mittel mindern die Portabilität, die der Adapter über Contract-Fixtures sichern muss; wer ein anderes Produkt braucht, schreibt den Adapter selbst |
 
 ## Konsequenzen
 
-- Positiv: Konformitätstest, Port-Contract-Fixtures und Dual-Runtime-E2E laufen gegen einen gemeinsamen Adapter und ein
-  reproduzierbares Produkt; die Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt vom Produkt
-  unabhängig.
-- Positiv: Der Embedded-Betrieb wird nicht berührt; die Kern-Abnahmetests brauchen keinen Broker
+- Positiv: Konformitätstest, Port-Contract-Fixtures und kompositionsübergreifende E2E laufen gegen einen gemeinsamen
+  Adapter und ein reproduzierbares Produkt; die Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt
+  vom Produkt unabhängig.
+- Positiv: Der Betrieb ohne Messaging-Adapter wird nicht berührt; die Kern-Abnahmetests brauchen keinen Broker
   ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
 - Positiv: Ein Anwender mit einem anderen Datenbankprodukt ist nicht blockiert: Er schreibt den Adapter nach
   [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und weist ihn mit den

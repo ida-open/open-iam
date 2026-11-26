@@ -26,19 +26,19 @@
 
 ## Kontext
 
-Eine Distributed Runtime stellt die Ereignisse der Outbox zwischen Services zu; der Kern kennt dafür nur den Port für
-Messaging ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
+Eine Komposition mit mehreren Services stellt die Ereignisse der Outbox zwischen Services zu; der Kern kennt dafür nur
+den Port für Messaging ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)).
 [ADR-0006](./0006-transaktionale-outbox.md) legt die Konsistenzgrenze an die lokale Datenbanktransaktion und macht sie
 vom Transport unabhängig, [ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) führt die Aufträge
 ohne Messaging-Adapter mit lokalen Workern aus;
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) schließen
-aus, dass der Embedded-Betrieb an einen Broker gebunden wird. Die Komposition bildet die Anwendung, nicht das Framework;
-das Framework liefert Adapter-Module, die ein Produkt an einen Port binden
+aus, dass der Betrieb in einem JVM-Prozess an einen Broker gebunden wird. Die Komposition bildet die Anwendung, nicht
+das Framework; das Framework liefert Adapter-Module, die ein Produkt an einen Port binden
 ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 
-Entscheidungsdruck: Ohne einen Broker-Adapter im Framework baut jede Anwendung mit Distributed Runtime ihren Relay
+Entscheidungsdruck: Ohne einen Broker-Adapter im Framework baut jede Anwendung mit mehreren Services ihren Relay
 selbst, und die Parität nach
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)
 hätte keinen gemeinsamen Gegenstand für die Port-Contract-Fixtures
@@ -74,10 +74,10 @@ Nr. 3); der Port bleibt produktfrei, und eine Komposition ohne Messaging-Adapter
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nur der Port, kein Broker-Adapter im Framework | Keine Produktbindung und keine Client-Abhängigkeit im Projekt; jede Anwendung wählt ihren Broker | Jede Anwendung mit Distributed Runtime baut Relay, Schlüsselwahl und Service-Authentisierung neu; für die Parität ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) gäbe es keinen gemeinsam geprüften Adapter, nur den Port-Vertrag |
-| B — Broker-freier Relay auch in der Distributed Runtime: Services lesen die Outbox des Object-Service als Datenbank-Queue | Kein zusätzlicher Broker, dieselbe Mechanik wie Embedded | Koppelt Services über die Datenbank des Object-Service und verletzt den alleinigen Writer ([`SPEC-034`](../../../spec/spezifikation.md#spec-034--externe-commands-über-driving-adapter)); Skalierung und Replay des Lesens ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) hingen an einer Tabelle |
+| A — Nur der Port, kein Broker-Adapter im Framework | Keine Produktbindung und keine Client-Abhängigkeit im Projekt; jede Anwendung wählt ihren Broker | Jede Anwendung mit mehreren Services baut Relay, Schlüsselwahl und Service-Authentisierung neu; für die Parität ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) gäbe es keinen gemeinsam geprüften Adapter, nur den Port-Vertrag |
+| B — Broker-freier Relay auch zwischen mehreren Services: Services lesen die Outbox des Object-Service als Datenbank-Queue | Kein zusätzlicher Broker, dieselbe Mechanik wie ohne Messaging-Adapter | Koppelt Services über die Datenbank des Object-Service und verletzt den alleinigen Writer ([`SPEC-034`](../../../spec/spezifikation.md#spec-034--externe-commands-über-driving-adapter)); Skalierung und Replay des Lesens ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) hingen an einer Tabelle |
 | C — RabbitMQ (Streams) oder NATS JetStream statt Kafka | Persistente, wiederabspielbare Logs sind vorhanden (RabbitMQ Streams und Super Streams, JetStream); einfacheres Betriebsmodell für reine Arbeitswarteschlangen und geringerer Ressourcenbedarf | Kein Funktionsmangel, sondern eine Präferenz: Partitionierte Topics mit Consumer-Groups sind das etablierte Modell für horizontal skalierende Worker und den Vergleichstest mit einem und zwei Workern ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)), und Clients und Testwerkzeuge sind für Kafka breiter vorhanden; ein Wechsel bleibt ein Adapterwechsel hinter dem Messaging-Port |
-| **D — Kafka im optionalen Adapter `blf-messaging-kafka`** | Dauerhaftes, partitioniertes Log mit Consumer-Groups für horizontale Worker und Replay, mTLS und ACLs; ein gemeinsam geprüfter Adapter für jede Distributed Runtime | Betriebsaufwand eines Kafka-Clusters in jeder Anwendung, die den Adapter einsetzt; Zustellung mindestens einmal verlangt idempotente Empfänger; das Framework trägt eine Client-Abhängigkeit in einem optionalen Modul |
+| **D — Kafka im optionalen Adapter `blf-messaging-kafka`** | Dauerhaftes, partitioniertes Log mit Consumer-Groups für horizontale Worker und Replay, mTLS und ACLs; ein gemeinsam geprüfter Adapter für jede Komposition mit mehreren Services | Betriebsaufwand eines Kafka-Clusters in jeder Anwendung, die den Adapter einsetzt; Zustellung mindestens einmal verlangt idempotente Empfänger; das Framework trägt eine Client-Abhängigkeit in einem optionalen Modul |
 
 Nicht belegt sind die Aussagen der Alternative C über RabbitMQ und NATS (Streams, Betriebsmodell); kein Lauf und keine
 Fundstelle stützt sie.
@@ -88,7 +88,7 @@ Fundstelle stützt sie.
   Gegenstand; die Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt vom Produkt unabhängig.
 - Positiv: Eine Komposition ohne Messaging-Adapter wird nicht berührt; die Kern-Abnahmetests brauchen weder Kafka noch
   einen Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
-- Negativ: Eine Anwendung mit Distributed Runtime betreibt einen Kafka-Cluster, wenn sie den Adapter einsetzt; ein
+- Negativ: Eine Anwendung mit mehreren Services betreibt einen Kafka-Cluster, wenn sie den Adapter einsetzt; ein
   anderer Broker ist ein eigener Adapter mit eigenen Fixtures.
 - Folgepflicht: Die Lizenzen der Clients werden im Lizenz-Gate geprüft
   ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
@@ -99,7 +99,7 @@ Fundstelle stützt sie.
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kern, IAM-Domänenmodule und Application-Schicht importieren keine Kafka-Clients; sie stehen nur in `blf-messaging-kafka` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 | Port-Contract-Tests | Der Adapter besteht die Fixtures des Messaging-Ports gegen Kafka ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
-| Embedded-Smoke | Der Monolith startet und erholt sich nach Crash ohne Kafka ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
+| Smoke der Basiskomposition | Der Monolith startet und erholt sich nach Crash ohne Kafka ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 | E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen über Kafka keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger

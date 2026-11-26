@@ -32,29 +32,30 @@
 
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt eine
 monolithische Referenzanwendung, in der die Kern-Abnahmetests laufen, und
-[`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen)
-dieselben IAM-Anwendungsfälle über weitere Kompositionen. Die Komposition bildet die Anwendung; die Server-Komposition
-der Referenzanwendung (`open-iam-server`) braucht einen REST-Driving-Adapter mit den Verträgen
+[`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) dieselben
+IAM-Anwendungsfälle über weitere Kompositionen. Die Komposition bildet die Anwendung; die weitere Komposition der
+Referenzanwendung mit REST-Schnittstelle (`open-iam-server`) braucht einen REST-Driving-Adapter mit den Verträgen
 [`SPEC-017`](../../../spec/spezifikation.md#6-externe-verträge) bis
 [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge) und der Transportabbildung der Fehlercodes
-([`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)); die Dual-Runtime-E2E
+([`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)); die
+kompositionsübergreifende E2E
 ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) starten sie als echten
 Dienst. Zugleich hält
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
 Frameworks aus Domain und Application heraus,
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und
 [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) aus Kern und
-Library-Modulen; der Embedded-Betrieb setzt kein Web-Framework voraus
+Library-Modulen; der Betrieb in einem JVM-Prozess setzt kein Web-Framework voraus
 ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)).
 
 Entscheidungsdruck: Die Referenzanwendung braucht genau ein Web-Framework, damit die E2E-Läufe gegen eine
 reproduzierbare Komposition laufen und der Fehlercode-Abbildung ein einziger Adapter entspricht. Die Wahl darf weder den
-Kern noch die Embedded Runtime einer Anwendung binden, und das Framework schreibt kein Web-Framework vor.
+Kern noch eine Komposition einer Anwendung binden, und das Framework schreibt kein Web-Framework vor.
 
 ## Entscheidung
 
-Wir wählen **Ktor als Web-Framework der Referenzanwendung und ihrer Server-Komposition, beschränkt auf
-Driving-Adapter und Bootstrap**
+Wir wählen **Ktor als Web-Framework der Referenzanwendung und ihrer weiteren Komposition mit REST-Schnittstelle,
+beschränkt auf Driving-Adapter und Bootstrap**
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 1,
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
 Nr. 1).
@@ -63,7 +64,7 @@ Nr. 1).
    Frameworks hängt davon ab. Kern, IAM-Domänenmodule und Application-Schicht importieren kein `io.ktor`
    ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln),
    [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); die
-   Embedded-Module lösen es nicht auf.
+   Module für den Betrieb in einem JVM-Prozess lösen es nicht auf.
 2. **Vertrag.** Der REST-Vertrag ([`SPEC-017`](../../../spec/spezifikation.md#6-externe-verträge) bis
    [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge),
    [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)) wird im Adapter der
@@ -79,7 +80,7 @@ Nr. 1).
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nichts festlegen: Referenzanwendung ohne REST-Adapter, er entsteht außerhalb des Projekts | Keine Web-Framework-Abhängigkeit und keine zusätzliche Angriffsfläche im Projekt | [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) und die Dual-Runtime-E2E ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) setzen einen echten REST-Dienst voraus; ohne Referenzadapter bliebe die Fehlercode-Abbildung ungeprüft, und sie entstünde in jeder Anwendung anders |
+| A — Nichts festlegen: Referenzanwendung ohne REST-Adapter, er entsteht außerhalb des Projekts | Keine Web-Framework-Abhängigkeit und keine zusätzliche Angriffsfläche im Projekt | [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) und die kompositionsübergreifende E2E ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) setzen einen echten REST-Dienst voraus; ohne Referenzadapter bliebe die Fehlercode-Abbildung ungeprüft, und sie entstünde in jeder Anwendung anders |
 | B — Spring Boot, ebenso auf Driving-Adapter und Bootstrap beschränkt | Größte Verbreitung, vorhandene Betriebs- und Sicherheitserweiterungen, den meisten Entwicklern vertraut; die Beschränkung auf Adapter und Bootstrap ließe sich wie bei D durchsetzen | Die transitive Abhängigkeitsmenge ist größer und belastet SBOM und Scan ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); Auto-Konfiguration und Klassenpfad-Scanning machen die Verdrahtung der Referenzkomposition weniger explizit, obwohl sie Entwicklern von Anwendungen als Vorlage dient; die Unterschiede sind graduell, die Wahl von D ist insofern eine Präferenz |
 | C — Micronaut oder Quarkus | Compile-Time-Verdrahtung, kurze Startzeit, kleine Laufzeit | Java-first-Frameworks mit Kotlin-Unterstützung und eigener Build-Erweiterung (Codegenerierung bzw. Augmentation) als zusätzlicher Build-Stufe; deren Einfluss auf Architekturprüfung und ABI-Diff ([`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag)) wäre zu belegen, bevor sie die Gates tragen; die Wahl von D ist auch hier eine Präferenz für das Kotlin-native, ohne Codegenerierung auskommende Framework |
 | **D — Ktor, beschränkt auf Adapter und Bootstrap** | In Kotlin geschrieben, konfiguriert ohne Klassenpfad-Scanning, modular mit kleiner Abhängigkeitsmenge; die In-Process-Testengine hält E2E-Läufe schnell | Kleineres Betriebs-Ökosystem als Spring; Verdrahtung (Konfiguration, Health, Metriken) ist selbst zu leisten; für Spring ist ein REST-Adapter über dieselben Driving Ports eigens zu bauen |
@@ -105,7 +106,7 @@ Nr. 1).
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kein Modul des Frameworks, also weder kernnahe Module noch IAM-Domänenmodule noch die Application-Schicht, importiert `io.ktor`; es steht nur in der Referenzanwendung ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 1) | `make architecture-check` |
-| Consumer-Smoke | Der aufgelöste Abhängigkeitsbaum der veröffentlichten Framework-Artefakte einer Embedded-Komposition enthält kein Ktor ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | `make consumer-smoke` |
+| Consumer-Smoke | Der aufgelöste Abhängigkeitsbaum der veröffentlichten Framework-Artefakte einer Komposition in einem JVM-Prozess enthält kein Ktor ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | `make consumer-smoke` |
 | E2E | `E2E-006` über den REST-Adapter: `ACCESS_DENIED` wird als 403 geliefert, nie als 409 ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog), [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes)) | `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger

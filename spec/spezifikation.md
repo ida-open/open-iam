@@ -162,7 +162,7 @@ I/O, Reflection und Kundencode.
 
 ### LH-FA-16.a — Maven-Modul- und Publikationsmodell
 
-Die Maven-Publikation trennt **fachliche Module**, **Runtimes**, **optionale Adapter** und **Testhilfen**. Ein
+Die Maven-Publikation trennt **fachliche Module**, **optionale Adapter** und **Testhilfen**. Ein
 Gradle-Modul ist nicht automatisch ein veröffentlichtes Maven-Artefakt. `blf-bom` ist ein reines Maven-POM
 (`packaging=pom`) mit `dependencyManagement`-Einträgen für alle und nur die im Release tatsächlich veröffentlichten
 BLF-Module. Ein Release-Train vergibt dieselbe Framework-Version an alle in diesem Train publizierten BLF-Artefakte. Das

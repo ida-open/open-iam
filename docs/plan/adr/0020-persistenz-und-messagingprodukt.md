@@ -28,7 +28,7 @@
 Die Referenzanwendung ist Nachweisträger: Sie trägt die Abnahmetests und Messungen
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) und gehört nicht zum
-Framework. Ihre Embedded Runtime braucht eine Datenbank für Objektzustand und Outbox, eine Distributed Runtime als
+Framework. Ihre Basiskomposition braucht eine Datenbank für Objektzustand und Outbox, eine
 weitere Komposition zusätzlich einen Broker für die Zustellung zwischen Services
 ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)), und die E2E-Läufe
@@ -36,7 +36,7 @@ weitere Komposition zusätzlich einen Broker für die Zustellung zwischen Servic
 reproduzierbare Testumgebung mit echten Produkten.
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) schließen
-aus, dass der Embedded-Betrieb an einen Broker gebunden wird.
+aus, dass der Betrieb in einem JVM-Prozess an einen Broker gebunden wird.
 
 Welches Produkt ein Adapter des Frameworks bindet, entscheiden die ADRs der Adapter: PostgreSQL für den
 Persistenzadapter `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)),
@@ -46,7 +46,7 @@ Kafka für den Broker-Adapter `blf-messaging-kafka`
 Testinstanzen laufen: in welcher Form, mit welchen Pins und in welcher Hauptversion.
 
 Entscheidungsdruck: Ohne festgelegte Testinstanzen bleiben Port-Contract-Fixtures, Konformitätstest und
-Dual-Runtime-E2E
+kompositionsübergreifende E2E
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen))
 ohne reproduzierbaren Gegenstand, und ein Lauf gegen ein anderes Image als das gepinnte belegte nichts über das Release.
 
@@ -56,7 +56,7 @@ Wir wählen **je ein per Digest gepinntes Container-Image von PostgreSQL und Kaf
 Referenzanwendung und ihrer Kompositionen, mit je Produkt genau einer Hauptversion**
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 2 und 3,
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
-Nr. 2 und 3); die Produkte der Adapter bestimmen die ADRs der Adapter, die Embedded Runtime einer Anwendung bleibt
+Nr. 2 und 3); die Produkte der Adapter bestimmen die ADRs der Adapter, eine Komposition einer Anwendung bleibt
 produktfrei.
 
 1. **Persistenz.** Die Testdatenbank der Referenzanwendung ist PostgreSQL hinter dem Persistenzadapter
@@ -65,8 +65,8 @@ produktfrei.
 2. **Messaging.** Der Broker einer weiteren Komposition der Referenzanwendung ist Kafka hinter dem Adapter
    `blf-messaging-kafka` ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)); Zustellung, Schlüssel und
    Service-Authentisierung legt die ADR des Adapters fest, nicht diese.
-3. **Embedded.** Die Embedded Runtime der Referenzanwendung läuft mit persistenter lokaler Queue und lokalem Worker,
-   ohne Broker ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
+3. **Basiskomposition.** Die Basiskomposition der Referenzanwendung läuft mit persistenter lokaler Queue und lokalem
+   Worker, ohne Broker ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
    [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 4. **Testinstanzen.** Beide Produkte laufen in den Tests als Container, per Digest gepinnt; weicht der aufgelöste
    Digest vom gepinnten ab, bricht der Lauf ab
@@ -79,17 +79,17 @@ produktfrei.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Keine festgelegten Testinstanzen: Datenbank und Broker der Referenzanwendung je Lauf frei | Keine Produktbindung der Läufe; die Referenzanwendung folgt der Plattform des Laufs | Konformitätstest und Dual-Runtime-E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); jede weitere Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) wäre nicht erbringbar |
+| A — Keine festgelegten Testinstanzen: Datenbank und Broker der Referenzanwendung je Lauf frei | Keine Produktbindung der Läufe; die Referenzanwendung folgt der Plattform des Laufs | Konformitätstest und kompositionsübergreifende E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); jede weitere Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) wäre nicht erbringbar |
 | B — Die Produkte der Adapter als Testinstanzen mit Tag statt Digest | Geringerer Pflegeaufwand; neue Patch-Stände ohne Änderung der Harness-Konfiguration | Ein Tag zeigt zu verschiedenen Zeitpunkten auf verschiedene Images; ein Lauf wäre nicht reproduzierbar, und ein Tag allein ist nach [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 unzulässig |
 | **C — PostgreSQL und Kafka als Container per Digest, je Produkt eine Hauptversion** | Reproduzierbare Läufe durch Digest-Pins; die Testinstanzen sind die Produkte der Adapter ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), die Referenzanwendung prüft also, was das Framework liefert | Betriebsaufwand beider Produkte in den Läufen; jeder Wechsel von Hauptversion oder Digest ist eine reviewte Änderung mit eigenen E2E-Läufen |
 
 ## Konsequenzen
 
-- Positiv: Konformitätstest, Port-Contract-Fixtures und Dual-Runtime-E2E laufen gegen reproduzierbare Produkte; die
-  Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt vom Produkt unabhängig.
-- Positiv: Der Embedded-Betrieb wird nicht berührt; die Kern-Abnahmetests brauchen keinen Broker
+- Positiv: Konformitätstest, Port-Contract-Fixtures und die kompositionsübergreifende E2E laufen gegen reproduzierbare
+  Produkte; die Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt vom Produkt unabhängig.
+- Positiv: Der Betrieb in einem JVM-Prozess wird nicht berührt; die Kern-Abnahmetests brauchen keinen Broker
   ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
-- Negativ: Eine Distributed Runtime der Referenzanwendung verlangt zwei betriebene Produkte; ein Release ohne weitere
+- Negativ: Eine weitere Komposition der Referenzanwendung verlangt zwei betriebene Produkte; ein Release ohne weitere
   Komposition entlastet davon
   ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
 - Negativ: Ein anderes Produkt als Testinstanz prüfte einen anderen Adapter; wer es nachweisen will, schreibt den
@@ -107,7 +107,7 @@ produktfrei.
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Läufe der Referenzanwendung | Weicht der aufgelöste Digest einer Testinstanz vom gepinnten ab, bricht der Lauf mit Exit 2 ab ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3) | `make e2e-embedded`, `make e2e-distributed` |
-| Embedded-Smoke | Der Monolith der Referenzanwendung startet und erholt sich nach Crash ohne Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
+| Smoke der Basiskomposition | Der Monolith der Referenzanwendung startet und erholt sich nach Crash ohne Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 | E2E | `E2E-005`: Crash nach Commit und Wiederanlauf erzeugen mit PostgreSQL als Testdatenbank keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded` |
 
 ## Re-Evaluierungs-Trigger
