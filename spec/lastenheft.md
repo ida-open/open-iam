@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.47.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.48.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -14,17 +14,20 @@ ausschließlich deklarativ anpassbarer Fachlogik und einem im Code typisiert dek
 Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen und Provisionierung.
 
 - a) Abnahmegegenstand der IAM-Funktionen sind die im [Glossar](#glossar-iam-anwendungsfall) genannten
-  IAM-Anwendungsfälle, der Lebenszyklus der Identität (LH-FA-32) und die Governance ([IGA](#glossar-iga)): Rollen- und
-  Berechtigungskatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen, Rezertifizierung
-  und Berechtigungsberichte (LH-FA-38 bis LH-FA-43). Aus dem Access Management ([IAM](#glossar-iam)) gehören
-  Rollenpflege und befristete Zuweisung dazu, eine eigene Anmeldung nicht (§5).
+  IAM-Anwendungsfälle, der Lebenszyklus der Identität (LH-FA-32), die Übernahme von Identitäten aus führenden Quellen,
+  die Bestandsaufnahme der Zielsysteme, die Organisationsstruktur mit Vorgesetzten, der vorab datierte Eintritt und
+  Austritt und die nicht menschlichen Identitäten (LH-FA-45 bis LH-FA-49) sowie die Governance ([IGA](#glossar-iga)):
+  Rollen- und Berechtigungskatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen,
+  Rezertifizierung und Berechtigungsberichte (LH-FA-38 bis LH-FA-43). Aus dem Access Management ([IAM](#glossar-iam))
+  gehören Rollenpflege und befristete Zuweisung dazu, eine eigene Anmeldung nicht (§5).
 - b) Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, die
   Bausteine, aus denen eine Anwendung ihre Komposition bildet (Ports für Bootstrap, Konfiguration und Lifecycle,
-  Adapter), sowie IAM-spezifische Backend-Funktionen, die Governance-Funktionen (LH-FA-38 bis LH-FA-43), die
-  Registrierung der typisierten Objekttypen mit Ableitung von Schema-Snapshot und Schemadatei des Persistenzadapters
-  (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und Prozessdefinitionen, Integrationsschnittstellen,
-  Berechnungs- und Prozessverarbeitung, fachliches Audit, die Pseudonymisierung konfigurierter Attribute (LH-FA-33)
-  sowie die Mandantenfähigkeit mit der Verwaltung der Mandanten (LH-FA-36, LH-FA-37).
+  Adapter), sowie IAM-spezifische Backend-Funktionen, die Governance-Funktionen (LH-FA-38 bis LH-FA-43), die Funktionen
+  nach LH-FA-45 bis LH-FA-49, die Registrierung der typisierten Objekttypen mit Ableitung von Schema-Snapshot und
+  Schemadatei des Persistenzadapters (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und Prozessdefinitionen,
+  Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit, die Pseudonymisierung
+  konfigurierter Attribute (LH-FA-33) sowie die Mandantenfähigkeit mit der Verwaltung der Mandanten (LH-FA-36,
+  LH-FA-37).
 - c) Das Framework ist ohne Kubernetes, Kafka, Spring oder Netzwerk in einem JVM-Prozess nutzbar. Die Komposition bildet
   die Anwendung: Das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie eine Anwendung ihre
   Komposition bildet, liefert aber keine Komposition (siehe [Glossar](#glossar-komposition)); das Verhalten einer
@@ -40,12 +43,12 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   weiteren Komposition zusätzlich deren Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System
   (siehe §5).
 - e) Jedes Release liefert alles, was dieses Lastenheft für das Framework spezifiziert, darunter alle Adapter
-  (Persistenz für PostgreSQL, OIDC, OpenTelemetry, Messaging mit Kafka, Prozess mit Temporal, Spring-Boot-Starter), die
-  Connectoren aller Provisionierungsziele (LH-FA-05 f)) und das Testkit (LH-FA-16), und weist es mit beiden
-  Kompositionen der Referenzanwendung nach (c)). Jeder dieser Bausteine hat in jedem Release seine Testumgebung und
-  seine E2E (LH-QA-21). „Optional“ bezeichnet bei einem Baustein allein die Nutzung durch den Anwender: Er muss ihn
-  nicht einbinden, und der Baustein ist weder Voraussetzung für die Nutzung des Frameworks noch Pflichtbestandteil
-  seiner Anwendung.
+  (Persistenz für PostgreSQL, OIDC, OpenTelemetry, Messaging mit Kafka, Prozess mit Temporal, Spring-Boot-Starter,
+  führende Quelle aus einer CSV-Datei), die Connectoren aller Provisionierungsziele (LH-FA-05 f)) und das Testkit
+  (LH-FA-16), und weist es mit beiden Kompositionen der Referenzanwendung nach (c)). Jeder dieser Bausteine hat in jedem
+  Release seine Testumgebung und seine E2E (LH-QA-21). „Optional“ bezeichnet bei einem Baustein allein die Nutzung durch
+  den Anwender: Er muss ihn nicht einbinden, und der Baustein ist weder Voraussetzung für die Nutzung des Frameworks
+  noch Pflichtbestandteil seiner Anwendung.
 - f) Grundmodell ist die Installation mit mehreren Mandanten (Shared Multi-Tenancy): Eine Installation, die Einheit aus
   Datenhaltung und Prozessen, führt einen oder mehrere Mandanten als getrennte Datenräume mit einem gemeinsamen
   Typbestand. Mandantenkontext und Isolation legt LH-FA-36 fest, die Verwaltung der Mandanten LH-FA-37; die Trennung
@@ -89,7 +92,7 @@ betreibt die Installation. „Betreiber“ meint im Lastenheft den Plattformbetr
 
 **Abnahmeverständnis:** Jedes funktionale Kriterium besitzt Happy Path, Boundary, Negative und expliziten Out-of-Scope.
 Die Szenarien sind Soll-Kriterien für die Abnahme, keine Behauptung bereits bestandener Tests. Die Zielwerte der
-Qualitätsanforderungen sind vereinbart und stehen in der jeweiligen Anforderung.
+Qualitätsanforderungen sind vereinbart und stehen in der jeweiligen Anforderung; LH-QA-39 setzt noch keinen Zeitwert.
 
 ## 2. Stakeholder
 
@@ -189,11 +192,13 @@ Lebenszyklus, Aufträge, Outbox); mandantenspezifische Typen (LH-FA-36).
 
 **Beschreibung:** Objekte und Relationen können versionskontrolliert angelegt, geändert und gelöscht werden;
 Schreibkonflikte verhindern stille Datenverluste. Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen
-auf es bestehen; jede Löschung wird auditiert. Objekt- und Relationszustand wird ausschließlich über die autoritative
-Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert deklariert (LH-FA-33),
-tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt. Jedes
-Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet nur Objekte desselben Mandanten
-(LH-FA-36).
+auf es bestehen; jede Löschung wird auditiert. Ausgenommen sind die Verweise auf die Vorgesetzte (LH-FA-47) und auf die
+verantwortliche Identität einer Dienstidentität (LH-FA-49): Sie hindern das Löschen nicht, und das Löschen entfernt sie
+gemeinsam mit dem Objekt, auditiert. Zum Sperrvermerk beim Löschen einer mit einer führenden Quelle verknüpften
+Identität siehe LH-FA-45 i). Objekt- und Relationszustand wird ausschließlich über die autoritative Objektkomponente
+innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert deklariert (LH-FA-33), tragen Objektzustand
+und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt. Jedes Objekt und jede
+Relation gehört genau einem Mandanten; eine Relation verbindet nur Objekte desselben Mandanten (LH-FA-36).
 
 **Akzeptanzkriterien:**
 
@@ -315,12 +320,16 @@ Fehler und Wiederholungen sind kontrolliert.
   „Cloud- und Infrastruktur-Ziele“ dient nur der Gliederung. Jedes Release liefert den Connector jedes dieser Ziele;
   Einheit des Nachweises ist das Ziel. Ein Anwender muss keinen Connector einbinden.
 - g) Jedes Ziel hat in jedem Release eine reproduzierbare Testumgebung, an der seine Integrations-E2E (LH-QA-24,
-  LH-QA-27 bis LH-QA-30, LH-QA-36) und seine Lebenszyklus-E2E (LH-QA-32) laufen. Für Google Workspace / Cloud Identity
-  ist sie eine reproduzierbare Emulation der Directory API; der Release-Nachweis weist sie eigens als Emulation aus.
+  LH-QA-27 bis LH-QA-30, LH-QA-36), seine Lebenszyklus-E2E (LH-QA-32) und seine Bestandsaufnahme (LH-QA-38) laufen. Für
+  Google Workspace / Cloud Identity ist sie eine reproduzierbare Emulation der Directory API; der Release-Nachweis weist
+  sie eigens als Emulation aus.
 - h) Für das Ziel LDAP-Verzeichnis ist allein das Referenzverzeichnis (LH-RB-09) zugesagt. Active Directory ist ein
   eigenes Ziel (LH-FA-44); ein anderes Verzeichnis ist kein zugesagtes Ziel.
 - i) Die Konfiguration eines Ziels (Connector-Konfiguration, Abbildung, Geltungsbereich und Positivliste) gehört genau
   einem Mandanten; ein Auftrag eines Mandanten erreicht nur die Ziele dieses Mandanten (LH-FA-36).
+- j) Für eine Identität im Zustand `PLANNED` entsteht kein Provisionierungsauftrag (LH-FA-48). Vorhandene Konten ordnet
+  das System auch auf bestätigte Anforderung zu (LH-FA-46). Ein dort ausgenommenes Konto wird nicht über die
+  Erstübernahme verwaltet: Ein Auftrag, dessen Abgleichsmerkmal es trifft, verletzt die Rechtegrenze (e)).
 
 **Akzeptanzkriterien:**
 
@@ -424,12 +433,24 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
 - h) Die Governance-Anwendungsfälle (LH-FA-38 bis LH-FA-43) unterliegen derselben Policy. Jede ihrer Änderungen und
   jeder ihrer zeitgesteuerten Übergänge (Auslöser „System“) ist ein Audit-Ereignis, auch das Vorlegen, Freigeben,
   Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38 f)) und das Scheitern einer Zugriffsanfrage (LH-FA-39 j));
-  Die Audit-Ereignisse der Governance enthalten Kennungen, Berechtigungsnamen und Kennzeichen; Name und Beschreibung
-  einer Rolle, Werte einer Typerweiterung und Begründungstexte enthalten sie nicht (LH-FA-38 d), LH-FA-39 i)).
+  Die Funktionen nach LH-FA-45 bis LH-FA-49 unterliegen derselben Policy und werden ebenso auditiert; ihre
+  Audit-Ereignisse enthalten weder Namen von Organisationseinheiten noch Begründungstexte noch Inhalte einer führenden
+  Quelle. Die Audit-Ereignisse der Governance enthalten Kennungen, Berechtigungsnamen und Kennzeichen; Name und
+  Beschreibung einer Rolle, Werte einer Typerweiterung und Begründungstexte enthalten sie nicht (LH-FA-38 d), LH-FA-39
+  i)).
 - i) In der Governance berechtigt eine Benennung (etwa als Prüfender), eine Verantwortung für eine Rolle oder eine
-  Systemrolle allein weder zum Handeln noch zum Lesen: Zusätzlich muss die Policy es dem Principal ausdrücklich
-  erlauben. Ausgenommen ist das Handeln über eigene Daten: Der Antragsteller liest seine eigene Zugriffsanfrage und
-  zieht sie zurück (LH-FA-39).
+  Dienstidentität, ein Vorgesetztenverhältnis oder eine Systemrolle allein weder zum Handeln noch zum Lesen: Zusätzlich
+  muss die Policy es dem Principal ausdrücklich erlauben. Ausgenommen ist das Handeln über eigene Daten: Der
+  Antragsteller liest seine eigene Zugriffsanfrage und zieht sie zurück (LH-FA-39).
+- j) Entscheidende Handlungen sind das Genehmigen und Ablehnen einer Zugriffsanfrage, das Rezertifizieren, das Freigeben
+  und Ablehnen einer Rollenänderung, das Genehmigen einer Ausnahme der Funktionstrennung, das Freigeben eines
+  angehaltenen Laufs einer führenden Quelle, das Aufheben einer Sicherheitssperre (auch durch den Wechsel nach `LEFT`)
+  und, wo die Identitätsverwaltung der IAM-Module eingebunden ist, das Freigeben einer Rückführung; die Rückführung
+  selbst bleibt ohne IAM nutzbar (LH-FA-33). Sie darf nur ein Principal, dessen Sicherheitskontext eine Identität nennt,
+  die im Mandanten vorhanden, `ACTIVE` und von der Art `PERSON` ist; sonst wird die Handlung mit einer
+  Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert. Maßgeblich ist der Zeitpunkt der Handlung. Nicht
+  betroffen sind die Mandantenverwaltung, die ohne Mandantenkontext wirkt (LH-FA-37), und die signierte Freigabe eines
+  Regelpakets (LH-FA-14); zeitgesteuerte Übergänge sind keine Handlungen eines Principals.
 
 **Akzeptanzkriterien:**
 
@@ -491,6 +512,14 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   Ereignis von A verändert wurde. Dann: besteht sie ohne Befund, solange kein Ereignis verändert ist, und meldet die
   Veränderung mit Nennung von A; Signatur- und Verifikationsschlüssel von A sind nicht vernichtet, die Schlüssel der
   Pseudonymisierung von A sind es.
+
+- **Negative (entscheidende Handlung):** Gegeben: Je eine offene Handlung nach j) und Principals mit allen Erlaubnissen
+  der Policy, deren Sicherheitskontext keine oder eine nicht vorhandene Identität nennt oder eine, die `PLANNED`,
+  `DISABLED`, `DELETED` oder eine Dienstidentität ist. Wenn: jeder jede Handlung versucht. Dann: wird jede mit einer
+  eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen und auditiert.
+- **Boundary (nicht betroffen):** Gegeben: Ein Principal ohne Identität mit der Berechtigung zur Mandantenverwaltung und
+  eine signierte Regelpaket-Freigabe nach LH-FA-14. Wenn: er einen Mandanten sperrt bzw. das Paket aktiviert wird. Dann:
+  gelten allein LH-FA-37 bzw. LH-FA-14.
 
 **Out-of-Scope:** Vollständige regulatorische Zertifizierung ohne gesonderte Compliance-Abnahme.
 
@@ -797,10 +826,11 @@ Maven-Artefakte mit expliziten öffentlichen APIs und importierbaren BOMs ausgel
 Kafka, Spring oder Netzwerk nutzbar; eine Komposition liefert das Framework nicht.
 
 - a) Jedes Release veröffentlicht alle Artefakte: den BLF-Kern, die IAM-/IGA-Module, die Adapter für Persistenz
-  (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka) und Prozess (Temporal), den Spring-Boot-Starter, die Connectoren
-  aller Provisionierungsziele (LH-FA-05 f)), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines
-  Teils (BLF oder IAM, LH-FA-17) verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19);
-  jeder Adapter und Connector besteht seine Contract-Tests (LH-FA-21, LH-QA-20).
+  (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka) und Prozess (Temporal), den Spring-Boot-Starter, den Adapter der
+  führenden Quelle (CSV-Datei, LH-FA-45), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), das Testkit und die
+  BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils (BLF oder IAM, LH-FA-17) verwaltet und trägt SBOM bzw.
+  Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder Adapter und Connector besteht seine Contract-Tests
+  (LH-FA-21, LH-QA-20).
 - b) Adapter, Connectoren und Testkit sind für den Anwender optionale Abhängigkeiten: Keiner ist Pflichtabhängigkeit des
   Kerns.
 - c) Zuschnitt, Zahl und Namen der Funktionsartefakte sind eine technische Festlegung des Projekts; das Lastenheft
@@ -964,7 +994,8 @@ Port mandantengebundene Daten trägt (LH-FA-36).
 Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen Sicherheitskontext. Der Mandantenkontext
 des Aufrufs gehört zum Sicherheitskontext (LH-FA-36). Ist der [Principal](#glossar-principal) eine Identität dieses
 Mandanten, gehört auch diese Angabe zum Sicherheitskontext; sie trägt die [Vier-Augen-Regel](#glossar-vier-augen-regel)
-der Governance (LH-FA-38 bis LH-FA-40, LH-FA-42). Woher ein Driving Adapter die Angabe nimmt, bestimmt der Adapter.
+der Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-47 und LH-FA-49. Woher ein Driving Adapter
+die Angabe nimmt, bestimmt der Adapter.
 
 **Akzeptanzkriterien:**
 
@@ -1078,7 +1109,7 @@ Anwendung).
 
 **Beschreibung:** Die IAM-/IGA-Module sind je nach Bedarf über veröffentlichte Maven-Artefakte direkt in
 Kotlin-/Java-Anwendungen einbindbar und über typisierte In-Process-APIs ohne separaten IAM-Server nutzbar. Das gilt auch
-für die Governance-Anwendungsfälle (LH-FA-38 bis LH-FA-43).
+für die Governance-Anwendungsfälle (LH-FA-38 bis LH-FA-43) und die Anwendungsfälle nach LH-FA-45 bis LH-FA-49.
 
 **Akzeptanzkriterien:**
 
@@ -1100,7 +1131,8 @@ für die Governance-Anwendungsfälle (LH-FA-38 bis LH-FA-43).
 
 **Beschreibung:** Die IAM-Library stellt eine öffentliche, versionierte API bereit, die in-process und über weitere
 Kompositionen (siehe [Glossar](#glossar-weitere-komposition)) nutzbar ist; Java-Consumer verwenden sie ohne
-Kotlin-spezifische Annahmen. Sie umfasst die Governance-Anwendungsfälle (LH-FA-38 bis LH-FA-43).
+Kotlin-spezifische Annahmen. Sie umfasst die Governance-Anwendungsfälle (LH-FA-38 bis LH-FA-43) und die Anwendungsfälle
+nach LH-FA-45 bis LH-FA-49.
 
 **Akzeptanzkriterien:**
 
@@ -1336,33 +1368,35 @@ Synchronisation von Passwörtern der Zielbenutzer; Zugriff auf Daten außerhalb 
 
 #### LH-FA-32 — Lebenszyklus der Identität
 
-**Beschreibung:** Jede Identität des Systems hat einen Zustand: `ACTIVE`, `DISABLED` oder `DELETED`; eine neu angelegte
-Identität ist `ACTIVE`. Der Zustand `DISABLED` trägt als Pflichtangabe den Grund der Deaktivierung (`lifecycleReason`),
-eine geschlossene, codierte Menge ohne Freitext: `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit,
-unbezahlter Urlaub oder Sabbatical; optional mit Rückkehrdatum) und `SECURITY_HOLD` (Sicherheitssperre). Der Name
-`lifecycleReason` ist vom Ursachencode eines Provisionierungsauftrags (LH-FA-05) unabhängig. Der Zustand `DELETED`
-bedeutet, dass die verwalteten Konten der Identität in den Zielen gelöscht sind, soweit Gegenstand und Abbildung des
-Ziels das Löschen zulassen; die Identität selbst bleibt im System bestehen, ihr Löschen regelt LH-FA-02 mit LH-RB-12.
-Zustand und Grund bestimmen den Sollzustand der verwalteten Konten in jedem Ziel (LH-FA-05, LH-FA-25, LH-FA-28 bis
-LH-FA-31, LH-FA-44); ein Connector kennt und wertet den Grund nicht, und der Grund wird in keinem Zielsystem
-gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06). Wirkung je Grund:
+**Beschreibung:** Jede Identität des Systems hat einen Zustand: `PLANNED`, `ACTIVE`, `DISABLED` oder `DELETED`; eine neu
+angelegte Identität ist `ACTIVE`, mit einem künftigen Eintrittsdatum `PLANNED` (LH-FA-48). `PLANNED` bedeutet, dass der
+Eintritt bevorsteht: Die Identität hat in keinem Ziel ein Konto. Der Zustand `DISABLED` trägt als Pflichtangabe den
+Grund der Deaktivierung (`lifecycleReason`), eine geschlossene, codierte Menge ohne Freitext: `LEFT` (Austritt),
+`TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub oder Sabbatical; optional mit Rückkehrdatum) und
+`SECURITY_HOLD` (Sicherheitssperre). Der Name `lifecycleReason` ist vom Ursachencode eines Provisionierungsauftrags
+(LH-FA-05) unabhängig. Der Zustand `DELETED` bedeutet, dass die verwalteten Konten der Identität in den Zielen gelöscht
+sind, soweit Gegenstand und Abbildung des Ziels das Löschen zulassen; die Identität selbst bleibt im System bestehen,
+ihr Löschen regelt LH-FA-02 mit LH-RB-12. Zustand und Grund bestimmen den Sollzustand der verwalteten Konten in jedem
+Ziel (LH-FA-05, LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44); ein Connector kennt und wertet den Grund nicht, und der
+Grund wird in keinem Zielsystem gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06). Wirkung
+je Grund:
 
 - **`LEFT`:** Die Zuordnungen der Identität werden entzogen, und offene Zugriffsanfragen zu ihr als Begünstigter
   scheitern sofort (LH-FA-39 j)). Verwaltete Konten werden deaktiviert; in einem Ziel, das kein Deaktivieren kennt, ist
   der Zugang durch den Entzug der Zuordnungen im Ziel beendet. Nach Ablauf der Löschfrist wird der Sollzustand der
   Konten `DELETED`, sofern Gegenstand und Abbildung des Ziels das Löschen zulassen; sonst bleibt das Konto deaktiviert
-  bzw. die Zuordnung im Ziel entzogen. Eine Rückkehr vor Ablauf der Löschfrist reaktiviert dieselben Konten (gleiche
-  Kennungen im Ziel); eine Rückkehr nach der Löschung legt für dieselbe Identität neue Konten an (Erstübernahme und
-  Abgleichsmerkmal nach LH-FA-25). Entzogene Zuordnungen werden bei einer Rückkehr nicht wiederhergestellt; sie ergeben
-  sich neu aus dem Regelkatalog und neuen Zuweisungen.
+  bzw. die Zuordnung im Ziel entzogen. Eine Rückkehr, auch eine vorab datierte (LH-FA-48 f)), vor Ablauf der Löschfrist
+  reaktiviert dieselben Konten (gleiche Kennungen im Ziel); eine Rückkehr nach der Löschung legt für dieselbe Identität
+  neue Konten an (Erstübernahme und Abgleichsmerkmal nach LH-FA-25). Entzogene Zuordnungen werden bei einer Rückkehr
+  nicht wiederhergestellt; sie ergeben sich neu aus dem Regelkatalog und neuen Zuweisungen.
 - **`TEMPORARY_ABSENCE`:** Die Zuordnungen bleiben im System erhalten. Verwaltete Konten werden deaktiviert, in einem
   Ziel ohne Deaktivieren sind die Zuordnungen im Ziel entzogen, solange die Identität deaktiviert ist. Konten werden aus
   diesem Grund nie automatisch gelöscht. Mit Rückkehrdatum wird die Identität zu Beginn dieses Tages automatisch
   reaktiviert (zeitgesteuerter Übergang), ohne Rückkehrdatum nur manuell.
 - **`SECURITY_HOLD`:** Die Zuordnungen bleiben im System erhalten. Verwaltete Konten werden wie bei `TEMPORARY_ABSENCE`
   deaktiviert und nie automatisch gelöscht. Die Sperre wird nur durch den Security Officer aufgehoben
-  ([Glossar](#glossar-security-officer)), und nicht durch den Principal, der die Sperre ausgelöst hat
-  (Vier-Augen-Regel). Das Aufheben reaktiviert die Identität.
+  ([Glossar](#glossar-security-officer)), der die Bedingung nach LH-FA-06 j) erfüllt, und nicht durch den Principal, der
+  die Sperre ausgelöst hat (Vier-Augen-Regel). Das Aufheben reaktiviert die Identität.
 
 **Active Directory:** Ein dort neu angelegtes Konto ist deaktiviert und ohne Passwort, auch bei einer Rückkehr nach der
 Löschung; Passwort und erstes Aktivieren sind Sache des Betriebs der Active Directory (LH-FA-44 d)). Das spätere
@@ -1370,20 +1404,26 @@ Deaktivieren und Reaktivieren nach dem Lebenszyklus führt das Framework aus; le
 ab, etwa weil kein Passwort gesetzt ist, endet der Auftrag im dauerhaften Fehlerstatus (LH-FA-05), und der Zustand der
 Identität im System bleibt `ACTIVE`.
 
+**Wechsel mit `PLANNED`:** Von `PLANNED` wechselt eine Identität nach `ACTIVE` (Eintritt, LH-FA-48) oder nach
+`DISABLED` mit `LEFT` oder `SECURITY_HOLD`; `TEMPORARY_ABSENCE` und `DELETED` sind von dort nicht zulässig. Wird eine
+Identität reaktiviert, deren Eintrittsdatum noch künftig ist, ist sie `PLANNED` statt `ACTIVE`. Eine Identität, die
+schon `ACTIVE` war, wird nie `PLANNED`.
+
 **Löschfrist:** Die Löschfrist beginnt mit dem Übergang nach `DISABLED` mit dem Grund `LEFT`. Sie ist je Installation
 konfigurierbar (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), gilt in jedem Mandanten, und ihr
-Default ist dokumentiert.
-Ein zeitgesteuerter Übergang prüft fällige Fristen und Rückkehrdaten; er ist idempotent und auditiert, und ein fälliger
-Übergang, der während eines Ausfalls fällig wurde, wird nach dem Wiederanlauf nachgeholt. Zulässige Wechsel des Grundes
-sind `TEMPORARY_ABSENCE` nach `LEFT` (die Frist beginnt mit dem Wechsel neu), `TEMPORARY_ABSENCE` nach `SECURITY_HOLD`
-(das Rückkehrdatum entfällt, und die Sperre gilt als von dem Principal ausgelöst, der den Grund wechselt) und
-`SECURITY_HOLD` nach `LEFT` (dieser nur unter den Bedingungen des Aufhebens einer Sicherheitssperre, damit zwischen
-Sperre und Austritt kein Konto aktiv wird); jeder andere Wechsel setzt zuerst die Reaktivierung voraus. Eine Rückkehr
-oder Reaktivierung bricht die Frist ab. **Audit:** Jeder Übergang, auch ein zeitgesteuerter, ist ein Audit-Ereignis mit
-Zustand vorher und nachher, Grund, gegebenenfalls Rückkehrdatum und dem auslösenden Principal; ein Fristablauf oder
-Rückkehrdatum erscheint als Auslöser „System“. Das Ereignis trägt nur Kennungen und den codierten Grund (LH-RB-12).
-**Mandant:** Jede Identität gehört genau einem Mandanten (LH-FA-36). Der zeitgesteuerte Übergang wirkt im Mandanten der
-Identität und ruht, solange dieser gesperrt ist (LH-FA-37); die Rolle Security Officer wird je Mandant vergeben.
+Default ist dokumentiert. Ein zeitgesteuerter Übergang prüft fällige Fristen und Rückkehrdaten; er ist idempotent und
+auditiert, und ein fälliger Übergang, der während eines Ausfalls fällig wurde, wird nach dem Wiederanlauf nachgeholt.
+Zulässige Wechsel des Grundes sind `TEMPORARY_ABSENCE` nach `LEFT` (die Frist beginnt mit dem Wechsel neu),
+`TEMPORARY_ABSENCE` nach `SECURITY_HOLD` (das Rückkehrdatum entfällt, und die Sperre gilt als von dem Principal
+ausgelöst, der den Grund wechselt) und `SECURITY_HOLD` nach `LEFT` (dieser nur unter den Bedingungen des Aufhebens einer
+Sicherheitssperre, damit zwischen Sperre und Austritt kein Konto aktiv wird); jeder andere Wechsel setzt zuerst die
+Reaktivierung voraus. Eine Rückkehr oder Reaktivierung bricht die Frist ab. **Audit:** Jeder Übergang, auch ein
+zeitgesteuerter, ist ein Audit-Ereignis mit Zustand vorher und nachher, Grund, gegebenenfalls Rückkehrdatum und dem
+auslösenden Principal; ein Fristablauf, ein Eintritts-, Austritts-, Wiedereintritts- oder Rückkehrdatum erscheint als
+Auslöser „System“. Ein Übergang aus einem Lauf einer führenden Quelle nennt zusätzlich die Quelle (LH-FA-45 g)). Das
+Ereignis trägt nur Kennungen und den codierten Grund (LH-RB-12). **Mandant:** Jede Identität gehört genau einem
+Mandanten (LH-FA-36). Der zeitgesteuerte Übergang wirkt im Mandanten der Identität und ruht, solange dieser gesperrt ist
+(LH-FA-37); die Rolle Security Officer wird je Mandant vergeben.
 
 **Akzeptanzkriterien:**
 
@@ -1446,11 +1486,12 @@ Identität und ruht, solange dieser gesperrt ist (LH-FA-37); die Rolle Security 
   Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen, und der Versuch ist als Audit-Ereignis erfasst.
 - **Negative (Zustand und Grund):** Gegeben: Eine Deaktivierung ohne Grund, mit einem Grund außerhalb der drei Werte
   (auch als Freitext), mit einem Rückkehrdatum bei einem anderen Grund als `TEMPORARY_ABSENCE`, mit einem Rückkehrdatum
-  am Tag der Deaktivierung oder davor, oder ein nicht vorgesehener Übergang (etwa von `ACTIVE` nach `DELETED`, von
-  `DELETED` nach `DISABLED` oder ein Wechsel des Grundes außer den zulässigen Wechseln). Wenn: sie angefordert wird.
-  Dann: wird sie mit einem strukturierten Validierungsfehler abgelehnt, dessen Hinweis zur Behebung (LH-QA-31) auf die
-  dokumentierten Gründe verweist, ohne einen Grund, seinen Code oder den Namen `lifecycleReason` zu nennen; Zustand,
-  Zuordnungen und Konten bleiben unverändert.
+  am Tag der Deaktivierung oder davor, oder ein nicht vorgesehener Übergang (etwa von `ACTIVE` nach `DELETED` oder
+  `PLANNED`, von `PLANNED` nach `DELETED` oder nach `DISABLED` mit `TEMPORARY_ABSENCE`, von `DELETED` nach `DISABLED`
+  oder ein Wechsel des Grundes außer den zulässigen Wechseln). Wenn: sie angefordert wird. Dann: wird sie mit einem
+  strukturierten Validierungsfehler abgelehnt, dessen Hinweis zur Behebung (LH-QA-31) auf die dokumentierten Gründe
+  verweist, ohne einen Grund, seinen Code oder den Namen `lifecycleReason` zu nennen; Zustand, Zuordnungen und Konten
+  bleiben unverändert.
 - **Negative (kein automatisches Löschen):** Gegeben: Identitäten mit dem Grund `TEMPORARY_ABSENCE` oder
   `SECURITY_HOLD`, deren Deaktivierung länger als die Löschfrist zurückliegt, und eine Identität mit dem Grund `LEFT`
   vor Ablauf ihrer Frist. Wenn: der zeitgesteuerte Übergang läuft. Dann: wird kein Konto gelöscht.
@@ -1463,11 +1504,11 @@ Identität und ruht, solange dieser gesperrt ist (LH-FA-37); die Rolle Security 
 
 **Out-of-Scope:** Antrags-, Genehmigungs- und Rezertifizierungsprozesse für Austritt, Beurlaubung und Sicherheitssperre:
 Die Übergänge sind keine Zugriffsanfragen (LH-FA-39), und der Entzug der Zuordnungen nach `LEFT` braucht keine
-Genehmigung; die Anbindung eines Personal- oder HR-Quellsystems, das Übergänge auslöst (Übergänge werden über die
-Schnittstellen des Systems angefordert); Freitext-Begründungen und weitere Gründe als die drei genannten; das Löschen
-der Identität im System selbst (LH-FA-02, LH-RB-12); die Wiederherstellung entzogener Zuordnungen bei einer Rückkehr;
-Konten im Ziel, die das System nicht verwaltet (LH-FA-05, Fremdbestand); die Beendigung bereits ausgestellter Tokens und
-Sitzungen (LH-FA-25); die Benachrichtigung von Personen.
+Genehmigung; die Anbindung eines Personal- oder HR-Quellsystems über die Übernahme aus führenden Quellen hinaus
+(LH-FA-45); andere Übergänge werden über die Schnittstellen des Systems angefordert; Freitext-Begründungen und weitere
+Gründe als die drei genannten; das Löschen der Identität im System selbst (LH-FA-02, LH-RB-12); die Wiederherstellung
+entzogener Zuordnungen bei einer Rückkehr; Konten im Ziel, die das System nicht verwaltet (LH-FA-05, Fremdbestand); die
+Beendigung bereits ausgestellter Tokens und Sitzungen (LH-FA-25); die Benachrichtigung von Personen.
 
 ---
 
@@ -1487,10 +1528,11 @@ Datentyp Text; berechnete Attribute sind es nicht.
 **Wirkungsbereich:** Ein pseudonymisiertes Attribut erscheint als Klartext weder im Objektzustand und in der
 Versionshistorie noch in Ereignissen (auch erneut zugestellten), Aufträgen und Exporten (auch als Grundlage von
 Testdaten). Audit-Ereignisse, Logs, Telemetrie, Entscheidungsnachweise und Fehlermeldungen tragen den Wert eines
-pseudonymisierten Attributs weder als Klartext noch als Pseudonym (für Audit-Ereignisse auch LH-FA-06 e)). Der Klartext
-existiert nur im Speicher der Operation, die ihn entgegennimmt oder nach einer Rückführung verwendet, und, bei einem
-rückführbaren Attribut, im getrennt gehaltenen Zusatzwissen. Ein Lesezugriff liefert das Pseudonym; den Klartext liefert
-nur die Rückführung.
+pseudonymisierten Attributs weder als Klartext noch als Pseudonym (für Audit-Ereignisse auch LH-FA-06 e)). Für Werte aus
+einer führenden Quelle (LH-FA-45) und aus den Konten eines Ziels bei der Bestandsaufnahme (LH-FA-46) gilt das ebenso,
+auch für ihre Berichte und für einen angehaltenen Lauf. Der Klartext existiert nur im Speicher der Operation, die ihn
+entgegennimmt oder nach einer Rückführung verwendet, und, bei einem rückführbaren Attribut, im getrennt gehaltenen
+Zusatzwissen. Ein Lesezugriff liefert das Pseudonym; den Klartext liefert nur die Rückführung.
 
 **Reihenfolge, Regeln und Abfragen:** Pflichtangabe, Datentyp, Wertebereich und Kardinalität (LH-FA-01) werden am
 Klartext geprüft, bevor pseudonymisiert wird. Die deklarativen Regeln (LH-FA-03, LH-FA-12) sehen ein pseudonymisiertes
@@ -1507,9 +1549,10 @@ Start oder von der Wiederaufnahme des Auftrags bis zu seinem Abschluss oder sein
 die Wiederholung nicht behebt, etwa den Ausfall des Zusatzwissens (der Auftrag wartet dann in der Quarantäne auf eine
 autorisierte Wiederaufnahme); bei einem abgeschlossenen Auftrag ergeben die Anzahlen aller seiner Läufe zusammen die
 Zahl der Objekte, deren Rückführung der Auftrag braucht. Eine Rückführung auf Anforderung eines Principals verlangt die
-Freigabe durch einen anderen Principal (Vier-Augen-Regel); die Freigabe ist befristet und genau einmal verwendbar. Die
-Rückführungen des Migrationsauftrags nach c) trägt der über den Port gemeldete Wechsel des Schlüssels. Ein stabiles
-Pseudonym ist nicht rückführbar.
+Freigabe durch einen anderen Principal (Vier-Augen-Regel), der, wo die Identitätsverwaltung eingebunden ist, die
+Bedingung nach LH-FA-06 j) erfüllt; die Freigabe ist befristet und genau einmal verwendbar. Die Rückführungen des
+Migrationsauftrags nach c) trägt der über den Port gemeldete Wechsel des Schlüssels. Ein stabiles Pseudonym ist nicht
+rückführbar.
 
 **Zusatzwissen, Löschen und Änderungen:** Die Schlüssel des Zusatzwissens bezieht das Framework über einen Port;
 Verwahrung, Wechsel und Vernichtung der Schlüssel legt das Framework nicht fest. Die Ablage zur Rückführung hält das
@@ -1551,9 +1594,10 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
   Audit-Ereignisse, Logs und Telemetrie tragen den Klartext nicht; die Rückführung ist als Audit-Ereignis mit Zweck und
   Attributkennung, ohne Klartext, erfasst.
 - **Happy Path (Rückführung auf Anforderung):** Gegeben: Principal A mit der Berechtigung zur Anforderung, Principal B
-  als anderer Principal mit der Berechtigung zur Freigabe und ein rückführbar pseudonymisiertes Attribut eines Objekts.
-  Wenn: A die Rückführung anfordert, B sie freigibt und A sie innerhalb der Frist ausführt. Dann: erhält A den Klartext
-  genau einmal; Anforderung, Freigabe und Ausführung sind als Audit-Ereignisse ohne Klartext erfasst.
+  als anderer Principal mit der Berechtigung zur Freigabe und einer Identität nach LH-FA-06 j) und ein rückführbar
+  pseudonymisiertes Attribut eines Objekts. Wenn: A die Rückführung anfordert, B sie freigibt und A sie innerhalb der
+  Frist ausführt. Dann: erhält A den Klartext genau einmal; Anforderung, Freigabe und Ausführung sind als
+  Audit-Ereignisse ohne Klartext erfasst.
 - **Boundary (Validierung vor Pseudonymisierung):** Gegeben: Ein pseudonymisiertes Textattribut mit dem Wertebereich 1
   bis 64 Zeichen. Wenn: Instanzen mit 1, 64, 0 und 65 Zeichen angelegt werden. Dann: werden die Grenzwerte 1 und 64
   akzeptiert, 0 und 65 mit einem strukturierten Validierungsfehler samt Attributpfad abgelehnt; die Fehlermeldung
@@ -1694,12 +1738,14 @@ und das Framework stellt sicher, dass ein Aufruf nur Daten seines Mandanten lies
   Gegenstand nennt.
 - b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
   Mandanten und trägt dessen Mandantenkennung; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte
-  (auch Rollen), Relationen (auch Zuweisungen), offene Rollenänderungen, Zugriffsanfragen, Funktionstrennungsregeln mit
-  ihren Ausnahmen, Rezertifizierungskampagnen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung),
-  Audit-Ereignisse, das Löschprotokoll, die Ablage des Zusatzwissens der Pseudonymisierung, Regelpakete, Policies und
-  Provisionierungsziele mit ihrer Konfiguration gehören genau einem Mandanten; die Fristen je Installation (LH-FA-06,
-  LH-FA-32, LH-FA-37, LH-FA-39) gelten für jeden Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem
-  Mandanten gibt keinen Zugriff in einem anderen.
+  (auch Rollen), Relationen (auch Zuweisungen), offene Rollenänderungen, Organisationseinheiten, Konfigurationen
+  führender Quellen mit Verknüpfungen und Laufberichten, Sperrvermerke, Berichte der Bestandsaufnahme und Ausnehmungen
+  von Konten, Zugriffsanfragen, Funktionstrennungsregeln mit ihren Ausnahmen, Rezertifizierungskampagnen, Ereignisse
+  (Outbox), Aufträge (Neuberechnung, Provisionierung), Audit-Ereignisse, das Löschprotokoll, die Ablage des
+  Zusatzwissens der Pseudonymisierung, Regelpakete, Policies und Provisionierungsziele mit ihrer Konfiguration gehören
+  genau einem Mandanten; die Fristen je Installation (LH-FA-06, LH-FA-32, LH-FA-37, LH-FA-39) gelten für jeden
+  Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem Mandanten gibt keinen Zugriff in einem
+  anderen.
 - c) Verhalten an der Grenze: Ein Objekt eines anderen Mandanten verhält sich für den Aufrufer wie ein nicht
   vorhandenes Objekt (derselbe Fehler, kein Hinweis auf seine Existenz). Es gibt keine mandantenübergreifende Abfrage,
   Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff
@@ -1777,13 +1823,15 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   dem er sich wie ein gesperrter verhält. Die Löschfrist ist je Installation konfigurierbar (ganze Tage, mindestens ein
   Tag; ein kürzerer Wert wird abgewiesen), und ihr Default ist dokumentiert. Bis zum Ablauf der Frist stellt eine
   Rücknahme den Zustand aktiv ohne Datenverlust wieder her. Mit dem Ablauf entfernt ein zeitgesteuerter Übergang alle
-  Daten des Mandanten (Objekte mit Versionshistorie, Relationen, Ereignisse, Aufträge, Zugriffsanfragen, Ausnahmen der
-  Funktionstrennung, Rezertifizierungskampagnen, Regelpakete, Konfiguration, Policies, Provisionierungsziele sowie
-  Schlüssel und Ablage der Pseudonymisierung) und setzt den Zustand gelöscht; der Mandant bleibt als Objekt bestehen.
-  Die Schlüssel der Absicherung des Mandanten bleiben erhalten, solange Audit-Ereignisse des Mandanten aufbewahrt sind
-  (LH-FA-06 g)). Der Übergang ist idempotent und auditiert, ein während eines Ausfalls fälliger Übergang wird nach dem
-  Wiederanlauf nachgeholt, und die Löschung wird im Löschprotokoll erfasst und nach einem Restore erneut angewendet
-  (LH-RB-12). Die Audit-Ereignisse des Mandanten verbleiben nach LH-FA-06.
+  Daten des Mandanten (Objekte mit Versionshistorie, Relationen, Ereignisse, Aufträge, Organisationseinheiten,
+  Konfigurationen führender Quellen mit Verknüpfungen und Laufberichten, Sperrvermerke, Berichte der Bestandsaufnahme,
+  Ausnehmungen von Konten, Zugriffsanfragen, Ausnahmen der Funktionstrennung, Rezertifizierungskampagnen, Regelpakete,
+  Konfiguration, Policies, Provisionierungsziele sowie Schlüssel und Ablage der Pseudonymisierung) und setzt den Zustand
+  gelöscht; der Mandant bleibt als Objekt bestehen. Die Schlüssel der Absicherung des Mandanten bleiben erhalten,
+  solange Audit-Ereignisse des Mandanten aufbewahrt sind (LH-FA-06 g)). Der Übergang ist idempotent und auditiert, ein
+  während eines Ausfalls fälliger Übergang wird nach dem Wiederanlauf nachgeholt, und die Löschung wird im
+  Löschprotokoll erfasst und nach einem Restore erneut angewendet (LH-RB-12). Die Audit-Ereignisse des Mandanten
+  verbleiben nach LH-FA-06.
 - d) Berechtigung: Die Verwaltung der Mandanten erfordert eine eigene Berechtigung zur Mandantenverwaltung
   (Deny-by-default, LH-FA-06). Sie gibt keinen Zugriff auf Daten eines Mandanten und keine Berechtigung in einem
   Mandanten, und eine Berechtigung in einem Mandanten berechtigt nicht zur Mandantenverwaltung. Zusätzlich gibt es eine
@@ -1871,11 +1919,12 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
 
 - a) Eine Rolle ist ein Objekt des Framework-Typs Rolle (LH-FA-01) in genau einem Mandanten (LH-FA-36). Sie trägt Name,
   Beschreibung, Berechtigungen, die verantwortlichen Principals, das Genehmigungskennzeichen (ob die Zuweisung eine
-  Genehmigung braucht), die Zahl der Genehmigenden (einer oder zwei) und optional eine Höchstdauer der Zuweisung in
-  ganzen Tagen (mindestens ein Tag).
-- b) Das Genehmigungskennzeichen ist standardmäßig gesetzt, die Zahl der Genehmigenden ist standardmäßig eins. Eine
-  Rolle hat mindestens so viele verantwortliche Principals, wie sie Genehmigende verlangt, und damit immer mindestens
-  einen.
+  Genehmigung braucht), die Zahl der Genehmigenden (einer oder zwei), die Angabe, wer genehmigt (LH-FA-47 d)), die
+  zulässigen Identitätsarten (LH-FA-49 d)) und optional eine Höchstdauer der Zuweisung in ganzen Tagen (mindestens ein
+  Tag).
+- b) Das Genehmigungskennzeichen ist standardmäßig gesetzt, die Zahl der Genehmigenden ist standardmäßig eins, es
+  genehmigen die Verantwortlichen, und zulässig ist allein die Art `PERSON`. Eine Rolle hat immer mindestens einen
+  verantwortlichen Principal und mindestens so viele, wie sie Zustimmungen Verantwortlicher verlangt.
 - c) Eine Berechtigung ist ein benanntes Recht, das die Rolle bündelt. Ihre Wirkung legen die Policy (LH-FA-06), der
   Regelkatalog (LH-FA-12) und die Abbildung eines Ziels (LH-FA-05) fest; eine Berechtigung enthält keinen ausführbaren
   Code (LH-QA-01) und erweitert weder die Positivliste noch die Rechtegrenze eines Ziels. Ändern sich die Berechtigungen
@@ -1883,19 +1932,20 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
   dieser Rolle.
 - d) Anlegen, Ändern und Löschen einer Rolle sind berechtigt (Deny-by-default, LH-FA-06), brauchen die Freigabe nach f)
   und sind auditiert mit dem Zustand vorher und nachher und versioniert (LH-FA-02). Das Audit nennt davon nur Kennungen,
-  Berechtigungsnamen und Kennzeichen (verantwortliche Principals, Genehmigungskennzeichen, Zahl der Genehmigenden,
-  Höchstdauer), nicht Name, Beschreibung oder Werte einer Typerweiterung; diese stehen in der Versionshistorie der
-  Rolle. Eine Rolle mit Zuweisungen, offenen Zugriffsanfragen oder einer Funktionstrennungsregel, die sie nennt, wird
-  nicht gelöscht.
+  Berechtigungsnamen und Kennzeichen (verantwortliche Principals, Genehmigungskennzeichen, Zahl der Genehmigenden, wer
+  genehmigt, zulässige Identitätsarten, Höchstdauer), nicht Name, Beschreibung oder Werte einer Typerweiterung; diese
+  stehen in der Versionshistorie der Rolle. Eine Rolle mit Zuweisungen, offenen Zugriffsanfragen oder einer
+  Funktionstrennungsregel, die sie nennt, wird nicht gelöscht.
 - e) Eine freigegebene Änderung der Rolle lässt bestehende Zuweisungen unverändert, auch wenn sie das
   Genehmigungskennzeichen setzt oder die Höchstdauer verkürzt. Eine beantragte Zugriffsanfrage wird nach der
   freigegebenen Definition entschieden, die zum Zeitpunkt der Entscheidung gilt; für eine genehmigte, noch nicht
   ausgeführte Anfrage gilt LH-FA-39 j).
 - f) Freigabe durch eine zweite Person: Jede Änderung der Rollendefinition im Katalog (Anlegen; Ändern von Name,
-  Beschreibung, Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, Zahl der Genehmigenden,
-  Höchstdauer und Feldern einer Typerweiterung; Löschen) wird erst wirksam, wenn ein anderer Principal als der Ändernde
-  sie freigibt ([Vier-Augen-Regel](#glossar-vier-augen-regel)). Beide sind auch nicht dieselbe Identität; nennt der
-  Sicherheitskontext eines der beiden keine Identität, wird die Freigabe abgewiesen (LH-FA-39 d)). Niemand gibt eine
+  Beschreibung, Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, Zahl der Genehmigenden, Angabe,
+  wer genehmigt, zulässigen Identitätsarten, Höchstdauer und Feldern einer Typerweiterung; Löschen) wird erst wirksam,
+  wenn ein anderer Principal als der Ändernde sie freigibt ([Vier-Augen-Regel](#glossar-vier-augen-regel)). Beide sind
+  auch nicht dieselbe Identität; nennt der Sicherheitskontext eines der beiden keine Identität, wird die Freigabe
+  abgewiesen (LH-FA-39 d)). Freigeben und Ablehnen sind entscheidende Handlungen nach LH-FA-06 j). Niemand gibt eine
   Änderung an der eigenen Rolle frei: Die Freigabe wird abgewiesen, wenn zu ihrem Zeitpunkt die Identität des
   Freigebenden (1) eine nicht beendete Zuweisung der Rolle hat, auch eine noch nicht begonnene, oder (2) Begünstigter
   einer offenen Zugriffsanfrage auf die Rolle ist (beantragt oder genehmigt, LH-FA-39). Die Freigabe braucht eine eigene
@@ -1932,9 +1982,10 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
   abgelehnt wird. Dann: wird die Freigabe abgewiesen, und die Änderung bleibt offen; nach Rücknahme bzw. Ablehnung
   besteht die Rolle unverändert, und eine neue Änderung kann vorgelegt werden.
 - **Negative:** Gegeben: Ein Principal ohne die Berechtigung zur Rollenpflege, eine Rolle mit weniger verantwortlichen
-  Principals als verlangten Genehmigenden (auch ohne einen), eine Höchstdauer unter einem Tag oder die Löschung einer
-  Rolle mit bestehender Zuweisung. Wenn: die Änderung vorgelegt wird. Dann: wird sie mit einer eindeutigen Fehlerkennung
-  ohne Zustandsänderung abgewiesen; die Ablehnung ohne Berechtigung wird protokolliert (LH-FA-06).
+  Principals als verlangten Zustimmungen Verantwortlicher (auch ohne einen), eine Höchstdauer unter einem Tag oder die
+  Löschung einer Rolle mit bestehender Zuweisung. Wenn: die Änderung vorgelegt wird. Dann: wird sie mit einer
+  eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen; die Ablehnung ohne Berechtigung wird protokolliert
+  (LH-FA-06).
 - **Negative (Freigabe):** Gegeben: Eine offene Änderung einer Rolle, je eine für jeden Bestandteil nach f). Wenn: der
   Ändernde selbst, ein anderer Principal derselben Identität, ein Principal ohne Identität im Sicherheitskontext oder
   ohne die Berechtigung zur Freigabe sie freigibt, eine zweite Änderung derselben Rolle vorgelegt oder die Rolle über
@@ -1968,8 +2019,9 @@ entscheidet die Anwendung; das Framework hat dafür keinen eigenen Startweg); ei
 #### LH-FA-39 — Zugriffsanfragen und Genehmigung
 
 **Beschreibung:** Ein Principal beantragt in einer [Zugriffsanfrage](#glossar-zugriffsanfrage) die Zuweisung oder den
-Entzug einer Rolle für eine Identität; ein verantwortlicher Principal der Rolle, dem die Policy das Entscheiden erlaubt,
-gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
+Entzug einer Rolle für eine Identität; ein Principal, den die Rolle als Genehmigenden bestimmt (ein verantwortlicher
+Principal oder die [Vorgesetzte](#glossar-vorgesetzte) des Begünstigten, LH-FA-47 d)) und dem die Policy das Entscheiden
+erlaubt, gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
 
 - a) Eine Anfrage nennt den Antragsteller (Principal), den Begünstigten (Identität), die Rolle, die Art (Zuweisung oder
   Entzug), eine Begründung (Pflicht) und, bei einer Zuweisung, optional eine Gültigkeit mit Beginn und Ende (LH-FA-41).
@@ -1980,13 +2032,15 @@ gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
   scheitert (nur beim Austritt oder Löschen des Begünstigten, j)). Eine genehmigte Anfrage wird ausgeführt oder
   scheitert (j)). Abgelehnt, zurückgezogen, verfallen, ausgeführt und gescheitert sind Endzustände; offen ist eine
   Anfrage, die beantragt oder genehmigt ist.
-- c) Genehmigen und ablehnen darf nur ein Principal, der verantwortlich für die Rolle ist und dem die Policy das
-  Genehmigen ausdrücklich erlaubt (Deny-by-default, LH-FA-06); keines der beiden genügt allein. Er ist weder der
-  Antragsteller noch der Begünstigte ([Vier-Augen-Regel](#glossar-vier-augen-regel)). Verlangt die Rolle zwei
-  Genehmigende, braucht es zwei verschiedene Principals, die auch nicht dieselbe Identität sind; bis zur zweiten
-  Zustimmung bleibt die Anfrage beantragt. Eine Ablehnung braucht eine Begründung und beendet die Anfrage. Diese Regeln
-  gelten für beide Arten der Anfrage und auch für Rollen ohne Genehmigungskennzeichen. Braucht die Anfrage eine Ausnahme
-  der Funktionstrennung, genehmigt sie nicht, wer die Ausnahme genehmigt hat (LH-FA-40 c)).
+- c) Genehmigen und ablehnen darf nur ein Principal, den die Rolle als Genehmigenden bestimmt (verantwortlich für die
+  Rolle oder die Vorgesetzte des Begünstigten, LH-FA-47 d)) und dem die Policy das Genehmigen ausdrücklich erlaubt
+  (Deny-by-default, LH-FA-06); keines der beiden genügt allein. Er erfüllt die Bedingung nach LH-FA-06 j) und hat die
+  Vorgesetzte des Begünstigten nicht zuletzt gesetzt (LH-FA-47 c)). Er ist weder der Antragsteller noch der Begünstigte
+  ([Vier-Augen-Regel](#glossar-vier-augen-regel)). Verlangt die Rolle zwei Genehmigende, braucht es zwei verschiedene
+  Principals, die auch nicht dieselbe Identität sind; bis zur zweiten Zustimmung bleibt die Anfrage beantragt. Eine
+  Ablehnung braucht eine Begründung und beendet die Anfrage. Diese Regeln gelten für beide Arten der Anfrage und auch
+  für Rollen ohne Genehmigungskennzeichen. Braucht die Anfrage eine Ausnahme der Funktionstrennung, genehmigt sie nicht,
+  wer die Ausnahme genehmigt hat (LH-FA-40 c)).
 - d) Welche Identität des Mandanten ein Principal ist, gehört zu seinem Sicherheitskontext (LH-FA-24); woher ein Driving
   Adapter die Angabe nimmt, bestimmt der Adapter. Nennt der Sicherheitskontext keine Identität, ist die Vier-Augen-Regel
   nicht prüfbar, und die Entscheidung wird abgewiesen (fail-closed).
@@ -1996,14 +2050,16 @@ gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
   gesperrt ist (LH-FA-37).
 - f) Nach der Genehmigung folgen die Zuweisung bzw. der Entzug und die Provisionierung. Ausgeführt ist die Anfrage, wenn
   die Zuweisung bzw. der Entzug im System gespeichert und die Provisionierungsaufträge erzeugt sind, was gemeinsam mit
-  dem Zustand oder gar nicht geschieht; deren Ergebnis führt der Auftrag (LH-FA-05). Eine Unterbrechung zwischen
-  Genehmigung und Ausführung wird genau einmal nachgeholt (LH-QA-02).
+  dem Zustand oder gar nicht geschieht (für eine Identität im Zustand `PLANNED` entstehen sie erst mit dem Eintritt,
+  LH-FA-48 b)); deren Ergebnis führt der Auftrag (LH-FA-05). Eine Unterbrechung zwischen Genehmigung und Ausführung wird
+  genau einmal nachgeholt (LH-QA-02).
 - g) Braucht eine Rolle eine Genehmigung, wird eine direkte Zuweisung abgewiesen. Direkt ist jede Zuweisung, die nicht
   aus einer genehmigten Anfrage stammt, auch eine aus dem Regelkatalog (LH-FA-12). Der direkte Entzug bleibt nach der
   Policy zulässig, ebenso die Entzüge durch Lebenszyklus (LH-FA-32), Fristende (LH-FA-41) und Rezertifizierung
   (LH-FA-42); sie brauchen keine Anfrage.
 - h) Einer Identität im Zustand `DELETED` oder `DISABLED` mit dem Grund `LEFT` wird keine Rolle zugewiesen (LH-FA-32);
-  Entzüge bleiben möglich.
+  Entzüge bleiben möglich. Einer Identität im Zustand `PLANNED` wird zugewiesen, mit Wirkung ab dem Eintritt (LH-FA-48).
+  Für Identitätsarten und Dienstidentitäten ohne Verantwortliche gilt LH-FA-49.
 - i) Jeder Schritt (Antrag, jede Zustimmung, Ablehnung, Rücknahme, Verfall, Ausführung, Scheitern mit seinem codierten
   Grund) ist ein Audit-Ereignis, ein zeitgesteuerter und das Scheitern mit dem Auslöser „System“. Die Audit-Ereignisse
   tragen die Begründungen nicht (LH-RB-12); die Begründungen stehen bei der Anfrage und werden mit dem Löschen der
@@ -2011,18 +2067,21 @@ gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
 - j) Kann eine genehmigte Anfrage nicht ausgeführt werden, ist sie gescheitert. Tritt der Begünstigte aus (Übergang nach
   `DISABLED` mit `LEFT`, LH-FA-32) oder wird seine Identität gelöscht (LH-FA-02), so scheitert jede offene Anfrage zu
   ihm, beantragt oder genehmigt und gleich welcher Art, sofort und gemeinsam mit dem Übergang bzw. der Löschung. Der
-  Grund ist ein Wert einer geschlossenen, codierten Menge ohne Freitext: Begünstigter nicht zuweisbar (Zustand nach h)
-  oder die Identität ist gelöscht); Funktionstrennungskonflikt ohne gültige Ausnahme (LH-FA-40); Rolle geändert (sie
-  verlangt inzwischen mehr Genehmigende, als zugestimmt haben, oder die Gültigkeit verletzt ihre Höchstdauer, LH-FA-38);
-  beantragtes Ende vergangen (LH-FA-41); Zuweisungsstand geändert (die zu entziehende Zuweisung besteht nicht mehr, oder
-  die Rolle ist bereits ohne Ende zugewiesen). Das Scheitern hat keine Teilwirkung: Es entstehen weder Zuweisung noch
-  Entzug noch Provisionierungsauftrag. Ein vorübergehender technischer Fehler und die Sperre des Mandanten lassen die
-  Anfrage nicht scheitern; die Ausführung wird nachgeholt (f)). Der codierte Grund nennt weder den Grund der
-  Deaktivierung noch dessen Code (LH-FA-32). Nach dem Scheitern ist eine neue Anfrage zulässig. Steht ein Hindernis
-  schon bei der Entscheidung fest, wird die Genehmigung abgewiesen, und die Anfrage bleibt beantragt.
-- k) Eine Anfrage liest ihr Antragsteller. Wer für die Rolle verantwortlich ist, liest die Anfragen zu ihr nur, wenn
-  ihm die Policy das ausdrücklich erlaubt (Deny-by-default, LH-FA-06 i)); jeder andere Principal braucht ebenso eine
-  ausdrückliche Erlaubnis der Policy. Die Begründungen sieht nur, wer die Anfrage lesen darf.
+  Grund ist ein Wert einer geschlossenen, codierten Menge ohne Freitext: Begünstigter nicht zuweisbar (Zustand nach h),
+  die Identität ist gelöscht oder sie ist eine Dienstidentität ohne wirksame Verantwortliche);
+  Funktionstrennungskonflikt ohne gültige Ausnahme (LH-FA-40); Rolle geändert (sie verlangt inzwischen mehr
+  Genehmigende, als zugestimmt haben, die Zustimmungen erfüllen ihre Angabe, wer genehmigt, nicht, sie lässt die
+  Identitätsart des Begünstigten nicht mehr zu oder die Gültigkeit verletzt ihre Höchstdauer, LH-FA-38); beantragtes
+  Ende vergangen (LH-FA-41); Zuweisungsstand geändert (die zu entziehende Zuweisung besteht nicht mehr, oder die Rolle
+  ist bereits ohne Ende zugewiesen). Das Scheitern hat keine Teilwirkung: Es entstehen weder Zuweisung noch Entzug noch
+  Provisionierungsauftrag. Ein vorübergehender technischer Fehler und die Sperre des Mandanten lassen die Anfrage nicht
+  scheitern; die Ausführung wird nachgeholt (f)). Der codierte Grund nennt weder den Grund der Deaktivierung noch dessen
+  Code (LH-FA-32). Nach dem Scheitern ist eine neue Anfrage zulässig. Steht ein Hindernis schon bei der Entscheidung
+  fest, wird die Genehmigung abgewiesen, und die Anfrage bleibt beantragt.
+- k) Eine Anfrage liest ihr Antragsteller. Wer für die Rolle verantwortlich ist, liest die Anfragen zu ihr nur, wenn ihm
+  die Policy das ausdrücklich erlaubt (Deny-by-default, LH-FA-06 i)), die Vorgesetzte des Begünstigten ebenso; jeder
+  andere Principal braucht ebenfalls eine ausdrückliche Erlaubnis der Policy. Die Begründungen sieht nur, wer die
+  Anfrage lesen darf.
 
 **Akzeptanzkriterien:**
 
@@ -2062,10 +2121,10 @@ gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
 - **Boundary (vorübergehender Fehler):** Gegeben: Eine genehmigte Anfrage, bei deren Ausführung die Datenhaltung
   vorübergehend nicht verfügbar ist. Wenn: sie wieder verfügbar ist. Dann: wird die Anfrage genau einmal ausgeführt und
   gilt nicht als gescheitert.
-- **Negative (Vier-Augen-Regel):** Gegeben: Eine beantragte Anfrage. Wenn: der Antragsteller, der Begünstigte, ein nicht
-  verantwortlicher Principal oder ein Principal ohne Identität im Sicherheitskontext genehmigt, auch wenn er sonst
-  verantwortlich ist. Dann: wird die Entscheidung mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen;
-  die Anfrage bleibt beantragt, und der Versuch ist auditiert.
+- **Negative (Vier-Augen-Regel):** Gegeben: Eine beantragte Anfrage. Wenn: der Antragsteller, der Begünstigte, ein
+  Principal, den die Rolle nicht als Genehmigenden bestimmt, oder ein Principal ohne Identität im Sicherheitskontext
+  genehmigt, auch wenn er sonst bestimmt ist. Dann: wird die Entscheidung mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung abgewiesen; die Anfrage bleibt beantragt, und der Versuch ist auditiert.
 - **Negative (ohne Erlaubnis der Policy):** Gegeben: Eine beantragte Anfrage und ein verantwortlicher Principal der
   Rolle, für den die Policy keine Festlegung zum Genehmigen trifft. Wenn: er zustimmt oder ablehnt. Dann: wird die
   Entscheidung mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen; die Anfrage bleibt beantragt, und
@@ -2106,11 +2165,12 @@ mit Begründung; das Framework weist Zuweisungen ab, die gegen sie verstoßen, s
 - c) Eine Ausnahme gilt für genau eine Identität und eine Regel, trägt eine Begründung und ein Ende (Pflicht), das
   höchstens 90 Tage nach ihrer Genehmigung liegt (ein späteres Ende wird abgewiesen, nicht gekürzt), und wird vom
   [Security Officer](#glossar-security-officer) des Mandanten genehmigt, dem die Policy das ausdrücklich erlaubt
-  (LH-FA-06 i)), nicht durch den Begünstigten (LH-FA-39 d)). Wer die Ausnahme genehmigt, genehmigt nicht die
-  zugehörige Zugriffsanfrage, also eine, die nur aufgrund der Ausnahme zulässig ist: Beide Genehmigungen stammen von
-  verschiedenen Principals, die auch nicht dieselbe Identität sind; das gilt in beiden Reihenfolgen. Die Ausnahme ist
-  auditiert und läuft mit ihrem Ende automatisch ab; der zeitgesteuerte Ablauf ist idempotent, wird nach einem Ausfall
-  nachgeholt und ruht, solange der Mandant gesperrt ist (LH-FA-37).
+  (LH-FA-06 i)), nicht durch den Begünstigten (LH-FA-39 d)) und nur durch einen Principal, der die Bedingung nach
+  LH-FA-06 j) erfüllt. Wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Zugriffsanfrage, also eine, die nur
+  aufgrund der Ausnahme zulässig ist: Beide Genehmigungen stammen von verschiedenen Principals, die auch nicht dieselbe
+  Identität sind; das gilt in beiden Reihenfolgen. Die Ausnahme ist auditiert und läuft mit ihrem Ende automatisch ab;
+  der zeitgesteuerte Ablauf ist idempotent, wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt
+  ist (LH-FA-37).
 - d) Eine neue oder geänderte Regel meldet die bestehenden Konflikte, abrufbar und als Audit-Ereignis, und entzieht
   nichts von selbst. Ebenso wird ein Konflikt gemeldet, dessen Ausnahme abgelaufen ist.
 
@@ -2206,22 +2266,25 @@ Frist fest; jede Zuweisung im Umfang wird bestätigt oder entzogen.
   Kampagne bestehen. Prüfende sind benannte Principals, die Frist ist ein Zeitpunkt in der Zukunft. Anlegen und Starten
   sind berechtigt (Deny-by-default, LH-FA-06). Jedem benannten Prüfenden erlaubt die Policy das Entscheiden schon beim
   Anlegen ausdrücklich, sonst wird das Anlegen mit einer eindeutigen Fehlerkennung abgewiesen. Dafür zählen die
-  Festlegungen der Policy für diesen Principal, nicht Angaben aus dem Aufruf des Anlegenden.
+  Festlegungen der Policy für diesen Principal, nicht Angaben aus dem Aufruf des Anlegenden. Ein Principal mit
+  Dienstidentität wird nicht als Prüfender benannt; jede Entscheidung, auch die des Security Officers, verlangt die
+  Bedingung nach LH-FA-06 j).
 - b) Ein Prüfender, dem die Policy das Entscheiden ausdrücklich erlaubt, bestätigt oder entzieht eine Zuweisung; die
   Benennung allein genügt nicht (LH-FA-06 i)). Die erste Entscheidung gilt. Er bewertet nicht die eigene Zuweisung
-  (LH-FA-39 d)). Der Entzug wirkt sofort, ohne Zugriffsanfrage, und wird provisioniert. Die Bestätigung ändert
-  die Gültigkeit der Zuweisung nicht und unterliegt der Funktionstrennung (LH-FA-40).
+  (LH-FA-39 d)) und nicht die Zuweisungen einer Dienstidentität, für die er verantwortlich ist (LH-FA-49 c)). Der Entzug
+  wirkt sofort, ohne Zugriffsanfrage, und wird provisioniert. Die Bestätigung ändert die Gültigkeit der Zuweisung nicht
+  und unterliegt der Funktionstrennung (LH-FA-40).
 - c) Am Fristende werden nicht entschiedene Zuweisungen als überfällig ausgewiesen und an den Security Officer des
-  Mandanten eskaliert: Ihre Entscheidung liegt dann bei ihm, soweit die Policy es ihm ausdrücklich erlaubt
-  (LH-FA-06 i)), mit Ausnahme seiner eigenen Zuweisungen. Die Eskalation ist ein Ereignis und im Bericht abrufbar; eine
-  Zustellung an Personen gehört nicht dazu. Ein automatischer Entzug am Fristende erfolgt nur, wenn die Kampagne ihn
-  ausdrücklich festlegt (Default: nein).
+  Mandanten eskaliert: Ihre Entscheidung liegt dann bei ihm, soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06
+  i)), mit Ausnahme seiner eigenen Zuweisungen und derer von Dienstidentitäten, für die er verantwortlich ist. Die
+  Eskalation ist ein Ereignis und im Bericht abrufbar; eine Zustellung an Personen gehört nicht dazu. Ein automatischer
+  Entzug am Fristende erfolgt nur, wenn die Kampagne ihn ausdrücklich festlegt (Default: nein).
 - d) Eine Zuweisung, die während der Kampagne anderweitig endet, wird als entfallen ausgewiesen und gilt nicht als
   überfällig.
 - e) Jede Entscheidung, die Eskalation und der Abschluss sind auditiert. Das Ergebnis ist als Bericht abrufbar: je
-  Zuweisung bestätigt, entzogen, überfällig oder entfallen, mit Principal oder „System“ und Zeitpunkt. Der
-  zeitgesteuerte Fristablauf ist idempotent, wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt
-  ist (LH-FA-37).
+  Zuweisung bestätigt, entzogen, überfällig oder entfallen, mit Principal oder „System“ und Zeitpunkt, bei
+  Dienstidentitäten mit Art und verantwortlicher Identität (LH-FA-49 f)). Der zeitgesteuerte Fristablauf ist idempotent,
+  wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt ist (LH-FA-37).
 - f) Prüfende sehen bei pseudonymisierten Attributen nur das Pseudonym, auch im Bericht der Kampagne; den Klartext
   liefert nur die Rückführung nach LH-FA-33.
 - g) Die Zuweisungen und den Bericht einer Kampagne lesen Prüfende und der Security Officer nur, wenn die Policy es
@@ -2260,6 +2323,11 @@ Frist fest; jede Zuweisung im Umfang wird bestätigt oder entzogen.
   Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen, die Entscheidungsversuche sind auditiert, und
   der Bericht wird nicht offengelegt.
 
+- **Negative (eigene Dienstidentität):** Gegeben: Eine Kampagne mit der Zuweisung einer Dienstidentität, deren
+  Verantwortliche benannte Prüfende ist, und nach Fristende dieselbe Zuweisung bei einem Security Officer, der für sie
+  verantwortlich ist. Wenn: jede von ihnen bestätigt oder entzieht. Dann: wird jede Entscheidung mit einer eindeutigen
+  Fehlerkennung ohne Zustandsänderung abgewiesen und auditiert.
+
 **Out-of-Scope:** Wiederkehrende oder automatisch geplante Kampagnen; Erinnerung und Benachrichtigung von Personen;
 Vertretung und Delegation der Prüfenden; die Rezertifizierung von Rollendefinitionen, Berechtigungen oder Konten und
 Zuordnungen im Ziel, die das System nicht verwaltet; eine Benutzeroberfläche.
@@ -2273,9 +2341,11 @@ Zuordnungen im Ziel, die das System nicht verwaltet; eine Benutzeroberfläche.
 
 - a) Je Zuweisung nennt der Bericht Identität, Rolle, Beginn, Ende (soweit festgelegt) und die Herkunft: Zugriffsanfrage
   mit Genehmigung oder direkte Zuweisung (mit dem Principal bzw. bei einer Zuweisung aus dem Regelkatalog der
-  Regelversion, LH-QA-11), eine Ausnahme der Funktionstrennung und die letzte Rezertifizierung, soweit vorhanden.
+  Regelversion, LH-QA-11), eine Ausnahme der Funktionstrennung und die letzte Rezertifizierung, soweit vorhanden, dazu
+  die Art der Identität und bei einer Dienstidentität die verantwortliche Identität (LH-FA-49).
 - b) Der Bericht ist nach Identität und nach Rolle abrufbar und maschinenlesbar exportierbar. Er gibt den Stand zum
-  Zeitpunkt des Abrufs wieder; noch nicht begonnene Zuweisungen sind als solche ausgewiesen.
+  Zeitpunkt des Abrufs wieder; noch nicht begonnene Zuweisungen, auch die einer Identität im Zustand `PLANNED`
+  (LH-FA-48), sind als solche ausgewiesen.
 - c) Abruf und Export sind nur berechtigt möglich (Deny-by-default, LH-FA-06) und enthalten nur Daten des Mandanten des
   Aufrufs (LH-FA-36). Pseudonymisierte Attribute erscheinen nach den Regeln der Pseudonymisierung (LH-FA-33): als
   Pseudonym, den Klartext liefert nur die Rückführung.
@@ -2296,7 +2366,8 @@ Zuordnungen im Ziel, die das System nicht verwaltet; eine Benutzeroberfläche.
   Identität oder Rolle; es werden keine Daten offengelegt.
 
 **Out-of-Scope:** Berichte zu einem zurückliegenden Stichtag; Auswertungen und Kennzahlen über die Zuweisungen hinaus;
-der Abgleich mit dem Zielbestand und die Ausweisung von Fremdbestand; zeitgesteuerter Versand; eine Benutzeroberfläche.
+der Abgleich mit dem Zielbestand und die Ausweisung von Fremdbestand (Bestandsaufnahme: LH-FA-46); zeitgesteuerter
+Versand; eine Benutzeroberfläche.
 
 ---
 
@@ -2364,6 +2435,425 @@ Verzeichnisdienst.
 
 ---
 
+#### LH-FA-45 — Übernahme von Identitäten aus führenden Quellen
+
+**Beschreibung:** Identitäten eines Mandanten werden aus einer [führenden Quelle](#glossar-fuehrende-quelle)
+übernommen: Das System liest ihren Vollbestand, gleicht ihn über ein
+[Korrelationsmerkmal](#glossar-korrelationsmerkmal) mit seinen Identitäten ab, legt an, ändert und meldet, und wendet
+bei auffälligen Verlusten nichts ohne Freigabe an.
+
+- a) Die Konfiguration einer führenden Quelle gehört genau einem Mandanten (LH-FA-36); die Quelle ist über einen Driven
+  Port angebunden (LH-FA-21). Ausgeliefert wird genau ein Adapter: eine CSV-Datei (RFC 4180, UTF-8, mit Kopfzeile), die
+  der Betreiber bereitstellt. Weitere Quellen sind eigene Adapter mit dem Testkit. Die Quelle ist eine Vertrauensgrenze
+  (LH-FA-13), und ihre Daten sind unvertrauenswürdig (LH-FA-15). Den Schutz der Quelldatei vor unbefugter Änderung
+  stellt der Betreiber sicher; er ist eine Pflichtkonfiguration („Quelldatei schützen“), die die Betreiberanleitung
+  nennt, und das System ersetzt ihn nicht.
+- b) Die Abbildung der Quelle ist deklarativ und enthält keine Skripte (LH-QA-01): die Attribute des Identitätstyps,
+  genau ein eindeutiges Korrelationsmerkmal und die Angabe, welche Attribute die Quelle führt. Ein geführtes Attribut
+  einer verknüpften Identität lässt sich auf keinem anderen Weg ändern; ein solcher Versuch wird abgewiesen. Eine
+  Identität ist mit höchstens einer Quelle verknüpft. Zustand, Grund der Deaktivierung, Wiedereintrittsdatum,
+  Identitätsart und verantwortliche Identität führt eine Quelle nicht. Ein leerer Wert eines geführten Attributs
+  bedeutet, dass die Identität dafür keinen Wert hat.
+- c) Ein Lauf verarbeitet den Vollbestand, auf Anforderung und zeitgesteuert, und ist idempotent; je Quelle läuft
+  höchstens ein Lauf zugleich. Je Datensatz lautet das Ergebnis: angelegt, geändert, unverändert oder abgewiesen
+  (ungültig, Korrelationsmerkmal fehlt, doppelt, trifft mehrere Identitäten oder gesperrt nach i) und j)). Nichts wird
+  geraten. Eine unverknüpfte Identität, auf die das Korrelationsmerkmal genau passt, wird verknüpft. Angelegt und
+  verknüpft werden nur Identitäten der Art `PERSON` (LH-FA-49); ein Datensatz, der eine mit einer anderen Quelle
+  verknüpfte Identität oder eine Dienstidentität trifft, wird abgewiesen. Ist die Quelle nicht lesbar, verletzt sie das
+  Format oder fehlt eine in der Abbildung genannte Spalte, scheitert der Lauf als Ganzes ohne Änderung.
+- d) Verschwindet der Datensatz einer verknüpften Identität, meldet der Lauf das nur (Default); je Quelle lässt sich
+  stattdessen der Austritt (`DISABLED` mit `LEFT`, LH-FA-32) konfigurieren. Solange das Korrelationsmerkmal einer
+  Identität in einem Datensatz steht, auch in einem abgewiesenen, gilt er nicht als verschwunden. Ein Lauf reaktiviert
+  keine Identität und setzt kein Wiedereintrittsdatum (LH-FA-48 f)); eine ausgetretene Identität, deren Datensatz wieder
+  oder weiterhin geliefert wird, weist der Bericht aus. Den Austritt einer Identität unter `SECURITY_HOLD` nimmt ein
+  Lauf nicht vor: Er wird als fällig ausgewiesen wie in LH-FA-48 c).
+- e) Schutzschwellen: Ein Lauf prüft vor der ersten Änderung zwei je Quelle konfigurierbare Anteile mit einer
+  gemeinsamen, je Quelle konfigurierbaren Mindestzahl (Default 5, mindestens 1; ein kleinerer Wert wird abgewiesen).
+  - Verluste (Default 5 %): bezogen auf die verknüpften Identitäten, die weder ausgetreten noch `DELETED` sind; gezählt
+    werden die, die der Lauf austreten ließe, für die er ein Austrittsdatum neu setzte oder vorzöge, oder die er
+    erstmals als verschwunden führte.
+  - Änderungen (Default 20 %): bezogen auf die verknüpften Identitäten; gezählt werden die, bei denen der Lauf ein
+    geführtes Attribut, die Organisationseinheit oder die Vorgesetzte ändern oder entfernen würde, auch die er erst
+    verknüpft.
+
+  Ein Anteil hält den Lauf nur an, wenn er überschritten ist und zugleich mindestens die Mindestzahl Identitäten
+  betroffen ist. Eine leere Quelle hält immer an, und solange noch kein Lauf einer Quelle angewandt wurde, wendet jeder
+  Lauf erst nach Freigabe an. Ein angehaltener Lauf wendet nichts an, bis ein berechtigter Principal, der die Bedingung
+  nach LH-FA-06 j) erfüllt, genau diesen Lauf freigibt; wer den Lauf angefordert hat, gibt ihn nicht frei
+  ([Vier-Augen-Regel](#glossar-vier-augen-regel)). Freigegeben wird genau der berichtete Stand: Haben sich Quelle oder
+  betroffene Identitäten seitdem geändert oder lief die Quelle erneut, wird die Freigabe abgewiesen. Der Bericht nennt,
+  warum der Lauf angehalten ist.
+- f) Ein Probelauf liefert denselben Bericht ohne Wirkung: keine Änderung, keine Verknüpfung, kein Zustandswechsel und
+  kein Provisionierungsauftrag.
+- g) Jede Änderung ist ein Audit-Ereignis mit der Quelle als Herkunft, bei einem angeforderten Lauf mit dem Principal,
+  bei einem zeitgesteuerten mit dem Auslöser „System“; die Freigabe eines Laufs nennt den freigebenden Principal. Die
+  üblichen Folgen einer Änderung (Regeln, Neuberechnung, Provisionierung) gelten, ebenso Pseudonymisierung (LH-FA-33),
+  Datenschutz (LH-RB-12) und Mandantentrennung (LH-FA-36): Inhalte der Quelle stehen weder in Logs noch in
+  Audit-Ereignissen. Je Lauf gibt es einen maschinenlesbaren Bericht, der Datensätze und Identitäten über Position,
+  Kennung, Ergebnis, codierten Grund und Attributnamen benennt, ohne Attributwerte. Konfigurieren, Starten, Probelauf,
+  Freigeben, Lesen des Berichts, Entknüpfen, Entfernen und das Aufheben einer Sperre sind berechtigt (Deny-by-default,
+  LH-FA-06); die Konfiguration ist versioniert, vor der Aktivierung geprüft, und ihre Änderung ist auditiert.
+  Zeitgesteuerte Läufe ruhen, solange der Mandant gesperrt ist (LH-FA-37).
+- h) Die Quelle kann Eintritts- und Austrittsdatum (LH-FA-48), Organisationseinheit und Vorgesetzte (LH-FA-47)
+  liefern. Sie legt keine Organisationseinheiten an; ein Verweis auf eine Einheit oder Vorgesetzte, der kein oder
+  mehrere Objekte trifft oder einen Zyklus ergäbe, weist den Datensatz ab. Das Ergebnis hängt nicht von der Reihenfolge
+  der Datensätze ab.
+- i) [Sperrvermerk](#glossar-sperrvermerk): Wird eine mit einer führenden Quelle verknüpfte Identität gelöscht
+  (LH-FA-02), bleibt je Mandant ein Sperrvermerk, damit kein Lauf sie neu anlegt oder verknüpft; ein Datensatz, dessen
+  Korrelationsmerkmal er trifft, wird als gesperrt abgewiesen. Der Vermerk enthält das Korrelationsmerkmal weder im
+  Klartext noch in einer Form, aus der es sich zurückrechnen lässt (LH-RB-12). Er entsteht auch, wenn die Löschung nach
+  einem Restore erneut angewendet wird. Lässt sich ein Vermerk nicht prüfen, wendet der Lauf nichts an. Ein berechtigter
+  Principal kann ihn aufheben (auditiert); er bleibt beim Entfernen der Quelle bestehen und wird mit dem Mandanten
+  gelöscht (LH-FA-37).
+- j) Das Entknüpfen einer Identität von ihrer Quelle und das Entfernen einer Quelle sind berechtigt (Deny-by-default,
+  LH-FA-06) und auditiert; die Identitäten bleiben unverändert, und ihre geführten Attribute sind wieder änderbar. Nach
+  dem Entknüpfen verknüpft kein Lauf derselben Quelle diese Identität erneut und legt zu ihrem Datensatz keine neue an,
+  bis ein berechtigter Principal diese Sperre aufhebt (auditiert); sie hält das Korrelationsmerkmal wie ein
+  Sperrvermerk, und wird die Identität gelöscht, während die Sperre gilt, bleibt sie als Sperrvermerk nach i). Beim
+  Entfernen einer Quelle enden alle ihre Verknüpfungen ohne Lauf, und ein angehaltener Lauf verfällt.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine Quelle mit Abbildung, deren erster Lauf angewandt ist, und eine CSV-Datei mit einem
+  neuen Datensatz, einem geänderten zu einer verknüpften Identität, einem unveränderten und einem, der genau auf eine
+  unverknüpfte Identität passt. Wenn: ein berechtigter Principal den Lauf startet und danach erneut. Dann: nennt der
+  erste Bericht je Datensatz sein Ergebnis, und die passende unverknüpfte Identität ist verknüpft; jede Änderung ist mit
+  der Quelle als Herkunft im Audit, und die Provisionierungsaufträge sind erzeugt; der zweite Lauf meldet alle
+  Datensätze als unverändert und erzeugt weder eine Änderung noch ein Audit-Ereignis zu einer Identität noch einen
+  Auftrag.
+- **Boundary (Verlustschwelle):** Gegeben: 100 verknüpfte, nicht ausgetretene Identitäten, die Schwelle 5 % und die
+  Mindestzahl 5. Wenn: ein Lauf 5 und ein anderer 6 von ihnen erstmals als verschwunden führen würde. Dann: wird der
+  erste angewandt; der zweite wendet nichts an, bis ein anderer berechtigter Principal als der Anfordernde ihn freigibt,
+  und wendet dann genau den berichteten Stand an.
+- **Boundary (Mindestzahl):** Gegeben: 10 verknüpfte Identitäten und die Defaults. Wenn: ein Lauf 4 und ein anderer 5
+  von ihnen erstmals als verschwunden führen würde. Dann: wird der erste trotz überschrittenen Anteils angewandt und der
+  zweite angehalten; eine Mindestzahl unter 1 wird bei der Konfiguration abgewiesen.
+- **Boundary (Änderungsschwelle):** Gegeben: 100 verknüpfte Identitäten und die Defaults. Wenn: ein Lauf bei 20 und ein
+  anderer bei 21 von ihnen ein geführtes Attribut, die Einheit oder die Vorgesetzte ändern oder entfernen würde. Dann:
+  wird der erste angewandt und der zweite angehalten, ohne eine Änderung.
+- **Negative (erster Lauf):** Gegeben: Eine neue Quelle mit einem einzigen neuen Datensatz. Wenn: nach einem Probelauf
+  der erste Lauf erfolgt und der Anfordernde ihn freigibt. Dann: wendet der Lauf nichts an, die Freigabe wird
+  abgewiesen, und auch der nächste Lauf wartet auf eine Freigabe, solange keiner angewandt wurde.
+- **Boundary (Verschwinden):** Gegeben: Zwei Quellen, eine mit dem Default und eine mit konfiguriertem Austritt, jede
+  nach ihrem ersten angewandten Lauf, und in jeder fehlt der Datensatz einer verknüpften Identität unterhalb der
+  Schwellen. Wenn: beide Läufe erfolgen. Dann: meldet der erste das Verschwinden und ändert den Zustand nicht; der
+  zweite deaktiviert mit `LEFT` mit allen Folgen nach LH-FA-32.
+- **Boundary (Probelauf und Wiederanlauf):** Gegeben: Eine Datei mit Änderungen. Wenn: ein Probelauf ausgeführt, danach
+  ein Lauf mitten in der Verarbeitung abgebrochen und erneut ausgeführt wird. Dann: ändert der Probelauf nichts, und
+  nach der Wiederholung ist jede Änderung genau einmal wirksam.
+- **Negative (nichts raten):** Gegeben: Datensätze ohne Korrelationsmerkmal, zwei mit demselben, einer, der mehrere
+  Identitäten trifft, einer mit einem ungültigen Wert, einer auf eine Dienstidentität und einer auf eine mit einer
+  anderen Quelle verknüpfte Identität. Wenn: der Lauf erfolgt. Dann: ist jeder mit codiertem Grund abgewiesen, und zu
+  keinem wird eine Identität angelegt, geändert oder verknüpft; die verknüpfte Identität eines abgewiesenen Datensatzes
+  wird nicht als verschwunden geführt.
+- **Negative (leere oder defekte Quelle):** Gegeben: Eine leere Datei, eine mit falscher Zeichenkodierung und eine ohne
+  eine abgebildete Spalte. Wenn: ein Lauf erfolgt. Dann: wendet er in keinem Fall etwas an; die leere Datei wartet
+  unabhängig von der Mindestzahl auf die Freigabe, die anderen scheitern mit einer eindeutigen Fehlerkennung, und eine
+  Freigabe ist für sie nicht möglich.
+- **Negative (Freigabe):** Gegeben: Ein angehaltener Lauf. Wenn: der Anfordernde, ein Principal ohne Berechtigung, ein
+  Principal ohne aktive Personenidentität (LH-FA-06 j)) oder, nach einer Änderung der Datei, ein sonst Berechtigter ihn
+  freigibt. Dann: wird jede Freigabe mit einer eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen und ist
+  auditiert.
+- **Negative (geführtes Attribut und Berechtigung):** Gegeben: Eine verknüpfte Identität. Wenn: ein sonst berechtigter
+  Principal oder eine Regel ein geführtes Attribut ändern will und ein Principal ohne Erlaubnis der Policy die Quelle
+  konfiguriert, einen Lauf startet oder den Bericht liest. Dann: wird jede Anfrage mit einer eindeutigen Fehlerkennung
+  ohne Änderung abgewiesen.
+- **Negative (Sicherheitssperre und Rückkehr):** Gegeben: Eine Quelle mit konfiguriertem Austritt, eine Identität unter
+  `SECURITY_HOLD`, deren Datensatz fehlt, und eine ausgetretene, deren Datensatz wieder erscheint. Wenn: der Lauf
+  erfolgt. Dann: bleibt die erste unter `SECURITY_HOLD` und ihr Austritt ist als fällig ausgewiesen; die zweite bleibt
+  deaktiviert.
+- **Negative (Offenlegung und Mandant):** Gegeben: Zwei Mandanten und eine Quelle mit synthetischen Personendaten, auch
+  in einem pseudonymisierten Attribut und in abgewiesenen Datensätzen. Wenn: Läufe, Probeläufe und Zugriffe aus dem
+  anderen Mandanten ausgeführt werden. Dann: enthalten Logs, Telemetrie, Fehlermeldungen, Audit-Ereignisse und Berichte
+  die Werte nicht, und der andere Mandant sieht und ändert weder Quelle noch Bericht noch Identität.
+
+- **Boundary (Entknüpfen und Entfernen):** Gegeben: Zwei verknüpfte Identitäten. Wenn: die erste entknüpft, ein
+  geführtes Attribut geändert und der Lauf mit ihrem Datensatz ausgeführt, danach die Sperre aufgehoben und später die
+  Quelle entfernt wird. Dann: ist die Änderung zulässig, der Datensatz erst als gesperrt abgewiesen ohne Verknüpfung und
+  ohne neue Identität, nach dem Aufheben wieder verknüpfbar, und das Entfernen beendet beide Verknüpfungen ohne Lauf;
+  die Identitäten bleiben unverändert.
+- **Negative (Sperrvermerk):** Gegeben: Eine gelöschte, zuvor verknüpfte Identität mit synthetischem
+  Korrelationsmerkmal, deren Datensatz weiter geliefert wird. Wenn: Läufe erfolgen, auch nach einem Restore, und
+  Datenhaltung, Logs, Audit und Berichte durchsucht werden. Dann: entsteht keine Identität und keine Verknüpfung, der
+  Datensatz ist als gesperrt ausgewiesen, und das Merkmal wird nirgends im Klartext gefunden.
+- **Negative (Aufheben und Entfernen ohne Berechtigung):** Gegeben: Ein Principal ohne Erlaubnis der Policy. Wenn: er
+  entknüpft, eine Quelle entfernt oder eine Sperre oder einen Sperrvermerk aufhebt. Dann: wird jede Anfrage mit einer
+  eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Änderung abgewiesen und auditiert.
+- **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung der Release-Dokumentation. Wenn: sie geprüft wird
+  und die Pflichtkonfiguration „Quelldatei schützen“ fehlt. Dann: schlägt das Release-Gate fehl.
+
+**Out-of-Scope:** Rollen oder Berechtigungen aus Quellen; Passwörter; das Zurückschreiben in die Quelle; Delta- oder
+Ereignisübernahme; weitere ausgelieferte Quell-Connectoren (Personalprodukte, Datenbank, Verzeichnis); mehrere Quellen
+für eine Identität; das System als SCIM-Server (LH-FA-28).
+
+---
+
+#### LH-FA-46 — Bestandsaufnahme der Zielsysteme und verwaiste Konten
+
+**Beschreibung:** Eine [Bestandsaufnahme](#glossar-bestandsaufnahme) zeigt, welche Konten in einem Ziel vorhanden sind
+und wie sie zu den Identitäten stehen, darunter [verwaiste Konten](#glossar-verwaistes-konto); ein berechtigter
+Principal ordnet ein Konto zu oder nimmt es aus.
+
+- a) Auf Anforderung eines berechtigten Principals liest das System je Ziel und Abbildung im Geltungsbereich alle Konten
+  mit ihren Mitgliedschaften (bei Zielen ohne eigene Konten die Subjekte mit ihren Zuordnungen) und stuft jedes Konto
+  ein: *verwaltet*; *zuordenbar* (das Abgleichsmerkmal trifft genau eine Identität ohne verwaltetes Konto in diesem
+  Ziel, und kein weiteres Konto trifft sie); *mehrdeutig* (es trifft mehrere Identitäten, mehrere Konten treffen
+  dieselbe, oder die getroffene Identität hat schon ein verwaltetes Konto); *verwaist* (es trifft keine Identität).
+  Die Bestandsaufnahme schreibt nie ins Ziel. Kann der Bestand nicht vollständig gelesen werden, scheitert sie und
+  weist kein Ergebnis als vollständig aus.
+- b) Handlungen an einem nicht verwalteten Konto: *Zuordnen* (Erstübernahme, nur bei einem zuordenbaren Konto; das Konto
+  wird verwaltet) oder *Ausnehmen* (als bekannt und nicht verwaltet führen, mit Begründung, optional befristet). Eine
+  Ausnehmung kann aufgehoben werden; sie endet zeitgesteuert mit ihrer Frist, und zuordnen lässt sich ein
+  ausgenommenes Konto erst danach. Solange sie gilt, übernimmt auch kein Provisionierungsauftrag das Konto
+  (LH-FA-05 j)).
+- c) Vor dem Zuordnen zeigt das System, welche Änderungen der Sollzustand am Konto bewirken würde, auch Entzüge,
+  Deaktivieren und Löschen; ohne Bestätigung genau dieser Änderungen wird nicht zugeordnet. Hat sich der Stand von
+  Konto, Identität oder Sollzustand inzwischen geändert, wird abgewiesen. Die Erstübernahme folgt dem Kriterium
+  „Erstübernahme“ in LH-FA-25, und die Rechtegrenze (LH-FA-05 e)) bleibt. Einer Identität im Zustand `PLANNED` oder
+  `DELETED` wird nicht zugeordnet, und das Konto der technischen Identität eines Connectors wird nicht zugeordnet.
+- d) Nichts wird durch die Bestandsaufnahme automatisch zugeordnet; mehrere ausgewählte Einträge lassen sich gemeinsam
+  bestätigen, und trifft c) auf einen von ihnen nicht zu, wird die gemeinsame Bestätigung als Ganzes abgewiesen. Wer
+  zuordnet, ist nicht die Identität, der er zuordnet; nennt sein Sicherheitskontext keine Identität, wird abgewiesen
+  (LH-FA-39 d)).
+- e) Der Bericht ist maschinenlesbar und zeigt pseudonymisierte Attribute und ihnen entsprechende Werte des Ziels nicht
+  im Klartext (LH-FA-33). Anfordern, Lesen, Zuordnen, Ausnehmen und Aufheben sind berechtigt (Deny-by-default,
+  LH-FA-06) und auditiert, ohne den Text der Begründung; Berichte und Ausnehmungen gehören genau einem Mandanten. Die
+  Anforderung gilt für jedes Ziel nach LH-FA-05 f).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Ein Ziel mit einem verwalteten, einem zuordenbaren und einem verwaisten Konto. Wenn: ein
+  berechtigter Principal die Bestandsaufnahme anfordert, sich die Änderungen am zuordenbaren Konto zeigen lässt, genau
+  diese bestätigt und das verwaiste mit Begründung ausnimmt. Dann: stuft der Bericht die drei Konten richtig ein, das
+  zugeordnete Konto ist nach der Bestätigung durch Lesen verwaltet und entspricht dem Sollzustand, das ausgenommene
+  bleibt unverändert, und die Handlungen stehen ohne den Text der Begründung im Audit.
+- **Boundary (mehrdeutig):** Gegeben: Zwei Konten, die dieselbe Identität treffen, ein Konto, das zwei Identitäten
+  trifft, und seitenweise gelieferter Bestand. Wenn: die Bestandsaufnahme läuft. Dann: sind alle drei Konten mehrdeutig,
+  keines lässt sich zuordnen, und der gesamte Bestand ist berücksichtigt.
+- **Boundary (Befristung):** Gegeben: Ein befristet ausgenommenes Konto. Wenn: die Frist während eines Ausfalls abläuft.
+  Dann: endet die Ausnehmung genau einmal, auditiert mit dem Auslöser „System“, und das Konto wird nicht von selbst
+  zugeordnet, deaktiviert oder gelöscht.
+- **Negative (nur lesen):** Gegeben: Ein Ziel mit verwaisten Konten. Wenn: die Bestandsaufnahme läuft, auch wiederholt.
+  Dann: enthält das Journal des Ziels keinen schreibenden Aufruf, und kein Konto ist zugeordnet.
+- **Negative (veralteter Stand):** Gegeben: Gezeigte Änderungen zu zwei gemeinsam ausgewählten Konten. Wenn: sich eines
+  vor der Bestätigung ändert oder ohne Bestätigung zugeordnet werden soll. Dann: wird die Anfrage als Ganzes
+  abgewiesen, und kein Konto wird verwaltet.
+- **Negative (eigenes Konto und Berechtigung):** Gegeben: Ein zuordenbares Konto. Wenn: ein Principal, dessen Identität
+  die getroffene ist, oder einer ohne Identität im Sicherheitskontext zuordnet, und ein Principal ohne Erlaubnis der
+  Policy die Bestandsaufnahme anfordert, ihren Bericht liest, zuordnet oder ausnimmt. Dann: wird jede Anfrage mit einer
+  eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Wirkung abgewiesen und ist auditiert.
+- **Negative (Rechtegrenze und Ausnehmung):** Gegeben: Das Konto der technischen Identität des Connectors, ein
+  ausgenommenes Konto und ein Provisionierungsauftrag, dessen Abgleichsmerkmal das ausgenommene trifft. Wenn: sie
+  zugeordnet werden sollen bzw. der Auftrag läuft. Dann: werden die Zuordnungen abgewiesen, der Auftrag endet im
+  dauerhaften Fehlerstatus ohne Wirkung im Ziel, und es entsteht kein zweites Konto.
+- **Negative (Mandant):** Gegeben: Ein Ziel des Mandanten B. Wenn: ein in A berechtigter Principal seine
+  Bestandsaufnahme anfordert oder liest. Dann: verhält sich das Ziel wie ein nicht vorhandenes (LH-FA-36).
+
+**Out-of-Scope:** Das automatische Deaktivieren oder Löschen verwaister Konten; das Ableiten von Rollen aus
+vorgefundenen Mitgliedschaften; das Anlegen von Identitäten aus Konten eines Ziels; verwaiste Konten in
+Rezertifizierung und Funktionstrennung.
+
+---
+
+#### LH-FA-47 — Organisationsstruktur und Vorgesetzte
+
+**Beschreibung:** Je Mandant bilden [Organisationseinheiten](#glossar-organisationseinheit) einen Baum; Identitäten
+gehören einer Einheit an und haben eine [Vorgesetzte](#glossar-vorgesetzte), die für den Rollenkatalog zur
+Genehmigenden werden kann.
+
+- a) Eine Organisationseinheit ist ein Objekt eines Framework-Typs (LH-FA-01) in genau einem Mandanten, mit Name und
+  optional einer übergeordneten Einheit desselben Mandanten; die Einheiten bilden einen Baum ohne Zyklen, auch bei
+  gleichzeitigen Änderungen. Das Löschen ist abgewiesen, solange Identitäten oder Untereinheiten an ihr hängen.
+- b) Eine Identität gehört höchstens einer Einheit an und hat höchstens eine Vorgesetzte: eine Identität der Art
+  `PERSON` desselben Mandanten, nicht sie selbst, ohne Zyklen. Eine Dienstidentität hat keine eigene Vorgesetzte
+  (LH-FA-49 e)). Der Verweis auf die Vorgesetzte hindert das Löschen ihrer Identität nicht (LH-FA-02).
+- c) Änderungen an Einheiten, Zugehörigkeit und Vorgesetzten sind berechtigt (Deny-by-default, LH-FA-06) und auditiert,
+  nur mit Kennungen. Niemand legt die Vorgesetzte der eigenen Identität fest, ändert oder entfernt sie. Wer die
+  Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet über keine Zugriffsanfrage, deren Begünstigter diese
+  Identität ist, auch nicht ein anderer Principal derselben Identität. Stammt die Angabe aus einem Lauf einer führenden
+  Quelle, gilt das für den Principal, der den Lauf angefordert, und für den, der ihn freigegeben hat. Bei einer
+  Dienstidentität gilt es für die letzte Benennung der verantwortlichen Identität. Führende Quellen können Zugehörigkeit
+  und Vorgesetzte liefern (LH-FA-45).
+- d) Der Rollenkatalog bestimmt je Rolle, wer genehmigt: die Verantwortlichen (Default), die Vorgesetzte des
+  Begünstigten oder beide (je eine Zustimmung, also zwei, von verschiedenen Principals, die auch nicht dieselbe
+  Identität sind). Bei den Verantwortlichen gilt die Zahl der Genehmigenden (LH-FA-38 a)); bei der Vorgesetzten ist sie
+  eins, bei beiden zwei, und eine andere Zahl wird abgewiesen. Eine Änderung dieser Angabe ist eine Rollenänderung mit
+  Freigabe durch eine zweite Person (LH-FA-38 f)). Die Vorgesetzte entscheidet als der Principal, dessen
+  Sicherheitskontext ihre Identität nennt, nur wenn die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)), ihre
+  Identität `ACTIVE` ist und die [Vier-Augen-Regel](#glossar-vier-augen-regel) hält (LH-FA-39 c)). Maßgeblich ist die
+  Vorgesetzte zum Zeitpunkt der Entscheidung.
+- e) Verlangt die Rolle die Vorgesetzte und hat der Begünstigte keine wirksame, wird der Antrag abgewiesen. Fällt sie
+  während einer offenen Anfrage weg, bleibt die Anfrage offen und kann verfallen (LH-FA-39 e)). Ist die Vorgesetzte
+  ausgetreten, `DELETED` oder gelöscht, gilt die Identität als ohne wirksame Vorgesetzte und wird so ausgewiesen.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Ein Baum aus zwei Einheiten, eine Identität I mit Vorgesetzter V und eine Rolle, die die
+  Vorgesetzte verlangt; die Policy erlaubt V das Genehmigen. Wenn: die Zuweisung für I beantragt wird und V zustimmt.
+  Dann: ist die Anfrage ausgeführt, und Einheit, Vorgesetzte, Antrag und Genehmigung sind im Audit nachvollziehbar.
+- **Boundary (beide):** Gegeben: Eine Rolle mit „beide“ und ein Principal, der Vorgesetzte und verantwortlich ist, sowie
+  ein zweiter Verantwortlicher. Wenn: der erste zweimal und danach der zweite zustimmt. Dann: zählt der erste nur
+  einmal, und erst mit der zweiten Zustimmung ist die Anfrage genehmigt.
+- **Boundary (Wechsel und Wegfall):** Gegeben: Eine offene Anfrage, die die Vorgesetzte verlangt. Wenn: die Vorgesetzte
+  wechselt, bzw. die Vorgesetzte austritt. Dann: entscheidet im ersten Fall nur noch die neue; im zweiten bleibt die
+  Anfrage offen bis zur Neubesetzung oder zum Verfall, und I ist als ohne wirksame Vorgesetzte ausgewiesen.
+- **Boundary (Löschen):** Gegeben: Eine Einheit mit einer Untereinheit und eine Identität, die Vorgesetzte ist. Wenn:
+  die Einheit und danach, nach Entfernen der Untereinheit, erneut gelöscht und die Identität gelöscht wird. Dann: wird
+  das erste Löschen abgewiesen und das zweite ausgeführt; die gelöschte Identität ist keine Vorgesetzte mehr.
+- **Negative (Zyklen und Mandant):** Gegeben: Änderungen, die eine Einheit unter ihre Untereinheit, eine Identität sich
+  selbst oder ihre Untergebene zur Vorgesetzten setzen (auch zwei gleichzeitige, die nur zusammen einen Zyklus
+  ergeben), und ein Verweis auf eine Einheit oder Identität eines anderen Mandanten. Wenn: sie angefordert werden. Dann:
+  wird abgewiesen, was einen Zyklus ergäbe, und der fremde Verweis wie ein nicht vorhandenes Ziel.
+- **Negative (Entscheidung):** Gegeben: Eine beantragte Anfrage, die die Vorgesetzte verlangt. Wenn: die Vorgesetzte
+  ohne Erlaubnis der Policy, eine frühere Vorgesetzte, die Vorgesetzte als Antragstellerin, ein Verantwortlicher der
+  Rolle oder eine Vorgesetzte, deren Identität nicht `ACTIVE` ist, zustimmt. Dann: wird jede Entscheidung mit einer
+  eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und ist auditiert.
+- **Negative (eigene Vorgesetzte und Berechtigung):** Gegeben: Ein zur Organisationspflege berechtigter Principal und
+  einer ohne Berechtigung. Wenn: der erste die eigene Vorgesetzte ändert, der zweite eine Einheit oder Vorgesetzte
+  ändert oder ein Antrag für eine Identität ohne wirksame Vorgesetzte auf eine Rolle gestellt wird, die sie verlangt.
+  Dann: wird jede Anfrage mit einer eindeutigen Fehlerkennung ohne Änderung abgewiesen.
+
+- **Negative (Vorgesetzte selbst gesetzt):** Gegeben: Principal A hat die Vorgesetzte von I gesetzt; bei J stammt sie
+  aus einem Lauf, den B angefordert und C freigegeben hat; A, B und C sind für die Rolle verantwortlich und haben die
+  Erlaubnis der Policy. Wenn: A über eine Anfrage für I und B oder C über eine für J entscheidet. Dann: wird jede
+  Entscheidung mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
+
+**Out-of-Scope:** Eskalation an höhere Ebenen; Vertretung; Rezertifizierung durch Vorgesetzte (Prüfende bleiben
+benannt, LH-FA-42); automatische Rollen aus der Einheit außerhalb des Regelkatalogs; mehrere Einheiten je Identität;
+delegierte Verwaltung nach Teilbaum.
+
+---
+
+#### LH-FA-48 — Vorab datierter Eintritt und Austritt
+
+**Beschreibung:** Eintritt, Austritt und Wiedereintritt einer Identität lassen sich vorab datieren; das Framework führt
+sie zum Datum aus (LH-FA-32).
+
+- a) Eine Identität hat optional ein Eintrittsdatum und ein Austrittsdatum (Kalendertage, in derselben Zeitzone wie das
+  Rückkehrdatum, LH-FA-32).
+- b) Eine neue Identität mit künftigem Eintrittsdatum ist `PLANNED`: Sie hat in keinem Ziel ein Konto. Zuweisungen und
+  Zugriffsanfragen sind möglich und wirken ab dem Eintritt; die Funktionstrennung (LH-FA-40) gilt schon dann. Zu Beginn
+  des Eintrittstags wird sie `ACTIVE` (Auslöser „System“). Ohne Eintrittsdatum bleibt eine neue Identität `ACTIVE`.
+  Eine Identität, die schon `ACTIVE` war, erhält kein künftiges Eintrittsdatum; ihr Wiedereintritt wird nach f) datiert.
+- c) Das Austrittsdatum ist der letzte Tag: Zu Beginn des Folgetags wird die Identität `DISABLED` mit `LEFT` mit allen
+  Folgen (LH-FA-32). Steht sie dann unter `SECURITY_HOLD`, geschieht das nicht selbsttätig: Der Austritt wird als fällig
+  ausgewiesen, und den Wechsel nimmt der [Security Officer](#glossar-security-officer) unter den bestehenden
+  Bedingungen vor. Hebt er die Sperre bei fälligem Austritt auf, wird die Identität nicht `ACTIVE`, sondern wechselt
+  nach `LEFT`. Wer unter `TEMPORARY_ABSENCE` steht, wechselt mit dem Fälligwerden nach `LEFT`; fallen Rückkehr und
+  Austritt auf denselben Beginn, gilt der Austritt.
+- d) Die Daten sind bis zum Wirksamwerden änderbar und entfernbar. Setzen, Ändern und Entfernen sind auditiert und
+  brauchen dieselbe Berechtigung wie der Übergang, den das Datum auslöst (Deny-by-default, LH-FA-06). Ein Datum, dessen
+  Wirkungszeitpunkt erreicht ist, ist sofort fällig; das Entfernen des Eintrittsdatums einer `PLANNED`-Identität macht
+  sie sofort `ACTIVE`. Ein Austrittsdatum vor dem Eintrittsdatum wird abgewiesen. Mit der Reaktivierung einer
+  ausgetretenen Identität entfällt ihr Austrittsdatum; ein Austritt vor dem Datum auf anderem Weg lässt es entfallen.
+- e) Die zeitgesteuerten Übergänge sind idempotent und auditiert, werden nach einem Ausfall nachgeholt und ruhen,
+  solange der Mandant gesperrt ist (LH-FA-37). Sind beim Nachholen Eintritt und Austritt fällig, entsteht in keinem Ziel
+  ein Konto. Werden während eines Ausfalls
+  der Ablauf der Löschfrist und ein Wiedereintritt fällig, werden sie in der Reihenfolge ihrer Fälligkeit nachgeholt.
+- f) Eine Identität in `DISABLED` mit `LEFT` oder in `DELETED` kann ein künftiges Wiedereintrittsdatum erhalten. Setzen,
+  Ändern und Entfernen sind bis zum Wirksamwerden möglich, auditiert und brauchen dieselbe Berechtigung wie die
+  Reaktivierung. Ein nicht künftiges Datum und ein Datum für eine Identität in einem anderen Zustand werden abgewiesen.
+  Zu Beginn des Tages wird die Identität reaktiviert (Auslöser „System“; zum Zustand danach LH-FA-32). Bis dahin ändern
+  sich Zustand, Konten, Zuordnungen und Löschfrist durch das Datum nicht: Die Frist läuft weiter; vor ihrem Ablauf
+  werden dieselben Konten reaktiviert, danach entstehen neue, und entzogene Zuordnungen werden nicht wiederhergestellt.
+  Eine Reaktivierung vor dem Datum lässt es entfallen. Eine führende Quelle setzt das Datum nicht: Liefert sie für eine
+  solche Identität, die schon `ACTIVE` war, ein künftiges Eintrittsdatum, übernimmt der Lauf es nicht und weist den Fall
+  aus. Ebenso übernimmt ein Lauf kein Austrittsdatum, dessen Wirkungszeitpunkt vor der letzten Reaktivierung der
+  Identität liegt, und weist es aus.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine neue Identität mit Eintritts- und Austrittsdatum in der Zukunft und eine Zuweisung.
+  Wenn: die Uhr den Eintrittstag und danach den Tag nach dem Austrittsdatum erreicht. Dann: gibt es vor dem Eintritt
+  kein Konto und keinen Provisionierungsauftrag; zu Beginn des Eintrittstags ist die Identität `ACTIVE` und
+  provisioniert, am Austrittstag noch aktiv und zu Beginn des Folgetags `DISABLED` mit `LEFT`, beides mit dem Auslöser
+  „System“.
+- **Boundary (Daten):** Gegeben: Eine Identität mit Eintritt und Austritt am selben Tag, und eine, deren Daten vor dem
+  Wirksamwerden geändert und entfernt werden. Wenn: die Daten übernommen werden und wirken. Dann: wird der gleiche Tag
+  akzeptiert, und es gilt jeweils der letzte Stand.
+- **Boundary (Ausfall):** Gegeben: Eintritt und Austritt einer `PLANNED`-Identität werden während eines Ausfalls fällig.
+  Wenn: das Framework wieder läuft, auch wiederholt. Dann: ist die Identität genau einmal `DISABLED` mit `LEFT`, und es
+  entsteht kein Konto.
+- **Boundary (Sicherheitssperre):** Gegeben: Eine Identität unter `SECURITY_HOLD` mit fälligem Austrittsdatum. Wenn: der
+  zeitgesteuerte Übergang läuft und danach der Security Officer, der die Sperre nicht ausgelöst hat, sie aufhebt. Dann:
+  bleibt sie bis dahin gesperrt und als fällig ausgewiesen, und mit dem Aufheben ist sie `DISABLED` mit `LEFT`, ohne
+  dass ein Konto aktiv wird.
+- **Negative (Funktionstrennung und Zustand):** Gegeben: Eine `PLANNED`-Identität mit der Rolle R1, eine mit R1
+  unverträgliche Rolle R2 und eine aktive Identität. Wenn: R2 zugewiesen, die `PLANNED`-Identität mit
+  `TEMPORARY_ABSENCE` deaktiviert, ein Austrittsdatum vor dem Eintrittsdatum oder der aktiven Identität ein künftiges
+  Eintrittsdatum gesetzt wird. Dann: wird jede Anfrage mit einer eindeutigen Fehlerkennung ohne Änderung abgewiesen.
+- **Negative (Berechtigung):** Gegeben: Ein Principal, der Identitäten pflegen, aber nicht deaktivieren darf. Wenn: er
+  ein Austrittsdatum setzt, ändert oder entfernt, auch eines in der Vergangenheit. Dann: wird er mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung ohne Änderung abgewiesen, und der Versuch ist auditiert.
+
+- **Boundary (Wiedereintritt):** Gegeben: Zwei ausgetretene Identitäten mit Wiedereintrittsdatum, bei der einen vor, bei
+  der anderen nach dem Ablauf der Löschfrist. Wenn: die Uhr die Daten erreicht. Dann: sind beide mit dem Auslöser
+  „System“ reaktiviert, die erste mit denselben Konten, die zweite nach der Löschung mit neuen, und keine hat die früher
+  entzogenen Zuordnungen.
+- **Boundary (altes Austrittsdatum):** Gegeben: Eine wieder eingetretene Identität, für die die Quelle noch das
+  Austrittsdatum aus der Zeit vor dem Wiedereintritt liefert. Wenn: ein Lauf stattfindet. Dann: bleibt die Identität
+  `ACTIVE`, das Datum wird nicht übernommen, und der Bericht weist den Fall aus.
+- **Negative (Wiedereintritt):** Gegeben: Identitäten in `ACTIVE`, `PLANNED`, `TEMPORARY_ABSENCE` und `SECURITY_HOLD`,
+  eine ausgetretene und eine führende Quelle, die für sie ein künftiges Eintrittsdatum liefert. Wenn: ein
+  Wiedereintrittsdatum für die ersten vier, ein nicht künftiges oder eines ohne Berechtigung zur Reaktivierung gesetzt
+  wird und der Lauf erfolgt. Dann: wird jede Anfrage mit einer eindeutigen Fehlerkennung ohne Änderung abgewiesen; der
+  Lauf reaktiviert nicht, setzt kein Datum und weist den Fall aus.
+
+**Out-of-Scope:** Vorab angelegte deaktivierte Konten vor dem Eintritt; Uhrzeiten.
+
+---
+
+#### LH-FA-49 — Nicht menschliche Identitäten
+
+**Beschreibung:** Neben Identitäten von Personen führt das System
+[Dienstidentitäten](#glossar-identitaetsart), jede mit einer verantwortlichen Person.
+
+- a) Jede Identität hat eine Art: `PERSON` (Default) oder `SERVICE`. Sie wird beim Anlegen festgelegt und ist
+  unveränderlich.
+- b) Eine `SERVICE`-Identität braucht eine verantwortliche Identität der Art `PERSON` desselben Mandanten, die beim
+  Benennen `ACTIVE` ist. Der Wechsel ist berechtigt und auditiert. Fällt sie weg (Austritt, `DELETED`, Löschen), wird
+  die Dienstidentität als ohne Verantwortliche ausgewiesen und nicht selbsttätig deaktiviert; neue Zuweisungen und
+  Verlängerungen werden bis zur Neubesetzung abgewiesen, auch wenn die frühere Verantwortliche zurückkehrt. Der Verweis
+  auf die Verantwortliche hindert das Löschen ihrer Identität nicht (LH-FA-02).
+- c) Ein Principal, dessen Identität `SERVICE` ist, führt keine entscheidende Handlung nach LH-FA-06 j) aus; für die
+  signierte Regelpaket-Freigabe gilt LH-FA-14. Wer für eine Dienstidentität verantwortlich ist, entscheidet nicht über
+  eine Zugriffsanfrage, deren Antragsteller sie ist, und rezertifiziert ihre Zuweisungen nicht.
+- d) Der Rollenkatalog nennt je Rolle die zulässigen Identitätsarten, mindestens eine; Default ist allein `PERSON`. Eine
+  Änderung ist eine Rollenänderung mit Freigabe durch eine zweite Person (LH-FA-38 f)). Eine Zuweisung oder
+  Zugriffsanfrage für eine nicht zugelassene Art wird abgewiesen, auch aus dem Regelkatalog.
+- e) Eine `SERVICE`-Identität wird nicht beurlaubt (`TEMPORARY_ABSENCE` wird abgewiesen); Eintritts- und Austrittsdatum
+  sind zulässig (LH-FA-48). Verlangt eine Rolle die Vorgesetzte (LH-FA-47 d)), ist das bei einer Dienstidentität ihre
+  verantwortliche Identität.
+- f) Funktionstrennung, Rezertifizierung und Berichte gelten auch für Dienstidentitäten; die Berichte nennen Art und
+  Verantwortliche.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine Rolle, die `SERVICE` zulässt und die Vorgesetzte verlangt, und eine Dienstidentität mit
+  verantwortlicher Person V, der die Policy das Genehmigen erlaubt. Wenn: ein anderer Principal die Zuweisung beantragt
+  und V zustimmt. Dann: ist die Zuweisung ausgeführt, und der Berechtigungsbericht nennt Art und Verantwortliche.
+- **Boundary (Wegfall):** Gegeben: Eine Dienstidentität mit Zuweisungen. Wenn: die Verantwortliche austritt, eine neue
+  Zuweisung verlangt, die Verantwortliche zurückkehrt und danach neu benannt wird. Dann: bleibt die Dienstidentität
+  aktiv mit ihren Zuweisungen und ist als ohne Verantwortliche ausgewiesen; neue Zuweisungen werden bis zur
+  Neubenennung abgewiesen und danach angenommen.
+- **Negative (Principal mit Dienstidentität):** Gegeben: Ein Principal mit Dienstidentität, dem die Policy alles erlaubt
+  und der verantwortlich für eine Rolle und benannter Prüfender werden soll. Wenn: er eine Anfrage genehmigt oder
+  ablehnt, rezertifiziert, eine Rollenänderung, eine Rückführung oder einen angehaltenen Lauf freigibt,
+  eine Ausnahme genehmigt, eine Sicherheitssperre aufhebt oder eine Kampagne mit ihm als Prüfendem angelegt wird. Dann:
+  wird jede Anfrage mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Änderung abgewiesen und auditiert.
+- **Negative (Art):** Gegeben: Eine Rolle mit dem Default. Wenn: sie einer Dienstidentität beantragt oder direkt
+  zugewiesen, die Art einer Identität geändert, eine Dienstidentität ohne oder mit einer Dienstidentität, einer nicht
+  aktiven oder einer fremden Identität als Verantwortlicher angelegt oder beurlaubt wird. Dann: wird jede Anfrage mit
+  einer eindeutigen Fehlerkennung ohne Änderung abgewiesen.
+- **Negative (eigene Anfrage der Dienstidentität):** Gegeben: Eine Anfrage, die eine Dienstidentität als Antragstellerin
+  stellt, und ihre Verantwortliche, die für die Rolle verantwortlich ist. Wenn: sie zustimmt. Dann: wird die
+  Zustimmung abgewiesen und der Versuch auditiert.
+
+**Out-of-Scope:** Zugangsdaten, Schlüssel und deren Rotation; die Anmeldung von Maschinen; das selbsttätige Auffinden
+von Dienstkonten.
+
+---
+
 ### 3.2 Nachweis durch die Referenzanwendung und die Testaufbauten
 
 Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
@@ -2405,7 +2895,9 @@ Referenzanwendung sowie zusätzliche Infrastrukturtests der weiteren Komposition
 Infrastrukturtests sind in jedem Release Release-Gate. Pflichtfälle prüfen die Mandantentrennung der Installation mit
 mehreren Mandanten (LH-FA-36, LH-FA-37): Zugriffe über die Mandantengrenze hinweg, ein fehlender Mandantenkontext und
 ein gesperrter Mandant. Die Zugriffe über die Mandantengrenze umfassen auch Rollen, Zugriffsanfragen, Ausnahmen,
-Rezertifizierungskampagnen und Berechtigungsberichte (LH-FA-38 bis LH-FA-43).
+Rezertifizierungskampagnen und Berechtigungsberichte (LH-FA-38 bis LH-FA-43) sowie führende Quellen mit ihren Berichten,
+Bestandsaufnahmen und Ausnehmungen, Organisationseinheiten, Vorgesetzte und verantwortliche Identitäten (LH-FA-45 bis
+LH-FA-49).
 
 **Akzeptanzkriterien:**
 
@@ -2514,8 +3006,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Messmethode:** Rollenmatrix-basierte Negativtests für Lesen, Schreiben, Listen, Referenzen und Fehlermeldungen;
   Zugriffe eines Principals eines Mandanten auf Objekte, Listen, Referenzen, Ereignisse und Fehlermeldungen eines
   anderen Mandanten derselben Installation, ebenso auf seine Rollen, Zugriffsanfragen, Rezertifizierungskampagnen und
-  Berechtigungsberichte (Mandantentrennung, LH-FA-23, LH-FA-36); die Antwort auf ein Objekt eines anderen Mandanten
-  gleicht der auf ein nicht vorhandenes Objekt.
+  Berechtigungsberichte sowie führende Quellen, Bestandsaufnahmen, Organisationseinheiten, Vorgesetzte und
+  verantwortliche Identitäten (Mandantentrennung, LH-FA-23, LH-FA-36); die Antwort auf ein Objekt eines anderen
+  Mandanten gleicht der auf ein nicht vorhandenes Objekt.
 
 #### LH-QA-08 — Betrieb und Wiederherstellbarkeit
 
@@ -2739,6 +3232,18 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   geführten Code, und jeder registrierte Code trägt einen Hinweis; Gegenprobe: ein Fehlercode ohne Hinweis oder eine
   Fehlerstelle ohne registrierten Code lässt die Prüfung fehlschlagen.
 
+#### LH-QA-39 — Dauer von Quellenlauf und Bestandsaufnahme
+
+- **Anforderung:** Die Dauer eines Laufs einer führenden Quelle (LH-FA-45) mit 100.000 Datensätzen und einer
+  Bestandsaufnahme (LH-FA-46) mit 100.000 Konten wird in jedem Release in der Umgebung von LH-QA-05 gemessen und im
+  Release-Nachweis ausgewiesen, in der Basiskomposition und in jeder weiteren Komposition. Eine fehlende, nicht
+  ausgeführte oder gescheiterte Messung blockiert die Veröffentlichung. Ein Zeitwert ist noch nicht festgelegt: Die
+  gemessene Dauer blockiert nicht, bis eine Änderung des Lastenhefts einen Wert setzt.
+- **Messmethode:** Lauf des CSV-Adapters mit 100.000 Datensätzen ohne die Wartezeit auf eine Freigabe und
+  Bestandsaufnahme gegen ein Fake-Zielsystem mit 100.000 Konten, auf dem Runner und mit der Datenhaltung nach LH-QA-05;
+  das Ergebnisprotokoll nennt Zusammensetzung der Daten, Dauer und Fehler; Gegenprobe: eine entfernte Messung lässt das
+  Gate fehlschlagen.
+
 ### 4.2 Nachweis durch die Referenzanwendung und die Testaufbauten
 
 Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
@@ -2757,9 +3262,10 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   beschreibt (Klassen: Gate, Lieferung, Prozess im Sinn eines Entwicklungs- oder Freigabeprozesses des Projekts,
   Dokumentation). Eine Funktion ohne Szenario blockiert die Freigabe. Die Funktion jedes Provisionierungsziels (LH-FA-05
   f)) und die jeder weiteren Komposition ist in jedem Release belegt. Die Funktionen nach LH-FA-38 bis LH-FA-43 weist
-  zusätzlich die Governance-E2E nach (LH-QA-37). Jeder Baustein eines Release nach LH-FA-16 a) (jeder Adapter, jeder
-  Connector und das Testkit) hat in jedem Release seine Testumgebung und seine E2E; ein fehlender, nicht ausgeführter
-  oder fehlgeschlagener Lauf blockiert die Freigabe. Ausdrücklich ausgenommen sind die Funktionen, die nur außerhalb des
+  zusätzlich die Governance-E2E nach (LH-QA-37), die nach LH-FA-45 bis LH-FA-49 zusätzlich LH-QA-38; sie ist auch die
+  E2E des Adapters der führenden Quelle. Jeder Baustein eines Release nach LH-FA-16 a) (jeder Adapter, jeder Connector
+  und das Testkit) hat in jedem Release seine Testumgebung und seine E2E; ein fehlender, nicht ausgeführter oder
+  fehlgeschlagener Lauf blockiert die Freigabe. Ausdrücklich ausgenommen sind die Funktionen, die nur außerhalb des
   Projekts belegbar sind: die Einbindung der Libraries in eine fremde Anwendung (LH-FA-26) und die Nutzung der
   öffentlichen Library-API durch externe Verbraucher (LH-FA-27); sie belegen die externen Consumer-Anwendungen nach
   LH-QA-25.
@@ -2846,8 +3352,9 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   LH-QA-27 bis LH-QA-30, LH-QA-36) mit deterministischen Fixtures und einer steuerbaren Uhr, ohne reale Wartezeit.
   Pflichtfälle sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und ohne
   Rückkehrdatum, Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und nach
-  `SECURITY_HOLD`) und das Wiederaktivieren je Ziel. Ein fehlender, nicht ausführbarer, nicht ausgeführter oder
-  fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
+  `SECURITY_HOLD`) und das Wiederaktivieren je Ziel; Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist
+  LH-QA-38 nach. Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert
+  das Gate und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je Komposition einschließlich der
   Kriterien aus LH-FA-32; je Ziel Verifikation durch Lesen im Ziel (Deaktivieren, Reaktivieren derselben Konten,
   Löschen, neue Konten nach Löschung, Entzug der Zuordnungen in einem Ziel ohne Deaktivieren; in Active Directory neue
@@ -2921,20 +3428,41 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Wartezeit. Pflichtfälle sind Rollenpflege mit Versionen und Freigabe jeder Art der Änderung durch eine zweite Person
   samt abgewiesener Selbstfreigabe und abgewiesener Freigabe durch einen Träger oder Anfragenden der Rolle, Anfrage bis
   Ausführung mit einem und mit zwei Genehmigenden, abgewiesene Entscheidung über Anfragen und in der Rezertifizierung
-  ohne Erlaubnis der Policy, abgewiesenes Lesen von Anfragen und Kampagnenbericht ohne sie, Ablehnung, Rücknahme und
-  Verfall, Scheitern je Grund (LH-FA-39 j)), auch offener Anfragen beim Austritt und beim Löschen der
-  Identität, Vier-Augen-Regel und abgewiesene direkte Zuweisung, Funktionstrennung an allen fünf Prüfpunkten mit
-  Ausnahme, deren Höchstdauer, Trennung von der Genehmigung der Anfrage und Ablauf, befristete Zuweisung mit
-  Höchstdauer, Beginn, Ende und Verlängerung, Rezertifizierung mit und ohne automatischen Entzug und die Berichte,
-  Rezertifizierung und Berichte auch mit pseudonymisierten Attributen. Das ist ein Release-Gate: Ein fehlender, nicht
-  ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert die Veröffentlichung und gilt nie
-  als bestanden.
+  ohne Erlaubnis der Policy, abgewiesenes Lesen von Anfragen und Kampagnenbericht ohne sie, abgewiesene entscheidende
+  Handlungen ohne aktive Personenidentität (LH-FA-06 j)), Ablehnung, Rücknahme und Verfall, Scheitern je Grund (LH-FA-39
+  j)), auch offener Anfragen beim Austritt und beim Löschen der Identität, Vier-Augen-Regel und abgewiesene direkte
+  Zuweisung, Funktionstrennung an allen fünf Prüfpunkten mit Ausnahme, deren Höchstdauer, Trennung von der Genehmigung
+  der Anfrage und Ablauf, befristete Zuweisung mit Höchstdauer, Beginn, Ende und Verlängerung, Rezertifizierung mit und
+  ohne automatischen Entzug und die Berichte, Rezertifizierung und Berichte auch mit pseudonymisierten Attributen. Das
+  ist ein Release-Gate: Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner
+  blockiert die Veröffentlichung und gilt nie als bestanden.
 - **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions (Fake-Zielsystem mit Effektjournal) je
   Pflichtfall und je Komposition einschließlich der Kriterien aus LH-FA-38 bis LH-FA-43; Wiederholung der
   zeitgesteuerten Übergänge und Nachholen nach einem Ausfall; Payload-Scanner mit synthetischen Personendaten in
   Begründungen und pseudonymisierten Attributen über Audit-Ereignisse, Logs, Telemetrie, Fehlermeldungen und Exporte,
   dazu in Namen und Beschreibungen von Rollen über die Audit-Ereignisse; Vergleich der fachlichen Ergebnisse zwischen
   den Kompositionen; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
+
+#### LH-QA-38 — Reproduzierbare E2E zu Quellen, Bestandsaufnahme, Organisation, Datierung und Dienstidentitäten
+
+- **Anforderung:** Die Funktionen nach LH-FA-45 bis LH-FA-49 sind in jedem Release in der Basiskomposition und in jeder
+  weiteren Komposition reproduzierbar nachgewiesen, mit deterministischen Fixtures (darunter CSV-Dateien für die
+  führende Quelle) und einer steuerbaren Uhr, ohne reale Wartezeit; die Bestandsaufnahme (LH-FA-46) zusätzlich für jedes
+  Ziel nach LH-FA-05 f) gegen dessen Testumgebung. Pflichtfälle sind Anlegen, Ändern, Verknüpfen und jedes Abweisen
+  eines Datensatzes, Verschwinden mit beiden Einstellungen, beide Schutzschwellen mit Mindestzahl und Freigabe, erster
+  Lauf, leere und defekte Quelle, Probelauf, Sperrvermerk, Entknüpfen und Entfernen; jede Einstufung, Zuordnen,
+  Ausnehmen mit Befristung und abgewiesener veralteter Stand; Organisationsbaum, jede Genehmigerangabe, der Wegfall der
+  Vorgesetzten und die abgewiesene Entscheidung dessen, der sie gesetzt hat; Eintritt, Austritt und Wiedereintritt zum
+  Datum, nach einem Ausfall und unter Sicherheitssperre; Dienstidentität mit und ohne Verantwortliche, ihre abgewiesenen
+  Entscheidungen und die abgewiesene Rezertifizierung durch die Verantwortliche. Das ist ein Release-Gate: Ein
+  fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert die
+  Veröffentlichung und gilt nie als bestanden.
+- **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions (Fake-Zielsystem mit Effektjournal, je Ziel
+  Lesen und Zuordnen in der Testumgebung) je Pflichtfall und je Komposition einschließlich der Kriterien aus LH-FA-45
+  bis LH-FA-49, mit maschinenlesbarem Bericht; Wiederholung der zeitgesteuerten Läufe und Übergänge und Nachholen nach
+  einem Ausfall; Payload-Scanner mit synthetischen Personendaten aus CSV-Fixtures und Zielkonten über Audit-Ereignisse,
+  Logs, Telemetrie, Fehlermeldungen und Berichte; Vergleich der fachlichen Ergebnisse zwischen den Kompositionen;
+  Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 ### 4.3 Randbedingungen
 
@@ -3031,16 +3559,19 @@ maschinenlesbare SBOM (LH-FA-18, LH-QA-17) und legt ihr Format nicht fest. Die N
   Identität (LH-FA-32) ist ein codierter Wert ohne Freitext, steht nur im System und im Audit und gelangt in kein
   Zielsystem, kein Log, keine Telemetrie und keine Fehlermeldung. Als pseudonymisiert definierte Attribute (LH-FA-33)
   tragen Objektzustand, Ereignisse und Aufträge nur als Pseudonym; das Löschen des Objekts und die Vernichtung von
-  Schlüsseln sind Bausteine der Löschung personenbezogener Daten. Die Orientierung an der Datenschutz-Grundverordnung
-  und an den BSI-Vorgaben regelt LH-RB-14. Die rechtliche Einordnung nach der Datenschutz-Grundverordnung nimmt der
-  Datenschutzbeauftragte des Auftraggebers vor.
+  Schlüsseln sind Bausteine der Löschung personenbezogener Daten. Beim Löschen einer mit einer führenden Quelle
+  verknüpften Identität bleibt allein ein Sperrvermerk, der das Korrelationsmerkmal weder im Klartext noch rückrechenbar
+  enthält (LH-FA-45 i)). Die Orientierung an der Datenschutz-Grundverordnung und an den BSI-Vorgaben regelt LH-RB-14.
+  Die rechtliche Einordnung nach der Datenschutz-Grundverordnung nimmt der Datenschutzbeauftragte des Auftraggebers vor.
 - **Nachweis:** Payload-Scanner mit synthetischen Personendaten über Audit-Ereignisse, Telemetrie, Fehlermeldungen sowie
   nach dem Löschen und nach einem Restore mit anschließender Wiederanwendung der Löschung über Objektspeicher,
   Versionshistorie, Ereignisse und Aufträge ohne Treffer (LH-QA-03, LH-QA-23, LH-QA-08); derselbe Scanner findet den
   Grund der Deaktivierung und seinen Code in Zielsystemen, Logs, Telemetrie und Fehlermeldungen nicht (LH-QA-32);
   derselbe Scanner findet den Klartext pseudonymisierter Attribute weder im Objektzustand noch in Ereignissen,
-  Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); schriftliche Bestätigung der rechtlichen
-  Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme.
+  Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); derselbe Scanner findet Inhalte einer führenden
+  Quelle weder in Logs noch in Audit-Ereignissen und das Korrelationsmerkmal einer gelöschten Identität nicht in ihrem
+  Sperrvermerk (LH-QA-38); schriftliche Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des
+  Auftraggebers vor der Abnahme.
 
 #### LH-RB-13 — Veröffentlichung über Cloudsmith
 
@@ -3107,6 +3638,9 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 
 - Keine Funktionsparität zu One Identity Manager.
 - Keine Ausführung kundeneigener Skripte, Plugins oder beliebiger SQL-Abfragen.
+- Keine eingehende Provisionierung durch fremde Systeme (das System als SCIM-Server): Übernommen wird allein aus
+  führenden Quellen, die das System liest (LH-FA-45), ohne Zurückschreiben; ausgeliefert wird als Quell-Adapter allein
+  die CSV-Datei.
 - Keine Definition, Änderung oder Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit: Typen
   werden im Code deklariert (LH-FA-01); die Metadaten-API schreibt keine Typen und liest sie nur.
 - Keine Veröffentlichung eines neuen Stands der Typen in einer laufenden Anwendung ohne Neustart und keine Migration
@@ -3154,6 +3688,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-basiskomposition"></a>Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet: alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
 | <a id="glossar-befristete-zuweisung"></a>Befristete Zuweisung | Zuweisung einer Rolle an eine Identität mit Beginn oder Ende; sie wirkt ab dem Beginn bis vor das Ende, und am Ende entzieht das Framework sie zeitgesteuert (LH-FA-41) |
 | <a id="glossar-berechtigungsbericht"></a>Berechtigungsbericht | Abruf und Export je Mandant, wer welche Rolle hat, seit wann, bis wann und mit welcher Herkunft (LH-FA-43) |
+| <a id="glossar-bestandsaufnahme"></a>Bestandsaufnahme | Angefordertes, nur lesendes Erfassen aller Konten eines Ziels im Geltungsbereich mit Einstufung als verwaltet, zuordenbar, mehrdeutig oder verwaist (LH-FA-46) |
 | <a id="glossar-blf"></a>BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
 | <a id="glossar-blf-kern"></a>BLF-Kern | Domain des Frameworks: domänenneutrales Objektmodell, Regeln, Engine, Prozesse, Katalog und Security; kennt weder IAM noch ein Produkt |
 | <a id="glossar-boundary"></a>Boundary | Grenzfall, der definiertes Verhalten verifiziert |
@@ -3164,36 +3699,40 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-driven-adapter"></a>Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
 | <a id="glossar-driving-adapter"></a>Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
 | <a id="glossar-entwickler-integrator"></a>Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
-| <a id="glossar-erstuebernahme"></a>Erstübernahme | Erstmalige Zuordnung eines im Ziel vorhandenen, nicht vom System angelegten Objekts zu einem Objekt des Systems über das Abgleichsmerkmal (LH-FA-25) |
+| <a id="glossar-erstuebernahme"></a>Erstübernahme | Erstmalige Zuordnung eines im Ziel vorhandenen, nicht vom System angelegten Objekts zu einem Objekt des Systems über das Abgleichsmerkmal, durch einen Auftrag (LH-FA-25) oder auf bestätigte Anforderung (LH-FA-46) |
 | <a id="glossar-externer-identitaetsbereich"></a>Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); ein Mandant ist kein externer Identitätsbereich, er kann einen oder mehrere solcher Bereiche eines Zielsystems verwenden |
 | <a id="glossar-framework"></a>Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und das Werkzeug (Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung und die Testaufbauten gehören nicht dazu (§1) |
 | <a id="glossar-framework-typ"></a>Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
+| <a id="glossar-fuehrende-quelle"></a>Führende Quelle | Je Mandant konfiguriertes, über einen Driven Port gelesenes System oder eine Datei, deren Vollbestand Identitäten anlegt und ändert und deren geführte Attribute auf keinem anderen Weg änderbar sind; ausgeliefert ist der Adapter für eine CSV-Datei (LH-FA-45) |
 | <a id="glossar-funktionstrennung"></a>Funktionstrennung (SoD) | Regeln je Mandant über unverträgliche Rollen, die eine Identität nicht gleichzeitig tragen soll (Segregation of Duties); eine Ausnahme ist auf höchstens 90 Tage befristet und vom Security Officer genehmigt, der nicht auch die zugehörige Zugriffsanfrage genehmigt (LH-FA-40) |
 | <a id="glossar-geltungsbereich"></a>Geltungsbereich | Teil des Zielsystems, in dem der Connector tätig wird: bei Keycloak ein Realm, bei SCIM ein Dienst (eine Service-Instanz), bei LDAP ein Teilbaum (die Suchbasis der Abbildung), bei Active Directory ein Teilbaum einer Domäne (die Suchbasis der Abbildung), bei den Cloud- und Infrastruktur-Zielen nach LH-FA-30, bei JDBC die Tabellen der Abbildung bzw. die Konten und Rollen ihrer Positivliste in einer Datenbank |
-| <a id="glossar-genehmigung"></a>Genehmigung | Zustimmung eines oder zweier verantwortlicher Principals einer Rolle, denen die Policy das Genehmigen ausdrücklich erlaubt, zu einer Zugriffsanfrage; keiner von ihnen ist Antragsteller oder Begünstigter (LH-FA-39). Davon verschieden ist die Freigabe, etwa eines Regelpakets (LH-FA-14), einer Rollenänderung (LH-FA-38) oder einer Rückführung (LH-FA-33) |
+| <a id="glossar-genehmigung"></a>Genehmigung | Zustimmung eines oder zweier Principals, die die Rolle als Genehmigende bestimmt (Verantwortliche, [Vorgesetzte](#glossar-vorgesetzte) des Begünstigten oder beide) und denen die Policy das Genehmigen ausdrücklich erlaubt, zu einer Zugriffsanfrage; keiner von ihnen ist Antragsteller oder Begünstigter (LH-FA-39). Davon verschieden ist die Freigabe, etwa eines Regelpakets (LH-FA-14), einer Rollenänderung (LH-FA-38) oder einer Rückführung (LH-FA-33) |
 | <a id="glossar-grund-der-deaktivierung"></a>Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
 | <a id="glossar-iam"></a>IAM (Identity and Access Management) | Verwaltung von Identitäten und ihrer Zugriffsrechte; im Lastenheft die IAM-Anwendungsfälle, aus dem Access Management darunter Rollenpflege und befristete Zuweisung; eine Anmeldung gehört nicht dazu (§5) |
-| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
+| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); dazu die Anwendungsfälle nach LH-FA-45 bis LH-FA-49 (Konfigurieren, Starten, Prüfen und Freigeben eines Laufs einer führenden Quelle, Bestandsaufnahme mit Zuordnen und Ausnehmen, Pflegen von Organisationseinheiten und Vorgesetzten, Setzen von Eintritts- und Austrittsdatum, Benennen der Verantwortlichen einer Dienstidentität, Entknüpfen, Entfernen einer Quelle, Aufheben einer Sperre, Setzen des Wiedereintrittsdatums); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
 | <a id="glossar-iam-api"></a>IAM-API | Öffentliche, versionierte, typisierte In-Process-Schnittstelle der IAM-Library, über die die IAM-Anwendungsfälle aufgerufen werden |
-| <a id="glossar-identitaetslebenszyklus"></a>Identitätslebenszyklus | Zustände einer Identität im System: `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) und `DELETED` (die verwalteten Konten in den Zielen sind gelöscht, die Identität bleibt im System); Zustand und Grund bestimmen den Sollzustand der Konten (LH-FA-32) |
-| <a id="glossar-identity-und-access"></a>Identity und Access | IAM-Module für Identitäten (Anlegen, Ändern, Deaktivieren mit Grund, Reaktivieren; Lebenszyklus nach LH-FA-32) und Berechtigungen (Rollen pflegen, zuweisen und entziehen, auch befristet) sowie für die Governance (Zugriffsanfragen mit Genehmigung, Funktionstrennung, Rezertifizierung, Berechtigungsberichte; LH-FA-38 bis LH-FA-43) |
-| <a id="glossar-iga"></a>IGA (Identity Governance and Administration) | Steuerung und Nachweis der Berechtigungen von Identitäten: Rollen- und Berechtigungskatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen, Rezertifizierung und Berechtigungsberichte (LH-FA-38 bis LH-FA-43) zusammen mit Lebenszyklus der Identität und Provisionierung |
+| <a id="glossar-identitaetsart"></a>Identitätsart, Dienstidentität | Unveränderliche Art einer Identität: `PERSON` oder `SERVICE`; eine Dienstidentität (`SERVICE`) hat eine verantwortliche Identität der Art `PERSON`, und ein Principal mit Dienstidentität führt keine entscheidende Handlung aus (LH-FA-06 j), LH-FA-49) |
+| <a id="glossar-identitaetslebenszyklus"></a>Identitätslebenszyklus | Zustände einer Identität im System: `PLANNED` (Eintritt bevorstehend, keine Konten in Zielen), `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) und `DELETED` (die verwalteten Konten in den Zielen sind gelöscht, die Identität bleibt im System); Zustand und Grund bestimmen den Sollzustand der Konten (LH-FA-32) |
+| <a id="glossar-identity-und-access"></a>Identity und Access | IAM-Module für Identitäten (Anlegen, Ändern, Deaktivieren mit Grund, Reaktivieren; Lebenszyklus nach LH-FA-32; Übernahme aus führenden Quellen, Organisation, Datierung und Dienstidentitäten nach LH-FA-45, LH-FA-47 bis LH-FA-49) und Berechtigungen (Rollen pflegen, zuweisen und entziehen, auch befristet) sowie für die Governance (Zugriffsanfragen mit Genehmigung, Funktionstrennung, Rezertifizierung, Berechtigungsberichte; LH-FA-38 bis LH-FA-43) |
+| <a id="glossar-iga"></a>IGA (Identity Governance and Administration) | Steuerung und Nachweis der Berechtigungen von Identitäten: Rollen- und Berechtigungskatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen, Rezertifizierung und Berechtigungsberichte (LH-FA-38 bis LH-FA-43) zusammen mit Lebenszyklus der Identität, Provisionierung, Bestandsaufnahme der Ziele und Organisationsstruktur |
 | <a id="glossar-installation"></a>Installation | Einheit aus Datenhaltung und Prozessen, die der Plattformbetreiber betreibt; sie führt einen oder mehrere Mandanten und teilt ihnen Typen (einen Snapshot), Schema und Datenhaltung (LH-FA-36) |
 | <a id="glossar-jdbc"></a>JDBC | Java-Standardschnittstelle für den Zugriff auf relationale Datenbanken; das System nutzt sie als Client für Datenbank-Ziele (LH-FA-31) |
 | <a id="glossar-joiner-mover-leaver"></a>Joiner, Mover, Leaver | Lebenszyklusereignisse einer Identität: Eintritt (Joiner), Änderung (Mover) und Austritt (Leaver); der Austritt ist im System der Übergang nach `DISABLED` mit dem Grund `LEFT` (LH-FA-32); in den Kriterien der Provisionierungsziele bezeichnen sie die Wirkung im Zielsystem (Anlegen, Ändern von Stammdaten und Zuordnungen, Deaktivieren bzw. Entziehen der Zuordnungen), nicht die Fachprozesse der Anwendung (LH-FA-22, Out-of-Scope) |
 | <a id="glossar-komposition"></a>Komposition | Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung; ihr Verhalten richtet sich nach den gebundenen Adaptern; sie ist Sache der Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie man sie bildet (LH-FA-10), aber keine Komposition |
 | <a id="glossar-konformitaetssuite"></a>Konformitätssuite | Dieselben fachlichen Testfälle für die Basiskomposition und jede weitere Komposition der Referenzanwendung |
+| <a id="glossar-korrelationsmerkmal"></a>Korrelationsmerkmal | Genau ein eindeutiges Merkmal der Abbildung einer führenden Quelle, über das ein Datensatz einer Identität zugeordnet wird (LH-FA-45); verschieden vom Abgleichsmerkmal eines Provisionierungsziels |
 | <a id="glossar-langlebiger-statischer-schluessel"></a>Langlebiger statischer Schlüssel | Zugangsschlüssel oder Token, das nicht aus einer Workload-Identität bzw. OIDC-Föderation entsteht und nicht von selbst abläuft (etwa ein dauerhaft gültiger Access Key) |
 | <a id="glossar-ldap"></a>LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29, LH-FA-44) |
 | <a id="glossar-loeschfrist"></a>Löschfrist | Konfigurierbare Frist in ganzen Tagen (mindestens ein Tag), die mit dem Übergang nach `DISABLED` mit dem Grund `LEFT` beginnt; nach ihrem Ablauf wird der Sollzustand der verwalteten Konten `DELETED`, soweit Gegenstand und Abbildung des Ziels es zulassen (LH-FA-32) |
 | <a id="glossar-loeschprotokoll"></a>Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten und von Mandanten (Mandantenkennung, Kennung des Objekts bzw. des Mandanten und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12, LH-FA-37) |
-| <a id="glossar-mandant-tenant"></a>Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Zugriffsanfragen, Rezertifizierungskampagnen, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung und den Schlüssel der Absicherung seiner Audit-Ereignisse. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
+| <a id="glossar-mandant-tenant"></a>Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Organisationseinheiten, führende Quellen, Bestandsaufnahmen, Zugriffsanfragen, Rezertifizierungskampagnen, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung und den Schlüssel der Absicherung seiner Audit-Ereignisse. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
 | <a id="glossar-mandantenkontext"></a>Mandantenkontext | Angabe des Mandanten, in dem ein Aufruf wirkt; jeder Aufruf eines Ports trägt sie, die Driven Ports erhalten sie mit; woher ein Driving Adapter sie nimmt, bestimmt der Adapter (LH-FA-36) |
 | <a id="glossar-mandantenverwaltung"></a>Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; sie gibt keinen Zugriff auf Daten eines Mandanten; den eigenen Mandanten sperren kann zusätzlich ein Principal mit der Berechtigung dazu im Mandanten (LH-FA-37) |
 | <a id="glossar-metadaten-api"></a>Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, in einer weiteren Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
 | <a id="glossar-objektinstanz-object-instance"></a>Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
 | <a id="glossar-objekttyp-object-type"></a>Objekttyp (Object Type) | Im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
 | <a id="glossar-optionaler-baustein"></a>Optionaler Baustein | Adapter, Connector oder Testkit, den ein Anwender nicht einbinden muss (keine Pflichtabhängigkeit seiner Anwendung); „optional“ betrifft allein diese Nutzung, jedes Release liefert den Baustein (LH-FA-16) |
+| <a id="glossar-organisationseinheit"></a>Organisationseinheit | Knoten des Organisationsbaums eines Mandanten mit Name und optional übergeordneter Einheit; eine Identität gehört höchstens einer an (LH-FA-47) |
 | <a id="glossar-outbox"></a>Outbox | In derselben Transaktion wie die Mutation gespeicherte Ereignisnachricht; benennt die Zusage, nicht das Umsetzungsmuster |
 | <a id="glossar-plattformbetreiber-betreiber"></a>Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt; das Lastenheft nennt ihn kurz „Betreiber“ |
 | <a id="glossar-port"></a>Port | Schnittstelle, die das Hexagon nach außen hin begrenzt: Driving Port (Inbound, löst einen Use Case aus) oder Driven Port (Outbound, verlangt Technik oder ein Zielsystem); öffentlich, versioniert, mit Vertragsprüfung (LH-FA-21) |
@@ -3216,28 +3755,32 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-release-manager"></a>Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei |
 | <a id="glossar-release-nachweis"></a>Release-Nachweis | Archivierter Nachweis der Release-Prüfungen (Gates, Berichte und Laufnachweise) zu genau einem Release (LH-QA-26) |
 | <a id="glossar-restore"></a>Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
-| <a id="glossar-restrict-semantik"></a>Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
-| <a id="glossar-rezertifizierung"></a>Rezertifizierung | Kampagne je Mandant, in der benannte Prüfende, denen die Policy das Entscheiden ausdrücklich erlaubt, bestehende Zuweisungen bis zu einer Frist bestätigen oder entziehen; niemand bewertet die eigene Zuweisung (LH-FA-42) |
-| <a id="glossar-rolle-berechtigung"></a>Rolle (Berechtigung) | Rolle: Objekt des Framework-Typs Rolle in einem Mandanten, das Berechtigungen bündelt und Identitäten zugewiesen wird. Berechtigung: ein benanntes Recht, das eine Rolle trägt und dessen Wirkung Policy, Regelkatalog und Abbildung festlegen (LH-FA-38). Rollenänderung: Anlegen, Ändern oder Löschen einer Rolle, wirksam erst mit der Freigabe durch eine zweite Person. Rollen eines Zielsystems (etwa Realm- oder Datenbankrollen), die Systemrolle `security-officer` und die Projektrollen Security Owner und Release-Manager sind davon zu unterscheiden |
+| <a id="glossar-restrict-semantik"></a>Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht; die Verweise auf Vorgesetzte und verantwortliche Identität hindern das Löschen nicht (LH-FA-02) |
+| <a id="glossar-rezertifizierung"></a>Rezertifizierung | Kampagne je Mandant, in der benannte Prüfende, denen die Policy das Entscheiden ausdrücklich erlaubt, bestehende Zuweisungen bis zu einer Frist bestätigen oder entziehen; niemand bewertet die eigene Zuweisung oder die einer Dienstidentität, für die er verantwortlich ist (LH-FA-42) |
+| <a id="glossar-rolle-berechtigung"></a>Rolle (Berechtigung) | Rolle: Objekt des Framework-Typs Rolle in einem Mandanten, das Berechtigungen bündelt und Identitäten zugewiesen wird. Berechtigung: ein benanntes Recht, das eine Rolle trägt und dessen Wirkung Policy, Regelkatalog und Abbildung festlegen (LH-FA-38). Die Rolle bestimmt auch, wer genehmigt, und die zulässigen Identitätsarten. Rollenänderung: Anlegen, Ändern oder Löschen einer Rolle, wirksam erst mit der Freigabe durch eine zweite Person. Rollen eines Zielsystems (etwa Realm- oder Datenbankrollen), die Systemrolle `security-officer` und die Projektrollen Security Owner und Release-Manager sind davon zu unterscheiden |
 | <a id="glossar-rueckfuehrung"></a>Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | <a id="glossar-rueckkehrdatum"></a>Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
-| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
+| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
 | <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
 | <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | <a id="glossar-snapshot"></a>Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
-| <a id="glossar-sollzustand"></a>Sollzustand | Aus dem Regelkatalog, den wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen (LH-FA-38, LH-FA-41) und dem Lebenszyklus der Identität (LH-FA-32) berechneter Zustand, den ein Zielsystem erhalten soll |
+| <a id="glossar-sollzustand"></a>Sollzustand | Aus dem Regelkatalog, den wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen (LH-FA-38, LH-FA-41) und dem Lebenszyklus der Identität (LH-FA-32) berechneter Zustand, den ein Zielsystem erhalten soll; für eine Identität im Zustand `PLANNED` verlangt er kein Konto |
+| <a id="glossar-sperrvermerk"></a>Sperrvermerk | Je Mandant gehaltener Vermerk, der nach dem Löschen einer mit einer führenden Quelle verknüpften Identität verhindert, dass ein Lauf sie neu anlegt oder verknüpft; er enthält das Korrelationsmerkmal weder im Klartext noch rückrechenbar und ist aufhebbar (LH-FA-45) |
 | <a id="glossar-technische-identitaet"></a>Technische Identität | Eigene, dedizierte Identität, mit der sich ein Connector am Zielsystem authentisiert (bei Keycloak ein Service-Account, bei der Datenbank eine technische Datenbankrolle); sie trägt nur die Rechte, die der Gegenstand des Ziels braucht |
 | <a id="glossar-testaufbau"></a>Testaufbau | Vom Projekt bereitgestellter Aufbau zur Prüfung einer Anforderung: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); er ist keine Referenzanwendung und trägt keine eigene Zusage |
 | <a id="glossar-transportabsicherung"></a>Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
 | <a id="glossar-typerweiterung"></a>Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
 | <a id="glossar-typmodul"></a>Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von den fachlichen Modulen des Frameworks (LH-FA-01) |
 | <a id="glossar-value-template"></a>Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
-| <a id="glossar-verwaltetes-zielobjekt"></a>Verwaltetes Zielobjekt | Objekt oder Zuordnung im Zielsystem, die ein Auftrag des Systems angelegt hat oder die das System nach der Erstübernahme über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; eine Zuordnung ist verwaltet, wenn ihr Objekt verwaltet ist und das zugeordnete Zielobjekt in der Positivliste steht. Alles andere im Ziel ist nicht verwaltet (Fremdbestand) und bleibt unberührt |
-| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42) |
+| <a id="glossar-verwaistes-konto"></a>Verwaistes Konto | Konto in einem Ziel, das das System nicht verwaltet und dessen Abgleichsmerkmal keine Identität trifft (LH-FA-46) |
+| <a id="glossar-verwaltetes-zielobjekt"></a>Verwaltetes Zielobjekt | Objekt oder Zuordnung im Zielsystem, die ein Auftrag des Systems angelegt hat oder die das System nach der Erstübernahme (durch einen Auftrag oder auf Anforderung, LH-FA-46) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; eine Zuordnung ist verwaltet, wenn ihr Objekt verwaltet ist und das zugeordnete Zielobjekt in der Positivliste steht. Alles andere im Ziel ist nicht verwaltet (Fremdbestand) und bleibt unberührt |
+| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42). Einen angehaltenen Lauf einer führenden Quelle gibt nicht der Anfordernde frei (LH-FA-45), niemand ordnet der eigenen Identität ein Konto zu (LH-FA-46) oder legt die eigene Vorgesetzte fest (LH-FA-47), und die Verantwortliche einer Dienstidentität entscheidet nicht über deren Antrag und rezertifiziert deren Zuweisungen nicht (LH-FA-49). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet nicht über Anfragen zu ihr als Begünstigter (LH-FA-47) |
+| <a id="glossar-vorgesetzte"></a>Vorgesetzte | Höchstens eine Identität der Art `PERSON` desselben Mandanten, die einer Identität zugeordnet ist und für eine Rolle genehmigen kann; ausgetreten, `DELETED` oder gelöscht ist sie nicht wirksam; bei einer Dienstidentität tritt an ihre Stelle die verantwortliche Identität (LH-FA-47, LH-FA-49) |
 | <a id="glossar-weitere-komposition"></a>Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition; die Referenzanwendung bildet in jedem Release eine mit Broker, Workflow-Engine und mehreren Services. Parität (LH-FA-11), kompositionsübergreifende E2E (LH-FA-22) und jeder Test- und Messlauf gegen sie sind für jede weitere Komposition Release-Gate |
 | <a id="glossar-werkzeug"></a>Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
+| <a id="glossar-wiedereintrittsdatum"></a>Wiedereintrittsdatum | Künftiger Kalendertag einer ausgetretenen oder gelöschten Identität (`LEFT` oder `DELETED`), zu dessen Beginn sie reaktiviert wird; eine führende Quelle setzt ihn nicht (LH-FA-48) |
 | <a id="glossar-zielzustand"></a>Zielzustand | Tatsächlicher, durch Lesen ermittelter Zustand im Zielsystem |
 | <a id="glossar-zugriffsanfrage"></a>Zugriffsanfrage | Antrag eines Principals auf Zuweisung oder Entzug einer Rolle für eine Identität mit Begründung und optionaler Gültigkeit; Zustände beantragt, genehmigt, abgelehnt, zurückgezogen, verfallen, ausgeführt, gescheitert (mit codiertem Grund) (LH-FA-39) |
 | <a id="glossar-zusatzwissen-pseudonymisierung"></a>Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; das Framework hält die Ablage getrennt vom Objektzustand und je Mandant und bezieht die Schlüssel über einen Port (LH-FA-33) |
@@ -3306,3 +3849,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.45.0 | 2026-11-26 | Eine Testinstanz, die nur im Testlauf läuft und nicht weitergegeben wird, blockiert die Freigabe nicht wegen ihrer Lizenz und wird mit ihr ausgewiesen (LH-QA-18); eine Rezertifizierungskampagne wird nur mit Prüfenden angelegt, denen die Policy das Entscheiden erlaubt (LH-FA-42); zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung hat das Framework keinen Anwendungsfall (LH-FA-14, LH-FA-25) | — |
 | 0.46.0 | 2026-11-26 | Das Projekt veröffentlicht keine Container-Images (§5); unveränderte Betriebssystempakete eines per Digest gepinnten Basis-Images blockieren die Freigabe nicht wegen ihrer Lizenz und werden mit ihr ausgewiesen (LH-QA-18) | — |
 | 0.47.0 | 2026-11-26 | Änderungen der zugelassenen Freigabeschlüssel erfasst das Framework beim Übernehmen selbst als Audit-Ereignis, mit dem ändernden Principal, wenn die Anwendung ihn mitgibt; ohne Erfassung keine Übernahme und in der Instanz keine Aktivierung (LH-FA-14) | — |
+| 0.48.0 | 2026-11-26 | Neu: Übernahme von Identitäten aus führenden Quellen mit CSV-Adapter und Schutzschwelle (LH-FA-45), Bestandsaufnahme der Zielsysteme mit verwaisten Konten (LH-FA-46), Organisationsstruktur, Vorgesetzte und Genehmigung durch sie (LH-FA-47), vorab datierter Eintritt und Austritt mit dem Zustand `PLANNED` (LH-FA-48), nicht menschliche Identitäten (LH-FA-49) und ihre E2E (LH-QA-38); dazu Sperrvermerk beim Löschen, Entknüpfen und Entfernen von Quellen, Schutzschwellen mit Mindestzahl, Änderungsschwelle und freizugebendem erstem Lauf, geplanter Wiedereintritt, kein Entscheiden durch den, der die Vorgesetzte gesetzt hat, keine Rezertifizierung der eigenen Dienstidentität, entscheidende Handlungen nur mit aktiver Personenidentität (LH-FA-06) und Messung der Dauer von Quellenlauf und Bestandsaufnahme ohne Zeitwert (LH-QA-39); angepasst unter anderem Löschen (LH-FA-02), Provisionierung, Governance, Lebenszyklus, Publikation, Mandantentrennung, Nachweise, globale Ausschlüsse und Glossar | — |
