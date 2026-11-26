@@ -58,7 +58,8 @@ Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen 
 Anwendungsschicht, Driving Adapter, Driven Adapter oder eine Rolle außerhalb des Hexagons). Eine zweite Rolle hat ein
 Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eigenen Paket `adapter.driving` bzw.
 `adapter.driven` unter seinem Basispaket; die Regeln `HEX-01` bis `HEX-06` gelten je Paket nach dessen Rolle, der Rest
-des Moduls folgt der Hauptrolle. In der Liste stehen `open-iam-identity` (Worker der Zeitsteuerung) und
+des Moduls folgt der Hauptrolle. In der Liste stehen `open-iam-identity`, `open-iam-access` und `open-iam-governance`
+(je ein Worker der Zeitsteuerung, [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)) und
 `blf-messaging-kafka` (Consumer)
 ([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Der Temporal-Adapter
 `blf-process-temporal` hat nur die Rolle Driven Adapter und steht deshalb nicht in der Liste.

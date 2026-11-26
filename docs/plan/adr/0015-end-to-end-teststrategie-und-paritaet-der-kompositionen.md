@@ -14,7 +14,9 @@
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md),
-[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
+[ADR-0026](0026-lebenszyklus-der-identitaet.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -107,11 +109,14 @@ Kompositions-Harness-Adaptern; die Parität wird über normalisierte fachliche E
   ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Die Läufe beider
   Kompositionen sind in jedem Release Pflichtchecks.
 
-Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Joiner-Mover-Leaver-, Antrags-,
-Rezertifizierungs- und UI-E2E gehören nicht dazu; die Keycloak-Integrations-E2E
-([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) führt die
-Spezifikation, ebenso die Library-First-IAM-E2E
-([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Die
+Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Abläufe gehören nicht in den Katalog, sondern
+haben eigene E2E: Lebenszyklus ([ADR-0026](0026-lebenszyklus-der-identitaet.md)), Anträge, Genehmigung, befristete
+Zuweisung und Rezertifizierung ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+[`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)), die Keycloak-Integrations-E2E
+([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) und die
+Library-First-IAM-E2E
+([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Eine
+UI-E2E gibt es nicht, weil das System keine Benutzeroberfläche vorgibt. Die
 Outbox-Semantik, die `E2E-005` prüft, begründet [ADR-0006](./0006-transaktionale-outbox.md). E2E ersetzt weder Unit-,
 Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).

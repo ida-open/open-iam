@@ -228,7 +228,8 @@ Daten-, nicht Chart-Konfiguration.
 2. **Der Mandant im Aufruf.** Die Referenzanwendung nimmt den Mandanten aus einem Claim des Tokens; der Name des Claims
    steht in der Konfiguration der Anwendung (im Beispiel ein Platzhalter in `values.yaml`, etwa `app.tenantClaim`). Die
    Konfiguration trägt nur diesen Namen, keine Liste der Mandanten: Welche Mandanten es gibt, steht in der
-   Datenhaltung.
+   Datenhaltung. Das Token stellt Keycloak als Identity Provider der Referenzanwendung aus ([Keycloak als Identity
+   Provider](identity-provider-und-active-directory.md)); das Chart dieses Beispiels stellt Keycloak nicht bereit.
 3. **Konfiguration je Mandant.** Regelpakete, Policies und Zielsysteme der beiden Mandanten sind Daten der Installation
    und kein Teil des Charts. Die Zugangsdaten der Zielsysteme eines Mandanten bezieht die Anwendung über den
    `SecretProvider`; das Chart enthält sie nicht.

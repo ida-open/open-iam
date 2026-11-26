@@ -18,7 +18,8 @@
 [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md),
-[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)
+[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
@@ -67,7 +68,8 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
 [`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
 
-1. **Zuordnung.** Objekte, Relationen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Audit,
+1. **Zuordnung.** Objekte, Relationen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Zugriffsanfragen,
+   Rezertifizierungskampagnen ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), Audit,
    Löschprotokoll, Pseudonym-Tresor und Regelpakete gehören genau einem Mandanten. Der Typbestand ist ein Snapshot je
    Installation ([ADR-0002](0002-code-first-objektmodell.md)); Mandanten unterscheiden sich in Daten, Regelpaketen,
    Konfiguration, Policies und Zielsystemen, nicht in den Typen. Objektkennungen bleiben global eindeutig; die

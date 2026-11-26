@@ -34,6 +34,9 @@ Sie bilden:
 - den **Start** der Anwendung: Bootstrap, Konfiguration, Lifecycle und Dependency Injection. Das Framework steuert sie
   nicht selbst, sondern bietet dokumentierte Ports dafür,
 - den **Mandantenkontext** an Ihren Driving Adaptern: Sie bestimmen, woher er stammt (Abschnitt 4.2),
+- die **Identität des Principals** im Sicherheitskontext an Ihren Driving Adaptern: Ohne sie weist das Framework
+  Entscheidungen ab, die zwei verschiedene Personen verlangen ([Zugriffe
+  verwalten](zugriffe-verwalten.md#11-was-ihr-driving-adapter-beitragen-muss)),
 - das **Schema** der Datenbank: Sie halten es mit einem eigenen Verfahren aktuell (Abschnitt 2.3),
 - die **Auswahl der Adapter** und die Anbindung der Ports, für die Ihre Anwendung keinen Adapter des Frameworks nutzt,
 - die **Betriebsform**: alles in einem JVM-Prozess (Embedded Runtime) oder mehrere unabhängige Services (verteilte
@@ -206,6 +209,8 @@ Schritte und Fehlerbilder, auch zu den Schlüsseln beim Löschen, stehen in [Man
 
 ## 5. Weiterlesen
 
+- [Zugriffe verwalten](zugriffe-verwalten.md): Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung,
+  befristete Zuweisungen, Rezertifizierung, Berechtigungsberichte und Active Directory als Ziel.
 - [Mandanten verwalten](mandanten-verwalten.md): einen Mandanten anlegen, sperren, aufheben und löschen.
 - [Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md): einen Adapter für einen Port des Frameworks
   schreiben und seine Konformität mit dem Testkit nachweisen.

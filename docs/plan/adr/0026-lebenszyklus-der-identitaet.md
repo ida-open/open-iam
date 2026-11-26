@@ -17,7 +17,8 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0009](0009-zentraler-business-logic-catalog.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
-[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
 
 **Schärft:** [`ARC-059`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-060`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -90,14 +91,15 @@ Compare-and-Set**
    aktiv wird.
 3. **Ableitung.** Zustand und Grund bestimmen Zuordnungen und Sollzustand des Kontos je Ziel nach einer festen Tabelle.
    Sie ist keine Regel des Katalogs, weil die Wirkung je Grund im Lastenheft festliegt und kein kundenspezifischer
-   Entscheid ist; der Katalog liefert nur die Zuordnungen. Der Connector erhält den Sollzustand `ACTIVE`, `DISABLED`
-   oder `DELETED` und die Zuordnungen, nie den Grund; `DELETED` entsteht je Ziel nur, wo der Gegenstand das Löschen
-   kennt und `allowDelete` gilt, sonst bleibt das Konto deaktiviert bzw. die Zuordnung entzogen. Aufträge desselben
-   Paars aus Identität und Ziel laufen in der Folge der Versionen; ein überholter Auftrag hat keine Zielwirkung mehr,
-   ein wartender wird verworfen, und einer in Quarantäne kann nur verworfen, nicht wieder aufgenommen werden. Nach der
-   Rückkehr aus `DELETED` legt ein Auftrag je Ziel, für das der Sollzustand ein Konto verlangt, ein neues Konto an
-   ([`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) Nr. 3 und
-   Nr. 6).
+   Entscheid ist; die Zuordnungen liefern der Katalog und die wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen
+   ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)). Der Connector erhält den Sollzustand `ACTIVE`,
+   `DISABLED` oder `DELETED` und die Zuordnungen, nie den Grund; `DELETED` entsteht je Ziel nur, wo der Gegenstand das
+   Löschen kennt und `allowDelete` gilt, sonst bleibt das Konto deaktiviert bzw. die Zuordnung entzogen. Aufträge
+   desselben Paars aus Identität und Ziel laufen in der Folge der Versionen; ein überholter Auftrag hat keine
+   Zielwirkung mehr, ein wartender wird verworfen, und einer in Quarantäne kann nur verworfen, nicht wieder aufgenommen
+   werden. Nach der Rückkehr aus `DELETED` legt ein Auftrag je Ziel, für das der Sollzustand ein Konto verlangt, ein
+   neues Konto an ([`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund)
+   Nr. 3 und Nr. 6).
 4. **Zeitsteuerung.** Fälligkeit ist eine Bedingung (`now` ≥ `dueAt`), kein Zeitfenster; der Lauf nach einem Ausfall
    holt Fälliges nach, jeder Übergang ist ein Compare-and-Set auf die `version`, und `deletionDueAt` wird beim Übergang
    gespeichert, sodass eine spätere Änderung der Löschfrist bestehende Fristen nicht verkürzt. Nach einem Restore wartet
@@ -134,9 +136,10 @@ Compare-and-Set**
 - Negativ: Die Löschfrist von 90 Tagen ist eine konservative Setzung dieser Entscheidung; das Lastenheft verlangt nur,
   dass die Frist konfigurierbar und ihr Default dokumentiert ist. Ein anderer Wert ist eine Konfiguration, keine
   Änderung des Modells.
-- Negativ: Beim Austritt werden die Zuordnungen im System entzogen und bei der Rückkehr nicht wiederhergestellt; eine
-  Rückkehr bedeutet neue Zuweisungen (oder die Ableitung des Regelkatalogs). Nach der Löschung entsteht in jedem Ziel
-  ein neues Konto mit neuer externer Kennung; das gelöschte kehrt nicht zurück.
+- Negativ: Beim Austritt werden die Zuordnungen im System entzogen, auch noch nicht begonnene Zuweisungen, und bei der
+  Rückkehr nicht wiederhergestellt; eine Rückkehr bedeutet neue Zuweisungen, bei genehmigungspflichtigen Rollen über
+  eine Zugriffsanfrage, sonst auch durch den Regelkatalog. Nach der Löschung entsteht in jedem Ziel ein neues Konto mit
+  neuer externer Kennung; das gelöschte kehrt nicht zurück.
 - Negativ: Der codierte Grund steht im append-only Audit
   ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)) und ist dort nach
   [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) nicht änderbar; ob das
@@ -151,7 +154,11 @@ Compare-and-Set**
 - Folgepflicht: Die Rolle Security Owner ist im Repository eine Projektrolle
   ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1) und hier zusätzlich die
   Berechtigung `identity.lifecycle.release-hold` des Mandanten; deren Zuteilung legt die Policy des Mandanten fest
-  ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
+  ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Die Systemrolle `security-owner` steht außerhalb des
+  Rollenkatalogs ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
+- Negativ: Lehnt ein Zielsystem die Reaktivierung eines Kontos ab (etwa Active Directory bei einem Konto ohne
+  Passwort), endet der Auftrag im dauerhaften Fehler, und die Identität ist im System aktiv, ohne dass das Konto es
+  ist.
 
 ## Fitness Function (falls maschinell prüfbar)
 

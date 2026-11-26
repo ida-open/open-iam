@@ -1,0 +1,210 @@
+# ADR-0040: Governance: Rollenkatalog, Zugriffsanfragen, Funktionstrennung und Rezertifizierung
+
+**Status:** Proposed
+
+**Datum:** 2026-11-26
+
+**Autor:** Architekturentwurf
+
+**Bezug:** [`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog),
+[`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung),
+[`LH-FA-40`](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod),
+[`LH-FA-41`](../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen),
+[`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung),
+[`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte),
+[`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
+[`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
+[`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
+[`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
+[`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+[`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+[`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md),
+[ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0021](0021-workflow-engine.md),
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md)
+
+**Schärft:** [`ARC-006`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-025`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-075`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-076`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-077`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-078`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-079`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-080`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis),
+[`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
+[`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext),
+[`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
+[`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
+[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
+[`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben),
+[`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
+[`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis),
+[`SPEC-308`](../../../spec/spezifikation.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
+[`SPEC-309`](../../../spec/spezifikation.md#spec-309--zuweisungen-und-zuweisungsschranke),
+[`SPEC-310`](../../../spec/spezifikation.md#spec-310--zugriffsanfragen-und-genehmigung),
+[`SPEC-311`](../../../spec/spezifikation.md#spec-311--funktionstrennung-und-ausnahmen),
+[`SPEC-312`](../../../spec/spezifikation.md#spec-312--rezertifizierung),
+[`SPEC-313`](../../../spec/spezifikation.md#spec-313--berechtigungsberichte),
+[`SPEC-314`](../../../spec/spezifikation.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz),
+[`SPEC-315`](../../../spec/spezifikation.md#spec-315--befristete-zuweisungen-und-zeitsteuerung),
+[`SPEC-316`](../../../spec/spezifikation.md#spec-316--persistenzschema-der-governance),
+[`SPEC-317`](../../../spec/spezifikation.md#spec-317--governance-e2e-szenarien-und-gates),
+[`SPEC-318`](../../../spec/spezifikation.md#spec-318--fehlercodes-der-governance),
+[`SPEC-323`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-324`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-325`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-326`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-327`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-328`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-329`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-330`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-331`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-332`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-333`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-334`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)
+
+## Kontext
+
+Die Anforderungen [`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) bis
+[`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) machen die Governance je Mandant zum Teil des
+Frameworks: Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen,
+Rezertifizierung und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine Zuweisung entsteht:
+Eine genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog; unverträgliche Rollen
+entstehen auch durch gleichzeitige Zuweisungen nicht ohne Ausnahme; eine Höchstdauer gilt immer. Eine Genehmigung
+braucht eine zweite Person (Vier-Augen-Regel), und das gilt auch für Änderungen der Rollendefinition: Wer eine Rolle
+ändert, gibt die Änderung nicht selbst frei. Eine genehmigte Anfrage, die nicht mehr ausführbar ist (etwa Identität
+ausgetreten oder gelöscht, neue Funktionstrennungsregel, geänderte Rolle), endet im Zustand „gescheitert“ ohne
+Teilwirkung. Zeitgesteuerte Übergänge laufen ohne Kubernetes, Broker und Scheduler-Dienst, idempotent und nachholend
+([ADR-0026](0026-lebenszyklus-der-identitaet.md) setzt dafür das Muster). Das Framework hat keine eigene Anmeldung:
+Welche Identität ein Principal ist, kommt mit dem Sicherheitskontext
+([`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung)).
+
+Entscheidungsdruck: Liegt eine der Invarianten nur in einem der Wege (Anfrage, direkte Zuweisung, Regelkatalog,
+Verlängerung, Rezertifizierung), umgeht sie ein anderer. Liegt sie in einer kundenänderbaren Prozessdefinition oder
+Policy, kann eine Fehlkonfiguration sie abschalten. Ein späterer Wechsel des Schreibwegs beträfe Daten und Audit.
+
+## Entscheidung
+
+Wir wählen **die Governance als Use Cases der IAM-Module mit einem einzigen Schreibweg für Zuweisungen: Die
+Zuweisungsschranke in `open-iam-access` prüft jede Zuweisung in der Transaktion des Schreibens; Anfragen, Ausnahmen,
+Kampagnen und Berichte liegen in `open-iam-governance` mit eigenen Zustandsdatensätzen und idempotenter
+Zeitsteuerung**.
+
+1. **Zwei Module, eine Richtung.** `open-iam-access` führt den Rollenkatalog
+   ([`ARC-075`](../../../spec/architecture.md#1-komponenten-übersicht)) und die Zuweisungen mit Beginn, Ende, Herkunft
+   und Ausnahmen ([`ARC-076`](../../../spec/architecture.md#1-komponenten-übersicht)); `open-iam-governance` führt
+   Zugriffsanfragen, Ausnahmegenehmigung, Rezertifizierung und Berichte
+   ([`ARC-077`](../../../spec/architecture.md#1-komponenten-übersicht) bis
+   [`ARC-080`](../../../spec/architecture.md#1-komponenten-übersicht)). `open-iam-governance` hängt von
+   `open-iam-access` ab, nie umgekehrt. Die Schranke gilt deshalb auch in einer Anwendung, die die Governance nicht
+   einbindet.
+2. **Ein Schreibweg.** Anfrage, direkte Zuweisung, Zuweisung aus dem Regelkatalog, Verlängerung und Rezertifizierung
+   gehen durch die Zuweisungsschranke. Sie prüft Genehmigungskennzeichen (Default gesetzt), Höchstdauer, Zustand der
+   Identität und Funktionstrennung mit gültigen Ausnahmen in der Transaktion des Schreibens; Zuweisungen derselben
+   Identität werden dabei gegeneinander serialisiert. Zustand, Audit, Outbox und Aufträge entstehen in einer
+   Transaktion ([ADR-0006](0006-transaktionale-outbox.md)).
+3. **Rollenänderungen mit Freigabe.** Jede Änderung der Rollendefinition, vom Anlegen bis zum Löschen, ist bis zur
+   Freigabe ein offener Vorschlag: Es gilt die bisherige Definition, und eine neue Rolle ist weder beantragbar noch
+   zuweisbar. Je Rolle ist höchstens ein Vorschlag offen, und freigegeben wird genau sein Inhalt, von einem anderen
+   Principal, der auch nicht dieselbe Identität ist; der Ändernde kann zurückziehen, ein zur Freigabe Berechtigter
+   ablehnen. Auch die Änderung, wer genehmigen darf, braucht damit eine zweite Person. Rollen und Zuweisungen sind über
+   die allgemeine Objekt- und Relationsverwaltung nicht schreibbar, nur über die Use Cases dieses Moduls.
+4. **Funktionstrennung im Katalog.** Die Regeln sind Teil des Regelkatalogs und werden wie Regelpakete versioniert,
+   geprüft und freigegeben ([ADR-0009](0009-zentraler-business-logic-catalog.md),
+   [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)). Geprüft wird beim Antrag, bei
+   der Genehmigung, bei der Ausführung, bei der direkten Zuweisung und bei der Rezertifizierung. Ausnahmen sind Daten
+   der Zuweisungen, enden höchstens 90 Tage nach ihrer Genehmigung, werden vom Security Owner genehmigt, nicht vom
+   Begünstigten, und wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage, in beiden Reihenfolgen. Eine
+   neue Regel und der Ablauf einer Ausnahme melden Konflikte und entziehen nichts.
+5. **Anfragezustände als Datensatz.** Sieben Zustände: beantragt, genehmigt, abgelehnt, zurückgezogen, verfallen,
+   ausgeführt, gescheitert. Genehmigung und Ausführung sind getrennte Übergänge; jeder ist ein Compare-and-Set, und die
+   Ausführung ändert Zustand und Zuweisung gemeinsam oder gar nicht. „Gescheitert“ trägt einen Grund aus einer
+   geschlossenen, codierten Menge und entsteht nie aus einem vorübergehenden technischen Fehler oder der Sperre des
+   Mandanten, die Ausführung wird dann nachgeholt. Die Antragsfrist ist je Installation konfigurierbar (Default
+   14 Tage).
+6. **Zeitsteuerung.** Ein Worker je Modul
+   ([`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht), Paket `adapter.driving`) führt Beginn und Ende
+   der Zuweisungen, den Ablauf der Ausnahmen, die Antragsfrist und das Fristende der Kampagnen aus, je Mandant in
+   dessen Kontext; er ruht bei gesperrtem Mandanten. Weder die Prozessausführung noch eine Workflow-Engine trägt den
+   Zustand einer Genehmigung ([ADR-0021](0021-workflow-engine.md)).
+7. **Principals und Rollen des Frameworks.** Die Vier-Augen-Regel vergleicht die Identität des Principals aus dem
+   Sicherheitskontext mit Antragsteller und Begünstigtem; fehlt sie, wird abgewiesen. Der Security Owner ist eine feste
+   Systemrolle `security-owner` außerhalb des Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung.
+8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant. Er und die Prüfenden einer Kampagne
+   sehen bei pseudonymisierten Attributen nur Pseudonyme; keiner von beiden löst eine Rückführung aus
+   ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
+9. **Audit und Datenschutz.** Jeder Schritt ist ein Audit-Ereignis
+   ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)); Freitext-Begründungen stehen beim Datensatz,
+   nicht im Audit ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
+
+## Verglichene Alternativen
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Ein Schreibweg mit Zuweisungsschranke in `open-iam-access`, Verfahren in `open-iam-governance` mit eigenen Zuständen (**gewählt**) | Jede Invariante steht einmal und gilt für jeden Weg; die Gleichzeitigkeit ist in der Transaktion entscheidbar; läuft in einer JVM ohne zusätzliche Infrastruktur; der Modulgraph zeigt die Richtung | Alle Zuweisungen einer Identität laufen durch eine serialisierte Prüfung; zwei neue Zeitsteuerungen im Dauerbetrieb; die Zustandsmaschinen der Governance sind eigener Code |
+| B — Anfragen und Kampagnen als deklarative Prozesse der Prozessausführung, mit eigener Ausführung oder Workflow-Engine | Wiederverwendung von Zustandsführung, Timern und Wiederanlauf ([ADR-0021](0021-workflow-engine.md)); Abläufe wären je Kunde anpassbar | Zustände und Vier-Augen-Regel liegen im Lastenheft fest, eine Prozessdefinition ist kundenänderbar und könnte sie umgehen; die geschlossene Menge der Step-Typen müsste wachsen; die direkte Zuweisung brauchte die Schranke trotzdem außerhalb des Prozesses |
+| C — Genehmigung in einem externen Ticket- oder Workflow-System, das Framework nimmt nur das Ergebnis entgegen | Wenig eigener Code; vorhandene Werkzeuge der Organisation | [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) schließt das externe System als Genehmigungsort aus; die Vier-Augen-Regel wäre nicht prüfbar, Audit und Mandantentrennung lägen außerhalb |
+| D — Genehmigungspflicht und Funktionstrennung als Regeln der Policy-Prüfung, ohne eigenen Schreibweg | Kein neues Konzept; die Policy entscheidet ohnehin jeden Zugriff ([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) | Die Policy ist je Mandant konfigurierbar und könnte die Invarianten abschalten; sie entscheidet je Aufruf und serialisiert nichts, gleichzeitige Zuweisungen umgingen die Prüfung |
+| E — Nichts tun: das Framework liefert nur Rollenzuweisungen, die Anwendung baut die Verfahren | Kleinster Umfang des Frameworks | [`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) bis [`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) sind Abnahmegegenstand; jede Anwendung baute die Invarianten neu und unterschiedlich |
+
+Für die Freigabe von Rollenänderungen wurden zusätzlich verglichen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Unwirksamer Änderungsvorschlag der Rolle, wirksam mit der Freigabe durch einen anderen Principal (gewählt)** | Die Rolle bleibt ein Objekt mit Versionen; die Zuweisungsschranke sieht nur freigegebene Definitionen | Ein eigener Zustand neben der Rolle und ein eigener Use Case der Freigabe |
+| B — Rollendefinitionen als Teil eines Regelpakets mit dessen signierter Freigabe | Ein Freigabeverfahren für alles Deklarative | Rollen wären keine Objekte mit Zuweisungen mehr, und jede kleine Änderung bräuchte ein neues Paket mit Signatur |
+| C — Direkte Änderung, nur auditiert | Kein zusätzlicher Schritt | Wer sich als verantwortlichen Principal einträgt oder das Kennzeichen löscht, hebt die Vier-Augen-Regel der Anfragen allein auf |
+
+## Konsequenzen
+
+- Positiv: Genehmigungspflicht, Funktionstrennung und Höchstdauer gelten auf jedem Weg und sind an einer Stelle prüfbar.
+- Positiv: Der Nachweis läuft ohne Broker, Workflow-Engine und externe Systeme.
+- Negativ: Die Serialisierung je Identität und die Prüfung in der Transaktion kosten Durchsatz bei vielen
+  gleichzeitigen Zuweisungen derselben Identität.
+- Negativ: Weil das Genehmigungskennzeichen standardmäßig gesetzt ist, weist eine Anwendung ohne eingebundene
+  Governance jede Zuweisung einer solchen Rolle ab, auch aus dem Regelkatalog; automatische Zuweisungen verlangen
+  Rollen, bei denen das Kennzeichen mit Freigabe gelöscht wurde.
+- Negativ: Jede Rolle braucht für ihr Anlegen und jede Änderung zwei Principals; wie ein neuer Mandant zu seinen ersten
+  beiden kommt, regelt das Framework nicht.
+- Negativ: Die Zeitsteuerung ist weiterer Dauerbetrieb; fällt sie aus, enden befristete Rechte verspätet (nachgeholt),
+  nicht von selbst.
+- Negativ: Nur der aktuelle Stand ist berichtbar; ein Bericht zu einem zurückliegenden Stichtag entsteht aus dem Audit
+  und ist nicht Funktion des Frameworks.
+- Folgepflicht: Die Zustände, Übergänge, Berechtigungen, Fehlercodes, Fristen und das Governance-Szenario legt die
+  Spezifikation fest; die Liste der Module mit zweiter Rolle ([ADR-0001](0001-hexagonale-kotlin-module.md),
+  [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)) führt `open-iam-access` und
+  `open-iam-governance`.
+
+## Fitness Function (falls maschinell prüfbar)
+
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+|---|---|---|
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Keine Kante von `open-iam-access` zu `open-iam-governance`; nur `open-iam-access` schreibt Rollen und Zuweisungen; kein Modul der Governance importiert eine Workflow- oder Connector-Bibliothek | `make architecture-check` |
+| Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
+| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+
+## Re-Evaluierungs-Trigger
+
+Erneut prüfen, wenn
+
+- das Lastenheft mehrstufige Genehmigungen, Delegation, Benachrichtigungen, wiederkehrende Kampagnen oder
+  Rollenhierarchien verlangt;
+- eine Zuweisung entsteht, die die Zuweisungsschranke nicht passiert hat, oder das Fixture der gleichzeitigen
+  Zuweisungen zwei Erfolge zeigt (Messgröße: ein Fall);
+- die Serialisierung je Identität im Lauf nach
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) die Zielwerte verfehlt;
+- eine Komposition die Genehmigung nur über ein externes System abbilden kann und das Lastenheft das zulässt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-11-26 | Proposed | — |

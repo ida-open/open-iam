@@ -9,6 +9,9 @@ Governance, ereignisgesteuerte Prozesse, Berechnungen und Provisionierung
 abdeckt. Kundenspezifische Fachlogik ist ausschließlich deklarativ
 anpassbar. Den Umfang und seine Grenzen legt das
 [Lastenheft](spec/lastenheft.md) fest (§1 Zweck und Geltungsbereich).
+Zur Governance gehören Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete
+Zuweisungen, Rezertifizierung und Berechtigungsberichte ([Zugriffe verwalten](docs/user/zugriffe-verwalten.md)).
+Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on gehören nicht dazu; sie liefert ein externer Identity Provider.
 
 ## Was kann ich heute tun?
 

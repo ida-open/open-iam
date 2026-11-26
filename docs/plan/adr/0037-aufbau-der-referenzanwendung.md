@@ -13,7 +13,9 @@
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [ADR-0001](0001-hexagonale-kotlin-module.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md),
-[ADR-0019](0019-web-framework-referenzanwendung-betriebsadapter.md)
+[ADR-0019](0019-web-framework-referenzanwendung-betriebsadapter.md),
+[ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
 
 **Schärft:** [`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-069`](../../../spec/architecture.md#arc-069--referenzanwendung-und-funktionsnachweis),
@@ -51,7 +53,9 @@ Framework**.
    Kern, IAM-Module, Typmodule und die Adapter der Bestückung
    ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)) an die Ports
    ([`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht)). Sie enthält keine Fachregel
-   ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
+   ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)). Sie konfiguriert den
+   OIDC-Adapter mit dem Identity Provider
+   ([ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md)).
 2. **Dieselben Bausteine, verschiedene Wurzeln.** Die Kompositionen unterscheiden sich nur in den Adaptern und in der
    Wurzel; Kern, Anwendungsschicht und Typmodule sind dieselben. Was in der einen Komposition fachlich gilt, gilt auch
    in der anderen.
@@ -79,9 +83,10 @@ Framework**.
 |---|---|
 | `make embedded-smoke` | [ADR-0006](0006-transaktionale-outbox.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0021](0021-workflow-engine.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md) |
 | `make e2e-embedded` | [ADR-0002](0002-code-first-objektmodell.md), [ADR-0005](0005-opentelemetry-collector.md), [ADR-0006](0006-transaktionale-outbox.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0008](0008-generischer-framework-kern.md), [ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0015](0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md), [ADR-0017](0017-open-iam-library-first.md), [ADR-0021](0021-workflow-engine.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md) |
+| Governance-E2E der Basiskomposition (`make governance-e2e-embedded`) | [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md) |
 | `make conformance-check` | [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0021](0021-workflow-engine.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0027](0027-pseudonymisierung-im-framework.md) |
 | `make security-negative-test` | [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md), [ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md) |
-| Adapter- und IAM-E2E der Basiskomposition (`make keycloak-e2e-embedded`, `make scim-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded`, `make lifecycle-e2e-embedded`, `make pseudonymization-e2e-embedded`) | [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md), [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md) |
+| Adapter- und IAM-E2E der Basiskomposition (`make keycloak-e2e-embedded`, `make scim-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded`, `make ad-e2e-embedded`, `make lifecycle-e2e-embedded`, `make pseudonymization-e2e-embedded`) | [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md), [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md) |
 | `make performance-test` | [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md) |
 
 ## Verglichene Alternativen

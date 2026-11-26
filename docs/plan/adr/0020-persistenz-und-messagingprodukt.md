@@ -16,7 +16,8 @@
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0021](0021-workflow-engine.md),
 [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md),
-[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
+[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md),
+[ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md)
 
 **Schärft:** [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix),
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
@@ -42,8 +43,9 @@ Welches Produkt ein Adapter des Frameworks bindet, entscheiden die ADRs der Adap
 Persistenzadapter `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)),
 Kafka für den Broker-Adapter `blf-messaging-kafka`
 ([ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), Temporal für `blf-process-temporal`
-([ADR-0021](0021-workflow-engine.md)). Die Referenzanwendung setzt diese Adapter ein; zu entscheiden ist, wie ihre
-Testinstanzen laufen: in welcher Form, mit welchen Pins und in welcher Hauptversion.
+([ADR-0021](0021-workflow-engine.md)). Den Identity Provider der Referenzanwendung und seine Testinstanz entscheidet
+[ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md). Die Referenzanwendung setzt diese Adapter ein;
+zu entscheiden ist, wie ihre Testinstanzen laufen: in welcher Form, mit welchen Pins und in welcher Hauptversion.
 
 Entscheidungsdruck: Ohne festgelegte Testinstanzen bleiben Port-Contract-Fixtures, Konformitätstest und
 kompositionsübergreifende E2E
