@@ -214,7 +214,9 @@ spec:
 Die Referenzanwendung legt nach dem Start zwei Mandanten an und verwendet beide für die Fälle der Mandantentrennung
 ([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Die Mandanten tragen die Platzhalter
 `tenant-a` und `tenant-b`; das Anlegen ist ein Aufruf des Anwendungsfalls der Mandantenverwaltung ([Mandanten
-verwalten](../user/mandanten-verwalten.md)), kein Schritt des Charts und kein Skript des Migrationsschritts.
+verwalten](../user/mandanten-verwalten.md)), kein Schritt des Charts und kein Skript des Migrationsschritts. Der
+Aufruf nennt je Mandant einen ersten Principal, der im neuen Mandanten die Policy verwaltet; auch das ist Daten-,
+nicht Chart-Konfiguration.
 
 1. **Ein Schema, ein Migrationsschritt.** Beide Mandanten teilen die Tabellen; jede mandantengebundene Tabelle trägt
    `tenant_id`. Ein neuer Mandant ändert das Schema nicht und löst keinen Lauf des Migrationsschritts aus.

@@ -174,9 +174,10 @@ Consumer von Ereignissen oder einen Worker. Er ist der Eingang in die Anwendungs
    Inhalt.
 5. **Mandantenkontext bestimmen.** Ihr Adapter entscheidet, woher der Mandant eines Aufrufs stammt: aus einem Claim
    des Tokens (der OIDC-Adapter des Frameworks liest einen konfigurierbaren Claim), aus dem Pfad, aus einem Header oder
-   aus der Nachricht eines Consumers. Er setzt den Kontext in jeder Eingabe und im Sicherheitskontext. Er ruft den Port
-   nicht auf, wenn der Kontext fehlt oder mehrdeutig ist, etwa weil Token und Pfad verschiedene Mandanten nennen. Ruft
-   er ihn doch auf, weist das Framework den Aufruf vor jedem Zugriff ab.
+   aus der Nachricht eines Consumers (dann aus dem Feld `tenantId` des Ereignisses). Er setzt den Kontext in jeder
+   Eingabe und im Sicherheitskontext. Er ruft den Port nicht auf, wenn der Kontext fehlt oder mehrdeutig ist, etwa weil
+   Token und Pfad verschiedene Mandanten nennen. Ruft er ihn doch auf, weist das Framework den Aufruf vor jedem Zugriff
+   ab.
 6. **Fehler abbilden.** Geben Sie die Fehlercodes des Frameworks an den Aufrufer weiter und ordnen Sie sie Ihrem
    Transport zu, etwa einem Statuscode. Ein Consumer, der Ereignisse empfängt, ist idempotent: Eine Nachricht kann
    mehrfach ankommen, und eine Reihenfolge folgt aus dem Nachrichtenschlüssel nicht.
@@ -237,11 +238,19 @@ hält sie getrennt. Der Grund ist einfach: Ein Fehler hier zeigt einem Mandanten
   Code.
 - **Relationen verbinden nur Objekte desselben Mandanten.** Eine Relation zwischen Objekten zweier Mandanten ist ein
   Fehler.
-- **Ereignisse tragen die Mandantenkennung.** Der Nachrichtenschlüssel bleibt die Objektkennung; die Kennung des
-  Mandanten steht als Feld bzw. Header in der Nachricht. Ein Messaging-Adapter gibt sie unverändert weiter.
-- **Audit, Schlüssel und Tresor je Mandant.** Die Kette des Audits, die Schlüssel der Pseudonymisierung und der Tresor
-  gehören zu genau einem Mandanten; ein Adapter für diese Ports führt sie getrennt. Das Anhängen an die Kette
-  serialisiert nur innerhalb eines Mandanten.
+- **Ereignisse tragen die Mandantenkennung.** Die Änderungsereignisse heißen `ObjectChanged.v2` und
+  `RelationChanged.v2`. Ihr Pflichtfeld `tenantId` nennt den Mandanten des Ereignisses; wo der Transport Header kennt,
+  steht die Kennung zusätzlich als Header. Der Nachrichtenschlüssel bleibt die Objektkennung (bei einer Relation die
+  Kennung ihres Ausgangsobjekts). Ein Messaging-Adapter gibt `tenantId` unverändert weiter, setzt es nie selbst und
+  lässt es nie weg. Ihr Adapter schreibt und liest nur die Version `.v2`.
+- **Ereignisse folgen der Kompatibilitätsregel.** Ein Verbraucher liest die Felder, die er kennt, und ignoriert
+  unbekannte; neue Felder einer Version sind immer optional. Dass `tenantId` Pflicht ist, gilt für jeden Verbraucher:
+  Ein Ereignis ohne dieses Feld weist er ab, statt einen Mandanten zu raten.
+- **Audit, Absicherung, Schlüssel und Tresor je Mandant.** Die Kette des Audits, ihre Absicherung, der Schlüssel, der
+  die Absicherung signiert (und der Schlüssel, der sie prüft), die Schlüssel der Pseudonymisierung und der Tresor
+  gehören zu genau einem Mandanten; ein Adapter für diese Ports führt sie getrennt. Die Absicherung eines Mandanten
+  wird nie mit dem Schlüssel eines anderen signiert oder geprüft. Das Anhängen an die Kette serialisiert nur
+  innerhalb eines Mandanten.
 - **Kein Verschieben zwischen Mandanten.** Es gibt keinen Port, der ein Objekt aus einem Mandanten in einen anderen
   bringt, und Ihr Adapter bietet keinen Weg dafür.
 
@@ -257,7 +266,8 @@ ruft den Port mit dem Kontext von A auf. Er erwartet, dass der Zugriff über die
 | Ändern und Löschen eines Objekts von B mit dem Kontext von A | Der Aufruf scheitert wie bei einem fehlenden Objekt; B bleibt unverändert |
 | Eindeutiges Feld mit gleichem Wert in A und B | Beide Objekte lassen sich anlegen; ein zweites Objekt in A mit demselben Wert scheitert |
 | Relation von einem Objekt in A zu einem Objekt in B | Der Aufruf scheitert; es entsteht keine Relation |
-| Aufträge, Ausgangsnachrichten, Audit, Löschprotokoll, Tresor | Ein Aufruf mit dem Kontext von A sieht und ändert keinen Eintrag von B |
+| Aufträge, Ausgangsnachrichten, Audit, Absicherung des Audits, Löschprotokoll, Tresor | Ein Aufruf mit dem Kontext von A sieht und ändert keinen Eintrag von B |
+| Ereignis mit der `tenantId` von A | Die Nachricht trägt `tenantId` von A unverändert; ohne dieses Feld wird sie abgewiesen |
 
 Ein Adapter besteht erst, wenn auch diese Fälle bestehen; ein Port ohne Isolations-Fall ist ein Fehler Ihres
 Prüfaufbaus. Für die Szenarien der Driving Adapter gilt dasselbe mit zwei Mandanten: Ein fehlender oder mehrdeutiger
@@ -280,6 +290,7 @@ Ihres Adapters, die das Testkit nicht kennt, etwa eigene Hilfsabfragen.
 | Der Start endet mit `TYPE_REGISTRATION_INVALID` | Eine Typdeklaration ist ungültig | Typmodul korrigieren, neu bauen |
 | Ein Isolations-Fall des Testkits schlägt fehl | Eine Abfrage oder Mutation Ihres Adapters berücksichtigt den Mandanten nicht, oder ein Index ist nicht je Mandant eindeutig | Den Zugriff ergänzen, der im Bericht genannt wird; `tenant_id` in Index und Bedingung aufnehmen; den Lauf wiederholen (Abschnitt 6.3) |
 | Ein Aufruf wird mit `TENANT_CONTEXT_MISSING` oder `TENANT_CONTEXT_AMBIGUOUS` abgewiesen | Der Driving Adapter hat den Kontext nicht gesetzt oder zwei verschiedene Mandanten genannt | Quelle des Kontexts im Driving Adapter prüfen (Abschnitt 4, Schritt 5) |
+| Ein Consumer weist ein Ereignis mit `TENANT_CONTEXT_MISSING` ab | Dem Ereignis fehlt `tenantId`: ein Messaging-Adapter hat das Feld verworfen, oder die Nachricht stammt nicht aus der Version `.v2` | Weitergabe im Messaging-Adapter prüfen; nur `ObjectChanged.v2` und `RelationChanged.v2` schreiben und lesen |
 
 ## 8. Weiterlesen
 

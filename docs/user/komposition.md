@@ -110,8 +110,9 @@ fachliche Regel; sie verteilt dieselbe Engine auf mehrere Prozesse.
   Transaktion der Mutation.
 - **Messaging:** Ein Messaging-Adapter stellt die Ausgangsnachrichten zu. Der Nachrichtenschlüssel ist die
   Objektkennung; eine Reihenfolge folgt daraus nicht, und eine Nachricht kann mehrfach ankommen. Ihre Verbraucher sind
-  idempotent. Jede Nachricht trägt die Kennung ihres Mandanten; Ihr Verbraucher ordnet sie damit dem Mandanten zu und
-  arbeitet im Mandantenkontext der Nachricht.
+  idempotent. Die Ereignisse heißen `ObjectChanged.v2` und `RelationChanged.v2`; beide tragen das Pflichtfeld `tenantId`
+  mit der Kennung ihres Mandanten. Ihr Verbraucher ordnet jede Nachricht damit dem Mandanten zu und arbeitet im
+  Mandantenkontext der Nachricht; ein Ereignis ohne `tenantId` kann er keinem Mandanten zuordnen und weist es ab.
 - **Neuberechnung:** Statt im selben Commit legt ein Verbraucher die Aufträge aus den Ereignissen an und dedupliziert
   sie.
 - **Prozesse:** Wollen Sie Prozessinstanzen von einer externen Workflow-Engine ausführen lassen, binden Sie deren
@@ -147,7 +148,7 @@ kann einen oder mehrere solcher Bereiche verwenden.
 | Datenbank und Schema, Typbestand und Release | Objekte, Relationen, Ereignisse und Aufträge |
 | Prozesse und Services der Komposition | Regelpakete, Konfiguration und Policies |
 | Adapter und TLS-Profil | Zielsysteme der Provisionierung |
-| | Audit-Kette, Schlüssel der Pseudonymisierung und Tresor |
+| | Audit-Kette mit Absicherung und ihrem Signaturschlüssel, Schlüssel der Pseudonymisierung und Tresor |
 
 Eindeutigkeit gilt je Mandant: Zwei Mandanten dürfen denselben Wert eines eindeutigen Felds tragen. Eine Relation
 verbindet nur Objekte desselben Mandanten. Objektkennungen sind dagegen über die Installation eindeutig. Dasselbe
@@ -191,8 +192,13 @@ Adapter besteht sie
 
 ### 4.5 Mandanten verwalten
 
-Das Framework bringt die Verwaltung der Mandanten mit: anlegen, sperren, aufheben und löschen mit Frist. Die Schritte
-und Fehlerbilder stehen in [Mandanten verwalten](mandanten-verwalten.md).
+Das Framework bringt die Verwaltung der Mandanten mit: anlegen, sperren, aufheben und löschen mit Frist. Anlegen,
+aufheben und löschen bleiben beim Installationsverwalter, einem Principal ohne Datenzugriff und ohne Mandantenkontext.
+Beim Anlegen nennt er einen ersten Principal, der im neuen Mandanten die Policy verwalten darf. Sperren darf ihn
+außerdem ein Principal des Mandanten selbst, dem die Policy des Mandanten die zusätzliche Berechtigung zum Sperren des
+eigenen Mandanten zuteilt; aufheben kann er ihn nicht. Beachten Sie bei Ihrer Komposition: Der Mandantenkontext des
+Driving Adapters muss auch diesen Aufruf im Kontext des Mandanten tragen. Die Schritte und Fehlerbilder, auch zu den
+Schlüsseln beim Löschen, stehen in [Mandanten verwalten](mandanten-verwalten.md).
 
 ## 5. Weiterlesen
 

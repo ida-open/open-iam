@@ -20,6 +20,7 @@
 [`LH-FA-02.a`](../../../spec/spezifikation.md#lh-fa-02a--objektänderung),
 [`SPEC-003`](../../../spec/spezifikation.md#spec-003--domain-event),
 [`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
+[`SPEC-291`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)
@@ -52,10 +53,12 @@ Objekt- und Relationsmutation, fachlicher Audit ([`SPEC-123`](../../../spec/spez
 Outbox-Eintrag und Recalculation-Aufträge werden in einer lokalen Transaktion des Persistenzadapters committet oder
 zurückgerollt ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)). Ereignisse sind Domain
 Events ([`SPEC-003`](../../../spec/spezifikation.md#spec-003--domain-event)); das Outbox-Ereignis der Objektänderung ist
-`ObjectChanged.v1` ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge)). Jedes Outbox-Ereignis trägt die
-Mandantenkennung seines Mandanten ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)); der
-Nachrichtenschlüssel bleibt die Objektkennung. Der Versand erfolgt erst nach dem Commit und mindestens einmal; Empfänger
-sind über stabile Command-IDs und eindeutige Event-IDs idempotent
+`ObjectChanged.v2` ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge)). Jedes Outbox-Ereignis trägt die
+Mandantenkennung seines Mandanten als Pflichtfeld `tenantId`
+([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)), das Ereignis der Relationsänderung gleichermaßen
+(`RelationChanged.v2`, [`SPEC-291`](../../../spec/spezifikation.md#6-externe-verträge)); der Nachrichtenschlüssel bleibt
+die Objektkennung. Der Versand erfolgt erst nach dem Commit und mindestens einmal; Empfänger sind über stabile
+Command-IDs und eindeutige Event-IDs idempotent
 ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine verteilte Transaktion
 über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts- und Zustellsemantik für
 jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft macht

@@ -9,6 +9,7 @@
 **Bezug:**
 [`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
 [`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
+[`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
 [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
@@ -85,14 +86,31 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 4. **Wirkung für den Aufrufer.** Ein Objekt eines anderen Mandanten verhält sich wie ein nicht vorhandenes, mit
    demselben Fehler und ohne Hinweis auf seine Existenz. Es gibt keine mandantenübergreifende Abfrage, Auswertung oder
    Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff über Mandanten.
-5. **Audit und Schlüssel je Mandant.** Jeder Mandant führt eine eigene Audit-Kette
-   ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)) und einen eigenen Schlüsselsatz und Tresor der
-   Pseudonymisierung ([ADR-0027](0027-pseudonymisierung-im-framework.md)); Ereignisse tragen die Mandantenkennung, der
-   Nachrichtenschlüssel bleibt die Objektkennung ([ADR-0006](0006-transaktionale-outbox.md)).
+5. **Audit und Schlüssel je Mandant.** Jeder Mandant führt eine eigene Audit-Kette mit eigenen Prüfpunkten und einem
+   eigenen Signaturschlüssel für sie ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)) und einen
+   eigenen Schlüsselsatz und Tresor der Pseudonymisierung ([ADR-0027](0027-pseudonymisierung-im-framework.md));
+   Ereignisse tragen die Mandantenkennung als Pflichtfeld `tenantId`, die Ereignisse der Objekt- und Relationsänderung
+   in der Version `.v2`; der Nachrichtenschlüssel bleibt die Objektkennung
+   ([ADR-0006](0006-transaktionale-outbox.md)).
 6. **Mandantenverwaltung.** Anlegen, Sperren, Aufheben und Löschen mit Frist (nach dem Muster der Fristen der Identität,
    [ADR-0026](0026-lebenszyklus-der-identitaet.md)) sind berechtigte, auditierte Anwendungsfälle der IAM-Module; ein
    Mandant ist selbst ein Objekt der Installation im Grundschema. Die Berechtigung zur Verwaltung gibt keinen Zugriff
    auf Mandantendaten.
+   - a) **Installationsverwalter.** Alle Übergänge liegen beim Installationsverwalter: Er handelt in einem Kontext ohne
+     Mandantenkennung, ohne Datenzugriff.
+   - b) **Sperren des eigenen Mandanten.** Zusätzlich gibt es eine Berechtigung im Mandantenkontext, mit der ein
+     Principal genau den eigenen Mandanten sperren kann (Übergang `SUSPEND`). Sie ist keine Verwaltungsberechtigung der
+     Installation, gibt keinen Zugriff auf Daten anderer Mandanten und wird in der Policy des Mandanten zugeteilt
+     (Deny-by-default); ihr Gebrauch steht in der Audit-Kette des Mandanten. Alle übrigen Übergänge bleiben beim
+     Installationsverwalter. Ein gesperrter Mandant weist jeden Aufruf in ihm ab, also auch das Aufheben durch den
+     Mandanten selbst; aufheben kann nur der Installationsverwalter.
+   - c) **Bootstrap.** Beim Anlegen nennt der Installationsverwalter einen ersten Principal; dieser erhält im neuen
+     Mandanten einmalig die Berechtigung, die Policy des Mandanten zu verwalten, und mit ihr die Möglichkeit, die
+     Berechtigung nach b) zuzuteilen. Der Vorgang ist ein Ereignis in der Audit-Kette des neuen Mandanten. Ohne diesen
+     Schritt hätte ein neuer Mandant keinen Principal, der seine Policy anlegen kann.
+   - d) **Löschen.** Beim Löschen entfernt die Installation die Schlüssel der Pseudonymisierung des Mandanten; den
+     Signaturschlüssel der Audit-Prüfpunkte und seinen Verifikationsschlüssel nicht vor Ablauf der Audit-Aufbewahrung
+     seiner Ereignisse ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)).
 7. **Kern.** Der Mandantenkontext an den Ports ist ein generisches Konzept des Kerns; die Mandantenverwaltung liegt in
    den IAM-Modulen oberhalb des Kerns ([ADR-0008](0008-generischer-framework-kern.md)).
 
@@ -105,6 +123,9 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 | C — Eine Komposition mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Datenhaltungen: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen; jeder neue Mandant verlangt eine Datenhaltung |
 | D — Eine Installation je Mandant, ohne Mandantenkontext an den Ports | Isolation durch Infrastruktur statt durch Code; der Kern bleibt ohne Mandantenkonzept | Betrieb, Migration und Sicherung je Mandant; keine Verwaltung der Mandanten im Framework ([`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)); ein Auftraggeber mit vielen kleinen Mandanten trägt höhere Kosten |
 | E — Mandantenfilter nur in der Fachlogik der Aufrufer, ohne Erzwingung im Adapter | Kein Eingriff in die Adapter | Die Isolation hängt an der Vollständigkeit jedes Aufrufers; ein eigener Adapter kann sie nicht erzwingen und keine Fixture prüft sie am Port |
+| F — Verwaltung: jeder Übergang nur beim Installationsverwalter | Eine Berechtigung, ein Kontext; ein Mandant kann sich nicht selbst sperren | Ein Mandant, dessen Zugang kompromittiert ist, bleibt bis zum Eingriff des Installationsverwalters offen; die Sperre hängt an einer Stelle außerhalb des Mandanten |
+| **G — Verwaltung: Sperren des eigenen Mandanten zusätzlich im Mandantenkontext, alle übrigen Übergänge beim Installationsverwalter (gewählt)** | Ein Mandant kann sich bei Verdacht auf Missbrauch selbst sofort sperren; die Berechtigung reicht nur auf den eigenen Mandanten und gibt keinen Datenzugriff; Aufheben, Löschvormerkung und Löschung bleiben beim Installationsverwalter | Eine zweite Berechtigung und ein zweiter Zugangsweg zu `SUSPEND`; ein Principal mit dieser Berechtigung kann seinen Mandanten für alle Nutzer abschalten (Verfügbarkeit), und nur der Installationsverwalter hebt die Sperre auf |
+| H — Verwaltung: der Mandant löst alle Übergänge für sich selbst aus | Der Mandant ist unabhängig vom Installationsverwalter | Löschen und Aufheben einer Sperre läge bei dem, der gesperrt ist oder wurde; ein kompromittierter Zugang könnte den Mandanten samt Daten zur Löschung vormerken; die Verwaltung der Installation entfiele als Kontrolle |
 
 ## Konsequenzen
 
@@ -120,6 +141,12 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 - Negativ: Datenhaltung, Last und Ausfall teilen sich alle Mandanten einer Installation; Appends der Audit-Kette
   serialisieren nur je Mandant ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)).
 - Negativ: Jeder Port, jedes Ereignis und jeder Testfall trägt den Mandantenkontext; ein Aufruf ohne ihn ist ein Fehler.
+- Negativ: Das Sperren des eigenen Mandanten ist eine Berechtigung innerhalb des Mandanten: Wer sie hält, kann den
+  Mandanten für alle Nutzer abschalten, und nur der Installationsverwalter hebt die Sperre auf. Der Bootstrap legt den
+  ersten Principal des Mandanten fest, den der Installationsverwalter benennt; ein falsch benannter Principal verwaltet
+  die Policy des neuen Mandanten.
+- Negativ: Die Ereignisse der Objekt- und Relationsänderung tragen `tenantId` als Pflichtfeld in der Version `.v2`;
+  ein Konsument, der die Mandantenkennung nicht liest, bearbeitet Ereignisse mehrerer Mandanten ununterscheidbar.
 - Folgepflicht: Ein Adapter, der Daten speichert oder liest, erzwingt die Mandantenkennung und besteht die
   Isolations-Fixtures, bevor er in einer Installation mit mehreren Mandanten läuft.
 
@@ -129,6 +156,7 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 |---|---|---|
 | E2E | `E2E-010`: Zugriff eines Principals, der nur in Mandant A berechtigt ist, auf Mandant B in derselben Installation verweigert, ohne Datenleck, Mutation oder Ereignis ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Security-Negativtest | `SEC-12`: Aufruf ohne und mit mehrdeutigem Mandantenkontext und Zugriff über die Mandantengrenze werden abgewiesen, ohne Hinweis auf die Existenz eines fremden Objekts ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtest und E2E | Ein Principal mit der Berechtigung zum Sperren des eigenen Mandanten sperrt diesen, nicht einen fremden; ein gesperrter Mandant weist auch das Aufheben durch den eigenen Principal ab; die Berechtigung wird nur in der Policy des Mandanten zugeteilt; der Bootstrap erzeugt einmalig die Berechtigung des ersten Principals und ein Ereignis in der Kette des neuen Mandanten ([`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis), [`SPEC-302`](../../../spec/spezifikation.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung)) | `make security-negative-test`, `make e2e-embedded`, `make e2e-distributed` |
 | Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make conformance-check` |
 | Ableitungstest des Persistenzadapters | Jede mandantengebundene Tabelle der Schemadatei führt `tenant_id`; Primärschlüssel und Eindeutigkeitsindizes berücksichtigen sie ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
 
@@ -143,6 +171,8 @@ Erneut prüfen, wenn
   Mandantengrenze melden, dessen Ursache in einer gemeinsam genutzten Ressource liegt (etwa einem geteilten
   Regelpaket-Speicher oder Schlüsselbund);
 - ein Auftraggeber oder eine Rechtsvorschrift für einen Mandanten eine eigene Datenhaltung verlangt;
+- ein Auftraggeber verlangt, dass ein Mandant weitere Übergänge der Mandantenverwaltung (Aufheben, Löschvormerkung)
+  selbst auslöst, oder ein Fall zeigt, dass das Sperren des eigenen Mandanten missbraucht wurde, um ihn abzuschalten;
 - die Lastmessung
   ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung))
   zeigt, dass die Last eines Mandanten die Zielwerte von

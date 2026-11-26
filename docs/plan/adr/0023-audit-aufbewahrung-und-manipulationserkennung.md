@@ -14,8 +14,10 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
+[ADR-0027](0027-pseudonymisierung-im-framework.md)
 
 **Schärft:** [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
@@ -51,7 +53,7 @@ Schreibdurchsatz nicht unter die Zielwerte drücken ([`LH-QA-05`](../../../spec/
 
 ## Entscheidung
 
-Wir wählen **eine Hash-Kette je Mandant mit Prüfpunkten, die mit einem Schlüssel der Installation nach einem
+Wir wählen **eine Hash-Kette je Mandant mit Prüfpunkten, die mit einem Signaturschlüssel des Mandanten nach einem
 Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 
@@ -66,23 +68,36 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
    24 h, [`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), bei jedem Lauf des
    Aufbewahrungsverfahrens und nach einem Restore, damit das Verfahren Ereignisse legitim entfernen kann, ohne die Kette
    der verbleibenden Ereignisse zu brechen; jede andere Entfernung hat keinen Prüfpunkt und fällt auf.
-3. Die Signatur folgt einem eigenen Laufzeit-Verfahren mit einem Schlüssel der Installation und Prüfung ohne Netz
+3. Die Signatur folgt einem eigenen Laufzeit-Verfahren mit einem Schlüssel des Mandanten und Prüfung ohne Netz
    ([`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), nicht dem Verfahren der Release-Signatur:
    Dessen Vertrauensanker ist die Identität des Build-Workflows
    ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und es hängt an einem externen Dienst, den
    eine Installation ohne Netzdienst nicht voraussetzen darf.
-4. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein
+4. Der Signaturschlüssel gehört genau einem Mandanten, wie Kette, Prüfpunkte, Schlüsselsatz und Tresor der
+   Pseudonymisierung ([ADR-0027](0027-pseudonymisierung-im-framework.md)). Prüfpunkte und ihre Prüfung, einschließlich
+   des Verifikationsschlüssels oder Zertifikats, sind je Mandant getrennt; ein Prüfpunkt, der mit dem Schlüssel eines
+   anderen Mandanten signiert ist, besteht die Prüfung nicht. Die Schlüssel liegen außerhalb der Audit-Datenhaltung und
+   außerhalb des Frameworks, je Mandant getrennt geführt.
+5. Beim Löschen eines Mandanten
+   ([`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)) endet die Kette nicht mit dem Mandanten:
+   Seine Audit-Ereignisse und Prüfpunkte bleiben bis zum Ablauf ihrer Aufbewahrung, und das Aufbewahrungsverfahren
+   setzt dafür weiterhin Prüfpunkte. Sein Signaturschlüssel und sein Verifikationsschlüssel werden deshalb nicht vor
+   Ablauf der Audit-Aufbewahrung seiner Ereignisse vernichtet; die Schlüssel der Pseudonymisierung (`MAC`, `VAULT`)
+   und sein Tresor werden dagegen beim Löschen entfernt. Welcher Schlüssel wann vernichtet wird, legt die Spezifikation
+   fest
+   ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
+6. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein
    Restore ist für jeden Mandanten ein erfasstes Ereignis seiner Kette, das die Lücke ausweist, sodass die Prüfung sie
    von Manipulation unterscheidet
    ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
    Ein getrennter Ablageort der Prüfpunkte würde nach einem Restore auf Prüfpunkte zeigen, deren Kopf es nicht mehr
    gibt.
-5. Das Zeitfenster zwischen dem jüngsten Prüfpunkt und der Prüfung bleibt als Restrisiko in `THR-003` ausgewiesen
+7. Das Zeitfenster zwischen dem jüngsten Prüfpunkt und der Prüfung bleibt als Restrisiko in `THR-003` ausgewiesen
    ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); das Intervall ist konfigurierbar,
    aber nicht über 24 h
    ([`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität):
    mindestens täglich).
-6. Audit-Ereignisse tragen nur Kennungen und keine Klartext-Personendaten
+8. Audit-Ereignisse tragen nur Kennungen und keine Klartext-Personendaten
    ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
 
 ## Verglichene Alternativen
@@ -90,10 +105,11 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
 | Option | Pro | Contra |
 |---|---|---|
 | A — Nur Datenbankrechte und Trigger, die `UPDATE` und `DELETE` verweigern | Einfach, ohne zusätzliche Daten, in jeder Datenhaltung vorhanden | Ein privilegierter Betreiber umgeht Rechte und Trigger; eine Manipulation bleibt unbemerkt, die Erkennbarkeit aus [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ist nicht erfüllt |
-| **B — Hash-Kette je Mandant, Prüfpunkte mit Signatur der Installation** | Erkennt Änderung, Entfernung und Einfügung; läuft in jeder Komposition ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar; Mandanten blockieren einander beim Anfügen nicht | Das Anfügen sperrt den Kettenkopf des Mandanten bis zum Commit (einschließlich der Commit-Latenz) und serialisiert dessen Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; die Installation braucht eine Verwaltung des Signaturschlüssels |
+| **B — Hash-Kette je Mandant, Prüfpunkte mit Signaturschlüssel des Mandanten** | Erkennt Änderung, Entfernung und Einfügung; läuft in jeder Komposition ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar; Mandanten blockieren einander beim Anfügen nicht; Kette, Prüfpunkte, Prüfung und Schlüssel gehören genau einem Mandanten, die Kompromittierung eines Schlüssels trifft nur dessen Mandanten, und der Schlüsselsatz eines Mandanten lässt sich unabhängig von den übrigen vernichten | Das Anfügen sperrt den Kettenkopf des Mandanten bis zum Commit (einschließlich der Commit-Latenz) und serialisiert dessen Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; die Schlüsselverwaltung führt einen Signaturschlüssel je Mandant, und jeder neue Mandant verlangt Besetzung, Rotation und Widerruf seines Schlüssels |
 | C — Hash-Ketten je Partition (etwa je Aggregat oder Batch) mit einem Prüfpunkt über die Köpfe | Appends verschiedener Partitionen laufen ohne gemeinsame Sperre, der Durchsatz skaliert mit der Zahl der Partitionen | Die Reihenfolge ist nur je Partition prüfbar; eine ganze Partitionskette kann unbemerkt fehlen, wenn der Prüfpunkt die Menge der Köpfe nicht vollständig bindet; Aufbewahrungslauf und Prüfung werden aufwendiger; die Partitionierung ist eine zusätzliche Festlegung |
 | D — Unveränderlicher Objektspeicher (WORM, etwa Objektsperre) als Archiv | Verhindert Änderung auf Speicherebene, auch für Betreiber | Schützt nur das Archiv, nicht die 12 Monate im Online-Speicher; bindet an ein Speicherprodukt und verlangt ohne verteilte Infrastruktur einen zusätzlichen Dienst ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Entfernung nach der Frist ist an die Sperrfrist des Produkts gebunden |
 | E — Externer Transparency-Log-Dienst | Starke Nachweiskraft durch einen Dritten | Netzabhängigkeit für jede Installation, auch ohne verteilte Infrastruktur ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); zusätzlicher Dienst im Betrieb; Prüfpunkte verlassen die Installation |
+| F — Hash-Kette je Mandant, Prüfpunkte mit einem gemeinsamen Signaturschlüssel der Installation | Eine Schlüsselverwaltung für alle Mandanten; ein neuer Mandant braucht keinen Schlüssel | Der Schlüssel gehört keinem Mandanten: Seine Kompromittierung trifft die Prüfpunkte aller Mandanten, und er lässt sich beim Löschen eines Mandanten nicht vernichten, ohne die Prüfung der übrigen zu brechen; der Mandant ist an der Schlüsselhaltung nicht getrennt |
 
 ## Konsequenzen
 
@@ -116,21 +132,29 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
   den Einfluss aus.
 - Negativ: Zwischen zwei Prüfpunkten ist ein Eingriff erst mit dem nächsten nachweisbar; das Intervall ist
   konfigurierbar bis höchstens 24 h.
+- Positiv: Die Kompromittierung eines Signaturschlüssels betrifft nur die Prüfpunkte seines Mandanten, und der Schlüssel
+  eines gelöschten Mandanten bleibt für die Prüfung seiner aufbewahrten Ereignisse erhalten, ohne die übrigen Mandanten
+  zu berühren.
 - Negativ: Die Erkennbarkeit gilt nur, wenn Signaturschlüssel und Prüfpunkt-Verifikation dem Datenhaltungs-Administrator
   entzogen sind; wer Datenhaltung, Schlüssel und Verifikation zugleich beherrscht, etwa der Betreiber einer
   Installation ohne getrennte Schlüsselverwaltung, kann Kette und Prüfpunkte neu berechnen und signieren, und
   die Erkennbarkeit entfällt. Das Löschen des jüngsten Prüfpunkts samt der Ereignisse danach fällt nur auf, wenn die
   Prüfung `lastKnownSequence` aus der Telemetrie kennt. Beides steht in `THR-003`.
-- Folgepflicht: Der Schlüssel gehört zur Installation und liegt außerhalb des Frameworks; Besetzung, Rotation, Widerruf
-  und Kompromittierungsmeldung verantwortet der Betreiber der Installation, nicht der Security Owner des Repositories
-  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 6).
+- Negativ: Die Schlüsselhaltung wächst mit der Zahl der Mandanten: Jeder Mandant braucht einen Signaturschlüssel, bevor
+  sein erster Prüfpunkt entsteht, und ein gelöschter Mandant hält seine Schlüssel bis zum Ablauf der Aufbewahrung seiner
+  Ereignisse, nach dem Löschen seiner Daten also noch weiter.
+- Folgepflicht: Der Schlüssel gehört einem Mandanten und liegt außerhalb des Frameworks und der Audit-Datenhaltung;
+  Besetzung, Rotation, Widerruf und Kompromittierungsmeldung verantwortet der Betreiber der Installation, nicht der
+  Security Owner des Repositories ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 6).
+  Er vernichtet den Signaturschlüssel und den Verifikationsschlüssel eines gelöschten Mandanten nicht vor Ablauf der
+  Aufbewahrung von dessen Ereignissen.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Der Audit-Port bietet nur `append`; kein Modul schreibt oder löscht Audit-Ereignisse außerhalb von Audit-Port und Aufbewahrungsverfahren ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)) | `make architecture-check` |
-| Security-Negativtest | `SEC-13`: Änderung und Löschung über den Anwendungspfad abgelehnt; ein geänderter, entfernter oder eingefügter Eintrag, ein gefälschter oder fehlender Prüfpunkt und eine `sequence`-Lücke ohne Ausweis werden gemeldet, ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden; nach dem Aufbewahrungsverfahren besteht die Prüfung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtest | `SEC-13`: Änderung und Löschung über den Anwendungspfad abgelehnt; ein geänderter, entfernter oder eingefügter Eintrag, ein gefälschter oder fehlender Prüfpunkt und eine `sequence`-Lücke ohne Ausweis werden gemeldet, ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden; ein mit dem Schlüssel eines anderen Mandanten signierter Prüfpunkt wird gemeldet; nach dem Aufbewahrungsverfahren besteht die Prüfung, auch für die Kette eines gelöschten Mandanten bis zum Ablauf ihrer Aufbewahrung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Konfigurationsprüfung | Der Abstand der Prüfpunkte ist höchstens 24 h; der Wert wird sonst mit `AUDIT_CONFIGURATION_INVALID` abgewiesen ([`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | `make test` |
 | Lastmessung | Die Zielwerte von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) und [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) gelten mit aktiver Kette ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) | `make performance-test` |
 
@@ -145,7 +169,11 @@ Erneut prüfen, wenn
   Zielwert von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder die Mindest-Beschleunigung von
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlt und der Anteil der
   Sperrwartezeit am Kettenkopf der größte Anteil der Schreibzeit ist (dann Option C bewerten);
-- die regulatorische Frist eines Auftraggebers einen Speicher mit Sperrfrist (WORM) verlangt.
+- die regulatorische Frist eines Auftraggebers einen Speicher mit Sperrfrist (WORM) verlangt;
+- die Prüfung der Kette eines gelöschten Mandanten vor Ablauf der Aufbewahrung seiner Ereignisse scheitert, weil sein
+  Signatur- oder Verifikationsschlüssel nicht mehr verfügbar ist;
+- ein Betreiber ausweist, dass die Schlüsselhaltung je Mandant bei der Zahl seiner Mandanten nicht betreibbar ist (dann
+  Option F bewerten).
 
 ## Geschichte
 

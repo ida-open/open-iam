@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.38.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.39.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -408,6 +408,13 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   die Erfassung eines Restores und der Ausweis der Lücke (d)) gelten je Mandant: Eine Absicherung deckt nur die
   Ereignisse ihres Mandanten, ein Befund der Prüfung nennt den Mandanten, und ein Restore ist im Audit jedes Mandanten
   der Installation erfasst. Die regulatorische Frist (b)) gilt für jeden Mandanten der Installation.
+- g) Schlüssel der Absicherung: Der Schlüssel, der die Absicherung eines Mandanten erzeugt (Signaturschlüssel), und der
+  Schlüssel, mit dem die Prüfung sie verifiziert (Verifikationsschlüssel; bei einem symmetrischen Verfahren derselbe),
+  gehören genau diesem Mandanten; ihre Haltung außerhalb der Audit-Datenhaltung gilt je Mandant. Die Prüfung eines
+  Mandanten verifiziert nur mit dessen Schlüssel. Jeder Schlüssel, der zur Prüfung noch aufbewahrter Ereignisse eines
+  Mandanten nötig ist, wird nicht vor dem Ablauf der Aufbewahrung dieser Ereignisse vernichtet, auch nicht beim Löschen
+  des Mandanten (LH-FA-37); die Schlüssel der Pseudonymisierung (LH-FA-33) sind davon ausgenommen. Ist keine
+  regulatorische Frist benannt (b)), läuft die Aufbewahrung nicht ab.
 
 **Akzeptanzkriterien:**
 
@@ -460,6 +467,15 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   Dann: meldet sie den Befund und nennt den Mandanten A; für B meldet sie keinen Befund, und keine Absicherung von A
   deckt ein Ereignis von B. Wenn danach die Datenhaltung aus einer Sicherung wiederhergestellt wird, ist der Restore im
   Audit von A und im Audit von B als Ereignis erfasst, und die Lücke ist je Mandant ausgewiesen.
+- **Negative (Schlüssel eines anderen Mandanten):** Gegeben: Die Mandanten A und B mit je eigenem Schlüssel der
+  Absicherung; im Bestand von A wird eine mit dem Schlüssel von B erzeugte Absicherung anstelle einer Absicherung von A
+  eingefügt. Wenn: die Prüfung läuft. Dann: meldet sie für A eine gefälschte Absicherung mit Nennung von A, weil sie nur
+  mit dem Schlüssel von A verifiziert; für B meldet sie keinen Befund.
+- **Boundary (Schlüssel beim Löschen des Mandanten):** Gegeben: Ein Mandant A mit aufbewahrten Audit-Ereignissen und
+  Absicherungen wird gelöscht (LH-FA-37). Wenn: die Prüfung für A nach dem Löschen läuft, auch nachdem ein aufbewahrtes
+  Ereignis von A verändert wurde. Dann: besteht sie ohne Befund, solange kein Ereignis verändert ist, und meldet die
+  Veränderung mit Nennung von A; Signatur- und Verifikationsschlüssel von A sind nicht vernichtet, die Schlüssel der
+  Pseudonymisierung von A sind es.
 
 **Out-of-Scope:** Vollständige regulatorische Zertifizierung ohne gesonderte Compliance-Abnahme.
 
@@ -1636,8 +1652,8 @@ Daten seines Mandanten liest und ändert.
 - d) Ein Typbestand je Installation: Alle Mandanten verwenden dieselben Typen und denselben Snapshot; sie
   unterscheiden sich in Daten, Regelpaketen, Policies und Provisionierungszielen mit ihrer Konfiguration.
 - e) Ereignisse tragen die Mandantenkennung; der Schlüssel der Nachricht bleibt die Objektkennung. Audit und
-  Pseudonymisierung führt das Framework je Mandant (LH-FA-06, LH-FA-33): eine Audit-Absicherung und ein Schlüsselsatz
-  mit Ablage je Mandant.
+  Pseudonymisierung führt das Framework je Mandant (LH-FA-06, LH-FA-33): eine Audit-Absicherung mit eigenem Schlüssel
+  und ein Schlüsselsatz mit Ablage je Mandant.
 - f) Die Vertragsfälle (LH-FA-21) der Ports, die mandantengebundene Daten tragen, prüfen die Isolation: Ein Zugriff
   über die Mandantengrenze liefert nichts, ändert nichts und gibt nichts preis. Jeder eigene Adapter besteht sie.
 
@@ -1688,13 +1704,14 @@ Mandanten hinweg.
 #### LH-FA-37 — Mandantenverwaltung
 
 **Beschreibung:** Das Framework verwaltet die Mandanten einer Installation als berechtigten, auditierten
-Anwendungsfall der IAM-Module: Es legt einen Mandanten an, sperrt ihn, hebt die Sperre auf und löscht ihn mit Frist.
+Anwendungsfall der IAM-Module: Es legt einen Mandanten an, sperrt ihn, hebt die Sperre auf und löscht ihn mit Frist;
+den eigenen Mandanten kann zusätzlich ein Principal im Mandanten sperren (d)).
 Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandanten; seine Daten gehören ihm.
 
 - a) Zustände: Ein Mandant ist aktiv, gesperrt, zur Löschung vorgemerkt oder gelöscht. Ein neu angelegter Mandant ist
-  aktiv; er hat einen leeren Datenraum, eigene Audit-Ereignisse mit eigener Absicherung (LH-FA-06) und einen eigenen
-  Schlüsselsatz mit Ablage für die Pseudonymisierung (LH-FA-33). Die Mandantenkennung ist installationsweit eindeutig
-  und wird nie wiederverwendet, auch nicht nach der Löschung.
+  aktiv; er hat einen leeren Datenraum, eigene Audit-Ereignisse mit eigener Absicherung und eigenem Schlüssel
+  (LH-FA-06) und einen eigenen Schlüsselsatz mit Ablage für die Pseudonymisierung (LH-FA-33). Die Mandantenkennung
+  ist installationsweit eindeutig und wird nie wiederverwendet, auch nicht nach der Löschung.
 - b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
   ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert. Aufträge und zeitgesteuerte Übergänge des Mandanten
   ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet.
@@ -1704,15 +1721,27 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   Rücknahme den Zustand aktiv ohne Datenverlust wieder her. Mit dem Ablauf entfernt ein zeitgesteuerter Übergang alle
   Daten des Mandanten (Objekte mit Versionshistorie, Relationen, Ereignisse, Aufträge, Regelpakete, Konfiguration,
   Policies, Provisionierungsziele sowie Schlüssel und Ablage der Pseudonymisierung) und setzt den Zustand gelöscht; der
-  Mandant bleibt als Objekt bestehen. Der Übergang ist idempotent und auditiert, ein während eines Ausfalls fälliger
-  Übergang wird nach dem Wiederanlauf nachgeholt, und die Löschung wird im Löschprotokoll erfasst und nach einem Restore
-  erneut angewendet (LH-RB-12). Die Audit-Ereignisse des Mandanten verbleiben nach LH-FA-06.
+  Mandant bleibt als Objekt bestehen. Die Schlüssel der Absicherung des Mandanten bleiben erhalten, solange
+  Audit-Ereignisse des Mandanten aufbewahrt sind (LH-FA-06 g)). Der Übergang ist idempotent und auditiert, ein
+  während eines Ausfalls fälliger Übergang wird nach dem Wiederanlauf nachgeholt, und die Löschung wird im
+  Löschprotokoll erfasst und nach einem Restore erneut angewendet (LH-RB-12). Die Audit-Ereignisse des Mandanten
+  verbleiben nach LH-FA-06.
 - d) Berechtigung: Die Verwaltung der Mandanten erfordert eine eigene Berechtigung zur Mandantenverwaltung
   (Deny-by-default, LH-FA-06). Sie gibt keinen Zugriff auf Daten eines Mandanten, und eine Berechtigung in einem
-  Mandanten berechtigt nicht zur Mandantenverwaltung.
+  Mandanten berechtigt nicht zur Mandantenverwaltung. Zusätzlich gibt es eine Berechtigung im Mandantenkontext zum
+  Sperren des eigenen Mandanten: Sie berechtigt einen Principal allein dazu, den Mandanten zu sperren, in dessen Kontext
+  er aufruft. Sie wird im Mandanten per Policy zugeteilt (Deny-by-default, LH-FA-06), gibt keinen Zugriff auf Daten und
+  berechtigt zu keinem anderen Übergang und zu keinem anderen Mandanten; Anlegen, Aufheben der Sperre,
+  Löschvormerkung, deren Rücknahme und Löschung bleiben bei der Berechtigung zur Mandantenverwaltung. Ein gesperrter
+  Mandant weist alle Aufrufe in ihm ab (b)), auch das Aufheben der Sperre durch den Principal, der ihn gesperrt hat.
 - e) Audit: Jeder Übergang eines Mandanten, auch ein zeitgesteuerter, ist ein Audit-Ereignis im Audit des betroffenen
   Mandanten mit Zustand vorher und nachher und dem auslösenden Principal; ein Fristablauf erscheint als Auslöser
   „System“. Das Ereignis trägt nur Kennungen (LH-RB-12).
+- f) Erster Principal: Beim Anlegen nennt der Principal mit der Berechtigung zur Mandantenverwaltung die Kennung eines
+  ersten Principals des neuen Mandanten; ohne sie wird das Anlegen abgewiesen. Dieser Principal erhält im neuen
+  Mandanten einmalig, beim Anlegen, die Berechtigung, die Policy des Mandanten zu verwalten; weitere Berechtigungen
+  des Mandanten vergibt der Mandant nach seiner Policy. Die Zuteilung ist ein Audit-Ereignis im Audit des neuen
+  Mandanten mit Kennungen. Die Berechtigung zur Mandantenverwaltung gibt keine Berechtigung in einem Mandanten.
 
 **Akzeptanzkriterien:**
 
@@ -1720,6 +1749,17 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   Mandanten anlegt. Dann: ist der Mandant aktiv mit leerem Datenraum, und im Audit des neuen Mandanten steht das
   Anlegen mit dem Principal als Auslöser; ein Aufruf im Kontext des Mandanten wird nach dessen Policy bearbeitet, und
   die Daten der übrigen Mandanten sind unverändert.
+- **Happy Path (Erster Principal):** Gegeben: Ein Principal M mit der Berechtigung zur Mandantenverwaltung, aber ohne
+  Berechtigung in einem Mandanten. Wenn: er einen Mandanten A anlegt und einen ersten Principal E nennt und E im Kontext
+  von A die Policy ändert und einem Principal P die Berechtigung zum Sperren des eigenen Mandanten zuteilt. Dann:
+  gelingt beides; im Audit von A stehen das Anlegen und die Zuteilung an E mit Kennungen; M hat in A weder Zugriff
+  auf Daten noch eine Berechtigung.
+- **Happy Path (Sperren des eigenen Mandanten):** Gegeben: Ein aktiver Mandant A mit Daten und ein Principal P in A mit
+  der Berechtigung zum Sperren des eigenen Mandanten, ohne Berechtigung zur Mandantenverwaltung. Wenn: P im Kontext von
+  A den Mandanten sperrt und danach selbst die Sperre aufzuheben versucht. Dann: ist A gesperrt, und im Audit von A
+  steht der Übergang mit Zustand vorher und nachher und P als Auslöser; jeder weitere Aufruf von P in A, auch das
+  Aufheben, wird mit einer eindeutigen Fehlerkennung abgewiesen; ein Principal mit der Berechtigung zur
+  Mandantenverwaltung hebt die Sperre auf, und A ist aktiv mit unveränderten Daten.
 - **Happy Path (Sperren):** Gegeben: Ein aktiver Mandant mit Daten und ein offener Provisionierungsauftrag. Wenn: er
   gesperrt wird und später die Sperre aufgehoben wird. Dann: weist er während der Sperre jeden Aufruf in seinem Kontext
   mit einer eindeutigen Fehlerkennung ab, ohne Mutation und ohne Ereignis, der Auftrag ruht; nach dem Aufheben ist er
@@ -1728,7 +1768,9 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   pseudonymisierten Attribut und einer Löschfrist von einem Tag, und ein Mandant B. Wenn: die Löschung von A angefordert
   wird und die Frist abläuft. Dann: ist A gelöscht; ein Payload-Scanner findet die synthetischen Personendaten und das
   Zusatzwissen von A in Objektspeicher, Versionshistorie, Ereignissen, Aufträgen und der Ablage nicht mehr; A bleibt als
-  Objekt bestehen, seine Audit-Ereignisse sind erhalten, die Löschung steht im Löschprotokoll, und B ist unverändert.
+  Objekt bestehen, seine Audit-Ereignisse sind erhalten und von der Prüfung ohne Befund verifizierbar (die Schlüssel
+  der Absicherung von A sind erhalten, die Schlüssel der Pseudonymisierung von A vernichtet), die Löschung steht im
+  Löschprotokoll, und B ist unverändert.
 - **Boundary (Löschfrist):** Gegeben: Eine Löschfrist von genau einem Tag und ein zur Löschung vorgemerkter Mandant.
   Wenn: der zeitgesteuerte Übergang unmittelbar vor und unmittelbar nach Ablauf des Tages läuft, auch wiederholt und
   nach einem Ausfall. Dann: löscht er vor dem Ablauf nichts und danach genau einmal; ein wiederholter Lauf erzeugt keine
@@ -1745,8 +1787,17 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   vormerkt. Dann: wird die Anfrage mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung
   abgewiesen; bei einem bestehenden Mandanten ist der Versuch als Audit-Ereignis in dessen Audit erfasst.
 - **Negative (kein Datenzugriff):** Gegeben: Ein Principal mit der Berechtigung zur Mandantenverwaltung, aber ohne
-  Berechtigung in einem Mandanten. Wenn: er Objekte dieses Mandanten liest oder ändert. Dann: wird der Zugriff
-  verweigert; die Mandantenverwaltung liefert keine Daten des Mandanten.
+  Berechtigung in einem Mandanten. Wenn: er Objekte dieses Mandanten liest oder ändert oder dessen Policy ändert. Dann:
+  wird der Zugriff verweigert; die Mandantenverwaltung liefert keine Daten des Mandanten.
+- **Negative (Sperren des eigenen Mandanten):** Gegeben: Die Mandanten A und B, ein Principal P in A mit der
+  Berechtigung zum Sperren des eigenen Mandanten und ein Principal Q in A mit allen Berechtigungen in A außer
+  dieser. Wenn: Q A sperrt und P B sperrt, einen Mandanten anlegt, A zur Löschung vormerkt oder die Löschvormerkung
+  zurücknimmt, auch P selbst die Sperre von A aufhebt. Dann: wird jede Anfrage mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen; der Versuch ist im Audit des bestehenden
+  Mandanten erfasst, und P erhält durch die Berechtigung keinen Zugriff auf Daten von A.
+- **Negative (Erster Principal):** Gegeben: Ein Principal mit der Berechtigung zur Mandantenverwaltung. Wenn: er einen
+  Mandanten ohne die Kennung eines ersten Principals anlegt. Dann: wird die Anfrage mit einer eindeutigen Fehlerkennung
+  abgewiesen; es entsteht kein Mandant und kein Ereignis.
 - **Negative (Zustand):** Gegeben: Ein gesperrter, zur Löschung vorgemerkter oder gelöschter Mandant. Wenn: ein Aufruf
   in seinem Kontext eintrifft, ein Mandant mit der Kennung eines bestehenden oder gelöschten Mandanten angelegt wird,
   ein gelöschter Mandant gesperrt oder entsperrt wird oder eine Löschfrist unter einem Tag konfiguriert werden soll.
@@ -1756,7 +1807,8 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
 **Out-of-Scope:** Sicherung, Wiederherstellung und Export einzelner Mandanten; das Zusammenführen, Teilen,
 Umbenennen und Verschieben von Mandanten; Hierarchien von Mandanten; das Ändern oder Löschen von Konten in
 Zielsystemen beim Löschen eines Mandanten; eine Benutzeroberfläche für die Mandantenverwaltung; ein Principal mit
-Datenzugriff über Mandanten (LH-FA-36).
+Datenzugriff über Mandanten (LH-FA-36); ein anderer Übergang als das Sperren des eigenen Mandanten durch eine
+Berechtigung im Mandanten; die Vernichtung der Schlüssel der Absicherung nach Ablauf der Aufbewahrung.
 
 ---
 
@@ -1990,8 +2042,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     nach dem Restore entsteht eine neue Absicherung.
   - e) Die Aufbewahrungsdauer beträgt 12 Monate im Online-Speicher, danach bleibt ein Ereignis im Archiv bis zum Ablauf
     der regulatorischen Frist (LH-FA-06).
-  - f) Absicherung und Prüfung gelten je Mandant (LH-FA-06 f)): Ein Befund nennt den Mandanten, und die Absicherung
-    eines Mandanten deckt kein Ereignis eines anderen.
+  - f) Absicherung und Prüfung gelten je Mandant (LH-FA-06 f), g)): Ein Befund nennt den Mandanten, die Absicherung
+    eines Mandanten deckt kein Ereignis eines anderen, und ihr Schlüssel gehört genau einem Mandanten.
 - **Messmethode:** Manipulations-, Rollenmissbrauchs-, Replay- und Snapshot-Wechseltests; Nachweis eines Audit-Eintrags
   ohne Secret-Inhalte; Negativtest, der ein bestehendes Audit-Ereignis über den Anwendungspfad zu ändern und zu löschen
   versucht (Ablehnung und Erfassung des Versuchs prüfen), Prüfung, dass nur das Aufbewahrungsverfahren Ereignisse nach
@@ -2002,7 +2054,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   nach der letzten Absicherung (nicht gemeldet, als Restrisiko ausgewiesen), ein Ausfall der Absicherung, und ein
   Restore mit einer Absicherung im Verlustfenster (ausgewiesene Lücke ohne Manipulationsbefund, eine Veränderung
   außerhalb der Lücke wird gemeldet), und zwei Mandanten, von denen nur im Audit des einen ein Ereignis verändert wird
-  (Befund nur für diesen Mandanten).
+  (Befund nur für diesen Mandanten), eine mit dem Schlüssel eines anderen Mandanten erzeugte Absicherung (gemeldet) und
+  die Prüfung eines gelöschten Mandanten mit erhaltenem Schlüssel der Absicherung.
 
 #### LH-QA-14 — Ressourcengrenzen und sichere Fehler
 
@@ -2486,9 +2539,9 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
 | Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt; das Lastenheft nennt ihn kurz „Betreiber“ |
 | Installation | Einheit aus Datenhaltung und Prozessen, die der Plattformbetreiber betreibt; sie führt einen oder mehrere Mandanten und teilt ihnen Typen (einen Snapshot), Schema und Datenhaltung (LH-FA-36) |
-| Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
+| Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung und den Schlüssel der Absicherung seiner Audit-Ereignisse. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
 | Mandantenkontext | Angabe des Mandanten, in dem ein Aufruf wirkt; jeder Aufruf eines Ports trägt sie, die Driven Ports erhalten sie mit; woher ein Driving Adapter sie nimmt, bestimmt der Adapter (LH-FA-36) |
-| Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; sie gibt keinen Zugriff auf Daten eines Mandanten (LH-FA-37) |
+| Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; sie gibt keinen Zugriff auf Daten eines Mandanten; den eigenen Mandanten sperren kann zusätzlich ein Principal mit der Berechtigung dazu im Mandanten (LH-FA-37) |
 | Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
 | Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
@@ -2520,8 +2573,8 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
 | Löschfrist | Konfigurierbare Frist in ganzen Tagen (mindestens ein Tag), die mit dem Übergang nach `DISABLED` mit dem Grund `LEFT` beginnt; nach ihrem Ablauf wird der Sollzustand der verwalteten Konten `DELETED`, soweit Gegenstand und Abbildung des Ziels es zulassen (LH-FA-32) |
 | Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
-| Absicherung (Audit) | Signierter Nachweis über den Stand der Audit-Ereignisse eines Mandanten zu einem Zeitpunkt, erzeugt mit einem Schlüssel, der außerhalb der Audit-Datenhaltung liegt und dem Zugriff auf die Datenhaltung allein nicht zugänglich ist; er entsteht im Abstand von höchstens 24 Stunden und bei jedem Lauf des Aufbewahrungsverfahrens (LH-QA-13) |
-| Prüfung (Audit) | Lauf, der die Audit-Ereignisse eines Mandanten in Online-Speicher und Archiv gegen die Absicherungen prüft und Abweichungen als Befund mit Nennung des Mandanten meldet; sie läuft auf Anforderung des Betreibers, nach jedem Lauf des Aufbewahrungsverfahrens und nach jedem Restore (LH-QA-13) |
+| Absicherung (Audit) | Signierter Nachweis über den Stand der Audit-Ereignisse eines Mandanten zu einem Zeitpunkt, erzeugt mit dem Schlüssel dieses Mandanten (Signaturschlüssel), der außerhalb der Audit-Datenhaltung liegt und dem Zugriff auf die Datenhaltung allein nicht zugänglich ist; er entsteht im Abstand von höchstens 24 Stunden und bei jedem Lauf des Aufbewahrungsverfahrens (LH-QA-13) |
+| Prüfung (Audit) | Lauf, der die Audit-Ereignisse eines Mandanten in Online-Speicher und Archiv mit dessen Verifikationsschlüssel gegen die Absicherungen prüft und Abweichungen als Befund mit Nennung des Mandanten meldet; sie läuft auf Anforderung des Betreibers, nach jedem Lauf des Aufbewahrungsverfahrens und nach jedem Restore (LH-QA-13) |
 | Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
 | Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten und von Mandanten (Mandantenkennung, Kennung des Objekts bzw. des Mandanten und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12, LH-FA-37) |
 | Pseudonymisierung | Verarbeitung eines Attributwerts so, dass er ohne Zusatzwissen nicht mehr dem Klartext (und damit der Person) zugeordnet werden kann, sofern das Zusatzwissen gesondert gehalten wird und technischen und organisatorischen Maßnahmen unterliegt (LH-FA-33; Begriff nach Art. 4 Nr. 5 der Datenschutz-Grundverordnung, LH-RB-14); sie ist weder Verschlüsselung der Datenhaltung noch Löschung |
@@ -2611,3 +2664,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.36.0 | 2026-11-26 | LH-FA-35 entfällt, die Nummer bleibt unbelegt, ebenso LH-QA-35: Das Framework veröffentlicht keinen Stand der Typen ohne Neustart und lädt keinen nach, führt kein Versionszeichen der Datenbank und prüft beim Start keinen veröffentlichten Stand; die Typen werden beim Start registriert, eine Änderung der Typen ist ein neues Release und gilt mit dessen Start (LH-FA-01); Schema-App, Framework-Teil der Schema-App, berechtigte und freigegebene Läufe sowie Nachladen entfallen, das Werkzeug des Frameworks ist nur das Testkit (§1, Glossar, LH-FA-09, LH-FA-10, LH-QA-09); LH-FA-07 ist Schemaversionierung und Kompatibilitätsvergleich zweier Snapshots, Migrationsstrategie, Veröffentlichung, Ablehnung der Registrierung und Rücknahme entfallen; LH-FA-34: der Persistenzadapter leitet die Schemadatei ab und führt nie DDL aus, Migrationsverfahren, Plan, Rücknahme, Versionszeichen, Prüfung beim Start und Freigabe entfallen (LH-QA-34 entsprechend, mit der Erweiterung von Frameworktypen aus dem früheren LH-QA-35); LH-FA-33: Die Umstellung der Pseudonymisierung eines bestehenden Attributs und der Wechsel von rückführbar auf stabil entfallen, der Wechsel des Schlüssels bleibt (LH-QA-33); neuer Punkt in §5 | — |
 | 0.37.0 | 2026-11-26 | Installation mit mehreren Mandanten (Shared Multi-Tenancy) als Grundmodell statt der Single-Tenant-Installation: Mandantenfähigkeit und Mandantentrennung mit Mandantenkontext, gemeinsamer Datenhaltung mit Mandantenkennung, Eindeutigkeit je Mandant und einem Typbestand je Installation (LH-FA-36, neu); Mandantenverwaltung mit Anlegen, Sperren und Löschen mit Frist (LH-FA-37, neu); Audit, Absicherung, Prüfung und Löschprotokoll je Mandant (LH-FA-06, LH-QA-08, LH-QA-13), Schlüssel und Ablage der Pseudonymisierung je Mandant (LH-FA-33, LH-QA-33), Mandantenisolation in Schemadatei und Vertragsfällen der Ports (LH-FA-34, LH-QA-34, LH-FA-21); Mandantentrennungs-E2E und Berechtigungsisolation über die Mandantengrenze (LH-FA-23, LH-QA-07); LH-FA-01, LH-FA-02, LH-FA-05, LH-FA-08, LH-FA-13, LH-FA-24, LH-FA-32, §1, §5 und Glossar angeglichen; der Punkt „Keine Shared Multi-Tenancy“ in §5 entfällt | — |
 | 0.38.0 | 2026-11-26 | Keine Betriebsform-Namen im Framework: Die Namen „Embedded Runtime“, „Distributed Runtime“ und „Server“ als Betriebsform entfallen; das Verhalten hängt an den gebundenen Adaptern (ohne Messaging-Adapter lokale Worker mit persistenter Warteschlange, ohne Broker), neuer Begriff „Basiskomposition“ für die Komposition, die die Referenzanwendung in jedem Release bildet (Pflicht), die weitere Komposition bleibt optional; LH-FA-11 und LH-FA-22 tragen neue Titel (Fachliche Parität zwischen Kompositionen; End-to-End-Tests für die Kompositionen des Nachweises); Läufe je Runtime heißen je gebildeter Komposition (§1, LH-FA-09 bis LH-FA-17, LH-FA-20, LH-FA-22, LH-FA-23, LH-FA-27, LH-QA-05, LH-QA-08 bis LH-QA-10, LH-QA-14, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-24, LH-QA-27 bis LH-QA-30, LH-QA-32 bis LH-QA-34, LH-RB-01, Glossar) | — |
+| 0.39.0 | 2026-11-26 | Nachtrag zur Mandantenfähigkeit: Der Schlüssel der Audit-Absicherung gehört wie Absicherung, Prüfung und Schlüsselsatz genau einem Mandanten, die Prüfung verifiziert nur mit dessen Schlüssel, und der Schlüssel der Absicherung wird beim Löschen eines Mandanten nicht vor Ablauf der Aufbewahrung seiner Audit-Ereignisse vernichtet, anders als die Schlüssel der Pseudonymisierung (LH-FA-06, LH-FA-36, LH-FA-37, LH-QA-13, Glossar); zusätzliche Berechtigung im Mandanten zum Sperren des eigenen Mandanten, alle anderen Übergänge bleiben bei der Mandantenverwaltung (LH-FA-37); erster Principal beim Anlegen eines Mandanten mit einmaliger Berechtigung, die Policy des Mandanten zu verwalten (LH-FA-37) | — |

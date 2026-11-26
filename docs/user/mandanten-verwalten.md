@@ -22,9 +22,15 @@ Die **Berechtigung zur Verwaltung der Mandanten** ist von jeder Berechtigung auf
 - Einen Aufrufer mit Datenzugriff über alle Mandanten gibt es nicht. Wer beides braucht, bekommt beide Berechtigungen
   getrennt und im Mandantenkontext, den er jeweils nennt.
 
-Wie Ihr Driving Adapter diese Berechtigung einem Principal zuordnet, entscheiden Sie
-([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md#4-einen-driving-adapter-schreiben)); der Name der
-Berechtigung steht in der Dokumentation der öffentlichen API.
+Neben ihr gibt es **eine zweite Berechtigung, die im Mandantenkontext gilt**: Mit ihr sperrt ein Principal den
+**eigenen** Mandanten (Abschnitt 4). Sie erlaubt nur diesen einen Übergang und nur im Mandanten des Kontexts. Alle
+anderen Übergänge bleiben bei der Berechtigung zur Verwaltung: anlegen, aufheben, zur Löschung vormerken, die
+Vormerkung zurücknehmen und löschen. Ein Mandant teilt die zweite Berechtigung mit seiner Policy zu; ohne Zuteilung
+hat sie niemand (Deny-by-default).
+
+Wie Ihr Driving Adapter diese Berechtigung einem Principal zuordnet, entscheiden Sie ([Einen eigenen Adapter
+schreiben](eigenen-adapter-schreiben.md#4-einen-driving-adapter-schreiben)); die beiden Berechtigungen heißen
+`tenant.manage` (Verwaltung der Installation) und `tenant.suspend-own` (Sperren des eigenen Mandanten).
 
 ## 2. Der Mandantenkontext im Aufruf
 
@@ -44,27 +50,47 @@ Ein neuer Mandant braucht keine Änderung am Schema, kein Release und keinen Neu
 der gemeinsamen Datenhaltung, kein neuer Datenraum im Sinn einer Datenbank.
 
 1. Rufen Sie den Anwendungsfall zum Anlegen mit der Berechtigung zur Verwaltung auf. Nennen Sie die Kennung des
-   Mandanten, die Sie vergeben (Platzhalter in den Beispielen: `tenant-a`).
-2. Der Mandant ist danach aktiv, und das Framework erzeugt sein Audit-Ereignis. Für ihn beginnen eine eigene Audit-Kette
-   und ein eigener Schlüsselsatz für die Pseudonymisierung mit eigenem Tresor.
-3. Richten Sie die Konfiguration des Mandanten ein: Regelpakete, Policies und Zielsysteme der Provisionierung. Er
+   Mandanten, die Sie vergeben (Platzhalter in den Beispielen: `tenant-a`), und **einen ersten Principal**, der den
+   Mandanten betreuen soll. Ohne ihn legt das Framework den Mandanten nicht an.
+2. Der Mandant ist danach aktiv, und das Framework erzeugt sein Audit-Ereignis. Für ihn beginnen eine eigene
+   Audit-Kette mit eigener Absicherung, signiert mit einem eigenen Schlüssel, und ein eigener Schlüsselsatz für die
+   Pseudonymisierung mit eigenem Tresor.
+3. Der erste Principal erhält im neuen Mandanten **einmalig beim Anlegen** die Berechtigung, die Policy des Mandanten zu
+   verwalten. Der Vorgang steht im Audit des neuen Mandanten. Alle weiteren Berechtigungen im Mandanten teilt dieser
+   Principal per Policy zu, darunter die Berechtigung, den Mandanten zu sperren (Abschnitt 4).
+4. Richten Sie die Konfiguration des Mandanten ein: Regelpakete, Policies und Zielsysteme der Provisionierung. Er
    verwendet den Typbestand der Installation; ein eigener Typbestand je Mandant ist nicht möglich.
-4. Richten Sie in Ihrem Driving Adapter ein, wie ein Principal dem Mandanten zugeordnet wird, etwa den Wert des Claims,
-   der seine Kennung trägt.
+5. Richten Sie in Ihrem Driving Adapter ein, wie ein Principal dem Mandanten zugeordnet wird, etwa den Wert des Claims,
+   der seine Kennung trägt. Der erste Principal muss im Kontext des neuen Mandanten aufrufen können, sonst kann ihn
+   niemand nutzen.
 
-Legen Sie einen Mandanten mit einer Kennung an, die es schon gibt, weist das Framework den Aufruf ab. Der Mandant
-bleibt unverändert.
+Legen Sie einen Mandanten mit einer Kennung an, die es schon gibt oder je gab, weist das Framework den Aufruf ab. Der
+Mandant bleibt unverändert.
 
 ## 4. Einen Mandanten sperren und aufheben
 
 Sperren Sie einen Mandanten, wenn sein Betrieb ruhen soll, etwa bei einem Sicherheitsvorfall oder einer Vertragspause.
+Es gibt zwei Wege:
 
-1. Rufen Sie den Anwendungsfall zum Sperren mit der Berechtigung zur Verwaltung auf.
+- **Der Installationsverwalter** sperrt jeden Mandanten. Er ruft den Anwendungsfall zum Sperren mit der Berechtigung
+  zur Verwaltung auf, ohne Mandantenkontext.
+- **Der Mandanten-Admin sperrt den eigenen Mandanten.** Ein Principal, dem die Policy des Mandanten die Berechtigung
+  zum Sperren des eigenen Mandanten zuteilt, ruft denselben Anwendungsfall im Kontext seines Mandanten auf. Einen
+  anderen Mandanten kann er so nicht sperren. Das Audit des Mandanten trägt ihn als auslösenden Principal.
+
+Der weitere Ablauf ist für beide Wege gleich:
+
+1. Rufen Sie den Anwendungsfall zum Sperren auf, wie oben beschrieben.
 2. Danach weist das Framework jeden Aufruf in den Mandanten mit `TENANT_SUSPENDED` ab (Abschnitt 7). Die
    Abweisung geschieht vor jedem Zugriff, und der Aufruf ändert nichts. Die Daten des Mandanten bleiben erhalten.
 3. Die übrigen Mandanten laufen unverändert weiter; die Sperre betrifft nur den einen Mandanten.
-4. Zum Aufheben rufen Sie den Anwendungsfall zum Aufheben mit derselben Berechtigung auf. Der Mandant ist wieder aktiv,
-   und seine Daten stehen wieder zur Verfügung.
+4. Zum Aufheben rufen Sie den Anwendungsfall zum Aufheben mit der Berechtigung zur Verwaltung auf. Der Mandant ist
+   wieder aktiv, und seine Daten stehen wieder zur Verfügung.
+
+**Aufheben kann der Mandanten-Admin nicht.** Ein gesperrter Mandant weist alle Aufrufe in ihm ab, auch den des
+Mandanten-Admins, der ihn gesperrt hat, und die zweite Berechtigung deckt nur das Sperren. Wer seinen Mandanten sperrt,
+braucht den Installationsverwalter, um ihn wieder zu öffnen; sprechen Sie diesen Weg ab, bevor Sie die Berechtigung
+zuteilen.
 
 Sperren und Aufheben sind auditierte Vorgänge und tragen den auslösenden Principal.
 
@@ -80,15 +106,33 @@ kein sofortiges Entfernen.
 3. Mit dem Ablauf der Frist löscht das Framework den Mandanten und seine Daten. Der Übergang ist zeitgesteuert,
    idempotent und auditiert; ein Übergang, der während eines Ausfalls fällig wurde, wird nach dem Wiederanlauf
    nachgeholt. Als Auslöser des Fristablaufs erscheint „System“.
-4. Nach dem Löschen ist der Mandant nicht mehr vorhanden. Welche Nachweise bleiben und ob seine Kennung wieder vergeben
-   werden darf, legt die Spezifikation fest; prüfen Sie das, bevor Sie eine Kennung wiederverwenden.
+4. Nach dem Löschen sind die Daten des Mandanten nicht mehr vorhanden, und Aufrufe in ihm werden abgewiesen. Der
+   Mandant bleibt als gelöschter Eintrag bestehen; seine Kennung wird nie wieder vergeben. Seine Audit-Ereignisse und
+   ihre Absicherung bleiben bis zum Ablauf der Aufbewahrung (Abschnitt 5.1).
 
-Die Dauer der Frist ist ein Konfigurationswert der Installation; die Voreinstellung steht in der Dokumentation der
-Konfiguration. Löschen Sie nie Zeilen eines Mandanten direkt in der Datenbank: Das umgeht Frist, Audit und
+Die Dauer der Frist ist ein Konfigurationswert der Installation (`TENANT_DELETION_PERIOD`): ganze Tage, mindestens
+einer, in der Voreinstellung 30 Tage. Ein kürzerer oder ungültiger Wert wird abgewiesen, und der bisherige bleibt
+wirksam. Löschen Sie nie Zeilen eines Mandanten direkt in der Datenbank: Das umgeht Frist, Audit und
 Löschprotokoll und kann die Audit-Kette des Mandanten brechen.
 
 Das Löschen eines einzelnen Objekts oder einer Identität innerhalb eines Mandanten ist ein anderer Vorgang, den die
 Anwendungsfälle des Mandanten regeln, nicht diese Anleitung.
+
+### 5.1 Was mit den Schlüsseln geschieht
+
+Die Schlüssel eines Mandanten enden nicht alle zugleich:
+
+| Schlüssel | Beim Löschen |
+|---|---|
+| Schlüsselsatz der Pseudonymisierung und Schlüssel des Tresors | werden mit dem Löschen des Mandanten vernichtet; die Pseudonyme des Mandanten sind danach nicht mehr zuzuordnen |
+| Schlüssel, der die Absicherung der Audit-Kette signiert, und der Schlüssel, der sie prüft | bleiben erhalten, bis die Aufbewahrung der Audit-Ereignisse des Mandanten abgelaufen ist; vernichten Sie sie nicht früher |
+
+Der Grund für die Ausnahme: Die Audit-Ereignisse und ihre Absicherung bleiben bis zum Ablauf der Aufbewahrung, und ihre
+Echtheit lässt sich nur mit dem Schlüssel der Absicherung nachweisen. Ist keine Frist für die Aufbewahrung benannt,
+läuft sie nicht ab, und der Schlüssel bleibt dauerhaft erhalten. Ist er früher vernichtet, bleibt die Kette lesbar,
+aber ihre Prüfung ist nicht mehr möglich. Die Schlüssel eines Mandanten gehören nur ihm; der Schlüssel eines anderen
+Mandanten ersetzt ihn nicht. Verwahren Sie den Schlüssel der Absicherung dort, wo Sie Ihre
+übrigen Schlüssel halten, getrennt von der Datenhaltung des Audits, und nehmen Sie ihn in Ihre Sicherung auf.
 
 ## 6. Was Sie nicht tun können
 
@@ -112,8 +156,13 @@ Die Tabelle nennt den Code je Fehlerbild.
 | Der Aufruf wird mit `TENANT_CONTEXT_AMBIGUOUS` abgewiesen | Zwei Quellen nennen verschiedene Mandanten (etwa Token und Pfad) | Eine Quelle festlegen oder beide angleichen; den Aufruf wiederholen |
 | Der Aufruf wird mit `TENANT_SUSPENDED` abgewiesen | Der Mandant ist gesperrt oder für die Löschung vorgemerkt | Den Mandanten aufheben (Abschnitt 4) oder die Vormerkung vor Ablauf der Frist aufheben (Abschnitt 5) |
 | Ein Objekt wird als nicht vorhanden gemeldet, das es gibt | Es gehört zu einem anderen Mandanten als dem Ihres Kontexts | Mandantenkontext des Aufrufs prüfen; ein Objekt eines anderen Mandanten ist nie sichtbar |
-| Das Anlegen eines Mandanten wird mit `TENANT_ALREADY_EXISTS` oder `TENANT_ID_INVALID` abgewiesen | Die Kennung gibt es schon oder ist ungültig | andere, gültige Kennung wählen |
+| Das Anlegen eines Mandanten wird mit `TENANT_ALREADY_EXISTS` oder `TENANT_ID_INVALID` abgewiesen | Die Kennung gibt es schon, gab es schon (auch gelöscht) oder ist ungültig | andere, gültige Kennung wählen |
+| Das Anlegen wird mit `TENANT_FIRST_PRINCIPAL_INVALID` abgewiesen | Der erste Principal fehlt oder ist unvollständig (Abschnitt 3, Schritt 1) | den ersten Principal nennen und den Aufruf wiederholen |
 | Ein Verwaltungsaufruf wird mit Zugriff verweigert abgewiesen | Dem Principal fehlt die Berechtigung zur Verwaltung | Berechtigung vergeben; sie ist von der Berechtigung auf Daten getrennt |
+| Der Mandanten-Admin kann den eigenen Mandanten nicht sperren; der Aufruf wird mit Zugriff verweigert abgewiesen | Die Policy des Mandanten teilt ihm die Berechtigung zum Sperren nicht zu | Der erste Principal oder ein anderer Verwalter der Policy teilt sie zu (Abschnitt 3, Schritt 3) |
+| Der Mandanten-Admin kann den Mandanten nach dem Sperren nicht aufheben; der Aufruf wird mit `TENANT_SUSPENDED` abgewiesen | Ein gesperrter Mandant weist alle Aufrufe in ihm ab; Aufheben gehört zur Berechtigung zur Verwaltung | Der Installationsverwalter hebt die Sperre auf (Abschnitt 4) |
+| Sperren oder Aufheben wird mit `TENANT_TRANSITION_INVALID` abgewiesen | Der Übergang passt nicht zum Zustand: etwa Sperren eines bereits gesperrten Mandanten oder Aufheben eines aktiven | Zustand des Mandanten prüfen; nur den passenden Übergang aufrufen |
+| Die Prüfung der Audit-Kette eines gelöschten Mandanten ist nicht mehr möglich | Der Schlüssel der Absicherung wurde vor Ablauf der Aufbewahrung vernichtet | Schlüssel aus Ihrer Sicherung zurückspielen; ohne ihn bleibt die Kette nicht prüfbar (Abschnitt 5.1) |
 
 ## 8. Weiterlesen
 

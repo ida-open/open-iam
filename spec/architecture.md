@@ -33,7 +33,9 @@ eines Ports trägt den **Mandantenkontext**
 ([`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)); der Persistenzadapter erzwingt ihn in
 jeder Abfrage und jeder Mutation. Die Mandanten einer Installation teilen sich den Typbestand und unterscheiden sich in
 Daten, Regelpaketen, Konfiguration, Policies und Provisionierungszielen. Anlegen, Sperren, Aufheben und Löschen eines
-Mandanten ist ein Anwendungsfall der IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)).
+Mandanten ist ein Anwendungsfall der IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)); das
+Sperren des eigenen Mandanten steht zusätzlich einem Principal im Mandantenkontext offen, alle anderen Übergänge dem
+Installationsverwalter.
 
 ## 1. Komponenten-Übersicht
 
@@ -47,7 +49,7 @@ flowchart TB
     DP["Driven Ports (darunter ARC-049 Provisionierungs-Port)"]
     PG["ARC-009 Driven Adapter: Persistenz (PostgreSQL) / Outbox"]
     EXT["ARC-009 Driven Adapter: Messaging / Connector / Workflow Client"]
-    AUD["ARC-056 Audit-Komponente, eine Kette je Mandant"]
+    AUD["ARC-056 Audit-Komponente, eine Kette und ein Signaturschlüssel je Mandant"]
     RLY["ARC-057 Outbox-Relay"]
     OBS["ARC-058 Observability-Port"]
     LCY["ARC-059 Lebenszyklus der Identität"]
@@ -130,17 +132,17 @@ flowchart TB
 | `ARC-053` | Cloud-/Infrastruktur-Connector | Optionaler Connector für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter) |
 | `ARC-054` | JDBC-Connector | Optionaler Connector für relationale Datenbanken über JDBC (Driven Adapter) |
 | `ARC-055` | OIDC-Adapter | Optionaler generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite); kann den Mandanten aus einem konfigurierbaren Claim lesen |
-| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel, signierte Prüfpunkte, Prüfoperation, Restore-Erfassung und Löschprotokoll je Mandant; Append in der Transaktion des Schreibers, serialisiert nur je Mandant (SPEC-123, SPEC-222) |
-| `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal; jedes Ereignis trägt die Mandantenkennung, der Nachrichtenschlüssel bleibt die Objektkennung (SPEC-026, SPEC-094) |
+| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel, Prüfpunkte, die ein Signaturschlüssel des Mandanten signiert, Prüfoperation mit dem Verifikationsschlüssel des Mandanten, Restore-Erfassung und Löschprotokoll je Mandant; die Schlüsselhaltung liegt außerhalb der Audit-Datenhaltung und gilt je Mandant; Append in der Transaktion des Schreibers, serialisiert nur je Mandant (SPEC-123, SPEC-222) |
+| `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal; jedes Ereignis (`ObjectChanged.v2`, `RelationChanged.v2`) trägt die Mandantenkennung als Pflichtfeld, der Nachrichtenschlüssel bleibt die Objektkennung (SPEC-026, SPEC-094) |
 | `ARC-058` | Observability-Port | Telemetrie-Port des Kerns mit optionalem OTLP-Adapter zum Collector (SPEC-132) |
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt, je Mandant im Kontext dieses Mandanten (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port; Schlüsselsatz (MAC, VAULT) und Tresor gehören je einem Mandanten, dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten (SPEC-235 bis SPEC-241) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung aufgenommen und beim Start registriert ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
 | `ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; eine Schemadatei je Installation, jede mandantengebundene Tabelle mit der Spalte `tenant_id` in Primärschlüssel und Indizes (Eindeutigkeit je Mandant); führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
-| `ARC-071` | Mandantenkontext | Der Mandant, in dessen Datenraum ein Aufruf wirkt: Eingabe jedes Driving Ports und Teil des Sicherheitskontexts, von dort an alle Driven Ports weitergegeben; ein fehlender oder mehrdeutiger Kontext wird vor jedem Zugriff mit eindeutigem Fehlercode abgewiesen, ebenso der eines gesperrten Mandanten (SPEC-300, SPEC-302; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
+| `ARC-071` | Mandantenkontext | Der Mandant, in dessen Datenraum ein Aufruf wirkt: Eingabe jedes Driving Ports und Teil des Sicherheitskontexts, von dort an alle Driven Ports weitergegeben; ein fehlender oder mehrdeutiger Kontext wird vor jedem Zugriff mit eindeutigem Fehlercode abgewiesen, ebenso der eines gesperrten Mandanten, auch für das Aufheben durch einen Principal des Mandanten; die Verwaltung der Installation läuft in einem Kontext ohne Mandant (SPEC-300, SPEC-302; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
 | `ARC-072` | Mandantenisolation im Persistenzadapter | In jedem Persistenzadapter: erzwingt die Mandantenkennung in jeder Abfrage und jeder Mutation von Objekten, Relationen, Ereignissen, Aufträgen, Audit und Tresor; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; keine mandantenübergreifende Abfrage (SPEC-300; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
-| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandant ist ein Objekt der Installation im Grundschema, kein Typ eines Typmoduls; berechtigt und auditiert, ohne Zugriff auf Mandantendaten (SPEC-301; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
+| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen (mit erstem Principal), sperren, aufheben, löschen mit Frist; der Mandant ist ein Objekt der Installation im Grundschema, kein Typ eines Typmoduls; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren, aufgezeichnet in der Kette des Mandanten (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
@@ -348,7 +350,7 @@ flowchart LR
 | Driving               | In-Process-API; REST optional        | REST/gRPC/Consumer als Driving Adapter                               |
 | Driven                | Lokale UnitOfWork, persistente Queue, Prozessausführung des Frameworks | Transaktionale Outbox, Broker (Messaging-Adapter), Worker, auf Wunsch Workflow-Engine (Prozess-Adapter) |
 | Schema/Regeln         | Aus den Typmodulen abgeleiteter, gepinnter lokaler Snapshot | Identischer gepinnter Snapshot pro Auswertung (gleiche Versionskennung bei gleichem Typmodul) |
-| Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v1` und `RelationChanged.v1`, dedupliziert (SPEC-026) |
+| Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v2` und `RelationChanged.v2`, dedupliziert (SPEC-026) |
 | Mandanten             | Mehrere Mandanten in einer Installation, gemeinsame Tabellen mit `tenant_id`, Mandantenkontext in jedem Aufruf (`ARC-071`, `ARC-072`) | Dieselbe gemeinsame Datenbank für alle Mandanten; der Mandantenkontext reist mit Auftrag und Ereignis zu den Services |
 | Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`) in der Kette des Mandanten, Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append in der Kette des Mandanten, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
 | Deployment            | Eine JVM ohne Kubernetes             | Deployments der Services, etwa auf Kubernetes                        |
@@ -388,7 +390,7 @@ sequenceDiagram
       U->>P: load im Mandanten + optimistic version check
       U->>U: schema, invariants
       U->>P: save(object) + audit
-      U->>O: append(ObjectChanged)
+      U->>O: append(ObjectChanged.v2)
       Note over P,O: Gleiche lokale Transaktion
       U-->>D: updated version (oder OBJECT_VERSION_CONFLICT)
       D-->>C: 200 / 409
@@ -410,7 +412,7 @@ sequenceDiagram
   participant J as Job Repository
   participant O as Object Command API
   rect rgb(241,245,255)
-    E->>Q: ObjectChanged oder RelationChanged (mit Mandantenkennung)
+    E->>Q: ObjectChanged.v2 oder RelationChanged.v2 (mit Mandantenkennung)
     Q->>Q: Mandantenkontext aus dem Ereignis setzen
     Q->>J: enqueue deduplicated job (des Mandanten)
     Q->>J: claim due job
@@ -594,8 +596,10 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Der Persistenzadapter führt nie DDL aus; die abgeleitete Schemadatei ist ein Artefakt, kein Eingriff in die Datenbank | `ARC-064` | SPEC-256 |
 | Jeder Aufruf eines Ports trägt den Mandantenkontext; fehlt er oder ist er mehrdeutig, wird der Aufruf vor jedem Zugriff abgewiesen | `ARC-071`, `ARC-026` | SPEC-042, SPEC-126 |
 | Jede Abfrage und Mutation der Persistenz ist auf den Mandanten des Aufrufs beschränkt; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden, eine mandantenübergreifende Abfrage oder Relation gibt es nicht | `ARC-072`, `ARC-002` | SPEC-078 |
-| Audit-Kette, Prüfpunkte, Löschprotokoll, Schlüsselsatz und Tresor gehören je einem Mandanten; ein Mandant verändert die Kette eines anderen nicht | `ARC-056`, `ARC-061`, `ARC-062` | SPEC-123, SPEC-222, SPEC-235 Nr. 5 |
-| Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist Aufrufe ab; jede Verwaltungsoperation ist auditiert | `ARC-073`, `ARC-006`, `ARC-056` | SPEC-123, SPEC-126 |
+| Audit-Kette, Prüfpunkte, Signaturschlüssel der Prüfpunkte, Löschprotokoll, Schlüsselsatz und Tresor gehören je einem Mandanten; ein Mandant verändert die Kette eines anderen nicht | `ARC-056`, `ARC-061`, `ARC-062` | SPEC-123, SPEC-222, SPEC-235 Nr. 5 |
+| Beim Löschen eines Mandanten werden die Schlüssel der Pseudonymisierung entfernt; der Schlüssel zur Prüfung seiner Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung seiner Ereignisse erhalten | `ARC-056`, `ARC-062`, `ARC-073` | SPEC-222, SPEC-235 Nr. 5, SPEC-301 |
+| Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist alle Aufrufe in ihm ab; jede Verwaltungsoperation ist auditiert | `ARC-073`, `ARC-006`, `ARC-056` | SPEC-123, SPEC-126, SPEC-301 |
+| Ein Principal im Mandantenkontext kann nur den eigenen Mandanten sperren, kein anderer Übergang steht ihm offen; die Berechtigung teilt die Policy des Mandanten zu, Deny-by-default | `ARC-073`, `ARC-006`, `ARC-071` | SPEC-301, SPEC-302 |
 | Die Referenzanwendung belegt die Funktionen des Frameworks im E2E und ist keine veröffentlichte Library-API | `ARC-069` | SPEC-283, SPEC-187 Nr. 5 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
@@ -954,12 +958,26 @@ Mandanten einer Installation dieselben. Die Sicht zeigt, wo der Mandant in der S
   folgt aus der Mandantenkennung, Prüfpunkte, Restore-Erfassung und Löschprotokoll sind je Mandant, und Appends
   serialisieren nur je Mandant. Die Pseudonymisierung (`ARC-061`) nutzt je Mandant einen Schlüsselsatz (MAC, VAULT) der
   Schlüsselverwaltung (`ARC-062`) und einen Tresor; dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten.
+  Auch der Schlüssel, der die Prüfpunkte der Kette signiert, und der Verifikationsschlüssel gehören genau einem
+  Mandanten; ihre Haltung liegt außerhalb der Audit-Datenhaltung, die Prüfoperation eines Mandanten verwendet nur
+  dessen Verifikationsschlüssel. Beim Löschen eines Mandanten fallen Schlüsselsatz und Tresor der Pseudonymisierung
+  weg; der Schlüssel zur Prüfung der Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung der Ereignisse des
+  Mandanten erhalten, damit ihre Kette prüfbar bleibt.
 - d) **Mandantenverwaltung (`ARC-073`).** Mandant anlegen, sperren, aufheben und löschen mit Frist sind Use Cases der
   IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)); die Fristen folgen dem Muster der
   Lebenszyklus-Fristen der Identität (`ARC-059`, `ARC-060`). Der Mandant ist ein Objekt der Installation im Grundschema
-  (`ARC-064`), kein Typ eines Typmoduls. Die Berechtigung zur Verwaltung gibt keinen Zugriff auf Mandantendaten, und
-  einen Principal mit Datenzugriff über Mandanten hinweg gibt es nicht. Jede Operation ist auditiert.
-- e) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
+  (`ARC-064`), kein Typ eines Typmoduls. Zwei Berechtigungen stehen nebeneinander: Die Berechtigung des
+  Installationsverwalters gilt in einem Kontext ohne Mandant und umfasst alle Übergänge; die Berechtigung zum Sperren
+  des eigenen Mandanten gilt im Mandantenkontext und umfasst nur das Sperren dieses Mandanten. Beide geben keinen
+  Zugriff auf Mandantendaten, und einen Principal mit Datenzugriff über Mandanten hinweg gibt es nicht. Ein gesperrter
+  Mandant weist alle Aufrufe in ihm ab (`ARC-071`), auch das Aufheben durch einen Principal des Mandanten; aufheben
+  kann nur der Installationsverwalter. Jede Operation ist auditiert, die des Installationsverwalters und das Sperren
+  in der Kette des betroffenen Mandanten.
+- e) **Erster Principal.** Beim Anlegen nennt der Installationsverwalter einen ersten Principal; er erhält im neuen
+  Mandanten einmalig die Berechtigung, die Policy des Mandanten zu verwalten, und teilt von dort die weiteren
+  Berechtigungen zu, auch die zum Sperren des eigenen Mandanten. Das Anlegen, das Setzen des ersten Principals und
+  die erste Zuteilung stehen in der Kette des neuen Mandanten.
+- f) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
   Zielsystems; ein Mandant kann einen oder mehrere solcher Bereiche verwenden.
 
 ```mermaid
@@ -972,10 +990,12 @@ flowchart TD
     TCX -->|"gültig"| UC["ARC-008 Use Case"]
     UC -->|"Kontext wird mitgegeben"| ISO["ARC-072 Persistenzadapter: tenant_id in jeder Abfrage und Mutation"]
     ISO --> DB[("ARC-013 Gemeinsame Tabellen aller Mandanten")]
-    UC --> AUD["ARC-056 Audit: Kette des Mandanten"]
+    UC --> AUD["ARC-056 Audit: Kette und Signaturschlüssel des Mandanten"]
     UC --> PSY["ARC-061 Pseudonymisierung: Schlüsselsatz und Tresor des Mandanten"]
     TEN["ARC-073 Mandantenverwaltung"] --> UC
     TEN -.->|"kein Zugriff auf Mandantendaten"| DB
+    IV["Installationsverwalter: Kontext ohne Mandant"] -->|"alle Übergänge"| TEN
+    MA["Principal mit Berechtigung im Mandantenkontext"] -->|"nur Sperren des eigenen Mandanten"| TEN
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
@@ -986,22 +1006,32 @@ Spezifikation festgelegt; die Sicht zeigt nur die Reihenfolge der Aufrufe der Ma
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
-  participant V as Berechtigter Verwalter
+  participant V as Installationsverwalter (Kontext ohne Mandant)
+  participant M as Principal im Mandantenkontext
   participant T as ARC-073 Mandantenverwaltung
   participant Y as ARC-006 Policy
   participant P as Persistenz (ARC-072)
   participant U as ARC-056 Audit
   rect rgb(241,245,255)
-    V->>T: Mandant anlegen, sperren, aufheben oder löschen
+    V->>T: Mandant anlegen (mit erstem Principal), sperren, aufheben oder löschen
     T->>Y: Berechtigung zur Mandantenverwaltung prüfen
     alt nicht berechtigt
       T-->>V: Abweisung, keine Änderung
     else berechtigt
       T->>P: Mandant als Objekt der Installation ändern
-      T->>U: Ereignis der Verwaltung, in derselben Transaktion
+      T->>U: Ereignis in der Kette des Mandanten, in derselben Transaktion
       T-->>V: Ergebnis
     end
-    Note over T,P: Die Berechtigung öffnet keinen Zugriff auf Objekte, Relationen oder Audit eines Mandanten
+    M->>T: eigenen Mandanten sperren (Kontext des Mandanten)
+    T->>Y: Berechtigung zum Sperren des eigenen Mandanten prüfen
+    alt Mandant gesperrt, nicht berechtigt oder anderer Übergang
+      T-->>M: Abweisung, keine Änderung
+    else berechtigt
+      T->>P: Mandant sperren
+      T->>U: Ereignis in der Kette des Mandanten, in derselben Transaktion
+      T-->>M: Ergebnis
+    end
+    Note over T,P: Die Berechtigungen öffnen keinen Zugriff auf Objekte, Relationen oder Audit eines Mandanten
   end
 ```
 
