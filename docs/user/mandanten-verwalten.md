@@ -50,19 +50,18 @@ Ein neuer Mandant braucht keine Änderung am Schema, kein Release und keinen Neu
 der gemeinsamen Datenhaltung, kein neuer Datenraum im Sinn einer Datenbank.
 
 1. Rufen Sie den Anwendungsfall zum Anlegen mit der Berechtigung zur Verwaltung auf. Nennen Sie die Kennung des
-   Mandanten, die Sie vergeben (Platzhalter in den Beispielen: `tenant-a`), und **einen ersten Principal**, der den
-   Mandanten betreuen soll. Ohne ihn legt das Framework den Mandanten nicht an.
+   Mandanten, die Sie vergeben (Platzhalter in den Beispielen: `tenant-a`). Mehr nimmt das Anlegen nicht entgegen.
 2. Der Mandant ist danach aktiv, und das Framework erzeugt sein Audit-Ereignis. Für ihn beginnen eine eigene
    Audit-Kette mit eigener Absicherung, signiert mit einem eigenen Schlüssel, und ein eigener Schlüsselsatz für die
    Pseudonymisierung mit eigenem Tresor.
-3. Der erste Principal erhält im neuen Mandanten **einmalig beim Anlegen** die Berechtigung, die Policy des Mandanten zu
-   verwalten. Der Vorgang steht im Audit des neuen Mandanten. Alle weiteren Berechtigungen im Mandanten teilt dieser
-   Principal per Policy zu, darunter die Berechtigung, den Mandanten zu sperren (Abschnitt 4).
-4. Richten Sie die Konfiguration des Mandanten ein: Regelpakete, Policies und Zielsysteme der Provisionierung. Er
+3. Richten Sie die Konfiguration des Mandanten ein: Regelpakete, Policies und Zielsysteme der Provisionierung. Er
    verwendet den Typbestand der Installation; ein eigener Typbestand je Mandant ist nicht möglich.
-5. Richten Sie in Ihrem Driving Adapter ein, wie ein Principal dem Mandanten zugeordnet wird, etwa den Wert des Claims,
-   der seine Kennung trägt. Der erste Principal muss im Kontext des neuen Mandanten aufrufen können, sonst kann ihn
-   niemand nutzen.
+4. Richten Sie in Ihrem Driving Adapter ein, wie ein Principal dem Mandanten zugeordnet wird, etwa den Wert des Claims,
+   der seine Kennung trägt.
+5. Legen Sie fest, wer im neuen Mandanten die erste Berechtigung erhält und wie sie zugeteilt wird. Das Framework
+   vergibt beim Anlegen keine Berechtigung an einen Principal des Mandanten; ohne Zuteilung durch Ihre Anwendung hat
+   niemand eine (Deny-by-default). Die Berechtigung zum Sperren des eigenen Mandanten (Abschnitt 4) teilen Sie auf
+   diesem Weg zu.
 
 Legen Sie einen Mandanten mit einer Kennung an, die es schon gibt oder je gab, weist das Framework den Aufruf ab. Der
 Mandant bleibt unverändert.
@@ -157,9 +156,8 @@ Die Tabelle nennt den Code je Fehlerbild.
 | Der Aufruf wird mit `TENANT_SUSPENDED` abgewiesen | Der Mandant ist gesperrt oder für die Löschung vorgemerkt | Den Mandanten aufheben (Abschnitt 4) oder die Vormerkung vor Ablauf der Frist aufheben (Abschnitt 5) |
 | Ein Objekt wird als nicht vorhanden gemeldet, das es gibt | Es gehört zu einem anderen Mandanten als dem Ihres Kontexts | Mandantenkontext des Aufrufs prüfen; ein Objekt eines anderen Mandanten ist nie sichtbar |
 | Das Anlegen eines Mandanten wird mit `TENANT_ALREADY_EXISTS` oder `TENANT_ID_INVALID` abgewiesen | Die Kennung gibt es schon, gab es schon (auch gelöscht) oder ist ungültig | andere, gültige Kennung wählen |
-| Das Anlegen wird mit `TENANT_FIRST_PRINCIPAL_INVALID` abgewiesen | Der erste Principal fehlt oder ist unvollständig (Abschnitt 3, Schritt 1) | den ersten Principal nennen und den Aufruf wiederholen |
 | Ein Verwaltungsaufruf wird mit Zugriff verweigert abgewiesen | Dem Principal fehlt die Berechtigung zur Verwaltung, oder der Aufruf trägt einen Mandantenkontext (außer beim Sperren des eigenen Mandanten) | Berechtigung vergeben; sie ist von der Berechtigung auf Daten getrennt |
-| Der Mandanten-Admin kann den eigenen Mandanten nicht sperren; der Aufruf wird mit Zugriff verweigert abgewiesen | Die Policy des Mandanten teilt ihm die Berechtigung zum Sperren nicht zu | Der erste Principal oder ein anderer Verwalter der Policy teilt sie zu (Abschnitt 3, Schritt 3) |
+| Der Mandanten-Admin kann den eigenen Mandanten nicht sperren; der Aufruf wird mit Zugriff verweigert abgewiesen | Die Policy des Mandanten teilt ihm die Berechtigung zum Sperren nicht zu | Die Policy des Mandanten um die Berechtigung ergänzen (Abschnitt 3, Schritt 5) |
 | Der Mandanten-Admin kann den Mandanten nach dem Sperren nicht aufheben; der Aufruf wird mit `TENANT_SUSPENDED` abgewiesen | Ein gesperrter Mandant weist alle Aufrufe in ihm ab; Aufheben gehört zur Berechtigung zur Verwaltung | Der Installationsverwalter hebt die Sperre auf (Abschnitt 4) |
 | Sperren oder Aufheben wird mit `TENANT_TRANSITION_INVALID` abgewiesen | Der Übergang passt nicht zum Zustand: etwa Sperren eines bereits gesperrten Mandanten oder Aufheben eines aktiven | Zustand des Mandanten prüfen; nur den passenden Übergang aufrufen |
 | Die Prüfung der Audit-Kette eines gelöschten Mandanten ist nicht mehr möglich | Der Schlüssel der Absicherung wurde vor Ablauf der Aufbewahrung vernichtet | Schlüssel aus Ihrer Sicherung zurückspielen; ohne ihn bleibt die Kette nicht prüfbar (Abschnitt 5.1) |

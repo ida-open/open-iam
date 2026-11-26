@@ -194,11 +194,11 @@ Adapter besteht sie
 
 Das Framework bringt die Verwaltung der Mandanten mit: anlegen, sperren, aufheben und löschen mit Frist. Anlegen,
 aufheben und löschen bleiben beim Installationsverwalter, einem Principal ohne Datenzugriff und ohne Mandantenkontext.
-Beim Anlegen nennt er einen ersten Principal, der im neuen Mandanten die Policy verwalten darf. Sperren darf ihn
-außerdem ein Principal des Mandanten selbst, dem die Policy des Mandanten die zusätzliche Berechtigung zum Sperren des
-eigenen Mandanten zuteilt; aufheben kann er ihn nicht. Beachten Sie bei Ihrer Komposition: Der Mandantenkontext des
-Driving Adapters muss auch diesen Aufruf im Kontext des Mandanten tragen. Die Schritte und Fehlerbilder, auch zu den
-Schlüsseln beim Löschen, stehen in [Mandanten verwalten](mandanten-verwalten.md).
+Das Anlegen nimmt nur die Kennung des Mandanten; die erste Berechtigung im neuen Mandanten liegt bei Ihrer Anwendung.
+Sperren darf den Mandanten außerdem ein Principal des Mandanten selbst, dem die Policy des Mandanten die zusätzliche
+Berechtigung zum Sperren des eigenen Mandanten zuteilt; aufheben kann er ihn nicht. Beachten Sie bei Ihrer
+Komposition: Der Mandantenkontext des Driving Adapters muss auch diesen Aufruf im Kontext des Mandanten tragen. Die
+Schritte und Fehlerbilder, auch zu den Schlüsseln beim Löschen, stehen in [Mandanten verwalten](mandanten-verwalten.md).
 
 ## 5. Weiterlesen
 

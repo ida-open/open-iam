@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.39.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.40.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -1711,7 +1711,9 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
 - a) Zustände: Ein Mandant ist aktiv, gesperrt, zur Löschung vorgemerkt oder gelöscht. Ein neu angelegter Mandant ist
   aktiv; er hat einen leeren Datenraum, eigene Audit-Ereignisse mit eigener Absicherung und eigenem Schlüssel
   (LH-FA-06) und einen eigenen Schlüsselsatz mit Ablage für die Pseudonymisierung (LH-FA-33). Die Mandantenkennung
-  ist installationsweit eindeutig und wird nie wiederverwendet, auch nicht nach der Löschung.
+  ist installationsweit eindeutig und wird nie wiederverwendet, auch nicht nach der Löschung. Das Anlegen nimmt die
+  Kennung des Mandanten; es teilt keinen Principal und keine Berechtigung im neuen Mandanten zu, dessen Policy ist
+  zunächst leer (Deny-by-default, LH-FA-06).
 - b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
   ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert. Aufträge und zeitgesteuerte Übergänge des Mandanten
   ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet.
@@ -1727,33 +1729,24 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   Löschprotokoll erfasst und nach einem Restore erneut angewendet (LH-RB-12). Die Audit-Ereignisse des Mandanten
   verbleiben nach LH-FA-06.
 - d) Berechtigung: Die Verwaltung der Mandanten erfordert eine eigene Berechtigung zur Mandantenverwaltung
-  (Deny-by-default, LH-FA-06). Sie gibt keinen Zugriff auf Daten eines Mandanten, und eine Berechtigung in einem
-  Mandanten berechtigt nicht zur Mandantenverwaltung. Zusätzlich gibt es eine Berechtigung im Mandantenkontext zum
-  Sperren des eigenen Mandanten: Sie berechtigt einen Principal allein dazu, den Mandanten zu sperren, in dessen Kontext
-  er aufruft. Sie wird im Mandanten per Policy zugeteilt (Deny-by-default, LH-FA-06), gibt keinen Zugriff auf Daten und
-  berechtigt zu keinem anderen Übergang und zu keinem anderen Mandanten; Anlegen, Aufheben der Sperre,
-  Löschvormerkung, deren Rücknahme und Löschung bleiben bei der Berechtigung zur Mandantenverwaltung. Ein gesperrter
-  Mandant weist alle Aufrufe in ihm ab (b)), auch das Aufheben der Sperre durch den Principal, der ihn gesperrt hat.
+  (Deny-by-default, LH-FA-06). Sie gibt keinen Zugriff auf Daten eines Mandanten und keine Berechtigung in einem
+  Mandanten, und eine Berechtigung in einem Mandanten berechtigt nicht zur Mandantenverwaltung. Zusätzlich gibt es eine
+  Berechtigung im Mandantenkontext zum Sperren des eigenen Mandanten: Sie berechtigt einen Principal allein dazu, den
+  Mandanten zu sperren, in dessen Kontext er aufruft. Sie wird im Mandanten per Policy zugeteilt (Deny-by-default,
+  LH-FA-06), gibt keinen Zugriff auf Daten und berechtigt zu keinem anderen Übergang und zu keinem anderen Mandanten;
+  Anlegen, Aufheben der Sperre, Löschvormerkung, deren Rücknahme und Löschung bleiben bei der Berechtigung zur
+  Mandantenverwaltung. Ein gesperrter Mandant weist alle Aufrufe in ihm ab (b)), auch das Aufheben der Sperre durch den
+  Principal, der ihn gesperrt hat.
 - e) Audit: Jeder Übergang eines Mandanten, auch ein zeitgesteuerter, ist ein Audit-Ereignis im Audit des betroffenen
   Mandanten mit Zustand vorher und nachher und dem auslösenden Principal; ein Fristablauf erscheint als Auslöser
   „System“. Das Ereignis trägt nur Kennungen (LH-RB-12).
-- f) Erster Principal: Beim Anlegen nennt der Principal mit der Berechtigung zur Mandantenverwaltung die Kennung eines
-  ersten Principals des neuen Mandanten; ohne sie wird das Anlegen abgewiesen. Dieser Principal erhält im neuen
-  Mandanten einmalig, beim Anlegen, die Berechtigung, die Policy des Mandanten zu verwalten; weitere Berechtigungen
-  des Mandanten vergibt der Mandant nach seiner Policy. Die Zuteilung ist ein Audit-Ereignis im Audit des neuen
-  Mandanten mit Kennungen. Die Berechtigung zur Mandantenverwaltung gibt keine Berechtigung in einem Mandanten.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path (Anlegen):** Gegeben: Ein Principal mit der Berechtigung zur Mandantenverwaltung. Wenn: er einen neuen
   Mandanten anlegt. Dann: ist der Mandant aktiv mit leerem Datenraum, und im Audit des neuen Mandanten steht das
   Anlegen mit dem Principal als Auslöser; ein Aufruf im Kontext des Mandanten wird nach dessen Policy bearbeitet, und
-  die Daten der übrigen Mandanten sind unverändert.
-- **Happy Path (Erster Principal):** Gegeben: Ein Principal M mit der Berechtigung zur Mandantenverwaltung, aber ohne
-  Berechtigung in einem Mandanten. Wenn: er einen Mandanten A anlegt und einen ersten Principal E nennt und E im Kontext
-  von A die Policy ändert und einem Principal P die Berechtigung zum Sperren des eigenen Mandanten zuteilt. Dann:
-  gelingt beides; im Audit von A stehen das Anlegen und die Zuteilung an E mit Kennungen; M hat in A weder Zugriff
-  auf Daten noch eine Berechtigung.
+  die Daten der übrigen Mandanten sind unverändert; das Anlegen teilt im neuen Mandanten keine Berechtigung zu.
 - **Happy Path (Sperren des eigenen Mandanten):** Gegeben: Ein aktiver Mandant A mit Daten und ein Principal P in A mit
   der Berechtigung zum Sperren des eigenen Mandanten, ohne Berechtigung zur Mandantenverwaltung. Wenn: P im Kontext von
   A den Mandanten sperrt und danach selbst die Sperre aufzuheben versucht. Dann: ist A gesperrt, und im Audit von A
@@ -1795,9 +1788,6 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   zurücknimmt, auch P selbst die Sperre von A aufhebt. Dann: wird jede Anfrage mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen; der Versuch ist im Audit des bestehenden
   Mandanten erfasst, und P erhält durch die Berechtigung keinen Zugriff auf Daten von A.
-- **Negative (Erster Principal):** Gegeben: Ein Principal mit der Berechtigung zur Mandantenverwaltung. Wenn: er einen
-  Mandanten ohne die Kennung eines ersten Principals anlegt. Dann: wird die Anfrage mit einer eindeutigen Fehlerkennung
-  abgewiesen; es entsteht kein Mandant und kein Ereignis.
 - **Negative (Zustand):** Gegeben: Ein gesperrter, zur Löschung vorgemerkter oder gelöschter Mandant. Wenn: ein Aufruf
   in seinem Kontext eintrifft, ein Mandant mit der Kennung eines bestehenden oder gelöschten Mandanten angelegt wird,
   ein gelöschter Mandant gesperrt oder entsperrt wird oder eine Löschfrist unter einem Tag konfiguriert werden soll.
@@ -1808,7 +1798,9 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
 Umbenennen und Verschieben von Mandanten; Hierarchien von Mandanten; das Ändern oder Löschen von Konten in
 Zielsystemen beim Löschen eines Mandanten; eine Benutzeroberfläche für die Mandantenverwaltung; ein Principal mit
 Datenzugriff über Mandanten (LH-FA-36); ein anderer Übergang als das Sperren des eigenen Mandanten durch eine
-Berechtigung im Mandanten; die Vernichtung der Schlüssel der Absicherung nach Ablauf der Aufbewahrung.
+Berechtigung im Mandanten; die Vernichtung der Schlüssel der Absicherung nach Ablauf der Aufbewahrung; die erste
+Berechtigung im neu angelegten Mandanten (wer sie vergibt und wem, liegt bei der Anwendung), ein erster Principal beim
+Anlegen und eine Berechtigung, die Policy eines Mandanten zu verwalten, die das Framework beim Anlegen zuteilt.
 
 ---
 
@@ -2665,3 +2657,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.37.0 | 2026-11-26 | Installation mit mehreren Mandanten (Shared Multi-Tenancy) als Grundmodell statt der Single-Tenant-Installation: Mandantenfähigkeit und Mandantentrennung mit Mandantenkontext, gemeinsamer Datenhaltung mit Mandantenkennung, Eindeutigkeit je Mandant und einem Typbestand je Installation (LH-FA-36, neu); Mandantenverwaltung mit Anlegen, Sperren und Löschen mit Frist (LH-FA-37, neu); Audit, Absicherung, Prüfung und Löschprotokoll je Mandant (LH-FA-06, LH-QA-08, LH-QA-13), Schlüssel und Ablage der Pseudonymisierung je Mandant (LH-FA-33, LH-QA-33), Mandantenisolation in Schemadatei und Vertragsfällen der Ports (LH-FA-34, LH-QA-34, LH-FA-21); Mandantentrennungs-E2E und Berechtigungsisolation über die Mandantengrenze (LH-FA-23, LH-QA-07); LH-FA-01, LH-FA-02, LH-FA-05, LH-FA-08, LH-FA-13, LH-FA-24, LH-FA-32, §1, §5 und Glossar angeglichen; der Punkt „Keine Shared Multi-Tenancy“ in §5 entfällt | — |
 | 0.38.0 | 2026-11-26 | Keine Betriebsform-Namen im Framework: Die Namen „Embedded Runtime“, „Distributed Runtime“ und „Server“ als Betriebsform entfallen; das Verhalten hängt an den gebundenen Adaptern (ohne Messaging-Adapter lokale Worker mit persistenter Warteschlange, ohne Broker), neuer Begriff „Basiskomposition“ für die Komposition, die die Referenzanwendung in jedem Release bildet (Pflicht), die weitere Komposition bleibt optional; LH-FA-11 und LH-FA-22 tragen neue Titel (Fachliche Parität zwischen Kompositionen; End-to-End-Tests für die Kompositionen des Nachweises); Läufe je Runtime heißen je gebildeter Komposition (§1, LH-FA-09 bis LH-FA-17, LH-FA-20, LH-FA-22, LH-FA-23, LH-FA-27, LH-QA-05, LH-QA-08 bis LH-QA-10, LH-QA-14, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-24, LH-QA-27 bis LH-QA-30, LH-QA-32 bis LH-QA-34, LH-RB-01, Glossar) | — |
 | 0.39.0 | 2026-11-26 | Nachtrag zur Mandantenfähigkeit: Der Schlüssel der Audit-Absicherung gehört wie Absicherung, Prüfung und Schlüsselsatz genau einem Mandanten, die Prüfung verifiziert nur mit dessen Schlüssel, und der Schlüssel der Absicherung wird beim Löschen eines Mandanten nicht vor Ablauf der Aufbewahrung seiner Audit-Ereignisse vernichtet, anders als die Schlüssel der Pseudonymisierung (LH-FA-06, LH-FA-36, LH-FA-37, LH-QA-13, Glossar); zusätzliche Berechtigung im Mandanten zum Sperren des eigenen Mandanten, alle anderen Übergänge bleiben bei der Mandantenverwaltung (LH-FA-37); erster Principal beim Anlegen eines Mandanten mit einmaliger Berechtigung, die Policy des Mandanten zu verwalten (LH-FA-37) | — |
+| 0.40.0 | 2026-11-26 | Das Anlegen eines Mandanten nimmt nur dessen Kennung: Der erste Principal mit einmaliger Berechtigung, die Policy des Mandanten zu verwalten, entfällt ersatzlos; die erste Berechtigung im neuen Mandanten vergibt die Anwendung (LH-FA-37) | — |

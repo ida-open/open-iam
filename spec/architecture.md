@@ -142,7 +142,7 @@ flowchart TB
 | `ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; eine Schemadatei je Installation, jede mandantengebundene Tabelle mit der Spalte `tenant_id` in Primärschlüssel und Indizes (Eindeutigkeit je Mandant); führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
 | `ARC-071` | Mandantenkontext | Der Mandant, in dessen Datenraum ein Aufruf wirkt: Eingabe jedes Driving Ports und Teil des Sicherheitskontexts, von dort an alle Driven Ports weitergegeben; ein fehlender oder mehrdeutiger Kontext wird vor jedem Zugriff mit eindeutigem Fehlercode abgewiesen, ebenso der eines gesperrten Mandanten, auch für das Aufheben durch einen Principal des Mandanten; die Verwaltung der Installation läuft in einem Kontext ohne Mandant (SPEC-300, SPEC-302; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
 | `ARC-072` | Mandantenisolation im Persistenzadapter | In jedem Persistenzadapter: erzwingt die Mandantenkennung in jeder Abfrage und jeder Mutation von Objekten, Relationen, Ereignissen, Aufträgen, Audit und Tresor; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; keine mandantenübergreifende Abfrage (SPEC-300; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
-| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen (mit erstem Principal), sperren, aufheben, löschen mit Frist; der Mandant ist ein Objekt der Installation im Grundschema, kein Typ eines Typmoduls; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren, aufgezeichnet in der Kette des Mandanten (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
+| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandant ist ein Objekt der Installation im Grundschema, kein Typ eines Typmoduls; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren, aufgezeichnet in der Kette des Mandanten (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
@@ -972,12 +972,9 @@ Mandanten einer Installation dieselben. Die Sicht zeigt, wo der Mandant in der S
   Zugriff auf Mandantendaten, und einen Principal mit Datenzugriff über Mandanten hinweg gibt es nicht. Ein gesperrter
   Mandant weist alle Aufrufe in ihm ab (`ARC-071`), auch das Aufheben durch einen Principal des Mandanten; aufheben
   kann nur der Installationsverwalter. Jede Operation ist auditiert, die des Installationsverwalters und das Sperren
-  in der Kette des betroffenen Mandanten.
-- e) **Erster Principal.** Beim Anlegen nennt der Installationsverwalter einen ersten Principal; er erhält im neuen
-  Mandanten einmalig die Berechtigung, die Policy des Mandanten zu verwalten, und teilt von dort die weiteren
-  Berechtigungen zu, auch die zum Sperren des eigenen Mandanten. Das Anlegen, das Setzen des ersten Principals und
-  die erste Zuteilung stehen in der Kette des neuen Mandanten.
-- f) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
+  in der Kette des betroffenen Mandanten. Das Anlegen nimmt nur die Kennung des Mandanten; die erste Berechtigung im
+  neuen Mandanten liegt bei der Anwendung, das Framework regelt sie nicht.
+- e) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
   Zielsystems; ein Mandant kann einen oder mehrere solcher Bereiche verwenden.
 
 ```mermaid
@@ -1013,7 +1010,7 @@ sequenceDiagram
   participant P as Persistenz (ARC-072)
   participant U as ARC-056 Audit
   rect rgb(241,245,255)
-    V->>T: Mandant anlegen (mit erstem Principal), sperren, aufheben oder löschen
+    V->>T: Mandant anlegen, sperren, aufheben oder löschen
     T->>Y: Berechtigung zur Mandantenverwaltung prüfen
     alt nicht berechtigt
       T-->>V: Abweisung, keine Änderung

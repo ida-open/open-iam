@@ -104,10 +104,8 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
      (Deny-by-default); ihr Gebrauch steht in der Audit-Kette des Mandanten. Alle übrigen Übergänge bleiben beim
      Installationsverwalter. Ein gesperrter Mandant weist jeden Aufruf in ihm ab, also auch das Aufheben durch den
      Mandanten selbst; aufheben kann nur der Installationsverwalter.
-   - c) **Bootstrap.** Beim Anlegen nennt der Installationsverwalter einen ersten Principal; dieser erhält im neuen
-     Mandanten einmalig die Berechtigung, die Policy des Mandanten zu verwalten, und mit ihr die Möglichkeit, die
-     Berechtigung nach b) zuzuteilen. Der Vorgang ist ein Ereignis in der Audit-Kette des neuen Mandanten. Ohne diesen
-     Schritt hätte ein neuer Mandant keinen Principal, der seine Policy anlegen kann.
+   - c) **Anlegen.** Das Anlegen nimmt nur die Kennung des Mandanten. Das Framework bestimmt weder einen ersten
+     Principal noch eine erste Berechtigung im neuen Mandanten; wer sie vergibt, liegt bei der Anwendung.
    - d) **Löschen.** Beim Löschen entfernt die Installation die Schlüssel der Pseudonymisierung des Mandanten; den
      Signaturschlüssel der Audit-Prüfpunkte und seinen Verifikationsschlüssel nicht vor Ablauf der Audit-Aufbewahrung
      seiner Ereignisse ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)).
@@ -142,9 +140,8 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
   serialisieren nur je Mandant ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)).
 - Negativ: Jeder Port, jedes Ereignis und jeder Testfall trägt den Mandantenkontext; ein Aufruf ohne ihn ist ein Fehler.
 - Negativ: Das Sperren des eigenen Mandanten ist eine Berechtigung innerhalb des Mandanten: Wer sie hält, kann den
-  Mandanten für alle Nutzer abschalten, und nur der Installationsverwalter hebt die Sperre auf. Der Bootstrap legt den
-  ersten Principal des Mandanten fest, den der Installationsverwalter benennt; ein falsch benannter Principal verwaltet
-  die Policy des neuen Mandanten.
+  Mandanten für alle Nutzer abschalten, und nur der Installationsverwalter hebt die Sperre auf. Wer im neuen
+  Mandanten die erste Berechtigung erhält, ist Sache der Anwendung; das Framework prüft diesen Schritt nicht.
 - Negativ: Die Ereignisse der Objekt- und Relationsänderung tragen `tenantId` als Pflichtfeld in der Version `.v2`;
   ein Konsument, der die Mandantenkennung nicht liest, bearbeitet Ereignisse mehrerer Mandanten ununterscheidbar.
 - Folgepflicht: Ein Adapter, der Daten speichert oder liest, erzwingt die Mandantenkennung und besteht die
@@ -156,7 +153,7 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 |---|---|---|
 | E2E | `E2E-010`: Zugriff eines Principals, der nur in Mandant A berechtigt ist, auf Mandant B in derselben Installation verweigert, ohne Datenleck, Mutation oder Ereignis ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Security-Negativtest | `SEC-12`: Aufruf ohne und mit mehrdeutigem Mandantenkontext und Zugriff über die Mandantengrenze werden abgewiesen, ohne Hinweis auf die Existenz eines fremden Objekts ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Security-Negativtest und E2E | Ein Principal mit der Berechtigung zum Sperren des eigenen Mandanten sperrt diesen, nicht einen fremden; ein gesperrter Mandant weist auch das Aufheben durch den eigenen Principal ab; die Berechtigung wird nur in der Policy des Mandanten zugeteilt; der Bootstrap erzeugt einmalig die Berechtigung des ersten Principals und ein Ereignis in der Kette des neuen Mandanten ([`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis), [`SPEC-302`](../../../spec/spezifikation.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung)) | `make security-negative-test`, `make e2e-embedded`, `make e2e-distributed` |
+| Security-Negativtest und E2E | Ein Principal mit der Berechtigung zum Sperren des eigenen Mandanten sperrt diesen, nicht einen fremden; ein gesperrter Mandant weist auch das Aufheben durch den eigenen Principal ab; die Berechtigung wird nur in der Policy des Mandanten zugeteilt; das Anlegen erzeugt ein Ereignis in der Kette des neuen Mandanten ([`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis), [`SPEC-302`](../../../spec/spezifikation.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung)) | `make security-negative-test`, `make e2e-embedded`, `make e2e-distributed` |
 | Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make conformance-check` |
 | Ableitungstest des Persistenzadapters | Jede mandantengebundene Tabelle der Schemadatei führt `tenant_id`; Primärschlüssel und Eindeutigkeitsindizes berücksichtigen sie ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
 
