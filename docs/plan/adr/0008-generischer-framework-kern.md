@@ -30,7 +30,7 @@ Beispielanwendung ohne IAM-spezifische Abhängigkeiten und durch einen fehlschla
 IAM-Klassen oder einen HTTP-, Kubernetes-, Datenbank- oder Messaging-Adapter importiert.
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
 macht den IAM-domänenunabhängigen Kern zur Anforderung und verlangt als Nachweis neben der Abhängigkeitsprüfung eine
-Referenzanwendung in einer zweiten Beispieldomäne;
+Beispielanwendung in einer zweiten Beispieldomäne;
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) fordert dokumentierte API- und
 Abhängigkeitsgrenzen ohne Modulzyklen. Das Produkt selbst ist ein IAM-/IGA-Framework auf Basis dieses Kerns ([Zweck
 und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)), und IAM-Domänenmodule dürfen
@@ -50,7 +50,7 @@ Regeln, Prozesse, Entscheidungen und Abhängigkeitsanalyse als generische Konzep
 kommen in Kern-Ports nicht vor. IAM-/IGA-Funktionen liegen in eigenen Modulen, die vom Kern abhängen; eine Kante vom
 Kern zu einem IAM-Modul gibt es nicht. Dass der Kern eigenständig benutzbar ist, belegen der Modulgraph des Builds
 ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) und eine
-Referenzanwendung in einer zweiten, nicht-IAM-Beispieldomäne
+Beispielanwendung in einer zweiten, nicht-IAM-Beispieldomäne
 ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)). Die Freiheit des Kerns von
 Frameworks, Adaptern und technischen Clients folgt aus der Schichtung nach
 [ADR-0001](./0001-hexagonale-kotlin-module.md); den Zuschnitt des IAM-Produkts oberhalb des Kerns führt
@@ -79,7 +79,7 @@ Frameworks, Adaptern und technischen Clients folgt aus der Schichtung nach
   auf den generischen Ports.
 - Folgepflicht: Das Happy-Path-Szenario von
   [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
-  ist die Referenzanwendung in einer zweiten Beispieldomäne; sie ist zugleich der Nachweis der Anforderung.
+  ist die Beispielanwendung in einer zweiten Beispieldomäne; sie ist zugleich der Nachweis der Anforderung.
 
 ## Fitness Function (falls maschinell prüfbar)
 

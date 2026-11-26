@@ -46,7 +46,7 @@ nicht autorisierter Akteur keine fremden Objekte liest, und
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
 fordert einen Pflichtfall zur Mandantentrennung. Zu entscheiden ist, wie die Daten der Mandanten getrennt sind, wo die
 Trennung durchgesetzt wird und wie der Mandant an jeden Port gelangt; das bestimmt Schema, Persistenz, Ereignisse,
-Audit, Schlüssel und Testaufbau jeder Runtime.
+Audit, Schlüssel und Testaufbau jeder Komposition.
 
 Eine Installation ist die Einheit aus Datenhaltung und Prozessen, ein Mandant ein Datenraum darin. Ein externer
 Identitätsbereich (Realm, Domäne, Konto, Namespace eines Zielsystems) ist kein Mandant
@@ -102,7 +102,7 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 |---|---|---|
 | **A — Gemeinsame Tabellen mit Mandantenkennung, Erzwingung im Persistenzadapter und Mandantenkontext an jedem Port (gewählt)** | Ein Betrieb, ein Schema und eine Schemadatei für alle Mandanten; ein Typbestand; die Isolation hängt an einer Stelle (Adapter), die Contract-Fixtures prüfen; die Mandantenverwaltung ist ein Anwendungsfall statt eines Betriebsvorgangs | Ein vergessener Filter in einem Adapter ist ein Datenleck (`THR-012`); Last und Ausfall teilen sich alle Mandanten; jeder Port, jedes Ereignis und jeder Testfall trägt den Kontext |
 | B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Schemadatei und Anlegen des Schemas je Mandant; die Mandantenverwaltung braucht DDL-Rechte, die das Framework nicht hat ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); Outbox und Audit müssen je Schema getrennt geführt werden |
-| C — Eine Runtime mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Datenhaltungen: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen; jeder neue Mandant verlangt eine Datenhaltung |
+| C — Eine Komposition mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Datenhaltungen: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen; jeder neue Mandant verlangt eine Datenhaltung |
 | D — Eine Installation je Mandant, ohne Mandantenkontext an den Ports | Isolation durch Infrastruktur statt durch Code; der Kern bleibt ohne Mandantenkonzept | Betrieb, Migration und Sicherung je Mandant; keine Verwaltung der Mandanten im Framework ([`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)); ein Auftraggeber mit vielen kleinen Mandanten trägt höhere Kosten |
 | E — Mandantenfilter nur in der Fachlogik der Aufrufer, ohne Erzwingung im Adapter | Kein Eingriff in die Adapter | Die Isolation hängt an der Vollständigkeit jedes Aufrufers; ein eigener Adapter kann sie nicht erzwingen und keine Fixture prüft sie am Port |
 

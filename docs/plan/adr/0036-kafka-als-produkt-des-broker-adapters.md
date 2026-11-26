@@ -7,11 +7,11 @@
 **Autor:** Architekturentwurf
 
 **Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
 
@@ -26,31 +26,31 @@
 
 ## Kontext
 
-Eine Distributed Runtime stellt die Ereignisse der Outbox zwischen Services zu; der Kern kennt dafür nur den Port
-für Messaging ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
+Eine Distributed Runtime stellt die Ereignisse der Outbox zwischen Services zu; der Kern kennt dafür nur den Port für
+Messaging ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)).
 [ADR-0006](./0006-transaktionale-outbox.md) legt die Konsistenzgrenze an die lokale Datenbanktransaktion und macht sie
-vom Transport unabhängig, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md) führt die Aufträge der Embedded Runtime
-ohne Broker aus;
+vom Transport unabhängig, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md) führt die Aufträge ohne
+Messaging-Adapter mit lokalen Workern aus;
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) schließen aus, dass
-der Embedded-Betrieb an einen Broker gebunden wird. Die Komposition bildet die Anwendung, nicht das Framework; das
-Framework liefert Adapter-Module, die ein Produkt an einen Port binden
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) schließen
+aus, dass der Embedded-Betrieb an einen Broker gebunden wird. Die Komposition bildet die Anwendung, nicht das Framework;
+das Framework liefert Adapter-Module, die ein Produkt an einen Port binden
 ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 
 Entscheidungsdruck: Ohne einen Broker-Adapter im Framework baut jede Anwendung mit Distributed Runtime ihren Relay
 selbst, und die Parität nach
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)
 hätte keinen gemeinsamen Gegenstand für die Port-Contract-Fixtures
 ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)). Zu entscheiden ist, welches Produkt der
-Adapter bindet, ohne dass Kern, IAM-Module oder die Embedded Runtime es kennen.
+Adapter bindet, ohne dass Kern, IAM-Module oder eine Komposition ohne Messaging-Adapter es kennen.
 
 ## Entscheidung
 
 Wir wählen **Apache Kafka als das Produkt, das der optionale Adapter `blf-messaging-kafka` an den Messaging-Port
 bindet**
 ([`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
-Nr. 3); der Port bleibt produktfrei, und die Embedded Runtime braucht den Adapter nicht.
+Nr. 3); der Port bleibt produktfrei, und eine Komposition ohne Messaging-Adapter braucht ihn nicht.
 
 1. **Ort.** Kafka-Clients stehen ausschließlich in `blf-messaging-kafka`. Kern, IAM-Domänenmodule und
    Application-Schicht importieren sie nicht
@@ -74,8 +74,8 @@ Nr. 3); der Port bleibt produktfrei, und die Embedded Runtime braucht den Adapte
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nur der Port, kein Broker-Adapter im Framework | Keine Produktbindung und keine Client-Abhängigkeit im Projekt; jede Anwendung wählt ihren Broker | Jede Anwendung mit Distributed Runtime baut Relay, Schlüsselwahl und Service-Authentisierung neu; für die Parität ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)) gäbe es keinen gemeinsam geprüften Adapter, nur den Port-Vertrag |
-| B — Broker-freier Relay auch in der Distributed Runtime: Services lesen die Outbox des Object-Service als Datenbank-Queue | Kein zusätzlicher Broker, dieselbe Mechanik wie Embedded | Koppelt Services über die Datenbank des Object-Service und verletzt den alleinigen Writer ([`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port)); Skalierung und Replay des Lesens ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) hingen an einer Tabelle |
+| A — Nur der Port, kein Broker-Adapter im Framework | Keine Produktbindung und keine Client-Abhängigkeit im Projekt; jede Anwendung wählt ihren Broker | Jede Anwendung mit Distributed Runtime baut Relay, Schlüsselwahl und Service-Authentisierung neu; für die Parität ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) gäbe es keinen gemeinsam geprüften Adapter, nur den Port-Vertrag |
+| B — Broker-freier Relay auch in der Distributed Runtime: Services lesen die Outbox des Object-Service als Datenbank-Queue | Kein zusätzlicher Broker, dieselbe Mechanik wie Embedded | Koppelt Services über die Datenbank des Object-Service und verletzt den alleinigen Writer ([`SPEC-034`](../../../spec/spezifikation.md#spec-034--externe-commands-über-driving-adapter)); Skalierung und Replay des Lesens ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) hingen an einer Tabelle |
 | C — RabbitMQ (Streams) oder NATS JetStream statt Kafka | Persistente, wiederabspielbare Logs sind vorhanden (RabbitMQ Streams und Super Streams, JetStream); einfacheres Betriebsmodell für reine Arbeitswarteschlangen und geringerer Ressourcenbedarf | Kein Funktionsmangel, sondern eine Präferenz: Partitionierte Topics mit Consumer-Groups sind das etablierte Modell für horizontal skalierende Worker und den Vergleichstest mit einem und zwei Workern ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)), und Clients und Testwerkzeuge sind für Kafka breiter vorhanden; ein Wechsel bleibt ein Adapterwechsel hinter dem Messaging-Port |
 | **D — Kafka im optionalen Adapter `blf-messaging-kafka`** | Dauerhaftes, partitioniertes Log mit Consumer-Groups für horizontale Worker und Replay, mTLS und ACLs; ein gemeinsam geprüfter Adapter für jede Distributed Runtime | Betriebsaufwand eines Kafka-Clusters in jeder Anwendung, die den Adapter einsetzt; Zustellung mindestens einmal verlangt idempotente Empfänger; das Framework trägt eine Client-Abhängigkeit in einem optionalen Modul |
 
@@ -86,8 +86,8 @@ Fundstelle stützt sie.
 
 - Positiv: Port-Contract-Fixtures und Konformitätstest haben für das Messaging einen gemeinsamen Adapter als
   Gegenstand; die Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt vom Produkt unabhängig.
-- Positiv: Die Embedded Runtime wird nicht berührt; die Kern-Abnahmetests brauchen weder Kafka noch einen Broker
-  ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
+- Positiv: Eine Komposition ohne Messaging-Adapter wird nicht berührt; die Kern-Abnahmetests brauchen weder Kafka noch
+  einen Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
 - Negativ: Eine Anwendung mit Distributed Runtime betreibt einen Kafka-Cluster, wenn sie den Adapter einsetzt; ein
   anderer Broker ist ein eigener Adapter mit eigenen Fixtures.
 - Folgepflicht: Die Lizenzen der Clients werden im Lizenz-Gate geprüft

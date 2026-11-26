@@ -8,7 +8,7 @@
 
 **Bezug:** [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code),
 [`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
@@ -43,8 +43,8 @@ Kompatibilität. Eine laufende Auswertung bleibt an den bei ihrem Start fixierte
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)),
 und Schreibzugriffe lesen ihn lokal, ohne synchronen Aufruf eines Metadata Service
 ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)).
-Beide Runtimes müssen dieselben Typen ohne fachliche Anpassung verwenden
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)).
+Jede Komposition muss dieselben Typen ohne fachliche Anpassung verwenden
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)).
 Kundenseitig ausführbarer Code ist ausgeschlossen
 ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik));
 Typdeklarationen sind Code der Anwendung und müssen deshalb auf Daten beschränkt bleiben, damit die Fachlogik des Kunden
@@ -96,10 +96,10 @@ und die Teilentscheidung zur Erweiterung.
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Code-first: Typen im Typmodul der Anwendung, abgeleiteter Snapshot mit Digest (gewählt)** | Der Compiler prüft die Typen, IDE und Refactoring helfen; Validierung, Persistenzschema und Snapshot folgen aus einer Quelle; die Änderung eines Typs läuft durch das Code-Review und den Build der Anwendung; der Snapshot ist deterministisch, sodass beide Runtimes bei gleichem Typmodul dieselbe Versionskennung haben; kein schreibender Pfad für Typen zur Laufzeit | Jedes neue Feld ist eine Codeänderung und ein Release der Typen; ein Kundenadministrator kann ohne Entwickler kein Feld anlegen; das Modell ist an Kotlin/JVM und die Annotationen gebunden (Java nur über Annotationen); ob eine Änderung kompatibel ist, zeigt der Vergleich zweier Snapshots vor dem Release, die Migration von Bestand ist Sache der Anwendung |
+| **A — Code-first: Typen im Typmodul der Anwendung, abgeleiteter Snapshot mit Digest (gewählt)** | Der Compiler prüft die Typen, IDE und Refactoring helfen; Validierung, Persistenzschema und Snapshot folgen aus einer Quelle; die Änderung eines Typs läuft durch das Code-Review und den Build der Anwendung; der Snapshot ist deterministisch, sodass jede Komposition bei gleichem Typmodul dieselbe Versionskennung haben; kein schreibender Pfad für Typen zur Laufzeit | Jedes neue Feld ist eine Codeänderung und ein Release der Typen; ein Kundenadministrator kann ohne Entwickler kein Feld anlegen; das Modell ist an Kotlin/JVM und die Annotationen gebunden (Java nur über Annotationen); ob eine Änderung kompatibel ist, zeigt der Vergleich zweier Snapshots vor dem Release, die Migration von Bestand ist Sache der Anwendung |
 | B — Laufzeit-Metadatenmodell (üblich bei IAM-Produkten; durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen): Administratoren legen Typen und Felder über eine schreibende Metadaten-API an und veröffentlichen sie | Felder ohne Release der Typen; Kundenautonomie | Ein weiterer schreibender Pfad mit eigener Autorisierung, Entwurf, Veröffentlichung und Migration zur Laufzeit; die Typprüfung der Eigenschaften geschieht nur zur Laufzeit gegen den Snapshot; das Persistenzschema muss generisch sein oder zur Laufzeit migriert werden; der Auftraggeber will diesen Umweg ausdrücklich vermeiden |
 | C — Schemalose, offene Attribute ohne Typdefinition (durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen) | Neue Attribute sind sofort speicherbar, kein Registrierungsschritt | Pflichtfelder, Kardinalitäten, Eindeutigkeit und Referenzprüfung haben keine Grundlage; ohne Schema-Version an der Instanz fehlt die Kompatibilitätsprüfung ([`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich)); die Pseudonymisierung ließe sich nicht je Attribut deklarieren ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
-| D — Hybrid: Code-first-Typen, zusätzlich Felder zur Laufzeit ergänzbar (durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen) | Der Kern ist typisiert, und der Kunde kann einzelne Felder ohne Release ergänzen | Zwei Quellen der Wahrheit; der Snapshot ist nicht mehr aus dem Code ableitbar, die Parität der Runtimes braucht zusätzlich den Abgleich des Laufzeitbestands; der schreibende Laufzeitpfad samt Migration kehrt zurück |
+| D — Hybrid: Code-first-Typen, zusätzlich Felder zur Laufzeit ergänzbar (durch [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ausgeschlossen) | Der Kern ist typisiert, und der Kunde kann einzelne Felder ohne Release ergänzen | Zwei Quellen der Wahrheit; der Snapshot ist nicht mehr aus dem Code ableitbar, die Parität der Kompositionen braucht zusätzlich den Abgleich des Laufzeitbestands; der schreibende Laufzeitpfad samt Migration kehrt zurück |
 | E — Beliebige Plugins und Skripte als Typ- und Validierungslogik (durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen) | Beliebig ausdrucksstarke Typlogik | Kundenseitig ausführbarer Code ist durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Referenzen, Zyklen und erlaubte Ausdrücke ließen sich an Code nicht prüfen |
 
 ## Teilentscheidung: Eigene Felder an Framework-Typen

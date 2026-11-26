@@ -45,7 +45,7 @@
 ## Kontext
 
 [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) verlangt für Framework,
-IAM-/IGA-Anwendung, Embedded und Distributed Runtime ein versioniertes Threat Model mit Assets, Datenflüssen,
+IAM-/IGA-Anwendung und deren Kompositionen ein versioniertes Threat Model mit Assets, Datenflüssen,
 Vertrauensgrenzen, STRIDE-Bedrohungen, Gegenmaßnahmen und Verifikationsnachweisen; jede Bedrohung hat eine ID und einen
 Owner, und eine neue Trust Boundary oder privilegierte Regeloperation ohne Eintrag lässt die Freigabe scheitern.
 [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) verlangt
@@ -56,9 +56,10 @@ durchgängige Authentisierung, Autorisierung, Least Privilege und Ressourcenbegr
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) messen Abdeckung der Trust
 Boundaries, Paket-Integrität und Privilegientrennung sowie Ressourcengrenzen mit sicherem Abbruch.
 
-Die Embedded Runtime teilt sich eine JVM mit der Anwendung, und Modulgrenzen des Builds sind keine Sandbox
+Das Framework teilt sich eine JVM mit der Anwendung, und Modulgrenzen des Builds sind keine Sandbox
 ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
-Out-of-Scope); die Distributed Runtime kommt mit Netzwerk-, Broker- und Service-Identitätsgrenzen hinzu
+Out-of-Scope); eine Komposition mit Broker und mehreren Services bringt Netzwerk-, Broker- und
+Service-Identitätsgrenzen hinzu
 ([`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries)).
 Die Mandantengrenze innerhalb der gemeinsamen Datenhaltung ist eine Trust Boundary, die der Persistenzadapter
 durchsetzt ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)); ein vergessener Filter ist ein Datenleck
@@ -93,7 +94,8 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
    [`SPEC-044`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
    [`SPEC-045`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)).
 4. **Prüfung.** `make threat-model-check` prüft Referenzen, Pflichtfelder und die Review-Entscheidung,
-   `make security-negative-test` führt die Negativtests beider Runtimes aus; Fixture-, Report- und Gate-Verträge stehen
+   `make security-negative-test` führt die Negativtests jeder Komposition aus; Fixture-, Report- und Gate-Verträge
+   stehen
    in [`SPEC-049`](../../../spec/spezifikation.md#spec-049--security-review-gate) bis
    [`SPEC-058`](../../../spec/spezifikation.md#spec-058--abnahmekriterien-und-review-grenzen). Die maschinelle Prüfung
    ersetzt keine fachliche Risikoentscheidung.
@@ -107,14 +109,14 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
 |---|---|---|
 | A — Einmaliges Security-Dokument ohne Pflege | Geringer Anfangsaufwand; keine laufende Review-Pflicht | Veraltet mit der ersten Änderung; [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) verlangt ein versioniertes Modell mit Neubewertung bei Änderungen und ein Gate, das bei fehlender Analyse die Freigabe verweigert |
 | B — Nur automatisierte Scanner und Negativtests ohne Modell | Vollständig automatisierbar; keine Pflege eines Registers | Ein Test prüft nur, was jemand als Bedrohung benannt hat; Geschäftslogik- und Architekturmissbrauch (etwa Selbstfreigabe einer privilegierten Regel) hat ohne Modell keinen Auslöser, und [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates) verlangt die Zuordnung jeder Trust Boundary zum Modell |
-| C — Threat Modeling nur für die Distributed Runtime | Geringerer Umfang; die Netzwerk- und Broker-Grenzen sind klar benennbar | [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) verlangt Embedded und Distributed; die Grenze zwischen dem Code der Anwendung und dem Framework in einer JVM (`TB-07`, `THR-010`, kritisch) bliebe unbewertet |
-| **D — STRIDE mit versioniertem Risikoregister, Negativtests und Review-Gate** | Jede Bedrohung hat ID, Owner, Gegenmaßnahme und Negativtest; das Gate verbindet Modell und Freigabe; das Verfahren gilt für beide Runtimes | Pflege- und Reviewaufwand je Änderung; die Qualität hängt an Security Owner und Einstufung, deren Rollen und Schwellen [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) führt |
+| C — Threat Modeling nur für Kompositionen mit Netzwerkgrenzen | Geringerer Umfang; die Netzwerk- und Broker-Grenzen sind klar benennbar | [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) verlangt alle Kompositionen; die Grenze zwischen dem Code der Anwendung und dem Framework in einer JVM (`TB-07`, `THR-010`, kritisch) bliebe unbewertet |
+| **D — STRIDE mit versioniertem Risikoregister, Negativtests und Review-Gate** | Jede Bedrohung hat ID, Owner, Gegenmaßnahme und Negativtest; das Gate verbindet Modell und Freigabe; das Verfahren gilt für jede Komposition | Pflege- und Reviewaufwand je Änderung; die Qualität hängt an Security Owner und Einstufung, deren Rollen und Schwellen [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) führt |
 
 ## Konsequenzen
 
 - Positiv: Sicherheitsrelevante Datenflüsse, Rollen und Trust Boundaries werden vor der Freigabe geprüft; jede Bedrohung
   ist über ID, Owner, Gegenmaßnahme und Negativtest nachvollziehbar.
-- Positiv: Monolith und Distributed Runtime haben gemeinsame und spezifische Bedrohungsszenarien (`SEC-07` und
+- Positiv: Die Kompositionen haben gemeinsame und spezifische Bedrohungsszenarien (`SEC-07` und
   `SEC-07E`, [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
 - Negativ: Die Einstufungen sind Architekturannahmen zum inhärenten Risiko, keine gemessenen Risiken
   ([`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries));
@@ -138,7 +140,7 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Modell-/Referenzchecker | Alle Datenflüsse, Trust Boundaries und Bedrohungen referenziert, Pflichtfelder nach [`SPEC-039`](../../../spec/spezifikation.md#spec-039--threat-record) gesetzt, Review-Entscheidung vorhanden, keine nicht akzeptierten hohen oder kritischen Risiken ([`SPEC-049`](../../../spec/spezifikation.md#spec-049--security-review-gate)) | `make threat-model-check` |
-| Security-Negativtests | `SEC-01` bis `SEC-19` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)): Authentisierung und Autorisierung, Regelpaket-Manipulation, Audit, Secret-Redaction, Ressourcenlimits, Selbstfreigabe, Replay, die Connector-Fälle `SEC-14` bis `SEC-18` und die Discovery-/JWKS-Abrufe `SEC-19`; Abdeckung je Runtime nach [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix) | `make security-negative-test` |
+| Security-Negativtests | `SEC-01` bis `SEC-19` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)): Authentisierung und Autorisierung, Regelpaket-Manipulation, Audit, Secret-Redaction, Ressourcenlimits, Selbstfreigabe, Replay, die Connector-Fälle `SEC-14` bis `SEC-18` und die Discovery-/JWKS-Abrufe `SEC-19`; Abdeckung je Komposition nach [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix) | `make security-negative-test` |
 | Report-Prüfung | JUnit XML und JSON nach Schema, Testvollständigkeit, referenzierte Bedrohungen, Artefaktbindung ([`SPEC-055`](../../../spec/spezifikation.md#spec-055--security-report-und-provenienz)) | `make security-report-check` |
 
 Stufen, Exit-Codes und Risikoakzeptanz der Targets legen
@@ -156,7 +158,7 @@ Erneut prüfen, wenn
   (Messgröße: ein Befund ohne ID genügt);
 - eine neue privilegierte Regeloperation, eine neue Trust Boundary, eine Änderung des Mandantenmodells
   ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)), eine Connector-Klasse mit erweitertem Secret-Zugriff
-  oder eine neue Runtime-Isolationsgarantie hinzukommt;
+  oder eine neue Isolationsgarantie der Laufzeit hinzukommt;
 - der Security Owner ein kritisches oder hohes Risiko um mindestens eine Stufe abweichend vom inhärenten Risiko des
   Registers bewertet.
 

@@ -11,7 +11,7 @@
 [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
@@ -41,9 +41,9 @@ selbst auffällt, etwa durch einen Administrator der Datenhaltung, und wie die E
 Nachweiskette nicht bricht.
 
 Entscheidungsdruck: Datenbankrechte allein verhindern keinen Eingriff eines privilegierten Betreibers. Die Lösung muss
-in der Embedded Runtime ohne Netzdienst laufen, weil die Kernfunktionen in einem JVM-Prozess aufrufbar bleiben und
+ohne Netzdienst laufen, weil die Kernfunktionen in einem JVM-Prozess aufrufbar bleiben und
 fehlende verteilte Infrastruktur sie nicht scheitern lassen darf
-([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)). Und sie darf den
 Schreibdurchsatz nicht unter die Zielwerte drücken ([`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)), denn nach
@@ -58,7 +58,7 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
 1. Jeder Mandant führt genau eine Kette mit eigener Wurzel, abgeleitet aus der Mandantenkennung; Ereignis und
    Kettenglied entstehen in der Transaktion der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der
    gemeinsamen transaktionalen Datenbank der Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer
-   Installation, auch einer aufgeteilten Distributed Runtime, schreiben in diese eine Datenbank; ohne sie gäbe es keine
+   Installation, auch einer auf mehrere Services aufgeteilten, schreiben in diese eine Datenbank; ohne sie gäbe es keine
    gemeinsame Sperre und keine Commit-Reihenfolge der Kette eines Mandanten. Schreiber verschiedener Mandanten
    serialisieren sich nicht.
 2. Ein Prüfpunkt signiert den Kettenkopf und den Anker der Entfernung der Kette eines Mandanten. Er entsteht je Mandant
@@ -70,7 +70,7 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
    ([`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), nicht dem Verfahren der Release-Signatur:
    Dessen Vertrauensanker ist die Identität des Build-Workflows
    ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und es hängt an einem externen Dienst, den
-   eine Embedded-Installation nicht voraussetzen darf.
+   eine Installation ohne Netzdienst nicht voraussetzen darf.
 4. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein
    Restore ist für jeden Mandanten ein erfasstes Ereignis seiner Kette, das die Lücke ausweist, sodass die Prüfung sie
    von Manipulation unterscheidet
@@ -90,14 +90,14 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
 | Option | Pro | Contra |
 |---|---|---|
 | A — Nur Datenbankrechte und Trigger, die `UPDATE` und `DELETE` verweigern | Einfach, ohne zusätzliche Daten, in jeder Datenhaltung vorhanden | Ein privilegierter Betreiber umgeht Rechte und Trigger; eine Manipulation bleibt unbemerkt, die Erkennbarkeit aus [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ist nicht erfüllt |
-| **B — Hash-Kette je Mandant, Prüfpunkte mit Signatur der Installation** | Erkennt Änderung, Entfernung und Einfügung; läuft in Embedded und Distributed ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar; Mandanten blockieren einander beim Anfügen nicht | Das Anfügen sperrt den Kettenkopf des Mandanten bis zum Commit (einschließlich der Commit-Latenz) und serialisiert dessen Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; die Installation braucht eine Verwaltung des Signaturschlüssels |
+| **B — Hash-Kette je Mandant, Prüfpunkte mit Signatur der Installation** | Erkennt Änderung, Entfernung und Einfügung; läuft in jeder Komposition ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar; Mandanten blockieren einander beim Anfügen nicht | Das Anfügen sperrt den Kettenkopf des Mandanten bis zum Commit (einschließlich der Commit-Latenz) und serialisiert dessen Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; die Installation braucht eine Verwaltung des Signaturschlüssels |
 | C — Hash-Ketten je Partition (etwa je Aggregat oder Batch) mit einem Prüfpunkt über die Köpfe | Appends verschiedener Partitionen laufen ohne gemeinsame Sperre, der Durchsatz skaliert mit der Zahl der Partitionen | Die Reihenfolge ist nur je Partition prüfbar; eine ganze Partitionskette kann unbemerkt fehlen, wenn der Prüfpunkt die Menge der Köpfe nicht vollständig bindet; Aufbewahrungslauf und Prüfung werden aufwendiger; die Partitionierung ist eine zusätzliche Festlegung |
-| D — Unveränderlicher Objektspeicher (WORM, etwa Objektsperre) als Archiv | Verhindert Änderung auf Speicherebene, auch für Betreiber | Schützt nur das Archiv, nicht die 12 Monate im Online-Speicher; bindet an ein Speicherprodukt und verlangt im Embedded-Betrieb einen zusätzlichen Dienst ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Entfernung nach der Frist ist an die Sperrfrist des Produkts gebunden |
-| E — Externer Transparency-Log-Dienst | Starke Nachweiskraft durch einen Dritten | Netzabhängigkeit für jede Installation, auch für Embedded ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); zusätzlicher Dienst im Betrieb; Prüfpunkte verlassen die Installation |
+| D — Unveränderlicher Objektspeicher (WORM, etwa Objektsperre) als Archiv | Verhindert Änderung auf Speicherebene, auch für Betreiber | Schützt nur das Archiv, nicht die 12 Monate im Online-Speicher; bindet an ein Speicherprodukt und verlangt ohne verteilte Infrastruktur einen zusätzlichen Dienst ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Entfernung nach der Frist ist an die Sperrfrist des Produkts gebunden |
+| E — Externer Transparency-Log-Dienst | Starke Nachweiskraft durch einen Dritten | Netzabhängigkeit für jede Installation, auch ohne verteilte Infrastruktur ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); zusätzlicher Dienst im Betrieb; Prüfpunkte verlassen die Installation |
 
 ## Konsequenzen
 
-- Positiv: Eine Manipulation am Speicher wird erkennbar, ohne die Embedded Runtime an einen Dienst zu binden; die
+- Positiv: Eine Manipulation am Speicher wird erkennbar, ohne das Framework an einen Dienst zu binden; die
   Prüfung ist ein lokaler Lauf über Kette und Prüfpunkte.
 - Positiv: Die Entfernung nach der regulatorischen Frist bleibt nachvollziehbar und prüfbar, weil das Verfahren einen
   signierten Prüfpunkt mit dem Anker setzt.
@@ -118,7 +118,7 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
   konfigurierbar bis höchstens 24 h.
 - Negativ: Die Erkennbarkeit gilt nur, wenn Signaturschlüssel und Prüfpunkt-Verifikation dem Datenhaltungs-Administrator
   entzogen sind; wer Datenhaltung, Schlüssel und Verifikation zugleich beherrscht, etwa der Betreiber einer
-  Embedded-Installation ohne getrennte Schlüsselverwaltung, kann Kette und Prüfpunkte neu berechnen und signieren, und
+  Installation ohne getrennte Schlüsselverwaltung, kann Kette und Prüfpunkte neu berechnen und signieren, und
   die Erkennbarkeit entfällt. Das Löschen des jüngsten Prüfpunkts samt der Ereignisse danach fällt nur auf, wenn die
   Prüfung `lastKnownSequence` aus der Telemetrie kennt. Beides steht in `THR-003`.
 - Folgepflicht: Der Schlüssel gehört zur Installation und liegt außerhalb des Frameworks; Besetzung, Rotation, Widerruf

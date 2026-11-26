@@ -19,10 +19,11 @@ die gemeinsame Auswertungssemantik. Das **Framework** besteht aus allem, was die
 Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern, dazu dem
 Testkit als Werkzeug. Kern und Anwendungsschicht bilden das Hexagon und enthalten kein Produkt; jedes Produkt steht in
 einem Adapter hinter einem Port. Die **Komposition**, die Ports und Adapter verdrahtet, bildet die Anwendung; die
-Anwenderdokumentation beschreibt, wie. Komposition und Referenzanwendung gehören nicht zum Framework. **Embedded**
-(vollwertiger modularer Monolith in einer JVM) und **Distributed** (Microservices, etwa auf Kubernetes) sind
-Kompositionen mit fachlich derselben Semantik. Die Referenzanwendung bildet die Embedded Runtime in jedem Release und
-optional weitere Kompositionen. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale
+Anwenderdokumentation beschreibt, wie. Komposition und Referenzanwendung gehören nicht zum Framework. Das Framework ist
+ohne Netzwerk, Broker, Workflow-Server und Kubernetes in einer JVM betreibbar und lässt sich auf mehrere Services
+verteilen; das Verhalten hängt an den gebundenen Adaptern, die fachliche Semantik ist in jeder Bindung dieselbe. Die
+Referenzanwendung bildet die Basiskomposition in jedem Release und optional weitere Kompositionen. Ein logisch
+zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale
 Auswertung ist zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services
 implementiert.
 
@@ -59,7 +60,7 @@ flowchart TB
     TCX["ARC-071 Mandantenkontext"]
     ISO["ARC-072 Mandantenisolation im Persistenzadapter"]
     TEN["ARC-073 Mandantenverwaltung"]
-    REF["ARC-069 Referenzanwendung (bildet die Komposition ARC-020, optional ARC-021; Funktionsnachweis)"]
+    REF["ARC-069 Referenzanwendung (bildet die Basiskomposition, optional weitere Kompositionen; Funktionsnachweis)"]
     API --> UC
     API -->|"liefert den Kontext"| TCX
     UC -->|"prüft vor jedem Zugriff"| TCX
@@ -103,8 +104,6 @@ flowchart TB
 | `ARC-010` | Bootstrap                                                       | Dependency Injection und technische Konfiguration; Teil der Komposition der Anwendung, das Framework liefert die Ports dafür |
 | `ARC-018` | BLF-Kern (Business Logic Framework Core) | IAM-unabhängige Kotlin-Bibliothek, Domain/Rules/Dependencies; kennt kein Produkt |
 | `ARC-019` | Business Logic Catalog | Autoritative Regeldefinitionen, atomare Veröffentlichung, lokale Snapshots; Regelpakete gehören genau einem Mandanten |
-| `ARC-020` | Embedded Runtime | Komposition, die die Anwendung bildet; das Framework liefert sie nicht: verdrahtet In-Process-Driving-Ports, lokale Worker, UnitOfWork und Persistenzadapter in einer JVM; die Referenzanwendung bildet sie in jedem Release |
-| `ARC-021` | Distributed Runtime | Komposition, die die Anwendung bildet; das Framework liefert sie nicht: verdrahtet Service-Bootstrap, Remote-Adapter, Messaging und verteilte Worker; die Referenzanwendung kann sie als weitere Komposition bilden |
 | `ARC-022` | Conformance Suite | Gemeinsame Fixtures und Vergleich kanonischer fachlicher Ergebnisse je Komposition der Referenzanwendung |
 | `ARC-023` | Business Logic Explorer | Simulation, Entscheidungsbegründung und Abhängigkeitsanalyse |
 | `ARC-024` | Threat Model Registry | STRIDE-Bedrohungen, Risiko-Owner, Kontrollen, Verifikationsnachweise |
@@ -121,7 +120,7 @@ flowchart TB
 | `ARC-035` | Architecture Fitness Functions | CI-Gates für Modulgraph, SOLID-Heuristiken, Port-Contracts und ABI-Kompatibilität |
 | `ARC-036` | Designreview und Ausnahmen | Fachliche SOLID-Beurteilung und befristete, begründete Ausnahmen |
 | `ARC-037` | E2E-Szenariokatalog | Generische, einmal definierte fachliche Abläufe und Assertions ohne IAM-Domänenobjekte |
-| `ARC-038` | E2E-Runtime-Harness | Embedded mit lokaler Transaktion/Outbox; Distributed mit Services, Broker und Worker, soweit die Referenzanwendung sie bildet |
+| `ARC-038` | E2E-Runtime-Harness | Läufe der Basiskomposition mit lokaler Transaktion/Outbox und lokalem Worker; Läufe der weiteren Komposition mit Services, Broker und Worker, soweit die Referenzanwendung sie bildet |
 | `ARC-039` | Kanonisches fachliches Orakel | Objektzustand, Regelentscheidung, Audit, Outbox, Prozessstatus, Snapshot und externe Effekte |
 | `ARC-040` | E2E-Gate | JUnit-/JSON-Nachweise, Runtime-Paritätsvergleich, Fail-Closed bei fehlender Abdeckung |
 | `ARC-049` | Provisionierungs-Port | `ProvisioningTarget` mit `readState` und `apply`: gemeinsamer Vertrag aller Connectoren (Driven Port des IAM-Moduls `open-iam-provisioning`) |
@@ -147,10 +146,10 @@ flowchart TB
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
 stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und „Typregistrierung und
 Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` und `ARC-064`; der Abschnitt „Mandantenfähigkeit“
-beschreibt `ARC-071` bis `ARC-073`. Die Kennungen `ARC-065` bis `ARC-068` sind nicht vergeben.
+beschreibt `ARC-071` bis `ARC-073`. Die Kennungen `ARC-020`, `ARC-021` und `ARC-065` bis `ARC-068` sind nicht vergeben.
 
-`ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Eine Embedded Runtime betreibt sie im selben Prozess;
-die Aufteilung auf Services ist in einer Distributed Runtime Sache der Anwendung und des Betriebs.
+`ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Ohne Aufteilung laufen sie im selben Prozess; die
+Aufteilung auf Services ist Sache der Anwendung und des Betriebs.
 
 ## 2. Schichten und Constraints
 
@@ -171,8 +170,8 @@ die Aufteilung auf Services ist in einer Distributed Runtime Sache der Anwendung
 | `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
-und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. `ARC-020` und `ARC-021` sind Kompositionen
-**derselben** fachlichen Engine, nicht zwei Implementierungen der Geschäftsregeln; die Anwendung bildet sie, das
+und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. Jede Komposition verdrahtet **dieselbe**
+fachliche Engine, es gibt nicht zwei Implementierungen der Geschäftsregeln; die Anwendung bildet die Komposition, das
 Framework liefert sie nicht.
 
 Abhängigkeiten sind compile-time nach innen gerichtet. Der Temporal-Adapter ist das eigene optionale Adapter-Modul
@@ -180,7 +179,7 @@ Abhängigkeiten sind compile-time nach innen gerichtet. Der Temporal-Adapter ist
 Consumer ist Driving Adapter, ein Kafka Producer Driven Adapter. Der mitgelieferte Persistenzadapter ist das
 Adapter-Modul `blf-persistence-postgresql` mit derselben Rolle und bedient PostgreSQL; jedes weitere Datenbankprodukt
 bedient ein weiterer Adapter, den ein Anwender nach „Eigene Adapter“ selbst schreibt. Die Object-Komponente ist der
-einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); im Monolithen besitzt sie die Mutation
+einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); in einer JVM besitzt sie die Mutation
 innerhalb einer lokalen UnitOfWork.
 
 ## Hexagonale Struktur — Abbildung von LH-QA-04
@@ -268,15 +267,15 @@ Abhängigkeit, nicht den Datenfluss.
 | Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; jeder Aufruf gibt den Mandantenkontext mit |
 | Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
 | Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
-| Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021`, `ARC-069` (Referenzanwendung: bildet `ARC-020`, optional `ARC-021`) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
+| Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-069` (Referenzanwendung: bildet die Basiskomposition, optional weitere Kompositionen) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
 | Werkzeug des Frameworks außerhalb des Hexagons | Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert es |
 | Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur beim Start |
 | Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062`, `ARC-070` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
 | Prüfung der Struktur | `ARC-033`, `ARC-034`, `ARC-035` | Modulgraph, Port-Contracts und Fitness Functions halten die Rollen und Richtungen |
 
-Embedded und Distributed Runtime sind zwei Kompositionen **desselben** Hexagons: Eine Anwendung hängt unterschiedliche
-Adapter an dieselben Ports, die fachliche Engine ist dieselbe (`ARC-020`, `ARC-021`). Ein Kafka Consumer ist ein Driving
-Adapter, ein Kafka Producer oder der Temporal-Adapter (`blf-process-temporal`) ein Driven Adapter. Liegt ein Adapter in
+Jede Komposition verdrahtet **dasselbe** Hexagon: Eine Anwendung hängt je nach Bedarf unterschiedliche Adapter an
+dieselben Ports, die fachliche Engine ist dieselbe. Ein Kafka Consumer ist ein Driving Adapter, ein Kafka Producer oder
+der Temporal-Adapter (`blf-process-temporal`) ein Driven Adapter. Liegt ein Adapter in
 einem Modul mit einer anderen Hauptrolle, steht er dort in einem eigenen Paket der zweiten Rolle (SPEC-279 Nr. 2).
 
 ### Eigene Adapter
@@ -330,11 +329,11 @@ flowchart LR
 
 | ID        | System/Schnittstelle                         | Rolle                                                      | Substituierbarkeit                                       |
 | --------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
-| `ARC-011` | Kubernetes                                   | Deployment und Skalierung **nur einer Distributed Runtime** | Nicht erforderlich für die Embedded Runtime              |
+| `ARC-011` | Kubernetes                                   | Deployment und Skalierung einer auf Services verteilten Anwendung | Nicht erforderlich: das Framework läuft in einer JVM ohne Kubernetes |
 | `ARC-012` | OpenTelemetry Collector                      | OTLP-Empfänger für Telemetrie                              | Exportziele konfigurierbar                               |
 | `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung in gemeinsamen Tabellen aller Mandanten einer Installation; der mitgelieferte Adapter bedient PostgreSQL | Adapter austauschbar: ein anderes Datenbankprodukt bedient ein Adapter des Anwenders; Migration aufwendig |
-| `ARC-014` | Messaging (Kafka)                            | Asynchrone Eventverteilung in einer Distributed Runtime    | Im Monolithen persistente lokale Queue; kein Brokerzwang |
-| `ARC-015` | Workflow Engine (Temporal)                   | Optionale Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal` | Embedded: persistenter lokaler Prozessadapter            |
+| `ARC-014` | Messaging (Kafka)                            | Asynchrone Eventverteilung, wenn ein Messaging-Adapter gebunden ist | Ohne Messaging-Adapter persistente lokale Queue; kein Brokerzwang |
+| `ARC-015` | Workflow Engine (Temporal)                   | Optionale Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal` | Ohne Prozess-Adapter: persistente lokale Prozessausführung des Frameworks |
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung; der Mandant kann aus einem Claim des Tokens kommen, das legt der Driving Adapter fest | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
 | `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
@@ -342,18 +341,21 @@ flowchart LR
 
 ## Betriebsmodelle und Datenbesitz
 
-| Merkmal               | Embedded Runtime (`ARC-020`)         | Distributed Runtime (`ARC-021`)                                      |
+| Merkmal               | Ohne Messaging-Adapter, ohne Prozess-Adapter | Mit Messaging-Adapter, auf Services verteilt |
 | --------------------- | ------------------------------------ | -------------------------------------------------------------------- |
-| Bildung               | Die Referenzanwendung bildet sie in jedem Release | Optionale weitere Komposition der Referenzanwendung; bildet sie keine, entfallen die Läufe gegen eine weitere Komposition und werden als „nicht gebildet“ ausgewiesen (SPEC-121 Nr. 3) |
+| Nachweis              | Die Basiskomposition der Referenzanwendung bildet diese Bindung in jedem Release | Optionale weitere Komposition der Referenzanwendung; bildet sie keine, entfallen die Läufe gegen eine weitere Komposition und werden als „nicht gebildet“ ausgewiesen (SPEC-121 Nr. 3) |
 | Framework             | JVM-Bibliothek in der Anwendung      | Dieselbe JVM-Bibliothek in den fachlichen Services der Anwendung     |
 | Driving               | In-Process-API; REST optional        | REST/gRPC/Consumer als Driving Adapter                               |
-| Driven                | Lokale UnitOfWork, persistente Queue | Transaktionale Outbox, Broker/Worker                                 |
+| Driven                | Lokale UnitOfWork, persistente Queue, Prozessausführung des Frameworks | Transaktionale Outbox, Broker (Messaging-Adapter), Worker, auf Wunsch Workflow-Engine (Prozess-Adapter) |
 | Schema/Regeln         | Aus den Typmodulen abgeleiteter, gepinnter lokaler Snapshot | Identischer gepinnter Snapshot pro Auswertung (gleiche Versionskennung bei gleichem Typmodul) |
 | Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v1` und `RelationChanged.v1`, dedupliziert (SPEC-026) |
 | Mandanten             | Mehrere Mandanten in einer Installation, gemeinsame Tabellen mit `tenant_id`, Mandantenkontext in jedem Aufruf (`ARC-071`, `ARC-072`) | Dieselbe gemeinsame Datenbank für alle Mandanten; der Mandantenkontext reist mit Auftrag und Ereignis zu den Services |
 | Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`) in der Kette des Mandanten, Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append in der Kette des Mandanten, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
-| Deployment            | Eine JVM ohne Kubernetes             | Kubernetes-Deployments                                               |
+| Deployment            | Eine JVM ohne Kubernetes             | Deployments der Services, etwa auf Kubernetes                        |
 | Fachliche Konformität | `ARC-022`                            | `ARC-022`                                                            |
+
+Die Spalten beschreiben, was die gebundenen Adapter bewirken, und keine Produktvarianten des Frameworks: Eine Anwendung
+bindet Adapter nach Bedarf, die fachliche Semantik bleibt dieselbe.
 
 **Kein Verteilen fachlicher Entscheidungen:** Prozess- und Connector-Adapter setzen ausschließlich zentral entschiedene
 Effekte um. `ARC-023` erklärt Entscheidungen anhand derselben Regelversion; keine zweite Rule Engine.
@@ -399,7 +401,7 @@ Der Mandantenkontext wird vor jedem Zugriff geprüft; ein Objekt eines anderen M
 nicht vorhanden. Die Berechtigung wird vor der Versionsprüfung entschieden; ein nicht Berechtigter erhält nie einen
 Versionskonflikt (SPEC-009, SPEC-126).
 
-### Use-Case: LH-FA-03 — Berechnung (Distributed: Auftrag aus dem Ereignis)
+### Use-Case: LH-FA-03 — Berechnung (mit Messaging-Adapter: Auftrag aus dem Ereignis)
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
@@ -418,10 +420,10 @@ sequenceDiagram
   end
 ```
 
-In der Embedded Runtime entsteht der Auftrag im Commit der Mutation (nächste Sequenz); die Festlegung steht in SPEC-026.
+Ohne Messaging-Adapter entsteht der Auftrag im Commit der Mutation (nächste Sequenz); die Festlegung steht in SPEC-026.
 Ein Auftrag gehört dem Mandanten des Ereignisses und läuft nur in dessen Kontext.
 
-### Use-Case: LH-FA-09 / LH-FA-10 — Embedded Runtime
+### Use-Case: LH-FA-09 / LH-FA-10 — Betrieb in einer JVM
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
@@ -453,8 +455,8 @@ sequenceDiagram
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
 sequenceDiagram
   participant F as Conformance Fixture
-  participant M as Embedded Runner
-  participant K as Distributed Runner (je weiterer Komposition der Referenzanwendung)
+  participant M as Runner der Basiskomposition
+  participant K as Runner der weiteren Komposition (je weiterer Komposition der Referenzanwendung)
   participant R as Gepinntes Rule Package
   rect rgb(241,245,255)
     F->>M: initialState + commands
@@ -466,6 +468,10 @@ sequenceDiagram
     Note over F: Vergleich - Diff oder Timeout = Gate-Fehler
   end
 ```
+
+Die Parität gilt zwischen den Kompositionen, die die Referenzanwendung bildet
+([`LH-FA-11`](lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)); ihre Läufe sind der Nachweis
+([`LH-FA-22`](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises)).
 
 ### Use-Case: LH-FA-05 — Provisionierung (alle Zielfamilien)
 ```mermaid
@@ -537,11 +543,12 @@ flowchart LR
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
-Das Diagramm zeigt **logische** Flüsse; im Monolithen laufen B/C/E im selben Prozess, Distributed nutzt zusätzlich TB-06
-für Netzwerk- und Brokergrenzen. Die Mandantengrenze ist keine Trust Boundary des Netzes, sondern eine Prüfung im Use
-Case (`ARC-071`) und eine Bedingung in jedem Zugriff der Persistenz (`ARC-072`); sie liegt innerhalb von TB-04.
+Das Diagramm zeigt **logische** Flüsse; in einer JVM laufen B/C/E im selben Prozess, bei auf Services verteilter
+Anwendung kommt TB-06 für Netzwerk- und Brokergrenzen hinzu. Die Mandantengrenze ist keine Trust Boundary des Netzes,
+sondern eine Prüfung im Use Case (`ARC-071`) und eine Bedingung in jedem Zugriff der Persistenz (`ARC-072`); sie liegt
+innerhalb von TB-04.
 
-### Data Flow Diagram — Distributed Runtime
+### Data Flow Diagram — Betrieb mit Messaging-Adapter
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -574,7 +581,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Connectoren mit minimalen Rechten, Zieldaten unvertraut | `ARC-049` bis `ARC-054` | SPEC-119 Nr. 5, SPEC-137, SPEC-141 |
 | Audit und Telemetrie getrennt, keine Secrets in Logs, Traces, Decision Traces | `ARC-026`, `ARC-056`, `ARC-058` | SPEC-029, SPEC-123, SPEC-132 |
 | Manipulation am Audit-Speicher wird über die Kette und signierte Prüfpunkte erkannt; ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden | `ARC-056` | SPEC-123, SPEC-207, SPEC-222 |
-| Replay ohne zusätzliche Berechtigung, authentisierte Service-Identitäten | `ARC-021` | SPEC-053, SPEC-057 |
+| Replay ohne zusätzliche Berechtigung, authentisierte Service-Identitäten | `ARC-026` | SPEC-053, SPEC-057 |
 | Threat-Model-Review bei neuen Flüssen, Rechten, Operatoren oder Boundaries | `ARC-024` | SPEC-040, SPEC-056, SPEC-114 |
 | Discovery und JWKS nur vom konfigurierten Issuer, Tokens ohne verifizierten Schlüssel abgewiesen | `ARC-055` | SPEC-091, SPEC-112 |
 | Entscheidung über quarantänierte Aufträge nur mit ausdrücklicher Berechtigung, auditiert | `ARC-005`, `ARC-006` | SPEC-119 Nr. 3, SPEC-123, SPEC-126 |
@@ -599,7 +606,7 @@ Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
 Threat Registry
 → Security Impact Review
 → Fixture Validator
-→ Embedded/Distributed Runner
+→ Runner je Komposition der Referenzanwendung
 → State/Audit/Outbox/Telemetry Oracles
 → JUnit + JSON Report
 → Release Gate
@@ -619,8 +626,8 @@ flowchart TD
   subgraph BGBOX[" "]
     BOM["ARC-028 blf-bom: Versionen veröffentlichter BLF-Artefakte"]
     REF["ARC-069 Referenzanwendung (nicht im BOM)"]
-    EMB["ARC-020 Embedded Runtime: Komposition der Anwendung"]
-    DIST["ARC-021 Distributed Runtime: weitere Komposition, optional"]
+    EMB["Basiskomposition: Komposition der Anwendung"]
+    DIST["Weitere Komposition: optional"]
     CORE["ARC-018 gemeinsamer Engine-Kern"]
     JDBC["ARC-027 blf-persistence-postgresql: optional"] --> API["BLF Ports / API"]
     KAFKA["ARC-027 blf-messaging-kafka: optional"] --> API
@@ -667,15 +674,15 @@ Entscheidungen bleiben im autoritativen Business Logic Catalog; Connectoren bild
 ## E2E-Verifikationsarchitektur
 
 `ARC-037` bis `ARC-040` (§1) bilden die Verifikationskette: einmal definierte Szenarien (`tests/e2e/`), zwei
-Runtime-Harnesses, ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis SPEC-090; E2E-010 prüft die
-Mandantentrennung zweier Mandanten einer Installation (SPEC-085).
+Harnesses (Basiskomposition, weitere Komposition), ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis
+SPEC-090; E2E-010 prüft die Mandantentrennung zweier Mandanten einer Installation (SPEC-085).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
 flowchart TD
   subgraph BGBOX[" "]
-    F["ARC-037 Gemeinsame E2E-Fixtures"] --> E["ARC-038 Embedded Harness: JVM + DB + lokaler Worker"]
-    F --> D["ARC-038 Distributed Harness: Services + DB + Broker (je weiterer Komposition der Referenzanwendung)"]
+    F["ARC-037 Gemeinsame E2E-Fixtures"] --> E["ARC-038 Harness der Basiskomposition: JVM + DB + lokaler Worker"]
+    F --> D["ARC-038 Harness der weiteren Komposition: Services + DB + Broker (je Komposition)"]
     E --> O["ARC-039 Normalisierte fachliche Orakel"]
     D --> O
     O --> G["ARC-040 Paritätsvergleich + CI-Gate"]
@@ -691,12 +698,13 @@ Die Referenzanwendung ist Nachweisträger und nicht Teil des Frameworks; dieser 
 
 ### ARC-069 — Referenzanwendung und Funktionsnachweis
 
-Die Referenzanwendung ist die vom Projekt bereitgestellte Anwendung. Sie bildet die Embedded Runtime (`ARC-020`) in
-jedem Release und optional weitere Kompositionen, etwa eine Distributed Runtime (`ARC-021`) oder einen Server: Sie
-komponiert Kern, IAM-Module, Typmodule und die Adapter der Bestückung (SPEC-187); zu ihrer Bestückung gehört ein
-Migrationsschritt, der ihr Schema aktuell hält (SPEC-282). In der Verifikationskette ist sie mit der Embedded Runtime
-der Prüfling der Runtime `embedded` (`ARC-038`); jede weitere Komposition, die sie bildet, durchläuft dieselben
-Szenarien. Bildet sie keine weitere Komposition, entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen.
+Die Referenzanwendung ist die vom Projekt bereitgestellte Anwendung. Sie bildet die **Basiskomposition** in jedem
+Release (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und optional weitere Kompositionen, etwa mit
+Broker, Workflow-Engine und mehreren Services: Sie komponiert Kern, IAM-Module, Typmodule und die Adapter der
+Bestückung (SPEC-187); zu ihrer Bestückung gehört ein Migrationsschritt, der ihr Schema aktuell hält (SPEC-282). In
+der Verifikationskette ist sie mit der Basiskomposition der Prüfling der Läufe der Basiskomposition (`ARC-038`);
+jede weitere Komposition, die sie bildet, durchläuft dieselben Szenarien. Bildet sie keine weitere Komposition,
+entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen.
 Welche Funktion des Frameworks durch welches Szenario belegt ist, steht in der Spalte „Referenzanwendung“ der
 Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab. Die Referenzanwendung
 ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt keine
@@ -708,10 +716,10 @@ Installation.
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
 flowchart TD
   subgraph BGBOX[" "]
-    REF["ARC-069 Referenzanwendung: Embedded Runtime (ARC-020) aus Kern, IAM-Modulen, Typmodulen, Adaptern der Bestückung"]
+    REF["ARC-069 Referenzanwendung: Basiskomposition aus Kern, IAM-Modulen, Typmodulen, Adaptern der Bestückung"]
     MIG["Migrationsschritt der Referenzanwendung (Bestückung)"]
     SZ["ARC-037 Szenarien: E2E, Lebenszyklus-E2E, Pseudonymisierungs-E2E, Connector-E2E"]
-    ADP["Jede weitere Komposition der Referenzanwendung, etwa Distributed Runtime (ARC-021)"]
+    ADP["Jede weitere Komposition der Referenzanwendung"]
     ARCH["ARC-035 architecture-check über die Komposition"]
     ORA["ARC-039 Orakel und Bericht je Funktion"]
     GATE["ARC-040 E2E-Gate"]
@@ -744,7 +752,7 @@ flowchart TD
 | Zielsystem-Fehler | Fehlerklasse, Zustand des Auftrags, Reconciliation, Ergebnis-Audit | SPEC-119 Nr. 3, SPEC-123, SPEC-135, SPEC-139 |
 | Ausfall der Zeitsteuerung des Lebenszyklus | Fällige Übergänge werden beim nächsten Lauf nachgeholt, je genau einmal (Compare-and-Set) | SPEC-226 |
 | Schlüsselverwaltung oder Tresor nicht verfügbar | Mutation scheitert fail-closed, kein Klartext-Fallback; im Auftrag temporärer Fehler ohne Zielwirkung | SPEC-236 Nr. 5, SPEC-239 Nr. 2 |
-| Distributed ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | SPEC-034 |
+| Verteilte Services und Broker ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | SPEC-034 |
 | Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | SPEC-031, SPEC-036 |
 | OTel-Collector nicht erreichbar | Keine Blockade fachlicher Transaktionen (Observability-Port `ARC-058`) | SPEC-132 |
 
@@ -1043,26 +1051,27 @@ flowchart LR
 wiederverwendbare interne Architekturschicht mit eigenständig veröffentlichbaren Artefakten; IAM-/IGA-Libraries sind
 ebenfalls eigenständig konsumierbar. Eine Rückabhängigkeit von BLF auf IAM gibt es nicht (SPEC-061, SPEC-106).
 
-### ARC-046 — Embedded-Komposition in der Anwendung
+### ARC-046 — Einbettung des Frameworks in der Anwendung
 
 Die Komposition bildet die Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie
 man sie bildet. Prozess, Lebenszyklus und technische Adapter liegen außerhalb der Libraries; Bootstrap, Lebenszyklus und
 Transaktion (UoW) beziehen sie über dokumentierte Ports (SPEC-099, SPEC-026). IAM-Libraries exponieren typisierte Ports
-und Use Cases. Embedded setzt weder einen zentralen IAM-Server noch HTTP-Loopback, Spring, Kafka, Kubernetes, Temporal
-oder Keycloak voraus (SPEC-101).
+und Use Cases. Die Einbettung setzt weder einen zentralen IAM-Dienst noch HTTP-Loopback, Spring, Kafka, Kubernetes,
+Temporal oder Keycloak voraus (SPEC-101).
 
-### ARC-047 — Server und Distributed als Kompositionen
+### ARC-047 — Weitere Komposition der Referenzanwendung
 
-Eine optionale weitere Komposition der Referenzanwendung (Server oder Distributed Runtime) exponiert dieselben
-IAM-Use-Cases. Sie setzt die Use-Cases um; die Geschäftslogik liegt im Katalog (SPEC-102). Konforme Kompositionen teilen
-die Rule-/Process-Engine und IAM-Fachverträge. Eine Anwendung kann denselben Weg gehen; das Framework liefert dafür nur
+Eine optionale weitere Komposition der Referenzanwendung exponiert dieselben IAM-Use-Cases, etwa über REST und
+Messaging. Sie setzt die Use-Cases um; die Geschäftslogik liegt im Katalog (SPEC-102). Konforme Kompositionen teilen die
+Rule-/Process-Engine und IAM-Fachverträge. Eine Anwendung kann denselben Weg gehen; das Framework liefert dafür nur
 Bausteine.
 
 ### ARC-048 — Publikations- und Testgrenze
 
 IAM-BOM und BLF-BOM sind getrennte Versionierungskataloge mit expliziter Kompatibilitätspolitik. Externe
 Kotlin-/Java-Consumer, ABI-/Dependency-Gates und die E2E jeder Komposition der Referenzanwendung prüfen die
-Produktgrenze. Ein Server ist kein Baustein des Frameworks und keine Abhängigkeit der Libraries.
+Produktgrenze. Ein Dienst, der die IAM-Use-Cases exponiert, ist kein Baustein des Frameworks und keine Abhängigkeit
+der Libraries.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1071,7 +1080,7 @@ flowchart TD
     APP["ARC-046 Kotlin/Java-Anwendung (Framework eingebettet)"] --> IAM["ARC-045 Open IAM Library API"]
     IAM --> DOMAIN["Identity / Access / Governance / Provisioning"]
     DOMAIN --> BLF["ARC-018 Generic BLF Engine / Catalog (ARC-019)"]
-    SERVER["ARC-047 Weitere Komposition der Referenzanwendung: Server / Distributed Runtime"] -. optional .-> IAM
+    MORE["ARC-047 Weitere Komposition der Referenzanwendung"] -. optional .-> IAM
     DOMAIN --> PORTS["Persistence / Audit Ports und ARC-049 Connector-Port"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220

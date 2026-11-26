@@ -10,7 +10,7 @@
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz),
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [ADR-0003](0003-deklarative-ausdruckssprache.md)
 
@@ -34,8 +34,8 @@ Rückführbarkeit jeder Entscheidung auf eine veröffentlichte Regeldefinition u
 Simulation vor der Aktivierung. „Zentral“ bezeichnet die autoritative Definition und Veröffentlichung, nicht einen
 verpflichtenden Netzwerkdienst; eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
-Boundary). Beide Runtimes müssen dieselben Entscheidungen treffen
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)),
+Boundary). Jede Komposition muss dieselben Entscheidungen treffen
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)),
 und der Kern darf keinen Netzwerkdienst voraussetzen
 ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework));
 der Katalog definiert und veröffentlicht deshalb zentral, die Auswertung muss aber dort laufen können, wo die Mutation
@@ -55,7 +55,7 @@ Zyklen und unerlaubte Operationen geprüft und als unveränderliche Paketversion
 [`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket)). Jede Auswertung pinnt genau eine veröffentlichte
 Version; fehlt sie lokal, bricht die Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` ab, und es gibt keinen stillen Wechsel auf
 die neueste Version ([`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)). Jede
-Komposition (Embedded Runtime, Distributed Runtime) wertet denselben Snapshot lokal mit derselben Engine aus; ein
+Komposition wertet denselben Snapshot lokal mit derselben Engine aus; ein
 zentraler Remote-Regeldienst ist keine Voraussetzung. Entscheidungen tragen `rulePackageVersion` und `decisionId`
 ([`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)), Simulation ist read-only. Adapter und
 Connectoren setzen Entscheidungen um und treffen keine
@@ -70,14 +70,14 @@ Integritätsnachweis der Pakete regelt
 |---|---|---|
 | A — Regeln dezentral in den Services und Connectoren | Teams ändern Regeln im eigenen Release-Rhythmus; weder Snapshot-Verteilung noch zentrale Governance sind nötig | [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) schließt kundenspezifische Entscheidungen in Connectoren und Adaptern aus; Abhängigkeitsanalyse, Simulation und Erklärung über Servicegrenzen hinweg wären nicht möglich, und eine Entscheidung ließe sich nicht auf eine veröffentlichte Regelversion zurückführen ([`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) |
 | B — Regeln im Code oder im Deployment der Anwendung (Kotlin-Regelcode, Konfigurationsdateien im Release) | Der Compiler und das Code-Review prüfen die Regeln; kein Katalog mit eigenem Publish-Prozess | Jede Regeländerung braucht Build und Deployment, obwohl Kundenadministratoren Regeln ohne Anwendungsprogrammierung über die Metadaten-API pflegen sollen ([Stakeholder](../../../spec/lastenheft.md#2-stakeholder)); Regeln als Kotlin-Code wären kundenseitig ausführbarer Code, den [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausschließt, und eine Simulation vor der Aktivierung ([`LH-QA-11`](../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) hätte keinen eigenen Aktivierungsschritt, an dem sie ansetzt |
-| C — Externe Registry, die Regeln zur Auswertungszeit abruft, ohne Snapshot-Pinning | Eine Änderung wirkt sofort bei allen Auswertern; es gibt keinen lokalen Snapshot-Bestand und keine Verteilung | Eine laufende Auswertung könnte die Regelversion wechseln, was die Boundary von [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ausschließt; die Erreichbarkeit der Registry würde zur Bedingung jeder Auswertung, und die Embedded Runtime bräuchte einen Netzwerkdienst ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)); ohne gepinnte Version ließe sich eine Entscheidung nicht reproduzieren |
-| **D — Zentraler Katalog mit lokalen Snapshots** | Eine autoritative Definition, aber lokale Auswertung: dieselbe Regelversion bleibt in beiden Runtimes reproduzierbar, die Auswertung hängt nicht an der Erreichbarkeit des Katalogs, und Simulation und Abhängigkeitsanalyse laufen auf Paketebene, ohne produktive Daten zu ändern | Snapshots müssen jeden Auswerter erreichen, und ein Auswerter ohne den gepinnten Snapshot lehnt die Mutation ab, statt eine andere Version zu nehmen; mehrere Paketversionen koexistieren, solange Auswertungen sie gepinnt haben, und Regelabhängigkeiten sowie die Freigabe machen Änderungen aufwendiger als eine lokale Anpassung |
+| C — Externe Registry, die Regeln zur Auswertungszeit abruft, ohne Snapshot-Pinning | Eine Änderung wirkt sofort bei allen Auswertern; es gibt keinen lokalen Snapshot-Bestand und keine Verteilung | Eine laufende Auswertung könnte die Regelversion wechseln, was die Boundary von [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ausschließt; die Erreichbarkeit der Registry würde zur Bedingung jeder Auswertung, und das Framework bräuchte einen Netzwerkdienst ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)); ohne gepinnte Version ließe sich eine Entscheidung nicht reproduzieren |
+| **D — Zentraler Katalog mit lokalen Snapshots** | Eine autoritative Definition, aber lokale Auswertung: dieselbe Regelversion bleibt in jeder Komposition reproduzierbar, die Auswertung hängt nicht an der Erreichbarkeit des Katalogs, und Simulation und Abhängigkeitsanalyse laufen auf Paketebene, ohne produktive Daten zu ändern | Snapshots müssen jeden Auswerter erreichen, und ein Auswerter ohne den gepinnten Snapshot lehnt die Mutation ab, statt eine andere Version zu nehmen; mehrere Paketversionen koexistieren, solange Auswertungen sie gepinnt haben, und Regelabhängigkeiten sowie die Freigabe machen Änderungen aufwendiger als eine lokale Anpassung |
 
 ## Konsequenzen
 
 - Positiv: Jede Entscheidung ist über `rulePackageVersion` und `decisionId` auf Regeldefinition und Version
   zurückführbar; die Wirkung einer Regeländerung zeigen Abhängigkeitsgraph und Simulation vor der Aktivierung.
-- Positiv: Der Katalog ist keine Laufzeitabhängigkeit der Auswertung: Die Embedded Runtime lädt freigegebene Snapshots
+- Positiv: Der Katalog ist keine Laufzeitabhängigkeit der Auswertung: Das Framework lädt freigegebene Snapshots
   lokal, ohne Netzwerkdienst.
 - Negativ: Was die Positivlisten
   ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) nicht ausdrücken, darf

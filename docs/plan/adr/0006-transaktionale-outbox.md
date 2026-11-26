@@ -9,9 +9,9 @@
 **Bezug:** [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)
 
@@ -35,15 +35,14 @@ mehrere Zielsysteme aus;
 [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) (Boundary)
 verlangt, dass ein mehrfach zugestelltes Ereignis wie eine einmalige Verarbeitung wirkt.
 
-Entscheidungsdruck: Der Embedded-Betrieb setzt keinen verteilten Message Broker voraus
+Entscheidungsdruck: Das Framework setzt keinen verteilten Message Broker voraus
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)), in der Distributed
-Runtime gilt ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)); ist ein
+Messaging-Adapter gebunden, gilt ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und
 Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und das Messagingprodukt des
 Broker-Adapters legt
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
-Nr. 3 fest ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)). Die Konsistenzgrenze muss deshalb an der
-Datenbanktransaktion der Mutation liegen und nicht am Transport.
+Nr. 3 fest. Die Konsistenzgrenze muss deshalb an der Datenbanktransaktion der Mutation liegen und nicht am Transport.
 
 ## Entscheidung
 
@@ -59,8 +58,8 @@ Nachrichtenschlüssel bleibt die Objektkennung. Der Versand erfolgt erst nach de
 sind über stabile Command-IDs und eindeutige Event-IDs idempotent
 ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine verteilte Transaktion
 über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts- und Zustellsemantik für
-beide Runtimes; wer in der Embedded Runtime die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft
-macht (UnitOfWork-Port, persistente Aufträge), legt
+jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft macht
+(UnitOfWork-Port, persistente Aufträge), legt
 [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox) fest; diese ADR begründet die
 Outbox-Atomarität.
 
@@ -69,8 +68,8 @@ Outbox-Atomarität.
 | Option | Pro | Contra |
 |---|---|---|
 | A — Direkte Veröffentlichung nach dem Commit ohne Outbox (Best-effort) | Kein zusätzlicher Speicher und kein Relay; geringste Zustellverzögerung | Bricht der Prozess zwischen Commit und Veröffentlichung ab, ist die Mutation bestätigt und das Ereignis ohne Spur verloren; genau diesen Fall prüft [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) mit Prozessabbruch nach dem Commit |
-| B — Verteilte Transaktion über Datenbank und Broker (2PC) | Mutation und Veröffentlichung sind atomar, ohne Outbox-Speicher und Relay | Beide Ressourcen müssten verteilte Transaktionen unterstützen, obwohl der Embedded-Betrieb keinen Broker voraussetzen darf ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Verfügbarkeit des Brokers würde zur Bedingung jeder Mutation, und die Architektur sieht ACID nur innerhalb der Object-Service-Grenze vor |
-| C — Change Data Capture auf dem Transaktionslog | Kein Veröffentlichungscode in der Anwendung; Ereignisse folgen aus dem festgeschriebenen Zustand | Verlangt ein Persistenzprodukt mit nutzbarem Transaktionslog und einen zusätzlichen CDC-Prozess, beides im Embedded-Betrieb ohne verteilte Infrastruktur nicht vorauszusetzen ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)); das Ereignis `ObjectChanged` entsteht nicht im Use Case, sondern müsste aus Tabellenänderungen rekonstruiert werden |
+| B — Verteilte Transaktion über Datenbank und Broker (2PC) | Mutation und Veröffentlichung sind atomar, ohne Outbox-Speicher und Relay | Beide Ressourcen müssten verteilte Transaktionen unterstützen, obwohl das Framework keinen Broker voraussetzen darf ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Verfügbarkeit des Brokers würde zur Bedingung jeder Mutation, und die Architektur sieht ACID nur innerhalb der Object-Service-Grenze vor |
+| C — Change Data Capture auf dem Transaktionslog | Kein Veröffentlichungscode in der Anwendung; Ereignisse folgen aus dem festgeschriebenen Zustand | Verlangt ein Persistenzprodukt mit nutzbarem Transaktionslog und einen zusätzlichen CDC-Prozess, beides ohne verteilte Infrastruktur nicht vorauszusetzen ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)); das Ereignis `ObjectChanged` entsteht nicht im Use Case, sondern müsste aus Tabellenänderungen rekonstruiert werden |
 | **D — Transactional Outbox mit idempotentem Consumer** | Zustand, Audit, Outbox-Eintrag und Aufträge teilen eine lokale ACID-Transaktion: kein bestätigtes Ereignis ohne Zustand und kein Zustand ohne Ereignis; dasselbe Muster trägt lokale persistente Queue und Broker | Der Versand ist mindestens einmal und darf Duplikate erzeugen, jeder Empfänger muss idempotent sein; Outbox-Tabelle und Relay verlangen Betrieb, etwa für Rückstau, Bereinigung und die Quarantäne dauerhaft fehlgeschlagener Aufträge ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)) |
 
 ## Konsequenzen
@@ -81,11 +80,12 @@ Outbox-Atomarität.
   gleichermaßen.
 - Negativ: Zustellung mindestens einmal bedeutet Duplikate bei Wiederholung; die Reihenfolge unabhängiger Ereignisse ist
   nicht zugesagt
-  ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)
+  ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)
   lässt unterschiedliche Reihenfolgen ausdrücklich zu). Folgeverarbeitung ist erst nach Commit und Versand sichtbar,
   nicht synchron.
 - Negativ: Die Outbox liegt im selben Datenspeicher wie der Objektzustand; der Persistenzadapter muss den Rollback aller
-  Teile garantieren ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)), im Embedded-Betrieb
+  Teile garantieren ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)), ohne
+  Messaging-Adapter
   über den Port des Transaktionsadapters.
 - Folgepflicht: Die Crash-Punkte vor Commit, nach Commit vor Zustellung und während der Konsumentenverarbeitung werden
   als Fault-Injection-Fixtures geführt
@@ -95,7 +95,7 @@ Outbox-Atomarität.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Embedded-Smoke | Crash nach Commit verliert kein Event | `make embedded-smoke` |
+| Smoke der Basiskomposition | Crash nach Commit verliert kein Event | `make embedded-smoke` |
 | E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger

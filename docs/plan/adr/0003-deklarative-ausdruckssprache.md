@@ -8,7 +8,7 @@
 
 **Bezug:** [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)
@@ -37,8 +37,8 @@ Kundenskripte, SQL-Fragmente, Binärplugins und dynamische Klassen aus und verla
 Typprüfung und Ressourcenbudget.
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ergänzt konfigurierbare Limits
 für Auswertungsschritte, Laufzeit, Rekursion und Datenvolumen mit sicherem Abbruch ohne partielle Mutation. Die
-Embedded Runtime und jede weitere Komposition müssen dieselben Ergebnisse liefern
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen));
+Jede Komposition muss dieselben Ergebnisse liefern
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen));
 die Ausdruckssprache gehört deshalb zur gemeinsamen Engine und nicht zu einer Komposition. Welche Funktionen und
 Operatoren die Positivliste enthält, legt
 [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
@@ -60,9 +60,9 @@ werden.
 | Option | Pro | Contra |
 |---|---|---|
 | A — Keine berechneten Attribute (abgeleitete Werte kommen aus dem Code der Anwendung oder aus dem Connector) | Keine Ausdrucksauswertung und damit keine Zyklen-, Typ- und Ressourcenprüfung in der Engine | Verfehlt [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) (Neuberechnung bei Änderung eines Quellfeldes) und verlagert die Ableitungsregeln in Adapter oder in den Code der Anwendung, in denen keine kundenspezifische Entscheidung liegen darf ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
-| B — Kundenskripte oder SQL als Ausdrücke | Unbegrenzte Ausdrucksmacht ohne eigene Sprache | Durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Zyklen, Laufzeit und Speicher lassen sich vor dem Publish nicht begrenzen, und das Ergebnis hinge von der Ausführungsumgebung ab, obwohl beide Runtimes identisch rechnen müssen |
-| C — Ausdruckssprache eines Drittprodukts (etwa CEL, JSONata oder SpEL) hinter einem Port der Engine | Ausgereifte Sprache und Werkzeuge, keine eigene Sprachpflege; CEL ist typisiert, nicht Turing-vollständig und mit beschränkter Funktionsumgebung einsetzbar | Positivliste und Ressourcenbudget ([`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits)) müssen am Produkt durchgesetzt werden: Je Produkt ist zu belegen, dass Schritt-, Tiefen- und Wertgrenzen in beiden Runtimes gleich zählen; ein neues Produktrelease kann Funktionen hinzufügen und damit die geschlossene Positivliste ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1) aushöhlen; Produkte wie SpEL erlauben Typ- und Methodenzugriff und widersprächen [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ohne Beschneidung; der Preis der eigenen Sprache ist Pflegeaufwand, der Preis des Produkts ist die Kontrolle über Zählung und Umfang |
-| **D — Geschlossene, typisierte DSL in der Engine** | Der Publish prüft Typen, erlaubte Operatoren, Tiefe und Zyklen statisch; die Auswertung ist deterministisch und budgetierbar und in beiden Runtimes dieselbe | Die Ausdrucksmächtigkeit endet an der Positivliste; Grammatik, Typsystem und Interpreter sind selbst zu entwickeln und zu pflegen |
+| B — Kundenskripte oder SQL als Ausdrücke | Unbegrenzte Ausdrucksmacht ohne eigene Sprache | Durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Zyklen, Laufzeit und Speicher lassen sich vor dem Publish nicht begrenzen, und das Ergebnis hinge von der Ausführungsumgebung ab, obwohl jede Komposition identisch rechnen muss |
+| C — Ausdruckssprache eines Drittprodukts (etwa CEL, JSONata oder SpEL) hinter einem Port der Engine | Ausgereifte Sprache und Werkzeuge, keine eigene Sprachpflege; CEL ist typisiert, nicht Turing-vollständig und mit beschränkter Funktionsumgebung einsetzbar | Positivliste und Ressourcenbudget ([`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits)) müssen am Produkt durchgesetzt werden: Je Produkt ist zu belegen, dass Schritt-, Tiefen- und Wertgrenzen in jeder Komposition gleich zählen; ein neues Produktrelease kann Funktionen hinzufügen und damit die geschlossene Positivliste ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1) aushöhlen; Produkte wie SpEL erlauben Typ- und Methodenzugriff und widersprächen [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ohne Beschneidung; der Preis der eigenen Sprache ist Pflegeaufwand, der Preis des Produkts ist die Kontrolle über Zählung und Umfang |
+| **D — Geschlossene, typisierte DSL in der Engine** | Der Publish prüft Typen, erlaubte Operatoren, Tiefe und Zyklen statisch; die Auswertung ist deterministisch und budgetierbar und in jeder Komposition dieselbe | Die Ausdrucksmächtigkeit endet an der Positivliste; Grammatik, Typsystem und Interpreter sind selbst zu entwickeln und zu pflegen |
 
 ## Konsequenzen
 
@@ -71,7 +71,7 @@ werden.
   `RULE_PACKAGE_REJECTED`, [`SPEC-032`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)); der zuletzt
   gültige Snapshot bleibt aktiv.
 - Positiv: Der Determinismus der Auswertung ist die Grundlage dafür, dass wiederholte Neuberechnung dasselbe Ergebnis
-  liefert und beide Runtimes übereinstimmen.
+  liefert und jede Komposition übereinstimmt.
 - Negativ: Was die Positivliste nicht enthält, ist erst nach einer Erweiterung der Engine ausdrückbar; Regeloperationen
   lösen zudem eine Neubewertung im Threat Model aus
   ([`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)), jede Erweiterung kostet also

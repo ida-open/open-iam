@@ -62,10 +62,10 @@ Annotationen, Index auf der Form eines pseudonymisierten Attributs, Grundtabelle
 über die Bytes
 ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
 [`SPEC-259`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Gleiche Typen ergeben dieselbe Datei in jeder
-Runtime. Einen Aufzählungstyp bildet sie nach der zweiten Teilentscheidung als Textspalte mit einem benannten CHECK ab,
-die Spalte eines pseudonymisierten Attributs nach der dritten als `text` ohne `max_length`. Jede mandantengebundene
-Tabelle trägt `tenant_id`; Primärschlüssel und Indizes berücksichtigen die Spalte, und Eindeutigkeitsindizes gelten je
-Mandant ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
+Komposition. Einen Aufzählungstyp bildet sie nach der zweiten Teilentscheidung als Textspalte mit einem benannten
+CHECK ab, die Spalte eines pseudonymisierten Attributs nach der dritten als `text` ohne `max_length`. Jede
+mandantengebundene Tabelle trägt `tenant_id`; Primärschlüssel und Indizes berücksichtigen die Spalte, und
+Eindeutigkeitsindizes gelten je Mandant ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 
 **Aufzählungstyp (Teilentscheidung 2).** Die Schemadatei führt die Spalte eines `ENUM` als `type: text` und in
 `constraints` ihrer Tabelle genau einen benannten CHECK `{ name: ck_<spalte>, type: check, expression: "<spalte> IN
@@ -122,7 +122,7 @@ Teilentscheidung 3: Welchen Typ hat die Spalte eines pseudonymisierten Attributs
 
 ## Konsequenzen
 
-- Positiv: Das Schema folgt den Typen aus einer Quelle; gleiche Typen ergeben in jeder Runtime dieselbe Datei und
+- Positiv: Das Schema folgt den Typen aus einer Quelle; gleiche Typen ergeben in jeder Komposition dieselbe Datei und
   denselben Digest ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
   [`SPEC-259`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 - Positiv: Das Framework führt in der laufenden Anwendung nie DDL aus und braucht dort keine DDL-Rechte; welche Rechte

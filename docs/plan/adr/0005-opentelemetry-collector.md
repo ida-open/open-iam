@@ -69,12 +69,12 @@ um die Kosten dieser Vorgabe sichtbar zu machen.
 | A — Keine Telemetrie | Keine Exportschnittstelle und damit kein Pfad, über den Secrets die Anwendung verlassen | Verstößt gegen [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) und [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz); die geforderte Korrelation über HTTP, Events und Worker ist nicht nachweisbar |
 | B — Direkter Export an einen Anbieter | Kein zusätzlicher Betriebsbaustein zwischen Anwendung und Zielsystem | Widerspricht dem von [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) vorgegebenen einheitlichen OTLP-Empfänger; Anbieter-Client und Zugangsdaten lägen in jeder Anwendung, und ein Wechsel des Exportziels änderte die Anwendungen statt der Collector-Konfiguration |
 | C — Anbieterspezifischer Agent oder Sidecar je Rechner | Keine Änderung am Anwendungscode; der Anbieter liefert Erfassung und Transport aus einer Hand | Bindet Erfassung und Transport an einen Anbieter, obwohl [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) einen einheitlichen, herstellerneutralen Empfänger vorgibt; zusätzlicher Betriebsbaustein je Rechner, und die nach [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) am Test-Empfänger nachzuweisende Secret-Prüfung läge im Agenten des Anbieters |
-| **D — OTLP an einen Collector als einziger Eingang** | Ein Empfänger für alle drei Signale und beide Betriebsmodelle; das Framework kennt nur den OTLP-Endpunkt, Exportziele wechseln per Collector-Konfiguration | Zusätzlicher Betriebsbaustein, der betrieben und abgesichert werden muss; bei Ausfall oder Überlast geht Telemetrie verloren, und das Framework toleriert Exportfehler, ohne fachliche Transaktionen zu blockieren |
+| **D — OTLP an einen Collector als einziger Eingang** | Ein Empfänger für alle drei Signale und jede Komposition; das Framework kennt nur den OTLP-Endpunkt, Exportziele wechseln per Collector-Konfiguration | Zusätzlicher Betriebsbaustein, der betrieben und abgesichert werden muss; bei Ausfall oder Überlast geht Telemetrie verloren, und das Framework toleriert Exportfehler, ohne fachliche Transaktionen zu blockieren |
 
 ## Konsequenzen
 
-- Positiv: Exportziele lassen sich ohne Änderung der Anwendungen wechseln oder ergänzen, und die Korrelation beider
-  Runtimes ist an einem Empfänger prüfbar.
+- Positiv: Exportziele lassen sich ohne Änderung der Anwendungen wechseln oder ergänzen, und die Korrelation über alle
+  Kompositionen ist an einem Empfänger prüfbar.
 - Positiv: Telemetrie und Audit sind getrennt
   ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)):
   Der Verlust von Telemetrie bei einem Collector-Ausfall ist hinnehmbar, der Audit-Nachweis bleibt davon unberührt.

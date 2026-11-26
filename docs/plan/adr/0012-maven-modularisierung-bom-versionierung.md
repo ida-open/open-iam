@@ -8,7 +8,7 @@
 
 **Bezug:**
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
 [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
@@ -50,8 +50,7 @@ Verbraucherprojekten; [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgr
 BOM-Gültigkeit, unveränderliche Versionen und dokumentierte Kompatibilitätsentscheidungen. Der Kern
 ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework))
 bleibt als eingebettete Library ohne Kubernetes, Kafka, Spring und Netzwerk nutzbar; Adapter und Integrationen sind
-optionale Artefakte, und eine Komposition (Embedded Runtime, Distributed Runtime, Server) liefert das Framework nicht:
-Sie ist Sache der Anwendung.
+optionale Artefakte, und eine Komposition liefert das Framework nicht: Sie ist Sache der Anwendung.
 Interne Gradle-Module und veröffentlichte Maven-Artefakte sind nicht dasselbe: Die Modulmatrix führt mögliche
 Publikationsmodule als Kandidaten, nicht als Zusage
 ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
@@ -64,7 +63,8 @@ Versionierungs- und Kompatibilitätspolitik und die Kotlin-/JDK-Supportmatrix f�
 `internal`).
 
 Entscheidungsdruck: Wie viele Artefakte, wie viele BOMs und welcher Versionsrhythmus den Consumern eine konsistente
-Auflösung geben, ohne Embedded-Nutzer mit Technologie der optionalen Adapter zu belasten.
+Auflösung geben, ohne Consumer, die nur den Kern nutzen, mit Technologie der optionalen
+Adapter zu belasten.
 
 ## Entscheidung
 
@@ -121,9 +121,9 @@ veröffentlichten BLF-Artefakte**.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Ein einziges Framework-JAR | Ein Artefakt, eine Version, kein BOM; einfachster Einstieg | Jeder Consumer erhält die Technologie der optionalen Adapter (Spring, Kafka, Datenbanktreiber), obwohl [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) den Embedded-Betrieb ohne sie verlangt; die öffentlichen API-Grenzen nach [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) ließen sich nicht je Modul prüfen |
+| A — Ein einziges Framework-JAR | Ein Artefakt, eine Version, kein BOM; einfachster Einstieg | Jeder Consumer erhält die Technologie der optionalen Adapter (Spring, Kafka, Datenbanktreiber), obwohl [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) den Betrieb des Kerns ohne sie verlangt; die öffentlichen API-Grenzen nach [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) ließen sich nicht je Modul prüfen |
 | B — Viele einzeln versionierte Libraries ohne BOM | Jedes Modul veröffentlicht unabhängig; kleine Änderungen erzwingen kein Gesamt-Release | [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt eine einheitliche Version im gemeinsam getesteten Release-Train und [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) die Auflösung ohne Einzelversionen; Consumer müssten Versionssätze selbst abstimmen, und die Kompatibilitätsmatrix wüchse mit jedem Modul |
-| C — Mehrere BOMs derselben Artefaktfamilie (etwa Core und Distributed) | Versionssätze je Betriebsmodell; ein Embedded-Consumer importiert nichts Verteiltes | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) verlangt ein importierbares BOM; mehrere BOMs derselben Familie können widersprüchliche Versionen für dieselbe Koordinate setzen, und ein Release ohne Distributed-Artefakt bräuchte ein BOM, das es nicht gibt; die Trennung von `blf-bom` und `open-iam-bom` ist etwas anderes: Sie verwalten disjunkte Koordinaten, und das IAM-BOM nennt die kompatible BLF-Versionsspanne, statt BLF-Koordinaten selbst zu setzen ([`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation), [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) |
+| C — Mehrere BOMs derselben Artefaktfamilie (etwa Core und Adapter) | Versionssätze je Artefaktgruppe; ein Consumer des Kerns importiert nichts Verteiltes | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) verlangt ein importierbares BOM; mehrere BOMs derselben Familie können widersprüchliche Versionen für dieselbe Koordinate setzen, und ein Release ohne Adapter-Artefakte bräuchte ein BOM, das es nicht gibt; die Trennung von `blf-bom` und `open-iam-bom` ist etwas anderes: Sie verwalten disjunkte Koordinaten, und das IAM-BOM nennt die kompatible BLF-Versionsspanne, statt BLF-Koordinaten selbst zu setzen ([`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation), [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) |
 | D — Nichts tun: Veröffentlichung als Quellbaum, Consumer bauen selbst | Kein Publikations- und Gate-Aufwand | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) und [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangen veröffentlichte, versionierte Artefakte mit Consumer-Smoke, Provenienz und unveränderlichen Koordinaten; ein Consumer-Build gegen den Quellbaum belegt keines davon |
 | **E — Modulare Artefakte, ein BOM, gemeinsamer Release-Train** | Consumer wählen Bausteine und Adapter und erhalten konsistente Versionen aus einem Satz; der Release-Kandidat ist als Ganzes testbar ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | Ein koordinierter Release-Prozess ist nötig; ein BOM erzwingt keine Laufzeitkompatibilität (Gradle-Plattformen sind keine strikten Versionssperren), Konflikte und Overrides sind zusätzlich zu testen ([`SPEC-060`](../../../spec/spezifikation.md#spec-060--bom-inhalt-und-auflösungsregeln)) |
 
@@ -154,7 +154,7 @@ veröffentlichten BLF-Artefakte**.
 | Modulgrenzen | Alias der Modulgrenzen-Regeln von `make architecture-check` ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates), Regeln: [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); `P-03` und `P-04` sind `ARCH-NEG-02` und `ARCH-NEG-01` ([`SPEC-066`](../../../spec/spezifikation.md#spec-066--negative-publikationsfixtures)) | `make module-boundary-check` |
 | BOM | Genau ein Eintrag je veröffentlichtem BLF-JAR, keine Drittanbieter-Einträge, Versionen gleich der BOM-Version ([`SPEC-060`](../../../spec/spezifikation.md#spec-060--bom-inhalt-und-auflösungsregeln); `P-01`, `P-02`) | `make bom-check` |
 | API | JVM-/Kotlin-ABI gegen das freigegebene Baseline-Release; ein nicht genehmigter Bruch blockiert ([`SPEC-063`](../../../spec/spezifikation.md#spec-063--abi--und-versionierungsvertrag); `P-05`) | `make api-compatibility-check` |
-| Consumer | Externe Maven- und Gradle-Auflösung ausschließlich aus dem Release-Kandidaten-Repository, blockierend vor der Veröffentlichung, und nach der Veröffentlichung über die Repository-Adresse der Release-Dokumentation mit dem Ergebnis `postPublicationSmoke` im Release-Nachweis, Embedded-Smoke ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests); `P-08`) | `make consumer-smoke` |
+| Consumer | Externe Maven- und Gradle-Auflösung ausschließlich aus dem Release-Kandidaten-Repository, blockierend vor der Veröffentlichung, und nach der Veröffentlichung über die Repository-Adresse der Release-Dokumentation mit dem Ergebnis `postPublicationSmoke` im Release-Nachweis, Smoke der Basiskomposition ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests); `P-08`) | `make consumer-smoke` |
 | Publikation | Pflichtchecks tatsächlich ausgeführt und für denselben Commit und Release-Kandidaten gültig; fehlende oder übersprungene Pflichtchecks blockieren; im Test-Repository vor dem Hochladen zu Cloudsmith Signatur nach SPEC-168 je Datei, SHA-256 im Release-Manifest, POM-Elemente, `-sources`/`-javadoc`, keine bereits veröffentlichte Version, die Lizenz MIT in POM, SBOM und `LICENSE` und ihr Text in jedem Artefakt, genau ein Veröffentlichungsziel in der Release-Konfiguration ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates); `P-07`) | `make publication-check` |
 
 Exit-Codes und Fixtures der Gates legen

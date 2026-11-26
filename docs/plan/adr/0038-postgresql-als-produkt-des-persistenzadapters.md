@@ -9,10 +9,10 @@
 **Bezug:** [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-QA-20`](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
@@ -44,16 +44,16 @@ Persistenzadapter den für PostgreSQL und lässt weitere Datenbankprodukte weite
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) selbst schreibt.
 
 Zu entscheiden ist, welches Produkt der mitgelieferte Persistenzadapter bindet, was daraus für den Dialekt und für
-weitere Datenbankprodukte folgt, und wie das gelingt, ohne dass Kern, IAM-Module oder die Embedded Runtime das Produkt
-kennen. Die Ableitung des Schemas hängt am Produkt: Der Adapter leitet die Schemadatei für den Dialekt seines
-Produkts ab ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)).
+weitere Datenbankprodukte folgt, und wie das gelingt, ohne dass Kern, IAM-Module oder eine Komposition mit anderer
+Persistenz das Produkt kennen. Die Ableitung des Schemas hängt am Produkt: Der Adapter leitet die Schemadatei für den
+Dialekt seines Produkts ab ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)).
 
 Entscheidungsdruck: Ohne ein gewähltes Produkt hätte der mitgelieferte Persistenzadapter keinen Gegenstand für
 Port-Contract-Fixtures, Konformitätstest und Schema-Ableitung, und die Parität nach
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)
 wäre nicht erbringbar. Zugleich dürfen weder Kern noch IAM-Module ein Produkt kennen
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)).
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)).
 
 ## Entscheidung
 
@@ -82,8 +82,8 @@ Nr. 2); die Ports bleiben produktfrei.
    öffentlichen, versionierten Ports und den Vertragsfällen des Testkits
    ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) Nr. 3); wie sein Schema entsteht und migriert, legt das Framework nicht fest
    ([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)).
-4. **Embedded.** Die Embedded Runtime einer Anwendung bindet die Persistenz über den Port `UnitOfWork`, führt Aufträge
-   mit persistenter lokaler Queue und lokalem Worker aus und braucht keinen Broker
+4. **Ohne Messaging-Adapter.** Eine Komposition ohne Messaging-Adapter bindet die Persistenz über den Port
+   `UnitOfWork`, führt Aufträge mit persistenter lokaler Queue und lokalem Worker aus und braucht keinen Broker
    ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
    [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 
@@ -105,7 +105,7 @@ kein Lauf und keine Fundstelle stützt sie.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nur die Ports, kein Persistenzadapter im Framework | Keine Produktbindung und keine Treiberabhängigkeit im Projekt; jede Anwendung wählt ihr Produkt | [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) verlangt einen mitgelieferten Persistenzadapter mit abgeleitetem Schema; Konformitätstest und Dual-Runtime-E2E hätten keinen gemeinsam geprüften Gegenstand, und jede Anwendung baute Transaktionsgrenze, Outbox und Schemaprüfung neu ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)) |
+| A — Nur die Ports, kein Persistenzadapter im Framework | Keine Produktbindung und keine Treiberabhängigkeit im Projekt; jede Anwendung wählt ihr Produkt | [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) verlangt einen mitgelieferten Persistenzadapter mit abgeleitetem Schema; Konformitätstest und Dual-Runtime-E2E hätten keinen gemeinsam geprüften Gegenstand, und jede Anwendung baute Transaktionsgrenze, Outbox und Schemaprüfung neu ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) |
 | B — MariaDB oder MySQL statt PostgreSQL | Weit verbreitet, JDBC-Treiber und Betriebswissen vorhanden; `SKIP LOCKED` für nebenläufige Auftragsvergabe steht in den aktuellen Versionen beider Produkte zur Verfügung | DDL wird implizit committet; mehrteilige Schemamigrationen einer Anwendung sind nicht als Ganzes zurückrollbar; der Unterschied zu PostgreSQL liegt in der Transaktionalität der Migration, nicht in der Auftragsvergabe |
 | C — Ein generischer JDBC-Adapter, das Produkt als Parameter (Dialekt als Konfigurationswert) | Ein Modul bedient mehrere Produkte; die Anwendung wählt per Konfiguration | Jedes Produkt hat eigene DDL, Kataloge, Sperren und Fehlerbilder; der Adapter trüge Zweige je Produkt, und ein Produkt ohne eigene Fixtures gälte als unterstützt, ohne dass das Framework es prüft; alle Treiber stünden in einem Modul ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | **D — PostgreSQL im optionalen Adapter `blf-persistence-postgresql`, weitere Produkte als weitere Adapter** | PostgreSQL: transaktionale DDL, `SKIP LOCKED` für Aufträge, Constraints, freie Lizenz; ein Adapter, ein Produkt, ein Treiber, geprüft mit den Fixtures; ein weiteres Produkt ist ein Adapter, den der Anwender mit dem Testkit selbst schreibt und nachweist | Das Framework trägt eine Treiberabhängigkeit in einem optionalen Modul; produktspezifische SQL-Mittel mindern die Portabilität, die der Adapter über Contract-Fixtures sichern muss; wer ein anderes Produkt braucht, schreibt den Adapter selbst |

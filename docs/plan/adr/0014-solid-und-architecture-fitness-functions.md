@@ -240,7 +240,7 @@ Erneut prüfen, wenn
   abbilden kann, oder eines der gewählten Werkzeuge Kotlin-Metadaten oder die Modulstruktur nicht trägt;
 - a-check selbst JUnit XML und JSON ausgibt: Der Überführungsschritt entfällt, und die Entscheidung gilt nur noch für
   den verbleibenden Zuschnitt;
-- eine neue Runtime oder ein neues Port- und Adaptermodell hinzukommt.
+- eine neue Komposition oder ein neues Port- und Adaptermodell hinzukommt.
 
 ## Geschichte
 

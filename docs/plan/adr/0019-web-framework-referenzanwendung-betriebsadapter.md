@@ -9,7 +9,7 @@
 **Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen),
 [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
@@ -17,8 +17,7 @@
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)
 
 **Schärft:** [`ARC-007`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`ARC-047`](../../../spec/architecture.md#arc-047--server-und-distributed-als-kompositionen),
+[`ARC-047`](../../../spec/architecture.md#arc-047--weitere-komposition-der-referenzanwendung),
 [`SPEC-017`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-018`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge),
@@ -46,7 +45,7 @@ Frameworks aus Domain und Application heraus,
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und
 [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) aus Kern und
 Library-Modulen; der Embedded-Betrieb setzt kein Web-Framework voraus
-([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)).
+([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)).
 
 Entscheidungsdruck: Die Referenzanwendung braucht genau ein Web-Framework, damit die E2E-Läufe gegen eine
 reproduzierbare Komposition laufen und der Fehlercode-Abbildung ein einziger Adapter entspricht. Die Wahl darf weder den
@@ -121,7 +120,8 @@ Erneut prüfen, wenn
 - der Schwachstellen-Scan ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)) für die gepinnte Ktor-Version
   einen kritischen Befund ohne verfügbare Korrektur meldet, der über die Gültigkeit seiner Ausnahme
   ([`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)) hinaus offen bleibt;
-- ein Driving-Adapter-Kanal nach [`SPEC-034`](../../../spec/spezifikation.md#spec-034--distributed-driving-port) (etwa
+- ein Driving-Adapter-Kanal nach
+  [`SPEC-034`](../../../spec/spezifikation.md#spec-034--externe-commands-über-driving-adapter) (etwa
   gRPC) von Ktor nicht getragen wird.
 
 ## Geschichte

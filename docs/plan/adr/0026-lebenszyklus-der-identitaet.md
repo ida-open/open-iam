@@ -14,7 +14,7 @@
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0009](0009-zentraler-business-logic-catalog.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)
@@ -56,14 +56,14 @@ Randbedingungen: Der Connector trifft keine fachlichen Entscheidungen
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 `ARCH-NEG-07`) und darf den Grund nicht kennen, weil der Grund (Beurlaubung, Elternzeit, Sperre) in keinem Zielsystem,
 Log oder Fehlertext erscheinen darf
-([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)). Die Zeitsteuerung muss in der
-Embedded Runtime ohne Kubernetes, Broker oder Scheduler-Dienst laufen
+([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)). Die Zeitsteuerung muss ohne
+Kubernetes, Broker oder Scheduler-Dienst laufen
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)), und ein Übergang,
-der Konten löscht, ist nicht umkehrbar. Der Zustand der Identität muss atomar mit Audit-Ereignis, Outbox-Eintrag und
-Aufträgen entstehen ([ADR-0006](0006-transaktionale-outbox.md)). Das Audit hält Zustand und Grund codiert fest
-([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)), und die Vier-Augen-Regel braucht den Auslöser
-der Sperre als Wert, nicht als Konvention.
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)), und ein
+Übergang, der Konten löscht, ist nicht umkehrbar. Der Zustand der Identität muss atomar mit Audit-Ereignis,
+Outbox-Eintrag und Aufträgen entstehen ([ADR-0006](0006-transaktionale-outbox.md)). Das Audit hält Zustand und Grund
+codiert fest ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)), und die Vier-Augen-Regel braucht
+den Auslöser der Sperre als Wert, nicht als Konvention.
 
 Entscheidungsdruck: Ohne eigenes Modell müsste entweder jeder Connector den Grund kennen (Verstoß gegen
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) und
@@ -113,10 +113,10 @@ Compare-and-Set**
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Zustand und Grund an der Identität, Ableitung in der Sollzustandsberechnung, Zeitsteuerung als Worker (**gewählt**) | Ein abfragbarer Zustand je Person; die Connectoren bleiben ohne Grund und unverändert; Zustand, Audit, Outbox und Aufträge in einer Transaktion; Frist, Rückkehrdatum und Vier-Augen-Regel haben einen Datensatz als Anker; läuft in der Embedded Runtime ohne Infrastruktur | Ein neuer Datensatz und ein neuer Dauerbetriebsbestandteil (Zeitsteuerung); die feste Ableitung ist nicht kundenspezifisch änderbar |
+| A — Zustand und Grund an der Identität, Ableitung in der Sollzustandsberechnung, Zeitsteuerung als Worker (**gewählt**) | Ein abfragbarer Zustand je Person; die Connectoren bleiben ohne Grund und unverändert; Zustand, Audit, Outbox und Aufträge in einer Transaktion; Frist, Rückkehrdatum und Vier-Augen-Regel haben einen Datensatz als Anker; läuft ohne zusätzliche Infrastruktur | Ein neuer Datensatz und ein neuer Dauerbetriebsbestandteil (Zeitsteuerung); die feste Ableitung ist nicht kundenspezifisch änderbar |
 | B — Sollzustand nur je Zielkonto im Connector, „Verlassen“ als Ereignis des Katalogs (Stand vor dieser Entscheidung) | Kein neues Modell; der Connector kennt `ACTIVE`, `DISABLED`, `DELETED` bereits | Die Person hat keinen Zustand; Austritt, Beurlaubung und Sperre sind nicht zu unterscheiden; die Frist und das Rückkehrdatum haben keinen Anker; die Vier-Augen-Regel ist nicht prüfbar; „Reaktivieren“ bezöge sich auf ein Konto statt auf die Person |
 | C — Rein ereignisbasiert ohne Zustand: Ereignisse für Austritt, Rückkehr, Sperre und Aufheben, der Katalog leitet aus der Folge ab | Passt zur Outbox; kein Datensatz | Der Zustand ist nur aus der Ereignisfolge rekonstruierbar, der Relay der Outbox sichert keine Reihenfolge der Veröffentlichung zu ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge)); die Zeitsteuerung braucht trotzdem einen Zustand je Identität; nach einem Restore ist die Folge unvollständig |
-| D — Ein HR-Quellsystem führt, das System liest den Zustand | Eine Quelle der Wahrheit für Beschäftigung | [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) schließt die Anbindung eines HR-Quellsystems aus; die Embedded Runtime braucht ein Fremdsystem; eine Sicherheitssperre stammt nicht aus dem Personalwesen; die Abnahme hinge an einem System des Auftraggebers |
+| D — Ein HR-Quellsystem führt, das System liest den Zustand | Eine Quelle der Wahrheit für Beschäftigung | [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) schließt die Anbindung eines HR-Quellsystems aus; die Anwendung bräuchte ein Fremdsystem; eine Sicherheitssperre stammt nicht aus dem Personalwesen; die Abnahme hinge an einem System des Auftraggebers |
 | E — Gründe als Freitext | Flexibel, kein Katalog der Gründe | Beurlaubung, Elternzeit oder Sperre stünden als Personendaten im Audit, in Logs und Fehlermeldungen ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)); die Wirkung je Grund ist nicht ableitbar; die Auswertung der Fristen ist nicht möglich |
 | F — Zustand und Grund an der Identität, die Ableitung als kundenspezifische Regel des Katalogs | Volle Konfigurierbarkeit im Sinn von [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik); der Katalog erklärt die Entscheidung | Die Wirkung je Grund legt das Lastenheft fest; eine Fehlkonfiguration löscht Konten oder lässt eine Gesperrte aktiv; der Katalog würde den Grund lesen und in Decision Traces und Simulationen tragen |
 
@@ -128,7 +128,7 @@ Compare-and-Set**
 - Positiv: Das Löschen entsteht nur aus `LEFT` nach der Frist, nur mit Gegenstand und `allowDelete`, und nur durch Lesen
   verifiziert; Beurlaubung und Sperre löschen nie.
 - Negativ: Die Zeitsteuerung ist ein neuer Bestandteil des Dauerbetriebs. Fällt sie aus, werden Rückkehr und Löschung
-  verspätet ausgeführt (nachgeholt), nicht ausgelassen; die Embedded Runtime braucht dafür einen laufenden Worker im
+  verspätet ausgeführt (nachgeholt), nicht ausgelassen; das Framework braucht dafür einen laufenden Worker im
   Prozess der Anwendung, und die Uhr ist eine Abhängigkeit, die das Framework über den `Clock`-Port bezieht (in Tests
   gesetzt).
 - Negativ: Die Löschfrist von 90 Tagen ist eine konservative Setzung dieser Entscheidung; das Lastenheft verlangt nur,
@@ -157,9 +157,9 @@ Compare-and-Set**
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-014` laufen in der Embedded Runtime und in jeder weiteren Komposition, die der Nachweis bildet, gegen das Fake-Zielsystem und je ausgeliefertem Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
+| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-014` laufen in der Basiskomposition und in jeder weiteren Komposition, die der Nachweis bildet, gegen das Fake-Zielsystem und je ausgeliefertem Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `lifecycleCoverage` mit allen Szenario-IDs für `fake` und für jedes ausgelieferte Ziel und `clock = FIXED`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make lifecycle-e2e-report` |
-| Security-Negativtests | `SEC-20` (Vier-Augen-Regel), `SEC-21` (Grund erscheint in keinem Ziel, Log oder Fehler) und `SEC-22` (kein vorzeitiges oder doppeltes Löschen) bestehen in beiden Runtimes ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtests | `SEC-20` (Vier-Augen-Regel), `SEC-21` (Grund erscheint in keinem Ziel, Log oder Fehler) und `SEC-22` (kein vorzeitiges oder doppeltes Löschen) bestehen in jeder gebildeten Komposition ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Connector-Artefakt hat eine Abhängigkeit auf `open-iam-identity`; der generische Kern kennt den Lebenszyklus nicht ([`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) Nr. 1, [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger

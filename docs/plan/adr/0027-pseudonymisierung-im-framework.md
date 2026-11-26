@@ -17,7 +17,7 @@
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0006](0006-transaktionale-outbox.md),
 [ADR-0008](0008-generischer-framework-kern.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
@@ -84,8 +84,8 @@ daran und an der BSI TR-02102-1 für jedes kryptographische Verfahren.
 Randbedingungen: Die Pseudonymisierung muss in der Transaktion der Mutation entstehen, damit weder ein Teilzustand noch
 ein Klartext-Fallback möglich ist ([ADR-0006](0006-transaktionale-outbox.md),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur)), und sie muss ohne
-Kubernetes, Broker oder externen Dienst in der Embedded Runtime laufen. Der Kern bleibt IAM-frei
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)), und sie
+muss ohne Kubernetes, Broker oder externen Dienst laufen. Der Kern bleibt IAM-frei
 ([ADR-0008](0008-generischer-framework-kern.md)); die Schlüssel bezieht das Framework über einen Port und verwahrt sie
 nicht. Audit-Ereignisse tragen schon keine Attributwerte und bleiben unberührt
 ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)). Ein Connector erhält nur das, was seine Abbildung
@@ -186,10 +186,10 @@ entscheidbar?
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Port mit HMAC (stabil) und Zufallstoken mit gesiegeltem Tresor (rückführbar), Schlüssel über einen Port (**gewählt**) | Pseudonym im Sinn von Art. 4 Nr. 5 DSGVO: Zusatzwissen (Schlüssel, Tresor) getrennt vom Objektzustand; Gleichheitsabfrage ohne Klartext; Rückführung nur über einen auditierten Pfad; Löschen je Person über die Tresoreinträge; HMAC-SHA-256 und AES-256-GCM sind in der TR-02102-1 gelistet (Abschnitte 3.1 und 5.2); läuft in der Embedded Runtime ohne zusätzliche Infrastruktur | Ein neuer Dauerbestandteil (Provider, Tresor, Läufe); ein stabiles Pseudonym lässt sich ohne den Klartext nicht in einen neuen Schlüssel überführen; die Gleichheit der Pseudonyme verrät Gleichheit der Werte (Häufigkeitsanalyse); Regeln können pseudonymisierte Werte nicht verarbeiten |
+| A — Port mit HMAC (stabil) und Zufallstoken mit gesiegeltem Tresor (rückführbar), Schlüssel über einen Port (**gewählt**) | Pseudonym im Sinn von Art. 4 Nr. 5 DSGVO: Zusatzwissen (Schlüssel, Tresor) getrennt vom Objektzustand; Gleichheitsabfrage ohne Klartext; Rückführung nur über einen auditierten Pfad; Löschen je Person über die Tresoreinträge; HMAC-SHA-256 und AES-256-GCM sind in der TR-02102-1 gelistet (Abschnitte 3.1 und 5.2); läuft ohne zusätzliche Infrastruktur | Ein neuer Dauerbestandteil (Provider, Tresor, Läufe); ein stabiles Pseudonym lässt sich ohne den Klartext nicht in einen neuen Schlüssel überführen; die Gleichheit der Pseudonyme verrät Gleichheit der Werte (Häufigkeitsanalyse); Regeln können pseudonymisierte Werte nicht verarbeiten |
 | B — Feldverschlüsselung des Werts im Objektzustand (AES-GCM mit Schlüssel über einen Port) | Reversibel ohne Tresor; ein Verfahren | Gleichheitsabfrage nur mit deterministischer Verschlüsselung, die Muster preisgibt, sonst gar nicht; jede Person trägt Chiffrat in Versionen, Ereignissen und Aufträgen, das Löschen je Person erfordert die Vernichtung des gemeinsamen Schlüssels; die IV-Verwaltung nach TR-02102-1 Abschnitt 3.1.2 (höchstens 2^32 Aufrufe je Schlüssel bei zufälligen IV) wäre je Wert zu führen; Schlüsselwechsel verlangt das Umschreiben aller Zustände |
 | C — Hash des Werts ohne Schlüssel (SHA-256) | Einfach, ohne Schlüsselverwaltung, SHA-256 steht in Tabelle 4.1 der TR-02102-1 | Bei kleinem Wertebereich oder bekanntem Format durch Wörterbuch oder Durchprobieren umkehrbar: Es gibt kein Zusatzwissen, also kein Pseudonym im Sinn von Art. 4 Nr. 5 DSGVO; dieselbe Berechnung in jedem System erlaubt Verkettung über Systeme |
-| D — Aufgabe der Anwendung ohne Unterstützung des Frameworks | Kein Code im Framework | Der Kern schreibt Objektzustand, Versionshistorie, Outbox und Aufträge selbst; von außen ist dort nichts ersetzbar. In jeder Anwendung entstünde eine andere Lösung, ohne gemeinsame Orakel, ohne Parität zwischen den Runtimes und ohne prüfbare Rückführung |
+| D — Aufgabe der Anwendung ohne Unterstützung des Frameworks | Kein Code im Framework | Der Kern schreibt Objektzustand, Versionshistorie, Outbox und Aufträge selbst; von außen ist dort nichts ersetzbar. In jeder Anwendung entstünde eine andere Lösung, ohne gemeinsame Orakel, ohne Parität zwischen den Kompositionen und ohne prüfbare Rückführung |
 | E — Datenbank- oder Plattformverschlüsselung allein (Datenträger, Tablespace, Spalte durch die Datenbank) | Transparent für die Anwendung; Art. 32 Abs. 1 lit. a nennt die Verschlüsselung | Schützt gegen den Verlust von Datenträgern, nicht gegen Zugriff mit Datenbankrechten und nicht gegen Anwendungspfade; Ereignisse, Aufträge, Exporte und Replays tragen den Klartext; kein Zusatzwissen im Sinn der Pseudonymisierung; sie ergänzt die Entscheidung als Maßnahme des Betriebs, ersetzt sie nicht |
 | F — Rückführung im Connector (der Connector hält Schlüssel und Tresorzugriff) | Der Klartext entsteht erst am Ziel | Jedes Connector-Artefakt bekäme Schlüssel und Tresor und damit eine breite Angriffsfläche; der Connector-Vertrag und das Modulgraph-Gate ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) sperren Abhängigkeiten des Connectors auf Fachmodule und Schlüssel; die Rechtegrenze der Abbildung wäre nicht an einer Stelle durchgesetzt |
 
@@ -198,7 +198,7 @@ entscheidbar?
 - Positiv: Objektzustand, Versionshistorie, Ereignisse, Aufträge, Exporte und Replays tragen für konfigurierte Attribute
   nur Formen; die Gleichheitsabfrage bleibt ohne Klartext möglich; die Rückführung ist nur berechtigt möglich und
   auditiert, ihr Pfad im Auftrag ist auf die Attribute der Abbildung begrenzt.
-- Positiv: Der Kern und die Embedded Runtime brauchen nur die Kryptographie des JDK und den Port zur
+- Positiv: Der Kern braucht nur die Kryptographie des JDK und den Port zur
   Schlüsselverwaltung; der Tresor eines Mandanten liegt in der Datenhaltung der Installation und entsteht und vergeht
   mit der Mutation.
 - Negativ: Ein stabiles Pseudonym lässt sich ohne den Klartext nicht rotieren
@@ -252,9 +252,9 @@ entscheidbar?
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Pseudonymisierungs-E2E mit Test-Schlüsseln und steuerbarer Uhr | `PSEUDO-E2E-001` bis `PSEUDO-E2E-015` laufen in der Embedded Runtime und in jeder weiteren Komposition, die der Nachweis bildet; der Payload-Scanner findet den Klartext nirgends außerhalb des gesiegelten Tresors; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-242`](../../../spec/spezifikation.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates)) | `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed` |
-| Berichtsprüfung | Der Bericht trägt `pseudonymizationCoverage` mit allen Szenario-IDs je Runtime und `keySource = TEST_KEYS`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make pseudonymization-e2e-report` |
-| Security-Negativtests | `SEC-23` (Offenlegung, Wörterbuchangriff, Kontexttrennung), `SEC-24` (Missbrauch der Rückführung) und `SEC-25` (Ausfall, Kompromittierung, Vernichtung) bestehen in beiden Runtimes ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Pseudonymisierungs-E2E mit Test-Schlüsseln und steuerbarer Uhr | `PSEUDO-E2E-001` bis `PSEUDO-E2E-015` laufen in der Basiskomposition und in jeder weiteren Komposition, die der Nachweis bildet; der Payload-Scanner findet den Klartext nirgends außerhalb des gesiegelten Tresors; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-242`](../../../spec/spezifikation.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates)) | `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed` |
+| Berichtsprüfung | Der Bericht trägt `pseudonymizationCoverage` mit allen Szenario-IDs je Komposition und `keySource = TEST_KEYS`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make pseudonymization-e2e-report` |
+| Security-Negativtests | `SEC-23` (Offenlegung, Wörterbuchangriff, Kontexttrennung), `SEC-24` (Missbrauch der Rückführung) und `SEC-25` (Ausfall, Kompromittierung, Vernichtung) bestehen in jeder gebildeten Komposition ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; der Kern bleibt IAM-frei ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), `ARCH-NEG-09`) | `make architecture-check` |
 | Port-Contract-Fixtures | Provider und Tresor-Adapter bestehen die Fehlerfälle `PSEUDONYMIZATION_UNAVAILABLE`, die Siegelungsgrenze und die Schlüssellänge ([`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [`SPEC-244`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | `make conformance-check` |
 | Review des Abgleichs | Jedes im System festgelegte kryptographische Verfahren trägt eine Zeile in [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), jede Zeile die gelesene Fassung der TR; die Prüfung ist ein Review im Security-Review-Prozess ([`SPEC-114`](../../../spec/spezifikation.md#spec-114--security-review-prozess)), kein eigenes Gate | — |

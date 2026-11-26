@@ -7,10 +7,10 @@
 **Autor:** Architekturentwurf
 
 **Bezug:** [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
@@ -18,8 +18,7 @@
 [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
-**Schärft:** [`ARC-021`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix),
+**Schärft:** [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix),
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
 [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
@@ -36,8 +35,8 @@ weitere Komposition zusätzlich einen Broker für die Zustellung zwischen Servic
 ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)) brauchen eine reproduzierbare
 Testumgebung mit echten Produkten.
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und
-[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur) schließen aus, dass
-der Embedded-Betrieb an einen Broker gebunden wird.
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) schließen
+aus, dass der Embedded-Betrieb an einen Broker gebunden wird.
 
 Welches Produkt ein Adapter des Frameworks bindet, entscheiden die ADRs der Adapter: PostgreSQL für den
 Persistenzadapter `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)),
@@ -48,7 +47,7 @@ Testinstanzen laufen: in welcher Form, mit welchen Pins und in welcher Hauptvers
 
 Entscheidungsdruck: Ohne festgelegte Testinstanzen bleiben Port-Contract-Fixtures, Konformitätstest und
 Dual-Runtime-E2E
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen))
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen))
 ohne reproduzierbaren Gegenstand, und ein Lauf gegen ein anderes Image als das gepinnte belegte nichts über das Release.
 
 ## Entscheidung
@@ -80,7 +79,7 @@ produktfrei.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Keine festgelegten Testinstanzen: Datenbank und Broker der Referenzanwendung je Lauf frei | Keine Produktbindung der Läufe; die Referenzanwendung folgt der Plattform des Laufs | Konformitätstest und Dual-Runtime-E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); jede weitere Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)) wäre nicht erbringbar |
+| A — Keine festgelegten Testinstanzen: Datenbank und Broker der Referenzanwendung je Lauf frei | Keine Produktbindung der Läufe; die Referenzanwendung folgt der Plattform des Laufs | Konformitätstest und Dual-Runtime-E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-runtime-matrix)); jede weitere Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) wäre nicht erbringbar |
 | B — Die Produkte der Adapter als Testinstanzen mit Tag statt Digest | Geringerer Pflegeaufwand; neue Patch-Stände ohne Änderung der Harness-Konfiguration | Ein Tag zeigt zu verschiedenen Zeitpunkten auf verschiedene Images; ein Lauf wäre nicht reproduzierbar, und ein Tag allein ist nach [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 unzulässig |
 | **C — PostgreSQL und Kafka als Container per Digest, je Produkt eine Hauptversion** | Reproduzierbare Läufe durch Digest-Pins; die Testinstanzen sind die Produkte der Adapter ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), die Referenzanwendung prüft also, was das Framework liefert | Betriebsaufwand beider Produkte in den Läufen; jeder Wechsel von Hauptversion oder Digest ist eine reviewte Änderung mit eigenen E2E-Läufen |
 

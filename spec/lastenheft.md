@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.37.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.38.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -24,16 +24,18 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   Pseudonymisierung konfigurierter Attribute (LH-FA-33) sowie die Mandantenfähigkeit mit der Verwaltung der Mandanten
   (LH-FA-36, LH-FA-37).
 - c) Das Framework ist ohne Kubernetes, Kafka, Spring oder Netzwerk in einem JVM-Prozess nutzbar. Die Komposition
-  (Embedded Runtime, Distributed Runtime oder ein Server) bildet die Anwendung: Das Framework liefert Bausteine und
-  beschreibt in der Anwenderdokumentation, wie eine Anwendung ihre Komposition bildet, liefert aber keine Komposition
-  (siehe Glossar). Die Referenzanwendung bildet die Embedded Runtime in jedem Release (Pflicht); eine Distributed
-  Runtime oder einen Server bildet sie optional als weitere Komposition. Bildet sie eine weitere Komposition, gelten
-  für jede die Parität (LH-FA-11, LH-QA-10) und die Runtime-übergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21) als
+  bildet die Anwendung: Das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie eine
+  Anwendung ihre Komposition bildet, liefert aber keine Komposition (siehe Glossar); das Verhalten einer Komposition
+  richtet sich nach den Adaptern, die sie bindet. Die Referenzanwendung bildet in jedem Release die Basiskomposition
+  (Pflicht): alles in einem JVM-Prozess, ohne Broker und Workflow-Server; eine weitere Komposition (etwa mit Broker,
+  Workflow-Engine oder mehreren Services) bildet sie optional. Bildet sie eine weitere Komposition, gelten für jede
+  die Parität (LH-FA-11, LH-QA-10) und die kompositionsübergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21) als
   Release-Gate; ohne weitere Komposition entfallen die Läufe gegen eine weitere Komposition und werden als „nicht
-  gebildet“ ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Embedded-Nutzung**.
+  gebildet“ ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Nutzung des Frameworks in einem
+  JVM-Prozess**.
 - d) Objekttypen und Felder werden typisiert im Code deklariert, nicht zur Laufzeit (LH-FA-01); Regelpakete und
-  Prozessdefinitionen werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, bei einer
-  Server-Komposition zusätzlich deren Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System
+  Prozessdefinitionen werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, in einer
+  weiteren Komposition zusätzlich deren Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System
   (siehe §5).
 - e) Provisionierungsziele sind optional: Sie sind keine Voraussetzung für die Nutzung des Frameworks und kein
   Pflichtbestandteil der Lieferung; Einheit der Lieferung ist das einzelne Ziel, und ein Ziel wird nur nach der
@@ -533,7 +535,7 @@ voraussetzen.
   bindet das Framework als Bibliothek ein und deklariert einen eigenen Objekttyp im Code. Wenn: das Framework den Typ
   registriert, ein deklaratives Regelpaket veröffentlicht
   wird und eine Regel über den In-Process-Port ausgewertet wird. Dann: liefert das Framework ein reproduzierbares
-  Ergebnis, ohne Framework-Server, Kubernetes oder Remote-API-Aufruf; die Beispieldomäne enthält keine IAM-spezifischen
+  Ergebnis, ohne Netzwerkdienst, Kubernetes oder Remote-API-Aufruf; die Beispieldomäne enthält keine IAM-spezifischen
   Abhängigkeiten.
 - **Boundary:** Gegeben: Eine Anwendung, die ausschließlich den veröffentlichten Framework-API-Vertrag nutzt. Wenn: eine
   unterstützte kompatible Framework-Version eingesetzt wird. Dann: laufen die dokumentierten Vertrags- und
@@ -549,15 +551,17 @@ Code-Plugin-System.
 
 #### LH-FA-10 — Vollwertiger Betrieb im modularen Monolithen
 
-**Beschreibung:** Das Framework ist in einer Anwendung als Embedded Runtime innerhalb eines einzelnen JVM-Prozesses
-produktiv nutzbar. Es stellt für Bootstrap, Konfiguration und Lifecycle dokumentierte Ports bereit. Für persistente
-Mutationen definiert das Framework verbindliche Anforderungen an atomare Transaktions- und Outbox-Grenzen und bezieht
-die Transaktion über einen dokumentierten Port (Transaktionsadapter), dessen Vertrag diese Grenzen festlegt; ist kein
-Transaktionsadapter angebunden, verweigert das Framework den Start (fail-closed). Lokale Worker und persistente
-Warteschlangen dürfen verwendet werden, ohne einen verteilten Message Broker vorauszusetzen. Die
-Anwenderdokumentation beschreibt, wie eine Anwendung die Embedded Runtime und eine verteilte Komposition aus Kern,
-Ports und Adaptern bildet: die einzubindenden Bausteine, die anzubindenden Ports, die Reihenfolge von Start und Betrieb
-sowie die Fehler, die ein fehlender Port oder eine falsche Reihenfolge erzeugt.
+**Beschreibung:** Das Framework ist in einer Anwendung innerhalb eines einzelnen JVM-Prozesses produktiv nutzbar, ohne
+Netzwerk, Broker, Workflow-Server und Kubernetes. Es stellt für Bootstrap, Konfiguration und Lifecycle dokumentierte
+Ports bereit. Für persistente Mutationen definiert das Framework verbindliche Anforderungen an atomare Transaktions- und
+Outbox-Grenzen und bezieht die Transaktion über einen dokumentierten Port (Transaktionsadapter), dessen Vertrag diese
+Grenzen festlegt; ist kein Transaktionsadapter angebunden, verweigert das Framework den Start (fail-closed). Ist kein
+Messaging-Adapter gebunden, verarbeitet das Framework seine Aufträge mit lokalen Workern aus einer persistenten
+Warteschlange und braucht keinen Message Broker; ist ein Messaging-Adapter gebunden, legt das Framework Aufträge aus den
+Ereignissen an und dedupliziert sie. Die Anwenderdokumentation beschreibt, wie eine Anwendung ihre Komposition in einem
+JVM-Prozess und eine Komposition mit verteilten Adaptern aus Kern, Ports und Adaptern bildet: die einzubindenden
+Bausteine, die anzubindenden Ports, die Reihenfolge von Start und Betrieb sowie die Fehler, die ein fehlender Port oder
+eine falsche Reihenfolge erzeugt.
 
 **Akzeptanzkriterien:**
 
@@ -575,7 +579,7 @@ sowie die Fehler, die ein fehlender Port oder eine falsche Reihenfolge erzeugt.
   Wenn: das Framework startet. Dann: verweigert es den Start mit einer eindeutigen Fehlerkennung, bevor es eine
   Anfrage annimmt, und ändert nichts an der Datenhaltung.
 - **Boundary (Dokumentation der Komposition):** Gegeben: Die Anwenderdokumentation des Release. Wenn: ein
-  Entwickler/Integrator ohne Kenntnis des Quelltexts nach ihr eine Anwendung als Embedded Runtime zusammensetzt. Dann:
+  Entwickler/Integrator ohne Kenntnis des Quelltexts nach ihr eine Anwendung in einem JVM-Prozess zusammensetzt. Dann:
   startet sie mit den dort genannten Ports und Bausteinen; lässt er einen Port weg, nennt der Start den Fehler, den
   die Dokumentation für ihn angibt.
 
@@ -583,10 +587,10 @@ sowie die Fehler, die ein fehlender Port oder eine falsche Reihenfolge erzeugt.
 
 ---
 
-#### LH-FA-11 — Fachliche Parität zwischen Embedded Runtime und weiteren Kompositionen
+#### LH-FA-11 — Fachliche Parität zwischen Kompositionen
 
 **Beschreibung:** Dieselben Typmodule (mit demselben abgeleiteten Snapshot) und Regelpakete müssen ohne fachliche
-Anpassung in der Embedded Runtime und in jeder weiteren Komposition der Referenzanwendung verwendbar sein. Die
+Anpassung in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung verwendbar sein. Die
 Auswertung verwendet dieselbe versionierte Engine und dieselbe fachliche Semantik. Infrastrukturabhängige Zustellungs-
 und Latenzunterschiede sind ausdrücklich zulässig. Die Anforderung gilt für jede weitere Komposition der
 Referenzanwendung (siehe Glossar); ohne weitere Komposition entfallen die Läufe gegen eine weitere Komposition
@@ -595,28 +599,28 @@ ausdrücklich.
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein fixierter Schema- und Regel-Snapshot sowie identische Anfangsdaten und eine Folge von
-  Commands. Wenn: die Konformitätssuite dieselbe Folge in der Embedded Runtime und in jeder weiteren Komposition
+  Commands. Wenn: die Konformitätssuite dieselbe Folge in der Basiskomposition und in jeder weiteren Komposition
   ausführt und alle asynchronen Aufträge abgeschlossen sind. Dann: stimmen die kanonisch normalisierten fachlichen
   Objektzustände, Berechnungsresultate und Entscheidungen überein.
 - **Boundary:** Gegeben: In einer weiteren Komposition werden Ereignisse wiederholt oder in unterschiedlicher zulässiger
   Reihenfolge zugestellt. Wenn: die Verarbeitung innerhalb des dokumentierten, versionierten Testzeitfensters
-  abgeschlossen wird. Dann: stimmt nach vollständiger Verarbeitung das fachliche Endergebnis mit dem der Embedded
-  Runtime überein; technische Event-IDs und Zeitstempel dürfen abweichen. Wird das Zeitfenster überschritten, gilt der
-  Test als fehlgeschlagen, nicht als bestanden.
+  abgeschlossen wird. Dann: stimmt nach vollständiger Verarbeitung das fachliche Endergebnis mit dem der
+  Basiskomposition überein; technische Event-IDs und Zeitstempel dürfen abweichen. Wird das Zeitfenster überschritten,
+  gilt der Test als fehlgeschlagen, nicht als bestanden.
 - **Boundary (Referenzanwendung ohne weitere Komposition):** Gegeben: Die Referenzanwendung bildet keine weitere
-  Komposition. Wenn: die Konformitätssuite läuft. Dann: werden die Embedded-Läufe vollständig ausgeführt, die Läufe
-  gegen eine weitere Komposition im Ergebnisbericht als „nicht gebildet“ ausgewiesen, weder als bestanden noch
+  Komposition. Wenn: die Konformitätssuite läuft. Dann: werden die Läufe der Basiskomposition vollständig ausgeführt,
+  die Läufe gegen eine weitere Komposition im Ergebnisbericht als „nicht gebildet“ ausgewiesen, weder als bestanden noch
   stillschweigend übersprungen.
-- **Boundary (Snapshot):** Gegeben: Dasselbe Typmodul wird in der Embedded Runtime und in jeder weiteren Komposition
+- **Boundary (Snapshot):** Gegeben: Dasselbe Typmodul wird in der Basiskomposition und in jeder weiteren Komposition
   registriert. Wenn: der Snapshot abgeleitet wird. Dann: sind Inhalt und Versionskennung des Snapshots identisch; eine
   Abweichung lässt die Konformitätssuite fehlschlagen.
-- **Negative:** Gegeben: Eine Regel liefert in der Embedded Runtime und in einer weiteren Komposition unterschiedliche
+- **Negative:** Gegeben: Eine Regel liefert in der Basiskomposition und in einer weiteren Komposition unterschiedliche
   fachliche Ergebnisse. Wenn: der gemeinsame Konformitätstest läuft. Dann: schlägt er mit Regelversion, Eingabedaten und
-  einem fachlichen Ergebnis-Diff fehl; eine Veröffentlichung der betroffenen Runtime-Version wird blockiert.
+  einem fachlichen Ergebnis-Diff fehl; eine Veröffentlichung des betroffenen Release wird blockiert.
 
-**Out-of-Scope:** Identische Transaktionsgrenzen, Antwortzeiten oder globale ACID-Garantien zwischen Monolith und
-verteilten Diensten; ob und wann ein Abbruch durch die Laufzeitgrenze der Regel-Engine erfolgt (LH-FA-15); er ist nicht
-Teil des Paritätsvergleichs.
+**Out-of-Scope:** Identische Transaktionsgrenzen, Antwortzeiten oder globale ACID-Garantien zwischen der
+Basiskomposition und einer weiteren Komposition; ob und wann ein Abbruch durch die Laufzeitgrenze der Regel-Engine
+erfolgt (LH-FA-15); er ist nicht Teil des Paritätsvergleichs.
 
 ---
 
@@ -625,9 +629,9 @@ Teil des Paritätsvergleichs.
 **Beschreibung:** Sämtliche kundenspezifischen Geschäftsentscheidungen werden ausschließlich über einen logisch
 zentralen, versionierten deklarativen Regelkatalog definiert. Technische Adapter und Connectoren dürfen keine eigenen
 kundenspezifischen Geschäftsentscheidungen enthalten. Der Katalog ermöglicht Abhängigkeitsanalyse, Simulation und
-Erklärung von Entscheidungen in der Embedded Runtime und in jeder weiteren Komposition der Referenzanwendung.
+Erklärung von Entscheidungen in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung.
 „Zentral“ bezeichnet die autoritative Definition und Veröffentlichung, nicht einen verpflichtenden zentralen
-Netzwerkdienst; die Embedded Runtime kann freigegebene Snapshots lokal laden.
+Netzwerkdienst; das Framework kann freigegebene Snapshots lokal laden.
 
 **Akzeptanzkriterien:**
 
@@ -649,7 +653,7 @@ Netzwerkdienst; die Embedded Runtime kann freigegebene Snapshots lokal laden.
 
 #### LH-FA-13 — Nachvollziehbares Threat Modeling
 
-**Beschreibung:** Für Framework, IAM-/IGA-Anwendung, Embedded Runtime und Distributed Runtime werden schützenswerte
+**Beschreibung:** Für Framework, IAM-/IGA-Anwendung, Basiskomposition und jede weitere Komposition werden schützenswerte
 Assets, Datenflüsse, Vertrauensgrenzen, Bedrohungen nach STRIDE, Risiken, Gegenmaßnahmen und Verifikationsnachweise
 versioniert dokumentiert. Jede Bedrohung besitzt eine eindeutige ID und einen verantwortlichen Owner; Owner ist der
 Security Owner (siehe Glossar). Änderungen an Trust Boundaries, Berechtigungsmodellen, Rule-Operationen oder externen
@@ -677,14 +681,14 @@ Modells.
 
 **Beschreibung:** Regelpakete werden vor Aktivierung hinsichtlich Syntax, Typen, zulässigen Operatoren, Abhängigkeiten,
 Berechtigungen und Integrität geprüft. Erstellung, Prüfung und Freigabe privilegierter Regeländerungen werden getrennt
-autorisiert und auditiert. Eine Runtime akzeptiert nur freigegebene, unveränderliche Pakete mit nachgewiesenem Digest
+autorisiert und auditiert. Das Framework akzeptiert nur freigegebene, unveränderliche Pakete mit nachgewiesenem Digest
 und autorisierter Herkunft.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein validiertes Regelpaket mit korrektem Digest und nachweisbarer Freigabe durch einen
-  berechtigten Freigeber. Wenn: die Runtime den Snapshot aktiviert. Dann: wird genau diese Paketversion geladen und ihre
-  Herkunft im Audit nachgewiesen.
+  berechtigten Freigeber. Wenn: das Framework den Snapshot aktiviert. Dann: wird genau diese Paketversion geladen und
+  ihre Herkunft im Audit nachgewiesen.
 - **Boundary:** Gegeben: Eine Veröffentlichung findet während einer laufenden Auswertung statt, und beide Paketversionen
   sind freigegeben. Wenn: die Auswertung abgeschlossen wird. Dann: gilt die Snapshot-Bindung gemäß LH-FA-12 (Boundary);
   zusätzlich ist die Herkunft beider Paketversionen im Audit nachweisbar.
@@ -699,7 +703,7 @@ und autorisierter Herkunft.
 #### LH-FA-15 — Durchsetzung von Sicherheitsgrenzen und Missbrauchsschutz
 
 **Beschreibung:** Kritische Objekt-, Rollen- und Provisionierungsoperationen erfordern durchgängig Authentisierung,
-kontextbezogene Autorisierung, überprüfbare Service-Identität (in einer Distributed Runtime) und
+kontextbezogene Autorisierung, überprüfbare Service-Identität (in einer Komposition aus mehreren Services) und
 Least-Privilege-Rechte. Externe Daten und Connector-Ergebnisse sind unvertrauenswürdig. Die Regel-Engine begrenzt
 Rechenaufwand und Datenvolumen; Audit und Telemetrie dürfen keine Secrets offenlegen.
 
@@ -719,8 +723,8 @@ Rechenaufwand und Datenvolumen; Audit und Telemetrie dürfen keine Secrets offen
   Auswertungsschritte, Rekursionstiefe oder Datenvolumen liegt, und eine Regel, die diese Grenze um eins überschreitet
   (etwa durch wiederholtes Verdoppeln eines Textwerts über eine Sammlungs- oder Wiederholungsfunktion). Wenn: sie
   ausgewertet werden. Dann: wird die Auswertung auf der Grenze abgeschlossen; bei Überschreitung der Grenze für
-  Schritte, Rekursionstiefe oder Datenvolumen (Eingabe, Zwischen- und Ausgabewerte) bricht die Engine in jedem
-  Betriebsmodell mit demselben Ergebnis und ohne partielle Mutation ab. Die Laufzeitgrenze ist ein Schutz des Prozesses
+  Schritte, Rekursionstiefe oder Datenvolumen (Eingabe, Zwischen- und Ausgabewerte) bricht die Engine in jeder
+  Komposition mit demselben Ergebnis und ohne partielle Mutation ab. Die Laufzeitgrenze ist ein Schutz des Prozesses
   und bricht ebenfalls ohne partielle Mutation ab; ob und wann ein Abbruch durch die Laufzeitgrenze erfolgt, ist nicht
   Teil des Paritätsvergleichs.
 - **Negative:** Gegeben: Ein unberechtigter Principal, eine manipulierte Nachricht, ein Replay ohne gültige Idempotenz
@@ -745,7 +749,7 @@ keine Sandbox.
 
 **Beschreibung:** Das generische Kotlin/JVM Business Logic Framework wird als versionierte Maven-Artefakte mit
 expliziten öffentlichen APIs und einem importierbaren BOM ausgeliefert. Der Kern bleibt ohne Kubernetes, Kafka, Spring
-oder Netzwerk nutzbar; eine Komposition (Embedded Runtime, Distributed Runtime, Server) liefert das Framework nicht,
+oder Netzwerk nutzbar; eine Komposition liefert das Framework nicht,
 Adapter für Kafka, Temporal, REST und Integrationen bleiben optionale Artefakte, und eine Referenzanwendung ohne
 weitere Komposition ist zulässig (LH-FA-11). Die endgültige Zahl und die Namen der veröffentlichten Funktionsartefakte
 legt der jeweilige Release fest, nicht eine starre Anzahl. Koordinaten und Veröffentlichungsweg legt LH-RB-13 fest.
@@ -755,7 +759,7 @@ legt der jeweilige Release fest, nicht eine starre Anzahl. Koordinaten und Verö
 - **Happy Path:** Gegeben: Ein externes Gradle-Kotlin-DSL-Projekt und ein externes Maven-Projekt, die das BOM einer
   veröffentlichten Version importieren. Wenn: beide Projekte die Artefakte des Kerns und einen freigegebenen Adapter
   ohne Einzelversionen auflösen. Dann: stammen alle BLF-Artefaktversionen aus dem BOM, die Beispielanwendung
-  kompiliert und der Embedded-Smoke-Test läuft ohne Distributed-Infrastruktur.
+  kompiliert und der Smoke-Test in einem JVM-Prozess läuft ohne verteilte Infrastruktur.
 - **Boundary:** Gegeben: Eine Veröffentlichung, die einen optionalen Adapter (etwa den für Kafka) nicht ausliefert.
   Wenn: das BOM erzeugt wird. Dann: verwaltet es ausschließlich tatsächlich publizierte, im selben Release validierte
   BLF-Artefakte; nicht veröffentlichte Artefakte werden weder referenziert noch stillschweigend als verfügbar
@@ -782,8 +786,8 @@ werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionssp
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein Release-Kandidat mit identischer Version aller enthaltenen BLF-Artefakte. Wenn: API-,
-  Metadaten-, Dependency-, Gradle-/Maven-Consumer- und Runtime-Conformance-Gates bestehen. Dann: werden Artefakte, BOM
-  und Provenienz unter unveränderlichen Koordinaten veröffentlicht.
+  Metadaten-, Dependency-, Gradle-/Maven-Consumer- und Kompositions-Conformance-Gates bestehen. Dann: werden Artefakte,
+  BOM und Provenienz unter unveränderlichen Koordinaten veröffentlicht.
 - **Boundary:** Gegeben: Ein bewusst inkompatibles API-Release, dessen Versionsanhebung genau der nach der
   Versionierungspolitik geforderten entspricht, und eine Migrationsnotiz. Wenn: das Release-Gate läuft. Dann: ist die
   Veröffentlichung nur nach ausdrücklicher gemeinsamer Freigabe durch Release-Manager und Security Owner zulässig;
@@ -794,7 +798,7 @@ werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionssp
   Release-Gate läuft. Dann: ist der erste nach der gemeinsamen Freigabe des vorangehenden Kriteriums zulässig, der
   zweite wird blockiert; ab 1.0 werden beide blockiert.
 - **Negative:** Gegeben: Ein unerlaubter Binärbruch, fehlende POM-Transitivität, ein verwaister BOM-Eintrag oder eine
-  Runtime mit abweichender Engine-Version. Wenn: der Release-Gate läuft. Dann: wird die Veröffentlichung blockiert.
+  Komposition mit abweichender Engine-Version. Wenn: der Release-Gate läuft. Dann: wird die Veröffentlichung blockiert.
 
 **Out-of-Scope:** Garantie vollständiger Drittanbieter-Kompatibilität allein durch ein Maven BOM.
 
@@ -858,7 +862,7 @@ zentrale deklarative Geschäftslogik darf nicht in Adaptern, Controllern oder Co
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine neue Adapterimplementierung für einen Port. Wenn: sie gegen denselben Port-Contract
-  wie die bestehenden Adapter geprüft wird. Dann: erfüllt sie die fachlichen Invarianten der Embedded Runtime und
+  wie die bestehenden Adapter geprüft wird. Dann: erfüllt sie die fachlichen Invarianten der Basiskomposition und
   jeder weiteren Komposition der Referenzanwendung; Architektur- und Contract-Gates bestehen.
 - **Boundary:** Gegeben: Eine Klasse überschreitet den dokumentierten, versionierten statischen Komplexitätsschwellwert
   und besitzt eine begründete, befristete Ausnahme. Wenn: das CI-Gate läuft. Dann: akzeptiert es die Überschreitung nur
@@ -1030,14 +1034,14 @@ Kotlin-/Java-Anwendungen einbindbar und über typisierte In-Process-APIs ohne se
 
 #### LH-FA-27 — Öffentliche IAM-Library-API und weitere Kompositionen
 
-**Beschreibung:** Die IAM-Library stellt eine öffentliche, versionierte API bereit, die embedded und über weitere
+**Beschreibung:** Die IAM-Library stellt eine öffentliche, versionierte API bereit, die in-process und über weitere
 Kompositionen (siehe Glossar) nutzbar ist; Java-Consumer verwenden sie ohne Kotlin-spezifische Annahmen. Ohne weitere
 Komposition der Referenzanwendung entfällt der Lauf über eine weitere Komposition und wird als „nicht gebildet“
 ausgewiesen (LH-FA-11).
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Derselbe fachliche IAM-Anwendungsfall und die veröffentlichte IAM-API. Wenn: er embedded
+- **Happy Path:** Gegeben: Derselbe fachliche IAM-Anwendungsfall und die veröffentlichte IAM-API. Wenn: er in-process
   und über jede weitere Komposition ausgeführt wird. Dann: stimmen Ergebnisse und Sicherheitsinvarianten überein.
 - **Boundary:** Gegeben: Die dokumentierten Java-kompatiblen API-Oberflächen. Wenn: ein Java-Consumer gegen sie gebaut
   wird. Dann: kommt der Build ohne Kotlin-spezifische Compilerannahmen aus.
@@ -1761,25 +1765,25 @@ Datenzugriff über Mandanten (LH-FA-36).
 Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
 sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt beim Framework.
 
-#### LH-FA-22 — End-to-End-Tests für Embedded Runtime und weitere Kompositionen
+#### LH-FA-22 — End-to-End-Tests für die Kompositionen des Nachweises
 
 **Beschreibung:** Vollständige generische Framework-Abläufe werden vom öffentlichen Driving Port bis zum autoritativen
 Objektzustand, Audit, Outbox, Prozess und simulierten externen Zielsystem mit **denselben fachlichen
-Szenariodefinitionen** für die Embedded Runtime und jede weitere Komposition der Referenzanwendung geprüft. Embedded
-muss ohne Kubernetes, Kafka oder Temporal testbar sein; eine weitere Komposition erhält zusätzliche
+Szenariodefinitionen** für die Basiskomposition und jede weitere Komposition der Referenzanwendung geprüft. Die
+Basiskomposition muss ohne Kubernetes, Kafka oder Temporal testbar sein; eine weitere Komposition erhält zusätzliche
 Infrastruktur-/Netzwerkprüfungen und ist nur Gegenstand der Prüfung, wenn die Referenzanwendung sie bildet; sonst
 entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen (LH-FA-11).
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein generisches Objekt wird erstellt und regelgesteuert geändert, nach derselben fachlichen
-  Szenariodefinition. Wenn: das Szenario auf der Embedded Runtime und jeder weiteren Komposition ausgeführt wird.
+  Szenariodefinition. Wenn: das Szenario auf der Basiskomposition und jeder weiteren Komposition ausgeführt wird.
   Dann: liefern alle denselben normalisierten Objektzustand, dieselben fachlichen Entscheidungen und dieselben
   externen Wirkungen.
 - **Boundary:** Gegeben: Ein asynchroner Prozess. Wenn: die Prüfung auf sein Ergebnis wartet. Dann: wartet sie
   zustandsbasiert bis zu einem dokumentierten, versionierten Deadline-Budget und vergleicht keine instabilen technischen
   Zeitstempel oder internen Event-Reihenfolgen.
-- **Negative:** Gegeben: Eine Runtime erzeugt einen abweichenden fachlichen Effekt oder eine fehlende
+- **Negative:** Gegeben: Eine Komposition erzeugt einen abweichenden fachlichen Effekt oder eine fehlende
   Audit-/Outbox-Wirkung, oder ein Test wird ohne Laufnachweis als bestanden markiert. Wenn: die E2E-Suite läuft. Dann:
   blockiert das Gate.
 
@@ -1791,7 +1795,8 @@ entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen (LH-FA-11
 
 **Beschreibung:** Verbindliche E2E-Fälle decken Regelpaket-Freigabe, Snapshot-Pinning, Fehler/Wiederanlauf,
 Idempotenz, konkurrierende Änderungen, unberechtigte Zugriffe, Audit und Secret-Redaction ab. Release-Gates
-unterscheiden schnelle Embedded-Smokes, vollständige Suiten für die Embedded Runtime und jede weitere Komposition der
+unterscheiden schnelle Smoke-Läufe der Basiskomposition, vollständige Suiten für die Basiskomposition und jede weitere
+Komposition der
 Referenzanwendung sowie zusätzliche Infrastrukturtests der weiteren Kompositionen; ohne weitere Komposition entfallen
 die Läufe gegen eine weitere Komposition und werden als „nicht gebildet“ ausgewiesen (LH-FA-11). Pflichtfälle prüfen die
 Mandantentrennung der Installation mit mehreren Mandanten (LH-FA-36, LH-FA-37): Zugriffe über die Mandantengrenze
@@ -1862,10 +1867,10 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Im Lastprofil der Messmethode liegt das 95. Perzentil der Antwortzeit bei
   Einzelobjekt-Leseoperationen (Abruf eines Objekts über seine Identität) unter 200 ms und bei Einzelobjekt-Mutationen
   (Änderung eines Attributs mit erwarteter Version, wie im Happy Path von LH-FA-02) unter 500 ms, ohne externe
-  Provisionierungsdauer. Die Werte gelten für die Referenzanwendung und jede weitere Komposition; im Embedded-Betrieb
-  hängt die Leistung von Anwendung, Rechner und Persistenz ab, der Nachweis weist die Messwerte deshalb als Messung
-  der Referenzanwendung aus. Ohne weitere Komposition entfällt die Messung gegen eine weitere Komposition und wird als
-  „nicht gebildet“ ausgewiesen (LH-FA-11).
+  Provisionierungsdauer. Die Werte gelten für die Referenzanwendung und jede weitere Komposition; bei der Nutzung des
+  Frameworks in einem JVM-Prozess hängt die Leistung von Anwendung, Rechner und Persistenz ab, der Nachweis weist die
+  Messwerte deshalb als Messung der Referenzanwendung aus. Ohne weitere Komposition entfällt die Messung gegen eine
+  weitere Komposition und wird als „nicht gebildet“ ausgewiesen (LH-FA-11).
 - **Messmethode:** Reproduzierbarer Lasttest mit 1.000.000 Objekten zu je 10 Attributen, einer Mischung aus 90 % Lesen
   und 10 % Schreiben bei 100 Requests/s über 15 Minuten nach Cache-Warmup, auf einem CI-Runner mit 4 vCPU und 16 GB
   Arbeitsspeicher mit der Datenhaltung der Referenzanwendung; für jede weitere Komposition wird dieselbe Messung mit
@@ -1915,7 +1920,7 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   - b) Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time Objective höchstens 1 Stunde; beide
     gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank; Outbox-Ereignisse werden
     mindestens einmal zugestellt (LH-QA-02).
-  - c) Im Embedded-Betrieb legt das Framework Backup und Wiederherstellung nicht fest; die Werte werden für die
+  - c) Das Framework legt Backup und Wiederherstellung nicht fest; die Werte werden für die
     Referenzanwendung eingehalten und nachgewiesen, für andere Anwendungen gibt es keine Zusage.
   - d) Die Verfügbarkeit einer weiteren Komposition beträgt 99,9 % je Kalendermonat (ohne weitere Komposition entfällt
     sie und wird als „nicht gebildet“ ausgewiesen, LH-FA-11); Zeiten des Totalausfalls der Datenhaltung (dafür gilt
@@ -1931,18 +1936,18 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   weiteren Komposition erfolgreich ist); abnahmefähig ist sie durch einen Probebetrieb über mindestens einen
   Kalendermonat mit Messprotokoll, danach wird sie im Betrieb ausgewiesen.
 
-#### LH-QA-09 — Embedded-Betrieb ohne verteilte Infrastruktur
+#### LH-QA-09 — Betrieb in einem JVM-Prozess ohne verteilte Infrastruktur
 
 - **Anforderung:** Alle Kernfunktionen des Frameworks sind innerhalb eines einzelnen JVM-Prozesses aufrufbar.
-  Verteilte Laufzeitkomponenten sind optionale Adapter, und die Komposition bildet die Anwendung; die Embedded Runtime
-  ist kein reiner Demo- oder Testmodus.
+  Verteilte Laufzeitkomponenten sind optionale Adapter, und die Komposition bildet die Anwendung; der Betrieb in einem
+  JVM-Prozess ist kein reiner Demo- oder Testmodus.
 - **Messmethode:** CI-Test der monolithischen Referenzanwendung ohne Kubernetes, Broker oder Workflow-Server;
   Ausführung der funktionalen Konformitätssuite einschließlich Neustart- und Wiederanlaufszenario.
 
 #### LH-QA-10 — Betriebsmodellübergreifende Konformität
 
 - **Anforderung:** Für identische, versionierte Regelpakete, Anfangszustände und fachliche Eingaben liefern die
-  Embedded Runtime und jede weitere Komposition der Referenzanwendung nach Abschluss aller ausstehenden Aufträge
+  Basiskomposition und jede weitere Komposition der Referenzanwendung nach Abschluss aller ausstehenden Aufträge
   identische kanonische fachliche Ergebnisse; ohne weitere Komposition entfällt der Lauf gegen eine weitere
   Komposition und wird als „nicht gebildet“ ausgewiesen (LH-FA-11).
 - **Messmethode:** Parametrisierte gemeinsame Testfälle mit Ergebnis-Diff für Objektzustand, Regelentscheidung,
@@ -2006,18 +2011,18 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   Grenzverletzung erfolgt ein sicherer Abbruch ohne partielle fachliche Mutation.
 - **Messmethode:** Negativtests mit übergroßen, tief verschachtelten und zyklischen Eingaben; keine Teilmutation und
   strukturierte Fehlercodes. Die Grenzwerte sind dokumentiert und versioniert; ihre Überschreitung ist der
-  Prüfgegenstand. Die Prüfung der Grenzen für Schritte, Rekursion und Datenvolumen ist in jedem Betriebsmodell mit
+  Prüfgegenstand. Die Prüfung der Grenzen für Schritte, Rekursion und Datenvolumen ist in jeder Komposition mit
   identischem Ergebnis wiederholbar; ob und wann ein Abbruch durch die Laufzeitgrenze erfolgt, ist nicht Teil des
   Paritätsvergleichs; die Paritätsläufe verwenden nur die deterministischen Grenzen (Schritte, Rekursionstiefe,
-  Datenvolumen), die Laufzeitgrenze wird je Runtime einzeln geprüft.
+  Datenvolumen), die Laufzeitgrenze wird je Komposition einzeln geprüft.
 
 #### LH-QA-15 — Modulgrenzen und Dependency-Hygiene
 
 - **Anforderung:** Öffentliche BLF-Artefakte haben dokumentierte API- und Abhängigkeitsgrenzen; es gibt keine
   Modulzyklen. Der generische Kern hängt nicht von IAM, Spring, Kafka, Kubernetes oder technischen Adaptern ab.
-  Runtime-Adapter verwenden denselben Engine-Kern.
+  Die Adapter jeder Komposition verwenden denselben Engine-Kern.
 - **Messmethode:** Abhängigkeitsgraph des Builds, Architekturregel-Tests, Fail-Fixtures mit verbotener Abhängigkeit und
-  Conformance-Tests für die Embedded Runtime und jede weitere Komposition der Referenzanwendung.
+  Conformance-Tests für die Basiskomposition und jede weitere Komposition der Referenzanwendung.
 
 #### LH-QA-16 — Veröffentlichungsqualität und Kompatibilität
 
@@ -2069,7 +2074,7 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 #### LH-QA-20 — Adapter-Vertragskonformität und ABI-Stabilität
 
 - **Anforderung:** Jeder veröffentlichte Adapter erfüllt seine Port-Contracts; öffentliche Maven-APIs werden gegen die
-  letzte freigegebene Version verglichen. Die Embedded Runtime und jede weitere Komposition verwenden dieselbe
+  letzte freigegebene Version verglichen. Die Basiskomposition und jede weitere Komposition verwenden dieselbe
   fachliche Engine.
 - **Messmethode:** Gemeinsame Contract-Tests, Conformance-Fixtures, Kotlin-/JVM-ABI-Diff und isolierte
   Maven-/Gradle-Consumer-Smoke-Tests.
@@ -2124,7 +2129,7 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 
 #### LH-QA-21 — Reproduzierbare End-to-End-Abnahme
 
-- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Embedded Runtime und jede weitere Komposition
+- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Basiskomposition und jede weitere Komposition
   der Referenzanwendung mit identischen normalisierten Ergebnissen. Jeder Lauf ist isoliert, reproduzierbar, zeitlich
   begrenzt und einem Commit/Artefakt-Digest zugeordnet. Die Referenzanwendung belegt jede in diesem Lastenheft
   geforderte Funktion des Frameworks, die im Prozess der Anwendung läuft, durch mindestens ein Szenario der
@@ -2139,7 +2144,7 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   Einbindung der Libraries in eine fremde Anwendung (LH-FA-26) und die Nutzung der öffentlichen Library-API durch
   externe Verbraucher (LH-FA-27); sie belegen die externen Consumer-Anwendungen nach LH-QA-25.
 - **Messmethode:** E2E-Matrix, normalisierte Ergebnis-Diffs, deterministische Testdaten, maschinenlesbare Reports;
-  Abdeckungsmatrix Funktion → Szenario je Runtime im E2E-Bericht; fehlende oder nicht ausführbare Pflichtfälle
+  Abdeckungsmatrix Funktion → Szenario je Komposition im E2E-Bericht; fehlende oder nicht ausführbare Pflichtfälle
   blockieren die Freigabe; ohne weitere Komposition wird der Lauf gegen eine weitere Komposition als „nicht gebildet“
   ausgewiesen (LH-FA-11); Gegenproben: ein entferntes Szenario und eine fehlende LH-FA-Zeile lassen das Gate
   fehlschlagen.
@@ -2154,11 +2159,11 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 #### LH-QA-24 — Reproduzierbare Keycloak-Integrations-E2E
 
 - **Anforderung:** Sofern ein Keycloak-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
+  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
   blockiert das Gate und gilt nie als bestanden. Wird kein Keycloak-Connector ausgeliefert, weist das Ergebnis das Ziel
   ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
 - **Messmethode:** Reale Keycloak-Testinstanz, deterministische Fixtures, Zielzustands- und Audit-Assertions je
-  ausgelieferter Runtime einschließlich Joiner, Änderung, Leaver (Deaktivieren), ausdrücklichem Löschen, mehrdeutigem
+  gebildeter Komposition einschließlich Joiner, Änderung, Leaver (Deaktivieren), ausdrücklichem Löschen, mehrdeutigem
   Abgleichsmerkmal, Wiedereintritt (Aktivieren), Erstübernahme, nicht verwaltetem Benutzer und der Rechtegrenze der
   technischen Identität (LH-FA-25) mit Positiv- und Negativlauf (eine fehlende Berechtigung lässt den Auftrag scheitern,
   die Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung ist in der Testinstanz aufgebaut, und ein
@@ -2169,11 +2174,11 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 #### LH-QA-27 — Reproduzierbare SCIM-Integrations-E2E
 
 - **Anforderung:** Sofern ein SCIM-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
+  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
   blockiert das Gate und gilt nie als bestanden. Wird kein SCIM-Connector ausgeliefert, weist das Ergebnis das Ziel
   ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
 - **Messmethode:** Reale SCIM-Testinstanz (Service Provider), deterministische Fixtures, Zielzustands- und
-  Audit-Assertions je ausgelieferter Runtime; Pflichtinhalt sind die Kriterien aus LH-FA-28 und LH-FA-05 (Drift,
+  Audit-Assertions je gebildeter Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-28 und LH-FA-05 (Drift,
   Fremdbestand, Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die
   Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test
   bzw. Runner lässt das Gate fehlschlagen.
@@ -2181,11 +2186,11 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 #### LH-QA-28 — Reproduzierbare LDAP-Integrations-E2E
 
 - **Anforderung:** Sofern ein LDAP-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
+  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
   blockiert das Gate und gilt nie als bestanden. Wird kein LDAP-Connector ausgeliefert, weist das Ergebnis das Ziel
   ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
 - **Messmethode:** Reale LDAP-Testinstanz je ausgeliefertem Verzeichnis, deterministische Fixtures, Zielzustands- und
-  Audit-Assertions je ausgelieferter Runtime; Pflichtinhalt sind die Kriterien aus LH-FA-29 und LH-FA-05 (Drift,
+  Audit-Assertions je gebildeter Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-29 und LH-FA-05 (Drift,
   Fremdbestand, Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die
   Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test
   bzw. Runner lässt das Gate fehlschlagen.
@@ -2193,7 +2198,7 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 #### LH-QA-29 — Reproduzierbare Cloud- und Infrastruktur-Integrations-E2E
 
 - **Anforderung:** Für jeden ausgelieferten Connector nach LH-FA-30 laufen die Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder nicht ausführbarer Test bzw. Runner
+  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
   blockiert das Gate und gilt nie als bestanden. Ziele, für die kein Connector ausgeliefert wird, weist das Ergebnis
   ausdrücklich als nicht ausgeliefert aus.
 - **Messmethode:** Je Ziel (AWS IAM und AWS IAM Identity Center zählen getrennt) eine reproduzierbare Testumgebung
@@ -2202,7 +2207,7 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   mit einem Workload-Identitäts-Token (OIDC) authentisiert und ein der Testumgebung vorgeschalteter Proxy das Token
   validiert (Signatur, Aussteller, Zielgruppe), während ein Aufruf ohne gültiges Token abgewiesen wird; ein Lauf gegen
   ein echtes Testkonto ist eine optionale Zusatzprüfung; deterministische Fixtures, Zielzustands- und Audit-Assertions
-  je ausgelieferter Runtime; Pflichtinhalt sind die Kriterien aus LH-FA-30 und LH-FA-05 (Drift, Fremdbestand, Entzug,
+  je gebildeter Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-30 und LH-FA-05 (Drift, Fremdbestand, Entzug,
   Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die Wirkung des
   Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner
   lässt das Gate fehlschlagen.
@@ -2210,18 +2215,18 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 #### LH-QA-30 — Reproduzierbare Datenbank-Integrations-E2E
 
 - **Anforderung:** Sofern ein JDBC-Connector ausgeliefert wird, laufen seine Integrations-E2E je unterstütztem
-  Datenbankprodukt reproduzierbar mit deterministischen Fixtures für jede ausgelieferte Runtime; ein fehlender oder
+  Datenbankprodukt reproduzierbar mit deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder
   nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Wird kein JDBC-Connector
   ausgeliefert, weist das Ergebnis das Ziel ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
 - **Messmethode:** Reale, isolierte Testdatenbank je Produkt, deterministische Fixtures, Zielzustands- und
-  Audit-Assertions je ausgelieferter Runtime sowie Injection-Payloads aus LH-FA-31; Pflichtinhalt sind die Kriterien aus
+  Audit-Assertions je gebildeter Komposition sowie Injection-Payloads aus LH-FA-31; Pflichtinhalt sind die Kriterien aus
   LH-FA-31 und LH-FA-05 (Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die
   Betreiberanleitung (LH-FA-05); die Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32
   nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 #### LH-QA-32 — Reproduzierbare Lebenszyklus-E2E
 
-- **Anforderung:** Der Lebenszyklus der Identität (LH-FA-32) ist je ausgelieferter Runtime reproduzierbar nachgewiesen:
+- **Anforderung:** Der Lebenszyklus der Identität (LH-FA-32) ist je gebildeter Komposition reproduzierbar nachgewiesen:
   gegen ein Fake-Zielsystem mit Effektjournal immer, und je ausgeliefertem Ziel gegen dessen Testumgebung (LH-QA-24,
   LH-QA-27 bis LH-QA-30) mit deterministischen Fixtures und einer steuerbaren Uhr, ohne reale Wartezeit. Pflichtfälle
   sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und ohne Rückkehrdatum,
@@ -2229,7 +2234,7 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   und das Wiederaktivieren je ausgeliefertem Ziel. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das
   Gate und gilt nie als bestanden; ein Ziel, das nicht ausgeliefert wird, weist das Ergebnis ausdrücklich als „nicht
   ausgeliefert“ aus (LH-FA-05).
-- **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je ausgelieferter Runtime
+- **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je gebildeter Komposition
   einschließlich der Kriterien aus LH-FA-32; je ausgeliefertem Ziel Verifikation durch Lesen im Ziel (Deaktivieren,
   Reaktivieren derselben Konten, Löschen, neue Konten nach Löschung, Entzug der Zuordnungen in einem Ziel ohne
   Deaktivieren); Wiederholung des zeitgesteuerten Übergangs und Nachholen nach einem Ausfall; Payload-Scanner nach
@@ -2238,7 +2243,7 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 
 #### LH-QA-33 — Reproduzierbare Pseudonymisierungs-E2E
 
-- **Anforderung:** Die Pseudonymisierung (LH-FA-33) ist je ausgelieferter Runtime reproduzierbar nachgewiesen: gegen
+- **Anforderung:** Die Pseudonymisierung (LH-FA-33) ist je gebildeter Komposition reproduzierbar nachgewiesen: gegen
   eine Beispieldomäne ohne IAM-Bezug und, für die Rückführung durch einen Provisionierungsauftrag, gegen das
   Fake-Zielsystem mit Effektjournal; Zusatzwissen und Uhr sind im Test steuerbar. Pflichtfälle sind stabile und
   rückführbare Pseudonymisierung, Validierung vor der Pseudonymisierung, Gleichheitsabfrage und die Grenzen der
@@ -2249,9 +2254,9 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   einem Migrationsauftrag mit Unterbrechung des Laufs und Wiederaufnahme), Restore und Pseudonyme je Mandant (zwei
   Mandanten mit demselben Klartext, Vernichtung des Schlüssels in einem von ihnen). Ein fehlender oder nicht
   ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Stabile Pseudonyme sind je Schlüssel in
-  jeder Runtime gleich; bei rückführbaren Pseudonymen stimmen die Runtimes in der Gleichheitsstruktur der Werte überein
-  (gleicher Klartext, gleiches Pseudonym).
-- **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions je Pflichtfall und je ausgelieferter Runtime
+  jeder Komposition gleich; bei rückführbaren Pseudonymen stimmen die Kompositionen in der Gleichheitsstruktur der Werte
+  überein (gleicher Klartext, gleiches Pseudonym).
+- **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions je Pflichtfall und je gebildeter Komposition
   einschließlich der Kriterien aus LH-FA-33: Der Klartext steht nach der Operation in keinem Objektzustand, keiner
   Version, keinem Ereignis, keinem Auftrag und keinem Export, und die Rückführung ist nur berechtigt möglich und je
   Ausführung als Audit-Ereignis ohne Klartext erfasst (bei einem Migrationsauftrag je Lauf mit Anzahl, auch für den
@@ -2260,20 +2265,20 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   Entscheidungsnachweise, Audit-Ereignisse und die Ablage des Zusatzwissens (dort nur verschlüsselt, ohne
   Klartext-Treffer); derselbe Scanner mit den gebildeten Pseudonymen über Audit-Ereignisse, Logs, Telemetrie,
   Entscheidungsnachweise und Fehlermeldungen (ohne Treffer); Vergleich der Pseudonyme und der Gleichheitsstruktur
-  zwischen den Runtimes; Gegenproben: eine unberechtigte oder abgelaufene Rückführung liefert keinen Klartext, und ein
-  entfernter Test bzw. Runner lässt das Gate fehlschlagen.
+  zwischen den Kompositionen; Gegenproben: eine unberechtigte oder abgelaufene Rückführung liefert keinen Klartext, und
+  ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 #### LH-QA-34 — Reproduzierbare Schema-Ableitung
 
 - **Anforderung:** Die Ableitung des Schema-Snapshots, der Vergleich zweier Snapshots und die Ableitung der Schemadatei
   des Persistenzadapters aus den registrierten Typen (LH-FA-01, LH-FA-07, LH-FA-34) sind deterministisch und je
-  Komposition reproduzierbar nachgewiesen: Dasselbe Typmodul ergibt in der Embedded Runtime und in jeder weiteren
+  Komposition reproduzierbar nachgewiesen: Dasselbe Typmodul ergibt in der Basiskomposition und in jeder weiteren
   Komposition denselben Snapshot und dieselbe Versionskennung (LH-FA-11) und dieselbe Schemadatei. Die Schemadatei ist
   gegen eine reale Testdatenbank nachgewiesen: aus der leeren Datenbank angewendet, mit Speichern und Lesen von
   Instanzen und wirksamer Eindeutigkeit und wirksamem Index. Die Erweiterung eines Frameworktyps (LH-FA-01) ist
   nachgewiesen. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Zweimalige Ableitung desselben Typmoduls mit Vergleich von Snapshot und Schemadatei (byte-gleich);
-  Vergleich der Versionskennung zwischen den Runtimes; Anwendung der Schemadatei auf eine leere Testdatenbank,
+  Vergleich der Versionskennung zwischen den Kompositionen; Anwendung der Schemadatei auf eine leere Testdatenbank,
   anschließend Speichern und Lesen synthetischer Objekte zweier Mandanten und Prüfung von Eindeutigkeit (je Mandant)
   und Index; Vergleich zweier Snapshots je Änderungsart nach LH-FA-07 (kompatibel und inkompatibel) mit der erwarteten
   Liste der Änderungen; Erweiterung eines Frameworktyps mit Bestandsobjekten, Überschreiben, Doppelname und nicht
@@ -2291,9 +2296,9 @@ einschränken und keine Funktion beschreiben. Ein Eintrag, der keine solche Vorg
   sowie Kubernetes als Zielplattform für den optional verteilten Betrieb. Unterstützt sind die zwei jüngsten
   JDK-LTS-Versionen sowie die aktuelle und die vorherige Kotlin-Minor-Version.
 - **Nachweis:** Framework-JAR und monolithische Referenzanwendung ohne Cluster sowie, sofern die Referenzanwendung
-  eine Distributed Runtime bildet, Kubernetes-Testbereitstellung der Distributed Runtime prüfen; Build und
-  Konformitätstest laufen je Achse gegen jede unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und gegen
-  jede unterstützte Kotlin-Version (mit dem jüngsten JDK).
+  eine weitere Komposition für den verteilten Betrieb bildet, Kubernetes-Testbereitstellung dieser Komposition prüfen;
+  Build und Konformitätstest laufen je Achse gegen jede unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und
+  gegen jede unterstützte Kotlin-Version (mit dem jüngsten JDK).
 
 #### LH-RB-02 — zurückgezogen (Randbedingung)
 
@@ -2466,7 +2471,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Objekttyp (Object Type) | Im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
 | Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
 | BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
-| Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, bei einer Server-Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
+| Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, in einer weiteren Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
 | Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) |
 | Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
 | Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von den fachlichen Modulen des Frameworks (LH-FA-01) |
@@ -2526,15 +2531,16 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32) |
 | Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | Dauerhafter Fehlerstatus | Zustand eines Provisionierungsauftrags nach einem dauerhaften Fehler; er wird wie die Quarantäne nicht automatisch weiterverarbeitet (LH-FA-05) |
-| Komposition | Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung (Embedded Runtime, Distributed Runtime, Server); sie ist Sache der Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie man sie bildet (LH-FA-10), aber keine Komposition |
-| Weitere Komposition | Komposition der Referenzanwendung neben der Embedded Runtime (Distributed Runtime, Server); optional. Parität (LH-FA-11) und Runtime-übergreifende E2E (LH-FA-22) gelten für jede weitere Komposition, die die Referenzanwendung bildet |
+| Komposition | Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung; ihr Verhalten richtet sich nach den gebundenen Adaptern; sie ist Sache der Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie man sie bildet (LH-FA-10), aber keine Komposition |
+| Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet (Pflicht): alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
+| Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition (etwa mit Broker, Workflow-Engine oder mehreren Services); optional. Parität (LH-FA-11) und kompositionsübergreifende E2E (LH-FA-22) gelten für jede weitere Komposition, die die Referenzanwendung bildet |
 | Realm | Isolierter Identitätsbereich eines Keycloak-Servers; verwendet in LH-FA-24 und LH-FA-25 |
 | JDBC | Java-Standardschnittstelle für den Zugriff auf relationale Datenbanken; das System nutzt sie als Client für Datenbank-Ziele (LH-FA-31) |
 | LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
 | SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
 | Beispielanwendung | Vom Projekt bereitgestellter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
-| Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und optional weitere Kompositionen bildet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
+| Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library in der Basiskomposition mit einer relationalen Datenhaltung einbindet und optional weitere Kompositionen bildet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
 | Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
 | Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); ein Mandant ist kein externer Identitätsbereich, er kann einen oder mehrere solcher Bereiche eines Zielsystems verwenden |
 | Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
@@ -2547,10 +2553,8 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | Security Owner | Rolle `security-owner` mit benannter Vertretung; verantwortet Threat Model, Risikoakzeptanz und Ausnahmefreigaben sowie die Policy der Keycloak-Anbindung und hebt eine Sicherheitssperre einer Identität auf (LH-FA-32) |
 | Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei und ändert gemeinsam mit ihm eine Lieferumfang-Erklärung |
-| Embedded Runtime | Komposition, in der eine Anwendung das Framework direkt in ihrer JVM betreibt, ohne Netzwerkzwang; die Referenzanwendung bildet sie in jedem Release |
-| Distributed Runtime | Komposition für mehrere unabhängige Services; eine weitere Komposition, die die Referenzanwendung bilden kann |
 | Regelkatalog (Business Logic Catalog) | Zentrale, versionierte Quelle für deklarative fachliche Entscheidungen, je Mandant geführt (LH-FA-36) |
-| Konformitätssuite | Dieselben fachlichen Testfälle für die Embedded Runtime und jede weitere Komposition der Referenzanwendung |
+| Konformitätssuite | Dieselben fachlichen Testfälle für die Basiskomposition und jede weitere Komposition der Referenzanwendung |
 
 ## 7. Historie
 
@@ -2606,3 +2610,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.35.0 | 2026-11-25 | Benennung nach der hexagonalen Architektur: Das Framework besteht aus BLF-Kern, Anwendungsschicht, Ports, Adaptern und Werkzeugen (Glossar: Framework, BLF-Kern, Anwendungsschicht, Port, Adapter, Werkzeug); der Anwender kann zu jedem Driving- und Driven-Port einen eigenen Adapter schreiben (LH-FA-21); der mitgelieferte Persistenzadapter ist der für PostgreSQL, weitere Datenbankprodukte bedienen weitere Adapter (LH-FA-34) | — |
 | 0.36.0 | 2026-11-26 | LH-FA-35 entfällt, die Nummer bleibt unbelegt, ebenso LH-QA-35: Das Framework veröffentlicht keinen Stand der Typen ohne Neustart und lädt keinen nach, führt kein Versionszeichen der Datenbank und prüft beim Start keinen veröffentlichten Stand; die Typen werden beim Start registriert, eine Änderung der Typen ist ein neues Release und gilt mit dessen Start (LH-FA-01); Schema-App, Framework-Teil der Schema-App, berechtigte und freigegebene Läufe sowie Nachladen entfallen, das Werkzeug des Frameworks ist nur das Testkit (§1, Glossar, LH-FA-09, LH-FA-10, LH-QA-09); LH-FA-07 ist Schemaversionierung und Kompatibilitätsvergleich zweier Snapshots, Migrationsstrategie, Veröffentlichung, Ablehnung der Registrierung und Rücknahme entfallen; LH-FA-34: der Persistenzadapter leitet die Schemadatei ab und führt nie DDL aus, Migrationsverfahren, Plan, Rücknahme, Versionszeichen, Prüfung beim Start und Freigabe entfallen (LH-QA-34 entsprechend, mit der Erweiterung von Frameworktypen aus dem früheren LH-QA-35); LH-FA-33: Die Umstellung der Pseudonymisierung eines bestehenden Attributs und der Wechsel von rückführbar auf stabil entfallen, der Wechsel des Schlüssels bleibt (LH-QA-33); neuer Punkt in §5 | — |
 | 0.37.0 | 2026-11-26 | Installation mit mehreren Mandanten (Shared Multi-Tenancy) als Grundmodell statt der Single-Tenant-Installation: Mandantenfähigkeit und Mandantentrennung mit Mandantenkontext, gemeinsamer Datenhaltung mit Mandantenkennung, Eindeutigkeit je Mandant und einem Typbestand je Installation (LH-FA-36, neu); Mandantenverwaltung mit Anlegen, Sperren und Löschen mit Frist (LH-FA-37, neu); Audit, Absicherung, Prüfung und Löschprotokoll je Mandant (LH-FA-06, LH-QA-08, LH-QA-13), Schlüssel und Ablage der Pseudonymisierung je Mandant (LH-FA-33, LH-QA-33), Mandantenisolation in Schemadatei und Vertragsfällen der Ports (LH-FA-34, LH-QA-34, LH-FA-21); Mandantentrennungs-E2E und Berechtigungsisolation über die Mandantengrenze (LH-FA-23, LH-QA-07); LH-FA-01, LH-FA-02, LH-FA-05, LH-FA-08, LH-FA-13, LH-FA-24, LH-FA-32, §1, §5 und Glossar angeglichen; der Punkt „Keine Shared Multi-Tenancy“ in §5 entfällt | — |
+| 0.38.0 | 2026-11-26 | Keine Betriebsform-Namen im Framework: Die Namen „Embedded Runtime“, „Distributed Runtime“ und „Server“ als Betriebsform entfallen; das Verhalten hängt an den gebundenen Adaptern (ohne Messaging-Adapter lokale Worker mit persistenter Warteschlange, ohne Broker), neuer Begriff „Basiskomposition“ für die Komposition, die die Referenzanwendung in jedem Release bildet (Pflicht), die weitere Komposition bleibt optional; LH-FA-11 und LH-FA-22 tragen neue Titel (Fachliche Parität zwischen Kompositionen; End-to-End-Tests für die Kompositionen des Nachweises); Läufe je Runtime heißen je gebildeter Komposition (§1, LH-FA-09 bis LH-FA-17, LH-FA-20, LH-FA-22, LH-FA-23, LH-FA-27, LH-QA-05, LH-QA-08 bis LH-QA-10, LH-QA-14, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-24, LH-QA-27 bis LH-QA-30, LH-QA-32 bis LH-QA-34, LH-RB-01, Glossar) | — |
