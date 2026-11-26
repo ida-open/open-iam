@@ -69,6 +69,22 @@ Framework**.
    ([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1); ihr
    Aufbau ist ein Beispiel, keine Vorgabe für andere Anwendungen.
 
+6. **Nachweisträger für das Framework.** Die Basiskomposition ist die Anwendung, in der die folgenden Fitness
+   Functions der Framework-ADRs laufen; die Framework-ADRs nennen sie nicht, der Verweis zeigt von hier aufwärts.
+   Welche Läufe gegen die Referenzanwendung führen, legt
+   [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2 fest. Die
+   Tabelle nennt nur Läufe, die in der Basiskomposition stattfinden; Architektur-, Consumer- und Liefergates führt sie
+   nicht. Gewinnt oder verliert eine Framework-ADR einen solchen Lauf, wird die Tabelle nachgezogen.
+
+| Lauf in der Basiskomposition | Framework-ADRs, deren Fitness Function er trägt |
+|---|---|
+| `make embedded-smoke` | [ADR-0006](0006-transaktionale-outbox.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0021](0021-workflow-engine.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md) |
+| `make e2e-embedded` | [ADR-0002](0002-code-first-objektmodell.md), [ADR-0005](0005-opentelemetry-collector.md), [ADR-0006](0006-transaktionale-outbox.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0008](0008-generischer-framework-kern.md), [ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0015](0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md), [ADR-0017](0017-open-iam-library-first.md), [ADR-0021](0021-workflow-engine.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md) |
+| `make conformance-check` | [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0021](0021-workflow-engine.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0027](0027-pseudonymisierung-im-framework.md) |
+| `make security-negative-test` | [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md), [ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md) |
+| Adapter- und IAM-E2E der Basiskomposition (`make keycloak-e2e-embedded`, `make scim-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded`, `make lifecycle-e2e-embedded`, `make pseudonymization-e2e-embedded`) | [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md), [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md) |
+| `make performance-test` | [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md) |
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -102,7 +118,8 @@ Erneut prüfen, wenn
 
 - das Lastenheft eine Komposition als Lieferung des Frameworks verlangt (Option B);
 - eine weitere Komposition der Referenzanwendung Adapter braucht, die der Embedded Runtime widersprechen (Option C);
-- der `architecture-check` die Referenzanwendung nicht erfassen kann.
+- der `architecture-check` die Referenzanwendung nicht erfassen kann;
+- eine Framework-ADR eine Fitness Function verlangt, die die Basiskomposition nicht ausführen kann.
 
 ## Geschichte
 
