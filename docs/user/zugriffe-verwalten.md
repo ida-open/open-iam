@@ -29,11 +29,13 @@ der Sicherheitskontext jedes Aufrufs neben dem Mandanten auch nennen, **welche I
 ist**. Woher Ihr Driving Adapter die Angabe nimmt, etwa aus einem Claim des Tokens, entscheiden Sie. Fehlt sie, ist die
 Regel nicht prüfbar, und das Framework weist die Entscheidung ab.
 
-### 1.2 Die Rolle Security Owner
+### 1.2 Die Rolle Security Officer
 
-Der Security Owner genehmigt Ausnahmen der Funktionstrennung und entscheidet überfällige Rezertifizierungen
-(Abschnitte 4 und 6). Er ist eine feste Systemrolle außerhalb des Rollenkatalogs: Sie wird dort nicht gepflegt und
-nicht beantragt, und keine Rolle des Katalogs verleiht sie. Wer sie wem zuteilt, legen Sie in Ihrer Anwendung fest.
+Der Security Officer (`security-officer`) genehmigt Ausnahmen der Funktionstrennung, entscheidet überfällige
+Rezertifizierungen (Abschnitte 4 und 6) und hebt eine Sicherheitssperre einer Identität auf. Er ist eine feste
+Systemrolle außerhalb des Rollenkatalogs: Sie wird dort nicht gepflegt und nicht beantragt, und keine Rolle des Katalogs
+verleiht sie. Wer sie wem zuteilt, legen Sie in Ihrer Anwendung fest. Nicht gemeint ist der „Security Owner“: Das ist
+eine Rolle im Projekt des Frameworks (Threat Model, Releases) und keine Rolle in Ihrem System.
 
 ## 2. Rollenkatalog pflegen
 
@@ -43,7 +45,7 @@ nicht beantragt, und keine Rolle des Katalogs verleiht sie. Wer sie wem zuteilt,
 |---|---|---|
 | Name, Beschreibung | Wozu die Rolle dient | keine |
 | Berechtigungen | Benannte Rechte, die die Rolle bündelt; ihre Wirkung legen Policy, Regelkatalog und die Abbildung eines Ziels fest | keine |
-| Verantwortliche Principals | Wer Anfragen zu dieser Rolle entscheidet; mindestens so viele, wie Genehmigende verlangt sind | keine, mindestens einer |
+| Verantwortliche Principals | Wer Anfragen zu dieser Rolle entscheiden kann, wenn die Policy es erlaubt (Abschnitt 3.3); mindestens so viele, wie Genehmigende verlangt sind | keine, mindestens einer |
 | Genehmigungskennzeichen | Ob eine Zuweisung eine genehmigte Anfrage braucht | gesetzt |
 | Zahl der Genehmigenden | Einer oder zwei | einer |
 | Höchstdauer | Längste Dauer einer Zuweisung in ganzen Tagen, mindestens ein Tag | keine |
@@ -63,13 +65,27 @@ an der Freigabe vorbei gibt es nicht, auch nicht über die Objektverwaltung.
 3. Ein zweiter Principal mit der eigenen Berechtigung zur Freigabe gibt genau den vorgelegten Inhalt frei. Beide dürfen
    nicht dieselbe Identität sein (Abschnitt 1.1).
 
+**Niemand gibt eine Änderung an der eigenen Rolle frei.** Die Freigabe wird abgewiesen, wenn die Identität des
+Freigebenden zu diesem Zeitpunkt die Rolle trägt (eine nicht beendete Zuweisung, auch eine noch nicht begonnene) oder
+Begünstigter einer offenen Zugriffsanfrage auf sie ist. Sorgen Sie für jede Rolle dafür, dass mindestens ein zur
+Freigabe Berechtigter sie nicht trägt; bei einer Rolle, die fast alle tragen, ist das ein eigener Personenkreis.
+
 Statt freizugeben kann der zur Freigabe Berechtigte die Änderung ablehnen, und der Ändernde kann sie zurückziehen; die
 Definition bleibt dann unverändert. Passt die Änderung bei der Freigabe nicht mehr, etwa weil für eine zu löschende
 Rolle inzwischen eine Zuweisung besteht, wird die Freigabe abgewiesen, und die Änderung bleibt offen. Vorlegen,
 Freigeben, Ablehnen und Zurückziehen stehen im Audit; die Rolle ist versioniert, mit dem Stand vorher und nachher.
 
-Für jede Rolle brauchen Sie damit zwei berechtigte Principals. Wie ein neuer Mandant zu seinen ersten beiden kommt,
-regelt das Framework nicht; legen Sie es in Ihrer Anwendung fest.
+Das Audit nennt nur Kennungen, Berechtigungsnamen und Kennzeichen (verantwortliche Principals, Genehmigungskennzeichen,
+Zahl der Genehmigenden, Höchstdauer), **nicht** Name, Beschreibung oder Felder einer Typerweiterung. Diese stehen in der
+Versionshistorie der Rolle und gehen mit dem Löschen der Rolle verloren. Brauchen Sie die Namen später für Prüfungen,
+bewahren Sie sie selbst auf.
+
+Für jede Rolle brauchen Sie damit zwei berechtigte Principals mit je eigener Identität.
+
+Wie die **ersten zwei Principals eines Mandanten** entstehen, entscheiden Sie in Ihrer Anwendung: ihre Identitäten im
+Mandanten, die Angabe der Identität im Sicherheitskontext und die Zuteilung der Berechtigungen zum Vorlegen und zum
+Freigeben durch die Policy. Das Framework bringt dafür keinen Startweg mit und nimmt die ersten Änderungen nicht von der
+Freigabe aus.
 
 ### 2.3 Wirkung einer freigegebenen Änderung
 
@@ -103,23 +119,28 @@ Schreiben Sie in die Begründung trotzdem nur, was für die Entscheidung nötig 
 
 | Zustand | Bedeutung | Weiter möglich |
 |---|---|---|
-| beantragt | Wartet auf die Entscheidung | genehmigt, abgelehnt, zurückgezogen, verfallen |
+| beantragt | Wartet auf die Entscheidung | genehmigt, abgelehnt, zurückgezogen, verfallen, gescheitert (nur bei Austritt oder Löschen) |
 | genehmigt | Alle verlangten Zustimmungen liegen vor | ausgeführt, gescheitert |
 | ausgeführt | Zuweisung bzw. Entzug ist gespeichert, die Provisionierungsaufträge sind erzeugt | Endzustand |
 | abgelehnt | Ein Verantwortlicher hat mit Begründung abgelehnt | Endzustand |
 | zurückgezogen | Der Antragsteller hat die Anfrage zurückgezogen; nur er kann das | Endzustand |
 | verfallen | Die Antragsfrist ist ohne Entscheidung abgelaufen | Endzustand |
-| gescheitert | Die genehmigte Anfrage ließ sich nicht ausführen; sie trägt einen codierten Grund | Endzustand |
+| gescheitert | Die Anfrage ließ sich nicht ausführen oder ihr Begünstigter ist ausgetreten oder gelöscht; sie trägt einen codierten Grund | Endzustand |
 
 Der codierte Grund des Scheiterns stammt aus einer festen Menge ohne Freitext:
 
-- der Begünstigte ist nicht zuweisbar (nur bei einer Zuweisung, etwa weil er inzwischen ausgetreten oder gelöscht ist),
+- der Begünstigte ist nicht zuweisbar,
 - es besteht ein Funktionstrennungskonflikt ohne gültige Ausnahme,
 - die Rolle wurde geändert (sie verlangt mehr Genehmigende, als zugestimmt haben, oder die Gültigkeit verletzt ihre
   Höchstdauer),
 - das beantragte Ende ist vergangen,
 - der Zuweisungsstand hat sich geändert (die zu entziehende Zuweisung besteht nicht mehr, oder die Rolle ist bereits
   ohne Ende zugewiesen).
+
+**Austritt und Löschen:** Wird die begünstigte Identität mit dem Grund Austritt deaktiviert oder gelöscht, scheitert
+jede offene Anfrage zu ihr sofort, ob beantragt oder genehmigt, Zuweisung oder Entzug, mit dem Grund „nicht zuweisbar“.
+Er unterscheidet Austritt und Löschen nicht und nennt keinen Grund der Deaktivierung. Beurlaubung und Sicherheitssperre
+lassen offene Anfragen bestehen.
 
 Eine gescheiterte Anfrage hat keine Teilwirkung; nach Behebung der Ursache stellen Sie eine neue. Ein vorübergehender
 technischer Fehler oder die Sperre des Mandanten lassen eine Anfrage nicht scheitern: Die Ausführung wird nachgeholt.
@@ -133,7 +154,9 @@ wird nachgeholt.
 
 ### 3.3 Genehmigen oder ablehnen
 
-- Entscheiden darf nur ein **verantwortlicher Principal der Rolle**, dem die Policy es nicht verweigert.
+- Entscheiden darf nur, wer **beides** erfüllt: Er ist ein verantwortlicher Principal der Rolle **und** die Policy des
+  Mandanten erlaubt ihm das Entscheiden ausdrücklich (Berechtigung `access.request.approve`). Ohne Festlegung ist die
+  Entscheidung verweigert. Wenn Sie einen Verantwortlichen eintragen, teilen Sie ihm auch die Berechtigung zu.
 - Er ist **weder der Antragsteller noch der Begünstigte**.
 - Verlangt die Rolle zwei Genehmigende, braucht es zwei verschiedene Principals, die auch nicht dieselbe Identität
   sind. Bis zur zweiten Zustimmung bleibt die Anfrage beantragt.
@@ -189,10 +212,10 @@ Eine Ausnahme gilt für **genau eine Identität und eine Regel**. Sie trägt ein
 90 Tage nach ihrer Genehmigung liegt; ein späteres Ende wird abgewiesen, nicht gekürzt.
 
 1. Der Antrag auf die zweite Rolle wird wegen des Konflikts abgewiesen.
-2. Der Security Owner des Mandanten genehmigt die Ausnahme. Er darf nicht selbst der Begünstigte sein.
+2. Der Security Officer des Mandanten genehmigt die Ausnahme. Er darf nicht selbst der Begünstigte sein.
 3. Stellen Sie die Anfrage erneut.
-4. Ein verantwortlicher Principal der Rolle genehmigt die Anfrage. Er ist **weder derselbe Principal noch dieselbe
-   Identität** wie bei der Genehmigung der Ausnahme; das gilt in beiden Reihenfolgen.
+4. Ein verantwortlicher Principal der Rolle mit der Erlaubnis der Policy genehmigt die Anfrage. Er ist **weder derselbe
+   Principal noch dieselbe Identität** wie bei der Genehmigung der Ausnahme; das gilt in beiden Reihenfolgen.
 
 Eine Ausnahme läuft mit ihrem Ende automatisch ab. Der Ablauf **meldet** den wieder offenen Konflikt, entzieht aber
 keine Zuweisung; eine neue Zuweisung gegen die Regel wird dann wieder abgewiesen. Prüfen Sie deshalb die Meldungen und
@@ -245,7 +268,7 @@ abgewiesen: Entziehen Sie, oder holen Sie zuerst eine Ausnahme ein.
 
 ### 6.3 Fristende und Ergebnis
 
-Nicht entschiedene Zuweisungen werden am Fristende als **überfällig** ausgewiesen und an den Security Owner
+Nicht entschiedene Zuweisungen werden am Fristende als **überfällig** ausgewiesen und an den Security Officer
 **eskaliert**: Die Entscheidung liegt dann bei ihm, außer für seine eigenen Zuweisungen. Die Eskalation ist ein Ereignis
 und im Bericht abrufbar; eine Nachricht an Personen versendet das Framework nicht. Haben Sie den automatischen Entzug
 festgelegt, wird stattdessen entzogen, mit dem Auslöser „System“.
@@ -282,6 +305,10 @@ Gut zu wissen:
 
 Active Directory ist ein Provisionierungsziel mit eigenem Connector (`open-iam-connector-active-directory`), getrennt
 vom Ziel für ein LDAP-Verzeichnis. Wie alle Adapter ist seine Nutzung optional.
+
+**Wogegen der Connector geprüft ist:** gegen Samba 4 als Active-Directory-Domänencontroller, nicht gegen Microsoft
+Active Directory. Prüfen Sie ihn vor dem Einsatz gegen Ihr Active Directory, besonders das Anlegen deaktivierter
+Konten, die Reaktivierung und die Gruppenmitgliedschaften.
 
 ### 8.1 Was der Connector verwaltet
 
@@ -333,12 +360,12 @@ Die Tabelle nennt das Verhalten. Jede Abweisung trägt eine eindeutige Fehlerken
 |---|---|---|
 | Eine Rollenänderung wirkt nicht | Die Freigabe durch einen zweiten Principal fehlt | Freigabe einholen (Abschnitt 2.2) |
 | Eine zweite Änderung derselben Rolle wird abgewiesen | Eine Änderung ist noch offen | Die offene Änderung freigeben, ablehnen oder zurückziehen |
-| Eine Freigabe wird abgewiesen | Ändernder und Freigebender sind dieselbe Person, die Berechtigung fehlt oder die Änderung passt nicht mehr zum Bestand | Zweite Person wählen; Hindernis beseitigen (Abschnitt 2.2) |
+| Eine Freigabe wird abgewiesen | Ändernder und Freigebender sind dieselbe Person, der Freigebende trägt die Rolle oder hat sie angefragt, die Berechtigung fehlt oder die Änderung passt nicht mehr zum Bestand | Andere Person wählen; Hindernis beseitigen (Abschnitt 2.2) |
 | Eine direkte Zuweisung wird abgewiesen | Die Rolle braucht eine Genehmigung | Zugriffsanfrage stellen (Abschnitt 3) |
-| Eine Genehmigung wird mit Zugriff verweigert abgewiesen | Der Principal ist Antragsteller, Begünstigter oder nicht verantwortlich, oder der Sicherheitskontext nennt seine Identität nicht | Anderen Verantwortlichen wählen; Driving Adapter prüfen (Abschnitt 1.1) |
+| Eine Genehmigung wird mit Zugriff verweigert abgewiesen | Der Principal ist Antragsteller, Begünstigter oder nicht verantwortlich, die Policy erlaubt ihm das Entscheiden nicht, oder der Sicherheitskontext nennt seine Identität nicht | Anderen Verantwortlichen wählen; Policy ergänzen; Driving Adapter prüfen (Abschnitte 1.1 und 3.3) |
 | Antrag oder Genehmigung wird mit Nennung einer Regel abgewiesen | Funktionstrennungskonflikt | Eine der Rollen entziehen oder eine Ausnahme genehmigen lassen (Abschnitt 4.3) |
 | Eine Zuweisung ohne oder mit zu spätem Ende wird abgewiesen | Die Rolle hat eine Höchstdauer | Ende innerhalb der Höchstdauer angeben (Abschnitt 5) |
-| Eine Anfrage ist gescheitert | Nach der Genehmigung ist ein Hindernis entstanden (Abschnitt 3.2) | Grund an der Anfrage lesen, Ursache beheben, neu beantragen |
+| Eine Anfrage ist gescheitert | Nach der Genehmigung ist ein Hindernis entstanden, oder der Begünstigte ist ausgetreten oder gelöscht (Abschnitt 3.2) | Grund an der Anfrage lesen, Ursache beheben, neu beantragen |
 | Eine Rolle lässt sich nicht löschen | Zuweisungen, offene Anfragen oder eine Funktionstrennungsregel nennen sie | Diese zuerst abräumen |
 | Ein neuer Benutzer kann sich im Active Directory nicht anmelden | Das Konto ist deaktiviert angelegt | Passwort setzen und aktivieren (Abschnitt 8.2) |
 | Der Auftrag zur Reaktivierung endet im dauerhaften Fehler | Das Verzeichnis lehnt ab, etwa ohne Passwort | Passwort setzen, dann den Auftrag wieder aufnehmen |

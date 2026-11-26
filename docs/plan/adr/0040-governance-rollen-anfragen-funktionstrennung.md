@@ -74,17 +74,18 @@
 
 Die Anforderungen [`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) bis
 [`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) machen die Governance je Mandant zum Teil des
-Frameworks: Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen,
-Rezertifizierung und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine Zuweisung entsteht:
-Eine genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog; unverträgliche Rollen
+Frameworks: Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen, Rezertifizierung
+und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine Zuweisung entsteht: Eine
+genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog; unverträgliche Rollen
 entstehen auch durch gleichzeitige Zuweisungen nicht ohne Ausnahme; eine Höchstdauer gilt immer. Eine Genehmigung
 braucht eine zweite Person (Vier-Augen-Regel), und das gilt auch für Änderungen der Rollendefinition: Wer eine Rolle
-ändert, gibt die Änderung nicht selbst frei. Eine genehmigte Anfrage, die nicht mehr ausführbar ist (etwa Identität
-ausgetreten oder gelöscht, neue Funktionstrennungsregel, geänderte Rolle), endet im Zustand „gescheitert“ ohne
-Teilwirkung. Zeitgesteuerte Übergänge laufen ohne Kubernetes, Broker und Scheduler-Dienst, idempotent und nachholend
-([ADR-0026](0026-lebenszyklus-der-identitaet.md) setzt dafür das Muster). Das Framework hat keine eigene Anmeldung:
-Welche Identität ein Principal ist, kommt mit dem Sicherheitskontext
-([`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung)).
+ändert, gibt die Änderung nicht selbst frei, und niemand gibt eine Änderung an der eigenen Rolle frei. Beim Genehmigen
+gilt Deny-by-default ohne Ausnahme: Verantwortung allein genügt nicht. Eine genehmigte Anfrage, die nicht mehr
+ausführbar ist (etwa neue Funktionstrennungsregel, geänderte Rolle), endet im Zustand „gescheitert“ ohne Teilwirkung;
+tritt der Begünstigte aus oder wird er gelöscht, endet jede offene Anfrage zu ihm so. Zeitgesteuerte Übergänge laufen
+ohne Kubernetes, Broker und Scheduler-Dienst, idempotent und nachholend ([ADR-0026](0026-lebenszyklus-der-identitaet.md)
+setzt dafür das Muster). Das Framework hat keine eigene Anmeldung: Welche Identität ein Principal ist, kommt mit dem
+Sicherheitskontext ([`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung)).
 
 Entscheidungsdruck: Liegt eine der Invarianten nur in einem der Wege (Anfrage, direkte Zuweisung, Regelkatalog,
 Verlängerung, Rezertifizierung), umgeht sie ein anderer. Liegt sie in einer kundenänderbaren Prozessdefinition oder
@@ -113,36 +114,43 @@ Zeitsteuerung**.
 3. **Rollenänderungen mit Freigabe.** Jede Änderung der Rollendefinition, vom Anlegen bis zum Löschen, ist bis zur
    Freigabe ein offener Vorschlag: Es gilt die bisherige Definition, und eine neue Rolle ist weder beantragbar noch
    zuweisbar. Je Rolle ist höchstens ein Vorschlag offen, und freigegeben wird genau sein Inhalt, von einem anderen
-   Principal, der auch nicht dieselbe Identität ist; der Ändernde kann zurückziehen, ein zur Freigabe Berechtigter
-   ablehnen. Auch die Änderung, wer genehmigen darf, braucht damit eine zweite Person. Rollen und Zuweisungen sind über
-   die allgemeine Objekt- und Relationsverwaltung nicht schreibbar, nur über die Use Cases dieses Moduls.
+   Principal, der auch nicht dieselbe Identität ist und dessen Identität die Rolle weder trägt (nicht beendete
+   Zuweisung) noch als Begünstigter einer offenen Anfrage verlangt; der Ändernde kann zurückziehen, ein zur Freigabe
+   Berechtigter ablehnen. Auch die Änderung, wer genehmigen darf, braucht damit eine zweite Person. Wie die zwei
+   Principals mit Identität, die eine Änderung braucht, und ihre Berechtigungen entstehen, liegt bei der Anwendung.
+   Rollen und Zuweisungen sind über die allgemeine Objekt- und Relationsverwaltung nicht schreibbar, nur über die Use
+   Cases dieses Moduls.
 4. **Funktionstrennung im Katalog.** Die Regeln sind Teil des Regelkatalogs und werden wie Regelpakete versioniert,
    geprüft und freigegeben ([ADR-0009](0009-zentraler-business-logic-catalog.md),
    [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)). Geprüft wird beim Antrag, bei
    der Genehmigung, bei der Ausführung, bei der direkten Zuweisung und bei der Rezertifizierung. Ausnahmen sind Daten
-   der Zuweisungen, enden höchstens 90 Tage nach ihrer Genehmigung, werden vom Security Owner genehmigt, nicht vom
+   der Zuweisungen, enden höchstens 90 Tage nach ihrer Genehmigung, werden vom Security Officer genehmigt, nicht vom
    Begünstigten, und wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage, in beiden Reihenfolgen. Eine
    neue Regel und der Ablauf einer Ausnahme melden Konflikte und entziehen nichts.
 5. **Anfragezustände als Datensatz.** Sieben Zustände: beantragt, genehmigt, abgelehnt, zurückgezogen, verfallen,
    ausgeführt, gescheitert. Genehmigung und Ausführung sind getrennte Übergänge; jeder ist ein Compare-and-Set, und die
    Ausführung ändert Zustand und Zuweisung gemeinsam oder gar nicht. „Gescheitert“ trägt einen Grund aus einer
    geschlossenen, codierten Menge und entsteht nie aus einem vorübergehenden technischen Fehler oder der Sperre des
-   Mandanten, die Ausführung wird dann nachgeholt. Die Antragsfrist ist je Installation konfigurierbar (Default
-   14 Tage).
+   Mandanten, die Ausführung wird dann nachgeholt. Beim Austritt und beim Löschen des Begünstigten scheitern seine
+   offenen Anfragen, beantragte wie genehmigte, in derselben Transaktion; der Grund unterscheidet beides nicht und nennt
+   keinen Grund der Deaktivierung. Die Antragsfrist ist je Installation konfigurierbar (Default 14 Tage).
 6. **Zeitsteuerung.** Ein Worker je Modul
    ([`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht), Paket `adapter.driving`) führt Beginn und Ende
    der Zuweisungen, den Ablauf der Ausnahmen, die Antragsfrist und das Fristende der Kampagnen aus, je Mandant in
    dessen Kontext; er ruht bei gesperrtem Mandanten. Weder die Prozessausführung noch eine Workflow-Engine trägt den
    Zustand einer Genehmigung ([ADR-0021](0021-workflow-engine.md)).
-7. **Principals und Rollen des Frameworks.** Die Vier-Augen-Regel vergleicht die Identität des Principals aus dem
-   Sicherheitskontext mit Antragsteller und Begünstigtem; fehlt sie, wird abgewiesen. Der Security Owner ist eine feste
-   Systemrolle `security-owner` außerhalb des Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung.
+7. **Principals und Rollen des Frameworks.** Eine Anfrage entscheidet nur ein Principal, der für die Rolle
+   verantwortlich ist **und** dem die Policy `access.request.approve` ausdrücklich erlaubt. Die Vier-Augen-Regel
+   vergleicht die Identität des Principals aus dem Sicherheitskontext mit Antragsteller und Begünstigtem; fehlt sie,
+   wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des Rollenkatalogs; wer
+   sie wem zuteilt, entscheidet die Anwendung. Er ist nicht der Security Owner, die Rolle im Projekt.
 8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant. Er und die Prüfenden einer Kampagne
    sehen bei pseudonymisierten Attributen nur Pseudonyme; keiner von beiden löst eine Rückführung aus
    ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
 9. **Audit und Datenschutz.** Jeder Schritt ist ein Audit-Ereignis
-   ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)); Freitext-Begründungen stehen beim Datensatz,
-   nicht im Audit ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
+   ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)). Das Audit trägt Kennungen, Berechtigungsnamen
+   und Kennzeichen; Name und Beschreibung einer Rolle und Freitext-Begründungen stehen beim Datensatz, nicht im Audit
+   ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
 
 ## Verglichene Alternativen
 
@@ -162,6 +170,14 @@ Für die Freigabe von Rollenänderungen wurden zusätzlich verglichen:
 | B — Rollendefinitionen als Teil eines Regelpakets mit dessen signierter Freigabe | Ein Freigabeverfahren für alles Deklarative | Rollen wären keine Objekte mit Zuweisungen mehr, und jede kleine Änderung bräuchte ein neues Paket mit Signatur |
 | C — Direkte Änderung, nur auditiert | Kein zusätzlicher Schritt | Wer sich als verantwortlichen Principal einträgt oder das Kennzeichen löscht, hebt die Vier-Augen-Regel der Anfragen allein auf |
 
+Für das Entscheiden über Zugriffsanfragen wurden zusätzlich verglichen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Verantwortung an der Rolle und ausdrückliche Erlaubnis der Policy (gewählt)** | Deny-by-default gilt ohne Ausnahme; Betreiber entziehen oder erteilen das Entscheiden an einer Stelle | Zwei Einrichtungen je Genehmigendem; fehlt eine, bleiben Anfragen liegen |
+| B — Die Verantwortung ist die Zuteilung, die Policy wirkt nur durch ein ausdrückliches `DENY` | Eine Einrichtung genügt | Ein Weg am Deny-by-default vorbei: Wer die Rollendefinition ändert, erteilt eine Berechtigung, die die Policy nie vergeben hat |
+| C — Nur die Policy entscheidet, die Verantwortung dient der Anzeige | Ein Ort der Berechtigung | Die Rolle bestimmt nicht mehr, wer über sie entscheidet, wie [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) es verlangt |
+
 ## Konsequenzen
 
 - Positiv: Genehmigungspflicht, Funktionstrennung und Höchstdauer gelten auf jedem Weg und sind an einer Stelle prüfbar.
@@ -171,12 +187,23 @@ Für die Freigabe von Rollenänderungen wurden zusätzlich verglichen:
 - Negativ: Weil das Genehmigungskennzeichen standardmäßig gesetzt ist, weist eine Anwendung ohne eingebundene
   Governance jede Zuweisung einer solchen Rolle ab, auch aus dem Regelkatalog; automatische Zuweisungen verlangen
   Rollen, bei denen das Kennzeichen mit Freigabe gelöscht wurde.
-- Negativ: Jede Rolle braucht für ihr Anlegen und jede Änderung zwei Principals; wie ein neuer Mandant zu seinen ersten
-  beiden kommt, regelt das Framework nicht.
+- Negativ: Jede Rolle braucht für ihr Anlegen und jede Änderung zwei Principals mit Identität. Wie die ersten zwei eines
+  Mandanten und die Zuteilung ihrer Berechtigungen entstehen, entscheidet die Anwendung; das Framework hat keinen
+  Startweg dafür und keine Ausnahme, mit der ein Fehler darin auszugleichen wäre.
+- Negativ: Jedes Genehmigen braucht zwei Einrichtungen, die Verantwortung an der Rolle und die Erlaubnis der Policy;
+  fehlt eine, bleiben Anfragen liegen und verfallen.
+- Negativ: Eine Rolle, die viele Identitäten tragen, lässt nur wenige als Freigebende zu; trägt sie jeder zur Freigabe
+  Berechtigte, ist keine Änderung freizugeben, bis ein Berechtigter ohne diese Rolle bestimmt ist.
+- Negativ: Das Audit allein sagt nach dem Löschen einer Rolle nicht mehr, wie sie hieß und was sie beschrieb, weil die
+  Versionshistorie mit dem Objekt endet.
+- Negativ: Der Wert „Begünstigter nicht zuweisbar“ an einer Anfrage lässt ihre Leser auf Austritt oder Löschen
+  schließen, nicht auf welches von beiden.
 - Negativ: Die Zeitsteuerung ist weiterer Dauerbetrieb; fällt sie aus, enden befristete Rechte verspätet (nachgeholt),
   nicht von selbst.
 - Negativ: Nur der aktuelle Stand ist berichtbar; ein Bericht zu einem zurückliegenden Stichtag entsteht aus dem Audit
   und ist nicht Funktion des Frameworks.
+- Folgepflicht: Der Lebenszyklus der Identität ruft beim Austritt und beim Löschen einen Vertrag der IAM-API, den
+  `open-iam-governance` implementiert; `open-iam-identity` hängt nicht von der Governance ab.
 - Folgepflicht: Die Zustände, Übergänge, Berechtigungen, Fehlercodes, Fristen und das Governance-Szenario legt die
   Spezifikation fest; die Liste der Module mit zweiter Rolle ([ADR-0001](0001-hexagonale-kotlin-module.md),
   [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)) führt `open-iam-access` und
@@ -189,7 +216,7 @@ Für die Freigabe von Rollenänderungen wurden zusätzlich verglichen:
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Keine Kante von `open-iam-access` zu `open-iam-governance`; nur `open-iam-access` schreibt Rollen und Zuweisungen; kein Modul der Governance importiert eine Workflow- oder Connector-Bibliothek | `make architecture-check` |
 | Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
 | Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
-| Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

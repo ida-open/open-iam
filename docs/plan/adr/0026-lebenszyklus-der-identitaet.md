@@ -47,7 +47,7 @@ Lebenszyklus mit den Zuständen `ACTIVE`, `DISABLED` und `DELETED`, für `DISABL
 geschlossenen, codierten Menge (`LEFT`, `TEMPORARY_ABSENCE`, `SECURITY_HOLD`) und eine Löschfrist, die mit dem Austritt
 beginnt. Jeder Grund wirkt anders auf die Konten in den Zielen: Der Austritt entzieht die Zuordnungen und löscht die
 Konten nach der Frist, Beurlaubung und Sicherheitssperre erhalten die Zuordnungen, löschen nie und enden durch ein
-Rückkehrdatum bzw. durch den Security Owner. Bisher kannte nur der Connector einen Sollzustand je Zielkonto (`ACTIVE`,
+Rückkehrdatum bzw. durch den Security Officer. Bisher kannte nur der Connector einen Sollzustand je Zielkonto (`ACTIVE`,
 `DISABLED`, `DELETED`, [`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10);
 „Verlassen“ war ein Ereignis, das der Katalog in einen Sollzustand übersetzte. Der Lebenszyklus der Person war nirgends
 modelliert, und die Abgrenzung zwischen Austritt, Beurlaubung und Sperre, die Frist und das Aufheben durch eine zweite
@@ -85,7 +85,7 @@ Compare-and-Set**
    Zeitsteuerung. Der Grund ist ein Code ohne Freitext; der Regelkatalog liest den Zustand, nie den Grund.
 2. **Übergänge.** Eine geschlossene Menge (`DEACTIVATE`, `CHANGE_REASON`, `SET_RETURN_DATE`, `REACTIVATE`, `RETURN_DUE`,
    `DELETE_DUE`), je mit eigener Berechtigung. Das Aufheben einer Sicherheitssperre und der Wechsel von `SECURITY_HOLD`
-   nach `LEFT` verlangen die Berechtigung des Security Owners und einen anderen Principal als den Auslöser der Sperre
+   nach `LEFT` verlangen die Berechtigung des Security Officers und einen anderen Principal als den Auslöser der Sperre
    ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 8). Zulässig sind drei Wechsel des
    Grundes; jeder andere verlangt zuerst die Reaktivierung, damit zwischen einer Sperre und dem Austritt kein Konto
    aktiv wird.
@@ -151,11 +151,11 @@ Compare-and-Set**
   Restrisiko in `THR-025` und `THR-026` ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)).
 - Negativ: Nach einem Restore verzögert `LIFECYCLE_POST_RESTORE_DELAY` (24 h) fällige Löschungen, damit eine im
   Verlustfenster verlorene Reaktivierung wiederholt werden kann.
-- Folgepflicht: Die Rolle Security Owner ist im Repository eine Projektrolle
-  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1) und hier zusätzlich die
-  Berechtigung `identity.lifecycle.release-hold` des Mandanten; deren Zuteilung legt die Policy des Mandanten fest
-  ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Die Systemrolle `security-owner` steht außerhalb des
-  Rollenkatalogs ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
+- Folgepflicht: Die Berechtigung `identity.lifecycle.release-hold` gehört im Mandanten der Systemrolle Security Officer
+  (`security-officer`); deren Zuteilung legt die Policy des Mandanten fest
+  ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Sie steht außerhalb des Rollenkatalogs
+  ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)) und ist nicht der Security Owner, die Rolle im
+  Projekt ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1 und Nr. 12).
 - Negativ: Lehnt ein Zielsystem die Reaktivierung eines Kontos ab (etwa Active Directory bei einem Konto ohne
   Passwort), endet der Auftrag im dauerhaften Fehler, und die Identität ist im System aktiv, ohne dass das Konto es
   ist.

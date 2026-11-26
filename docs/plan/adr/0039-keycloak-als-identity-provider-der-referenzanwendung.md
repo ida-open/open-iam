@@ -51,7 +51,7 @@ generischen OIDC-Adapter**.
 3. **Claims.** Das Token trägt Mandant und Identität des Principals als Claims, die der Realm-Import setzt; ein Token
    ohne Identität führt dazu, dass Entscheidungen mit Vier-Augen-Regel abgewiesen werden.
 4. **Berechtigungen.** Realm-Rollen sind keine Berechtigungen. Die Policy der Referenzanwendung entscheidet, auch
-   darüber, welcher Principal die Rolle `security-owner` hat.
+   darüber, welcher Principal die Systemrolle `security-officer` hat.
 5. **Zwei Realms.** Der Realm der Anmeldung ist von den Realms getrennt, die der Keycloak-Connector provisioniert, mit
    eigenen Clients und Zugangsdaten. Ein Realm ist kein Mandant.
 6. **Testinstanz.** Ein Container aus einem per Digest gepinnten Image mit versioniertem Realm-Import, ohne

@@ -61,7 +61,10 @@ der gemeinsamen Datenhaltung, kein neuer Datenraum im Sinn einer Datenbank.
 5. Legen Sie fest, wer im neuen Mandanten die erste Berechtigung erhält und wie sie zugeteilt wird. Das Framework
    vergibt beim Anlegen keine Berechtigung an einen Principal des Mandanten; ohne Zuteilung durch Ihre Anwendung hat
    niemand eine (Deny-by-default). Die Berechtigung zum Sperren des eigenen Mandanten (Abschnitt 4) teilen Sie auf
-   diesem Weg zu.
+   diesem Weg zu. Setzen Sie die Governance ein, richten Sie hier auch die ersten zwei Principals mit eigener Identität
+   ein, die Rollenänderungen vorlegen und freigeben ([Zugriffe
+   verwalten](zugriffe-verwalten.md#22-änderungen-brauchen-eine-freigabe)); das Framework bringt dafür keinen Startweg
+   mit.
 
 Legen Sie einen Mandanten mit einer Kennung an, die es schon gibt oder je gab, weist das Framework den Aufruf ab. Der
 Mandant bleibt unverändert.

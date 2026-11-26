@@ -162,11 +162,11 @@ flowchart TB
 | `ARC-072` | Mandantenisolation im Persistenzadapter | In jedem Persistenzadapter: erzwingt die Mandantenkennung in jeder Abfrage und jeder Mutation von Objekten, Relationen, Ereignissen, Aufträgen, Audit und Tresor; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; keine mandantenübergreifende Abfrage (SPEC-300; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
 | `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandant ist ein Objekt der Installation im Grundschema, kein Typ eines Typmoduls; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren, aufgezeichnet in der Kette des Mandanten (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 | `ARC-074` | Active-Directory-Connector | Connector für Active Directory über LDAP mit Transportabsicherung, nur Client (Driven Adapter), Artefakt `open-iam-connector-active-directory`, getrennt vom LDAP-Connector (`ARC-052`), Einbindung optional; legt Konten deaktiviert an und setzt kein Passwort; das erste Aktivieren im Verzeichnis ist keine Abweichung ([`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel)) |
-| `ARC-075` | Rollenkatalog | IAM-Modul `open-iam-access`: Rollen mit Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, Zahl der Genehmigenden und Höchstdauer je Mandant, versioniert; jede Änderung der Rollendefinition wird erst mit der Freigabe eines anderen Principals wirksam; einziger Schreibweg für Rollen ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)) |
+| `ARC-075` | Rollenkatalog | IAM-Modul `open-iam-access`: Rollen mit Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, Zahl der Genehmigenden und Höchstdauer je Mandant, versioniert; jede Änderung der Rollendefinition wird erst mit der Freigabe eines anderen Principals wirksam, dessen Identität die Rolle weder trägt noch offen angefragt hat; das Audit nennt nur Kennungen, Berechtigungsnamen und Kennzeichen; einziger Schreibweg für Rollen ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)) |
 | `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion Genehmigungskennzeichen, Höchstdauer, Zustand der Identität und Funktionstrennung mit gültigen Ausnahmen ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen)) |
-| `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage, Vier-Augen-Regel, Ausführung über `ARC-076` ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
+| `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage, Entscheidung nur durch Verantwortliche mit ausdrücklicher Erlaubnis der Policy, Vier-Augen-Regel, Ausführung über `ARC-076`, Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
 | `ARC-078` | Funktionstrennung | Regeln als Teil des Regelkatalogs (`ARC-019`, Freigabe wie Regelpakete, `ARC-025`); IAM-Modul `open-iam-governance`: Genehmigung befristeter Ausnahmen und Meldung bestehender Konflikte; die Prüfung selbst liegt in `ARC-076` ([`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod)) |
-| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist; Bestätigen und Entziehen über `ARC-076`, Eskalation an den Security Owner, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
+| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist; Bestätigen und Entziehen über `ARC-076`, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
 | `ARC-080` | Berechtigungsberichte | IAM-Modul `open-iam-governance`: lesender Use Case nach Identität und nach Rolle mit Herkunft, maschinenlesbarer Export; pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte)) |
 | `ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen, Ablauf von Ausnahmen, Antragsfrist und Fristende von Kampagnen, je Mandant in dessen Kontext, idempotent und nachholend |
 
@@ -619,7 +619,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Threat-Model-Review bei neuen Flüssen, Rechten, Operatoren oder Boundaries | `ARC-024` | SPEC-040, SPEC-056, SPEC-114 |
 | Discovery und JWKS nur vom konfigurierten Issuer, Tokens ohne verifizierten Schlüssel abgewiesen | `ARC-055` | SPEC-091, SPEC-112 |
 | Entscheidung über quarantänierte Aufträge nur mit ausdrücklicher Berechtigung, auditiert | `ARC-005`, `ARC-006` | SPEC-119 Nr. 3, SPEC-123, SPEC-126 |
-| Eine Sicherheitssperre hebt nur der Security Owner auf, und nicht der Principal, der sie ausgelöst hat | `ARC-059`, `ARC-006` | SPEC-202 Nr. 8, SPEC-224 Nr. 4 |
+| Eine Sicherheitssperre hebt nur der Security Officer auf, und nicht der Principal, der sie ausgelöst hat | `ARC-059`, `ARC-006` | SPEC-202 Nr. 8, SPEC-224 Nr. 4 |
 | Der Grund der Deaktivierung erreicht kein Zielsystem, kein Log und keine Fehlermeldung | `ARC-059`, `ARC-049`, `ARC-058` | SPEC-225 Nr. 5, SPEC-227 Nr. 2 |
 | Der Klartext eines pseudonymisierten Attributs steht nur im Speicher der Operation und im gesiegelten Tresor, nie in Objektzustand, Version, Ereignis, Auftrag, Export, Audit, Log oder Fehlerantwort | `ARC-061`, `ARC-056`, `ARC-058` | SPEC-235 Nr. 5, SPEC-123, SPEC-128 |
 | Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, im Auftrag nur für Attribute der Abbildung, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123 |
@@ -633,8 +633,8 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist alle Aufrufe in ihm ab; jede Verwaltungsoperation ist auditiert | `ARC-073`, `ARC-006`, `ARC-056` | SPEC-123, SPEC-126, SPEC-301 |
 | Ein Principal im Mandantenkontext kann nur den eigenen Mandanten sperren, kein anderer Übergang steht ihm offen; die Berechtigung teilt die Policy des Mandanten zu, Deny-by-default | `ARC-073`, `ARC-006`, `ARC-071` | SPEC-301, SPEC-302 |
 | Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei Genehmigungskennzeichen nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
-| Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter; ohne Identität des Principals im Sicherheitskontext wird die Entscheidung abgewiesen | `ARC-077`, `ARC-026` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) |
-| Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch einen anderen Principal als den Ändernden | `ARC-075`, `ARC-006` | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
+| Eine Zugriffsanfrage entscheidet nur, wer verantwortlich ist und dem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter; ohne Identität des Principals im Sicherheitskontext wird die Entscheidung abgewiesen | `ARC-077`, `ARC-026` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) |
+| Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch einen anderen Principal als den Ändernden, dessen Identität die Rolle weder trägt noch offen angefragt hat | `ARC-075`, `ARC-076`, `ARC-006` | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
 | Gleichzeitige Zuweisungen unverträglicher Rollen umgehen die Prüfung der Funktionstrennung nicht; eine Ausnahme ist befristet und nicht vom Begünstigten genehmigt | `ARC-076`, `ARC-078` | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
 | Berechtigungsberichte enthalten nur Daten des Mandanten des Aufrufs; Berichte und Prüfende einer Rezertifizierung sehen bei pseudonymisierten Attributen nur Pseudonyme | `ARC-079`, `ARC-080`, `ARC-072`, `ARC-061` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte) |
 | Zum Active Directory nur Verbindungen mit Transportabsicherung; das Framework setzt dort kein Passwort | `ARC-074` | [`LH-RB-16`](lastenheft.md#lh-rb-16--active-directory-zugriff), [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) |
@@ -756,10 +756,10 @@ Installation.
 
 Als Identity Provider setzt die Referenzanwendung Keycloak ein: Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on
 liegen dort, die Referenzanwendung nimmt die Tokens über den OIDC-Adapter (`ARC-055`) an, und aus deren Claims kommen
-Mandant und Identität des Principals. Realm-Rollen sind keine Berechtigungen; über Berechtigungen und die Rolle
-`security-owner` entscheidet die Policy der Anwendung. Der Realm der Anmeldung ist von den Realms getrennt, die der
-Keycloak-Connector (`ARC-050`) provisioniert (`ARC-041`). Das Framework bleibt providerneutral. Der Lauf zeigt damit
-den Einsatz des Frameworks: Anmeldung außerhalb, Governance und Provisionierung im Framework.
+Mandant und Identität des Principals. Realm-Rollen sind keine Berechtigungen; über Berechtigungen und die Systemrolle
+`security-officer` entscheidet die Policy der Anwendung. Der Realm der Anmeldung ist von den Realms getrennt, die der
+Keycloak-Connector (`ARC-050`) provisioniert (`ARC-041`). Das Framework bleibt providerneutral. Der Lauf zeigt damit den
+Einsatz des Frameworks: Anmeldung außerhalb, Governance und Provisionierung im Framework.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -801,6 +801,7 @@ flowchart TD
 | Ressourcenlimit der Regel-Engine | Sicherer Abbruch ohne Teilmutation | SPEC-043, SPEC-047 |
 | Dauerhafter Fehler asynchroner Aufträge | Backoff, Quarantäne, manuelle Entscheidung (Wiederaufnahme oder Verwerfen) | SPEC-119 Nr. 1 und Nr. 3 |
 | Zielsystem-Fehler | Fehlerklasse, Zustand des Auftrags, Reconciliation, Ergebnis-Audit | SPEC-119 Nr. 3, SPEC-123, SPEC-135, SPEC-139 |
+| Begünstigter einer offenen Anfrage tritt aus oder wird gelöscht | Jede offene Anfrage zu ihm endet sofort, in derselben Transaktion, im Zustand „gescheitert“ mit codiertem Grund, auditiert | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
 | Genehmigte Anfrage nicht ausführbar (Begünstigter nicht zuweisbar, Funktionstrennung, Rolle geändert, beantragtes Ende vergangen, Zuweisungsstand geändert) | Anfrage endet im Zustand „gescheitert“ mit codiertem Grund, auditiert, keine Teilwirkung | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
 | Abbruch zwischen Genehmigung und Ausführung | Ausführung genau einmal nachgeholt | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-QA-02`](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
 | Konflikt der Funktionstrennung ohne gültige Ausnahme | Anfrage, Genehmigung, Ausführung, direkte Zuweisung oder Bestätigung wird abgewiesen; bestehende Zuweisungen bleiben | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
@@ -898,12 +899,14 @@ Connector (SPEC-137).
 ## Lebenszyklus der Identität — ARC-059 und ARC-060
 
 Eine Identität hat den Zustand `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) oder `DELETED`; `ARC-059` führt
-Zustand und Übergänge, `ARC-060` löst die zeitgesteuerten Übergänge aus, je Mandant in dessen Kontext. Zustand und
-Grund bestimmen den Sollzustand der Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grund
-(SPEC-225). Die Übergänge und ihre Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226. Beim
-Austritt entzieht der Übergang die Zuweisungen, auch noch nicht begonnene, über `ARC-076`; für ausgetretene und
-gelöschte Identitäten weist die Zuweisungsschranke neue Zuweisungen ab. Eine Genehmigung für Übergänge des
-Lebenszyklus gibt es nicht.
+Zustand und Übergänge, `ARC-060` löst die zeitgesteuerten Übergänge aus, je Mandant in dessen Kontext. Zustand und Grund
+bestimmen den Sollzustand der Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grund
+(SPEC-225). Die Übergänge und ihre Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226. Beim Austritt
+entzieht der Übergang die Zuweisungen, auch noch nicht begonnene, über `ARC-076`; für ausgetretene und gelöschte
+Identitäten weist die Zuweisungsschranke neue Zuweisungen ab. Beim Austritt und beim Löschen scheitern in derselben
+Transaktion die offenen Zugriffsanfragen der Identität: `open-iam-identity` ruft dafür einen Vertrag seiner API auf, den
+`ARC-077` implementiert, ohne selbst von der Governance abzuhängen. Eine Genehmigung für Übergänge des Lebenszyklus gibt
+es nicht.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -919,10 +922,10 @@ stateDiagram-v2
     DTEMP --> DTEMP : Rückkehrdatum setzen, ändern oder entfernen
     DTEMP --> DLEFT : Grund wechseln
     DTEMP --> DHOLD : Grund wechseln
-    DHOLD --> DLEFT : Grund wechseln (Security Owner)
+    DHOLD --> DLEFT : Grund wechseln (Security Officer)
     DLEFT --> ACTIVE : Reaktivieren
     DTEMP --> ACTIVE : Reaktivieren, Rückkehrdatum (System)
-    DHOLD --> ACTIVE : Aufheben (Security Owner)
+    DHOLD --> ACTIVE : Aufheben (Security Officer)
     DLEFT --> DELETED : Löschfrist abgelaufen (System)
     DELETED --> ACTIVE : Reaktivieren (neue Konten)
   }
@@ -958,19 +961,22 @@ Berechtigungen und Grenzwerte stehen in der Spezifikation; die Sicht zeigt nur, 
 - a) **Rollenkatalog (`ARC-075`).** Eine Rolle ist ein Objekt eines Framework-Typs in genau einem Mandanten. Jede
   Änderung der Rollendefinition, vom Anlegen bis zum Löschen, ist bis zur Freigabe durch einen anderen Principal ein
   offener Vorschlag, höchstens einer je Rolle; erst die Freigabe ändert die Rolle und löst die Neuberechnung des
-  Sollzustands aus. Rollen und Zuweisungen sind über die allgemeine Objekt- und Relationsverwaltung (`ARC-002`) nicht
-  schreibbar, nur über diese Use Cases.
+  Sollzustands aus. Nicht freigeben kann, wessen Identität die Rolle trägt oder offen angefragt hat. Das Audit nennt
+  Kennungen, Berechtigungsnamen und Kennzeichen, keine Namen und Beschreibungen. Wie die zwei Principals mit Identität,
+  die eine Änderung braucht, und ihre Berechtigungen entstehen, liegt bei der Anwendung. Rollen und Zuweisungen sind
+  über die allgemeine Objekt- und Relationsverwaltung (`ARC-002`) nicht schreibbar, nur über diese Use Cases.
 - b) **Zuweisungsschranke (`ARC-076`).** Jede Zuweisung entsteht auf diesem einen Weg, gleich ob aus einer genehmigten
   Anfrage, direkt, aus dem Regelkatalog oder als Verlängerung. Die Schranke prüft in der Transaktion des Schreibens
   Genehmigungskennzeichen, Höchstdauer, Zustand der Identität und Funktionstrennung mit gültigen Ausnahmen; Zuweisungen
   derselben Identität werden dabei gegeneinander serialisiert. Die Sollzustandsberechnung (`ARC-005`) liest nur wirksame
   Zuweisungen.
 - c) **Anfragen (`ARC-077`).** Eine Anfrage hat sieben Zustände (Diagramm); die Entscheidung trifft ein verantwortlicher
-  Principal der Rolle, nach der Vier-Augen-Regel über die Identität des Principals im Sicherheitskontext. Genehmigung
-  und Ausführung sind getrennte Schritte; die Ausführung wird nach einem Abbruch genau einmal nachgeholt, und ein
-  vorübergehender technischer Fehler oder die Sperre des Mandanten lassen die Anfrage nicht scheitern.
+  Principal der Rolle, dem die Policy (`ARC-006`) sie ausdrücklich erlaubt, nach der Vier-Augen-Regel über die Identität
+  des Principals im Sicherheitskontext. Genehmigung und Ausführung sind getrennte Schritte; die Ausführung wird nach
+  einem Abbruch genau einmal nachgeholt, und ein vorübergehender technischer Fehler oder die Sperre des Mandanten lassen
+  die Anfrage nicht scheitern.
 - d) **Funktionstrennung (`ARC-078`).** Die Regeln gehören zum Regelkatalog (`ARC-019`) und werden wie Regelpakete
-  freigegeben (`ARC-025`). Ausnahmen sind befristet, vom Security Owner genehmigt und nicht vom Begünstigten; wer die
+  freigegeben (`ARC-025`). Ausnahmen sind befristet, vom Security Officer genehmigt und nicht vom Begünstigten; wer die
   Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage. Eine neue Regel meldet Konflikte und entzieht nichts.
 - e) **Rezertifizierung und Berichte (`ARC-079`, `ARC-080`).** Die Kampagne entzieht über `ARC-076`; ohne
   ausdrückliche Festlegung der Kampagne eskaliert das Fristende nur. Der Bericht liest den aktuellen Stand und löst
@@ -978,9 +984,9 @@ Berechtigungen und Grenzwerte stehen in der Spezifikation; die Sicht zeigt nur, 
 - f) **Zeitsteuerung (`ARC-081`).** Ein Worker je Modul führt die zeitgesteuerten Übergänge als Auslöser System aus,
   nach dem Muster von `ARC-060`.
 
-Der Security Owner ist eine feste Systemrolle `security-owner` außerhalb des Rollenkatalogs; wer sie wem zuteilt,
-entscheidet die Anwendung. Eine Genehmigung ist keine Aufgabe der Prozessausführung (`ARC-004`) und keines externen
-Workflow-Systems.
+Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des Rollenkatalogs; wer sie wem zuteilt,
+entscheidet die Anwendung. Er ist nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der
+Prozessausführung (`ARC-004`) und keines externen Workflow-Systems.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1021,7 +1027,8 @@ stateDiagram-v2
     beantragt --> zurueckgezogen : Antragsteller
     beantragt --> verfallen : Antragsfrist (System)
     genehmigt --> ausgefuehrt : Zuweisung bzw. Entzug gespeichert
-    genehmigt --> gescheitert : Ausführung nicht möglich (codierter Grund)
+    genehmigt --> gescheitert : nicht ausführbar, Austritt oder Löschen (codierter Grund)
+    beantragt --> gescheitert : Austritt oder Löschen (codierter Grund)
   }
 ```
 
@@ -1141,10 +1148,11 @@ Mandanten einer Installation dieselben. Die Sicht zeigt, wo der Mandant in der S
   Installationsverwalters gilt in einem Kontext ohne Mandant und umfasst alle Übergänge; die Berechtigung zum Sperren
   des eigenen Mandanten gilt im Mandantenkontext und umfasst nur das Sperren dieses Mandanten. Beide geben keinen
   Zugriff auf Mandantendaten, und einen Principal mit Datenzugriff über Mandanten hinweg gibt es nicht. Ein gesperrter
-  Mandant weist alle Aufrufe in ihm ab (`ARC-071`), auch das Aufheben durch einen Principal des Mandanten; aufheben
-  kann nur der Installationsverwalter. Jede Operation ist auditiert, die des Installationsverwalters und das Sperren
-  in der Kette des betroffenen Mandanten. Das Anlegen nimmt nur die Kennung des Mandanten; die erste Berechtigung im
-  neuen Mandanten liegt bei der Anwendung, das Framework regelt sie nicht.
+  Mandant weist alle Aufrufe in ihm ab (`ARC-071`), auch das Aufheben durch einen Principal des Mandanten; aufheben kann
+  nur der Installationsverwalter. Jede Operation ist auditiert, die des Installationsverwalters und das Sperren in der
+  Kette des betroffenen Mandanten. Das Anlegen nimmt nur die Kennung des Mandanten; die erste Berechtigung im neuen
+  Mandanten liegt bei der Anwendung, das Framework regelt sie nicht, ebenso wenig die ersten zwei Principals mit
+  Identität für Rollenänderungen.
 - e) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
   Zielsystems; ein Mandant kann einen oder mehrere solcher Bereiche verwenden.
 

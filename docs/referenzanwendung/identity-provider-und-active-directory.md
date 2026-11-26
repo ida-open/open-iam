@@ -59,21 +59,25 @@ Vier-Augen-Regel oder die Trennung der Mandanten umgehen.
 ## 5. Zuordnung der Rollen
 
 **Realm-Rollen sind keine Berechtigungen.** Wer was darf, entscheidet die Policy der Referenzanwendung je Mandant, auch
-darüber, welcher Principal die Systemrolle `security-owner` hat. Die Rollen des Rollenkatalogs und ihre
+darüber, welcher Principal die Systemrolle `security-officer` hat. Die Rollen des Rollenkatalogs und ihre
 verantwortlichen Principals sind Daten des Mandanten, nicht des Realms.
 
 Für ein Beispiel der Governance braucht ein Mandant mehrere verschiedene Personen, jede mit eigener Identität:
 
 | Principal (Platzhalter) | Aufgabe im Beispiel |
 |---|---|
-| `rolle-aendern`, `rolle-freigeben` | eine Rolle ändern und die Änderung freigeben (zwei verschiedene) |
+| `rolle-aendern`, `rolle-freigeben` | eine Rolle ändern und die Änderung freigeben (zwei verschiedene; `rolle-freigeben` trägt die Rolle nicht und hat sie nicht angefragt) |
 | `antragsteller` | eine Zugriffsanfrage stellen |
-| `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden; beide bei zwei Genehmigenden |
-| `security-owner-a` | Ausnahmen der Funktionstrennung genehmigen, überfällige Rezertifizierungen entscheiden |
+| `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden, mit der Erlaubnis der Policy; beide bei zwei Genehmigenden |
+| `security-officer-a` | Ausnahmen der Funktionstrennung genehmigen, überfällige Rezertifizierungen entscheiden |
 | `pruefer` | in einer Rezertifizierungskampagne entscheiden |
 
-Wer eine Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage; `security-owner-a` ist deshalb in diesem Beispiel
+Wer eine Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage; `security-officer-a` ist deshalb in diesem Beispiel
 kein Verantwortlicher der betroffenen Rolle.
+
+Das Framework richtet die ersten Principals eines Mandanten nicht ein; in der Referenzanwendung geschieht das mit ihren
+Testdaten: je Mandant die Identitäten, der Claim `identity` im Realm und die Zuteilung durch ihre Policy, mindestens für
+`rolle-aendern` und `rolle-freigeben`.
 
 ## 6. Testinstanz von Keycloak
 
@@ -96,7 +100,8 @@ ohne Passwort ablehnen.
 
 - Der Nachweis gilt für diese Testinstanz. Er **belegt nicht das Verhalten eines Microsoft Active Directory**, und der
   Release-Nachweis weist das aus. Wer den Connector gegen ein Microsoft Active Directory einsetzt, erprobt ihn dort.
-- Welches Produkt die Testinstanz stellt, mit Image, Digest und Einrichtung, ist noch nicht festgelegt; dieses Dokument
-  nennt deshalb keines.
+- Die Testinstanz ist **Samba 4 als Active-Directory-Domänencontroller** (Samba 4 AD DC) im Container. Image, Digest
+  und Einrichtung sind noch nicht festgelegt. Ob Samba das Aktivieren ohne Passwort wie verlangt ablehnt, ist noch
+  nicht erprobt.
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
   ([Zugriffe verwalten, Abschnitt Active Directory](../user/zugriffe-verwalten.md#8-active-directory-als-ziel)).
