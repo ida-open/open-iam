@@ -14,7 +14,8 @@
 [`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0015](0015-end-to-end-teststrategie-und-runtime-paritaet.md)
+[ADR-0015](0015-end-to-end-teststrategie-und-runtime-paritaet.md),
+[ADR-0022](0022-mandanten-und-installationsmodell.md)
 
 **Schärft:**
 [`SPEC-212`](../../../spec/spezifikation.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers),
@@ -185,8 +186,9 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
 7. **Konsistenz.** Die lokal-atomare Persistierung von Mutation, Audit, Auftrag und Outbox gilt nach
    [ADR-0006](./0006-transaktionale-outbox.md); Keycloak-Aufrufe erfolgen nach dem Commit, eine verteilte
    ACID-Transaktion gibt es nicht
-   ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Realm- und
-   Mandantenzuordnung sind explizit und fail-closed
+   ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Ein Realm ist kein
+   Mandant ([ADR-0022](0022-mandanten-und-installationsmodell.md)); ein Mandant kann einen oder mehrere Realms eines
+   Ziels verwenden, und die Zuordnung ist explizit und fail-closed
    ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
 8. **Testinstanz und Tests.** Das Gate-Target startet die Keycloak-Instanz als Container aus einem per Digest fixierten
    Image mit einer versionierten Realm-/Client-/Rollen-Importdatei und ohne Produktivcredentials; der Testcode erhält
@@ -279,7 +281,7 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kein Keycloak-SDK und keine Keycloak-REST-Abhängigkeit in `blf-api` und im Kern, keine JWT-Bibliothek dort, keine Rückkante vom Kern zum Keycloak-Adapter ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); die Regelkonfiguration führt die Keycloak-Koordinaten und die gewählte JWT-Bibliothek als verbotene Kernabhängigkeit | `make architecture-check` |
 | OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`): jeweils `TOKEN_REJECTED` und keine Mutation, Secrets nicht in Logs und Reports ([`SPEC-096`](../../../spec/spezifikation.md#spec-096--authentisierungs--und-connector-negativtests), [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` |
 | Keycloak-Container mit Digest-fixiertem Image und Realm-Import | `KC-E2E-001` und `KC-E2E-002`: gültiges Token führt zu genau einer autorisierten Mutation; ungültige Signatur, Issuer, Audience, Ablauf und ID-Token führen zu `TOKEN_REJECTED` (REST: 401, [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) ohne Mutation und Provisionierung ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
-| Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-010`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/spezifikation.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremde Installation entspricht `E2E-010` ([`SPEC-097`](../../../spec/spezifikation.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
+| Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-010`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/spezifikation.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010` ([`SPEC-097`](../../../spec/spezifikation.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 | Report-Prüfung (JUnit XML und JSON) | Die Berichte tragen Runtime, Commit, Artefakt-Digest, Image-Digest, Keycloak-Version und Evidence-Referenzen, enthalten keine Secrets, und kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [`ARC-044`](../../../spec/architecture.md#arc-044--testgrenzen-und-runtime-parität)) | `make keycloak-e2e-report` |
 
 Wann `make keycloak-e2e-distributed` entfällt und wie der Bericht das ausweist, legen

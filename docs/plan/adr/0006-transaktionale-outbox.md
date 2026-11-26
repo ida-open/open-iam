@@ -12,7 +12,8 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
 [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen),
-[`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)
+[`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
+[ADR-0022](0022-mandanten-und-installationsmodell.md)
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -52,8 +53,10 @@ Objekt- und Relationsmutation, fachlicher Audit ([`SPEC-123`](../../../spec/spez
 Outbox-Eintrag und Recalculation-Aufträge werden in einer lokalen Transaktion des Persistenzadapters committet oder
 zurückgerollt ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)). Ereignisse sind Domain
 Events ([`SPEC-003`](../../../spec/spezifikation.md#spec-003--domain-event)); das Outbox-Ereignis der Objektänderung ist
-`ObjectChanged.v1` ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge)). Der Versand erfolgt erst nach dem
-Commit und mindestens einmal; Empfänger sind über stabile Command-IDs und eindeutige Event-IDs idempotent
+`ObjectChanged.v1` ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge)). Jedes Outbox-Ereignis trägt die
+Mandantenkennung seines Mandanten ([ADR-0022](0022-mandanten-und-installationsmodell.md)); der Nachrichtenschlüssel
+bleibt die Objektkennung. Der Versand erfolgt erst nach dem Commit und mindestens einmal; Empfänger sind über stabile
+Command-IDs und eindeutige Event-IDs idempotent
 ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine verteilte Transaktion
 über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts- und Zustellsemantik für
 beide Runtimes; wer in der Embedded Runtime die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft

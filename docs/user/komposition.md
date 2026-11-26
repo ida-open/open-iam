@@ -19,20 +19,25 @@ Das Framework liefert:
 - je Technik einen optionalen **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-postgresql`, der
   PostgreSQL bedient; ein anderes Datenbankprodukt, einen anderen Broker oder einen eigenen Transport bedienen Adapter,
   die Sie selbst schreiben ([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md)),
-- das Testkit `blf-testing` mit den Vertragsfällen der Ports. Der Persistenzadapter leitet außerdem aus den
-  registrierten Typen eine Schemadatei ab, als Hilfsartefakt für Ihre Skripte; das Framework führt nie DDL aus.
+- das Testkit `blf-testing` mit den Vertragsfällen der Ports, darunter die Fälle zur Trennung der Mandanten. Der
+  Persistenzadapter leitet außerdem aus den registrierten Typen eine Schemadatei ab, als Hilfsartefakt für Ihre
+  Skripte; das Framework führt nie DDL aus.
+- die **Mandantenfähigkeit**: Eine Installation bedient mehrere Mandanten, die das Framework in einer gemeinsamen
+  Datenhaltung trennt, und die Verwaltung der Mandanten (Abschnitt 4).
 
 Sie bilden:
 
 - den **Start** der Anwendung: Bootstrap, Konfiguration, Lifecycle und Dependency Injection. Das Framework steuert sie
   nicht selbst, sondern bietet dokumentierte Ports dafür,
+- den **Mandantenkontext** an Ihren Driving Adaptern: Sie bestimmen, woher er stammt (Abschnitt 4.2),
 - das **Schema** der Datenbank: Sie halten es mit einem eigenen Verfahren aktuell (Abschnitt 2.3),
 - die **Auswahl der Adapter** und die Anbindung der Ports, für die Ihre Anwendung keinen Adapter des Frameworks nutzt,
 - die **Betriebsform**: alles in einem JVM-Prozess (Embedded Runtime) oder mehrere unabhängige Services (verteilte
   Komposition).
 
 Beide Betriebsformen verwenden dieselbe fachliche Engine. Dieselben Typmodule und Regelpakete laufen in beiden ohne
-fachliche Anpassung; unterschiedlich sind nur Zustellung und Latenz der Ereignisse.
+fachliche Anpassung; unterschiedlich sind nur Zustellung und Latenz der Ereignisse. Beide bedienen mehrere Mandanten
+in einer Installation (Abschnitt 4).
 
 ## 2. Embedded Runtime: alles in einem JVM-Prozess
 
@@ -66,14 +71,16 @@ dafür nichts.
 ### 2.3 Typmodule registrieren und das Schema aktuell halten
 
 Ihr Bootstrap lädt die Typmodule aus dem Classpath und registriert sie. Daraus leitet das Framework die Validierung und
-einen unveränderlichen, versionierten Snapshot der Typen ab. Eine Änderung der Typen ist ein neues Release Ihrer
-Anwendung und gilt mit dessen Start; das Framework lädt Typen nicht nach.
+einen unveränderlichen, versionierten Snapshot der Typen ab. Es gibt einen Typbestand je Installation: Alle Mandanten
+verwenden dieselben Typen. Eine Änderung der Typen ist ein neues Release Ihrer Anwendung und gilt mit dessen Start für
+alle Mandanten; das Framework lädt Typen nicht nach.
 
-Das Framework migriert die Datenbank nicht und führt auch beim Start kein DDL aus. Das Schema halten Sie selbst
-aktuell, mit einem Verfahren Ihrer Wahl, etwa einem Schritt Ihres Builds oder Ihrer Auslieferung. Als Hilfe leitet der
-mitgelieferte Persistenzadapter aus den registrierten Typen eine Schemadatei in einem neutralen Format ab; Sie
-erzeugen daraus die Skripte Ihres Datenbankprodukts. Die Verwendung ist kein Zwang. Je Release bietet sich diese
-Reihenfolge an:
+Das Framework migriert die Datenbank nicht und führt auch beim Start kein DDL aus. Das Schema, ein Schema für alle
+Mandanten der Installation, halten Sie selbst aktuell, mit einem Verfahren Ihrer Wahl, etwa einem Schritt Ihres Builds
+oder Ihrer Auslieferung. Als Hilfe leitet der mitgelieferte Persistenzadapter aus den registrierten Typen eine
+Schemadatei in einem neutralen Format ab; Sie erzeugen daraus die Skripte Ihres Datenbankprodukts. Jede
+mandantengebundene Tabelle der Datei trägt die Spalte `tenant_id`. Die Verwendung ist kein Zwang. Je Release bietet
+sich diese Reihenfolge an:
 
 1. Typmodule in der neuen Version bauen.
 2. Schemadatei ableiten und die Skripte erzeugen, im Build.
@@ -88,7 +95,8 @@ Funktion an; was Sie mit seinem Ergebnis tun, etwa migrieren oder ablehnen, ents
 Prüfen Sie Ihre Komposition ohne verteilte Infrastruktur: Starten Sie die Anwendung auf einem Schema, das Sie für
 dieses Release aktualisiert haben, und führen Sie die fachlichen Konformitätsfälle des Frameworks aus (dasselbe Szenario
 muss in jeder Ihrer Kompositionen dieselben normalisierten Ergebnisse liefern). Beenden Sie die Anwendung zwischen
-Commit und Verarbeitung eines Berechnungsauftrags: Nach dem Neustart wird der Auftrag aufgenommen.
+Commit und Verarbeitung eines Berechnungsauftrags: Nach dem Neustart wird der Auftrag aufgenommen. Prüfen Sie die
+Trennung der Mandanten mit zwei Mandanten (Abschnitt 4.4).
 
 ## 3. Verteilte Komposition: mehrere unabhängige Services
 
@@ -98,10 +106,12 @@ fachliche Regel; sie verteilt dieselbe Engine auf mehrere Prozesse.
 ### 3.1 Was sich gegenüber der Embedded Runtime ändert
 
 - **Datenhaltung:** Eine Installation hat genau **eine** transaktionale Datenhaltung für Objekte, Aufträge, Outbox und
-  Audit. Alle Services Ihrer Installation teilen sie. Nur so bleibt der Audit-Eintrag in der Transaktion der Mutation.
+  Audit. Alle Services Ihrer Installation und alle ihre Mandanten teilen sie. Nur so bleibt der Audit-Eintrag in der
+  Transaktion der Mutation.
 - **Messaging:** Ein Messaging-Adapter stellt die Ausgangsnachrichten zu. Der Nachrichtenschlüssel ist die
   Objektkennung; eine Reihenfolge folgt daraus nicht, und eine Nachricht kann mehrfach ankommen. Ihre Verbraucher sind
-  idempotent.
+  idempotent. Jede Nachricht trägt die Kennung ihres Mandanten; Ihr Verbraucher ordnet sie damit dem Mandanten zu und
+  arbeitet im Mandantenkontext der Nachricht.
 - **Neuberechnung:** Statt im selben Commit legt ein Verbraucher die Aufträge aus den Ereignissen an und dedupliziert
   sie.
 - **Prozesse:** Wollen Sie Prozessinstanzen von einer externen Workflow-Engine ausführen lassen, binden Sie deren
@@ -122,8 +132,71 @@ Wie Sie die Services bereitstellen (Container, Orchestrierung, Hilfsprogramme f�
 Plattform; das Framework schreibt sie nicht vor. Das Schema aktualisieren Sie vor dem Start der Services, mit einer
 eigenen Rolle der Datenbank.
 
-## 4. Weiterlesen
+## 4. Mehrere Mandanten in einer Installation
 
+Eine Installation bedient mehrere Mandanten. Ein **Mandant** ist ein Datenraum innerhalb der Installation: Seine
+Objekte, Relationen, Ereignisse, Aufträge, sein Audit und seine Regelpakete gehören nur ihm. Die **Installation**
+bleibt die Einheit aus Datenhaltung und Prozessen; Sie betreiben sie einmal, nicht je Mandant. Ein Mandant ist kein
+externer Identitätsbereich eines Zielsystems (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace): Ein Mandant
+kann einen oder mehrere solcher Bereiche verwenden.
+
+### 4.1 Was für alle Mandanten gleich ist und was sich unterscheidet
+
+| Gleich für alle Mandanten der Installation | Je Mandant verschieden |
+|---|---|
+| Datenbank und Schema, Typbestand und Release | Objekte, Relationen, Ereignisse und Aufträge |
+| Prozesse und Services der Komposition | Regelpakete, Konfiguration und Policies |
+| Adapter und TLS-Profil | Zielsysteme der Provisionierung |
+| | Audit-Kette, Schlüssel der Pseudonymisierung und Tresor |
+
+Eindeutigkeit gilt je Mandant: Zwei Mandanten dürfen denselben Wert eines eindeutigen Felds tragen. Eine Relation
+verbindet nur Objekte desselben Mandanten. Objektkennungen sind dagegen über die Installation eindeutig. Dasselbe
+Klartext-Pseudonym unterscheidet sich zwischen zwei Mandanten, weil jeder Mandant einen eigenen Schlüsselsatz hat.
+
+### 4.2 Der Mandantenkontext am Driving Adapter
+
+Jeder Aufruf eines Ports trägt einen **Mandantenkontext**: Die Eingaben der Driving Ports und der Sicherheitskontext
+nennen den Mandanten, und die Driven Ports bekommen ihn mit. Das Framework legt nur fest, dass der Kontext am Port
+steht und dass er Pflicht ist. **Woher Ihr Driving Adapter ihn nimmt, entscheiden Sie**: aus einem Claim des Tokens,
+aus dem Pfad, aus einem Header oder aus einer eigenen Quelle. Der OIDC-Adapter des Frameworks kann einen Claim lesen,
+den Sie in der Konfiguration benennen.
+
+Beachten Sie bei der Wahl der Quelle:
+
+- Der Aufrufer darf den Mandanten nicht frei bestimmen, wenn er nur für einen anderen berechtigt ist. Leiten Sie ihn aus
+  der Authentisierung ab oder prüfen Sie ihn gegen sie, bevor Sie den Port aufrufen.
+- Ist der Kontext nicht vorhanden oder nicht eindeutig (zwei Quellen nennen verschiedene Mandanten), rufen Sie den Port
+  nicht auf. Wird er doch aufgerufen, weist ihn das Framework vor jedem Zugriff ab: mit `TENANT_CONTEXT_MISSING`, wenn
+  der Kontext fehlt, mit `TENANT_CONTEXT_AMBIGUOUS`, wenn er nicht eindeutig ist, und mit `TENANT_UNKNOWN` oder
+  `TENANT_SUSPENDED` für einen unbekannten oder gesperrten Mandanten.
+- Ein Driving Adapter, der Ereignisse empfängt (Consumer, Worker), nimmt den Mandanten aus der Nachricht bzw. dem
+  Auftrag.
+
+### 4.3 Verhalten bei Fehlern und über Mandantengrenzen
+
+- Ein Objekt eines anderen Mandanten verhält sich für den Aufrufer wie ein nicht vorhandenes Objekt: derselbe Fehler,
+  kein Hinweis auf seine Existenz.
+- Es gibt keine mandantenübergreifende Abfrage, Auswertung oder Relation. Ein Objekt wechselt den Mandanten nicht.
+- Einen Aufrufer mit Datenzugriff über alle Mandanten gibt es nicht. Auch die Berechtigung zur Verwaltung der Mandanten
+  (Abschnitt 4.5) gibt keinen Zugriff auf die Daten eines Mandanten.
+- Ein Aufruf an einen gesperrten Mandanten wird abgewiesen und ändert nichts.
+
+### 4.4 Ihre Prüfung der Mandantentrennung
+
+Starten Sie Ihre Komposition mit zwei Mandanten A und B und prüfen Sie: Ein Zugriff mit dem Kontext von A auf ein
+Objekt von B liefert nichts, ändert nichts und verrät nichts; dasselbe Szenario liefert für jeden der beiden Mandanten
+dieselben normalisierten Ergebnisse. Die Vertragsfälle des Testkits enthalten diese Fälle für jeden Port; Ihr eigener
+Adapter besteht sie
+([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md#6-den-mandantenkontext-einhalten)).
+
+### 4.5 Mandanten verwalten
+
+Das Framework bringt die Verwaltung der Mandanten mit: anlegen, sperren, aufheben und löschen mit Frist. Die Schritte
+und Fehlerbilder stehen in [Mandanten verwalten](mandanten-verwalten.md).
+
+## 5. Weiterlesen
+
+- [Mandanten verwalten](mandanten-verwalten.md): einen Mandanten anlegen, sperren, aufheben und löschen.
 - [Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md): einen Adapter für einen Port des Frameworks
   schreiben und seine Konformität mit dem Testkit nachweisen.
 - [TLS-Verbindungen betreiben](betrieb-transportabsicherung.md): Verbindungen zur Datenhaltung, zum Broker und zu den

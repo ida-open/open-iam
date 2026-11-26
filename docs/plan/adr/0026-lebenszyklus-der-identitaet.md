@@ -150,8 +150,8 @@ Compare-and-Set**
   Verlustfenster verlorene Reaktivierung wiederholt werden kann.
 - Folgepflicht: Die Rolle Security Owner ist im Repository eine Projektrolle
   ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1) und hier zusätzlich die
-  Berechtigung `identity.lifecycle.release-hold` der Installation; deren Zuteilung legt die Policy der Installation
-  fest.
+  Berechtigung `identity.lifecycle.release-hold` des Mandanten; deren Zuteilung legt die Policy des Mandanten fest
+  ([ADR-0022](0022-mandanten-und-installationsmodell.md)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

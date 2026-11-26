@@ -13,7 +13,8 @@
 [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md)
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md),
+[ADR-0022](0022-mandanten-und-installationsmodell.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -59,8 +60,9 @@ Referenzanwendung ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern blei
 ([ADR-0008](./0008-generischer-framework-kern.md)); der Szenariokatalog setzt keine IAM-Fachobjekte voraus
 ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
 
-Das Mandanten- und Installationsmodell ist die Single-Tenant-Installation
-([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)), `E2E-010` prüft die Trennung
+Eine Installation führt mehrere Mandanten in gemeinsamen Tabellen
+([ADR-0022](0022-mandanten-und-installationsmodell.md),
+[`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)), `E2E-010` prüft die Mandantentrennung
 ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
 das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
 [`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die Referenzprodukte der Harnesses
@@ -83,9 +85,9 @@ Wir wählen **einen versionierten, generischen E2E-Szenariokatalog mit gemeinsam
 Runtime-Harness-Adaptern; die Parität wird über normalisierte fachliche Ergebnisse geprüft**.
 
 - **Szenariokatalog** ([`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht)): Die Szenarien `E2E-001` bis
-  `E2E-010` sind verbindliche Zielabdeckung, `E2E-010` prüft die Mandantentrennung der Single-Tenant-Installation
-  ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)). Jeder Schritt eines
-  Szenarios ist ein öffentlicher Driving-Port-Command oder eine kontrollierte Fault-Injection-Aktion.
+  `E2E-010` sind verbindliche Zielabdeckung, `E2E-010` prüft die Mandantentrennung zweier Mandanten in einer
+  Installation ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)). Jeder
+  Schritt eines Szenarios ist ein öffentlicher Driving-Port-Command oder eine kontrollierte Fault-Injection-Aktion.
 - **Runtime-Harness** ([`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht)): Derselbe Runner lädt
   dasselbe Fixture in `embedded` und `distributed`. Embedded läuft ohne Kubernetes, Kafka oder Temporal, Distributed
   prüft Services, Broker, Workflow-Engine und Worker und zusätzlich ein Kubernetes-Deployment
@@ -161,8 +163,8 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
   mit getrennten Gates; `make conformance-check`
   ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) bleibt ein eigenes Gate und wird
   durch E2E nicht ersetzt ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
-- Negativ: `E2E-010` verlangt im Testaufbau zwei getrennte Installationen mit eigener Persistenz und verteuert den Lauf
-  der Dual-Runtime-E2E.
+- Negativ: `E2E-010` verlangt im Testaufbau zwei Mandanten mit eigenen Daten in einer Installation; die Schritte des
+  Szenarios tragen den Mandantenkontext, den ein Driving-Port-Aufruf verlangt.
 - Folgepflicht: Fehler, Recovery, Idempotenz, Snapshot-Pinning, Security und Audit werden über öffentliche Ports und
   reale technische Integrationsgrenzen getestet; Crash-Fixtures legen den Fehlerpunkt exakt fest (vor Commit, nach
   Commit vor Zustellung, während der Consumer-Verarbeitung;
@@ -193,10 +195,9 @@ und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabel
 Erneut prüfen, wenn `make e2e-conformance` für ein Pflichtszenario `E2E-001` bis `E2E-010` eine Paritätsabweichung
 zwischen Embedded und Distributed meldet, deren Ursache nicht in einer Runtime-Implementierung liegt, sondern in der
 Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich dokumentierte
-Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald mehrere Mandanten in
-einer Installation verlangt werden: Dann ist zu entscheiden, ob das Szenarioformat einen Mandantenkontext trägt und der
-Katalog je Mandant oder global gilt. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer neuen
-externen Prozesswirkung.
+Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald der Katalog je Mandant
+statt einmal je Installation gelten soll. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer
+neuen externen Prozesswirkung.
 
 ## Geschichte
 

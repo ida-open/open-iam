@@ -28,6 +28,10 @@ und `pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen der
 ein Schritt der Pipeline, der das Image des Migrationsschritts vor dem Deployment der Anwendung ausführt; die Hinweise
 gelten dann sinngemäß.
 
+Die Referenzanwendung betreibt **zwei Mandanten in einer Installation**, für den Nachweis der Mandantentrennung
+(Abschnitt 6). Die Installation bleibt die Einheit des Betriebs: ein Chart, ein Release, eine Datenbank, ein Schema
+und ein Migrationsschritt für beide Mandanten. Es gibt keinen Chart und keinen Migrationsschritt je Mandant.
+
 ## 2. Gerüst des Charts
 
 ```text
@@ -62,6 +66,7 @@ app:
   replicas: 2
   serviceAccountName: open-iam-app          # Betriebsrolle der Anwendung: nur Datenrechte
   databaseSecret: open-iam-app-db           # Secret mit den Zugangsdaten der Betriebsrolle
+  tenantClaim: "tenant"                     # Platzhalter: Name des Claims, der den Mandanten trägt
 
 migration:
   # Image des Migrationsschritts (mit dem Runner und den Skripten), per Digest festgelegt; gebaut im Build
@@ -203,3 +208,27 @@ spec:
    Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa eine interne CA ohne Verteilpunkt), schlägt der
    Job fehl, und das Framework in der Anwendung startet ebenso nicht. Fehlerbild und Abhilfe für die Anwendung stehen in
    [Betrieb der Transportabsicherung](../user/betrieb-transportabsicherung.md), Abschnitt 2.1.
+
+## 6. Zwei Mandanten in einer Installation
+
+Die Referenzanwendung legt nach dem Start zwei Mandanten an und verwendet beide für die Fälle der Mandantentrennung
+([ADR-0022](../plan/adr/0022-mandanten-und-installationsmodell.md)). Die Mandanten tragen die Platzhalter `tenant-a` und
+`tenant-b`; das Anlegen ist ein Aufruf des Anwendungsfalls der Mandantenverwaltung
+([Mandanten verwalten](../user/mandanten-verwalten.md)), kein Schritt des Charts und kein Skript des
+Migrationsschritts.
+
+1. **Ein Schema, ein Migrationsschritt.** Beide Mandanten teilen die Tabellen; jede mandantengebundene Tabelle trägt
+   `tenant_id`. Ein neuer Mandant ändert das Schema nicht und löst keinen Lauf des Migrationsschritts aus.
+2. **Der Mandant im Aufruf.** Die Referenzanwendung nimmt den Mandanten aus einem Claim des Tokens; der Name des Claims
+   steht in der Konfiguration der Anwendung (im Beispiel ein Platzhalter in `values.yaml`, etwa `app.tenantClaim`). Die
+   Konfiguration trägt nur diesen Namen, keine Liste der Mandanten: Welche Mandanten es gibt, steht in der
+   Datenhaltung.
+3. **Konfiguration je Mandant.** Regelpakete, Policies und Zielsysteme der beiden Mandanten sind Daten der Installation
+   und kein Teil des Charts. Die Zugangsdaten der Zielsysteme eines Mandanten bezieht die Anwendung über den
+   `SecretProvider`; das Chart enthält sie nicht.
+4. **Eine Betriebsrolle.** Die Anwendung verwendet für beide Mandanten dieselbe Betriebsrolle der Datenbank. Die
+   Trennung der Mandanten setzt der Persistenzadapter durch, nicht die Datenbank mit Rollen oder Schemata je Mandant.
+5. **Sicherung und Wiederherstellung.** Die Datenhaltung sichert die Referenzanwendung als Ganzes (Basis-Backup und
+   WAL-Archivierung, [Werkzeuge der Referenzanwendung](schema-werkzeuge.md), Abschnitt 8 e)). Einen einzelnen Mandanten
+   stellt sie damit nicht getrennt wieder her; eine Wiederherstellung betrifft die Installation und damit beide
+   Mandanten.

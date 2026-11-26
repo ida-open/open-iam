@@ -12,7 +12,8 @@
 [`LH-QA-12`](../../../spec/lastenheft.md#lh-qa-12--threat-model-abdeckung-und-security-gates),
 [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
-[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)
+[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
+[ADR-0022](0022-mandanten-und-installationsmodell.md)
 
 **Schärft:** [`ARC-024`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-025`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -59,6 +60,9 @@ Die Embedded Runtime teilt sich eine JVM mit der Anwendung, und Modulgrenzen des
 ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
 Out-of-Scope); die Distributed Runtime kommt mit Netzwerk-, Broker- und Service-Identitätsgrenzen hinzu
 ([`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries)).
+Die Mandantengrenze innerhalb der gemeinsamen Datenhaltung ist eine Trust Boundary, die der Persistenzadapter
+durchsetzt ([ADR-0022](0022-mandanten-und-installationsmodell.md)); ein vergessener Filter ist ein Datenleck
+(`THR-012`, [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)).
 Deklarative Regeln können auch ohne ausführbaren Kundencode Privilegien verändern
 ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)). Security Owner,
 Freigabeschwelle, die Rolle für Risikoakzeptanz und die maximale Gültigkeit von Ausnahmen führt
@@ -150,8 +154,9 @@ Erneut prüfen, wenn
   [`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister) oder
   [`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele) zuordnen lässt
   (Messgröße: ein Befund ohne ID genügt);
-- eine neue privilegierte Regeloperation, eine neue Trust Boundary, eine Änderung des Mandantenmodells, eine
-  Connector-Klasse mit erweitertem Secret-Zugriff oder eine neue Runtime-Isolationsgarantie hinzukommt;
+- eine neue privilegierte Regeloperation, eine neue Trust Boundary, eine Änderung des Mandantenmodells
+  ([ADR-0022](0022-mandanten-und-installationsmodell.md)), eine Connector-Klasse mit erweitertem Secret-Zugriff oder
+  eine neue Runtime-Isolationsgarantie hinzukommt;
 - der Security Owner ein kritisches oder hohes Risiko um mindestens eine Stufe abweichend vom inhärenten Risiko des
   Registers bewertet.
 

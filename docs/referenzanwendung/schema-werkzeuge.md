@@ -13,11 +13,13 @@ Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alterna
 
 ## 1. Ablauf des Migrationsschritts
 
-Der Migrationsschritt der Referenzanwendung bringt das Schema der Datenbank auf den Stand der Typen eines Release. Er
-hat drei Handgriffe:
+Der Migrationsschritt der Referenzanwendung bringt das Schema der Datenbank auf den Stand der Typen eines Release. Die
+Referenzanwendung betreibt zwei Mandanten in einer Installation; beide teilen dieses eine Schema, und es gibt nur einen
+Migrationsschritt. Er hat drei Handgriffe:
 
 - a) Im Build leitet der Persistenzadapter aus den registrierten Typen die Schemadatei ab. Die Ableitung ist eine
-  öffentliche Funktion des Adapters; der Build der Referenzanwendung ruft sie auf.
+  öffentliche Funktion des Adapters; der Build der Referenzanwendung ruft sie auf. Jede mandantengebundene Tabelle der
+  Datei trägt `tenant_id`; Primärschlüssel und Indizes schließen sie ein, und die Eindeutigkeitsindizes sind je Mandant.
 - b) Im Build erzeugt der Generator (Abschnitt 2) aus der Schemadatei die Skripte des Release. Sie kommen in das Image
   des Migrationsschritts.
 - c) Vor dem Start der Anwendung wendet der Runner (Abschnitt 3) die Skripte in der Reihenfolge ihrer Nummern an. Der
@@ -166,3 +168,9 @@ die vom Dialekt abhängen, gelten für die Referenz so:
   Socket-Fabrik über `sslfactory` und setzt `sslmode=verify-full`; ohne `sslmode` gilt beim Treiber `prefer`, also
   kein erzwungenes TLS.
 - e) Sicherung: Basis-Backup und WAL-Archivierung mit `archive_timeout` gleich `WAL_ARCHIVE_TIMEOUT`.
+- f) Mandanten: Beide Mandanten der Referenzanwendung teilen dieselben Tabellen; die Trennung setzt der
+  Persistenzadapter in jeder Abfrage durch ([ADR-0022](../plan/adr/0022-mandanten-und-installationsmodell.md)). Mit
+  `tenant_id` im Index werden Namen länger; PostgreSQL kürzt Bezeichner über 63 Byte (Nr. 8 a)), prüfen Sie deshalb
+  die Namen der Indizes, die der Generator vergibt. Ob d-migrate 1.14.0 einen zusammengesetzten Primärschlüssel und je
+  Mandant eindeutige Indizes aus der Schemadatei ohne Overlay erzeugt, ist in diesem Dokument nicht belegt und vor
+  dem ersten Release mit Mandanten mit einem Lauf zu prüfen.

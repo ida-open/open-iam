@@ -26,6 +26,14 @@ optional weitere Kompositionen. Ein logisch zentraler Regelkatalog veröffentlic
 Auswertung ist zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services
 implementiert.
 
+Eine **Installation** (Datenhaltung und Prozesse einer Anwendung) hält **mehrere Mandanten** in einer gemeinsamen
+Datenbank mit gemeinsamen Tabellen; jede mandantengebundene Zeile trägt die Mandantenkennung `tenantId`. Jeder Aufruf
+eines Ports trägt den **Mandantenkontext**
+([`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)); der Persistenzadapter erzwingt ihn in
+jeder Abfrage und jeder Mutation. Die Mandanten einer Installation teilen sich den Typbestand und unterscheiden sich in
+Daten, Regelpaketen, Konfiguration, Policies und Provisionierungszielen. Anlegen, Sperren, Aufheben und Löschen eines
+Mandanten ist ein Anwendungsfall der IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)).
+
 ## 1. Komponenten-Übersicht
 
 ```mermaid
@@ -38,7 +46,7 @@ flowchart TB
     DP["Driven Ports (darunter ARC-049 Provisionierungs-Port)"]
     PG["ARC-009 Driven Adapter: Persistenz (PostgreSQL) / Outbox"]
     EXT["ARC-009 Driven Adapter: Messaging / Connector / Workflow Client"]
-    AUD["ARC-056 Audit-Komponente"]
+    AUD["ARC-056 Audit-Komponente, eine Kette je Mandant"]
     RLY["ARC-057 Outbox-Relay"]
     OBS["ARC-058 Observability-Port"]
     LCY["ARC-059 Lebenszyklus der Identität"]
@@ -47,9 +55,18 @@ flowchart TB
     MOD["ARC-063 Typmodule: Anwendung und IAM-Module"]
     REG["ARC-001 Typregistratur"]
     SCH["ARC-064 Persistenzschema: Ableitung der Schemadatei"]
-    KMS["ARC-062 Schlüsselverwaltung (hinter dem Port)"]
+    KMS["ARC-062 Schlüsselverwaltung (hinter dem Port), ein Schlüsselsatz je Mandant"]
+    TCX["ARC-071 Mandantenkontext"]
+    ISO["ARC-072 Mandantenisolation im Persistenzadapter"]
+    TEN["ARC-073 Mandantenverwaltung"]
     REF["ARC-069 Referenzanwendung (bildet die Komposition ARC-020, optional ARC-021; Funktionsnachweis)"]
     API --> UC
+    API -->|"liefert den Kontext"| TCX
+    UC -->|"prüft vor jedem Zugriff"| TCX
+    UC --> TEN
+    TEN --> DP
+    TEN --> AUD
+    PG --> ISO
     UC --> DOM
     UC --> DP
     UC --> AUD
@@ -74,25 +91,25 @@ flowchart TB
 
 | ID        | Komponente                                                      | Rolle                                                     |
 | --------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| `ARC-001` | Typregistratur (Metadata-Komponente)                            | Registrierung der Typmodule beim Start, Ableitung unveränderlicher Snapshots mit ihrer Versionskennung, Vergleich zweier Snapshots, lesende Introspection |
-| `ARC-002` | Object-Komponente                                               | Autoritative Objekt-/Relationsmutation und Outbox         |
-| `ARC-003` | Calculation-Komponente                                          | Abhängigkeitsgraph, persistente Recalculation Jobs        |
+| `ARC-001` | Typregistratur (Metadata-Komponente)                            | Registrierung der Typmodule beim Start, Ableitung unveränderlicher Snapshots mit ihrer Versionskennung, Vergleich zweier Snapshots, lesende Introspection; ein gemeinsamer Typbestand und ein Snapshot je Installation, für alle Mandanten |
+| `ARC-002` | Object-Komponente                                               | Autoritative Objekt-/Relationsmutation und Outbox; Objekte und Relationen gehören genau einem Mandanten, eine Relation verbindet nur Objekte desselben Mandanten |
+| `ARC-003` | Calculation-Komponente                                          | Abhängigkeitsgraph, persistente Recalculation Jobs; jeder Auftrag gehört einem Mandanten und läuft in dessen Kontext |
 | `ARC-004` | Process-Komponente                                              | Deklarative Prozesse und langlebige Ausführung            |
-| `ARC-005` | Provisioning-Komponente                                         | Soll-/Ist-Abgleich, Connector-Steuerung und Zustandsmaschine; IAM-Modul `open-iam-provisioning` (SPEC-110) |
-| `ARC-006` | Policy-Komponente                                               | Fachliche Autorisierung                                   |
-| `ARC-007` | Driving Adapter                                                 | REST, Consumer, Worker ruft Driving Ports auf; zu jedem Driving Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
+| `ARC-005` | Provisioning-Komponente                                         | Soll-/Ist-Abgleich, Connector-Steuerung und Zustandsmaschine; IAM-Modul `open-iam-provisioning` (SPEC-110); Ziele, Abbildungen und Aufträge gehören einem Mandanten |
+| `ARC-006` | Policy-Komponente                                               | Fachliche Autorisierung innerhalb des Mandantenkontexts; die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten |
+| `ARC-007` | Driving Adapter                                                 | REST, Consumer, Worker ruft Driving Ports auf und legt den Mandantenkontext des Aufrufs fest (Token-Claim, Pfad, Header, Auftrag: Sache des Adapters); zu jedem Driving Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
 | `ARC-008` | Application/Domain                                              | Use Cases, Invarianten und fachliche Modelle              |
-| `ARC-009` | Driven Adapter                                                  | Implementiert Persistenz-, Messaging- und Connector-Ports; der mitgelieferte Persistenzadapter `blf-persistence-postgresql` bedient PostgreSQL, ein anderes Datenbankprodukt bedient ein weiterer Adapter, den ein Anwender selbst schreibt; zu jedem Driven Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
+| `ARC-009` | Driven Adapter                                                  | Implementiert Persistenz-, Messaging- und Connector-Ports; der mitgelieferte Persistenzadapter `blf-persistence-postgresql` bedient PostgreSQL, ein anderes Datenbankprodukt bedient ein weiterer Adapter, den ein Anwender selbst schreibt; jeder Persistenzadapter erzwingt die Mandantengrenze (`ARC-072`); zu jedem Driven Port kann ein Anwender einen eigenen Adapter schreiben (Abschnitt „Eigene Adapter“) |
 | `ARC-010` | Bootstrap                                                       | Dependency Injection und technische Konfiguration; Teil der Komposition der Anwendung, das Framework liefert die Ports dafür |
 | `ARC-018` | BLF-Kern (Business Logic Framework Core) | IAM-unabhängige Kotlin-Bibliothek, Domain/Rules/Dependencies; kennt kein Produkt |
-| `ARC-019` | Business Logic Catalog | Autoritative Regeldefinitionen, atomare Veröffentlichung, lokale Snapshots |
+| `ARC-019` | Business Logic Catalog | Autoritative Regeldefinitionen, atomare Veröffentlichung, lokale Snapshots; Regelpakete gehören genau einem Mandanten |
 | `ARC-020` | Embedded Runtime | Komposition, die die Anwendung bildet; das Framework liefert sie nicht: verdrahtet In-Process-Driving-Ports, lokale Worker, UnitOfWork und Persistenzadapter in einer JVM; die Referenzanwendung bildet sie in jedem Release |
 | `ARC-021` | Distributed Runtime | Komposition, die die Anwendung bildet; das Framework liefert sie nicht: verdrahtet Service-Bootstrap, Remote-Adapter, Messaging und verteilte Worker; die Referenzanwendung kann sie als weitere Komposition bilden |
 | `ARC-022` | Conformance Suite | Gemeinsame Fixtures und Vergleich kanonischer fachlicher Ergebnisse je Komposition der Referenzanwendung |
 | `ARC-023` | Business Logic Explorer | Simulation, Entscheidungsbegründung und Abhängigkeitsanalyse |
 | `ARC-024` | Threat Model Registry | STRIDE-Bedrohungen, Risiko-Owner, Kontrollen, Verifikationsnachweise |
 | `ARC-025` | Rule Package Approval Boundary | Freigabe, Integritätsprüfung und sichere Snapshot-Aktivierung |
-| `ARC-026` | Security Enforcement | Principal-Kontext, Autorisierung, Ressourcenlimits und Secret-Redaction |
+| `ARC-026` | Security Enforcement | Principal-Kontext (mit dem Mandantenkontext `ARC-071` im Sicherheitskontext), Autorisierung, Ressourcenlimits und Secret-Redaction |
 | `ARC-027` | Maven Module Boundary | Module des Frameworks (Kern, Anwendungsschicht, Ports, optionale Adapter, Werkzeuge) mit gerichteten Abhängigkeiten; je Datenbankprodukt ein Persistenzadapter: mitgeliefert ist `blf-persistence-postgresql`, ein weiteres Produkt bedient ein Adapter, den ein Anwender selbst schreibt |
 | `ARC-028` | BLF BOM / Release Train | Ein versionskonsistenter Satz tatsächlich publizierter Framework-Artefakte |
 | `ARC-029` | Publication Verification | ABI-, Metadaten-, Consumer- und Runtime-Conformance-Gates |
@@ -100,7 +117,7 @@ flowchart TB
 | `ARC-031` | Supply Chain Verification Gate | Validiert SBOM/Artefakt-Digests, Vulnerability-/Lizenzpolicy, Ausnahmen und Provenance |
 | `ARC-032` | Attestation / Publication Boundary | Verknüpft Build-Identität, Artefakte und SBOMs kryptografisch und blockiert unsichere Publikation |
 | `ARC-033` | Modulgraph | Gerichteter Modulgraph: Kern und Domain-Module ohne Adapter-, Spring-/Ktor- oder IAM-Abhängigkeit; Adapter hängen von Ports ab |
-| `ARC-034` | Port Contracts | Öffentliche, versionierte Port-Contracts mit identischen fachlichen Invarianten; ihre Vertragsfälle liegen als Testkit vor, für jeden mitgelieferten und jeden eigenen Adapter, und laufen für jede Komposition der Referenzanwendung ([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
+| `ARC-034` | Port Contracts | Öffentliche, versionierte Port-Contracts mit identischen fachlichen Invarianten; ihre Vertragsfälle liegen als Testkit vor, für jeden mitgelieferten und jeden eigenen Adapter, und laufen für jede Komposition der Referenzanwendung; die Fixtures aller Ports prüfen die Mandantentrennung, und jeder Adapter besteht sie ([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
 | `ARC-035` | Architecture Fitness Functions | CI-Gates für Modulgraph, SOLID-Heuristiken, Port-Contracts und ABI-Kompatibilität |
 | `ARC-036` | Designreview und Ausnahmen | Fachliche SOLID-Beurteilung und befristete, begründete Ausnahmen |
 | `ARC-037` | E2E-Szenariokatalog | Generische, einmal definierte fachliche Abläufe und Assertions ohne IAM-Domänenobjekte |
@@ -113,21 +130,24 @@ flowchart TB
 | `ARC-052` | LDAP-Connector | Optionaler Connector für LDAP-v3-Verzeichnisse, nur Client (Driven Adapter) |
 | `ARC-053` | Cloud-/Infrastruktur-Connector | Optionaler Connector für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter) |
 | `ARC-054` | JDBC-Connector | Optionaler Connector für relationale Datenbanken über JDBC (Driven Adapter) |
-| `ARC-055` | OIDC-Adapter | Optionaler generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite) |
-| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, signierte Prüfpunkte der Hash-Kette je Installation, Prüfoperation und Restore-Erfassung; Append in der Transaktion des Schreibers (SPEC-123, SPEC-222) |
-| `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal (SPEC-026, SPEC-094) |
+| `ARC-055` | OIDC-Adapter | Optionaler generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite); kann den Mandanten aus einem konfigurierbaren Claim lesen |
+| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel, signierte Prüfpunkte, Prüfoperation, Restore-Erfassung und Löschprotokoll je Mandant; Append in der Transaktion des Schreibers, serialisiert nur je Mandant (SPEC-123, SPEC-222) |
+| `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal; jedes Ereignis trägt die Mandantenkennung, der Nachrichtenschlüssel bleibt die Objektkennung (SPEC-026, SPEC-094) |
 | `ARC-058` | Observability-Port | Telemetrie-Port des Kerns mit optionalem OTLP-Adapter zum Collector (SPEC-132) |
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
-| `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt (SPEC-226) |
-| `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port (SPEC-235 bis SPEC-241) |
+| `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt, je Mandant im Kontext dieses Mandanten (SPEC-226) |
+| `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port; Schlüsselsatz (MAC, VAULT) und Tresor gehören je einem Mandanten, dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten (SPEC-235 bis SPEC-241) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung aufgenommen und beim Start registriert ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| `ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| `ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; eine Schemadatei je Installation, jede mandantengebundene Tabelle mit der Spalte `tenant_id` in Primärschlüssel und Indizes (Eindeutigkeit je Mandant); führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
+| `ARC-071` | Mandantenkontext | Der Mandant, in dessen Datenraum ein Aufruf wirkt: Eingabe jedes Driving Ports und Teil des Sicherheitskontexts, von dort an alle Driven Ports weitergegeben; ein fehlender oder mehrdeutiger Kontext wird vor jedem Zugriff mit eindeutigem Fehlercode abgewiesen, ebenso der eines gesperrten Mandanten (SPEC-300, SPEC-302; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
+| `ARC-072` | Mandantenisolation im Persistenzadapter | In jedem Persistenzadapter: erzwingt die Mandantenkennung in jeder Abfrage und jeder Mutation von Objekten, Relationen, Ereignissen, Aufträgen, Audit und Tresor; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; keine mandantenübergreifende Abfrage (SPEC-300; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
+| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandant ist ein Objekt der Installation im Grundschema, kein Typ eines Typmoduls; berechtigt und auditiert, ohne Zugriff auf Mandantendaten (SPEC-301; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
 stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und „Typregistrierung und
-Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` und `ARC-064`. Die Kennungen `ARC-065` bis
-`ARC-068` sind nicht vergeben.
+Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` und `ARC-064`; der Abschnitt „Mandantenfähigkeit“
+beschreibt `ARC-071` bis `ARC-073`. Die Kennungen `ARC-065` bis `ARC-068` sind nicht vergeben.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Eine Embedded Runtime betreibt sie im selben Prozess;
 die Aufteilung auf Services ist in einer Distributed Runtime Sache der Anwendung und des Betriebs.
@@ -145,6 +165,9 @@ die Aufteilung auf Services ist in einer Distributed Runtime Sache der Anwendung
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity`, SPEC-279 Nr. 2) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
 | `ARC-061`     | Application (BLF-Kern) | Pseudonymisieren, Gleichheitsformen, Rückführung, Läufe | Domain, Port `PseudonymKeyProvider`, Driven Port `PseudonymVault`, Kryptographie des JDK | Konkrete Adapter, Connectoren, IAM-Module (SPEC-107, `ARCH-NEG-09`) |
+| `ARC-071`     | Application (BLF-Kern) | Mandantenkontext als Eingabe der Driving Ports und Teil des Sicherheitskontexts; Prüfung vor jedem Zugriff | Domain, Principal-Kontext | Konkrete Adapter, Wahl der Quelle des Kontexts (Token, Pfad, Header: Sache des Driving Adapters) |
+| `ARC-072`     | Driven (Persistenzadapter) | Mandantengrenze in jeder Abfrage und Mutation der Persistenz | Driven Ports, Domain, Technik des Produkts | Zugriff ohne Mandantenkontext, mandantenübergreifende Abfrage, Driving Adapter |
+| `ARC-073`     | Application (IAM-Modul) | Use Cases der Mandantenverwaltung | Domain, Driven Ports (Persistenz, Audit, Outbox) | Zugriff auf Mandantendaten, Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
@@ -185,17 +208,17 @@ flowchart LR
     CL["Anwender, Broker"]
     subgraph DRV["Driving Adapter (Eintritt)"]
       DA1["ARC-007 Driving Adapter: REST, Consumer, Worker"]
-      DA2["ARC-055 OIDC-Adapter"]
+      DA2["ARC-055 OIDC-Adapter (Mandant aus konfigurierbarem Claim)"]
       DA3["ARC-060 Zeitsteuerung des Lebenszyklus (Worker)"]
     end
     subgraph HEX["Hexagon: Kern und Anwendungsschicht"]
       DPI["ARC-008 Driving Ports"]
-      APP["ARC-008 Application: Use Cases, dazu ARC-001, ARC-002 bis ARC-006, ARC-059, ARC-061"]
+      APP["ARC-008 Application: Use Cases, dazu ARC-001, ARC-002 bis ARC-006, ARC-059, ARC-061, ARC-071, ARC-073"]
       DOM["ARC-018 Kern und ARC-008 Domain: Objekte, Regeln, Invarianten"]
       DPO["ARC-008 Driven Ports: ARC-049 Provisionierungs-Port, ARC-056 Audit-Port, ARC-058 Observability-Port, Persistenz-, Messaging- und Policy-Port"]
     end
     subgraph DRN["Driven Adapter (Austritt)"]
-      VA1["ARC-009 Persistenzadapter für PostgreSQL und Outbox, ARC-064 Ableitung der Schemadatei"]
+      VA1["ARC-009 Persistenzadapter für PostgreSQL und Outbox, ARC-064 Ableitung der Schemadatei, ARC-072 Mandantenisolation"]
       VA2["ARC-009 Messaging und Workflow Client"]
       VA3["ARC-050 bis ARC-054 Connectoren"]
       VA4["ARC-009 OTLP-Adapter"]
@@ -240,11 +263,11 @@ Abhängigkeit, nicht den Datenfluss.
 | Rolle | Komponenten | Hinweis |
 | ----- | ----------- | ------- |
 | Kern (Domain) | `ARC-018`, `ARC-008` Domain | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
-| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061` im BLF; `ARC-005`, `ARC-059` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
-| Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module; öffentlich und versioniert |
-| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert |
-| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
-| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
+| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-071` im BLF; `ARC-005`, `ARC-059`, `ARC-073` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
+| Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module; jede Eingabe trägt den Mandantenkontext (`ARC-071`); öffentlich und versioniert |
+| Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; jeder Aufruf gibt den Mandantenkontext mit |
+| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
+| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
 | Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-020`, `ARC-021`, `ARC-069` (Referenzanwendung: bildet `ARC-020`, optional `ARC-021`) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
 | Werkzeug des Frameworks außerhalb des Hexagons | Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert es |
 | Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur beim Start |
@@ -295,13 +318,13 @@ flowchart LR
 
 | Port | Adapter des Frameworks | Platz für einen eigenen Adapter | Vertragsfälle im Testkit |
 | ---- | ---------------------- | ------------------------------- | ------------------------ |
-| Driving Ports: lokale API und Use-Case-Verträge (`ARC-008`) | OIDC-Adapter `ARC-055` (`blf-security-oidc`), Worker der Zeitsteuerung `ARC-060` | Driving Adapter für einen weiteren Transport oder Aufrufer | Vertragsfälle der Driving Ports |
-| Driven Port Persistenz und Outbox | Persistenzadapter `blf-persistence-postgresql` (`ARC-009`, mit `ARC-064`) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; sein Schema leitet er selbst ab, das Framework legt es nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) | Port-Contract-Fixtures der Persistenz (`ARC-034`) |
+| Driving Ports: lokale API und Use-Case-Verträge (`ARC-008`) | OIDC-Adapter `ARC-055` (`blf-security-oidc`), Worker der Zeitsteuerung `ARC-060` | Driving Adapter für einen weiteren Transport oder Aufrufer; er entscheidet selbst, woher er den Mandantenkontext nimmt | Vertragsfälle der Driving Ports, darunter die Abweisung bei fehlendem Kontext |
+| Driven Port Persistenz und Outbox | Persistenzadapter `blf-persistence-postgresql` (`ARC-009`, mit `ARC-064`) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; sein Schema leitet er selbst ab, das Framework legt es nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)); er erzwingt die Mandantengrenze wie `ARC-072` | Port-Contract-Fixtures der Persistenz (`ARC-034`), darunter die Isolations-Fixtures: Zugriff über die Mandantengrenze liefert nichts, ändert nichts und verrät nichts |
 | Driven Port Messaging | `blf-messaging-kafka` (`ARC-014`) | Adapter für einen anderen Broker | Vertragsfälle des Messaging-Ports |
 | Driven Port Prozessausführung | `blf-process-temporal` (`ARC-015`) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
 | Driven Port Observability (`ARC-058`) | OTLP-Adapter `blf-observability-otel` (`ARC-012`) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
 | Provisionierungs-Port `ARC-049` | Connectoren `ARC-050` bis `ARC-054` (`ARC-017`) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
-| Ports `SecretProvider` (`ARC-070`), `PseudonymKeyProvider` (`ARC-062`), `PseudonymVault` | Der Tresor der Pseudonyme liegt im Persistenzadapter; für die übrigen liefert das Framework keinen Adapter | Adapter zur Secret-Verwaltung bzw. Schlüsselverwaltung der Plattform | Vertragsfälle des jeweiligen Ports |
+| Ports `SecretProvider` (`ARC-070`), `PseudonymKeyProvider` (`ARC-062`), `PseudonymVault` | Der Tresor der Pseudonyme liegt im Persistenzadapter, je Mandant getrennt; für die übrigen liefert das Framework keinen Adapter; die Schlüsselverwaltung führt je Mandant einen Schlüsselsatz | Adapter zur Secret-Verwaltung bzw. Schlüsselverwaltung der Plattform | Vertragsfälle des jeweiligen Ports |
 
 ## 3. Externe Abhängigkeiten
 
@@ -309,12 +332,12 @@ flowchart LR
 | --------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------- |
 | `ARC-011` | Kubernetes                                   | Deployment und Skalierung **nur einer Distributed Runtime** | Nicht erforderlich für die Embedded Runtime              |
 | `ARC-012` | OpenTelemetry Collector                      | OTLP-Empfänger für Telemetrie                              | Exportziele konfigurierbar                               |
-| `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung; der mitgelieferte Adapter bedient PostgreSQL | Adapter austauschbar: ein anderes Datenbankprodukt bedient ein Adapter des Anwenders; Migration aufwendig |
+| `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung in gemeinsamen Tabellen aller Mandanten einer Installation; der mitgelieferte Adapter bedient PostgreSQL | Adapter austauschbar: ein anderes Datenbankprodukt bedient ein Adapter des Anwenders; Migration aufwendig |
 | `ARC-014` | Messaging (Kafka)                            | Asynchrone Eventverteilung in einer Distributed Runtime    | Im Monolithen persistente lokale Queue; kein Brokerzwang |
 | `ARC-015` | Workflow Engine (Temporal)                   | Optionale Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal` | Embedded: persistenter lokaler Prozessadapter            |
-| `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung                                          | Standardprotokoll                                        |
-| `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele; das System ist nur Client | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
-| `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
+| `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung; der Mandant kann aus einem Claim des Tokens kommen, das legt der Driving Adapter fest | Standardprotokoll                                        |
+| `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
+| `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
 | `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz der Konfiguration bezieht (SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; nennt die Konfiguration eine Referenz und ist der Port nicht angebunden, endet der Start mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
 
 ## Betriebsmodelle und Datenbesitz
@@ -327,7 +350,8 @@ flowchart LR
 | Driven                | Lokale UnitOfWork, persistente Queue | Transaktionale Outbox, Broker/Worker                                 |
 | Schema/Regeln         | Aus den Typmodulen abgeleiteter, gepinnter lokaler Snapshot | Identischer gepinnter Snapshot pro Auswertung (gleiche Versionskennung bei gleichem Typmodul) |
 | Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v1` und `RelationChanged.v1`, dedupliziert (SPEC-026) |
-| Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`), Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
+| Mandanten             | Mehrere Mandanten in einer Installation, gemeinsame Tabellen mit `tenant_id`, Mandantenkontext in jedem Aufruf (`ARC-071`, `ARC-072`) | Dieselbe gemeinsame Datenbank für alle Mandanten; der Mandantenkontext reist mit Auftrag und Ereignis zu den Services |
+| Konsistenz            | Lokale ACID-Transaktion je Installation: Mutation, Audit-Append (`ARC-056`) in der Kette des Mandanten, Outbox und Auftragsanlage | Dieselbe Transaktion der gemeinsamen Datenbank der Installation für Mutation, Audit-Append in der Kette des Mandanten, Outbox und Auftragsanlage, auch bei aufgeteilten Services (SPEC-122, SPEC-222); zwischen Services und zum Broker eventual consistency |
 | Deployment            | Eine JVM ohne Kubernetes             | Kubernetes-Deployments                                               |
 | Fachliche Konformität | `ARC-022`                            | `ARC-022`                                                            |
 
@@ -348,13 +372,18 @@ sequenceDiagram
   participant O as Driven Outbox Port
   rect rgb(241,245,255)
     C->>D: PATCH /v1/objects/{id} + If-Match
-    D->>U: UpdateObject(command)
+    D->>U: UpdateObject(command, Mandantenkontext)
+    U->>U: Mandantenkontext prüfen (vor jedem Zugriff)
+    alt Kontext fehlt, ist mehrdeutig oder der Mandant ist gesperrt
+      U-->>D: Fehlercode des Kontexts, kein Zugriff
+      D-->>C: Abweisung
+    else Kontext gültig
     U->>Y: authorize(principal, command)
     alt nicht berechtigt
       U-->>D: ACCESS_DENIED
       D-->>C: 403
     else berechtigt
-      U->>P: load + optimistic version check
+      U->>P: load im Mandanten + optimistic version check
       U->>U: schema, invariants
       U->>P: save(object) + audit
       U->>O: append(ObjectChanged)
@@ -362,11 +391,13 @@ sequenceDiagram
       U-->>D: updated version (oder OBJECT_VERSION_CONFLICT)
       D-->>C: 200 / 409
     end
+    end
   end
 ```
 
-Die Berechtigung wird vor der Versionsprüfung entschieden; ein nicht Berechtigter erhält nie einen Versionskonflikt
-(SPEC-009, SPEC-126).
+Der Mandantenkontext wird vor jedem Zugriff geprüft; ein Objekt eines anderen Mandanten verhält sich beim Laden wie
+nicht vorhanden. Die Berechtigung wird vor der Versionsprüfung entschieden; ein nicht Berechtigter erhält nie einen
+Versionskonflikt (SPEC-009, SPEC-126).
 
 ### Use-Case: LH-FA-03 — Berechnung (Distributed: Auftrag aus dem Ereignis)
 ```mermaid
@@ -377,8 +408,9 @@ sequenceDiagram
   participant J as Job Repository
   participant O as Object Command API
   rect rgb(241,245,255)
-    E->>Q: ObjectChanged oder RelationChanged
-    Q->>J: enqueue deduplicated job
+    E->>Q: ObjectChanged oder RelationChanged (mit Mandantenkennung)
+    Q->>Q: Mandantenkontext aus dem Ereignis setzen
+    Q->>J: enqueue deduplicated job (des Mandanten)
     Q->>J: claim due job
     Q->>Q: evaluate bounded DSL
     Q->>O: versioned update command
@@ -387,6 +419,7 @@ sequenceDiagram
 ```
 
 In der Embedded Runtime entsteht der Auftrag im Commit der Mutation (nächste Sequenz); die Festlegung steht in SPEC-026.
+Ein Auftrag gehört dem Mandanten des Ereignisses und läuft nur in dessen Kontext.
 
 ### Use-Case: LH-FA-09 / LH-FA-10 — Embedded Runtime
 ```mermaid
@@ -400,14 +433,15 @@ sequenceDiagram
   participant T as UnitOfWork Driven Port
   participant Q as Persistente lokale Queue
   rect rgb(241,245,255)
-    H->>D: updateObject(command, expectedVersion)
-    D->>U: execute(command, expectedVersion, pinnedSnapshot)
+    H->>D: updateObject(command, expectedVersion, Mandantenkontext)
+    D->>U: execute(command, expectedVersion, pinnedSnapshot, Mandantenkontext)
     U->>T: UnitOfWork.execute(command, expectedVersion, operation)
+    T->>T: Mandantenkontext prüfen (vor jedem Zugriff)
     T->>Y: authorize(principal, command)
     T->>T: expectedVersion prüfen (nach der Berechtigung)
     T->>E: validate and decide
     E-->>T: decision + effects
-    T->>T: save object + audit + outbox + recalculation job
+    T->>T: save object + audit (Kette des Mandanten) + outbox + recalculation job
     T-->>U: committed (ein lokaler Commit)
     U-->>H: version + decision reference
     Q-->>U: later: recalculate via same engine
@@ -442,7 +476,7 @@ sequenceDiagram
   participant C as Connector ARC-050 bis ARC-054
   participant T as Zielsystem ARC-017
   rect rgb(241,245,255)
-    W->>W: Auftrag aus Outbox übernehmen (nach Commit)
+    W->>W: Auftrag aus Outbox übernehmen (nach Commit), Mandantenkontext des Auftrags setzen
     W->>P: readState (Vorab-Abgleich vor jeder anlegenden Operation)
     P->>C: readState
     C->>T: Lesen über Abgleichsmerkmal
@@ -466,6 +500,7 @@ sequenceDiagram
   end
 ```
 
+Das Zielsystem gehört zum Mandanten des Auftrags; Ziele und Abbildungen eines anderen Mandanten sind nicht erreichbar.
 Zustände und Übergänge: SPEC-119 Nr. 3; Fehlerklassen und Ursachencodes: SPEC-139. Die manuelle Entscheidung über einen
 quarantänierten Auftrag (Wiederaufnahme oder Verwerfen) entscheidet die Policy-Komponente `ARC-006`; sie wird als
 Audit-Ereignis erfasst (SPEC-119 Nr. 3, SPEC-123).
@@ -482,12 +517,12 @@ Spezifikation. TB-07 ist keine Prozessisolierung (SPEC-112).
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
 flowchart LR
   subgraph BGBOX[" "]
-    A["Anwender / Konfigurationsclient"] -->|"DF-01 (TB-01)"| B["ARC-007 Driving Adapter"]
-    B -->|"DF-02 (TB-02)"| C["ARC-008 Application Use Case"]
+    A["Anwender / Konfigurationsclient"] -->|"DF-01 (TB-01)"| B["ARC-007 Driving Adapter: legt den Mandantenkontext fest"]
+    B -->|"DF-02 (TB-02), mit Mandantenkontext"| C["ARC-008 Application Use Case: prüft ARC-071"]
     P["ARC-019 Rule Catalog / Freigabe"] -->|"DF-03 (TB-03)"| E["ARC-018 Business Logic Engine"]
     C -->|"DF-04 (keine Boundary)"| E
-    C -->|"DF-05 (TB-04)"| D[("ARC-013 Persistenz")]
-    C -->|"DF-05 (TB-04)"| AU["ARC-056 Audit-Komponente"]
+    C -->|"DF-05 (TB-04)"| D[("ARC-013 Persistenz: gemeinsame Tabellen, ARC-072 erzwingt tenant_id")]
+    C -->|"DF-05 (TB-04)"| AU["ARC-056 Audit-Komponente: Kette des Mandanten"]
     AU -->|"DF-05 (TB-04)"| D
     D -->|"DF-06 (TB-04)"| WK["ARC-007 Worker"]
     WK --> W["ARC-004 Prozess, ARC-005 Provisioning"]
@@ -496,14 +531,15 @@ flowchart LR
     CN -->|"DF-07 (TB-05)"| T["ARC-017 Zielsystem"]
     OA["ARC-055 Optionaler OIDC-Adapter"] -->|"DF-17 (TB-10)"| IP["ARC-016 Identity Provider: Discovery, JWKS"]
     C -->|"DF-18 (TB-11)"| PS["ARC-061 Pseudonymisierung"]
-    PS -->|"DF-18 (TB-11)"| KM["ARC-062 Schlüsselverwaltung (hinter dem Port)"]
+    PS -->|"DF-18 (TB-11), Schlüsselsatz des Mandanten"| KM["ARC-062 Schlüsselverwaltung (hinter dem Port)"]
     PS -->|"DF-05 (TB-04)"| D
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
 Das Diagramm zeigt **logische** Flüsse; im Monolithen laufen B/C/E im selben Prozess, Distributed nutzt zusätzlich TB-06
-für Netzwerk- und Brokergrenzen.
+für Netzwerk- und Brokergrenzen. Die Mandantengrenze ist keine Trust Boundary des Netzes, sondern eine Prüfung im Use
+Case (`ARC-071`) und eine Bedingung in jedem Zugriff der Persistenz (`ARC-072`); sie liegt innerhalb von TB-04.
 
 ### Data Flow Diagram — Distributed Runtime
 
@@ -512,9 +548,9 @@ für Netzwerk- und Brokergrenzen.
 flowchart LR
   subgraph BGBOX[" "]
     S1["ARC-002 Object-Komponente"] --> RLY2["ARC-057 Outbox-Relay"]
-    RLY2 -->|"DF-08 (TB-06)"| M["ARC-014 Broker"]
+    RLY2 -->|"DF-08 (TB-06), Ereignis mit Mandantenkennung"| M["ARC-014 Broker"]
     S1 --> AU2["ARC-056 Audit-Komponente"]
-    M -->|"DF-09 (TB-06)"| S2["Worker (ARC-007)"]
+    M -->|"DF-09 (TB-06)"| S2["Worker (ARC-007): setzt den Mandantenkontext aus dem Ereignis"]
     K["ARC-019 Katalog / Snapshot-Abruf"] -->|"DF-10 (TB-03/TB-06)"| S2
     S2 --> PV2["ARC-005 Provisioning-Komponente"]
     PV2 --> PT2["ARC-049 Provisionierungs-Port"]
@@ -549,6 +585,10 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
 | Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1, Nr. 4 und Nr. 8, SPEC-019 |
 | Der Persistenzadapter führt nie DDL aus; die abgeleitete Schemadatei ist ein Artefakt, kein Eingriff in die Datenbank | `ARC-064` | SPEC-256 |
+| Jeder Aufruf eines Ports trägt den Mandantenkontext; fehlt er oder ist er mehrdeutig, wird der Aufruf vor jedem Zugriff abgewiesen | `ARC-071`, `ARC-026` | SPEC-042, SPEC-126 |
+| Jede Abfrage und Mutation der Persistenz ist auf den Mandanten des Aufrufs beschränkt; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden, eine mandantenübergreifende Abfrage oder Relation gibt es nicht | `ARC-072`, `ARC-002` | SPEC-078 |
+| Audit-Kette, Prüfpunkte, Löschprotokoll, Schlüsselsatz und Tresor gehören je einem Mandanten; ein Mandant verändert die Kette eines anderen nicht | `ARC-056`, `ARC-061`, `ARC-062` | SPEC-123, SPEC-222, SPEC-235 Nr. 5 |
+| Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist Aufrufe ab; jede Verwaltungsoperation ist auditiert | `ARC-073`, `ARC-006`, `ARC-056` | SPEC-123, SPEC-126 |
 | Die Referenzanwendung belegt die Funktionen des Frameworks im E2E und ist keine veröffentlichte Library-API | `ARC-069` | SPEC-283, SPEC-187 Nr. 5 |
 
 Risikokatalog: SPEC-113, SPEC-115 und SPEC-156.
@@ -628,7 +668,7 @@ Entscheidungen bleiben im autoritativen Business Logic Catalog; Connectoren bild
 
 `ARC-037` bis `ARC-040` (§1) bilden die Verifikationskette: einmal definierte Szenarien (`tests/e2e/`), zwei
 Runtime-Harnesses, ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis SPEC-090; E2E-010 prüft die
-Mandantentrennung der Single-Tenant-Installation (SPEC-085).
+Mandantentrennung zweier Mandanten einer Installation (SPEC-085).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -661,7 +701,8 @@ Welche Funktion des Frameworks durch welches Szenario belegt ist, steht in der S
 Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab. Die Referenzanwendung
 ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt keine
 Kompatibilitätszusage; ihre Kompositionen sind keine Module des Frameworks. Das Framework kennt keine Wahl ihrer
-Bestückung.
+Bestückung. Die Szenarien der Mandantentrennung laufen in der Referenzanwendung mit mindestens zwei Mandanten einer
+Installation.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -690,6 +731,8 @@ flowchart TD
 
 | Fehlerquelle | Behandlung | Festlegung |
 | --- | --- | --- |
+| Mandantenkontext fehlt, ist mehrdeutig oder gehört einem gesperrten Mandanten | Abweisung mit eindeutigem Fehlercode vor jedem Zugriff, keine Mutation, kein Lesen | SPEC-126 |
+| Zugriff auf ein Objekt eines anderen Mandanten | Verhalten wie bei einem fehlenden Objekt, kein Hinweis auf dessen Existenz | SPEC-078 |
 | Nicht berechtigter Command | Ablehnung vor Versionsprüfung, keine Mutation | SPEC-009, SPEC-126 |
 | Konkurrierende Commands | Optimistic Locking, Konflikt statt Last-Write-Wins | SPEC-009 |
 | Fehlgeschlagener Commit | Rollback von Mutation, Audit, Outbox und Auftrag | SPEC-026 |
@@ -782,9 +825,9 @@ Connector (SPEC-137).
 ## Lebenszyklus der Identität — ARC-059 und ARC-060
 
 Eine Identität hat den Zustand `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) oder `DELETED`; `ARC-059` führt
-Zustand und Übergänge, `ARC-060` löst die zeitgesteuerten Übergänge aus. Zustand und Grund bestimmen den Sollzustand der
-Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grund (SPEC-225). Die Übergänge und ihre
-Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226.
+Zustand und Übergänge, `ARC-060` löst die zeitgesteuerten Übergänge aus, je Mandant in dessen Kontext. Zustand und
+Grund bestimmen den Sollzustand der Konten in den Zielen; die Connectoren erhalten nur den Sollzustand, nie den Grund
+(SPEC-225). Die Übergänge und ihre Berechtigungen stehen in SPEC-224 Nr. 3, die Zeitsteuerung in SPEC-226.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
@@ -834,7 +877,8 @@ flowchart TD
 Die Deklaration am Typ (`ARC-063`, auch in einer Erweiterung) legt fest, ob ein Textattribut pseudonymisiert wird
 (stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür
 die Schlüsselverwaltung (`ARC-062`, hinter dem Port `PseudonymKeyProvider`) und, bei rückführbaren Pseudonymen, den
-Tresor in derselben Datenhaltung auf. Die Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in
+Tresor in derselben Datenhaltung auf, jeweils mit dem Schlüsselsatz und dem Tresor des Mandanten des Aufrufs. Die
+Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in
 SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in SPEC-238. Die Komponente gehört zum generischen Kern und
 kennt keine IAM-Module (SPEC-107).
 
@@ -878,6 +922,81 @@ sequenceDiagram
   end
 ```
 
+## Mandantenfähigkeit — ARC-071 bis ARC-073
+
+Eine Installation hält mehrere Mandanten in einer gemeinsamen Datenbank; ein Mandant ist ein Datenraum darin
+([`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). Objekte, Relationen, Ereignisse,
+Aufträge, Audit, Löschprotokoll, Pseudonym-Tresor und Regelpakete gehören genau einem Mandanten; die Typen sind für alle
+Mandanten einer Installation dieselben. Die Sicht zeigt, wo der Mandant in der Struktur steckt:
+
+- a) **Mandantenkontext (`ARC-071`).** Jeder Aufruf eines Driving Ports trägt den Mandanten als Eingabe und im
+  Sicherheitskontext (`ARC-026`); Driven Ports erhalten ihn mit. Woher der Driving Adapter ihn nimmt (Token-Claim, Pfad,
+  Header, Auftrag), entscheidet der Adapter; der OIDC-Adapter (`ARC-055`) kann einen konfigurierbaren Claim lesen.
+  Worker und Consumer setzen den Kontext aus dem Auftrag oder dem Ereignis. Der Use Case prüft ihn vor jedem Zugriff;
+  fehlt er, ist er mehrdeutig oder gehört er einem gesperrten Mandanten, endet der Aufruf mit einem eindeutigen
+  Fehlercode.
+- b) **Isolation im Persistenzadapter (`ARC-072`).** Der Adapter beschränkt jede Abfrage und jede Mutation auf den
+  Mandanten des Aufrufs. Die abgeleitete Schemadatei (`ARC-064`) führt an jeder mandantengebundenen Tabelle die Spalte
+  `tenant_id`;
+  Primärschlüssel und Indizes berücksichtigen sie, Eindeutigkeitsindizes gelten je Mandant. Objektkennungen bleiben
+  global eindeutig. Ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; eine mandantenübergreifende
+  Abfrage, Auswertung oder Relation und das Verschieben eines Objekts zwischen Mandanten gibt es nicht. Die Fixtures der
+  Port-Contracts (`ARC-034`) prüfen das für jeden Adapter.
+- c) **Audit und Schlüssel je Mandant.** Die Audit-Komponente (`ARC-056`) führt eine Kette je Mandant; die Kettenwurzel
+  folgt aus der Mandantenkennung, Prüfpunkte, Restore-Erfassung und Löschprotokoll sind je Mandant, und Appends
+  serialisieren nur je Mandant. Die Pseudonymisierung (`ARC-061`) nutzt je Mandant einen Schlüsselsatz (MAC, VAULT) der
+  Schlüsselverwaltung (`ARC-062`) und einen Tresor; dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten.
+- d) **Mandantenverwaltung (`ARC-073`).** Mandant anlegen, sperren, aufheben und löschen mit Frist sind Use Cases der
+  IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)); die Fristen folgen dem Muster der
+  Lebenszyklus-Fristen der Identität (`ARC-059`, `ARC-060`). Der Mandant ist ein Objekt der Installation im Grundschema
+  (`ARC-064`), kein Typ eines Typmoduls. Die Berechtigung zur Verwaltung gibt keinen Zugriff auf Mandantendaten, und
+  einen Principal mit Datenzugriff über Mandanten hinweg gibt es nicht. Jede Operation ist auditiert.
+- e) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
+  Zielsystems; ein Mandant kann einen oder mehrere solcher Bereiche verwenden.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TD
+  subgraph BGBOX[" "]
+    CL["Aufrufer eines Mandanten"] --> DRV["ARC-007 / ARC-055 Driving Adapter: bestimmt den Mandanten"]
+    DRV -->|"Eingabe und Sicherheitskontext"| TCX["ARC-071 Mandantenkontext: Prüfung vor jedem Zugriff"]
+    TCX -->|"fehlt, mehrdeutig, gesperrt"| REJ["Abweisung mit eindeutigem Fehlercode"]
+    TCX -->|"gültig"| UC["ARC-008 Use Case"]
+    UC -->|"Kontext wird mitgegeben"| ISO["ARC-072 Persistenzadapter: tenant_id in jeder Abfrage und Mutation"]
+    ISO --> DB[("ARC-013 Gemeinsame Tabellen aller Mandanten")]
+    UC --> AUD["ARC-056 Audit: Kette des Mandanten"]
+    UC --> PSY["ARC-061 Pseudonymisierung: Schlüsselsatz und Tresor des Mandanten"]
+    TEN["ARC-073 Mandantenverwaltung"] --> UC
+    TEN -.->|"kein Zugriff auf Mandantendaten"| DB
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Die Zustände eines Mandanten (aktiv, gesperrt, zur Löschung vorgemerkt, gelöscht) und ihre Übergänge sind in der
+Spezifikation festgelegt; die Sicht zeigt nur die Reihenfolge der Aufrufe der Mandantenverwaltung.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant V as Berechtigter Verwalter
+  participant T as ARC-073 Mandantenverwaltung
+  participant Y as ARC-006 Policy
+  participant P as Persistenz (ARC-072)
+  participant U as ARC-056 Audit
+  rect rgb(241,245,255)
+    V->>T: Mandant anlegen, sperren, aufheben oder löschen
+    T->>Y: Berechtigung zur Mandantenverwaltung prüfen
+    alt nicht berechtigt
+      T-->>V: Abweisung, keine Änderung
+    else berechtigt
+      T->>P: Mandant als Objekt der Installation ändern
+      T->>U: Ereignis der Verwaltung, in derselben Transaktion
+      T-->>V: Ergebnis
+    end
+    Note over T,P: Die Berechtigung öffnet keinen Zugriff auf Objekte, Relationen oder Audit eines Mandanten
+  end
+```
+
 ## Typregistrierung und Persistenzschema — ARC-063 und ARC-064
 
 Typen werden im Typmodul der Anwendung und in den Typmodulen der IAM-Module deklariert (`ARC-063`), je einer eigenen
@@ -887,11 +1006,13 @@ Bibliothek.
   Ableitung führt die Felder des Frameworks und die Erweiterungen zu einem Snapshot und einer Tabelle zusammen.
 - b) Das Framework registriert die Typmodule beim Start der Anwendung (`ARC-001`) und leitet daraus Validierung und
   einen unveränderlichen Snapshot ab, dessen Versionskennung aus dem Inhalt folgt; gleiche Typen ergeben dieselbe
-  Versionskennung. Eine Änderung der Typen ist ein neues Release der Anwendung und gilt mit dessen Start. Der Vergleich
+  Versionskennung. Der Typbestand ist je Installation einer und gilt für alle Mandanten; ein Mandant hat keine eigenen
+  Typen. Eine Änderung der Typen ist ein neues Release der Anwendung und gilt mit dessen Start. Der Vergleich
   zweier Snapshots ist eine Funktion des Frameworks; was die Anwendung mit dem Ergebnis tut, ist ihre Sache.
 - c) Der Persistenzadapter (`ARC-064`) leitet aus den registrierten Typen die neutrale Schemadatei ab; gleiche Typen
-  ergeben dieselbe Datei und denselben Digest. Er führt nie DDL aus und braucht keine DDL-Rechte. Die Datei liegt als
-  Artefakt vor, ihre Verwendung ist Hilfe, kein Zwang: Wie die Anwendung ihr Schema aktuell hält, ist ihre Sache.
+  ergeben dieselbe Datei und denselben Digest; jede mandantengebundene Tabelle trägt `tenant_id` (`ARC-072`). Er führt
+  nie DDL aus und braucht keine DDL-Rechte. Die Datei liegt als Artefakt vor, ihre Verwendung ist Hilfe, kein Zwang:
+  Wie die Anwendung ihr Schema aktuell hält, ist ihre Sache.
 - d) Typen zur Laufzeit anzulegen oder zu ändern ist nicht vorgesehen, die Typregistratur ist nur lesend einsehbar
   (SPEC-019).
 - e) Verfahren, Typabbildung, Snapshot und Vergleich, Schemadatei und Digest stehen in SPEC-253 bis SPEC-256 und

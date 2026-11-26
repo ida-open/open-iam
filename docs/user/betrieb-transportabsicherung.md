@@ -13,7 +13,8 @@ In der Regel nicht. Jede TLS-Verbindung des Systems folgt dem TLS-Profil des Fra
 Zielsystemen, der Abruf von Discovery-Dokument und JWKS des OIDC-Issuers, eingehende Verbindungen des
 REST-Driving-Adapters, wenn er TLS selbst terminiert, die Datenhaltung von `blf-persistence-postgresql`, der Broker,
 die Workflow-Engine und der Export per OTLP. Die Voreinstellung folgt BSI TR-02102-2 und TR-02103. Es gibt keinen
-Rückfall auf eine unverschlüsselte Verbindung.
+Rückfall auf eine unverschlüsselte Verbindung. Das Profil gilt für die Installation und damit für alle ihre Mandanten;
+eine Verbindung zur Datenhaltung oder zum Broker gibt es einmal je Installation, nicht je Mandant.
 
 Nicht dazu gehört die Verbindung, mit der Ihr eigenes Verfahren zur Schemaaktualisierung die Datenbank erreicht, etwa
 ein Migrationsschritt Ihrer Auslieferung: Das Framework führt keinen solchen Schritt. Richten Sie diese Verbindung
@@ -142,7 +143,8 @@ Parameter nur `REQUIRE` zulässig.
 **2. Geltungsbereich wählen.** Eine Einstellung gilt global, je Zielsystem oder je Verbindung ohne Zielsystem.
 
 - Je Zielsystem setzen Sie sie in dessen Connector-Konfiguration; dazu gehören die Verbindungen seines Connectors
-  (HTTP-basierte Ziele, LDAPS und StartTLS, JDBC-Connector).
+  (HTTP-basierte Ziele, LDAPS und StartTLS, JDBC-Connector). Die Zielsysteme gehören je einem Mandanten; verwenden
+  zwei Mandanten dasselbe Produkt, richten Sie die Abweichung in der Konfiguration jedes betroffenen Ziels ein.
 - Jede Verbindung ohne Zielsystem hat einen festen Namen, unter dem Sie sie mit den Schlüsseln
   `transport.tls.connections.<Name>.rsaMinBits`, `.certPkcs1`, `.revocationCheck` und `.justification` einstellen:
 

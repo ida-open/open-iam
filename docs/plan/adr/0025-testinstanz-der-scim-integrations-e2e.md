@@ -94,8 +94,9 @@ der SCIM-Integrations-E2E (scim2-tester für den Prüfpunkt (b), ein eigener Pr�
    Release mit seinen Abhängigkeits-Updates.
    - a) Härtung: Die Instanz startet nur mit `--oauth-issuer`, `--oauth-audience` und `--oauth-jwks-uri` der Harness
      und mit der Service-Provider-Konfiguration der Harness, die `bulk` abschaltet. Nicht gesetzt sind
-     `--bearer-token`, `--basic-auth`, `--dynamic-tenants` (jeder Client legte Mandanten an) und `--debug` (das Log
-     enthielte den Header `Authorization`). Ohne eine Option zur Authentisierung wäre jeder Endpunkt offen.
+     `--bearer-token`, `--basic-auth`, `--dynamic-tenants` (jeder Client legte Mandanten der
+     Testinstanz an) und `--debug` (das Log enthielte den Header `Authorization`). Ohne eine Option zur
+     Authentisierung wäre jeder Endpunkt offen.
    - b) Token: Die Harness stellt ein JWT-Access-Token nach RFC 9068 mit einem Fixture-Schlüsselpaar aus und den
      öffentlichen Schlüssel als JWKS im Testnetz bereit; die Instanz prüft das Token selbst.
    - c) Transport: Die Instanz spricht nur HTTP. Die TLS-Verbindung des Connectors mit dem Zertifikat der Test-PKI

@@ -14,7 +14,8 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--embedded-betrieb-ohne-verteilte-infrastruktur),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
+[ADR-0022](0022-mandanten-und-installationsmodell.md)
 
 **Schärft:** [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
@@ -50,15 +51,18 @@ Schreibdurchsatz nicht unter die Zielwerte drücken ([`LH-QA-05`](../../../spec/
 
 ## Entscheidung
 
-Wir wählen **eine Hash-Kette je Installation mit Prüfpunkten, die mit einem Schlüssel der Installation nach einem
-Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)).
+Wir wählen **eine Hash-Kette je Mandant mit Prüfpunkten, die mit einem Schlüssel der Installation nach einem
+Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
+[ADR-0022](0022-mandanten-und-installationsmodell.md)).
 
-1. Jede Installation führt genau eine Kette mit eigener Wurzel; Ereignis und Kettenglied entstehen in der Transaktion
-   der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der gemeinsamen transaktionalen Datenbank der
-   Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer Installation, auch einer aufgeteilten
-   Distributed Runtime, schreiben in diese eine Datenbank; ohne sie gäbe es keine gemeinsame Sperre und keine
-   Commit-Reihenfolge der Kette.
-2. Ein Prüfpunkt signiert den Kettenkopf und den Anker der Entfernung. Er entsteht mindestens täglich (Abstand höchstens
+1. Jeder Mandant führt genau eine Kette mit eigener Wurzel, abgeleitet aus der Mandantenkennung; Ereignis und
+   Kettenglied entstehen in der Transaktion der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der
+   gemeinsamen transaktionalen Datenbank der Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer
+   Installation, auch einer aufgeteilten Distributed Runtime, schreiben in diese eine Datenbank; ohne sie gäbe es keine
+   gemeinsame Sperre und keine Commit-Reihenfolge der Kette eines Mandanten. Schreiber verschiedener Mandanten
+   serialisieren sich nicht.
+2. Ein Prüfpunkt signiert den Kettenkopf und den Anker der Entfernung der Kette eines Mandanten. Er entsteht je Mandant
+   mindestens täglich (Abstand höchstens
    24 h, [`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), bei jedem Lauf des
    Aufbewahrungsverfahrens und nach einem Restore, damit das Verfahren Ereignisse legitim entfernen kann, ohne die Kette
    der verbleibenden Ereignisse zu brechen; jede andere Entfernung hat keinen Prüfpunkt und fällt auf.
@@ -68,7 +72,8 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
    ([`SPEC-198`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), und es hängt an einem externen Dienst, den
    eine Embedded-Installation nicht voraussetzen darf.
 4. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein
-   Restore ist ein erfasstes Ereignis, das die Lücke ausweist, sodass die Prüfung sie von Manipulation unterscheidet
+   Restore ist für jeden Mandanten ein erfasstes Ereignis seiner Kette, das die Lücke ausweist, sodass die Prüfung sie
+   von Manipulation unterscheidet
    ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
    Ein getrennter Ablageort der Prüfpunkte würde nach einem Restore auf Prüfpunkte zeigen, deren Kopf es nicht mehr
    gibt.
@@ -85,7 +90,7 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
 | Option | Pro | Contra |
 |---|---|---|
 | A — Nur Datenbankrechte und Trigger, die `UPDATE` und `DELETE` verweigern | Einfach, ohne zusätzliche Daten, in jeder Datenhaltung vorhanden | Ein privilegierter Betreiber umgeht Rechte und Trigger; eine Manipulation bleibt unbemerkt, die Erkennbarkeit aus [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ist nicht erfüllt |
-| **B — Hash-Kette je Installation, Prüfpunkte mit Signatur der Installation** | Erkennt Änderung, Entfernung und Einfügung; läuft in Embedded und Distributed ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar | Das Anfügen sperrt den Kettenkopf der Installation bis zum Commit (einschließlich der Commit-Latenz) und serialisiert die Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; die Installation braucht eine Verwaltung des Signaturschlüssels |
+| **B — Hash-Kette je Mandant, Prüfpunkte mit Signatur der Installation** | Erkennt Änderung, Entfernung und Einfügung; läuft in Embedded und Distributed ohne Netzdienst; ein Prüfpunkt je Aufbewahrungslauf hält die Kette der verbleibenden Ereignisse prüfbar; Mandanten blockieren einander beim Anfügen nicht | Das Anfügen sperrt den Kettenkopf des Mandanten bis zum Commit (einschließlich der Commit-Latenz) und serialisiert dessen Schreiber; ein Eingriff nach dem jüngsten Prüfpunkt bleibt bis zum nächsten unerkannt; die Installation braucht eine Verwaltung des Signaturschlüssels |
 | C — Hash-Ketten je Partition (etwa je Aggregat oder Batch) mit einem Prüfpunkt über die Köpfe | Appends verschiedener Partitionen laufen ohne gemeinsame Sperre, der Durchsatz skaliert mit der Zahl der Partitionen | Die Reihenfolge ist nur je Partition prüfbar; eine ganze Partitionskette kann unbemerkt fehlen, wenn der Prüfpunkt die Menge der Köpfe nicht vollständig bindet; Aufbewahrungslauf und Prüfung werden aufwendiger; die Partitionierung ist eine zusätzliche Festlegung |
 | D — Unveränderlicher Objektspeicher (WORM, etwa Objektsperre) als Archiv | Verhindert Änderung auf Speicherebene, auch für Betreiber | Schützt nur das Archiv, nicht die 12 Monate im Online-Speicher; bindet an ein Speicherprodukt und verlangt im Embedded-Betrieb einen zusätzlichen Dienst ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Entfernung nach der Frist ist an die Sperrfrist des Produkts gebunden |
 | E — Externer Transparency-Log-Dienst | Starke Nachweiskraft durch einen Dritten | Netzabhängigkeit für jede Installation, auch für Embedded ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); zusätzlicher Dienst im Betrieb; Prüfpunkte verlassen die Installation |
@@ -96,10 +101,11 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
   Prüfung ist ein lokaler Lauf über Kette und Prüfpunkte.
 - Positiv: Die Entfernung nach der regulatorischen Frist bleibt nachvollziehbar und prüfbar, weil das Verfahren einen
   signierten Prüfpunkt mit dem Anker setzt.
-- Negativ: Alle Schreiber einer Installation serialisieren am Kettenkopf: Mutationen, Recalculation-Rückschreibungen,
-  `PROVISIONING_RESULT` und `PROVISIONING_DECISION`, Aufbewahrungsläufe, Prüfpunkte und Restore
-  ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) Nr.
-  1). Die Sperre dauert bis zum Commit; die Obergrenze der Append-Rate je Installation ist der Kehrwert der
+- Negativ: Alle Schreiber eines Mandanten serialisieren an dessen Kettenkopf: Mutationen,
+  Recalculation-Rückschreibungen, `PROVISIONING_RESULT` und `PROVISIONING_DECISION`, Aufbewahrungsläufe, Prüfpunkte und
+  Restore
+  ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)
+  Nr. 1). Die Sperre dauert bis zum Commit; die Obergrenze der Append-Rate je Mandant ist der Kehrwert der
   Commit-Latenz (Annahme zum Prüfen: bei 2 bis 10 ms rund 100 bis 500 Appends je Sekunde). Das Lastprofil von
   [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) liegt mit rund zehn Mutationen je Sekunde plus den
   Ausgängen der Provisionierung darunter; der engere Fall ist die Skalierungsmessung von

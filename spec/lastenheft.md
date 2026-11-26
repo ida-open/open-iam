@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.36.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.37.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -20,8 +20,9 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   Bausteine, aus denen eine Anwendung ihre Komposition bildet (Ports für Bootstrap, Konfiguration und Lifecycle,
   Adapter), sowie IAM-spezifische Backend-Funktionen, die Registrierung der typisierten Objekttypen mit Ableitung von
   Schema-Snapshot und Schemadatei des Persistenzadapters (LH-FA-01, LH-FA-34), die Verwaltung von Regelpaketen und
-  Prozessdefinitionen, Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit und die
-  Pseudonymisierung konfigurierter Attribute (LH-FA-33).
+  Prozessdefinitionen, Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit, die
+  Pseudonymisierung konfigurierter Attribute (LH-FA-33) sowie die Mandantenfähigkeit mit der Verwaltung der Mandanten
+  (LH-FA-36, LH-FA-37).
 - c) Das Framework ist ohne Kubernetes, Kafka, Spring oder Netzwerk in einem JVM-Prozess nutzbar. Die Komposition
   (Embedded Runtime, Distributed Runtime oder ein Server) bildet die Anwendung: Das Framework liefert Bausteine und
   beschreibt in der Anwenderdokumentation, wie eine Anwendung ihre Komposition bildet, liefert aber keine Komposition
@@ -39,8 +40,10 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   Lieferregel in LH-FA-05 ausgeliefert (Benennung in der Lieferumfang-Erklärung, Voraussetzung ist eine reproduzierbare
   Testumgebung). LH-FA-25 und LH-FA-28 bis LH-FA-31 gelten je für jedes ausgelieferte Ziel; ein Release ohne ein Ziel
   verletzt die Anforderung nicht, weist das Ziel aber als „nicht ausgeliefert“ aus.
-- f) Grundmodell ist die Single-Tenant-Installation: Eine Installation gehört genau einem Mandanten, und Mandanten
-  werden durch getrennte Installationen getrennt (LH-FA-23, LH-QA-07).
+- f) Grundmodell ist die Installation mit mehreren Mandanten (Shared Multi-Tenancy): Eine Installation, die Einheit aus
+  Datenhaltung und Prozessen, führt einen oder mehrere Mandanten als getrennte Datenräume mit einem gemeinsamen
+  Typbestand. Mandantenkontext und Isolation legt LH-FA-36 fest, die Verwaltung der Mandanten LH-FA-37; die Trennung
+  prüfen LH-FA-23 und LH-QA-07.
 
 ### Abgrenzung: Framework, Referenzanwendung, Anwendung
 
@@ -108,7 +111,8 @@ fachlichen Module.
 - a) Das Framework registriert die Typen beim Start und leitet daraus Validierung, Persistenz (LH-FA-34) und einen
   unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und Pflichtfeld ergeben sich aus dem Typ des Feldes (ein
   nicht nullbares Feld ist Pflicht); Wertebereich, Eindeutigkeit und Pseudonymisierung (LH-FA-33) sind optionale
-  Ergänzungen am Feld.
+  Ergänzungen am Feld. Der Snapshot gilt für die ganze Installation und damit für jeden Mandanten: Mandanten
+  unterscheiden sich nicht in den Typen, und die Eindeutigkeit gilt je Mandant (LH-FA-36).
 - b) Ein neues Feld oder ein neuer Typ ist eine Codeänderung im Typmodul und damit ein neues Release dieser Typen, das
   mit dem Start der Anwendung gilt; kein Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie. Eine
   Veröffentlichung eines Stands der Typen und ein Nachladen in der laufenden Anwendung gibt es nicht.
@@ -170,7 +174,7 @@ Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit (kein 
 Metadaten-API und kein Schema-Entwurf durch Administratoren); die Veröffentlichung eines Stands der Typen und das
 Nachladen eines Stands in der laufenden Anwendung ohne Neustart; Logik in Typdeklarationen; das Ändern oder Entfernen
 von Feldern des Frameworks durch eine Typerweiterung; die Erweiterung interner Datensätze des Frameworks (Audit,
-Lebenszyklus, Aufträge, Outbox).
+Lebenszyklus, Aufträge, Outbox); mandantenspezifische Typen (LH-FA-36).
 
 ---
 
@@ -180,7 +184,9 @@ Lebenszyklus, Aufträge, Outbox).
 Schreibkonflikte verhindern stille Datenverluste. Ein Objekt kann nicht gelöscht werden, solange eingehende Referenzen
 auf es bestehen; jede Löschung wird auditiert. Objekt- und Relationszustand wird ausschließlich über die autoritative
 Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert deklariert (LH-FA-33),
-tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt.
+tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt. Jedes
+Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet nur Objekte desselben Mandanten
+(LH-FA-36).
 
 **Akzeptanzkriterien:**
 
@@ -305,6 +311,8 @@ Fehler und Wiederholungen sind kontrolliert.
   ein anderes Verzeichnis als das Referenzverzeichnis (LH-RB-09, etwa Active Directory) eine reproduzierbare Testinstanz
   dieses Verzeichnisses; beides ist im Release-Nachweis eigens auszuweisen. Eine feste Reihenfolge der Connectoren gibt
   es nicht.
+- i) Die Konfiguration eines Ziels (Connector-Konfiguration, Abbildung, Geltungsbereich und Positivliste) gehört genau
+  einem Mandanten; ein Auftrag eines Mandanten erreicht nur die Ziele dieses Mandanten (LH-FA-36).
 
 **Akzeptanzkriterien:**
 
@@ -394,6 +402,10 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   der Prüfung nicht als Manipulation gemeldet.
 - e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten; jede Rückführung eines pseudonymisierten Werts
   wird ohne Klartext auditiert, in der Form nach LH-FA-33.
+- f) Jedes Audit-Ereignis gehört genau einem Mandanten (LH-FA-36). Absicherung und Prüfung, das Aufbewahrungsverfahren,
+  die Erfassung eines Restores und der Ausweis der Lücke (d)) gelten je Mandant: Eine Absicherung deckt nur die
+  Ereignisse ihres Mandanten, ein Befund der Prüfung nennt den Mandanten, und ein Restore ist im Audit jedes Mandanten
+  der Installation erfasst. Die regulatorische Frist (b)) gilt für jeden Mandanten der Installation.
 
 **Akzeptanzkriterien:**
 
@@ -441,6 +453,11 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   die Lücke (Zeitraum und Bereich der verlorenen Absicherungen) ausgewiesen und eine neue Absicherung erzeugt; die
   Prüfung meldet die ausgewiesene Lücke als dokumentierten Restore, nicht als Manipulation; eine Entfernung oder
   Veränderung außerhalb dieser Lücke wird weiterhin gemeldet.
+- **Boundary (Mandanten):** Gegeben: Eine Installation mit den Mandanten A und B, die je Audit-Ereignisse und
+  Absicherungen tragen; ein Ereignis im Audit-Speicher von A wird nachträglich verändert. Wenn: die Prüfung läuft.
+  Dann: meldet sie den Befund und nennt den Mandanten A; für B meldet sie keinen Befund, und keine Absicherung von A
+  deckt ein Ereignis von B. Wenn danach die Datenhaltung aus einer Sicherung wiederhergestellt wird, ist der Restore im
+  Audit von A und im Audit von B als Ereignis erfasst, und die Lücke ist je Mandant ausgewiesen.
 
 **Out-of-Scope:** Vollständige regulatorische Zertifizierung ohne gesonderte Compliance-Abnahme.
 
@@ -486,7 +503,8 @@ Anwendung; die Ablehnung einer Registrierung gegen einen früheren Stand; die R�
 #### LH-FA-08 — Integrationsschnittstellen und Vertragsversionierung
 
 **Beschreibung:** Versionierte APIs und asynchrone Ereignisse ermöglichen technische Adapter ohne Kopplung der Domain an
-konkrete Transporttechnologien.
+konkrete Transporttechnologien. Jeder Aufruf trägt den Mandantenkontext, und jedes Ereignis trägt die Mandantenkennung
+(LH-FA-36).
 
 **Akzeptanzkriterien:**
 
@@ -635,7 +653,8 @@ Netzwerkdienst; die Embedded Runtime kann freigegebene Snapshots lokal laden.
 Assets, Datenflüsse, Vertrauensgrenzen, Bedrohungen nach STRIDE, Risiken, Gegenmaßnahmen und Verifikationsnachweise
 versioniert dokumentiert. Jede Bedrohung besitzt eine eindeutige ID und einen verantwortlichen Owner; Owner ist der
 Security Owner (siehe Glossar). Änderungen an Trust Boundaries, Berechtigungsmodellen, Rule-Operationen oder externen
-Schnittstellen lösen eine Neubewertung vor Freigabe aus.
+Schnittstellen lösen eine Neubewertung vor Freigabe aus. Die Mandantengrenze (LH-FA-36) ist eine Vertrauensgrenze dieses
+Modells.
 
 **Akzeptanzkriterien:**
 
@@ -860,7 +879,8 @@ Nachbedingungen, Fehlern, Transaktions- und Idempotenzsemantik. Öffentliche Mav
 geprüft; inkompatible Änderungen benötigen eine explizite Versionsentscheidung. Jeder Port, Driving wie Driven, ist
 öffentlich, dokumentiert und versioniert, und seine Vertragsfälle liegen als Testkit vor, sodass ein Anwender einen
 eigenen Adapter schreiben und seine Konformität nachweisen kann, ohne ein internes Paket des Frameworks zu nutzen. Die
-Anwenderdokumentation beschreibt, wie.
+Anwenderdokumentation beschreibt, wie. Die Vertragsfälle der Ports enthalten Fälle zur Mandantenisolation, soweit der
+Port mandantengebundene Daten trägt (LH-FA-36).
 
 **Akzeptanzkriterien:**
 
@@ -886,7 +906,8 @@ Anwenderdokumentation beschreibt, wie.
 #### LH-FA-24 — Providerneutrale Authentisierung
 
 **Beschreibung:** Aufrufer werden über OIDC-Access-Tokens authentisiert, ohne die Anwendungsfälle an einen bestimmten
-Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen Sicherheitskontext.
+Identity Provider zu koppeln; der Anwendungsfall erhält einen providerneutralen Sicherheitskontext. Der Mandantenkontext
+des Aufrufs gehört zum Sicherheitskontext (LH-FA-36).
 
 **Akzeptanzkriterien:**
 
@@ -1277,7 +1298,8 @@ gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06). 
   durch den Principal, der die Sperre ausgelöst hat (Vier-Augen-Regel). Das Aufheben reaktiviert die Identität.
 
 **Löschfrist:** Die Löschfrist beginnt mit dem Übergang nach `DISABLED` mit dem Grund `LEFT`. Sie ist je Installation
-konfigurierbar (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), und ihr Default ist dokumentiert.
+konfigurierbar (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), gilt in jedem Mandanten, und ihr
+Default ist dokumentiert.
 Ein zeitgesteuerter Übergang prüft fällige Fristen und Rückkehrdaten; er ist idempotent und auditiert, und ein fälliger
 Übergang, der während eines Ausfalls fällig wurde, wird nach dem Wiederanlauf nachgeholt. Zulässige Wechsel des Grundes
 sind `TEMPORARY_ABSENCE` nach `LEFT` (die Frist beginnt mit dem Wechsel neu), `TEMPORARY_ABSENCE` nach `SECURITY_HOLD`
@@ -1287,6 +1309,8 @@ Sperre und Austritt kein Konto aktiv wird); jeder andere Wechsel setzt zuerst di
 oder Reaktivierung bricht die Frist ab. **Audit:** Jeder Übergang, auch ein zeitgesteuerter, ist ein Audit-Ereignis mit
 Zustand vorher und nachher, Grund, gegebenenfalls Rückkehrdatum und dem auslösenden Principal; ein Fristablauf oder
 Rückkehrdatum erscheint als Auslöser „System“. Das Ereignis trägt nur Kennungen und den codierten Grund (LH-RB-12).
+**Mandant:** Jede Identität gehört genau einem Mandanten (LH-FA-36). Der zeitgesteuerte Übergang wirkt im Mandanten der
+Identität und ruht, solange dieser gesperrt ist (LH-FA-37); die Rolle Security Owner wird je Mandant vergeben.
 
 **Akzeptanzkriterien:**
 
@@ -1415,7 +1439,10 @@ Pseudonym ist nicht rückführbar.
 **Zusatzwissen, Löschen und Änderungen:** Die Schlüssel des Zusatzwissens bezieht das Framework über einen Port;
 Verwahrung, Wechsel und Vernichtung der Schlüssel legt das Framework nicht fest. Die Ablage zur Rückführung hält das
 Framework getrennt vom Objektzustand und nur verschlüsselt. Ist das Zusatzwissen nicht verfügbar, scheitert die
-Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird.
+Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird. Schlüssel und Ablage des Zusatzwissens gehören
+je Mandant (LH-FA-36): Derselbe Klartext ergibt in verschiedenen Mandanten verschiedene Pseudonyme; Gleichheit,
+Eindeutigkeit und Abfragen auf einem pseudonymisierten Attribut gelten je Mandant, und der Wechsel oder die
+Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
 
 - a) Das Löschen eines Objekts (LH-FA-02) entfernt sein Pseudonym und das nur zu ihm gehörende Zusatzwissen zur
   Rückführung; die Vernichtung eines Schlüssels macht die mit ihm gebildeten Pseudonyme unumkehrbar. Ob diese Wirkung
@@ -1490,6 +1517,11 @@ Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird.
   wird. Dann: sind Pseudonym und zugehöriges Zusatzwissen von O entfernt, und ein Payload-Scanner findet O nicht
   mehr; das Pseudonym von P ist nicht mehr bestätigbar, auch nicht mit einem bekannten Kandidatenwert; die Prüfung der
   Manipulationserkennung (LH-QA-13) besteht danach ohne Befund.
+- **Boundary (Mandanten):** Gegeben: Die Mandanten A und B einer Installation und je ein Objekt mit demselben
+  synthetischen Klartext in einem stabil pseudonymisierten, eindeutigen Attribut. Wenn: beide Objekte angelegt werden,
+  in A eine Gleichheitsabfrage mit diesem Klartext ausgeführt und danach der Schlüssel von A vernichtet wird. Dann:
+  gelingen beide Anlagen, die Pseudonyme beider Objekte unterscheiden sich, die Abfrage in A findet nur das Objekt von
+  A, und nach der Vernichtung ist das Pseudonym von A nicht mehr bestätigbar, das von B bleibt bestätigbar.
 - **Boundary (Restore):** Gegeben: Die Datenhaltung wird aus einer Sicherung wiederhergestellt (LH-QA-08), und ein nach
   der Sicherung gelöschtes Objekt trägt ein rückführbar pseudonymisiertes Attribut. Wenn: der Restore abgeschlossen ist.
   Dann: wird die Löschung anhand des Löschprotokolls erneut angewendet (LH-FA-02), und auch das zugehörige Zusatzwissen
@@ -1525,7 +1557,8 @@ pseudonymisierten Attributen; formaterhaltende oder sprechende Pseudonyme; das E
 Sicherungskopien selbst und aus bereits zugestellten Ereignissen (LH-FA-02); die Pseudonymisierung von Daten im
 Zielsystem; die Verwahrung, Erzeugung und der Betrieb der Schlüssel (das Framework bezieht sie über einen Port); eine
 Benutzeroberfläche für Anforderung und Freigabe der Rückführung; Gleichheit und Eindeutigkeit gegenüber Pseudonymen
-eines vernichteten Schlüssels; die Umstellung des Bestands bei einer geänderten Deklaration der Pseudonymisierung (b)).
+eines vernichteten Schlüssels; die Umstellung des Bestands bei einer geänderten Deklaration der Pseudonymisierung (b));
+Gleichheit, Eindeutigkeit und Abfragen über Pseudonyme verschiedener Mandanten.
 
 ---
 
@@ -1533,13 +1566,14 @@ eines vernichteten Schlüssels; die Umstellung des Bestands bei einer geänderte
 
 **Beschreibung:** Der mitgelieferte Persistenzadapter (für PostgreSQL) leitet aus den registrierten Typen eine
 neutrale Schemadatei ab: die Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld, die
-Pseudonymisierung und die Grundtabellen des Adapters. Gleiche Typen ergeben dieselbe Datei; die Ableitung ist
-reproduzierbar (LH-QA-34). Die Datei liegt als Artefakt vor; ihre Verwendung ist Hilfe, kein Zwang. Der Adapter führt
-nie DDL aus. Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die Prüfung des
-Schemas beim Start, Freigaben, Plan und Rücknahme sind nicht Gegenstand des Frameworks. Weitere Datenbankprodukte
-bedienen weitere Adapter, die ein Anwender nach LH-FA-21 selbst schreibt; ein solcher Adapter und eine eigene
-Persistenz anstelle des mitgelieferten Adapters erfüllen dieselben Port-Verträge (LH-FA-21) und leiten ihr Schema
-selbst ab.
+Pseudonymisierung und die Grundtabellen des Adapters. Jede Tabelle mit mandantengebundenen Daten trägt die
+Mandantenkennung, und Eindeutigkeit und Indizes gelten je Mandant (LH-FA-36). Gleiche Typen ergeben dieselbe Datei; die
+Ableitung ist reproduzierbar (LH-QA-34). Die Datei liegt als Artefakt vor; ihre Verwendung ist Hilfe, kein Zwang. Der
+Adapter führt nie DDL aus. Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die
+Prüfung des Schemas beim Start, Freigaben, Plan und Rücknahme sind nicht Gegenstand des Frameworks. Weitere
+Datenbankprodukte bedienen weitere Adapter, die ein Anwender nach LH-FA-21 selbst schreibt; ein solcher Adapter und
+eine eigene Persistenz anstelle des mitgelieferten Adapters erfüllen dieselben Port-Verträge (LH-FA-21) und leiten ihr
+Schema selbst ab.
 
 **Akzeptanzkriterien:**
 
@@ -1547,6 +1581,10 @@ selbst ab.
   leere Testdatenbank angewendet wird. Dann: sind beide Dateien und ihre Digests gleich, Instanzen sind speicherbar und
   lesbar, und Eindeutigkeit und Index aus den Ergänzungen am Feld sind in der Datenbank wirksam (ein Verstoß wird auch
   von der Datenbank abgewiesen).
+- **Boundary (Mandanten):** Gegeben: Ein Typ mit einem eindeutigen Feld und die auf eine leere Testdatenbank
+  angewendete Schemadatei. Wenn: für die Mandanten A und B je eine Instanz mit demselben Wert und danach für A eine
+  weitere mit diesem Wert gespeichert wird. Dann: gelingt die Instanz für B, und die weitere für A wird auch von der
+  Datenbank abgewiesen; jede Abfrage des Adapters liefert nur Instanzen des Mandanten des Aufrufs.
 - **Boundary (pseudonymisiertes Feld):** Gegeben: Ein pseudonymisiertes Textfeld (LH-FA-33). Wenn: die Schemadatei
   abgeleitet wird. Dann: nimmt die Spalte nur das Pseudonym auf, die Gleichheitsabfrage nutzt einen Index auf dem
   Pseudonym, und für Bereichs-, Teiltext-, Muster- und sortierte Abfragen auf diesem Feld wird kein Index angelegt.
@@ -1561,7 +1599,160 @@ selbst ab.
 Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung der Typen folgen; Tabellen der Anwendung außerhalb
 der Tabellen des Frameworks; Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die
 Prüfung des Schemas beim Start, das Nachladen eines Stands der Typen, Freigaben, Plan und Rücknahme; eine
-Administrationsoberfläche für das Schema; das Zurücklesen der Struktur der Datenbank durch das Framework.
+Administrationsoberfläche für das Schema; das Zurücklesen der Struktur der Datenbank durch das Framework; ein
+Schema oder eine Datenbank je Mandant.
+
+---
+
+#### LH-FA-36 — Mandantenfähigkeit und Mandantentrennung
+
+**Beschreibung:** Das Framework führt in einer Installation (Glossar) mehrere Mandanten (Glossar) in gemeinsamer
+Datenhaltung. Jeder Aufruf eines Ports trägt den Mandantenkontext, und das Framework stellt sicher, dass ein Aufruf nur
+Daten seines Mandanten liest und ändert.
+
+- a) Mandantenkontext: Jeder Aufruf eines Driving Ports trägt den Mandantenkontext in seinen Eingaben und im
+  Sicherheitskontext; die Driven Ports erhalten ihn mit. Woher ein Driving Adapter den Mandantenkontext nimmt (etwa aus
+  einem Claim des Tokens, einem Pfad oder einem Header), bestimmt der Adapter; der OIDC-Adapter des Frameworks kann ihn
+  aus einem konfigurierbaren Claim lesen. Fehlt der Kontext, ist er mehrdeutig oder nennt er einen Mandanten, den es
+  nicht gibt, wird der Aufruf mit einer eindeutigen Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten erfolgt; einen
+  Standardmandanten gibt es nicht. Ausgenommen ist die Mandantenverwaltung (LH-FA-37), die den betroffenen Mandanten als
+  Gegenstand nennt.
+- b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
+  Mandanten und trägt dessen Mandantenkennung; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation.
+  Objekte, Relationen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Audit-Ereignisse, das
+  Löschprotokoll, die Ablage des Zusatzwissens der Pseudonymisierung, Regelpakete, Policies und Provisionierungsziele
+  mit ihrer Konfiguration gehören genau einem Mandanten; die Fristen je Installation (LH-FA-06, LH-FA-32, LH-FA-37)
+  gelten für jeden Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem Mandanten gibt keinen Zugriff
+  in einem anderen.
+- c) Verhalten an der Grenze: Ein Objekt eines anderen Mandanten verhält sich für den Aufrufer wie ein nicht
+  vorhandenes Objekt (derselbe Fehler, kein Hinweis auf seine Existenz). Es gibt keine mandantenübergreifende Abfrage,
+  Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff
+  über Mandanten. Objektkennungen sind installationsweit eindeutig; die Eindeutigkeit als Ergänzung am Feld
+  (LH-FA-01) gilt je Mandant.
+- d) Ein Typbestand je Installation: Alle Mandanten verwenden dieselben Typen und denselben Snapshot; sie
+  unterscheiden sich in Daten, Regelpaketen, Policies und Provisionierungszielen mit ihrer Konfiguration.
+- e) Ereignisse tragen die Mandantenkennung; der Schlüssel der Nachricht bleibt die Objektkennung. Audit und
+  Pseudonymisierung führt das Framework je Mandant (LH-FA-06, LH-FA-33): eine Audit-Absicherung und ein Schlüsselsatz
+  mit Ablage je Mandant.
+- f) Die Vertragsfälle (LH-FA-21) der Ports, die mandantengebundene Daten tragen, prüfen die Isolation: Ein Zugriff
+  über die Mandantengrenze liefert nichts, ändert nichts und gibt nichts preis. Jeder eigene Adapter besteht sie.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine Installation mit den Mandanten A und B, in jedem ein Objekt desselben Typs, und ein
+  Principal, der in A berechtigt ist. Wenn: er im Kontext von A ein Objekt anlegt, ändert und liest und die Objekte des
+  Typs auflistet. Dann: sieht und ändert er nur Objekte von A; die Objekte von B sind unverändert; das Outbox-Ereignis
+  trägt die Mandantenkennung von A, und Audit-Ereignis und Aufträge gehören zu A.
+- **Boundary (Eindeutigkeit):** Gegeben: Ein Textfeld mit der Ergänzung „eindeutig“ und ein Objekt in A mit dem Wert W.
+  Wenn: in B ein Objekt desselben Typs mit dem Wert W und in A ein weiteres mit dem Wert W angelegt wird. Dann: gelingt
+  die Anlage in B; die weitere Anlage in A wird mit einer eindeutigen Fehlerkennung abgelehnt und es entsteht keine
+  Instanz.
+- **Boundary (Typen):** Gegeben: Die Mandanten A und B. Wenn: die registrierten Typen im Kontext von A und im Kontext
+  von B über die Metadaten-API gelesen werden. Dann: sind Typen und Versionskennung des Snapshots gleich.
+- **Boundary (Regelpakete und Ziele):** Gegeben: In A ist ein Regelpaket veröffentlicht, das ein berechnetes Attribut
+  ableitet, und A und B haben je ein eigenes Provisionierungsziel. Wenn: ein Objekt in B und ein Objekt in A geändert
+  werden. Dann: wirkt die Regel nur auf das Objekt von A, und der Provisionierungsauftrag jedes Mandanten erreicht nur
+  das Ziel dieses Mandanten.
+- **Boundary (Vertragsfälle):** Gegeben: Die Vertragsfälle der Ports mit zwei Mandanten. Wenn: sie gegen den
+  mitgelieferten Persistenzadapter und gegen einen Adapter laufen, der die Mandantenkennung nicht in jeder Abfrage
+  erzwingt. Dann: besteht der mitgelieferte Adapter, und der andere besteht nicht (ein Zugriff über die Mandantengrenze
+  liefert Daten, ändert Daten oder gibt ihre Existenz preis).
+- **Negative (Objekt eines anderen Mandanten):** Gegeben: Ein Objekt O in B und ein Principal, der in A berechtigt ist.
+  Wenn: er im Kontext von A über die Kennung von O liest, ändert, löscht, auf O verweist oder O über eine Abfrage oder
+  Liste sucht. Dann: verhält sich jeder Zugriff wie der auf ein nicht vorhandenes Objekt, mit demselben Fehler wie bei
+  einer unbekannten Kennung und ohne Hinweis auf die Existenz von O; in B entsteht keine Mutation und kein Ereignis.
+- **Negative (Relation über die Mandantengrenze):** Gegeben: Ein Objekt in A und ein Objekt in B. Wenn: eine Relation
+  oder ein Referenzfeld zwischen beiden gespeichert werden soll. Dann: wird die Änderung vollständig abgelehnt wie eine
+  Referenz auf ein nicht existentes Ziel; weder Relation noch Outbox-Ereignis entstehen.
+- **Negative (Mandantenkontext):** Gegeben: Ein Aufruf ohne Mandantenkontext, einer mit widersprüchlichen Angaben zum
+  Mandanten und einer mit einer Mandantenkennung, die keinem Mandanten gehört. Wenn: die Aufrufe eintreffen. Dann: wird
+  jeder mit einer eindeutigen Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten erfolgt; es gibt weder Mutation noch
+  Ereignis noch einen Hinweis auf Daten eines Mandanten.
+- **Negative (mandantenübergreifende Operation):** Gegeben: Ein Principal mit allen Berechtigungen in A. Wenn: er eine
+  Abfrage oder Auswertung über mehrere Mandanten, eine Relation über die Mandantengrenze oder das Verschieben eines
+  Objekts von A nach B verlangt. Dann: gibt es keine solche Operation; die Anfrage wird mit dem dokumentierten Fehler
+  für eine unbekannte Operation abgewiesen, und die Daten bleiben unverändert.
+
+**Out-of-Scope:** Mandantenübergreifende Abfragen, Auswertungen und Relationen; das Verschieben und Kopieren eines
+Objekts zwischen Mandanten; ein Principal mit Datenzugriff über Mandanten; mandantenspezifische Typen; Ressourcenquoten,
+Leistungszusagen und Fairness je Mandant; eine physische Trennung (eigene Datenbank, eigener Prozess) je Mandant; die
+Festlegung, woher der Mandantenkontext stammt (das bestimmt der Driving Adapter); Gleichheit und Eindeutigkeit über
+Mandanten hinweg.
+
+---
+
+#### LH-FA-37 — Mandantenverwaltung
+
+**Beschreibung:** Das Framework verwaltet die Mandanten einer Installation als berechtigten, auditierten
+Anwendungsfall der IAM-Module: Es legt einen Mandanten an, sperrt ihn, hebt die Sperre auf und löscht ihn mit Frist.
+Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandanten; seine Daten gehören ihm.
+
+- a) Zustände: Ein Mandant ist aktiv, gesperrt, zur Löschung vorgemerkt oder gelöscht. Ein neu angelegter Mandant ist
+  aktiv; er hat einen leeren Datenraum, eigene Audit-Ereignisse mit eigener Absicherung (LH-FA-06) und einen eigenen
+  Schlüsselsatz mit Ablage für die Pseudonymisierung (LH-FA-33). Die Mandantenkennung ist installationsweit eindeutig
+  und wird nie wiederverwendet, auch nicht nach der Löschung.
+- b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
+  ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert. Aufträge und zeitgesteuerte Übergänge des Mandanten
+  ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet.
+- c) Löschen mit Frist: Die Anforderung der Löschung setzt den Mandanten in den Zustand „zur Löschung vorgemerkt“, in
+  dem er sich wie ein gesperrter verhält. Die Löschfrist ist je Installation konfigurierbar (ganze Tage, mindestens ein
+  Tag; ein kürzerer Wert wird abgewiesen), und ihr Default ist dokumentiert. Bis zum Ablauf der Frist stellt eine
+  Rücknahme den Zustand aktiv ohne Datenverlust wieder her. Mit dem Ablauf entfernt ein zeitgesteuerter Übergang alle
+  Daten des Mandanten (Objekte mit Versionshistorie, Relationen, Ereignisse, Aufträge, Regelpakete, Konfiguration,
+  Policies, Provisionierungsziele sowie Schlüssel und Ablage der Pseudonymisierung) und setzt den Zustand gelöscht; der
+  Mandant bleibt als Objekt bestehen. Der Übergang ist idempotent und auditiert, ein während eines Ausfalls fälliger
+  Übergang wird nach dem Wiederanlauf nachgeholt, und die Löschung wird im Löschprotokoll erfasst und nach einem Restore
+  erneut angewendet (LH-RB-12). Die Audit-Ereignisse des Mandanten verbleiben nach LH-FA-06.
+- d) Berechtigung: Die Verwaltung der Mandanten erfordert eine eigene Berechtigung zur Mandantenverwaltung
+  (Deny-by-default, LH-FA-06). Sie gibt keinen Zugriff auf Daten eines Mandanten, und eine Berechtigung in einem
+  Mandanten berechtigt nicht zur Mandantenverwaltung.
+- e) Audit: Jeder Übergang eines Mandanten, auch ein zeitgesteuerter, ist ein Audit-Ereignis im Audit des betroffenen
+  Mandanten mit Zustand vorher und nachher und dem auslösenden Principal; ein Fristablauf erscheint als Auslöser
+  „System“. Das Ereignis trägt nur Kennungen (LH-RB-12).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path (Anlegen):** Gegeben: Ein Principal mit der Berechtigung zur Mandantenverwaltung. Wenn: er einen neuen
+  Mandanten anlegt. Dann: ist der Mandant aktiv mit leerem Datenraum, und im Audit des neuen Mandanten steht das
+  Anlegen mit dem Principal als Auslöser; ein Aufruf im Kontext des Mandanten wird nach dessen Policy bearbeitet, und
+  die Daten der übrigen Mandanten sind unverändert.
+- **Happy Path (Sperren):** Gegeben: Ein aktiver Mandant mit Daten und ein offener Provisionierungsauftrag. Wenn: er
+  gesperrt wird und später die Sperre aufgehoben wird. Dann: weist er während der Sperre jeden Aufruf in seinem Kontext
+  mit einer eindeutigen Fehlerkennung ab, ohne Mutation und ohne Ereignis, der Auftrag ruht; nach dem Aufheben ist er
+  aktiv, seine Daten sind unverändert, und der Auftrag wird verarbeitet; beide Übergänge sind im Audit des Mandanten.
+- **Happy Path (Löschen):** Gegeben: Ein Mandant A mit Objekten mit synthetischen Personendaten, einem
+  pseudonymisierten Attribut und einer Löschfrist von einem Tag, und ein Mandant B. Wenn: die Löschung von A angefordert
+  wird und die Frist abläuft. Dann: ist A gelöscht; ein Payload-Scanner findet die synthetischen Personendaten und das
+  Zusatzwissen von A in Objektspeicher, Versionshistorie, Ereignissen, Aufträgen und der Ablage nicht mehr; A bleibt als
+  Objekt bestehen, seine Audit-Ereignisse sind erhalten, die Löschung steht im Löschprotokoll, und B ist unverändert.
+- **Boundary (Löschfrist):** Gegeben: Eine Löschfrist von genau einem Tag und ein zur Löschung vorgemerkter Mandant.
+  Wenn: der zeitgesteuerte Übergang unmittelbar vor und unmittelbar nach Ablauf des Tages läuft, auch wiederholt und
+  nach einem Ausfall. Dann: löscht er vor dem Ablauf nichts und danach genau einmal; ein wiederholter Lauf erzeugt keine
+  weitere Wirkung und kein zweites Audit-Ereignis für denselben Übergang; ein während des Ausfalls fälliger Übergang
+  wird nachgeholt.
+- **Boundary (Rücknahme):** Gegeben: Ein zur Löschung vorgemerkter Mandant kurz vor Ablauf der Frist. Wenn: die
+  Löschung zurückgenommen wird. Dann: ist er aktiv, seine Daten sind vollständig vorhanden, und der zeitgesteuerte
+  Übergang löscht nichts mehr.
+- **Boundary (Restore):** Gegeben: Ein Mandant wurde nach dem Stand einer Sicherung gelöscht, und die Datenhaltung wird
+  aus dieser Sicherung wiederhergestellt (LH-QA-08). Wenn: der Restore abgeschlossen ist. Dann: wird die Löschung des
+  Mandanten anhand des Löschprotokolls erneut angewendet, bevor das Framework Anfragen bedient.
+- **Negative (Berechtigung):** Gegeben: Ein Principal ohne die Berechtigung zur Mandantenverwaltung, auch mit allen
+  Berechtigungen innerhalb eines Mandanten. Wenn: er einen Mandanten anlegt, sperrt, entsperrt oder zur Löschung
+  vormerkt. Dann: wird die Anfrage mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung
+  abgewiesen; bei einem bestehenden Mandanten ist der Versuch als Audit-Ereignis in dessen Audit erfasst.
+- **Negative (kein Datenzugriff):** Gegeben: Ein Principal mit der Berechtigung zur Mandantenverwaltung, aber ohne
+  Berechtigung in einem Mandanten. Wenn: er Objekte dieses Mandanten liest oder ändert. Dann: wird der Zugriff
+  verweigert; die Mandantenverwaltung liefert keine Daten des Mandanten.
+- **Negative (Zustand):** Gegeben: Ein gesperrter, zur Löschung vorgemerkter oder gelöschter Mandant. Wenn: ein Aufruf
+  in seinem Kontext eintrifft, ein Mandant mit der Kennung eines bestehenden oder gelöschten Mandanten angelegt wird,
+  ein gelöschter Mandant gesperrt oder entsperrt wird oder eine Löschfrist unter einem Tag konfiguriert werden soll.
+  Dann: wird der Aufruf bzw. die Änderung mit einer eindeutigen Fehlerkennung abgewiesen, ohne Mutation und ohne
+  Ereignis; die bisherige Konfiguration bleibt wirksam.
+
+**Out-of-Scope:** Sicherung, Wiederherstellung und Export einzelner Mandanten; das Zusammenführen, Teilen,
+Umbenennen und Verschieben von Mandanten; Hierarchien von Mandanten; das Ändern oder Löschen von Konten in
+Zielsystemen beim Löschen eines Mandanten; eine Benutzeroberfläche für die Mandantenverwaltung; ein Principal mit
+Datenzugriff über Mandanten (LH-FA-36).
 
 ---
 
@@ -1602,21 +1793,25 @@ entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen (LH-FA-11
 Idempotenz, konkurrierende Änderungen, unberechtigte Zugriffe, Audit und Secret-Redaction ab. Release-Gates
 unterscheiden schnelle Embedded-Smokes, vollständige Suiten für die Embedded Runtime und jede weitere Komposition der
 Referenzanwendung sowie zusätzliche Infrastrukturtests der weiteren Kompositionen; ohne weitere Komposition entfallen
-die Läufe gegen eine weitere Komposition und werden als „nicht gebildet“ ausgewiesen (LH-FA-11). Ein Pflichtfall prüft
-die Mandantentrennung des Grundmodells der Single-Tenant-Installation: Zugriffe über Installationsgrenzen hinweg
-werden verweigert.
+die Läufe gegen eine weitere Komposition und werden als „nicht gebildet“ ausgewiesen (LH-FA-11). Pflichtfälle prüfen die
+Mandantentrennung der Installation mit mehreren Mandanten (LH-FA-36, LH-FA-37): Zugriffe über die Mandantengrenze
+hinweg, ein fehlender Mandantenkontext und ein gesperrter Mandant.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein Provisionierungsauftrag wird nach simuliertem Crash wiederholt. Wenn: der Wiederanlauf
   abgeschlossen ist. Dann: ist genau eine fachliche Wirkung entstanden; Zustand, Audit und Outbox bleiben konsistent.
-- **Boundary (Mandantentrennung):** Gegeben: Zwei getrennte Installationen A und B mit eigener Persistenz und ein
-  Principal, der nur in A berechtigt ist. Wenn: er auf ein Objekt von B zugreift. Dann: wird der Zugriff verweigert,
-  ohne Datenleck, Mutation oder Ereignis in B.
+- **Boundary (Mandantentrennung):** Gegeben: Zwei Mandanten A und B einer Installation und ein Principal, der nur in A
+  berechtigt ist. Wenn: er im Kontext von B auf ein Objekt von B zugreift und im Kontext von A über die Kennung eines
+  Objekts von B zugreift. Dann: wird der erste Zugriff verweigert, und der zweite verhält sich wie der Zugriff auf ein
+  nicht vorhandenes Objekt; in beiden Fällen ohne Datenleck, Mutation oder Ereignis in B.
+- **Boundary (Mandantenkontext und Sperre):** Gegeben: Ein Aufruf ohne Mandantenkontext und ein Aufruf im Kontext eines
+  gesperrten Mandanten. Wenn: sie verarbeitet werden. Dann: werden beide mit einer eindeutigen Fehlerkennung abgewiesen,
+  bevor ein Zugriff auf Daten erfolgt, ohne Mutation und ohne Ereignis.
 - **Negative:** Gegeben: Ein unberechtigter Request oder ein manipuliertes Regelpaket. Wenn: er bzw. es in der E2E-Suite
   verarbeitet wird. Dann: entsteht weder eine Mutation noch ein Outbox-Auftrag noch ein externer Effekt; entsteht eine
   solche Wirkung, schlägt der E2E-Test fehl.
-- **Negative (Release-Freigabe):** Gegeben: Der Fall zur Mandantentrennung ist nicht ausgeführt, fehlgeschlagen oder
+- **Negative (Release-Freigabe):** Gegeben: Ein Fall zur Mandantentrennung ist nicht ausgeführt, fehlgeschlagen oder
   ohne Laufnachweis. Wenn: eine Release-Freigabe angefordert wird. Dann: wird sie verweigert; ein nicht ausgeführter
   Pflichtfall wird weder als bestanden gewertet noch stillschweigend übersprungen.
 
@@ -1701,9 +1896,12 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 #### LH-QA-07 — Berechtigungsisolation
 
 - **Anforderung:** Ein nicht autorisierter Akteur darf keine fremden oder geschützten Objekte/Attribute über API,
-  Eventpayloads oder Fehlermeldungen auslesen; Deny-by-default gilt für alle Zugriffe (Lesen und Schreiben).
+  Eventpayloads oder Fehlermeldungen auslesen, auch nicht über die Grenze eines Mandanten der Installation hinweg;
+  Deny-by-default gilt für alle Zugriffe (Lesen und Schreiben).
 - **Messmethode:** Rollenmatrix-basierte Negativtests für Lesen, Schreiben, Listen, Referenzen und Fehlermeldungen;
-  Zugriffe eines Principals einer Installation auf eine andere Installation (Single-Tenant-Installation, LH-FA-23).
+  Zugriffe eines Principals eines Mandanten auf Objekte, Listen, Referenzen, Ereignisse und Fehlermeldungen eines
+  anderen Mandanten derselben Installation (Mandantentrennung, LH-FA-23, LH-FA-36); die Antwort auf ein Objekt eines
+  anderen Mandanten gleicht der auf ein nicht vorhandenes Objekt.
 
 #### LH-QA-08 — Betrieb und Wiederherstellbarkeit
 
@@ -1712,7 +1910,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   LH-QA-13 nach dem Restore ohne Manipulationsbefund besteht.
   - a) Ein Restore ist ein dokumentiertes, selbst als Audit-Ereignis erfasstes Vorgehen: Der Verlust von
     Audit-Ereignissen bis zum Recovery Point Objective ist zulässig und wird als Lücke ausgewiesen (LH-FA-06, LH-QA-13);
-    eine Löschung personenbezogener Daten nach dem Stand der Sicherung wird erneut angewendet (LH-RB-12).
+    eine Löschung personenbezogener Daten nach dem Stand der Sicherung wird erneut angewendet (LH-RB-12). Der Restore
+    betrifft die ganze Installation und ist im Audit jedes Mandanten erfasst (LH-FA-06 f)).
   - b) Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time Objective höchstens 1 Stunde; beide
     gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank; Outbox-Ereignisse werden
     mindestens einmal zugestellt (LH-QA-02).
@@ -1786,6 +1985,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     nach dem Restore entsteht eine neue Absicherung.
   - e) Die Aufbewahrungsdauer beträgt 12 Monate im Online-Speicher, danach bleibt ein Ereignis im Archiv bis zum Ablauf
     der regulatorischen Frist (LH-FA-06).
+  - f) Absicherung und Prüfung gelten je Mandant (LH-FA-06 f)): Ein Befund nennt den Mandanten, und die Absicherung
+    eines Mandanten deckt kein Ereignis eines anderen.
 - **Messmethode:** Manipulations-, Rollenmissbrauchs-, Replay- und Snapshot-Wechseltests; Nachweis eines Audit-Eintrags
   ohne Secret-Inhalte; Negativtest, der ein bestehendes Audit-Ereignis über den Anwendungspfad zu ändern und zu löschen
   versucht (Ablehnung und Erfassung des Versuchs prüfen), Prüfung, dass nur das Aufbewahrungsverfahren Ereignisse nach
@@ -1795,7 +1996,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   nach einem Lauf des Aufbewahrungsverfahrens für die verbleibenden Ereignisse ohne Befund besteht; Fälle: ein Ereignis
   nach der letzten Absicherung (nicht gemeldet, als Restrisiko ausgewiesen), ein Ausfall der Absicherung, und ein
   Restore mit einer Absicherung im Verlustfenster (ausgewiesene Lücke ohne Manipulationsbefund, eine Veränderung
-  außerhalb der Lücke wird gemeldet).
+  außerhalb der Lücke wird gemeldet), und zwei Mandanten, von denen nur im Audit des einen ein Ereignis verändert wird
+  (Befund nur für diesen Mandanten).
 
 #### LH-QA-14 — Ressourcengrenzen und sichere Fehler
 
@@ -2044,7 +2246,8 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   Einmalverwendung), Rückführung durch einen Auftrag (mit und ohne Nennung in der Abbildung), Löschen eines Objekts und
   Vernichtung eines Schlüssels, Wechsel des Schlüssels (bei einem eindeutigen Attribut auch mit gleichzeitigen Anlagen),
   Änderung der Deklaration eines Attributs mit Bestand (ohne Umstellung des Bestands), Ausfall des Zusatzwissens (bei
-  einem Migrationsauftrag mit Unterbrechung des Laufs und Wiederaufnahme) und Restore. Ein fehlender oder nicht
+  einem Migrationsauftrag mit Unterbrechung des Laufs und Wiederaufnahme), Restore und Pseudonyme je Mandant (zwei
+  Mandanten mit demselben Klartext, Vernichtung des Schlüssels in einem von ihnen). Ein fehlender oder nicht
   ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Stabile Pseudonyme sind je Schlüssel in
   jeder Runtime gleich; bei rückführbaren Pseudonymen stimmen die Runtimes in der Gleichheitsstruktur der Werte überein
   (gleicher Klartext, gleiches Pseudonym).
@@ -2071,10 +2274,10 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   nachgewiesen. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Zweimalige Ableitung desselben Typmoduls mit Vergleich von Snapshot und Schemadatei (byte-gleich);
   Vergleich der Versionskennung zwischen den Runtimes; Anwendung der Schemadatei auf eine leere Testdatenbank,
-  anschließend Speichern und Lesen synthetischer Objekte und Prüfung von Eindeutigkeit und Index; Vergleich zweier
-  Snapshots je Änderungsart nach LH-FA-07 (kompatibel und inkompatibel) mit der erwarteten Liste der Änderungen;
-  Erweiterung eines Frameworktyps mit Bestandsobjekten, Überschreiben, Doppelname und nicht freigegebenem Typ;
-  Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
+  anschließend Speichern und Lesen synthetischer Objekte zweier Mandanten und Prüfung von Eindeutigkeit (je Mandant)
+  und Index; Vergleich zweier Snapshots je Änderungsart nach LH-FA-07 (kompatibel und inkompatibel) mit der erwarteten
+  Liste der Änderungen; Erweiterung eines Frameworktyps mit Bestandsobjekten, Überschreiben, Doppelname und nicht
+  freigegebenem Typ; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 ### 4.3 Randbedingungen
 
@@ -2247,8 +2450,11 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 - Keine Verpflichtung zu einer bestimmten UI oder zu allen denkbaren Connectoren; ausgeliefert wird ein Ziel nur nach
   der Regel in LH-FA-05.
 - Keine Pflicht zur Nutzung von Kubernetes, Kafka oder Temporal im Monolithen.
-- Keine Shared Multi-Tenancy: Mehrere Mandanten in einer Installation werden nicht zugesagt; Mandanten werden durch
-  getrennte Installationen getrennt (LH-FA-23).
+- Keine mandantenübergreifende Abfrage, Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und
+  kein Principal mit Datenzugriff über Mandanten (LH-FA-36, LH-FA-37).
+- Keine mandantenspezifischen Typen und keine physische Trennung (eigene Datenbank, eigener Prozess), keine
+  Ressourcenquote und keine Leistungszusage je Mandant: Die Mandanten einer Installation teilen Typen, Datenhaltung und
+  Ressourcen (LH-FA-36).
 - Keine Anforderung an Bedienbarkeit, Barrierefreiheit und Internationalisierung einer Benutzeroberfläche. Begründung:
   Das System liefert keine vorgegebene Benutzeroberfläche. Einstieg, Dokumentation und Fehlermeldungen der Library
   regelt LH-QA-31; Fehler werden zusätzlich über stabile Fehlerkennungen maschinenlesbar ausgewiesen (LH-FA-08).
@@ -2261,7 +2467,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
 | BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
 | Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, bei einer Server-Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
-| Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln |
+| Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) |
 | Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
 | Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von den fachlichen Modulen des Frameworks (LH-FA-01) |
 | Registrierung | Beim Start des Frameworks: Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration verweigert den Start (LH-FA-01) |
@@ -2274,6 +2480,10 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Adapter | Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet (Driving Adapter oder Driven Adapter); der Anwender kann eigene Adapter schreiben (LH-FA-21), und mitgeliefert wird je Technik ein optionaler Adapter |
 | Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
 | Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt; das Lastenheft nennt ihn kurz „Betreiber“ |
+| Installation | Einheit aus Datenhaltung und Prozessen, die der Plattformbetreiber betreibt; sie führt einen oder mehrere Mandanten und teilt ihnen Typen (einen Snapshot), Schema und Datenhaltung (LH-FA-36) |
+| Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
+| Mandantenkontext | Angabe des Mandanten, in dem ein Aufruf wirkt; jeder Aufruf eines Ports trägt sie, die Driven Ports erhalten sie mit; woher ein Driving Adapter sie nimmt, bestimmt der Adapter (LH-FA-36) |
+| Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; sie gibt keinen Zugriff auf Daten eines Mandanten (LH-FA-37) |
 | Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
 | Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
@@ -2281,7 +2491,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Dauerhafte Warteschlange | Dauerhafte, wiederanlaufbare Warteschlange für Berechnungsaufträge; die Art der Persistenz legt das Lastenheft nicht fest |
 | Outbox | In derselben Transaktion wie die Mutation gespeicherte Ereignisnachricht; benennt die Zusage, nicht das Umsetzungsmuster |
 | Audit-Trail | Persistierter fachlicher Änderungs- und Entscheidungsnachweis aus append-only erfassten Audit-Ereignissen |
-| Principal | Authentisierter Aufrufer (Person oder Dienst), dem Berechtigungen zugeordnet sind |
+| Principal | Authentisierter Aufrufer (Person oder Dienst), dem Berechtigungen zugeordnet sind; Berechtigungen gelten je Mandant (LH-FA-36) |
 | Quarantäne | Zustand eines Provisionierungs- oder Migrationsauftrags, der nicht automatisch weiterverarbeitet wird, bis eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen) vorliegt |
 | Provisionierungsauftrag | Dauerhaft geführter Auftrag, einen Sollzustand in einem Zielsystem herzustellen; er trägt einen nachvollziehbaren Status (etwa erfolgreich, dauerhafter Fehlerstatus, Quarantäne) und die externe Korrelation zum Zielobjekt |
 | Connector | Austauschbarer Driven Adapter, der Operationen an einem Zielsystem ausführt und dessen Zielzustand liest; er trifft keine kundenspezifischen fachlichen Entscheidungen (LH-FA-12) |
@@ -2305,14 +2515,14 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
 | Löschfrist | Konfigurierbare Frist in ganzen Tagen (mindestens ein Tag), die mit dem Übergang nach `DISABLED` mit dem Grund `LEFT` beginnt; nach ihrem Ablauf wird der Sollzustand der verwalteten Konten `DELETED`, soweit Gegenstand und Abbildung des Ziels es zulassen (LH-FA-32) |
 | Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
-| Absicherung (Audit) | Signierter Nachweis über den Stand der Audit-Ereignisse zu einem Zeitpunkt, erzeugt mit einem Schlüssel, der außerhalb der Audit-Datenhaltung liegt und dem Zugriff auf die Datenhaltung allein nicht zugänglich ist; er entsteht im Abstand von höchstens 24 Stunden und bei jedem Lauf des Aufbewahrungsverfahrens (LH-QA-13) |
-| Prüfung (Audit) | Lauf, der Audit-Ereignisse in Online-Speicher und Archiv gegen die Absicherungen prüft und Abweichungen als Befund meldet; sie läuft auf Anforderung des Betreibers, nach jedem Lauf des Aufbewahrungsverfahrens und nach jedem Restore (LH-QA-13) |
+| Absicherung (Audit) | Signierter Nachweis über den Stand der Audit-Ereignisse eines Mandanten zu einem Zeitpunkt, erzeugt mit einem Schlüssel, der außerhalb der Audit-Datenhaltung liegt und dem Zugriff auf die Datenhaltung allein nicht zugänglich ist; er entsteht im Abstand von höchstens 24 Stunden und bei jedem Lauf des Aufbewahrungsverfahrens (LH-QA-13) |
+| Prüfung (Audit) | Lauf, der die Audit-Ereignisse eines Mandanten in Online-Speicher und Archiv gegen die Absicherungen prüft und Abweichungen als Befund mit Nennung des Mandanten meldet; sie läuft auf Anforderung des Betreibers, nach jedem Lauf des Aufbewahrungsverfahrens und nach jedem Restore (LH-QA-13) |
 | Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
-| Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten (Kennung des Objekts und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12) |
+| Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten und von Mandanten (Mandantenkennung, Kennung des Objekts bzw. des Mandanten und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12, LH-FA-37) |
 | Pseudonymisierung | Verarbeitung eines Attributwerts so, dass er ohne Zusatzwissen nicht mehr dem Klartext (und damit der Person) zugeordnet werden kann, sofern das Zusatzwissen gesondert gehalten wird und technischen und organisatorischen Maßnahmen unterliegt (LH-FA-33; Begriff nach Art. 4 Nr. 5 der Datenschutz-Grundverordnung, LH-RB-14); sie ist weder Verschlüsselung der Datenhaltung noch Löschung |
 | Pseudonym | Wert, der anstelle des Klartexts eines pseudonymisierten Attributs gespeichert und weitergegeben wird; stabil (derselbe Klartext ergibt dasselbe Pseudonym, nicht rückführbar) oder rückführbar (LH-FA-33) |
 | Pseudonymisiertes Attribut | Textfeld, dessen Deklaration am Typ eine stabile oder rückführbare Pseudonymisierung vorsieht (LH-FA-33) |
-| Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; das Framework hält die Ablage getrennt vom Objektzustand und bezieht die Schlüssel über einen Port (LH-FA-33) |
+| Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; das Framework hält die Ablage getrennt vom Objektzustand und je Mandant und bezieht die Schlüssel über einen Port (LH-FA-33) |
 | Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32) |
 | Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | Dauerhafter Fehlerstatus | Zustand eines Provisionierungsauftrags nach einem dauerhaften Fehler; er wird wie die Quarantäne nicht automatisch weiterverarbeitet (LH-FA-05) |
@@ -2326,20 +2536,20 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Beispielanwendung | Vom Projekt bereitgestellter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
 | Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library als Embedded Runtime in einem JVM-Prozess mit einer relationalen Datenhaltung einbindet und optional weitere Kompositionen bildet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
 | Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
-| Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); Mandanten sind getrennte Installationen und kein externer Identitätsbereich |
+| Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); ein Mandant ist kein externer Identitätsbereich, er kann einen oder mehrere solcher Bereiche eines Zielsystems verwenden |
 | Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
 | Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
 | Langlebiger statischer Schlüssel | Zugangsschlüssel oder Token, das nicht aus einer Workload-Identität bzw. OIDC-Föderation entsteht und nicht von selbst abläuft (etwa ein dauerhaft gültiger Access Key) |
 | IAM-API | Öffentliche, versionierte, typisierte In-Process-Schnittstelle der IAM-Library, über die die IAM-Anwendungsfälle aufgerufen werden |
 | Identity und Access | IAM-Module für Identitäten (Anlegen, Ändern, Deaktivieren mit Grund, Reaktivieren; Lebenszyklus nach LH-FA-32) und Berechtigungen (Rollen zuweisen und entziehen) |
-| IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle, jeweils mit Policy-Prüfung und Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
+| IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle, jeweils im Mandantenkontext, mit Policy-Prüfung und Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
 | Boundary | Grenzfall, der definiertes Verhalten verifiziert |
 | SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | Security Owner | Rolle `security-owner` mit benannter Vertretung; verantwortet Threat Model, Risikoakzeptanz und Ausnahmefreigaben sowie die Policy der Keycloak-Anbindung und hebt eine Sicherheitssperre einer Identität auf (LH-FA-32) |
 | Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei und ändert gemeinsam mit ihm eine Lieferumfang-Erklärung |
 | Embedded Runtime | Komposition, in der eine Anwendung das Framework direkt in ihrer JVM betreibt, ohne Netzwerkzwang; die Referenzanwendung bildet sie in jedem Release |
 | Distributed Runtime | Komposition für mehrere unabhängige Services; eine weitere Komposition, die die Referenzanwendung bilden kann |
-| Regelkatalog (Business Logic Catalog) | Zentrale, versionierte Quelle für deklarative fachliche Entscheidungen |
+| Regelkatalog (Business Logic Catalog) | Zentrale, versionierte Quelle für deklarative fachliche Entscheidungen, je Mandant geführt (LH-FA-36) |
 | Konformitätssuite | Dieselben fachlichen Testfälle für die Embedded Runtime und jede weitere Komposition der Referenzanwendung |
 
 ## 7. Historie
@@ -2392,6 +2602,7 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.31.0 | 2026-11-24 | Gliederung nach Gegenständen: eigener Abschnitt „Abgrenzung: Framework, Referenzanwendung, Anwendung“ in §1 mit Framework, Referenzanwendung, Anwendung und Schema-App und Rollen; die Schema-App ist ein Programm neben einer Anwendung und nicht Teil des Frameworks, das Framework liefert ihren Framework-Teil; neue Glossareinträge „Framework“, „Framework-Teil der Schema-App“, „Plattformbetreiber, Betreiber“, „Entwickler/Integrator“ und erweiterte Einträge „Schema-App“ und „Referenzanwendung“ (LH-FA-10, LH-FA-34, LH-FA-35, LH-QA-09); die Anforderungen in §3 und §4 sind nach Gegenstand gruppiert (Framework, Nachweis, Randbedingungen), die Kennungen sind unverändert und der Wortlaut ändert sich nur in LH-FA-10, LH-FA-18, LH-FA-35, LH-QA-09 und LH-QA-17; LH-RB-02, LH-RB-04 und LH-RB-06 sind zurückgezogen, weil sie keine Vorgaben des Auftraggebers waren (LH-QA-04, LH-FA-09, LH-FA-18) | — |
 | 0.32.0 | 2026-11-25 | Klarstellungen zum Gegenstand: Die Pflicht zur Festlegung der Werkzeug-Artefakte gilt für die Schema-App der Referenzanwendung, für die einer anderen Anwendung gibt das Lastenheft keine Zusage (LH-QA-35); Einleitungen der Gruppen 3.1 und 4.1 getrennt; die Werte einzelner Qualitätsanforderungen gelten nach ihrem Wortlaut für die Referenzanwendung und die ausgelieferten Betriebsadapter-Artefakte (LH-QA-05) | — |
 | 0.33.0 | 2026-11-25 | Klarstellung zum Negativfall der Abweichung außerhalb des Verfahrens: Das Migrationsverfahren und die Prüfung auf Abweichung sind die des Betreibers; das Framework liest die Struktur der Datenbank nicht zurück und erkennt eine Abweichung bei unverändertem Versionszeichen nicht (LH-FA-34) | — |
-| 0.34.0 | 2026-11-25 | Die Komposition (Embedded Runtime, Distributed Runtime, Server) bildet die Anwendung, nicht das Framework: Der Begriff „Betriebsadapter“ entfällt, an seine Stelle tritt die weitere Komposition der Referenzanwendung (optional, „nicht gebildet“ statt „nicht ausgeliefert“); Parität und Runtime-übergreifende E2E gelten für die Embedded Runtime und jede weitere Komposition der Referenzanwendung; die Embedded Runtime ist keine Pflichtlieferung des Releases, die Referenzanwendung bildet sie in jedem Release (LH-FA-10 mit der Pflicht, die Komposition in der Anwenderdokumentation zu beschreiben, LH-FA-11, LH-FA-16, LH-FA-22, LH-FA-23, LH-FA-26, LH-FA-27, LH-QA-03, LH-QA-04, LH-QA-08, LH-QA-09, LH-QA-10, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-25) |
-| 0.35.0 | 2026-11-25 | Benennung nach der hexagonalen Architektur: Das Framework besteht aus BLF-Kern, Anwendungsschicht, Ports, Adaptern und Werkzeugen (Glossar: Framework, BLF-Kern, Anwendungsschicht, Port, Adapter, Werkzeug); der Anwender kann zu jedem Driving- und Driven-Port einen eigenen Adapter schreiben (LH-FA-21); der mitgelieferte Persistenzadapter ist der für PostgreSQL, weitere Datenbankprodukte bedienen weitere Adapter (LH-FA-34) |
+| 0.34.0 | 2026-11-25 | Die Komposition (Embedded Runtime, Distributed Runtime, Server) bildet die Anwendung, nicht das Framework: Der Begriff „Betriebsadapter“ entfällt, an seine Stelle tritt die weitere Komposition der Referenzanwendung (optional, „nicht gebildet“ statt „nicht ausgeliefert“); Parität und Runtime-übergreifende E2E gelten für die Embedded Runtime und jede weitere Komposition der Referenzanwendung; die Embedded Runtime ist keine Pflichtlieferung des Releases, die Referenzanwendung bildet sie in jedem Release (LH-FA-10 mit der Pflicht, die Komposition in der Anwenderdokumentation zu beschreiben, LH-FA-11, LH-FA-16, LH-FA-22, LH-FA-23, LH-FA-26, LH-FA-27, LH-QA-03, LH-QA-04, LH-QA-08, LH-QA-09, LH-QA-10, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-25) | — |
+| 0.35.0 | 2026-11-25 | Benennung nach der hexagonalen Architektur: Das Framework besteht aus BLF-Kern, Anwendungsschicht, Ports, Adaptern und Werkzeugen (Glossar: Framework, BLF-Kern, Anwendungsschicht, Port, Adapter, Werkzeug); der Anwender kann zu jedem Driving- und Driven-Port einen eigenen Adapter schreiben (LH-FA-21); der mitgelieferte Persistenzadapter ist der für PostgreSQL, weitere Datenbankprodukte bedienen weitere Adapter (LH-FA-34) | — |
 | 0.36.0 | 2026-11-26 | LH-FA-35 entfällt, die Nummer bleibt unbelegt, ebenso LH-QA-35: Das Framework veröffentlicht keinen Stand der Typen ohne Neustart und lädt keinen nach, führt kein Versionszeichen der Datenbank und prüft beim Start keinen veröffentlichten Stand; die Typen werden beim Start registriert, eine Änderung der Typen ist ein neues Release und gilt mit dessen Start (LH-FA-01); Schema-App, Framework-Teil der Schema-App, berechtigte und freigegebene Läufe sowie Nachladen entfallen, das Werkzeug des Frameworks ist nur das Testkit (§1, Glossar, LH-FA-09, LH-FA-10, LH-QA-09); LH-FA-07 ist Schemaversionierung und Kompatibilitätsvergleich zweier Snapshots, Migrationsstrategie, Veröffentlichung, Ablehnung der Registrierung und Rücknahme entfallen; LH-FA-34: der Persistenzadapter leitet die Schemadatei ab und führt nie DDL aus, Migrationsverfahren, Plan, Rücknahme, Versionszeichen, Prüfung beim Start und Freigabe entfallen (LH-QA-34 entsprechend, mit der Erweiterung von Frameworktypen aus dem früheren LH-QA-35); LH-FA-33: Die Umstellung der Pseudonymisierung eines bestehenden Attributs und der Wechsel von rückführbar auf stabil entfallen, der Wechsel des Schlüssels bleibt (LH-QA-33); neuer Punkt in §5 | — |
+| 0.37.0 | 2026-11-26 | Installation mit mehreren Mandanten (Shared Multi-Tenancy) als Grundmodell statt der Single-Tenant-Installation: Mandantenfähigkeit und Mandantentrennung mit Mandantenkontext, gemeinsamer Datenhaltung mit Mandantenkennung, Eindeutigkeit je Mandant und einem Typbestand je Installation (LH-FA-36, neu); Mandantenverwaltung mit Anlegen, Sperren und Löschen mit Frist (LH-FA-37, neu); Audit, Absicherung, Prüfung und Löschprotokoll je Mandant (LH-FA-06, LH-QA-08, LH-QA-13), Schlüssel und Ablage der Pseudonymisierung je Mandant (LH-FA-33, LH-QA-33), Mandantenisolation in Schemadatei und Vertragsfällen der Ports (LH-FA-34, LH-QA-34, LH-FA-21); Mandantentrennungs-E2E und Berechtigungsisolation über die Mandantengrenze (LH-FA-23, LH-QA-07); LH-FA-01, LH-FA-02, LH-FA-05, LH-FA-08, LH-FA-13, LH-FA-24, LH-FA-32, §1, §5 und Glossar angeglichen; der Punkt „Keine Shared Multi-Tenancy“ in §5 entfällt | — |

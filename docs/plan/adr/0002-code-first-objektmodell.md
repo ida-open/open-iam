@@ -164,9 +164,10 @@ Erneut prüfen, wenn
 - Felder des Frameworks geändert oder entfernt werden sollen
   ([`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) c) ändert sich) oder die
   Erweiterung eines Typs verlangt wird, den das Framework nicht freigibt (Teilentscheidung, Option B);
-- Typdefinitionen und Snapshots je Mandant statt je Installation verlangt werden (Installationsgrenze,
-  [`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot) bleibt je Installation) und Versionierung oder
-  Unveränderlichkeit je Mandant verlangt wird.
+- Typdefinitionen und Snapshots je Mandant statt eines Typbestands je Installation verlangt werden
+  ([`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot) führt einen Snapshot je Installation,
+  [ADR-0022](0022-mandanten-und-installationsmodell.md)) und Versionierung oder Unveränderlichkeit je Mandant verlangt
+  wird.
 
 ## Geschichte
 

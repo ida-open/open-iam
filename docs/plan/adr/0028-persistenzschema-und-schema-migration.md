@@ -13,6 +13,7 @@
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [ADR-0002](0002-code-first-objektmodell.md),
+[ADR-0022](0022-mandanten-und-installationsmodell.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
 **Schärft:** [`ARC-064`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -62,7 +63,9 @@ Annotationen, Index auf der Form eines pseudonymisierten Attributs, Grundtabelle
 ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
 [`SPEC-259`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Gleiche Typen ergeben dieselbe Datei in jeder
 Runtime. Einen Aufzählungstyp bildet sie nach der zweiten Teilentscheidung als Textspalte mit einem benannten CHECK ab,
-die Spalte eines pseudonymisierten Attributs nach der dritten als `text` ohne `max_length`.
+die Spalte eines pseudonymisierten Attributs nach der dritten als `text` ohne `max_length`. Jede mandantengebundene
+Tabelle trägt `tenant_id`; Primärschlüssel und Indizes berücksichtigen die Spalte, und Eindeutigkeitsindizes gelten je
+Mandant ([ADR-0022](0022-mandanten-und-installationsmodell.md)).
 
 **Aufzählungstyp (Teilentscheidung 2).** Die Schemadatei führt die Spalte eines `ENUM` als `type: text` und in
 `constraints` ihrer Tabelle genau einen benannten CHECK `{ name: ck_<spalte>, type: check, expression: "<spalte> IN
@@ -144,7 +147,7 @@ Teilentscheidung 3: Welchen Typ hat die Spalte eines pseudonymisierten Attributs
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Ableitungstest des Persistenzadapters | Dieselben Typmodule zweimal abgeleitet ergeben byte-gleiche Dateien und denselben Digest; die Datei besteht die Prüfung gegen das Schemaformat; ein `ENUM` ergibt `text` mit `ck_<spalte>` ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
+| Ableitungstest des Persistenzadapters | Dieselben Typmodule zweimal abgeleitet ergeben byte-gleiche Dateien und denselben Digest; die Datei besteht die Prüfung gegen das Schemaformat; ein `ENUM` ergibt `text` mit `ck_<spalte>`; jede mandantengebundene Tabelle führt `tenant_id` ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
 | Architekturtest | Der Persistenzadapter führt kein DDL aus; Kern, IAM-Module und Application-Schicht importieren keinen Datenbanktreiber ([`SPEC-022`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger

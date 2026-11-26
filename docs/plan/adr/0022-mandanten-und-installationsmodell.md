@@ -1,109 +1,155 @@
-# ADR-0022: Mandanten- und Installationsmodell
+# ADR-0022: Mandantenfähigkeit: gemeinsame Tabellen mit Mandantenkennung
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-26
 
 **Autor:** Architekturentwurf
 
 **Bezug:**
+[`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+[`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
 [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
-[`LH-FA-07`](../../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich),
-[ADR-0002](0002-code-first-objektmodell.md), [ADR-0008](0008-generischer-framework-kern.md)
+[`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
+[ADR-0002](0002-code-first-objektmodell.md), [ADR-0006](0006-transaktionale-outbox.md),
+[ADR-0008](0008-generischer-framework-kern.md),
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md),
+[ADR-0028](0028-persistenzschema-und-schema-migration.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
 [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix),
 [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
 [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
 [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),
-[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)
+[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
+[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+[`SPEC-300`](../../../spec/spezifikation.md#spec-300--mandantenkontext-und-isolation),
+[`SPEC-301`](../../../spec/spezifikation.md#spec-301--mandantenverwaltung),
+[`SPEC-302`](../../../spec/spezifikation.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung),
+[`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis),
+[`ARC-071`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-072`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-073`](../../../spec/architecture.md#1-komponenten-übersicht)
 
 ## Kontext
 
-[`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) verlangt, dass ein nicht autorisierter Akteur
-keine fremden Objekte liest, und
+[`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) verlangt, dass eine
+Installation mehrere Mandanten führt und ihre Daten trennt;
+[`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) verlangt die Verwaltung der Mandanten als
+Funktion des Frameworks. [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) verlangt, dass ein
+nicht autorisierter Akteur keine fremden Objekte liest, und
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
-fordert einen Pflichtfall zur Mandantentrennung. Der Auftraggeber legt die Single-Tenant-Installation als Grundmodell
-fest: Eine Installation gehört genau einem Mandanten, und mehrere Mandanten in einer Installation sind ausgeschlossen.
-Zu entscheiden ist, ob der Kern ein Mandantenkonzept kennt, wo die Trennung durchgesetzt wird und welche Rolle
-`tenantScope` im Sicherheitskontext spielt ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context));
-das bestimmt Schema, Persistenz, Regelpakete und Testaufbau jeder Runtime.
+fordert einen Pflichtfall zur Mandantentrennung. Zu entscheiden ist, wie die Daten der Mandanten getrennt sind, wo die
+Trennung durchgesetzt wird und wie der Mandant an jeden Port gelangt; das bestimmt Schema, Persistenz, Ereignisse,
+Audit, Schlüssel und Testaufbau jeder Runtime.
 
-Entscheidungsdruck: Ein Mandantenkonzept im Kern wäre ein IAM-fremdes Fachkonzept im generischen Framework
-([ADR-0008](0008-generischer-framework-kern.md)), und jede Shared-Variante verschiebt die Isolationsgarantie von der
-Infrastruktur in jede Abfrage.
+Eine Installation ist die Einheit aus Datenhaltung und Prozessen, ein Mandant ein Datenraum darin. Ein externer
+Identitätsbereich (Realm, Domäne, Konto, Namespace eines Zielsystems) ist kein Mandant
+([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
+
+Entscheidungsdruck: Jede Lösung mit gemeinsamer Datenhaltung verschiebt die Isolationsgarantie von der Infrastruktur in
+jede Abfrage, und ein vergessener Filter ist ein Datenleck (`THR-012`,
+[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)). Zugleich bleibt der Kern
+domänenneutral ([ADR-0008](0008-generischer-framework-kern.md)); ein Datenraum je Aufruf ist ein generisches Konzept,
+kein IAM-Wissen.
 
 ## Entscheidung
 
-Wir wählen die **Single-Tenant-Installation: Mandanten werden durch getrennte Installationen mit eigener Persistenz
-getrennt, der Kern kennt keine Mandantenkennung an Ports und in Daten, und `tenantScope` präzisiert nur die
-Installationsgrenze im Sicherheitskontext, die der Kern fail-closed prüft**
-([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+Wir wählen **eine gemeinsame Datenhaltung mit gemeinsamen Tabellen, in denen jede Zeile eines Mandanten die
+Mandantenkennung `tenantId` trägt; jeder Aufruf eines Ports trägt den Mandantenkontext, und der Persistenzadapter
+erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
+([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
+[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
 
-1. Eine Installation (Datenhaltung, Outbox, Audit, Regelpakete, Schlüssel) gehört genau einem Mandanten, weil nur
-   getrennte Installationen die Isolation durch Infrastruktur tragen; es gibt keinen Zugriffspfad zwischen
-   Installationen.
-2. Ist für die Installation ein Mandant konfiguriert, ist `tenantScope` im Sicherheitskontext Pflicht, und die
-   Autorisierung entscheidet fail-closed; woher der Wert kommt und was für Worker- und Prozesskontexte gilt, legen
-   [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context) und
-   [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) fest. Der Grund für die
-   Regel: Ein aus dem Token abgeleiteter Wert ließe den Aussteller bestimmen, in welcher Installation er gilt.
-3. Ein Keycloak-Realm ist nicht automatisch ein Mandant
-   ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
-4. `E2E-010` und `SEC-12` prüfen zwei getrennte Installationen A und B mit einem Principal, der nur in A berechtigt ist,
-   und die Fälle des Kontexts mit abweichendem und ohne `tenantScope` sowie der Worker-, Replay- und Prozesskontexte
-   ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
-   [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)).
+1. **Zuordnung.** Objekte, Relationen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Audit,
+   Löschprotokoll, Pseudonym-Tresor und Regelpakete gehören genau einem Mandanten. Der Typbestand ist ein Snapshot je
+   Installation ([ADR-0002](0002-code-first-objektmodell.md)); Mandanten unterscheiden sich in Daten, Regelpaketen,
+   Konfiguration, Policies und Zielsystemen, nicht in den Typen. Objektkennungen bleiben global eindeutig; die
+   Eindeutigkeit eines Feldes gilt je Mandant, und eine Relation verbindet nur Objekte desselben Mandanten.
+2. **Mandantenkontext.** Die Eingaben der Driving Ports und der Sicherheitskontext tragen den Mandanten, die Driven
+   Ports bekommen ihn mit. Woher der Driving Adapter ihn nimmt (Token-Claim, Pfad, Header), entscheidet der Adapter;
+   das Framework legt nur den Kontext am Port und die Pflicht fest. Fehlt der Kontext oder ist er mehrdeutig, weist das
+   Framework den Aufruf vor jedem Zugriff mit einem eindeutigen Fehlercode ab; ein gesperrter Mandant weist Aufrufe
+   ebenso ab ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+3. **Isolation im Persistenzadapter.** Der Adapter setzt die Mandantenkennung in jede Abfrage und jede Mutation; die
+   abgeleitete Schemadatei führt `tenant_id` an jeder mandantengebundenen Tabelle, Primärschlüssel und Indizes
+   berücksichtigen sie, Eindeutigkeitsindizes gelten je Mandant
+   ([ADR-0028](0028-persistenzschema-und-schema-migration.md)). Port-Contract-Fixtures aller Ports prüfen die Isolation:
+   Ein Zugriff über die Mandantengrenze liefert nichts, ändert nichts und verrät nichts; jeder eigene Adapter besteht
+   sie ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)).
+4. **Wirkung für den Aufrufer.** Ein Objekt eines anderen Mandanten verhält sich wie ein nicht vorhandenes, mit
+   demselben Fehler und ohne Hinweis auf seine Existenz. Es gibt keine mandantenübergreifende Abfrage, Auswertung oder
+   Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff über Mandanten.
+5. **Audit und Schlüssel je Mandant.** Jeder Mandant führt eine eigene Audit-Kette
+   ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)) und einen eigenen Schlüsselsatz und Tresor der
+   Pseudonymisierung ([ADR-0027](0027-pseudonymisierung-im-framework.md)); Ereignisse tragen die Mandantenkennung, der
+   Nachrichtenschlüssel bleibt die Objektkennung ([ADR-0006](0006-transaktionale-outbox.md)).
+6. **Mandantenverwaltung.** Anlegen, Sperren, Aufheben und Löschen mit Frist (nach dem Muster der Fristen der Identität,
+   [ADR-0026](0026-lebenszyklus-der-identitaet.md)) sind berechtigte, auditierte Anwendungsfälle der IAM-Module; ein
+   Mandant ist selbst ein Objekt der Installation im Grundschema. Die Berechtigung zur Verwaltung gibt keinen Zugriff
+   auf Mandantendaten.
+7. **Kern.** Der Mandantenkontext an den Ports ist ein generisches Konzept des Kerns; die Mandantenverwaltung liegt in
+   den IAM-Modulen oberhalb des Kerns ([ADR-0008](0008-generischer-framework-kern.md)).
 
 ## Verglichene Alternativen
 
-Die Optionen A bis C und E ordnen mehrere Mandanten einer Installation zu, was das Lastenheft ausschließt
-([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
-sie sind verglichen, um die Kosten dieser Zusage sichtbar zu machen.
-
 | Option | Pro | Contra |
 |---|---|---|
-| A — Shared Multi-Tenancy mit Mandantenspalte in einer Datenhaltung | Ein Betrieb für alle Mandanten, geringste Infrastrukturkosten | Jede Abfrage, jeder Index und jedes Ereignis muss den Mandanten tragen; ein vergessener Filter ist ein Datenleck (`THR-012`, [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); der Kern erhält ein Fachkonzept, das er sonst nicht braucht |
-| B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Migrationen der Anwendung laufen je Schema; Ausfall und Last teilen sich alle Mandanten; Outbox und Audit müssen je Schema getrennt geführt werden |
-| C — Eine Runtime mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Mandanten: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen |
-| **D — Single-Tenant-Installation mit `tenantScope` als Präzisierung der Installationsgrenze** | Isolation durch Infrastruktur statt durch Code; der Kern bleibt mandantenfrei; Regelpakete, Schlüssel und Snapshots gelten je Installation | Betrieb und Ressourcen je Mandant; ein Auftraggeber mit vielen kleinen Mandanten trägt höhere Kosten |
-| E — Mandantenkennung auf allen Ports des Kerns, Filterung im Kern, eine Installation je Mandant oder mehrere | Der Kern setzt die Trennung selbst durch und trägt sie in jeder Betriebsform | Jeder Port, jedes Ereignis und jeder Testfall trägt die Kennung; der generische Kern erhält ein Fachkonzept, das nur ein Teil der Anwendungen nutzt; die Isolation hinge an der Vollständigkeit der Filter statt an der Infrastruktur |
+| **A — Gemeinsame Tabellen mit Mandantenkennung, Erzwingung im Persistenzadapter und Mandantenkontext an jedem Port (gewählt)** | Ein Betrieb, ein Schema und eine Schemadatei für alle Mandanten; ein Typbestand; die Isolation hängt an einer Stelle (Adapter), die Contract-Fixtures prüfen; die Mandantenverwaltung ist ein Anwendungsfall statt eines Betriebsvorgangs | Ein vergessener Filter in einem Adapter ist ein Datenleck (`THR-012`); Last und Ausfall teilen sich alle Mandanten; jeder Port, jedes Ereignis und jeder Testfall trägt den Kontext |
+| B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Schemadatei und Anlegen des Schemas je Mandant; die Mandantenverwaltung braucht DDL-Rechte, die das Framework nicht hat ([ADR-0028](0028-persistenzschema-und-schema-migration.md)); Outbox und Audit müssen je Schema getrennt geführt werden |
+| C — Eine Runtime mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Datenhaltungen: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen; jeder neue Mandant verlangt eine Datenhaltung |
+| D — Eine Installation je Mandant, ohne Mandantenkontext an den Ports | Isolation durch Infrastruktur statt durch Code; der Kern bleibt ohne Mandantenkonzept | Betrieb, Migration und Sicherung je Mandant; keine Verwaltung der Mandanten im Framework ([`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)); ein Auftraggeber mit vielen kleinen Mandanten trägt höhere Kosten |
+| E — Mandantenfilter nur in der Fachlogik der Aufrufer, ohne Erzwingung im Adapter | Kein Eingriff in die Adapter | Die Isolation hängt an der Vollständigkeit jedes Aufrufers; ein eigener Adapter kann sie nicht erzwingen und keine Fixture prüft sie am Port |
 
 ## Konsequenzen
 
-- Positiv: Die Trennung ist eine Eigenschaft des Betriebs und mit dem Isolationsfall nachweisbar, ohne dass der Kern ein
-  Mandantenkonzept braucht.
-- Positiv: Typdefinitionen, Snapshots und Regelpakete ([ADR-0002](0002-code-first-objektmodell.md)) gelten je
-  Installation und bleiben global innerhalb dieser.
-- Negativ: Betrieb, Migration und Sicherung laufen je Installation; Shared Multi-Tenancy ist ausdrücklich nicht zugesagt
-  ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)).
-- Negativ: Der Testaufbau von `E2E-010` braucht zwei Installationen mit eigener Persistenz.
-- Folgepflicht: Ist `tenantScope` gesetzt, ist der Mandant der Installation Konfiguration des Frameworks; der Driving
-  Adapter setzt den Wert aus dieser Konfiguration
-  ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+- Positiv: Die Trennung wird an einer Stelle durchgesetzt und am Port geprüft; ein eigener Adapter besteht dieselben
+  Isolations-Fixtures wie der des Frameworks.
+- Positiv: Typdefinitionen, Snapshots und Schemadatei ([ADR-0002](0002-code-first-objektmodell.md)) gelten je
+  Installation einmal, und eine Änderung der Typen trifft alle Mandanten zugleich.
+- Negativ: Die Isolation ist eine Eigenschaft des Codes, nicht der Infrastruktur; ein Fehler eines Adapters betrifft
+  alle Mandanten der Installation (`THR-012`).
+- Negativ: Wo der Adapter den Kontext aus einem Claim liest, bestimmt der Aussteller des Tokens den Mandanten; die
+  Vertrauensgrenze ist der konfigurierte Aussteller
+  ([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)).
+- Negativ: Datenhaltung, Last und Ausfall teilen sich alle Mandanten einer Installation; Appends der Audit-Kette
+  serialisieren nur je Mandant ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)).
+- Negativ: Jeder Port, jedes Ereignis und jeder Testfall trägt den Mandantenkontext; ein Aufruf ohne ihn ist ein Fehler.
+- Folgepflicht: Ein Adapter, der Daten speichert oder liest, erzwingt die Mandantenkennung und besteht die
+  Isolations-Fixtures, bevor er in einer Installation mit mehreren Mandanten läuft.
 
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E | `E2E-010`: Zugriff über die Installationsgrenze verweigert, ohne Datenleck, Mutation oder Ereignis ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| Security-Negativtest | `SEC-12`: Kontext mit abweichendem und Kontext ohne `tenantScope` bei konfiguriertem Mandanten wird mit `ACCESS_DENIED` abgewiesen ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| E2E | `E2E-010`: Zugriff eines Principals, der nur in Mandant A berechtigt ist, auf Mandant B in derselben Installation verweigert, ohne Datenleck, Mutation oder Ereignis ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Security-Negativtest | `SEC-12`: Aufruf ohne und mit mehrdeutigem Mandantenkontext und Zugriff über die Mandantengrenze werden abgewiesen, ohne Hinweis auf die Existenz eines fremden Objekts ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make conformance-check` |
+| Ableitungstest des Persistenzadapters | Jede mandantengebundene Tabelle der Schemadatei führt `tenant_id`; Primärschlüssel und Eindeutigkeitsindizes berücksichtigen sie ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn
 
-- der Auftraggeber mehrere Mandanten in einer Installation verlangt (das Lastenheft wird dann geändert,
-  [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
-- `E2E-010` oder `SEC-12` bei ordnungsgemäß ausgeführtem Lauf einen Zugriff über die Installationsgrenze meldet, dessen
-  Ursache in einer gemeinsam genutzten Ressource liegt (etwa einem geteilten Regelpaket-Speicher oder Schlüsselbund);
-- ein Änderungsantrag zum Lastenheft die Zahl der Installationen je Betreiber als nicht tragbar ausweist.
+- der Auftraggeber mandantenübergreifende Abfragen, das Verschieben von Objekten zwischen Mandanten oder Typen je
+  Mandant verlangt ([`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)
+  ändert sich);
+- `E2E-010`, `SEC-12` oder eine Isolations-Fixture bei ordnungsgemäß ausgeführtem Lauf einen Zugriff über die
+  Mandantengrenze melden, dessen Ursache in einer gemeinsam genutzten Ressource liegt (etwa einem geteilten
+  Regelpaket-Speicher oder Schlüsselbund);
+- ein Auftraggeber oder eine Rechtsvorschrift für einen Mandanten eine eigene Datenhaltung verlangt;
+- die Lastmessung
+  ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung))
+  zeigt, dass die Last eines Mandanten die Zielwerte von
+  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) für andere Mandanten verfehlen lässt.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-11-22 | Proposed | — |
+| 2026-11-26 | Proposed | — |

@@ -21,6 +21,7 @@
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0006](0006-transaktionale-outbox.md),
 [ADR-0008](0008-generischer-framework-kern.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0022](0022-mandanten-und-installationsmodell.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md)
 
 **Schärft:** [`ARC-061`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -129,12 +130,14 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    nach
    [`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
    und [`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor).
-3. **Verfahren.** `DETERMINISTIC` ist HMAC-SHA-256 über Installation, Typ, Attribut und NFC-normalisierten Klartext mit
+3. **Verfahren.** `DETERMINISTIC` ist HMAC-SHA-256 über Mandant, Typ, Attribut und NFC-normalisierten Klartext mit
    längenpräfixierter Kodierung; `TOKENIZED` ist ein 256-Bit-Zufallstoken, dessen Klartext mit AES-256-GCM gesiegelt im
    Tresor liegt, gefunden über einen HMAC-Suchschlüssel, sodass derselbe Klartext im selben Kontext dasselbe Token
    ergibt ([`SPEC-237`](../../../spec/spezifikation.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym),
    [`SPEC-243`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
-   [`SPEC-246`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+   [`SPEC-246`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Jeder Mandant hat einen eigenen
+   Schlüsselsatz (`MAC`, `VAULT`) und einen eigenen Tresor; derselbe Klartext ergibt in zwei Mandanten verschiedene
+   Pseudonyme ([ADR-0022](0022-mandanten-und-installationsmodell.md)).
 4. **Regeln und Abfragen.** Regeln sehen ein pseudonymisiertes Attribut nur als Existenz und als Gleichheit mit einem
    Wert desselben Attributs; Abfragen sind auf die Gleichheitsauswahl über die Formen beschränkt
    ([`SPEC-287`](../../../spec/spezifikation.md#6-externe-verträge)); Teiltext, Bereich, Muster und Sortierung gibt es
@@ -196,7 +199,8 @@ entscheidbar?
   nur Formen; die Gleichheitsabfrage bleibt ohne Klartext möglich; die Rückführung ist nur berechtigt möglich und
   auditiert, ihr Pfad im Auftrag ist auf die Attribute der Abbildung begrenzt.
 - Positiv: Der Kern und die Embedded Runtime brauchen nur die Kryptographie des JDK und den Port zur
-  Schlüsselverwaltung; der Tresor liegt in der Datenhaltung der Installation und entsteht und vergeht mit der Mutation.
+  Schlüsselverwaltung; der Tresor eines Mandanten liegt in der Datenhaltung der Installation und entsteht und vergeht
+  mit der Mutation.
 - Negativ: Ein stabiles Pseudonym lässt sich ohne den Klartext nicht rotieren
   ([`SPEC-241`](../../../spec/spezifikation.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)
   Nr. 4): Ein neuer Schlüssel gilt für neue Pseudonyme, die alten bleiben unter ihrem Schlüssel abfragbar, und nach der
@@ -242,7 +246,7 @@ entscheidbar?
   Datenbankrolle; Verwahrung, Einführung, Ruhestellung, Widerruf und Vernichtung der Schlüssel liegen außerhalb des
   Frameworks beim Betreiber der Installation; die Berechtigungen `pseudonym.reidentify.request`,
   `pseudonym.reidentify.approve`, `pseudonym.reidentify.target` und `schema.pseudonymization.approve` teilt die Policy
-  der Installation zu.
+  des Mandanten zu.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -274,7 +278,7 @@ Erneut prüfen, wenn
   pseudonymisierten Attributen die Zielwerte von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance)
   verfehlt, deren Ursache in Provider- oder Tresoraufrufen oder im Schreiben der Gleichheitsformen liegt (Messgröße: p95
   der Mutation);
-- eine Installation die Siegelungsgrenze von 2^32 je Schlüssel in zwei aufeinanderfolgenden Releases im Probebetrieb zu
+- ein Mandant die Siegelungsgrenze von 2^32 je Schlüssel in zwei aufeinanderfolgenden Releases im Probebetrieb zu
   mehr als der Hälfte ausschöpft.
 
 ## Geschichte
