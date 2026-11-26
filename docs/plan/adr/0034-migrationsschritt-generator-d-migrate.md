@@ -20,7 +20,7 @@
 
 Das Framework leitet nur die Schemadatei ab und führt nie DDL aus
 ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); wie eine Anwendung ihr Schema aktuell hält, bestimmt
-sie selbst. Die Referenzanwendung, die Beispielimplementierung des Projekts
+sie selbst. Die Referenzanwendung des Projekts
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)), hält es mit einem
 einfachen Migrationsschritt aktuell: Im Build entsteht aus der Schemadatei ein Skript je Stand, vor dem Start der
 Anwendung wendet ein Runner die Skripte an

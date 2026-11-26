@@ -1,6 +1,6 @@
 # Referenzanwendung: Werkzeuge des Migrationsschritts
 
-Dieses Dokument beschreibt, wie die Referenzanwendung (die Beispielimplementierung des Projekts) ihr Schema aktuell
+Dieses Dokument beschreibt, wie die Referenzanwendung des Projekts ihr Schema aktuell
 hält und welche Werkzeuge sie dafür verwendet: den Generator der Skripte, den Runner, den Treiber und das Basis-Image.
 Es ist ein Beispiel ohne Zusage, ohne Versionsgarantie und ohne Anforderung. Das Framework setzt keines dieser Werkzeuge
 und kein Datenbankprodukt voraus: Es leitet nur die Schemadatei ab und führt nie DDL aus. Wie eine Anwendung ihr Schema

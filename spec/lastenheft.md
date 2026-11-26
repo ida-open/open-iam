@@ -547,7 +547,7 @@ voraussetzen.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Eine unabhängige Kotlin/JVM-Beispielanwendung (Glossar) ohne IAM-spezifische Abhängigkeiten
+- **Happy Path:** Gegeben: Ein unabhängiger Kotlin/JVM-Testaufbau (Glossar) ohne IAM-spezifische Abhängigkeiten
   bindet das Framework als Bibliothek ein und deklariert einen eigenen Objekttyp im Code. Wenn: das Framework den Typ
   registriert, ein deklaratives Regelpaket veröffentlicht
   wird und eine Regel über den In-Process-Port ausgewertet wird. Dann: liefert das Framework ein reproduzierbares
@@ -774,7 +774,7 @@ legt der jeweilige Release fest, nicht eine starre Anzahl. Koordinaten und Verö
 
 - **Happy Path:** Gegeben: Ein externes Gradle-Kotlin-DSL-Projekt und ein externes Maven-Projekt, die das BOM einer
   veröffentlichten Version importieren. Wenn: beide Projekte die Artefakte des Kerns und einen freigegebenen Adapter
-  ohne Einzelversionen auflösen. Dann: stammen alle BLF-Artefaktversionen aus dem BOM, die Beispielanwendung
+  ohne Einzelversionen auflösen. Dann: stammen alle BLF-Artefaktversionen aus dem BOM, der Testaufbau
   kompiliert und der Smoke-Test in einem JVM-Prozess läuft ohne verteilte Infrastruktur.
 - **Boundary:** Gegeben: Eine Veröffentlichung, die einen optionalen Adapter (etwa den für Kafka) nicht ausliefert.
   Wenn: das BOM erzeugt wird. Dann: verwaltet es ausschließlich tatsächlich publizierte, im selben Release validierte
@@ -2523,7 +2523,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | Registrierung | Beim Start des Frameworks: Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration verweigert den Start (LH-FA-01) |
 | Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
 | Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
-| Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und das Werkzeug (Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung und die Beispielanwendungen gehören nicht dazu (§1) |
+| Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und das Werkzeug (Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung und die Testaufbauten gehören nicht dazu (§1) |
 | BLF-Kern | Domain des Frameworks: domänenneutrales Objektmodell, Regeln, Engine, Prozesse, Katalog und Security; kennt weder IAM noch ein Produkt |
 | Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
 | Port | Schnittstelle, die das Hexagon nach außen hin begrenzt: Driving Port (Inbound, löst einen Use Case aus) oder Driven Port (Outbound, verlangt Technik oder ein Zielsystem); öffentlich, versioniert, mit Vertragsprüfung (LH-FA-21) |
@@ -2584,7 +2584,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
 | SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
-| Beispielanwendung | Vom Projekt bereitgestellter Prüfaufbau: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); sie ist keine Referenzanwendung und trägt keine eigene Zusage |
+| Testaufbau | Vom Projekt bereitgestellter Aufbau zur Prüfung einer Anforderung: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); er ist keine Referenzanwendung und trägt keine eigene Zusage |
 | Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library in der Basiskomposition mit einer relationalen Datenhaltung einbindet und optional weitere Kompositionen bildet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
 | Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
 | Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); ein Mandant ist kein externer Identitätsbereich, er kann einen oder mehrere solcher Bereiche eines Zielsystems verwenden |

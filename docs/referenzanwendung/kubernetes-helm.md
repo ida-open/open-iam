@@ -9,7 +9,7 @@ Helm betreibt.
 **nicht zur Lieferung** des Projekts. Die Beispiele tragen keine Zusage, keine Versionsgarantie und keine Prüfung
 durch die Gates des Projekts; wer sie übernimmt, prüft sie gegen seine Umgebung, seine Helm-Version und seine
 Kubernetes-Version. Alle YAML-Blöcke sind Beispiele und enthalten keine Zugangsdaten; Image-Referenzen und Namen sind
-Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung, der Beispielimplementierung des Projekts, und
+Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung des Projekts und
 ihres Migrationsschritts. Welche Werkzeuge dort verwendet werden (Generator der Skripte, Runner, Treiber, Basis-Image),
 steht in den [Werkzeugen der Referenzanwendung](schema-werkzeuge.md) und ist für das Framework nicht verbindlich: Es
 setzt kein Werkzeug und kein Datenbankprodukt voraus.

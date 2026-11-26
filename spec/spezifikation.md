@@ -2014,8 +2014,8 @@ Outbound Port.
 
 1. **Begriffe:** Sie folgen dem Glossar des Lastenhefts.
    - **Framework:** die Lieferung des Projekts mit allem, was die hexagonale Architektur ausmacht (Kern,
-     Anwendungsschicht, Ports und Adapter), und den Werkzeugen; die Komposition, die Referenzanwendung, die
-     Beispielanwendungen gehören nicht dazu.
+     Anwendungsschicht, Ports und Adapter), und den Werkzeugen; die Komposition, die Referenzanwendung und die
+     Testaufbauten gehören nicht dazu.
    - **BLF-Kern (kurz Kern):** die generischen Module des BLF (`blf-api`, `blf-model`, `blf-rules`, `blf-engine`,
      `blf-process`, `blf-catalog`, `blf-security`, SPEC-061); er enthält die Domain (reine Fachregeln, Invarianten) und
      kennt kein IAM.
@@ -3232,10 +3232,9 @@ Artefakt (Spalten „Erlaubte Abhängigkeit“ und „Verboten / Bedingung“) i
 | `blf-bom` | Maven POM / Versionskatalog | Nur `dependencyManagement` | Runtime-Dependency, Drittanbieter-Pins | jedes Release |
 
 Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwendung ist ein eigenes Artefakt mit
-eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110.
-Die Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte
-Nachweisanwendung und kein veröffentlichtes Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt
-keine Kompatibilitätszusage (SPEC-063).
+eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die Referenzanwendung (SPEC-283) steht
+nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des Nachweises und kein veröffentlichtes
+Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine Kompatibilitätszusage (SPEC-063).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
@@ -6018,11 +6017,12 @@ Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen ste
 4. **Migrationsschritt:** Generator, Runner, Treiber und Basis-Image des Migrationsschritts der Referenzanwendung
    stehen in SPEC-282; das Framework legt sie nicht fest. Die veröffentlichten Artefakte des Frameworks legen weder
    Generator noch Runner fest; wie eine Anwendung ihr Schema aktuell hält, bestimmt die Anwendung.
-5. **Status der Referenzanwendung:** Sie ist vom Projekt bereitgestellte Nachweisanwendung ohne BOM-Eintrag und ohne
-   Kompatibilitätszusage und liegt im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung des Release (SPEC-283 Nr. 1).
+5. **Status der Referenzanwendung:** Sie ist die vom Projekt bereitgestellte Anwendung des Nachweises ohne BOM-Eintrag
+   und ohne Kompatibilitätszusage und liegt im Geltungsbereich der Lizenz- und Supply-Chain-Prüfung des Release
+   (SPEC-283 Nr. 1).
 
 ### SPEC-282 — Migrationsschritt der Referenzanwendung
-Dieser Abschnitt gilt nur für die Referenzanwendung, die Beispielimplementierung des Projekts (SPEC-187, SPEC-283); das
+Dieser Abschnitt gilt nur für die Referenzanwendung des Projekts (SPEC-187, SPEC-283); das
 Framework setzt kein Werkzeug für die Migration des Schemas voraus, führt nie DDL aus und gibt den Dialekt über den
 Persistenzadapter vor (SPEC-254 Nr. 3). Der Abschnitt gilt nicht für die veröffentlichten Artefakte des Frameworks.
 1. **Ablauf:** Die Referenzanwendung hält ihr Schema mit einem eigenen, einfachen Migrationsschritt aktuell, der vor
@@ -6054,7 +6054,7 @@ Basiskomposition ist die Komposition, die sie in jedem Release bildet: alles in 
 Workflow-Server. Dieser Abschnitt legt ihren Status
 fest und welche Funktionen des Frameworks sie und jede ihrer weiteren Kompositionen im E2E belegen; er fügt keine
 Anforderung hinzu, sondern ordnet vorhandene Szenarien und Gates zu (SPEC-280).
-1. **Status:** Die Referenzanwendung ist eine Nachweisanwendung und Teil des Release-Nachweises. Sie ist kein
+1. **Status:** Die Referenzanwendung ist die Anwendung des Nachweises und Teil des Release-Nachweises. Sie ist kein
    veröffentlichtes Artefakt der Library: Sie hat keinen Eintrag im BOM (SPEC-108) und trägt keine Kompatibilitätszusage
    (SPEC-063); ihre Bestückung steht in SPEC-187 und SPEC-282. Sie liegt im Geltungsbereich der Lizenz- und
    Supply-Chain-Prüfung des Release (SPEC-070, SPEC-115, SPEC-196): Ihre Abhängigkeiten, auch die Werkzeuge des

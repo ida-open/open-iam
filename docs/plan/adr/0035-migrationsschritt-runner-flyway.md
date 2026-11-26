@@ -26,8 +26,8 @@
 ## Kontext
 
 Das Framework führt nie DDL aus und legt kein Werkzeug zur Migration fest
-([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)). Die Referenzanwendung, die vom Projekt bereitgestellte
-Nachweisanwendung ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), Glossar des
+([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)). Die vom Projekt bereitgestellte
+Referenzanwendung ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), Glossar des
 Lastenhefts), hält ihr Schema mit einem Migrationsschritt aktuell, der vor dem Start der Anwendung läuft: Der Generator
 ([ADR-0034](0034-migrationsschritt-generator-d-migrate.md)) erzeugt im Build aus der Schemadatei die Skripte, ein
 Runner wendet sie an
