@@ -29,7 +29,6 @@
 [`SPEC-257`](../../../spec/spezifikation.md#spec-257--migrationsablauf-und-nachweise),
 [`SPEC-258`](../../../spec/spezifikation.md#spec-258--schema-e2e-szenarien-und-gates),
 [`SPEC-259`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-263`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-264`](../../../spec/spezifikation.md#3-defaults-und-konstanten),

@@ -27,8 +27,6 @@
 [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
-[`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-296`](../../../spec/spezifikation.md#spec-282--referenzbestückung-der-schema-werkzeugkette),
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
 [`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
 
@@ -76,10 +74,9 @@ Nr. 2); die Ports bleiben produktfrei.
 2. **Ein Adapter, ein Produkt.** Das Framework liefert genau einen Persistenzadapter, den für PostgreSQL. Er hält
    Objektzustand, Audit, Outbox und Aufträge in einer lokalen Transaktion
    ([ADR-0006](./0006-transaktionale-outbox.md)) und bindet die Persistenz über den Port `UnitOfWork`
-   ([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)). Der Dialekt ist Eigenschaft des Adapters, kein Parameter:
-   `PERSISTENCE_DIALECT` ist fest `postgresql`
-   ([`SPEC-260`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-   [`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung) Nr. 3).
+   ([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)). Der Dialekt ist Eigenschaft des Adapters, kein
+   Parameter: Der Dialekt von `blf-persistence-postgresql` ist PostgreSQL
+   ([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung) Nr. 3).
    Produktspezifische SQL-Mittel nutzt der Adapter nur hinter dem Port.
 3. **Weitere Datenbankprodukte.** Ein anderes Produkt ist ein eigener Adapter hinter denselben Ports, mit eigenen
    Fixtures, eigenem Skriptgenerator nach

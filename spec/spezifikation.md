@@ -826,8 +826,7 @@ Lesen und Schreiben; die Negativtests sind SEC-01 und SEC-12 (SPEC-057) sowie E2
 | `SPEC-247` | `REIDENTIFICATION_GRANT_TTL` | 1 h; konfigurierbar von 1 Minute bis 24 Stunden, ein Wert außerhalb wird mit `PSEUDONYMIZATION_CONFIGURATION_INVALID` abgewiesen und die bisherige Konfiguration bleibt wirksam | Gültigkeit einer angeforderten bzw. freigegebenen Rückführung ab `requestedAt` bzw. `approvedAt` (SPEC-239 Nr. 3, SPEC-236 Nr. 6) |
 | `SPEC-248` | `PSEUDONYM_REKEY_BATCH_SIZE` | 500 | Höchstzahl der Objekte bzw. Tresoreinträge je Transaktion eines Laufs der Pseudonymisierung (SPEC-241 Nr. 3) |
 | `SPEC-259` | `SCHEMA_DIGEST` | SHA-256 (FIPS 180-4) über die kanonische Form; Versionskennung `sha256:` und 64 Hexziffern | Versionskennung eines Snapshots (SPEC-255 Nr. 2) und `persistenceSchemaDigest` (SPEC-256 Nr. 6); Abgleich: SPEC-251 Nr. 9 |
-| `SPEC-260` | `PERSISTENCE_DIALECT` | `postgresql`; feste Eigenschaft des Persistenzadapters, kein Parameter | Dialekt des mitgelieferten Persistenzadapters `blf-persistence-postgresql`, Zieldialekt der Ableitung und Migration (SPEC-298 Nr. 2, SPEC-254 Nr. 3); `make schema-scripts` entnimmt ihn dem Adapter und übergibt ihn dem Skriptgenerator als Dialekt (SPEC-295 Nr. 2); ein weiterer Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt (SPEC-299 Nr. 3); die Referenzanwendung nutzt den Dialekt des Adapters (SPEC-296) |
-| `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der CHECK eines `ENUM` `ck_a_<attributeId>` hat höchstens 45 Byte (SPEC-256 Nr. 11), ein aus Tabelle und Spalte gebildeter Fremdschlüsselname (`rel_<relationId>` und `target_id`, mit dem Präfix `fk_` 57 Byte, mit dem Suffix `_fkey` 59 Byte) höchstens 59 Byte; beide bleiben unter der Bezeichnergrenze von 63 Byte, die der Dialekt `PERSISTENCE_DIALECT` des Adapters setzt (SPEC-256 Nr. 4); die Grenze hält diese Festlegung, nicht der Skriptgenerator (`GEN-05`, SPEC-295 Nr. 4) |
+| `SPEC-262` | `IDENTIFIER_MAX_LENGTH` | 40 | Höchstlänge von `typeId`, `attributeId` und `relationId` (SPEC-253 Nr. 2); der CHECK eines `ENUM` `ck_a_<attributeId>` hat höchstens 45 Byte (SPEC-256 Nr. 11), ein aus Tabelle und Spalte gebildeter Fremdschlüsselname (`rel_<relationId>` und `target_id`, mit dem Präfix `fk_` 57 Byte, mit dem Suffix `_fkey` 59 Byte) höchstens 59 Byte; beide bleiben unter der Bezeichnergrenze von 63 Byte, die der Dialekt des Adapters setzt (SPEC-256 Nr. 4); die Grenze hält diese Festlegung, nicht der Skriptgenerator (`GEN-05`, SPEC-295 Nr. 4) |
 | `SPEC-263` | `PSEUDONYM_COLUMN_MAX_LENGTH` | 128 | Länge der Spalte `form` der Formtabelle (SPEC-256 Nr. 10); die Spalte eines pseudonymisierten Attributs ist `text` ohne `max_length` (SPEC-254); die längste Form `D1.<keyId>.<43 Zeichen>` hat höchstens 111 Zeichen (SPEC-235 Nr. 3, SPEC-236 Nr. 3, SPEC-243) |
 | `SPEC-264` | `SCHEMA_ALLOW_DESTRUCTIVE` | `false` | Ob die Erzeugung der Skripte destruktive Operationen zulässt (Option `allowDestructive` des Skriptgenerators bei `make schema-scripts`, SPEC-295 Nr. 2, SPEC-257 Nr. 2) und damit ob ein Lauf der Schema-App sie ausführen darf; `true` verlangt beim Lauf zusätzlich die Freigabe eines zweiten Principals (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release und steht im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) |
 | `SPEC-289` | `SCHEMA_ALLOW_ROLLBACK` | `false` | Ob ein Release, dessen Typmodule für einen Typ eine frühere Snapshot-Version ergeben (SPEC-255 Nr. 7, SPEC-257 Nr. 2), als Rücknahme gilt (SPEC-257 Nr. 7, SPEC-271 Nr. 4): Nur mit `true` erzeugt `make schema-scripts` die Differenz zum früheren Stand, soweit die Schemadatei abweicht, und trägt `rollbackTo` mit den `snapshotVersions` in das Manifest dieses Release ein (SPEC-278 Anm. 4); mit `false` endet Stufe 2 mit `SCHEMA_INCOMPATIBLE` (`FAIL`), und ohne `rollbackTo` weist der Lauf der Schema-App den früheren Stand mit `SCHEMA_INCOMPATIBLE` ab; `rollback` braucht dieselbe Berechtigung und dieselben Freigaben wie `migrate` (SPEC-269 Nr. 5 und Nr. 8); der Wert gilt je Release, und `rollbackTo` im Manifest (SPEC-278) und im Bericht (SPEC-257 Nr. 6) weist ihn aus |
@@ -1153,7 +1152,7 @@ steht in SPEC-187.
    Referenzanwendung mit Ktor (SPEC-187 Nr. 1). Der optionale Starter (`blf-spring-boot-starter`, SPEC-107) ist ein
    Adapter für Spring Boot und kein Web-Framework.
 2. **Persistenz:** über den Persistenzadapter `blf-persistence-postgresql` (SPEC-107), den Adapter für PostgreSQL; sein
-   Dialekt `PERSISTENCE_DIALECT` (SPEC-260) ist eine feste Eigenschaft des Adapters. Die Embedded Runtime bindet die
+   Dialekt (SPEC-254 Nr. 3) ist eine feste Eigenschaft des Adapters. Die Embedded Runtime bindet die
    Persistenz der Anwendung über die `UnitOfWork` ein (SPEC-026) und ist nicht auf ein Produkt festgelegt. Ein Adapter
    für ein anderes Datenbankprodukt gehört nicht zur Lieferung; ihn schreibt ein Anwender selbst (SPEC-299), und er
    gilt, sobald er die Port-Contract-Fixtures (SPEC-078) besteht. Eine Installation hat genau eine transaktionale
@@ -2576,15 +2575,14 @@ UI-/IAM-JML-Szenarien werden separat in den Anwendungs- und Adapter-E2E gepflegt
 
 ### SPEC-086 — Testumgebung und Runtime-Matrix
 
-`embedded`: die Referenzanwendung (SPEC-283) als Testanwendung in einer JVM, echte Testdatenbank (Produkt: SPEC-187
-Nr. 2)/Transaktion, lokaler Outbox-Worker und kontrolliertes Connector-Zielsystem; **kein** Kubernetes, Kafka oder
-Temporal. `distributed`: die weitere Komposition der Referenzanwendung als echte Services mit Broker (SPEC-298 Nr. 3),
-Datenbank (SPEC-187 Nr. 2), Workflow-Engine (SPEC-298 Nr. 4) und Worker in reproduzierbarer Containerumgebung
-(SPEC-187); der Dialekt der Testdatenbank ist der des Persistenzadapters, `PERSISTENCE_DIALECT` (SPEC-260, bei der
-Referenz SPEC-296), und Orakel, die die Testdatenbank nennen, nehmen ihn an; Kubernetes-Deployment
-zusätzlich mit Kind/k3d oder gleichwertiger Umgebung. Externe Systeme werden über kontrollierte HTTP-/Event-Testdoubles
-mit Effektjournal abgebildet. Tests isolieren Schemas/Topics/Namespaces und löschen Daten nach Lauf; produktive
-Credentials/Zielsysteme sind ausgeschlossen.
+`embedded`: die Referenzanwendung (SPEC-283) als Testanwendung in einer JVM, echte Testdatenbank (Produkt: SPEC-187 Nr.
+2)/Transaktion, lokaler Outbox-Worker und kontrolliertes Connector-Zielsystem; **kein** Kubernetes, Kafka oder Temporal.
+`distributed`: die weitere Komposition der Referenzanwendung als echte Services mit Broker (SPEC-298 Nr. 3), Datenbank
+(SPEC-187 Nr. 2), Workflow-Engine (SPEC-298 Nr. 4) und Worker in reproduzierbarer Containerumgebung (SPEC-187); der
+Dialekt der Testdatenbank ist der des Persistenzadapters (SPEC-254 Nr. 3), und Orakel, die die Testdatenbank nennen,
+nehmen ihn an; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertiger Umgebung. Externe Systeme werden über
+kontrollierte HTTP-/Event-Testdoubles mit Effektjournal abgebildet. Tests isolieren Schemas/Topics/Namespaces und
+löschen Daten nach Lauf; produktive Credentials/Zielsysteme sind ausgeschlossen.
 
 ### SPEC-087 — Asynchronität, Fehler und Recovery
 
@@ -5594,9 +5592,11 @@ Quelle des Formats (SPEC-256).
    Die Werteliste setzt zusätzlich die Datenbank durch, mit genau einem benannten CHECK je Spalte in `constraints` der
    Tabelle (SPEC-256 Nr. 11); sein Ausdruck `<spalte> IN (…)` ist die Form, die der Skriptgenerator als Werteliste der
    Spalte behandelt (`GEN-04`, SPEC-295 Nr. 4).
-3. **Dialekt:** Die Abbildung gilt für den Dialekt `PERSISTENCE_DIALECT` (SPEC-260), den des Persistenzadapters
-   `blf-persistence-postgresql`. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt und gilt nach
-   SPEC-298 Nr. 2, sobald er die Port-Contract-Fixtures besteht; die Tabelle der Typen je Dialekt führt AH Anhang C.
+3. **Dialekt:** Die Abbildung gilt für den Dialekt des Persistenzadapters
+   `blf-persistence-postgresql`, PostgreSQL; er ist eine feste Eigenschaft des Adapters und kein Parameter. Jeder
+   Persistenzadapter gibt seinen Dialekt an. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen
+   Dialekt und gilt nach SPEC-298 Nr. 2, sobald er die Port-Contract-Fixtures besteht; die Tabelle der Typen je
+   Dialekt führt AH Anhang C.
 4. **Erweiterungsattribute:** Für ein Erweiterungsattribut (SPEC-253 Nr. 8) gelten dieselben Datentypen, Ergänzungen und
    Abbildungen wie bei jedem Attribut; seine Spalte heißt `a_<attributeId>` (also `a_x_<name>`, SPEC-256 Nr. 2).
 
@@ -5843,7 +5843,8 @@ den Adapter als Bibliothek nutzt, und beim Start in der Anwendung nur für den V
    - c) Das Framework legt das Schemaformat, die Form der Skripte, das Manifest, die Prüfungen, den Bericht, den
      Vertrag des Generators und den Port des Runners fest (Nr. 4 bis Nr. 6, SPEC-256, SPEC-278, SPEC-281, SPEC-295),
      aber keinen Generator, keine Runner-Bibliothek und keine Version und keinen Hash eines Werkzeugs; diese Wahl trifft
-     die Bestückung; die der Referenzanwendung steht in SPEC-282. Der Dialekt ist der des Persistenzadapters (SPEC-260).
+     die Bestückung; die der Referenzanwendung steht in SPEC-282. Der Dialekt ist der des Persistenzadapters
+     (SPEC-254 Nr. 3).
    - d) Die Schema-App migriert selbst, in ihrem eigenen Prozess: Es gibt keinen externen Migrationsschritt, keinen
      weiteren Container (kein Docker-in-Docker) und keine Orchestrierung mehrerer Container. Sie läuft nie im Prozess
      der Anwendung, und `blf-persistence-postgresql` startet kein Werkzeug und führt kein DDL aus.
@@ -6519,12 +6520,12 @@ Technische Ausführung von [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-a
 erfüllt; `make schema-verify` nutzt dessen optionale Fähigkeit `compare`. Der Vertrag gehört zum Framework, der
 Generator ist ein Werkzeug der Bestückung (die der Referenzanwendung: SPEC-282). Die Wahl ändert Schemaformat
 (SPEC-256), Form der Skripte und Manifest (SPEC-278), Prüfungen, Berichtsfelder und Betriebsregel nicht.
-1. **Form:** Der Generator ist ein Schritt des Builds: ein Programm in einem Container, dessen Image per Digest gepinnt
-   ist (SPEC-272 Nr. 3), Docker-only, im Build ohne Datenbank und ohne Netz. Er liest Schemadateien im Format von
-   SPEC-256, schreibt Skripte in SQL des Dialekts, den der Persistenzadapter vorgibt (`PERSISTENCE_DIALECT`,
-   SPEC-260), und je Aufruf einen Bericht. Er liegt in keinem ausgelieferten Image, läuft nie im Lauf der Schema-App und
-   erhält nie die Verbindung der Rolle mit DDL-Rechten. Namen und Ablage der Skripte legt `make schema-scripts` über
-   die Ausgabepfade fest (SPEC-278).
+1. **Form:** Der Generator ist ein Schritt des Builds: ein Programm in einem Container, dessen Image per Digest
+   gepinnt ist (SPEC-272 Nr. 3), Docker-only, im Build ohne Datenbank und ohne Netz. Er liest Schemadateien im Format
+   von SPEC-256, schreibt Skripte in SQL des Dialekts, den der Persistenzadapter vorgibt (SPEC-254 Nr. 3), und je Aufruf
+   einen Bericht. Er liegt in keinem ausgelieferten Image, läuft nie im Lauf der Schema-App und erhält nie die
+   Verbindung der Rolle mit DDL-Rechten. Namen und Ablage der Skripte legt `make schema-scripts` über die Ausgabepfade
+   fest (SPEC-278).
 2. **Operationen:**
 
    ```text
@@ -6537,9 +6538,9 @@ Generator ist ein Werkzeug der Bestückung (die der Referenzanwendung: SPEC-282)
    GeneratorResult { status, script?, rollbackScript?, report }
    ```
 
-   - `dialect` ist der Dialekt des Persistenzadapters (SPEC-260); `make schema-scripts` entnimmt ihn dem Adapter, ein
-     Aufrufer wählt ihn nicht. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt und braucht
-     einen Generator, der ihn erzeugt (SPEC-299 Nr. 3).
+   - `dialect` ist der Dialekt des Persistenzadapters (SPEC-254 Nr. 3); `make schema-scripts` entnimmt ihn dem
+     Adapter, ein Aufrufer wählt ihn nicht. Ein Adapter für ein anderes Datenbankprodukt führt seinen eigenen Dialekt
+     und braucht einen Generator, der ihn erzeugt (SPEC-299 Nr. 3).
    - `target` und `from` sind Schemadateien nach SPEC-256. `initial` erzeugt das vollständige DDL von `target`
      (Anfangsstand); `diff` das Up-Skript von `from` nach `target`, Datei gegen Datei, und mit `withRollback` zusätzlich
      das Rücknahme-Skript von `target` nach `from`, wenn der Generator es erzeugt; sonst fehlt `rollbackScript`, und
@@ -6653,7 +6654,7 @@ Anforderung hinzu.
    - c) Ein Fall besteht bei Erfüllung des Vertrags und schlägt bei einer Verletzung fehl; der Bericht nennt je Fall
      Fixture-Kennung, Adapter und Ergebnis (SPEC-081).
 3. **Persistenzadapter:** Ein Adapter für ein weiteres Datenbankprodukt ist ein Driven Adapter für die Ports der
-   Persistenz und führt seinen eigenen Dialekt (SPEC-260). Das Framework liefert nur `blf-persistence-postgresql`
+   Persistenz und führt seinen eigenen Dialekt (SPEC-254 Nr. 3). Das Framework liefert nur `blf-persistence-postgresql`
    (SPEC-107); jedes weitere Produkt schreibt der Anwender. Zusätzlich zu Nr. 2 sind die Bausteine um den Port
    zugänglich:
    - a) die Schemadatei und ihre Ableitung (SPEC-256),
@@ -6710,9 +6711,10 @@ Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen ste
 
 ### SPEC-282 — Referenzbestückung der Schema-Werkzeugkette
 Dieser Abschnitt gilt nur für die Referenzanwendung, die Beispielimplementierung des Projekts (SPEC-187, SPEC-283); das
-Framework setzt kein Werkzeug der Schema-Werkzeugkette voraus, und den Dialekt gibt der Persistenzadapter vor
-(SPEC-260). Er gilt nicht für die veröffentlichten Artefakte des Frameworks: Sie legen weder Generator noch Runner
-fest, und die Schema-App einer Anwendung setzt der Entwickler/Integrator der Anwendung zusammen.
+Framework setzt kein Werkzeug der Schema-Werkzeugkette voraus, und den Dialekt gibt der Persistenzadapter vor (SPEC-254
+Nr. 3); in der Referenzanwendung gilt er für `make schema-scripts` und die Testdatenbank (SPEC-086). Der Abschnitt gilt
+nicht für die veröffentlichten Artefakte des Frameworks: Sie legen weder Generator noch Runner fest, und die Schema-App
+einer Anwendung setzt der Entwickler/Integrator der Anwendung zusammen.
 1. **Bestückung:** Die Referenzanwendung bestückt den Build und ihre Schema-App mit Werkzeugen ihrer Wahl hinter den
    Festlegungen zu Form, Port, Vertrag und Betriebsregel (SPEC-257, SPEC-269, SPEC-271, SPEC-272, SPEC-278, SPEC-281,
    SPEC-295): einem Generator (SPEC-295), einem Runner (SPEC-281), einem JDBC-Treiber und einem Basis-Image der
@@ -6735,7 +6737,6 @@ fest, und die Schema-App einer Anwendung setzt der Entwickler/Integrator der Anw
 |---|---|---|
 | `SPEC-261` | `REF_SCHEMA_GENERATOR_IMAGE` | Image des Generators (Stufe 2 und Betreiberschritt `make schema-verify`), per Digest gepinnt; läuft im Build und in keinem ausgelieferten Image |
 | `SPEC-274` | `REF_SCHEMA_RUNNER_ARTIFACTS` | Artefakte des Runners und des JDBC-Treibers im Image der Schema-App, je Artefakt Version und SHA-256 |
-| `SPEC-296` | `REF_PERSISTENCE_DIALECT` | Dialekt der Referenzanwendung (SPEC-187 Nr. 2): kein eigener Pin, sondern der Dialekt des Persistenzadapters `PERSISTENCE_DIALECT` (SPEC-260); er gilt für `make schema-scripts` und die Testdatenbank (SPEC-086) |
 | `SPEC-275` | `REF_SCHEMA_APP_BASE_IMAGE` | Basis-Image des Images der Schema-App (SPEC-272 Nr. 2), per Digest gepinnt |
 
 ### SPEC-283 — Funktionsnachweis durch die Referenzanwendung
