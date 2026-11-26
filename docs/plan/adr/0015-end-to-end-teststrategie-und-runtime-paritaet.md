@@ -42,7 +42,7 @@
 [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-embedded-runtime-und-weitere-kompositionen)
 verlangt, vollständige generische Abläufe vom öffentlichen Driving Port bis zu Objektzustand, Audit, Outbox, Prozess
 und simuliertem Zielsystem mit denselben fachlichen Szenariodefinitionen für die Embedded Runtime und jede weitere
-Komposition der Referenzanwendung zu prüfen.
+Komposition zu prüfen.
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) fordert identische
 normalisierte Ergebnisse gemeinsamer Fixtures, isolierte und reproduzierbare Läufe und die Zuordnung zu Commit und
 Artefakt-Digest, [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)
@@ -53,10 +53,10 @@ Zugriffe, Audit und Secret-Redaction. Die Parität selbst fordern
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-embedded-runtime-und-weiteren-kompositionen)
 und [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität): gleiche kanonische
 Ergebnisse nach Abschluss aller Aufträge bei zulässig abweichender Zustellung, Latenz und Reihenfolge. Die Komposition
-bildet die Anwendung, nicht das Framework: Die Referenzanwendung bildet die Embedded Runtime in jedem Release und eine
-Distributed Runtime oder einen Server optional als weitere Komposition ([Zweck und
-Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); für jede weitere Komposition der
-Referenzanwendung ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
+bildet die Anwendung, nicht das Framework: Der Nachweis des Frameworks bildet die Embedded Runtime in jedem Release
+und eine Distributed Runtime oder einen Server optional als weitere Komposition ([Zweck und
+Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); für jede weitere Komposition, die der
+Nachweis bildet, ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
 ([ADR-0008](./0008-generischer-framework-kern.md)); der Szenariokatalog setzt keine IAM-Fachobjekte voraus
 ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
 
@@ -104,8 +104,8 @@ Runtime-Harness-Adaptern; die Parität wird über normalisierte fachliche Ergebn
   nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) mit JUnit XML und
   JSON-Report. Das Gate ist fail-closed: Nur `PASS` ist grün; `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`,
   `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren
-  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Ob die
-  Referenzanwendung eine weitere Komposition bildet, entscheidet das Release-Manifest
+  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Ob der
+  Nachweis eine weitere Komposition bildet, entscheidet das Release-Manifest
   ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)); wann die Läufe gegen
   eine weitere Komposition entfallen und wie der Bericht sie ausweist (Pflichtfeld `runtimeDelivery`,
   [`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), legt
@@ -140,7 +140,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 - Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen
   Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um
   ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
-- Negativ: Ein Release, dessen Referenzanwendung keine weitere Komposition bildet, besteht das Gate allein mit den
+- Negativ: Ein Release, dessen Nachweis keine weitere Komposition bildet, besteht das Gate allein mit den
   Embedded-Läufen; die Parität bleibt dann ungeprüft und erscheint nach
   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 als nicht
   gebildet, nicht als grün.
