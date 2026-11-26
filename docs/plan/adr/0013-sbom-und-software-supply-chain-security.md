@@ -150,9 +150,12 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
    jeden Befund als `SupplyChainFinding` mit Disposition; ein Befund ohne dokumentierte Bewertung lässt das Gate
    fehlschlagen, ein Score allein entscheidet nicht. Die Lizenzprüfung wertet die Lizenzfelder der SBOM als
    SPDX-Kennungen gegen eine versionierte Allowlist aus; eine nicht zuordenbare Lizenz oder Zuordnung wird zur manuellen
-   Klärung markiert. Ihr Geltungsbereich sind die Bestandteile jedes ausgelieferten Artefakts und Images; für ein
-   Werkzeug, das der Build nur aufruft und das in keinem ausgelieferten Artefakt liegt, zählt dessen eigene Lizenz,
-   nicht die seiner Bestandteile ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+   Klärung markiert. Ihr Geltungsbereich sind die Bestandteile jedes veröffentlichten Artefakts und jedes Images des
+   Builds, mit den Ausnahmen für Testinstanzen ([ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md))
+   und für Betriebssystempakete eines Basis-Images
+   ([ADR-0042](0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md)); für ein Werkzeug, das der Build
+   nur aufruft und das in keinem ausgelieferten Artefakt liegt, zählt dessen eigene Lizenz, nicht die seiner
+   Bestandteile ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)). Die eigenen Artefakte tragen
    die Lizenz MIT in POM und SBOM und ihren Text in jedem veröffentlichten Artefakt
    ([`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),

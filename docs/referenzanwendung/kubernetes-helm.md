@@ -5,14 +5,15 @@ verbindlichen Aussagen stehen in der Spezifikation des Frameworks. Das Framework
 führt nie DDL aus; dieses Dokument zeigt, wie die Referenzanwendung ihren eigenen Migrationsschritt mit Kubernetes und
 Helm betreibt.
 
-**Was dieses Dokument ist, und was nicht:** Es ist ein **Vorschlag zum Kopieren und Anpassen**. Ein Helm-Chart gehört
-**nicht zur Lieferung** des Projekts. Die Beispiele tragen keine Zusage, keine Versionsgarantie und keine Prüfung
-durch die Gates des Projekts; wer sie übernimmt, prüft sie gegen seine Umgebung, seine Helm-Version und seine
-Kubernetes-Version. Alle YAML-Blöcke sind Beispiele und enthalten keine Zugangsdaten; Image-Referenzen und Namen sind
-Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung des Projekts und
-ihres Migrationsschritts. Welche Werkzeuge dort verwendet werden (Generator der Skripte, Runner, Treiber, Basis-Image),
-steht in den [Werkzeugen der Referenzanwendung](schema-werkzeuge.md) und ist für das Framework nicht verbindlich: Es
-setzt kein Werkzeug und kein Datenbankprodukt voraus.
+**Was dieses Dokument ist, und was nicht:** Es ist ein **Vorschlag zum Kopieren und Anpassen**. Fertige Images
+veröffentlicht das Projekt nicht: Sie bauen sie selbst ([Lizenz der Bestandteile](schema-werkzeuge.md#6-lizenz)). Ein
+Helm-Chart gehört **nicht zur Lieferung** des Projekts. Die Beispiele tragen keine Zusage, keine Versionsgarantie und
+keine Prüfung durch die Gates des Projekts; wer sie übernimmt, prüft sie gegen seine Umgebung, seine Helm-Version und
+seine Kubernetes-Version. Alle YAML-Blöcke sind Beispiele und enthalten keine Zugangsdaten; Image-Referenzen und Namen
+sind Platzhalter. Die Anleitung beschreibt den Betrieb der Referenzanwendung des Projekts und ihres Migrationsschritts.
+Welche Werkzeuge dort verwendet werden (Generator der Skripte, Runner, Treiber, Basis-Image), steht in den [Werkzeugen
+der Referenzanwendung](schema-werkzeuge.md) und ist für das Framework nicht verbindlich: Es setzt kein Werkzeug und kein
+Datenbankprodukt voraus.
 
 ## 1. Ziel und Reihenfolge
 

@@ -1,0 +1,14 @@
+distribution: Ubuntu 26.04.1 LTS
+pakete: 140
+lizenzdateien: 140
+lizenzdateien mit nennung von GPL: 120
+bash: GPL-2 GPL-2+ GPL-3 GPL-3+ 
+coreutils: GPL-3 
+dpkg: GPL-2 GPL-2+ 
+grep: GPL GPL-2. GPL-2+ GPL-3. GPL-3+ LGPL LGPL-2. LGPL-2+ LGPL-2.1. LGPL-2.1+ LGPL-3. LGPL-3+ 
+gzip: GPL-3 GPL-3+ 
+tar: GPL-2. GPL-2+ GPL-3. GPL-3+ LGPL-2.1 LGPL-2.1+ LGPL-3. LGPL-3+ 
+sed: GPL GPL-3 GPL-3+ LGPL 
+findutils: GPL GPL-2 GPL-2+ GPL-3 GPL-3+ LGPL LGPL-2 LGPL-2+ LGPL-2.1 LGPL-2.1+ LGPL-3 LGPL-3+ 
+libc6: GPL GPL-2 GPL-2+ GPL-3 GPL-3+ LGPL LGPL-2 LGPL-2+ LGPL-2.1 LGPL-2.1+ LGPL-3 LGPL-3+ 
+jvm ausserhalb der paketverwaltung: ASSEMBLY_EXCEPTION LICENSE 

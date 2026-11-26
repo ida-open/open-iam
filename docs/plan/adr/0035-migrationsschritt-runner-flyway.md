@@ -35,7 +35,7 @@ Runner wendet sie an
 Runner. Sie gilt nur der Referenzanwendung: Wer das Framework einsetzt, wählt sein Migrationswerkzeug selbst.
 
 Entscheidungsdruck: Der Runner läuft im Migrationsschritt mit einer Datenbankrolle, die DDL darf. Seine Artefakte und
-die des Treibers sind Bestandteil eines ausgelieferten Images und unterliegen der Lizenzpolicy
+die des Treibers sind Bestandteil eines Images, das der Build erzeugt, und unterliegen der Lizenzpolicy
 ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und der Supply-Chain-Prüfung
 ([`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister)).
 

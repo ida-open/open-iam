@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.45.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.46.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -2648,10 +2648,14 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     oder eine verbotene Lizenz.
   - b) Die Freigabe wird blockiert bei einer bekannten Schwachstelle mit CVSS-Wert ab 7,0, für die eine Korrektur
     verfügbar ist, bei einem Treffer in der Liste aktiv ausgenutzter Schwachstellen (KEV-Liste der US-Behörde CISA) und
-    bei einer Lizenz, die AGPL, SSPL oder GPL ohne Classpath-Ausnahme ist.
-    Eine Testinstanz, die nur im Testlauf als eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in
-    keinem veröffentlichten Artefakt oder Image liegt, nicht als Bibliothek eingebunden und vom Projekt nicht
-    weitergegeben wird, blockiert wegen ihrer Lizenz nicht; der Lizenzbericht weist sie mit ihrer Lizenz aus.
+    bei einer Lizenz, die AGPL, SSPL oder GPL ohne Classpath-Ausnahme ist. Eine Testinstanz, die nur im Testlauf als
+    eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in keinem veröffentlichten Artefakt und keinem
+    Image liegt, das der Build erzeugt, nicht als Bibliothek eingebunden und vom Projekt nicht weitergegeben wird,
+    blockiert wegen ihrer Lizenz nicht; der Lizenzbericht weist sie mit ihrer Lizenz aus. Ebenso blockieren in einem
+    Image, das der Build erzeugt, die Betriebssystempakete nicht, die ein per Digest gepinntes Basis-Image mitbringt und
+    die der Build unverändert lässt; der Lizenzbericht weist sie aus. Eigener Code, eingebundene Bibliotheken und alles,
+    was der Build hinzufügt oder ändert, bleiben von der Sperre erfasst. Das Projekt veröffentlicht keine
+    Container-Images (§5).
   - c) Der Vertrauensanker der Herkunftsnachweise ist die Identität des Build-Workflows (OIDC); bereits veröffentlichte
     Releases werden täglich neu bewertet, und bei einem Advisory der Schwere kritisch (Quelle: die Advisory-Datenbasis
     des Release-Prozesses) erscheint binnen 7 Tagen ein Release mit Korrektur.
@@ -3110,6 +3114,9 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 - Keine Zusage für andere Verzeichnisdienste als das LDAP-Referenzverzeichnis (LH-RB-09) und Active Directory
   (LH-FA-44).
 - Keine Pflicht zur Nutzung von Kubernetes, Kafka oder Temporal im Monolithen.
+- Keine Veröffentlichung von Container-Images: Das Projekt liefert Quelltext, die veröffentlichten Artefakte und die
+  Beschreibung, wie Images gebaut werden. Images entstehen beim Bauen und beim Testen; wer eines weitergibt, trägt die
+  Pflichten aus den Lizenzen seiner Bestandteile.
 - Keine mandantenübergreifende Abfrage, Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und
   kein Principal mit Datenzugriff über Mandanten (LH-FA-36, LH-FA-37).
 - Keine mandantenspezifischen Typen und keine physische Trennung (eigene Datenbank, eigener Prozess), keine
@@ -3284,3 +3291,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.43.0 | 2026-11-26 | Sicherheitsentscheidungen zur Governance: Eine Zugriffsanfrage entscheidet nur, wer für die Rolle verantwortlich ist und dem die Policy das Genehmigen ausdrücklich erlaubt; niemand gibt eine Änderung an einer Rolle frei, die seine Identität trägt oder als Begünstigter offen angefragt hat; die Audit-Ereignisse der Governance enthalten Kennungen, Berechtigungsnamen und Kennzeichen, nicht Name, Beschreibung oder Begründungstexte; die Systemrolle heißt Security Officer (`security-officer`), Security Owner bezeichnet allein die Rolle im Projekt; die ersten zwei Principals mit Identität und ihre Policy-Zuteilung entscheidet die Anwendung; offene Zugriffsanfragen zu einer ausgetretenen oder gelöschten Identität scheitern sofort (LH-FA-06, LH-FA-32, LH-FA-37, LH-FA-38, LH-FA-39, LH-FA-40, LH-FA-42, LH-QA-37, Glossar) | — |
 | 0.44.0 | 2026-11-26 | Benennung, Verantwortung oder Systemrolle allein berechtigen in der Governance weder zum Handeln noch zum Lesen, zusätzlich erlaubt es die Policy ausdrücklich: Entscheiden und Lesen in der Rezertifizierung, Lesen von Zugriffsanfragen durch Verantwortliche und Genehmigen von Ausnahmen; ausgenommen bleibt das Lesen und Zurückziehen der eigenen Anfrage; wer in einem Mandanten Regelpakete freigeben darf, und die Policy der Keycloak-Anbindung verantwortet statt des Security Owners des Projekts der Security Officer des Mandanten (LH-FA-06, LH-FA-14, LH-FA-25, LH-FA-39, LH-FA-40, LH-FA-42, LH-QA-37, Glossar) | — |
 | 0.45.0 | 2026-11-26 | Eine Testinstanz, die nur im Testlauf läuft und nicht weitergegeben wird, blockiert die Freigabe nicht wegen ihrer Lizenz und wird mit ihr ausgewiesen (LH-QA-18); eine Rezertifizierungskampagne wird nur mit Prüfenden angelegt, denen die Policy das Entscheiden erlaubt (LH-FA-42); zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung hat das Framework keinen Anwendungsfall (LH-FA-14, LH-FA-25) | — |
+| 0.46.0 | 2026-11-26 | Das Projekt veröffentlicht keine Container-Images (§5); unveränderte Betriebssystempakete eines per Digest gepinnten Basis-Images blockieren die Freigabe nicht wegen ihrer Lizenz und werden mit ihr ausgewiesen (LH-QA-18) | — |

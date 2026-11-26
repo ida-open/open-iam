@@ -65,18 +65,17 @@ Testinstanz der Integrations-E2E des Active-Directory-Connectors**
    das Verhalten eines Microsoft Active Directory, und Bericht und Release-Nachweis weisen das aus.
 5. **Lizenz.** Samba steht nach
    [`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e) unter
-   GPL-3.0 (am Image nicht geprüft). Die Lizenzpolitik blockiert die Lizenz einer Testinstanz nicht, die nur im
-   Testlauf als eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in keinem ausgelieferten Artefakt
-   oder Image liegt, nicht als Bibliothek eingebunden und vom Projekt nicht weitergegeben wird
+   GPL-3.0 (am Image nicht geprüft). Die Lizenzpolitik blockiert die Lizenz einer Testinstanz nicht, die nur im Testlauf
+   als eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in keinem veröffentlichten Artefakt und
+   keinem Image des Builds liegt, nicht als Bibliothek eingebunden und vom Projekt nicht weitergegeben wird
    ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin)). Der Lizenzbericht
    weist sie mit ihrer Lizenz aus. Das ist eine Lockerung eines Gates und gilt für jede Testinstanz, die diese
    Bedingungen erfüllt, nicht nur für Samba.
 
 **Begründung der Lockerung.** Die Pflichten der GPL knüpfen nach Annahme an das Weitergeben an, nicht an das Benutzen
-(nicht rechtlich geprüft). Ein Testlauf gibt nichts weiter. Die Bedingungen halten genau diesen Fall fest: Ein Image,
-das das Projekt veröffentlicht oder mitliefert, und alles, was in ein Artefakt eingebunden wird, bleibt unter der
-Politik.
+(nicht rechtlich geprüft). Ein Testlauf gibt nichts weiter. Die Bedingungen halten genau diesen Fall fest: Alles, was in
+ein Artefakt oder ein Image des Builds gelangt, bleibt unter der Politik.
 
 ## Verglichene Alternativen
 
@@ -134,7 +133,7 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Prüflauf und Integrations-E2E | Vor `AD-E2E-001` belegt der Prüflauf die Eigenschaften aus Nr. 2, ein Mangel ist `ERROR` (Exit 2) und kein Szenario läuft; danach `AD-E2E-001` bis `AD-E2E-013` in beiden Kompositionen des Nachweises ([`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien)) | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
-| Lizenzprüfung | `SC-11`: eine Testinstanz unter GPL nach den Bedingungen ergibt `PASS` mit Ausweis, dieselbe Lizenz in einem ausgelieferten Image `FAIL` | `make supply-chain-check` |
+| Lizenzprüfung | `SC-11`: eine Testinstanz unter GPL nach den Bedingungen ergibt `PASS` mit Ausweis, dieselbe Lizenz als Bibliothek in einem Image des Builds `FAIL` | `make supply-chain-check` |
 | Berichtsprüfung | Der Bericht trägt `testEnvironment = COMPATIBLE_INSTANCE`, `compatibilityNotice`, `targetVersion` und `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf ([`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e) Nr. 4, [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger

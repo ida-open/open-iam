@@ -35,8 +35,8 @@ neuen Skript im nächsten Release.
 ## 2. Generator
 
 d-migrate 1.14.0 (MIT-Lizenz) als Container-Image per Digest in `REF_MIGRATION_GENERATOR_IMAGE`. Der Build ruft es ohne
-Datenbank und ohne Netz auf; es liegt in keinem ausgelieferten Image. Die Aussagen dieser Nummer über das Verhalten von
-d-migrate gelten für Version 1.14.0.
+Datenbank und ohne Netz auf; es liegt in keinem Image, das der Build erzeugt. Die Aussagen dieser Nummer über das
+Verhalten von d-migrate gelten für Version 1.14.0.
 
 - a) Aufrufe: Den Anfangsstand erzeugt `schema generate` mit den Optionen `--source schema.yaml`,
   `--target postgresql`, `--output schema/V1__<d>.sql`, `--report schema/reports/V1__<d>.report.yaml` und
@@ -109,8 +109,8 @@ der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 7.
 | `REF_MIGRATION_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images des Migrationsschritts, JRE 21 für Flyway und den Migrationsschritt; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte im Build der Referenzanwendung; es liegt in keinem
-ausgelieferten Image. Version 1.14.0, das Image der JVM, nicht die Variante `-native`; der Digest der Manifest-Liste
-steht in der Harness-Konfiguration.
+Image, das der Build erzeugt. Version 1.14.0, das Image der JVM, nicht die Variante `-native`; der Digest der
+Manifest-Liste steht in der Harness-Konfiguration.
 
 Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywaydb`):
 `flyway-core-13.13.0.jar` mit SHA-256 `2b86eac1b6b5aeb7bc1f39aa487c5aea1d24b3b433875c3cea95b1d6bc4f9681`;
@@ -146,6 +146,14 @@ d-migrate führt in jeder Form seines Releases (Container-Image, Fat-JAR, Native
 d-migrate nicht und verbreitet den Treiber damit nicht weiter. d-migrate ist ein Werkzeug, das der Build nur aufruft:
 Nach dem Geltungsbereich von `LICENSE_POLICY` zählt seine eigene Lizenz (MIT), nicht die Lizenz seiner
 Bestandteile; die Integrität sichert der Digest in `REF_MIGRATION_GENERATOR_IMAGE`.
+
+Das Basis-Image bringt Betriebssystempakete mit, viele davon unter GPL oder LGPL. Lässt der Build sie unverändert,
+blockieren sie die Lizenzprüfung nicht und werden im Lizenzbericht ausgewiesen. Die Laufzeitumgebung der JVM liegt
+außerhalb der Paketverwaltung: Ihre Lizenz (GPL-2.0 mit Classpath-Ausnahme) wird zur manuellen Klärung markiert und
+braucht eine dokumentierte Bewertung. Pakete, die der Build hinzufügt oder aktualisiert, fallen unter die volle Prüfung.
+
+Das Projekt veröffentlicht keine Images. Sie bauen sie selbst; wer ein Image weitergibt, trägt die Pflichten aus den
+Lizenzen seiner Bestandteile, bei GPL-Paketen insbesondere zum Quelltext.
 
 ## 7. Änderung
 

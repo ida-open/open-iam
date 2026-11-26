@@ -55,7 +55,7 @@ eine Stelle des Quelltexts bzw. der Dokumentation am Tag `v1.14.0`); was nicht b
 
 Entscheidungsdruck: Der Generator läuft im Build und gehört nicht in das Image des Migrationsschritts. Jede Form des
 Releases von d-migrate enthält den Oracle-JDBC-Treiber `ojdbc11` unter den Oracle Free Use Terms and Conditions, die
-nicht in der Lizenzpolicy stehen; als Bestandteil eines ausgelieferten Images unterläge er ihr
+nicht in der Lizenzpolicy stehen; als Bestandteil eines Images des Builds unterläge er ihr
 ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Mit 1.14.0 endet jede Verengung von
 `@Decimal` und jede neue oder kleinere Textlänge ohne Overlay mit Exit 8 (P5), und eine Inline-`enum` ohne
 `values_constraint` blockiert bei geänderter Werteliste (P8). Die Grenzen wandern mit der Version des Werkzeugs;
