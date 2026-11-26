@@ -2988,7 +2988,7 @@ Artefakt (Spalten „Erlaubte Abhängigkeit“ und „Verboten / Bedingung“) i
 | `blf-process` | BLF-Kern: generischer Prozesskern | `blf-api`, `blf-model` | Konkrete Workflow-Engine | jedes Release |
 | `blf-catalog` | BLF-Kern: Paket-/Snapshot-Verträge; Typregistratur, Snapshot-Ableitung und Nachladen (SPEC-253, SPEC-255, SPEC-270) | `blf-api`, `blf-model`, `blf-rules` | Remote-Transport im Kern | jedes Release |
 | `blf-security` | BLF-Kern: Security-Kontext/Policies; Pseudonymisierung (Verfahren, Rückführung, Läufe, SPEC-236) | `blf-api`, `blf-model`; Kryptographie des JDK | IAM-Policy-Implementierung | jedes Release |
-| `blf-testing` | Werkzeug: Testkit/Conformance; Port-Contract-Fixtures aller Ports und Contract-Szenarien der Driving Ports (SPEC-078, SPEC-299 Nr. 2); Test-Runner für den Port `SchemaMigrationRunner` (SPEC-281), Test-Generator für den Vertrag des Skriptgenerators (SPEC-295) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit | optional |
+| `blf-testing` | Werkzeug: Testkit/Conformance; Port-Contract-Fixtures aller Ports und Contract-Szenarien der Driving Ports (SPEC-078, SPEC-299 Nr. 2), Fälle `RUNNER-*` und `GEN-*` (SPEC-299 Nr. 2 e)); Test-Runner für den Port `SchemaMigrationRunner` (SPEC-281), Test-Generator für den Vertrag des Skriptgenerators (SPEC-295) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit | optional |
 | `blf-schema-app` | Werkzeug: Framework-Teil der Schema-App: Kommandozeile, Ablauf, Port `SchemaMigrationRunner` und Lesen der Typmodule per Reflection (SPEC-269, SPEC-281) | `blf-api`, `blf-catalog`, `blf-persistence-postgresql` | Geschäftslogik, Driving Adapter, Worker, Regel-Engine; IAM-Module als Klassen (ihre Ressourcen darf er lesen) | optional |
 | `blf-persistence-postgresql` | Optionaler Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung des Persistenzschemas und Prüfung seiner Version, SPEC-256, SPEC-257); jedes weitere Datenbankprodukt ist ein eigener Adapter mit eigenen Port-Contract-Fixtures, Generator und Runner (SPEC-299 Nr. 3) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns | optional |
 | `blf-observability-otel` | Optionaler Driven Adapter für OTel | Observability-Port und OTel | Pflicht für reine Kern-Auswertung | optional |
@@ -6645,6 +6645,9 @@ Anforderung hinzu.
    - a) Ein Port, der nur über ein internes Paket erreichbar ist, dessen Deklaration also nicht zur API gehört, die der
      ABI-Vergleich erfasst, ist ein Befund von `make api-compatibility-check` (SPEC-081) und blockiert das Release-Gate
      (Exit `1`, SPEC-121 Nr. 4). Die Prüfung gilt für jede `portId` der Port-Contract-Fixtures (SPEC-078).
+   - b) Die vollständige Liste der Ports ergibt sich aus den `portId` der Port-Contract-Fixtures (SPEC-078) und den
+     Driving Ports nach SPEC-279 Nr. 1; die Anwenderdokumentation (Nr. 4) führt je Port die Art (Driving oder
+     Driven), das Modul und den Vertrag.
 2. **Vertragsfälle im Testkit:** `blf-testing` (SPEC-107) macht die Vertragsfälle aller Ports über seine öffentliche
    API zugänglich.
    - a) Für jeden Driven Port liegen die Port-Contract-Fixtures (SPEC-078) vor, auch die Negativfälle der Fehler- und
@@ -6653,6 +6656,15 @@ Anforderung hinzu.
      besteht sie, wenn seine Aufrufe des Driving Ports die erwarteten Ergebnisse liefern.
    - c) Ein Fall besteht bei Erfüllung des Vertrags und schlägt bei einer Verletzung fehl; der Bericht nennt je Fall
      Fixture-Kennung, Adapter und Ergebnis (SPEC-081).
+   - d) **Aufruf:** Das Testkit bietet je Port in seiner öffentlichen API einen Einstieg, der die Fälle des Ports gegen
+     einen Adapter ausführt. Der Aufrufer übergibt den Adapter oder seine Fabrik, die Mittel, den `initialState`
+     herzustellen und den Zustand nach dem Aufruf zu lesen, und die Testinstanz, die der Adapter braucht (etwa
+     Datenbank, Broker oder Zielsystem; sie stellt der Anwender). Für die Fehler- und Idempotenzfälle bietet der
+     Einstieg die Fehlerinjektion (SPEC-087). Er meldet das Ergebnis je Fall nach c) an den Testlauf des Aufrufers; je
+     Port führt er dieselbe Menge Fälle aus, und ein Port ohne Fall ist ein Fehler des Prüfaufbaus.
+   - e) **Runner und Generator:** Die Fälle `RUNNER-*` und `GEN-*` macht das Testkit auf demselben Weg zugänglich
+     (Nr. 3 b) und c)). Der Test-Runner und der Test-Generator des Testkits (SPEC-281 Nr. 4, SPEC-295 Nr. 6) sind
+     Prüfbausteine für die Schema-App und keine Prüflinge.
 3. **Persistenzadapter:** Ein Adapter für ein weiteres Datenbankprodukt ist ein Driven Adapter für die Ports der
    Persistenz und führt seinen eigenen Dialekt (SPEC-254 Nr. 3). Das Framework liefert nur `blf-persistence-postgresql`
    (SPEC-107); jedes weitere Produkt schreibt der Anwender. Zusätzlich zu Nr. 2 sind die Bausteine um den Port
@@ -6663,13 +6675,22 @@ Anforderung hinzu.
    - c) der Port `SchemaMigrationRunner` mit den Vertragsfällen `RUNNER-*` (SPEC-281),
    - d) das Versionszeichen und seine Prüfung beim Start (SPEC-257 Nr. 5),
    - e) die erzeugten Skripte mit dem Manifest als Hilfsartefakte (SPEC-256 Nr. 8, SPEC-278); ihre Verwendung ist
-     Hilfe, kein Zwang.
+     Hilfe, kein Zwang,
+   - f) der Dialekt: Der Adapter gibt seinen Dialekt an (SPEC-254 Nr. 3); der Skriptgenerator erhält ihn als `dialect`
+     (SPEC-295 Nr. 2).
+
+   **Grenze:** Die Schema-App des Frameworks (`blf-schema-app`, SPEC-107) leitet die Schemadatei mit
+   `blf-persistence-postgresql` ab und veröffentlicht Snapshots und Versionszeichen in dessen Schema (SPEC-256,
+   SPEC-257 Nr. 5, SPEC-269). Für ein anderes Datenbankprodukt bietet das Framework dafür keinen Port: Grundschema und
+   Typabbildung seines Dialekts, die Veröffentlichung der Snapshots, das Versionszeichen und dessen Prüfung beim Start
+   setzt der Anwender in seinem Adapter und seiner Schema-App selbst um; die Port-Contract-Fixtures prüfen sie nicht.
 
    Wie der Adapter sein Schema anlegt und migriert, legt das Framework nicht fest (SPEC-256 Nr. 8); er besteht die
    Port-Contract-Fixtures nach Nr. 2.
 4. **Anwenderdokumentation:** Sie beschreibt, wie ein Anwender zu einem Driving oder Driven Port einen eigenen Adapter
-   schreibt und seine Konformität nachweist: wo die Ports liegen und welche APIs er nutzt (Nr. 1), wie er die
-   Vertragsfälle aufruft (Nr. 2) und, für einen Persistenzadapter, wie er die Bausteine nutzt (Nr. 3).
+   schreibt und seine Konformität nachweist: wo die Ports liegen, welche APIs er nutzt und wo der Vertrag je Port steht
+   (Nr. 1), wie er die Vertragsfälle aufruft (Nr. 2) und, für einen Persistenzadapter, wie er die Bausteine nutzt, in
+   welcher Form sie vorliegen und wo ihre Grenze liegt (Nr. 3).
 5. **Nachweis:** Das Kriterium „Boundary (eigener Adapter)“ prüft `make contract-test` (SPEC-081) mit einem
    Beispiel-Adapter im Testkit-Test: einem Testprojekt, das nur die veröffentlichten Artefakte als Abhängigkeit trägt
    und die Fälle nach Nr. 2 gegen einen Driven Adapter und gegen einen Driving Adapter laufen lässt; die Prüfung nach
