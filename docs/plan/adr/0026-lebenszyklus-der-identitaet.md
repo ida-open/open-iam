@@ -151,7 +151,7 @@ Compare-and-Set**
 - Folgepflicht: Die Rolle Security Owner ist im Repository eine Projektrolle
   ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1) und hier zusätzlich die
   Berechtigung `identity.lifecycle.release-hold` des Mandanten; deren Zuteilung legt die Policy des Mandanten fest
-  ([ADR-0022](0022-mandanten-und-installationsmodell.md)).
+  ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

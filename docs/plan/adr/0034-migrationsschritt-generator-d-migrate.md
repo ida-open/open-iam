@@ -8,8 +8,8 @@
 
 **Bezug:** [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft),
-[ADR-0028](0028-persistenzschema-und-schema-migration.md),
-[ADR-0035](0035-referenzbestueckung-des-runners-der-schema-skripte.md),
+[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
+[ADR-0035](0035-migrationsschritt-runner-flyway.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
 **Schärft:** [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
@@ -19,8 +19,8 @@
 ## Kontext
 
 Das Framework leitet nur die Schemadatei ab und führt nie DDL aus
-([ADR-0028](0028-persistenzschema-und-schema-migration.md)); wie eine Anwendung ihr Schema aktuell hält, bestimmt sie
-selbst. Die Referenzanwendung, die Beispielimplementierung des Projekts
+([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); wie eine Anwendung ihr Schema aktuell hält, bestimmt
+sie selbst. Die Referenzanwendung, die Beispielimplementierung des Projekts
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)), hält es mit einem
 einfachen Migrationsschritt aktuell: Im Build entsteht aus der Schemadatei ein Skript je Stand, vor dem Start der
 Anwendung wendet ein Runner die Skripte an
@@ -33,7 +33,7 @@ Regeln seiner DDL-Erzeugung (im Folgenden DDL) und seinem Quelltext; seine Grenz
 des Frameworks.
 
 Der Adapter führt die Werteliste eines Aufzählungstyps als `text` mit einem benannten CHECK `ck_<spalte>`
-([ADR-0028](0028-persistenzschema-und-schema-migration.md) Teilentscheidung 2). d-migrate leistet das für einen
+([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md) Teilentscheidung 2). d-migrate leistet das für einen
 benannten CHECK: Eine geänderte Liste ergibt `DROP CONSTRAINT` und `ADD CONSTRAINT` unter seinem Namen (DDL §3.6
 „Wertevorrat einer Spalte: Spaltenänderung oder Constraint“; P1). Das gilt für einen CHECK, der als Constraint der
 Schemadatei steht, und für eine Inline-`enum` mit `values_constraint` (P10). Eine Inline-`enum` ohne diesen Namen
@@ -86,7 +86,7 @@ Docker-Netz ohne Zugang nach außen; die Läufe Datei gegen Datei haben kein Net
 | P10 | wie P1 | PostgreSQL 18.7, lesende Rolle mit `CONNECT`, `USAGE` und `REFERENCES` | [`belege/0034/p10-values-constraint/`](belege/0034/p10-values-constraint/) | Eine Inline-`enum` mit `values_constraint: ck_a_state` (`in/e1.yaml`, zwei Tabellen mit demselben Namen): `schema generate` schreibt `TEXT CONSTRAINT "ck_a_state" CHECK (… IN (…))` (`in/V1.sql`). Ein zusätzlicher Wert (`in/e2.yaml`) ergibt Datei gegen Datei `DROP CONSTRAINT IF EXISTS` und `ADD CONSTRAINT` unter dem Namen, Exit 0, mit `--generate-rollback` ein Rücknahme-Skript mit `downBlocked: false` (`in/V2.sql`, `in/R2.sql`); der entfernte Wert ebenso (`in/V3.sql`), die Umordnung 0 Anweisungen, ein anderer Name `DROP` und `ADD` unter dem neuen Namen (`in/Vn.sql`). `schema validate` mit leerem Namen endet mit `E126` (Exit 3); mit `values_constraint` an einer Textspalte endet es mit Exit 0, ohne `E126`. Gegen die Datenbank aus `V1.sql`: `schema compare` meldet je Spalte `enum(…) -> text` und den CHECK als hinzugekommen, `DIFFERENT` (Exit 1), auch unmittelbar nach `V1` und nach `V2`; `schema migrate --target db:` plant 0 Anweisungen. `V3` scheitert mit einer Zeile `LOCKED` in seiner Transaktion (Exit 3) und gelingt nach dem Löschen der Zeile (`run.sh`, `run.out`) |
 
 Nicht als Probe abgelegt ist das Verhalten eines benannten Typs (`custom_types`; Option C der zweiten Teilentscheidung
-von [ADR-0028](0028-persistenzschema-und-schema-migration.md)); dafür stehen Quelltext und Dokumentation am Tag
+von [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); dafür stehen Quelltext und Dokumentation am Tag
 `v1.14.0`. Die Inline-`enum` ohne Namen belegt P8, die mit `values_constraint` P10.
 
 **Belege der Festlegungen.**
@@ -157,7 +157,7 @@ Verbindung zu einer Datenbank noch zum Netz.
 ## Verglichene Alternativen
 
 Frage 1: Welcher Generator erzeugt die Skripte des Migrationsschritts? Grundlage sind das Format der Schemadatei
-([ADR-0028](0028-persistenzschema-und-schema-migration.md)) und die Proben P1 bis P10.
+([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)) und die Proben P1 bis P10.
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -166,8 +166,8 @@ Frage 1: Welcher Generator erzeugt die Skripte des Migrationsschritts? Grundlage
 | C — Handgeschriebene Skripte im Format von Flyway oder Liquibase | Verbreitete, gut bekannte Werkzeuge; volle Kontrolle über das DDL | Die Skripte folgen nicht den Typen und nicht der Schemadatei; kein Plan mit Risikoklassifikation; die Referenz zeigte das Ableiten der Schemadatei ohne Verwendung |
 
 Frage 2: Trägt d-migrate die Form der Werteliste, die der Adapter ableitet
-([ADR-0028](0028-persistenzschema-und-schema-migration.md) Teilentscheidung 2)? Die Tabelle bewertet nicht die Wahl des
-Frameworks, sondern wie d-migrate mit den Formen des Formats umgeht; die Optionen tragen die Buchstaben der
+([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md) Teilentscheidung 2)? Die Tabelle bewertet nicht die Wahl
+des Frameworks, sondern wie d-migrate mit den Formen des Formats umgeht; die Optionen tragen die Buchstaben der
 Teilentscheidung.
 
 | Form in der Schemadatei | Verhalten von d-migrate 1.14.0 | Folge für die Bestückung |
@@ -210,7 +210,7 @@ Teilentscheidung.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Pin-Prüfung der Referenzanwendung | Der Digest des Images von d-migrate gleicht dem Pin `REF_SCHEMA_GENERATOR_IMAGE` der Harness-Konfiguration; bei Abweichung bricht der Lauf mit Exit 2 ab, bevor das Artefakt verwendet wird ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung) Nr. 2) | Lauf der Referenzanwendung, kein Target des Frameworks |
+| Pin-Prüfung der Referenzanwendung | Der Digest des Images von d-migrate gleicht dem Pin `REF_MIGRATION_GENERATOR_IMAGE` der Harness-Konfiguration; bei Abweichung bricht der Lauf mit Exit 2 ab, bevor das Artefakt verwendet wird ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung) Nr. 2) | Lauf der Referenzanwendung, kein Target des Frameworks |
 
 ## Re-Evaluierungs-Trigger
 
@@ -223,9 +223,9 @@ Erneut prüfen, wenn
 - d-migrate den Umgang mit einem benannten Wertevorrat-CHECK an einer Textspalte ändert (Ersetzen unter seinem Namen,
   derselbe Wertevorrat in anderer Schreibweise, `NOT VALID`): dann die zweite Frage erneut bewerten, bei `NOT VALID`
   auch die Sperre beim Anlegen des CHECK;
-- d-migrate eine geänderte Inline-`enum` Datei gegen Datei erzeugt, statt sie mit `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`
-  zu blockieren ([d-migrate#81](https://github.com/pt9912/d-migrate/issues/81)), und das Skript den alten CHECK löst:
-  dann die zweite Frage und die Teilentscheidung 2 von [ADR-0028](0028-persistenzschema-und-schema-migration.md) erneut
+- d-migrate eine geänderte Inline-`enum` Datei gegen Datei erzeugt, statt sie mit `POSTGRES_ENUM_CHECK_NAME_UNKNOWN` zu
+  blockieren ([d-migrate#81](https://github.com/pt9912/d-migrate/issues/81)), und das Skript den alten CHECK löst: dann
+  die zweite Frage und die Teilentscheidung 2 von [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md) erneut
   bewerten;
 - d-migrate eine neue oder kleinere `max_length` oder die Verengung eines `decimal` ohne Overlay erzeugt;
 - die Referenzanwendung auf eine Version von d-migrate wechselt: dann die Proben P1, P3, P5 und P7 bis P10 mit dem neuen

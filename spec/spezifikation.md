@@ -5953,9 +5953,9 @@ Persistenzadapter vor (SPEC-254 Nr. 3). Der Abschnitt gilt nicht für die veröf
 
 | ID | Name | Bedeutung |
 |---|---|---|
-| `SPEC-261` | `REF_SCHEMA_GENERATOR_IMAGE` | Image des Generators des Migrationsschritts, per Digest gepinnt; läuft im Build und in keinem ausgelieferten Image |
-| `SPEC-274` | `REF_SCHEMA_RUNNER_ARTIFACTS` | Artefakte des Runners und des JDBC-Treibers im Migrationsschritt, je Artefakt Version und SHA-256 |
-| `SPEC-275` | `REF_SCHEMA_APP_BASE_IMAGE` | Basis-Image des Migrationsschritts, per Digest gepinnt |
+| `SPEC-261` | `REF_MIGRATION_GENERATOR_IMAGE` | Image des Generators des Migrationsschritts, per Digest gepinnt; läuft im Build und in keinem ausgelieferten Image |
+| `SPEC-274` | `REF_MIGRATION_RUNNER_ARTIFACTS` | Artefakte des Runners und des JDBC-Treibers im Migrationsschritt, je Artefakt Version und SHA-256 |
+| `SPEC-275` | `REF_MIGRATION_BASE_IMAGE` | Basis-Image des Migrationsschritts, per Digest gepinnt |
 
 ### SPEC-283 — Funktionsnachweis durch die Referenzanwendung
 Die Referenzanwendung (Glossar des Lastenhefts) ist die vom Projekt bereitgestellte, lauffähige Anwendung, die die

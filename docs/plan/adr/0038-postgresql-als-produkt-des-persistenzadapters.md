@@ -17,7 +17,7 @@
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0028](0028-persistenzschema-und-schema-migration.md)
+[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)
 
 **Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -46,7 +46,7 @@ Persistenzadapter den für PostgreSQL und lässt weitere Datenbankprodukte weite
 Zu entscheiden ist, welches Produkt der mitgelieferte Persistenzadapter bindet, was daraus für den Dialekt und für
 weitere Datenbankprodukte folgt, und wie das gelingt, ohne dass Kern, IAM-Module oder die Embedded Runtime das Produkt
 kennen. Die Ableitung des Schemas hängt am Produkt: Der Adapter leitet die Schemadatei für den Dialekt seines
-Produkts ab ([ADR-0028](0028-persistenzschema-und-schema-migration.md)).
+Produkts ab ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)).
 
 Entscheidungsdruck: Ohne ein gewähltes Produkt hätte der mitgelieferte Persistenzadapter keinen Gegenstand für
 Port-Contract-Fixtures, Konformitätstest und Schema-Ableitung, und die Parität nach
@@ -121,7 +121,7 @@ kein Lauf und keine Fundstelle stützt sie.
   [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und weist ihn mit den
   Vertragsfällen des Testkits nach.
 - Negativ: Ein anderes Produkt ist ein Adapterwechsel mit neuen Fixtures und einer eigenen Ableitung des Schemas
-  ([ADR-0028](0028-persistenzschema-und-schema-migration.md)); das Framework liefert dafür keinen zweiten Adapter.
+  ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); das Framework liefert dafür keinen zweiten Adapter.
 - Folgepflicht: Genau eine Hauptversion von PostgreSQL und des Treibers, für die der Hersteller Sicherheitskorrekturen
   bereitstellt; die Lizenz des Treibers wird im Lizenz-Gate geprüft
   ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).

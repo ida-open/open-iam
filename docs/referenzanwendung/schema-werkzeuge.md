@@ -7,8 +7,8 @@ und kein Datenbankprodukt voraus: Es leitet nur die Schemadatei ab und führt ni
 aktuell hält, bestimmt sie selbst. Kein Artefakt des Frameworks legt Generator oder Runner fest.
 
 Warum die Referenzanwendung diese Werkzeuge wählt, mit den verglichenen Alternativen und den Belegen, steht in
-[ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md) (Generator),
-[ADR-0035](../plan/adr/0035-referenzbestueckung-des-runners-der-schema-skripte.md) (Runner) und
+[ADR-0034](../plan/adr/0034-migrationsschritt-generator-d-migrate.md) (Generator),
+[ADR-0035](../plan/adr/0035-migrationsschritt-runner-flyway.md) (Runner) und
 [ADR-0038](../plan/adr/0038-postgresql-als-produkt-des-persistenzadapters.md) (Datenbank).
 
 ## 1. Ablauf des Migrationsschritts
@@ -34,7 +34,7 @@ neuen Skript im nächsten Release.
 
 ## 2. Generator
 
-d-migrate 1.14.0 (MIT-Lizenz) als Container-Image per Digest in `REF_SCHEMA_GENERATOR_IMAGE`. Der Build ruft es ohne
+d-migrate 1.14.0 (MIT-Lizenz) als Container-Image per Digest in `REF_MIGRATION_GENERATOR_IMAGE`. Der Build ruft es ohne
 Datenbank und ohne Netz auf; es liegt in keinem ausgelieferten Image. Die Aussagen dieser Nummer über das Verhalten von
 d-migrate gelten für Version 1.14.0.
 
@@ -73,7 +73,7 @@ d-migrate gelten für Version 1.14.0.
   eine geänderte Werteliste endet deshalb Datei gegen Datei mit Exit 8 und `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`. Beim
   benannten CHECK `ck_<spalte>` steht der Name in der Datei. Mit `values_constraint: ck_<spalte>` an einer
   Inline-`enum` löst d-migrate den alten CHECK auch Datei gegen Datei unter dem Namen; die Schemadatei nutzt das nicht
-  (P10 in [ADR-0034](../plan/adr/0034-referenzbestueckung-der-schema-skripte.md)). Einen ungequoteten Wert
+  (P10 in [ADR-0034](../plan/adr/0034-migrationsschritt-generator-d-migrate.md)). Einen ungequoteten Wert
   eines Textfelds, den YAML 1.1 als Wahrheitswert, Zahl oder leer liest (`OFF`, `010`, `~`), weist d-migrate beim Lesen
   mit Exit 7 ab; die Schemadatei führt keinen solchen Wert: `schema_format` und `version` stehen in Anführungszeichen,
   und die Werte eines `ENUM` stehen als Teil der Zeichenkette des CHECK. Einen benannten Typ (`custom_types` mit
@@ -84,7 +84,7 @@ d-migrate gelten für Version 1.14.0.
 ## 3. Runner
 
 Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess des Migrationsschritts, mit den Artefakten in
-`REF_SCHEMA_RUNNER_ARTIFACTS` (`flyway-core`, `flyway-database-postgresql` und dessen Abhängigkeit
+`REF_MIGRATION_RUNNER_ARTIFACTS` (`flyway-core`, `flyway-database-postgresql` und dessen Abhängigkeit
 `flyway-database-cockroachdb`) und dem PostgreSQL-JDBC-Treiber.
 
 - a) Aufruf: `migrate` über die Java-API (`Flyway.configure()`).
@@ -104,9 +104,9 @@ der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 7.
 
 | Name | Wert | Bedeutung |
 |---|---|---|
-| `REF_SCHEMA_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.14.0@sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162` | Anm. 1 |
-| `REF_SCHEMA_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
-| `REF_SCHEMA_APP_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images des Migrationsschritts, JRE 21 für Flyway und den Migrationsschritt; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
+| `REF_MIGRATION_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.14.0@sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162` | Anm. 1 |
+| `REF_MIGRATION_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
+| `REF_MIGRATION_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images des Migrationsschritts, JRE 21 für Flyway und den Migrationsschritt; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte im Build der Referenzanwendung; es liegt in keinem
 ausgelieferten Image. Version 1.14.0, das Image der JVM, nicht die Variante `-native`; der Digest der Manifest-Liste
@@ -133,7 +133,7 @@ Java 21.
   Der Digest im Repository sichert gegen den Austausch des Images nach dem Pinnen, nicht gegen ein beim Erstbezug
   bereits kompromittiertes Image.
 - (b) Flyway und Treiber: Maven Central stellt zu den Artefakten Signaturdateien (`.asc`) bereit; der Bezug prüft
-  sie nicht, maßgeblich sind die SHA-256 der Pin-Konfiguration. Die SHA-256 in `REF_SCHEMA_RUNNER_ARTIFACTS` wurden
+  sie nicht, maßgeblich sind die SHA-256 der Pin-Konfiguration. Die SHA-256 in `REF_MIGRATION_RUNNER_ARTIFACTS` wurden
   aus dem Bezug berechnet, nicht aus einem unabhängigen Kanal.
 - (c) Beides ist ein dokumentiertes Restrisiko (THR-031).
 
@@ -145,7 +145,7 @@ d-migrate führt in jeder Form seines Releases (Container-Image, Fat-JAR, Native
 `ojdbc11` 23.26.3.0.0 unter den Oracle Free Use Terms and Conditions. Das Image des Migrationsschritts enthält
 d-migrate nicht und verbreitet den Treiber damit nicht weiter. d-migrate ist ein Werkzeug, das der Build nur aufruft:
 Nach dem Geltungsbereich von `LICENSE_POLICY` zählt seine eigene Lizenz (MIT), nicht die Lizenz seiner
-Bestandteile; die Integrität sichert der Digest in `REF_SCHEMA_GENERATOR_IMAGE`.
+Bestandteile; die Integrität sichert der Digest in `REF_MIGRATION_GENERATOR_IMAGE`.
 
 ## 7. Änderung
 
@@ -164,13 +164,13 @@ die vom Dialekt abhängen, gelten für die Referenz so:
 - c) Rolle: PostgreSQL verlangt für `ALTER TABLE` das Eigentum an der Tabelle; der Eigentümer hält alle Rechte an ihr
   und kann sie sich jederzeit wieder erteilen. Die Rolle des Migrationsschritts ist deshalb Eigentümerin der Tabellen
   `obj_*` und `rel_*`; das Framework überlässt das dem Dialekt.
-- d) TLS: Dem JDBC-Treiber `org.postgresql:postgresql` (`REF_SCHEMA_RUNNER_ARTIFACTS`) übergibt das Framework die
+- d) TLS: Dem JDBC-Treiber `org.postgresql:postgresql` (`REF_MIGRATION_RUNNER_ARTIFACTS`) übergibt das Framework die
   Socket-Fabrik über `sslfactory` und setzt `sslmode=verify-full`; ohne `sslmode` gilt beim Treiber `prefer`, also
   kein erzwungenes TLS.
 - e) Sicherung: Basis-Backup und WAL-Archivierung mit `archive_timeout` gleich `WAL_ARCHIVE_TIMEOUT`.
 - f) Mandanten: Beide Mandanten der Referenzanwendung teilen dieselben Tabellen; die Trennung setzt der
-  Persistenzadapter in jeder Abfrage durch ([ADR-0022](../plan/adr/0022-mandanten-und-installationsmodell.md)). Mit
-  `tenant_id` im Index werden Namen länger; PostgreSQL kürzt Bezeichner über 63 Byte (Nr. 8 a)), prüfen Sie deshalb
+  Persistenzadapter in jeder Abfrage durch ([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
+  Mit `tenant_id` im Index werden Namen länger; PostgreSQL kürzt Bezeichner über 63 Byte (Nr. 8 a)), prüfen Sie deshalb
   die Namen der Indizes, die der Generator vergibt. Ob d-migrate 1.14.0 einen zusammengesetzten Primärschlüssel und je
-  Mandant eindeutige Indizes aus der Schemadatei ohne Overlay erzeugt, ist in diesem Dokument nicht belegt und vor
-  dem ersten Release mit Mandanten mit einem Lauf zu prüfen.
+  Mandant eindeutige Indizes aus der Schemadatei ohne Overlay erzeugt, ist in diesem Dokument nicht belegt und vor dem
+  ersten Release mit Mandanten mit einem Lauf zu prüfen.

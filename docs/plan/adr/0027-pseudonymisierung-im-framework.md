@@ -21,7 +21,7 @@
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0006](0006-transaktionale-outbox.md),
 [ADR-0008](0008-generischer-framework-kern.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
-[ADR-0022](0022-mandanten-und-installationsmodell.md),
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md)
 
 **Schärft:** [`ARC-061`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -137,7 +137,7 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    [`SPEC-243`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
    [`SPEC-246`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Jeder Mandant hat einen eigenen
    Schlüsselsatz (`MAC`, `VAULT`) und einen eigenen Tresor; derselbe Klartext ergibt in zwei Mandanten verschiedene
-   Pseudonyme ([ADR-0022](0022-mandanten-und-installationsmodell.md)).
+   Pseudonyme ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 4. **Regeln und Abfragen.** Regeln sehen ein pseudonymisiertes Attribut nur als Existenz und als Gleichheit mit einem
    Wert desselben Attributs; Abfragen sind auf die Gleichheitsauswahl über die Formen beschränkt
    ([`SPEC-287`](../../../spec/spezifikation.md#6-externe-verträge)); Teiltext, Bereich, Muster und Sortierung gibt es

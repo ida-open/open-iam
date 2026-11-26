@@ -10,8 +10,8 @@
 [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft),
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
-[ADR-0028](0028-persistenzschema-und-schema-migration.md),
-[ADR-0034](0034-referenzbestueckung-der-schema-skripte.md),
+[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
+[ADR-0034](0034-migrationsschritt-generator-d-migrate.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
 **Schärft:** [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
@@ -26,10 +26,10 @@
 ## Kontext
 
 Das Framework führt nie DDL aus und legt kein Werkzeug zur Migration fest
-([ADR-0028](0028-persistenzschema-und-schema-migration.md)). Die Referenzanwendung, die vom Projekt bereitgestellte
+([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)). Die Referenzanwendung, die vom Projekt bereitgestellte
 Nachweisanwendung ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), Glossar des
 Lastenhefts), hält ihr Schema mit einem Migrationsschritt aktuell, der vor dem Start der Anwendung läuft: Der Generator
-([ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)) erzeugt im Build aus der Schemadatei die Skripte, ein
+([ADR-0034](0034-migrationsschritt-generator-d-migrate.md)) erzeugt im Build aus der Schemadatei die Skripte, ein
 Runner wendet sie an
 ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)). Diese ADR wählt den
 Runner. Sie gilt nur der Referenzanwendung: Wer das Framework einsetzt, wählt sein Migrationswerkzeug selbst.
@@ -55,7 +55,7 @@ lief nicht: Was es mit den Skripten tut, belegt keine Probe.
 | Die Prüfsummen von Flyway sind CRC32 (für SQL-Migrationen) | Dokumentation von Flyway, Befehl `validate` | 2026-11-24 | P1 |
 | Flyway führt Skripte in einer Transaktion aus (`executeInTransaction` Voreinstellung `true`); `group` bündelt ausstehende Migrationen nur für Datenbanken mit DDL in Transaktionen. Dass ein fehlgeschlagenes Skript zurückgerollt wird, ist daraus gefolgert, nicht belegt | Dokumentation von Flyway, Einstellungen `flyway.executeInTransaction` und `flyway.group` | 2026-11-24 | P1 |
 | `undo` gehört nicht zur Open Source Edition (die Dokumentation führt es als Funktion von Flyway Teams) | Dokumentation von Flyway, Befehl `undo` | 2026-11-24 | P1 |
-| Digest der Manifest-Liste von `eclipse-temurin:21-jre` bei Docker Hub gleich `REF_SCHEMA_APP_BASE_IMAGE` (SPEC-275) | Registry Docker Hub, `/v2/library/eclipse-temurin/manifests/21-jre` | 2026-11-24 | P1 `registry.out` |
+| Digest der Manifest-Liste von `eclipse-temurin:21-jre` bei Docker Hub gleich `REF_MIGRATION_BASE_IMAGE` (SPEC-275) | Registry Docker Hub, `/v2/library/eclipse-temurin/manifests/21-jre` | 2026-11-24 | P1 `registry.out` |
 
 Nicht belegt sind die Aussage, dass Flyway nach der Dokumentation ein fehlgeschlagenes Skript zurückrollt (siehe
 Tabelle), dass es mit `placeholderReplacement = false` die Bytes der Skripte unverändert anwendet, die Fortführung der
@@ -99,13 +99,13 @@ unverändert anwenden.
 - Negativ: Der Erstbezug der Artefakte ist nicht durch eine geprüfte Signatur gesichert: d-migrate trägt keine, und die
   Signaturdateien (`.asc`) von Maven Central prüft der Bezug nicht; die SHA-256 der Pin-Konfiguration sind aus dem
   Bezug berechnet und schließen nur den späteren Austausch aus (die Lieferkette von d-migrate steht in
-  [ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)).
+  [ADR-0034](0034-migrationsschritt-generator-d-migrate.md)).
 - Negativ: Flyway Open Source Edition kennt keinen `undo`-Befehl (die Dokumentation führt ihn als Funktion von Flyway
   Teams); die Referenzanwendung nimmt keine Änderung zurück, sie korrigiert vorwärts mit einem neuen Skript.
 - Negativ: Was Flyway mit den Skripten tut (unveränderte Bytes bei `placeholderReplacement = false`, Zurückrollen eines
   fehlgeschlagenen Skripts), ist durch die Dokumentation belegt, nicht durch einen Lauf; eine Probe mit Flyway 13.13.0
   liegt nicht vor. Dass d-migrate für PostgreSQL nur transaktionale Anweisungen erzeugt
-  ([ADR-0034](0034-referenzbestueckung-der-schema-skripte.md)), ist die Voraussetzung dafür, dass ein fehlgeschlagenes
+  ([ADR-0034](0034-migrationsschritt-generator-d-migrate.md)), ist die Voraussetzung dafür, dass ein fehlgeschlagenes
   Skript keinen Teilzustand hinterlässt.
 - Folgepflicht: Wer den Runner der Referenz austauscht, ändert die Bestückung (Dokumentation der Referenzanwendung).
 

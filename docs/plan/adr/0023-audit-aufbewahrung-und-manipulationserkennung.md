@@ -15,7 +15,7 @@
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0022](0022-mandanten-und-installationsmodell.md)
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)
 
 **Schärft:** [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
@@ -53,7 +53,7 @@ Schreibdurchsatz nicht unter die Zielwerte drücken ([`LH-QA-05`](../../../spec/
 
 Wir wählen **eine Hash-Kette je Mandant mit Prüfpunkten, die mit einem Schlüssel der Installation nach einem
 Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[ADR-0022](0022-mandanten-und-installationsmodell.md)).
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 
 1. Jeder Mandant führt genau eine Kette mit eigener Wurzel, abgeleitet aus der Mandantenkennung; Ereignis und
    Kettenglied entstehen in der Transaktion der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der

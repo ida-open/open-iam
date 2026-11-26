@@ -15,7 +15,7 @@
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0015](0015-end-to-end-teststrategie-und-runtime-paritaet.md),
-[ADR-0022](0022-mandanten-und-installationsmodell.md)
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)
 
 **Schärft:**
 [`SPEC-212`](../../../spec/spezifikation.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers),
@@ -187,8 +187,8 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
    [ADR-0006](./0006-transaktionale-outbox.md); Keycloak-Aufrufe erfolgen nach dem Commit, eine verteilte
    ACID-Transaktion gibt es nicht
    ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Ein Realm ist kein
-   Mandant ([ADR-0022](0022-mandanten-und-installationsmodell.md)); ein Mandant kann einen oder mehrere Realms eines
-   Ziels verwenden, und die Zuordnung ist explizit und fail-closed
+   Mandant ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)); ein Mandant kann einen oder mehrere Realms
+   eines Ziels verwenden, und die Zuordnung ist explizit und fail-closed
    ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
 8. **Testinstanz und Tests.** Das Gate-Target startet die Keycloak-Instanz als Container aus einem per Digest fixierten
    Image mit einer versionierten Realm-/Client-/Rollen-Importdatei und ohne Produktivcredentials; der Testcode erhält

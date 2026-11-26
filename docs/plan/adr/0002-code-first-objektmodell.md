@@ -13,7 +13,7 @@
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
-[ADR-0028](0028-persistenzschema-und-schema-migration.md)
+[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)
 
 **Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-063`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -53,7 +53,7 @@ ausschließlich deklarativ bleibt.
 Entscheidungsdruck: Der Auftraggeber will, dass eigene Felder ohne Umweg über einen Administrations-Workflow in das
 Typmodul der Anwendung aufgenommen werden können. Eine Fehlentscheidung betrifft die Persistenz: Das physische Schema
 folgt den Typen ([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
-[ADR-0028](0028-persistenzschema-und-schema-migration.md)).
+[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)).
 
 ## Entscheidung
 
@@ -144,7 +144,7 @@ Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, si
 - Folgepflicht: Eindeutigkeit, Typabbildung und Vergleich der Snapshots sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) bis
   [`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich)
-  festgelegt; das Persistenzschema folgt [ADR-0028](0028-persistenzschema-und-schema-migration.md).
+  festgelegt; das Persistenzschema folgt [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md).
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -166,8 +166,8 @@ Erneut prüfen, wenn
   Erweiterung eines Typs verlangt wird, den das Framework nicht freigibt (Teilentscheidung, Option B);
 - Typdefinitionen und Snapshots je Mandant statt eines Typbestands je Installation verlangt werden
   ([`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot) führt einen Snapshot je Installation,
-  [ADR-0022](0022-mandanten-und-installationsmodell.md)) und Versionierung oder Unveränderlichkeit je Mandant verlangt
-  wird.
+  [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)) und Versionierung oder Unveränderlichkeit je Mandant
+  verlangt wird.
 
 ## Geschichte
 

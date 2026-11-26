@@ -13,7 +13,7 @@
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [ADR-0002](0002-code-first-objektmodell.md),
-[ADR-0022](0022-mandanten-und-installationsmodell.md),
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
 **Schärft:** [`ARC-064`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -65,7 +65,7 @@ Annotationen, Index auf der Form eines pseudonymisierten Attributs, Grundtabelle
 Runtime. Einen Aufzählungstyp bildet sie nach der zweiten Teilentscheidung als Textspalte mit einem benannten CHECK ab,
 die Spalte eines pseudonymisierten Attributs nach der dritten als `text` ohne `max_length`. Jede mandantengebundene
 Tabelle trägt `tenant_id`; Primärschlüssel und Indizes berücksichtigen die Spalte, und Eindeutigkeitsindizes gelten je
-Mandant ([ADR-0022](0022-mandanten-und-installationsmodell.md)).
+Mandant ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 
 **Aufzählungstyp (Teilentscheidung 2).** Die Schemadatei führt die Spalte eines `ENUM` als `type: text` und in
 `constraints` ihrer Tabelle genau einen benannten CHECK `{ name: ck_<spalte>, type: check, expression: "<spalte> IN

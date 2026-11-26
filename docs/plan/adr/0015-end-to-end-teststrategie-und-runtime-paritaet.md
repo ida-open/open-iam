@@ -14,7 +14,7 @@
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md),
-[ADR-0022](0022-mandanten-und-installationsmodell.md)
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -61,7 +61,7 @@ Referenzanwendung ist die Dual-Runtime-E2E Release-Gate. Der Framework-Kern blei
 ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
 
 Eine Installation führt mehrere Mandanten in gemeinsamen Tabellen
-([ADR-0022](0022-mandanten-und-installationsmodell.md),
+([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)), `E2E-010` prüft die Mandantentrennung
 ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
 das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
