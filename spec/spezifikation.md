@@ -495,6 +495,27 @@ PackageApproval {
   `RULE_PACKAGE_NOT_APPROVED` (SPEC-045).
 - f) Eine Paketversion, die `segregationRules` hinzufügt, ändert oder entfernt, ist eine privilegierte Änderung nach b).
 
+### SPEC-336 — Übernahme der Freigeberschlüssel
+Technische Ausführung von
+[LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) für die Allowlist der
+Freigeber-Schlüssel (SPEC-185).
+1. **Übergabe:** Das Framework erhält von der Anwendung die vollständige Allowlist eines Mandanten, beim Start und bei
+   jeder Änderung, wahlweise mit `changedBy { issuer, principalId }`. Wer übergeben darf, prüft das Framework nicht
+   (SPEC-202 Nr. 12), auch `changedBy` nicht. Für einen gesperrten oder gelöschten Mandanten wird nichts übernommen
+   (SPEC-302).
+2. **Vergleich:** Maßgeblich ist der zuletzt übernommene Stand des Mandanten; vor der ersten Übernahme ist er leer.
+   Verglichen werden die Einträge je `keyId` mit allen Feldern, ohne Bedeutung der Reihenfolge. Gleicht die übergebene
+   Liste dem Stand, geschieht nichts.
+3. **Übernahme:** Sonst schreibt eine Transaktion den neuen Stand mit der nächsten `version` und hängt
+   `ALLOWLIST_CHANGE` an, per Compare-and-Set auf die `version`. Das Ereignis trägt `outcome = EXECUTED`, als `actor`
+   `changedBy`, sonst `{ issuer = "system", principalId = "allowlist" }`, als `objectRef`
+   `{ kind = ALLOWLIST, id = tenantId, version }` und `allowlistChange { addedKeyIds, removedKeyIds, changedKeyIds }`.
+4. **Wirkung:** Die Aktivierung prüft gegen den übernommenen Stand des Mandanten (SPEC-041 c)), auch wenn die Instanz
+   zuletzt eine andere Liste übergeben hat. Entfernte Schlüssel bleiben in der Schlüsselhistorie (SPEC-185 Anm. 2).
+5. **Fehlschlag:** Scheitert die Transaktion, bleibt der Stand, die Übergabe meldet den Fehler, und diese Instanz weist
+   jede Aktivierung im Mandanten mit `RULE_PACKAGE_NOT_APPROVED` ab, bis eine Übergabe gelingt. Das Laden bereits
+   aktivierter Pakete bleibt unberührt.
+
 ### SPEC-042 — Security Context
 `SecurityContext { principalId, principalType, issuer, tenantId?, identityId?, permissions, authenticatedAt,
 correlationId }`. Das
@@ -764,13 +785,14 @@ für Auswertungsschritte, Rekursionstiefe, Laufzeit und Datenvolumen ab
 AuditEvent {
   tenantId, auditId, actor { issuer, principalId }, action, objectRef { kind, typeId?, id, version? }, occurredAt,
   correlationId, outcome, reasonCode?, decisionId?, rulePackageVersion?, lifecycle?, reidentification?,
-  policyChange?, tenantChange?, governance?, previousHash, eventHash
+  policyChange?, tenantChange?, governance?, allowlistChange?, previousHash, eventHash
 }
 ```
 
 - a) `lifecycle` steht nur bei `LIFECYCLE_CHANGE` (SPEC-227), `reidentification` nur bei `REIDENTIFICATION` (SPEC-239
   Nr. 5), `policyChange` nur bei `SECURITY_POLICY_RELAXED` (SPEC-267 Nr. 11) und `tenantChange` nur bei
-  `TENANT_CHANGE` (SPEC-301 Nr. 4), `governance` nur bei den Aktionen der Governance (SPEC-314 Nr. 4). `tenantId` ist
+  `TENANT_CHANGE` (SPEC-301 Nr. 4), `governance` nur bei den Aktionen der Governance (SPEC-314 Nr. 4),
+  `allowlistChange` nur bei `ALLOWLIST_CHANGE` (SPEC-336 Nr. 3). `tenantId` ist
   der Mandant, in dessen Kette das Ereignis steht (SPEC-300 Nr. 4).
 - b) `action` benennt die fachliche Aktion (etwa Anlegen, Ändern, Löschen, Regelpaket-Freigabe, `PROVISIONING_RESULT`,
   `PROVISIONING_DECISION`, `MAPPING_CHANGE`, `DRIFT_DETECTED`, `DRIFT_REPORTED`, `AUDIT_RETENTION`, `AUDIT_CHECKPOINT`,
@@ -781,15 +803,15 @@ AuditEvent {
 - c) `objectRef` benennt, worauf sich die Aktion bezieht: `kind = OBJECT` für Objekte und Relationen (`typeId`, `id`,
   `version`), `PROVISIONING_ORDER` für einen Provisionierungsauftrag (`id` = Auftragskennung), `MAPPING` für eine
   Abbildungsdefinition (`id`, `version`), `RETENTION_RUN` für einen Lauf des Aufbewahrungsverfahrens,
-  `RECALCULATION_JOB` für einen Recalculation-Auftrag, `ALLOWLIST` für die Allowlist der Freigeber-Schlüssel (SPEC-185),
-  `IDENTITY_LIFECYCLE` für den Lebenszyklus einer Identität (`id` = Kennung der Identität, `version` = Version des
-  Datensatzes, SPEC-224), `PSEUDONYMIZATION_RUN` für einen Lauf der Pseudonymisierung (`id` = `runId`, SPEC-241),
-  `PSEUDONYM_KEY` für einen Pseudonymisierungsschlüssel (`id` = `keyId`, SPEC-236 Nr. 4) und `AUDIT_CHAIN` für die Kette
-  eines Mandanten (`id` = `tenantId`, `version` = `sequence` des Prüfpunkts; `AUDIT_CHECKPOINT` und
-  `AUDIT_RESTORE`), `SECURITY_POLICY` für eine TLS-Einstellung (`id` = Parameter) und `TENANT` für einen Mandanten
-  (`id` = `tenantId`, `version` = Version des Mandantensatzes, SPEC-301 Nr. 4); `ROLE_CHANGE_REQUEST`,
-  `ROLE_ASSIGNMENT`, `ACCESS_REQUEST`, `SOD_EXCEPTION` und `RECERTIFICATION_CAMPAIGN` für die Datensätze der
-  Governance (SPEC-314 Nr. 4). Aktionen ohne fachliches Objekt tragen so ebenfalls einen Objektbezug.
+  `RECALCULATION_JOB` für einen Recalculation-Auftrag, `ALLOWLIST` für die Allowlist der Freigeber-Schlüssel (`id` =
+  `tenantId`, `version` des übernommenen Stands, SPEC-185, SPEC-336), `IDENTITY_LIFECYCLE` für den Lebenszyklus einer
+  Identität (`id` = Kennung der Identität, `version` = Version des Datensatzes, SPEC-224), `PSEUDONYMIZATION_RUN` für
+  einen Lauf der Pseudonymisierung (`id` = `runId`, SPEC-241), `PSEUDONYM_KEY` für einen Pseudonymisierungsschlüssel
+  (`id` = `keyId`, SPEC-236 Nr. 4) und `AUDIT_CHAIN` für die Kette eines Mandanten (`id` = `tenantId`, `version` =
+  `sequence` des Prüfpunkts; `AUDIT_CHECKPOINT` und `AUDIT_RESTORE`), `SECURITY_POLICY` für eine TLS-Einstellung (`id` =
+  Parameter) und `TENANT` für einen Mandanten (`id` = `tenantId`, `version` = Version des Mandantensatzes, SPEC-301 Nr.
+  4); `ROLE_CHANGE_REQUEST`, `ROLE_ASSIGNMENT`, `ACCESS_REQUEST`, `SOD_EXCEPTION` und `RECERTIFICATION_CAMPAIGN` für die
+  Datensätze der Governance (SPEC-314 Nr. 4). Aktionen ohne fachliches Objekt tragen so ebenfalls einen Objektbezug.
 - d) `outcome` ist ein Wert der geschlossenen Menge `EXECUTED`, `REJECTED`, `VERIFIED`, `PERMANENT_FAILURE`,
   `QUARANTINED`, `RESUMED`, `DISCARDED`; er kennzeichnet, ob die Aktion ausgeführt oder abgelehnt wurde, bzw. bei
   Provisionierungsaufträgen deren Ergebnis.
@@ -1138,7 +1160,7 @@ SEC-31 (SPEC-057) sowie E2E-006, E2E-010 und E2E-020 (SPEC-085).
 | `SPEC-182` | `DRIFT_POLICY` | `RECONCILE_MANAGED` | Umgang mit einer Abweichung des Zielzustands vom Sollzustand (SPEC-119 Nr. 3, SPEC-138 Nr. 6). `RECONCILE_MANAGED`: Abweichungen bei verwalteten Zielobjekten werden erkannt, als `DRIFT_DETECTED` auditiert und über einen neuen Auftrag auf den Sollzustand zurückgeführt; Zielobjekte außerhalb der Abbildung werden nie verändert, nur als `DRIFT_REPORTED` gemeldet. Die zweite zulässige Ausprägung `REPORT_ONLY` erkennt und meldet nur, ohne Rückführung |
 | `SPEC-183` | `DRIFT_CHECK_INTERVAL` | 24 h | Abstand der Drift-Prüfung (Reconciliation mit Vollinventar, SPEC-140) je Ziel und Abbildung |
 | `SPEC-184` | `TRANSPORT_TLS_MIN_VERSION` | TLS 1.2 | Mindestversion der Transportabsicherung zu Zielsystemen, zum Issuer und für eingehende Verbindungen des REST-Driving-Adapters (SPEC-141 Nr. 3, SPEC-091 Nr. 4 und Nr. 5); ausgehandelt wird TLS 1.3, wo beide Seiten es unterstützen; Zertifikatskette und Servernamen werden immer geprüft, der Rückrufstatus in der Voreinstellung (SPEC-293); Suiten, Gruppen, Signaturverfahren und Schlüssellängen: SPEC-267 (Abgleich: SPEC-251 Nr. 14 und Nr. 18 bis Nr. 28); Einstellungen des Anwenders: SPEC-276, SPEC-277, SPEC-293 |
-| `SPEC-185` | `RULE_PACKAGE_SIGNATURE` | Anm. 2 | Nachweis von Freigabe und Herkunft eines Regelpakets vor Aktivierung (Gültigkeit und Widerruf) und beim Laden (Digest und Signatur, SPEC-041, SPEC-027, SPEC-044); die Allowlist gilt je Mandant (SPEC-300 Nr. 9 a)), ihre Besetzung verantwortet der Security Officer des Mandanten (SPEC-202 Nr. 12); jede Änderung der Allowlist wird als `ALLOWLIST_CHANGE` auditiert (SPEC-123) |
+| `SPEC-185` | `RULE_PACKAGE_SIGNATURE` | Anm. 2 | Nachweis von Freigabe und Herkunft eines Regelpakets vor Aktivierung (Gültigkeit und Widerruf) und beim Laden (Digest und Signatur, SPEC-041, SPEC-027, SPEC-044); die Allowlist gilt je Mandant (SPEC-300 Nr. 9 a)), ihre Besetzung verantwortet der Security Officer des Mandanten (SPEC-202 Nr. 12); jede Änderung der Allowlist wird beim Übernehmen als `ALLOWLIST_CHANGE` auditiert (SPEC-123, SPEC-336) |
 | `SPEC-188` | `PERF_TEST_ENVIRONMENT` | CI-Runner mit 4 vCPU und 16 GB Arbeitsspeicher, eine Instanz der Testdatenbank (SPEC-086) als Container mit Digest; der Lastgenerator läuft als eigener Container mit fester Zuteilung von 1 vCPU, Anwendung und Datenbankinstanz teilen die übrigen 3 vCPU | Umgebung der Leistungs- und Skalierungsmessung (SPEC-203) |
 | `SPEC-189` | `PERF_LOAD_PROFILE` | 1.000.000 Objekte zu je 10 Attributen; 90 % Lesen und 10 % Schreiben; 100 Requests/s über 15 min nach Cache-Warmup; Zugriffe gleichverteilt über alle Objekte; jede zehnte Mutation erzeugt einen Provisionierungsauftrag | Lastprofil der Leistungsmessung (SPEC-203); die Zielwerte stehen in [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) |
 | `SPEC-284` | `API_READ_P95_MS` | 200 ms | Zielwert des 95. Perzentils der Antwortzeit einer Einzelobjekt-Leseoperation (`GET /v1/objects/{id}`, SPEC-215) im Lastprofil `PERF_LOAD_PROFILE`; ein Messwert ab diesem Wert ist `FAIL` (SPEC-203 Nr. 1) |
@@ -1230,7 +1252,7 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 | `SPEC-031` | `CONFORMANCE_TIMEOUT` | Abhängige Jobs im Konformitätslauf nicht fristgerecht abgeschlossen | Status `FAIL`, Exit 1 (SPEC-121 Nr. 4); kein fachliches Erfolgsergebnis |
 | `SPEC-032` | `RULE_PACKAGE_REJECTED` | Ungültige oder ausführbare Kundenlogik | Veröffentlichung verweigert, validierte Fehlerpfade |
 | `SPEC-044` | `RULE_PACKAGE_INTEGRITY_FAILED` | Digest/Herkunft nicht verifiziert | Keine Aktivierung, Security Audit |
-| `SPEC-045` | `RULE_PACKAGE_NOT_APPROVED` | Freigabe fehlt oder SoD verletzt | Keine Veröffentlichung |
+| `SPEC-045` | `RULE_PACKAGE_NOT_APPROVED` | Freigabe fehlt oder SoD verletzt, oder die Übernahme der Allowlist ist gescheitert (SPEC-336 Nr. 5) | Keine Veröffentlichung |
 | `SPEC-046` | `ACCESS_DENIED` | Dieselbe Festlegung wie SPEC-012; die Kennung bleibt als Verweis bestehen | Keine eigene Festlegung; maßgeblich ist SPEC-012 |
 | `SPEC-047` | `EVALUATION_BUDGET_EXCEEDED` | Eine deterministische Grenze (`maxSteps`, `maxDepth`, `maxInputBytes`, `maxValueBytes`) ist überschritten | Sicherer Abbruch, kein Commit; die Fehlerantwort und der Decision Trace nennen die ausgelöste Grenze (`limit`) |
 | `SPEC-048` | `THREAT_MODEL_REVIEW_REQUIRED` | Pflichtanalyse fehlt | Release-Gate blockiert |
@@ -2371,7 +2393,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-11](lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) | [LH-FA-11.a](#lh-fa-11a--betriebsmodell-konformität), [SPEC-028](#spec-028--konformitätsfixture), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus) | `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088) | `make e2e-conformance` (SPEC-088) → `normalizedResultDigest` (SPEC-089) |
 | [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | [LH-FA-12.a](#lh-fa-12a--autoritativer-business-logic-catalog), [SPEC-027](#spec-027--regelpaket), [SPEC-029](#spec-029--decision-trace), [SPEC-035](#spec-035--geschäftslogik-verbot-in-adaptern), [SPEC-025](#spec-025--framework-api-und-runtime) | `make rule-package-check` (SPEC-038), E2E-003, E2E-008, E2E-019 (SPEC-085), `ARCH-NEG-07` (SPEC-082) | E2E-003, E2E-008, E2E-019 (SPEC-085) → `status` |
 | [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) | [LH-FA-13.a](#lh-fa-13a--versioniertes-threat-model-und-review-gate), [SPEC-039](#spec-039--threat-record), [SPEC-040](#spec-040--security-impact-record), [SPEC-112](#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries), [SPEC-113](#spec-113--stride-risikoregister) | `make threat-model-check` (SPEC-049) | — (Prozess) |
-| [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | [LH-FA-14.a](#lh-fa-14a--sicherer-regelpaket-lifecycle), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-185](#3-defaults-und-konstanten) | SEC-02, SEC-06 (SPEC-057), E2E-003, E2E-008 (SPEC-085), `make rule-package-check` (SPEC-038) | E2E-003, E2E-008 (SPEC-085), SEC-02, SEC-06 (SPEC-057) → `status`, Bericht des Security-Gates (SPEC-055) |
+| [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | [LH-FA-14.a](#lh-fa-14a--sicherer-regelpaket-lifecycle), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-185](#3-defaults-und-konstanten), [SPEC-336](#spec-336--übernahme-der-freigeberschlüssel) | SEC-02, SEC-06, SEC-36 (SPEC-057), E2E-003, E2E-008 (SPEC-085), `make rule-package-check` (SPEC-038) | E2E-003, E2E-008 (SPEC-085), SEC-02, SEC-06, SEC-36 (SPEC-057) → `status`, Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | [LH-FA-15.a](#lh-fa-15a--security-enforcement), [SPEC-042](#spec-042--security-context), [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-276](#3-defaults-und-konstanten), [SPEC-277](#3-defaults-und-konstanten), [SPEC-293](#3-defaults-und-konstanten), [SPEC-052](#spec-052--security-test-harness-und-orakel), [SPEC-202](#spec-202--rollen-und-freigaben) | SEC-01, SEC-03, SEC-05 (a) bis (f), SEC-07, SEC-09, SEC-17 (SPEC-057), `make security-negative-test` (SPEC-050), Bericht `tlsDeviations` (SPEC-155 Nr. 4) | SEC-01, SEC-03, SEC-05, SEC-09, SEC-17 (SPEC-057) → Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten) | `make bom-check`, `make consumer-smoke`, `make publication-check` (SPEC-065) | — (Lieferung) |
 | [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065) | — (Lieferung) |
@@ -2519,9 +2541,9 @@ echten Secrets oder produktiven Zielsysteme verwenden.
 
 ### SPEC-053 — Abdeckungsmatrix der Kompositionen
 
-Die Läufe `embedded` (Basiskomposition) und `distributed` (je weiterer Komposition der Referenzanwendung, SPEC-121
-Nr. 3) führen `SEC-01` bis `SEC-06`, `SEC-09`, `SEC-11` bis `SEC-13`, `SEC-29` und `SEC-31` jeweils gegen ihre echten
-Adapter aus;
+Die Läufe `embedded` (Basiskomposition) und `distributed` (je weiterer Komposition der Referenzanwendung, SPEC-121 Nr.
+3) führen `SEC-01` bis `SEC-06`, `SEC-09`, `SEC-11` bis `SEC-13`, `SEC-29`, `SEC-31` und `SEC-36` jeweils gegen ihre
+echten Adapter aus;
 
 - a) `SEC-20` bis `SEC-22` (Lebenszyklus der Identität), `SEC-23` bis `SEC-25` (Pseudonymisierung),
   `SEC-26` (Typmodule und DDL) und `SEC-32` bis `SEC-35` (Governance) laufen in der Basiskomposition und in jeder
@@ -2616,6 +2638,7 @@ die maximale Gültigkeit führt SPEC-194 (SPEC-202).
 | SEC-33 | THR-034 | Umgehung der Zuweisungsschranke: Schreiben von `role` und `role_assignment` über Objekt-, Relationsports und Regelpaket; direkte Zuweisung einer genehmigungspflichtigen Rolle; Herkunft `REQUEST` durch den Aufrufer; zwei gleichzeitige Zuweisungen unverträglicher Rollen; Ausnahme über der Höchstdauer | `MANAGED_TYPE_WRITE_REJECTED`, `ROLE_APPROVAL_REQUIRED`, Herkunft nicht annehmbar, höchstens eine Zuweisung gelingt, `SOD_EXCEPTION_INVALID`; kein Provisionierungsauftrag aus abgewiesenen Schritten | beide |
 | SEC-34 | THR-035 | Canary in Begründungen, Ablehnungsgründen, pseudonymisierten Attributen sowie (nur für das Audit) in Name und Beschreibung einer Rolle; Bericht, Anfrage und Kampagne mit Kennungen eines anderen Mandanten und ohne Berechtigung, auch Lesen durch einen Verantwortlichen, Prüfenden oder Security Officer ohne Erlaubnis der Policy | Canary fehlt in Audit, Outbox, Log, Trace, Metrik, Fehlerantwort und Export; `ACCESS_DENIED` bzw. wie nicht vorhanden; keine Rückführung | beide |
 | SEC-35 | THR-036 | Uhr vor dem Beginn bzw. vor dem Ende; parallele Läufe und Wiederholung; Ausfall über Fälligkeiten; gesperrter Mandant | Kein Übergang vor der Fälligkeit, je Fälligkeit genau eine Wirkung, Nachholen nach dem Ausfall, Ruhen bei Sperre | beide |
+| SEC-36 | THR-006 | Geänderte Allowlist mit und ohne `changedBy` übergeben, dieselbe noch einmal; Eintrag nur umsortiert; Audit-Append scheitert, danach Aktivierung mit einem neuen und mit einem entfernten Schlüssel | Je Änderung genau ein `ALLOWLIST_CHANGE` mit den betroffenen `keyId` und dem Akteur nach SPEC-336 Nr. 3, sonst keines; nach dem Fehlschlag bleibt der Stand, und die Instanz weist jede Aktivierung mit `RULE_PACKAGE_NOT_APPROVED` ab | beide |
 
 Anm. 1: Deterministische Fixtures:
 
@@ -3670,11 +3693,11 @@ nach der vorstehenden Definition).
 | ID | STRIDE | Angriffsweg / Asset | Scope | Inhärentes Risiko | Gegenmaßnahme | Negativtest |
 |---|---|---|---|---|---|---|
 | THR-001 | S | Gefälschter Principal bei DF-01/02; A-01 | Beide | Hoch | Verifizierter Kontext, Autorisierung im Use Case | SEC-01, SEC-29, SEC-30 |
-| THR-002 | T | Manipulierter Snapshot bei DF-03/10, manipulierte Allowlist der Freigeber-Schlüssel, Rollback auf ein älteres, gültig signiertes Paket; A-02/08 | Beide | Kritisch | Digest, autorisierte Freigabe über signiertes Tupel, immutable Snapshot, auditierte Allowlist mit Gültigkeit und Widerruf, Downgrade-Regel (SPEC-041, SPEC-185) | SEC-02 |
+| THR-002 | T | Manipulierter Snapshot bei DF-03/10, manipulierte Allowlist der Freigeber-Schlüssel, Rollback auf ein älteres, gültig signiertes Paket; A-02/08 | Beide | Kritisch | Digest, autorisierte Freigabe über signiertes Tupel, immutable Snapshot, auditierte Allowlist mit Gültigkeit und Widerruf, Downgrade-Regel (SPEC-041, SPEC-185) | SEC-02, SEC-36 |
 | THR-003 | R | Bestreiten privilegierter Änderung; Manipulation des Audit-Speichers; A-05 | Beide | Hoch | Anm. 1 | SEC-03, SEC-13 |
 | THR-004 | I | Secrets in OTLP/Decision Trace; A-03 | Beide | Hoch | Redaction, Zugriffskontrolle, separater Audit | SEC-04 |
 | THR-005 | D | Ressourcenerschöpfung durch komplexe Regeln, auch durch exponentiell wachsende Zwischenwerte; A-04 | Beide | Hoch | Deterministische Grenzen MaxSteps/Depth/InputBytes/ValueBytes, Laufzeitgrenze MaxDuration als Schutz der Anwendung, sicherer Abbruch | SEC-05 |
-| THR-006 | E | Selbstfreigabe privilegierter Regel, auch durch Änderung der Allowlist; A-01/02/08 | Beide | Kritisch | SoD über signierte Principals, explizite Freigaberechte, auditierte Allowlist (SPEC-041, SPEC-185) | SEC-06 |
+| THR-006 | E | Selbstfreigabe privilegierter Regel, auch durch Änderung der Allowlist; A-01/02/08 | Beide | Kritisch | SoD über signierte Principals, explizite Freigaberechte, auditierte Allowlist (SPEC-041, SPEC-185) | SEC-06, SEC-36 |
 | THR-007 | T/E | Replay/Duplikat von Provisionierungs-Events (am Broker, wenn ein Messaging-Adapter gebunden ist; sonst lokaler Outbox-Auftrag nach Crash); A-04 | Beide | Hoch | Event-Authentizität, Objektversion, Idempotenz | SEC-07 |
 | THR-008 | S | Gefälschte Service-Identität am Broker; A-06 | Weitere | Hoch | mTLS oder äquivalente Service-Authentisierung, ACLs | SEC-08 |
 | THR-009 | T | Manipulierte Connector-Antwort; A-01 | Beide | Hoch | Eingabevalidierung, Schema-/Typprüfung, minimale Rechte | SEC-09 |
@@ -7100,3 +7123,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-26 | Lastenheft 0.44.0: Benennung, Verantwortung und Systemrolle allein berechtigen in der Governance weder zum Handeln noch zum Lesen; neue Berechtigung `recertification.decide` für benannte Prüfende; Verantwortliche lesen Anfragen ihrer Rolle nur mit `access.request.approve`; Kampagnen und Berichte lesen Prüfende und Security Officer nur mit ihrer Berechtigung; Ausnahmen und überfällige Positionen brauchen die Zuteilung durch die Policy; die Allowlist der Freigeber-Schlüssel und die Policy der Keycloak-Anbindung verantwortet der Security Officer des Mandanten statt des Security Owners; betroffene Anforderungen: [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) |
 | 2026-11-26 | Lastenheft 0.45.0: Die Lizenz einer Testinstanz, die nur im Testlauf läuft und nicht weitergegeben wird, blockiert nicht und wird ausgewiesen (SPEC-196, SPEC-070, SPEC-116 `SC-11`); eine Kampagne wird nur mit Prüfenden angelegt, denen die Policy `recertification.decide` erlaubt (SPEC-312, `CAMPAIGN_INVALID`); zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung hat das Framework keinen Anwendungsfall (SPEC-202); betroffene Anforderungen: [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 | 2026-11-26 | Lastenheft 0.46.0: Das Projekt veröffentlicht keine Container-Images (SPEC-062); die Lizenzpolitik gilt für veröffentlichte Artefakte und die Images des Builds, und unveränderte Betriebssystempakete eines per Digest gepinnten Basis-Images blockieren nicht und werden ausgewiesen (SPEC-196, SPEC-070, SPEC-116 `SC-11`); betroffene Anforderungen: [LH-QA-18](lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) |
+| 2026-11-26 | Lastenheft 0.47.0: Die Anwendung übergibt die Allowlist der Freigeber-Schlüssel, das Framework erfasst jede Änderung beim Übernehmen als `ALLOWLIST_CHANGE` mit den betroffenen `keyId` (SPEC-336, SPEC-123, SPEC-185, `SEC-36`); ohne Erfassung keine Übernahme und in der Instanz keine Aktivierung (SPEC-045); betroffene Anforderungen: [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) |

@@ -42,8 +42,12 @@ Systemrolle außerhalb des Rollenkatalogs: Sie wird dort nicht gepflegt und nich
 verleiht sie. Wer sie wem zuteilt, legen Sie in Ihrer Anwendung fest; ihre Berechtigungen teilt die Policy des Mandanten
 ausdrücklich zu. Er verantwortet im Mandanten außerdem, wer Regelpakete freigeben darf (die Liste der zugelassenen
 Freigabeschlüssel). Zum Ändern dieser Liste und der Policy der Keycloak-Anbindung bringt das Framework keinen
-Anwendungsfall mit: Den Weg dafür und seine Zugriffsprüfung bauen Sie in Ihrer Anwendung. Nicht gemeint ist der
-„Security Owner“: Das ist eine Rolle im Projekt des Frameworks (Threat Model, Releases) und keine Rolle in Ihrem System.
+Anwendungsfall mit: Den Weg dafür und seine Zugriffsprüfung bauen Sie in Ihrer Anwendung. Die Liste übergeben Sie dem
+Framework beim Start und nach jeder Änderung, am besten mit der Person, die geändert hat. Weicht sie vom zuletzt
+übernommenen Stand ab, schreibt das Framework ein Audit-Ereignis; ohne mitgegebene Person steht darin „System“. Gelingt
+das nicht, gilt die neue Liste nicht, und diese Instanz aktiviert in dem Mandanten kein Regelpaket, bis die Übergabe
+gelingt. Geben Sie allen Instanzen dieselbe Liste: Sonst überschreiben sie einander. Nicht gemeint ist der „Security
+Owner“: Das ist eine Rolle im Projekt des Frameworks (Threat Model, Releases) und keine Rolle in Ihrem System.
 
 ## 2. Rollenkatalog pflegen
 

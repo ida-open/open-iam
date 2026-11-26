@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.46.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.47.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -714,6 +714,13 @@ autorisiert und auditiert. Das Framework akzeptiert nur freigegebene, unverände
 und autorisierter Herkunft. Wer in einem Mandanten Regelpakete freigeben darf, verantwortet dessen
 [Security Officer](#glossar-security-officer).
 
+Die zugelassenen Freigabeschlüssel eines Mandanten erhält das Framework von der Anwendung. Jede Änderung gegenüber dem
+zuletzt übernommenen Stand erfasst das Framework selbst als Audit-Ereignis, mit den Kennungen der hinzugefügten,
+entfernten und geänderten Schlüssel und mit dem ändernden Principal, wenn die Anwendung ihn mitgibt, sonst mit dem
+Auslöser „System“; diese Angabe prüft das Framework nicht. Eine Freigabe wird gegen den übernommenen Stand geprüft.
+Lässt sich eine Änderung nicht erfassen, wird sie nicht übernommen, und die betroffene Instanz aktiviert in dem
+Mandanten kein Paket, bis eine Übernahme gelingt.
+
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein validiertes Regelpaket mit korrektem Digest und nachweisbarer Freigabe durch einen
@@ -722,6 +729,12 @@ und autorisierter Herkunft. Wer in einem Mandanten Regelpakete freigeben darf, v
 - **Boundary:** Gegeben: Eine Veröffentlichung findet während einer laufenden Auswertung statt, und beide Paketversionen
   sind freigegeben. Wenn: die Auswertung abgeschlossen wird. Dann: gilt die Snapshot-Bindung gemäß LH-FA-12 (Boundary);
   zusätzlich ist die Herkunft beider Paketversionen im Audit nachweisbar.
+- **Boundary (Freigabeschlüssel):** Gegeben: Ein Mandant mit übernommenem Stand der Freigabeschlüssel. Wenn: die
+  Anwendung eine geänderte Liste ohne Principal übergibt und danach dieselbe Liste noch einmal. Dann: entsteht genau ein
+  Audit-Ereignis mit dem Auslöser „System“ und den Kennungen der betroffenen Schlüssel.
+- **Negative (Freigabeschlüssel):** Gegeben: Die Erfassung der Änderung scheitert. Wenn: die Anwendung die Liste
+  übergibt und danach ein Paket des Mandanten aktiviert werden soll. Dann: gilt der frühere Stand weiter, und diese
+  Instanz weist die Aktivierung mit einer eindeutigen Fehlerkennung ab.
 - **Negative:** Gegeben: Ein Paket wurde nach Freigabe manipuliert, ist nicht freigegeben oder enthält einen nicht
   zugelassenen Operator. Wenn: Laden oder Veröffentlichung versucht wird. Dann: wird es vor jeder fachlichen Wirkung
   abgelehnt, der letzte gültige Snapshot bleibt aktiv und der Vorfall wird auditiert.
@@ -3292,3 +3305,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.44.0 | 2026-11-26 | Benennung, Verantwortung oder Systemrolle allein berechtigen in der Governance weder zum Handeln noch zum Lesen, zusätzlich erlaubt es die Policy ausdrücklich: Entscheiden und Lesen in der Rezertifizierung, Lesen von Zugriffsanfragen durch Verantwortliche und Genehmigen von Ausnahmen; ausgenommen bleibt das Lesen und Zurückziehen der eigenen Anfrage; wer in einem Mandanten Regelpakete freigeben darf, und die Policy der Keycloak-Anbindung verantwortet statt des Security Owners des Projekts der Security Officer des Mandanten (LH-FA-06, LH-FA-14, LH-FA-25, LH-FA-39, LH-FA-40, LH-FA-42, LH-QA-37, Glossar) | — |
 | 0.45.0 | 2026-11-26 | Eine Testinstanz, die nur im Testlauf läuft und nicht weitergegeben wird, blockiert die Freigabe nicht wegen ihrer Lizenz und wird mit ihr ausgewiesen (LH-QA-18); eine Rezertifizierungskampagne wird nur mit Prüfenden angelegt, denen die Policy das Entscheiden erlaubt (LH-FA-42); zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung hat das Framework keinen Anwendungsfall (LH-FA-14, LH-FA-25) | — |
 | 0.46.0 | 2026-11-26 | Das Projekt veröffentlicht keine Container-Images (§5); unveränderte Betriebssystempakete eines per Digest gepinnten Basis-Images blockieren die Freigabe nicht wegen ihrer Lizenz und werden mit ihr ausgewiesen (LH-QA-18) | — |
+| 0.47.0 | 2026-11-26 | Änderungen der zugelassenen Freigabeschlüssel erfasst das Framework beim Übernehmen selbst als Audit-Ereignis, mit dem ändernden Principal, wenn die Anwendung ihn mitgibt; ohne Erfassung keine Übernahme und in der Instanz keine Aktivierung (LH-FA-14) | — |

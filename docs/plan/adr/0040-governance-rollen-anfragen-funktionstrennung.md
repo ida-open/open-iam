@@ -47,6 +47,7 @@
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
 [`SPEC-185`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel),
 [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben),
 [`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
 [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis),
@@ -156,8 +157,11 @@ Zeitsteuerung**.
    außerhalb des Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die
    Allowlist der Freigeber-Schlüssel und die Policy der Keycloak-Anbindung, weil beides Betriebsentscheidungen eines
    Mandanten sind. Das Ändern beider ist kein Anwendungsfall des Frameworks: Woher die Werte kommen und wer sie ändern
-   darf, liegt bei der Anwendung. Er ist nicht der Security Owner, die Rolle im Projekt. Eine Kampagne wird nur
-   angelegt, wenn der Policy-Port jedem benannten Prüfenden `recertification.decide` aus seinen Festlegungen erlaubt.
+   darf, liegt bei der Anwendung. Das Framework erhält die Allowlist von der Anwendung, vergleicht sie mit dem zuletzt
+   übernommenen Stand und erfasst jede Änderung selbst im Audit, bevor sie gilt
+   ([`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel)). Er ist nicht der Security
+   Owner, die Rolle im Projekt. Eine Kampagne wird nur angelegt, wenn der Policy-Port jedem benannten Prüfenden
+   `recertification.decide` aus seinen Festlegungen erlaubt.
 8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant. Er und die Prüfenden einer Kampagne
    sehen bei pseudonymisierten Attributen nur Pseudonyme; keiner von beiden löst eine Rückführung aus
    ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
@@ -193,7 +197,17 @@ Für das Handeln und Lesen aus Verantwortung, Benennung oder Systemrolle wurden 
 | C — Nur die Policy entscheidet, Verantwortung und Benennung dienen der Anzeige | Ein Ort der Berechtigung | Die Rolle und die Kampagne bestimmen nicht mehr, wer entscheidet, wie [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) und [`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) es verlangen |
 | D — Erlaubnis nur zum Handeln, Lesen folgt aus Verantwortung oder Benennung | Verantwortliche und Prüfende sehen ohne weitere Einrichtung, worum es geht | Begründungen und Berechtigungsdaten würden ohne Festlegung der Policy offengelegt ([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) |
 
+Für den Nachweis einer Änderung der Freigeberschlüssel wurden zusätzlich verglichen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Das Framework erfasst den Unterschied beim Übernehmen (gewählt)** | Kein Änderungsweg ohne Ereignis, soweit die Änderung wirksam wird; kein eigener Anwendungsfall nötig | Der Handelnde ist nur die Angabe der Anwendung; Zwischenstände fehlen |
+| B — Die Anwendung schreibt das Ereignis selbst | Sie kennt den Handelnden und jeden Zwischenstand | Ein vergessener Aufruf hinterlässt keine Spur, und die Schreiber der Kette wären nicht mehr abschließend |
+| C — Anwendungsfall des Frameworks zum Ändern, mit eigener Berechtigung | Handelnder geprüft, jede Änderung einzeln | Widerspricht [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Out-of-Scope) und braucht eine Verwaltung der Schlüssel im Framework |
+| D — Kein Ereignis für die Liste, nur für jede Freigabe | Kein Zustand zu vergleichen | Ein hinzugefügter Schlüssel bliebe bis zu seiner ersten Verwendung unsichtbar |
+
 ## Konsequenzen
+
 
 - Positiv: Genehmigungspflicht, Funktionstrennung und Höchstdauer gelten auf jedem Weg und sind an einer Stelle prüfbar.
 - Positiv: Der Nachweis läuft ohne Broker, Workflow-Engine und externe Systeme.
@@ -213,8 +227,13 @@ Für das Handeln und Lesen aus Verantwortung, Benennung oder Systemrolle wurden 
 - Negativ: Der Policy-Port muss für einen benannten Principal ohne dessen Sicherheitskontext antworten. Eine Policy, die
   nur Berechtigungen aus dem Token auswertet, kann keine Kampagne anlegen lassen. Ein Entzug der Erlaubnis nach dem
   Anlegen bleibt möglich und zeigt sich erst bei der Entscheidung.
-- Negativ: Wege zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung baut jede Anwendung selbst; wie
-  die Änderung der Allowlist dabei in das Audit gelangt, ist nicht festgelegt.
+- Negativ: Wege zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung baut jede Anwendung selbst.
+- Positiv: Der Nachweis einer Änderung der Allowlist hängt nicht davon ab, dass jede Anwendung ihn selbst schreibt.
+- Negativ: Wer geändert hat, steht im Ereignis nur, wenn die Anwendung es mitgibt, und ungeprüft. Erfasst wird der
+  Unterschied zum letzten übernommenen Stand: Änderungen, die dazwischen wieder zurückgenommen wurden, sieht niemand.
+- Negativ: Instanzen mit abweichenden Listen überschreiben einander abwechselnd; das zeigt sich nur an den Ereignissen,
+  und ein entfernter Schlüssel kann so zurückkehren. Eine Instanz, deren Übernahme scheitert, aktiviert nichts, andere
+  prüfen weiter gegen den früheren Stand.
 - Negativ: Beim Security Officer liegen Ausnahmen der Funktionstrennung, eskalierte Prüfungen, Sicherheitssperren und
   die Allowlist der Freigeber-Schlüssel, also auch, wessen Signatur eine Funktionstrennungsregel ändern kann. Die
   Trennung von Ersteller und Freigeber eines Regelpakets bleibt
@@ -242,6 +261,7 @@ Für das Handeln und Lesen aus Verantwortung, Benennung oder Systemrolle wurden 
 |---|---|---|
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Keine Kante von `open-iam-access` zu `open-iam-governance`; nur `open-iam-access` schreibt Rollen und Zuweisungen; kein Modul der Governance importiert eine Workflow- oder Connector-Bibliothek | `make architecture-check` |
 | Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
+| Sicherheitsfall | `SEC-36`: je Änderung der Allowlist genau ein Ereignis; scheitert die Erfassung, keine Übernahme und keine Aktivierung in der Instanz | `make security-negative-test` |
 | Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 

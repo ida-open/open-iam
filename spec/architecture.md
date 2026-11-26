@@ -610,6 +610,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Invariante | Komponente | Festlegung |
 | --- | --- | --- |
 | Aktivierung eines Regelpakets nur nach Digest-Prüfung und getrennter Freigabe | `ARC-025` | SPEC-041, SPEC-044, SPEC-045 |
+| Freigaben werden nur gegen einen im Audit erfassten Stand der Freigeberschlüssel geprüft | `ARC-025` | SPEC-336 |
 | Verifizierter Principal-Kontext und Autorisierung im Use Case | `ARC-026` | SPEC-042, SPEC-126 |
 | Deklarative Regeln ohne Kundencode, unter Budget | `ARC-026` | SPEC-043, SPEC-119 Nr. 4 |
 | Connectoren mit minimalen Rechten, Zieldaten unvertraut | `ARC-049` bis `ARC-054`, `ARC-074` | SPEC-119 Nr. 5, SPEC-137, SPEC-141 |
@@ -992,7 +993,8 @@ Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb de
 entscheidet die Anwendung. Die Rolle allein berechtigt zu nichts, die Policy (`ARC-006`) teilt ihm jede Berechtigung
 ausdrücklich zu. Er verantwortet je Mandant, wer Regelpakete freigeben darf (`ARC-025`), und die Policy der
 Keycloak-Anbindung (`ARC-050`). Zum Ändern beider hat das Framework keinen Anwendungsfall; Weg und Zugriffsprüfung
-liegen bei der Anwendung. Er ist nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der
+liegen bei der Anwendung. Eine geänderte Liste der Freigeberschlüssel erfasst `ARC-025` beim Übernehmen im Audit; ohne
+Erfassung gilt sie nicht. Er ist nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der
 Prozessausführung (`ARC-004`) und keines externen Workflow-Systems.
 
 ```mermaid
