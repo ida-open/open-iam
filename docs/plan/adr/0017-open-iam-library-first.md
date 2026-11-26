@@ -12,7 +12,7 @@
 [`LH-QA-26`](../../../spec/lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität),
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
 [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
-[ADR-0007](0007-deploymentunabhängige-runtime.md), [ADR-0008](0008-generischer-framework-kern.md),
+[ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0012](0012-maven-modularisierung-bom-versionierung.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)
@@ -51,7 +51,7 @@ die Prüfung von IAM-BOM, POMs, ABI-Baselines, SBOM, Provenienz und Parität an 
 Die Komposition bildet die Anwendung ([Zweck und
 Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich),
 [Glossar](../../../spec/lastenheft.md#6-glossar)); der generische BLF-Kern und beide Betriebsweisen bleiben erhalten
-([ADR-0007](./0007-deploymentunabhängige-runtime.md), [ADR-0008](./0008-generischer-framework-kern.md)). Group-ID,
+([ADR-0007](./0007-deploymentunabhaengiges-framework.md), [ADR-0008](./0008-generischer-framework-kern.md)). Group-ID,
 Basispaket und Veröffentlichungsweg führt [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die
 Versionierungs- und Kompatibilitätspolitik einschließlich Kotlin-/JDK-Supportmatrix
 [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und

@@ -12,7 +12,7 @@
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
-[ADR-0001](0001-hexagonale-kotlin-module.md), [ADR-0007](0007-deploymentunabhängige-runtime.md),
+[ADR-0001](0001-hexagonale-kotlin-module.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md),
 [ADR-0019](0019-web-framework-referenzanwendung-betriebsadapter.md)
 
 **Schärft:** [`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht),

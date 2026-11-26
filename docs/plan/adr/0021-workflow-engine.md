@@ -15,7 +15,8 @@
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0006](0006-transaktionale-outbox.md),
-[ADR-0010](0010-transaktionaler-embedded-betrieb.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
+[ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
+[ADR-0014](0014-solid-und-architecture-fitness-functions.md)
 
 **Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -43,7 +44,7 @@ der Prozesskern `blf-process` darf keine konkrete Workflow-Engine enthalten
 ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten) sieht eine optionale Durable-Prozessausführung bei
 gebundenem Prozess-Adapter vor; ohne ihn führt das Framework Prozesse über einen persistenten lokalen Adapter
-([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)).
+([ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md)).
 
 Entscheidungsdruck: Bei verteiltem Betrieb sind langlebige Prozesse mit Timern, Warten auf Ereignisse und
 Wiederholung über Services hinweg zu betreiben; zugleich dürfen Prozessdefinitionen ausschließlich deklarativ bleiben
@@ -62,9 +63,8 @@ Nr. 4).
    [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
    und Instanzstatus ([`SPEC-124`](../../../spec/spezifikation.md#spec-124--prozessinstanz)) gelten unabhängig von der
    Engine. Ohne Prozess-Adapter führt das Framework Prozesse mit der eigenen Auftragsverarbeitung aus (persistente
-   Aufträge
-   im selben Commit, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md)); `blf-process` bleibt ohne
-   Engine-Abhängigkeit.
+   Aufträge im selben Commit, [ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md)); `blf-process`
+   bleibt ohne Engine-Abhängigkeit.
 2. **Temporal als Adapter.** Der Adapter `blf-process-temporal` (Rolle Driven Adapter) führt dieselbe deklarative
    Definition mit einem generischen, deterministischen Interpreter-Workflow aus; `INVOKE_ACTIVITY` und die anderen
    Step-Typen werden auf Activities und Timer abgebildet. Es gibt keinen kundenspezifischen Workflow-Code.

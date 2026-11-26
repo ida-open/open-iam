@@ -12,7 +12,7 @@
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md)
 
 **Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -30,8 +30,8 @@ Eine Distributed Runtime stellt die Ereignisse der Outbox zwischen Services zu; 
 Messaging ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)).
 [ADR-0006](./0006-transaktionale-outbox.md) legt die Konsistenzgrenze an die lokale Datenbanktransaktion und macht sie
-vom Transport unabhängig, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md) führt die Aufträge ohne
-Messaging-Adapter mit lokalen Workern aus;
+vom Transport unabhängig, [ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) führt die Aufträge
+ohne Messaging-Adapter mit lokalen Workern aus;
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) (Negative) und
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) schließen
 aus, dass der Embedded-Betrieb an einen Broker gebunden wird. Die Komposition bildet die Anwendung, nicht das Framework;

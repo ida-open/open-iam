@@ -32,7 +32,7 @@
 [`SPEC-050`](../../../spec/spezifikation.md#spec-050--security-negativtests),
 [`SPEC-051`](../../../spec/spezifikation.md#spec-051--gemeinsamer-security-fixture-vertrag),
 [`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel),
-[`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix),
+[`SPEC-053`](../../../spec/spezifikation.md#spec-053--abdeckungsmatrix-der-kompositionen),
 [`SPEC-054`](../../../spec/spezifikation.md#spec-054--gate-stufen-und-exit-codes),
 [`SPEC-055`](../../../spec/spezifikation.md#spec-055--security-report-und-provenienz),
 [`SPEC-056`](../../../spec/spezifikation.md#spec-056--risikoakzeptanz-und-ausnahmeregel),
@@ -101,7 +101,7 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
    ersetzt keine fachliche Risikoentscheidung.
 5. **Grenze der Zusage.** Eine gemeinsame JVM ist keine Sicherheitsisolierung; für den Code der Anwendung in derselben
    JVM gibt es ein Policy- und Review-Gate, keinen Sandbox-Nachweis (`SEC-10`,
-   [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
+   [`SPEC-053`](../../../spec/spezifikation.md#spec-053--abdeckungsmatrix-der-kompositionen)).
 
 ## Verglichene Alternativen
 
@@ -117,7 +117,7 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
 - Positiv: Sicherheitsrelevante Datenflüsse, Rollen und Trust Boundaries werden vor der Freigabe geprüft; jede Bedrohung
   ist über ID, Owner, Gegenmaßnahme und Negativtest nachvollziehbar.
 - Positiv: Die Kompositionen haben gemeinsame und spezifische Bedrohungsszenarien (`SEC-07` und
-  `SEC-07E`, [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix)).
+  `SEC-07E`, [`SPEC-053`](../../../spec/spezifikation.md#spec-053--abdeckungsmatrix-der-kompositionen)).
 - Negativ: Die Einstufungen sind Architekturannahmen zum inhärenten Risiko, keine gemessenen Risiken
   ([`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries));
   das Restrisiko sinkt erst mit implementierter Gegenmaßnahme und bestandenem Negativtest
@@ -140,7 +140,7 @@ und ein verpflichtendes Security-Impact-Review mit Release-Gate bei sicherheitsr
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Modell-/Referenzchecker | Alle Datenflüsse, Trust Boundaries und Bedrohungen referenziert, Pflichtfelder nach [`SPEC-039`](../../../spec/spezifikation.md#spec-039--threat-record) gesetzt, Review-Entscheidung vorhanden, keine nicht akzeptierten hohen oder kritischen Risiken ([`SPEC-049`](../../../spec/spezifikation.md#spec-049--security-review-gate)) | `make threat-model-check` |
-| Security-Negativtests | `SEC-01` bis `SEC-19` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)): Authentisierung und Autorisierung, Regelpaket-Manipulation, Audit, Secret-Redaction, Ressourcenlimits, Selbstfreigabe, Replay, die Connector-Fälle `SEC-14` bis `SEC-18` und die Discovery-/JWKS-Abrufe `SEC-19`; Abdeckung je Komposition nach [`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix) | `make security-negative-test` |
+| Security-Negativtests | `SEC-01` bis `SEC-19` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)): Authentisierung und Autorisierung, Regelpaket-Manipulation, Audit, Secret-Redaction, Ressourcenlimits, Selbstfreigabe, Replay, die Connector-Fälle `SEC-14` bis `SEC-18` und die Discovery-/JWKS-Abrufe `SEC-19`; Abdeckung je Komposition nach [`SPEC-053`](../../../spec/spezifikation.md#spec-053--abdeckungsmatrix-der-kompositionen) | `make security-negative-test` |
 | Report-Prüfung | JUnit XML und JSON nach Schema, Testvollständigkeit, referenzierte Bedrohungen, Artefaktbindung ([`SPEC-055`](../../../spec/spezifikation.md#spec-055--security-report-und-provenienz)) | `make security-report-check` |
 
 Stufen, Exit-Codes und Risikoakzeptanz der Targets legen

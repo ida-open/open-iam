@@ -14,7 +14,7 @@
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-QA-20`](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-embedded-betrieb.md),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)
@@ -33,9 +33,10 @@
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) verlangt, dass nach einer
 bestätigten Mutation Objektzustand, Outbox-Ereignis und Audit-Nachweis nicht auseinanderfallen und Queue-Aufträge nach
 einem Neustart erneut zustellbar sind. [ADR-0006](./0006-transaktionale-outbox.md) legt die Konsistenzgrenze an die
-lokale Datenbanktransaktion und macht sie vom Produkt unabhängig, [ADR-0010](./0010-transaktionaler-embedded-betrieb.md)
-bezieht im Embedded-Betrieb die Transaktionsgrenze über den Port des Transaktionsadapters und führt die Aufträge ohne
-Broker. Der Kern kennt für die Persistenz nur Ports und Verträge (Persistenz über `UnitOfWork`,
+lokale Datenbanktransaktion und macht sie vom Produkt unabhängig,
+[ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) bezieht im Embedded-Betrieb die
+Transaktionsgrenze über den Port des Transaktionsadapters und führt die Aufträge ohne Broker. Der Kern kennt für die
+Persistenz nur Ports und Verträge (Persistenz über `UnitOfWork`,
 [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), mit den Port-Contract-Fixtures,
 [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)). Das Framework liefert Adapter-Module, die
 ein Produkt an einen Port binden ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
@@ -69,12 +70,12 @@ Nr. 2); die Ports bleiben produktfrei.
    [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)). Der Adapter ist
    optional: Eine Anwendung setzt ihn ein oder einen eigenen Persistenzadapter.
 2. **Ein Adapter, ein Produkt.** Das Framework liefert genau einen Persistenzadapter, den für PostgreSQL. Er hält
-   Objektzustand, Audit, Outbox und Aufträge in einer lokalen Transaktion
-   ([ADR-0006](./0006-transaktionale-outbox.md)) und bindet die Persistenz über den Port `UnitOfWork`
-   ([ADR-0010](./0010-transaktionaler-embedded-betrieb.md)). Der Dialekt ist Eigenschaft des Adapters, kein
-   Parameter: Der Dialekt von `blf-persistence-postgresql` ist PostgreSQL
-   ([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung) Nr. 3).
-   Produktspezifische SQL-Mittel nutzt der Adapter nur hinter dem Port.
+   Objektzustand, Audit, Outbox und Aufträge in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md))
+   und bindet die Persistenz über den Port `UnitOfWork`
+   ([ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md)). Der Dialekt ist Eigenschaft des
+   Adapters, kein Parameter: Der Dialekt von `blf-persistence-postgresql` ist PostgreSQL
+   ([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung) Nr. 3). Produktspezifische
+   SQL-Mittel nutzt der Adapter nur hinter dem Port.
 3. **Weitere Datenbankprodukte.** Ein anderes Produkt ist ein eigener Adapter hinter denselben Ports, mit eigenen
    Fixtures, der sein Schema selbst ableitet; er gilt, sobald er die Port-Contract-Fixtures
    ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) besteht. Ein Anwender schreibt ihn

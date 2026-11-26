@@ -21,7 +21,7 @@
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
-[`SPEC-053`](../../../spec/spezifikation.md#spec-053--runtime-abdeckungsmatrix),
+[`SPEC-053`](../../../spec/spezifikation.md#spec-053--abdeckungsmatrix-der-kompositionen),
 [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
 [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
 [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
