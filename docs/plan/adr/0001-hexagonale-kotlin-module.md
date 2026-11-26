@@ -26,18 +26,17 @@
 
 ## Kontext
 
-[`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
-verlangt eine Schichtung mit expliziten Driving und Driven Ports und Adaptern und dass Domain-Module von Frameworks,
-Adaptern sowie Datenbank-, Messaging- und Telemetrie-Clients unabhängig sind, und weist das über eine
-Abhängigkeitsprüfung des Build-Systems und automatisierte Architekturtests nach; eine bewusst eingeführte verbotene
-Abhängigkeit muss den Check fehlschlagen lassen. Dieselbe Fachlogik läuft in zwei Betriebsmodellen
+[`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) verlangt
+eine Schichtung mit expliziten Driving und Driven Ports und Adaptern und dass Domain-Module von Frameworks, Adaptern
+sowie Datenbank-, Messaging- und Telemetrie-Clients unabhängig sind, und weist das über eine Abhängigkeitsprüfung des
+Build-Systems und automatisierte Architekturtests nach; eine bewusst eingeführte verbotene Abhängigkeit muss den Check
+fehlschlagen lassen. Dieselbe Fachlogik läuft in zwei Betriebsmodellen
 ([`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle): modularer Monolith ohne
-Kubernetes und optional verteilter Betrieb), die sich nur in Driving- und Driven-Adaptern und in der Komposition
-unterscheiden; die Komposition bildet die Anwendung. Das Framework ist hexagonal geschnitten, und die Fachlogik darf
-an kein Web-Framework, Persistenz- oder Messagingprodukt gebunden sein. Die Architektursicht lässt Abhängigkeiten
-compile-time nach innen laufen ([Schichten und
-Constraints](../../../spec/architecture.md#2-schichten-und-constraints)); das Lastenheft schreibt kein Build-Werkzeug
-vor, die Spezifikation setzt Gradle-Projektkanten voraus
+Kubernetes und wahlweise verteilter Betrieb), die sich nur in Driving- und Driven-Adaptern und in der Komposition
+unterscheiden; die Komposition bildet die Anwendung. Das Framework ist hexagonal geschnitten, und die Fachlogik darf an
+kein Web-Framework, Persistenz- oder Messagingprodukt gebunden sein. Die Architektursicht lässt Abhängigkeiten
+compile-time nach innen laufen ([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints));
+das Lastenheft schreibt kein Build-Werkzeug vor, die Spezifikation setzt Gradle-Projektkanten voraus
 ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
 [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)).
 

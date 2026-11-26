@@ -121,13 +121,12 @@ Die Voreinstellung bleibt bei 3000 Bit, auch wenn verbreitete Ziele darunter lie
 Microsoft Entra ID und Microsoft Graph baut das System in der Voreinstellung keine Verbindung auf
 (`TRANSPORT_NOT_SECURED` vor dem Zielaufruf, ohne gesendete Zugangsdaten); wer ein solches Ziel anbindet, stellt für
 dieses Ziel `TRANSPORT_TLS_RSA_MIN_BITS = 2048` mit Begründung ein, als konfigurierte und ausgewiesene Abweichung. Die
-Betreiberanleitung trägt je ausgeliefertem Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` das Fehlerbild
-ohne die Abweichung und die Einstellung; `make operator-guide-check` prüft den Abschnitt
+Betreiberanleitung trägt je Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` das Fehlerbild ohne die
+Abweichung und die Einstellung; `make operator-guide-check` prüft den Abschnitt
 ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 12,
 [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)). Ist ein solcher Endpunkt
 der OIDC-Issuer, gilt die Lockerung nur für die Verbindung `oidc-issuer`; die übrigen Verbindungen und die Ziele
-behalten 3000, und die Betreiberanleitung nennt das im Abschnitt „OIDC-Issuer mit RSA-2048-Endzertifikat“
-(Nr. 12 c)).
+behalten 3000, und die Betreiberanleitung nennt das im Abschnitt „OIDC-Issuer mit RSA-2048-Endzertifikat“ (Nr. 12 c)).
 
 Die Rückrufprüfung bleibt auch dort in der Voreinstellung, wo die Gegenstelle keinen Rückrufstatus bereitstellt. Für die
 Datenhaltung von `blf-persistence-postgresql` endet dann der Start des Frameworks mit `TRANSPORT_NOT_SECURED` ohne
@@ -212,7 +211,7 @@ setzen?
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (l): Lockerung auf 2048 Bit global und je Ziel, Verschärfung, jeweils mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte und fehlende Begründung, `DENY`, keine Änderung zur Laufzeit, dazu in (i) ein unbekannter Name einer Verbindung und in (l) ein globales `OFF` auch mit Begründung; (m) und (n): widerrufene Zertifikate und nicht erreichbarer Rückrufstatus abgewiesen; (r): `OFF` mit Begründung nur für ein Ziel, die übrige Prüfung gilt weiter; (s) bis (u): Abweichung nur für `persistence` bzw. `oidc-issuer`, jeweils mit Audit-Ereignis und Eintrag in `tlsDeviations`, und Rangfolge Verbindung vor global; (v): derselbe Parameter in Konfiguration und Richtlinienobjekt mit gleichem und mit verschiedenem Wert bzw. verschiedener Begründung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Betreiberanleitung | Je ausgeliefertem Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` der Abschnitt „TLS-Mindestlänge“ mit Fehlerbild und Abweichung, dazu die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a), Nr. 12 b) und c)) | `make operator-guide-check` |
+| Betreiberanleitung | Je Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` der Abschnitt „TLS-Mindestlänge“ mit Fehlerbild und Abweichung, dazu die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a), Nr. 12 b) und c)) | `make operator-guide-check` |
 | Bericht | `tlsDeviations` führt jede wirksame Abweichung je Geltungsbereich (global, Zielsystem, Verbindung ohne Zielsystem) mit Begründung; eine abweichende Einstellung ohne Eintrag lässt das Gate fehlschlagen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger
@@ -222,9 +221,9 @@ Erneut prüfen, wenn
 - eine neue Fassung von BSI TR-02102-2 PKCS#1-v1.5-Signaturen in Zertifikaten ausdrücklich zulässt oder ausschließt;
 - die Berichte `tlsDeviations` zeigen, dass Anwender die Mindestlänge regelmäßig senken müssen und die Voreinstellung
   nicht mehr zur Verbreitung der Endzertifikate passt;
-- die gelesenen Ketten der ausgelieferten Ziele ausnahmslos PSS oder ECDSA verwenden, sodass die Abweichung entfallen
-  kann, oder die Endpunkte von AWS und Microsoft Endzertifikate ab 3000 Bit oder eine ECDSA-Kette liefern, sodass die
-  Abweichung je Ziel entfallen kann;
+- die gelesenen Ketten dieser Ziele ausnahmslos PSS oder ECDSA verwenden, sodass die Abweichung entfallen kann, oder die
+  Endpunkte von AWS und Microsoft Endzertifikate ab 3000 Bit oder eine ECDSA-Kette liefern, sodass die Abweichung je
+  Ziel entfallen kann;
 - ein Angriff auf RSASSA-PKCS1-v1_5 mit SHA-2 bei Schlüsseln ab 3000 Bit bekannt wird;
 - die Berichte `tlsDeviations` zeigen, dass Anwender die Rückrufprüfung regelmäßig abschalten, oder `OFF` für so
   viele Ziele einzeln setzen, dass ein globales `OFF` verlangt wird;

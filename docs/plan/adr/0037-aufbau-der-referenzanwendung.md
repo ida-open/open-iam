@@ -26,8 +26,8 @@
 [ADR-0001](0001-hexagonale-kotlin-module.md) legt die hexagonale Schichtung des Frameworks fest; die Komposition, die
 Driving- und Driven-Seite verdrahtet, ist kein Modul des Frameworks, sondern Sache der Anwendung
 ([`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung)). Die Referenzanwendung ist
-die Anwendung, die das Projekt zum Nachweis bereitstellt: Sie bildet die Basiskomposition in jedem Release und optional
-weitere Kompositionen
+die Anwendung, die das Projekt zum Nachweis bereitstellt: Sie bildet in jedem Release die Basiskomposition und die
+weitere Komposition (mit Broker, Workflow-Engine, mehreren Services und Kubernetes-Testbereitstellung)
 ([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2). Sie ist
 kein veröffentlichtes Artefakt und steht nicht im BOM. Zu entscheiden ist, wie sie aufgebaut ist, damit der Nachweis
 aussagekräftig bleibt: Die Prüfung des Frameworks im E2E ist nur so viel wert wie die Komposition, in der sie läuft;
@@ -47,15 +47,14 @@ Wurzel (Bootstrap), die als einzige Stelle Driving- und Driven-Adapter und deren
 REST-Driving-Adapter der Anwendung in einem eigenen Modul der Referenzanwendung und mit denselben Hexagon-Regeln wie das
 Framework**.
 
-1. **Eine Wurzel je Komposition.** Die Basiskomposition
-   und jede weitere Komposition haben je eine Wurzel. Sie bindet Kern,
-   IAM-Module, Typmodule und die Adapter der Bestückung
+1. **Eine Wurzel je Komposition.** Die Basiskomposition und die weitere Komposition haben je eine Wurzel. Sie bindet
+   Kern, IAM-Module, Typmodule und die Adapter der Bestückung
    ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)) an die Ports
    ([`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht)). Sie enthält keine Fachregel
    ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
 2. **Dieselben Bausteine, verschiedene Wurzeln.** Die Kompositionen unterscheiden sich nur in den Adaptern und in der
-   Wurzel; Kern, Anwendungsschicht und Typmodule sind dieselben. Was in der einen Komposition fachlich gilt, gilt in
-   jeder weiteren.
+   Wurzel; Kern, Anwendungsschicht und Typmodule sind dieselben. Was in der einen Komposition fachlich gilt, gilt auch
+   in der anderen.
 3. **Der REST-Driving-Adapter gehört der Anwendung.** Er liegt in einem eigenen Modul der Referenzanwendung, ruft nur
    Driving Ports auf und bildet Transport-DTOs ab (`HEX-03`,
    [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)); der REST-Vertrag selbst
@@ -89,7 +88,7 @@ Framework**.
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Wurzel je Komposition, REST-Adapter in der Anwendung, Hexagon-Regeln auch hier (gewählt)** | Der Nachweis belegt das Framework und nicht die Verdrahtung; die Parität der Kompositionen ist aussagekräftig, weil sie sich nur in Adaptern und Wurzel unterscheiden; die Regeln sind dieselben wie im Framework und mit demselben Werkzeug prüfbar; die Referenz ist ein tragfähiges Beispiel für die Anleitung | Eine zusätzliche Prüfung des `architecture-check` über die Referenzanwendung; je weiterer Komposition eine weitere Wurzel zu pflegen |
+| **A — Wurzel je Komposition, REST-Adapter in der Anwendung, Hexagon-Regeln auch hier (gewählt)** | Der Nachweis belegt das Framework und nicht die Verdrahtung; die Parität der Kompositionen ist aussagekräftig, weil sie sich nur in Adaptern und Wurzel unterscheiden; die Regeln sind dieselben wie im Framework und mit demselben Werkzeug prüfbar; die Referenz ist ein tragfähiges Beispiel für die Anleitung | Eine zusätzliche Prüfung des `architecture-check` über die Referenzanwendung; zwei Wurzeln zu pflegen |
 | B — Kompositionen als Module des Frameworks (`blf-runtime-*`) | Eine Anwendung bindet eine fertige Komposition ein; kein Verdrahtungsaufwand | Das Framework legte Komposition, Adapter und Produkte fest, die die Anwendung wählen soll; die Komposition wäre Teil des Kompatibilitätsvertrags; widerspricht der Trennung von Framework und Anwendung |
 | C — Eine Wurzel für alle Kompositionen, gesteuert über Konfiguration | Weniger Code; ein Start | Die Basiskomposition hinge im Classpath an den Adaptern der verteilten Komposition (Messaging, Workflow); [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) (Betrieb ohne verteilte Infrastruktur) wäre nur über Konfiguration, nicht über den Aufbau belegt |
 | D — Komposition und Adapter in einem Modul ohne Schichtprüfung | Geringster Aufwand | Adapter und Wurzel sind nicht unterscheidbar, die Hexagon-Regeln nicht prüfbar; eine Fachregel in der Wurzel fiele nicht auf |
@@ -101,7 +100,7 @@ Framework**.
 - Positiv: Die Referenzanwendung ist das lauffähige Beispiel zur Anleitung `docs/user/komposition.md`; was dort steht,
   zeigt sie.
 - Negativ: Die Referenzanwendung ist Code des Projekts, der geprüft, gebaut und gepflegt wird, ohne Zusage an Dritte;
-  jede weitere Komposition verdoppelt die Pflege der Wurzel und ihrer E2E-Läufe.
+  die zweite Komposition verdoppelt die Pflege der Wurzel und ihrer E2E-Läufe, und beide gehören zu jedem Release.
 - Negativ: Der REST-Adapter in der Anwendung ist kein Baustein des Frameworks; wer REST braucht, baut ihn nach dem
   REST-Vertrag selbst und kann sich am Aufbau der Referenzanwendung orientieren.
 
@@ -110,14 +109,14 @@ Framework**.
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Hexagon-Regeln über die Komposition ([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` gelten für die Module der Referenzanwendung; eine Fachregel in einer Wurzel oder einem Adapter, eine Kante von Kern oder Anwendungsschicht nach außen und ein Aufruf eines Driven Adapters aus einem Driving Adapter lassen den Check fehlschlagen | `make architecture-check` |
-| Konformitätssuite ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) | Dieselben fachlichen Fälle laufen in der Basiskomposition und in jeder weiteren Komposition mit gleichem Ergebnis | `make conformance-check` |
+| Konformitätssuite ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) | Dieselben fachlichen Fälle laufen in der Basiskomposition und in der weiteren Komposition mit gleichem Ergebnis | `make conformance-check` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn
 
 - das Lastenheft eine Komposition als Lieferung des Frameworks verlangt (Option B);
-- eine weitere Komposition der Referenzanwendung Adapter braucht, die der Basiskomposition widersprechen (Option C);
+- die weitere Komposition der Referenzanwendung Adapter braucht, die der Basiskomposition widersprechen (Option C);
 - der `architecture-check` die Referenzanwendung nicht erfassen kann;
 - eine Framework-ADR eine Fitness Function verlangt, die die Basiskomposition nicht ausführen kann.
 

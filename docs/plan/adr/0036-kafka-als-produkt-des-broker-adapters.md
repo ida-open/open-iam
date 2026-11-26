@@ -47,8 +47,8 @@ Adapter bindet, ohne dass Kern, IAM-Module oder eine Komposition ohne Messaging-
 
 ## Entscheidung
 
-Wir wählen **Apache Kafka als das Produkt, das der optionale Adapter `blf-messaging-kafka` an den Messaging-Port
-bindet**
+Wir wählen **Apache Kafka als das Produkt, das der einzeln einzubindende Adapter `blf-messaging-kafka` an den
+Messaging-Port bindet**
 ([`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
 Nr. 3); der Port bleibt produktfrei, und eine Komposition ohne Messaging-Adapter braucht ihn nicht.
 
@@ -77,7 +77,7 @@ Nr. 3); der Port bleibt produktfrei, und eine Komposition ohne Messaging-Adapter
 | A — Nur der Port, kein Broker-Adapter im Framework | Keine Produktbindung und keine Client-Abhängigkeit im Projekt; jede Anwendung wählt ihren Broker | Jede Anwendung mit mehreren Services baut Relay, Schlüsselwahl und Service-Authentisierung neu; für die Parität ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) gäbe es keinen gemeinsam geprüften Adapter, nur den Port-Vertrag |
 | B — Broker-freier Relay auch zwischen mehreren Services: Services lesen die Outbox des Object-Service als Datenbank-Queue | Kein zusätzlicher Broker, dieselbe Mechanik wie ohne Messaging-Adapter | Koppelt Services über die Datenbank des Object-Service und verletzt den alleinigen Writer ([`SPEC-034`](../../../spec/spezifikation.md#spec-034--externe-commands-über-driving-adapter)); Skalierung und Replay des Lesens ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) hingen an einer Tabelle |
 | C — RabbitMQ (Streams) oder NATS JetStream statt Kafka | Persistente, wiederabspielbare Logs sind vorhanden (RabbitMQ Streams und Super Streams, JetStream); einfacheres Betriebsmodell für reine Arbeitswarteschlangen und geringerer Ressourcenbedarf | Kein Funktionsmangel, sondern eine Präferenz: Partitionierte Topics mit Consumer-Groups sind das etablierte Modell für horizontal skalierende Worker und den Vergleichstest mit einem und zwei Workern ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)), und Clients und Testwerkzeuge sind für Kafka breiter vorhanden; ein Wechsel bleibt ein Adapterwechsel hinter dem Messaging-Port |
-| **D — Kafka im optionalen Adapter `blf-messaging-kafka`** | Dauerhaftes, partitioniertes Log mit Consumer-Groups für horizontale Worker und Replay, mTLS und ACLs; ein gemeinsam geprüfter Adapter für jede Komposition mit mehreren Services | Betriebsaufwand eines Kafka-Clusters in jeder Anwendung, die den Adapter einsetzt; Zustellung mindestens einmal verlangt idempotente Empfänger; das Framework trägt eine Client-Abhängigkeit in einem optionalen Modul |
+| **D — Kafka im einzeln einzubindenden Adapter `blf-messaging-kafka`** | Dauerhaftes, partitioniertes Log mit Consumer-Groups für horizontale Worker und Replay, mTLS und ACLs; ein gemeinsam geprüfter Adapter für jede Komposition mit mehreren Services | Betriebsaufwand eines Kafka-Clusters in jeder Anwendung, die den Adapter einsetzt; Zustellung mindestens einmal verlangt idempotente Empfänger; das Framework trägt eine Client-Abhängigkeit in einem Modul, das nur einbindet, wer es braucht |
 
 Nicht belegt sind die Aussagen der Alternative C über RabbitMQ und NATS (Streams, Betriebsmodell); kein Lauf und keine
 Fundstelle stützt sie.

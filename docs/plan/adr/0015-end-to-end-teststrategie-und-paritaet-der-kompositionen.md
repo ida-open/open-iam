@@ -20,7 +20,6 @@
 [`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-040`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung),
 [`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat),
 [`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel),
 [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
@@ -39,24 +38,24 @@
 
 ## Kontext
 
-[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises)
-verlangt, vollständige generische Abläufe vom öffentlichen Driving Port bis zu Objektzustand, Audit, Outbox, Prozess
-und simuliertem Zielsystem mit denselben fachlichen Szenariodefinitionen für die Basiskomposition und jede weitere
+[`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) verlangt,
+vollständige generische Abläufe vom öffentlichen Driving Port bis zu Objektzustand, Audit, Outbox, Prozess und
+simuliertem Zielsystem mit denselben fachlichen Szenariodefinitionen für die Basiskomposition und die weitere
 Komposition des Nachweises zu prüfen.
-[`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) fordert identische
-normalisierte Ergebnisse gemeinsamer Fixtures, isolierte und reproduzierbare Läufe und die Zuordnung zu Commit und
-Artefakt-Digest, [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)
-Assertions über API-Antworten hinaus mit begrenztem Polling statt fixer Sleeps,
+[`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) fordert identische normalisierte
+Ergebnisse gemeinsamer Fixtures, isolierte und reproduzierbare Läufe und die Zuordnung zu Commit und Artefakt-Digest,
+[`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen) Assertions über
+API-Antworten hinaus mit begrenztem Polling statt fixer Sleeps,
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e)
 Pflichtfälle für Regelpaket-Freigabe, Snapshot-Pinning, Crash und Wiederanlauf, Idempotenz, Konkurrenz, unberechtigte
 Zugriffe, Audit und Secret-Redaction. Die Parität selbst fordern
-[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)
-und [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität): gleiche kanonische
+[`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) und
+[`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität): gleiche kanonische
 Ergebnisse nach Abschluss aller Aufträge bei zulässig abweichender Zustellung, Latenz und Reihenfolge. Die Komposition
-bildet die Anwendung, nicht das Framework: Der Nachweis des Frameworks bildet die Basiskomposition in jedem Release
-(alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und optional eine weitere Komposition ([Zweck und
-Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); für jede weitere Komposition, die der
-Nachweis bildet, sind Parität und End-to-End-Tests Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
+bildet die Anwendung, nicht das Framework: Der Nachweis des Frameworks bildet in jedem Release die Basiskomposition
+(alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und die weitere Komposition (mit Broker, Workflow-Engine
+und mehreren Services) ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); Parität
+und End-to-End-Tests beider sind Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
 ([ADR-0008](./0008-generischer-framework-kern.md)); der Szenariokatalog setzt keine IAM-Fachobjekte voraus
 ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
 
@@ -105,12 +104,8 @@ Kompositions-Harness-Adaptern; die Parität wird über normalisierte fachliche E
   nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) mit JUnit XML und
   JSON-Report. Das Gate ist fail-closed: Nur `PASS` ist grün; `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`,
   `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren
-  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Ob der
-  Nachweis eine weitere Komposition bildet, entscheidet das Release-Manifest
-  ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)); wann die Läufe gegen
-  eine weitere Komposition entfallen und wie der Bericht sie ausweist (Pflichtfeld `runtimeDelivery`,
-  [`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), legt
-  [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest.
+  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Die Läufe beider
+  Kompositionen sind in jedem Release Pflichtchecks.
 
 Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Joiner-Mover-Leaver-, Antrags-,
 Rezertifizierungs- und UI-E2E gehören nicht dazu; die Keycloak-Integrations-E2E
@@ -142,10 +137,9 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 - Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen
   Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um
   ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
-- Negativ: Ein Release, dessen Nachweis keine weitere Komposition bildet, besteht das Gate allein mit den
-  Läufen der Basiskomposition; die Parität bleibt dann ungeprüft und erscheint nach
-  [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 als nicht
-  gebildet, nicht als grün.
+- Negativ: Jedes Release braucht die vollständigen Läufe der weiteren Komposition mit Containerumgebung und
+  Kubernetes-Testumgebung; ein Ausfall dieser Umgebung blockiert das Release auch dann, wenn die Basiskomposition
+  vollständig besteht.
 - Negativ: Zwei Harness-Adapter, der gemeinsame Runner und das kanonische Orakel sind zu pflegen; jede neue externe
   Prozesswirkung braucht Effektjournal und Testdouble an der Systemgrenze
   ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)).
@@ -180,7 +174,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | E2E-Runner, Harness der Basiskomposition | Katalog `E2E-001` bis `E2E-010` in einer JVM ohne Kubernetes, Kafka und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
-| E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); entfällt nach [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 | `make e2e-distributed` |
+| E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); Pflichtcheck jedes Release | `make e2e-distributed` |
 | Fault-Injection-Fixtures | Crash vor Commit, nach Commit vor Zustellung und während der Consumer-Verarbeitung erzeugen keine verlorene oder doppelte fachliche Wirkung (`E2E-005`, [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)) | `make e2e-embedded`, `make e2e-distributed` |
 | Paritätsvergleich | `normalizedResultDigest` je Szenario in beiden Kompositionen gleich; eine Abweichung ist ein Befund mit strukturiertem Diff ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-conformance` |
 | Reportprüfung | Reports nach `tests/e2e/report.schema.json` und Abdeckungsmatrix; fehlende, doppelte oder nicht zugeordnete Resultate blockieren ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)) | `make e2e-report` |
@@ -195,12 +189,11 @@ und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabel
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn `make e2e-conformance` für ein Pflichtszenario `E2E-001` bis `E2E-010` eine Paritätsabweichung
-zwischen der Basiskomposition und einer weiteren Komposition meldet, deren Ursache nicht in einer Implementierung liegt,
-sondern in der
-Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich dokumentierte
-Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald der Katalog je Mandant
-statt einmal je Installation gelten soll. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer
-neuen externen Prozesswirkung.
+zwischen der Basiskomposition und der weiteren Komposition meldet, deren Ursache nicht in einer Implementierung liegt,
+sondern in der Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich
+dokumentierte Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald der Katalog
+je Mandant statt einmal je Installation gelten soll. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik
+oder einer neuen externen Prozesswirkung.
 
 ## Geschichte
 

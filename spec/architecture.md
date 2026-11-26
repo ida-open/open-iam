@@ -14,18 +14,18 @@ oben ist ein Frische-Marker, kein Protokoll.
 ## Architekturgrundsatz
 
 Der **Kotlin/JVM-Kern** (BLF-Kern) ist unabhängig von IAM, Spring Boot/Ktor, Persistenz, OTel, Kubernetes und
-Netzwerktransport. Er enthält das im Code typisiert deklarierte Objektmodell, das deklarative Regelmodell und
-die gemeinsame Auswertungssemantik. Das **Framework** besteht aus allem, was die hexagonale Architektur ausmacht: dem
-Kern, der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern, dazu dem
-Testkit als Werkzeug. Kern und Anwendungsschicht bilden das Hexagon und enthalten kein Produkt; jedes Produkt steht in
-einem Adapter hinter einem Port. Die **Komposition**, die Ports und Adapter verdrahtet, bildet die Anwendung; die
+Netzwerktransport. Er enthält das im Code typisiert deklarierte Objektmodell, das deklarative Regelmodell und die
+gemeinsame Auswertungssemantik. Das **Framework** besteht aus allem, was die hexagonale Architektur ausmacht: dem Kern,
+der Anwendungsschicht (den IAM-/IGA-Modulen), den Ports (Driving und Driven) und den Adaptern, dazu dem Testkit als
+Werkzeug. Kern und Anwendungsschicht bilden das Hexagon und enthalten kein Produkt; jedes Produkt steht in einem Adapter
+hinter einem Port. Die **Komposition**, die Ports und Adapter verdrahtet, bildet die Anwendung; die
 Anwenderdokumentation beschreibt, wie. Komposition und Referenzanwendung gehören nicht zum Framework. Das Framework ist
 ohne Netzwerk, Broker, Workflow-Server und Kubernetes in einer JVM betreibbar und lässt sich auf mehrere Services
-verteilen; das Verhalten hängt an den gebundenen Adaptern, die fachliche Semantik ist in jeder Bindung dieselbe. Die
-Referenzanwendung bildet die Basiskomposition in jedem Release und optional weitere Kompositionen. Ein logisch
-zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale
-Auswertung ist zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services
-implementiert.
+verteilen; das Verhalten hängt an den gebundenen Adaptern, die fachliche Semantik ist in jeder Bindung dieselbe. Jedes
+Release liefert alle Adapter, Connectoren und das Testkit des Frameworks; die Einbindung ist optional, ein Anwender
+bindet nur ein, was seine Anwendung nutzt. Die Referenzanwendung bildet in jedem Release die Basiskomposition und die
+weitere Komposition. Ein logisch zentraler Regelkatalog veröffentlicht unveränderliche Snapshots; lokale Auswertung ist
+zulässig. Kundenspezifische Entscheidungen werden nicht in Connectoren oder externen Business-Services implementiert.
 
 Eine **Installation** (Datenhaltung und Prozesse einer Anwendung) hält **mehrere Mandanten** in einer gemeinsamen
 Datenbank mit gemeinsamen Tabellen; jede mandantengebundene Zeile trägt die Mandantenkennung `tenantId`. Jeder Aufruf
@@ -62,7 +62,7 @@ flowchart TB
     TCX["ARC-071 Mandantenkontext"]
     ISO["ARC-072 Mandantenisolation im Persistenzadapter"]
     TEN["ARC-073 Mandantenverwaltung"]
-    REF["ARC-069 Referenzanwendung (bildet die Basiskomposition, optional weitere Kompositionen; Funktionsnachweis)"]
+    REF["ARC-069 Referenzanwendung (bildet Basiskomposition und weitere Komposition; Funktionsnachweis)"]
     API --> UC
     API -->|"liefert den Kontext"| TCX
     UC -->|"prüft vor jedem Zugriff"| TCX
@@ -111,7 +111,7 @@ flowchart TB
 | `ARC-024` | Threat Model Registry | STRIDE-Bedrohungen, Risiko-Owner, Kontrollen, Verifikationsnachweise |
 | `ARC-025` | Rule Package Approval Boundary | Freigabe, Integritätsprüfung und sichere Snapshot-Aktivierung |
 | `ARC-026` | Security Enforcement | Principal-Kontext (mit dem Mandantenkontext `ARC-071` im Sicherheitskontext), Autorisierung, Ressourcenlimits und Secret-Redaction |
-| `ARC-027` | Maven Module Boundary | Module des Frameworks (Kern, Anwendungsschicht, Ports, optionale Adapter, Werkzeuge) mit gerichteten Abhängigkeiten; je Datenbankprodukt ein Persistenzadapter: mitgeliefert ist `blf-persistence-postgresql`, ein weiteres Produkt bedient ein Adapter, den ein Anwender selbst schreibt |
+| `ARC-027` | Maven Module Boundary | Module des Frameworks (Kern, Anwendungsschicht, Ports, einzeln einzubindende Adapter, Werkzeuge) mit gerichteten Abhängigkeiten; je Datenbankprodukt ein Persistenzadapter: mitgeliefert ist `blf-persistence-postgresql`, ein weiteres Produkt bedient ein Adapter, den ein Anwender selbst schreibt |
 | `ARC-028` | BLF BOM / Release Train | Ein versionskonsistenter Satz tatsächlich publizierter Framework-Artefakte |
 | `ARC-029` | Publication Verification | ABI-, Metadaten-, Consumer- und Runtime-Conformance-Gates |
 | `ARC-030` | SBOM Generator / Release Manifest | Erzeugt Artefakt-SBOMs und aggregierte Release-SBOM auf Basis aufgelöster Build-Abhängigkeiten |
@@ -122,19 +122,19 @@ flowchart TB
 | `ARC-035` | Architecture Fitness Functions | CI-Gates für Modulgraph, SOLID-Heuristiken, Port-Contracts und ABI-Kompatibilität |
 | `ARC-036` | Designreview und Ausnahmen | Fachliche SOLID-Beurteilung und befristete, begründete Ausnahmen |
 | `ARC-037` | E2E-Szenariokatalog | Generische, einmal definierte fachliche Abläufe und Assertions ohne IAM-Domänenobjekte |
-| `ARC-038` | E2E-Kompositions-Harness | Läufe der Basiskomposition mit lokaler Transaktion/Outbox und lokalem Worker; Läufe der weiteren Komposition mit Services, Broker und Worker, soweit die Referenzanwendung sie bildet |
+| `ARC-038` | E2E-Kompositions-Harness | Läufe der Basiskomposition mit lokaler Transaktion/Outbox und lokalem Worker; Läufe der weiteren Komposition mit Services, Broker, Workflow-Engine und Worker; beide in jedem Release |
 | `ARC-039` | Kanonisches fachliches Orakel | Objektzustand, Regelentscheidung, Audit, Outbox, Prozessstatus, Snapshot und externe Effekte |
 | `ARC-040` | E2E-Gate | JUnit-/JSON-Nachweise, Paritätsvergleich der Kompositionen, Fail-Closed bei fehlender Abdeckung |
 | `ARC-049` | Provisionierungs-Port | `ProvisioningTarget` mit `readState` und `apply`: gemeinsamer Vertrag aller Connectoren (Driven Port des IAM-Moduls `open-iam-provisioning`) |
-| `ARC-050` | Keycloak-Connector | Optionaler Connector für Keycloak (Driven Adapter) |
-| `ARC-051` | SCIM-Connector | Optionaler Connector für SCIM-2.0-Zielsysteme, nur Client (Driven Adapter) |
-| `ARC-052` | LDAP-Connector | Optionaler Connector für LDAP-v3-Verzeichnisse, nur Client (Driven Adapter) |
-| `ARC-053` | Cloud-/Infrastruktur-Connector | Optionaler Connector für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter) |
-| `ARC-054` | JDBC-Connector | Optionaler Connector für relationale Datenbanken über JDBC (Driven Adapter) |
-| `ARC-055` | OIDC-Adapter | Optionaler generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite); kann den Mandanten aus einem konfigurierbaren Claim lesen |
+| `ARC-050` | Keycloak-Connector | Connector für Keycloak (Driven Adapter), Einbindung optional |
+| `ARC-051` | SCIM-Connector | Connector für SCIM-2.0-Zielsysteme, nur Client (Driven Adapter), Einbindung optional |
+| `ARC-052` | LDAP-Connector | Connector für LDAP-v3-Verzeichnisse, nur Client (Driven Adapter), Einbindung optional |
+| `ARC-053` | Cloud-/Infrastruktur-Connector | Connectoren für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter), Einbindung optional |
+| `ARC-054` | JDBC-Connector | Connector für relationale Datenbanken über JDBC (Driven Adapter), Einbindung optional |
+| `ARC-055` | OIDC-Adapter | Generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite), Einbindung optional; kann den Mandanten aus einem konfigurierbaren Claim lesen |
 | `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel, Prüfpunkte, die ein Signaturschlüssel des Mandanten signiert, Prüfoperation mit dem Verifikationsschlüssel des Mandanten, Restore-Erfassung und Löschprotokoll je Mandant; die Schlüsselhaltung liegt außerhalb der Audit-Datenhaltung und gilt je Mandant; Append in der Transaktion des Schreibers, serialisiert nur je Mandant (SPEC-123, SPEC-222) |
 | `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal; jedes Ereignis (`ObjectChanged.v2`, `RelationChanged.v2`) trägt die Mandantenkennung als Pflichtfeld, der Nachrichtenschlüssel bleibt die Objektkennung (SPEC-026, SPEC-094) |
-| `ARC-058` | Observability-Port | Telemetrie-Port des Kerns mit optionalem OTLP-Adapter zum Collector (SPEC-132) |
+| `ARC-058` | Observability-Port | Telemetrie-Port des Kerns; der OTLP-Adapter zum Collector wird nach Bedarf eingebunden (SPEC-132) |
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225) |
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Rückkehrdaten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt, je Mandant im Kontext dieses Mandanten (SPEC-226) |
 | `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Vier-Augen-Regel und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port; Schlüsselsatz (MAC, VAULT) und Tresor gehören je einem Mandanten, dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten (SPEC-235 bis SPEC-241) |
@@ -176,13 +176,13 @@ und Snapshots, aber keinen verpflichtenden zentralen Remote-Service. Jede Kompos
 fachliche Engine, es gibt nicht zwei Implementierungen der Geschäftsregeln; die Anwendung bildet die Komposition, das
 Framework liefert sie nicht.
 
-Abhängigkeiten sind compile-time nach innen gerichtet. Der Temporal-Adapter ist das eigene optionale Adapter-Modul
-`blf-process-temporal` mit der Rolle `adapter.driven`, der Kafka-Adapter `blf-messaging-kafka` ebenso; ein Kafka
-Consumer ist Driving Adapter, ein Kafka Producer Driven Adapter. Der mitgelieferte Persistenzadapter ist das
+Abhängigkeiten sind compile-time nach innen gerichtet. Der Temporal-Adapter ist das eigene, einzeln einzubindende
+Adapter-Modul `blf-process-temporal` mit der Rolle `adapter.driven`, der Kafka-Adapter `blf-messaging-kafka` ebenso; ein
+Kafka Consumer ist Driving Adapter, ein Kafka Producer Driven Adapter. Der mitgelieferte Persistenzadapter ist das
 Adapter-Modul `blf-persistence-postgresql` mit derselben Rolle und bedient PostgreSQL; jedes weitere Datenbankprodukt
 bedient ein weiterer Adapter, den ein Anwender nach „Eigene Adapter“ selbst schreibt. Die Object-Komponente ist der
-einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); in einer JVM besitzt sie die Mutation
-innerhalb einer lokalen UnitOfWork.
+einzige autoritative Writer für Objekt- und Relationszustand (SPEC-034); in einer JVM besitzt sie die Mutation innerhalb
+einer lokalen UnitOfWork.
 
 ## Hexagonale Struktur — Abbildung von LH-QA-04
 
@@ -267,9 +267,9 @@ Abhängigkeit, nicht den Datenfluss.
 | Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-071` im BLF; `ARC-005`, `ARC-059`, `ARC-073` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
 | Driving Ports | `ARC-008` Application | Eintritt der Aufrufer: lokale API und Use-Case-Verträge der IAM-Module; jede Eingabe trägt den Mandantenkontext (`ARC-071`); öffentlich und versioniert |
 | Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), der Audit-Port von `ARC-056`, `ARC-058`, die Ports von `ARC-061`, der Port `SecretProvider` zu `ARC-070` | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; jeder Aufruf gibt den Mandantenkontext mit |
-| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
-| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein optionaler Adapter des Frameworks, weitere schreibt der Anwender |
-| Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-069` (Referenzanwendung: bildet die Basiskomposition, optional weitere Kompositionen) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
+| Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060` (Worker der Zeitsteuerung) | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
+| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Messaging, Workflow Client, OTLP), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054` (Connectoren) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
+| Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-069` (Referenzanwendung: bildet die Basiskomposition und die weitere Komposition) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
 | Werkzeug des Frameworks außerhalb des Hexagons | Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert es |
 | Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur beim Start |
 | Außenwelt | `ARC-011` bis `ARC-017`, `ARC-062`, `ARC-070` | Systeme hinter den Driven Adaptern bzw. Aufrufer vor den Driving Adaptern |
@@ -335,9 +335,9 @@ flowchart LR
 | `ARC-012` | OpenTelemetry Collector                      | OTLP-Empfänger für Telemetrie                              | Exportziele konfigurierbar                               |
 | `ARC-013` | Relationale Persistenz                       | Transaktionale Objekt- und Outbox-Speicherung in gemeinsamen Tabellen aller Mandanten einer Installation; der mitgelieferte Adapter bedient PostgreSQL | Adapter austauschbar: ein anderes Datenbankprodukt bedient ein Adapter des Anwenders; Migration aufwendig |
 | `ARC-014` | Messaging (Kafka)                            | Asynchrone Eventverteilung, wenn ein Messaging-Adapter gebunden ist | Ohne Messaging-Adapter persistente lokale Queue; kein Brokerzwang |
-| `ARC-015` | Workflow Engine (Temporal)                   | Optionale Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal` | Ohne Prozess-Adapter: persistente lokale Prozessausführung des Frameworks |
+| `ARC-015` | Workflow Engine (Temporal)                   | Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal`; Einbindung optional | Ohne Prozess-Adapter: persistente lokale Prozessausführung des Frameworks |
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung; der Mandant kann aus einem Claim des Tokens kommen, das legt der Driving Adapter fest | Standardprotokoll                                        |
-| `ARC-017` | Provisionierungs-Zielsysteme (optional: Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`) |
+| `ARC-017` | Provisionierungs-Zielsysteme (Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`); welche eingebunden werden, entscheidet die Anwendung |
 | `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht | Hinter dem Port `PseudonymKeyProvider` austauschbar; ohne sie keine Pseudonymisierung (fail-closed) |
 | `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz der Konfiguration bezieht (SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; nennt die Konfiguration eine Referenz und ist der Port nicht angebunden, endet der Start mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
 
@@ -345,9 +345,9 @@ flowchart LR
 
 | Merkmal               | Ohne Messaging-Adapter, ohne Prozess-Adapter | Mit Messaging-Adapter, auf Services verteilt |
 | --------------------- | ------------------------------------ | -------------------------------------------------------------------- |
-| Nachweis              | Die Basiskomposition der Referenzanwendung bildet diese Bindung in jedem Release | Optionale weitere Komposition der Referenzanwendung; bildet sie keine, entfallen die Läufe gegen eine weitere Komposition und werden als „nicht gebildet“ ausgewiesen (SPEC-121 Nr. 3) |
+| Nachweis              | Die Basiskomposition der Referenzanwendung bildet diese Bindung in jedem Release | Die weitere Komposition der Referenzanwendung bildet diese Bindung in jedem Release, mit Kubernetes-Testbereitstellung ([`LH-RB-01`](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)) |
 | Framework             | JVM-Bibliothek in der Anwendung      | Dieselbe JVM-Bibliothek in den fachlichen Services der Anwendung     |
-| Driving               | In-Process-API; REST optional        | REST/gRPC/Consumer als Driving Adapter                               |
+| Driving               | In-Process-API; REST nach Wahl       | REST/gRPC/Consumer als Driving Adapter                               |
 | Driven                | Lokale UnitOfWork, persistente Queue, Prozessausführung des Frameworks | Transaktionale Outbox, Broker (Messaging-Adapter), Worker, auf Wunsch Workflow-Engine (Prozess-Adapter) |
 | Schema/Regeln         | Aus den Typmodulen abgeleiteter, gepinnter lokaler Snapshot | Identischer gepinnter Snapshot pro Auswertung (gleiche Versionskennung bei gleichem Typmodul) |
 | Anlage der Recalculation-Aufträge | Im selben Commit wie die Mutation | Durch den Calculation-Consumer aus den Ereignissen `ObjectChanged.v2` und `RelationChanged.v2`, dedupliziert (SPEC-026) |
@@ -458,7 +458,7 @@ sequenceDiagram
 sequenceDiagram
   participant F as Conformance Fixture
   participant M as Runner der Basiskomposition
-  participant K as Runner der weiteren Komposition (je weiterer Komposition der Referenzanwendung)
+  participant K as Runner der weiteren Komposition der Referenzanwendung
   participant R as Gepinntes Rule Package
   rect rgb(241,245,255)
     F->>M: initialState + commands
@@ -471,7 +471,7 @@ sequenceDiagram
   end
 ```
 
-Die Parität gilt zwischen den Kompositionen, die die Referenzanwendung bildet
+Die Parität gilt zwischen der Basiskomposition und der weiteren Komposition der Referenzanwendung
 ([`LH-FA-11`](lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)); ihre Läufe sind der Nachweis
 ([`LH-FA-22`](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises)).
 
@@ -537,7 +537,7 @@ flowchart LR
     W --> PT["ARC-049 Provisionierungs-Port"]
     PT --> CN["ARC-050 bis ARC-054 Connector"]
     CN -->|"DF-07 (TB-05)"| T["ARC-017 Zielsystem"]
-    OA["ARC-055 Optionaler OIDC-Adapter"] -->|"DF-17 (TB-10)"| IP["ARC-016 Identity Provider: Discovery, JWKS"]
+    OA["ARC-055 OIDC-Adapter"] -->|"DF-17 (TB-10)"| IP["ARC-016 Identity Provider: Discovery, JWKS"]
     C -->|"DF-18 (TB-11)"| PS["ARC-061 Pseudonymisierung"]
     PS -->|"DF-18 (TB-11), Schlüsselsatz des Mandanten"| KM["ARC-062 Schlüsselverwaltung (hinter dem Port)"]
     PS -->|"DF-05 (TB-04)"| D
@@ -621,8 +621,8 @@ wird nicht freigegeben. Verträge: SPEC-051 bis SPEC-058.
 
 ## Maven-Modularisierung, BOM und Release-Architektur
 
-Die Modulmatrix und die Abhängigkeitsrichtung je Artefakt legt SPEC-107 fest; welche Artefakte ein Release
-veröffentlicht, weist sein Release-Manifest aus (SPEC-059).
+Die Modulmatrix und die Abhängigkeitsrichtung je Artefakt legt SPEC-107 fest; jedes Release veröffentlicht alle
+Artefakte, und sein Release-Manifest weist sie aus (SPEC-059).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -631,14 +631,14 @@ flowchart TD
     BOM["ARC-028 blf-bom: Versionen veröffentlichter BLF-Artefakte"]
     REF["ARC-069 Referenzanwendung (nicht im BOM)"]
     EMB["Basiskomposition: Komposition der Anwendung"]
-    DIST["Weitere Komposition: optional"]
+    DIST["Weitere Komposition: Komposition der Anwendung"]
     CORE["ARC-018 gemeinsamer Engine-Kern"]
-    JDBC["ARC-027 blf-persistence-postgresql: optional"] --> API["BLF Ports / API"]
-    KAFKA["ARC-027 blf-messaging-kafka: optional"] --> API
-    TEMP["ARC-027 blf-process-temporal: optional"] --> API
+    JDBC["ARC-027 blf-persistence-postgresql"] --> API["BLF Ports / API"]
+    KAFKA["ARC-027 blf-messaging-kafka"] --> API
+    TEMP["ARC-027 blf-process-temporal"] --> API
     CORE --> API
     REF -->|"bildet"| EMB
-    REF -.->|"bildet optional"| DIST
+    REF -->|"bildet"| DIST
     EMB --> CORE
     DIST --> CORE
     EMB --> JDBC
@@ -686,7 +686,7 @@ SPEC-090; E2E-010 prüft die Mandantentrennung zweier Mandanten einer Installati
 flowchart TD
   subgraph BGBOX[" "]
     F["ARC-037 Gemeinsame E2E-Fixtures"] --> E["ARC-038 Harness der Basiskomposition: JVM + DB + lokaler Worker"]
-    F --> D["ARC-038 Harness der weiteren Komposition: Services + DB + Broker (je Komposition)"]
+    F --> D["ARC-038 Harness der weiteren Komposition: Services + DB + Broker + Workflow-Engine"]
     E --> O["ARC-039 Normalisierte fachliche Orakel"]
     D --> O
     O --> G["ARC-040 Paritätsvergleich + CI-Gate"]
@@ -702,17 +702,17 @@ Die Referenzanwendung ist Nachweisträger und nicht Teil des Frameworks; dieser 
 
 ### ARC-069 — Referenzanwendung und Funktionsnachweis
 
-Die Referenzanwendung ist die vom Projekt bereitgestellte Anwendung. Sie bildet die **Basiskomposition** in jedem
-Release (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und optional weitere Kompositionen, etwa mit
-Broker, Workflow-Engine und mehreren Services: Sie komponiert Kern, IAM-Module, Typmodule und die Adapter der
-Bestückung (SPEC-187); zu ihrer Bestückung gehört ein Migrationsschritt, der ihr Schema aktuell hält (SPEC-282). In
-der Verifikationskette ist sie mit der Basiskomposition der Prüfling der Läufe der Basiskomposition (`ARC-038`);
-jede weitere Komposition, die sie bildet, durchläuft dieselben Szenarien. Bildet sie keine weitere Komposition,
-entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen.
-Welche Funktion des Frameworks durch welches Szenario belegt ist, steht in der Spalte „Referenzanwendung“ der
-Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab. Die Referenzanwendung
-ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt keine
-Kompatibilitätszusage; ihre Kompositionen sind keine Module des Frameworks. Das Framework kennt keine Wahl ihrer
+Die Referenzanwendung ist die vom Projekt bereitgestellte Anwendung. Sie bildet in jedem Release die
+**Basiskomposition** (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und die **weitere Komposition** (mit
+Broker, Workflow-Engine und mehreren Services, mit der Kubernetes-Testbereitstellung nach
+[`LH-RB-01`](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)): Sie komponiert Kern, IAM-Module,
+Typmodule und die Adapter der Bestückung (SPEC-187); zu ihrer Bestückung gehört ein Migrationsschritt, der ihr Schema
+aktuell hält (SPEC-282). In der Verifikationskette ist sie mit beiden Kompositionen der Prüfling (`ARC-038`); beide
+durchlaufen dieselben Szenarien in jedem Release, und ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf
+blockiert das Gate (SPEC-089). Welche Funktion des Frameworks durch welches Szenario belegt ist, steht in der Spalte
+„Referenzanwendung“ der Rückverfolgbarkeitstabelle (SPEC-280, SPEC-283); das Gate (`ARC-040`) bildet sie im Bericht ab.
+Die Referenzanwendung ist ein Nachweis und kein veröffentlichtes Artefakt der Library: Sie steht nicht im BOM und trägt
+keine Kompatibilitätszusage; ihre Kompositionen sind keine Module des Frameworks. Das Framework kennt keine Wahl ihrer
 Bestückung. Die Szenarien der Mandantentrennung laufen in der Referenzanwendung mit mindestens zwei Mandanten einer
 Installation.
 
@@ -723,12 +723,12 @@ flowchart TD
     REF["ARC-069 Referenzanwendung: Basiskomposition aus Kern, IAM-Modulen, Typmodulen, Adaptern der Bestückung"]
     MIG["Migrationsschritt der Referenzanwendung (Bestückung)"]
     SZ["ARC-037 Szenarien: E2E, Lebenszyklus-E2E, Pseudonymisierungs-E2E, Connector-E2E"]
-    ADP["Jede weitere Komposition der Referenzanwendung"]
+    ADP["Weitere Komposition der Referenzanwendung"]
     ARCH["ARC-035 architecture-check über die Komposition"]
     ORA["ARC-039 Orakel und Bericht je Funktion"]
     GATE["ARC-040 E2E-Gate"]
     REF -.->|"Bestückung"| MIG
-    REF -.->|"bildet optional"| ADP
+    REF -->|"bildet"| ADP
     SZ -->|"läuft in"| REF
     SZ -->|"läuft in"| ADP
     ARCH --> REF
@@ -771,7 +771,7 @@ Credentials, Ports und Verantwortlichkeiten. Die BLF-Engine kennt keine Keycloak
 
 ### ARC-042 — Modulgrenzen und Dependency Inversion
 
-`blf-security-oidc` ist ein optionales Artefakt (generischer OIDC-Adapter); der Keycloak-Connector ist das
+`blf-security-oidc` ist das einzeln einzubindende Artefakt des generischen OIDC-Adapters; der Keycloak-Connector ist das
 Connector-Artefakt `open-iam-connector-keycloak` (SPEC-110) und gehört nicht in den BLF-BOM. Adapter hängen von
 generischen Ports ab, und vom Kern führt keine Kante zum Keycloak-Adapter; die Engine trägt kein Keycloak-SDK als
 transitive Pflichtabhängigkeit (SPEC-061, SPEC-137).
@@ -791,7 +791,7 @@ und Recovery. Reale Secrets erscheinen weder in JUnit-XML noch in JSON-Evidenz.
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
 flowchart TD
   subgraph BGBOX[" "]
-    KC["ARC-016 Keycloak IdP"] --> OIDC["ARC-055 Optionaler OIDC Adapter"]
+    KC["ARC-016 Keycloak IdP"] --> OIDC["ARC-055 OIDC Adapter"]
     OIDC --> APP["ARC-046 Anwendung (Framework eingebettet) + Fachautorisierung"]
     APP --> BLF["ARC-018 Generische BLF Engine"]
     BLF --> OUT["ARC-005 Outbox + Provisionierungsauftrag"]
@@ -805,11 +805,11 @@ flowchart TD
 ## Provisionierungsziele — Connector-Familien (ARC-049 bis ARC-054)
 
 Alle Connectoren erfüllen denselben Vertrag am Port `ARC-049` (SPEC-137) und durchlaufen dieselbe Sequenz (§4,
-Provisionierung) und dieselbe Zustandsmaschine (`ARC-043`). Je Ziel gibt es einen Connector als optionalen Driven
-Adapter, nach Zielfamilie gegliedert (bei Cloud und Infrastruktur sechs Connectoren, je Ziel ein Connector-Artefakt,
-`ARC-053` bezeichnet die Familie; ein Artefakt kann mehrere Ausprägungen eines Ziels tragen, etwa `jdbc:<Produkt>`); das
-System ist ausschließlich Client des Ziels. Die Familien-Festlegungen stehen in SPEC-142 bis SPEC-149, die
-Artefaktkandidaten und Abhängigkeitsregeln in SPEC-150.
+Provisionierung) und dieselbe Zustandsmaschine (`ARC-043`). Je Ziel gibt es einen Connector als Driven Adapter, den
+jedes Release liefert und den nur einbindet, wer das Ziel nutzt, nach Zielfamilie gegliedert (bei Cloud und
+Infrastruktur sechs Connectoren, je Ziel ein Connector-Artefakt, `ARC-053` bezeichnet die Familie; ein Artefakt kann
+mehrere Ausprägungen eines Ziels tragen, etwa `jdbc:<Produkt>`); das System ist ausschließlich Client des Ziels. Die
+Familien-Festlegungen stehen in SPEC-142 bis SPEC-149, die Artefaktkandidaten und Abhängigkeitsregeln in SPEC-150.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1088,10 +1088,9 @@ Temporal oder Keycloak voraus (SPEC-101).
 
 ### ARC-047 — Weitere Komposition der Referenzanwendung
 
-Eine optionale weitere Komposition der Referenzanwendung exponiert dieselben IAM-Use-Cases, etwa über REST und
-Messaging. Sie setzt die Use-Cases um; die Geschäftslogik liegt im Katalog (SPEC-102). Konforme Kompositionen teilen die
-Rule-/Process-Engine und IAM-Fachverträge. Eine Anwendung kann denselben Weg gehen; das Framework liefert dafür nur
-Bausteine.
+Die weitere Komposition der Referenzanwendung exponiert dieselben IAM-Use-Cases, etwa über REST und Messaging. Sie setzt
+die Use-Cases um; die Geschäftslogik liegt im Katalog (SPEC-102). Konforme Kompositionen teilen die Rule-/Process-Engine
+und IAM-Fachverträge. Eine Anwendung kann denselben Weg gehen; das Framework liefert dafür nur Bausteine.
 
 ### ARC-048 — Publikations- und Testgrenze
 
@@ -1107,7 +1106,7 @@ flowchart TD
     APP["ARC-046 Kotlin/Java-Anwendung (Framework eingebettet)"] --> IAM["ARC-045 Open IAM Library API"]
     IAM --> DOMAIN["Identity / Access / Governance / Provisioning"]
     DOMAIN --> BLF["ARC-018 Generic BLF Engine / Catalog (ARC-019)"]
-    MORE["ARC-047 Weitere Komposition der Referenzanwendung"] -. optional .-> IAM
+    MORE["ARC-047 Weitere Komposition der Referenzanwendung"] --> IAM
     DOMAIN --> PORTS["Persistence / Audit Ports und ARC-049 Connector-Port"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220

@@ -16,7 +16,7 @@ Das Framework liefert:
   als Libraries; zusammen bilden sie das Hexagon,
 - die **Ports**, über die Kern und Anwendungsschicht Persistenz, Transaktion, Secrets, Messaging und Prozessausführung
   beziehen (Driven Ports) und über die Aufrufer ihre Anwendungsfälle auslösen (Driving Ports),
-- je Technik einen optionalen **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-postgresql`, der
+- je Technik einen **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-postgresql`, der
   PostgreSQL bedient; ein anderes Datenbankprodukt, einen anderen Broker oder einen eigenen Transport bedienen Adapter,
   die Sie selbst schreiben ([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md)),
 - das Testkit `blf-testing` mit den Vertragsfällen der Ports, darunter die Fälle zur Trennung der Mandanten. Der
@@ -24,6 +24,10 @@ Das Framework liefert:
   Skripte; das Framework führt nie DDL aus.
 - die **Mandantenfähigkeit**: Eine Installation bedient mehrere Mandanten, die das Framework in einer gemeinsamen
   Datenhaltung trennt, und die Verwaltung der Mandanten (Abschnitt 4).
+
+Jedes Release enthält alle diese Bausteine, darunter jeden Adapter des Frameworks, auch die zu den Zielsystemen der
+Provisionierung. Optional ist allein Ihre Nutzung: Kein Adapter ist Pflichtbestandteil Ihrer Anwendung, und Sie binden
+nur ein, was Sie brauchen.
 
 Sie bilden:
 

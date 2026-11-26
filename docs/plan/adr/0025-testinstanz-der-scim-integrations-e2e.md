@@ -8,7 +8,7 @@
 
 **Bezug:** [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e),
 [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard),
-[`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel),
+[`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel),
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md)
@@ -21,17 +21,17 @@
 
 ## Kontext
 
-[`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) verlangt für einen
-ausgelieferten SCIM-Connector Integrations-E2E gegen eine reale SCIM-Testinstanz (Service Provider), reproduzierbar und
-mit deterministischen Fixtures; [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard) bindet die
-Anbindung an SCIM 2.0 (RFC 7642, RFC 7643, RFC 7644). Die Gates laufen ohne Netz und ohne produktive Zugangsdaten
+[`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) verlangt für den
+SCIM-Connector Integrations-E2E gegen eine reale SCIM-Testinstanz (Service Provider), reproduzierbar und mit
+deterministischen Fixtures; [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard) bindet die Anbindung an
+SCIM 2.0 (RFC 7642, RFC 7643, RFC 7644). Die Gates laufen ohne Netz und ohne produktive Zugangsdaten
 ([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel)), und Images werden per Digest
 gepinnt ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
 [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung) Nr. 5 nennt Kriterien
 für einen quelloffenen SCIM-Server als Container (Lizenz nach
 [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten), SCIM 2.0 mit `filter`, PATCH und
-Service-Provider-Konfiguration, Sicherheitskorrekturen des Herstellers). Ohne benanntes Produkt sind die E2E-Läufe
-nicht reproduzierbar, und die Fehlerinjektion ist nicht entscheidbar.
+Service-Provider-Konfiguration, Sicherheitskorrekturen des Herstellers). Ohne benanntes Produkt sind die E2E-Läufe nicht
+reproduzierbar, und die Fehlerinjektion ist nicht entscheidbar.
 
 Die Fälle der Szenarien [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) setzen
 Zustände voraus, die ein fertiges Produkt nicht auf Anforderung erzeugt: eine Antwort 429 mit `Retry-After` in vier
@@ -187,10 +187,9 @@ nicht ausgeführt worden; ein zweites Werkzeug zur Querprüfung ist nicht Teil d
   die Zeitfehler erzeugt ohnehin der Proxy.
 - Negativ: Ohne Rechtemodell ist die Eskalation am Ziel (`SCIM-E2E-009`) für die Referenz-Testinstanz nicht
   nachgewiesen; der Bericht führt nur die Abgrenzungen, die der Lauf belegt.
-- Negativ: Die Instanz belegt SCIM 2.0 für diesen Server, nicht für jeden Service Provider; weitere Zielsysteme brauchen
-  nach [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) eigene Läufe mit eigenem Digest.
-  Herstellerspezifische Abweichungen sind nach
-  [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) nicht Gegenstand.
+- Negativ: Die Instanz belegt SCIM 2.0 für diesen Server, nicht für jeden Service Provider; ein anderes Zielsystem ist
+  damit nicht belegt. Herstellerspezifische Abweichungen sind nach
+  [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) nicht Gegenstand.
 - Negativ: Ein Wechsel des Produkts ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen.
 - Folgepflicht: Die Images der Testinstanz und des Werkzeugs werden per Digest gepinnt und im Lizenz- und
   Advisory-Gate geprüft ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); die Eigenschaften der
@@ -200,7 +199,7 @@ nicht ausgeführt worden; ein zweites Werkzeug zur Querprüfung ist nicht Teil d
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Integrations-E2E mit Konformitätslauf | Je ausgeliefertem SCIM-Connector läuft vor `SCIM-E2E-001` der Konformitätslauf gegen die Testinstanz; ein nicht bestandener Lauf ist `ERROR` (Exit 2), kein Szenario läuft; danach alle Szenarien `SCIM-E2E-001` bis `SCIM-E2E-009` in der Basiskomposition und in jeder weiteren Komposition des Nachweises, `SCIM-E2E-009` gegen die Referenz-Testinstanz als `notApplicable` mit Begründung ([`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) Nr. 3 und 4, [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien)) | `make scim-e2e-embedded`, `make scim-e2e-distributed` |
+| Integrations-E2E mit Konformitätslauf | Für den SCIM-Connector läuft vor `SCIM-E2E-001` der Konformitätslauf gegen die Testinstanz; ein nicht bestandener Lauf ist `ERROR` (Exit 2), kein Szenario läuft; danach alle Szenarien `SCIM-E2E-001` bis `SCIM-E2E-009` in beiden Kompositionen des Nachweises, `SCIM-E2E-009` gegen die Referenz-Testinstanz als `notApplicable` mit Begründung ([`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) Nr. 3 und 4, [`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien)) | `make scim-e2e-embedded`, `make scim-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `conformance` mit `result = PASS` und allen Prüfpunkten `PASS`, je mit `source` (`tool` für (b), `harness` für (a), (c), (d) und (e)), dazu `targetVersion` und bei Containern `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf mit Exit 2 ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 und 4) | `make connector-e2e-report` |
 | d-check, Modul `pinsync` | Der Image-Digest von scim2-server und der von scim2-cli, den [`SPEC-221`](../../../spec/spezifikation.md#spec-221--scim-testinstanz-und-konformitätslauf-der-integrations-e2e) festlegt, ist derselbe wie der bei den Läufen dieser ADR; ein abweichender Wert ist `pinsync-mismatch`, Exit 1 ([`SPEC-294`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md)) | `make docs-check` |
 

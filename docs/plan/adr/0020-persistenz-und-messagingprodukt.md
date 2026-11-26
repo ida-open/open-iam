@@ -28,8 +28,8 @@
 Die Referenzanwendung ist Nachweisträger: Sie trägt die Abnahmetests und Messungen
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) und gehört nicht zum
-Framework. Ihre Basiskomposition braucht eine Datenbank für Objektzustand und Outbox, eine
-weitere Komposition zusätzlich einen Broker für die Zustellung zwischen Services
+Framework. Ihre Basiskomposition braucht eine Datenbank für Objektzustand und Outbox, ihre weitere Komposition
+zusätzlich einen Broker für die Zustellung zwischen Services
 ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)), und die E2E-Läufe
 ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)) brauchen eine
@@ -62,7 +62,7 @@ produktfrei.
 1. **Persistenz.** Die Testdatenbank der Referenzanwendung ist PostgreSQL hinter dem Persistenzadapter
    `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)); Objektzustand,
    Audit, Outbox und Aufträge liegen in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)).
-2. **Messaging.** Der Broker einer weiteren Komposition der Referenzanwendung ist Kafka hinter dem Adapter
+2. **Messaging.** Der Broker der weiteren Komposition der Referenzanwendung ist Kafka hinter dem Adapter
    `blf-messaging-kafka` ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)); Zustellung, Schlüssel und
    Service-Authentisierung legt die ADR des Adapters fest, nicht diese.
 3. **Basiskomposition.** Die Basiskomposition der Referenzanwendung läuft mit persistenter lokaler Queue und lokalem
@@ -79,7 +79,7 @@ produktfrei.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Keine festgelegten Testinstanzen: Datenbank und Broker der Referenzanwendung je Lauf frei | Keine Produktbindung der Läufe; die Referenzanwendung folgt der Plattform des Laufs | Konformitätstest und kompositionsübergreifende E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); jede weitere Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) wäre nicht erbringbar |
+| A — Keine festgelegten Testinstanzen: Datenbank und Broker der Referenzanwendung je Lauf frei | Keine Produktbindung der Läufe; die Referenzanwendung folgt der Plattform des Laufs | Konformitätstest und kompositionsübergreifende E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); die weitere Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) wäre nicht erbringbar |
 | B — Die Produkte der Adapter als Testinstanzen mit Tag statt Digest | Geringerer Pflegeaufwand; neue Patch-Stände ohne Änderung der Harness-Konfiguration | Ein Tag zeigt zu verschiedenen Zeitpunkten auf verschiedene Images; ein Lauf wäre nicht reproduzierbar, und ein Tag allein ist nach [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 unzulässig |
 | **C — PostgreSQL und Kafka als Container per Digest, je Produkt eine Hauptversion** | Reproduzierbare Läufe durch Digest-Pins; die Testinstanzen sind die Produkte der Adapter ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), die Referenzanwendung prüft also, was das Framework liefert | Betriebsaufwand beider Produkte in den Läufen; jeder Wechsel von Hauptversion oder Digest ist eine reviewte Änderung mit eigenen E2E-Läufen |
 
@@ -89,18 +89,16 @@ produktfrei.
   Produkte; die Konsistenzaussage aus [ADR-0006](./0006-transaktionale-outbox.md) bleibt vom Produkt unabhängig.
 - Positiv: Der Betrieb in einem JVM-Prozess wird nicht berührt; die Kern-Abnahmetests brauchen keinen Broker
   ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)).
-- Negativ: Eine weitere Komposition der Referenzanwendung verlangt zwei betriebene Produkte; ein Release ohne weitere
-  Komposition entlastet davon
-  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3).
+- Negativ: Die weitere Komposition der Referenzanwendung verlangt zwei betriebene Produkte, und ihre Läufe gehören zu
+  jedem Release.
 - Negativ: Ein anderes Produkt als Testinstanz prüfte einen anderen Adapter; wer es nachweisen will, schreibt den
   Adapter mit dem Testkit und lässt ihn eigene Läufe bestehen
   ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)).
-- Folgepflicht: Je Produkt genau eine Hauptversion, Image per Digest in der Harness-Konfiguration
-  ([`SPEC-187` Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)); die Lizenzen
-  der Treiber und Clients werden im Lizenz-Gate geprüft
-  ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)). Das gilt auch für den Temporal-Server
-  ([ADR-0021](./0021-workflow-engine.md)), soweit eine weitere Komposition der Referenzanwendung ihn als Testinstanz
-  einsetzt.
+- Folgepflicht: Je Produkt genau eine Hauptversion, Image per Digest in der Harness-Konfiguration ([`SPEC-187`
+  Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)); die Lizenzen der Treiber
+  und Clients werden im Lizenz-Gate geprüft ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)). Das gilt
+  auch für den Temporal-Server ([ADR-0021](./0021-workflow-engine.md)), den die weitere Komposition der
+  Referenzanwendung als Testinstanz einsetzt.
 
 ## Fitness Function (falls maschinell prüfbar)
 

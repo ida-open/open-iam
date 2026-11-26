@@ -48,8 +48,8 @@ Beide Familien teilen drei Prinzipien:
   Distributed (Microservices) komponieren dieselbe fachliche Engine. Die
   Betriebsart ändert die Komposition, nicht die Geschäftsregeln.
 - **Ports und Adapter:** Persistenz, Messaging, Authentisierung (OIDC) und
-  Provisionierungsziele wie Keycloak sind optionale, austauschbare Adapter
-  hinter versionierten Ports.
+  Provisionierungsziele wie Keycloak sind austauschbare Adapter hinter
+  versionierten Ports. Ihre Einbindung ist für eine Anwendung optional.
 - **Einzeln nutzbar:** Wer nur einen Teil braucht, bindet nur diese Module
   ein; ein BOM hält die Versionen je Familie konsistent.
 

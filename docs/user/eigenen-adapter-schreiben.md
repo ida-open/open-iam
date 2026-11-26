@@ -12,8 +12,8 @@ Anwendung einbinden, steht in der Anleitung [Eine Anwendung aus dem Framework zu
 
 Das Framework schneidet sich hexagonal: Kern und Anwendungsschicht kennen weder ein Produkt noch einen Transport. Sie
 sprechen nach außen nur über **Ports**, und ein **Adapter** verbindet einen Port mit einer Technik oder einem
-Zielsystem. Das Framework liefert je Technik einen optionalen Adapter mit; wo Ihre Technik von ihm abweicht, schreiben
-Sie den Adapter selbst:
+Zielsystem. Das Framework liefert je Technik einen Adapter mit, in jedem Release; ob Sie ihn einbinden, steht Ihnen
+frei. Wo Ihre Technik von ihm abweicht, schreiben Sie den Adapter selbst:
 
 | Ihr Bedarf | Was Sie schreiben |
 |---|---|

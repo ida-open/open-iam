@@ -9,7 +9,7 @@
 **Bezug:** [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
 [`LH-QA-32`](../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e),
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
-[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel),
+[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
@@ -44,13 +44,13 @@
 [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) verlangt für jede Identität einen
 Lebenszyklus mit den Zuständen `ACTIVE`, `DISABLED` und `DELETED`, für `DISABLED` einen Pflichtgrund aus einer
 geschlossenen, codierten Menge (`LEFT`, `TEMPORARY_ABSENCE`, `SECURITY_HOLD`) und eine Löschfrist, die mit dem Austritt
-beginnt. Jeder Grund wirkt anders auf die Konten in den ausgelieferten Zielen: Der Austritt entzieht die Zuordnungen und
-löscht die Konten nach der Frist, Beurlaubung und Sicherheitssperre erhalten die Zuordnungen, löschen nie und enden
-durch ein Rückkehrdatum bzw. durch den Security Owner. Bisher kannte nur der Connector einen Sollzustand je Zielkonto
-(`ACTIVE`, `DISABLED`, `DELETED`, [`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag)
-Nr. 10); „Verlassen“ war ein Ereignis, das der Katalog in einen Sollzustand übersetzte. Der Lebenszyklus der Person war
-nirgends modelliert, und die Abgrenzung zwischen Austritt, Beurlaubung und Sperre, die Frist und das Aufheben durch eine
-zweite Person hatten keinen Ort.
+beginnt. Jeder Grund wirkt anders auf die Konten in den Zielen: Der Austritt entzieht die Zuordnungen und löscht die
+Konten nach der Frist, Beurlaubung und Sicherheitssperre erhalten die Zuordnungen, löschen nie und enden durch ein
+Rückkehrdatum bzw. durch den Security Owner. Bisher kannte nur der Connector einen Sollzustand je Zielkonto (`ACTIVE`,
+`DISABLED`, `DELETED`, [`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10);
+„Verlassen“ war ein Ereignis, das der Katalog in einen Sollzustand übersetzte. Der Lebenszyklus der Person war nirgends
+modelliert, und die Abgrenzung zwischen Austritt, Beurlaubung und Sperre, die Frist und das Aufheben durch eine zweite
+Person hatten keinen Ort.
 
 Randbedingungen: Der Connector trifft keine fachlichen Entscheidungen
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
@@ -157,9 +157,9 @@ Compare-and-Set**
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-014` laufen in der Basiskomposition und in jeder weiteren Komposition, die der Nachweis bildet, gegen das Fake-Zielsystem und je ausgeliefertem Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
-| Berichtsprüfung | Der Bericht trägt `lifecycleCoverage` mit allen Szenario-IDs für `fake` und für jedes ausgelieferte Ziel und `clock = FIXED`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make lifecycle-e2e-report` |
-| Security-Negativtests | `SEC-20` (Vier-Augen-Regel), `SEC-21` (Grund erscheint in keinem Ziel, Log oder Fehler) und `SEC-22` (kein vorzeitiges oder doppeltes Löschen) bestehen in jeder gebildeten Komposition ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-014` laufen in beiden Kompositionen des Nachweises gegen das Fake-Zielsystem und je Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
+| Berichtsprüfung | Der Bericht trägt `lifecycleCoverage` mit allen Szenario-IDs für `fake` und für jedes Ziel und `clock = FIXED`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make lifecycle-e2e-report` |
+| Security-Negativtests | `SEC-20` (Vier-Augen-Regel), `SEC-21` (Grund erscheint in keinem Ziel, Log oder Fehler) und `SEC-22` (kein vorzeitiges oder doppeltes Löschen) bestehen in beiden Kompositionen des Nachweises ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Connector-Artefakt hat eine Abhängigkeit auf `open-iam-identity`; der generische Kern kennt den Lebenszyklus nicht ([`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) Nr. 1, [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger

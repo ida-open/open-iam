@@ -32,7 +32,7 @@
 [`SPEC-066`](../../../spec/spezifikation.md#spec-066--negative-publikationsfixtures),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten),
-[`SPEC-109`](../../../spec/spezifikation.md#spec-109--optionale-oidc--und-keycloak-artefakte),
+[`SPEC-109`](../../../spec/spezifikation.md#spec-109--oidc--und-keycloak-artefakte),
 [`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation),
 [`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
@@ -50,43 +50,39 @@ Verbraucherprojekten; [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgr
 BOM-Gültigkeit, unveränderliche Versionen und dokumentierte Kompatibilitätsentscheidungen. Der Kern
 ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework))
 bleibt als eingebettete Library ohne Kubernetes, Kafka, Spring und Netzwerk nutzbar; Adapter und Integrationen sind
-optionale Artefakte, und eine Komposition liefert das Framework nicht: Sie ist Sache der Anwendung.
-Interne Gradle-Module und veröffentlichte Maven-Artefakte sind nicht dasselbe: Die Modulmatrix führt mögliche
-Publikationsmodule als Kandidaten, nicht als Zusage
+eigene Artefakte, die nur einbindet, wer sie braucht, und eine Komposition liefert das Framework nicht: Sie ist Sache
+der Anwendung. Jedes Release liefert alle spezifizierten Adapter und das Testkit. Interne Gradle-Module und
+veröffentlichte Maven-Artefakte sind nicht dasselbe; den Zuschnitt der Publikationsmodule führt die Modulmatrix
 ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)).
 
 Group-ID und Veröffentlichungsweg führt [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die
 Versionierungs- und Kompatibilitätspolitik und die Kotlin-/JDK-Supportmatrix führen
 [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
-[`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten); welche Kandidaten veröffentlicht werden, führt
-[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) als Publikationsstatus (`proposed`, `published`,
-`internal`).
+[`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 
 Entscheidungsdruck: Wie viele Artefakte, wie viele BOMs und welcher Versionsrhythmus den Consumern eine konsistente
-Auflösung geben, ohne Consumer, die nur den Kern nutzen, mit Technologie der optionalen
-Adapter zu belasten.
+Auflösung geben, ohne Consumer, die nur den Kern nutzen, mit der Technologie nicht genutzter Adapter zu belasten.
 
 ## Entscheidung
 
-Wir wählen **modulare Maven-Artefakte, ein BOM und einen gemeinsamen Release-Train für alle im Release tatsächlich
-veröffentlichten BLF-Artefakte**.
+Wir wählen **modulare Maven-Artefakte, ein BOM und einen gemeinsamen Release-Train, in dem jedes Release alle
+BLF-Artefakte veröffentlicht**.
 
-1. Ein gemeinsamer Release-Train vergibt eine Version an alle tatsächlich veröffentlichten BLF-Artefakte
+1. Ein gemeinsamer Release-Train vergibt eine Version an alle BLF-Artefakte
    ([`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) Nr. 1).
-2. Ein öffentliches `blf-bom` (`packaging=pom`) verwaltet über `dependencyManagement` ausschließlich die im Release
-   publizierten eigenen BLF-Artefakte und pinnt keine Drittanbieter-BOMs
+2. Ein öffentliches `blf-bom` (`packaging=pom`) verwaltet über `dependencyManagement` jedes eigene BLF-JAR des Release
+   und ausschließlich diese und pinnt keine Drittanbieter-BOMs
    ([`SPEC-060`](../../../spec/spezifikation.md#spec-060--bom-inhalt-und-auflösungsregeln),
    [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) Nr. 2). Das IAM-BOM (`open-iam-bom`)
    ist logisch getrennt und in [`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation) geregelt;
    diese ADR gilt nur für die BLF-Familie.
-3. Kern, IAM-Module, optionale Adapter und Testkit sind getrennte Artefakte; eine Komposition ist kein Artefakt. Die
-   Artefaktzahl ist keine Entscheidung dieser ADR: Die Kandidaten
-   ([`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus),
-   [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), dazu der optionale `blf-security-oidc`,
-   [`SPEC-109`](../../../spec/spezifikation.md#spec-109--optionale-oidc--und-keycloak-artefakte)) sind ein
-   Ausgangspunkt. Entschieden ist die Regel, nach der ein Kandidat veröffentlicht wird: nur mit dokumentierter
-   öffentlicher API und Abhängigkeitsgrenze und bestandenen Release-Gates; ein nicht veröffentlichter Kandidat steht
-   nicht im BOM.
+3. Kern, IAM-Module, Adapter und Testkit sind getrennte Artefakte; eine Komposition ist kein Artefakt. Die Artefaktzahl
+   ist keine Entscheidung dieser ADR: Den Zuschnitt führen
+   [`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus),
+   [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) und für `blf-security-oidc`
+   [`SPEC-109`](../../../spec/spezifikation.md#spec-109--oidc--und-keycloak-artefakte). Entschieden ist: Jedes
+   Release veröffentlicht jedes Artefakt dieses Zuschnitts, mit dokumentierter öffentlicher API und Abhängigkeitsgrenze
+   und bestandenen Release-Gates; erfüllt ein Artefakt das nicht, wird nichts veröffentlicht, ausgelassen wird keines.
 4. Der Framework-Kern bleibt frei von IAM-Domänenwissen ([ADR-0008](./0008-generischer-framework-kern.md)) und
    zusätzlich von Spring-, Kafka-, Kubernetes- und Datenbanktreiber-Abhängigkeiten; Jede Komposition der Anwendung nutzt
    denselben Engine-Kern ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)).
@@ -121,9 +117,9 @@ veröffentlichten BLF-Artefakte**.
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Ein einziges Framework-JAR | Ein Artefakt, eine Version, kein BOM; einfachster Einstieg | Jeder Consumer erhält die Technologie der optionalen Adapter (Spring, Kafka, Datenbanktreiber), obwohl [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) den Betrieb des Kerns ohne sie verlangt; die öffentlichen API-Grenzen nach [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) ließen sich nicht je Modul prüfen |
+| A — Ein einziges Framework-JAR | Ein Artefakt, eine Version, kein BOM; einfachster Einstieg | Jeder Consumer erhält die Technologie aller Adapter (Spring, Kafka, Datenbanktreiber), obwohl [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) den Betrieb des Kerns ohne sie verlangt; die öffentlichen API-Grenzen nach [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) ließen sich nicht je Modul prüfen |
 | B — Viele einzeln versionierte Libraries ohne BOM | Jedes Modul veröffentlicht unabhängig; kleine Änderungen erzwingen kein Gesamt-Release | [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt eine einheitliche Version im gemeinsam getesteten Release-Train und [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) die Auflösung ohne Einzelversionen; Consumer müssten Versionssätze selbst abstimmen, und die Kompatibilitätsmatrix wüchse mit jedem Modul |
-| C — Mehrere BOMs derselben Artefaktfamilie (etwa Core und Adapter) | Versionssätze je Artefaktgruppe; ein Consumer des Kerns importiert nichts Verteiltes | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) verlangt ein importierbares BOM; mehrere BOMs derselben Familie können widersprüchliche Versionen für dieselbe Koordinate setzen, und ein Release ohne Adapter-Artefakte bräuchte ein BOM, das es nicht gibt; die Trennung von `blf-bom` und `open-iam-bom` ist etwas anderes: Sie verwalten disjunkte Koordinaten, und das IAM-BOM nennt die kompatible BLF-Versionsspanne, statt BLF-Koordinaten selbst zu setzen ([`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation), [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) |
+| C — Mehrere BOMs derselben Artefaktfamilie (etwa Core und Adapter) | Versionssätze je Artefaktgruppe; ein Consumer des Kerns importiert nichts Verteiltes | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) verlangt ein importierbares BOM; mehrere BOMs derselben Familie können widersprüchliche Versionen für dieselbe Koordinate setzen; die Trennung von `blf-bom` und `open-iam-bom` ist etwas anderes: Sie verwalten disjunkte Koordinaten, und das IAM-BOM nennt die kompatible BLF-Versionsspanne, statt BLF-Koordinaten selbst zu setzen ([`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation), [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) |
 | D — Nichts tun: Veröffentlichung als Quellbaum, Consumer bauen selbst | Kein Publikations- und Gate-Aufwand | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) und [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangen veröffentlichte, versionierte Artefakte mit Consumer-Smoke, Provenienz und unveränderlichen Koordinaten; ein Consumer-Build gegen den Quellbaum belegt keines davon |
 | **E — Modulare Artefakte, ein BOM, gemeinsamer Release-Train** | Consumer wählen Bausteine und Adapter und erhalten konsistente Versionen aus einem Satz; der Release-Kandidat ist als Ganzes testbar ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | Ein koordinierter Release-Prozess ist nötig; ein BOM erzwingt keine Laufzeitkompatibilität (Gradle-Plattformen sind keine strikten Versionssperren), Konflikte und Overrides sind zusätzlich zu testen ([`SPEC-060`](../../../spec/spezifikation.md#spec-060--bom-inhalt-und-auflösungsregeln)) |
 
@@ -131,19 +127,19 @@ veröffentlichten BLF-Artefakte**.
 
 - Positiv: Ein Consumer wählt Bausteine und Adapter und setzt keine BLF-Einzelversion; das BOM fügt keine JARs
   automatisch hinzu.
-- Positiv: Nicht publizierte Adapter stehen nicht im BOM, und ein verwaister Eintrag lässt die Veröffentlichung
-  scheitern (`P-01`, `P-02`, [`SPEC-066`](../../../spec/spezifikation.md#spec-066--negative-publikationsfixtures)).
+- Positiv: Das BOM führt jeden Adapter; ein fehlender oder verwaister Eintrag lässt die Veröffentlichung scheitern
+  (`P-01`, `P-02`, [`SPEC-066`](../../../spec/spezifikation.md#spec-066--negative-publikationsfixtures)).
 - Negativ: Der gemeinsame Release-Train zwingt ein Artefakt ohne eigene Änderung in jedes Release; ob das den Aufwand
   rechtfertigt, misst der Trigger über den Anteil neu veröffentlichter, unveränderter Artefakte.
+- Negativ: Ein einzelner Adapter, der ein Gate nicht besteht, blockiert das gesamte Release.
 - Negativ: Kotlin-ABI und Java-Interoperabilität brauchen explizite API-Reviews
   ([`SPEC-063`](../../../spec/spezifikation.md#spec-063--abi--und-versionierungsvertrag)); der ABI-Vergleich entfällt
   für eine noch nicht freigegebene Erstversion.
 - Negativ: Spring Boot und andere Drittanbieter-BOMs ersetzt BLF nicht; Versionskonflikte mit ihnen sind im
   Consumer-Smoke zu finden, nicht im BOM zu verhindern
   ([`SPEC-060`](../../../spec/spezifikation.md#spec-060--bom-inhalt-und-auflösungsregeln)).
-- Folgepflicht: Welche Kandidaten veröffentlicht werden, führt
-  [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) als Publikationsstatus; ein Kandidat wird nur
-  mit dokumentierter öffentlicher API und bestandenen Gates veröffentlicht (Entscheidungspunkt 3;
+- Folgepflicht: Ein neues Modul des Zuschnitts ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix))
+  braucht vor dem Release dokumentierte öffentliche API und bestandene Gates (Entscheidungspunkt 3;
   [`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus),
   [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)).
 
@@ -165,10 +161,9 @@ Exit-Codes und Fixtures der Gates legen
 
 Erneut prüfen, wenn
 
-- der Anteil der Artefakte mit Status `published` in
-  [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), die ein Release ohne Quelländerung gegenüber
-  dem Vorgänger-Release neu veröffentlicht, die Hälfte der Artefakte in zwei aufeinanderfolgenden Releases übersteigt
-  (Messgröße: dieser Anteil je Release, gemessen am Release-Manifest nach
+- der Anteil der Artefakte aus [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), die ein Release
+  ohne Quelländerung gegenüber dem Vorgänger-Release neu veröffentlicht, die Hälfte der Artefakte in zwei
+  aufeinanderfolgenden Releases übersteigt (Messgröße: dieser Anteil je Release, gemessen am Release-Manifest nach
   [`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung));
 - `make api-compatibility-check` ([`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag))
   für dasselbe Artefakt in zwei aufeinanderfolgenden Releases einen genehmigten Bruch ausweist (`breakingChanges`);

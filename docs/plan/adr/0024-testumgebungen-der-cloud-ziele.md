@@ -7,7 +7,7 @@
 **Autor:** Architekturentwurf
 
 **Bezug:**
-[`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele),
+[`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
 [`LH-QA-29`](../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md)
 
@@ -21,15 +21,14 @@
 ## Kontext
 
 [`LH-QA-29`](../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e) verlangt
-je ausgeliefertem Cloud- oder Infrastruktur-Ziel eine reproduzierbare Testumgebung oder Emulation, und der Bericht muss
-ausweisen, dass eine Emulation Protokollverhalten und nicht echtes Cloud-Verhalten belegt. Die Gates laufen ohne Netz
-und ohne Zugangsdaten eines Anbieters
-([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel)); die sechs Ziele unterscheiden
-sich stark: Kubernetes lässt sich real betreiben, für AWS IAM Identity Center, Azure RBAC und Google Workspace gibt es
-keinen offiziellen Emulator, und Vault steht ab Version 1.15 unter der Business Source License 1.1 (die Version 1.14 war
-das letzte Release unter MPL-2.0, OpenBao zweigt von ihr ab); die BUSL steht nicht in der Lizenzpolitik
-([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und würde im Lizenz-Gate zur manuellen Klärung
-markiert.
+je Cloud- oder Infrastruktur-Ziel eine reproduzierbare Testumgebung oder Emulation, und der Bericht muss ausweisen, dass
+eine Emulation Protokollverhalten und nicht echtes Cloud-Verhalten belegt. Die Gates laufen ohne Netz und ohne
+Zugangsdaten eines Anbieters ([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel));
+die sechs Ziele unterscheiden sich stark: Kubernetes lässt sich real betreiben, für AWS IAM Identity Center, Azure RBAC
+und Google Workspace gibt es keinen offiziellen Emulator, und Vault steht ab Version 1.15 unter der Business Source
+License 1.1 (die Version 1.14 war das letzte Release unter MPL-2.0, OpenBao zweigt von ihr ab); die BUSL steht nicht in
+der Lizenzpolitik ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und würde im Lizenz-Gate zur
+manuellen Klärung markiert.
 
 Entscheidungsdruck: Ohne eine festgelegte Umgebung je Ziel hat der Pflichtfall von
 [`LH-QA-29`](../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e) keinen
@@ -86,14 +85,15 @@ belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
 
 ## Konsequenzen
 
-- Positiv: Jedes ausgelieferte Ziel hat eine reproduzierbare Umgebung ohne Netz und ohne Anbieter-Zugangsdaten; Fehler
-  wie Drosselung und verzögerte Sichtbarkeit sind injizierbar
+- Positiv: Jedes Ziel hat eine reproduzierbare Umgebung ohne Netz und ohne Anbieter-Zugangsdaten; Fehler wie Drosselung
+  und verzögerte Sichtbarkeit sind injizierbar
   ([`SPEC-153`](../../../spec/spezifikation.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)).
 - Positiv: Der Bericht trennt Instanz und Emulation und überhöht eine Emulation nicht.
 - Negativ: Die eigenen Stubs können vom Verhalten des Anbieters abweichen; die Lücke wird nur durch die optionale
   Zusatzprüfung gegen ein echtes Testkonto geschlossen.
-- Negativ: Google Workspace wird nur ausgeliefert, wenn der Auftraggeber es nutzt und der eigene Emulator existiert
-  ([`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele)).
+- Negativ: Jedes Release liefert Google Workspace / Cloud Identity
+  ([`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele)); der
+  eigene Emulator ist damit Voraussetzung jedes Release, und ein fehlender oder fehlgeschlagener Lauf blockiert es.
 - Folgepflicht: Je Release wird die API-Kompatibilität von OpenBao zum unterstützten Vault belegt; Images werden per
   Digest gepinnt und im Lizenz-Gate geprüft ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)).
 
@@ -101,7 +101,7 @@ belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Integrations-E2E | Alle Szenarien `CLOUD-E2E-001` bis `CLOUD-E2E-013` laufen je ausgeliefertem Ziel gegen die Umgebung nach [`SPEC-205`](../../../spec/spezifikation.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) in der Basiskomposition und in jeder weiteren Komposition des Nachweises ([`SPEC-153`](../../../spec/spezifikation.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
+| Integrations-E2E | Die Szenarien `CLOUD-E2E-001` bis `CLOUD-E2E-015` laufen je Ziel (`CLOUD-E2E-014` nur für Kubernetes RBAC) gegen die Umgebung nach [`SPEC-205`](../../../spec/spezifikation.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) in beiden Kompositionen des Nachweises ([`SPEC-153`](../../../spec/spezifikation.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | Berichtsprüfung | Jeder Bericht trägt `testEnvironment`, bei Containern `targetImageDigest`; ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf mit Exit 2 ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 und 4) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger

@@ -7,11 +7,11 @@
 **Autor:** Architekturentwurf
 
 **Bezug:** [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
-[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel),
-[`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel),
-[`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel),
-[`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele),
-[`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel),
+[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
+[`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel),
+[`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
+[`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
+[`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion),
@@ -82,37 +82,34 @@
 
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) verlangt austauschbare Connectoren, die Zielsysteme
 mit einem berechneten Sollzustand abgleichen. Neben Keycloak
-([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel)) führt das Lastenheft
-vier weitere optionale Zielfamilien: SCIM 2.0
-([`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel)), LDAP v3
-([`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel)), die Cloud- und
+([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)) führt das Lastenheft vier
+weitere Zielfamilien: SCIM 2.0 ([`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel)),
+LDAP v3 ([`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel)), die Cloud- und
 Infrastruktur-Ziele
-([`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele))
-und JDBC
-([`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel)).
-Keine Familie ist Pflichtziel, das System ist jeweils nur Client. Die Kriterien aller Familien verlangen dieselben
-Eigenschaften (Verifikation des Zielzustands durch Lesen, keine doppelte Wirkung bei Wiederholung, Abgleich über den
-gesamten Zielbestand, nachvollziehbarer Fehler oder Quarantäne statt stillem Erfolg, keine Zugangsdaten in Meldungen,
+([`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele)) und JDBC
+([`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel)). Jedes Release
+liefert alle Familien; keine ist Voraussetzung für die Nutzung des Frameworks, eine Anwendung bindet nur die Connectoren
+ihrer Ziele ein; das System ist jeweils nur Client. Die Kriterien aller Familien verlangen dieselben Eigenschaften
+(Verifikation des Zielzustands durch Lesen, keine doppelte Wirkung bei Wiederholung, Abgleich über den gesamten
+Zielbestand, nachvollziehbarer Fehler oder Quarantäne statt stillem Erfolg, keine Zugangsdaten in Meldungen,
 [`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion));
 familienspezifisch sind die Schutzanforderungen von
-[`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-optionales-provisionierungsziel),
-[`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-optionale-provisionierungsziele)
-und [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel)
-sowie [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik).
+[`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
+[`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) und
+[`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) sowie
+[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik).
 
-Je ausgeliefertem Connector verlangen
-[`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis
+Je Connector verlangen [`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis
 [`LH-QA-30`](../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e) (für Keycloak
 [`LH-QA-24`](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e)) reproduzierbare
 Integrations-E2E; die Standards bzw. öffentlichen APIs der Ziele sind Randbedingungen
 ([`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) bis
-[`LH-RB-11`](../../../spec/lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele)). Welche
-Connectoren ein Release ausliefert, folgt der Regel in
-[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung).
+[`LH-RB-11`](../../../spec/lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele)). Welchen Umfang
+ein Release liefert und nachweist, legt [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) fest.
 
 Entscheidungsdruck: Fünf Zielfamilien mit gemeinsamen Anforderungen und unterschiedlichen Protokollen; eine Wiederholung
 darf nicht je Familie anders wirken
-([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel), Boundary), und der
+([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), Boundary), und der
 Kern darf von keiner Client-Bibliothek eines Ziels abhängen
 ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)).
@@ -120,9 +117,9 @@ Kern darf von keiner Client-Bibliothek eines Ziels abhängen
 ## Entscheidung
 
 Wir wählen **einen gemeinsamen Connector-Vertrag am Port `ProvisioningTarget`
-([`ARC-049`](../../../spec/architecture.md#1-komponenten-übersicht)) und je Zielfamilie einen eigenen, optionalen
-Connector-Adapter, der den Vertrag erfüllt und nur trägt, was am Protokoll des Ziels hängt: Operationen, Abgleich,
-Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
+([`ARC-049`](../../../spec/architecture.md#1-komponenten-übersicht)) und je Zielfamilie einen eigenen, einzeln
+einzubindenden Connector-Adapter, der den Vertrag erfüllt und nur trägt, was am Protokoll des Ziels hängt: Operationen,
+Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
 
 1. **Ein Vertrag für alle Familien.** Der Vertrag
    ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag)), externe Kennung,
@@ -176,12 +173,11 @@ Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)). Ob ein Connector ein SDK des Ziels nutzt
    oder einen schmalen eigenen Client, entscheiden je Ziel die Kriterien (a) bis (c) aus
    [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md) Nr. 4 (Timeout-Budgets je Aufruf
-   erzwingbar, Fehlerklassifikation beim Connector, keine Kopplung an eine nicht unterstützte Server-Version). Der
-   Connector-Zuschnitt (ein Artefakt je Ziel, bei Cloud und Infrastruktur sechs) sagt nicht, dass ein Release es
-   ausliefert; ausgeliefert wird je Ziel nach [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)
-   ([`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
-   [`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien),
-   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 5).
+   erzwingbar, Fehlerklassifikation beim Connector, keine Kopplung an eine nicht unterstützte Server-Version). Jedes
+   Release liefert alle Connector-Artefakte des Zuschnitts (ein Artefakt je Ziel, bei Cloud und Infrastruktur sechs;
+   [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+   [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
+   [`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)).
 4. **Entscheidungslogik bleibt im Katalog.** Die Abbildung fachlicher Entitlements auf Zielobjekte ist versionierte,
    validierte, deklarative Konfiguration ohne Entscheidungslogik
    ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 4); ein Connector
@@ -198,15 +194,15 @@ Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    die Rechte zusätzlich im Ziel (Pflichtkonfiguration nach
    [`SPEC-212`](../../../spec/spezifikation.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)),
    und das Restrisiko steht in `THR-020`.
-6. **Nachweis je Familie.** Integrations-E2E gegen eine Testinstanz bzw. Emulation je ausgeliefertem Ziel oder
-   Datenbankprodukt ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis
+6. **Nachweis je Familie.** Integrations-E2E gegen eine Testinstanz bzw. Emulation je Ziel und Datenbankprodukt
+   ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis
    [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien)), Harness, Gates und Bericht
    nach [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) mit den
    familienübergreifenden Pflichtfällen `PROV-E2E-001` bis `PROV-E2E-005` (Nr. 6), Bedrohungen `THR-019` bis `THR-023`
    mit `SEC-14` bis `SEC-18`
-   ([`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele)). Wann ein
-   Connector als nicht ausgeliefert gilt und wie der Bericht ihn ausweist, legt
-   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 5 fest.
+   ([`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele)). Die Läufe
+   jedes Ziels gehören zu jedem Release; ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf blockiert es
+   ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 1).
 
 Nicht Gegenstand dieser ADR sind Zielprodukte und -versionen, die Authentisierungsverfahren zum Ziel, das
 Abgleichsmerkmal je Ziel und die Testumgebungen: Sie stehen in der Spezifikation
@@ -224,20 +220,20 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Ein Connector je Zielsystem ohne gemeinsamen Vertrag: Jeder Connector definiert Abgleich, Verifikation und Fehlerbehandlung selbst | Jeder Connector nutzt die Eigenheiten seines Ziels ohne Rücksicht auf die anderen; die Familien lassen sich unabhängig voneinander umsetzen und ausliefern | Vorab-Abgleich, Verifikation, Quarantäne und Redaction würden je Familie eigenständig umgesetzt, obwohl die Kriterien aller Familien dieselben Eigenschaften verlangen ([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel), [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) bis [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel)); die Zustandsmaschine nach [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) wäre nicht für alle gleich, und der Port-Contract-Test ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) hätte keinen gemeinsamen Maßstab für die Fehlerfälle; eine Lücke wie ein Teilbestand, der als Istzustand gilt, fiele familienweise erst im jeweiligen E2E auf |
-| B — Ein generischer REST-/Mapping-Connector für alle Ziele: Zielzugriff, Filter und Fehlerzuordnung als deklarative Beschreibung | Ein Artefakt und eine Testinstanz-Klasse; ein weiteres Ziel entsteht durch Konfiguration statt durch einen Adapter | LDAP (Paged Results, Referrals, Ergebniscodes) und JDBC (Treiber, lokale Transaktion, gebundene Parameter) sind keine REST-Ziele; die Beschreibung müsste Filtermaskierung nach RFC 4514 und RFC 4515, parametrisierte Anweisungen und seitenweises Lesen ausdrücken und wäre damit eine zweite deklarative Sprache neben der Ausdruckssprache des Katalogs ([ADR-0003](./0003-deklarative-ausdruckssprache.md)) mit eigener Positivliste und eigenem Negativtest-Bestand; Konfiguration, die Anweisungstext oder Filter bestimmt, rückte in die Nähe der kundenseitigen Anweisungen, die [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) und [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel) ausschließen |
-| C — Nichts tun: Nur der Port `ProvisioningTarget` ist festgelegt, Connectoren entstehen in der Anwendung | Kein Pflegeaufwand für Vertrag und Zielfamilien; Umfang und Technik bleiben offen | [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-optionales-provisionierungsziel) bis [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-optionales-provisionierungsziel) beschreiben das Verhalten der Connectoren als Anforderung des Systems; ohne gemeinsame Festlegung entstünden Verifikation, Fehlerklassen und Ursachencodes in jeder Anwendung anders, und weder der Abgleich über den gesamten Zielbestand noch die Redaction wären nachweisbar ([`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis [`LH-QA-30`](../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e)) |
-| **D — Gemeinsamer Vertrag plus ein Connector-Adapter je Zielfamilie** | Was alle Kriterien teilen, steht einmal (Vertrag, Zustandsmaschine, Port-Contract-Fixtures); jede Familie trägt nur die Protokollspezifika; Client-Bibliotheken bleiben je Connector-Artefakt, und ein nicht ausgelieferter Connector entfällt ohne Wirkung auf die übrigen | Der Vertrag muss die Eigenschaften aller Familien tragen, auch die nur einer Familie (verzögerte Sichtbarkeit bei Cloud- und Infrastruktur-Zielen, nicht transaktionale Konto- und Rollenanweisungen bei JDBC); fünf Adapter brauchen je eine Testinstanz oder Emulation und eigene Pflege |
+| A — Ein Connector je Zielsystem ohne gemeinsamen Vertrag: Jeder Connector definiert Abgleich, Verifikation und Fehlerbehandlung selbst | Jeder Connector nutzt die Eigenheiten seines Ziels ohne Rücksicht auf die anderen; die Familien lassen sich unabhängig voneinander umsetzen | Vorab-Abgleich, Verifikation, Quarantäne und Redaction würden je Familie eigenständig umgesetzt, obwohl die Kriterien aller Familien dieselben Eigenschaften verlangen ([`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) bis [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel)); die Zustandsmaschine nach [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) wäre nicht für alle gleich, und der Port-Contract-Test ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) hätte keinen gemeinsamen Maßstab für die Fehlerfälle; eine Lücke wie ein Teilbestand, der als Istzustand gilt, fiele familienweise erst im jeweiligen E2E auf |
+| B — Ein generischer REST-/Mapping-Connector für alle Ziele: Zielzugriff, Filter und Fehlerzuordnung als deklarative Beschreibung | Ein Artefakt und eine Testinstanz-Klasse; ein weiteres Ziel entsteht durch Konfiguration statt durch einen Adapter | LDAP (Paged Results, Referrals, Ergebniscodes) und JDBC (Treiber, lokale Transaktion, gebundene Parameter) sind keine REST-Ziele; die Beschreibung müsste Filtermaskierung nach RFC 4514 und RFC 4515, parametrisierte Anweisungen und seitenweises Lesen ausdrücken und wäre damit eine zweite deklarative Sprache neben der Ausdruckssprache des Katalogs ([ADR-0003](./0003-deklarative-ausdruckssprache.md)) mit eigener Positivliste und eigenem Negativtest-Bestand; Konfiguration, die Anweisungstext oder Filter bestimmt, rückte in die Nähe der kundenseitigen Anweisungen, die [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) und [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) ausschließen |
+| C — Nichts tun: Nur der Port `ProvisioningTarget` ist festgelegt, Connectoren entstehen in der Anwendung | Kein Pflegeaufwand für Vertrag und Zielfamilien; Umfang und Technik bleiben offen | [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) bis [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) beschreiben das Verhalten der Connectoren als Anforderung des Systems; ohne gemeinsame Festlegung entstünden Verifikation, Fehlerklassen und Ursachencodes in jeder Anwendung anders, und weder der Abgleich über den gesamten Zielbestand noch die Redaction wären nachweisbar ([`LH-QA-27`](../../../spec/lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis [`LH-QA-30`](../../../spec/lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e)) |
+| **D — Gemeinsamer Vertrag plus ein Connector-Adapter je Zielfamilie** | Was alle Kriterien teilen, steht einmal (Vertrag, Zustandsmaschine, Port-Contract-Fixtures); jede Familie trägt nur die Protokollspezifika; Client-Bibliotheken bleiben je Connector-Artefakt, und eine Anwendung erhält nur die der eingebundenen Connectoren | Der Vertrag muss die Eigenschaften aller Familien tragen, auch die nur einer Familie (verzögerte Sichtbarkeit bei Cloud- und Infrastruktur-Zielen, nicht transaktionale Konto- und Rollenanweisungen bei JDBC); fünf Adapter brauchen je eine Testinstanz oder Emulation und eigene Pflege |
 
 ## Konsequenzen
 
 - Positiv: Ein Provisionierungsauftrag durchläuft in jeder Familie denselben Ablauf (Vorab-Abgleich, `apply`,
-  Verifikation durch Lesen) und dieselben Zustände; die Port-Contract-Fixtures decken alle ausgelieferten Connectoren ab
+  Verifikation durch Lesen) und dieselben Zustände; die Port-Contract-Fixtures decken alle Connectoren ab
   ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6).
 - Positiv: Kern und IAM-Domänenmodule bleiben frei von Client-Bibliotheken der Ziele (`ARCH-NEG-10`,
-  [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)); ein Release liefert nur die
-  Connectoren aus, die er validiert, und der Rest wird nach
-  [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 5 ausgewiesen.
+  [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)).
+- Negativ: Jedes Release braucht die Integrations-E2E aller Ziele mit ihren Testumgebungen; ein fehlgeschlagener Lauf
+  eines einzigen Ziels blockiert das ganze Release.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
   ([`SPEC-138`
   Nr. 5](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
@@ -246,8 +242,8 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
 - Negativ: Eine Änderung des Vertrags oder der Ursachencode-Menge
   ([`SPEC-139`](../../../spec/spezifikation.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren), geschlossene
   Menge nach [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1)
-  betrifft alle ausgelieferten Connectoren, ihre Fixtures und Berichte; eine neue Familie braucht neben dem Adapter
-  Szenarien, Testinstanz und Bedrohungseinträge.
+  betrifft alle Connectoren, ihre Fixtures und Berichte; eine neue Familie braucht neben dem Adapter Szenarien,
+  Testinstanz und Bedrohungseinträge.
 - Negativ: Verifikation durch Lesen und Abgleich über den gesamten Zielbestand kosten Leseaufrufe je Auftrag; gegen Rate
   Limits der Ziele wirkt die Retry-Policy ([`SPEC-165`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
   [`SPEC-166`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), nicht der Vertrag, und die Seitengröße ist
@@ -263,7 +259,7 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
   ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
   Nr. 3, `SEC-18`), und der Betrieb braucht Verantwortliche für diese Entscheidung.
 - Folgepflicht: Produkte, Versionen, Authentisierung zum Ziel, Abgleichsmerkmal je Ziel und Testumgebung sind je
-  ausgeliefertem Connector vor Aktivierung seines Gates festzulegen
+  Connector vor Aktivierung seines Gates festzulegen
   ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)).
 
 ## Fitness Function (falls maschinell prüfbar)
@@ -271,10 +267,10 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder der generische Kern noch ein IAM-Domänenmodul importiert eine Client-Bibliothek eines Provisionierungsziels; `ARCH-NEG-10` schlägt an ([`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien), [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
-| Port-Contract-Tests mit gemeinsamen Fixtures | Jeder ausgelieferte Connector besteht die Fixtures einschließlich der Fehlerfälle nach [`SPEC-139`](../../../spec/spezifikation.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
-| Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie die familienübergreifenden Fälle `PROV-E2E-001` bis `PROV-E2E-005` mit den Orakeln aus [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, je gebildeter Komposition des Nachweises; für nicht ausgelieferte Connectoren gilt [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 5 | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
-| Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest`, `testEnvironment` und `connectorDelivery`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
-| Security-Negativtests | `SEC-14` bis `SEC-18` je ausgeliefertem Connector: Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
+| Port-Contract-Tests mit gemeinsamen Fixtures | Jeder Connector besteht die Fixtures einschließlich der Fehlerfälle nach [`SPEC-139`](../../../spec/spezifikation.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
+| Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie die familienübergreifenden Fälle `PROV-E2E-001` bis `PROV-E2E-005` mit den Orakeln aus [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
+| Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
+| Security-Negativtests | `SEC-14` bis `SEC-18` je Connector: Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
 
 Exit-Codes und Ergebnisstatus der Targets legen
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 1 und
@@ -299,10 +295,9 @@ Erneut prüfen, wenn
   Änderungen länger verzögert sichtbar macht, als die Retry-Policy abdeckt
   ([`SPEC-138`
   Nr. 5](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation));
-- die Regel zum Connector-Umfang ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)) ein Ziel
-  einschließt, dessen Protokoll weder einen stabilen Abgleich über ein Merkmal noch das Lesen des gesamten Zielbestands
-  erlaubt
-  ([`SPEC-138`
+- das Lastenheft den Connector-Umfang ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)) um ein Ziel
+  erweitert, dessen Protokoll weder einen stabilen Abgleich über ein Merkmal noch das Lesen des gesamten Zielbestands
+  erlaubt ([`SPEC-138`
   Nr. 2](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
   [`SPEC-140`](../../../spec/spezifikation.md#spec-140--paginierung-des-zielbestands)).
 

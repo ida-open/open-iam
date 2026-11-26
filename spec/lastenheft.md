@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.40.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.41.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -13,9 +13,9 @@ Basis eines wiederverwendbaren, deploymentunabhängigen Kotlin/JVM-Business-Logi
 ausschließlich deklarativ anpassbarer Fachlogik und einem im Code typisiert deklarierten Objektmodell,
 Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen und Provisionierung.
 
-- a) Abnahmegegenstand der IAM-Funktionen sind die im Glossar genannten IAM-Anwendungsfälle und der Lebenszyklus der
-  Identität (LH-FA-32); Antrags-, Genehmigungs- und Rezertifizierungsprozesse sind bis zu einer Änderung des Lastenhefts
-  kein Abnahmegegenstand (§5).
+- a) Abnahmegegenstand der IAM-Funktionen sind die im [Glossar](#glossar-iam-anwendungsfall) genannten
+  IAM-Anwendungsfälle und der Lebenszyklus der Identität (LH-FA-32); Antrags-, Genehmigungs- und
+  Rezertifizierungsprozesse sind bis zu einer Änderung des Lastenhefts kein Abnahmegegenstand (§5).
 - b) Zum System gehören veröffentlichbare IAM-/IGA-Libraries, der framework- und domänenunabhängige BLF-Kern, die
   Bausteine, aus denen eine Anwendung ihre Komposition bildet (Ports für Bootstrap, Konfiguration und Lifecycle,
   Adapter), sowie IAM-spezifische Backend-Funktionen, die Registrierung der typisierten Objekttypen mit Ableitung von
@@ -23,25 +23,27 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   Prozessdefinitionen, Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit, die
   Pseudonymisierung konfigurierter Attribute (LH-FA-33) sowie die Mandantenfähigkeit mit der Verwaltung der Mandanten
   (LH-FA-36, LH-FA-37).
-- c) Das Framework ist ohne Kubernetes, Kafka, Spring oder Netzwerk in einem JVM-Prozess nutzbar. Die Komposition
-  bildet die Anwendung: Das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie eine
-  Anwendung ihre Komposition bildet, liefert aber keine Komposition (siehe Glossar); das Verhalten einer Komposition
-  richtet sich nach den Adaptern, die sie bindet. Die Referenzanwendung bildet in jedem Release die Basiskomposition
-  (Pflicht): alles in einem JVM-Prozess, ohne Broker und Workflow-Server; eine weitere Komposition (etwa mit Broker,
-  Workflow-Engine oder mehreren Services) bildet sie optional. Bildet sie eine weitere Komposition, gelten für jede
-  die Parität (LH-FA-11, LH-QA-10) und die kompositionsübergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21) als
-  Release-Gate; ohne weitere Komposition entfallen die Läufe gegen eine weitere Komposition und werden als „nicht
-  gebildet“ ausgewiesen; **ein separater IAM-Server ist keine Voraussetzung für die Nutzung des Frameworks in einem
-  JVM-Prozess**.
+- c) Das Framework ist ohne Kubernetes, Kafka, Spring oder Netzwerk in einem JVM-Prozess nutzbar. Die Komposition bildet
+  die Anwendung: Das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie eine Anwendung ihre
+  Komposition bildet, liefert aber keine Komposition (siehe [Glossar](#glossar-komposition)); das Verhalten einer
+  Komposition richtet sich nach den Adaptern, die sie bindet. Die Referenzanwendung bildet in jedem Release die
+  Basiskomposition (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und eine weitere Komposition mit
+  Broker, Workflow-Engine und mehreren Services. Für jede weitere Komposition sind die Parität (LH-FA-11, LH-QA-10), die
+  kompositionsübergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21), die Messung der API-Performance (LH-QA-05) und jeder
+  weitere Test- und Messlauf gegen sie in jedem Release Release-Gate (der Probebetrieb zur Verfügbarkeit nach LH-QA-08
+  ist ein Nachweis der Abnahme); **ein separater IAM-Server ist keine Voraussetzung für die Nutzung des Frameworks in
+  einem JVM-Prozess**.
 - d) Objekttypen und Felder werden typisiert im Code deklariert, nicht zur Laufzeit (LH-FA-01); Regelpakete und
   Prozessdefinitionen werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, in einer
   weiteren Komposition zusätzlich deren Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System
   (siehe §5).
-- e) Provisionierungsziele sind optional: Sie sind keine Voraussetzung für die Nutzung des Frameworks und kein
-  Pflichtbestandteil der Lieferung; Einheit der Lieferung ist das einzelne Ziel, und ein Ziel wird nur nach der
-  Lieferregel in LH-FA-05 ausgeliefert (Benennung in der Lieferumfang-Erklärung, Voraussetzung ist eine reproduzierbare
-  Testumgebung). LH-FA-25 und LH-FA-28 bis LH-FA-31 gelten je für jedes ausgelieferte Ziel; ein Release ohne ein Ziel
-  verletzt die Anforderung nicht, weist das Ziel aber als „nicht ausgeliefert“ aus.
+- e) Jedes Release liefert alles, was dieses Lastenheft für das Framework spezifiziert, darunter alle Adapter
+  (Persistenz für PostgreSQL, OIDC, OpenTelemetry, Messaging mit Kafka, Prozess mit Temporal, Spring-Boot-Starter), die
+  Connectoren aller Provisionierungsziele (LH-FA-05 f)) und das Testkit (LH-FA-16), und weist es mit beiden
+  Kompositionen der Referenzanwendung nach (c)). Jeder dieser Bausteine hat in jedem Release seine Testumgebung und
+  seine E2E (LH-QA-21). „Optional“ bezeichnet bei einem Baustein allein die Nutzung durch den Anwender: Er muss ihn
+  nicht einbinden, und der Baustein ist weder Voraussetzung für die Nutzung des Frameworks noch Pflichtbestandteil
+  seiner Anwendung.
 - f) Grundmodell ist die Installation mit mehreren Mandanten (Shared Multi-Tenancy): Eine Installation, die Einheit aus
   Datenhaltung und Prozessen, führt einen oder mehrere Mandanten als getrennte Datenräume mit einem gemeinsamen
   Typbestand. Mandantenkontext und Isolation legt LH-FA-36 fest, die Verwaltung der Mandanten LH-FA-37; die Trennung
@@ -50,7 +52,8 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
 ### Abgrenzung: Framework, Referenzanwendung, Anwendung
 
 Das Lastenheft unterscheidet, was das Projekt als Framework zusagt, was es als Referenzanwendung zum Nachweis
-bereitstellt und was zu einer Anwendung gehört, die das Framework einbettet. Die Begriffe stehen im Glossar.
+bereitstellt und was zu einer Anwendung gehört, die das Framework einbettet. Die Begriffe stehen im
+[Glossar](#6-glossar).
 
 #### Framework
 
@@ -296,23 +299,22 @@ Fehler und Wiederholungen sind kontrolliert.
   entscheidet nur die manuelle Entscheidung.
 - e) Die Rechtegrenze ist verletzt, wenn ein Auftrag im Zielsystem Rechte erweitern würde (etwa eine Zuordnung außerhalb
   der Positivliste der Abbildung oder an die technische Identität des Connectors selbst), den Geltungsbereich verlassen
-  würde oder ein Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet (Glossar: Abbildung,
-  Positivliste, Geltungsbereich, Verwaltetes Zielobjekt). Die Rechte der technischen Identität eines Connectors sind im
-  Zielsystem auf den Gegenstand der Abbildung begrenzt; diese Begrenzung ist eine Pflichtkonfiguration des Betreibers
-  („Rechte im Ziel begrenzen“), die die Betreiberanleitung je ausgeliefertem Ziel nennt, und ersetzt die Prüfung durch
-  das System nicht.
-- f) Einheit der Lieferregel ist das Ziel: Keycloak, ein SCIM-Dienst (eine Service-Instanz), ein LDAP-Verzeichnis (ein
-  Verzeichnisdienst), jedes der Cloud- und Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine
-  JDBC-Datenbank; eine Gruppierung wie „Cloud- und Infrastruktur-Ziele“ dient nur der Gliederung.
-- g) Lieferregel: Der Auftraggeber benennt die auszuliefernden Ziele in der Lieferumfang-Erklärung; ein Ziel wird
-  ausgeliefert, wenn die Erklärung es benennt, und nicht ausgeliefert, wenn sie es nicht benennt. Die Erklärung ist die
-  Eingabe des Release-Nachweises; Release-Manifest und Artefakte werden aus ihr abgeleitet, nicht umgekehrt. Benennen
-  kann der Auftraggeber ein Ziel nur, wenn für es eine reproduzierbare Testumgebung nach LH-QA-24 und LH-QA-27 bis
-  LH-QA-30 existiert; existiert keine, kann das Ziel nicht benannt und damit nicht ausgeliefert werden.
-- h) Für Google Workspace / Cloud Identity ist die Testumgebung eine reproduzierbare Emulation der Directory API, für
-  ein anderes Verzeichnis als das Referenzverzeichnis (LH-RB-09, etwa Active Directory) eine reproduzierbare Testinstanz
-  dieses Verzeichnisses; beides ist im Release-Nachweis eigens auszuweisen. Eine feste Reihenfolge der Connectoren gibt
-  es nicht.
+  würde oder ein Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet
+  ([Glossar](#6-glossar): [Abbildung](#glossar-abbildung), [Positivliste](#glossar-positivliste),
+  [Geltungsbereich](#glossar-geltungsbereich), [Verwaltetes Zielobjekt](#glossar-verwaltetes-zielobjekt)). Die Rechte
+  der technischen Identität eines Connectors sind im Zielsystem auf den Gegenstand der Abbildung begrenzt; diese
+  Begrenzung ist eine Pflichtkonfiguration des Betreibers („Rechte im Ziel begrenzen“), die die Betreiberanleitung je
+  Ziel nennt, und ersetzt die Prüfung durch das System nicht.
+- f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
+  LDAP-Verzeichnis (ein Verzeichnisdienst; LH-FA-29), jedes der Cloud- und Infrastruktur-Ziele nach LH-FA-30 und je
+  unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31); eine Gruppierung wie „Cloud- und Infrastruktur-Ziele“ dient nur
+  der Gliederung. Jedes Release liefert den Connector jedes dieser Ziele; Einheit des Nachweises ist das Ziel. Ein
+  Anwender muss keinen Connector einbinden.
+- g) Jedes Ziel hat in jedem Release eine reproduzierbare Testumgebung, an der seine Integrations-E2E (LH-QA-24,
+  LH-QA-27 bis LH-QA-30) und seine Lebenszyklus-E2E (LH-QA-32) laufen. Für Google Workspace / Cloud Identity ist sie
+  eine reproduzierbare Emulation der Directory API; der Release-Nachweis weist sie eigens als Emulation aus.
+- h) Für LDAP ist allein das Referenzverzeichnis (LH-RB-09) zugesagt; ein anderes Verzeichnis, etwa Active Directory,
+  ist kein zugesagtes Ziel.
 - i) Die Konfiguration eines Ziels (Connector-Konfiguration, Abbildung, Geltungsbereich und Positivliste) gehört genau
   einem Mandanten; ein Auftrag eines Mandanten erreicht nur die Ziele dieses Mandanten (LH-FA-36).
 
@@ -365,21 +367,20 @@ Fehler und Wiederholungen sind kontrolliert.
   Löschen eines verwalteten Objekts, soweit der Gegenstand des Ziels (LH-FA-25, LH-FA-28 bis LH-FA-31) diese Operation
   vorsieht. Wenn: der Auftrag ausgeführt wird. Dann: ist der Entzug im Zielsystem umgesetzt und durch Lesen verifiziert;
   eine Wiederholung erzeugt keine weitere Wirkung.
-- **Boundary (Lieferumfang):** Gegeben: Ein Ziel, das die Lieferumfang-Erklärung nicht benennt. Wenn: der
-  Release-Nachweis erstellt wird. Dann: erscheint das Ziel weder im Publikationsmanifest noch als Artefakt und ist im
-  Release-Nachweis als „nicht ausgeliefert“ ausgewiesen; das ist kein Fehlschlag. Ein benanntes Ziel ohne Artefakt, ein
-  Artefakt für ein nicht benanntes Ziel, ein benanntes Ziel ohne Nachweis seiner Integrations-E2E und eine fehlende
-  Lieferumfang-Erklärung lassen das Release-Gate fehlschlagen.
-- **Boundary (Lieferumfang-Erklärung):** Gegeben: Eine Lieferumfang-Erklärung zu einem Release. Wenn: der
-  Release-Nachweis erstellt wird. Dann: ist die Erklärung mit ihrer Version im Release-Nachweis archiviert und gebunden;
-  eine Änderung der Erklärung nach dem Release-Nachweis ist ohne neue Version und ohne die gemeinsame Freigabe von
-  Release-Manager und Security Owner nicht wirksam.
-- **Boundary (Betreiberanleitung):** Gegeben: Ein ausgeliefertes Ziel. Wenn: die Betreiberanleitung der
-  Release-Dokumentation geprüft wird. Dann: nennt sie die Pflichtkonfiguration „Rechte im Ziel begrenzen“ je Ziel; fehlt
-  sie, lässt das Release-Gate fehlschlagen.
+- **Boundary (Lieferung):** Gegeben: Ein Release-Kandidat. Wenn: der Release-Nachweis erstellt wird. Dann: führen
+  Publikationsmanifest und Artefakte den Connector jedes Ziels nach f), und der Release-Nachweis führt je Ziel den
+  bestandenen Lauf seiner Integrations-E2E und seiner Lebenszyklus-E2E; die Testumgebung für Google Workspace / Cloud
+  Identity ist als Emulation ausgewiesen.
+- **Negative (Lieferung unvollständig):** Gegeben: Ein Release-Kandidat, in dem für ein Ziel nach f) das Artefakt des
+  Connectors oder sein Eintrag im Publikationsmanifest fehlt oder der Lauf seiner Integrations-E2E oder Lebenszyklus-E2E
+  fehlt, nicht ausgeführt oder fehlgeschlagen ist. Wenn: das Release-Gate läuft. Dann: schlägt es fehl und nennt das
+  Ziel; es wird nichts publiziert.
+- **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung der Release-Dokumentation. Wenn: sie geprüft wird.
+  Dann: nennt sie die Pflichtkonfiguration „Rechte im Ziel begrenzen“ für jedes Ziel nach f); fehlt sie für ein Ziel,
+  schlägt das Release-Gate fehl.
 
-**Out-of-Scope:** Garantierte Unterstützung aller denkbaren Zielsysteme; der Umfang ausgelieferter Connectoren ergibt
-sich aus der Lieferregel der Beschreibung, eine Aufnahme weiterer Zielsysteme braucht eine Änderung des Lastenhefts;
+**Out-of-Scope:** Garantierte Unterstützung aller denkbaren Zielsysteme; Ziele sind die in f) genannten, eine Aufnahme
+weiterer Zielsysteme braucht eine Änderung des Lastenhefts; andere Verzeichnisse als das Referenzverzeichnis (h));
 Änderung, Deaktivierung oder Löschung von Objekten im Zielsystem, die das System nicht verwaltet; die Konfiguration der
 Rechte im Zielsystem durch das System selbst.
 
@@ -398,7 +399,8 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   Erfassung des Ereignisses, mindestens 12 Monate; ein kürzerer Wert wird abgewiesen); ist keine benannt, entfernt das
   Aufbewahrungsverfahren nichts. „Aufbewahrung abgelaufen“ bezeichnet den Ablauf dieser Frist.
 - c) Eine Manipulation am Audit-Speicher wird bei der Prüfung gemeldet, soweit das Ereignis vor der letzten Absicherung
-  erfasst wurde (LH-QA-13; „Absicherung“ und „Prüfung“ sind im Glossar bestimmt).
+  erfasst wurde (LH-QA-13; [„Absicherung“](#glossar-absicherung-audit) und [„Prüfung“](#glossar-pruefung-audit) sind im
+  [Glossar](#6-glossar) bestimmt).
 - d) Ein Restore der Datenhaltung (LH-QA-08) ist ein dokumentiertes, selbst als Ereignis erfasstes Vorgehen: Der dabei
   entstehende Verlust von Ereignissen bis zum Recovery Point Objective ist zulässig, wird als Lücke ausgewiesen und von
   der Prüfung nicht als Manipulation gemeldet.
@@ -485,12 +487,12 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
 
 **Beschreibung:** Der aus den registrierten Typen abgeleitete Schema-Snapshot ist unveränderlich versioniert; seine
 Versionskennung folgt aus seinem Inhalt, gleiche Typen ergeben dieselbe Version. Eine Auswertung legt sich auf eine
-Version fest (Glossar: Snapshot). Zusätzlich vergleicht das Framework zwei Snapshots als Funktion: Der Vergleich
-klassifiziert den Unterschied als kompatibel (etwa ein neues nullbares Feld) oder inkompatibel (Änderung des
-Datentyps, neues Pflichtfeld, engerer Wertebereich, entferntes Feld, geänderte Pseudonymisierung eines Attributs) und
-nennt die Liste der Änderungen. Das Framework wendet den Vergleich nicht von sich aus an: Es weist keine Registrierung
-wegen einer Änderung ab, migriert keinen Bestand und veröffentlicht keinen Stand; was mit dem Ergebnis geschieht, ist
-nicht Gegenstand des Lastenhefts.
+Version fest ([Glossar](#6-glossar): [Snapshot](#glossar-snapshot)). Zusätzlich vergleicht das Framework zwei Snapshots
+als Funktion: Der Vergleich klassifiziert den Unterschied als kompatibel (etwa ein neues nullbares Feld) oder
+inkompatibel (Änderung des Datentyps, neues Pflichtfeld, engerer Wertebereich, entferntes Feld, geänderte
+Pseudonymisierung eines Attributs) und nennt die Liste der Änderungen. Das Framework wendet den Vergleich nicht von sich
+aus an: Es weist keine Registrierung wegen einer Änderung ab, migriert keinen Bestand und veröffentlicht keinen Stand;
+was mit dem Ergebnis geschieht, ist nicht Gegenstand des Lastenhefts.
 
 **Akzeptanzkriterien:**
 
@@ -547,12 +549,11 @@ voraussetzen.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Ein unabhängiger Kotlin/JVM-Testaufbau (Glossar) ohne IAM-spezifische Abhängigkeiten
-  bindet das Framework als Bibliothek ein und deklariert einen eigenen Objekttyp im Code. Wenn: das Framework den Typ
-  registriert, ein deklaratives Regelpaket veröffentlicht
-  wird und eine Regel über den In-Process-Port ausgewertet wird. Dann: liefert das Framework ein reproduzierbares
-  Ergebnis, ohne Netzwerkdienst, Kubernetes oder Remote-API-Aufruf; die Beispieldomäne enthält keine IAM-spezifischen
-  Abhängigkeiten.
+- **Happy Path:** Gegeben: Ein unabhängiger Kotlin/JVM-Testaufbau ([Glossar](#glossar-testaufbau)) ohne IAM-spezifische
+  Abhängigkeiten bindet das Framework als Bibliothek ein und deklariert einen eigenen Objekttyp im Code. Wenn: das
+  Framework den Typ registriert, ein deklaratives Regelpaket veröffentlicht wird und eine Regel über den In-Process-Port
+  ausgewertet wird. Dann: liefert das Framework ein reproduzierbares Ergebnis, ohne Netzwerkdienst, Kubernetes oder
+  Remote-API-Aufruf; die Beispieldomäne enthält keine IAM-spezifischen Abhängigkeiten.
 - **Boundary:** Gegeben: Eine Anwendung, die ausschließlich den veröffentlichten Framework-API-Vertrag nutzt. Wenn: eine
   unterstützte kompatible Framework-Version eingesetzt wird. Dann: laufen die dokumentierten Vertrags- und
   Konformitätstests unverändert; inkompatible Änderungen sind über eine neue Hauptversion ausgewiesen.
@@ -599,7 +600,7 @@ eine falsche Reihenfolge erzeugt.
   startet sie mit den dort genannten Ports und Bausteinen; lässt er einen Port weg, nennt der Start den Fehler, den
   die Dokumentation für ihn angibt.
 
-**Out-of-Scope:** Garantie, dass alle optionalen Enterprise-Connectoren ohne externe Zielsysteme funktionieren.
+**Out-of-Scope:** Garantie, dass ein Connector ohne sein externes Zielsystem funktioniert.
 
 ---
 
@@ -609,8 +610,8 @@ eine falsche Reihenfolge erzeugt.
 Anpassung in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung verwendbar sein. Die
 Auswertung verwendet dieselbe versionierte Engine und dieselbe fachliche Semantik. Infrastrukturabhängige Zustellungs-
 und Latenzunterschiede sind ausdrücklich zulässig. Die Anforderung gilt für jede weitere Komposition der
-Referenzanwendung (siehe Glossar); ohne weitere Komposition entfallen die Läufe gegen eine weitere Komposition
-ausdrücklich.
+Referenzanwendung (siehe [Glossar](#glossar-referenzanwendung)); der Paritätsvergleich zwischen der Basiskomposition und
+jeder weiteren Komposition ist in jedem Release Release-Gate.
 
 **Akzeptanzkriterien:**
 
@@ -623,10 +624,9 @@ ausdrücklich.
   abgeschlossen wird. Dann: stimmt nach vollständiger Verarbeitung das fachliche Endergebnis mit dem der
   Basiskomposition überein; technische Event-IDs und Zeitstempel dürfen abweichen. Wird das Zeitfenster überschritten,
   gilt der Test als fehlgeschlagen, nicht als bestanden.
-- **Boundary (Referenzanwendung ohne weitere Komposition):** Gegeben: Die Referenzanwendung bildet keine weitere
-  Komposition. Wenn: die Konformitätssuite läuft. Dann: werden die Läufe der Basiskomposition vollständig ausgeführt,
-  die Läufe gegen eine weitere Komposition im Ergebnisbericht als „nicht gebildet“ ausgewiesen, weder als bestanden noch
-  stillschweigend übersprungen.
+- **Negative (Lauf fehlt):** Gegeben: Ein Lauf der Konformitätssuite in der Basiskomposition oder in einer weiteren
+  Komposition fehlt, ist nicht ausgeführt oder fehlgeschlagen. Wenn: eine Release-Freigabe angefordert wird. Dann: wird
+  sie verweigert; ein nicht ausgeführter Lauf wird weder als bestanden gewertet noch stillschweigend übersprungen.
 - **Boundary (Snapshot):** Gegeben: Dasselbe Typmodul wird in der Basiskomposition und in jeder weiteren Komposition
   registriert. Wenn: der Snapshot abgeleitet wird. Dann: sind Inhalt und Versionskennung des Snapshots identisch; eine
   Abweichung lässt die Konformitätssuite fehlschlagen.
@@ -672,9 +672,9 @@ Netzwerkdienst; das Framework kann freigegebene Snapshots lokal laden.
 **Beschreibung:** Für Framework, IAM-/IGA-Anwendung, Basiskomposition und jede weitere Komposition werden schützenswerte
 Assets, Datenflüsse, Vertrauensgrenzen, Bedrohungen nach STRIDE, Risiken, Gegenmaßnahmen und Verifikationsnachweise
 versioniert dokumentiert. Jede Bedrohung besitzt eine eindeutige ID und einen verantwortlichen Owner; Owner ist der
-Security Owner (siehe Glossar). Änderungen an Trust Boundaries, Berechtigungsmodellen, Rule-Operationen oder externen
-Schnittstellen lösen eine Neubewertung vor Freigabe aus. Die Mandantengrenze (LH-FA-36) ist eine Vertrauensgrenze dieses
-Modells.
+Security Owner (siehe [Glossar](#glossar-security-owner)). Änderungen an Trust Boundaries, Berechtigungsmodellen,
+Rule-Operationen oder externen Schnittstellen lösen eine Neubewertung vor Freigabe aus. Die Mandantengrenze (LH-FA-36)
+ist eine Vertrauensgrenze dieses Modells.
 
 **Akzeptanzkriterien:**
 
@@ -763,30 +763,35 @@ keine Sandbox.
 
 #### LH-FA-16 — Modulare Maven-Publikation und BOM
 
-**Beschreibung:** Das generische Kotlin/JVM Business Logic Framework wird als versionierte Maven-Artefakte mit
-expliziten öffentlichen APIs und einem importierbaren BOM ausgeliefert. Der Kern bleibt ohne Kubernetes, Kafka, Spring
-oder Netzwerk nutzbar; eine Komposition liefert das Framework nicht,
-Adapter für Kafka, Temporal, REST und Integrationen bleiben optionale Artefakte, und eine Referenzanwendung ohne
-weitere Komposition ist zulässig (LH-FA-11). Die endgültige Zahl und die Namen der veröffentlichten Funktionsartefakte
-legt der jeweilige Release fest, nicht eine starre Anzahl. Koordinaten und Veröffentlichungsweg legt LH-RB-13 fest.
+**Beschreibung:** Das generische Kotlin/JVM Business Logic Framework und die IAM-/IGA-Module werden als versionierte
+Maven-Artefakte mit expliziten öffentlichen APIs und importierbaren BOMs ausgeliefert. Der Kern bleibt ohne Kubernetes,
+Kafka, Spring oder Netzwerk nutzbar; eine Komposition liefert das Framework nicht.
+
+- a) Jedes Release veröffentlicht alle Artefakte: den BLF-Kern, die IAM-/IGA-Module, die Adapter für Persistenz
+  (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka) und Prozess (Temporal), den Spring-Boot-Starter, die Connectoren
+  aller Provisionierungsziele (LH-FA-05 f)), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines
+  Teils (BLF oder IAM, LH-FA-17) verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19);
+  jeder Adapter und Connector besteht seine Contract-Tests (LH-FA-21, LH-QA-20).
+- b) Adapter, Connectoren und Testkit sind für den Anwender optionale Abhängigkeiten: Keiner ist Pflichtabhängigkeit des
+  Kerns.
+- c) Zuschnitt, Zahl und Namen der Funktionsartefakte sind eine technische Festlegung des Projekts; das Lastenheft
+  schreibt keine Anzahl vor. Koordinaten und Veröffentlichungsweg legt LH-RB-13 fest.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Ein externes Gradle-Kotlin-DSL-Projekt und ein externes Maven-Projekt, die das BOM einer
-  veröffentlichten Version importieren. Wenn: beide Projekte die Artefakte des Kerns und einen freigegebenen Adapter
-  ohne Einzelversionen auflösen. Dann: stammen alle BLF-Artefaktversionen aus dem BOM, der Testaufbau
-  kompiliert und der Smoke-Test in einem JVM-Prozess läuft ohne verteilte Infrastruktur.
-- **Boundary:** Gegeben: Eine Veröffentlichung, die einen optionalen Adapter (etwa den für Kafka) nicht ausliefert.
-  Wenn: das BOM erzeugt wird. Dann: verwaltet es ausschließlich tatsächlich publizierte, im selben Release validierte
-  BLF-Artefakte; nicht veröffentlichte Artefakte werden weder referenziert noch stillschweigend als verfügbar
-  behauptet.
-- **Negative:** Gegeben: Ein fehlender BOM-Eintrag, eine nicht existierende publizierte Version, ein zirkulärer
-  Modulbezug oder eine direkte Spring-/Kafka-/Kubernetes-Abhängigkeit des Framework-Kerns. Wenn: die Release-Prüfung
-  läuft. Dann: scheitert die Veröffentlichung mit einer eindeutigen Diagnose.
+- **Happy Path:** Gegeben: Ein externes Gradle-Kotlin-DSL-Projekt und ein externes Maven-Projekt, die die BOMs einer
+  veröffentlichten Version importieren. Wenn: beide Projekte die Artefakte des Kerns und der IAM-/IGA-Module, jeden
+  Adapter, jeden Connector und das Testkit ohne Einzelversionen auflösen. Dann: stammen alle Artefaktversionen aus den
+  BOMs, der Testaufbau kompiliert und der Smoke-Test in einem JVM-Prozess läuft ohne verteilte Infrastruktur.
+- **Boundary:** Gegeben: Ein Testaufbau, der nur den Kern und den Persistenzadapter einbindet. Wenn: sein
+  Abhängigkeitsbaum aufgelöst wird. Dann: enthält er keinen weiteren Adapter, keinen Connector und kein Testkit; die
+  BOMs verwalten ausschließlich im selben Release publizierte und validierte Artefakte dieses Projekts.
+- **Negative:** Gegeben: Ein fehlendes Artefakt nach a), ein fehlender BOM-Eintrag, eine nicht existierende publizierte
+  Version, ein zirkulärer Modulbezug oder eine direkte Spring-/Kafka-/Kubernetes-Abhängigkeit des Framework-Kerns. Wenn:
+  die Release-Prüfung läuft. Dann: scheitert die Veröffentlichung mit einer eindeutigen Diagnose.
 
-**Out-of-Scope:** Veröffentlichung sämtlicher vorgeschlagener Adapter; jeder Release liefert nur die Adapter aus, die er
-validiert, und eine Aufnahme weiterer Adapter in die Pflichtlieferung braucht eine Änderung des Lastenhefts; Verwaltung
-aller Drittanbieter-Abhängigkeiten der Kundenanwendung.
+**Out-of-Scope:** Adapter und Connectoren über die in a) genannten hinaus, deren Aufnahme eine Änderung des Lastenhefts
+braucht; Verwaltung aller Drittanbieter-Abhängigkeiten der Kundenanwendung.
 
 ---
 
@@ -835,8 +840,9 @@ veröffentlichten Artefakt. Sie ist kein Ersatz für eine kundenspezifische Anwe
 - **Boundary:** Gegeben: Nicht veröffentlichte Build-Module und rein deklarative Maven-BOM-POMs. Wenn: die
   SBOM-Erzeugung läuft. Dann: werden sie nicht fälschlich als ausführbare JARs behandelt; für POM-/BOM-Artefakte wird
   ein Metadaten-Nachweis erstellt und mit dem Release archiviert, der Koordinaten, Prüfsumme der Datei, bei einem BOM
-  die Liste der verwalteten Artefaktversionen und den Signaturnachweis nach LH-FA-19 enthält. Optionale Adapter
-  erscheinen nur, wenn tatsächlich veröffentlicht.
+  die Liste der verwalteten Artefaktversionen und den Signaturnachweis nach LH-FA-19 enthält. Die aggregierte
+  Release-SBOM erfasst jedes veröffentlichte Artefakt des Release (LH-FA-16 a)) und führt keine nicht veröffentlichten
+  Artefakte.
 - **Negative:** Gegeben: Eine erforderliche SBOM fehlt, ist formal ungültig, enthält unaufgelöste Komponenten ohne
   dokumentierte Ausnahme oder trägt einen unpassenden Artefakt-Digest. Wenn: die Release-Prüfung läuft. Dann: wird die
   Veröffentlichung blockiert.
@@ -944,10 +950,10 @@ des Aufrufs gehört zum Sicherheitskontext (LH-FA-36).
 
 ---
 
-#### LH-FA-25 — Keycloak als optionales Provisionierungsziel
+#### LH-FA-25 — Keycloak als Provisionierungsziel
 
-**Beschreibung:** Keycloak ist ein optionales Provisionierungsziel: Ein Connector setzt kataloggesteuerte Änderungen an
-Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzustand (Randbedingung: LH-RB-07).
+**Beschreibung:** Keycloak ist ein Provisionierungsziel (LH-FA-05 f)): Ein Connector setzt kataloggesteuerte Änderungen
+an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzustand (Randbedingung: LH-RB-07).
 
 - a) Gegenstand ist der Konten-Lebenszyklus verwalteter Benutzer — Anlegen, Ändern der Stammdaten, Aktivieren,
   Deaktivieren und Löschen — sowie das Zuordnen und Entziehen vorhandener Realm- und Client-Rollen und vorhandener
@@ -963,15 +969,14 @@ Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzustan
 - d) Rollen- und Gruppen-Definitionen und die Konfiguration des Realms sind nicht Gegenstand.
 - e) Die technische Identität des Connectors (bei Keycloak ein Service-Account) ist eine eigene, dedizierte Identität,
   die nur die Rechte trägt, die für diesen Gegenstand nötig sind; Rechte zur Konfiguration des Realms gehören nicht
-  dazu. Die Policy der Anbindung verantwortet der Security Owner. Die Kriterien gelten für jeden ausgelieferten
-  Keycloak-Connector.
+  dazu. Die Policy der Anbindung verantwortet der Security Owner. Die Kriterien gelten für den Keycloak-Connector.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path (Joiner):** Gegeben: Ein ausgelieferter Keycloak-Connector und eine autorisierte, kataloggesteuerte
-  Änderung, die für einen neuen Benutzer mit Rollen und Gruppen einen Provisionierungsauftrag erzeugt. Wenn: der
-  Connector ihn ausführt. Dann: ist der Benutzer in Keycloak angelegt, trägt die zugeordneten Rollen und Gruppen, und
-  der Connector hat den Zielzustand verifiziert.
+- **Happy Path (Joiner):** Gegeben: Der Keycloak-Connector und eine autorisierte, kataloggesteuerte Änderung, die für
+  einen neuen Benutzer mit Rollen und Gruppen einen Provisionierungsauftrag erzeugt. Wenn: der Connector ihn ausführt.
+  Dann: ist der Benutzer in Keycloak angelegt, trägt die zugeordneten Rollen und Gruppen, und der Connector hat den
+  Zielzustand verifiziert.
 - **Happy Path (Änderung):** Gegeben: Ein verwalteter Benutzer, dessen Stammdaten oder Rollen- und Gruppenzuordnung sich
   im Katalog ändern. Wenn: der Connector den Auftrag ausführt. Dann: ist die Änderung in Keycloak umgesetzt und durch
   Lesen verifiziert.
@@ -1036,7 +1041,7 @@ Kotlin-/Java-Anwendungen einbindbar und über typisierte In-Process-APIs ohne se
 
 - **Happy Path:** Gegeben: Eine externe JVM-Consumer-Anwendung bindet IAM-API, Identity und Access sowie den BLF-Kern
   ein, und die Ports des Frameworks sind initialisiert. Wenn: in ihr ein autorisierter IAM-Anwendungsfall (siehe
-  Glossar) aufgerufen wird. Dann: führt das Framework ihn vollständig in-process aus.
+  [Glossar](#glossar-iam-anwendungsfall)) aufgerufen wird. Dann: führt das Framework ihn vollständig in-process aus.
 - **Boundary:** Gegeben: Nur ein Teil der IAM-Module wird eingebunden. Wenn: die Anwendung gebaut und gestartet wird.
   Dann: sind unbenutzte Module keine Pflichtabhängigkeit; die übrigen auszuschließenden Pflichtabhängigkeiten nennt
   LH-QA-25.
@@ -1051,9 +1056,8 @@ Kotlin-/Java-Anwendungen einbindbar und über typisierte In-Process-APIs ohne se
 #### LH-FA-27 — Öffentliche IAM-Library-API und weitere Kompositionen
 
 **Beschreibung:** Die IAM-Library stellt eine öffentliche, versionierte API bereit, die in-process und über weitere
-Kompositionen (siehe Glossar) nutzbar ist; Java-Consumer verwenden sie ohne Kotlin-spezifische Annahmen. Ohne weitere
-Komposition der Referenzanwendung entfällt der Lauf über eine weitere Komposition und wird als „nicht gebildet“
-ausgewiesen (LH-FA-11).
+Kompositionen (siehe [Glossar](#glossar-weitere-komposition)) nutzbar ist; Java-Consumer verwenden sie ohne
+Kotlin-spezifische Annahmen.
 
 **Akzeptanzkriterien:**
 
@@ -1069,25 +1073,24 @@ ausgewiesen (LH-FA-11).
 
 ---
 
-#### LH-FA-28 — SCIM 2.0 als optionales Provisionierungsziel
+#### LH-FA-28 — SCIM 2.0 als Provisionierungsziel
 
-**Beschreibung:** Ein SCIM-2.0-Dienst (Service Provider) ist ein optionales Provisionierungsziel: Ein Connector setzt
+**Beschreibung:** Ein SCIM-2.0-Dienst (Service Provider) ist ein Provisionierungsziel (LH-FA-05 f)): Ein Connector setzt
 kataloggesteuerte Änderungen an Benutzern und Gruppen als SCIM-Client um und verifiziert den Zielzustand (Randbedingung:
 LH-RB-08). Gegenstand sind Benutzer und Gruppen: Anlegen, Ändern (bei einer Gruppe einschließlich der Mitglieder, die
 zugeordnet und entzogen werden), Aktivieren und Deaktivieren eines Benutzers über sein Attribut `active` und Löschen;
 gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur, wenn die Abbildung das Löschen zulässt, das
 Leaver-Verhalten ist das Deaktivieren; wann der Sollzustand es verlangt, legt der Lebenszyklus der Identität fest
 (LH-FA-32). Geltungsbereich ist ein SCIM-Dienst (eine Service-Instanz). Das System ist dabei ausschließlich Client; es
-stellt keinen SCIM-Endpunkt bereit. Die Kriterien gelten für jeden ausgelieferten SCIM-Connector (Ziel: ein
-SCIM-Dienst); Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“
-in LH-FA-25.
+stellt keinen SCIM-Endpunkt bereit. Die Kriterien gelten für den SCIM-Connector (Ziel: ein SCIM-Dienst); Erstübernahme,
+Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine autorisierte, kataloggesteuerte Änderung an einem Benutzer oder an einer
-  Gruppenmitgliedschaft erzeugt einen Provisionierungsauftrag für ein ausgeliefertes SCIM-Zielsystem. Wenn: der
-  Connector ihn ausführt. Dann: ist die Änderung im Zielsystem umgesetzt, der Connector hat den Zielzustand durch Lesen
-  verifiziert, und der Auftrag speichert die externe Kennung der Zielressource ohne Secrets.
+  Gruppenmitgliedschaft erzeugt einen Provisionierungsauftrag für ein SCIM-Zielsystem. Wenn: der Connector ihn ausführt.
+  Dann: ist die Änderung im Zielsystem umgesetzt, der Connector hat den Zielzustand durch Lesen verifiziert, und der
+  Auftrag speichert die externe Kennung der Zielressource ohne Secrets.
 - **Boundary:** Gegeben: Eine Wiederholung nach Timeout, eine im Zielsystem bereits vorhandene Ressource, ein Rate Limit
   des Zielsystems oder ein Zielbestand, den das Zielsystem seitenweise liefert. Wenn: der Auftrag erneut ausgeführt oder
   der Zielzustand abgeglichen wird. Dann: entsteht keine doppelte fachliche Wirkung, eine vorhandene Ressource wird über
@@ -1109,9 +1112,9 @@ generische Verwaltung von SCIM-Zielsystemen im BLF-Kern.
 
 ---
 
-#### LH-FA-29 — LDAP als optionales Provisionierungsziel
+#### LH-FA-29 — LDAP als Provisionierungsziel
 
-**Beschreibung:** Ein LDAP-v3-Verzeichnisdienst ist ein optionales Provisionierungsziel: Ein Connector setzt
+**Beschreibung:** Ein LDAP-v3-Verzeichnisdienst ist ein Provisionierungsziel (LH-FA-05 f)): Ein Connector setzt
 kataloggesteuerte Änderungen an Benutzern und Gruppen als LDAP-Client um und verifiziert den Zielzustand (Randbedingung:
 LH-RB-09).
 
@@ -1124,17 +1127,16 @@ LH-RB-09).
   Lebenszyklus der Identität fest (LH-FA-32).
 - c) Geltungsbereich ist ein Teilbaum des Verzeichnisses (die Suchbasis der Abbildung). Das System ist dabei
   ausschließlich Client; es stellt keinen LDAP-Dienst bereit.
-- d) Das Referenzverzeichnis legt LH-RB-09 fest; weitere Verzeichnisdienste, etwa Active Directory, werden nur nach der
-  Lieferregel in LH-FA-05 ausgeliefert.
-- e) Die Kriterien gelten für jeden ausgelieferten LDAP-Connector (Ziel: ein LDAP-Verzeichnis); Erstübernahme,
-  Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
+- d) Das Referenzverzeichnis legt LH-RB-09 fest; nur für dieses ist die Anbindung zugesagt (LH-FA-05 h)).
+- e) Die Kriterien gelten für den LDAP-Connector (Ziel: ein LDAP-Verzeichnis); Erstübernahme, Fremdbestand und
+  Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine autorisierte, kataloggesteuerte Änderung an einem Benutzer oder an einer
-  Gruppenmitgliedschaft erzeugt einen Provisionierungsauftrag für ein ausgeliefertes Verzeichnis. Wenn: der Connector
-  ihn ausführt. Dann: ist die Änderung im Verzeichnis umgesetzt, der Connector hat den Zielzustand durch Lesen
-  verifiziert, und der Auftrag speichert den Distinguished Name des Zielobjekts ohne Secrets.
+  Gruppenmitgliedschaft erzeugt einen Provisionierungsauftrag für ein Verzeichnis. Wenn: der Connector ihn ausführt.
+  Dann: ist die Änderung im Verzeichnis umgesetzt, der Connector hat den Zielzustand durch Lesen verifiziert, und der
+  Auftrag speichert den Distinguished Name des Zielobjekts ohne Secrets.
 - **Boundary:** Gegeben: Eine Wiederholung nach Timeout, ein im Verzeichnis bereits vorhandener Eintrag oder bereits
   vorhandenes Gruppenmitglied, ein Verzeichnis, das Suchergebnisse seitenweise oder mit Verweisen auf andere Server
   liefert, oder ein Objekt, das zwischenzeitlich umbenannt oder verschoben wurde. Wenn: der Auftrag erneut ausgeführt
@@ -1150,20 +1152,20 @@ LH-RB-09).
   abweichender Zielzustand in Quarantäne), nicht in stillschweigendem Erfolg; eine Verbindung ohne Transportabsicherung
   wird nicht aufgebaut; Zugangsdaten erscheinen weder in Fehlermeldungen noch in Protokollen.
 
-**Out-of-Scope:** Das System als LDAP-Server oder Verzeichnisdienst; Verwaltung oder Synchronisation von Passwörtern der
-Zielbenutzer; Verzeichnisreplikation und Schema-Administration des Zielverzeichnisses; herstellerspezifische
-Erweiterungen, soweit sie nicht über die Konfiguration des Connectors abbildbar sind; eine globale ACID-Transaktion mit
-dem Verzeichnis; generische Verzeichnisverwaltung im BLF-Kern.
+**Out-of-Scope:** Das System als LDAP-Server oder Verzeichnisdienst; Zusagen für andere Verzeichnisdienste als das
+Referenzverzeichnis, etwa Active Directory; Verwaltung oder Synchronisation von Passwörtern der Zielbenutzer;
+Verzeichnisreplikation und Schema-Administration des Zielverzeichnisses; herstellerspezifische Erweiterungen, soweit sie
+nicht über die Konfiguration des Connectors abbildbar sind; eine globale ACID-Transaktion mit dem Verzeichnis;
+generische Verzeichnisverwaltung im BLF-Kern.
 
 ---
 
-#### LH-FA-30 — Cloud- und Infrastruktur-Ziele als optionale Provisionierungsziele
+#### LH-FA-30 — Cloud- und Infrastruktur-Ziele als Provisionierungsziele
 
-**Beschreibung:** Die folgenden Cloud- und Infrastrukturdienste sind optionale Provisionierungsziele.
+**Beschreibung:** Die folgenden Cloud- und Infrastrukturdienste sind Provisionierungsziele (LH-FA-05 f)).
 
-- a) Je ausgeliefertem Ziel setzt ein Connector kataloggesteuerte Änderungen an Identitäten und deren Zuordnung zu
-  bereits im Ziel definierten Rollen, Berechtigungssätzen oder Policies um und verifiziert den Zielzustand
-  (Randbedingung: LH-RB-10).
+- a) Je Ziel setzt ein Connector kataloggesteuerte Änderungen an Identitäten und deren Zuordnung zu bereits im Ziel
+  definierten Rollen, Berechtigungssätzen oder Policies um und verifiziert den Zielzustand (Randbedingung: LH-RB-10).
 - b) Das Anhängen oder Lösen einer vorhandenen Policy an eine vorhandene Rolle ist eine Zuordnung und keine Definition;
   die Rollen-, Berechtigungssatz- und Policy-Definitionen selbst sind nicht Gegenstand.
 - c) Gegenstand ist bei allen Zielen das Zuordnen und Entziehen der Zuordnung; wo unten Identitäten (Benutzer, Gruppen,
@@ -1172,8 +1174,8 @@ dem Verzeichnis; generische Verzeichnisverwaltung im BLF-Kern.
   Sicherheitssperre einer Identität solange sie deaktiviert ist (LH-FA-32).
 - d) Der Connector authentisiert sich am Ziel über Workload-Identität bzw. OIDC-Föderation, nicht über langlebige
   Schlüssel. Je Konfiguration gilt genau ein Geltungsbereich, der je Ziel unten festgelegt ist.
-- e) Die Kriterien gelten für jedes ausgelieferte Ziel; Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach
-  LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
+- e) Die Kriterien gelten für jedes Ziel; Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und
+  dem Kriterium „Erstübernahme“ in LH-FA-25.
 
 Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
 
@@ -1183,8 +1185,7 @@ Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
   Berechtigungssätze an Identitäten für Konten; Geltungsbereich ist eine Identity-Center-Instanz mit den in der
   Konfiguration benannten Konten; AWS IAM Identity Center ist ein vom AWS IAM getrenntes Ziel.
 - **Google Workspace / Cloud Identity:** Benutzer, Gruppen und Gruppenmitgliedschaften; Geltungsbereich ist eine Domäne
-  bzw. Organisation; ausgeliefert nur nach der Lieferregel in LH-FA-05 mit einer reproduzierbaren Emulation der
-  Directory API.
+  bzw. Organisation; die Testumgebung ist eine reproduzierbare Emulation der Directory API (LH-FA-05 g)).
 - **Azure RBAC:** ausschließlich Rollenzuweisungen an Identitäten auf einem festgelegten Geltungsbereich, aus bereits
   definierten Rollen; Geltungsbereich ist eine Subscription oder eine Resource Group; Benutzer und Gruppen des
   Verzeichnisdienstes Entra ID sind ein anderes Ziel und nicht Gegenstand.
@@ -1198,9 +1199,9 @@ Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine autorisierte, kataloggesteuerte Änderung erzeugt einen Provisionierungsauftrag für ein
-  ausgeliefertes Cloud- oder Infrastruktur-Ziel. Wenn: der Connector ihn ausführt. Dann: ist die Zuordnung im Ziel
-  umgesetzt, der Connector hat den Zielzustand durch Lesen verifiziert, und der Auftrag speichert die externe Kennung
-  des Zielobjekts ohne Secrets.
+  Cloud- oder Infrastruktur-Ziel. Wenn: der Connector ihn ausführt. Dann: ist die Zuordnung im Ziel umgesetzt, der
+  Connector hat den Zielzustand durch Lesen verifiziert, und der Auftrag speichert die externe Kennung des Zielobjekts
+  ohne Secrets.
 - **Boundary:** Gegeben: Eine Wiederholung nach Timeout, eine im Ziel bereits vorhandene Zuordnung, ein Rate Limit oder
   Throttling des Ziels, ein seitenweise gelieferter Zielbestand oder eine nur eventual-consistent sichtbare Änderung des
   Ziels. Wenn: der Auftrag erneut ausgeführt oder der Zielzustand abgeglichen wird. Dann: entsteht keine doppelte
@@ -1229,10 +1230,10 @@ Geltungsbereiche hinaus; eine globale ACID-Transaktion mit dem Ziel; generische 
 
 ---
 
-#### LH-FA-31 — JDBC-/Datenbank-Connector als optionales Provisionierungsziel
+#### LH-FA-31 — JDBC-/Datenbank-Connector als Provisionierungsziel
 
 **Beschreibung:** Eine relationale Datenbank eines beliebigen Fachsystems (nicht nur der Anwendung, die das Framework
-einbettet) ist ein optionales Provisionierungsziel: Ein Connector setzt kataloggesteuerte Änderungen an Benutzern und
+einbettet) ist ein Provisionierungsziel (LH-FA-05 f)): Ein Connector setzt kataloggesteuerte Änderungen an Benutzern und
 Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung: LH-RB-11).
 
 - a) Gegenstand ist je konfiguriertem Ziel entweder die Verwaltung von Datenbankkonten und -rollen oder von Benutzer-
@@ -1250,16 +1251,16 @@ Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung: LH-RB-11).
 - e) Unterstütztes Produkt ist PostgreSQL (LH-RB-11); die Verwaltung von Datenbankkonten und -rollen ist nur dafür
   vorgesehen.
 - f) Die technische Datenbankrolle des Connectors hat nur die Rechte, die die Abbildung braucht, und ihre Zugangsdaten
-  bezieht das Framework über den Port zur Secret-Verwaltung (Glossar).
-- g) Die Kriterien gelten für jeden ausgelieferten JDBC-Connector (Ziel: je unterstütztem Produkt eine Datenbank);
-  Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
+  bezieht das Framework über den Port zur Secret-Verwaltung ([Glossar](#glossar-secret-verwaltung)).
+- g) Die Kriterien gelten für den JDBC-Connector (Ziel: je unterstütztem Produkt eine Datenbank); Erstübernahme,
+  Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine autorisierte, kataloggesteuerte Änderung an einem Benutzer oder einer Rollenzuordnung
-  erzeugt einen Provisionierungsauftrag für ein ausgeliefertes Datenbank-Ziel mit gültiger Abbildung. Wenn: der
-  Connector ihn ausführt. Dann: ist die Änderung in der Datenbank umgesetzt, der Connector hat den Zielzustand durch
-  Lesen verifiziert, und der Auftrag speichert die Schlüssel des Zielobjekts ohne Secrets.
+  erzeugt einen Provisionierungsauftrag für ein Datenbank-Ziel mit gültiger Abbildung. Wenn: der Connector ihn ausführt.
+  Dann: ist die Änderung in der Datenbank umgesetzt, der Connector hat den Zielzustand durch Lesen verifiziert, und der
+  Auftrag speichert die Schlüssel des Zielobjekts ohne Secrets.
 - **Boundary:** Gegeben: Eine Wiederholung nach Timeout, ein bereits vorhandener Datensatz bzw. eine bereits vorhandene
   Rollenzuordnung, ein Sperr- oder Deadlock-Konflikt in der Datenbank oder ein Zielbestand, der nur seitenweise gelesen
   werden kann. Wenn: der Auftrag erneut ausgeführt oder der Zielzustand abgeglichen wird. Dann: entsteht keine doppelte
@@ -1298,9 +1299,9 @@ unbezahlter Urlaub oder Sabbatical; optional mit Rückkehrdatum) und `SECURITY_H
 `lifecycleReason` ist vom Ursachencode eines Provisionierungsauftrags (LH-FA-05) unabhängig. Der Zustand `DELETED`
 bedeutet, dass die verwalteten Konten der Identität in den Zielen gelöscht sind, soweit Gegenstand und Abbildung des
 Ziels das Löschen zulassen; die Identität selbst bleibt im System bestehen, ihr Löschen regelt LH-FA-02 mit LH-RB-12.
-Zustand und Grund bestimmen den Sollzustand der verwalteten Konten in jedem ausgelieferten Ziel (LH-FA-05, LH-FA-25,
-LH-FA-28 bis LH-FA-31); ein Connector kennt und wertet den Grund nicht, und der Grund wird in keinem Zielsystem
-gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06). Wirkung je Grund:
+Zustand und Grund bestimmen den Sollzustand der verwalteten Konten in jedem Ziel (LH-FA-05, LH-FA-25, LH-FA-28 bis
+LH-FA-31); ein Connector kennt und wertet den Grund nicht, und der Grund wird in keinem Zielsystem gespeichert. Jeder
+Übergang unterliegt der Policy (Deny-by-default, LH-FA-06). Wirkung je Grund:
 
 - **`LEFT`:** Die Zuordnungen der Identität werden entzogen. Verwaltete Konten werden deaktiviert; in einem Ziel, das
   kein Deaktivieren kennt, ist der Zugang durch den Entzug der Zuordnungen im Ziel beendet. Nach Ablauf der Löschfrist
@@ -1314,8 +1315,9 @@ gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06). 
   diesem Grund nie automatisch gelöscht. Mit Rückkehrdatum wird die Identität zu Beginn dieses Tages automatisch
   reaktiviert (zeitgesteuerter Übergang), ohne Rückkehrdatum nur manuell.
 - **`SECURITY_HOLD`:** Die Zuordnungen bleiben im System erhalten. Verwaltete Konten werden wie bei `TEMPORARY_ABSENCE`
-  deaktiviert und nie automatisch gelöscht. Die Sperre wird nur durch den Security Owner aufgehoben (Glossar), und nicht
-  durch den Principal, der die Sperre ausgelöst hat (Vier-Augen-Regel). Das Aufheben reaktiviert die Identität.
+  deaktiviert und nie automatisch gelöscht. Die Sperre wird nur durch den Security Owner aufgehoben
+  ([Glossar](#glossar-security-owner)), und nicht durch den Principal, der die Sperre ausgelöst hat (Vier-Augen-Regel).
+  Das Aufheben reaktiviert die Identität.
 
 **Löschfrist:** Die Löschfrist beginnt mit dem Übergang nach `DISABLED` mit dem Grund `LEFT`. Sie ist je Installation
 konfigurierbar (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), gilt in jedem Mandanten, und ihr
@@ -1335,12 +1337,12 @@ Identität und ruht, solange dieser gesperrt ist (LH-FA-37); die Rolle Security 
 **Akzeptanzkriterien:**
 
 - **Happy Path (Austritt und Löschung):** Gegeben: Eine aktive Identität mit Zuordnungen und je einem verwalteten Konto
-  in einem ausgelieferten Ziel, das das Deaktivieren kennt und dessen Abbildung das Löschen zulässt; die Löschfrist ist
-  konfiguriert. Wenn: ein berechtigter Principal die Identität mit dem Grund `LEFT` deaktiviert und danach die
-  Löschfrist abläuft. Dann: sind die Zuordnungen entzogen und das Konto im Ziel deaktiviert und durch Lesen verifiziert;
-  mit Fristablauf ist das Konto gelöscht und nach der Verifikation nicht mehr vorhanden, die Identität steht im Zustand
-  `DELETED` und bleibt im System bestehen; beide Übergänge sind mit Zustand vorher und nachher, Grund und Auslöser im
-  Audit nachvollziehbar, der Fristablauf mit dem Auslöser „System“.
+  in einem Ziel, das das Deaktivieren kennt und dessen Abbildung das Löschen zulässt; die Löschfrist ist konfiguriert.
+  Wenn: ein berechtigter Principal die Identität mit dem Grund `LEFT` deaktiviert und danach die Löschfrist abläuft.
+  Dann: sind die Zuordnungen entzogen und das Konto im Ziel deaktiviert und durch Lesen verifiziert; mit Fristablauf ist
+  das Konto gelöscht und nach der Verifikation nicht mehr vorhanden, die Identität steht im Zustand `DELETED` und bleibt
+  im System bestehen; beide Übergänge sind mit Zustand vorher und nachher, Grund und Auslöser im Audit nachvollziehbar,
+  der Fristablauf mit dem Auslöser „System“.
 - **Happy Path (Beurlaubung):** Gegeben: Eine aktive Identität mit Zuordnungen und verwaltetem Konto. Wenn: sie mit dem
   Grund `TEMPORARY_ABSENCE` und einem Rückkehrdatum deaktiviert wird und das Rückkehrdatum eintritt. Dann: bleiben die
   Zuordnungen während der Beurlaubung im System erhalten, das Konto ist deaktiviert und wird nicht gelöscht; zu Beginn
@@ -1356,9 +1358,9 @@ Identität und ruht, solange dieser gesperrt ist (LH-FA-37); die Rolle Security 
   abgebrochen, die zuvor entzogenen Zuordnungen sind nicht wiederhergestellt, und der zeitgesteuerte Übergang löscht das
   Konto nicht mehr.
 - **Boundary (Rückkehr nach Löschung):** Gegeben: Eine Identität im Zustand `DELETED` nach Fristablauf. Wenn: sie
-  reaktiviert wird. Dann: ist sie `ACTIVE`, und für sie entsteht in jedem ausgelieferten Ziel, für das ihr Sollzustand
-  ein Konto verlangt, ein neues Konto nach den Regeln der Erstübernahme und des Abgleichsmerkmals (LH-FA-25); die
-  Identität im System ist dieselbe, die gelöschten Konten werden nicht wiederhergestellt.
+  reaktiviert wird. Dann: ist sie `ACTIVE`, und für sie entsteht in jedem Ziel, für das ihr Sollzustand ein Konto
+  verlangt, ein neues Konto nach den Regeln der Erstübernahme und des Abgleichsmerkmals (LH-FA-25); die Identität im
+  System ist dieselbe, die gelöschten Konten werden nicht wiederhergestellt.
 - **Boundary (Löschfrist):** Gegeben: Eine Löschfrist von genau einem Tag und eine Identität, die mit dem Grund `LEFT`
   deaktiviert wurde. Wenn: der zeitgesteuerte Übergang unmittelbar vor und unmittelbar nach Ablauf des Tages läuft.
   Dann: löscht er vor dem Ablauf nichts und danach genau einmal; ein wiederholter Lauf des zeitgesteuerten Übergangs
@@ -1423,11 +1425,12 @@ Sitzungen (LH-FA-25); die Benachrichtigung von Personen.
 Attribute pseudonymisiert werden, entscheidet diese Deklaration im Code, nicht eine Eingabe zur Laufzeit.
 Pseudonymisiert heißt: Der Wert wird durch ein Pseudonym ersetzt, das ohne Zusatzwissen nicht auf den Klartext
 zurückführbar ist; das Zusatzwissen wird getrennt vom Objektzustand gehalten und gegen unbefugten Zugriff geschützt
-(Glossar: Pseudonymisierung, Pseudonym, Zusatzwissen). Die Deklaration wählt je Attribut eine von zwei Arten: *stabil*
-(derselbe Klartext ergibt dasselbe Pseudonym; der Klartext ist aus dem Pseudonym nicht zurückführbar, ein bekannter
-Kandidatenwert lässt sich aber mit dem Zusatzwissen bestätigen) oder *rückführbar* (der Klartext ist nur mit dem
-Zusatzwissen und nur nach den Regeln dieser Anforderung zurückführbar). Pseudonymisierbar sind Attribute vom Datentyp
-Text; berechnete Attribute sind es nicht.
+([Glossar](#6-glossar): [Pseudonymisierung](#glossar-pseudonymisierung), [Pseudonym](#glossar-pseudonym),
+[Zusatzwissen](#glossar-zusatzwissen-pseudonymisierung)). Die Deklaration wählt je Attribut eine von zwei Arten:
+*stabil* (derselbe Klartext ergibt dasselbe Pseudonym; der Klartext ist aus dem Pseudonym nicht zurückführbar, ein
+bekannter Kandidatenwert lässt sich aber mit dem Zusatzwissen bestätigen) oder *rückführbar* (der Klartext ist nur mit
+dem Zusatzwissen und nur nach den Regeln dieser Anforderung zurückführbar). Pseudonymisierbar sind Attribute vom
+Datentyp Text; berechnete Attribute sind es nicht.
 
 **Wirkungsbereich:** Ein pseudonymisiertes Attribut erscheint als Klartext weder im Objektzustand und in der
 Versionshistorie noch in Ereignissen (auch erneut zugestellten), Aufträgen und Exporten (auch als Grundlage von
@@ -1491,8 +1494,8 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
   Wenn: eine Abfrage auf Gleichheit mit dem Klartext von O1 ausgeführt wird. Dann: findet sie O1 und O2 und nicht O3,
   und die Abfrage legt den Klartext nicht offen.
 - **Happy Path (rückführbar, Provisionierung):** Gegeben: Ein rückführbar pseudonymisiertes Attribut (etwa der
-  Anmeldename), die Abbildung eines ausgelieferten Ziels nennt es, und ein Auftrag legt ein Konto im Ziel an. Wenn: der
-  Auftrag ausgeführt wird. Dann: erhält das Zielsystem den Klartext und der Auftrag endet erfolgreich; Auftrag,
+  Anmeldename), die Abbildung eines Ziels nennt es, und ein Auftrag legt ein Konto im Ziel an. Wenn: der Auftrag
+  ausgeführt wird. Dann: erhält das Zielsystem den Klartext und der Auftrag endet erfolgreich; Auftrag,
   Audit-Ereignisse, Logs und Telemetrie tragen den Klartext nicht; die Rückführung ist als Audit-Ereignis mit Zweck und
   Attributkennung, ohne Klartext, erfasst.
 - **Happy Path (Rückführung auf Anforderung):** Gegeben: Principal A mit der Berechtigung zur Anforderung, Principal B
@@ -1626,9 +1629,9 @@ Schema oder eine Datenbank je Mandant.
 
 #### LH-FA-36 — Mandantenfähigkeit und Mandantentrennung
 
-**Beschreibung:** Das Framework führt in einer Installation (Glossar) mehrere Mandanten (Glossar) in gemeinsamer
-Datenhaltung. Jeder Aufruf eines Ports trägt den Mandantenkontext, und das Framework stellt sicher, dass ein Aufruf nur
-Daten seines Mandanten liest und ändert.
+**Beschreibung:** Das Framework führt in einer Installation ([Glossar](#glossar-installation)) mehrere Mandanten
+([Glossar](#glossar-mandant-tenant)) in gemeinsamer Datenhaltung. Jeder Aufruf eines Ports trägt den Mandantenkontext,
+und das Framework stellt sicher, dass ein Aufruf nur Daten seines Mandanten liest und ändert.
 
 - a) Mandantenkontext: Jeder Aufruf eines Driving Ports trägt den Mandantenkontext in seinen Eingaben und im
   Sicherheitskontext; die Driven Ports erhalten ihn mit. Woher ein Driving Adapter den Mandantenkontext nimmt (etwa aus
@@ -1807,16 +1810,17 @@ Anlegen und eine Berechtigung, die Policy eines Mandanten zu verwalten, die das 
 ### 3.2 Nachweis durch die Referenzanwendung und die Testaufbauten
 
 Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
-sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt beim Framework.
+sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
+[Referenzanwendung](#glossar-referenzanwendung), [Testaufbau](#glossar-testaufbau)); die Zusage bleibt beim Framework.
 
 #### LH-FA-22 — End-to-End-Tests für die Kompositionen des Nachweises
 
 **Beschreibung:** Vollständige generische Framework-Abläufe werden vom öffentlichen Driving Port bis zum autoritativen
 Objektzustand, Audit, Outbox, Prozess und simulierten externen Zielsystem mit **denselben fachlichen
 Szenariodefinitionen** für die Basiskomposition und jede weitere Komposition der Referenzanwendung geprüft. Die
-Basiskomposition muss ohne Kubernetes, Kafka oder Temporal testbar sein; eine weitere Komposition erhält zusätzliche
-Infrastruktur-/Netzwerkprüfungen und ist nur Gegenstand der Prüfung, wenn die Referenzanwendung sie bildet; sonst
-entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen (LH-FA-11).
+Basiskomposition muss ohne Kubernetes, Kafka oder Temporal testbar sein; jede weitere Komposition erhält zusätzliche
+Infrastruktur-/Netzwerkprüfungen. Die Läufe gegen die Basiskomposition und jede weitere Komposition sind in jedem
+Release Release-Gate.
 
 **Akzeptanzkriterien:**
 
@@ -1828,8 +1832,8 @@ entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen (LH-FA-11
   zustandsbasiert bis zu einem dokumentierten, versionierten Deadline-Budget und vergleicht keine instabilen technischen
   Zeitstempel oder internen Event-Reihenfolgen.
 - **Negative:** Gegeben: Eine Komposition erzeugt einen abweichenden fachlichen Effekt oder eine fehlende
-  Audit-/Outbox-Wirkung, oder ein Test wird ohne Laufnachweis als bestanden markiert. Wenn: die E2E-Suite läuft. Dann:
-  blockiert das Gate.
+  Audit-/Outbox-Wirkung, oder ein Lauf gegen eine Komposition fehlt, ist nicht ausgeführt oder fehlgeschlagen, oder ein
+  Test wird ohne Laufnachweis als bestanden markiert. Wenn: die E2E-Suite läuft. Dann: blockiert das Gate.
 
 **Out-of-Scope:** UI-Tests und konkrete Joiner-Mover-Leaver-Fachprozesse der IAM-/IGA-Anwendung.
 
@@ -1837,14 +1841,13 @@ entfallen diese Läufe und werden als „nicht gebildet“ ausgewiesen (LH-FA-11
 
 #### LH-FA-23 — Wiederanlauf-, Sicherheits-, Release- und Mandantentrennungs-E2E
 
-**Beschreibung:** Verbindliche E2E-Fälle decken Regelpaket-Freigabe, Snapshot-Pinning, Fehler/Wiederanlauf,
-Idempotenz, konkurrierende Änderungen, unberechtigte Zugriffe, Audit und Secret-Redaction ab. Release-Gates
-unterscheiden schnelle Smoke-Läufe der Basiskomposition, vollständige Suiten für die Basiskomposition und jede weitere
-Komposition der
-Referenzanwendung sowie zusätzliche Infrastrukturtests der weiteren Kompositionen; ohne weitere Komposition entfallen
-die Läufe gegen eine weitere Komposition und werden als „nicht gebildet“ ausgewiesen (LH-FA-11). Pflichtfälle prüfen die
-Mandantentrennung der Installation mit mehreren Mandanten (LH-FA-36, LH-FA-37): Zugriffe über die Mandantengrenze
-hinweg, ein fehlender Mandantenkontext und ein gesperrter Mandant.
+**Beschreibung:** Verbindliche E2E-Fälle decken Regelpaket-Freigabe, Snapshot-Pinning, Fehler/Wiederanlauf, Idempotenz,
+konkurrierende Änderungen, unberechtigte Zugriffe, Audit und Secret-Redaction ab. Release-Gates unterscheiden schnelle
+Smoke-Läufe der Basiskomposition, vollständige Suiten für die Basiskomposition und jede weitere Komposition der
+Referenzanwendung sowie zusätzliche Infrastrukturtests der weiteren Kompositionen; die vollständigen Suiten und die
+Infrastrukturtests sind in jedem Release Release-Gate. Pflichtfälle prüfen die Mandantentrennung der Installation mit
+mehreren Mandanten (LH-FA-36, LH-FA-37): Zugriffe über die Mandantengrenze hinweg, ein fehlender Mandantenkontext und
+ein gesperrter Mandant.
 
 **Akzeptanzkriterien:**
 
@@ -1860,9 +1863,10 @@ hinweg, ein fehlender Mandantenkontext und ein gesperrter Mandant.
 - **Negative:** Gegeben: Ein unberechtigter Request oder ein manipuliertes Regelpaket. Wenn: er bzw. es in der E2E-Suite
   verarbeitet wird. Dann: entsteht weder eine Mutation noch ein Outbox-Auftrag noch ein externer Effekt; entsteht eine
   solche Wirkung, schlägt der E2E-Test fehl.
-- **Negative (Release-Freigabe):** Gegeben: Ein Fall zur Mandantentrennung ist nicht ausgeführt, fehlgeschlagen oder
-  ohne Laufnachweis. Wenn: eine Release-Freigabe angefordert wird. Dann: wird sie verweigert; ein nicht ausgeführter
-  Pflichtfall wird weder als bestanden gewertet noch stillschweigend übersprungen.
+- **Negative (Release-Freigabe):** Gegeben: Ein Fall zur Mandantentrennung oder eine Suite gegen eine Komposition fehlt,
+  ist nicht ausgeführt, fehlgeschlagen oder ohne Laufnachweis. Wenn: eine Release-Freigabe angefordert wird. Dann: wird
+  sie verweigert; ein nicht ausgeführter Pflichtfall wird weder als bestanden gewertet noch stillschweigend
+  übersprungen.
 
 **Out-of-Scope:** Ersatz von Unit-, Port-Contract-, Security-Negativ- oder Performance-Tests.
 
@@ -1913,8 +1917,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   (Änderung eines Attributs mit erwarteter Version, wie im Happy Path von LH-FA-02) unter 500 ms, ohne externe
   Provisionierungsdauer. Die Werte gelten für die Referenzanwendung und jede weitere Komposition; bei der Nutzung des
   Frameworks in einem JVM-Prozess hängt die Leistung von Anwendung, Rechner und Persistenz ab, der Nachweis weist die
-  Messwerte deshalb als Messung der Referenzanwendung aus. Ohne weitere Komposition entfällt die Messung gegen eine
-  weitere Komposition und wird als „nicht gebildet“ ausgewiesen (LH-FA-11).
+  Messwerte deshalb als Messung der Referenzanwendung aus. Die Messung der Referenzanwendung in der Basiskomposition und
+  in jeder weiteren Komposition ist in jedem Release Release-Gate: Eine fehlende, nicht ausgeführte oder die Werte
+  verfehlende Messung blockiert die Veröffentlichung.
 - **Messmethode:** Reproduzierbarer Lasttest mit 1.000.000 Objekten zu je 10 Attributen, einer Mischung aus 90 % Lesen
   und 10 % Schreiben bei 100 Requests/s über 15 Minuten nach Cache-Warmup, auf einem CI-Runner mit 4 vCPU und 16 GB
   Arbeitsspeicher mit der Datenhaltung der Referenzanwendung; für jede weitere Komposition wird dieselbe Messung mit
@@ -1934,7 +1939,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   im 95. Perzentil in unter 60 Sekunden ab seiner Erzeugung; die Erzeugung ist der Commit des Auftrags, das Erreichen
   der erste Aufruf des Connectors am Zielsystem (lesend oder schreibend), unabhängig davon, ob dieser Aufruf gelingt.
   Aufträge, die nach LH-FA-05 vor dem Zielaufruf enden (Verletzung der Rechtegrenze, Auftrag auf ein nicht verwaltetes
-  Zielobjekt), erreichen das Zielsystem nie und sind nicht Teil der Messung.
+  Zielobjekt), erreichen das Zielsystem nie und sind nicht Teil der Messung. Die Messung ist in jedem Release
+  Release-Gate: Eine fehlende, nicht ausgeführte oder die Werte verfehlende Messung blockiert die Veröffentlichung.
 - **Messmethode:** Vergleichstest mit einem und zwei Worker-Replikaten bei identischem Datensatz und derselben Umgebung
   wie LH-QA-05, mit aktiver Audit-Manipulationserkennung (LH-QA-13); die Beschleunigung ist der Median aus 5 Läufen;
   Durchsatz, Fehler, Duplikatwirkungen und Queue-Restbestand messen. Die Dauer bis zum Zielsystem wird gegen ein
@@ -1966,9 +1972,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     mindestens einmal zugestellt (LH-QA-02).
   - c) Das Framework legt Backup und Wiederherstellung nicht fest; die Werte werden für die
     Referenzanwendung eingehalten und nachgewiesen, für andere Anwendungen gibt es keine Zusage.
-  - d) Die Verfügbarkeit einer weiteren Komposition beträgt 99,9 % je Kalendermonat (ohne weitere Komposition entfällt
-    sie und wird als „nicht gebildet“ ausgewiesen, LH-FA-11); Zeiten des Totalausfalls der Datenhaltung (dafür gilt
-    das Recovery Time Objective) und angekündigte Wartung zählen nicht als Ausfall.
+  - d) Die Verfügbarkeit jeder weiteren Komposition beträgt 99,9 % je Kalendermonat; Zeiten des Totalausfalls der
+    Datenhaltung (dafür gilt das Recovery Time Objective) und angekündigte Wartung zählen nicht als Ausfall.
 - **Messmethode:** Wiederherstellung in isolierter Testumgebung mit dem Datenumfang von LH-QA-05; referenzielle
   Konsistenz und Replay-/Idempotenzverhalten prüfen. Das RPO ist der Zeitversatz zwischen der letzten bestätigten
   Mutation vor dem Abbruch der Datenhaltung und dem letzten wiederhergestellten Stand; das RTO die Zeit vom Beginn der
@@ -1982,9 +1987,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 #### LH-QA-09 — Betrieb in einem JVM-Prozess ohne verteilte Infrastruktur
 
-- **Anforderung:** Alle Kernfunktionen des Frameworks sind innerhalb eines einzelnen JVM-Prozesses aufrufbar.
-  Verteilte Laufzeitkomponenten sind optionale Adapter, und die Komposition bildet die Anwendung; der Betrieb in einem
-  JVM-Prozess ist kein reiner Demo- oder Testmodus.
+- **Anforderung:** Alle Kernfunktionen des Frameworks sind innerhalb eines einzelnen JVM-Prozesses aufrufbar. Verteilte
+  Laufzeitkomponenten sind Adapter, die der Anwender nicht einbinden muss, und die Komposition bildet die Anwendung; der
+  Betrieb in einem JVM-Prozess ist kein reiner Demo- oder Testmodus.
 - **Messmethode:** CI-Test der monolithischen Referenzanwendung ohne Kubernetes, Broker oder Workflow-Server;
   Ausführung der funktionalen Konformitätssuite einschließlich Neustart- und Wiederanlaufszenario.
 
@@ -1992,8 +1997,7 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Für identische, versionierte Regelpakete, Anfangszustände und fachliche Eingaben liefern die
   Basiskomposition und jede weitere Komposition der Referenzanwendung nach Abschluss aller ausstehenden Aufträge
-  identische kanonische fachliche Ergebnisse; ohne weitere Komposition entfällt der Lauf gegen eine weitere
-  Komposition und wird als „nicht gebildet“ ausgewiesen (LH-FA-11).
+  identische kanonische fachliche Ergebnisse; der Vergleich ist in jedem Release Release-Gate (LH-FA-11).
 - **Messmethode:** Parametrisierte gemeinsame Testfälle mit Ergebnis-Diff für Objektzustand, Regelentscheidung,
   Fehlercode und Abhängigkeitseffekte; absichtliche Abweichung muss den Quality Gate fehlschlagen lassen.
 
@@ -2023,8 +2027,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     oder Löschung über den Anwendungspfad wird abgelehnt und erfasst; ein Ablauf ist nur durch das dokumentierte, selbst
     als Ereignis erfasste Aufbewahrungsverfahren zulässig; Manipulation am Speicher ist erkennbar: Jede nachträgliche
     Veränderung, Entfernung oder Einfügung außerhalb des Aufbewahrungsverfahrens wird bei der Prüfung gemeldet, soweit
-    das Ereignis vor der letzten Absicherung erfasst wurde (Glossar: Absicherung, Prüfung); ein verfahrensgemäß
-    entferntes Ereignis lässt die Prüfung der übrigen Ereignisse bestehen.
+    das Ereignis vor der letzten Absicherung erfasst wurde ([Glossar](#6-glossar):
+    [Absicherung](#glossar-absicherung-audit), [Prüfung](#glossar-pruefung-audit)); ein verfahrensgemäß entferntes
+    Ereignis lässt die Prüfung der übrigen Ereignisse bestehen.
   - c) Die Absicherung erfolgt mindestens täglich (Abstand höchstens 24 Stunden) und bei jedem Lauf des
     Aufbewahrungsverfahrens; fällt sie aus, werden die Ereignisse weiter erfasst, die Absicherung wird nachgeholt, und
     der Ausfall und der betroffene Zeitraum werden gemeldet. Eine gefälschte, fehlende oder in ihrer Reihenfolge
@@ -2118,11 +2123,12 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 #### LH-QA-20 — Adapter-Vertragskonformität und ABI-Stabilität
 
-- **Anforderung:** Jeder veröffentlichte Adapter erfüllt seine Port-Contracts; öffentliche Maven-APIs werden gegen die
-  letzte freigegebene Version verglichen. Die Basiskomposition und jede weitere Komposition verwenden dieselbe
-  fachliche Engine.
+- **Anforderung:** Jeder Adapter und jeder Connector eines Release (LH-FA-16 a)) erfüllt seine Port-Contracts;
+  öffentliche Maven-APIs werden gegen die letzte freigegebene Version verglichen. Die Basiskomposition und jede weitere
+  Komposition verwenden dieselbe fachliche Engine.
 - **Messmethode:** Gemeinsame Contract-Tests, Conformance-Fixtures, Kotlin-/JVM-ABI-Diff und isolierte
-  Maven-/Gradle-Consumer-Smoke-Tests.
+  Maven-/Gradle-Consumer-Smoke-Tests; ein fehlender, nicht ausgeführter oder fehlgeschlagener Contract-Test eines
+  Adapters oder Connectors blockiert die Veröffentlichung.
 
 #### LH-QA-23 — Sicherheit: Sicherheitsgrenzen und Secret-Redaktion
 
@@ -2170,29 +2176,31 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 ### 4.2 Nachweis durch die Referenzanwendung und die Testaufbauten
 
 Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
-sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt beim Framework.
+sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
+[Referenzanwendung](#glossar-referenzanwendung), [Testaufbau](#glossar-testaufbau)); die Zusage bleibt beim Framework.
 
 #### LH-QA-21 — Reproduzierbare End-to-End-Abnahme
 
-- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Basiskomposition und jede weitere Komposition
-  der Referenzanwendung mit identischen normalisierten Ergebnissen. Jeder Lauf ist isoliert, reproduzierbar, zeitlich
+- **Anforderung:** Gemeinsame fachliche E2E-Fixtures laufen gegen die Basiskomposition und jede weitere Komposition der
+  Referenzanwendung mit identischen normalisierten Ergebnissen. Jeder Lauf ist isoliert, reproduzierbar, zeitlich
   begrenzt und einem Commit/Artefakt-Digest zugeordnet. Die Referenzanwendung belegt jede in diesem Lastenheft
-  geforderte Funktion des Frameworks, die im Prozess der Anwendung läuft, durch mindestens ein Szenario der
-  E2E-Matrix; dieselben Szenarien laufen gegen jede weitere Komposition. Einheit ist die funktionale Anforderung: Die
-  Abdeckungsmatrix führt jede LH-FA-Kennung dieses Lastenhefts als Zeile, und jede Zeile trägt mindestens ein
-  Szenario, die Ausnahme am Ende dieses Absatzes oder die Begründung, dass die Anforderung keine Funktion im Prozess
-  der Anwendung beschreibt (Klassen: Gate, Lieferung, Prozess im Sinn eines Entwicklungs- oder Freigabeprozesses des
-  Projekts, Dokumentation). Eine Funktion ohne Szenario blockiert die Freigabe. Die Funktion eines optional
-  ausgelieferten Ziels ist belegt, soweit das Release es ausliefert, die einer weiteren Komposition, soweit die
-  Referenzanwendung sie bildet; sonst ist sie als „nicht ausgeliefert“ bzw. „nicht gebildet“ ausgewiesen (LH-FA-05,
-  LH-FA-11). Ausdrücklich ausgenommen sind die Funktionen, die nur außerhalb des Projekts belegbar sind: die
-  Einbindung der Libraries in eine fremde Anwendung (LH-FA-26) und die Nutzung der öffentlichen Library-API durch
-  externe Verbraucher (LH-FA-27); sie belegen die externen Consumer-Anwendungen nach LH-QA-25.
+  geforderte Funktion des Frameworks, die im Prozess der Anwendung läuft, durch mindestens ein Szenario der E2E-Matrix;
+  dieselben Szenarien laufen gegen jede weitere Komposition. Einheit ist die funktionale Anforderung: Die
+  Abdeckungsmatrix führt jede LH-FA-Kennung dieses Lastenhefts als Zeile, und jede Zeile trägt mindestens ein Szenario,
+  die Ausnahme am Ende dieses Absatzes oder die Begründung, dass die Anforderung keine Funktion im Prozess der Anwendung
+  beschreibt (Klassen: Gate, Lieferung, Prozess im Sinn eines Entwicklungs- oder Freigabeprozesses des Projekts,
+  Dokumentation). Eine Funktion ohne Szenario blockiert die Freigabe. Die Funktion jedes Provisionierungsziels (LH-FA-05
+  f)) und die jeder weiteren Komposition ist in jedem Release belegt. Jeder Baustein eines Release nach LH-FA-16 a)
+  (jeder Adapter, jeder Connector und das Testkit) hat in jedem Release seine Testumgebung und seine E2E; ein fehlender,
+  nicht ausgeführter oder fehlgeschlagener Lauf blockiert die Freigabe. Ausdrücklich ausgenommen sind die Funktionen,
+  die nur außerhalb des Projekts belegbar sind: die Einbindung der Libraries in eine fremde Anwendung (LH-FA-26) und die
+  Nutzung der öffentlichen Library-API durch externe Verbraucher (LH-FA-27); sie belegen die externen
+  Consumer-Anwendungen nach LH-QA-25.
 - **Messmethode:** E2E-Matrix, normalisierte Ergebnis-Diffs, deterministische Testdaten, maschinenlesbare Reports;
-  Abdeckungsmatrix Funktion → Szenario je Komposition im E2E-Bericht; fehlende oder nicht ausführbare Pflichtfälle
-  blockieren die Freigabe; ohne weitere Komposition wird der Lauf gegen eine weitere Komposition als „nicht gebildet“
-  ausgewiesen (LH-FA-11); Gegenproben: ein entferntes Szenario und eine fehlende LH-FA-Zeile lassen das Gate
-  fehlschlagen.
+  Abdeckungsmatrix Funktion → Szenario je Komposition im E2E-Bericht; im Release-Nachweis zusätzlich die Zuordnung
+  Baustein → Testumgebung → E2E-Lauf; fehlende, nicht ausgeführte oder fehlgeschlagene Pflichtfälle blockieren die
+  Freigabe; Gegenproben: ein entferntes Szenario, eine fehlende LH-FA-Zeile, ein entfernter Lauf gegen eine weitere
+  Komposition und ein Baustein ohne E2E-Lauf lassen das Gate fehlschlagen.
 
 #### LH-QA-22 — Nachweis vollständiger Prozesswirkungen
 
@@ -2203,12 +2211,11 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 
 #### LH-QA-24 — Reproduzierbare Keycloak-Integrations-E2E
 
-- **Anforderung:** Sofern ein Keycloak-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
-  blockiert das Gate und gilt nie als bestanden. Wird kein Keycloak-Connector ausgeliefert, weist das Ergebnis das Ziel
-  ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
+- **Anforderung:** Die Integrations-E2E des Keycloak-Connectors laufen in jedem Release reproduzierbar mit
+  deterministischen Fixtures für jede Komposition; ein fehlender, nicht ausführbarer, nicht ausgeführter oder
+  fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Reale Keycloak-Testinstanz, deterministische Fixtures, Zielzustands- und Audit-Assertions je
-  gebildeter Komposition einschließlich Joiner, Änderung, Leaver (Deaktivieren), ausdrücklichem Löschen, mehrdeutigem
+  Komposition einschließlich Joiner, Änderung, Leaver (Deaktivieren), ausdrücklichem Löschen, mehrdeutigem
   Abgleichsmerkmal, Wiedereintritt (Aktivieren), Erstübernahme, nicht verwaltetem Benutzer und der Rechtegrenze der
   technischen Identität (LH-FA-25) mit Positiv- und Negativlauf (eine fehlende Berechtigung lässt den Auftrag scheitern,
   die Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung ist in der Testinstanz aufgebaut, und ein
@@ -2218,78 +2225,73 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
 
 #### LH-QA-27 — Reproduzierbare SCIM-Integrations-E2E
 
-- **Anforderung:** Sofern ein SCIM-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
-  blockiert das Gate und gilt nie als bestanden. Wird kein SCIM-Connector ausgeliefert, weist das Ergebnis das Ziel
-  ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
+- **Anforderung:** Die Integrations-E2E des SCIM-Connectors laufen in jedem Release reproduzierbar mit deterministischen
+  Fixtures für jede Komposition; ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw.
+  Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Reale SCIM-Testinstanz (Service Provider), deterministische Fixtures, Zielzustands- und
-  Audit-Assertions je gebildeter Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-28 und LH-FA-05 (Drift,
-  Fremdbestand, Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die
-  Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test
-  bzw. Runner lässt das Gate fehlschlagen.
-
-#### LH-QA-28 — Reproduzierbare LDAP-Integrations-E2E
-
-- **Anforderung:** Sofern ein LDAP-Connector ausgeliefert wird, laufen seine Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
-  blockiert das Gate und gilt nie als bestanden. Wird kein LDAP-Connector ausgeliefert, weist das Ergebnis das Ziel
-  ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
-- **Messmethode:** Reale LDAP-Testinstanz je ausgeliefertem Verzeichnis, deterministische Fixtures, Zielzustands- und
-  Audit-Assertions je gebildeter Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-29 und LH-FA-05 (Drift,
-  Fremdbestand, Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die
-  Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test
-  bzw. Runner lässt das Gate fehlschlagen.
-
-#### LH-QA-29 — Reproduzierbare Cloud- und Infrastruktur-Integrations-E2E
-
-- **Anforderung:** Für jeden ausgelieferten Connector nach LH-FA-30 laufen die Integrations-E2E reproduzierbar mit
-  deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder nicht ausführbarer Test bzw. Runner
-  blockiert das Gate und gilt nie als bestanden. Ziele, für die kein Connector ausgeliefert wird, weist das Ergebnis
-  ausdrücklich als nicht ausgeliefert aus.
-- **Messmethode:** Je Ziel (AWS IAM und AWS IAM Identity Center zählen getrennt) eine reproduzierbare Testumgebung
-  (Testinstanz oder Emulation); bei einer Emulation weist der Bericht ausdrücklich aus, dass sie Protokollverhalten und
-  nicht echtes Cloud-Verhalten belegt; Pflichtlauf je ausgeliefertem Ziel ist ein Positivlauf, in dem der Connector sich
-  mit einem Workload-Identitäts-Token (OIDC) authentisiert und ein der Testumgebung vorgeschalteter Proxy das Token
-  validiert (Signatur, Aussteller, Zielgruppe), während ein Aufruf ohne gültiges Token abgewiesen wird; ein Lauf gegen
-  ein echtes Testkonto ist eine optionale Zusatzprüfung; deterministische Fixtures, Zielzustands- und Audit-Assertions
-  je gebildeter Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-30 und LH-FA-05 (Drift, Fremdbestand, Entzug,
-  Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die Wirkung des
+  Audit-Assertions je Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-28 und LH-FA-05 (Drift, Fremdbestand,
+  Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die Wirkung des
   Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner
   lässt das Gate fehlschlagen.
 
+#### LH-QA-28 — Reproduzierbare LDAP-Integrations-E2E
+
+- **Anforderung:** Die Integrations-E2E des LDAP-Connectors laufen in jedem Release reproduzierbar mit deterministischen
+  Fixtures für jede Komposition; ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw.
+  Runner blockiert das Gate und gilt nie als bestanden.
+- **Messmethode:** Reale Testinstanz des Referenzverzeichnisses (LH-RB-09), deterministische Fixtures, Zielzustands- und
+  Audit-Assertions je Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-29 und LH-FA-05 (Drift, Fremdbestand,
+  Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die Wirkung des
+  Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner
+  lässt das Gate fehlschlagen.
+
+#### LH-QA-29 — Reproduzierbare Cloud- und Infrastruktur-Integrations-E2E
+
+- **Anforderung:** Für den Connector jedes Ziels nach LH-FA-30 laufen die Integrations-E2E in jedem Release
+  reproduzierbar mit deterministischen Fixtures für jede Komposition; ein fehlender, nicht ausführbarer, nicht
+  ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
+- **Messmethode:** Je Ziel (AWS IAM und AWS IAM Identity Center zählen getrennt) eine reproduzierbare Testumgebung
+  (Testinstanz oder Emulation); bei einer Emulation weist der Bericht ausdrücklich aus, dass sie Protokollverhalten und
+  nicht echtes Cloud-Verhalten belegt; Pflichtlauf je Ziel ist ein Positivlauf, in dem der Connector sich mit einem
+  Workload-Identitäts-Token (OIDC) authentisiert und ein der Testumgebung vorgeschalteter Proxy das Token validiert
+  (Signatur, Aussteller, Zielgruppe), während ein Aufruf ohne gültiges Token abgewiesen wird; ein Lauf gegen ein echtes
+  Testkonto ist eine zusätzliche, nicht verlangte Prüfung; deterministische Fixtures, Zielzustands- und Audit-Assertions
+  je Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-30 und LH-FA-05 (Drift, Fremdbestand, Entzug, Rechtegrenze,
+  Quarantäne und manuelle Entscheidung) und die Betreiberanleitung (LH-FA-05); die Wirkung des Lebenszyklus der
+  Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate
+  fehlschlagen.
+
 #### LH-QA-30 — Reproduzierbare Datenbank-Integrations-E2E
 
-- **Anforderung:** Sofern ein JDBC-Connector ausgeliefert wird, laufen seine Integrations-E2E je unterstütztem
-  Datenbankprodukt reproduzierbar mit deterministischen Fixtures für jede gebildete Komposition; ein fehlender oder
-  nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Wird kein JDBC-Connector
-  ausgeliefert, weist das Ergebnis das Ziel ausdrücklich als „nicht ausgeliefert“ aus (LH-FA-05).
+- **Anforderung:** Die Integrations-E2E des JDBC-Connectors laufen in jedem Release je unterstütztem Datenbankprodukt
+  reproduzierbar mit deterministischen Fixtures für jede Komposition; ein fehlender, nicht ausführbarer, nicht
+  ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Reale, isolierte Testdatenbank je Produkt, deterministische Fixtures, Zielzustands- und
-  Audit-Assertions je gebildeter Komposition sowie Injection-Payloads aus LH-FA-31; Pflichtinhalt sind die Kriterien aus
-  LH-FA-31 und LH-FA-05 (Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die
+  Audit-Assertions je Komposition sowie Injection-Payloads aus LH-FA-31; Pflichtinhalt sind die Kriterien aus LH-FA-31
+  und LH-FA-05 (Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung) und die
   Betreiberanleitung (LH-FA-05); die Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32
   nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 #### LH-QA-32 — Reproduzierbare Lebenszyklus-E2E
 
-- **Anforderung:** Der Lebenszyklus der Identität (LH-FA-32) ist je gebildeter Komposition reproduzierbar nachgewiesen:
-  gegen ein Fake-Zielsystem mit Effektjournal immer, und je ausgeliefertem Ziel gegen dessen Testumgebung (LH-QA-24,
+- **Anforderung:** Der Lebenszyklus der Identität (LH-FA-32) ist in jedem Release je Komposition reproduzierbar
+  nachgewiesen: gegen ein Fake-Zielsystem mit Effektjournal und für jedes Ziel gegen dessen Testumgebung (LH-QA-24,
   LH-QA-27 bis LH-QA-30) mit deterministischen Fixtures und einer steuerbaren Uhr, ohne reale Wartezeit. Pflichtfälle
   sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und ohne Rückkehrdatum,
   Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und nach `SECURITY_HOLD`)
-  und das Wiederaktivieren je ausgeliefertem Ziel. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das
-  Gate und gilt nie als bestanden; ein Ziel, das nicht ausgeliefert wird, weist das Ergebnis ausdrücklich als „nicht
-  ausgeliefert“ aus (LH-FA-05).
-- **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je gebildeter Komposition
-  einschließlich der Kriterien aus LH-FA-32; je ausgeliefertem Ziel Verifikation durch Lesen im Ziel (Deaktivieren,
-  Reaktivieren derselben Konten, Löschen, neue Konten nach Löschung, Entzug der Zuordnungen in einem Ziel ohne
-  Deaktivieren); Wiederholung des zeitgesteuerten Übergangs und Nachholen nach einem Ausfall; Payload-Scanner nach
-  LH-RB-12 über Zielsysteme, Logs, Telemetrie und Fehlermeldungen mit dem Grund jedes Falls; Gegenprobe: ein entfernter
-  Test bzw. Runner lässt das Gate fehlschlagen.
+  und das Wiederaktivieren je Ziel. Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test
+  bzw. Runner blockiert das Gate und gilt nie als bestanden.
+- **Messmethode:** Zustands-, Audit- und Zielzustands-Assertions je Pflichtfall und je Komposition einschließlich der
+  Kriterien aus LH-FA-32; je Ziel Verifikation durch Lesen im Ziel (Deaktivieren, Reaktivieren derselben Konten,
+  Löschen, neue Konten nach Löschung, Entzug der Zuordnungen in einem Ziel ohne Deaktivieren); Wiederholung des
+  zeitgesteuerten Übergangs und Nachholen nach einem Ausfall; Payload-Scanner nach LH-RB-12 über Zielsysteme, Logs,
+  Telemetrie und Fehlermeldungen mit dem Grund jedes Falls; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate
+  fehlschlagen.
 
 #### LH-QA-33 — Reproduzierbare Pseudonymisierungs-E2E
 
-- **Anforderung:** Die Pseudonymisierung (LH-FA-33) ist je gebildeter Komposition reproduzierbar nachgewiesen: gegen
-  eine Beispieldomäne ohne IAM-Bezug und, für die Rückführung durch einen Provisionierungsauftrag, gegen das
+- **Anforderung:** Die Pseudonymisierung (LH-FA-33) ist in jedem Release je Komposition reproduzierbar nachgewiesen:
+  gegen eine Beispieldomäne ohne IAM-Bezug und, für die Rückführung durch einen Provisionierungsauftrag, gegen das
   Fake-Zielsystem mit Effektjournal; Zusatzwissen und Uhr sind im Test steuerbar. Pflichtfälle sind stabile und
   rückführbare Pseudonymisierung, Validierung vor der Pseudonymisierung, Gleichheitsabfrage und die Grenzen der
   Abfragearten, die Grenzen der Regeln, Rückführung auf Anforderung (berechtigt, unberechtigt, Vier-Augen-Regel, Frist,
@@ -2297,31 +2299,31 @@ sind die Referenzanwendung und die Testaufbauten (Glossar); die Zusage bleibt be
   Vernichtung eines Schlüssels, Wechsel des Schlüssels (bei einem eindeutigen Attribut auch mit gleichzeitigen Anlagen),
   Änderung der Deklaration eines Attributs mit Bestand (ohne Umstellung des Bestands), Ausfall des Zusatzwissens (bei
   einem Migrationsauftrag mit Unterbrechung des Laufs und Wiederaufnahme), Restore und Pseudonyme je Mandant (zwei
-  Mandanten mit demselben Klartext, Vernichtung des Schlüssels in einem von ihnen). Ein fehlender oder nicht
-  ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Stabile Pseudonyme sind je Schlüssel in
-  jeder Komposition gleich; bei rückführbaren Pseudonymen stimmen die Kompositionen in der Gleichheitsstruktur der Werte
-  überein (gleicher Klartext, gleiches Pseudonym).
-- **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions je Pflichtfall und je gebildeter Komposition
+  Mandanten mit demselben Klartext, Vernichtung des Schlüssels in einem von ihnen). Ein fehlender, nicht ausführbarer,
+  nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt nie als bestanden. Stabile
+  Pseudonyme sind je Schlüssel in jeder Komposition gleich; bei rückführbaren Pseudonymen stimmen die Kompositionen in
+  der Gleichheitsstruktur der Werte überein (gleicher Klartext, gleiches Pseudonym).
+- **Messmethode:** Zustands-, Audit-, Ereignis- und Zielzustands-Assertions je Pflichtfall und je Komposition
   einschließlich der Kriterien aus LH-FA-33: Der Klartext steht nach der Operation in keinem Objektzustand, keiner
   Version, keinem Ereignis, keinem Auftrag und keinem Export, und die Rückführung ist nur berechtigt möglich und je
-  Ausführung als Audit-Ereignis ohne Klartext erfasst (bei einem Migrationsauftrag je Lauf mit Anzahl, auch für den
-  Lauf nach der Wiederaufnahme eines unterbrochenen Auftrags);
-  Payload-Scanner nach LH-RB-12 mit synthetischen Personendaten über Zielsysteme, Logs, Telemetrie, Fehlermeldungen,
-  Entscheidungsnachweise, Audit-Ereignisse und die Ablage des Zusatzwissens (dort nur verschlüsselt, ohne
-  Klartext-Treffer); derselbe Scanner mit den gebildeten Pseudonymen über Audit-Ereignisse, Logs, Telemetrie,
-  Entscheidungsnachweise und Fehlermeldungen (ohne Treffer); Vergleich der Pseudonyme und der Gleichheitsstruktur
-  zwischen den Kompositionen; Gegenproben: eine unberechtigte oder abgelaufene Rückführung liefert keinen Klartext, und
-  ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
+  Ausführung als Audit-Ereignis ohne Klartext erfasst (bei einem Migrationsauftrag je Lauf mit Anzahl, auch für den Lauf
+  nach der Wiederaufnahme eines unterbrochenen Auftrags); Payload-Scanner nach LH-RB-12 mit synthetischen Personendaten
+  über Zielsysteme, Logs, Telemetrie, Fehlermeldungen, Entscheidungsnachweise, Audit-Ereignisse und die Ablage des
+  Zusatzwissens (dort nur verschlüsselt, ohne Klartext-Treffer); derselbe Scanner mit den gebildeten Pseudonymen über
+  Audit-Ereignisse, Logs, Telemetrie, Entscheidungsnachweise und Fehlermeldungen (ohne Treffer); Vergleich der
+  Pseudonyme und der Gleichheitsstruktur zwischen den Kompositionen; Gegenproben: eine unberechtigte oder abgelaufene
+  Rückführung liefert keinen Klartext, und ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 #### LH-QA-34 — Reproduzierbare Schema-Ableitung
 
 - **Anforderung:** Die Ableitung des Schema-Snapshots, der Vergleich zweier Snapshots und die Ableitung der Schemadatei
-  des Persistenzadapters aus den registrierten Typen (LH-FA-01, LH-FA-07, LH-FA-34) sind deterministisch und je
-  Komposition reproduzierbar nachgewiesen: Dasselbe Typmodul ergibt in der Basiskomposition und in jeder weiteren
-  Komposition denselben Snapshot und dieselbe Versionskennung (LH-FA-11) und dieselbe Schemadatei. Die Schemadatei ist
-  gegen eine reale Testdatenbank nachgewiesen: aus der leeren Datenbank angewendet, mit Speichern und Lesen von
-  Instanzen und wirksamer Eindeutigkeit und wirksamem Index. Die Erweiterung eines Frameworktyps (LH-FA-01) ist
-  nachgewiesen. Ein fehlender oder nicht ausführbarer Test bzw. Runner blockiert das Gate und gilt nie als bestanden.
+  des Persistenzadapters aus den registrierten Typen (LH-FA-01, LH-FA-07, LH-FA-34) sind deterministisch und in jedem
+  Release je Komposition reproduzierbar nachgewiesen: Dasselbe Typmodul ergibt in der Basiskomposition und in jeder
+  weiteren Komposition denselben Snapshot und dieselbe Versionskennung (LH-FA-11) und dieselbe Schemadatei. Die
+  Schemadatei ist gegen eine reale Testdatenbank nachgewiesen: aus der leeren Datenbank angewendet, mit Speichern und
+  Lesen von Instanzen und wirksamer Eindeutigkeit und wirksamem Index. Die Erweiterung eines Frameworktyps (LH-FA-01)
+  ist nachgewiesen. Ein fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner
+  blockiert das Gate und gilt nie als bestanden.
 - **Messmethode:** Zweimalige Ableitung desselben Typmoduls mit Vergleich von Snapshot und Schemadatei (byte-gleich);
   Vergleich der Versionskennung zwischen den Kompositionen; Anwendung der Schemadatei auf eine leere Testdatenbank,
   anschließend Speichern und Lesen synthetischer Objekte zweier Mandanten und Prüfung von Eindeutigkeit (je Mandant)
@@ -2338,12 +2340,12 @@ einschränken und keine Funktion beschreiben. Ein Eintrag, der keine solche Vorg
 
 - **Art:** technisch
 - **Vorgabe:** Kotlin/JVM für Framework, Backend und Worker; produktiv unterstützter modularer Monolith ohne Kubernetes
-  sowie Kubernetes als Zielplattform für den optional verteilten Betrieb. Unterstützt sind die zwei jüngsten
-  JDK-LTS-Versionen sowie die aktuelle und die vorherige Kotlin-Minor-Version.
-- **Nachweis:** Framework-JAR und monolithische Referenzanwendung ohne Cluster sowie, sofern die Referenzanwendung
-  eine weitere Komposition für den verteilten Betrieb bildet, Kubernetes-Testbereitstellung dieser Komposition prüfen;
-  Build und Konformitätstest laufen je Achse gegen jede unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und
-  gegen jede unterstützte Kotlin-Version (mit dem jüngsten JDK).
+  sowie Kubernetes als Zielplattform für den verteilten Betrieb, den der Anwender nicht nutzen muss. Unterstützt sind
+  die zwei jüngsten JDK-LTS-Versionen sowie die aktuelle und die vorherige Kotlin-Minor-Version.
+- **Nachweis:** Framework-JAR und monolithische Referenzanwendung ohne Cluster sowie in jedem Release die
+  Kubernetes-Testbereitstellung der weiteren Komposition prüfen; Build und Konformitätstest laufen je Achse gegen jede
+  unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und gegen jede unterstützte Kotlin-Version (mit dem
+  jüngsten JDK).
 
 #### LH-RB-02 — zurückgezogen (Randbedingung)
 
@@ -2376,41 +2378,40 @@ maschinenlesbare SBOM (LH-FA-18, LH-QA-17) und legt ihr Format nicht fest. Die N
 - **Art:** technisch
 - **Vorgabe:** Authentisierung erfolgt über OpenID Connect (OIDC); Keycloak ist kein Pflicht-IdP. Anforderungen:
   LH-FA-24, LH-FA-25.
-- **Nachweis:** Tests der Tokenprüfung gemäß LH-FA-24 für die OIDC-Authentisierung; Sofern ein Keycloak-Connector
-  ausgeliefert wird, Integrations-E2E gegen eine reale Keycloak-Testinstanz (LH-QA-24) für die Keycloak-Anbindung.
+- **Nachweis:** Tests der Tokenprüfung gemäß LH-FA-24 für die OIDC-Authentisierung; Integrations-E2E gegen eine reale
+  Keycloak-Testinstanz (LH-QA-24) für die Keycloak-Anbindung.
 
 #### LH-RB-08 — SCIM-2.0-Standard
 
 - **Art:** technisch
-- **Vorgabe:** Die Anbindung von SCIM-Zielsystemen folgt SCIM 2.0 (RFC 7642, RFC 7643, RFC 7644); das Zielsystem ist
-  optional und kein Pflicht-Provisionierungsziel. Anforderung: LH-FA-28.
+- **Vorgabe:** Die Anbindung von SCIM-Zielsystemen folgt SCIM 2.0 (RFC 7642, RFC 7643, RFC 7644); ein Anwender muss kein
+  SCIM-Zielsystem anbinden. Anforderung: LH-FA-28.
 - **Nachweis:** Integrations-E2E gegen eine reale SCIM-Testinstanz (LH-QA-27).
 
 #### LH-RB-09 — LDAP-v3-Standard
 
 - **Art:** technisch
 - **Vorgabe:** Die Anbindung von Verzeichnisdiensten folgt LDAP v3 (RFC 4510 bis RFC 4519); das Referenzverzeichnis ist
-  OpenLDAP; das Zielsystem ist optional und kein Pflicht-Provisionierungsziel. Anforderung: LH-FA-29.
-- **Nachweis:** Integrations-E2E gegen eine reale Testinstanz des Referenzverzeichnisses und, wenn ein anderes
-  Verzeichnis ausgeliefert wird, gegen eine reale Testinstanz dieses Verzeichnisses (LH-QA-28).
+  OpenLDAP; ein Anwender muss kein Verzeichnis anbinden. Anforderung: LH-FA-29.
+- **Nachweis:** Integrations-E2E gegen eine reale Testinstanz des Referenzverzeichnisses (LH-QA-28).
 
 #### LH-RB-10 — Öffentliche Ziel-APIs der Cloud- und Infrastruktur-Ziele
 
 - **Art:** technisch
 - **Vorgabe:** Die Anbindung der Ziele nach LH-FA-30 erfolgt über die öffentlich dokumentierten APIs der jeweiligen
-  Anbieter bzw. Projekte; die Ziele sind optional und kein Pflicht-Provisionierungsziel. Anforderung: LH-FA-30. AWS IAM
-  und AWS IAM Identity Center sind getrennte Ziele mit eigenen APIs. Die Authentisierung am Ziel erfolgt über
-  Workload-Identität bzw. OIDC-Föderation, nicht über langlebige Schlüssel.
-- **Nachweis:** Integrations-E2E je ausgeliefertem Ziel (LH-QA-29), einschließlich des Pflichtlaufs, in dem die
-  Authentisierung per Workload-Identität (OIDC-Token-Validierung durch einen vorgeschalteten Proxy) gelingt, und der
-  Konfigurationsprüfung, die einen langlebigen statischen Schlüssel abweist (LH-FA-30, LH-QA-29); ein Lauf mit
-  Workload-Identität gegen ein echtes Testkonto ist die optionale Zusatzprüfung von LH-QA-29.
+  Anbieter bzw. Projekte; ein Anwender muss keines dieser Ziele anbinden. Anforderung: LH-FA-30. AWS IAM und AWS IAM
+  Identity Center sind getrennte Ziele mit eigenen APIs. Die Authentisierung am Ziel erfolgt über Workload-Identität
+  bzw. OIDC-Föderation, nicht über langlebige Schlüssel.
+- **Nachweis:** Integrations-E2E je Ziel (LH-QA-29), einschließlich des Pflichtlaufs, in dem die Authentisierung per
+  Workload-Identität (OIDC-Token-Validierung durch einen vorgeschalteten Proxy) gelingt, und der Konfigurationsprüfung,
+  die einen langlebigen statischen Schlüssel abweist (LH-FA-30, LH-QA-29); ein Lauf mit Workload-Identität gegen ein
+  echtes Testkonto ist die zusätzliche, nicht verlangte Prüfung von LH-QA-29.
 
 #### LH-RB-11 — JDBC als Zugriffsschnittstelle der Datenbank-Ziele
 
 - **Art:** technisch
-- **Vorgabe:** Der Zugriff auf Datenbank-Ziele erfolgt über JDBC; unterstütztes Produkt ist PostgreSQL; das Ziel ist
-  optional und kein Pflicht-Provisionierungsziel. Anforderung: LH-FA-31.
+- **Vorgabe:** Der Zugriff auf Datenbank-Ziele erfolgt über JDBC; unterstütztes Produkt ist PostgreSQL; ein Anwender
+  muss kein Datenbank-Ziel anbinden. Anforderung: LH-FA-31.
 - **Nachweis:** Integrations-E2E gegen eine reale Testdatenbank je unterstütztem Produkt (LH-QA-30).
 
 #### LH-RB-12 — Datenschutz: personenbezogene Daten
@@ -2496,9 +2497,10 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
   des Schemas durch das Framework: Eine Änderung der Typen ist ein neues Release und gilt mit dem Start (LH-FA-01,
   LH-FA-34).
 - Keine Abnahme von Antrags-, Genehmigungs- und Rezertifizierungsprozessen; Abnahmegegenstand der IAM-Funktionen sind
-  die IAM-Anwendungsfälle des Glossars und der Lebenszyklus der Identität (LH-FA-32).
-- Keine Verpflichtung zu einer bestimmten UI oder zu allen denkbaren Connectoren; ausgeliefert wird ein Ziel nur nach
-  der Regel in LH-FA-05.
+  die IAM-Anwendungsfälle des [Glossars](#glossar-iam-anwendungsfall) und der Lebenszyklus der Identität (LH-FA-32).
+- Keine Verpflichtung zu einer bestimmten UI oder zu allen denkbaren Connectoren: Connectoren gibt es für die
+  Provisionierungsziele nach LH-FA-05 f).
+- Keine Zusage für andere Verzeichnisdienste als das LDAP-Referenzverzeichnis (LH-RB-09), etwa Active Directory.
 - Keine Pflicht zur Nutzung von Kubernetes, Kafka oder Temporal im Monolithen.
 - Keine mandantenübergreifende Abfrage, Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und
   kein Principal mit Datenzugriff über Mandanten (LH-FA-36, LH-FA-37).
@@ -2513,93 +2515,93 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 
 | Begriff | Bedeutung im Lastenheft |
 |---|---|
-| Objekttyp (Object Type) | Im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
-| Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
-| BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
-| Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, in einer weiteren Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
-| Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) |
-| Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
-| Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von den fachlichen Modulen des Frameworks (LH-FA-01) |
-| Registrierung | Beim Start des Frameworks: Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration verweigert den Start (LH-FA-01) |
-| Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
-| Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
-| Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und das Werkzeug (Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung und die Testaufbauten gehören nicht dazu (§1) |
-| BLF-Kern | Domain des Frameworks: domänenneutrales Objektmodell, Regeln, Engine, Prozesse, Katalog und Security; kennt weder IAM noch ein Produkt |
-| Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
-| Port | Schnittstelle, die das Hexagon nach außen hin begrenzt: Driving Port (Inbound, löst einen Use Case aus) oder Driven Port (Outbound, verlangt Technik oder ein Zielsystem); öffentlich, versioniert, mit Vertragsprüfung (LH-FA-21) |
-| Adapter | Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet (Driving Adapter oder Driven Adapter); der Anwender kann eigene Adapter schreiben (LH-FA-21), und mitgeliefert wird je Technik ein optionaler Adapter |
-| Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
-| Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt; das Lastenheft nennt ihn kurz „Betreiber“ |
-| Installation | Einheit aus Datenhaltung und Prozessen, die der Plattformbetreiber betreibt; sie führt einen oder mehrere Mandanten und teilt ihnen Typen (einen Snapshot), Schema und Datenhaltung (LH-FA-36) |
-| Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung und den Schlüssel der Absicherung seiner Audit-Ereignisse. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
-| Mandantenkontext | Angabe des Mandanten, in dem ein Aufruf wirkt; jeder Aufruf eines Ports trägt sie, die Driven Ports erhalten sie mit; woher ein Driving Adapter sie nimmt, bestimmt der Adapter (LH-FA-36) |
-| Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; sie gibt keinen Zugriff auf Daten eines Mandanten; den eigenen Mandanten sperren kann zusätzlich ein Principal mit der Berechtigung dazu im Mandanten (LH-FA-37) |
-| Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
-| Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
-| Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
-| Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
-| Dauerhafte Warteschlange | Dauerhafte, wiederanlaufbare Warteschlange für Berechnungsaufträge; die Art der Persistenz legt das Lastenheft nicht fest |
-| Outbox | In derselben Transaktion wie die Mutation gespeicherte Ereignisnachricht; benennt die Zusage, nicht das Umsetzungsmuster |
-| Audit-Trail | Persistierter fachlicher Änderungs- und Entscheidungsnachweis aus append-only erfassten Audit-Ereignissen |
-| Principal | Authentisierter Aufrufer (Person oder Dienst), dem Berechtigungen zugeordnet sind; Berechtigungen gelten je Mandant (LH-FA-36) |
-| Quarantäne | Zustand eines Provisionierungs- oder Migrationsauftrags, der nicht automatisch weiterverarbeitet wird, bis eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen) vorliegt |
-| Provisionierungsauftrag | Dauerhaft geführter Auftrag, einen Sollzustand in einem Zielsystem herzustellen; er trägt einen nachvollziehbaren Status (etwa erfolgreich, dauerhafter Fehlerstatus, Quarantäne) und die externe Korrelation zum Zielobjekt |
-| Connector | Austauschbarer Driven Adapter, der Operationen an einem Zielsystem ausführt und dessen Zielzustand liest; er trifft keine kundenspezifischen fachlichen Entscheidungen (LH-FA-12) |
-| Connector-Konfiguration | Versionierte, vor Aktivierung validierte Konfiguration eines Connectors ohne ausführbaren Code (LH-QA-01) |
-| Sollzustand | Aus dem Regelkatalog und dem Lebenszyklus der Identität (LH-FA-32) berechneter Zustand, den ein Zielsystem erhalten soll |
-| Zielzustand | Tatsächlicher, durch Lesen ermittelter Zustand im Zielsystem |
-| Abgleichsmerkmal | Merkmal, über das ein vorhandenes Zielobjekt einem Objekt des Systems zugeordnet wird, damit es wiederverwendet statt doppelt angelegt wird |
-| Provisionierungsziel (optional) | Zielsystem, an das ein Connector Änderungen weitergibt; Einheit der Lieferung ist das einzelne Ziel. „Optional“ heißt: keine Voraussetzung für die Nutzung des Frameworks und kein Pflichtbestandteil der Lieferung; ein Ziel wird nach der Regel in LH-FA-05 ausgeliefert. Ein Ziel ohne ausgelieferten Connector wird als „nicht ausgeliefert“ ausgewiesen, ohne die jeweilige Anforderung zu verletzen |
-| Lieferumfang-Erklärung | Erklärung des Auftraggebers zu einem Release, die die auszuliefernden Provisionierungsziele benennt; sie ist versioniert und die Eingabe des Release-Nachweises, Release-Manifest und Artefakte werden aus ihr abgeleitet (LH-FA-05) |
-| Release-Gate | Gesamtheit der Prüfungen, die vor einer Veröffentlichung bestanden sein müssen; bei einem Fehler wird nichts publiziert (LH-FA-19) |
-| Release-Nachweis | Archivierter Nachweis der Release-Prüfungen (Gates, Berichte, Laufnachweise und Lieferumfang-Erklärung) zu genau einem Release (LH-QA-26) |
-| Abbildung | Teil der Connector-Konfiguration, der für jedes Ziel festlegt, welche Zielobjekte, Attribute und Zuordnungen der Connector verwaltet (Gegenstand des Ziels), über welches Abgleichsmerkmal er sie wiedererkennt und welche Operationen, etwa das Löschen, er ausführen darf |
-| Positivliste | Teil der Abbildung: die ausdrücklich benannten Zielobjekte (Rollen, Gruppen, Policies, Privilegien), die ein Auftrag zuordnen darf; alles andere darf er nicht zuordnen |
-| Geltungsbereich | Teil des Zielsystems, in dem der Connector tätig wird: bei Keycloak ein Realm, bei SCIM ein Dienst (eine Service-Instanz), bei LDAP ein Teilbaum (die Suchbasis der Abbildung), bei den Cloud- und Infrastruktur-Zielen nach LH-FA-30, bei JDBC die Tabellen der Abbildung bzw. die Konten und Rollen ihrer Positivliste in einer Datenbank |
-| Verwaltetes Zielobjekt | Objekt oder Zuordnung im Zielsystem, die ein Auftrag des Systems angelegt hat oder die das System nach der Erstübernahme über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; eine Zuordnung ist verwaltet, wenn ihr Objekt verwaltet ist und das zugeordnete Zielobjekt in der Positivliste steht. Alles andere im Ziel ist nicht verwaltet (Fremdbestand) und bleibt unberührt |
-| Erstübernahme | Erstmalige Zuordnung eines im Ziel vorhandenen, nicht vom System angelegten Objekts zu einem Objekt des Systems über das Abgleichsmerkmal (LH-FA-25) |
-| Rechtegrenze | Grenze dessen, was ein Auftrag im Zielsystem tun darf: Er darf keine Rechte erweitern (etwa Zuordnung außerhalb der Positivliste oder an die technische Identität des Connectors), den Geltungsbereich nicht verlassen und kein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen (LH-FA-05) |
-| Technische Identität | Eigene, dedizierte Identität, mit der sich ein Connector am Zielsystem authentisiert (bei Keycloak ein Service-Account, bei der Datenbank eine technische Datenbankrolle); sie trägt nur die Rechte, die der Gegenstand des Ziels braucht |
-| Joiner, Mover, Leaver | Lebenszyklusereignisse einer Identität: Eintritt (Joiner), Änderung (Mover) und Austritt (Leaver); der Austritt ist im System der Übergang nach `DISABLED` mit dem Grund `LEFT` (LH-FA-32); in den Kriterien der Provisionierungsziele bezeichnen sie die Wirkung im Zielsystem (Anlegen, Ändern von Stammdaten und Zuordnungen, Deaktivieren bzw. Entziehen der Zuordnungen), nicht die Fachprozesse der Anwendung (LH-FA-22, Out-of-Scope) |
-| Identitätslebenszyklus | Zustände einer Identität im System: `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) und `DELETED` (die verwalteten Konten in den Zielen sind gelöscht, die Identität bleibt im System); Zustand und Grund bestimmen den Sollzustand der Konten (LH-FA-32) |
-| Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
-| Löschfrist | Konfigurierbare Frist in ganzen Tagen (mindestens ein Tag), die mit dem Übergang nach `DISABLED` mit dem Grund `LEFT` beginnt; nach ihrem Ablauf wird der Sollzustand der verwalteten Konten `DELETED`, soweit Gegenstand und Abbildung des Ziels es zulassen (LH-FA-32) |
-| Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
-| Absicherung (Audit) | Signierter Nachweis über den Stand der Audit-Ereignisse eines Mandanten zu einem Zeitpunkt, erzeugt mit dem Schlüssel dieses Mandanten (Signaturschlüssel), der außerhalb der Audit-Datenhaltung liegt und dem Zugriff auf die Datenhaltung allein nicht zugänglich ist; er entsteht im Abstand von höchstens 24 Stunden und bei jedem Lauf des Aufbewahrungsverfahrens (LH-QA-13) |
-| Prüfung (Audit) | Lauf, der die Audit-Ereignisse eines Mandanten in Online-Speicher und Archiv mit dessen Verifikationsschlüssel gegen die Absicherungen prüft und Abweichungen als Befund mit Nennung des Mandanten meldet; sie läuft auf Anforderung des Betreibers, nach jedem Lauf des Aufbewahrungsverfahrens und nach jedem Restore (LH-QA-13) |
-| Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
-| Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten und von Mandanten (Mandantenkennung, Kennung des Objekts bzw. des Mandanten und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12, LH-FA-37) |
-| Pseudonymisierung | Verarbeitung eines Attributwerts so, dass er ohne Zusatzwissen nicht mehr dem Klartext (und damit der Person) zugeordnet werden kann, sofern das Zusatzwissen gesondert gehalten wird und technischen und organisatorischen Maßnahmen unterliegt (LH-FA-33; Begriff nach Art. 4 Nr. 5 der Datenschutz-Grundverordnung, LH-RB-14); sie ist weder Verschlüsselung der Datenhaltung noch Löschung |
-| Pseudonym | Wert, der anstelle des Klartexts eines pseudonymisierten Attributs gespeichert und weitergegeben wird; stabil (derselbe Klartext ergibt dasselbe Pseudonym, nicht rückführbar) oder rückführbar (LH-FA-33) |
-| Pseudonymisiertes Attribut | Textfeld, dessen Deklaration am Typ eine stabile oder rückführbare Pseudonymisierung vorsieht (LH-FA-33) |
-| Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; das Framework hält die Ablage getrennt vom Objektzustand und je Mandant und bezieht die Schlüssel über einen Port (LH-FA-33) |
-| Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32) |
-| Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
-| Dauerhafter Fehlerstatus | Zustand eines Provisionierungsauftrags nach einem dauerhaften Fehler; er wird wie die Quarantäne nicht automatisch weiterverarbeitet (LH-FA-05) |
-| Komposition | Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung; ihr Verhalten richtet sich nach den gebundenen Adaptern; sie ist Sache der Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie man sie bildet (LH-FA-10), aber keine Komposition |
-| Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet (Pflicht): alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
-| Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition (etwa mit Broker, Workflow-Engine oder mehreren Services); optional. Parität (LH-FA-11) und kompositionsübergreifende E2E (LH-FA-22) gelten für jede weitere Komposition, die die Referenzanwendung bildet |
-| Realm | Isolierter Identitätsbereich eines Keycloak-Servers; verwendet in LH-FA-24 und LH-FA-25 |
-| JDBC | Java-Standardschnittstelle für den Zugriff auf relationale Datenbanken; das System nutzt sie als Client für Datenbank-Ziele (LH-FA-31) |
-| LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
-| SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
-| Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
-| Testaufbau | Vom Projekt bereitgestellter Aufbau zur Prüfung einer Anforderung: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); er ist keine Referenzanwendung und trägt keine eigene Zusage |
-| Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library in der Basiskomposition mit einer relationalen Datenhaltung einbindet und optional weitere Kompositionen bildet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
-| Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
-| Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); ein Mandant ist kein externer Identitätsbereich, er kann einen oder mehrere solcher Bereiche eines Zielsystems verwenden |
-| Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
-| Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
-| Langlebiger statischer Schlüssel | Zugangsschlüssel oder Token, das nicht aus einer Workload-Identität bzw. OIDC-Föderation entsteht und nicht von selbst abläuft (etwa ein dauerhaft gültiger Access Key) |
-| IAM-API | Öffentliche, versionierte, typisierte In-Process-Schnittstelle der IAM-Library, über die die IAM-Anwendungsfälle aufgerufen werden |
-| Identity und Access | IAM-Module für Identitäten (Anlegen, Ändern, Deaktivieren mit Grund, Reaktivieren; Lebenszyklus nach LH-FA-32) und Berechtigungen (Rollen zuweisen und entziehen) |
-| IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle, jeweils im Mandantenkontext, mit Policy-Prüfung und Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
-| Boundary | Grenzfall, der definiertes Verhalten verifiziert |
-| SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
-| Security Owner | Rolle `security-owner` mit benannter Vertretung; verantwortet Threat Model, Risikoakzeptanz und Ausnahmefreigaben sowie die Policy der Keycloak-Anbindung und hebt eine Sicherheitssperre einer Identität auf (LH-FA-32) |
-| Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei und ändert gemeinsam mit ihm eine Lieferumfang-Erklärung |
-| Regelkatalog (Business Logic Catalog) | Zentrale, versionierte Quelle für deklarative fachliche Entscheidungen, je Mandant geführt (LH-FA-36) |
-| Konformitätssuite | Dieselben fachlichen Testfälle für die Basiskomposition und jede weitere Komposition der Referenzanwendung |
+| <a id="glossar-abbildung"></a>Abbildung | Teil der Connector-Konfiguration, der für jedes Ziel festlegt, welche Zielobjekte, Attribute und Zuordnungen der Connector verwaltet (Gegenstand des Ziels), über welches Abgleichsmerkmal er sie wiedererkennt und welche Operationen, etwa das Löschen, er ausführen darf |
+| <a id="glossar-abgleichsmerkmal"></a>Abgleichsmerkmal | Merkmal, über das ein vorhandenes Zielobjekt einem Objekt des Systems zugeordnet wird, damit es wiederverwendet statt doppelt angelegt wird |
+| <a id="glossar-absicherung-audit"></a>Absicherung (Audit) | Signierter Nachweis über den Stand der Audit-Ereignisse eines Mandanten zu einem Zeitpunkt, erzeugt mit dem Schlüssel dieses Mandanten (Signaturschlüssel), der außerhalb der Audit-Datenhaltung liegt und dem Zugriff auf die Datenhaltung allein nicht zugänglich ist; er entsteht im Abstand von höchstens 24 Stunden und bei jedem Lauf des Aufbewahrungsverfahrens (LH-QA-13) |
+| <a id="glossar-adapter"></a>Adapter | Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet (Driving Adapter oder Driven Adapter); der Anwender kann eigene Adapter schreiben (LH-FA-21), jedes Release liefert die Adapter nach LH-FA-16 a); ein Anwender muss sie nicht einbinden |
+| <a id="glossar-anwendung"></a>Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
+| <a id="glossar-anwendungsschicht"></a>Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
+| <a id="glossar-audit-trail"></a>Audit-Trail | Persistierter fachlicher Änderungs- und Entscheidungsnachweis aus append-only erfassten Audit-Ereignissen |
+| <a id="glossar-basiskomposition"></a>Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet: alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
+| <a id="glossar-blf"></a>BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
+| <a id="glossar-blf-kern"></a>BLF-Kern | Domain des Frameworks: domänenneutrales Objektmodell, Regeln, Engine, Prozesse, Katalog und Security; kennt weder IAM noch ein Produkt |
+| <a id="glossar-boundary"></a>Boundary | Grenzfall, der definiertes Verhalten verifiziert |
+| <a id="glossar-connector"></a>Connector | Austauschbarer Driven Adapter, der Operationen an einem Zielsystem ausführt und dessen Zielzustand liest; er trifft keine kundenspezifischen fachlichen Entscheidungen (LH-FA-12) |
+| <a id="glossar-connector-konfiguration"></a>Connector-Konfiguration | Versionierte, vor Aktivierung validierte Konfiguration eines Connectors ohne ausführbaren Code (LH-QA-01) |
+| <a id="glossar-dauerhafte-warteschlange"></a>Dauerhafte Warteschlange | Dauerhafte, wiederanlaufbare Warteschlange für Berechnungsaufträge; die Art der Persistenz legt das Lastenheft nicht fest |
+| <a id="glossar-dauerhafter-fehlerstatus"></a>Dauerhafter Fehlerstatus | Zustand eines Provisionierungsauftrags nach einem dauerhaften Fehler; er wird wie die Quarantäne nicht automatisch weiterverarbeitet (LH-FA-05) |
+| <a id="glossar-driven-adapter"></a>Driven Adapter | Technischer Ausgang, der einen Outbound Port implementiert |
+| <a id="glossar-driving-adapter"></a>Driving Adapter | Technischer Eingang, der einen Inbound Port aufruft |
+| <a id="glossar-entwickler-integrator"></a>Entwickler/Integrator | Stakeholder (§2), der das Framework in eine Anwendung einbettet und die Typen im Code deklariert |
+| <a id="glossar-erstuebernahme"></a>Erstübernahme | Erstmalige Zuordnung eines im Ziel vorhandenen, nicht vom System angelegten Objekts zu einem Objekt des Systems über das Abgleichsmerkmal (LH-FA-25) |
+| <a id="glossar-externer-identitaetsbereich"></a>Externer Identitätsbereich | Von einem externen System abgegrenzter Bereich von Identitäten und Berechtigungen (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace); ein Mandant ist kein externer Identitätsbereich, er kann einen oder mehrere solcher Bereiche eines Zielsystems verwenden |
+| <a id="glossar-framework"></a>Framework | Die Lieferung des Projekts, die veröffentlichte Library: alles, was die hexagonale Architektur ausmacht (BLF-Kern, Anwendungsschicht, Ports, Adapter) und das Werkzeug (Testkit); Gegenstand aller Zusagen des Lastenhefts. Die Komposition, die Referenzanwendung und die Testaufbauten gehören nicht dazu (§1) |
+| <a id="glossar-framework-typ"></a>Framework-Typ | Vom Framework in einem seiner fachlichen Module gelieferter Objekttyp, etwa Identität, Rolle oder Konto; das Framework gibt ihn für Erweiterungen frei oder nicht (LH-FA-01) |
+| <a id="glossar-geltungsbereich"></a>Geltungsbereich | Teil des Zielsystems, in dem der Connector tätig wird: bei Keycloak ein Realm, bei SCIM ein Dienst (eine Service-Instanz), bei LDAP ein Teilbaum (die Suchbasis der Abbildung), bei den Cloud- und Infrastruktur-Zielen nach LH-FA-30, bei JDBC die Tabellen der Abbildung bzw. die Konten und Rollen ihrer Positivliste in einer Datenbank |
+| <a id="glossar-grund-der-deaktivierung"></a>Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
+| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle, jeweils im Mandantenkontext, mit Policy-Prüfung und Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
+| <a id="glossar-iam-api"></a>IAM-API | Öffentliche, versionierte, typisierte In-Process-Schnittstelle der IAM-Library, über die die IAM-Anwendungsfälle aufgerufen werden |
+| <a id="glossar-identitaetslebenszyklus"></a>Identitätslebenszyklus | Zustände einer Identität im System: `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) und `DELETED` (die verwalteten Konten in den Zielen sind gelöscht, die Identität bleibt im System); Zustand und Grund bestimmen den Sollzustand der Konten (LH-FA-32) |
+| <a id="glossar-identity-und-access"></a>Identity und Access | IAM-Module für Identitäten (Anlegen, Ändern, Deaktivieren mit Grund, Reaktivieren; Lebenszyklus nach LH-FA-32) und Berechtigungen (Rollen zuweisen und entziehen) |
+| <a id="glossar-installation"></a>Installation | Einheit aus Datenhaltung und Prozessen, die der Plattformbetreiber betreibt; sie führt einen oder mehrere Mandanten und teilt ihnen Typen (einen Snapshot), Schema und Datenhaltung (LH-FA-36) |
+| <a id="glossar-jdbc"></a>JDBC | Java-Standardschnittstelle für den Zugriff auf relationale Datenbanken; das System nutzt sie als Client für Datenbank-Ziele (LH-FA-31) |
+| <a id="glossar-joiner-mover-leaver"></a>Joiner, Mover, Leaver | Lebenszyklusereignisse einer Identität: Eintritt (Joiner), Änderung (Mover) und Austritt (Leaver); der Austritt ist im System der Übergang nach `DISABLED` mit dem Grund `LEFT` (LH-FA-32); in den Kriterien der Provisionierungsziele bezeichnen sie die Wirkung im Zielsystem (Anlegen, Ändern von Stammdaten und Zuordnungen, Deaktivieren bzw. Entziehen der Zuordnungen), nicht die Fachprozesse der Anwendung (LH-FA-22, Out-of-Scope) |
+| <a id="glossar-komposition"></a>Komposition | Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung; ihr Verhalten richtet sich nach den gebundenen Adaptern; sie ist Sache der Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie man sie bildet (LH-FA-10), aber keine Komposition |
+| <a id="glossar-konformitaetssuite"></a>Konformitätssuite | Dieselben fachlichen Testfälle für die Basiskomposition und jede weitere Komposition der Referenzanwendung |
+| <a id="glossar-langlebiger-statischer-schluessel"></a>Langlebiger statischer Schlüssel | Zugangsschlüssel oder Token, das nicht aus einer Workload-Identität bzw. OIDC-Föderation entsteht und nicht von selbst abläuft (etwa ein dauerhaft gültiger Access Key) |
+| <a id="glossar-ldap"></a>LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29) |
+| <a id="glossar-loeschfrist"></a>Löschfrist | Konfigurierbare Frist in ganzen Tagen (mindestens ein Tag), die mit dem Übergang nach `DISABLED` mit dem Grund `LEFT` beginnt; nach ihrem Ablauf wird der Sollzustand der verwalteten Konten `DELETED`, soweit Gegenstand und Abbildung des Ziels es zulassen (LH-FA-32) |
+| <a id="glossar-loeschprotokoll"></a>Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten und von Mandanten (Mandantenkennung, Kennung des Objekts bzw. des Mandanten und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12, LH-FA-37) |
+| <a id="glossar-mandant-tenant"></a>Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung und den Schlüssel der Absicherung seiner Audit-Ereignisse. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
+| <a id="glossar-mandantenkontext"></a>Mandantenkontext | Angabe des Mandanten, in dem ein Aufruf wirkt; jeder Aufruf eines Ports trägt sie, die Driven Ports erhalten sie mit; woher ein Driving Adapter sie nimmt, bestimmt der Adapter (LH-FA-36) |
+| <a id="glossar-mandantenverwaltung"></a>Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; sie gibt keinen Zugriff auf Daten eines Mandanten; den eigenen Mandanten sperren kann zusätzlich ein Principal mit der Berechtigung dazu im Mandanten (LH-FA-37) |
+| <a id="glossar-metadaten-api"></a>Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, in einer weiteren Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
+| <a id="glossar-objektinstanz-object-instance"></a>Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
+| <a id="glossar-objekttyp-object-type"></a>Objekttyp (Object Type) | Im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
+| <a id="glossar-optionaler-baustein"></a>Optionaler Baustein | Adapter, Connector oder Testkit, den ein Anwender nicht einbinden muss (keine Pflichtabhängigkeit seiner Anwendung); „optional“ betrifft allein diese Nutzung, jedes Release liefert den Baustein (LH-FA-16) |
+| <a id="glossar-outbox"></a>Outbox | In derselben Transaktion wie die Mutation gespeicherte Ereignisnachricht; benennt die Zusage, nicht das Umsetzungsmuster |
+| <a id="glossar-plattformbetreiber-betreiber"></a>Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt; das Lastenheft nennt ihn kurz „Betreiber“ |
+| <a id="glossar-port"></a>Port | Schnittstelle, die das Hexagon nach außen hin begrenzt: Driving Port (Inbound, löst einen Use Case aus) oder Driven Port (Outbound, verlangt Technik oder ein Zielsystem); öffentlich, versioniert, mit Vertragsprüfung (LH-FA-21) |
+| <a id="glossar-positivliste"></a>Positivliste | Teil der Abbildung: die ausdrücklich benannten Zielobjekte (Rollen, Gruppen, Policies, Privilegien), die ein Auftrag zuordnen darf; alles andere darf er nicht zuordnen |
+| <a id="glossar-principal"></a>Principal | Authentisierter Aufrufer (Person oder Dienst), dem Berechtigungen zugeordnet sind; Berechtigungen gelten je Mandant (LH-FA-36) |
+| <a id="glossar-provisionierungsauftrag"></a>Provisionierungsauftrag | Dauerhaft geführter Auftrag, einen Sollzustand in einem Zielsystem herzustellen; er trägt einen nachvollziehbaren Status (etwa erfolgreich, dauerhafter Fehlerstatus, Quarantäne) und die externe Korrelation zum Zielobjekt |
+| <a id="glossar-provisionierungsziel"></a>Provisionierungsziel | Zielsystem, an das ein Connector Änderungen weitergibt; die Ziele nennt LH-FA-05 f), jedes Release liefert den Connector jedes Ziels. Kein Ziel ist Voraussetzung für die Nutzung des Frameworks; ein Anwender muss seinen Connector nicht einbinden |
+| <a id="glossar-pruefung-audit"></a>Prüfung (Audit) | Lauf, der die Audit-Ereignisse eines Mandanten in Online-Speicher und Archiv mit dessen Verifikationsschlüssel gegen die Absicherungen prüft und Abweichungen als Befund mit Nennung des Mandanten meldet; sie läuft auf Anforderung des Betreibers, nach jedem Lauf des Aufbewahrungsverfahrens und nach jedem Restore (LH-QA-13) |
+| <a id="glossar-pseudonym"></a>Pseudonym | Wert, der anstelle des Klartexts eines pseudonymisierten Attributs gespeichert und weitergegeben wird; stabil (derselbe Klartext ergibt dasselbe Pseudonym, nicht rückführbar) oder rückführbar (LH-FA-33) |
+| <a id="glossar-pseudonymisiertes-attribut"></a>Pseudonymisiertes Attribut | Textfeld, dessen Deklaration am Typ eine stabile oder rückführbare Pseudonymisierung vorsieht (LH-FA-33) |
+| <a id="glossar-pseudonymisierung"></a>Pseudonymisierung | Verarbeitung eines Attributwerts so, dass er ohne Zusatzwissen nicht mehr dem Klartext (und damit der Person) zugeordnet werden kann, sofern das Zusatzwissen gesondert gehalten wird und technischen und organisatorischen Maßnahmen unterliegt (LH-FA-33; Begriff nach Art. 4 Nr. 5 der Datenschutz-Grundverordnung, LH-RB-14); sie ist weder Verschlüsselung der Datenhaltung noch Löschung |
+| <a id="glossar-quarantaene"></a>Quarantäne | Zustand eines Provisionierungs- oder Migrationsauftrags, der nicht automatisch weiterverarbeitet wird, bis eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen) vorliegt |
+| <a id="glossar-realm"></a>Realm | Isolierter Identitätsbereich eines Keycloak-Servers; verwendet in LH-FA-24 und LH-FA-25 |
+| <a id="glossar-rechtegrenze"></a>Rechtegrenze | Grenze dessen, was ein Auftrag im Zielsystem tun darf: Er darf keine Rechte erweitern (etwa Zuordnung außerhalb der Positivliste oder an die technische Identität des Connectors), den Geltungsbereich nicht verlassen und kein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen (LH-FA-05) |
+| <a id="glossar-referenzanwendung"></a>Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library in der Basiskomposition mit einer relationalen Datenhaltung und in der weiteren Komposition einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
+| <a id="glossar-regelkatalog-business-logic-catalog"></a>Regelkatalog (Business Logic Catalog) | Zentrale, versionierte Quelle für deklarative fachliche Entscheidungen, je Mandant geführt (LH-FA-36) |
+| <a id="glossar-regelpaket"></a>Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) |
+| <a id="glossar-registrierung"></a>Registrierung | Beim Start des Frameworks: Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration verweigert den Start (LH-FA-01) |
+| <a id="glossar-release-gate"></a>Release-Gate | Gesamtheit der Prüfungen, die vor einer Veröffentlichung bestanden sein müssen; bei einem Fehler wird nichts publiziert (LH-FA-19) |
+| <a id="glossar-release-manager"></a>Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei |
+| <a id="glossar-release-nachweis"></a>Release-Nachweis | Archivierter Nachweis der Release-Prüfungen (Gates, Berichte und Laufnachweise) zu genau einem Release (LH-QA-26) |
+| <a id="glossar-restore"></a>Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
+| <a id="glossar-restrict-semantik"></a>Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
+| <a id="glossar-rueckfuehrung"></a>Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
+| <a id="glossar-rueckkehrdatum"></a>Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
+| <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
+| <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
+| <a id="glossar-security-owner"></a>Security Owner | Rolle `security-owner` mit benannter Vertretung; verantwortet Threat Model, Risikoakzeptanz und Ausnahmefreigaben sowie die Policy der Keycloak-Anbindung und hebt eine Sicherheitssperre einer Identität auf (LH-FA-32) |
+| <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
+| <a id="glossar-snapshot"></a>Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
+| <a id="glossar-sollzustand"></a>Sollzustand | Aus dem Regelkatalog und dem Lebenszyklus der Identität (LH-FA-32) berechneter Zustand, den ein Zielsystem erhalten soll |
+| <a id="glossar-technische-identitaet"></a>Technische Identität | Eigene, dedizierte Identität, mit der sich ein Connector am Zielsystem authentisiert (bei Keycloak ein Service-Account, bei der Datenbank eine technische Datenbankrolle); sie trägt nur die Rechte, die der Gegenstand des Ziels braucht |
+| <a id="glossar-testaufbau"></a>Testaufbau | Vom Projekt bereitgestellter Aufbau zur Prüfung einer Anforderung: eine kleine Anwendung oder ein externes Verbraucherprojekt, das das Framework einbindet, damit eine Anforderung geprüft werden kann (LH-FA-09, LH-FA-16), auch die externen Consumer-Anwendungen (LH-FA-26, LH-QA-21, LH-QA-25); er ist keine Referenzanwendung und trägt keine eigene Zusage |
+| <a id="glossar-transportabsicherung"></a>Transportabsicherung | Verschlüsselte Verbindung zu einer Gegenstelle des Systems (etwa einem Zielsystem) einschließlich Prüfung des Zertifikats und der Identität der Gegenstelle; eine unverschlüsselte oder nicht authentisierte Verbindung ist eine Verbindung ohne Transportabsicherung |
+| <a id="glossar-typerweiterung"></a>Typerweiterung | Im Typmodul der Anwendung deklarierte zusätzliche Felder eines freigegebenen Framework-Typs; sie werden mit den Feldern des Frameworks zu einem Typ mit einem Snapshot und einer Tabelle zusammengeführt (LH-FA-01) |
+| <a id="glossar-typmodul"></a>Typmodul | Eigene Bibliothek, die ausschließlich Typdeklarationen, ihre Ergänzungen und reine Datenklassen enthält, keine Logik; Typmodule gibt es von der Anwendung und von den fachlichen Modulen des Frameworks (LH-FA-01) |
+| <a id="glossar-value-template"></a>Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
+| <a id="glossar-verwaltetes-zielobjekt"></a>Verwaltetes Zielobjekt | Objekt oder Zuordnung im Zielsystem, die ein Auftrag des Systems angelegt hat oder die das System nach der Erstübernahme über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; eine Zuordnung ist verwaltet, wenn ihr Objekt verwaltet ist und das zugeordnete Zielobjekt in der Positivliste steht. Alles andere im Ziel ist nicht verwaltet (Fremdbestand) und bleibt unberührt |
+| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf: Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32) |
+| <a id="glossar-weitere-komposition"></a>Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition; die Referenzanwendung bildet in jedem Release eine mit Broker, Workflow-Engine und mehreren Services. Parität (LH-FA-11), kompositionsübergreifende E2E (LH-FA-22) und jeder Test- und Messlauf gegen sie sind für jede weitere Komposition Release-Gate |
+| <a id="glossar-werkzeug"></a>Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
+| <a id="glossar-zielzustand"></a>Zielzustand | Tatsächlicher, durch Lesen ermittelter Zustand im Zielsystem |
+| <a id="glossar-zusatzwissen-pseudonymisierung"></a>Zusatzwissen (Pseudonymisierung) | Informationen, mit denen ein Pseudonym dem Klartext zugeordnet oder bestätigt werden kann, insbesondere die Schlüssel und bei rückführbaren Pseudonymen die zugehörige Ablage; das Framework hält die Ablage getrennt vom Objektzustand und je Mandant und bezieht die Schlüssel über einen Port (LH-FA-33) |
 
 ## 7. Historie
 
@@ -2658,3 +2660,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.38.0 | 2026-11-26 | Keine Betriebsform-Namen im Framework: Die Namen „Embedded Runtime“, „Distributed Runtime“ und „Server“ als Betriebsform entfallen; das Verhalten hängt an den gebundenen Adaptern (ohne Messaging-Adapter lokale Worker mit persistenter Warteschlange, ohne Broker), neuer Begriff „Basiskomposition“ für die Komposition, die die Referenzanwendung in jedem Release bildet (Pflicht), die weitere Komposition bleibt optional; LH-FA-11 und LH-FA-22 tragen neue Titel (Fachliche Parität zwischen Kompositionen; End-to-End-Tests für die Kompositionen des Nachweises); Läufe je Runtime heißen je gebildeter Komposition (§1, LH-FA-09 bis LH-FA-17, LH-FA-20, LH-FA-22, LH-FA-23, LH-FA-27, LH-QA-05, LH-QA-08 bis LH-QA-10, LH-QA-14, LH-QA-15, LH-QA-20, LH-QA-21, LH-QA-24, LH-QA-27 bis LH-QA-30, LH-QA-32 bis LH-QA-34, LH-RB-01, Glossar) | — |
 | 0.39.0 | 2026-11-26 | Nachtrag zur Mandantenfähigkeit: Der Schlüssel der Audit-Absicherung gehört wie Absicherung, Prüfung und Schlüsselsatz genau einem Mandanten, die Prüfung verifiziert nur mit dessen Schlüssel, und der Schlüssel der Absicherung wird beim Löschen eines Mandanten nicht vor Ablauf der Aufbewahrung seiner Audit-Ereignisse vernichtet, anders als die Schlüssel der Pseudonymisierung (LH-FA-06, LH-FA-36, LH-FA-37, LH-QA-13, Glossar); zusätzliche Berechtigung im Mandanten zum Sperren des eigenen Mandanten, alle anderen Übergänge bleiben bei der Mandantenverwaltung (LH-FA-37); erster Principal beim Anlegen eines Mandanten mit einmaliger Berechtigung, die Policy des Mandanten zu verwalten (LH-FA-37) | — |
 | 0.40.0 | 2026-11-26 | Das Anlegen eines Mandanten nimmt nur dessen Kennung: Der erste Principal mit einmaliger Berechtigung, die Policy des Mandanten zu verwalten, entfällt ersatzlos; die erste Berechtigung im neuen Mandanten vergibt die Anwendung (LH-FA-37) | — |
+| 0.41.0 | 2026-11-26 | Jedes Release liefert alles, was spezifiziert ist: die Adapter für Persistenz, OIDC, OpenTelemetry, Messaging und Prozess, der Spring-Boot-Starter, die Connectoren aller Provisionierungsziele und das Testkit; die Referenzanwendung bildet in jedem Release die Basiskomposition und die weitere Komposition, alle Läufe gegen sie sind Release-Gate; jeder Baustein hat Testumgebung und E2E. „Optional“ meint allein die Nutzung durch den Anwender. Lieferumfang-Erklärung und Lieferregel, „nicht ausgeliefert“ und „nicht gebildet“ entfallen; zugesagt ist als Verzeichnis allein das Referenzverzeichnis; LH-FA-25 und LH-FA-28 bis LH-FA-31 tragen neue Titel; Verweise auf das Glossar sind verlinkt (§1, LH-FA-05, LH-FA-10, LH-FA-11, LH-FA-16, LH-FA-18, LH-FA-22, LH-FA-23, LH-FA-25, LH-FA-27 bis LH-FA-33, LH-QA-05, LH-QA-06, LH-QA-08 bis LH-QA-10, LH-QA-20, LH-QA-21, LH-QA-24, LH-QA-27 bis LH-QA-30, LH-QA-32 bis LH-QA-34, LH-RB-01, LH-RB-07 bis LH-RB-11, §5, Glossar) | — |

@@ -31,7 +31,6 @@
 [`SPEC-106`](../../../spec/spezifikation.md#spec-106--dependency--sbom--und-security-gates),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
 [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e),
-[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
 [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
 
 ## Kontext
@@ -60,14 +59,14 @@ Spezifikation als Kandidatenstand ([`SPEC-100`](../../../spec/spezifikation.md#s
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)), die Koordinaten des IAM-BOM
 [`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation).
 
-Entscheidungsdruck: Das Produkt kann als IAM-Server mit Bibliotheksanteil oder als Bibliothek mit optionaler Remote-API
+Entscheidungsdruck: Das Produkt kann als IAM-Server mit Bibliotheksanteil oder als Bibliothek mit wählbarer Remote-API
 entworfen werden; davon hängt ab, welche Laufzeit ein Consumer mitbringen muss und gegen welches Artefakt die Abnahme
 prüft.
 
 ## Entscheidung
 
 Wir wählen **ein einbettbares IAM-/IGA-Library-Framework als primäres Produkt: IAM-/IGA-Fachmodule als eigene,
-veröffentlichbare Maven-Libraries oberhalb des BLF-Kerns, Remote-API und verteilter Betrieb als optionale weitere
+veröffentlichbare Maven-Libraries oberhalb des BLF-Kerns, Remote-API und verteilter Betrieb als weitere, wählbare
 Kompositionen derselben Use Cases, die die Anwendung bildet**.
 
 1. `open-iam` ist der Projekt- und Produktname; das primäre Produkt ist die einbettbare Library, kein IAM-Server
@@ -83,13 +82,11 @@ Kompositionen derselben Use Cases, die die Anwendung bildet**.
    [`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung)). Kein separater
    IAM-Server, Kubernetes,
    Kafka, Temporal, Spring oder Keycloak ist erforderlich.
-4. Eine Komposition mit Remote-API (REST) oder verteiltem Betrieb ist optional, nutzt dieselben Use Cases und ist
-   keine eigenständige Fachimplementierung und keine Lieferung des Frameworks
+4. Eine Komposition mit Remote-API (REST) oder verteiltem Betrieb steht der Anwendung frei, nutzt dieselben Use Cases
+   und ist keine eigenständige Fachimplementierung und keine Lieferung des Frameworks
    ([`ARC-047`](../../../spec/architecture.md#arc-047--weitere-komposition-der-referenzanwendung),
-   [`SPEC-102`](../../../spec/spezifikation.md#spec-102--weitere-komposition-und-remote-api)). Für jede
-   weitere Komposition des Nachweises gelten Parität und End-to-End-Tests als Release-Gate; wann die Läufe gegen
-   eine weitere Komposition entfallen und wie der Bericht das ausweist, legt
-   [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest.
+   [`SPEC-102`](../../../spec/spezifikation.md#spec-102--weitere-komposition-und-remote-api)). Der Nachweis bildet eine
+   solche weitere Komposition in jedem Release; Parität und End-to-End-Tests sind Release-Gate.
 5. Das IAM-BOM (`open-iam-bom`) und das BLF-BOM bleiben logisch getrennt
    ([`ARC-048`](../../../spec/architecture.md#arc-048--publikations--und-testgrenze),
    [`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation)). Das Gegenargument gegen mehrere BOMs
@@ -100,7 +97,7 @@ Kompositionen derselben Use Cases, die die Anwendung bildet**.
 6. Kotlin- und Java-Consumer-Tests, ABI- und Dependency-Gates sind Freigabekriterien
    ([`SPEC-104`](../../../spec/spezifikation.md#spec-104--api--abi--und-consumer-gates),
    [`SPEC-106`](../../../spec/spezifikation.md#spec-106--dependency--sbom--und-security-gates)); die E2E-Parität gilt
-   für jede gebildete Komposition des Nachweises
+   für beide Kompositionen des Nachweises
    ([`SPEC-105`](../../../spec/spezifikation.md#spec-105--library-first-e2e-oracle),
    [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Ein
    Consumer, der nur den BLF-Kern einbindet, belegt
@@ -111,7 +108,7 @@ Kompositionen derselben Use Cases, die die Anwendung bildet**.
    Plugins ([`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries),
    Out-of-Scope).
 
-Keycloak ist ein optionaler IdP bzw. Provisionierungsziel und keine Voraussetzung
+Keycloak als IdP oder Provisionierungsziel ist keine Voraussetzung der Nutzung
 ([ADR-0016](./0016-identity-provider-und-provisioning-connector-integration.md)).
 
 ## Verglichene Alternativen
@@ -121,7 +118,7 @@ Keycloak ist ein optionaler IdP bzw. Provisionierungsziel und keine Voraussetzun
 | A — Server-First: IAM-Server als primäres Produkt, Einbettung als Sonderfall | Eine Laufzeit zum Betreiben und Aktualisieren; zentrale Durchsetzung von Richtlinien an einer Stelle | [`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) verlangen In-Process-Nutzung ohne IAM-Server; neben der Anwendung liefe eine zusätzliche Laufzeit mit eigenem Netzwerkzugriff, obwohl [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag) den API-Einstieg ohne Netzwerkzugriff verlangt |
 | B — IAM-Funktionen nur im BLF, ohne eigenes IAM-Modul-Set | Ein Modul-Set und ein BOM; keine Kompatibilitätsfrage zwischen BLF- und IAM-Version | Der domänenunabhängige Kern verlöre seine Wiederverwendbarkeit ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)); IAM-Typen im Kern widersprächen [ADR-0008](./0008-generischer-framework-kern.md), und im Classpath einer Anwendung anderer Domäne lägen IAM-Klassen |
 | C — Sofortige Aufteilung in getrennte Repositories für BLF und IAM | Harte Repository-Grenze und unabhängige Release-Zyklen | Der gemeinsam getestete Release-Train ([`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)) müsste repositoryübergreifend koordiniert werden; der Modulzuschnitt ist noch Kandidatenstand ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen)), und eine Repository-Grenze wäre teurer zu korrigieren als eine Modulgrenze |
-| **D — Library-First: IAM-Libraries oberhalb des Kerns, Remote-API und verteilter Betrieb als optionale weitere Kompositionen der Anwendung, ein gemeinsamer Quellbaum** | Der Consumer bindet nur ein, was er braucht; die Abnahme läuft ohne Server ([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)); weitere Kompositionen teilen die Use Cases und prüfen sich über dieselben Orakel | Zwei BOMs und zwei Kompatibilitätsachsen (BLF- und IAM-Version) sind zu pflegen; jede Port-Fähigkeit braucht eine lokale und eine Adapter-Ausprägung; das Framework liefert keinen Server und keine fertige Komposition für den Betrieb |
+| **D — Library-First: IAM-Libraries oberhalb des Kerns, Remote-API und verteilter Betrieb als weitere, wählbare Kompositionen der Anwendung, ein gemeinsamer Quellbaum** | Der Consumer bindet nur ein, was er braucht; die Abnahme läuft ohne Server ([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)); weitere Kompositionen teilen die Use Cases und prüfen sich über dieselben Orakel | Zwei BOMs und zwei Kompatibilitätsachsen (BLF- und IAM-Version) sind zu pflegen; jede Port-Fähigkeit braucht eine lokale und eine Adapter-Ausprägung; das Framework liefert keinen Server und keine fertige Komposition für den Betrieb |
 
 ## Konsequenzen
 
@@ -130,11 +127,9 @@ Keycloak ist ein optionaler IdP bzw. Provisionierungsziel und keine Voraussetzun
   Boundary).
 - Positiv: Die Abnahme der Library-Eigenschaften läuft an externen Kotlin- und Java-Consumern und an den
   Release-Artefakten, nicht an einem Server.
-- Negativ: Wer einen betriebsfertigen IAM-Dienst erwartet, bekommt vom Framework nur die Bausteine und die
-  Beschreibung der Komposition; eine Komposition mit Remote-API bildet die Anwendung
-  ([`SPEC-102`](../../../spec/spezifikation.md#spec-102--weitere-komposition-und-remote-api)). Welche
-  Kompositionen ein Release bildet, zeigt sein Release-Manifest
-  ([`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)).
+- Negativ: Wer einen betriebsfertigen IAM-Dienst erwartet, bekommt vom Framework nur die Bausteine und die Beschreibung
+  der Komposition; eine Komposition mit Remote-API bildet die Anwendung
+  ([`SPEC-102`](../../../spec/spezifikation.md#spec-102--weitere-komposition-und-remote-api)).
 - Negativ: Das BLF-BOM und das IAM-BOM sind getrennt zu versionieren; die gemeinsame Kompatibilitätspolitik führt
   [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 - Negativ: Jede neue Port-Fähigkeit des Kerns berührt IAM-Module und Adapter; die Consumer-, ABI- und Paritätsgates
@@ -153,7 +148,7 @@ Keycloak ist ein optionaler IdP bzw. Provisionierungsziel und keine Voraussetzun
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Keine Rückkante BLF → IAM und keine technischen Pflichtadapter in den IAM-Kernmodulen ([`SPEC-106`](../../../spec/spezifikation.md#spec-106--dependency--sbom--und-security-gates), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e), `ARCH-NEG-09`) | `make architecture-check` |
 | Consumer- und ABI-Gates | Kotlin- und Java-Consumer kompilieren gegen den Release-Kandidaten; öffentliche APIs und binäre Kompatibilität werden gegen Baselines geprüft ([`SPEC-104`](../../../spec/spezifikation.md#spec-104--api--abi--und-consumer-gates)) | `make consumer-smoke`, `make api-compatibility-check` |
-| E2E-Parität | IAM-Libraries sind in einer externen Consumer-Anwendung ohne IAM-Server nutzbar; die Basiskomposition und jede weitere Komposition des Nachweises teilen dieselben Orakel ([`SPEC-105`](../../../spec/spezifikation.md#spec-105--library-first-e2e-oracle), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e), [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E-Parität | IAM-Libraries sind in einer externen Consumer-Anwendung ohne IAM-Server nutzbar; die Basiskomposition und die weitere Komposition des Nachweises teilen dieselben Orakel ([`SPEC-105`](../../../spec/spezifikation.md#spec-105--library-first-e2e-oracle), [`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

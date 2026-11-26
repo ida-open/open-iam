@@ -72,9 +72,10 @@ Nr. 1).
 3. **Token-Prüfung.** Die Validierung der Access Tokens bleibt im generischen OIDC-Adapter ohne Framework-Bindung
    ([ADR-0016](./0016-identity-provider-und-provisioning-connector-integration.md)); Ktor reicht den verifizierten
    Sicherheitskontext an den Use Case weiter und ist selbst keine Vertrauensgrenze.
-4. **Andere Web-Frameworks.** Das Framework schreibt Ktor nicht vor; für Spring Boot gibt es den optionalen Starter
-   `blf-spring-boot-starter` ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); keines von beiden
-   ist Pflicht des Frameworks, und jede Anwendung wählt ihr Web-Framework selbst.
+4. **Andere Web-Frameworks.** Das Framework schreibt Ktor nicht vor; für Spring Boot liefert das Framework den Starter
+   `blf-spring-boot-starter`, den nur einbindet, wer Spring Boot nutzt
+   ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); keines von beiden ist Pflicht des
+   Frameworks, und jede Anwendung wählt ihr Web-Framework selbst.
 
 ## Verglichene Alternativen
 

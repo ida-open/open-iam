@@ -7,7 +7,7 @@
 **Autor:** Architekturentwurf
 
 **Bezug:** [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
-[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel),
+[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
 [`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion),
 [`LH-QA-24`](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e),
 [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung),
@@ -36,7 +36,7 @@
 [`SPEC-096`](../../../spec/spezifikation.md#spec-096--authentisierungs--und-connector-negativtests),
 [`SPEC-097`](../../../spec/spezifikation.md#spec-097--keycloak-integrations-e2e),
 [`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise),
-[`SPEC-109`](../../../spec/spezifikation.md#spec-109--optionale-oidc--und-keycloak-artefakte),
+[`SPEC-109`](../../../spec/spezifikation.md#spec-109--oidc--und-keycloak-artefakte),
 [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
 [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
 [`SPEC-135`](../../../spec/spezifikation.md#spec-135--fehlerklassen-der-keycloak-admin-api),
@@ -55,11 +55,10 @@
 [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) verlangt, dass Aufrufer über
 OIDC-Access-Tokens authentisiert und als providerneutraler Sicherheitskontext an den Anwendungsfall übergeben werden;
 ein ungültiges Token wird vor jeder Mutation abgewiesen.
-[`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) macht Keycloak zum optionalen
-Provisionierungsziel und ausdrücklich nicht zum Pflicht-IdP, und
+[`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) schließt Keycloak als Pflicht-IdP aus, und
 [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) lässt Keycloak
 im aufgelösten Abhängigkeitsbaum der IAM-Library-Module keine Pflichtabhängigkeit sein.
-[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel) lässt einen Connector
+[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) lässt einen Connector
 kataloggesteuerte Änderungen in Keycloak umsetzen und den Zielzustand verifizieren; eine globale ACID-Transaktion mit
 Keycloak ist ausgeschlossen.
 [`LH-QA-23`](../../../spec/lastenheft.md#lh-qa-23--sicherheit-sicherheitsgrenzen-und-secret-redaktion) verlangt Least
@@ -96,13 +95,13 @@ und OIDC-spezifischen Zuschnitte und wiederholt keine Festlegung der Spezifikati
 
 ## Entscheidung
 
-Wir wählen **zwei unabhängige, optionale Adapter an getrennten Vertrauensgrenzen: einen generischen OIDC-Adapter
-([`ARC-055`](../../../spec/architecture.md#1-komponenten-übersicht)) auf einer framework-freien JWT-Bibliothek und einen
-Keycloak-Connector ([`ARC-050`](../../../spec/architecture.md#1-komponenten-übersicht)) auf einem schmalen eigenen
-Client der Admin REST API, geprüft gegen eine echte, per Digest fixierte Keycloak-Instanz**. Die Spezifikation legt die
-Werkzeugklassen fest und ordnet kein Produkt zu; wo diese ADR ein Produkt nennt, ist es ein **Kandidat** für die
-genannte Werkzeugklasse, und die Klasse ist die Entscheidung; das Produkt wählt die gepinnte Toolkonfiguration nach den
-genannten Kriterien, ohne dass die Klasse sich ändert.
+Wir wählen **zwei unabhängige, einzeln einzubindende Adapter an getrennten Vertrauensgrenzen: einen generischen
+OIDC-Adapter ([`ARC-055`](../../../spec/architecture.md#1-komponenten-übersicht)) auf einer framework-freien
+JWT-Bibliothek und einen Keycloak-Connector ([`ARC-050`](../../../spec/architecture.md#1-komponenten-übersicht)) auf
+einem schmalen eigenen Client der Admin REST API, geprüft gegen eine echte, per Digest fixierte Keycloak-Instanz**. Die
+Spezifikation legt die Werkzeugklassen fest und ordnet kein Produkt zu; wo diese ADR ein Produkt nennt, ist es ein
+**Kandidat** für die genannte Werkzeugklasse, und die Klasse ist die Entscheidung; das Produkt wählt die gepinnte
+Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich ändert.
 
 1. **Inbound.** Der OIDC-Adapter verifiziert Access Tokens nach
    [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze) und bildet sie auf den
@@ -115,7 +114,7 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
    zum Pflicht-IdP würde ([`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc)).
 2. **JWT-Bibliothek.** Die Validierung nutzt eine JOSE-/JWT-Bibliothek ohne Framework-Bindung, die nur das Adaptermodul
    als Implementierungsabhängigkeit trägt; ihre Typen erscheinen nicht in der öffentlichen API, und das BLF-BOM
-   verwaltet sie nicht ([`SPEC-109`](../../../spec/spezifikation.md#spec-109--optionale-oidc--und-keycloak-artefakte)).
+   verwaltet sie nicht ([`SPEC-109`](../../../spec/spezifikation.md#spec-109--oidc--und-keycloak-artefakte)).
    Kandidaten: Nimbus JOSE+JWT, jose4j, java-jwt; die Auswahl folgt den Kriterien, die die Negativtests
    ([`SPEC-096`](../../../spec/spezifikation.md#spec-096--authentisierungs--und-connector-negativtests)) nachweisen: Die
    Allowlist ([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze) Nr. 1) wird vor der
@@ -176,9 +175,10 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
    Betreiber im Keycloak nach
    [`SPEC-212`](../../../spec/spezifikation.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers);
    `KC-E2E-007` belegt das für die gepinnte Version.
-6. **Verantwortung.** `blf-security-oidc` ist ein optionales, wiederverwendbares Framework-Artefakt; der
-   Keycloak-Connector ist das Connector-Artefakt `open-iam-connector-keycloak`, ein optionaler Adapter ohne Aufnahme in
-   den BLF-BOM ([`SPEC-109`](../../../spec/spezifikation.md#spec-109--optionale-oidc--und-keycloak-artefakte),
+6. **Verantwortung.** `blf-security-oidc` ist ein wiederverwendbares Framework-Artefakt; der Keycloak-Connector ist das
+   Connector-Artefakt `open-iam-connector-keycloak`, ein Adapter ohne Aufnahme in den BLF-BOM. Jedes Release liefert
+   beide, eine Anwendung bindet jeden nur bei Bedarf ein
+   ([`SPEC-109`](../../../spec/spezifikation.md#spec-109--oidc--und-keycloak-artefakte),
    [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)). Keine Keycloak-SDK- oder
    REST-Abhängigkeit und keine JWT-Bibliothek im `blf-api`, im Kern oder in den Pflichtmodulen der IAM-Libraries
    ([`SPEC-106`](../../../spec/spezifikation.md#spec-106--dependency--sbom--und-security-gates)); „Kern ohne IAM-Wissen“
@@ -212,8 +212,8 @@ genannten Kriterien, ohne dass die Klasse sich ändert.
 |---|---|---|
 | A — Keycloak als Pflicht-IdP und Pflicht-Ziel in einem gemeinsamen Keycloak-Modul | Eine Konfiguration und ein Client für Token und Administration; Adminrollen lassen sich unmittelbar als Berechtigung lesen | [`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) und [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) schließen Keycloak als Pflicht-IdP und die Ableitung der Fachautorisierung aus Realm-Rollen aus; gemeinsame Credentials verbinden zwei Vertrauensgrenzen, die [`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries) trennt |
 | B — IdP-spezifischer Code im BLF-Kern | Keine Adapterschicht, kürzester Weg zum Keycloak-Aufruf | Verletzt Providerneutralität und Dependency Inversion ([`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); der Kern wäre nicht mehr IAM-unabhängig, und die Keycloak-Abhängigkeit stünde im Abhängigkeitsbaum der Library-Module ([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) |
-| C — Provisionierung ohne Verifikation (HTTP-Erfolg gilt als Wirkung) | Kein Lesezugriff und keine Reconciliation nötig | Ein 2xx belegt den Zielzustand nicht, und ein Timeout nach Zielwirkung bliebe unerkannt; [`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-optionales-provisionierungsziel) verlangt die Verifikation, [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz) schließt HTTP-2xx allein als Erfolgsnachweis aus |
-| **D — Zwei unabhängige optionale Adapter: OIDC-Adapter inbound, Keycloak-Connector outbound** | Klar testbare Ports und Vertrauensgrenzen; getrennte Credentials; der Kern bleibt providerneutral, und jeder Adapter ist ohne den anderen austauschbar | Zwei Module, zwei Konfigurationen und zwei technische Identitäten sind zu betreiben; das Mapping zwischen Token-Principal und Zielsystemkonto ist explizit zu pflegen |
+| C — Provisionierung ohne Verifikation (HTTP-Erfolg gilt als Wirkung) | Kein Lesezugriff und keine Reconciliation nötig | Ein 2xx belegt den Zielzustand nicht, und ein Timeout nach Zielwirkung bliebe unerkannt; [`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) verlangt die Verifikation, [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz) schließt HTTP-2xx allein als Erfolgsnachweis aus |
+| **D — Zwei unabhängige, einzeln einzubindende Adapter: OIDC-Adapter inbound, Keycloak-Connector outbound** | Klar testbare Ports und Vertrauensgrenzen; getrennte Credentials; der Kern bleibt providerneutral, und jeder Adapter ist ohne den anderen austauschbar | Zwei Module, zwei Konfigurationen und zwei technische Identitäten sind zu betreiben; das Mapping zwischen Token-Principal und Zielsystemkonto ist explizit zu pflegen |
 
 ### Werkzeugklasse für die Token-Validierung
 
@@ -284,11 +284,9 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 | Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-010`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/spezifikation.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010` ([`SPEC-097`](../../../spec/spezifikation.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 | Report-Prüfung (JUnit XML und JSON) | Die Berichte tragen die Komposition (`runtime`), Commit, Artefakt-Digest, Image-Digest, Keycloak-Version und Evidence-Referenzen, enthalten keine Secrets, und kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [`ARC-044`](../../../spec/architecture.md#arc-044--testgrenzen-und-parität-der-kompositionen)) | `make keycloak-e2e-report` |
 
-Wann `make keycloak-e2e-distributed` entfällt und wie der Bericht das ausweist, legen
-[`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise) und
-[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 3 fest, für den
-Keycloak-Connector selbst Nr. 5. Exit-Codes und das Verhältnis zu den BLF-Gates legt
-[`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise) fest.
+`make keycloak-e2e-embedded` und `make keycloak-e2e-distributed` sind Pflichtchecks jedes Release. Exit-Codes und das
+Verhältnis zu den BLF-Gates legt [`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise)
+fest.
 
 ## Re-Evaluierungs-Trigger
 

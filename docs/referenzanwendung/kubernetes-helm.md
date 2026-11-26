@@ -16,6 +16,11 @@ setzt kein Werkzeug und kein Datenbankprodukt voraus.
 
 ## 1. Ziel und Reihenfolge
 
+Die Referenzanwendung bildet in jedem Release beide Kompositionen: die Basiskomposition (alles in einem JVM-Prozess,
+ohne Broker und Workflow-Server) und die weitere Komposition (mit Broker, Workflow-Engine und mehreren Services). Zur
+weiteren Komposition gehört in jedem Release eine Kubernetes-Testbereitstellung; deren Aufbau beschreibt dieses Dokument
+nicht.
+
 Je Release gilt diese Reihenfolge: Der Build leitet die Schemadatei ab, erzeugt die Skripte und baut das Image des
 Migrationsschritts; danach läuft der Migrationsschritt mit der neuen Version der Skripte, und erst danach wird die
 Anwendung bzw. jeder Service der Komposition in der neuen Version gestartet. Der Job ist der einzige Migrationsschritt:

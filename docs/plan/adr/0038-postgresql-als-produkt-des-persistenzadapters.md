@@ -67,8 +67,8 @@ Nr. 2); die Ports bleiben produktfrei.
    ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)). Kern, IAM-Domänenmodule und
    Application-Schicht importieren ihn nicht
    ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln),
-   [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)). Der Adapter ist
-   optional: Eine Anwendung setzt ihn ein oder einen eigenen Persistenzadapter.
+   [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)). Die Einbindung
+   ist optional: Eine Anwendung setzt diesen Adapter ein oder einen eigenen Persistenzadapter.
 2. **Ein Adapter, ein Produkt.** Das Framework liefert genau einen Persistenzadapter, den für PostgreSQL. Er hält
    Objektzustand, Audit, Outbox und Aufträge in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md))
    und bindet die Persistenz über den Port `UnitOfWork`
@@ -109,7 +109,7 @@ kein Lauf und keine Fundstelle stützt sie.
 | A — Nur die Ports, kein Persistenzadapter im Framework | Keine Produktbindung und keine Treiberabhängigkeit im Projekt; jede Anwendung wählt ihr Produkt | [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) verlangt einen mitgelieferten Persistenzadapter mit abgeleitetem Schema; Konformitätstest und kompositionsübergreifende E2E hätten keinen gemeinsam geprüften Gegenstand, und jede Anwendung baute Transaktionsgrenze, Outbox und Schemaableitung neu ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) |
 | B — MariaDB oder MySQL statt PostgreSQL | Weit verbreitet, JDBC-Treiber und Betriebswissen vorhanden; `SKIP LOCKED` für nebenläufige Auftragsvergabe steht in den aktuellen Versionen beider Produkte zur Verfügung | DDL wird implizit committet; mehrteilige Schemamigrationen einer Anwendung sind nicht als Ganzes zurückrollbar; der Unterschied zu PostgreSQL liegt in der Transaktionalität der Migration, nicht in der Auftragsvergabe |
 | C — Ein generischer JDBC-Adapter, das Produkt als Parameter (Dialekt als Konfigurationswert) | Ein Modul bedient mehrere Produkte; die Anwendung wählt per Konfiguration | Jedes Produkt hat eigene DDL, Kataloge, Sperren und Fehlerbilder; der Adapter trüge Zweige je Produkt, und ein Produkt ohne eigene Fixtures gälte als unterstützt, ohne dass das Framework es prüft; alle Treiber stünden in einem Modul ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
-| **D — PostgreSQL im optionalen Adapter `blf-persistence-postgresql`, weitere Produkte als weitere Adapter** | PostgreSQL: transaktionale DDL, `SKIP LOCKED` für Aufträge, Constraints, freie Lizenz; ein Adapter, ein Produkt, ein Treiber, geprüft mit den Fixtures; ein weiteres Produkt ist ein Adapter, den der Anwender mit dem Testkit selbst schreibt und nachweist | Das Framework trägt eine Treiberabhängigkeit in einem optionalen Modul; produktspezifische SQL-Mittel mindern die Portabilität, die der Adapter über Contract-Fixtures sichern muss; wer ein anderes Produkt braucht, schreibt den Adapter selbst |
+| **D — PostgreSQL im einzeln einzubindenden Adapter `blf-persistence-postgresql`, weitere Produkte als weitere Adapter** | PostgreSQL: transaktionale DDL, `SKIP LOCKED` für Aufträge, Constraints, freie Lizenz; ein Adapter, ein Produkt, ein Treiber, geprüft mit den Fixtures; ein weiteres Produkt ist ein Adapter, den der Anwender mit dem Testkit selbst schreibt und nachweist | Das Framework trägt eine Treiberabhängigkeit in einem Modul, das nur einbindet, wer den Adapter nutzt; produktspezifische SQL-Mittel mindern die Portabilität, die der Adapter über Contract-Fixtures sichern muss; wer ein anderes Produkt braucht, schreibt den Adapter selbst |
 
 ## Konsequenzen
 

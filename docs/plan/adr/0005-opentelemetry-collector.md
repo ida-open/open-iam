@@ -49,9 +49,10 @@ Wir wählen **OTLP-Telemetrie ausschließlich an OTel Collector; Audit separat**
 
 Monolith und Services exportieren Traces, Metriken und Logs ausschließlich per OTLP an einen OpenTelemetry Collector;
 weitere Exportziele werden dort konfiguriert, nicht in der Anwendung. Das fachliche Audit läuft nicht über die
-Telemetrie, sondern wird separat persistent gehalten. Die OTel-Anbindung ist ein optionaler Adapter (Kandidat
-`blf-observability-otel`, [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); der Kern kennt nur
-einen Observability-Port. Namensräume der Metriken, darunter `iam.connector.operation` der Connectoren
+Telemetrie, sondern wird separat persistent gehalten. Die OTel-Anbindung ist ein eigener, nach Wahl der Anwendung
+eingebundener Adapter (Kandidat `blf-observability-otel`,
+[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); der Kern kennt nur einen Observability-Port.
+Namensräume der Metriken, darunter `iam.connector.operation` der Connectoren
 ([`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume),
 [`SPEC-016`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)), Logfelder
 ([`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)), Trace- und Span-Felder
