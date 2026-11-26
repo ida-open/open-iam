@@ -166,7 +166,7 @@ flowchart TB
 | `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion Genehmigungskennzeichen, Höchstdauer, Zustand der Identität und Funktionstrennung mit gültigen Ausnahmen ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen)) |
 | `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage, Entscheidung nur durch Verantwortliche mit ausdrücklicher Erlaubnis der Policy, ebenso das Lesen durch Verantwortliche, Vier-Augen-Regel, Ausführung über `ARC-076`, Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
 | `ARC-078` | Funktionstrennung | Regeln als Teil des Regelkatalogs (`ARC-019`, Freigabe wie Regelpakete, `ARC-025`); IAM-Modul `open-iam-governance`: Genehmigung befristeter Ausnahmen und Meldung bestehender Konflikte; die Prüfung selbst liegt in `ARC-076` ([`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod)) |
-| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist; Bestätigen und Entziehen über `ARC-076`, Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
+| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist, angelegt nur mit Prüfenden, denen die Policy das Entscheiden erlaubt; Bestätigen und Entziehen über `ARC-076`, Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
 | `ARC-080` | Berechtigungsberichte | IAM-Modul `open-iam-governance`: lesender Use Case nach Identität und nach Rolle mit Herkunft, maschinenlesbarer Export; pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte)) |
 | `ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen, Ablauf von Ausnahmen, Antragsfrist und Fristende von Kampagnen, je Mandant in dessen Kontext, idempotent und nachholend |
 
@@ -981,17 +981,18 @@ Berechtigungen und Grenzwerte stehen in der Spezifikation; die Sicht zeigt nur, 
   freigegeben (`ARC-025`). Ausnahmen sind befristet, vom Security Officer mit Erlaubnis der Policy genehmigt und nicht
   vom Begünstigten; wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage. Eine neue Regel meldet Konflikte
   und entzieht nichts.
-- e) **Rezertifizierung und Berichte (`ARC-079`, `ARC-080`).** Die Kampagne entzieht über `ARC-076`; ohne
-  ausdrückliche Festlegung der Kampagne eskaliert das Fristende nur. Prüfende und der Security Officer entscheiden und
-  lesen nur mit ausdrücklicher Erlaubnis der Policy (`ARC-006`). Der Bericht liest den aktuellen Stand und löst
-  keine Rückführung aus.
+- e) **Rezertifizierung und Berichte (`ARC-079`, `ARC-080`).** Die Kampagne entzieht über `ARC-076`; ohne ausdrückliche
+  Festlegung der Kampagne eskaliert das Fristende nur. Eine Kampagne entsteht nur, wenn die Policy (`ARC-006`) jedem
+  benannten Prüfenden das Entscheiden erlaubt. Prüfende und der Security Officer entscheiden und lesen nur mit
+  ausdrücklicher Erlaubnis der Policy. Der Bericht liest den aktuellen Stand und löst keine Rückführung aus.
 - f) **Zeitsteuerung (`ARC-081`).** Ein Worker je Modul führt die zeitgesteuerten Übergänge als Auslöser System aus,
   nach dem Muster von `ARC-060`.
 
 Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des Rollenkatalogs; wer sie wem zuteilt,
 entscheidet die Anwendung. Die Rolle allein berechtigt zu nichts, die Policy (`ARC-006`) teilt ihm jede Berechtigung
 ausdrücklich zu. Er verantwortet je Mandant, wer Regelpakete freigeben darf (`ARC-025`), und die Policy der
-Keycloak-Anbindung (`ARC-050`). Er ist nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der
+Keycloak-Anbindung (`ARC-050`). Zum Ändern beider hat das Framework keinen Anwendungsfall; Weg und Zugriffsprüfung
+liegen bei der Anwendung. Er ist nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der
 Prozessausführung (`ARC-004`) und keines externen Workflow-Systems.
 
 ```mermaid

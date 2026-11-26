@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.44.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.45.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -726,7 +726,9 @@ und autorisierter Herkunft. Wer in einem Mandanten Regelpakete freigeben darf, v
   zugelassenen Operator. Wenn: Laden oder Veröffentlichung versucht wird. Dann: wird es vor jeder fachlichen Wirkung
   abgelehnt, der letzte gültige Snapshot bleibt aktiv und der Vorfall wird auditiert.
 
-**Out-of-Scope:** Kundenseitige Skripte, SQL-Ausführung und beliebige Code-Plugins.
+**Out-of-Scope:** Kundenseitige Skripte, SQL-Ausführung und beliebige Code-Plugins; ein Anwendungsfall des Frameworks
+zum Ändern der zugelassenen Freigabeschlüssel. Weg und Zugriffsprüfung dafür liegen bei der
+Anwendung; die Verantwortung beim [Security Officer](#glossar-security-officer) bleibt.
 
 ---
 
@@ -1053,7 +1055,9 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 **Out-of-Scope:** Anlage, Änderung und Löschung von Rollen- und Gruppen-Definitionen; Änderung der Konfiguration des
 Realms; Passwörter und Zugangsdaten der Zielbenutzer (Verwaltung oder Synchronisation); Änderung, Deaktivierung oder
 Löschung nicht verwalteter Benutzer, die unberührt bleiben und höchstens gemeldet werden; eine globale ACID-Transaktion
-mit Keycloak; generische Keycloak-Verwaltung im BLF-Kern; die Beendigung bereits ausgestellter Tokens und Sitzungen.
+mit Keycloak; generische Keycloak-Verwaltung im BLF-Kern; die Beendigung bereits ausgestellter Tokens und Sitzungen;
+ein Anwendungsfall des Frameworks zum Ändern der Policy der Anbindung (Weg und Zugriffsprüfung liegen bei der
+Anwendung).
 
 ---
 
@@ -2187,7 +2191,9 @@ Frist fest; jede Zuweisung im Umfang wird bestätigt oder entzogen.
 
 - a) Der Umfang nennt Rollen oder Identitäten; Gegenstand sind die Zuweisungen dieses Umfangs, die beim Start der
   Kampagne bestehen. Prüfende sind benannte Principals, die Frist ist ein Zeitpunkt in der Zukunft. Anlegen und Starten
-  sind berechtigt (Deny-by-default, LH-FA-06).
+  sind berechtigt (Deny-by-default, LH-FA-06). Jedem benannten Prüfenden erlaubt die Policy das Entscheiden schon beim
+  Anlegen ausdrücklich, sonst wird das Anlegen mit einer eindeutigen Fehlerkennung abgewiesen. Dafür zählen die
+  Festlegungen der Policy für diesen Principal, nicht Angaben aus dem Aufruf des Anlegenden.
 - b) Ein Prüfender, dem die Policy das Entscheiden ausdrücklich erlaubt, bestätigt oder entzieht eine Zuweisung; die
   Benennung allein genügt nicht (LH-FA-06 i)). Die erste Entscheidung gilt. Er bewertet nicht die eigene Zuweisung
   (LH-FA-39 d)). Der Entzug wirkt sofort, ohne Zugriffsanfrage, und wird provisioniert. Die Bestätigung ändert
@@ -2231,11 +2237,15 @@ Frist fest; jede Zuweisung im Umfang wird bestätigt oder entzogen.
   ist, eine zweite Entscheidung über eine entschiedene Zuweisung oder die Bestätigung einer Zuweisung mit einem
   Funktionstrennungskonflikt ohne gültige Ausnahme. Wenn: die Entscheidung eintrifft. Dann: wird sie mit einer
   eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen, und der Versuch ist auditiert.
+- **Negative (Prüfender beim Anlegen):** Gegeben: Ein zum Anlegen berechtigter Principal und zwei benannte Prüfende, von
+  denen die Policy nur einem das Entscheiden erlaubt. Wenn: er die Kampagne anlegt. Dann: wird sie mit einer eindeutigen
+  Fehlerkennung abgewiesen, und es entsteht weder eine Kampagne noch eine Entscheidung oder ein Entzug.
 - **Negative (ohne Erlaubnis der Policy):** Gegeben: Eine Kampagne mit einer offenen und einer überfälligen Zuweisung,
-  ein benannter Prüfender und der Security Officer, für die die Policy keine Festlegung trifft. Wenn: der Prüfende über
-  die offene und der Security Officer über die überfällige Zuweisung entscheidet und beide den Bericht abrufen. Dann:
-  wird jede Anfrage mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen, die
-  Entscheidungsversuche sind auditiert, und der Bericht wird nicht offengelegt.
+  ein benannter Prüfender, dem die Policy die Erlaubnis nach dem Anlegen entzogen hat, und der Security Officer, für den
+  sie keine Festlegung trifft. Wenn: der Prüfende über die offene und der Security Officer über die überfällige
+  Zuweisung entscheidet und beide den Bericht abrufen. Dann: wird jede Anfrage mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen, die Entscheidungsversuche sind auditiert, und
+  der Bericht wird nicht offengelegt.
 
 **Out-of-Scope:** Wiederkehrende oder automatisch geplante Kampagnen; Erinnerung und Benachrichtigung von Personen;
 Vertretung und Delegation der Prüfenden; die Rezertifizierung von Rollendefinitionen, Berechtigungen oder Konten und
@@ -2639,6 +2649,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   - b) Die Freigabe wird blockiert bei einer bekannten Schwachstelle mit CVSS-Wert ab 7,0, für die eine Korrektur
     verfügbar ist, bei einem Treffer in der Liste aktiv ausgenutzter Schwachstellen (KEV-Liste der US-Behörde CISA) und
     bei einer Lizenz, die AGPL, SSPL oder GPL ohne Classpath-Ausnahme ist.
+    Eine Testinstanz, die nur im Testlauf als eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in
+    keinem veröffentlichten Artefakt oder Image liegt, nicht als Bibliothek eingebunden und vom Projekt nicht
+    weitergegeben wird, blockiert wegen ihrer Lizenz nicht; der Lizenzbericht weist sie mit ihrer Lizenz aus.
   - c) Der Vertrauensanker der Herkunftsnachweise ist die Identität des Build-Workflows (OIDC); bereits veröffentlichte
     Releases werden täglich neu bewertet, und bei einem Advisory der Schwere kritisch (Quelle: die Advisory-Datenbasis
     des Release-Prozesses) erscheint binnen 7 Tagen ein Release mit Korrektur.
@@ -3190,7 +3203,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-rueckkehrdatum"></a>Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
-| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)). Nicht der [Security Owner](#glossar-security-owner) des Projekts |
+| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
 | <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
 | <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | <a id="glossar-snapshot"></a>Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
@@ -3270,3 +3283,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.42.0 | 2026-11-26 | IGA ist vollständig Abnahmegegenstand: Rollen- und Berechtigungskatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung mit befristeten Ausnahmen, befristete Zuweisungen, Rezertifizierung und Berechtigungsberichte (LH-FA-38 bis LH-FA-43, LH-QA-37); Active Directory als Provisionierungsziel mit eigener Integrations-E2E gegen eine Testinstanz eines AD-kompatiblen Domänencontrollers (LH-FA-44, LH-QA-36, LH-RB-16); aus dem Access Management kommen Rollenpflege und befristete Zuweisung hinzu, eine eigene Anmeldung nicht; neue Ausschlüsse für Anmeldung, Mehr-Faktor-Anmeldung, Single Sign-on, Föderation, Privileged Access Management über Genehmigung und Befristung hinaus und den Betrieb eines Active Directory, der Ausschluss der Antrags-, Genehmigungs- und Rezertifizierungsprozesse entfällt (§1, §5); Zielliste, Testumgebungen, Audit, Mandantentrennung und E2E angeglichen (LH-FA-05, LH-FA-06, LH-FA-23, LH-FA-26, LH-FA-27, LH-FA-29, LH-FA-32, LH-FA-36, LH-FA-37, LH-QA-07, LH-QA-21, LH-QA-32, LH-RB-09, Glossar); Rollenänderungen werden erst mit der Freigabe durch eine zweite Person wirksam; `security-owner` ist eine feste Systemrolle außerhalb des Rollenkatalogs; Zugriffsanfragen kennen den Zustand „gescheitert“ mit codiertem Grund; Ausnahmen der Funktionstrennung gelten höchstens 90 Tage und werden von einem anderen Principal genehmigt als die zugehörige Anfrage; Prüfende sehen bei pseudonymisierten Attributen nur Pseudonyme; Active-Directory-Konten werden deaktiviert und ohne Passwort angelegt; die Identität eines Principals gehört zum Sicherheitskontext (LH-FA-05, LH-FA-06, LH-FA-24, LH-FA-32, LH-FA-36, LH-FA-38 bis LH-FA-40, LH-FA-42, LH-FA-44, LH-QA-32, LH-QA-36, LH-QA-37, §5, Glossar) | — |
 | 0.43.0 | 2026-11-26 | Sicherheitsentscheidungen zur Governance: Eine Zugriffsanfrage entscheidet nur, wer für die Rolle verantwortlich ist und dem die Policy das Genehmigen ausdrücklich erlaubt; niemand gibt eine Änderung an einer Rolle frei, die seine Identität trägt oder als Begünstigter offen angefragt hat; die Audit-Ereignisse der Governance enthalten Kennungen, Berechtigungsnamen und Kennzeichen, nicht Name, Beschreibung oder Begründungstexte; die Systemrolle heißt Security Officer (`security-officer`), Security Owner bezeichnet allein die Rolle im Projekt; die ersten zwei Principals mit Identität und ihre Policy-Zuteilung entscheidet die Anwendung; offene Zugriffsanfragen zu einer ausgetretenen oder gelöschten Identität scheitern sofort (LH-FA-06, LH-FA-32, LH-FA-37, LH-FA-38, LH-FA-39, LH-FA-40, LH-FA-42, LH-QA-37, Glossar) | — |
 | 0.44.0 | 2026-11-26 | Benennung, Verantwortung oder Systemrolle allein berechtigen in der Governance weder zum Handeln noch zum Lesen, zusätzlich erlaubt es die Policy ausdrücklich: Entscheiden und Lesen in der Rezertifizierung, Lesen von Zugriffsanfragen durch Verantwortliche und Genehmigen von Ausnahmen; ausgenommen bleibt das Lesen und Zurückziehen der eigenen Anfrage; wer in einem Mandanten Regelpakete freigeben darf, und die Policy der Keycloak-Anbindung verantwortet statt des Security Owners des Projekts der Security Officer des Mandanten (LH-FA-06, LH-FA-14, LH-FA-25, LH-FA-39, LH-FA-40, LH-FA-42, LH-QA-37, Glossar) | — |
+| 0.45.0 | 2026-11-26 | Eine Testinstanz, die nur im Testlauf läuft und nicht weitergegeben wird, blockiert die Freigabe nicht wegen ihrer Lizenz und wird mit ihr ausgewiesen (LH-QA-18); eine Rezertifizierungskampagne wird nur mit Prüfenden angelegt, denen die Policy das Entscheiden erlaubt (LH-FA-42); zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung hat das Framework keinen Anwendungsfall (LH-FA-14, LH-FA-25) | — |

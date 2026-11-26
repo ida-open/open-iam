@@ -41,8 +41,9 @@ Rezertifizierungen (Abschnitte 4 und 6) und hebt eine Sicherheitssperre einer Id
 Systemrolle außerhalb des Rollenkatalogs: Sie wird dort nicht gepflegt und nicht beantragt, und keine Rolle des Katalogs
 verleiht sie. Wer sie wem zuteilt, legen Sie in Ihrer Anwendung fest; ihre Berechtigungen teilt die Policy des Mandanten
 ausdrücklich zu. Er verantwortet im Mandanten außerdem, wer Regelpakete freigeben darf (die Liste der zugelassenen
-Freigabeschlüssel). Nicht gemeint ist der „Security Owner“: Das ist eine Rolle im Projekt des Frameworks (Threat Model,
-Releases) und keine Rolle in Ihrem System.
+Freigabeschlüssel). Zum Ändern dieser Liste und der Policy der Keycloak-Anbindung bringt das Framework keinen
+Anwendungsfall mit: Den Weg dafür und seine Zugriffsprüfung bauen Sie in Ihrer Anwendung. Nicht gemeint ist der
+„Security Owner“: Das ist eine Rolle im Projekt des Frameworks (Threat Model, Releases) und keine Rolle in Ihrem System.
 
 ## 2. Rollenkatalog pflegen
 
@@ -273,7 +274,9 @@ Legen Sie fest:
 
 - den **Umfang**: Rollen oder Identitäten. Gegenstand sind die Zuweisungen dieses Umfangs, die beim Start bestehen;
   später entstehende gehören nicht dazu.
-- die **Prüfenden**: benannte Principals; teilen Sie ihnen zusätzlich die Berechtigung `recertification.decide` zu,
+- die **Prüfenden**: benannte Principals. Teilen Sie ihnen **vor dem Anlegen** die Berechtigung `recertification.decide`
+  zu, sonst wird die Kampagne abgewiesen. Es zählt die Festlegung Ihrer Policy für diese Person; eine Berechtigung, die
+  Ihre Policy erst aus dem Token eines Aufrufs ableitet, genügt hier nicht,
 - die **Frist**: ein Zeitpunkt in der Zukunft,
 - ob am Fristende nicht entschiedene Zuweisungen **automatisch entzogen** werden. Voreinstellung: nein.
 
@@ -386,6 +389,7 @@ Die Tabelle nennt das Verhalten. Jede Abweisung trägt eine eindeutige Fehlerken
 | Eine Freigabe wird abgewiesen | Ändernder und Freigebender sind dieselbe Person, der Freigebende trägt die Rolle oder hat sie angefragt, die Berechtigung fehlt oder die Änderung passt nicht mehr zum Bestand | Andere Person wählen; Hindernis beseitigen (Abschnitt 2.2) |
 | Eine direkte Zuweisung wird abgewiesen | Die Rolle braucht eine Genehmigung | Zugriffsanfrage stellen (Abschnitt 3) |
 | Ein Verantwortlicher kann eine Anfrage nicht lesen | Die Policy erlaubt ihm das Entscheiden nicht | Policy ergänzen (Abschnitt 3.4) |
+| Eine Kampagne wird beim Anlegen abgewiesen | Unter anderem: Einem benannten Prüfenden erlaubt die Policy das Entscheiden nicht | Policy ergänzen, dann erneut anlegen (Abschnitt 6.1) |
 | Ein Prüfender oder der Security Officer kann nicht entscheiden oder den Bericht nicht lesen | Die Berechtigung fehlt, auch wenn er benannt ist oder die Rolle trägt | Policy ergänzen (Abschnitt 6) |
 | Eine Genehmigung wird mit Zugriff verweigert abgewiesen | Der Principal ist Antragsteller, Begünstigter oder nicht verantwortlich, die Policy erlaubt ihm das Entscheiden nicht, oder der Sicherheitskontext nennt seine Identität nicht | Anderen Verantwortlichen wählen; Policy ergänzen; Driving Adapter prüfen (Abschnitte 1.1 und 3.3) |
 | Antrag oder Genehmigung wird mit Nennung einer Regel abgewiesen | Funktionstrennungskonflikt | Eine der Rollen entziehen oder eine Ausnahme genehmigen lassen (Abschnitt 4.3) |

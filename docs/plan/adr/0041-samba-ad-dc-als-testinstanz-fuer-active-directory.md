@@ -15,6 +15,9 @@
 [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md)
 
 **Schärft:** [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
+[`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy),
+[`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel),
 [`SPEC-320`](../../../spec/spezifikation.md#spec-320--active-directory-fehlerklassen),
 [`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e),
 [`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien)
@@ -62,26 +65,18 @@ Testinstanz der Integrations-E2E des Active-Directory-Connectors**
    das Verhalten eines Microsoft Active Directory, und Bericht und Release-Nachweis weisen das aus.
 5. **Lizenz.** Samba steht nach
    [`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e) unter
-   GPL-3.0 (am Image nicht geprüft). Es ist Testmittel: Es läuft nur im Testlauf als eigener Prozess, wird über LDAP
-   angesprochen, ist Bestandteil keines ausgelieferten Artefakts oder Images und wird nicht veröffentlicht oder
-   mitgeliefert; kein Artefakt hängt von einer Bibliothek aus Samba ab. Auf dieser Grundlage ordnet diese ADR die
-   Testinstanz außerhalb des Geltungsbereichs der Lizenzpolitik ein.
+   GPL-3.0 (am Image nicht geprüft). Die Lizenzpolitik blockiert die Lizenz einer Testinstanz nicht, die nur im
+   Testlauf als eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in keinem ausgelieferten Artefakt
+   oder Image liegt, nicht als Bibliothek eingebunden und vom Projekt nicht weitergegeben wird
+   ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+   [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin)). Der Lizenzbericht
+   weist sie mit ihrer Lizenz aus. Das ist eine Lockerung eines Gates und gilt für jede Testinstanz, die diese
+   Bedingungen erfüllt, nicht nur für Samba.
 
-**Einordnung gegen die Lizenzpolitik.**
-[`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) verbietet GPL ohne Classpath-Ausnahme. Ihr
-Geltungsbereich nennt die Bestandteile ausgelieferter Artefakte und Images; für ein Werkzeug, das der Build nur aufruft
-und das in keinem ausgelieferten Artefakt liegt, zählt dessen eigene Lizenz. Testinstanzen nennt er nicht. Die
-Einordnung in Nr. 5 ist deshalb eine Auslegung, die der Wortlaut nicht ausdrücklich trägt:
-
-- a) Gilt die Testinstanz als Werkzeug, das der Build nur aufruft, ist GPL-3.0 verboten. Eine verbotene Lizenz kann
-  keine Ausnahme legitimieren
-  ([`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag),
-  [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin)); das Produkt entfiele.
-- b) Die Entscheidungen zu anderen Testinstanzen lassen deren Images im Lizenz-Gate prüfen
-  ([ADR-0024](0024-testumgebungen-der-cloud-ziele.md),
-  [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md)). Die Einordnung in Nr. 5 weicht davon für diese
-  Testinstanz ab.
-- c) Die Einordnung wirkt erst, wenn die Lizenzpolitik sie ausdrücklich trägt (Folgepflicht).
+**Begründung der Lockerung.** Die Pflichten der GPL knüpfen nach Annahme an das Weitergeben an, nicht an das Benutzen
+(nicht rechtlich geprüft). Ein Testlauf gibt nichts weiter. Die Bedingungen halten genau diesen Fall fest: Ein Image,
+das das Projekt veröffentlicht oder mitliefert, und alles, was in ein Artefakt eingebunden wird, bleibt unter der
+Politik.
 
 ## Verglichene Alternativen
 
@@ -94,7 +89,16 @@ Die Aussagen über die Produkte sind nicht erprobt und nicht an Quellen geprüft
 | C — FreeIPA | Quelloffene Identitätsverwaltung unter Linux mit LDAP und Kerberos | Eigenes Domänen- und Schemamodell und kein Active-Directory-Domänencontroller; mit Active Directory arbeitet es nach Annahme über eine Vertrauensstellung zusammen, statt es zu ersetzen; ein schwererer Aufbau ohne Gewinn für das Orakel |
 | D — Eigener AD-Fake im Target-Fake-Rahmen | Volle Kontrolle über Fehlerinjektion, Fehlercodes und Digest; keine fremde Lizenz | Ein eigener Nachbau des Verhaltens: Lesen Fake und Connector es gleich falsch, besteht der Lauf; keine reale Testinstanz eines Domänencontrollers; eigener Code mit Pflegeaufwand |
 | E — Nichts festlegen, Produkt nach Eigenschaften in der Harness-Konfiguration | Kein Festlegungsaufwand | Läufe sind nicht reproduzierbar, das Orakel hängt vom gewählten Produkt, Lizenz und Eigenschaften bleiben ungeprüft |
-| **F — Samba 4 AD DC im Container, per Digest (gewählt)** | Nach Annahme ein AD-kompatibler Domänencontroller, der ohne Netz und ohne Anbieter-Zugangsdaten als Linux-Container läuft; Fehlerinjektion produktunabhängig über den Proxy | Eigenschaften nicht erprobt; GPL-3.0 mit offener Einordnung gegen die Lizenzpolitik; belegt nicht Microsoft Active Directory; Image und Einrichtung der Domäne sind offen |
+| **F — Samba 4 AD DC im Container, per Digest (gewählt)** | Nach Annahme ein AD-kompatibler Domänencontroller, der ohne Netz und ohne Anbieter-Zugangsdaten als Linux-Container läuft; Fehlerinjektion produktunabhängig über den Proxy | Eigenschaften nicht erprobt; GPL-3.0, tragbar nur als Testinstanz ohne Weitergabe; belegt nicht Microsoft Active Directory; Image und Einrichtung der Domäne sind offen |
+
+Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Testinstanzen ohne Weitergabe blockieren nicht, ihre Lizenz wird ausgewiesen (gewählt)** | Folgt dem Anlass der Lizenzpflichten; eine Regel für alle Testinstanzen; die Lizenzen bleiben sichtbar | Gilt auch für AGPL und SSPL; die Einhaltung der Bedingungen muss das Gate aus Angaben ableiten |
+| B — Befristete Ausnahme je Testinstanz | Jede Abweichung einzeln genehmigt | Eine verbotene Lizenz kann keine Ausnahme legitimieren ([`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)); der Weg müsste dafür selbst geöffnet werden, und befristet wäre er für einen dauerhaften Bedarf |
+| C — GPL für alles zulassen | Kein Sonderfall | Ausgelieferte Artefakte stünden nicht mehr verlässlich unter den zugesagten Bedingungen; widerspricht [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) b) |
+| D — Nur Testinstanzen mit erlaubter Lizenz | Politik bleibt unverändert | Für Active Directory ist keine solche Testinstanz bekannt (Optionen oben), und der Pflichtfall hätte keinen Gegenstand |
 
 ## Konsequenzen
 
@@ -108,9 +112,9 @@ Die Aussagen über die Produkte sind nicht erprobt und nicht an Quellen geprüft
   ein Microsoft Active Directory einsetzt, erprobt ihn dort.
 - Negativ: Zeigt die Erprobung eine fehlende Eigenschaft, ist das Produkt ungeeignet, und bis zu einer Folge-ADR hat
   das Gate des Ziels keine Testinstanz; ein fehlender Lauf blockiert jedes Release.
-- Negativ: Die Lizenzeinordnung ist offen; wird sie verworfen, ist die Produktwahl neu zu treffen.
-- Negativ: Die Images der Testinstanz und ihre Bestandteile sind nach der Einordnung in Nr. 5 nicht von der
-  Lizenzprüfung erfasst.
+- Positiv: Die Lizenz der Testinstanz steht dem Gate des Ziels nicht entgegen.
+- Negativ: Die Lockerung deckt jede Lizenz einer solchen Testinstanz, auch AGPL und SSPL. Wer eine Testinstanz später
+  als eigenes Image veröffentlicht, fällt unter die Politik zurück.
 - Folgepflicht **Erprobung vor der ersten Welle**, mit Image, Version und Digest, deren Ergebnis unter `belege/`
   neben den ADRs abgelegt wird, wie die Läufe in [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md):
   1. LDAPS und StartTLS mit einem Zertifikat der Test-PKI;
@@ -120,10 +124,8 @@ Die Aussagen über die Produkte sind nicht erprobt und nicht an Quellen geprüft
   5. Fehlercodes bei Mitgliedschaften: Hinzufügen eines vorhandenen und Entfernen eines fehlenden Mitglieds, im
      Abgleich mit
      [`SPEC-320`](../../../spec/spezifikation.md#spec-320--active-directory-fehlerklassen).
-- Folgepflicht: Vor dem ersten Lauf des Gates trägt eine reviewte Änderung der Lizenzpolitik
-  ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) die Einordnung der Testinstanz
-  ausdrücklich, oder sie wird verworfen und diese ADR abgelöst. Dieselbe Änderung legt fest, ob das Advisory-Gate
-  das Image prüft.
+- Folgepflicht: Die Lizenzprüfung erhält je Testinstanz die Angaben, aus denen die Bedingungen folgen. Das
+  Advisory-Gate bleibt unberührt und prüft das Image wie das anderer Testinstanzen.
 - Folgepflicht: Die Image-Referenz wird per Digest gepinnt; Version und Digest ändern sich nur durch eine reviewte
   Änderung mit eigenen Läufen.
 
@@ -132,6 +134,7 @@ Die Aussagen über die Produkte sind nicht erprobt und nicht an Quellen geprüft
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Prüflauf und Integrations-E2E | Vor `AD-E2E-001` belegt der Prüflauf die Eigenschaften aus Nr. 2, ein Mangel ist `ERROR` (Exit 2) und kein Szenario läuft; danach `AD-E2E-001` bis `AD-E2E-013` in beiden Kompositionen des Nachweises ([`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien)) | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
+| Lizenzprüfung | `SC-11`: eine Testinstanz unter GPL nach den Bedingungen ergibt `PASS` mit Ausweis, dieselbe Lizenz in einem ausgelieferten Image `FAIL` | `make supply-chain-check` |
 | Berichtsprüfung | Der Bericht trägt `testEnvironment = COMPATIBLE_INSTANCE`, `compatibilityNotice`, `targetVersion` und `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf ([`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e) Nr. 4, [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger
@@ -140,7 +143,8 @@ Erneut prüfen, wenn
 
 - die Erprobung oder der Prüflauf für die gepinnte Version eine der Eigenschaften nicht zeigt und keine neuere Version
   desselben Produkts den Befund behebt;
-- die Lizenzpolitik die Testinstanz ihrem Geltungsbereich zurechnet oder die Lizenz von Samba wechselt;
+- das Projekt eine Testinstanz weitergibt, die Lizenzpolitik Testinstanzen wieder einbezieht oder die Lizenz von Samba
+  wechselt;
 - ein Pflichtfall aus
   [`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien) nur mit einem
   Zustand bestehbar ist, den weder die Testinstanz noch der Fault-Proxy erzeugt;

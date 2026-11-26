@@ -155,7 +155,9 @@ Zeitsteuerung**.
    Begünstigtem; fehlt sie, wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer`
    außerhalb des Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die
    Allowlist der Freigeber-Schlüssel und die Policy der Keycloak-Anbindung, weil beides Betriebsentscheidungen eines
-   Mandanten sind. Er ist nicht der Security Owner, die Rolle im Projekt.
+   Mandanten sind. Das Ändern beider ist kein Anwendungsfall des Frameworks: Woher die Werte kommen und wer sie ändern
+   darf, liegt bei der Anwendung. Er ist nicht der Security Owner, die Rolle im Projekt. Eine Kampagne wird nur
+   angelegt, wenn der Policy-Port jedem benannten Prüfenden `recertification.decide` aus seinen Festlegungen erlaubt.
 8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant. Er und die Prüfenden einer Kampagne
    sehen bei pseudonymisierten Attributen nur Pseudonyme; keiner von beiden löst eine Rückführung aus
    ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
@@ -206,8 +208,13 @@ Für das Handeln und Lesen aus Verantwortung, Benennung oder Systemrolle wurden 
 - Negativ: Jedes Genehmigen, Prüfen und Lesen aus Verantwortung, Benennung oder Systemrolle braucht zwei
   Einrichtungen; fehlt die Erlaubnis der Policy, bleiben Anfragen liegen und verfallen, und Positionen einer Kampagne
   werden überfällig, bei automatischem Entzug werden sie entzogen.
-- Negativ: Das Anlegen einer Kampagne prüft nicht, ob die Prüfenden die Erlaubnis haben; der Fehler zeigt sich erst bei
-  der Entscheidung.
+- Positiv: Eine Kampagne mit Prüfenden ohne Erlaubnis entsteht nicht; automatischer Entzug trifft nicht Zuweisungen,
+  über die von Anfang an niemand entscheiden konnte.
+- Negativ: Der Policy-Port muss für einen benannten Principal ohne dessen Sicherheitskontext antworten. Eine Policy, die
+  nur Berechtigungen aus dem Token auswertet, kann keine Kampagne anlegen lassen. Ein Entzug der Erlaubnis nach dem
+  Anlegen bleibt möglich und zeigt sich erst bei der Entscheidung.
+- Negativ: Wege zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung baut jede Anwendung selbst; wie
+  die Änderung der Allowlist dabei in das Audit gelangt, ist nicht festgelegt.
 - Negativ: Beim Security Officer liegen Ausnahmen der Funktionstrennung, eskalierte Prüfungen, Sicherheitssperren und
   die Allowlist der Freigeber-Schlüssel, also auch, wessen Signatur eine Funktionstrennungsregel ändern kann. Die
   Trennung von Ersteller und Freigeber eines Regelpakets bleibt
