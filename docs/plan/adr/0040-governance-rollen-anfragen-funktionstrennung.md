@@ -15,6 +15,8 @@
 [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
+[`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
+[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
 [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
 [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität),
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
@@ -40,9 +42,11 @@
 [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis),
 [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
 [`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext),
+[`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),
 [`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
+[`SPEC-185`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben),
 [`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
 [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis),
@@ -79,8 +83,10 @@ und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine 
 genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog; unverträgliche Rollen
 entstehen auch durch gleichzeitige Zuweisungen nicht ohne Ausnahme; eine Höchstdauer gilt immer. Eine Genehmigung
 braucht eine zweite Person (Vier-Augen-Regel), und das gilt auch für Änderungen der Rollendefinition: Wer eine Rolle
-ändert, gibt die Änderung nicht selbst frei, und niemand gibt eine Änderung an der eigenen Rolle frei. Beim Genehmigen
-gilt Deny-by-default ohne Ausnahme: Verantwortung allein genügt nicht. Eine genehmigte Anfrage, die nicht mehr
+ändert, gibt die Änderung nicht selbst frei, und niemand gibt eine Änderung an der eigenen Rolle frei. Beim Handeln und
+Lesen gilt Deny-by-default: Eine Verantwortung, eine Benennung oder eine Systemrolle allein genügt nicht
+([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)); ausgenommen ist allein die
+eigene Anfrage. Eine genehmigte Anfrage, die nicht mehr
 ausführbar ist (etwa neue Funktionstrennungsregel, geänderte Rolle), endet im Zustand „gescheitert“ ohne Teilwirkung;
 tritt der Begünstigte aus oder wird er gelöscht, endet jede offene Anfrage zu ihm so. Zeitgesteuerte Übergänge laufen
 ohne Kubernetes, Broker und Scheduler-Dienst, idempotent und nachholend ([ADR-0026](0026-lebenszyklus-der-identitaet.md)
@@ -139,11 +145,17 @@ Zeitsteuerung**.
    der Zuweisungen, den Ablauf der Ausnahmen, die Antragsfrist und das Fristende der Kampagnen aus, je Mandant in
    dessen Kontext; er ruht bei gesperrtem Mandanten. Weder die Prozessausführung noch eine Workflow-Engine trägt den
    Zustand einer Genehmigung ([ADR-0021](0021-workflow-engine.md)).
-7. **Principals und Rollen des Frameworks.** Eine Anfrage entscheidet nur ein Principal, der für die Rolle
-   verantwortlich ist **und** dem die Policy `access.request.approve` ausdrücklich erlaubt. Die Vier-Augen-Regel
-   vergleicht die Identität des Principals aus dem Sicherheitskontext mit Antragsteller und Begünstigtem; fehlt sie,
-   wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des Rollenkatalogs; wer
-   sie wem zuteilt, entscheidet die Anwendung. Er ist nicht der Security Owner, die Rolle im Projekt.
+7. **Principals und Rollen des Frameworks.** Verantwortung (`owners`), Benennung (`reviewers`) und Systemrolle sagen,
+   wer in Frage kommt; handeln und lesen darf er erst mit der ausdrücklichen Erlaubnis der Policy. Eine Anfrage
+   entscheidet nur ein Principal, der für die Rolle verantwortlich ist **und** dem die Policy `access.request.approve`
+   erlaubt; mit derselben Erlaubnis liest er die Anfragen der Rolle. Ein Prüfender entscheidet und liest seine Kampagne
+   mit `recertification.decide`, der Security Officer mit `sod.exception.approve` und
+   `recertification.escalation.decide`. Der Antragsteller liest und zieht seine eigene Anfrage ohne Berechtigung zurück.
+   Die Vier-Augen-Regel vergleicht die Identität des Principals aus dem Sicherheitskontext mit Antragsteller und
+   Begünstigtem; fehlt sie, wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer`
+   außerhalb des Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die
+   Allowlist der Freigeber-Schlüssel und die Policy der Keycloak-Anbindung, weil beides Betriebsentscheidungen eines
+   Mandanten sind. Er ist nicht der Security Owner, die Rolle im Projekt.
 8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant. Er und die Prüfenden einer Kampagne
    sehen bei pseudonymisierten Attributen nur Pseudonyme; keiner von beiden löst eine Rückführung aus
    ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
@@ -170,13 +182,14 @@ Für die Freigabe von Rollenänderungen wurden zusätzlich verglichen:
 | B — Rollendefinitionen als Teil eines Regelpakets mit dessen signierter Freigabe | Ein Freigabeverfahren für alles Deklarative | Rollen wären keine Objekte mit Zuweisungen mehr, und jede kleine Änderung bräuchte ein neues Paket mit Signatur |
 | C — Direkte Änderung, nur auditiert | Kein zusätzlicher Schritt | Wer sich als verantwortlichen Principal einträgt oder das Kennzeichen löscht, hebt die Vier-Augen-Regel der Anfragen allein auf |
 
-Für das Entscheiden über Zugriffsanfragen wurden zusätzlich verglichen:
+Für das Handeln und Lesen aus Verantwortung, Benennung oder Systemrolle wurden zusätzlich verglichen:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Verantwortung an der Rolle und ausdrückliche Erlaubnis der Policy (gewählt)** | Deny-by-default gilt ohne Ausnahme; Betreiber entziehen oder erteilen das Entscheiden an einer Stelle | Zwei Einrichtungen je Genehmigendem; fehlt eine, bleiben Anfragen liegen |
-| B — Die Verantwortung ist die Zuteilung, die Policy wirkt nur durch ein ausdrückliches `DENY` | Eine Einrichtung genügt | Ein Weg am Deny-by-default vorbei: Wer die Rollendefinition ändert, erteilt eine Berechtigung, die die Policy nie vergeben hat |
-| C — Nur die Policy entscheidet, die Verantwortung dient der Anzeige | Ein Ort der Berechtigung | Die Rolle bestimmt nicht mehr, wer über sie entscheidet, wie [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) es verlangt |
+| **A — Verantwortung, Benennung oder Systemrolle und ausdrückliche Erlaubnis der Policy (gewählt)** | Deny-by-default gilt für Handeln und Lesen; Betreiber entziehen oder erteilen es an einer Stelle | Zwei Einrichtungen je Handelndem; fehlt eine, bleiben Anfragen liegen und Positionen werden überfällig |
+| B — Verantwortung, Benennung oder Systemrolle sind die Zuteilung, die Policy wirkt nur durch ein ausdrückliches `DENY` | Eine Einrichtung genügt | Ein Weg am Deny-by-default vorbei: Wer die Rollendefinition ändert oder eine Kampagne anlegt, erteilt eine Berechtigung, die die Policy nie vergeben hat |
+| C — Nur die Policy entscheidet, Verantwortung und Benennung dienen der Anzeige | Ein Ort der Berechtigung | Die Rolle und die Kampagne bestimmen nicht mehr, wer entscheidet, wie [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) und [`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) es verlangen |
+| D — Erlaubnis nur zum Handeln, Lesen folgt aus Verantwortung oder Benennung | Verantwortliche und Prüfende sehen ohne weitere Einrichtung, worum es geht | Begründungen und Berechtigungsdaten würden ohne Festlegung der Policy offengelegt ([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) |
 
 ## Konsequenzen
 
@@ -190,8 +203,15 @@ Für das Entscheiden über Zugriffsanfragen wurden zusätzlich verglichen:
 - Negativ: Jede Rolle braucht für ihr Anlegen und jede Änderung zwei Principals mit Identität. Wie die ersten zwei eines
   Mandanten und die Zuteilung ihrer Berechtigungen entstehen, entscheidet die Anwendung; das Framework hat keinen
   Startweg dafür und keine Ausnahme, mit der ein Fehler darin auszugleichen wäre.
-- Negativ: Jedes Genehmigen braucht zwei Einrichtungen, die Verantwortung an der Rolle und die Erlaubnis der Policy;
-  fehlt eine, bleiben Anfragen liegen und verfallen.
+- Negativ: Jedes Genehmigen, Prüfen und Lesen aus Verantwortung, Benennung oder Systemrolle braucht zwei
+  Einrichtungen; fehlt die Erlaubnis der Policy, bleiben Anfragen liegen und verfallen, und Positionen einer Kampagne
+  werden überfällig, bei automatischem Entzug werden sie entzogen.
+- Negativ: Das Anlegen einer Kampagne prüft nicht, ob die Prüfenden die Erlaubnis haben; der Fehler zeigt sich erst bei
+  der Entscheidung.
+- Negativ: Beim Security Officer liegen Ausnahmen der Funktionstrennung, eskalierte Prüfungen, Sicherheitssperren und
+  die Allowlist der Freigeber-Schlüssel, also auch, wessen Signatur eine Funktionstrennungsregel ändern kann. Die
+  Trennung von Ersteller und Freigeber eines Regelpakets bleibt
+  ([`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)).
 - Negativ: Eine Rolle, die viele Identitäten tragen, lässt nur wenige als Freigebende zu; trägt sie jeder zur Freigabe
   Berechtigte, ist keine Änderung freizugeben, bis ein Berechtigter ohne diese Rolle bestimmt ist.
 - Negativ: Das Audit allein sagt nach dem Löschen einer Rolle nicht mehr, wie sie hieß und was sie beschrieb, weil die

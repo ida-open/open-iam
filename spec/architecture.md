@@ -164,9 +164,9 @@ flowchart TB
 | `ARC-074` | Active-Directory-Connector | Connector für Active Directory über LDAP mit Transportabsicherung, nur Client (Driven Adapter), Artefakt `open-iam-connector-active-directory`, getrennt vom LDAP-Connector (`ARC-052`), Einbindung optional; legt Konten deaktiviert an und setzt kein Passwort; das erste Aktivieren im Verzeichnis ist keine Abweichung ([`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel)) |
 | `ARC-075` | Rollenkatalog | IAM-Modul `open-iam-access`: Rollen mit Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, Zahl der Genehmigenden und Höchstdauer je Mandant, versioniert; jede Änderung der Rollendefinition wird erst mit der Freigabe eines anderen Principals wirksam, dessen Identität die Rolle weder trägt noch offen angefragt hat; das Audit nennt nur Kennungen, Berechtigungsnamen und Kennzeichen; einziger Schreibweg für Rollen ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)) |
 | `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion Genehmigungskennzeichen, Höchstdauer, Zustand der Identität und Funktionstrennung mit gültigen Ausnahmen ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen)) |
-| `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage, Entscheidung nur durch Verantwortliche mit ausdrücklicher Erlaubnis der Policy, Vier-Augen-Regel, Ausführung über `ARC-076`, Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
+| `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage, Entscheidung nur durch Verantwortliche mit ausdrücklicher Erlaubnis der Policy, ebenso das Lesen durch Verantwortliche, Vier-Augen-Regel, Ausführung über `ARC-076`, Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
 | `ARC-078` | Funktionstrennung | Regeln als Teil des Regelkatalogs (`ARC-019`, Freigabe wie Regelpakete, `ARC-025`); IAM-Modul `open-iam-governance`: Genehmigung befristeter Ausnahmen und Meldung bestehender Konflikte; die Prüfung selbst liegt in `ARC-076` ([`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod)) |
-| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist; Bestätigen und Entziehen über `ARC-076`, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
+| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist; Bestätigen und Entziehen über `ARC-076`, Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
 | `ARC-080` | Berechtigungsberichte | IAM-Modul `open-iam-governance`: lesender Use Case nach Identität und nach Rolle mit Herkunft, maschinenlesbarer Export; pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte)) |
 | `ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen, Ablauf von Ausnahmen, Antragsfrist und Fristende von Kampagnen, je Mandant in dessen Kontext, idempotent und nachholend |
 
@@ -634,6 +634,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Ein Principal im Mandantenkontext kann nur den eigenen Mandanten sperren, kein anderer Übergang steht ihm offen; die Berechtigung teilt die Policy des Mandanten zu, Deny-by-default | `ARC-073`, `ARC-006`, `ARC-071` | SPEC-301, SPEC-302 |
 | Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei Genehmigungskennzeichen nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
 | Eine Zugriffsanfrage entscheidet nur, wer verantwortlich ist und dem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter; ohne Identität des Principals im Sicherheitskontext wird die Entscheidung abgewiesen | `ARC-077`, `ARC-026` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) |
+| Benennung als Prüfender, Verantwortung für eine Rolle und Systemrolle allein berechtigen weder zum Handeln noch zum Lesen; ohne Erlaubnis der Policy liest und zieht nur der Antragsteller die eigene Anfrage zurück | `ARC-006`, `ARC-077` bis `ARC-079` | [`LH-FA-06`](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
 | Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch einen anderen Principal als den Ändernden, dessen Identität die Rolle weder trägt noch offen angefragt hat | `ARC-075`, `ARC-076`, `ARC-006` | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
 | Gleichzeitige Zuweisungen unverträglicher Rollen umgehen die Prüfung der Funktionstrennung nicht; eine Ausnahme ist befristet und nicht vom Begünstigten genehmigt | `ARC-076`, `ARC-078` | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
 | Berechtigungsberichte enthalten nur Daten des Mandanten des Aufrufs; Berichte und Prüfende einer Rezertifizierung sehen bei pseudonymisierten Attributen nur Pseudonyme | `ARC-079`, `ARC-080`, `ARC-072`, `ARC-061` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte) |
@@ -972,20 +973,25 @@ Berechtigungen und Grenzwerte stehen in der Spezifikation; die Sicht zeigt nur, 
   Zuweisungen.
 - c) **Anfragen (`ARC-077`).** Eine Anfrage hat sieben Zustände (Diagramm); die Entscheidung trifft ein verantwortlicher
   Principal der Rolle, dem die Policy (`ARC-006`) sie ausdrücklich erlaubt, nach der Vier-Augen-Regel über die Identität
-  des Principals im Sicherheitskontext. Genehmigung und Ausführung sind getrennte Schritte; die Ausführung wird nach
-  einem Abbruch genau einmal nachgeholt, und ein vorübergehender technischer Fehler oder die Sperre des Mandanten lassen
-  die Anfrage nicht scheitern.
+  des Principals im Sicherheitskontext. Ein Verantwortlicher liest die Anfragen seiner Rolle nur mit dieser Erlaubnis,
+  der Antragsteller seine eigene ohne weitere. Genehmigung und Ausführung sind getrennte Schritte; die Ausführung wird
+  nach einem Abbruch genau einmal nachgeholt, und ein vorübergehender technischer Fehler oder die Sperre des Mandanten
+  lassen die Anfrage nicht scheitern.
 - d) **Funktionstrennung (`ARC-078`).** Die Regeln gehören zum Regelkatalog (`ARC-019`) und werden wie Regelpakete
-  freigegeben (`ARC-025`). Ausnahmen sind befristet, vom Security Officer genehmigt und nicht vom Begünstigten; wer die
-  Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage. Eine neue Regel meldet Konflikte und entzieht nichts.
+  freigegeben (`ARC-025`). Ausnahmen sind befristet, vom Security Officer mit Erlaubnis der Policy genehmigt und nicht
+  vom Begünstigten; wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage. Eine neue Regel meldet Konflikte
+  und entzieht nichts.
 - e) **Rezertifizierung und Berichte (`ARC-079`, `ARC-080`).** Die Kampagne entzieht über `ARC-076`; ohne
-  ausdrückliche Festlegung der Kampagne eskaliert das Fristende nur. Der Bericht liest den aktuellen Stand und löst
+  ausdrückliche Festlegung der Kampagne eskaliert das Fristende nur. Prüfende und der Security Officer entscheiden und
+  lesen nur mit ausdrücklicher Erlaubnis der Policy (`ARC-006`). Der Bericht liest den aktuellen Stand und löst
   keine Rückführung aus.
 - f) **Zeitsteuerung (`ARC-081`).** Ein Worker je Modul führt die zeitgesteuerten Übergänge als Auslöser System aus,
   nach dem Muster von `ARC-060`.
 
 Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des Rollenkatalogs; wer sie wem zuteilt,
-entscheidet die Anwendung. Er ist nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der
+entscheidet die Anwendung. Die Rolle allein berechtigt zu nichts, die Policy (`ARC-006`) teilt ihm jede Berechtigung
+ausdrücklich zu. Er verantwortet je Mandant, wer Regelpakete freigeben darf (`ARC-025`), und die Policy der
+Keycloak-Anbindung (`ARC-050`). Er ist nicht der Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der
 Prozessausführung (`ARC-004`) und keines externen Workflow-Systems.
 
 ```mermaid

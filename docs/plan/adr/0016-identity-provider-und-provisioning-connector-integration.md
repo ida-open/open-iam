@@ -271,8 +271,9 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
   Zielsystemkonto sind zu betreiben; die Rollenmenge des Service-Accounts führt
   [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen); welche Rollen das je
   gepinnter Keycloak-Version sind, ermittelt `KC-E2E-007` in jedem Lauf (Bericht `requiredRolesPerTask`).
-- Folgepflicht: Die Policy der Anbindung verantwortet der Security Owner
-  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben)), und die Betreiberanleitung übernimmt
+- Folgepflicht: Die Policy der Anbindung eines Mandanten verantwortet dessen Security Officer, die Rolle im laufenden
+  System ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 12,
+  [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), und die Betreiberanleitung übernimmt
   die Rollenmenge, die `KC-E2E-007` ermittelt
   ([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze),
   [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),

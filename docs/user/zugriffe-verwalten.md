@@ -19,6 +19,11 @@ Jeder dieser Anwendungsfälle ist berechtigt: Ohne ausdrückliche Zuteilung durc
 niemand (Deny-by-default). Jede Änderung erzeugt ein Audit-Ereignis. Eine Benutzeroberfläche bringt das Framework nicht
 mit; Sie rufen die Anwendungsfälle über Ihre Driving Adapter auf.
 
+**Benennung, Verantwortung und Rolle allein reichen nicht.** Wer für eine Rolle verantwortlich ist, in einer Kampagne
+als Prüfender benannt ist oder die Rolle Security Officer trägt, darf erst handeln oder lesen, wenn die Policy es ihm
+ausdrücklich erlaubt. Teilen Sie deshalb beides ein: die Benennung und die Berechtigung. Ohne weitere Berechtigung
+liest und zieht nur der Antragsteller seine eigene Zugriffsanfrage zurück.
+
 **Keine Anmeldung.** Das Framework meldet niemanden an: Anmeldung, Mehr-Faktor-Anmeldung, Single Sign-on und Föderation
 liefert ein externer Identity Provider Ihrer Wahl. Das Framework nimmt seine Access Tokens über OIDC entgegen.
 
@@ -34,8 +39,10 @@ Regel nicht prüfbar, und das Framework weist die Entscheidung ab.
 Der Security Officer (`security-officer`) genehmigt Ausnahmen der Funktionstrennung, entscheidet überfällige
 Rezertifizierungen (Abschnitte 4 und 6) und hebt eine Sicherheitssperre einer Identität auf. Er ist eine feste
 Systemrolle außerhalb des Rollenkatalogs: Sie wird dort nicht gepflegt und nicht beantragt, und keine Rolle des Katalogs
-verleiht sie. Wer sie wem zuteilt, legen Sie in Ihrer Anwendung fest. Nicht gemeint ist der „Security Owner“: Das ist
-eine Rolle im Projekt des Frameworks (Threat Model, Releases) und keine Rolle in Ihrem System.
+verleiht sie. Wer sie wem zuteilt, legen Sie in Ihrer Anwendung fest; ihre Berechtigungen teilt die Policy des Mandanten
+ausdrücklich zu. Er verantwortet im Mandanten außerdem, wer Regelpakete freigeben darf (die Liste der zugelassenen
+Freigabeschlüssel). Nicht gemeint ist der „Security Owner“: Das ist eine Rolle im Projekt des Frameworks (Threat Model,
+Releases) und keine Rolle in Ihrem System.
 
 ## 2. Rollenkatalog pflegen
 
@@ -45,7 +52,7 @@ eine Rolle im Projekt des Frameworks (Threat Model, Releases) und keine Rolle in
 |---|---|---|
 | Name, Beschreibung | Wozu die Rolle dient | keine |
 | Berechtigungen | Benannte Rechte, die die Rolle bündelt; ihre Wirkung legen Policy, Regelkatalog und die Abbildung eines Ziels fest | keine |
-| Verantwortliche Principals | Wer Anfragen zu dieser Rolle entscheiden kann, wenn die Policy es erlaubt (Abschnitt 3.3); mindestens so viele, wie Genehmigende verlangt sind | keine, mindestens einer |
+| Verantwortliche Principals | Wer Anfragen zu dieser Rolle lesen und entscheiden kann, wenn die Policy es erlaubt (Abschnitte 3.3 und 3.4); mindestens so viele, wie Genehmigende verlangt sind | keine, mindestens einer |
 | Genehmigungskennzeichen | Ob eine Zuweisung eine genehmigte Anfrage braucht | gesetzt |
 | Zahl der Genehmigenden | Einer oder zwei | einer |
 | Höchstdauer | Längste Dauer einer Zuweisung in ganzen Tagen, mindestens ein Tag | keine |
@@ -168,7 +175,17 @@ Diese Regeln gelten für Zuweisung und Entzug, auch bei Rollen ohne Genehmigungs
 etwa die Genehmigung der eigenen Anfrage, ändert nichts und steht im Audit. Nach der Genehmigung folgen Zuweisung bzw.
 Entzug und Provisionierung ohne weiteren Aufruf.
 
-### 3.4 Was ohne Anfrage geht und was nicht
+### 3.4 Wer eine Anfrage lesen darf
+
+- Der Antragsteller liest seine eigene Anfrage ohne weitere Berechtigung.
+- Ein Verantwortlicher der Rolle liest die Anfragen zu ihr, wenn die Policy ihm das Entscheiden erlaubt
+  (`access.request.approve`). Die Verantwortung allein genügt nicht.
+- Jeder andere braucht die Berechtigung zum Lesen fremder Anfragen (`access.request.read`).
+
+Die Begründungen sieht nur, wer die Anfrage lesen darf. Eine Liste der Anfragen enthält nur die, die der Aufrufer lesen
+darf.
+
+### 3.5 Was ohne Anfrage geht und was nicht
 
 Braucht eine Rolle eine Genehmigung, weist das Framework jede **direkte Zuweisung** ab, auch eine aus dem Regelkatalog.
 Wollen Sie eine Rolle durch Regeln zuweisen lassen, heben Sie ihr Genehmigungskennzeichen auf; das ist eine
@@ -212,7 +229,8 @@ Eine Ausnahme gilt für **genau eine Identität und eine Regel**. Sie trägt ein
 90 Tage nach ihrer Genehmigung liegt; ein späteres Ende wird abgewiesen, nicht gekürzt.
 
 1. Der Antrag auf die zweite Rolle wird wegen des Konflikts abgewiesen.
-2. Der Security Officer des Mandanten genehmigt die Ausnahme. Er darf nicht selbst der Begünstigte sein.
+2. Der Security Officer des Mandanten genehmigt die Ausnahme; die Policy muss es ihm erlauben. Er darf nicht selbst der
+   Begünstigte sein.
 3. Stellen Sie die Anfrage erneut.
 4. Ein verantwortlicher Principal der Rolle mit der Erlaubnis der Policy genehmigt die Anfrage. Er ist **weder derselbe
    Principal noch dieselbe Identität** wie bei der Genehmigung der Ausnahme; das gilt in beiden Reihenfolgen.
@@ -255,13 +273,15 @@ Legen Sie fest:
 
 - den **Umfang**: Rollen oder Identitäten. Gegenstand sind die Zuweisungen dieses Umfangs, die beim Start bestehen;
   später entstehende gehören nicht dazu.
-- die **Prüfenden**: benannte Principals,
+- die **Prüfenden**: benannte Principals; teilen Sie ihnen zusätzlich die Berechtigung `recertification.decide` zu,
 - die **Frist**: ein Zeitpunkt in der Zukunft,
 - ob am Fristende nicht entschiedene Zuweisungen **automatisch entzogen** werden. Voreinstellung: nein.
 
 ### 6.2 Entscheiden
 
-Ein Prüfender bestätigt oder entzieht jede Zuweisung. Die erste Entscheidung gilt, und niemand bewertet die eigene
+Ein Prüfender bestätigt oder entzieht jede Zuweisung, wenn er benannt ist und die Policy ihm das erlaubt. Ohne diese
+Erlaubnis wird die Entscheidung abgewiesen, und er sieht weder die Kampagne noch ihren Bericht. Die erste Entscheidung
+gilt, und niemand bewertet die eigene
 Zuweisung. Der Entzug wirkt sofort, ohne Zugriffsanfrage, und wird provisioniert. Eine Bestätigung ändert Beginn und
 Ende der Zuweisung nicht. Steht ihr ein Funktionstrennungskonflikt ohne gültige Ausnahme entgegen, wird sie
 abgewiesen: Entziehen Sie, oder holen Sie zuerst eine Ausnahme ein.
@@ -269,12 +289,15 @@ abgewiesen: Entziehen Sie, oder holen Sie zuerst eine Ausnahme ein.
 ### 6.3 Fristende und Ergebnis
 
 Nicht entschiedene Zuweisungen werden am Fristende als **überfällig** ausgewiesen und an den Security Officer
-**eskaliert**: Die Entscheidung liegt dann bei ihm, außer für seine eigenen Zuweisungen. Die Eskalation ist ein Ereignis
+**eskaliert**: Die Entscheidung liegt dann bei ihm, soweit die Policy es ihm erlaubt, und außer für seine eigenen
+Zuweisungen. Ist die Erlaubnis nicht zugeteilt, bleiben die Zuweisungen überfällig. Die Eskalation ist ein Ereignis
 und im Bericht abrufbar; eine Nachricht an Personen versendet das Framework nicht. Haben Sie den automatischen Entzug
 festgelegt, wird stattdessen entzogen, mit dem Auslöser „System“.
 
 Der Bericht der Kampagne nennt je Zuweisung: bestätigt, entzogen, überfällig oder **entfallen** (die Zuweisung endete
-während der Kampagne anderweitig), jeweils mit Principal oder „System“ und Zeitpunkt.
+während der Kampagne anderweitig), jeweils mit Principal oder „System“ und Zeitpunkt. Kampagne und Bericht lesen
+Prüfende und der Security Officer mit ihrer Berechtigung zum Entscheiden, andere mit der Berechtigung zum Lesen
+(`recertification.read`).
 
 Wiederkehrende Kampagnen, Erinnerungen, Vertretung der Prüfenden und die Rezertifizierung von Rollendefinitionen oder
 nicht verwalteten Konten gibt es nicht. Wiederholen Sie eine Prüfung, indem Sie eine neue Kampagne anlegen.
@@ -306,9 +329,9 @@ Gut zu wissen:
 Active Directory ist ein Provisionierungsziel mit eigenem Connector (`open-iam-connector-active-directory`), getrennt
 vom Ziel für ein LDAP-Verzeichnis. Wie alle Adapter ist seine Nutzung optional.
 
-**Wogegen der Connector geprüft ist:** gegen Samba 4 als Active-Directory-Domänencontroller, nicht gegen Microsoft
-Active Directory. Prüfen Sie ihn vor dem Einsatz gegen Ihr Active Directory, besonders das Anlegen deaktivierter
-Konten, die Reaktivierung und die Gruppenmitgliedschaften.
+**Wogegen der Connector geprüft wird:** Die Release-Läufe prüfen ihn gegen Samba 4 als
+Active-Directory-Domänencontroller, nicht gegen Microsoft Active Directory. Prüfen Sie ihn vor dem Einsatz gegen Ihr
+Active Directory, besonders das Anlegen deaktivierter Konten, die Reaktivierung und die Gruppenmitgliedschaften.
 
 ### 8.1 Was der Connector verwaltet
 
@@ -362,6 +385,8 @@ Die Tabelle nennt das Verhalten. Jede Abweisung trägt eine eindeutige Fehlerken
 | Eine zweite Änderung derselben Rolle wird abgewiesen | Eine Änderung ist noch offen | Die offene Änderung freigeben, ablehnen oder zurückziehen |
 | Eine Freigabe wird abgewiesen | Ändernder und Freigebender sind dieselbe Person, der Freigebende trägt die Rolle oder hat sie angefragt, die Berechtigung fehlt oder die Änderung passt nicht mehr zum Bestand | Andere Person wählen; Hindernis beseitigen (Abschnitt 2.2) |
 | Eine direkte Zuweisung wird abgewiesen | Die Rolle braucht eine Genehmigung | Zugriffsanfrage stellen (Abschnitt 3) |
+| Ein Verantwortlicher kann eine Anfrage nicht lesen | Die Policy erlaubt ihm das Entscheiden nicht | Policy ergänzen (Abschnitt 3.4) |
+| Ein Prüfender oder der Security Officer kann nicht entscheiden oder den Bericht nicht lesen | Die Berechtigung fehlt, auch wenn er benannt ist oder die Rolle trägt | Policy ergänzen (Abschnitt 6) |
 | Eine Genehmigung wird mit Zugriff verweigert abgewiesen | Der Principal ist Antragsteller, Begünstigter oder nicht verantwortlich, die Policy erlaubt ihm das Entscheiden nicht, oder der Sicherheitskontext nennt seine Identität nicht | Anderen Verantwortlichen wählen; Policy ergänzen; Driving Adapter prüfen (Abschnitte 1.1 und 3.3) |
 | Antrag oder Genehmigung wird mit Nennung einer Regel abgewiesen | Funktionstrennungskonflikt | Eine der Rollen entziehen oder eine Ausnahme genehmigen lassen (Abschnitt 4.3) |
 | Eine Zuweisung ohne oder mit zu spätem Ende wird abgewiesen | Die Rolle hat eine Höchstdauer | Ende innerhalb der Höchstdauer angeben (Abschnitt 5) |

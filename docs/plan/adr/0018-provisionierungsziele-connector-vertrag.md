@@ -29,7 +29,8 @@
 [`LH-RB-10`](../../../spec/lastenheft.md#lh-rb-10--öffentliche-ziel-apis-der-cloud--und-infrastruktur-ziele),
 [`LH-RB-11`](../../../spec/lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele),
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)
+[ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
+[ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)
 
 **Schärft:** [`ARC-005`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-017`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -284,8 +285,9 @@ Für den Zugang zu Active Directory wurden zusätzlich verglichen:
   Berechtigung bleibt ein Auftrag in `QUARANTINED`
   ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
   Nr. 3, `SEC-18`), und der Betrieb braucht Verantwortliche für diese Entscheidung.
-- Negativ: Der Nachweis zu Active Directory gilt für die Testinstanz eines AD-kompatiblen Domänencontrollers und
-  belegt nicht das Verhalten eines Microsoft Active Directory
+- Negativ: Der Nachweis zu Active Directory gilt für die Testinstanz eines AD-kompatiblen Domänencontrollers
+  ([ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)) und belegt nicht das Verhalten eines Microsoft
+  Active Directory
   ([`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e)).
 - Folgepflicht: Produkte, Versionen, Authentisierung zum Ziel, Abgleichsmerkmal je Ziel und Testumgebung sind je
   Connector vor Aktivierung seines Gates festzulegen

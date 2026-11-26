@@ -69,8 +69,8 @@ Für ein Beispiel der Governance braucht ein Mandant mehrere verschiedene Person
 | `rolle-aendern`, `rolle-freigeben` | eine Rolle ändern und die Änderung freigeben (zwei verschiedene; `rolle-freigeben` trägt die Rolle nicht und hat sie nicht angefragt) |
 | `antragsteller` | eine Zugriffsanfrage stellen |
 | `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden, mit der Erlaubnis der Policy; beide bei zwei Genehmigenden |
-| `security-officer-a` | Ausnahmen der Funktionstrennung genehmigen, überfällige Rezertifizierungen entscheiden |
-| `pruefer` | in einer Rezertifizierungskampagne entscheiden |
+| `security-officer-a` | Ausnahmen der Funktionstrennung genehmigen und überfällige Rezertifizierungen entscheiden, mit der Erlaubnis der Policy; je Mandant die Freigabeschlüssel der Regelpakete und die Policy der Keycloak-Anbindung verantworten |
+| `pruefer` | in einer Rezertifizierungskampagne entscheiden, als benannter Prüfender mit der Erlaubnis der Policy |
 
 Wer eine Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage; `security-officer-a` ist deshalb in diesem Beispiel
 kein Verantwortlicher der betroffenen Rolle.
@@ -100,8 +100,8 @@ ohne Passwort ablehnen.
 
 - Der Nachweis gilt für diese Testinstanz. Er **belegt nicht das Verhalten eines Microsoft Active Directory**, und der
   Release-Nachweis weist das aus. Wer den Connector gegen ein Microsoft Active Directory einsetzt, erprobt ihn dort.
-- Die Testinstanz ist **Samba 4 als Active-Directory-Domänencontroller** (Samba 4 AD DC) im Container. Image, Digest
-  und Einrichtung sind noch nicht festgelegt. Ob Samba das Aktivieren ohne Passwort wie verlangt ablehnt, ist noch
-  nicht erprobt.
+- Die Testinstanz ist **Samba 4 als Active-Directory-Domänencontroller** (Samba 4 AD DC) im Container
+  ([ADR-0041](../plan/adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)). Image, Digest und Einrichtung
+  sind noch nicht festgelegt. Ob Samba das Aktivieren ohne Passwort wie verlangt ablehnt, ist noch nicht erprobt.
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
   ([Zugriffe verwalten, Abschnitt Active Directory](../user/zugriffe-verwalten.md#8-active-directory-als-ziel)).

@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.43.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.44.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
 
@@ -426,6 +426,10 @@ verweigernden Policy; fachliche Änderungen sind nachvollziehbar auditierbar.
   Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38 f)) und das Scheitern einer Zugriffsanfrage (LH-FA-39 j));
   Die Audit-Ereignisse der Governance enthalten Kennungen, Berechtigungsnamen und Kennzeichen; Name und Beschreibung
   einer Rolle, Werte einer Typerweiterung und Begründungstexte enthalten sie nicht (LH-FA-38 d), LH-FA-39 i)).
+- i) In der Governance berechtigt eine Benennung (etwa als Prüfender), eine Verantwortung für eine Rolle oder eine
+  Systemrolle allein weder zum Handeln noch zum Lesen: Zusätzlich muss die Policy es dem Principal ausdrücklich
+  erlauben. Ausgenommen ist das Handeln über eigene Daten: Der Antragsteller liest seine eigene Zugriffsanfrage und
+  zieht sie zurück (LH-FA-39).
 
 **Akzeptanzkriterien:**
 
@@ -707,7 +711,8 @@ ist eine Vertrauensgrenze dieses Modells.
 **Beschreibung:** Regelpakete werden vor Aktivierung hinsichtlich Syntax, Typen, zulässigen Operatoren, Abhängigkeiten,
 Berechtigungen und Integrität geprüft. Erstellung, Prüfung und Freigabe privilegierter Regeländerungen werden getrennt
 autorisiert und auditiert. Das Framework akzeptiert nur freigegebene, unveränderliche Pakete mit nachgewiesenem Digest
-und autorisierter Herkunft.
+und autorisierter Herkunft. Wer in einem Mandanten Regelpakete freigeben darf, verantwortet dessen
+[Security Officer](#glossar-security-officer).
 
 **Akzeptanzkriterien:**
 
@@ -988,7 +993,8 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 - d) Rollen- und Gruppen-Definitionen und die Konfiguration des Realms sind nicht Gegenstand.
 - e) Die technische Identität des Connectors (bei Keycloak ein Service-Account) ist eine eigene, dedizierte Identität,
   die nur die Rechte trägt, die für diesen Gegenstand nötig sind; Rechte zur Konfiguration des Realms gehören nicht
-  dazu. Die Policy der Anbindung verantwortet der Security Owner. Die Kriterien gelten für den Keycloak-Connector.
+  dazu. Die Policy der Anbindung eines Mandanten verantwortet dessen [Security Officer](#glossar-security-officer). Die
+  Kriterien gelten für den Keycloak-Connector.
 
 **Akzeptanzkriterien:**
 
@@ -1997,6 +2003,9 @@ gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
   Anfrage nicht scheitern; die Ausführung wird nachgeholt (f)). Der codierte Grund nennt weder den Grund der
   Deaktivierung noch dessen Code (LH-FA-32). Nach dem Scheitern ist eine neue Anfrage zulässig. Steht ein Hindernis
   schon bei der Entscheidung fest, wird die Genehmigung abgewiesen, und die Anfrage bleibt beantragt.
+- k) Eine Anfrage liest ihr Antragsteller. Wer für die Rolle verantwortlich ist, liest die Anfragen zu ihr nur, wenn
+  ihm die Policy das ausdrücklich erlaubt (Deny-by-default, LH-FA-06 i)); jeder andere Principal braucht ebenso eine
+  ausdrückliche Erlaubnis der Policy. Die Begründungen sieht nur, wer die Anfrage lesen darf.
 
 **Akzeptanzkriterien:**
 
@@ -2044,6 +2053,10 @@ gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
   Rolle, für den die Policy keine Festlegung zum Genehmigen trifft. Wenn: er zustimmt oder ablehnt. Dann: wird die
   Entscheidung mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen; die Anfrage bleibt beantragt, und
   der Versuch ist auditiert.
+- **Negative (Lesen ohne Erlaubnis):** Gegeben: Eine beantragte Anfrage, ein verantwortlicher Principal der Rolle ohne
+  Festlegung der Policy und ein weiterer Principal ohne Erlaubnis, die beide nicht der Antragsteller sind. Wenn: sie
+  die Anfrage lesen. Dann: wird jeder Zugriff mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen, und
+  die Begründung wird nicht offengelegt; der Antragsteller liest seine Anfrage.
 - **Negative (direkte Zuweisung):** Gegeben: Eine Rolle mit Genehmigungskennzeichen. Wenn: ein zur Zuweisung
   berechtigter Principal oder eine Regel des Regelkatalogs sie direkt zuweisen will. Dann: wird die Zuweisung mit einer
   eindeutigen Fehlerkennung abgewiesen; es entstehen weder Zuweisung noch Provisionierungsauftrag.
@@ -2075,11 +2088,12 @@ mit Begründung; das Framework weist Zuweisungen ab, die gegen sie verstoßen, s
   abgewiesen. Gleichzeitige Zuweisungen unverträglicher Rollen umgehen die Prüfung nicht.
 - c) Eine Ausnahme gilt für genau eine Identität und eine Regel, trägt eine Begründung und ein Ende (Pflicht), das
   höchstens 90 Tage nach ihrer Genehmigung liegt (ein späteres Ende wird abgewiesen, nicht gekürzt), und wird vom
-  [Security Officer](#glossar-security-officer) des Mandanten genehmigt, nicht durch den Begünstigten (LH-FA-39 d)). Wer
-  die Ausnahme genehmigt, genehmigt nicht die zugehörige Zugriffsanfrage, also eine, die nur aufgrund der Ausnahme
-  zulässig ist: Beide Genehmigungen stammen von verschiedenen Principals, die auch nicht dieselbe Identität sind; das
-  gilt in beiden Reihenfolgen. Die Ausnahme ist auditiert und läuft mit ihrem Ende automatisch ab; der zeitgesteuerte
-  Ablauf ist idempotent, wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt ist (LH-FA-37).
+  [Security Officer](#glossar-security-officer) des Mandanten genehmigt, dem die Policy das ausdrücklich erlaubt
+  (LH-FA-06 i)), nicht durch den Begünstigten (LH-FA-39 d)). Wer die Ausnahme genehmigt, genehmigt nicht die
+  zugehörige Zugriffsanfrage, also eine, die nur aufgrund der Ausnahme zulässig ist: Beide Genehmigungen stammen von
+  verschiedenen Principals, die auch nicht dieselbe Identität sind; das gilt in beiden Reihenfolgen. Die Ausnahme ist
+  auditiert und läuft mit ihrem Ende automatisch ab; der zeitgesteuerte Ablauf ist idempotent, wird nach einem Ausfall
+  nachgeholt und ruht, solange der Mandant gesperrt ist (LH-FA-37).
 - d) Eine neue oder geänderte Regel meldet die bestehenden Konflikte, abrufbar und als Audit-Ereignis, und entzieht
   nichts von selbst. Ebenso wird ein Konflikt gemeldet, dessen Ausnahme abgelaufen ist.
 
@@ -2104,8 +2118,9 @@ mit Begründung; das Framework weist Zuweisungen ab, die gegen sie verstoßen, s
 - **Boundary (gleichzeitig):** Gegeben: R1 und R2 sind unverträglich und I trägt keine davon. Wenn: beide gleichzeitig
   direkt zugewiesen werden. Dann: gelingt höchstens eine der beiden Zuweisungen.
 - **Negative:** Gegeben: Eine Ausnahme, die der Begünstigte selbst genehmigt (auch als Security Officer), eine durch
-  einen Principal ohne die Rolle Security Officer, eine ohne Ende oder ohne Begründung, oder eine Genehmigung einer
-  Anfrage, für die seit dem Antrag ein Konflikt entstanden ist. Wenn: sie angefordert wird. Dann: wird sie mit einer
+  einen Principal ohne die Rolle Security Officer, eine durch den Security Officer ohne Erlaubnis der Policy, eine ohne
+  Ende oder ohne Begründung, oder eine Genehmigung einer Anfrage, für die seit dem Antrag ein Konflikt entstanden ist.
+  Wenn: sie angefordert wird. Dann: wird sie mit einer
   eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen, und der Versuch ist auditiert.
 - **Negative (Ausnahme und Anfrage):** Gegeben: Principal A ist Security Officer und verantwortlicher Principal einer
   Rolle, die zwei Genehmigende verlangt, und eine Anfrage auf diese Rolle braucht eine Ausnahme. Wenn: A die Ausnahme
@@ -2173,13 +2188,15 @@ Frist fest; jede Zuweisung im Umfang wird bestätigt oder entzogen.
 - a) Der Umfang nennt Rollen oder Identitäten; Gegenstand sind die Zuweisungen dieses Umfangs, die beim Start der
   Kampagne bestehen. Prüfende sind benannte Principals, die Frist ist ein Zeitpunkt in der Zukunft. Anlegen und Starten
   sind berechtigt (Deny-by-default, LH-FA-06).
-- b) Ein Prüfender bestätigt oder entzieht eine Zuweisung; die erste Entscheidung gilt. Er bewertet nicht die eigene
-  Zuweisung (LH-FA-39 d)). Der Entzug wirkt sofort, ohne Zugriffsanfrage, und wird provisioniert. Die Bestätigung ändert
+- b) Ein Prüfender, dem die Policy das Entscheiden ausdrücklich erlaubt, bestätigt oder entzieht eine Zuweisung; die
+  Benennung allein genügt nicht (LH-FA-06 i)). Die erste Entscheidung gilt. Er bewertet nicht die eigene Zuweisung
+  (LH-FA-39 d)). Der Entzug wirkt sofort, ohne Zugriffsanfrage, und wird provisioniert. Die Bestätigung ändert
   die Gültigkeit der Zuweisung nicht und unterliegt der Funktionstrennung (LH-FA-40).
 - c) Am Fristende werden nicht entschiedene Zuweisungen als überfällig ausgewiesen und an den Security Officer des
-  Mandanten eskaliert: Ihre Entscheidung liegt dann bei ihm, mit Ausnahme seiner eigenen Zuweisungen. Die Eskalation ist
-  ein Ereignis und im Bericht abrufbar; eine Zustellung an Personen gehört nicht dazu. Ein automatischer Entzug am
-  Fristende erfolgt nur, wenn die Kampagne ihn ausdrücklich festlegt (Default: nein).
+  Mandanten eskaliert: Ihre Entscheidung liegt dann bei ihm, soweit die Policy es ihm ausdrücklich erlaubt
+  (LH-FA-06 i)), mit Ausnahme seiner eigenen Zuweisungen. Die Eskalation ist ein Ereignis und im Bericht abrufbar; eine
+  Zustellung an Personen gehört nicht dazu. Ein automatischer Entzug am Fristende erfolgt nur, wenn die Kampagne ihn
+  ausdrücklich festlegt (Default: nein).
 - d) Eine Zuweisung, die während der Kampagne anderweitig endet, wird als entfallen ausgewiesen und gilt nicht als
   überfällig.
 - e) Jede Entscheidung, die Eskalation und der Abschluss sind auditiert. Das Ergebnis ist als Bericht abrufbar: je
@@ -2188,16 +2205,19 @@ Frist fest; jede Zuweisung im Umfang wird bestätigt oder entzogen.
   ist (LH-FA-37).
 - f) Prüfende sehen bei pseudonymisierten Attributen nur das Pseudonym, auch im Bericht der Kampagne; den Klartext
   liefert nur die Rückführung nach LH-FA-33.
+- g) Die Zuweisungen und den Bericht einer Kampagne lesen Prüfende und der Security Officer nur, wenn die Policy es
+  ihnen ausdrücklich erlaubt (LH-FA-06 i)); jeder andere Principal braucht ebenso eine Erlaubnis der Policy.
 
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine Kampagne über eine Rolle mit zwei Zuweisungen und einem Prüfenden, der keine davon
-  trägt. Wenn: er die eine bestätigt und die andere entzieht. Dann: bleibt die erste bestehen, die zweite ist entzogen
-  und provisioniert, und der Bericht und das Audit weisen beide Entscheidungen mit dem Prüfenden aus.
+  trägt und dem die Policy das Entscheiden und Lesen erlaubt. Wenn: er die eine bestätigt und die andere entzieht.
+  Dann: bleibt die erste bestehen, die zweite ist entzogen und provisioniert, und der Bericht und das Audit weisen beide
+  Entscheidungen mit dem Prüfenden aus.
 - **Boundary (Frist, Default):** Gegeben: Eine Kampagne ohne Festlegung zum automatischen Entzug, mit einer nicht
   entschiedenen Zuweisung, deren Frist während eines Ausfalls abläuft. Wenn: das Framework wieder läuft. Dann: besteht
   die Zuweisung weiter, sie ist genau einmal als überfällig ausgewiesen und an den Security Officer eskaliert, und
-  dieser kann sie bestätigen oder entziehen.
+  dieser kann sie, mit der Erlaubnis der Policy, bestätigen oder entziehen.
 - **Boundary (automatischer Entzug):** Gegeben: Eine Kampagne, die den automatischen Entzug ausdrücklich festlegt. Wenn:
   die Frist mit einer nicht entschiedenen Zuweisung abläuft. Dann: ist sie entzogen und provisioniert, mit dem Auslöser
   „System“ im Audit.
@@ -2211,6 +2231,11 @@ Frist fest; jede Zuweisung im Umfang wird bestätigt oder entzogen.
   ist, eine zweite Entscheidung über eine entschiedene Zuweisung oder die Bestätigung einer Zuweisung mit einem
   Funktionstrennungskonflikt ohne gültige Ausnahme. Wenn: die Entscheidung eintrifft. Dann: wird sie mit einer
   eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen, und der Versuch ist auditiert.
+- **Negative (ohne Erlaubnis der Policy):** Gegeben: Eine Kampagne mit einer offenen und einer überfälligen Zuweisung,
+  ein benannter Prüfender und der Security Officer, für die die Policy keine Festlegung trifft. Wenn: der Prüfende über
+  die offene und der Security Officer über die überfällige Zuweisung entscheidet und beide den Bericht abrufen. Dann:
+  wird jede Anfrage mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen, die
+  Entscheidungsversuche sind auditiert, und der Bericht wird nicht offengelegt.
 
 **Out-of-Scope:** Wiederkehrende oder automatisch geplante Kampagnen; Erinnerung und Benachrichtigung von Personen;
 Vertretung und Delegation der Prüfenden; die Rezertifizierung von Rollendefinitionen, Berechtigungen oder Konten und
@@ -2865,8 +2890,9 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   weiteren Komposition reproduzierbar nachgewiesen, mit deterministischen Fixtures und einer steuerbaren Uhr, ohne reale
   Wartezeit. Pflichtfälle sind Rollenpflege mit Versionen und Freigabe jeder Art der Änderung durch eine zweite Person
   samt abgewiesener Selbstfreigabe und abgewiesener Freigabe durch einen Träger oder Anfragenden der Rolle, Anfrage bis
-  Ausführung mit einem und mit zwei Genehmigenden, abgewiesene Entscheidung ohne Erlaubnis der Policy, Ablehnung,
-  Rücknahme und Verfall, Scheitern je Grund (LH-FA-39 j)), auch offener Anfragen beim Austritt und beim Löschen der
+  Ausführung mit einem und mit zwei Genehmigenden, abgewiesene Entscheidung über Anfragen und in der Rezertifizierung
+  ohne Erlaubnis der Policy, abgewiesenes Lesen von Anfragen und Kampagnenbericht ohne sie, Ablehnung, Rücknahme und
+  Verfall, Scheitern je Grund (LH-FA-39 j)), auch offener Anfragen beim Austritt und beim Löschen der
   Identität, Vier-Augen-Regel und abgewiesene direkte Zuweisung, Funktionstrennung an allen fünf Prüfpunkten mit
   Ausnahme, deren Höchstdauer, Trennung von der Genehmigung der Anfrage und Ablauf, befristete Zuweisung mit
   Höchstdauer, Beginn, Ende und Verlängerung, Rezertifizierung mit und ohne automatischen Entzug und die Berichte,
@@ -3158,14 +3184,14 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-release-nachweis"></a>Release-Nachweis | Archivierter Nachweis der Release-Prüfungen (Gates, Berichte und Laufnachweise) zu genau einem Release (LH-QA-26) |
 | <a id="glossar-restore"></a>Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
 | <a id="glossar-restrict-semantik"></a>Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht (LH-FA-02) |
-| <a id="glossar-rezertifizierung"></a>Rezertifizierung | Kampagne je Mandant, in der benannte Prüfende bestehende Zuweisungen bis zu einer Frist bestätigen oder entziehen; niemand bewertet die eigene Zuweisung (LH-FA-42) |
+| <a id="glossar-rezertifizierung"></a>Rezertifizierung | Kampagne je Mandant, in der benannte Prüfende, denen die Policy das Entscheiden ausdrücklich erlaubt, bestehende Zuweisungen bis zu einer Frist bestätigen oder entziehen; niemand bewertet die eigene Zuweisung (LH-FA-42) |
 | <a id="glossar-rolle-berechtigung"></a>Rolle (Berechtigung) | Rolle: Objekt des Framework-Typs Rolle in einem Mandanten, das Berechtigungen bündelt und Identitäten zugewiesen wird. Berechtigung: ein benanntes Recht, das eine Rolle trägt und dessen Wirkung Policy, Regelkatalog und Abbildung festlegen (LH-FA-38). Rollenänderung: Anlegen, Ändern oder Löschen einer Rolle, wirksam erst mit der Freigabe durch eine zweite Person. Rollen eines Zielsystems (etwa Realm- oder Datenbankrollen), die Systemrolle `security-officer` und die Projektrollen Security Owner und Release-Manager sind davon zu unterscheiden |
 | <a id="glossar-rueckfuehrung"></a>Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | <a id="glossar-rueckkehrdatum"></a>Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
-| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40) und entscheidet eskalierte Rezertifizierungen (LH-FA-42). Nicht der [Security Owner](#glossar-security-owner) des Projekts |
-| <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz und Ausnahmefreigaben, den Abgleich nach LH-RB-14 sowie die Policy der Keycloak-Anbindung (LH-FA-25 e)). Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
+| <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)). Nicht der [Security Owner](#glossar-security-owner) des Projekts |
+| <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
 | <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | <a id="glossar-snapshot"></a>Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
 | <a id="glossar-sollzustand"></a>Sollzustand | Aus dem Regelkatalog, den wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen (LH-FA-38, LH-FA-41) und dem Lebenszyklus der Identität (LH-FA-32) berechneter Zustand, den ein Zielsystem erhalten soll |
@@ -3243,3 +3269,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.41.0 | 2026-11-26 | Jedes Release liefert alles, was spezifiziert ist: die Adapter für Persistenz, OIDC, OpenTelemetry, Messaging und Prozess, der Spring-Boot-Starter, die Connectoren aller Provisionierungsziele und das Testkit; die Referenzanwendung bildet in jedem Release die Basiskomposition und die weitere Komposition, alle Läufe gegen sie sind Release-Gate; jeder Baustein hat Testumgebung und E2E. „Optional“ meint allein die Nutzung durch den Anwender. Lieferumfang-Erklärung und Lieferregel, „nicht ausgeliefert“ und „nicht gebildet“ entfallen; zugesagt ist als Verzeichnis allein das Referenzverzeichnis; LH-FA-25 und LH-FA-28 bis LH-FA-31 tragen neue Titel; Verweise auf das Glossar sind verlinkt (§1, LH-FA-05, LH-FA-10, LH-FA-11, LH-FA-16, LH-FA-18, LH-FA-22, LH-FA-23, LH-FA-25, LH-FA-27 bis LH-FA-33, LH-QA-05, LH-QA-06, LH-QA-08 bis LH-QA-10, LH-QA-20, LH-QA-21, LH-QA-24, LH-QA-27 bis LH-QA-30, LH-QA-32 bis LH-QA-34, LH-RB-01, LH-RB-07 bis LH-RB-11, §5, Glossar) | — |
 | 0.42.0 | 2026-11-26 | IGA ist vollständig Abnahmegegenstand: Rollen- und Berechtigungskatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung mit befristeten Ausnahmen, befristete Zuweisungen, Rezertifizierung und Berechtigungsberichte (LH-FA-38 bis LH-FA-43, LH-QA-37); Active Directory als Provisionierungsziel mit eigener Integrations-E2E gegen eine Testinstanz eines AD-kompatiblen Domänencontrollers (LH-FA-44, LH-QA-36, LH-RB-16); aus dem Access Management kommen Rollenpflege und befristete Zuweisung hinzu, eine eigene Anmeldung nicht; neue Ausschlüsse für Anmeldung, Mehr-Faktor-Anmeldung, Single Sign-on, Föderation, Privileged Access Management über Genehmigung und Befristung hinaus und den Betrieb eines Active Directory, der Ausschluss der Antrags-, Genehmigungs- und Rezertifizierungsprozesse entfällt (§1, §5); Zielliste, Testumgebungen, Audit, Mandantentrennung und E2E angeglichen (LH-FA-05, LH-FA-06, LH-FA-23, LH-FA-26, LH-FA-27, LH-FA-29, LH-FA-32, LH-FA-36, LH-FA-37, LH-QA-07, LH-QA-21, LH-QA-32, LH-RB-09, Glossar); Rollenänderungen werden erst mit der Freigabe durch eine zweite Person wirksam; `security-owner` ist eine feste Systemrolle außerhalb des Rollenkatalogs; Zugriffsanfragen kennen den Zustand „gescheitert“ mit codiertem Grund; Ausnahmen der Funktionstrennung gelten höchstens 90 Tage und werden von einem anderen Principal genehmigt als die zugehörige Anfrage; Prüfende sehen bei pseudonymisierten Attributen nur Pseudonyme; Active-Directory-Konten werden deaktiviert und ohne Passwort angelegt; die Identität eines Principals gehört zum Sicherheitskontext (LH-FA-05, LH-FA-06, LH-FA-24, LH-FA-32, LH-FA-36, LH-FA-38 bis LH-FA-40, LH-FA-42, LH-FA-44, LH-QA-32, LH-QA-36, LH-QA-37, §5, Glossar) | — |
 | 0.43.0 | 2026-11-26 | Sicherheitsentscheidungen zur Governance: Eine Zugriffsanfrage entscheidet nur, wer für die Rolle verantwortlich ist und dem die Policy das Genehmigen ausdrücklich erlaubt; niemand gibt eine Änderung an einer Rolle frei, die seine Identität trägt oder als Begünstigter offen angefragt hat; die Audit-Ereignisse der Governance enthalten Kennungen, Berechtigungsnamen und Kennzeichen, nicht Name, Beschreibung oder Begründungstexte; die Systemrolle heißt Security Officer (`security-officer`), Security Owner bezeichnet allein die Rolle im Projekt; die ersten zwei Principals mit Identität und ihre Policy-Zuteilung entscheidet die Anwendung; offene Zugriffsanfragen zu einer ausgetretenen oder gelöschten Identität scheitern sofort (LH-FA-06, LH-FA-32, LH-FA-37, LH-FA-38, LH-FA-39, LH-FA-40, LH-FA-42, LH-QA-37, Glossar) | — |
+| 0.44.0 | 2026-11-26 | Benennung, Verantwortung oder Systemrolle allein berechtigen in der Governance weder zum Handeln noch zum Lesen, zusätzlich erlaubt es die Policy ausdrücklich: Entscheiden und Lesen in der Rezertifizierung, Lesen von Zugriffsanfragen durch Verantwortliche und Genehmigen von Ausnahmen; ausgenommen bleibt das Lesen und Zurückziehen der eigenen Anfrage; wer in einem Mandanten Regelpakete freigeben darf, und die Policy der Keycloak-Anbindung verantwortet statt des Security Owners des Projekts der Security Officer des Mandanten (LH-FA-06, LH-FA-14, LH-FA-25, LH-FA-39, LH-FA-40, LH-FA-42, LH-QA-37, Glossar) | — |
