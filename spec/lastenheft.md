@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.49.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.50.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-26
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-27
 
 ---
 
@@ -1603,18 +1603,18 @@ schon `ACTIVE` war, wird nie `PLANNED`.
 **Löschfrist:** Die Löschfrist beginnt mit dem Übergang nach `DISABLED` mit dem Grund `LEFT`. Sie ist je Installation
 konfigurierbar (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), gilt in jedem Mandanten, und ihr
 Default ist dokumentiert. Ein zeitgesteuerter Übergang prüft fällige Fristen und Rückkehrdaten; er ist idempotent und
-auditiert, und ein fälliger Übergang, der während eines Ausfalls fällig wurde, wird nach dem Wiederanlauf nachgeholt.
-Zulässige Wechsel des Grundes sind `TEMPORARY_ABSENCE` nach `LEFT` (die Frist beginnt mit dem Wechsel neu),
-`TEMPORARY_ABSENCE` nach `SECURITY_HOLD` (das Rückkehrdatum entfällt, und die Sperre gilt als von dem Principal
-ausgelöst, der den Grund wechselt) und `SECURITY_HOLD` nach `LEFT` (dieser nur unter den Bedingungen des Aufhebens einer
-Sicherheitssperre, damit zwischen Sperre und Austritt kein Konto aktiv wird); jeder andere Wechsel setzt zuerst die
-Reaktivierung voraus. Eine Rückkehr oder Reaktivierung bricht die Frist ab. **Audit:** Jeder Übergang, auch ein
-zeitgesteuerter, ist ein Audit-Ereignis mit Zustand vorher und nachher, Grund, gegebenenfalls Rückkehrdatum und dem
-auslösenden Principal; ein Fristablauf, ein Eintritts-, Austritts-, Wiedereintritts- oder Rückkehrdatum erscheint als
-Auslöser „System“. Ein Übergang aus einem Lauf einer führenden Quelle nennt zusätzlich die Quelle (LH-FA-45 g)). Das
-Ereignis trägt nur Kennungen und den codierten Grund (LH-RB-12). **Mandant:** Jede Identität gehört genau einem
-Mandanten (LH-FA-36). Der zeitgesteuerte Übergang wirkt im Mandanten der Identität und ruht, solange dieser gesperrt ist
-(LH-FA-37); die Rolle Security Officer wird je Mandant vergeben.
+auditiert, und ein fälliger Übergang, der während eines Ausfalls fällig wurde, wird nach dem Wiederanlauf nachgeholt;
+nach einem Restore gilt LH-FA-48 e). Zulässige Wechsel des Grundes sind `TEMPORARY_ABSENCE` nach `LEFT` (die Frist
+beginnt mit dem Wechsel neu), `TEMPORARY_ABSENCE` nach `SECURITY_HOLD` (das Rückkehrdatum entfällt, und die Sperre gilt
+als von dem Principal ausgelöst, der den Grund wechselt) und `SECURITY_HOLD` nach `LEFT` (dieser nur unter den
+Bedingungen des Aufhebens einer Sicherheitssperre, damit zwischen Sperre und Austritt kein Konto aktiv wird); jeder
+andere Wechsel setzt zuerst die Reaktivierung voraus. Eine Rückkehr oder Reaktivierung bricht die Frist ab. **Audit:**
+Jeder Übergang, auch ein zeitgesteuerter, ist ein Audit-Ereignis mit Zustand vorher und nachher, Grund, gegebenenfalls
+Rückkehrdatum und dem auslösenden Principal; ein Fristablauf, ein Eintritts-, Austritts-, Wiedereintritts- oder
+Rückkehrdatum erscheint als Auslöser „System“. Ein Übergang aus einem Lauf einer führenden Quelle nennt zusätzlich die
+Quelle (LH-FA-45 g)). Das Ereignis trägt nur Kennungen und den codierten Grund (LH-RB-12). **Mandant:** Jede Identität
+gehört genau einem Mandanten (LH-FA-36). Der zeitgesteuerte Übergang wirkt im Mandanten der Identität und ruht, solange
+dieser gesperrt ist (LH-FA-37); die Rolle Security Officer wird je Mandant vergeben.
 
 **Ruhende Beziehungen:** Mit dem Übergang nach `DISABLED` mit `LEFT` und weiter im Zustand `DELETED`
 [ruhen](#glossar-ruhende-beziehung) die Beziehungen der Identität, aus denen sich Rechte ergeben können, auch in dieser
@@ -1623,8 +1623,11 @@ zugeordneten Principals) und für Dienstidentitäten (LH-FA-38, LH-FA-49): Aus i
 handelt oder genehmigt aus ihnen; Verbote wirken weiter. Ausnahmen der Funktionstrennung für die Identität enden
 (LH-FA-40). Nach einer Rückkehr, auch einer vorab datierten, wirkt eine ruhende Beziehung oder Stellung erst, wenn ein
 berechtigter Principal (Deny-by-default, LH-FA-06), der nicht dieselbe Person ist (LH-FA-06 k)) und die Bedingung nach
-LH-FA-06 j) erfüllt, sie bestätigt; für eine Dienstidentität wird die Verantwortliche neu benannt (LH-FA-49 b)). Jede
-Bestätigung ist auditiert.
+LH-FA-06 j) erfüllt, sie bestätigt; für eine Dienstidentität wird die Verantwortliche neu benannt (LH-FA-49 b)). Der
+Bestätigende gehört weder zur Person der zurückgekehrten Identität noch zu der der anderen an der Beziehung beteiligten
+Identität. Wird eine ruhende Beziehung oder Stellung entfernt, ruht auch eine danach erneut angelegte gleiche (gleiche
+Art zwischen denselben Objekten), bis sie so bestätigt ist. Wer die Stellung einer Vorgesetzten bestätigt, gilt als
+derjenige, der sie zuletzt gesetzt hat (LH-FA-47 c)). Jede Bestätigung ist auditiert.
 
 **Zeitzone:** Die Kalendertage des Lebenszyklus (Rückkehr-, Eintritts-, Austritts- und Wiedereintrittsdatum) gelten in
 einer Zeitzone der Installation (konfigurierbar, Default UTC; eine unbekannte Zeitzone wird abgewiesen). Ein Tag beginnt
@@ -1718,8 +1721,11 @@ entstehen lässt. Eine Änderung der Zeitzone ist im Audit jedes Mandanten erfas
   Verantwortliche, und die Ausnahme ist beendet; erst nach der Bestätigung durch eine andere Person wirkt jeweils die
   bestätigte.
 - **Negative (Bestätigung):** Gegeben: Eine ruhende Beziehung nach der Rückkehr. Wenn: die zurückgekehrte Person selbst,
-  auch über eine von ihr verantwortete Dienstidentität, ein Principal ohne Erlaubnis oder ohne aktive Personenidentität
-  bestätigt. Dann: wird jede Bestätigung abgewiesen und auditiert, und die Beziehung ruht.
+  auch über eine von ihr verantwortete Dienstidentität, die andere an der Beziehung beteiligte Person, ein Principal
+  ohne Erlaubnis oder ohne aktive Personenidentität bestätigt. Dann: wird jede Bestätigung abgewiesen und auditiert, und
+  die Beziehung ruht.
+- **Negative (neu angelegt):** Gegeben: Eine zurückgekehrte Identität mit einer ruhenden Stellung als Vorgesetzte. Wenn:
+  sie oder jemand anderes die Beziehung entfernt und gleich neu anlegt. Dann: ruht auch die neue, bis sie bestätigt ist.
 - **Boundary (Zeitzone):** Gegeben: Eine konfigurierte Zeitzone mit Zeitumstellung und Daten an den Tagen der
   Umstellung. Wenn: die Uhr die Tage erreicht. Dann: wirkt jedes Datum genau einmal zum ersten Zeitpunkt seines
   Kalendertags in dieser Zeitzone; eine unbekannte Zeitzone wird bei der Konfiguration abgewiesen.
@@ -2263,8 +2269,8 @@ erlaubt, gibt die [Genehmigung](#glossar-genehmigung) oder lehnt ab.
 - b) Zustände: beantragt, genehmigt, abgelehnt, zurückgezogen, verfallen, ausgeführt, gescheitert. Eine neue Anfrage ist
   beantragt; von dort wird sie genehmigt, abgelehnt, zurückgezogen (nur durch den Antragsteller), verfällt oder
   scheitert (nur beim Austritt oder Löschen des Begünstigten, j)). Eine genehmigte Anfrage wird ausgeführt, scheitert
-  (j)) oder ist wieder beantragt, wenn eine Zustimmung entfällt (c)). Abgelehnt, zurückgezogen, verfallen, ausgeführt
-  und gescheitert sind Endzustände; offen ist eine Anfrage, die beantragt oder genehmigt ist.
+  (j)) oder ist wieder beantragt, wenn eine Zustimmung entfällt (c), LH-FA-47 c)). Abgelehnt, zurückgezogen, verfallen,
+  ausgeführt und gescheitert sind Endzustände; offen ist eine Anfrage, die beantragt oder genehmigt ist.
 - c) Genehmigen und ablehnen darf nur ein Principal, den die Rolle als Genehmigenden bestimmt (verantwortlich für die
   Rolle oder die Vorgesetzte des Begünstigten, LH-FA-47 d)) und dem die Policy das Genehmigen ausdrücklich erlaubt
   (Deny-by-default, LH-FA-06); keines der beiden genügt allein. Er erfüllt die Bedingung nach LH-FA-06 j) und hat die
@@ -2995,13 +3001,14 @@ Rezertifizierung und Funktionstrennung.
 
 #### LH-FA-47 — Organisationsstruktur und Vorgesetzte
 
-**Beschreibung:** Je Mandant bilden [Organisationseinheiten](#glossar-organisationseinheit) einen Baum; Identitäten
-gehören einer Einheit an und haben eine [Vorgesetzte](#glossar-vorgesetzte), die für den Rollenkatalog zur
-Genehmigenden werden kann.
+**Beschreibung:** Je Mandant bilden [Organisationseinheiten](#glossar-organisationseinheit) Bäume; Identitäten gehören
+einer Einheit an und haben eine [Vorgesetzte](#glossar-vorgesetzte), die für den Rollenkatalog zur Genehmigenden werden
+kann.
 
 - a) Eine Organisationseinheit ist ein Objekt eines Framework-Typs (LH-FA-01) in genau einem Mandanten, mit Name und
-  optional einer übergeordneten Einheit desselben Mandanten; die Einheiten bilden einen Baum ohne Zyklen, auch bei
-  gleichzeitigen Änderungen. Das Löschen ist abgewiesen, solange Identitäten oder Untereinheiten an ihr hängen.
+  optional einer übergeordneten Einheit desselben Mandanten; die Einheiten bilden Bäume ohne Zyklen, auch bei
+  gleichzeitigen Änderungen; eine Einheit ohne übergeordnete ist die Wurzel eines Baums, und mehrere sind zulässig. Das
+  Löschen ist abgewiesen, solange Identitäten oder Untereinheiten an ihr hängen.
 - b) Eine Identität gehört höchstens einer Einheit an und hat höchstens eine Vorgesetzte: eine Identität der Art
   `PERSON` desselben Mandanten, nicht sie selbst, ohne Zyklen. Eine Dienstidentität hat keine eigene Vorgesetzte
   (LH-FA-49 e)). Der Verweis auf die Vorgesetzte hindert das Löschen ihrer Identität nicht (LH-FA-02).
@@ -3009,10 +3016,12 @@ Genehmigenden werden kann.
   nur mit Kennungen. Niemand legt die Vorgesetzte einer Identität der eigenen Person fest, ändert oder entfernt sie
   (LH-FA-06 k)), auch nicht über einen Lauf (LH-FA-45 l)). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat,
   entscheidet über keine Zugriffsanfrage, deren Begünstigter diese Identität ist, auch nicht ein anderer Principal
-  derselben Person. Stammt die Angabe aus einem Lauf einer führenden Quelle, gilt das für jeden an dem Lauf Beteiligten
-  (LH-FA-45 l)). Bei einer Dienstidentität gilt es für die letzte Benennung der verantwortlichen Identität und für das
-  letzte Setzen der Vorgesetzten dieser Identität. Führende Quellen können Zugehörigkeit und Vorgesetzte liefern
-  (LH-FA-45).
+  derselben Person. Eine zuvor gegebene Zustimmung zu einer noch nicht ausgeführten solchen Anfrage entfällt damit; eine
+  genehmigte Anfrage ist wieder beantragt (auditiert, Auslöser „System“, LH-FA-39 c)). Das Entfallen gilt ebenso in den
+  beiden folgenden Fällen. Stammt die Angabe aus einem Lauf einer führenden Quelle, gilt das für jeden an dem Lauf
+  Beteiligten (LH-FA-45 l)). Bei einer Dienstidentität gilt es für die letzte Benennung der verantwortlichen Identität
+  und für das letzte Setzen der Vorgesetzten dieser Identität. Führende Quellen können Zugehörigkeit und Vorgesetzte
+  liefern (LH-FA-45).
 - d) Der Rollenkatalog bestimmt je Rolle, wer genehmigt: die Verantwortlichen (Default), die Vorgesetzte des
   Begünstigten oder beide (je eine Zustimmung, also zwei, von verschiedenen Principals, die auch nicht dieselbe Person
   sind). Bei den Verantwortlichen gilt die Zahl der Genehmigenden (LH-FA-38 a)); bei der Vorgesetzten ist sie eins, bei
@@ -3058,6 +3067,11 @@ Genehmigenden werden kann.
   und D sind für die Rolle verantwortlich und haben die Erlaubnis der Policy. Wenn: A oder ein anderer Principal seiner
   Person über eine Anfrage für I und B, C oder D über eine für J entscheidet. Dann: wird jede Entscheidung mit einer
   eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
+- **Boundary (mehrere Bäume):** Gegeben: Zwei Einheiten ohne übergeordnete mit je einer Untereinheit. Wenn: sie angelegt
+  werden und danach eine Wurzel unter die andere gehängt wird. Dann: ist beides zulässig.
+- **Negative (Zustimmung vor dem Setzen):** Gegeben: Eine Rolle mit „beide“ und A, verantwortlich und zur
+  Organisationspflege berechtigt. Wenn: A einer Anfrage für I zustimmt, danach M als Vorgesetzte von I setzt und M
+  zustimmt. Dann: ist die Anfrage nicht genehmigt, und die Zustimmung von A ist entfallen und auditiert.
 
 **Out-of-Scope:** Eskalation an höhere Ebenen; Vertretung; Rezertifizierung durch Vorgesetzte (Prüfende bleiben
 benannt, LH-FA-42); automatische Rollen aus der Einheit außerhalb des Regelkatalogs; mehrere Einheiten je Identität;
@@ -3078,10 +3092,11 @@ sie zum Datum aus (LH-FA-32).
   Eine Identität, die schon `ACTIVE` war, erhält kein künftiges Eintrittsdatum; ihr Wiedereintritt wird nach f) datiert.
 - c) Das Austrittsdatum ist der letzte Tag: Zu Beginn des Folgetags wird die Identität `DISABLED` mit `LEFT` mit allen
   Folgen (LH-FA-32). Steht sie dann unter `SECURITY_HOLD`, geschieht das nicht selbsttätig: Der Austritt wird als fällig
-  ausgewiesen, und den Wechsel nimmt der [Security Officer](#glossar-security-officer) unter den bestehenden
-  Bedingungen vor. Hebt er die Sperre bei fälligem Austritt auf, wird die Identität nicht `ACTIVE`, sondern wechselt
-  nach `LEFT`. Wer unter `TEMPORARY_ABSENCE` steht, wechselt mit dem Fälligwerden nach `LEFT`; fallen Rückkehr und
-  Austritt auf denselben Beginn, gilt der Austritt.
+  ausgewiesen, und den Wechsel nimmt der [Security Officer](#glossar-security-officer) unter den bestehenden Bedingungen
+  vor. Die Sperre ist auch dann noch zulässig, wenn der Austritt schon fällig, aber nicht vollzogen ist, und hat
+  dieselbe Folge. Hebt er die Sperre bei fälligem Austritt auf, wird die Identität nicht `ACTIVE`, sondern wechselt nach
+  `LEFT`. Wer unter `TEMPORARY_ABSENCE` steht, wechselt mit dem Fälligwerden nach `LEFT`; fallen Rückkehr und Austritt
+  auf denselben Beginn, gilt der Austritt.
 - d) Die Daten sind bis zum Wirksamwerden änderbar und entfernbar. Setzen, Ändern und Entfernen sind auditiert und
   brauchen dieselbe Berechtigung wie der Übergang, den das Datum auslöst (Deny-by-default, LH-FA-06). Ein Datum, dessen
   Wirkungszeitpunkt erreicht ist, ist sofort fällig; das Entfernen des Eintrittsdatums einer `PLANNED`-Identität macht
@@ -3093,8 +3108,11 @@ sie zum Datum aus (LH-FA-32).
   j)); ein Lauf einer führenden Quelle ändert und entfernt es nicht und weist den Fall aus.
 - e) Die zeitgesteuerten Übergänge sind idempotent und auditiert, werden nach einem Ausfall nachgeholt und ruhen,
   solange der Mandant gesperrt ist (LH-FA-37). Sind beim Nachholen Eintritt und Austritt fällig, entsteht in keinem Ziel
-  ein Konto. Werden während eines Ausfalls
-  der Ablauf der Löschfrist und ein Wiedereintritt fällig, werden sie in der Reihenfolge ihrer Fälligkeit nachgeholt.
+  ein Konto. Werden während eines Ausfalls der Ablauf der Löschfrist und ein Wiedereintritt fällig, werden sie in der
+  Reihenfolge ihrer Fälligkeit nachgeholt. Nach einem Restore (LH-QA-08) führt das Framework die zeitgesteuerten
+  Übergänge, die eine Identität aktivieren (Rückkehr, Eintritt, Wiedereintritt) oder löschen, erst nach einer
+  dokumentierten Frist nach dessen Abschluss aus (Default 24 Stunden), damit verlorene Änderungen wiederholt werden
+  können; Austritte laufen sofort.
 - f) Eine Identität in `DISABLED` mit `LEFT` oder in `DELETED` kann ein künftiges Wiedereintrittsdatum erhalten. Setzen,
   Ändern und Entfernen sind bis zum Wirksamwerden möglich, auditiert und brauchen dieselbe Berechtigung wie die
   Reaktivierung. Ein nicht künftiges Datum und ein Datum für eine Identität in einem anderen Zustand werden abgewiesen.
@@ -3148,6 +3166,11 @@ sie zum Datum aus (LH-FA-32).
   der eigenen Identität oder der Dienstidentität ändert oder entfernt, auch über einen zweiten Principal, bzw. als nicht
   dazu Befugter oder ein Lauf das fällige Austrittsdatum entfernt. Dann: bleibt jedes Datum unverändert, die Anfragen
   werden abgewiesen und auditiert, und der Lauf weist den Fall aus.
+- **Boundary (Restore):** Gegeben: Eine Sicherung, in der eine ausgetretene Identität ein Wiedereintrittsdatum hat, das
+  danach entfernt wurde. Wenn: wiederhergestellt wird, der Tag erreicht ist und ein Berechtigter das Datum innerhalb der
+  Frist entfernt. Dann: ist die Identität zu keinem Zeitpunkt reaktiviert.
+- **Boundary (Sperre bei fälligem Austritt):** Gegeben: Eine Identität mit fälligem, noch nicht vollzogenem Austritt.
+  Wenn: sie unter `SECURITY_HOLD` gestellt wird. Dann: gelingt die Sperre, und der Austritt ist als fällig ausgewiesen.
 
 **Out-of-Scope:** Vorab angelegte deaktivierte Konten vor dem Eintritt; Uhrzeiten.
 
@@ -4400,7 +4423,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-objektinstanz-object-instance"></a>Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
 | <a id="glossar-objekttyp-object-type"></a>Objekttyp (Object Type) | Im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
 | <a id="glossar-optionaler-baustein"></a>Optionaler Baustein | Adapter, Connector, Umsetzung der Policy oder Testkit, den ein Anwender nicht einbinden muss (keine Pflichtabhängigkeit seiner Anwendung); „optional“ betrifft allein diese Nutzung, jedes Release liefert den Baustein (LH-FA-16) |
-| <a id="glossar-organisationseinheit"></a>Organisationseinheit | Knoten des Organisationsbaums eines Mandanten mit Name und optional übergeordneter Einheit; eine Identität gehört höchstens einer an (LH-FA-47) |
+| <a id="glossar-organisationseinheit"></a>Organisationseinheit | Knoten eines Organisationsbaums eines Mandanten mit Name und optional übergeordneter Einheit; eine Identität gehört höchstens einer an (LH-FA-47) |
 | <a id="glossar-outbox"></a>Outbox | In derselben Transaktion wie die Mutation gespeicherte Ereignisnachricht; benennt die Zusage, nicht das Umsetzungsmuster |
 | <a id="glossar-plattformbetreiber-betreiber"></a>Plattformbetreiber, Betreiber | Stakeholder (§2), der eine Installation betreibt; das Lastenheft nennt ihn kurz „Betreiber“ |
 | <a id="glossar-policy"></a>Policy | Entscheidung, ob ein Zugriff erlaubt ist, standardmäßig verweigernd; ein Port, den das Framework selbst umsetzt und für den eigene Umsetzungen möglich sind (LH-FA-06, LH-FA-50). Verschieden davon sind Retry- und Drift-Policy und die Policies eines Zielsystems |
@@ -4522,3 +4545,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.47.0 | 2026-11-26 | Änderungen der zugelassenen Freigabeschlüssel erfasst das Framework beim Übernehmen selbst als Audit-Ereignis, mit dem ändernden Principal, wenn die Anwendung ihn mitgibt; ohne Erfassung keine Übernahme und in der Instanz keine Aktivierung (LH-FA-14) | — |
 | 0.48.0 | 2026-11-26 | Neu: Übernahme von Identitäten aus führenden Quellen mit CSV-Adapter und Schutzschwelle (LH-FA-45), Bestandsaufnahme der Zielsysteme mit verwaisten Konten (LH-FA-46), Organisationsstruktur, Vorgesetzte und Genehmigung durch sie (LH-FA-47), vorab datierter Eintritt und Austritt mit dem Zustand `PLANNED` (LH-FA-48), nicht menschliche Identitäten (LH-FA-49) und ihre E2E (LH-QA-38); dazu Sperrvermerk beim Löschen, Entknüpfen und Entfernen von Quellen, Schutzschwellen mit Mindestzahl, Änderungsschwelle und freizugebendem erstem Lauf, geplanter Wiedereintritt, kein Entscheiden durch den, der die Vorgesetzte gesetzt hat, keine Rezertifizierung der eigenen Dienstidentität, entscheidende Handlungen nur mit aktiver Personenidentität (LH-FA-06) und Messung der Dauer von Quellenlauf und Bestandsaufnahme ohne Zeitwert (LH-QA-39); angepasst unter anderem Löschen (LH-FA-02), Provisionierung, Governance, Lebenszyklus, Publikation, Mandantentrennung, Nachweise, globale Ausschlüsse und Glossar | — |
 | 0.49.0 | 2026-11-26 | Eigene Autorisierung: Berechtigungsmodell und Umsetzung der Policy aus Rollen, Beziehungen und Bedingungen mit Verbotsvorrang, Prüffällen und Grenzen (LH-FA-50); Berechtigungsabfragen mit Erklärung, Stapel und Listen (LH-FA-51); Nachweis und Messung (LH-QA-40); Quarantäne-Entscheidung und Zuordnen oder Ausnehmen in der Bestandsaufnahme sind entscheidende Handlungen (LH-FA-06); angepasst §1, §5, Glossar, LH-FA-12, LH-FA-13, LH-FA-14, LH-FA-16, LH-FA-37, LH-FA-38, LH-FA-43, LH-FA-47, LH-QA-07, LH-QA-21, LH-QA-37; Vier-Augen- und Selbstausschlussregeln vergleichen Identitäten samt verantworteter Dienstidentitäten; das Framework führt die Zuordnung der Principals; Freigabe der Konfiguration führender Quellen, vom Betreiber gebundener Zugang zu Quellen und Zugangsdaten der Ziele, Zählung von Neuanlagen und Daten, Ausschluss Beteiligter; keine Änderung Rechte erzeugender Beziehungen und Attribute zu eigenen Gunsten; ruhende Beziehungen nach dem Austritt; Aktivierung nur neuer Modellstände ohne Aussperrung; Berechtigungsmodell und Audit der Installation für die Mandantenverwaltung; Listen scheitern nicht an der Zahl; Erstübernahme durch Aufträge nur nach Einschalten; Zeitzone, eigene und fällige Daten, entfallende Zustimmungen, zeitgesteuerte Übergänge ohne eigene Erlaubnis der Policy, Sperrvermerke und Ausnehmungen über den Restore, Aufbewahrung gehaltener Bestände, nicht wirksame Verantwortliche und Schutz vor Umgehung über die Objektverwaltung (LH-FA-02, LH-FA-05, LH-FA-06, LH-FA-14, LH-FA-24, LH-FA-25, LH-FA-32, LH-FA-33, LH-FA-36 bis LH-FA-40, LH-FA-42, LH-FA-45 bis LH-FA-51, LH-QA-05, LH-QA-07, LH-QA-13, LH-QA-37, LH-QA-38, LH-QA-40, LH-RB-12, Glossar); dazu Zustimmung einer zweiten Person bei jedem Zuordnen, Ändern und Lösen von Principals außerhalb des Startzustands, auch einmal für eine Liste, befristetes Wiederöffnen des Startzustands durch den Betreiber, Selbstausschluss auch beim Anlegen außer am neuen Objekt, Aktivieren freigegebener neuer Modellstände ohne Erlaubnis der Policy, Unterschriften von Ersteller und Freigebendem mit einem Principal zugeordneten Schlüsseln, Reihenfolge der Stände durch das Framework, Eskalation und Verfall angehaltener Läufe, Berechtigung für das Rückkehrdatum, Mitzählen der vorgesehenen Benennung beim Anlegen einer Kampagne und benannte Restrisiken (LH-FA-05, LH-FA-06, LH-FA-14, LH-FA-24, LH-FA-32, LH-FA-42, LH-FA-45, LH-FA-49, LH-FA-50, LH-QA-37, LH-QA-38, LH-QA-40, Glossar) | — |
+| 0.50.0 | 2026-11-27 | Klargestellt: mehrere Organisationsbäume je Mandant; eine Zustimmung entfällt, wenn der Zustimmende danach die Vorgesetzte setzt; ruhende Beziehungen bestätigt keine der beteiligten Personen, neu angelegte gleiche ruhen ebenfalls, das Bestätigen einer Vorgesetzten gilt als Setzen; Sicherheitssperre auch bei fälligem Austritt; nach einem Restore aufgeschobene aktivierende und löschende Übergänge (LH-FA-32, LH-FA-39, LH-FA-47, LH-FA-48, Glossar) | — |
