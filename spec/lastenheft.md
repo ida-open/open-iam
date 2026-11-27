@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.52.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.53.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-27
 
@@ -823,8 +823,9 @@ Kennung, und bei einem Paket eines Mandanten diesen Mandanten; nur dort wird er 
 derselbe Schlüssel anderswo zugelassen ist. Restrisiko: Zwei Installationen mit derselben Kennung unterscheidet das
 Framework nicht. Die Reihenfolge der Stände vergibt das Framework (LH-FA-50 e)). Aktiviert wird nur ein Stand, der darin
 nach jedem bisher aktivierten desselben Pakets steht; wer zu einem früheren Inhalt zurückkehren will, erstellt ihn als
-neuen Stand mit neuen Unterschriften. Wer in einem Mandanten Regelpakete freigeben darf, verantwortet dessen [Security
-Officer](#glossar-security-officer).
+neuen Stand mit neuen Unterschriften. Ein aktiver Stand endet allein durch die Aktivierung eines späteren. Restrisiko:
+Nach einem Restore (LH-QA-08) kann ein abgelöster Stand wieder aktivierbar sein. Wer in einem Mandanten Regelpakete
+freigeben darf, verantwortet dessen [Security Officer](#glossar-security-officer).
 
 Jede Änderung eines Regelpakets, auch eines [Berechtigungsmodells](#glossar-berechtigungsmodell), ist eine privilegierte
 Regeländerung. Zur Prüfung eines Berechtigungsmodells vor der Aktivierung gehören seine Prüffälle (LH-FA-50 e)). Bei
@@ -1141,22 +1142,26 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   und auditiert, die zeitgesteuerten mit dem Auslöser „System“. Restrisiko: Ob jemand eine Liste Eintrag für Eintrag
   prüft, sieht das System nicht.
 - g) Startzustand: Ein neuer Mandant ist im Startzustand; in ihm braucht es die Zustimmung nach f) nicht, b) gilt auch
-  dann. Er endet, sobald erstmals zwei Personen einen Principal haben, und kehrt nicht von selbst wieder: Weder
-  Austritt, Löschen oder Lösen noch ein Wechsel der Verantwortlichen öffnet ihn; das kann nur der Betreiber (h)).
-  Restrisiko: Ein Restore auf einen Stand vor seinem Ende stellt ihn wieder her. Folge: Danach braucht eine Zuordnung
-  zwei handlungsfähige Personen neben der betroffenen Identität.
+  dann. Er endet, sobald im Mandanten zwei verschiedene Personen eine Zuordnung haben oder hatten, auch nacheinander;
+  Lösen, Austritt oder Löschen zählen eine Person nicht heraus. Er kehrt nicht von selbst wieder, auch nicht durch einen
+  Wechsel der Verantwortlichen; öffnen kann ihn nur der Betreiber (h)). Restrisiko: Ein Restore auf einen Stand vor
+  seinem Ende stellt ihn wieder her. Folge: Danach braucht eine Zuordnung zwei handlungsfähige Personen neben der
+  betroffenen Identität.
 - h) Wiederöffnen des Startzustands: Fehlen die handlungsfähigen Personen dafür, etwa nach einem Austritt oder dem
   Wegfall eines Ausstellers, kann allein der Betreiber den Startzustand eines Mandanten befristet wieder öffnen,
-  außerhalb der Mandantenkonfiguration; kein Principal und keine Erlaubnis der Policy bewirkt das. Den Anlass prüft das
-  Framework nicht. Die Öffnung nennt den Mandanten und als Zeitpunkt ihr Ende, höchstens 24 Stunden nach dem Übernehmen;
-  nach diesem Zeitpunkt wirkt sie nicht, auch nicht nach Neustart oder Restore. Das Framework erfasst sie samt Ende im
-  Audit des Mandanten, ohne diese Erfassung wirkt sie nicht, und kennzeichnet dort jede während der Öffnung ohne
-  Zustimmung wirksame Zuordnung. b) gilt auch dann. Folge: Der Ausweg setzt einen Principal voraus, dem die Policy das
-  Zuordnen erlaubt, notfalls ohne Identität (e)) oder nach dem Aktivieren eines neuen Stands (LH-FA-50 e)); die
-  Anwenderdokumentation beschreibt das. Restrisiko: Im Startzustand, auch im wieder geöffneten, kann eine berechtigte
-  Person allein jeder Identität außer denen der eigenen Person Principals zuordnen und in deren Namen handeln, auch eine
-  scheinbar zweite Person schaffen; diese Zuordnungen bestehen danach fort. Wer als Betreiber öffnet oder es veranlasst,
-  bestimmt, wann das möglich ist.
+  außerhalb der Mandantenkonfiguration; kein Principal und keine Erlaubnis der Policy bewirkt das. Er übergibt die
+  Öffnung im laufenden Betrieb, ohne Neustart, und kann sie ebenso vorzeitig schließen; beides gilt für alle Instanzen.
+  Den Anlass prüft das Framework nicht. Die Öffnung nennt den Mandanten und als Zeitpunkt ihr Ende, höchstens 24 Stunden
+  nach dem Übernehmen; nach diesem Zeitpunkt oder dem Schließen wirkt sie nicht, auch nicht nach Neustart oder Restore;
+  ein Restore schließt sie. Das Framework erfasst sie samt Ende und das Schließen im Audit des Mandanten, ohne die
+  Erfassung der Öffnung wirkt sie nicht, und kennzeichnet dort jede während der Öffnung ohne Zustimmung wirksame
+  Zuordnung. b) gilt auch dann. Folge: Der Ausweg setzt einen Principal voraus, dem die Policy das Zuordnen erlaubt,
+  notfalls ohne Identität (e)) oder nach dem Aktivieren eines neuen Stands (LH-FA-50 e)); die Anwenderdokumentation
+  beschreibt das. Restrisiko: Im Startzustand, auch im wieder geöffneten, kann eine berechtigte Person allein jeder
+  Identität außer denen der eigenen Person Principals zuordnen und in deren Namen handeln, auch eine scheinbar zweite
+  Person schaffen; diese Zuordnungen bestehen danach fort. Wer als Betreiber öffnet oder es veranlasst, bestimmt, wann
+  das möglich ist; der Weg dafür liegt in der Anwendung und ist dort abzusichern, was die Anwenderdokumentation
+  beschreibt. Geht die Erfassung einer Öffnung bei einem Restore verloren, gilt ihre erneute Übergabe als neu.
 
 **Akzeptanzkriterien:**
 
@@ -1219,6 +1224,12 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   zuordnet, eine Öffnung mit einem Ende mehr als 24 Stunden nach dem Übernehmen oder in der Vergangenheit übernommen
   wird, ein Principal oder die Mandantenkonfiguration eine Öffnung verlangt oder die Erfassung im Audit scheitert. Dann:
   wirkt keine unzulässige Zuordnung bzw. die Öffnung nicht.
+- **Boundary (nacheinander):** Gegeben: Ein Mandant im Startzustand. Wenn: ein Principal einer Identität zugeordnet und
+  wieder gelöst, danach ein Principal einer anderen Identität und dann ein dritter zugeordnet wird. Dann: wirken die
+  ersten beiden Zuordnungen ohne Zustimmung, die dritte nicht.
+- **Boundary (Schließen):** Gegeben: Ein Mandant mit laufender, ohne Neustart übergebener Öffnung. Wenn: der Betreiber
+  sie vor ihrem Ende schließt und danach in einer anderen Instanz und nach einem Neustart ohne Zustimmung zugeordnet
+  werden soll. Dann: wird jede Zuordnung abgewiesen, und Öffnen und Schließen stehen im Audit des Mandanten.
 
 **Out-of-Scope:** Keycloak als Pflicht-IdP oder IAM-Fachautorisierung allein aus Realm-Rollen.
 
@@ -1644,7 +1655,10 @@ Bestätigende gehört weder zur Person der zurückgekehrten Identität noch zu d
 Identität. Wird eine ruhende Beziehung oder Stellung entfernt, ruht auch eine danach erneut angelegte gleiche (gleiche
 Art zwischen denselben Objekten), bis sie so bestätigt ist. Wer die Stellung einer Vorgesetzten bestätigt, gilt
 zusätzlich zu dem, der sie zuletzt gesetzt hat, als solcher (LH-FA-47 c)). Vom Framework selbst geführte Beziehungen zu
-Zielkonten verschaffen keine Rechte und ruhen nicht. Jede Bestätigung ist auditiert.
+Zielkonten verschaffen keine Rechte und ruhen nicht. Stellungen, die an einem Principal hängen, etwa die Verantwortung
+für eine Rolle, ruhen auch nach dem Löschen der Identität weiter; ihr Vermerk benennt den Principal nur durch eine nicht
+rückrechenbare Angabe, und wird derselbe Principal erneut zugeordnet, wirken sie erst nach der Bestätigung. Jede
+Bestätigung ist auditiert.
 
 **Zeitzone:** Die Kalendertage des Lebenszyklus (Rückkehr-, Eintritts-, Austritts- und Wiedereintrittsdatum) gelten in
 einer Zeitzone der Installation (konfigurierbar, Default UTC; eine unbekannte Zeitzone wird abgewiesen). Ein Tag beginnt
@@ -4255,11 +4269,13 @@ maschinenlesbare SBOM (LH-FA-18, LH-QA-17) und legt ihr Format nicht fest. Die N
   Schlüsseln sind Bausteine der Löschung personenbezogener Daten. Beim Löschen einer mit einer führenden Quelle
   verknüpften Identität bleiben allein ein Sperrvermerk, der das Korrelationsmerkmal weder im Klartext noch
   rückrechenbar enthält (LH-FA-45 i)), und die Zuordnungen ihrer Principals ohne Klartext von Aussteller und Kennung
-  (LH-FA-24 d)). Das Löschen entfernt auch ihre Werte in angehaltenen Läufen und im Bericht der Bestandsaufnahme
-  (LH-FA-45 m), LH-FA-46 e)). Sperrvermerke, Sperren und Ausnehmungen liegen ohne Begründungstexte außerhalb der
-  wiederherzustellenden Datenhaltung. Die Orientierung an der Datenschutz-Grundverordnung und an den BSI-Vorgaben regelt
-  LH-RB-14. Die rechtliche Einordnung nach der Datenschutz-Grundverordnung nimmt der Datenschutzbeauftragte des
-  Auftraggebers vor.
+  (LH-FA-24 d)) sowie die Vermerke ihrer ruhenden Stellungen (LH-FA-32). Zuordnungen und diese Vermerke ohne Klartext
+  bleiben auch beim Löschen jeder anderen Identität. Das Löschen entfernt auch die Werte der
+  Identität in angehaltenen Läufen und im
+  Bericht der Bestandsaufnahme (LH-FA-45 m), LH-FA-46 e)). Sperrvermerke, Sperren und Ausnehmungen liegen ohne
+  Begründungstexte außerhalb der wiederherzustellenden Datenhaltung. Die Orientierung an der Datenschutz-Grundverordnung
+  und an den BSI-Vorgaben regelt LH-RB-14. Die rechtliche Einordnung nach der Datenschutz-Grundverordnung nimmt der
+  Datenschutzbeauftragte des Auftraggebers vor.
 - **Nachweis:** Payload-Scanner mit synthetischen Personendaten über Audit-Ereignisse, Telemetrie, Fehlermeldungen sowie
   nach dem Löschen und nach einem Restore mit anschließender Wiederanwendung der Löschung über Objektspeicher,
   Versionshistorie, Ereignisse und Aufträge ohne Treffer (LH-QA-03, LH-QA-23, LH-QA-08); derselbe Scanner findet den
@@ -4416,7 +4432,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-genehmigung"></a>Genehmigung | Zustimmung eines oder zweier Principals, die die Rolle als Genehmigende bestimmt (Verantwortliche, [Vorgesetzte](#glossar-vorgesetzte) des Begünstigten oder beide) und denen die Policy das Genehmigen ausdrücklich erlaubt, zu einer Zugriffsanfrage; keiner von ihnen ist Antragsteller oder Begünstigter oder [dieselbe Person](#glossar-dieselbe-person) wie sie (LH-FA-39). Davon verschieden ist die Freigabe, etwa eines Regelpakets (LH-FA-14), einer Rollenänderung (LH-FA-38) oder einer Rückführung (LH-FA-33) |
 | <a id="glossar-grund-der-deaktivierung"></a>Grund der Deaktivierung (`lifecycleReason`) | Pflichtangabe des Zustands `DISABLED`: ein Wert der geschlossenen, codierten Menge `LEFT` (Austritt), `TEMPORARY_ABSENCE` (Beurlaubung, Elternzeit, unbezahlter Urlaub, Sabbatical) und `SECURITY_HOLD` (Sicherheitssperre); kein Freitext, nicht zu verwechseln mit dem Ursachencode eines Provisionierungsauftrags (LH-FA-32, LH-FA-05) |
 | <a id="glossar-iam"></a>IAM (Identity and Access Management) | Verwaltung von Identitäten und ihrer Zugriffsrechte; im Lastenheft die IAM-Anwendungsfälle, aus dem Access Management darunter Rollenpflege und befristete Zuweisung, dazu die Autorisierung mit Berechtigungsabfragen (LH-FA-50, LH-FA-51); eine Anmeldung gehört nicht dazu (§5) |
-| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); dazu die Anwendungsfälle nach LH-FA-45 bis LH-FA-49 (Konfigurieren, Starten, Prüfen und Freigeben eines Laufs einer führenden Quelle, Bestandsaufnahme mit Zuordnen und Ausnehmen, Pflegen von Organisationseinheiten und Vorgesetzten, Setzen von Eintritts- und Austrittsdatum, Benennen der Verantwortlichen einer Dienstidentität, Entknüpfen, Entfernen einer Quelle, Aufheben einer Sperre, Setzen des Wiedereintrittsdatums, Freigeben der Konfiguration einer führenden Quelle, Zuordnen, Ändern und Lösen eines Principals samt Zustimmung einer zweiten Person, Bestätigen ruhender Beziehungen); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
+| <a id="glossar-iam-anwendungsfall"></a>IAM-Anwendungsfall | Anlegen, Ändern oder Deaktivieren einer Identität (Deaktivieren mit Grund, LH-FA-32) sowie Zuweisen oder Entziehen einer Rolle; dazu die Governance-Anwendungsfälle: Pflegen einer Rolle sowie Freigeben, Ablehnen und Zurückziehen einer Rollenänderung (LH-FA-38), Beantragen, Genehmigen, Ablehnen und Zurückziehen einer Zugriffsanfrage (LH-FA-39), Pflegen einer Funktionstrennungsregel und Genehmigen einer Ausnahme (LH-FA-40), befristetes Zuweisen (LH-FA-41), Anlegen einer Rezertifizierungskampagne und Entscheiden in ihr (LH-FA-42) und Abrufen eines Berechtigungsberichts (LH-FA-43); dazu die Anwendungsfälle nach LH-FA-45 bis LH-FA-49 (Konfigurieren, Starten, Prüfen und Freigeben eines Laufs einer führenden Quelle, Bestandsaufnahme mit Zuordnen und Ausnehmen, Pflegen von Organisationseinheiten und Vorgesetzten, Setzen von Eintritts- und Austrittsdatum, Benennen der Verantwortlichen einer Dienstidentität, Entknüpfen, Entfernen einer Quelle, Aufheben einer Sperre, Setzen des Wiedereintrittsdatums, Freigeben der Konfiguration einer führenden Quelle, Zuordnen, Ändern und Lösen eines Principals samt Zustimmen, Ablehnen und Zurückziehen, Bestätigen ruhender Beziehungen); jeweils im Mandantenkontext und mit Policy-Prüfung, jede Änderung mit Audit-Ereignis; diese Anwendungsfälle prüfen LH-FA-26 und LH-FA-27 |
 | <a id="glossar-iam-api"></a>IAM-API | Öffentliche, versionierte, typisierte In-Process-Schnittstelle der IAM-Library, über die die IAM-Anwendungsfälle aufgerufen werden |
 | <a id="glossar-identitaetsart"></a>Identitätsart, Dienstidentität | Unveränderliche Art einer Identität: `PERSON` oder `SERVICE`; eine Dienstidentität (`SERVICE`) hat eine verantwortliche Identität der Art `PERSON`, mit der sie [dieselbe Person](#glossar-dieselbe-person) ist, und ein Principal mit Dienstidentität führt keine entscheidende Handlung aus (LH-FA-06 j), LH-FA-49) |
 | <a id="glossar-identitaetslebenszyklus"></a>Identitätslebenszyklus | Zustände einer Identität im System: `PLANNED` (Eintritt bevorstehend, keine Konten in Zielen), `ACTIVE`, `DISABLED` (mit Grund der Deaktivierung) und `DELETED` (die verwalteten Konten in den Zielen sind gelöscht, die Identität bleibt im System); Zustand und Grund bestimmen den Sollzustand der Konten (LH-FA-32) |
@@ -4564,3 +4580,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.50.0 | 2026-11-27 | Klargestellt: mehrere Organisationsbäume je Mandant; eine Zustimmung entfällt, wenn der Zustimmende danach die Vorgesetzte setzt; ruhende Beziehungen bestätigt keine der beteiligten Personen, neu angelegte gleiche ruhen ebenfalls, das Bestätigen einer Vorgesetzten gilt als Setzen; Sicherheitssperre auch bei fälligem Austritt; nach einem Restore aufgeschobene aktivierende und löschende Übergänge (LH-FA-32, LH-FA-39, LH-FA-47, LH-FA-48, Glossar) | — |
 | 0.51.0 | 2026-11-27 | Klargestellt: welche Zustimmung beim Setzen der Vorgesetzten entfällt; Setzende und Bestätigende sind beide ausgeschlossen; Beziehungen zu Zielkonten verschaffen keine Rechte; der Aufschub nach einem Restore beträgt fest 24 Stunden (LH-FA-32, LH-FA-47, LH-FA-48, Glossar) | — |
 | 0.52.0 | 2026-11-27 | Unterschriebene Pakete nennen auch die Installation; jede Änderung eines Regelpakets ist privilegiert; ein früherer Stand wird nicht erneut aktiviert; der Startzustand endet einmalig und kehrt nur durch den Betreiber wieder; offene Anforderungen zur Zuordnung lassen sich ablehnen und zurückziehen, verfallen und entfallen bei Sicherheitssperre des Anfordernden (LH-FA-06, LH-FA-14, LH-FA-24) | — |
+| 0.53.0 | 2026-11-27 | Ein aktiver Paketstand endet nur durch einen späteren, Restrisiko nach Restore; der Startzustand endet, sobald zwei Personen eine Zuordnung haben oder hatten; Öffnung durch den Betreiber im laufenden Betrieb mit vorzeitigem Schließen; Vermerke ruhender Stellungen überdauern das Löschen ohne Klartext (LH-FA-14, LH-FA-24, LH-FA-32, LH-RB-12, Glossar) | — |
