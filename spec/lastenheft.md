@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.59.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.60.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-27
 
@@ -349,11 +349,11 @@ Fehler und Wiederholungen sind kontrolliert.
 - h) Für das Ziel LDAP-Verzeichnis ist allein das Referenzverzeichnis (LH-RB-09) zugesagt. Active Directory ist ein
   eigenes Ziel (LH-FA-44); ein anderes Verzeichnis ist kein zugesagtes Ziel.
 - i) Die Konfiguration eines Ziels (Connector-Konfiguration, Abbildung, Geltungsbereich und Positivliste) gehört genau
-  einem Mandanten; ein Auftrag eines Mandanten erreicht nur die Ziele dieses Mandanten (LH-FA-36). Die Verweise auf die
-  Zugangsdaten eines Ziels (Port zur [Secret-Verwaltung](#glossar-secret-verwaltung)) legt allein der Betreiber fest und
-  bindet sie an den Mandanten und an die Gegenstelle, für die sie gelten; keine Konfiguration eines Mandanten legt sie
-  fest oder ändert sie, und das Framework verwendet einen Verweis nur in diesem Mandanten und nur gegenüber dieser
-  Gegenstelle.
+  einem Mandanten, und niemand ändert sie zu eigenen Gunsten (LH-FA-50 h)); ein Auftrag eines Mandanten erreicht nur die
+  Ziele dieses Mandanten (LH-FA-36). Die Verweise auf die Zugangsdaten eines Ziels (Port zur
+  [Secret-Verwaltung](#glossar-secret-verwaltung)) legt allein der Betreiber fest und bindet sie an den Mandanten und an
+  die Gegenstelle, für die sie gelten; keine Konfiguration eines Mandanten legt sie fest oder ändert sie, und das
+  Framework verwendet einen Verweis nur in diesem Mandanten und nur gegenüber dieser Gegenstelle.
 - j) Für eine Identität im Zustand `PLANNED` entsteht kein Provisionierungsauftrag (LH-FA-48). Ein vorhandenes, nicht
   verwaltetes Konto ordnet das System auf bestätigte Anforderung zu (LH-FA-46). Ein Auftrag übernimmt es nur, wenn die
   Konfiguration des Ziels die automatische Erstübernahme ausdrücklich einschaltet; ohne diese Einstellung (Default: nur
@@ -3455,14 +3455,20 @@ Beziehungen und Bedingungen entscheidet.
   Personen. Nicht als auslösende Person gilt, wer für eine Identität der eigenen Person selbst eine Rolle beantragt hat,
   für das, was die Verarbeitung allein wegen dieser von anderen genehmigten Zuweisung an Identitäten dieser Person
   bewirkt; die Genehmigenden gelten weiter als auslösende. Ebenso gilt nicht als auslösende Person, wer ein Regelpaket
-  unterschrieben oder aktiviert hat, für das, was die Verarbeitung allein wegen dessen Aktivierung bewirkt. Folge: Wer
-  eine Rolle genehmigt, lässt damit zu, was die freigegebenen Regeln aus ihr folgen lassen; und wer ein Regelpaket mit
-  einer zweiten Person freigibt, kann sich darin begünstigen, wofür beide einstehen. Folge: Wer eine Verarbeitung
-  auslösen darf, bewirkt für andere, was die freigegebene Regel vorsieht, auch ohne die Erlaubnis für die einzelnen
-  Änderungen; für sich selbst gewinnt er damit ohne die Zustimmung anderer weder ein Recht noch eine Rolle noch ein
-  Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage genehmigt er nicht. Ein Entzug in
-  einem Ziel (Deaktivieren, Löschen, Entziehen einer Zuordnung) scheitert nicht an der Policy: Die dafür nötige
-  Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert.
+  unterschrieben oder aktiviert hat, für das, was die Verarbeitung allein wegen dessen Aktivierung bewirkt, sofern zwei
+  verschiedene Personen mit Identität es unterschrieben haben; über Zugriffsanfragen, die daraus entstehen, entscheidet
+  er weiterhin nicht. Das Zusammenwirken solcher Zuweisungen und Aktivierungen untereinander und mit vorhandenen Angaben
+  macht niemanden zur auslösenden Person, und das Ergebnis hängt nicht davon ab, wann verarbeitet wird. Folge: Wer eine
+  Rolle genehmigt, lässt damit zu, was die freigegebenen Regeln aus ihr und den vorhandenen Angaben folgen lassen, auch
+  aus solchen, die die Antragstellende selbst gesetzt hat; wer ein Regelpaket mit einer zweiten Person freigibt, kann
+  sich darin begünstigen, wofür beide einstehen. Restrisiko: Folgt aus einem selbst gepflegten Attribut erst zusammen
+  mit einer genehmigten Rolle ein Recht, sieht die Genehmigung das nicht; die Policy sollte solche Attribute nicht zur
+  Selbstpflege freigeben. Folge: Wer eine Verarbeitung auslösen darf, bewirkt für andere, was die freigegebene Regel
+  vorsieht, auch ohne die Erlaubnis für die einzelnen Änderungen; für sich selbst gewinnt er damit ohne die Zustimmung
+  anderer weder ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene
+  Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel (Deaktivieren, Löschen, Entziehen einer Zuordnung)
+  scheitert nicht an der Policy: Die dafür nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht
+  auswertbarer Policy und bleibt auditiert.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -3476,10 +3482,12 @@ Beziehungen und Bedingungen entscheidet.
   verschaffen. Für Rollen gilt das ebenso: Eine Rollenänderung wird abgewiesen, wenn durch sie eine Identität der Person
   des Vorschlagenden oder des Freigebenden ein Recht gewinnt, ein Verbot gegen sie nicht mehr zutrifft oder ihr
   Sollzustand ein Konto oder eine Zuordnung neu verlangt, und niemand entzieht oder verkürzt eine Zuweisung einer
-  Identität der eigenen Person, wenn damit ein Verbot gegen sie nicht mehr zutrifft. Ein solcher Versuch wird abgewiesen
-  und auditiert. Direkte Rechte an einem einzelnen Objekt sind Beziehungen des Objektmodells; eine eigene Rechtetabelle
-  gibt es nicht. Restrisiko: Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt
-  das Framework nicht.
+  Identität der eigenen Person, wenn damit ein Verbot gegen sie nicht mehr zutrifft. Ebenso wird eine Änderung der
+  Konfiguration eines Ziels (LH-FA-05 i)) abgewiesen, wenn durch sie der Sollzustand einer Identität der Person des
+  Ändernden ein Konto oder eine Zuordnung neu verlangt. Ein solcher Versuch wird abgewiesen und auditiert. Direkte
+  Rechte an einem einzelnen Objekt sind Beziehungen des Objektmodells; eine eigene Rechtetabelle gibt es nicht.
+  Restrisiko: Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
+  nicht.
 - i) Modell, Rechte und Beziehungen wirken nur im eigenen Mandanten (LH-FA-36). Die Mandantenverwaltung wirkt ohne
   Mandantenkontext (LH-FA-37); kein Modell eines Mandanten erlaubt sie; über sie entscheidet allein das
   Berechtigungsmodell der Installation (j)).
@@ -3633,6 +3641,17 @@ Beziehungen und Bedingungen entscheidet.
 - **Boundary (Aktivierung eines Regelpakets):** Gegeben: Ein freigegebenes Regelpaket mit einem berechneten Attribut für
   alle Identitäten, das eine Zuordnung im Ziel verlangt, unterschrieben von zwei Personen mit Identität. Wenn: es
   aktiviert wird. Dann: erhalten beide wie alle anderen Wert und Zuordnung.
+- **Negative (Zielkonfiguration zu eigenen Gunsten):** Gegeben: Eine Person, die die Konfiguration eines Ziels ändern
+  darf und selbst in der Abteilung A ist. Wenn: sie die Abbildung oder die Positivliste so ändert, dass die Abteilung A,
+  und danach so, dass eine andere Abteilung eine privilegierte Gruppe verlangt. Dann: wird das erste ohne
+  Zustandsänderung und ohne Auftrag abgewiesen und auditiert, das zweite gelingt.
+- **Boundary (Zusammenwirken):** Gegeben: Zwei von anderen genehmigte, selbst beantragte Rollen derselben Person und ein
+  früher gesetztes Attribut, aus denen zusammen ein berechneter Wert eine Zuordnung im Ziel verlangt. Wenn: beide
+  Zuweisungen vor und nach der Verarbeitung der jeweils anderen ausgeführt werden. Dann: erhält die Person in jedem Fall
+  Wert und Zuordnung.
+- **Negative (Aktivierung ohne zwei Personen):** Gegeben: Ein Regelpaket wie bei der Aktivierung eines Regelpakets,
+  unterschrieben von einer Person mit Identität und mit dem Schlüssel eines Principals ohne Identität. Wenn: es
+  aktiviert wird. Dann: bleibt der Wert der unterzeichnenden Person unbestimmt, und sie erhält daraus keine Zuordnung.
 
 **Out-of-Scope:** Ein eigener Autorisierungsserver und ein eigener Rechtespeicher; Beziehungstypen, die zur Laufzeit
 definiert werden (LH-FA-01); wählbare Konsistenzstufen; Rechte über Mandantengrenzen; wem das Modell der Installation
@@ -4772,3 +4791,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.57.0 | 2026-11-27 | Prozessdefinitionen nur mit Freigabe durch zwei Personen; auslösende Personen gelten bei Hintergrundverarbeitung als Handelnde; Abgleichsmerkmale ändert ein Prozess nur mit ausdrücklicher Erlaubnis; Freigeben einer Benennung der eigenen Person ist Selbstbenennung; Aktivieren eines freigegebenen Stands ist kein Zugriff der Mandantenverwaltung (LH-FA-04, LH-FA-05, LH-FA-06, LH-FA-37, LH-FA-38, LH-FA-50) | — |
 | 0.58.0 | 2026-11-27 | Prozesse beenden selbst angelegte Zuweisungen und entfernen nicht vom Framework geführte Beziehungen; spätere Stände können laufende Instanzen abbrechen; Zugriffsanfrage für auslösende Personen bei genehmigungspflichtigen Rollen; Bestätigen unbestimmter berechneter Werte; nicht zu eigenen Gunsten auch für Konten und Zuordnungen in Zielen; Aktivieren ohne Erlaubnis nur für Berechtigungsmodelle (LH-FA-04, LH-FA-06, LH-FA-37, LH-FA-39, LH-FA-50) | — |
 | 0.59.0 | 2026-11-27 | Keine direkte Zuweisung an die eigene Person; wer für sich beantragt bzw. ein Regelpaket unterschreibt oder aktiviert, gilt für dessen Folgen nicht als auslösende Person; mindestens drei Personen zum Anlegen einer Rolle; Anfragen aus der Verarbeitung entscheidet keine auslösende Person; Restrisiko Abbruch nach Restore (LH-FA-04, LH-FA-38, LH-FA-39, LH-FA-50, Glossar) | — |
+| 0.60.0 | 2026-11-27 | Zielkonfiguration nicht zu eigenen Gunsten; Zusammenwirken genehmigter Zuweisungen, Aktivierungen und vorhandener Angaben macht nicht zur auslösenden Person; Ausnahme beim Aktivieren nur bei zwei Personen mit Identität und ohne Entscheidungsrecht über daraus entstandene Anfragen (LH-FA-05, LH-FA-50) | — |
