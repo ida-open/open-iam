@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.53.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.54.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-27
 
@@ -352,7 +352,8 @@ Fehler und Wiederholungen sind kontrolliert.
   Abgleichsmerkmal es trifft, verletzt die Rechtegrenze. Ein Attribut, das einem Ziel als Abgleichsmerkmal dient, ändert
   nur, wem die Policy das Ändern dieses Attributs ausdrücklich erlaubt, und niemand an einer Identität der eigenen
   Person (LH-FA-06 k)). Beim Anlegen eines neuen Objekts braucht es die ausdrückliche Erlaubnis zum Ändern nicht; an
-  einer neu angelegten Identität der eigenen Person setzt es trotzdem niemand (LH-FA-50 h)).
+  einer neu angelegten Identität der eigenen Person setzt es trotzdem niemand (LH-FA-50 h)). Ist ein Abgleichs- oder
+  Korrelationsmerkmal berechnet, gilt das für jedes Attribut, aus dem es berechnet wird.
 
 **Akzeptanzkriterien:**
 
@@ -2757,10 +2758,13 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
 - c) Ein Lauf verarbeitet den Vollbestand, auf Anforderung und zeitgesteuert, und ist idempotent; je Quelle läuft
   höchstens ein Lauf zugleich. Je Datensatz lautet das Ergebnis: angelegt, geändert, unverändert oder abgewiesen
   (ungültig, Korrelationsmerkmal fehlt, doppelt, trifft mehrere Identitäten oder gesperrt nach i) und j)). Nichts wird
-  geraten. Eine unverknüpfte Identität, auf die das Korrelationsmerkmal genau passt, wird verknüpft. Angelegt und
-  verknüpft werden nur Identitäten der Art `PERSON` (LH-FA-49); ein Datensatz, der eine mit einer anderen Quelle
-  verknüpfte Identität oder eine Dienstidentität trifft, wird abgewiesen. Ist die Quelle nicht lesbar, verletzt sie das
-  Format oder fehlt eine in der Abbildung genannte Spalte, scheitert der Lauf als Ganzes ohne Änderung.
+  geraten. Eine unverknüpfte Identität, auf die das Korrelationsmerkmal genau passt, wird verknüpft. Das Attribut, das
+  als Korrelationsmerkmal dient, ändert an einer unverknüpften Identität nur, wem die Policy das Ändern dieses Attributs
+  ausdrücklich erlaubt, und niemand an einer Identität der eigenen Person (LH-FA-06 k)); beim Anlegen gilt LH-FA-05 j)
+  entsprechend. Angelegt und verknüpft werden nur Identitäten der Art `PERSON` (LH-FA-49); ein Datensatz, der eine mit
+  einer anderen Quelle verknüpfte Identität oder eine Dienstidentität trifft, wird abgewiesen. Ist die Quelle nicht
+  lesbar, verletzt sie das Format oder fehlt eine in der Abbildung genannte Spalte, scheitert der Lauf als Ganzes ohne
+  Änderung.
 - d) Verschwindet der Datensatz einer verknüpften Identität, meldet der Lauf das nur (Default); je Quelle lässt sich
   stattdessen der Austritt (`DISABLED` mit `LEFT`, LH-FA-32) konfigurieren. Solange das Korrelationsmerkmal einer
   Identität in einem Datensatz steht, auch in einem abgewiesenen, gilt er nicht als verschwunden. Ein Lauf reaktiviert
@@ -2777,24 +2781,30 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
     erst verknüpft, die, für die er ein Eintrittsdatum setzte, verschöbe oder entfernte oder ein Austrittsdatum
     entfernte oder auf später verschöbe, und jede Identität, die er neu anlegen würde.
 
-  Ein Anteil hält den Lauf nur an, wenn er überschritten ist und zugleich mindestens die Mindestzahl Identitäten
-  betroffen ist; ist die Bezugsmenge leer, gilt der Anteil bei jeder gezählten Identität als überschritten. Eine leere
-  Quelle hält immer an, und solange noch kein Lauf einer Quelle angewandt wurde, wendet jeder Lauf erst nach Freigabe
-  an. Ein angehaltener Lauf wendet nichts an, bis ein berechtigter Principal, der die Bedingung nach LH-FA-06 j)
-  erfüllt, genau diesen Lauf freigibt; weder der Principal, der den Lauf angefordert hat, noch ein anderer derselben
-  Person gibt ihn frei ([Vier-Augen-Regel](#glossar-vier-augen-regel), LH-FA-06 k)). Freigegeben wird genau der
-  berichtete Stand: Haben sich Quelle oder betroffene Identitäten seitdem geändert oder lief die Quelle erneut (ein
-  Probelauf zählt nicht), wird die Freigabe abgewiesen. Solange ein Lauf angehalten ist, ruhen die zeitgesteuerten Läufe
-  der Quelle; ein angeforderter Lauf tritt an seine Stelle. Das Anhalten wird als Ereignis an den [Security
-  Officer](#glossar-security-officer) eskaliert und ist im Bericht abrufbar; eine Zustellung an Personen gehört nicht
-  dazu. Ein nicht freigegebener Lauf verfällt nach der Haltefrist der Quelle ab seinem Anhalten (ganze Stunden, Default
-  24, mindestens eine; ein kürzerer Wert wird abgewiesen): Er wird nicht mehr freigegeben, der Verfall ist auditiert
-  (Auslöser „System“), und die zeitgesteuerten Läufe laufen wieder; ein späterer Lauf hält erneut an, wenn seine
-  Bedingungen zutreffen. Der Verfall wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt ist
-  (LH-FA-37). Folge: Solange die Gründe des Anhaltens bestehen, werden auch die Austritte aus der Quelle nicht wirksam;
-  der Verfall ändert das nicht. Wer freigeben darf, kann vorher je Datensatz die bisherigen und die neuen Werte abrufen,
-  nur von Attributen, die er lesen darf, pseudonymisierte nur als Pseudonym; der Abruf ist berechtigt (Deny-by-default,
-  LH-FA-06) und auditiert. Der Bericht nennt, warum der Lauf angehalten ist.
+  Anteile und Mindestzahl gelten für den Lauf zusammen mit allen Läufen der Quelle, die im Zeitfenster davor und seit
+  dem letzten freigegebenen Lauf angewandt wurden; jede Identität zählt dabei je Anteil einmal, und die Bezugsmenge ist
+  die vor dem ersten dieser Läufe. Das Zeitfenster ist je Quelle konfigurierbar (ganze Stunden, Default 24, mindestens
+  eine; ein kürzerer Wert wird abgewiesen). Ein Lauf, der selbst keine Identität in einem Anteil zählt, hält
+  dessentwegen nicht an. Ein Anteil hält den Lauf nur an, wenn er überschritten ist und zugleich mindestens die
+  Mindestzahl Identitäten betroffen ist; ist die Bezugsmenge leer, gilt der Anteil bei jeder gezählten Identität als
+  überschritten. Eine leere Quelle hält immer an, und solange noch kein Lauf einer Quelle angewandt wurde, wendet jeder
+  Lauf erst nach Freigabe an. Ein angehaltener Lauf wendet nichts an, bis ein berechtigter Principal, der die Bedingung
+  nach LH-FA-06 j) erfüllt, genau diesen Lauf freigibt; nicht freigeben darf, wer diesen oder seit dem zuletzt
+  angewandten Lauf einen anderen angehaltenen Lauf der Quelle angefordert hat oder wer die wirksame Konfiguration
+  zuletzt geändert hat, auch nicht über einen anderen Principal derselben Person
+  ([Vier-Augen-Regel](#glossar-vier-augen-regel), LH-FA-06 k)). Freigegeben wird genau der berichtete Stand: Haben sich
+  Quelle oder betroffene Identitäten seitdem geändert oder lief die Quelle erneut (ein Probelauf zählt nicht), wird die
+  Freigabe abgewiesen. Solange ein Lauf angehalten ist, ruhen die zeitgesteuerten Läufe der Quelle; ein angeforderter
+  Lauf tritt an seine Stelle. Das Anhalten wird als Ereignis an den [Security Officer](#glossar-security-officer)
+  eskaliert und ist im Bericht abrufbar; eine Zustellung an Personen gehört nicht dazu. Ein nicht freigegebener Lauf
+  verfällt nach der Haltefrist der Quelle ab seinem Anhalten (ganze Stunden, Default 24, mindestens eine; ein kürzerer
+  Wert wird abgewiesen): Er wird nicht mehr freigegeben, der Verfall ist auditiert (Auslöser „System“), und die
+  zeitgesteuerten Läufe laufen wieder; ein späterer Lauf hält erneut an, wenn seine Bedingungen zutreffen. Der Verfall
+  wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt ist (LH-FA-37). Folge: Solange die Gründe
+  des Anhaltens bestehen, werden auch die Austritte aus der Quelle nicht wirksam; der Verfall ändert das nicht. Wer
+  freigeben darf, kann vorher je Datensatz die bisherigen und die neuen Werte abrufen, nur von Attributen, die er lesen
+  darf, pseudonymisierte nur als Pseudonym; der Abruf ist berechtigt (Deny-by-default, LH-FA-06) und auditiert. Der
+  Bericht nennt, warum der Lauf angehalten ist.
 - f) Ein Probelauf liefert denselben Bericht ohne Wirkung: keine Änderung, keine Verknüpfung, kein Zustandswechsel und
   kein Provisionierungsauftrag.
 - g) Jede Änderung ist ein Audit-Ereignis mit der Quelle als Herkunft, bei einem angeforderten Lauf mit dem Principal,
@@ -2826,16 +2836,19 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   Sperrvermerk, und wird die Identität gelöscht, während die Sperre gilt, bleibt sie als Sperrvermerk nach i). Beim
   Entfernen einer Quelle enden alle ihre Verknüpfungen ohne Lauf, und ein angehaltener Lauf verfällt.
 - k) Freigabe der Konfiguration: Das Anlegen und jede Änderung der Konfiguration einer führenden Quelle, auch der
-  Abbildung, der Schutzschwellen, der Mindestzahl, der Haltefrist, des Verhaltens beim Verschwinden und des Zeitplans,
-  werden erst wirksam, wenn eine andere Person als die ändernde sie freigibt (LH-FA-06 k)); ist einem der beiden keine
-  Identität zugeordnet, wird die Freigabe abgewiesen. Die Freigabe ist eine entscheidende Handlung (LH-FA-06 j)),
-  braucht eine eigene Berechtigung und gilt genau dem vorgelegten Inhalt. Bis dahin gilt die bisherige freigegebene
-  Konfiguration; ohne eine solche läuft die Quelle nicht.
+  Abbildung, der Schutzschwellen, der Mindestzahl, des Zeitfensters, der Haltefrist, des Verhaltens beim Verschwinden
+  und des Zeitplans, werden erst wirksam, wenn eine andere Person als die ändernde sie freigibt (LH-FA-06 k)); ist einem
+  der beiden keine Identität zugeordnet, wird die Freigabe abgewiesen. Die Freigabe ist eine entscheidende Handlung
+  (LH-FA-06 j)), braucht eine eigene Berechtigung und gilt genau dem vorgelegten Inhalt. Bis dahin gilt die bisherige
+  freigegebene Konfiguration; ohne eine solche läuft die Quelle nicht.
 - l) Beteiligte: Beteiligt an einem Lauf ist, wer die wirksame Konfiguration angelegt, geändert oder freigegeben oder
   den Lauf angefordert oder freigegeben hat. Für eine Identität der Person eines Beteiligten übernimmt ein Lauf weder
   die Vorgesetzte noch ein Abgleichsmerkmal (LH-FA-05 j)) noch eine Änderung zu ihren Gunsten (LH-FA-50 h)) noch das
   Entfernen oder Verschieben ihres Austrittsdatums auf später; er weist den Fall aus. Einen so zurückgehaltenen Wert
-  setzt abweichend von b) ein berechtigter Principal, der nicht dieselbe Person ist.
+  setzt abweichend von b) ein berechtigter Principal, der nicht dieselbe Person ist. Bis dahin übernimmt auch kein
+  späterer Lauf eine solche Angabe der Quelle für dieses Attribut dieser Identität, gleich wer an ihm beteiligt ist und
+  ob die Quelle denselben oder einen weiteren Wert liefert; das endet, wenn ein solcher Principal den Wert setzt oder
+  die Quelle wieder den bestehenden Wert liefert.
 - m) Aufbewahrung: Die für einen angehaltenen Lauf gehaltenen Werte entfernt das System, sobald der Lauf angewandt,
   verfallen oder ersetzt ist oder die Quelle entfernt wird. Das Löschen einer Identität entfernt ihre Werte darin
   (LH-FA-02); ein so veränderter Lauf verfällt und wird nicht mehr freigegeben.
@@ -2850,15 +2863,20 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   Datensätze als unverändert und erzeugt weder eine Änderung noch ein Audit-Ereignis zu einer Identität noch einen
   Auftrag.
 - **Boundary (Verlustschwelle):** Gegeben: 100 verknüpfte, nicht ausgetretene Identitäten, die Schwelle 5 % und die
-  Mindestzahl 5. Wenn: ein Lauf 5 und ein anderer 6 von ihnen erstmals als verschwunden führen würde. Dann: wird der
-  erste angewandt; der zweite wendet nichts an, bis ein anderer berechtigter Principal als der Anfordernde ihn freigibt,
-  und wendet dann genau den berichteten Stand an.
-- **Boundary (Mindestzahl):** Gegeben: 10 verknüpfte Identitäten und die Defaults. Wenn: ein Lauf 4 und ein anderer 5
-  von ihnen erstmals als verschwunden führen würde. Dann: wird der erste trotz überschrittenen Anteils angewandt und der
-  zweite angehalten; eine Mindestzahl unter 1 wird bei der Konfiguration abgewiesen.
-- **Boundary (Änderungsschwelle):** Gegeben: 100 verknüpfte Identitäten und die Defaults. Wenn: ein Lauf bei 20 und ein
-  anderer bei 21 von ihnen ein geführtes Attribut, die Einheit oder die Vorgesetzte ändern oder entfernen würde. Dann:
-  wird der erste angewandt und der zweite angehalten, ohne eine Änderung.
+  Mindestzahl 5. Wenn: in zwei getrennten Fällen ohne vorherigen Lauf ein Lauf 5 bzw. 6 von ihnen erstmals als
+  verschwunden führen würde. Dann: wird der erste angewandt; der zweite wendet nichts an, bis ein anderer berechtigter
+  Principal als der Anfordernde ihn freigibt, und wendet dann genau den berichteten Stand an.
+- **Boundary (Mindestzahl):** Gegeben: 10 verknüpfte Identitäten und die Defaults. Wenn: in zwei getrennten Fällen ohne
+  vorherigen Lauf ein Lauf 4 bzw. 5 von ihnen erstmals als verschwunden führen würde. Dann: wird der erste trotz
+  überschrittenen Anteils angewandt und der zweite angehalten; eine Mindestzahl unter 1 wird bei der Konfiguration
+  abgewiesen.
+- **Boundary (verteilte Läufe):** Gegeben: 10 verknüpfte Identitäten, das Verschwinden-Verhalten Austritt und die
+  Defaults. Wenn: innerhalb von 24 Stunden drei Läufe erfolgen, denen erst 4, dann 4 weitere und dann 2 weitere
+  Datensätze fehlen. Dann: wird der erste angewandt, und der zweite hält an; ohne Freigabe tritt danach niemand mehr
+  aus.
+- **Boundary (Änderungsschwelle):** Gegeben: 100 verknüpfte Identitäten und die Defaults. Wenn: in zwei getrennten
+  Fällen ohne vorherigen Lauf ein Lauf bei 20 bzw. 21 von ihnen ein geführtes Attribut, die Einheit oder die Vorgesetzte
+  ändern oder entfernen würde. Dann: wird der erste angewandt und der zweite angehalten, ohne eine Änderung.
 - **Negative (erster Lauf):** Gegeben: Eine neue Quelle mit einem einzigen neuen Datensatz. Wenn: nach einem Probelauf
   der erste Lauf erfolgt und der Anfordernde ihn freigibt. Dann: wendet der Lauf nichts an, die Freigabe wird
   abgewiesen, und auch der nächste Lauf wartet auf eine Freigabe, solange keiner angewandt wurde.
@@ -2936,6 +2954,15 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   eine Datei, die für beide eine Vorgesetzte, ein Attribut mit zusätzlichen Rechten und ein späteres Austrittsdatum
   liefert, daneben Änderungen für Unbeteiligte. Wenn: der Lauf angewandt wird. Dann: bleiben die Werte beider
   unverändert und sind im Bericht ausgewiesen, die übrigen Änderungen sind wirksam.
+- **Negative (zurückgehalten bleibt):** Gegeben: Ein Lauf hat für die Person eines Beteiligten eine Vorgesetzte
+  zurückgehalten. Wenn: spätere Läufe ohne dessen Beteiligung denselben und danach einen weiteren Wert liefern. Dann:
+  übernimmt keiner die Angabe, bis eine andere Person den Wert setzt oder die Quelle den bestehenden liefert.
+- **Negative (Freigabe nach Verfall):** Gegeben: Ein von A angeforderter, angehaltener und verfallener Lauf und danach
+  ein zeitgesteuerter angehaltener Lauf mit geänderter Datei; B hat die wirksame Konfiguration zuletzt geändert. Wenn: A
+  oder B den zweiten freigeben. Dann: wird jede Freigabe abgewiesen.
+- **Negative (Korrelationsmerkmal):** Gegeben: Eine unverknüpfte Identität und ein Principal, der Attribute ändern darf,
+  aber ohne ausdrückliche Erlaubnis für das Korrelationsmerkmal, und einer mit ihr, dem die Identität gehört. Wenn:
+  jeder das Merkmal oder ein Attribut ändert, aus dem es berechnet wird. Dann: wird jede Änderung abgewiesen.
 - **Boundary (Vermerke nach Restore):** Gegeben: Nach dem Stand einer Sicherung wurde eine Identität angelegt, verknüpft
   und gelöscht und eine andere entknüpft. Wenn: die Datenhaltung wiederhergestellt wird und ein Lauf beide Datensätze
   liefert. Dann: entsteht keine Identität und keine Verknüpfung, und beide sind als gesperrt ausgewiesen.
@@ -2975,8 +3002,8 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   `DELETED` wird nicht zugeordnet, und das Konto der technischen Identität eines Connectors wird nicht zugeordnet.
 - d) Nichts wird durch die Bestandsaufnahme automatisch zugeordnet; mehrere ausgewählte Einträge lassen sich gemeinsam
   bestätigen, und trifft c) auf einen von ihnen nicht zu, wird die gemeinsame Bestätigung als Ganzes abgewiesen. Niemand
-  ordnet ein Konto einer Identität der eigenen Person zu (LH-FA-06 k)); ist dem Zuordnenden keine Identität zugeordnet,
-  wird abgewiesen (LH-FA-39 d)).
+  ordnet ein Konto einer Identität der eigenen Person zu, und niemand nimmt ein Konto aus, das eine Identität der
+  eigenen Person trifft (LH-FA-06 k)); ist dem Zuordnenden keine Identität zugeordnet, wird abgewiesen (LH-FA-39 d)).
 - e) Der Bericht ist maschinenlesbar und zeigt bei Konten, die verwaltet sind oder mindestens eine Identität treffen,
   pseudonymisierte Attribute und die ihnen nach der Abbildung entsprechenden Werte des Ziels nicht im Klartext
   (LH-FA-33). Restrisiko: Kontonamen, Distinguished Names, nicht abgebildete Werte und die Werte verwaister Konten sind
@@ -3009,6 +3036,9 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   Identität zuordnet, und ein Principal ohne Erlaubnis der Policy die Bestandsaufnahme anfordert, ihren Bericht liest,
   zuordnet oder ausnimmt. Dann: wird jede Anfrage mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Wirkung
   abgewiesen und ist auditiert.
+- **Negative (eigenes Konto ausnehmen):** Gegeben: Ein Konto, das eine Identität der Person eines berechtigten
+  Principals trifft. Wenn: er es ausnimmt, auch über einen zweiten Principal. Dann: wird mit einer eindeutigen
+  Fehlerkennung abgewiesen und auditiert, und das Konto ist nicht ausgenommen.
 - **Negative (Rechtegrenze und Ausnehmung):** Gegeben: Das Konto der technischen Identität des Connectors, ein
   ausgenommenes Konto und ein Provisionierungsauftrag, dessen Abgleichsmerkmal das ausgenommene trifft. Wenn: sie
   zugeordnet werden sollen bzw. der Auftrag läuft. Dann: werden die Zuordnungen abgewiesen, der Auftrag endet im
@@ -4581,3 +4611,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.51.0 | 2026-11-27 | Klargestellt: welche Zustimmung beim Setzen der Vorgesetzten entfällt; Setzende und Bestätigende sind beide ausgeschlossen; Beziehungen zu Zielkonten verschaffen keine Rechte; der Aufschub nach einem Restore beträgt fest 24 Stunden (LH-FA-32, LH-FA-47, LH-FA-48, Glossar) | — |
 | 0.52.0 | 2026-11-27 | Unterschriebene Pakete nennen auch die Installation; jede Änderung eines Regelpakets ist privilegiert; ein früherer Stand wird nicht erneut aktiviert; der Startzustand endet einmalig und kehrt nur durch den Betreiber wieder; offene Anforderungen zur Zuordnung lassen sich ablehnen und zurückziehen, verfallen und entfallen bei Sicherheitssperre des Anfordernden (LH-FA-06, LH-FA-14, LH-FA-24) | — |
 | 0.53.0 | 2026-11-27 | Ein aktiver Paketstand endet nur durch einen späteren, Restrisiko nach Restore; der Startzustand endet, sobald zwei Personen eine Zuordnung haben oder hatten; Öffnung durch den Betreiber im laufenden Betrieb mit vorzeitigem Schließen; Vermerke ruhender Stellungen überdauern das Löschen ohne Klartext (LH-FA-14, LH-FA-24, LH-FA-32, LH-RB-12, Glossar) | — |
+| 0.54.0 | 2026-11-27 | Zurückgehaltene Angaben bleiben es auch in späteren Läufen; Korrelationsmerkmal und Eingaben berechneter Merkmale geschützt; weitere Ausschlüsse bei der Freigabe angehaltener Läufe; Schutzschwellen über ein Zeitfenster; kein Ausnehmen eines eigenen Kontos (LH-FA-05, LH-FA-45, LH-FA-46) | — |
