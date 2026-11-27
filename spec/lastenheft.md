@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.60.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.60.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-27
 
@@ -3458,17 +3458,17 @@ Beziehungen und Bedingungen entscheidet.
   unterschrieben oder aktiviert hat, für das, was die Verarbeitung allein wegen dessen Aktivierung bewirkt, sofern zwei
   verschiedene Personen mit Identität es unterschrieben haben; über Zugriffsanfragen, die daraus entstehen, entscheidet
   er weiterhin nicht. Das Zusammenwirken solcher Zuweisungen und Aktivierungen untereinander und mit vorhandenen Angaben
-  macht niemanden zur auslösenden Person, und das Ergebnis hängt nicht davon ab, wann verarbeitet wird. Folge: Wer eine
-  Rolle genehmigt, lässt damit zu, was die freigegebenen Regeln aus ihr und den vorhandenen Angaben folgen lassen, auch
-  aus solchen, die die Antragstellende selbst gesetzt hat; wer ein Regelpaket mit einer zweiten Person freigibt, kann
-  sich darin begünstigen, wofür beide einstehen. Restrisiko: Folgt aus einem selbst gepflegten Attribut erst zusammen
-  mit einer genehmigten Rolle ein Recht, sieht die Genehmigung das nicht; die Policy sollte solche Attribute nicht zur
-  Selbstpflege freigeben. Folge: Wer eine Verarbeitung auslösen darf, bewirkt für andere, was die freigegebene Regel
-  vorsieht, auch ohne die Erlaubnis für die einzelnen Änderungen; für sich selbst gewinnt er damit ohne die Zustimmung
-  anderer weder ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene
-  Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel (Deaktivieren, Löschen, Entziehen einer Zuordnung)
-  scheitert nicht an der Policy: Die dafür nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht
-  auswertbarer Policy und bleibt auditiert.
+  hebt keine dieser beiden Ausnahmen auf, und das Ergebnis hängt nicht davon ab, wann verarbeitet wird; wer genehmigt
+  hat, gilt weiter als auslösende Person. Folge: Wer eine Rolle genehmigt, lässt damit zu, was die freigegebenen Regeln
+  aus ihr und den vorhandenen Angaben folgen lassen, auch aus solchen, die die Antragstellende selbst gesetzt hat; wer
+  ein Regelpaket mit einer zweiten Person freigibt, kann sich darin begünstigen, wofür beide einstehen. Restrisiko:
+  Folgt aus einem selbst gepflegten Attribut erst zusammen mit einer genehmigten Rolle ein Recht, sieht die Genehmigung
+  das nicht; die Policy sollte solche Attribute nicht zur Selbstpflege freigeben. Folge: Wer eine Verarbeitung auslösen
+  darf, bewirkt für andere, was die freigegebene Regel vorsieht, auch ohne die Erlaubnis für die einzelnen Änderungen;
+  für sich selbst gewinnt er damit ohne die Zustimmung anderer weder ein Recht noch eine Rolle noch ein Konto oder eine
+  Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel
+  (Deaktivieren, Löschen, Entziehen einer Zuordnung) scheitert nicht an der Policy: Die dafür nötige Rückführung
+  (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -4792,3 +4792,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.58.0 | 2026-11-27 | Prozesse beenden selbst angelegte Zuweisungen und entfernen nicht vom Framework geführte Beziehungen; spätere Stände können laufende Instanzen abbrechen; Zugriffsanfrage für auslösende Personen bei genehmigungspflichtigen Rollen; Bestätigen unbestimmter berechneter Werte; nicht zu eigenen Gunsten auch für Konten und Zuordnungen in Zielen; Aktivieren ohne Erlaubnis nur für Berechtigungsmodelle (LH-FA-04, LH-FA-06, LH-FA-37, LH-FA-39, LH-FA-50) | — |
 | 0.59.0 | 2026-11-27 | Keine direkte Zuweisung an die eigene Person; wer für sich beantragt bzw. ein Regelpaket unterschreibt oder aktiviert, gilt für dessen Folgen nicht als auslösende Person; mindestens drei Personen zum Anlegen einer Rolle; Anfragen aus der Verarbeitung entscheidet keine auslösende Person; Restrisiko Abbruch nach Restore (LH-FA-04, LH-FA-38, LH-FA-39, LH-FA-50, Glossar) | — |
 | 0.60.0 | 2026-11-27 | Zielkonfiguration nicht zu eigenen Gunsten; Zusammenwirken genehmigter Zuweisungen, Aktivierungen und vorhandener Angaben macht nicht zur auslösenden Person; Ausnahme beim Aktivieren nur bei zwei Personen mit Identität und ohne Entscheidungsrecht über daraus entstandene Anfragen (LH-FA-05, LH-FA-50) | — |
+| 0.60.1 | 2026-11-27 | Wortlaut: Zusammenwirken hebt die beiden Ausnahmen nicht auf, Genehmigende gelten weiter als auslösende (LH-FA-50) | — |
