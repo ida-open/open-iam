@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.55.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.56.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-27
 
@@ -451,8 +451,8 @@ Konfiguration der Rechte im Zielsystem durch das System selbst.
 
 **Beschreibung:** Alle Zugriffe (Lesen und Schreiben) auf Objekte und Attribute unterliegen einer standardmäßig
 verweigernden [Policy](#glossar-policy), die das Framework selbst umsetzt (LH-FA-50); die Ausnahmen für das Aktivieren
-eines Berechtigungsmodells und für zeitgesteuerte Übergänge stehen in LH-FA-50 e) und g). Fachliche Änderungen sind
-nachvollziehbar auditierbar.
+eines Berechtigungsmodells, für zeitgesteuerte Übergänge, für die Hintergrundverarbeitung nach freigegebenen Regeln und
+für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Änderungen sind nachvollziehbar auditierbar.
 
 - a) Audit-Ereignisse sind append-only: Ein einmal erfasstes Ereignis wird nicht geändert oder gelöscht; ein Ablauf ist
   nur durch das dokumentierte, selbst als Ereignis erfasste Aufbewahrungsverfahren zulässig.
@@ -518,8 +518,11 @@ nachvollziehbar auditierbar.
   dieselbe Person; wo der Handelnde nicht der Betroffene sein darf, gilt jede Identität seiner Person als er selbst. Das
   gilt für jede solche Regel dieses Lastenhefts; für die Rückführung (LH-FA-33) gilt es, soweit die Identitätsverwaltung
   eingebunden ist. Maßgeblich sind die Zuordnung und die Verantwortung zum Zeitpunkt jeder der beiden Handlungen und zum
-  Zeitpunkt der Prüfung; stimmt die Person nach einem dieser Stände überein, ist sie dieselbe. Restrisiko: Ein Principal
-  ohne zugeordnete Identität ist von anderen nur als Principal unterscheidbar.
+  Zeitpunkt der Prüfung; stimmt die Person nach einem dieser Stände überein, ist sie dieselbe. Niemand benennt sich
+  selbst: Als Verantwortliche einer Dienstidentität (LH-FA-49 b)) oder einer Rolle (LH-FA-38 a)) und als Prüfende
+  (LH-FA-42 a)) wird keine Identität und kein Principal der eigenen Person neu benannt, auch nicht beim Anlegen; die
+  Benennung nimmt eine andere Person vor. Restrisiko: Ein Principal ohne zugeordnete Identität ist von anderen nur als
+  Principal unterscheidbar.
 - l) Zustand und Grund (LH-FA-32), Art und Verantwortliche (LH-FA-49), Vorgesetzte (LH-FA-47), Eintritts-, Austritts-
   und Wiedereintrittsdatum (LH-FA-48), Konfigurationen führender Quellen, Läufe, Verknüpfungen und Sperrvermerke
   (LH-FA-45), Ausnehmungen (LH-FA-46), Zuordnungen von Principals (LH-FA-24), Bestätigungen (LH-FA-32), Zuweisungen,
@@ -606,6 +609,11 @@ nachvollziehbar auditierbar.
   Auftrag, einmal ohne eingebundene Identitätsverwaltung und einmal mit ihr. Wenn: ein berechtigter Principal ohne
   zugeordnete Identität über beide entscheidet. Dann: wirkt die Entscheidung im ersten Fall, und im zweiten wird sie
   abgewiesen und auditiert.
+- **Negative (Selbstbenennung):** Gegeben: Eine Person mit zwei Principals, der die Policy alles erlaubt. Wenn: sie sich
+  oder den zweiten Principal als Verantwortliche einer bestehenden oder neuen Dienstidentität benennt, in einer
+  Rollenänderung neu als Verantwortliche aufnimmt oder in einer Kampagne als Prüfende benennt. Dann: wird jede Anfrage
+  mit einer eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen und auditiert; dieselbe Benennung durch eine
+  andere Person gelingt.
 - **Negative (kein anderer Weg):** Gegeben: Ein Principal mit allen Schreibrechten der Objektverwaltung. Wenn: er über
   sie eine Sicherheitssperre aufhebt, Art, Verantwortliche, Vorgesetzte, ein Datum nach LH-FA-48, eine Verknüpfung,
   einen Sperrvermerk, eine Zuordnung eines Principals, den Zustand einer Anfrage oder eine Ausnahme ändert. Dann: wird
@@ -3339,8 +3347,9 @@ Beziehungen und Bedingungen entscheidet.
   ebenso bei nicht auswertbarer oder nicht erreichbarer Policy (g)), keine Zwischenspeicherung verzögert einen Entzug
   (f)), die Mandanten bleiben getrennt (i)), eine Identität, die im Mandanten nicht vorhanden oder nicht `ACTIVE` ist
   oder deren Austritt fällig ist, wird verweigert (d)), und die Bedingung nach LH-FA-06 j) gilt. Alle weiteren
-  Festlegungen dieser Anforderung und LH-FA-51 gelten für die ausgelieferte Umsetzung; dass zeitgesteuerte Übergänge
-  keine eigene Erlaubnis der Policy brauchen (g)), gilt bei jeder Umsetzung.
+  Festlegungen dieser Anforderung und LH-FA-51 gelten für die ausgelieferte Umsetzung; dass zeitgesteuerte Übergänge,
+  die Hintergrundverarbeitung nach freigegebenen Regeln und die Rückführung bei Entzügen keine eigene Erlaubnis der
+  Policy brauchen (g)), gilt bei jeder Umsetzung.
 - b) Rechte entstehen allein aus:
   1. den Berechtigungen zugewiesener Rollen (LH-FA-38, LH-FA-41); eine Zuweisung zählt nur innerhalb ihrer Gültigkeit,
      auch wenn ein zeitgesteuerter Übergang noch nicht gelaufen ist, und allein auf diesem Weg, nicht als Beziehung;
@@ -3398,7 +3407,14 @@ Beziehungen und Bedingungen entscheidet.
   ohne zutreffende Erlaubnis und bei nicht auswertbarer Policy; was andere Anforderungen für den Übergang verlangen
   (etwa Sicherheitssperre, Schutzschwellen, Mandantensperre), gilt weiter. Folge: Eine später entzogene Berechtigung
   oder ein später aktiviertes Verbot hält einen vorgesehenen Übergang nicht auf; dafür ist das Datum bzw. die Zuweisung
-  zu entfernen. Was die Identität danach darf, entscheidet die Policy zum Zeitpunkt des Aufrufs.
+  zu entfernen. Was die Identität danach darf, entscheidet die Policy zum Zeitpunkt des Aufrufs. Ebenso braucht die
+  Verarbeitung, mit der das Framework freigegebene Regeln ausführt – das Zurückschreiben berechneter Attribute und die
+  Befehle von Prozessen –, keine eigene Erlaubnis der Policy; Grundlage ist die Freigabe des Regelpakets (LH-FA-14). h)
+  gilt dafür weiter: Maßgeblich sind die Personen, deren Handlungen die Verarbeitung ausgelöst haben, auch über mehrere
+  Verarbeitungsschritte. Folge: Wer eine Verarbeitung auslösen darf, bewirkt, was die freigegebene Regel vorsieht, auch
+  ohne die Erlaubnis für die einzelnen Änderungen. Ein Entzug in einem Ziel (Deaktivieren, Löschen, Entziehen einer
+  Zuordnung) scheitert nicht an der Policy: Die dafür nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch
+  bei nicht auswertbarer Policy und bleibt auditiert.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet, ist aus ihm erkennbar. Die Änderung
   einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy und ist auditiert, ohne
   Attributwerte. Niemand ändert eine solche Beziehung oder ein solches Attribut zu eigenen Gunsten, also so, dass eine
@@ -3407,7 +3423,10 @@ Beziehungen und Bedingungen entscheidet.
   angelegten Objekt selbst: Gewinnt die handelnde Person oder eine von ihr verantwortete Dienstidentität durch das
   Anlegen ein Recht an einem bestehenden Objekt, wird es abgewiesen. Eine neu angelegte Identität der eigenen Person
   (auch eine Dienstidentität) ist nicht ausgenommen, auch nicht für Attribute und Abgleichsmerkmale, die ihr Rechte oder
-  Konten verschaffen. Ein solcher Versuch wird abgewiesen und auditiert. Direkte Rechte an einem einzelnen Objekt sind
+  Konten verschaffen. Für Rollen gilt das ebenso: Eine Rollenänderung wird abgewiesen, wenn durch sie eine Identität der
+  Person des Vorschlagenden oder des Freigebenden ein Recht gewinnt oder ein Verbot gegen sie nicht mehr zutrifft, und
+  niemand entzieht oder verkürzt eine Zuweisung einer Identität der eigenen Person, wenn damit ein Verbot gegen sie
+  nicht mehr zutrifft. Ein solcher Versuch wird abgewiesen und auditiert. Direkte Rechte an einem einzelnen Objekt sind
   Beziehungen des Objektmodells; eine eigene Rechtetabelle gibt es nicht.
 - i) Modell, Rechte und Beziehungen wirken nur im eigenen Mandanten (LH-FA-36). Die Mandantenverwaltung wirkt ohne
   Mandantenkontext (LH-FA-37); kein Modell eines Mandanten erlaubt sie; über sie entscheidet allein das
@@ -3418,6 +3437,9 @@ Beziehungen und Bedingungen entscheidet.
   Aufruf (b) 3.), denn es kennt weder Rollen noch Identitäten eines Mandanten. Solange keines aktiv ist, wird die
   Mandantenverwaltung verweigert. Es gehört keinem Mandanten; seine Änderungen, Aktivierungen und abgewiesenen Versuche
   stehen im [Audit der Installation](#glossar-audit-installation) (LH-FA-06 f)).
+- k) Beziehungen und ihr Ziel: Eine Regel über das Anlegen, Ändern oder Entfernen einer Beziehung kann auch das
+  Zielobjekt eingrenzen. Eine Erlaubnis dafür nennt das Ziel, notfalls ausdrücklich „jedes“; ein Stand, in dem eine
+  solche Erlaubnis dazu nichts sagt, wird nicht aktiviert. Ein Verbot ohne Angabe zum Ziel gilt für jedes.
 
 **Akzeptanzkriterien:**
 
@@ -3502,6 +3524,25 @@ Beziehungen und Bedingungen entscheidet.
   der Installation.
 - **Negative (Vertrag des Ports):** Gegeben: Eine eigene Umsetzung der Policy, die eine nicht aktive Identität zulässt.
   Wenn: die Vertragsfälle des Testkits laufen. Dann: besteht sie nicht.
+- **Negative (Ziel einer Beziehung):** Gegeben: Ein Modell, das der Verwalterin einer Gruppe erlaubt, diese nur an
+  Einheiten als Eigentümerin zu hängen, die sie verwaltet, und ein Stand, dessen Erlaubnis für Beziehungen zum Ziel
+  nichts sagt. Wenn: sie die Gruppe an eine verwaltete und an eine fremde Einheit hängt und der Stand aktiviert werden
+  soll. Dann: gelingt nur das erste; das zweite wird ohne Zustandsänderung abgewiesen und auditiert, und der Stand wird
+  mit einer eindeutigen Fehlerkennung nicht aktiviert.
+- **Negative (eigene Rolle als Weg):** Gegeben: Ein Verbot an eine Berechtigung der Rolle E, eine Erlaubnis an eine noch
+  nicht vergebene Berechtigung, und eine Person mit E und der Rolle R, die Rollen pflegen und Zuweisungen entziehen
+  darf. Wenn: sie sich E entzieht oder verkürzt, eine Änderung von E vorschlägt, die die Berechtigung entfernt, oder
+  eine Änderung von R, die die neue Berechtigung hinzufügt. Dann: wird jedes abgewiesen und auditiert; dasselbe durch
+  eine Person, der die Änderung nichts bringt, gelingt.
+- **Boundary (Hintergrundverarbeitung):** Gegeben: Ein freigegebenes Regelpaket mit berechnetem Attribut und einem
+  Prozess, der eine Beziehung anlegt, ein aktives Modell ohne Erlaubnis dafür und eine auslösende Person. Wenn:
+  Neuberechnung und Prozess laufen, einmal zugunsten einer anderen und einmal zugunsten der auslösenden Person. Dann:
+  wird im ersten Fall beides ausgeführt, im zweiten die Änderung abgewiesen und auditiert, auch wenn mehrere
+  Verarbeitungsschritte dazwischen liegen.
+- **Boundary (Entzug ohne Erlaubnis):** Gegeben: Ein Ziel, dessen Abbildung ein pseudonymisiertes Attribut nennt, ein
+  Konto darin und ein aktives Modell ohne Erlaubnis für die Rückführung bzw. eine nicht auswertbare Policy. Wenn: das
+  Konto deaktiviert, gelöscht oder eine Zuordnung entzogen wird. Dann: wirkt jeder Entzug im Ziel, und jede Rückführung
+  ist auditiert.
 
 **Out-of-Scope:** Ein eigener Autorisierungsserver und ein eigener Rechtespeicher; Beziehungstypen, die zur Laufzeit
 definiert werden (LH-FA-01); wählbare Konsistenzstufen; Rechte über Mandantengrenzen; wem das Modell der Installation
@@ -4637,3 +4678,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.53.0 | 2026-11-27 | Ein aktiver Paketstand endet nur durch einen späteren, Restrisiko nach Restore; der Startzustand endet, sobald zwei Personen eine Zuordnung haben oder hatten; Öffnung durch den Betreiber im laufenden Betrieb mit vorzeitigem Schließen; Vermerke ruhender Stellungen überdauern das Löschen ohne Klartext (LH-FA-14, LH-FA-24, LH-FA-32, LH-RB-12, Glossar) | — |
 | 0.54.0 | 2026-11-27 | Zurückgehaltene Angaben bleiben es auch in späteren Läufen; Korrelationsmerkmal und Eingaben berechneter Merkmale geschützt; weitere Ausschlüsse bei der Freigabe angehaltener Läufe; Schutzschwellen über ein Zeitfenster; kein Ausnehmen eines eigenen Kontos (LH-FA-05, LH-FA-45, LH-FA-46) | — |
 | 0.55.0 | 2026-11-27 | Eigentumsnachweis für angelegte Objekte und Ausnahme für Ziele ohne ihn; eine neu freigegebene Quellenkonfiguration hebt den Ausschluss früherer Anfordernder auf; angeforderte Läufe wirken kraft der Konfiguration; Kriterien der Schutzschwellen nach dem ersten Lauf (LH-FA-05, LH-FA-45, LH-FA-50, Glossar) | — |
+| 0.56.0 | 2026-11-27 | Regeln nennen das Ziel einer Beziehung; Rollenänderung und eigener Entzug nicht zu eigenen Gunsten; niemand benennt sich selbst; Hintergrundverarbeitung nach freigegebenen Regeln und Rückführung bei Entzügen ohne eigene Erlaubnis der Policy (LH-FA-06, LH-FA-33, LH-FA-38, LH-FA-42, LH-FA-49, LH-FA-50) | — |
