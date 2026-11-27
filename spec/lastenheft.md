@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.51.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.52.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-27
 
@@ -487,7 +487,7 @@ nachvollziehbar auditierbar.
   angehaltenen Laufs einer führenden Quelle, das Freigeben und Ablehnen einer Änderung ihrer Konfiguration (LH-FA-45
   k)), das Aufheben einer Sicherheitssperre (auch durch den Wechsel nach `LEFT`), das Ändern oder Entfernen eines
   fälligen Austrittsdatums (LH-FA-48 d)), das Bestätigen ruhender Beziehungen und Stellungen (LH-FA-32), das Zuordnen
-  oder Ausnehmen eines Kontos in der Bestandsaufnahme (LH-FA-46), das Anfordern und Zustimmen beim
+  oder Ausnehmen eines Kontos in der Bestandsaufnahme (LH-FA-46), das Anfordern, Zustimmen und Ablehnen beim
   zustimmungspflichtigen Zuordnen, Ändern und Lösen eines Principals (LH-FA-24 f)) und, wo die Identitätsverwaltung der
   IAM-Module eingebunden ist, die manuelle Entscheidung über einen quarantänierten oder dauerhaft fehlgeschlagenen
   Provisionierungsauftrag (LH-FA-05) und das Freigeben einer Rückführung; beides bleibt ohne IAM nutzbar (LH-FA-05,
@@ -818,21 +818,25 @@ aus. Die Mandantengrenze (LH-FA-36) ist eine Vertrauensgrenze dieses Modells.
 **Beschreibung:** Regelpakete werden vor Aktivierung hinsichtlich Syntax, Typen, zulässigen Operatoren, Abhängigkeiten,
 Berechtigungen und Integrität geprüft. Erstellung, Prüfung und Freigabe privilegierter Regeländerungen werden getrennt
 autorisiert und auditiert. Das Framework akzeptiert nur freigegebene, unveränderliche Pakete mit nachgewiesenem Digest
-und autorisierter Herkunft. Der unterschriebene Inhalt nennt den Mandanten bzw. die Installation, für die er gilt;
-nur dort wird er angenommen und aktiviert, auch wenn derselbe Schlüssel anderswo zugelassen ist. Wer in einem
-Mandanten Regelpakete freigeben darf, verantwortet dessen
-[Security Officer](#glossar-security-officer).
+und autorisierter Herkunft. Der unterschriebene Inhalt nennt die Installation, durch eine vom Betreiber festgelegte
+Kennung, und bei einem Paket eines Mandanten diesen Mandanten; nur dort wird er angenommen und aktiviert, auch wenn
+derselbe Schlüssel anderswo zugelassen ist. Restrisiko: Zwei Installationen mit derselben Kennung unterscheidet das
+Framework nicht. Die Reihenfolge der Stände vergibt das Framework (LH-FA-50 e)). Aktiviert wird nur ein Stand, der darin
+nach jedem bisher aktivierten desselben Pakets steht; wer zu einem früheren Inhalt zurückkehren will, erstellt ihn als
+neuen Stand mit neuen Unterschriften. Wer in einem Mandanten Regelpakete freigeben darf, verantwortet dessen [Security
+Officer](#glossar-security-officer).
 
-Jede Änderung eines [Berechtigungsmodells](#glossar-berechtigungsmodell) ist eine privilegierte Regeländerung. Zu seiner
-Prüfung vor der Aktivierung gehören seine Prüffälle (LH-FA-50 e)). Bei jeder privilegierten Regeländerung, auch bei
-jedem Stand eines Berechtigungsmodells, unterschreiben Ersteller und Freigebender je mit einem zugelassenen Schlüssel,
-der ihrem Principal zugeordnet ist. Wer erstellt und wer freigegeben hat, folgt allein aus den Schlüsseln; eine Angabe
-im Paket zählt nicht. Beide sind verschiedene Principals und, soweit ihnen Identitäten zugeordnet sind (LH-FA-24),
-verschiedene Identitäten und nicht dieselbe Person (LH-FA-06 k)); sonst wird der Stand nicht aktiviert. Das Audit nennt
-beide. Für das Berechtigungsmodell der Installation (LH-FA-50 j)) gelten die Festlegungen dieser Anforderung
-entsprechend: Seine zugelassenen Freigabeschlüssel erhält das Framework von der Anwendung, wer freigeben darf,
-verantwortet der Betreiber, und die Ereignisse gehören zum [Audit der Installation](#glossar-audit-installation).
-Identitäten kennt dieses Modell nicht; dort sind Ersteller und Freigebender verschiedene Principals.
+Jede Änderung eines Regelpakets, auch eines [Berechtigungsmodells](#glossar-berechtigungsmodell), ist eine privilegierte
+Regeländerung. Zur Prüfung eines Berechtigungsmodells vor der Aktivierung gehören seine Prüffälle (LH-FA-50 e)). Bei
+jeder privilegierten Regeländerung, auch bei jedem Stand eines Berechtigungsmodells, unterschreiben Ersteller und
+Freigebender je mit einem zugelassenen Schlüssel, der ihrem Principal zugeordnet ist. Wer erstellt und wer freigegeben
+hat, folgt allein aus den Schlüsseln; eine Angabe im Paket zählt nicht. Beide sind verschiedene Principals und, soweit
+ihnen Identitäten zugeordnet sind (LH-FA-24), verschiedene Identitäten und nicht dieselbe Person (LH-FA-06 k)); sonst
+wird der Stand nicht aktiviert. Das Audit nennt beide. Für das Berechtigungsmodell der Installation (LH-FA-50 j)) gelten
+die Festlegungen dieser Anforderung entsprechend: Seine zugelassenen Freigabeschlüssel erhält das Framework von der
+Anwendung, wer freigeben darf, verantwortet der Betreiber, und die Ereignisse gehören zum [Audit der
+Installation](#glossar-audit-installation). Identitäten kennt dieses Modell nicht; dort sind Ersteller und Freigebender
+verschiedene Principals.
 
 Die zugelassenen Freigabeschlüssel eines Mandanten erhält das Framework von der Anwendung, mit dem Principal, dem jeder
 zugeordnet ist. Ein Schlüssel ist höchstens einem Principal zugeordnet (eine Liste, die das verletzt, wird nicht
@@ -845,9 +849,9 @@ nicht übernommen, und die betroffene Instanz aktiviert in dem Mandanten kein Pa
 
 **Akzeptanzkriterien:**
 
-- **Happy Path:** Gegeben: Ein validiertes Regelpaket mit korrektem Digest und nachweisbarer Freigabe durch einen
-  berechtigten Freigeber. Wenn: das Framework den Snapshot aktiviert. Dann: wird genau diese Paketversion geladen und
-  ihre Herkunft im Audit nachgewiesen.
+- **Happy Path:** Gegeben: Ein validiertes Regelpaket mit korrektem Digest und den Unterschriften von Ersteller und
+  Freigebendem. Wenn: das Framework den Snapshot aktiviert. Dann: wird genau diese Paketversion geladen und ihre
+  Herkunft im Audit nachgewiesen.
 - **Boundary:** Gegeben: Eine Veröffentlichung findet während einer laufenden Auswertung statt, und beide Paketversionen
   sind freigegeben. Wenn: die Auswertung abgeschlossen wird. Dann: gilt die Snapshot-Bindung gemäß LH-FA-12 (Boundary);
   zusätzlich ist die Herkunft beider Paketversionen im Audit nachweisbar.
@@ -866,10 +870,13 @@ nicht übernommen, und die betroffene Instanz aktiviert in dem Mandanten kein Pa
 - **Negative:** Gegeben: Ein Paket wurde nach Freigabe manipuliert, ist nicht freigegeben oder enthält einen nicht
   zugelassenen Operator. Wenn: Laden oder Veröffentlichung versucht wird. Dann: wird es vor jeder fachlichen Wirkung
   abgelehnt, der letzte gültige Snapshot bleibt aktiv und der Vorfall wird auditiert.
-- **Negative (anderer Mandant):** Gegeben: Zwei Mandanten A und B, in denen dieselben Freigabeschlüssel zugelassen
-  sind, und ein für A unterschriebener Stand eines Berechtigungsmodells und eines Regelpakets. Wenn: jeder in B
-  übergeben und aktiviert werden soll, ebenso in der Installation. Dann: wird er mit einer eindeutigen Fehlerkennung
-  abgewiesen und auditiert, und in B und der Installation bleibt der bisherige Stand aktiv.
+- **Negative (früherer Stand):** Gegeben: Ein aktiver Stand eines Pakets und ein früher entgegengenommener. Wenn: der
+  frühere erneut aktiviert werden soll, auch mit neu geleisteten Unterschriften. Dann: wird er mit einer eindeutigen
+  Fehlerkennung abgewiesen und auditiert, und der aktive bleibt.
+- **Negative (anderer Mandant):** Gegeben: Zwei Mandanten A und B, in denen dieselben Freigabeschlüssel zugelassen sind,
+  und ein für A unterschriebener Stand eines Berechtigungsmodells und eines Regelpakets. Wenn: jeder in B übergeben und
+  aktiviert werden soll, ebenso in der Installation und in einer zweiten Installation mit einem Mandanten A. Dann: wird
+  er mit einer eindeutigen Fehlerkennung abgewiesen und auditiert, und dort bleibt jeweils der bisherige Stand aktiv.
 
 **Out-of-Scope:** Kundenseitige Skripte, SQL-Ausführung und beliebige Code-Plugins; ein Anwendungsfall des Frameworks
 zum Ändern der zugelassenen Freigabeschlüssel. Weg und Zugriffsprüfung dafür liegen bei der
@@ -1128,10 +1135,15 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   ordnet den eigenen Principal zu (LH-FA-06 k)). Eine Anforderung kann eine Liste von Zuordnungen umfassen; eine
   Zustimmung gilt dann der ganzen Liste. Die Bedingungen gelten für jeden Eintrag; ist einer unzulässig, ändert sich
   nichts. Bis zur Zustimmung ändert sich nichts; sie gilt genau der angeforderten Änderung. Beide Schritte sind
-  auditiert, jede Zuordnung einzeln. Restrisiko: Ob jemand eine Liste Eintrag für Eintrag prüft, sieht das System nicht.
-- g) Startzustand: Solange im Mandanten keine zwei Personen einen Principal haben, braucht es die Zustimmung nach f)
-  nicht; b) gilt auch dann. Gezählt werden auch ausgetretene Personen und Zuordnungen zu nicht mehr vorhandenen
-  Identitäten (d)), so dass Austritt oder Löschen die Ausnahme nicht wieder öffnet. Folge: Danach braucht eine Zuordnung
+  auditiert, jede Zuordnung einzeln. Eine offene Anforderung kann der Anfordernde zurückziehen und ein Principal
+  ablehnen, der ihr zustimmen dürfte; das Ablehnen ist eine entscheidende Handlung. Sie verfällt nach der Antragsfrist
+  (LH-FA-39 e)) und entfällt, wenn der Anfordernde in die Sicherheitssperre wechselt. Alle diese Ausgänge sind endgültig
+  und auditiert, die zeitgesteuerten mit dem Auslöser „System“. Restrisiko: Ob jemand eine Liste Eintrag für Eintrag
+  prüft, sieht das System nicht.
+- g) Startzustand: Ein neuer Mandant ist im Startzustand; in ihm braucht es die Zustimmung nach f) nicht, b) gilt auch
+  dann. Er endet, sobald erstmals zwei Personen einen Principal haben, und kehrt nicht von selbst wieder: Weder
+  Austritt, Löschen oder Lösen noch ein Wechsel der Verantwortlichen öffnet ihn; das kann nur der Betreiber (h)).
+  Restrisiko: Ein Restore auf einen Stand vor seinem Ende stellt ihn wieder her. Folge: Danach braucht eine Zuordnung
   zwei handlungsfähige Personen neben der betroffenen Identität.
 - h) Wiederöffnen des Startzustands: Fehlen die handlungsfähigen Personen dafür, etwa nach einem Austritt oder dem
   Wegfall eines Ausstellers, kann allein der Betreiber den Startzustand eines Mandanten befristet wieder öffnen,
@@ -1186,13 +1198,17 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   Principal ohne aktive Personenidentität versucht wird, auch für eine Liste mit nur einem solchen Eintrag. Dann: ändert
   sich keine Zuordnung, und jede unzulässige Zustimmung wird mit einer eindeutigen Fehlerkennung abgewiesen und
   auditiert.
+- **Boundary (offene Anforderung):** Gegeben: Vier offene Anforderungen. Wenn: die erste zurückgezogen, die zweite
+  abgelehnt wird, bei der dritten die Antragsfrist abläuft und der Anfordernde der vierten gesperrt wird, und danach
+  jeder von ihnen zugestimmt werden soll. Dann: ändert sich keine Zuordnung, jede Zustimmung wird abgewiesen, und jeder
+  Ausgang steht im Audit.
 - **Boundary (Liste):** Gegeben: Zwei Personen mit Berechtigung und eine Liste von Zuordnungen, die keine von beiden
   betrifft. Wenn: die eine sie anfordert und die andere einmal zustimmt. Dann: wirken alle, und jede steht einzeln im
   Audit.
 - **Boundary (Startzustand):** Gegeben: Ein Mandant, in dem eine Person einen Principal hat, und zwei Identitäten. Wenn:
   der ersten ein Principal zugeordnet wird, danach der zweiten, auch nachdem eine der beiden Personen mit Principal
-  ausgetreten oder ihre Identität gelöscht ist. Dann: wirkt die erste Zuordnung ohne Zustimmung, die zweite erst mit der
-  Zustimmung nach f).
+  ausgetreten, ihre Identität gelöscht oder ihre Zuordnung gelöst ist. Dann: wirkt die erste Zuordnung ohne Zustimmung,
+  die zweite erst mit der Zustimmung nach f).
 - **Boundary (Wiederöffnen):** Gegeben: Zwei Identitäten mit Rollenzuweisung und Principals eines Ausstellers, der nicht
   mehr verwendet wird, und ein Modell, das Zuordnen an eine Berechtigung des Sicherheitskontexts knüpft. Wenn: ein
   Principal des neuen Ausstellers ohne Identität ihnen neue Principals zuordnet, vor der Öffnung durch den Betreiber,
@@ -4547,3 +4563,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.49.0 | 2026-11-26 | Eigene Autorisierung: Berechtigungsmodell und Umsetzung der Policy aus Rollen, Beziehungen und Bedingungen mit Verbotsvorrang, Prüffällen und Grenzen (LH-FA-50); Berechtigungsabfragen mit Erklärung, Stapel und Listen (LH-FA-51); Nachweis und Messung (LH-QA-40); Quarantäne-Entscheidung und Zuordnen oder Ausnehmen in der Bestandsaufnahme sind entscheidende Handlungen (LH-FA-06); angepasst §1, §5, Glossar, LH-FA-12, LH-FA-13, LH-FA-14, LH-FA-16, LH-FA-37, LH-FA-38, LH-FA-43, LH-FA-47, LH-QA-07, LH-QA-21, LH-QA-37; Vier-Augen- und Selbstausschlussregeln vergleichen Identitäten samt verantworteter Dienstidentitäten; das Framework führt die Zuordnung der Principals; Freigabe der Konfiguration führender Quellen, vom Betreiber gebundener Zugang zu Quellen und Zugangsdaten der Ziele, Zählung von Neuanlagen und Daten, Ausschluss Beteiligter; keine Änderung Rechte erzeugender Beziehungen und Attribute zu eigenen Gunsten; ruhende Beziehungen nach dem Austritt; Aktivierung nur neuer Modellstände ohne Aussperrung; Berechtigungsmodell und Audit der Installation für die Mandantenverwaltung; Listen scheitern nicht an der Zahl; Erstübernahme durch Aufträge nur nach Einschalten; Zeitzone, eigene und fällige Daten, entfallende Zustimmungen, zeitgesteuerte Übergänge ohne eigene Erlaubnis der Policy, Sperrvermerke und Ausnehmungen über den Restore, Aufbewahrung gehaltener Bestände, nicht wirksame Verantwortliche und Schutz vor Umgehung über die Objektverwaltung (LH-FA-02, LH-FA-05, LH-FA-06, LH-FA-14, LH-FA-24, LH-FA-25, LH-FA-32, LH-FA-33, LH-FA-36 bis LH-FA-40, LH-FA-42, LH-FA-45 bis LH-FA-51, LH-QA-05, LH-QA-07, LH-QA-13, LH-QA-37, LH-QA-38, LH-QA-40, LH-RB-12, Glossar); dazu Zustimmung einer zweiten Person bei jedem Zuordnen, Ändern und Lösen von Principals außerhalb des Startzustands, auch einmal für eine Liste, befristetes Wiederöffnen des Startzustands durch den Betreiber, Selbstausschluss auch beim Anlegen außer am neuen Objekt, Aktivieren freigegebener neuer Modellstände ohne Erlaubnis der Policy, Unterschriften von Ersteller und Freigebendem mit einem Principal zugeordneten Schlüsseln, Reihenfolge der Stände durch das Framework, Eskalation und Verfall angehaltener Läufe, Berechtigung für das Rückkehrdatum, Mitzählen der vorgesehenen Benennung beim Anlegen einer Kampagne und benannte Restrisiken (LH-FA-05, LH-FA-06, LH-FA-14, LH-FA-24, LH-FA-32, LH-FA-42, LH-FA-45, LH-FA-49, LH-FA-50, LH-QA-37, LH-QA-38, LH-QA-40, Glossar) | — |
 | 0.50.0 | 2026-11-27 | Klargestellt: mehrere Organisationsbäume je Mandant; eine Zustimmung entfällt, wenn der Zustimmende danach die Vorgesetzte setzt; ruhende Beziehungen bestätigt keine der beteiligten Personen, neu angelegte gleiche ruhen ebenfalls, das Bestätigen einer Vorgesetzten gilt als Setzen; Sicherheitssperre auch bei fälligem Austritt; nach einem Restore aufgeschobene aktivierende und löschende Übergänge (LH-FA-32, LH-FA-39, LH-FA-47, LH-FA-48, Glossar) | — |
 | 0.51.0 | 2026-11-27 | Klargestellt: welche Zustimmung beim Setzen der Vorgesetzten entfällt; Setzende und Bestätigende sind beide ausgeschlossen; Beziehungen zu Zielkonten verschaffen keine Rechte; der Aufschub nach einem Restore beträgt fest 24 Stunden (LH-FA-32, LH-FA-47, LH-FA-48, Glossar) | — |
+| 0.52.0 | 2026-11-27 | Unterschriebene Pakete nennen auch die Installation; jede Änderung eines Regelpakets ist privilegiert; ein früherer Stand wird nicht erneut aktiviert; der Startzustand endet einmalig und kehrt nur durch den Betreiber wieder; offene Anforderungen zur Zuordnung lassen sich ablehnen und zurückziehen, verfallen und entfallen bei Sicherheitssperre des Anfordernden (LH-FA-06, LH-FA-14, LH-FA-24) | — |
