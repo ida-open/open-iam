@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.68.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.69.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -311,6 +311,20 @@ nach dem Versand ohne Inhalt die Kennung und die auslösenden Personen (LH-FA-50
 Wirkung abgewiesen und gezählt. Restrisiko: Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion
 auf diese Ereignisse.
 
+Dauerhaftigkeit im Messaging-Broker: Ein Messaging-Adapter wertet ein Ereignis erst als versandt, wenn der Broker die
+Speicherung bestätigt hat, und versendet nur über einen Broker, der jedes Ereignis in mindestens drei Kopien auf
+verschiedenen Knoten führt, die Speicherung erst bestätigt, wenn mindestens zwei Kopien das Ereignis haben, und keine
+Kopie führend werden lässt, der ein bestätigtes Ereignis fehlt. Der Adapter prüft die Einstellungen dafür bei der
+Initialisierung (LH-FA-09); ist eine Bedingung verletzt oder nicht prüfbar, scheitert sie und nennt die Einstellung. Ist
+der Broker dabei nicht erreichbar, wird die Prüfung nachgeholt, und bis sie gelingt, wird nichts versandt. Abgewichen
+wird nur ausdrücklich mit einer Begründung; die Abweichung wird bei jeder Initialisierung gemeldet und im [Audit der
+Installation](#glossar-audit-installation) erfasst. Das gehört zum Vertrag des Messaging-Ports: Ein eigener Adapter
+(LH-FA-21) erfüllt es oder verlangt dieselbe Abweichung. Restrisiko: Fallen die Knoten mit den Kopien gleichzeitig aus,
+bevor sie auf den Datenträger geschrieben haben, oder gehen die Datenträger verloren, sind bestätigte Ereignisse
+verloren, und die Reaktion auf sie unterbleibt. Wann der Broker auf den Datenträger schreibt, prüft das System nicht,
+und eine Änderung seiner Einstellungen erkennt es erst bei der nächsten Initialisierung. Die Betreiberanleitung nennt
+beides.
+
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein veröffentlichter Prozess ist auf das fachliche Ereignis „Objekt geändert“ registriert.
@@ -331,6 +345,16 @@ auf diese Ereignisse.
 - **Boundary (Aufbewahrungsfrist):** Gegeben: ein versandtes, noch nicht verarbeitetes Ereignis und eine steuerbare Uhr.
   Wenn: es einmal vor und einmal nach Ablauf der Frist zugestellt wird. Dann: wirkt es vor Ablauf, und nach Ablauf wird
   es ohne Wirkung abgewiesen und gezählt.
+- **Negative (Dauerhaftigkeit im Broker):** Gegeben: Ein Broker, der ein Ereignis in nur einer Kopie führt, einmal ohne
+  und einmal mit ausdrücklicher, begründeter Abweichung. Wenn: initialisiert wird. Dann: scheitert die erste
+  Initialisierung mit Nennung der Einstellung; die zweite gelingt, meldet die Abweichung und erfasst sie im Audit der
+  Installation.
+- **Boundary (Broker erst später erreichbar):** Gegeben: Derselbe Broker ohne Abweichung ist bei der Initialisierung
+  nicht erreichbar. Wenn: er erreichbar wird und ein Ereignis zum Versand ansteht. Dann: wird nichts versandt, das
+  Ereignis bleibt anstehend, und die Meldung nennt die Einstellung.
+- **Boundary (Ausfall eines Knotens):** Gegeben: Ein Broker, der die Bedingungen erfüllt, und ein als versandt
+  gewertetes, noch nicht verarbeitetes Ereignis. Wenn: der führende Knoten dauerhaft ausfällt. Dann: wird das Ereignis
+  zugestellt.
 
 **Out-of-Scope:** Ausführung kundeneigener Plugins oder Skripte.
 
@@ -4032,7 +4056,7 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 - **Anforderung:** Nach bestätigter Objektmutation dürfen Objektzustand, Outbox-Ereignis und fachlicher Audit-Nachweis
   nicht auseinanderfallen; Queue-Aufträge müssen nach Neustart erneut zustellbar sein; Outbox-Ereignisse werden
-  mindestens einmal zugestellt.
+  mindestens einmal zugestellt (Grenze bei einem Messaging-Broker: LH-FA-04).
 - **Messmethode:** Integrationstest mit erzwungenem Prozessabbruch vor/nach Commit und erneutem Worker-Start;
   Datenbankzustand, Outbox und Queue gegen erwartete Zustände vergleichen.
 
@@ -4116,8 +4140,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     eine Löschung personenbezogener Daten nach dem Stand der Sicherung wird erneut angewendet (LH-RB-12). Der Restore
     betrifft die ganze Installation und ist im Audit jedes Mandanten erfasst (LH-FA-06 f)).
   - b) Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time Objective höchstens 1 Stunde; beide
-    gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank; Outbox-Ereignisse werden
-    mindestens einmal zugestellt (LH-QA-02).
+    gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank, abgesehen vom Restrisiko
+    des Messaging-Brokers (LH-FA-04); Outbox-Ereignisse werden mindestens einmal zugestellt (LH-QA-02).
   - c) Das Framework legt Backup und Wiederherstellung nicht fest; die Werte werden für die
     Referenzanwendung eingehalten und nachgewiesen, für andere Anwendungen gibt es keine Zusage.
   - d) Die Verfügbarkeit jeder weiteren Komposition beträgt 99,9 % je Kalendermonat; Zeiten des Totalausfalls der
@@ -5026,3 +5050,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.67.0 | 2026-11-28 | Adapter und Integrationen optional und ohne Bevorzugung, zusätzlich Messaging mit NATS und Integration für Micronaut; ausdrückliche Initialisierung; Ablage ausdrücklich abschaltbar, Restrisiko bei Ausfall der Ablage; Höchstdauer der Vertretung; Zustimmende zu einem Objektzugriff dürfen Rechte allein an der begünstigten Identität und der Beziehung gewinnen; Wortlaut zum Löschen eines Angebots und zum Katalog-Kriterium (LH-FA-02, LH-FA-09, LH-FA-16, LH-FA-39, LH-FA-52, LH-QA-15, LH-QA-25) | — |
 | 0.67.1 | 2026-11-28 | Die Ablage wird bei jeder Initialisierung angewandt, nicht erst nach einem erkannten Restore (LH-FA-09) | — |
 | 0.68.0 | 2026-11-28 | Eine Integration für ein Anwendungsframework darf erst bei der JDK- bzw. Kotlin-Version beginnen, die ihr Anwendungsframework verlangt (LH-RB-01) | — |
+| 0.69.0 | 2026-11-28 | Dauerhaftigkeit versandter Ereignisse im Messaging-Broker: drei Kopien, Bestätigung ab zwei, keine Führung ohne bestätigten Stand, geprüft bei der Initialisierung, Abweichung nur ausdrücklich und begründet, Restrisiko (LH-FA-04, LH-QA-02, LH-QA-08) | — |
