@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.66.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.67.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -31,28 +31,28 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit, die Pseudonymisierung
   konfigurierter Attribute (LH-FA-33) sowie die Mandantenfähigkeit mit der Verwaltung der Mandanten (LH-FA-36,
   LH-FA-37).
-- c) Das Framework ist ohne Kubernetes, Kafka, Spring oder Netzwerk in einem JVM-Prozess nutzbar. Die Komposition bildet
-  die Anwendung: Das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie eine Anwendung ihre
-  Komposition bildet, liefert aber keine Komposition (siehe [Glossar](#glossar-komposition)); das Verhalten einer
-  Komposition richtet sich nach den Adaptern, die sie bindet. Die Referenzanwendung bildet in jedem Release die
-  Basiskomposition (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und eine weitere Komposition mit
-  Broker, Workflow-Engine und mehreren Services. Für jede weitere Komposition sind die Parität (LH-FA-11, LH-QA-10), die
-  kompositionsübergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21), die Messung der API-Performance (LH-QA-05) und jeder
-  weitere Test- und Messlauf gegen sie in jedem Release Release-Gate (der Probebetrieb zur Verfügbarkeit nach LH-QA-08
-  ist ein Nachweis der Abnahme); **ein separater IAM-Server ist keine Voraussetzung für die Nutzung des Frameworks in
-  einem JVM-Prozess**.
+- c) Das Framework ist ohne Kubernetes, Messaging-Broker, Spring, Micronaut oder Netzwerk in einem JVM-Prozess nutzbar.
+  Die Komposition bildet die Anwendung: Das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie
+  eine Anwendung ihre Komposition bildet, liefert aber keine Komposition (siehe [Glossar](#glossar-komposition)); das
+  Verhalten einer Komposition richtet sich nach den Adaptern, die sie bindet. Die Referenzanwendung bildet in jedem
+  Release die Basiskomposition (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und eine weitere
+  Komposition mit Broker, Workflow-Engine und mehreren Services. Für jede weitere Komposition sind die Parität
+  (LH-FA-11, LH-QA-10), die kompositionsübergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21), die Messung der
+  API-Performance (LH-QA-05) und jeder weitere Test- und Messlauf gegen sie in jedem Release Release-Gate (der
+  Probebetrieb zur Verfügbarkeit nach LH-QA-08 ist ein Nachweis der Abnahme); **ein separater IAM-Server ist keine
+  Voraussetzung für die Nutzung des Frameworks in einem JVM-Prozess**.
 - d) Objekttypen und Felder werden typisiert im Code deklariert, nicht zur Laufzeit (LH-FA-01); Regelpakete und
   Prozessdefinitionen werden über die Metadaten-API der Library gepflegt (typisierte In-Process-API, in einer
   weiteren Komposition zusätzlich deren Schnittstelle); eine vorgegebene Benutzeroberfläche gehört nicht zum System
   (siehe §5).
 - e) Jedes Release liefert alles, was dieses Lastenheft für das Framework spezifiziert, darunter alle Adapter
-  (Persistenz für PostgreSQL, OIDC, OpenTelemetry, Messaging mit Kafka, Prozess mit Temporal, Spring-Boot-Starter,
-  führende Quelle aus einer CSV-Datei, Ablage außerhalb der wiederherzustellenden Datenhaltung in PostgreSQL), die
-  Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der Policy (LH-FA-50) und das Testkit (LH-FA-16),
-  und weist es mit beiden Kompositionen der Referenzanwendung nach (c)). Jeder dieser Bausteine hat in jedem Release
-  seine Testumgebung und seine E2E (LH-QA-21). „Optional“ bezeichnet bei einem Baustein allein die Nutzung durch den
-  Anwender: Er muss ihn nicht einbinden, und der Baustein ist weder Voraussetzung für die Nutzung des Frameworks noch
-  Pflichtbestandteil seiner Anwendung.
+  (Persistenz für PostgreSQL, OIDC, OpenTelemetry, Messaging mit Kafka und mit NATS, Prozess mit Temporal, Integrationen
+  für Spring Boot und für Micronaut, führende Quelle aus einer CSV-Datei, Ablage außerhalb der wiederherzustellenden
+  Datenhaltung in PostgreSQL), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der Policy
+  (LH-FA-50) und das Testkit (LH-FA-16), und weist es mit beiden Kompositionen der Referenzanwendung nach (c)). Jeder
+  dieser Bausteine hat in jedem Release seine Testumgebung und seine E2E (LH-QA-21). „Optional“ bezeichnet bei einem
+  Baustein allein die Nutzung durch den Anwender: Er muss ihn nicht einbinden, und der Baustein ist weder Voraussetzung
+  für die Nutzung des Frameworks noch Pflichtbestandteil seiner Anwendung.
 - f) Grundmodell ist die Installation mit mehreren Mandanten (Shared Multi-Tenancy): Eine Installation, die Einheit aus
   Datenhaltung und Prozessen, führt einen oder mehrere Mandanten als getrennte Datenräume mit einem gemeinsamen
   Typbestand. Mandantenkontext und Isolation legt LH-FA-36 fest, die Verwaltung der Mandanten LH-FA-37; die Trennung
@@ -211,9 +211,16 @@ im Bericht der Bestandsaufnahme (LH-FA-46 e)).
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12) und die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46)
 schreibt das Framework über Ports an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür
 einen Adapter, der in eine eigene, von der Datenhaltung getrennte PostgreSQL-Datenbank schreibt, nur anhängend außer
-beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt dessen einen eigenen schreiben (LH-FA-21). Restrisiko:
-Ob diese Datenbank getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird, prüft das System
-nicht; die Betreiberanleitung nennt das.
+beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt dessen einen eigenen schreiben (LH-FA-21). Ohne Ablage
+scheitert die Initialisierung (LH-FA-09), außer die Ablage ist ausdrücklich mit einer Begründung abgeschaltet; die
+Abschaltung wird bei jeder Initialisierung gemeldet und im [Audit der Installation](#glossar-audit-installation)
+erfasst. Alle Zusagen dieses Lastenhefts, dass etwas nach einem Restore erneut angewendet wird oder bestehen bleibt,
+gelten nur mit Ablage; ohne sie kann ein Restore Löschungen, Sperren und Vermerke rückgängig machen, und den Datenschutz
+stellt der Betreiber sicher (LH-RB-12). Eine Löschung und ein Vermerk gelingen auch, während die Ablage nicht erreichbar
+ist; der Eintrag wird nachgeholt und der Rückstand gemeldet. Restrisiko: Wird die Datenhaltung zurückgesetzt oder geht
+sie verloren, bevor der Eintrag in der Ablage steht, wird er nach dem Restore nicht angewendet. Ob die Datenbank der
+Ablage getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird, prüft das System nicht; die
+Betreiberanleitung nennt das.
 
 **Akzeptanzkriterien:**
 
@@ -256,6 +263,9 @@ nicht; die Betreiberanleitung nennt das.
   getrennten Datenbank. Wenn: ein Objekt gelöscht, danach allein die Datenhaltung auf einen Stand vor der Löschung
   zurückgesetzt wird. Dann: wendet das Framework die Löschung aus der Ablage erneut an, bevor es Anfragen bedient; ist
   die Ablage nicht lesbar, bedient es nichts.
+- **Boundary (Ablage abgeschaltet):** Gegeben: Eine Komposition ohne Ablage, einmal ohne und einmal mit ausdrücklicher,
+  begründeter Abschaltung. Wenn: sie initialisiert wird. Dann: scheitert die erste, die zweite gelingt, meldet die
+  Abschaltung und erfasst sie im Audit der Installation.
 
 **Out-of-Scope:** Verteilte ACID-Transaktionen über mehrere Zielsysteme; kaskadierendes Löschen referenzierter Objekte;
 das Entfernen von Personendaten aus Sicherungskopien selbst und aus bereits zugestellten Ereignissen (Gegenstand ist die
@@ -761,6 +771,11 @@ Regeln, Abhängigkeitsanalyse und fachliche Entscheidungen über stabile In-Proc
 und Integrationen sind getrennte Module. Der Kern darf weder ein Kubernetes-Cluster noch einen Netzwerkdienst
 voraussetzen.
 
+Initialisierung: Das Framework besteht aus Bibliotheken und startet nicht selbst. Die Komposition ruft genau eine
+Initialisierung auf. Sie prüft die angebundenen Ports, wendet nach einem Restore die Ablage außerhalb der Datenhaltung
+an und nimmt offene Aufträge wieder auf. Vorher weist jeder Anwendungsfall ab; ein Fehler der Initialisierung nennt die
+Ursache. Die Integrationen für Spring Boot und Micronaut rufen sie selbst auf.
+
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein unabhängiger Kotlin/JVM-Testaufbau ([Glossar](#glossar-testaufbau)) ohne IAM-spezifische
@@ -774,6 +789,9 @@ voraussetzen.
 - **Negative:** Gegeben: Ein Modul des Framework-Kerns importiert IAM-spezifische Klassen oder einen HTTP-, Kubernetes-,
   Datenbank- oder Messaging-Adapter. Wenn: die Architekturprüfung ausgeführt wird. Dann: schlägt der Build mit
   nachvollziehbarer Abhängigkeitsverletzung fehl.
+- **Negative (Initialisierung):** Gegeben: Eine Komposition ohne einen verlangten Port und eine, die die Initialisierung
+  nicht aufruft. Wenn: die erste initialisiert und in der zweiten ein Anwendungsfall aufgerufen wird. Dann: scheitert
+  die Initialisierung mit Nennung des Ports, und der Anwendungsfall wird ohne Zustandsänderung abgewiesen.
 
 **Out-of-Scope:** Binärkompatibilität über nicht unterstützte Hauptversionen und ein beliebiges kundenseitiges
 Code-Plugin-System.
@@ -803,9 +821,9 @@ eine falsche Reihenfolge erzeugt.
 - **Boundary:** Gegeben: Die Anwendung wird zwischen Commit und Verarbeitung eines persistenten Berechnungsauftrags
   beendet. Wenn: sie erneut gestartet wird. Dann: wird der ausstehende Auftrag wiederaufgenommen, ohne eine doppelte
   wirksame Änderung zu erzeugen.
-- **Negative:** Gegeben: Es stehen weder Kubernetes noch Kafka, Temporal oder ein externer Framework-Service zur
-  Verfügung. Wenn: die monolithische Referenzanwendung gestartet und die definierten Kern-Abnahmetests ausgeführt
-  werden. Dann: darf dies nicht wegen fehlender verteilter Infrastruktur scheitern.
+- **Negative:** Gegeben: Es stehen weder Kubernetes noch ein Messaging-Broker, Temporal oder ein externer
+  Framework-Service zur Verfügung. Wenn: die monolithische Referenzanwendung gestartet und die definierten
+  Kern-Abnahmetests ausgeführt werden. Dann: darf dies nicht wegen fehlender verteilter Infrastruktur scheitern.
 - **Negative (Transaktionsadapter):** Gegeben: Für persistente Mutationen ist kein Transaktionsadapter angebunden.
   Wenn: das Framework startet. Dann: verweigert es den Start mit einer eindeutigen Fehlerkennung, bevor es eine
   Anfrage annimmt, und ändert nichts an der Datenhaltung.
@@ -1031,17 +1049,19 @@ keine Sandbox.
 
 **Beschreibung:** Das generische Kotlin/JVM Business Logic Framework und die IAM-/IGA-Module werden als versionierte
 Maven-Artefakte mit expliziten öffentlichen APIs und importierbaren BOMs ausgeliefert. Der Kern bleibt ohne Kubernetes,
-Kafka, Spring oder Netzwerk nutzbar; eine Komposition liefert das Framework nicht.
+Kafka, NATS, Spring, Micronaut oder Netzwerk nutzbar; eine Komposition liefert das Framework nicht.
 
 - a) Jedes Release veröffentlicht alle Artefakte: den BLF-Kern, die IAM-/IGA-Module, die Adapter für Persistenz
-  (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka) und Prozess (Temporal), den Spring-Boot-Starter, den Adapter der
-  führenden Quelle (CSV-Datei, LH-FA-45), den Adapter der Ablage außerhalb der wiederherzustellenden Datenhaltung
-  (PostgreSQL, LH-FA-02), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der Policy
-  (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils (BLF oder IAM, LH-FA-17)
-  verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder Adapter, jeder Connector
-  und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
+  (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka und NATS) und Prozess (Temporal), die Integrationen für Spring
+  Boot und Micronaut, den Adapter der führenden Quelle (CSV-Datei, LH-FA-45), den Adapter der Ablage außerhalb der
+  wiederherzustellenden Datenhaltung (PostgreSQL, LH-FA-02), die Connectoren aller Provisionierungsziele (LH-FA-05 f)),
+  die Umsetzung der Policy (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils
+  (BLF oder IAM, LH-FA-17) verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder
+  Adapter, jeder Connector und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
 - b) Adapter, Connectoren, die Umsetzung der Policy und das Testkit sind für den Anwender optionale Abhängigkeiten:
-  Keiner dieser Bausteine ist Pflichtabhängigkeit des Kerns.
+  Keiner dieser Bausteine ist Pflichtabhängigkeit des Kerns, und keiner ist bevorzugt: Die Ports sind produktneutral,
+  das Framework ist auch ohne jede Integration nutzbar (LH-FA-09), und weitere Adapter und Integrationen können
+  hinzukommen.
 - c) Zuschnitt, Zahl und Namen der Funktionsartefakte sind eine technische Festlegung des Projekts; das Lastenheft
   schreibt keine Anzahl vor. Koordinaten und Veröffentlichungsweg legt LH-RB-13 fest.
 
@@ -1057,8 +1077,9 @@ Kafka, Spring oder Netzwerk nutzbar; eine Komposition liefert das Framework nich
   Policy und kein Testkit; die BOMs verwalten ausschließlich im selben Release publizierte und validierte Artefakte
   dieses Projekts.
 - **Negative:** Gegeben: Ein fehlendes Artefakt nach a), ein fehlender BOM-Eintrag, eine nicht existierende publizierte
-  Version, ein zirkulärer Modulbezug oder eine direkte Spring-/Kafka-/Kubernetes-Abhängigkeit des Framework-Kerns. Wenn:
-  die Release-Prüfung läuft. Dann: scheitert die Veröffentlichung mit einer eindeutigen Diagnose.
+  Version, ein zirkulärer Modulbezug oder eine direkte Abhängigkeit des Framework-Kerns von Spring, Micronaut, Kafka,
+  NATS oder Kubernetes. Wenn: die Release-Prüfung läuft. Dann: scheitert die Veröffentlichung mit einer eindeutigen
+  Diagnose.
 
 **Out-of-Scope:** Adapter und Connectoren über die in a) genannten hinaus, deren Aufnahme eine Änderung des Lastenhefts
 braucht; Verwaltung aller Drittanbieter-Abhängigkeiten der Kundenanwendung.
@@ -1160,9 +1181,9 @@ zentrale deklarative Geschäftslogik darf nicht in Adaptern, Controllern oder Co
   und besitzt eine begründete, befristete Ausnahme. Wenn: das CI-Gate läuft. Dann: akzeptiert es die Überschreitung nur
   mit Regel-ID, Owner, Begründung, Geltungsbereich und Ablaufdatum der Ausnahme; ein fachliches Review bleibt
   erforderlich.
-- **Negative:** Gegeben: Ein Kernmodul importiert Spring, Kafka oder JPA, oder ein Connector führt kundenspezifische
-  Berechtigungsentscheidungen aus. Wenn: das Architektur-Gate läuft. Dann: schlägt es mit identifizierbarer
-  Regelverletzung fehl.
+- **Negative:** Gegeben: Ein Kernmodul importiert Spring, Micronaut, Kafka, NATS oder JPA, oder ein Connector führt
+  kundenspezifische Berechtigungsentscheidungen aus. Wenn: das Architektur-Gate läuft. Dann: schlägt es mit
+  identifizierbarer Regelverletzung fehl.
 
 **Out-of-Scope:** Vollständiger maschineller Beweis aller SOLID-Prinzipien.
 
@@ -2468,21 +2489,21 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   andere Principal braucht ebenfalls eine ausdrückliche Erlaubnis der Policy. Die Begründungen sieht nur, wer die
   Anfrage lesen darf.
 - l) Vertretung: Eine Identität der Art `PERSON` kann für das Genehmigen von Zugriffsanfragen und das Rezertifizieren
-  (LH-FA-42) eine andere solche Identität des Mandanten befristet als ihre [Vertretung](#glossar-vertretung) festlegen;
-  auch ihre Vorgesetzte (LH-FA-47) kann das für sie tun. Das Festlegen ist eine entscheidende Handlung (LH-FA-06 j)),
-  braucht eine Erlaubnis der Policy und ist wie das Beenden, das beiden und der Vorgesetzten offensteht, auditiert.
-  Niemand legt sich selbst als Vertretung fest (LH-FA-06 k)). Die Vertretung handelt im eigenen Namen. Sie darf bei
-  einer Anfrage oder Zuweisung nur, was die vertretene Person dort selbst dürfte, und nur, wenn weder gegen sie noch
-  gegen die vertretene Person ein Ausschluss nach c) bzw. LH-FA-42 b) besteht und wer die Vertretung festgelegt hat
-  weder Antragsteller noch Begünstigter ist noch dieselbe Person wie einer von beiden. Wer eine Vertretung festgelegt
-  hat, die vertretene Person und die Vertretung zählen in einer Anfrage zusammen höchstens einmal. Zusätzlich muss die
-  Policy ihr das Entscheiden in Vertretung ausdrücklich erlauben. Sie ist nicht weitergebbar. Sie wirkt nicht, solange
-  die vertretene Identität unter Sicherheitssperre steht, und endet, wenn eine der beiden austritt, `DELETED` oder
-  gelöscht wird; während einer Beurlaubung wirkt sie. Eine von der Vorgesetzten festgelegte Vertretung endet, wenn diese
-  nicht mehr Vorgesetzte der vertretenen Person ist, und wirkt nicht, solange sie unter Sicherheitssperre steht. Mit der
-  Sicherheitssperre der vertretenen oder der festlegenden Person entfallen die noch nicht ausgeführten, in dieser
-  Vertretung gegebenen Zustimmungen. Andere entscheidende Handlungen und die Eskalation an den Security Officer vertritt
-  niemand.
+  (LH-FA-42) eine andere solche Identität des Mandanten befristet als ihre [Vertretung](#glossar-vertretung) festlegen,
+  höchstens für die je Installation einstellbare Höchstdauer (ganze Tage, mindestens ein Tag, Default 90); auch ihre
+  Vorgesetzte (LH-FA-47) kann das für sie tun. Das Festlegen ist eine entscheidende Handlung (LH-FA-06 j)), braucht eine
+  Erlaubnis der Policy und ist wie das Beenden, das beiden und der Vorgesetzten offensteht, auditiert. Niemand legt sich
+  selbst als Vertretung fest (LH-FA-06 k)). Die Vertretung handelt im eigenen Namen. Sie darf bei einer Anfrage oder
+  Zuweisung nur, was die vertretene Person dort selbst dürfte, und nur, wenn weder gegen sie noch gegen die vertretene
+  Person ein Ausschluss nach c) bzw. LH-FA-42 b) besteht und wer die Vertretung festgelegt hat weder Antragsteller noch
+  Begünstigter ist noch dieselbe Person wie einer von beiden. Wer eine Vertretung festgelegt hat, die vertretene Person
+  und die Vertretung zählen in einer Anfrage zusammen höchstens einmal. Zusätzlich muss die Policy ihr das Entscheiden
+  in Vertretung ausdrücklich erlauben. Sie ist nicht weitergebbar. Sie wirkt nicht, solange die vertretene Identität
+  unter Sicherheitssperre steht, und endet, wenn eine der beiden austritt, `DELETED` oder gelöscht wird; während einer
+  Beurlaubung wirkt sie. Eine von der Vorgesetzten festgelegte Vertretung endet, wenn diese nicht mehr Vorgesetzte der
+  vertretenen Person ist, und wirkt nicht, solange sie unter Sicherheitssperre steht. Mit der Sicherheitssperre der
+  vertretenen oder der festlegenden Person entfallen die noch nicht ausgeführten, in dieser Vertretung gegebenen
+  Zustimmungen. Andere entscheidende Handlungen und die Eskalation an den Security Officer vertritt niemand.
 - m) Bestellkatalog: Das Framework beantwortet dem anfragenden Principal für eine Identität seitenweise und vollständig,
   was er beantragen kann: Rollen und [Zugriffsangebote](#glossar-zugriffsangebot) (LH-FA-52), zu einem Angebot ebenso
   die Zielobjekte. Ein Eintrag steht genau dann darin, wenn bei gleichem Stand ein Antrag dieses Principals auf den
@@ -2573,17 +2594,18 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   dem die Policy das Entscheiden in Vertretung erlaubt. Wenn: B eine Anfrage genehmigt. Dann: wird sie ausgeführt, und
   das Audit nennt B und die vertretene Person.
 - **Negative (Vertretung):** Gegeben: Anfragen, bei denen die vertretene Person oder wer die Vertretung festgelegt hat
-  antragstellend oder begünstigt ist, eine abgelaufene Vertretung, eine Vertretung der Vertretung, eine Person, die sich
-  selbst festlegen will, und eine Zustimmung der Vorgesetzten, die die Vertretung festgelegt hat, neben der Zustimmung
-  dieser Vertretung. Wenn: jeweils entschieden bzw. festgelegt wird. Dann: wird jede Handlung abgewiesen und auditiert.
+  antragstellend oder begünstigt ist, eine abgelaufene Vertretung, eine über der Höchstdauer, eine Vertretung der
+  Vertretung, eine Person, die sich selbst festlegen will, und eine Zustimmung der Vorgesetzten, die die Vertretung
+  festgelegt hat, neben der Zustimmung dieser Vertretung. Wenn: jeweils entschieden bzw. festgelegt wird. Dann: wird
+  jede Handlung abgewiesen und auditiert.
 - **Boundary (Sperre der vertretenen Person):** Gegeben: Eine genehmigte, noch nicht ausgeführte Anfrage mit einer
   Zustimmung in Vertretung. Wenn: die vertretene Person unter `SECURITY_HOLD` gestellt wird. Dann: entfällt die
   Zustimmung, die Anfrage ist wieder beantragt, und der Entfall ist auditiert.
 - **Boundary (Bestellkatalog):** Gegeben: Rollen und ein Zugriffsangebot mit Zielobjekten: beantragbare, solche ohne
-  Erlaubnis, mit unpassender Identitätsart, schon vorhandene, mit offener Anfrage und mit einer Stufe ohne wirksame
-  Genehmigende. Wenn: ein Principal den Katalog für sich liest, nach einer Kategorie filtert und für jeden nicht als
-  vorhanden oder offen ausgewiesenen Eintrag einen Antrag stellt. Dann: werden genau diese Anträge angenommen,
-  vorhandene und offene sind ausgewiesen, und die übrigen fehlen.
+  Erlaubnis, mit unpassender Identitätsart, schon vorhandene, mit offener Anfrage und mit einer Stufe, deren fehlende
+  Besetzung den Antrag abweist (LH-FA-47 e), LH-FA-52 c)). Wenn: ein Principal den Katalog für sich liest, nach einer
+  Kategorie filtert und für jeden nicht als vorhanden oder offen ausgewiesenen Eintrag einen Antrag stellt. Dann: werden
+  genau diese Anträge angenommen, vorhandene und offene sind ausgewiesen, und die übrigen fehlen.
 
 **Out-of-Scope:** Mehr als drei Genehmigungsstufen oder mehr als zwei Zustimmungen je Stufe; das Weitergeben einer
 Vertretung; Eskalation bei ausbleibender Entscheidung; mehrere Rollen in einer Anfrage mit gemeinsamem Ergebnis;
@@ -3874,11 +3896,16 @@ Objektmodells; Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder Bezie
   Zielobjekts, also die Identitäten, die über eine im Angebot benannte Beziehungsart mit ihm verbunden sind, etwa als
   Eigentümer. Hat das Zielobjekt keine wirksame, wird der Antrag abgewiesen. Niemand legt eine Identität der eigenen
   Person als verantwortlich für ein Zielobjekt fest (LH-FA-06 k)), und wer eine Verantwortliche zuletzt gesetzt hat,
-  entscheidet über keine Anfrage zu diesem Zielobjekt (wie LH-FA-47 c)).
+  entscheidet über keine Anfrage zu diesem Zielobjekt (wie LH-FA-47 c)). Zustimmen und das Ausführen der Anfrage gelten
+  für Zustimmende und von ihnen Vertretene nicht deshalb als Änderung zu eigenen Gunsten (LH-FA-50 h)), weil sie dadurch
+  Rechte an der begünstigten Identität oder an dieser Beziehung gewinnen; gewinnen sie ein Recht an einem anderen
+  Objekt, trifft ein Verbot gegen sie nicht mehr zu oder verlangt ihr Sollzustand ein Konto oder eine Zuordnung neu,
+  wird abgewiesen. Restrisiko: Für Verantwortliche, die festgelegt wurden, bevor ein Angebot ihre Beziehungsart nannte,
+  kennt das System die festlegende Person nicht.
 - d) Eine Zugriffsanfrage nennt statt der Rolle das Angebot und das Zielobjekt. Für sie gelten LH-FA-39 a) bis l)
   sinngemäß; je Identität, Angebot, Zielobjekt und Art ist höchstens eine offen. Ausgeführt wird sie, indem die
-  Beziehung angelegt bzw. entfernt wird, gemeinsam mit dem Zustand der Anfrage oder gar nicht. Wird das Zielobjekt oder
-  das Angebot gelöscht, scheitert die offene Anfrage.
+  Beziehung angelegt bzw. entfernt wird, gemeinsam mit dem Zustand der Anfrage oder gar nicht. Wird das Zielobjekt
+  gelöscht, scheitert die offene Anfrage; ein Angebot mit offenen Anfragen wird nicht gelöscht (b)).
 - e) Braucht das Angebot eine Genehmigung, wird das Anlegen einer Beziehung dieser Art ohne genehmigte Anfrage auf jedem
   Weg abgewiesen (Objektverwaltung, Regelkatalog, Prozess). Niemand legt eine solche Beziehung direkt für eine Identität
   der eigenen Person an. Das Entfernen bleibt nach der Policy zulässig; Beziehungen, die vor dem Angebot bestanden,
@@ -3906,6 +3933,10 @@ Objektmodells; Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder Bezie
   Dann: wird jede Entscheidung abgewiesen und auditiert.
 - **Boundary (Austritt):** Gegeben: Eine Identität mit einem Zugriff aus einer Anfrage und einer offenen Anfrage. Wenn:
   sie austritt. Dann: ist die Beziehung entfernt und die Anfrage gescheitert.
+- **Boundary (Rechte der Zustimmenden):** Gegeben: Ein Modell, nach dem Eigentümer eines Projekts dessen Mitglieder
+  lesen dürfen, und eines, nach dem sie mit der Aufnahme zusätzlich ein anderes Objekt ändern dürfen. Wenn: die
+  Eigentümerin eine Mitgliedschaft genehmigt. Dann: gelingt das im ersten Fall, und im zweiten wird die Zustimmung
+  abgewiesen und auditiert.
 
 **Out-of-Scope:** Funktionstrennung über Zugriffsangebote (LH-FA-40 gilt für Rollen); Beziehungen, an denen keine
 Identität beteiligt ist; Zugriff auf alle Objekte eines Teilbaums mit einem Antrag; technische Konten, Geräte, Lizenzen
@@ -3924,9 +3955,9 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
 **Beschreibung:** Vollständige generische Framework-Abläufe werden vom öffentlichen Driving Port bis zum autoritativen
 Objektzustand, Audit, Outbox, Prozess und simulierten externen Zielsystem mit **denselben fachlichen
 Szenariodefinitionen** für die Basiskomposition und jede weitere Komposition der Referenzanwendung geprüft. Die
-Basiskomposition muss ohne Kubernetes, Kafka oder Temporal testbar sein; jede weitere Komposition erhält zusätzliche
-Infrastruktur-/Netzwerkprüfungen. Die Läufe gegen die Basiskomposition und jede weitere Komposition sind in jedem
-Release Release-Gate.
+Basiskomposition muss ohne Kubernetes, Messaging-Broker oder Temporal testbar sein; jede weitere Komposition erhält
+zusätzliche Infrastruktur-/Netzwerkprüfungen. Die Läufe gegen die Basiskomposition und jede weitere Komposition sind in
+jedem Release Release-Gate.
 
 **Akzeptanzkriterien:**
 
@@ -4185,8 +4216,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 #### LH-QA-15 — Modulgrenzen und Dependency-Hygiene
 
 - **Anforderung:** Öffentliche BLF-Artefakte haben dokumentierte API- und Abhängigkeitsgrenzen; es gibt keine
-  Modulzyklen. Der generische Kern hängt nicht von IAM, Spring, Kafka, Kubernetes oder technischen Adaptern ab.
-  Die Adapter jeder Komposition verwenden denselben Engine-Kern.
+  Modulzyklen. Der generische Kern hängt nicht von IAM, Spring, Micronaut, Kafka, NATS, Kubernetes oder technischen
+  Adaptern ab. Die Adapter jeder Komposition verwenden denselben Engine-Kern.
 - **Messmethode:** Abhängigkeitsgraph des Builds, Architekturregel-Tests, Fail-Fixtures mit verbotener Abhängigkeit und
   Conformance-Tests für die Basiskomposition und jede weitere Komposition der Referenzanwendung.
 
@@ -4263,8 +4294,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 #### LH-QA-25 — Wartbarkeit: Library-First, minimale Laufzeitkopplung
 
-- **Anforderung:** Für die in LH-FA-26 genannten Module (IAM-API, Identity und Access, BLF-Kern) ist im
-  aufgelösten Abhängigkeitsbaum weder ein separater IAM-Server noch Spring, Kafka, Kubernetes oder Keycloak eine
+- **Anforderung:** Für die in LH-FA-26 genannten Module (IAM-API, Identity und Access, BLF-Kern) ist im aufgelösten
+  Abhängigkeitsbaum weder ein separater IAM-Server noch Spring, Micronaut, Kafka, NATS, Kubernetes oder Keycloak eine
   Pflichtabhängigkeit; ihre Anwendungsfälle laufen in einer externen Kotlin- und einer externen Java-Consumer-Anwendung
   ohne separaten IAM-Server.
 - **Messmethode:** Externe Kotlin- und Java-Consumer-Smoke-Tests ohne separaten IAM-Server; Abhängigkeitsbaum-Prüfung
@@ -4763,7 +4794,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
   Provisionierungsziele nach LH-FA-05 f).
 - Keine Zusage für andere Verzeichnisdienste als das LDAP-Referenzverzeichnis (LH-RB-09) und Active Directory
   (LH-FA-44).
-- Keine Pflicht zur Nutzung von Kubernetes, Kafka oder Temporal im Monolithen.
+- Keine Pflicht zur Nutzung von Kubernetes, eines Messaging-Brokers oder Temporal im Monolithen.
 - Kein eigener Autorisierungsserver und kein eigener Rechtespeicher: Die ausgelieferte Policy läuft im Prozess der
   Anwendung ohne zweiten Datenbestand. Keine zur Laufzeit definierten Beziehungstypen, keine wählbaren Konsistenzstufen
   und keine Rechte über Mandantengrenzen (LH-FA-50).
@@ -4988,3 +5019,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.64.0 | 2026-11-28 | Mitgelieferter Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank; Aufbewahrungsfrist für Kennung und auslösende Personen versandter Ereignisse (Default 30 Tage); Wortlaut im Glossar Löschprotokoll (LH-FA-02, LH-FA-04, LH-FA-16, Glossar) | — |
 | 0.65.0 | 2026-11-28 | Genehmigung in bis zu drei Stufen nacheinander (Vorgesetzte, Verantwortliche, benannte Genehmigende) statt „beide“; befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren; Auswahl der beantragbaren Rollen (LH-FA-06, LH-FA-38, LH-FA-39, LH-FA-42, LH-FA-47, LH-QA-37, Glossar) | — |
 | 0.66.0 | 2026-11-28 | Zugriffsangebote: Zugriff auf einzelne Objekte beantragen, mit Genehmigung, Frist, Rezertifizierung und Bericht; Bestellkatalog für Rollen und Zugriffsangebote mit Suche und Filter; Vertretung zählt mit der festlegenden Person nur einmal und endet mit deren Wechsel (LH-FA-06, LH-FA-39, LH-FA-42, LH-FA-43, LH-FA-50, LH-FA-52, LH-QA-37, Glossar) | — |
+| 0.67.0 | 2026-11-28 | Adapter und Integrationen optional und ohne Bevorzugung, zusätzlich Messaging mit NATS und Integration für Micronaut; ausdrückliche Initialisierung; Ablage ausdrücklich abschaltbar, Restrisiko bei Ausfall der Ablage; Höchstdauer der Vertretung; Zustimmende zu einem Objektzugriff dürfen Rechte allein an der begünstigten Identität und der Beziehung gewinnen; Wortlaut zum Löschen eines Angebots und zum Katalog-Kriterium (LH-FA-02, LH-FA-09, LH-FA-16, LH-FA-39, LH-FA-52, LH-QA-15, LH-QA-25) | — |
