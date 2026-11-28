@@ -77,7 +77,9 @@ ohne Verdichtung**.
 ## Konsequenzen
 
 - Positiv: Der Adapter erfüllt den Vertrag mit Mitteln, die allein in seinem Modul liegen.
-- Negativ: Wer ihn einsetzt, betreibt einen Kafka-Cluster samt Topics, Replikation und Haltezeit der Offsets.
+- Negativ: Wer ihn einsetzt, betreibt einen Kafka-Cluster, in der Regel mit mindestens drei Brokern
+  ([ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md)), samt Topics, Haltezeit der Offsets und mehreren
+  Kopien auch des Topics der Offsets.
 - Negativ: Laufen Offsets ab, liest eine Gruppe ab dem Anfang; das tragen nur idempotente Empfänger.
 - Negativ: Die Prüfung der Topics braucht das Recht, ihre Konfiguration zu lesen.
 - Folgepflicht: Die Lizenzen der Clients werden im Lizenz-Gate geprüft

@@ -1,0 +1,33 @@
+Lauf: 2026-11-28T11:25:36Z, Server nats@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a (nats-server: v2.15.3), Client natsio/nats-box@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f
+
+== Lauf vorgabe (jetstream: ohne Angabe)
+-- /varz von n1:
+      "sync_interval": 120000000000,
+-- führender Knoten des Streams: n3
+-- Antwort an den Absender: {"stream":"EREIGNISSE","seq":1}
+-- Zeitfolge über alle Knoten bis zum PubAck:
+n2 11:25:57.023051 sendet Marke ins Netz
+n3 11:25:57.023715 schreibt Marke in $SYS/_js_/S-R3F-NfHJE0CU/msgs/2.blk
+n3 11:25:57.023826 sendet Marke ins Netz
+n3 11:25:57.023919 sendet Marke ins Netz
+n1 11:25:57.024022 schreibt Marke in $SYS/_js_/S-R3F-NfHJE0CU/msgs/1.blk
+n3 11:25:57.024671 sendet PubAck
+
+== Lauf always (jetstream: sync_interval: always)
+-- /varz von n1:
+      "sync_interval": 120000000000,
+      "sync_always": true,
+-- führender Knoten des Streams: n1
+-- Antwort an den Absender: {"stream":"EREIGNISSE","seq":1}
+-- Zeitfolge über alle Knoten bis zum PubAck:
+n1 11:26:23.069649 schreibt Marke in $SYS/_js_/S-R3F-OmuHYnzE/msgs/2.blk
+n1 11:26:23.069736 fsync beginnt $SYS/_js_/S-R3F-OmuHYnzE/msgs/2.blk
+n1 11:26:23.078625 sync   fertig  $SYS/_js_/S-R3F-OmuHYnzE/msgs/2.blk
+n1 11:26:23.078731 sendet Marke ins Netz
+n1 11:26:23.078830 sendet Marke ins Netz
+n3 11:26:23.079051 schreibt Marke in $SYS/_js_/S-R3F-OmuHYnzE/msgs/1.blk
+n2 11:26:23.079062 schreibt Marke in $SYS/_js_/S-R3F-OmuHYnzE/msgs/1.blk
+n3 11:26:23.079140 fsync fertig  $SYS/_js_/S-R3F-OmuHYnzE/msgs/1.blk
+n2 11:26:23.079162 fsync fertig  $SYS/_js_/S-R3F-OmuHYnzE/msgs/1.blk
+n1 11:26:23.088746 schreibt Marke in $G/streams/EREIGNISSE/msgs/1.blk
+n1 11:26:23.088874 sendet PubAck

@@ -13,13 +13,13 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
-[ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0021](0021-workflow-engine.md),
+[ADR-0014](0014-solid-und-architecture-fitness-functions.md), [ADR-0021](0021-workflow-engine.md),
 [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md),
 [ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md),
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
-[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
+[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
+[ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md)
 
 **Schärft:** [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix),
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
@@ -73,8 +73,9 @@ produktfrei.
    ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 9).
 2. **Messaging.** Der Broker der weiteren Komposition der Referenzanwendung ist Kafka hinter dem Adapter
    `blf-messaging-kafka` ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)); Zustellung, Schlüssel und
-   Service-Authentisierung legen die ADRs des Ports und des Adapters fest, nicht diese. NATS bindet die
-   Referenzanwendung nicht ein
+   Service-Authentisierung legen die ADRs des Ports und des Adapters fest, nicht diese. In Läufen, die Release-Gate
+   sind, besteht er aus drei Brokern ohne erklärte Abweichung
+   ([ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md)). NATS bindet die Referenzanwendung nicht ein
    ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 10).
 3. **Basiskomposition.** Die Basiskomposition der Referenzanwendung läuft mit persistenter lokaler Queue und lokalem
    Worker, ohne Broker ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),

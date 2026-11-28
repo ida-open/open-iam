@@ -1,0 +1,62 @@
+Lauf: 2026-11-28T11:28:33Z, Image apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837, Kafka 4.3.1
+
+== A  Topic mit Standardwerten (nur Partitionen angegeben)
+Created topic vorgabe.
+Topic: vorgabe	TopicId: P1rMUwceT-KsC1xsrO4wdQ	PartitionCount: 1	ReplicationFactor: 1	Configs: min.insync.replicas=1
+	Topic: vorgabe	Partition: 0	Leader: 3	Replicas: 3	Isr: 3	Elr: 	LastKnownElr: 
+  min.insync.replicas=1 sensitive=false synonyms={DYNAMIC_DEFAULT_BROKER_CONFIG:min.insync.replicas=1, DEFAULT_CONFIG:min.insync.replicas=1}
+  unclean.leader.election.enable=false sensitive=false synonyms={DEFAULT_CONFIG:unclean.leader.election.enable=false}
+
+== B  Topic ereignisse: 3 Kopien, min.insync.replicas=2, unclean=false
+Created topic ereignisse.
+
+== C  Benutzer adapter ohne Rechte
+-- describe
+Error while executing topic command : Topic 'ereignisse' does not exist as expected
+[2026-11-28 11:28:45,817] ERROR java.lang.IllegalArgumentException: Topic 'ereignisse' does not exist as expected
+ (org.apache.kafka.tools.TopicCommand)
+-- configs
+All configs for topic ereignisse are:
+Error while executing config command with args '--bootstrap-server adr-probe-kafka-b1:9092 --command-config /tmp/adapter.properties --describe --all --entity-type topics --entity-name ereignisse'
+java.util.concurrent.ExecutionException: org.apache.kafka.common.errors.TopicAuthorizationException: Topic authorization failed.
+Caused by: org.apache.kafka.common.errors.TopicAuthorizationException: Topic authorization failed.
+
+== D  nur Write und Describe
+-- describe
+Error while executing topic command : Topic authorization failed.
+[2026-11-28 11:28:54,255] ERROR org.apache.kafka.common.errors.TopicAuthorizationException: Topic authorization failed.
+ (org.apache.kafka.tools.TopicCommand)
+-- configs
+Error while executing config command with args '--bootstrap-server adr-probe-kafka-b1:9092 --command-config /tmp/adapter.properties --describe --all --entity-type topics --entity-name ereignisse'
+java.util.concurrent.ExecutionException: org.apache.kafka.common.errors.TopicAuthorizationException: Topic authorization failed.
+Caused by: org.apache.kafka.common.errors.TopicAuthorizationException: Topic authorization failed.
+
+== E  zusätzlich DescribeConfigs auf das Topic
+  min.insync.replicas=2 sensitive=false synonyms={DYNAMIC_TOPIC_CONFIG:min.insync.replicas=2, DYNAMIC_DEFAULT_BROKER_CONFIG:min.insync.replicas=1, DEFAULT_CONFIG:min.insync.replicas=1}
+  unclean.leader.election.enable=false sensitive=false synonyms={DYNAMIC_TOPIC_CONFIG:unclean.leader.election.enable=false, DEFAULT_CONFIG:unclean.leader.election.enable=false}
+-- Kopien je Partition:
+Topic: ereignisse	TopicId: m8Kd0KMwSWqnGGvYENBLoQ	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=2,unclean.leader.election.enable=false
+	Topic: ereignisse	Partition: 0	Leader: 4	Replicas: 4,2,3	Isr: 4,2,3	Elr: 	LastKnownElr: 
+-- Cluster-Rechte fehlen weiterhin (Broker-Konfiguration):
+Dynamic configs for broker 2 are:
+Error while executing config command with args '--bootstrap-server adr-probe-kafka-b1:9092 --command-config /tmp/adapter.properties --describe --entity-type brokers --entity-name 2'
+java.util.concurrent.ExecutionException: org.apache.kafka.common.errors.ClusterAuthorizationException: Cluster authorization failed.
+
+== F  Versand als adapter mit acks=all (Idempotenz ist Vorgabe des Clients)
+(Ende Versand nachricht-1)
+
+== G  führenden Broker hart beenden, danach lesen
+führend war Knoten 4 (adr-probe-kafka-b3)
+Topic: ereignisse	TopicId: m8Kd0KMwSWqnGGvYENBLoQ	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=2,unclean.leader.election.enable=false
+	Topic: ereignisse	Partition: 0	Leader: 2	Replicas: 4,2,3	Isr: 2,3	Elr: 	LastKnownElr: 
+nachricht-1
+Processed a total of 1 messages
+
+== H  zweiter Broker beendet: nur noch eine Kopie aktuell
+Topic: ereignisse	TopicId: m8Kd0KMwSWqnGGvYENBLoQ	PartitionCount: 1	ReplicationFactor: 3	Configs: min.insync.replicas=2,unclean.leader.election.enable=false
+	Topic: ereignisse	Partition: 0	Leader: 2	Replicas: 4,2,3	Isr: 2	Elr: 3	LastKnownElr: 
+      1 [2026-11-28 11:29:45,213] WARN [Producer clientId=console-producer] Got error produce response with correlation id 5 on topic-partition ereignisse-0, retrying (2 attempts left). Error: NOT_ENOUGH_REPLICAS (org.apache.kafka.clients.producer.internals.Sender)
+      1 [2026-11-28 11:29:45,309] WARN [Producer clientId=console-producer] Got error produce response with correlation id 6 on topic-partition ereignisse-0, retrying (1 attempts left). Error: NOT_ENOUGH_REPLICAS (org.apache.kafka.clients.producer.internals.Sender)
+      1 [2026-11-28 11:29:45,523] WARN [Producer clientId=console-producer] Got error produce response with correlation id 7 on topic-partition ereignisse-0, retrying (0 attempts left). Error: NOT_ENOUGH_REPLICAS (org.apache.kafka.clients.producer.internals.Sender)
+      1 (Ende Versand nachricht-2)
+      1 org.apache.kafka.common.errors.NotEnoughReplicasException: Messages are rejected since there are fewer in-sync replicas than required.

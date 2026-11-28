@@ -16,7 +16,8 @@
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
 [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md), [ADR-0046](0046-urheber-und-prozessbefehle.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
+[ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md)
 
 **Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -56,7 +57,8 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
    erst mit der Bestätigung des Brokers; zugestellt wird mindestens einmal ohne Zusage einer Reihenfolge; quittiert wird
    erst nach dem Commit der Verarbeitung oder einer endgültigen Abweisung; weder Adapter noch Broker verwerfen eine
    unbestätigte Nachricht. Nachrichten tragen weder Urheber noch Secrets
-   ([ADR-0046](0046-urheber-und-prozessbefehle.md)).
+   ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Die Dauerhaftigkeit im Broker entscheidet
+   [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
 3. **Ziele beim Betreiber.** Er legt Ziele und Speicher an. Der Adapter prüft, ob ihre Konfiguration dem Vertrag genügt,
    legt die Abonnements an; erst danach wird versandt und empfangen.
 4. **Zwei Adapter ohne Bevorzugung.** [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md) regelt den
@@ -81,14 +83,14 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
 - Positiv: Konsistenz und Zustellung hängen am Vertrag, nicht am Produkt.
 - Positiv: Ein bei der Initialisierung nicht erreichbarer Broker hält die Initialisierung nicht auf
   ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)); die Outbox puffert.
-- Negativ: Eine bestätigte Nachricht kann beim Ausfall des Brokers verloren gehen; Replikation und Schreiben auf den
-  Datenträger bestimmt der Betreiber.
+- Negativ: Der Betrieb braucht in der Regel drei Knoten; was dennoch verloren gehen kann, nennt
+  [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
 - Negativ: Eine dauerhaft scheiternde Nachricht kann spätere aufhalten.
 - Negativ: Eine spätere Änderung der Konfiguration des Brokers erkennt erst die nächste Initialisierung.
 - Negativ: Nach Ablauf der Aufbewahrungsfrist bleibt die Reaktion auf ein verspätetes Ereignis aus.
 - Folgepflicht: Vor der Umsetzung des NATS-Adapters sind die offenen Prüfungen nach
-  [`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats) zu belegen; was nicht belegbar ist,
-  ist Anforderung an den Adapter oder ausgewiesenes Restrisiko.
+  [`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats) zu belegen; ohne Nachweis eines
+  zugesagten Verhaltens gibt es keine Freigabe.
 
 ## Fitness Function (falls maschinell prüfbar)
 

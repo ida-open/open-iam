@@ -1,0 +1,50 @@
+Lauf: 2026-11-28T11:41:28Z, Server nats@sha256:4b83414183aa5fb87cd164962c47eaffd214e84668dc4fa4f1d4c44a3e765ee8 (nats-server: v2.15.3), Client natsio/nats-box@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f
+
+== A  Stream über die API nur mit Name und Subjects angelegt
+"retention":"limits" "discard":"old" "storage":"file" "num_replicas":1 "allow_direct":false "leader":"n1" 
+
+== B  Stream EREIGNISSE: 3 Kopien, Datei
+"retention":"limits" "discard":"old" "storage":"file" "num_replicas":3 "allow_direct":false "leader":"n1" 
+-- 3 Kopien mit persist_mode async:
+{"type":"io.nats.jetstream.api.v1.stream_create_response","error":{"code":500,"err_code":10052,"description":"async persist mode is not supported on replicated streams"}}
+
+
+-- 1 Kopie mit persist_mode async:
+"persist_mode":"async"
+
+== C  Benutzer schreiber ohne Leserecht auf den Stream
+-- info:
+11:41:32 >>> Unexpected NATS error: nats: permissions violation: Permissions Violation for Publish to "$JS.API.STREAM.INFO.EREIGNISSE"
+
+== D  Benutzer adapter mit Veröffentlichungsrecht auf $JS.API.STREAM.INFO.EREIGNISSE
+"retention":"limits" "discard":"old" "storage":"file" "num_replicas":3 "allow_direct":false "leader":"n1" 
+-- Replikate laut Antwort:
+"replicas":[{"name":"n2","current":true,"active":366316462,"peer":"44jzkV9D"},{"name":"n3","current":true,"active":366314599,"peer":"BXScrY9i"}]
+
+-- Vorkommen von 'sync' in der Antwort: 0
+
+== E  Ist sync_interval für einen Client sichtbar?
+-- adapter, $SYS.REQ.SERVER.PING.VARZ:
+11:41:38 >>> Unexpected NATS error: nats: permissions violation: Permissions Violation for Publish to "$SYS.REQ.SERVER.PING.VARZ"
+-- admin (Anwendungskonto), $SYS.REQ.SERVER.PING.VARZ:
+11:41:43 No responders are available
+-- Systemkonto, $SYS.REQ.SERVER.PING.VARZ, sync-Felder der ersten Antwort:
+"sync_interval":120000000000
+-- admin, $JS.API.INFO, Vorkommen von 'sync': 0
+-- Überwachungsport /varz (nicht Teil des Client-Protokolls):
+      "sync_interval": 120000000000,
+-- Überwachungsport /jsz?config=true:
+    "sync_interval": 120000000000,
+
+== F  Versand als adapter, Antwort des Streams
+{"stream":"EREIGNISSE","seq":1}
+
+
+
+== G  führenden Knoten n1 hart beenden, danach lesen
+"retention":"limits" "discard":"old" "storage":"file" "num_replicas":3 "allow_direct":false "leader":"n3" 
+Item: EREIGNISSE#1 received 2026-11-28 11:41:43.496094131 +0000 UTC (12.50s) on Subject ereignisse.a
+nachricht-1
+
+== H  zweiter Knoten beendet: Versand ohne Mehrheit
+-- zweiter beendet: n2
