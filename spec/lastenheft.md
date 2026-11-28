@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.63.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.63.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -4714,7 +4714,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-rechtegrenze"></a>Rechtegrenze | Grenze dessen, was ein Auftrag im Zielsystem tun darf: Er darf keine Rechte erweitern (etwa Zuordnung außerhalb der Positivliste oder an die technische Identität des Connectors), den Geltungsbereich nicht verlassen und kein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen (LH-FA-05) |
 | <a id="glossar-referenzanwendung"></a>Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library in der Basiskomposition mit einer relationalen Datenhaltung und in der weiteren Komposition einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
 | <a id="glossar-regelkatalog-business-logic-catalog"></a>Regelkatalog (Business Logic Catalog) | Zentrale, versionierte Quelle für deklarative fachliche Entscheidungen, je Mandant geführt (LH-FA-36); dazu gehört das [Berechtigungsmodell](#glossar-berechtigungsmodell) |
-| <a id="glossar-regelpaket"></a>Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) |
+| <a id="glossar-regelpaket"></a>Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) oder, mit dem Berechtigungsmodell der Installation, der Installation (LH-FA-50 j)) |
 | <a id="glossar-registrierung"></a>Registrierung | Beim Start des Frameworks: Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration verweigert den Start (LH-FA-01) |
 | <a id="glossar-release-gate"></a>Release-Gate | Gesamtheit der Prüfungen, die vor einer Veröffentlichung bestanden sein müssen; bei einem Fehler wird nichts publiziert (LH-FA-19) |
 | <a id="glossar-release-manager"></a>Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei |
@@ -4833,3 +4833,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.61.0 | 2026-11-28 | Übrige Connector-Konfiguration allein beim Betreiber, Restrisiko; Prüfung auf eigene Vorteile für Abbildung, Geltungsbereich, Positivliste und Erstübernahme; Restrisiko Abweisung je nach Zeitpunkt der Verarbeitung (LH-FA-05, LH-FA-50) | — |
 | 0.62.0 | 2026-11-28 | Änderungen der Abbildung (mit Geltungsbereich und Positivliste) und der automatischen Erstübernahme werden erst mit der Freigabe durch eine zweite Person wirksam; Freigeben und Ablehnen als entscheidende Handlungen (LH-FA-05, LH-FA-06, LH-FA-50, Glossar) | — |
 | 0.63.0 | 2026-11-28 | Die Freigabe durch eine zweite Person ersetzt bei Änderungen der Abbildung und der Erstübernahme die Prüfung auf eigene Vorteile; Vorlegende und Freigebende gelten für die Folgen nicht als auslösende Person; das Ausschalten der Erstübernahme braucht keine Freigabe (LH-FA-05, LH-FA-06, LH-FA-50, Glossar) | — |
+| 0.63.1 | 2026-11-28 | Wortlaut im Glossar „Regelpaket“: ein Paket gehört einem Mandanten oder der Installation (LH-FA-36, LH-FA-50, Glossar) | — |
