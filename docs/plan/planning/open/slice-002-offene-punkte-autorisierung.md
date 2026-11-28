@@ -60,9 +60,9 @@ Punkte ohne Entscheidungsbedarf:
 - [ ] Die Punkte ohne Entscheidungsbedarf sind nachgezogen oder mit Begründung verworfen.
 - [ ] `make gates` und `make doc-trace` ohne Befund.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
 
 ## 3. Plan (vor Code)
@@ -89,10 +89,18 @@ den Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Jede Änderung der Urheberregeln öffnet eine Kette, die schon geschlossen war; dieser Fehlertyp trat dreimal auf.
+  **Ausgang:** weiter offen, im Register als `BEO-ALL/urheberregeln-oeffnen-ketten`.
 
 ## 7. Closure-Notiz
 
-Offen.
+**Gegenstand:** entfallen: Alle Punkte aus §1 sind außerhalb dieses Slice entschieden und in Lastenheft und
+Spezifikation nachgezogen; der Slice hat nichts geliefert.
+
+**Beobachtung:** `BEO-ALL/urheberregeln-oeffnen-ketten`.
+
+**Lerneintrag (benannte Spec-Lücke):** Für die Regeln zu auslösenden Personen gibt es keinen Nachweis, der ihre
+Wirkungsketten vollständig prüft; neue Ketten findet bisher nur die Gegenlese. Offene Entscheidungen gehören dem
+Auftraggeber vorgelegt; ein Slice wird dafür nicht ohne Rückfrage angelegt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

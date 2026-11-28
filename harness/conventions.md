@@ -212,13 +212,13 @@ sie gilt für jeden Lauf.
 
 ## Modus-Deklaration pro Sub-Area
 
-Die **Kürzel**-Spalte tragen nur Repos, deren Kennungen ein Bereichssegment
-führen (`ADR-<KUERZEL>-NNNN`, `slice-<KUERZEL>-NNN`); dieses Repo zählt ohne
-Segment und führt sie nicht. Regel: Baseline-Regelwerk `grundlagen-harness-dateien.md`
-§Konventionsspeicher.
+Die Kennungen dieses Repos führen kein Bereichssegment (`ADR-*` und `slice-*`
+zählen repo-weit). Die **Kürzel**-Spalte dient allein dem Beobachtungs-Register
+(`BEO-<KUERZEL>/<slug>`, `docs/plan/planning/observations/`). Regel:
+Baseline-Regelwerk `grundlagen-harness-dateien.md` §Konventionsspeicher.
 
 
 
-| Sub-Area (Pfad / Modul) | Modus | Begründung | Graduation-Bedingung / Folge-Slice |
-|---|---|---|---|
-| `*` (Default für gesamtes Repo) | Greenfield | Es gibt keinen Bestandscode; die Spec-Straten führen, Code folgt. | n/a (GF) |
+| Sub-Area (Pfad / Modul) | Kürzel | Modus | Begründung | Graduation-Bedingung / Folge-Slice |
+|---|---|---|---|---|
+| `*` (Default für gesamtes Repo) | `ALL` | Greenfield | Es gibt keinen Bestandscode; die Spec-Straten führen, Code folgt. | n/a (GF) |
