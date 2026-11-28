@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.69.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.69.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -83,11 +83,11 @@ gelten für sie und für kein anderes Programm.
 
 #### Anwendung
 
-Eine Anwendung ist ein Programm, das das Framework einbettet. Was sie über die Ports des Frameworks hinaus tut, legt
-das Lastenheft nicht fest. Das gilt auch für das Schema ihrer Datenhaltung: Das Framework leitet aus den Typen die
+Eine Anwendung ist ein Programm, das das Framework einbettet. Was sie über die Ports des Frameworks hinaus tut, legt das
+Lastenheft nicht fest. Das gilt auch für das Schema ihrer Datenhaltung: Das Framework leitet aus den Typen die
 Schemadatei des Persistenzadapters ab (LH-FA-34); Anlegen, Migrieren und Aktuellhalten des Schemas und die
 Veröffentlichung eines neuen Stands der Typen ohne Neustart sind nicht Gegenstand des Lastenhefts. Eine Änderung der
-Typen ist ein neues Release der Anwendung und gilt mit dessen Start (LH-FA-01).
+Typen ist ein neues Release der Anwendung und gilt ab der Initialisierung mit diesem Release (LH-FA-01).
 
 #### Rollen
 
@@ -123,13 +123,13 @@ als Träger eines Nachweises vor.
 Code entgegen (Kotlin; Java-Typen über Annotationen), aus dem Typmodul der Anwendung und aus den Typmodulen seiner
 fachlichen Module.
 
-- a) Das Framework registriert die Typen beim Start und leitet daraus Validierung, Persistenz (LH-FA-34) und einen
-  unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und Pflichtfeld ergeben sich aus dem Typ des Feldes (ein
-  nicht nullbares Feld ist Pflicht); Wertebereich, Eindeutigkeit und Pseudonymisierung (LH-FA-33) sind optionale
-  Ergänzungen am Feld. Der Snapshot gilt für die ganze Installation und damit für jeden Mandanten: Mandanten
-  unterscheiden sich nicht in den Typen, und die Eindeutigkeit gilt je Mandant (LH-FA-36).
+- a) Das Framework registriert die Typen bei der Initialisierung (LH-FA-09) und leitet daraus Validierung, Persistenz
+  (LH-FA-34) und einen unveränderlichen, versionierten Schema-Snapshot ab. Datentyp und Pflichtfeld ergeben sich aus dem
+  Typ des Feldes (ein nicht nullbares Feld ist Pflicht); Wertebereich, Eindeutigkeit und Pseudonymisierung (LH-FA-33)
+  sind optionale Ergänzungen am Feld. Der Snapshot gilt für die ganze Installation und damit für jeden Mandanten:
+  Mandanten unterscheiden sich nicht in den Typen, und die Eindeutigkeit gilt je Mandant (LH-FA-36).
 - b) Ein neues Feld oder ein neuer Typ ist eine Codeänderung im Typmodul und damit ein neues Release dieser Typen, das
-  mit dem Start der Anwendung gilt; kein Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie. Eine
+  ab der Initialisierung mit ihm gilt; kein Workflow zur Laufzeit legt Typen oder Felder an oder ändert sie. Eine
   Veröffentlichung eines Stands der Typen und ein Nachladen in der laufenden Anwendung gibt es nicht.
 - c) Die Typen der fachlichen Module des Frameworks (etwa Identität, Rolle und Konto) liefert das Framework; einen
   solchen Typ, den das Framework dafür freigibt, kann das Typmodul der Anwendung um eigene Felder erweitern, ohne dass
@@ -142,10 +142,10 @@ fachlichen Module.
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein Typmodul der Anwendung deklariert einen Objekttyp mit Text-, Zahlen- und Referenzfeld.
-  Wenn: das Framework mit diesen Typen startet und anschließend eine gültige Instanz über die API angelegt wird. Dann:
-  der Snapshot ist beim Start aus den registrierten Typen abgeleitet, die Instanz wird gegen ihn validiert, mit
-  Schema-Version gespeichert und ist wieder lesbar; der Typ ist über die lesende Metadaten-API einsehbar; zur Laufzeit
-  wurde kein Typ und kein Feld angelegt oder geändert.
+  Wenn: das Framework mit diesen Typen initialisiert wird und anschließend eine gültige Instanz über die API angelegt
+  wird. Dann: der Snapshot ist bei der Initialisierung aus den registrierten Typen abgeleitet, die Instanz wird gegen
+  ihn validiert, mit Schema-Version gespeichert und ist wieder lesbar; der Typ ist über die lesende Metadaten-API
+  einsehbar; zur Laufzeit wurde kein Typ und kein Feld angelegt oder geändert.
 - **Boundary:** Gegeben: Ein nullbares Feld fehlt und eine erlaubte Referenz-Kardinalität wird exakt erreicht. Wenn: die
   Instanz angelegt wird. Dann: das fehlende nullbare Feld ist zulässig und die Grenzkardinalität wird akzeptiert.
 - **Boundary (Wertebereich):** Gegeben: Ein Zahlenfeld mit dem Wertebereich 1 bis 100. Wenn: Instanzen mit dem Wert 1
@@ -163,7 +163,7 @@ fachlichen Module.
 - **Negative (Typdeklaration):** Gegeben: Eine Typdeklaration mit einem nicht unterstützten Datentyp, einer Referenz auf
   einen nicht registrierten Typ oder einer Ergänzung, die für den Datentyp des Feldes nicht zulässig ist. Wenn: der Typ
   registriert wird. Dann: wird die Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen; es entsteht
-  kein Snapshot, und das Framework verweigert den Start mit diesem Typ (fail-closed).
+  kein Snapshot, und die Initialisierung mit diesem Typ scheitert (fail-closed).
 - **Negative (Logik im Typmodul):** Gegeben: Ein Typmodul enthält ausführbare Logik über Daten hinaus (etwa eine
   Berechnung, einen Zugriff auf Datei, Netz oder Datenbank oder eine Abhängigkeit auf ein Adaptermodul). Wenn: die
   Architekturprüfung läuft. Dann: schlägt der Build mit nachvollziehbarer Verletzung fehl.
@@ -173,15 +173,16 @@ fachlichen Module.
   unverändert.
 - **Happy Path (Typerweiterung):** Gegeben: Der Typ Identität des Frameworks ist für Erweiterungen freigegeben, und das
   Typmodul der Anwendung deklariert dazu ein weiteres nullbares Feld. Wenn: das Framework mit dem neuen Release der
-  Typen startet. Dann: das Feld gehört zum Snapshot des Typs Identität, ohne dass das Framework geändert wurde, und ist
-  nutzbar; Anlegen, Lesen, Regeln, Eindeutigkeit und Pseudonymisierung (LH-FA-33) gelten wie bei jedem anderen Feld.
+  Typen initialisiert wird. Dann: das Feld gehört zum Snapshot des Typs Identität, ohne dass das Framework geändert
+  wurde, und ist nutzbar; Anlegen, Lesen, Regeln, Eindeutigkeit und Pseudonymisierung (LH-FA-33) gelten wie bei jedem
+  anderen Feld.
 - **Boundary (Typerweiterung):** Gegeben: Bestandsobjekte des erweiterten Typs ohne das neue Feld. Wenn: sie gelesen
   werden. Dann: sie bleiben lesbar, das Feld ist ungesetzt, und kein Bestandsobjekt verletzt die Deklaration.
 - **Negative (Typerweiterung):** Gegeben: Eine Erweiterung, die ein Feld des Frameworks überschreibt, einen Feldnamen
   doppelt vergibt (auch in zwei Erweiterungen), mit einem Feldnamen des Frameworks kollidiert (auch nach einem
   Versionssprung des Frameworks) oder einen Typ erweitert, den das Framework nicht freigibt. Wenn: die Erweiterung
   registriert wird. Dann: wird die Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen; es entsteht
-  kein Snapshot, und das Framework verweigert den Start mit diesem Typ (fail-closed); eine Kollision nach einem
+  kein Snapshot, und die Initialisierung mit diesem Typ scheitert (fail-closed); eine Kollision nach einem
   Versionssprung meldet schon die Prüfung im Build.
 
 **Out-of-Scope:** Automatische Generierung beliebiger kundeneigener UI-Komponenten; die Definition, Änderung oder
@@ -482,10 +483,10 @@ Fehler und Wiederholungen sind kontrolliert.
   eine Operation gestartet wird. Dann: wird keine Verbindung aufgebaut und keine Zugangsdaten werden übertragen; der
   Auftrag endet im dauerhaften Fehlerstatus, nicht in stillschweigendem Erfolg.
 - **Boundary (Transport, Abweichung):** Gegeben: Der Anwender hat die Anforderung an das Zertifikat der Gegenstelle
-  bewusst gelockert (etwa eine kürzere Schlüssellänge), für alle Ziele oder für ein Ziel. Wenn: das Framework startet
-  und die Verbindung aufgebaut wird. Dann: gilt die Lockerung nur im benannten Bereich, ist begründet und im Bericht und
-  im Audit ausgewiesen; die übrige Prüfung des Zertifikats bleibt aktiv, und ein Wert unter der dokumentierten
-  Untergrenze wird beim Start abgewiesen (LH-FA-15).
+  bewusst gelockert (etwa eine kürzere Schlüssellänge), für alle Ziele oder für ein Ziel. Wenn: das Framework
+  initialisiert und die Verbindung aufgebaut wird. Dann: gilt die Lockerung nur im benannten Bereich, ist begründet und
+  im Bericht und im Audit ausgewiesen; die übrige Prüfung des Zertifikats bleibt aktiv, und ein Wert unter der
+  dokumentierten Untergrenze wird bei der Initialisierung abgewiesen (LH-FA-15).
 - **Negative (Rechtegrenze):** Gegeben: Ein Auftrag, der im Zielsystem Rechte erweitern, den Geltungsbereich verlassen
   oder ein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen würde. Wenn: der Auftrag ausgeführt wird.
   Dann: endet er vor dem Zielaufruf im dauerhaften Fehlerstatus ohne Wirkung im Zielsystem; seine Wiederaufnahme wird
@@ -749,8 +750,8 @@ was mit dem Ergebnis geschieht, ist nicht Gegenstand des Lastenhefts.
   Vergleich klassifiziert die Änderung als kompatibel und nennt das neue Feld, und beide Snapshots bleiben
   unverändert.
 - **Happy Path (unveränderte Typen):** Gegeben: Ein abgeleiteter Snapshot v1. Wenn: aus denselben Typen erneut
-  abgeleitet wird, auch bei einem erneuten Start des Frameworks. Dann: die Versionskennung ist unverändert, und der
-  Vergleich nennt keine Änderung.
+  abgeleitet wird, auch bei einer erneuten Initialisierung des Frameworks. Dann: die Versionskennung ist unverändert,
+  und der Vergleich nennt keine Änderung.
 - **Boundary:** Gegeben: Ein bisher nullbares Feld ist im zweiten Stand nicht nullbar. Wenn: beide Snapshots verglichen
   werden. Dann: klassifiziert der Vergleich die Änderung als inkompatibel und nennt Typ und Feld; beide Snapshots
   bleiben unverändert.
@@ -759,8 +760,9 @@ was mit dem Ergebnis geschieht, ist nicht Gegenstand des Lastenhefts.
   nullbaren Feld. Wenn: er jeweils mit dem ersten verglichen wird. Dann: sind die ersten fünf inkompatibel und der
   letzte kompatibel, jeweils mit der Liste der Änderungen.
 - **Negative:** Gegeben: Typen eines neuen Release, die gegenüber dem Stand des vorigen Release eine inkompatible
-  Änderung enthalten. Wenn: das Framework mit ihnen startet. Dann: leitet es den Snapshot ab und startet; es weist
-  die Registrierung nicht wegen der Änderung ab, migriert keinen Bestand und ändert die Datenhaltung nicht.
+  Änderung enthalten. Wenn: das Framework mit ihnen initialisiert wird. Dann: leitet es den Snapshot ab, und die
+  Initialisierung gelingt; es weist die Registrierung nicht wegen der Änderung ab, migriert keinen Bestand und ändert
+  die Datenhaltung nicht.
 
 **Out-of-Scope:** Eine Migrationsstrategie und die Migration von Bestand, auch die automatische verlustfreie Migration
 beliebiger kundenspezifischer Daten; die Veröffentlichung eines Stands der Typen und das Nachladen in der laufenden
@@ -830,13 +832,13 @@ Code-Plugin-System.
 Netzwerk, Broker, Workflow-Server und Kubernetes. Es stellt für Bootstrap, Konfiguration und Lifecycle dokumentierte
 Ports bereit. Für persistente Mutationen definiert das Framework verbindliche Anforderungen an atomare Transaktions- und
 Outbox-Grenzen und bezieht die Transaktion über einen dokumentierten Port (Transaktionsadapter), dessen Vertrag diese
-Grenzen festlegt; ist kein Transaktionsadapter angebunden, verweigert das Framework den Start (fail-closed). Ist kein
-Messaging-Adapter gebunden, verarbeitet das Framework seine Aufträge mit lokalen Workern aus einer persistenten
+Grenzen festlegt; ist kein Transaktionsadapter angebunden, scheitert die Initialisierung (LH-FA-09, fail-closed). Ist
+kein Messaging-Adapter gebunden, verarbeitet das Framework seine Aufträge mit lokalen Workern aus einer persistenten
 Warteschlange und braucht keinen Message Broker; ist ein Messaging-Adapter gebunden, legt das Framework Aufträge aus den
 Ereignissen an und dedupliziert sie. Die Anwenderdokumentation beschreibt, wie eine Anwendung ihre Komposition in einem
 JVM-Prozess und eine Komposition mit verteilten Adaptern aus Kern, Ports und Adaptern bildet: die einzubindenden
-Bausteine, die anzubindenden Ports, die Reihenfolge von Start und Betrieb sowie die Fehler, die ein fehlender Port oder
-eine falsche Reihenfolge erzeugt.
+Bausteine, die anzubindenden Ports, die Reihenfolge von Initialisierung und Betrieb sowie die Fehler, die ein fehlender
+Port oder eine falsche Reihenfolge erzeugt.
 
 **Akzeptanzkriterien:**
 
@@ -850,13 +852,13 @@ eine falsche Reihenfolge erzeugt.
 - **Negative:** Gegeben: Es stehen weder Kubernetes noch ein Messaging-Broker, Temporal oder ein externer
   Framework-Service zur Verfügung. Wenn: die monolithische Referenzanwendung gestartet und die definierten
   Kern-Abnahmetests ausgeführt werden. Dann: darf dies nicht wegen fehlender verteilter Infrastruktur scheitern.
-- **Negative (Transaktionsadapter):** Gegeben: Für persistente Mutationen ist kein Transaktionsadapter angebunden.
-  Wenn: das Framework startet. Dann: verweigert es den Start mit einer eindeutigen Fehlerkennung, bevor es eine
-  Anfrage annimmt, und ändert nichts an der Datenhaltung.
+- **Negative (Transaktionsadapter):** Gegeben: Für persistente Mutationen ist kein Transaktionsadapter angebunden. Wenn:
+  das Framework initialisiert wird. Dann: scheitert die Initialisierung mit einer eindeutigen Fehlerkennung, bevor es
+  eine Anfrage annimmt, und ändert nichts an der Datenhaltung.
 - **Boundary (Dokumentation der Komposition):** Gegeben: Die Anwenderdokumentation des Release. Wenn: ein
   Entwickler/Integrator ohne Kenntnis des Quelltexts nach ihr eine Anwendung in einem JVM-Prozess zusammensetzt. Dann:
-  startet sie mit den dort genannten Ports und Bausteinen; lässt er einen Port weg, nennt der Start den Fehler, den
-  die Dokumentation für ihn angibt.
+  gelingt die Initialisierung mit den dort genannten Ports und Bausteinen; lässt er einen Port weg, nennt sie den
+  Fehler, den die Dokumentation für ihn angibt.
 
 **Out-of-Scope:** Garantie, dass ein Connector ohne sein externes Zielsystem funktioniert.
 
@@ -1058,12 +1060,13 @@ Rechenaufwand und Datenvolumen; Audit und Telemetrie dürfen keine Secrets offen
   beziehungsweise dedupliziert; es entsteht keine unautorisierte Berechtigung und keine Secret-Ausgabe.
 - **Boundary (TLS-Abweichung):** Gegeben: Für eine TLS-Verbindung des Systems ist mit Begründung eine Abweichung von der
   Voreinstellung eingestellt (etwa eine kürzere Mindestlänge des Schlüssels im Zertifikat der Gegenstelle), global, für
-  ein Zielsystem oder für eine Verbindung ohne Zielsystem. Wenn: das Framework startet und die Verbindungen aufgebaut
-  werden. Dann: gilt die Abweichung nur im eingestellten Bereich, die übrigen Verbindungen behalten ihre Einstellung,
-  Bericht und Audit-Ereignis weisen sie mit ihrer Begründung aus, und die übrige Prüfung des Zertifikats bleibt aktiv.
+  ein Zielsystem oder für eine Verbindung ohne Zielsystem. Wenn: das Framework initialisiert und die Verbindungen
+  aufgebaut werden. Dann: gilt die Abweichung nur im eingestellten Bereich, die übrigen Verbindungen behalten ihre
+  Einstellung, Bericht und Audit-Ereignis weisen sie mit ihrer Begründung aus, und die übrige Prüfung des Zertifikats
+  bleibt aktiv.
 - **Negative (TLS-Abweichung):** Gegeben: Eine Einstellung unter der dokumentierten Untergrenze, eine Abweichung ohne
-  Begründung, oder ein Client versucht, die Einstellung zur Laufzeit zu ändern. Wenn: das Framework startet bzw. die
-  Änderung eintrifft. Dann: verweigert das Framework den Start mit einer eindeutigen Fehlerkennung bzw. weist die
+  Begründung, oder ein Client versucht, die Einstellung zur Laufzeit zu ändern. Wenn: das Framework initialisiert wird
+  bzw. die Änderung eintrifft. Dann: scheitert die Initialisierung mit einer eindeutigen Fehlerkennung bzw. weist die
   Änderung ab; die wirksame Einstellung bleibt unverändert.
 
 **Out-of-Scope:** Vollständige Kompromittierungssicherheit innerhalb einer gemeinsamen JVM; Modulgrenzen des Builds sind
@@ -2017,9 +2020,9 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
   sortierte Abfrage auf diesem Attribut verlangt wird. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen;
   die Gleichheitsabfrage bleibt zulässig.
 - **Negative (Umstellung des Bestands):** Gegeben: Ein Attribut mit Bestandsdaten im Klartext, dessen Deklaration in
-  einem neuen Release der Typen auf pseudonymisiert umgestellt ist. Wenn: das Framework mit diesem Release startet.
-  Dann: ändert es keinen Bestandswert und führt keinen Migrationsauftrag aus; der Vergleich der beiden Snapshots weist
-  die Umstellung als inkompatibel aus.
+  einem neuen Release der Typen auf pseudonymisiert umgestellt ist. Wenn: das Framework mit diesem Release initialisiert
+  wird. Dann: ändert es keinen Bestandswert und führt keinen Migrationsauftrag aus; der Vergleich der beiden Snapshots
+  weist die Umstellung als inkompatibel aus.
 - **Boundary (Wechsel des Schlüssels, stabil):** Gegeben: Objekte mit stabil pseudonymisiertem Attribut, und über den
   Port wird ein neuer Schlüssel eingeführt. Wenn: ein weiteres Objekt mit demselben Klartext angelegt und die
   Gleichheitsabfrage ausgeführt wird. Dann: trägt das neue Objekt das Pseudonym des neuen Schlüssels, die vorhandenen
@@ -2090,16 +2093,15 @@ Gleichheit, Eindeutigkeit und Abfragen über Pseudonyme verschiedener Mandanten.
 
 #### LH-FA-34 — Persistenzschema aus den Typen
 
-**Beschreibung:** Der mitgelieferte Persistenzadapter (für PostgreSQL) leitet aus den registrierten Typen eine
-neutrale Schemadatei ab: die Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld, die
-Pseudonymisierung und die Grundtabellen des Adapters. Jede Tabelle mit mandantengebundenen Daten trägt die
-Mandantenkennung, und Eindeutigkeit und Indizes gelten je Mandant (LH-FA-36). Gleiche Typen ergeben dieselbe Datei; die
-Ableitung ist reproduzierbar (LH-QA-34). Die Datei liegt als Artefakt vor; ihre Verwendung ist Hilfe, kein Zwang. Der
-Adapter führt nie DDL aus. Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die
-Prüfung des Schemas beim Start, Freigaben, Plan und Rücknahme sind nicht Gegenstand des Frameworks. Weitere
-Datenbankprodukte bedienen weitere Adapter, die ein Anwender nach LH-FA-21 selbst schreibt; ein solcher Adapter und
-eine eigene Persistenz anstelle des mitgelieferten Adapters erfüllen dieselben Port-Verträge (LH-FA-21) und leiten ihr
-Schema selbst ab.
+**Beschreibung:** Der mitgelieferte Persistenzadapter (für PostgreSQL) leitet aus den registrierten Typen eine neutrale
+Schemadatei ab: die Struktur je Typ, Eindeutigkeit und Indizes aus den Ergänzungen am Feld, die Pseudonymisierung und
+die Grundtabellen des Adapters. Jede Tabelle mit mandantengebundenen Daten trägt die Mandantenkennung, und Eindeutigkeit
+und Indizes gelten je Mandant (LH-FA-36). Gleiche Typen ergeben dieselbe Datei; die Ableitung ist reproduzierbar
+(LH-QA-34). Die Datei liegt als Artefakt vor; ihre Verwendung ist Hilfe, kein Zwang. Der Adapter führt nie DDL aus.
+Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die Prüfung des Schemas bei der
+Initialisierung, Freigaben, Plan und Rücknahme sind nicht Gegenstand des Frameworks. Weitere Datenbankprodukte bedienen
+weitere Adapter, die ein Anwender nach LH-FA-21 selbst schreibt; ein solcher Adapter und eine eigene Persistenz anstelle
+des mitgelieferten Adapters erfüllen dieselben Port-Verträge (LH-FA-21) und leiten ihr Schema selbst ab.
 
 **Akzeptanzkriterien:**
 
@@ -2117,16 +2119,16 @@ Schema selbst ab.
 - **Boundary (eigene Persistenz):** Gegeben: Eine eigene Persistenz anstelle des mitgelieferten Adapters. Wenn: die
   Port-Contract-Tests laufen. Dann: bestehen sie unverändert, und die aus den Typen ableitbare Schemadatei liegt als
   Artefakt vor.
-- **Negative (kein DDL):** Gegeben: Der Persistenzadapter in einer laufenden Anwendung, auch beim Start. Wenn: er
-  Instanzen speichert und liest. Dann: führt er kein DDL aus, ändert das Schema nicht, prüft beim Start keine Version
-  des Datenbankschemas und braucht keine Rechte zur Änderung des Schemas.
+- **Negative (kein DDL):** Gegeben: Der Persistenzadapter in einer laufenden Anwendung, auch bei der Initialisierung.
+  Wenn: er Instanzen speichert und liest. Dann: führt er kein DDL aus, ändert das Schema nicht, prüft bei der
+  Initialisierung keine Version des Datenbankschemas und braucht keine Rechte zur Änderung des Schemas.
 
 **Out-of-Scope:** Mitgelieferte Adapter für weitere Datenbankprodukte; die Übertragung von Daten zwischen
 Datenbankprodukten; Schemaänderungen, die nicht aus einer Änderung der Typen folgen; Tabellen der Anwendung außerhalb
 der Tabellen des Frameworks; Anlegen, Migrieren und Veröffentlichen des Schemas, ein Versionszeichen der Datenbank, die
-Prüfung des Schemas beim Start, das Nachladen eines Stands der Typen, Freigaben, Plan und Rücknahme; eine
-Administrationsoberfläche für das Schema; das Zurücklesen der Struktur der Datenbank durch das Framework; ein
-Schema oder eine Datenbank je Mandant.
+Prüfung des Schemas bei der Initialisierung, das Nachladen eines Stands der Typen, Freigaben, Plan und Rücknahme; eine
+Administrationsoberfläche für das Schema; das Zurücklesen der Struktur der Datenbank durch das Framework; ein Schema
+oder eine Datenbank je Mandant.
 
 ---
 
@@ -2559,8 +2561,8 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   erste ausgeführt; die andere ist nach dem Wiederanlauf genau einmal verfallen, mit einem Audit-Ereignis, ohne
   Zuweisung.
 - **Boundary (Wiederanlauf):** Gegeben: Ein Abbruch nach der Genehmigung und vor der Ausführung, dessen Voraussetzungen
-  fortbestehen. Wenn: das Framework erneut startet. Dann: wird die Anfrage ausgeführt, und es gibt genau eine Zuweisung
-  und keine doppelte Wirkung im Ziel.
+  fortbestehen. Wenn: das Framework erneut initialisiert wird. Dann: wird die Anfrage ausgeführt, und es gibt genau eine
+  Zuweisung und keine doppelte Wirkung im Ziel.
 - **Boundary (Ablehnung und Rücknahme):** Gegeben: Zwei beantragte Anfragen. Wenn: ein verantwortlicher Principal die
   eine mit Begründung ablehnt und der Antragsteller die andere zurückzieht. Dann: sind sie abgelehnt bzw. zurückgezogen,
   ohne Zuweisung und ohne Provisionierungsauftrag.
@@ -4805,8 +4807,8 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
   die CSV-Datei.
 - Keine Definition, Änderung oder Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit: Typen
   werden im Code deklariert (LH-FA-01); die Metadaten-API schreibt keine Typen und liest sie nur.
-- Keine Veröffentlichung eines neuen Stands der Typen in einer laufenden Anwendung ohne Neustart und keine Migration
-  des Schemas durch das Framework: Eine Änderung der Typen ist ein neues Release und gilt mit dem Start (LH-FA-01,
+- Keine Veröffentlichung eines neuen Stands der Typen in einer laufenden Anwendung ohne Neustart und keine Migration des
+  Schemas durch das Framework: Eine Änderung der Typen ist ein neues Release und gilt ab der Initialisierung (LH-FA-01,
   LH-FA-34).
 - Keine eigene Anmeldung: Das Framework meldet niemanden an und bietet weder Mehr-Faktor-Anmeldung noch Single Sign-on
   noch Föderation mit einem externen Identity Provider; Aufrufer authentisiert es über die Tokens eines Identity
@@ -4923,7 +4925,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-referenzanwendung"></a>Referenzanwendung | Vom Projekt bereitgestellte, lauffähige Anwendung, die die Library in der Basiskomposition mit einer relationalen Datenhaltung und in der weiteren Komposition einbindet und die Abnahmetests und Messungen trägt (LH-FA-10, LH-QA-05, LH-QA-06, LH-QA-08); sie belegt die geforderten Funktionen des Frameworks im E2E (LH-QA-21) und ist Teil des Release-Nachweises; sie ist nicht Teil des Frameworks und trägt keine eigene Zusage, und das Lastenheft legt die Werkzeuge und Produkte ihrer Bestückung nicht fest |
 | <a id="glossar-regelkatalog-business-logic-catalog"></a>Regelkatalog (Business Logic Catalog) | Zentrale, versionierte Quelle für deklarative fachliche Entscheidungen, je Mandant geführt (LH-FA-36); dazu gehört das [Berechtigungsmodell](#glossar-berechtigungsmodell) |
 | <a id="glossar-regelpaket"></a>Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) oder, mit dem Berechtigungsmodell der Installation, der Installation (LH-FA-50 j)) |
-| <a id="glossar-registrierung"></a>Registrierung | Beim Start des Frameworks: Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration verweigert den Start (LH-FA-01) |
+| <a id="glossar-registrierung"></a>Registrierung | Bei der Initialisierung des Frameworks (LH-FA-09): Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration lässt die Initialisierung scheitern (LH-FA-01) |
 | <a id="glossar-release-gate"></a>Release-Gate | Gesamtheit der Prüfungen, die vor einer Veröffentlichung bestanden sein müssen; bei einem Fehler wird nichts publiziert (LH-FA-19) |
 | <a id="glossar-release-manager"></a>Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei |
 | <a id="glossar-release-nachweis"></a>Release-Nachweis | Archivierter Nachweis der Release-Prüfungen (Gates, Berichte und Laufnachweise) zu genau einem Release (LH-QA-26) |
@@ -5051,3 +5053,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.67.1 | 2026-11-28 | Die Ablage wird bei jeder Initialisierung angewandt, nicht erst nach einem erkannten Restore (LH-FA-09) | — |
 | 0.68.0 | 2026-11-28 | Eine Integration für ein Anwendungsframework darf erst bei der JDK- bzw. Kotlin-Version beginnen, die ihr Anwendungsframework verlangt (LH-RB-01) | — |
 | 0.69.0 | 2026-11-28 | Dauerhaftigkeit versandter Ereignisse im Messaging-Broker: drei Kopien, Bestätigung ab zwei, keine Führung ohne bestätigten Stand, geprüft bei der Initialisierung, Abweichung nur ausdrücklich und begründet, Restrisiko (LH-FA-04, LH-QA-02, LH-QA-08) | — |
+| 0.69.1 | 2026-11-28 | Wortlaut: Wo das Framework gemeint ist, steht Initialisierung statt Start; kein geänderter Inhalt (LH-FA-01, LH-FA-05, LH-FA-07, LH-FA-10, LH-FA-15, LH-FA-33, LH-FA-34, LH-FA-39) | — |
