@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.67.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.68.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -4604,11 +4604,13 @@ einschränken und keine Funktion beschreiben. Ein Eintrag, der keine solche Vorg
 - **Art:** technisch
 - **Vorgabe:** Kotlin/JVM für Framework, Backend und Worker; produktiv unterstützter modularer Monolith ohne Kubernetes
   sowie Kubernetes als Zielplattform für den verteilten Betrieb, den der Anwender nicht nutzen muss. Unterstützt sind
-  die zwei jüngsten JDK-LTS-Versionen sowie die aktuelle und die vorherige Kotlin-Minor-Version.
+  die zwei jüngsten JDK-LTS-Versionen sowie die aktuelle und die vorherige Kotlin-Minor-Version. Ausgenommen ist allein
+  eine Integration für ein Anwendungsframework (LH-FA-16): Verlangt ihr Anwendungsframework eine höhere JDK- oder
+  Kotlin-Version, unterstützt sie von den genannten allein die, die es zulässt; die Anwenderdokumentation nennt das.
 - **Nachweis:** Framework-JAR und monolithische Referenzanwendung ohne Cluster sowie in jedem Release die
-  Kubernetes-Testbereitstellung der weiteren Komposition prüfen; Build und Konformitätstest laufen je Achse gegen jede
-  unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und gegen jede unterstützte Kotlin-Version (mit dem
-  jüngsten JDK).
+  Kubernetes-Testbereitstellung der weiteren Komposition prüfen; Build und Konformitätstest laufen je Baustein und Achse
+  gegen jede von ihm unterstützte JDK-Version (mit der aktuellen Kotlin-Version) und gegen jede von ihm unterstützte
+  Kotlin-Version (mit dem jüngsten JDK).
 
 #### LH-RB-02 — zurückgezogen (Randbedingung)
 
@@ -5023,3 +5025,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.66.0 | 2026-11-28 | Zugriffsangebote: Zugriff auf einzelne Objekte beantragen, mit Genehmigung, Frist, Rezertifizierung und Bericht; Bestellkatalog für Rollen und Zugriffsangebote mit Suche und Filter; Vertretung zählt mit der festlegenden Person nur einmal und endet mit deren Wechsel (LH-FA-06, LH-FA-39, LH-FA-42, LH-FA-43, LH-FA-50, LH-FA-52, LH-QA-37, Glossar) | — |
 | 0.67.0 | 2026-11-28 | Adapter und Integrationen optional und ohne Bevorzugung, zusätzlich Messaging mit NATS und Integration für Micronaut; ausdrückliche Initialisierung; Ablage ausdrücklich abschaltbar, Restrisiko bei Ausfall der Ablage; Höchstdauer der Vertretung; Zustimmende zu einem Objektzugriff dürfen Rechte allein an der begünstigten Identität und der Beziehung gewinnen; Wortlaut zum Löschen eines Angebots und zum Katalog-Kriterium (LH-FA-02, LH-FA-09, LH-FA-16, LH-FA-39, LH-FA-52, LH-QA-15, LH-QA-25) | — |
 | 0.67.1 | 2026-11-28 | Die Ablage wird bei jeder Initialisierung angewandt, nicht erst nach einem erkannten Restore (LH-FA-09) | — |
+| 0.68.0 | 2026-11-28 | Eine Integration für ein Anwendungsframework darf erst bei der JDK- bzw. Kotlin-Version beginnen, die ihr Anwendungsframework verlangt (LH-RB-01) | — |
