@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.69.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.70.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -322,9 +322,14 @@ wird nur ausdrücklich mit einer Begründung; die Abweichung wird bei jeder Init
 Installation](#glossar-audit-installation) erfasst. Das gehört zum Vertrag des Messaging-Ports: Ein eigener Adapter
 (LH-FA-21) erfüllt es oder verlangt dieselbe Abweichung. Restrisiko: Fallen die Knoten mit den Kopien gleichzeitig aus,
 bevor sie auf den Datenträger geschrieben haben, oder gehen die Datenträger verloren, sind bestätigte Ereignisse
-verloren, und die Reaktion auf sie unterbleibt. Wann der Broker auf den Datenträger schreibt, prüft das System nicht,
-und eine Änderung seiner Einstellungen erkennt es erst bei der nächsten Initialisierung. Die Betreiberanleitung nennt
-beides.
+verloren, und die Reaktion auf sie unterbleibt. Das System prüft die Einstellungen des Brokers, nicht sein Verhalten,
+und verlässt sich darauf, dass er die Bedingungen einhält; hält er sie nicht ein oder bestätigt er vor dem Schreiben auf
+den Datenträger, kann auch der Ausfall einzelner Knoten bestätigte Ereignisse kosten. Wann der Broker auf den
+Datenträger schreibt, prüft das System nicht, und eine Änderung seiner Einstellungen erkennt es erst bei der nächsten
+Initialisierung. Ebenso wenig prüft es die Kopien des Stands, bis zu dem zugestellt ist, wenn nicht der Adapter ihn beim
+Broker anlegt: Fällt der einzige Knoten aus, der ihn führt, steht die Zustellung, bis er zurück ist oder der Betreiber
+den Stand wiederherstellt; für die Dauer gilt die Aufbewahrungsfrist oben. Die Betreiberanleitung nennt das und verlangt
+für diesen Stand mehrere Kopien.
 
 **Akzeptanzkriterien:**
 
@@ -353,9 +358,9 @@ beides.
 - **Boundary (Broker erst später erreichbar):** Gegeben: Derselbe Broker ohne Abweichung ist bei der Initialisierung
   nicht erreichbar. Wenn: er erreichbar wird und ein Ereignis zum Versand ansteht. Dann: wird nichts versandt, das
   Ereignis bleibt anstehend, und die Meldung nennt die Einstellung.
-- **Boundary (Ausfall eines Knotens):** Gegeben: Ein Broker, der die Bedingungen erfüllt, und ein als versandt
-  gewertetes, noch nicht verarbeitetes Ereignis. Wenn: der führende Knoten dauerhaft ausfällt. Dann: wird das Ereignis
-  zugestellt.
+- **Boundary (Ausfall eines Knotens):** Gegeben: Ein Broker, der die Bedingungen erfüllt und den Stand der Zustellung
+  auf mehreren Knoten führt, und ein als versandt gewertetes, noch nicht verarbeitetes Ereignis. Wenn: der führende
+  Knoten dauerhaft ausfällt. Dann: wird das Ereignis zugestellt.
 
 **Out-of-Scope:** Ausführung kundeneigener Plugins oder Skripte.
 
@@ -5054,3 +5059,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.68.0 | 2026-11-28 | Eine Integration für ein Anwendungsframework darf erst bei der JDK- bzw. Kotlin-Version beginnen, die ihr Anwendungsframework verlangt (LH-RB-01) | — |
 | 0.69.0 | 2026-11-28 | Dauerhaftigkeit versandter Ereignisse im Messaging-Broker: drei Kopien, Bestätigung ab zwei, keine Führung ohne bestätigten Stand, geprüft bei der Initialisierung, Abweichung nur ausdrücklich und begründet, Restrisiko (LH-FA-04, LH-QA-02, LH-QA-08) | — |
 | 0.69.1 | 2026-11-28 | Wortlaut: Wo das Framework gemeint ist, steht Initialisierung statt Start; kein geänderter Inhalt (LH-FA-01, LH-FA-05, LH-FA-07, LH-FA-10, LH-FA-15, LH-FA-33, LH-FA-34, LH-FA-39) | — |
+| 0.70.0 | 2026-11-28 | Restrisiko des Messaging-Brokers erweitert: Verlass auf das Verhalten des Brokers, Ausfall einzelner Knoten; der Stand der Zustellung wird nicht geprüft, wenn ihn nicht der Adapter anlegt, und sein Verlust hält die Zustellung an (LH-FA-04) | — |
