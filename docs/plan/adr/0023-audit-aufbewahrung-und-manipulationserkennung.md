@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -17,9 +17,11 @@
 [`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
-[ADR-0027](0027-pseudonymisierung-im-framework.md)
+[ADR-0027](0027-pseudonymisierung-im-framework.md),
+[ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
 
-**Schärft:** [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
+**Schärft:** [`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation),
+[`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
 [`SPEC-191`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-192`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
@@ -62,7 +64,11 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
    gemeinsamen transaktionalen Datenbank der Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer
    Installation, auch einer auf mehrere Services aufgeteilten, schreiben in diese eine Datenbank; ohne sie gäbe es keine
    gemeinsame Sperre und keine Commit-Reihenfolge der Kette eines Mandanten. Schreiber verschiedener Mandanten
-   serialisieren sich nicht.
+   serialisieren sich nicht. Daneben führt die Installation eine eigene Kette, die keinem Mandanten gehört, für die
+   Ereignisse zu ihrem Berechtigungsmodell und zu abgewiesener Mandantenverwaltung ohne vorhandenen Mandanten, mit
+   eigenen Schlüsseln, die der Betreiber verantwortet, und denselben Regeln für Aufbewahrung, Prüfpunkte, Prüfung und
+   Restore ([ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
+   [`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation)).
 2. Ein Prüfpunkt signiert den Kettenkopf und den Anker der Entfernung der Kette eines Mandanten. Er entsteht je Mandant
    mindestens täglich (Abstand höchstens
    24 h, [`SPEC-193`](../../../spec/spezifikation.md#3-defaults-und-konstanten)), bei jedem Lauf des

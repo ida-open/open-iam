@@ -1,0 +1,158 @@
+# ADR-0052: Ablage außerhalb der Datenhaltung, Reihenfolge des Restores und Betreiber-Eingänge
+
+**Status:** Proposed
+
+**Datum:** 2026-11-28
+
+**Autor:** Architekturentwurf
+
+**Bezug:** [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
+[`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+[`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
+[`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
+[`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
+[`LH-FA-46`](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten),
+[`LH-FA-48`](../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt),
+[`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[ADR-0006](0006-transaktionale-outbox.md),
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0026](0026-lebenszyklus-der-identitaet.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
+[ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md)
+
+**Schärft:** [`ARC-090`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-097`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-100`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen),
+[`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
+[`SPEC-226`](../../../spec/spezifikation.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist),
+[`SPEC-233`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-301`](../../../spec/spezifikation.md#spec-301--mandantenverwaltung),
+[`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel),
+[`SPEC-347`](../../../spec/spezifikation.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
+[`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[`SPEC-362`](../../../spec/spezifikation.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung),
+[`SPEC-366`](../../../spec/spezifikation.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
+
+## Kontext
+
+Ein Restore setzt die Datenhaltung auf einen früheren Stand; der Verlust bis zum Recovery Point Objective ist zulässig
+und wird ausgewiesen ([`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)). Manches
+darf dabei nicht zurückkehren: gelöschte Objekte und Mandanten
+([`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)), Sperrvermerke, Sperren und Ausnehmungen
+([`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
+[`LH-FA-46`](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)). Was nur in
+der Datenhaltung steht, geht mit ihr zurück.
+
+Daneben gibt es Eingaben, die kein Principal des Systems machen darf: das Wiederöffnen des Startzustands
+([`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung)) und die Bindung von Quellen und
+Zielen an Ort und Zugangsdaten ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)). Ein Stand der
+Sicherung könnte auch hier Aufgehobenes zurückbringen.
+
+## Entscheidung
+
+Wir wählen **Driven Ports zu einem Ablageort außerhalb der wiederherzustellenden Datenhaltung, eine feste Reihenfolge
+der Wiederherstellung vor der Annahme von Anfragen und Betreiber-Eingänge ohne Sicherheitskontext**.
+
+1. **Zwei Ports, ein Zweck.** `DeletionLogArchive` führt das Löschprotokoll, `DurableMarkArchive` Entstehen und Ende von
+   Sperrvermerken, Sperren, Zurückhaltungen und Ausnehmungen. Beide schreiben an einen Ablageort, der nur angefügt wird
+   und vom Backup der Datenhaltung unabhängig ist
+   ([`ARC-097`](../../../spec/architecture.md#1-komponenten-übersicht)).
+2. **Schreiben.** Nach dem Commit, mindestens einmal und idempotent; was aussteht, steht ab der Transaktion der Änderung
+   in der Datenhaltung. Die Einträge tragen Kennungen, Suchwerte und Fristen, keine Attributwerte.
+3. **Reihenfolge nach einem Restore**, bevor das Framework Anfragen bedient:
+   1. je Mandant den Restore mit ausgewiesener Lücke im Audit erfassen und neu absichern
+      ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)),
+   2. das Löschprotokoll anwenden, auch auf gelöschte Mandanten,
+   3. offene Anforderungen der Principal-Zuordnung entfallen lassen und Öffnungen schließen,
+   4. die dauerhaften Vermerke anwenden,
+   5. Läufe, offene Zuordnungen von Konten, offene Zieländerungen und Bindungen verwerfen und die automatische
+      Erstübernahme ausschalten,
+   6. die Prüfoperation je Mandant, danach Erfassung und Prüfung der Kette der Installation.
+
+   Ist die Ablage nicht lesbar, bedient das Framework nichts. Aktivierende und löschende Übergänge des Lebenszyklus
+   warten danach eine feste Frist ([ADR-0026](0026-lebenszyklus-der-identitaet.md),
+   [`SPEC-226`](../../../spec/spezifikation.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist)).
+4. **Betreiber-Eingänge** ([`ARC-090`](../../../spec/architecture.md#1-komponenten-übersicht)).
+   `PrincipalBootstrapPort` öffnet und schließt den Startzustand, `OperatorBindingPort` übergibt die Bindungen. Beide
+   sind Driving Ports ohne Sicherheitskontext, ohne Berechtigung, Policy-Festlegung oder Schnittstelle des Frameworks;
+   keine Konfiguration eines Mandanten und kein Regelpaket erreicht sie. Aufgerufen werden sie im laufenden Betrieb,
+   die Bindungen auch beim Start. Bindungen gelten nach einem Restore erst nach erneuter Übergabe.
+5. **Freigeber-Schlüssel** erhält das Framework ebenso von außen, beim Start und bei jeder Änderung; wer sie
+   übergeben darf, prüft es nicht. Im Mandanten
+   verantwortet sie der Security Officer ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
+
+Einträge, Ereignisse, Fehlercodes und Fristen legt die Spezifikation fest (`Schärft:`).
+
+## Verglichene Alternativen
+
+Für das, was ein Restore nicht zurücknehmen darf:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Ports zu einem Ablageort außerhalb der Datenhaltung (gewählt)** | Der Stand überdauert den Restore; das Framework wendet ihn selbst an und kann vorher nicht bedienen | Ein weiterer Ablageort, den der Betreiber betreibt und schützt; zwischen Commit und Schreiben bleibt ein Fenster |
+| B — Nur in der Datenhaltung führen | Kein weiterer Ablageort; transaktional mit der Änderung | Der Restore verliert genau die Einträge, die er braucht; gelöschte Daten und Identitäten kehren zurück |
+| C — Aus der Audit-Kette rekonstruieren | Vorhandene, abgesicherte Spur | Die Kette liegt in derselben Datenhaltung und verliert dasselbe Zeitfenster |
+| D — Der Betreiber wendet Löschungen und Vermerke von Hand nach | Keine Ports | Das Framework kann nicht erkennen, ob der Stand vollständig angewandt ist, bevor es bedient |
+| E — Synchron vor dem Commit in die Ablage schreiben | Kein Fenster ausstehender Einträge | Jede Löschung hinge an der Erreichbarkeit der Ablage, und ein abgebrochener Commit hinterließe Einträge ohne Änderung |
+
+Für die Wiederaufnahme des Betriebs:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Feste Reihenfolge vor der Annahme von Anfragen, ohne lesbare Ablage keine Bedienung (gewählt)** | Kein Aufruf und kein Lauf sieht einen Stand mit zurückgekehrten Löschungen oder Rechten aus offenen Vorgängen | Die Zeit der Wiederherstellung verlängert sich; der Ausfall der Ablage verhindert den Betrieb |
+| B — Sofort bedienen und im Hintergrund nachziehen | Kürzere Unterbrechung | Gelöschte Daten sind lesbar, und ein Lauf legt gesperrte Identitäten an |
+| C — Bei nicht lesbarer Ablage mit Warnung bedienen | Der Betrieb hängt nicht an der Ablage | Gelöschtes und Gesperrtes kehrt unbemerkt zurück |
+
+Für die Eingaben des Betreibers:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Driving Ports ohne Sicherheitskontext, aufgerufen im laufenden Betrieb (gewählt)** | Kein Recht im Mandanten erreicht sie; wirkt ohne Neustart in allen Instanzen | Wie der Aufruf geschützt ist, liegt außerhalb des Frameworks, und es prüft weder Anlass noch Aufrufer |
+| B — Berechtigungen der Policy und Schnittstellen des Frameworks | Zugriffsprüfung und Handelnder im Framework | Ein Principal oder eine Fehlkonfiguration der Policy könnte den Startzustand öffnen oder Zugangsdaten umlenken, entgegen [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) und [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) |
+| C — Nur Konfiguration beim Start | Kein Port; der Zugriff folgt dem Betrieb der Konfiguration | Öffnen und Schließen ohne Neustart, für alle Instanzen, ist nicht erfüllbar |
+
+## Konsequenzen
+
+- Positiv: Löschungen, Sperrvermerke und Ausnehmungen überstehen einen Restore.
+- Positiv: Zugangsdaten, Orte und das Wiederöffnen bleiben dem Berechtigungsmodell eines Mandanten entzogen.
+- Negativ: Geht die Datenhaltung verloren, bevor ein ausstehender Eintrag geschrieben ist, fehlt er in der Ablage.
+- Negativ: Was weder im Löschprotokoll noch in den Vermerken steht und nicht ausdrücklich verworfen wird, gilt im
+  Stand der Sicherung: Entzogene Rechte, gelöste Zuordnungen und abgelöste Regelstände können zurückkehren.
+- Negativ: Nach einem Restore ruhen Quellenläufe und Zielaufrufe, bis der Betreiber die Bindungen erneut übergibt.
+- Negativ: Die Schlüssel, die Vermerke und Einträge der Ablage nennen, bleiben so lange nötig wie diese.
+- Folgepflicht: Die Anwenderdokumentation nennt die Pflicht, die Auslöser der Eingänge so abzusichern, dass nur der
+  Betreiber sie erreicht, und die Übergaben nach einem Restore
+  ([`SPEC-347`](../../../spec/spezifikation.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
+  [`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)).
+
+## Fitness Function (falls maschinell prüfbar)
+
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+|---|---|---|
+| E2E mit Sicherung und Restore | `TEN-E2E-006`, `IDN-E2E-017`, `QUE-E2E-011`, `BES-E2E-009`, `GOV-E2E-018`: Gelöschtes, Gesperrtes, Ausgenommenes und Geschlossenes bleibt so | `make e2e-embedded`, `make e2e-distributed`, `make identity-e2e-embedded`, `make identity-e2e-distributed`, `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Sicherheitsfälle | `SEC-40`, `SEC-43`, `SEC-45`: kein Principal-Weg zu Öffnung und Bindung, kein Umgehen eines Sperrvermerks durch Restore | `make security-negative-test` |
+| Port-Contract-Fixtures | `DeletionLogArchive` und `DurableMarkArchive`, auch Idempotenz und Isolation der Mandanten | `make contract-test` |
+| Restore-Test | [`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 4: Lücke ohne Manipulationsbefund, Löschung nach dem Stand der Sicherung | Kein eigenes Target festgelegt |
+
+## Re-Evaluierungs-Trigger
+
+Erneut prüfen, wenn
+
+- ein Restore-Test eine gelöschte Entität, einen aufgehobenen Zustand oder eine bediente Anfrage vor Abschluss der
+  Reihenfolge zeigt (Messgröße: ein Fall);
+- die Wiederherstellung wegen dieser Schritte das Recovery Time Objective von
+  [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) verfehlt;
+- das Lastenheft weiteren Zustand verlangt, der einen Restore überstehen muss;
+- das Lastenheft eine Verwaltung dieser Eingaben durch Principals zulässt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-11-28 | Proposed | — |

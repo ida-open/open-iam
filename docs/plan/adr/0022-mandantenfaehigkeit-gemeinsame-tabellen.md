@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-26
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -19,7 +19,8 @@
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md),
 [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+[ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
@@ -69,11 +70,14 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 [`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
 
 1. **Zuordnung.** Objekte, Relationen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Zugriffsanfragen,
-   Rezertifizierungskampagnen ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), Audit,
-   Löschprotokoll, Pseudonym-Tresor und Regelpakete gehören genau einem Mandanten. Der Typbestand ist ein Snapshot je
-   Installation ([ADR-0002](0002-code-first-objektmodell.md)); Mandanten unterscheiden sich in Daten, Regelpaketen,
-   Konfiguration, Policies und Zielsystemen, nicht in den Typen. Objektkennungen bleiben global eindeutig; die
-   Eindeutigkeit eines Feldes gilt je Mandant, und eine Relation verbindet nur Objekte desselben Mandanten.
+   Rezertifizierungskampagnen ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), Audit, Löschprotokoll,
+   Pseudonym-Tresor und die Regelpakete eines Mandanten gehören genau einem Mandanten. Keinem Mandanten gehören die
+   Mandantensätze und die Datensätze der Installation, darunter ihr Audit, die Allowlist ihrer Freigeber-Schlüssel und
+   die Stände ihres Berechtigungsmodells ([ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)). Der
+   Typbestand ist ein Snapshot je Installation ([ADR-0002](0002-code-first-objektmodell.md)); Mandanten unterscheiden
+   sich in Daten, Regelpaketen, Konfiguration, Policies und Zielsystemen, nicht in den Typen. Objektkennungen bleiben
+   global eindeutig; die Eindeutigkeit eines Feldes gilt je Mandant, und eine Relation verbindet nur Objekte desselben
+   Mandanten.
 2. **Mandantenkontext.** Die Eingaben der Driving Ports und der Sicherheitskontext tragen den Mandanten, die Driven
    Ports bekommen ihn mit. Woher der Driving Adapter ihn nimmt (Token-Claim, Pfad, Header), entscheidet der Adapter;
    das Framework legt nur den Kontext am Port und die Pflicht fest. Fehlt der Kontext oder ist er mehrdeutig, weist das

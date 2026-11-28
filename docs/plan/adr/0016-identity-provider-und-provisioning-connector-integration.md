@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-20
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -16,7 +16,8 @@
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0015](0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
 
 **Schärft:**
 [`SPEC-212`](../../../spec/spezifikation.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers),
@@ -110,9 +111,10 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
    [`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext)); den Fehlercode
    `TOKEN_REJECTED` und die Transportabbildung legen
    [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) und
-   [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) fest. Zum
-   Sicherheitskontext gehört neben dem Mandanten die Identität des Principals, soweit ein konfigurierter Claim sie
-   nennt; sie ist die Grundlage der Vier-Augen-Regel ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
+   [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) fest. In den
+   Sicherheitskontext setzt der Adapter neben dem Mandanten höchstens eine Angabe zur Identität aus einem konfigurierten
+   Claim. Welche Identität der Principal ist, bestimmt allein die Zuordnung des Frameworks
+   ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); eine abweichende Angabe weist es ab.
    Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on bleiben beim Identity Provider. Die Fachautorisierung trifft die
    Policy-Prüfung des Frameworks; eine Keycloak-Adminrolle ist keine IAM-Berechtigung, weil Keycloak sonst zum
    Pflicht-IdP würde ([`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc)).

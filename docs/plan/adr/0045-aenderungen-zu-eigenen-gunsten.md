@@ -1,0 +1,129 @@
+# ADR-0045: Änderungen zu eigenen Gunsten: Vergleich vorher und nachher, Serialisierung über den Rechtezähler
+
+**Status:** Proposed
+
+**Datum:** 2026-11-28
+
+**Autor:** Architekturentwurf
+
+**Bezug:** [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+[`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
+[ADR-0046](0046-urheber-und-prozessbefehle.md),
+[ADR-0047](0047-zielaenderungen-mit-zweiter-person.md),
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
+
+**Schärft:** [`ARC-085`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-088`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-386`](../../../spec/spezifikation.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
+[`SPEC-388`](../../../spec/spezifikation.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
+[`SPEC-389`](../../../spec/spezifikation.md#spec-389--fehlercodes-der-autorisierung),
+[`SPEC-392`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-403`](../../../spec/spezifikation.md#spec-403--bestätigen-unbestimmter-berechneter-werte),
+[`SPEC-404`](../../../spec/spezifikation.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen),
+[`SPEC-405`](../../../spec/spezifikation.md#6-externe-verträge)
+
+## Kontext
+
+Rechte entstehen aus Beziehungen und Attributen, die Menschen pflegen, und Konten und Zuordnungen in Zielen aus Regeln
+und Abbildungen über denselben Daten. [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h)
+verlangt, dass niemand eine solche Beziehung oder ein solches Attribut zu eigenen Gunsten ändert, auch nicht über ein
+berechnetes Attribut, eine neue Identität der eigenen Person, eine Rollenänderung oder den Entzug einer eigenen
+Zuweisung. Die Erlaubnis zum Ändern allein genügt also nicht. Eine abgewiesene Neuberechnung lässt den Wert unbestimmt,
+den eine unbeteiligte Person bestätigen kann (l)). Änderungen der Abbildung und der Erstübernahme eines Ziels prüft
+diese Regel nicht ([ADR-0047](0047-zielaenderungen-mit-zweiter-person.md)).
+
+Entscheidungsdruck: Ob eine Änderung begünstigt, hängt vom Zusammenspiel von Modell, Daten, Rollen und Abbildungen ab
+und nicht vom geänderten Feld. Zwei Änderungen, jede für sich harmlos, können zusammen ein Recht geben.
+
+## Entscheidung
+
+Wir wählen **den Vergleich der Rechte, Konten und Zuordnungen der Handelnden vor und nach der Änderung in ihrer
+Transaktion, serialisiert über einen Rechtezähler je Mandant**.
+
+1. **Vergleich.** Welche Personen die Handelnden sind, folgt der Zuordnung der Principals
+   ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)). Das Framework wertet für die
+   Identitäten dieser Personen aus, ob nachher eine Erlaubnis möglich ist, die vorher nicht sicher war, ob ein Verbot
+   nicht mehr sicher zutrifft und ob der Sollzustand neu ein Konto oder eine Zuordnung verlangt. Offene Teile (Aufruf,
+   fehlende Werte) wertet es dreiwertig. Berechnete Werte bestimmt es vorab im Speicher, ohne sie zu schreiben.
+2. **Ergebnis.** Wirkt die Änderung zu Gunsten, wird sie als Ganzes abgewiesen und auditiert. Überschreitet die Prüfung
+   ihre Grenze oder ist das Modell nicht auswertbar, wird ebenso abgewiesen.
+3. **Wege.** Die Prüfung liegt an jedem Weg, der rechtegebende Werte ändert, auch an Befehlen von Prozessen, Läufen
+   führender Quellen und der Neuberechnung. Welche Handelnden zählen, folgt den Urhebern
+   ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Zuweisungen und Zugriffsanfragen, die allein den Regeln der
+   Zuweisung folgen, das Aktivieren eines Regelpakets, Zieländerungen und zeitgesteuerte Übergänge weist die Prüfung
+   nicht ab; die direkte Zuweisung an die eigene Person schließt die Zuweisungsschranke aus.
+4. **Verträge.** Die Rechte prüft die ausgelieferte Policy (`RightsChangeGuard`), die Konten und Zuordnungen die
+   Provisionierung (`DerivedEffectGuard`). Mit einer eigenen Policy entfällt die Prüfung der Rechte, und die der Konten
+   und Zuordnungen gilt allein für die Verarbeitung; Rechtezähler, Urheber und, soweit diese Prüfung abweist, der
+   Vermerk gelten bei jeder. Fehlt ein Pflichtvertrag, endet der Start.
+5. **Serialisierung.** Jede Transaktion, die Rechtegebendes oder Eingaben von Konten und Zuordnungen ändert, sowie jede
+   Aktivierung und freigegebene Abbildung erhöht als erste Anweisung den Rechtezähler des Mandanten; jede andere
+   ändernde Transaktion sperrt ihn geteilt. Alle Sperren folgen einer festen Reihenfolge. So werden zwei Änderungen, die
+   nur zusammen einen Vorteil bilden, nie beide bestätigt.
+6. **Unbestimmte Werte.** Wirkt erst das Zurückschreiben eines berechneten Werts zu Gunsten, bleibt er unbestimmt: Aus
+   ihm folgt keine Erlaubnis, und Verbote treffen zu. Den Wert übernimmt eine Bestätigung durch eine berechtigte,
+   unbeteiligte Person nach einer Vorschau, oder die Eingaben werden neu geschrieben.
+
+## Verglichene Alternativen
+
+Zur Prüfung:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Vergleich vorher und nachher in der Transaktion der Änderung (**gewählt**) | Trifft auch Umwege über Gruppen, berechnete Attribute und neue Objekte; erlaubt eigene Änderungen ohne Vorteil; keine Zeit, in der der Vorteil gilt | Eigener, aufwendiger Auswertungscode; Kosten in jedem betroffenen Command; die Grenze kann auch Unbeteiligte abweisen |
+| B — Jede Änderung an Daten der eigenen Person verbieten | Einfach und billig | Verbietet harmlose Pflege und verfehlt Umwege, die nicht an der eigenen Identität liegen, etwa eine Gruppe an einer Einheit |
+| C — Zweite Person für jede Änderung rechtegebender Daten | Kein Auswerten nötig | Jede Pflege braucht zwei Personen und ein Verfahren je Datum; eine zweite Person sähe die Wirkung nicht ohne dieselbe Auswertung |
+| D — Prüfen nach dem Commit und zurücknehmen | Kein Aufwand im Command | Der Vorteil gilt bis zur Rücknahme, auch in Zielsystemen; die Rücknahme kann scheitern |
+| E — Nur auditieren | Kein Aufwand | [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h) verlangt Abweisung |
+
+Zur Gleichzeitigkeit:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Ein Zähler je Mandant, vor dem ersten Lesen erhöht bzw. geteilt gesperrt (**gewählt**) | Unabhängig davon, welche Daten die Auswertung liest; auch Aktivierung und Abbildung sind erfasst | Rechtegebende Änderungen eines Mandanten laufen nacheinander; eine wartende Erhöhung hält neue geteilte Sperren an |
+| B — Sperren je geändertem Objekt oder je Identität | Mehr Nebenläufigkeit | Die gelesenen Daten stehen erst nach der Auswertung fest; zwei Änderungen an verschiedenen Zeilen bilden zusammen den Vorteil |
+| C — Allein auf die Isolationsstufe der Datenhaltung vertrauen | Kein eigener Zähler | Die Zusage hinge an Eigenschaften jedes Persistenzadapters und seiner Konfiguration |
+| D — Keine Serialisierung, nachträglicher Abgleich | Kein Durchsatzverlust | Zwei gleichzeitige Änderungen umgehen die Prüfung |
+
+## Konsequenzen
+
+- Positiv: Mit der ausgelieferten Policy gilt die Regel für jeden geprüften Weg und in jeder Komposition gleich.
+- Negativ: Der Rechtezähler begrenzt den Durchsatz rechtegebender Änderungen je Mandant; eine Aktivierung wartet auf
+  laufende Transaktionen.
+- Negativ: Ein Command, dessen Prüfung die Aufwandsgrenze überschreitet, wird auch bei Unbeteiligten abgewiesen.
+- Negativ: Bis zur Bestätigung oder zum Neuschreiben der Eingaben fehlen auch Unbeteiligten die Rechte, die an einem
+  unbestimmten Wert hängen, und aus ihm entsteht weder Konto noch Zuordnung.
+- Negativ: Ein Principal ohne zugeordnete Identität hat keine eigene Person; zwei Principals, die das Framework nicht
+  als dieselbe Person erkennt, umgehen die Regel. Rechte, die ein Zielsystem selbst aus Attributen ableitet, erkennt es
+  nicht.
+- Negativ: Wer ein Regelpaket oder eine Zieländerung mit einer zweiten Person freigibt, kann sich darin begünstigen;
+  beide stehen dafür ein.
+- Folgepflicht: Ein neuer Weg, der rechtegebende Werte ändert, führt die Prüfung und erhöht den Rechtezähler.
+
+## Fitness Function (falls maschinell prüfbar)
+
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+|---|---|---|
+| Autorisierungs-E2E | `POL-E2E-014`, `POL-E2E-015`, `POL-E2E-032`, `POL-E2E-035`, `POL-E2E-037`, `POL-E2E-039`, `POL-E2E-043` bis `POL-E2E-046` ([`SPEC-399`](../../../spec/spezifikation.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
+| Security-Negativtests | `SEC-46`, `SEC-55` und `SEC-56` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+
+## Re-Evaluierungs-Trigger
+
+Erneut prüfen, wenn
+
+- zwei gleichzeitige Änderungen, die nur zusammen einen Vorteil bilden, beide bestätigt werden (Messgröße: ein Fall);
+- die Serialisierung je Mandant die Zielwerte nach
+  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlen lässt;
+- Abweisungen mit überschrittener Grenze Unbeteiligte im Betrieb an üblichen Änderungen hindern;
+- das Lastenheft eine Zustimmung statt der Abweisung oder Rechtewege außerhalb der Auswertung zulässt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-11-28 | Proposed | — |

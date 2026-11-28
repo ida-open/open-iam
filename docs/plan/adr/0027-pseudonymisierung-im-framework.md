@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-23
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -22,7 +22,8 @@
 [ADR-0008](0008-generischer-framework-kern.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
-[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md)
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md),
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
 
 **Schärft:** [`ARC-061`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-062`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -153,10 +154,13 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    `MAC`-Schlüssel, auch ein widerrufener oder kompromittierter; ein solcher ist nie aktiv
    ([`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 3 a)). Nach der
    Vernichtung eines Schlüssels entfernt ein Lauf `PURGE_KEY_FORMS` seine Formen.
-6. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung braucht sie zwei verschiedene Principals, ist je
+6. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung eines Principals braucht sie die Freigabe durch
+   einen anderen; ist die Identitätsverwaltung eingebunden, ist die Freigabe eine entscheidende Handlung, und beide sind
+   auch nicht dieselbe Person
+   ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person)). Sie ist je
    Objekt, befristet und einmalig und wird je Phase auditiert; im Auftrag löst die Provisioning-Komponente die Attribute
-   der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels
-   des Tresorschlüssels (`REKEY_VAULT`) ist der dritte Empfänger, getragen von dem über den Port gemeldeten Wechsel des
+   der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels des
+   Tresorschlüssels (`REKEY_VAULT`) ist der dritte Empfänger, getragen von dem über den Port gemeldeten Wechsel des
    Schlüssels; er wird mit Anzahl auditiert, mit einem Ereignis je Lauf des Auftrags, nicht je Rückführung. Ein Lauf
    reicht vom Start oder von der Wiederaufnahme aus `QUARANTINED` bis `COMPLETED` oder `QUARANTINED`; die Anzahlen aller
    Läufe eines abgeschlossenen Auftrags ergeben zusammen die Zahl seiner Objekte

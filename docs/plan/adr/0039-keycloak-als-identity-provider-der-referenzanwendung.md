@@ -13,7 +13,8 @@
 [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
 [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md), [ADR-0037](0037-aufbau-der-referenzanwendung.md),
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
 
 **Schärft:** [`ARC-016`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-069`](../../../spec/architecture.md#arc-069--referenzanwendung-und-funktionsnachweis),
@@ -32,11 +33,12 @@ providerneutral ([`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneut
 man das Framework sinnvoll einsetzt: Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on kommen von einem Identity
 Provider, die Governance mit Vier-Augen-Regel
 ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)) und die Provisionierung vom Framework. Dafür braucht
-sie echte Principals mit Mandant und Identität im Token. Keycloak ist im Projekt bereits Provisionierungsziel und
-Testinstanz. Das Lastenheft bindet die Referenzanwendung an kein Produkt.
+sie echte Principals mit Mandant im Token; welche Identität ein Principal ist, bestimmt allein die Zuordnung des
+Frameworks ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)). Keycloak ist im Projekt
+bereits Provisionierungsziel und Testinstanz. Das Lastenheft bindet die Referenzanwendung an kein Produkt.
 
 Entscheidungsdruck: Ohne festgelegten Identity Provider trägt der Nachweis der Referenzanwendung nur testeigene Tokens
-und zeigt nicht, woher Mandant und Identität eines Principals in einer Anwendung kommen.
+und zeigt nicht, wie Anmeldung, Mandant und Zuordnung eines Principals in einer Anwendung zusammenkommen.
 
 ## Entscheidung
 
@@ -48,8 +50,12 @@ generischen OIDC-Adapter**.
 2. **Anbindung.** Die Wurzel der Referenzanwendung konfiguriert den OIDC-Adapter
    ([`ARC-055`](../../../spec/architecture.md#1-komponenten-übersicht)) mit dem Issuer des Realms; sie nutzt keine
    Keycloak-Bibliothek, und kein Modul des Frameworks erhält eine Keycloak-Abhängigkeit.
-3. **Claims.** Das Token trägt Mandant und Identität des Principals als Claims, die der Realm-Import setzt; ein Token
-   ohne Identität führt dazu, dass Entscheidungen mit Vier-Augen-Regel abgewiesen werden.
+3. **Claims und Zuordnung.** Das Token trägt den Mandanten als Claim, den der Realm-Import setzt und Benutzer nicht
+   ändern. Ein Identitätsclaim ist nicht konfiguriert: Die Referenzanwendung pflegt die Zuordnung über den Port
+   `PrincipalLinkPort` ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); ein Principal
+   ohne Zuordnung führt keine entscheidende Handlung aus. Das Wiederöffnen des Startzustands löst sie nur über einen
+   Betriebsweg aus, den kein Principal ihrer Schnittstellen erreicht
+   ([`SPEC-335`](../../../spec/spezifikation.md#spec-335--identity-provider-der-referenzanwendung) Nr. 3).
 4. **Berechtigungen.** Realm-Rollen sind keine Berechtigungen. Die Policy der Referenzanwendung entscheidet, auch
    darüber, welcher Principal die Systemrolle `security-officer` hat.
 5. **Zwei Realms.** Der Realm der Anmeldung ist von den Realms getrennt, die der Keycloak-Connector provisioniert, mit
@@ -60,8 +66,8 @@ generischen OIDC-Adapter**.
    die Zulassungsregel ein, auch die Mindestlänge für `RS256`
    ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)). Der Realm verlangt für interaktive Anmeldungen einen
    zweiten Faktor.
-7. **Dokumentation.** `docs/referenzanwendung/` beschreibt Realm, Clients, Claims und die Zuordnung der Rollen als
-   Beispiel, nicht als Vorgabe für andere Anwendungen.
+7. **Dokumentation.** `docs/referenzanwendung/` beschreibt Realm, Clients, Claims, die Zuordnung der Principals und die
+   Zuordnung der Rollen als Beispiel, nicht als Vorgabe für andere Anwendungen.
 
 ## Verglichene Alternativen
 
@@ -74,10 +80,12 @@ generischen OIDC-Adapter**.
 
 ## Konsequenzen
 
-- Positiv: Die Referenzanwendung zeigt den Weg vom Token zu Mandant, Identität und Berechtigung mit einem echten
-  Identity Provider.
+- Positiv: Die Referenzanwendung zeigt den Weg vom Token zu Mandant, zugeordneter Identität und Berechtigung mit einem
+  echten Identity Provider.
 - Positiv: Das Framework bleibt providerneutral; ein anderer Identity Provider ist eine Änderung der Konfiguration der
   Anwendung.
+- Negativ: Ein Konto im Realm allein genügt für keine entscheidende Handlung; die Zuordnung ist ein eigener Schritt,
+  nach dem Startzustand mit zweiter Person.
 - Negativ: Läufe der Referenzanwendung hängen an einer zusätzlichen Testinstanz; ihr Ausfall blockiert den Nachweis.
 - Negativ: Ob Keycloak Mehr-Faktor-Anmeldung und Single Sign-on richtig ausführt, prüft das Projekt nicht; geprüft wird
   die Annahme der Tokens und die Konfiguration des Realms.
@@ -89,8 +97,8 @@ generischen OIDC-Adapter**.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Läufe der Referenzanwendung mit dem Realm der Anmeldung | Ein Token des Realms führt zu einem autorisierten Aufruf im Mandanten seines Claims; ein Token ohne Identität wird bei einer Entscheidung mit Vier-Augen-Regel abgewiesen; ein Token eines anderen Realms wird vor jeder Mutation abgewiesen | `make e2e-embedded`, `make e2e-distributed` |
-| Prüfung des Realm-Imports | Zweiter Faktor für interaktive Anmeldungen verlangt, Signaturschlüssel in zulässigem Verfahren und zulässiger Länge, keine Produktivcredentials; ein abweichender Digest bricht den Lauf mit Exit 2 ab | `make e2e-embedded` |
+| Läufe der Referenzanwendung mit dem Realm der Anmeldung | Ein Token des Realms führt zu einem autorisierten Aufruf im Mandanten seines Claims; ein Principal ohne Zuordnung wird bei einer entscheidenden Handlung abgewiesen; ein Token eines anderen Realms wird vor jeder Mutation abgewiesen | `make e2e-embedded`, `make e2e-distributed` |
+| Prüfung des Realm-Imports | Mandantenclaim gesetzt und für Benutzer nicht änderbar, kein Identitätsclaim konfiguriert, zweiter Faktor für interaktive Anmeldungen verlangt, Signaturschlüssel in zulässigem Verfahren und zulässiger Länge, keine Produktivcredentials; ein abweichender Digest bricht den Lauf mit Exit 2 ab | `make e2e-embedded` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Modul des Frameworks hat eine Keycloak-Abhängigkeit außer dem Connector | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
