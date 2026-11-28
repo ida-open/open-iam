@@ -3481,22 +3481,28 @@ hinzukommen, und jeder eigene Adapter erfüllt denselben Vertrag (SPEC-299).
     - c) Es ist nur noch ein Knoten verfügbar, der die Nachricht speichern kann: `publish` scheitert.
     - d) Eine bestätigte, noch nicht quittierte Nachricht, danach fällt der führende Knoten des Ziels samt Datenträger
       dauerhaft aus: Die Nachricht wird zugestellt.
-    - e) **Mittel:** Wer die Fälle aufruft (SPEC-299 Nr. 2 d)), stellt einen Broker mit drei Knoten, ein Ziel, das
-      Nr. 12 erfüllt, je geprüfter Einstellung ein verletzendes, eine Identität ohne Leserecht und das Anhalten und
-      Entfernen einzelner Knoten. Für eine Bedingung ohne Einstellung gibt es kein verletzendes Ziel; die Fälle c) und
-      d) prüfen ihre Folgen. Bei Nr. 14 b) genügt für a) ein beliebiges Ziel.
+    - e) **Mittel:** Wer die Fälle aufruft (SPEC-299 Nr. 2 d)), stellt einen Broker mit drei Knoten, ein Ziel, das Nr.
+      12 erfüllt und den Stand der Zustellung auf mehreren Knoten führt, je geprüfter Einstellung ein verletzendes Ziel,
+      eine Identität ohne Leserecht und das Anhalten und Entfernen einzelner Knoten. Für eine Bedingung ohne Einstellung
+      gibt es kein verletzendes Ziel; die Fälle c) und d) prüfen ihre Folgen. Bei Nr. 14 b) genügt für a) ein beliebiges
+      Ziel.
 12. **Dauerhaftigkeit im Broker** ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)): Für jedes
     Ziel, in das er Ereignisse schreibt, verlangt jeder Messaging-Adapter, fest und nicht konfigurierbar:
     - a) jedes Ereignis in mindestens drei Kopien auf verschiedenen Knoten,
     - b) die Bestätigung der Speicherung erst, wenn mindestens zwei Kopien das Ereignis haben,
     - c) keine führende Kopie, der ein bestätigtes Ereignis fehlt.
 
-    Welche Einstellungen das je Produkt sind, steht beim Adapter (SPEC-430 Nr. 7, SPEC-431 Nr. 4 und Nr. 8).
-    Restrisiko: Fallen die Knoten mit den Kopien gleichzeitig aus, bevor sie auf den Datenträger geschrieben haben,
-    oder gehen die Datenträger verloren, sind bestätigte Ereignisse verloren; ihre Zeilen gelten als versandt, und die
-    Reaktion auf sie unterbleibt. Wann der Broker auf den Datenträger schreibt, prüft das System nicht, und eine
-    Änderung seiner Einstellungen erkennt es erst bei der nächsten Initialisierung. Die Betreiberanleitung nennt beides
-    (SPEC-067 e)).
+    Welche Einstellungen das je Produkt sind, steht beim Adapter (SPEC-430 Nr. 7, SPEC-431 Nr. 4 und Nr. 8). Restrisiko:
+    Fallen die Knoten mit den Kopien gleichzeitig aus, bevor sie auf den Datenträger geschrieben haben, oder gehen die
+    Datenträger verloren, sind bestätigte Ereignisse verloren; ihre Zeilen gelten als versandt, und die Reaktion auf sie
+    unterbleibt. Das System prüft die Einstellungen, nicht das Verhalten des Brokers, und verlässt sich darauf, dass er
+    a) bis c) einhält; hält er sie nicht ein oder bestätigt er vor dem Schreiben auf den Datenträger, kann auch der
+    Ausfall einzelner Knoten bestätigte Ereignisse kosten. Wann der Broker auf den Datenträger schreibt, prüft das
+    System nicht, und eine Änderung seiner Einstellungen erkennt es erst bei der nächsten Initialisierung. Ebenso wenig
+    prüft es die Kopien des Stands, bis zu dem zugestellt ist, wenn nicht der Adapter ihn beim Broker anlegt: Fällt der
+    einzige Knoten aus, der ihn führt, steht die Zustellung, bis er zurück ist oder der Betreiber den Stand
+    wiederherstellt; für die Dauer gilt `EVENT_CAUSES_RETENTION`. Die Betreiberanleitung nennt das und verlangt für
+    diesen Stand mehrere Kopien (SPEC-067 e)).
 13. **Abweichung** von Nr. 12: allein ausdrücklich und für die ganze Installation, mit dem Schlüssel
     `messaging.durabilityDeviation` (Default `false`) und `messaging.durabilityDeviationJustification`, im Code mit dem
     Richtlinienobjekt `MessagingDurabilityPolicy { deviation, justification }`. Die Begründung ist ein Verweis auf die
@@ -3551,7 +3557,7 @@ Technische Ausführung von SPEC-429 im Artefakt `blf-messaging-kafka`.
     - b) dass niemand eine unsaubere Führungswahl von Hand erzwingt: Sie kann bestätigte Ereignisse verwerfen, und das
       System erkennt sie nicht,
     - c) dass auch das Topic der Offsets der Gruppen in mindestens drei Kopien geführt wird
-      (`offsets.topic.replication.factor`); sonst kann der Ausfall eines Knotens die Zustellung anhalten.
+      (`offsets.topic.replication.factor`). Das liest die Prüfung nicht; Folge und Frist nennt SPEC-429 Nr. 12.
 7. **Dauerhaftigkeit** (SPEC-429 Nr. 12) je Topic, in das der Adapter schreibt, in dieser Reihenfolge geprüft:
     - a) `replication.factor`: Jede Partition hat mindestens 3 Kopien (aus der Beschreibung des Topics);
     - b) `min.insync.replicas`: wirksam mindestens 2;
@@ -5345,7 +5351,7 @@ aus drei Knoten.
 | `MSG-E2E-004` | Verbindung ohne TLS, außerhalb des Profils, ohne und mit fremder Identität; Veröffentlichen und Abonnieren außerhalb der Rechte der Identität | `TRANSPORT_NOT_SECURED` bzw. Abweisung des Brokers ohne fachliche Wirkung; keine Zugangsdaten in Logs und Berichten |
 | `MSG-E2E-005` | Ziel mit nur einer Kopie, sonst geeignet (Kafka zusätzlich je: `min.insync.replicas` 1, unsaubere Führungswahl an; je Adapter: Identität ohne Leserecht auf das Ziel), initialisiert ohne Abweichung; danach das Ziel mit einer Kopie mit Abweichung: ohne Begründung, mit ungültiger, ohne `INSTALLATION_ID` und gültig, gültig zweimal initialisiert | `MESSAGING_CONFIGURATION_INVALID` mit Ziel und Einstellung, nichts angelegt oder geändert; `MESSAGING_CONFIGURATION_INVALID` bzw. `INSTALLATION_CONFIGURATION_INVALID`; gültig gelingt jede Initialisierung mit `brokerDurability = DEVIATION`, Warnung und je einem `MESSAGING_DURABILITY_DEVIATION` im Audit der Installation, und Ereignisse werden versandt und verarbeitet |
 | `MSG-E2E-006` | Ziel mit nur einer Kopie, ohne Abweichung, Broker bei der Initialisierung angehalten; Änderung festschreiben, Broker starten | Initialisierung gelingt mit `unreachable`; danach wird nichts versandt, die Zeile der Outbox bleibt ohne `sentAt`, und der Logeintrag nennt Ziel und Einstellung |
-| `MSG-E2E-007` | Geeigneter Broker aus drei Knoten: Consumer angehalten, Ereignis versenden (`sentAt` gesetzt), führenden Knoten des Ziels samt Datenträger dauerhaft entfernen, Consumer starten; danach einen zweiten Knoten anhalten und eine Änderung festschreiben | Das Ereignis wird zugestellt und wirkt genau einmal; ohne zweite Kopie bleibt die neue Zeile der Outbox ohne `sentAt` |
+| `MSG-E2E-007` | Geeigneter Broker aus drei Knoten, Stand der Zustellung auf mehreren: Consumer angehalten, Ereignis versenden (`sentAt` gesetzt), führenden Knoten des Ziels samt Datenträger dauerhaft entfernen, Consumer starten; danach einen zweiten Knoten anhalten und eine Änderung festschreiben | Das Ereignis wird zugestellt und wirkt genau einmal; ohne zweite Kopie bleibt die neue Zeile der Outbox ohne `sentAt` |
 | `MSG-E2E-008` | Angaben der Abweichung: Begründung ohne Abweichung; Abweichung bzw. Begründung in Konfiguration und Code verschieden; derselbe Testaufbau ohne Messaging-Adapter mit gültiger Abweichung und ohne `INSTALLATION_ID`; gültige Abweichung einmal bei nicht erreichbarem Broker und einmal bei einem Broker, der SPEC-429 Nr. 12 erfüllt | `MESSAGING_CONFIGURATION_INVALID`; ohne Adapter gelingt die Initialisierung ohne `brokerDurability`, ohne Warnung zur Abweichung und ohne `MESSAGING_DURABILITY_DEVIATION`; in beiden letzten Fällen `brokerDurability = DEVIATION`, Warnung und je ein `MESSAGING_DURABILITY_DEVIATION` im Audit der Installation, bei nicht erreichbarem Broker mit `unreachable` |
 
 - a) Der Bericht von `make e2e-report` führt `componentCoverage` (Abbildung Artefakt auf `{ environment, scenarios }`,
@@ -12674,3 +12680,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-28 | Lastenheft 0.67.0: ausdrückliche Initialisierung mit Abweisung davor, Wiederholung, Abschalten und Restore-Angabe; Ablage bei jeder Initialisierung seitenweise angewandt und ausdrücklich mit Begründung abschaltbar; produktneutraler Messaging-Port mit Adaptern für Kafka und NATS; Integrationen für Spring Boot und Micronaut; Höchstdauer der Vertretung; Rechte der Zustimmenden an begünstigter Identität und Beziehung; Fehlercodes, Defaults, Audit, Module, E2E-028, E2E-029, `MSG-E2E`, `START-E2E-003`, `START-E2E-004`, GOV-E2E-034, GOV-E2E-035, SEC-69 bis SEC-71, THR-057, THR-058 und Rückverfolgbarkeit; SPEC-428 bis SPEC-435; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-25](lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) |
 | 2026-11-28 | Lastenheft 0.68.0: eine Integration beginnt bei der von ihrem Anwendungsframework verlangten Version, `blf-micronaut` bei JDK 25; Artefakte sonst für die ältere unterstützte JDK-Version; betroffene Anforderungen: [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) |
 | 2026-11-28 | Lastenheft 0.69.0: Dauerhaftigkeit versandter Ereignisse je Messaging-Adapter mit Prüfung bei der Initialisierung, Prüfoperation des Messaging-Ports, ausdrücklicher Abweichung mit Meldung und Audit, nötigen Rechten, Betreiberangaben, Vertragsfällen und E2E mit drei Knoten; Integrationen als Driving Adapter; Initialisierung statt Start der Anwendung; betroffene Anforderungen: [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) |
+| 2026-11-28 | Lastenheft 0.69.1 und 0.70.0: Restrisiko beim Verlass auf das Verhalten des Brokers und beim nicht geprüften Stand der Zustellung, Vorbedingung der Fälle zum Knotenausfall; betroffene Anforderungen: [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
