@@ -1,1 +1,0 @@
-ALTER TABLE "obj_order" ALTER COLUMN "a_amount" TYPE DECIMAL(14,6);
