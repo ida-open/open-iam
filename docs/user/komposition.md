@@ -213,13 +213,16 @@ Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktio
 3. Machen Sie Ihre Verbraucher idempotent. Der Nachrichtenschlüssel ist die Objektkennung; eine Reihenfolge folgt daraus
    nicht, und eine Nachricht kann mehrfach ankommen. `ObjectChanged.v2` und `RelationChanged.v2` tragen das Pflichtfeld
    `tenantId`: Ihr Verbraucher arbeitet im Mandantenkontext der Nachricht und weist ein Ereignis ohne `tenantId` ab.
-4. Sollen Neuberechnungsaufträge nicht im Commit entstehen, legt ein Verbraucher sie aus den Ereignissen an und
-   dedupliziert sie.
-5. Soll eine externe Workflow-Engine Prozessinstanzen ausführen, binden Sie deren Adapter; Status, Idempotenz und
+4. Binden Sie den Calculation-Verbraucher des Frameworks ein. Mit einem Messaging-Adapter entstehen
+   Neuberechnungsaufträge nicht im Commit der Änderung: Er legt sie aus den Ereignissen an und dedupliziert sie.
+5. Deklarieren Sie eigene Ereignistypen vor der Initialisierung (Form `<Name>.v<Zahl>`), wenn Ihre Prozesse welche
+   erzeugen oder erwarten; in allen Prozessen, die Instanzen ausführen oder Regelpakete aktivieren, dieselben. Das
+   Framework vergleicht sie nicht.
+6. Soll eine externe Workflow-Engine Prozessinstanzen ausführen, binden Sie deren Adapter; Status, Idempotenz und
    Fortsetzung bleiben beim Framework. Ohne Prozess-Adapter führen Sie Prozesse wie in einem JVM-Prozess aus.
-6. Je Release: erst [das Schema aktualisieren](#das-datenbankschema-aktuell-halten), dann alle Services starten. Alle
+7. Je Release: erst [das Schema aktualisieren](#das-datenbankschema-aktuell-halten), dann alle Services starten. Alle
    laufen mit denselben Typmodulen desselben Release; das Framework vergleicht sie nicht über Prozesse hinweg.
-7. Stellen Sie Abweichungen (abgeschaltete Ablage, Abweichung beim Broker, TLS) auf allen Instanzen gleich ein.
+8. Stellen Sie Abweichungen (abgeschaltete Ablage, Abweichung beim Broker, TLS) auf allen Instanzen gleich ein.
 
 **Erfolg:** Jeder Prozess initialisiert seine Komposition selbst mit Zustand `READY`.
 

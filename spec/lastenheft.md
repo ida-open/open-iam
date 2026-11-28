@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.71.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.72.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -306,11 +306,17 @@ führt eine abzubrechende Instanz keinen Schritt mehr aus; schon Bewirktes bleib
 Restrisiko: Nach einem Restore, der die Aktivierung verliert, läuft eine abgebrochene Instanz weiter, bis der Stand
 erneut aktiviert ist.
 
+Ereignisse eines Prozesses: Ein Prozess wartet und beginnt allein auf Ereignisse, die das Framework führt oder die
+Anwendung im Code deklariert, und erzeugt allein deklarierte. Er beginnt keine Instanz für ein Ereignis, das entstand,
+bevor er wirksam wurde; wirksam ist er seit der Aktivierung, seit der er ununterbrochen in einem aktiven Stand steht,
+auch wenn das Ereignis erst danach zugestellt wird. Restrisiko: Verglichen werden Zeitpunkte der Uhr; weichen die Uhren
+der Instanzen ab, kann ein Ereignis nahe der Aktivierung falsch eingeordnet werden.
+
 Aufbewahrung versandter Ereignisse: Von einem über einen Messaging-Adapter versandten Ereignis bewahrt das Framework
-nach dem Versand ohne Inhalt die Kennung und die auslösenden Personen (LH-FA-50 g)) eine konfigurierbare Frist auf
-(Default 30 Tage ab dem Versand). Ein später zugestelltes Ereignis wird, auch wenn es noch nicht verarbeitet war, ohne
-Wirkung abgewiesen und gezählt. Restrisiko: Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion
-auf diese Ereignisse.
+nach dem Versand ohne Inhalt die Kennung, den Zeitpunkt des Entstehens und die auslösenden Personen (LH-FA-50 g)) eine
+konfigurierbare Frist auf (Default 30 Tage ab dem Versand). Ein später zugestelltes Ereignis wird, auch wenn es noch
+nicht verarbeitet war, ohne Wirkung abgewiesen und gezählt. Restrisiko: Steht die Zustellung länger als die Frist still,
+unterbleibt die Reaktion auf diese Ereignisse.
 
 Dauerhaftigkeit im Messaging-Broker: Ein Messaging-Adapter wertet ein Ereignis erst als versandt, wenn der Broker die
 Speicherung bestätigt hat, und versendet nur über einen Broker, der jedes Ereignis in mindestens drei Kopien auf
@@ -339,8 +345,9 @@ für diesen Stand mehrere Kopien.
 - **Boundary:** Gegeben: Ein Worker stürzt nach persistierter Schrittbearbeitung, aber vor Bestätigung ab. Wenn: der
   Auftrag erneut zugestellt wird. Dann: die Instanz wird aus gespeichertem Zustand fortgesetzt und der Schritt bewirkt
   keinen doppelten fachlichen Effekt.
-- **Negative:** Gegeben: Ein Prozessentwurf enthält einen unbekannten Step-Typ oder eine nicht erlaubte Aktion. Wenn:
-  die Veröffentlichung versucht wird. Dann: die Definition wird mit einem konkreten Validierungsfehler abgewiesen.
+- **Negative:** Gegeben: Ein Prozessentwurf enthält einen unbekannten Step-Typ, einen unbekannten Ereignistyp oder eine
+  nicht erlaubte Aktion. Wenn: die Veröffentlichung versucht wird. Dann: die Definition wird mit einem konkreten
+  Validierungsfehler abgewiesen.
 - **Negative (Freigabe):** Gegeben: Eine Prozessdefinition mit nur einer Unterschrift, eine mit zwei Unterschriften
   derselben Person und eine nach der Freigabe geänderte. Wenn: jede veröffentlicht werden soll und danach ein passendes
   Ereignis eintrifft. Dann: wird jede Veröffentlichung abgewiesen und auditiert, und es entsteht keine Instanz nach ihr.
@@ -361,6 +368,9 @@ für diesen Stand mehrere Kopien.
 - **Boundary (Ausfall eines Knotens):** Gegeben: Ein Broker, der die Bedingungen erfüllt und den Stand der Zustellung
   auf mehreren Knoten führt, und ein als versandt gewertetes, noch nicht verarbeitetes Ereignis. Wenn: der führende
   Knoten dauerhaft ausfällt. Dann: wird das Ereignis zugestellt.
+- **Boundary (Ereignis vor dem Prozess):** Gegeben: Ein Ereignis, das vor der Aktivierung eines Prozesses entstand und
+  erst danach zugestellt wird, und eines, das danach entstand. Wenn: beide verarbeitet werden. Dann: entsteht allein für
+  das zweite eine Instanz.
 
 **Out-of-Scope:** Ausführung kundeneigener Plugins oder Skripte.
 
@@ -5068,3 +5078,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.69.1 | 2026-11-28 | Wortlaut: Wo das Framework gemeint ist, steht Initialisierung statt Start; kein geänderter Inhalt (LH-FA-01, LH-FA-05, LH-FA-07, LH-FA-10, LH-FA-15, LH-FA-33, LH-FA-34, LH-FA-39) | — |
 | 0.70.0 | 2026-11-28 | Restrisiko des Messaging-Brokers erweitert: Verlass auf das Verhalten des Brokers, Ausfall einzelner Knoten; der Stand der Zustellung wird nicht geprüft, wenn ihn nicht der Adapter anlegt, und sein Verlust hält die Zustellung an (LH-FA-04) | — |
 | 0.71.0 | 2026-11-28 | Wer eine beantragte Zugriffsanfrage entscheiden darf, liest sie, solange er das darf; bei Zugriffen auf Objekte gehören andere Beziehungen der begünstigten Identität nicht zur Ausnahme für Zustimmende (LH-FA-39, LH-FA-52) | — |
+| 0.72.0 | 2026-11-28 | Prozesse nennen allein bekannte und deklarierte Ereignisse und beginnen keine Instanz für Ereignisse von vor ihrem Wirkbeginn; zum versandten Ereignis wird auch der Zeitpunkt des Entstehens aufbewahrt (LH-FA-04) | — |

@@ -23,7 +23,8 @@ Broker, der für jedes Ziel diese Bedingungen erfüllt; sie sind fest und nicht 
 
 **Voraussetzungen für beide Broker:** Ziele (Topics bzw. Streams) legen **Sie** an und ändern sie; der Adapter legt nur
 die Abonnements an. Alle Mandanten teilen die Ziele. Die Konfiguration des Adapters ordnet jedem Ereignistyp ein Ziel
-zu.
+zu, auch Ihren [deklarierten](komposition.md#auf-mehrere-services-verteilen); fehlt eines, ist das
+`MESSAGING_CONFIGURATION_INVALID`.
 
 ### Topics in Apache Kafka anlegen
 
@@ -73,8 +74,8 @@ fehlender, ungültiger oder doppelter Kurzname `MESSAGING_CONFIGURATION_INVALID`
 - Zwei Installationen mit derselben Kennung teilen an einem gemeinsamen Broker die Abonnements; das erkennt das System
   nicht.
 - **Ändern Sie die Kennung oder einen Kurznamen nicht ohne Grund:** Es entstehen neue Abonnements, die ab der ältesten
-  bewahrten Nachricht lesen. Die alten bleiben beim Broker, bis Sie sie entfernen. Eine seither aktivierte
-  Prozessdefinition kann auf ein früheres Ereignis eine Instanz beginnen.
+  bewahrten Nachricht lesen. Die alten bleiben beim Broker, bis Sie sie entfernen. Ein Prozess, der erst nach einem
+  Ereignis wirksam wurde, startet dafür nicht.
 
 ### Rechte am Broker vergeben
 
@@ -187,7 +188,7 @@ läuft die Aufbewahrungsfrist.
 | Rolle | Wofür | Wann es sie gibt |
 |---|---|---|
 | `recalculation` | Neuberechnungsaufträge aus Änderungen anlegen | im JVM-Prozess, der diesen Verbraucher bindet |
-| `process` | Prozesse auslösen und auf Ereignisse warten | im JVM-Prozess, der die Prozessausführung bindet |
+| `process` | Prozesse auslösen und auf Ereignisse warten; sie erhält alle Ereignistypen | im JVM-Prozess, der die Prozessausführung bindet |
 
 ### Nachschlagen: Rechte am Broker
 

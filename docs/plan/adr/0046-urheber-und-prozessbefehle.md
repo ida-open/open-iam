@@ -22,6 +22,7 @@
 **Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-086`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-087`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition),
 [`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
 [`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt),
 [`SPEC-401`](../../../spec/spezifikation.md#spec-401--befehle-eines-prozesses),
@@ -70,11 +71,16 @@ abschließende Menge von Befehlen als einzigen Wirkweg eines Prozesses**.
    Ausführungskontext ab, und Module von Activities importieren keine Driving Ports. Grundlage der Wirkung ist die
    Freigabe des Regelpakets durch zwei Personen; für ein geschütztes Merkmal an einem bestehenden Objekt fragt das
    Framework zusätzlich die Policy nach der ausdrücklichen Erlaubnis für diesen Prozess.
-5. **Aufbewahrung versandter Ereignisse.** Nach dem bestätigten Versand bleiben von der Zeile Kennung und Urheber ohne
-   Nutzinhalt eine je Installation konfigurierbare Frist
+5. **Aufbewahrung versandter Ereignisse.** Nach dem bestätigten Versand bleiben von der Zeile Kennung, Zeitpunkt des
+   Entstehens und Urheber ohne Nutzinhalt eine je Installation konfigurierbare Frist
    ([`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Danach wird das Ereignis, auch ein noch
    nicht verarbeitetes, ohne Wirkung abgewiesen und gezählt, und die Zeile wird entfernt
    ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3).
+6. **Ereignisse eines Prozesses.** Die Ereignistypen sind je Installation geschlossen: die des Frameworks und die, die
+   die Anwendung im Code deklariert; ein Prozess erzeugt allein deklarierte. Eine Definition beginnt keine Instanz für
+   ein Ereignis, das vor der Aktivierung entstand, seit der sie ununterbrochen wirkt, verglichen am `occurredAt` der
+   Zeile der Outbox ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)). So bleibt eine erneute
+   oder verspätete Zustellung ohne neue Wirkung, gleich aus welchem Anlass.
 
 ## Verglichene Alternativen
 
@@ -106,12 +112,25 @@ Zur Aufbewahrung der Urheber versandter Ereignisse:
 | C — Urheber in der Nachricht mitgeben und nichts aufbewahren | Kein Bestand versandter Zeilen | Wer an den Broker schreibt, bestimmte die Urheber, und Personendaten verließen die Datenhaltung |
 | D — Entfernen, sobald alle Empfänger verarbeitet haben | Kürzest mögliche Aufbewahrung | Das Framework bräuchte eine Rückmeldung jedes Empfängers; eine erneute Zustellung bliebe möglich |
 
+Zu Ereignissen, die eine Definition nicht erlebt hat:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Keine Instanz für Ereignisse von vor dem Wirkbeginn (**gewählt**) | Gilt für jede erneute Zustellung und jede Komposition; prüfbar mit steuerbarer Uhr | Ein Ereignis kurz vor der Aktivierung bleibt ohne Wirkung; die Zeile führt einen Zeitpunkt mehr; Uhren müssen übereinstimmen |
+| B — Nur Idempotenz je Definition und Ereignis | Nichts zusätzlich zu speichern | Eine neue Definition hat zu alten Ereignissen keine Instanz und beginnt bei jeder erneuten Zustellung |
+| C — Abonnements nie ab dem Anfang lesen | Alte Ereignisse kommen nicht erneut | Ein später gestarteter Dienst verlöre Ereignisse; abgelaufene Stände der Zustellung liest der Broker dennoch neu |
+
+Zu den Ereignistypen: Offene Namen wurden verworfen, weil weder die Aktivierung einen Schreibfehler erkennt noch ein
+Messaging-Adapter bei der Initialisierung weiß, welche Ziele er braucht.
+
 ## Konsequenzen
 
 - Positiv: Ein Umweg über Neuberechnung, Ereignisse, Prozesse oder Fristen verschafft der auslösenden Person nichts, was
   die Ausnahmen nicht zulassen.
 - Negativ: Jeder Adapter der `UnitOfWork`, auch ein eigener, muss die Prüfung der Urheber bestehen.
-- Negativ: Kennung und Urheber versandter Ereignisse bleiben für die Aufbewahrungsfrist gespeichert.
+- Negativ: Kennung, Zeitpunkt und Urheber versandter Ereignisse bleiben für die Aufbewahrungsfrist gespeichert.
+- Negativ: Eigene Ereignistypen sind in jedem beteiligten JVM-Prozess gleich zu
+  deklarieren; das Framework vergleicht sie nicht.
 - Negativ: Ein Ereignis nach Ablauf der Frist oder ohne Zeile, etwa aus dem Verlustfenster eines Restores, wird ohne
   Wirkung abgewiesen.
 - Negativ: Arbeit einer Activity auf zuvor bestehenden Thread-Pools, in einem anderen JVM-Prozess oder über REST erkennt
