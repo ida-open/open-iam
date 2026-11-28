@@ -14,6 +14,8 @@ Das Framework liefert:
 
 - den **Kern** (Objektmodell, Regeln, Entscheidungen, Prozesse) und die **Anwendungsschicht** mit den IAM-/IGA-Modulen
   als Libraries; zusammen bilden sie das Hexagon,
+- die ausgelieferte Policy `blf-policy` mit Berechtigungsmodell und Berechtigungsabfragen
+  ([Autorisierung einrichten](autorisierung-einrichten.md)),
 - die **Ports**, über die Kern und Anwendungsschicht Persistenz, Transaktion, Secrets, Messaging und Prozessausführung
   beziehen (Driven Ports) und über die Aufrufer ihre Anwendungsfälle auslösen (Driving Ports),
 - je Technik einen **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-postgresql`, der
@@ -34,9 +36,7 @@ Sie bilden:
 - den **Start** der Anwendung: Bootstrap, Konfiguration, Lifecycle und Dependency Injection. Das Framework steuert sie
   nicht selbst, sondern bietet dokumentierte Ports dafür,
 - den **Mandantenkontext** an Ihren Driving Adaptern: Sie bestimmen, woher er stammt (Abschnitt 4.2),
-- die **Identität des Principals** im Sicherheitskontext an Ihren Driving Adaptern: Ohne sie weist das Framework
-  Entscheidungen ab, die zwei verschiedene Personen verlangen ([Zugriffe
-  verwalten](zugriffe-verwalten.md#11-was-ihr-driving-adapter-beitragen-muss)),
+- die **Eingänge des Betreibers** und ihre Absicherung ([Betreiber-Eingaben und Restore](betrieb-restore.md)),
 - das **Schema** der Datenbank: Sie halten es mit einem eigenen Verfahren aktuell (Abschnitt 2.3),
 - die **Auswahl der Adapter** und die Anbindung der Ports, für die Ihre Anwendung keinen Adapter des Frameworks nutzt,
 - die **Betriebsform**: alles in einem JVM-Prozess (Embedded Runtime) oder mehrere unabhängige Services (verteilte
@@ -68,7 +68,22 @@ Anfrage annimmt:
 | Der Transaktionsadapter (`UnitOfWork`) | `TRANSACTION_ADAPTER_NOT_CONFIGURED`; die Datenhaltung bleibt unverändert |
 | Ein anderer erforderlicher Port, oder ein Modul aus einer anderen Version | `PORT_NOT_CONFIGURED` |
 | Ein `SecretProvider`, obwohl die Konfiguration eine Referenz auf ein Secret nennt | `PORT_NOT_CONFIGURED` |
+| Eine Umsetzung von `PolicyPort` | `PORT_NOT_CONFIGURED` |
+| Eine ungültige oder abweichende `INSTALLATION_ID` | `INSTALLATION_CONFIGURATION_INVALID` |
 | Eine Typdeklaration ist ungültig | `TYPE_REGISTRATION_INVALID` |
+
+Je nach eingebundenen Modulen brauchen Sie weitere Ports:
+
+| Wenn Sie nutzen | binden Sie an |
+|---|---|
+| `blf-policy` | `CursorKeyProvider`, für den Security Officer `SystemRoleProvider` |
+| die Identitätsverwaltung | `LookupKeyProvider`, `DurableMarkArchive` |
+| die Persistenz (Löschprotokoll für den Restore) | `DeletionLogArchive` |
+| führende Quellen | `IdentitySource`, etwa `open-iam-source-csv` |
+
+Welche Identität ein Principal ist, führt das Framework selbst
+([Principals zuordnen](autorisierung-einrichten.md#2-einem-principal-eine-identität-zuordnen)). Übergeben Sie beim
+Start die Liste der Freigabeschlüssel und die Betreiberbindungen.
 
 Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung, Audit, Ausgangsnachricht
 (Outbox) und die Anlage der Neuberechnungsaufträge. Die Aufträge verarbeiten lokale Worker aus einer persistenten
@@ -154,7 +169,7 @@ kann einen oder mehrere solcher Bereiche verwenden.
 |---|---|
 | Datenbank und Schema, Typbestand und Release | Objekte, Relationen, Ereignisse und Aufträge |
 | Prozesse und Services der Komposition | Regelpakete, Konfiguration und Policies |
-| Adapter und TLS-Profil | Zielsysteme der Provisionierung |
+| Adapter und TLS-Profil | Zielsysteme der Provisionierung und führende Quellen |
 | | Audit-Kette mit Absicherung und ihrem Signaturschlüssel, Schlüssel der Pseudonymisierung und Tresor |
 
 Eindeutigkeit gilt je Mandant: Zwei Mandanten dürfen denselben Wert eines eindeutigen Felds tragen. Eine Relation
@@ -201,18 +216,21 @@ Adapter besteht sie
 
 Das Framework bringt die Verwaltung der Mandanten mit: anlegen, sperren, aufheben und löschen mit Frist. Anlegen,
 aufheben und löschen bleiben beim Installationsverwalter, einem Principal ohne Datenzugriff und ohne Mandantenkontext.
-Das Anlegen nimmt nur die Kennung des Mandanten; die erste Berechtigung im neuen Mandanten und die ersten zwei
-Principals mit Identität für Rollenänderungen liegen bei Ihrer Anwendung. Sperren darf den Mandanten außerdem ein
-Principal des Mandanten selbst, dem die Policy des Mandanten die zusätzliche Berechtigung zum Sperren des eigenen
-Mandanten zuteilt; aufheben kann er ihn nicht. Beachten Sie bei Ihrer Komposition: Der Mandantenkontext des Driving
-Adapters muss auch diesen Aufruf im Kontext des Mandanten tragen. Die Schritte und Fehlerbilder, auch zu den Schlüsseln
-beim Löschen, stehen in [Mandanten verwalten](mandanten-verwalten.md).
+Wer verwalten darf, entscheidet das Berechtigungsmodell der Installation bzw. Ihre Policy. Das Anlegen nimmt nur die
+Kennung des Mandanten; die erste Berechtigung im neuen Mandanten und die ersten Identitäten richten Sie danach ein.
+Sperren darf den Mandanten außerdem ein Principal des Mandanten selbst, dem die Policy des Mandanten die zusätzliche
+Berechtigung zum Sperren des eigenen Mandanten zuteilt; aufheben kann er ihn nicht. Beachten Sie bei Ihrer Komposition:
+Der Mandantenkontext des Driving Adapters muss auch diesen Aufruf im Kontext des Mandanten tragen. Die Schritte und
+Fehlerbilder, auch zu den Schlüsseln beim Löschen, stehen in [Mandanten verwalten](mandanten-verwalten.md).
 
 ## 5. Weiterlesen
 
 - [Zugriffe verwalten](zugriffe-verwalten.md): Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung,
   befristete Zuweisungen, Rezertifizierung, Berechtigungsberichte und Active Directory als Ziel.
 - [Mandanten verwalten](mandanten-verwalten.md): einen Mandanten anlegen, sperren, aufheben und löschen.
+- [Autorisierung einrichten](autorisierung-einrichten.md): Principals, Berechtigungsmodell und Regelpakete.
+- [Ziele und Quellen](ziele-und-quellen.md): Zielsysteme und führende Quellen.
+- [Betreiber-Eingaben und Restore](betrieb-restore.md): Eingänge des Betreibers und Wiederherstellung.
 - [Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md): einen Adapter für einen Port des Frameworks
   schreiben und seine Konformität mit dem Testkit nachweisen.
 - [TLS-Verbindungen betreiben](betrieb-transportabsicherung.md): Verbindungen zur Datenhaltung, zum Broker und zu den

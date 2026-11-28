@@ -21,6 +21,8 @@ frei. Wo Ihre Technik von ihm abweicht, schreiben Sie den Adapter selbst:
 | Ein anderer Broker als der mitgelieferte | einen Driven Adapter für den Port des Messagings und, wenn Sie Ereignisse empfangen, einen Consumer als Driving Adapter im selben Artefakt (Abschnitt 3 und 4) |
 | Eine andere Workflow-Engine | einen Driven Adapter für den Port der Prozessausführung (Abschnitt 3) |
 | Ein eigenes Zielsystem, ein eigener Secret-Speicher, ein eigener Telemetrie-Export | einen Driven Adapter für den jeweiligen Port (Abschnitt 3) |
+| Eine eigene führende Quelle statt der CSV-Datei | einen Driven Adapter für `IdentitySource` (Abschnitt 3) |
+| Eine eigene Policy | eine Umsetzung von `PolicyPort`; was dann fehlt, steht in [Autorisierung einrichten](autorisierung-einrichten.md#5-eine-eigene-policy) |
 | Ein eigener Transport, etwa eine REST-Schnittstelle, gRPC, ein Consumer oder ein Worker | einen Driving Adapter für einen Driving Port (Abschnitt 4) |
 
 Der mitgelieferte Persistenzadapter `blf-persistence-postgresql` bedient PostgreSQL. Weitere Datenbankprodukte
@@ -54,14 +56,19 @@ Ein Port liegt in einem Modul des Kerns oder in dem IAM-Modul seiner Fachlichkei
 
 | Art | Port | Modul |
 |---|---|---|
-| Driving | `BusinessLogicRuntime` (Auswertung und Validierung als lokale API) und die weiteren Ports des Kerns | `blf-api` |
-| Driving | die Anwendungsfälle der IAM-Module (Identität, Zugriff, Governance, Provisionierung) | `open-iam-api` |
-| Driven | Persistenz (Objekt- und Relationsspeicher mit `UnitOfWork`, Outbox, Audit, Aufträge, Löschprotokoll), Messaging, Prozessausführung, Observability, Policy, `SecretProvider`, `PseudonymKeyProvider`, `PseudonymVault`, `DeletionLogArchive` | `blf-api` |
-| Driven | `ProvisioningTarget`, das Zielsystem einer Provisionierung | `open-iam-provisioning` |
+| Driving | `BusinessLogicRuntime` (Auswertung und Validierung als lokale API), `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort` | `blf-api` |
+| Driving | die Anwendungsfälle der IAM-Module, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort` und `TargetAdoptionPort` | `open-iam-api` |
+| Driven | Persistenz (Objekt- und Relationsspeicher mit `UnitOfWork`, Outbox, Audit, Aufträge, `TenantRegistry`, `PolicyDataSource`), Messaging, Prozessausführung, Observability, `SecretProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |
+| Driven | Autorisierung: `PolicyPort`, `SystemRoleProvider`, `CursorKeyProvider` | `blf-api` |
+| Driven | Schlüssel und Ablage: `LookupKeyProvider`, `DeletionLogArchive`, `DurableMarkArchive` | `blf-api` |
+| Driven | `IdentitySource`, eine führende Quelle | `open-iam-identity` |
+| Driven | `ProvisioningTarget`, das Zielsystem einer Provisionierung, auch mit dem lesenden `listAccounts` für die Bestandsaufnahme | `open-iam-provisioning` |
 
 Die Dokumentation der öffentlichen API nennt je Port Art, Modul und Vertrag. Für die Persistenz eines anderen
-Datenbankprodukts setzen Sie alle Persistenz-Ports um, auch den `PseudonymVault` und das Löschprotokoll: Auch für sie
-gibt es Vertragsfälle.
+Datenbankprodukts setzen Sie alle Persistenz-Ports um, auch den `PseudonymVault`, das Löschprotokoll und
+`PolicyDataSource` (Lesesicht der ausgelieferten Policy mit Indizes auf Quelle und Ziel jeder Relation): Auch für sie
+gibt es Vertragsfälle. Sie prüfen auch, dass gleichzeitige Änderungen keine Vier-Augen-Regel und keine Prüfung auf
+eigene Vorteile umgehen.
 
 Binden Sie die Artefakte über das BOM des Frameworks ein: `blf-bom` für den Kern und `open-iam-bom` für die IAM-Module.
 Die Group-ID ist `io.github.pt9912.openiam`; das Maven-Repository nennt die Release-Dokumentation. Alle Artefakte
@@ -70,8 +77,17 @@ stammen aus demselben Release, und ein Modul aus einer anderen Version weist der
 ## 3. Einen Driven Adapter schreiben
 
 Ein Driven Adapter setzt einen Port um, den der Kern oder die Anwendungsschicht verlangt: Persistenz, Messaging,
-Prozessausführung, Audit, Observability, Policy, Secret-Verwaltung, Pseudonymisierungsschlüssel und das Zielsystem
-einer Provisionierung.
+Prozessausführung, Audit, Observability, Policy, Secret-Verwaltung, Schlüssel, Ablage außerhalb der Datenhaltung,
+führende Quelle und das Zielsystem einer Provisionierung.
+
+Besonderheiten einzelner Ports:
+
+- `PolicyPort`: ohne zutreffende Erlaubnis und bei Fehlern verweigern, nichts über einen Entzug hinaus halten.
+- `DeletionLogArchive`, `DurableMarkArchive`: nur anfügen, wiederholte Einträge ohne zweite Wirkung, unabhängig vom
+  Backup der Datenhaltung ([Restore](betrieb-restore.md#2-ablage-außerhalb-der-datenhaltung)).
+- `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
+- `ProvisioningTarget`: `listAccounts` nur lesend; ein Eigentumsnachweis für angelegte Objekte
+  ([je Ziel](ziele-und-quellen.md#4-eigentumsnachweis-je-ziel)); nur die Gegenstellen der Betreiberbindung verwenden.
 
 ### 3.1 Den Port wählen
 
@@ -171,7 +187,9 @@ Consumer von Ereignissen oder einen Worker. Er ist der Eingang in die Anwendungs
 4. **Keine Fachregel im Adapter.** Berechtigung, Validierung und Entscheidung liegen im Framework. Ihr Adapter
    authentisiert den Aufrufer (bei einem Token etwa mit dem OIDC-Adapter des Frameworks) und reicht den
    providerneutralen Sicherheitskontext an den Port weiter; er trifft keine eigene Entscheidung über Zugriff oder
-   Inhalt.
+   Inhalt. Welche Identität der Principal ist, bestimmt allein die Zuordnung des Frameworks: Eine abweichende Angabe
+   im Kontext wird abgewiesen. Der Aussteller `system` ist für Aufrufe von außen ungültig.
+   `PrincipalBootstrapPort` und `OperatorBindingPort` bieten Sie Principals nicht an.
 5. **Mandantenkontext bestimmen.** Ihr Adapter entscheidet, woher der Mandant eines Aufrufs stammt: aus einem Claim
    des Tokens (der OIDC-Adapter des Frameworks liest einen konfigurierbaren Claim), aus dem Pfad, aus einem Header oder
    aus der Nachricht eines Consumers (dann aus dem Feld `tenantId` des Ereignisses). Er setzt den Kontext in jeder
@@ -206,7 +224,8 @@ Als Hilfe bekommen Sie Bausteine, deren Verwendung kein Zwang ist:
 | Schemaableitung des mitgelieferten Adapters | Sie zeigt an einem Beispiel, welche Tabellen und Eigenschaften zu den Typen gehören. Sie ist eine öffentliche Funktion des Adapters für PostgreSQL und leitet für ein anderes Produkt nichts ab. |
 
 **Was Ihr Schema abbildet.** Ihr Adapter braucht je Typ eine Tabelle, je Relation eine Tabelle und die Grundtabellen des
-Adapters für Mandanten, Ausgangsnachrichten, Audit, Neuberechnungsaufträge, Löschprotokoll und Tresor; dazu
+Adapters, etwa für Mandanten, Ausgangsnachrichten, Audit, Neuberechnungsaufträge, Löschprotokoll, Tresor und die
+Datensätze der eingebundenen Module; dazu
 Eindeutigkeit und Indizes aus den Ergänzungen am Feld und die Pseudonymisierung der Attribute. Alle Mandanten teilen
 dieses eine Schema. Jede mandantengebundene Tabelle trägt die Spalte `tenant_id`, die in Primärschlüssel und Indizes
 eingeht; die Eindeutigkeit gilt je Mandant. Dieselben Typen ergeben dasselbe Schema.

@@ -28,9 +28,11 @@ anderen Übergänge bleiben bei der Berechtigung zur Verwaltung: anlegen, aufheb
 Vormerkung zurücknehmen und löschen. Ein Mandant teilt die zweite Berechtigung mit seiner Policy zu; ohne Zuteilung
 hat sie niemand (Deny-by-default).
 
-Wie Ihr Driving Adapter diese Berechtigung einem Principal zuordnet, entscheiden Sie ([Einen eigenen Adapter
-schreiben](eigenen-adapter-schreiben.md#4-einen-driving-adapter-schreiben)); die beiden Berechtigungen heißen
-`tenant.manage` (Verwaltung der Installation) und `tenant.suspend-own` (Sperren des eigenen Mandanten).
+Die beiden Berechtigungen heißen `tenant.manage` (Verwaltung der Installation) und `tenant.suspend-own` (Sperren des
+eigenen Mandanten). Über `tenant.manage` entscheidet mit der ausgelieferten Policy allein das **Berechtigungsmodell der
+Installation**; ohne aktives Modell ist die Verwaltung verweigert ([das erste
+Modell](autorisierung-einrichten.md#32-das-erste-modell)). Setzen Sie dafür auch `INSTALLATION_ID`
+([Betreiber-Eingaben](betrieb-restore.md#1-was-sie-als-betreiber-festlegen)).
 
 ## 2. Der Mandantenkontext im Aufruf
 
@@ -54,17 +56,16 @@ der gemeinsamen Datenhaltung, kein neuer Datenraum im Sinn einer Datenbank.
 2. Der Mandant ist danach aktiv, und das Framework erzeugt sein Audit-Ereignis. Für ihn beginnen eine eigene
    Audit-Kette mit eigener Absicherung, signiert mit einem eigenen Schlüssel, und ein eigener Schlüsselsatz für die
    Pseudonymisierung mit eigenem Tresor.
-3. Richten Sie die Konfiguration des Mandanten ein: Regelpakete, Policies und Zielsysteme der Provisionierung. Er
-   verwendet den Typbestand der Installation; ein eigener Typbestand je Mandant ist nicht möglich.
-4. Richten Sie in Ihrem Driving Adapter ein, wie ein Principal dem Mandanten zugeordnet wird, etwa den Wert des Claims,
+3. Richten Sie die Konfiguration des Mandanten ein: Freigabeschlüssel, Berechtigungsmodell, Regelpakete, Zielsysteme
+   und Quellen. Er verwendet den Typbestand der Installation; ein eigener Typbestand je Mandant ist nicht möglich.
+4. Richten Sie in Ihrem Driving Adapter ein, wie der Mandant eines Aufrufs bestimmt wird, etwa den Wert des Claims,
    der seine Kennung trägt.
-5. Legen Sie fest, wer im neuen Mandanten die erste Berechtigung erhält und wie sie zugeteilt wird. Das Framework
-   vergibt beim Anlegen keine Berechtigung an einen Principal des Mandanten; ohne Zuteilung durch Ihre Anwendung hat
-   niemand eine (Deny-by-default). Die Berechtigung zum Sperren des eigenen Mandanten (Abschnitt 4) teilen Sie auf
-   diesem Weg zu. Setzen Sie die Governance ein, richten Sie hier auch die ersten zwei Principals mit eigener Identität
-   ein, die Rollenänderungen vorlegen und freigeben ([Zugriffe
-   verwalten](zugriffe-verwalten.md#22-änderungen-brauchen-eine-freigabe)); das Framework bringt dafür keinen Startweg
-   mit.
+5. Das Framework vergibt beim Anlegen keine Berechtigung an einen Principal des Mandanten. Aktivieren Sie das erste
+   Berechtigungsmodell (oder richten Sie Ihre eigene Policy ein); darin teilen Sie auch die Berechtigung zum Sperren
+   des eigenen Mandanten zu (Abschnitt 4).
+6. Legen Sie die ersten Identitäten an und ordnen Sie Principals zu ([Start eines
+   Mandanten](autorisierung-einrichten.md#21-start-eines-mandanten)). Für die Governance brauchen Sie mindestens drei
+   Personen ([Rollen anlegen](zugriffe-verwalten.md#22-änderungen-brauchen-eine-freigabe)).
 
 Legen Sie einen Mandanten mit einer Kennung an, die es schon gibt oder je gab, weist das Framework den Aufruf ab. Der
 Mandant bleibt unverändert.
@@ -126,7 +127,8 @@ Die Schlüssel eines Mandanten enden nicht alle zugleich:
 
 | Schlüssel | Beim Löschen |
 |---|---|
-| Schlüsselsatz der Pseudonymisierung und Schlüssel des Tresors | werden mit dem Löschen des Mandanten vernichtet; die Pseudonyme des Mandanten sind danach nicht mehr zuzuordnen |
+| Schlüsselsatz der Pseudonymisierung und Schlüssel des Tresors | vernichten Sie nach dem Löschen des Mandanten; die Pseudonyme des Mandanten sind danach nicht mehr zuzuordnen |
+| Schlüssel des `LookupKeyProvider` (Principal-Zuordnung, Quellen, Ausnehmungen) | vernichten Sie nach dem Löschen des Mandanten |
 | Schlüssel, der die Absicherung der Audit-Kette signiert, und der Schlüssel, der sie prüft | bleiben erhalten, bis die Aufbewahrung der Audit-Ereignisse des Mandanten abgelaufen ist; vernichten Sie sie nicht früher |
 
 Der Grund für die Ausnahme: Die Audit-Ereignisse und ihre Absicherung bleiben bis zum Ablauf der Aufbewahrung, und ihre
@@ -143,7 +145,9 @@ Diese Wege gibt es nicht; planen Sie sie nicht ein:
 - ein Objekt von einem Mandanten in einen anderen verschieben,
 - eine Abfrage, Auswertung oder Relation über mehrere Mandanten,
 - einen Benutzer mit Datenzugriff über alle Mandanten,
-- einen eigenen Typbestand oder ein eigenes Schema je Mandant.
+- einen eigenen Typbestand oder ein eigenes Schema je Mandant,
+- einen einzelnen Mandanten getrennt wiederherstellen: Ein [Restore](betrieb-restore.md#3-wiederherstellen) betrifft
+  die ganze Installation.
 
 Brauchen Sie eine dieser Möglichkeiten, ist sie mit einer eigenen Installation zu lösen oder gehört nicht in dieses
 Framework.
@@ -161,6 +165,7 @@ Die Tabelle nennt den Code je Fehlerbild.
 | Das Anlegen eines Mandanten wird mit `TENANT_ALREADY_EXISTS` oder `TENANT_ID_INVALID` abgewiesen | Die Kennung gibt es schon, gab es schon (auch gelöscht) oder ist ungültig | andere, gültige Kennung wählen |
 | Ein Verwaltungsaufruf wird mit Zugriff verweigert abgewiesen | Dem Principal fehlt die Berechtigung zur Verwaltung, oder der Aufruf trägt einen Mandantenkontext (außer beim Sperren des eigenen Mandanten) | Berechtigung vergeben; sie ist von der Berechtigung auf Daten getrennt |
 | Der Mandanten-Admin kann den eigenen Mandanten nicht sperren; der Aufruf wird mit Zugriff verweigert abgewiesen | Die Policy des Mandanten teilt ihm die Berechtigung zum Sperren nicht zu | Die Policy des Mandanten um die Berechtigung ergänzen (Abschnitt 3, Schritt 5) |
+| Jede Verwaltung eines Mandanten wird verweigert | Kein Berechtigungsmodell der Installation ist aktiv | Ein freigegebenes Modell der Installation aktivieren (Abschnitt 1) |
 | Der Mandanten-Admin kann den Mandanten nach dem Sperren nicht aufheben; der Aufruf wird mit `TENANT_SUSPENDED` abgewiesen | Ein gesperrter Mandant weist alle Aufrufe in ihm ab; Aufheben gehört zur Berechtigung zur Verwaltung | Der Installationsverwalter hebt die Sperre auf (Abschnitt 4) |
 | Sperren oder Aufheben wird mit `TENANT_TRANSITION_INVALID` abgewiesen | Der Übergang passt nicht zum Zustand: etwa Sperren eines bereits gesperrten Mandanten oder Aufheben eines aktiven | Zustand des Mandanten prüfen; nur den passenden Übergang aufrufen |
 | Die Prüfung der Audit-Kette eines gelöschten Mandanten ist nicht mehr möglich | Der Schlüssel der Absicherung wurde vor Ablauf der Aufbewahrung vernichtet | Schlüssel aus Ihrer Sicherung zurückspielen; ohne ihn bleibt die Kette nicht prüfbar (Abschnitt 5.1) |

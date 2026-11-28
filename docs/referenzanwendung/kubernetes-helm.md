@@ -73,6 +73,7 @@ app:
   serviceAccountName: open-iam-app          # Betriebsrolle der Anwendung: nur Datenrechte
   databaseSecret: open-iam-app-db           # Secret mit den Zugangsdaten der Betriebsrolle
   tenantClaim: "tenant"                     # Platzhalter: Name des Claims, der den Mandanten trägt
+  installationId: "<KENNUNG-DER-UMGEBUNG>"  # Platzhalter: INSTALLATION_ID, je Umgebung verschieden
 
 migration:
   # Image des Migrationsschritts (mit dem Runner und den Skripten), per Digest festgelegt; gebaut im Build
@@ -221,8 +222,9 @@ Die Referenzanwendung legt nach dem Start zwei Mandanten an und verwendet beide 
 ([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Die Mandanten tragen die Platzhalter
 `tenant-a` und `tenant-b`; das Anlegen ist ein Aufruf des Anwendungsfalls der Mandantenverwaltung ([Mandanten
 verwalten](../user/mandanten-verwalten.md)), kein Schritt des Charts und kein Skript des Migrationsschritts. Der Aufruf
-nennt je Mandant nur die Kennung; wer im neuen Mandanten die erste Berechtigung erhält und welche zwei Principals mit
-Identität Rollenänderungen vorlegen und freigeben, ist ebenfalls Daten-, nicht Chart-Konfiguration.
+nennt je Mandant nur die Kennung; ob er erlaubt ist, entscheidet das Berechtigungsmodell der Installation.
+Berechtigungsmodell des Mandanten, Identitäten und Zuordnungen der Principals sind Daten, nicht Chart-Konfiguration
+([Policy und Rollen im Beispiel](identity-provider-und-active-directory.md#5-policy-und-rollen-im-beispiel)).
 
 1. **Ein Schema, ein Migrationsschritt.** Beide Mandanten teilen die Tabellen; jede mandantengebundene Tabelle trägt
    `tenant_id`. Ein neuer Mandant ändert das Schema nicht und löst keinen Lauf des Migrationsschritts aus.
@@ -231,12 +233,16 @@ Identität Rollenänderungen vorlegen und freigeben, ist ebenfalls Daten-, nicht
    Konfiguration trägt nur diesen Namen, keine Liste der Mandanten: Welche Mandanten es gibt, steht in der
    Datenhaltung. Das Token stellt Keycloak als Identity Provider der Referenzanwendung aus ([Keycloak als Identity
    Provider](identity-provider-und-active-directory.md)); das Chart dieses Beispiels stellt Keycloak nicht bereit.
-3. **Konfiguration je Mandant.** Regelpakete, Policies und Zielsysteme der beiden Mandanten sind Daten der Installation
-   und kein Teil des Charts. Die Zugangsdaten der Zielsysteme eines Mandanten bezieht die Anwendung über den
-   `SecretProvider`; das Chart enthält sie nicht.
+3. **Konfiguration je Mandant.** Regelpakete, Berechtigungsmodelle, Abbildungen der Ziele und Quellenkonfigurationen der
+   beiden Mandanten sind Daten der Installation und kein Teil des Charts. Adressen, Verweise auf Zugangsdaten und Pfade
+   der Quelldateien kommen als Betreiberbindungen aus der Betriebskonfiguration, die kein Principal der
+   Referenzanwendung ändert. Die Zugangsdaten selbst bezieht sie über den `SecretProvider`; das Chart enthält sie
+   nicht.
 4. **Eine Betriebsrolle.** Die Anwendung verwendet für beide Mandanten dieselbe Betriebsrolle der Datenbank. Die
    Trennung der Mandanten setzt der Persistenzadapter durch, nicht die Datenbank mit Rollen oder Schemata je Mandant.
 5. **Sicherung und Wiederherstellung.** Die Datenhaltung sichert die Referenzanwendung als Ganzes (Basis-Backup und
    WAL-Archivierung, [Werkzeuge der Referenzanwendung](schema-werkzeuge.md), Abschnitt 8 e)). Einen einzelnen Mandanten
    stellt sie damit nicht getrennt wieder her; eine Wiederherstellung betrifft die Installation und damit beide
-   Mandanten.
+   Mandanten. Das Löschprotokoll und die dauerhaften Vermerke gehören nicht in diese Sicherung, sondern an einen davon
+   unabhängigen Ablageort. Reihenfolge und Aufgaben danach, auch die erneute Übergabe der Betreiberbindungen, stehen
+   in [Betreiber-Eingaben und Restore](../user/betrieb-restore.md#3-wiederherstellen).

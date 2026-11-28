@@ -15,7 +15,7 @@ keinen Code und keinen Realm-Import; das Dokument beschreibt den vorgesehenen Au
 | Anmeldung, Mehr-Faktor-Anmeldung, Single Sign-on, Kennwörter | Keycloak |
 | Prüfung des Access Tokens und Bildung des Sicherheitskontexts | der generische OIDC-Adapter des Frameworks |
 | Berechtigungen | die Policy der Referenzanwendung |
-| Governance mit Vier-Augen-Regel und Provisionierung | das Framework ([Zugriffe verwalten](../user/zugriffe-verwalten.md)) |
+| Welche Identität ein Principal ist, Governance mit Vier-Augen-Regel und Provisionierung | das Framework ([Zugriffe verwalten](../user/zugriffe-verwalten.md)) |
 
 Keycloak ist in beiden Kompositionen der Identity Provider. Die Referenzanwendung nutzt dafür keine Keycloak-Bibliothek;
 nur ihre Konfiguration kennt das Produkt. Das Framework bleibt providerneutral und hat keine eigene Anmeldung. Ein
@@ -45,39 +45,57 @@ Ein versionierter Realm-Import richtet den Realm ein, ohne Produktivcredentials.
   erwartete Audience. Weist das Token seinen Typ nicht im `typ`-Header aus, legt die Konfiguration des Adapters die
   Typregel auf einem Claim fest. ID-Tokens gelten nicht als Zugang.
 
-## 4. Claims
+## 4. Claim und Zuordnung der Principals
 
 | Claim (Platzhalter) | Inhalt | Fehlt er |
 |---|---|---|
 | `tenant` | Mandant des Aufrufs; die Konfiguration nennt nur den Namen des Claims | Der Aufruf wird abgewiesen |
-| `identity` | Identität des Mandanten, die der Principal ist | Entscheidungen mit Vier-Augen-Regel werden abgewiesen |
 
-Beide Claims setzt der Realm-Import. Issuer und `sub` benennen den Principal; die Identität im Claim sagt, welche
-Identität des Mandanten er ist. Der Benutzer darf keinen der beiden Werte selbst ändern können, sonst ließe sich die
-Vier-Augen-Regel oder die Trennung der Mandanten umgehen.
+Der Realm-Import setzt den Claim; der Benutzer darf seinen Wert nicht ändern können, sonst ließe sich die Trennung der
+Mandanten umgehen.
 
-## 5. Zuordnung der Rollen
+**Ein Claim für die Identität ist nicht konfiguriert.** Issuer und `sub` benennen den Principal; welche Identität des
+Mandanten er ist, bestimmt allein die Zuordnung des Frameworks, die die Referenzanwendung über `PrincipalLinkPort`
+führt ([Principals zuordnen](../user/autorisierung-einrichten.md#2-einem-principal-eine-identität-zuordnen)). Ein
+Konto im Realm genügt für keine entscheidende Handlung. Außerdem gilt für die Referenzanwendung:
 
-**Realm-Rollen sind keine Berechtigungen.** Wer was darf, entscheidet die Policy der Referenzanwendung je Mandant, auch
-darüber, welcher Principal die Systemrolle `security-officer` hat. Die Rollen des Rollenkatalogs und ihre
-verantwortlichen Principals sind Daten des Mandanten, nicht des Realms.
+- Sie bindet `LookupKeyProvider` an.
+- Die Öffnung des Startzustands löst sie nur über einen Betriebsweg aus, den kein Principal ihrer Schnittstellen
+  erreicht.
+- `INSTALLATION_ID` setzt sie je Umgebung verschieden.
 
-Für ein Beispiel der Governance braucht ein Mandant mehrere verschiedene Personen, jede mit eigener Identität:
+## 5. Policy und Rollen im Beispiel
+
+**Realm-Rollen sind keine Berechtigungen.** Die Referenzanwendung nutzt die ausgelieferte Policy `blf-policy` mit
+Berechtigungsmodellen aus ihren Testdaten; eine eigene Policy bindet sie nicht ein. Wer die Systemrolle
+`security-officer` hält, nennt ihr `SystemRoleProvider` aus der Betriebskonfiguration; dort liegen auch die Schlüssel
+der Cursor. Die Rollen des Rollenkatalogs und ihre verantwortlichen Principals sind Daten des Mandanten, nicht des
+Realms.
+
+Für ein Beispiel der Governance braucht ein Mandant mehrere verschiedene Personen, jede mit zugeordneter Identität:
 
 | Principal (Platzhalter) | Aufgabe im Beispiel |
 |---|---|
-| `rolle-aendern`, `rolle-freigeben` | eine Rolle ändern und die Änderung freigeben (zwei verschiedene; `rolle-freigeben` trägt die Rolle nicht und hat sie nicht angefragt) |
+| `rolle-aendern`, `rolle-freigeben` | eine Rolle ändern und die Änderung freigeben (`rolle-freigeben` trägt die Rolle nicht und hat sie nicht angefragt) |
 | `antragsteller` | eine Zugriffsanfrage stellen |
-| `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden, mit der Erlaubnis der Policy; beide bei zwei Genehmigenden |
+| `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden, mit der Erlaubnis der Policy; beide bei zwei Genehmigenden. Beim Anlegen ist die verantwortliche Person weder `rolle-aendern` noch `rolle-freigeben` |
 | `security-officer-a` | Ausnahmen der Funktionstrennung genehmigen und überfällige Rezertifizierungen entscheiden, mit der Erlaubnis der Policy; je Mandant die Freigabeschlüssel der Regelpakete und die Policy der Keycloak-Anbindung verantworten |
 | `pruefer` | in einer Rezertifizierungskampagne entscheiden, als benannter Prüfender mit der Erlaubnis der Policy |
 
 Wer eine Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage; `security-officer-a` ist deshalb in diesem Beispiel
 kein Verantwortlicher der betroffenen Rolle.
 
-Das Framework richtet die ersten Principals eines Mandanten nicht ein; in der Referenzanwendung geschieht das mit ihren
-Testdaten: je Mandant die Identitäten, der Claim `identity` im Realm und die Zuteilung durch ihre Policy, mindestens für
-`rolle-aendern` und `rolle-freigeben`.
+Beim Einrichten entstehen mit den Testdaten je Mandant:
+
+1. die Freigabeschlüssel und das erste Berechtigungsmodell, dessen erste Rechte an Berechtigungen des
+   Sicherheitskontexts hängen,
+2. die Identitäten und im Startzustand die ersten Zuordnungen; sobald zwei Personen eine Zuordnung haben, braucht jede
+   weitere Anforderung und Zustimmung zweier Personen,
+3. Abbildung und Erstübernahme der Ziele, ausschließlich durch Vorlegen und Freigeben zweier Personen.
+
+Jedes Regelpaket tragen zwei Schlüssel verschiedener Principals. Als führende Quelle bindet die Referenzanwendung
+`open-iam-source-csv` mit CSV-Dateien je Mandant ein, die sie nur liest; die Betreiberbindungen von Quellen und Zielen
+übergibt sie aus ihrer Betriebskonfiguration, die kein Principal ihrer Schnittstellen ändert.
 
 ## 6. Testinstanz von Keycloak
 

@@ -193,7 +193,9 @@ erzeugt kein Ereignis, steht aber in `tlsDeviations`, solange es wirksam ist.
 ## 4. Private Schlüssel und Client-Zertifikate
 
 Private Schlüssel und Client-Zertifikate der gegenseitigen Authentisierung bezieht das Framework über den Port
-`SecretProvider`. Die Konfiguration einer Verbindung trägt nur die Referenz, nie den Wert. Wie die Secrets verwahrt und
+`SecretProvider`. Die Konfiguration einer Verbindung trägt nur die Referenz, nie den Wert; bei Zielsystemen steht sie
+in der [Betreiberbindung](ziele-und-quellen.md#2-betreiberbindungen-und-übrige-connector-konfiguration), nicht in der
+Konfiguration eines Mandanten. Wie die Secrets verwahrt und
 rotiert werden, legt das Framework nicht fest; eine Rotation hinter dem Port wirkt ab der nächsten Verbindung. Nennt die
 Konfiguration eine Referenz und ist der Port nicht angebunden, endet der Bootstrap mit `PORT_NOT_CONFIGURED`; scheitert
 die Auflösung, wird die Verbindung nicht aufgebaut.
