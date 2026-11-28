@@ -207,7 +207,8 @@ Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktio
 
 1. Binden Sie einen Messaging-Adapter (`blf-messaging-kafka`, `blf-messaging-nats` oder Ihren eigenen). Ein Prozess
    bindet höchstens einen, und alle Prozesse verwenden denselben Broker.
-2. [Richten Sie den Broker ein](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker). Jeder Service authentisiert
+2. Setzen Sie `INSTALLATION_ID` und
+   [richten Sie den Broker ein](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker). Jeder Service authentisiert
    sich mit einer eigenen Identität (mTLS oder gleichwertig), deren Rechte allein seine Ziele und Abonnements umfassen.
 3. Machen Sie Ihre Verbraucher idempotent. Der Nachrichtenschlüssel ist die Objektkennung; eine Reihenfolge folgt daraus
    nicht, und eine Nachricht kann mehrfach ankommen. `ObjectChanged.v2` und `RelationChanged.v2` tragen das Pflichtfeld

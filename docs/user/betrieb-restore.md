@@ -199,7 +199,7 @@ Alles übrige gilt im Stand der Sicherung. Arbeiten Sie ab:
 
 | Eingabe | Wann | Worauf Sie achten |
 |---|---|---|
-| `INSTALLATION_ID` | vor der ersten Übergabe von Freigabeschlüsseln oder Regelpaketen, für die Mandantenverwaltung und bei jeder der Abweichungen (Ablage, Broker) | je Installation verschieden; sie ändert sich nicht |
+| `INSTALLATION_ID` | vor der ersten Übergabe von Freigabeschlüsseln oder Regelpaketen, für die Mandantenverwaltung, bei abgeschalteter Ablage und mit jedem Messaging-Adapter | je Installation verschieden; sie ändert sich nicht |
 | Betreiberbindungen (`OperatorBindingPort`) | nach jeder Initialisierung und bei jeder Änderung, auch nach einem Restore | ausdrücklich Entferntes mitgeben ([Ziele und Quellen](ziele-und-quellen.md#betreiberbindungen-übergeben)) |
 | Übrige Connector-Konfiguration | mit Ihrer Konfiguration | kein Principal darf sie ändern |
 | Datenbank der Ablage oder ihre Abschaltung | vor der Initialisierung | [Ablage](#ablage-außerhalb-der-datenhaltung-einrichten) |

@@ -197,13 +197,15 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   Vermerke eines Mandanten. Unabhängig vom Backup der Datenhaltung
   ([Ablage](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten)).
 - `MessagePublisher`: Er erfüllt den Vertrag samt
-  [Dauerhaftigkeit](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker). `publish` gelingt erst mit bestätigter
-  Speicherung; unbestätigte Nachrichten werden nie verworfen; je Verbraucherrolle besteht ein Abonnement über Ausfälle
-  fort. `verify` liefert bei `REQUIRED` nur `VERIFIED`, wenn jede Bedingung für jedes Ziel geprüft ist; was nicht
-  prüfbar ist, ist ein Fehler. Sichert Ihr Broker eine Bedingung durch sein Verhalten, nennt Ihre Dokumentation sie.
-  Kann er sie nicht erfüllen, scheitert `REQUIRED` stets, und versandt wird nur mit der
-  [Abweichung](betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung). Der Adapter weicht nie aus eigener
-  Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
+  [Dauerhaftigkeit](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker).
+  `publish` gelingt erst mit bestätigter Speicherung; unbestätigte Nachrichten werden nie verworfen; je
+  Verbraucherrolle besteht ein Abonnement über Ausfälle fort, unter dem [Namen, den das Framework
+  nennt](betrieb-messaging.md#die-namen-der-abonnements-bestimmen). Legen Sie je Ziel mehr an, nennt Ihre
+  Dokumentation, wie diese Namen entstehen. `verify` liefert bei `REQUIRED` nur `VERIFIED`, wenn jede Bedingung für
+  jedes Ziel geprüft ist; was nicht prüfbar ist, ist ein Fehler. Sichert Ihr Broker eine Bedingung durch sein
+  Verhalten, nennt Ihre Dokumentation sie. Kann er sie nicht erfüllen, scheitert `REQUIRED` stets, und versandt wird
+  nur mit der [Abweichung](betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung). Der Adapter weicht
+  nie aus eigener Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
 - `ProvisioningTarget`: `listAccounts` nur lesend; ein Eigentumsnachweis für angelegte Objekte
   ([je Ziel](ziele-und-quellen.md#den-eigentumsnachweis-wählen)); nur die Gegenstellen der Betreiberbindung verwenden.

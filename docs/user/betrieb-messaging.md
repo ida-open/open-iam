@@ -42,18 +42,45 @@ Der Adapter sendet fest mit `acks=all` und eingeschalteter Idempotenz.
 ### Streams in NATS anlegen
 
 1. Betreiben Sie JetStream auf mindestens drei Servern; Core NATS reicht nicht.
-2. Nennen Sie in der Konfiguration des Adapters je Ziel Stream und Subject.
+2. Nennen Sie in der Konfiguration des Adapters je Ziel Stream, Subject und einen
+   [Kurznamen](#die-namen-der-abonnements-bestimmen).
 3. Legen Sie jeden Stream mit den [Eigenschaften](#nachschlagen-eigenschaften-je-nats-stream) an.
 4. Bemessen Sie Höchstalter und Größe so, dass der Stream nicht vollläuft; ein voller Stream weist den Versand ab.
 
 Dass der Server bei drei Kopien erst nach zwei Kopien bestätigt und keinen Knoten ohne bestätigtes Ereignis führen
 lässt, setzt das Framework als Eigenschaft des Servers voraus; eine Einstellung dafür gibt es nicht.
 
+### Die Namen der Abonnements bestimmen
+
+**Wann:** vor der Initialisierung. Sie brauchen die Namen, um die Rechte zu vergeben.
+
+1. Setzen Sie `INSTALLATION_ID` (1 bis 64 Zeichen aus `[A-Za-z0-9_-]`), je Installation verschieden. Mit einem
+   Messaging-Adapter ist sie Pflicht.
+2. Bilden Sie je [Rolle](#nachschlagen-verbraucherrollen) den Namen `blf_<INSTALLATION_ID>_<Rolle>`, zum Beispiel
+   `blf_prod_recalculation`. Groß- und Kleinschreibung der Kennung bleiben erhalten.
+3. **NATS:** Vergeben Sie in der Konfiguration des Adapters je Ziel einen Kurznamen (1 bis 32 Zeichen aus
+   `[A-Za-z0-9-]`, ohne `_` und Punkt, darin eindeutig), in allen Prozessen der Installation denselben. Je Rolle und
+   Ziel entsteht der Consumer `blf_<INSTALLATION_ID>_<Rolle>_<Kurzname>`, zum Beispiel
+   `blf_prod_recalculation_objects`.
+
+**Wenn es scheitert:** Eine fehlende oder ungültige `INSTALLATION_ID` ist `INSTALLATION_CONFIGURATION_INVALID`, ein
+fehlender, ungültiger oder doppelter Kurzname `MESSAGING_CONFIGURATION_INVALID`.
+
+**Grenzen:**
+
+- Ob alle Prozesse denselben Kurznamen nennen, prüft das System nicht. Bei verschiedenen erhält dieselbe Rolle eine
+  Nachricht mehrfach.
+- Zwei Installationen mit derselben Kennung teilen an einem gemeinsamen Broker die Abonnements; das erkennt das System
+  nicht.
+- **Ändern Sie die Kennung oder einen Kurznamen nicht ohne Grund:** Es entstehen neue Abonnements, die ab der ältesten
+  bewahrten Nachricht lesen. Die alten bleiben beim Broker, bis Sie sie entfernen. Eine seither aktivierte
+  Prozessdefinition kann auf ein früheres Ereignis eine Instanz beginnen.
+
 ### Rechte am Broker vergeben
 
-Jeder Dienst hat eine eigene Identität mit Rechten nur an seinen Zielen und Abonnements. Abonnementnamen legt das
-Framework je Verbraucherrolle fest. Zugangsdaten bezieht es über den `SecretProvider`; die TLS-Einstellungen stehen
-unter dem Verbindungsnamen `broker` ([TLS-Verbindungen](betrieb-transportabsicherung.md)).
+Jeder Dienst hat eine eigene Identität mit Rechten nur an seinen Zielen und
+[Abonnements](#die-namen-der-abonnements-bestimmen). Zugangsdaten bezieht das Framework über den `SecretProvider`; die
+TLS-Einstellungen stehen unter dem Verbindungsnamen `broker` ([TLS-Verbindungen](betrieb-transportabsicherung.md)).
 
 1. Legen Sie je Dienst eine Identität an.
 2. Geben Sie ihr die [Rechte je Broker](#nachschlagen-rechte-am-broker).
@@ -102,8 +129,7 @@ Installation**.
 
    Im Code dasselbe mit `MessagingDurabilityPolicy` (`deviation`, `justification`). Die Begründung ist ein Verweis auf
    Ihre Entscheidung, 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`, kein Freitext.
-2. Setzen Sie `INSTALLATION_ID`.
-3. Initialisieren Sie.
+2. Initialisieren Sie.
 
 **Erfolg:** Der Bericht nennt `brokerDurability = DEVIATION` mit Begründung; jede Initialisierung meldet außerdem einen
 Logeintrag `WARN` und das Ereignis `MESSAGING_DURABILITY_DEVIATION` im Audit der Installation, auch wenn der Broker die
@@ -155,6 +181,13 @@ läuft die Aufbewahrungsfrist.
 | Höchstzahl je Subject | keine |
 | Höchstalter | unbegrenzt oder mindestens die Aufbewahrungsfrist |
 | Subjects | umfassen das Subject des Ziels |
+
+### Nachschlagen: Verbraucherrollen
+
+| Rolle | Wofür | Wann es sie gibt |
+|---|---|---|
+| `recalculation` | Neuberechnungsaufträge aus Änderungen anlegen | im JVM-Prozess, der diesen Verbraucher bindet |
+| `process` | Prozesse auslösen und auf Ereignisse warten | im JVM-Prozess, der die Prozessausführung bindet |
 
 ### Nachschlagen: Rechte am Broker
 

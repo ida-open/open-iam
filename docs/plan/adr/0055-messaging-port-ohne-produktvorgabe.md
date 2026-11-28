@@ -27,6 +27,7 @@
 [`ARC-106`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
+[`SPEC-354`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter),
 [`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka),
@@ -68,6 +69,14 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
    Vertragsfälle.
 5. **Optional.** Ohne Messaging-Adapter arbeitet das Framework mit der persistenten lokalen Queue; Kern und IAM-Module
    kennen kein Produkt.
+6. **Namen, die der Betreiber vorab kennt.** Die Verbraucherrollen haben feste Kennungen, und der Name eines Abonnements
+   ist `blf_<INSTALLATION_ID>_<Rolle>`; je Ziel kommt bei NATS ein konfigurierter Kurzname hinzu. Die Kennung der
+   Installation ist mit jedem Messaging-Adapter Pflicht. Die Zeichen sind so gewählt, dass beide Broker den Namen
+   annehmen (Belege: [`belege/0055/`](belege/0055/README.md)).
+
+Für die Namen verworfen: ein vom Adapter erzeugter Name (der Betreiber kann Rechte erst nach dem ersten Lauf vergeben),
+ein Name allein aus der Rolle (zwei Installationen an einem Broker teilen das Abonnement) und ein frei konfigurierter
+Name je Rolle (derselbe Schutz hinge an jeder einzelnen Angabe).
 
 ## Verglichene Alternativen
 
@@ -86,6 +95,9 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
 - Negativ: Der Betrieb braucht in der Regel drei Knoten; was dennoch verloren gehen kann, nennt
   [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
 - Negativ: Eine dauerhaft scheiternde Nachricht kann spätere aufhalten.
+- Negativ: Eine geänderte Installationskennung oder ein geänderter Kurzname ergibt neue Abonnements, die bewahrte
+  Nachrichten erneut lesen; abweichende Kurznamen zwischen Prozessen und doppelte Installationskennungen erkennt das
+  System nicht.
 - Negativ: Eine spätere Änderung der Konfiguration des Brokers erkennt erst die nächste Initialisierung.
 - Negativ: Nach Ablauf der Aufbewahrungsfrist bleibt die Reaktion auf ein verspätetes Ereignis aus.
 - Folgepflicht: Vor der Umsetzung des NATS-Adapters sind die offenen Prüfungen nach
@@ -97,7 +109,7 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Vertragsfälle | `MSG-CT` je Adapter ([`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
-| E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004` ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
+| E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004`, `MSG-E2E-009` ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
 | E2E | `E2E-027` (Aufbewahrungsfrist, [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 | Security-Negativtests | `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest | Kern und IAM-Module importieren weder Kafka noch NATS (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
@@ -112,6 +124,11 @@ Erneut prüfen, wenn
 - ein Lauf ein Ereignis zeigt, das innerhalb der Frist verloren geht, ohne dass der Broker ausgefallen ist (Messgröße:
   ein Fall);
 - das Lastenheft eine Reihenfolgezusage oder einen weiteren Adapter verlangt.
+
+## Belege
+
+[`belege/0055/`](belege/0055/README.md): Namen von Consumer-Gruppe und Consumer in der geplanten Länge bei
+Kafka und NATS.
 
 ## Geschichte
 

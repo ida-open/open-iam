@@ -1239,8 +1239,9 @@ Adapter erfüllt denselben Vertrag. Ein Prozess bindet höchstens einen, alle Pr
 denselben Broker. Ohne Messaging-Adapter arbeitet die persistente lokale Queue.
 
 - a) **Versand.** `ARC-057` versendet nach dem Commit; erst die Bestätigung des Brokers schließt den Versand ab.
-- b) **Empfang.** Jede Verbraucherrolle hat ein dauerhaftes Abonnement, das ihre Instanzen teilen. Der Consumer
-  quittiert erst nach der Antwort des Empfangs-Ports.
+- b) **Empfang.** Jede Verbraucherrolle hat ein dauerhaftes Abonnement, das ihre Instanzen teilen; sein Name besteht aus
+     der Kennung der Installation und der Rolle (SPEC-429 Nr. 5). Der Consumer quittiert erst nach der Antwort des
+     Empfangs-Ports.
 - c) **Betrieb.** Ziele und Speicher legt der Betreiber an; der Adapter prüft sie und ändert sie nicht. Bestätigung,
   Prüfung, Aufbewahrung und Zugang stehen in SPEC-429 bis SPEC-431.
 

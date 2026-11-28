@@ -1,0 +1,36 @@
+Lauf: 2026-11-28T16:14:57Z
+Kafka: apache/kafka@sha256:77e3df9054047a88b520d0cc46e16696d3b22022e1d580aeccd2632df6532837 (4.3.1)
+NATS:  nats@sha256:4b83414183aa5fb87cd164962c47eaffd214e84668dc4fa4f1d4c44a3e765ee8 (nats-server: v2.15.3), Client natsio/nats-box@sha256:5162fca0f56ebe6f78e612e1ded143ce978e088393476033020e6251358dba6f
+Kennung 64 Zeichen, Abonnement 82, Consumer 115
+Abonnement: blf_Prod_eu-1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_recalculation
+Consumer:   blf_Prod_eu-1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_recalculation_objects-zzzzzzzzzzzzzzzzzzzzzzzz
+
+== A  Kafka: Consumer-Gruppe mit dem Abonnementnamen
+Created topic ereignisse.
+-- gelesen als Gruppe:
+The consumer rebalance protocol (KIP-848) is production-ready! Set group.protocol=consumer to try it out. See https://kafka.apache.org/documentation/#consumer_rebalance_protocol
+eins
+Processed a total of 1 messages
+-- Gruppen:
+blf_Prod_eu-1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_recalculation
+
+== B  NATS: dauerhafter Pull-Consumer mit dem Consumer-Namen
+"name":"EREIGNISSE"
+-- anlegen:
+"durable_name":"blf_Prod_eu-1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_recalculation_objects-zzzzzzzzzzzzzzzzzzzzzzzz"
+"name":"blf_Prod_eu-1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_recalculation_objects-zzzzzzzzzzzzzzzzzzzzzzzz"
+-- abholen:
+[16:15:10] subj: ereignisse.a / tries: 1 / cons seq: 1 / str seq: 1 / pending: 0
+
+eins
+
+Acknowledged message
+
+
+== C  Gegenprobe: Punkt im Consumer-Namen
+{"type":"io.nats.jetstream.api.v1.consumer_create_response","error":{"code":400,"err_code":10017,"description":"consumer name in subject does not match durable name in request"}}
+
+
+
+-- Consumer danach:
+blf_Prod_eu-1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_recalculation_objects-zzzzzzzzzzzzzzzzzzzzzzzz
