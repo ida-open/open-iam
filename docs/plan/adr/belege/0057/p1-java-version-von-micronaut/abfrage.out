@@ -1,0 +1,16 @@
+Abrufdatum: 2026-11-28
+
+Adresse: https://repo1.maven.org/maven2/io/micronaut/micronaut-context/5.2.26/micronaut-context-5.2.26.module
+SHA-256: 4fd7ec14300753ee8882b8e6cf19ec5f1f632d1347a8210424fbc8a6c2f8d55e
+Version: 5.2.26
+org.gradle.jvm.version: [25]
+
+Adresse: https://repo1.maven.org/maven2/io/micronaut/micronaut-inject/5.2.26/micronaut-inject-5.2.26.module
+SHA-256: 756df46fb5df3c4ae2fba482baefa01ed3983544d5ae29973d3d90eca080781f
+Version: 5.2.26
+org.gradle.jvm.version: [25]
+
+Adresse: https://repo1.maven.org/maven2/io/micronaut/micronaut-http-server-netty/5.2.26/micronaut-http-server-netty-5.2.26.module
+SHA-256: eda2147512665433bf73d5f6db92fe704b1dae9630c120943521e0a2e2626937
+Version: 5.2.26
+org.gradle.jvm.version: [25]
