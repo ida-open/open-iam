@@ -1,0 +1,37 @@
+status: ok
+exitCode: 0
+source: s4.yaml
+target: s3.yaml
+dialect: POSTGRESQL
+planOnly: false
+bodyDisplay: SCRUBBED_ONLY
+bodyEmbedding:
+  status: DISABLED
+  version: body-embed.v1
+  source: NONE
+summary:
+  operationsTotal: 3
+  operationsRendered: 3
+  operationsSkipped: 0
+  statementsTotal: 3
+  destructiveCount: 0
+  manualActionCount: 0
+  nonReversibleCount: 0
+  primaryBlockedReason: null
+  downStatementsTotal: 3
+  downBlocked: false
+  planHasImplicitCommitDdl: false
+  planFullyRollbackable: true
+  planRequiresExclusiveAccess: true
+  catalogProbeMode: SCHEMA_ONLY
+  spatialProfile: POSTGIS
+  requiredExtensions: []
+  verifiedExtensions: []
+  missingExtensions: []
+  extensionInstallStatements: []
+blockers: []
+diagnostics: []
+materializedViews: []
+overlays: []
+sqliteCastPreflights: []
+mysqlSequenceCanonicity: []

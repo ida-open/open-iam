@@ -1,0 +1,13 @@
+schema_format: "1.0"
+name: "t"
+version: "1.0.0"
+tables:
+  other:
+    columns:
+      id: { type: uuid, required: true }
+    primary_key: [id]
+  select:
+    columns:
+      id: { type: uuid, required: true }
+      a_select: { type: text }
+    primary_key: [id]

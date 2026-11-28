@@ -1,0 +1,1 @@
+ALTER TABLE "obj_device" DROP COLUMN "a_mode";

@@ -34,9 +34,9 @@ neuen Skript im nächsten Release.
 
 ## 2. Generator
 
-d-migrate 1.14.0 (MIT-Lizenz) als Container-Image per Digest in `REF_MIGRATION_GENERATOR_IMAGE`. Der Build ruft es ohne
+d-migrate 1.16.1 (MIT-Lizenz) als Container-Image per Digest in `REF_MIGRATION_GENERATOR_IMAGE`. Der Build ruft es ohne
 Datenbank und ohne Netz auf; es liegt in keinem Image, das der Build erzeugt. Die Aussagen dieser Nummer über das
-Verhalten von d-migrate gelten für Version 1.14.0.
+Verhalten von d-migrate gelten für Version 1.16.1.
 
 - a) Aufrufe: Den Anfangsstand erzeugt `schema generate` mit den Optionen `--source schema.yaml`,
   `--target postgresql`, `--output schema/V1__<d>.sql`, `--report schema/reports/V1__<d>.report.yaml` und
@@ -51,7 +51,7 @@ Verhalten von d-migrate gelten für Version 1.14.0.
   Objekt, etwa `skipped_objects` bei `schema generate`, oder eine destruktive Operation ohne `--allow-destructive`)
   nennen die Meldung von d-migrate als Grund; `1`, `2`, `4`, `5`, `6`, `130` und jeder andere Code sind ein Fehler. In
   jedem Fall außer Exit `0` endet der Build ohne Skript.
-- c) Grenzen: Ohne Overlay erzeugt d-migrate 1.14.0 die Typänderung einer Spalte nur für `text` ohne Verengung
+- c) Grenzen: Ohne Overlay erzeugt d-migrate 1.16.1 die Typänderung einer Spalte nur für `text` ohne Verengung
   (größere oder entfallene `max_length`), für die Erweiterung ganzzahliger Typen und für die Erweiterung eines
   `decimal` (`scale` nicht kleiner und `precision − scale` nicht kleiner; als `ALTER COLUMN … TYPE DECIMAL(p',s')` ohne
   `USING`). Jede Verengung, jede andere Änderung von `precision` oder `scale` eines `decimal` und jede kleinere oder
@@ -104,12 +104,12 @@ der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 7.
 
 | Name | Wert | Bedeutung |
 |---|---|---|
-| `REF_MIGRATION_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.14.0@sha256:844d5c475789934247959a23781e3eda437fcf3da6e0c4c47fd8829a9b6da162` | Anm. 1 |
+| `REF_MIGRATION_GENERATOR_IMAGE` | `ghcr.io/pt9912/d-migrate:1.16.1@sha256:b6fb10d2edee8b3cc3def21c3de89e7f3a70441a7ac973d559dba51a2d59cb08` | Anm. 1 |
 | `REF_MIGRATION_RUNNER_ARTIFACTS` | Anm. 2 | Anm. 3 |
 | `REF_MIGRATION_BASE_IMAGE` | `docker.io/library/eclipse-temurin:21-jre@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` | Basis-Image des Images des Migrationsschritts, JRE 21 für Flyway und den Migrationsschritt; der Digest der Manifest-Liste steht in der Harness-Konfiguration |
 
 Anm. 1: d-migrate als Container-Image für die Erzeugung der Skripte im Build der Referenzanwendung; es liegt in keinem
-Image, das der Build erzeugt. Version 1.14.0, das Image der JVM, nicht die Variante `-native`; der Digest der
+Image, das der Build erzeugt. Version 1.16.1, das Image der JVM, nicht die Variante `-native`; der Digest der
 Manifest-Liste steht in der Harness-Konfiguration.
 
 Anm. 2: Flyway Open Source Edition `13.13.0` (Maven Central, Gruppe `org.flywaydb`):
@@ -127,11 +127,12 @@ Java 21.
 
 ## 5. Vertrauensgrenze
 
-- (a) d-migrate: Das Release `v1.14.0` trägt keine Signatur und keine Attestierung, das Image keine cosign-Signatur;
+- (a) d-migrate: Das Release `v1.16.1` trägt keine Signatur und keine Attestierung, das Image keine cosign-Signatur;
   die `.sha256`-Dateien des Releases liegen unsigniert im selben Kanal wie die Artefakte. Die SLSA-Provenienz im
   Index des Images ist unsigniert, keine Signatur und kein Nachweis gegen ein beim Erstbezug kompromittiertes Image.
   Der Digest im Repository sichert gegen den Austausch des Images nach dem Pinnen, nicht gegen ein beim Erstbezug
-  bereits kompromittiertes Image.
+  bereits kompromittiertes Image. Das Image enthält Apache Kerby (`kerby-asn1` 2.0.3) mit CVE-2026-57914; es läuft
+  allein im Build.
 - (b) Flyway und Treiber: Maven Central stellt zu den Artefakten Signaturdateien (`.asc`) bereit; der Bezug prüft
   sie nicht, maßgeblich sind die SHA-256 der Pin-Konfiguration. Die SHA-256 in `REF_MIGRATION_RUNNER_ARTIFACTS` wurden
   aus dem Bezug berechnet, nicht aus einem unabhängigen Kanal.
@@ -179,6 +180,6 @@ die vom Dialekt abhängen, gelten für die Referenz so:
 - f) Mandanten: Beide Mandanten der Referenzanwendung teilen dieselben Tabellen; die Trennung setzt der
   Persistenzadapter in jeder Abfrage durch ([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
   Mit `tenant_id` im Index werden Namen länger; PostgreSQL kürzt Bezeichner über 63 Byte (Nr. 8 a)), prüfen Sie deshalb
-  die Namen der Indizes, die der Generator vergibt. Ob d-migrate 1.14.0 einen zusammengesetzten Primärschlüssel und je
+  die Namen der Indizes, die der Generator vergibt. Ob d-migrate 1.16.1 einen zusammengesetzten Primärschlüssel und je
   Mandant eindeutige Indizes aus der Schemadatei ohne Overlay erzeugt, ist in diesem Dokument nicht belegt und vor dem
   ersten Release mit Mandanten mit einem Lauf zu prüfen.

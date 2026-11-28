@@ -1,0 +1,6 @@
+database:
+  connections:
+    verifier:
+      credentialRef: "file:/w/ver.url"
+    owner:
+      credentialRef: "file:/w/own.url"

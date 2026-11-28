@@ -1,0 +1,168 @@
+== --version
+d-migrate version 1.16.1
+== generate e1 (Anfangsstand, benannter CHECK)
+DDL written to V1.sql
+Report written to V1.report.yaml
+exit 0
+CREATE TABLE "obj_account" (
+    "id" UUID NOT NULL,
+    "a_state" TEXT CONSTRAINT "ck_a_state" CHECK ("a_state" IN ('ACTIVE', 'DISABLED')),
+    PRIMARY KEY ("id")
+);
+CREATE TABLE "obj_device" (
+    "id" UUID NOT NULL,
+    "a_state" TEXT CONSTRAINT "ck_a_state" CHECK ("a_state" IN ('OFF', 'ON')),
+    PRIMARY KEY ("id")
+);
+== migrate e2 gegen file:e1 (Wert dazu)
+exit 0
+ALTER TABLE "obj_account" DROP CONSTRAINT IF EXISTS "ck_a_state";
+ALTER TABLE "obj_account" ADD CONSTRAINT "ck_a_state" CHECK ("a_state" IN ('ACTIVE', 'DISABLED', 'LOCKED'));
+  destructiveCount: 0
+  downBlocked: false
+== migrate e2 gegen file:e1 mit --generate-rollback
+exit 0
+  downBlocked: false
+ALTER TABLE "obj_account" DROP CONSTRAINT "ck_a_state";
+ALTER TABLE "obj_account" ADD CONSTRAINT "ck_a_state" CHECK ("a_state" IN ('ACTIVE', 'DISABLED'));
+== migrate e1 gegen file:e2 (Ruecknahme als Vorwaertskorrektur, Wert weg)
+exit 0
+ALTER TABLE "obj_account" DROP CONSTRAINT IF EXISTS "ck_a_state";
+ALTER TABLE "obj_account" ADD CONSTRAINT "ck_a_state" CHECK ("a_state" IN ('ACTIVE', 'DISABLED'));
+  destructiveCount: 0
+== migrate e2r gegen file:e2 (Umordnung der Werte)
+exit 0
+0
+== migrate e1n gegen file:e1 (anderer Name des CHECK)
+exit 0
+ALTER TABLE "obj_account" DROP CONSTRAINT IF EXISTS "ck_a_state";
+ALTER TABLE "obj_account" ADD CONSTRAINT "ck_state" CHECK ("a_state" IN ('ACTIVE', 'DISABLED'));
+== validate an einer Textspalte (E126 erwartet)
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      1 found
+  Columns:     2 found
+  Indices:     0 found
+  Constraints: 0 found
+
+Results:
+  ✓ Validation passed
+
+Validation passed: 0 warning(s)
+exit 0
+== validate mit leerem Namen (E126 erwartet)
+Validating schema 'open-iam' v1.0.0...
+
+  Tables:      2 found
+  Columns:     4 found
+  Indices:     0 found
+  Constraints: 0 found
+
+Results:
+  ✗ Error [E126]: values_constraint needs an inline enum (values, no ref_type) and a non-blank name
+    → tables.obj_account.columns.a_state
+  ✗ Error [E126]: values_constraint needs an inline enum (values, no ref_type) and a non-blank name
+    → tables.obj_device.columns.a_state
+
+Validation failed: 2 error(s), 0 warning(s)
+exit 3
+== V1 anwenden
+exit 0
+-|cardinal_number_domain_check|CHECK ((VALUE >= 0))
+-|yes_or_no_check|CHECK (((VALUE)::text = ANY ((ARRAY['YES'::character varying, 'NO'::character varying])::text[])))
+obj_account|ck_a_state|CHECK ((a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+obj_device|ck_a_state|CHECK ((a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+== compare file:e1 gegen db:verifier
+Schema Compare: e1.yaml <-> verifier
+
+Status: DIFFERENT
+
+Summary: 2 change(s)
+  Tables changed:  2
+
+Tables:
+  ~ obj_account:
+      ~ column a_state:
+          type: enum(ACTIVE,DISABLED) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+  ~ obj_device:
+      ~ column a_state:
+          type: enum(OFF,ON) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+exit 1
+== migrate e1 gegen db:verifier (geplante Anweisungen)
+exit 0
+0
+== V2 anwenden (Wert dazu)
+exit 0
+-|cardinal_number_domain_check|CHECK ((VALUE >= 0))
+-|yes_or_no_check|CHECK (((VALUE)::text = ANY ((ARRAY['YES'::character varying, 'NO'::character varying])::text[])))
+obj_account|ck_a_state|CHECK ((a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'LOCKED'::text])))
+obj_device|ck_a_state|CHECK ((a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+== compare file:e2 gegen db:verifier nach V2
+Schema Compare: e2.yaml <-> verifier
+
+Status: DIFFERENT
+
+Summary: 2 change(s)
+  Tables changed:  2
+
+Tables:
+  ~ obj_account:
+      ~ column a_state:
+          type: enum(ACTIVE,DISABLED,LOCKED) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'LOCKED'::text])))
+  ~ obj_device:
+      ~ column a_state:
+          type: enum(OFF,ON) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+exit 1
+== compare file:e1 gegen db:verifier nach V2 (alter Stand, Abweichung erwartet)
+Schema Compare: e1.yaml <-> verifier
+
+Status: DIFFERENT
+
+Summary: 2 change(s)
+  Tables changed:  2
+
+Tables:
+  ~ obj_account:
+      ~ column a_state:
+          type: enum(ACTIVE,DISABLED) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'LOCKED'::text])))
+  ~ obj_device:
+      ~ column a_state:
+          type: enum(OFF,ON) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+exit 1
+== Zeile mit LOCKED, dann V3 (Wert weg) anwenden
+ERROR:  check constraint "ck_a_state" of relation "obj_account" is violated by some row
+exit 3
+-|cardinal_number_domain_check|CHECK ((VALUE >= 0))
+-|yes_or_no_check|CHECK (((VALUE)::text = ANY ((ARRAY['YES'::character varying, 'NO'::character varying])::text[])))
+obj_account|ck_a_state|CHECK ((a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'LOCKED'::text])))
+obj_device|ck_a_state|CHECK ((a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+== Zeile loeschen, V3 erneut anwenden
+exit 0
+-|cardinal_number_domain_check|CHECK ((VALUE >= 0))
+-|yes_or_no_check|CHECK (((VALUE)::text = ANY ((ARRAY['YES'::character varying, 'NO'::character varying])::text[])))
+obj_account|ck_a_state|CHECK ((a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+obj_device|ck_a_state|CHECK ((a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+== compare file:e1 gegen db:verifier nach V3
+Schema Compare: e1.yaml <-> verifier
+
+Status: DIFFERENT
+
+Summary: 2 change(s)
+  Tables changed:  2
+
+Tables:
+  ~ obj_account:
+      ~ column a_state:
+          type: enum(ACTIVE,DISABLED) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+  ~ obj_device:
+      ~ column a_state:
+          type: enum(OFF,ON) -> text
+      + constraint ck_a_state (check: (a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+exit 1

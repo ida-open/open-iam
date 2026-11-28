@@ -1,0 +1,24 @@
+## Abfrage 2026-11-28T12:26Z
+## Release v1.16.1 (GitHub API)
+published_at: 2026-11-27T16:01:20Z
+Assets: d-migrate-1.16.1-homebrew.tar.gz, d-migrate-1.16.1-linux-x64, d-migrate-1.16.1-linux-x64.sha256, d-migrate-1.16.1-windows-x64.exe, d-migrate-1.16.1-windows-x64.exe.sha256, d-migrate-1.16.1.sha256, d-migrate-1.16.1.tar, d-migrate-1.16.1.zip, THIRD-PARTY-NOTICES.md
+Signaturdatei unter den Assets (.sig, .asc, .pem, .sigstore, .bundle, .cosign): []
+## GitHub-Attestations-API zum Digest
+HTTP 404 {"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/attestations#list-attestations","status":"404"}
+## Digest der Manifest-Liste des Tags 1.16.1
+sha256:b6fb10d2edee8b3cc3def21c3de89e7f3a70441a7ac973d559dba51a2d59cb08 gleich dem Pin
+## cosign-Signatur-Tag sha256-b6fb10d2edee8b3cc3def21c3de89e7f3a70441a7ac973d559dba51a2d59cb08.sig
+HTTP 404
+## Index des Images sha256:b6fb10d2edee8b3cc3def21c3de89e7f3a70441a7ac973d559dba51a2d59cb08
+application/vnd.oci.image.index.v1+json
+sha256:66378b6b86b4f2e17a5ec7c2e87b0d5d86698676e285afc3c48de13e78276dac {'architecture': 'amd64', 'os': 'linux'} None
+sha256:1556e4f35bb44036daaaec29b909a66aafdd2337c86d2a28b8e5a6cf70877e1b {'architecture': 'unknown', 'os': 'unknown'} {'vnd.docker.reference.digest': 'sha256:66378b6b86b4f2e17a5ec7c2e87b0d5d86698676e285afc3c48de13e78276dac', 'vnd.docker.reference.type': 'attestation-manifest'}
+## Attestation-Manifest (Schichten)
+application/vnd.in-toto+json {'in-toto.io/predicate-type': 'https://slsa.dev/provenance/v1'}
+## THIRD-PARTY-NOTICES.md des Releases (SHA-256) und Zeile mit ojdbc11
+ea4590a9cc3874608d4c38013bc69aecbda16d7dc54eb1bf85681704edf876c7
+['## Oracle JDBC-Treiber (`com.oracle.database.jdbc:ojdbc11`)', 'bindet `adapters/driven/driver-oracle` den Oracle-JDBC-Treiber `ojdbc11`.']
+## ojdbc-Version am Tag v1.16.1 (gradle.properties)
+24:oracleJdbcVersion=23.26.3.0.0
+## --version
+d-migrate version 1.16.1

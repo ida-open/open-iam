@@ -12324,7 +12324,7 @@ Quelle des Formats (SPEC-256).
 ### SPEC-256 — Persistenzschema: Ableitung der Schemadatei
 Der Adapter `blf-persistence-postgresql` leitet aus den Snapshots der registrierten Typen eine Schemadatei im
 neutralen Schemaformat Version `1.0` ab (`schema_format: "1.0"`; Quelle des Formats ist das Anwenderhandbuch von
-d-migrate, Anhang F, am Tag `v1.14.0`, im Folgenden AH) und führt nie DDL aus. Die Ableitung ist eine öffentliche
+d-migrate, Anhang F, am Tag `v1.16.1`, im Folgenden AH) und führt nie DDL aus. Die Ableitung ist eine öffentliche
 Funktion des Adapters; wer sie aufruft (der Build der Anwendung) und was daraus entsteht, bestimmt die Anwendung. Die
 Datei liegt als Artefakt vor, ihre Verwendung ist Hilfe, kein Zwang.
 1. **Datei:** `schema_format: "1.0"`, `name: "open-iam"`, `version: "1.0.0"` (konstant; die Version des Schemas ist der
@@ -12681,3 +12681,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-28 | Lastenheft 0.68.0: eine Integration beginnt bei der von ihrem Anwendungsframework verlangten Version, `blf-micronaut` bei JDK 25; Artefakte sonst für die ältere unterstützte JDK-Version; betroffene Anforderungen: [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) |
 | 2026-11-28 | Lastenheft 0.69.0: Dauerhaftigkeit versandter Ereignisse je Messaging-Adapter mit Prüfung bei der Initialisierung, Prüfoperation des Messaging-Ports, ausdrücklicher Abweichung mit Meldung und Audit, nötigen Rechten, Betreiberangaben, Vertragsfällen und E2E mit drei Knoten; Integrationen als Driving Adapter; Initialisierung statt Start der Anwendung; betroffene Anforderungen: [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) |
 | 2026-11-28 | Lastenheft 0.69.1 und 0.70.0: Restrisiko beim Verlass auf das Verhalten des Brokers und beim nicht geprüften Stand der Zustellung, Vorbedingung der Fälle zum Knotenausfall; betroffene Anforderungen: [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
+| 2026-11-28 | Quelle des neutralen Schemaformats am Tag `v1.16.1`; das Format ist unverändert; betroffene Anforderungen: [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) |

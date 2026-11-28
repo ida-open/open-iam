@@ -1,0 +1,13 @@
+schema_format: "1.0"
+name: "t"
+version: "1.0.0"
+tables:
+  obj_a:
+    columns:
+      id: { type: uuid, required: true }
+    primary_key: [id]
+  rel_r:
+    columns:
+      id: { type: uuid, required: true }
+      target_id: { type: uuid, required: true, references: { table: obj_a, column: id } }
+    primary_key: [id]

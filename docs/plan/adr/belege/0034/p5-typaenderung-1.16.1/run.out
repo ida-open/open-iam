@@ -1,0 +1,76 @@
+== --version
+d-migrate version 1.16.1
+== decimal (12,4) -> (14,4): exit 0
+   status: ok
+     destructiveCount: 0
+     planFullyRollbackable: true
+   up:   ALTER TABLE "obj_order" ALTER COLUMN "a_amount" TYPE DECIMAL(14,4);
+== decimal (12,4) -> (14,4) mit Rückweg: exit 0
+   status: ok
+     destructiveCount: 0
+     planFullyRollbackable: true
+     downBlocked: false
+   up:   ALTER TABLE "obj_order" ALTER COLUMN "a_amount" TYPE DECIMAL(14,4);
+   down: ALTER TABLE "obj_order" ALTER COLUMN "a_amount" TYPE DECIMAL(12,4);
+== decimal (12,4) -> (14,6): exit 0
+   status: ok
+     destructiveCount: 0
+     planFullyRollbackable: true
+   up:   ALTER TABLE "obj_order" ALTER COLUMN "a_amount" TYPE DECIMAL(14,6);
+== decimal (12,4) -> (10,4): exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING
+== decimal (12,4) -> (12,2): exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING
+== decimal (12,4) -> (12,6): exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING
+== decimal (14,4) -> (12,4): exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING
+== decimal (14,6) -> (12,4): exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING
+== text max_length 64 -> 128: exit 0
+   status: ok
+     destructiveCount: 0
+     planFullyRollbackable: true
+   up:   ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE VARCHAR(128);
+== text max_length 64 -> 128 mit Rückweg: exit 0
+   status: ok
+     destructiveCount: 0
+     planFullyRollbackable: true
+     downBlocked: false
+   up:   ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE VARCHAR(128);
+   down: ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE VARCHAR(64);
+== text max_length 64 -> ohne: exit 0
+   status: ok
+     destructiveCount: 0
+     planFullyRollbackable: true
+   up:   ALTER TABLE "obj_order" ALTER COLUMN "a_name" TYPE TEXT;
+== text max_length 64 -> 32: exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING
+== text ohne max_length -> 64: exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING
+== text max_length 128 -> 64: exit 8
+   status: blocked
+     destructiveCount: 0
+     planFullyRollbackable: true
+     - code: PG_USING_OVERLAY_MISSING

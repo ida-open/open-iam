@@ -1,0 +1,9 @@
+schema_format: "1.0"
+name: "open-iam"
+version: "1.0.0"
+tables:
+  obj_t:
+    columns:
+      id: { type: uuid, required: true }
+      a_x: { type: text, max_length: 10, values_constraint: ck_a_x }
+    primary_key: [id]

@@ -1,0 +1,13 @@
+## version
+PostgreSQL 18.7 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+## V1
+ok
+## V2
+ok
+## Bestand
+INSERT 0 1
+## R2 (Verengung gegen Bestand)
+psql:/w/R2.sql:6: ERROR:  check constraint "ck_a_state" of relation "obj_account" is violated by some row
+exit=3
+## CHECK danach
+CHECK ((a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text, 'LOCKED'::text])))
