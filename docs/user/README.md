@@ -35,6 +35,7 @@ die [Spezifikation](../../spec/spezifikation.md) des Frameworks.
   [freigeben](zugriffe-verwalten.md#eine-rollenänderung-freigeben)
 - [Zugriff beantragen](zugriffe-verwalten.md#zugriff-beantragen) und
   [genehmigen](zugriffe-verwalten.md#eine-anfrage-genehmigen-oder-ablehnen)
+- [Mehrere Zugriffe auf einmal beantragen](zugriffe-verwalten.md#mehrere-zugriffe-auf-einmal-beantragen)
 - [Mich vertreten lassen](zugriffe-verwalten.md#eine-vertretung-festlegen-und-beenden)
 - [Zugriff auf einzelne Objekte anbieten](zugriffe-verwalten.md#ein-zugriffsangebot-anlegen)
 - [Funktionstrennung festlegen](zugriffe-verwalten.md#eine-funktionstrennungsregel-festlegen)

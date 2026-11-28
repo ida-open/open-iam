@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.72.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.73.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -2561,6 +2561,17 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   nur als Pseudonym. Er ist nach Name und Beschreibung durchsuchbar, Zielobjekte nach der Anzeigeangabe, und nach
   Feldern der Typerweiterung filterbar. Er setzt keine Erlaubnis zum Lesen des Rollenkatalogs, der Angebote oder der
   Zielobjekte voraus und nennt nur diese Angaben.
+- n) [Sammelanfrage](#glossar-sammelanfrage): Ein Principal beantragt für eine Identität mehrere Zuweisungen von Rollen
+  und Zugriffe auf einzelne Objekte (LH-FA-52) auf einmal, mit einer Begründung und je Posten eigener Gültigkeit,
+  höchstens so viele wie je Installation eingestellt (mindestens einer, Default 20). Er kann sie vorab prüfen lassen,
+  ohne dass etwas entsteht; das Ergebnis nennt je Posten, was ihn unzulässig macht, auch Konflikte der Posten
+  untereinander, etwa der Funktionstrennung (LH-FA-40). Ist beim Einreichen ein Posten unzulässig, entsteht keine
+  Anfrage, und alle Gründe werden genannt. Sonst wird jeder Posten gemeinsam mit den übrigen zu einer gewöhnlichen
+  Anfrage nach a) bis l) mit gemeinsamer Sammelkennung; Genehmigung, Frist, Ausführung und Lesen gelten je Anfrage,
+  ein gemeinsames Ergebnis gibt es nicht. Der Antragsteller kann einzeln oder alle noch beantragten Anfragen der
+  Sammelanfrage zusammen zurückziehen. Berechtigt ist, wer jeden Posten einzeln beantragen dürfte. Restrisiko:
+  Konflikte mit zuvor gestellten offenen Anfragen zeigen sich wie bei einzelnen Anträgen erst bei Genehmigung oder
+  Ausführung.
 
 **Akzeptanzkriterien:**
 
@@ -2655,11 +2666,21 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   und eine Vertretung, beide mit Erlaubnis der Policy zum Entscheiden und ohne eigene zum Lesen. Wenn: sie die Anfrage
   lesen, solange sie entscheiden dürfen, und erneut nach der eigenen Zustimmung bzw. nach dem Ende der Vertretung. Dann:
   gelingt das erste samt Begründung, und danach wird der Zugriff abgewiesen.
+- **Happy Path (Sammelanfrage):** Gegeben: Eine Rolle und ein Zugriff auf ein Objekt mit verschiedenen Genehmigenden.
+  Wenn: ein Principal beides für eine Identität in einer Sammelanfrage beantragt, einer zustimmt und der andere ablehnt.
+  Dann: wird allein der genehmigte Posten ausgeführt, und beide Anfragen nennen die Sammelkennung.
+- **Negative (Sammelanfrage):** Gegeben: Zwei Rollen, die eine Funktionstrennungsregel ausschließt, und ein dritter
+  zulässiger Posten, ohne Ausnahme. Wenn: die Sammelanfrage geprüft und eingereicht wird, und eine mit mehr Posten als
+  eingestellt. Dann: nennt die Prüfung beide Rollen als Konflikt, und es entsteht beim Einreichen keine Anfrage.
+- **Boundary (Sammelanfrage zurückziehen):** Gegeben: Eine Sammelanfrage mit drei Posten, von denen einer schon
+  ausgeführt ist. Wenn: der Antragsteller alle zurückzieht. Dann: werden die zwei beantragten zurückgezogen, und der
+  ausgeführte bleibt.
 
 **Out-of-Scope:** Mehr als drei Genehmigungsstufen oder mehr als zwei Zustimmungen je Stufe; das Weitergeben einer
-Vertretung; Eskalation bei ausbleibender Entscheidung; mehrere Rollen in einer Anfrage mit gemeinsamem Ergebnis;
-Benachrichtigung und Erinnerung von Personen; die Anbindung externer Ticket- oder Workflow-Systeme als Genehmigungsort;
-eine Genehmigung für die Übergänge des Lebenszyklus (LH-FA-32); eine Benutzeroberfläche.
+Vertretung; Eskalation bei ausbleibender Entscheidung; mehrere Rollen in einer Anfrage mit gemeinsamem Ergebnis; eine
+Sammelanfrage für mehrere Identitäten oder für Entzüge; Benachrichtigung und Erinnerung von Personen; die Anbindung
+externer Ticket- oder Workflow-Systeme als Genehmigungsort; eine Genehmigung für die Übergänge des Lebenszyklus
+(LH-FA-32); eine Benutzeroberfläche.
 
 ---
 
@@ -4958,6 +4979,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-rueckfuehrung"></a>Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | <a id="glossar-rueckkehrdatum"></a>Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
 | <a id="glossar-ruhende-beziehung"></a>Ruhende Beziehung | Beziehung oder Stellung einer ausgetretenen oder gelöschten Identität (`LEFT` oder `DELETED`), aus der keine Erlaubnis folgt, bis ein berechtigter, an ihr nicht beteiligter Mensch sie nach der Rückkehr bestätigt; eine entfernte und neu angelegte gleiche ruht ebenfalls (LH-FA-32) |
+| <a id="glossar-sammelanfrage"></a>Sammelanfrage | Mehrere gemeinsam eingereichte [Zugriffsanfragen](#glossar-zugriffsanfrage) für eine Identität mit einer Begründung und gemeinsamer Sammelkennung; genehmigt und ausgeführt wird jede für sich (LH-FA-39 n)) |
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
 | <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
@@ -5079,3 +5101,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.70.0 | 2026-11-28 | Restrisiko des Messaging-Brokers erweitert: Verlass auf das Verhalten des Brokers, Ausfall einzelner Knoten; der Stand der Zustellung wird nicht geprüft, wenn ihn nicht der Adapter anlegt, und sein Verlust hält die Zustellung an (LH-FA-04) | — |
 | 0.71.0 | 2026-11-28 | Wer eine beantragte Zugriffsanfrage entscheiden darf, liest sie, solange er das darf; bei Zugriffen auf Objekte gehören andere Beziehungen der begünstigten Identität nicht zur Ausnahme für Zustimmende (LH-FA-39, LH-FA-52) | — |
 | 0.72.0 | 2026-11-28 | Prozesse nennen allein bekannte und deklarierte Ereignisse und beginnen keine Instanz für Ereignisse von vor ihrem Wirkbeginn; zum versandten Ereignis wird auch der Zeitpunkt des Entstehens aufbewahrt (LH-FA-04) | — |
+| 0.73.0 | 2026-11-28 | Sammelanfrage: mehrere Zugriffe für eine Identität gemeinsam prüfen, einreichen und zurückziehen; Genehmigung und Ausführung je Posten (LH-FA-39) | — |

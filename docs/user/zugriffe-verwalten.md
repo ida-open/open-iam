@@ -122,6 +122,34 @@ oder genehmigt).
 beginnt mit dem Antrag. Während der Mandant gesperrt ist, ruht der Verfall; ein während eines Ausfalls fälliger wird
 nachgeholt.
 
+## Mehrere Zugriffe auf einmal beantragen
+
+**Wann:** wenn eine Person mehrere Rollen oder Zugriffe auf einzelne Objekte braucht, etwa beim Eintritt in ein Team.
+
+**Wer:** wer jeden Posten auch einzeln beantragen dürfte.
+
+1. Stellen Sie die Posten zusammen, etwa aus dem [Katalog](#anzeigen-was-beantragbar-ist): je Posten eine Rolle **oder**
+   ein Zugriffsangebot mit Zielobjekt, wahlweise Beginn und Ende. Dazu **eine** Identität und **eine** Begründung.
+2. Prüfen Sie vorab (`previewBundle`). Das Ergebnis nennt je Posten, was ihn unzulässig macht, auch Konflikte der
+   Posten untereinander, etwa der Funktionstrennung. Es entsteht nichts.
+3. Beheben Sie die Fehler und reichen Sie ein (`submitBundle`).
+
+**Erfolg:** Je Posten entsteht eine gewöhnliche Anfrage, alle mit derselben Sammelkennung. Jede wird für sich genehmigt,
+ausgeführt oder abgelehnt; **ein Teil kann gelingen und ein anderer nicht**. Genehmigende sehen nur ihre Anfragen.
+
+**Wenn es scheitert:** `ACCESS_BUNDLE_REJECTED`: Mindestens ein Posten ist unzulässig, und **es entsteht keine
+Anfrage**; die Antwort nennt je Posten die Fehler. `ACCESS_REQUEST_INVALID`: Begründung fehlt, kein oder zu viele
+Posten.
+
+**Alle zurückziehen:** Als Antragsteller ziehen Sie mit `withdrawBundle` alle noch beantragten Anfragen der
+Sammelanfrage zurück; genehmigte und abgeschlossene bleiben. Einzeln geht das wie bei jeder Anfrage.
+
+**Grenzen:**
+
+- Eine Sammelanfrage gilt für eine Identität und nur für Zuweisungen, nicht für Entzüge.
+- Höchstzahl der Posten je Installation: `ACCESS_BUNDLE_MAX_ITEMS`, Voreinstellung 20.
+- Konflikte mit **früher** gestellten offenen Anfragen zeigen sich erst bei Genehmigung oder Ausführung.
+
 ## Eine Anfrage genehmigen oder ablehnen
 
 **Wer:** Nur wer **beides** erfüllt: für die **offene Stufe** bestimmt (verantwortlich, benannt, wirksame Vorgesetzte
@@ -523,6 +551,7 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 | Zweite Änderung derselben Rolle abgewiesen | Eine ist offen | Freigeben, ablehnen oder zurückziehen |
 | Freigabe abgewiesen | Dieselbe Person, Freigebender trägt oder beantragt die Rolle, Änderung bringt einem etwas, Berechtigung fehlt, Änderung passt nicht mehr | Andere Person; Hindernis beseitigen |
 | Direkte Zuweisung abgewiesen | Genehmigung nötig oder eigene Person | Zugriff beantragen |
+| `ACCESS_BUNDLE_REJECTED` | Ein Posten der Sammelanfrage ist unzulässig | Fehler je Posten beheben, [erneut einreichen](#mehrere-zugriffe-auf-einmal-beantragen) |
 | `MANAGER_MISSING` | Keine wirksame Vorgesetzte | Vorgesetzte setzen bzw. bestätigen |
 | `TARGET_RESPONSIBLE_MISSING` | Zielobjekt ohne wirksame Verantwortliche | Verantwortliche setzen oder bestätigen |
 | `ACCESS_APPROVAL_REQUIRED` | Angebot mit Genehmigung nennt die Beziehungsart | Zugriff beantragen |
