@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-10-23
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -13,7 +13,7 @@
 [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
-[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -40,8 +40,8 @@ Entscheidungsdruck: Das Framework setzt keinen verteilten Message Broker voraus
 ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)); ist ein
 Messaging-Adapter gebunden, gilt ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und
-Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und das Messagingprodukt des
-Broker-Adapters legt
+Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und welche Produkte die Messaging-Adapter
+binden ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)), legt
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
 Nr. 3 fest. Die Konsistenzgrenze muss deshalb an der Datenbanktransaktion der Mutation liegen und nicht am Transport.
 

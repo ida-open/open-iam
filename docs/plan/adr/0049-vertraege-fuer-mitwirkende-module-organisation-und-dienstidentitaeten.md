@@ -19,7 +19,7 @@
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
-[ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md)
+[ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md), [ADR-0053](0053-genehmigungsstufen-und-vertretung.md)
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-091`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -74,8 +74,9 @@ Cases**.
    lesen sie nur.
 3. **Organisation** ([`ARC-091`](../../../spec/architecture.md#1-komponenten-übersicht)). Die Einheiten eines Mandanten
    bilden Bäume ohne Zyklen, abgesichert durch einen Zähler je Mandant. Niemand setzt die Vorgesetzte der eigenen
-   Person; wer sie zuletzt gesetzt hat, wird festgehalten. Wie die Vorgesetzte genehmigt, entscheidet
-   [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md).
+   Person; wer sie zuletzt gesetzt hat, wird festgehalten. Wie die Vorgesetzte genehmigt, entscheiden
+   [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md) und, als Stufe der Genehmigung,
+   [ADR-0053](0053-genehmigungsstufen-und-vertretung.md).
 4. **Dienstidentitäten.** Die Art `PERSON` oder `SERVICE` steht unveränderlich am Datensatz der Identität. Eine
    Dienstidentität hat eine verantwortliche Person; fällt sie weg, entstehen Eintrag und Ereignis, neue Zuweisungen
    scheitern, und nichts wird selbsttätig deaktiviert. Beide gelten als dieselbe Person

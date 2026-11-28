@@ -16,7 +16,8 @@
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
-[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)
+[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`ARC-016`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -71,10 +72,11 @@ zweiten Person**.
 5. **Ein Vertrag für „dieselbe Person“.** Der Vertrag `PrincipalIdentity` liefert allen Modulen Identität, Person und
    Vergleich; die Module vergleichen Personen allein über ihn
    ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person)).
-6. **Datenschutz und Restore.** Nach dem Löschen einer Identität hält die Zuordnung den Principal nur noch als
-   Suchwert, gebildet mit einem Schlüssel des Mandanten hinter dem Port `LookupKeyProvider`, außerhalb des Frameworks
-   verwahrt. Nach einem Restore gelten die Zuordnungen und der Startzustand des Sicherungsstands; offene Anforderungen
-   entfallen, Öffnungen werden geschlossen.
+6. **Datenschutz und Restore.** Nach dem Löschen einer Identität hält die Zuordnung den Principal nur noch als Suchwert,
+   gebildet mit einem Schlüssel des Mandanten hinter dem Port `LookupKeyProvider`, außerhalb des Frameworks verwahrt.
+   Nach einem Restore gelten die Zuordnungen und der Startzustand des Sicherungsstands; mit der Restore-Angabe der
+   Initialisierung ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)) entfallen offene
+   Anforderungen, und Öffnungen werden geschlossen.
 
 Zustände, Prüfreihenfolgen, Fristen und Fehlercodes legt die Spezifikation fest (`Schärft:`).
 

@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-10-23
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -11,7 +11,9 @@
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
-[`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)
+[`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
+[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`ARC-007`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-008`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -58,9 +60,12 @@ Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen 
 Anwendungsschicht, Driving Adapter, Driven Adapter oder eine Rolle außerhalb des Hexagons). Eine zweite Rolle hat ein
 Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eigenen Paket `adapter.driving` bzw.
 `adapter.driven` unter seinem Basispaket; die Regeln `HEX-01` bis `HEX-06` gelten je Paket nach dessen Rolle, der Rest
-des Moduls folgt der Hauptrolle. In der Liste stehen `open-iam-identity`, `open-iam-access` und `open-iam-governance`
-(je ein Worker der Zeitsteuerung, [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)) und
-`blf-messaging-kafka` (Consumer)
+des Moduls folgt der Hauptrolle. In der Liste stehen `blf-engine`, `blf-process`, `open-iam-identity`,
+`open-iam-access`, `open-iam-governance` und `open-iam-provisioning` (Worker, darunter die der Zeitsteuerung,
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), die Messaging-Adapter `blf-messaging-kafka` und
+`blf-messaging-nats` (Consumer, [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)) und die Integrationen
+`blf-spring-boot-starter` und `blf-micronaut` (Initialisierung,
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md))
 ([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Der Temporal-Adapter
 `blf-process-temporal` hat nur die Rolle Driven Adapter und steht deshalb nicht in der Liste.
 

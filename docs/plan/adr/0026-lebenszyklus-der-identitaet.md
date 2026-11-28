@@ -26,7 +26,10 @@
 [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md), [ADR-0044](0044-vertrag-des-policy-ports.md),
 [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0046](0046-urheber-und-prozessbefehle.md),
 [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md),
-[ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)
+[ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md),
+[ADR-0053](0053-genehmigungsstufen-und-vertretung.md),
+[ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`ARC-059`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-060`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -106,9 +109,11 @@ Compare-and-Set**
 3. **Mitwirkung in der Transaktion.** Die abhängigen Module wirken über Verträge in der Transaktion des Übergangs mit
    ([ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)), ohne dass
    `open-iam-identity` von ihnen abhängt: Beim Austritt enden die Zuweisungen und Ausnahmen, offene Zugriffsanfragen
-   scheitern ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), und Beziehungen und Stellungen ruhen,
-   bis sie nach einer Rückkehr bestätigt sind. Bei einer Sicherheitssperre entfallen die Zustimmungen der Identität an
-   offenen Anfragen.
+   scheitern ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), über Anfragen entstandene Zugriffe
+   werden entfernt ([ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md)), Vertretungen enden
+   ([ADR-0053](0053-genehmigungsstufen-und-vertretung.md)), und Beziehungen und Stellungen ruhen, bis sie nach einer
+   Rückkehr bestätigt sind. Bei einer Sicherheitssperre entfallen die Zustimmungen der Identität an offenen Anfragen,
+   auch die in ihrer Vertretung oder in einer von ihr festgelegten gegebenen.
 4. **Ableitung.** Zustand und Grund bestimmen Zuordnungen und Sollzustand des Kontos je Ziel nach einer festen Tabelle;
    für `PLANNED` entsteht weder Konto noch Auftrag. Die Ableitung ist keine Regel des Katalogs, weil die Wirkung je
    Grund im Lastenheft festliegt und kein kundenspezifischer Entscheid ist; die Zuordnungen liefern der Katalog und die
@@ -123,7 +128,8 @@ Compare-and-Set**
    Übergang gespeichert, sodass eine spätere Änderung der Löschfrist bestehende Fristen nicht verkürzt. Zeitgesteuerte
    Übergänge brauchen keine eigene Erlaubnis der Policy
    ([ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md)); wer die Wirkung ausgelöst hat, führt das Datum
-   mit ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Nach einem Restore wirkt ein fälliger Austritt sofort, die
+   mit ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Nach einem Restore, den der Betreiber angibt
+   ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)), wirkt ein fälliger Austritt sofort, die
    übrigen datierten Übergänge und die Löschung warten die Aufschubfrist ab.
 6. **Löschfrist.** Sie ist je Installation konfigurierbar, in ganzen Tagen, mindestens einer; der Default
    `LIFECYCLE_DELETION_PERIOD` = 90 Tage ist eine konservative Setzung dieser Entscheidung und keine Vorgabe aus einer

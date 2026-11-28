@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-20
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -91,9 +91,10 @@ Kompositions-Harness-Adaptern; die Parität wird über normalisierte fachliche E
   Schritt eines Szenarios ist ein öffentlicher Driving-Port-Command oder eine kontrollierte Fault-Injection-Aktion.
 - **Kompositions-Harness** ([`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht)): Derselbe Runner lädt
   dasselbe Fixture in der Basiskomposition und in der weiteren Komposition. Die Basiskomposition läuft ohne Kubernetes,
-  Kafka oder Temporal, die weitere Komposition prüft Services, Broker, Workflow-Engine und Worker und zusätzlich ein
-  Kubernetes-Deployment ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)).
-  Jeder Test startet aus einem isolierten Seed-Zustand mit fixierter Clock und gepinnter Regelversion.
+  Messaging-Broker oder Temporal, die weitere Komposition prüft Services, Broker, Workflow-Engine und Worker und
+  zusätzlich ein Kubernetes-Deployment
+  ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)). Jeder Test startet aus
+  einem isolierten Seed-Zustand mit fixierter Clock und gepinnter Regelversion.
 - **Orakel** ([`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht)): Assertions prüfen kanonisierte
   fachliche Endzustände und Nebenwirkungen (Objektzustand, Decision Trace, Prozessstatus, Audit, Outbox,
   Snapshot-Version, externe Effekte) statt technischer Transportdetails. Technische IDs, Uhrzeiten und interne
@@ -136,8 +137,8 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
   Abweichung
   zwischen Basiskomposition und weiterer Komposition erscheint im Paritätsreport als Diff des `normalizedResultDigest`
   ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)).
-- Positiv: Der Lauf der Basiskomposition braucht weder Kubernetes noch Kafka noch Temporal; im Pull Request läuft
-  `make e2e-embedded` mit einem gekennzeichneten Smoke-Subset, auf Main/Integration die vollständigen Pflichtfälle
+- Positiv: Der Lauf der Basiskomposition braucht weder Kubernetes noch Messaging-Broker noch Temporal; im Pull Request
+  läuft `make e2e-embedded` mit einem gekennzeichneten Smoke-Subset, auf Main/Integration die vollständigen Pflichtfälle
   beider Kompositionen ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
 - Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen
   Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um
@@ -178,7 +179,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E-Runner, Harness der Basiskomposition | Katalog `E2E-001` bis `E2E-010` in einer JVM ohne Kubernetes, Kafka und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
+| E2E-Runner, Harness der Basiskomposition | Katalog `E2E-001` bis `E2E-010` in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
 | E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); Pflichtcheck jedes Release | `make e2e-distributed` |
 | Fault-Injection-Fixtures | Crash vor Commit, nach Commit vor Zustellung und während der Consumer-Verarbeitung erzeugen keine verlorene oder doppelte fachliche Wirkung (`E2E-005`, [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)) | `make e2e-embedded`, `make e2e-distributed` |
 | Paritätsvergleich | `normalizedResultDigest` je Szenario in beiden Kompositionen gleich; eine Abweichung ist ein Befund mit strukturiertem Diff ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-conformance` |

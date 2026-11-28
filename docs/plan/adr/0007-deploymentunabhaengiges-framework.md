@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-20
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -13,7 +13,9 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
 [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle),
-[`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)
+[`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -31,7 +33,8 @@
 [`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten),
 [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
-[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)
+[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln),
+[`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten)
 
 ## Kontext
 
@@ -73,14 +76,17 @@ Engine-Version ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abh�
 sich im Driving Adapter (lokale JVM-API nach
 [`SPEC-033`](../../../spec/spezifikation.md#spec-033--lokaler-driving-port), versionierte Commands nach
 [`SPEC-034`](../../../spec/spezifikation.md#spec-034--externe-commands-über-driving-adapter)), in den Driven Adaptern
-und im Bootstrap. Ist kein Messaging-Adapter gebunden, legt das Framework die Neuberechnungsaufträge im selben Commit an
-und verarbeitet sie mit lokalen Workern aus einer persistenten Queue; ist ein Messaging-Adapter gebunden, legt ein
-Consumer sie aus den Ereignissen an und dedupliziert sie. Ohne Prozess-Adapter führt das Framework Prozesse mit der
-eigenen Auftragsverarbeitung aus, mit Prozess-Adapter die Workflow-Engine. Kubernetes ist die Deployment-Variante des
-verteilten Betriebs mit mehreren Services und für das Framework nicht erforderlich
-([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Die fachliche Gleichheit der Kompositionen wird
-mit denselben Fixtures nachgewiesen ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)); eine
-Abweichung blockiert die Veröffentlichung des betroffenen Releases
+und im Bootstrap. In jeder Komposition wird die Initialisierung ausdrücklich aufgerufen, selbst oder durch eine
+Integration ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)); kein Adapter und keine Integration
+ist bevorzugt ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)). Ist kein Messaging-Adapter gebunden, legt das
+Framework die Neuberechnungsaufträge im selben Commit an und verarbeitet sie mit lokalen Workern aus einer persistenten
+Queue; ist ein Messaging-Adapter gebunden, legt ein Consumer sie aus den Ereignissen an und dedupliziert sie. Ohne
+Prozess-Adapter führt das Framework Prozesse mit der eigenen Auftragsverarbeitung aus, mit Prozess-Adapter die
+Workflow-Engine. Kubernetes ist die Deployment-Variante des verteilten Betriebs mit mehreren Services und für das
+Framework nicht erforderlich ([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)). Die fachliche
+Gleichheit der Kompositionen wird mit denselben Fixtures nachgewiesen
+([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)); eine Abweichung blockiert die
+Veröffentlichung des betroffenen Releases
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen), Negative). Jedes Release
 enthält die Läufe der Basiskomposition und der weiteren Komposition des Nachweises; ein fehlender, nicht ausgeführter
 oder fehlgeschlagener Lauf blockiert es. Die Aufteilung der logischen Komponenten auf Services ist bei verteiltem
@@ -92,7 +98,7 @@ Kerns von IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Nur Microservices auf Kubernetes (verteilter Betrieb als einzige Betriebsweise) | Eine Betriebsweise und eine Testmatrix; die Komponenten skalieren als eigene Deployments unabhängig voneinander ([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)) | [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) verlangen den produktiven Monolithen ohne Kubernetes; ohne Cluster oder Broker wäre das Framework nicht einsetzbar, obwohl keine Pflicht zu Kubernetes oder Kafka im Monolithen besteht ([Globale Out-of-Scope-Punkte](../../../spec/lastenheft.md#5-globale-out-of-scope-punkte)) |
+| A — Nur Microservices auf Kubernetes (verteilter Betrieb als einzige Betriebsweise) | Eine Betriebsweise und eine Testmatrix; die Komponenten skalieren als eigene Deployments unabhängig voneinander ([`ARC-011`](../../../spec/architecture.md#3-externe-abhängigkeiten)) | [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) und [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) verlangen den produktiven Monolithen ohne Kubernetes; ohne Cluster oder Broker wäre das Framework nicht einsetzbar, obwohl keine Pflicht zu Kubernetes oder einem Messaging-Broker im Monolithen besteht ([Globale Out-of-Scope-Punkte](../../../spec/lastenheft.md#5-globale-out-of-scope-punkte)) |
 | B — Nur modularer Monolith, verteilter Betrieb später | Alle Komponenten laufen in einer JVM unter einer lokalen ACID-Transaktion; Service-Grenzen, verteilte Worker und Konsistenz über Services entfallen | Ob eine Anwendung verteilt, steht ihr frei; die weitere Komposition des Nachweises läuft aber in jedem Release und unterliegt Parität und End-to-End-Tests ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich), [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)); entstünde das Framework ohne diese Festlegung nur für den Monolithen, müsste ein später ergänzter verteilter Betrieb Ports bedienen, die nur das Monolith-Konsistenzmodell kennen, und wiederholte oder umgeordnete Zustellung nachträglich vertragen (Boundary von [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) |
 | C — Zwei getrennte Implementierungen der Fachlogik, je Betriebsweise optimiert | Jede Variante nutzt ihr Konsistenz- und Zustellmodell ohne Rücksicht auf die andere; der Monolith könnte abhängige Auswertungen in einer Transaktion bündeln | [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen) verlangt dieselbe versionierte Engine, und [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) lässt die Adapter nur den gemeinsamen Engine-Kern verwenden; jede Regeländerung wäre doppelt umzusetzen, und eine Abweichung zeigte sich erst, wenn der Konformitätstest einen Ergebnis-Diff meldet ([`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität)) |
 | **D — Eine Engine, Verhalten nach gebundenen Adaptern** | Ein Regelpaket und ein Schema-Snapshot bedeuten in jeder Komposition dasselbe; der Betrieb ohne Broker und Workflow-Server läuft über dieselben Port-Contracts und ist kein Testmodus; Abweichungen sind auf Adapter und Bootstrap eingegrenzt und dort auffindbar | Die Ports müssen beide Konsistenzmodelle (lokal atomar, ereignisgetrieben) tragen, die gemeinsame Fachsemantik darf also nicht auf Transaktionsgrenzen oder Reihenfolgen bauen, die nur der Monolith bietet ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen), Out-of-Scope); es braucht zwei Adapter-Sätze und zwei Test-Harnesses, eines mit echter Testdatenbank, eines mit Services, Broker und Containerumgebung ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)) |
@@ -131,9 +137,9 @@ Kerns von IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Smoke der Basiskomposition | Das Framework startet ohne Kubernetes, Kafka und Temporal; Commit/Crash-Recovery und lokale Port-Aufrufe funktionieren ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
+| Smoke der Basiskomposition | Das Framework startet ohne Kubernetes, Messaging-Broker und Temporal; Commit/Crash-Recovery und lokale Port-Aufrufe funktionieren ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 | Konformitätstest | Dieselben Fixtures liefern in der Basiskomposition und in der weiteren Komposition identische kanonische fachliche Ergebnisse; Timeout und Diff sind Fehler ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make conformance-check` |
-| Architekturtest | Kein Framework-Modul, das die Komposition ohne Broker und Workflow-Server braucht (Kern, Ports, Persistenzadapter), hat eine Pflichtabhängigkeit auf Kafka, Spring oder Kubernetes, und jede Komposition des Nachweises hängt vom gemeinsamen Kern ab ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| Architekturtest | Kein Framework-Modul, das die Komposition ohne Broker und Workflow-Server braucht (Kern, Ports, Persistenzadapter), hat eine Pflichtabhängigkeit auf Kafka, NATS, Spring, Micronaut oder Kubernetes, und jede Komposition des Nachweises hängt vom gemeinsamen Kern ab ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 | E2E | Die Szenarien `E2E-001` bis `E2E-010` laufen mit denselben Orakeln in beiden Kompositionen des Nachweises ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger

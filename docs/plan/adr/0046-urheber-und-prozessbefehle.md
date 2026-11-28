@@ -15,7 +15,9 @@
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0009](0009-zentraler-business-logic-catalog.md),
 [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0021](0021-workflow-engine.md),
-[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)
+[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md),
+[ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md),
+[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
 
 **Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-086`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -25,7 +27,10 @@
 [`SPEC-401`](../../../spec/spezifikation.md#spec-401--befehle-eines-prozesses),
 [`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger),
 [`SPEC-406`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
-[`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)
+[`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures),
+[`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-419`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-420`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
 
 ## Kontext
 
@@ -56,13 +61,20 @@ abschließende Menge von Befehlen als einzigen Wirkweg eines Prozesses**.
    gezählt, und daraus entsteht kein Vorteil.
 3. **Wirkung.** Die Urheber zählen wie Handelnde für Selbstausschluss, Vier-Augen-Regeln und die Prüfung auf eigene
    Vorteile ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)). Ausnahmen sind an den Eintrag gebunden (`onlyBy`) bzw.
-   halten eine tatsächlich bestandene Prüfung fest (`checked`) und wandern mit jeder Weitergabe.
+   halten eine tatsächlich bestandene Prüfung fest (`checked`) bzw. die Ausnahme der Zustimmenden bei einem Zugriff
+   ([ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md), `exemptAt`) und wandern mit jeder
+   Weitergabe.
 4. **Befehle eines Prozesses.** Ein Prozess wirkt allein über eine abschließende Menge von Befehlen mit eigenen
    Handlern in Objektkomponente und IAM-Modulen; der Kern kennt von IAM nur Namen und Feldwerte. Eine Activity erhält
    `ProcessCommands` nur für die Dauer ihres Schritts. Driving Ports weisen ändernde Aufrufe aus ihrem
    Ausführungskontext ab, und Module von Activities importieren keine Driving Ports. Grundlage der Wirkung ist die
    Freigabe des Regelpakets durch zwei Personen; für ein geschütztes Merkmal an einem bestehenden Objekt fragt das
    Framework zusätzlich die Policy nach der ausdrücklichen Erlaubnis für diesen Prozess.
+5. **Aufbewahrung versandter Ereignisse.** Nach dem bestätigten Versand bleiben von der Zeile Kennung und Urheber ohne
+   Nutzinhalt eine je Installation konfigurierbare Frist
+   ([`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Danach wird das Ereignis, auch ein noch
+   nicht verarbeitetes, ohne Wirkung abgewiesen und gezählt, und die Zeile wird entfernt
+   ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3).
 
 ## Verglichene Alternativen
 
@@ -85,14 +97,23 @@ Zum Wirkweg der Prozesse:
 | C — Kundeneigene Skripte oder Plugins als Schritte | Beliebige Abläufe | Vom Lastenheft ausgeschlossen; weder Urheber noch Wirkung prüfbar |
 | D — Jeder Befehl braucht eine Erlaubnis der Policy für den Prozess | Prozesse so eingeschränkt wie Principals | Widerspricht [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g); die Freigabe des Regelpakets ist die Grundlage |
 
+Zur Aufbewahrung der Urheber versandter Ereignisse:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Feste Frist ab dem Versand, geprüft bei der Verarbeitung (**gewählt**) | Personendaten wachsen nicht unbegrenzt; die Wirkung hängt nicht davon ab, wann entfernt wird | Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion |
+| B — Bis zum Löschen des Mandanten aufbewahren | Jedes verspätete Ereignis wirkt | Zeilen mit Urhebern wachsen unbegrenzt; widerspricht der Frist nach [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
+| C — Urheber in der Nachricht mitgeben und nichts aufbewahren | Kein Bestand versandter Zeilen | Wer an den Broker schreibt, bestimmte die Urheber, und Personendaten verließen die Datenhaltung |
+| D — Entfernen, sobald alle Empfänger verarbeitet haben | Kürzest mögliche Aufbewahrung | Das Framework bräuchte eine Rückmeldung jedes Empfängers; eine erneute Zustellung bliebe möglich |
+
 ## Konsequenzen
 
 - Positiv: Ein Umweg über Neuberechnung, Ereignisse, Prozesse oder Fristen verschafft der auslösenden Person nichts, was
   die Ausnahmen nicht zulassen.
 - Negativ: Jeder Adapter der `UnitOfWork`, auch ein eigener, muss die Prüfung der Urheber bestehen.
-- Negativ: Von den Zeilen der Outbox bleiben nach dem Versand Kennung und Urheber ohne Nutzinhalt bis zum Löschen des
-  Mandanten erhalten, und ein Ereignis ohne Zeile, etwa aus dem Verlustfenster eines Restores, wird ohne Wirkung
-  abgewiesen.
+- Negativ: Kennung und Urheber versandter Ereignisse bleiben für die Aufbewahrungsfrist gespeichert.
+- Negativ: Ein Ereignis nach Ablauf der Frist oder ohne Zeile, etwa aus dem Verlustfenster eines Restores, wird ohne
+  Wirkung abgewiesen.
 - Negativ: Arbeit einer Activity auf zuvor bestehenden Thread-Pools, in einem anderen JVM-Prozess oder über REST erkennt
   das Framework nicht; solche Aufrufe handeln mit ihrem Principal ohne auslösende Personen.
 - Negativ: Eine abgewiesene Wirkung führt eine Prozessinstanz nach `FAILED`; eine Einschränkung, die ein späterer
@@ -110,7 +131,8 @@ Zum Wirkweg der Prozesse:
 | Autorisierungs-E2E | `CAU-E2E-01` bis `CAU-E2E-21` ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger)); `POL-E2E-033`, `POL-E2E-038`, `POL-E2E-041`, `POL-E2E-042`, `POL-E2E-047` bis `POL-E2E-049`, `POL-E2E-051` und `POL-E2E-052` | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Port-Contract-Fixtures der `UnitOfWork` | Kein Outbox-Eintrag und Auftrag ohne gültiges `CauseSet` (`CAUSES_MISSING`) an jedem Adapter ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port | `make architecture-check` |
-| Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57` und `SEC-59` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| E2E | `E2E-027`: Aufbewahrungsfrist versandter Ereignisse ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
+| Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57`, `SEC-59`, `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -119,6 +141,7 @@ Erneut prüfen, wenn
 - ein Erzeuger von Outbox-Einträgen oder Aufträgen entsteht, den keine Zeile der Erzeuger beschreibt, oder
   `blf.causes.unknown` im Betrieb über null steigt;
 - ein Prozess eine Wirkung braucht, die die Befehlsmenge nicht ausdrückt, und das Lastenheft sie verlangt;
+- Ereignisse im Betrieb wegen abgelaufener Frist abgewiesen werden, ohne dass die Zustellung ausgefallen war;
 - eine Prozess- oder Workflow-Anbindung Activities außerhalb des Ausführungskontexts ausführt, den das Framework
   erkennt.
 

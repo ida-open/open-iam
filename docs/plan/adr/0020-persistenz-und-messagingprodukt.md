@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -17,7 +17,9 @@
 [ADR-0021](0021-workflow-engine.md),
 [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md),
-[ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md)
+[ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md),
+[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
+[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
 
 **Schärft:** [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix),
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
@@ -41,11 +43,12 @@ aus, dass der Betrieb in einem JVM-Prozess an einen Broker gebunden wird.
 
 Welches Produkt ein Adapter des Frameworks bindet, entscheiden die ADRs der Adapter: PostgreSQL für den
 Persistenzadapter `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)),
-Kafka für den Broker-Adapter `blf-messaging-kafka`
-([ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), Temporal für `blf-process-temporal`
-([ADR-0021](0021-workflow-engine.md)). Den Identity Provider der Referenzanwendung und seine Testinstanz entscheidet
-[ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md). Die Referenzanwendung setzt diese Adapter ein;
-zu entscheiden ist, wie ihre Testinstanzen laufen: in welcher Form, mit welchen Pins und in welcher Hauptversion.
+Kafka für den Messaging-Adapter `blf-messaging-kafka` ([ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), neben
+dem das Framework einen Adapter für NATS liefert ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)), Temporal für
+`blf-process-temporal` ([ADR-0021](0021-workflow-engine.md)). Den Identity Provider der Referenzanwendung und seine
+Testinstanz entscheidet [ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md). Die Referenzanwendung
+setzt diese Adapter ein; zu entscheiden ist, wie ihre Testinstanzen laufen: in welcher Form, mit welchen Pins und in
+welcher Hauptversion.
 
 Entscheidungsdruck: Ohne festgelegte Testinstanzen bleiben Port-Contract-Fixtures, Konformitätstest und
 kompositionsübergreifende E2E
@@ -63,10 +66,16 @@ produktfrei.
 
 1. **Persistenz.** Die Testdatenbank der Referenzanwendung ist PostgreSQL hinter dem Persistenzadapter
    `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)); Objektzustand,
-   Audit, Outbox und Aufträge liegen in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)).
+   Audit, Outbox und Aufträge liegen in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md)). Die
+   Ablage außerhalb der Datenhaltung
+   ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)) läuft in beiden
+   Kompositionen in einer eigenen PostgreSQL-Instanz mit eigenem Volume
+   ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 9).
 2. **Messaging.** Der Broker der weiteren Komposition der Referenzanwendung ist Kafka hinter dem Adapter
    `blf-messaging-kafka` ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)); Zustellung, Schlüssel und
-   Service-Authentisierung legt die ADR des Adapters fest, nicht diese.
+   Service-Authentisierung legen die ADRs des Ports und des Adapters fest, nicht diese. NATS bindet die
+   Referenzanwendung nicht ein
+   ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 10).
 3. **Basiskomposition.** Die Basiskomposition der Referenzanwendung läuft mit persistenter lokaler Queue und lokalem
    Worker, ohne Broker ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
    [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).

@@ -12,6 +12,7 @@
 [`LH-FA-41`](../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen),
 [`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung),
 [`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte),
+[`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
 [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
@@ -35,7 +36,9 @@
 [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
 [ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md),
-[ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
+[ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
+[ADR-0053](0053-genehmigungsstufen-und-vertretung.md),
+[ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md)
 
 **Schärft:** [`ARC-006`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -83,29 +86,39 @@
 [`SPEC-331`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-332`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-333`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-334`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)
+[`SPEC-334`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
+[`SPEC-412`](../../../spec/spezifikation.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
+[`SPEC-413`](../../../spec/spezifikation.md#spec-413--auswahl-der-beantragbaren-rollen),
+[`SPEC-423`](../../../spec/spezifikation.md#spec-423--zugriffsangebote-definition-und-freigabe),
+[`SPEC-424`](../../../spec/spezifikation.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung),
+[`SPEC-425`](../../../spec/spezifikation.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
+[`SPEC-433`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
 
 ## Kontext
 
 Die Anforderungen [`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) bis
-[`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) machen die Governance je Mandant zum Teil des
-Frameworks: Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete Zuweisungen, Rezertifizierung
-und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine Zuweisung entsteht: Eine
-genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog; niemand weist einer Identität
-der eigenen Person direkt eine Rolle zu; unverträgliche Rollen entstehen auch durch gleichzeitige Zuweisungen nicht ohne
-Ausnahme; eine Höchstdauer gilt immer. Eine Genehmigung braucht eine zweite Person (Vier-Augen-Regel), und das gilt auch
-für Änderungen der Rollendefinition: Wer eine Rolle ändert, gibt die Änderung nicht selbst frei, niemand gibt eine
-Änderung an der eigenen Rolle frei, und niemand benennt sich selbst. Verglichen werden Identitäten und Personen, nicht
-Principals allein ([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Beim
-Handeln und Lesen gilt Deny-by-default: Eine Verantwortung, eine Benennung, ein Vorgesetztenverhältnis oder eine
-Systemrolle allein genügt nicht; eine Regel des Berechtigungsmodells, die ausdrücklich daraus ableitet, ist eine
-Erlaubnis. Ausgenommen ist allein die eigene Anfrage. Eine genehmigte Anfrage, die nicht mehr ausführbar ist (etwa neue
-Funktionstrennungsregel, geänderte Rolle), endet im Zustand „gescheitert“ ohne Teilwirkung; tritt der Begünstigte aus
-oder wird er gelöscht, endet jede offene Anfrage zu ihm so. Zeitgesteuerte Übergänge laufen ohne Kubernetes, Broker und
-Scheduler-Dienst, idempotent und nachholend ([ADR-0026](0026-lebenszyklus-der-identitaet.md) setzt dafür das Muster).
-Welche Identität ein Principal ist, bestimmt allein die Zuordnung des Frameworks
+[`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte) und
+[`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) machen die Governance
+je Mandant zum Teil des Frameworks: Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete
+Zuweisungen, Rezertifizierung und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine Zuweisung
+entsteht: Eine genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog; niemand weist
+einer Identität der eigenen Person direkt eine Rolle zu; unverträgliche Rollen entstehen auch durch gleichzeitige
+Zuweisungen nicht ohne Ausnahme; eine Höchstdauer gilt immer. Eine Genehmigung braucht eine zweite Person
+(Vier-Augen-Regel), und das gilt auch für Änderungen der Rollendefinition: Wer eine Rolle ändert, gibt die Änderung
+nicht selbst frei, niemand gibt eine Änderung an der eigenen Rolle frei, und niemand benennt sich selbst. Verglichen
+werden Identitäten und Personen, nicht Principals allein
+([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Beim Handeln und Lesen gilt
+Deny-by-default: Eine Verantwortung, eine Benennung, ein Vorgesetztenverhältnis oder eine Systemrolle allein genügt
+nicht; eine Regel des Berechtigungsmodells, die ausdrücklich daraus ableitet, ist eine Erlaubnis. Ausgenommen ist allein
+die eigene Anfrage. Eine genehmigte Anfrage, die nicht mehr ausführbar ist (etwa neue Funktionstrennungsregel, geänderte
+Rolle), endet im Zustand „gescheitert“ ohne Teilwirkung; tritt der Begünstigte aus oder wird er gelöscht, endet jede
+offene Anfrage zu ihm so. Zeitgesteuerte Übergänge laufen ohne Kubernetes, Broker und Scheduler-Dienst, idempotent und
+nachholend ([ADR-0026](0026-lebenszyklus-der-identitaet.md) setzt dafür das Muster). Welche Identität ein Principal ist,
+bestimmt allein die Zuordnung des Frameworks
 ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); über Zugriffe entscheidet die Policy
-([ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md)).
+([ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md)). Genehmigungsstufen und Vertretung entscheidet
+[ADR-0053](0053-genehmigungsstufen-und-vertretung.md), Zugriffe auf einzelne Objekte und den Bestellkatalog
+[ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md).
 
 Entscheidungsdruck: Liegt eine der Invarianten nur in einem der Wege (Anfrage, direkte Zuweisung, Regelkatalog,
 Verlängerung, Rezertifizierung), umgeht sie ein anderer. Liegt sie in einer kundenänderbaren Prozessdefinition oder
@@ -120,9 +133,9 @@ Zeitsteuerung**.
 
 1. **Zwei Module, eine Richtung.** `open-iam-access` führt den Rollenkatalog
    ([`ARC-075`](../../../spec/architecture.md#1-komponenten-übersicht)) und die Zuweisungen mit Beginn, Ende, Herkunft
-   und Ausnahmen ([`ARC-076`](../../../spec/architecture.md#1-komponenten-übersicht)); `open-iam-governance` führt
-   Zugriffsanfragen, Ausnahmegenehmigung, Rezertifizierung und Berichte
-   ([`ARC-077`](../../../spec/architecture.md#1-komponenten-übersicht) bis
+   und Ausnahmen ([`ARC-076`](../../../spec/architecture.md#1-komponenten-übersicht)) sowie die Zugriffsangebote und
+   Zugriffe; `open-iam-governance` führt Zugriffsanfragen, Vertretungen, Bestellkatalog, Ausnahmegenehmigung,
+   Rezertifizierung und Berichte ([`ARC-077`](../../../spec/architecture.md#1-komponenten-übersicht) bis
    [`ARC-080`](../../../spec/architecture.md#1-komponenten-übersicht)). `open-iam-governance` hängt von
    `open-iam-access` ab, nie umgekehrt. Die Schranke gilt deshalb auch in einer Anwendung, die die Governance nicht
    einbindet.
@@ -152,32 +165,35 @@ Zeitsteuerung**.
    neue Regel und der Ablauf einer Ausnahme melden Konflikte und entziehen nichts. Abgeleitete Rechte aus Beziehungen
    oder Bedingungen eines Berechtigungsmodells sind nicht erfasst.
 5. **Anfragezustände als Datensatz.** Sieben Zustände: beantragt, genehmigt, abgelehnt, zurückgezogen, verfallen,
-   ausgeführt, gescheitert. Wer genehmigt, bestimmt die Rolle: ihre Verantwortlichen, die Vorgesetzte des Begünstigten
-   ([ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)) oder beide. Genehmigung
-   und Ausführung sind getrennte Übergänge; jeder ist ein Compare-and-Set, und die Ausführung ändert Zustand und
-   Zuweisung gemeinsam oder gar nicht. Entfällt eine Zustimmung (Sicherheitssperre des Zustimmenden, Setzen der
-   Vorgesetzten oder Benennen einer Verantwortlichen durch ihn), ist eine genehmigte, noch nicht ausgeführte Anfrage
-   wieder beantragt. „Gescheitert“ trägt einen Grund aus einer geschlossenen, codierten Menge und entsteht nie aus einem
-   vorübergehenden technischen Fehler oder der Sperre des Mandanten, die Ausführung wird dann nachgeholt. Beim Austritt
-   und beim Löschen des Begünstigten scheitern seine offenen Anfragen, beantragte wie genehmigte, in derselben
-   Transaktion; der Grund unterscheidet beides nicht und nennt keinen Grund der Deaktivierung. Die Antragsfrist ist je
-   Installation konfigurierbar (Default 14 Tage). Über eine Anfrage der Verarbeitung entscheidet keine der auslösenden
-   Personen.
-6. **Zeitsteuerung.** Ein Worker je Modul
-   ([`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht), Paket `adapter.driving`) führt Beginn und Ende
-   der Zuweisungen, den Ablauf der Ausnahmen, die Antragsfrist und das Fristende der Kampagnen aus, je Mandant in
-   dessen Kontext; er ruht bei gesperrtem Mandanten. Diese Übergänge brauchen keine eigene Erlaubnis der Policy und
-   führen die Urheber mit ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Weder die Prozessausführung noch eine
-   Workflow-Engine trägt den Zustand einer Genehmigung ([ADR-0021](0021-workflow-engine.md)).
+   ausgeführt, gescheitert. Wer genehmigt, bestimmen die Genehmigungsstufen der Rolle: Verantwortliche, benannte
+   Genehmigende oder die Vorgesetzte des Begünstigten
+   ([ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)), auch in Vertretung
+   ([ADR-0053](0053-genehmigungsstufen-und-vertretung.md)). Genehmigung und Ausführung sind getrennte Übergänge; jeder
+   ist ein Compare-and-Set, und die Ausführung ändert Zustand und Zuweisung gemeinsam oder gar nicht. Entfällt eine
+   Zustimmung (Sicherheitssperre des Zustimmenden, der vertretenen oder der festlegenden Person, Setzen der Vorgesetzten
+   oder Benennen einer Verantwortlichen durch ihn), entfallen die der späteren Stufen mit ihr, und eine genehmigte, noch
+   nicht ausgeführte Anfrage ist wieder beantragt. „Gescheitert“ trägt einen Grund aus einer geschlossenen, codierten
+   Menge und entsteht nie aus einem vorübergehenden technischen Fehler oder der Sperre des Mandanten, die Ausführung
+   wird dann nachgeholt. Beim Austritt und beim Löschen des Begünstigten scheitern seine offenen Anfragen, beantragte
+   wie genehmigte, in derselben Transaktion; der Grund unterscheidet beides nicht und nennt keinen Grund der
+   Deaktivierung. Die Antragsfrist ist je Installation konfigurierbar (Default 14 Tage). Über eine Anfrage der
+   Verarbeitung entscheidet keine der auslösenden Personen.
+6. **Zeitsteuerung.** Ein Worker je Modul ([`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht), Paket
+   `adapter.driving`) führt Beginn und Ende der Zuweisungen und Zugriffe, den Ablauf der Ausnahmen und Vertretungen, die
+   Antragsfrist und das Fristende der Kampagnen aus, je Mandant in dessen Kontext; er ruht bei gesperrtem Mandanten.
+   Diese Übergänge brauchen keine eigene Erlaubnis der Policy und führen die Urheber mit
+   ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Weder die Prozessausführung noch eine Workflow-Engine trägt den
+   Zustand einer Genehmigung ([ADR-0021](0021-workflow-engine.md)).
 7. **Principals und Rollen des Frameworks.** Verantwortung (`owners`), Vorgesetztenverhältnis, Benennung (`reviewers`)
    und Systemrolle sagen, wer in Frage kommt; handeln und lesen darf er erst mit der ausdrücklichen Erlaubnis der Policy
-   ([ADR-0044](0044-vertrag-des-policy-ports.md)). Eine Anfrage entscheidet nur ein Principal, den die Rolle bestimmt
-   **und** dem die Policy `access.request.approve` erlaubt; mit derselben Erlaubnis liest er die Anfragen. Ein Prüfender
-   entscheidet und liest seine Kampagne mit `recertification.decide`, der Security Officer mit `sod.exception.approve`
-   und `recertification.escalation.decide`. Der Antragsteller liest und zieht seine eigene Anfrage ohne Berechtigung
-   zurück. Genehmigen, Ablehnen, Rezertifizieren, Freigeben einer Rollenänderung und Genehmigen einer Ausnahme sind
-   entscheidende Handlungen: Sie brauchen die zugeordnete, aktive Identität einer Person, und die Vier-Augen-Regel
-   vergleicht Personen
+   ([ADR-0044](0044-vertrag-des-policy-ports.md)). Eine Anfrage entscheidet nur ein Principal, den die Rolle für die
+   offene Stufe bestimmt oder der eine solche Person vertritt, **und** dem die Policy `access.request.approve` erlaubt;
+   Mit derselben Erlaubnis lesen Verantwortliche und die Vorgesetzte die Anfragen; Benennung und Vertretung geben kein
+   Leserecht. Ein Prüfender entscheidet und liest seine Kampagne mit `recertification.decide`, der Security Officer mit
+   `sod.exception.approve` und `recertification.escalation.decide`. Der Antragsteller liest und zieht seine eigene
+   Anfrage ohne Berechtigung zurück. Genehmigen, Ablehnen, Rezertifizieren, Freigeben und Ablehnen einer Änderung einer
+   Rolle oder eines Zugriffsangebots, Festlegen einer Vertretung und Genehmigen einer Ausnahme sind entscheidende
+   Handlungen: Sie brauchen die zugeordnete, aktive Identität einer Person, und die Vier-Augen-Regel vergleicht Personen
    ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person)); fehlt die
    Zuordnung, wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des
    Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die Allowlist der
@@ -188,10 +204,10 @@ Zeitsteuerung**.
    ([`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel)). Er ist nicht der Security
    Owner, die Rolle im Projekt. Eine Kampagne wird nur angelegt, wenn der Policy-Port jedem benannten Prüfenden
    `recertification.decide` aus seinen Festlegungen erlaubt und niemand sich selbst benennt.
-8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant. Er und die Prüfenden einer Kampagne
-   sehen bei pseudonymisierten Attributen nur Pseudonyme; keiner von beiden löst eine Rückführung aus
-   ([ADR-0027](0027-pseudonymisierung-im-framework.md)). Abgeleitete Rechte enthält er nicht; sie beantworten die
-   Berechtigungsabfragen.
+8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant, auch die Zugriffe aus Angeboten, die wie
+   Zuweisungen rezertifiziert werden. Er und die Prüfenden einer Kampagne sehen bei pseudonymisierten Attributen nur
+   Pseudonyme; keiner von beiden löst eine Rückführung aus ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
+   Abgeleitete Rechte enthält er nicht; sie beantworten die Berechtigungsabfragen.
 9. **Audit und Datenschutz.** Jeder Schritt ist ein Audit-Ereignis
    ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)). Das Audit trägt Kennungen, Berechtigungsnamen
    und Kennzeichen; Name und Beschreibung einer Rolle und Freitext-Begründungen stehen beim Datensatz, nicht im Audit
@@ -301,8 +317,7 @@ Für den Nachweis einer Änderung der Freigeberschlüssel wurden zusätzlich ver
 
 Erneut prüfen, wenn
 
-- das Lastenheft mehrstufige Genehmigungen, Delegation, Benachrichtigungen, wiederkehrende Kampagnen oder
-  Rollenhierarchien verlangt;
+- das Lastenheft Benachrichtigungen, wiederkehrende Kampagnen oder Rollenhierarchien verlangt;
 - eine Zuweisung entsteht, die die Zuweisungsschranke nicht passiert hat, oder das Fixture der gleichzeitigen
   Zuweisungen zwei Erfolge zeigt (Messgröße: ein Fall);
 - die Serialisierung je Identität im Lauf nach

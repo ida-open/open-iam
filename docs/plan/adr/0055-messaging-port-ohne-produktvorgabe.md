@@ -1,0 +1,118 @@
+# ADR-0055: Messaging-Port ohne Produktvorgabe mit Adaptern für Kafka und NATS
+
+**Status:** Proposed
+
+**Datum:** 2026-11-28
+
+**Autor:** Architekturentwurf
+
+**Bezug:** [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
+[`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
+[`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
+[`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
+[ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md), [ADR-0046](0046-urheber-und-prozessbefehle.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+
+**Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+[`ARC-057`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-104`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-105`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-106`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
+[`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter),
+[`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka),
+[`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)
+
+## Kontext
+
+[`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a) und b) verlangen in jedem
+Release Messaging-Adapter für Kafka und für NATS, produktneutrale Ports und keinen bevorzugten Baustein.
+[`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) verlangt, dass ein versandtes
+Ereignis innerhalb einer Frist wirkt und danach abgewiesen wird;
+[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), dass nach einem Neustart nichts
+verloren geht. Die Outbox und ihre Konsistenzgrenze entscheidet [ADR-0006](0006-transaktionale-outbox.md), den Betrieb
+ohne Messaging-Adapter [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md).
+
+Entscheidungsdruck: Broker unterscheiden sich in dem, was sie bewahren, wann sie bestätigen und wann sie verwerfen. Was
+der Port dazu nicht festlegt, entscheidet jeder Adapter und jede Konfiguration des Brokers anders, und Ereignisse gehen
+ohne Fehler verloren.
+
+## Entscheidung
+
+Wir wählen **produktneutrale Ports mit einem verbindlichen Zustellvertrag, den je ein einzeln einzubindendes
+Adapter-Modul für Apache Kafka und für NATS erfüllt**.
+
+1. **Zwei Ports.** `MessagePublisher` (Driven Port) versendet, `MessageIntakePort` (Driving Port) nimmt an.
+   Produktbegriffe stehen allein im Adapter.
+2. **Vertrag** ([`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)). Versand gilt
+   erst mit der Bestätigung des Brokers; zugestellt wird mindestens einmal ohne Zusage einer Reihenfolge; quittiert wird
+   erst nach dem Commit der Verarbeitung oder einer endgültigen Abweisung; weder Adapter noch Broker verwerfen eine
+   unbestätigte Nachricht. Nachrichten tragen weder Urheber noch Secrets
+   ([ADR-0046](0046-urheber-und-prozessbefehle.md)).
+3. **Ziele beim Betreiber.** Er legt Ziele und Speicher an. Der Adapter prüft, ob ihre Konfiguration dem Vertrag genügt,
+   legt die Abonnements an; erst danach wird versandt und empfangen.
+4. **Zwei Adapter ohne Bevorzugung.** [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md) regelt den
+   Kafka-Adapter; der NATS-Adapter verwendet ausschließlich JetStream
+   ([`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)). Ein Prozess bindet höchstens
+   einen, alle Prozesse einer Installation denselben Broker. Weitere Adapter sind möglich und bestehen dieselben
+   Vertragsfälle.
+5. **Optional.** Ohne Messaging-Adapter arbeitet das Framework mit der persistenten lokalen Queue; Kern und IAM-Module
+   kennen kein Produkt.
+
+## Verglichene Alternativen
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Produktneutraler Vertrag mit zwei Adaptern (gewählt)** | Anwender wählen den Broker; eine Zusage und dieselben Vertragsfälle für jeden Adapter | Der Vertrag stützt sich nur auf das, was beide leisten, ohne Reihenfolge; zwei Adapter und zwei Testumgebungen in jedem Release |
+| B — Ports mit den Begriffen eines Brokers (Partitionen, Offsets) | Ein Adapter nutzt sein Produkt voll, auch dessen Reihenfolge | Der andere müsste die Begriffe nachbilden; widerspricht den produktneutralen Ports von [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) b) |
+| C — Eine fremde Abstraktionsbibliothek über Broker als Port | Anbindungen weiterer Broker ohne eigenen Code | Ihre Semantik würde zum Vertrag, und die Ports des Kerns hingen an einer weiteren Abhängigkeit, die die Zusagen zu Bestätigen und Verwerfen mittragen müsste |
+| D — Nur die Ports liefern, Adapter baut jede Anwendung | Keine Client-Abhängigkeiten im Projekt | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a) verlangt beide Adapter in jedem Release |
+
+## Konsequenzen
+
+- Positiv: Konsistenz und Zustellung hängen am Vertrag, nicht am Produkt.
+- Positiv: Ein bei der Initialisierung nicht erreichbarer Broker hält die Initialisierung nicht auf
+  ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)); die Outbox puffert.
+- Negativ: Eine bestätigte Nachricht kann beim Ausfall des Brokers verloren gehen; Replikation und Schreiben auf den
+  Datenträger bestimmt der Betreiber.
+- Negativ: Eine dauerhaft scheiternde Nachricht kann spätere aufhalten.
+- Negativ: Eine spätere Änderung der Konfiguration des Brokers erkennt erst die nächste Initialisierung.
+- Negativ: Nach Ablauf der Aufbewahrungsfrist bleibt die Reaktion auf ein verspätetes Ereignis aus.
+- Folgepflicht: Vor der Umsetzung des NATS-Adapters sind die offenen Prüfungen nach
+  [`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats) zu belegen; was nicht belegbar ist,
+  ist Anforderung an den Adapter oder ausgewiesenes Restrisiko.
+
+## Fitness Function (falls maschinell prüfbar)
+
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+|---|---|---|
+| Vertragsfälle | `MSG-CT` je Adapter ([`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
+| E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004` ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
+| E2E | `E2E-027` (Aufbewahrungsfrist, [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
+| Security-Negativtests | `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Architekturtest | Kern und IAM-Module importieren weder Kafka noch NATS (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
+| Smoke der Basiskomposition | Betrieb und Wiederanlauf ohne Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
+
+## Re-Evaluierungs-Trigger
+
+Erneut prüfen, wenn
+
+- ein Vertragsfall nur mit einem Mittel eines Produkts bestehbar ist, das sich nicht im Adapter kapseln lässt;
+- die offenen Prüfungen zu NATS zeigen, dass der Vertrag dort nicht erfüllbar ist;
+- ein Lauf ein Ereignis zeigt, das innerhalb der Frist verloren geht, ohne dass der Broker ausgefallen ist (Messgröße:
+  ein Fall);
+- das Lastenheft eine Reihenfolgezusage oder einen weiteren Adapter verlangt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-11-28 | Proposed | — |

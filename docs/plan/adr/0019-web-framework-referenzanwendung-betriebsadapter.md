@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -14,7 +14,8 @@
 [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)
+[ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`ARC-007`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-047`](../../../spec/architecture.md#arc-047--weitere-komposition-der-referenzanwendung),
@@ -72,9 +73,11 @@ Nr. 1).
 3. **Token-Prüfung.** Die Validierung der Access Tokens bleibt im generischen OIDC-Adapter ohne Framework-Bindung
    ([ADR-0016](./0016-identity-provider-und-provisioning-connector-integration.md)); Ktor reicht den verifizierten
    Sicherheitskontext an den Use Case weiter und ist selbst keine Vertrauensgrenze.
-4. **Andere Web-Frameworks.** Das Framework schreibt Ktor nicht vor; für Spring Boot liefert das Framework den Starter
-   `blf-spring-boot-starter`, den nur einbindet, wer Spring Boot nutzt
-   ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); keines von beiden ist Pflicht des
+4. **Andere Web-Frameworks.** Das Framework schreibt Ktor nicht vor; für Spring Boot und für Micronaut liefert das
+   Framework je eine Integration ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)), die nur
+   einbindet, wer das Anwendungsframework nutzt, und die kein Web-Framework ist; die Referenzanwendung bindet keine
+   ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 11,
+   [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); weder sie noch Ktor sind Pflicht des
    Frameworks, und jede Anwendung wählt ihr Web-Framework selbst.
 
 ## Verglichene Alternativen

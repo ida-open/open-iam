@@ -14,7 +14,8 @@
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0046](0046-urheber-und-prozessbefehle.md),
 [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md),
-[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
+[ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md)
 
 **Schärft:** [`ARC-085`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-088`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -53,9 +54,11 @@ Transaktion, serialisiert über einen Rechtezähler je Mandant**.
    ihre Grenze oder ist das Modell nicht auswertbar, wird ebenso abgewiesen.
 3. **Wege.** Die Prüfung liegt an jedem Weg, der rechtegebende Werte ändert, auch an Befehlen von Prozessen, Läufen
    führender Quellen und der Neuberechnung. Welche Handelnden zählen, folgt den Urhebern
-   ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Zuweisungen und Zugriffsanfragen, die allein den Regeln der
-   Zuweisung folgen, das Aktivieren eines Regelpakets, Zieländerungen und zeitgesteuerte Übergänge weist die Prüfung
-   nicht ab; die direkte Zuweisung an die eigene Person schließt die Zuweisungsschranke aus.
+   ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Zuweisungen und Zugriffsanfragen auf Rollen, die allein den Regeln
+   der Zuweisung folgen, das Aktivieren eines Regelpakets, Zieländerungen und zeitgesteuerte Übergänge weist die Prüfung
+   nicht ab; die direkte Zuweisung an die eigene Person schließt die Zuweisungsschranke aus. Bei Zugriffen auf einzelne
+   Objekte prüft sie Antrag, Zustimmung und Ausführung, mit der Ausnahme für Zustimmende nach
+   [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md).
 4. **Verträge.** Die Rechte prüft die ausgelieferte Policy (`RightsChangeGuard`), die Konten und Zuordnungen die
    Provisionierung (`DerivedEffectGuard`). Mit einer eigenen Policy entfällt die Prüfung der Rechte, und die der Konten
    und Zuordnungen gilt allein für die Verarbeitung; Rechtezähler, Urheber und, soweit diese Prüfung abweist, der

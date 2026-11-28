@@ -18,7 +18,9 @@
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0027](0027-pseudonymisierung-im-framework.md),
-[ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
+[ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
+[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation),
 [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -60,14 +62,16 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 
 1. Jeder Mandant führt genau eine Kette mit eigener Wurzel, abgeleitet aus der Mandantenkennung; Ereignis und
-   Kettenglied entstehen in der Transaktion der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der
-   gemeinsamen transaktionalen Datenbank der Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer
+   Kettenglied entstehen in der Transaktion der Mutation ([ADR-0006](0006-transaktionale-outbox.md)) in der gemeinsamen
+   transaktionalen Datenbank der Installation, und das Anfügen ist deren letzter Schritt. Alle Dienste einer
    Installation, auch einer auf mehrere Services aufgeteilten, schreiben in diese eine Datenbank; ohne sie gäbe es keine
    gemeinsame Sperre und keine Commit-Reihenfolge der Kette eines Mandanten. Schreiber verschiedener Mandanten
    serialisieren sich nicht. Daneben führt die Installation eine eigene Kette, die keinem Mandanten gehört, für die
-   Ereignisse zu ihrem Berechtigungsmodell und zu abgewiesener Mandantenverwaltung ohne vorhandenen Mandanten, mit
-   eigenen Schlüsseln, die der Betreiber verantwortet, und denselben Regeln für Aufbewahrung, Prüfpunkte, Prüfung und
-   Restore ([ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
+   Ereignisse zu ihrem Berechtigungsmodell, zu ihrer Allowlist, zu abgewiesener Mandantenverwaltung ohne vorhandenen
+   Mandanten und zur abgeschalteten Ablage
+   ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)), mit eigenen Schlüsseln, die
+   der Betreiber verantwortet, und denselben Regeln für Aufbewahrung, Prüfpunkte, Prüfung und Restore
+   ([ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
    [`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation)).
 2. Ein Prüfpunkt signiert den Kettenkopf und den Anker der Entfernung der Kette eines Mandanten. Er entsteht je Mandant
    mindestens täglich (Abstand höchstens
@@ -93,8 +97,10 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/spezifika
    fest
    ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
 6. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein
-   Restore ist für jeden Mandanten ein erfasstes Ereignis seiner Kette, das die Lücke ausweist, sodass die Prüfung sie
-   von Manipulation unterscheidet
+   Restore, den der Betreiber bei der Initialisierung angibt
+   ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)), ist für jeden Mandanten ein erfasstes
+   Ereignis seiner Kette, das die Lücke ausweist, sodass die Prüfung sie von Manipulation unterscheidet; ohne die Angabe
+   wird keine Lücke erfasst
    ([`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
    Ein getrennter Ablageort der Prüfpunkte würde nach einem Restore auf Prüfpunkte zeigen, deren Kopf es nicht mehr
    gibt.

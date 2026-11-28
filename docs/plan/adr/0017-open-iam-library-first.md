@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-20
+**Datum:** 2026-11-28
 
 **Autor:** Architekturentwurf
 
@@ -15,7 +15,8 @@
 [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0012](0012-maven-modularisierung-bom-versionierung.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)
+[ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
 **Schärft:** [`ARC-045`](../../../spec/architecture.md#arc-045--produkt--und-modulgrenze),
 [`ARC-046`](../../../spec/architecture.md#arc-046--einbettung-des-frameworks-in-der-anwendung),
@@ -38,12 +39,11 @@
 [`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) verlangt, dass die
 IAM-/IGA-Module als veröffentlichte Maven-Artefakte in Kotlin-/Java-Anwendungen einbindbar und über typisierte
 In-Process-APIs ohne separaten IAM-Server nutzbar sind;
-[`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) verlangt
-eine öffentliche, versionierte API, die in der JVM der Anwendung und über weitere Kompositionen nutzbar ist, auch für
-Java-Consumer.
-[`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) schließt für
-IAM-API, Identity und Access sowie den BLF-Kern einen IAM-Server, Spring, Kafka, Kubernetes und Keycloak als
-Pflichtabhängigkeit aus, und
+[`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) verlangt eine
+öffentliche, versionierte API, die in der JVM der Anwendung und über weitere Kompositionen nutzbar ist, auch für
+Java-Consumer. [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)
+schließt für IAM-API, Identity und Access sowie den BLF-Kern einen IAM-Server, Spring, Micronaut, Kafka, NATS,
+Kubernetes und Keycloak als Pflichtabhängigkeit aus, und
 [`LH-QA-26`](../../../spec/lastenheft.md#lh-qa-26--wartbarkeit-iam-publikations--und-kompatibilitätsqualität) verlangt
 die Prüfung von IAM-BOM, POMs, ABI-Baselines, SBOM, Provenienz und Parität an den tatsächlichen Release-Artefakten.
 
@@ -79,9 +79,9 @@ Kompositionen derselben Use Cases, die die Anwendung bildet**.
    Lebenszyklus und Transaktionsgrenzen gibt das Framework nicht vor, es bezieht sie über seine Ports
    ([`ARC-046`](../../../spec/architecture.md#arc-046--einbettung-des-frameworks-in-der-anwendung),
    [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag),
-   [`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung)). Kein separater
-   IAM-Server, Kubernetes,
-   Kafka, Temporal, Spring oder Keycloak ist erforderlich.
+   [`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung)). Initialisiert wird es
+   ausdrücklich ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)). Kein separater IAM-Server,
+   Kubernetes, Messaging-Broker, Temporal, Spring, Micronaut oder Keycloak ist erforderlich.
 4. Eine Komposition mit Remote-API (REST) oder verteiltem Betrieb steht der Anwendung frei, nutzt dieselben Use Cases
    und ist keine eigenständige Fachimplementierung und keine Lieferung des Frameworks
    ([`ARC-047`](../../../spec/architecture.md#arc-047--weitere-komposition-der-referenzanwendung),
@@ -162,8 +162,8 @@ Erneut prüfen, wenn
 - eine Änderung des Modulzuschnitts ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen)) eine
   Rückkante BLF → IAM oder eine technische Pflichtabhängigkeit in den IAM-Kernmodulen erzwingt, die
   `make architecture-check` meldet;
-- `make consumer-smoke` in einem Release eine Pflichtabhängigkeit (IAM-Server, Spring, Kafka, Kubernetes, Keycloak) im
-  aufgelösten Baum der Module aus
+- `make consumer-smoke` in einem Release eine Pflichtabhängigkeit (IAM-Server, Spring, Micronaut, Kafka, NATS,
+  Kubernetes, Keycloak) im aufgelösten Baum der Module aus
   [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) meldet, die
   sich nur durch eine Komposition mit Remote-API vermeiden lässt;
 - ein IAM-Anwendungsfall in der eingebundenen Nutzung und in einer weiteren Komposition nicht dieselben Orakel besteht
