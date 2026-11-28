@@ -72,7 +72,10 @@ eine Aufgabe für jedes Objekt, dessen Regeln über einen Pfad das geänderte Ob
    Aktivierung je betroffenem Typ einen Aktivierungsauftrag an (`causes` `ACTIVATION`, SPEC-402). Ein Worker legt aus
    ihm in Gruppen je Objekt Aufgaben mit `causeId` = `packageId` und `causeVersion` = `sequence` an, idempotent und nach
    einem Abbruch fortgesetzt; ein Ereignis braucht es dafür nicht. Der Aktivierungsauftrag ist erst abgeschlossen, wenn
-   für jedes Objekt die Aufgabe angelegt ist.
+   für jedes Objekt die Aufgabe angelegt ist. Der Worker liegt in `blf-engine` (Paket `adapter.driving`, SPEC-279
+   Nr. 2 b)) und läuft im Prozess der Anwendung, mit und ohne Messaging-Adapter, nach dem Commit der Aktivierung und
+   beim Start für jeden nicht abgeschlossenen Auftrag, im Systemkontext des Mandanten; in einem gesperrten Mandanten
+   ruht er.
 
 ### LH-FA-04.a — Prozessausführung
 Definition aus dem aktiven, von zwei Personen freigegebenen Regelpaket referenzieren (SPEC-005); Befehle allein aus
@@ -511,7 +514,10 @@ der Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext die
      Schritt, Timer oder das nächste Ereignis, das sie träfe, je Instanz genau einmal mit dem Audit-Ereignis
      `PROCESS_INSTANCE_ABORT`, dessen `actor` der aktivierende Principal ist; `ProcessAbort` führt die Urheber
      (`PROCESS_ABORT`, SPEC-402). Mit einem Prozess-Adapter beendet das Framework die Ausführung in der Engine;
-     maßgeblich ist der Datensatz. Beide Kompositionen verhalten sich gleich.
+     maßgeblich ist der Datensatz. Beide Kompositionen verhalten sich gleich. Der Worker liegt in `blf-process` (Paket
+     `adapter.driving`, SPEC-279 Nr. 2 b)) und läuft im Prozess der Anwendung, mit und ohne Prozess-Adapter, nach dem
+     Commit der Aktivierung und beim Start für jeden Abbruch mit noch nicht beendeten betroffenen Instanzen, im
+     Systemkontext des Mandanten; in einem gesperrten Mandanten ruht er.
    - d) Restore: `ProcessAbort` und Instanzen werden mit der Datenhaltung gesichert. Restrisiko: Nach einem Restore, der
      die Aktivierung verliert, läuft eine abgebrochene Instanz weiter, bis der Stand erneut aktiviert ist.
 
@@ -1569,6 +1575,19 @@ Policy.
 3. **Weitergabe:** Eine Ausgabe, an der mehrere Zeilen beteiligt sind, vereinigt ihre `CauseSet`. Wer ein Ereignis oder
    einen Auftrag verarbeitet, gibt das `CauseSet` der Zeile an alles weiter, was er daraus erzeugt, auch über
    Prozessinstanzen (SPEC-386 Nr. 8 c)).
+   - a) **Ereignis über einen Messaging-Adapter:** Der Consumer übergibt das Ereignis. Das `CauseSet` liest das
+     Framework in der Transaktion der Verarbeitung selbst, über den Persistenz-Port aus der Zeile der Outbox des
+     Mandanten mit der `eventId` des Ereignisses (SPEC-003) in der Datenhaltung der Installation (SPEC-122 a)).
+     Nachricht und Header tragen keine Urheber, und kein Driving Port nimmt sie vom Consumer an; das gilt für jeden
+     Messaging-Adapter, auch einen eigenen.
+   - b) Weil eine erneute Zustellung möglich bleibt, bleiben von der Zeile nach dem bestätigten Versand `tenantId`,
+     `eventId` und `causes` erhalten; ihr Nutzinhalt entfällt dabei, sodass keine Attributwerte zurückbleiben. Der Rest
+     entfällt allein mit dem Mandanten (SPEC-301 Nr. 5 b)). Das Entfernen von Attributwerten (SPEC-125 d)) lässt
+     `eventId` und `causes` stehen.
+   - c) Fehlt die Zeile, etwa für ein Ereignis aus dem Verlustfenster eines Restores, oder führt sie kein gültiges
+     `CauseSet`, wird das Ereignis mit `CAUSES_MISSING` ohne Wirkung abgewiesen. Ein Ausfall der Datenhaltung ist
+     keine Abweisung: Die Verarbeitung scheitert, und das Ereignis wird erneut zugestellt. Die
+     Port-Contract-Fixtures (SPEC-078) prüfen a) bis c).
 4. **Wirkung:** Die Ausschlüsse nach SPEC-348 Nr. 11 prüft allein die Verarbeitung (SPEC-382 Nr. 5 f)); die übrigen
    Erzeuger geben die Urheber weiter, ohne selbst danach zu prüfen.
 5. **Durchsetzung:** `UnitOfWork` nimmt einen Outbox-Eintrag oder Auftrag nur mit `CauseSet` an; fehlt `origins`, oder
@@ -2938,7 +2957,7 @@ Transportabbildung steht in SPEC-129. Jede Abweisung lässt den Zustand unverän
 | `POLICY_MODEL_TESTS_FAILED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) e) | Modell ohne Prüffall oder mit scheiterndem (SPEC-384 Nr. 4) |
 | `UNDETERMINED_CONFIRMATION_INVALID` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) | Kein Vermerk zu Objekt und Attribut (SPEC-403) |
 | `UNDETERMINED_VALUE_CHANGED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) | Eingaben, Regelstand oder Vermerk seit der Vorschau geändert (SPEC-403) |
-| `CAUSES_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Outbox-Eintrag oder Auftrag ohne gültiges `CauseSet` (SPEC-402 Nr. 5), ein Fehler der Umsetzung, bzw. Prozessinstanz mit `unknown` (Nr. 8) |
+| `CAUSES_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Outbox-Eintrag oder Auftrag ohne gültiges `CauseSet` (SPEC-402 Nr. 5), ein Fehler der Umsetzung, bzw. Prozessinstanz mit `unknown` (Nr. 8), bzw. Ereignis ohne Zeile der Outbox oder gültiges `CauseSet` darin (Nr. 3 c)) |
 
 ## 5. Metriken und Tracing-Felder
 
@@ -3776,10 +3795,12 @@ Outbound Port.
 
      | Modul | Hauptrolle | Paket der zweiten Rolle |
      |---|---|---|
+     | `blf-engine` | Kern | `adapter.driving`: Neuberechnung, Aktivierung (SPEC-026) |
+     | `blf-process` | Kern | `adapter.driving`: Abbruch von Prozessinstanzen (SPEC-005 Nr. 4 c)) |
      | `open-iam-identity` | Anwendungsschicht | `adapter.driving`: Fristen, Löschlauf, Quellen (SPEC-226, SPEC-359) |
      | `open-iam-access` | Anwendungsschicht | `adapter.driving`: Beginn und Ende, Neuberechnung (SPEC-315) |
      | `open-iam-governance` | Anwendungsschicht | `adapter.driving`: Fristen, Ausführung (SPEC-315) |
-     | `open-iam-provisioning` | Anwendungsschicht | `adapter.driving`: Bestandsaufnahme, Fristen (SPEC-363) |
+     | `open-iam-provisioning` | Anwendungsschicht | `adapter.driving`: Fristen, Bestand, Neuableitung (SPEC-363) |
      | `blf-messaging-kafka` | Driven Adapter | `adapter.driving`: Consumer der Ereignisse (SPEC-094) |
 
    - c) Ein Paket `adapter.driving` oder `adapter.driven` in einem Modul, das die Tabelle unter b) nicht nennt, ist ein
@@ -5448,7 +5469,7 @@ nach der vorstehenden Definition).
 | THR-011 | T | Objektänderung außerhalb der autoritativen UnitOfWork; A-01/05 | Beide | Hoch | DB-Rollen, alleiniger Writer, Audit/Outbox-Transaktion | SEC-11 |
 | THR-012 | I | Unbefugtes Lesen oder Ändern der Daten eines anderen Mandanten in der gemeinsamen Datenhaltung der Installation, auch durch fehlenden, widersprüchlichen oder gefälschten Mandantenkontext bei DF-01/02 und DF-05; A-01 | Beide | Kritisch | Mandantenkontext an jedem Port, `tenantId` in jeder Abfrage und Mutation des Persistenzadapters, Primärschlüssel und Indizes je Mandant, Isolationsfälle der Port-Contract-Fixtures, Autorisierung im Mandanten (SPEC-300, SPEC-304) | SEC-12 |
 | THR-024 | S/T/D | Manipulierte, umgeleitete oder überlastende Discovery-/JWKS-Antwort (abweichender `issuer`, `jwks_uri` auf fremden Server, Abruf-Flut durch unbekannte `kid`) bei DF-17; A-07 | Beide | Hoch | Issuer und Endpunkte fest konfiguriert, `issuer` und Server der `jwks_uri` geprüft, TLS, keine Weiterleitung auf andere Server, ratenbegrenzter Abruf (SPEC-091 Nr. 4) | SEC-19, SEC-30 |
-| THR-025 | E | Aufheben einer Sicherheitssperre durch den Principal, der sie ausgelöst hat, oder durch einen Principal ohne die Rolle Security Officer, auch über die normale Reaktivierung oder den Wechsel nach `LEFT`, bei DF-01/02; A-01 | Beide | Hoch | Eigene Berechtigung `identity.lifecycle.release-hold` nur für Security Officer und Vertretung (SPEC-202 Nr. 8), Vier-Augen-Regel gegen `holdTriggeredBy`, dieselbe Regel für Aufheben, Reaktivieren und Wechsel nach `LEFT`, Audit auch der Ablehnung (SPEC-224 Nr. 4, SPEC-227). Restrisiko: Eine Person mit zwei Principals kann Auslöser und Aufhebenden stellen; das System erkennt die Person hinter zwei Principals nicht | SEC-20 |
+| THR-025 | E | Aufheben einer Sicherheitssperre durch den Principal, der sie ausgelöst hat, oder durch einen Principal ohne die Rolle Security Officer, auch über die normale Reaktivierung oder den Wechsel nach `LEFT`, bei DF-01/02; A-01 | Beide | Hoch | Eigene Berechtigung `identity.lifecycle.release-hold` nur für Security Officer und Vertretung (SPEC-202 Nr. 8), Vier-Augen-Regel gegen `holdTriggeredBy`, dieselbe Regel für Aufheben, Reaktivieren und Wechsel nach `LEFT`, Audit auch der Ablehnung (SPEC-224 Nr. 4, SPEC-227). Restrisiko: Wer unter zwei Identitäten geführt ist, die das System nicht als dieselbe Person erkennt, kann Auslöser und Aufhebenden stellen | SEC-20 |
 | THR-026 | I | Offenlegung des Grundes der Deaktivierung (Beurlaubung, Elternzeit, Sicherheitssperre) gegenüber Zielsystemen oder in Logs, Telemetrie, Berichten und Fehlermeldungen bei DF-05, DF-07/DF-11; A-01/A-05 | Beide | Hoch | Der Connector-Vertrag trägt keinen Grund (SPEC-225 Nr. 5); der Grund steht nur im Datensatz und codiert im Audit, nicht in Auftrag, Outbox-Ereignis, Log, Trace, Metrik und Fehlerantwort; geschütztes Attribut beim Lesen (SPEC-227 Nr. 2). Restrisiko: Die Wirkung im Ziel erlaubt einen Rückschluss (bei `LEFT` sind die Zuordnungen im Ziel entzogen, bei Beurlaubung und Sperre bleiben sie, wo das Ziel das Deaktivieren kennt); der Grund selbst gelangt nicht ins Ziel | SEC-21 |
 | THR-027 | T/D | Vorzeitiges oder unbeabsichtigtes Löschen verwalteter Konten durch falsche Fristberechnung, abweichende Uhr, doppelte oder parallele Ausführung der Zeitsteuerung, einen falsch gesetzten Grund oder einen Restore, der eine Reaktivierung zurücknimmt; A-01/A-04 | Beide | Hoch | Fälligkeit nur aus dem beim Übergang gespeicherten `deletionDueAt`, Löschen nur beim Grund `LEFT`, Compare-and-Set je Übergang, Aufschub nach einem Restore, Löschen nur mit Gegenstand und `allowDelete` und durch Lesen verifiziert (SPEC-225, SPEC-226). Restrisiko: Ein Principal mit `identity.lifecycle.deactivate` kann den Grund `LEFT` setzen und nach Ablauf der Frist die Löschung der Konten auslösen; eine Reaktivierung bis dahin macht es rückgängig, danach entstehen neue Konten | SEC-22 |
 | THR-028 | I | Offenlegung des Klartexts pseudonymisierter Attribute durch Wörterbuch- oder Korrelationsangriff auf stabile Pseudonyme bei kleinem Wertebereich, durch Auswertung eines Datenbank-Abzugs samt Tresor oder durch Klartext in Log, Ereignis, Auftrag oder Export bei DF-05, DF-18; A-01/A-09/A-10 | Beide | Hoch | Schlüsselabhängiger MAC mit Attributkontext und Mandantenkennung, je Mandant eigener Schlüsselsatz (kein ungesalzener Hash, SPEC-237), Schlüssel außerhalb der Datenhaltung hinter dem Port `PseudonymKeyProvider`, Tresor gesiegelt und in eigenem Schema mit eigener Rolle, Klartext nur im Speicher (SPEC-235 Nr. 5). Restrisiko: Wer Datenhaltung und Schlüssel zugleich beherrscht, kann Kandidatenwerte bestätigen und rückführbare Werte öffnen; ein kleiner Wertebereich erlaubt dem Besitzer des Schlüssels das Durchprobieren | SEC-23 |
@@ -6072,7 +6093,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
        ein Recalculation-Auftrag (SPEC-213), dessen Höchstversuche hier je Paar nach (5) gelten, nicht für den Auftrag;
        nach einem Abbruch oder Restore setzt er am `cursor` fort, ohne einen Auftrag zu verdoppeln. Ein gleichzeitiger
        Übergang desselben Paars gewinnt oder verliert per Compare-and-Set auf `desiredVersion`, und der Verlierer leitet
-       erneut ab. In einem gesperrten Mandanten ruht er.
+       erneut ab. In einem gesperrten Mandanten ruht er. Den Auftrag führt ein
+       Worker in `open-iam-provisioning` (Paket `adapter.driving`, SPEC-279 Nr. 2 b)).
      - (4) Eine spätere Freigabe derselben Art für dasselbe Ziel, das Entfernen des Ziels und bei `AUTO_ADOPT` das
        Ausschalten, auch durch einen Restore, setzen ihn, laufend oder `INCOMPLETE`, in ihrer Transaktion auf
        `SUPERSEDED` und entfernen seine Fehleinträge; die ablösende Neuableitung erfasst alle Paare.
@@ -7927,8 +7949,9 @@ Technische Ausführung der gemeinsamen Regeln von
 1. **Ports und Module:** Die Driving Ports `RoleCatalogPort` und `RoleAssignmentPort` (Umsetzung `open-iam-access`) und
    `AccessRequestPort`, `SodExceptionPort`, `RecertificationPort` und `AccessReportPort` (Umsetzung
    `open-iam-governance`) liegen in `open-iam-api`. `open-iam-access` stellt `open-iam-governance` den Vertrag
-   `AssignmentGate` bereit (Ausführen von Anfragen, Entzug durch Kampagnen, Ausnahmen, Halter); er ist kein Driving
-   Port. `open-iam-governance` hängt von `open-iam-access` ab, nie umgekehrt (SPEC-076 e)). Den Vertrag
+   `AssignmentGate` bereit (Ausführen von Anfragen, Entzug durch Kampagnen, Ausnahmen, Halter); er ist in
+   `open-iam-access` deklariert und implementiert, nicht in `open-iam-api`, und ist kein Driving Port.
+   `open-iam-governance` hängt von `open-iam-access` ab, nie umgekehrt (SPEC-076 e)). Den Vertrag
    `IdentityRemovalParticipant` aus `open-iam-api` ruft `open-iam-identity` in der Transaktion eines Löschens auf,
    `open-iam-governance` implementiert ihn (SPEC-310 Nr. 6 d)), ebenso `open-iam-provisioning` (SPEC-363 Nr. 9); die
    Anlässe des Lebenszyklus und der Organisation meldet
@@ -8917,9 +8940,10 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    ist der Zeitpunkt der Handlung.
 3. **Nicht betroffen:** die Mandantenverwaltung (SPEC-301), die Unterschriften eines Regelpakets (SPEC-041) und
    zeitgesteuerte Übergänge. Eingebunden ist die Identitätsverwaltung, wenn der Typ `identity` aus
-   `open-iam-identity-types` registriert ist; dann ist `PrincipalIdentity` Pflicht (SPEC-341 Nr. 1). Sonst entscheidet
-   über Aufträge und Rückführung allein die Berechtigung, über die Zielkonfiguration die Berechtigung und der Vergleich
-   der Principals (SPEC-408 Nr. 6 b)).
+   `open-iam-identity-types` registriert ist; dann ist `PrincipalIdentity` Pflicht (SPEC-341 Nr. 1). Sonst gilt Nr. 2
+   weder für Aufträge noch für Rückführung und Zielkonfiguration: Über Aufträge entscheidet allein die Berechtigung; die
+   Freigabe einer Rückführung und einer Änderung der Zielkonfiguration verlangt die Berechtigung und einen anderen
+   Principal als den anfordernden bzw. vorlegenden (SPEC-239 Nr. 3 c), SPEC-408 Nr. 6 b)).
 4. **Stand einer Handlung:** `ActorRecord { issuer, principalId, identityId?, personId?, causes[]?, onlyBy?, checked? }`
    hält in der Transaktion der Handlung den Principal, die ihm zugeordnete Identität und deren Person; `causes` steht
    allein bei Handlungen der Verarbeitung (Nr. 11). Ein Bezug auf einen Betroffenen hält entsprechend dessen Person.
@@ -11287,3 +11311,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-27 | Lastenheft 0.49.0 bis 0.58.0, Teil eigene Autorisierung: Vertrag des Policy-Ports mit Autorisierungsschritt, Systemrolle, Systemkontexten und Ausnahmen, abschließende Aktionsliste, Berechtigungsmodell mit Regeln über Rollenberechtigungen, Beziehungswege und Bedingungen, Prüffällen und Aktivierung ohne Aussperrung, Auswertung mit Verbotsvorrang, fehlenden Werten, Grenzen und ruhenden Beziehungen, Prüfung von Änderungen auf Vorteile der eigenen Person, Berechtigungsabfragen, Modell der Installation, ausgelieferte Umsetzung als optionales Artefakt, Fehlercodes, Defaults, Nachweis und Messung; ein unbestimmtes berechnetes Korrelationsmerkmal weist nur die betroffenen Datensätze ab statt den Lauf scheitern zu lassen; Regeln nennen das Ziel einer Beziehung, Rollenänderung und eigener Entzug nicht zu eigenen Gunsten, niemand benennt sich selbst, Neuberechnung und Prozesse ohne Erlaubnis der Policy mit fortgeschriebenen Urhebern und unbestimmtem Wert bei Abweisung, Entzug in Zielen ohne Erlaubnis; Beziehungswege von beiden Enden, Prüfung auf Vorteile von der handelnden Person aus, Abfragen mit den Bedingungen des Frameworks, verschlüsselte Cursor, Pflichtverträge, eigener Typ der Systemkontexte; ein unbestimmtes Abgleichsmerkmal stuft Konten als mehrdeutig ein; Prozessdefinitionen als Inhalt freigegebener Regelpakete mit gebundenem Stand und abschließender Befehlsmenge, auslösende Personen als Handelnde jeder Selbstausschlussregel, ausdrückliche Erlaubnis eines Prozesses für geschützte Merkmale, Freigeben einer Benennung der eigenen Person als Selbstbenennung, Aktivieren freigegebener Stände ohne Zugriff der Mandantenverwaltung, Vorabprüfung berechneter Attribute im Command, offene Urheber und Rückweg aus unbestimmten Werten; Abbruch laufender Instanzen durch spätere Stände, Entzug eigener Zuweisungen und Lösen von Beziehungen durch Prozesse, Zugriffsanfragen für auslösende Personen bei genehmigungspflichtigen Rollen, abschließende Tabelle der Urheber je Erzeuger, Bestätigen unbestimmter Werte, keine neu verlangten Konten und Zuordnungen zu eigenen Gunsten, Aktivieren ohne Erlaubnis allein für Berechtigungsmodelle, Entzug als Teiländerung; betroffene Anforderungen: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisungen), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-05](lastenheft.md#lh-qa-05--api-performance), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation), [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e), [LH-QA-38](lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten), [LH-QA-40](lastenheft.md#lh-qa-40--nachweis-der-autorisierung), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) |
 | 2026-11-28 | Lastenheft 0.59.0 bis 0.61.0: keine direkte Zuweisung an die eigene Person; wer für sich beantragt und genehmigt wird oder ein Regelpaket unterschreibt oder aktiviert, ist für dessen alleinige Folgen nicht auslösend; Neuberechnung nach der Aktivierung; offene Anfragen zählen bei der Prüfung auf eigene Vorteile; eine Rolle anzulegen braucht drei Personen; Änderung einer Abbildung als Anwendungsfall mit Urheber; unbekannte Urheber lassen entziehende Befehle zu und halten keinen Wert dauerhaft; Folgen zu Paketwechsel, Zuweisungswechsel und Regeln desselben Stands; Restrisiko Abbruch nach Restore; Zusammenwirken von Ausnahmen untereinander und mit geprüften Angaben unabhängig vom Zeitpunkt der Verarbeitung, Ausnahme beim Aktivieren allein bei zwei Personen mit Identität, Konfiguration eines Ziels nicht zu eigenen Gunsten; übrige Connector-Konfiguration allein beim Betreiber; Abweisung je nach Zeitpunkt der Verarbeitung als Restrisiko; betroffene Anforderungen: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | 2026-11-28 | Lastenheft 0.62.0 und 0.63.0: Änderungen der Abbildung mit Geltungsbereich und Positivliste und das Einschalten der automatischen Erstübernahme werden erst mit der Freigabe durch eine zweite Person wirksam, die an die Stelle der Prüfung auf eigene Vorteile tritt; Vorlegende und Freigebende sind für die Folgen nicht auslösend; Ports zum Vorlegen, Freigeben, Ablehnen, Zurückziehen und Lesen; Ausschalten der Erstübernahme ohne Freigabe; mit der Freigabe folgt der Sollzustand samt Aufträgen in einer wiederanlaufenden Neuableitung; Geltungsbereich je Ziel in der Abbildung; betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| 2026-11-28 | Worker der Aktivierungsaufträge, des Prozessabbruchs und der Neuableitung sind Modulen zugeordnet (SPEC-279 Nr. 2 b)); bei Ereignissen über einen Messaging-Adapter liest das Framework die Urheber aus der Zeile der Outbox, von der nach dem Versand ohne Nutzinhalt Kennung und Urheber bleiben, und weist ein Ereignis ohne sie ab (SPEC-402 Nr. 3); `AssignmentGate` ist in `open-iam-access` deklariert; ohne Identitätsverwaltung verlangt auch die Freigabe einer Rückführung einen anderen Principal (SPEC-348 Nr. 3); betroffene Anforderungen: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) |
