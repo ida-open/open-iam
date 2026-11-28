@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.63.1 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.64.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -46,11 +46,12 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   (siehe §5).
 - e) Jedes Release liefert alles, was dieses Lastenheft für das Framework spezifiziert, darunter alle Adapter
   (Persistenz für PostgreSQL, OIDC, OpenTelemetry, Messaging mit Kafka, Prozess mit Temporal, Spring-Boot-Starter,
-  führende Quelle aus einer CSV-Datei), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der
-  Policy (LH-FA-50) und das Testkit (LH-FA-16), und weist es mit beiden Kompositionen der Referenzanwendung nach (c)).
-  Jeder dieser Bausteine hat in jedem Release seine Testumgebung und seine E2E (LH-QA-21). „Optional“ bezeichnet bei
-  einem Baustein allein die Nutzung durch den Anwender: Er muss ihn nicht einbinden, und der Baustein ist weder
-  Voraussetzung für die Nutzung des Frameworks noch Pflichtbestandteil seiner Anwendung.
+  führende Quelle aus einer CSV-Datei, Ablage außerhalb der wiederherzustellenden Datenhaltung in PostgreSQL), die
+  Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der Policy (LH-FA-50) und das Testkit (LH-FA-16),
+  und weist es mit beiden Kompositionen der Referenzanwendung nach (c)). Jeder dieser Bausteine hat in jedem Release
+  seine Testumgebung und seine E2E (LH-QA-21). „Optional“ bezeichnet bei einem Baustein allein die Nutzung durch den
+  Anwender: Er muss ihn nicht einbinden, und der Baustein ist weder Voraussetzung für die Nutzung des Frameworks noch
+  Pflichtbestandteil seiner Anwendung.
 - f) Grundmodell ist die Installation mit mehreren Mandanten (Shared Multi-Tenancy): Eine Installation, die Einheit aus
   Datenhaltung und Prozessen, führt einen oder mehrere Mandanten als getrennte Datenräume mit einem gemeinsamen
   Typbestand. Mandantenkontext und Isolation legt LH-FA-36 fest, die Verwaltung der Mandanten LH-FA-37; die Trennung
@@ -206,6 +207,13 @@ Zuordnung eines Principals zu der Identität hindert das Löschen nicht; sie bes
 entfernt außerdem die Werte und Einträge des Objekts in einem angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und
 im Bericht der Bestandsaufnahme (LH-FA-46 e)).
 
+Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12) und die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46)
+schreibt das Framework über Ports an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür
+einen Adapter, der in eine eigene, von der Datenhaltung getrennte PostgreSQL-Datenbank schreibt, nur anhängend außer
+beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt dessen einen eigenen schreiben (LH-FA-21). Restrisiko:
+Ob diese Datenbank getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird, prüft das System
+nicht; die Betreiberanleitung nennt das.
+
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein berechtigter Client liest Objekt O mit Version 5. Wenn: er mit erwarteter Version 5 ein
@@ -243,6 +251,10 @@ im Bericht der Bestandsaufnahme (LH-FA-46 e)).
   angehaltenen Lauf und im Bericht der Bestandsaufnahme. Wenn: sie gelöscht wird und danach Bericht und Lauf abgerufen
   und der Lauf freigegeben werden soll. Dann: enthalten beide keinen ihrer Werte und Einträge, und die Freigabe des
   Laufs wird abgewiesen.
+- **Boundary (Ablage in eigener Datenbank):** Gegeben: der mitgelieferte Ablage-Adapter mit einer von der Datenhaltung
+  getrennten Datenbank. Wenn: ein Objekt gelöscht, danach allein die Datenhaltung auf einen Stand vor der Löschung
+  zurückgesetzt wird. Dann: wendet das Framework die Löschung aus der Ablage erneut an, bevor es Anfragen bedient; ist
+  die Ablage nicht lesbar, bedient es nichts.
 
 **Out-of-Scope:** Verteilte ACID-Transaktionen über mehrere Zielsysteme; kaskadierendes Löschen referenzierter Objekte;
 das Entfernen von Personendaten aus Sicherungskopien selbst und aus bereits zugestellten Ereignissen (Gegenstand ist die
@@ -282,6 +294,12 @@ führt eine abzubrechende Instanz keinen Schritt mehr aus; schon Bewirktes bleib
 Restrisiko: Nach einem Restore, der die Aktivierung verliert, läuft eine abgebrochene Instanz weiter, bis der Stand
 erneut aktiviert ist.
 
+Aufbewahrung versandter Ereignisse: Von einem über einen Messaging-Adapter versandten Ereignis bewahrt das Framework
+nach dem Versand ohne Inhalt die Kennung und die auslösenden Personen (LH-FA-50 g)) eine konfigurierbare Frist auf
+(Default 30 Tage ab dem Versand). Ein später zugestelltes Ereignis wird, auch wenn es noch nicht verarbeitet war, ohne
+Wirkung abgewiesen und gezählt. Restrisiko: Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion
+auf diese Ereignisse.
+
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein veröffentlichter Prozess ist auf das fachliche Ereignis „Objekt geändert“ registriert.
@@ -299,6 +317,9 @@ erneut aktiviert ist.
   freigegebener Stand, der für den ersten den Abbruch festlegt und zum zweiten nichts sagt. Wenn: er aktiviert wird und
   die Wartezeit beider abläuft. Dann: führt die erste Instanz keinen weiteren Schritt aus, und ihr Abbruch ist
   auditiert; die zweite läuft nach ihrem bisherigen Stand weiter.
+- **Boundary (Aufbewahrungsfrist):** Gegeben: ein versandtes, noch nicht verarbeitetes Ereignis und eine steuerbare Uhr.
+  Wenn: es einmal vor und einmal nach Ablauf der Frist zugestellt wird. Dann: wirkt es vor Ablauf, und nach Ablauf wird
+  es ohne Wirkung abgewiesen und gezählt.
 
 **Out-of-Scope:** Ausführung kundeneigener Plugins oder Skripte.
 
@@ -1011,10 +1032,11 @@ Kafka, Spring oder Netzwerk nutzbar; eine Komposition liefert das Framework nich
 
 - a) Jedes Release veröffentlicht alle Artefakte: den BLF-Kern, die IAM-/IGA-Module, die Adapter für Persistenz
   (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka) und Prozess (Temporal), den Spring-Boot-Starter, den Adapter der
-  führenden Quelle (CSV-Datei, LH-FA-45), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der
-  Policy (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils (BLF oder IAM,
-  LH-FA-17) verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder Adapter, jeder
-  Connector und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
+  führenden Quelle (CSV-Datei, LH-FA-45), den Adapter der Ablage außerhalb der wiederherzustellenden Datenhaltung
+  (PostgreSQL, LH-FA-02), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der Policy
+  (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils (BLF oder IAM, LH-FA-17)
+  verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder Adapter, jeder Connector
+  und die Umsetzung der Policy bestehen ihre Contract-Tests (LH-FA-21, LH-QA-20).
 - b) Adapter, Connectoren, die Umsetzung der Policy und das Testkit sind für den Anwender optionale Abhängigkeiten:
   Keiner dieser Bausteine ist Pflichtabhängigkeit des Kerns.
 - c) Zuschnitt, Zahl und Namen der Funktionsartefakte sind eine technische Festlegung des Projekts; das Lastenheft
@@ -4688,7 +4710,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-langlebiger-statischer-schluessel"></a>Langlebiger statischer Schlüssel | Zugangsschlüssel oder Token, das nicht aus einer Workload-Identität bzw. OIDC-Föderation entsteht und nicht von selbst abläuft (etwa ein dauerhaft gültiger Access Key) |
 | <a id="glossar-ldap"></a>LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29, LH-FA-44) |
 | <a id="glossar-loeschfrist"></a>Löschfrist | Konfigurierbare Frist in ganzen Tagen (mindestens ein Tag), die mit dem Übergang nach `DISABLED` mit dem Grund `LEFT` beginnt; nach ihrem Ablauf wird der Sollzustand der verwalteten Konten `DELETED`, soweit Gegenstand und Abbildung des Ziels es zulassen (LH-FA-32) |
-| <a id="glossar-loeschprotokoll"></a>Löschprotokoll | Vom Betreiber geführte, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten und von Mandanten (Mandantenkennung, Kennung des Objekts bzw. des Mandanten und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12, LH-FA-37) |
+| <a id="glossar-loeschprotokoll"></a>Löschprotokoll | Vom Framework über einen Port geschriebene, außerhalb der wiederherzustellenden Datenhaltung liegende Aufzeichnung der Löschungen personenbezogener Daten und von Mandanten (Mandantenkennung, Kennung des Objekts bzw. des Mandanten und Zeitpunkt, keine Personendaten), die nach einem Restore die erneute Anwendung der Löschungen ermöglicht (LH-RB-12, LH-FA-37) |
 | <a id="glossar-mandant-tenant"></a>Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Organisationseinheiten, führende Quellen, Bestandsaufnahmen, Zuordnungen von Principals, Zugriffsanfragen, Rezertifizierungskampagnen, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung und den Schlüssel der Absicherung seiner Audit-Ereignisse. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
 | <a id="glossar-mandantenkontext"></a>Mandantenkontext | Angabe des Mandanten, in dem ein Aufruf wirkt; jeder Aufruf eines Ports trägt sie, die Driven Ports erhalten sie mit; woher ein Driving Adapter sie nimmt, bestimmt der Adapter (LH-FA-36) |
 | <a id="glossar-mandantenverwaltung"></a>Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; bei der ausgelieferten Policy entscheidet über sie das Berechtigungsmodell der Installation (LH-FA-50 j)); sie gibt keinen Zugriff auf Daten eines Mandanten; den eigenen Mandanten sperren kann zusätzlich ein Principal mit der Berechtigung dazu im Mandanten (LH-FA-37) |
@@ -4834,3 +4856,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.62.0 | 2026-11-28 | Änderungen der Abbildung (mit Geltungsbereich und Positivliste) und der automatischen Erstübernahme werden erst mit der Freigabe durch eine zweite Person wirksam; Freigeben und Ablehnen als entscheidende Handlungen (LH-FA-05, LH-FA-06, LH-FA-50, Glossar) | — |
 | 0.63.0 | 2026-11-28 | Die Freigabe durch eine zweite Person ersetzt bei Änderungen der Abbildung und der Erstübernahme die Prüfung auf eigene Vorteile; Vorlegende und Freigebende gelten für die Folgen nicht als auslösende Person; das Ausschalten der Erstübernahme braucht keine Freigabe (LH-FA-05, LH-FA-06, LH-FA-50, Glossar) | — |
 | 0.63.1 | 2026-11-28 | Wortlaut im Glossar „Regelpaket“: ein Paket gehört einem Mandanten oder der Installation (LH-FA-36, LH-FA-50, Glossar) | — |
+| 0.64.0 | 2026-11-28 | Mitgelieferter Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank; Aufbewahrungsfrist für Kennung und auslösende Personen versandter Ereignisse (Default 30 Tage); Wortlaut im Glossar Löschprotokoll (LH-FA-02, LH-FA-04, LH-FA-16, Glossar) | — |
