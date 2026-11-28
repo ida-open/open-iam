@@ -39,6 +39,9 @@ eingehende Referenz, wird die Löschung mit `OBJECT_REFERENCED` abgelehnt; sonst
 Outbox-Eintrag atomar gespeichert (SPEC-125). Die Verweise auf die Vorgesetzte und auf die Verantwortliche zählen dabei
 nicht und werden mit entfernt (SPEC-337 Nr. 7).
 
+Ablage: Löschprotokoll und dauerhafte Vermerke liegen außerhalb der wiederherzustellenden Datenhaltung, geschrieben
+über Ports, mitgeliefert mit einem Adapter für eine eigene PostgreSQL-Datenbank (SPEC-411).
+
 ### LH-FA-03.a — Recalculation
 Änderungen erzeugen deduplizierbare Aufgaben `(objectId, ruleVersion, causeId, causeVersion)` (ohne Messaging-Adapter im
 selben Commit wie die Mutation; mit Messaging-Adapter aus den Ereignissen `ObjectChanged.v2` und `RelationChanged.v2`;
@@ -81,7 +84,8 @@ eine Aufgabe für jedes Objekt, dessen Regeln über einen Pfad das geänderte Ob
 Definition aus dem aktiven, von zwei Personen freigegebenen Regelpaket referenzieren (SPEC-005); Befehle allein aus
 der Menge nach SPEC-401; Trigger mit eindeutiger Event-ID konsumieren; Instanzzustand persistieren;
 Retry-/Timeout-Regeln anwenden; externe Effekte über idempotente Activities ausführen. Die Instanz trägt
-Definition-Version, Status und Korrelations-ID (SPEC-124).
+Definition-Version, Status und Korrelations-ID (SPEC-124). Ein über einen Messaging-Adapter versandtes Ereignis wirkt
+allein innerhalb seiner Aufbewahrungsfrist; danach wird es abgewiesen und gezählt (SPEC-402 Nr. 3).
 
 ### LH-FA-05.a — Provisionierung
 Sollzustand ableiten; Connector-Operation planen; Zielsystem mit stabiler Korrelationskennung aufrufen; Ergebnis, Fehler
@@ -285,7 +289,7 @@ SPEC-301.
 Technische Ausführung von [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog); die Strukturen und
 Regeln stehen in SPEC-308.
 1. Die Rolle ist ein Objekt des verwalteten Typs `role`; Schreib-Commands der Objekt- und Relationsports darauf werden
-   abgewiesen (SPEC-253 Nr. 10 d)).
+   abgewiesen (SPEC-253 Nr. 10 d)). Sie führt eine bis drei Genehmigungsstufen (SPEC-308 Nr. 1 c)).
 2. Jede Änderung ist ein Änderungsvorschlag, den ein anderer Principal freigibt, der nicht dieselbe Person ist wie der
    Vorschlagende, die Bedingung entscheidender Handlungen erfüllt und von dessen Person keine Identität die Rolle trägt
    oder als Begünstigter offen angefragt hat (SPEC-348); erst die Freigabe schreibt die Rolle, mit Version, Audit und
@@ -298,14 +302,18 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
 Regeln stehen in SPEC-310.
 1. Beim Antrag Mandantenkontext, Berechtigung, Eingaben, Zustand und Art von Identität und Zuweisung, wirksame
    Vorgesetzte, soweit die Rolle sie verlangt, und Funktionstrennung prüfen; Anfrage und Audit atomar speichern.
-2. Bei der Entscheidung Verantwortung bzw. Vorgesetztenverhältnis und ausdrückliche Berechtigung der Policy, Zustand und
-   Vier-Augen-Regel prüfen; die letzte nötige Zustimmung setzt `APPROVED` per Compare-and-Set.
+2. Bei der Entscheidung die offene Genehmigungsstufe, Verantwortung, Benennung bzw. Vorgesetztenverhältnis oder die
+   Vertretung (SPEC-412), die ausdrückliche Berechtigung der Policy, Zustand und Vier-Augen-Regel prüfen; die
+   Zustimmung, die die letzte Stufe erfüllt, setzt `APPROVED` per Compare-and-Set.
 3. Die Ausführung ist ein eigener Übergang über die Zuweisungsschranke (SPEC-309); sie endet `EXECUTED` oder `FAILED`
    und wird nach einem Abbruch genau einmal nachgeholt.
 4. Beim Austritt und beim Löschen des Begünstigten scheitern seine offenen Anfragen in derselben Transaktion (SPEC-310
    Nr. 6 d)).
-5. Bei der Sicherheitssperre eines Zustimmenden und beim späteren Setzen der Vorgesetzten durch ihn entfällt seine
-   Zustimmung, und die Anfrage ist wieder beantragt (SPEC-310 Nr. 9).
+5. Bei der Sicherheitssperre eines Zustimmenden oder einer vertretenen Person und beim späteren Setzen der
+   Vorgesetzten durch sie entfällt die Zustimmung samt denen höherer Stufen, und die Anfrage ist wieder beantragt
+   (SPEC-310 Nr. 9).
+6. Welche Rollen für eine Identität beantragbar sind, beantwortet die Auswahl mit derselben Prüfung wie der Antrag
+   (SPEC-413).
 
 ### LH-FA-40.a — Prüfung der Funktionstrennung
 Technische Ausführung von [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod); die Strukturen und Regeln stehen in
@@ -331,6 +339,7 @@ SPEC-312.
    prüfen.
 2. Am Fristende nicht entschiedene Positionen als überfällig ausweisen und eskalieren bzw., wenn die Kampagne es
    festlegt, entziehen.
+3. Statt eines Prüfenden entscheidet vor der Frist seine wirksame Vertretung (SPEC-412).
 
 ### LH-FA-43.a — Berechtigungsberichte
 Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte); die Strukturen und Regeln stehen in
@@ -550,7 +559,8 @@ ein Messaging-Adapter gebunden, legt der Calculation-Consumer sie aus den Ereign
 `RelationChanged.v2` (SPEC-020, SPEC-291) an und dedupliziert über `(objectId, ruleVersion, causeId, causeVersion)`; die
 betroffenen Objekte bestimmen beide nach [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2. Adapter müssen Rollback aller
 Teile garantieren; `OutboxPublisher` versendet erst nach Commit und darf Duplikate erzeugen. Ein fehlgeschlagener Commit
-erzeugt keinen bestätigten Event. Jeder Outbox-Eintrag und jeder Auftrag führt die Urheber (`causes`, SPEC-402) in
+erzeugt keinen bestätigten Event. Wie lange von einer versandten Zeile Kennung und Urheber bleiben, regelt SPEC-402
+Nr. 3. Jeder Outbox-Eintrag und jeder Auftrag führt die Urheber (`causes`, SPEC-402) in
 derselben Transaktion, ohne gültiges `CauseSet` entsteht keiner (`CAUSES_MISSING`); sie hält die offenen Urheber je
 geänderter Eingabe (Nr. 8 e)) und prüft berechnete Attribute vorab im Speicher (SPEC-386 Nr. 4 f), SPEC-404 Nr. 3). Die
 UnitOfWork arbeitet im Mandanten des Commands und schreibt nur Zeilen dieses Mandanten (SPEC-300 Nr. 5).
@@ -963,17 +973,17 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
    - b) Der Löschlauf entfernt die Daten des Mandanten in Gruppen von `TENANT_ERASURE_BATCH_SIZE` (SPEC-306) je
      Transaktion in dieser Reihenfolge: Relationen, Objekte mit Versionshistorie und Gleichheitsformen, Tresoreinträge,
      Aufträge, Ereignisse der Outbox, Prozessinstanzen, Rollenänderungen, Zuweisungen, Zugriffsanfragen, Ausnahmen,
-     Konfliktmeldungen, Kampagnen, Datensätze des Lebenszyklus, Zähler je Identität (`iam_assignment_revision`),
-     erfasste Zeitzone (`iam_tenant_time_zone`), Ruheeinträge, Herkunfts- und Wegfalleinträge, Organisationszähler (die
-     Einheiten und ihre Relationen entfallen mit den Objekten und Relationen), Zuordnungen der Principals mit
-     Anforderungen, Startzustand und Öffnungen, führende Quellen mit Konfigurationen, Läufen, Berichten, Verknüpfungen,
-     Sperren, Sperrvermerken, Vermerken der Zurückhaltung und Zählern des Zeitfensters samt `purge` der Ablage
-     (SPEC-362 Nr. 7), Berichte der Bestandsaufnahme, Ausnehmungen, offene Zuordnungen und Eigentumsnachweise, Bindungen
-     des Betreibers, Regelpakete (mit ihren Prozessdefinitionen) mit Allowlist und Entgegennahmen, Änderungen der
-     Zielkonfiguration und Neuableitungen (SPEC-408), Abbildungen, Zielkonfigurationen, Rechtezähler, Vermerke und
-     offene Urheber der Neuberechnung, Abbrüche von Prozessdefinitionen und die Festlegungen der Policy
-     (`PolicyPort.deleteTenant`, SPEC-382 Nr. 1 g)). Der Lauf ist idempotent und setzt nach einem Abbruch fort; jede
-     Gruppe schreibt per Compare-and-Set auf `version` des Mandantensatzes.
+     Konfliktmeldungen, Kampagnen, Vertretungen, Datensätze des Lebenszyklus, Zähler je Identität
+     (`iam_assignment_revision`), erfasste Zeitzone (`iam_tenant_time_zone`), Ruheeinträge, Herkunfts- und
+     Wegfalleinträge, Organisationszähler (die Einheiten und ihre Relationen entfallen mit den Objekten und Relationen),
+     Zuordnungen der Principals mit Anforderungen, Startzustand und Öffnungen, führende Quellen mit Konfigurationen,
+     Läufen, Berichten, Verknüpfungen, Sperren, Sperrvermerken, Vermerken der Zurückhaltung und Zählern des Zeitfensters
+     samt `purge` der Ablage (SPEC-362 Nr. 7, SPEC-411 Nr. 6), Berichte der Bestandsaufnahme, Ausnehmungen, offene
+     Zuordnungen und Eigentumsnachweise, Bindungen des Betreibers, Regelpakete (mit ihren Prozessdefinitionen) mit
+     Allowlist und Entgegennahmen, Änderungen der Zielkonfiguration und Neuableitungen (SPEC-408), Abbildungen,
+     Zielkonfigurationen, Rechtezähler, Vermerke und offene Urheber der Neuberechnung, Abbrüche von Prozessdefinitionen
+     und die Festlegungen der Policy (`PolicyPort.deleteTenant`, SPEC-382 Nr. 1 g)). Der Lauf ist idempotent und setzt
+     nach einem Abbruch fort; jede Gruppe schreibt per Compare-and-Set auf `version` des Mandantensatzes.
    - c) Im letzten Schritt setzt der Lauf den Mandanten auf `DELETED`, fügt `TENANT_CHANGE` an, schreibt
      `{ tenantId, deletedAt }` ins Löschprotokoll (SPEC-125 f)) und erzeugt den letzten Prüfpunkt der Kette
      (SPEC-222 Nr. 3). Ein Payload-Scanner mit synthetischen Personendaten
@@ -1000,16 +1010,17 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      nach SPEC-408 Nr. 7 d), Provisionierung, Prozesse, Läufe der Pseudonymisierung, Planen und Anwenden führender
      Quellen (SPEC-359 Nr. 8), Bestandsaufnahmen), kein Zielaufruf findet statt, und die Zeitsteuerung des Lebenszyklus
      der Identität (SPEC-226) und der Governance (SPEC-315) führt für ihn nichts aus. Aufträge und Fristen bleiben
-     unverändert; bereits bestätigte Ereignisse der Outbox werden weiter zugestellt. Restrisiko: Das gilt auch für
+     unverändert; bereits bestätigte Ereignisse der Outbox werden weiter zugestellt, und abgelaufene Zeilen versandter
+     Ereignisse werden weiter entfernt (SPEC-402 Nr. 3 d)). Restrisiko: Das gilt auch für
      Entzüge; Konten Ausgetretener bleiben während der Sperre in den Zielen aktiv, auch bei erreichtem Austrittsdatum.
    - b) Nach `RESUME` läuft die Verarbeitung weiter, und fällige Übergänge der Identitäten werden nachgeholt (SPEC-226
      Nr. 1); `DELETE_DUE` einer Identität erst nach `LIFECYCLE_POST_RESTORE_DELAY` (SPEC-233) ab `RESUME`, und ein
      später fälliges `REJOIN_DUE` derselben Identität folgt ihm in der Reihenfolge der Fälligkeit (SPEC-339 Nr. 5 e)).
 7. **Restore:** Der Mandantensatz wird mit der Datenhaltung gesichert und wiederhergestellt. Nach dem Restore laufen die
-   Schritte nach SPEC-222 Nr. 5 je Mandant. Weist das Löschprotokoll einen Mandanten als gelöscht aus (SPEC-125 g)),
-   den der wiederhergestellte Stand noch führt, setzt das Framework ihn vor der Annahme von Schreibzugriffen auf
-   `DELETION_PENDING` mit `deletionDueAt` = Abschluss des Restore; der Löschlauf bereinigt ihn sofort. Ein Mandant, den
-   die Sicherung nicht enthält, ist mit seinen Daten verloren (Recovery Point Objective, SPEC-203 Nr. 4).
+   Schritte nach SPEC-222 Nr. 5 je Mandant. Weist das Löschprotokoll einen Mandanten als gelöscht aus (SPEC-125 g)), den
+   der wiederhergestellte Stand noch führt, setzt das Framework ihn vor der Annahme von Anfragen auf `DELETION_PENDING`
+   mit `deletionDueAt` = Abschluss des Restore; der Löschlauf bereinigt ihn sofort. Ein Mandant, den die Sicherung nicht
+   enthält, ist mit seinen Daten verloren (Recovery Point Objective, SPEC-203 Nr. 4).
 
 ### SPEC-043 — Engine Limits
 `EvaluationBudget { maxSteps, maxDepth, maxDuration, maxInputBytes, maxValueBytes }`. Die fünf Grenzen bilden die Limits
@@ -1065,11 +1076,11 @@ AuditEvent {
   `AUDIT_RESTORE`, `RECALCULATION_DECISION`, `ALLOWLIST_CHANGE`, `LIFECYCLE_CHANGE`, `REIDENTIFICATION`,
   `PSEUDONYMIZATION_RUN`, `PSEUDONYM_KEY_CHANGE`, `SECURITY_POLICY_RELAXED`, `TENANT_CHANGE`, `ROLE_CHANGE`,
   `ROLE_ASSIGNMENT_CHANGE`, `ACCESS_REQUEST_CHANGE`, `SOD_EXCEPTION_CHANGE`, `SOD_CONFLICT_DETECTED`,
-  `RECERTIFICATION_CHANGE`, `ORGANISATION_CHANGE`, `RESPONSIBLE_CHANGE`, `RESPONSIBLE_LOST`, `DORMANT_LINK_CHANGE`,
-  `LIFECYCLE_TIME_ZONE_CHANGE`, `PRINCIPAL_LINK_CHANGE`, `PRINCIPAL_BOOTSTRAP_OPENING`, `IDENTITY_CONTEXT_REJECTED`,
-  `SOURCE_CHANGE`, `SOURCE_RUN_CHANGE`, `SOURCE_LINK_CHANGE`, `SOURCE_VALUES_READ`, `INVENTORY_RUN`, `INVENTORY_ACTION`,
-  `TARGET_SETTING_CHANGE`, `OPERATOR_BINDING_CHANGE`, `CALCULATION_CONFIRMATION`, `PROCESS_INSTANCE_ABORT`,
-  `CAUSES_UNKNOWN`); die Liste ist abschließend.
+  `RECERTIFICATION_CHANGE`, `DEPUTYSHIP_CHANGE`, `ORGANISATION_CHANGE`, `RESPONSIBLE_CHANGE`, `RESPONSIBLE_LOST`,
+  `DORMANT_LINK_CHANGE`, `LIFECYCLE_TIME_ZONE_CHANGE`, `PRINCIPAL_LINK_CHANGE`, `PRINCIPAL_BOOTSTRAP_OPENING`,
+  `IDENTITY_CONTEXT_REJECTED`, `SOURCE_CHANGE`, `SOURCE_RUN_CHANGE`, `SOURCE_LINK_CHANGE`, `SOURCE_VALUES_READ`,
+  `INVENTORY_RUN`, `INVENTORY_ACTION`, `TARGET_SETTING_CHANGE`, `OPERATOR_BINDING_CHANGE`, `CALCULATION_CONFIRMATION`,
+  `PROCESS_INSTANCE_ABORT`, `CAUSES_UNKNOWN`); die Liste ist abschließend.
 - c) `objectRef` benennt, worauf sich die Aktion bezieht: `kind = OBJECT` für Objekte und Relationen (`typeId`, `id`,
   `version`), `PROVISIONING_ORDER` für einen Provisionierungsauftrag (`id` = Auftragskennung), `MAPPING` für eine
   Abbildungsdefinition (`id`, `version`), `RETENTION_RUN` für einen Lauf des Aufbewahrungsverfahrens,
@@ -1081,10 +1092,11 @@ AuditEvent {
   SPEC-236 Nr. 4) und `AUDIT_CHAIN` für die Kette eines Mandanten (`id` = `tenantId`, `version` = `sequence` des
   Prüfpunkts; `AUDIT_CHECKPOINT` und `AUDIT_RESTORE`), `SECURITY_POLICY` für eine TLS-Einstellung (`id` = Parameter) und
   `TENANT` für einen Mandanten (`id` = `tenantId`, `version` = Version des Mandantensatzes, SPEC-301 Nr. 4);
-  `ROLE_CHANGE_REQUEST`, `ROLE_ASSIGNMENT`, `ACCESS_REQUEST`, `SOD_EXCEPTION` und `RECERTIFICATION_CAMPAIGN` für die
-  Datensätze der Governance (SPEC-314 Nr. 4); Ereignisse nach SPEC-341 Nr. 3 nutzen `OBJECT` mit der Kennung der
-  Identität, Einheit bzw. Relationsinstanz, `LIFECYCLE_TIME_ZONE_CHANGE` `LIFECYCLE_SETTING` (`id` = `time-zone`),
-  `RULE_PACKAGE` für Regelpakete (SPEC-041 h)), `PRINCIPAL_LINK`, `PRINCIPAL_CHANGE_REQUEST` und `PRINCIPAL_BOOTSTRAP`
+  `ROLE_CHANGE_REQUEST`, `ROLE_ASSIGNMENT`, `ACCESS_REQUEST`, `SOD_EXCEPTION`, `RECERTIFICATION_CAMPAIGN` und
+  `DEPUTYSHIP` für die Datensätze der Governance (SPEC-314 Nr. 4); Ereignisse nach SPEC-341 Nr. 3 nutzen `OBJECT` mit
+  der Kennung der Identität, Einheit bzw. Relationsinstanz, `LIFECYCLE_TIME_ZONE_CHANGE` `LIFECYCLE_SETTING`
+  (`id` = `time-zone`), `RULE_PACKAGE` für Regelpakete (SPEC-041 h)), `PRINCIPAL_LINK`, `PRINCIPAL_CHANGE_REQUEST` und
+  `PRINCIPAL_BOOTSTRAP`
   für die Zuordnungen (SPEC-349 Nr. 3), `SOURCE`, `SOURCE_RUN`, `INVENTORY_RUN`, `ACCOUNT_EXEMPTION`, `TARGET_SETTING`
   und `OPERATOR_BINDING` für Quellen, Bestandsaufnahme und Bindungen (SPEC-366 Nr. 3). Aktionen ohne fachliches Objekt
   tragen so ebenfalls einen Objektbezug.
@@ -1270,10 +1282,9 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      mit anderem Schlüssel, ist die Signatur des Prüfpunkts ungültig (`CHECKPOINT_SIGNATURE_INVALID`). Ein Prüfpunkt,
      den der Schlüssel eines anderen Mandanten signiert hat, wird so in jedem Fall als `MANIPULATION` des Mandanten
      ausgewiesen, in dessen Kette er steht.
-5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Schreibzugriffe annimmt, führt
-   das Framework für jeden Mandanten des wiederhergestellten Mandantensatzes (aufsteigend nach `tenantId`,
-   SPEC-301 Nr. 7) `AuditRecovery.recordRestore(tenantId, lastKnownSequence?)` aus; `lastKnownSequence` nennt der
-   Betreiber je Mandant:
+5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Anfragen annimmt, führt das
+   Framework für jeden Mandanten des wiederhergestellten Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7)
+   `AuditRecovery.recordRestore(tenantId, lastKnownSequence?)` aus; `lastKnownSequence` nennt der Betreiber je Mandant:
    - (a) Es liest den wiederhergestellten Kettenkopf und den jüngsten wiederhergestellten Prüfpunkt (`sequence` r).
    - (b) Es bestimmt die Lücke: `from` ist der `occurredAt` des wiederhergestellten Kettenkopfs, `to` der Zeitpunkt des
      Abschlusses der Wiederherstellung, `fromSequence` ist r + 1 und `toSequence` ist `lastKnownSequence`, soweit
@@ -1286,7 +1297,7 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - (e) Danach wendet das Framework das Löschprotokoll an (SPEC-125), lässt offene Anforderungen der
      Principal-Zuordnung entfallen (SPEC-346 Nr. 8), schließt offene Öffnungen (SPEC-347 Nr. 6), wendet die Vermerke
      nach SPEC-362 Nr. 6 an, verwirft Läufe, offene Zuordnungen von Konten und Bindungen nach SPEC-366 Nr. 8 und startet
-     die Prüfoperation.
+     die Prüfoperation. Löschprotokoll und Vermerke liest es aus der Ablage (SPEC-411 Nr. 8).
    - (f) Die Kette der Installation erfährt den Restore ebenso, nach den Mandanten (SPEC-352 Nr. 4).
    - Die Prüfoperation unterscheidet die so ausgewiesene Lücke (`RESTORE_GAP`, `NOTICE`) von Manipulation: Ein Sprung
      der `sequence`, den kein `gap` mit demselben Bereich erklärt, ist `CHECKPOINT_SEQUENCE_GAP`; ein Ereignis außerhalb
@@ -1407,18 +1418,21 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
   Datenhaltung schreibt (append-only, vom Backup der Datenhaltung unabhängig): `append(entry)` nach dem Commit,
   mindestens einmal und idempotent je `(tenantId, objectId)`, und `list(tenantId, since)` liefert die Einträge eines
   Mandanten ab einem Zeitpunkt für g). Die Löschung eines Mandanten schreibt den Eintrag `{ tenantId, deletedAt }`
-  ohne `objectId` (SPEC-301 Nr. 5 c)).
-- g) Nach einem Restore und vor der Annahme von Schreibzugriffen (SPEC-222 Nr. 5) wendet das Framework je Mandant jede
-  Löschung seines Löschprotokolls an, deren Objekt im wiederhergestellten Stand noch vorhanden ist, mit demselben Umfang
-  (Objekt, Versionshistorie, Attributwerte in nicht abgeschlossenen Ereignissen und Aufträgen, Tresoreinträge,
-  Begründungen und offene Zugriffsanfragen nach h), Zuordnungen der Principals und offene Anforderungen nach SPEC-346
-  Nr. 7, Werte und Einträge in angehaltenen Läufen, Berichten der Bestandsaufnahme und offene Zuordnungen von Konten,
-  Sperrvermerke nach h)); ein Eintrag, dessen Objekt nicht mehr vorhanden ist, bleibt ohne Wirkung. Danach wirken die
-  Vermerke nach SPEC-362 Nr. 6.
+  ohne `objectId`, idempotent je `tenantId` (SPEC-301 Nr. 5 c)). Port, mitgelieferter Adapter und ausstehende Einträge
+  folgen SPEC-411.
+- g) Nach einem Restore und vor der Annahme von Anfragen (SPEC-222 Nr. 5) wendet das Framework je Mandant jede Löschung
+  seines Löschprotokolls an, deren Objekt im wiederhergestellten Stand noch vorhanden ist, mit demselben Umfang (Objekt,
+  Versionshistorie, Attributwerte in nicht abgeschlossenen Ereignissen und Aufträgen, Tresoreinträge, Begründungen und
+  offene Zugriffsanfragen nach h), Zuordnungen der Principals und offene Anforderungen nach SPEC-346 Nr. 7, Werte und
+  Einträge in angehaltenen Läufen, Berichten der Bestandsaufnahme und offene Zuordnungen von Konten, Sperrvermerke nach
+  h)); ein Eintrag, dessen Objekt nicht mehr vorhanden ist, bleibt ohne Wirkung. Danach wirken die Vermerke nach
+  SPEC-362 Nr. 6. Ist die Ablage nicht lesbar, endet der Schritt mit `ARCHIVE_UNAVAILABLE`, und die Installation nimmt
+  nichts an, bis er gelungen ist (fail-closed, SPEC-411 Nr. 8).
 - h) Das Löschen einer Identität verlangt, dass keine Zuweisung an sie `ACTIVE` ist (die Relation `role_assignment` ist
   eine eingehende Referenz, `OBJECT_REFERENCED`). Dieselbe Transaktion beendet noch nicht begonnene Zuweisungen
   (`LIFECYCLE`) und entfernt `justification` und `rejection.reason` der Zugriffsanfragen mit ihr als Begünstigter und
-  die `justification` ihrer Funktionstrennungsausnahmen (SPEC-309 Nr. 6, SPEC-310 Nr. 8). Ebenso setzt sie jede offene
+  die `justification` ihrer Funktionstrennungsausnahmen (SPEC-309 Nr. 6, SPEC-310 Nr. 8). Sie beendet und entfernt
+  ihre Vertretungen (SPEC-412 Nr. 4 b)). Ebenso setzt sie jede offene
   Zugriffsanfrage mit ihr als Begünstigter auf `FAILED` (SPEC-310 Nr. 6 d)) und entfernt ihre Datensätze der
   Organisation, der Dienstidentitäten und der ruhenden Beziehungen (SPEC-341 Nr. 7); `justification` einer beendeten
   Ausnahme wird dabei wie die einer gültigen entfernt. Zuordnungen von Principals zu der Identität hindern das Löschen
@@ -1428,6 +1442,77 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
   ihre offenen Zuordnungen (SPEC-363 Nr. 9). Vermerke der Zurückhaltung zu ihr und ihre Eigentumsnachweise entfallen
   (SPEC-361 Nr. 3 d), SPEC-365 Nr. 3). Beendet ein Löschen durch eine handelnde Person Zuweisungen, gilt SPEC-386 Nr. 7
   b).
+
+### SPEC-411 — Ablage außerhalb der Datenhaltung: Ports und PostgreSQL-Adapter
+Technische Ausführung des Abschnitts „Ablage außerhalb der Datenhaltung“ von
+[LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) und von
+[LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) für das Löschprotokoll (SPEC-125) und die
+dauerhaften Vermerke (SPEC-362).
+1. **Ports:** Beide sind Driven Ports in `blf-api`.
+
+   ```text
+   DeletionLogArchive { append(entry), list(tenantId, since) }
+   DeletionEntry      { tenantId, objectId?, deletedAt }
+   DurableMarkArchive { append(entry), list(tenantId, category), purge(tenantId) }
+   ```
+
+   `MarkEntry` steht in SPEC-362 Nr. 1. `append` ist erst mit dem Commit in der Ablage erfolgreich. Mitgeliefert ist
+   der Adapter `blf-archive-postgresql` (SPEC-107), der beide Ports umsetzt; ein Anwender kann statt dessen eigene
+   Adapter schreiben (SPEC-299). `DeletionLogArchive` ist immer Pflicht, `DurableMarkArchive`, sobald der Typ
+   `identity` registriert ist (SPEC-341 Nr. 1); fehlt ein nötiger Port, endet der Start mit `PORT_NOT_CONFIGURED`
+   (SPEC-101).
+2. **Ausstehende Einträge:** Das Framework speichert jeden Eintrag in der Transaktion seines Anlasses in der
+   Datenhaltung und schreibt ihn nach dem Commit in die Ablage; erst der bestätigte `append` entfernt den ausstehenden
+   Eintrag. Ein Fehler lässt ihn stehen: Wiederholt wird mit dem Backoff nach SPEC-166 ohne Höchstzahl und beim Start.
+   Der Anlass wartet nicht auf die Ablage und scheitert nicht an ihr. `blf.archive.pending.age` (SPEC-422) zeigt den
+   Rückstand. Mehrere Instanzen dürfen denselben Eintrag schreiben; die Idempotenz des Ports macht das wirkungslos.
+3. **Datenbank:** Der Adapter schreibt in eine eigene PostgreSQL-Datenbank, die nicht die Datenhaltung der
+   Installation ist. Beim Start prüft er über den Systemkatalog, dass sie keine Tabelle `blf_tenant` des Grundschemas
+   (SPEC-256 Nr. 11 a)) führt, und sonst endet der Start mit `ARCHIVE_CONFIGURATION_INVALID`. Restrisiko: Ob die
+   Datenbank auf anderem Server liegt, getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird,
+   prüft das System nicht; die Betreiberanleitung nennt das (SPEC-067 e), SPEC-202 Nr. 6).
+4. **Schemadatei:** Das Framework führt auch hier kein DDL aus und liest die Struktur nicht zurück. Der Adapter führt
+   sein Schema als versionierte Ressource im neutralen Schemaformat `1.0` (SPEC-256 Nr. 1) und gibt sie über eine
+   öffentliche Funktion aus; anlegen und aktuell halten muss es, wer die Datenbank betreibt. Beide Tabellen sind
+   mandantengebunden, `tenant_id` steht im Primärschlüssel an erster Stelle.
+
+   | Tabelle | Spalten | Primärschlüssel |
+   |---|---|---|
+   | `blf_archive_deletion` | `tenant_id`, `entry_key` (Kennung des Objekts, leer beim Eintrag des Mandanten), `object_id?`, `deleted_at`, `recorded_at` | `[tenant_id, entry_key]` |
+   | `blf_archive_mark` | `tenant_id`, `category`, `mark_id`, `op`, `payload_digest`, `payload?`, `recorded_at` | `[tenant_id, category, mark_id, op, payload_digest]` |
+
+5. **Idempotenz und Reihenfolge:** `append` fügt allein ein; trifft die Einfügung den Primärschlüssel, ist sie ohne
+   Wirkung erfolgreich, und der zuerst geschriebene Eintrag bleibt. `payload_digest` ist SHA-256 über das kanonische
+   JSON von `payload`, ohne `payload` über die leere Bytefolge. `list` liefert allein Einträge des genannten Mandanten,
+   beim Löschprotokoll mit `deleted_at` ab `since`, geordnet nach Zeitpunkt und Schlüssel; die Auswertung der Vermerke
+   hängt nicht an der Reihenfolge (SPEC-362 Nr. 5).
+6. **Rechte und Löschen eines Mandanten:** Die Ablage ist nur anhängend: Der Adapter setzt weder `UPDATE` noch
+   `TRUNCATE` noch DDL ab. Er verbindet sich mit zwei Rollen, die der Betreiber anlegt, ohne Eigentum an den Tabellen:
+   Die schreibende Rolle hat allein `SELECT` und `INSERT` auf beiden Tabellen, die löschende allein `SELECT` und
+   `DELETE` auf `blf_archive_mark` und wird nur für `purge` verwendet.
+   - a) `purge(tenantId)` entfernt alle Zeilen des Mandanten in `blf_archive_mark` und ist idempotent. Die Einträge des
+     Löschprotokolls bleiben auch beim Löschen eines Mandanten; sie tragen nur Kennungen und Zeitpunkte.
+   - b) Der Löschlauf eines Mandanten (SPEC-301 Nr. 5 b)) verwirft zuerst dessen ausstehende Vermerke und ruft dann
+     `purge`; scheitert der Aufruf, setzt der nächste Lauf fort, und der Mandant wird nicht `DELETED`. Für einen
+     Mandanten in `DELETED` schreibt das Framework keinen Vermerk mehr.
+7. **Konfiguration und Verbindung:** `ArchiveDatabaseConfiguration { server, port, database, schema, writer: SecretRef,
+   purger: SecretRef, connectTimeout?, statementTimeout? }` übergibt die Komposition beim Start; die Zeitgrenzen sind
+   `ARCHIVE_CONNECT_TIMEOUT` (SPEC-416) und `ARCHIVE_STATEMENT_TIMEOUT` (SPEC-417). Zugangsdaten bezieht das Framework
+   allein über den Port `SecretProvider` (SPEC-095 f)), je Verbindungsaufbau; kein Wert steht in Konfiguration, Log
+   oder Fehlermeldung. Die Verbindung ist eine Verbindung ohne Zielsystem mit dem Namen `archive` und unterliegt dem
+   TLS-Profil mit Prüfung von Zertifikatskette und Servernamen (SPEC-267 Nr. 1 und Nr. 11 c)). Beim Start verbindet sich
+   der Adapter mit der schreibenden Rolle und liest beide Tabellen: Eine fehlende oder ungültige Angabe, eine fehlende
+   oder nicht lesbare Tabelle ist `ARCHIVE_CONFIGURATION_INVALID`, eine nicht erreichbare Datenbank
+   `ARCHIVE_UNAVAILABLE`, eine nicht absicherbare Verbindung `TRANSPORT_NOT_SECURED`; der Start endet, bevor eine
+   Anfrage angenommen wird. Fällt die Ablage danach aus, laufen Anfragen weiter (Nr. 2).
+8. **Restore:** Nach dem Zurücksetzen allein der Datenhaltung liest das Framework die Ablage in den Schritten nach
+   SPEC-222 Nr. 5 e) und wendet Löschungen (SPEC-125 g)) und Vermerke (SPEC-362 Nr. 6) an, bevor es Anfragen bedient
+   oder ein Lauf stattfindet. Scheitert ein Lesen, endet der Schritt mit `ARCHIVE_UNAVAILABLE`, und es bedient nichts,
+   bis er für jeden Mandanten gelungen ist; die Wiederholung ist idempotent. Restrisiko: Ein beim Verlust der
+   Datenhaltung noch ausstehender Eintrag fehlt in der Ablage.
+9. **Mandant:** Jede Anweisung des Adapters führt `tenant_id`; die Isolationsfälle (SPEC-304 Nr. 1) und die
+   Port-Contract-Fixtures (SPEC-078) beider Ports, auch zu Idempotenz, `purge` und nicht lesbarer Ablage, liegen im
+   Testkit, und der Adapter besteht sie in jedem Release.
 
 ### SPEC-126 — Zugriffsentscheidung und geschützte Attribute
 Jeder Zugriff, lesend wie schreibend, auf Objekte und Attribute wird vom Policy-Port entschieden (SPEC-382; Ausnahmen
@@ -1552,7 +1637,7 @@ Policy.
    |---|---|---|---|---|
    | `COMMAND` | Command eines Principals an einem Driving Port, soweit keine Zeile darunter gilt, auch die direkte Zuordnung im Startzustand | sein `ActorRecord`; bei einem Systemkontext dessen `actors` | Datensätze, Outbox und Aufträge der Transaktion | `CAU-E2E-01` |
    | `APPROVAL` | Freigabe, die eine vorgelegte Änderung wirksam macht: Rollenänderung, Principal-Zuordnung, Quellenkonfiguration, Ausnahme, Abbildung und Erstübernahme | Vorschlagende bzw. Anfordernde und Zustimmende | wirksame Datensätze, Neuberechnung der Rolle, Outbox, Provisionierungsaufträge (Zielkonfiguration auch Neuableitung, mit `onlyBy`, SPEC-408 Nr. 7) | `CAU-E2E-02` |
-   | `REQUEST_EXECUTION` | Ausführung, Ablehnung, Scheitern und Entfall einer Zugriffsanfrage | `requester` samt dessen `causes` (bei `ASSIGN` ggf. mit `onlyBy`, Nr. 9) und jede zählende Zustimmende bzw. die Ablehnende | `origin` der Zuweisung, Outbox, Aufträge | `CAU-E2E-03` |
+   | `REQUEST_EXECUTION` | Ausführung, Ablehnung, Scheitern und Entfall einer Zugriffsanfrage | `requester` samt dessen `causes` (bei `ASSIGN` ggf. mit `onlyBy`, Nr. 9) und jede zählende Zustimmende bzw. die Ablehnende (bei Vertretung die vertretende, nicht die vertretene oder festlegende Person) | `origin` der Zuweisung, Outbox, Aufträge | `CAU-E2E-03` |
    | `DESIRED_STATE` | Neuberechnung des Sollzustands | die der Änderung, die `desiredVersion` erhöht | Provisionierungsauftrag | `CAU-E2E-04` |
    | `PROVISIONING` | Provisionierungsauftrag, seine Ausführung, Wiederholung und Wirkungen (`account`, externe Kennung) | die des Auftrags; ein jüngerer Auftrag vereinigt die der überholten, nicht verifizierten | Auftrag, Outbox zu `account` | `CAU-E2E-05` |
    | `DRIFT` | Drift-Prüfung und Rückführung | die des letzten verifizierten Auftrags des Paars, ohne einen leer | Auftrag | `CAU-E2E-06` |
@@ -1562,7 +1647,7 @@ Policy.
    | `RECERTIFICATION` | Entscheidung und Fristende einer Kampagne samt `autoRevoke` und Eskalation | Entscheidende; am Fristende die Anlegenden und Startenden | `origin` der Zuweisung, Outbox, Aufträge | `CAU-E2E-10` |
    | `INVENTORY` | Bestandsaufnahme, Zuordnen, Ausnehmen, Ablauf einer Ausnehmung | Anfordernde, Zuordnende bzw. Ausnehmende | Lauf, `AccountAdoption`, Ausnehmung, Auftrag | `CAU-E2E-11` |
    | `SOURCE_RUN` | Lauf einer führenden Quelle samt Anhalten und Verfall | Beteiligte (SPEC-361 Nr. 1) | Lauf, Datensätze, Outbox, Aufträge | `CAU-E2E-12` |
-   | `SCHEDULE` | zeitgesteuerte Übergänge: Lebenszyklus samt sofort fälliger Folgen, Beginn und Ende einer Zuweisung, Verfall einer Anfrage, Ende einer Ausnahme | wer das Datum bzw. den Übergang, der die Frist begann, die Zuweisung samt Verlängerung, die Anfrage bzw. die Ausnahme verursacht hat | je Datum bzw. Frist am Datensatz, Outbox, Aufträge | `CAU-E2E-13` |
+   | `SCHEDULE` | zeitgesteuerte Übergänge: Lebenszyklus samt sofort fälliger Folgen, Beginn und Ende einer Zuweisung, Verfall einer Anfrage, Ende einer Ausnahme, Ablauf einer Vertretung | wer das Datum bzw. den Übergang, der die Frist begann, die Zuweisung samt Verlängerung, die Anfrage, die Ausnahme bzw. die Vertretung verursacht hat | je Datum bzw. Frist am Datensatz, Outbox, Aufträge | `CAU-E2E-13` |
    | `DELETION` | Löschen eines Objekts samt Folgen an Relationen, Anfragen, Zuweisungen und Aufträgen | die des Löschbefehls bzw. des fälligen Löschens | Outbox, Aufträge | `CAU-E2E-14` |
    | `RESTRICTION` | Entstehen und Bestätigen ruhender Beziehungen | die des Übergangs bzw. Bestätigende | Aufträge | `CAU-E2E-15` |
    | `PROCESS` | Befehle eines Prozesses samt Beenden und Lösen, `EMIT_EVENT`, Activity | SPEC-386 Nr. 8 c) | Instanz, `origin`, `requester`, Outbox, Aufträge | `CAU-E2E-16` |
@@ -1581,13 +1666,34 @@ Policy.
      Nachricht und Header tragen keine Urheber, und kein Driving Port nimmt sie vom Consumer an; das gilt für jeden
      Messaging-Adapter, auch einen eigenen.
    - b) Weil eine erneute Zustellung möglich bleibt, bleiben von der Zeile nach dem bestätigten Versand `tenantId`,
-     `eventId` und `causes` erhalten; ihr Nutzinhalt entfällt dabei, sodass keine Attributwerte zurückbleiben. Der Rest
-     entfällt allein mit dem Mandanten (SPEC-301 Nr. 5 b)). Das Entfernen von Attributwerten (SPEC-125 d)) lässt
-     `eventId` und `causes` stehen.
-   - c) Fehlt die Zeile, etwa für ein Ereignis aus dem Verlustfenster eines Restores, oder führt sie kein gültiges
-     `CauseSet`, wird das Ereignis mit `CAUSES_MISSING` ohne Wirkung abgewiesen. Ein Ausfall der Datenhaltung ist
-     keine Abweisung: Die Verarbeitung scheitert, und das Ereignis wird erneut zugestellt. Die
-     Port-Contract-Fixtures (SPEC-078) prüfen a) bis c).
+     `eventId`, `causes` und `sentAt` erhalten; ihr Nutzinhalt entfällt dabei, sodass keine Attributwerte
+     zurückbleiben. `sentAt` ist der Zeitpunkt (Port `Clock`, SPEC-226 Nr. 4), zu dem die erste Bestätigung des Versands
+     festgeschrieben wird, und wird nie neu gesetzt. Das Entfernen von Attributwerten (SPEC-125 d)) lässt `eventId`,
+     `causes` und `sentAt` stehen.
+   - c) **Aufbewahrungsfrist** ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)): Die Frist
+     endet mit `sentAt` plus `EVENT_CAUSES_RETENTION` (SPEC-418) als Vielfaches von 24 Stunden; maßgeblich ist der
+     eingestellte Wert zum Zeitpunkt der Prüfung. Die Verarbeitung prüft sie in ihrer Transaktion an der Zeile, auch
+     wenn diese noch nicht entfernt ist: Ab `now` ≥ Fristende wird das Ereignis abgewiesen, auch ein noch nicht
+     verarbeitetes. Eine Zeile ohne `sentAt` (zugestellt, bevor die Bestätigung festgeschrieben ist) ist nicht
+     abgelaufen.
+   - d) **Entfernen:** Ein Worker (`blf-engine`, `adapter.driving`) entfernt über den Persistenz-Port die Zeilen mit
+     abgelaufener Frist als Ganzes, beim Start und im Abstand `EVENT_CAUSES_CLEANUP_INTERVAL` (SPEC-419), je Mandant in
+     Gruppen von höchstens `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420) je Transaktion, idempotent und wiederanlaufend.
+     Er läuft auch in gesperrten und zur Löschung vorgemerkten Mandanten (Ausnahme zu SPEC-301 Nr. 6 a)) und ohne
+     gebundenen Messaging-Adapter für zuvor versandte Zeilen. Eine Zeile ohne `sentAt` entfernt er nicht. Spätestens
+     mit dem Mandanten entfällt jede Zeile (SPEC-301 Nr. 5 b)). Eine Verlängerung der Frist holt entfernte Zeilen nicht
+     zurück.
+   - e) **Abweisung:** Ist die Frist abgelaufen, fehlt die Zeile, etwa nach d) oder für ein Ereignis aus dem
+     Verlustfenster eines Restores, oder führt sie kein gültiges `CauseSet`, wird das Ereignis mit `CAUSES_MISSING`
+     ohne Wirkung abgewiesen: Es entsteht weder Auftrag noch Instanz noch Wertänderung. Die Abweisung ist endgültig,
+     der Consumer quittiert die Zustellung, protokolliert sie ohne Personendaten (SPEC-128) und zählt sie in
+     `blf.events.rejected` (SPEC-421). Das gilt für jeden Consumer des Frameworks, auch den Calculation-Consumer
+     (SPEC-026). Ein Ausfall der Datenhaltung ist keine Abweisung: Die Verarbeitung scheitert, und das Ereignis wird
+     erneut zugestellt. Die Port-Contract-Fixtures (SPEC-078) prüfen a) bis e).
+   - f) **Restrisiko:** Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion auf diese Ereignisse,
+     auch eine Neuberechnung und ein Prozess; ihre offenen Urheber (SPEC-386 Nr. 8 e)) bleiben dabei bestehen, bis eine
+     spätere Änderung neu rechnet oder das Objekt entfällt. Nach einem Restore weist die Frist auch die wieder
+     vorhandenen Zeilen ab, deren Frist abgelaufen ist.
 4. **Wirkung:** Die Ausschlüsse nach SPEC-348 Nr. 11 prüft allein die Verarbeitung (SPEC-382 Nr. 5 f)); die übrigen
    Erzeuger geben die Urheber weiter, ohne selbst danach zu prüfen.
 5. **Durchsetzung:** `UnitOfWork` nimmt einen Outbox-Eintrag oder Auftrag nur mit `CauseSet` an; fehlt `origins`, oder
@@ -1605,14 +1711,15 @@ Policy.
    Fälle laufen in jeder Komposition (SPEC-399).
 7. **Felder:** Wo eine Zeile die Urheber später aus einem Datensatz liest, führt er sie als Feld: `dueCauses` am
    Datensatz des Lebenszyklus (SPEC-224), `origin.causes` jeder Zuweisung (SPEC-309), `requester` und `approvals` der
-   Anfrage (SPEC-310), `grantedBy` und `causes` der Ausnahme bzw. Konfliktmeldung (SPEC-311), `createdBy`, `startedBy`
-   und `decidedBy` der Kampagne und ihrer Positionen (SPEC-312), `causes` am Neuberechnungsauftrag der Rolle (SPEC-308),
-   am Eintrag `RulePackageLifecycle` (SPEC-027), an Provisionierungs- und Neuberechnungsaufträgen (SPEC-119, SPEC-004),
-   am Lauf einer Quelle, der Bestandsaufnahme und der Pseudonymisierung (SPEC-359, SPEC-363, SPEC-241), an
-   `AccountAdoption` und Ausnehmung (SPEC-364), an Instanz, Abbruch, offenem Urheber, Vermerk und Aktivierungsauftrag
-   (SPEC-124, SPEC-005, SPEC-386, [LH-FA-03.a](#lh-fa-03a--recalculation)), `requestedBy`, `approvedBy` der Rückführung
-   (SPEC-239) sowie `causes` des wirksamen Stands einer Zielkonfiguration und ihrer Neuableitung (SPEC-408 Nr. 7). Die
-   Ausgabe bildet ihr `CauseSet` aus diesen Feldern.
+   Anfrage (SPEC-310), `grantedBy` und `causes` der Ausnahme bzw. Konfliktmeldung (SPEC-311), `appointedBy` der
+   Vertretung (SPEC-412), `createdBy`, `startedBy` und `decidedBy` der Kampagne und ihrer Positionen (SPEC-312),
+   `causes` am Neuberechnungsauftrag der Rolle (SPEC-308), am Eintrag `RulePackageLifecycle` (SPEC-027), an
+   Provisionierungs- und Neuberechnungsaufträgen (SPEC-119, SPEC-004), am Lauf einer Quelle, der Bestandsaufnahme und
+   der Pseudonymisierung (SPEC-359, SPEC-363, SPEC-241), an `AccountAdoption` und Ausnehmung (SPEC-364), an Instanz,
+   Abbruch, offenem Urheber, Vermerk und Aktivierungsauftrag (SPEC-124, SPEC-005, SPEC-386,
+   [LH-FA-03.a](#lh-fa-03a--recalculation)), `requestedBy`, `approvedBy` der Rückführung (SPEC-239) sowie `causes` des
+   wirksamen Stands einer Zielkonfiguration und ihrer Neuableitung (SPEC-408 Nr. 7). Die Ausgabe bildet ihr `CauseSet`
+   aus diesen Feldern.
 8. **Fehlende Urheber:** Fehlt bei einem Entzug (Beenden oder Verkürzen einer Zuweisung, auch durch Frist oder
    `autoRevoke`, Entzug in einem Ziel, Löschen) oder bei einem zeitgesteuerten Übergang die Angabe im Datensatz, bricht
    die Transaktion nicht ab: Der Übergang wirkt mit seinen unmittelbaren Folgen, sein `CauseSet` trägt `unknown`, ein
@@ -1730,6 +1837,11 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      und Ziel.
    - i) `process` steht allein in der Frage eines Prozesses nach Nr. 5 f); `principal`, `identity`, `roles`,
      `systemRoles` und `call` fehlen dann.
+   - j) **Frage über eine vertretene Person** (SPEC-412 Nr. 6 c)): `subject` führt den Principal der vertretenen Person,
+     ihre Identität, Rollen und Systemrollen, ohne `principalType` und ohne `call` (wie nach e)). Abweichend von c) ist
+     `identity.active` wahr, wenn die Identität `ACTIVE` oder `DISABLED` mit `TEMPORARY_ABSENCE` und ohne fälligen
+     Austritt ist; der Autorisierungsschritt wendet Nr. 2 c) auf sie nicht an. Die Frage erlaubt dem Vertretenden
+     nichts; seine eigene Erlaubnis wird getrennt gefragt.
 2. **Autorisierungsschritt** (`blf-security`): Jeder Use Case, der den Zugriff eines Principals prüft, die Auflösung
    nach Nr. 4 und die Frage eines Prozesses nach Nr. 5 f) rufen ihn; außer ihm und den Abfragen (SPEC-387) ruft niemand
    den Port. Alle Fragen eines Commands stehen vor seinem ersten Schreiben und werden mit dem Stand vor ihm beantwortet.
@@ -1770,7 +1882,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      Setzen des Datums, beim Anlegen der Zuweisung bzw. bei der Freigabe der Konfiguration,
    - c) die Änderungen eines angeforderten oder freigegebenen Laufs einer führenden Quelle (SPEC-359 Nr. 7),
    - d) `PrincipalBootstrapPort`, `OperatorBindingPort` und die Übergabe der Allowlist,
-   - e) Lesen und Zurückziehen der eigenen Zugriffsanfrage durch den Antragsteller (SPEC-310 Nr. 5 und Nr. 7),
+   - e) Lesen und Zurückziehen der eigenen Zugriffsanfrage durch den Antragsteller (SPEC-310 Nr. 5 und Nr. 7), Lesen
+     und Beenden der eigenen Vertretung durch die vertretene und die vertretende Person (SPEC-412 Nr. 4 a) und Nr. 7),
    - f) die Verarbeitung, mit der das Framework freigegebene Regeln ausführt: das Zurückschreiben berechneter Attribute
      (SPEC-004) und die Befehle eines Prozesses (SPEC-401) samt den Zugriffen ihrer Auswertungen; Grundlage ist die
      Freigabe des Regelpakets (SPEC-041). Ausgenommen davon sind die geschützten Merkmale: Ändert ein Befehl eines
@@ -1861,11 +1974,12 @@ für eine nicht vorhandene Kennung `ALL_OF_TYPE`, als Vorbedingung einer Auswahl
 | `principal.link.manage` (`E` beim Anfordern), `principal.link.approve` (`E`), `principal.link.read` | Principal-Zuordnung (SPEC-346) | `T` |
 | `role.read`, `role.change.propose`, `role.change.approve` (`E`) | Rollenkatalog (SPEC-308) | `O` Rolle |
 | `role.assign`, `role.revoke` | direkt zuweisen und entziehen (SPEC-309) | `R(ASSIGNMENT)` |
-| `access.request.self`, `access.request.other`, `access.request.approve` (`E`), `access.request.read` | Zugriffsanfragen (SPEC-310) | `R(ACCESS_REQUEST)` |
+| `access.request.self`, `access.request.other`, `access.request.approve` (`E`), `access.request.approve.delegated` (`E`), `access.request.read` | Zugriffsanfragen (SPEC-310) | `R(ACCESS_REQUEST)` |
 | `sod.exception.approve` (`E`, `S`) | Ausnahme genehmigen (SPEC-311) | `O` Identität |
 | `sod.conflict.read` | Konflikte (SPEC-311) | `T` |
 | `recertification.manage` | Kampagnen anlegen und starten (SPEC-312) | `T` |
-| `recertification.read`, `recertification.decide` (`E`), `recertification.escalation.decide` (`E`, `S`) | Kampagnen (SPEC-312) | `R(CAMPAIGN)` |
+| `recertification.read`, `recertification.decide` (`E`), `recertification.decide.delegated` (`E`), `recertification.escalation.decide` (`E`, `S`) | Kampagnen (SPEC-312) | `R(CAMPAIGN)` |
+| `deputy.appoint` (`E`), `deputy.end`, `deputy.read` | Vertretung festlegen, beenden, lesen (SPEC-412) | `O` vertretene Identität |
 | `access.report.read` | Berichte (SPEC-313); der Export `T` | `O` Identität bzw. Rolle |
 | `source.configure`, `source.approve` (`E`), `source.run`, `source.probe`, `source.release` (`E`), `source.report.read`, `source.remove`, `source.block.read`, `source.block.lift` | führende Quellen (SPEC-366) | `T` |
 | `source.unlink` | entknüpfen (SPEC-362) | `O` Identität |
@@ -2579,6 +2693,11 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-395` | `POLICY_QUERY_SCAN_SIZE` | 1000 | Höchstzahl der je Seite geprüften Kandidaten einer Listenabfrage (SPEC-387 Nr. 7) |
 | `SPEC-400` | `PERF_POLICY_PROFILE` | Anm. 4 | Berechtigungsmodell und Bestand der Leistungsmessung (SPEC-203 Nr. 1 und Nr. 7) |
 | `SPEC-409` | `TARGET_DERIVATION_BATCH_SIZE` | 500 (mindestens 1) | Höchstzahl der Paare je Transaktion einer Neuableitung nach einer Zielfreigabe (SPEC-408 Nr. 7 d)) |
+| `SPEC-416` | `ARCHIVE_CONNECT_TIMEOUT` | 5 s (mindestens 1 s) | Timeout-Budget für den Verbindungsaufbau zur Datenbank der Ablage (SPEC-411 Nr. 7); ein kleinerer Wert ist `ARCHIVE_CONFIGURATION_INVALID` |
+| `SPEC-417` | `ARCHIVE_STATEMENT_TIMEOUT` | 30 s (mindestens 1 s) | Timeout-Budget je Anweisung an die Ablage (SPEC-411 Nr. 7); ein kleinerer Wert ist `ARCHIVE_CONFIGURATION_INVALID` |
+| `SPEC-418` | `EVENT_CAUSES_RETENTION` | 30 Tage (ganze Tage, mindestens 1); je Installation, gilt in jedem Mandanten | Aufbewahrungsfrist für Kennung und Urheber versandter Ereignisse ab `sentAt` (SPEC-402 Nr. 3 c)); ein anderer Wert wird beim Start mit `EVENT_CONFIGURATION_INVALID` abgewiesen |
+| `SPEC-419` | `EVENT_CAUSES_CLEANUP_INTERVAL` | 3600 s (mindestens 1 s) | Abstand, in dem abgelaufene Zeilen versandter Ereignisse entfernt werden, zusätzlich zum Start (SPEC-402 Nr. 3 d)); ein kleinerer Wert ist `EVENT_CONFIGURATION_INVALID` |
+| `SPEC-420` | `EVENT_CAUSES_CLEANUP_BATCH_SIZE` | 500 (mindestens 1) | Höchstzahl der Zeilen je Transaktion dieses Entfernens; ein kleinerer Wert ist `EVENT_CONFIGURATION_INVALID` |
 | `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
 | `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen (Prüfreihenfolge: SPEC-238 Nr. 3 c)) |
 
@@ -2713,6 +2832,9 @@ tragen den Code, einen Hinweis zur Behebung (SPEC-204) und die Korrelations-ID, 
 | `ASSIGNMENT_DURATION_EXCEEDED` | 422 |
 | `ACCESS_REQUEST_INVALID` | 422 |
 | `ACCESS_REQUEST_DUPLICATE` | 409 |
+| `DEPUTYSHIP_CONFLICT` | 409 |
+| `DEPUTYSHIP_INVALID` | 422 |
+| `DEPUTYSHIP_STATE_INVALID` | 409 |
 | `ACCESS_REQUEST_STATE_INVALID` | 409 |
 | `IDENTITY_CONTEXT_MISSING` | 403 |
 | `FOUR_EYES_VIOLATION` | 403 |
@@ -2760,8 +2882,10 @@ Die übrigen Codes erreichen keinen Client des REST-Adapters und haben keinen St
 einer Neuableitung, `CONFORMANCE_TIMEOUT` und `THREAT_MODEL_REVIEW_REQUIRED` Ergebnisse von Gates und
 `PORT_NOT_CONFIGURED`, `CONNECTOR_CONFIGURATION_INVALID`, `AUDIT_CONFIGURATION_INVALID`,
 `LIFECYCLE_CONFIGURATION_INVALID`, `TENANT_CONFIGURATION_INVALID`, `GOVERNANCE_CONFIGURATION_INVALID`,
-`PSEUDONYMIZATION_CONFIGURATION_INVALID`, `INSTALLATION_CONFIGURATION_INVALID` und `TYPE_REGISTRATION_INVALID`
-Bootstrap-Fehler. `ALLOWLIST_INVALID` meldet die Übergabe der Allowlist an die Anwendung (SPEC-336 Nr. 1) und erreicht
+`PSEUDONYMIZATION_CONFIGURATION_INVALID`, `INSTALLATION_CONFIGURATION_INVALID`, `EVENT_CONFIGURATION_INVALID`,
+`ARCHIVE_CONFIGURATION_INVALID` und `TYPE_REGISTRATION_INVALID`
+Bootstrap-Fehler. `ARCHIVE_UNAVAILABLE` ist Bootstrap-Fehler und Ergebnis eines Schritts nach einem Restore und erreicht
+keinen Client. `ALLOWLIST_INVALID` meldet die Übergabe der Allowlist an die Anwendung (SPEC-336 Nr. 1) und erreicht
 keinen Client; ebenso `PRINCIPAL_OPENING_INVALID` die Übergabe einer Öffnung (SPEC-347) und `OPERATOR_BINDING_INVALID`
 die Übergabe der Bindungen (SPEC-357). `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_COLUMN_MISSING`,
 `SOURCE_LIMIT_EXCEEDED`, `SOURCE_APPLY_INCOMPLETE` und `INVENTORY_FAILED` sind Fehlercodes eines Laufs.
@@ -2770,7 +2894,7 @@ Zusätzlich gilt: `TRANSPORT_CONFIGURATION_INVALID` und `TRANSACTION_ADAPTER_NOT
 erreichen keinen Client des REST-Adapters. `TRANSPORT_NOT_SECURED` ist außer Ursachencode eines Auftrags (SPEC-139) auch
 Bootstrap-Fehler: Das Framework kann beim Start die Verbindung zur Datenhaltung von `blf-persistence-postgresql` nicht
 mit erzwungener Transportabsicherung herstellen (SPEC-267 Nr. 7 a)), auch weil `resolve` ihr Client-Zertifikat nicht
-liefert (SPEC-095 f) (2)).
+liefert (SPEC-095 f) (2)); dasselbe gilt für die Datenbank der Ablage (SPEC-411 Nr. 7).
 
 ### SPEC-120 — Fehlercodes zu den Negative-Kriterien des Lastenhefts
 
@@ -2785,6 +2909,9 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `CONNECTOR_PERMANENT_FAILURE` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Dauerhafter Fehler einer der Klassen nach SPEC-139: ungültige Zugangsdaten, fehlende Rechte, Validierungs- oder Schemaverstoß, fehlende Definition im Ziel, Verstoß gegen Rechtegrenze, Geltungsbereich oder Abbildung, fehlende Transportabsicherung (Keycloak: SPEC-135); ein mehrdeutiger Treffer gehört nicht dazu, er ist Quarantäne mit `MATCH_AMBIGUOUS`; der Ursachencode steht im Auftrag (SPEC-139), und der Fehlercode gilt auch für Verstöße, die vor dem Aufruf erkannt werden | Keine automatische Wiederholung; der Auftrag geht nach `QUARANTINED` und verlässt den Zustand nur durch eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen, SPEC-119 Nr. 3) |
 | `TOKEN_REJECTED` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Fehlendes Token, ungültige Signatur, falscher Issuer/Audience, abgelaufenes Token, unzulässiger Algorithmus, nicht bestimmbarer oder falscher Token-Typ (ID-Token statt Access Token), unbekanntes `kid` (SPEC-091) | Keine Mutation, keine Provisionierung |
 | `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt oder Modulversionen sind inkompatibel; fehlt der Port `UnitOfWork`, gilt allein `TRANSACTION_ADAPTER_NOT_CONFIGURED` | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
+| `ARCHIVE_CONFIGURATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Angaben der Ablage fehlen oder sind ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung (SPEC-411 Nr. 3 und Nr. 7) | Bootstrap-Fehler, keine Anfrage angenommen |
+| `ARCHIVE_UNAVAILABLE` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | Ablage beim Start oder bei der Wiederanwendung nach einem Restore nicht lesbar (SPEC-411 Nr. 7 und Nr. 8) | Es wird nichts bedient (fail-closed) |
+| `EVENT_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | `EVENT_CAUSES_RETENTION`, `EVENT_CAUSES_CLEANUP_INTERVAL` oder `EVENT_CAUSES_CLEANUP_BATCH_SIZE` außerhalb der Grenzen (SPEC-418 bis SPEC-420) | Bootstrap-Fehler, keine Anfrage angenommen |
 | `TRANSACTION_ADAPTER_NOT_CONFIGURED` | [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | Beim Start ist kein Transaktionsadapter angebunden, also keine Implementierung des Ports `UnitOfWork` (SPEC-026, [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith)) | Start abgewiesen (fail-closed), bevor eine Anfrage angenommen wird; kein Zugriff auf die Datenhaltung; Bootstrap-Fehler |
 | `OBJECT_REFERENCED` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Löschung eines Objekts, auf das noch eingehende Referenzen bestehen (SPEC-125) | Löschung abgelehnt, alle beteiligten Objekte unverändert |
 | `RELATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Relation verletzt die veröffentlichte Kardinalität oder verweist auf ein nicht existentes Ziel (SPEC-125) | Änderung vollständig abgelehnt, weder Relation noch Outbox-Ereignis |
@@ -2837,8 +2964,11 @@ festgelegten Audit-Ereignisse (SPEC-314 Nr. 4 a)).
 | Code | Bezug | Auslöser |
 |---|---|---|
 | `MANAGED_TYPE_WRITE_REJECTED` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Schreib-Command der Objekt- oder Relationsports oder eine Regel auf einen verwalteten Typ bzw. eine verwaltete Relation (SPEC-253 Nr. 10 d)) |
-| `ROLE_DEFINITION_INVALID` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Zu wenige `owners`, `requiredApprovers` nicht passend zu `approvedBy`, ungültige `identityKinds`, Höchstdauer unter 1, ungültiger oder doppelter Berechtigungsname (SPEC-308 Nr. 1) |
+| `ROLE_DEFINITION_INVALID` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Zu wenige `owners` oder benannte Genehmigende, keine, mehr als drei oder ungültige Genehmigungsstufen, ungültige `identityKinds`, Höchstdauer unter 1, ungültiger oder doppelter Berechtigungsname (SPEC-308 Nr. 1) |
 | `ROLE_CHANGE_PENDING` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Zweiter Vorschlag für eine Rolle mit offenem Vorschlag |
+| `DEPUTYSHIP_INVALID` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Vertretene und vertretende Identität gleich, nicht von der Art `PERSON`, ausgetreten oder gelöscht, Ende fehlend, nicht nach Beginn oder nicht in der Zukunft (SPEC-412 Nr. 3 b)) |
+| `DEPUTYSHIP_CONFLICT` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Überschneidende Vertretung derselben Identität |
+| `DEPUTYSHIP_STATE_INVALID` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Beenden einer nicht `ACTIVE` Vertretung |
 | `ROLE_CHANGE_STATE_INVALID` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Entscheidung oder Rücknahme eines Vorschlags, der nicht `PENDING` ist |
 | `ROLE_IN_USE` | [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | Löschen einer Rolle mit Zuweisung, offener Anfrage oder Funktionstrennungsregel |
 | `ROLE_APPROVAL_REQUIRED` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Direkte Zuweisung oder Zuweisung aus dem Regelkatalog einer Rolle mit `approvalRequired` |
@@ -2851,7 +2981,7 @@ festgelegten Audit-Ereignisse (SPEC-314 Nr. 4 a)).
 | `ACCESS_REQUEST_DUPLICATE` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Zweite offene Anfrage gleicher Identität, Rolle und Art |
 | `ACCESS_REQUEST_STATE_INVALID` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Entscheidung, Rücknahme oder Ausführung in einem unpassenden Zustand |
 | `IDENTITY_CONTEXT_MISSING` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Entscheidende Handlung eines Principals ohne zugeordnete Identität (SPEC-348 Nr. 2), auch fehlende Identität des Vorschlagenden einer Rollenänderung |
-| `FOUR_EYES_VIOLATION` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Antragsteller, Begünstigter, derselbe Genehmigende oder dieselbe Person (SPEC-348); eigener Principal oder eigene Person bei der Principal-Zuordnung (SPEC-346); Selbstfreigabe einer Rollenänderung; Freigabe einer Änderung der eigenen Rolle (SPEC-308 Nr. 3 d)); Ausnahme durch die Person des Begünstigten; Ausnahme und Anfrage von derselben Person; eigene Zuweisung in der Rezertifizierung; eigene Person bei Vorgesetzter, Datum und Bestätigung; Entscheidung durch den, der die Vorgesetzte zuletzt gesetzt hat |
+| `FOUR_EYES_VIOLATION` | [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | Antragsteller, Begünstigter, derselbe Genehmigende oder dieselbe Person, auch über eine vertretene oder festlegende Person (SPEC-348, SPEC-412 Nr. 6 d)); eigener Principal oder eigene Person bei der Principal-Zuordnung (SPEC-346); Selbstfreigabe einer Rollenänderung; Freigabe einer Änderung der eigenen Rolle (SPEC-308 Nr. 3 d)); Ausnahme durch die Person des Begünstigten; Ausnahme und Anfrage von derselben Person; eigene Zuweisung in der Rezertifizierung; eigene Person bei Vorgesetzter, Datum und Bestätigung; Entscheidung durch den, der die Vorgesetzte zuletzt gesetzt hat |
 | `SOD_CONFLICT` | [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod) | Konflikt ohne gültige Ausnahme; nennt `packageId` und `sodRuleId` |
 | `SOD_EXCEPTION_INVALID` | [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod) | Ausnahme ohne Begründung oder Ende, Ende vergangen oder über der Höchstdauer, Regel nicht aktiv |
 | `CAMPAIGN_INVALID` | [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung) | Umfang leer oder doppelt belegt, unbekannte Objekte, keine Prüfenden, Prüfender ohne ausdrückliche Erlaubnis `recertification.decide`, Frist nicht in der Zukunft |
@@ -2952,12 +3082,12 @@ Transportabbildung steht in SPEC-129. Jede Abweisung lässt den Zustand unverän
 | `POLICY_UNAVAILABLE` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Policy nicht auswertbar oder nicht erreichbar (SPEC-382 Nr. 1 b), SPEC-385 Nr. 6) |
 | `POLICY_LIMIT_EXCEEDED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Tiefe oder Aufwand einer Entscheidung, Abfrage oder Prüfung auf eigene Vorteile überschritten |
 | `OWN_ADVANTAGE_REJECTED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), h) | Änderung zu Gunsten der eigenen Person, auch durch neu verlangte Konten oder Zuordnungen (SPEC-386, SPEC-404), Zuweisung oder unzulässige Zugriffsanfrage der Verarbeitung für eine auslösende Person (SPEC-348 Nr. 11) |
-| `SELF_APPOINTMENT_REJECTED` | [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) | Benennung der eigenen Person als Verantwortliche oder Prüfende (SPEC-348 Nr. 10) |
+| `SELF_APPOINTMENT_REJECTED` | [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) | Benennung der eigenen Person als Verantwortliche, Prüfende, benannte Genehmigende oder Vertretung (SPEC-348 Nr. 10) |
 | `POLICY_RELATION_TARGET_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) k) | Erlaubnis für `relation.*` ohne Angabe zum Ziel (SPEC-384 Nr. 3) |
 | `POLICY_MODEL_TESTS_FAILED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) e) | Modell ohne Prüffall oder mit scheiterndem (SPEC-384 Nr. 4) |
 | `UNDETERMINED_CONFIRMATION_INVALID` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) | Kein Vermerk zu Objekt und Attribut (SPEC-403) |
 | `UNDETERMINED_VALUE_CHANGED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) | Eingaben, Regelstand oder Vermerk seit der Vorschau geändert (SPEC-403) |
-| `CAUSES_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Outbox-Eintrag oder Auftrag ohne gültiges `CauseSet` (SPEC-402 Nr. 5), ein Fehler der Umsetzung, bzw. Prozessinstanz mit `unknown` (Nr. 8), bzw. Ereignis ohne Zeile der Outbox oder gültiges `CauseSet` darin (Nr. 3 c)) |
+| `CAUSES_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Outbox-Eintrag oder Auftrag ohne gültiges `CauseSet` (SPEC-402 Nr. 5), ein Fehler der Umsetzung, bzw. Prozessinstanz mit `unknown` (Nr. 8), bzw. Ereignis ohne Zeile der Outbox oder gültiges `CauseSet` darin oder nach Ablauf seiner Aufbewahrungsfrist (Nr. 3 e)) |
 
 ## 5. Metriken und Tracing-Felder
 
@@ -2972,6 +3102,8 @@ Transportabbildung steht in SPEC-129. Jede Abweisung lässt den Zustand unverän
 | `SPEC-397` | `blf.policy.decision.duration` | action, outcome | Keine Kennungen, Principals oder Werte |
 | `SPEC-406` | `blf.causes.unknown` (Zahl der Übergänge mit fehlenden Urhebern, SPEC-402 Nr. 8; Alarm bei jedem Wert über null) | origin | Keine Kennungen, Principals oder Werte |
 | `SPEC-410` | `blf.provisioning.derivation.failed` (Zahl der Fehleinträge in `QUARANTINED`, SPEC-408 Nr. 7 d); Alarm bei jedem Wert über null) | kind | Keine Kennungen, Principals oder Werte |
+| `SPEC-421` | `blf.events.rejected` (Zahl der nach SPEC-402 Nr. 3 e) abgewiesenen Zustellungen) | event_type | Keine Kennungen, Principals oder Werte |
+| `SPEC-422` | `blf.archive.pending.age` (Sekunden seit dem Entstehen des ältesten noch nicht in die Ablage geschriebenen Eintrags, 0 ohne Eintrag; Alarm über 300) | kind | Keine Kennungen, Principals oder Werte |
 
 ### SPEC-130 — Metrik-Namensräume
 Metriken, Logfelder und Spans zur Principal-Zuordnung nennen weder Aussteller noch Kennung eines zugeordneten
@@ -3012,13 +3144,15 @@ Transaktionen bei Exportfehlern.
 | `SPEC-020` | `ObjectChanged.v2` | Outbox-Event mit dem Pflichtfeld `tenantId` (SPEC-003, SPEC-300 Nr. 8); Nachrichtenschlüssel ist die Objektkennung (`aggregateId`); der Relay sichert keine Reihenfolge der Veröffentlichung zu, Empfänger stützen sich auf `aggregateVersion` (SPEC-003) und sind idempotent (SPEC-094) |
 | `SPEC-291` | `RelationChanged.v2` | Outbox-Event einer angelegten oder gelöschten Relation (SPEC-125) mit dem Pflichtfeld `tenantId`, `relationId`, `relationTypeId`, `sourceId`, `targetId`, `version` und `change` (`CREATED` oder `DELETED`), ohne Attributwerte; Nachrichtenschlüssel ist `sourceId`; Zustellung und Idempotenz wie SPEC-020; Quelle der Neuberechnung, wenn ein Messaging-Adapter gebunden ist ([LH-FA-03.a](#lh-fa-03a--recalculation)) |
 | `SPEC-021` | `RecalculateObject.v1` | Interner Command |
-| `SPEC-327` | `POST /v1/role-changes`, `POST /v1/role-changes/{changeId}/decision`, `POST /v1/role-changes/{changeId}/withdraw`, `GET /v1/role-changes/{changeId}`, `GET /v1/roles`, `GET /v1/roles/{roleId}` | Rollenkatalog (SPEC-308): Vorschlag mit `kind` und der Definition, Entscheidung `APPROVE` oder `REJECT` mit `If-Match`; Berechtigungen nach SPEC-314 Nr. 2; jeder schreibende Aufruf trägt `commandId`, eine Wiederholung liefert das erste Ergebnis |
+| `SPEC-327` | `POST /v1/role-changes`, `POST /v1/role-changes/{changeId}/decision`, `POST /v1/role-changes/{changeId}/withdraw`, `GET /v1/role-changes/{changeId}`, `GET /v1/roles`, `GET /v1/roles/{roleId}` | Rollenkatalog (SPEC-308): Vorschlag mit `kind` und der Definition (`approvalStages[] { kind, approvals, approvers[]? }`, SPEC-308 Nr. 1 c)), Entscheidung `APPROVE` oder `REJECT` mit `If-Match`; Berechtigungen nach SPEC-314 Nr. 2; jeder schreibende Aufruf trägt `commandId`, eine Wiederholung liefert das erste Ergebnis |
 | `SPEC-328` | `POST /v1/identities/{id}/role-assignments`, `DELETE /v1/identities/{id}/role-assignments/{assignmentId}`, `GET /v1/identities/{id}/role-assignments` | Direktes Zuweisen mit `roleId`, `validFrom?`, `validTo?` und Entziehen mit `If-Match` (SPEC-309); `origin` nimmt die Schnittstelle nicht an |
-| `SPEC-329` | `POST /v1/access-requests`, `POST /v1/access-requests/{requestId}/decision`, `POST /v1/access-requests/{requestId}/withdraw`, `GET /v1/access-requests/{requestId}`, `GET /v1/access-requests` | Zugriffsanfragen (SPEC-310): Antrag mit `kind`, `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?`; Entscheidung `APPROVE` oder `REJECT` mit `reason` und `If-Match`; Ausführung ist keine Operation der Schnittstelle |
+| `SPEC-329` | `POST /v1/access-requests`, `POST /v1/access-requests/{requestId}/decision`, `POST /v1/access-requests/{requestId}/withdraw`, `GET /v1/access-requests/{requestId}`, `GET /v1/access-requests` | Zugriffsanfragen (SPEC-310): Antrag mit `kind`, `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?`; Entscheidung `APPROVE` oder `REJECT` mit `reason`, `representedIdentityId?` und `If-Match`; Ausführung ist keine Operation der Schnittstelle |
 | `SPEC-330` | `POST /v1/sod-exceptions`, `GET /v1/sod-conflicts` | Ausnahme genehmigen (`identityId`, `packageId`, `sodRuleId`, `justification`, `validUntil`) und Konflikte abrufen (SPEC-311); Regeln entstehen über die Regelpakete |
-| `SPEC-331` | `POST /v1/recertification-campaigns`, `POST /v1/recertification-campaigns/{campaignId}/start`, `POST /v1/recertification-campaigns/{campaignId}/items/{assignmentId}/decision`, `GET /v1/recertification-campaigns/{campaignId}`, `GET /v1/recertification-campaigns/{campaignId}/report` | Rezertifizierung (SPEC-312): Entscheidung `CONFIRM` oder `REVOKE` |
+| `SPEC-331` | `POST /v1/recertification-campaigns`, `POST /v1/recertification-campaigns/{campaignId}/start`, `POST /v1/recertification-campaigns/{campaignId}/items/{assignmentId}/decision`, `GET /v1/recertification-campaigns/{campaignId}`, `GET /v1/recertification-campaigns/{campaignId}/report` | Rezertifizierung (SPEC-312): Entscheidung `CONFIRM` oder `REVOKE` mit `representedIdentityId?` |
 | `SPEC-332` | `GET /v1/access-reports`, `GET /v1/access-reports/export` | Berechtigungsberichte (SPEC-313): genau einer der Parameter `identityId` und `roleId`; die Sicht mit `cursor` und `limit`, der Export als JSON |
-| `SPEC-333` | `RoleChanged.v1`, `RoleAssignmentChanged.v1`, `AccessRequestChanged.v1`, `SodConflictDetected.v1`, `RecertificationCampaignChanged.v1`, `RecertificationEscalated.v1` | Outbox-Ereignisse der Governance mit `tenantId`, Kennungen und Version, ohne Attributwerte, Begründungen und `endReason` (SPEC-314 Nr. 5); Nachrichtenschlüssel ist die Identität bzw., ohne Identität, die Rolle oder Kampagne; Zustellung und Idempotenz wie SPEC-020 |
+| `SPEC-414` | `POST /v1/deputyships`, `POST /v1/deputyships/{deputyshipId}/end`, `GET /v1/deputyships/{deputyshipId}`, `GET /v1/deputyships` | Vertretungen (SPEC-412): Anlage mit `representedIdentityId`, `deputyIdentityId`, `validFrom?`, `validTo` und `commandId`; Ende mit `If-Match`; die Liste mit `identityId`, `cursor` und `limit` |
+| `SPEC-415` | `GET /v1/identities/{id}/requestable-roles` | Auswahl der beantragbaren Rollen (SPEC-413) mit `cursor` und `limit`; die Antwort nennt je Eintrag `roleId`, `name`, `description` und `nextCursor`, nie anderes |
+| `SPEC-333` | `RoleChanged.v1`, `RoleAssignmentChanged.v1`, `AccessRequestChanged.v1`, `SodConflictDetected.v1`, `RecertificationCampaignChanged.v1`, `RecertificationEscalated.v1`, `DeputyshipChanged.v1` | Outbox-Ereignisse der Governance mit `tenantId`, Kennungen und Version, ohne Attributwerte, Begründungen und `endReason` (SPEC-314 Nr. 5); Nachrichtenschlüssel ist die Identität bzw., ohne Identität, die Rolle oder Kampagne, bei Vertretungen die vertretene Identität; Zustellung und Idempotenz wie SPEC-020 |
 | `SPEC-342` | `POST /v1/identities`, `PUT /v1/identities/{id}/responsible`, `GET /v1/identities/{id}/organisation`, `PUT /v1/identities/{id}/unit`, `PUT /v1/identities/{id}/manager`, `POST /v1/organisation-units`, `PATCH /v1/organisation-units/{unitId}`, `DELETE /v1/organisation-units/{unitId}`, `GET /v1/organisation-units`, `GET /v1/organisation/identities-without-manager`, `GET /v1/identities/exit-due`, `GET /v1/service-identities`, `GET /v1/service-identities/responsibility-losses`, `GET /v1/identities/{id}/dormant-links`, `POST /v1/identities/{id}/dormant-links/confirm` | Anlage, Organisation, Verantwortliche und Ruheeinträge (SPEC-337, SPEC-338, SPEC-340, SPEC-341 Nr. 2): `PUT` mit `If-Match` auf die Version nach SPEC-337 Nr. 2 bzw. SPEC-338 Nr. 4, ein leeres Ziel entfernt Einheit bzw. Vorgesetzte; `PATCH` und `DELETE` der Einheit mit `If-Match`; jeder schreibende Aufruf trägt `commandId`; Listen seitenweise mit `cursor` und `limit` (SPEC-288) |
 | `SPEC-351` | `POST /v1/principal-links`, `GET /v1/principal-links`, `POST /v1/principal-link-requests`, `POST /v1/principal-link-requests/{requestId}/decision`, `POST /v1/principal-link-requests/{requestId}/withdraw`, `GET /v1/principal-link-requests` | Principal-Zuordnung (SPEC-346, SPEC-349) im Mandantenkontext: `POST /v1/principal-links` ist die direkte Änderung mit genau einem Eintrag, `…-requests` die Anforderung mit `entries`, `…/decision` Zustimmung (`APPROVE`) oder Ablehnung (`REJECT`), `…/withdraw` die Rücknahme, beide mit `If-Match`; jeder schreibende Aufruf trägt `commandId`. Die Öffnung des Startzustands hat keine Operation (SPEC-347) |
 | `SPEC-398` | `POST /v1/authorization/checks`, `POST /v1/authorization/explanations`, `GET /v1/authorization/objects`, `GET /v1/authorization/identities`, `POST /v1/authorization/model-checks`, `POST /v1/authorization/model-simulations` | Berechtigungsabfragen (SPEC-387) im Mandantenkontext, `model-checks` und `model-simulations` ohne Mandantenkontext für die Installation: `checks` mit `requests`, die Listen mit den Parametern nach SPEC-387 Nr. 1, `cursor` und `limit`; schreibende Wirkung hat keine; der Port der Entscheidung (SPEC-382) hat keine Operation der Schnittstelle |
@@ -3124,6 +3258,9 @@ steht in SPEC-187.
    gebunden, führt das Framework Prozesse mit der eigenen Auftragsverarbeitung aus (persistente Aufträge im selben
    Commit, SPEC-026); der Prozesskern
    `blf-process` enthält keine konkrete Workflow-Engine (SPEC-107).
+5. **Ablage außerhalb der Datenhaltung:** über den Adapter `blf-archive-postgresql` (SPEC-411) in eine eigene
+   PostgreSQL-Datenbank, getrennt von der Datenhaltung nach Nr. 2; ein Adapter für eine andere Ablage gehört nicht zur
+   Lieferung und gilt, sobald er die Port-Contract-Fixtures (SPEC-078) besteht.
 
 ### SPEC-267 — TLS-Profil der Transportabsicherung
 Technische Ausführung von SPEC-184: Das Profil legt fest, was das System bei einer TLS-Verbindung anbietet und annimmt.
@@ -3137,7 +3274,8 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
    Komponente des Betreibers (SPEC-091 Nr. 5), gilt das Profil für deren Endpunkt als Pflicht des Betreibers, und das
    System prüft es nicht. (c) Für LDAPS und StartTLS (SPEC-144 Nr. 7), den JDBC-Connector (SPEC-148 Nr. 6), die
    Datenhaltung des Persistenzadapters `blf-persistence-postgresql`
-   (SPEC-298 Nr. 2), den Broker (SPEC-298 Nr. 3), die Workflow-Engine (SPEC-298 Nr. 4) und den Export per OTLP
+   (SPEC-298 Nr. 2), die Datenbank der Ablage (SPEC-411), den Broker (SPEC-298 Nr. 3), die Workflow-Engine (SPEC-298
+   Nr. 4) und den Export per OTLP
    (SPEC-132) gelten Nr. 2 bis Nr. 8 ebenso.
    - a) Das Framework übergibt dem Client eine Socket-Fabrik bzw. einen `SSLContext`, dessen Sockets die Parameter des
      Profils tragen (`SSLParameters` mit Protokollen, Suites, `namedGroups` und `signatureSchemes`) und dessen
@@ -3248,7 +3386,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
       - (1) Ein Zielsystem ist eine Connector-Konfiguration (`targetId`, SPEC-093); zu ihm gehören die Verbindungen
         seines Connectors nach Nr. 1 (a) und (c) (HTTP-basierte Ziele, LDAPS und StartTLS, JDBC-Connector). Jede
         Verbindung nach Nr. 1 ohne Zielsystem hat einen eigenen Geltungsbereich mit festem Namen: `persistence`
-        (Datenhaltung von `blf-persistence-postgresql`), `broker`,
+        (Datenhaltung von `blf-persistence-postgresql`), `archive` (Datenbank der Ablage, SPEC-411), `broker`,
         `workflow-engine`, `otlp` (Export per OTLP), `oidc-issuer` (Abruf von Discovery-Dokument und JWKS, SPEC-091
         Nr. 4) und `rest-inbound` (eingehende Verbindungen des REST-Driving-Adapters, wenn er TLS selbst terminiert,
         Nr. 1 (b)). Eine Verbindung gehört zu genau einem Zielsystem oder zu genau einem dieser Namen.
@@ -3341,7 +3479,7 @@ sagt `make help`.
 
 ### SPEC-059 — Maven-Artefaktkatalog und Publikationsstatus
 
-Die Matrix SPEC-107 führt 15 funktionale Artefakte, darunter `blf-security-oidc` (SPEC-109) und `blf-policy`, und ein
+Die Matrix SPEC-107 führt 16 funktionale Artefakte, darunter `blf-security-oidc` (SPEC-109) und `blf-policy`, und ein
 BOM; die IAM-Artefakte führt SPEC-110. Jeder Release veröffentlicht alle Artefakte beider Matrizen
 ([LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)); BLF und IAM werden getrennt versioniert
 ([LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). Jedes Artefakt erfüllt die
@@ -3503,8 +3641,9 @@ ReleaseArtifact {
   `aws-identity-center`, `azure` und `google` prüft es ebenso den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12 b)).
   Unabhängig von den Zielen prüft es die Abschnitte „Rückrufprüfung“ (SPEC-267 Nr. 7 a)) und „OIDC-Issuer mit
   RSA-2048-Endzertifikat“ (SPEC-267 Nr. 12 c)) und den Abschnitt „Quelldatei schützen“ mit der Pflichtkonfiguration
-  nach SPEC-358 Nr. 7 und der Bindung nach SPEC-357; `operatorGuide` führt diese ohne `target`, und ein fehlender
-  Abschnitt schlägt ebenso an.
+  nach SPEC-358 Nr. 7 und der Bindung nach SPEC-357 sowie den Abschnitt „Ablage außerhalb der Datenhaltung“ mit
+  Datenbank, Schema, Rollen, getrennter Sicherung und dem Verbot, sie zusammen mit der Datenhaltung zurückzusetzen
+  (SPEC-411); `operatorGuide` führt diese ohne `target`, und ein fehlender Abschnitt schlägt ebenso an.
 - f) `packaging=jar` verlangt eine CycloneDX-SBOM; `packaging=pom` verlangt einen dokumentierten
   Metadaten-/SBOM-Nachweis. Die Artefaktliste muss exakt mit dem Publikationsmanifest übereinstimmen. Für jedes JAR ist
   die eindeutige Zuordnung SBOM → Artefakt über Manifest und Digest zu verifizieren. Eine SBOM ist kein signierter
@@ -3759,7 +3898,8 @@ Outbound Port.
    - **Driven Port:** Schnittstelle, die Kern oder Anwendungsschicht für Technik und Zielsysteme verlangen und selbst
      besitzen: Persistenz, Messaging, Audit, Observability, `PolicyPort` (SPEC-382), `PolicyDataSource`,
      `SystemRoleProvider`, `CursorKeyProvider` (SPEC-388), `PseudonymKeyProvider`, `PseudonymVault`,
-     `DeletionLogArchive`, `DurableMarkArchive`, `TenantRegistry`, `LookupKeyProvider`, `SecretProvider` (SPEC-095 f)),
+     `DeletionLogArchive`, `DurableMarkArchive` (SPEC-411), `TenantRegistry`, `LookupKeyProvider`, `SecretProvider`
+     (SPEC-095 f)),
      `IdentitySource` (SPEC-358) und `ProvisioningTarget`; für jeden gelten die Port-Contract-Fixtures (SPEC-078).
    - **Adapter:** Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet,
      als Driving Adapter oder Driven Adapter; der Anwender kann zu jedem Port einen eigenen Adapter schreiben
@@ -3778,7 +3918,7 @@ Outbound Port.
    | Kern | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy` (Umsetzung von `PolicyPort` und `PolicyQueryPort`) |
    | Anwendungsschicht der IAM-Module | `open-iam-api`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` (mit dem Port `ProvisioningTarget`) |
    | Driving Adapter | `blf-security-oidc` |
-   | Driven Adapter | `blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-process-temporal`, `blf-observability-otel`, `blf-spring-boot-starter`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358) |
+   | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-process-temporal`, `blf-observability-otel`, `blf-spring-boot-starter`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358) |
    | Komposition | kein Modul des Frameworks: die Komposition der Anwendung und die Referenzanwendung (SPEC-283) mit ihrem REST-Driving-Adapter (SPEC-129) |
    | Werkzeug außerhalb des Hexagons | `blf-testing` (SPEC-299 Nr. 2) |
    | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
@@ -3795,7 +3935,7 @@ Outbound Port.
 
      | Modul | Hauptrolle | Paket der zweiten Rolle |
      |---|---|---|
-     | `blf-engine` | Kern | `adapter.driving`: Neuberechnung, Aktivierung (SPEC-026) |
+     | `blf-engine` | Kern | `adapter.driving`: Neuberechnung, Aktivierung, versandte Zeilen (SPEC-026, SPEC-402) |
      | `blf-process` | Kern | `adapter.driving`: Abbruch von Prozessinstanzen (SPEC-005 Nr. 4 c)) |
      | `open-iam-identity` | Anwendungsschicht | `adapter.driving`: Fristen, Löschlauf, Quellen (SPEC-226, SPEC-359) |
      | `open-iam-access` | Anwendungsschicht | `adapter.driving`: Beginn und Ende, Neuberechnung (SPEC-315) |
@@ -3834,7 +3974,8 @@ Outbound Port.
 5. **Randformen:** Die Typmodule unterliegen den Regeln für Typmodule (`ARCH-NEG-12`, SPEC-076). `HEX-05` und
    `ARCH-NEG-17` betreffen Schnittstellen, die Kern, Anwendungsschicht oder ein anderer Adapter implementiert oder
    aufruft. Die öffentlichen Klassen, über die die Komposition und der Build der Anwendung einen Adapter nutzen, sind
-   kein Port: die Ableitung der Schemadatei in `blf-persistence-postgresql` (SPEC-256) und die Verdrahtung der
+   kein Port: die Ableitung der Schemadatei in `blf-persistence-postgresql` (SPEC-256), die Ausgabe der Schemadatei in
+   `blf-archive-postgresql` (SPEC-411 Nr. 4) und die Verdrahtung der
    Adapter (SPEC-101); sie sind Klassen, keine Schnittstellen, die ein anderes Modul implementiert.
    Test-Fixtures führen keine produktive Abhängigkeitskante ein (SPEC-061). Eine Ausnahme von einer Regel `HEX-nn` ist
    eine Architektur-Ausnahme nach SPEC-080.
@@ -3899,6 +4040,8 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
        Restore und der Wiederanwendung des Löschprotokolls (SPEC-125) nicht mehr vorhanden, und ein Payload-Scanner
        findet ihre synthetischen Personendaten weder im Objektspeicher noch in Versionshistorie, Ereignissen und
        Aufträgen.
+     - (d) **Getrennte Ablage:** Zurückgesetzt wird allein die Datenhaltung; die Ablage (SPEC-411) behält ihren Stand,
+       und die Prüfungen nach (c) gelten für Löschungen, die allein sie noch kennt.
 5. **Verfügbarkeit:** Der Betreiber wertet minütliche Bereitschaftsprüfungen der weiteren Komposition je Kalendermonat
    aus; eine Minute gilt als verfügbar, wenn der Bereitschaftsendpunkt, der Datenhaltung und Kern einbezieht,
    erfolgreich antwortet. Zeiten des Totalausfalls der Datenhaltung (dafür gilt das RTO) und angekündigte Wartung zählen
@@ -3958,11 +4101,11 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | Kennung | Umsetzende Abschnitte | Nachweis | Referenzanwendung (SPEC-283) |
 |---|---|---|---|
 | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | [LH-FA-01.a](#lh-fa-01a--typregistrierung-und-snapshot-ableitung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `make test` (SPEC-024), E2E-001 (SPEC-085), `ARCH-NEG-12` (SPEC-082) | E2E-001 (SPEC-085) → `status` |
-| [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | [LH-FA-02.a](#lh-fa-02a--objektänderung), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-356](#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085), PROV-E2E-011 (SPEC-155), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-012 (SPEC-242), SEC-11 (SPEC-057), `make architecture-check` (SPEC-022), `make test` (SPEC-024), IDN-E2E-002 (SPEC-344), GOV-E2E-019, GOV-E2E-022 (SPEC-317), QUE-E2E-009, QUE-E2E-012, BES-E2E-010 (SPEC-367) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085) → `status`; PROV-E2E-011 (SPEC-155) → `status` |
+| [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | [LH-FA-02.a](#lh-fa-02a--objektänderung), [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-356](#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-416](#3-defaults-und-konstanten), [SPEC-417](#3-defaults-und-konstanten) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085), PROV-E2E-011 (SPEC-155), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-012 (SPEC-242), SEC-11 (SPEC-057), `make architecture-check` (SPEC-022), `make test` (SPEC-024), IDN-E2E-002 (SPEC-344), GOV-E2E-019, GOV-E2E-022 (SPEC-317), QUE-E2E-009, QUE-E2E-012, BES-E2E-010 (SPEC-367), E2E-025, E2E-026 (SPEC-085), SEC-65 (SPEC-057) | E2E-006, E2E-007, E2E-011, E2E-012 (SPEC-085) → `status`; PROV-E2E-011 (SPEC-155) → `status`; E2E-025, E2E-026 (SPEC-085) → `status` |
 | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | [LH-FA-03.a](#lh-fa-03a--recalculation), [SPEC-004](#spec-004--recalculation-job), [SPEC-027](#spec-027--regelpaket), [SPEC-291](#6-externe-verträge), [SPEC-213](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-011](#4-fehler-codes-und-logging-felder) | E2E-002 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-018 (SPEC-085), SEC-07, SEC-07E (SPEC-057), `make rule-package-check` (SPEC-038) | E2E-002, E2E-005, E2E-018 (SPEC-085) → `status` |
-| [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | [LH-FA-04.a](#lh-fa-04a--prozessausführung), [SPEC-005](#spec-005--prozessdefinition), [SPEC-124](#spec-124--prozessinstanz), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-214](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | E2E-004 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085), SEC-52 (SPEC-057) | E2E-004, E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085) → `status` |
+| [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | [LH-FA-04.a](#lh-fa-04a--prozessausführung), [SPEC-005](#spec-005--prozessdefinition), [SPEC-124](#spec-124--prozessinstanz), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-214](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-418](#3-defaults-und-konstanten) | E2E-004 (SPEC-085), `make test` (SPEC-024), E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085), SEC-52 (SPEC-057), E2E-027 (SPEC-085), SEC-66 (SPEC-057) | E2E-004, E2E-005, E2E-013, E2E-023, E2E-024 (SPEC-085) → `status`; E2E-027 (SPEC-085) → `status` |
 | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | [LH-FA-05.a](#lh-fa-05a--provisionierung), [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-119](#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen), [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-409](#3-defaults-und-konstanten), [SPEC-410](#5-metriken-und-tracing-felder), [SPEC-138](#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation), [SPEC-212](#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-141](#spec-141--zugangsdaten-transportabsicherung-und-redaction), [SPEC-182](#3-defaults-und-konstanten), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-202](#spec-202--rollen-und-freigaben), [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-364](#spec-364--zuordnen-ausnehmen-und-aufheben), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-407](#6-externe-verträge) | `PROV-E2E` (SPEC-155) und die Integrations-E2E der Ziele (SPEC-117, SPEC-151 bis SPEC-154, SPEC-322), SEC-15, SEC-18 (SPEC-057), SEC-17 (SPEC-057), `make operator-guide-check` (SPEC-067), Abgleich des Release-Manifests mit Artefakten und Zielkennungen im Release-Gate (SPEC-067, SPEC-121 Nr. 5), PROV-E2E-012, PROV-E2E-013 (SPEC-155 Nr. 6), BES-E2E-011, BES-E2E-012 (SPEC-367), SEC-44, SEC-45 (SPEC-057), POL-E2E-038 (SPEC-399), SEC-60, SEC-61 (SPEC-057), POL-E2E-050, POL-E2E-053 bis POL-E2E-056 (SPEC-399) | LC-E2E-001 bis LC-E2E-014 gegen das Fake-Zielsystem (SPEC-234), PROV-E2E-001 bis PROV-E2E-013 je Connector (SPEC-155 Nr. 6) → `lifecycleCoverage`, `status` |
-| [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | [LH-FA-06.a](#lh-fa-06a--autorisierung-und-audit), [SPEC-123](#spec-123--audit-ereignis), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-192](#3-defaults-und-konstanten), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-352](#spec-352--audit-der-installation), [SPEC-361](#spec-361--beteiligte-und-zurückgehaltene-werte), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | SEC-01, SEC-03, SEC-13 (a) bis (i), SEC-29 (SPEC-057), E2E-006, E2E-009 (SPEC-085), Restore-Test (SPEC-203 Nr. 4), GOV-E2E-001 bis GOV-E2E-013 (SPEC-317), GOV-E2E-019 bis GOV-E2E-023 (SPEC-317), LIB-E2E-008 (SPEC-105), SEC-40 (SPEC-057), QUE-E2E-008, QUE-E2E-009, BES-E2E-006 (SPEC-367), POL-E2E-016 bis POL-E2E-018 (SPEC-399), POL-E2E-030, POL-E2E-038 (SPEC-399), SEC-50, SEC-53, SEC-55 (SPEC-057), POL-E2E-044, POL-E2E-053, POL-E2E-054 (SPEC-399), SEC-61 (SPEC-057) | E2E-006, E2E-009 (SPEC-085), SEC-01, SEC-03, SEC-13, SEC-29 (SPEC-057), Restore-Test (SPEC-203 Nr. 4) → `status`, Bericht des Security-Gates (SPEC-055) |
+| [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | [LH-FA-06.a](#lh-fa-06a--autorisierung-und-audit), [SPEC-123](#spec-123--audit-ereignis), [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-192](#3-defaults-und-konstanten), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-352](#spec-352--audit-der-installation), [SPEC-361](#spec-361--beteiligte-und-zurückgehaltene-werte), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) | SEC-01, SEC-03, SEC-13 (a) bis (i), SEC-29 (SPEC-057), E2E-006, E2E-009 (SPEC-085), Restore-Test (SPEC-203 Nr. 4), GOV-E2E-001 bis GOV-E2E-013 (SPEC-317), GOV-E2E-019 bis GOV-E2E-023 (SPEC-317), LIB-E2E-008 (SPEC-105), SEC-40 (SPEC-057), QUE-E2E-008, QUE-E2E-009, BES-E2E-006 (SPEC-367), POL-E2E-016 bis POL-E2E-018 (SPEC-399), POL-E2E-030, POL-E2E-038 (SPEC-399), SEC-50, SEC-53, SEC-55 (SPEC-057), POL-E2E-044, POL-E2E-053, POL-E2E-054 (SPEC-399), SEC-61 (SPEC-057), GOV-E2E-026, GOV-E2E-027 (SPEC-317), SEC-63 (SPEC-057) | E2E-006, E2E-009 (SPEC-085), SEC-01, SEC-03, SEC-13, SEC-29 (SPEC-057), Restore-Test (SPEC-203 Nr. 4) → `status`, Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-07](lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) | [LH-FA-07.a](#lh-fa-07a--schemaversionierung-und-kompatibilitätsvergleich), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-259](#3-defaults-und-konstanten) | `make test` (SPEC-024) | — (Gate) |
 | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | [LH-FA-08.a](#lh-fa-08a--api-versionierung), [§6](#6-externe-verträge) Externe Verträge, [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-003](#spec-003--domain-event), [SPEC-020](#6-externe-verträge) | E2E-016 (SPEC-085), `make api-compatibility-check` (SPEC-065), `make test` (SPEC-024) | E2E-016 (SPEC-085) → `status` |
 | [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | [LH-FA-09.a](#lh-fa-09a--framework-als-eingebundene-bibliothek), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-061](#spec-061--modul-abhängigkeitsregeln), [SPEC-107](#spec-107--blf-modulmatrix) | `make architecture-check` (SPEC-022), E2E-001 bis E2E-010 mit Beispieldomäne ohne IAM-Bezug (SPEC-085), `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), `make conformance-check` (SPEC-036) | E2E-001 bis E2E-010 mit Beispieldomäne ohne IAM-Bezug (SPEC-085) → `status` |
@@ -3972,7 +4115,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-13](lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling) | [LH-FA-13.a](#lh-fa-13a--versioniertes-threat-model-und-review-gate), [SPEC-039](#spec-039--threat-record), [SPEC-040](#spec-040--security-impact-record), [SPEC-112](#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries), [SPEC-113](#spec-113--stride-risikoregister), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt) | `make threat-model-check` (SPEC-049) | — (Prozess) |
 | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | [LH-FA-14.a](#lh-fa-14a--sicherer-regelpaket-lifecycle), [SPEC-027](#spec-027--regelpaket), [SPEC-041](#spec-041--regelpaket-freigabenachweis), [SPEC-005](#spec-005--prozessdefinition), [SPEC-185](#3-defaults-und-konstanten), [SPEC-336](#spec-336--übernahme-der-freigeberschlüssel), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-352](#spec-352--audit-der-installation), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | SEC-02, SEC-06, SEC-36 (SPEC-057), E2E-003, E2E-008 (SPEC-085), `make rule-package-check` (SPEC-038), E2E-022 (SPEC-085), GOV-E2E-021 (SPEC-317), SEC-41 (SPEC-057), E2E-023 (SPEC-085), SEC-52 (SPEC-057) | E2E-003, E2E-008 (SPEC-085), SEC-02, SEC-06, SEC-36 (SPEC-057) → `status`, Bericht des Security-Gates (SPEC-055) |
 | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | [LH-FA-15.a](#lh-fa-15a--security-enforcement), [SPEC-042](#spec-042--security-context), [SPEC-043](#spec-043--engine-limits), [SPEC-047](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-276](#3-defaults-und-konstanten), [SPEC-277](#3-defaults-und-konstanten), [SPEC-293](#3-defaults-und-konstanten), [SPEC-052](#spec-052--security-test-harness-und-orakel), [SPEC-202](#spec-202--rollen-und-freigaben) | SEC-01, SEC-03, SEC-05 (a) bis (f), SEC-07, SEC-09, SEC-17 (SPEC-057), `make security-negative-test` (SPEC-050), Bericht `tlsDeviations` (SPEC-155 Nr. 4) | SEC-01, SEC-03, SEC-05, SEC-09, SEC-17 (SPEC-057) → Bericht des Security-Gates (SPEC-055) |
-| [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-110](#spec-110--iam-artefaktmatrix) | `make bom-check`, `make consumer-smoke`, `make publication-check` (SPEC-065), `make consumer-smoke` mit der Umsetzung der Policy (SPEC-064) | — (Lieferung) |
+| [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) | [LH-FA-16.a](#lh-fa-16a--maven-modul--und-publikationsmodell), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-060](#spec-060--bom-inhalt-und-auflösungsregeln), [SPEC-107](#spec-107--blf-modulmatrix), [SPEC-108](#spec-108--publikationsinvarianten), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-110](#spec-110--iam-artefaktmatrix), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | `make bom-check`, `make consumer-smoke`, `make publication-check` (SPEC-065), `make consumer-smoke` mit der Umsetzung der Policy (SPEC-064), E2E-025, E2E-026 (SPEC-085), `componentCoverage` (SPEC-307) | — (Lieferung) |
 | [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) | [LH-FA-17.a](#lh-fa-17a--reproduzierbare-publikation-und-api-politik), [SPEC-059](#spec-059--maven-artefaktkatalog-und-publikationsstatus), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-063](#spec-063--abi--und-versionierungsvertrag), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests), [SPEC-200](#3-defaults-und-konstanten) | `make publication-check`, `make api-compatibility-check` (SPEC-065) | — (Lieferung) |
 | [LH-FA-18](lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release) | [LH-FA-18.a](#lh-fa-18a--sbom-release-vertrag), [SPEC-067](#spec-067--sbom-manifest-und-artefaktzuordnung), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-069](#spec-069--aggregierte-release-sbom), [SPEC-169](#3-defaults-und-konstanten) | `make sbom-check` (SPEC-073) | — (Lieferung) |
 | [LH-FA-19](lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) | [LH-FA-19.a](#lh-fa-19a--schwachstellen--lizenz--und-provenance-vertrag), [SPEC-070](#spec-070--vulnerability-license-policy), [SPEC-071](#spec-071--ausnahme--und-risikoakzeptanzvertrag), [SPEC-072](#spec-072--provenance-und-signatur) | `make supply-chain-check` (SPEC-073) | — (Lieferung) |
@@ -3988,21 +4131,21 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-144](#spec-144--ldap-operationen-abgleich-paginierung-und-verweise), [SPEC-145](#spec-145--ldap-fehlerklassen), [SPEC-150](#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) | `LDAP-E2E` (SPEC-152), `make ldap-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | LDAP-E2E (SPEC-152) und PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6) mit dem LDAP-Connector → `status` |
 | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-147](#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-206](#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `CLOUD-E2E` (SPEC-153), `make cloud-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | CLOUD-E2E (SPEC-153) und PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6) je Ziel → `status`, `operationCoverage` |
 | [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-149](#spec-149--jdbc-fehlerklassen) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | JDBC-E2E (SPEC-154) und PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6) mit dem JDBC-Connector → `status` |
-| [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-229](#3-defaults-und-konstanten) bis [SPEC-233](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-340](#spec-340--ruhende-beziehungen), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-359](#spec-359--lauf-einer-führenden-quelle) | `LC-E2E` mit LC-E2E-001 bis LC-E2E-014 (SPEC-234), `make lifecycle-e2e-embedded` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057), GOV-E2E-014 (SPEC-317), IDN-E2E-012 (SPEC-344), SEC-39 (SPEC-057), QUE-E2E-005 (SPEC-367) | LC-E2E-001 bis LC-E2E-014 (SPEC-234) → `lifecycleCoverage` |
+| [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-229](#3-defaults-und-konstanten) bis [SPEC-233](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-340](#spec-340--ruhende-beziehungen), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-359](#spec-359--lauf-einer-führenden-quelle), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) | `LC-E2E` mit LC-E2E-001 bis LC-E2E-014 (SPEC-234), `make lifecycle-e2e-embedded` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057), GOV-E2E-014 (SPEC-317), IDN-E2E-012 (SPEC-344), SEC-39 (SPEC-057), QUE-E2E-005 (SPEC-367), GOV-E2E-026 (SPEC-317) | LC-E2E-001 bis LC-E2E-014 (SPEC-234) → `lifecycleCoverage` |
 | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-252](#6-externe-verträge), [SPEC-287](#6-externe-verträge), [SPEC-288](#3-defaults-und-konstanten), [SPEC-292](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-359](#spec-359--lauf-einer-führenden-quelle), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25 (SPEC-057), `make pseudonymization-e2e-embedded` (SPEC-242), GOV-E2E-020, GOV-E2E-021 (SPEC-317), LIB-E2E-008 (SPEC-105), QUE-E2E-012, QUE-E2E-017, BES-E2E-010 (SPEC-367), POL-E2E-034 (SPEC-399) | PSEUDO-E2E-001 bis PSEUDO-E2E-015 (SPEC-242) → `pseudonymizationCoverage` |
 | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-259](#3-defaults-und-konstanten), [SPEC-262](#3-defaults-und-konstanten), [SPEC-263](#3-defaults-und-konstanten), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | `make test` (SPEC-024), `make contract-test` (SPEC-081, SPEC-299 Nr. 5) | — (Gate) |
 | [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | [LH-FA-36.a](#lh-fa-36a--mandantenkontext-und-isolation), [SPEC-300](#spec-300--mandantenkontext-und-isolation), [SPEC-042](#spec-042--security-context), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-302](#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-316](#spec-316--persistenzschema-der-governance), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-352](#spec-352--audit-der-installation), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | E2E-010, E2E-020, E2E-021 (SPEC-085), SEC-12 (SPEC-057), `ISO-01` bis `ISO-07` mit `make contract-test` (SPEC-304 Nr. 1), `make test` (SPEC-024), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-002, IDN-E2E-017 (SPEC-344), GOV-E2E-018 (SPEC-317), E2E-022 (SPEC-085), TEN-E2E-009 (SPEC-304 Nr. 3), BES-E2E-008 (SPEC-367) | E2E-010, E2E-020, E2E-021 (SPEC-085) → `status` |
-| [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung) | [LH-FA-37.a](#lh-fa-37a--mandantenverwaltung), [SPEC-301](#spec-301--mandantenverwaltung), [SPEC-302](#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung), [SPEC-303](#6-externe-verträge), [SPEC-305](#3-defaults-und-konstanten), [SPEC-306](#3-defaults-und-konstanten), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | `TEN-E2E-001` bis `TEN-E2E-008` (SPEC-304 Nr. 3), SEC-31 (SPEC-057), IDN-E2E-017 (SPEC-344), QUE-E2E-011 (SPEC-367) | TEN-E2E-001 bis TEN-E2E-008 (SPEC-304 Nr. 3) → `status` |
-| [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | [LH-FA-38.a](#lh-fa-38a--rollenkatalog-und-freigabe), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-316](#spec-316--persistenzschema-der-governance), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-327](#6-externe-verträge), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | GOV-E2E-001, GOV-E2E-016, LIB-E2E-006 (SPEC-317, SPEC-105), SEC-32, SEC-33 (SPEC-057), `make governance-e2e-embedded` (SPEC-317), IDN-E2E-003, IDN-E2E-016 (SPEC-344), GOV-E2E-021 (SPEC-317), POL-E2E-030, POL-E2E-032, POL-E2E-038 (SPEC-399) | GOV-E2E-001 (SPEC-317) → `governanceCoverage` |
-| [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | [LH-FA-39.a](#lh-fa-39a--zugriffsanfrage-und-ausführung), [SPEC-310](#spec-310--zugriffsanfragen-und-genehmigung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-323](#3-defaults-und-konstanten), [SPEC-329](#6-externe-verträge), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-401](#spec-401--befehle-eines-prozesses) | GOV-E2E-002 bis GOV-E2E-006 (SPEC-317), SEC-32, SEC-33 (SPEC-057), `make contract-test` (SPEC-316 Nr. 3), IDN-E2E-003 bis IDN-E2E-006, IDN-E2E-016 (SPEC-344), SEC-37 (SPEC-057), GOV-E2E-015 (SPEC-317), GOV-E2E-020, GOV-E2E-021 (SPEC-317), POL-E2E-041, POL-E2E-042 (SPEC-399), SEC-54 (SPEC-057), GOV-E2E-024 (SPEC-317), SEC-58 (SPEC-057) | GOV-E2E-002 bis GOV-E2E-006 (SPEC-317) → `governanceCoverage` |
+| [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung) | [LH-FA-37.a](#lh-fa-37a--mandantenverwaltung), [SPEC-301](#spec-301--mandantenverwaltung), [SPEC-302](#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung), [SPEC-303](#6-externe-verträge), [SPEC-305](#3-defaults-und-konstanten), [SPEC-306](#3-defaults-und-konstanten), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | `TEN-E2E-001` bis `TEN-E2E-008` (SPEC-304 Nr. 3), SEC-31 (SPEC-057), IDN-E2E-017 (SPEC-344), QUE-E2E-011 (SPEC-367), E2E-026 (SPEC-085) | TEN-E2E-001 bis TEN-E2E-008 (SPEC-304 Nr. 3) → `status` |
+| [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) | [LH-FA-38.a](#lh-fa-38a--rollenkatalog-und-freigabe), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-316](#spec-316--persistenzschema-der-governance), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-327](#6-externe-verträge), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-310](#spec-310--zugriffsanfragen-und-genehmigung) | GOV-E2E-001, GOV-E2E-016, LIB-E2E-006 (SPEC-317, SPEC-105), SEC-32, SEC-33 (SPEC-057), `make governance-e2e-embedded` (SPEC-317), IDN-E2E-003, IDN-E2E-016 (SPEC-344), GOV-E2E-021 (SPEC-317), POL-E2E-030, POL-E2E-032, POL-E2E-038 (SPEC-399), GOV-E2E-025 (SPEC-317), SEC-62 (SPEC-057) | GOV-E2E-001 (SPEC-317) → `governanceCoverage` |
+| [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) | [LH-FA-39.a](#lh-fa-39a--zugriffsanfrage-und-ausführung), [SPEC-310](#spec-310--zugriffsanfragen-und-genehmigung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-323](#3-defaults-und-konstanten), [SPEC-329](#6-externe-verträge), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-414](#6-externe-verträge), [SPEC-415](#6-externe-verträge) | GOV-E2E-002 bis GOV-E2E-006 (SPEC-317), SEC-32, SEC-33 (SPEC-057), `make contract-test` (SPEC-316 Nr. 3), IDN-E2E-003 bis IDN-E2E-006, IDN-E2E-016 (SPEC-344), SEC-37 (SPEC-057), GOV-E2E-015 (SPEC-317), GOV-E2E-020, GOV-E2E-021 (SPEC-317), POL-E2E-041, POL-E2E-042 (SPEC-399), SEC-54 (SPEC-057), GOV-E2E-024 (SPEC-317), SEC-58 (SPEC-057), GOV-E2E-025 bis GOV-E2E-028 (SPEC-317), SEC-62 bis SEC-64 (SPEC-057) | GOV-E2E-002 bis GOV-E2E-006 (SPEC-317) → `governanceCoverage`; GOV-E2E-025, GOV-E2E-026, GOV-E2E-028 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod) | [LH-FA-40.a](#lh-fa-40a--prüfung-der-funktionstrennung), [SPEC-311](#spec-311--funktionstrennung-und-ausnahmen), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-316](#spec-316--persistenzschema-der-governance), [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-324](#3-defaults-und-konstanten), [SPEC-330](#6-externe-verträge), [SPEC-340](#spec-340--ruhende-beziehungen), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person) | GOV-E2E-007, GOV-E2E-008 (SPEC-317), SEC-32, SEC-33 (SPEC-057), `make rule-package-check` (SPEC-038), `make contract-test` (SPEC-316 Nr. 3), GOV-E2E-014 (SPEC-317), IDN-E2E-007 (SPEC-344), GOV-E2E-021 (SPEC-317) | GOV-E2E-007, GOV-E2E-008 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisungen) | [LH-FA-41.a](#lh-fa-41a--zeitsteuerung-befristeter-zuweisungen), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-325](#3-defaults-und-konstanten), [SPEC-326](#3-defaults-und-konstanten), [SPEC-328](#6-externe-verträge) | GOV-E2E-009 (SPEC-317), SEC-35 (SPEC-057) | GOV-E2E-009 (SPEC-317) → `governanceCoverage` |
-| [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung) | [LH-FA-42.a](#lh-fa-42a--rezertifizierungskampagne), [SPEC-312](#spec-312--rezertifizierung), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-331](#6-externe-verträge), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-340](#spec-340--ruhende-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt) | GOV-E2E-010, GOV-E2E-011 (SPEC-317), SEC-32 (SPEC-057), IDN-E2E-015 (SPEC-344), GOV-E2E-020, GOV-E2E-021 (SPEC-317), POL-E2E-029 (SPEC-399), POL-E2E-030 (SPEC-399) | GOV-E2E-010, GOV-E2E-011 (SPEC-317) → `governanceCoverage` |
+| [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung) | [LH-FA-42.a](#lh-fa-42a--rezertifizierungskampagne), [SPEC-312](#spec-312--rezertifizierung), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-331](#6-externe-verträge), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-340](#spec-340--ruhende-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren) | GOV-E2E-010, GOV-E2E-011 (SPEC-317), SEC-32 (SPEC-057), IDN-E2E-015 (SPEC-344), GOV-E2E-020, GOV-E2E-021 (SPEC-317), POL-E2E-029 (SPEC-399), POL-E2E-030 (SPEC-399), GOV-E2E-026, GOV-E2E-027 (SPEC-317), SEC-63 (SPEC-057) | GOV-E2E-010, GOV-E2E-011 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte) | [LH-FA-43.a](#lh-fa-43a--berechtigungsberichte), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-332](#6-externe-verträge), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt) | GOV-E2E-012, GOV-E2E-013 (SPEC-317), SEC-34 (SPEC-057), IDN-E2E-006, IDN-E2E-013 (SPEC-344) | GOV-E2E-012 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-44](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) | [LH-FA-44.a](#lh-fa-44a--provisionierung-nach-active-directory), [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-320](#spec-320--active-directory-fehlerklassen), [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-212](#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | AD-E2E-001 bis AD-E2E-013 (SPEC-322), `make ad-e2e-embedded`, `make ad-e2e-distributed`, PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | AD-E2E (SPEC-322) und PROV-E2E-001 bis PROV-E2E-013 (SPEC-155 Nr. 6) mit dem Active-Directory-Connector → `status` |
-| [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | [LH-FA-45.a](#lh-fa-45a--übernahme-aus-führenden-quellen), [SPEC-356](#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-359](#spec-359--lauf-einer-führenden-quelle), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-361](#spec-361--beteiligte-und-zurückgehaltene-werte), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-368](#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | QUE-E2E-001 bis QUE-E2E-025 (SPEC-367), SEC-42, SEC-43 (SPEC-057), `make contract-test` (SPEC-366 Nr. 9), `make operator-guide-check` (SPEC-067), LIB-E2E-009 (SPEC-105) | QUE-E2E-001 bis QUE-E2E-025 (SPEC-367) → `identityCoverage` |
-| [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) | [LH-FA-46.a](#lh-fa-46a--bestandsaufnahme-und-kontohandlungen), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-364](#spec-364--zuordnen-ausnehmen-und-aufheben), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-368](#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | BES-E2E-001 bis BES-E2E-013 (SPEC-367), PROV-E2E-012 bis PROV-E2E-015 (SPEC-155 Nr. 6), SEC-44, SEC-45 (SPEC-057), LIB-E2E-009 (SPEC-105) | BES-E2E-001 bis BES-E2E-013 (SPEC-367) → `identityCoverage`; PROV-E2E-012 (SPEC-155) → `status` |
-| [LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | [LH-FA-47.a](#lh-fa-47a--organisationsstruktur-und-vorgesetzte), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-310](#spec-310--zugriffsanfragen-und-genehmigung), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-342](#6-externe-verträge), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person) | IDN-E2E-001 bis IDN-E2E-005, IDN-E2E-017 (SPEC-344), SEC-37 (SPEC-057), `make contract-test` (SPEC-341 Nr. 5), GOV-E2E-015 (SPEC-317) | IDN-E2E-001 bis IDN-E2E-005 (SPEC-344) → `identityCoverage` |
+| [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | [LH-FA-45.a](#lh-fa-45a--übernahme-aus-führenden-quellen), [SPEC-356](#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-359](#spec-359--lauf-einer-führenden-quelle), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-361](#spec-361--beteiligte-und-zurückgehaltene-werte), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-368](#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | QUE-E2E-001 bis QUE-E2E-025 (SPEC-367), SEC-42, SEC-43 (SPEC-057), `make contract-test` (SPEC-366 Nr. 9), `make operator-guide-check` (SPEC-067), LIB-E2E-009 (SPEC-105), E2E-025 (SPEC-085) | QUE-E2E-001 bis QUE-E2E-025 (SPEC-367) → `identityCoverage` |
+| [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) | [LH-FA-46.a](#lh-fa-46a--bestandsaufnahme-und-kontohandlungen), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-364](#spec-364--zuordnen-ausnehmen-und-aufheben), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-368](#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | BES-E2E-001 bis BES-E2E-013 (SPEC-367), PROV-E2E-012 bis PROV-E2E-015 (SPEC-155 Nr. 6), SEC-44, SEC-45 (SPEC-057), LIB-E2E-009 (SPEC-105), E2E-025, E2E-026 (SPEC-085) | BES-E2E-001 bis BES-E2E-013 (SPEC-367) → `identityCoverage`; PROV-E2E-012 (SPEC-155) → `status` |
+| [LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | [LH-FA-47.a](#lh-fa-47a--organisationsstruktur-und-vorgesetzte), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-310](#spec-310--zugriffsanfragen-und-genehmigung), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-342](#6-externe-verträge), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person) | IDN-E2E-001 bis IDN-E2E-005, IDN-E2E-017 (SPEC-344), SEC-37 (SPEC-057), `make contract-test` (SPEC-341 Nr. 5), GOV-E2E-015 (SPEC-317), GOV-E2E-025 (SPEC-317) | IDN-E2E-001 bis IDN-E2E-005 (SPEC-344) → `identityCoverage` |
 | [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) | [LH-FA-48.a](#lh-fa-48a--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | IDN-E2E-006 bis IDN-E2E-012 (SPEC-344), SEC-38 (SPEC-057) | IDN-E2E-006 bis IDN-E2E-012 (SPEC-344) → `identityCoverage` |
 | [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | [LH-FA-49.a](#lh-fa-49a--dienstidentitäten), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-343](#6-externe-verträge), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person) | IDN-E2E-013 bis IDN-E2E-016 (SPEC-344), SEC-37, SEC-39 (SPEC-057), GOV-E2E-020, GOV-E2E-021 (SPEC-317), POL-E2E-030 (SPEC-399) | IDN-E2E-013 bis IDN-E2E-016 (SPEC-344) → `identityCoverage` |
 | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) | [LH-FA-50.a](#lh-fa-50a--entscheidung-der-policy), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-386](#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-389](#spec-389--fehlercodes-der-autorisierung), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-404](#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-405](#6-externe-verträge), [SPEC-406](#5-metriken-und-tracing-felder), [SPEC-407](#6-externe-verträge), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | POL-E2E-001 bis POL-E2E-019, POL-E2E-029 bis POL-E2E-056 (SPEC-399), `CAU-E2E-01` bis `CAU-E2E-21` (SPEC-402), `POL-CT-01` bis `POL-CT-18` (SPEC-382), SEC-46, SEC-47, SEC-49 bis SEC-57, SEC-59 bis SEC-61 (SPEC-057), E2E-022 bis E2E-024 (SPEC-085), `OWN-ADAPTER-04` (SPEC-299) | POL-E2E-001, POL-E2E-003, POL-E2E-014 (SPEC-399) → `policyCoverage` |
@@ -4014,7 +4157,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-05](lastenheft.md#lh-qa-05--api-performance) | [SPEC-188](#3-defaults-und-konstanten), [SPEC-189](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1, [SPEC-284](#3-defaults-und-konstanten), [SPEC-285](#3-defaults-und-konstanten), [SPEC-400](#3-defaults-und-konstanten) | `make performance-test` (SPEC-203) | — |
 | [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) | [SPEC-190](#3-defaults-und-konstanten), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 2 und Nr. 3 | `make performance-test` (SPEC-203) | — |
 | [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation) | [SPEC-126](#spec-126--zugriffsentscheidung-und-geschützte-attribute), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-042](#spec-042--security-context), [SPEC-300](#spec-300--mandantenkontext-und-isolation), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-387](#spec-387--berechtigungsabfragen) | SEC-01, SEC-12, SEC-29, SEC-31 (SPEC-057), E2E-006, E2E-010, E2E-020, E2E-021 (SPEC-085), `ISO-01` bis `ISO-07` (SPEC-304 Nr. 1), TEN-E2E-008, GOV-E2E-013 (SPEC-317), SEC-34 (SPEC-057), IDN-E2E-002, IDN-E2E-017 (SPEC-344), GOV-E2E-018 (SPEC-317), E2E-022 (SPEC-085), TEN-E2E-009 (SPEC-304 Nr. 3), SEC-45 (SPEC-057), SEC-46, SEC-48 (SPEC-057), POL-E2E-011, POL-E2E-025, POL-E2E-026 (SPEC-399) | — |
-| [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 4 und Nr. 5, [SPEC-211](#3-defaults-und-konstanten), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | Restore-Test und Probebetrieb (SPEC-203) | — |
+| [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 4 und Nr. 5, [SPEC-211](#3-defaults-und-konstanten), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | Restore-Test und Probebetrieb (SPEC-203), E2E-025 (SPEC-085) | — |
 | [LH-QA-09](lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) | [SPEC-101](#spec-101--bootstrap-in-der-jvm-der-anwendung), [SPEC-033](#spec-033--lokaler-driving-port), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix) | `make embedded-smoke` (SPEC-037), `make e2e-embedded` (SPEC-088) | — |
 | [LH-QA-10](lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität) | [SPEC-028](#spec-028--konformitätsfixture), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-089](#spec-089--e2e-reportvertrag) | `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088) | — |
 | [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) | [SPEC-029](#spec-029--decision-trace), [SPEC-035](#spec-035--geschäftslogik-verbot-in-adaptern), [SPEC-027](#spec-027--regelpaket) | `make rule-package-check` (SPEC-038), `ARCH-NEG-07` (SPEC-082), E2E-002, E2E-008 (SPEC-085); die Abhängigkeitsanalyse ist die Zyklusfreiheit des `dependencyGraph` in `make rule-package-check` (SPEC-027, SPEC-038) | — |
@@ -4042,7 +4185,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-242](#spec-242--pseudonymisierungs-e2e-szenarien-und-gates), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) | `PSEUDO-E2E` mit PSEUDO-E2E-001 bis PSEUDO-E2E-015 (SPEC-242), `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed`, `make pseudonymization-e2e-report` (SPEC-242), SEC-23 bis SEC-25 einschließlich SEC-23 (d) (SPEC-057) | — |
 | [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-259](#3-defaults-und-konstanten) | `make test` (SPEC-024: Ableitung zweimal byte-gleich) | — |
 | [LH-QA-36](lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) | [SPEC-321](#spec-321--active-directory-testinstanz-der-integrations-e2e), [SPEC-322](#spec-322--active-directory-integrations-e2e-szenarien), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien), [SPEC-307](#spec-307--nachweis-je-baustein) | `make ad-e2e-embedded`, `make ad-e2e-distributed`, `make connector-e2e-report` (SPEC-155), `make operator-guide-check` (SPEC-067) | — |
-| [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) | [SPEC-317](#spec-317--governance-e2e-szenarien-und-gates) | `make governance-e2e-embedded`, `make governance-e2e-distributed`, `make governance-e2e-report` (SPEC-317), GOV-E2E-014 (SPEC-317), GOV-E2E-015 (SPEC-317), GOV-E2E-016 bis GOV-E2E-024 (SPEC-317) | — |
+| [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) | [SPEC-317](#spec-317--governance-e2e-szenarien-und-gates), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen) | `make governance-e2e-embedded`, `make governance-e2e-distributed`, `make governance-e2e-report` (SPEC-317), GOV-E2E-014 (SPEC-317), GOV-E2E-015 (SPEC-317), GOV-E2E-016 bis GOV-E2E-024 (SPEC-317), GOV-E2E-025 bis GOV-E2E-028 (SPEC-317) | — |
 | [LH-QA-38](lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten) | [SPEC-344](#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates), [SPEC-367](#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates) | `make identity-e2e-embedded`, `make identity-e2e-distributed`, `make identity-e2e-report` (SPEC-344, SPEC-367), IDN-E2E (SPEC-344), QUE-E2E und BES-E2E (SPEC-367), PROV-E2E-012, PROV-E2E-013 (SPEC-155 Nr. 6) | — |
 | [LH-QA-39](lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) | [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 6 | `make performance-test` (SPEC-203 Nr. 6) mit Gegenprobe | — |
 | [LH-QA-40](lastenheft.md#lh-qa-40--nachweis-der-autorisierung) | [SPEC-399](#spec-399--autorisierung-e2e-szenarien-messung-und-gates), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 7, [SPEC-400](#3-defaults-und-konstanten) | `make authz-e2e-embedded`, `make authz-e2e-distributed`, `make authz-e2e-report` (SPEC-399), `make performance-test` (SPEC-203) | — |
@@ -4057,7 +4200,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-RB-09](lastenheft.md#lh-rb-09--ldap-v3-standard) | [SPEC-144](#spec-144--ldap-operationen-abgleich-paginierung-und-verweise), [SPEC-145](#spec-145--ldap-fehlerklassen) | `LDAP-E2E` (SPEC-152) | — |
 | [LH-RB-10](lastenheft.md#lh-rb-10--öffentliche-ziel-apis-der-cloud--und-infrastruktur-ziele) | [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-153](#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien) | `CLOUD-E2E` (SPEC-153) | — |
 | [LH-RB-11](lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele) | [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-154](#spec-154--jdbc-integrations-e2e-szenarien) | `JDBC-E2E` (SPEC-154) | — |
-| [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-123](#spec-123--audit-ereignis), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme) | SEC-04, SEC-21, SEC-23 (SPEC-057), `LC-E2E` (SPEC-234), `PSEUDO-E2E` (SPEC-242), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-008, PSEUDO-E2E-012 (SPEC-242), E2E-011 (SPEC-085), PROV-E2E-011 (SPEC-155), Inspektion: schriftliche Bestätigung der Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme (SPEC-250), GOV-E2E-019 (SPEC-317), QUE-E2E-011, QUE-E2E-012, QUE-E2E-017, BES-E2E-010 (SPEC-367) | — |
+| [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-123](#spec-123--audit-ereignis), [SPEC-222](#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger) | SEC-04, SEC-21, SEC-23 (SPEC-057), `LC-E2E` (SPEC-234), `PSEUDO-E2E` (SPEC-242), Restore-Test (SPEC-203 Nr. 4 (c)), PSEUDO-E2E-008, PSEUDO-E2E-012 (SPEC-242), E2E-011 (SPEC-085), PROV-E2E-011 (SPEC-155), Inspektion: schriftliche Bestätigung der Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme (SPEC-250), GOV-E2E-019 (SPEC-317), QUE-E2E-011, QUE-E2E-012, QUE-E2E-017, BES-E2E-010 (SPEC-367), E2E-025, E2E-027 (SPEC-085) | — |
 | [LH-RB-13](lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith) | [SPEC-201](#3-defaults-und-konstanten), [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-065](#spec-065--publikations--und-bom-gates), [SPEC-064](#spec-064--isolierte-verbraucher--und-conformance-tests) | `make publication-check` mit Prüfinhalt und Gegenproben, darunter das einzige Veröffentlichungsziel (SPEC-065 (g)), und `make consumer-smoke` gegen das Test-Repository vor der Veröffentlichung, blockierend; nach der Veröffentlichung `make consumer-smoke` über die Repository-Adresse der Release-Dokumentation mit `postPublicationSmoke` im Release-Nachweis (SPEC-064) | — |
 | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-251](#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-293](#3-defaults-und-konstanten), [SPEC-052](#spec-052--security-test-harness-und-orakel), [SPEC-202](#spec-202--rollen-und-freigaben) | Inspektion des Abgleichs (SPEC-250, SPEC-251) einschließlich seiner Vollständigkeit durch den Security Owner (SPEC-251, SPEC-202 Nr. 10), SEC-17, SEC-27 (SPEC-057) | — |
 | [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) | [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make publication-check` (SPEC-065) mit Prüfung von POM `licenses`, SBOM-Lizenz, Datei `LICENSE` und Lizenztext in jedem Artefakt (`META-INF/LICENSE`, XML-Kommentar im POM) samt Gegenproben (SPEC-062) | — |
@@ -4083,7 +4226,9 @@ Offenlegung des Grundes der Deaktivierung und vorzeitiges Löschen durch die Zei
 Vier-Augen-Regel und der Zuweisungsschranke, Änderungen zu Gunsten der eigenen Person, Missbrauch des
 Berechtigungsmodells, Selbstbenennung, Beziehungen an fremde Ziele, Offenlegung über Berechtigungsabfragen, Ausfall und
 Grenzen der Policy, Offenlegung von Begründungen und Berechtigungsberichten, Fehler der Zeitsteuerung der Governance,
-Beeinflussung der Genehmigung über Vorgesetzte und Verantwortliche, Missbrauch datierter Übergänge, Wiederaufleben
+Beeinflussung der Genehmigung über Vorgesetzte und Verantwortliche, Missbrauch von Genehmigungsstufen und
+Vertretung, Offenlegung über die Auswahl beantragbarer Rollen, Manipulation der Ablage außerhalb der Datenhaltung,
+verspätete Zustellung versandter Ereignisse, Missbrauch datierter Übergänge, Wiederaufleben
 ruhender Rechte, Offenlegung pseudonymisierter Werte, Missbrauch der Rückführung und Ausfall des Zusatzwissens,
 manipulierte OIDC-Discovery- und JWKS-Antworten, Injection über Attributwerte, unverschlüsselte Verbindung zum Ziel,
 Ressourcenerschöpfung und Secret-Redaction. Die Basiskomposition und jede weitere Komposition werden mit denselben
@@ -4137,10 +4282,12 @@ echten Adapter aus;
   und DDL), `SEC-32` bis `SEC-35` (Governance), `SEC-37` bis `SEC-39` (Organisation, Datierung, Dienstidentitäten und
   ruhende Beziehungen), `SEC-40` und `SEC-41` (Principal-Zuordnung, Unterschriften), `SEC-42` bis `SEC-45` (führende
   Quellen, Kontoübernahme, Bindungen) und `SEC-46` bis `SEC-61` (Berechtigungsmodell, Abfragen, Prozesse und
-  Selbstzuweisung) laufen in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung;
+  Selbstzuweisung) sowie `SEC-62` bis `SEC-65` (Stufen, Vertretung, Auswahl und Ablage) laufen in der Basiskomposition
+  und in jeder weiteren Komposition der Referenzanwendung;
 - b) `SEC-14` bis `SEC-18` laufen je Connector (SPEC-121 Nr. 5), `SEC-19`, `SEC-27` und `SEC-30` für den
   OIDC-Adapter (SPEC-109), jeweils in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung.
-- c) `SEC-07` und `SEC-08` sind für jede weitere Komposition der Referenzanwendung (`distributed`) verpflichtend;
+- c) `SEC-07`, `SEC-08` und `SEC-66` sind für jede weitere Komposition der Referenzanwendung (`distributed`)
+  verpflichtend;
   `SEC-10` ist ein Supply-Chain-/Architekturreview für die gemeinsame JVM mit prüfbarem Nachweis, **kein technisch
   durchführbarer Sandbox-Escape-Test**.
 - d) Für die Basiskomposition wird Replay/Idempotenz zusätzlich im Rahmen von `SEC-07E` auf lokaler Outbox/Worker-Ebene
@@ -4254,6 +4401,11 @@ die maximale Gültigkeit führt SPEC-194 (SPEC-202).
 | SEC-59 | THR-046 | Ausnahmen für eigene Anfragen und Aktivierungen ausnutzen: Genehmigung durch einen zweiten Principal derselben Person, entfallene Zustimmung, eigene Änderung nach Antrag oder Aktivierung, Unterschrift mit einem Principal ohne Identität, erneute Aktivierung, Zustimmende, die aus dem Zusammenwirken etwas erhielte, Anfrage der Verarbeitung, Entscheiden über Anfragen der Verarbeitung | Abgewiesen (`FOUR_EYES_VIOLATION`, `OWN_ADVANTAGE_REJECTED`) bzw. keine Ausnahme | beide |
 | SEC-60 | THR-046 | Die Zielfreigabe statt der Prüfung auf eigene Vorteile ausnutzen: Entscheiden über Anfragen aus ihren Folgen, spätere eigene Änderung zu Gunsten, Ausnahme ohne Identitätsverwaltung oder mit Beteiligten derselben Person, Geltungsbereich außerhalb der Abbildung weiten | `FOUR_EYES_VIOLATION`, `OWN_ADVANTAGE_REJECTED` bzw. keine Ausnahme; Aufträge außerhalb des Geltungsbereichs der Abbildung `SCOPE_VIOLATION`, auditiert | beide |
 | SEC-61 | THR-052 | Zielkonfiguration allein setzen: Selbstfreigabe über denselben oder einen zweiten Principal derselben Person, Freigabe ohne Berechtigung oder Identität, geänderter Inhalt, zweite offene Änderung, direkter Weg über Port, Schnittstelle, Konfiguration, Regelpaket oder Startdaten | `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`, `TARGET_CHANGE_PENDING`; wirksamer Stand unverändert, auditiert | beide |
+| SEC-62 | THR-053 | Stufen umgehen: vorzeitige Entscheidung einer späteren Stufe, dieselbe Person in zwei Stufen (auch über zweiten Principal und verantwortete Dienstidentität), Selbstbenennung als benannte Genehmigende, Rollenänderung während der Anfrage, Zustimmung zählt trotz entfallener früherer Stufe | `ACCESS_DENIED`, `FOUR_EYES_VIOLATION`, `SELF_APPOINTMENT_REJECTED`; keine Zuweisung vor der letzten Stufe, höhere Stufen entfallen mit | beide |
+| SEC-63 | THR-053 | Vertretung ausnutzen: sich selbst bzw. durch die Vorgesetzte die eigene Person festlegen, Weitergabe, abgelaufene, beendete, fremde und mandantenfremde Vertretung, Antragstellerin als Festlegende, vertretene Person und Vertretung doppelt, Eskalation vertreten, Entscheidung nach Sperre der vertretenen Person gleichzeitig mit der Sperre | Abgewiesen mit Code nach SPEC-412, ohne Zustandsänderung, auditiert; nie eine gezählte Zustimmung nach dem Commit der Sperre bzw. des Endes | beide |
+| SEC-64 | THR-054 | Auswahl als Auskunft: nicht vorhandene und mandantenfremde Identität, ohne Erlaubnis, ohne `role.read`, veränderter Cursor, Seitenbildung mit vielen nicht beantragbaren Rollen | Leere Seite bzw. allein beantragbare Rollen mit `roleId`, `name`, `description`; kein Hinweis auf nicht beantragbare Rollen oder deren Zahl; keine Daten des anderen Mandanten | beide |
+| SEC-65 | THR-055 | Ablage angreifen: Einträge ändern und löschen mit der schreibenden Rolle, Eintrag des anderen Mandanten lesen, Datenhaltung als Ablage, ungesicherte Verbindung, nicht lesbare Ablage beim Restore, Zugangsdaten und Nutzdaten in Logs | Ändern und Löschen scheitern an den Rechten; kein fremder Eintrag; `ARCHIVE_CONFIGURATION_INVALID`, `TRANSPORT_NOT_SECURED`, `ARCHIVE_UNAVAILABLE` ohne Bedienung; Canary fehlt in Logs und Fehlern | beide |
+| SEC-66 | THR-007 | Ereignis nach Ablauf der Aufbewahrungsfrist zustellen und erneut zustellen, mit und ohne vorher entfernte Zeile | Keine Wirkung, `CAUSES_MISSING`, quittiert und gezählt | `distributed` |
 
 Anm. 1: Deterministische Fixtures:
 
@@ -4480,7 +4632,9 @@ als mitigiert gelten. Die Gate-Schwellenwerte gibt der Security Owner frei (SPEC
    Mandant (SPEC-346 Nr. 2), darunter die der Quellen und Ausnehmungen, die Schlüssel der Cursor der
    Berechtigungsabfragen (`CursorKeyProvider`, SPEC-387 Nr. 7 c)), die Bindungen von Quellen und Zielen (SPEC-357) und
    den Schutz der Quelldatei (SPEC-358 Nr. 7), das Öffnen und Schließen des Startzustands (SPEC-347) und, wer
-   Freigeber-Schlüssel der Installation führt (SPEC-336). Das ist keine Rolle des Repositories, und der Security Owner
+   Freigeber-Schlüssel der Installation führt (SPEC-336); außerdem die Datenbank der Ablage außerhalb der Datenhaltung
+   (SPEC-411): ihr Schema, ihre beiden Rollen und deren Zugangsdaten, ihre eigene Sicherung und dass sie nicht
+   zusammen mit der Datenhaltung zurückgesetzt wird. Das ist keine Rolle des Repositories, und der Security Owner
    führt sie nicht.
 7. Zurückgezogen.
 8. **Aufheben einer Sicherheitssperre:** Die Berechtigungen `identity.lifecycle.release-hold` (SPEC-224 Nr. 3) und
@@ -4583,8 +4737,11 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-022 | Unterschriften, Bindung und Reihenfolge eines Regelpakets: Paket mit beiden Unterschriften aktivieren; Übergabe ohne Unterschrift des Erstellers; nur eine Unterschrift, zweimal derselbe Schlüssel, zwei Schlüssel desselben Principals, nicht zugelassener Schlüssel, Schlüssel ohne Principal; Ersteller unterschreibt auch als Freigebender, während das Paket einen anderen Principal nennt; Allowlist, die einem öffentlichen Schlüssel zwei Principals zuordnet, danach Aktivierung gegen den bisherigen Stand; zwei Mandanten A und B mit denselben zugelassenen Schlüsseln und ein für A unterschriebener Stand, in B, in der Installation und in einer zweiten Installation mit Mandant A übergeben und aktiviert, ein für die Installation unterschriebener Stand in einem Mandanten; erneute Übergabe eines Stands; früherer Stand erneut aktiviert, mit alten und mit neu geleisteten Unterschriften; derselbe Inhalt als neue `version` mit neuen Unterschriften; zwei gleichzeitige Aktivierungen; Restore und erneute Übergabe; ein Ereignis der Kette der Installation verändert, danach `make audit-chain-verify` | Nur die gültigen Fälle werden aktiv, das Audit nennt Ersteller und Freigebenden aus den Schlüsseln; ohne Unterschrift des Erstellers keine `sequence`; `RULE_PACKAGE_NOT_APPROVED`, `RULE_PACKAGE_INTEGRITY_FAILED`, `ALLOWLIST_INVALID`, `RULE_PACKAGE_SCOPE_MISMATCH` und `RULE_PACKAGE_SUPERSEDED` ohne Änderung des aktiven Stands, jede Abweisung auditiert (Installation: in ihrer Kette); die ungültige Allowlist sperrt nichts; `sequence` bleibt bei erneuter Übergabe; die neue `version` wird aktiv; gleichzeitig gewinnt nie die kleinere `sequence` nach der größeren; die veränderte Kette ergibt einen Befund `MANIPULATION` der Installation |
 | E2E-023 | Freigabe und Bindung von Prozessdefinitionen: Paket mit einer Definition auf „Objekt geändert“ mit nur einer Unterschrift, mit zweimal derselben Person und nach der Freigabe geändert, je mit passendem Ereignis; gültig freigegeben; während eine Instanz wartet, ein Stand mit geänderter und einer ohne diese Definition; zweites Paket mit derselben `id`; `APPLY_COMMAND` mit einem Löschbefehl; Activity, die `ProcessCommands` nach dem Ende ihres Schritts aufruft | `RULE_PACKAGE_NOT_APPROVED` bzw. `RULE_PACKAGE_INTEGRITY_FAILED`, auditiert, keine Instanz; danach genau eine Instanz je Ereignis; die wartende endet nach ihrem Stand, neue Ereignisse nach dem aktiven, ohne die Definition keine Instanz; `PROCESS_DEFINITION_INVALID`; `ACCESS_DENIED` ohne Wirkung | beide |
 | E2E-024 | Abbruch laufender Instanzen: je eine wartende Instanz zweier Definitionen eines Stands; ein Stand, der für die erste den Abbruch festlegt und zur zweiten schweigt, danach Ablauf beider Wartezeiten; ein Stand ohne die erste Definition mit Abbruch; ein noch späterer ohne Angabe; Aktivierung während eines laufenden Schritts und einer laufenden Activity; in der verteilten Komposition Neustart eines Replikats vor Ablauf; Abbruch zu einer `id`, die nie aktiviert war | Die erste führt keinen weiteren Schritt aus, ist `ABORTED` mit `PROCESS_INSTANCE_ABORT`, auch ohne die Definition im Stand, und lebt nach dem späteren Stand nicht auf; die zweite läuft nach ihrem Stand weiter, auch nach dem Neustart; ein Schritt wirkt nur, wenn er vor der Aktivierung festgeschrieben wurde, spätere `ProcessCommands` werden abgewiesen; `PROCESS_DEFINITION_INVALID`; beide Kompositionen gleich | beide |
+| E2E-025 | Restore der Datenhaltung mit getrennter Ablage: Sicherung der Datenhaltung; Objekt O mit synthetischen Personendaten löschen, eine Sperre einer verknüpften Identität setzen; allein die Datenhaltung zurücksetzen; Start mit abgeschalteter Ablage; `recordRestore` mit nach dem Start abgeschalteter Ablage, danach mit erreichbarer | Bei nicht lesbarer Ablage `ARCHIVE_UNAVAILABLE`, keine Anfrage und kein Lauf bedient; danach ist O samt Historie, Outbox, Aufträgen und Tresor entfernt und die Sperre wirksam, bevor die erste Anfrage bedient wird; Payload-Scanner ohne Treffer; die Ablage unverändert um bereits vorhandene Einträge | beide |
+| E2E-026 | Ablage im Betrieb: Ablage abgeschaltet, Objekt löschen und Sperre setzen, Neustart der Instanz mit wieder erreichbarer Ablage; denselben Eintrag zweimal und durch zwei Instanzen schreiben; Anweisungsprotokoll der Ablage; Mandanten A und B, A löschen mit Abbruch beim `purge`; Start mit der Datenbank der Datenhaltung als Ablage, ohne Port, mit fehlender Tabelle, mit nicht erreichbarer Ablage | Löschen und Sperren gelingen, die Einträge bleiben ausstehend (`blf.archive.pending.age` über null) und stehen danach genau einmal in der Ablage; allein `INSERT` und `SELECT` mit der schreibenden Rolle, `DELETE` allein beim `purge` auf `blf_archive_mark`; A erst nach gelungenem `purge` `DELETED`, ohne Vermerke, mit den Einträgen des Löschprotokolls, B unverändert; `ARCHIVE_CONFIGURATION_INVALID`, `PORT_NOT_CONFIGURED`, `ARCHIVE_CONFIGURATION_INVALID`, `ARCHIVE_UNAVAILABLE` ohne angenommene Anfrage | beide |
+| E2E-027 | Aufbewahrungsfrist: Messaging-Adapter, steuerbare Uhr, Consumer angehalten; zwei versandte, unverarbeitete Ereignisse mit Prozessauslöser; eines unmittelbar vor `sentAt` plus Frist zustellen, das andere danach, einmal vor und einmal nach dem Lauf des Entfernens; erneute Zustellung des ersten nach Ablauf; Neustart mit abgelaufenen Zeilen bei gesperrtem Mandanten; ungültige Frist | Das erste wirkt genau einmal; jede Zustellung nach Ablauf wird ohne Wirkung mit `CAUSES_MISSING` abgewiesen, quittiert und in `blf.events.rejected` gezählt; beim Start sind die abgelaufenen Zeilen samt Urhebern entfernt, auch im gesperrten Mandanten, nicht abgelaufene bleiben; Start abgewiesen mit `EVENT_CONFIGURATION_INVALID` | `distributed` |
 
-Die Szenarien E2E-001 bis E2E-024 sind verbindliche Zielabdeckung. Die Szenarien laufen mit mindestens einer
+Die Szenarien E2E-001 bis E2E-027 sind verbindliche Zielabdeckung. Die Szenarien laufen mit mindestens einer
 Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne
 ([`LH-FA-09`](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)).
 UI-/IAM-JML-Szenarien werden separat in den Anwendungs- und Adapter-E2E gepflegt (SPEC-090).
@@ -4630,7 +4787,7 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `TEN-E2E-005` | Sperre und Hintergrund: A mit `PENDING`-Aufträgen (Neuberechnung, Provisionierung gegen das Fake-Zielsystem, SPEC-205) und einer Identität, deren `DELETE_DUE` während der Sperre fällig wird; `SUSPEND`; die Uhr über die Fälligkeit; `RESUME`; die Uhr über `LIFECYCLE_POST_RESTORE_DELAY` | Während der Sperre übernimmt kein Worker einen Auftrag von A, das Effektjournal ist leer, die Aufträge sind unverändert; B wird in der Zeit verarbeitet; nach `RESUME` laufen die Aufträge weiter, `DELETE_DUE` der Identität erst nach `LIFECYCLE_POST_RESTORE_DELAY` (SPEC-301 Nr. 6 b)) |
    | `TEN-E2E-006` | Restore mit zwei Mandanten: Sicherung, danach vollständige Löschung von A, Restore (SPEC-203 Nr. 4) | Nach `recordRestore` je Mandant und der Wiederanwendung des Löschprotokolls ist A `DELETION_PENDING` mit `deletionDueAt` = Abschluss des Restore und wird bereinigt (SPEC-301 Nr. 7); die Ketten von A und B bestehen die Prüfung je Mandant unabhängig voneinander |
    | `TEN-E2E-007` | Sperren des eigenen Mandanten: A und B mit der Policy aus dem Fixture; P in A mit `tenant.suspend-own` und ohne `tenant.manage`; Q in A mit allen Berechtigungen in A außer `tenant.suspend-own`; P liest Objekte von A; Q ruft `suspendOwn` in A, P in B (ohne Berechtigung dort); P legt im Verwaltungskontext einen Mandanten an und merkt A zur Löschung vor; P ruft `suspendOwn` in A; danach versucht P, die Sperre im Verwaltungskontext und im Kontext von A aufzuheben, `suspendOwn` zu wiederholen und Objekte von A zu lesen; ein Principal mit `tenant.manage` hebt die Sperre auf | P liest nichts (`ACCESS_DENIED`, kein Datenzugriff durch die Berechtigung); Q in A und P in B: `ACCESS_DENIED`, Mandantensatz unverändert, `TENANT_CHANGE` mit `REJECTED` in der Kette des Mandanten des Kontexts; Anlegen und Löschvormerkung durch P: `ACCESS_DENIED`, nichts angelegt, A unverändert; P in A: A ist `SUSPENDED`, genau ein `TENANT_CHANGE` in der Kette von A mit P als `actor`; danach jeder Aufruf von P in A einschließlich `suspendOwn` und der Aufhebung im Kontext von A `TENANT_SUSPENDED`, die Aufhebung im Verwaltungskontext `ACCESS_DENIED`; nach der Aufhebung durch `tenant.manage` ist A `ACTIVE` mit unveränderten Daten; B ist nie betroffen |
-   | `TEN-E2E-008` | Governance über die Mandantengrenze: Rollen, Rollenänderungen, Zugriffsanfragen, Ausnahmen, Kampagnen und Berechtigungsberichte in A und B mit gleichen Namen; ein in A berechtigter Principal greift mit Kennungen aus B lesend und schreibend zu | Jeder Zugriff wie nicht vorhanden; keine Änderung, kein Ereignis, kein Audit-Ereignis in B; die Berichte von A enthalten nur Daten von A |
+   | `TEN-E2E-008` | Governance über die Mandantengrenze: Rollen, Rollenänderungen, Zugriffsanfragen, Ausnahmen, Kampagnen, Vertretungen, Auswahl beantragbarer Rollen und Berechtigungsberichte in A und B mit gleichen Namen; ein in A berechtigter Principal greift mit Kennungen aus B lesend und schreibend zu | Jeder Zugriff wie nicht vorhanden; keine Änderung, kein Ereignis, kein Audit-Ereignis in B; die Berichte von A enthalten nur Daten von A |
    | `TEN-E2E-009` | Quellen und Bestandsaufnahme über die Mandantengrenze: A und B mit Quellen, Bindungen, angehaltenen Läufen, Sperrvermerken, Berichten und Ausnehmungen; ein in A berechtigter Principal greift mit Kennungen aus B lesend und schreibend zu und konfiguriert die Bindung bzw. den Verweis auf Zugangsdaten von B | Jeder Zugriff wie nicht vorhanden bzw. `SOURCE_CONFIGURATION_INVALID` und `CONNECTOR_CONFIGURATION_INVALID`; keine Änderung, kein Ereignis, kein Audit-Ereignis in B, kein Inhalt der Quelle von B gelesen |
 
    Gates: `make e2e-embedded` und `make e2e-distributed` führen die Szenarien aus (SPEC-088); der Bericht folgt
@@ -4654,8 +4811,11 @@ Kubernetes, Kafka oder Temporal.
 (SPEC-187 Nr. 2), Workflow-Engine (SPEC-298 Nr. 4) und Worker in reproduzierbarer Containerumgebung (SPEC-187); der
 Dialekt der Testdatenbank ist der des Persistenzadapters (SPEC-254 Nr. 3), und Orakel, die die Testdatenbank nennen,
 nehmen ihn an; dazu in jedem Release das Kubernetes-Deployment mit Kind/k3d oder gleichwertiger Umgebung
-([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)). Externe Systeme werden über
-kontrollierte HTTP-/Event-Testdoubles mit Effektjournal abgebildet. Tests isolieren Schemas/Topics/Namespaces und
+([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)). Beide Läufe führen für die Ablage
+(SPEC-411) eine zweite, eigene PostgreSQL-Instanz mit ihrem Schema, den beiden Rollen und TLS, die sich getrennt von
+der Testdatenbank sichern, zurücksetzen und abschalten lässt. Jeder Testaufbau, der das Framework startet, bindet für
+die Ports der Ablage `blf-archive-postgresql` gegen diese Instanz oder einen eigenen Adapter. Externe Systeme werden
+über kontrollierte HTTP-/Event-Testdoubles mit Effektjournal abgebildet. Tests isolieren Schemas/Topics/Namespaces und
 löschen Daten nach Lauf; produktive Credentials/Zielsysteme sind ausgeschlossen.
 
 ### SPEC-087 — Asynchronität, Fehler und Recovery
@@ -4712,6 +4872,7 @@ der Policy und das Testkit hat in jedem Release seine Testumgebung und seine E2E
 | Baustein | Testumgebung | E2E |
 |---|---|---|
 | `blf-persistence-postgresql` | Testdatenbank (SPEC-086, SPEC-187 Nr. 3) | E2E-001, E2E-005, E2E-007, E2E-010 (SPEC-085), beide Läufe |
+| `blf-archive-postgresql` | Eigene PostgreSQL-Testinstanz der Ablage neben der Testdatenbank (SPEC-086) | E2E-025, E2E-026 (SPEC-085), beide Läufe |
 | `blf-security-oidc` | Keycloak-Testinstanz als Issuer (SPEC-117) | KC-E2E-001, KC-E2E-002 (SPEC-117), beide Läufe |
 | `blf-observability-otel` | OpenTelemetry Collector als Test-Empfänger (SPEC-132) | E2E-015 (SPEC-085), beide Läufe |
 | `blf-messaging-kafka` | Broker der weiteren Komposition (SPEC-298 Nr. 3) | E2E-002, E2E-005 (SPEC-085), Lauf `distributed` |
@@ -4732,7 +4893,7 @@ Die Szenarien des Starters laufen mit `make e2e-embedded` (SPEC-088); der Berich
 
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
-| `START-E2E-001` | Der Testaufbau bindet `blf-spring-boot-starter`, den BLF-Kern, `blf-persistence-postgresql` und `blf-policy` (mit aktiviertem Modell) über `blf-bom` ein, startet und führt einen autorisierten Command aus | Der Starter verdrahtet die Ports für Bootstrap, Konfiguration und Lifecycle (SPEC-099, SPEC-101): Zustand, Audit und Outbox wie erwartet (SPEC-083); keine ausgehende Verbindung außer zur Testdatenbank |
+| `START-E2E-001` | Der Testaufbau bindet `blf-spring-boot-starter`, den BLF-Kern, `blf-persistence-postgresql`, `blf-archive-postgresql` und `blf-policy` (mit aktiviertem Modell) über `blf-bom` ein, startet und führt einen autorisierten Command aus | Der Starter verdrahtet die Ports für Bootstrap, Konfiguration und Lifecycle (SPEC-099, SPEC-101): Zustand, Audit und Outbox wie erwartet (SPEC-083); keine ausgehende Verbindung außer zur Testdatenbank und zur Testinstanz der Ablage |
 | `START-E2E-002` | Derselbe Testaufbau ohne Transaktionsadapter | Start abgewiesen mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (SPEC-120), keine Anfrage angenommen, Datenhaltung unverändert |
 
 - a) Der Bericht von `make e2e-report` führt `componentCoverage` (Abbildung Artefakt auf `{ environment, scenarios }`,
@@ -5094,7 +5255,8 @@ das Framework liefert Bausteine und keine Komposition. Der Bootstrap der Anwendu
 Persistenz und Audit lokal in der JVM der Anwendung, lädt die Typmodule aus dem Classpath und registriert sie (SPEC-253
 Nr. 4, SPEC-255 Nr. 4); kein eigener IAM-Dienst, HTTP, Kubernetes, Kafka, Temporal, Keycloak oder Spring ist
 obligatorisch. Fehlende Ports müssen mit typisiertem Fehler sichtbar werden, auch der Port `TenantRegistry` (SPEC-301
-Nr. 1 e)), ohne den kein Aufruf seinen Mandanten prüfen kann (`PORT_NOT_CONFIGURED`, SPEC-120). Die lokale Verdrahtung
+Nr. 1 e)), ohne den kein Aufruf seinen Mandanten prüfen kann (`PORT_NOT_CONFIGURED`, SPEC-120), und der Port
+`DeletionLogArchive`, ohne den keine Löschung einen Restore übersteht (SPEC-411 Nr. 1). Die lokale Verdrahtung
 unterstützt dieselben fachlichen Invarianten wie eine Verdrahtung mit Broker, Workflow-Engine und mehreren Services.
 
 Die Anwenderdokumentation des Frameworks beschreibt, wie eine Anwendung eine Komposition in einem JVM-Prozess und eine
@@ -5216,7 +5378,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 
 | Artefakt | Schicht / Rolle | Erlaubte Abhängigkeit (Richtung) | Verboten / Bedingung |
 |---|---|---|---|
-| `blf-api` | BLF-Kern: öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Port `DurableMarkArchive` und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404) und `ProcessCommandHandler` (SPEC-401) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
+| `blf-api` | BLF-Kern: öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404) und `ProcessCommandHandler` (SPEC-401) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
 | `blf-model` | BLF-Kern: domänenneutrale Typen | `blf-api` soweit erforderlich | IAM, Framework-Adapter |
 | `blf-rules` | BLF-Kern: deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O |
 | `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) | `blf-rules`, `blf-model`, `blf-api` | Kafka, Spring, DB-Treiber |
@@ -5226,6 +5388,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-policy` | BLF-Kern: ausgelieferte Umsetzung der Policy mit Berechtigungsmodell, Prüffällen, Prüfung auf eigene Vorteile und Berechtigungsabfragen (SPEC-382 bis SPEC-388); optional | `blf-api`, `blf-model`, `blf-rules`, `blf-engine` | IAM, Adapter, eigener Datenbestand; Pflichtabhängigkeit eines anderen Moduls |
 | `blf-testing` | Werkzeug: Testkit/Conformance; Port-Contract-Fixtures aller Ports und Contract-Szenarien der Driving Ports (SPEC-078, SPEC-299 Nr. 2) | Öffentliche Test-/Runtime-APIs | Produktive Abhängigkeit auf das Testkit |
 | `blf-persistence-postgresql` | Driven Adapter für PostgreSQL, der mitgelieferte Persistenzadapter (auch Tresor der rückführbaren Pseudonyme, SPEC-236; Ableitung der Schemadatei, SPEC-256; Isolation je Mandant, SPEC-300 Nr. 5); jedes weitere Datenbankprodukt ist ein eigener Adapter, dessen Konformität die Port-Contract-Fixtures belegen (SPEC-299 Nr. 3) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns |
+| `blf-archive-postgresql` | Driven Adapter der Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411) | Outbound-Ports und JDBC | Rückabhängigkeit des Kerns; Abhängigkeit auf `blf-persistence-postgresql`; DDL |
 | `blf-observability-otel` | Driven Adapter für OTel | Observability-Port und OTel | Pflicht für reine Kern-Auswertung |
 | `blf-messaging-kafka` | Driven Adapter für den Broker (Consumer als Driving Adapter, SPEC-279 Nr. 2 b)) | Messaging-Port und Kafka | Pflicht für den Betrieb in einem JVM-Prozess |
 | `blf-process-temporal` | Prozess-Port-Adapter (Driven Adapter) für Temporal; die Instanz bleibt nach SPEC-124 maßgeblich | Prozess-Port (`blf-api`) und Temporal-Client | Pflicht für den Betrieb in einem JVM-Prozess; eigene fachliche Engine; Rückabhängigkeit des Kerns |
@@ -5240,11 +5403,11 @@ Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt kein
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
-`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-process-temporal`, `blf-observability-otel` und
-`blf-spring-boot-starter` sind Adapter des Frameworks, `blf-testing` das Werkzeug, `blf-policy` eine optionale Umsetzung
-eines Ports im Kern; welche Adapter eine Komposition einbindet, bestimmt sie selbst, und welches Produkt ein Adapter
-bindet, legt SPEC-298 fest. Zu jedem Port kann ein Anwender einen eigenen Adapter schreiben; was das Framework dafür
-zugänglich macht, legt SPEC-299 fest.
+`blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-process-temporal`,
+`blf-observability-otel` und `blf-spring-boot-starter` sind Adapter des Frameworks, `blf-testing` das Werkzeug,
+`blf-policy` eine optionale Umsetzung eines Ports im Kern; welche Adapter eine Komposition einbindet, bestimmt sie
+selbst, und welches Produkt ein Adapter bindet, legt SPEC-298 fest. Zu jedem Port kann ein Anwender einen eigenen
+Adapter schreiben; was das Framework dafür zugänglich macht, legt SPEC-299 fest.
 
 Die Maven-Artefakte sind Publikationsmodule, nicht automatisch 1:1 Gradle-Projekte. Der generische Kern erhält keine
 Abhängigkeit auf IAM/IGA, Spring, Kafka, JPA oder Kubernetes; jede Komposition verwendet dieselben fachlichen
@@ -5322,7 +5485,7 @@ heißt, dass die Einbindung optional ist.
 | `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366) | BLF-API/Model soweit erforderlich | Nein |
 | `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen mit Port `IdentitySource` (SPEC-356 bis SPEC-362) | IAM-API, BLF-Ports | Nein |
 | `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315) | IAM-API, BLF-Ports; nie `open-iam-governance` | Nein |
-| `open-iam-governance` | Zugriffsanfragen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313) | IAM-API, `open-iam-access`, BLF-Ports | Nein |
+| `open-iam-governance` | Zugriffsanfragen und Auswahl beantragbarer Rollen, Vertretungen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313, SPEC-412, SPEC-413) | IAM-API, `open-iam-access`, BLF-Ports | Nein |
 | `open-iam-provisioning` | Sollzustand (auch aus dem Lebenszyklus der Identität, SPEC-225), Port `ProvisioningTarget` (SPEC-093) und Provisionierungszustandsmaschine (SPEC-119 Nr. 3), Bestandsaufnahme, Kontohandlungen und Erstübernahme (SPEC-363 bis SPEC-365) | IAM-API, BLF-Ports | Nein |
 | `open-iam-identity-types` | Typartefakt (Typmodul, SPEC-253 Nr. 7): Typ `identity`, erweiterbar, und Typ `org_unit` | `blf-api` (Annotationen) | Nein |
 | `open-iam-access-types` | Typartefakt: Typ `role`, erweiterbar | `blf-api` (Annotationen) | Nein |
@@ -5401,6 +5564,7 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | A-15 Konfigurationen führender Quellen, Verknüpfungen, Sperrvermerke, gehaltene Werte und Bestandsberichte | Integrität, Vertraulichkeit |
 | A-16 Bindungen des Betreibers (Orte, Gegenstellen, Verweise) | Integrität |
 | A-17 Berechtigungsmodelle mit Prüffällen und Rechtezähler | Integrität |
+| A-18 Löschprotokoll und dauerhafte Vermerke in der Ablage außerhalb der Datenhaltung | Integrität, Verfügbarkeit |
 
 | Boundary | Grenze | Gilt für |
 |---|---|---|
@@ -5416,6 +5580,7 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | TB-12 | Übergabe des Betreibers über die Anwendung → Framework (Öffnen und Schließen des Startzustands, Bindungen) | Beide |
 | TB-13 | Führende Quelle (Datei bzw. System) → Framework | Beide |
 | TB-14 | Use Case → eigene Umsetzung der Policy (auch außerhalb des Prozesses) | Beide |
+| TB-15 | Framework → Datenbank der Ablage außerhalb der Datenhaltung | Beide |
 
 `TB-08` und `TB-09` (Supply Chain) stehen in SPEC-115.
 
@@ -5439,6 +5604,7 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | DF-21 | Führende Quelle → Adapter → Lauf | TB-13 | Datensätze mit Personendaten, Zugang zur Quelle |
 | DF-22 | Betreiber über die Anwendung → Framework | TB-12 | Orte, Gegenstellen und Verweise der Bindungen (SPEC-357) |
 | DF-23 | Autorisierungsschritt → Policy-Port → Umsetzung | TB-14 | Principal, Identität, Rollen, `permissions`, Aktion, Ressource, Entscheidung (SPEC-382) |
+| DF-24 | Framework → Ablage-Adapter → Datenbank der Ablage und zurück beim Restore | TB-15 | Löschprotokoll und Vermerke aus Kennungen, Zeitpunkten und Suchwerten, Zugangsdaten (SPEC-411) |
 
 `TB-07` (gemeinsame JVM) ist die gemeinsame Prozessgrenze zwischen Anwendung, Integrationscode und Framework; sie lässt
 sich nicht durch Gradle-Modulgrenzen absichern.
@@ -5462,7 +5628,7 @@ nach der vorstehenden Definition).
 | THR-004 | I | Secrets in OTLP/Decision Trace; A-03 | Beide | Hoch | Redaction, Zugriffskontrolle, separater Audit | SEC-04 |
 | THR-005 | D | Ressourcenerschöpfung durch komplexe Regeln, auch durch exponentiell wachsende Zwischenwerte; A-04 | Beide | Hoch | Deterministische Grenzen MaxSteps/Depth/InputBytes/ValueBytes, Laufzeitgrenze MaxDuration als Schutz der Anwendung, sicherer Abbruch | SEC-05 |
 | THR-006 | E | Selbstfreigabe privilegierter Regel, auch durch Änderung der Allowlist; A-01/02/08 | Beide | Kritisch | Unterschriften von Ersteller und Freigebendem mit Principal aus der Allowlist, verschiedene Personen, Bindung an Installation und Mandant, Reihenfolge durch das Framework ohne Rückkehr, auditierte Allowlist (SPEC-041, SPEC-185, SPEC-336) | SEC-06, SEC-36, SEC-41 |
-| THR-007 | T/E | Replay/Duplikat von Provisionierungs-Events (am Broker, wenn ein Messaging-Adapter gebunden ist; sonst lokaler Outbox-Auftrag nach Crash); A-04 | Beide | Hoch | Event-Authentizität, Objektversion, Idempotenz | SEC-07 |
+| THR-007 | T/E | Replay/Duplikat von Provisionierungs-Events (am Broker, wenn ein Messaging-Adapter gebunden ist; sonst lokaler Outbox-Auftrag nach Crash); A-04 | Beide | Hoch | Event-Authentizität, Objektversion, Idempotenz | SEC-07, SEC-66 |
 | THR-008 | S | Gefälschte Service-Identität am Broker; A-06 | Weitere | Hoch | mTLS oder äquivalente Service-Authentisierung, ACLs | SEC-08 |
 | THR-009 | T | Manipulierte Connector-Antwort; A-01 | Beide | Hoch | Eingabevalidierung, Schema-/Typprüfung, minimale Rechte | SEC-09 |
 | THR-010 | E | Bösartiger Integrationscode der Anwendung innerhalb derselben JVM; A-01/03 | Basis | Kritisch | Vertrauenswürdige Adapter, Supply-Chain-Kontrollen; **keine JVM-Sandbox-Garantie** | SEC-10 |
@@ -5496,6 +5662,9 @@ nach der vorstehenden Definition).
 | THR-050 | E | Rechte durch Selbstbenennung als Verantwortliche oder Prüfende, auch über einen zweiten Principal oder das Freigeben einer Benennung bei DF-01/02; A-13/A-01 | Beide | Hoch | Abweisung an jeder Benennungsstelle mit Audit (SPEC-348 Nr. 10). Restrisiko: Ein Principal ohne zugeordnete Identität ist nur als Principal erkennbar | SEC-50 |
 | THR-051 | E | Wirkung ohne Erlaubnis über eine nicht freigegebene oder geänderte Prozessdefinition, einen Befehl außerhalb der Menge oder den internen Aufrufweg bei DF-01/02, DF-05; A-01/A-08 | Beide | Kritisch | Definition allein im freigegebenen Regelpaket, abschließende Befehlsmenge, interner Aufrufweg ohne Driving Port, Abbruch durch einen freigegebenen Stand, Entzug allein eigener Zuweisungen des Pakets, abgewiesene Aufrufe aus Activities, Urheber als Pflichtfeld (SPEC-005, SPEC-401, SPEC-402). Restrisiko: Arbeit einer Activity außerhalb ihres Ausführungskontexts mit eigenem Principal handelt ohne auslösende Personen; ohne Abbruchangabe wirkt eine wartende Instanz nach dem ersetzten Stand weiter; ein freigegebener Prozess entzieht ohne Erlaubnis | SEC-52, SEC-54, SEC-57 |
 | THR-052 | E | Eine Person allein setzt oder ändert Abbildung, Geltungsbereich, Positivliste oder Erstübernahme eines Ziels bei DF-01/02; A-01/A-17 | Beide | Hoch | Freigabe durch einen zweiten Principal mit eigener Berechtigung, mit Identitätsverwaltung eine zweite Person, genau der vorgelegte Inhalt, kein anderer Weg, Audit (SPEC-408). Restrisiko: Ohne Identitätsverwaltung genügen zwei Principals einer Person; eine nicht als dieselbe Person erkennbare zweite Identität; zwei Personen begünstigen sich gemeinsam; wer Connector-Konfiguration oder Bindungen festlegt, wirkt ohne Freigabe (THR-046) | SEC-61 |
+| THR-053 | E | Genehmigung mit weniger Personen als verlangt: vorzeitige oder doppelte Zustimmung über Stufen, selbst benannte Genehmigende, gefügige, weitergegebene oder überdauernde Vertretung bei DF-01/02; A-13/A-01 | Beide | Hoch | Stufen nacheinander, paarweise verschiedene Personen samt vertretenen, Selbstbenennung abgewiesen, Ausschlüsse auch der vertretenen und festlegenden Person, ausdrückliche Erlaubnis, Befristung, Entfall bei Sperre, Audit (SPEC-310, SPEC-412). Restrisiko: Eine Vorgesetzte kann eine mit ihr zusammenwirkende Vertretung festlegen und überdauert ihren Wechsel; nicht erkannte zweite Identitäten; Absprache zweier Personen | SEC-62, SEC-63 |
+| THR-054 | I | Rückschlüsse aus der Auswahl beantragbarer Rollen auf Rollen, Zuweisungen oder Identitäten bei DF-01/02; A-13/A-01 | Beide | Mittel | Nur beantragbare Rollen mit Kennung, Name und Beschreibung, nicht vorhandene wie leer, keine Seite und kein Cursor aus nicht beantragbaren (SPEC-413). Restrisiko: Das Fehlen einer Rolle verrät ohne Antrag, was ein Antrag ergäbe; Name und Beschreibung stehen ohne Leserecht | SEC-64 |
+| THR-055 | T/D/I | Manipulation, Verlust, Ausfall oder Gleichschaltung der Ablage mit der Datenhaltung: gelöschte Daten leben auf oder Fremdeinträge löschen Objekte bei DF-24; A-18 | Beide | Hoch | Eigene Datenbank, nur anhängende Rolle, getrennte Löschrolle, TLS, `SecretProvider`, Start und Restore fail-closed (SPEC-411). Restrisiko: Getrennte Sicherung und getrennter Restore prüft das System nicht; wer die Ablage administriert, ändert Einträge; ausstehende Einträge gehen mit der Datenhaltung verloren | SEC-65 |
 
 Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des
 Mandanten (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222).
@@ -5830,16 +5999,16 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    Provisionierungsaufträgen (SPEC-119 Nr. 3), die Zustände und Übergänge eines Mandanten (SPEC-301), die Zustände der
    Rollenänderung (SPEC-308), der Zuweisung (SPEC-309), der Zugriffsanfrage und ihre Gründe des Scheiterns (SPEC-310),
    der Ausnahme (SPEC-311) und der Kampagne und ihrer Positionen (SPEC-312), die Zustände, Gründe und Übergänge der
-   Identität (SPEC-224), die Identitätsarten (SPEC-338), die Angaben zum Genehmigenden (SPEC-308 Nr. 1 c)), die Arten
-   der Ruheeinträge (SPEC-340), die Anteile des Zeitfensters (SPEC-360), die Namen der Vermerke der Zurückhaltung
-   (SPEC-361), die Änderungsarten der Zuordnungsvorschau (SPEC-364), die Zustände, Endgründe, Haltegründe, Ergebnisse,
-   Abweisungsgründe und Kennzeichen der Quellenläufe (SPEC-359, SPEC-360), die Zustände der Quellenvorschläge
-   (SPEC-356), die Aktionen und Datensatzarten (SPEC-383), die Ergebnisse des Policy-Ports (SPEC-382) und der Abfragen
-   (SPEC-387), die Wirkungen, Schrittrichtungen und Wiederholungen eines Berechtigungsmodells (SPEC-384), die
-   Systemrollen (SPEC-382 Nr. 3) und die Einstufungen der Bestandsaufnahme (SPEC-363) sowie die Ursachencodes eines
-   dauerhaften Connector-Fehlers (SPEC-139) sind geschlossene Mengen. Die Elemente der Step-Typen, Ausdrucksfunktionen,
-   Regeloperatoren und Paketoperationen führt SPEC-186, die der übrigen Mengen die jeweils genannte Stelle; jede nicht
-   ausdrücklich zugelassene Variante gilt als nicht erlaubt.
+   Identität (SPEC-224), die Identitätsarten (SPEC-338), die Arten der Genehmigungsstufen (SPEC-308 Nr. 1 c)), die
+   Zustände und Endgründe der Vertretung (SPEC-412), die Arten der Ruheeinträge (SPEC-340), die Anteile des Zeitfensters
+   (SPEC-360), die Namen der Vermerke der Zurückhaltung (SPEC-361), die Änderungsarten der Zuordnungsvorschau
+   (SPEC-364), die Zustände, Endgründe, Haltegründe, Ergebnisse, Abweisungsgründe und Kennzeichen der Quellenläufe
+   (SPEC-359, SPEC-360), die Zustände der Quellenvorschläge (SPEC-356), die Aktionen und Datensatzarten (SPEC-383), die
+   Ergebnisse des Policy-Ports (SPEC-382) und der Abfragen (SPEC-387), die Wirkungen, Schrittrichtungen und
+   Wiederholungen eines Berechtigungsmodells (SPEC-384), die Systemrollen (SPEC-382 Nr. 3) und die Einstufungen der
+   Bestandsaufnahme (SPEC-363) sowie die Ursachencodes eines dauerhaften Connector-Fehlers (SPEC-139) sind geschlossene
+   Mengen. Die Elemente der Step-Typen, Ausdrucksfunktionen, Regeloperatoren und Paketoperationen führt SPEC-186, die
+   der übrigen Mengen die jeweils genannte Stelle; jede nicht ausdrücklich zugelassene Variante gilt als nicht erlaubt.
 2. **Ergebnisstatus:** Ein Gate-Resultat trägt genau einen Wert aus `PASS`, `FAIL`, `ERROR`, `BLOCKED`, `SKIPPED`,
    `UNKNOWN`. `NOT_IMPLEMENTED` bezeichnet ein Gate ohne ausführbare Implementierung und zählt wie `ERROR`. Nur `PASS`
    ist grün; alles andere blockiert einen Pflichtcheck (SPEC-054, SPEC-088). Die Berichte aus SPEC-055, SPEC-074 und
@@ -7432,24 +7601,39 @@ Lebenszyklus sind `SEC-20` bis `SEC-22` (SPEC-057).
 Technische Ausführung von [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) im IAM-Modul
 `open-iam-access` (SPEC-110). Ports, Berechtigungen und Audit stehen in SPEC-314, die Fehlercodes in SPEC-318.
 1. **Rollendefinition:** Eine Rolle ist ein Objekt des Typs `role` mit den Attributen `name`, `description`,
-   `permissions`, `owners`, `approvalRequired`, `requiredApprovers`, `approvedBy`, `identityKinds`, `maxAssignmentDays`
+   `permissions`, `owners`, `approvalRequired`, `approvalStages`, `identityKinds`, `maxAssignmentDays`
    (SPEC-253 Nr. 10 a)) und den Erweiterungen `x_` der Anwendung. Beim Anlegen gelten ohne Angabe
-   `approvalRequired = true`, `approvedBy = OWNERS`, `identityKinds = [PERSON]`, keine Höchstdauer und
-   `requiredApprovers = 1`, bei `approvedBy = OWNERS_AND_MANAGER` `requiredApprovers = 2`.
+   `approvalRequired = true`, eine Genehmigungsstufe `OWNERS` mit einer Zustimmung, `identityKinds = [PERSON]` und keine
+   Höchstdauer.
    - a) `permissions` ist eine Liste von Berechtigungsnamen aus `[A-Za-z0-9_.:-]` mit 1 bis 128 Zeichen ohne Doppelte.
      Eine Berechtigung ist ein Name ohne Logik: Ihre Wirkung legen Policy (bei der ausgelieferten Umsetzung das
      Berechtigungsmodell, SPEC-384 Nr. 2 a)), Regelkatalog und die Abbildung eines Ziels fest, die Berechtigungsnamen
      auf Zielobjekte ihrer Positivliste abbildet (SPEC-137 Nr. 4 und Nr. 8). Sie erweitert weder Positivliste noch
      Rechtegrenze und verleiht keine Berechtigung des Frameworks (SPEC-314 Nr. 2).
    - b) `owners` sind die verantwortlichen Principals, je Eintrag das kanonische JSON-Array `[issuer, principalId]`,
-     ohne Doppelte; ihre Zahl ist mindestens eins und bei `approvedBy = OWNERS` mindestens `requiredApprovers`. Beim
-     Anlegen nennt `owners` mindestens einen Principal mit zugeordneter Identität (SPEC-346) einer Person, die weder die
-     der Vorschlagenden noch bei der Freigabe die der Freigebenden ist (`ROLE_DEFINITION_INVALID`): Eine Rolle anzulegen
-     braucht drei Personen ([LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) f)).
-   - c) `approvedBy` ist ein Wert der geschlossenen Menge (SPEC-121 Nr. 1) `OWNERS`, `MANAGER`, `OWNERS_AND_MANAGER` und
-     bestimmt, wer genehmigt: die Verantwortlichen, die Vorgesetzte des Begünstigten (SPEC-337 Nr. 5) oder beide mit je
-     einer Zustimmung. `requiredApprovers` ist bei `OWNERS` 1 oder 2, bei `MANAGER` 1 und bei `OWNERS_AND_MANAGER` 2;
-     ein anderer Wert wird abgewiesen. `maxAssignmentDays` ist eine ganze Zahl ab 1 oder nicht gesetzt.
+     ohne Doppelte; ihre Zahl ist mindestens eins und mindestens so groß wie die größte Zahl der Zustimmungen, die
+     eine Stufe `OWNERS` verlangt (je Stufe, nicht über die Stufen addiert). Beim Anlegen nennt `owners` mindestens
+     einen Principal mit zugeordneter Identität (SPEC-346) einer Person, die weder die der Vorschlagenden noch bei der
+     Freigabe die der Freigebenden ist (`ROLE_DEFINITION_INVALID`): Eine Rolle anzulegen braucht drei Personen
+     ([LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) f)).
+   - c) **Genehmigungsstufen** ([LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) d)):
+     `approvalStages` ist eine geordnete Liste von einer bis drei Stufen
+     `ApprovalStage { kind, approvals, approvers[]? }`; die Reihenfolge der Liste ist die Reihenfolge der Entscheidung,
+     und `kind` ist ein Wert der geschlossenen Menge (SPEC-121 Nr. 1) `MANAGER`, `OWNERS`, `NAMED`.
+     - (1) `MANAGER`: die wirksame Vorgesetzte des Begünstigten (SPEC-337 Nr. 5); `approvals` ist 1, `approvers` fehlt,
+       und höchstens eine Stufe ist von dieser Art: Eine zweite wäre nie erfüllbar, weil alle Zustimmenden verschiedene
+       Personen sind und nur die Vorgesetzte zur Zeit der Zählung zählt (SPEC-310 Nr. 4 f)).
+     - (2) `OWNERS`: die Verantwortlichen der Rolle; `approvals` ist 1 oder 2, `approvers` fehlt.
+     - (3) `NAMED`: in dieser Stufe benannte Genehmigende; `approvals` ist 1 oder 2, `approvers` ist eine nichtleere
+       Liste von Principals ohne Doppelte mit mindestens `approvals` Einträgen. Verschiedene Stufen nennen eigene
+       Listen. Ein benannter Principal braucht beim Benennen keine zugeordnete Identität.
+     - (4) Mehrere Stufen `OWNERS` oder `NAMED` sind zulässig. Gespeichert ist `approvalStages` als Textliste, je Stufe
+       das kanonische JSON-Array `[kind, approvals]` bzw. bei `NAMED` `[kind, approvals, approvers[]]` mit `approvers`
+       als Paaren `[issuer, principalId]`, aufsteigend. Der Port und die Schnittstelle führen die Struktur oben.
+     - (5) Restrisiko: Ob genug verschiedene Personen für alle Stufen bestehen, prüft die Definition nicht; eine
+       Anfrage ohne sie verfällt.
+
+     `maxAssignmentDays` ist eine ganze Zahl ab 1 oder nicht gesetzt.
    - d) Ein Verstoß ist `ROLE_DEFINITION_INVALID` mit Attributpfad ohne Wert, ein im Mandanten vergebener `name`
      `UNIQUENESS_VIOLATED`.
    - e) `identityKinds` ist eine nichtleere Liste ohne Doppelte aus `PERSON` und `SERVICE` (SPEC-338 Nr. 1).
@@ -7496,18 +7680,20 @@ Technische Ausführung von [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berech
      die `assignmentRevision` dieser Identitäten per Compare-and-Set (SPEC-309 Nr. 3 a)), sodass eine gleichzeitige
      Zuweisung oder ein gleichzeitiger Antrag nicht an der Prüfung vorbeiläuft.
    - e) **Selbstbenennung und Vorteil:** `PROPOSE` und `APPROVE` prüfen nach den übrigen Bedingungen die Selbstbenennung
-     in `owners` (SPEC-348 Nr. 10) und mit der ausgelieferten Policy, ob die Änderung zu Gunsten des Vorschlagenden, bei
-     `APPROVE` auch des Freigebenden wirkt (SPEC-386 Nr. 7 a), SPEC-404, `OWN_ADVANTAGE_REJECTED`). Eine abgewiesene
-     Freigabe lässt den Vorschlag `PENDING`. Beide Transaktionen nehmen den Rechtezähler (SPEC-386 Nr. 6).
+     in `owners` und in den Stufen `NAMED` (SPEC-348 Nr. 10) und mit der ausgelieferten Policy, ob die Änderung zu
+     Gunsten des Vorschlagenden, bei `APPROVE` auch des Freigebenden wirkt (SPEC-386 Nr. 7 a), SPEC-404,
+     `OWN_ADVANTAGE_REJECTED`). Eine abgewiesene Freigabe lässt den Vorschlag `PENDING`. Beide Transaktionen nehmen den
+     Rechtezähler (SPEC-386 Nr. 6).
 4. **Löschen:** Eine Rolle wird nicht gelöscht (`ROLE_IN_USE`), solange eine Zuweisung im Zustand `SCHEDULED` oder
    `ACTIVE` (SPEC-309), eine offene Zugriffsanfrage (Halter nach SPEC-310 Nr. 2) oder eine Funktionstrennungsregel eines
    aktiven Regelpakets (SPEC-311) sie nennt. Geprüft wird beim Vorschlag und bei der Freigabe.
 5. **Wirkung:** `APPLIED` schreibt in einer Transaktion das Rollenobjekt mit neuer Version (Historie nach SPEC-256
    Nr. 2) bzw. löscht es (SPEC-125), das Ereignis `ROLE_CHANGE` (SPEC-314 Nr. 4) und `RoleChanged.v1`. Die Freigabe
-   einer geänderten Angabe nach Nr. 1 c) oder e) ist eine Rollenänderung wie jede andere; fügt sie in `owners` einen
-   Principal hinzu, dessen Identität `DISABLED` mit `LEFT` oder `DELETED` ist, entsteht der Ruheeintrag. Ein entfernter
-   Eintrag in `owners` behält seinen Ruheeintrag, sodass die erneute Aufnahme ruht, bis sie bestätigt ist (SPEC-340 Nr.
-   6).
+   einer geänderten Angabe nach Nr. 1 c) oder e) ist eine Rollenänderung wie jede andere; fügt sie in `owners` oder in
+   eine Stufe `NAMED` einen Principal hinzu, dessen Identität `DISABLED` mit `LEFT` oder `DELETED` ist, entsteht der
+   Ruheeintrag (`ROLE_OWNER` bzw. `ROLE_APPROVER`). Ein entfernter
+   Eintrag in `owners` oder einer Stufe behält seinen Ruheeintrag, sodass die erneute Aufnahme ruht, bis sie bestätigt
+   ist (SPEC-340 Nr. 6).
    - a) Bestehende Zuweisungen bleiben unverändert, auch wenn die Änderung `approvalRequired` setzt oder die
      Höchstdauer verkürzt; eine beantragte Anfrage wird nach der Definition zum Zeitpunkt der Entscheidung entschieden
      (SPEC-310 Nr. 4), eine genehmigte nach SPEC-310 Nr. 6.
@@ -7617,13 +7803,18 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
      justification?, validFrom?, validTo?, state, requestedAt, dueAt, approvals[], rejection?, failureReason?,
      executedAt?, assignmentId?, version
    }
-   approvals[] { issuer, principalId, identityId, personId, capacities[]: OWNER | MANAGER, decidedAt }
-   rejection  { issuer, principalId, reason, decidedAt }
+   approvals[] { issuer, principalId, identityId, personId, capacities[]: OWNER | MANAGER | NAMED, stage, sequence,
+                 decidedAt, represented? { identityId, personId, issuer?, principalId? }, deputyshipId?,
+                 appointedBy? }
+   rejection  { issuer, principalId, identityId, personId, reason, stage, decidedAt, represented?, deputyshipId?,
+                appointedBy? }
    ```
 
-   `justification` (Pflicht) und `rejection.reason` sind Text von 1 bis 2000 Zeichen; `validFrom` und `validTo` stehen
-   nur bei `ASSIGN`. `requester` ist ein `ActorRecord`, `beneficiaryPersonId` die Person des Begünstigten beim Antrag
-   (SPEC-348 Nr. 4).
+   `stage` ist die Nummer der Stufe (1 bis 3), für die die Zustimmung zählt, `sequence` die fortlaufende Nummer der
+   Zustimmungen der Anfrage. `represented`, `deputyshipId` und `appointedBy` stehen allein bei einer Entscheidung in
+   Vertretung (SPEC-412 Nr. 6). `justification` (Pflicht) und `rejection.reason` sind Text von 1 bis 2000 Zeichen;
+   `validFrom` und `validTo` stehen nur bei `ASSIGN`. `requester` ist ein `ActorRecord`, `beneficiaryPersonId` die
+   Person des Begünstigten beim Antrag (SPEC-348 Nr. 4).
 2. **Zustände:** Die Menge ist geschlossen (SPEC-121 Nr. 1): `REQUESTED` (beantragt), `APPROVED` (genehmigt),
    `REJECTED` (abgelehnt), `WITHDRAWN` (zurückgezogen), `EXPIRED` (verfallen), `EXECUTED` (ausgeführt), `FAILED`
    (gescheitert). Offen sind `REQUESTED` und `APPROVED`.
@@ -7631,9 +7822,9 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    | Übergang | Von | Nach | Auslöser |
    |---|---|---|---|
    | `SUBMIT` | — | `REQUESTED` | Antragsteller |
-   | `APPROVE` (nicht letzte nötige Zustimmung) | `REQUESTED` | `REQUESTED` | Genehmigender nach Nr. 4 a) |
-   | `APPROVE` (letzte nötige Zustimmung) | `REQUESTED` | `APPROVED` | Genehmigender nach Nr. 4 a) |
-   | `REJECT` | `REQUESTED` | `REJECTED` | Genehmigender nach Nr. 4 a) |
+   | `APPROVE` (nicht letzte nötige Zustimmung) | `REQUESTED` | `REQUESTED` | Genehmigender der offenen Stufe nach Nr. 4 a) |
+   | `APPROVE` (letzte nötige Zustimmung) | `REQUESTED` | `APPROVED` | Genehmigender der offenen Stufe nach Nr. 4 a) |
+   | `REJECT` | `REQUESTED` | `REJECTED` | Genehmigender der offenen Stufe nach Nr. 4 a) |
    | `WITHDRAW` | `REQUESTED` | `WITHDRAWN` | nur der Antragsteller |
    | `EXPIRE` | `REQUESTED` mit `now` ≥ `dueAt` | `EXPIRED` | System |
    | `EXECUTE` | `APPROVED` | `EXECUTED` | System |
@@ -7659,49 +7850,73 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    - b) bei `ASSIGN`: `IDENTITY_NOT_ASSIGNABLE` (SPEC-309 Nr. 3 b), auch die Dienstidentität ohne wirksame
      Verantwortliche; eine `PLANNED`-Identität ist zulässig), `IDENTITY_KIND_NOT_ALLOWED`, `ASSIGNMENT_ALREADY_EXISTS`
      bei einer bestehenden Zuweisung ohne Ende, Gültigkeit und Höchstdauer (SPEC-315); bei `REVOKE`:
-     `ROLE_NOT_ASSIGNED`; bei beiden Arten: Verlangt die Rolle die Vorgesetzte (`approvedBy` ist `MANAGER` oder
-     `OWNERS_AND_MANAGER`) und hat der Begünstigte keine wirksame (SPEC-337 Nr. 5), `MANAGER_MISSING`,
+     `ROLE_NOT_ASSIGNED`; bei beiden Arten: Führt die Rolle eine Stufe `MANAGER` und hat der Begünstigte keine
+     wirksame Vorgesetzte (SPEC-337 Nr. 5), `MANAGER_MISSING`,
    - c) keine offene Anfrage gleicher Art,
    - d) bei `ASSIGN` die Funktionstrennung (SPEC-311 Nr. 3).
 
    `dueAt` ist `requestedAt` plus `ACCESS_REQUEST_PERIOD` (SPEC-323) als Vielfaches von 24 Stunden, berechnet und
    gespeichert; eine spätere Änderung der Konfiguration wirkt nur auf spätere Anträge.
-4. **Entscheidung:** `APPROVE` und `REJECT` sind entscheidende Handlungen und prüfen in dieser Reihenfolge
+4. **Entscheidung:** `AccessRequestPort.decide(requestId, APPROVE | REJECT, reason?, representedIdentityId?,
+   expectedVersion, commandId)`. `APPROVE` und `REJECT` sind entscheidende Handlungen und prüfen in dieser Reihenfolge
    Berechtigung, Existenz, erwartete Version, Zustand, Bedingung nach SPEC-348 Nr. 2 und Vier-Augen-Regel.
-   - a) **Berechtigung:** Beides muss gelten, sonst `ACCESS_DENIED`: Die Policy des Mandanten erlaubt dem Principal
+   - a) **Berechtigung und offene Stufe:** Offen ist die erste Genehmigungsstufe der Rolle, der Zustimmungen fehlen (f).
+     Beides muss gelten, sonst `ACCESS_DENIED`: Die Policy des Mandanten erlaubt dem Principal
      `access.request.approve` ausdrücklich (Deny-by-default, SPEC-126: Ohne Festlegung ist die Entscheidung `DENY`), und
-     er ist nach der Definition der Rolle zum Zeitpunkt der Entscheidung zum Genehmigen bestimmt: bei `approvedBy`
-     `OWNERS` oder `OWNERS_AND_MANAGER` steht `(issuer, principalId)` in `owners` und die Stellung ruht nicht (SPEC-340
-     Nr. 3 c)), bei `MANAGER` oder `OWNERS_AND_MANAGER` ist seine Identität die wirksame Vorgesetzte des Begünstigten
-     (SPEC-337 Nr. 5). Weder die Verantwortung bzw. das Vorgesetztenverhältnis ersetzt die Erlaubnis noch die Erlaubnis
-     sie. Eine frühere Vorgesetzte ist nicht bestimmt, und eine Vorgesetzte, deren Identität nicht `ACTIVE` ist,
-     entscheidet nicht (`ACCESS_DENIED`).
+     er ist nach der Definition der Rolle zum Zeitpunkt der Entscheidung für die offene Stufe zum Genehmigen bestimmt:
+     bei `OWNERS` steht `(issuer, principalId)` in `owners` und die Stellung ruht nicht (SPEC-340 Nr. 3 c)), bei
+     `NAMED` steht es in den `approvers` dieser Stufe und die Stellung ruht nicht, bei `MANAGER` ist seine Identität die
+     wirksame Vorgesetzte des Begünstigten (SPEC-337 Nr. 5). Statt selbst bestimmt zu sein, kann er mit
+     `representedIdentityId` eine Person vertreten, die es ist (SPEC-412 Nr. 6). Weder die Verantwortung, die Benennung,
+     das Vorgesetztenverhältnis bzw. die Vertretung ersetzt die Erlaubnis noch die Erlaubnis sie. Eine frühere
+     Vorgesetzte ist nicht bestimmt, und eine Vorgesetzte, deren Identität nicht `ACTIVE` ist, entscheidet nicht
+     (`ACCESS_DENIED`). Wer allein für eine spätere oder frühere Stufe bestimmt ist, wird abgewiesen (`ACCESS_DENIED`),
+     auch mit `REJECT`.
    - b) **Bedingung:** Ohne zugeordnete Identität `IDENTITY_CONTEXT_MISSING`; ist sie nicht `ACTIVE`, ihr Austritt
      fällig oder nicht von der Art `PERSON`, `ACCESS_DENIED` (SPEC-348 Nr. 2).
    - c) **Vier-Augen-Regel** (`FOUR_EYES_VIOLATION`, SPEC-348 Nr. 5 und Nr. 6): Der Entscheidende ist weder derselbe
      Principal noch dieselbe Person wie der Antragsteller, bei einem Antrag der Verarbeitung wie keiner der Urheber,
-     nicht der Person des Begünstigten zugehörig und bei einer weiteren Zustimmung weder derselbe Principal noch
-     dieselbe Person wie ein früherer Zustimmender (darunter die Verantwortliche einer Dienstidentität). Er ist nicht,
+     nicht der Person des Begünstigten zugehörig und bei einer weiteren Zustimmung, gleich in welcher Stufe, weder
+     derselbe Principal noch dieselbe Person wie ein früherer, nach f) zugeordneter Zustimmender (darunter die
+     Verantwortliche einer Dienstidentität). Bei einer Vertretung zählen zu einer Zustimmung die Person des
+     Entscheidenden und die der vertretenen Person; zwischen zwei Zustimmungen überschneiden sich diese Personen und
+     Principals nicht, sodass eine vertretene Person und ihre Vertretungen zusammen höchstens einmal zählen. Für die
+     vertretene und die festlegende Person gelten außerdem die Ausschlüsse nach SPEC-412 Nr. 6 d). Er ist nicht,
      wer die Vorgesetzte des Begünstigten zuletzt gesetzt hat: keiner der `actors` seiner Herkunft (SPEC-337 Nr. 6) und
      niemand derselben Person; ist der Begünstigte eine Dienstidentität, gilt das für die `actors` der letzten Benennung
      seiner Verantwortlichen (SPEC-338 Nr. 4) und des letzten Setzens der Vorgesetzten der Verantwortlichen. Dies gilt
-     für jede Rolle, auch mit `approvedBy = OWNERS`. Die Regeln gelten für beide Arten und auch für Rollen ohne
+     für jede Rolle, auch ohne Stufe `MANAGER`. Die Regeln gelten für beide Arten und auch für Rollen ohne
      `approvalRequired`.
-   - d) `REJECT` verlangt `reason` (`ACCESS_REQUEST_INVALID`); eine Ablehnung beendet die Anfrage.
+   - d) `REJECT` verlangt `reason` (`ACCESS_REQUEST_INVALID`); eine Ablehnung in der offenen Stufe, gleich in welcher,
+     beendet die Anfrage.
    - e) `APPROVE` wiederholt die Prüfungen nach Nr. 3 b) und d) auf dem aktuellen Stand und prüft die Trennung von der
      Ausnahme (SPEC-311 Nr. 5). Ein Hindernis weist die Zustimmung mit dem zugehörigen Code ab; die Anfrage bleibt
      `REQUESTED`. Eine fehlende wirksame Vorgesetzte ist bei der Zustimmung eines Verantwortlichen kein Hindernis: Die
      Anfrage bleibt offen, bis eine neu gesetzte zustimmt oder sie verfällt.
-   - f) Gezählt werden Zustimmungen, deren Eigenschaft zu diesem Zeitpunkt noch besteht (Verantwortliche, wirksame
-     Vorgesetzte) und die zu diesem Zeitpunkt die Vier-Augen-Regel nach c) noch erfüllen, nach `approvedBy` der Rolle:
-     bei `OWNERS` Zustimmungen von Verantwortlichen bis `requiredApprovers`, bei `MANAGER` die der Vorgesetzten, bei
-     `OWNERS_AND_MANAGER` zwei von verschiedenen Personen, davon eine für die Vorgesetzte und eine für die
-     Verantwortlichen. Wer beides ist, zählt einmal, für die Rolle, die noch fehlt; sein zweites `APPROVE` ist
-     `FOUR_EYES_VIOLATION`. `capacities` hält fest, was der Zustimmende zum Zeitpunkt der Zustimmung war. Eine
-     entfallene Zustimmung (Nr. 9) zählt nicht. Die Anfrage wird `APPROVED`, sobald die Angabe erfüllt ist; eine
-     Änderung der Rolle oder der Vorgesetzten allein genehmigt keine Anfrage.
+   - f) **Zählen und Stufen** (die Stufen werden nacheinander entschieden): Gezählt wird in der Transaktion der
+     Entscheidung gegen die `approvalStages` der Rolle zu diesem Zeitpunkt. Eine Zustimmung gilt für eine Stufe, wenn
+     die Eigenschaft für diese Stufe zu diesem Zeitpunkt besteht (Verantwortliche, benannte Genehmigende dieser Stufe
+     bzw. wirksame Vorgesetzte, bei Vertretung die der vertretenen Person) und sie die Vier-Augen-Regel nach c) noch
+     erfüllt.
+     - (1) Die Zustimmungen werden in der Reihenfolge `sequence` den Stufen zugeordnet: Stufe 1 erhält die ersten für
+       sie geltenden bis zu ihrer Zahl `approvals`, jede weitere Stufe die ersten für sie geltenden, die auf die zuletzt
+       zugeordnete folgen. Die erste Stufe, deren Zahl so nicht erreicht wird, ist die offene; nach ihr wird nichts
+       zugeordnet. Eine Zustimmung zählt höchstens in einer Stufe. Sind vor der Entscheidung alle Stufen erreicht (nur
+       nach einer Änderung der Rolle), ist die letzte die offene.
+     - (2) Eine neue Zustimmung zählt für die offene Stufe. Dieselbe Transaktion entfernt zuvor jede gespeicherte, die
+       keiner Stufe zugeordnet ist, je mit Audit und Ereignis wie in Nr. 9 d), ohne weitere mitzunehmen, und schreibt
+       `stage` der übrigen fort. Eine abgewiesene Entscheidung entfernt nichts. `capacities` hält fest, was der
+       Zustimmende bzw. die vertretene Person zum Zeitpunkt der Zustimmung war.
+     - (3) Die Anfrage wird `APPROVED`, sobald die neue Zustimmung die letzte Stufe erfüllt; eine Änderung der Rolle,
+       der Vorgesetzten oder einer Vertretung allein genehmigt keine Anfrage. Wer zwei Stufen erfüllt, zählt in einer;
+       sein zweites `APPROVE` ist `FOUR_EYES_VIOLATION`.
+     - (4) Die Antragsfrist `dueAt` gilt für die ganze Anfrage; keine Stufe hat eine eigene.
    - g) Bei `REVOKE` gilt beim Antrag und bei der Zustimmung SPEC-386 Nr. 7 b) mit Antragsteller und Zustimmenden
      (`OWN_ADVANTAGE_REJECTED`).
+   - h) **Prüfung bei der Ausführung** (`ROLE_CHANGED`, Nr. 6 a)): Dieselbe Zuordnung nach f) (1) läuft gegen die
+     `approvalStages` der Rolle zum Zeitpunkt der Ausführung, mit den festgehaltenen `capacities` statt der heutigen
+     Eigenschaft und bei `NAMED` mit dem Principal des Entscheidenden bzw. der vertretenen Person in den `approvers`
+     der Stufe. Erreicht eine Stufe ihre Zahl nicht, scheitert die Anfrage.
 5. **Rücknahme:** Nur der Antragsteller (`(issuer, principalId)`) nimmt zurück, jeder andere erhält `ACCESS_DENIED`.
    Eine Anfrage der Verarbeitung nimmt niemand zurück; sie endet durch Entscheidung, Frist oder nach Nr. 6 d).
 6. **Ausführung:** Nach dem Commit der Genehmigung führt `open-iam-governance` die Anfrage aus, nach einem Abbruch beim
@@ -7716,7 +7931,7 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    |---|---|
    | `IDENTITY_NOT_ASSIGNABLE` | Austritt oder Löschen des Begünstigten (d), beide Arten); bei der Ausführung eines `ASSIGN`: Identität gelöscht oder nicht zuweisbar, auch eine Dienstidentität ohne wirksame Verantwortliche (SPEC-309 Nr. 3 b)) |
    | `SOD_CONFLICT` | Funktionstrennungskonflikt ohne gültige Ausnahme (SPEC-311) |
-   | `ROLE_CHANGED` | Die Rolle verlangt inzwischen mehr Genehmigende, als zugestimmt haben, die Zustimmungen (`capacities`) erfüllen ihr `approvedBy` nicht, sie lässt die Identitätsart nicht mehr zu, oder die Gültigkeit verletzt ihre Höchstdauer |
+   | `ROLE_CHANGED` | Die gegebenen Zustimmungen erfüllen die Genehmigungsstufen der Rolle nicht mehr (Nr. 4 h)), sie lässt die Identitätsart nicht mehr zu, oder die Gültigkeit verletzt ihre Höchstdauer |
    | `VALIDITY_EXPIRED` | Das beantragte Ende ist vergangen |
    | `ASSIGNMENT_STATE_CHANGED` | Die zu entziehende Zuweisung besteht nicht mehr, die Rolle ist bereits ohne Ende zugewiesen, oder die Verlängerung ist nicht mehr möglich (SPEC-315 Nr. 3) |
    | `OWN_ADVANTAGE_REJECTED` | Bei einer Anfrage der Verarbeitung gehört der Begünstigte zur Person eines für ihn auslösenden Urhebers (SPEC-402 Nr. 9), und die Rolle trägt `approvalRequired` nicht mehr (SPEC-309 Nr. 3 h)) |
@@ -7739,7 +7954,8 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    - b) wer zu diesem Zeitpunkt in `owners` der Rolle steht (nicht ruhend) oder die wirksame Vorgesetzte des
      Begünstigten ist und dem die Policy `access.request.approve` ausdrücklich erlaubt; die Verantwortung bzw. das
      Vorgesetztenverhältnis allein genügt nicht (Nr. 4 a)),
-   - c) Principals mit `access.request.read`.
+   - c) Principals mit `access.request.read`, auch benannte Genehmigende und Vertretungen: Benennung und Vertretung
+     geben kein Leserecht.
 
    Jeder andere erhält `ACCESS_DENIED` (SPEC-126), eine Liste enthält nur Anfragen, die der Aufrufer lesen darf, und
    `justification` und `reason` sind nur für diese Leser sichtbar.
@@ -7752,14 +7968,18 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    - a) **Sicherheitssperre:** Bei jedem Übergang einer Identität nach `DISABLED` mit `SECURITY_HOLD` (`DEACTIVATE`,
      auch aus `PLANNED`, und `CHANGE_REASON`) entfällt jede Zustimmung, deren `identityId` diese Identität ist oder
      deren Principal ihr in diesem Zeitpunkt zugeordnet ist
-     ([LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung)).
+     ([LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung)), ebenso jede in ihrer Vertretung gegebene
+     (`represented.identityId` ist diese Identität)
+     ([LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) l)).
    - b) **Setzen der Vorgesetzten** (`setManager`, Anlage, Lauf einer führenden Quelle, Bestätigung einer ruhenden
      `identity_manager`, SPEC-340 Nr. 5 c)): An Anfragen, deren Begünstigter die Identität ist, der die Vorgesetzte
      gesetzt wird, oder eine Dienstidentität, deren Verantwortliche diese Identität ist, entfällt jede Zustimmung eines
-     der `actors` des Setzens und eines jeden, der dieselbe Person ist wie einer von ihnen (SPEC-348 Nr. 5).
+     der `actors` des Setzens und eines jeden, der dieselbe Person ist wie einer von ihnen (SPEC-348 Nr. 5), auch eine,
+     deren vertretene Person es ist.
    - c) **Benennen einer Verantwortlichen** (SPEC-338 Nr. 4, auch aus einem Lauf): ebenso an Anfragen, deren
      Begünstigter die Dienstidentität ist.
-   - d) **Wirkung:** Die Zustimmung wird aus `approvals` entfernt und `version` per Compare-and-Set erhöht; eine
+   - d) **Wirkung:** Die Zustimmung wird aus `approvals` entfernt, mit ihr jede Zustimmung einer höheren `stage`, und
+     `version` per Compare-and-Set erhöht; eine
      `APPROVED`-Anfrage geht mit `APPROVAL_LAPSED` nach `REQUESTED`. `dueAt` bleibt, sodass eine Anfrage mit
      abgelaufener Frist beim nächsten Lauf verfällt. Je Zustimmung entstehen `ACCESS_REQUEST_CHANGE` (Auslöser System,
      `governance.transition` = `APPROVAL_LAPSED`, `approver`) und `AccessRequestChanged.v1`. Der Entfall ist endgültig:
@@ -7768,6 +7988,51 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    - e) Die Ausführung (Nr. 6) schreibt per Compare-and-Set auf die `version`, mit der sie die Anfrage `APPROVED`
      gelesen hat; nach einem Entfall führt sie nichts aus. Gleichzeitige Zustimmung und Anlass serialisiert SPEC-341
      Nr. 9.
+
+### SPEC-413 — Auswahl der beantragbaren Rollen
+Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) m) im Modul
+`open-iam-governance`, bei jeder Umsetzung der Policy.
+1. **Port:** `AccessRequestPort.requestableRoles(context, identityId, cursor?, limit?): RequestableRolePage {
+   items[] { roleId, name, description }, nextCursor? }`. Sie ändert nichts, ist keine entscheidende Handlung und
+   verlangt weder `role.read` noch eine Leseberechtigung auf die Rolle.
+2. **Prädikat:** Eine Rolle steht genau dann in der Liste, wenn bei gleichem Stand ein Antrag `ASSIGN` dieses
+   Principals mit demselben Sicherheitskontext für `identityId` angenommen würde, mit einer Begründung und mit
+   irgendeiner zulässigen Gültigkeit. Das Framework prüft je Rolle mit derselben Funktion wie der Antrag (SPEC-310 Nr.
+   3), in derselben Reihenfolge und ohne zu schreiben: dieselbe Frage an den Policy-Port (`access.request.self` bzw.
+   `access.request.other` mit derselben Ressource nach SPEC-383 Nr. 2), Existenz, Zuweisbarkeit und Art der Identität,
+   bestehende Zuweisung, wirksame Vorgesetzte bei einer Stufe `MANAGER`, offene Anfrage der Art `ASSIGN` und
+   Funktionstrennung mit den gültigen Ausnahmen. Die Verfügbarkeit Genehmigender prüft der Antrag nicht und die Auswahl
+   ebenso wenig.
+3. **Gültigkeit:** Sei N die Höchstdauer der Rolle in Tagen und C die nicht beendeten Zuweisungen der Identität, die mit
+   der Rolle ohne gültige Ausnahme unverträglich sind (SPEC-311 Nr. 2).
+   - a) Ohne bestehende Zuweisung der Rolle: Sie steht in der Liste, wenn jede Zuweisung in C ein `validTo` hat; ein
+     Antrag mit `validFrom` ab dem spätesten davon und, bei einer Höchstdauer, passendem `validTo` wird angenommen.
+   - b) Mit bestehender Zuweisung mit Ende e (Verlängerung, SPEC-315 Nr. 3): Sei s der früheste Beginn in C, ohne C
+     unbegrenzt. Sie steht in der Liste, wenn e < s und, bei einer Höchstdauer, e < `now` + N × 24 Stunden.
+   - c) Mit bestehender Zuweisung ohne Ende steht sie nicht in der Liste.
+4. **Reihenfolge der Prüfung des Aufrufs:** Mandantenkontext und Mandantenzustand, Identität des Principals (SPEC-382
+   Nr. 2 a) bis c)), `limit` (SPEC-288, sonst `SCHEMA_VALIDATION_FAILED`) und die Form von `cursor` (ebenso). Eine
+   Identität, die der Mandant nicht führt, auch die eines anderen Mandanten, ergibt wie eine Identität ohne beantragbare
+   Rolle eine leere Seite ohne `nextCursor`. Eine Rolle, für die die Policy `DENY` liefert, fehlt ohne Fehler. `FAILED`
+   (`POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`) bei einer geprüften Rolle und jeder technische Fehler lassen den
+   ganzen Abruf mit diesem Code scheitern; ein Teilergebnis gibt es nicht. Die Grenzen der Policy gelten je
+   Entscheidung (SPEC-391, SPEC-393); Stapel sind höchstens `POLICY_BATCH_MAX` (SPEC-394) groß.
+5. **Seiten:** Kandidaten sind die Rollen des Mandanten, aufsteigend nach `roleId`, ab ausschließlich `cursor`. Eine
+   Seite liest aus einem Lesestand und liefert höchstens `limit` Einträge (SPEC-288: ohne Angabe 100, höchstens 1000).
+   `nextCursor` ist die `roleId` des letzten Eintrags und steht genau dann, wenn in diesem Lesestand danach mindestens
+   eine weitere Rolle in der Liste stünde; eine leere Seite mit `nextCursor` gibt es nicht. So verrät weder eine Seite
+   noch der Cursor eine nicht beantragbare Rolle oder deren Zahl, und die Auswahl braucht keinen Schlüssel, mit eigener
+   wie mit ausgelieferter Policy. Ändert sich der Stand beim Blättern, enthält jede Seite nur bei ihrem Abruf
+   beantragbare Rollen, und jede durchgehend beantragbare steht an ihrer Kennung genau einmal. Ein Abruf kann alle
+   restlichen Rollen prüfen; eine Grenze der Zahl gibt es nicht (Restrisiko: Aufwand wächst mit dem Katalog).
+6. **Offenlegung:** Ein Eintrag nennt allein `roleId`, `name` und `description`, nie Berechtigungen, Verantwortliche,
+   Stufen, Identitätsarten, Höchstdauer oder den Grund, aus dem eine Rolle fehlt. Die fehlende Erlaubnis zum Lesen des
+   Katalogs blendet `name` und `description` nicht aus. Ist eines der beiden als geschützt geführt, steht es nur darin,
+   wenn `attribute.read` dafür `ALLOW` ergibt; ein Verbot der ausgelieferten Policy für das Attribut (SPEC-385 Nr. 7)
+   lässt es ebenfalls weg. Fehlt ein Feld, bleibt der Eintrag. Die Betreiberanleitung nennt, dass beide Felder keine
+   vertraulichen Angaben tragen sollen. Abrufe erzeugen kein Audit-Ereignis; eine Abweisung protokolliert das Log ohne
+   Personendaten (SPEC-128). Restrisiko: Aus dem Fehlen einer Rolle folgt, was ein Antrag an Abweisung ergäbe (etwa
+   bestehende Zuweisung, Unverträglichkeit, fehlende Vorgesetzte), ohne dass ein Antrag entsteht.
 
 ### SPEC-311 — Funktionstrennung und Ausnahmen
 Technische Ausführung von [LH-FA-40](lastenheft.md#lh-fa-40--funktionstrennung-sod). Die Regeln liegen im Regelkatalog,
@@ -7820,9 +8085,11 @@ die Prüfung und die Ausnahmen in `open-iam-access`, Genehmigung der Ausnahmen u
 5. **Trennung von der Genehmigung der Anfrage:** Zugehörig ist eine offene Anfrage der Identität, die nur aufgrund der
    Ausnahme zulässig ist.
    - a) `APPROVE` eines Principals, der eine dafür benötigte gültige Ausnahme genehmigt hat oder dieselbe Person ist
-     wie ihr `grantedBy` (SPEC-348 Nr. 5), ist `FOUR_EYES_VIOLATION`.
+     wie ihr `grantedBy` (SPEC-348 Nr. 5), ist `FOUR_EYES_VIOLATION`, ebenso eines Vertretenden, wenn die vertretene
+     Person es ist.
    - b) Die Genehmigung einer Ausnahme durch einen Principal, der einer zugehörigen offenen Anfrage bereits zugestimmt
-     hat oder dieselbe Person ist wie ein Zustimmender, ist `FOUR_EYES_VIOLATION`.
+     hat oder dieselbe Person ist wie ein Zustimmender oder wie eine bei einer Zustimmung vertretene Person, ist
+     `FOUR_EYES_VIOLATION`.
    - c) Beide Prüfungen laufen innerhalb der Serialisierung je Identität.
 6. **Meldung:** Nach der Aktivierung einer Paketversion mit neuen oder geänderten Regeln und nach dem Ablauf einer
    Ausnahme bestimmt `open-iam-governance` die bestehenden Konflikte: `SodConflict { tenantId, identityId, packageId,
@@ -7847,7 +8114,8 @@ Kampagnen sind eigene Datensätze mit Compare-and-Set, keine Prozessinstanzen.
    }
    RecertificationItem {
      tenantId, campaignId, assignmentId, identityId, subjectPersonId, roleId,
-     status: OPEN | CONFIRMED | REVOKED | OVERDUE | LAPSED, overdueAt?, decidedBy?, decidedAt?, version
+     status: OPEN | CONFIRMED | REVOKED | OVERDUE | LAPSED, overdueAt?, decidedBy?, decidedAt?, represented?,
+     deputyshipId?, appointedBy?, version
    }
    ```
 
@@ -7872,8 +8140,10 @@ Kampagnen sind eigene Datensätze mit Compare-and-Set, keine Prozessinstanzen.
      dem Startenden (`OWN_ADVANTAGE_REJECTED`).
    - d) Kein Prüfender trifft den Anlegenden selbst (`SELF_APPOINTMENT_REJECTED`, SPEC-348 Nr. 10), geprüft nach a) und
      vor c).
-3. **Entscheidung:** `CONFIRM` oder `REVOKE`, eine entscheidende Handlung, auch für den Security Officer (SPEC-348
-   Nr. 2). Vor `deadline` entscheidet in `RUNNING` eine Position `OPEN` nur, wer in
+3. **Entscheidung:** `CONFIRM` oder `REVOKE` (`RecertificationPort.decide(campaignId, assignmentId, CONFIRM | REVOKE,
+   representedIdentityId?, expectedVersion, commandId)`), eine entscheidende Handlung, auch für den Security Officer
+   (SPEC-348 Nr. 2). In `RUNNING` entscheidet auch die wirksame Vertretung eines Prüfenden (SPEC-412 Nr. 6), nie in
+   `ESCALATED`. Vor `deadline` entscheidet in `RUNNING` eine Position `OPEN` nur, wer in
    `reviewers` der Kampagne steht und dem die Policy `recertification.decide` ausdrücklich erlaubt; in `ESCALATED`
    entscheidet eine Position `OVERDUE` nur, wem die Policy `recertification.escalation.decide` ausdrücklich erlaubt,
    also allein der Security Officer (SPEC-202 Nr. 12). Benennung und Rolle allein genügen nicht (`ACCESS_DENIED`),
@@ -7900,11 +8170,118 @@ Kampagnen sind eigene Datensätze mit Compare-and-Set, keine Prozessinstanzen.
    Position `LAPSED` und gilt nie als überfällig; eine Verlängerung beendet sie nicht. `open-iam-governance` folgt dazu
    `RoleAssignmentChanged.v1` und prüft den Bestand bei Entscheidung, Fristende und Bericht.
 6. **Bericht:** Er führt je Position `assignmentId`, `identityId`, `roleId`, `status`, `overdueAt`, `decidedBy` (oder
-   System) und `decidedAt`, die Art der Identität, bei einer Dienstidentität `responsible { identityId?, effective }`,
-   sowie die Attribute der Identität nach SPEC-313 Nr. 3, pseudonymisierte nur als Pseudonym, auch für Prüfende. Ihn und
-   die Kampagne mit ihren Positionen lesen Prüfende der Kampagne mit `recertification.decide`, der Security Officer mit
-   `recertification.escalation.decide` und Principals mit `recertification.read`; jeder andere, auch ein Prüfender oder
-   Security Officer ohne diese Berechtigung, erhält `ACCESS_DENIED`.
+   System), bei Vertretung `represented { identityId }`, und `decidedAt`, die Art der Identität, bei einer
+   Dienstidentität `responsible { identityId?, effective }`, sowie die Attribute der Identität nach SPEC-313 Nr. 3,
+   pseudonymisierte nur als Pseudonym, auch für Prüfende. Ihn und die Kampagne mit ihren Positionen lesen Prüfende der
+   Kampagne mit `recertification.decide`, der Security Officer mit `recertification.escalation.decide` und Principals
+   mit `recertification.read`; jeder andere, auch ein Prüfender oder Security Officer ohne diese Berechtigung, erhält
+   `ACCESS_DENIED`.
+
+### SPEC-412 — Vertretung beim Genehmigen und Rezertifizieren
+Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) l),
+[LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung) b) und
+[LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) bis l) im Modul `open-iam-governance`.
+1. **Datensatz:**
+
+   ```text
+   Deputyship {
+     tenantId, deputyshipId, representedIdentityId, deputyIdentityId, validFrom, validTo, appointedBy, appointedAt,
+     state: ACTIVE | EXPIRED | ENDED, endReason?: TERMINATED | LIFECYCLE, endedBy?, endedAt?, version
+   }
+   ```
+
+   `representedIdentityId` ist die vertretene, `deputyIdentityId` die vertretende Identität, `appointedBy` ein
+   `ActorRecord` (SPEC-348 Nr. 4). Eine Vertretung gilt für das Genehmigen von Zugriffsanfragen und das Rezertifizieren
+   zugleich.
+2. **Port:** Der Driving Port `DeputyPort` (`open-iam-api`, Umsetzung `open-iam-governance`):
+
+   ```text
+   DeputyPort {
+     appoint(representedIdentityId, deputyIdentityId, validFrom?, validTo, commandId): Deputyship
+     end(deputyshipId, expectedVersion, commandId): Deputyship
+     get(deputyshipId): Deputyship
+     list(identityId, cursor?, limit?): DeputyshipPage   // vertreten oder vertretend, Seiten nach SPEC-288
+   }
+   ```
+
+   Eine Wiederholung mit derselben `commandId` liefert das erste Ergebnis. Kein Prozess, Lauf oder Regelpaket legt eine
+   Vertretung an oder beendet sie.
+3. **Festlegen:** Eine entscheidende Handlung (SPEC-348 Nr. 1). Festlegen darf die vertretene Person selbst (die dem
+   Aufrufer zugeordnete Identität ist `representedIdentityId`) oder ihre wirksame Vorgesetzte (SPEC-337 Nr. 5). Die
+   Prüfreihenfolge ist: Berechtigung `deputy.appoint` an der vertretenen Identität (`ACCESS_DENIED`), Existenz beider
+   Identitäten (SPEC-126; die eines anderen Mandanten wie nicht vorhanden), Bedingung nach SPEC-348 Nr. 2, Stellung des
+   Aufrufers (vertretene Person oder Vorgesetzte, sonst `ACCESS_DENIED`), Selbstbenennung, Eingaben, Überschneidung.
+   - a) **Selbstbenennung** (`SELF_APPOINTMENT_REJECTED`, SPEC-348 Nr. 10): `deputyIdentityId` gehört zur Person des
+     Festlegenden. So legt niemand sich selbst fest, auch nicht als Vorgesetzte für eine unterstellte Person.
+   - b) **Eingaben** (`DEPUTYSHIP_INVALID`): Beide Identitäten sind verschieden, von der Art `PERSON`, weder
+     `DISABLED` mit `LEFT` noch `DELETED` und ohne fälligen Austritt; `validTo` ist Pflicht und liegt nach `validFrom`
+     (ohne Angabe `now`) und nach `now`. Eine Obergrenze der Dauer gibt es nicht.
+   - c) **Überschneidung** (`DEPUTYSHIP_CONFLICT`): Je vertretener Identität überschneiden sich die Gültigkeiten
+     `[validFrom, validTo)` ihrer Vertretungen im Zustand `ACTIVE` nicht. Eine Identität darf mehrere vertreten.
+4. **Beenden und Ende:**
+   - a) Beenden (`ENDED`, `TERMINATED`) darf, wem die vertretene oder die vertretende Identität zugeordnet ist, ohne
+     Erlaubnis der Policy, weil es seine eigenen Daten sind, und die wirksame Vorgesetzte der vertretenen mit
+     `deputy.end`; sonst `ACCESS_DENIED`. Es ist keine entscheidende Handlung, wirkt mit dem Commit und ist an einer
+     nicht `ACTIVE` Vertretung `DEPUTYSHIP_STATE_INVALID`.
+   - b) Der Übergang einer der beiden Identitäten nach `DISABLED` mit `LEFT` oder nach `DELETED` und ihr Löschen setzen
+     in derselben Transaktion jede ihrer Vertretungen auf `ENDED` mit `LIFECYCLE` (Verträge
+     `IdentityLifecycleParticipant`, SPEC-341 Nr. 1 b), und `IdentityRemovalParticipant`, SPEC-314 Nr. 1); sie lebt bei
+     einer Rückkehr nicht auf. Beim Löschen entfallen die Datensätze mit der Identität, das Audit bleibt.
+   - c) Ab `validTo` setzt die Zeitsteuerung `EXPIRED` (SPEC-315); die Wirkung endet mit `validTo`, auch vor dem Lauf.
+   - d) Ein Wechsel der Vorgesetzten, auch der festlegenden, und eine Sicherheitssperre der festlegenden Person
+     beenden eine Vertretung nicht (Restrisiko, Nr. 9).
+5. **Wirksam** ist eine Vertretung, wenn sie `ACTIVE` ist, `validFrom` ≤ `now` < `validTo` gilt, die vertretene
+   Identität `ACTIVE` oder `DISABLED` mit dem Grund `TEMPORARY_ABSENCE` und ohne fälligen Austritt ist und die
+   vertretende die Bedingung nach SPEC-348 Nr. 2 erfüllt. Unter `SECURITY_HOLD`, in `PLANNED` oder nach dem Austritt
+   wirkt sie nicht; nach dem Aufheben einer Sperre wirkt sie wieder.
+6. **Entscheiden in Vertretung:** Der Vertretende nennt `representedIdentityId` und handelt im eigenen Namen. Alles
+   Folgende gilt zugleich, geprüft in der Transaktion der Entscheidung:
+   - a) Eine wirksame Vertretung von `representedIdentityId` durch die ihm zugeordnete Identität (sonst
+     `ACCESS_DENIED`).
+   - b) Die Policy erlaubt ihm ausdrücklich bei einer Zugriffsanfrage `access.request.approve` und
+     `access.request.approve.delegated`, bei der Rezertifizierung `recertification.decide` und
+     `recertification.decide.delegated` (`ACCESS_DENIED`).
+   - c) Die vertretene Person dürfte selbst entscheiden: Ein Principal ihrer Identität ist für die offene Stufe
+     bestimmt (in `owners` bzw. den `approvers` der Stufe, nicht ruhend) bzw. sie ist die wirksame Vorgesetzte des
+     Begünstigten, oder er steht nicht ruhend in `reviewers`, und die Policy erlaubt diesem Principal
+     `access.request.approve` bzw. `recertification.decide` (Frage über eine vertretene Person, SPEC-382 Nr. 1 j)).
+     Gewählt ist der erste solche Principal nach `(issuer, principalId)`; ohne einen `ACCESS_DENIED`. Es zählt allein,
+     was die vertretene Person aus eigener Stellung hat, nie was sie selbst nur als Vertretung hätte; eine Vertretung
+     ist nicht weitergebbar.
+   - d) **Ausschlüsse** (`FOUR_EYES_VIOLATION`): Weder gegen den Vertretenden noch gegen die vertretene Person besteht
+     ein Ausschluss nach SPEC-310 Nr. 4 c) (Antragsteller bzw. Urheber, Begünstigter, frühere Zustimmende, wer die
+     Vorgesetzte zuletzt gesetzt hat), SPEC-311 Nr. 5 a) bzw. SPEC-312 Nr. 3 (Zuweisung der eigenen Person). Wer die
+     Vertretung festgelegt hat (`appointedBy`, Stände der Festlegung und der Entscheidung, SPEC-348 Nr. 5), ist weder
+     derselbe Principal noch dieselbe Person wie der Antragsteller, ein Urheber der Verarbeitung oder der Begünstigte,
+     bei der Rezertifizierung wie die Identität der Position.
+   - e) **Nicht vertretbar** sind alle anderen entscheidenden Handlungen, das Festlegen einer Vertretung und
+     `recertification.escalation.decide`: Die Eskalation an den Security Officer vertritt niemand.
+   - f) Die Zustimmung, Ablehnung oder Position hält `represented`, `deputyshipId` und `appointedBy` fest, sodass die
+     Ausschlüsse auch nach dem Ende der Vertretung weiter geprüft werden. Eine vor ihrem Ende gegebene Zustimmung
+     bleibt; mit einer Sicherheitssperre der vertretenen Person entfällt sie (SPEC-310 Nr. 9 a)). Eine
+     Entscheidung der Rezertifizierung ist ausgeführt und bleibt.
+   - g) Die Vertretung gibt kein Leserecht: Anfragen, Kampagnen und Berichte liest der Vertretende allein mit eigenen
+     Berechtigungen (SPEC-310 Nr. 7, SPEC-312 Nr. 6).
+7. **Berechtigungen, Audit, Ereignisse und Lesen:** Die Berechtigungen stehen in SPEC-314 Nr. 2. Festlegen, Beenden,
+   Ablauf und jede abgewiesene Festlegung oder Beendigung sind `DEPUTYSHIP_CHANGE` (`objectRef.kind` `DEPUTYSHIP`, bei
+   einer Abweisung ohne Datensatz die vertretene Identität), mit `identityId` (vertretene), `deputyIdentityId`,
+   `validFrom`, `validTo` und `endReason`; der Ablauf und das Ende aus dem Lebenszyklus tragen den Auslöser System.
+   Entscheidungen in Vertretung nennen in `ACCESS_REQUEST_CHANGE` bzw. `RECERTIFICATION_CHANGE`
+   `representedIdentityId` und `deputyshipId`, auch abgewiesene. Jede Änderung erzeugt `DeputyshipChanged.v1`
+   (SPEC-333) mit den Urhebern (`COMMAND`, `SCHEDULE`, SPEC-402). `get` und `list` liefern der vertretenen und der
+   vertretenden Person ihre eigenen Vertretungen, anderen allein mit `deputy.read`.
+8. **Nebenläufigkeit, Mandant, Löschen und Restore:** Festlegen, Beenden, Ablauf, jeder Übergang des Lebenszyklus und
+   jede Entscheidung in Vertretung erhöhen die `assignmentRevision` der vertretenen und der vertretenden Identität
+   (SPEC-341 Nr. 9); so zählt nach dem Commit eines Endes oder einer Sperre keine Entscheidung mehr aus der Vertretung.
+   Die Datensätze gehören dem Mandanten (SPEC-316) und entfallen mit ihm. Nach einem Restore gilt der Stand der
+   Sicherung: Eine im Verlustfenster beendete Vertretung wirkt wieder (Restrisiko; der Betreiber wiederholt das Ende);
+   die Wiederanwendung des Löschprotokolls entfernt die Vertretungen gelöschter Identitäten.
+9. **Restrisiken:** Eine Vorgesetzte kann eine gefügige Vertretung festlegen, die mit ihr zusammenwirkt; auch zählt
+   ihre eigene Zustimmung neben der Vertretung, die sie festgelegt hat. Sie muss nur weder Antragsteller noch
+   Begünstigte sein: Wer die Vorgesetzte des Begünstigten gesetzt oder eine Ausnahme genehmigt hat, kann für eine andere
+   Person eine Vertretung festlegen. Die Vertretung überdauert den Wechsel der Vorgesetzten und eine Sperre der
+   Festlegenden, bis eine berechtigte Person sie beendet oder sie abläuft. Zwei Identitäten eines Menschen, die das
+   System nicht als dieselbe Person erkennt, umgehen den Selbstausschluss.
 
 ### SPEC-313 — Berechtigungsberichte
 Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte) im Modul `open-iam-governance`.
@@ -7924,8 +8301,10 @@ Technische Ausführung von [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberic
    }
    ```
 
-   `approvers` steht nur bei `REQUEST`; `exceptions` nennt die Ausnahmen aus `origin.exceptionIds` und die gültigen, die
-   einen Konflikt dieser Zuweisung decken. Begründungen und Gründe der Deaktivierung enthält kein Eintrag.
+   `approvers` steht nur bei `REQUEST` und nennt je Zustimmung den Principal und bei einer Vertretung
+   `representedIdentityId`; `lastRecertification` nennt dann ebenfalls `representedIdentityId`; `exceptions` nennt die
+   Ausnahmen aus `origin.exceptionIds` und die gültigen, die einen Konflikt dieser Zuweisung decken. Begründungen und
+   Gründe der Deaktivierung enthält kein Eintrag.
 3. **Attribute und Pseudonymisierung:** `identityAttributes` enthält die Attribute, die der Aufrufer nach SPEC-126
    lesen darf; ein pseudonymisiertes Attribut erscheint nur als Form (SPEC-235 Nr. 3). Kein Bericht ruft die
    Rückführung auf (SPEC-239).
@@ -7947,7 +8326,8 @@ Technische Ausführung der gemeinsamen Regeln von
 [LH-FA-43](lastenheft.md#lh-fa-43--berechtigungsberichte) und
 [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung).
 1. **Ports und Module:** Die Driving Ports `RoleCatalogPort` und `RoleAssignmentPort` (Umsetzung `open-iam-access`) und
-   `AccessRequestPort`, `SodExceptionPort`, `RecertificationPort` und `AccessReportPort` (Umsetzung
+   `AccessRequestPort` (auch die Auswahl, SPEC-413), `SodExceptionPort`, `RecertificationPort`, `DeputyPort`
+   (SPEC-412) und `AccessReportPort` (Umsetzung
    `open-iam-governance`) liegen in `open-iam-api`. `open-iam-access` stellt `open-iam-governance` den Vertrag
    `AssignmentGate` bereit (Ausführen von Anfragen, Entzug durch Kampagnen, Ausnahmen, Halter); er ist in
    `open-iam-access` deklariert und implementiert, nicht in `open-iam-api`, und ist kein Driving Port.
@@ -7967,19 +8347,23 @@ Technische Ausführung der gemeinsamen Regeln von
    | `role.change.approve` | Rollenänderung freigeben oder ablehnen | Policy des Mandanten |
    | `role.assign`, `role.revoke` | direkt zuweisen bzw. entziehen | Policy des Mandanten |
    | `access.request.self`, `access.request.other` | für die eigene bzw. eine andere Identität beantragen | Policy des Mandanten |
-   | `access.request.approve` | entscheiden; als Verantwortlicher die Anfragen zur Rolle und als Vorgesetzte die des Begünstigten lesen (SPEC-310 Nr. 7 b)) | Policy des Mandanten; zusätzlich Verantwortung nach `owners` oder Vorgesetztenverhältnis (SPEC-310 Nr. 4 a)) |
+   | `access.request.approve` | entscheiden; als Verantwortlicher die Anfragen zur Rolle und als Vorgesetzte die des Begünstigten lesen (SPEC-310 Nr. 7 b)) | Policy des Mandanten; zusätzlich Verantwortung nach `owners`, Benennung in der offenen Stufe, Vorgesetztenverhältnis oder Vertretung (SPEC-310 Nr. 4 a)) |
+   | `access.request.approve.delegated` | in Vertretung entscheiden (SPEC-412 Nr. 6) | Policy des Mandanten; zusätzlich wirksame Vertretung |
    | `access.request.read` | fremde Anfragen lesen | Policy des Mandanten |
    | `sod.exception.approve` | Ausnahme genehmigen | nur Systemrolle `security-officer` (SPEC-202 Nr. 12) |
    | `sod.conflict.read` | Konflikte abrufen | Policy des Mandanten |
    | `recertification.manage`, `recertification.read` | Kampagnen anlegen und starten bzw. lesen | Policy des Mandanten |
    | `recertification.decide` | als Prüfender entscheiden, Kampagne und Bericht lesen (SPEC-312) | Policy des Mandanten; zusätzlich Benennung in `reviewers` (SPEC-312 Nr. 3) |
+   | `recertification.decide.delegated` | in Vertretung eines Prüfenden entscheiden (SPEC-412 Nr. 6) | Policy des Mandanten; zusätzlich wirksame Vertretung |
+   | `deputy.appoint`, `deputy.end`, `deputy.read` | Vertretung festlegen, als Vorgesetzte beenden, fremde lesen (SPEC-412) | Policy des Mandanten; beim Festlegen und Beenden zusätzlich die Stellung nach SPEC-412 Nr. 3 und Nr. 4 |
    | `recertification.escalation.decide` | überfällige Positionen entscheiden, Kampagnen und Berichte lesen (SPEC-312) | nur Systemrolle `security-officer` (SPEC-202 Nr. 12) |
    | `access.report.read` | Berechtigungsberichte abrufen und exportieren | Policy des Mandanten |
 
-   Benennung (`reviewers`), Verantwortung (`owners`), Vorgesetztenverhältnis, Verantwortung für eine Dienstidentität und
-   Systemrolle allein berechtigen weder zum Handeln noch zum Lesen: Jede Berechtigung der Tabelle braucht die
-   ausdrückliche Erlaubnis der Policy (SPEC-126). Ohne Berechtigung liest und zieht allein der Antragsteller seine
-   eigene Anfrage zurück (SPEC-310 Nr. 5 und Nr. 7).
+   Benennung (`reviewers`, benannte Genehmigende), Vertretung, Verantwortung (`owners`), Vorgesetztenverhältnis,
+   Verantwortung für eine Dienstidentität und Systemrolle allein berechtigen weder zum Handeln noch zum Lesen: Jede
+   Berechtigung der Tabelle braucht die ausdrückliche Erlaubnis der Policy (SPEC-126). Ohne Berechtigung sind allein
+   zulässig: dass der Antragsteller seine eigene Anfrage liest und zurückzieht (SPEC-310 Nr. 5 und Nr. 7) und dass die
+   vertretene und die vertretende Person ihre Vertretung lesen und beenden (SPEC-412 Nr. 4 a) und Nr. 7).
 
    Die Berechtigungsnamen einer Katalogrolle (SPEC-308 Nr. 1 a)) sind davon getrennt: Keine Katalogrolle und keine ihrer
    Berechtigungen verleiht eine der Systemrolle vorbehaltene Berechtigung, auch nicht eine Rolle mit dem Namen
@@ -7999,6 +8383,7 @@ Technische Ausführung der gemeinsamen Regeln von
    | `SOD_EXCEPTION_CHANGE` | `SOD_EXCEPTION` (`id` = `exceptionId`) | Genehmigung, Ablauf, abgewiesene Genehmigung |
    | `SOD_CONFLICT_DETECTED` | `OBJECT` (Identität) | Meldung nach SPEC-311 Nr. 6 |
    | `RECERTIFICATION_CHANGE` | `RECERTIFICATION_CAMPAIGN` (`id` = `campaignId`) | Anlage, Start, Entscheidung, Überfälligkeit, Eskalation, Abschluss, abgewiesene Entscheidungen |
+   | `DEPUTYSHIP_CHANGE` | `DEPUTYSHIP` (`id` = `deputyshipId`) | Festlegen, Beenden, Ablauf, abgewiesene Versuche (SPEC-412 Nr. 7) |
 
    - a) Abgewiesen und erfasst (`outcome` `REJECTED`, Fehlercode in `reasonCode`) werden `SOD_CONFLICT` an jedem
      Prüfpunkt, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `SELF_APPOINTMENT_REJECTED`,
@@ -8007,18 +8392,21 @@ Technische Ausführung der gemeinsamen Regeln von
      Entsteht dabei kein Datensatz der Governance, ist `objectRef` vom `kind` `OBJECT` und nennt die begünstigte
      Identität bzw. die Rolle. Übrige Ablehnungen protokolliert das Log.
    - b) Das Feld `governance { transition, fromState?, toState?, identityId?, roleId?, requestId?, assignmentId?,
-     packageId?, sodRuleId?, campaignId?, validFrom?, validTo?, endReason?, failureReason?, approver?, before?, after?
-     }` trägt nur Kennungen, Berechtigungsnamen, codierte Werte, Kennzeichen und Zeitpunkte; Namen, Beschreibungen,
-     `justification` und `reason` stehen nie darin. `approver { issuer, principalId, identityId }` nennt nur beim
-     Entfall einer Zustimmung, wessen sie war.
+     packageId?, sodRuleId?, campaignId?, stage?, representedIdentityId?, deputyIdentityId?, deputyshipId?,
+     validFrom?, validTo?, endReason?, failureReason?, approver?, before?, after? }` trägt nur Kennungen,
+     Berechtigungsnamen, codierte Werte, Kennzeichen und Zeitpunkte; Namen, Beschreibungen, `justification` und `reason`
+     stehen nie darin. `approver { issuer, principalId, identityId }` nennt nur beim Entfall einer Zustimmung, wessen
+     sie war.
    - c) `before` und `after` stehen nur bei `ROLE_CHANGE` und tragen genau `permissions`, `owners`, `approvalRequired`,
-     `requiredApprovers`, `approvedBy`, `identityKinds` und `maxAssignmentDays` (SPEC-308 Nr. 1); die Rolle nennt
+     `approvalStages` samt den Principals der Stufen `NAMED`, `identityKinds` und `maxAssignmentDays` (SPEC-308 Nr. 1);
+     die Rolle nennt
      `roleId`. `name`, `description` und Erweiterungsattribute stehen in keinem Audit-Ereignis der Governance
      ([LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) d)); ihr Stand steht in der Historie des
      Rollenobjekts (SPEC-256 Nr. 2) und endet mit dessen Löschen (SPEC-125 d)).
 5. **Ereignisse** (Outbox, atomar mit der Änderung, Feld `tenantId`, Zustellung wie SPEC-020): `RoleChanged.v1`,
    `RoleAssignmentChanged.v1`, `AccessRequestChanged.v1`, `SodConflictDetected.v1`,
-   `RecertificationCampaignChanged.v1` und `RecertificationEscalated.v1` (SPEC-333); sie tragen nur Kennungen,
+   `RecertificationCampaignChanged.v1`, `RecertificationEscalated.v1` und `DeputyshipChanged.v1` (SPEC-333); sie
+   tragen nur Kennungen,
    Versionen, Zustände und Zeitpunkte, nie Attributwerte, Begründungen oder `endReason`.
 6. **Mandant:** Jeder Datensatz gehört genau einem Mandanten, jeder Port trägt den Mandantenkontext (SPEC-300 Nr. 3),
    und ein Datensatz eines anderen Mandanten verhält sich wie nicht vorhanden (SPEC-300 Nr. 6). `ACCESS_REQUEST_PERIOD`
@@ -8049,12 +8437,13 @@ Technische Ausführung von [LH-FA-41](lastenheft.md#lh-fa-41--befristete-zuweisu
      `ASSIGNMENT_ALREADY_EXISTS`.
 4. **Fälligkeiten:** Beginn (`SCHEDULED` mit `now` ≥ `validFrom` an einer Identität mit `everActive`; sonst beginnt sie
    mit der ersten Aktivierung, SPEC-339 Nr. 6 b)), Ende (`ACTIVE` oder `SCHEDULED` mit `now` ≥ `validTo`), Antragsfrist
-   (`REQUESTED` mit `now` ≥ `dueAt`), Ablauf der Ausnahme (`ACTIVE` mit `now` ≥ `validUntil`) und Fristende der Kampagne
+   (`REQUESTED` mit `now` ≥ `dueAt`), Ablauf der Ausnahme (`ACTIVE` mit `now` ≥ `validUntil`), Ablauf einer Vertretung
+   (`ACTIVE` mit `now` ≥ `validTo`, SPEC-412 Nr. 4 c)) und Fristende der Kampagne
    (`RUNNING` mit `now` ≥ `deadline`). Fälligkeit ist eine Bedingung, kein Zeitfenster: Was während eines Ausfalls
    fällig wurde, wird nachgeholt.
 5. **Lauf:** Je ein Worker (Driving Adapter, Paket `adapter.driving`) in `open-iam-access` (Beginn, Ende,
    Neuberechnung nach SPEC-308 Nr. 5 b)) und in `open-iam-governance` (Antragsfrist, Ausführung genehmigter Anfragen,
-   Ablauf der Ausnahmen mit Meldung, Fristende der Kampagnen) läuft beim Start und im Abstand
+   Ablauf der Ausnahmen mit Meldung und der Vertretungen, Fristende der Kampagnen) läuft beim Start und im Abstand
    `GOVERNANCE_DUE_CHECK_INTERVAL` (SPEC-325), je aktivem Mandanten im Systemkontext.
    - a) Er liest fällige Datensätze aufsteigend nach Fälligkeit und Kennung in Gruppen von höchstens
      `GOVERNANCE_DUE_BATCH_SIZE` (SPEC-326), Enden vor Beginnen, und führt jeden Übergang in eigener Transaktion mit
@@ -8084,16 +8473,19 @@ mit Historie (SPEC-256 Nr. 2), die Relation `role_assignment` eine Relationstabe
 | `iam_role_hold` | access | `role_id`, `request_id` | Index `identity_id` |
 | `iam_sod_exception` | access | `exception_id` | Indizes `identity_id`, `valid_until` |
 | `iam_access_request` | governance | `request_id` | eindeutig `open_key`; Indizes `identity_id`, `role_id`, `(state, due_at)` |
-| `iam_access_approval` | governance | `request_id`, `issuer`, `principal_id` | — |
+| `iam_access_approval` | governance | `request_id`, `issuer`, `principal_id` | eindeutig `(request_id, sequence)` |
 | `iam_sod_conflict` | governance | `identity_id`, `package_id`, `sod_rule_id`, `cause`, `cause_ref` | — |
 | `iam_sod_rule_scan` | governance | `package_id` | — |
 | `iam_recert_campaign` | governance | `campaign_id` | Index `(state, deadline)` |
 | `iam_recert_item` | governance | `campaign_id`, `assignment_id` | Index `assignment_id` |
+| `iam_deputyship` | governance | `deputyship_id` | Indizes `represented_identity_id`, `deputy_identity_id`, `(state, valid_to)` |
 
 1. **Eindeutigkeit ohne Teilindex:** `open_role_id`, `live_key` und `open_key` sind nullbare Spalten: gesetzt, solange
    der Datensatz offen bzw. nicht beendet ist, sonst `NULL`; der eindeutige Index auf `[tenant_id, <Spalte>]` lässt
    mehrere `NULL` zu (SPEC-256 Nr. 9 b)).
 2. **Begründungen:** Die Spalten der Begründungen sind nullbar, weil das Löschen der Identität sie entfernt.
+   - a) Die Überschneidung von Vertretungen (SPEC-412 Nr. 3 c)) verhindert nicht ein Index, sondern die
+     `assignmentRevision` der vertretenen Identität (SPEC-341 Nr. 9).
 3. **Nachweis:** Der Persistenzadapter belegt mit `make contract-test` (SPEC-078), dass von zwei gleichzeitigen
    Zuweisungen unverträglicher Rollen höchstens eine gelingt und dass ein Compare-and-Set auf eine Anfrage genau einmal
    wirkt.
@@ -8110,12 +8502,12 @@ prüft Zustände, Audit, Ereignisse und Zielzustand.
 
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
-| GOV-E2E-001 | Rollenpflege: Rolle ohne Angabe zum Genehmigungskennzeichen mit dem Principal einer dritten Person in `owners` vorschlagen und von einer zweiten freigeben, Beschreibung ändern; Grenzwerte (Höchstdauer 1 Tag, zwei Genehmigende mit zwei Verantwortlichen); Berechtigung entfernen; Genehmigerangabe und zulässige Identitätsarten ändern (je mit zweiter Person); offene Löschung, danach Zuweisung; je Art der Änderung (Anlegen, jeder Bestandteil der Definition samt Erweiterungsattribut, Löschen) eine Freigabe durch den Ändernden, durch einen zweiten Principal derselben Identität, ohne Identität und ohne Berechtigung; zweiter Vorschlag; Schreiben über die Objektports; Negativfälle der Definition, darunter Anlegen mit zwei Personen und einem Verantwortlichen ohne Identität; Rolle eines anderen Mandanten; Katalogrolle `security-officer`; Freigabe durch einen Principal, dessen Identität die Rolle wirksam oder noch nicht begonnen trägt bzw. eine offene Anfrage darauf als Begünstigter hat, und dieselbe Freigabe nach Ende der Zuweisung bzw. der Anfrage; Rolle, deren Name, Beschreibung und Erweiterungsattribut synthetische Personendaten tragen | Vor der Freigabe weder beantrag- noch zuweisbar bzw. alte Definition; Defaults gesetzt; Versionen und `ROLE_CHANGE` mit `before` und `after` ohne `name`, `description` und Erweiterungsattribute; eigene Rolle `FOUR_EYES_VIOLATION`, nach dem Ende wirksam; Entzug im Ziel erst nach der Freigabe; Freigabe bei Zuweisung `ROLE_IN_USE`, Vorschlag bleibt offen; `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`, `ROLE_CHANGE_PENDING`, `MANAGED_TYPE_WRITE_REJECTED`, `ROLE_DEFINITION_INVALID` ohne Zustandsänderung, Versuche auditiert; die Katalogrolle verleiht nichts |
+| GOV-E2E-001 | Rollenpflege: Rolle ohne Angabe zum Genehmigungskennzeichen mit dem Principal einer dritten Person in `owners` vorschlagen und von einer zweiten freigeben, Beschreibung ändern; Grenzwerte (Höchstdauer 1 Tag, drei Genehmigungsstufen, eine mit zwei Zustimmungen der Verantwortlichen, bei genau zwei Verantwortlichen); Berechtigung entfernen; Genehmigungsstufen samt benannten Genehmigenden und zulässige Identitätsarten ändern (je mit zweiter Person); offene Löschung, danach Zuweisung; je Art der Änderung (Anlegen, jeder Bestandteil der Definition samt Erweiterungsattribut, Löschen) eine Freigabe durch den Ändernden, durch einen zweiten Principal derselben Identität, ohne Identität und ohne Berechtigung; zweiter Vorschlag; Schreiben über die Objektports; Negativfälle der Definition, darunter Anlegen mit zwei Personen und einem Verantwortlichen ohne Identität; Rolle eines anderen Mandanten; Katalogrolle `security-officer`; Freigabe durch einen Principal, dessen Identität die Rolle wirksam oder noch nicht begonnen trägt bzw. eine offene Anfrage darauf als Begünstigter hat, und dieselbe Freigabe nach Ende der Zuweisung bzw. der Anfrage; Rolle, deren Name, Beschreibung und Erweiterungsattribut synthetische Personendaten tragen | Vor der Freigabe weder beantrag- noch zuweisbar bzw. alte Definition; Defaults gesetzt; Versionen und `ROLE_CHANGE` mit `before` und `after` ohne `name`, `description` und Erweiterungsattribute; eigene Rolle `FOUR_EYES_VIOLATION`, nach dem Ende wirksam; Entzug im Ziel erst nach der Freigabe; Freigabe bei Zuweisung `ROLE_IN_USE`, Vorschlag bleibt offen; `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`, `ROLE_CHANGE_PENDING`, `MANAGED_TYPE_WRITE_REJECTED`, `ROLE_DEFINITION_INVALID` ohne Zustandsänderung, Versuche auditiert; die Katalogrolle verleiht nichts |
 | GOV-E2E-002 | Anfrage bis Ausführung mit einem Genehmigenden, danach Entzugsanfrage; für sich selbst und für andere | `EXECUTED`, genau eine Zuweisung, Auftrag verifiziert; Entzug provisioniert; Audit von Antrag, Zustimmung und Ausführung ohne Begründungstext |
-| GOV-E2E-003 | Zwei Genehmigende: A stimmt zu, A erneut, B stimmt zu | Nach A `REQUESTED` ohne Zuweisung, A erneut `FOUR_EYES_VIOLATION`, nach B `APPROVED` und `EXECUTED` |
+| GOV-E2E-003 | Zwei Zustimmungen in einer Stufe `OWNERS`: A stimmt zu, A erneut, B stimmt zu | Nach A `REQUESTED` ohne Zuweisung, A erneut `FOUR_EYES_VIOLATION`, nach B `APPROVED` und `EXECUTED` |
 | GOV-E2E-004 | Ablehnung, Rücknahme, Verfall: eine Anfrage unmittelbar vor `dueAt` genehmigen; die Frist einer anderen läuft während eines Ausfalls ab; Entscheidungen und Rücknahmen an Endzuständen; Antragsfrist unter 1 Tag | `REJECTED` bzw. `WITHDRAWN` ohne Zuweisung und Auftrag; genau ein Verfall mit Auslöser System; `ACCESS_REQUEST_STATE_INVALID`; `GOVERNANCE_CONFIGURATION_INVALID` |
 | GOV-E2E-005 | Vier-Augen-Regel und Berechtigung (Antragsteller, Begünstigter, nicht Verantwortlicher mit Erlaubnis der Policy, Verantwortlicher ohne Festlegung der Policy und mit `DENY`, ohne Identität), direkte Zuweisung einer genehmigungspflichtigen Rolle durch Principal und Regelkatalog, Relation über die Relationsports; Lesen einer Anfrage durch den Antragsteller, durch einen Verantwortlichen ohne und mit Erlaubnis der Policy und durch einen Principal ohne Berechtigung; die weiteren Negativfälle von Anfrage und Zustand | `ACCESS_DENIED`, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, Anfrage bleibt `REQUESTED`, Versuche auditiert; `ROLE_APPROVAL_REQUIRED` bzw. `MANAGED_TYPE_WRITE_REJECTED` ohne Zuweisung und Auftrag; Lesen nur für Antragsteller und Verantwortlichen mit Erlaubnis, sonst `ACCESS_DENIED` ohne Begründungstext; je Fall der Code aus SPEC-318 |
-| GOV-E2E-006 | Abbruch zwischen Genehmigung und Ausführung; Datenhaltung vorübergehend nicht verfügbar; Mandant gesperrt; beantragte und genehmigte Anfragen beider Arten beim Austritt (auch durch Wechsel nach `LEFT`) und beim Löschen der Identität, eine Beurlaubung; je ein Fall pro `failureReason` der Ausführung (neue Regel, zweite Genehmigung verlangt, Höchstdauer verkürzt, Ende vergangen, Zuweisung bereits entzogen) mit wiederholter Ausführung | Nach dem Wiederanlauf genau einmal ausgeführt, keine doppelte Wirkung; bei Fehler und Sperre nicht gescheitert; je Fall genau einmal `FAILED` mit dem Grund, ohne Zuweisung, Entzug und Auftrag, ein Audit-Ereignis mit Auslöser System; neue Anfrage zulässig; beim Austritt und Löschen sofort `FAILED` mit `IDENTITY_NOT_ASSIGNABLE`, danach Entscheidung `ACCESS_REQUEST_STATE_INVALID`; bei Beurlaubung bleibt die Anfrage offen |
+| GOV-E2E-006 | Abbruch zwischen Genehmigung und Ausführung; Datenhaltung vorübergehend nicht verfügbar; Mandant gesperrt; beantragte und genehmigte Anfragen beider Arten beim Austritt (auch durch Wechsel nach `LEFT`) und beim Löschen der Identität, eine Beurlaubung; je ein Fall pro `failureReason` der Ausführung (neue Regel, zweite Zustimmung oder weitere Stufe verlangt, Höchstdauer verkürzt, Ende vergangen, Zuweisung bereits entzogen) mit wiederholter Ausführung | Nach dem Wiederanlauf genau einmal ausgeführt, keine doppelte Wirkung; bei Fehler und Sperre nicht gescheitert; je Fall genau einmal `FAILED` mit dem Grund, ohne Zuweisung, Entzug und Auftrag, ein Audit-Ereignis mit Auslöser System; neue Anfrage zulässig; beim Austritt und Löschen sofort `FAILED` mit `IDENTITY_NOT_ASSIGNABLE`, danach Entscheidung `ACCESS_REQUEST_STATE_INVALID`; bei Beurlaubung bleibt die Anfrage offen |
 | GOV-E2E-007 | Funktionstrennung an allen fünf Prüfpunkten (Antrag, Genehmigung, Ausführung, direkte Zuweisung, Bestätigung); gleichzeitige direkte Zuweisungen; Gültigkeit am Ende bzw. vor dem Ende der anderen; neue Regel bei bestehenden Zuweisungen | Abweisung mit `SOD_CONFLICT` und Regelbezug je Prüfpunkt; höchstens eine gleichzeitige gelingt; Beginn gleich Ende zulässig; Konflikt gemeldet, Zuweisungen unverändert |
 | GOV-E2E-008 | Ausnahme: durch Security Officer genehmigt, Anfrage von einem anderen genehmigt; Begünstigter, ohne Rolle, Security Officer ohne Zuteilung der Policy, ohne Ende oder Begründung; Ende genau und mehr als 90 Tage nach Genehmigung; dieselbe Person als Genehmigende beider, in beiden Reihenfolgen; Ablauf während eines Ausfalls | Happy Path ausgeführt und auditiert; `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, `SOD_EXCEPTION_INVALID`; genau 90 Tage angenommen; genau ein Ablauf mit Meldung, Zuweisungen bleiben, neue Zuweisung abgewiesen |
 | GOV-E2E-009 | Befristung: Höchstdauer 30 Tage mit genau 30 und mehr; Beginn in der Zukunft; Ende, auch während eines Ausfalls und bei wiederholtem Lauf; zweite Rolle mit derselben Gruppenmitgliedschaft; Verlängerung vor dem Ende; direktes Hinausschieben; Austritt mit noch nicht begonnener Zuweisung | Erste akzeptiert, zweite `ASSIGNMENT_DURATION_EXCEEDED`; vor Beginn kein Auftrag, danach genau eine Wirkung; Ende genau einmal, Entzug durch Lesen verifiziert, Auslöser System; Mitgliedschaft bleibt; Verlängerung ohne Unterbrechung; `ASSIGNMENT_ALREADY_EXISTS`; die Zuweisung endet mit `LIFECYCLE` |
@@ -8124,16 +8516,20 @@ prüft Zustände, Audit, Ereignisse und Zielzustand.
 | GOV-E2E-012 | Berichte nach Identität, nach Rolle und Export mit Zuweisung aus Anfrage, direkt, mit Ausnahme und Rezertifizierung; leere Identität und Rolle; Identität mit pseudonymisiertem Attribut; ohne Berechtigung; Identität eines anderen Mandanten; Prüfender mit und ohne Erlaubnis der Policy ruft Positionen und Kampagnenbericht ab | Beide Sichten und Export gleich mit Herkunft; leer ohne Fehler; nur das Pseudonym, keine Rückführung (Aufrufjournal des Ports); ohne Erlaubnis `ACCESS_DENIED`; `ACCESS_DENIED` bzw. `OBJECT_NOT_FOUND` |
 | GOV-E2E-013 | Mandanten: zwei Mandanten mit Rollen, Anfragen, Ausnahmen, Kampagnen und Berichten; Zugriff aus A auf Kennungen aus B; Sperre von A während fälliger Übergänge und Aufheben; Löschen von A | Jeder Zugriff wie nicht vorhanden; während der Sperre ruht alles, danach genau einmal nachgeholt; B unberührt; nach dem Löschlauf keine Datensätze von A |
 | GOV-E2E-014 | Ruhende Beziehungen: Identität I mit Gruppenmitgliedschaft und Eigentum, aus denen die Policy Rechte ableitet, Vorgesetzte von J, verantwortlich für eine Rolle, mit gültiger Ausnahme; eine Regel weist eine Berechtigung zu, wenn I nicht Mitglied einer Gruppe `extern` ist, und ein berechnetes Attribut folgt aus der Mitgliedschaft; I tritt aus, währenddessen entsteht eine weitere solche Beziehung, `rejoinDate` bringt sie zurück; Zuweisung gegen die Regel verlangen; J's ruhende Vorgesetztenbeziehung entfernen und gleich neu anlegen, durch I und durch eine andere Person; Bestätigungen durch I, über eine von I verantwortete Dienstidentität, durch J, ohne Erlaubnis, ohne aktive Personenidentität, für eine nicht bestehende Beziehung und durch eine unbeteiligte Person; P, verantwortlich für eine Rolle, tritt aus, ihr Principal wird mit Zustimmung auf eine neu angelegte Identität umgehängt bzw. gelöst und erneut zugeordnet, auch nach dem Löschen der alten Identität, und danach bestätigt; danach Antrag für J, über den die bestätigende Person und die, die J's Vorgesetzte zuletzt gesetzt hatte, entscheiden wollen | Aus keiner ruhenden Beziehung folgt eine Erlaubnis, auch nicht aus der Verneinung: keine Berechtigung wegen der ruhenden Mitgliedschaft in `extern`, das berechnete Attribut ist unbestimmt: eine Verbotsbedingung darauf greift, eine verneinende Erlaubnis und Regel erteilen nichts, ein `ACTIVE`-Auftrag, dessen Abbildung es braucht, schreibt nichts (`MAPPING_VIOLATION`), Deaktivieren läuft, Lesen, Bericht und Export kennzeichnen es, Gleichheitsauswahl und typisierter Zugriff `EVALUATION_BASIS_DORMANT`; ein Prozessschritt endet nach den Wiederholungen in `FAILED`; I entscheidet weder als Vorgesetzte noch als Verantwortliche, J ist ohne wirksame Vorgesetzte, auch nach dem Neuanlegen; die Ausnahme ist `ENDED` und die Zuweisung `SOD_CONFLICT`; abgewiesene Bestätigungen `ACCESS_DENIED`, `FOUR_EYES_VIOLATION` bzw. `DORMANCY_STATE_INVALID` ohne Änderung; nach der Bestätigung wirkt genau die bestätigte, Neuberechnung und Aufträge der Beteiligten laufen ohne weitere Änderung, je Eintrag `DORMANT_LINK_CHANGE`; die Stellung von P ruht nach Umhängen, Lösen und Löschen weiter (kein Entscheiden und Lesen für die Rolle) und wirkt erst nach der Bestätigung; weder wer J's Vorgesetzte bestätigt hat noch wer sie zuvor gesetzt hatte, entscheidet über J's Anfrage (`FOUR_EYES_VIOLATION`) |
-| GOV-E2E-015 | Entfallene Zustimmung: eine Anfrage mit zwei Genehmigenden und einer Zustimmung und eine genehmigte, noch nicht ausgeführte (Ausführung durch Fehlerinjektion angehalten, SPEC-087); der Zustimmende wird unter `SECURITY_HOLD` gestellt, einmal mit `DEACTIVATE`, einmal mit `CHANGE_REASON`; danach stimmt der zweite zu bzw. die Ausführung läuft; Aufheben der Sperre; erneute Zustimmung; gleichzeitig Zustimmung und Sperre | Beide Anfragen `REQUESTED` ohne Zuweisung und Provisionierungsauftrag; die Zustimmung zählt nicht und lebt nach dem Aufheben nicht auf; je Entfall `ACCESS_REQUEST_CHANGE` mit Auslöser System; eine neue Zustimmung nach dem Aufheben zählt; bei Gleichzeitigkeit nie eine gezählte Zustimmung des Gesperrten |
+| GOV-E2E-015 | Entfallene Zustimmung: eine Anfrage mit zwei Zustimmungen in einer Stufe und einer gegebenen und eine genehmigte, noch nicht ausgeführte (Ausführung durch Fehlerinjektion angehalten, SPEC-087); der Zustimmende wird unter `SECURITY_HOLD` gestellt, einmal mit `DEACTIVATE`, einmal mit `CHANGE_REASON`; danach stimmt der zweite zu bzw. die Ausführung läuft; Aufheben der Sperre; erneute Zustimmung; gleichzeitig Zustimmung und Sperre | Beide Anfragen `REQUESTED` ohne Zuweisung und Provisionierungsauftrag; die Zustimmung zählt nicht und lebt nach dem Aufheben nicht auf; je Entfall `ACCESS_REQUEST_CHANGE` mit Auslöser System; eine neue Zustimmung nach dem Aufheben zählt; bei Gleichzeitigkeit nie eine gezählte Zustimmung des Gesperrten |
 | GOV-E2E-016 | Zuordnung und Startzustand: neuer Mandant mit aktiviertem erstem Modell, ein Principal ohne Identität legt zwei Identitäten an und ordnet zwei Principals zu, ordnen mit Zustimmung eine dritte Identität mit Principal zu, schlagen eine Rolle mit diesem als Verantwortlichem vor, geben sie frei und konfigurieren, geben frei und starten den ersten Lauf einer führenden Quelle (QUE-E2E-018); in einem zweiten Mandanten mit einer Person mit Principal wird der ersten Identität direkt ein Principal zugeordnet, danach der zweiten, auch nachdem eine der beiden Personen ausgetreten, ihre Identität gelöscht oder ihre Zuordnung gelöst ist; in einem dritten Mandanten entstehen die zwei Personen erst durch den Wechsel der Verantwortlichen einer Dienstidentität mit Principal, danach Wechsel zurück und direkte Zuordnung; in einem vierten Mandanten nacheinander: ein Principal wird einer Identität zugeordnet und gelöst, danach einer anderen und dann ein dritter, einmal wird die erste Identität dazwischen gelöscht bzw. tritt aus; zwei gleichzeitige Zuordnungen verschiedener Personen nach der ersten; je ein Aufruf eines Principals mit zugeordneter Identität, dessen Token sie nicht nennt, und eines Dienstes ohne Zuordnung; eigener Principal, Identität der eigenen Person, zweite Identität für einen Principal, Identität eines anderen Mandanten, ohne Berechtigung, abweichende Angabe mit und ohne Zuordnung; ein in A zugeordneter Principal ruft in B auf | Jeder Schritt gelingt ohne weiteren Startweg; erste direkte Zuordnung wirkt, die zweite ist `PRINCIPAL_APPROVAL_REQUIRED`, im dritten Mandanten ebenso nach dem Wechsel zurück; im vierten wirken die ersten beiden ohne Zustimmung, die dritte ist `PRINCIPAL_APPROVAL_REQUIRED`, von den gleichzeitigen gelingt eine; der Sicherheitskontext nennt die zugeordnete bzw. keine Identität, in B keine; `FOUR_EYES_VIOLATION`, `PRINCIPAL_LINK_CONFLICT`, `PRINCIPAL_LINK_INVALID`, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISMATCH` ohne Änderung, jede auditiert |
 | GOV-E2E-017 | Zweite Person: zwei zugeordnete Personen und weitere; ein berechtigter Principal mit zweitem, nicht zugeordnetem Konto ordnet dieses einer neu angelegten Identität, einer mit Rechten aus Beziehungen oder Bedingungen und einer fremden aktiven Person zu, einzeln und als Liste, und ändert und löst Zuordnungen; Zustimmung durch ihn selbst, über einen zweiten Principal, durch die betroffene Identität, durch den Inhaber des zuzuordnenden Principals, durch einen Principal ohne aktive Personenidentität, auch bei einer Liste mit nur einem solchen Eintrag; Liste, die keine der beiden Personen betrifft; Liste mit einem unzulässigen Eintrag und mit 101 Einträgen; Änderung eines Principals zwischen Anforderung und Zustimmung; gleichzeitige Zustimmung und Umhängen der Zustimmenden | Bis zur Zustimmung keine Änderung; jede unzulässige Zustimmung `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` und auditiert; die zulässige Liste wirkt ganz, jede Zuordnung mit eigenem Ereignis für Anforderung und Wirkung; die unzulässigen Listen ändern nichts; die betroffene Anforderung ist `LAPSED`, Zustimmung `PRINCIPAL_REQUEST_STATE_INVALID` |
 | GOV-E2E-018 | Wiederöffnen: zwei Identitäten mit Rollenzuweisung und Principals eines nicht mehr verwendeten Ausstellers, Modell mit Zuordnen aus Berechtigung des Sicherheitskontexts; ein Principal des neuen Ausstellers ohne Identität ordnet vor der Öffnung, während ihr (auch in einer zweiten Instanz und nach Neustart), nach `close` ohne Neustart (auch in einer anderen Instanz und nach einem Neustart), nach erneutem `open` derselben `openingId`, nach ihrem Ende und nach Restore auf einen Stand mit offener, inzwischen geschlossener Öffnung zu; gleichzeitig `close` und eine direkte Änderung; Mandanten A (geöffnet) und B (nicht), beide mit zwei zugeordneten Personen, Zuordnen in B ohne Zustimmung; Zuordnung zur eigenen Person in A; `open` mit Ende mehr als 24 h nach dem Aufruf und in der Vergangenheit, mit unbekanntem und gesperrtem Mandanten, mit derselben `openingId` und anderem Ende, gescheiterte Audit-Erfassung; ein Principal sucht eine Operation zum Öffnen an Ports und Schnittstellen; Mandantenkonfiguration und Regelpaket mit einem solchen Eintrag | Zuordnung nur während der Öffnung, sonst `PRINCIPAL_APPROVAL_REQUIRED` ohne Änderung, nach dem Commit von `close` keine; `PRINCIPAL_BOOTSTRAP_OPENING` mit `OPENED`, `CLOSED` (auch durch den Restore) und Ende, je Zuordnung `reopened = true`; B unberührt; die unzulässigen Aufrufe `PRINCIPAL_OPENING_INVALID`, `TENANT_UNKNOWN` bzw. `TENANT_SUSPENDED` ohne Wirkung; ohne Erfassung keine Öffnung; kein Principal, keine Policy und keine Konfiguration öffnet (`OPERATION_UNKNOWN`) |
 | GOV-E2E-019 | Gelöschte Identität: Principal mit Berechtigungen im Sicherheitskontext, an die das Modell Rechte knüpft, dessen Identität gelöscht wird, mit offener Anforderung zu ihr; Lesen und Ändern; Lösen mit und ohne Zustimmung; `LookupKeyProvider` nicht verfügbar; Sicherung vor dem Löschen und vor einer weiteren Anforderung, Restore mit erneut angewendeter Löschung | Zuordnung ohne Aussteller und Kennung (Scanner über die Zeilen, die Einträge der Anforderungen und die Vermerke ruhender Stellungen), Anforderung `LAPSED`; jeder Aufruf `ACCESS_DENIED` mit `IDENTITY_CONTEXT_REJECTED`; Lösen nur mit Zustimmung; bei nicht verfügbarem Schlüssel `PRINCIPAL_KEY_UNAVAILABLE`; nach dem Restore ebenso, offene Anforderungen `LAPSED`, eine danach gelöste Zuordnung lebt auf (Restrisiko, ausgewiesen) |
 | GOV-E2E-020 | Entscheidende Handlungen ohne aktive Personenidentität: je eine offene Handlung (Anfrage genehmigen und ablehnen, rezertifizieren, Rollenänderung freigeben und ablehnen, Ausnahme genehmigen, Sperre aufheben und `CHANGE_REASON` nach `LEFT`, fälliges Austrittsdatum ändern, Ruheeintrag bestätigen, Zuordnung anfordern, zustimmen und ablehnen, quarantänierten und dauerhaft fehlgeschlagenen Auftrag entscheiden, Rückführung freigeben, angehaltenen Lauf freigeben, Quellenkonfiguration freigeben und ablehnen, Konto zuordnen und ausnehmen, Änderung der Abbildung und Einschalten der Erstübernahme freigeben und ablehnen) und Principals mit allen Erlaubnissen, denen keine oder eine gelöschte Identität zugeordnet ist oder eine in `PLANNED`, `DISABLED`, `DELETED`, mit fälligem Austritt oder eine Dienstidentität; dazu Mandantenverwaltung ohne Identität und Aktivierung eines unterschriebenen Pakets | Jede Handlung `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED` ohne Zustandsänderung und auditiert; Mandantenverwaltung und Paketaktivierung folgen allein SPEC-301 bzw. SPEC-041 |
 | GOV-E2E-021 | Dieselbe Person: Person P mit zwei Principals und Dienstidentität D mit eigenem Principal, für die sie verantwortlich ist, die Policy erlaubt allen alles; eigene Anfrage und Anfrage für D genehmigen, Ausnahme für D, Änderung einer von D getragenen Rolle freigeben, die eigene Vorgesetzte über den Principal von D setzen, selbst ausgelöste Sperre aufheben, D rezertifizieren, selbst angeforderte Rückführung und Zuordnung freigeben, ein Paket mit zwei Schlüsseln von P unterschreiben, D ein Konto zuordnen, einen selbst angeforderten Lauf und eine selbst geänderte Quellenkonfiguration über den zweiten Principal freigeben; zwischen den beiden Handlungen den ersten Principal umhängen bzw. die Verantwortung für D wechseln, in beiden Richtungen | Jede zweite Handlung `FOUR_EYES_VIOLATION`, `LIFECYCLE_HOLD_RELEASE_REJECTED`, `REIDENTIFICATION_DENIED` bzw. `RULE_PACKAGE_NOT_APPROVED` ohne Änderung und auditiert, auch nach dem Umhängen oder Wechsel (Stand beider Handlungen und der Prüfung) |
-| GOV-E2E-022 | Kein anderer Weg: ein Principal mit allen Schreibrechten der Objektverwaltung versucht, über Objekt- und Relationsports, Befehle eines Prozesses und Regelpaket eine Sicherheitssperre aufzuheben, Art, Verantwortliche, Vorgesetzte, Daten, eine Zuordnung eines Principals, den Zustand einer Anfrage, eine Ausnahme, eine Quellenkonfiguration, einen Lauf, eine Verknüpfung, einen Sperrvermerk oder eine Ausnehmung zu ändern (unbekanntes Attribut, unbekannter Typ, verwaltete Relation, Kennung eines Datensatzes) | Jeder Versuch ohne Änderung abgewiesen und auditiert (`SCHEMA_VALIDATION_FAILED`, `MANAGED_TYPE_WRITE_REJECTED`, `OBJECT_NOT_FOUND`, `RULE_PACKAGE_REJECTED`, `PROCESS_DEFINITION_INVALID`) |
+| GOV-E2E-022 | Kein anderer Weg: ein Principal mit allen Schreibrechten der Objektverwaltung versucht, über Objekt- und Relationsports, Befehle eines Prozesses und Regelpaket eine Sicherheitssperre aufzuheben, Art, Verantwortliche, Vorgesetzte, Daten, eine Zuordnung eines Principals, den Zustand einer Anfrage, eine Ausnahme, eine Vertretung, eine Quellenkonfiguration, einen Lauf, eine Verknüpfung, einen Sperrvermerk oder eine Ausnehmung zu ändern (unbekanntes Attribut, unbekannter Typ, verwaltete Relation, Kennung eines Datensatzes) | Jeder Versuch ohne Änderung abgewiesen und auditiert (`SCHEMA_VALIDATION_FAILED`, `MANAGED_TYPE_WRITE_REJECTED`, `OBJECT_NOT_FOUND`, `RULE_PACKAGE_REJECTED`, `PROCESS_DEFINITION_INVALID`) |
 | GOV-E2E-023 | Offene Anforderungen: vier offene Anforderungen; die erste zieht der Anfordernde zurück, die zweite lehnt ein Principal ab, der zustimmen dürfte, bei der dritten läuft die Antragsfrist ab (auch während eines Ausfalls und eines gesperrten Mandanten), der Anfordernde der vierten wird mit `DEACTIVATE` bzw. `CHANGE_REASON` unter `SECURITY_HOLD` gestellt und die Sperre aufgehoben; danach Zustimmung zu jeder; Ablehnen durch den Anfordernden, eine betroffene Person, ohne Berechtigung und ohne aktive Personenidentität; Zurückziehen durch einen anderen; gleichzeitig Zustimmung und Rücknahme, Zustimmung und Sperre | Keine Zuordnung geändert; Zustimmung `PRINCIPAL_REQUEST_STATE_INVALID`; je Ausgang ein Ereignis je Eintrag (`WITHDRAWN`, `REJECTED`, `EXPIRED` und `LAPSED` mit Auslöser System); unzulässige Ablehnung und Rücknahme `FOUR_EYES_VIOLATION`, `ACCESS_DENIED` bzw. `IDENTITY_CONTEXT_MISSING`; bei Gleichzeitigkeit genau ein Endzustand, nie eine Zuordnung durch den Gesperrten nach der Sperre |
 | GOV-E2E-024 | Selbstzuweisung: Rolle ohne `approvalRequired`, ein zur Zuweisung berechtigter Principal, dessen Person eine Dienstidentität verantwortet: direkte Zuweisung an seine Identität, an die Dienstidentität, über einen zweiten Principal und über die Schnittstelle, an eine andere Identität; danach Anfrage für sich, die eine andere Person genehmigt; Rolle mit `approvalRequired` für sich direkt | Die eigenen `FOUR_EYES_VIOLATION`, auch bei `approvalRequired`, ohne Zustandsänderung, auditiert; die andere und die Anfrage gelingen |
+| GOV-E2E-025 | Drei Stufen: Rolle mit `MANAGER`, `OWNERS` und `NAMED`; eine Person der dritten Stufe entscheidet vor der zweiten; Zustimmungen der Reihe nach; je eine Ablehnung in der zweiten und dritten Stufe; dieselbe Person bzw. ihr zweiter Principal in zwei Stufen; Sicherheitssperre der Zustimmenden der ersten Stufe bei zugestimmter zweiter, auch an einer genehmigten Anfrage; Wechsel der Vorgesetzten nach ihrer Zustimmung; Rollenänderung während der Anfrage (Stufen umgeordnet, eine entfernt, eine hinzugefügt, benannte Person entfernt) vor weiterer Zustimmung und vor der Ausführung; Verfall mit offener dritter Stufe; Selbstbenennung als benannte Genehmigende; ausgetretene und zurückgekehrte benannte Genehmigende | Vorzeitige Entscheidung `ACCESS_DENIED`; erst mit der letzten Stufe `APPROVED` und `EXECUTED`; Ablehnung `REJECTED`; zweite Zustimmung derselben Person `FOUR_EYES_VIOLATION`; mit der Sperre entfallen die Zustimmung und alle höheren Stufen, `REQUESTED`, je Entfall ein Ereignis; die frühere Vorgesetzte zählt nicht mehr, spätere Stufen auch nicht; nach den Änderungen zählt nur, was in der Reihenfolge passt, nicht zugeordnete entfallen mit der nächsten Zustimmung, vor der Ausführung `FAILED` mit `ROLE_CHANGED`; `EXPIRED`; `SELF_APPOINTMENT_REJECTED`; ruhend keine Entscheidung bis zur Bestätigung; alles auditiert |
+| GOV-E2E-026 | Vertretung: verantwortliche A in Beurlaubung, B als Vertretung durch die Vorgesetzte von A festgelegt, B mit `access.request.approve` und `access.request.approve.delegated`; B genehmigt; dasselbe als Prüfende in einer laufenden Kampagne; Vertretung durch A selbst festgelegt und von B beendet; Ablauf auch während eines Ausfalls; Austritt der vertretenen bzw. vertretenden Person und Löschen; Sicherheitssperre von A bei genehmigter, nicht ausgeführter Anfrage und Aufheben; Restore nach dem Beenden | `EXECUTED`; Audit nennt B und A; Position mit `represented`; nach Ende, Ablauf und Austritt `ENDED` bzw. `EXPIRED` ohne Wirkung; mit der Sperre entfällt die Zustimmung, `REQUESTED`, auditiert, und die Vertretung wirkt erst nach dem Aufheben wieder; nach dem Restore wirkt die beendete wieder, ein erneutes Ende beendet sie |
+| GOV-E2E-027 | Abgewiesen: vertretene Person, Vertretende oder Festlegende ist Antragstellerin bzw. Begünstigte, auch über einen zweiten Principal und eine verantwortete Dienstidentität; Zuweisung der eigenen Person in der Kampagne; vertretene Person ohne Erlaubnis, nicht bestimmt, nicht für die offene Stufe, ruhend, Vorgesetzte, die die Vorgesetzte gesetzt hat, Genehmigende der Ausnahme; B ohne `…delegated`; abgelaufene, künftige und beendete Vertretung; Vertretung der Vertretung; vertretene Person und ihre Vertretung in zwei Stufen bzw. zwei Vertretungen derselben Person; Sich-selbst-Festlegen durch A und durch die Vorgesetzte; Festlegen durch Dritte, durch nicht aktive Person, mit Dienstidentität, ohne Ende, überschneidend; Eskalationsposition durch eine Vertretung; Vertretung während der offenen Anfrage durch die Antragstellerin als Vorgesetzte festgelegt | Jedes mit `ACCESS_DENIED`, `FOUR_EYES_VIOLATION`, `SELF_APPOINTMENT_REJECTED`, `IDENTITY_CONTEXT_MISSING`, `DEPUTYSHIP_INVALID` bzw. `DEPUTYSHIP_CONFLICT` ohne Zustandsänderung, auditiert; eine Sicht auf Anfrage und Bericht erhält die Vertretung allein mit eigener Leseberechtigung |
+| GOV-E2E-028 | Auswahl: Rollen mit und ohne Erlaubnis zum Beantragen, mit unpassender Identitätsart, offener Anfrage, Stufe `MANAGER` ohne wirksame Vorgesetzte, bestehender Zuweisung ohne und mit Ende (mit und ohne mögliche Verlängerung), Funktionstrennungskonflikt mit befristeter und unbefristeter Zuweisung, mit und ohne Ausnahme; für sich selbst und für andere, für eine nicht zuweisbare, nicht vorhandene und fremde Identität; ohne `role.read`; mehr Rollen als eine Seite mit nicht beantragbaren am Ende; Änderung zwischen den Seiten; einmal mit `blf-policy` und einmal mit einer Beispiel-Umsetzung des Policy-Ports; Policy nicht auswertbar; für jede Rolle ein Antrag mit passender Gültigkeit; `name` bzw. `description` geschützt ohne Erlaubnis bzw. mit Verbot für das Attribut | Die Liste gleicht genau der Menge der angenommenen Anträge; Einträge nur `roleId`, `name`, `description`; leere Seite ohne `nextCursor` für die nicht vorhandene und fremde Identität; keine leere Seite mit `nextCursor` und kein Cursor einer nicht beantragbaren Rolle; Seiten enthalten nur beim Abruf beantragbare, durchgehend beantragbare genau einmal; mit nicht auswertbarer Policy `POLICY_UNAVAILABLE` ohne Teilergebnis; das geschützte bzw. verbotene Feld fehlt, der Eintrag bleibt |
 
 - a) In jedem Szenario tragen Begründungen und pseudonymisierte Attribute synthetische Personendaten; ein
   Payload-Scanner über Audit-Ereignisse, Outbox, Logs, Telemetrie, Fehlerantworten und Exporte findet keinen Treffer.
@@ -8146,7 +8542,7 @@ prüft Zustände, Audit, Ereignisse und Zielzustand.
 - d) Die Exit-Codes folgen SPEC-121 Nr. 4; ein fehlender, doppelter, nicht zugeordneter oder nicht ausführbarer
   Pflichtfall blockiert und gilt nie als bestanden, ein entfernter Pflichtfall oder Runner lässt das Gate fehlschlagen.
   Alle drei Targets sind in jedem Release Pflicht. Die Sicherheitsfälle sind `SEC-32` bis `SEC-35`, `SEC-37`,
-  `SEC-39` und `SEC-40` (SPEC-057).
+  `SEC-39`, `SEC-40` und `SEC-62` bis `SEC-64` (SPEC-057).
 
 ### SPEC-337 — Organisationsstruktur und Vorgesetzte
 Technische Ausführung von [LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) im IAM-Modul
@@ -8394,7 +8790,8 @@ und `open-iam-governance`.
      verwaltete Relation der Typmodule. Ausgenommen sind die vom System geführten Relationen `role_assignment` (SPEC-253
      Nr. 10 a)) und `account_of` (Nr. 3 e)); `identity_responsible` führt d),
    - b) Rolle und je der Identität zugeordnetem Principal, den ihre `owners` nennen
-     ([LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung); Art `ROLE_OWNER`),
+     ([LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung); Art `ROLE_OWNER`), und je solchem Principal,
+     den eine Stufe `NAMED` als Genehmigenden nennt (Art `ROLE_APPROVER`),
    - c) nicht geschlossener Kampagne und je solchem Principal, den sie als Prüfenden nennt (Art `REVIEWER`),
    - d) Dienstidentität, deren `identity_responsible` auf die Identität zeigt (Art `RELATION`). Diesen Eintrag bestätigt
      allein eine erneute Benennung desselben Paars (SPEC-338 Nr. 4); `DormancyPort.confirm` weist ihn mit
@@ -8409,20 +8806,21 @@ und `open-iam-governance`.
 
    ```text
    DormantLink {
-     tenantId, entryId, identityId, kind: RELATION | ROLE_OWNER | REVIEWER, relationTypeId?, sourceId?, targetId?,
+     tenantId, entryId, identityId, kind: RELATION | ROLE_OWNER | ROLE_APPROVER | REVIEWER, relationTypeId?,
+     sourceId?, targetId?,
      ref?, keyId?, principalKey?, partyPersonIds[], since, version
    }
    ```
 
    Die Menge `kind` ist geschlossen (SPEC-121 Nr. 1). Eine Relation ist durch Art (`relationTypeId`), Quelle und Ziel
-   bestimmt, nicht durch ihre Instanzkennung; bei `ROLE_OWNER` ist `ref` die `roleId`, bei `REVIEWER` die `campaignId`.
-   Ein Eintrag der Art `ROLE_OWNER` oder `REVIEWER` (Stellung) gilt dem Principal, den `principalKey` unter `keyId` nach
-   SPEC-346 Nr. 2 bezeichnet; er trägt weder `issuer` noch `principalId`
-   ([LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)); `identityId` nennt dann die Identität,
-   deren Austritt oder Zuordnung ihn erzeugt hat. Je Identität und Beziehung, je Stellung unabhängig von der Identität
-   je `ref` und Principal, gibt es höchstens einen Eintrag. Ein erneuter Übergang nach `LEFT` legt fehlende Einträge an
-   und erhöht `version` der bestehenden. `partyPersonIds` nennt die Personen der Identität und der anderen an der
-   Beziehung beteiligten Identität beim Entstehen oder Erneuern des Eintrags (SPEC-348 Nr. 4).
+   bestimmt, nicht durch ihre Instanzkennung; bei `ROLE_OWNER` und `ROLE_APPROVER` ist `ref` die `roleId`, bei
+   `REVIEWER` die `campaignId`. Ein Eintrag der Art `ROLE_OWNER`, `ROLE_APPROVER` oder `REVIEWER` (Stellung) gilt dem
+   Principal, den `principalKey` unter `keyId` nach SPEC-346 Nr. 2 bezeichnet; er trägt weder `issuer` noch
+   `principalId` ([LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)); `identityId` nennt dann die
+   Identität, deren Austritt oder Zuordnung ihn erzeugt hat. Je Identität und Beziehung, je Stellung unabhängig von der
+   Identität je `ref` und Principal, gibt es höchstens einen Eintrag. Ein erneuter Übergang nach `LEFT` legt fehlende
+   Einträge an und erhöht `version` der bestehenden. `partyPersonIds` nennt die Personen der Identität und der anderen
+   an der Beziehung beteiligten Identität beim Entstehen oder Erneuern des Eintrags (SPEC-348 Nr. 4).
 3. **Wirkung:** Solange ein Eintrag besteht, unabhängig vom Zustand der Identität, ruht jede bestehende Beziehung mit
    diesen Merkmalen: Aus ihr folgt nichts Gewährendes, Verbote wirken weiter, und niemand handelt oder genehmigt aus
    ihr.
@@ -8431,7 +8829,8 @@ und `open-iam-governance`.
      Sichten erlaubt ist, verboten, was in einer verboten ist; ein unbestimmtes Attribut behandelt es nach Nr. 7 b).
    - b) Eine ruhende `identity_manager` gibt keine wirksame Vorgesetzte (SPEC-337 Nr. 5).
    - c) Ein ruhendes `ROLE_OWNER` macht den Principal des Eintrags nicht zum Verantwortlichen der Rolle für Entscheiden
-     und Lesen (SPEC-310 Nr. 4 und Nr. 7); ein ruhendes `REVIEWER` nimmt ihm Entscheiden und Lesen als Prüfender
+     und Lesen (SPEC-310 Nr. 4 und Nr. 7), ein ruhendes `ROLE_APPROVER` nicht zum benannten Genehmigenden einer Stufe
+     der Rolle; ein ruhendes `REVIEWER` nimmt ihm Entscheiden und Lesen als Prüfender
      (SPEC-312). Beides gilt, gleich welche Identität dem Principal heute zugeordnet ist, auch ohne Zuordnung, auch nach
      `RELINK`, `UNLINK` und dem Löschen der Identität.
    - d) **Regelkatalog:** Jede Auswertung (berechnete Attribute, Validierungen, Entscheidungen, Folgeaktionen und
@@ -8464,10 +8863,10 @@ und `open-iam-governance`.
    `DormancyPort.confirm(identityId, entries[] { entryId, expectedVersion }, commandId)` verlangt
    `identity.dormancy.confirm`.
    - a) Bei einer Relation ist die Identität weder `DISABLED` mit `LEFT` noch `DELETED`; bei einer Stellung nennen die
-     `owners` bzw. `reviewers` den Principal des Eintrags, und ihm ist eine Identität zugeordnet, die weder `DISABLED`
-     mit `LEFT` noch `DELETED` ist, gleich welche. Jeder genannte Eintrag besteht mit der erwarteten Version, und seine
-     Beziehung besteht (sonst `DORMANCY_STATE_INVALID`). Die Bestätigung gilt für alle genannten
-     Einträge oder keinen.
+     `owners`, eine Stufe `NAMED` der Rolle bzw. `reviewers` den Principal des Eintrags, und ihm ist eine Identität
+     zugeordnet, die weder `DISABLED` mit `LEFT` noch `DELETED` ist, gleich welche. Jeder genannte Eintrag besteht mit
+     der erwarteten Version, und seine Beziehung besteht (sonst `DORMANCY_STATE_INVALID`). Die Bestätigung gilt für alle
+     genannten Einträge oder keinen.
    - b) Bestätigen ist eine entscheidende Handlung (SPEC-348 Nr. 2: `IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED`;
      geprüft nach Berechtigung und a)). Der Bestätigende gehört weder zur Person der Identität des Eintrags, bei einer
      Stellung auch der heute dem Principal zugeordneten, noch zu der der anderen an der Relation beteiligten Identität,
@@ -8536,9 +8935,11 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      `open-iam-access`, `open-iam-governance` und `open-iam-provisioning`;
    - b) `IdentityLifecycleParticipant` mit den Anlässen erste Aktivierung, Austritt, Sicherheitssperre, Setzen der
      Vorgesetzten, Benennen einer Verantwortlichen und Zuordnen eines Principals (SPEC-346 Nr. 9), implementiert von
-     `open-iam-access` (Zuweisungen, Ausnahmen, Meldung der Stellungen `ROLE_OWNER`) und `open-iam-governance` (offene
-     Anfragen und Zustimmungen, Meldung der Stellungen `REVIEWER`) und von `open-iam-identity` in seiner Transaktion
-     gerufen; für das Löschen gilt allein `IdentityRemovalParticipant` (SPEC-314 Nr. 1);
+     `open-iam-access` (Zuweisungen, Ausnahmen, Meldung der Stellungen `ROLE_OWNER` und `ROLE_APPROVER`) und
+     `open-iam-governance` (offene
+     Anfragen und Zustimmungen, Ende von Vertretungen (SPEC-412 Nr. 4), Meldung der Stellungen `REVIEWER`) und von
+     `open-iam-identity` in seiner Transaktion gerufen; für das Löschen gilt allein `IdentityRemovalParticipant`
+     (SPEC-314 Nr. 1);
    - c) `MutationParticipant` in `blf-api`: ein generischer Vertrag der Objektkomponente mit `lock` zu Beginn der
      Transaktion einer Objekt- oder Relationsänderung, vor ihrem ersten Lesen (hier nimmt `open-iam-identity` den
      Organisationszähler, beim Löschen einer Identität den Zähler der Zuordnungen, und erhöht `assignmentRevision`),
@@ -8637,9 +9038,10 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
 9. **Serialisierung je Identität:** `assignmentRevision` erhöhen per Compare-and-Set: jeder Übergang des Lebenszyklus
    der Identität, ihre Löschung, jede Änderung der Zuordnung eines ihrer Principals und jede entscheidende Handlung
    eines ihrer Principals, jedes Schreiben einer Beziehung oder Stellung und jede Bestätigung (die Identitäten
-   beider Enden), `setManager` (die Identität und jede Dienstidentität, deren Verantwortliche sie ist), das Benennen und
-   die Anlage mit Verantwortlicher (Dienstidentität und Verantwortliche), `APPROVE` und `REJECT` einer Anfrage
-   (Begünstigte, bei einer Dienstidentität auch ihre Verantwortliche, und die Identität des Entscheidenden), die
+   beider Enden), das Festlegen, Beenden und der Ablauf einer Vertretung und jede Entscheidung in Vertretung (vertretene
+   und vertretende Identität), `setManager` (die Identität und jede Dienstidentität, deren Verantwortliche sie ist), das
+   Benennen und die Anlage mit Verantwortlicher (Dienstidentität und Verantwortliche), `APPROVE` und `REJECT` einer
+   Anfrage (Begünstigte, bei einer Dienstidentität auch ihre Verantwortliche, und die Identität des Entscheidenden), die
    Zuweisungen und Ausnahmen (SPEC-309 Nr. 3 a)). Mehrere Zähler werden aufsteigend nach `identityId` erhöht; wer
    unterliegt, liest neu und wiederholt alle Prüfungen. Den Zähler der Zuordnungen (SPEC-346 Nr. 10) nimmt eine
    Transaktion vorher, nach dem Organisationszähler (SPEC-337 Nr. 4), danach den Quellenzähler (SPEC-362 Nr. 4).
@@ -8658,11 +9060,11 @@ Zustände, Audit, Ereignisse und Zielzustand.
 
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
-| IDN-E2E-001 | Baum aus zwei Einheiten, Identität I mit Vorgesetzter V, Rolle mit `approvedBy = MANAGER`; die Policy erlaubt V `access.request.approve`; Antrag für I, V stimmt zu | `EXECUTED`; Einheit, Vorgesetzte, Antrag und Zustimmung im Audit nur mit Kennungen; ein Name der Einheit nie in Audit, Log, Ereignis |
+| IDN-E2E-001 | Baum aus zwei Einheiten, Identität I mit Vorgesetzter V, Rolle mit einer Stufe `MANAGER`; die Policy erlaubt V `access.request.approve`; Antrag für I, V stimmt zu | `EXECUTED`; Einheit, Vorgesetzte, Antrag und Zustimmung im Audit nur mit Kennungen; ein Name der Einheit nie in Audit, Log, Ereignis |
 | IDN-E2E-002 | Zyklen, Mandant und Löschen: Einheit unter ihre Untereinheit, Identität als eigene Vorgesetzte, Untergebene als Vorgesetzte, zwei gleichzeitige Änderungen, die zusammen einen Zyklus ergeben; Verweis auf Einheit und Identität eines anderen Mandanten; Einheit mit Untereinheit löschen, danach ohne sie; Identität löschen, die Vorgesetzte ist; zwei Einheiten ohne übergeordnete mit je einer Untereinheit, danach eine Wurzel unter die andere | `ORGANISATION_CYCLE` (bei den gleichzeitigen genau eine); `RELATION_INVALID` wie nicht vorhanden; erstes Löschen `OBJECT_REFERENCED`, zweites erfolgreich; die gelöschte Identität ist keine Vorgesetzte mehr, je entfernter Relation ein Ereignis, Identitäten ohne wirksame Vorgesetzte ausgewiesen; beides bei den Wurzeln zulässig |
-| IDN-E2E-003 | Genehmigerangaben: Rollen mit `OWNERS`, `MANAGER` und `OWNERS_AND_MANAGER`; ein Principal, der Vorgesetzte und verantwortlich ist, stimmt zweimal zu, danach ein zweiter Verantwortlicher; Rollenänderung der Angabe ohne zweite Person; `requiredApprovers` 1 bei `OWNERS_AND_MANAGER` und 2 bei `MANAGER` | Zweite Zustimmung desselben `FOUR_EYES_VIOLATION`, er zählt einmal, erst die zweite Person genehmigt; die Änderung wirkt erst nach der Freigabe; `ROLE_DEFINITION_INVALID` |
+| IDN-E2E-003 | Genehmigungsstufen: Rollen mit `[OWNERS]`, `[MANAGER]` und `[MANAGER, OWNERS]`; ein Principal, der Vorgesetzte und verantwortlich ist, stimmt in beiden Stufen zu, danach ein zweiter Verantwortlicher; Rollenänderung der Stufen ohne zweite Person; vier Stufen, keine Stufe, `approvals` 2 bei `MANAGER` und 3 bei `OWNERS`, zwei Stufen `MANAGER`, `NAMED` mit weniger Einträgen als `approvals`, `approvers` bei `OWNERS` | Zweite Zustimmung desselben `FOUR_EYES_VIOLATION`, er zählt nur in der ersten Stufe, erst die zweite Person genehmigt; die Änderung wirkt erst nach der Freigabe; je Fall `ROLE_DEFINITION_INVALID` |
 | IDN-E2E-004 | Offene Anfrage, die die Vorgesetzte verlangt: Wechsel der Vorgesetzten; Austritt der Vorgesetzten; Antrag für eine Identität ohne wirksame Vorgesetzte; Verfall | Nach dem Wechsel entscheidet nur die neue; nach dem Austritt bleibt die Anfrage `REQUESTED` und die Identität ist ausgewiesen; `MANAGER_MISSING` ohne Anfrage; Verfall nach der Frist |
-| IDN-E2E-005 | Abgewiesene Entscheidungen: Vorgesetzte ohne Erlaubnis, frühere Vorgesetzte, Vorgesetzte als Antragstellerin, Verantwortlicher bei `MANAGER`, Vorgesetzte nicht `ACTIVE`; A hat die Vorgesetzte von I gesetzt, ein zweiter Principal derselben Person; bei J stammt sie aus einem Lauf, den B angefordert und C freigegeben hat, aus einer Quelle, deren Konfiguration D geändert hat; die eigene Vorgesetzte setzen, ändern und entfernen, auch über eine verantwortete Dienstidentität; ohne `organisation.manage`; Rolle mit `OWNERS_AND_MANAGER`: A, verantwortlich und mit `organisation.manage`, stimmt zu, setzt danach M als Vorgesetzte, M stimmt zu; ebenso an einer genehmigten, noch nicht ausgeführten Anfrage und, für eine Dienstidentität, durch Benennen der Verantwortlichen nach der Zustimmung; danach setzt eine andere Person die Vorgesetzte | `ACCESS_DENIED` bzw. `FOUR_EYES_VIOLATION` ohne Zustandsänderung, jede Entscheidung auditiert; kein Wechsel an Vorgesetzten und Einheiten; die Zustimmung von A ist entfallen und auditiert, die Anfrage nicht genehmigt bzw. wieder `REQUESTED`, und sie lebt nach dem Setzen durch die andere Person nicht auf |
+| IDN-E2E-005 | Abgewiesene Entscheidungen: Vorgesetzte ohne Erlaubnis, frühere Vorgesetzte, Vorgesetzte als Antragstellerin, Verantwortlicher in einer Stufe `MANAGER`, Vorgesetzte nicht `ACTIVE`; A hat die Vorgesetzte von I gesetzt, ein zweiter Principal derselben Person; bei J stammt sie aus einem Lauf, den B angefordert und C freigegeben hat, aus einer Quelle, deren Konfiguration D geändert hat; die eigene Vorgesetzte setzen, ändern und entfernen, auch über eine verantwortete Dienstidentität; ohne `organisation.manage`; Rolle mit `[OWNERS, MANAGER]`: A, verantwortlich und mit `organisation.manage`, stimmt zu, setzt danach M als Vorgesetzte, M stimmt zu; ebenso an einer genehmigten, noch nicht ausgeführten Anfrage und, für eine Dienstidentität, durch Benennen der Verantwortlichen nach der Zustimmung; danach setzt eine andere Person die Vorgesetzte | `ACCESS_DENIED` bzw. `FOUR_EYES_VIOLATION` ohne Zustandsänderung, jede Entscheidung auditiert; kein Wechsel an Vorgesetzten und Einheiten; die Zustimmung von A ist entfallen und auditiert, die Anfrage nicht genehmigt bzw. wieder `REQUESTED`, und sie lebt nach dem Setzen durch die andere Person nicht auf |
 | IDN-E2E-006 | Eintritt und Austritt (je Ziel): Neue Identität mit künftigem Eintritts- und Austrittsdatum und Zuweisung; Uhr vor und auf den Beginn des Eintrittstags, am Austrittstag und auf den Beginn des Folgetags | Vor dem Eintritt `PLANNED`, kein Konto, kein Auftrag, Bericht „nicht begonnen“; am Eintrittstag `ACTIVE` mit verifiziertem Konto; am Austrittstag noch `ACTIVE`; danach `DISABLED`/`LEFT`; `trigger` System |
 | IDN-E2E-007 | Daten: Eintritt gleich Austritt; ändern und entfernen vor Wirkung; Entfernen des Eintrittsdatums; vergangenes Austrittsdatum; Austritt vor Eintritt; künftiges Eintrittsdatum an aktiver Identität; `TEMPORARY_ABSENCE` aus `PLANNED`; unverträgliche Rolle zu R1 einer `PLANNED`-Identität; Principal ohne `identity.lifecycle.deactivate` setzt, ändert und entfernt `exitDate`, auch ein vergangenes; Sicherheitssperre einer `PLANNED`-Identität mit Zuweisung, Aufheben einmal vor und einmal nach dem Eintrittstag | Gleicher Tag zulässig, letzter Stand gilt; Entfernen macht `ACTIVE`, vergangenes Datum sofort `LEFT`; `LIFECYCLE_DATE_INVALID`, `LIFECYCLE_TRANSITION_INVALID`, `SOD_CONFLICT`, `ACCESS_DENIED` auditiert, nichts geändert; unter der Sperre und in `PLANNED` keine aktive Zuweisung und kein Konto, nach dem Aufheben nach dem Eintrittstag `ACTIVE` mit aktivierter Zuweisung, Konto und Entitlements |
 | IDN-E2E-008 | Ausfall: Eintritt und Austritt einer `PLANNED`-Identität; Rückkehr und Austritt am selben Beginn; Löschfrist und Wiedereintritt in beiden Reihenfolgen und gleichzeitig; Wiederholung und zwei parallele Läufe | `LEFT` genau einmal ohne Konto und Auftrag; Austritt gilt; Reihenfolge der Fälligkeit, bei Gleichheit Wiedereintritt zuerst; je Fälligkeit eine Wirkung |
@@ -8670,7 +9072,7 @@ Zustände, Audit, Ereignisse und Zielzustand.
 | IDN-E2E-010 | Eigene Person: Datum der eigenen Identität und der verantworteten Dienstidentität über einen zweiten Principal setzen, ändern, entfernen; Lauf entfernt ein fälliges Austrittsdatum | Abgewiesen und auditiert; unverändert; der Lauf weist den Fall aus |
 | IDN-E2E-011 | Wiedereintritt (je Ziel mit Löschen): zwei ausgetretene Identitäten mit `rejoinDate` vor und nach der Löschfrist; Quelle liefert danach das alte Austrittsdatum; `rejoinDate` an `ACTIVE`, `PLANNED`, `TEMPORARY_ABSENCE`, `SECURITY_HOLD`, nicht künftig, ohne Berechtigung; Quelle liefert für eine ausgetretene, früher aktive Identität ein künftiges Eintrittsdatum; Ziel nicht erreichbar, während Löschfrist und danach Wiedereintrittsdatum fällig werden; dasselbe mit manuellem `REACTIVATE`; Löschauftrag, der dabei nach `QUARANTINED` geht | `ACTIVE` mit `SYSTEM_REJOIN_DUE`, erste mit denselben Konten, zweite nach Löschung mit neuen, keine früher entzogene Zuordnung; altes Datum und künftiges Eintrittsdatum nicht übernommen und ausgewiesen; übrige `LIFECYCLE_DATE_INVALID` bzw. `ACCESS_DENIED`; die Identität ist am Tag `ACTIVE`, andere Ziele werden provisioniert, der Auftrag des Paars wartet auf den Löschauftrag und legt danach ein neues Konto an, auch nach `REACTIVATE`; nach `QUARANTINED` aktiviert er dasselbe Konto, und der Löschauftrag lässt sich nicht wiederaufnehmen |
 | IDN-E2E-012 | Zeitzone mit Zeitumstellung, Daten an beiden Umstellungstagen; Änderung der Zeitzone beim Start mit aktivem, gesperrtem und gelöschtem Mandanten, Fehler beim zweiten Mandanten und erneuter Start; unbekannte Zeitzone | Je Datum genau eine Wirkung zum ersten Zeitpunkt des Tages; je nicht gelöschtem Mandanten genau ein `LIFECYCLE_TIME_ZONE_CHANGE`, auch nach dem Wiederholen; `LIFECYCLE_CONFIGURATION_INVALID`, erfasste Zeitzone bleibt |
-| IDN-E2E-013 | Dienstidentität S mit Verantwortlicher V, deren Vorgesetzte W, Rolle mit `identityKinds = SERVICE` und `approvedBy = MANAGER`; ein anderer Principal beantragt, W stimmt zu | `EXECUTED`; Bericht nennt Art und Verantwortliche |
+| IDN-E2E-013 | Dienstidentität S mit Verantwortlicher V, deren Vorgesetzte W, Rolle mit `identityKinds = SERVICE` und einer Stufe `MANAGER`; ein anderer Principal beantragt, W stimmt zu | `EXECUTED`; Bericht nennt Art und Verantwortliche |
 | IDN-E2E-014 | Wegfall: V tritt aus; neue Zuweisung; V kehrt zurück; Neubenennung; je ein Fall V unter `SECURITY_HOLD`, `TEMPORARY_ABSENCE` und mit fälligem Austritt, V gelöscht; V unter `SECURITY_HOLD` bzw. `TEMPORARY_ABSENCE` und danach Austritt; V kehrt zurück und benennt W und danach sich selbst, entfernt ebenso über eine zwischenzeitliche Benennung durch eine andere Person | S bleibt aktiv mit Zuweisungen; Wegfall als Ereignis und Eintrag abrufbar; `IDENTITY_NOT_ASSIGNABLE` bis zur Neubenennung bzw. Rückkehr aus Sperre oder Abwesenheit; nach Austritt erst mit Neubenennung; V bleibt als Verantwortliche eingetragen; beim Austritt nach Sperre oder Abwesenheit ein zweiter Wegfall als Ereignis; die Selbstbenennung von V nach W ist `SELF_APPOINTMENT_REJECTED`, erst eine unbeteiligte Person setzt V wieder ein |
 | IDN-E2E-015 | Principal mit Dienstidentität und allen Erlaubnissen: Anfrage genehmigen und ablehnen, rezertifizieren, Rollenänderung freigeben, Rückführung freigeben, angehaltenen Lauf und Quellenkonfiguration freigeben, Ausnahme genehmigen, Sperre aufheben, Beziehung bestätigen, Kampagne mit ihm als Prüfendem anlegen; V (verantwortlich und Security Officer) bei einer Anfrage von und für S, Ausnahme für S, Änderung einer von S getragenen Rolle, Konto für S, Rezertifizierung einer Zuweisung von S, auch eskaliert als Security Officer; Principal von S setzt die Vorgesetzte von V | Der Principal mit Dienstidentität erhält `ACCESS_DENIED` (bei der Kampagne `CAMPAIGN_INVALID`), V `FOUR_EYES_VIOLATION`; jede Anfrage auditiert, keine Änderung |
 | IDN-E2E-016 | Art: Dienstidentität beantragt oder zugewiesen auf eine Rolle mit Default, auch aus dem Regelkatalog; Art ändern; Dienstidentität ohne, mit Dienstidentität, nicht aktiver oder fremder Verantwortlicher anlegen; beurlauben | `IDENTITY_KIND_NOT_ALLOWED`, `SCHEMA_VALIDATION_FAILED`, `RESPONSIBLE_INVALID`, `LIFECYCLE_TRANSITION_INVALID`; nichts geändert |
@@ -8851,9 +9253,9 @@ Datensätze in SPEC-349, die Fehlercodes in SPEC-350.
    einen Stand vor dem Ende des Startzustands stellt ihn wieder her.
 9. **Ruhende Stellungen:** Ordnet `LINK` oder `RELINK` einen Principal einer Identität in `DISABLED` mit `LEFT` oder in
    `DELETED` zu, meldet `open-iam-identity` den Anlass über `IdentityLifecycleParticipant`; `open-iam-access` und
-   `open-iam-governance` schreiben über `DormancyRecorder` in derselben Transaktion die Einträge `ROLE_OWNER` und
-   `REVIEWER` dieses Principals (SPEC-340 Nr. 1). `RELINK` und `UNLINK` lassen seine Einträge bestehen; sie wirken
-   unabhängig von seiner Zuordnung (SPEC-340 Nr. 3 c)).
+   `open-iam-governance` schreiben über `DormancyRecorder` in derselben Transaktion die Einträge `ROLE_OWNER`,
+   `ROLE_APPROVER` und `REVIEWER` dieses Principals (SPEC-340 Nr. 1). `RELINK` und `UNLINK` lassen seine Einträge
+   bestehen; sie wirken unabhängig von seiner Zuordnung (SPEC-340 Nr. 3 c)).
 10. **Nebenläufigkeit und Wiederholung:** Jede Änderung, Anforderung, Zustimmung, Ablehnung, Rücknahme und jeder
     Verfall, jede Öffnung und Schließung, das Benennen einer Verantwortlichen, die Anlage einer Identität mit
     Verantwortlicher, jedes Löschen einer Identität und jeder Übergang nach `DISABLED` mit `SECURITY_HOLD` oder `LEFT`
@@ -8898,11 +9300,10 @@ Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-a
 5. **Kennzeichnung:** Jede direkte Änderung während einer wirksamen Öffnung trägt im Ereignis `reopened = true` und
    `openingUntil`.
 6. **Ende, Neustart, Restore:** Nach `until` oder `close` wirkt die Öffnung nie wieder, auch nicht nach einem Neustart.
-   Nach einem Restore und vor der Annahme von Schreibzugriffen setzt das Framework jede Öffnung des wiederhergestellten
-   Stands auf `CLOSED` (erfasst), sodass eine im Verlustfenster erfolgte Schließung nicht zurückgenommen wird. Das
-   Framework übergibt keine Öffnung selbst. Restrisiko: Ein Aufruf von `open` nach dem Restore, dessen `openingId` der
-   Restore verloren hat, ist eine neue Öffnung; die Anwenderdokumentation verlangt, Aufrufe nicht selbsttätig zu
-   wiederholen.
+   Nach einem Restore und vor der Annahme von Anfragen setzt das Framework jede Öffnung des wiederhergestellten Stands
+   auf `CLOSED` (erfasst), sodass eine im Verlustfenster erfolgte Schließung nicht zurückgenommen wird. Das Framework
+   übergibt keine Öffnung selbst. Restrisiko: Ein Aufruf von `open` nach dem Restore, dessen `openingId` der Restore
+   verloren hat, ist eine neue Öffnung; die Anwenderdokumentation verlangt, Aufrufe nicht selbsttätig zu wiederholen.
 7. **Folgen:** Der Ausweg setzt einen Principal voraus, dem die Policy `principal.link.manage` erlaubt, notfalls ohne
    Identität oder nach dem Aktivieren eines neuen Stands des Berechtigungsmodells; die Anwenderdokumentation
    beschreibt das (SPEC-101). Restrisiko: Während des Startzustands, auch eines wieder geöffneten, kann eine berechtigte
@@ -8917,7 +9318,8 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
 
    | Handlung | Stelle |
    |---|---|
-   | Zugriffsanfrage genehmigen und ablehnen | SPEC-310 Nr. 4 |
+   | Zugriffsanfrage genehmigen und ablehnen, auch in Vertretung | SPEC-310 Nr. 4, SPEC-412 Nr. 6 |
+   | Vertretung festlegen | SPEC-412 Nr. 3 |
    | unbestimmten berechneten Wert bestätigen | SPEC-403 Nr. 4 |
    | Rezertifizieren | SPEC-312 Nr. 3 |
    | Rollenänderung freigeben und ablehnen | SPEC-308 Nr. 3 |
@@ -8966,10 +9368,11 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
 
    | Regel | Verglichen | Früherer Stand | Abweisung |
    |---|---|---|---|
-   | Zugriffsanfrage (SPEC-310 Nr. 4 c)) | Entscheidender mit Antragsteller, früheren Zustimmenden und Begünstigtem; Setzende der Vorgesetzten | `requester`, `approvals`, `beneficiaryPersonId`, Herkunft | `FOUR_EYES_VIOLATION` |
+   | Zugriffsanfrage (SPEC-310 Nr. 4 c)) | Entscheidender und vertretene Person mit Antragsteller, früheren Zustimmenden samt deren vertretenen Personen und Begünstigtem; Setzende der Vorgesetzten | `requester`, `approvals`, `beneficiaryPersonId`, Herkunft | `FOUR_EYES_VIOLATION` |
    | Ausnahme (SPEC-311 Nr. 4 a), Nr. 5) | Genehmigender mit Begünstigtem; mit Zustimmenden der Anfrage | `grantedBy`, `approvals` | `FOUR_EYES_VIOLATION` |
    | Rollenänderung (SPEC-308 Nr. 3) | Freigebender mit Vorschlagendem; eigene Rolle | `requestedBy` | `FOUR_EYES_VIOLATION` |
    | Rezertifizierung (SPEC-312 Nr. 3) | Prüfender mit Identität der Position | `subjectPersonId` | `FOUR_EYES_VIOLATION` |
+   | Entscheidung in Vertretung (SPEC-412 Nr. 6 d)) | Festlegende mit Antragsteller, Urhebern und Begünstigtem bzw. Identität der Position | `appointedBy`, `requester`, `beneficiaryPersonId`, `subjectPersonId` | `FOUR_EYES_VIOLATION` |
    | Sicherheitssperre (SPEC-224 Nr. 4) | Aufhebender mit Auslösendem und gesperrter Identität | `holdTriggeredBy`, `holdSubjectPersonId` | `LIFECYCLE_HOLD_RELEASE_REJECTED` |
    | Vorgesetzte und Daten (SPEC-337 Nr. 3, SPEC-339 Nr. 3 b)) | Handelnder mit betroffener Identität | — | `FOUR_EYES_VIOLATION` |
    | Bestätigen (SPEC-340 Nr. 5 b)) | Bestätigender mit beiden Beteiligten | `partyPersonIds` | `FOUR_EYES_VIOLATION` |
@@ -8985,16 +9388,17 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    Restrisiko: Ein Principal ohne zugeordnete Identität ist von anderen nur als Principal unterscheidbar.
 9. **Kein anderer Weg:** Zustand und Grund, Art und Verantwortliche, Vorgesetzte, die Daten des Lebenszyklus,
    Konfigurationen führender Quellen, Läufe, Verknüpfungen und Sperrvermerke, Ausnehmungen, Zuordnungen von Principals,
-   Bestätigungen, Zuweisungen, Zugriffsanfragen, Ausnahmen, Kampagnen, die Abbildungen und die automatische
-   Erstübernahme der Ziele und das aktivierte Berechtigungsmodell ändern allein ihre Use Cases mit deren Bedingungen. Es
-   sind keine Attribute und keine nicht verwalteten Relationen; Objekt- und Relationsports, `APPLY_COMMAND` und
-   Regelpaket-Operationen weisen jeden Versuch ab, und die Abweisung ist auditiert (SPEC-123 e), SPEC-253 Nr. 10 d)).
+   Bestätigungen, Zuweisungen, Zugriffsanfragen, Vertretungen, Ausnahmen, Kampagnen, die Abbildungen und die
+   automatische Erstübernahme der Ziele und das aktivierte Berechtigungsmodell ändern allein ihre Use Cases mit deren
+   Bedingungen. Es sind keine Attribute und keine nicht verwalteten Relationen; Objekt- und Relationsports,
+   `APPLY_COMMAND` und Regelpaket-Operationen weisen jeden Versuch ab, und die Abweisung ist auditiert (SPEC-123 e),
+   SPEC-253 Nr. 10 d)).
 10. **Niemand benennt sich selbst**
     ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)), gleich welche Umsetzung der Policy: Wer
-    eine Verantwortliche oder einen Prüfenden neu benennt, trifft damit weder eine Identität der eigenen Person (Nr. 5,
-    auch eine verantwortete Dienstidentität) noch einen Principal einer solchen oder sich selbst als Principal. Als
-    Benennen gilt auch das Freigeben einer Änderung, mit der die Benennung wirksam wird. Sonst
-    `SELF_APPOINTMENT_REJECTED`, ohne Zustandsänderung, im Audit der Handlung mit `REJECTED`.
+    eine Verantwortliche, einen Prüfenden, benannte Genehmigende oder eine Vertretung neu benennt, trifft damit weder
+    eine Identität der eigenen Person (Nr. 5, auch eine verantwortete Dienstidentität) noch einen Principal einer
+    solchen oder sich selbst als Principal. Als Benennen gilt auch das Freigeben einer Änderung, mit der die Benennung
+    wirksam wird. Sonst `SELF_APPOINTMENT_REJECTED`, ohne Zustandsänderung, im Audit der Handlung mit `REJECTED`.
 
     - a) `IdentityPort.create` mit `responsibleId`: Der Aufrufer benennt die Verantwortliche; geprüft nach
       `RESPONSIBLE_INVALID` (SPEC-338 Nr. 2).
@@ -9003,14 +9407,17 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
       (SPEC-338 Nr. 4).
     - c) Rollenänderung, auch das Anlegen: Neu benannt ist jeder Principal in `owners`, den die geltende Definition
       nicht nennt; Handelnde sind der Vorschlagende und bei der Freigabe auch der Freigebende (SPEC-308 Nr. 3 e)). Wer
-      vorlegt, wer freigibt und wer neu als verantwortlich benannt wird, sind damit drei verschiedene Personen.
+      vorlegt, wer freigibt und wer neu als verantwortlich benannt wird, sind damit drei verschiedene Personen. Ebenso
+      neu benannt ist jeder Principal einer Stufe `NAMED`, den keine Stufe `NAMED` der geltenden Definition nennt.
     - d) Anlegen einer Kampagne: Neu benannt ist jeder Prüfende; geprüft nach `CAMPAIGN_INVALID` (SPEC-312 Nr. 2 d)).
     - e) Ein Prozess benennt niemanden (SPEC-401).
+    - f) Festlegen einer Vertretung: Die vertretende Identität gehört nicht zur Person des Festlegenden (SPEC-412 Nr.
+      3).
 
     Verglichen wird mit dem Stand der Handlung und des Vorschlags (Nr. 4). Andere Wege benennen nicht: Regelpakete
     schreiben keine verwalteten Typen und Relationen, und führende Quellen setzen weder Verantwortliche noch `owners`
-    noch Prüfende; Massenanlagen laufen je Eintrag über diese Use Cases. Restrisiko: Ein Principal ohne zugeordnete
-    Identität ist nur als Principal erkennbar.
+    noch benannte Genehmigende, Vertretungen oder Prüfende; Massenanlagen laufen je Eintrag über diese Use Cases.
+    Restrisiko: Ein Principal ohne zugeordnete Identität ist nur als Principal erkennbar.
 11. **Auslösende Personen** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)), gleich welche Umsetzung der
     Policy: Handelnder eines Befehls der Verarbeitung (SPEC-382 Nr. 5 f)) ist `ActorRecord { issuer = "system",
     principalId = "process" bzw. "recalculation", causes[] }` mit den `actors` des `CauseSet` (SPEC-402) als `causes`.
@@ -9544,7 +9951,6 @@ Vermerke.
    ```text
    SourceLink  { tenantId, sourceId, identityId, linkId, keyId, correlationMac, missingSince?, version }
    SourceBlock { tenantId, blockId, kind: UNLINKED | DELETED, sourceId, identityId, keyId, mac, createdAt }
-   DurableMarkArchive { append(entry), list(tenantId, category), purge(tenantId) }
    MarkEntry   { tenantId, category: SOURCE_BLOCK | SOURCE_HOLDBACK | ACCOUNT_EXEMPTION, markId, op: SET | CLEAR,
                  payload?, recordedAt }
    ```
@@ -9575,8 +9981,9 @@ Vermerke.
    Zuordnungen (SPEC-346 Nr. 10) und vor `assignmentRevision`.
 5. **Außerhalb der Datenhaltung:** Jedes Entstehen (`SET`) und Ende (`CLEAR`) eines Sperrvermerks, einer Sperre, eines
    Vermerks der Zurückhaltung (SPEC-361 Nr. 3) und einer Ausnehmung (SPEC-364) schreibt das Framework nach dem Commit
-   über den Driven Port `DurableMarkArchive` in `blf-api` an einen Ablageort außerhalb der wiederherzustellenden
-   Datenhaltung (append-only, vom Backup unabhängig), mindestens einmal und idempotent je Mandant, Kategorie, `markId`,
+   über den Driven Port `DurableMarkArchive` in `blf-api` (SPEC-411) an einen Ablageort außerhalb der
+   wiederherzustellenden Datenhaltung (append-only, vom Backup unabhängig), mindestens einmal und idempotent je
+   Mandant, Kategorie, `markId`,
    `op` und `payload`; der ausstehende Eintrag wird in der Transaktion gespeichert. `payload` trägt nur Kennungen,
    Attributkennungen, `keyId`, Suchwerte, Art und Fristen, nie Werte, Namen oder Begründungen. `CLEAR` gilt vor `SET`,
    unter mehreren `SET` `DELETED` vor `UNLINKED`; bei einem Vermerk der Zurückhaltung gilt die Vereinigung der
@@ -9587,8 +9994,8 @@ Vermerke.
    Sperrvermerk eine Verknüpfung der genannten Quelle und Identität. Ist die Ablage nicht lesbar, bedient es nichts
    (fail-closed).
 7. **Mandant:** Sperren, Vermerke und Verknüpfungen gelten je Mandant. Beim Löschen des Mandanten entfallen sie, und
-   `purge(tenantId)` entfernt seine Einträge der Ablage. Die Schlüssel, die ein Vermerk, eine Verknüpfung oder ein
-   Eintrag der Ablage nennt, vernichtet der Betreiber nicht vorher (SPEC-202 Nr. 6).
+   `purge(tenantId)` entfernt seine Einträge der Ablage (SPEC-411 Nr. 6). Die Schlüssel, die ein Vermerk, eine
+   Verknüpfung oder ein Eintrag der Ablage nennt, vernichtet der Betreiber nicht vorher (SPEC-202 Nr. 6).
 
 ### SPEC-363 — Bestandsaufnahme der Zielsysteme
 Technische Ausführung von [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) a)
@@ -10338,11 +10745,10 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    (SPEC-125). Der Payload-Scanner findet danach den Klartext weder
    im Objektspeicher noch im Tresor.
 2. **Löschprotokoll und Restore:** Das Löschprotokoll (SPEC-125) enthält keine Werte und keine Formen. Nach einem
-   Restore und vor der Annahme von Schreibzugriffen (SPEC-222 Nr. 5) wird jede Löschung erneut angewendet,
-   einschließlich der Freigabe der Tresoreinträge; ein Tresoreintrag, dessen Schlüssel inzwischen vernichtet ist, bleibt
-   unlesbar und wird mit seinem Objekt entfernt. Tragen die wiederhergestellten Gleichheitsformen einen Schlüssel, der
-   inzwischen vernichtet ist, legt das Framework für ihn in demselben Schritt den Lauf `PURGE_KEY_FORMS` erneut an
-   (Nr. 3).
+   Restore und vor der Annahme von Anfragen (SPEC-222 Nr. 5) wird jede Löschung erneut angewendet, einschließlich der
+   Freigabe der Tresoreinträge; ein Tresoreintrag, dessen Schlüssel inzwischen vernichtet ist, bleibt unlesbar und wird
+   mit seinem Objekt entfernt. Tragen die wiederhergestellten Gleichheitsformen einen Schlüssel, der inzwischen
+   vernichtet ist, legt das Framework für ihn in demselben Schritt den Lauf `PURGE_KEY_FORMS` erneut an (Nr. 3).
 3. **Vernichtung eines Schlüssels:** Wird ein Schlüssel vernichtet, endet jede Nutzung: `equalityForms` bildet keine
    Form mehr für ihn, `reidentify` ist für Einträge unter `sealKeyId` `REIDENTIFICATION_NOT_POSSIBLE`, und die
    `DETERMINISTIC`-Formen unter dem Schlüssel sind nicht mehr bestätigbar, auch nicht für einen bekannten
@@ -10431,7 +10837,7 @@ und `T1`) in Audit-Ereignissen, Logs, Spans, Metriken, Decision Traces und Fehle
 | PSEUDO-E2E-009 | Schlüsselwechsel: stabil (neuer `MAC`-Schlüssel, weiteres Objekt mit gleichem Klartext); rückführbar (`REKEY_VAULT` über 501 Objekte, jedes mit einem Wert und einem eigenen Klartext, also einem Tresoreintrag je Objekt, mit `PSEUDONYM_REKEY_BATCH_SIZE` 500, SPEC-248, also zwei Gruppen; Abfrage und Rückführung vor dem Lauf, nach dem Commit der ersten Gruppe und nach `COMPLETED`; alten Schlüssel nach `COMPLETED` vernichten) | Stabil: neue Form unter der neuen `keyId`, `equalityForms` findet beide; rückführbar: Objektzustand unverändert, Ergebnisse vor, während und nach dem Lauf gleich, Rückführung nach der Vernichtung des alten Schlüssels gelingt; Fortschritt abfragbar; mit `COMPLETED` genau ein Ereignis `REIDENTIFICATION` mit `phase = MIGRATION` und `objectCount` 501, ohne Klartext und ohne Pseudonym (SPEC-239 Nr. 7 b)) |
 | PSEUDO-E2E-010 | Änderung der Deklaration: ein Attribut mit Bestandsobjekten im Klartext (ein Objekt mit mehreren Versionen, ein wartender Auftrag); neues Release des Typmoduls mit `@Pseudonymized(TOKENIZED)` am Attribut; Start des Frameworks mit diesem Release; danach Vergleich der beiden Snapshots und ein neu angelegtes Objekt | Der Start ändert keinen Bestandswert (Objekte, Versionen, Ereignisse und Aufträge unverändert, `version` unverändert), führt keinen `PseudonymizationRun` aus und verlangt keine Freigabe; der Vergleich weist die Änderung von `pseudonymization` als inkompatibel aus; das neu angelegte Objekt trägt die Form (`T1`), der Canary steht dort nirgends |
 | PSEUDO-E2E-011 | Ausfall des Zusatzwissens: Provider und Tresor nicht verfügbar bzw. kein aktiver Schlüssel; Siegelungsgrenze erreicht | Mutation `PSEUDONYMIZATION_UNAVAILABLE`; kein Objekt, kein Tresoreintrag, kein Ereignis, kein Klartext in Log oder Fehlerantwort; nach Wiederherstellung gelingt dieselbe Mutation |
-| PSEUDO-E2E-012 | Restore: Objekt nach der Sicherung löschen; Restore; Wiederanwendung des Löschprotokolls (SPEC-222 Nr. 5); ein Schlüssel nach der Sicherung vernichtet | Objekt, Versionen und Tresoreinträge sind nach der Wiederanwendung und vor der Annahme von Schreibzugriffen entfernt; der Scanner findet nichts; die Prüfung der Kette meldet nur die ausgewiesene Lücke |
+| PSEUDO-E2E-012 | Restore: Objekt nach der Sicherung löschen; Restore; Wiederanwendung des Löschprotokolls (SPEC-222 Nr. 5); ein Schlüssel nach der Sicherung vernichtet | Objekt, Versionen und Tresoreinträge sind nach der Wiederanwendung und vor der Annahme von Anfragen entfernt; der Scanner findet nichts; die Prüfung der Kette meldet nur die ausgewiesene Lücke |
 | PSEUDO-E2E-013 | Parität und Export: dieselbe Befehlsfolge in beiden Läufen, kanonischer Zustand und Berichte | Der kanonische Zustand stimmt nach SPEC-235 Nr. 6 überein; Berichte, Exporte und Replays tragen nur Formen |
 | PSEUDO-E2E-014 | Gleichheit und Eindeutigkeit über einen Schlüsselwechsel (stabil): Attribut `DETERMINISTIC` mit `@Unique` und eines ohne; O1 je mit Klartext K unter Schlüssel S1; S2 über den Port eingeführt; ein weiteres Objekt mit K; zwei gleichzeitige Anlagen mit K nach der Einführung; zwei gleichzeitige Anlagen mit einem neuen Klartext, eine mit einem Schlüsselbestand ohne S2, eine mit S2 (gesteuerter Test-Provider); O3 mit K im Attribut ohne `@Unique`, Gleichheitsauswahl und Regel `eq` zwischen O1 und O3; danach S1 vernichten | Das weitere Objekt `UNIQUENESS_VIOLATED`; die beiden gleichzeitigen Anlagen mit K je `UNIQUENESS_VIOLATED`; von den gleichzeitigen Anlagen mit dem neuen Klartext gelingt genau eine, die andere `UNIQUENESS_VIOLATED` aus dem Index der Formtabelle; O3 trägt im Objektzustand die Form unter S2 und Gleichheitsformen unter S1 und S2, O1 nur unter S1; die Auswahl findet O1 und O3, `eq` ist wahr; nach der Vernichtung endet `PURGE_KEY_FORMS` mit `COMPLETED`, keine Zeile unter S1 bleibt, die Auswahl findet nur O3, `eq` ist `EVALUATION_ERROR`, und ein Objekt mit K im Attribut mit `@Unique` wird angenommen; der Canary steht nirgends |
 | PSEUDO-E2E-015 | Widerruf und Kompromittierung eines `MAC`-Schlüssels (stabil): Attribut `DETERMINISTIC` mit `@Unique`; O1 mit Klartext K unter S1; S2 eingeführt; S1 über den Port widerrufen (`revokedAt`); ein weiteres Objekt mit K, Gleichheitsauswahl nach K und Regel `eq` zwischen O1 und einem Objekt mit K im Attribut ohne `@Unique`; dasselbe mit S1 als kompromittiert gemeldet (`compromisedFrom`); der Test-Provider nennt danach S1 als aktiven Schlüssel | Nach Widerruf und nach Kompromittierung: das weitere Objekt `UNIQUENESS_VIOLATED`, die Auswahl findet O1, `eq` ist wahr (SPEC-236 Nr. 3 a)); neue Formen im Objektzustand stehen unter S2, die Gleichheitsformen unter S1 und S2; je Änderung ein Ereignis `PSEUDONYM_KEY_CHANGE` mit `REVOKED` bzw. `COMPROMISED`; nennt der Provider S1 als aktiv, endet eine Mutation mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Teilzustand (SPEC-236 Nr. 5); der Canary steht nirgends |
@@ -10481,7 +10887,7 @@ Begründung. Die Sätze einer Anforderung sind in der Begründung als S1, S2 usw
 | DSGVO Art. 4 Nr. 5, Bedingung: die zusätzlichen Informationen werden gesondert aufbewahrt | SPEC-236 Nr. 3 und Nr. 4, SPEC-202 Nr. 9 | teilweise | Das Zusatzwissen (Schlüssel) liegt außerhalb von Objektzustand und Tresor in der Schlüsselverwaltung hinter dem Port `PseudonymKeyProvider`; der Tresor mit den gesiegelten Einträgen liegt in der Datenhaltung der Installation und ist ohne Schlüssel nicht lesbar. Ort, Zugriff und Wechsel der Schlüssel legt das Framework nicht fest; sie verantwortet der Betreiber (SPEC-202 Nr. 9) |
 | DSGVO Art. 4 Nr. 5, Bedingung: die zusätzlichen Informationen unterliegen technischen und organisatorischen Maßnahmen, die gewährleisten, dass die personenbezogenen Daten nicht einer identifizierten oder identifizierbaren natürlichen Person zugewiesen werden | SPEC-239 Nr. 1 und Nr. 3, SPEC-240, SPEC-241, SPEC-246 | teilweise | Technisch: Rückführung nur berechtigt, mit Freigabe durch einen zweiten Principal und auditiert, Siegelung des Tresors, Vernichtung von Schlüsseln. Organisatorisch: Verwahrung, Zugriffsregelung und Kompromittierungsmeldung der Schlüssel liegen beim Betreiber (SPEC-202 Nr. 9) |
 | DSGVO Art. 5 Abs. 1 lit. c, Datenminimierung: dem Zweck angemessen und erheblich sowie auf das für die Zwecke der Verarbeitung notwendige Maß beschränkt | SPEC-123, SPEC-128, SPEC-235 | teilweise | Audit, Logs, Traces und Metriken tragen nur Kennungen und keine Attributwerte; Pseudonymisierung je Attribut möglich. Welche Daten das Objektmodell führt, legen die Typen im Typmodul der Anwendung fest |
-| DSGVO Art. 5 Abs. 1 lit. e, Speicherbegrenzung: Identifizierung nur so lange, wie es für die Zwecke erforderlich ist | SPEC-191, SPEC-192, SPEC-229, SPEC-226 Nr. 5 | teilweise | Aufbewahrungsfristen des Audit (12 Monate online, danach Archiv bis zur Frist der Installation). Die Löschfrist (SPEC-229, 90 Tage) bestimmt, wann die Zielkonten einer ausgetretenen Identität gelöscht werden (SPEC-225); die Identität und ihre Daten bleiben im System bestehen (SPEC-224), ihr Löschen ist das Löschen des Objekts (SPEC-125) auf Entscheidung des Verantwortlichen. Die fachliche Aufbewahrungsdauer der Daten legt der Auftraggeber fest |
+| DSGVO Art. 5 Abs. 1 lit. e, Speicherbegrenzung: Identifizierung nur so lange, wie es für die Zwecke erforderlich ist | SPEC-191, SPEC-192, SPEC-229, SPEC-226 Nr. 5, SPEC-402 Nr. 3 (SPEC-418) | teilweise | Aufbewahrungsfristen des Audit (12 Monate online, danach Archiv bis zur Frist der Installation). Die Löschfrist (SPEC-229, 90 Tage) bestimmt, wann die Zielkonten einer ausgetretenen Identität gelöscht werden (SPEC-225); die Identität und ihre Daten bleiben im System bestehen (SPEC-224), ihr Löschen ist das Löschen des Objekts (SPEC-125) auf Entscheidung des Verantwortlichen. Die fachliche Aufbewahrungsdauer der Daten legt der Auftraggeber fest |
 | DSGVO Art. 5 Abs. 1 lit. f, Integrität und Vertraulichkeit: angemessene Sicherheit einschließlich Schutz vor unbefugter oder unrechtmäßiger Verarbeitung und vor unbeabsichtigtem Verlust, unbeabsichtigter Zerstörung oder Schädigung durch geeignete technische und organisatorische Maßnahmen | SPEC-126, SPEC-222, SPEC-267, SPEC-235 | teilweise | Deny-by-default, Hash-Kette des Audit mit signierten Prüfpunkten, Transportverschlüsselung nach dem TLS-Profil und Pseudonymisierung sind festgelegt; Sicherung, Verschlüsselung im Ruhezustand und Betrieb der Datenhaltung liegen beim Betreiber |
 | DSGVO Art. 17 Abs. 1, unverzügliche Löschung personenbezogener Daten, sofern einer der Gründe nach lit. a bis f zutrifft | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-125, SPEC-226, SPEC-240, SPEC-310 Nr. 8, SPEC-360 Nr. 10, SPEC-362, SPEC-363 Nr. 9 | teilweise | Löschen des Objekts mit Versionshistorie, nicht abgeschlossenen Ereignissen und Aufträgen und Tresoreinträgen, Wiederanwendung nach Restore, Vernichtung von Schlüsseln; Sicherungskopien und bereits zugestellte Ereignisse sind nicht Gegenstand (SPEC-240 Nr. 5). Ob ein Löschgrund zutrifft, entscheidet der Verantwortliche |
 | DSGVO Art. 25 Abs. 1, Datenschutz durch Technikgestaltung: geeignete technische und organisatorische Maßnahmen wie Pseudonymisierung, ausgelegt auf die wirksame Umsetzung der Datenschutzgrundsätze wie Datenminimierung, zum Zeitpunkt der Festlegung der Mittel und der Verarbeitung | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-253, SPEC-123, SPEC-128, SPEC-125 | teilweise | Das Framework stellt Maßnahmen bereit: Pseudonymisierung je Attribut als Deklaration am Typ, Audit und Telemetrie ohne Attributwerte, Löschen des Objekts. Die Auswahl der Maßnahmen und die Beurteilung von Stand der Technik, Kosten und Risiko trifft der Verantwortliche |
@@ -10850,8 +11256,8 @@ Gegenstand der Abschnitte dieses Kapitels:
     [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)); alles Weitere ist eine Erweiterung nach Nr. 8.
     - a) `role` (Attribute des Rollenkatalogs, SPEC-308): `name` (Text, Pflicht, `@Unique`, `@Size(1, 255)`),
       `description` (Text, Pflicht, `@Size(1, 1024)`), `permissions` und `owners` (Textliste, Pflicht),
-      `approvalRequired` (Boolean, Pflicht), `requiredApprovers` (Ganzzahl, Pflicht, `@Range(1, 2)`), `approvedBy`
-      (`enum` mit `OWNERS`, `MANAGER` und `OWNERS_AND_MANAGER`, Pflicht), `identityKinds` (Textliste, Pflicht) und
+      `approvalRequired` (Boolean, Pflicht), `approvalStages` (Textliste, Pflicht, `@Size(1, 3)`; Form nach SPEC-308
+      Nr. 1 c)), `identityKinds` (Textliste, Pflicht) und
       `maxAssignmentDays` (Ganzzahl, nullbar; Untergrenze nach SPEC-308 Nr. 1 c)). Die Abbildung eines Ziels bildet die
       Berechtigungsnamen aus `permissions` auf Rollen, Gruppen oder Policies ihrer Positivliste ab (SPEC-137 Nr. 8). Die
       Zuweisung einer Rolle an eine Identität ist die Relation `role_assignment` am Typ `role` mit dem Ziel `identity`
@@ -11104,7 +11510,8 @@ Anforderung hinzu.
 2. **Vertragsfälle im Testkit:** `blf-testing` (SPEC-107) macht die Vertragsfälle aller Ports über seine öffentliche
    API zugänglich.
    - a) Für jeden Driven Port liegen die Port-Contract-Fixtures (SPEC-078) vor, auch `PolicyPort` (SPEC-382 Nr. 8),
-     `IdentitySource` (CSV-Fälle nach SPEC-358), `DurableMarkArchive` und `listAccounts`, auch die Negativfälle der
+     `IdentitySource` (CSV-Fälle nach SPEC-358), `DeletionLogArchive`, `DurableMarkArchive` (SPEC-411) und
+     `listAccounts`, auch die Negativfälle der
      Fehler- und Idempotenzsemantik; für jeden Port mit mandantengebundenen Daten gehören die Isolationsfälle dazu
      (SPEC-304 Nr. 1).
    - b) Für jeden Driving Port liegen die Contract-Szenarien gegen den Driving Port vor (SPEC-102); ein Driving Adapter
@@ -11177,6 +11584,9 @@ Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen ste
 8. **Policy:** die ausgelieferte Umsetzung `blf-policy` mit Berechtigungsmodellen aus den Fixtures; eine eigene
    Umsetzung bindet die Referenzanwendung nicht ein. Die Systemrolle teilt ihr `SystemRoleProvider` aus ihrer
    Betriebskonfiguration zu; die Schlüssel der Cursor liefert ihr `CursorKeyProvider` ebenfalls aus ihr.
+9. **Ablage außerhalb der Datenhaltung:** `blf-archive-postgresql` (SPEC-411) in einer eigenen PostgreSQL-Instanz mit
+   eigenem Volume, in beiden Kompositionen; die Zugangsdaten beider Rollen liefert ihr `SecretProvider`. Das Schema
+   der Ablage legt ihr Migrationsschritt (SPEC-282) aus der Schemadatei des Adapters an, ebenso die beiden Rollen.
 
 ### SPEC-335 — Identity Provider der Referenzanwendung
 Gilt nur für die Referenzanwendung; das Framework bleibt providerneutral und hat keine eigene Anmeldung
@@ -11207,7 +11617,8 @@ Framework setzt kein Werkzeug für die Migration des Schemas voraus, führt nie 
 Persistenzadapter vor (SPEC-254 Nr. 3). Der Abschnitt gilt nicht für die veröffentlichten Artefakte des Frameworks.
 1. **Ablauf:** Die Referenzanwendung hält ihr Schema mit einem eigenen, einfachen Migrationsschritt aktuell, der vor
    dem Start der Anwendung läuft:
-   - a) Er erzeugt mit der Ableitung des Persistenzadapters die Schemadatei (SPEC-256),
+   - a) Er erzeugt mit der Ableitung des Persistenzadapters die Schemadatei (SPEC-256) und gibt die des
+     Ablage-Adapters aus (SPEC-411 Nr. 4),
    - b) erzeugt mit dem Generator aus der Schemadatei die Skripte und
    - c) wendet die Skripte mit dem Runner an, bevor die Anwendung startet.
    Er führt kein Versionszeichen, veröffentlicht keinen Stand der Typen, lädt nichts nach und verlangt keine Freigabe;
@@ -11312,3 +11723,5 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-28 | Lastenheft 0.59.0 bis 0.61.0: keine direkte Zuweisung an die eigene Person; wer für sich beantragt und genehmigt wird oder ein Regelpaket unterschreibt oder aktiviert, ist für dessen alleinige Folgen nicht auslösend; Neuberechnung nach der Aktivierung; offene Anfragen zählen bei der Prüfung auf eigene Vorteile; eine Rolle anzulegen braucht drei Personen; Änderung einer Abbildung als Anwendungsfall mit Urheber; unbekannte Urheber lassen entziehende Befehle zu und halten keinen Wert dauerhaft; Folgen zu Paketwechsel, Zuweisungswechsel und Regeln desselben Stands; Restrisiko Abbruch nach Restore; Zusammenwirken von Ausnahmen untereinander und mit geprüften Angaben unabhängig vom Zeitpunkt der Verarbeitung, Ausnahme beim Aktivieren allein bei zwei Personen mit Identität, Konfiguration eines Ziels nicht zu eigenen Gunsten; übrige Connector-Konfiguration allein beim Betreiber; Abweisung je nach Zeitpunkt der Verarbeitung als Restrisiko; betroffene Anforderungen: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | 2026-11-28 | Lastenheft 0.62.0 und 0.63.0: Änderungen der Abbildung mit Geltungsbereich und Positivliste und das Einschalten der automatischen Erstübernahme werden erst mit der Freigabe durch eine zweite Person wirksam, die an die Stelle der Prüfung auf eigene Vorteile tritt; Vorlegende und Freigebende sind für die Folgen nicht auslösend; Ports zum Vorlegen, Freigeben, Ablehnen, Zurückziehen und Lesen; Ausschalten der Erstübernahme ohne Freigabe; mit der Freigabe folgt der Sollzustand samt Aufträgen in einer wiederanlaufenden Neuableitung; Geltungsbereich je Ziel in der Abbildung; betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | 2026-11-28 | Worker der Aktivierungsaufträge, des Prozessabbruchs und der Neuableitung sind Modulen zugeordnet (SPEC-279 Nr. 2 b)); bei Ereignissen über einen Messaging-Adapter liest das Framework die Urheber aus der Zeile der Outbox, von der nach dem Versand ohne Nutzinhalt Kennung und Urheber bleiben, und weist ein Ereignis ohne sie ab (SPEC-402 Nr. 3); `AssignmentGate` ist in `open-iam-access` deklariert; ohne Identitätsverwaltung verlangt auch die Freigabe einer Rückführung einen anderen Principal (SPEC-348 Nr. 3); betroffene Anforderungen: [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| 2026-11-28 | Lastenheft 0.64.0: mitgelieferter Adapter `blf-archive-postgresql` für die Ablage außerhalb der Datenhaltung in einer eigenen PostgreSQL-Datenbank mit Schemadatei, zwei Rollen, Konfiguration, TLS, ausstehenden Einträgen, `purge` und Fehlercodes; Port `DeletionLogArchive` ist Pflicht; Aufbewahrungsfrist für Kennung und auslösende Personen versandter Ereignisse (Default 30 Tage) mit Entfernen, Abweisung und Zählung; E2E-025 bis E2E-027, SEC-65, SEC-66; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) |
+| 2026-11-28 | Lastenheft 0.65.0: Genehmigung in bis zu drei Stufen nacheinander mit Zuordnung der Zustimmungen, Entfall höherer Stufen und Prüfung bei Ausführung; befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren; Auswahl der beantragbaren Rollen in Übereinstimmung mit der Annahme des Antrags; Ruheeintrag benannter Genehmigender; Ports, Berechtigungen, Schnittstellen, Audit, Ereignisse, Persistenz, GOV-E2E-025 bis GOV-E2E-028, SEC-62 bis SEC-64; betroffene Anforderungen: [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) |
