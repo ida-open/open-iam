@@ -58,16 +58,18 @@ Abweichung als einzigem Ausweg**.
 |---|---|---|
 | **A — Feste Bedingungen mit Prüfung und ausdrücklicher Abweichung (gewählt)** | Sicher ohne Zutun; wer abweicht, tut es sichtbar | Ein geeigneter Betrieb braucht in der Regel drei Knoten und ein Leserecht auf die Ziele; auch die Entwicklung mit einem Knoten erklärt die Abweichung |
 | B — Absicherung allein beim Betreiber | Keine Prüfung, keine zusätzlichen Rechte | Eine Konfiguration mit einer Kopie bleibt ohne Zeichen; widerspricht [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
-| C — Zusätzlich das Schreiben auf den Datenträger vor der Bestätigung verlangen | Schützt auch beim gleichzeitigen Ausfall der Knoten | Kostet je Versand Zeit; bei NATS liest ein Konto der Anwendung die Einstellung nicht, die Bedingung wäre dort nicht prüfbar |
+| C — Zusätzlich das Schreiben auf den Datenträger vor der Bestätigung verlangen | Schützt auch beim Ausfall von Knoten, die noch nichts geschrieben hätten, auch gleichzeitig | Kostet je Versand Zeit; bei NATS liest ein Konto der Anwendung die Einstellung nicht, die Bedingung wäre dort nicht prüfbar |
 | D — Konfigurierbare Mindestwerte | Passt zu kleineren Aufbauten | Ein niedriger Wert sieht wie erfüllt aus und erscheint in keiner Meldung |
 | E — Zusätzlich die Kopien des Zustellstands prüfen (Kafka: Topic der Offsets) | Eine Fehleinstellung fällt vor dem Ausfall auf | Recht auf ein internes Topic; das Topic entsteht erst mit dem ersten Lesen, die Prüfung käme verspätet; die Folge ist ein Stillstand, kein Verlust der Ereignisse |
 
 ## Konsequenzen
 
-- Positiv: Ein einzelner ausgefallener Knoten kostet bei eingehaltenen Zusagen des Brokers kein bestätigtes Ereignis.
+- Positiv: Fällt der Prozess eines einzelnen Knotens aus, bleibt ein bestätigtes Ereignis bei eingehaltenen Zusagen des
+  Brokers auf den übrigen Kopien erhalten.
 - Positiv: Wer mit schwächeren Einstellungen arbeitet, sieht das in jedem Bericht der Initialisierung und im Audit.
-- Negativ: Bei gleichzeitigem Ausfall der Knoten, bei Verlust ihrer Datenträger oder bei einem Broker, der seine
-  Zusagen nicht einhält, gehen bestätigte Ereignisse verloren.
+- Negativ: Bei gleichzeitigem Ausfall der Knoten oder Verlust ihrer Datenträger gehen bestätigte Ereignisse verloren;
+  hält der Broker seine Zusagen nicht ein oder bestätigt er vor dem Schreiben auf den Datenträger, kann das auch der
+  Ausfall einzelner Knoten bewirken.
 - Negativ: Mit zu wenigen verfügbaren Knoten steht der Versand; die Outbox wächst, bis er wieder gelingt.
 - Negativ: Eine spätere Änderung der Einstellungen erkennt erst die nächste Initialisierung.
 - Negativ: Liegt der Zustellstand auf einem einzigen Knoten, hält dessen Ausfall die Zustellung an.
