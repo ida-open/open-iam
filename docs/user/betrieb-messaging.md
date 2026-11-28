@@ -1,0 +1,209 @@
+# Messaging-Broker betreiben
+
+**Art dieses Dokuments:** Betriebsanleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
+die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
+Spezifikation.
+
+**Für wen:** für den Plattformbetreiber, der den Broker einrichtet und verantwortet, und für den Entwickler/Integrator,
+der einen Messaging-Adapter einbindet.
+
+**Wann Sie das brauchen:** nur wenn Ihre Komposition einen Messaging-Adapter bindet: `blf-messaging-kafka` (Apache
+Kafka), `blf-messaging-nats` (NATS mit JetStream), keiner bevorzugt, oder einen
+[eigenen](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port). Ohne Adapter arbeitet das Framework mit
+einer persistenten lokalen Warteschlange.
+
+## Dauerhaftigkeit im Messaging-Broker
+
+Ein Ereignis gilt erst als versandt, wenn der Broker die Speicherung bestätigt hat. Versandt wird nur über einen
+Broker, der für jedes Ziel diese Bedingungen erfüllt; sie sind fest und nicht konfigurierbar:
+
+- jedes Ereignis in mindestens **drei Kopien auf verschiedenen Knoten** (Sie brauchen also mindestens drei Knoten),
+- die Speicherung wird erst bestätigt, wenn mindestens zwei Kopien das Ereignis haben,
+- keine Kopie wird führend, der ein bestätigtes Ereignis fehlt.
+
+**Voraussetzungen für beide Broker:** Ziele (Topics bzw. Streams) legen **Sie** an und ändern sie; der Adapter legt nur
+die Abonnements an. Alle Mandanten teilen die Ziele. Die Konfiguration des Adapters ordnet jedem Ereignistyp ein Ziel
+zu.
+
+### Topics in Apache Kafka anlegen
+
+1. Betreiben Sie mindestens drei Broker.
+2. Legen Sie je Ziel ein Topic mit den [Werten je Topic](#nachschlagen-einstellungen-je-kafka-topic) an. Setzen Sie sie
+   ausdrücklich: Die Vorgaben genügen nicht (beobachtet an Kafka 4.3.1: ohne Angabe eine Kopie und
+   `min.insync.replicas` 1).
+3. Führen Sie das Topic der Offsets der Consumer-Gruppen in mindestens drei Kopien
+   (`offsets.topic.replication.factor`). **Das prüft der Adapter nicht.**
+4. Bestimmen Sie die Haltezeit der Offsets. Laufen sie ab, liest die Gruppe erneut ab dem Anfang.
+5. Sorgen Sie dafür, dass niemand eine unsaubere Führungswahl von Hand erzwingt: Sie kann bestätigte Ereignisse
+   verwerfen, und das System erkennt es nicht.
+
+Der Adapter sendet fest mit `acks=all` und eingeschalteter Idempotenz.
+
+### Streams in NATS anlegen
+
+1. Betreiben Sie JetStream auf mindestens drei Servern; Core NATS reicht nicht.
+2. Nennen Sie in der Konfiguration des Adapters je Ziel Stream und Subject.
+3. Legen Sie jeden Stream mit den [Eigenschaften](#nachschlagen-eigenschaften-je-nats-stream) an.
+4. Bemessen Sie Höchstalter und Größe so, dass der Stream nicht vollläuft; ein voller Stream weist den Versand ab.
+
+Dass der Server bei drei Kopien erst nach zwei Kopien bestätigt und keinen Knoten ohne bestätigtes Ereignis führen
+lässt, setzt das Framework als Eigenschaft des Servers voraus; eine Einstellung dafür gibt es nicht.
+
+### Rechte am Broker vergeben
+
+Jeder Dienst hat eine eigene Identität mit Rechten nur an seinen Zielen und Abonnements. Abonnementnamen legt das
+Framework je Verbraucherrolle fest. Zugangsdaten bezieht es über den `SecretProvider`; die TLS-Einstellungen stehen
+unter dem Verbindungsnamen `broker` ([TLS-Verbindungen](betrieb-transportabsicherung.md)).
+
+1. Legen Sie je Dienst eine Identität an.
+2. Geben Sie ihr die [Rechte je Broker](#nachschlagen-rechte-am-broker).
+3. [Prüfen Sie](#prüfen-dass-der-broker-die-anforderungen-erfüllt) Versand und Empfang.
+
+### Den Schreibzeitpunkt festlegen und prüfen
+
+Wann der Broker auf den Datenträger schreibt, bestimmen Sie; der Adapter prüft es nicht.
+
+- **Kafka:** Ohne eigene Angabe gilt die Vorgabe des Brokers.
+- **NATS:**
+  1. Setzen Sie `sync_interval`. In der Vorgabe bestätigt der Server, ohne zuvor geschrieben zu haben.
+  2. Lesen Sie den Wert mit einem Benutzer des Systemkontos (`$SYS.REQ.SERVER.PING.VARZ`) oder am Überwachungsport;
+     Konten der Anwendung können ihn nicht lesen.
+  3. **Der Server zeigt `sync_interval` unverändert an, auch wenn `always` gilt** (beobachtet an NATS-Server 2.15.3:
+     120 s, daneben `sync_always`). Prüfen Sie `sync_always`, nicht den angezeigten Wert.
+
+  Auch mit `always` ist das Verhalten bei Stromausfall nicht belegt.
+
+### Prüfen, dass der Broker die Anforderungen erfüllt
+
+1. [Initialisieren](komposition.md#das-framework-initialisieren) Sie. Der Adapter prüft, dass jedes Ziel besteht und
+   seine lesbare Konfiguration genügt; er ändert keine Ziele.
+2. **Erfolg:** Der Bericht nennt `brokerDurability = REQUIRED`, und `unreachable` nennt den Broker nicht.
+
+Nach gelungener Prüfung prüft der Prozess erst bei seiner nächsten Initialisierung erneut, auch nicht nach einem
+Verbindungsabbruch. Initialisieren Sie neu, wenn Sie Einstellungen ändern.
+
+### Eine gescheiterte Prüfung des Brokers beheben
+
+Suchen Sie Ihre Meldung in [Fehlerbilder der Prüfung](#nachschlagen-fehlerbilder-der-prüfung-des-brokers), korrigieren
+Sie die genannte Einstellung oder das Recht und initialisieren Sie neu.
+
+### Mit weniger als drei Knoten arbeiten (Abweichung)
+
+**Wann:** etwa in einem Entwicklungsaufbau mit einem Knoten. Nur ausdrücklich, mit Begründung und für die **ganze
+Installation**.
+
+1. Setzen Sie:
+
+   ```text
+   # Beispiel (Wert der Begründung als Platzhalter)
+   messaging.durabilityDeviation              = true
+   messaging.durabilityDeviationJustification = change:CHG-0000-0000
+   ```
+
+   Im Code dasselbe mit `MessagingDurabilityPolicy` (`deviation`, `justification`). Die Begründung ist ein Verweis auf
+   Ihre Entscheidung, 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`, kein Freitext.
+2. Setzen Sie `INSTALLATION_ID`.
+3. Initialisieren Sie.
+
+**Erfolg:** Der Bericht nennt `brokerDurability = DEVIATION` mit Begründung; jede Initialisierung meldet außerdem einen
+Logeintrag `WARN` und das Ereignis `MESSAGING_DURABILITY_DEVIATION` im Audit der Installation, auch wenn der Broker die
+Bedingungen erfüllt.
+
+**Wenn es scheitert:** Abweichung ohne gültige Begründung, Begründung ohne Abweichung oder verschiedene Angaben in
+Konfiguration und Code sind `MESSAGING_CONFIGURATION_INVALID`.
+
+**Folgen:** Der Adapter bewertet nur die drei Bedingungen nicht. Alles andere bleibt: bestätigter Versand, die übrigen
+Einstellungen des Ziels (bei NATS auch `storage` = `file`) und die Leserechte für die Prüfung. Ohne Messaging-Adapter
+wirkt die Angabe nicht. **Restrisiko:** Bestätigte Ereignisse können schon mit dem Ausfall eines Knotens verloren
+gehen. Stellen Sie alle Instanzen gleich ein.
+
+### Den Ausfall eines Knotens beurteilen
+
+Wie weit zugestellt ist, hält der Broker fest. Bei **Kafka** steht das im Topic der Offsets, das Sie selbst in drei
+Kopien führen; bei **NATS** legt der Adapter die Consumer mit nicht weniger Kopien als der Stream an. Fällt der einzige
+Knoten aus, der den Stand führt, steht die Zustellung, bis er zurück ist oder Sie den Stand wiederherstellen; dabei
+läuft die Aufbewahrungsfrist.
+
+**Restrisiken:**
+
+- Fallen die Knoten mit den Kopien gleichzeitig aus, bevor sie geschrieben haben, oder gehen die Datenträger verloren,
+  sind bestätigte Ereignisse verloren, und die Reaktion auf sie unterbleibt.
+- Das System prüft die Einstellungen, **nicht das Verhalten** des Brokers. Hält er die Bedingungen nicht ein oder
+  bestätigt er vor dem Schreiben, kann auch der Ausfall einzelner Knoten Ereignisse kosten.
+- Dass die Zustellung nach dem dauerhaften Verlust eines Knotens samt Datenträger weiterläuft, ist für beide Adapter
+  noch nicht nachgewiesen. Erproben Sie den Ausfall in Ihrem Betrieb.
+
+### Nachschlagen: Einstellungen je Kafka-Topic
+
+| Einstellung je Topic | Wert |
+|---|---|
+| `replication.factor` | mindestens 3 |
+| `min.insync.replicas` (wirksam) | mindestens 2 |
+| `unclean.leader.election.enable` (wirksam) | `false` |
+| `cleanup.policy` | `delete`, ohne Verdichtung |
+| `retention.ms` | mindestens die [Aufbewahrungsfrist](#rückstände-und-aufbewahrung-versandter-ereignisse-überwachen) oder unbegrenzt |
+| `retention.bytes` | `-1` |
+
+### Nachschlagen: Eigenschaften je NATS-Stream
+
+| Eigenschaft des Streams | Wert |
+|---|---|
+| `num_replicas` | mindestens 3 |
+| `storage` | `file` |
+| Aufbewahrung | `limits`, nicht `interest` und nicht `workqueue` |
+| Verwerfen bei erreichtem Limit | `new` (die Voreinstellung `old` löscht die ältesten Nachrichten) |
+| Höchstzahl je Subject | keine |
+| Höchstalter | unbegrenzt oder mindestens die Aufbewahrungsfrist |
+| Subjects | umfassen das Subject des Ziels |
+
+### Nachschlagen: Rechte am Broker
+
+**Kafka** (mTLS oder SASL über TLS, ACLs je Identität; kein Recht auf dem Cluster):
+
+1. Versand und Prüfung je Topic: `Write`, `Describe`, `DescribeConfigs`.
+2. Empfang zusätzlich: `Read` und `Describe` auf jedem Topic und auf der Gruppe mit dem Abonnementnamen. **Dass diese
+   Rechte für den Empfang genügen, ist noch nicht nachgewiesen.**
+
+**NATS** (TLS mit mTLS, Kennwort oder Token; Rechte auf Subjects):
+
+1. Versand und Prüfung je Ziel: Veröffentlichen auf dem Subject und auf `$JS.API.STREAM.INFO.<Stream>`.
+2. Abonnieren eines **eigenen** Antwortpräfixes je Dienstidentität, damit keine die Antworten einer anderen mitliest.
+3. Empfang je Consumer (je Rolle und Ziel entsteht einer): Veröffentlichen auf
+   `$JS.API.CONSUMER.CREATE.<Stream>.<Consumer>.<Subject>`, `$JS.API.CONSUMER.INFO.<Stream>.<Consumer>`,
+   `$JS.API.CONSUMER.MSG.NEXT.<Stream>.<Consumer>` und `$JS.ACK.<Stream>.<Consumer>.>`.
+
+**Das eigene Antwortpräfix und die Rechte für den Empfang sind noch nicht nachgewiesen.** Prüfen Sie sie gegen Ihren
+Server.
+
+### Nachschlagen: Fehlerbilder der Prüfung des Brokers
+
+| Was Sie sehen | Bedeutung | Abhilfe |
+|---|---|---|
+| `MESSAGING_CONFIGURATION_INVALID` mit Ziel und Einstellung | Eine Einstellung ist verletzt, fehlt oder ist nicht lesbar, auch mangels Recht; nicht prüfbar zählt wie verletzt | Ziel oder Rechte korrigieren, neu initialisieren |
+| Die Initialisierung gelingt, `unreachable` nennt den Broker | Bis die nachgeholte Prüfung gelingt, wird weder versandt noch empfangen; Ereignisse bleiben anstehend | Broker erreichbar machen |
+| Logeintrag `WARN` mit Ziel und Einstellung, Anwendung bereit | Die nachgeholte Prüfung scheitert und wird wiederholt | Die genannte Einstellung korrigieren |
+| `MESSAGING_CONFIGURATION_INVALID` | Zwei Messaging-Adapter sind gebunden | Nur einen binden |
+
+## Rückstände und Aufbewahrung versandter Ereignisse überwachen
+
+**Wann:** laufend.
+
+1. Legen Sie `EVENT_CAUSES_RETENTION` je Installation fest (ganze Tage, mindestens 1, Voreinstellung **30 Tage** ab
+   dem Versand). So lange bewahrt das Framework von einem versandten Ereignis ohne Inhalt die Kennung und die
+   auslösenden Personen auf. Ein ungültiger Wert ist `EVENT_CONFIGURATION_INVALID`.
+2. Überwachen Sie die Rückstände Ihrer Verbraucher und die Metrik `blf.events.rejected`.
+3. Konfigurieren Sie am Broker keine Höchstzahl der Zustellungen und kein selbsttätiges Ablegen in ein Fehlerziel:
+   Eine unbestätigte Nachricht wird ohne Höchstzahl erneut zugestellt.
+
+**Folge:** Ein nach der Frist zugestelltes Ereignis wird ohne Wirkung abgewiesen (`CAUSES_MISSING`), auch wenn es noch
+nie verarbeitet war, und gezählt. **Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion auf
+diese Ereignisse.** Dasselbe gilt nach einem Restore für Ereignisse aus dem Verlustfenster. Eine dauerhaft scheiternde
+Nachricht kann spätere aufhalten.
+
+## Hintergrund
+
+Die Anforderungen gehören zum Vertrag des Messaging-Ports; ein
+[eigener Adapter](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port) erfüllt sie oder verlangt dieselbe
+Abweichung. Zugestellt wird mindestens einmal und ohne zugesagte Reihenfolge; Empfänger sind idempotent.
+
+

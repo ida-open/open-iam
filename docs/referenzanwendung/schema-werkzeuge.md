@@ -20,15 +20,19 @@ Migrationsschritt. Er hat drei Handgriffe:
 - a) Im Build leitet der Persistenzadapter aus den registrierten Typen die Schemadatei ab. Die Ableitung ist eine
   öffentliche Funktion des Adapters; der Build der Referenzanwendung ruft sie auf. Jede mandantengebundene Tabelle der
   Datei trägt `tenant_id`; Primärschlüssel und Indizes schließen sie ein, und die Eindeutigkeitsindizes sind je Mandant.
+  Der Build gibt außerdem die Schemadatei des Ablage-Adapters aus
+  ([eigene Datenbank](kubernetes-helm.md#11-ablage-in-eigener-datenbank)).
 - b) Im Build erzeugt der Generator (Abschnitt 2) aus der Schemadatei die Skripte des Release. Sie kommen in das Image
   des Migrationsschritts.
-- c) Vor dem Start der Anwendung wendet der Runner (Abschnitt 3) die Skripte in der Reihenfolge ihrer Nummern an. Der
-  Migrationsschritt läuft als eigener Prozess mit einer eigenen Datenbankrolle, die DDL darf; die Anwendung läuft mit
-  einer Betriebsrolle ohne DDL-Rechte und wird erst gestartet, wenn er erfolgreich endet.
+- c) Vor der Initialisierung der Anwendung wendet der Runner (Abschnitt 3) die Skripte in der Reihenfolge ihrer Nummern
+  an. Der Migrationsschritt läuft als eigener Prozess mit einer eigenen Datenbankrolle, die DDL darf; die Anwendung
+  läuft mit einer Betriebsrolle ohne DDL-Rechte und wird erst gestartet, wenn er erfolgreich endet.
 
 Der Migrationsschritt schreibt kein Versionszeichen, veröffentlicht keinen Stand der Typen, lädt nichts nach und
-verlangt keine Freigabe; für Generator und Runner gibt es keinen Vertrag, den das Framework festlegt. Beim Start prüft
-die Anwendung nicht, ob das Schema zu den Typen passt. Ein erneuter Lauf wendet nur die Skripte an, die der Verlauf von
+verlangt keine Freigabe; für Generator und Runner gibt es keinen Vertrag, den das Framework festlegt. Bei der
+Initialisierung prüft die Anwendung nicht, ob das Schema zu den Typen passt. Für die Datenbank der Ablage legt der
+Migrationsschritt außerdem Schema und beide Rollen an; dass Generator und Runner dafür ohne Anpassung genügen, ist
+nicht belegt. Ein erneuter Lauf wendet nur die Skripte an, die der Verlauf von
 Flyway noch nicht kennt. Eine Änderung nimmt die Referenzanwendung nicht zurück: Sie korrigiert vorwärts, mit einem
 neuen Skript im nächsten Release.
 

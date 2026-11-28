@@ -20,14 +20,15 @@ Datenbankprodukt voraus.
 Die Referenzanwendung bildet in jedem Release beide Kompositionen: die Basiskomposition (alles in einem JVM-Prozess,
 ohne Broker und Workflow-Server) und die weitere Komposition (mit Broker, Workflow-Engine und mehreren Services). Zur
 weiteren Komposition gehört in jedem Release eine Kubernetes-Testbereitstellung; deren Aufbau beschreibt dieses Dokument
-nicht.
+nicht. Eine Integration für ein Anwendungsframework bindet die Referenzanwendung nicht ein: Sie ruft die Initialisierung
+selbst auf.
 
 Je Release gilt diese Reihenfolge: Der Build leitet die Schemadatei ab, erzeugt die Skripte und baut das Image des
 Migrationsschritts; danach läuft der Migrationsschritt mit der neuen Version der Skripte, und erst danach wird die
 Anwendung bzw. jeder Service der Komposition in der neuen Version gestartet. Der Job ist der einzige Migrationsschritt:
 Sein Image enthält den Runner (in der Referenzbestückung Flyway) und die Skripte des Release. Ein Init-Container, ein
 zweiter Job oder ein anderer Container für die Migration ist nicht nötig. Der Job schreibt kein Versionszeichen und
-veröffentlicht nichts; die Anwendung prüft beim Start nicht, ob das Schema zu den Typen passt.
+veröffentlicht nichts; die Anwendung prüft bei der Initialisierung nicht, ob das Schema zu den Typen passt.
 
 Mit Helm lässt sich das als Hook umsetzen: Der Migrationsschritt läuft als Kubernetes-Job und wird als `pre-install`-
 und `pre-upgrade`-Hook **vor** dem Anlegen bzw. Aktualisieren der Ressourcen der Anwendung ausgeführt. Ohne Helm genügt
@@ -35,8 +36,30 @@ ein Schritt der Pipeline, der das Image des Migrationsschritts vor dem Deploymen
 gelten dann sinngemäß.
 
 Die Referenzanwendung betreibt **zwei Mandanten in einer Installation**, für den Nachweis der Mandantentrennung
-(Abschnitt 6). Die Installation bleibt die Einheit des Betriebs: ein Chart, ein Release, eine Datenbank, ein Schema
-und ein Migrationsschritt für beide Mandanten. Es gibt keinen Chart und keinen Migrationsschritt je Mandant.
+(Abschnitt 6). Die Installation bleibt die Einheit des Betriebs: ein Chart, ein Release, eine Datenhaltung mit einem
+Schema und ein Migrationsschritt für beide Mandanten; dazu kommt die Datenbank der Ablage (Abschnitt 1.1). Es gibt
+keinen Chart und keinen Migrationsschritt je Mandant.
+
+### 1.1 Ablage in eigener Datenbank
+
+Die Referenzanwendung nutzt in beiden Kompositionen `blf-archive-postgresql` in einer **eigenen PostgreSQL-Instanz mit
+eigenem Volume**. Ihr Schema legt der Migrationsschritt aus der Schemadatei des Adapters an, ebenso die schreibende und
+die löschende Rolle; der Job braucht dafür einen DDL-Zugang auch zu dieser Instanz (im Beispiel unten nicht
+ausgearbeitet). Die Zugangsdaten beider Rollen liefert ihr `SecretProvider`. Sie wird getrennt gesichert und nie
+zusammen mit der Datenhaltung zurückgesetzt ([Ablage](../user/betrieb-restore.md#ablage-außerhalb-der-datenhaltung)).
+
+### 1.2 Messaging der weiteren Komposition
+
+Die weitere Komposition nutzt Apache Kafka über `blf-messaging-kafka`; NATS bindet die Referenzanwendung nicht ein. Die
+Topics legt ihr Deployment an: 3 Kopien, `min.insync.replicas` 2, keine unsaubere Führungswahl, dazu die Rechte je
+Dienstidentität; auch das Topic der Offsets hat 3 Kopien
+([Messaging-Broker betreiben](../user/betrieb-messaging.md)). Das Chart dieses Beispiels stellt keinen Broker bereit.
+
+- **Jeder Lauf, der Release-Gate ist** (E2E, Deployment-Smoke, Security-Fälle, Messungen), läuft mit **drei Brokern und
+  ohne Abweichung**. Ein Lauf mit `brokerDurability = DEVIATION` ist kein Nachweis.
+- Ein **Entwicklungsaufbau mit einem Broker** erklärt die Abweichung mit `messaging.durabilityDeviation` und
+  `messaging.durabilityDeviationJustification`
+  ([Abweichung](../user/betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung)).
 
 ## 2. Gerüst des Charts
 
@@ -213,16 +236,17 @@ spec:
 9. **TLS zur Datenhaltung.** Die Verbindung des Migrationsschritts zur Datenhaltung richtet die Referenzanwendung nach
    demselben TLS-Profil aus wie die der Anwendung: mit Rückrufprüfung in der Voreinstellung. Stellt der Aussteller des
    Datenbankzertifikats weder OCSP noch eine Sperrliste bereit (etwa eine interne CA ohne Verteilpunkt), schlägt der
-   Job fehl, und das Framework in der Anwendung startet ebenso nicht. Fehlerbild und Abhilfe für die Anwendung stehen in
-   [Betrieb der Transportabsicherung](../user/betrieb-transportabsicherung.md), Abschnitt 2.1.
+   Job fehl, und die Initialisierung der Anwendung scheitert ebenso. Fehlerbild und Abhilfe für die Anwendung stehen in
+   [TLS-Verbindungen,
+   Rückrufprüfung](../user/betrieb-transportabsicherung.md#rückrufprüfung-die-gegenstelle-liefert-keinen-rückrufstatus).
 
 ## 6. Zwei Mandanten in einer Installation
 
-Die Referenzanwendung legt nach dem Start zwei Mandanten an und verwendet beide für die Fälle der Mandantentrennung
-([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Die Mandanten tragen die Platzhalter
-`tenant-a` und `tenant-b`; das Anlegen ist ein Aufruf des Anwendungsfalls der Mandantenverwaltung ([Mandanten
-verwalten](../user/mandanten-verwalten.md)), kein Schritt des Charts und kein Skript des Migrationsschritts. Der Aufruf
-nennt je Mandant nur die Kennung; ob er erlaubt ist, entscheidet das Berechtigungsmodell der Installation.
+Die Referenzanwendung legt nach der Initialisierung zwei Mandanten an und verwendet beide für die Fälle der
+Mandantentrennung ([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Die Mandanten tragen die
+Platzhalter `tenant-a` und `tenant-b`; das Anlegen ist ein Aufruf des Anwendungsfalls der Mandantenverwaltung
+([Mandanten verwalten](../user/mandanten-verwalten.md)), kein Schritt des Charts und kein Skript des Migrationsschritts.
+Der Aufruf nennt je Mandant nur die Kennung; ob er erlaubt ist, entscheidet das Berechtigungsmodell der Installation.
 Berechtigungsmodell des Mandanten, Identitäten und Zuordnungen der Principals sind Daten, nicht Chart-Konfiguration
 ([Policy und Rollen im Beispiel](identity-provider-und-active-directory.md#5-policy-und-rollen-im-beispiel)).
 
@@ -243,6 +267,6 @@ Berechtigungsmodell des Mandanten, Identitäten und Zuordnungen der Principals s
 5. **Sicherung und Wiederherstellung.** Die Datenhaltung sichert die Referenzanwendung als Ganzes (Basis-Backup und
    WAL-Archivierung, [Werkzeuge der Referenzanwendung](schema-werkzeuge.md), Abschnitt 8 e)). Einen einzelnen Mandanten
    stellt sie damit nicht getrennt wieder her; eine Wiederherstellung betrifft die Installation und damit beide
-   Mandanten. Das Löschprotokoll und die dauerhaften Vermerke gehören nicht in diese Sicherung, sondern an einen davon
-   unabhängigen Ablageort. Reihenfolge und Aufgaben danach, auch die erneute Übergabe der Betreiberbindungen, stehen
-   in [Betreiber-Eingaben und Restore](../user/betrieb-restore.md#3-wiederherstellen).
+   Mandanten. Das Löschprotokoll und die dauerhaften Vermerke gehören nicht in diese Sicherung, sondern in die Instanz
+   der Ablage (Abschnitt 1.1). Reihenfolge und Aufgaben danach, auch die erneute Übergabe der Betreiberbindungen, stehen
+   in [Betreiber-Eingaben und Restore](../user/betrieb-restore.md#datenhaltung-wiederherstellen).

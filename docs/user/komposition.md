@@ -1,4 +1,4 @@
-# Eine Anwendung aus dem Framework zusammensetzen: Embedded Runtime und verteilte Komposition
+# Eine Anwendung aus dem Framework zusammensetzen
 
 **Art dieses Dokuments:** Anleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
 die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
@@ -8,230 +8,314 @@ Spezifikation.
 Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung, bilden Sie. Das Framework liefert die
 Bausteine und diese Anleitung, aber keine fertige Komposition.
 
-## 1. Was Sie bekommen und was Sie bilden
+## Bausteine auswählen und einbinden
 
-Das Framework liefert:
+**Wann:** zu Beginn und bei jedem Wechsel des Release.
 
-- den **Kern** (Objektmodell, Regeln, Entscheidungen, Prozesse) und die **Anwendungsschicht** mit den IAM-/IGA-Modulen
-  als Libraries; zusammen bilden sie das Hexagon,
-- die ausgelieferte Policy `blf-policy` mit Berechtigungsmodell und Berechtigungsabfragen
-  ([Autorisierung einrichten](autorisierung-einrichten.md)),
-- die **Ports**, über die Kern und Anwendungsschicht Persistenz, Transaktion, Secrets, Messaging und Prozessausführung
-  beziehen (Driven Ports) und über die Aufrufer ihre Anwendungsfälle auslösen (Driving Ports),
-- je Technik einen **Adapter** zu diesen Ports, etwa den Persistenzadapter `blf-persistence-postgresql`, der
-  PostgreSQL bedient; ein anderes Datenbankprodukt, einen anderen Broker oder einen eigenen Transport bedienen Adapter,
-  die Sie selbst schreiben ([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md)),
-- das Testkit `blf-testing` mit den Vertragsfällen der Ports, darunter die Fälle zur Trennung der Mandanten. Der
-  Persistenzadapter leitet außerdem aus den registrierten Typen eine Schemadatei ab, als Hilfsartefakt für Ihre
-  Skripte; das Framework führt nie DDL aus.
-- die **Mandantenfähigkeit**: Eine Installation bedient mehrere Mandanten, die das Framework in einer gemeinsamen
-  Datenhaltung trennt, und die Verwaltung der Mandanten (Abschnitt 4).
+**Voraussetzungen:** Java und Kotlin in einer [unterstützten Version](#nachschlagen-java--und-kotlin-versionen).
 
-Jedes Release enthält alle diese Bausteine, darunter jeden Adapter des Frameworks, auch die zu den Zielsystemen der
-Provisionierung. Optional ist allein Ihre Nutzung: Kein Adapter ist Pflichtbestandteil Ihrer Anwendung, und Sie binden
-nur ein, was Sie brauchen.
+**Schritte:**
 
-Sie bilden:
+1. Wählen Sie die Bausteine. Das Framework liefert:
+   - den **Kern** (Objektmodell, Regeln, Entscheidungen, Prozesse) und die **Anwendungsschicht** mit den
+     IAM-/IGA-Modulen,
+   - die Policy `blf-policy` mit Berechtigungsmodell und Berechtigungsabfragen
+     ([Autorisierung einrichten](autorisierung-einrichten.md)),
+   - Adapter: Persistenz für PostgreSQL (`blf-persistence-postgresql`), Ablage außerhalb der Datenhaltung in
+     PostgreSQL (`blf-archive-postgresql`), Messaging für Apache Kafka (`blf-messaging-kafka`) und für NATS
+     (`blf-messaging-nats`), Prozessausführung mit Temporal (`blf-process-temporal`), OIDC, OpenTelemetry, die führende
+     Quelle aus CSV und die Connectoren der Zielsysteme,
+   - Integrationen für Spring Boot (`blf-spring-boot-starter`) und Micronaut (`blf-micronaut`),
+   - das Testkit `blf-testing`.
+2. Binden Sie sie über die BOMs ein, `blf-bom` für den Kern und `open-iam-bom` für die IAM-Module. Die Group-ID ist
+   `io.github.pt9912.openiam`; das Maven-Repository nennt die Release-Dokumentation. Beispiel für Gradle (die Version
+   ist ein Platzhalter):
 
-- den **Start** der Anwendung: Bootstrap, Konfiguration, Lifecycle und Dependency Injection. Das Framework steuert sie
-  nicht selbst, sondern bietet dokumentierte Ports dafür,
-- den **Mandantenkontext** an Ihren Driving Adaptern: Sie bestimmen, woher er stammt (Abschnitt 4.2),
-- die **Eingänge des Betreibers** und ihre Absicherung ([Betreiber-Eingaben und Restore](betrieb-restore.md)),
-- das **Schema** der Datenbank: Sie halten es mit einem eigenen Verfahren aktuell (Abschnitt 2.3),
-- die **Auswahl der Adapter** und die Anbindung der Ports, für die Ihre Anwendung keinen Adapter des Frameworks nutzt,
-- die **Betriebsform**: alles in einem JVM-Prozess (Embedded Runtime) oder mehrere unabhängige Services (verteilte
-  Komposition).
+   ```kotlin
+   dependencies {
+       implementation(platform("io.github.pt9912.openiam:blf-bom:1.0.0"))
+       implementation("io.github.pt9912.openiam:blf-engine")
+       implementation("io.github.pt9912.openiam:blf-persistence-postgresql")
+       testImplementation("io.github.pt9912.openiam:blf-testing")
+   }
+   ```
 
-Beide Betriebsformen verwenden dieselbe fachliche Engine. Dieselben Typmodule und Regelpakete laufen in beiden ohne
-fachliche Anpassung; unterschiedlich sind nur Zustellung und Latenz der Ereignisse. Beide bedienen mehrere Mandanten
-in einer Installation (Abschnitt 4).
+**Erfolg:** Alle Artefakte stammen aus demselben Release, und die Initialisierung gelingt.
 
-## 2. Embedded Runtime: alles in einem JVM-Prozess
+**Wenn es scheitert:** Ein Modul aus einer anderen Version weist die Initialisierung ab (`PORT_NOT_CONFIGURED`).
 
-Die Embedded Runtime braucht keinen IAM-Server, kein HTTP, kein Kubernetes, keinen Message Broker und keinen
-Workflow-Server. Sie ist produktiv nutzbar und kein reiner Testmodus.
+**Grenzen:** Jedes Release enthält alle Bausteine. Optional ist allein Ihre Nutzung: Kein Adapter und keine Integration
+ist Pflichtbestandteil Ihrer Anwendung, und keiner ist bevorzugt. Für ein anderes Produkt oder einen eigenen Transport
+[schreiben Sie den Adapter selbst](eigenen-adapter-schreiben.md).
 
-### 2.1 Bausteine einbinden
+## Ports verdrahten
 
-Binden Sie über das BOM des Frameworks die Artefakte ein, die Ihre Anwendung braucht: den Kern, die IAM-Module, die Sie
-verwenden, und einen Persistenzadapter (den mitgelieferten für PostgreSQL oder Ihren eigenen). Alle Artefakte stammen
-aus demselben Release; ein Modul aus einer anderen Version weist der Start ab (`PORT_NOT_CONFIGURED`).
+**Wann:** beim Aufbau Ihrer Komposition. Sie verbinden Driving Ports (Ihre Aufrufe) und Driven Ports (was das Framework
+braucht). Die Betriebsform und die Auswahl der Adapter bestimmen Sie.
 
-### 2.2 Ports anbinden
+**Schritte:**
 
-Ihr Bootstrap verbindet die Driving-Ports (Ihre Aufrufe) und die Driven-Ports (Persistenz, Transaktion, Audit) in
-derselben JVM. Fehlt ein erforderlicher Port, endet der Start mit einem typisierten Fehler, bevor die Anwendung eine
-Anfrage annimmt:
+1. Binden Sie, was immer nötig ist: Persistenz mit Transaktionsadapter (`UnitOfWork`), eine Umsetzung von
+   `PolicyPort` und `DeletionLogArchive`, außer die Ablage ist
+   [abgeschaltet](betrieb-restore.md#ohne-ablage-betreiben).
+2. Ergänzen Sie die [Ports je Modul](#nachschlagen-ports-je-modul).
+3. [Richten Sie die Ablage ein](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) und, wenn Sie einen
+   Messaging-Adapter binden, [den Broker](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker).
+4. [Sichern Sie die Auslöser des Betreibers ab](betrieb-restore.md#auslöser-des-betreibers-absichern).
+5. Bestimmen Sie an Ihren Driving Adaptern
+   [den Mandanten jedes Aufrufs](#den-mandanten-eines-aufrufs-bestimmen).
 
-| Fehlt oder stimmt nicht | Fehlerbild |
+**Erfolg:** [Die Initialisierung](#das-framework-initialisieren) gelingt.
+
+**Wenn es scheitert:** `TRANSACTION_ADAPTER_NOT_CONFIGURED` (kein `UnitOfWork`; die Datenhaltung bleibt unverändert)
+oder `PORT_NOT_CONFIGURED` mit dem Namen des fehlenden Ports.
+
+Welche Identität ein Principal ist, verdrahten Sie nicht: Das führt das Framework selbst
+([Principals zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen)).
+
+## Das Datenbankschema aktuell halten
+
+**Wann:** vor dem ersten Betrieb und bei jedem Release, das die Typen ändert. Das Framework migriert die Datenbank
+nicht und führt auch bei der Initialisierung kein DDL aus.
+
+**Voraussetzungen:** eine Datenbankrolle, die DDL darf, und eine Betriebsrolle ohne DDL-Rechte.
+
+**Schritte** (Vorschlag, die Verwendung ist kein Zwang):
+
+1. Bauen Sie die Typmodule in der neuen Version.
+2. Leiten Sie im Build die Schemadatei ab. Der Persistenzadapter erzeugt sie aus den registrierten Typen in einem
+   neutralen Format; jede mandantengebundene Tabelle trägt `tenant_id`. Erzeugen Sie daraus die Skripte Ihres
+   Datenbankprodukts.
+3. Wenden Sie die Skripte mit der DDL-Rolle an.
+4. Starten und initialisieren Sie die neue Version mit der Betriebsrolle.
+
+Die [Ablage](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) hat ein eigenes Schema in einer eigenen
+Datenbank, das Sie ebenfalls selbst anlegen.
+
+**Erfolg und Grenzen:** Das Framework prüft **nicht**, ob das Schema zu den Typen passt; prüfen Sie das selbst. Es
+bietet einen Vergleich zweier Snapshots an; was Sie mit dem Ergebnis tun, etwa migrieren oder ablehnen, entscheiden
+Sie. Es gibt ein Schema für alle Mandanten und einen Typbestand je Installation. Eine Änderung der Typen ist ein neues
+Release Ihrer Anwendung und gilt ab der Initialisierung mit ihm für alle Mandanten; das Framework lädt Typen nicht nach.
+
+## Das Framework initialisieren
+
+**Wann und wer:** Ihre Komposition, **je Prozess genau einmal und ausdrücklich**. Das Framework startet nicht selbst;
+weder Konstruktion noch Verdrahtung initialisieren. Mit einer
+[Integration](#mit-spring-boot-oder-micronaut-verdrahten) übernimmt diese den Aufruf.
+
+**Voraussetzungen:** Ports und Konfiguration sind verdrahtet, die Schemata angelegt.
+
+**Schritte:**
+
+1. Rufen Sie `initialize` des Ports `FrameworkLifecycle` auf; nach einem Restore
+   [mit der Restore-Angabe](betrieb-restore.md#datenhaltung-wiederherstellen).
+2. Übergeben Sie danach die
+   [Liste der Freigabeschlüssel](autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben) und die
+   [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
+3. Bedienen Sie Anfragen.
+
+**Erfolg:** Der Zustand ist `READY`. Der Bericht nennt unter anderem den Zustand der Ablage, ausstehende Einträge, die
+Dauerhaftigkeit im Broker und nicht erreichbare Ports (`unreachable`). `initialize` kehrt nach dem Start der Worker
+zurück, nicht erst nach dem Abschluss der offenen Arbeit.
+
+**Wenn es scheitert:** Die Prüfungen laufen in fester Reihenfolge; der erste Fehler beendet sie und nennt Code und
+Gegenstand. Der Zustand ist wieder `CREATED`, nichts wird bedient, kein Worker läuft. Suchen Sie den Code in den
+[Fehlerkennungen der Initialisierung](#nachschlagen-fehlerkennungen-der-initialisierung).
+
+**Nicht initialisieren lässt nichts zu:** Solange der Zustand nicht `READY` ist, weist jede Operation jedes Driving
+Ports mit `NOT_INITIALIZED` ab, auch Auswertung, Validierung und die Übergaben des Betreibers; es ändert sich nichts.
+
+**Daran scheitert die Initialisierung nicht:**
+
+- Broker oder Workflow-Engine sind nicht erreichbar: Der Bericht nennt es, Verbindung und Prüfung werden wiederholt,
+  die Outbox puffert, Prozessinstanzen warten. Bis die Prüfung des Brokers gelingt, wird nichts versandt oder
+  empfangen.
+- Zielsysteme, führende Quellen, Aussteller und Telemetrie prüft sie nicht; ihr Ausfall ist ein Fehler des jeweiligen
+  Auftrags oder Aufrufs.
+- Das Datenbankschema prüft sie nicht gegen die Typen.
+
+**Wiederholen:** Nach einem Fehler darf dieselbe Komposition `initialize` erneut aufrufen; alle Schritte laufen erneut.
+Das Framework wiederholt nicht selbst und beendet den Prozess nicht. Nach `READY` liefert derselbe Aufruf den ersten
+Bericht ohne Wirkung. Mehrere Instanzen dürfen gleichzeitig initialisieren.
+
+**Folge:** Jede Initialisierung wendet die Ablage an, weil sie einen Restore nicht selbst erkennt, und nimmt offene
+Aufträge wieder auf. Während eines Ausfalls der Ablage bedient eine neu gestartete Instanz deshalb nichts.
+
+## Das Framework abschalten
+
+**Wann:** beim Anhalten der Anwendung.
+
+1. Rufen Sie `shutdown(timeout)` auf. Ohne Angabe gilt `FRAMEWORK_SHUTDOWN_TIMEOUT` (30 Sekunden).
+2. Neue Aufrufe und neue Arbeit werden nicht mehr angenommen; laufende Aufrufe und Transaktionen enden bis zur Frist.
+
+**Erfolg:** Der Zustand ist `CLOSED`. Der Bericht zählt, was offen blieb (`unfinished`); es wird später wieder
+aufgenommen. Ein weiterer Aufruf hat keine Wirkung.
+
+**Grenzen:** Erneut initialisieren Sie nur mit einer neuen Komposition. `shutdown` während der Initialisierung bricht
+sie nach dem laufenden Schritt ab.
+
+## Mit Spring Boot oder Micronaut verdrahten
+
+**Wann:** wenn Ihre Anwendung eines dieser Frameworks nutzt; beide Integrationen sind optional.
+
+**Voraussetzungen:** je Integration eine unterstützte Hauptversion des Anwendungsframeworks; für `blf-micronaut`
+Java 25 oder neuer.
+
+**Schritte:**
+
+1. Binden Sie `blf-spring-boot-starter` oder `blf-micronaut` ein.
+2. Stellen Sie die Implementierungen der Ports als Beans bereit. Die Integration bindet **keinen Adapter von sich
+   aus**.
+3. Setzen Sie die Konfigurationsschlüssel des Frameworks unverändert in der Konfiguration Ihres Anwendungsframeworks,
+   für einen Restore `restore.id`, `restore.restoredAt`, `restore.lastKnownSequences` und
+   `restore.installationSequence`.
+4. Starten Sie den Container. Die Integration ruft `initialize` **selbst** genau einmal auf, bevor der Container die
+   Anwendung als bereit meldet; abschalten lässt sich das nicht. Beim Anhalten ruft sie `shutdown`.
+
+**Erfolg:** Der Container meldet die Anwendung als bereit.
+
+**Wenn es scheitert:** Der Start bricht mit Code und Gegenstand der Ursache ab
+([Fehlerkennungen](#nachschlagen-fehlerkennungen-der-initialisierung)). Ein nicht erreichbarer
+Broker oder eine nicht erreichbare Workflow-Engine ist kein Fehler.
+
+**Grenzen:** Spring Boot verdrahtet per Auto-Konfiguration, Micronaut zur Übersetzungszeit ohne Reflexion und ohne
+Durchsuchen des Classpath zur Laufzeit. An welchem Startereignis `blf-micronaut` hängt und wie es zum Start des
+HTTP-Servers liegt, ist noch nicht geprüft.
+
+## Alles in einem JVM-Prozess betreiben
+
+**Wann:** wenn Sie keinen verteilten Betrieb brauchen. Es braucht keinen IAM-Server, kein HTTP, kein Kubernetes, keinen
+Message Broker und keinen Workflow-Server. Diese Form ist produktiv nutzbar und kein reiner Testmodus.
+
+1. Binden Sie keinen Messaging-Adapter und keinen Prozess-Adapter.
+2. Verdrahten Sie alle Ports lokal und initialisieren Sie.
+
+**Erfolg und Folgen:** Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung,
+Audit, Ausgangsnachricht (Outbox) und die Anlage der Neuberechnungsaufträge. Lokale Worker verarbeiten die Aufträge aus
+einer persistenten Warteschlange; nach einem Neustart setzen sie fort, ohne doppelte fachliche Wirkung.
+
+## Auf mehrere Services verteilen
+
+**Wann:** nur wenn Ihr Betriebsmodell mehrere Services verlangt. Die Verteilung ersetzt keine fachliche Regel; sie
+verteilt dieselbe Engine auf mehrere Prozesse. Dieselben Typmodule und Regelpakete laufen ohne fachliche Anpassung;
+unterschiedlich sind nur Zustellung und Latenz der Ereignisse.
+
+**Voraussetzungen:** genau **eine** transaktionale Datenhaltung für Objekte, Aufträge, Outbox und Audit, die alle
+Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktion der Mutation); ein Messaging-Broker.
+
+**Schritte:**
+
+1. Binden Sie einen Messaging-Adapter (`blf-messaging-kafka`, `blf-messaging-nats` oder Ihren eigenen). Ein Prozess
+   bindet höchstens einen, und alle Prozesse verwenden denselben Broker.
+2. [Richten Sie den Broker ein](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker). Jeder Service authentisiert
+   sich mit einer eigenen Identität (mTLS oder gleichwertig), deren Rechte allein seine Ziele und Abonnements umfassen.
+3. Machen Sie Ihre Verbraucher idempotent. Der Nachrichtenschlüssel ist die Objektkennung; eine Reihenfolge folgt daraus
+   nicht, und eine Nachricht kann mehrfach ankommen. `ObjectChanged.v2` und `RelationChanged.v2` tragen das Pflichtfeld
+   `tenantId`: Ihr Verbraucher arbeitet im Mandantenkontext der Nachricht und weist ein Ereignis ohne `tenantId` ab.
+4. Sollen Neuberechnungsaufträge nicht im Commit entstehen, legt ein Verbraucher sie aus den Ereignissen an und
+   dedupliziert sie.
+5. Soll eine externe Workflow-Engine Prozessinstanzen ausführen, binden Sie deren Adapter; Status, Idempotenz und
+   Fortsetzung bleiben beim Framework. Ohne Prozess-Adapter führen Sie Prozesse wie in einem JVM-Prozess aus.
+6. Je Release: erst [das Schema aktualisieren](#das-datenbankschema-aktuell-halten), dann alle Services starten. Alle
+   laufen mit denselben Typmodulen desselben Release; das Framework vergleicht sie nicht über Prozesse hinweg.
+7. Stellen Sie Abweichungen (abgeschaltete Ablage, Abweichung beim Broker, TLS) auf allen Instanzen gleich ein.
+
+**Erfolg:** Jeder Prozess initialisiert seine Komposition selbst mit Zustand `READY`.
+
+**Grenzen:** Ein Prozess wartet nicht darauf, was ein anderer mit weiteren Modulen anwendet. Wie Sie die Services
+bereitstellen (Container, Orchestrierung), entscheidet Ihre Plattform; das Framework schreibt sie nicht vor.
+
+## Den Mandanten eines Aufrufs bestimmen
+
+**Wann:** für jeden Driving Adapter. Jeder Aufruf eines Ports trägt einen **Mandantenkontext**; er steht in den
+Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er ist Pflicht.
+
+**Schritte:**
+
+1. Wählen Sie die Quelle: ein Claim des Tokens (der OIDC-Adapter liest einen Claim, den die Konfiguration benennt), der
+   Pfad, ein Header oder eine eigene Quelle. Ein Consumer oder Worker nimmt den Mandanten aus Nachricht oder Auftrag.
+2. Der Aufrufer darf den Mandanten nicht frei bestimmen, wenn er nur für einen anderen berechtigt ist: Leiten Sie ihn
+   aus der Authentisierung ab oder prüfen Sie ihn dagegen, bevor Sie den Port aufrufen.
+3. Rufen Sie den Port nicht auf, wenn der Kontext fehlt oder zwei Quellen verschiedene Mandanten nennen.
+4. Tragen Sie den Kontext auch beim Sperren des eigenen Mandanten mit ([Mandanten
+   verwalten](mandanten-verwalten.md#den-eigenen-mandanten-sperren)).
+
+**Wenn es scheitert:** Das Framework weist vor jedem Zugriff ab: `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`,
+`TENANT_UNKNOWN` oder `TENANT_SUSPENDED`. Ein gesperrter Mandant weist jeden Aufruf ab und ändert nichts.
+
+## Die Komposition prüfen
+
+**Wann:** bevor Sie produktiv gehen und nach jeder Änderung der Komposition. Verteilte Infrastruktur brauchen Sie für
+die Grundprüfung nicht.
+
+1. Initialisieren Sie auf einem Schema, das Sie für dieses Release aktualisiert haben.
+2. Führen Sie die fachlichen Konformitätsfälle des Frameworks aus. Dasselbe Szenario muss in jeder Ihrer Kompositionen
+   dieselben normalisierten Ergebnisse liefern.
+3. Beenden Sie die Anwendung zwischen Commit und Verarbeitung eines Berechnungsauftrags. **Erfolg:** Nach der nächsten
+   Initialisierung wird der Auftrag aufgenommen.
+4. Legen Sie zwei Mandanten A und B an und greifen Sie mit dem Kontext von A auf ein Objekt von B zu. **Erfolg:** Es
+   wird nichts geliefert, geändert oder verraten, und dasselbe Szenario liefert für beide Mandanten dieselben
+   Ergebnisse. Die Vertragsfälle des Testkits enthalten diese Fälle für jeden Port; Ihr eigener Adapter
+   [besteht sie](eigenen-adapter-schreiben.md#den-mandanten-im-adapter-getrennt-halten).
+
+## Nachschlagen: Java- und Kotlin-Versionen
+
+| Baustein | Java |
 |---|---|
-| Der Transaktionsadapter (`UnitOfWork`) | `TRANSACTION_ADAPTER_NOT_CONFIGURED`; die Datenhaltung bleibt unverändert |
-| Ein anderer erforderlicher Port, oder ein Modul aus einer anderen Version | `PORT_NOT_CONFIGURED` |
-| Ein `SecretProvider`, obwohl die Konfiguration eine Referenz auf ein Secret nennt | `PORT_NOT_CONFIGURED` |
-| Eine Umsetzung von `PolicyPort` | `PORT_NOT_CONFIGURED` |
-| Eine ungültige oder abweichende `INSTALLATION_ID` | `INSTALLATION_CONFIGURATION_INVALID` |
-| Eine Typdeklaration ist ungültig | `TYPE_REGISTRATION_INVALID` |
+| alle Bausteine außer `blf-micronaut` | die zwei jüngsten JDK-LTS-Versionen; übersetzt für die ältere |
+| `blf-micronaut` | **Java 25 oder neuer**, weil Micronaut 5 es verlangt |
 
-Je nach eingebundenen Modulen brauchen Sie weitere Ports:
+Bei Kotlin sind die aktuelle und die vorherige Minor-Version unterstützt. Die übrigen Versionsnummern nennt die
+Release-Dokumentation. Wer `blf-micronaut` nicht einbindet, braucht dessen höhere Version nicht.
+
+## Nachschlagen: Ports je Modul
 
 | Wenn Sie nutzen | binden Sie an |
 |---|---|
 | `blf-policy` | `CursorKeyProvider`, für den Security Officer `SystemRoleProvider` |
-| die Identitätsverwaltung | `LookupKeyProvider`, `DurableMarkArchive` |
-| die Persistenz (Löschprotokoll für den Restore) | `DeletionLogArchive` |
+| die Identitätsverwaltung | `LookupKeyProvider`, `DurableMarkArchive` (außer bei abgeschalteter Ablage) |
 | führende Quellen | `IdentitySource`, etwa `open-iam-source-csv` |
+| eine Konfiguration mit Verweisen auf Secrets | `SecretProvider` |
 
-Welche Identität ein Principal ist, führt das Framework selbst
-([Principals zuordnen](autorisierung-einrichten.md#2-einem-principal-eine-identität-zuordnen)). Übergeben Sie beim
-Start die Liste der Freigabeschlüssel und die Betreiberbindungen.
+## Nachschlagen: Fehlerkennungen der Initialisierung
 
-Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung, Audit, Ausgangsnachricht
-(Outbox) und die Anlage der Neuberechnungsaufträge. Die Aufträge verarbeiten lokale Worker aus einer persistenten
-Warteschlange; nach einem Neustart setzen sie fort, ohne doppelte fachliche Wirkung. Einen verteilten Broker braucht
-dafür nichts.
+In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 
-### 2.3 Typmodule registrieren und das Schema aktuell halten
+| Fehlerkennung | Ursache | Abhilfe |
+|---|---|---|
+| `TRANSACTION_ADAPTER_NOT_CONFIGURED` | Kein Transaktionsadapter | `UnitOfWork` anbinden |
+| `PORT_NOT_CONFIGURED` | Ein verlangter Port oder Vertrag fehlt; Module aus verschiedenen Releases | Port anbinden; Versionen angleichen |
+| `…_CONFIGURATION_INVALID` | Ein ungültiger oder widersprüchlicher Konfigurationswert | Den genannten Parameter korrigieren |
+| `TYPE_REGISTRATION_INVALID` | Eine ungültige Typdeklaration | Typmodul korrigieren, neu bauen |
+| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig, fehlend oder abweichend | Die Kennung der Installation setzen bzw. wiederherstellen |
+| `PORT_UNAVAILABLE`, `ARCHIVE_UNAVAILABLE` | Datenhaltung bzw. Ablage nicht erreichbar oder die Ablage nicht lesbar | Verbindung herstellen |
+| `TRANSPORT_NOT_SECURED` | Eine Verbindung lässt sich nicht absichern | [TLS-Fehler beheben](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
+| `MESSAGING_CONFIGURATION_INVALID` | Ein erreichbarer Broker verletzt eine Anforderung (nennt Ziel und Einstellung) | [Broker korrigieren](betrieb-messaging.md#eine-gescheiterte-prüfung-des-brokers-beheben) |
+| `NOT_INITIALIZED` | Ein Aufruf eines Driving Ports, bevor der Zustand `READY` ist | Erst initialisieren |
+| `INITIALIZATION_STATE_INVALID` | Aufruf während der Initialisierung, nach dem Abschalten oder nach `READY` mit anderer Anfrage; ungültige `restoreId` | Nur einmal je Komposition mit gleicher Anfrage rufen |
 
-Ihr Bootstrap lädt die Typmodule aus dem Classpath und registriert sie. Daraus leitet das Framework die Validierung und
-einen unveränderlichen, versionierten Snapshot der Typen ab. Es gibt einen Typbestand je Installation: Alle Mandanten
-verwenden dieselben Typen. Eine Änderung der Typen ist ein neues Release Ihrer Anwendung und gilt mit dessen Start für
-alle Mandanten; das Framework lädt Typen nicht nach.
+## Hintergrund
 
-Das Framework migriert die Datenbank nicht und führt auch beim Start kein DDL aus. Das Schema, ein Schema für alle
-Mandanten der Installation, halten Sie selbst aktuell, mit einem Verfahren Ihrer Wahl, etwa einem Schritt Ihres Builds
-oder Ihrer Auslieferung. Als Hilfe leitet der mitgelieferte Persistenzadapter aus den registrierten Typen eine
-Schemadatei in einem neutralen Format ab; Sie erzeugen daraus die Skripte Ihres Datenbankprodukts. Jede
-mandantengebundene Tabelle der Datei trägt die Spalte `tenant_id`. Die Verwendung ist kein Zwang. Je Release bietet
-sich diese Reihenfolge an:
+**Mandanten.** Eine Installation bedient mehrere Mandanten in einer gemeinsamen Datenhaltung. Ein Mandant ist ein
+Datenraum: Seine Objekte, Relationen, Ereignisse, Aufträge, sein Audit und seine Regelpakete gehören nur ihm. Die
+Installation ist die Einheit aus Datenhaltung und Prozessen. Ein Mandant ist kein externer Identitätsbereich eines
+Zielsystems (Realm, Domäne, Konto, Namespace); er kann mehrere solche Bereiche verwenden. Das Anlegen, Sperren und
+Löschen steht in [Mandanten verwalten](mandanten-verwalten.md).
 
-1. Typmodule in der neuen Version bauen.
-2. Schemadatei ableiten und die Skripte erzeugen, im Build.
-3. Skripte auf die Datenbank anwenden, mit einer eigenen Rolle, die DDL darf.
-4. Anwendung in der neuen Version starten, mit einer Rolle ohne DDL-Rechte.
-
-Das Framework prüft nicht, ob das Schema zu den Typen des Release passt. Einen Vergleich zweier Snapshots bietet es als
-Funktion an; was Sie mit seinem Ergebnis tun, etwa migrieren oder ablehnen, entscheiden Sie.
-
-### 2.4 Ihre Prüfung der Komposition
-
-Prüfen Sie Ihre Komposition ohne verteilte Infrastruktur: Starten Sie die Anwendung auf einem Schema, das Sie für
-dieses Release aktualisiert haben, und führen Sie die fachlichen Konformitätsfälle des Frameworks aus (dasselbe Szenario
-muss in jeder Ihrer Kompositionen dieselben normalisierten Ergebnisse liefern). Beenden Sie die Anwendung zwischen
-Commit und Verarbeitung eines Berechnungsauftrags: Nach dem Neustart wird der Auftrag aufgenommen. Prüfen Sie die
-Trennung der Mandanten mit zwei Mandanten (Abschnitt 4.4).
-
-## 3. Verteilte Komposition: mehrere unabhängige Services
-
-Eine verteilte Komposition bilden Sie nur, wenn Ihr Betriebsmodell mehrere Services verlangt. Sie ersetzt keine
-fachliche Regel; sie verteilt dieselbe Engine auf mehrere Prozesse.
-
-### 3.1 Was sich gegenüber der Embedded Runtime ändert
-
-- **Datenhaltung:** Eine Installation hat genau **eine** transaktionale Datenhaltung für Objekte, Aufträge, Outbox und
-  Audit. Alle Services Ihrer Installation und alle ihre Mandanten teilen sie. Nur so bleibt der Audit-Eintrag in der
-  Transaktion der Mutation.
-- **Messaging:** Ein Messaging-Adapter stellt die Ausgangsnachrichten zu. Der Nachrichtenschlüssel ist die
-  Objektkennung; eine Reihenfolge folgt daraus nicht, und eine Nachricht kann mehrfach ankommen. Ihre Verbraucher sind
-  idempotent. Die Ereignisse heißen `ObjectChanged.v2` und `RelationChanged.v2`; beide tragen das Pflichtfeld `tenantId`
-  mit der Kennung ihres Mandanten. Ihr Verbraucher ordnet jede Nachricht damit dem Mandanten zu und arbeitet im
-  Mandantenkontext der Nachricht; ein Ereignis ohne `tenantId` kann er keinem Mandanten zuordnen und weist es ab.
-- **Neuberechnung:** Statt im selben Commit legt ein Verbraucher die Aufträge aus den Ereignissen an und dedupliziert
-  sie.
-- **Prozesse:** Wollen Sie Prozessinstanzen von einer externen Workflow-Engine ausführen lassen, binden Sie deren
-  Adapter ein; Status, Idempotenz und Fortsetzung der Instanz bleiben beim Framework. Ohne diesen Adapter führen Sie
-  Prozesse wie in der Embedded Runtime aus.
-- **Service-Identität:** Authentisieren Sie die Services am Broker gegenseitig (mTLS oder gleichwertig) und beschränken
-  Sie sie per Zugriffsliste.
-
-### 3.2 Dieselbe Reihenfolge je Release
-
-Die Reihenfolge je Release gilt unverändert (Abschnitt 2.3): erst das Schema aktualisieren, dann alle Services starten.
-Alle Services einer Installation laufen mit denselben Typmodulen desselben Release; das Framework vergleicht sie nicht
-über Prozesse hinweg.
-
-### 3.3 Plattform
-
-Wie Sie die Services bereitstellen (Container, Orchestrierung, Hilfsprogramme für Vorab-Läufe), entscheidet Ihre
-Plattform; das Framework schreibt sie nicht vor. Das Schema aktualisieren Sie vor dem Start der Services, mit einer
-eigenen Rolle der Datenbank.
-
-## 4. Mehrere Mandanten in einer Installation
-
-Eine Installation bedient mehrere Mandanten. Ein **Mandant** ist ein Datenraum innerhalb der Installation: Seine
-Objekte, Relationen, Ereignisse, Aufträge, sein Audit und seine Regelpakete gehören nur ihm. Die **Installation**
-bleibt die Einheit aus Datenhaltung und Prozessen; Sie betreiben sie einmal, nicht je Mandant. Ein Mandant ist kein
-externer Identitätsbereich eines Zielsystems (etwa ein Realm, eine Domäne, ein Konto oder ein Namespace): Ein Mandant
-kann einen oder mehrere solcher Bereiche verwenden.
-
-### 4.1 Was für alle Mandanten gleich ist und was sich unterscheidet
-
-| Gleich für alle Mandanten der Installation | Je Mandant verschieden |
+| Gleich für alle Mandanten | Je Mandant verschieden |
 |---|---|
 | Datenbank und Schema, Typbestand und Release | Objekte, Relationen, Ereignisse und Aufträge |
 | Prozesse und Services der Komposition | Regelpakete, Konfiguration und Policies |
 | Adapter und TLS-Profil | Zielsysteme der Provisionierung und führende Quellen |
-| | Audit-Kette mit Absicherung und ihrem Signaturschlüssel, Schlüssel der Pseudonymisierung und Tresor |
+| | Audit-Kette mit Absicherung und Signaturschlüssel, Schlüssel der Pseudonymisierung und Tresor |
 
-Eindeutigkeit gilt je Mandant: Zwei Mandanten dürfen denselben Wert eines eindeutigen Felds tragen. Eine Relation
-verbindet nur Objekte desselben Mandanten. Objektkennungen sind dagegen über die Installation eindeutig. Dasselbe
-Klartext-Pseudonym unterscheidet sich zwischen zwei Mandanten, weil jeder Mandant einen eigenen Schlüsselsatz hat.
+**Über Mandantengrenzen.** Eindeutigkeit gilt je Mandant: Zwei Mandanten dürfen denselben Wert eines eindeutigen Felds
+tragen. Eine Relation verbindet nur Objekte desselben Mandanten. Objektkennungen sind über die Installation eindeutig.
+Dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten. Ein Objekt eines anderen Mandanten verhält sich wie
+ein nicht vorhandenes: derselbe Fehler, kein Hinweis. Es gibt keine mandantenübergreifende Abfrage, Auswertung oder
+Relation, kein Verschieben zwischen Mandanten und keinen Aufrufer mit Datenzugriff über alle; auch die Verwaltung der
+Mandanten gibt keinen Zugriff auf ihre Daten.
 
-### 4.2 Der Mandantenkontext am Driving Adapter
-
-Jeder Aufruf eines Ports trägt einen **Mandantenkontext**: Die Eingaben der Driving Ports und der Sicherheitskontext
-nennen den Mandanten, und die Driven Ports bekommen ihn mit. Das Framework legt nur fest, dass der Kontext am Port
-steht und dass er Pflicht ist. **Woher Ihr Driving Adapter ihn nimmt, entscheiden Sie**: aus einem Claim des Tokens,
-aus dem Pfad, aus einem Header oder aus einer eigenen Quelle. Der OIDC-Adapter des Frameworks kann einen Claim lesen,
-den Sie in der Konfiguration benennen.
-
-Beachten Sie bei der Wahl der Quelle:
-
-- Der Aufrufer darf den Mandanten nicht frei bestimmen, wenn er nur für einen anderen berechtigt ist. Leiten Sie ihn aus
-  der Authentisierung ab oder prüfen Sie ihn gegen sie, bevor Sie den Port aufrufen.
-- Ist der Kontext nicht vorhanden oder nicht eindeutig (zwei Quellen nennen verschiedene Mandanten), rufen Sie den Port
-  nicht auf. Wird er doch aufgerufen, weist ihn das Framework vor jedem Zugriff ab: mit `TENANT_CONTEXT_MISSING`, wenn
-  der Kontext fehlt, mit `TENANT_CONTEXT_AMBIGUOUS`, wenn er nicht eindeutig ist, und mit `TENANT_UNKNOWN` oder
-  `TENANT_SUSPENDED` für einen unbekannten oder gesperrten Mandanten.
-- Ein Driving Adapter, der Ereignisse empfängt (Consumer, Worker), nimmt den Mandanten aus der Nachricht bzw. dem
-  Auftrag.
-
-### 4.3 Verhalten bei Fehlern und über Mandantengrenzen
-
-- Ein Objekt eines anderen Mandanten verhält sich für den Aufrufer wie ein nicht vorhandenes Objekt: derselbe Fehler,
-  kein Hinweis auf seine Existenz.
-- Es gibt keine mandantenübergreifende Abfrage, Auswertung oder Relation. Ein Objekt wechselt den Mandanten nicht.
-- Einen Aufrufer mit Datenzugriff über alle Mandanten gibt es nicht. Auch die Berechtigung zur Verwaltung der Mandanten
-  (Abschnitt 4.5) gibt keinen Zugriff auf die Daten eines Mandanten.
-- Ein Aufruf an einen gesperrten Mandanten wird abgewiesen und ändert nichts.
-
-### 4.4 Ihre Prüfung der Mandantentrennung
-
-Starten Sie Ihre Komposition mit zwei Mandanten A und B und prüfen Sie: Ein Zugriff mit dem Kontext von A auf ein
-Objekt von B liefert nichts, ändert nichts und verrät nichts; dasselbe Szenario liefert für jeden der beiden Mandanten
-dieselben normalisierten Ergebnisse. Die Vertragsfälle des Testkits enthalten diese Fälle für jeden Port; Ihr eigener
-Adapter besteht sie
-([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md#6-den-mandantenkontext-einhalten)).
-
-### 4.5 Mandanten verwalten
-
-Das Framework bringt die Verwaltung der Mandanten mit: anlegen, sperren, aufheben und löschen mit Frist. Anlegen,
-aufheben und löschen bleiben beim Installationsverwalter, einem Principal ohne Datenzugriff und ohne Mandantenkontext.
-Wer verwalten darf, entscheidet das Berechtigungsmodell der Installation bzw. Ihre Policy. Das Anlegen nimmt nur die
-Kennung des Mandanten; die erste Berechtigung im neuen Mandanten und die ersten Identitäten richten Sie danach ein.
-Sperren darf den Mandanten außerdem ein Principal des Mandanten selbst, dem die Policy des Mandanten die zusätzliche
-Berechtigung zum Sperren des eigenen Mandanten zuteilt; aufheben kann er ihn nicht. Beachten Sie bei Ihrer Komposition:
-Der Mandantenkontext des Driving Adapters muss auch diesen Aufruf im Kontext des Mandanten tragen. Die Schritte und
-Fehlerbilder, auch zu den Schlüsseln beim Löschen, stehen in [Mandanten verwalten](mandanten-verwalten.md).
-
-## 5. Weiterlesen
-
-- [Zugriffe verwalten](zugriffe-verwalten.md): Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung,
-  befristete Zuweisungen, Rezertifizierung, Berechtigungsberichte und Active Directory als Ziel.
-- [Mandanten verwalten](mandanten-verwalten.md): einen Mandanten anlegen, sperren, aufheben und löschen.
-- [Autorisierung einrichten](autorisierung-einrichten.md): Principals, Berechtigungsmodell und Regelpakete.
-- [Ziele und Quellen](ziele-und-quellen.md): Zielsysteme und führende Quellen.
-- [Betreiber-Eingaben und Restore](betrieb-restore.md): Eingänge des Betreibers und Wiederherstellung.
-- [Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md): einen Adapter für einen Port des Frameworks
-  schreiben und seine Konformität mit dem Testkit nachweisen.
-- [TLS-Verbindungen betreiben](betrieb-transportabsicherung.md): Verbindungen zur Datenhaltung, zum Broker und zu den
-  Zielsystemen sowie der Umgang mit Secrets.
+**Aufbau.** Kern und Anwendungsschicht bilden das Hexagon; sie sprechen nach außen nur über Ports. Beide
+Betriebsformen verwenden dieselbe fachliche Engine. Das Framework gibt Bootstrap, Konfiguration, Lifecycle und
+Dependency Injection nicht vor.

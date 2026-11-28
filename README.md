@@ -22,6 +22,27 @@ Das Repo enthält die Spezifikation und den Harness, noch keinen Code.
 - `make hooks-install` aktiviert den `commit-msg`-Hook, der in jeder Commit-Message eine Kennung verlangt.
 - Voraussetzung sind Docker und GNU `make`, dazu `bash` und `git`.
 
+## Anleitungen
+
+Für Anwender des Frameworks, alle ohne eigene Festlegungen (maßgeblich ist die Spezifikation):
+
+- Wegweiser nach Aufgaben: [Ich will …](docs/user/README.md)
+- Einstieg: [Komposition, Initialisierung und Integrationen](docs/user/komposition.md),
+  [Autorisierung einrichten](docs/user/autorisierung-einrichten.md),
+  [Mandanten verwalten](docs/user/mandanten-verwalten.md)
+- Fachbetrieb: [Zugriffe verwalten](docs/user/zugriffe-verwalten.md),
+  [Ziele und Quellen](docs/user/ziele-und-quellen.md)
+- Betreiber: [Betreiber-Eingaben, Ablage und Restore](docs/user/betrieb-restore.md),
+  [Messaging-Broker](docs/user/betrieb-messaging.md),
+  [Rechte im Ziel begrenzen](docs/user/betrieb-rechte-im-ziel.md),
+  [TLS-Verbindungen](docs/user/betrieb-transportabsicherung.md)
+- Erweitern: [Einen eigenen Adapter schreiben](docs/user/eigenen-adapter-schreiben.md)
+
+Beispiele der Referenzanwendung (keine Vorgaben):
+[Kubernetes und Helm](docs/referenzanwendung/kubernetes-helm.md),
+[Werkzeuge des Migrationsschritts](docs/referenzanwendung/schema-werkzeuge.md),
+[Identity Provider und Active Directory](docs/referenzanwendung/identity-provider-und-active-directory.md)
+
 ## Warum Open IAM?
 
 Eine IAM-/IGA-Lösung soll sich in eine bestehende Anwendung einbetten lassen,

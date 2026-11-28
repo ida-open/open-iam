@@ -56,7 +56,7 @@ Mandanten umgehen.
 
 **Ein Claim für die Identität ist nicht konfiguriert.** Issuer und `sub` benennen den Principal; welche Identität des
 Mandanten er ist, bestimmt allein die Zuordnung des Frameworks, die die Referenzanwendung über `PrincipalLinkPort`
-führt ([Principals zuordnen](../user/autorisierung-einrichten.md#2-einem-principal-eine-identität-zuordnen)). Ein
+führt ([Principals zuordnen](../user/autorisierung-einrichten.md#principals-identitäten-zuordnen)). Ein
 Konto im Realm genügt für keine entscheidende Handlung. Außerdem gilt für die Referenzanwendung:
 
 - Sie bindet `LookupKeyProvider` an.
@@ -78,7 +78,7 @@ Für ein Beispiel der Governance braucht ein Mandant mehrere verschiedene Person
 |---|---|
 | `rolle-aendern`, `rolle-freigeben` | eine Rolle ändern und die Änderung freigeben (`rolle-freigeben` trägt die Rolle nicht und hat sie nicht angefragt) |
 | `antragsteller` | eine Zugriffsanfrage stellen |
-| `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden, mit der Erlaubnis der Policy; beide bei zwei Genehmigenden. Beim Anlegen ist die verantwortliche Person weder `rolle-aendern` noch `rolle-freigeben` |
+| `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden, mit der Erlaubnis der Policy; beide, wenn die Stufe zwei Zustimmungen verlangt. Beim Anlegen ist die verantwortliche Person weder `rolle-aendern` noch `rolle-freigeben` |
 | `security-officer-a` | Ausnahmen der Funktionstrennung genehmigen und überfällige Rezertifizierungen entscheiden, mit der Erlaubnis der Policy; je Mandant die Freigabeschlüssel der Regelpakete und die Policy der Keycloak-Anbindung verantworten |
 | `pruefer` | in einer Rezertifizierungskampagne entscheiden, als benannter Prüfender mit der Erlaubnis der Policy |
 
@@ -122,4 +122,4 @@ ohne Passwort ablehnen.
   ([ADR-0041](../plan/adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)). Image, Digest und Einrichtung
   sind noch nicht festgelegt. Ob Samba das Aktivieren ohne Passwort wie verlangt ablehnt, ist noch nicht erprobt.
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
-  ([Zugriffe verwalten, Abschnitt Active Directory](../user/zugriffe-verwalten.md#8-active-directory-als-ziel)).
+  ([Ziele und Quellen, Active Directory anbinden](../user/ziele-und-quellen.md#active-directory-anbinden)).
