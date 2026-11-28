@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.62.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.63.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -349,13 +349,13 @@ Fehler und Wiederholungen sind kontrolliert.
 - h) Für das Ziel LDAP-Verzeichnis ist allein das Referenzverzeichnis (LH-RB-09) zugesagt. Active Directory ist ein
   eigenes Ziel (LH-FA-44); ein anderes Verzeichnis ist kein zugesagtes Ziel.
 - i) Die Konfiguration eines Ziels (Connector-Konfiguration, Abbildung, Geltungsbereich und Positivliste) gehört genau
-  einem Mandanten; ein Auftrag eines Mandanten erreicht nur die Ziele dieses Mandanten (LH-FA-36). Die Abbildung mit
-  Geltungsbereich und Positivliste und die automatische Erstübernahme (j)) ändert niemand zu eigenen Gunsten (LH-FA-50
-  h)). Die übrige Connector-Konfiguration legt allein der Betreiber fest; keine Handlung eines Mandanten ändert sie.
-  Restrisiko: Wer sie festlegt, kann ohne Prüfung auf eigene Vorteile ändern, wo und womit ein Auftrag wirkt, etwa einen
-  auf Teile eines Ziels beschränkten Connector weiten. Die Verweise auf die Zugangsdaten eines Ziels (Port zur
-  [Secret-Verwaltung](#glossar-secret-verwaltung)) legt allein der Betreiber fest und bindet sie an den Mandanten und an
-  die Gegenstelle, für die sie gelten; keine Konfiguration eines Mandanten legt sie fest oder ändert sie, und das
+  einem Mandanten; ein Auftrag eines Mandanten erreicht nur die Ziele dieses Mandanten (LH-FA-36). Änderungen der
+  Abbildung mit Geltungsbereich und Positivliste und das Einschalten der automatischen Erstübernahme (j)) brauchen die
+  Freigabe durch eine zweite Person (l)). Die übrige Connector-Konfiguration legt allein der Betreiber fest; keine
+  Handlung eines Mandanten ändert sie. Restrisiko: Wer sie festlegt, kann allein ändern, wo und womit ein Auftrag wirkt,
+  etwa einen auf Teile eines Ziels beschränkten Connector weiten. Die Verweise auf die Zugangsdaten eines Ziels (Port
+  zur [Secret-Verwaltung](#glossar-secret-verwaltung)) legt allein der Betreiber fest und bindet sie an den Mandanten
+  und an die Gegenstelle, für die sie gelten; keine Konfiguration eines Mandanten legt sie fest oder ändert sie, und das
   Framework verwendet einen Verweis nur in diesem Mandanten und nur gegenüber dieser Gegenstelle.
 - j) Für eine Identität im Zustand `PLANNED` entsteht kein Provisionierungsauftrag (LH-FA-48). Ein vorhandenes, nicht
   verwaltetes Konto ordnet das System auf bestätigte Anforderung zu (LH-FA-46). Ein Auftrag übernimmt es nur, wenn die
@@ -381,17 +381,21 @@ Fehler und Wiederholungen sind kontrolliert.
   Wiederverwendung in den Kriterien „Wiederholung nach Timeout“ der Ziele setzt den Nachweis voraus. Die
   Anwenderdokumentation nennt je Ziel, welcher Nachweis möglich ist.
 - l) Freigabe durch eine zweite Person: Jede Änderung der Abbildung eines Ziels (auch des Geltungsbereichs und der
-  Positivliste), auch die erste, und jedes Ein- und Ausschalten der automatischen Erstübernahme wird erst wirksam, wenn
-  ein anderer Principal als der Vorlegende sie freigibt ([Vier-Augen-Regel](#glossar-vier-augen-regel)). Wo die
+  Positivliste), auch die erste, und jedes Einschalten der automatischen Erstübernahme wird erst wirksam, wenn ein
+  anderer Principal als der Vorlegende sie freigibt ([Vier-Augen-Regel](#glossar-vier-augen-regel)). Wo die
   Identitätsverwaltung eingebunden ist, sind beide auch nicht dieselbe Person (LH-FA-06 k)), und ist einem der beiden
   keine Identität zugeordnet, wird die Freigabe abgewiesen. Die Freigabe braucht eine eigene Berechtigung
   (Deny-by-default, LH-FA-06). Bis zur Freigabe gilt der bisherige Stand; ein Ziel ohne freigegebene Abbildung hat
   keine. Je Ziel ist höchstens eine Änderung offen, und freigegeben wird genau der vorgelegte Inhalt. Der Vorlegende
   kann eine offene Änderung zurückziehen, ein zur Freigabe berechtigter Principal sie ablehnen; beides lässt den Stand
-  unverändert. Vorlegen, Freigeben, Ablehnen und Zurückziehen sind auditiert. Keine Handlung eines Mandanten ändert den
-  Stand ohne diese Freigabe. Voraussetzung: Ein Mandant braucht zwei Personen, um ein Ziel einzurichten. Restrisiko: Was
-  eine freigegebene Abbildung erst mit einer späteren Zuweisung verlangt, weist die Prüfung nach LH-FA-50 h) nicht ab;
-  dafür stehen die beiden ein.
+  unverändert. Vorlegen, Freigeben, Ablehnen und Zurückziehen sind auditiert. Das Ausschalten der Erstübernahme braucht
+  keine Freigabe; es ist berechtigt (Deny-by-default, LH-FA-06), wirkt sofort und ist auditiert. Sonst ändert keine
+  Handlung eines Mandanten den Stand ohne die Freigabe. Mit der Freigabe folgt der Sollzustand aller betroffenen
+  Identitäten dem neuen Stand, und die Provisionierungsaufträge dafür entstehen. Voraussetzung: Ein Mandant braucht zwei
+  Personen, um ein Ziel einzurichten. Folge: Eine Prüfung auf eigene Vorteile nach LH-FA-50 h) findet für diese
+  Änderungen nicht statt; wer sie mit einer zweiten Person freigibt, kann sich darin begünstigen, auch erst über eine
+  spätere Zuweisung, wofür beide einstehen. Restrisiko: Wo die Identitätsverwaltung nicht eingebunden ist, unterscheidet
+  das System nur Principals, und eine Person mit zwei Principals ändert allein.
 
 **Akzeptanzkriterien:**
 
@@ -479,6 +483,8 @@ Fehler und Wiederholungen sind kontrolliert.
 - **Negative (Freigabe durch dieselbe Person):** Gegeben: Eine Person mit zwei Principals, der die Policy alles erlaubt,
   bei eingebundener Identitätsverwaltung. Wenn: sie eine Änderung der Abbildung oder das Einschalten der Erstübernahme
   vorlegt und selbst freigibt. Dann: wird die Freigabe abgewiesen und auditiert, und der bisherige Stand gilt.
+- **Boundary (Ausschalten der Erstübernahme):** Gegeben: Ein Ziel mit eingeschalteter automatischer Erstübernahme. Wenn:
+  ein dazu berechtigter Principal sie allein ausschaltet. Dann: wirkt das ohne Freigabe sofort und ist auditiert.
 
 **Out-of-Scope:** Garantierte Unterstützung aller denkbaren Zielsysteme; Ziele sind die in f) genannten, eine Aufnahme
 weiterer Zielsysteme braucht eine Änderung des Lastenhefts; andere Verzeichnisse als das Referenzverzeichnis und Active
@@ -546,13 +552,13 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   (LH-FA-46), das Anfordern, Zustimmen und Ablehnen beim zustimmungspflichtigen Zuordnen, Ändern und Lösen eines
   Principals (LH-FA-24 f)) und, wo die Identitätsverwaltung der IAM-Module eingebunden ist, die manuelle Entscheidung
   über einen quarantänierten oder dauerhaft fehlgeschlagenen Provisionierungsauftrag (LH-FA-05), das Freigeben einer
-  Rückführung und das Freigeben und Ablehnen einer Änderung der Abbildung oder der Erstübernahme eines Ziels (LH-FA-05
-  l)); alle drei bleiben ohne IAM nutzbar (LH-FA-05, LH-FA-33). Sie darf nur ein Principal, dem das Framework eine
-  Identität zuordnet (LH-FA-24), die im Mandanten vorhanden, `ACTIVE`, ohne fälligen Austritt (LH-FA-48 c)) und von der
-  Art `PERSON` ist; sonst wird die Handlung mit einer Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
-  Maßgeblich ist der Zeitpunkt der Handlung. Nicht betroffen sind die Mandantenverwaltung, die ohne Mandantenkontext
-  wirkt (LH-FA-37), und die signierte Freigabe eines Regelpakets (LH-FA-14); zeitgesteuerte Übergänge sind keine
-  Handlungen eines Principals.
+  Rückführung und das Freigeben und Ablehnen einer Änderung der Abbildung oder des Einschaltens der Erstübernahme eines
+  Ziels (LH-FA-05 l)); alle drei bleiben ohne IAM nutzbar (LH-FA-05, LH-FA-33). Sie darf nur ein Principal, dem das
+  Framework eine Identität zuordnet (LH-FA-24), die im Mandanten vorhanden, `ACTIVE`, ohne fälligen Austritt (LH-FA-48
+  c)) und von der Art `PERSON` ist; sonst wird die Handlung mit einer Zugriffsverweigerungs-Fehlerkennung abgewiesen und
+  auditiert. Maßgeblich ist der Zeitpunkt der Handlung. Nicht betroffen sind die Mandantenverwaltung, die ohne
+  Mandantenkontext wirkt (LH-FA-37), und die signierte Freigabe eines Regelpakets (LH-FA-14); zeitgesteuerte Übergänge
+  sind keine Handlungen eines Principals.
 - k) [Vier-Augen-](#glossar-vier-augen-regel) und Selbstausschlussregeln vergleichen Identitäten, nicht Principals
   allein: Eine Identität der Art `PERSON`, die Dienstidentitäten, für die sie als Verantwortliche benannt ist (auch
   während diese Verantwortung nicht wirksam ist), und alle Principals dieser Identitäten sind [dieselbe
@@ -3484,22 +3490,24 @@ Beziehungen und Bedingungen entscheidet.
   bewirkt; die Genehmigenden gelten weiter als auslösende. Ebenso gilt nicht als auslösende Person, wer ein Regelpaket
   unterschrieben oder aktiviert hat, für das, was die Verarbeitung allein wegen dessen Aktivierung bewirkt, sofern zwei
   verschiedene Personen mit Identität es unterschrieben haben; über Zugriffsanfragen, die daraus entstehen, entscheidet
-  er weiterhin nicht. Das Zusammenwirken solcher Zuweisungen und Aktivierungen untereinander und mit vorhandenen Angaben
-  hebt keine dieser beiden Ausnahmen auf, und das Ergebnis hängt, außer wie im Restrisiko zum Zeitpunkt, nicht davon ab,
-  wann verarbeitet wird; wer genehmigt hat, gilt weiter als auslösende Person. Folge: Wer eine Rolle genehmigt, lässt
-  damit zu, was die freigegebenen Regeln aus ihr und den vorhandenen Angaben folgen lassen, auch aus solchen, die die
-  Antragstellende selbst gesetzt hat; wer ein Regelpaket mit einer zweiten Person freigibt, kann sich darin begünstigen,
-  wofür beide einstehen. Restrisiko: Folgt aus einem selbst gepflegten Attribut erst zusammen mit einer genehmigten
-  Rolle ein Recht, sieht die Genehmigung das nicht; die Policy sollte solche Attribute nicht zur Selbstpflege freigeben.
-  Restrisiko zum Zeitpunkt: Reagiert ein Prozess auf einen berechneten Wert, in den solche Angaben gemeinsam eingehen,
-  oder wurde eine frühere eigene Änderung nicht auf eigene Vorteile geprüft, kann es vom Zeitpunkt der Verarbeitung
-  abhängen, ob zu Lasten der betroffenen Person abgewiesen wird oder ein Wert unbestimmt bleibt; einen Vorteil, den die
-  Ausnahmen nicht ohnehin zulassen, gewinnt sie dadurch nicht. Folge: Wer eine Verarbeitung auslösen darf, bewirkt für
-  andere, was die freigegebene Regel vorsieht, auch ohne die Erlaubnis für die einzelnen Änderungen; für sich selbst
-  gewinnt er damit ohne die Zustimmung anderer weder ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in
-  einem Ziel, und eine so entstandene Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel (Deaktivieren,
-  Löschen, Entziehen einer Zuordnung) scheitert nicht an der Policy: Die dafür nötige Rückführung (LH-FA-33) braucht
-  keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert.
+  er weiterhin nicht. Dasselbe gilt für Vorlegende und Freigebende einer Änderung der Abbildung oder der Erstübernahme
+  eines Ziels (LH-FA-05 l)), für das, was die Verarbeitung allein wegen ihrer Freigabe bewirkt. Das Zusammenwirken
+  solcher Zuweisungen, Aktivierungen und Zieländerungen untereinander und mit vorhandenen Angaben hebt keine dieser
+  Ausnahmen auf, und das Ergebnis hängt, außer wie im Restrisiko zum Zeitpunkt, nicht davon ab, wann verarbeitet wird;
+  wer genehmigt hat, gilt weiter als auslösende Person. Folge: Wer eine Rolle genehmigt, lässt damit zu, was die
+  freigegebenen Regeln aus ihr und den vorhandenen Angaben folgen lassen, auch aus solchen, die die Antragstellende
+  selbst gesetzt hat; wer ein Regelpaket oder eine Änderung eines Ziels mit einer zweiten Person freigibt, kann sich
+  darin begünstigen, wofür beide einstehen. Restrisiko: Folgt aus einem selbst gepflegten Attribut erst zusammen mit
+  einer genehmigten Rolle ein Recht, sieht die Genehmigung das nicht; die Policy sollte solche Attribute nicht zur
+  Selbstpflege freigeben. Restrisiko zum Zeitpunkt: Reagiert ein Prozess auf einen berechneten Wert, in den solche
+  Angaben gemeinsam eingehen, oder wurde eine frühere eigene Änderung nicht auf eigene Vorteile geprüft, kann es vom
+  Zeitpunkt der Verarbeitung abhängen, ob zu Lasten der betroffenen Person abgewiesen wird oder ein Wert unbestimmt
+  bleibt; einen Vorteil, den die Ausnahmen nicht ohnehin zulassen, gewinnt sie dadurch nicht. Folge: Wer eine
+  Verarbeitung auslösen darf, bewirkt für andere, was die freigegebene Regel vorsieht, auch ohne die Erlaubnis für die
+  einzelnen Änderungen; für sich selbst gewinnt er damit ohne die Zustimmung anderer weder ein Recht noch eine Rolle
+  noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage genehmigt er nicht. Ein
+  Entzug in einem Ziel (Deaktivieren, Löschen, Entziehen einer Zuordnung) scheitert nicht an der Policy: Die dafür
+  nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -3513,12 +3521,11 @@ Beziehungen und Bedingungen entscheidet.
   verschaffen. Für Rollen gilt das ebenso: Eine Rollenänderung wird abgewiesen, wenn durch sie eine Identität der Person
   des Vorschlagenden oder des Freigebenden ein Recht gewinnt, ein Verbot gegen sie nicht mehr zutrifft oder ihr
   Sollzustand ein Konto oder eine Zuordnung neu verlangt, und niemand entzieht oder verkürzt eine Zuweisung einer
-  Identität der eigenen Person, wenn damit ein Verbot gegen sie nicht mehr zutrifft. Ebenso wird eine Änderung der
-  Abbildung, des Geltungsbereichs, der Positivliste oder der automatischen Erstübernahme eines Ziels (LH-FA-05 i), j))
-  abgewiesen, wenn durch sie der Sollzustand einer Identität der Person des Vorlegenden oder des Freigebenden ein Konto
-  oder eine Zuordnung neu verlangt. Ein solcher Versuch wird abgewiesen und auditiert. Direkte Rechte an einem einzelnen
-  Objekt sind Beziehungen des Objektmodells; eine eigene Rechtetabelle gibt es nicht. Restrisiko: Rechte, die ein
-  Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework nicht.
+  Identität der eigenen Person, wenn damit ein Verbot gegen sie nicht mehr zutrifft. Ein solcher Versuch wird abgewiesen
+  und auditiert. Änderungen der Abbildung und der Erstübernahme eines Ziels prüft diese Nummer nicht; für sie gilt
+  LH-FA-05 l). Direkte Rechte an einem einzelnen Objekt sind Beziehungen des Objektmodells; eine eigene Rechtetabelle
+  gibt es nicht. Restrisiko: Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt
+  das Framework nicht.
 - i) Modell, Rechte und Beziehungen wirken nur im eigenen Mandanten (LH-FA-36). Die Mandantenverwaltung wirkt ohne
   Mandantenkontext (LH-FA-37); kein Modell eines Mandanten erlaubt sie; über sie entscheidet allein das
   Berechtigungsmodell der Installation (j)).
@@ -3672,11 +3679,9 @@ Beziehungen und Bedingungen entscheidet.
 - **Boundary (Aktivierung eines Regelpakets):** Gegeben: Ein freigegebenes Regelpaket mit einem berechneten Attribut für
   alle Identitäten, das eine Zuordnung im Ziel verlangt, unterschrieben von zwei Personen mit Identität. Wenn: es
   aktiviert wird. Dann: erhalten beide wie alle anderen Wert und Zuordnung.
-- **Negative (Zielkonfiguration zu eigenen Gunsten):** Gegeben: Eine Person, die Änderungen an der Konfiguration eines
-  Ziels vorlegen darf und selbst in der Abteilung A ist. Wenn: sie die Abbildung oder die Positivliste so ändert, dass
-  die Abteilung A, und danach so, dass eine andere Abteilung eine privilegierte Gruppe verlangt. Dann: wird das erste
-  ohne Zustandsänderung und ohne Auftrag abgewiesen und auditiert, das zweite wird mit der Freigabe durch eine andere
-  Person wirksam.
+- **Boundary (Abbildung für alle):** Gegeben: Zwei Personen mit Identität ohne Konto in einem Ziel. Wenn: eine eine
+  Abbildung vorlegt, die jeder aktiven Identität ein Konto abverlangt, und die andere sie freigibt. Dann: wird sie
+  wirksam, und beide erhalten wie alle anderen ihr Konto.
 - **Boundary (Zusammenwirken):** Gegeben: Zwei von anderen genehmigte, selbst beantragte Rollen derselben Person und ein
   früher gesetztes, dabei auf eigene Vorteile geprüftes Attribut, aus denen zusammen ein berechneter Wert eine Zuordnung
   im Ziel verlangt. Wenn: beide Zuweisungen vor und nach der Verarbeitung der jeweils anderen ausgeführt werden. Dann:
@@ -4737,7 +4742,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-value-template"></a>Value Template | Eingeschränkter, validierter Ausdruck zur Wertberechnung |
 | <a id="glossar-verwaistes-konto"></a>Verwaistes Konto | Konto in einem Ziel, das das System nicht verwaltet und dessen Abgleichsmerkmal keine Identität trifft (LH-FA-46) |
 | <a id="glossar-verwaltetes-zielobjekt"></a>Verwaltetes Zielobjekt | Objekt oder Zuordnung im Zielsystem, die ein Auftrag des Systems nachweislich angelegt hat (LH-FA-05 k)) oder die das System nach der Erstübernahme (durch einen Auftrag oder auf Anforderung, LH-FA-46) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; eine Zuordnung ist verwaltet, wenn ihr Objekt verwaltet ist und das zugeordnete Zielobjekt in der Positivliste steht. Alles andere im Ziel ist nicht verwaltet (Fremdbestand) und bleibt unberührt |
-| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf, und auch kein anderer Principal [derselben Person](#glossar-dieselbe-person) (LH-FA-06 k)): Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Eine Änderung der Abbildung oder der Erstübernahme eines Ziels gibt ein anderer Principal als der Vorlegende frei (LH-FA-05 l)). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42). Einen angehaltenen Lauf einer führenden Quelle gibt nicht der Anfordernde frei (LH-FA-45), niemand ordnet der eigenen Identität ein Konto zu (LH-FA-46) oder legt die eigene Vorgesetzte fest (LH-FA-47), und die Verantwortliche einer Dienstidentität entscheidet nicht über deren Antrag und rezertifiziert deren Zuweisungen nicht (LH-FA-49). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet nicht über Anfragen zu ihr als Begünstigter (LH-FA-47). Eine Änderung der Konfiguration einer führenden Quelle (LH-FA-45) und eine privilegierte Regeländerung, darunter jeden Stand eines Berechtigungsmodells (LH-FA-14, LH-FA-50), gibt nicht frei, wer sie erstellt hat, und niemand weist der eigenen Identität direkt eine Rolle zu (LH-FA-39 g)), niemand ändert eine Beziehung oder ein Attribut, aus denen Rechte, Konten oder Zuordnungen in Zielen folgen, zu eigenen Gunsten, auch nicht durch Anlegen, außer für Rechte am neu angelegten Objekt selbst (LH-FA-50 h)). Einer zustimmungspflichtigen Zuordnung eines Principals stimmt eine andere Person als die anfordernde zu, und keine von beiden ist betroffen (LH-FA-24 f)) |
+| <a id="glossar-vier-augen-regel"></a>Vier-Augen-Regel | Der Principal, der eine Operation anfordert, startet oder auslöst, gibt sie nicht selbst frei und hebt sie nicht selbst auf, und auch kein anderer Principal [derselben Person](#glossar-dieselbe-person) (LH-FA-06 k)): Die Rückführung auf Anforderung gibt ein anderer Principal als der Anfordernde frei, befristet und genau einmal verwendbar (LH-FA-33); eine Sicherheitssperre hebt nicht der Principal auf, der sie ausgelöst hat (LH-FA-32). Eine Rollenänderung gibt ein anderer Principal als der Ändernde frei, dessen Identität die Rolle weder trägt noch Begünstigter einer offenen Zugriffsanfrage auf sie ist (LH-FA-38). Eine Änderung der Abbildung und das Einschalten der Erstübernahme eines Ziels gibt ein anderer Principal als der Vorlegende frei (LH-FA-05 l)). Bei Zugriffsanfragen, Ausnahmen und Rezertifizierung ist zusätzlich der Begünstigte ausgeschlossen: Eine Zugriffsanfrage genehmigt weder Antragsteller noch Begünstigter (LH-FA-39), eine Ausnahme der Funktionstrennung nicht der Begünstigte, und wer sie genehmigt, genehmigt nicht die zugehörige Anfrage (LH-FA-40), und niemand rezertifiziert die eigene Zuweisung (LH-FA-42). Einen angehaltenen Lauf einer führenden Quelle gibt nicht der Anfordernde frei (LH-FA-45), niemand ordnet der eigenen Identität ein Konto zu (LH-FA-46) oder legt die eigene Vorgesetzte fest (LH-FA-47), und die Verantwortliche einer Dienstidentität entscheidet nicht über deren Antrag und rezertifiziert deren Zuweisungen nicht (LH-FA-49). Wer die Vorgesetzte einer Identität zuletzt gesetzt hat, entscheidet nicht über Anfragen zu ihr als Begünstigter (LH-FA-47). Eine Änderung der Konfiguration einer führenden Quelle (LH-FA-45) und eine privilegierte Regeländerung, darunter jeden Stand eines Berechtigungsmodells (LH-FA-14, LH-FA-50), gibt nicht frei, wer sie erstellt hat, und niemand weist der eigenen Identität direkt eine Rolle zu (LH-FA-39 g)), niemand ändert eine Beziehung oder ein Attribut, aus denen Rechte, Konten oder Zuordnungen in Zielen folgen, zu eigenen Gunsten, auch nicht durch Anlegen, außer für Rechte am neu angelegten Objekt selbst (LH-FA-50 h)). Einer zustimmungspflichtigen Zuordnung eines Principals stimmt eine andere Person als die anfordernde zu, und keine von beiden ist betroffen (LH-FA-24 f)) |
 | <a id="glossar-vorgesetzte"></a>Vorgesetzte | Höchstens eine Identität der Art `PERSON` desselben Mandanten, die einer Identität zugeordnet ist und für eine Rolle genehmigen kann; ausgetreten, `DELETED` oder gelöscht ist sie nicht wirksam, nach einer Rückkehr erst wieder mit Bestätigung; bei einer Dienstidentität tritt an ihre Stelle die Vorgesetzte der verantwortlichen Identität (LH-FA-47, LH-FA-49) |
 | <a id="glossar-weitere-komposition"></a>Weitere Komposition | Komposition der Referenzanwendung neben der Basiskomposition; die Referenzanwendung bildet in jedem Release eine mit Broker, Workflow-Engine und mehreren Services. Parität (LH-FA-11), kompositionsübergreifende E2E (LH-FA-22) und jeder Test- und Messlauf gegen sie sind für jede weitere Komposition Release-Gate |
 | <a id="glossar-werkzeug"></a>Werkzeug | Bestandteil des Frameworks außerhalb des Hexagons, der kein Adapter ist: das Testkit |
@@ -4827,3 +4832,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.60.1 | 2026-11-27 | Wortlaut: Zusammenwirken hebt die beiden Ausnahmen nicht auf, Genehmigende gelten weiter als auslösende (LH-FA-50) | — |
 | 0.61.0 | 2026-11-28 | Übrige Connector-Konfiguration allein beim Betreiber, Restrisiko; Prüfung auf eigene Vorteile für Abbildung, Geltungsbereich, Positivliste und Erstübernahme; Restrisiko Abweisung je nach Zeitpunkt der Verarbeitung (LH-FA-05, LH-FA-50) | — |
 | 0.62.0 | 2026-11-28 | Änderungen der Abbildung (mit Geltungsbereich und Positivliste) und der automatischen Erstübernahme werden erst mit der Freigabe durch eine zweite Person wirksam; Freigeben und Ablehnen als entscheidende Handlungen (LH-FA-05, LH-FA-06, LH-FA-50, Glossar) | — |
+| 0.63.0 | 2026-11-28 | Die Freigabe durch eine zweite Person ersetzt bei Änderungen der Abbildung und der Erstübernahme die Prüfung auf eigene Vorteile; Vorlegende und Freigebende gelten für die Folgen nicht als auslösende Person; das Ausschalten der Erstübernahme braucht keine Freigabe (LH-FA-05, LH-FA-06, LH-FA-50, Glossar) | — |
