@@ -73,8 +73,9 @@ als Abfrage, die je Eintrag die Prüfung des Antrags ausführt**.
    ([`SPEC-425`](../../../spec/spezifikation.md#spec-425--zugriffsanfragen-auf-einzelne-objekte)).
 5. **Eigene Vorteile.** Antrag und Zustimmung prüfen die vorgesehene Beziehung
    ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)). Für Zustimmende und von ihnen Vertretene ist allein eine
-   hinzukommende Erlaubnis an der begünstigten Identität oder für genau diese Beziehung kein Vorteil; entfallende
-   Verbote und neu verlangte Konten oder Zuordnungen werden abgewiesen.
+   hinzukommende Erlaubnis an der begünstigten Identität selbst und ihren Attributen oder für genau diese Beziehung kein
+   Vorteil, nicht das Recht an anderen Beziehungen der Identität; entfallende Verbote und neu verlangte Konten oder
+   Zuordnungen werden abgewiesen.
 6. **Bestellkatalog ohne eigenen Bestand.** Die Governance prüft je Kandidat mit derselben Funktion wie der Antrag, in
    dessen Reihenfolge und ohne zu schreiben. Er nennt nur die dafür festgelegten Angaben, den Stand einer anderen Person
    nur mit Leserecht, und liefert Seiten ohne Teilergebnis

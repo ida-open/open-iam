@@ -188,12 +188,14 @@ Zeitsteuerung**.
    und Systemrolle sagen, wer in Frage kommt; handeln und lesen darf er erst mit der ausdrücklichen Erlaubnis der Policy
    ([ADR-0044](0044-vertrag-des-policy-ports.md)). Eine Anfrage entscheidet nur ein Principal, den die Rolle für die
    offene Stufe bestimmt oder der eine solche Person vertritt, **und** dem die Policy `access.request.approve` erlaubt;
-   Mit derselben Erlaubnis lesen Verantwortliche und die Vorgesetzte die Anfragen; Benennung und Vertretung geben kein
-   Leserecht. Ein Prüfender entscheidet und liest seine Kampagne mit `recertification.decide`, der Security Officer mit
-   `sod.exception.approve` und `recertification.escalation.decide`. Der Antragsteller liest und zieht seine eigene
-   Anfrage ohne Berechtigung zurück. Genehmigen, Ablehnen, Rezertifizieren, Freigeben und Ablehnen einer Änderung einer
-   Rolle oder eines Zugriffsangebots, Festlegen einer Vertretung und Genehmigen einer Ausnahme sind entscheidende
-   Handlungen: Sie brauchen die zugeordnete, aktive Identität einer Person, und die Vier-Augen-Regel vergleicht Personen
+   Mit derselben Erlaubnis lesen Verantwortliche und die Vorgesetzte die Anfragen, und wer eine Anfrage gerade
+   entscheiden darf, auch benannt oder in Vertretung, liest sie, solange er das darf; sonst geben Benennung und
+   Vertretung kein Leserecht. Ein Prüfender entscheidet und liest seine Kampagne mit `recertification.decide`, der
+   Security Officer mit `sod.exception.approve` und `recertification.escalation.decide`. Der Antragsteller liest und
+   zieht seine eigene Anfrage ohne Berechtigung zurück. Genehmigen, Ablehnen, Rezertifizieren, Freigeben und Ablehnen
+   einer Änderung einer Rolle oder eines Zugriffsangebots, Festlegen einer Vertretung und Genehmigen einer Ausnahme sind
+   entscheidende Handlungen: Sie brauchen die zugeordnete, aktive Identität einer Person, und die Vier-Augen-Regel
+   vergleicht Personen
    ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person)); fehlt die
    Zuordnung, wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des
    Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die Allowlist der

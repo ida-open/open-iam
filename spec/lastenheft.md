@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.70.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.71.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
 
@@ -2519,8 +2519,10 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   beantragt.
 - k) Eine Anfrage liest ihr Antragsteller. Wer für die Rolle verantwortlich ist, liest die Anfragen zu ihr nur, wenn ihm
   die Policy das ausdrücklich erlaubt (Deny-by-default, LH-FA-06 i)), die Vorgesetzte des Begünstigten ebenso; jeder
-  andere Principal braucht ebenfalls eine ausdrückliche Erlaubnis der Policy. Die Begründungen sieht nur, wer die
-  Anfrage lesen darf.
+  andere Principal braucht ebenfalls eine ausdrückliche Erlaubnis der Policy. Wer eine beantragte Anfrage in diesem
+  Zeitpunkt nach c) entscheiden darf, auch als benannter Genehmigender oder in Vertretung (l)), liest sie, solange er
+  das darf; als Erlaubnis dafür gilt seine Erlaubnis zum Entscheiden. Die Begründungen sieht nur, wer die Anfrage lesen
+  darf.
 - l) Vertretung: Eine Identität der Art `PERSON` kann für das Genehmigen von Zugriffsanfragen und das Rezertifizieren
   (LH-FA-42) eine andere solche Identität des Mandanten befristet als ihre [Vertretung](#glossar-vertretung) festlegen,
   höchstens für die je Installation einstellbare Höchstdauer (ganze Tage, mindestens ein Tag, Default 90); auch ihre
@@ -2639,6 +2641,10 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   Besetzung den Antrag abweist (LH-FA-47 e), LH-FA-52 c)). Wenn: ein Principal den Katalog für sich liest, nach einer
   Kategorie filtert und für jeden nicht als vorhanden oder offen ausgewiesenen Eintrag einen Antrag stellt. Dann: werden
   genau diese Anträge angenommen, vorhandene und offene sind ausgewiesen, und die übrigen fehlen.
+- **Boundary (Lesen beim Entscheiden):** Gegeben: Eine beantragte Anfrage, eine benannte Genehmigende der offenen Stufe
+  und eine Vertretung, beide mit Erlaubnis der Policy zum Entscheiden und ohne eigene zum Lesen. Wenn: sie die Anfrage
+  lesen, solange sie entscheiden dürfen, und erneut nach der eigenen Zustimmung bzw. nach dem Ende der Vertretung. Dann:
+  gelingt das erste samt Begründung, und danach wird der Zugriff abgewiesen.
 
 **Out-of-Scope:** Mehr als drei Genehmigungsstufen oder mehr als zwei Zustimmungen je Stufe; das Weitergeben einer
 Vertretung; Eskalation bei ausbleibender Entscheidung; mehrere Rollen in einer Anfrage mit gemeinsamem Ergebnis;
@@ -3931,10 +3937,11 @@ Objektmodells; Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder Bezie
   Person als verantwortlich für ein Zielobjekt fest (LH-FA-06 k)), und wer eine Verantwortliche zuletzt gesetzt hat,
   entscheidet über keine Anfrage zu diesem Zielobjekt (wie LH-FA-47 c)). Zustimmen und das Ausführen der Anfrage gelten
   für Zustimmende und von ihnen Vertretene nicht deshalb als Änderung zu eigenen Gunsten (LH-FA-50 h)), weil sie dadurch
-  Rechte an der begünstigten Identität oder an dieser Beziehung gewinnen; gewinnen sie ein Recht an einem anderen
-  Objekt, trifft ein Verbot gegen sie nicht mehr zu oder verlangt ihr Sollzustand ein Konto oder eine Zuordnung neu,
-  wird abgewiesen. Restrisiko: Für Verantwortliche, die festgelegt wurden, bevor ein Angebot ihre Beziehungsart nannte,
-  kennt das System die festlegende Person nicht.
+  Rechte an der begünstigten Identität oder an dieser Beziehung gewinnen; an der begünstigten Identität heißt an ihr
+  selbst und ihren Attributen. Gewinnen sie ein Recht an einem anderen Objekt oder das Recht, andere Beziehungen
+  anzulegen oder zu entfernen, auch andere der begünstigten Identität, trifft ein Verbot gegen sie nicht mehr zu oder
+  verlangt ihr Sollzustand ein Konto oder eine Zuordnung neu, wird abgewiesen. Restrisiko: Für Verantwortliche, die
+  festgelegt wurden, bevor ein Angebot ihre Beziehungsart nannte, kennt das System die festlegende Person nicht.
 - d) Eine Zugriffsanfrage nennt statt der Rolle das Angebot und das Zielobjekt. Für sie gelten LH-FA-39 a) bis l)
   sinngemäß; je Identität, Angebot, Zielobjekt und Art ist höchstens eine offen. Ausgeführt wird sie, indem die
   Beziehung angelegt bzw. entfernt wird, gemeinsam mit dem Zustand der Anfrage oder gar nicht. Wird das Zielobjekt
@@ -3967,9 +3974,9 @@ Objektmodells; Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder Bezie
 - **Boundary (Austritt):** Gegeben: Eine Identität mit einem Zugriff aus einer Anfrage und einer offenen Anfrage. Wenn:
   sie austritt. Dann: ist die Beziehung entfernt und die Anfrage gescheitert.
 - **Boundary (Rechte der Zustimmenden):** Gegeben: Ein Modell, nach dem Eigentümer eines Projekts dessen Mitglieder
-  lesen dürfen, und eines, nach dem sie mit der Aufnahme zusätzlich ein anderes Objekt ändern dürfen. Wenn: die
-  Eigentümerin eine Mitgliedschaft genehmigt. Dann: gelingt das im ersten Fall, und im zweiten wird die Zustimmung
-  abgewiesen und auditiert.
+  lesen dürfen, eines, nach dem sie mit der Aufnahme zusätzlich ein anderes Objekt ändern dürfen, und eines, nach dem
+  sie damit andere Beziehungen des Mitglieds anlegen oder entfernen dürfen. Wenn: die Eigentümerin eine Mitgliedschaft
+  genehmigt. Dann: gelingt das im ersten Fall, und in den beiden anderen wird die Zustimmung abgewiesen und auditiert.
 
 **Out-of-Scope:** Funktionstrennung über Zugriffsangebote (LH-FA-40 gilt für Rollen); Beziehungen, an denen keine
 Identität beteiligt ist; Zugriff auf alle Objekte eines Teilbaums mit einem Antrag; technische Konten, Geräte, Lizenzen
@@ -5060,3 +5067,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.69.0 | 2026-11-28 | Dauerhaftigkeit versandter Ereignisse im Messaging-Broker: drei Kopien, Bestätigung ab zwei, keine Führung ohne bestätigten Stand, geprüft bei der Initialisierung, Abweichung nur ausdrücklich und begründet, Restrisiko (LH-FA-04, LH-QA-02, LH-QA-08) | — |
 | 0.69.1 | 2026-11-28 | Wortlaut: Wo das Framework gemeint ist, steht Initialisierung statt Start; kein geänderter Inhalt (LH-FA-01, LH-FA-05, LH-FA-07, LH-FA-10, LH-FA-15, LH-FA-33, LH-FA-34, LH-FA-39) | — |
 | 0.70.0 | 2026-11-28 | Restrisiko des Messaging-Brokers erweitert: Verlass auf das Verhalten des Brokers, Ausfall einzelner Knoten; der Stand der Zustellung wird nicht geprüft, wenn ihn nicht der Adapter anlegt, und sein Verlust hält die Zustellung an (LH-FA-04) | — |
+| 0.71.0 | 2026-11-28 | Wer eine beantragte Zugriffsanfrage entscheiden darf, liest sie, solange er das darf; bei Zugriffen auf Objekte gehören andere Beziehungen der begünstigten Identität nicht zur Ausnahme für Zustimmende (LH-FA-39, LH-FA-52) | — |

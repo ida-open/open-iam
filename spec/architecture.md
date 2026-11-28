@@ -888,7 +888,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei Genehmigungskennzeichen nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
 | Eine Beziehung der Art eines wirksamen Angebots entsteht auf jedem Weg nur nach der Zugriffsschranke; ein Angebot ändert sich nur mit einer zweiten Person | `ARC-109` | SPEC-423, SPEC-424 |
 | Der Bestellkatalog zeigt nur Zulässiges mit festen Feldern und sagt ohne Leserecht nichts über den Stand anderer | `ARC-110` | SPEC-413 |
-| Eine Vertretung ist befristet, nicht weitergebbar, gibt kein Leserecht und braucht eine eigene Erlaubnis; niemand zählt in einer Anfrage doppelt | `ARC-111`, `ARC-077` | SPEC-412, SPEC-310 Nr. 4 c) |
+| Eine Vertretung ist befristet, nicht weitergebbar, gibt Leserecht allein für Anfragen, die gerade in Vertretung entschieden werden dürfen, und braucht eine eigene Erlaubnis; niemand zählt in einer Anfrage doppelt | `ARC-111`, `ARC-077` | SPEC-412, SPEC-310 Nr. 4 c) |
 | Eine Zugriffsanfrage entscheidet nur, wer für die offene Stufe bestimmt ist oder eine solche Person vertritt und wem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter, auch nicht über einen anderen Principal derselben Person | `ARC-077`, `ARC-089`, `ARC-111` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), SPEC-348 |
 | Benennung als Prüfender, Verantwortung für eine Rolle, Vorgesetztenverhältnis und Systemrolle allein berechtigen weder zum Handeln noch zum Lesen; ohne Erlaubnis der Policy liest und zieht nur der Antragsteller die eigene Anfrage zurück | `ARC-006`, `ARC-077` bis `ARC-079` | [`LH-FA-06`](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
 | Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch eine zweite Person, deren Identitäten die Rolle weder tragen noch offen angefragt haben | `ARC-075`, `ARC-076`, `ARC-089` | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
@@ -1389,10 +1389,11 @@ stehen in der Spezifikation; die Sicht zeigt nur, wo sie stecken.
   jemand eine bestimmte Person vertreten (`ARC-111`). Jede Zustimmung braucht die ausdrückliche Erlaubnis der Policy
   (`ARC-006`) und folgt der Vier-Augen-Regel über Identität und Person aus der Zuordnung (`ARC-089`); die Zuordnung der
   Zustimmungen zu den Stufen steht in SPEC-310 Nr. 4. Verantwortliche und Vorgesetzte lesen Anfragen nur mit dieser
-  Erlaubnis, der Antragsteller seine eigene ohne weitere; Benennung und Vertretung geben kein Leserecht. Unter den
-  Bedingungen von SPEC-310 Nr. 9 und SPEC-425 Nr. 5 entfällt eine Zustimmung wieder, samt denen höherer Stufen.
-  Genehmigung und Ausführung sind getrennte Schritte; die Ausführung wird nach einem Abbruch genau einmal nachgeholt,
-  und ein vorübergehender technischer Fehler oder die Sperre des Mandanten lassen die Anfrage nicht scheitern.
+  Erlaubnis, der Antragsteller seine eigene ohne weitere. Wer eine Anfrage in diesem Zeitpunkt entscheiden darf, liest
+  sie, solange er das darf; sonst geben Benennung und Vertretung kein Leserecht. Unter den Bedingungen von SPEC-310 Nr.
+  9 und SPEC-425 Nr. 5 entfällt eine Zustimmung wieder, samt denen höherer Stufen. Genehmigung und Ausführung sind
+  getrennte Schritte; die Ausführung wird nach einem Abbruch genau einmal nachgeholt, und ein vorübergehender
+  technischer Fehler oder die Sperre des Mandanten lassen die Anfrage nicht scheitern.
 - d) **Funktionstrennung (`ARC-078`).** Die Regeln gehören zum Regelkatalog (`ARC-019`) und werden wie Regelpakete
   freigegeben (`ARC-025`). Ausnahmen sind befristet, vom Security Officer mit Erlaubnis der Policy genehmigt und nicht
   vom Begünstigten; wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage. Eine neue Regel meldet Konflikte

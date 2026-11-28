@@ -3913,6 +3913,8 @@ eine Quelle, in der das Muster des Pins in keiner Zeile trifft (`pinsync-no-matc
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
 sagt `make help`.
 
+## 7a. Publikation und Lieferkette
+
 ### SPEC-059 — Maven-Artefaktkatalog und Publikationsstatus
 
 Die Matrix SPEC-107 führt 18 funktionale Artefakte, darunter `blf-security-oidc` (SPEC-109) und `blf-policy`, und ein
@@ -4164,6 +4166,8 @@ Exit `2` ist **nicht** bestanden. Für Releases sind beide Targets verpflichtend
 `warn-only` bei fehlenden Scandaten. **Randformen:** Der Gate-Lauf braucht kein Netz: Er liest den Advisory- und
 Lizenz-Snapshot, den der Release-Prozess vorher ablegt (SPEC-070). Fehlt der Snapshot oder ist er älter als
 `ADVISORY_MAX_AGE` (SPEC-167), ist das Ergebnis `ERROR` mit Exit `2`, und es findet keine Publikation statt.
+
+## 7b. Architektur- und Vertragsprüfung
 
 ### SPEC-074 — Testorakel und maschinenlesbarer Bericht
 
@@ -4427,6 +4431,8 @@ Outbound Port.
    (SPEC-101); sie sind Klassen, keine Schnittstellen, die ein anderes Modul implementiert.
    Test-Fixtures führen keine produktive Abhängigkeitskante ein (SPEC-061). Eine Ausnahme von einer Regel `HEX-nn` ist
    eine Architektur-Ausnahme nach SPEC-080.
+
+## 7c. Messung, Usability und Rückverfolgbarkeit
 
 ### SPEC-203 — Leistungs-, Skalierungs- und Wiederherstellungsmessung
 Technische Ausführung von [LH-QA-05](lastenheft.md#lh-qa-05--api-performance),
@@ -8546,8 +8552,13 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    - b) wer zu diesem Zeitpunkt in `owners` der Rolle steht (nicht ruhend) oder die wirksame Vorgesetzte des
      Begünstigten ist und dem die Policy `access.request.approve` ausdrücklich erlaubt; die Verantwortung bzw. das
      Vorgesetztenverhältnis allein genügt nicht (Nr. 4 a)),
-   - c) Principals mit `access.request.read`, auch benannte Genehmigende und Vertretungen: Benennung und Vertretung
-     geben kein Leserecht.
+   - c) Principals mit `access.request.read`,
+   - d) wer die Anfrage in diesem Zeitpunkt entscheiden darf: Sie ist `REQUESTED`, und er erfüllt Nr. 4 a) bis c),
+     selbst für die offene Stufe bestimmt, auch als benannter Genehmigender, oder in Vertretung (SPEC-412 Nr. 6 a) bis
+     d)); bei einer Anfrage auf einen Zugriff gilt zusätzlich SPEC-425 Nr. 3. Beim Lesen nennt der Vertretende keine
+     vertretene Person; es zählt jede wirksame Vertretung, die er ausübt. Ein weiteres Leserecht folgt daraus nicht:
+     Nach seiner Zustimmung, während einer anderen offenen Stufe und nach dem Ende der Anfrage oder der Vertretung
+     gelten a) bis c). Benennung und Vertretung allein geben kein Leserecht.
 
    Jeder andere erhält `ACCESS_DENIED` (SPEC-126), eine Liste enthält nur Anfragen, die der Aufrufer lesen darf, und
    `justification` und `reason` sind nur für diese Leser sichtbar.
@@ -9162,7 +9173,8 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
      Ausschlüsse auch nach dem Ende der Vertretung weiter geprüft werden. Eine vor ihrem Ende gegebene Zustimmung
      bleibt; mit einer Sicherheitssperre der vertretenen oder der festlegenden Person entfällt sie, solange die Anfrage
      nicht ausgeführt ist (SPEC-310 Nr. 9 a)). Eine Entscheidung der Rezertifizierung ist ausgeführt und bleibt.
-   - g) Die Vertretung gibt kein Leserecht: Anfragen, Kampagnen und Berichte liest der Vertretende allein mit eigenen
+   - g) **Lesen:** Eine Anfrage, die er in Vertretung entscheiden darf, liest der Vertretende nach SPEC-310 Nr. 7 d).
+     Sonst gibt die Vertretung kein Leserecht: Anfragen, Kampagnen und Berichte liest er allein mit eigenen
      Berechtigungen (SPEC-310 Nr. 7, SPEC-312 Nr. 6).
 7. **Berechtigungen, Audit, Ereignisse und Lesen:** Die Berechtigungen stehen in SPEC-314 Nr. 2. Festlegen, Beenden,
    Ablauf und jede abgewiesene Festlegung oder Beendigung sind `DEPUTYSHIP_CHANGE` (`objectRef.kind` `DEPUTYSHIP`, bei
@@ -9257,7 +9269,7 @@ Technische Ausführung der gemeinsamen Regeln von
    | `role.change.approve` | Rollenänderung freigeben oder ablehnen | Policy des Mandanten |
    | `role.assign`, `role.revoke` | direkt zuweisen bzw. entziehen | Policy des Mandanten |
    | `access.request.self`, `access.request.other` | für die eigene bzw. eine andere Identität beantragen | Policy des Mandanten |
-   | `access.request.approve` | entscheiden; als Verantwortlicher die Anfragen zur Rolle und als Vorgesetzte die des Begünstigten lesen (SPEC-310 Nr. 7 b)) | Policy des Mandanten; zusätzlich Verantwortung nach `owners`, Benennung in der offenen Stufe, Vorgesetztenverhältnis oder Vertretung (SPEC-310 Nr. 4 a)) |
+   | `access.request.approve` | entscheiden; als Verantwortlicher die Anfragen zur Rolle und als Vorgesetzte die des Begünstigten lesen (SPEC-310 Nr. 7 b)); eine Anfrage lesen, solange man sie entscheiden darf (SPEC-310 Nr. 7 d)) | Policy des Mandanten; zusätzlich Verantwortung nach `owners`, Benennung in der offenen Stufe, Vorgesetztenverhältnis oder Vertretung (SPEC-310 Nr. 4 a)) |
    | `access.request.approve.delegated` | in Vertretung entscheiden (SPEC-412 Nr. 6) | Policy des Mandanten; zusätzlich wirksame Vertretung |
    | `access.request.read` | fremde Anfragen lesen | Policy des Mandanten |
    | `sod.exception.approve` | Ausnahme genehmigen | nur Systemrolle `security-officer` (SPEC-202 Nr. 12) |
@@ -9436,7 +9448,7 @@ SPEC-344, SPEC-367 und SPEC-399. Jedes Szenario prüft Zustände, Audit, Ereigni
 | GOV-E2E-002 | Anfrage bis Ausführung mit einem Genehmigenden, danach Entzugsanfrage; für sich selbst und für andere | `EXECUTED`, genau eine Zuweisung, Auftrag verifiziert; Entzug provisioniert; Audit von Antrag, Zustimmung und Ausführung ohne Begründungstext |
 | GOV-E2E-003 | Zwei Zustimmungen in einer Stufe `OWNERS`: A stimmt zu, A erneut, B stimmt zu | Nach A `REQUESTED` ohne Zuweisung, A erneut `FOUR_EYES_VIOLATION`, nach B `APPROVED` und `EXECUTED` |
 | GOV-E2E-004 | Ablehnung, Rücknahme, Verfall: eine Anfrage unmittelbar vor `dueAt` genehmigen; die Frist einer anderen läuft während eines Ausfalls ab; Entscheidungen und Rücknahmen an Endzuständen; Antragsfrist unter 1 Tag | `REJECTED` bzw. `WITHDRAWN` ohne Zuweisung und Auftrag; genau ein Verfall mit Auslöser System; `ACCESS_REQUEST_STATE_INVALID`; `GOVERNANCE_CONFIGURATION_INVALID` |
-| GOV-E2E-005 | Vier-Augen-Regel und Berechtigung (Antragsteller, Begünstigter, nicht Verantwortlicher mit Erlaubnis der Policy, Verantwortlicher ohne Festlegung der Policy und mit `DENY`, ohne Identität), direkte Zuweisung einer genehmigungspflichtigen Rolle durch Principal und Regelkatalog, Relation über die Relationsports; Lesen einer Anfrage durch den Antragsteller, durch einen Verantwortlichen ohne und mit Erlaubnis der Policy und durch einen Principal ohne Berechtigung; die weiteren Negativfälle von Anfrage und Zustand | `ACCESS_DENIED`, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, Anfrage bleibt `REQUESTED`, Versuche auditiert; `ROLE_APPROVAL_REQUIRED` bzw. `MANAGED_TYPE_WRITE_REJECTED` ohne Zuweisung und Auftrag; Lesen nur für Antragsteller und Verantwortlichen mit Erlaubnis, sonst `ACCESS_DENIED` ohne Begründungstext; je Fall der Code aus SPEC-318 |
+| GOV-E2E-005 | Vier-Augen-Regel und Berechtigung (Antragsteller, Begünstigter, nicht Verantwortlicher mit Erlaubnis der Policy, Verantwortlicher ohne Festlegung der Policy und mit `DENY`, ohne Identität), direkte Zuweisung einer genehmigungspflichtigen Rolle durch Principal und Regelkatalog, Relation über die Relationsports; Lesen einer Anfrage durch den Antragsteller, durch einen Verantwortlichen ohne und mit Erlaubnis der Policy und durch einen Principal ohne Berechtigung; die weiteren Negativfälle von Anfrage und Zustand; Lesen und Liste durch eine benannte Genehmigende und eine Vertretung ohne `access.request.read` vor, während und nach ihrer offenen Stufe, nach der eigenen Zustimmung, ohne Erlaubnis zum Entscheiden und nach dem Ende der Vertretung | `ACCESS_DENIED`, `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, Anfrage bleibt `REQUESTED`, Versuche auditiert; `ROLE_APPROVAL_REQUIRED` bzw. `MANAGED_TYPE_WRITE_REJECTED` ohne Zuweisung und Auftrag; Lesen nur für Antragsteller und Verantwortlichen mit Erlaubnis, sonst `ACCESS_DENIED` ohne Begründungstext; je Fall der Code aus SPEC-318; die benannte Genehmigende und die Vertretung lesen die Anfrage samt Begründung allein, solange sie entscheiden dürfen |
 | GOV-E2E-006 | Abbruch zwischen Genehmigung und Ausführung; Datenhaltung vorübergehend nicht verfügbar; Mandant gesperrt; beantragte und genehmigte Anfragen beider Arten beim Austritt (auch durch Wechsel nach `LEFT`) und beim Löschen der Identität, eine Beurlaubung; je ein Fall pro `failureReason` der Ausführung (neue Regel, zweite Zustimmung oder weitere Stufe verlangt, Höchstdauer verkürzt, Ende vergangen, Zuweisung bereits entzogen) mit wiederholter Ausführung | Nach dem Wiederanlauf genau einmal ausgeführt, keine doppelte Wirkung; bei Fehler und Sperre nicht gescheitert; je Fall genau einmal `FAILED` mit dem Grund, ohne Zuweisung, Entzug und Auftrag, ein Audit-Ereignis mit Auslöser System; neue Anfrage zulässig; beim Austritt und Löschen sofort `FAILED` mit `IDENTITY_NOT_ASSIGNABLE`, danach Entscheidung `ACCESS_REQUEST_STATE_INVALID`; bei Beurlaubung bleibt die Anfrage offen |
 | GOV-E2E-007 | Funktionstrennung an allen fünf Prüfpunkten (Antrag, Genehmigung, Ausführung, direkte Zuweisung, Bestätigung); gleichzeitige direkte Zuweisungen; Gültigkeit am Ende bzw. vor dem Ende der anderen; neue Regel bei bestehenden Zuweisungen | Abweisung mit `SOD_CONFLICT` und Regelbezug je Prüfpunkt; höchstens eine gleichzeitige gelingt; Beginn gleich Ende zulässig; Konflikt gemeldet, Zuweisungen unverändert |
 | GOV-E2E-008 | Ausnahme: durch Security Officer genehmigt, Anfrage von einem anderen genehmigt; Begünstigter, ohne Rolle, Security Officer ohne Zuteilung der Policy, ohne Ende oder Begründung; Ende genau und mehr als 90 Tage nach Genehmigung; dieselbe Person als Genehmigende beider, in beiden Reihenfolgen; Ablauf während eines Ausfalls | Happy Path ausgeführt und auditiert; `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, `SOD_EXCEPTION_INVALID`; genau 90 Tage angenommen; genau ein Ablauf mit Meldung, Zuweisungen bleiben, neue Zuweisung abgewiesen |
@@ -12705,3 +12717,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-28 | Lastenheft 0.69.1 und 0.70.0: Restrisiko beim Verlass auf das Verhalten des Brokers und beim nicht geprüften Stand der Zustellung, Vorbedingung der Fälle zum Knotenausfall; betroffene Anforderungen: [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
 | 2026-11-28 | Quelle des neutralen Schemaformats am Tag `v1.16.1`; das Format ist unverändert; betroffene Anforderungen: [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) |
 | 2026-11-28 | Feste Kennungen der Verbraucherrollen, Namen der Abonnements aus Kennung der Installation und Rolle, Kurzname je Ziel bei NATS, Kennung der Installation Pflicht mit jedem Messaging-Adapter; betroffene Anforderungen: [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) |
+| 2026-11-28 | Lastenheft 0.71.0: Lesen einer Anfrage, solange man sie entscheiden darf; Abschnitt 7 mit den Kapiteln 7a bis 7c ohne geänderten Inhalt; betroffene Anforderungen: [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) |

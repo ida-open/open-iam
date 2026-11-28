@@ -72,8 +72,11 @@ im eigenen Namen entscheidet**.
    Person darf weder antragstellend noch begünstigt sein. Alle drei zählen zusammen höchstens einmal. Die Zustimmung
    hält fest, wen sie vertrat und wer festlegte, sodass die Ausschlüsse nach dem Ende der Vertretung weiter prüfbar
    sind.
-6. **Grenzen.** Die Vertretung gibt kein Leserecht, ist nicht weitergebbar, und die Eskalation an den Security Officer
-   sowie andere entscheidende Handlungen vertritt niemand.
+6. **Grenzen.** Die Vertretung ist nicht weitergebbar, und die Eskalation an den Security Officer sowie andere
+   entscheidende Handlungen vertritt niemand. Lesen darf die Vertretende eine Anfrage allein, solange sie sie in
+   Vertretung entscheiden darf; sonst gibt die Vertretung kein Leserecht, auch nicht auf Kampagnen und Berichte. Ohne
+   dieses Lesen müsste jede Vertretung zusätzlich ein Leserecht auf alle Anfragen erhalten, das über ihre Dauer und ihre
+   Entscheidungen hinausreicht.
 
 ## Verglichene Alternativen
 
@@ -100,6 +103,8 @@ Zur Vertretung:
 - Positiv: Stufen und Vertretung laufen durch dieselbe Entscheidung und dieselbe Vier-Augen-Prüfung für Rollen und
   Zugriffe.
 - Negativ: Ob genug verschiedene Personen für alle Stufen bestehen, prüft die Definition nicht.
+- Negativ: Wer entscheiden darf, sieht Anfrage und Begründung ohne eigene Vergabe eines Leserechts; nach der
+  Entscheidung sieht er sie nicht mehr, wenn er kein Leserecht hat.
 - Negativ: Eine Vorgesetzte kann eine gefügige Vertretung festlegen, die mit ihr zusammenwirkt, wenn weder sie noch die
   Vertretende antragstellend oder begünstigt ist.
 - Negativ: Die Höchstdauer begrenzt jede einzelne Vertretung, nicht eine Folge anschließender Vertretungen.

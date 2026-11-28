@@ -127,8 +127,8 @@ nachgeholt.
 **Wer:** Nur wer **beides** erfüllt: für die **offene Stufe** bestimmt (verantwortlich, benannt, wirksame Vorgesetzte
 des Begünstigten oder [Vertretung](#eine-vertretung-festlegen-und-beenden) einer solchen Person) **und** von der Policy
 ausdrücklich berechtigt (`access.request.approve`). Wenn Sie jemanden eintragen, teilen Sie auch die Berechtigung zu.
-**Benannte Genehmigende und Vertretungen brauchen zusätzlich `access.request.read`**, sonst sehen sie die Anfrage und
-ihre Begründung nicht, über die sie entscheiden.
+Ein Leserecht brauchen Sie dafür nicht: Solange Sie eine Anfrage entscheiden dürfen, sehen Sie sie samt Begründung und
+finden sie in Ihrer Liste.
 
 **Ausschlüsse:** weder die Person des Antragstellers noch die des Begünstigten; nicht wer die Vorgesetzte des
 Begünstigten zuletzt gesetzt hat; bei einer Anfrage eines Prozesses nicht, wessen Handlung ihn ausgelöst hat; nicht wer
@@ -155,9 +155,11 @@ Audit. Steht ein Hindernis schon fest, bleibt die Anfrage beantragt.
 **Zustände:** [Zustände einer Zugriffsanfrage](#nachschlagen-zustände-einer-zugriffsanfrage).
 
 **Wer darf lesen:** der Antragsteller seine eigene ohne weitere Berechtigung; Verantwortliche der Rolle bzw. des
-Zielobjekts und die wirksame Vorgesetzte, wenn die Policy ihnen das Entscheiden erlaubt; sonst nur mit
-`access.request.read`, auch benannte Genehmigende und Vertretungen (Benennung und Vertretung geben kein Leserecht).
-Begründungen sieht nur, wer lesen darf; Listen enthalten nur lesbare Anfragen.
+Zielobjekts und die wirksame Vorgesetzte, wenn die Policy ihnen das Entscheiden erlaubt; **wer die Anfrage gerade
+entscheiden darf**, auch als benannte Genehmigende oder in Vertretung, solange das gilt; sonst nur mit
+`access.request.read`. Nach der eigenen Entscheidung, während einer anderen Stufe und nach dem Ende der Anfrage sehen
+benannte Genehmigende und Vertretungen sie also nur mit `access.request.read`. Begründungen sieht nur, wer lesen darf;
+Listen enthalten nur lesbare Anfragen.
 
 Ob die Provisionierung im Ziel gelungen ist, zeigt nicht „ausgeführt“, sondern der Provisionierungsauftrag.
 
@@ -209,8 +211,9 @@ Niemand legt sich selbst fest.
    Vertretung ist eine andere Identität der Art `PERSON`.
 2. Teilen Sie der Vertretung neben dem Entscheiden das Entscheiden in Vertretung zu
    (`access.request.approve.delegated` bzw. `recertification.decide.delegated`), zusätzlich `access.request.approve`
-   bzw. `recertification.decide`. **Die Vertretung gibt kein Leserecht:** Teilen Sie ihr auch `access.request.read` bzw.
-   `recertification.read` zu, sonst entscheidet sie ohne Sicht auf Anfrage, Kampagne und Bericht.
+   bzw. `recertification.decide`. Anfragen, die sie entscheiden darf, sieht die Vertretung damit. **Für Kampagnen und
+   Berichte gibt die Vertretung kein Leserecht:** Teilen Sie ihr dafür `recertification.read` zu, sonst entscheidet sie
+   in der Rezertifizierung ohne Sicht.
 3. Zum Entscheiden nennt die Vertretung die vertretene Identität und handelt **im eigenen Namen**.
 4. Zum Beenden: `end`, durch die beiden Beteiligten selbst oder die Vorgesetzte (`deputy.end`).
 
@@ -461,7 +464,7 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 |---|---|---|
 | Vorgesetzte | die wirksame Vorgesetzte des Begünstigten; höchstens eine solche Stufe | eine |
 | Verantwortliche | die verantwortlichen Principals | eine oder zwei |
-| benannte Genehmigende | je Stufe eine eigene Liste, mindestens so viele wie Zustimmungen; zum Lesen brauchen sie `access.request.read` | eine oder zwei |
+| benannte Genehmigende | je Stufe eine eigene Liste, mindestens so viele wie Zustimmungen | eine oder zwei |
 
 ## Nachschlagen: Zustände einer Zugriffsanfrage
 
