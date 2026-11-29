@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `main`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-29.
 
