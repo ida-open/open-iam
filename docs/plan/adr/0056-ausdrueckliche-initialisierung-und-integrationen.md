@@ -107,7 +107,7 @@ Für die Integrationen:
   ([`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 6); eine Instanz ohne
   Angabe kann bedienen, bevor eine andere diese Schritte beendet hat.
 - Negativ: Bei Aufteilung auf mehrere Prozesse wartet keiner auf das, was allein ein anderer anwendet.
-- Folgepflicht: Ein neuer Driving Port prüft den Zustand; die offenen Prüfungen zu Micronaut und zu den
+- Folgepflicht: Ein neuer Driving Port prüft den Zustand; die Nachweise zu Micronaut und zu den
   Laufzeitversionen ([`SPEC-432`](../../../spec/specification.md#spec-432--integrationen-für-spring-boot-und-micronaut))
   sind vor der Umsetzung zu belegen.
 

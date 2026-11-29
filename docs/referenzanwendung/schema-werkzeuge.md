@@ -31,8 +31,8 @@ Migrationsschritt. Er hat drei Handgriffe:
 Der Migrationsschritt schreibt kein Versionszeichen, veröffentlicht keinen Stand der Typen, lädt nichts nach und
 verlangt keine Freigabe; für Generator und Runner gibt es keinen Vertrag, den das Framework festlegt. Bei der
 Initialisierung prüft die Anwendung nicht, ob das Schema zu den Typen passt. Für die Datenbank der Ablage legt der
-Migrationsschritt außerdem Schema und beide Rollen an; dass Generator und Runner dafür ohne Anpassung genügen, ist
-nicht belegt. Ein erneuter Lauf wendet nur die Skripte an, die der Verlauf von
+Migrationsschritt außerdem Schema und beide Rollen an; nicht zugesagt ist, dass Generator und Runner dafür ohne
+Anpassung genügen. Ein erneuter Lauf wendet nur die Skripte an, die der Verlauf von
 Flyway noch nicht kennt. Eine Änderung nimmt die Referenzanwendung nicht zurück: Sie korrigiert vorwärts, mit einem
 neuen Skript im nächsten Release.
 
@@ -50,15 +50,15 @@ Liest d-migrate einen Teil der Datei nicht oder erzeugt es daraus nicht die Spal
 Formats, überführt der Build der Referenzanwendung die Datei vor dem Aufruf in die Form, die der Generator liest, und
 prüft, dass jede Tabelle, Spalte, jeder Constraint und jeder Index erhalten ist. Das Framework ändert sich dafür nicht.
 
-P11 ([ADR-0034](../plan/adr/0034-migrationsschritt-generator-d-migrate.md)) zeigt: d-migrate 1.16.1 liest eine von Hand
-nach SPEC-470 geschriebene Datei mit jedem Typ und Schlüssel unverändert, auch die der Ablage; `schema generate` erzeugt
-daraus die Spaltentypen, Primärschlüssel, Indizes, CHECKs und Fremdschlüssel des Formats; ein Fremdschlüssel verweist
-im Format allein auf den Primärschlüssel seiner Zieltabelle. Grenzen: `schema migrate` legt Fremdschlüssel ohne
-`ON DELETE RESTRICT` an. Das Löschen bleibt abgewiesen, mit SQLSTATE 23503 statt 23001; der Persistenzadapter behandelt
-beide gleich
-([SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3), die Datei wird
-dafür nicht überführt. Unbekannte Schlüssel übergeht d-migrate ohne Meldung. Vor dem ersten Release der
-Referenzanwendung ist an einer abgeleiteten Datei mit Folgestand und Runner zu prüfen.
+d-migrate 1.16.1 liest eine von Hand nach SPEC-470 geschriebene Datei mit jedem Typ und Schlüssel unverändert, auch die
+der Ablage ([ADR-0034](../plan/adr/0034-migrationsschritt-generator-d-migrate.md)); `schema generate` erzeugt daraus die
+Spaltentypen, Primärschlüssel, Indizes, CHECKs und Fremdschlüssel des Formats; ein Fremdschlüssel verweist im Format
+allein auf den Primärschlüssel seiner Zieltabelle. Grenzen: `schema migrate` legt Fremdschlüssel ohne `ON DELETE
+RESTRICT` an. Das Löschen bleibt abgewiesen, mit SQLSTATE 23503 statt 23001; der Persistenzadapter behandelt beide
+gleich ([SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3), die Datei
+wird dafür nicht überführt. Unbekannte Schlüssel übergeht d-migrate ohne Meldung. Vor dem ersten Release der
+Referenzanwendung läuft eine Probe an einer aus den Typen abgeleiteten Datei, mit Folgestand und Runner; scheitert ein
+Teil, baut der Build die Überführung.
 
 - a) Aufrufe: Den Anfangsstand erzeugt `schema generate` mit den Optionen `--source schema.yaml`,
   `--target postgresql`, `--output schema/V1__<d>.sql`, `--report schema/reports/V1__<d>.report.yaml` und
@@ -164,7 +164,8 @@ Java 21.
 - (b) Flyway und Treiber: Maven Central stellt zu den Artefakten Signaturdateien (`.asc`) bereit; der Bezug prüft
   sie nicht, maßgeblich sind die SHA-256 der Pin-Konfiguration. Die SHA-256 in `REF_MIGRATION_RUNNER_ARTIFACTS` wurden
   aus dem Bezug berechnet, nicht aus einem unabhängigen Kanal.
-- (c) Beides ist ein dokumentiertes Restrisiko (THR-031).
+- (c) Gegen ein beim Erstbezug bereits kompromittiertes Artefakt oder Image schützen die Pins in beiden Fällen nicht
+  ([SPEC-115](../../spec/specification.md#spec-115--supply-chain-flüsse-und-risikoregister)).
 
 ## 6. Lizenz
 

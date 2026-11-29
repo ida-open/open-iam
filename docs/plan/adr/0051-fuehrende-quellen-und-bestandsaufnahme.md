@@ -149,6 +149,13 @@ Für verwaiste und nicht verwaltete Konten:
 - Negativ: Berichte der Bestandsaufnahme können Personendaten verwaister Konten tragen.
 - Folgepflicht: Die Betreiberanleitung führt den Schutz der Quelldatei und die Bindungen.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Mit eingeschalteter automatischer Erstübernahme übernimmt ein Auftrag jedes Konto, das dem Abgleichsmerkmal entspricht (`THR-044`) | `ARC-095` | Sie ist aus, bis eine Änderung mit zweiter Person sie einschaltet, und das Abgleichsmerkmal ist geschützt | ein Auftrag mit ihr ein Konto einer anderen Person oder ein privilegiertes Konto übernimmt (Messgröße: ein Fall) |
+| Nach einem Restore fehlen die im Verlustfenster aufgenommenen Anfordernden eines angehaltenen Laufs (`heldRequesters`) und sind bei einem späteren Lauf nicht von der Freigabe ausgeschlossen | `ARC-093` | Die Vier-Augen-Regel gilt weiter gegen die Anfordernden des Laufs und gegen die Ändernden der wirksamen Konfiguration; angehaltene Läufe verfallen beim Restore | eine so zugelassene Freigabe Werte zu Gunsten der Freigebenden anwendet (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -168,7 +175,8 @@ Erneut prüfen, wenn
   ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) ihre
   Zeiten einen dann festgelegten Zeitwert verfehlen oder ein Bestand die Grenzwerte überschreitet;
 - ein Lauf ohne Freigabe trotz überschrittener Schwelle anwendet oder ein Konto ohne Zuordnung, Automatik oder Nachweis
-  geändert wird (Messgröße: ein Fall).
+  geändert wird (Messgröße: ein Fall);
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

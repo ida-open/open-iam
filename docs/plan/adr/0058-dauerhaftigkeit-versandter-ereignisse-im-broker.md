@@ -73,10 +73,16 @@ Abweichung als einzigem Ausweg**.
 - Negativ: Mit zu wenigen verfügbaren Knoten steht der Versand; die Outbox wächst, bis er wieder gelingt.
 - Negativ: Eine spätere Änderung der Einstellungen erkennt erst die nächste Initialisierung.
 - Negativ: Liegt der Zustellstand auf einem einzigen Knoten, hält dessen Ausfall die Zustellung an.
-- Folgepflicht: Die offenen Prüfungen nach
+- Folgepflicht: Die Nachweise nach
   [`SPEC-430`](../../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka) und
   [`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats) sind vor der Umsetzung zu belegen.
 - Folgepflicht: Die Betreiberanleitung nennt Schreibzeitpunkt, Zustellstand und die nötigen Rechte.
+
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Eine von Hand erzwungene unsaubere Führungswahl verwirft bestätigte Ereignisse, ohne dass das System es erkennt (`THR-058`) | `ARC-105` | Sie ist eine ausdrückliche Handlung am Broker; die Betreiberanleitung verlangt, sie nicht auszuführen | ein Broker eine solche Wahl lesbar macht |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -93,7 +99,8 @@ Erneut prüfen, wenn
   geht (Messgröße: ein Fall);
 - ein Broker eines mitgelieferten Adapters eine der Bedingungen nicht mehr prüfen lässt;
 - ein Konto der Anwendung den Schreibzeitpunkt lesen kann; dann ist Option C neu abzuwägen;
-- ein weiterer Adapter verlangt wird, dessen Broker die Bedingungen nicht erfüllen kann.
+- ein weiterer Adapter verlangt wird, dessen Broker die Bedingungen nicht erfüllen kann;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Belege
 

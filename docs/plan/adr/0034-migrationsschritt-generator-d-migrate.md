@@ -248,9 +248,9 @@ des Frameworks); die Optionen tragen die Buchstaben der Teilentscheidung.
   vorbei auf den Code prüft, sieht beide.
 - Negativ: d-migrate übergeht unbekannte Schlüssel ohne Meldung (P11); ein Schlüssel, den eine neue Formatversion
   hinzufügt, bräche den Build nicht ab, und Exit 0 belegt nicht, dass jeder Teil der Datei im Skript steht.
-- Negativ: Die Skripte erzeugt ein Werkzeug ohne signiertes Release. Das Restrisiko steht in `THR-031`
-  ([`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)); die Skripte sind lesbares SQL und
-  werden im Pull Request geprüft.
+- Negativ: Die Skripte erzeugt ein Werkzeug ohne signiertes Release. Die Grenze des Erstbezugs nennt
+  [`SPEC-115`](../../../spec/specification.md#spec-115--supply-chain-flüsse-und-risikoregister); die Skripte sind
+  lesbares SQL und werden im Pull Request geprüft.
 - Folgepflicht: Wer den Generator der Referenz austauscht, ändert die Bestückung (Dokumentation der Referenzanwendung);
   ein Wechsel der Version von d-migrate wiederholt die Proben P1, P3, P5 und P7 bis P12.
 - Folgepflicht: Vor dem ersten Release der Referenzanwendung läuft eine Probe mit der nächsten freien Nummer an einer

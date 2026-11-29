@@ -29,13 +29,15 @@ Rechte, nutzt sie ein kompromittierter oder fehlerhafter Connector.
 
 ## Die Begrenzung prüfen
 
-1. Versuchen Sie mit den Zugangsdaten der Identität **unmittelbar am Ziel** eine Operation außerhalb ihres
-   Gegenstands.
-2. **Erfolg:** Das Ziel verweigert sie. Gelingt sie, hat die Identität Überschussrechte: Rechte entziehen und erneut
+1. Versuchen Sie mit den Zugangsdaten der Identität **unmittelbar am Ziel** jede Art von Operation, die das
+   [Nachschlagen für das Ziel](#rechte-im-ziel-begrenzen-nachschlagen-je-ziel) ausschließt.
+2. **Erfolg:** Das Ziel verweigert jede. Gelingt eine, hat die Identität Überschussrechte: Rechte entziehen und erneut
    prüfen.
+3. Gleichen Sie außerdem die vergebenen Rechte mit dem Nachschlagen ab.
 
-**Grenzen:** Die Läufe des Projekts belegen die Begrenzung nur für Testinstanzen von Keycloak, Kubernetes, OpenLDAP,
-Active Directory (Samba 4), PostgreSQL und SCIM. Für Ihr Ziel und für Emulationen von Cloud-Zielen belegen sie nichts.
+**Grenzen:** Eine Verweigerung zeigt allein, dass das Ziel die versuchte Operation verweigert, nicht dass die Identität
+keine weiteren Rechte hat. Für AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity und
+HashiCorp Vault gibt es keinen Nachweis am Ziel; Emulationen belegen die Begrenzung im Ziel nicht.
 
 ## Rechte im Ziel begrenzen (Nachschlagen je Ziel)
 
@@ -46,9 +48,9 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 
 **Voraussetzungen:**
 
-- eine Keycloak-Version, an der sich die Einrichtung unten herstellen lässt. Erprobt ist **allein Keycloak 26.8.2**,
-  und **allein über die Admin-API**; für die Administrationskonsole nennt diese Anleitung deshalb keine Schritte. Eine
-  Version, an der es nicht gelingt, ist nicht unterstützt; weitere Rollen ersetzen die Berechtigungen nicht,
+- eine unterstützte Keycloak-Version, an der sich die Einrichtung unten herstellen lässt; die geprüfte Version nennt
+  der Release-Nachweis. Eine Version, an der die Einrichtung nicht gelingt, ist nicht unterstützt; weitere Rollen
+  ersetzen die Berechtigungen nicht. Die Schritte nutzen die Admin-API,
 - Administratorzugang zum Realm des Ziels,
 - die Rollen, Gruppen und Clients der Positivliste,
 - **keine Verwalterkonten im Realm:** kein Benutzer und kein Service-Account mit Rechten aus `realm-management`, außer
@@ -83,9 +85,9 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
    | `Roles` | `map-role` | die Realm- und Client-Rollen der Positivliste |
    | `Groups` | `view`, `manage-membership` | die Gruppen der Positivliste |
 
-> **Eine Berechtigung mit leeren `resources` gilt für alle Ressourcen des Typs** (erprobt für `Users`, für die übrigen
-> anzunehmen). Führt die Positivliste keine Rolle oder keine Gruppe, legen Sie die Berechtigung dieses Typs
-> **nicht** an.
+> **Eine Berechtigung mit leeren `resources` gilt bei `Users` für alle Ressourcen des Typs und kann auch bei den
+> übrigen Typen für alle gelten.** Führt die Positivliste keine Rolle oder keine Gruppe, legen Sie die Berechtigung
+> dieses Typs **nicht** an.
 
 **Erfolg:** Mit den Zugangsdaten dieses Clients
 
@@ -107,7 +109,7 @@ zugewiesen haben, prüft der Selbsttest deshalb nicht.
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
-| Aufträge mit `CREDENTIALS_INVALID` | Der Client-Scope `kc-admin-api` fehlt oder ist nur optional (Schritt 2); der erprobte Aufruf war dann 401 |
+| Aufträge mit `CREDENTIALS_INVALID` | Der Client-Scope `kc-admin-api` fehlt oder ist nur optional (Schritt 2); die Admin API weist den Aufruf dann mit 401 ab |
 | **Alle** Aufträge mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahmen mit `INVENTORY_FAILED` | Selbsttest: Eine der vier Rollen fehlt oder eine weitere aus `realm-management` ist vergeben (Schritt 3; mit `view-realm` ist die Antwort leer), oder die Berechtigung auf `Clients` nennt `realm-management` nicht (Schritt 5) |
 | Ein Auftrag mit `INSUFFICIENT_RIGHTS` | Keycloak verweigert den Aufruf: eine Berechtigung fehlt (Schritt 5), oder das Konto steht in der [geschützten Gruppe](#keycloak-verwalterkonten-schützen) |
 | Ein Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt, oder sie bzw. der Client der Rolle steht in keiner Berechtigung (Schritt 5), oder die Client-Rolle enthält Verwaltungsrechte: Keycloak führt sie dann nicht als zuweisbar |
@@ -118,9 +120,9 @@ auf](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden)
 
 **Pflege:** Jede Rolle, Gruppe und jeder Client der Positivliste steht in der Berechtigung seines Typs. Ergänzen Sie
 sie **vor** der Freigabe der geänderten Abbildung. Nehmen Sie etwas erst heraus, wenn die
-[Entzüge erfolgreich waren](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen). Das Ändern
-einer bestehenden Berechtigung ist nicht erprobt; erprobt sind das Anlegen und das Entfernen der Berechtigung auf
-`Roles`.
+[Entzüge erfolgreich waren](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen). Prüfen Sie nach
+jeder Änderung einer Berechtigung mit den Zugangsdaten des Clients, dass das Ergänzte nutzbar ist und das Zuweisen
+außerhalb der Berechtigungen weiter mit 403 verweigert wird.
 
 > **Bevor Sie einen Client aus der Positivliste nehmen,** prüfen Sie mit Ihrem Administratorzugang, dass kein Benutzer
 > mehr eine seiner bisher gelisteten Rollen trägt (`GET /{realm}/clients/{client}/roles/{rolle}/users`). Danach sieht
@@ -130,16 +132,22 @@ einer bestehenden Berechtigung ist nicht erprobt; erprobt sind das Anlegen und d
 **Wenn eine Berechtigung fehlt:** Niemand prüft das vorab, auch der Selbsttest nicht. Ein Auftrag, der sie braucht,
 endet im dauerhaften Fehlerstatus. Soll er das Konto deaktivieren, ist es trotzdem deaktiviert. Ohne die Berechtigung
 auf `Roles` sieht der Connector bestehende Rollen weiter, Keycloak verweigert aber den Entzug. Fehlt die Sicht auf
-einen Client der Positivliste, soll der Connector ihn nicht finden und scheitern, statt dessen Rollen für entzogen zu
+einen Client der Positivliste, findet der Connector ihn nicht und scheitert, statt dessen Rollen für entzogen zu
 halten.
 
-**Grenzen:** Mit dieser Einrichtung erprobt (26.8.2) sind an gewöhnlichen Benutzern: anlegen, suchen, lesen, Vorname
-und E-Mail-Adresse ändern, deaktivieren, aktivieren, löschen, eine Rolle oder Gruppe der Positivliste zuweisen,
-zurücklesen und entziehen und Verwaltungsrollen erkennen, dazu das Finden des eigenen Kontos und der genannten Clients,
-die Kennung einer Client-Rolle, der Bestand über mehrere Seiten (wenige Konten) und am Service-Account eines nicht
-genannten Clients das Finden, Zuweisen von Rollen, Beitreten, Deaktivieren und Aktivieren. **Nicht erprobt** sind unter
-anderem an Service-Accounts das Lesen der Zuordnungen, Entziehen einer Client-Rolle und Verlassen einer Gruppe und der
-Realm `master`. Prüfen Sie, was der Release-Nachweis für Ihre Version ausweist.
+**Vor dem produktiven Betrieb:** Prüfen Sie an Ihrer Keycloak-Version **mit den Zugangsdaten dieses Clients**, nicht
+als Administrator:
+
+- an einem Testbenutzer: anlegen, suchen, lesen, ändern, **deaktivieren**, aktivieren, löschen, eine Rolle und eine
+  Gruppe der Positivliste zuweisen, zurücklesen und **entziehen**,
+- die Attribute Ihrer Abbildung und das Kennzeichen des Eigentumsnachweises: schreiben und lesen,
+- das Auflisten der Benutzer über mehrere Seiten, möglichst mit einem Bestand in der Größe Ihres Realms,
+- erhalten Programme Rechte, an einem Test-Service-Account: finden, Rolle zuweisen, Gruppe beitreten, Zuordnungen
+  lesen, Client-Rolle entziehen, Gruppe verlassen, deaktivieren und aktivieren.
+
+Scheitert etwas, setzen Sie den Connector nicht produktiv ein: Ohne Deaktivieren und Entziehen wirken Sperre und
+Austritt nicht. Verwalten Sie den Realm `master`, prüfen Sie Einrichtung und Selbsttest dort eigens; einen
+Service-Account ordnet das Framework in diesem Realm nicht zu.
 
 **Was der Connector sieht und was nicht:**
 
@@ -152,25 +160,25 @@ Realm `master`. Prüfen Sie, was der Release-Nachweis für Ihre Version ausweist
 - **Rollen anderer Clients sieht er nicht,** auch wenn sie zugewiesen sind: Keycloak antwortet dann mit einer leeren
   Liste. Suchen Sie sie mit den Mitteln von Keycloak.
 
-**Restrisiken:**
+**Grenzen der Einrichtung:**
 
 - **Übernahme von Benutzern:** Der Client kann Kennwort und E-Mail-Adresse jedes ungeschützten Benutzers setzen, auch
-  eines Administrators, und ihn ändern, deaktivieren und **löschen**. Erprobt ist das an einem gewöhnlichen Benutzer
-  und an einem mit `realm-admin`; die Anmeldung mit dem gesetzten Kennwort ist nicht erprobt, die Impersonation wurde
-  verweigert. Auf den erprobten Wegen ließ sich das Kennwortrecht nicht für alle entziehen, ohne auch Ändern,
-  Deaktivieren und Löschen zu verbieten. Verwahren Sie seine Zugangsdaten wie die eines Administrators der Benutzer.
-  Das Framework ruft Operationen an Zugangsdaten nie auf.
-- **Sich selbst:** Er kann sich selbst Rollen der Positivliste geben (erprobt für eine Realm-Rolle); nur das Framework
-  hält sich zurück.
+  eines Administrators, und ihn ändern, deaktivieren und **löschen**. Verwahren Sie seine Zugangsdaten wie die eines
+  Administrators der Benutzer. Das Framework ruft Operationen an Zugangsdaten nie auf. Wollen Sie das Setzen von
+  Kennwörtern durch eine weitere Berechtigung unterbinden, prüfen Sie danach Ändern, Deaktivieren und Löschen erneut:
+  Sie können mit verweigert werden, und dann wirken Sperre und Austritt nicht.
+- **Sich selbst:** Er kann sich selbst Rollen der Positivliste geben; nur das Framework hält sich zurück.
 - **Client-Geheimnisse:** Die Geheimnisse der Clients, deren Rollen die Positivliste nennt, bleiben für diesen Client
   lesbar, und er kann sich als sie anmelden. Nehmen Sie keine Rollen eines Clients in die Positivliste, dessen
   Geheimnis er nicht kennen darf.
 - **Selbsttest:** Er erkennt weder fehlende oder zu weite Berechtigungen noch Rollen außerhalb von `realm-management`
   noch die geschützte Gruppe. **Solange er scheitert, wirken auch Sicherheitssperre und Austritt in diesem Ziel
   nicht;** sperren Sie dann mit den Mitteln von Keycloak.
-- **Verwaltungsrechte über die Positivliste:** Prüfen Sie, ob eine Rolle oder Gruppe der Positivliste Verwaltungsrechte
-  vermittelt. Eine Client-Rolle mit `manage-users` ließ sich nicht zuweisen; für Realm-Rollen und Gruppen ist das nicht
-  erprobt: Nehmen Sie an, dass die Einrichtung ihre Zuordnung nicht ausschließt, auch nicht an den Client selbst.
+- **Verwaltungsrechte über die Positivliste:** Prüfen Sie, bevor Sie eine Rolle oder Gruppe in die Positivliste
+  aufnehmen, ob sie Verwaltungsrechte vermittelt, und nehmen Sie sie dann nicht auf. Wer so Verwaltungsrechte erhält,
+  ist ein Verwalterkonto: [Schützen Sie es](#keycloak-verwalterkonten-schützen). Erhält der Client selbst solche Rechte,
+  entziehen Sie sie. Verlassen Sie sich nicht darauf, dass die Einrichtung die Zuordnung ausschließt, auch nicht an den
+  Client selbst.
 
 ### Keycloak: Verwalterkonten schützen
 
@@ -185,24 +193,28 @@ Verwalterkonten.
 
 1. Legen Sie eine eigene Gruppe an. Nehmen Sie sie **weder** in die Positivliste **noch** in die Berechtigung auf
    `Groups` auf.
-2. Nehmen Sie **jedes** Verwalterkonto unmittelbar als Mitglied auf (Untergruppen sind nicht erprobt):
+2. Nehmen Sie **jedes** Verwalterkonto unmittelbar als Mitglied auf, nicht über eine Untergruppe:
    `PUT /{realm}/users/{benutzer}/groups/{gruppe}`.
 3. Legen Sie am Client `admin-permissions` eine zweite Richtlinie an, die den Service-Account des Connectors nennt,
    diesmal **verneinend**: wie in Schritt 4 oben, mit `logic` = `NEGATIVE`.
 4. Legen Sie mit dieser Richtlinie eine Berechtigung mit `resourceType` = `Groups`, `resources` = die geschützte Gruppe
-   und **beiden** `scopes` `manage-members` und `manage-membership-of-members` an. Mit `manage-members` allein konnte
+   und **beiden** `scopes` `manage-members` und `manage-membership-of-members` an. Mit `manage-members` allein kann
    der Connector ein Mitglied noch in Gruppen aufnehmen.
-5. Teilen mehrere Connectoren den Realm, wiederholen Sie Schritt 3 und 4 je Connector (nicht erprobt; prüfen Sie jeden).
+5. Teilen mehrere Connectoren den Realm, wiederholen Sie Schritt 3 und 4 je Connector und prüfen Sie jeden.
 
 **Erfolg:** Mit den Zugangsdaten des Connectors wird an einem Mitglied jeder dieser Versuche mit 403 verweigert:
 Kennwort setzen (`PUT /{realm}/users/{benutzer}/reset-password`), E-Mail-Adresse ändern, deaktivieren, aktivieren,
 löschen, in eine Gruppe der Positivliste aufnehmen, aus ihr und aus der geschützten Gruppe nehmen. Lesen und suchen
-kann er das Mitglied weiterhin. Prüfen Sie es für jeden Connector.
+kann er das Mitglied weiterhin. Versuchen Sie auch, durch eine Änderung des Benutzers mit `credentials` ein Kennwort
+zu setzen; erwartet ist ebenfalls 403. Antwortet Keycloak anders, prüfen Sie mit Ihrem Administratorzugang, ob ein
+Kennwort gesetzt wurde; wurde es gesetzt, lassen Sie den Connector nicht arbeiten. Prüfen Sie alles für jeden
+Connector.
 
 **Wenn es scheitert:** Gelingt ein Versuch, fehlt die Mitgliedschaft, ein `scope` (Schritt 4) oder die Richtlinie ist
 nicht verneinend (Schritt 3). Lassen Sie den Connector nicht arbeiten, bis alle verweigert werden.
 
-**Pflege:** Nehmen Sie ein neues Verwalterkonto in die Gruppe auf, **bevor** es seine Rechte erhält.
+**Pflege:** Nehmen Sie ein neues Verwalterkonto in die Gruppe auf, **bevor** es seine Rechte erhält. Wiederholen Sie die
+Versuche unter **Erfolg** nach jedem Wechsel der Keycloak-Version.
 
 > **Wer in der Gruppe fehlt, ist übernehmbar, und das Framework merkt das nicht.** Gleichen Sie die Mitglieder selbst
 > regelmäßig mit allen Konten ab, die Rechte aus `realm-management` tragen.
@@ -214,8 +226,6 @@ nicht verneinend (Schritt 3). Lassen Sie den Connector nicht arbeiten, bis alle 
 - Ist ein Mitglied ein **verwaltetes Konto**: **Eine Sicherheitssperre wirkt in diesem Ziel nicht. Ein Austritt
   entzieht allein die Rollen;** das Konto bleibt aktiv und behält seine Gruppen mit deren Rechten. Der Auftrag endet im
   dauerhaften Fehlerstatus. Deaktivieren Sie es und entfernen Sie die Gruppen mit den Mitteln von Keycloak.
-- Erprobt ist das allein mit Keycloak 26.8.2 und über die Admin-API. Das Setzen von Zugangsdaten über das Ändern des
-  Benutzers ist an Mitgliedern nicht erprobt. Der Release-Nachweis weist aus, was Ihre Version verweigert.
 
 ### SCIM (`scim`)
 

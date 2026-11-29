@@ -29,9 +29,9 @@ Zielbindung kann außerdem die [Erklärung zur Eindeutigkeit](#eindeutige-benutz
 Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
 nicht aufgebaut (`BINDING_VIOLATION`).
 
-**Restrisiko:** Wer eine Bindung oder die übrige Connector-Konfiguration festlegt, kann **allein** ändern, wo und womit
-ein Auftrag wirkt, etwa die Adressen eines Ziels oder einen Kubernetes-Connector von Namespace-Bindungen auf
-clusterweit stellen. Keine zweite Person prüft das. Regeln Sie diese Änderungen in Ihrem Betrieb und
+**Keine zweite Person prüft Bindungen und die übrige Connector-Konfiguration:** Wer sie festlegt, kann **allein**
+ändern, wo und womit ein Auftrag wirkt, etwa die Adressen eines Ziels oder einen Kubernetes-Connector von
+Namespace-Bindungen auf clusterweit stellen. Regeln Sie diese Änderungen in Ihrem Betrieb und
 [begrenzen Sie die Rechte im Ziel](betrieb-rechte-im-ziel.md) (Pflicht).
 
 ## Eindeutige Benutzer und Entities erklären
@@ -99,7 +99,7 @@ Dienstkonten](#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben), 
 Programme](#einem-programm-rechte-in-keycloak-geben)). **Freigabesperre:** `ACCESS_DENIED` auch,
 solange die vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist; ablehnen und zurückziehen geht.
 
-**Restrisiko:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
+**Grenzen:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
 nicht. Prüfen Sie vor der Freigabe, welche Attribute die Abbildung schreibt. Prüfen Sie auch,
 [was das Ziel beim Ersetzen mit nicht gesendeten Feldern tut](#nachschlagen-nicht-gesendete-felder-beim-entzug).
 
@@ -415,11 +415,11 @@ Personen beantragt, rezertifiziert, gesperrt und entzogen werden.
    aber der Dienstidentität nicht zustehen, werden entzogen.** Attribute ändert die Zuordnung nicht.
 5. Bestätigen Sie die Zuordnung (`assign`). Die verantwortliche Person kann das nicht selbst.
 
-**Erfolg:** Der Auftrag ist erfolgreich, die nächste Bestandsaufnahme führt den Service-Account als `MANAGED`, und ein
-neu abgerufenes Token des Clients trägt die Realm-Rollen, die Client-Rollen und die Rollen aus den Gruppen. Erprobt ist
-das mit Keycloak 26.8.2 und Clients in den Voreinstellungen der Admin-API. Ob ein Client, dessen Einstellungen die
-Rollen im Token einschränken (etwa abgeschaltetes „Full scope allowed“), sie ebenso trägt, ist nicht erprobt; prüfen Sie
-es an Ihrem Client.
+**Erfolg:** Der Auftrag ist erfolgreich, und die nächste Bestandsaufnahme führt den Service-Account als `MANAGED`.
+Prüfen Sie an einem neu abgerufenen Token des Clients, dass es die Realm-Rollen, die Client-Rollen und die Rollen aus
+den Gruppen trägt, besonders wenn die Einstellungen des Clients die Rollen im Token einschränken (etwa abgeschaltetes
+„Full scope allowed“). Fehlen Rollen, prüfen Sie diese Einstellungen; das Framework ändert den Client nicht. Verlassen
+Sie sich erst auf die Rechte, wenn ein neues Token die Rollen trägt.
 
 **Sperren und beenden** geschieht an der Dienstidentität:
 
@@ -452,7 +452,7 @@ einer Person geprüft.
 | Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Der Connector verweigert, wenn sein Selbsttest scheitert |
 | Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt, oder sie bzw. der Client der Rolle steht in keiner [Berechtigung](betrieb-rechte-im-ziel.md#keycloak-keycloak) |
 
-**Grenzen und Restrisiken:**
+**Grenzen:**
 
 - **Bereits ausgestellte Tokens** gelten für Empfänger, die sie ohne Introspektion prüfen, bis zum Ablauf, auch nach
   einer Sperre. Ein entzogenes Recht steht in ihnen weiter.
@@ -464,9 +464,10 @@ einer Person geprüft.
   zurück, etwa wenn jemand einen gesperrten in Keycloak wieder aktiviert. Das Framework entzieht die Verwaltungsrechte
   nicht und bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme
   ([Abweichungen behandeln](#abweichungen-im-ziel-drift-behandeln)). Erkannt werden allein die Rollen des Clients
-  `realm-management`, auch aus einer zusammengesetzten Rolle. Eine Gruppe oder Rolle der Positivliste, die solche Rechte
-  vermittelt, weist Keycloak in der Pflichteinrichtung beim Zuweisen ab; prüfen Sie Gruppen und Rollen trotzdem, bevor
-  Sie sie aufnehmen. Steht der Service-Account als Verwalterkonto in der [geschützten
+  `realm-management`, auch aus einer zusammengesetzten Rolle. Prüfen Sie, bevor Sie eine Gruppe oder Rolle in die
+  Positivliste aufnehmen, ob sie solche Rechte vermittelt, und nehmen Sie sie dann nicht auf: Wer sie so erhält, ist ein
+  [Verwalterkonto](betrieb-rechte-im-ziel.md#keycloak-verwalterkonten-schützen). Verlassen Sie sich nicht darauf, dass
+  Keycloak das Zuweisen abweist. Steht der Service-Account als Verwalterkonto in der [geschützten
   Gruppe](betrieb-rechte-im-ziel.md#keycloak-verwalterkonten-schützen), kann das
   Framework ihn nicht deaktivieren: **Eine Sperre wirkt dann nicht, und ein Austritt entzieht allein die Rollen.**
 - Rechte außerhalb der Positivliste entzieht das Framework nie. Sie ruhen mit dem Deaktivieren und wirken nach dem
@@ -521,7 +522,7 @@ die Identität unter Sperre oder ist sie ausgetreten, ist das neue Konto danach 
 
 Dann bleibt es nicht verwaltet; deaktivieren Sie es mit den Mitteln des Ziels.
 
-**Grenzen und Restrisiken:**
+**Grenzen:**
 
 - Das Framework erkennt das Fehlen allein durch Lesen in seinem Geltungsbereich. **Ein aus dem Geltungsbereich
   verschobenes Konto** (etwa aus der Suchbasis eines Verzeichnisses), ein der technischen Identität verborgenes oder
@@ -640,8 +641,8 @@ sind, prüft das System nicht; prüfen Sie sie selbst.
 **Wenn es scheitert:** Der Probelauf endet mit `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`
 oder `SOURCE_COLUMN_MISSING`; prüfen Sie Pfad, Rechte, Format und Spalten.
 
-**Restrisiko:** Wer die Datei bearbeitet, wirkt wie die Quelle; begrenzt allein durch Schutzschwellen und den Ausschluss
-der Beteiligten.
+**Grenzen:** Wer die Datei bearbeitet, wirkt wie die Quelle; begrenzt wird er allein durch Schutzschwellen und den
+Ausschluss der Beteiligten.
 
 ## Provisionierungsaufträge überwachen und entscheiden
 
@@ -793,9 +794,9 @@ Der Connector verwaltet **Benutzer** (anlegen, ändern, deaktivieren, reaktivier
 Sollzustand und Abbildung es verlangen, beim Austritt zuerst deaktivieren) und **Gruppenmitgliedschaften** in
 **vorhandenen** Gruppen. Gruppen legt, ändert und löscht er nicht.
 
-**Voraussetzungen:** Die Release-Läufe prüfen ihn gegen Samba 4 als AD-Domänencontroller, **nicht gegen Microsoft
-Active Directory**. Prüfen Sie ihn vorher gegen Ihres, besonders das Anlegen deaktivierter Konten, die Reaktivierung und
-die Mitgliedschaften.
+**Voraussetzungen:** Der Nachweis des Release gilt für eine AD-kompatible Testinstanz, **nicht für Microsoft Active
+Directory**. Prüfen Sie den Connector vor dem Einsatz gegen Ihres, besonders das Anlegen deaktivierter Konten, die
+Reaktivierung und die Mitgliedschaften.
 
 1. Binden Sie den Connector ein und stellen Sie die Zugangsdaten über Ihren `SecretProvider` bereit. Adressen und
    Verweise auf Zugangsdaten übergibt der Betreiber als [Betreiberbindung](#betreiberbindungen-übergeben).
@@ -849,10 +850,11 @@ Feld, das er nie geschrieben hat und das das Ziel beim Lesen nicht liefert, fehl
 | LDAP, Active Directory | Es stellt sich nicht: Änderungen sind Teiländerungen (Modify) |
 | Kubernetes RBAC, Azure RBAC | Der Connector verwaltet allein Zuordnungen, keine Benutzerfelder |
 | SCIM mit PATCH | Teiländerung; Mitgliedschaften per PATCH |
-| SCIM ohne PATCH | **Nicht belegt**, hängt am Dienst; Mitgliederlisten werden vollständig zurückgeschrieben |
-| Keycloak, AWS IAM, AWS IAM Identity Center, Google, HashiCorp Vault, JDBC | **Nicht belegt** |
+| SCIM ohne PATCH | Hängt am Dienst: **prüfen**; Mitgliederlisten werden vollständig zurückgeschrieben |
+| Keycloak, AWS IAM, AWS IAM Identity Center, Google, HashiCorp Vault, JDBC | **Prüfen** |
 
-Wo „nicht belegt“ steht, prüfen Sie es vor dem Einsatz an Ihrem Ziel.
+Wo „prüfen“ steht, prüfen Sie vor dem Einsatz an Ihrem Ziel, ob es ein fehlendes Feld leert; verlassen Sie sich nicht
+darauf, dass das Feld erhalten bleibt.
 
 ## Nachschlagen: Wer was festlegt
 

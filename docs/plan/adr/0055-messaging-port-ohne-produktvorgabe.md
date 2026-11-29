@@ -120,7 +120,7 @@ Zur Echtheit der Nachricht:
   System nicht.
 - Negativ: Eine spätere Änderung der Konfiguration des Brokers erkennt erst die nächste Initialisierung.
 - Negativ: Nach Ablauf der Aufbewahrungsfrist bleibt die Reaktion auf ein verspätetes Ereignis aus.
-- Folgepflicht: Vor der Umsetzung des NATS-Adapters sind die offenen Prüfungen nach
+- Folgepflicht: Vor der Umsetzung des NATS-Adapters sind die Nachweise nach
   [`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats) zu belegen; ohne Nachweis eines
   zugesagten Verhaltens gibt es keine Freigabe.
 
@@ -140,7 +140,7 @@ Zur Echtheit der Nachricht:
 Erneut prüfen, wenn
 
 - ein Vertragsfall nur mit einem Mittel eines Produkts bestehbar ist, das sich nicht im Adapter kapseln lässt;
-- die offenen Prüfungen zu NATS zeigen, dass der Vertrag dort nicht erfüllbar ist;
+- die Nachweise zu NATS zeigen, dass der Vertrag dort nicht erfüllbar ist;
 - ein Lauf ein Ereignis zeigt, das innerhalb der Frist verloren geht, ohne dass der Broker ausgefallen ist (Messgröße:
   ein Fall);
 - das Lastenheft eine Reihenfolgezusage oder einen weiteren Adapter verlangt.

@@ -188,6 +188,12 @@ Zur Bindung eines Ausstellers an Mandanten:
 - Folgepflicht: Ein Adapter, der Daten speichert oder liest, erzwingt die Mandantenkennung und besteht die
   Isolations-Fixtures, bevor er in einer Installation mit mehreren Mandanten läuft.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Während der Sperre eines Mandanten ruhen auch Entzüge: Konten Ausgetretener bleiben in den Zielen aktiv, auch bei erreichtem Austrittsdatum (`THR-039`) | `ARC-071` | Die Sperre hält jeden Zielaufruf des Mandanten an; [`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) sagt das auch für Entzüge | das Lastenheft Entzüge während der Sperre verlangt oder ein während der Sperre aktives Konto eines Ausgetretenen genutzt wird (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -216,7 +222,8 @@ Erneut prüfen, wenn
 - die Lastmessung
   ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung))
   zeigt, dass die Last eines Mandanten die Zielwerte von
-  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) für andere Mandanten verfehlen lässt.
+  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) für andere Mandanten verfehlen lässt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

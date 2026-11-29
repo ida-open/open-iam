@@ -109,6 +109,12 @@ Zur Gleichzeitigkeit:
   beide stehen dafür ein.
 - Folgepflicht: Ein neuer Weg, der rechtegebende Werte ändert, führt die Prüfung und erhöht den Rechtezähler.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Ohne eingebundene Identitätsverwaltung bestätigt niemand einen unbestimmten berechneten Wert; der Rückweg führt allein über die Eingaben | `ARC-085` | Ohne Identitäten ist keine unbeteiligte Person bestimmbar, die bestätigen dürfte | Anwender ohne Identitätsverwaltung unbestimmte Werte nicht über die Eingaben auflösen können (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -125,7 +131,8 @@ Erneut prüfen, wenn
   [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlen lässt;
 - Abweisungen mit überschrittener Grenze Unbeteiligte im Betrieb an üblichen Änderungen hindern;
-- das Lastenheft eine Zustimmung statt der Abweisung oder Rechtewege außerhalb der Auswertung zulässt.
+- das Lastenheft eine Zustimmung statt der Abweisung oder Rechtewege außerhalb der Auswertung zulässt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

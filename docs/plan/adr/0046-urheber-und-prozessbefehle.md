@@ -175,8 +175,19 @@ Zu den Schritten einer Definition:
 - Negativ: Hat ein Urheber keine zugeordnete Identität, ist allein sein Principal ausgeschlossen. Wo keine Prüfung
   festgehalten ist, kann der Zeitpunkt der Verarbeitung bestimmen, ob abgewiesen wird oder ein Wert unbestimmt bleibt,
   nie zusätzlich zu Gunsten.
+- Negativ: Wer eine Rolle genehmigt, lässt damit zu, was die freigegebenen Regeln aus ihr und den vorhandenen Angaben
+  folgen lassen, auch aus solchen, die die Antragstellende selbst gesetzt hat; ein Recht, das erst aus einem selbst
+  gepflegten Attribut zusammen mit der Rolle folgt, sieht die Genehmigung nicht.
 - Negativ: Ein Befehlswechsel (Beenden, dann Zuweisen) sind zwei Transaktionen; scheitert die zweite, bleibt die
   Identität ohne beide Rollen.
+
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Wer eine Verarbeitung auslösen darf, bewirkt für andere, was die freigegebene Regel vorsieht; Verbote mit Weg oder `permission` treffen Prozesse nicht, und ein freigegebener Prozess entzieht ohne Erlaubnis (`THR-046`, `THR-051`) | `ARC-087` | Grundlage der Wirkung ist die Freigabe des Regelpakets durch zwei Personen; Änderungen zu Gunsten der auslösenden Personen bleiben abgewiesen | eine Anforderung die Berechtigung der auslösenden Person für Wirkungen eines Prozesses verlangt |
+| Ohne Angabe in `processAborts` wirkt eine wartende Instanz nach dem ersetzten Stand weiter (`THR-051`) | `ARC-004` | Eine Instanz bleibt an den Stand gebunden, mit dem sie begann; ein neuer Stand bricht sie ausdrücklich ab | eine Instanz eines ersetzten Stands eine Wirkung hat, die der neue Stand verhindern sollte, und der Abbruch dafür nicht reicht (Messgröße: ein Fall) |
+| Code im selben Prozess kann die Fortsetzung einer Prozessinstanz aufrufen | `ARC-004` | Er bewirkt allein, was nach dem Zustand der Instanz fällig ist; [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) sagt keinen Schutz zu, und eine Isolation innerhalb der JVM gibt es nicht | eine Anforderung eine Isolation innerhalb des Prozesses verlangt |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -197,7 +208,10 @@ Erneut prüfen, wenn
 - ein Prozess eine Wirkung braucht, die die Befehlsmenge nicht ausdrückt, und das Lastenheft sie verlangt;
 - Ereignisse im Betrieb wegen abgelaufener Frist abgewiesen werden, ohne dass die Zustellung ausgefallen war;
 - eine Prozess- oder Workflow-Anbindung Activities außerhalb des Ausführungskontexts ausführt, den das Framework
-  erkennt.
+  erkennt;
+- ein Mandant braucht, dass die Genehmigung ein Recht berücksichtigt, das erst aus einem selbst gepflegten Attribut
+  zusammen mit der genehmigten Rolle folgt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

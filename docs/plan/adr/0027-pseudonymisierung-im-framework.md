@@ -248,7 +248,7 @@ Teilentscheidung: Wer darf über ein pseudonymisiertes Attribut nach Gleichheit 
   und Eindeutigkeit gegenüber diesen Formen beendet (`THR-030`).
 - Negativ: Die Gleichheit der Pseudonyme zeigt Gleichheit der Werte innerhalb eines Attributkontexts
   (Häufigkeitsanalyse, Korrelation zwischen Objekten); wer Datenhaltung und Schlüssel zugleich beherrscht, kann
-  Kandidatenwerte bestätigen und rückführbare Werte öffnen; das steht als Restrisiko in `THR-028` und `THR-029`
+  Kandidatenwerte bestätigen und rückführbare Werte öffnen; die Bedrohungen führen `THR-028` und `THR-029`
   ([`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)).
 - Negativ: Regeln können einen pseudonymisierten Wert nur auf Existenz und Gleichheit prüfen; ein berechnetes Attribut
   (etwa ein Anzeigename aus Vor- und Nachname) kann kein pseudonymisiertes Attribut verwenden, und eine Invariante auf
@@ -278,6 +278,13 @@ Teilentscheidung: Wer darf über ein pseudonymisiertes Attribut nach Gleichheit 
   `pseudonym.reidentify.approve`, `pseudonym.reidentify.target`, `pseudonym.query`, `pseudonymization.run.read` und
   `pseudonymization.run.resume` teilt die Policy des Mandanten zu. Eine geänderte Deklaration verlangt dagegen keine
   Freigabe: Sie wirkt mit dem Release der Typen.
+
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Die Abweisung `UNIQUENESS_VIOLATED` bestätigt an einem `@Unique`-Attribut auch ohne `pseudonym.query`, dass ein Wert vorhanden ist (`THR-028`) | `ARC-061` | Die Eindeutigkeit verlangt die Abweisung, und [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) sagt nicht zu, dass sie das Vorhandensein verbirgt | das Lastenheft das Verbergen verlangt oder das Bestätigen über Abweisungen im Betrieb ausgenutzt wird (Messgröße: ein Fall) |
+| Wer `pseudonym.query` hat, bestätigt Kandidatenwerte ohne Begrenzung ihrer Zahl (`THR-028`) | `ARC-061` | Eine Mengengrenze bräuchte Zähler je Principal in jeder Instanz und träfe ohne Anforderung berechtigte Läufe (Alternative C zum eigenen Recht); jede Abfrage ist auditiert | eine Anforderung eine Mengengrenze verlangt oder das Raten ausgenutzt wird (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -310,7 +317,8 @@ Erneut prüfen, wenn
   verfehlt, deren Ursache in Provider- oder Tresoraufrufen oder im Schreiben der Gleichheitsformen liegt (Messgröße: p95
   der Mutation);
 - ein Anwender mit seinen Messwerten meldet, dass ein Mandant bei ihm die Siegelungsgrenze von 2^32 je Schlüssel zu mehr
-  als der Hälfte ausgeschöpft hat.
+  als der Hälfte ausgeschöpft hat;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

@@ -204,7 +204,14 @@ Für die Eindeutigkeit der Betreiberbindungen über Mandanten:
   Betreiber sie erreicht, die Übergaben nach einem Restore
   ([`SPEC-347`](../../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
   [`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)), die
-  Anforderungen an die Datenbank der Ablage und die Restrisiken der Abschaltung.
+  Anforderungen an die Datenbank der Ablage und die Grenzen der Abschaltung.
+
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Ob die Datenbank der Ablage getrennt gesichert und zurückgesetzt wird, prüft das System nicht, und wer die Ablage administriert, kann Einträge ändern (`THR-055`) | `ARC-102` | Die Ablage liegt beim Betreiber, der ihr Vertrauensanker ist; die Betreiberanleitung verlangt eigene Datenbank, getrennte Rollen und getrennte Sicherung, und [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) sagt keine Prüfung zu | ein Betreiber die Trennung nicht herstellen kann oder ein Restore die Ablage mit zurücksetzt (Messgröße: ein Fall) |
+| Eine im Verlustfenster gesetzte Sicherheitssperre einer Identität gilt nach einem Restore nicht (`THR-025`) | `ARC-097` | Die Betreiberpflicht ist benannt: Der Betreiber setzt die Sperre erneut; [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) nennt dieses Verhalten | eine so nicht wieder gesetzte Sperre zur Nutzung eines Kontos führt (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -226,7 +233,8 @@ Erneut prüfen, wenn
   [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) verfehlt;
 - das Lastenheft weiteren Zustand verlangt, der einen Restore überstehen muss, die Abschaltung ausschließt oder ein
   anderes Produkt der Ablage verlangt;
-- das Lastenheft eine Verwaltung dieser Eingaben durch Principals zulässt.
+- das Lastenheft eine Verwaltung dieser Eingaben durch Principals zulässt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

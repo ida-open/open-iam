@@ -111,7 +111,7 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/specifica
    ([`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
    Ein getrennter Ablageort der Prüfpunkte würde nach einem Restore auf Prüfpunkte zeigen, deren Kopf es nicht mehr
    gibt.
-7. Das Zeitfenster zwischen dem jüngsten Prüfpunkt und der Prüfung bleibt als Restrisiko in `THR-003` ausgewiesen
+7. Das Zeitfenster zwischen dem jüngsten Prüfpunkt und der Prüfung ist in `THR-003` als nicht erkannt ausgewiesen
    ([`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)); das Intervall ist konfigurierbar,
    aber nicht über 24 h
    ([`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität):
@@ -199,6 +199,13 @@ Zum Schlüsselbestand der Prüfpunkte:
   abzusichern und das Verfahren regelmäßig aufzurufen
   ([`SPEC-101`](../../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung)).
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Ein kompromittierter Signaturschlüssel eines Mandanten erlaubt im Fenster ab `compromisedFrom`, in dessen Kette unerkannt einzugreifen (`THR-003`) | `ARC-056` | Die Wirkung bleibt auf diesen Mandanten begrenzt, und die Kompromittierungsmeldung benennt das Fenster | eine Anforderung die Erkennung auch bei kompromittiertem Schlüssel verlangt |
+| Wer `audit.read` hat, schließt aus dem Code einer Abweisung und aus `lifecycle.trigger` auf Grund und Daten, die ihm als Felder verborgen sind | `ARC-056` | `audit.read` ist ein mandantenweites Recht, das die Policy ausdrücklich zuteilt; ohne Code und Auslöser ließe sich ein Ereignis nicht nachvollziehen | eine Anforderung den Grund auch vor Lesern des Audits verbirgt |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -226,7 +233,8 @@ Erneut prüfen, wenn
 - die Prüfung der Kette eines gelöschten Mandanten vor Ablauf der Aufbewahrung seiner Ereignisse scheitert, weil sein
   Signatur- oder Verifikationsschlüssel nicht mehr verfügbar ist;
 - ein Betreiber ausweist, dass die Schlüsselhaltung je Mandant bei der Zahl seiner Mandanten nicht betreibbar ist (dann
-  Option F bewerten).
+  Option F bewerten);
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

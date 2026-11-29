@@ -115,6 +115,12 @@ Zur Nachvollziehbarkeit im Audit:
   ([`LH-FA-12.a`](../../../spec/specification.md#lh-fa-12a--autoritativer-business-logic-catalog),
   [`SPEC-029`](../../../spec/specification.md#spec-029--decision-trace)).
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Eine Abweisung von `validate` bzw. `evaluate` zeigt, dass eine ausgewertete Regel etwas liest, das der Aufrufer nicht lesen darf, bei einem Pfad auch, dass er zu einem solchen Objekt führt; ein ändernder Aufruf bestätigt über `VALIDATION_RULE_REJECTED`, ob eine Validierung zutrifft (`THR-048`) | `ARC-019` | Die verworfenen Wege (Teilergebnis, unbestimmte Werte) verraten mehr oder täuschen über das Ergebnis; der ändernde Aufruf verlangt die Schreiberlaubnis, und die Abweisung steht im Audit | sich über solche Abweisungen ein geschützter Wert bestimmen lässt (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -133,7 +139,8 @@ Request nach einem Snapshot-Wechsel nicht an die Version bei seinem Start gebund
 Positivlisten für Step-Typen, Ausdrucksfunktionen, Regeloperatoren und Paketoperationen
 ([`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
 eine fachliche Anforderung zeigt, die sich im Katalog nicht ausdrücken lässt und deshalb in einem Adapter entschieden
-würde.
+würde. Ebenso, wenn eine
+Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

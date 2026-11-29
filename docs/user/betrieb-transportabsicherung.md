@@ -45,16 +45,16 @@ endet der Auftrag mit `CONNECTOR_PERMANENT_FAILURE` und `TRANSPORT_NOT_SECURED`;
 3. **Erfolg:** Die Verbindung wird aufgebaut; der Bericht führt die Abweichung in `tlsDeviations`.
 
 Die übrige Zertifikatsprüfung (Pfad bis zum Vertrauensanker, Gültigkeit, Key Usage, Extended Key Usage, Servername)
-gilt unverändert. **Restrisiko:** Mit `OFF` nimmt das System ein widerrufenes Zertifikat an; für die Abweichung gilt
-keine Konformitätsaussage zur TR-02103.
+gilt unverändert. **Mit `OFF` nimmt das System ein widerrufenes Zertifikat an;** für die Abweichung gilt keine
+Konformitätsaussage zur TR-02103.
 
 ### TLS-Mindestlänge: ein Ziel liefert RSA 2048
 
 **Wann:** In der Voreinstellung nimmt das System ein Endzertifikat mit RSA unter 3000 Bit nicht an. AWS IAM und IAM
 Identity Center (`iam.amazonaws.com`, `identitystore.<region>.amazonaws.com`) und Microsoft Entra ID und Microsoft Graph
 (`login.microsoftonline.com`, `graph.microsoft.com`) liefern RSA 2048 ohne ECDSA-Kette; Google
-(`admin.googleapis.com`) bietet zusätzlich eine ECDSA-Kette (Handshake am 2026-11-22, Momentaufnahme, keine Zusage der
-Hersteller).
+(`admin.googleapis.com`) bietet zusätzlich eine ECDSA-Kette. Die Hersteller sagen diese Ketten nicht zu und können sie
+ändern; prüfen Sie die Kette Ihres Ziels.
 
 **Fehlerbild:** Zu `aws-iam`, `aws-identity-center` und `azure` baut das System keine Verbindung auf; ein Auftrag endet
 vor dem Zielaufruf dauerhaft mit `TRANSPORT_NOT_SECURED`, ohne dass Zugangsdaten gesendet werden.

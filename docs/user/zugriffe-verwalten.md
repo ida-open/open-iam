@@ -296,8 +296,8 @@ ruht und wirkt nach dem Aufheben wieder.
 **Grenzen:** Die Vertretung darf nur, was die vertretene Person dort selbst dürfte. Ausschlüsse gegen Vertretung oder
 Vertretene gelten; wer festgelegt hat, ist weder Antragsteller noch Begünstigter noch dieselbe Person. Sie ist nicht
 weitergebbar; die Eskalation an den Security Officer und andere entscheidende Handlungen vertritt niemand.
-**Restrisiko:** Eine Vorgesetzte kann eine Vertretung festlegen, die mit ihr zusammenwirkt; anschließende Vertretungen
-lassen sich im Voraus festlegen.
+**Das System verhindert nicht,** dass eine Vorgesetzte eine Vertretung festlegt, die mit ihr zusammenwirkt;
+anschließende Vertretungen lassen sich im Voraus festlegen.
 
 ## Eine direkte Zuweisung oder einen Entzug vornehmen
 
@@ -337,6 +337,8 @@ entziehen), `OWN_ADVANTAGE_REJECTED`, `ACCESS_DENIED`.
 - Ohne Anfrage möglich bleiben der direkte Entzug (soweit erlaubt), Entzüge durch Lebenszyklus, Fristende und
   Rezertifizierung und das Beenden durch einen Prozess für Zuweisungen, die ein Prozess desselben Regelpakets angelegt
   hat. Entzüge bleiben auch für ausgetretene Identitäten möglich.
+- Eine später entzogene Berechtigung oder ein später aktiviertes Verbot hält Beginn und Ende einer Zuweisung nicht
+  auf; soll sie nicht wirken, beenden Sie die Zuweisung.
 
 ## Ein Zugriffsangebot anlegen
 
@@ -372,8 +374,8 @@ bleiben. Beginn, Ende und Verlängerung wie bei Zuweisungen; bis zum Lauf der Ze
 Beim Austritt oder Löschen entfernt das Framework die über Anfragen entstandenen Beziehungen, offene Anfragen scheitern,
 auch beim Löschen des Zielobjekts. [Validierungen eines Regelpakets](regelpakete.md#nachschlagen-regeln) halten das
 Entfernen durch Austritt, Fristende, Widerruf und Rezertifizierung nicht auf; ein Entfernen von Hand prüfen sie.
-**Restrisiko:** Für Verantwortliche, die vor dem Angebot festgelegt wurden, kennt das System die festlegende Person
-nicht.
+**Grenzen:** Für Verantwortliche, die vor dem Angebot festgelegt wurden, kennt das System die festlegende Person
+nicht; verlassen Sie sich bei ihnen nicht darauf, dass diese vom Entscheiden ausgeschlossen ist.
 
 ## Eine Funktionstrennungsregel festlegen
 

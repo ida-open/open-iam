@@ -146,6 +146,14 @@ Wie wiederholte Aufrufe erkannt werden:
   derselben `commandId`.
 - Negativ: Liefert ein neuer Versuch eines Systemaufrufers andere Werte oder Ziele, gilt die erste Wirkung.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Bricht der Prozess zwischen Zurückrollen und Erfassen einer Abweisung ab, bleibt der Versuch ohne Audit-Ereignis | `ARC-002` | Der Aufrufer erhält keine Antwort, und nichts ist geändert; [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) sagt das Ereignis in diesem Fall nicht zu | eine Anforderung jeden abgewiesenen Versuch auch bei Abbruch belegt verlangt |
+| Viele abgewiesene Aufrufe verlangsamen die Schreiber eines Mandanten, weil jede erfasste Abweisung am Kettenkopf wartet | `ARC-002` | Die Wirkung bleibt auf den Mandanten begrenzt; die Reihenfolge am Kettenkopf trägt die Manipulationserkennung ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)) | die Messung den Kettenkopf als Engpass ausweist oder abgewiesene Aufrufe den Betrieb eines Mandanten verhindern |
+| Nach Ablauf der Aufbewahrung einer `commandId` oder nach ihrem Verlust durch einen Restore wirkt eine Wiederholung erneut | `ARC-009` | Die Aufbewahrung ist begrenzt entschieden; Versions- und Zustandsprüfungen gelten auch für die Wiederholung | eine Wiederholung nach Ablauf eine ungewollte zweite Wirkung hat (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -164,7 +172,8 @@ Erneut prüfen, wenn
 - die Messung nach [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) die Zahl der Aufrufe je
   Mutation oder den Kettenkopf als Engpass ausweist;
-- ein Lauf eine Doppelwirkung innerhalb der Aufbewahrungsfrist einer `commandId` zeigt (Messgröße: ein Fall).
+- ein Lauf eine Doppelwirkung innerhalb der Aufbewahrungsfrist einer `commandId` zeigt (Messgröße: ein Fall);
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

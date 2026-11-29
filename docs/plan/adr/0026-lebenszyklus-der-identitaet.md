@@ -225,6 +225,13 @@ Compare-and-Set**
   Passwort), endet der Auftrag im dauerhaften Fehler, und die Identität ist im System aktiv, ohne dass das Konto es
   ist.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Nach einem Restore kann ein vom System im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden und beim Löschen der Identität aktiv bleiben | `ARC-059` | Über „belegt nie verwaltet“ entscheiden allein die gespeicherten Datensätze; die Bestandsaufnahme zeigt das Konto als fremd, und [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) sagt nicht zu, dass dabei kein solches Konto aktiv ist | ein nach einem Restore so zurückgebliebenes Konto genutzt wird (Messgröße: ein Fall) |
+| Zeitgesteuerte Übergänge brauchen bei der Ausführung keine Erlaubnis der Policy: Eine nach dem Setzen entzogene Berechtigung oder ein später aktiviertes Verbot hält einen vorgesehenen Übergang nicht auf (`THR-039`) | `ARC-060` | Berechtigung und Selbstausschluss gelten beim Setzen des Datums; der Übergang ist die Folge der gespeicherten Angabe und lässt sich durch ihr Entfernen verhindern | eine Anforderung verlangt, dass die Ausführung die Berechtigung der setzenden Person erneut prüft |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -250,7 +257,8 @@ Erneut prüfen, wenn
   nicht zulässt;
 - ein Zielsystem den Grund für eine korrekte Umsetzung braucht (Messgröße: ein Port-Contract-Fixture, das nur mit einem
   Grund im Auftrag besteht);
-- ein Löschvorgang durch die Zeitsteuerung als unbeabsichtigt bewertet wird oder `SEC-22` fehlschlägt.
+- ein Löschvorgang durch die Zeitsteuerung als unbeabsichtigt bewertet wird oder `SEC-22` fehlschlägt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

@@ -143,6 +143,12 @@ Für die Zeitzone der Datierung:
 - Negativ: Eine Zeitzone je Installation gilt auch für Mandanten in anderen Zeitzonen.
 - Folgepflicht: Ein eigener Persistenzadapter erfüllt die Vertragsfälle der Gleichzeitigkeit.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Eine Dienstidentität ohne wirksame Verantwortliche bleibt aktiv, und wer die Verantwortung abgibt, kann ihre Zugangsdaten behalten und mit ihr handeln (`THR-040`) | `ARC-091` | Zugangsdaten sind nicht Gegenstand des Systems; bis zur Neubesetzung sind neue Zuweisungen abgewiesen, und der Wegfall wird als Ereignis eskaliert | eine frühere Verantwortliche mit behaltenen Zugangsdaten eine ungewollte Wirkung erreicht (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -162,7 +168,8 @@ Erneut prüfen, wenn
 - aus einer ruhenden Beziehung ein Recht, ein Auftrag oder eine Entscheidung folgt (Messgröße: ein Fall);
 - die doppelte Auswertung die Zielwerte von
   [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder
-  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlen lässt.
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) verfehlen lässt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

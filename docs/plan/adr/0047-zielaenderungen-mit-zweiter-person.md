@@ -103,6 +103,13 @@ Zur Ableitung nach der Freigabe:
 - Negativ: Die Neuableitung erzeugt Last nach der Zahl der Subjekte; Paare in Quarantäne brauchen eine Handlung.
 - Negativ: Ein Mandant braucht zwei Principals, mit Identitätsverwaltung zwei Personen, um ein Ziel einzurichten.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Ohne Identitätsverwaltung ändert eine Person mit zwei Principals Abbildung oder Erstübernahme allein (`THR-052`) | `ARC-096` | Ohne Identitäten unterscheidet das Framework allein Principals | eine solche Änderung zu Gunsten der Person wirkt (Messgröße: ein Fall) |
+| Wer die übrige Connector-Konfiguration oder eine Bindung festlegt, ändert ohne Freigabe, wo und womit ein Auftrag wirkt (`THR-046`, `THR-052`) | `ARC-096` | Connector-Konfiguration und Bindung liegen beim Betreiber; eine Freigabe durch Principals eines Mandanten gilt für Abbildung und Erstübernahme | das Lastenheft die Konfiguration der Connectoren in die Hand der Mandanten legt |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -119,7 +126,8 @@ Erneut prüfen, wenn
 - das Lastenheft eine Prüfung auf eigene Vorteile oder weitere Freigebende für Zieländerungen verlangt, oder die
   Konfiguration der Connectoren in die Hand der Mandanten legt;
 - ein Zeitwert zwischen Freigabe und Wirkung zugesagt wird, den die Neuableitung im Bestand des Lastprofils verfehlt;
-- eine Änderung eines Ziels ohne Freigabe wirksam wird (Messgröße: ein Fall in `SEC-61`).
+- eine Änderung eines Ziels ohne Freigabe wirksam wird (Messgröße: ein Fall in `SEC-61`);
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

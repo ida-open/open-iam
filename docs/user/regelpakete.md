@@ -266,7 +266,9 @@ Ereignistypen stehen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ere
 
 Ohne `next` folgt der nächste Schritt, nach dem letzten `END`. `next`, `then` und `otherwise` nennen einen **späteren**
 Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wertet den Stand aus, an den sie gebunden
-ist. Eine Definition beginnt keine Instanz für ein Ereignis aus der Zeit vor ihrem Wirkbeginn.
+ist. Eine Definition beginnt keine Instanz für ein Ereignis aus der Zeit vor ihrem Wirkbeginn. Synchronisieren Sie die
+Uhren aller Instanzen: Weichen sie ab, ist die richtige Einordnung eines Ereignisses nahe der Aktivierung nicht
+zugesagt.
 
 | Angabe | Wert |
 |---|---|

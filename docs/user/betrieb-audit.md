@@ -172,9 +172,9 @@ den die Kette nicht führt); `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS
   stehen nur, wenn die Policy Ihnen das Lesen des jeweiligen Attributs an der Identität erlaubt. Sonst fehlen sie, und
   `restricted` ist gesetzt. Ein so gekürzter Eintrag lässt sich nicht gegen seinen `eventHash` nachrechnen; dafür
   [prüfen Sie die Kette](#die-audit-kette-prüfen).
-- **Restrisiko:** Wer `audit.read` hat, erfährt Kennungen, Aktionen und Principals auch zu Objekten, die er nicht lesen
-  darf; auch Abweisungscodes und der Auslöser eines Übergangs lassen auf Grund und Daten schließen. **Das Lesen selbst
-  wird nicht auditiert.**
+- Wer `audit.read` hat, erfährt Kennungen, Aktionen und Principals auch zu Objekten, die er nicht lesen darf; auch
+  Abweisungscodes und der Auslöser eines Übergangs lassen auf Grund und Daten schließen. **Das Lesen selbst wird nicht
+  auditiert.** Vergeben Sie die Berechtigung nur, wo das vertretbar ist.
 
 ## Nachschlagen: Befunde der Prüfung
 

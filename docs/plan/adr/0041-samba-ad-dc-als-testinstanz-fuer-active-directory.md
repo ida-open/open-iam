@@ -13,7 +13,8 @@
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md),
 [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md)
 
-**Schärft:** [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
+**Schärft:** [`ARC-074`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
 [`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-070`](../../../spec/specification.md#spec-070--vulnerability-license-policy),
 [`SPEC-116`](../../../spec/specification.md#spec-116--supply-chain-negativtestorakel),
@@ -127,6 +128,12 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
 - Folgepflicht: Die Image-Referenz wird per Digest gepinnt; Version und Digest ändern sich nur durch eine reviewte
   Änderung mit eigenen Läufen.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Die Testinstanz belegt weder die delegierten Rechte noch das Verhalten eines Microsoft Active Directory (`THR-037`) | `ARC-074` | Der Nachweis läuft gegen Samba; wer den Connector gegen ein Microsoft Active Directory einsetzt, erprobt ihn dort | eine Abweichung zu einem Microsoft Active Directory bekannt wird oder eine Testumgebung dafür verfügbar wird, die im Gate laufen kann |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -150,7 +157,8 @@ Erneut prüfen, wenn
   Pflichtfall, der gegen Samba besteht und gegen Microsoft Active Directory scheitert);
 - Samba für die gepinnte Hauptversion keine Sicherheitskorrekturen mehr bereitstellt;
 - eine Testumgebung eines Microsoft Active Directory verfügbar wird, die ohne Netz und ohne Zugangsdaten im Gate läuft
-  und deren Lizenz die Lizenzpolitik trägt.
+  und deren Lizenz die Lizenzpolitik trägt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

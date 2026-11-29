@@ -124,6 +124,14 @@ Für den Bestellkatalog:
 - Folgepflicht: Ein neuer Weg, der Beziehungen anlegt, führt die Zugriffsschranke; eine neue Prüfung des Antrags gilt
   auch im Katalog.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Zwei nicht als dieselbe Person erkennbare Identitäten eines Menschen und ein Antragsteller ohne zugeordnete Identität, den ein Zustimmender selbst bedient, erfüllen die Zwei-Personen-Regel eines Zugriffs (`THR-056`) | `ARC-109` | Personen erkennt das Framework allein über seine Zuordnung ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); jeder Zugriff steht mit Antragsteller und Zustimmenden im Audit | so ein Zugriff ohne zweiten Menschen entsteht (Messgröße: ein Fall) |
+| Wer zustimmt, kann an der begünstigten Identität auch ändernde Rechte gewinnen (`THR-056`) | `ARC-109` | Ohne die Ausnahme machte jedes Modell, das Verantwortlichen Rechte an Mitgliedern gibt, die Genehmigung unmöglich; Gewinne an anderen Objekten werden abgewiesen | ein so gewonnenes Recht zu Lasten der begünstigten Identität genutzt wird (Messgröße: ein Fall) |
+| Bei Beziehungen aus der Zeit vor dem Angebot ist unbekannt, wer die Verantwortlichen gesetzt hat; diese Person ist nicht ausgeschlossen (`THR-056`) | `ARC-109` | Für diese Beziehungen führt das System keine Herkunft; für Setzungen seit dem Angebot gilt der Ausschluss | eine so nicht ausgeschlossene Person zu eigenen Gunsten entscheidet (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -139,7 +147,8 @@ Erneut prüfen, wenn
   außerhalb des Objektmodells verlangt;
 - eine genehmigungspflichtige Beziehung ohne Anfrage entsteht (Messgröße: ein Fall);
 - Katalog und Annahme eines Antrags bei gleichem Stand abweichen, oder das Blättern die Zielwerte nach
-  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) verfehlt.
+  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) verfehlt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

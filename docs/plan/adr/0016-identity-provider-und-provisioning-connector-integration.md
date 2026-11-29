@@ -514,9 +514,8 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 - Negativ: Ein nicht gefundener genannter Client hält alle Aufträge mit Zuordnungen und die Bestandsaufnahme des Ziels
   an.
 - Negativ: Die Pflichteinrichtung ist nur mit 26.8.2 und über die Admin API erprobt, und ein Teil der Aufgaben des
-  Connectors ist mit ihr nicht belegt
-  ([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen)). Besteht eine gepinnte
-  Version die Nachweise nicht, ist der Release blockiert.
+  Connectors ist mit ihr nicht belegt ([`belege/0016/`](belege/0016/README.md)). Besteht eine gepinnte Version die
+  Nachweise nicht, ist der Release blockiert.
 - Negativ: Der Betreiber pflegt die Berechtigungen bei jeder Änderung der Positivliste und die Mitglieder der
   geschützten Gruppe. Fehlt eine Berechtigung, endet ein Auftrag, der sie braucht, dauerhaft.
 - Negativ: Der Selbsttest erkennt weder Berechtigungen noch die geschützte Gruppe, und solange er scheitert, auch
@@ -528,6 +527,13 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
   ([`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze),
   [`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen),
   [`SPEC-098`](../../../spec/specification.md#spec-098--veröffentlichung-und-nachweise)).
+
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Auch mit der Pflichteinrichtung kann die technische Identität Kennwort und E-Mail-Adresse jedes Benutzers außerhalb der geschützten Gruppe setzen und ihn damit übernehmen, ihn ändern, deaktivieren und löschen, sich selbst Rollen der Positivliste geben und die Geheimnisse der genannten Clients lesen (`THR-020`) | `ARC-050` | Das Kennwortrecht ließ sich auf den erprobten Wegen nicht für alle entziehen, ohne die Verwaltung zu verbieten; Verwalterkonten schützt die geschützte Gruppe, die Positivliste hält die Software vor jedem Aufruf ein, und die Zugangsdaten sind wie die eines Administrators der Benutzer zu behandeln | ein Weg erprobt ist, der eines dieser Rechte entzieht, ohne die Aufgaben zu verbieten, oder die Identität so missbraucht wird (Messgröße: ein Fall) |
+| Ein Verwalterkonto außerhalb der geschützten Gruppe bemerkt das System nicht, und Rollen nicht genannter Clients findet es nicht, auch nach dem Streichen eines Clients mit bestehenden Zuordnungen (`THR-020`) | `ARC-050` | Die Sicht reicht allein auf genannte Clients, weil eine Sicht auf alle die Geheimnisse anderer Clients preisgäbe; die Pflege der Gruppe und die Reihenfolge beim Streichen sind Pflichten des Betreibers | ein ungeschütztes Verwalterkonto übernommen wird oder eine Zuordnung eines gestrichenen Clients unbemerkt weiter wirkt (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -573,7 +579,8 @@ Erneut prüfen, wenn
   Messgröße: ein Fall);
 - jemand mit der Kenntnis eines Client-Geheimnisses sich allein Rechte verschafft hat, `KC-E2E-007` (f) für die
   gepinnte Version auch zu genannten Clients keinen Weg zu ihrem Geheimnis mehr ausweist oder verwaiste privilegierte
-  Service-Accounts erst außerhalb der Bestandsaufnahme auffallen (Messgröße: ein Fall).
+  Service-Accounts erst außerhalb der Bestandsaufnahme auffallen (Messgröße: ein Fall);
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Belege
 
@@ -588,9 +595,8 @@ Selbstzuordnung, Kennwort und E-Mail-Adresse anderer; der Schutz von Verwaltern 
 Versuch, das Kennwortrecht für alle zu entziehen; das Zurücklesen der Zuordnungen, die Abrufe für fremde, weitere eigene
 Rollen, eine zusammengesetzte Client-Rolle und die Handlungen an geschützten Mitgliedern; entzogene Berechtigungen sowie
 Gruppen und Rollen mit Verwaltungsrechten. Darauf stützen sich Entscheidung 9 bis 11. Was die Proben nicht
-zeigen, steht im `README.md` des Verzeichnisses, etwa die Prüfung ohne Introspektion, die Gültigkeitsdauer der Tokens
-und der Realm `master`, und für die Pflichteinrichtung in
-[`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen).
+zeigen, steht im `README.md` des Verzeichnisses, etwa die Prüfung ohne Introspektion, die Gültigkeitsdauer der Tokens,
+der Realm `master` und die mit der Pflichteinrichtung nicht erprobten Aufgaben.
 
 ## Geschichte
 

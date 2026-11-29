@@ -249,8 +249,8 @@ Java 25 oder neuer.
 Broker oder eine nicht erreichbare Workflow-Engine ist kein Fehler.
 
 **Grenzen:** Spring Boot verdrahtet per Auto-Konfiguration, Micronaut zur Übersetzungszeit ohne Reflexion und ohne
-Durchsuchen des Classpath zur Laufzeit. An welchem Startereignis `blf-micronaut` hängt und wie es zum Start des
-HTTP-Servers liegt, ist noch nicht geprüft.
+Durchsuchen des Classpath zur Laufzeit. Verlassen Sie sich bei `blf-micronaut` nicht darauf, dass der HTTP-Server erst
+nach der Initialisierung startet; prüfen Sie es. Vor `READY` weist jeder Driving Port mit `NOT_INITIALIZED` ab.
 
 ## Alles in einem JVM-Prozess betreiben
 
@@ -460,7 +460,7 @@ auf).
 
 **Grenzen:** Status, Versuche, Fristen und Fortsetzung führt das Framework; die Engine sorgt nur dafür, dass es wieder
 aufgerufen wird, und erhält allein Mandant, Instanz- und Korrelationskennung. Ist sie nicht erreichbar, warten die
-Instanzen. **Restrisiko:** Code im selben Prozess kann die Fortsetzung auslösen.
+Instanzen. **Gegen Code im selben Prozess ist die Fortsetzung nicht geschützt:** Er kann sie auslösen.
 
 ## Telemetrie und Protokoll anbinden
 

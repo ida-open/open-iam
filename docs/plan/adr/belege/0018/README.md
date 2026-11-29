@@ -10,7 +10,6 @@
 | Rechte und Kennungen: OpenLDAP 2.6.16 | `ldap-rechte-2.6.16/` | `fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c`; Pakete mit Version im Lauf installiert |
 | Rechte und Kennungen: Samba AD DC 4.25.1 | `ad-rechte-samba-4.25.1/` | `diegogslomp/samba-ad-dc@sha256:9683e0d12957fbe90b2bf31fe2fb06c44caf58d355f6d74944531ee89e4a9bad` (Drittanbieter-Image) |
 | Kennungen und Sicht: SCIM | `scim-kennungen/` | scim2-server 0.8.7, i2scim 0.10.7 (Digests in `run.sh`) |
-| Nachbildung von AWS: moto 5.2.6 | `aws-moto-5.2.6/` | `motoserver/moto:5.2.6@sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513` |
 
 `run.sh` startet die Container, ruft `probe.py` und räumt auf; `run.out` ist die Ausgabe des Laufs vom 2026-11-29.
 Schlüssel, Zertifikate, Tokens und Kennwörter entstehen im Lauf.
@@ -33,7 +32,7 @@ Schlüssel, Zertifikate, Tokens und Kennwörter entstehen im Lauf.
 
 ## Rechte der technischen Identität
 
-Die Proben `*-rechte-*`, `scim-kennungen/` und `aws-moto-5.2.6/` messen mit eingeschränkter Identität, nicht als
+Die Proben `*-rechte-*` und `scim-kennungen/` messen mit eingeschränkter Identität, nicht als
 Administrator; die Einrichtung steht in `run.sh` und im Skript. `run.out` ist der Lauf vom 2026-11-29. Keine Ausgabe
 sagt etwas über einen Connector, weil es keinen Code gibt.
 
@@ -84,12 +83,11 @@ sagt etwas über einen Connector, weil es keinen Code gibt.
 - Ohne Recht zum Zurücksetzen kann die Identität an selbst angelegten Konten als Besitzer das Recht ergänzen, ein
   Kennwort setzen und sich anmelden (F2).
 
-### SCIM (`scim-kennungen/`) und moto (`aws-moto-5.2.6/`)
+### SCIM (`scim-kennungen/`)
 
 - Beide SCIM-Testinstanzen vergeben nach Löschen und Neuanlegen eine neue `id`.
-- Laut Dienstmodell von botocore 1.44.9 haben `CreateUser` und `CreateGroup` des Identity Store keine Eingabe
-  `ExternalIds` (BM-ic).
-- Alle übrigen AWS-Aussagen gelten für die Nachbildung moto, nicht für AWS.
+
+Die Proben zu AWS (Nachbildung und Dokumentation) liegen bei [`belege/0024/`](../0024/README.md).
 
 ## Was die Proben nicht belegen
 

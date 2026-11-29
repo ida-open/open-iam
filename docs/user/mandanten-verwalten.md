@@ -84,7 +84,7 @@ unverändert. Ohne Schlüssel scheitern Zuordnungen von Principals mit
 
 **Wann:** wenn sein Betrieb ruhen soll, etwa bei Sicherheitsvorfall oder Vertragspause.
 
-> **Restrisiko vor dem Sperren:** Aufträge und zeitgesteuerte Übergänge des Mandanten ruhen, **auch Entzüge**: Konten
+> **Vor dem Sperren:** Aufträge und zeitgesteuerte Übergänge des Mandanten ruhen, **auch Entzüge**: Konten
 > Ausgetretener bleiben während der Sperre in den Zielen aktiv. Das gilt auch beim Sperren des eigenen Mandanten und
 > während einer Löschvormerkung. Entziehen Sie dringende Zugriffe **vorher im Framework** und warten Sie, bis die
 > [Aufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) erledigt sind.
@@ -151,9 +151,9 @@ Auditiert. Prüfen Sie, was Sie während der Sperre direkt in Zielen geändert h
 
 1. Legen Sie die Frist fest (`TENANT_DELETION_PERIOD`, ganze Tage, mindestens 1, Voreinstellung 30). Ein kürzerer oder
    ungültiger Wert wird abgewiesen, der bisherige bleibt. Eine spätere Änderung wirkt nur auf spätere Vormerkungen.
-2. Rufen Sie das Löschen auf. Der Mandant ist `DELETION_PENDING`, also gesperrt (mit dem
-   [Restrisiko des Sperrens](#einen-mandanten-sperren)); die Frist beginnt.
-3. Nach Ablauf löscht das Framework ihn und seine Daten, zeitgesteuert, idempotent und auditiert (Auslöser „System“);
+2. Beachten Sie, [was während der Sperre nicht wirkt](#einen-mandanten-sperren): Der vorgemerkte Mandant ist gesperrt.
+3. Rufen Sie das Löschen auf. Der Mandant ist `DELETION_PENDING`; die Frist beginnt.
+4. Nach Ablauf löscht das Framework ihn und seine Daten, zeitgesteuert, idempotent und auditiert (Auslöser „System“);
    ein während eines Ausfalls fälliger Übergang wird nachgeholt.
 
 **Wenn es scheitert:** `TENANT_TRANSITION_INVALID`, `TENANT_CONFIGURATION_INVALID` (ungültige Frist), Zugriff

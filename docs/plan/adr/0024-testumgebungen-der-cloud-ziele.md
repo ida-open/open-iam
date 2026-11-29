@@ -58,18 +58,20 @@ Target-Fake-Rahmen**
    gegen ein echtes Testkonto ist eine optionale Zusatzprüfung.
 
 **Belege.** Die Abdeckung des Dienstes IAM durch moto ist am 2026-11-24 an der Dokumentation von moto abgefragt; das
-Skript und die Ausgabe liegen unter [`belege/0024/`](belege/0024/README.md) (P1).
+Skript und die Ausgabe liegen unter [`belege/0024/`](belege/0024/README.md) (P1), dazu ein Lauf des Containers (P2)
+und die API-Referenz zu `ExternalIds` (P3).
 
 | Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
 |---|---|---|---|
 | Alle Operationen aus [`SPEC-206`](../../../spec/specification.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) Nr. 1 sind in moto als implementiert markiert (`[X]`) | Dokumentation von moto, Seite „iam“ (`docs.getmoto.org/en/latest/docs/services/iam.html`) | 2026-11-24 | P1 |
 | `GetGroup` hat keine Paginierung (Hinweis „Pagination is not yet implemented“); für die übrigen Operationen aus Nr. 1 nennt die Seite keinen Hinweis zu `Marker` und `MaxItems` | dieselbe Seite | 2026-11-24 | P1 |
-| `ListGroupsForUser` und `ListEntitiesForPolicy`, die der Connector nicht aufruft, sind in moto nicht implementiert (`[ ]`) | dieselbe Seite | 2026-11-24 | P1 |
+| `ListGroupsForUser` und `ListEntitiesForPolicy`, die der Connector nicht aufruft, führt die Dokumentation von moto als nicht implementiert (`[ ]`); moto 5.2.6 beantwortet sie | dieselbe Seite; Lauf des Containers | 2026-11-24; 2026-11-29 | P1, P2 |
+| Identity Center in moto 5.2.6: `UpdateUser` und `UpdateGroup` enden mit 500, die Suche nach `ExternalId` findet nichts | Lauf des Containers | 2026-11-29 | P2 |
+| `CreateUser` und `CreateGroup` des Identity Store führen kein Eingabefeld `ExternalIds` | API-Referenz von AWS; Dienstmodell von botocore 1.44.9 | 2026-11-29 | P3, P2 |
 
 Nicht belegt, also Annahmen, sind außerdem die Lizenzstände von Vault und OpenBao, die Bedingungen von LocalStack und
 dass es für die genannten Ziele keinen offiziellen Emulator gibt; die Lizenzen prüft vor der Aufnahme das Lizenz-Gate.
-Nicht belegt ist ferner, dass die gepinnte Version von moto dieselben Markierungen trägt; die Seite beschreibt die
-Version `latest`, und der Abdeckungsnachweis
+Nicht belegt ist ferner, dass eine künftig gepinnte Version von moto sich wie 5.2.6 verhält; der Abdeckungsnachweis
 ([`SPEC-206`](../../../spec/specification.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung) Nr. 5)
 belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
 

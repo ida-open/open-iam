@@ -54,6 +54,11 @@
 [`ARC-079`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-080`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-091`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-093`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-096`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-109`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-111`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis),
 [`SPEC-042`](../../../spec/specification.md#spec-042--security-context),
 [`SPEC-092`](../../../spec/specification.md#spec-092--providerneutraler-securitycontext),
@@ -437,8 +442,8 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 - Negativ: Eine einzelne Person kann den mit zweiter Person gestarteten automatischen Entzug dauerhaft aufheben, auch zu
   eigenen Gunsten, indem sie den Mandanten über die Frist sperrt oder zur Löschung vormerkt: mit der Berechtigung zum
   Sperren des eigenen Mandanten oder zur Mandantenverwaltung. Die Mandantensperre bleibt eine Handlung ohne zweite
-  Person ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)), weil sie im Notfall sofort wirken muss; das
-  Restrisiko steht im Bedrohungsregister (`THR-032`), nachvollziehbar ist es über das Audit.
+  Person ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)), weil sie im Notfall sofort wirken muss; die
+  Bedrohung steht im Bedrohungsregister (`THR-032`), nachvollziehbar ist es über das Audit.
 - Negativ: Wege zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung baut jede Anwendung selbst.
 - Positiv: Der Nachweis einer Änderung der Allowlist hängt nicht davon ab, dass jede Anwendung ihn selbst schreibt.
 - Negativ: Wer geändert hat, steht im Ereignis nur, wenn die Anwendung es mitgibt, und ungeprüft. Erfasst wird der
@@ -467,6 +472,15 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
   [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) führt `open-iam-access` und
   `open-iam-governance`.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Zwei Personen, die zusammenwirken, kommen durch jede Vier-Augen-Regel: Genehmigung und Ausnahme, Organisationsdaten, Quellen, Zielabbildung, Vertretung und Zugriffsangebot (`THR-033`, `THR-038`, `THR-043`, `THR-052`, `THR-053`, `THR-056`) | `ARC-077`, `ARC-078`, `ARC-091`, `ARC-093`, `ARC-096`, `ARC-109`, `ARC-111` | Die zweite Person ist die verlangte Schranke; jede so geschützte Handlung steht mit beiden Beteiligten im Audit | eine Anforderung eine dritte Person oder eine Erkennung abgesprochener Handlungen verlangt, oder eine Absprache zu einem nicht gewollten Recht führt (Messgröße: ein Fall) |
+| Wer eine Rollenänderung freigibt, kann die geänderte Rolle nach der Freigabe selbst erhalten (`THR-033`) | `ARC-075` | Die Prüfung auf die eigene Rolle gilt zum Zeitpunkt der Freigabe; eine spätere Zuweisung an die eigene Person entsteht allein aus einer von anderen genehmigten Anfrage | so ein Recht ohne Mitwirkung einer weiteren Person entsteht (Messgröße: ein Fall) |
+| Eine Anfrage, die genehmigt wurde, bevor die Rolle genehmigungspflichtig war, zählt als Genehmigung (`THR-059`) | `ARC-077` | Über die Zuweisung hat eine zweite Person entschieden; die Freigaben, die Mehrnutzer- oder Service-Account-Rechte neu schaffen, weisen ab, solange Zuweisungen ohne genehmigte Anfrage bestehen | eine so weiter geltende Zuweisung Rechte an einer Mehrnutzerklasse gibt, die die Genehmigenden nicht kannten (Messgröße: ein Fall) |
+| Eine einzelne Person kann durch eine Sperre des Mandanten über den Fristzeitpunkt den mit zweiter Person gestarteten automatischen Entzug dauerhaft aufheben, auch zu eigenen Gunsten; gibt es keinen anderen Security Officer, entscheidet in der Kampagne niemand über ihre eigenen Positionen (`THR-032`) | `ARC-079` | Die Mandantensperre muss im Notfall sofort wirken und bleibt eine Handlung ohne zweite Person; Sperre und entfallener Entzug sind auditiert, und die Positionen werden überfällig | eine Mandantensperre erkennbar dazu dient, einen Entzug aufzuheben (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -493,7 +507,8 @@ Erneut prüfen, wenn
   Zuweisungen zwei Erfolge zeigt (Messgröße: ein Fall);
 - die Serialisierung je Person im Lauf nach
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) die Zielwerte verfehlt;
-- eine Komposition die Genehmigung nur über ein externes System abbilden kann und das Lastenheft das zulässt.
+- eine Komposition die Genehmigung nur über ein externes System abbilden kann und das Lastenheft das zulässt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

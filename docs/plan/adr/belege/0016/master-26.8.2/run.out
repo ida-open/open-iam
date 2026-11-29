@@ -1,0 +1,6 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+M1 Clients im Realm master: HTTP 200 ['account', 'account-console', 'admin-cli', 'broker', 'master-realm', 'security-admin-console']
+M2 Client 'realm-management' im Realm master vorhanden: False
+M3 Rollen von 'master-realm': ['create-client', 'impersonation', 'manage-authorization', 'manage-clients', 'manage-events', 'manage-identity-providers', 'manage-organizations', 'manage-realm', 'manage-users', 'query-clients', 'query-groups', 'query-organizations', 'query-realms', 'query-users', 'view-authorization', 'view-clients', 'view-events', 'view-identity-providers', 'view-organizations', 'view-realm', 'view-users']
+M4 Gegenprobe neuer Realm: 'realm-management' vorhanden: True
+M5 je Realm im master angelegte Verwaltungs-Clients: ['master-realm', 'probe-realm']

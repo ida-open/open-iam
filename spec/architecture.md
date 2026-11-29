@@ -1327,7 +1327,7 @@ und das Framework ist ohne jede nutzbar
 Sie bilden `FrameworkLifecycle` aus den Ports, die als Beans bereitstehen, reichen Konfiguration und Restore-Angabe
 durch, binden von sich aus keinen anderen Adapter und enthalten keine Fachlogik. Die Initialisierung läuft beim Start
 des Containers, bevor er sich als bereit meldet; ein Fehler bricht den Start ab. Micronaut verdrahtet zur
-Übersetzungszeit. Versionen, Nachweis und offene Prüfungen stehen in SPEC-432.
+Übersetzungszeit. Versionen und die Nachweise vor der Umsetzung stehen in SPEC-432.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%

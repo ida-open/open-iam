@@ -115,6 +115,12 @@ Für das Fehlen handlungsfähiger Personen wurden zusätzlich verglichen:
   Auslöser abzusichern
   ([`SPEC-347`](../../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber)).
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Im Startzustand, auch im wieder geöffneten, handelt eine Person allein und kann eine scheinbar zweite Person schaffen; der Betreiber bestimmt die Öffnungen, und ein Restore belebt gelöste Zuordnungen (`THR-041`) | `ARC-089` | Ein neuer Mandant kommt so ohne Startweg aus, der Rechte zuteilt; die Öffnung ist allein dem Betreiber möglich, befristet und auditiert, und jede dabei wirksame Zuordnung ist gekennzeichnet | eine im Startzustand oder durch einen Restore wirksame Zuordnung dazu führt, dass eine Person allein eine Handlung zweier Personen ausführt (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -132,7 +138,8 @@ Erneut prüfen, wenn
   zweier Principals derselben zugeordneten Person gelingt (Messgröße: ein Fall);
 - Betreiber den Startzustand wiederkehrend öffnen müssen, um den regulären Betrieb zu führen;
 - das Lesen der Zuordnung je Aufruf die Zielwerte von
-  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) verfehlen lässt.
+  [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) verfehlen lässt;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

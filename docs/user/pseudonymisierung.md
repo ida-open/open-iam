@@ -75,9 +75,9 @@ Dieselbe Berechtigung und dasselbe Audit gelten, wenn Sie
 [beim Prüfen von Regeln](regelpakete.md#prüfen-was-regeln-zu-einer-änderung-sagen) einen Wert eines pseudonymisierten
 Attributs vorgeben, den eine Regel vergleicht.
 
-**Restrisiko:** Wer die Berechtigung hat, kann Kandidatenwerte ohne Begrenzung ihrer Zahl bestätigen, und das Audit
-nennt sie nicht. Auch ohne sie bestätigt `UNIQUENESS_VIOLATED` an einem eindeutigen Attribut, dass ein Wert vorhanden
-ist.
+**Vergeben Sie `pseudonym.query` sparsam:** Wer die Berechtigung hat, kann Kandidatenwerte ohne Begrenzung ihrer Zahl
+bestätigen, und das Audit nennt sie nicht. Auch ohne sie bestätigt `UNIQUENESS_VIOLATED` an einem eindeutigen Attribut,
+dass ein Wert vorhanden ist.
 
 ## Einen Klartext zurückführen
 

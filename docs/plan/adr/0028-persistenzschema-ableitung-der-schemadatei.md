@@ -176,6 +176,12 @@ Teilentscheidung 4: Wer legt das Format der Schemadatei fest, und welche Form ha
   ([`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei) Nr. 8); jede Änderung der
   Ableitung ändert den Digest.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Gibt der Betreiber der Rolle, mit der die Anwendung verbunden ist, DDL-Rechte, kann ein kompromittierter Prozess der Anwendung das Schema ändern; kein Test des Frameworks deckt das (`THR-031`) | `ARC-064` | Das Framework führt nie DDL aus und braucht keine DDL-Rechte; die Rechte der Rolle vergibt der Betreiber, der sie verantwortet | das Framework in der laufenden Anwendung DDL-Rechte braucht |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -194,7 +200,8 @@ Erneut prüfen, wenn
 - ein Wert der Werteliste eines `ENUM` die Namensregel `[A-Za-z][A-Za-z0-9_]*` nicht erfüllen kann und der Auftraggeber
   ihn verlangt;
 - der Auftraggeber eine Prüfung des Schemas beim Start oder im Betrieb verlangt: dann ist das eine neue Anforderung im
-  Lastenheft, und diese ADR wird durch eine Folge-ADR abgelöst.
+  Lastenheft, und diese ADR wird durch eine Folge-ADR abgelöst;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

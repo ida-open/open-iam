@@ -102,6 +102,12 @@ Installation auswertet**.
 - Negativ: Wer die Liste der zugelassenen Freigeberschlüssel ändert, bestimmt, wer aktivierbare Modellstände erzeugt.
 - Folgepflicht: Die Port-Contract-Fixtures des Ports liegen im Testkit, und `blf-policy` besteht sie in jedem Release.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Eine eigene Umsetzung des Policy-Ports außerhalb des Prozesses ist so verfügbar, wie sie betrieben wird (`THR-049`) | `ARC-082` | Bei einem Ausfall verweigert das Framework; die Wahl einer eigenen Umsetzung trifft die Anwendung | eine Anforderung eine Verfügbarkeit der Autorisierung zusagt |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -121,7 +127,8 @@ Erneut prüfen, wenn
   ([`LH-QA-40`](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung)) und die ausgelieferte Umsetzung ihn
   ohne Zwischenspeicher verfehlt, oder die Zielwerte nach
   [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) mit ihr verfehlt werden;
-- eine Anforderung an Rechte entsteht, die das Berechtigungsmodell ohne ausführbaren Kundencode nicht ausdrücken kann.
+- eine Anforderung an Rechte entsteht, die das Berechtigungsmodell ohne ausführbaren Kundencode nicht ausdrücken kann;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

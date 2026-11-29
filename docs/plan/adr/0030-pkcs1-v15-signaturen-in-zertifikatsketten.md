@@ -14,7 +14,8 @@
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md),
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)
 
-**Schärft:** [`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung),
+**Schärft:** [`ARC-049`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung),
 [`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
 [`SPEC-184`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
@@ -198,11 +199,19 @@ setzen?
 - Negativ: Der Betreiber muss die Namen der Verbindungen ohne Zielsystem kennen; ein unbekannter Name verhindert den
   Start (`TRANSPORT_CONFIGURATION_INVALID`), eine Einstellung für eine nicht aufgebaute Verbindung wirkt nicht. Ein
   globales `OFF` und ein Widerspruch zwischen Konfiguration und Richtlinienobjekt verhindern den Start ebenso.
+- Negativ: Platzhalter im äußersten linken Label eines Namens werden angenommen, abweichend von der Empfehlung der
+  TR-02103 (Abschnitt 8.6.1), damit Gegenstellen mit Platzhalter-Zertifikaten erreichbar bleiben.
 - Folgepflicht: Die Betreiberanleitung führt je Cloud-Ziel den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12 b)) und
   die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ (Nr. 7 a), Nr. 12 c)). Jede
   wirksame Abweichung steht im Bericht `tlsDeviations`, im Audit-Ereignis `SECURITY_POLICY_RELAXED`
   und im Abgleich der Richtlinie
   ([`LH-RB-14`](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben)).
+
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Mit `TRANSPORT_TLS_REVOCATION_CHECK = OFF` nimmt das System ein widerrufenes Zertifikat der Gegenstelle an (`THR-022`) | `ARC-049` | Ohne die Abweichung ist eine Gegenstelle ohne Rückrufstatus nicht erreichbar; der Anwender begründet sie, sie ist auditiert und in `tlsDeviations` ausgewiesen | die Berichte `tlsDeviations` zeigen, dass Anwender die Rückrufprüfung regelmäßig abschalten, oder ein widerrufenes Zertifikat so angenommen wird (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -228,7 +237,9 @@ Erneut prüfen, wenn
 - Betreiber eine Einstellung des Richtlinienobjekts ohne Release der Anwendung ändern müssen, sodass der Startabbruch
   bei verschiedenen Werten den Betrieb blockiert;
 - eine Verbindung ohne Zielsystem hinzukommt, die keinem der festen Namen entspricht, oder Anwender eine Abweichung für
-  einzelne Endpunkte innerhalb eines Ziels verlangen.
+  einzelne Endpunkte innerhalb eines Ziels verlangen;
+- die Gegenstellen der Ziele keine Platzhalter-Zertifikate mehr verwenden, sodass die Abweichung entfallen kann;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

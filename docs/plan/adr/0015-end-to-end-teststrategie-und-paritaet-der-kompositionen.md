@@ -182,6 +182,8 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
   vollständig besteht.
 - Negativ: Die Leistungsmessung weist die Schwellen für Anwendung und Datenhaltung nach, nicht für eine Installation,
   die ihre Nebendienste auf denselben Kernen betreibt; wer das braucht, misst selbst.
+- Negativ: Für andere Anwendungen, auch für die Nutzung des Frameworks in einem JVM-Prozess, sagen die gemessenen Werte
+  nichts zu: Dort hängt die Leistung von Anwendung, Rechner und Persistenz ab.
 - Negativ: Zwei Harness-Adapter, der gemeinsame Runner und das kanonische Orakel sind zu pflegen; jede neue externe
   Prozesswirkung braucht Effektjournal und Testdouble an der Systemgrenze
   ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)).
@@ -242,7 +244,8 @@ Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. E
 statt einmal je Installation gelten soll. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer
 neuen externen Prozesswirkung. Ebenso, wenn das Protokoll der Leistungsmessung einen Nebendienst an seiner Obergrenze
 zeigt oder der Auftraggeber die Werte für eine Installation auf 4 vCPU einschließlich Nebendiensten verlangt. Ebenso,
-wenn der Auftraggeber eine Verfügbarkeit oder eine Wiederanlaufzeit nach einem Ausfall verlangt.
+wenn der Auftraggeber eine Verfügbarkeit oder eine Wiederanlaufzeit nach einem Ausfall verlangt. Ebenso, wenn er eine
+Leistungszusage für andere Anwendungen verlangt.
 
 ## Geschichte
 

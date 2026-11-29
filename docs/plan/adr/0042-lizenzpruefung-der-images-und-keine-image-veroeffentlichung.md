@@ -59,6 +59,8 @@ Weitergeben an. Ohne die Regel wäre ein Image auf einer verbreiteten Linux-Dist
 
 - Positiv: Images auf gewöhnlichen Distributionen sind freigebbar, und der Lizenzbericht macht ihre Pakete sichtbar.
 - Positiv: Für eigenen Code und Bibliotheken ändert sich nichts.
+- Negativ: Images entstehen beim Bauen und beim Testen; wer eines weitergibt, trägt die Pflichten aus den Lizenzen
+  seiner Bestandteile.
 - Negativ: Die Ausnahme deckt jede Lizenz eines Pakets des Basis-Images, auch AGPL und SSPL. Die Wahl des Basis-Images
   entscheidet damit mit, was ungesperrt bleibt.
 - Negativ: „Unverändert“ wird an Name und Version gemessen; eine Änderung von Dateien eines Pakets ohne neue Version

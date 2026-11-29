@@ -123,6 +123,12 @@ Zu Vertretungen, die eine von einer Sicherheitssperre betroffene Person festgele
 - Folgepflicht: Ein neuer Weg, der eine Zustimmung zählt, hält vertretene und festlegende Person fest und prüft deren
   Ausschlüsse.
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Wer die Vorgesetzte des Begünstigten gesetzt oder eine Ausnahme genehmigt hat, kann für eine andere Person eine Vertretung festlegen; wer einen Verantwortlichen eines Zielobjekts gesetzt hat und zugleich dessen Vorgesetzte ist, kann dessen Vertretung festlegen (`THR-053`) | `ARC-111` | Für die festlegende Person gelten Antragsteller-, Urheber- und Begünstigtenausschluss, sie zählt mit vertretener und vertretender Person höchstens einmal, und Festlegung und Entscheidung stehen im Audit | eine so festgelegte Vertretung zu einer Genehmigung zu Gunsten der festlegenden Person führt (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -138,7 +144,8 @@ Erneut prüfen, wenn
   bei ausbleibender Entscheidung oder die Vertretung weiterer Handlungen verlangt;
 - eine Anfrage ausgeführt wird, in der eine Person über zwei Wege gezählt wurde oder eine spätere Stufe vor einer
   früheren entschieden hat (Messgröße: ein Fall);
-- Anfragen im Betrieb gehäuft verfallen, weil keine verschiedenen Personen für die Stufen bestehen.
+- Anfragen im Betrieb gehäuft verfallen, weil keine verschiedenen Personen für die Stufen bestehen;
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Geschichte
 

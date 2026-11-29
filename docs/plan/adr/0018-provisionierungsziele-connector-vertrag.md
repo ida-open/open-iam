@@ -247,7 +247,7 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    fest. Die Positivliste der Software begrenzt eine zu weit berechtigte Identität nicht; deshalb begrenzt der Betreiber
    die Rechte zusätzlich im Ziel (Pflichtkonfiguration nach
    [`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)),
-   und das Restrisiko steht in `THR-020`.
+   die Bedrohung führt `THR-020`; was davon hingenommen ist, steht unter Konsequenzen.
 6. **Nachweis je Familie.** Integrations-E2E gegen eine Testinstanz bzw. Emulation je Ziel und Datenbankprodukt
    ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis
    [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)), Harness, Gates und Bericht
@@ -492,6 +492,13 @@ Zum verschwundenen verwalteten Konto:
   Connector vor Aktivierung seines Gates festzulegen
   ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)).
 
+**Hingenommene Bedrohungen und Folgen.** Die Grenze ist die genannte Komponente aus `Schärft:`.
+
+| Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
+|---|---|---|---|
+| Das System prüft die Rechtebegrenzung im Ziel nicht: Setzt der Betreiber die Pflichtkonfiguration nicht oder unvollständig um, trägt die technische Identität mehr Rechte als die Positivliste, die ein kompromittierter oder fehlerhafter Connector nutzen kann (`THR-020`, `THR-037`) | `ARC-049` | Hingenommen ist allein die nicht oder unvollständig umgesetzte Konfiguration: Das System ändert sie nicht, und die Software prüft die Positivliste vor jedem Aufruf. Für Keycloak, Kubernetes, OpenLDAP, Active Directory (an der Testinstanz), PostgreSQL und SCIM (soweit das Ziel Berechtigungen kennt) versucht ein Pflichtfall eine Operation außerhalb unmittelbar am Ziel (`SPEC-212`); für die übrigen Ziele gibt es keinen | eine nicht umgesetzte Konfiguration zu einer Zuordnung außerhalb der Positivliste führt (Messgröße: ein Fall) oder eine Anforderung verlangt, dass das System die Konfiguration im Ziel prüft |
+| Bei einem eigenen Connector erzwingt das Framework den Vergleich der Gegenstellen mit der Bindung des Betreibers nicht (`THR-045`) | `ARC-049` | Den Vergleich belegt der Vertragsfall des Testkits; einen eigenen Connector bindet die Anwendung selbst ein | das Framework die Verbindungen eigener Connectoren selbst aufbauen kann oder ein Connector die Bindung umgeht (Messgröße: ein Fall) |
+
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
@@ -538,7 +545,8 @@ Erneut prüfen, wenn
   erweitert, dessen Protokoll weder einen stabilen Abgleich über ein Merkmal noch das Lesen des gesamten Zielbestands
   erlaubt ([`SPEC-138`
   Nr. 2](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
-  [`SPEC-140`](../../../spec/specification.md#spec-140--paginierung-des-zielbestands)).
+  [`SPEC-140`](../../../spec/specification.md#spec-140--paginierung-des-zielbestands));
+- eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Belege
 

@@ -31,8 +31,7 @@ die Abonnements an. Alle Mandanten teilen die Ziele. Die Konfiguration des Adapt
 
 1. Betreiben Sie mindestens drei Broker.
 2. Legen Sie je Ziel ein Topic mit den [Werten je Topic](#nachschlagen-einstellungen-je-kafka-topic) an. Setzen Sie sie
-   ausdrücklich: Die Vorgaben genügen nicht (beobachtet an Kafka 4.3.1: ohne Angabe eine Kopie und
-   `min.insync.replicas` 1).
+   ausdrücklich und verlassen Sie sich nicht auf die Vorgaben des Brokers.
 3. Führen Sie das Topic der Offsets der Consumer-Gruppen in mindestens drei Kopien
    (`offsets.topic.replication.factor`). **Das prüft der Adapter nicht.**
 4. Bestimmen Sie die Haltezeit der Offsets. Laufen sie ab, liest die Gruppe erneut ab dem Anfang.
@@ -97,10 +96,10 @@ Wann der Broker auf den Datenträger schreibt, bestimmen Sie; der Adapter prüft
   1. Setzen Sie `sync_interval`. In der Vorgabe bestätigt der Server, ohne zuvor geschrieben zu haben.
   2. Lesen Sie den Wert mit einem Benutzer des Systemkontos (`$SYS.REQ.SERVER.PING.VARZ`) oder am Überwachungsport;
      Konten der Anwendung können ihn nicht lesen.
-  3. **Der Server zeigt `sync_interval` unverändert an, auch wenn `always` gilt** (beobachtet an NATS-Server 2.15.3:
-     120 s, daneben `sync_always`). Prüfen Sie `sync_always`, nicht den angezeigten Wert.
+  3. **Haben Sie `always` gesetzt, prüfen Sie `sync_always`, nicht den angezeigten `sync_interval`:** Der Server zeigt
+     diesen auch dann unverändert an, wenn `always` gilt.
 
-  Auch mit `always` ist das Verhalten bei Stromausfall nicht belegt.
+  Auch mit `always` sagt das System nicht zu, dass bestätigte Ereignisse einen Stromausfall überstehen.
 
 ### Prüfen, dass der Broker die Anforderungen erfüllt
 
@@ -142,8 +141,8 @@ Konfiguration und Code sind `MESSAGING_CONFIGURATION_INVALID`.
 
 **Folgen:** Der Adapter bewertet nur die drei Bedingungen nicht. Alles andere bleibt: bestätigter Versand, die übrigen
 Einstellungen des Ziels (bei NATS auch `storage` = `file`) und die Leserechte für die Prüfung. Ohne Messaging-Adapter
-wirkt die Angabe nicht. **Restrisiko:** Bestätigte Ereignisse können schon mit dem Ausfall eines Knotens verloren
-gehen. Stellen Sie alle Instanzen gleich ein.
+wirkt die Angabe nicht. **Mit der Abweichung können bestätigte Ereignisse schon mit dem Ausfall eines Knotens verloren
+gehen.** Stellen Sie alle Instanzen gleich ein.
 
 ### Den Ausfall eines Knotens beurteilen
 
@@ -152,14 +151,15 @@ Kopien führen; bei **NATS** legt der Adapter die Consumer mit nicht weniger Kop
 Knoten aus, der den Stand führt, steht die Zustellung, bis er zurück ist oder Sie den Stand wiederherstellen; dabei
 läuft die Aufbewahrungsfrist.
 
-**Restrisiken:**
+**Was das System nicht sichert:**
 
 - Fallen die Knoten mit den Kopien gleichzeitig aus, bevor sie geschrieben haben, oder gehen die Datenträger verloren,
   sind bestätigte Ereignisse verloren, und die Reaktion auf sie unterbleibt.
 - Das System prüft die Einstellungen, **nicht das Verhalten** des Brokers. Hält er die Bedingungen nicht ein oder
   bestätigt er vor dem Schreiben, kann auch der Ausfall einzelner Knoten Ereignisse kosten.
-- Dass die Zustellung nach dem dauerhaften Verlust eines Knotens samt Datenträger weiterläuft, ist für beide Adapter
-  noch nicht nachgewiesen. Erproben Sie den Ausfall in Ihrem Betrieb.
+
+**Vor dem produktiven Betrieb:** Prüfen Sie an einem Testaufbau mit Ihrer Konfiguration, bei Kafka wie bei NATS, dass
+die Zustellung nach dem dauerhaften Verlust eines Knotens samt Datenträger weiterläuft.
 
 ### Nachschlagen: Einstellungen je Kafka-Topic
 
@@ -196,8 +196,8 @@ läuft die Aufbewahrungsfrist.
 **Kafka** (mTLS oder SASL über TLS, ACLs je Identität; kein Recht auf dem Cluster):
 
 1. Versand und Prüfung je Topic: `Write`, `Describe`, `DescribeConfigs`.
-2. Empfang zusätzlich: `Read` und `Describe` auf jedem Topic und auf der Gruppe mit dem Abonnementnamen. **Dass diese
-   Rechte für den Empfang genügen, ist noch nicht nachgewiesen.**
+2. Empfang zusätzlich: `Read` und `Describe` auf jedem Topic und auf der Gruppe mit dem Abonnementnamen. **Prüfen Sie
+   an Ihrem Broker,** dass diese Rechte zum Anlegen der Gruppe, zum Empfang und zum Festschreiben der Offsets genügen.
 
 **NATS** (TLS mit mTLS, Kennwort oder Token; Rechte auf Subjects):
 
@@ -207,8 +207,8 @@ läuft die Aufbewahrungsfrist.
    `$JS.API.CONSUMER.CREATE.<Stream>.<Consumer>.<Subject>`, `$JS.API.CONSUMER.INFO.<Stream>.<Consumer>`,
    `$JS.API.CONSUMER.MSG.NEXT.<Stream>.<Consumer>` und `$JS.ACK.<Stream>.<Consumer>.>`.
 
-**Das eigene Antwortpräfix und die Rechte für den Empfang sind noch nicht nachgewiesen.** Prüfen Sie sie gegen Ihren
-Server.
+**Prüfen Sie gegen Ihren Server,** dass das eigene Antwortpräfix und diese Rechte genügen, um den Consumer anzulegen,
+abzuholen und zu bestätigen, und dass keine andere Dienstidentität die Antworten mitliest.
 
 ### Nachschlagen: Fehlerbilder der Prüfung des Brokers
 

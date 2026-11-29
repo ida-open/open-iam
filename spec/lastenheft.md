@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.82.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.83.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
@@ -202,42 +202,37 @@ auf es bestehen; jede Löschung wird auditiert. Ausgenommen sind die Verweise au
 verantwortliche Identität einer Dienstidentität (LH-FA-49) sowie, beim Löschen einer Identität, ihre über
 Zugriffsanfragen entstandenen Zugriffe (LH-FA-52 g)): Sie hindern das Löschen nicht, und das Löschen entfernt sie
 gemeinsam mit dem Objekt, auditiert. Beim Löschen einer Identität hindern außerdem die Beziehungen zu ihren verwalteten
-Konten nicht, wenn die Identität im Zustand `DELETED` ist (LH-FA-32) und jedes Konto bestätigt deaktiviert oder
-gelöscht ist: Der jüngste Auftrag zum Konto, soweit es einen gibt, ist verifiziert, und das Konto ist deaktiviert bzw.,
-in einem Ziel ohne Deaktivieren, seine Zuordnungen sind entzogen. Ein offener, in Quarantäne stehender, dauerhaft
+Konten nicht, wenn die Identität im Zustand `DELETED` ist (LH-FA-32) und jedes Konto bestätigt deaktiviert oder gelöscht
+ist: Der jüngste Auftrag zum Konto, soweit es einen gibt, ist verifiziert, und das Konto ist deaktiviert bzw., in einem
+Ziel ohne Deaktivieren, seine Zuordnungen sind entzogen. Ein offener, in Quarantäne stehender, dauerhaft
 fehlgeschlagener oder verworfener jüngster Auftrag hindert, auch einer, dessen Anlage nicht geklärt ist; ein verworfener
 lässt sich neu stellen (LH-FA-05 d)). Ein verwaltetes Konto, das das Ziel nicht mehr führt, gilt mit dem verifizierten
 Auftrag, der es deaktivieren, seine Zuordnungen entziehen oder es löschen soll, als deaktiviert bzw. gelöscht (LH-FA-05
-o)). Ohne diesen Nachweis genügt in zwei Fällen eine ausdrückliche Bestätigung, die
-genau die betroffenen Ziele nennt: bei einem nicht bestätigt deaktivierten Konto an einem Ziel, das der Betreiber
-entfernt hat (LH-FA-05 m)), und bei einem Ziel, in dem nie ein verwaltetes Konto der Identität bestand, deren jüngster
-Auftrag dort aber nicht verifiziert ist, etwa weil das Abgleichsmerkmal ein fremdes Konto trifft (LH-FA-05 j)). „Nie“
-gilt allein, wenn die Aufzeichnungen des Systems es belegen: Sie führen dort weder ein bestehendes noch ein früheres
-verwaltetes Konto und keinen Nachweis einer Anlage (LH-FA-05 k)), und kein anlegender Auftrag ist offen oder in seinem
-Ausgang ungeklärt; sonst hindert das Ziel weiter. Nach einem Restore (LH-QA-08) zählen die Aufzeichnungen im Stand der
-Sicherung. Die Bestätigung braucht eine eigene Berechtigung (Deny-by-default), ist eine entscheidende Handlung
-(LH-FA-06 j)), die niemand für eine Identität der eigenen Person vornimmt (LH-FA-06 k)); dafür zählt auch der Stand beim
-Entstehen der Aufträge zu den genannten Zielen, sodass auch eine frühere Verantwortliche ausgeschlossen ist. Sie ist
-auditiert, ebenso ihre Abweisung. Welche Ziele sie nennen muss, gibt das System dem dazu Berechtigten auf Anfrage an.
-Sie gilt für ein entferntes Ziel nur, solange es entfernt ist, für ein Ziel ohne je verwaltetes Konto nur, solange das
-belegt ist, und immer nur, solange die Identität im Zustand `DELETED` bleibt. Das Löschen entfernt dann die
-Aufzeichnungen dieser Konten mit der Identität und verwirft ihre offenen Aufträge, auditiert, und ändert nichts in den
-Zielen; die Konten dort sind nicht mehr verwaltet. Sonst hindert ein verwaltetes Konto das Löschen. Folge: Eine
-Identität mit aktivem Konto tritt zuerst aus, und ihre Löschfrist läuft ab. Restrisiko: In einem bestätigten Ziel kann
-ein Konto der Person aktiv bleiben, an einem entfernten Ziel ein verwaltetes, in einem Ziel ohne je verwaltetes Konto
-ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt, aber vor dem Austritt nicht ausgeführt wurde; ebenso ein
-Konto, das im Ziel anstelle eines verschwundenen neu entstanden ist oder das das System nicht mehr findet (LH-FA-05
-o)). Nach einem Restore kann ein vom System im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden und
-beim Löschen aktiv bleiben. Ein bestätigt deaktiviertes Konto, das jemand im Ziel selbst wieder aktiviert, erkennt das
-Löschen nicht, solange keine
-Prüfung auf Abweichungen einen Auftrag erzeugt hat. Zum Sperrvermerk beim Löschen einer mit einer führenden Quelle
-verknüpften Identität siehe LH-FA-45 i). Objekt- und Relationszustand wird ausschließlich über die autoritative
-Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert deklariert (LH-FA-33),
-tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt. Jedes
-Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet nur Objekte desselben Mandanten
-(LH-FA-36). Auch die Zuordnung eines Principals zu der Identität hindert das Löschen nicht; sie besteht nach LH-FA-24 d)
-fort. Die Löschung entfernt außerdem die Werte und Einträge des Objekts in einem angehaltenen Lauf einer führenden
-Quelle (LH-FA-45 m)) und im Bericht der Bestandsaufnahme (LH-FA-46 e)).
+o)). Ohne diesen Nachweis genügt in zwei Fällen eine ausdrückliche Bestätigung, die genau die betroffenen Ziele nennt:
+bei einem nicht bestätigt deaktivierten Konto an einem Ziel, das der Betreiber entfernt hat (LH-FA-05 m)), und bei einem
+Ziel, in dem nie ein verwaltetes Konto der Identität bestand, deren jüngster Auftrag dort aber nicht verifiziert ist,
+etwa weil das Abgleichsmerkmal ein fremdes Konto trifft (LH-FA-05 j)). „Nie“ gilt allein, wenn die Aufzeichnungen des
+Systems es belegen: Sie führen dort weder ein bestehendes noch ein früheres verwaltetes Konto und keinen Nachweis einer
+Anlage (LH-FA-05 k)), und kein anlegender Auftrag ist offen oder in seinem Ausgang ungeklärt; sonst hindert das Ziel
+weiter. Nach einem Restore (LH-QA-08) zählen die Aufzeichnungen im Stand der Sicherung. Die Bestätigung braucht eine
+eigene Berechtigung (Deny-by-default), ist eine entscheidende Handlung (LH-FA-06 j)), die niemand für eine Identität der
+eigenen Person vornimmt (LH-FA-06 k)); dafür zählt auch der Stand beim Entstehen der Aufträge zu den genannten Zielen,
+sodass auch eine frühere Verantwortliche ausgeschlossen ist. Sie ist auditiert, ebenso ihre Abweisung. Welche Ziele sie
+nennen muss, gibt das System dem dazu Berechtigten auf Anfrage an. Sie gilt für ein entferntes Ziel nur, solange es
+entfernt ist, für ein Ziel ohne je verwaltetes Konto nur, solange das belegt ist, und immer nur, solange die Identität
+im Zustand `DELETED` bleibt. Das Löschen entfernt dann die Aufzeichnungen dieser Konten mit der Identität und verwirft
+ihre offenen Aufträge, auditiert, und ändert nichts in den Zielen; die Konten dort sind nicht mehr verwaltet. Sonst
+hindert ein verwaltetes Konto das Löschen. Nicht zugesagt ist, dass beim Löschen kein Konto der Person mehr aktiv ist in
+einem bestätigten Ziel, dass keines aktiv ist, das im Ziel anstelle eines verschwundenen neu entstanden ist oder das das
+System nicht mehr findet (LH-FA-05 o)), und dass keines aktiv ist, das bestätigt deaktiviert war und das jemand im Ziel
+selbst wieder aktiviert hat, solange keine Prüfung auf Abweichungen einen Auftrag erzeugt hat. Zum Sperrvermerk beim
+Löschen einer mit einer führenden Quelle verknüpften Identität siehe LH-FA-45 i). Objekt- und Relationszustand wird
+ausschließlich über die autoritative Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als
+pseudonymisiert deklariert (LH-FA-33), tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des
+Objekts entfernt es mit dem Objekt. Jedes Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet
+nur Objekte desselben Mandanten (LH-FA-36). Auch die Zuordnung eines Principals zu der Identität hindert das Löschen
+nicht; sie besteht nach LH-FA-24 d) fort. Die Löschung entfernt außerdem die Werte und Einträge des Objekts in einem
+angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und im Bericht der Bestandsaufnahme (LH-FA-46 e)).
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12) und die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46)
 schreibt das Framework über Ports an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür
@@ -246,18 +241,16 @@ beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt dessen einen e
 scheitert die Initialisierung (LH-FA-09), außer die Ablage ist ausdrücklich mit einer Begründung abgeschaltet; die
 Abschaltung wird bei jeder Initialisierung gemeldet und im [Audit der Installation](#glossar-audit-installation)
 erfasst. Alle Zusagen dieses Lastenhefts, dass etwas nach einem Restore erneut angewendet wird oder bestehen bleibt,
-gelten nur mit Ablage; ohne sie kann ein Restore Löschungen, Sperren und Vermerke rückgängig machen, und den Datenschutz
-stellt der Betreiber sicher (LH-RB-12). Eine Löschung und ein Vermerk gelingen auch, während die Ablage nicht erreichbar
-ist; der Eintrag wird nachgeholt und der Rückstand gemeldet. Restrisiko: Wird die Datenhaltung zurückgesetzt oder geht
-sie verloren, bevor der Eintrag in der Ablage steht, wird er nach dem Restore nicht angewendet. Ob die Datenbank der
-Ablage getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird, prüft das System nicht; die
-Betreiberanleitung nennt das.
+gelten nur mit Ablage; ohne sie stellt der Betreiber den Datenschutz sicher (LH-RB-12). Eine Löschung und ein Vermerk
+gelingen auch, während die Ablage nicht erreichbar ist; der Eintrag wird nachgeholt und der Rückstand gemeldet. Steht
+ein Eintrag beim Zurücksetzen oder Verlust der Datenhaltung noch nicht in der Ablage, wird er nach dem Restore nicht
+angewendet. Ob die Datenbank der Ablage getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird,
+prüft das System nicht; die Betreiberanleitung muss das nennen.
 
 Löschung nach Restore: Wird eine Löschung erneut angewendet, gewinnt sie. Beziehungen und Zuweisungen, die der
 wiederhergestellte Stand noch auf das Objekt oder vom Objekt führt, werden dabei entfernt bzw. beendet und auditiert,
 auch wo sie sonst das Löschen hindern; offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht
-das nicht. Restrisiko: Ein verbundenes Objekt kann danach eine Mindestkardinalität oder eine Validierungsregel
-verletzen.
+das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalitäten und Validierungsregeln erfüllen.
 
 **Akzeptanzkriterien:**
 
@@ -358,38 +351,35 @@ Wiederanlauf und idempotenter Verarbeitung. Eine Prozessdefinition gehört zu ei
 nur mit dessen Freigabe durch zwei Personen veröffentlicht und geändert (LH-FA-14). Eine Instanz läuft nach dem Stand,
 mit dem sie begonnen hat. Jeder spätere Stand des Pakets kann je Prozess festlegen, dass Instanzen früherer Stände
 abbrechen, auch für einen Prozess, den er nicht mehr enthält; ohne diese Angabe laufen sie weiter. Ab seiner Aktivierung
-führt eine abzubrechende Instanz keinen Schritt mehr aus; schon Bewirktes bleibt, und der Abbruch ist auditiert.
-Restrisiko: Nach einem Restore, der die Aktivierung verliert, läuft eine abgebrochene Instanz weiter, bis der Stand
-erneut aktiviert ist.
+führt eine abzubrechende Instanz keinen Schritt mehr aus; schon Bewirktes bleibt, und der Abbruch ist auditiert. Nach
+einem Restore, der die Aktivierung verliert, läuft eine abgebrochene Instanz weiter, bis der Stand erneut aktiviert ist.
 
 Ereignisse eines Prozesses: Ein Prozess wartet und beginnt allein auf Ereignisse, die das Framework führt oder die
 Anwendung im Code deklariert, und erzeugt allein deklarierte. Er beginnt keine Instanz für ein Ereignis, das entstand,
 bevor er wirksam wurde; wirksam ist er seit der Aktivierung, seit der er ununterbrochen in einem aktiven Stand steht,
-auch wenn das Ereignis erst danach zugestellt wird. Restrisiko: Verglichen werden Zeitpunkte der Uhr; weichen die Uhren
-der Instanzen ab, kann ein Ereignis nahe der Aktivierung falsch eingeordnet werden.
+auch wenn das Ereignis erst danach zugestellt wird. Weichen die Uhren der Instanzen ab, ist die richtige Einordnung
+eines Ereignisses nahe der Aktivierung nicht zugesagt.
 
 Inhalt der Ereignisse: Kein Ereignis, das das Framework erzeugt, auch keines eines Typs, den die Anwendung
 deklariert, trägt Attributwerte, Pseudonyme, Namen, Begründungen oder auslösende Personen; es nennt Kennungen, Typen,
-Versionen, Zustände, Codes und Zeitpunkte. Wer mehr braucht, liest den Zustand mit seiner Berechtigung und sieht den
-Stand beim Lesen.
+Versionen, Zustände, Codes und Zeitpunkte.
 
 Fortsetzung durch einen Prozess-Adapter: Ein Prozess-Adapter setzt eine Instanz ohne Sicherheitskontext fort und nennt
 dabei allein Mandant, Instanz und Korrelationskennung. Er bewirkt nur, was nach dem Zustand der Instanz fällig ist; er
-wird nicht über das Netz angeboten. Restrisiko: Code im selben Prozess kann die Fortsetzung auslösen.
+wird nicht über das Netz angeboten. Nicht zugesagt ist ein Schutz der Fortsetzung gegen Code im selben Prozess.
 
 Aufbewahrung versandter Ereignisse: Von einem über einen Messaging-Adapter versandten Ereignis bewahrt das Framework
 nach dem Versand ohne Inhalt die Kennung, den Zeitpunkt des Entstehens, die auslösenden Personen (LH-FA-50 g)) und den
 Prüfwert der versandten Nachricht eine konfigurierbare Frist auf (Default 30 Tage ab dem Versand). Ein später
-zugestelltes Ereignis wird, auch wenn es noch nicht verarbeitet war, ohne Wirkung abgewiesen und gezählt. Restrisiko:
-Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion auf diese Ereignisse.
+zugestelltes Ereignis wird, auch wenn es noch nicht verarbeitet war, ohne Wirkung abgewiesen und gezählt.
 
 Echtheit der Nachricht: Mit dem Ereignis hält das Framework die Nachricht so fest, wie sie versandt wird, und mit ihr
 einen Prüfwert (SHA-256) über Ereignistyp, Mandant, Ereigniskennung und Nachrichteninhalt. Über einen Messaging-Adapter
 wirkt eine empfangene Nachricht in der Verarbeitung des Frameworks allein, wenn diese vier Angaben zum Prüfwert ihres
 Ereignisses passen; sonst wird sie ohne Wirkung mit einer eindeutigen Fehlerkennung abgewiesen, quittiert, gezählt und
 ohne Personendaten protokolliert. Das gehört zum Vertrag des Messaging-Ports und gilt für jeden Messaging-Adapter, auch
-einen eigenen (LH-FA-21). Angaben zur Nachverfolgung (Trace) deckt der Prüfwert nicht. Restrisiko: Wer in die
-Datenhaltung schreibt, ändert Nachricht und Prüfwert zugleich, und Verbraucher außerhalb des Frameworks prüfen nichts.
+einen eigenen (LH-FA-21). Die Zusage gilt nicht für Angaben zur Nachverfolgung (Trace), nicht gegen Änderungen in der
+Datenhaltung selbst und nicht für Verbraucher außerhalb des Frameworks.
 
 Dauerhaftigkeit im Messaging-Broker: Ein Messaging-Adapter wertet ein Ereignis erst als versandt, wenn der Broker die
 Speicherung bestätigt hat, und versendet nur über einen Broker, der jedes Ereignis in mindestens drei Kopien auf
@@ -399,16 +389,12 @@ Initialisierung (LH-FA-09); ist eine Bedingung verletzt oder nicht prüfbar, sch
 der Broker dabei nicht erreichbar, wird die Prüfung nachgeholt, und bis sie gelingt, wird nichts versandt. Abgewichen
 wird nur ausdrücklich mit einer Begründung; die Abweichung wird bei jeder Initialisierung gemeldet und im [Audit der
 Installation](#glossar-audit-installation) erfasst. Das gehört zum Vertrag des Messaging-Ports: Ein eigener Adapter
-(LH-FA-21) erfüllt es oder verlangt dieselbe Abweichung. Restrisiko: Fallen die Knoten mit den Kopien gleichzeitig aus,
-bevor sie auf den Datenträger geschrieben haben, oder gehen die Datenträger verloren, sind bestätigte Ereignisse
-verloren, und die Reaktion auf sie unterbleibt. Das System prüft die Einstellungen des Brokers, nicht sein Verhalten,
-und verlässt sich darauf, dass er die Bedingungen einhält; hält er sie nicht ein oder bestätigt er vor dem Schreiben auf
-den Datenträger, kann auch der Ausfall einzelner Knoten bestätigte Ereignisse kosten. Wann der Broker auf den
-Datenträger schreibt, prüft das System nicht, und eine Änderung seiner Einstellungen erkennt es erst bei der nächsten
-Initialisierung. Ebenso wenig prüft es die Kopien des Stands, bis zu dem zugestellt ist, wenn nicht der Adapter ihn beim
-Broker anlegt: Fällt der einzige Knoten aus, der ihn führt, steht die Zustellung, bis er zurück ist oder der Betreiber
-den Stand wiederherstellt; für die Dauer gilt die Aufbewahrungsfrist oben. Die Betreiberanleitung nennt das und verlangt
-für diesen Stand mehrere Kopien.
+(LH-FA-21) erfüllt es oder verlangt dieselbe Abweichung. Nicht zugesagt ist, dass bestätigte Ereignisse erhalten
+bleiben, wenn die Knoten mit den Kopien gleichzeitig vor dem Schreiben auf den Datenträger ausfallen, die Datenträger
+verloren gehen oder der Broker die Bedingungen nicht einhält oder vor diesem Schreiben bestätigt. Nicht zugesagt ist
+auch, dass das System das Verhalten des Brokers, seinen Schreibzeitpunkt oder die Kopien eines Zustellstands prüft, den
+nicht der Adapter anlegt, oder eine Änderung der Einstellungen vor der nächsten Initialisierung erkennt. Die
+Betreiberanleitung muss das nennen und für den Zustellstand mehrere Kopien verlangen.
 
 **Akzeptanzkriterien:**
 
@@ -463,17 +449,15 @@ Fehler und Wiederholungen sind kontrolliert.
 
 - a) Gegenstand der Provisionierung je Ziel — Anlegen, Ändern, Aktivieren und Deaktivieren, Löschen, Zuordnen und
   Entziehen — legen LH-FA-25, LH-FA-28 bis LH-FA-31 und LH-FA-44 fest; was dort nicht genannt ist, ist nicht Gegenstand.
-  Gruppen löscht das System in keinem Ziel. Folge: Leere Gruppen räumt der Betreiber im Ziel auf. Bei SCIM-, LDAP- und
-  Active-Directory-Zielen wird eine Abbildung, die Identitäten, die einzigen Quellobjekte mit Lebenszyklus, auf eine
-  Gruppenklasse des Zielsystems abbildet, als ungültig abgewiesen. Bei den Cloud- und Infrastruktur-Zielen (LH-FA-30)
-  bleibt diese Abbildung zulässig, weil nur sie einer Gruppe Rollen, Policies oder Berechtigungssätze gibt; auch dann
-  löscht das System die Gruppe nie: Verlassen und Deaktivieren der Identität entziehen die Zuordnungen der Gruppe, und
-  die Gruppe bleibt bestehen. Folge: Mit den Zuordnungen der Gruppe verlieren alle ihre Mitglieder die daraus folgenden
-  Rechte. Eine Gruppenklasse ist eine Mehrnutzerklasse (n)).
-  Mitgliedschaften von Identitäten in Gruppen und das Abbilden anderer Quellobjekte als Gruppen bleiben zulässig, soweit
-  der Gegenstand des Ziels sie umfasst. Welche Operation ein Ziel für das Verlassen, die Beurlaubung oder die
-  Sicherheitssperre einer Identität erhält, bestimmt der Lebenszyklus der Identität (LH-FA-32); der Connector kennt den
-  Grund nicht. Für Active Directory gelten beim Anlegen und Aktivieren die Festlegungen in LH-FA-44 d).
+  Gruppen löscht das System in keinem Ziel. Bei SCIM-, LDAP- und Active-Directory-Zielen wird eine Abbildung, die
+  Identitäten, die einzigen Quellobjekte mit Lebenszyklus, auf eine Gruppenklasse des Zielsystems abbildet, als ungültig
+  abgewiesen. Bei den Cloud- und Infrastruktur-Zielen (LH-FA-30) bleibt diese Abbildung zulässig; auch dann löscht das
+  System die Gruppe nie: Verlassen und Deaktivieren der Identität entziehen die Zuordnungen der Gruppe, und die Gruppe
+  bleibt bestehen. Eine Gruppenklasse ist eine Mehrnutzerklasse (n)). Mitgliedschaften von Identitäten in Gruppen und
+  das Abbilden anderer Quellobjekte als Gruppen bleiben zulässig, soweit der Gegenstand des Ziels sie umfasst. Welche
+  Operation ein Ziel für das Verlassen, die Beurlaubung oder die Sicherheitssperre einer Identität erhält, bestimmt der
+  Lebenszyklus der Identität (LH-FA-32); der Connector kennt den Grund nicht. Für Active Directory gelten beim Anlegen
+  und Aktivieren die Festlegungen in LH-FA-44 d).
 - b) Ein als pseudonymisiert definiertes Attribut (LH-FA-33) erhält ein Ziel nur dann im Klartext, wenn die Abbildung
   des Ziels es nennt und das Attribut rückführbar ist; die Rückführung ist auditiert, und ein Auftrag, der den Klartext
   eines Attributs außerhalb der Abbildung verlangt, verletzt die Abbildung.
@@ -519,10 +503,10 @@ Fehler und Wiederholungen sind kontrolliert.
   einem Mandanten; ein Auftrag eines Mandanten erreicht nur die Ziele dieses Mandanten (LH-FA-36). Änderungen der
   Abbildung mit Geltungsbereich und Positivliste und das Einschalten der automatischen Erstübernahme (j)) brauchen die
   Freigabe durch eine zweite Person (l)). Die übrige Connector-Konfiguration legt allein der Betreiber fest; keine
-  Handlung eines Mandanten ändert sie. Restrisiko: Wer sie festlegt, kann allein ändern, wo und womit ein Auftrag wirkt,
-  etwa einen auf Teile eines Ziels beschränkten Connector weiten. Die Verweise auf die Zugangsdaten eines Ziels (Port
-  zur [Secret-Verwaltung](#glossar-secret-verwaltung)) legt allein der Betreiber fest und bindet sie an den Mandanten
-  und an die Gegenstelle, für die sie gelten; keine Konfiguration eines Mandanten legt sie fest oder ändert sie, und das
+  Handlung eines Mandanten ändert sie. Die Freigabe durch eine zweite Person gilt nicht für die übrige
+  Connector-Konfiguration. Die Verweise auf die Zugangsdaten eines Ziels (Port zur
+  [Secret-Verwaltung](#glossar-secret-verwaltung)) legt allein der Betreiber fest und bindet sie an den Mandanten und an
+  die Gegenstelle, für die sie gelten; keine Konfiguration eines Mandanten legt sie fest oder ändert sie, und das
   Framework verwendet einen Verweis nur in diesem Mandanten und nur gegenüber dieser Gegenstelle.
 - j) Für eine Identität im Zustand `PLANNED` entsteht kein Provisionierungsauftrag (LH-FA-48). Ein vorhandenes, nicht
   verwaltetes Konto ordnet das System auf bestätigte Anforderung zu (LH-FA-46). Einen
@@ -562,25 +546,21 @@ Fehler und Wiederholungen sind kontrolliert.
   keine Freigabe; es ist berechtigt (Deny-by-default, LH-FA-06), wirkt sofort und ist auditiert. Sonst ändert keine
   Handlung eines Mandanten den Stand ohne die Freigabe. Mit der Freigabe folgt der Sollzustand aller betroffenen
   Identitäten dem neuen Stand, und die Provisionierungsaufträge dafür entstehen. Die Freigabe wird abgewiesen, wenn
-  danach eine nicht beendete Zuweisung ohne genehmigte Anfrage eine Genehmigung bräuchte, weil die Abbildung
-  Identitäten auf eine Mehrnutzerklasse (n)) legt oder die Identität in diesem Ziel einen
+  danach eine nicht beendete Zuweisung ohne genehmigte Anfrage eine Genehmigung bräuchte, weil die Abbildung Identitäten
+  auf eine Mehrnutzerklasse (n)) legt oder die Identität in diesem Ziel einen
   [Service-Account](#glossar-service-account) führt (LH-FA-39 g)). Vorlegen und Freigeben werden auch abgewiesen, wenn
-  die Abbildung die Identitäten auf eine andere Objektklasse legt als die, unter der das Ziel für sie verwaltete
-  Konten, offene Zuordnungen oder nicht abgeschlossene Aufträge führt; wer die Klasse wechseln will, richtet ein
-  weiteres Ziel ein. Voraussetzung: Ein Mandant braucht zwei Personen, um
-  ein Ziel einzurichten. Folge: Eine Prüfung auf eigene Vorteile nach LH-FA-50 h) findet für diese Änderungen nicht
-  statt; wer sie mit einer zweiten Person freigibt, kann sich darin begünstigen, auch erst über eine spätere Zuweisung,
-  wofür beide einstehen. Restrisiko: Wo die Identitätsverwaltung nicht eingebunden ist, unterscheidet das System nur
-  Principals, und eine Person mit zwei Principals ändert allein.
+  die Abbildung die Identitäten auf eine andere Objektklasse legt als die, unter der das Ziel für sie verwaltete Konten,
+  offene Zuordnungen oder nicht abgeschlossene Aufträge führt. Voraussetzung für das Einrichten eines Ziels sind zwei
+  Personen im Mandanten. Eine Prüfung auf eigene Vorteile nach LH-FA-50 h) findet für diese Änderungen nicht statt.
 - m) Entfernen eines Ziels: Ein Ziel entfernt allein der Betreiber, ausdrücklich. Damit entfallen ohne Freigabe nach l)
   seine Abbildung und die automatische Erstübernahme, offene Änderungen verfallen, und jeder nicht abgeschlossene
   Auftrag des Ziels wird ohne weiteren Aufruf verworfen und auditiert. Das System ändert dabei nichts im Ziel; die
   Aufzeichnungen über verwaltete Konten bleiben; eine Identität mit einem dort nicht bestätigt deaktivierten Konto lässt
-  sich nur mit der Bestätigung nach LH-FA-02 löschen. Geht ein Entfernen durch einen Restore verloren, wiederholt der
-  Betreiber es direkt, ohne das Ziel zuvor erneut zu binden. Wird das Ziel erneut eingerichtet, braucht die Abbildung
-  eine neue Freigabe, und der Sollzustand aller betroffenen Identitäten folgt ihr. Fehlt in der Konfiguration ein Ziel
-  mit freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung (LH-FA-09). Folge: Solange ein
-  Ziel entfernt ist, bewirken Austritt, Sperre und Entzug dort nichts.
+  sich nur mit der Bestätigung nach LH-FA-02 löschen. Geht ein Entfernen durch einen Restore verloren, lässt es sich
+  wiederholen, ohne das Ziel zuvor erneut zu binden. Wird das Ziel erneut eingerichtet, braucht die Abbildung eine neue
+  Freigabe, und der Sollzustand aller betroffenen Identitäten folgt ihr. Fehlt in der Konfiguration ein Ziel mit
+  freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung (LH-FA-09). Solange ein Ziel
+  entfernt ist, bewirken Austritt, Sperre und Entzug dort nichts.
 - n) Mehrnutzerklassen: Eine [Mehrnutzerklasse](#glossar-mehrnutzerklasse) ist eine Objektklasse eines Ziels, deren
   Rechte mehrere nutzen können, etwa eine Gruppe über ihre Mitglieder, eine Rolle, die andere annehmen, oder ein
   Dienstkonto, das mehrere verwenden. Gewöhnliche Benutzerkonten (eine Person, ein Konto) gehören nicht dazu. Ob eine
@@ -603,43 +583,35 @@ Fehler und Wiederholungen sind kontrolliert.
   | JDBC-Datenbank | keine | Datenbankkonten, Benutzerzeilen |
 
   Ein [Service-Account](#glossar-service-account) bei Keycloak (LH-FA-25 f)) ist ein Benutzer, und seine Klasse ist
-  keine Mehrnutzerklasse. Weil ihn nutzt, wer das Client-Geheimnis kennt, ist eine Rolle mit Rechten dort für seine
-  Identität genehmigungspflichtig wie bei einer Mehrnutzerklasse (LH-FA-39 g)).
+  keine Mehrnutzerklasse. Dennoch ist eine Rolle mit Rechten dort für seine Identität genehmigungspflichtig wie bei
+  einer Mehrnutzerklasse (LH-FA-39 g)).
 
-  Bei Kubernetes zählen auch Benutzer dazu, weil ein Cluster keine Benutzerkonten führt und seine Anmeldung bestimmt,
-  wer unter einem Namen handelt; bei Vault auch Entities, weil Anmeldungen, die außerhalb des Systems festgelegt werden,
-  bestimmen, wer eine Entity nutzt. Für diese beiden Klassen, und für keine andere, kann der Betreiber je Ziel
+  Für Benutzer bei Kubernetes und Entities bei Vault, und für keine andere Klasse, kann der Betreiber je Ziel
   ausdrücklich und mit einer Begründung erklären, dass dort jeder Name bzw. jede Entity genau einer Person oder einem
   Programm gehört. Solange die Erklärung gilt, zählt die Klasse an diesem Ziel nicht als Mehrnutzerklasse; ohne sie
   zählt sie. Die Erklärung ist eine Eingabe des Betreibers wie die Bindung der Zugangsdaten (i)) und keine Konfiguration
   eines Mandanten: Keine Handlung eines Mandanten gibt sie ab, ändert sie oder nimmt sie zurück. Sie wirkt ohne Freigabe
   nach l), und das Erklären und das Zurücknehmen sind auditiert. Nach der Rücknahme braucht jede neue Zuweisung wieder
-  eine Genehmigung; bestehende Zuweisungen bleiben. Folge: Ohne Erklärung braucht in Zielen dieser beiden Arten, die
-  Identitäten abbilden, jede Rolle mit Rechten dort eine Genehmigung. Restrisiko: Das System prüft die Erklärung nicht.
-  Trifft sie nicht zu, kann, wer Rollen ohne Genehmigungskennzeichen zuweisen darf und einen Namen oder eine Entity
-  mitnutzt, sich darüber allein Rechte geben. Nach einer Rücknahme wirken die Rechte der bestehenden Zuweisungen weiter,
-  bis diese beendet sind. Welche Klassen eines eigenen Connectors Mehrnutzerklassen sind, sagt allein er, und das
-  Framework kann seine Meldung nicht prüfen. Ein Konto einer anderen Klasse, das mehrere verwenden, etwa ein geteiltes
-  oder technisches Benutzerkonto, erfasst die Regel nicht, ausgenommen ein Service-Account bei Keycloak.
+  eine Genehmigung; bestehende Zuweisungen bleiben. Nicht zugesagt ist, dass das System die Erklärung oder die Meldung
+  eines eigenen Connectors prüft. Die Regel zu Mehrnutzerklassen gilt nicht für ein Konto einer anderen Klasse, das
+  mehrere verwenden, ausgenommen ein Service-Account bei Keycloak.
 
   Unabhängig von der Erklärung wird bei Kubernetes ein Benutzername, der mit `system:` beginnt, nie zugeordnet oder
   angelegt (LH-FA-30).
 - o) Verschwundenes Konto: Führt ein Ziel mit eigenen Konten ein verwaltetes Konto einer Identität nicht mehr, ist ein
   Auftrag, der es deaktivieren, löschen oder aus Sicherheitssperre, Beurlaubung oder Austritt seine Zuordnungen
-  entziehen soll, ohne Schreiben im Ziel erfolgreich, und das Fehlen hindert das Löschen der Identität nicht
-  (LH-FA-02). Besteht stattdessen ein anderes Konto mit demselben Abgleichsmerkmal, bleibt es unberührt und lässt sich
-  allein über die bestätigte Zuordnung (LH-FA-46) neu zuordnen, auch bei eingeschalteter automatischer Erstübernahme
-  (j)); dabei wird die bisherige Aufzeichnung erst mit der Bestätigung durch Lesen abgelöst, und die Ablösung ist
-  auditiert. Das System meldet das fehlende Konto und das an seiner Stelle gefundene. Verlangt der Sollzustand ein
-  aktives Konto und besteht kein anderes, gelten die Regeln des Ziels für das Anlegen; ein
-  [Service-Account](#glossar-service-account) wird nie angelegt (LH-FA-25 f)). Bei Zielen ohne eigene Konten gilt die
-  Regel nicht. Restrisiko: Sperre und Austritt gelten als ausgeführt, und die Identität lässt sich löschen, während ein
-  neu entstandenes Konto aktiv ist. Das System stellt das Fehlen allein durch Lesen im Geltungsbereich fest: Ein daraus
-  verschobenes, der technischen Identität verborgenes oder noch nicht sichtbares Konto gilt ebenso. Zuordnungen, die ein
-  Ziel außerhalb des Kontos führt, entzieht ein solcher Auftrag nicht, und sie können auf ein neues Konto an derselben
-  Stelle wirken. Trägt ein neu angelegtes Konto dieselbe Kennung wie das gelöschte, erkennt das System den Wechsel nicht
-  und behandelt es als das verwaltete. Bei einer Mehrnutzerklasse (n)) erhalten mit der Zuordnung alle, die das neue
-  Objekt nutzen, die Rechte.
+  entziehen soll, ohne Schreiben im Ziel erfolgreich, und das Fehlen hindert das Löschen der Identität nicht (LH-FA-02).
+  Besteht stattdessen ein anderes Konto mit demselben Abgleichsmerkmal, bleibt es unberührt und lässt sich allein über
+  die bestätigte Zuordnung (LH-FA-46) neu zuordnen, auch bei eingeschalteter automatischer Erstübernahme (j)); dabei
+  wird die bisherige Aufzeichnung erst mit der Bestätigung durch Lesen abgelöst, und die Ablösung ist auditiert. Das
+  System meldet das fehlende Konto und das an seiner Stelle gefundene. Verlangt der Sollzustand ein aktives Konto und
+  besteht kein anderes, gelten die Regeln des Ziels für das Anlegen; ein [Service-Account](#glossar-service-account)
+  wird nie angelegt (LH-FA-25 f)). Bei Zielen ohne eigene Konten gilt die Regel nicht. Als nicht mehr geführt gilt jedes
+  Konto, das ein erfolgreiches Lesen im Geltungsbereich nicht liefert, auch ein daraus verschobenes, der technischen
+  Identität verborgenes oder noch nicht sichtbares. Sperre und Austritt gelten damit als ausgeführt; auf ein neu
+  entstandenes Konto wirken sie erst, wenn es zugeordnet ist, und die Identität lässt sich löschen, während es aktiv
+  ist. Zuordnungen, die ein Ziel außerhalb des Kontos führt, entzieht ein solcher Auftrag nicht. Ein neu angelegtes
+  Konto mit derselben Kennung wie das gelöschte behandelt das System als das verwaltete.
 
 **Akzeptanzkriterien:**
 
@@ -853,9 +825,8 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   (LH-FA-49 b)) oder einer Rolle (LH-FA-38 a)), als Prüfende (LH-FA-42 a)), als benannte Genehmigende (LH-FA-47 d)), als
   Vertretung (LH-FA-39 l)) und als Verantwortliche eines Zielobjekts (LH-FA-52 c)) wird keine Identität und kein
   Principal der eigenen Person neu benannt, auch nicht beim Anlegen; die Benennung nimmt eine andere Person vor. Als
-  Benennen gilt auch das Freigeben einer Änderung, mit der die Benennung wirksam wird. Folge: Wer eine Rollenänderung
-  vorlegt, wer sie freigibt und wer darin neu als verantwortlich benannt wird, sind drei verschiedene Personen.
-  Restrisiko: Ein Principal ohne zugeordnete Identität ist von anderen nur als Principal unterscheidbar.
+  Benennen gilt auch das Freigeben einer Änderung, mit der die Benennung wirksam wird. Ein Principal ohne zugeordnete
+  Identität ist von anderen nur als Principal unterscheidbar.
 - l) Zustand und Grund (LH-FA-32), Art und Verantwortliche (LH-FA-49), Vorgesetzte (LH-FA-47), Eintritts-, Austritts-
   und Wiedereintrittsdatum (LH-FA-48), Konfigurationen führender Quellen, Läufe, Verknüpfungen und Sperrvermerke
   (LH-FA-45), Ausnehmungen (LH-FA-46), Zuordnungen von Principals (LH-FA-24), Bestätigungen (LH-FA-32), Zuweisungen,
@@ -869,13 +840,11 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert, die Änderung bleibt offen, und Ablehnen und
   Zurückziehen bleiben möglich. Ebenso wird dem Start einer Rezertifizierungskampagne (LH-FA-42 h)) nicht zugestimmt,
   solange die anlegende oder die vorlegende Person so gesperrt oder ausgetreten ist. Maßgeblich ist der Zeitpunkt der
-  Freigabe bzw. Zustimmung. Wo die Identitätsverwaltung nicht eingebunden ist, gilt das nicht. Restrisiko: Nach dem
-  Aufheben der Sperre ist auch eine Änderung wieder freigebbar, die während einer Kompromittierung vorgelegt wurde; die
-  freigebende Person prüft sie.
+  Freigabe bzw. Zustimmung. Wo die Identitätsverwaltung nicht eingebunden ist, gilt das nicht.
 - n) Audit einer Abweisung: Verlangt eine Anforderung für eine abgewiesene Operation ein Audit-Ereignis und kann es
   nicht erfasst werden, hat die Operation keine Wirkung, und die Antwort nennt statt der fachlichen Fehlerkennung eine
-  Fehlerkennung der Datenhaltung. Eine Verarbeitung ohne Aufrufer wird wiederholt. Restrisiko: Bricht der Prozess
-  zwischen Abweisung und Erfassung ab, erhält der Aufrufer keine Antwort, und der Versuch bleibt ohne Ereignis.
+  Fehlerkennung der Datenhaltung. Eine Verarbeitung ohne Aufrufer wird wiederholt. Nicht zugesagt ist das Ereignis, wenn
+  der Prozess zwischen Abweisung und Erfassung abbricht.
 
 **Akzeptanzkriterien:**
 
@@ -1046,18 +1015,15 @@ und Integrationen sind getrennte Module. Der Kern darf weder ein Kubernetes-Clus
 voraussetzen.
 
 Initialisierung: Das Framework besteht aus Bibliotheken und startet nicht selbst. Die Komposition ruft genau eine
-Initialisierung auf. Sie prüft die angebundenen Ports, wendet bei jedem Aufruf die Ablage außerhalb der Datenhaltung an,
-weil sie einen Restore nicht selbst erkennt, und nimmt offene Aufträge wieder auf; ist die Ablage nicht lesbar,
-scheitert sie. Folge: Während eines Ausfalls der Ablage bedient eine neu gestartete Instanz nichts. Vorher weist jeder
-Anwendungsfall ab; ein Fehler der Initialisierung nennt die Ursache. Die Integrationen für Spring Boot und Micronaut
-rufen sie selbst auf.
+Initialisierung auf. Sie prüft die angebundenen Ports, wendet bei jedem Aufruf die Ablage außerhalb der Datenhaltung an
+und nimmt offene Aufträge wieder auf; ist die Ablage nicht lesbar, scheitert sie. Vorher weist jeder Anwendungsfall ab;
+ein Fehler der Initialisierung nennt die Ursache. Die Integrationen für Spring Boot und Micronaut rufen sie selbst auf.
 
 Restore-Angabe: Dass die Datenhaltung zurückgesetzt wurde (LH-QA-08), gibt der Betreiber bei der Initialisierung an.
 Allein mit dieser Angabe erfasst das Framework den Restore im Audit (LH-FA-06 d)), schließt offene Wiederöffnungen des
 Startzustands (LH-FA-24 h)), schiebt aktivierende und löschende Übergänge auf (LH-FA-48 e)), lässt offene Vorlagen zum
 Start von Rezertifizierungskampagnen verfallen (LH-FA-42 h)) und nimmt den bestehenden Kampagnen den automatischen
-Entzug (LH-FA-42 i)). Restrisiko: Ohne die Angabe geschieht nichts davon; die Ablage wendet die Initialisierung dennoch
-an.
+Entzug (LH-FA-42 i)).
 
 **Akzeptanzkriterien:**
 
@@ -1181,12 +1147,11 @@ abweist. Von Hand ausgeführte gewöhnliche Schreibvorgänge bleiben geprüft.
 Validierungsregeln halten auch kein Zurückschreiben auf: Keine Validierungsregel eines Regelpakets weist das
 Zurückschreiben berechneter Werte (LH-FA-03) ab, weder weil sie zutrifft noch weil ihr Ergebnis wegen ruhender
 Beziehungen fehlt oder ihre Auswertung scheitert, auch nicht beim Zurückschreiben eines unbestimmten oder bestätigten
-Werts (LH-FA-50 l)). In Kauf genommen: Eine Validierungsregel kann nach einem solchen Entzug oder Zurückschreiben
-verletzt sein.
+Werts (LH-FA-50 l)). Nicht zugesagt ist, dass Validierungsregeln nach einem solchen Entzug oder Zurückschreiben erfüllt
+sind.
 
 Eine Validierungsregel liest kein berechnetes Attribut, auch keines eines anderen Objekts; ein Regelpaket mit einer
-solchen Regel weist das Framework ab, bevor es wirksam werden kann. Eine Grenze für einen berechneten Wert lässt sich
-damit nicht als Validierungsregel ausdrücken, sondern in seiner Berechnung oder im Berechtigungsmodell.
+solchen Regel weist das Framework ab, bevor es wirksam werden kann.
 
 **Akzeptanzkriterien:**
 
@@ -1248,12 +1213,12 @@ Berechtigungen und Integrität geprüft. Erstellung, Prüfung und Freigabe privi
 autorisiert und auditiert. Das Framework akzeptiert nur freigegebene, unveränderliche Pakete mit nachgewiesenem Digest
 und autorisierter Herkunft. Der unterschriebene Inhalt nennt die Installation, durch eine vom Betreiber festgelegte
 Kennung, und bei einem Paket eines Mandanten diesen Mandanten; nur dort wird er angenommen und aktiviert, auch wenn
-derselbe Schlüssel anderswo zugelassen ist. Restrisiko: Zwei Installationen mit derselben Kennung unterscheidet das
-Framework nicht. Die Reihenfolge der Stände vergibt das Framework (LH-FA-50 e)). Aktiviert wird nur ein Stand, der darin
-nach jedem bisher aktivierten desselben Pakets steht; wer zu einem früheren Inhalt zurückkehren will, erstellt ihn als
-neuen Stand mit neuen Unterschriften. Ein aktiver Stand endet allein durch die Aktivierung eines späteren. Restrisiko:
-Nach einem Restore (LH-QA-08) kann ein abgelöster Stand wieder aktivierbar sein. Wer in einem Mandanten Regelpakete
-freigeben darf, verantwortet dessen [Security Officer](#glossar-security-officer).
+derselbe Schlüssel anderswo zugelassen ist. Voraussetzung ist, dass jede Installation eine eigene Kennung trägt. Die
+Reihenfolge der Stände vergibt das Framework (LH-FA-50 e)). Aktiviert wird nur ein Stand, der darin nach jedem bisher
+aktivierten desselben Pakets steht; wer zu einem früheren Inhalt zurückkehren will, erstellt ihn als neuen Stand mit
+neuen Unterschriften. Ein aktiver Stand endet allein durch die Aktivierung eines späteren. Nicht zugesagt ist, dass ein
+abgelöster Stand nach einem Restore (LH-QA-08) abgewiesen wird. Wer in einem Mandanten Regelpakete freigeben darf,
+verantwortet dessen [Security Officer](#glossar-security-officer).
 
 Jede Änderung eines Regelpakets, auch eines [Berechtigungsmodells](#glossar-berechtigungsmodell), ist eine privilegierte
 Regeländerung. Zur Prüfung eines Berechtigungsmodells vor der Aktivierung gehören seine Prüffälle (LH-FA-50 e)). Bei
@@ -1555,13 +1520,12 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   zugeordnete gemeint.
 - d) Wird die Identität gelöscht (LH-FA-02), besteht die Zuordnung als Verweis auf eine nicht vorhandene Identität fort,
   bis ein berechtigter Principal sie löst; Aussteller und Kennung hält sie dann weder im Klartext noch rückrechenbar.
-  Eine offene Anforderung nach f), die diese Identität betrifft, entfällt als Ganzes. Restrisiko: Nach einem Restore
-  (LH-QA-08) gelten die Zuordnungen des Sicherungsstands; eine danach gelöste oder geänderte Zuordnung lebt wieder auf.
+  Eine offene Anforderung nach f), die diese Identität betrifft, entfällt als Ganzes. Nach einem Restore (LH-QA-08)
+  gelten die Zuordnungen des Sicherungsstands; eine danach gelöste oder geänderte Zuordnung lebt wieder auf.
 - e) Eine Zuordnung, die keine Zustimmung braucht (g), h)), verlangt keine Identität des Zuordnenden. In einem neuen
-  Mandanten legt deshalb ein Principal ohne Identität, dem die Policy das erlaubt (bei der ausgelieferten über eine
-  Berechtigung seines Sicherheitskontexts, LH-FA-50 e)), die ersten Identitäten an und ordnet ihnen andere Principals
-  zu; erst danach sind entscheidende Handlungen möglich (LH-FA-06 j)). Die Anwenderdokumentation beschreibt diesen
-  Start.
+  Mandanten kann ein Principal ohne Identität, dem die Policy das erlaubt (bei der ausgelieferten über eine Berechtigung
+  seines Sicherheitskontexts, LH-FA-50 e)), die ersten Identitäten anlegen und ihnen andere Principals zuordnen. Die
+  Anwenderdokumentation beschreibt diesen Start.
 - f) Zustimmung einer zweiten Person: Außerhalb des Startzustands (g), h)) braucht jedes Zuordnen, Ändern und Lösen sie.
   Anfordern und Zustimmen sind dann entscheidende Handlungen (LH-FA-06 j)), jedes mit Berechtigung (Deny-by-default,
   LH-FA-06). Anfordernder und Zustimmender sind verschiedene Identitäten und nicht dieselbe Person; keiner von beiden
@@ -1572,16 +1536,13 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   angeforderten Änderung. Beide Schritte sind auditiert, jede Zuordnung einzeln. Eine offene Anforderung kann der
   Anfordernde zurückziehen und ein Principal ablehnen, der ihr zustimmen dürfte; das Ablehnen ist eine entscheidende
   Handlung. Sie verfällt nach der Antragsfrist (LH-FA-39 e)) und entfällt, wenn der Anfordernde in die Sicherheitssperre
-  wechselt. Alle diese Ausgänge sind endgültig und auditiert, die zeitgesteuerten mit dem Auslöser „System“. Restrisiko:
-  Ob jemand eine Liste Eintrag für Eintrag prüft, sieht das System nicht.
+  wechselt. Alle diese Ausgänge sind endgültig und auditiert, die zeitgesteuerten mit dem Auslöser „System“.
 - g) Startzustand: Ein neuer Mandant ist im Startzustand; in ihm braucht es die Zustimmung nach f) nicht, b) gilt auch
   dann. Er endet, sobald im Mandanten zwei verschiedene Personen eine Zuordnung haben oder hatten, auch nacheinander;
   Lösen, Austritt oder Löschen zählen eine Person nicht heraus. Er kehrt nicht von selbst wieder, auch nicht durch einen
-  Wechsel der Verantwortlichen; öffnen kann ihn nur der Betreiber (h)). Restrisiko: Ein Restore auf einen Stand vor
-  seinem Ende stellt ihn wieder her. Folge: Danach braucht eine Zuordnung zwei handlungsfähige Personen neben der
-  betroffenen Identität.
-- h) Wiederöffnen des Startzustands: Fehlen die handlungsfähigen Personen dafür, etwa nach einem Austritt oder dem
-  Wegfall eines Ausstellers, kann allein der Betreiber den Startzustand eines Mandanten befristet wieder öffnen,
+  Wechsel der Verantwortlichen; öffnen kann ihn nur der Betreiber (h)). Ein Restore auf einen Stand vor seinem Ende
+  stellt ihn wieder her.
+- h) Wiederöffnen des Startzustands: Allein der Betreiber kann den Startzustand eines Mandanten befristet wieder öffnen,
   außerhalb der Mandantenkonfiguration; kein Principal und keine Erlaubnis der Policy bewirkt das. Er übergibt die
   Öffnung im laufenden Betrieb, ohne Neustart, und kann sie ebenso vorzeitig schließen; beides gilt für alle Instanzen.
   Den Anlass prüft das Framework nicht. Die Öffnung nennt den Mandanten und als Zeitpunkt ihr Ende, höchstens 24 Stunden
@@ -1589,13 +1550,12 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   Schließen nicht, auch nicht nach einem Neustart; ein Restore, den der Betreiber bei der Initialisierung angibt
   (LH-FA-09), schließt sie. Das Framework erfasst sie samt Ende und das Schließen im Audit des Mandanten, ohne die
   Erfassung der Öffnung wirkt sie nicht, und kennzeichnet dort jede während der Öffnung ohne Zustimmung wirksame
-  Zuordnung. b) gilt auch dann. Folge: Der Ausweg setzt einen Principal voraus, dem die Policy das Zuordnen erlaubt,
-  notfalls ohne Identität (e)) oder nach dem Aktivieren eines neuen Stands (LH-FA-50 e)); die Anwenderdokumentation
-  beschreibt das. Restrisiko: Im Startzustand, auch im wieder geöffneten, kann eine berechtigte Person allein jeder
-  Identität außer denen der eigenen Person Principals zuordnen und in deren Namen handeln, auch eine scheinbar zweite
-  Person schaffen; diese Zuordnungen bestehen danach fort. Wer als Betreiber öffnet oder es veranlasst, bestimmt, wann
-  das möglich ist; der Weg dafür liegt in der Anwendung und ist dort abzusichern, was die Anwenderdokumentation
-  beschreibt. Geht die Erfassung einer Öffnung bei einem Restore verloren, gilt ihre erneute Übergabe als neu. Nach
+  Zuordnung. b) gilt auch dann. Voraussetzung ist ein Principal, dem die Policy das Zuordnen erlaubt; die
+  Anwenderdokumentation beschreibt, wie es ihn notfalls ohne Identität (e)) oder nach dem Aktivieren eines neuen Stands
+  (LH-FA-50 e)) gibt. Zuordnungen aus dem Startzustand, auch dem wieder geöffneten, bestehen danach fort; nicht zugesagt
+  ist, dass die Vier-Augen-Regeln gegen Zuordnungen schützen, die dort eine Person allein angelegt hat. Voraussetzung
+  ist ebenso, dass der Weg zum Öffnen, der in der Anwendung liegt, dort abgesichert ist; die Anwenderdokumentation
+  beschreibt, wie. Geht die Erfassung einer Öffnung bei einem Restore verloren, gilt ihre erneute Übergabe als neu. Nach
   einem Restore ohne diese Angabe wirkt eine im wiederhergestellten Stand offene Öffnung bis zu ihrem Ende, auch eine
   inzwischen geschlossene.
 
@@ -1694,60 +1654,55 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 - d) Rollen- und Gruppen-Definitionen, Clients und die Konfiguration des Realms sind nicht Gegenstand.
 - e) Die technische Identität des Connectors (bei Keycloak ein Service-Account) ist eine eigene, dedizierte Identität,
   die nur die Rechte trägt, die für diesen Gegenstand nötig sind; Rechte zur Konfiguration des Realms gehören nicht
-  dazu. Zur Pflichtkonfiguration (LH-FA-05 e)) gehört:
-  - Im Realm sind feingranulare Administrationsberechtigungen eingeschaltet. Als Rollen des Verwaltungs-Clients des
-    Realms (`realm-management`) trägt die technische Identität allein die zum Suchen von Benutzern, Clients und Gruppen
-    und zum Sehen der Benutzer, keine zum Verwalten von Benutzern, Clients oder des Realms und nicht das Recht, alle
-    Clients oder den Realm zu sehen.
-  - Darüber hinaus geben ihr allein Berechtigungen im Realm: Sicht auf die Clients, deren Rollen die Positivliste nennt,
-    und auf `realm-management`; an allen Benutzern Sehen, Ändern, Zuordnen von Rollen und Pflege der
-    Gruppenzugehörigkeit; Zuordnen allein der Rollen der Positivliste; Sehen und Mitgliedschaft allein ihrer Gruppen.
-    Eine Realm-Rolle, Client-Rolle oder Gruppe außerhalb der Positivliste kann sie damit im Ziel nicht zuordnen.
-  - Der Betreiber führt jede Rolle, Gruppe und jeden Client der Positivliste in diesen Berechtigungen, bei jeder
-    Änderung der Positivliste erneut. Fehlt eine, endet ein Auftrag, der sie braucht, im dauerhaften Fehlerstatus; ein
-    verlangtes Deaktivieren wird dennoch ausgeführt.
-  - Im verwalteten Realm gibt es keine Verwalterkonten, also außer der technischen Identität selbst keinen Benutzer,
-    auch keinen Service-Account, mit Rechten aus `realm-management`. Wo sich das nicht vermeiden lässt, stehen alle
-    Verwalterkonten unmittelbar in einer geschützten Gruppe außerhalb der Positivliste, an der eine verneinende
-    Berechtigung der technischen Identität das Verwalten der Mitglieder (`manage-members`) und ihrer Mitgliedschaft
-    (`manage-membership-of-members`) verweigert. Für ein Mitglied verweigert Keycloak ihr damit das Setzen von Kennwort
-    und E-Mail-Adresse, das Deaktivieren, Aktivieren und Löschen, den Beitritt zu einer Gruppe und ihr Verlassen, auch
-    der geschützten. Folge: Wer in der Gruppe fehlt, ist übernehmbar, und das Framework merkt das nicht. Rollen der
-    Positivliste kann ein Mitglied weiterhin erhalten und verlieren. Ist ein Mitglied ein verwaltetes Konto, wirkt eine
-    Sicherheitssperre auf es im Ziel nicht, und ein Austritt entzieht allein die Rollen: Es bleibt aktiv, und seine
-    Gruppen bleiben mit den Rechten, die sie vermitteln. Der Auftrag endet im dauerhaften Fehlerstatus. Weist Keycloak
-    das Deaktivieren oder einen Entzug ab, führt das System die übrigen verlangten Entzüge dennoch aus.
+  dazu. Eine Pflichtkonfiguration (LH-FA-05 e)), die die Betreiberanleitung nennt, erreicht:
+  - Die technische Identität kann Benutzer, Clients und Gruppen suchen und an allen Benutzern sehen, ändern, Rollen
+    zuordnen und die Gruppenzugehörigkeit pflegen.
+  - Von den Clients sieht sie allein die, deren Rollen die Positivliste nennt, und den Verwaltungs-Client des Realms;
+    den Realm sieht sie nicht, und sie verwaltet weder Clients noch den Realm. Verwaltungsrollen trägt sie allein die,
+    die der Selbsttest erwartet.
+  - Zuordnen kann sie allein die Rollen der Positivliste; sehen und in ihrer Mitgliedschaft pflegen kann sie allein
+    deren Gruppen. Eine Realm-Rolle, Client-Rolle oder Gruppe außerhalb der Positivliste kann sie damit im Ziel nicht
+    zuordnen.
+  - Der verwaltete Realm führt keine Verwalterkonten, also außer der technischen Identität selbst keinen Benutzer, auch
+    keinen Service-Account, mit Rollen des Verwaltungs-Clients. Wo sich das nicht vermeiden lässt, sind alle
+    Verwalterkonten geschützt: An ihnen kann die technische Identität weder Kennwort und E-Mail-Adresse setzen noch sie
+    deaktivieren, aktivieren, löschen, in eine Gruppe aufnehmen, aus einer Gruppe nehmen oder ihren Schutz aufheben.
+
+  Voraussetzung ist, dass die Pflichtkonfiguration jeder Änderung der Positivliste folgt. Fehlt der technischen
+  Identität ein Recht an einer Rolle, Gruppe oder einem Client der Positivliste, endet ein Auftrag, der es braucht, im
+  dauerhaften Fehlerstatus; ein verlangtes Deaktivieren wird dennoch ausgeführt.
+
+  Geschützte Konten: Der Schutz gilt nicht für Rollen der Positivliste; diese kann ein geschütztes Konto weiterhin
+  erhalten und verlieren. An einem geschützten verwalteten Konto wirkt eine Sicherheitssperre im Ziel nicht, und ein
+  Austritt entzieht allein die Rollen: Es bleibt aktiv, und seine Gruppen bleiben mit den Rechten, die sie vermitteln.
+  Der Auftrag endet im dauerhaften Fehlerstatus. Weist Keycloak das Deaktivieren oder einen Entzug ab, führt das System
+  die übrigen verlangten Entzüge dennoch aus.
 
   Selbsttest: Bevor der Connector im Ziel arbeitet, liest er die wirksamen Verwaltungsrollen seiner eigenen technischen
   Identität. Erwartet sind genau die zum Suchen von Benutzern, Clients und Gruppen und zum Sehen der Benutzer. Ist die
   Liste leer, fehlt eine dieser Rollen oder ist eine weitere dabei, verweigert er: Der Auftrag endet im dauerhaften
-  Fehlerstatus, die Bestandsaufnahme scheitert, und nichts wird geschrieben. Preis: Eine versehentlich vergebene Rolle
-  aus `realm-management` legt den Connector still, auch Sperren und Austritte. Eine Keycloak-Version, an der sich die
-  Pflichtkonfiguration nicht herstellen lässt, ist keine unterstützte Version.
+  Fehlerstatus, die Bestandsaufnahme scheitert, und nichts wird geschrieben. Eine Keycloak-Version, an der sich die
+  Pflichtkonfiguration nicht herstellen lässt, ist keine unterstützte Version. Solange der Selbsttest scheitert, wirken
+  auch Sicherheitssperre und Austritt im Ziel nicht. Nicht zugesagt ist, dass er fehlende oder zu weite Rechte außerhalb
+  der Rollen des Verwaltungs-Clients erkennt und dass das System den Schutz der Verwalterkonten prüft.
 
-  Sicht: Gruppenzugehörigkeiten, Realm-Rollen und die Rollen der in der Positivliste geführten Clients sieht das
-  System, auch außerhalb der Positivliste; solche Zuordnungen sind Fremdbestand (LH-FA-05). Die Standard-Rolle des
-  Realms (`default-roles-` und der Name des Realms) lässt es außer Betracht: Es meldet und ändert sie nicht, und die
-  Positivliste darf sie nicht nennen; Rechte, die sie vermittelt, meldet es damit nicht. Rollen anderer Clients sieht es
-  nicht, auch wenn sie zugeordnet sind; die Prüfung auf Abweichungen und die Bestandsaufnahme finden sie nicht. Findet
-  das System einen geführten Client nicht, scheitern Auftrag und Bestandsaufnahme, statt seine Zuordnungen als
-  entzogen zu werten; ein verlangtes Deaktivieren wird dennoch ausgeführt. Wird ein Client aus der Positivliste
-  genommen, während Zuordnungen seiner Rollen bestehen, entzieht und findet sie das System nicht mehr, und kein Auftrag
-  weist sie als offen aus; das System prüft die Reihenfolge nicht.
+  Sicht: Gruppenzugehörigkeiten, Realm-Rollen und die Rollen der in der Positivliste geführten Clients sieht das System,
+  auch außerhalb der Positivliste; solche Zuordnungen sind Fremdbestand (LH-FA-05). Die Standard-Rolle des Realms meldet
+  und ändert es nicht, und die Positivliste darf sie nicht nennen; Rechte, die sie vermittelt, meldet es damit nicht.
+  Rollen nicht geführter Clients sieht es nicht, auch wenn sie zugeordnet sind; die Prüfung auf Abweichungen und die
+  Bestandsaufnahme finden sie nicht. Findet das System einen geführten Client nicht, scheitern Auftrag und
+  Bestandsaufnahme, und seine Zuordnungen gelten nicht als entzogen; ein verlangtes Deaktivieren wird dennoch
+  ausgeführt. Wird ein Client aus der Positivliste genommen, während Zuordnungen seiner Rollen bestehen, entzieht und
+  findet sie das System nicht mehr, und kein Auftrag weist sie als offen aus; das System prüft die Reihenfolge nicht.
 
-  Restrisiko: Die technische Identität kann Kennwort und E-Mail-Adresse jedes Benutzers des Realms außerhalb der
-  geschützten Gruppe setzen und ihn damit übernehmen, auch einen Administrator; sie kann ihn ändern, deaktivieren und
-  löschen. Auf den erprobten Wegen lässt sich das Kennwortrecht nicht für alle entziehen, ohne die Verwaltung zu
-  verbieten. Wer ihre Zugangsdaten hat, ist wie ein Administrator der Benutzer zu behandeln. Rollen der Positivliste
-  kann sie auch sich selbst zuordnen. Die Geheimnisse der Clients, deren Rollen die Positivliste nennt, bleiben für sie
-  lesbar, und sie kann sich als diese Clients anmelden. Der Selbsttest erkennt weder fehlende oder zu weite
-  Berechtigungen noch Rollen außerhalb von `realm-management` noch die geschützte Gruppe. Solange er scheitert, wirken
-  auch Sicherheitssperre und Austritt im Ziel nicht. Die Pflichtkonfiguration ist nur an einer Keycloak-Version
-  erprobt. Die Policy der Anbindung eines Mandanten verantwortet dessen [Security Officer](#glossar-security-officer).
-  Die Kriterien gelten für den Keycloak-Connector.
+  Nicht zugesagt ist, dass die Rechte im Ziel die technische Identität hindern, Kennwort und E-Mail-Adresse nicht
+  geschützter Benutzer, auch von Administratoren, zu setzen, solche Benutzer zu ändern, zu deaktivieren und zu löschen,
+  sich selbst Rollen der Positivliste zuzuordnen, die Geheimnisse der Clients, deren Rollen die Positivliste nennt, zu
+  lesen und sich als diese Clients anzumelden. Voraussetzung ist, dass wer die Zugangsdaten der technischen Identität
+  hat, wie ein Administrator der Benutzer behandelt wird. Die Policy der Anbindung eines Mandanten verantwortet dessen
+  [Security Officer](#glossar-security-officer). Die Kriterien gelten für den Keycloak-Connector.
 - f) Programme: Rechte in Keycloak erhält ein Programm über den [Service-Account](#glossar-service-account) eines
-  Clients; Client und Service-Account legt der Betrieb an. Keycloak nennt den Benutzer `service-account-`, gefolgt von
-  der Kennung des Clients in Kleinschreibung. Das System behandelt jeden Benutzer, dessen Benutzername mit
+  Clients; Client und Service-Account legt der Betrieb an. Das System behandelt jeden Benutzer, dessen Benutzername mit
   `service-account-` beginnt, als Service-Account. Das Framework legt nie einen Client, einen Schlüssel oder einen
   solchen Benutzer an und ändert die Konfiguration eines Clients nicht. Außerdem gilt:
   - Verwaltet wird ein Service-Account allein durch die bestätigte Zuordnung eines vorhandenen Kontos (LH-FA-46) an eine
@@ -1768,32 +1723,23 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
     zugeordnet noch geändert.
   - Ein Service-Account, der unmittelbar, über Gruppen oder über zusammengesetzte Rollen Rechte zur Verwaltung des
     Realms trägt, wird nicht zugeordnet; die Zuordnung wird abgewiesen. Als solche Rechte zählen die Rollen des
-    Verwaltungs-Clients des Realms; Rechte, die Keycloak auf anderem Weg vergibt, etwa über feingranulare
+    Verwaltungs-Clients des Realms. Rechte, die Keycloak auf anderem Weg vergibt, etwa über feingranulare
     Administrationsberechtigungen, erkennt das System nicht. Das System ordnet keinem Service-Account solche Rollen
-    unmittelbar zu. Im Verwaltungs-Realm von Keycloak (`master`) ordnet es keinen Service-Account zu. Erprobt ist das
-    Erkennen unmittelbar, über Gruppen, Elterngruppen und zusammengesetzte Realm-Rollen, nicht über zusammengesetzte
-    Client-Rollen.
+    unmittelbar zu. Im Verwaltungs-Realm von Keycloak (`master`) ordnet es keinen Service-Account zu.
   - Trägt ein zugeordneter Service-Account solche Rechte erst später, bleibt er verwaltet, aber das System ordnet ihm
     nichts mehr zu und aktiviert ihn nicht. Entzug und Deaktivieren, auch aus Sicherheitssperre, Austritt und der
     Rückführung einer Abweichung, wirken weiter. Ein Auftrag, der mehr verlangt, führt allein diese aus und endet wegen
     Verletzung der Rechtegrenze (LH-FA-05 e)) im dauerhaften Fehlerstatus; die Bestandsaufnahme und die Prüfung auf
-    Abweichungen weisen den Service-Account aus. Steht er als Verwalterkonto in der geschützten Gruppe nach e), gilt
-    das dort Gesagte: Eine Sicherheitssperre wirkt nicht, und ein Austritt entzieht allein die Rollen.
-  - Führt das Ziel den verwalteten Service-Account nicht mehr, gilt LH-FA-05 o): Ein Auftrag, der ihn deaktivieren
-    soll, auch aus Sicherheitssperre und Austritt, ist ohne Wirkung im Ziel erfolgreich, das Fehlen hindert das Löschen
-    der Identität nicht, angelegt wird er nicht, und ein neuer mit demselben Abgleichsmerkmal lässt sich allein über die
-    bestätigte Zuordnung (LH-FA-46) zuordnen.
+    Abweichungen weisen den Service-Account aus. Ist er als Verwalterkonto nach e) geschützt, gilt das dort Gesagte.
+  - Führt das Ziel den verwalteten Service-Account nicht mehr, gilt LH-FA-05 o): Ein Auftrag, der ihn deaktivieren soll,
+    auch aus Sicherheitssperre und Austritt, ist ohne Wirkung im Ziel erfolgreich, das Fehlen hindert das Löschen der
+    Identität nicht, angelegt wird er nicht, und ein neuer mit demselben Abgleichsmerkmal lässt sich allein über die
+    bestätigte Zuordnung (LH-FA-46) zuordnen. Sicherheitssperre und Austritt wirken auf ihn erst, wenn er zugeordnet
+    ist, und die Identität lässt sich löschen, während er aktiv ist.
 
-  Folge: Ein Programm erhält Rechte in diesem Ziel allein über genehmigte Anfragen. Rechte eines Service-Accounts
-  außerhalb der Positivliste entzieht das System nie, und Rollen nicht geführter Clients darunter sieht es nicht (e));
-  mit dem Deaktivieren ruhen sie, und mit dem Aktivieren wirken sie wieder. Restrisiko: Bereits ausgestellte Tokens
-  bleiben für Empfänger, die sie ohne Introspektion prüfen, bis zum Ablauf gültig, auch nach dem Deaktivieren; ein
-  entzogenes Recht steht in ihnen weiter. Wer das Client-Geheimnis kennt,
-  nutzt die genehmigten Rechte des Service-Accounts mit. Verwaltungsrechte, die er nach der Zuordnung erhält, entzieht
-  das System nicht, und es bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme; auch
-  eine Gruppe der Positivliste kann sie vermitteln. Löscht jemand im Ziel den Service-Account, kann dort ein neuer,
-  aktiver entstehen, den das System nicht verwaltet. Sperre und Austritt gelten dann als ausgeführt, wirken auf ihn
-  aber erst, wenn er erneut zugeordnet ist, und die Identität lässt sich löschen, während er aktiv ist.
+  Rechte eines Service-Accounts außerhalb der Positivliste entzieht das System nie. Verwaltungsrechte, die ein
+  Service-Account nach der Zuordnung erhält, auch solche, die eine Gruppe der Positivliste vermittelt, entzieht es
+  nicht, und es bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme.
 
 **Akzeptanzkriterien:**
 
@@ -1850,16 +1796,17 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   Connector ruft in keinem Lauf eine Operation außerhalb des Gegenstands auf (das Aufrufjournal der Testinstanz belegt
   es), und Keycloak verweigert den unmittelbaren Versuch der Identität.
 - **Negative (Verwalterkonto und überzählige Rolle):** Gegeben: Die technische Identität nach der Pflichtkonfiguration,
-  ein Verwalterkonto in der geschützten Gruppe und eine zweite technische Identität mit einer zusätzlichen Rolle aus
-  `realm-management`. Wenn: die erste unmittelbar am Ziel Kennwort oder E-Mail-Adresse des Verwalterkontos setzt, es
-  deaktiviert oder aus der Gruppe nimmt und der Connector mit der zweiten arbeiten soll. Dann: verweigert Keycloak jeden
-  Versuch, und der Connector verweigert, ohne zu schreiben.
+  ein geschütztes Verwalterkonto und eine zweite technische Identität mit einer zusätzlichen Rolle des
+  Verwaltungs-Clients. Wenn: die erste unmittelbar am Ziel Kennwort oder E-Mail-Adresse des Verwalterkontos setzt, es
+  deaktiviert oder seinen Schutz aufzuheben versucht und der Connector mit der zweiten arbeiten soll. Dann: verweigert
+  Keycloak jeden Versuch, und der Connector verweigert, ohne zu schreiben.
 - **Boundary (geschütztes verwaltetes Konto):** Gegeben: Ein verwalteter Benutzer mit einer Rolle und einer Gruppe der
-  Positivliste, der danach in die geschützte Gruppe aufgenommen wird. Wenn: seine Identität austritt. Dann: ist die
-  Rolle entzogen, der Benutzer bleibt aktiv und in der Gruppe, und der Auftrag endet im dauerhaften Fehlerstatus.
-- **Negative (nicht gefundener Client):** Gegeben: Ein verwalteter Benutzer mit einer Rolle eines geführten Clients,
-  dessen Berechtigung zur Sicht danach entfernt wird. Wenn: der Entzug der Rolle ausgeführt wird. Dann: endet der
-  Auftrag im dauerhaften Fehlerstatus und gilt nie als erfolgreich.
+  Positivliste, der danach wie ein Verwalterkonto geschützt wird. Wenn: seine Identität austritt. Dann: ist die Rolle
+  entzogen, der Benutzer bleibt aktiv, geschützt und in seiner Gruppe, und der Auftrag endet im dauerhaften
+  Fehlerstatus.
+- **Negative (nicht gefundener Client):** Gegeben: Ein verwalteter Benutzer mit einer Rolle eines geführten Clients, für
+  den der technischen Identität danach die Sicht entzogen wird. Wenn: der Entzug der Rolle ausgeführt wird. Dann: endet
+  der Auftrag im dauerhaften Fehlerstatus und gilt nie als erfolgreich.
 - **Happy Path (Programm):** Gegeben: Ein vom Betrieb angelegter Client mit Service-Account und eine Dienstidentität,
   deren Abgleichsmerkmal dessen Benutzernamen nennt und der aus genehmigten Anfragen eine Realm-Rolle, eine Client-Rolle
   und eine Gruppe mit Rolle aus der Positivliste zustehen. Wenn: ein berechtigter Principal den Service-Account aus der
@@ -1981,10 +1928,9 @@ LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
   Gruppe im Zielsystem weiter, und der Connector ruft kein Löschen einer Gruppe auf.
 
 **Out-of-Scope:** Das System als SCIM-Server (eingehende Provisionierung durch fremde Systeme); SCIM-Bulk-Operationen;
-das Löschen von Gruppen (leere Gruppen räumt der Betreiber im Ziel auf); Verwaltung oder Synchronisation von Passwörtern
-der Zielbenutzer; herstellerspezifische Abweichungen vom Standard, soweit sie nicht über die Konfiguration des
-Connectors abbildbar sind; eine globale ACID-Transaktion mit dem Zielsystem; generische Verwaltung von SCIM-Zielsystemen
-im BLF-Kern.
+das Löschen von Gruppen; Verwaltung oder Synchronisation von Passwörtern der Zielbenutzer; herstellerspezifische
+Abweichungen vom Standard, soweit sie nicht über die Konfiguration des Connectors abbildbar sind; eine globale
+ACID-Transaktion mit dem Zielsystem; generische Verwaltung von SCIM-Zielsystemen im BLF-Kern.
 
 ---
 
@@ -2033,11 +1979,10 @@ LH-RB-09).
   Gruppe im Verzeichnis weiter, und der Connector ruft kein Löschen einer Gruppe auf.
 
 **Out-of-Scope:** Das System als LDAP-Server oder Verzeichnisdienst; Zusagen für andere Verzeichnisdienste als das
-Referenzverzeichnis (Active Directory ist ein eigenes Ziel, LH-FA-44); das Löschen von Gruppen (leere Gruppen räumt der
-Betreiber im Ziel auf); Verwaltung oder Synchronisation von Passwörtern der Zielbenutzer; Verzeichnisreplikation und
-Schema-Administration des Zielverzeichnisses; herstellerspezifische Erweiterungen, soweit sie nicht über die
-Konfiguration des Connectors abbildbar sind; eine globale ACID-Transaktion mit dem Verzeichnis; generische
-Verzeichnisverwaltung im BLF-Kern.
+Referenzverzeichnis (Active Directory ist ein eigenes Ziel, LH-FA-44); das Löschen von Gruppen; Verwaltung oder
+Synchronisation von Passwörtern der Zielbenutzer; Verzeichnisreplikation und Schema-Administration des
+Zielverzeichnisses; herstellerspezifische Erweiterungen, soweit sie nicht über die Konfiguration des Connectors
+abbildbar sind; eine globale ACID-Transaktion mit dem Verzeichnis; generische Verzeichnisverwaltung im BLF-Kern.
 
 ---
 
@@ -2209,9 +2154,8 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
   Sperre ausgelöst hat, noch durch einen anderen derselben Person, und nicht für eine Identität der eigenen Person
   (Vier-Augen-Regel, LH-FA-06 k)). Das Aufheben reaktiviert die Identität. Die Sperre der Identität einer Person selbst,
   nicht die einer von ihr verantworteten Dienstidentität, beendet die von ihr festgelegten Vertretungen (LH-FA-39 l)),
-  und offene Änderungen, die die Person vorgelegt hat, werden
-  währenddessen nicht freigegeben (LH-FA-06 m)). Restrisiko: Nach einem Restore (LH-QA-08) gilt eine im Verlustfenster
-  gesetzte Sicherheitssperre nicht; der Betreiber setzt sie erneut.
+  und offene Änderungen, die die Person vorgelegt hat, werden währenddessen nicht freigegeben (LH-FA-06 m)). Nach einem
+  Restore (LH-QA-08) gilt eine im Verlustfenster gesetzte Sicherheitssperre nicht; der Betreiber setzt sie erneut.
 
 **Active Directory:** Ein dort neu angelegtes Konto ist deaktiviert und ohne Passwort, auch bei einer Rückkehr nach der
 Löschung; Passwort und erstes Aktivieren sind Sache des Betriebs der Active Directory (LH-FA-44 d)). Das spätere
@@ -2376,10 +2320,10 @@ Pseudonymisiert heißt: Der Wert wird durch ein Pseudonym ersetzt, das ohne Zusa
 zurückführbar ist; das Zusatzwissen wird getrennt vom Objektzustand gehalten und gegen unbefugten Zugriff geschützt
 ([Glossar](#6-glossar): [Pseudonymisierung](#glossar-pseudonymisierung), [Pseudonym](#glossar-pseudonym),
 [Zusatzwissen](#glossar-zusatzwissen-pseudonymisierung)). Die Deklaration wählt je Attribut eine von zwei Arten:
-*stabil* (derselbe Klartext ergibt dasselbe Pseudonym; der Klartext ist aus dem Pseudonym nicht zurückführbar, ein
-bekannter Kandidatenwert lässt sich aber mit dem Zusatzwissen bestätigen) oder *rückführbar* (der Klartext ist nur mit
-dem Zusatzwissen und nur nach den Regeln dieser Anforderung zurückführbar). Pseudonymisierbar sind Attribute vom
-Datentyp Text; berechnete Attribute sind es nicht.
+*stabil* (derselbe Klartext ergibt dasselbe Pseudonym; der Klartext ist aus dem Pseudonym nicht zurückführbar; die
+Zusage gilt nicht gegen das Bestätigen eines bekannten Kandidatenwerts mit dem Zusatzwissen) oder *rückführbar* (der
+Klartext ist nur mit dem Zusatzwissen und nur nach den Regeln dieser Anforderung zurückführbar). Pseudonymisierbar sind
+Attribute vom Datentyp Text; berechnete Attribute sind es nicht.
 
 **Wirkungsbereich:** Ein pseudonymisiertes Attribut erscheint als Klartext weder im Objektzustand und in der
 Versionshistorie noch in Ereignissen (auch erneut zugestellten), Aufträgen und Exporten (auch als Grundlage von
@@ -2398,9 +2342,8 @@ der mehr verlangt, wird bei der Veröffentlichung abgewiesen. Abfragen auf einem
 Gleichheit mit einem Klartext-Suchwert beschränkt; Bereichs-, Teiltext-, Muster- und sortierte Abfragen gibt es nicht.
 Eine solche Gleichheitsabfrage braucht zusätzlich zur Leseerlaubnis eine eigene ausdrückliche Berechtigung
 (Deny-by-default, LH-FA-06), und jeder Aufruf, auch ein deswegen abgewiesener, ist ein Audit-Ereignis ohne den gesuchten
-Wert und ohne Pseudonym. Restrisiko: Wer die Berechtigung hat, bestätigt Kandidatenwerte ohne Begrenzung ihrer Zahl, und
-das Audit nennt sie nicht; auch ohne sie bestätigt die Abweisung eines doppelten Werts an einem eindeutigen Attribut,
-dass er vorhanden ist.
+Wert und ohne Pseudonym. Nicht zugesagt sind eine Begrenzung der Zahl der Gleichheitsabfragen und dass die Abweisung
+eines doppelten Werts an einem eindeutigen Attribut dessen Vorhandensein verbirgt.
 
 **Rückführung:** Den Klartext eines rückführbaren Attributs erhalten nur ein ausdrücklich berechtigter Principal, der
 Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt (LH-FA-05), und der Migrationsauftrag eines
@@ -2434,10 +2377,9 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
   für Werte, die unter der geltenden Deklaration gebildet werden.
 - c) Bei einem rückführbaren Attribut stellt ein Migrationsauftrag das Zusatzwissen auf einen neuen Schlüssel um; bei
   einem stabilen Attribut gilt ein neuer Schlüssel für neue Pseudonyme, und die bestehenden bleiben unter ihrem
-  Schlüssel gültig und abfragbar, solange er über den Port verfügbar ist (ein stabiles Pseudonym lässt sich ohne den
-  Klartext nicht in einen neuen Schlüssel überführen). Solange ein früherer Schlüssel lesbar ist, bleiben Gleichheit
-  und Eindeutigkeit über Pseudonyme unter altem und neuem Schlüssel hinweg entscheidbar; gegenüber den Pseudonymen
-  eines vernichteten Schlüssels gelten sie nicht mehr.
+  Schlüssel gültig und abfragbar, solange er über den Port verfügbar ist. Solange ein früherer Schlüssel lesbar ist,
+  bleiben Gleichheit und Eindeutigkeit über Pseudonyme unter altem und neuem Schlüssel hinweg entscheidbar; gegenüber
+  den Pseudonymen eines vernichteten Schlüssels gelten sie nicht mehr.
 
 **Akzeptanzkriterien:**
 
@@ -2525,7 +2467,7 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
   eine bereits verwendete Freigabe erneut verwendet wird. Dann: wird die Rückführung jeweils abgelehnt und liefert
   keinen Klartext; die Ablehnung ist als Audit-Ereignis erfasst.
 - **Negative (stabiles Pseudonym):** Gegeben: Ein stabil pseudonymisiertes Attribut. Wenn: seine Rückführung angefordert
-  wird. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen, weil das Pseudonym nicht rückführbar ist.
+  wird. Dann: wird sie mit einer eindeutigen Fehlerkennung für ein nicht rückführbares Pseudonym abgewiesen.
 - **Negative (Abbildung):** Gegeben: Ein Auftrag verlangt den Klartext eines rückführbaren Attributs, das die Abbildung
   des Ziels nicht nennt. Wenn: der Auftrag ausgeführt wird. Dann: endet er vor dem Zielaufruf im dauerhaften
   Fehlerstatus ohne Wirkung im Zielsystem, und es wird kein Klartext übergeben.
@@ -2720,8 +2662,7 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
 - b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
   ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert. Aufträge und zeitgesteuerte Übergänge des Mandanten
   ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet; eine Rezertifizierungskampagne,
-  deren Frist in der Sperre ablief, entzieht dann nicht automatisch (LH-FA-42 i)). Restrisiko: Das Ruhen gilt auch für
-  Entzüge; Konten Ausgetretener bleiben während der Sperre in den Zielen aktiv.
+  deren Frist in der Sperre ablief, entzieht dann nicht automatisch (LH-FA-42 i)). Das Ruhen gilt auch für Entzüge.
 - c) Löschen mit Frist: Die Anforderung der Löschung setzt den Mandanten in den Zustand „zur Löschung vorgemerkt“, in
   dem er sich wie ein gesperrter verhält. Die Löschfrist ist je Installation konfigurierbar (ganze Tage, mindestens ein
   Tag; ein kürzerer Wert wird abgewiesen), und ihr Default ist dokumentiert. Bis zum Ablauf der Frist stellt eine
@@ -2866,9 +2807,9 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
   zurückziehen, ein zur Freigabe berechtigter Principal sie ablehnen; beides lässt die Definition unverändert. Sind bei
   der Freigabe die Bedingungen nach b) oder d) nicht erfüllt, wird die Freigabe abgewiesen, und die Änderung bleibt
   offen. Vorlegen, Freigeben, Ablehnen und Zurückziehen sind auditiert. Kein anderer Weg, auch nicht die
-  Objektverwaltung (LH-FA-02), ändert eine Rolle ohne diese Freigabe. Voraussetzung: Ein Mandant braucht mindestens drei
-  Personen mit Identität, um eine Rolle anzulegen; eine legt vor, eine gibt frei und eine dritte ist verantwortlich
-  (LH-FA-06 k)).
+  Objektverwaltung (LH-FA-02), ändert eine Rolle ohne diese Freigabe. Voraussetzung für das Anlegen einer Rolle sind
+  mindestens drei Personen mit Identität: Eine legt vor, eine gibt frei und eine dritte ist verantwortlich (LH-FA-06
+  k)).
 - g) `security-officer` ([Security Officer](#glossar-security-officer)) ist eine feste Systemrolle außerhalb des
   Rollenkatalogs: Sie ist keine Rolle nach a), wird nicht im Katalog gepflegt und nicht beantragt, und keine Rolle des
   Katalogs und keine ihrer Berechtigungen verleiht sie. Wer sie wem zuteilt, liegt bei der Anwendung.
@@ -2985,22 +2926,14 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   gibt, also dort mindestens einer ihrer Berechtigungen eine Zuordnung gibt, wenn die freigegebene Abbildung des Ziels
   Identitäten auf eine Mehrnutzerklasse legt (LH-FA-05 n)) oder, dann allein für diese Identität, wenn die Identität
   dort einen [Service-Account](#glossar-service-account) führt (LH-FA-25 f)). Geprüft wird bei jeder Zuweisung nach dem
-  dann geltenden Stand von Rolle, Abbildung und Konten. Damit keine Reihenfolge die Regel umgeht, werden die Freigabe
-  einer Rollenänderung (LH-FA-38 f)) bzw. einer Abbildung (LH-FA-05 l)) und die Zuordnung eines Service-Accounts
-  (LH-FA-46 c)), nach denen eine genehmigungspflichtige Rolle dieser Art eine nicht beendete Zuweisung ohne genehmigte
-  Anfrage hätte, mit einer eindeutigen Fehlerkennung abgewiesen und auditiert; eine abgewiesene Änderung bleibt offen,
-  bis diese Zuweisungen beendet sind. Folge: Solche Zuweisungen werden vorher entzogen und neu beantragt, und eine Regel
-  oder ein Prozess, der die Rolle zuweist, wird vorher geändert. Folge: Es braucht mehr Genehmigungen; weder eine Regel
-  noch ein Prozess weist eine solche Rolle zu, auch nicht als Grundausstattung beim Eintritt. Restrisiko: Zwei Personen
-  gemeinsam können einer Identität auf einer Mehrnutzerklasse oder mit Service-Account weiterhin Rechte geben, auch wenn
-  eine von beiden das Zielobjekt mitnutzt oder das Client-Geheimnis kennt: Keine Prüfung kennt, wer es nutzt (etwa die
-  Mitglieder einer Gruppe), auch nicht die Vier-Augen-Regel, die Funktionstrennung und die Rezertifizierung. Ob ein
-  eigener Connector seine Mehrnutzerklassen richtig meldet, kann das Framework nicht prüfen, und eine Erklärung des
-  Betreibers prüft es nicht; Konten anderer Klassen, die mehrere verwenden, erfasst die Regel nicht (LH-FA-05 n)).
-  Niemand weist einer
+  dann geltenden Stand von Rolle, Abbildung und Konten. Die Freigabe einer Rollenänderung (LH-FA-38 f)) bzw. einer
+  Abbildung (LH-FA-05 l)) und die Zuordnung eines Service-Accounts (LH-FA-46 c)), nach denen eine genehmigungspflichtige
+  Rolle dieser Art eine nicht beendete Zuweisung ohne genehmigte Anfrage hätte, werden mit einer eindeutigen
+  Fehlerkennung abgewiesen und auditiert; eine abgewiesene Änderung bleibt offen, bis diese Zuweisungen beendet sind.
+  Nicht zugesagt ist, dass eine Prüfung, auch die Vier-Augen-Regel, die Funktionstrennung und die Rezertifizierung,
+  berücksichtigt, wer ein Zielobjekt einer Mehrnutzerklasse oder ein Client-Geheimnis mitnutzt. Niemand weist einer
   Identität der eigenen Person (LH-FA-06 k)) direkt eine Rolle zu, auch keine ohne Genehmigungskennzeichen; dafür
-  braucht es eine Zugriffsanfrage, die eine andere Person genehmigt (c)). Folge: Wer als Einzige eine Rolle genehmigen
-  kann, erhält sie erst, wenn eine weitere Person sie genehmigen kann. Der direkte Entzug bleibt nach der Policy
+  braucht es eine Zugriffsanfrage, die eine andere Person genehmigt (c)). Der direkte Entzug bleibt nach der Policy
   zulässig, ebenso die Entzüge durch Lebenszyklus (LH-FA-32), Fristende (LH-FA-41), Rezertifizierung (LH-FA-42) und
   Prozesse (LH-FA-50 g)); sie brauchen keine Anfrage.
 - h) Einer Identität im Zustand `DELETED` oder `DISABLED` mit dem Grund `LEFT` wird keine Rolle zugewiesen (LH-FA-32);
@@ -3076,8 +3009,8 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   ein Posten unzulässig, entsteht keine Anfrage. Sonst wird jeder Posten gemeinsam mit den übrigen zu einer gewöhnlichen
   Anfrage nach a) bis l) mit gemeinsamer Sammelkennung; Genehmigung, Frist, Ausführung und Lesen gelten je Anfrage, ein
   gemeinsames Ergebnis gibt es nicht. Der Antragsteller kann einzeln oder alle noch beantragten Anfragen der
-  Sammelanfrage zusammen zurückziehen. Berechtigt ist, wer jeden Posten einzeln beantragen dürfte. Restrisiko: Konflikte
-  mit zuvor gestellten offenen Anfragen zeigen sich wie bei einzelnen Anträgen erst bei Genehmigung oder Ausführung.
+  Sammelanfrage zusammen zurückziehen. Berechtigt ist, wer jeden Posten einzeln beantragen dürfte. Nicht zugesagt ist,
+  dass Prüfung und Einreichen Konflikte mit zuvor gestellten offenen Anfragen nennen.
 
 **Akzeptanzkriterien:**
 
@@ -3237,9 +3170,9 @@ mit Begründung; das Framework weist Zuweisungen ab, die gegen sie verstoßen, s
   (LH-FA-06 k)), also eine Identität zusammen mit den Dienstidentitäten, für die sie als Verantwortliche benannt ist,
   auch während diese Verantwortung nicht wirksam ist, zwei der genannten Rollen mit sich überschneidender Gültigkeit
   trägt oder tragen würde, gleich über welche ihrer Identitäten. Die Regeln gehören zum Regelkatalog (LH-FA-12) und
-  werden wie Regelpakete versioniert, geprüft und freigegeben (LH-FA-14). Restrisiko: Mit dem Wegfall oder Wechsel der
-  Verantwortung sind es verschiedene Personen, auch wenn die frühere Verantwortliche Zugangsdaten der Dienstidentität
-  behält (LH-FA-49 b)).
+  werden wie Regelpakete versioniert, geprüft und freigegeben (LH-FA-14). Mit dem Wegfall oder Wechsel der Verantwortung
+  sind es verschiedene Personen, auch wenn die frühere Verantwortliche Zugangsdaten der Dienstidentität behält (LH-FA-49
+  b)).
 - b) Geprüft wird beim Antrag, bei der Genehmigung, bei der Ausführung einer genehmigten Anfrage, bei der direkten
   Zuweisung, bei der Rezertifizierung und beim Benennen einer Verantwortlichen (LH-FA-49 b)), auch beim Anlegen. Ein
   Konflikt ohne gültige Ausnahme wird abgewiesen: Die Anfrage entsteht nicht, die Genehmigung wird abgewiesen und die
@@ -3400,11 +3333,11 @@ entzogen.
   Zugriffsanfrage, und wird provisioniert. Die Bestätigung ändert die Gültigkeit der Zuweisung nicht und unterliegt der
   Funktionstrennung (LH-FA-40).
 - c) Am Fristende werden nicht entschiedene Zuweisungen als überfällig ausgewiesen und an den Security Officer des
-  Mandanten eskaliert: Ihre Entscheidung liegt dann bei ihm, soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06
-  i)), mit Ausnahme seiner eigenen Zuweisungen und derer von Dienstidentitäten, für die er verantwortlich ist. Die
-  Eskalation ist ein Ereignis und im Bericht abrufbar; eine Zustellung an Personen gehört nicht dazu. Ein automatischer
-  Entzug am Fristende erfolgt nur, wenn die Kampagne ihn ausdrücklich festlegt (Default: nein), und nie in den Fällen
-  nach i).
+  Mandanten eskaliert: Ihre Entscheidung liegt dann allein bei ihm, soweit die Policy es ihm ausdrücklich erlaubt
+  (LH-FA-06 i)), mit Ausnahme seiner eigenen Zuweisungen und derer von Dienstidentitäten, für die er verantwortlich ist.
+  Gibt es keinen anderen Security Officer, ist nicht zugesagt, dass über diese jemand entscheidet. Die Eskalation ist
+  ein Ereignis und im Bericht abrufbar; eine Zustellung an Personen gehört nicht dazu. Ein automatischer Entzug am
+  Fristende erfolgt nur, wenn die Kampagne ihn ausdrücklich festlegt (Default: nein), und nie in den Fällen nach i).
 - d) Eine Zuweisung, die während der Kampagne anderweitig endet, wird als entfallen ausgewiesen und gilt nicht als
   überfällig.
 - e) Jede Entscheidung, die Eskalation und der Abschluss sind auditiert. Das Ergebnis ist als Bericht abrufbar: je
@@ -3436,54 +3369,37 @@ entzogen.
   oder es seine eigene Zuweisung bzw. die einer von ihm verantworteten Dienstidentität ist (b)). Vertretungen zählen
   dabei nicht. Die Vorschau weist aus, ob das bei mindestens einer Zuweisung oder einem Zugriff der Fall ist, ohne
   diese, einen Prüfenden oder den Grund zu nennen, und nur gegenüber dem, der alles im Umfang lesen darf. Geprüft wird
-  bei der Zustimmung; fällt ein Prüfender erst danach aus, wirkt der automatische Entzug wie festgelegt. Das ist in Kauf
-  genommen. Die Zustimmung wird außerdem abgewiesen, wenn die Frist nicht mehr in der Zukunft liegt, wenn die
-  zustimmende Person als Prüfende benannt ist (LH-FA-06 k)), wenn der anlegenden oder der vorlegenden Person bei ihrer
-  Handlung oder bei der Zustimmung keine Identität zugeordnet ist, wenn eine von beiden unter Sicherheitssperre steht
-  oder ausgetreten ist (LH-FA-06 m)) oder wenn der Start zu Gunsten der anlegenden, der vorlegenden oder der
-  zustimmenden Person wirkt (LH-FA-50 h)). Eine abgewiesene Zustimmung lässt die Vorlage offen. Wer den Start vorgelegt
-  hat, kann die Vorlage mit demselben Principal zurückziehen, ein anderer Principal derselben Person nicht; ein zur
-  Zustimmung berechtigter Principal kann sie ablehnen. Beides lässt die Kampagne nicht gestartet, und ihr Start kann
-  erneut vorgelegt werden. Läuft die Frist ab, ohne dass zugestimmt wurde, verfällt die Vorlage: Die Kampagne ist nicht
-  gestartet, prüft nichts und lässt sich wegen der abgelaufenen Frist nicht mehr starten; wer prüfen will, legt eine
-  neue Kampagne an. In einem gesperrten Mandanten verfällt sie nach dem Aufheben. Eine Eskalation gibt es dafür nicht.
+  bei der Zustimmung; fällt ein Prüfender erst danach aus, wirkt der automatische Entzug wie festgelegt. Die Zustimmung
+  wird außerdem abgewiesen, wenn die Frist nicht mehr in der Zukunft liegt, wenn die zustimmende Person als Prüfende
+  benannt ist (LH-FA-06 k)), wenn der anlegenden oder der vorlegenden Person bei ihrer Handlung oder bei der Zustimmung
+  keine Identität zugeordnet ist, wenn eine von beiden unter Sicherheitssperre steht oder ausgetreten ist (LH-FA-06 m))
+  oder wenn der Start zu Gunsten der anlegenden, der vorlegenden oder der zustimmenden Person wirkt (LH-FA-50 h)). Eine
+  abgewiesene Zustimmung lässt die Vorlage offen. Wer den Start vorgelegt hat, kann die Vorlage mit demselben Principal
+  zurückziehen, ein anderer Principal derselben Person nicht; ein zur Zustimmung berechtigter Principal kann sie
+  ablehnen. Beides lässt die Kampagne nicht gestartet, und ihr Start kann erneut vorgelegt werden. Läuft die Frist ab,
+  ohne dass zugestimmt wurde, verfällt die Vorlage: Die Kampagne ist nicht gestartet, prüft nichts und lässt sich nicht
+  mehr starten. In einem gesperrten Mandanten verfällt sie nach dem Aufheben. Eine Eskalation gibt es dafür nicht.
   Vorlegen, Zustimmen, Ablehnen, Zurückziehen und Verfallen sind auditiert. Nach einem Restore (LH-QA-08), den der
   Betreiber bei der Initialisierung angibt, verfällt eine offene Vorlage. Eine Kampagne ohne automatischen Entzug
-  startet ohne Zustimmung. Voraussetzung: Ein Mandant braucht für eine Kampagne mit automatischem Entzug zwei Personen
-  mit Identität, von denen die zustimmende nicht zu den Prüfenden gehört und alles lesen darf, was im Umfang liegt, und
-  für jede Zuweisung und jeden Zugriff einen Prüfenden, der entscheiden darf. Auch wer anlegt und wer vorlegt, braucht
-  eine zugeordnete Identität: Anlegen und Vorlegen gelingen ohne sie, die Zustimmung wird dann aber abgewiesen. Fehlte
-  sie beim Vorlegen, hilft Zurückziehen oder Ablehnen und erneutes Vorlegen durch eine Person mit Identität; fehlte sie
-  beim Anlegen, braucht es eine neue Kampagne. Restrisiko: Eine Mindestdauer zwischen Zustimmung und Frist gibt es
-  nicht; wer spät zustimmt, lässt den Prüfenden entsprechend wenig Zeit. Ändert sich der Umfang zwischen Vorschau und
-  Zustimmung jedes Mal, startet die Kampagne bis zur Frist nicht, und es entsteht weder eine zu bewertende Zuweisung
-  noch eine Eskalation. Eine Obergrenze für den Umfang gibt es nicht: Vorschau und Zustimmung arbeiten über den ganzen
-  Umfang, ein Sperren des Mandanten wartet auf eine laufende Zustimmung, und bei sehr großem Umfang kann sie an einer
-  Zeitgrenze scheitern. Folge: Eine Zuweisung mit Funktionstrennungskonflikt ohne gültige Ausnahme kann niemand
-  bestätigen (b)); die Zustimmung hängt davon nicht ab, und am Fristende wird sie entzogen, auch wenn ein Prüfender sie
-  behalten will. Behalten lässt sie sich nur mit einer vor der Entscheidung genehmigten Ausnahme (LH-FA-40).
+  startet ohne Zustimmung. Anlegen und Vorlegen gelingen auch ohne zugeordnete Identität. Voraussetzung für eine
+  Kampagne mit automatischem Entzug sind zwei Personen mit Identität, von denen die zustimmende nicht zu den Prüfenden
+  gehört und alles lesen darf, was im Umfang liegt, und für jede Zuweisung und jeden Zugriff ein Prüfender, der
+  entscheiden darf. Eine Mindestdauer zwischen Zustimmung und Frist und eine Obergrenze für den Umfang gibt es nicht.
+  Ein Sperren des Mandanten wartet auf eine laufende Zustimmung. Nicht zugesagt sind ein Start bei wiederholt geändertem
+  Umfang und das Gelingen der Zustimmung bei beliebig großem Umfang. Ein Funktionstrennungskonflikt hindert die
+  Zustimmung nicht.
 - i) Kein automatischer Entzug nach Mandantensperre oder Restore: Läuft die Frist einer Kampagne mit automatischem
   Entzug ab, während ihr Mandant gesperrt oder zur Löschung vorgemerkt ist (LH-FA-37), oder bestand die Kampagne im
   Stand eines Restore (LH-QA-08), den der Betreiber bei der Initialisierung angibt, entzieht sie dauerhaft nicht
   automatisch, auch nicht nach dem Aufheben der Sperre. Am Fristende werden ihre nicht entschiedenen Zuweisungen und
   Zugriffe wie ohne Festlegung als überfällig ausgewiesen und eskaliert (c)). Dass der automatische Entzug entfällt, ist
   auditiert, und Kampagne, Bericht und Vorschau weisen es aus. Beim Restore gilt das für jede nicht abgeschlossene
-  Kampagne mit automatischem Entzug im wiederhergestellten Stand, auch für eine noch nicht gestartete; wer für ihren
-  Umfang einen automatischen Entzug will, legt eine neue Kampagne an. Preis: Über jede überfällige Position muss jemand
-  von Hand entscheiden, der Security Officer, soweit die Policy es ihm erlaubt; bis dahin bestehen die Zugriffe fort.
-  Restrisiko: Nach einem Restore ohne diese Angabe, nach jedem anderen Ausfall, in dem die Prüfenden nicht entscheiden
-  konnten, und nach einer Sperre, die vor der Frist endet, wirkt der automatische Entzug ohne weitere Prüfung; dasselbe
-  gilt, wenn die Sperre erst nach der Frist beginnt. Die Einordnung einer Sperre setzt voraus, dass die Uhren der
-  Instanzen übereinstimmen, wofür der Betreiber sorgt. Restrisiko: Weichen sie ab, kann eine Sperre um den
-  Fristzeitpunkt falsch eingeordnet werden: Die Kampagne entzieht nach dem Aufheben, obwohl die Sperre vor der Frist
-  begann, oder ein Teil ist schon entzogen, bevor die Sperre den Rest ausnimmt. Restrisiko (Missbrauch): Eine einzelne
-  Person kann durch eine Sperre des Mandanten über den Fristzeitpunkt den mit Zustimmung einer zweiten Person
-  gestarteten automatischen Entzug dauerhaft aufheben, auch zu eigenen Gunsten. Das kann, wer den eigenen Mandanten
-  sperren darf, wobei erst die Mandantenverwaltung wieder aufhebt, und wer zur Mandantenverwaltung berechtigt ist, indem
-  er den Mandanten sperrt oder zur Löschung vormerkt und es selbst zurücknimmt (LH-FA-37). Das trifft jede Kampagne des
-  Mandanten, deren Frist in diesem Zeitraum liegt; die Sperre verlangt weder eine zweite Person noch eine Prüfung auf
-  eigene Vorteile. Sperre und entfallener Entzug sind auditiert, und die Positionen werden überfällig. Ist die sperrende
-  Person der einzige Security Officer, entscheidet in dieser Kampagne niemand über ihre eigenen Zuweisungen (c)).
+  Kampagne mit automatischem Entzug im wiederhergestellten Stand, auch für eine noch nicht gestartete. Nach einem
+  Restore ohne diese Angabe, nach einem anderen Ausfall, in dem die Prüfenden nicht entscheiden konnten, und nach einer
+  Sperre, die vor der Frist endet oder erst nach ihr beginnt, wirkt der automatische Entzug ohne weitere Prüfung.
+  Voraussetzung für die Einordnung einer Sperre ist, dass der Betreiber für übereinstimmende Uhren der Instanzen sorgt.
+  Eine Sperre des Mandanten (LH-FA-37), durch die der automatische Entzug entfällt, verlangt weder eine zweite Person
+  noch eine Prüfung auf eigene Vorteile.
 
 **Akzeptanzkriterien:**
 
@@ -3702,8 +3618,8 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   nennt, und das System ersetzt ihn nicht. Den Ort der Datei bzw. den Zugang zur Quelle samt Zugangsdaten legt allein
   der Betreiber fest und bindet ihn an genau den Mandanten; die Konfiguration eines Mandanten legt weder Pfad noch
   Adresse noch Zugangsdaten fest und erreicht nur, was an diesen Mandanten gebunden ist. Die Pflichtkonfiguration
-  umfasst diese Bindung. Restrisiko: Wer die Datei selbst bearbeitet, sieht das System nicht; ein solcher Eingriff wirkt
-  wie eine Angabe der Quelle, begrenzt allein durch Schutzschwellen (e)) und Ausschluss der Beteiligten (l)).
+  umfasst diese Bindung. Eingriffe in die Datei erkennt das System nicht; ein solcher Eingriff wirkt wie eine Angabe der
+  Quelle, begrenzt allein durch Schutzschwellen (e)) und Ausschluss der Beteiligten (l)).
 - b) Die Abbildung der Quelle ist deklarativ und enthält keine Skripte (LH-QA-01): die Attribute des Identitätstyps,
   genau ein eindeutiges Korrelationsmerkmal und die Angabe, welche Attribute die Quelle führt. Ein geführtes Attribut
   einer verknüpften Identität lässt sich auf keinem anderen Weg ändern; ein solcher Versuch wird abgewiesen. Eine
@@ -3713,20 +3629,19 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
 - c) Ein Lauf verarbeitet den Vollbestand, auf Anforderung und zeitgesteuert, und ist idempotent; je Quelle läuft
   höchstens ein Lauf zugleich. Auch ein angeforderter oder freigegebener Lauf wirkt kraft der freigegebenen
   Konfiguration: Die Policy entscheidet, wer ihn anfordern und freigeben darf; für seine einzelnen Änderungen prüft das
-  Framework keine weitere Erlaubnis, die Ausschlüsse nach l) gelten. Folge: Ein Verbot gegen den Anfordernden zu
-  einzelnen Änderungen hält diese nicht auf. Je Datensatz lautet das Ergebnis: angelegt, geändert, unverändert oder
-  abgewiesen (ungültig, Korrelationsmerkmal fehlt, doppelt, trifft mehrere Identitäten oder gesperrt nach i) und j)).
-  Nichts wird geraten. Eine Ausnahme von der Abweisung gilt für den Austritt (LH-FA-12): Setzt ein Datensatz
-  einer bestehenden Identität ein Austrittsdatum erstmals oder zieht er es vor, und weist eine Validierungsregel seine
-  übrigen Änderungen ab, wird allein das Austrittsdatum angewandt und eine noch unverknüpfte Identität dabei verknüpft;
-  der Datensatz gilt als abgewiesen, und der Bericht weist beides aus.
-  Eine unverknüpfte Identität, auf die das Korrelationsmerkmal genau passt, wird verknüpft. Das
-  Attribut, das als Korrelationsmerkmal dient, ändert an einer unverknüpften Identität nur, wem die Policy das Ändern
-  dieses Attributs ausdrücklich erlaubt, und niemand an einer Identität der eigenen Person (LH-FA-06 k)); beim Anlegen
-  gilt LH-FA-05 j) entsprechend. Angelegt und verknüpft werden nur Identitäten der Art `PERSON` (LH-FA-49); ein
-  Datensatz, der eine mit einer anderen Quelle verknüpfte Identität oder eine Dienstidentität trifft, wird abgewiesen.
-  Ist die Quelle nicht lesbar, verletzt sie das Format oder fehlt eine in der Abbildung genannte Spalte, scheitert der
-  Lauf als Ganzes ohne Änderung.
+  Framework keine weitere Erlaubnis, die Ausschlüsse nach l) gelten. Ein Verbot gegen den Anfordernden zu einzelnen
+  Änderungen hält diese nicht auf. Je Datensatz lautet das Ergebnis: angelegt, geändert, unverändert oder abgewiesen
+  (ungültig, Korrelationsmerkmal fehlt, doppelt, trifft mehrere Identitäten oder gesperrt nach i) und j)). Nichts wird
+  geraten. Eine Ausnahme von der Abweisung gilt für den Austritt (LH-FA-12): Setzt ein Datensatz einer bestehenden
+  Identität ein Austrittsdatum erstmals oder zieht er es vor, und weist eine Validierungsregel seine übrigen Änderungen
+  ab, wird allein das Austrittsdatum angewandt und eine noch unverknüpfte Identität dabei verknüpft; der Datensatz gilt
+  als abgewiesen, und der Bericht weist beides aus. Eine unverknüpfte Identität, auf die das Korrelationsmerkmal genau
+  passt, wird verknüpft. Das Attribut, das als Korrelationsmerkmal dient, ändert an einer unverknüpften Identität nur,
+  wem die Policy das Ändern dieses Attributs ausdrücklich erlaubt, und niemand an einer Identität der eigenen Person
+  (LH-FA-06 k)); beim Anlegen gilt LH-FA-05 j) entsprechend. Angelegt und verknüpft werden nur Identitäten der Art
+  `PERSON` (LH-FA-49); ein Datensatz, der eine mit einer anderen Quelle verknüpfte Identität oder eine Dienstidentität
+  trifft, wird abgewiesen. Ist die Quelle nicht lesbar, verletzt sie das Format oder fehlt eine in der Abbildung
+  genannte Spalte, scheitert der Lauf als Ganzes ohne Änderung.
 - d) Verschwindet der Datensatz einer verknüpften Identität, meldet der Lauf das nur (Default); je Quelle lässt sich
   stattdessen der Austritt (`DISABLED` mit `LEFT`, LH-FA-32) konfigurieren. Solange das Korrelationsmerkmal einer
   Identität in einem Datensatz steht, auch in einem abgewiesenen, gilt er nicht als verschwunden. Ein Lauf reaktiviert
@@ -3764,11 +3679,9 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   seinem Anhalten (ganze Stunden, Default 24, mindestens eine und höchstens 8760; ein Wert außerhalb wird abgewiesen):
   Er wird nicht mehr freigegeben, der Verfall ist auditiert (Auslöser „System“), und die zeitgesteuerten Läufe laufen
   wieder; ein späterer Lauf hält erneut an, wenn seine Bedingungen zutreffen. Der Verfall wird nach einem Ausfall
-  nachgeholt und ruht, solange der Mandant gesperrt ist (LH-FA-37). Folge: Solange die Gründe des Anhaltens bestehen,
-  werden auch die Austritte aus der Quelle nicht wirksam; der Verfall ändert das nicht. Wer freigeben darf, kann vorher
-  je Datensatz die bisherigen und die neuen Werte abrufen, nur von Attributen, die er lesen darf, pseudonymisierte nur
-  als Pseudonym; der Abruf ist berechtigt (Deny-by-default, LH-FA-06) und auditiert. Der Bericht nennt, warum der Lauf
-  angehalten ist.
+  nachgeholt und ruht, solange der Mandant gesperrt ist (LH-FA-37). Wer freigeben darf, kann vorher je Datensatz die
+  bisherigen und die neuen Werte abrufen, nur von Attributen, die er lesen darf, pseudonymisierte nur als Pseudonym; der
+  Abruf ist berechtigt (Deny-by-default, LH-FA-06) und auditiert. Der Bericht nennt, warum der Lauf angehalten ist.
 - f) Ein Probelauf liefert denselben Bericht ohne Wirkung: keine Änderung, keine Verknüpfung, kein Zustandswechsel und
   kein Provisionierungsauftrag.
 - g) Jede Änderung ist ein Audit-Ereignis mit der Quelle als Herkunft, bei einem angeforderten Lauf mit dem Principal,
@@ -3785,12 +3698,12 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   mehrere Objekte trifft oder einen Zyklus ergäbe, weist den Datensatz ab. Das Ergebnis hängt nicht von der Reihenfolge
   der Datensätze ab.
 - i) [Sperrvermerk](#glossar-sperrvermerk): Wird eine mit einer führenden Quelle verknüpfte Identität gelöscht
-  (LH-FA-02), bleibt je Mandant ein Sperrvermerk, damit kein Lauf sie neu anlegt oder verknüpft; ein Datensatz, dessen
-  Korrelationsmerkmal er trifft, wird als gesperrt abgewiesen. Der Vermerk enthält das Korrelationsmerkmal weder im
-  Klartext noch in einer Form, aus der es sich zurückrechnen lässt (LH-RB-12). Er entsteht auch, wenn die Löschung nach
-  einem Restore erneut angewendet wird. Lässt sich ein Vermerk nicht prüfen, wendet der Lauf nichts an. Ein berechtigter
-  Principal kann ihn aufheben (auditiert); er bleibt beim Entfernen der Quelle bestehen und wird mit dem Mandanten
-  gelöscht (LH-FA-37). Sperrvermerke und die Sperren nach j) führt das Framework samt ihrem Aufheben wie das
+  (LH-FA-02), bleibt je Mandant ein Sperrvermerk: Kein Lauf legt sie neu an oder verknüpft sie, und ein Datensatz,
+  dessen Korrelationsmerkmal er trifft, wird als gesperrt abgewiesen. Der Vermerk enthält das Korrelationsmerkmal weder
+  im Klartext noch in einer Form, aus der es sich zurückrechnen lässt (LH-RB-12). Er entsteht auch, wenn die Löschung
+  nach einem Restore erneut angewendet wird. Lässt sich ein Vermerk nicht prüfen, wendet der Lauf nichts an. Ein
+  berechtigter Principal kann ihn aufheben (auditiert); er bleibt beim Entfernen der Quelle bestehen und wird mit dem
+  Mandanten gelöscht (LH-FA-37). Sperrvermerke und die Sperren nach j) führt das Framework samt ihrem Aufheben wie das
   Löschprotokoll außerhalb der wiederherzustellenden Datenhaltung; nach einem Restore wendet es diesen Stand an, bevor
   es Anfragen bedient oder ein Lauf stattfindet.
 - j) Das Entknüpfen einer Identität von ihrer Quelle und das Entfernen einer Quelle sind berechtigt (Deny-by-default,
@@ -3959,18 +3872,18 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   Ausnehmung gilt, b)); *zuordenbar* (das Abgleichsmerkmal trifft genau eine Identität, die weder `PLANNED` noch
   `DELETED` ist und kein verwaltetes Konto in diesem Ziel hat, wobei ein verwaltetes Konto, das das Ziel nicht mehr
   führt, nicht zählt, wenn das neue Konto dasselbe Abgleichsmerkmal trägt (LH-FA-05 o)), und kein weiteres Konto trifft
-  sie); *nicht zuordenbar*
-  (es trifft allein eine Identität im Zustand `PLANNED` oder `DELETED`, oder es ist ein Service-Account mit Rechten zur
-  Verwaltung des Realms, LH-FA-25 f)); *mehrdeutig* (es trifft mehrere Identitäten,
+  sie); *nicht zuordenbar* (es trifft allein eine Identität im Zustand `PLANNED` oder `DELETED`, oder es ist ein
+  Service-Account mit Rechten zur Verwaltung des Realms, LH-FA-25 f)); *mehrdeutig* (es trifft mehrere Identitäten,
   mehrere Konten treffen dieselbe, oder die getroffene Identität hat schon ein verwaltetes Konto); *verwaist* (es trifft
   keine Identität). Die Bestandsaufnahme schreibt nie ins Ziel. Kann der Bestand nicht vollständig gelesen werden,
   scheitert sie und weist kein Ergebnis als vollständig aus. Führt die Aufzählung eines Ziels ein Konto nicht, sucht das
   System es gezielt: bei Keycloak die [Service-Accounts](#glossar-service-account) (LH-FA-25 f)), deren Benutzername das
   Abgleichsmerkmal einer Dienstidentität des Mandanten ist, und jeden verwalteten Service-Account, auch wenn sein
-  Benutzername keinem Abgleichsmerkmal mehr entspricht. Grenze: Andere Service-Accounts zeigt der Bericht nicht,
-  auch nicht als verwaist; ist das Quellattribut des Abgleichsmerkmals pseudonymisiert (LH-FA-33), sucht das System
-  keine, und ein Service-Account lässt sich nicht zuordnen. Bei Keycloak fehlen den Mitgliedschaften die Rollen nicht
-  geführter Clients und die Standard-Rolle des Realms (LH-FA-25 e)).
+  Benutzername keinem Abgleichsmerkmal mehr entspricht. Andere Service-Accounts zeigt der Bericht nicht, auch nicht als
+  verwaist; bei Keycloak fehlen den Mitgliedschaften die Rollen nicht geführter Clients und die Standard-Rolle des
+  Realms (LH-FA-25 e)). Ist das Quellattribut des Abgleichsmerkmals pseudonymisiert (LH-FA-33), sucht das System keine
+  Service-Accounts über das Abgleichsmerkmal, und ein nicht verwalteter lässt sich nicht zuordnen; verwaltete sucht es
+  weiterhin.
 - b) Handlungen an einem nicht verwalteten Konto: *Zuordnen* (Erstübernahme, nur bei einem zuordenbaren Konto; das Konto
   wird verwaltet) oder *Ausnehmen* (als bekannt und nicht verwaltet führen, mit Begründung, optional befristet). Eine
   Ausnehmung kann aufgehoben werden; sie endet zeitgesteuert mit ihrer Frist, und zuordnen lässt sich ein ausgenommenes
@@ -3995,12 +3908,11 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   eigenen Person trifft (LH-FA-06 k)); ist dem Zuordnenden keine Identität zugeordnet, wird abgewiesen (LH-FA-39 d)).
 - e) Der Bericht ist maschinenlesbar und zeigt bei Konten, die verwaltet sind oder mindestens eine Identität treffen,
   pseudonymisierte Attribute und die ihnen nach der Abbildung entsprechenden Werte des Ziels nicht im Klartext
-  (LH-FA-33). Restrisiko: Kontonamen, Distinguished Names, nicht abgebildete Werte und die Werte verwaister Konten sind
-  nicht maskiert und können Personendaten tragen. Je Ziel hält das System nur den jüngsten Bericht; das Löschen einer
-  Identität entfernt die sie treffenden Einträge (LH-FA-02), und mit dem Entfernen des Ziels entfällt der Bericht.
-  Anfordern, Lesen, Zuordnen, Ausnehmen und Aufheben sind berechtigt (Deny-by-default, LH-FA-06) und auditiert, ohne den
-  Text der Begründung; Berichte und Ausnehmungen gehören genau einem Mandanten. Die Anforderung gilt für jedes Ziel nach
-  LH-FA-05 f).
+  (LH-FA-33). Die Maskierung gilt nicht für Kontonamen, Distinguished Names, nicht abgebildete Werte und die Werte
+  verwaister Konten. Je Ziel hält das System nur den jüngsten Bericht; das Löschen einer Identität entfernt die sie
+  treffenden Einträge (LH-FA-02), und mit dem Entfernen des Ziels entfällt der Bericht. Anfordern, Lesen, Zuordnen,
+  Ausnehmen und Aufheben sind berechtigt (Deny-by-default, LH-FA-06) und auditiert, ohne den Text der Begründung;
+  Berichte und Ausnehmungen gehören genau einem Mandanten. Die Anforderung gilt für jedes Ziel nach LH-FA-05 f).
 
 **Akzeptanzkriterien:**
 
@@ -4167,9 +4079,7 @@ sie zum Datum aus (LH-FA-32).
   ein Konto. Werden während eines Ausfalls der Ablauf der Löschfrist und ein Wiedereintritt fällig, werden sie in der
   Reihenfolge ihrer Fälligkeit nachgeholt. Nach einem Restore (LH-QA-08), den der Betreiber bei der Initialisierung
   angibt (LH-FA-09), führt das Framework die zeitgesteuerten Übergänge, die eine Identität aktivieren (Rückkehr,
-  Eintritt, Wiedereintritt) oder löschen, erst 24 Stunden nach dessen Abschluss aus, damit verlorene Änderungen
-  wiederholt werden können; Austritte laufen sofort. Restrisiko: Ohne diese Angabe laufen auch die aktivierenden und
-  löschenden Übergänge sofort.
+  Eintritt, Wiedereintritt) oder löschen, erst 24 Stunden nach dessen Abschluss aus; Austritte laufen sofort.
 - f) Eine Identität in `DISABLED` mit `LEFT` oder in `DELETED` kann ein künftiges Wiedereintrittsdatum erhalten. Setzen,
   Ändern und Entfernen sind bis zum Wirksamwerden möglich, auditiert und brauchen dieselbe Berechtigung wie die
   Reaktivierung. Ein nicht künftiges Datum und ein Datum für eine Identität in einem anderen Zustand werden abgewiesen.
@@ -4249,9 +4159,8 @@ sie zum Datum aus (LH-FA-32).
   `SECURITY_HOLD` oder `TEMPORARY_ABSENCE` steht oder ihr Austritt fällig ist, ist die Dienstidentität ebenfalls ohne
   wirksame Verantwortliche, mit denselben Folgen für Zuweisungen und Verlängerungen. Jeder Wegfall wird als Ereignis an
   den [Security Officer](#glossar-security-officer) eskaliert und ist im Bericht abrufbar; eine Zustellung an Personen
-  gehört nicht dazu. Restrisiko: Wer die Verantwortung abgibt, kann die Zugangsdaten der Dienstidentität behalten
-  (Zugangsdaten sind nicht Gegenstand) und mit ihr handeln, gilt für spätere Handlungen aber nicht mehr als dieselbe
-  Person wie sie (LH-FA-06 k)).
+  gehört nicht dazu. Eine frühere Verantwortliche gilt für spätere Handlungen nicht mehr als dieselbe Person wie die
+  Dienstidentität (LH-FA-06 k)), auch wenn sie deren Zugangsdaten behält.
 - c) Ein Principal, dessen Identität `SERVICE` ist, führt keine entscheidende Handlung nach LH-FA-06 j) aus; für die
   signierte Regelpaket-Freigabe gilt LH-FA-14. Eine Dienstidentität und ihre Verantwortliche sind dieselbe Person
   (LH-FA-06 k)): Wer für sie verantwortlich ist, entscheidet über keine Zugriffsanfrage, deren Antragsteller oder
@@ -4349,19 +4258,17 @@ Beziehungen und Bedingungen entscheidet.
   Paket zählt nicht, und erneutes Übergeben ändert sie nicht. Aktiviert wird nur ein freigegebener Stand, der in dieser
   Reihenfolge nach jedem bisher aktivierten steht (ein früherer Inhalt wird als neuer Stand erstellt, geprüft und
   freigegeben). Das Aktivieren eines solchen Stands braucht nie eine Erlaubnis der Policy, auch nicht beim Modell der
-  Installation (j)) ebenso wenig die Übergabe eines außerhalb erstellten Stands dafür; es ist auditiert. Folge:
-  Geschützt ist die Aktivierung allein durch die Freigabe durch zwei Personen mit zugelassenen Schlüsseln; wer die
-  Schlüsselliste der Anwendung ändert (LH-FA-14), bestimmt damit, wer aktivierbare Stände erzeugt. Restrisiko: Wer einen
-  freigegebenen, noch nicht aktivierten Stand besitzt, kann ihn aktivieren, solange kein später entgegengenommener
-  aktiviert ist; ein noch nicht übergebener Stand gilt mit der Übergabe als neu, auch wenn er früher unterschrieben
-  wurde oder ein Restore seine Übergabe verloren hat. Solange kein Modell aktiv ist, wird alles verweigert, worüber die
-  Policy im Mandanten entscheidet; auch das Erstellen und Prüfen eines Modells braucht dann keine Erlaubnis der Policy.
-  Einen Startweg, der Rechte zuteilt, hat das Framework nicht; das erste Modell kann Rechte an Berechtigungen des
-  Sicherheitskontexts knüpfen.
+  Installation (j)) ebenso wenig die Übergabe eines außerhalb erstellten Stands dafür; es ist auditiert. Nicht zugesagt
+  ist ein Schutz der Aktivierung über die Freigabe durch zwei Personen mit zugelassenen Schlüsseln hinaus. Ein noch
+  nicht übergebener Stand gilt mit der Übergabe als neu, auch wenn er früher unterschrieben wurde oder ein Restore seine
+  Übergabe verloren hat. Solange kein Modell aktiv ist, wird alles verweigert, worüber die Policy im Mandanten
+  entscheidet; auch das Erstellen und Prüfen eines Modells braucht dann keine Erlaubnis der Policy. Einen Startweg, der
+  Rechte zuteilt, hat das Framework nicht; das erste Modell kann Rechte an Berechtigungen des Sicherheitskontexts
+  knüpfen.
 - f) Eine Änderung an Rolle, Zuweisung, Beziehung, Attribut, Zustand einer Identität oder Modell wirkt auf jede
   Entscheidung, die nach ihrem Wirksamwerden beginnt, in jeder Instanz; keine Zwischenspeicherung verzögert einen
-  Entzug. Eine Bedingung auf einem berechneten Attribut (LH-FA-03) sieht bis zum Abschluss der Neuberechnung dessen
-  bisherigen Wert; ein Entzug über ein solches Attribut wirkt erst damit.
+  Entzug. Für eine Bedingung auf einem berechneten Attribut (LH-FA-03) gilt das erst ab dem Abschluss der Neuberechnung;
+  bis dahin sieht sie den bisherigen Wert.
 - g) Die Auswertung ist durch dokumentierte, versionierte Grenzen für Tiefe und Aufwand begrenzt (LH-QA-14) und endet
   auch bei Zyklen in Beziehungen; ein Zyklus allein erlaubt und verweigert nichts. Die deterministischen Grenzen wirken
   in jeder Komposition gleich (LH-FA-15). Wird eine Grenze überschritten oder ist die Policy nicht auswertbar bzw. nicht
@@ -4373,22 +4280,20 @@ Beziehungen und Bedingungen entscheidet.
   beim Setzen des Datums bzw. beim Anlegen der Zuweisung geprüft wurde, bei einem Lauf die Freigabe der Konfiguration
   mit ihrem Zeitplan. Für die Änderungen eines angeforderten oder freigegebenen Laufs gilt LH-FA-45 c). Sie wirken auch
   ohne zutreffende Erlaubnis und bei nicht auswertbarer Policy; was andere Anforderungen für den Übergang verlangen
-  (etwa Sicherheitssperre, Schutzschwellen, Mandantensperre), gilt weiter. Folge: Eine später entzogene Berechtigung
-  oder ein später aktiviertes Verbot hält einen vorgesehenen Übergang nicht auf; dafür ist das Datum bzw. die Zuweisung
-  zu entfernen. Was die Identität danach darf, entscheidet die Policy zum Zeitpunkt des Aufrufs. Ebenso braucht die
-  Verarbeitung, mit der das Framework freigegebene Regeln ausführt – das Zurückschreiben berechneter Attribute und die
-  Befehle von Prozessen –, keine eigene Erlaubnis der Policy; Grundlage ist die Freigabe des Regelpakets (LH-FA-14), bei
-  Prozessen ebenso (LH-FA-04). Eine Grenze davon sind die Merkmale nach LH-FA-05 j): Ein Befehl eines Prozesses ändert
-  ein solches nur, wenn die Policy diesem Prozess das ausdrücklich erlaubt; die Erlaubnis gilt dem Prozess, auch in
-  späteren freigegebenen Ständen. Befehle eines Prozesses beenden auch Zuweisungen, die ein Prozess desselben
-  Regelpakets unmittelbar angelegt hat, und entfernen Beziehungen, die nicht das Framework selbst führt (anders als etwa
-  Zuweisungen, Verantwortungen, das Vorgesetztenverhältnis und die Zugehörigkeit zu Organisationseinheiten). Weist ein
-  Prozess eine Rolle zu, die die Identität schon trägt, ist der Schritt erledigt, und die bestehende Zuweisung bleibt
-  unverändert. Folge: Ein freigegebener Prozess entzieht damit ohne Erlaubnis; Zuweisungen von Hand oder aus
-  Zugriffsanfragen beendet er nicht. h) und jede Selbstausschlussregel gelten für diese Verarbeitung weiter: Auch die
-  Personen, deren Handlungen die Verarbeitung ausgelöst haben, auch über mehrere Verarbeitungsschritte, gelten für das
-  von ihr Bewirkte als Handelnde, und die Verarbeitung weist keiner Identität dieser Personen eine Rolle zu. Sie weist
-  auch niemandem eine Rolle zu, die nur durch eine Ausnahme der Funktionstrennung zulässig ist, die eine dieser Personen
+  (etwa Sicherheitssperre, Schutzschwellen, Mandantensperre), gilt weiter. Was die Identität danach darf, entscheidet
+  die Policy zum Zeitpunkt des Aufrufs. Ebenso braucht die Verarbeitung, mit der das Framework freigegebene Regeln
+  ausführt – das Zurückschreiben berechneter Attribute und die Befehle von Prozessen –, keine eigene Erlaubnis der
+  Policy; Grundlage ist die Freigabe des Regelpakets (LH-FA-14), bei Prozessen ebenso (LH-FA-04). Eine Grenze davon sind
+  die Merkmale nach LH-FA-05 j): Ein Befehl eines Prozesses ändert ein solches nur, wenn die Policy diesem Prozess das
+  ausdrücklich erlaubt; die Erlaubnis gilt dem Prozess, auch in späteren freigegebenen Ständen. Befehle eines Prozesses
+  beenden auch Zuweisungen, die ein Prozess desselben Regelpakets unmittelbar angelegt hat, und entfernen Beziehungen,
+  die nicht das Framework selbst führt (anders als etwa Zuweisungen, Verantwortungen, das Vorgesetztenverhältnis und die
+  Zugehörigkeit zu Organisationseinheiten). Weist ein Prozess eine Rolle zu, die die Identität schon trägt, ist der
+  Schritt erledigt, und die bestehende Zuweisung bleibt unverändert. Zuweisungen von Hand oder aus Zugriffsanfragen
+  beendet ein Prozess nicht. h) und jede Selbstausschlussregel gelten für diese Verarbeitung weiter: Auch die Personen,
+  deren Handlungen die Verarbeitung ausgelöst haben, auch über mehrere Verarbeitungsschritte, gelten für das von ihr
+  Bewirkte als Handelnde, und die Verarbeitung weist keiner Identität dieser Personen eine Rolle zu. Sie weist auch
+  niemandem eine Rolle zu, die nur durch eine Ausnahme der Funktionstrennung zulässig ist, die eine dieser Personen
   genehmigt hat (LH-FA-40 c)). Eine Zugriffsanfrage für eine solche Identität darf sie anlegen, wenn die Rolle eine
   Genehmigung braucht (LH-FA-38 b)). Über eine Zugriffsanfrage, die die Verarbeitung angelegt hat, für wen auch immer,
   entscheidet keine der auslösenden Personen. Nicht als auslösende Person gilt, wer für eine Identität der eigenen
@@ -4400,21 +4305,17 @@ Beziehungen und Bedingungen entscheidet.
   Vorlegende und Freigebende einer Änderung der Abbildung oder der Erstübernahme eines Ziels (LH-FA-05 l)), für das, was
   die Verarbeitung allein wegen ihrer Freigabe bewirkt. Das Zusammenwirken solcher Zuweisungen, Aktivierungen und
   Zieländerungen untereinander und mit vorhandenen Angaben hebt keine dieser Ausnahmen auf, und das Ergebnis hängt,
-  außer wie im Restrisiko zum Zeitpunkt, nicht davon ab, wann verarbeitet wird; wer genehmigt hat, gilt weiter als
-  auslösende Person. Folge: Wer eine Rolle genehmigt, lässt damit zu, was die freigegebenen Regeln aus ihr und den
-  vorhandenen Angaben folgen lassen, auch aus solchen, die die Antragstellende selbst gesetzt hat; wer ein Regelpaket
-  oder eine Änderung eines Ziels mit einer zweiten Person freigibt, kann sich darin begünstigen, wofür beide einstehen.
-  Restrisiko: Folgt aus einem selbst gepflegten Attribut erst zusammen mit einer genehmigten Rolle ein Recht, sieht die
-  Genehmigung das nicht; die Policy sollte solche Attribute nicht zur Selbstpflege freigeben. Restrisiko zum Zeitpunkt:
-  Reagiert ein Prozess auf einen berechneten Wert, in den solche Angaben gemeinsam eingehen, oder wurde eine frühere
-  eigene Änderung nicht auf eigene Vorteile geprüft, kann es vom Zeitpunkt der Verarbeitung abhängen, ob zu Lasten der
-  betroffenen Person abgewiesen wird oder ein Wert unbestimmt bleibt; einen Vorteil, den die Ausnahmen nicht ohnehin
-  zulassen, gewinnt sie dadurch nicht. Folge: Wer eine Verarbeitung auslösen darf, bewirkt für andere, was die
-  freigegebene Regel vorsieht, auch ohne die Erlaubnis für die einzelnen Änderungen; für sich selbst gewinnt er damit
-  ohne die Zustimmung anderer weder ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine
-  so entstandene Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel (Deaktivieren, Löschen, Entziehen einer
-  Zuordnung) scheitert nicht an der Policy: Die dafür nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch
-  bei nicht auswertbarer Policy und bleibt auditiert.
+  außer im unten nicht zugesagten Fall, nicht davon ab, wann verarbeitet wird; wer genehmigt hat, gilt weiter als
+  auslösende Person. Nicht zugesagt ist, dass die Genehmigung ein Recht berücksichtigt, das erst aus einem selbst
+  gepflegten Attribut zusammen mit der genehmigten Rolle folgt. Nicht zugesagt ist ferner, dass vom Zeitpunkt der
+  Verarbeitung unabhängig ist, ob zu Lasten der betroffenen Person abgewiesen wird oder ein Wert unbestimmt bleibt, wenn
+  ein Prozess auf einen berechneten Wert reagiert, in den selbst gesetzte Angaben gemeinsam eingehen, oder eine frühere
+  eigene Änderung nicht auf eigene Vorteile geprüft wurde; einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie
+  auch dann nicht. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder ein
+  Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage
+  genehmigt er nicht. Ein Entzug in einem Ziel (Deaktivieren, Löschen, Entziehen einer Zuordnung) scheitert nicht an der
+  Policy: Die dafür nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und
+  bleibt auditiert.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -4430,18 +4331,18 @@ Beziehungen und Bedingungen entscheidet.
   Sollzustand ein Konto oder eine Zuordnung neu verlangt, und niemand entzieht oder verkürzt eine Zuweisung einer
   Identität der eigenen Person, wenn damit ein Verbot gegen sie nicht mehr zutrifft. Ein solcher Versuch wird abgewiesen
   und auditiert. Änderungen der Abbildung und der Erstübernahme eines Ziels prüft diese Nummer nicht; für sie gilt
-  LH-FA-05 l). Direkte Rechte an einem einzelnen Objekt sind Beziehungen des Objektmodells; eine eigene Rechtetabelle
-  gibt es nicht. Restrisiko: Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt
-  das Framework nicht.
+  LH-FA-05 l). Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
+  nicht. Direkte Rechte an einem einzelnen Objekt sind Beziehungen des Objektmodells; eine eigene Rechtetabelle gibt es
+  nicht.
 - i) Modell, Rechte und Beziehungen wirken nur im eigenen Mandanten (LH-FA-36). Die Mandantenverwaltung wirkt ohne
   Mandantenkontext (LH-FA-37); kein Modell eines Mandanten erlaubt sie; über sie entscheidet allein das
   Berechtigungsmodell der Installation (j)).
 - j) Die Installation hat ein eigenes Berechtigungsmodell, ausschließlich für die Mandantenverwaltung (LH-FA-37) und für
   die Änderung dieses Modells. Für Freigabe, Prüffälle und Aktivierung (e)) und für die Auswertung (c), f), g)) gilt
   dasselbe wie für das Modell eines Mandanten; Rechte entstehen darin allein aus Bedingungen über Sicherheitskontext und
-  Aufruf (b) 3.), denn es kennt weder Rollen noch Identitäten eines Mandanten. Solange keines aktiv ist, wird die
-  Mandantenverwaltung verweigert. Es gehört keinem Mandanten; seine Änderungen, Aktivierungen und abgewiesenen Versuche
-  stehen im [Audit der Installation](#glossar-audit-installation) (LH-FA-06 f)).
+  Aufruf (b) 3.). Solange keines aktiv ist, wird die Mandantenverwaltung verweigert. Es gehört keinem Mandanten; seine
+  Änderungen, Aktivierungen und abgewiesenen Versuche stehen im [Audit der Installation](#glossar-audit-installation)
+  (LH-FA-06 f)).
 - k) Beziehungen und ihr Ziel: Eine Regel über das Anlegen, Ändern oder Entfernen einer Beziehung kann auch das
   Zielobjekt eingrenzen. Eine Erlaubnis dafür nennt das Ziel, notfalls ausdrücklich „jedes“; ein Stand, in dem eine
   solche Erlaubnis dazu nichts sagt, wird nicht aktiviert. Ein Verbot ohne Angabe zum Ziel gilt für jedes.
@@ -4626,17 +4527,17 @@ beantwortet das Framework [Berechtigungsabfragen](#glossar-berechtigungsabfrage)
 - e) Listen und Einzelentscheidung stimmen überein: Bei gleichem Stand steht ein Eintrag genau dann in der Liste, wenn
   die Einzelentscheidung erlaubt. Ändert sich der Stand beim Blättern, enthält keine Seite einen bei ihrem Abruf nicht
   erlaubten Eintrag, und kein durchgehend erlaubter Eintrag fehlt; sonst scheitert der Abruf.
-- f) Regeln, die vom Aufruf abhängen (Sicherheitskontext, Zeit), lassen sich für abwesende Identitäten nicht aufzählen;
+- f) Für abwesende Identitäten bleiben Regeln unberücksichtigt, die vom Aufruf abhängen (Sicherheitskontext, Zeit);
   abwesend ist jede Identität außer der des Aufrufers. Das Ergebnis über sie, ob Liste, Einzelentscheidung oder
   Erklärung, weist aus, dass solche Regeln unberücksichtigt sind, und nennt sie; es erscheint nie als vollständig, ist
   keine Erlaubnis, und e) gilt dafür ohne diese Regeln. Die Gültigkeit der Zuweisungen zählt zum Zeitpunkt des Abrufs.
 - g) Abfragen über andere als den Aufrufer sind berechtigt (Deny-by-default, LH-FA-06), und ein abgewiesener Aufruf wird
   protokolliert. Erklärung und Liste legen keine Objekte, Identitäten oder Werte offen, die der Aufrufer nicht lesen
-  darf, und pseudonymisierte Werte bleiben pseudonym (LH-FA-33). Eine Liste enthält deshalb nur Einträge, die der
-  Aufrufer lesen darf, und jedes Listenergebnis sagt das, ob etwas fehlt oder nicht; c) bis e) gelten für diese
-  Einträge. Eine Erklärung weist statt eines nicht lesbaren Bestandteils aus, dass ein nicht offengelegter entschieden
-  hat. Eine Abfrage zu einem anderen als dem Aufrufer, deren Objekt oder Identität er nicht lesen darf, verhält sich wie
-  eine zu einem nicht vorhandenen Ziel.
+  darf, und pseudonymisierte Werte bleiben pseudonym (LH-FA-33). Eine Liste enthält nur Einträge, die der Aufrufer lesen
+  darf, und jedes Listenergebnis sagt das, ob etwas fehlt oder nicht; c) bis e) gelten für diese Einträge. Eine
+  Erklärung weist statt eines nicht lesbaren Bestandteils aus, dass ein nicht offengelegter entschieden hat. Eine
+  Abfrage zu einem anderen als dem Aufrufer, deren Objekt oder Identität er nicht lesen darf, verhält sich wie eine zu
+  einem nicht vorhandenen Ziel.
 
 **Akzeptanzkriterien:**
 
@@ -4702,8 +4603,8 @@ Objektmodells; Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder Bezie
   Beziehung gewinnen; an der begünstigten Identität heißt an ihr selbst und ihren Attributen. Gewinnen sie ein Recht an
   einem anderen Objekt oder das Recht, andere Beziehungen anzulegen oder zu entfernen, auch andere der begünstigten
   Identität, trifft ein Verbot gegen sie nicht mehr zu oder verlangt ihr Sollzustand ein Konto oder eine Zuordnung neu,
-  wird abgewiesen. Restrisiko: Für Verantwortliche, die festgelegt wurden, bevor ein Angebot ihre Beziehungsart nannte,
-  kennt das System die festlegende Person nicht.
+  wird abgewiesen. Für Verantwortliche, die festgelegt wurden, bevor ein Angebot ihre Beziehungsart nannte, kennt das
+  System die festlegende Person nicht.
 - d) Eine Zugriffsanfrage nennt statt der Rolle das Angebot und das Zielobjekt. Für sie gelten LH-FA-39 a) bis l)
   sinngemäß; je Identität, Angebot, Zielobjekt und Art ist höchstens eine offen. Ausgeführt wird sie, indem die
   Beziehung angelegt bzw. entfernt wird, gemeinsam mit dem Zustand der Anfrage oder gar nicht. Wird das Zielobjekt
@@ -4868,11 +4769,10 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Im Lastprofil der Messmethode liegt das 95. Perzentil der Antwortzeit bei
   Einzelobjekt-Leseoperationen (Abruf eines Objekts über seine Identität) unter 200 ms und bei Einzelobjekt-Mutationen
   (Änderung eines Attributs mit erwarteter Version, wie im Happy Path von LH-FA-02) unter 500 ms, ohne externe
-  Provisionierungsdauer. Die Werte gelten für die Referenzanwendung und jede weitere Komposition; bei der Nutzung des
-  Frameworks in einem JVM-Prozess hängt die Leistung von Anwendung, Rechner und Persistenz ab, der Nachweis weist die
-  Messwerte deshalb als Messung der Referenzanwendung aus. Die Messung der Referenzanwendung in der Basiskomposition und
-  in jeder weiteren Komposition ist in jedem Release Release-Gate: Eine fehlende, nicht ausgeführte oder die Werte
-  verfehlende Messung blockiert die Veröffentlichung.
+  Provisionierungsdauer. Die Werte gelten für die Referenzanwendung und jede weitere Komposition; für andere Anwendungen
+  sind sie nicht zugesagt, und der Nachweis weist die Messwerte als Messung der Referenzanwendung aus. Die Messung der
+  Referenzanwendung in der Basiskomposition und in jeder weiteren Komposition ist in jedem Release Release-Gate: Eine
+  fehlende, nicht ausgeführte oder die Werte verfehlende Messung blockiert die Veröffentlichung.
 - **Messmethode:** Reproduzierbarer Lasttest mit 1.000.000 Objekten zu je 10 Attributen, einer Mischung aus 90 % Lesen
   und 10 % Schreiben bei 100 Requests/s über 15 Minuten nach Cache-Warmup, auf einem CI-Runner mit 4 vCPU und 16 GB
   Arbeitsspeicher mit der Datenhaltung der Referenzanwendung; für jede weitere Komposition wird dieselbe Messung mit
@@ -4932,8 +4832,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     betrifft die ganze Installation und ist im Audit jedes Mandanten erfasst (LH-FA-06 f)). Zum Vorgehen gehört die
     Restore-Angabe bei der Initialisierung (LH-FA-09).
   - b) Das Recovery Point Objective beträgt höchstens 5 Minuten, das Recovery Time Objective höchstens 1 Stunde; beide
-    gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank, abgesehen vom Restrisiko
-    des Messaging-Brokers (LH-FA-04); Outbox-Ereignisse werden mindestens einmal zugestellt (LH-QA-02).
+    gelten für den Totalausfall der Datenhaltung. Datenverlust entsteht nur in der Datenbank, abgesehen von den Grenzen
+    beim Messaging-Broker (LH-FA-04); Outbox-Ereignisse werden mindestens einmal zugestellt (LH-QA-02).
   - c) Das Framework legt Backup und Wiederherstellung nicht fest; die Werte werden für die
     Referenzanwendung eingehalten und nachgewiesen, für andere Anwendungen gibt es keine Zusage.
   - d) Fällt in einer weiteren Komposition eine Instanz oder ein Nachbardienst aus, arbeitet die Komposition nach der
@@ -4947,7 +4847,7 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     Ziel ohne Eigentumsnachweis endet eine Anlage, deren Antwort im Ausfall verloren ging, ohne erschöpfte Wiederholung
     im dauerhaften Fehlerstatus (LH-FA-05 k)); eine Prozessinstanz, deren Retry-Policy erschöpft ist, bleibt
     gescheitert; versandte Ereignisse, deren Aufbewahrungsfrist während eines Stillstands abläuft, wirken nicht, und die
-    Restrisiken des Messaging-Brokers bleiben (LH-FA-04); während eines Ausfalls der Ablage bedient eine neu gestartete
+    Grenzen beim Messaging-Broker gelten (LH-FA-04); während eines Ausfalls der Ablage bedient eine neu gestartete
     Instanz nichts (LH-FA-09). Aufrufe, die während eines Ausfalls abgewiesen werden, sind nicht bestätigt;
     Telemetriedaten sind weder Command noch Ereignis.
 - **Messmethode:** Wiederherstellung in isolierter Testumgebung mit dem Datenumfang von LH-QA-05; referenzielle
@@ -5027,8 +4927,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   sowie ein Prüfverfahren am Speicher (Online-Speicher und Archiv), das eine nachträgliche Veränderung, Entfernung oder
   Einfügung außerhalb des Aufbewahrungsverfahrens und eine gefälschte, fehlende oder lückenhafte Absicherung meldet und
   nach einem Lauf des Aufbewahrungsverfahrens für die verbleibenden Ereignisse ohne Befund besteht; Fälle: ein Ereignis
-  nach der letzten Absicherung (nicht gemeldet, als Restrisiko ausgewiesen), ein Ausfall der Absicherung, und ein
-  Restore mit einer Absicherung im Verlustfenster (ausgewiesene Lücke ohne Manipulationsbefund, eine Veränderung
+  nach der letzten Absicherung (nicht gemeldet und als nicht erkennbar ausgewiesen), ein Ausfall der Absicherung, und
+  ein Restore mit einer Absicherung im Verlustfenster (ausgewiesene Lücke ohne Manipulationsbefund, eine Veränderung
   außerhalb der Lücke wird gemeldet), und zwei Mandanten, von denen nur im Audit des einen ein Ereignis verändert wird
   (Befund nur für diesen Mandanten), eine mit dem Schlüssel eines anderen Mandanten erzeugte Absicherung (gemeldet) und
   die Prüfung eines gelöschten Mandanten mit erhaltenem Schlüssel der Absicherung.
@@ -5222,16 +5122,14 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Abgleichsmerkmal, Wiedereintritt (Aktivieren), Erstübernahme, nicht verwaltetem Benutzer und der Rechtegrenze der
   technischen Identität (LH-FA-25) mit Positiv- und Negativlauf (eine fehlende Berechtigung lässt den Auftrag scheitern,
   die Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung ist in der Testinstanz aufgebaut, auch
-  mit den begrenzten Rechten, dem Selbsttest und einem Verwalterkonto in der geschützten Gruppe (LH-FA-25 e)), und
-  ein
-  Versuch der Identität am Ziel außerhalb des Gegenstands, auch eine Zuordnung außerhalb der Positivliste, wird
-  verweigert) sowie den Kriterien aus LH-FA-05 (Drift,
-  Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung) und dem Service-Account eines Clients (LH-FA-25 f)) mit
-  Zuordnung, Realm- und Client-Rollen und Gruppen aus genehmigten Anfragen, Sicherheitssperre, Austritt, Löschfrist,
-  Reaktivierung, Verwaltungsrechten vor und nach der Zuordnung, einem im Ziel verschwundenen und neu entstandenen
-  Benutzer und Service-Account und den abgewiesenen Fällen; die
-  Wirkung des Lebenszyklus der Identität auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw.
-  Runner lässt das Gate fehlschlagen.
+  mit den begrenzten Rechten, dem Selbsttest und einem geschützten Verwalterkonto (LH-FA-25 e)), und ein Versuch der
+  Identität am Ziel außerhalb des Gegenstands, auch eine Zuordnung außerhalb der Positivliste, wird verweigert) sowie
+  den Kriterien aus LH-FA-05 (Drift, Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung) und dem Service-Account
+  eines Clients (LH-FA-25 f)) mit Zuordnung, Realm- und Client-Rollen und Gruppen aus genehmigten Anfragen,
+  Sicherheitssperre, Austritt, Löschfrist, Reaktivierung, Verwaltungsrechten vor und nach der Zuordnung, einem im Ziel
+  verschwundenen und neu entstandenen Benutzer und Service-Account und den abgewiesenen Fällen; die Wirkung des
+  Lebenszyklus der Identität auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das
+  Gate fehlschlagen.
 
 #### LH-QA-27 — Reproduzierbare SCIM-Integrations-E2E
 
@@ -5464,8 +5362,8 @@ einschränken und keine Funktion beschreiben. Ein Eintrag, der keine solche Vorg
 
 #### LH-RB-02 — zurückgezogen (Randbedingung)
 
-Der Eintrag war eine Entscheidung des Projekts und keine Vorgabe des Auftraggebers; die Forderung nach einer
-Schichtung mit Driving und Driven Ports und Adaptern steht in LH-QA-04 und LH-FA-20. Die Nummer bleibt vergeben.
+Die Forderung nach einer Schichtung mit Driving und Driven Ports und Adaptern steht in LH-QA-04 und LH-FA-20. Die Nummer
+bleibt vergeben.
 
 #### LH-RB-03 — Telemetrie über OTLP
 
@@ -5476,17 +5374,17 @@ Schichtung mit Driving und Driven Ports und Adaptern steht in LH-QA-04 und LH-FA
 
 #### LH-RB-04 — zurückgezogen (Randbedingung)
 
-Der Eintrag war eine Entscheidung des Projekts und keine Vorgabe des Auftraggebers; die Forderung nach einem
-eigenständigen, IAM-domänenunabhängigen Kern steht in LH-FA-09, LH-FA-12 und LH-QA-15. Die Nummer bleibt vergeben.
+Die Forderung nach einem eigenständigen, IAM-domänenunabhängigen Kern steht in LH-FA-09, LH-FA-12 und LH-QA-15. Die
+Nummer bleibt vergeben.
 
 #### LH-RB-05 — zurückgezogen (Randbedingung)
 
-Der Eintrag war eine Liste offener Entscheidungen und keine Randbedingung. Die Nummer bleibt vergeben.
+Die Nummer bleibt vergeben.
 
 #### LH-RB-06 — zurückgezogen (Randbedingung)
 
-Der Eintrag war eine Entscheidung des Projekts und keine Vorgabe des Auftraggebers; das Lastenheft verlangt eine
-maschinenlesbare SBOM (LH-FA-18, LH-QA-17) und legt ihr Format nicht fest. Die Nummer bleibt vergeben.
+Das Lastenheft verlangt eine maschinenlesbare SBOM (LH-FA-18, LH-QA-17) und legt ihr Format nicht fest. Die Nummer
+bleibt vergeben.
 
 #### LH-RB-07 — Authentisierung über OIDC
 
@@ -5655,16 +5553,15 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
   Funktionstrennung erfasst nur Rollenzuweisungen, die Rezertifizierung nur Rollenzuweisungen und Zugriffe aus
   Zugriffsangeboten (LH-FA-40, LH-FA-42, LH-FA-50, LH-FA-52 h)).
 - Keine Veröffentlichung von Container-Images: Das Projekt liefert Quelltext, die veröffentlichten Artefakte und die
-  Beschreibung, wie Images gebaut werden. Images entstehen beim Bauen und beim Testen; wer eines weitergibt, trägt die
-  Pflichten aus den Lizenzen seiner Bestandteile.
+  Beschreibung, wie Images gebaut werden.
 - Keine mandantenübergreifende Abfrage, Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und
   kein Principal mit Datenzugriff über Mandanten (LH-FA-36, LH-FA-37).
 - Keine mandantenspezifischen Typen und keine physische Trennung (eigene Datenbank, eigener Prozess), keine
   Ressourcenquote und keine Leistungszusage je Mandant: Die Mandanten einer Installation teilen Typen, Datenhaltung und
   Ressourcen (LH-FA-36).
-- Keine Anforderung an Bedienbarkeit, Barrierefreiheit und Internationalisierung einer Benutzeroberfläche. Begründung:
-  Das System liefert keine vorgegebene Benutzeroberfläche. Einstieg, Dokumentation und Fehlermeldungen der Library
-  regelt LH-QA-31; Fehler werden zusätzlich über stabile Fehlerkennungen maschinenlesbar ausgewiesen (LH-FA-08).
+- Keine vorgegebene Benutzeroberfläche und keine Anforderung an Bedienbarkeit, Barrierefreiheit und
+  Internationalisierung einer Benutzeroberfläche. Einstieg, Dokumentation und Fehlermeldungen der Library regelt
+  LH-QA-31; Fehler werden zusätzlich über stabile Fehlerkennungen maschinenlesbar ausgewiesen (LH-FA-08).
 - Keine Zusage einer Verfügbarkeit, etwa als Anteil je Zeitraum, und kein Probebetrieb als Nachweis: Zugesagt sind
   Wiederherstellung und Wiederanlauf nach LH-QA-08.
 
@@ -5896,3 +5793,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.80.0 | 2026-11-29 | Eine Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine Gruppenklasse legt, braucht immer eine Genehmigung; Freigaben von Rollenänderung und Abbildung werden abgewiesen, solange eine betroffene Zuweisung ohne genehmigte Anfrage besteht (LH-FA-05, LH-FA-38, LH-FA-39, LH-QA-37); eine nicht zugestimmte Vorlage eines Kampagnenstarts verfällt am Fristende, Zurückziehen allein durch den vorlegenden Principal, Restrisiken zu geändertem und großem Umfang, Funktionstrennungskonflikt und abweichenden Uhren benannt (LH-FA-42, LH-QA-37); eine im Ausfall verlorene Anlage in einem Ziel ohne Eigentumsnachweis als Grenze des Wiederanlaufs benannt (LH-QA-08) | — |
 | 0.81.0 | 2026-11-29 | Die Genehmigungspflicht gilt für jede Mehrnutzerklasse, nicht nur für Gruppenklassen; die Mehrnutzerklassen je Ziel sind festgelegt, gewöhnliche Benutzerkonten gehören nicht dazu; der Betreiber kann je Ziel mit Begründung erklären, dass Benutzer bei Kubernetes bzw. Entities bei Vault genau einer Person oder einem Programm gehören; mehr Genehmigungen als Folge, nicht geprüfte Erklärung, nicht prüfbare Meldung eigener Connectoren und mehrfach genutzte Konten anderer Klassen als Restrisiko benannt (LH-FA-05, LH-FA-38, LH-FA-39, LH-QA-37, Glossar); Programme erhalten Rechte in Keycloak über den Service-Account eines vom Betrieb angelegten Clients, den eine bestätigte Zuordnung allein an eine Dienstidentität gibt, mit Realm- und Client-Rollen, Gruppen, Deaktivieren und Reaktivieren, nie Anlegen oder Löschen; Rollen mit Rechten dort brauchen für seine Identität eine Genehmigung, und die Zuordnung wird bei nicht genehmigten Zuweisungen abgewiesen; keine Zuordnung mit Verwaltungsrechten, später erhaltene erlauben nur noch Entzug und Deaktivieren; Bestandsaufnahme sucht Service-Accounts gezielt; ausgestellte Tokens, Kenner des Client-Geheimnisses, später erhaltene Verwaltungsrechte und ein neu entstandener Service-Account als Restrisiko benannt; Klarstellung, dass das Framework keine Zugangsdaten ausstellt und niemanden anmeldet (LH-FA-05, LH-FA-25, LH-FA-46, LH-FA-49, LH-QA-24, Glossar) | — |
 | 0.82.0 | 2026-11-29 | Bei Keycloak trägt die technische Identität aus dem Verwaltungs-Client allein Rechte zum Suchen von Benutzern, Clients und Gruppen und zum Sehen der Benutzer und alles Weitere über feingranulare Administrationsberechtigungen, die sie auf die Rollen, Gruppen und Clients der Positivliste begrenzen; Selbsttest auf genau diese Verwaltungsrollen, der auch bei überzähligen verweigert; keine Verwalterkonten im verwalteten Realm, sonst eine vor der technischen Identität geschützte Gruppe; eine Version ohne diese Möglichkeiten ist nicht unterstützt; Übernahme jedes ungeschützten Benutzers über Kennwort und E-Mail-Adresse, Selbstzuordnung von Rollen der Positivliste und lesbare Geheimnisse der genannten Clients als Restrisiko benannt; Rollen nicht geführter Clients sind nicht sichtbar, ein nicht gefundener geführter Client lässt Auftrag und Bestandsaufnahme scheitern, die Standard-Rolle des Realms bleibt außer Betracht; ein abgewiesenes Deaktivieren oder Entziehen hält die übrigen Entzüge nicht auf, an geschützten Konten wirken Rollenentzüge, Sperre und Gruppenentzug nicht; der unmittelbare Versuch der Selbstzuordnung wird allein für Rollen außerhalb der Positivliste und Verwaltungsrollen verweigert; ein im Ziel verschwundenes verwaltetes Konto, auch ein Service-Account, hindert Sperre, Austritt und Löschen nicht, ein neu entstandenes lässt sich allein bestätigt zuordnen und löst die Aufzeichnung auditiert ab; Umfang der erkannten Verwaltungsrechte benannt; Rückführung einer Abweichung entzieht und deaktiviert auch bei Verwaltungsrechten; verwaltete Service-Accounts erscheinen unabhängig vom Abgleichsmerkmal; die Objektklasse der Identitäten einer Abbildung wechselt nicht, solange Konten bestehen; Benutzernamen mit `system:` werden bei Kubernetes nie zugeordnet (LH-FA-02, LH-FA-05, LH-FA-25, LH-FA-30, LH-FA-46, LH-QA-24) | — |
+| 0.83.0 | 2026-11-29 | Bereinigung ohne geänderte Zusage: Das Lastenheft nennt, was das System tun muss, nicht tun darf und was nicht zugesagt ist; Folgen, Bedrohungen, Angriffswege, Erläuterungen, Begründungen, Messergebnisse, Erprobungsstände und Hinweise ohne Zusage entfallen; bestimmtes Verhalten, auch an Grenzen, steht im Indikativ; was offen bleibt, steht als „Nicht zugesagt ist …“, „Die Zusage gilt nicht …“ oder „Voraussetzung ist …“; die Pflichtkonfiguration bei Keycloak ist nach ihrem Ergebnis beschrieben, ebenso ihre Kriterien (LH-FA-02, LH-FA-04, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-12, LH-FA-14, LH-FA-24, LH-FA-25, LH-FA-28, LH-FA-29, LH-FA-32, LH-FA-33, LH-FA-37, LH-FA-38, LH-FA-39, LH-FA-40, LH-FA-42, LH-FA-45, LH-FA-46, LH-FA-48, LH-FA-49, LH-FA-50, LH-FA-51, LH-FA-52, LH-QA-05, LH-QA-08, LH-QA-13, LH-QA-24, LH-RB-02, LH-RB-04, LH-RB-05, LH-RB-06, §5) | — |

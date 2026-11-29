@@ -38,15 +38,15 @@ genehmigten Anfragen. Diese Clients stehen im Realm-Import; die Referenzanwendun
 noch Geheimnisse an.
 
 **Technische Identität des Connectors.** Ihr Client in `ref-target` führt den Client-Scope `kc-admin-api` als
-**Default**-Scope; ohne ihn war der erprobte Aufruf der Admin API von Keycloak 26.8.2 401. Der Realm führt die
+**Default**-Scope; ohne ihn weist die Admin API den Aufruf mit 401 ab. Der Realm führt die
 feingranularen Administrationsberechtigungen (`adminPermissionsEnabled`). Der Service-Account trägt aus
 `realm-management` allein `query-users`, `query-clients`, `query-groups` und `view-users`. Berechtigungen am Client
 `admin-permissions` geben ihm die Sicht auf die Clients, deren Rollen die Positivliste nennt, und auf
 `realm-management`, die Rechte an allen Benutzern und das Zuordnen der Rollen und Gruppen der Positivliste
 ([Rechte im Ziel begrenzen](../user/betrieb-rechte-im-ziel.md#keycloak-keycloak)).
 
-Ob der Realm-Import Richtlinie und Berechtigungen tragen kann, ist nicht erprobt; erprobt ist ihre Einrichtung über die
-Admin API. Trägt der Import sie nicht, richtet sie ein Einrichtungsschritt nach dem Import ein. Die Geheimnisse der
+Trägt der Realm-Import Richtlinie und Berechtigungen nicht, richtet sie ein Einrichtungsschritt nach dem Import über
+die Admin API ein. Die Geheimnisse der
 genannten Clients kann diese Identität lesen, und Kennwort und E-Mail-Adresse jedes ungeschützten Benutzers kann sie
 setzen; `ref-target` führt deshalb allein Testdaten und keine Clients, deren Geheimnis anderswo gilt.
 
@@ -195,10 +195,10 @@ Geprüft wird dabei auch das Anlegen deaktivierter Konten ohne Passwort, das ers
 (ohne Meldung einer Abweichung) und die Reaktivierung mit und ohne Passwort. Die Testinstanz muss dafür das Aktivieren
 ohne Passwort ablehnen.
 
-- Der Nachweis gilt für diese Testinstanz. Er **belegt nicht das Verhalten eines Microsoft Active Directory**, und der
-  Release-Nachweis weist das aus. Wer den Connector gegen ein Microsoft Active Directory einsetzt, erprobt ihn dort.
+- Der Nachweis gilt für diese Testinstanz, **nicht für das Verhalten eines Microsoft Active Directory**. Wer den
+  Connector gegen ein Microsoft Active Directory einsetzt, prüft ihn dort.
 - Die Testinstanz ist **Samba 4 als Active-Directory-Domänencontroller** (Samba 4 AD DC) im Container
   ([ADR-0041](../plan/adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)). Image, Digest und Einrichtung
-  sind noch nicht festgelegt. Ob Samba das Aktivieren ohne Passwort wie verlangt ablehnt, ist noch nicht erprobt.
+  sind noch nicht festgelegt.
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
   ([Ziele und Quellen, Active Directory anbinden](../user/ziele-und-quellen.md#active-directory-anbinden)).

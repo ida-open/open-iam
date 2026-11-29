@@ -147,7 +147,7 @@ Zuordnen erlaubt; notfalls aktivieren Sie dafür [einen neuen Stand des Modells]
 **Wenn es scheitert:** `PRINCIPAL_OPENING_INVALID` (Ende in der Vergangenheit oder mehr als 24 Stunden entfernt, oder
 dieselbe Kennung der Öffnung mit anderen Werten).
 
-**Grenzen und Restrisiko:** Das Framework prüft weder Anlass noch Aufrufer. Ein Restore, den Sie mit der
+**Grenzen:** Das Framework prüft weder Anlass noch Aufrufer. Ein Restore, den Sie mit der
 [Restore-Angabe](betrieb-restore.md#datenhaltung-wiederherstellen) melden, schließt offene Öffnungen; ohne die Angabe
 wirkt eine im wiederhergestellten Stand offene Öffnung bis zu ihrem Ende, auch eine inzwischen geschlossene.
 Wiederholen Sie Aufrufe nie selbsttätig:
@@ -298,7 +298,8 @@ Vertretene lässt das Framework das zu, soweit sie **allein die begünstigte Ide
 betreffen.
 
 1. Formulieren Sie die Rechte der Verantwortlichen und halten Sie sie gegen die
-   [Beispiele](#nachschlagen-welche-rechte-zustimmende-gewinnen-dürfen).
+   [Beispiele](#nachschlagen-welche-rechte-zustimmende-gewinnen-dürfen). **Wer zustimmt, kann an der begünstigten
+   Identität auch ändernde Rechte gewinnen;** geben Sie solche Rechte nur, wenn Sie das wollen.
 2. Prüfen Sie weiter: Abgewiesen wird auch, wenn mit der Aufnahme ein **Verbot** gegen Zustimmende entfällt (auch eines
    an der begünstigten Identität) oder ihr Sollzustand ein Konto oder eine Zuordnung in einem Ziel neu verlangt.
    Antragsteller und wer eine Vertretung festgelegt hat sind nicht ausgenommen.
@@ -306,9 +307,6 @@ betreffen.
 
 **Erfolg:** Die Genehmigung einer Probeanfrage gelingt. **Wenn es scheitert:** `OWN_ADVANTAGE_REJECTED`; geprüft wird
 beim Antrag, bei jeder Zustimmung und bei der Ausführung.
-
-**Restrisiko:** Wer zustimmt, kann an der begünstigten Identität auch ändernde Rechte gewinnen. Geben Sie solche Rechte
-nur, wenn Sie das wollen.
 
 ## Festlegen, welche Attribute niemand selbst pflegt
 
@@ -338,7 +336,7 @@ andere (`policy.query`), und Sie dürfen die betroffenen Daten lesen.
 genehmigten Rolle, **sieht die genehmigende Person das nicht**. Wer eine Rolle genehmigt, lässt alles zu, was die
 freigegebenen Regeln aus ihr und den vorhandenen Angaben folgen lassen.
 
-**Restrisiko:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
+**Grenzen:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
 nicht; auch die Prüfung auf eigene Vorteile erfasst sie nicht. Prüfen Sie je Ziel, welche geschriebenen Attribute dort
 Rechte begründen, und geben Sie auch diese nicht zur Selbstpflege frei.
 
@@ -487,7 +485,7 @@ Beispiel: Angebot „Mitglied eines Projekts“, Verantwortliche sind die Eigent
 |---|---|
 | … dessen Mitglieder lesen | angenommen |
 | … dessen Mitglieder anlegen und entfernen (Regel nennt allein diese Beziehungsart und nur das eigene Projekt) | angenommen |
-| … die Identität eines Mitglieds ändern oder deaktivieren | angenommen (Restrisiko unten) |
+| … die Identität eines Mitglieds ändern oder deaktivieren | angenommen: nur geben, wenn Sie das wollen |
 | … zusätzlich andere Beziehungen eines Mitglieds anlegen oder entfernen, etwa es in fremde Gruppen aufnehmen | abgewiesen |
 | … Mitgliedschaften mit einer Regel pflegen, die weitere Beziehungsarten nennt oder nicht auf das Projekt eingrenzt | abgewiesen |
 | … durch die Aufnahme ein anderes Objekt ändern, auch das Projekt selbst oder ein Dokument des Mitglieds | abgewiesen |

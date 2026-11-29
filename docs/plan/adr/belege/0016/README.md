@@ -18,6 +18,7 @@
 | B1: Zuordnungen zurücklesen, überzählige eigene Rollen, geschützte Mitglieder | `readback-26.8.2/` | wie oben |
 | B1: Abrufe für fremde Zuordnungen, zusammengesetzte Client-Rolle | `views-26.8.2/` | wie oben |
 | B1: entzogene Berechtigungen, Gruppen und Rollen mit Verwaltungsrechten | `revoke-26.8.2/` | wie oben |
+| Verwaltungs-Clients des Realms `master` | `master-26.8.2/` | wie oben |
 
 `run.sh` startet den Container, ruft `probe.py` und räumt auf; `run.out` ist die Ausgabe des Laufs vom 2026-11-29,
 je Probe in ihrem Verzeichnis.
@@ -171,6 +172,11 @@ B1 ist B mit `view-users`. Berechtigungen: Sicht auf die genannten Clients und `
   Kennung und der Berechtigung auf die Rolle bleiben seine Zuordnungen lesbar und **entziehbar** (C3 bis C5).
 - Die Standard-Rolle eines Realms mit Großbuchstaben im Namen trägt den Namen in Kleinschreibung (D1).
 
+## Realm `master` (`master-26.8.2/`)
+
+- Der Realm `master` führt keinen Client `realm-management`; für sich selbst führt er `master-realm` und je weiterem
+  Realm einen Client `<realm>-realm` (M1 bis M5).
+
 ## Was die Proben nicht belegen
 
 - Eine Prüfung der Signatur ohne Introspektion sieht das Deaktivieren nicht; das folgt aus dem Verfahren und ist nicht
@@ -180,3 +186,23 @@ B1 ist B mit `view-users`. Berechtigungen: Sicht auf die genannten Clients und `
 - Alle Messungen gelten für Keycloak 26.8.2 und kleine Bestände.
 - Dass leere Ressourcen einer Berechtigung für alle gelten, ist für Benutzer gemessen, nicht für Rollen und Gruppen.
 - Die Introspektion antwortet einem prüfenden Client, der in der Zielgruppe des Tokens steht (T1 Gegenprobe).
+- Ob der Abruf des Service-Accounts über den Client nach dem Löschen nichts anlegt (T8).
+- Mit der Pflichteinrichtung B1: die sichtbaren Clients listen; weitere Stammdaten als Vorname und E-Mail-Adresse und
+  das Kennzeichen des Eigentumsnachweises schreiben und lesen; an einem Service-Account das Lesen nach Kennung und
+  seiner Zuordnungen, das Entziehen einer Client-Rolle und das Verlassen einer Gruppe.
+- Mit B1 das Abrufen einer Realm-Rolle nach ihrem Namen; die Proben dazu liefen mit `manage-users`, `view-clients` und
+  `query-groups`.
+- Eine nie berechtigte Rolle eines genannten Clients in den unmittelbaren Abrufen.
+- Eine Anmeldung mit dem von der technischen Identität gesetzten Kennwort und das Setzen von Credentials über die
+  Änderung des Benutzers.
+- Untergruppen der geschützten Gruppe und mehrere technische Identitäten mit je eigener Richtlinie in einem Realm.
+- Die Pflichteinrichtung und der Selbsttest im Realm `master`.
+
+## B1: weitere Befunde
+
+- `query-groups` und `query-users` nennt die Abfrage der eigenen wirksamen Rollen auch allein aufgrund von `view-users`
+  (`narrow-detect-26.8.2/`, B1, unmittelbar `view-users`).
+- Außerhalb der Berechtigungen Realm-Rolle, Client-Rolle, Verwaltungsrolle und Gruppe zuzuweisen, einen Client und eine
+  Rolle anzulegen ist je 403 (`narrow-detect-26.8.2/`).
+- Mit `manage-members` allein bleibt der Beitritt eines Mitglieds der geschützten Gruppe zu einer Gruppe möglich
+  (`protect-admins-26.8.2/`, H3).

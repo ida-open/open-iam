@@ -111,8 +111,8 @@ und vom Backup der Datenhaltung unabhängig sind.
 - Im laufenden Betrieb gelingen Löschungen und Sperren weiter; Anfragen laufen.
 - Eine **neu gestartete Instanz bedient nichts**: Die Initialisierung scheitert mit `ARCHIVE_UNAVAILABLE`, bis die
   Ablage für jeden Mandanten lesbar ist.
-- **Restrisiko:** Wird die Datenhaltung zurückgesetzt oder geht sie verloren, bevor ein Eintrag in der Ablage steht,
-  wird er nach dem Restore nicht angewendet.
+- Wird die Datenhaltung zurückgesetzt oder geht sie verloren, bevor ein Eintrag in der Ablage steht, wird er nach dem
+  Restore **nicht angewendet**.
 
 ### Ohne Ablage betreiben
 

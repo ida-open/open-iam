@@ -225,11 +225,11 @@ Konten), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
 
 - Das Löschen ändert in den Zielen nichts und erzeugt keinen Auftrag. Die Konten dort sind nicht mehr verwaltet und
   erscheinen in der [Bestandsaufnahme](ziele-und-quellen.md#vorhandene-konten-übernehmen).
-- **Restrisiko:** In einem freigegebenen Ziel kann ein Konto der Person aktiv bleiben: an einem entfernten Ziel ein
-  verwaltetes, in einem Ziel ohne je verwaltetes Konto ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt,
-  aber vor dem Austritt nicht ausgeführt wurde. Nach einem Restore kann zudem ein vom System im Verlustfenster
-  angelegtes Konto als nie verwaltet freigegeben werden und beim Löschen aktiv bleiben. Ein deaktiviertes Konto, das
-  jemand im Ziel wieder aktiviert, erkennt das Löschen nicht, solange keine
+- **Das Löschen stellt nicht sicher, dass kein Konto der Person mehr aktiv ist.** In einem freigegebenen Ziel kann eines
+  aktiv bleiben: an einem entfernten Ziel ein verwaltetes, in einem Ziel ohne je verwaltetes Konto ein nicht
+  verwaltetes, auch eines, dessen Zuordnung bestätigt, aber vor dem Austritt nicht ausgeführt wurde. Nach einem Restore
+  kann zudem ein vom System im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden und beim Löschen
+  aktiv bleiben. Ein deaktiviertes Konto, das jemand im Ziel wieder aktiviert, erkennt das Löschen nicht, solange keine
   [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) einen Auftrag erzeugt hat (mit
   `REPORT_ONLY` nie). Ebenso kann ein Konto aktiv sein, das anstelle eines im Ziel gelöschten neu entstanden ist oder
   das das Framework dort nicht mehr findet. Prüfen Sie die Meldungen vor dem Löschen.
@@ -371,6 +371,9 @@ Person), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
    weisen Sie nicht direkt zu, sondern beantragen.
 3. Beobachten Sie Wegfälle der Verantwortlichen (`IdentityPort.serviceIdentities`, `responsibilityLosses`, Ereignis
    `ServiceIdentityResponsibilityLost.v1`) und benennen Sie neu (`IdentityPort.assignResponsible`).
+4. **Wechseln Sie beim Wechsel der Verantwortlichen in Ihrem Betrieb die Zugangsdaten** der Dienstidentität: Wer die
+   Verantwortung abgibt, kann sonst die Zugangsdaten behalten und mit der Dienstidentität handeln; das Framework
+   wechselt Zugangsdaten nicht.
 
 **Erfolg:** Die Dienstidentität hat eine wirksame Verantwortliche. Ohne sie erhält sie keine neuen Zuweisungen
 (`IDENTITY_NOT_ASSIGNABLE`), wird aber nicht selbsttätig deaktiviert.
@@ -382,9 +385,7 @@ Dienstidentität nicht), `FOUR_EYES_VIOLATION` (Sie haben die dafür nötige
 Ausnahme genehmigt), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
 
 **Grenzen:** Eine Dienstidentität trifft keine entscheidende Handlung und gilt als dieselbe Person wie ihre
-Verantwortliche. **Restrisiko beim Wechsel:** Wer die Verantwortung abgibt, kann die Zugangsdaten der Dienstidentität
-behalten (sie sind nicht Gegenstand des Frameworks) und mit ihr handeln. Wechseln Sie die Zugangsdaten beim Wechsel
-der Verantwortlichen in Ihrem Betrieb.
+Verantwortliche.
 
 ## Ruhende Beziehungen nach einem Austritt bestätigen
 
