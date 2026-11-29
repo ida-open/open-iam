@@ -224,7 +224,7 @@ flowchart TB
 | `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion Genehmigungskennzeichen, Höchstdauer, Zustand und Art der Identität, Selbstzuweisung, auslösende Personen und Funktionstrennung je Person mit gültigen Ausnahmen, auch beim Benennen einer Verantwortlichen aus `ARC-091` ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), SPEC-309) |
 | `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage auf eine Rolle oder auf den Zugriff auf ein einzelnes Objekt, Sammelanfragen als gemeinsam geprüfte und eingereichte Einzelanfragen (SPEC-436), Entscheidung in Stufen durch Verantwortliche, benannte Genehmigende, die Vorgesetzte des Begünstigten (`ARC-091`) oder eine Vertretung (`ARC-111`) mit ausdrücklicher Erlaubnis der Policy, Vier-Augen-Regel, Entfall von Zustimmungen, Ausführung über `ARC-076` bzw. `ARC-109`, Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten und beim Löschen des Zielobjekts ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
 | `ARC-078` | Funktionstrennung | Regeln als Teil des Regelkatalogs (`ARC-019`, Freigabe wie Regelpakete, `ARC-025`); IAM-Modul `open-iam-governance`: Genehmigung befristeter Ausnahmen und Meldung bestehender Konflikte; die Prüfung je Person selbst liegt in `ARC-076` ([`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod)) |
-| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist, angelegt nur mit Prüfenden, denen die Policy das Entscheiden erlaubt; auch über Zugriffe aus Zugriffsangeboten; Bestätigen und Entziehen über `ARC-076` bzw. `ARC-109`, Entscheidung auch in Vertretung (`ARC-111`), Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
+| `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist, angelegt nur mit Prüfenden, denen die Policy das Entscheiden erlaubt; mit automatischem Entzug gestartet erst mit Zustimmung einer zweiten Person; auch über Zugriffe aus Zugriffsangeboten; Bestätigen und Entziehen über `ARC-076` bzw. `ARC-109`, Entscheidung auch in Vertretung (`ARC-111`), Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
 | `ARC-080` | Berechtigungsberichte | IAM-Modul `open-iam-governance`: lesender Use Case nach Identität, Rolle und Zugriffsangebot mit Herkunft, maschinenlesbarer Export; pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte)) |
 | `ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen und Zugriffen, Antragsfrist und Ausführung genehmigter Anfragen, Ablauf von Ausnahmen und Vertretungen und Fristende von Kampagnen, je Mandant in dessen Kontext, idempotent und nachholend (SPEC-315) |
 | `ARC-082` | Autorisierungsschritt und Policy-Port | Kern: Der Schritt (`blf-security`) prüft vor jedem Zugriff Mandant, Identität und Systemrolle (Port `SystemRoleProvider`) und fragt den Driven Port `PolicyPort` (`blf-api`); Bedingungen des Frameworks gelten neben jeder Erlaubnis; bei einer Entscheidung in Vertretung fragt der Use Case den Port auch über die vertretene Person (SPEC-382, SPEC-383) |
@@ -918,6 +918,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Eine Zugriffsanfrage entscheidet nur, wer für die offene Stufe bestimmt ist oder eine solche Person vertritt und wem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter, auch nicht über einen anderen Principal derselben Person | `ARC-077`, `ARC-089`, `ARC-111` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), SPEC-348 |
 | Benennung als Prüfender, Verantwortung für eine Rolle, Vorgesetztenverhältnis und Systemrolle allein berechtigen weder zum Handeln noch zum Lesen; ohne Erlaubnis der Policy liest und zieht nur der Antragsteller die eigene Anfrage zurück | `ARC-006`, `ARC-077` bis `ARC-079` | [`LH-FA-06`](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
 | Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch eine zweite Person, deren Identitäten die Rolle weder tragen noch offen angefragt haben | `ARC-075`, `ARC-076`, `ARC-089` | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
+| Eine Rezertifizierungskampagne mit automatischem Entzug startet erst mit Zustimmung einer zweiten Person, und eine angelegte Kampagne wird nicht geändert | `ARC-079`, `ARC-089` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), SPEC-312 Nr. 7 |
 | Funktionstrennung gilt je Person; gleichzeitige Zuweisungen unverträglicher Rollen und Benennungen umgehen die Prüfung nicht; eine Ausnahme ist befristet, nicht vom Begünstigten genehmigt, und wer sie genehmigt, weist die Rolle nicht zu | `ARC-076`, `ARC-078` | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
 | Berechtigungsberichte enthalten nur Daten des Mandanten des Aufrufs; Berichte und Prüfende einer Rezertifizierung sehen bei pseudonymisierten Attributen nur Pseudonyme | `ARC-079`, `ARC-080`, `ARC-072`, `ARC-061` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte) |
 | Eine Gleichheitsauswahl über ein pseudonymisiertes Attribut braucht eine eigene Berechtigung und ist ohne den gesuchten Wert auditiert | `ARC-006`, `ARC-061`, `ARC-056` | SPEC-238 Nr. 3 e) |
@@ -1034,13 +1035,14 @@ Entscheidungen bleiben im autoritativen Business Logic Catalog; Connectoren bild
 
 ## E2E-Verifikationsarchitektur
 
-`ARC-037` bis `ARC-040` (§1) bilden die Verifikationskette: einmal definierte Szenarien (`tests/e2e/`), zwei
-Harnesses (Basiskomposition, weitere Komposition), ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis
-SPEC-090; E2E-010 prüft die Mandantentrennung zweier Mandanten einer Installation (SPEC-085). Die IAM-Szenarien zu
-Identitäten, Quellen, Bestandsaufnahme und Autorisierung laufen in denselben Kompositionen (SPEC-344, SPEC-367,
-SPEC-399). Beide Läufe führen für die Ablage eine zweite, getrennt zurücksetzbare Datenbank (SPEC-086). Jeder Baustein
-hat seinen Nachweis (SPEC-307): Der NATS-Adapter (`ARC-106`) und die Integrationen (`ARC-107`, `ARC-108`) laufen an
-eigenen Testaufbauten außerhalb der Referenzanwendung.
+`ARC-037` bis `ARC-040` (§1) bilden die Verifikationskette: einmal definierte Szenarien (`tests/e2e/`), zwei Harnesses
+(Basiskomposition, weitere Komposition), ein kanonisches Orakel und das Gate. Verträge: SPEC-083 bis SPEC-090; E2E-010
+prüft die Mandantentrennung zweier Mandanten einer Installation (SPEC-085). Die IAM-Szenarien zu Identitäten, Quellen,
+Bestandsaufnahme und Autorisierung laufen in denselben Kompositionen (SPEC-344, SPEC-367, SPEC-399). Beide Läufe führen
+für die Ablage eine zweite, getrennt zurücksetzbare Datenbank (SPEC-086). Gegen die weitere Komposition prüft `ARC-038`
+zusätzlich Ausfall und Wiederanlauf von Instanzen und Nachbardiensten (SPEC-488). Jeder Baustein hat seinen Nachweis
+(SPEC-307): Der NATS-Adapter (`ARC-106`) und die Integrationen (`ARC-107`, `ARC-108`) laufen an eigenen Testaufbauten
+außerhalb der Referenzanwendung.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -1146,6 +1148,7 @@ flowchart TD
 | Verarbeitung einer Nachricht scheitert | Keine Quittung, erneute Zustellung; nichts wird verworfen oder verschoben | SPEC-429 Nr. 6 |
 | Ereignis nach der Aufbewahrungsfrist, ohne Urheber oder abweichend vom Prüfwert | Endgültige Abweisung ohne Wirkung, quittiert und gezählt | SPEC-402 Nr. 3 e) und h) |
 | Ablage im Betrieb nicht erreichbar | Anfragen laufen weiter, Einträge stehen aus und werden nachgeschrieben, Rückstand gemeldet | SPEC-411 Nr. 2 |
+| Ausfall einer Instanz oder eines Nachbardienstes der weiteren Komposition (Datenhaltung ausgenommen) | Nach der Rückkehr arbeitet die Komposition ohne Eingriff weiter; bestätigte Commands und Ereignisse bleiben, erschöpfte Wiederholungen bleiben stehen | [`LH-QA-08`](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), SPEC-488 |
 | Fehlender gepinnter Snapshot | Abbruch vor jeder Mutation, kein Wechsel auf die neueste Version | SPEC-027, SPEC-030 |
 | Regelveröffentlichung während Auswertung | Atomarer Snapshot, laufende Auswertung behält ihre Version | SPEC-119 Nr. 2 |
 | Ressourcenlimit der Regel-Engine | Sicherer Abbruch ohne Teilmutation | SPEC-043, SPEC-047 |
@@ -1255,9 +1258,9 @@ Aktivieren übernimmt der Betrieb des Verzeichnisses. Solange das System ein neu
 deaktiviert hat, verlangt sein Sollzustand weder aktiv noch deaktiviert. Späteres Deaktivieren und Reaktivieren folgt
 dem Sollzustand; lehnt das Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften Fehler.
 
-Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele
-liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen
-Connector (SPEC-137).
+Kein Connector löscht eine Gruppe (SPEC-137). Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt
+keinen Connector; Client-Bibliotheken der Ziele liegen allein im jeweiligen Connector-Artefakt (SPEC-150).
+Entscheidungslogik gehört in den Katalog, nicht in einen Connector (SPEC-137).
 
 ## Messaging — ARC-104 bis ARC-106
 
@@ -1442,11 +1445,13 @@ stehen in der Spezifikation; die Sicht zeigt nur, wo sie stecken.
   Eine Ausnahme deckt die Identitäten, an denen die Policy sie bei der Genehmigung erlaubt hat (SPEC-311 Nr. 4). Eine
   neue Regel meldet Konflikte und entzieht nichts.
 - e) **Rezertifizierung und Berichte (`ARC-079`, `ARC-080`).** Eine Kampagne umfasst Rollen, Zugriffsangebote oder
-  Identitäten und entzieht über `ARC-076` bzw. `ARC-109`; Berichte führen auch Zugriffe; ohne ausdrückliche
-  Festlegung der Kampagne eskaliert das Fristende nur. Eine Kampagne entsteht nur, wenn die Policy (`ARC-006`) jedem
-  benannten Prüfenden das Entscheiden erlaubt und niemand sich selbst benennt. Prüfende und der Security Officer
-  entscheiden und lesen nur mit ausdrücklicher Erlaubnis der Policy. Der Bericht liest den aktuellen Stand und löst
-  keine Rückführung aus.
+  Identitäten und entzieht über `ARC-076` bzw. `ARC-109`; Berichte führen auch Zugriffe; ohne ausdrückliche Festlegung
+  der Kampagne eskaliert das Fristende nur. Eine Kampagne entsteht nur, wenn die Policy (`ARC-006`) jedem benannten
+  Prüfenden das Entscheiden erlaubt und niemand sich selbst benennt. Eine angelegte Kampagne wird nicht geändert. Legt
+  sie den automatischen Entzug fest, wird ihr Start vorgelegt, und sie startet erst mit der Zustimmung einer zweiten
+  Person (`ARC-089`), nicht der anlegenden oder vorlegenden; ein Restore lässt eine offene Vorlage verfallen (SPEC-312
+  Nr. 7). Prüfende und der Security Officer entscheiden und lesen nur mit ausdrücklicher Erlaubnis der Policy. Der
+  Bericht liest den aktuellen Stand und löst keine Rückführung aus.
 - f) **Zeitsteuerung (`ARC-081`).** Ein Worker je Modul führt die zeitgesteuerten Übergänge als Auslöser System aus,
   nach dem Muster von `ARC-060`, darunter Beginn und Ende von Zugriffen und den Ablauf von Vertretungen.
 
@@ -1818,7 +1823,7 @@ flowchart TD
   subgraph BGBOX[" "]
     R1["Datenhaltung wiederhergestellt, Initialisierung mit Restore-Angabe (ARC-103)"] --> R2["ARC-056 Restore je Mandant im Audit erfassen, neuer Prüfpunkt, danach Kette der Installation"]
     R2 --> R3["offene Anforderungen der Zuordnung entfallen, Öffnungen schließen (ARC-089)"]
-    R3 --> R4["Läufe, offene Zuordnungen, Zieländerungen und Bindungen verwerfen, Erstübernahme aus"]
+    R3 --> R4["Läufe, offene Zuordnungen, Zieländerungen, vorgelegte Kampagnenstarts und Bindungen verwerfen, Erstübernahme aus"]
     R4 --> R5["Einstellungen der Installation erfassen"]
     R5 --> R6["Löschprotokoll anwenden (ARC-097)"]
     R6 --> R7["dauerhafte Vermerke anwenden (ARC-097)"]

@@ -161,6 +161,29 @@ nicht mehr.
 **Wenn sie schon gestrichen ist:** Prüfen Sie die gemeldeten Abweichungen und entfernen Sie die Zuordnungen mit den
 Mitteln des Ziels.
 
+## Leere Gruppen im Ziel aufräumen
+
+**Anlass:** Eine Gruppe, die das Framework verwaltet, hat nach Entzügen keine Mitglieder mehr, oder Sie brauchen sie
+nicht mehr.
+
+> **Das Framework löscht in keinem Ziel eine Gruppe,** auch wenn die Abbildung das Löschen zulässt. Leere Gruppen
+> bleiben, bis Sie sie im Ziel entfernen.
+
+1. Entsteht die Gruppe aus einem [Quellobjekt](#quellobjekte-versorgen-die-keine-identitäten-sind), löschen Sie zuerst
+   dieses Objekt. Sonst legt ein folgender Auftrag oder die Behandlung der Abweichung die Gruppe wieder an.
+2. Sind ihr noch Konten zugeordnet, [entziehen Sie die Zuordnungen und nehmen Sie die Gruppe aus der
+   Positivliste](#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen).
+3. Prüfen Sie im Ziel, ob die Gruppe noch Mitglieder hat, die das Framework nicht verwaltet.
+4. Löschen Sie die Gruppe mit den Mitteln des Ziels.
+
+**Erfolg:** Die Gruppe besteht im Ziel nicht mehr, und es entsteht kein Auftrag, der sie neu anlegt.
+
+**Wenn es scheitert:** Erscheint die Gruppe wieder, besteht ihr Quellobjekt noch (Schritt 1).
+
+**Grenzen:** In einem LDAP-Verzeichnis trägt eine Gruppe ohne Mitglieder den Platzhalter aus `placeholderMemberDn`. Legt
+Ihre Abbildung Identitäten auf eine Gruppenklasse (`Group` bei SCIM, `groupOfNames` bei LDAP), entsteht auch nach Ablauf
+der Löschfrist kein Löschauftrag; das Audit des Übergangs nennt das Ziel als nicht gelöscht.
+
 ## Die automatische Erstübernahme ein- oder ausschalten
 
 **Wann:** nur wenn das Abgleichsmerkmal ein Konto sicher einer Identität zuweist (Voreinstellung aus). Eingeschaltet
@@ -494,8 +517,8 @@ der Abbildung.
 
 **Grenzen:** Solche Objekte haben **keinen Lebenszyklus und keine Zuordnungen**. Das Framework deaktiviert oder löscht
 ihr Zielobjekt nie. **Löschen Sie das Quellobjekt, bleibt das Zielobjekt unverändert und ist nicht mehr verwaltet;**
-entfernen Sie es im Ziel selbst. Auch Zielobjekte ohne Identität, etwa Gruppen, deaktiviert oder löscht das Framework
-nicht.
+entfernen Sie es im Ziel selbst. Auch Zielobjekte ohne Identität deaktiviert oder löscht das Framework nicht; [Gruppen
+räumen Sie selbst auf](#leere-gruppen-im-ziel-aufräumen).
 
 ## Active Directory anbinden
 

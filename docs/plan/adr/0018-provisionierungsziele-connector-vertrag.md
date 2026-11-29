@@ -186,14 +186,16 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    ([`ARC-074`](../../../spec/architecture.md#1-komponenten-übersicht)), getrennt vom LDAP-Connector: Er spricht LDAP
    nur mit Transportabsicherung, legt Konten deaktiviert an und setzt kein Passwort; Passwort und erstes Aktivieren sind
    Sache des Verzeichnisbetriebs. Solange das System ein neu angelegtes Konto nicht selbst deaktiviert hat, verlangt
-   sein Sollzustand weder aktiv noch deaktiviert, damit das erste Aktivieren keine Abweichung ist. Späteres
-   Deaktivieren und Reaktivieren folgt dem Sollzustand; lehnt das Verzeichnis eine Reaktivierung ab, endet der Auftrag
-   im dauerhaften Fehler. Eine Familie legt nur fest, welche Antwort ihres
-   Ziels in welche Klasse fällt; Keycloak ([`ARC-050`](../../../spec/architecture.md#1-komponenten-übersicht)) erfüllt
-   denselben Vertrag und behält seine Zuordnung in
-   [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api). Jeder Connector ist ein
-   Driven Adapter mit einer eigenen technischen Identität nach dem Prinzip der geringsten Rechte
-   ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 5).
+   sein Sollzustand weder aktiv noch deaktiviert, damit das erste Aktivieren keine Abweichung ist. Späteres Deaktivieren
+   und Reaktivieren folgt dem Sollzustand; lehnt das Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften
+   Fehler. Eine Familie legt nur fest, welche Antwort ihres Ziels in welche Klasse fällt; Keycloak
+   ([`ARC-050`](../../../spec/architecture.md#1-komponenten-übersicht)) erfüllt denselben Vertrag und behält seine
+   Zuordnung in [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api). Jeder
+   Connector ist ein Driven Adapter mit einer eigenen technischen Identität nach dem Prinzip der geringsten Rechte
+   ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 5). Gruppen löscht kein
+   Connector ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) a)): Für eine Gruppenklasse ist das
+   Löschen nicht Gegenstand, auch wenn die Abbildung das Löschen zulässt oder Identitäten auf sie legt
+   ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10).
 3. **Abhängigkeiten.** Ein Connector-Artefakt ist nie Pflichtabhängigkeit eines IAM-Moduls oder des Kerns und hängt nur
    auf den Port und veröffentlichte Ports; Client-Bibliotheken der Ziele (SCIM-, LDAP-, Cloud-SDK-Bibliotheken,
    JDBC-Treiber) sind Abhängigkeit allein des jeweiligen Connector-Artefakts bzw. der Anwendung
@@ -312,6 +314,14 @@ Zum Abbildungsschema:
 | B — Ein Typ je Zielfamilie | Prüfung zur Übersetzungszeit | Jedes Ziel änderte die öffentliche API, auch ein eigener Connector wäre nicht möglich |
 | C — Freie Dokumente je Connector | Volle Freiheit | Das Framework könnte weder Positivliste noch Vorschau auswerten |
 
+Zum Löschen von Gruppen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Gruppen werden nie gelöscht (gewählt)** | Kein Weg entfernt mit einer Gruppe die Rechte auch nicht verwalteter Mitglieder; der Gegenstand ist in jeder Familie gleich | Leere Gruppen bleiben im Ziel, der Betreiber räumt sie auf |
+| B — Löschen auf ausdrückliche Anforderung des Sollzustands | Das Ziel bleibt ohne Handarbeit sauber | Der Sollzustand `DELETED` entsteht allein aus dem Lebenszyklus der Identität; für Gruppen bräuchte es einen eigenen Weg und eigene Regeln |
+| C — Leere Gruppen selbsttätig löschen | Keine Handarbeit | Ohne Mitglieder aus Sicht des Systems heißt nicht ungenutzt im Ziel |
+
 ## Konsequenzen
 
 - Positiv: Ein Provisionierungsauftrag durchläuft in jeder Familie denselben Ablauf (Vorab-Abgleich, `apply`,
@@ -323,6 +333,7 @@ Zum Abbildungsschema:
   eines einzigen Ziels blockiert das ganze Release.
 - Negativ: Solange ein Ziel entfernt ist, bewirken Austritt, Sperre und Entzug dort nichts, und ein verworfener Auftrag
   mit unbekanntem Ausgang wird nicht geklärt.
+- Negativ: Leere Gruppen sammeln sich in den Zielen, bis der Betreiber sie dort entfernt.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
   ([`SPEC-138`
   Nr. 5](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),

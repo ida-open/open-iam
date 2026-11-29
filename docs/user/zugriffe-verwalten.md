@@ -477,20 +477,49 @@ abhängt. Leitet das Modell das Entscheiden aus der Benennung ab, zählt die vor
 
 1. Legen Sie fest:
    - **Umfang**: Rollen, Zugriffsangebote **oder** Identitäten, genau eines. Gegenstand sind Zuweisungen und Zugriffe,
-     die beim Start der Kampagne bestehen oder vorgemerkt sind; spätere gehören nicht dazu.
+     die beim Start der Kampagne bestehen oder vorgemerkt sind (mit automatischem Entzug: bei der Zustimmung); spätere
+     gehören nicht dazu.
    - **Prüfende**: benannte Principals mit zugeordneter Identität `PERSON`, nicht der Anlegende
      (`SELF_APPOINTMENT_REJECTED`).
    - **Frist**: ein Zeitpunkt in der Zukunft.
    - Ob am Fristende nicht Entschiedene **automatisch entzogen** werden (Voreinstellung: nein).
-2. Legen Sie an und starten Sie (`recertification.manage`).
+2. Legen Sie an und starten Sie (`recertification.manage`). Mit automatischem Entzug legt das Starten den Start nur vor;
+   er braucht die [Zustimmung einer zweiten Person](#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen). Eine
+   angelegte Kampagne lässt sich nicht ändern.
 
-**Erfolg:** Die Kampagne läuft. Audit `RECERTIFICATION_CHANGE`.
+**Erfolg:** Die Kampagne läuft, mit automatischem Entzug wartet sie auf die Zustimmung (`PENDING`). Audit
+`RECERTIFICATION_CHANGE`.
 
 **Wenn es scheitert:** `CAMPAIGN_INVALID` (Umfang, keine Prüfenden, Prüfender ohne Erlaubnis, Frist nicht in der
 Zukunft), `CAMPAIGN_STATE_INVALID`.
 
 **Grenzen:** Keine wiederkehrenden Kampagnen, keine Erinnerungen, keine Rezertifizierung von Rollendefinitionen oder
 nicht verwalteten Konten. Wiederholen Sie eine Prüfung mit einer neuen Kampagne.
+
+## Dem Start einer Kampagne mit automatischem Entzug zustimmen
+
+**Wer:** eine zweite Person. Sie hat die Kampagne weder angelegt noch ihren Start vorgelegt, auch nicht über einen
+anderen Principal oder eine verantwortete Dienstidentität, und sie ist nicht als Prüfende benannt.
+
+**Voraussetzungen:** `recertification.approve` und eine zugeordnete, aktive Identität der Art `PERSON`.
+
+1. Lesen Sie die Kampagne: Umfang, Prüfende und Frist. Prüfen Sie, ob den Prüfenden bis zur Frist genug Zeit bleibt;
+   eine Mindestdauer gibt es nicht. Die einzelnen Zuweisungen und Zugriffe sehen Sie vorher nicht, sie werden mit Ihrer
+   Zustimmung festgehalten.
+2. Stimmen Sie zu (`decideStart` mit `APPROVE`) oder lehnen Sie ab (`REJECT`). Wer vorgelegt hat, kann stattdessen
+   zurückziehen (`withdrawStart`).
+
+**Erfolg:** Nach der Zustimmung läuft die Kampagne; ohne Zuweisung und Zugriff im Umfang ist sie abgeschlossen. Nach
+Ablehnung oder Rücknahme ist sie nicht gestartet und lässt sich erneut vorlegen, solange die Frist in der Zukunft liegt.
+Audit `RECERTIFICATION_CHANGE`, Ereignis `RecertificationCampaignChanged.v1`.
+
+**Wenn es scheitert:** `FOUR_EYES_VIOLATION` (angelegt oder vorgelegt von Ihrer Person), `SELF_APPOINTMENT_REJECTED`
+(Sie sind als Prüfende benannt), `ACCESS_DENIED` (Berechtigung fehlt, oder die anlegende bzw. vorlegende Person ist
+gesperrt oder ausgetreten), `IDENTITY_CONTEXT_MISSING`, `OWN_ADVANTAGE_REJECTED` (der Entzug brächte einer der drei
+Personen etwas), `CAMPAIGN_STATE_INVALID` (nicht vorgelegt oder Frist erreicht), `OBJECT_VERSION_CONFLICT`.
+
+**Grenzen:** Eine Vertretung gibt es für die Zustimmung nicht. Reicht eine Sperre des Mandanten über die Frist, wirkt
+der automatische Entzug nach dem Aufheben ohne weitere Prüfung.
 
 ## In einer Kampagne entscheiden
 
@@ -628,6 +657,7 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 | Zweite Zustimmung `FOUR_EYES_VIOLATION` | Zählt nur einmal, auch über Vertretungen | Andere Person |
 | Verantwortlicher kann Anfrage nicht lesen | Policy erlaubt das Entscheiden nicht | Policy ergänzen |
 | Kampagne beim Anlegen abgewiesen | Unter anderem: ein Prüfender ohne Erlaubnis | Policy ergänzen, erneut anlegen |
+| Kampagne mit automatischem Entzug läuft nicht | Zustimmung der zweiten Person fehlt | [Zustimmen lassen](#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen) |
 | Prüfender oder Security Officer kann nicht entscheiden oder Bericht nicht lesen | Berechtigung fehlt trotz Benennung oder Rolle | Policy ergänzen |
 | Genehmigung abgewiesen | Eigene Person, nicht für die offene Stufe bestimmt, Policy erlaubt nicht, keine Identität oder Sie haben die nötige Ausnahme genehmigt | Andere Person; Policy; [zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen) |
 | Freigabe einer Rollen- oder Angebotsänderung `ACCESS_DENIED`, obwohl berechtigt | Vorlegende Person gesperrt oder ausgetreten | Ablehnen und neu vorlegen lassen |
@@ -654,7 +684,8 @@ Systemrolle allein genügen nicht.
 | `access.request.read` | fremde Anfragen lesen | `AccessRequestPort` |
 | `sod.exception.approve` (nur Security Officer, an jeder Identität der Person) | Ausnahme genehmigen | `SodExceptionPort` |
 | `sod.conflict.read` | Konflikte abrufen | — |
-| `recertification.manage`, `recertification.read` | Kampagnen anlegen und starten bzw. lesen | `RecertificationPort` |
+| `recertification.manage`, `recertification.read` | Kampagnen anlegen, starten oder den Start vorlegen und zurückziehen bzw. lesen | `RecertificationPort` |
+| `recertification.approve` | dem Start einer Kampagne mit automatischem Entzug zustimmen oder ihn ablehnen und die Kampagne lesen | `RecertificationPort` |
 | `recertification.decide`, `recertification.decide.delegated` | als Prüfender bzw. in Vertretung entscheiden | `RecertificationPort` |
 | `recertification.escalation.decide` (nur Security Officer) | überfällige Positionen entscheiden | `RecertificationPort` |
 | `deputy.appoint`, `deputy.end`, `deputy.read` | Vertretung festlegen, als Vorgesetzte beenden, fremde lesen | `DeputyPort` |

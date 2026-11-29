@@ -103,9 +103,9 @@ der SCIM-Integrations-E2E (scim2-tester für den Prüfpunkt (b), ein eigener Pr�
      Nr. 1 c)).
 2. **Konformitätslauf als Vorbedingung.** Vor dem ersten Szenario prüft die Harness die Testinstanz über den Proxy ohne
    Injektion auf die Punkte, die der Connector braucht: (a) Service-Provider-Konfiguration mit `filter` und `patch`,
-   `bulk` nicht unterstützt; (b) Anlegen, Lesen, Ersetzen und Löschen von `User` und `Group`; (c) Suche mit Filter
-   samt Maskierung, `\uXXXX`, Groß- und Kleinschreibung, Gruppierung, `not` und ungültigen Filtern; (d) PATCH auf
-   `members`; (e) Paginierung.
+   `bulk` nicht unterstützt; (b) Anlegen, Lesen, Ersetzen und Löschen von `User` sowie Anlegen, Lesen und Ersetzen von
+   `Group`; (c) Suche mit Filter samt Maskierung, `\uXXXX`, Groß- und Kleinschreibung, Gruppierung, `not` und ungültigen
+   Filtern; (d) PATCH auf `members`; (e) Paginierung.
    - a) Werkzeug für (b) ist scim2-tester 0.6.5 (Apache-2.0) im Image `ghcr.io/python-scim/scim2-cli:0.8.0`, per
      Digest gepinnt; ein eigenes Image von scim2-tester ist nicht öffentlich.
    - b) Für (a), (c), (d) und (e) führt die Harness einen eigenen, festen Prüfsatz aus, der nicht auf scim2-models
@@ -128,7 +128,7 @@ der SCIM-Integrations-E2E (scim2-tester für den Prüfpunkt (b), ein eigener Pr�
 | Eigenschaft | Befund aus Quelltext, Dokumentation und Lauf | Prüfung je Lauf | Folge bei Nichterfüllung |
 |---|---|---|---|
 | Service-Provider-Konfiguration (RFC 7644) mit `filter` und `patch`, ohne Bulk | belegt im Lauf: `filter` und `patch` unterstützt; `bulk` voreingestellt unterstützt, mit der Datei der Harness nicht, `POST /Bulk` ergibt dann 501; `etag` meldet die Datei ebenfalls, ein Prüfpunkt ist es nicht | Prüfpunkt (a), Prüfsatz der Harness | `ERROR`, Produkt fällt aus (Nr. 2) |
-| Anlegen, Lesen, Ersetzen, Löschen von `User` und `Group` | belegt im Lauf | Prüfpunkt (b), scim2-tester | `ERROR`, Produkt fällt aus |
+| Anlegen, Lesen, Ersetzen, Löschen von `User`; Anlegen, Lesen, Ersetzen von `Group` | belegt im Lauf | Prüfpunkt (b), scim2-tester | `ERROR`, Produkt fällt aus |
 | Filter mit maskierten Werten nach RFC 7644 Abschnitt 3.4.2.2 | belegt: Die Grammatik von scim2-models liest den Vergleichswert als JSON-String (`scim2_models/path/grammar.py`); im Lauf treffen alle maskierten Suchen genau den richtigen Benutzer, `\uXXXX` wird aufgelöst, Operatoren gelten ohne Rücksicht auf Groß- und Kleinschreibung, ungültige Filter ergeben 400 `invalidFilter` | Prüfpunkt (c), Prüfsatz der Harness | `ERROR`, Produkt fällt aus |
 | PATCH (`add`, `remove`, `replace`) auf `members` | belegt im Lauf, auch `replace` und `remove` ohne Filter; die Antwort ist 204 ohne Body, der Connector liest den Zustand danach ohnehin (Verifikation) | Prüfpunkt (d), Prüfsatz der Harness | `ERROR`, Produkt fällt aus |
 | Paginierung mit `startIndex`, `count` und `totalResults` | belegt im Lauf | Prüfpunkt (e), Prüfsatz der Harness | `ERROR`, Produkt fällt aus |

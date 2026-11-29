@@ -96,10 +96,11 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
 5. **Restore.** Gibt der Betreiber ihn bei der Initialisierung an, laufen vor dem Anwenden: die ausgewiesene Lücke im
    Audit mit neuer Absicherung ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)), der Entfall offener
    Anforderungen der Principal-Zuordnung, das Schließen offener Öffnungen und das Verwerfen von Läufen, offenen
-   Zuordnungen, offenen Zieländerungen und Bindungen samt Ausschalten der automatischen Erstübernahme; nach dem Anwenden
-   folgt die Prüfoperation ([`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten)).
-   Aktivierende und löschende Übergänge des Lebenszyklus warten danach eine feste Frist
-   ([ADR-0026](0026-lebenszyklus-der-identitaet.md),
+   Zuordnungen, offenen Zieländerungen, vorgelegten Kampagnenstarts
+   ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)) und Bindungen samt Ausschalten der automatischen
+   Erstübernahme; nach dem Anwenden folgt die Prüfoperation
+   ([`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten)). Aktivierende und löschende
+   Übergänge des Lebenszyklus warten danach eine feste Frist ([ADR-0026](0026-lebenszyklus-der-identitaet.md),
    [`SPEC-226`](../../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist)).
 6. **Abschalten.** Allein ausdrücklich, mit Begründung und für die ganze Installation; jede Initialisierung meldet es
    und erfasst es im Audit der Installation. Einträge werden weiter in der Datenhaltung als ausstehend geführt und nach

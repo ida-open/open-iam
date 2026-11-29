@@ -11,6 +11,7 @@
 [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises),
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
 [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
 [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen),
@@ -38,7 +39,8 @@
 [`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
 [`SPEC-118`](../../../spec/specification.md#spec-118--library-first-verifikation-und-iam-consumer-e2e),
 [`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten),
-[`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)
+[`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis),
+[`SPEC-488`](../../../spec/specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen)
 
 ## Kontext
 
@@ -112,6 +114,12 @@ Kompositions-Harness-Adaptern; die Parität wird über normalisierte fachliche E
   `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren
   ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Die Läufe beider
   Kompositionen sind in jedem Release Pflichtchecks.
+- **Ausfall und Wiederanlauf:** Gegen die weitere Komposition fällt in jedem Release je Service eine Instanz und je
+  Nachbardienst der Dienst aus und kehrt zurück; die Datenhaltung ist ausgenommen, für sie gilt der Restore-Test.
+  Verlangt ist, dass die Komposition ohne Eingriff weiterarbeitet und kein bestätigter Command und kein Ereignis
+  verloren geht ([`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d),
+  [`SPEC-488`](../../../spec/specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen)). Es sind
+  Release-Gates mit denselben Orakeln und Berichten; eine Verfügbarkeit sagt das System nicht zu.
 - **Funktionen ohne Netzschnittstelle** prüft ein Szenario im Prozess der Anwendung über die öffentliche Funktion, so
   der Vergleich zweier Snapshots (`E2E-030`,
   [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)).
@@ -148,6 +156,14 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 | **E — Nebendienste außerhalb der 4 vCPU, je Container fest begrenzt (gewählt)** | Gemessen werden Anwendung und Datenhaltung unter gleichem Anteil in jeder Komposition; Basiskomposition und weitere Komposition sind vergleichbar; jede Zuteilung steht fest und im Protokoll | Das Gate ist leichter zu bestehen als mit allem auf 4 vCPU: Broker, Engine und die Datenbank der Ablage nehmen der Anwendung keine Rechenzeit; die Messung braucht mehr Rechenkapazität als den einen Runner; die Werte sagen nichts darüber, was ein Betrieb auf 4 vCPU insgesamt leistet |
 | F — Alles in 4 vCPU und 16 GB, auch alle Nebendienste | Strengste Aussage, ein Rechner, kein zweiter Bedarf an Kapazität, keine Zuteilung außerhalb festzulegen | Drei Broker, Engine, zwei weitere Datenbanken und die Testdienste teilen sich die Kerne mit dem Prüfling; das Ergebnis misst vor allem den Wettbewerb des Testaufbaus und streut mit Fremdprodukten; die weitere Komposition wäre nicht mit der Basiskomposition vergleichbar; ein Verfehlen sagt nicht, wo die Ursache liegt |
 | G — Nebendienste auf eigenen Rechnern ohne feste Grenze | Kein Einfluss auf den Prüfling, einfach aufzubauen | Nicht reproduzierbar: Die Leistung der Nebendienste hängt an der jeweiligen Umgebung, und ein Wechsel des Rechners verschiebt das Ergebnis |
+
+### Nachweis des Betriebs der weiteren Komposition
+
+| Option | Vorteile | Nachteile |
+|---|---|---|
+| **H — Ausfall- und Wiederanlauffälle als Release-Gate (gewählt)** | Je Release am Artefakt reproduzierbar; belegt Wiederanlauf ohne Eingriff und ohne Verlust | Sagt nichts darüber, wie oft Ausfälle eintreten und wie viel Zeit des Betriebs verfügbar ist |
+| I — Zugesagte Verfügbarkeit je Zeitraum mit Probebetrieb | Aussage über den Dauerbetrieb | Hängt an Betreiber, Umgebung und Dauer statt am Artefakt und ist nicht je Release reproduzierbar |
+| J — Chaos-Läufe als Nightly ohne Gate | Breitere Fehlerbilder | Kein Nachweis je Release |
 
 ## Konsequenzen
 
@@ -187,6 +203,9 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
   durch E2E nicht ersetzt ([`SPEC-090`](../../../spec/specification.md#spec-090--abgrenzung-und-abnahme)).
 - Negativ: `E2E-010` verlangt im Testaufbau zwei Mandanten mit eigenen Daten in einer Installation; die Schritte des
   Szenarios tragen den Mandantenkontext, den ein Driving-Port-Aufruf verlangt.
+- Negativ: Eine Verfügbarkeit ist weder zugesagt noch gemessen; wer sie braucht, misst sie im eigenen Betrieb. Wie lange
+  der Wiederanlauf dauern darf, ist ebenfalls nicht zugesagt: Der Test wartet bis zum Deadline-Budget seiner
+  Szenarioklasse.
 - Folgepflicht: Fehler, Recovery, Idempotenz, Snapshot-Pinning, Security und Audit werden über öffentliche Ports und
   reale technische Integrationsgrenzen getestet; Crash-Fixtures legen den Fehlerpunkt exakt fest (vor Commit, nach
   Commit vor Zustellung, während der Consumer-Verarbeitung;
@@ -202,6 +221,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 | E2E-Runner, Harness der Basiskomposition | Alle Szenarien des Katalogs, die für die Basiskomposition gelten, in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
 | E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)); Pflichtcheck jedes Release | `make e2e-distributed` |
 | Fault-Injection-Fixtures | Crash vor Commit, nach Commit vor Zustellung und während der Consumer-Verarbeitung erzeugen keine verlorene oder doppelte fachliche Wirkung (`E2E-005`, [`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)) | `make e2e-embedded`, `make e2e-distributed` |
+| Ausfall und Wiederanlauf | `RCV-E2E-001` bis `RCV-E2E-007`: nach Ausfall einer Instanz oder eines Nachbardienstes ohne Eingriff weiter, kein bestätigter Command und kein Ereignis verloren ([`SPEC-488`](../../../spec/specification.md#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen)) | `make e2e-distributed`, `make e2e-report` |
 | Paritätsvergleich | `normalizedResultDigest` je Szenario in beiden Kompositionen gleich; eine Abweichung ist ein Befund mit strukturiertem Diff ([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag), [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-conformance` |
 | Reportprüfung | Reports nach `tests/e2e/report.schema.json` und Abdeckungsmatrix; fehlende, doppelte oder nicht zugeordnete Resultate blockieren ([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag)) | `make e2e-report` |
 | Ergebnisstatus der vier Targets | Exit-Codes nach [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes) und [`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; nur `PASS` ist grün, `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`, `NOT_IMPLEMENTED` und fehlende Pflichtresultate blockieren ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 2) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance`, `make e2e-report` |
@@ -215,13 +235,14 @@ und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabel
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `make e2e-conformance` für ein Szenario des Katalogs eine Paritätsabweichung
-zwischen der Basiskomposition und der weiteren Komposition meldet, deren Ursache nicht in einer Implementierung liegt,
-sondern in der Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich
-dokumentierte Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald der Katalog
-je Mandant statt einmal je Installation gelten soll. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik
-oder einer neuen externen Prozesswirkung. Ebenso, wenn das Protokoll der Leistungsmessung einen Nebendienst an seiner
-Obergrenze zeigt oder der Auftraggeber die Werte für eine Installation auf 4 vCPU einschließlich Nebendiensten verlangt.
+Erneut prüfen, wenn `make e2e-conformance` für ein Szenario des Katalogs eine Paritätsabweichung zwischen der
+Basiskomposition und der weiteren Komposition meldet, deren Ursache nicht in einer Implementierung liegt, sondern in der
+Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich dokumentierte
+Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald der Katalog je Mandant
+statt einmal je Installation gelten soll. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik oder einer
+neuen externen Prozesswirkung. Ebenso, wenn das Protokoll der Leistungsmessung einen Nebendienst an seiner Obergrenze
+zeigt oder der Auftraggeber die Werte für eine Installation auf 4 vCPU einschließlich Nebendiensten verlangt. Ebenso,
+wenn der Auftraggeber eine Verfügbarkeit oder eine Wiederanlaufzeit nach einem Ausfall verlangt.
 
 ## Geschichte
 

@@ -270,6 +270,10 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 - [ ] Mandanten, die die Sicherung nicht enthält, sind mit ihren Daten verloren; stellen Sie fest, welche es waren.
 - [ ] Quellenkonfigurationen und die Liste der Freigabeschlüssel prüfen.
 - [ ] Erstübernahme und Zieländerungen bei Bedarf neu vorlegen und freigeben.
+- [ ] Starts von Rezertifizierungskampagnen mit automatischem Entzug bei Bedarf [neu vorlegen und zustimmen
+  lassen](zugriffe-verwalten.md#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen): Offene Vorlagen verfallen,
+  und eine Zustimmung aus dem Verlustfenster ist verloren. Bei laufenden Kampagnen mit erreichter Frist wirkt der Entzug
+  sofort, auch wo eine Bestätigung verloren ging.
 - [ ] Unbestimmte Werte, deren Bestätigung verloren ist, erneut bestätigen.
 - [ ] Im Ziel prüfen, was nach der Sicherung angelegt wurde: Ein Konto ohne gespeicherte Übernahme gilt als fremd.
   Tun Sie das, bevor jemand [ein Löschen ohne bestätigtes Konto

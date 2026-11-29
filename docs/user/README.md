@@ -61,6 +61,8 @@ festlegt; kein Schritt ist an einem laufenden System erprobt, und Versionsnummer
 - [Funktionstrennung festlegen](zugriffe-verwalten.md#eine-funktionstrennungsregel-festlegen)
 - [Rezertifizieren](zugriffe-verwalten.md#eine-rezertifizierungskampagne-anlegen) und
   [Berichte abrufen](zugriffe-verwalten.md#berechtigungsberichte-abrufen)
+- [Dem Start einer Kampagne mit automatischem Entzug
+  zustimmen](zugriffe-verwalten.md#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen)
 - [Eine Zuweisung direkt vornehmen oder
   entziehen](zugriffe-verwalten.md#eine-direkte-zuweisung-oder-einen-entzug-vornehmen)
 
@@ -86,6 +88,7 @@ festlegt; kein Schritt ist an einem laufenden System erprobt, und Versionsnummer
 - [Ein Ziel einrichten](ziele-und-quellen.md#ein-ziel-einrichten-und-ändern) und
   [entfernen](ziele-und-quellen.md#ein-ziel-entfernen)
 - [Eine Gruppe, Rolle oder Policy entfernen](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen)
+- [Leere Gruppen im Ziel aufräumen](ziele-und-quellen.md#leere-gruppen-im-ziel-aufräumen)
 - [Vorhandene Konten übernehmen](ziele-und-quellen.md#vorhandene-konten-übernehmen)
 - [Eine führende Quelle anbinden](ziele-und-quellen.md#eine-führende-quelle-anbinden)
 - [Active Directory anbinden](ziele-und-quellen.md#active-directory-anbinden)

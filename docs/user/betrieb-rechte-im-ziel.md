@@ -52,13 +52,14 @@ ruft das nie auf, die Begrenzung im Ziel schließt es aber nicht aus.
 
 ### SCIM (`scim`)
 
-Token bzw. Client auf die Ressourcentypen `User` und `Group` und auf Lesen, Anlegen, Ändern und Löschen begrenzen. Keine
-Bulk-Operation, kein Schreibrecht auf Schema oder Konfiguration des Dienstes. Kennt der Dienst keine Rechte, bleibt
-diese Begrenzung offen; bewerten Sie das selbst.
+Token bzw. Client auf die Ressourcentypen `User` und `Group`, auf Lesen, Anlegen und Ändern und auf das Löschen allein
+von `User` begrenzen. Keine Bulk-Operation, kein Schreibrecht auf Schema oder Konfiguration des Dienstes. Kennt der
+Dienst keine Rechte, bleibt diese Begrenzung offen; bewerten Sie das selbst.
 
 ### LDAP (`ldap`)
 
-Zugriffsregeln des Servicekontos nur auf den Teilbaum und die Attribute der Abbildung.
+Zugriffsregeln des Servicekontos nur auf den Teilbaum und die Attribute der Abbildung. Soweit Ihr Verzeichnis es
+unterscheidet, kein Recht zum Löschen von Gruppeneinträgen.
 
 ### Active Directory (`active-directory`)
 

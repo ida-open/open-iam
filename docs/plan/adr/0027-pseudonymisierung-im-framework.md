@@ -309,8 +309,8 @@ Erneut prüfen, wenn
   pseudonymisierten Attributen die Zielwerte von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance)
   verfehlt, deren Ursache in Provider- oder Tresoraufrufen oder im Schreiben der Gleichheitsformen liegt (Messgröße: p95
   der Mutation);
-- ein Mandant die Siegelungsgrenze von 2^32 je Schlüssel in zwei aufeinanderfolgenden Releases im Probebetrieb zu
-  mehr als der Hälfte ausschöpft.
+- ein Mandant die Siegelungsgrenze von 2^32 je Schlüssel in zwei aufeinanderfolgenden Releases im Betrieb zu mehr als
+  der Hälfte ausschöpft.
 
 ## Geschichte
 

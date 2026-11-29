@@ -61,6 +61,7 @@
 [`SPEC-185`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel),
 [`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[`SPEC-383`](../../../spec/specification.md#spec-383--aktionen),
 [`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben),
 [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
 [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis),
@@ -202,21 +203,20 @@ Zeitsteuerung**.
    entscheiden darf, auch benannt oder in Vertretung, liest sie, solange er das darf; sonst geben Benennung und
    Vertretung kein Leserecht. Ein Prüfender entscheidet und liest seine Kampagne mit `recertification.decide`, der
    Security Officer mit `sod.exception.approve` und `recertification.escalation.decide`. Der Antragsteller liest und
-   zieht seine eigene Anfrage ohne Berechtigung zurück. Genehmigen, Ablehnen, Rezertifizieren, Freigeben und Ablehnen
-   einer Änderung einer Rolle oder eines Zugriffsangebots, Festlegen einer Vertretung und Genehmigen einer Ausnahme sind
-   entscheidende Handlungen: Sie brauchen die zugeordnete, aktive Identität einer Person, und die Vier-Augen-Regel
-   vergleicht Personen
+   zieht seine eigene Anfrage ohne Berechtigung zurück. Genehmigen, Ablehnen, Rezertifizieren, Zustimmen und Ablehnen
+   zum Start einer Kampagne mit automatischem Entzug, Freigeben und Ablehnen einer Änderung einer Rolle oder eines
+   Zugriffsangebots, Festlegen einer Vertretung und Genehmigen einer Ausnahme sind entscheidende Handlungen: Sie
+   brauchen die zugeordnete, aktive Identität einer Person, und die Vier-Augen-Regel vergleicht Personen
    ([`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person)); fehlt die
    Zuordnung, wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des
    Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die Allowlist der
    Freigeber-Schlüssel und die Policy der Keycloak-Anbindung, weil beides Betriebsentscheidungen eines Mandanten sind.
    Das Ändern beider ist kein Anwendungsfall des Frameworks: Woher die Werte kommen und wer sie ändern darf, liegt bei
    der Anwendung. Das Framework erhält die Allowlist von der Anwendung über den Driving Port `AllowlistPort`, der keinen
-   Sicherheitskontext nimmt, vergleicht sie mit dem zuletzt übernommenen
-   Stand und erfasst jede Änderung selbst im Audit, bevor sie gilt
-   ([`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel)). Er ist nicht der Security
-   Owner, die Rolle im Projekt. Eine Kampagne wird nur angelegt, wenn der Policy-Port jedem benannten Prüfenden
-   `recertification.decide` aus seinen Festlegungen erlaubt und niemand sich selbst benennt.
+   Sicherheitskontext nimmt, vergleicht sie mit dem zuletzt übernommenen Stand und erfasst jede Änderung selbst im
+   Audit, bevor sie gilt ([`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel)). Er
+   ist nicht der Security Owner, die Rolle im Projekt. Eine Kampagne wird nur angelegt, wenn der Policy-Port jedem
+   benannten Prüfenden `recertification.decide` aus seinen Festlegungen erlaubt und niemand sich selbst benennt.
 8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant, auch die Zugriffe aus Angeboten, die wie
    Zuweisungen rezertifiziert werden. Er und die Prüfenden einer Kampagne sehen bei pseudonymisierten Attributen nur
    Pseudonyme; keiner von beiden löst eine Rückführung aus ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
@@ -225,6 +225,16 @@ Zeitsteuerung**.
    ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)). Das Audit trägt Kennungen, Berechtigungsnamen
    und Kennzeichen; Name und Beschreibung einer Rolle und Freitext-Begründungen stehen beim Datensatz, nicht im Audit
    ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)).
+
+10. **Automatischer Entzug nur mit zweiter Person.** Legt eine Kampagne den automatischen Entzug fest, wird ihr Start
+    vorgelegt (Zustand `PENDING`), und sie startet erst mit der Zustimmung einer anderen Person als der anlegenden und
+    der vorlegenden ([`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) h),
+    [`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) Nr. 7). Es gelten die Muster der übrigen
+    Freigaben: eigene Berechtigung, entscheidende Handlung, Vergleich der Personen, keine Benennung der eigenen Person
+    als Prüfende, Prüfung auf eigene Vorteile, keine Zustimmung bei gesperrter oder ausgetretener anlegender oder
+    vorlegender Person, Verfall nach einem Restore. Eine Kampagne wird nach dem Anlegen nicht geändert, und die
+    Positionen entstehen mit der Zustimmung; so wachsen Umfang und Prüfende danach nicht, und die Frist wird nicht
+    kürzer. Kampagnen ohne automatischen Entzug starten ohne zweite Person.
 
 ## Verglichene Alternativen
 
@@ -261,6 +271,16 @@ Für den Nachweis einer Änderung der Freigeberschlüssel wurden zusätzlich ver
 | B — Die Anwendung schreibt das Ereignis selbst | Sie kennt den Handelnden und jeden Zwischenstand | Ein vergessener Aufruf hinterlässt keine Spur, und die Schreiber der Kette wären nicht mehr abschließend |
 | C — Anwendungsfall des Frameworks zum Ändern, mit eigener Berechtigung | Handelnder geprüft, jede Änderung einzeln | Widerspricht [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Out-of-Scope) und braucht eine Verwaltung der Schlüssel im Framework |
 | D — Kein Ereignis für die Liste, nur für jede Freigabe | Kein Zustand zu vergleichen | Ein hinzugefügter Schlüssel bliebe bis zu seiner ersten Verwendung unsichtbar |
+
+Zur zweiten Person beim automatischen Entzug:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Zustimmung zum Start, Positionen mit der Zustimmung (gewählt)** | Der Umfang wächst nach der Zustimmung nicht; ein Zustand mehr, kein zweiter Datensatz | Die Zustimmende sieht die Positionen vorher nicht; der Zeitpunkt der Zustimmung bestimmt die verbleibende Zeit |
+| B — Positionen schon bei der Vorlage festhalten | Die Zustimmende sieht eine feste Menge | Die Menge veraltet bis zur Zustimmung und ist nicht der Stand beim Start |
+| C — Zustimmung zum Anlegen, Start danach allein | Kein neuer Schritt vor dem Start | Zwischen Zustimmung und Start wächst der Umfang |
+| D — Zweite Person erst vor dem Entzug am Fristende | Sie sieht genau, was entzogen wird | Der Entzug verschiebt sich hinter die Frist und hinge an einer weiteren Handlung |
+| E — Zweite Person für jede Kampagne | Ein Verfahren für alle | Mehr Aufwand auch dort, wo ohne Entscheidung nichts entzogen wird |
 
 Zum Bezugspunkt der Funktionstrennung:
 
@@ -312,6 +332,9 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
   ([ADR-0044](0044-vertrag-des-policy-ports.md)). Eine Policy, die nur Berechtigungen aus dem Token auswertet, kann
   keine Kampagne anlegen lassen. Ein Entzug der Erlaubnis nach dem Anlegen bleibt möglich und zeigt sich erst bei der
   Entscheidung.
+- Negativ: Ein automatischer Entzug braucht zwei Personen. Eine Mindestdauer zwischen Zustimmung und Frist gibt es
+  nicht; eine späte Zustimmung, eine Sperre des Mandanten über die Frist oder verlorene Entscheidungen nach einem
+  Restore lassen den Entzug ohne weitere Prüfung wirken.
 - Negativ: Wege zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung baut jede Anwendung selbst.
 - Positiv: Der Nachweis einer Änderung der Allowlist hängt nicht davon ab, dass jede Anwendung ihn selbst schreibt.
 - Negativ: Wer geändert hat, steht im Ereignis nur, wenn die Anwendung es mitgibt, und ungeprüft. Erfasst wird der
@@ -348,7 +371,7 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 | Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
 | Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung) und `SEC-58` (direkte Zuweisung an die eigene Person) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Sicherheitsfall | `SEC-36`: je Änderung der Allowlist genau ein Ereignis; scheitert die Erfassung, keine Übernahme und keine Aktivierung in der Instanz | `make security-negative-test` |
-| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person) und `GOV-E2E-024` (Selbstzuweisung) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung) und `GOV-E2E-040` (zweite Person beim Kampagnenstart) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
