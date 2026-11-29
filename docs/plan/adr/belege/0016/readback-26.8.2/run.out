@@ -1,0 +1,26 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+R1 vor dem Zuordnen: gesamt HTTP 200: realm=[] app=[]; realm direkt HTTP 200 ['default-roles-probe']; realm effektiv HTTP 200 ['default-roles-probe', 'offline_access', 'uma_authorization']; app direkt HTTP 200 []; Gruppen HTTP 200 []
+R1 vor dem Zuordnen: zuweisbar realm HTTP 200 ['listed'], app HTTP 200 ['writer']
+R2 zuweisen: realm 204 app 204 gruppe 204
+R2 nach dem Zuordnen: gesamt HTTP 200: realm=['listed'] app=['writer']; realm direkt HTTP 200 ['default-roles-probe', 'listed']; realm effektiv HTTP 200 ['default-roles-probe', 'listed', 'offline_access', 'uma_authorization']; app direkt HTTP 200 ['writer']; Gruppen HTTP 200 ['listed-group']
+R2 nach dem Zuordnen: zuweisbar realm HTTP 200 [], app HTTP 200 []
+R2 Mitglieder der realm-Rolle: HTTP 403, person dabei=False
+R2 Mitglieder der app-Rolle: HTTP 200, person dabei=True
+R2 Mitglieder der Gruppe: HTTP 200, person dabei=True
+R3 entziehen: realm 204 app 204 gruppe 204
+R3 nach dem Entziehen: gesamt HTTP 200: realm=[] app=[]; realm direkt HTTP 200 ['default-roles-probe']; realm effektiv HTTP 200 ['default-roles-probe', 'offline_access', 'uma_authorization']; app direkt HTTP 200 []; Gruppen HTTP 200 []
+R4 Berechtigung 'Roles' entfernt: HTTP 204
+R4 danach: gesamt HTTP 200: realm=[] app=['writer']; realm direkt HTTP 200 ['default-roles-probe', 'listed']; realm effektiv HTTP 200 ['default-roles-probe', 'listed', 'offline_access', 'uma_authorization']; app direkt HTTP 200 ['writer']; Gruppen HTTP 200 []
+R4 danach: zuweisbar realm HTTP 200 [], app HTTP 200 []
+R4 entziehen: realm 403 app 403
+R4 tatsaechlich (Administrator): realm=['default-roles-probe', 'listed'] app=['writer']
+S1 eigene Verwaltungsrollen, Einrichtung B1: HTTP 200 ['query-clients', 'query-groups', 'query-users', 'view-users']
+S2 zusaetzlich view-events unmittelbar: HTTP 200 ['query-clients', 'query-groups', 'query-users', 'view-events', 'view-users']
+S3 zusaetzlich manage-users ueber eine Gruppe: HTTP 200 ['manage-users', 'query-clients', 'query-groups', 'query-users', 'view-users']
+P1 Schutz der Gruppe: 201
+P2 Mitglied lesen: HTTP 200, enabled=True; suchen: HTTP 200, gefunden=True
+P2 Mitglied, Zuordnungen: gesamt HTTP 200: realm=[] app=[]; realm direkt HTTP 200 ['default-roles-probe', 'listed']; realm effektiv HTTP 200 ['default-roles-probe', 'listed', 'offline_access', 'uma_authorization']; app direkt HTTP 200 []; Gruppen HTTP 200 ['listed-group', 'protected']
+P3 deaktivieren 403 | aktivieren 403 | rolle entziehen 403 | aus gelisteter Gruppe nehmen 403
+P4 sitzungen beenden 403 | actions-email 403 | credentials loeschen 403 | loeschen 403
+P5 Mitglied danach vorhanden=True

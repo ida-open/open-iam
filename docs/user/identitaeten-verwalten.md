@@ -70,6 +70,10 @@ freigegeben (`ACCESS_DENIED`); ablehnen und zurückziehen geht.
 
 **Grenzen:** Ein Zielsystem ohne Deaktivieren erhält statt dessen den Entzug aller Zuordnungen. Nach einem Restore ist
 eine im Verlustfenster gesetzte Sperre [erneut zu setzen](betrieb-restore.md#nach-der-wiederherstellung-nacharbeiten).
+Bei Keycloak wirkt die Sperre nicht auf Konten in der
+[geschützten Gruppe](betrieb-rechte-im-ziel.md#keycloak-verwalterkonten-schützen) und solange der
+[Selbsttest](betrieb-rechte-im-ziel.md#keycloak-keycloak) scheitert; sperren Sie dann mit den Mitteln von Keycloak. Ein
+Austritt entzieht einem geschützten Konto allein die Rollen, nicht die Gruppen.
 
 ## Verantwortete Dienstidentitäten nach Sperre oder Austritt absichern
 
@@ -193,7 +197,10 @@ Identität (ausgenommen die Verweise als Vorgesetzte und Verantwortliche und ihr
 **Hat die Identität verwaltete Konten in Zielen**, gilt außerdem: Ihr Lebenszyklus ist `DELETED`, und **je Ziel** ist
 der jüngste Auftrag, soweit es einen gibt, `VERIFIED` und das Konto deaktiviert (in einem Ziel ohne Deaktivieren sind
 seine Zuordnungen entzogen) oder gelöscht. Ein offener, in Quarantäne stehender oder verworfener Auftrag hindert, auch
-wenn noch kein Konto erfasst ist. Ohne diesen Nachweis genügt in zwei Fällen eine
+wenn noch kein Konto erfasst ist. Ein
+[im Ziel gelöschtes Konto](ziele-und-quellen.md#ein-im-ziel-gelöschtes-konto-ersetzen) gilt mit dem erfolgreichen
+Auftrag, der es deaktivieren, entziehen oder löschen sollte, als erledigt. Ohne diesen Nachweis genügt in zwei Fällen
+eine
 [Freigabe](#das-löschen-ohne-bestätigtes-konto-freigeben): an einem entfernten Ziel und an einem Ziel, in dem belegt
 nie ein verwaltetes Konto der Identität bestand, etwa weil das Abgleichsmerkmal ein fremdes Konto trifft.
 
@@ -224,7 +231,8 @@ Konten), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
   angelegtes Konto als nie verwaltet freigegeben werden und beim Löschen aktiv bleiben. Ein deaktiviertes Konto, das
   jemand im Ziel wieder aktiviert, erkennt das Löschen nicht, solange keine
   [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) einen Auftrag erzeugt hat (mit
-  `REPORT_ONLY` nie). Prüfen Sie die Meldungen vor dem Löschen.
+  `REPORT_ONLY` nie). Ebenso kann ein Konto aktiv sein, das anstelle eines im Ziel gelöschten neu entstanden ist oder
+  das das Framework dort nicht mehr findet. Prüfen Sie die Meldungen vor dem Löschen.
 - Sicherungen und bereits zugestellte Ereignisse ändert das Löschen nicht. Die
   [Ablage](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) wendet die Löschung nach einem Restore
   erneut an, und dabei [gewinnt die Löschung](betrieb-restore.md#datenhaltung-wiederherstellen): Die Aufzeichnungen

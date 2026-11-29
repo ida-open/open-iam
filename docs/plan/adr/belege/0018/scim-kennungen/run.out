@@ -1,0 +1,223 @@
+# Client-Image: motoserver/moto:5.2.6@sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513 (nur Python und cryptography)
+# Images: ghcr.io/python-scim/scim2-server:0.8.7@sha256:0eed0df4a38eb7b609eff9b441a8b0fefd7118bf8b3a5c83f8cd15cef6d2d39f ; independentid/i2scim-universal:0.10.7@sha256:4e64a85970ce57024cfa6d4508e7ae7f7e6340c51935d0e1146292321d094c6c
+# scim2-server --help (Optionen)
+usage: scim2-server [-h] [--schema FILE] [--resource-type FILE]
+                    [--service-provider-config FILE] [--bearer-token TOKEN]
+                    [--basic-auth USER:PASSWORD] [--oauth-issuer URL]
+                    [--oauth-audience VALUE] [--oauth-jwks-uri URL]
+                    [--oauth-scope SCOPE] [--precis] [--hostname HOST]
+                    [--port PORT] [--reverse-proxy] [--dump-resources FILE]
+                    [--tenant TENANT] [--dynamic-tenants] [--debug]
+
+Serve SCIM resources from memory, for the tests and the demos of a SCIM
+client.
+
+options:
+  -h, --help            show this help message and exit
+  --schema FILE         Serve the schemas of a JSON file holding a list of
+                        schemas. Defaults to the schemas of RFC 7643.
+  --resource-type FILE  Serve the resource types of a JSON file holding a list
+                        of resource types. Defaults to User and Group.
+  --service-provider-config FILE
+                        Announce the service provider configuration of a JSON
+                        file. Defaults to every feature supported, except
+                        cursor pagination.
+  --bearer-token TOKEN  Accept a static bearer token, and announce the bearer
+                        token scheme. Can be repeated.
+  --basic-auth USER:PASSWORD
+                        Accept HTTP Basic credentials, and announce the Basic
+                        scheme. Can be repeated. Without --bearer-token,
+                        --basic-auth nor --oauth-issuer, the server accepts
+                        every request.
+  --oauth-issuer URL    Accept the OAuth JWT access tokens (RFC 9068) of this
+                        issuer, and announce the oauth2 scheme. Needs --oauth-
+                        audience and the oauth extra.
+  --oauth-audience VALUE
+                        Accept only the access tokens whose aud claim holds
+                        this value.
+  --oauth-jwks-uri URL  Check the signature of the access tokens with the keys
+                        of this JWK set URL. Defaults to the jwks_uri of the
+                        metadata of the issuer.
+  --oauth-scope SCOPE   Accept only the access tokens with this scope. Several
+                        scopes separated by spaces are all required.
+  --precis              Compare the usernames and the passwords with the
+                        PRECIS profiles of RFC 8265, and refuse the values
+                        they do not allow. Needs the precis extra.
+  --hostname HOST       Listen on this address. Defaults to 127.0.0.1.
+  --port PORT           Listen on this port. Defaults to 8080.
+  --reverse-proxy       Read the X-Forwarded-* headers of a reverse proxy.
+  --dump-resources FILE
+                        Write the resources to a JSON file when the server
+                        stops.
+  --tenant TENANT       Serve a tenant under /TENANT, with its own resources.
+                        Can be repeated.
+  --dynamic-tenants     Create a tenant on the first request to /TENANT. Any
+                        client can create tenants, and they stay in memory
+                        until the server stops.
+  --debug               Log the WSGI environment of each request. Never use it
+                        on a server reachable by others.
+[scim2] S0 | SPC patch=True filter=True etag=True bulk=False
+[scim2] R1 | POST userName=recreate1 externalId=ext-r1 -> 201 id1=71445407cae0495a918f5dad7cbfc5d6
+[scim2] R1-gegenprobe | POST gleicher userName OHNE vorheriges Loeschen -> 409 scimType=uniqueness detail='One or more of the attribute values are already in use or are reserved'
+[scim2] R1-gegenprobe | POST userName in anderer Schreibweise OHNE Loeschen -> 409 scimType=uniqueness detail='One or more of the attribute values are already in use or are reserved'
+[scim2] R1 | DELETE id1 -> 204 
+[scim2] R1 | POST erneut gleicher userName+externalId -> 201 id2=ee387c3e23554186a6aa0f0750af7bba id2!=id1: True
+[scim2] R1 | 50 weitere Zyklen DELETE/POST: angelegt=50 wiederverwendete ids=0
+[scim2] R2 | GET alte id -> 404 scimType=None detail="User '71445407cae0495a918f5dad7cbfc5d6' not found"
+[scim2] R2-gegenprobe | GET neue id -> 200 userName=recreate1
+[scim2] R2 | PUT alte id -> 404 scimType=None detail="User '71445407cae0495a918f5dad7cbfc5d6' not found"
+[scim2] R2 | PATCH alte id -> 404 scimType=None detail="User '71445407cae0495a918f5dad7cbfc5d6' not found"
+[scim2] R2 | DELETE alte id -> 404 scimType=None detail="User '71445407cae0495a918f5dad7cbfc5d6' not found"
+[scim2] R2 | filter id eq alte id -> 200 totalResults=0
+[scim2] R2-gegenprobe | filter id eq neue id -> 200 totalResults=1
+[scim2] R2 | neue Ressource nach Zugriffen auf alte id: active=True displayName=None
+[scim2] R2 | PUT auf nie vergebene id -> 404 scimType=None detail="User 'ffffffffffffffffffffffff' not found"
+[scim2] R2 | danach filter userName eq put-upsert -> totalResults=0
+[scim2] R2-gegenprobe | PUT neue id -> 200
+[scim2] R2 | ETag erste Anlage='W/"1"' ETag zweite Anlage='W/"4"'
+[scim2] R3 | POST mit id des geloeschten im Body -> 201 id uebernommen=False 
+[scim2] R3 | POST mit frei gewaehlte id im Body -> 201 id uebernommen=False 
+[scim2] E1 | zwei Benutzer gleiche externalId: 201, 201 
+[scim2] E1 | filter externalId eq SAME -> 200 totalResults=2
+[scim2] E1-gegenprobe | filter externalId eq same (Kleinschreibung) -> 200 totalResults=0
+[scim2] E2 | nach DELETE beider: filter externalId eq SAME -> totalResults=0
+[scim2] E2 | neues Konto mit alter externalId und anderem userName: totalResults=1 trifft neue id=True alte id=False
+[scim2] E3 | PATCH externalId -> 204; filter CHANGED totalResults=1
+[scim2] E3 | PUT ohne externalId -> 200; danach externalId=None
+[scim2] E4 | Anlage ohne externalId -> 201; Attribut vorhanden=False
+[scim2] M1 | Gruppe mit A,B -> 201; members=['A_alt', 'B']
+[scim2] M1 | Benutzer A: Attribut groups=[]
+[scim2] M2 | DELETE Benutzer A -> 204; members sofort=['A_alt', 'B']
+[scim2] M2 | members nach 5 s=['A_alt', 'B'] (B bleibt = Gegenprobe)
+[scim2] M2 | filter Groups members.value eq alte id -> 200 totalResults=1
+[scim2] M3 | A neu angelegt (neue id=True); members=['A_alt', 'B']
+[scim2] M3 | neues Konto: Attribut groups=None
+[scim2] M4 | PATCH remove der verwaisten id -> 204 ; members=['B']
+[scim2] M5 | PATCH add id eines geloeschter Benutzers -> 204 ; members=['A_alt', 'B']
+[scim2] M5 | PATCH add id eines nie vergebener Benutzers -> 204 ; members=['A_alt', 'B', 'never']
+[scim2] M5-gegenprobe | PATCH add vorhandener Benutzer -> 204; members=['A_alt', 'A_neu', 'B', 'never']
+[scim2] G1 | zweite Gruppe gleicher displayName+externalId, erste besteht -> 201 
+[scim2] G2 | DELETE Gruppe -> 204; Benutzer B danach groups=None
+[scim2] G2 | Gruppe neu: 201 neue id=True; members=[]; GET alte id -> 404
+[scim2] G2 | PATCH add member an alte Gruppen-id -> 404 scimType=None detail="Group '3fd5e82ffb5f45c5882ac25907ca2647' not found"
+[scim2] A0-gegenprobe | ungueltige Zugangsdaten GET /Users -> 401
+[i2] S0 | SPC patch=True filter=True etag=None bulk=False
+[i2] R1 | POST userName=recreate1 externalId=ext-r1 -> 201 id1=a91d889d-97ad-4e67-a2dd-50621854a180
+[i2] R1-gegenprobe | POST gleicher userName OHNE vorheriges Loeschen -> 409 scimType=uniqueness detail='None'
+[i2] R1-gegenprobe | POST userName in anderer Schreibweise OHNE Loeschen -> 201 
+[i2] R1 | DELETE id1 -> 204 
+[i2] R1 | POST erneut gleicher userName+externalId -> 201 id2=0646182b-1a5e-4c57-90b6-04f58599d79c id2!=id1: True
+[i2] R1 | 50 weitere Zyklen DELETE/POST: angelegt=50 wiederverwendete ids=0
+[i2] R2 | GET alte id -> 404 
+[i2] R2-gegenprobe | GET neue id -> 200 userName=recreate1
+[i2] R2 | PUT alte id -> 404 
+[i2] R2 | PATCH alte id -> 404 
+[i2] R2 | DELETE alte id -> 404 
+[i2] R2 | filter id eq alte id -> 200 totalResults=0
+[i2] R2-gegenprobe | filter id eq neue id -> 200 totalResults=1
+[i2] R2 | neue Ressource nach Zugriffen auf alte id: active=True displayName=None
+[i2] R2 | PUT auf nie vergebene id -> 404 
+[i2] R2 | danach filter userName eq put-upsert -> totalResults=0
+[i2] R2-gegenprobe | PUT neue id -> 200
+[i2] R2 | ETag erste Anlage='"dc3ec0689c585004c09ad94eb83d2b94"' ETag zweite Anlage='"32bcc8179832628c045597ec48ebd9ad"'
+[i2] R3 | POST mit id des geloeschten im Body -> 201 id uebernommen=False 
+[i2] R3 | POST mit frei gewaehlte id im Body -> 201 id uebernommen=False 
+[i2] E1 | zwei Benutzer gleiche externalId: 201, 201 
+[i2] E1 | filter externalId eq SAME -> 200 totalResults=2
+[i2] E1-gegenprobe | filter externalId eq same (Kleinschreibung) -> 200 totalResults=0
+[i2] E2 | nach DELETE beider: filter externalId eq SAME -> totalResults=0
+[i2] E2 | neues Konto mit alter externalId und anderem userName: totalResults=1 trifft neue id=True alte id=False
+[i2] E3 | PATCH externalId -> 200; filter CHANGED totalResults=1
+[i2] E3 | PUT ohne externalId -> 200; danach externalId='CHANGED'
+[i2] E4 | Anlage ohne externalId -> 201; Attribut vorhanden=False
+[i2] M1 | Gruppe mit A,B -> 201; members=['A_alt', 'B']
+[i2] M1 | Benutzer A: Attribut groups=[]
+[i2] M2 | DELETE Benutzer A -> 204; members sofort=['A_alt', 'B']
+[i2] M2 | members nach 5 s=['A_alt', 'B'] (B bleibt = Gegenprobe)
+[i2] M2 | filter Groups members.value eq alte id -> 200 totalResults=1
+[i2] M3 | A neu angelegt (neue id=True); members=['A_alt', 'B']
+[i2] M3 | neues Konto: Attribut groups=None
+[i2] M4 | PATCH remove der verwaisten id -> 200 ; members=['B']
+[i2] M5 | PATCH add id eines geloeschter Benutzers -> 200 ; members=['A_alt', 'B']
+[i2] M5 | PATCH add id eines nie vergebener Benutzers -> 200 ; members=['A_alt', 'B', 'never']
+[i2] M5-gegenprobe | PATCH add vorhandener Benutzer -> 200; members=['A_alt', 'A_neu', 'B', 'never']
+[i2] G1 | zweite Gruppe gleicher displayName+externalId, erste besteht -> 201 
+[i2] G2 | DELETE Gruppe -> 204; Benutzer B danach groups=None
+[i2] G2 | Gruppe neu: 201 neue id=True; members=[]; GET alte id -> 404
+[i2] G2 | PATCH add member an alte Gruppen-id -> 404 
+[i2] A0-gegenprobe | ungueltige Zugangsdaten GET /Users -> 401
+# i2scim frisch gestartet fuer Rolle conn
+[i2-conn] P0-gegenprobe | Token mit veraenderter Signatur GET /Users -> 401
+[i2-conn] P10-admin | VOR dem Rollen-Zugriff: vis-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-vis
+[i2-conn] P10-admin | VOR dem Rollen-Zugriff: hid-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-hid
+[i2-conn] P1 | GET sichtbar vis-1 -> 200 ['active', 'externalId', 'userName']
+[i2-conn] P1 | GET verborgen hid-1 -> 200 ['active', 'externalId', 'userName']
+[i2-conn] P1 | GET geloescht -> 404 
+[i2-conn] P2 | filter userName vis-1 -> 200 totalResults=1 ressourcen=1
+[i2-conn] P2 | filter userName hid-1 -> 200 totalResults=1 ressourcen=1
+[i2-conn] P2 | filter externalId ext-vis -> 200 totalResults=1 ressourcen=1
+[i2-conn] P2 | filter externalId ext-hid -> 200 totalResults=1 ressourcen=1
+[i2-conn] P3 | Liste Users -> 200 totalResults=2 geliefert=2 userNames=['hid-1', 'vis-1']
+[i2-conn] P4 | Gruppe members=['hid-1', 'vis-1']
+[i2-conn] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): vis-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-vis
+[i2-conn] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): hid-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-hid
+[i2-conn] P6 | DELETE Group ohne delete-Recht auf /Groups -> 403 scimType=None detail='SCIM Delete not authorized due to target attribute or filter policy.'; besteht=200
+[i2-conn] P6-gegenprobe | POST User -> 201
+[i2-conn] P6-gegenprobe | DELETE User -> 204
+[i2-conn] P7 | PATCH roles=admin an einem User (modify '*' auf /Users) -> 200 ; roles=[{'value': 'admin'}]
+[i2-conn] P6-gegenprobe | admin DELETE Group -> 204
+# i2scim frisch gestartet fuer Rolle narrow
+[i2-narrow] P0-gegenprobe | Token mit veraenderter Signatur GET /Users -> 401
+[i2-narrow] P10-admin | VOR dem Rollen-Zugriff: vis-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-vis
+[i2-narrow] P10-admin | VOR dem Rollen-Zugriff: hid-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-hid
+[i2-narrow] P1 | GET sichtbar vis-1 -> 200 ['active', 'externalId', 'userName']
+[i2-narrow] P1 | GET verborgen hid-1 -> 404 
+[i2-narrow] P1 | GET geloescht -> 404 
+[i2-narrow] P2 | filter userName vis-1 -> 200 totalResults=1 ressourcen=1
+[i2-narrow] P2 | filter userName hid-1 -> 200 totalResults=0 ressourcen=0
+[i2-narrow] P2 | filter externalId ext-vis -> 200 totalResults=1 ressourcen=1
+[i2-narrow] P2 | filter externalId ext-hid -> 200 totalResults=0 ressourcen=0
+[i2-narrow] P3 | Liste Users -> 200 totalResults=1 geliefert=1 userNames=['vis-1']
+[i2-narrow] P4 | Gruppe members=['hid-1', 'vis-1']
+[i2-narrow] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): vis-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-vis
+[i2-narrow] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): hid-1: filter userName totalResults=0, filter externalId totalResults=1, GET id -> 200 externalId=ext-hid
+[i2-narrow] P5 | POST userName eines verborgenen Kontos -> 403 scimType=None detail='SCIM Create not authorized due to target attribute or filter policy.'
+[i2-narrow] P5 | PATCH active=false verborgenes Konto -> 404 ; admin sieht active=True displayName=None
+[i2-narrow] P5 | PUT verborgenes Konto -> 404 ; admin sieht active=True displayName=None
+[i2-narrow] P5-vorher | admin GET verborgenes Konto vor DELETE -> 200
+[i2-narrow] P5 | DELETE verborgenes Konto -> 204 
+[i2-narrow] P5 | DELETE geloeschtes Konto -> 404 
+[i2-narrow] P5-nachher | admin GET verborgenes Konto nach DELETE durch narrow -> 404
+# i2scim frisch gestartet fuer Rolle fewattr
+[i2-fewattr] P0-gegenprobe | Token mit veraenderter Signatur GET /Users -> 401
+[i2-fewattr] P10-admin | VOR dem Rollen-Zugriff: vis-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-vis
+[i2-fewattr] P10-admin | VOR dem Rollen-Zugriff: hid-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-hid
+[i2-fewattr] P1 | GET sichtbar vis-1 -> 200 ['active', 'userName']
+[i2-fewattr] P1 | GET verborgen hid-1 -> 200 ['active', 'userName']
+[i2-fewattr] P1 | GET geloescht -> 404 
+[i2-fewattr] P2 | filter userName vis-1 -> 500 totalResults=None ressourcen=0 ["scimType=None detail='Internal error processing request.'"]
+[i2-fewattr] P2 | filter userName hid-1 -> 500 totalResults=None ressourcen=0 ["scimType=None detail='Internal error processing request.'"]
+[i2-fewattr] P2 | filter externalId ext-vis -> 403 totalResults=None ressourcen=0 ["scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'"]
+[i2-fewattr] P2 | filter externalId ext-hid -> 403 totalResults=None ressourcen=0 ["scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'"]
+[i2-fewattr] P3 | Liste Users -> 200 totalResults=2 geliefert=2 userNames=['hid-1', 'vis-1']
+[i2-fewattr] P4 | Gruppe members=status=403
+[i2-fewattr] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): vis-1: filter userName totalResults=1, filter externalId totalResults=0, GET id -> 200 externalId=None
+[i2-fewattr] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): hid-1: filter userName totalResults=1, filter externalId totalResults=0, GET id -> 200 externalId=None
+# i2scim frisch gestartet fuer Rolle norole
+[i2-norole] P0-gegenprobe | Token mit veraenderter Signatur GET /Users -> 401
+[i2-norole] P10-admin | VOR dem Rollen-Zugriff: vis-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-vis
+[i2-norole] P10-admin | VOR dem Rollen-Zugriff: hid-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-hid
+[i2-norole] P1 | GET sichtbar vis-1 -> 403 scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'
+[i2-norole] P1 | GET verborgen hid-1 -> 403 scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'
+[i2-norole] P1 | GET geloescht -> 403 scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'
+[i2-norole] P2 | filter userName vis-1 -> 403 totalResults=None ressourcen=0 ["scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'"]
+[i2-norole] P2 | filter userName hid-1 -> 403 totalResults=None ressourcen=0 ["scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'"]
+[i2-norole] P2 | filter externalId ext-vis -> 403 totalResults=None ressourcen=0 ["scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'"]
+[i2-norole] P2 | filter externalId ext-hid -> 403 totalResults=None ressourcen=0 ["scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'"]
+[i2-norole] P3 | Liste Users -> 403 scimType=None detail='SCIM filtered search request not allowed due to attribute/rights policy.'
+[i2-norole] P4 | Gruppe members=status=403
+[i2-norole] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): vis-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-vis
+[i2-norole] P10-admin | NACH dem Rollen-Zugriff (nur Lesen): hid-1: filter userName totalResults=1, filter externalId totalResults=1, GET id -> 200 externalId=ext-hid
+# i2scim Log: Zeilen zu ACI
+2026-11-29 12:35:18,391 INFO  [com.independentid.scim.security.AccessManager] (main) Access Manager starting using: /cfg/acis.json
+2026-11-29 12:35:18,399 INFO  [com.independentid.scim.security.AccessManager] (main) Access Manager starting using: /cfg/acis.json

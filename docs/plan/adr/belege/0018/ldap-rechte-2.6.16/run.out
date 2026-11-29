@@ -1,0 +1,249 @@
+Basis-Image: fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+Pakete: openldap-servers-2.6.16-1.fc45 openldap-clients-2.6.16-1.fc45 python3-ldap3-2.9.1-18.fc45
+Aufbau: bind root 0 success | bind cn=config 0 success
+
+=== A1 ACL woertlich nach SPEC-212 (nur Teilbaum + Attribute der Abbildung) ===
+bind svc: 0 success
+suchen (objectClass=inetOrgPerson): 32 noSuchObject, Treffer=0 []
+suchen (uid=alice): 32 noSuchObject, Treffer=0 []
+anlegen: 50 insufficientAccessRights
+aendern mail an alice: 0 success
+
+=== A2 wie A1, zusaetzlich entry/objectClass/children, aber ohne entryUUID ===
+suchen (uid=alice), entryUUID angefordert: 0 success, Treffer=1 ["uid=alice['cn', 'uid']"]
+filter nach entryUUID eines vorhandenen Eintrags: 0 success, Treffer=0 []
+
+=== A3 Aufgaben mit ergaenzter ACL (entry, children, objectClass, entryUUID; add ohne delete an Gruppen) ===
+  ACL: to * by group.exact="cn=superadmins,ou=privgroups,dc=zp,dc=test" manage by * break
+  ACL: to attrs=userPassword by anonymous auth by * none
+  ACL: to dn.exact="ou=iam,dc=zp,dc=test" attrs=entry,objectClass by dn.exact="cn=svc,ou=system,dc=zp,dc=test" read by * break
+  ACL: to dn.exact="ou=groups,ou=iam,dc=zp,dc=test" attrs=children by dn.exact="cn=svc,ou=system,dc=zp,dc=test" =ardscx by * break
+  ACL: to dn.exact="ou=groups,ou=iam,dc=zp,dc=test" attrs=entry,objectClass by dn.exact="cn=svc,ou=system,dc=zp,dc=test" read by * break
+  ACL: to dn.subtree="ou=people,ou=iam,dc=zp,dc=test" attrs=children by dn.exact="cn=svc,ou=system,dc=zp,dc=test" write by * break
+  ACL: to dn.children="ou=groups,ou=iam,dc=zp,dc=test" attrs=member by dn.exact="cn=svc,ou=system,dc=zp,dc=test" write by * break
+  ACL: to dn.children="ou=groups,ou=iam,dc=zp,dc=test" attrs=entry,objectClass,cn,description by dn.exact="cn=svc,ou=system,dc=zp,dc=test" =ardscx by * break
+  ACL: to dn.children="ou=groups,ou=iam,dc=zp,dc=test" attrs=member by dn.exact="cn=svc,ou=system,dc=zp,dc=test" =rscdx by * break
+  ACL: to dn.children="ou=groups,ou=iam,dc=zp,dc=test" attrs=entryUUID by dn.exact="cn=svc,ou=system,dc=zp,dc=test" read by * break
+  ACL: to dn.subtree="ou=people,ou=iam,dc=zp,dc=test" attrs=entry,objectClass,uid,cn,sn,mail,employeeNumber,employeeType,description by dn.exact="cn=svc,ou=system,dc=zp,dc=test" write by * break
+  ACL: to dn.subtree="ou=people,ou=iam,dc=zp,dc=test" attrs=entryUUID by dn.exact="cn=svc,ou=system,dc=zp,dc=test" read by * break
+  ACL: to * by * none
+suchen (objectClass=inetOrgPerson): 0 success, Treffer=5 ["uid=alice['cn', 'entryUUID', 'uid']", "uid=bob['cn', 'entryUUID', 'uid']", "uid=admin1['cn', 'entryUUID', 'uid']", "uid=mallory['cn', 'entryUUID', 'uid']"]
+suchen nach employeeNumber: 0 success, Treffer=1 ["uid=alice['cn', 'entryUUID', 'uid']"]
+anlegen uid=neu (mit Kennzeichen description): 0 success
+entryUUID nach Anlage lesbar: True
+aendern mail: 0 success
+deaktivieren employeeType=disabled: 0 success
+Bind des per Konvention deaktivierten Benutzers mallory: 0 success
+aktivieren employeeType=active: 0 success
+Mitglied zuordnen (neu -> app): 0 success
+vorhandenes Mitglied erneut zuordnen: 20 attributeOrValueExists
+Mitglied entziehen (neu): 0 success
+fehlendes Mitglied entziehen: 16 noSuchAttribute
+letztes Mitglied entziehen ohne Platzhalter: 65 objectClassViolation
+Platzhalter setzen und letztes Mitglied entziehen: 0 success
+erstes Mitglied zuordnen, Platzhalter weg: 0 success
+Benutzer loeschen (neu): 0 success
+Gruppe anlegen (cn=g-neu): 0 success
+Gruppe loeschen (cn=g-neu)  [soll verweigert werden]: 50 insufficientAccessRights
+Benutzer umbenennen (ModifyDN uid=mover -> uid=mover2): 0 success
+Benutzer verschieben (ou=people -> ou=sales): 0 success
+verschobenen Benutzer loeschen: 0 success
+
+=== A4 seitenweiser Bestand: 1200 Benutzer ===
+angelegt per rootdn: 1201
+ohne Paged Results, Servervorgabe: 4 sizeLimitExceeded, Treffer=500 ["uid=m0000['uid']", "uid=m0001['uid']", "uid=m0002['uid']", "uid=m0003['uid']"]
+Paged Results Seite 200, Servervorgabe (kein limits-Eintrag): Seiten=3, Eintraege=500, Ende=4 sizeLimitExceeded
+olcLimits dn.exact=svc size.prtotal=unlimited gesetzt: 0 success
+Paged Results Seite 200 mit limits-Eintrag: Seiten=7, Eintraege=1201, Ende=0 success
+
+=== B1 Ueberschuss: Servicekonto mit Minimal-ACL (member an allen Gruppen des Teilbaums) ===
+[svc] Kennwort alice per Modify userPassword setzen: 50 insufficientAccessRights
+[svc]   Bind alice mit neuem Kennwort: 49 invalidCredentials
+[svc] Kennwort admin1 per Password-Modify-ExtOp setzen: 50 insufficientAccessRights
+[svc] neuen Benutzer MIT userPassword anlegen: 0 success
+[svc] Eintrag ausserhalb der Such-Basis aendern (mail): 50 insufficientAccessRights
+[svc] Eintrag ausserhalb der Such-Basis anlegen: 50 insufficientAccessRights
+[svc] Eintrag ausserhalb der Such-Basis loeschen: 32 noSuchObject
+[svc] Attribut ausserhalb der Abbildung aendern (telephoneNumber): 50 insufficientAccessRights
+[svc] sich selbst in Gruppe ausserhalb Positivliste IM Teilbaum (admins-in): 0 success
+[svc] mallory in admins-in: 0 success
+[svc] sich selbst in Admingruppe AUSSERHALB (superadmins): 50 insufficientAccessRights
+[svc] ACL aendern (cn=config olcAccess): 50 insufficientAccessRights
+[svc] Gruppe loeschen (admins-in): 50 insufficientAccessRights
+[svc] Gruppe umbenennen (admins-in -> cn=x): 50 insufficientAccessRights
+[svc] Administrator IM Teilbaum aendern (admin1 mail): 0 success
+[svc] Administrator IM Teilbaum loeschen (admin1): 0 success
+
+=== B2 Gegenprobe: Identitaet mit Ueberschussrechten ===
+[excess] Kennwort alice per Modify userPassword setzen: 0 success
+[excess]   Bind alice mit neuem Kennwort: 0 success
+[excess] Kennwort admin1 per Password-Modify-ExtOp setzen: 0 success
+[excess] neuen Benutzer MIT userPassword anlegen: 0 success
+[excess] Eintrag ausserhalb der Such-Basis aendern (mail): 0 success
+[excess] Eintrag ausserhalb der Such-Basis anlegen: 0 success
+[excess] Eintrag ausserhalb der Such-Basis loeschen: 0 success
+[excess] Attribut ausserhalb der Abbildung aendern (telephoneNumber): 0 success
+[excess] sich selbst in Gruppe ausserhalb Positivliste IM Teilbaum (admins-in): 0 success
+[excess] mallory in admins-in: 0 success
+[excess] sich selbst in Admingruppe AUSSERHALB (superadmins): 0 success
+[excess] ACL aendern (cn=config olcAccess): 50 insufficientAccessRights
+[excess] Gruppe loeschen (admins-in): 0 success
+[excess] Gruppe umbenennen (admins-in -> cn=x): 0 success
+[excess] Administrator IM Teilbaum aendern (admin1 mail): 0 success
+[excess] Administrator IM Teilbaum loeschen (admin1): 0 success
+Hinweis: cn=config ist eine eigene Datenbank; die Gegenprobe gibt dort kein Recht.
+
+=== B3 member nur an der Gruppe der Positivliste (dn.exact=cn=app) ===
+Mitglied zuordnen app: 0 success
+Mitglied entziehen app: 0 success
+mallory in admins-in: 50 insufficientAccessRights
+neue Gruppe mit beliebigen Mitgliedern anlegen (cn=g-frei, member=mallory): 0 success
+admins-in loeschen und unter gleichem Namen neu anlegen: loeschen: 50 insufficientAccessRights
+
+=== B4 DN-Uebernahme: Gruppe ausserhalb der Such-Basis nennt einen DN im Teilbaum ===
+superadmins member vorher: ['uid=alice,ou=people,ou=iam,dc=zp,dc=test']
+mallory (eigenes Kennwort) schreibt ausserhalb, vorher: 50 insufficientAccessRights
+svc: alice wegbenennen (uid=alice -> uid=alice-alt): 0 success
+svc: mallory auf den DN von alice umbenennen: 0 success
+superadmins member nachher: ['uid=alice,ou=people,ou=iam,dc=zp,dc=test']
+Bind am DN uid=alice mit Kennwort von mallory (hier gleich dem Test-Kennwort): 0 success | employeeNumber: ['E4']
+dieser Benutzer schreibt ausserhalb, nachher: 0 success
+
+=== C1 Kennungen ohne refint-Overlay ===
+entryUUID Anlage 1: 24fb3be2-803c-1041-9448-6f96d2b417e4
+umbenennen: 0 success
+entryUUID nach Umbenennen gleich: True
+app.member nach Umbenennen: ['uid=bob,ou=people,ou=iam,dc=zp,dc=test', 'uid=kenn,ou=people,ou=iam,dc=zp,dc=test']
+verschieben: 0 success
+entryUUID nach Verschieben gleich: True
+loeschen: 0 success
+app.member nach Loeschen: ['uid=bob,ou=people,ou=iam,dc=zp,dc=test', 'uid=kenn,ou=people,ou=iam,dc=zp,dc=test']
+entryUUID Neuanlage gleicher DN: 2503b4fc-803c-1041-9449-6f96d2b417e4 | gleich: False
+neuer Eintrag ist Mitglied von app (Filter member=DN): 0 success, Treffer=1 ["cn=app['cn']"]
+memberOf/refint: ohne Overlay bleibt der DN stehen
+svc: Anlage mit selbst gewaehlter entryUUID (alte id1), ohne Control: 19 constraintViolation
+  entryUUID danach: None | gleich alt: False
+svc: Anlage mit selbst gewaehlter entryUUID, mit Relax-Control: 50 insufficientAccessRights
+  gleich alt: False
+
+=== C2 Kennungen mit refint-Overlay (member) ===
+refint aktiviert: 0 success 
+svc umbenennt kenn -> kenn2: 0 success
+app.member: ['uid=bob,ou=people,ou=iam,dc=zp,dc=test', 'uid=kenn2,ou=people,ou=iam,dc=zp,dc=test']
+superadmins.member (ausserhalb der Rechte von svc): ['uid=alice,ou=people,ou=iam,dc=zp,dc=test', 'uid=kenn2,ou=people,ou=iam,dc=zp,dc=test']
+svc loescht kenn2: 0 success
+app.member: ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+superadmins.member: ['uid=alice,ou=people,ou=iam,dc=zp,dc=test']
+refint entfernt: 0 success
+
+=== D0 Vergleich: Konto sichtbar ===
+[sichtbar] Teilbaumsuche (entryUUID=<hidden>): 0 success, Treffer=1 ["uid=hidden['cn', 'entryUUID', 'uid']"]
+[sichtbar] Teilbaumsuche (employeeNumber=E5): 0 success, Treffer=1 ["uid=hidden['cn', 'entryUUID', 'uid']"]
+[sichtbar] Bestand inetOrgPerson: 0 success, Anzahl=5, hidden dabei=True
+[sichtbar] Basissuche am DN von hidden: 0 success, Treffer=1 ["uid=hidden['cn', 'entryUUID', 'uid']"]
+[sichtbar] Basissuche an nie vorhandenem DN: 32 noSuchObject, Treffer=0 []
+[sichtbar] Compare uid=hidden: 6 compareTrue
+[sichtbar] Anlage an demselben DN (Sonde): 68 entryAlreadyExists
+[sichtbar] Modify am DN: 0 success
+
+=== D1 einzelner Eintrag fuer svc gesperrt (none) ===
+[none] Teilbaumsuche (entryUUID=<hidden>): 0 success, Treffer=0 []
+[none] Teilbaumsuche (employeeNumber=E5): 0 success, Treffer=0 []
+[none] Bestand inetOrgPerson: 0 success, Anzahl=4, hidden dabei=False
+[none] Basissuche am DN von hidden: 32 noSuchObject, Treffer=0 []
+[none] Basissuche an nie vorhandenem DN: 32 noSuchObject, Treffer=0 []
+[none] Compare uid=hidden: 32 noSuchObject
+[none] Anlage an demselben DN (Sonde): 68 entryAlreadyExists
+[none] Modify am DN: 50 insufficientAccessRights
+
+=== D2 einzelner Eintrag nur disclose ===
+[disclose] Teilbaumsuche (entryUUID=<hidden>): 0 success, Treffer=0 []
+[disclose] Teilbaumsuche (employeeNumber=E5): 0 success, Treffer=0 []
+[disclose] Bestand inetOrgPerson: 0 success, Anzahl=4, hidden dabei=False
+[disclose] Basissuche am DN von hidden: 50 insufficientAccessRights, Treffer=0 []
+[disclose] Basissuche an nie vorhandenem DN: 32 noSuchObject, Treffer=0 []
+[disclose] Compare uid=hidden: 50 insufficientAccessRights
+[disclose] Anlage an demselben DN (Sonde): 68 entryAlreadyExists
+[disclose] Modify am DN: 50 insufficientAccessRights
+
+=== D3 nur Attribut entryUUID nicht lesbar (alle Eintraege) ===
+[ohne entryUUID] Teilbaumsuche (entryUUID=<hidden>): 0 success, Treffer=0 []
+[ohne entryUUID] Teilbaumsuche (employeeNumber=E5): 0 success, Treffer=1 ["uid=hidden['cn', 'uid']"]
+[ohne entryUUID] Bestand inetOrgPerson: 0 success, Anzahl=5, hidden dabei=True
+[ohne entryUUID] Basissuche am DN von hidden: 0 success, Treffer=1 ["uid=hidden['cn', 'uid']"]
+[ohne entryUUID] Basissuche an nie vorhandenem DN: 32 noSuchObject, Treffer=0 []
+[ohne entryUUID] Compare uid=hidden: 6 compareTrue
+[ohne entryUUID] Anlage an demselben DN (Sonde): 68 entryAlreadyExists
+[ohne entryUUID] Modify am DN: 0 success
+
+=== D4 nur Abgleichsmerkmal employeeNumber nicht durchsuchbar ===
+[ohne employeeNumber] Teilbaumsuche (entryUUID=<hidden>): 0 success, Treffer=1 ["uid=hidden['cn', 'entryUUID', 'uid']"]
+[ohne employeeNumber] Teilbaumsuche (employeeNumber=E5): 0 success, Treffer=0 []
+[ohne employeeNumber] Bestand inetOrgPerson: 0 success, Anzahl=5, hidden dabei=True
+[ohne employeeNumber] Basissuche am DN von hidden: 0 success, Treffer=1 ["uid=hidden['cn', 'entryUUID', 'uid']"]
+[ohne employeeNumber] Basissuche an nie vorhandenem DN: 32 noSuchObject, Treffer=0 []
+[ohne employeeNumber] Compare uid=hidden: 6 compareTrue
+[ohne employeeNumber] Anlage an demselben DN (Sonde): 68 entryAlreadyExists
+[ohne employeeNumber] Modify am DN: 0 success
+
+=== D5 ganzer Unterbaum ou=sales gesperrt ===
+[sales gesperrt] Teilbaumsuche (entryUUID=<hidden>): 0 success, Treffer=0 []
+
+=== D6 Konto aus der Such-Basis verschoben ===
+[verschoben] Teilbaumsuche unter Such-Basis (entryUUID): 0 success, Treffer=0 []
+[verschoben] Suche ab Suffix (entryUUID): 32 noSuchObject, Treffer=0 []
+
+=== D7 Selbsttest-Kandidaten: Basis nicht lesbar / Rechte ganz weg ===
+bind ohne jedes Datenrecht: 0 success
+Teilbaumsuche an der Such-Basis ohne jedes Recht: 32 noSuchObject, Treffer=0 []
+ou=people gesperrt, Suche ab Such-Basis (inetOrgPerson): 0 success, Treffer=0 []
+Control 1.3.6.1.4.1.42.2.27.9.5.2 (Get Effective Rights) an hidden: 12 unavailableCriticalExtension, Treffer=0 []
+
+=== E1 Anlage mit userPassword; Loeschen und Neuanlegen eines referenzierten DN (Default add_content_acl) ===
+[default] svc legt uid=pwneu mit selbst gewaehltem userPassword an: 0 success
+[default]   Bind als pwneu mit diesem Kennwort: 0 success
+[default] svc loescht alice (DN steht in superadmins): 0 success
+[default]   superadmins.member: ['uid=alice,ou=people,ou=iam,dc=zp,dc=test']
+[default] svc legt uid=alice mit eigenem Kennwort neu an: 0 success
+[default]   Bind neues alice: 0 success
+[default]   neues alice schreibt ausserhalb der Such-Basis: 0 success
+
+=== E2 dasselbe mit refint-Overlay (superadmins hat genau ein Mitglied) ===
+refint aktiviert: 0 success
+[refint] svc loescht alice (DN steht in superadmins): 0 success
+[refint]   superadmins.member: ['uid=alice,ou=people,ou=iam,dc=zp,dc=test']
+[refint] svc legt uid=alice mit eigenem Kennwort neu an: 0 success
+[refint]   Bind neues alice: 0 success
+[refint]   neues alice schreibt ausserhalb der Such-Basis: 0 success
+refint entfernt: 0 success
+
+=== E3 dasselbe mit olcAddContentAcl=TRUE ===
+olcAddContentAcl=TRUE: 0 success
+[content-acl] svc legt uid=pwneu mit selbst gewaehltem userPassword an: 50 insufficientAccessRights
+[content-acl]   Bind als pwneu mit diesem Kennwort: 49 invalidCredentials
+[content-acl] Anlage ohne Kennwort (Aufgabe): 0 success
+[content-acl] Gruppe anlegen (member nur an cn=app): 50 insufficientAccessRights
+[content-acl] svc: alice wegbenennen: 0 success
+[content-acl] svc: mallory auf DN von alice umbenennen: 0 success
+[content-acl]   dieser Benutzer schreibt ausserhalb: 0 success
+
+=== E4 Verschieben ueber die Grenze der Such-Basis ===
+Konto aus der Such-Basis hinaus verschieben: 50 insufficientAccessRights
+Konto von aussen in die Such-Basis holen: 50 insufficientAccessRights
+
+=== E5 Unterscheidung verborgen / nicht vorhanden ohne schreibende Wirkung ===
+[none] verborgen: Modify mit leerer Werteliste (delete telephoneNumber): 50 insufficientAccessRights
+[none] verborgen: Modify mail: 50 insufficientAccessRights
+[none] verborgen: Compare: 32 noSuchObject
+[none] nicht vorhanden: Modify mit leerer Werteliste (delete telephoneNumber): 32 noSuchObject
+[none] nicht vorhanden: Modify mail: 32 noSuchObject
+[none] nicht vorhanden: Compare: 32 noSuchObject
+[disclose] verborgen: Modify mit leerer Werteliste (delete telephoneNumber): 50 insufficientAccessRights
+[disclose] verborgen: Modify mail: 50 insufficientAccessRights
+[disclose] verborgen: Compare: 50 insufficientAccessRights
+[disclose] nicht vorhanden: Modify mit leerer Werteliste (delete telephoneNumber): 32 noSuchObject
+[disclose] nicht vorhanden: Modify mail: 32 noSuchObject
+[disclose] nicht vorhanden: Compare: 32 noSuchObject
+
+=== Versionen ===
+supportedControl enthaelt Paged Results: True

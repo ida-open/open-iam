@@ -1,0 +1,9 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+H0 Scopes der Admin-Berechtigungen: ['delegate', 'delegate-members', 'impersonate', 'impersonate-members', 'manage', 'manage-group-membership', 'manage-members', 'manage-membership', 'manage-membership-of-members', 'map-role', 'map-role-client-scope', 'map-role-composite', 'map-roles', 'map-roles-client-scope', 'map-roles-composite', 'reset-password', 'view', 'view-members']
+H0 verneinende Richtlinie: HTTP 201
+W1 Berechtigung 'reset-password' auf alle Benutzer allein fuer einen anderen: 201
+W2 gewoehnlicher Benutzer: {'kennwort': 403, 'kennwort-per-PUT': 403, 'actions-email': 403, 'required-action': 403, 'email': 403, 'deaktivieren': 403, 'aktivieren': 403}; hinterlegte Credentials=[]
+W2 Verwalter: {'kennwort': 403, 'kennwort-per-PUT': 403, 'actions-email': 403, 'required-action': 403, 'email': 403, 'deaktivieren': 403, 'aktivieren': 403}; hinterlegte Credentials=[]
+W3 Anlegen mit Kennwort: HTTP 403, angelegt=False, hinterlegte Credentials=-
+W4 Anlegen ohne Kennwort / loeschen: 201 / 403

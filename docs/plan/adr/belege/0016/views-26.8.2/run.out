@@ -1,0 +1,20 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+V0 tatsaechlich zugewiesen: realm 'unlisted', Client 'other' Rolle 'foreign' (Client nicht in der Liste)
+V1 Gesamtansicht: HTTP 200 {'realm': [], 'clients': {}}
+V2 realm unmittelbar: HTTP 200 ['default-roles-probe', 'unlisted']
+V3 realm effektiv: HTTP 200 ['default-roles-probe', 'offline_access', 'uma_authorization', 'unlisted']
+V4 Client 'other' unmittelbar (Kennung bekannt): HTTP 200 []
+V5 Client 'other' effektiv (Kennung bekannt): HTTP 200 []
+V6 Benutzer lesen, Rollenfelder: HTTP 200 {}
+V7 fremde realm-Rolle entziehen: 403 | fremde Client-Rolle entziehen: 403
+Z0 Berechtigung Roles samt 'super': 201
+Z1 zuweisbar fuer person, app: HTTP 200 ['writer']
+Z2 Rolle lesen: HTTP 200, composite=True
+Z3 Bestandteile lesen: HTTP 200 ['manage-users']
+Z4 'super' zuweisen: 403
+Z5 wirksame Verwaltungsrollen von person danach: HTTP 200 []
+P0 vor dem Schutz: rolle entziehen / zuweisen 204 204
+P1 Schutz: 201
+P2 geschuetzt: rolle entziehen 204 | rolle zuweisen 204 | client-rolle zuweisen 204 | aus gelisteter Gruppe 403 | gelisteter Gruppe beitreten 403
+P3 tatsaechlich (Administrator): realm=['default-roles-probe', 'listed'] Gruppen=['listed-group', 'protected']

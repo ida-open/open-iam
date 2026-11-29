@@ -1,0 +1,19 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+A0 Berechtigungen samt Rolle 'boss' und Gruppe 'admin-group': 201 201
+A1 Realm-Rolle mit manage-users zuweisen: 403
+A2 Gruppe mit manage-users beitreten: 403
+A3 wirksame Verwaltungsrollen von person danach: HTTP 200 []
+A4 Rollen der Gruppe lesen: HTTP 200
+A5 Verwaltungsrecht aus zusammengesetzter Client-Rolle erkennen: HTTP 200 ['manage-users']
+G0 Mitglied der gelisteten Gruppe, Berechtigung 'Groups' entfernt: 204
+G1 Gruppen lesen: HTTP 200 ['listed-group']
+G2 Gruppe verlassen: 403
+G3 tatsaechlich (Administrator): ['listed-group']
+C0 vorher: Client 'app' gefunden=True
+C1 Sicht auf 'app' entfernt: 204 201
+C2 Client 'app' suchen: HTTP 200, gefunden=False
+C3 Zuordnungen des Clients lesen (Kennung bekannt): HTTP 200 ['writer']
+C4 Client-Rolle entziehen: 204
+C5 tatsaechlich (Administrator): []
+D1 Realm 'MixedCase' angelegt HTTP 201; Standard-Rolle=default-roles-mixedcase

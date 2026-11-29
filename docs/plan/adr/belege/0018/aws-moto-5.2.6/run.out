@@ -1,0 +1,185 @@
+# Image (Server und Client): motoserver/moto:5.2.6@sha256:344e076f31ad1f5ff1ec4492f741e7d42911d1c7a1ef9b1590f56c340b968513
+V | moto=5.2.6.dev boto3=1.44.9 botocore=1.44.9
+O-iam | CreateUser: OK
+O-iam | GetUser: OK
+O-iam | UpdateUser: OK
+O-iam | ListUsers: OK
+O-iam | TagUser: OK
+O-iam | ListUserTags: OK
+O-iam | CreateGroup: OK
+O-iam | GetGroup: OK
+O-iam | UpdateGroup: OK
+O-iam | ListGroups: OK
+O-iam | AddUserToGroup: OK
+O-iam | RemoveUserFromGroup: OK
+O-iam | AttachUserPolicy: OK
+O-iam | ListAttachedUserPolicies: OK
+O-iam | DetachUserPolicy: OK
+O-iam | AttachGroupPolicy: OK
+O-iam | ListAttachedGroupPolicies: OK
+O-iam | DetachGroupPolicy: OK
+O-iam | AttachRolePolicy: OK
+O-iam | ListAttachedRolePolicies: OK
+O-iam | DetachRolePolicy: OK
+O-iam | GetRole: OK
+O-iam | ListRoles: OK
+O-iam | GetPolicy: OK
+O-iam-nicht-genutzt | ListGroupsForUser: OK ['cov-g']
+O-iam-nicht-genutzt | ListEntitiesForPolicy: OK ['cov-u']
+O-ic | ListInstances (Fixture): identityStoreId=d-z6prrqcj43
+O-ic | CreateUser: OK
+O-ic | CreateGroup: OK
+O-ic | CreateGroupMembership: OK
+O-ic | UpdateUser: 500/500 <!doctype html>
+<html lang=en>
+<title>500 Internal Server Error</title>
+<h1>Internal Server Error</h1>
+<p>The server encountered a
+O-ic | UpdateGroup: 500/500 <!doctype html>
+<html lang=en>
+<title>500 Internal Server Error</title>
+<h1>Internal Server Error</h1>
+<p>The server encountered a
+O-ic | ListUsers: OK
+O-ic | ListGroups: OK
+O-ic | GetUserId(ExternalId): ResourceNotFoundException/400 USER not found.
+O-ic | GetGroupId(ExternalId): ResourceNotFoundException/400 GROUP not found.
+O-ic | GetUserId(UniqueAttribute userName, Gegenprobe): OK trifft angelegtes Objekt=True
+O-ic | GetGroupId(UniqueAttribute displayName, Gegenprobe): OK trifft angelegtes Objekt=True
+O-ic | ListGroupMemberships: OK
+O-ic | DeleteGroupMembership: OK
+O-sso | CreateAccountAssignment: OK Status=SUCCEEDED RequestId vorhanden=True
+O-sso | DescribeAccountAssignmentCreationStatus: OK SUCCEEDED
+O-sso-gegenprobe | DescribeAccountAssignmentCreationStatus nie vergebene RequestId: ResourceNotFoundException/400 
+O-sso | ListAccountAssignments: OK n=1
+O-sso | DeleteAccountAssignment: OK Status=SUCCEEDED RequestId vorhanden=True
+O-sso | DescribeAccountAssignmentDeletionStatus: OK SUCCEEDED
+O-sso | ListPermissionSets: OK
+O-sso | DescribePermissionSet: OK
+R-user-gegenprobe | zweite Anlage gleichen Namens ohne Loeschen: EntityAlreadyExists/409
+R-user-gegenprobe | Anlage in anderer Schreibweise ohne Loeschen: OK
+R-user | Neuanlage nach Loeschen: neue Kennung=True (s4lcww68fbo6hmfdagoq -> mbm0wg1rem5ka8gs3il2); ARN gleich=True
+R-user | 30 weitere Zyklen: wiederverwendete Kennungen=0
+R-group-gegenprobe | zweite Anlage gleichen Namens ohne Loeschen: EntityAlreadyExists/409
+R-group-gegenprobe | Anlage in anderer Schreibweise ohne Loeschen: OK
+R-group | Neuanlage nach Loeschen: neue Kennung=True (n20bo03o7p3y4qk3cixo -> uw78p8gw3vyh8lij6pl0); ARN gleich=True
+R-group | 30 weitere Zyklen: wiederverwendete Kennungen=0
+R-role-gegenprobe | zweite Anlage gleichen Namens ohne Loeschen: EntityAlreadyExists/409
+R-role-gegenprobe | Anlage in anderer Schreibweise ohne Loeschen: OK
+R-role | Neuanlage nach Loeschen: neue Kennung=True (AROARZPUZDIKLW4SNSDGL -> AROARZPUZDIKDMRZUZSJR); ARN gleich=True
+R-role | 30 weitere Zyklen: wiederverwendete Kennungen=0
+R-user | GetUser mit UserId statt UserName (bestehender Benutzer): NoSuchEntity/404
+R-user-gegenprobe | GetUser mit UserName: OK UserId passt=True
+R-user | UpdateUser NewUserName: UserId bleibt=True; GetUser alter Name: NoSuchEntity/404
+R-group | UpdateGroup NewGroupName: GroupId bleibt=True; GetGroup alter Name: NoSuchEntity/404
+R-policy | DeletePolicy bei bestehender Anhaengung: OK
+R-policy | Neuanlage anderer Inhalt, gleicher Name: ARN gleich=True PolicyId neu=True; GetPolicy alte ARN: OK
+R-ic-user-gegenprobe | zweite Anlage gleicher UserName: ConflictException/400
+R-ic-user | Neuanlage nach Loeschen: neue UserId=True; DescribeUser alte Id: ResourceNotFoundException/400; neue Id: OK
+R-ic-group-gegenprobe | zweite Anlage gleicher DisplayName: ConflictException/400
+R-ic-group | Neuanlage nach Loeschen: neue GroupId=True; DescribeGroup alte Id: ResourceNotFoundException/400
+R-ps-gegenprobe | zweites Permission Set gleichen Namens: OK
+R-ps | Permission Set neu: neue ARN=True; DescribePermissionSet alte ARN: ResourceNotFoundException/400
+L-user | DeleteUser mit Mitgliedschaft und angehaengter Policy: DeleteConflict/409 Cannot delete entity, must detach all policies first.
+L-user-nurGruppe | DeleteUser mit Gruppenmitgliedschaft ohne Policy: OK
+L-user-nurGruppe | GetGroup danach: lm enthalten=True
+L-user-nurGruppe | nach Neuanlage lm (UserId k2knjovv7zevoodr8pe8 -> ftiv0uwmifsyhp1aofb0): GetGroup fuehrt=[('lm', 'k2knjovv7zevoodr8pe8')]; ListGroupsForUser=[]
+L-marker | CreateUser mit Tags, ListUserTags=[('marker', 'm-1')]
+L-group | DeleteGroup mit Mitglied und Policy: OK
+L-group | nach Neuanlage lg2: Mitglieder=[] Policies=[] ListGroupsForUser(lu2)=[]
+L-role | DeleteRole mit angehaengter Policy: DeleteConflict/409 Cannot delete entity, must detach all policies first.
+L-ic | vorher: Mitglied=True Zuweisung=True
+L-ic | nach DeleteUser: Mitgliedschaft mit alter Id bleibt=True Zuweisung mit alter Id bleibt=True
+L-ic | nach Neuanlage: neue Id Mitglied=False Zuweisung=False
+L-ic | DeleteAccountAssignment der verwaisten Zuweisung: OK; danach vorhanden=False
+S-iam | AddUserToGroup 1.: OK
+S-iam | AddUserToGroup 2. (schon Mitglied): OK
+S-iam | AttachUserPolicy 1.: OK
+S-iam | AttachUserPolicy 2.: OK
+S-iam | AddUserToGroup unbekannter Benutzer: NoSuchEntity/404
+S-iam | AttachUserPolicy unbekannte Policy: NoSuchEntity/404
+S-iam | ListAttachedUserPolicies nach doppeltem Attach: n=1
+S-iam | GetGroup nach doppeltem Add: Mitglieder=1
+S-iam | RemoveUserFromGroup 1.: OK; 2.: NoSuchEntity/404
+S-iam | DetachUserPolicy 1.: OK; 2.: NoSuchEntity/404
+S-ic | Kennzeichen: ListUsers(Filter UserName) n=1 NickName=marker-1 ExternalIds=None
+S-ic | Kennzeichen: DescribeGroup Description=marker-2; ListGroups Description=['marker-2']
+S-ic | CreateGroupMembership 1.: OK; 2.: OK
+S-ic | ListGroupMemberships nach zweimaligem Anlegen: Eintraege=2 verschiedene MembershipIds=2
+S-ic | CreateGroupMembership mit nie vergebener UserId: ResourceNotFoundException/400
+S-sso | CreateAccountAssignment 1.: OK; 2.: OK; gelistete Eintraege=2
+S-sso | CreateAccountAssignment nie vergebene PrincipalId: OK SUCCEEDED
+S-sso | CreateAccountAssignment nie angelegtes PermissionSet: OK SUCCEEDED
+S-sso | DeleteAccountAssignment nicht vorhandene Zuweisung: ResourceNotFoundException/400
+G-iam | ListUsers MaxItems=1: geliefert=12 IsTruncated=False Marker=nein
+G-iam | ListGroups MaxItems=1: geliefert=8 IsTruncated=None Marker=nein
+G-iam | ListRoles MaxItems=1: geliefert=1 IsTruncated=True Marker=ja
+G-iam | GetGroup MaxItems=1: geliefert=3 IsTruncated=None Marker=nein
+G-iam | ListUserTags MaxItems=1: geliefert=2 IsTruncated=False Marker=nein
+G-iam | ListAttachedUserPolicies MaxItems=1: geliefert=1 IsTruncated=True Marker=ja
+G-iam | ListAttachedGroupPolicies MaxItems=1: geliefert=1 IsTruncated=True Marker=ja
+G-iam | ListAttachedRolePolicies MaxItems=1: geliefert=1 IsTruncated=True Marker=ja
+G-iam | ListUsers liefert Tags je Benutzer: False 
+G-iam | GetUser liefert Tags: True
+G-ic | identitystore ListUsers MaxResults=1: geliefert=1 NextToken=ja
+G-ic | identitystore ListGroups MaxResults=1: geliefert=1 NextToken=ja
+G-ic | identitystore ListGroupMemberships MaxResults=1: geliefert=1 NextToken=ja
+G-ic | sso-admin ListPermissionSets MaxResults=1: geliefert=1 NextToken=ja
+G-ic | sso-admin ListAccountAssignments MaxResults=1: geliefert=1 NextToken=ja
+A-boundary | PutUserPermissionsBoundary: ResponseParserError
+A-boundary | PutRolePermissionsBoundary: OK
+A-fixture | Boundary an c-bounded gesetzt: False
+A-fixture | Boundary an Rolle rt-bnd gelesen: True
+A-sts | Durchsetzung aus, Trust-Policy erlaubt nur ec2: AssumeRoleWithWebIdentity (unsigniert, Token ohne JWT-Form): OK
+A-sts | Durchsetzung aus, nicht vorhandene Rolle (Gegenprobe): AssumeRoleWithWebIdentity (unsigniert, Token ohne JWT-Form): OK
+A-start | Durchsetzung aus (Vorzustand): erfundener Schluessel ListUsers: OK
+A-start | POST /moto-api/reset-auth 0 -> HTTP 200
+A-cred | erfundener Schluessel: InvalidClientTokenId/403
+A-cred | richtiger Schluessel, falsches Secret: SignatureDoesNotMatch/403
+A-cred | erfundener Schluessel identitystore: 403/403
+A-cred | unsigniert: ResponseParserError
+A-cred-gegenprobe | c-admin ListUsers: OK
+A-action | c-lister ListUsers: OK; DeleteUser: AccessDenied/403 User: arn:aws:iam::123456789012:user/c-lister is not authorized to perform: iam:DeleteUser
+A-deny | c-deny (Allow * + Deny DeleteUser) DeleteUser: AccessDenied/403; ListUsers: OK
+A-resource | c-resource (nur user/rt-target) Attach an rt-target: AccessDenied/403; an rt-foreign: AccessDenied/403
+A-resource | c-denyres (Deny nur user/rt-foreign) Attach an rt-foreign: OK; an rt-target: OK
+A-resource | c-resource an sich selbst (c-resource): AccessDenied/403
+A-condition | c-cond (iam:PolicyARN = rt-allowed) Attach rt-allowed: OK; rt-other: OK
+A-boundary | c-bounded (Allow *, Boundary nur ListUsers) ListUsers: OK; DeleteUser: OK
+A-boundary | c-bounded CreatePolicy: OK
+A-ic | Fehlerform identitystore ohne Recht: Code=403/403 Meldung='<?xml version="1.0" encoding="utf-8"?>\n<ErrorResponse><Errors><Error><Code>AccessDenied</C'
+A-ic | c-lister (nur iam:ListUsers) identitystore CreateUser: 403/403; c-admin: OK
+A-ic | c-lister sso-admin ListPermissionSets: 403/403; c-admin: OK
+A-sts | Durchsetzung an: AssumeRoleWithWebIdentity (unsigniert, Token ohne JWT-Form): ResponseParserError
+A-sts | Durchsetzung an, Trust-Policy erlaubt nur ec2, zweiter Versuch: AssumeRoleWithWebIdentity (unsigniert, Token ohne JWT-Form): ResponseParserError
+A-role | AssumeRole rt-web durch c-admin: ResponseParserError
+A-role | AssumeRole rt-restr durch c-admin: OK
+A-role | rt-restr (nur iam:ListUsers) ListUsers: OK; DeleteUser: AccessDenied/403
+A-role-gegenprobe | falsches Session-Token: InvalidClientTokenId/403
+A-role | AssumeRole rt-bnd durch c-admin: OK
+A-boundary-rolle | rt-bnd (Allow *, Boundary nur iam:ListUsers) ListUsers: OK; DeleteUser: OK; AttachRolePolicy an sich selbst: OK
+A-role | AssumeRole rt-nobnd durch c-admin: OK
+A-boundary-gegenprobe | rt-nobnd (Allow *, ohne Boundary) DeleteUser: OK
+A-ic | nur identitystore:ListUsers: ListUsers: OK; CreateUser: 403/403
+A-ic | nur sso:ListPermissionSets: ListPermissionSets: OK
+A-ic | nur sso-admin:ListPermissionSets: ListPermissionSets: 403/403
+BM-ic | identitystore CreateUser Eingaben: ['Addresses', 'Birthdate', 'DisplayName', 'Emails', 'Extensions', 'IdentityStoreId', 'Locale', 'Name', 'NickName', 'PhoneNumbers', 'Photos', 'PreferredLanguage', 'ProfileUrl', 'Roles', 'Timezone', 'Title', 'UserName', 'UserType', 'Website']
+BM-ic | identitystore CreateGroup Eingaben: ['Description', 'DisplayName', 'IdentityStoreId']
+BM-ic | CreateUser mit ExternalIds (SDK-Pruefung vor dem Senden): ParamValidationError Parameter validation failed: Unknown parameter in input: "ExternalIds", must be one of: IdentityStoreId, UserName, Name, DisplayName, NickName, ProfileUrl, Emails, Addres
+BM-ic | identitystore UpdateUser Doku: Updates the specified user metadata and attributes in the specified identity store.
+BM-ic | identitystore User (Ausgabe) fuehrt ExternalIds: True
+BM-ic | identitystore Shape ExternalIds: 
+BM-ic | identitystore Shape ExternalId: The identifier issued to this resource by an external identity provider.
+BM-ic | identitystore Shape AlternateIdentifier: A unique identifier for a user or group that is not the primary identifier. This value can be an identifier from an external identity provider (IdP) that is associated with the user, the group, or a unique attribute.
+BM-ic | identitystore Shape AttributeOperations: 
+BM-ic | identitystore Operationen mit Eingabefeld *ExternalId*: []
+BM-iam | iam GetUser Eingaben: ['UserName']
+BM-iam | iam GetGroup Eingaben: ['GroupName', 'Marker', 'MaxItems'] Ausgaben: ['Group', 'IsTruncated', 'Marker', 'Users']
+BM-iam | iam ListUsers Doku: ...g operations return a subset of the available attributes for the resource. This operation does not return the following attributes, even though they are an attribute of the returned object: PermissionsBoundary Tags To view all of the information for a user, see GetUser . You can 
+BM-iam | iam Group-Struktur fuehrt Tags: False; Operation TagGroup vorhanden: False
+# Server-Log moto: Ausnahmen, gezaehlt
+      3 KeyError: 'HTTP_AUTHORIZATION'
+      1 NotImplementedError: The put_user_permissions_boundary action has not been implemented
+      2 NotImplementedError: The update_group action has not been implemented
+      2 NotImplementedError: The update_user action has not been implemented
+      1 TypeError: argument of type 'NoneType' is not iterable

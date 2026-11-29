@@ -202,7 +202,7 @@ flowchart TB
 | `ARC-039` | Kanonisches fachliches Orakel | Objektzustand, Regelentscheidung, Audit, Outbox, Prozessstatus, Snapshot und externe Effekte |
 | `ARC-040` | E2E-Gate | JUnit-/JSON-Nachweise, Paritätsvergleich der Kompositionen, Fail-Closed bei fehlender Abdeckung |
 | `ARC-049` | Provisionierungs-Port | `ProvisioningTarget` mit `checkMapping`, `readState`, `apply` und dem rein lesenden `listAccounts`; das Framework bildet die Zielvorgabe aus Sollzustand und Abbildung, der Connector vergleicht und schreibt sie (SPEC-450): gemeinsamer Vertrag aller Connectoren (Driven Port des IAM-Moduls `open-iam-provisioning`) |
-| `ARC-050` | Keycloak-Connector | Connector für Keycloak (Driven Adapter), Einbindung optional; verwaltet Benutzer und gibt Rollen und Gruppen auch an vorhandene Service-Accounts, schreibt nie an Clients und legt keine Schlüssel an (SPEC-220; [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)) |
+| `ARC-050` | Keycloak-Connector | Connector für Keycloak (Driven Adapter), Einbindung optional; verwaltet Benutzer und gibt Rollen und Gruppen auch an vorhandene Service-Accounts, schreibt nie an Clients, legt keine Schlüssel an, arbeitet mit den Rechten der Pflichteinrichtung und prüft vor seiner Arbeit seine eigenen Verwaltungsrollen (SPEC-212, SPEC-220; [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)) |
 | `ARC-051` | SCIM-Connector | Connector für SCIM-2.0-Zielsysteme, nur Client (Driven Adapter), Einbindung optional |
 | `ARC-052` | LDAP-Connector | Connector für LDAP-v3-Verzeichnisse, nur Client (Driven Adapter), Einbindung optional |
 | `ARC-053` | Cloud-/Infrastruktur-Connector | Connectoren für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter), Einbindung optional |
@@ -917,7 +917,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei genehmigungspflichtiger Rolle nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
 | Eine Rolle mit Rechten in einem Ziel mit Identitäten auf einer Mehrnutzerklasse (SPEC-452) oder an einen Service-Account der Identität ist genehmigungspflichtig; weder die Freigabe von Rollenänderung oder Abbildung noch das Zuordnen eines Service-Accounts lässt eine solche Rolle mit nicht genehmigter Zuweisung entstehen | `ARC-076`, `ARC-075`, `ARC-095`, `ARC-096` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), SPEC-309 Nr. 8 |
 | Allein der Betreiber erklärt, dass an einem Ziel jeder Kubernetes-Benutzer bzw. jede Vault-Entity genau einer Person oder einem Programm gehört; ohne Erklärung gilt die Genehmigungspflicht | `ARC-090`, `ARC-096` | [`LH-FA-05`](lastenheft.md#lh-fa-05--provisionierung), SPEC-357 Nr. 7 |
-| Einem Konto eines Programms mit Verwaltungsrechten wird weder zugeordnet noch wird es aktiviert; Entzug und Deaktivieren wirken | `ARC-095`, `ARC-005` | [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), SPEC-450 Nr. 2 f) |
+| Einem Konto eines Programms mit Verwaltungsrechten wird weder zugeordnet noch wird es aktiviert; Entzug und Deaktivieren wirken, soweit das Ziel sie nicht verweigert (SPEC-212) | `ARC-095`, `ARC-005` | [`LH-FA-25`](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), SPEC-450 Nr. 2 f) |
 | Eine Beziehung der Art eines wirksamen Angebots entsteht auf jedem Weg nur nach der Zugriffsschranke; ein Angebot ändert sich nur mit einer zweiten Person | `ARC-109` | SPEC-423, SPEC-424 |
 | Der Bestellkatalog zeigt nur Zulässiges mit festen Feldern und sagt ohne Leserecht nichts über den Stand anderer | `ARC-110` | SPEC-413 |
 | Eine Vertretung ist befristet, nicht weitergebbar, gibt Leserecht allein für Anfragen, die gerade in Vertretung entschieden werden dürfen, und braucht eine eigene Erlaubnis; niemand zählt in einer Anfrage doppelt | `ARC-111`, `ARC-077` | SPEC-412, SPEC-310 Nr. 4 c) |
@@ -1776,7 +1776,8 @@ sequenceDiagram
 
 - a) **Bestandsaufnahme (`ARC-095`).** Sie liest die Konten eines Ziels allein über `listAccounts` (`ARC-049`), stuft
   sie ein und hält nur den jüngsten Bericht. Konten, die ein Ziel nicht aufzählt, etwa Service-Accounts bei Keycloak,
-  sucht der Connector zu den Abgleichswerten der Dienstidentitäten, die sie ihm nennt (SPEC-450). Zuordnen bestätigt
+  sucht der Connector zu den Abgleichswerten der Dienstidentitäten, die sie ihm nennt, verwaltete über ihre externe
+  Kennung (SPEC-450). Zuordnen bestätigt
   genau die in der Vorschau gezeigten Änderungen, Ausnehmen verhindert die Übernahme; beides sind entscheidende
   Handlungen ([`LH-FA-46`](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)).
 - b) **Erstübernahme und Eigentum.** Ein gefundenes, nicht verwaltetes Objekt übernimmt ein Auftrag nur bei bestätigter
@@ -1784,11 +1785,14 @@ sequenceDiagram
   `MutationGuard` und `MatchAttributeDirectory` geschützt (SPEC-365). Das Konto eines Programms nimmt allein eine
   Dienstidentität nach Bestätigung auf, nie die Automatik, und es wird nie gelöscht (SPEC-450). Mit
   Verwaltungsrechten wird es nicht zugeordnet, und das Zuordnen wird abgewiesen, solange nicht genehmigte Zuweisungen
-  dadurch genehmigungspflichtig würden (SPEC-364).
+  dadurch genehmigungspflichtig würden (SPEC-364). Findet ein Ziel ein verwaltetes Konto nicht mehr, gelten
+  Deaktivieren und Löschen als erreicht, und allein die bestätigte Zuordnung eines neuen löst die Aufzeichnung ab
+  (SPEC-450, SPEC-365).
 - c) **Zielkonfiguration (`ARC-096`).** Abbildung mit Geltungsbereich und Positivliste und das Einschalten der
   Erstübernahme werden vorgelegt und erst mit der Freigabe durch eine zweite Person wirksam, ohne Identitätsverwaltung
   durch einen anderen Principal; das Ausschalten wirkt sofort ([`LH-FA-05`](lastenheft.md#lh-fa-05--provisionierung)).
-  Ein Ziel ohne freigegebene Abbildung erhält keine Aufträge. Entfernt der Betreiber ein Ziel, werden seine offenen
+  Ein Ziel ohne freigegebene Abbildung erhält keine Aufträge. Die Objektklasse der Identitäten wechselt nicht, solange
+  Konten oder offene Aufträge bestehen (SPEC-452). Entfernt der Betreiber ein Ziel, werden seine offenen
   Aufträge verworfen und seine Abbildung entfällt; Konten und ihre Aufzeichnungen bleiben (SPEC-357 Nr. 4). Die Freigabe
   legt eine Neuableitung an, die den Sollzustand aller betroffenen Identitäten in Gruppen nachzieht (SPEC-408).
 - d) **Übrige Connector-Konfiguration.** Sie und die Bindungen legt allein der Betreiber fest (`ARC-090`, SPEC-404

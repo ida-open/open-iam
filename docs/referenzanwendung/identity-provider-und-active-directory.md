@@ -37,10 +37,23 @@ Der Realm der Anmeldung wird nicht provisioniert. Ein Realm ist kein Mandant: Di
 genehmigten Anfragen. Diese Clients stehen im Realm-Import; die Referenzanwendung legt über das Framework weder Clients
 noch Geheimnisse an.
 
-**Technische Identität des Connectors.** Ihr Client in `ref-target` führt im Realm-Import den Client-Scope
-`kc-admin-api`; ohne ihn beantwortet Keycloak 26.8.2 jeden Aufruf der Admin API mit 401. Für die Aufgaben an
-Service-Accounts trägt sie `manage-users` und `view-clients` aus `realm-management`; welche Rollen sie insgesamt
-braucht, ermittelt der Test je gepinnter Version.
+**Technische Identität des Connectors.** Ihr Client in `ref-target` führt den Client-Scope `kc-admin-api` als
+**Default**-Scope; ohne ihn war der erprobte Aufruf der Admin API von Keycloak 26.8.2 401. Der Realm führt die
+feingranularen Administrationsberechtigungen (`adminPermissionsEnabled`). Der Service-Account trägt aus
+`realm-management` allein `query-users`, `query-clients`, `query-groups` und `view-users`. Berechtigungen am Client
+`admin-permissions` geben ihm die Sicht auf die Clients, deren Rollen die Positivliste nennt, und auf
+`realm-management`, die Rechte an allen Benutzern und das Zuordnen der Rollen und Gruppen der Positivliste
+([Rechte im Ziel begrenzen](../user/betrieb-rechte-im-ziel.md#keycloak-keycloak)).
+
+Ob der Realm-Import Richtlinie und Berechtigungen tragen kann, ist nicht erprobt; erprobt ist ihre Einrichtung über die
+Admin API. Trägt der Import sie nicht, richtet sie ein Einrichtungsschritt nach dem Import ein. Die Geheimnisse der
+genannten Clients kann diese Identität lesen, und Kennwort und E-Mail-Adresse jedes ungeschützten Benutzers kann sie
+setzen; `ref-target` führt deshalb allein Testdaten und keine Clients, deren Geheimnis anderswo gilt.
+
+**Verwalterkonten.** `ref-target` führt außer dieser Identität keinen Benutzer und keinen Service-Account mit Rechten
+aus `realm-management`. Die Testfälle, die solche Konten brauchen, legen sie an; für den Fall der geschützten Gruppe
+richtet die Testfixture Gruppe, verneinende Richtlinie und Berechtigung ein
+([Verwalterkonten schützen](../user/betrieb-rechte-im-ziel.md#keycloak-verwalterkonten-schützen)).
 
 ## 3. Realm der Anmeldung
 

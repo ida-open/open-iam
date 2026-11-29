@@ -119,5 +119,6 @@ festlegt; kein Schritt ist an einem laufenden System erprobt, und Versionsnummer
   [die Befunde auswerten](betrieb-restore.md#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten)
 - [Den Messaging-Broker einrichten](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker) und
   [abgewiesene Zustellungen untersuchen](betrieb-messaging.md#abgewiesene-zustellungen-untersuchen)
-- [Rechte im Ziel begrenzen](betrieb-rechte-im-ziel.md)
+- [Rechte im Ziel begrenzen](betrieb-rechte-im-ziel.md), bei Keycloak auch
+  [Verwalterkonten schützen](betrieb-rechte-im-ziel.md#keycloak-verwalterkonten-schützen)
 - [Eine TLS-Verbindung reparieren](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben)

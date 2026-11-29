@@ -340,9 +340,14 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
     mit Rechten dort eine Genehmigung und übergibt für es weder Attribute noch Container. Melden Sie
     `administrativeRights` für ein solches Konto, das wirksam Verwaltungsrechte Ihres Ziels trägt, auch aus Gruppen
     oder zusammengesetzten Rollen: Das Framework ordnet es dann nicht zu, und einem verwalteten gibt es nichts mehr
-    dazu. Führt Ihre Aufzählung ein Konto nicht, suchen Sie es nach `serviceMatchValues` und liefern es genau einmal;
-    sonst beachten Sie die Werte nicht.
+    dazu. Führt Ihre Aufzählung ein Konto nicht, suchen Sie es nach `serviceMatchValues`, verwaltete Konten von
+    Programmen zusätzlich nach `serviceExternalIds`, und liefern jedes genau einmal, ein nicht vorhandenes gar nicht;
+    sonst beachten Sie beide Angaben nicht.
   - `readState` und `listAccounts` schreiben nie; mehr als ein Treffer ist `MATCH_AMBIGUOUS`.
+  - Findet `readState` ein verwaltetes Konto nicht mehr, gelten Deaktivieren und Löschen als erledigt. Melden Sie
+    deshalb **ein neu angelegtes Konto nie als Treffer über die Kennung** des gelöschten, sondern allein über das
+    Abgleichsmerkmal, und melden Sie einen Fehler statt eines leeren Ergebnisses, wenn Sie nicht lesen können, etwa
+    wegen fehlender Rechte. Sonst gilt eine Sperre als ausgeführt, während das Konto aktiv ist.
   - `apply` schreibt allein die Differenz zur Zielvorgabe und übernimmt nie ein vorhandenes Objekt
     (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht
     mehr. Halten Sie den Eigentumsnachweis mit `recordCreation` vor dem Senden fest und melden Sie Kennungen mit

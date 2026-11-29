@@ -88,8 +88,10 @@ sie brauchen, steht deshalb vorher.
 **Wirkung:** Der Sollzustand aller betroffenen Identitäten folgt dem neuen Stand: Es entstehen Aufträge, die Konten
 anlegen, ändern, Zuordnungen setzen oder entziehen. Bereits vorhandene Aufträge behalten ihre Abbildung.
 
-**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis, unbekanntes Feld oder, bei
-SCIM, LDAP und Active Directory, Identitäten auf einer Gruppenklasse), `TARGET_CHANGE_PENDING` (je Ziel ist höchstens
+**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis, unbekanntes Feld, bei SCIM,
+LDAP und Active Directory Identitäten auf einer Gruppenklasse oder ein
+[Wechsel der Objektklasse](#die-objektklasse-der-identitäten-wechseln) bei vorhandenen Konten),
+`TARGET_CHANGE_PENDING` (je Ziel ist höchstens
 eine Änderung offen, über Abbildung und Erstübernahme), `TARGET_CHANGE_STATE_INVALID` (nicht offen, oder der zugrunde
 liegende Stand ist überholt), `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `OBJECT_VERSION_CONFLICT`,
 `ACCESS_DENIED`, `ROLE_APPROVAL_REQUIRED` bei der Freigabe ([Rechte an Gruppen, Rollen und
@@ -103,6 +105,20 @@ nicht. Prüfen Sie vor der Freigabe, welche Attribute die Abbildung schreibt. Pr
 
 **Hinweis:** Vorlegende und freigebende Person werden nicht auf eigene Vorteile geprüft; sie stehen gemeinsam dafür ein.
 Ohne Identitätsverwaltung vergleicht das Framework nur Principals: Eine Person mit zwei Principals ändert dann allein.
+
+## Die Objektklasse der Identitäten wechseln
+
+**Wann:** wenn Identitäten in einem Ziel auf eine andere Klasse abgebildet werden sollen als bisher, etwa Benutzer
+statt Gruppen.
+
+Das geht **nicht am selben Ziel**, solange es für Identitäten verwaltete Konten, offene Zuordnungen oder nicht
+abgeschlossene Aufträge führt, auch nicht nach dem Entfernen und erneuten Binden: Vorlegen und Freigeben werden mit
+`CONNECTOR_CONFIGURATION_INVALID` abgewiesen.
+
+1. [Richten Sie ein weiteres Ziel ein](#ein-ziel-einrichten-und-ändern), mit der neuen Klasse.
+2. Entziehen Sie, was im bisherigen Ziel nicht bestehen bleiben darf, bevor Sie es entfernen.
+
+**Erfolg:** Die Abbildung des neuen Ziels ist `APPLIED`.
 
 ## Ein Ziel entfernen
 
@@ -197,6 +213,10 @@ nicht mehr.
 **Wenn sie schon gestrichen ist:** Prüfen Sie die gemeldeten Abweichungen und entfernen Sie die Zuordnungen mit den
 Mitteln des Ziels.
 
+> **Bei Keycloak gibt es für einen gestrichenen Client keine Meldung.** Nennt die Positivliste einen Client nicht mehr,
+> liest das Framework seine Rollen nicht; bestehende Zuordnungen bleiben unentdeckt. Prüfen Sie vor dem zweiten Schritt
+> [am Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak), dass keine mehr besteht.
+
 ## Rechte an Gruppen, Rollen und Dienstkonten eines Ziels vergeben
 
 **Wann:** wenn Identitäten auf eine Klasse abgebildet werden, deren Rechte mehrere nutzen können (Mehrnutzerklasse),
@@ -283,7 +303,8 @@ werden Konten mit passendem Abgleichsmerkmal übernommen.
 `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED` (auch bei gesperrter oder ausgetretener vorlegender Person).
 
 **Grenzen:** Nach einem Restore und nach dem Entfernen des Ziels ist die Erstübernahme aus. Wird sie ausgeschaltet,
-übernimmt auch ein schon wartender Auftrag nichts mehr (`SCOPE_VIOLATION`).
+übernimmt auch ein schon wartender Auftrag nichts mehr (`SCOPE_VIOLATION`). Ein Konto, das an die Stelle eines
+[im Ziel gelöschten verwalteten](#ein-im-ziel-gelöschtes-konto-ersetzen) getreten ist, übernimmt sie nie.
 
 ## Den Eigentumsnachweis wählen
 
@@ -346,7 +367,9 @@ Abbildung am Konto geschrieben und durch Lesen bestätigt hat;** die nächste Be
 | `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING` | Berechtigung bzw. Identität fehlt, auch Leserecht auf ein gezeigtes Attribut |
 
 **Grenzen:** Ändert sich der Sollzustand vor der Bestätigung, etwa durch einen Austritt, entfällt die Zuordnung. Der
-Bericht kann Personendaten verwaister Konten enthalten; vergeben Sie `inventory.read` sparsam.
+Bericht kann Personendaten verwaister Konten enthalten; vergeben Sie `inventory.read` sparsam. Bei Keycloak fehlen den
+Mitgliedschaften im Bericht die Standard-Rolle des Realms und die
+[Rollen von Clients, die die Positivliste nicht nennt](betrieb-rechte-im-ziel.md#keycloak-keycloak).
 
 **Abgleichsmerkmale** sind geschützt: Ihr Ändern braucht eine Erlaubnis, die das Attribut ausdrücklich nennt, und
 niemand ändert das der eigenen Person.
@@ -369,7 +392,9 @@ Personen beantragt, rezertifiziert, gesperrt und entzogen werden.
 - ein Client mit eingeschaltetem Service-Account im Realm des Ziels, nicht im Realm `master`; sein Benutzer heißt
   `service-account-` und die Client-ID **in Kleinschreibung** (Client `Robot.App`: `service-account-robot.app`),
 - der Service-Account trägt keine Rolle des Clients `realm-management`, auch nicht über eine Gruppe oder eine
-  zusammengesetzte Rolle,
+  zusammengesetzte Rolle, und keine Verwaltungsrechte auf anderem Weg: Rechte aus feingranularen
+  Administrationsberechtigungen erkennt das Framework nicht,
+- das Quellattribut des Abgleichsmerkmals ist nicht pseudonymisiert,
 - ein [Keycloak-Ziel mit freigegebener Abbildung](#ein-ziel-einrichten-und-ändern), deren Positivliste die Rollen und
   Gruppen nennt, und [begrenzte Rechte im Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak),
 - eine verantwortliche Person für das Programm und eine zweite, die zuordnet,
@@ -391,7 +416,10 @@ Personen beantragt, rezertifiziert, gesperrt und entzogen werden.
 5. Bestätigen Sie die Zuordnung (`assign`). Die verantwortliche Person kann das nicht selbst.
 
 **Erfolg:** Der Auftrag ist erfolgreich, die nächste Bestandsaufnahme führt den Service-Account als `MANAGED`, und ein
-neu abgerufenes Token des Clients trägt die Realm-Rollen, die Client-Rollen und die Rollen aus den Gruppen.
+neu abgerufenes Token des Clients trägt die Realm-Rollen, die Client-Rollen und die Rollen aus den Gruppen. Erprobt ist
+das mit Keycloak 26.8.2 und Clients in den Voreinstellungen der Admin-API. Ob ein Client, dessen Einstellungen die
+Rollen im Token einschränken (etwa abgeschaltetes „Full scope allowed“), sie ebenso trägt, ist nicht erprobt; prüfen Sie
+es an Ihrem Client.
 
 **Sperren und beenden** geschieht an der Dienstidentität:
 
@@ -413,15 +441,16 @@ einer Person geprüft.
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
-| Service-Account fehlt im Bericht | Keine Dienstidentität trägt seinen Namen, oder das Attribut dafür ist pseudonymisiert: Dann lässt er sich nicht zuordnen |
-| `ADOPTION_NOT_ALLOWED` | Identität ist keine Dienstidentität, es ist der Service-Account des Connectors selbst, er ist ausgenommen, er trägt Verwaltungsrechte (`NOT_ASSIGNABLE`), oder das Ziel ist der Realm `master` |
+| Service-Account fehlt im Bericht | Keine Dienstidentität trägt seinen Namen, oder das Attribut dafür ist pseudonymisiert: Dann lässt er sich nicht zuordnen. Zugeordnete erscheinen unabhängig vom Namen |
+| `ADOPTION_NOT_ALLOWED` | Identität ist keine Dienstidentität, es ist der Service-Account des Connectors selbst, er ist ausgenommen, er trägt Verwaltungsrechte (`NOT_ASSIGNABLE`), das Attribut des Abgleichsmerkmals ist pseudonymisiert, oder das Ziel ist der Realm `master` |
 | `FOUR_EYES_VIOLATION` | Die verantwortliche Person ordnet zu: eine andere Person |
 | `ROLE_APPROVAL_REQUIRED` | Direkte Zuweisung, oder beim Zuordnen bestehen welche: entziehen, beantragen, neue Vorschau |
 | Auftrag mit `MAPPING_VIOLATION` | Es gibt keinen Benutzer dieses Namens: Client bzw. Service-Account anlegen lassen. Das Framework legt ihn nie an |
 | Auftrag mit `SCOPE_VIOLATION` | Der Benutzer ist nicht zugeordnet, auch ein nach dem Löschen neu entstandener: zuordnen |
 | Auftrag mit `PRIVILEGE_EXCEEDED` | Der Service-Account trägt jetzt Verwaltungsrechte, oder eine Rolle aus `realm-management` soll zugeordnet werden: Rechte in Keycloak entfernen bzw. Rolle ändern, den Auftrag verwerfen und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) |
 | Auftrag mit `CREDENTIALS_INVALID` | Auch: dem Client der technischen Identität fehlt der Client-Scope `kc-admin-api` |
-| Auftrag mit `INSUFFICIENT_RIGHTS` | [Rechte der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen |
+| Auftrag mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahme mit `INVENTORY_FAILED` | [Rollen und Berechtigungen der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen: Der Connector verweigert, wenn sein Selbsttest scheitert |
+| Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt, oder sie bzw. der Client der Rolle steht in keiner [Berechtigung](betrieb-rechte-im-ziel.md#keycloak-keycloak) |
 
 **Grenzen und Restrisiken:**
 
@@ -430,17 +459,80 @@ einer Person geprüft.
 - **Wer das Client-Geheimnis kennt, nutzt die genehmigten Rechte mit.** Zwei Personen gemeinsam, auch mit einer, die es
   kennt, können dem Programm weitere geben. Wählen Sie Genehmigende und Prüfende entsprechend.
 - **Erhält ein zugeordneter Service-Account in Keycloak Verwaltungsrechte,** ordnet ihm das Framework nichts mehr zu und
-  aktiviert ihn nicht; Entzug, Sicherheitssperre und Austritt wirken weiter. Es entzieht die Verwaltungsrechte nicht
-  und bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme
-  ([Abweichungen behandeln](#abweichungen-im-ziel-drift-behandeln)). Auch eine Gruppe der Positivliste kann solche
-  Rechte vermitteln; prüfen Sie die Gruppen, bevor Sie sie aufnehmen.
+  aktiviert ihn nicht; Entzug, Sicherheitssperre und Austritt wirken weiter. Eine Prüfung auf Abweichungen meldet ihn
+  und führt ihn, soweit sie zurückführt (`RECONCILE_MANAGED`), allein durch Entzug und Deaktivieren auf den Sollzustand
+  zurück, etwa wenn jemand einen gesperrten in Keycloak wieder aktiviert. Das Framework entzieht die Verwaltungsrechte
+  nicht und bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme
+  ([Abweichungen behandeln](#abweichungen-im-ziel-drift-behandeln)). Erkannt werden allein die Rollen des Clients
+  `realm-management`, auch aus einer zusammengesetzten Rolle. Eine Gruppe oder Rolle der Positivliste, die solche Rechte
+  vermittelt, weist Keycloak in der Pflichteinrichtung beim Zuweisen ab; prüfen Sie Gruppen und Rollen trotzdem, bevor
+  Sie sie aufnehmen. Steht der Service-Account als Verwalterkonto in der [geschützten
+  Gruppe](betrieb-rechte-im-ziel.md#keycloak-verwalterkonten-schützen), kann das
+  Framework ihn nicht deaktivieren: **Eine Sperre wirkt dann nicht, und ein Austritt entzieht allein die Rollen.**
 - Rechte außerhalb der Positivliste entzieht das Framework nie. Sie ruhen mit dem Deaktivieren und wirken nach dem
-  Aktivieren wieder.
+  Aktivieren wieder. Rollen von Clients, die die Positivliste nicht nennt,
+  [sieht es nicht](betrieb-rechte-im-ziel.md#keycloak-keycloak), auch nicht in Prüfung und Bestandsaufnahme.
 - Löschen Sie den Service-Account nicht in Keycloak: Der Tokenabruf des Clients scheitert dann. Entsteht danach ein
-  neuer Service-Account, ist er aktiv und nicht verwaltet; Sperre und Austritt wirken auf ihn erst nach erneuter
-  Zuordnung.
+  neuer Service-Account, ist er aktiv und nicht verwaltet.
+  **Sperre und Austritt gelten dann als ausgeführt, wirken auf den neuen aber erst nach erneuter Zuordnung,** und die
+  Identität lässt sich löschen, während er aktiv ist
+  ([Ein im Ziel gelöschtes Konto ersetzen](#ein-im-ziel-gelöschtes-konto-ersetzen)).
 - Die Bestandsaufnahme zeigt allein Service-Accounts, deren Name zu einer Dienstidentität passt. Verwaiste, auch solche
   mit Verwaltungsrechten, suchen Sie mit den Mitteln von Keycloak.
+
+## Ein im Ziel gelöschtes Konto ersetzen
+
+**Wann:** wenn ein verwaltetes Konto im Ziel nicht mehr besteht, etwa weil jemand es dort gelöscht hat, bei Keycloak
+auch der Service-Account mit seinem Client. Eine Prüfung auf Abweichungen meldet das. Es gilt für alle Ziele mit eigenen
+Konten; Kubernetes und Azure RBAC führen keine.
+
+> **Sperre und Austritt gelten dann als ausgeführt,** auch wenn im Ziel inzwischen ein neues Konto mit demselben
+> Abgleichsmerkmal aktiv ist. Dieses wirkt erst mit, wenn Sie es zugeordnet haben.
+
+- **Besteht kein neues:** Aufträge, die deaktivieren, entziehen oder löschen sollen, sind ohne Schreiben im Ziel
+  erfolgreich, und die Identität lässt sich löschen. Verlangt der Sollzustand ein aktives Konto, legt das Framework
+  eines an, soweit das Ziel das Anlegen kennt; einen Service-Account legt es nie an.
+- **Besteht ein neues mit demselben Abgleichsmerkmal:** Es ist nicht verwaltet und bleibt unverändert. Aufträge, die ein
+  aktives Konto verlangen, enden mit `SCOPE_VIOLATION`, auch bei eingeschalteter automatischer Erstübernahme.
+
+**Voraussetzungen:** `inventory.run`, `inventory.read`, `inventory.assign`; die zuordnende Person ist nicht die
+betroffene.
+
+**Schritte (neues Konto zuordnen):**
+
+1. Prüfen Sie im Ziel, dass das neue Konto derselben Person bzw. demselben Programm gehört; das Abgleichsmerkmal allein
+   belegt das nicht.
+2. Fordern Sie eine Bestandsaufnahme an. Es steht als `ASSIGNABLE` darin, sofern es dasselbe Abgleichsmerkmal trägt wie
+   das zuvor verwaltete.
+3. Prüfen Sie die Vorschau und bestätigen Sie sie (`previewAssignment`, `assign`), wie beim
+   [Übernehmen vorhandener Konten](#vorhandene-konten-übernehmen).
+
+**Erfolg:** Der Auftrag ist erfolgreich, die Aufzeichnung nennt das neue Konto, und das Audit führt die Ablösung. Steht
+die Identität unter Sperre oder ist sie ausgetreten, ist das neue Konto danach deaktiviert bzw. ohne Zuordnungen.
+
+**Wenn es scheitert:**
+
+- Es fehlt im Bericht: Das Abgleichsmerkmal nennt es nicht, oder bei einem Service-Account ist das Attribut
+  pseudonymisiert.
+- `AMBIGUOUS`: Es trägt ein anderes Abgleichsmerkmal als das zuvor verwaltete, oder mehrere Konten treffen die
+  Identität.
+- `NOT_ASSIGNABLE` bzw. `ADOPTION_NOT_ALLOWED`: Die Identität ist bereits `DELETED`, oder ein neuer Service-Account
+  trägt Verwaltungsrechte.
+
+Dann bleibt es nicht verwaltet; deaktivieren Sie es mit den Mitteln des Ziels.
+
+**Grenzen und Restrisiken:**
+
+- Das Framework erkennt das Fehlen allein durch Lesen in seinem Geltungsbereich. **Ein aus dem Geltungsbereich
+  verschobenes Konto** (etwa aus der Suchbasis eines Verzeichnisses), ein der technischen Identität verborgenes oder
+  verzögert sichtbares gilt ebenso als gelöscht und kann aktiv sein. Prüfen Sie jede Meldung.
+- **Zuordnungen außerhalb des Kontos** (etwa Gruppenmitglieder, die ein Verzeichnis nach Namen führt, oder Rollenzeilen
+  einer Datenbank) entzieht ein solcher Auftrag nicht. Ein neues Konto an derselben Stelle kann sie erben; räumen Sie
+  sie im Ziel auf.
+- **Dieselbe Kennung:** Trägt das neue Konto dieselbe Kennung wie das gelöschte (etwa eine Datenbankzeile mit denselben
+  Schlüsselwerten), erkennt das Framework den Wechsel nicht: Es behandelt das neue als das verwaltete und ändert es.
+- Steht die Identität für eine Gruppe oder ein anderes Objekt, das mehrere nutzen, erhalten mit der Zuordnung alle, die
+  das neue Objekt nutzen, die Rechte.
 
 ## Eine führende Quelle anbinden
 
@@ -655,7 +747,8 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 1. Legen Sie je Installation fest: `RECONCILE_MANAGED` (zurückführen) oder `REPORT_ONLY` (nur erkennen und melden, ohne
    Auftrag). Der Abstand der Prüfung ist `DRIFT_CHECK_INTERVAL` (24 h je Ziel und Abbildung).
 2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (verwaltetes Objekt), `DRIFT_REPORTED` (Objekte außerhalb der
-   Abbildung).
+   Abbildung, Konten von Programmen mit Verwaltungsrechten und
+   [im Ziel gelöschte Konten](#ein-im-ziel-gelöschtes-konto-ersetzen)).
 3. Gewollte Änderungen vollziehen Sie im Framework nach (Zuweisung, Abbildung), sonst werden sie überschrieben.
 
 **Erfolg:** Bei `RECONCILE_MANAGED` endet der neue Auftrag `VERIFIED`.
@@ -667,7 +760,8 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 
 - Bis zur nächsten Prüfung bleibt die Änderung im Ziel bestehen.
 - Verglichen wird nur, was die Abbildung nennt. Objekte außerhalb der Abbildung und Zuordnungen außerhalb der
-  Positivliste werden höchstens gemeldet, nie geändert.
+  Positivliste werden höchstens gemeldet, nie geändert. Bei Keycloak werden Rollen von Clients, die die Positivliste
+  nicht nennt, und die Standard-Rolle des Realms nicht gemeldet.
 - Zielobjekte, die weder ein Konto sind noch ein Auftrag führt, etwa fremde Gruppen, meldet die Prüfung nicht.
 - Unbestimmte berechnete Werte vergleicht und korrigiert sie nicht.
 - Ein selbst aktiviertes neues Active-Directory-Konto gilt nicht als Drift, solange das Framework es nicht selbst
@@ -874,6 +968,11 @@ Zielobjekt.
 | Vault | `entity`, `group` | — |
 | JDBC | keine | `row`, `login` |
 
+**Namen mit `system:`:** Bei Kubernetes ordnet das Framework einem Benutzer, dessen Name mit `system:` beginnt
+(gleich in welcher Schreibweise), nie etwas zu und übernimmt ihn nicht, auch nicht mit erklärter Eindeutigkeit.
+Verlangt die Abbildung eine Zuordnung für ihn, endet der Auftrag mit `MAPPING_VIOLATION`; die Bestandsaufnahme führt
+ihn, wenn er zu einer Identität passt, als `NOT_ASSIGNABLE`.
+
 Kubernetes führt keine Benutzerkonten: Wer unter einem Namen handelt, bestimmt die Anmeldung des Clusters. Wer eine
 Vault-Entity nutzt, bestimmen Aliasse, die das Framework nicht führt. Deshalb zählen `User` und `entity` mit, und weder
 Regeln noch Prozesse können in diesen Zielen Rechte zuweisen, solange der Betreiber nicht
@@ -887,7 +986,7 @@ eigenen Connectoren sagt der Connector, welche Klassen dazu zählen; das Framewo
 | `CREDENTIALS_INVALID` | Zugangsdaten ungültig oder abgelaufen |
 | `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte |
 | `OPERATION_REJECTED`, `OPERATION_UNSUPPORTED` | Ziel lehnt Operation oder Wert ab bzw. kann es nicht |
-| `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel |
+| `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel; bei Keycloak auch: Die Rolle ist vorhanden, aber für die technische Identität nicht zuweisbar oder ihr Client nicht sichtbar |
 | `PRIVILEGE_EXCEEDED` | Zuordnung außerhalb der Positivliste oder Rechtegrenze, auch bei einem Service-Account mit Verwaltungsrechten (nur verwerfen) |
 | `SCOPE_VIOLATION` | außerhalb des Geltungsbereichs, nicht verwaltetes oder ausgenommenes Objekt, fremder Server (nur verwerfen) |
 | `MAPPING_VIOLATION` | Wert oder Operation verletzt die Abbildung, Rückführung nicht zugelassen, unbestimmter Wert |

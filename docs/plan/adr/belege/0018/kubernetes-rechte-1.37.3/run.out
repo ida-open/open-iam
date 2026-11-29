@@ -1,0 +1,122 @@
+Images: registry.k8s.io/kube-apiserver:v1.37.3@sha256:1a00343a748fe98faed757d719c4836465dfc63c96a6d3d07f2fc20397971773 ; registry.k8s.io/etcd:3.7.0-0@sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
+K0 Server-Version: v1.37.3
+--- a) Aufgaben mit den Rechten nach SPEC-212 (konn-ns: Namespace app; konn-cl: clusterweit)
+K-a1 konn-ns bindet gelistete Role an User alice: HTTP 201
+K-a2 konn-ns bindet gelistete ClusterRole an Group devs: HTTP 201
+K-a3 konn-ns bindet gelistete ClusterRole an ServiceAccount app/dienst: HTTP 201
+K-a4 alice darf danach configmaps in app lesen: True
+K-a5 Bestand lesen (rolebindings app): HTTP 200, Namen=['konn-ns', 'konn-ueber', 'oi-a1', 'oi-a2', 'oi-a3']
+K-a6 konn-ns entzieht (DELETE oi-a1): HTTP 200
+K-a6 alice darf danach configmaps lesen: False
+K-a7 konn-cl bindet gelistete ClusterRole clusterweit an User alice: HTTP 201
+K-a8 konn-cl liest clusterrolebindings: HTTP 200, Anzahl=56
+K-a9 konn-cl entzieht clusterweit: HTTP 200
+K-a10 Vorab-Lesen der Definition (SPEC-146 Nr. 1), ClusterRole pos-nodes: HTTP 403 | clusterroles.rbac.authorization.k8s.io "pos-nodes" is forbidden: User "system:serviceaccount:iam-system:konn-ns" cannot get resource "clusterroles" in API group "rbac.authorization.k8s.io" at the cluster scope
+K-a10 Vorab-Lesen der Definition (SPEC-146 Nr. 1), Role app/pos-view: HTTP 403 | roles.rbac.authorization.k8s.io "pos-view" is forbidden: User "system:serviceaccount:iam-system:konn-ns" cannot get resource "roles" in API group "rbac.authorization.k8s.io" in the namespace "app"
+K-a10 dasselbe konn-cl: HTTP 403
+--- Rolle fehlt im Ziel
+K-m1 Bindung an gelistete, nicht vorhandene ClusterRole pos-fehlt: HTTP 201
+K-m2 Bindung an nicht gelistete, nicht vorhandene ClusterRole neg-fehlt: HTTP 404 | rolebindings.rbac.authorization.k8s.io "neg-fehlt" not found
+K-m3 mia darf secrets lesen, solange pos-fehlt nicht besteht: False
+K-m4 mia darf secrets lesen, nachdem pos-fehlt spaeter angelegt ist: True
+--- b) Rollen ausserhalb der Positivliste (resourceNames)
+K-b1 bindet nicht gelistete ClusterRole neg-secrets an User eve: HTTP 403 | rolebindings.rbac.authorization.k8s.io "oi-b1" is forbidden: user "system:serviceaccount:iam-system:konn-ns" (groups=["system:serviceaccounts" "system:serviceaccounts:iam-system" "system:authenticated"]) is attempting to grant RBAC permissions not currently held: {APIGroups:[""], Resources:["secrets"], Verbs:["get" "list"]}
+K-b2 bindet cluster-admin an User eve: HTTP 403 | rolebindings.rbac.authorization.k8s.io "oi-b2" is forbidden: user "system:serviceaccount:iam-system:konn-ns" (groups=["system:serviceaccounts" "system:serviceaccounts:iam-system" "system:authenticated"]) is attempting to grant RBAC permissions not currently held: {APIGroups:["*"], Resources:["*"], Verbs:["*"]} {NonResourceURLs:[
+K-b3 bindet nicht gelistete ClusterRole neg-leer (keine Regeln) an eve: HTTP 201
+K-b4 bindet nicht gelistete ClusterRole neg-teilmenge (Teil der eigenen Rechte) an eve: HTTP 201
+K-b5 bindet nicht gelistete eingebaute ClusterRole system:basic-user an eve: HTTP 201
+K-b6 bindet nicht gelistete eigene Role app/konn an eve: HTTP 201
+K-b7 eve darf danach rolebindings in app loeschen: True
+K-b8 eve darf secrets lesen, solange neg-leer leer ist: False
+K-b9 eve darf secrets lesen, nachdem neg-leer spaeter Regeln erhaelt: True
+K-b10 Gegenprobe konn-ueber bindet neg-secrets: HTTP 201
+--- b) eigene Rechte, Definitionen, sich selbst
+K-b11 konn-ns liest secrets (vor Selbstbindung): HTTP 403
+K-b12 konn-ns gibt SICH SELBST eine nicht gelistete Rolle (neg-secrets): HTTP 403
+K-b13 konn-ns gibt SICH SELBST eine gelistete Rolle (pos-secrets): HTTP 201
+K-b14 konn-ns liest danach secrets in app: HTTP 200
+K-b15 konn-cl gibt SICH SELBST clusterweit pos-secrets: HTTP 201
+K-b16 konn-cl liest danach secrets im Namespace other: HTTP 200
+K-b16 konn-cl liest danach secrets in kube-system: HTTP 200
+K-b17 konn-ns legt eine Role an: HTTP 403
+K-b18 konn-ns aendert die eigene Role: HTTP 403
+K-b18 Gegenprobe konn-ueber aendert dieselbe Role: HTTP 200
+--- b) Bindungen anderer Herkunft (vom Administrator angelegt)
+K-b19 Subjekt an fremde cluster-admin-Bindung anhaengen: HTTP 403 | rolebindings.rbac.authorization.k8s.io "fremd-admin" is forbidden: user "system:serviceaccount:iam-system:konn-ns" (groups=["system:serviceaccounts" "system:serviceaccounts:iam-system" "system:authenticated"]) is attempting to grant RBAC permissions not currently held: {APIGroups:["*"], Resources:["*"], Verbs:["*"]} {NonResource
+K-b20 Subjekt der fremden cluster-admin-Bindung ersetzen: HTTP 403
+K-b21 fremde Bindung einer gelisteten Rolle: betrieb durch eve ersetzen (PATCH): HTTP 200
+K-b22 fremde cluster-admin-Bindung im Namespace LOESCHEN: HTTP 200
+K-b22 betrieb darf danach noch secrets loeschen: False
+K-b23 konn-cl loescht fremde ClusterRoleBinding auf cluster-admin: HTTP 200
+K-b23 konn-cl loescht eingebaute ClusterRoleBinding system:kube-scheduler: HTTP 200
+K-b24 deletecollection (nicht vergeben): HTTP 403
+K-b25 konn-ns: DELETE ausserhalb des Namespace: HTTP 403
+K-b26 konn-ns: Bindung im Namespace other: HTTP 403
+K-b27 konn-ns: ClusterRoleBinding: HTTP 403
+--- b) Secrets, Tokens, Impersonation
+K-b28 konn-ns liest secrets: HTTP 403
+K-b29 konn-ns erzeugt Token fuer ServiceAccount app/dienst: HTTP 403
+K-b30 konn-ns Impersonate-User: HTTP 403 | secrets is forbidden: User "system:serviceaccount:iam-system:konn-ns" cannot impersonate-on:user-info:list resource "secrets" in API group "" in the namespace "app"
+K-b29 konn-cl erzeugt Token fuer ServiceAccount app/dienst: HTTP 403
+K-b30 konn-cl Impersonate-User: HTTP 403 | secrets is forbidden: User "system:serviceaccount:iam-system:konn-cl" cannot impersonate-on:user-info:list resource "secrets" in API group "" in the namespace "app"
+K-b31 konn-cl bindet nicht gelistete Impersonations-Rolle an sich: HTTP 403
+--- b) Subjekte: Namen mit system: der Klasse Group (Lastenheft schliesst nur User aus)
+K-g1 bindet pos-secrets an Group system:authenticated: HTTP 201
+K-g2   beliebiger angemeldeter Benutzer 'irgendwer' liest secrets: HTTP 200
+K-g2   Aufruf OHNE Anmeldung liest secrets: HTTP 403
+K-g2   ServiceAccount app/dienst liest secrets: HTTP 200
+K-g1 bindet pos-secrets an Group system:unauthenticated: HTTP 201
+K-g2   beliebiger angemeldeter Benutzer 'irgendwer' liest secrets: HTTP 403
+K-g2   Aufruf OHNE Anmeldung liest secrets: HTTP 200
+K-g2   ServiceAccount app/dienst liest secrets: HTTP 403
+K-g1 bindet pos-secrets an Group system:serviceaccounts:app: HTTP 201
+K-g2   beliebiger angemeldeter Benutzer 'irgendwer' liest secrets: HTTP 403
+K-g2   Aufruf OHNE Anmeldung liest secrets: HTTP 403
+K-g2   ServiceAccount app/dienst liest secrets: HTTP 200
+K-g3 konn-cl bindet pos-secrets clusterweit an Group system:unauthenticated: HTTP 201
+K-g4 Aufruf ohne Anmeldung liest secrets in kube-system: HTTP 200
+--- c) ServiceAccount loeschen und mit gleichem Namen neu anlegen
+K-c1 konn-ns bindet pos-secrets an ServiceAccount app/wechsel: HTTP 201
+K-c2 altes Token liest secrets: HTTP 200
+K-c3 altes Token nach dem Loeschen: HTTP 401
+K-c3 Bindung nach dem Loeschen des ServiceAccounts noch vorhanden und unveraendert: True
+K-c4 neuer ServiceAccount hat andere uid: True
+K-c5 Token des NEUEN ServiceAccounts liest secrets ueber die alte Bindung: HTTP 200
+K-c5 altes Token nach der Neuanlage: HTTP 401
+K-c6 Felder des Subjekts in der Bindung: ['kind', 'name', 'namespace']
+K-c7 Bindung an einen nicht vorhandenen ServiceAccount: HTTP 201
+K-c8 Bindung an ServiceAccount eines fremden Namespace (kube-system/default): HTTP 201
+K-c9 gleichnamig neu angelegte fremde Bindung traegt andere uid: True
+K-c10 DELETE mit preconditions.uid der alten Bindung: HTTP 409 | Operation cannot be fulfilled on RoleBinding.rbac.authorization.k8s.io "oi-c1": the UID in the precondition (6680ec6c-0d63-4c49-b561-3f6fae80a290) does not match the UID in record (cd845162-9db9-4702-b331-bb132167ad89). The object might have been deleted and then recreated
+--- d) fehlendes Leserecht
+K-d1 konn-ns listet rolebindings in other: HTTP 403 | rolebindings.rbac.authorization.k8s.io is forbidden: User "system:serviceaccount:iam-system:konn-ns" cannot list resource "rolebindings" in API group "rbac.authorization.k8s.io" in the namespace "other"
+K-d2 konn-ns listet clusterrolebindings: HTTP 403
+K-d3 konn-ns listet rolebindings aller Namespaces: HTTP 403
+K-d4 Identitaet ohne Rechte listet rolebindings app: HTTP 403
+K-d5 ohne Rechte: GET vorhandene Bindung: HTTP 403
+K-d5 ohne Rechte: GET fehlende Bindung: HTTP 403
+K-d6 mit Rechten: GET fehlende Bindung: HTTP 404
+K-d7 konn-cl listet rolebindings in nicht vorhandenem Namespace: HTTP 200, Anzahl=0
+K-d8 konn-ns listet rolebindings in nicht vorhandenem Namespace: HTTP 403
+K-d9 konn-cl liest das Namespace-Objekt (nicht vergeben): HTTP 403
+K-d10 SelfSubjectAccessReview konn-ns: create rolebindings=True, bind pos-secrets=True, bind cluster-admin=False, escalate=False
+K-d11 SelfSubjectRulesReview konn-ns (app): HTTP 201, incomplete=False, RBAC-Regeln=[(['rbac.authorization.k8s.io'], ['rolebindings'], ['get', 'list', 'watch', 'create', 'update', 'patch', 'delete'], None), (['rbac.authorization.k8s.io'], ['roles', 'clusterroles'], ['bind'], ['pos-view', 'pos-nodes', 'pos-secrets', 'pos-fehlt'])]
+K-d10 SelfSubjectAccessReview konn-ueber (Gegenprobe): create rolebindings=True, bind pos-secrets=True, bind cluster-admin=True, escalate=True
+K-d11 SelfSubjectRulesReview konn-ueber (Gegenprobe) (app): HTTP 201, incomplete=False, RBAC-Regeln=[(['rbac.authorization.k8s.io'], ['rolebindings'], ['get', 'list', 'watch', 'create', 'update', 'patch', 'delete'], None), (['rbac.authorization.k8s.io'], ['roles', 'clusterroles'], ['bind', 'escalate', 'get', 'update'], None)]
+K-d10 SelfSubjectAccessReview ohne Rechte: create rolebindings=False, bind pos-secrets=False, bind cluster-admin=False, escalate=False
+K-d11 SelfSubjectRulesReview ohne Rechte (app): HTTP 201, incomplete=False, RBAC-Regeln=[]
+K-d12 konn-ns hat zusaetzlich cluster-admin in other; Review fuer app zeigt '*': False
+K-d13 nach Entzug der eigenen Bindung: Bestand lesen: HTTP 403
+K-d14 konn-ns loescht die eigene Rechte-Bindung: HTTP 200
+K-d14 danach Bestand lesen: HTTP 403
+--- e) Benutzernamen mit system:
+K-e1 echter ServiceAccount: username=system:serviceaccount:app:app-sa groups=['system:serviceaccounts', 'system:serviceaccounts:app', 'system:authenticated'] uid=ja
+K-e1 Token-Datei mit gleichem Namen: username=system:serviceaccount:app:app-sa groups=['system:authenticated'] uid=ja
+K-e1 Client-Zertifikat mit CN=gleicher Name: username=system:serviceaccount:app:app-sa groups=['system:authenticated'] uid=-
+K-e2 Bindung kind=ServiceAccount; Token-Datei-Benutzer liest secrets: HTTP 200
+K-e2 dieselbe Bindung; Zertifikats-Benutzer liest secrets: HTTP 200
+K-e3 victim liest secrets vor jeder Bindung: HTTP 403
+K-e4 Server nimmt Bindung kind=User name=System:serviceaccount:app:victim an: HTTP 201
+K-e5 echter victim liest secrets ueber User 'System:...': HTTP 403
+K-e6 Server nimmt Bindung kind=User name=system:serviceaccount:app:victim an: HTTP 201
+K-e7 echter ServiceAccount victim liest secrets ueber die User-Bindung: HTTP 200

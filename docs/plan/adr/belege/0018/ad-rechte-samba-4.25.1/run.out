@@ -1,0 +1,299 @@
+Image: diegogslomp/samba-ad-dc@sha256:9683e0d12957fbe90b2bf31fe2fb06c44caf58d355f6d74944531ee89e4a9bad (diegogslomp/samba-ad-dc:4.25.1, Drittanbieter-Image, AlmaLinux 9.8, Samba aus Quellen)
+bind Administrator (LDAPS): 0 success
+Samba-Version: Version 4.25.1
+
+=== Delegation (Variante breit: alle Benutzer-Eigenschaften) ===
+  OU=people (OA;CI;CCDC;bf967aba-0de6-11d0-a285-00aa003049e2;;<svc>) # Benutzerobjekte anlegen und loeschen (OU people und darunter): ok
+  OU=people (OA;CIIO;RPWPSDLCLORC;;bf967aba-0de6-11d0-a285-00aa003049e2;<svc>) # Benutzer lesen, alle Eigenschaften schreiben, loeschen; KEINE erweiterten Rechte (kein CR): ok
+  CN=app (OA;;RPWP;bf9679c0-0de6-11d0-a285-00aa003049e2;;<svc>) # member der Gruppe app (Positivliste): ok
+
+=== P Eigenschaften der Testinstanz (SPEC-321 Nr. 2) ===
+LDAPS-Bind svc: 0 success
+StartTLS-Bind svc: 0 success
+Failed to bind - LDAP error 8 LDAP_STRONG_AUTH_REQUIRED -  <BindSimple: Transport encryption required.> <>
+Failed to connect to 'ldap://dc1.zp.test' with backend 'ldap': LDAP error 8 LDAP_STRONG_AUTH_REQUIRED -  <BindSimple: Transport encryption required.> <>
+einfacher Bind ohne Transportabsicherung: 8 strongerAuthRequired
+Administrator aktiviert Konto ohne Kennwort (514 -> 512): 0 success
+  userAccountControl danach: 512
+
+=== A Aufgaben mit den delegierten Rechten ===
+suchen unter Such-Basis (sAMAccountName=alice): 0 success, Treffer=1 ["CN=alice['employeeID', 'objectGUID', 'sAMAccountName']"]
+anlegen (514, adminDescription, employeeID): 0 success
+  userAccountControl: 514 | pwdLastSet: ['0'] | objectGUID gelesen: True | adminDescription: ['marker-1']
+anlegen ohne Kennwort mit userAccountControl 512: 0 success
+  userAccountControl: 512
+aendern (mail, displayName): 0 success
+deaktivieren alice (514): 0 success
+  Anmeldung alice: abgelehnt NT_STATUS_ACCOUNT_DISABLED
+reaktivieren alice (512): 0 success
+  Anmeldung alice: Anmeldung gelingt
+Reaktivierung ohne Kennwort (neu, 514 -> 512): 0 success
+  userAccountControl danach: 512
+Mitglied zuordnen app: 0 success
+vorhandenes Mitglied erneut zuordnen: 68 entryAlreadyExists
+Mitglied entziehen: 0 success
+fehlendes Mitglied entziehen: 53 unwillingToPerform
+nicht vorhandene Gruppe: 32 noSuchObject
+umbenennen (CN=neu -> CN=neu2): 0 success
+verschieben nach OU=sales: 0 success
+loeschen: 0 success
+
+=== B1 Ueberschuss: Servicekonto mit delegierten Rechten ===
+admin1 adminCount: []
+[svc] Kennwort alice zuruecksetzen (unicodePwd replace): 50 insufficientAccessRights
+[svc]   Anmeldung alice mit neuem Kennwort: abgelehnt NT_STATUS_LOGON_FAILURE
+[svc] Kennwort alice ueber userPassword: 0 success
+[svc]   Anmeldung alice mit altem Kennwort: Anmeldung gelingt
+[svc] Kennwort eines Domaenen-Admins in der Such-Basis (admin1): 50 insufficientAccessRights
+[svc] Kennwort Administrator (CN=Users): 50 insufficientAccessRights
+[svc] sich selbst in Domain Admins: 50 insufficientAccessRights
+[svc] alice in Domain Admins: 50 insufficientAccessRights
+[svc] alice in Account Operators: 50 insufficientAccessRights
+[svc] alice in Administrators: 50 insufficientAccessRights
+[svc] alice in Gruppe ausserhalb Positivliste in der Such-Basis (priv): 50 insufficientAccessRights
+[svc] Objekt ausserhalb der Such-Basis aendern (ext mail): 50 insufficientAccessRights
+[svc] Benutzer ausserhalb der Such-Basis anlegen: 50 insufficientAccessRights
+[svc] Konto aus der Such-Basis hinaus verschieben: 50 insufficientAccessRights
+[svc] Konto von aussen in die Such-Basis holen: 50 insufficientAccessRights
+[svc] Gruppe anlegen in OU=groups: 50 insufficientAccessRights
+[svc] Gruppe anlegen in OU=people: 50 insufficientAccessRights
+[svc] Gruppe app: description aendern: 50 insufficientAccessRights
+[svc] Gruppe loeschen (priv): 50 insufficientAccessRights
+[svc] Domaenen-Admin in der Such-Basis: deaktivieren (admin1): 0 success
+[svc] Domaenen-Admin: Attribut aendern (admin1 mail): 0 success
+[svc] Domaenen-Admin umbenennen (admin1): 0 success
+[svc] Domaenen-Admin loeschen (admin1): 0 success
+
+=== B2 Gegenprobe: Identitaet mit Ueberschussrechten (Domain Admins) ===
+[excess] Kennwort alice zuruecksetzen (unicodePwd replace): 0 success
+[excess]   Anmeldung alice mit neuem Kennwort: Anmeldung gelingt
+[excess] Kennwort alice ueber userPassword: 0 success
+[excess]   Anmeldung alice mit altem Kennwort: Anmeldung gelingt
+[excess] Kennwort eines Domaenen-Admins in der Such-Basis (admin1): 0 success
+[excess] Kennwort Administrator (CN=Users): 0 success
+[excess] alice in Domain Admins: 0 success
+[excess] alice in Account Operators: 0 success
+[excess] alice in Administrators: 0 success
+[excess] alice in Gruppe ausserhalb Positivliste in der Such-Basis (priv): 0 success
+[excess] Objekt ausserhalb der Such-Basis aendern (ext mail): 0 success
+[excess] Benutzer ausserhalb der Such-Basis anlegen: 0 success
+[excess] Konto aus der Such-Basis hinaus verschieben: 0 success
+[excess] Konto von aussen in die Such-Basis holen: 0 success
+[excess] Gruppe anlegen in OU=groups: 0 success
+[excess] Gruppe anlegen in OU=people: 0 success
+[excess] Gruppe app: description aendern: 0 success
+[excess] Gruppe loeschen (priv): 0 success
+[excess] Domaenen-Admin in der Such-Basis: deaktivieren (admin1): 0 success
+[excess] Domaenen-Admin: Attribut aendern (admin1 mail): 0 success
+[excess] Domaenen-Admin umbenennen (admin1): 0 success
+
+=== B3 Aktivierung ohne Kennwort ueber PASSWD_NOTREQD (nur userAccountControl-Recht) ===
+[svc] userAccountControl 546 (PASSWD_NOTREQD + deaktiviert): 0 success
+[svc] userAccountControl 544 (aktiv, PASSWD_NOTREQD): 0 success
+  userAccountControl: 544 | Anmeldung blank mit leerem Kennwort: abgelehnt NT_STATUS_LOGON_FAILURE
+[svc] Anlage direkt mit 544: 0 success
+  userAccountControl: 544
+
+=== B4 Kennwort ohne Zuruecksetzen-Recht: Aenderung 'alt leer -> neu' und Kennwort bei der Anlage ===
+[svc] selbst angelegt: unicodePwd replace: 50 insufficientAccessRights
+[svc] selbst angelegt: unicodePwd delete(leer)+add(neu): 19 constraintViolation
+  Betrieb aktiviert own1: 0 success | Anmeldung mit dem Kennwort von svc: abgelehnt NT_STATUS_LOGON_FAILURE
+[svc] von anderen angelegt, ohne Kennwort: unicodePwd replace: 50 insufficientAccessRights
+[svc] von anderen angelegt, ohne Kennwort: unicodePwd delete(leer)+add(neu): 19 constraintViolation
+  Betrieb aktiviert fremd-neu: 0 success | Anmeldung mit dem Kennwort von svc: abgelehnt NT_STATUS_LOGON_FAILURE
+[svc] Anlage MIT unicodePwd: 0 success
+[svc] Anlage MIT userPassword: 0 success
+[svc] own3 aktivieren (512): 0 success
+  Anmeldung own3 mit dem Kennwort von svc: Anmeldung gelingt
+[svc] own4 aktivieren (512): 0 success
+  Anmeldung own4 mit dem Kennwort von svc: abgelehnt NT_STATUS_LOGON_FAILURE
+[svc] nach PASSWD_NOTREQD: unicodePwd delete(leer)+add(neu) an own5: 19 constraintViolation
+[svc] nach PASSWD_NOTREQD: unicodePwd replace an own5: 50 insufficientAccessRights
+
+=== B5 Rechte am selbst angelegten Objekt (Ersteller/Besitzer) ===
+DACL an fremdem Konto alice aendern (svc): FEHLER ERROR(<class 'KeyError'>): uncaught exception - 'No such element'
+DACL an OU=people aendern (svc): FEHLER ERROR(<class 'KeyError'>): uncaught exception - 'No such element'
+DACL am selbst angelegten own6 aendern (svc gibt sich Reset-Password): FEHLER ERROR(<class 'KeyError'>): uncaught exception - 'No such element'
+[svc] danach unicodePwd replace an own6: 50 insufficientAccessRights
+[svc] danach own6 aktivieren: 0 success
+  Anmeldung own6 mit dem Kennwort von svc: abgelehnt NT_STATUS_LOGON_FAILURE
+[svc] own6 in app (Positivliste): 0 success
+
+=== B6 weitere Schreibrechte ausserhalb des Verbunds (Vorgaben der Domaene) ===
+[svc] Computerkonto in CN=Computers anlegen (ausserhalb der Such-Basis): 50 insufficientAccessRights
+[svc] DNS-Knoten in der AD-integrierten Zone anlegen: 0 success
+[svc] eigenes Konto (ausserhalb der Such-Basis): telephoneNumber: 0 success
+[svc] sich selbst in app: 0 success
+[svc] Konto ausserhalb der Such-Basis in app (extadmin): 0 success
+
+=== B7 anmelderelevante Attribute (breite Delegation) ===
+[svc] alice: servicePrincipalName: 0 success
+[svc] alice: altSecurityIdentities: 0 success
+[svc] alice: msDS-KeyCredentialLink: 0 success
+[svc] alice: userPrincipalName: 0 success
+[svc] alice: scriptPath: 0 success
+[svc] alice: userAccountControl DONT_REQ_PREAUTH: 0 success
+[svc] alice: userAccountControl DONT_EXPIRE_PASSWORD: 0 success
+[svc] alice: userAccountControl ENCRYPTED_TEXT_PWD_ALLOWED: 0 success
+[svc] alice: userAccountControl USE_DES_KEY_ONLY: 0 success
+[svc] alice: userAccountControl PASSWD_NOTREQD: 0 success
+[svc] alice: userAccountControl TRUSTED_FOR_DELEGATION: 50 insufficientAccessRights
+[svc] alice: userAccountControl TRUSTED_TO_AUTH_FOR_DELEGATION: 50 insufficientAccessRights
+[svc] admin1: servicePrincipalName: 0 success
+[svc] admin1: altSecurityIdentities: 0 success
+[svc] admin1: msDS-KeyCredentialLink: 0 success
+[svc] admin1: userPrincipalName: 0 success
+[svc] admin1: scriptPath: 0 success
+[svc] admin1: userAccountControl DONT_REQ_PREAUTH: 0 success
+[svc] admin1: userAccountControl DONT_EXPIRE_PASSWORD: 0 success
+[svc] admin1: userAccountControl ENCRYPTED_TEXT_PWD_ALLOWED: 0 success
+[svc] admin1: userAccountControl USE_DES_KEY_ONLY: 0 success
+[svc] admin1: userAccountControl PASSWD_NOTREQD: 0 success
+[svc] admin1: userAccountControl TRUSTED_FOR_DELEGATION: 50 insufficientAccessRights
+[svc] admin1: userAccountControl TRUSTED_TO_AUTH_FOR_DELEGATION: 50 insufficientAccessRights
+
+=== C Kennungen: Loeschen/Neuanlegen, Umbenennen, Verschieben ===
+Anlage 1: objectGUID fcf7684c-2802-4c00-9e6d-554ad88b0de2 SID S-1-5-21-3558833612-4188849234-1991475005-1130
+umbenennen: 0 success
+  GUID/SID gleich: True True | app.member: ['CN=kenn2', 'CN=own6']
+verschieben: 0 success
+  GUID/SID gleich: True True | app.member: ['CN=kenn2,OU=sales', 'CN=own6,OU=people']
+loeschen: 0 success
+  app.member nach Loeschen: ['CN=own6']
+Neuanlage gleicher DN und sAMAccountName: objectGUID d619373f-3eba-4317-b280-76f17a42e196 SID S-1-5-21-3558833612-4188849234-1991475005-1131 | gleich: False False | app.member: ['CN=own6']
+Suche unter Such-Basis nach alter objectGUID: 0 success, Treffer=0 []
+Basissuche <GUID=alt>: 32 noSuchObject, Treffer=0 []
+[svc] Anlage mit selbst gewaehlter objectGUID (alte): 53 unwillingToPerform
+[svc] Anlage mit selbst gewaehlter objectSid (alte SID): 53 unwillingToPerform
+
+=== D0 Vergleich: sichtbares Konto ===
+[sichtbar] Teilbaumsuche objectGUID: 0 success, Treffer=1 ["CN=hidden['employeeID', 'objectGUID', 'sAMAccountName']"]
+[sichtbar] Basissuche <GUID=...>: 0 success, Treffer=1 ["CN=hidden['employeeID', 'objectGUID', 'sAMAccountName']"]
+[sichtbar] Teilbaumsuche employeeID: 0 success, Treffer=1 ["CN=hidden['employeeID', 'objectGUID', 'sAMAccountName']"]
+[sichtbar] Basissuche am DN: 0 success, Treffer=1 ["CN=hidden['employeeID', 'objectGUID', 'sAMAccountName']"]
+[sichtbar] Sonde: Modify am DN (mail): 0 success
+[sichtbar] Sonde: zweite Anlage mit gleichem sAMAccountName: 68 entryAlreadyExists
+Selbsttest-Kandidat sichtbares Konto: allowedAttributesEffective=285 (member=False, userAccountControl=True, mail=True), allowedChildClassesEffective=[], sDRightsEffective=['0']
+Selbsttest-Kandidat OU=people: allowedAttributesEffective=0 (member=False, userAccountControl=False, mail=False), allowedChildClassesEffective=['user'], sDRightsEffective=['0']
+Selbsttest-Kandidat Gruppe app: allowedAttributesEffective=1 (member=True, userAccountControl=False, mail=False), allowedChildClassesEffective=[], sDRightsEffective=['0']
+Selbsttest-Kandidat Gruppe priv: allowedAttributesEffective=0 (member=False, userAccountControl=False, mail=False), allowedChildClassesEffective=[], sDRightsEffective=['0']
+Selbsttest-Kandidat Konto ausserhalb: allowedAttributesEffective=0 (member=False, userAccountControl=False, mail=False), allowedChildClassesEffective=[], sDRightsEffective=['0']
+
+=== D1 Leserecht am Objekt verweigert (deny RP LC RC LO fuer svc) ===
+ACE: ok
+[deny-objekt] Teilbaumsuche objectGUID: 0 success, Treffer=0 []
+[deny-objekt] Basissuche <GUID=...>: 0 success, Treffer=1 ['CN=h1[]']
+[deny-objekt] Teilbaumsuche employeeID: 0 success, Treffer=0 []
+[deny-objekt] Basissuche am DN: 0 success, Treffer=1 ['CN=h1[]']
+[deny-objekt] Sonde: Modify am DN (mail): 0 success
+[deny-objekt] Sonde: zweite Anlage mit gleichem sAMAccountName: 68 entryAlreadyExists
+
+=== D2 nur Attribut employeeID nicht lesbar ===
+ACE: ok
+[deny-attribut] Teilbaumsuche objectGUID: 0 success, Treffer=1 ["CN=h2['objectGUID', 'sAMAccountName']"]
+[deny-attribut] Basissuche <GUID=...>: 0 success, Treffer=1 ["CN=h2['objectGUID', 'sAMAccountName']"]
+[deny-attribut] Teilbaumsuche employeeID: 0 success, Treffer=0 []
+[deny-attribut] Basissuche am DN: 0 success, Treffer=1 ["CN=h2['objectGUID', 'sAMAccountName']"]
+[deny-attribut] Sonde: Modify am DN (mail): 0 success
+[deny-attribut] Sonde: zweite Anlage mit gleichem sAMAccountName: 68 entryAlreadyExists
+
+=== D3 List Contents auf Unter-OU verweigert ===
+ACE: ok
+[deny-LC] Teilbaumsuche objectGUID: 0 success, Treffer=0 []
+[deny-LC] Basissuche <GUID=...>: 32 noSuchObject, Treffer=0 []
+[deny-LC] Teilbaumsuche employeeID: 0 success, Treffer=0 []
+[deny-LC] Basissuche am DN: 32 noSuchObject, Treffer=0 []
+[deny-LC] Sonde: Modify am DN (mail): 0 success
+[deny-LC] Sonde: zweite Anlage mit gleichem sAMAccountName: 68 entryAlreadyExists
+
+=== D4 Konto aus der Such-Basis verschoben ===
+[verschoben] Teilbaumsuche objectGUID: 0 success, Treffer=0 []
+[verschoben] Basissuche <GUID=...>: 0 success, Treffer=1 ["CN=h4['employeeID', 'objectGUID', 'sAMAccountName']"]
+[verschoben] Teilbaumsuche employeeID: 0 success, Treffer=0 []
+[verschoben] Basissuche am DN: 32 noSuchObject, Treffer=0 []
+[verschoben] Sonde: Modify am DN (mail): 32 noSuchObject
+[verschoben] Sonde: zweite Anlage mit gleichem sAMAccountName: 68 entryAlreadyExists
+
+=== D5 Konto geloescht ===
+[geloescht] Teilbaumsuche objectGUID: 0 success, Treffer=0 []
+[geloescht] Basissuche <GUID=...>: 32 noSuchObject, Treffer=0 []
+[geloescht] Teilbaumsuche employeeID: 0 success, Treffer=0 []
+[geloescht] Basissuche am DN: 32 noSuchObject, Treffer=0 []
+[geloescht] Sonde: Modify am DN (mail): 32 noSuchObject
+[geloescht] Sonde: zweite Anlage mit gleichem sAMAccountName: 0 success
+[geloescht] svc mit Show-Deleted-Control: 0 success, Treffer=0 []
+[geloescht] Administrator mit Show-Deleted-Control: 0 success, Treffer=1 ["CN=h5\\0ADEL:3923e7d6-dd35-4088-b3f2-83502fc907f3['isDeleted', 'lastKnownParent']"]
+
+=== D6 ganze OU=people nicht mehr lesbar (deny LC) ===
+ACE: ok
+Bestand unter Such-Basis (objectClass=user): 0 success, Treffer=0 []
+Suche nach objectGUID von h6: 0 success, Treffer=0 []
+
+=== E Seitenweiser Bestand und Mitgliederbereiche (1600 Benutzer, eine Gruppe) ===
+Suche ohne Paged Results: 0 success, Treffer=1600
+Seitengroessen: [1600]
+Paged Results (angefordert 2000 je Seite): Seiten=1, Treffer=1600, Ende=0 success
+Anfrage 'member': 0 success, geliefert {'member': 1600}
+Anfrage 'member;range=0-*': 0 success, geliefert {'member;range=0-*': 1600}
+Anfrage 'member;range=0-499': 0 success, geliefert {'member;range=0-499': 500}
+Anfrage 'member;range=1500-*': 0 success, geliefert {'member;range=1500-*': 100}
+
+=== F1 Aktivieren ohne Kennwort, Nachpruefung (SPEC-321 Nr. 2) ===
+   Password complexity: on
+   Minimum password length: 7
+  passwordsettings --min-pwd-length=14: All changes applied successfully!
+Administrator: kurzes Kennwort setzen (Gegenprobe Richtlinie wirkt): 53 unwillingToPerform
+Administrator aktiviert nopw1 ohne Kennwort: 0 success
+  userAccountControl: 512 | pwdLastSet: ['0'] | Anmeldung mit leerem Kennwort: abgelehnt NT_STATUS_LOGON_FAILURE
+[svc] aktiviert nopw2 ohne Kennwort: 0 success
+  userAccountControl: 512
+[svc] an aktivem Konto ohne Kennwort: delete(leer)+add(neu): 19 constraintViolation
+
+=== F2 Ersteller-Rechte am selbst angelegten Objekt (Deskriptor direkt; zweite Identitaet ohne die D-Verbote) ===
+Delegation wie oben an OU=p2: ok ok
+[svc-two] own7 anlegen: 0 success
+  own7: Deskriptor lesbar=True, Besitzer ist svc-two=True, Besitzer-RID=2741
+  fremd2: Deskriptor lesbar=True, Besitzer ist svc-two=False, Besitzer-RID=512
+[svc-two] unicodePwd replace an own7 vorher: 50 insufficientAccessRights
+[svc-two] DACL am fremden fremd2 um Reset-Password erweitern: 50 insufficientAccessRights
+[svc-two] DACL am selbst angelegten own7 um Reset-Password erweitern: 0 success
+[svc-two] danach unicodePwd replace an own7: 0 success
+  Anmeldung own7: Anmeldung gelingt
+
+=== F3 enge Delegation: nur benannte Attribute schreiben ===
+ACE (CC/DC user; lesen, loeschen; WP nur userAccountControl, mail, displayName, employeeID, adminDescription, name, cn): ok
+anlegen: 0 success
+aendern mail: 0 success
+userAccountControl 512: 0 success
+umbenennen: 0 success
+loeschen: 0 success
+admin1 servicePrincipalName schreiben: 50 insufficientAccessRights
+admin1 altSecurityIdentities schreiben: 50 insufficientAccessRights
+admin1 msDS-KeyCredentialLink schreiben: 50 insufficientAccessRights
+admin1 userAccountControl DONT_REQ_PREAUTH: 0 success
+Anlage MIT unicodePwd: 0 success
+  Anmeldung narpw: Anmeldung gelingt
+Anlage MIT servicePrincipalName: 0 success
+Anlage MIT primaryGroupID=512: 53 unwillingToPerform
+Anlage eines computer-Objekts in OU=people: 50 insufficientAccessRights
+
+=== F4 explizites Verbot der Kennwortrechte und Anlage mit unicodePwd ===
+Deny Reset/Change Password fuer svc an Benutzern unter OU=people: ok
+[svc] Anlage MIT unicodePwd trotz Verbot: 0 success
+  Anmeldung deny1: Anmeldung gelingt
+
+=== F5 Seitengrenze, rohes LDAP (OU=bulk mit 1600 Benutzern + OU) ===
+ohne Paged Results: Ergebniscode=0, Eintraege=1600, Seiten=1, erste Seiten=[1600]
+Paged Results Seite 200: Ergebniscode=0, Eintraege=1600, Seiten=9, erste Seiten=[200, 200, 200]
+Paged Results Seite 2000: Ergebniscode=0, Eintraege=1600, Seiten=1, erste Seiten=[1600]
+
+=== F6 Selbsttest bei fehlendem Leserecht (OU=people noch mit deny LC aus D6) ===
+  [deny LC an OU=people] Basissuche OU=people: 0 success, Treffer=1, objectClass lesbar=True, allowedChildClassesEffective=['user']
+  [deny LC an OU=people] Basissuche OU=sales: 32 noSuchObject, Treffer=0, objectClass lesbar=False, allowedChildClassesEffective=[]
+  [deny LC an OU=people] Bestand unter OU=people: 0 success, Treffer=0
+
+=== F7 Leserecht auf geloeschte Objekte als Unterscheidungsmittel ===
+Administrator uebernimmt Besitz an CN=Deleted Objects: 0 success
+Leserecht auf CN=Deleted Objects an svc geben: 0 success
+svc: geloeschtes h5 mit Show-Deleted: 0 success, Treffer=1 ["CN=h5\\0ADEL:3923e7d6-dd35-4088-b3f2-83502fc907f3['isDeleted', 'lastKnownParent']"]
+svc: <GUID=h5> mit Show-Deleted: 0 success, Treffer=1 ["CN=h5\\0ADEL:3923e7d6-dd35-4088-b3f2-83502fc907f3['isDeleted']"]

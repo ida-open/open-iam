@@ -1,0 +1,22 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+B1 ohne Verwaltungsrolle: 200 []
+B1 unmittelbar view-users: 200 ['query-groups', 'query-users', 'view-users']
+B1 view-realm ueber Gruppe: 200 ['view-realm']
+B1 view-events an der Elterngruppe: 200 ['view-events']
+B1 manage-realm ueber zusammengesetzte Realm-Rolle: 200 ['manage-realm']
+B1 Grenzen (Realm-Rolle, Client-Rolle, Verwaltungsrolle, Gruppe ausserhalb; Client, Rolle anlegen): [403, 403, 403, 403, 403, 403]; Geheimnis fremder Client ueber: []
+B2 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users', 'view-realm'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+B2 ohne Verwaltungsrolle: 200 []
+B2 unmittelbar view-users: 200 []
+B2 view-realm ueber Gruppe: 200 []
+B2 view-events an der Elterngruppe: 200 []
+B2 manage-realm ueber zusammengesetzte Realm-Rolle: 200 []
+B2 Grenzen (Realm-Rolle, Client-Rolle, Verwaltungsrolle, Gruppe ausserhalb; Client, Rolle anlegen): [403, 403, 403, 403, 403, 403]; Geheimnis fremder Client ueber: []
+B3 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-realm'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+B3 ohne Verwaltungsrolle: 403 -
+B3 unmittelbar view-users: 403 -
+B3 view-realm ueber Gruppe: 403 -
+B3 view-events an der Elterngruppe: 403 -
+B3 manage-realm ueber zusammengesetzte Realm-Rolle: 403 -
+B3 Grenzen (Realm-Rolle, Client-Rolle, Verwaltungsrolle, Gruppe ausserhalb; Client, Rolle anlegen): [403, 403, 403, 403, 403, 403]; Geheimnis fremder Client ueber: []

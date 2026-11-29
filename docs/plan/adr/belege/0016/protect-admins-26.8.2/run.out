@@ -1,0 +1,15 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+H0 Scopes der Admin-Berechtigungen: ['delegate', 'delegate-members', 'impersonate', 'impersonate-members', 'manage', 'manage-group-membership', 'manage-members', 'manage-membership', 'manage-membership-of-members', 'map-role', 'map-role-client-scope', 'map-role-composite', 'map-roles', 'map-roles-client-scope', 'map-roles-composite', 'reset-password', 'view', 'view-members']
+H0 verneinende Richtlinie: HTTP 201
+H1 Verwalter ohne Schutz: {'kennwort': 204, 'email': 204, 'deaktivieren': 204, 'rolle': 204, 'gruppe': 204}
+H2 verneinende Berechtigung auf den Verwalter selbst: 201 Scopes ['manage', 'map-roles', 'manage-group-membership', 'reset-password']
+H2 geschuetzter Verwalter: {'kennwort': 403, 'email': 403, 'deaktivieren': 403, 'rolle': 403, 'gruppe': 403}
+H2 anderer, nicht geschuetzter Verwalter: {'kennwort': 204, 'email': 204, 'deaktivieren': 204, 'rolle': 204, 'gruppe': 204}
+H2 gewoehnlicher Benutzer: {'kennwort': 204, 'email': 204, 'deaktivieren': 204, 'rolle': 204, 'gruppe': 204}
+H3 verneinende Berechtigung auf eine Gruppe der Verwalter, Scopes ['manage-members']: 201
+H3 Verwalter in der Gruppe, geschuetzt mit ['manage-members']: {'kennwort': 403, 'email': 403, 'deaktivieren': 403, 'rolle': 204, 'gruppe': 204}
+H3 verneinende Berechtigung auf eine Gruppe der Verwalter, Scopes ['manage-members', 'manage-membership-of-members']: 201
+H3 Verwalter in der Gruppe, geschuetzt mit ['manage-members', 'manage-membership-of-members']: {'kennwort': 403, 'email': 403, 'deaktivieren': 403, 'rolle': 204, 'gruppe': 403}
+H3 Verwalter in der geschuetzten Gruppe: {'kennwort': 403, 'email': 403, 'deaktivieren': 403, 'rolle': 204, 'gruppe': 403}
+H4 Connector nimmt ihn aus der geschuetzten Gruppe: 403

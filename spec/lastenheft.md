@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.81.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.82.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
@@ -206,7 +206,9 @@ Konten nicht, wenn die Identität im Zustand `DELETED` ist (LH-FA-32) und jedes 
 gelöscht ist: Der jüngste Auftrag zum Konto, soweit es einen gibt, ist verifiziert, und das Konto ist deaktiviert bzw.,
 in einem Ziel ohne Deaktivieren, seine Zuordnungen sind entzogen. Ein offener, in Quarantäne stehender, dauerhaft
 fehlgeschlagener oder verworfener jüngster Auftrag hindert, auch einer, dessen Anlage nicht geklärt ist; ein verworfener
-lässt sich neu stellen (LH-FA-05 d)). Ohne diesen Nachweis genügt in zwei Fällen eine ausdrückliche Bestätigung, die
+lässt sich neu stellen (LH-FA-05 d)). Ein verwaltetes Konto, das das Ziel nicht mehr führt, gilt mit dem verifizierten
+Auftrag, der es deaktivieren, seine Zuordnungen entziehen oder es löschen soll, als deaktiviert bzw. gelöscht (LH-FA-05
+o)). Ohne diesen Nachweis genügt in zwei Fällen eine ausdrückliche Bestätigung, die
 genau die betroffenen Ziele nennt: bei einem nicht bestätigt deaktivierten Konto an einem Ziel, das der Betreiber
 entfernt hat (LH-FA-05 m)), und bei einem Ziel, in dem nie ein verwaltetes Konto der Identität bestand, deren jüngster
 Auftrag dort aber nicht verifiziert ist, etwa weil das Abgleichsmerkmal ein fremdes Konto trifft (LH-FA-05 j)). „Nie“
@@ -223,9 +225,10 @@ Aufzeichnungen dieser Konten mit der Identität und verwirft ihre offenen Auftr�
 Zielen; die Konten dort sind nicht mehr verwaltet. Sonst hindert ein verwaltetes Konto das Löschen. Folge: Eine
 Identität mit aktivem Konto tritt zuerst aus, und ihre Löschfrist läuft ab. Restrisiko: In einem bestätigten Ziel kann
 ein Konto der Person aktiv bleiben, an einem entfernten Ziel ein verwaltetes, in einem Ziel ohne je verwaltetes Konto
-ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt, aber vor dem Austritt nicht ausgeführt wurde. Nach
-einem Restore kann ein vom System im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden und beim
-Löschen aktiv bleiben. Ein bestätigt deaktiviertes Konto, das jemand im Ziel selbst wieder aktiviert, erkennt das
+ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt, aber vor dem Austritt nicht ausgeführt wurde; ebenso ein
+Konto, das im Ziel anstelle eines verschwundenen neu entstanden ist oder das das System nicht mehr findet (LH-FA-05
+o)). Nach einem Restore kann ein vom System im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden und
+beim Löschen aktiv bleiben. Ein bestätigt deaktiviertes Konto, das jemand im Ziel selbst wieder aktiviert, erkennt das
 Löschen nicht, solange keine
 Prüfung auf Abweichungen einen Auftrag erzeugt hat. Zum Sperrvermerk beim Löschen einer mit einer führenden Quelle
 verknüpften Identität siehe LH-FA-45 i). Objekt- und Relationszustand wird ausschließlich über die autoritative
@@ -523,7 +526,8 @@ Fehler und Wiederholungen sind kontrolliert.
   Framework verwendet einen Verweis nur in diesem Mandanten und nur gegenüber dieser Gegenstelle.
 - j) Für eine Identität im Zustand `PLANNED` entsteht kein Provisionierungsauftrag (LH-FA-48). Ein vorhandenes, nicht
   verwaltetes Konto ordnet das System auf bestätigte Anforderung zu (LH-FA-46). Einen
-  [Service-Account](#glossar-service-account) übernimmt kein Auftrag selbsttätig (LH-FA-25 f)). Ein anderes Konto
+  [Service-Account](#glossar-service-account) übernimmt kein Auftrag selbsttätig (LH-FA-25 f)), ebenso wenig ein Konto,
+  das an die Stelle eines verschwundenen verwalteten getreten ist (o)). Ein anderes Konto
   übernimmt ein Auftrag nur, wenn die Konfiguration des Ziels die automatische Erstübernahme ausdrücklich einschaltet;
   ohne diese Einstellung (Default: nur nach Bestätigung) verletzt ein Auftrag, dessen Abgleichsmerkmal ein solches Konto
   trifft, die Rechtegrenze (e)), und es entsteht kein zweites Konto. Das Einschalten ist berechtigt (Deny-by-default,
@@ -560,7 +564,10 @@ Fehler und Wiederholungen sind kontrolliert.
   Identitäten dem neuen Stand, und die Provisionierungsaufträge dafür entstehen. Die Freigabe wird abgewiesen, wenn
   danach eine nicht beendete Zuweisung ohne genehmigte Anfrage eine Genehmigung bräuchte, weil die Abbildung
   Identitäten auf eine Mehrnutzerklasse (n)) legt oder die Identität in diesem Ziel einen
-  [Service-Account](#glossar-service-account) führt (LH-FA-39 g)). Voraussetzung: Ein Mandant braucht zwei Personen, um
+  [Service-Account](#glossar-service-account) führt (LH-FA-39 g)). Vorlegen und Freigeben werden auch abgewiesen, wenn
+  die Abbildung die Identitäten auf eine andere Objektklasse legt als die, unter der das Ziel für sie verwaltete
+  Konten, offene Zuordnungen oder nicht abgeschlossene Aufträge führt; wer die Klasse wechseln will, richtet ein
+  weiteres Ziel ein. Voraussetzung: Ein Mandant braucht zwei Personen, um
   ein Ziel einzurichten. Folge: Eine Prüfung auf eigene Vorteile nach LH-FA-50 h) findet für diese Änderungen nicht
   statt; wer sie mit einer zweiten Person freigibt, kann sich darin begünstigen, auch erst über eine spätere Zuweisung,
   wofür beide einstehen. Restrisiko: Wo die Identitätsverwaltung nicht eingebunden ist, unterscheidet das System nur
@@ -615,6 +622,25 @@ Fehler und Wiederholungen sind kontrolliert.
   Framework kann seine Meldung nicht prüfen. Ein Konto einer anderen Klasse, das mehrere verwenden, etwa ein geteiltes
   oder technisches Benutzerkonto, erfasst die Regel nicht, ausgenommen ein Service-Account bei Keycloak.
 
+  Unabhängig von der Erklärung wird bei Kubernetes ein Benutzername, der mit `system:` beginnt, nie zugeordnet oder
+  angelegt (LH-FA-30).
+- o) Verschwundenes Konto: Führt ein Ziel mit eigenen Konten ein verwaltetes Konto einer Identität nicht mehr, ist ein
+  Auftrag, der es deaktivieren, löschen oder aus Sicherheitssperre, Beurlaubung oder Austritt seine Zuordnungen
+  entziehen soll, ohne Schreiben im Ziel erfolgreich, und das Fehlen hindert das Löschen der Identität nicht
+  (LH-FA-02). Besteht stattdessen ein anderes Konto mit demselben Abgleichsmerkmal, bleibt es unberührt und lässt sich
+  allein über die bestätigte Zuordnung (LH-FA-46) neu zuordnen, auch bei eingeschalteter automatischer Erstübernahme
+  (j)); dabei wird die bisherige Aufzeichnung erst mit der Bestätigung durch Lesen abgelöst, und die Ablösung ist
+  auditiert. Das System meldet das fehlende Konto und das an seiner Stelle gefundene. Verlangt der Sollzustand ein
+  aktives Konto und besteht kein anderes, gelten die Regeln des Ziels für das Anlegen; ein
+  [Service-Account](#glossar-service-account) wird nie angelegt (LH-FA-25 f)). Bei Zielen ohne eigene Konten gilt die
+  Regel nicht. Restrisiko: Sperre und Austritt gelten als ausgeführt, und die Identität lässt sich löschen, während ein
+  neu entstandenes Konto aktiv ist. Das System stellt das Fehlen allein durch Lesen im Geltungsbereich fest: Ein daraus
+  verschobenes, der technischen Identität verborgenes oder noch nicht sichtbares Konto gilt ebenso. Zuordnungen, die ein
+  Ziel außerhalb des Kontos führt, entzieht ein solcher Auftrag nicht, und sie können auf ein neues Konto an derselben
+  Stelle wirken. Trägt ein neu angelegtes Konto dieselbe Kennung wie das gelöschte, erkennt das System den Wechsel nicht
+  und behandelt es als das verwaltete. Bei einer Mehrnutzerklasse (n)) erhalten mit der Zuordnung alle, die das neue
+  Objekt nutzen, die Rechte.
+
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Ein Zielsystem ist angebunden und eine berechtigte Änderung erzeugt einen
@@ -628,6 +654,11 @@ Fehler und Wiederholungen sind kontrolliert.
 - **Boundary (Quarantäne):** Gegeben: Die letzte nach Retry-Policy zulässige Wiederholung eines Auftrags gelingt bzw.
   scheitert. Wenn: der Auftrag ausgeführt wird. Dann: gelingt sie, endet der Auftrag als erfolgreich ohne Quarantäne;
   scheitert sie, sind die Wiederholungen erschöpft und der Auftrag wechselt in Quarantäne.
+- **Boundary (verschwundenes Konto):** Gegeben: Ein verwaltetes Konto, das jemand im Ziel gelöscht und unter demselben
+  Abgleichsmerkmal neu angelegt hat, bei eingeschalteter automatischer Erstübernahme (o)). Wenn: die Identität gesperrt,
+  die Sperre aufgehoben und danach das neue Konto bestätigt zugeordnet wird. Dann: ist der Auftrag zur Sperre ohne
+  Schreiben erfolgreich und das neue Konto unverändert, nach dem Aufheben bleibt es unverwaltet und der Auftrag
+  verletzt die Rechtegrenze, und erst die Zuordnung löst die Aufzeichnung auditiert ab.
 - **Negative:** Gegeben: Der Connector erhält ungültige Zugangsdaten, einen dauerhaften Validierungsfehler, eine vom
   Zielsystem dauerhaft abgelehnte Operation, eine im Ziel nicht vorhandene Rolle, Gruppe oder Policy oder einen Auftrag,
   den die Abbildung nicht zulässt. Wenn: eine Operation gestartet wird. Dann: der Auftrag erhält einen dauerhaften
@@ -1663,8 +1694,57 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 - d) Rollen- und Gruppen-Definitionen, Clients und die Konfiguration des Realms sind nicht Gegenstand.
 - e) Die technische Identität des Connectors (bei Keycloak ein Service-Account) ist eine eigene, dedizierte Identität,
   die nur die Rechte trägt, die für diesen Gegenstand nötig sind; Rechte zur Konfiguration des Realms gehören nicht
-  dazu. Die Policy der Anbindung eines Mandanten verantwortet dessen [Security Officer](#glossar-security-officer). Die
-  Kriterien gelten für den Keycloak-Connector.
+  dazu. Zur Pflichtkonfiguration (LH-FA-05 e)) gehört:
+  - Im Realm sind feingranulare Administrationsberechtigungen eingeschaltet. Als Rollen des Verwaltungs-Clients des
+    Realms (`realm-management`) trägt die technische Identität allein die zum Suchen von Benutzern, Clients und Gruppen
+    und zum Sehen der Benutzer, keine zum Verwalten von Benutzern, Clients oder des Realms und nicht das Recht, alle
+    Clients oder den Realm zu sehen.
+  - Darüber hinaus geben ihr allein Berechtigungen im Realm: Sicht auf die Clients, deren Rollen die Positivliste nennt,
+    und auf `realm-management`; an allen Benutzern Sehen, Ändern, Zuordnen von Rollen und Pflege der
+    Gruppenzugehörigkeit; Zuordnen allein der Rollen der Positivliste; Sehen und Mitgliedschaft allein ihrer Gruppen.
+    Eine Realm-Rolle, Client-Rolle oder Gruppe außerhalb der Positivliste kann sie damit im Ziel nicht zuordnen.
+  - Der Betreiber führt jede Rolle, Gruppe und jeden Client der Positivliste in diesen Berechtigungen, bei jeder
+    Änderung der Positivliste erneut. Fehlt eine, endet ein Auftrag, der sie braucht, im dauerhaften Fehlerstatus; ein
+    verlangtes Deaktivieren wird dennoch ausgeführt.
+  - Im verwalteten Realm gibt es keine Verwalterkonten, also außer der technischen Identität selbst keinen Benutzer,
+    auch keinen Service-Account, mit Rechten aus `realm-management`. Wo sich das nicht vermeiden lässt, stehen alle
+    Verwalterkonten unmittelbar in einer geschützten Gruppe außerhalb der Positivliste, an der eine verneinende
+    Berechtigung der technischen Identität das Verwalten der Mitglieder (`manage-members`) und ihrer Mitgliedschaft
+    (`manage-membership-of-members`) verweigert. Für ein Mitglied verweigert Keycloak ihr damit das Setzen von Kennwort
+    und E-Mail-Adresse, das Deaktivieren, Aktivieren und Löschen, den Beitritt zu einer Gruppe und ihr Verlassen, auch
+    der geschützten. Folge: Wer in der Gruppe fehlt, ist übernehmbar, und das Framework merkt das nicht. Rollen der
+    Positivliste kann ein Mitglied weiterhin erhalten und verlieren. Ist ein Mitglied ein verwaltetes Konto, wirkt eine
+    Sicherheitssperre auf es im Ziel nicht, und ein Austritt entzieht allein die Rollen: Es bleibt aktiv, und seine
+    Gruppen bleiben mit den Rechten, die sie vermitteln. Der Auftrag endet im dauerhaften Fehlerstatus. Weist Keycloak
+    das Deaktivieren oder einen Entzug ab, führt das System die übrigen verlangten Entzüge dennoch aus.
+
+  Selbsttest: Bevor der Connector im Ziel arbeitet, liest er die wirksamen Verwaltungsrollen seiner eigenen technischen
+  Identität. Erwartet sind genau die zum Suchen von Benutzern, Clients und Gruppen und zum Sehen der Benutzer. Ist die
+  Liste leer, fehlt eine dieser Rollen oder ist eine weitere dabei, verweigert er: Der Auftrag endet im dauerhaften
+  Fehlerstatus, die Bestandsaufnahme scheitert, und nichts wird geschrieben. Preis: Eine versehentlich vergebene Rolle
+  aus `realm-management` legt den Connector still, auch Sperren und Austritte. Eine Keycloak-Version, an der sich die
+  Pflichtkonfiguration nicht herstellen lässt, ist keine unterstützte Version.
+
+  Sicht: Gruppenzugehörigkeiten, Realm-Rollen und die Rollen der in der Positivliste geführten Clients sieht das
+  System, auch außerhalb der Positivliste; solche Zuordnungen sind Fremdbestand (LH-FA-05). Die Standard-Rolle des
+  Realms (`default-roles-` und der Name des Realms) lässt es außer Betracht: Es meldet und ändert sie nicht, und die
+  Positivliste darf sie nicht nennen; Rechte, die sie vermittelt, meldet es damit nicht. Rollen anderer Clients sieht es
+  nicht, auch wenn sie zugeordnet sind; die Prüfung auf Abweichungen und die Bestandsaufnahme finden sie nicht. Findet
+  das System einen geführten Client nicht, scheitern Auftrag und Bestandsaufnahme, statt seine Zuordnungen als
+  entzogen zu werten; ein verlangtes Deaktivieren wird dennoch ausgeführt. Wird ein Client aus der Positivliste
+  genommen, während Zuordnungen seiner Rollen bestehen, entzieht und findet sie das System nicht mehr, und kein Auftrag
+  weist sie als offen aus; das System prüft die Reihenfolge nicht.
+
+  Restrisiko: Die technische Identität kann Kennwort und E-Mail-Adresse jedes Benutzers des Realms außerhalb der
+  geschützten Gruppe setzen und ihn damit übernehmen, auch einen Administrator; sie kann ihn ändern, deaktivieren und
+  löschen. Auf den erprobten Wegen lässt sich das Kennwortrecht nicht für alle entziehen, ohne die Verwaltung zu
+  verbieten. Wer ihre Zugangsdaten hat, ist wie ein Administrator der Benutzer zu behandeln. Rollen der Positivliste
+  kann sie auch sich selbst zuordnen. Die Geheimnisse der Clients, deren Rollen die Positivliste nennt, bleiben für sie
+  lesbar, und sie kann sich als diese Clients anmelden. Der Selbsttest erkennt weder fehlende oder zu weite
+  Berechtigungen noch Rollen außerhalb von `realm-management` noch die geschützte Gruppe. Solange er scheitert, wirken
+  auch Sicherheitssperre und Austritt im Ziel nicht. Die Pflichtkonfiguration ist nur an einer Keycloak-Version
+  erprobt. Die Policy der Anbindung eines Mandanten verantwortet dessen [Security Officer](#glossar-security-officer).
+  Die Kriterien gelten für den Keycloak-Connector.
 - f) Programme: Rechte in Keycloak erhält ein Programm über den [Service-Account](#glossar-service-account) eines
   Clients; Client und Service-Account legt der Betrieb an. Keycloak nennt den Benutzer `service-account-`, gefolgt von
   der Kennung des Clients in Kleinschreibung. Das System behandelt jeden Benutzer, dessen Benutzername mit
@@ -1686,24 +1766,34 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
     aus.
   - Der Service-Account des Clients, mit dem sich der Connector selbst authentisiert, ist ausgeschlossen: Er wird weder
     zugeordnet noch geändert.
-  - Ein Service-Account, der unmittelbar oder über Gruppen Rechte zur Verwaltung des Realms trägt, wird nicht
-    zugeordnet; die Zuordnung wird abgewiesen. Das System ordnet keinem Service-Account solche Rechte unmittelbar zu. Im
-    Verwaltungs-Realm von Keycloak (`master`) ordnet es keinen Service-Account zu.
+  - Ein Service-Account, der unmittelbar, über Gruppen oder über zusammengesetzte Rollen Rechte zur Verwaltung des
+    Realms trägt, wird nicht zugeordnet; die Zuordnung wird abgewiesen. Als solche Rechte zählen die Rollen des
+    Verwaltungs-Clients des Realms; Rechte, die Keycloak auf anderem Weg vergibt, etwa über feingranulare
+    Administrationsberechtigungen, erkennt das System nicht. Das System ordnet keinem Service-Account solche Rollen
+    unmittelbar zu. Im Verwaltungs-Realm von Keycloak (`master`) ordnet es keinen Service-Account zu. Erprobt ist das
+    Erkennen unmittelbar, über Gruppen, Elterngruppen und zusammengesetzte Realm-Rollen, nicht über zusammengesetzte
+    Client-Rollen.
   - Trägt ein zugeordneter Service-Account solche Rechte erst später, bleibt er verwaltet, aber das System ordnet ihm
-    nichts mehr zu und aktiviert ihn nicht. Entzug und Deaktivieren, auch aus Sicherheitssperre und Austritt, wirken
-    weiter. Ein Auftrag, der mehr verlangt, führt allein diese aus und endet wegen Verletzung der Rechtegrenze
-    (LH-FA-05 e)) im dauerhaften Fehlerstatus; die Bestandsaufnahme und die Prüfung auf Abweichungen weisen den
-    Service-Account aus.
+    nichts mehr zu und aktiviert ihn nicht. Entzug und Deaktivieren, auch aus Sicherheitssperre, Austritt und der
+    Rückführung einer Abweichung, wirken weiter. Ein Auftrag, der mehr verlangt, führt allein diese aus und endet wegen
+    Verletzung der Rechtegrenze (LH-FA-05 e)) im dauerhaften Fehlerstatus; die Bestandsaufnahme und die Prüfung auf
+    Abweichungen weisen den Service-Account aus. Steht er als Verwalterkonto in der geschützten Gruppe nach e), gilt
+    das dort Gesagte: Eine Sicherheitssperre wirkt nicht, und ein Austritt entzieht allein die Rollen.
+  - Führt das Ziel den verwalteten Service-Account nicht mehr, gilt LH-FA-05 o): Ein Auftrag, der ihn deaktivieren
+    soll, auch aus Sicherheitssperre und Austritt, ist ohne Wirkung im Ziel erfolgreich, das Fehlen hindert das Löschen
+    der Identität nicht, angelegt wird er nicht, und ein neuer mit demselben Abgleichsmerkmal lässt sich allein über die
+    bestätigte Zuordnung (LH-FA-46) zuordnen.
 
   Folge: Ein Programm erhält Rechte in diesem Ziel allein über genehmigte Anfragen. Rechte eines Service-Accounts
-  außerhalb der Positivliste entzieht das System nie; mit dem Deaktivieren ruhen sie, und mit dem Aktivieren wirken sie
-  wieder. Restrisiko: Bereits ausgestellte Tokens bleiben für Empfänger, die sie ohne Introspektion prüfen, bis zum
-  Ablauf gültig, auch nach dem Deaktivieren; ein entzogenes Recht steht in ihnen weiter. Wer das Client-Geheimnis kennt,
+  außerhalb der Positivliste entzieht das System nie, und Rollen nicht geführter Clients darunter sieht es nicht (e));
+  mit dem Deaktivieren ruhen sie, und mit dem Aktivieren wirken sie wieder. Restrisiko: Bereits ausgestellte Tokens
+  bleiben für Empfänger, die sie ohne Introspektion prüfen, bis zum Ablauf gültig, auch nach dem Deaktivieren; ein
+  entzogenes Recht steht in ihnen weiter. Wer das Client-Geheimnis kennt,
   nutzt die genehmigten Rechte des Service-Accounts mit. Verwaltungsrechte, die er nach der Zuordnung erhält, entzieht
   das System nicht, und es bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme; auch
   eine Gruppe der Positivliste kann sie vermitteln. Löscht jemand im Ziel den Service-Account, kann dort ein neuer,
-  aktiver entstehen, den das System nicht verwaltet; Sperre und Austritt wirken auf ihn erst, wenn er erneut zugeordnet
-  ist.
+  aktiver entstehen, den das System nicht verwaltet. Sperre und Austritt gelten dann als ausgeführt, wirken auf ihn
+  aber erst, wenn er erneut zugeordnet ist, und die Identität lässt sich löschen, während er aktiv ist.
 
 **Akzeptanzkriterien:**
 
@@ -1754,10 +1844,22 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   Testinstanz ein für den Gegenstand nötiges Recht fehlt, und dieselbe Identität in einer Testinstanz, die mit der
   Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung aufgebaut ist. Wenn: die Integrations-E2E
   (LH-QA-24) laufen und die technische Identität unmittelbar am Ziel versucht, eine Operation außerhalb des Gegenstands
-  auszuführen (etwa die Konfiguration des Realms zu ändern oder sich selbst eine weitere Rolle zuzuordnen). Dann:
+  auszuführen (etwa die Konfiguration des Realms zu ändern oder sich selbst eine Rolle außerhalb der Positivliste oder
+  eine Verwaltungsrolle zuzuordnen). Dann:
   scheitert ein Auftrag, der das fehlende Recht braucht, im dauerhaften Fehlerstatus ohne Wirkung in Keycloak; der
   Connector ruft in keinem Lauf eine Operation außerhalb des Gegenstands auf (das Aufrufjournal der Testinstanz belegt
   es), und Keycloak verweigert den unmittelbaren Versuch der Identität.
+- **Negative (Verwalterkonto und überzählige Rolle):** Gegeben: Die technische Identität nach der Pflichtkonfiguration,
+  ein Verwalterkonto in der geschützten Gruppe und eine zweite technische Identität mit einer zusätzlichen Rolle aus
+  `realm-management`. Wenn: die erste unmittelbar am Ziel Kennwort oder E-Mail-Adresse des Verwalterkontos setzt, es
+  deaktiviert oder aus der Gruppe nimmt und der Connector mit der zweiten arbeiten soll. Dann: verweigert Keycloak jeden
+  Versuch, und der Connector verweigert, ohne zu schreiben.
+- **Boundary (geschütztes verwaltetes Konto):** Gegeben: Ein verwalteter Benutzer mit einer Rolle und einer Gruppe der
+  Positivliste, der danach in die geschützte Gruppe aufgenommen wird. Wenn: seine Identität austritt. Dann: ist die
+  Rolle entzogen, der Benutzer bleibt aktiv und in der Gruppe, und der Auftrag endet im dauerhaften Fehlerstatus.
+- **Negative (nicht gefundener Client):** Gegeben: Ein verwalteter Benutzer mit einer Rolle eines geführten Clients,
+  dessen Berechtigung zur Sicht danach entfernt wird. Wenn: der Entzug der Rolle ausgeführt wird. Dann: endet der
+  Auftrag im dauerhaften Fehlerstatus und gilt nie als erfolgreich.
 - **Happy Path (Programm):** Gegeben: Ein vom Betrieb angelegter Client mit Service-Account und eine Dienstidentität,
   deren Abgleichsmerkmal dessen Benutzernamen nennt und der aus genehmigten Anfragen eine Realm-Rolle, eine Client-Rolle
   und eine Gruppe mit Rolle aus der Positivliste zustehen. Wenn: ein berechtigter Principal den Service-Account aus der
@@ -1969,7 +2071,10 @@ Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
   definierten Rollen; Geltungsbereich ist eine Subscription oder eine Resource Group; Benutzer und Gruppen des
   Verzeichnisdienstes Entra ID sind ein anderes Ziel und nicht Gegenstand.
 - **Kubernetes RBAC:** ausschließlich Bindungen von Subjekten an vorhandene Rollen bzw. Cluster-Rollen; Geltungsbereich
-  ist ein Cluster, in dem Rollenbindungen je Namespace oder nach Konfiguration clusterweit gelten.
+  ist ein Cluster, in dem Rollenbindungen je Namespace oder nach Konfiguration clusterweit gelten. Ein Benutzername, der
+  mit `system:` beginnt (ohne Groß-/Kleinschreibung), wird nie als Benutzer zugeordnet oder angelegt, auch nicht mit
+  der Erklärung des Betreibers nach LH-FA-05 n): Kein Auftrag gibt ihm eine Bindung, er endet im dauerhaften
+  Fehlerstatus, und auch die Bestandsaufnahme ordnet ihn nicht zu (LH-FA-46).
 - **HashiCorp Vault:** Entities und Gruppen sowie deren Zuordnung zu vorhandenen Policies; Geltungsbereich ist ein
   Namespace bzw. ein Mount.
 
@@ -3852,16 +3957,20 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   mit ihren Mitgliedschaften (bei Zielen ohne eigene Konten die Subjekte mit ihren Zuordnungen) und stuft jedes Konto
   ein: *verwaltet*; *technische Identität* (das Konto der technischen Identität eines Connectors); *ausgenommen* (eine
   Ausnehmung gilt, b)); *zuordenbar* (das Abgleichsmerkmal trifft genau eine Identität, die weder `PLANNED` noch
-  `DELETED` ist und kein verwaltetes Konto in diesem Ziel hat, und kein weiteres Konto trifft sie); *nicht zuordenbar*
+  `DELETED` ist und kein verwaltetes Konto in diesem Ziel hat, wobei ein verwaltetes Konto, das das Ziel nicht mehr
+  führt, nicht zählt, wenn das neue Konto dasselbe Abgleichsmerkmal trägt (LH-FA-05 o)), und kein weiteres Konto trifft
+  sie); *nicht zuordenbar*
   (es trifft allein eine Identität im Zustand `PLANNED` oder `DELETED`, oder es ist ein Service-Account mit Rechten zur
   Verwaltung des Realms, LH-FA-25 f)); *mehrdeutig* (es trifft mehrere Identitäten,
   mehrere Konten treffen dieselbe, oder die getroffene Identität hat schon ein verwaltetes Konto); *verwaist* (es trifft
   keine Identität). Die Bestandsaufnahme schreibt nie ins Ziel. Kann der Bestand nicht vollständig gelesen werden,
   scheitert sie und weist kein Ergebnis als vollständig aus. Führt die Aufzählung eines Ziels ein Konto nicht, sucht das
   System es gezielt: bei Keycloak die [Service-Accounts](#glossar-service-account) (LH-FA-25 f)), deren Benutzername das
-  Abgleichsmerkmal einer Dienstidentität des Mandanten ist. Grenze: Andere Service-Accounts zeigt der Bericht nicht,
+  Abgleichsmerkmal einer Dienstidentität des Mandanten ist, und jeden verwalteten Service-Account, auch wenn sein
+  Benutzername keinem Abgleichsmerkmal mehr entspricht. Grenze: Andere Service-Accounts zeigt der Bericht nicht,
   auch nicht als verwaist; ist das Quellattribut des Abgleichsmerkmals pseudonymisiert (LH-FA-33), sucht das System
-  keine, und ein Service-Account lässt sich nicht zuordnen.
+  keine, und ein Service-Account lässt sich nicht zuordnen. Bei Keycloak fehlen den Mitgliedschaften die Rollen nicht
+  geführter Clients und die Standard-Rolle des Realms (LH-FA-25 e)).
 - b) Handlungen an einem nicht verwalteten Konto: *Zuordnen* (Erstübernahme, nur bei einem zuordenbaren Konto; das Konto
   wird verwaltet) oder *Ausnehmen* (als bekannt und nicht verwaltet führen, mit Begründung, optional befristet). Eine
   Ausnehmung kann aufgehoben werden; sie endet zeitgesteuert mit ihrer Frist, und zuordnen lässt sich ein ausgenommenes
@@ -3874,9 +3983,12 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   Konto, Identität oder Sollzustand inzwischen geändert, wird abgewiesen. Die Erstübernahme folgt dem Kriterium
   „Erstübernahme“ in LH-FA-25, und die Rechtegrenze (LH-FA-05 e)) bleibt. Einer Identität im Zustand `PLANNED` oder
   `DELETED` wird nicht zugeordnet, und das Konto der technischen Identität eines Connectors wird nicht zugeordnet. Ein
-  Service-Account wird allein einer Dienstidentität zugeordnet, und die Zuordnung ändert seine Attribute nicht. Nicht
-  zugeordnet wird er, solange er Rechte zur Verwaltung des Realms trägt (LH-FA-25 f)) oder die Identität eine dadurch
-  genehmigungspflichtige Rolle mit nicht beendeter Zuweisung ohne genehmigte Anfrage hat (LH-FA-39 g)).
+  Service-Account wird allein einer Dienstidentität zugeordnet, und die Zuordnung ändert seine Attribute nicht. Ersetzt
+  ein Konto eines, das das Ziel nicht mehr führt, löst es dessen Aufzeichnung erst mit der Bestätigung durch Lesen ab
+  (LH-FA-05 o)). Nicht
+  zugeordnet wird ein Service-Account, solange er Rechte zur Verwaltung des Realms trägt (LH-FA-25 f)) oder die
+  Identität eine dadurch genehmigungspflichtige Rolle mit nicht beendeter Zuweisung ohne genehmigte Anfrage hat
+  (LH-FA-39 g)).
 - d) Nichts wird durch die Bestandsaufnahme automatisch zugeordnet; mehrere ausgewählte Einträge lassen sich gemeinsam
   bestätigen, und trifft c) auf einen von ihnen nicht zu, wird die gemeinsame Bestätigung als Ganzes abgewiesen. Niemand
   ordnet ein Konto einer Identität der eigenen Person zu, und niemand nimmt ein Konto aus, das eine Identität der
@@ -5109,11 +5221,15 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Komposition einschließlich Joiner, Änderung, Leaver (Deaktivieren), ausdrücklichem Löschen, mehrdeutigem
   Abgleichsmerkmal, Wiedereintritt (Aktivieren), Erstübernahme, nicht verwaltetem Benutzer und der Rechtegrenze der
   technischen Identität (LH-FA-25) mit Positiv- und Negativlauf (eine fehlende Berechtigung lässt den Auftrag scheitern,
-  die Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung ist in der Testinstanz aufgebaut, und ein
-  Versuch der Identität am Ziel außerhalb des Gegenstands wird verweigert) sowie den Kriterien aus LH-FA-05 (Drift,
+  die Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung ist in der Testinstanz aufgebaut, auch
+  mit den begrenzten Rechten, dem Selbsttest und einem Verwalterkonto in der geschützten Gruppe (LH-FA-25 e)), und
+  ein
+  Versuch der Identität am Ziel außerhalb des Gegenstands, auch eine Zuordnung außerhalb der Positivliste, wird
+  verweigert) sowie den Kriterien aus LH-FA-05 (Drift,
   Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung) und dem Service-Account eines Clients (LH-FA-25 f)) mit
   Zuordnung, Realm- und Client-Rollen und Gruppen aus genehmigten Anfragen, Sicherheitssperre, Austritt, Löschfrist,
-  Reaktivierung, Verwaltungsrechten vor und nach der Zuordnung und den abgewiesenen Fällen; die
+  Reaktivierung, Verwaltungsrechten vor und nach der Zuordnung, einem im Ziel verschwundenen und neu entstandenen
+  Benutzer und Service-Account und den abgewiesenen Fällen; die
   Wirkung des Lebenszyklus der Identität auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw.
   Runner lässt das Gate fehlschlagen.
 
@@ -5779,3 +5895,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.79.0 | 2026-11-29 | Zustimmung zum Start einer Rezertifizierungskampagne mit automatischem Entzug nur nach Vorschau mit Prüfsumme des Umfangs und nur, wenn über jede Position ein benannter Prüfender entscheiden darf; Identität der Anlegenden und Vorlegenden als Voraussetzung benannt; kein automatischer Entzug, wenn die Frist in einer Mandantensperre ablief oder die Kampagne im Stand eines Restore bestand, mit Entscheidung von Hand als Preis und dem Missbrauch durch eine sperrende Einzelperson als Restrisiko (LH-FA-09, LH-FA-37, LH-FA-42, LH-QA-37); eine Abbildung von Identitäten auf eine Gruppenklasse wird bei SCIM-, LDAP- und Active-Directory-Zielen abgewiesen und bleibt bei Cloud- und Infrastruktur-Zielen zulässig, ohne dass die Gruppe gelöscht wird (LH-FA-05) | — |
 | 0.80.0 | 2026-11-29 | Eine Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine Gruppenklasse legt, braucht immer eine Genehmigung; Freigaben von Rollenänderung und Abbildung werden abgewiesen, solange eine betroffene Zuweisung ohne genehmigte Anfrage besteht (LH-FA-05, LH-FA-38, LH-FA-39, LH-QA-37); eine nicht zugestimmte Vorlage eines Kampagnenstarts verfällt am Fristende, Zurückziehen allein durch den vorlegenden Principal, Restrisiken zu geändertem und großem Umfang, Funktionstrennungskonflikt und abweichenden Uhren benannt (LH-FA-42, LH-QA-37); eine im Ausfall verlorene Anlage in einem Ziel ohne Eigentumsnachweis als Grenze des Wiederanlaufs benannt (LH-QA-08) | — |
 | 0.81.0 | 2026-11-29 | Die Genehmigungspflicht gilt für jede Mehrnutzerklasse, nicht nur für Gruppenklassen; die Mehrnutzerklassen je Ziel sind festgelegt, gewöhnliche Benutzerkonten gehören nicht dazu; der Betreiber kann je Ziel mit Begründung erklären, dass Benutzer bei Kubernetes bzw. Entities bei Vault genau einer Person oder einem Programm gehören; mehr Genehmigungen als Folge, nicht geprüfte Erklärung, nicht prüfbare Meldung eigener Connectoren und mehrfach genutzte Konten anderer Klassen als Restrisiko benannt (LH-FA-05, LH-FA-38, LH-FA-39, LH-QA-37, Glossar); Programme erhalten Rechte in Keycloak über den Service-Account eines vom Betrieb angelegten Clients, den eine bestätigte Zuordnung allein an eine Dienstidentität gibt, mit Realm- und Client-Rollen, Gruppen, Deaktivieren und Reaktivieren, nie Anlegen oder Löschen; Rollen mit Rechten dort brauchen für seine Identität eine Genehmigung, und die Zuordnung wird bei nicht genehmigten Zuweisungen abgewiesen; keine Zuordnung mit Verwaltungsrechten, später erhaltene erlauben nur noch Entzug und Deaktivieren; Bestandsaufnahme sucht Service-Accounts gezielt; ausgestellte Tokens, Kenner des Client-Geheimnisses, später erhaltene Verwaltungsrechte und ein neu entstandener Service-Account als Restrisiko benannt; Klarstellung, dass das Framework keine Zugangsdaten ausstellt und niemanden anmeldet (LH-FA-05, LH-FA-25, LH-FA-46, LH-FA-49, LH-QA-24, Glossar) | — |
+| 0.82.0 | 2026-11-29 | Bei Keycloak trägt die technische Identität aus dem Verwaltungs-Client allein Rechte zum Suchen von Benutzern, Clients und Gruppen und zum Sehen der Benutzer und alles Weitere über feingranulare Administrationsberechtigungen, die sie auf die Rollen, Gruppen und Clients der Positivliste begrenzen; Selbsttest auf genau diese Verwaltungsrollen, der auch bei überzähligen verweigert; keine Verwalterkonten im verwalteten Realm, sonst eine vor der technischen Identität geschützte Gruppe; eine Version ohne diese Möglichkeiten ist nicht unterstützt; Übernahme jedes ungeschützten Benutzers über Kennwort und E-Mail-Adresse, Selbstzuordnung von Rollen der Positivliste und lesbare Geheimnisse der genannten Clients als Restrisiko benannt; Rollen nicht geführter Clients sind nicht sichtbar, ein nicht gefundener geführter Client lässt Auftrag und Bestandsaufnahme scheitern, die Standard-Rolle des Realms bleibt außer Betracht; ein abgewiesenes Deaktivieren oder Entziehen hält die übrigen Entzüge nicht auf, an geschützten Konten wirken Rollenentzüge, Sperre und Gruppenentzug nicht; der unmittelbare Versuch der Selbstzuordnung wird allein für Rollen außerhalb der Positivliste und Verwaltungsrollen verweigert; ein im Ziel verschwundenes verwaltetes Konto, auch ein Service-Account, hindert Sperre, Austritt und Löschen nicht, ein neu entstandenes lässt sich allein bestätigt zuordnen und löst die Aufzeichnung auditiert ab; Umfang der erkannten Verwaltungsrechte benannt; Rückführung einer Abweichung entzieht und deaktiviert auch bei Verwaltungsrechten; verwaltete Service-Accounts erscheinen unabhängig vom Abgleichsmerkmal; die Objektklasse der Identitäten einer Abbildung wechselt nicht, solange Konten bestehen; Benutzernamen mit `system:` werden bei Kubernetes nie zugeordnet (LH-FA-02, LH-FA-05, LH-FA-25, LH-FA-30, LH-FA-46, LH-QA-24) | — |

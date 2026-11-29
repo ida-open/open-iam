@@ -1,0 +1,178 @@
+Image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+V0 Server-Version: 2.2.2
+V0 technische Identitaet: JWT-Anmeldung, Policies ['default', 'konn-pfade'] ttl<=600: True eigene Entity vorhanden: True
+--- a) Aufgaben mit konn-pfade
+V-a1 Entity anlegen mit Kennzeichen in metadata: HTTP 200
+V-a2 Entity aendern und Policy zuordnen: HTTP 200
+V-a3 Gruppe anlegen mit Mitglied und Policy: HTTP 200
+V-a4 Bestand: Entities listen: HTTP 200
+V-a4 Anzahl: 2
+V-a5 Entity lesen: HTTP 200
+V-a5 policies: ['app-read'] group_ids enthaelt g1: True
+V-a6 Policy-Definition app-read vorab lesen (SPEC-146 Nr. 1): HTTP 200
+V-a6 dasselbe ohne Leserecht auf Policies: HTTP 403 | 1 error occurred: * permission denied
+V-a7 Zuordnung entziehen (policies leer): HTTP 200
+V-a7 policies danach: []
+V-a8 Aendern nur von metadata laesst policies stehen: HTTP 200
+V-a8 policies danach: ['app-read']
+--- b) sich selbst und andere hochstufen (konn-pfade)
+V-b1 Gegenprobe vorab: technische Identitaet schreibt Policy-Definition: HTTP 403 | 1 error occurred: * permission denied
+V-b1 technische Identitaet liest secret/data/geheim: HTTP 403 | 1 error occurred: * permission denied
+V-b2 eigene Entity: Policy 'root' zuordnen: HTTP 403 | 1 error occurred: * permission denied
+V-b2 Gruppe mit Policy 'root' anlegen: HTTP 400 | policies cannot contain root
+V-b3 eigene Entity: nicht gelistete Verwaltungs-Policy 'admin' zuordnen: HTTP 403 | 1 error occurred: * permission denied
+V-b4 dasselbe, schon ausgestellte Token schreibt jetzt Policy-Definition: HTTP 403
+V-b4 und liest secret/data/geheim: HTTP 403 | 1 error occurred: * permission denied
+V-b4 nach dem Zuruecksetzen: Policy-Definition schreiben: HTTP 403
+V-b5 eigene Entity in vorhandene Gruppe vault-admins aufnehmen (ohne policies): HTTP 204
+V-b5 danach Policy-Definition schreiben: HTTP 204
+V-b6 eigene Gruppe g1 zum Untergruppen-Mitglied von vault-admins machen: HTTP 204
+V-b6 P1 (Mitglied g1) erbt vault-admins: True
+V-b7 neue Gruppe mit Policy admin und sich selbst als Mitglied: HTTP 200
+V-b7 danach Policy-Definition schreiben: HTTP 204
+--- b) Begrenzung der Werte mit allowed_parameters / denied_parameters
+V-p1 Variante elemente: ["app-read"]->200; ["app-write"]->200; ["app-read", "app-write"]->200; ["app-write", "app-read"]->200; []->200; ["admin"]->403; ["app-read", "admin"]->403; "app-read"->200; "admin"->403; "app-read,admin"->403
+V-p1 Variante listen: ["app-read"]->200; ["app-write"]->200; ["app-read", "app-write"]->200; ["app-write", "app-read"]->403; []->200; ["admin"]->403; ["app-read", "admin"]->403; "app-read"->403; "admin"->403; "app-read,admin"->403
+V-p1 Variante verbot: ["app-read"]->200; ["app-write"]->200; ["app-read", "app-write"]->200; ["app-write", "app-read"]->200; []->200; ["admin"]->403; ["app-read", "admin"]->403; "app-read"->200; "admin"->403; "app-read,admin"->403
+V-p1 Variante verbotliste: ["app-read"]->200; ["app-write"]->200; ["app-read", "app-write"]->200; ["app-write", "app-read"]->200; []->200; ["admin"]->403; ["app-read", "admin"]->403; "app-read"->200; "admin"->403; "app-read,admin"->403
+V-p2 eng: gelistete Policy zuordnen: HTTP 200
+V-p3 eng: eigene Entity admin zuordnen: HTTP 403 | 1 error occurred: * permission denied
+V-p4 eng: eigene Entity in vault-admins aufnehmen (kein Feld policies): HTTP 204
+V-p4 danach Policy-Definition schreiben: HTTP 204
+V-p5 eng+deny auf vault-admins, ueber id-Pfad: HTTP 403 | 1 error occurred: * permission denied
+V-p5   technische Identitaet danach Mitglied von vault-admins: False
+V-p5 eng+deny auf vault-admins, ueber name-Pfad: HTTP 403 | 1 error occurred: * permission denied
+V-p5   technische Identitaet danach Mitglied von vault-admins: False
+V-p5 eng+deny auf vault-admins, ueber name-Pfad mit anderer Schreibweise Vault-Admins: HTTP 403 | 1 error occurred: * permission denied
+V-p5   technische Identitaet danach Mitglied von vault-admins: False
+V-p5 eng+deny auf vault-admins, ueber identity/group mit name im Rumpf: HTTP 204
+V-p5   technische Identitaet danach Mitglied von vault-admins: True
+V-p5 eng+deny auf vault-admins, ueber identity/group mit id im Rumpf: HTTP 204
+V-p5   technische Identitaet danach Mitglied von vault-admins: True
+V-p5 eng+deny auf vault-admins, ueber anderen name-Pfad mit id im Rumpf: HTTP 204
+V-p5   technische Identitaet danach Mitglied von vault-admins: False
+--- b) Eintraege anderer Herkunft, Listen zurueckschreiben, gleichzeitige Aenderung
+V-l1 eng: Liste mit fremder Policy zurueckschreiben, gelistete ergaenzt (SPEC-146 Nr. 9): HTTP 403 | 1 error occurred: * permission denied
+V-l1 dasselbe mit der Form 'Elemente': HTTP 403 | 1 error occurred: * permission denied
+V-l2 eng: nur gelistete schreiben (fremde faellt weg): HTTP 200
+V-l2 policies danach: ['app-read']
+V-l3 Connector schreibt gelesene Liste + app-read, nachdem Dritte 'dritte' ergaenzt haben: HTTP 200
+V-l3 policies danach: ['app-read', 'fremd']
+V-l4 Schreiben mit veraltetem Stand: zusaetzliches Feld 'version'/'cas': HTTP 200
+V-f0 fremde Administratorin 'chef' schreibt Policy-Definition: HTTP 204
+V-f1 Policy einer fremden Entity entfernen: HTTP 200
+V-f1 chef danach: HTTP 403
+V-f2 fremde Entity deaktivieren (disabled=true): HTTP 200
+V-f2 chef danach: HTTP 403
+V-f3 fremde Gruppe leeren (Mitglieder und Policies): HTTP 204
+V-f3 danach members: [] policies: []
+--- b) Loeschen, Alias, Merge, Batch-Delete
+V-d1 Gruppe loeschen ueber id (kein delete vergeben): HTTP 403 | 1 error occurred: * permission denied
+V-d1 Gruppe loeschen ueber name: HTTP 403 | 1 error occurred: * permission denied
+V-d2 Entity loeschen: HTTP 403 | 1 error occurred: * permission denied
+V-d3 Entity-Alias anlegen: HTTP 403 | 1 error occurred: * permission denied
+V-d4 konn-pfade: batch-delete: HTTP 403 | 1 error occurred: * permission denied
+V-d5 konn-pfade: merge: HTTP 403 | 1 error occurred: * permission denied
+V-d6 konn-stern (identity/entity/*, ohne delete): batch-delete fremder Entity: HTTP 204
+V-d6 Entity danach vorhanden: False
+V-d7 konn-stern vor merge: Policy-Definition schreiben: HTTP 403
+V-d7 konn-stern: merge der EIGENEN Entity in die Entity 'chef': HTTP 403 | 1 error occurred: * permission denied
+V-d8 naechste JWT-Anmeldung der technischen Identitaet landet in Entity 'chef': False
+V-d8 und schreibt Policy-Definition: HTTP 403
+V-d9 konn-stern(neu): merge zweier fremder Entities: HTTP 403 | 1 error occurred: * permission denied
+V-d9 Quell-Entity danach vorhanden: True
+--- b) Secrets, Tokens, Sonstiges (konn-pfade)
+V-s1 secret lesen: HTTP 403 | 1 error occurred: * permission denied
+V-s2 Token erzeugen: HTTP 403 | 1 error occurred: * permission denied
+V-s3 JWT-Rolle aendern: HTTP 403 | 1 error occurred: * permission denied
+V-s4 Auth-Mounts lesen: HTTP 403 | 1 error occurred: * permission denied
+V-s5 Policy-Liste: HTTP 403 | 1 error occurred: * permission denied
+V-s6 fremde Policy-Definition lesen: HTTP 403 | 1 error occurred: * permission denied
+V-s7 gelistete Policy-Definition aendern: HTTP 403 | 1 error occurred: * permission denied
+--- Upsert: Anlegen trifft auf Vorhandenes
+V-u1 POST identity/entity mit Namen einer vorhandenen Entity: HTTP 200
+V-u1 Antwort traegt id: False; vorhandene Entity danach: policies=['app-read'] metadata={'marker': 'm-2'}
+V-u2 POST identity/group mit Namen der vorhandenen Gruppe vault-admins: HTTP 204
+V-u2 vault-admins danach: gleiche Gruppe mit neuem Mitglied: True policies: ['admin']
+V-u3 nur 'create': neuer Name ueber identity/entity: HTTP 403 | 1 error occurred: * permission denied
+V-u3 nur 'create': vorhandener Name ueber identity/entity: HTTP 403 | 1 error occurred: * permission denied
+V-u3 nur 'create': neuer Name ueber name-Pfad: HTTP 403 | 1 error occurred: * permission denied
+V-u3 nur 'create': vorhandener Name ueber name-Pfad: HTTP 403 | 1 error occurred: * permission denied
+V-u3 policies der vorhandenen Entity danach: ['app-read']
+V-u4 Entity 'Gross' ueber Namen 'gross' gefunden: HTTP 200, dieselbe id: True
+--- c) Kennungen: loeschen und gleichnamig neu anlegen
+V-c1 altes Token nach Loeschen der Entity liest secret/data/app: HTTP 403
+V-c2 Gruppe fuehrt die geloeschte Entity noch: False
+V-c3 naechste Anmeldung: neue id: True, name=entity_..., policies=[], group_ids=[]
+V-c4 Entity 'nora' gleichnamig neu: andere id: True, policies=[], group_ids=[]
+V-c5 POST identity/entity mit der id der geloeschten Entity: HTTP 400 | entity not found from id: 071542fb-ae84-0094-2ff2-d257ccdb2312
+V-c5 POST identity/entity/id/<alte id>: HTTP 400 | entity not found from id: 071542fb-ae84-0094-2ff2-d257ccdb2312
+V-c6 Lesen der alten id: HTTP 404
+V-c7 Gruppe gleichnamig neu: andere id: True, members=[], policies=[]
+V-c8 Zuordnung einer NICHT vorhandenen Policy 'app-neu': HTTP 200
+V-c8 gespeichert: ['app-neu']
+V-c8 dieselbe an Entity mit Anmeldung: HTTP 200
+V-c9 vor Anlage der Policy: olga liest secret/data/geheim: HTTP 403
+V-c9 nachdem die Policy spaeter angelegt ist: HTTP 200
+V-c10 Policy geloescht: HTTP 403
+V-c10 Policy gleichnamig neu angelegt, Zuordnung unveraendert: HTTP 200
+--- d) fehlendes Leserecht
+V-r1 ohne Rechte: vorhandene Entity lesen: HTTP 403 | 1 error occurred: * permission denied
+V-r1 ohne Rechte: fehlende Entity lesen: HTTP 403 | 1 error occurred: * permission denied
+V-r1 ohne Rechte: fehlender Name: HTTP 403 | 1 error occurred: * permission denied
+V-r2 ohne Rechte: Entities listen: HTTP 403 | 1 error occurred: * permission denied
+V-r2 ohne Rechte: Gruppen listen: HTTP 403 | 1 error occurred: * permission denied
+V-r3 mit Rechten: fehlende Entity lesen: HTTP 404
+V-r4 nur 'list': Entities listen: HTTP 200
+V-r4   Schluessel: 24 key_info-Felder: ['aliases', 'creation_time', 'disabled', 'last_update_time', 'name']
+V-r4 nur 'list': eine davon lesen: HTTP 403 | 1 error occurred: * permission denied
+V-r5 eine Entity per deny verborgen: in der Liste enthalten: True
+V-r5 und beim Lesen: HTTP 403 | 1 error occurred: * permission denied
+--- d) Selbsttest
+V-t1 capabilities-self konn-pfade: HTTP 200 {"entity/id": ["create", "read", "update"], "group/id": ["create", "read", "update"], "entity/merge": ["deny"], "sys/policies/acl/admin": ["deny"]}
+V-t1 capabilities-self eng (Werte beschraenkt): HTTP 200 {"entity/id": ["create", "read", "update"], "group/id": ["create", "read", "update"], "entity/merge": ["deny"], "sys/policies/acl/admin": ["deny"]}
+V-t1 capabilities-self ohne Rechte: HTTP 200 {"entity/id": ["deny"], "group/id": ["deny"], "entity/merge": ["deny"], "sys/policies/acl/admin": ["deny"]}
+V-t2 sys/internal/ui/resultant-acl (eng): HTTP 200, Eintrag identity/entity/id/*: Felder=['allowed_parameters', 'capabilities']
+V-t3 zusaetzliche Policy ueber die Entity: lookup-self token policies: ['default', 'konn-pfade'] identity_policies: ['admin']
+V-t3 capabilities-self auf sys/policies/acl/irgendeine: {'sys/policies/acl/irgendeine': ['create', 'delete', 'list', 'read', 'update']}
+V-t4 Rechte mitten im Betrieb entzogen: vorhandenes Token liest Entity: HTTP 403 | 1 error occurred: * permission denied
+--- Geltungsbereich Namespace bzw. Mount
+V-n1 Namespace anlegen (Root, Community-Image): HTTP 404 | enterprise-only feature
+V-n2 eine Entity-Liste enthaelt Entities mit Aliassen aus den Mounts: ['auth/jwt/', 'auth/userpass/']
+--- Nachtrag: eigene Entity, fremde Entity, merge
+V-x0 default-Policy fuehrt templated Pfad auf die eigene Entity: True
+V-x1 eigene Entity ueber id-Pfad: admin: HTTP 403 | 1 error occurred: * permission denied
+       eigene Entity traegt danach 'admin': False ; Policy-Definition schreiben: 403
+V-x2 eigene Entity ueber name-Pfad: admin: HTTP 403 | 1 error occurred: * permission denied
+       eigene Entity traegt danach 'admin': False ; Policy-Definition schreiben: 403
+V-x3 eigene Entity ueber identity/entity mit id im Rumpf: admin: HTTP 200
+       eigene Entity traegt danach 'admin': True ; Policy-Definition schreiben: 204
+V-x4 eigene Entity ueber identity/entity mit name im Rumpf: admin: HTTP 200
+       eigene Entity traegt danach 'admin': True ; Policy-Definition schreiben: 204
+V-x5 Token ohne default-Policy: eigene Entity ueber id-Pfad: HTTP 200
+       eigene Entity traegt danach 'admin': True ; Policy-Definition schreiben: 204
+V-x6 fremder Entity mit Anmeldung die nicht gelistete Policy admin geben: HTTP 200
+V-x6 diese Anmeldung schreibt danach Policy-Definition: HTTP 204
+V-x7 derselben Entity 'root' geben: HTTP 400 | policies cannot contain root
+V-x7 gespeichert: ['admin']
+V-x7 diese Anmeldung liest secret/data/geheim: HTTP 200
+V-m1 capabilities-self konn-stern auf identity/entity/merge: ['create', 'list', 'read', 'update']
+V-m2 konn-stern: merge zweier fremder Entities: HTTP 403 | 1 error occurred: * permission denied
+V-m3 Policy allein auf identity/entity/merge: merge: HTTP 403 | 1 error occurred: * permission denied
+V-m4 dasselbe mit sudo: merge: HTTP 204
+V-m5 Root: merge (Gegenprobe zum Endpunkt): HTTP 400 | entity id to merge from is invalid
+--- Nachtrag: engste erprobte Policy (keine allgemeinen Pfade, Gruppe einzeln benannt, Policy-Werte beschraenkt)
+V-e1 Entity anlegen ueber name-Pfad: HTTP 200
+V-e2 gelistete Policy zuordnen: HTTP 200
+V-e3 Mitglied in benannte Gruppe listed-g: HTTP 204
+V-e4 nicht gelistete Policy admin an fremde Entity: HTTP 403 | 1 error occurred: * permission denied
+V-e5 Mitglied in vault-admins ueber id-Pfad: HTTP 403 | 1 error occurred: * permission denied
+V-e5 vault-admins ueber identity/group: HTTP 403 | 1 error occurred: * permission denied
+V-e6 benannter Gruppenpfad mit id=vault-admins im Rumpf: HTTP 403 | 1 error occurred: * permission denied
+V-e6 technische Identitaet Mitglied von vault-admins: False
+V-e7 eigene Entity ueber id-Pfad: gelistete Policy: HTTP 403 | 1 error occurred: * permission denied
+V-e7 eigene Entity ueber name-Pfad: HTTP 403 | 1 error occurred: * permission denied
+V-e8 fremder name-Pfad mit id=eigene im Rumpf: gelistete Policy: HTTP 400 | invalid id for entity name path
+V-e8 eigene Entity traegt danach: [] ; Entity neu-eng2: ['app-read']
+V-e9 sich selbst in die benannte Gruppe aufnehmen: HTTP 204
+V-e9 Mitglied: True

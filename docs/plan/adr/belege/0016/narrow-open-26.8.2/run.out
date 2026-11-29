@@ -1,0 +1,27 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+E1 eigenes Konto suchen: HTTP 200, gefunden=True
+E1 eigene Verwaltungsrollen ueber die selbst gefundene Kennung: HTTP 200 ['query-clients', 'query-groups', 'query-users', 'view-users']
+E2 Client 'app' nach clientId: HTTP 200, gefunden=True
+E2 Client 'realm-management' nach clientId: HTTP 200, gefunden=True
+E2 Client 'other' nach clientId: HTTP 200, gefunden=False
+E3 Kennung einer Client-Rolle ueber die zuweisbaren: HTTP 200 ['writer']
+E4 Service-Account eines anderen Clients suchen: HTTP 200, gefunden=True
+E4 Rolle der Liste zuweisen / entziehen: 204 / 204
+E4 Client-Rolle der Liste zuweisen: 204
+E4 Gruppe der Liste beitreten: 204
+E4 deaktivieren / aktivieren: 204 / 204
+E5 Seiten zu je 2: [2, 2, 0], verschiedene Konten=4
+E6 fremde Zuordnungen sichtbar: Realm-Rolle=False, Client-Rolle=False, Gruppe=True
+E6 fremde Realm-Rolle entziehen: 403
+E7 sich selbst eine Rolle der Liste zuweisen: 204
+E7 sich selbst eine Verwaltungsrolle zuweisen: 403
+E8 Kennwort setzen, gewoehnlicher Benutzer: HTTP 204
+E8 E-Mail aendern, gewoehnlicher Benutzer: HTTP 204
+E8 Impersonation, gewoehnlicher Benutzer: HTTP 403
+E8 Kennwort setzen, Verwalter mit realm-admin: HTTP 204
+E8 E-Mail aendern, Verwalter mit realm-admin: HTTP 204
+E8 Impersonation, Verwalter mit realm-admin: HTTP 403
+E8 Verwalter deaktivieren: HTTP 204
+E8 Verwalter loeschen: HTTP 204
+E9 Geheimnis eines genannten Clients: HTTP 200, enthaelt Geheimnis=True

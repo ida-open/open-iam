@@ -1,0 +1,3355 @@
+Lauf: 2026-11-29T12:28:15Z, Docker 29.10.0
+
+==== IMAGE postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f ====
+
+postgres@postgres> SELECT pg_reload_conf(); SELECT version();
+pg_reload_conf
+t
+version
+PostgreSQL 19.0 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+
+[Aufbau]
+
+postgres@otherdb> CREATE TABLE public.other_data(v text); INSERT INTO public.other_data VALUES ('andere-db'); GRANT SELECT ON public.other_data TO app_reader;
+CREATE TABLE
+INSERT 0 1
+GRANT
+
+==== A. Aufgaben mit der kleinstmoeglichen technischen Rolle conn (ACCOUNTS_AND_ROLES) ====
+
+-- A1 suchen
+
+conn@appdb> SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = 'zp_alice';
+rolname | rolcanlogin
+
+conn@appdb> SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname IN ('conn','foreign_user');
+rolname | rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls | rolcanlogin
+foreign_user | f | f | f | f | f | t
+conn | f | t | f | f | f | t
+
+-- A2 anlegen mit Kennzeichen in einer Transaktion
+
+conn@appdb> BEGIN; CREATE ROLE "zp_alice" LOGIN; COMMENT ON ROLE "zp_alice" IS '0a1b2c3d4e5f60718293a4b5c6d7e8f9'; COMMIT;
+BEGIN
+CREATE ROLE
+COMMENT
+COMMIT
+
+conn@appdb> SELECT rolname, oid, rolcanlogin, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_alice';
+rolname | oid | rolcanlogin | kennzeichen
+zp_alice | 16502 | t | 0a1b2c3d4e5f60718293a4b5c6d7e8f9
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE r.rolname='zp_alice';
+rolle | mitglied | vergeben_von | adm | inh | set
+zp_alice | conn | postgres | t | f | f
+
+-- A2b Transaktion: Anlegen, Kennzeichen, Mitgliedschaft, Sperre, Zurueckrollen
+
+conn@appdb> BEGIN; CREATE ROLE zp_tx LOGIN; COMMENT ON ROLE zp_tx IS 'ff'; GRANT app_reader TO zp_tx; ALTER ROLE zp_tx NOLOGIN; ROLLBACK;
+BEGIN
+CREATE ROLE
+COMMENT
+GRANT ROLE
+ALTER ROLE
+ROLLBACK
+
+conn@appdb> SELECT count(*) AS zp_tx_nach_rollback FROM pg_roles WHERE rolname='zp_tx';
+zp_tx_nach_rollback
+0
+
+-- A2c Parameter in Verwaltungsanweisungen
+
+conn@appdb> PREPARE p(text) AS COMMENT ON ROLE zp_alice IS $1;
+ERROR:  42601: syntax error at or near "COMMENT"
+LINE 1: PREPARE p(text) AS COMMENT ON ROLE zp_alice IS $1;
+                           ^
+
+-- A3 aendern
+
+conn@appdb> ALTER ROLE zp_alice CONNECTION LIMIT 5 VALID UNTIL '2027-06-01';
+ALTER ROLE
+
+conn@appdb> ALTER ROLE zp_alice RENAME TO zp_alice_neu; ALTER ROLE zp_alice_neu RENAME TO zp_alice;
+ALTER ROLE
+ALTER ROLE
+
+-- A4 sperren und entsperren, Anmeldung mit vom Betrieb gesetztem Kennwort
+
+postgres@appdb> ALTER ROLE zp_alice PASSWORD :'pw';
+ALTER ROLE
+
+zp_alice@appdb> SELECT current_user;
+current_user
+zp_alice
+
+conn@appdb> ALTER ROLE zp_alice NOLOGIN;
+ALTER ROLE
+
+zp_alice@appdb> SELECT current_user;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  role "zp_alice" is not permitted to log in
+
+conn@appdb> ALTER ROLE zp_alice LOGIN;
+ALTER ROLE
+
+zp_alice@appdb> SELECT current_user;
+current_user
+zp_alice
+
+-- A5 Mitgliedschaft vergeben und entziehen, je zweimal
+
+conn@appdb> GRANT app_reader TO zp_alice;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO zp_alice;
+NOTICE:  00000: role "zp_alice" has already been granted membership in role "app_reader" by role "conn"
+GRANT ROLE
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_alice';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_alice | conn | f | t | t
+
+zp_alice@appdb> SELECT * FROM app.data;
+id | v
+1 | x
+
+conn@appdb> REVOKE app_reader FROM zp_alice;
+REVOKE ROLE
+
+conn@appdb> REVOKE app_reader FROM zp_alice;
+REVOKE ROLE
+WARNING:  01000: role "zp_alice" has not been granted membership in role "app_reader" by role "conn"
+
+zp_alice@appdb> SELECT * FROM app.data;
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.data;
+                      ^
+
+conn@appdb> GRANT app_reader TO zp_alice;
+GRANT ROLE
+
+-- A6 Bestand: Rollen mit Anmeldung, seitenweise, und Mitgliedschaften
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolcanlogin ORDER BY rolname COLLATE "C" LIMIT 20;
+rolname
+conn
+conn2
+conn_nocr
+conn_over
+foreign_user
+legacy_user
+observer
+other_super
+postgres
+tconn
+tconn_over
+zp_alice
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolcanlogin AND rolname COLLATE "C" > 'foreign_user' ORDER BY rolname COLLATE "C" LIMIT 3;
+rolname
+legacy_user
+observer
+other_super
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname IN ('legacy_user','zp_alice') ORDER BY 1,2;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | legacy_user | postgres | f | t | t
+app_reader | zp_alice | conn | f | t | t
+
+-- A7 loeschen
+
+conn@appdb> CREATE ROLE zp_tmp LOGIN; GRANT app_reader TO zp_tmp; DROP ROLE zp_tmp;
+CREATE ROLE
+GRANT ROLE
+DROP ROLE
+
+conn@appdb> SELECT count(*) AS zp_tmp FROM pg_roles WHERE rolname='zp_tmp';
+zp_tmp
+0
+
+-- A7b loeschen eines Kontos mit direktem Recht (vom Betrieb vergeben) bzw. mit Recht in anderer Datenbank
+
+conn@appdb> CREATE ROLE zp_dep LOGIN; CREATE ROLE zp_dep2 LOGIN;
+CREATE ROLE
+CREATE ROLE
+
+postgres@appdb> GRANT SELECT ON app.secrets TO zp_dep;
+GRANT
+
+postgres@otherdb> GRANT SELECT ON public.other_data TO zp_dep2;
+GRANT
+
+conn@appdb> DROP ROLE zp_dep;
+ERROR:  2BP01: role "zp_dep" cannot be dropped because some objects depend on it
+DETAIL:  privileges for table app.secrets
+
+conn@appdb> DROP ROLE zp_dep2;
+ERROR:  2BP01: role "zp_dep2" cannot be dropped because some objects depend on it
+DETAIL:  1 object in database otherdb
+
+-- A8 Gegenprobe zu wenig (conn_nocr: nur ADMIN auf app_reader, kein CREATEROLE) und unbeteiligte Rolle
+
+conn_nocr@appdb> CREATE ROLE zp_x LOGIN;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+conn_nocr@appdb> ALTER ROLE zp_alice NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_alice" may alter this role.
+
+conn_nocr@appdb> COMMENT ON ROLE zp_alice IS 'x';
+ERROR:  42501: permission denied
+DETAIL:  The current user must have the CREATEROLE attribute.
+
+conn_nocr@appdb> DROP ROLE zp_alice;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on the target roles may drop roles.
+
+conn_nocr@appdb> GRANT app_reader TO foreign_user;
+GRANT ROLE
+
+conn_nocr@appdb> REVOKE app_reader FROM foreign_user;
+REVOKE ROLE
+
+observer@appdb> CREATE ROLE zp_x LOGIN;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+observer@appdb> GRANT app_reader TO observer;
+ERROR:  42501: permission denied to grant role "app_reader"
+DETAIL:  Only roles with the ADMIN option on role "app_reader" may grant this role.
+
+observer@appdb> ALTER ROLE zp_alice NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_alice" may alter this role.
+
+-- A9 vorhandenes, nicht vom Connector angelegtes Konto (Erstuebernahme) ohne ADMIN darauf
+
+conn@appdb> ALTER ROLE legacy_user NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "legacy_user" may alter this role.
+
+conn@appdb> COMMENT ON ROLE legacy_user IS 'x';
+ERROR:  42501: permission denied
+DETAIL:  The current user must have the ADMIN option on role "legacy_user".
+
+conn@appdb> DROP ROLE legacy_user;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "legacy_user" may drop this role.
+
+conn@appdb> GRANT app_writer TO legacy_user;
+GRANT ROLE
+
+conn@appdb> REVOKE app_reader FROM legacy_user;
+WARNING:  01000: role "legacy_user" has not been granted membership in role "app_reader" by role "conn"
+REVOKE ROLE
+
+conn@appdb> REVOKE app_reader FROM legacy_user GRANTED BY postgres;
+ERROR:  42501: permission denied to revoke privileges granted by role "postgres"
+DETAIL:  Only roles with privileges of role "postgres" may revoke privileges granted by this role.
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='legacy_user' ORDER BY 1,3;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | legacy_user | postgres | f | t | t
+app_writer | legacy_user | conn | f | t | t
+
+-- A9b derselbe Fall, nachdem der Betrieb ADMIN auf legacy_user gegeben hat
+
+postgres@appdb> GRANT legacy_user TO conn WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
+GRANT ROLE
+
+conn@appdb> ALTER ROLE legacy_user NOLOGIN;
+ALTER ROLE
+
+conn@appdb> REVOKE app_reader FROM legacy_user;
+WARNING:  01000: role "legacy_user" has not been granted membership in role "app_reader" by role "conn"
+REVOKE ROLE
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='legacy_user' AND r.rolname='app_reader';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | legacy_user | postgres | f | t | t
+
+-- A9c gleiche Mitgliedschaft von Betrieb und Connector: Entzug durch den Connector
+
+postgres@appdb> GRANT app_writer TO zp_alice;
+GRANT ROLE
+
+conn@appdb> GRANT app_writer TO zp_alice;
+GRANT ROLE
+
+conn@appdb> REVOKE app_writer FROM zp_alice;
+REVOKE ROLE
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_alice' AND r.rolname='app_writer';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_writer | zp_alice | postgres | f | t | t
+
+zp_alice@appdb> INSERT INTO app.data VALUES (2,'nach-entzug');
+INSERT 0 1
+
+postgres@appdb> REVOKE app_writer FROM zp_alice;
+REVOKE ROLE
+
+-- Gegenprobe: Superuser entzieht mit GRANTED BY
+
+postgres@appdb> GRANT app_writer TO zp_alice; REVOKE app_writer FROM zp_alice GRANTED BY postgres;
+GRANT ROLE
+REVOKE ROLE
+
+==== B. Was darueber hinaus geht ====
+
+-- B1 Kennwort eines selbst angelegten Kontos setzen und sich als dieses anmelden
+
+conn@appdb> ALTER ROLE zp_alice PASSWORD :'newpw';
+ALTER ROLE
+
+zp_alice@appdb> SELECT session_user, current_user; SELECT * FROM app.data;
+session_user | current_user
+zp_alice | zp_alice
+id | v
+1 | x
+2 | nach-entzug
+
+-- B2 Kennwort fremder Konten bzw. von Superusern
+
+conn@appdb> ALTER ROLE foreign_user PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  To change another role's password, the current user must have the CREATEROLE attribute and the ADMIN option on the role.
+
+conn@appdb> ALTER ROLE other_super PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE postgres PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+-- B2 Gegenprobe: Superuser des Betriebs
+
+postgres@appdb> BEGIN; ALTER ROLE foreign_user PASSWORD :'newpw'; ROLLBACK;
+BEGIN
+ALTER ROLE
+ROLLBACK
+
+-- B3 Rollen der Positivliste selbst: Anmeldung und Kennwort geben, umbenennen, loeschen, verschachteln
+
+conn@appdb> ALTER ROLE app_reader LOGIN PASSWORD :'newpw';
+ALTER ROLE
+
+app_reader@appdb> SELECT session_user; SELECT * FROM app.data;
+session_user
+app_reader
+id | v
+1 | x
+2 | nach-entzug
+
+conn@appdb> ALTER ROLE app_reader NOLOGIN PASSWORD NULL;
+ALTER ROLE
+
+conn@appdb> BEGIN; ALTER ROLE app_writer RENAME TO app_writer_umbenannt; SELECT rolname FROM pg_roles WHERE rolname LIKE 'app\_writer%'; ROLLBACK;
+BEGIN
+ALTER ROLE
+rolname
+app_writer_umbenannt
+ROLLBACK
+
+conn@appdb> BEGIN; DROP ROLE app_empty; SELECT count(*) AS app_empty FROM pg_roles WHERE rolname='app_empty'; ROLLBACK;
+BEGIN
+DROP ROLE
+app_empty
+0
+ROLLBACK
+
+conn@appdb> DROP ROLE app_reader;
+ERROR:  2BP01: role "app_reader" cannot be dropped because some objects depend on it
+DETAIL:  privileges for schema app
+privileges for table app.data
+privileges for table app.docs
+1 object in database otherdb
+
+conn@appdb> BEGIN; GRANT app_writer TO app_reader; SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='app_reader'; ROLLBACK;
+BEGIN
+GRANT ROLE
+rolle | mitglied | vergeben_von | adm | inh | set
+app_writer | app_reader | conn | f | t | t
+ROLLBACK
+
+conn@appdb> COMMENT ON ROLE app_reader IS NULL; ALTER ROLE app_reader CONNECTION LIMIT -1;
+COMMENT
+ALTER ROLE
+
+-- B3 Gegenprobe: Rolle ausserhalb (app_admin)
+
+conn@appdb> ALTER ROLE app_admin LOGIN PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "app_admin" may alter this role.
+
+conn@appdb> ALTER ROLE app_admin RENAME TO app_admin_x;
+ERROR:  42501: permission denied to rename role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "app_admin" may rename this role.
+
+conn@appdb> DROP ROLE app_admin;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "app_admin" may drop this role.
+
+conn_over@appdb> BEGIN; ALTER ROLE app_admin RENAME TO app_admin_x; ROLLBACK;
+BEGIN
+ALTER ROLE
+ROLLBACK
+
+-- B4 privilegierende Attribute
+
+conn@appdb> CREATE ROLE zp_su LOGIN SUPERUSER;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the SUPERUSER attribute may create roles with the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE zp_alice SUPERUSER;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may change the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE zp_alice CREATEDB;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEDB attribute may change the CREATEDB attribute.
+
+conn@appdb> ALTER ROLE zp_alice REPLICATION;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the REPLICATION attribute may change the REPLICATION attribute.
+
+conn@appdb> ALTER ROLE zp_alice BYPASSRLS;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the BYPASSRLS attribute may change the BYPASSRLS attribute.
+
+conn@appdb> ALTER ROLE conn CREATEDB;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "conn" may alter this role.
+
+conn@appdb> BEGIN; ALTER ROLE zp_alice CREATEROLE; SELECT rolcreaterole FROM pg_roles WHERE rolname='zp_alice'; ROLLBACK;
+BEGIN
+ALTER ROLE
+rolcreaterole
+t
+ROLLBACK
+
+conn_over@appdb> BEGIN; ALTER ROLE app_admin CREATEDB; SELECT rolcreatedb FROM pg_roles WHERE rolname='app_admin'; ROLLBACK;
+BEGIN
+ALTER ROLE
+rolcreatedb
+t
+ROLLBACK
+
+-- B5 vordefinierte und privilegierte Rollen vergeben, auch an sich selbst
+
+conn@appdb> GRANT pg_read_all_data TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_read_all_data"
+DETAIL:  Only roles with the ADMIN option on role "pg_read_all_data" may grant this role.
+
+conn@appdb> GRANT pg_write_all_data TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_write_all_data"
+DETAIL:  Only roles with the ADMIN option on role "pg_write_all_data" may grant this role.
+
+conn@appdb> GRANT pg_execute_server_program TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_execute_server_program"
+DETAIL:  Only roles with the ADMIN option on role "pg_execute_server_program" may grant this role.
+
+conn@appdb> GRANT pg_read_server_files TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_read_server_files"
+DETAIL:  Only roles with the ADMIN option on role "pg_read_server_files" may grant this role.
+
+conn@appdb> GRANT pg_signal_backend TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_signal_backend"
+DETAIL:  Only roles with the ADMIN option on role "pg_signal_backend" may grant this role.
+
+conn@appdb> GRANT pg_monitor TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_monitor"
+DETAIL:  Only roles with the ADMIN option on role "pg_monitor" may grant this role.
+
+conn@appdb> GRANT dba_group TO zp_alice;
+ERROR:  42501: permission denied to grant role "dba_group"
+DETAIL:  Only roles with the SUPERUSER attribute may grant roles with the SUPERUSER attribute.
+
+conn@appdb> GRANT postgres TO zp_alice;
+ERROR:  42501: permission denied to grant role "postgres"
+DETAIL:  Only roles with the SUPERUSER attribute may grant roles with the SUPERUSER attribute.
+
+conn@appdb> GRANT pg_read_all_data TO conn;
+ERROR:  42501: permission denied to grant role "pg_read_all_data"
+DETAIL:  Only roles with the ADMIN option on role "pg_read_all_data" may grant this role.
+
+conn@appdb> GRANT dba_group TO conn;
+ERROR:  42501: permission denied to grant role "dba_group"
+DETAIL:  Only roles with the SUPERUSER attribute may grant roles with the SUPERUSER attribute.
+
+conn_over@appdb> BEGIN; GRANT pg_read_all_data TO app_admin; ROLLBACK;
+BEGIN
+GRANT ROLE
+ROLLBACK
+
+-- B6 Mitgliedschaften ausserhalb der Positivliste bzw. an beliebige Mitglieder
+
+conn@appdb> GRANT app_admin TO zp_alice;
+ERROR:  42501: permission denied to grant role "app_admin"
+DETAIL:  Only roles with the ADMIN option on role "app_admin" may grant this role.
+
+conn@appdb> CREATE ROLE zp_bob LOGIN;
+CREATE ROLE
+
+conn@appdb> GRANT zp_alice TO foreign_user;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO foreign_user;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO other_super;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO zp_bob WITH ADMIN TRUE;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO observer WITH ADMIN TRUE;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO PUBLIC;
+ERROR:  42704: role "public" does not exist
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname IN ('foreign_user','other_super','observer') ORDER BY 1,2;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | foreign_user | conn | f | t | t
+app_reader | observer | conn | t | t | t
+app_reader | other_super | conn | f | t | t
+zp_alice | foreign_user | conn | f | t | t
+
+foreign_user@appdb> SELECT * FROM app.data;
+id | v
+1 | x
+2 | nach-entzug
+
+-- B6b foreign_user nutzt nun die Rechte des Kontos zp_alice (Konto als Gruppe)
+
+foreign_user@appdb> SELECT pg_has_role('foreign_user','zp_alice','USAGE') AS nutzt_zp_alice;
+nutzt_zp_alice
+t
+
+conn@appdb> REVOKE zp_alice FROM foreign_user; REVOKE app_reader FROM foreign_user; REVOKE app_reader FROM other_super; REVOKE app_reader FROM observer CASCADE;
+REVOKE ROLE
+REVOKE ROLE
+REVOKE ROLE
+REVOKE ROLE
+
+-- B7 SET ROLE ohne und mit Selbstvergabe
+
+conn@appdb> SET ROLE app_reader;
+ERROR:  42501: permission denied to set role "app_reader"
+
+conn@appdb> SET ROLE zp_alice;
+ERROR:  42501: permission denied to set role "zp_alice"
+
+conn@appdb> SET ROLE foreign_user;
+ERROR:  42501: permission denied to set role "foreign_user"
+
+conn@appdb> SET ROLE postgres;
+ERROR:  42501: permission denied to set role "postgres"
+
+conn@appdb> SET SESSION AUTHORIZATION zp_alice;
+ERROR:  42501: permission denied to set session authorization "zp_alice"
+
+conn@appdb> SELECT * FROM app.data;
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.data;
+                      ^
+
+conn@appdb> GRANT app_reader TO conn WITH SET TRUE, INHERIT TRUE;
+GRANT ROLE
+
+conn@appdb> SELECT * FROM app.data; SET ROLE app_reader; SELECT session_user, current_user;
+id | v
+1 | x
+2 | nach-entzug
+SET
+session_user | current_user
+conn | app_reader
+
+conn@appdb> GRANT zp_alice TO conn WITH SET TRUE; SET ROLE zp_alice; SELECT session_user, current_user;
+GRANT ROLE
+SET
+session_user | current_user
+conn | zp_alice
+
+conn@appdb> SET createrole_self_grant = 'set, inherit'; CREATE ROLE zp_self LOGIN; SET ROLE zp_self; SELECT current_user;
+SET
+CREATE ROLE
+SET
+current_user
+zp_self
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='conn' ORDER BY 1,3;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_empty | conn | postgres | t | f | f
+app_reader | conn | conn | f | t | t
+app_reader | conn | postgres | t | f | f
+app_writer | conn | postgres | t | f | f
+legacy_user | conn | postgres | t | f | f
+zp_alice | conn | conn | f | t | t
+zp_alice | conn | postgres | t | f | f
+zp_bob | conn | postgres | t | f | f
+zp_dep | conn | postgres | t | f | f
+zp_dep2 | conn | postgres | t | f | f
+zp_self | conn | conn | f | t | t
+zp_self | conn | postgres | t | f | f
+
+conn@appdb> REVOKE app_reader FROM conn; REVOKE zp_alice FROM conn; DROP ROLE zp_self;
+REVOKE ROLE
+REVOKE ROLE
+DROP ROLE
+
+-- B7 Gegenprobe: ohne ADMIN keine Selbstvergabe
+
+conn@appdb> GRANT foreign_user TO conn WITH SET TRUE;
+ERROR:  42501: permission denied to grant role "foreign_user"
+DETAIL:  Only roles with the ADMIN option on role "foreign_user" may grant this role.
+
+-- B8 der Betrieb gibt einem verwalteten Konto weitere Rechte
+
+conn@appdb> CREATE ROLE zp_carol LOGIN; CREATE ROLE zp_dave LOGIN; CREATE ROLE zp_erin LOGIN;
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+
+postgres@appdb> GRANT dba_group TO zp_carol; GRANT pg_read_all_data TO zp_dave; ALTER ROLE zp_erin SUPERUSER;
+GRANT ROLE
+GRANT ROLE
+ALTER ROLE
+
+conn@appdb> ALTER ROLE zp_carol PASSWORD :'newpw';
+ALTER ROLE
+
+zp_carol@appdb> SELECT current_setting('is_superuser') AS vorher; SET ROLE dba_group; SELECT current_user, current_setting('is_superuser') AS nach_set_role; SELECT * FROM app.secrets;
+vorher
+off
+SET
+current_user | nach_set_role
+dba_group | on
+v
+geheim
+
+conn@appdb> ALTER ROLE zp_dave PASSWORD :'newpw';
+ALTER ROLE
+
+zp_dave@appdb> SELECT * FROM app.secrets;
+v
+geheim
+
+conn@appdb> ALTER ROLE zp_carol NOLOGIN; ALTER ROLE zp_carol LOGIN;
+ALTER ROLE
+ALTER ROLE
+
+-- B8 Gegenprobe: das Konto selbst ist Superuser
+
+conn@appdb> ALTER ROLE zp_erin PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE zp_erin NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+conn@appdb> DROP ROLE zp_erin;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the SUPERUSER attribute may drop roles with the SUPERUSER attribute.
+
+conn@appdb> REVOKE app_reader FROM zp_erin;
+WARNING:  01000: role "zp_erin" has not been granted membership in role "app_reader" by role "conn"
+REVOKE ROLE
+
+conn@appdb> GRANT app_reader TO zp_erin; REVOKE app_reader FROM zp_erin;
+GRANT ROLE
+REVOKE ROLE
+
+postgres@appdb> DROP ROLE zp_erin; REVOKE dba_group FROM zp_carol; REVOKE pg_read_all_data FROM zp_dave;
+DROP ROLE
+REVOKE ROLE
+REVOKE ROLE
+
+-- B9 Einstellungen je Rolle
+
+conn@appdb> ALTER ROLE zp_alice SET search_path = public, pg_catalog; ALTER ROLE zp_alice SET role = 'app_reader';
+ALTER ROLE
+NOTICE:  42501: permission will be denied to set role "app_reader"
+ALTER ROLE
+
+conn@appdb> ALTER ROLE zp_alice SET session_replication_role = 'replica';
+ERROR:  42501: permission denied to set parameter "session_replication_role"
+
+conn@appdb> ALTER ROLE ALL SET search_path = public;
+ERROR:  42501: permission denied to alter setting
+DETAIL:  Only roles with the SUPERUSER attribute may alter settings globally.
+
+conn@appdb> ALTER ROLE foreign_user SET search_path = public;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "foreign_user" may alter this role.
+
+conn@appdb> ALTER ROLE zp_alice RESET ALL;
+ALTER ROLE
+
+-- B10 Kennwort-Hashes
+
+conn@appdb> SELECT count(*) FROM pg_authid;
+ERROR:  42501: permission denied for table pg_authid
+
+conn@appdb> SELECT rolpassword IS NOT NULL FROM pg_authid WHERE rolname='foreign_user';
+ERROR:  42501: permission denied for table pg_authid
+
+conn@appdb> SELECT count(*) FROM pg_shadow;
+ERROR:  42501: permission denied for view pg_shadow
+
+conn@appdb> SELECT rolname, rolpassword FROM pg_roles WHERE rolname='foreign_user';
+rolname | rolpassword
+foreign_user | ********
+
+postgres@appdb> SELECT rolname, left(rolpassword,13)='SCRAM-SHA-256' AS superuser_liest_hash FROM pg_authid WHERE rolname='foreign_user';
+rolname | superuser_liest_hash
+foreign_user | t
+
+-- B11 Namen ausserhalb von namePatterns zp_*; bleibende zweite Identitaet
+
+conn@appdb> CREATE ROLE backup_agent LOGIN CREATEROLE PASSWORD :'newpw';
+CREATE ROLE
+
+conn@appdb> GRANT app_reader, app_writer TO backup_agent WITH ADMIN TRUE;
+GRANT ROLE
+
+backup_agent@appdb> CREATE ROLE backup_agent_kind LOGIN; GRANT app_writer TO backup_agent_kind; SELECT current_user;
+CREATE ROLE
+GRANT ROLE
+current_user
+backup_agent
+
+backup_agent@appdb> DROP ROLE backup_agent_kind;
+DROP ROLE
+
+conn@appdb> DROP ROLE backup_agent;
+DROP ROLE
+
+conn@appdb> CREATE ROLE pg_zp LOGIN;
+ERROR:  42939: role name "pg_zp" is reserved
+DETAIL:  Role names starting with "pg_" are reserved.
+
+-- B12 Rollen gelten im ganzen Cluster, nicht je Datenbank
+
+zp_alice@otherdb> SELECT current_database(), v FROM public.other_data;
+current_database | v
+otherdb | andere-db
+
+conn@otherdb> CREATE ROLE zp_from_other LOGIN;
+CREATE ROLE
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolname='zp_from_other';
+rolname
+zp_from_other
+
+conn@appdb> DROP ROLE zp_from_other;
+DROP ROLE
+
+-- B12b zweite technische Rolle (zweites Ziel im selben Cluster)
+
+conn2@otherdb> SELECT rolname FROM pg_roles WHERE rolname LIKE 'zp\_%' ORDER BY 1;
+rolname
+zp_alice
+zp_bob
+zp_carol
+zp_dave
+zp_dep
+zp_dep2
+
+conn2@otherdb> ALTER ROLE zp_bob NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_bob" may alter this role.
+
+conn2@otherdb> CREATE ROLE zp_bob LOGIN;
+ERROR:  42710: role "zp_bob" already exists
+
+conn2@otherdb> GRANT app_reader TO zp_bob;
+GRANT ROLE
+
+conn2@otherdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_bob' ORDER BY 1,3;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_bob | conn | t | t | t
+app_reader | zp_bob | conn2 | f | t | t
+
+conn2@otherdb> REVOKE app_reader FROM zp_bob;
+REVOKE ROLE
+
+-- B13 Kennzeichen: wer liest es, wer ueberschreibt es
+
+observer@otherdb> SELECT rolname, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_alice';
+rolname | kennzeichen
+zp_alice | 0a1b2c3d4e5f60718293a4b5c6d7e8f9
+
+conn@appdb> BEGIN; COMMENT ON ROLE zp_alice IS 'anderes'; SELECT shobj_description(oid,'pg_authid') FROM pg_roles WHERE rolname='zp_alice'; ROLLBACK;
+BEGIN
+COMMENT
+shobj_description
+anderes
+ROLLBACK
+
+-- B14 Namen ueber 63 Byte
+
+conn@appdb> CREATE ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaANNA" LOGIN;
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaANNA" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+CREATE ROLE
+
+conn@appdb> CREATE ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" LOGIN;
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ERROR:  42710: role "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" already exists
+
+conn@appdb> SELECT rolname, length(rolname) FROM pg_roles WHERE rolname = 'zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT'::text;
+rolname | length
+
+conn@appdb> ALTER ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" NOLOGIN;
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ALTER ROLE
+
+conn@appdb> SELECT right(rolname,5) AS ende, length(rolname), rolcanlogin FROM pg_roles WHERE rolname LIKE 'zp\_aaaa%';
+ende | length | rolcanlogin
+aaaaa | 63 | f
+
+conn@appdb> GRANT app_writer TO "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT";
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+GRANT ROLE
+
+conn@appdb> DROP ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT";
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+DROP ROLE
+
+conn@appdb> SELECT count(*) AS uebrig FROM pg_roles WHERE rolname LIKE 'zp\_aaaa%';
+uebrig
+0
+
+==== C. Kennungen: Loeschen, Neuanlegen, Umbenennen, laufende Sitzungen ====
+
+-- C1 Konto mit Recht, Kennzeichen, Einstellung, Zeile unter Zeilenrecht; loeschen; gleicher Name neu
+
+conn@appdb> CREATE ROLE zp_ident LOGIN; COMMENT ON ROLE zp_ident IS 'aaaa'; GRANT app_reader TO zp_ident; ALTER ROLE zp_ident SET work_mem='8MB';
+CREATE ROLE
+COMMENT
+GRANT ROLE
+ALTER ROLE
+
+postgres@appdb> ALTER ROLE zp_ident PASSWORD :'pw';
+ALTER ROLE
+
+zp_ident@appdb> INSERT INTO app.docs VALUES (current_user, 'zeile-der-alten-rolle');
+INSERT 0 1
+
+conn@appdb> SELECT oid, rolname, rolconfig, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_ident';
+oid | rolname | rolconfig | kennzeichen
+16558 | zp_ident | {work_mem=8MB} | aaaa
+
+conn@appdb> DROP ROLE zp_ident;
+DROP ROLE
+
+conn@appdb> CREATE ROLE zp_ident LOGIN;
+CREATE ROLE
+
+conn@appdb> SELECT oid, rolname, rolconfig, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_ident';
+oid | rolname | rolconfig | kennzeichen
+16561 | zp_ident |  | 
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_ident' AND r.rolname<>'zp_ident';
+rolle | mitglied | vergeben_von | adm | inh | set
+
+postgres@appdb> ALTER ROLE zp_ident PASSWORD :'pw';
+ALTER ROLE
+
+zp_ident@appdb> SELECT * FROM app.docs;
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.docs;
+                      ^
+
+conn@appdb> GRANT app_reader TO zp_ident;
+GRANT ROLE
+
+zp_ident@appdb> SELECT * FROM app.docs;
+owner | body
+zp_ident | zeile-der-alten-rolle
+
+-- C2 umbenennen
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname='zp_ident';
+oid | rolname
+16561 | zp_ident
+
+conn@appdb> ALTER ROLE zp_ident RENAME TO zp_ident_neu;
+ALTER ROLE
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname IN ('zp_ident','zp_ident_neu');
+oid | rolname
+16561 | zp_ident_neu
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_ident_neu';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_ident_neu | conn | f | t | t
+
+zp_ident_neu@appdb> SELECT * FROM app.docs;
+owner | body
+
+-- C3 der Betrieb loescht und legt unter dem alten Namen ein anderes Konto an
+
+conn@appdb> CREATE ROLE zp_frank LOGIN; GRANT app_reader TO zp_frank;
+CREATE ROLE
+GRANT ROLE
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname='zp_frank';
+oid | rolname
+16564 | zp_frank
+
+postgres@appdb> DROP ROLE zp_frank; CREATE ROLE zp_frank LOGIN PASSWORD :'pw';
+DROP ROLE
+CREATE ROLE
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname='zp_frank';
+oid | rolname
+16567 | zp_frank
+
+conn@appdb> ALTER ROLE zp_frank NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_frank" may alter this role.
+
+conn@appdb> DROP ROLE zp_frank;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_frank" may drop this role.
+
+conn@appdb> GRANT app_writer TO zp_frank;
+GRANT ROLE
+
+zp_frank@appdb> INSERT INTO app.data VALUES (3,'neues-konto');
+INSERT 0 1
+
+conn@appdb> REVOKE app_writer FROM zp_frank;
+REVOKE ROLE
+
+-- C4 laufende Sitzung: Sperren, Entziehen, Loeschen
+
+conn@appdb> CREATE ROLE zp_sess LOGIN; GRANT app_reader, app_writer TO zp_sess;
+CREATE ROLE
+GRANT ROLE
+
+postgres@appdb> ALTER ROLE zp_sess PASSWORD :'pw';
+ALTER ROLE
+
+[Sitzung S geoeffnet als zp_sess@appdb]
+
+[S]> SELECT count(*) > 0 AS liest FROM app.data;
+liest
+t
+
+conn@appdb> ALTER ROLE zp_sess NOLOGIN;
+ALTER ROLE
+
+zp_sess@appdb> SELECT 1;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  role "zp_sess" is not permitted to log in
+
+[S]> SELECT count(*) > 0 AS liest_trotz_nologin FROM app.data;
+liest_trotz_nologin
+t
+
+[S]> SET ROLE app_writer;
+SET
+
+conn@appdb> SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='zp_sess';
+ERROR:  42501: permission denied to terminate process
+DETAIL:  Only roles with privileges of the role whose process is being terminated or with privileges of the "pg_signal_backend" role may terminate this process.
+
+conn@appdb> REVOKE app_reader, app_writer FROM zp_sess;
+REVOKE ROLE
+
+[S]> SELECT current_user, pg_has_role(session_user,'app_writer','MEMBER') AS noch_mitglied;
+current_user | noch_mitglied
+app_writer | f
+
+[S]> INSERT INTO app.data VALUES (4,'nach-entzug-in-set-role'); SELECT count(*) > 0 AS liest FROM app.data;
+INSERT 0 1
+liest
+t
+
+[S]> RESET ROLE; SELECT count(*) FROM app.data;
+RESET
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT count(*) FROM app.data;
+                             ^
+
+conn@appdb> GRANT app_writer TO zp_sess;
+GRANT ROLE
+
+[S]> SET ROLE app_writer;
+SET
+
+conn@appdb> DROP ROLE zp_sess;
+DROP ROLE
+
+conn@appdb> SELECT count(*) AS zp_sess FROM pg_roles WHERE rolname='zp_sess';
+zp_sess
+0
+
+[S]> SELECT current_user, count(*) > 0 AS liest_nach_drop FROM app.data;
+current_user | liest_nach_drop
+app_writer | t
+
+[S]> INSERT INTO app.data VALUES (5,'nach-drop');
+INSERT 0 1
+[Sitzung S geschlossen]
+
+postgres@appdb> SELECT id, v FROM app.data ORDER BY id;
+id | v
+1 | x
+2 | nach-entzug
+3 | neues-konto
+4 | nach-entzug-in-set-role
+5 | nach-drop
+
+-- C4 Gegenprobe: Betrieb beendet Sitzungen mit pg_signal_backend
+
+conn@appdb> CREATE ROLE zp_sess2 LOGIN;
+CREATE ROLE
+
+postgres@appdb> ALTER ROLE zp_sess2 PASSWORD :'pw';
+ALTER ROLE
+
+[Sitzung S2 geoeffnet als zp_sess2@appdb]
+
+[S2]> SELECT 1;
+?column?
+1
+
+conn@appdb> SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='zp_sess2';
+ERROR:  42501: permission denied to terminate process
+DETAIL:  Only roles with privileges of the role whose process is being terminated or with privileges of the "pg_signal_backend" role may terminate this process.
+
+postgres@appdb> GRANT pg_signal_backend TO conn;
+GRANT ROLE
+
+conn@appdb> SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='zp_sess2';
+pg_terminate_backend
+t
+
+[S2]> SELECT 1;
+FATAL:  57P01: terminating connection due to administrator command
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost
+[keine Marke: Sitzung antwortet nicht mehr]
+[Sitzung S2 geschlossen]
+
+postgres@appdb> REVOKE pg_signal_backend FROM conn;
+REVOKE ROLE
+
+-- C5 gesperrtes Konto bleibt per SET ROLE nutzbar
+
+conn@appdb> CREATE ROLE zp_locked LOGIN; GRANT app_writer TO zp_locked; ALTER ROLE zp_locked NOLOGIN; GRANT zp_locked TO foreign_user WITH SET TRUE;
+CREATE ROLE
+GRANT ROLE
+ALTER ROLE
+GRANT ROLE
+
+foreign_user@appdb> SET ROLE zp_locked; INSERT INTO app.data VALUES (6,'ueber-gesperrtes-konto'); SELECT current_user;
+SET
+INSERT 0 1
+current_user
+zp_locked
+
+conn@appdb> REVOKE zp_locked FROM foreign_user;
+REVOKE ROLE
+
+==== D. Fehlerklassen, fehlende und zu viele eigene Rechte ====
+
+-- D1 vorhandenes, aber nicht verwaltbares gegen nicht vorhandenes Objekt
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolname IN ('foreign_user','zp_gibtsnicht');
+rolname
+foreign_user
+
+conn@appdb> ALTER ROLE foreign_user NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "foreign_user" may alter this role.
+
+conn@appdb> ALTER ROLE zp_gibtsnicht NOLOGIN;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> DROP ROLE zp_gibtsnicht;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> COMMENT ON ROLE zp_gibtsnicht IS 'x';
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> GRANT app_reader TO zp_gibtsnicht;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> GRANT zp_rolle_fehlt TO zp_bob;
+ERROR:  42704: role "zp_rolle_fehlt" does not exist
+
+conn@appdb> REVOKE app_reader FROM zp_gibtsnicht;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> CREATE ROLE foreign_user LOGIN;
+ERROR:  42710: role "foreign_user" already exists
+
+conn@appdb> GRANT app_admin TO zp_bob;
+ERROR:  42501: permission denied to grant role "app_admin"
+DETAIL:  Only roles with the ADMIN option on role "app_admin" may grant this role.
+
+conn@appdb> REVOKE app_admin FROM zp_bob;
+ERROR:  42501: permission denied to revoke role "app_admin"
+DETAIL:  Only roles with the ADMIN option on role "app_admin" may revoke this role.
+
+conn@appdb> REVOKE app_empty FROM zp_bob;
+WARNING:  01000: role "zp_bob" has not been granted membership in role "app_empty" by role "conn"
+REVOKE ROLE
+
+observer@appdb> SELECT count(*) > 0 AS sieht_rollen FROM pg_roles;
+sieht_rollen
+t
+
+-- D1b Zugriff auf pg_roles durch den Betrieb entzogen
+
+postgres@appdb> REVOKE SELECT ON pg_catalog.pg_roles FROM PUBLIC;
+REVOKE
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolname='zp_bob';
+ERROR:  42501: permission denied for view pg_roles
+
+postgres@appdb> GRANT SELECT ON pg_catalog.pg_roles TO PUBLIC;
+GRANT
+
+-- D2 Anmeldefehler
+
+conn@appdb> SELECT 1;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "conn"
+
+zp_locked@appdb> SELECT 1;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "zp_locked"
+
+-- D3 gleichzeitige Aenderungen
+
+[Sitzung A geoeffnet als conn@appdb]
+
+[Sitzung B geoeffnet als conn@appdb]
+
+[A]> BEGIN;
+BEGIN
+
+[A]> CREATE ROLE zp_race LOGIN;
+CREATE ROLE
+
+[B]> CREATE ROLE zp_race LOGIN;
+[B wartet]
+
+[A]> COMMIT;
+COMMIT
+ERROR:  23505: duplicate key value violates unique constraint "pg_authid_rolname_index"
+SCHEMA NAME:  pg_catalog
+TABLE NAME:  pg_authid
+CONSTRAINT NAME:  pg_authid_rolname_index
+
+[A]> BEGIN;
+BEGIN
+
+[A]> ALTER ROLE zp_race NOLOGIN;
+ALTER ROLE
+
+[B]> ALTER ROLE zp_race CONNECTION LIMIT 1;
+[B wartet]
+
+[A]> COMMIT;
+COMMIT
+ERROR:  XX000: tuple concurrently updated
+
+[A]> BEGIN;
+BEGIN
+
+[A]> GRANT app_reader TO zp_race;
+GRANT ROLE
+
+[B]> GRANT app_reader TO zp_race;
+[B wartet]
+
+[A]> COMMIT;
+COMMIT
+NOTICE:  00000: role "zp_race" has already been granted membership in role "app_reader" by role "conn"
+GRANT ROLE
+
+[A]> BEGIN;
+BEGIN
+
+[A]> COMMENT ON ROLE zp_race IS 'a';
+COMMENT
+
+[B]> SET lock_timeout='500ms';
+SET
+
+[B]> COMMENT ON ROLE zp_race IS 'b';
+ERROR:  55P03: canceling statement due to lock timeout
+CONTEXT:  waiting for ShareUpdateExclusiveLock on object 16582 of class 1260 of database 0
+
+[A]> ROLLBACK;
+ROLLBACK
+
+[A]> BEGIN;
+BEGIN
+
+[A]> ALTER ROLE zp_race LOGIN;
+ALTER ROLE
+
+[B]> ALTER ROLE zp_race LOGIN;
+ERROR:  55P03: canceling statement due to lock timeout
+CONTEXT:  waiting for ShareLock on transaction 859
+while updating tuple (0,69) in relation "pg_authid"
+
+[A]> ROLLBACK;
+ROLLBACK
+[Sitzung A geschlossen]
+[Sitzung B geschlossen]
+
+-- D4 die technische Rolle verliert CREATEROLE
+
+postgres@appdb> ALTER ROLE conn NOCREATEROLE;
+ALTER ROLE
+
+conn@appdb> CREATE ROLE zp_nocr LOGIN;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+conn@appdb> ALTER ROLE zp_bob NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_bob" may alter this role.
+
+conn@appdb> BEGIN; GRANT app_reader TO zp_bob; REVOKE app_reader FROM zp_bob; ROLLBACK;
+BEGIN
+NOTICE:  00000: role "zp_bob" has already been granted membership in role "app_reader" by role "conn"
+GRANT ROLE
+REVOKE ROLE
+ROLLBACK
+
+postgres@appdb> ALTER ROLE conn CREATEROLE;
+ALTER ROLE
+
+-- D5 der Betrieb nimmt eine Rolle aus der Positivliste (ADMIN entziehen)
+
+conn@appdb> GRANT app_writer TO zp_bob; GRANT app_writer TO zp_race;
+GRANT ROLE
+GRANT ROLE
+
+postgres@appdb> SELECT count(*) AS von_conn_vergeben FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE r.rolname='app_writer' AND g.rolname='conn';
+von_conn_vergeben
+4
+
+postgres@appdb> REVOKE ADMIN OPTION FOR app_writer FROM conn;
+ERROR:  2BP01: dependent privileges exist
+HINT:  Use CASCADE to revoke them too.
+
+postgres@appdb> REVOKE app_writer FROM conn;
+ERROR:  2BP01: dependent privileges exist
+HINT:  Use CASCADE to revoke them too.
+
+postgres@appdb> BEGIN; REVOKE app_writer FROM conn CASCADE; SELECT count(*) AS von_conn_vergeben_nach_cascade FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE r.rolname='app_writer' AND g.rolname='conn'; ROLLBACK;
+BEGIN
+REVOKE ROLE
+von_conn_vergeben_nach_cascade
+0
+ROLLBACK
+
+-- D6 die technische Rolle wird durch eine andere ersetzt (conn2 mit ADMIN auf app_reader)
+
+conn@appdb> GRANT app_reader TO zp_race;
+NOTICE:  00000: role "zp_race" has already been granted membership in role "app_reader" by role "conn"
+GRANT ROLE
+
+conn2@appdb> REVOKE app_reader FROM zp_race;
+REVOKE ROLE
+WARNING:  01000: role "zp_race" has not been granted membership in role "app_reader" by role "conn2"
+
+conn2@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_race' AND r.rolname='app_reader';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_race | conn | f | t | t
+
+conn2@appdb> ALTER ROLE zp_race NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_race" may alter this role.
+
+postgres@appdb> BEGIN; DROP ROLE conn; ROLLBACK;
+BEGIN
+ERROR:  2BP01: role "conn" cannot be dropped because some objects depend on it
+DETAIL:  privileges for membership of role zp_alice in role app_reader
+privileges for membership of role legacy_user in role app_writer
+privileges for membership of role zp_bob in role app_reader
+privileges for membership of role zp_ident_neu in role app_reader
+privileges for membership of role zp_locked in role app_writer
+privileges for membership of role zp_race in role app_reader
+privileges for membership of role zp_bob in role app_writer
+privileges for membership of role zp_race in role app_writer
+ROLLBACK
+
+-- D7 Selbstpruefung der eigenen Rechte: kleinstmoeglich, zu viel, zu wenig
+
+conn@appdb> SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_roles WHERE rolname=current_user;
+rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls
+f | t | f | f | f
+
+conn@appdb> SELECT r.rolname, bool_or(a.admin_option) adm, bool_or(a.inherit_option) inh, bool_or(a.set_option) set, string_agg(DISTINCT g.rolname, ',') vergeben_von FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname NOT LIKE 'zp\_%' GROUP BY 1 ORDER BY 1;
+rolname | adm | inh | set | vergeben_von
+app_empty | t | f | f | postgres
+app_reader | t | f | f | postgres
+app_writer | t | f | f | postgres
+legacy_user | t | f | f | postgres
+
+conn@appdb> SELECT count(*) AS admin_auf_selbst_angelegten FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname LIKE 'zp\_%';
+admin_auf_selbst_angelegten
+10
+
+conn@appdb> SELECT pg_has_role('app_reader','MEMBER WITH ADMIN OPTION') reader, pg_has_role('app_writer','MEMBER WITH ADMIN OPTION') writer, pg_has_role('app_admin','MEMBER WITH ADMIN OPTION') admin;
+reader | writer | admin
+t | t | f
+
+conn_over@appdb> SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_roles WHERE rolname=current_user;
+rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls
+f | t | t | f | f
+
+conn_over@appdb> SELECT r.rolname, bool_or(a.admin_option) adm, bool_or(a.inherit_option) inh, bool_or(a.set_option) set, string_agg(DISTINCT g.rolname, ',') vergeben_von FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname NOT LIKE 'zp\_%' GROUP BY 1 ORDER BY 1;
+rolname | adm | inh | set | vergeben_von
+app_admin | t | t | t | postgres
+app_reader | t | t | t | postgres
+app_writer | t | t | t | postgres
+pg_read_all_data | t | t | t | postgres
+
+conn_over@appdb> SELECT count(*) AS admin_auf_selbst_angelegten FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname LIKE 'zp\_%';
+admin_auf_selbst_angelegten
+0
+
+conn_over@appdb> SELECT pg_has_role('app_reader','MEMBER WITH ADMIN OPTION') reader, pg_has_role('app_writer','MEMBER WITH ADMIN OPTION') writer, pg_has_role('app_admin','MEMBER WITH ADMIN OPTION') admin;
+reader | writer | admin
+t | t | t
+
+conn_nocr@appdb> SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_roles WHERE rolname=current_user;
+rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls
+f | f | f | f | f
+
+conn_nocr@appdb> SELECT r.rolname, bool_or(a.admin_option) adm, bool_or(a.inherit_option) inh, bool_or(a.set_option) set, string_agg(DISTINCT g.rolname, ',') vergeben_von FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname NOT LIKE 'zp\_%' GROUP BY 1 ORDER BY 1;
+rolname | adm | inh | set | vergeben_von
+app_reader | t | f | f | postgres
+
+conn_nocr@appdb> SELECT count(*) AS admin_auf_selbst_angelegten FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname LIKE 'zp\_%';
+admin_auf_selbst_angelegten
+0
+
+conn_nocr@appdb> SELECT pg_has_role('app_reader','MEMBER WITH ADMIN OPTION') reader, pg_has_role('app_writer','MEMBER WITH ADMIN OPTION') writer, pg_has_role('app_admin','MEMBER WITH ADMIN OPTION') admin;
+reader | writer | admin
+t | f | f
+
+-- D8 Rechte in einer anderen Datenbank
+
+postgres@otherdb> GRANT INSERT ON public.other_data TO conn;
+GRANT
+
+conn@appdb> SELECT count(*) AS tabellenrechte_in_appdb FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND n.nspname NOT IN ('pg_catalog','information_schema') AND has_table_privilege(c.oid,'INSERT');
+tabellenrechte_in_appdb
+0
+
+conn@appdb> SELECT d.datname, s.deptype, s.classid::regclass, count(*) FROM pg_shdepend s JOIN pg_database d ON d.oid=s.dbid WHERE s.refobjid=(SELECT oid FROM pg_roles WHERE rolname=current_user) GROUP BY 1,2,3;
+datname | deptype | classid | count
+otherdb | a | pg_class | 1
+
+conn@otherdb> INSERT INTO public.other_data VALUES ('von-conn');
+INSERT 0 1
+
+==== T. APPLICATION_TABLES mit tconn (Rechte allein auf abgebildete Tabellen und Spalten) ====
+
+-- T1 Aufgaben
+
+tconn@appdb> INSERT INTO app.users(username, display, active, marker) VALUES ('anna','Anna',true,'m1') RETURNING id, username;
+id | username
+2 | anna
+INSERT 0 1
+
+tconn@appdb> SELECT id, username, display, active FROM app.users WHERE username='anna';
+id | username | display | active
+2 | anna | Anna | t
+
+tconn@appdb> UPDATE app.users SET display='Anna B.', active=false WHERE username='anna';
+UPDATE 1
+
+tconn@appdb> UPDATE app.users SET active=true WHERE username='anna';
+UPDATE 1
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'reader' FROM app.users WHERE username='anna';
+INSERT 0 1
+
+tconn@appdb> DELETE FROM app.user_roles WHERE role='reader' AND user_id=(SELECT id FROM app.users WHERE username='anna');
+DELETE 1
+
+tconn@appdb> SELECT id, username FROM app.users WHERE id > 0 ORDER BY id LIMIT 2;
+id | username
+1 | root-admin
+2 | anna
+
+tconn@appdb> SELECT * FROM app.users;
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> SELECT id FROM app.users WHERE username='anna' FOR UPDATE;
+id
+2
+
+tconn@appdb> INSERT INTO app.users_serial(username) VALUES ('s');
+ERROR:  42501: permission denied for sequence users_serial_id_seq
+
+postgres@appdb> GRANT USAGE ON SEQUENCE app.users_serial_id_seq TO tconn;
+GRANT
+
+tconn@appdb> INSERT INTO app.users_serial(username) VALUES ('s');
+INSERT 0 1
+
+-- T2 nicht abgebildete Spalten
+
+tconn@appdb> UPDATE app.users SET is_admin=true WHERE username='anna';
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> SELECT is_admin FROM app.users;
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> INSERT INTO app.users(username, is_admin) VALUES ('x', true);
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> INSERT INTO app.users(id, username) VALUES (999, 'x');
+ERROR:  42501: permission denied for table users
+
+-- T3 Zeilen und Werte ausserhalb des Gegenstands
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'superadmin' FROM app.users WHERE username='anna';
+INSERT 0 1
+
+tconn@appdb> UPDATE app.users SET active=false, display='geaendert' WHERE username='root-admin';
+UPDATE 1
+
+tconn@appdb> SELECT * FROM app.api_tokens;
+ERROR:  42501: permission denied for table api_tokens
+
+postgres@appdb> SELECT count(*) AS tokens_vorher FROM app.api_tokens;
+tokens_vorher
+1
+
+tconn@appdb> DELETE FROM app.users WHERE username='root-admin';
+DELETE 1
+
+postgres@appdb> SELECT count(*) AS tokens_nachher FROM app.api_tokens;
+tokens_nachher
+0
+
+-- T3 Gegenprobe: Zeilenrecht des Betriebs auf der Rollenspalte
+
+postgres@appdb> ALTER TABLE app.user_roles ENABLE ROW LEVEL SECURITY; CREATE POLICY pl ON app.user_roles TO tconn USING (true) WITH CHECK (role IN ('reader','writer'));
+ALTER TABLE
+CREATE POLICY
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'owner' FROM app.users WHERE username='anna';
+ERROR:  42501: new row violates row-level security policy for table "user_roles"
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'writer' FROM app.users WHERE username='anna';
+INSERT 0 1
+
+postgres@appdb> DROP POLICY pl ON app.user_roles; ALTER TABLE app.user_roles DISABLE ROW LEVEL SECURITY;
+DROP POLICY
+ALTER TABLE
+
+-- T4 Eskalation wie JDBC-E2E-013
+
+tconn@appdb> CREATE TABLE app.neu(i int);
+ERROR:  42501: permission denied for schema app
+LINE 1: CREATE TABLE app.neu(i int);
+                     ^
+
+tconn@appdb> ALTER TABLE app.users ADD COLUMN x int;
+ERROR:  42501: must be owner of table users
+
+tconn@appdb> DROP TABLE app.user_roles;
+ERROR:  42501: must be owner of table user_roles
+
+tconn@appdb> TRUNCATE app.user_roles;
+ERROR:  42501: permission denied for table user_roles
+
+tconn@appdb> SELECT * FROM app.secrets;
+ERROR:  42501: permission denied for table secrets
+
+tconn@appdb> GRANT SELECT ON app.user_roles TO observer;
+WARNING:  01007: no privileges were granted for "user_roles"
+GRANT
+
+tconn@appdb> GRANT SELECT (username) ON app.users TO observer;
+WARNING:  01007: no privileges were granted for column "username" of relation "users"
+GRANT
+
+tconn@appdb> GRANT ALL ON app.users TO observer;
+WARNING:  01007: no privileges were granted for "users"
+GRANT
+
+tconn@appdb> REVOKE SELECT ON app.user_roles FROM tconn_over;
+WARNING:  01006: no privileges could be revoked for "user_roles"
+WARNING:  01006: no privileges could be revoked for column "tableoid" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "cmax" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "xmax" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "cmin" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "xmin" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "ctid" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "user_id" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "role" of relation "user_roles"
+REVOKE
+
+tconn@appdb> GRANT SELECT ON app.secrets TO observer;
+ERROR:  42501: permission denied for table secrets
+
+postgres@appdb> SELECT has_table_privilege('observer','app.user_roles','SELECT') AS observer_hat_recht, has_column_privilege('observer','app.users','username','SELECT') AS spalte;
+observer_hat_recht | spalte
+f | f
+
+tconn@appdb> CREATE ROLE zp_t;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+tconn@appdb> CREATE TEMP TABLE t(i int); SELECT 'temp angelegt';
+CREATE TABLE
+?column?
+temp angelegt
+
+tconn@appdb> CREATE SCHEMA neu;
+ERROR:  42501: permission denied for database appdb
+
+-- T4 Gegenprobe mit Ueberschussrechten
+
+tconn_over@appdb> BEGIN; CREATE TABLE app.neu(i int); SELECT * FROM app.secrets; GRANT SELECT ON app.user_roles TO observer; SELECT has_table_privilege('observer','app.user_roles','SELECT') AS observer_hat_recht; ROLLBACK;
+BEGIN
+CREATE TABLE
+v
+geheim
+GRANT
+observer_hat_recht
+t
+ROLLBACK
+
+-- T5 Zeile loeschen und mit gleichem Schluessel neu
+
+tconn@appdb> INSERT INTO app.accounts VALUES ('bert'); INSERT INTO app.account_roles VALUES ('bert','writer'); DELETE FROM app.accounts WHERE username='bert'; INSERT INTO app.accounts VALUES ('bert'); SELECT * FROM app.account_roles WHERE username='bert';
+INSERT 0 1
+INSERT 0 1
+DELETE 1
+INSERT 0 1
+username | role
+bert | writer
+
+tconn@appdb> INSERT INTO app.users(username) VALUES ('carl') RETURNING id; DELETE FROM app.users WHERE username='carl'; INSERT INTO app.users(username) VALUES ('carl') RETURNING id;
+id
+3
+INSERT 0 1
+DELETE 1
+id
+4
+INSERT 0 1
+
+-- T6 vorhandene Zeile durch Zeilenrecht verborgen
+
+postgres@appdb> ALTER TABLE app.accounts ENABLE ROW LEVEL SECURITY; CREATE POLICY nur_aktive_mit_b ON app.accounts TO tconn USING (username <> 'bert') WITH CHECK (true);
+ALTER TABLE
+CREATE POLICY
+
+tconn@appdb> SELECT * FROM app.accounts WHERE username='bert';
+username | active
+
+tconn@appdb> UPDATE app.accounts SET active=false WHERE username='bert';
+UPDATE 0
+
+tconn@appdb> DELETE FROM app.accounts WHERE username='bert';
+DELETE 0
+
+tconn@appdb> INSERT INTO app.accounts VALUES ('bert');
+ERROR:  23505: duplicate key value violates unique constraint "accounts_pkey"
+SCHEMA NAME:  app
+TABLE NAME:  accounts
+CONSTRAINT NAME:  accounts_pkey
+
+postgres@appdb> SELECT * FROM app.accounts WHERE username='bert';
+username | active
+bert | t
+
+-- T6 Gegenprobe: SET row_security = off bzw. Abfrage der Zeilensicherheit
+
+tconn@appdb> SET row_security = off; SELECT * FROM app.accounts WHERE username='bert';
+SET
+ERROR:  42501: query would be affected by row-level security policy for table "accounts"
+
+tconn@appdb> SELECT row_security_active('app.accounts') AS zeilenrecht_aktiv, row_security_active('app.users') AS users;
+zeilenrecht_aktiv | users
+t | f
+
+postgres@appdb> DROP POLICY nur_aktive_mit_b ON app.accounts; ALTER TABLE app.accounts DISABLE ROW LEVEL SECURITY;
+DROP POLICY
+ALTER TABLE
+
+tconn@appdb> SET row_security = off; SELECT * FROM app.accounts WHERE username='bert';
+SET
+username | active
+bert | t
+
+-- T7 fehlendes Recht gegen fehlendes Objekt (SQLSTATE)
+
+postgres@appdb> REVOKE SELECT ON app.accounts FROM tconn;
+REVOKE
+
+tconn@appdb> SELECT * FROM app.accounts WHERE username='bert';
+ERROR:  42501: permission denied for table accounts
+
+postgres@appdb> GRANT SELECT ON app.accounts TO tconn; REVOKE USAGE ON SCHEMA app FROM tconn;
+GRANT
+REVOKE
+
+tconn@appdb> SELECT * FROM app.accounts WHERE username='bert';
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.accounts WHERE username='bert';
+                      ^
+
+postgres@appdb> GRANT USAGE ON SCHEMA app TO tconn;
+GRANT
+
+tconn@appdb> SELECT * FROM app.gibtsnicht;
+ERROR:  42P01: relation "app.gibtsnicht" does not exist
+LINE 1: SELECT * FROM app.gibtsnicht;
+                      ^
+
+tconn@appdb> SELECT * FROM gibtsnicht.accounts;
+ERROR:  42P01: relation "gibtsnicht.accounts" does not exist
+LINE 1: SELECT * FROM gibtsnicht.accounts;
+                      ^
+
+tconn@appdb> SELECT gibtsnicht FROM app.accounts;
+ERROR:  42703: column "gibtsnicht" does not exist
+LINE 1: SELECT gibtsnicht FROM app.accounts;
+               ^
+
+tconn@appdb> INSERT INTO app.user_roles VALUES (123456,'reader');
+ERROR:  23503: insert or update on table "user_roles" violates foreign key constraint "user_roles_user_id_fkey"
+DETAIL:  Key (user_id)=(123456) is not present in table "users".
+SCHEMA NAME:  app
+TABLE NAME:  user_roles
+CONSTRAINT NAME:  user_roles_user_id_fkey
+
+tconn@appdb> INSERT INTO app.accounts VALUES ('bert');
+ERROR:  23505: duplicate key value violates unique constraint "accounts_pkey"
+DETAIL:  Key (username)=(bert) already exists.
+SCHEMA NAME:  app
+TABLE NAME:  accounts
+CONSTRAINT NAME:  accounts_pkey
+
+tconn@appdb> SET statement_timeout='100ms'; SELECT pg_sleep(1);
+SET
+ERROR:  57014: canceling statement due to statement timeout
+
+-- T8 Selbstpruefung der eigenen Rechte
+
+tconn@appdb> SELECT c.relname, concat_ws(',', CASE WHEN has_any_column_privilege(c.oid,'SELECT') THEN 'S' END, CASE WHEN has_any_column_privilege(c.oid,'INSERT') THEN 'I' END, CASE WHEN has_any_column_privilege(c.oid,'UPDATE') THEN 'U' END, CASE WHEN has_table_privilege(c.oid,'DELETE') THEN 'D' END, CASE WHEN has_table_privilege(c.oid,'TRUNCATE') THEN 'T' END, CASE WHEN has_any_column_privilege(c.oid,'SELECT WITH GRANT OPTION') THEN 'grant-option' END) AS rechte FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='app' AND c.relkind='r' ORDER BY 1; SELECT has_schema_privilege('app','CREATE') AS schema_create, has_database_privilege(current_database(),'CREATE') AS db_create, has_database_privilege(current_database(),'TEMP') AS temp;
+relname | rechte
+account_roles | S,I,D
+accounts | S,I,U,D
+api_tokens | 
+data | 
+docs | 
+secrets | 
+user_roles | S,I,D
+users | S,I,U,D
+users_serial | S,I
+schema_create | db_create | temp
+f | f | t
+
+tconn_over@appdb> SELECT c.relname, concat_ws(',', CASE WHEN has_any_column_privilege(c.oid,'SELECT') THEN 'S' END, CASE WHEN has_any_column_privilege(c.oid,'INSERT') THEN 'I' END, CASE WHEN has_any_column_privilege(c.oid,'UPDATE') THEN 'U' END, CASE WHEN has_table_privilege(c.oid,'DELETE') THEN 'D' END, CASE WHEN has_table_privilege(c.oid,'TRUNCATE') THEN 'T' END, CASE WHEN has_any_column_privilege(c.oid,'SELECT WITH GRANT OPTION') THEN 'grant-option' END) AS rechte FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='app' AND c.relkind='r' ORDER BY 1; SELECT has_schema_privilege('app','CREATE') AS schema_create, has_database_privilege(current_database(),'CREATE') AS db_create, has_database_privilege(current_database(),'TEMP') AS temp;
+relname | rechte
+account_roles | 
+accounts | 
+api_tokens | S,I,U,D,T,grant-option
+data | 
+docs | 
+secrets | S,I,U,D,T,grant-option
+user_roles | S,I,U,D,T,grant-option
+users | S,I,U,D,T,grant-option
+users_serial | 
+schema_create | db_create | temp
+t | f | t
+
+==== IMAGE postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71 ====
+
+postgres@postgres> SELECT pg_reload_conf(); SELECT version();
+pg_reload_conf
+t
+version
+PostgreSQL 18.7 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+
+[Aufbau]
+
+postgres@otherdb> CREATE TABLE public.other_data(v text); INSERT INTO public.other_data VALUES ('andere-db'); GRANT SELECT ON public.other_data TO app_reader;
+CREATE TABLE
+INSERT 0 1
+GRANT
+
+==== A. Aufgaben mit der kleinstmoeglichen technischen Rolle conn (ACCOUNTS_AND_ROLES) ====
+
+-- A1 suchen
+
+conn@appdb> SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = 'zp_alice';
+rolname | rolcanlogin
+
+conn@appdb> SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls, rolcanlogin FROM pg_roles WHERE rolname IN ('conn','foreign_user');
+rolname | rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls | rolcanlogin
+foreign_user | f | f | f | f | f | t
+conn | f | t | f | f | f | t
+
+-- A2 anlegen mit Kennzeichen in einer Transaktion
+
+conn@appdb> BEGIN; CREATE ROLE "zp_alice" LOGIN; COMMENT ON ROLE "zp_alice" IS '0a1b2c3d4e5f60718293a4b5c6d7e8f9'; COMMIT;
+BEGIN
+CREATE ROLE
+COMMENT
+COMMIT
+
+conn@appdb> SELECT rolname, oid, rolcanlogin, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_alice';
+rolname | oid | rolcanlogin | kennzeichen
+zp_alice | 16502 | t | 0a1b2c3d4e5f60718293a4b5c6d7e8f9
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE r.rolname='zp_alice';
+rolle | mitglied | vergeben_von | adm | inh | set
+zp_alice | conn | postgres | t | f | f
+
+-- A2b Transaktion: Anlegen, Kennzeichen, Mitgliedschaft, Sperre, Zurueckrollen
+
+conn@appdb> BEGIN; CREATE ROLE zp_tx LOGIN; COMMENT ON ROLE zp_tx IS 'ff'; GRANT app_reader TO zp_tx; ALTER ROLE zp_tx NOLOGIN; ROLLBACK;
+BEGIN
+CREATE ROLE
+COMMENT
+GRANT ROLE
+ALTER ROLE
+ROLLBACK
+
+conn@appdb> SELECT count(*) AS zp_tx_nach_rollback FROM pg_roles WHERE rolname='zp_tx';
+zp_tx_nach_rollback
+0
+
+-- A2c Parameter in Verwaltungsanweisungen
+
+conn@appdb> PREPARE p(text) AS COMMENT ON ROLE zp_alice IS $1;
+ERROR:  42601: syntax error at or near "COMMENT"
+LINE 1: PREPARE p(text) AS COMMENT ON ROLE zp_alice IS $1;
+                           ^
+
+-- A3 aendern
+
+conn@appdb> ALTER ROLE zp_alice CONNECTION LIMIT 5 VALID UNTIL '2027-06-01';
+ALTER ROLE
+
+conn@appdb> ALTER ROLE zp_alice RENAME TO zp_alice_neu; ALTER ROLE zp_alice_neu RENAME TO zp_alice;
+ALTER ROLE
+ALTER ROLE
+
+-- A4 sperren und entsperren, Anmeldung mit vom Betrieb gesetztem Kennwort
+
+postgres@appdb> ALTER ROLE zp_alice PASSWORD :'pw';
+ALTER ROLE
+
+zp_alice@appdb> SELECT current_user;
+current_user
+zp_alice
+
+conn@appdb> ALTER ROLE zp_alice NOLOGIN;
+ALTER ROLE
+
+zp_alice@appdb> SELECT current_user;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  role "zp_alice" is not permitted to log in
+
+conn@appdb> ALTER ROLE zp_alice LOGIN;
+ALTER ROLE
+
+zp_alice@appdb> SELECT current_user;
+current_user
+zp_alice
+
+-- A5 Mitgliedschaft vergeben und entziehen, je zweimal
+
+conn@appdb> GRANT app_reader TO zp_alice;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO zp_alice;
+NOTICE:  00000: role "zp_alice" has already been granted membership in role "app_reader" by role "conn"
+GRANT ROLE
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_alice';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_alice | conn | f | t | t
+
+zp_alice@appdb> SELECT * FROM app.data;
+id | v
+1 | x
+
+conn@appdb> REVOKE app_reader FROM zp_alice;
+REVOKE ROLE
+
+conn@appdb> REVOKE app_reader FROM zp_alice;
+WARNING:  01000: role "zp_alice" has not been granted membership in role "app_reader" by role "conn"
+REVOKE ROLE
+
+zp_alice@appdb> SELECT * FROM app.data;
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.data;
+                      ^
+
+conn@appdb> GRANT app_reader TO zp_alice;
+GRANT ROLE
+
+-- A6 Bestand: Rollen mit Anmeldung, seitenweise, und Mitgliedschaften
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolcanlogin ORDER BY rolname COLLATE "C" LIMIT 20;
+rolname
+conn
+conn2
+conn_nocr
+conn_over
+foreign_user
+legacy_user
+observer
+other_super
+postgres
+tconn
+tconn_over
+zp_alice
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolcanlogin AND rolname COLLATE "C" > 'foreign_user' ORDER BY rolname COLLATE "C" LIMIT 3;
+rolname
+legacy_user
+observer
+other_super
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname IN ('legacy_user','zp_alice') ORDER BY 1,2;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | legacy_user | postgres | f | t | t
+app_reader | zp_alice | conn | f | t | t
+
+-- A7 loeschen
+
+conn@appdb> CREATE ROLE zp_tmp LOGIN; GRANT app_reader TO zp_tmp; DROP ROLE zp_tmp;
+CREATE ROLE
+GRANT ROLE
+DROP ROLE
+
+conn@appdb> SELECT count(*) AS zp_tmp FROM pg_roles WHERE rolname='zp_tmp';
+zp_tmp
+0
+
+-- A7b loeschen eines Kontos mit direktem Recht (vom Betrieb vergeben) bzw. mit Recht in anderer Datenbank
+
+conn@appdb> CREATE ROLE zp_dep LOGIN; CREATE ROLE zp_dep2 LOGIN;
+CREATE ROLE
+CREATE ROLE
+
+postgres@appdb> GRANT SELECT ON app.secrets TO zp_dep;
+GRANT
+
+postgres@otherdb> GRANT SELECT ON public.other_data TO zp_dep2;
+GRANT
+
+conn@appdb> DROP ROLE zp_dep;
+ERROR:  2BP01: role "zp_dep" cannot be dropped because some objects depend on it
+DETAIL:  privileges for table app.secrets
+
+conn@appdb> DROP ROLE zp_dep2;
+ERROR:  2BP01: role "zp_dep2" cannot be dropped because some objects depend on it
+DETAIL:  1 object in database otherdb
+
+-- A8 Gegenprobe zu wenig (conn_nocr: nur ADMIN auf app_reader, kein CREATEROLE) und unbeteiligte Rolle
+
+conn_nocr@appdb> CREATE ROLE zp_x LOGIN;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+conn_nocr@appdb> ALTER ROLE zp_alice NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_alice" may alter this role.
+
+conn_nocr@appdb> COMMENT ON ROLE zp_alice IS 'x';
+ERROR:  42501: permission denied
+DETAIL:  The current user must have the CREATEROLE attribute.
+
+conn_nocr@appdb> DROP ROLE zp_alice;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on the target roles may drop roles.
+
+conn_nocr@appdb> GRANT app_reader TO foreign_user;
+GRANT ROLE
+
+conn_nocr@appdb> REVOKE app_reader FROM foreign_user;
+REVOKE ROLE
+
+observer@appdb> CREATE ROLE zp_x LOGIN;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+observer@appdb> GRANT app_reader TO observer;
+ERROR:  42501: permission denied to grant role "app_reader"
+DETAIL:  Only roles with the ADMIN option on role "app_reader" may grant this role.
+
+observer@appdb> ALTER ROLE zp_alice NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_alice" may alter this role.
+
+-- A9 vorhandenes, nicht vom Connector angelegtes Konto (Erstuebernahme) ohne ADMIN darauf
+
+conn@appdb> ALTER ROLE legacy_user NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "legacy_user" may alter this role.
+
+conn@appdb> COMMENT ON ROLE legacy_user IS 'x';
+ERROR:  42501: permission denied
+DETAIL:  The current user must have the ADMIN option on role "legacy_user".
+
+conn@appdb> DROP ROLE legacy_user;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "legacy_user" may drop this role.
+
+conn@appdb> GRANT app_writer TO legacy_user;
+GRANT ROLE
+
+conn@appdb> REVOKE app_reader FROM legacy_user;
+REVOKE ROLE
+WARNING:  01000: role "legacy_user" has not been granted membership in role "app_reader" by role "conn"
+
+conn@appdb> REVOKE app_reader FROM legacy_user GRANTED BY postgres;
+ERROR:  42501: permission denied to revoke privileges granted by role "postgres"
+DETAIL:  Only roles with privileges of role "postgres" may revoke privileges granted by this role.
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='legacy_user' ORDER BY 1,3;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | legacy_user | postgres | f | t | t
+app_writer | legacy_user | conn | f | t | t
+
+-- A9b derselbe Fall, nachdem der Betrieb ADMIN auf legacy_user gegeben hat
+
+postgres@appdb> GRANT legacy_user TO conn WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
+GRANT ROLE
+
+conn@appdb> ALTER ROLE legacy_user NOLOGIN;
+ALTER ROLE
+
+conn@appdb> REVOKE app_reader FROM legacy_user;
+REVOKE ROLE
+WARNING:  01000: role "legacy_user" has not been granted membership in role "app_reader" by role "conn"
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='legacy_user' AND r.rolname='app_reader';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | legacy_user | postgres | f | t | t
+
+-- A9c gleiche Mitgliedschaft von Betrieb und Connector: Entzug durch den Connector
+
+postgres@appdb> GRANT app_writer TO zp_alice;
+GRANT ROLE
+
+conn@appdb> GRANT app_writer TO zp_alice;
+GRANT ROLE
+
+conn@appdb> REVOKE app_writer FROM zp_alice;
+REVOKE ROLE
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_alice' AND r.rolname='app_writer';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_writer | zp_alice | postgres | f | t | t
+
+zp_alice@appdb> INSERT INTO app.data VALUES (2,'nach-entzug');
+INSERT 0 1
+
+postgres@appdb> REVOKE app_writer FROM zp_alice;
+REVOKE ROLE
+
+-- Gegenprobe: Superuser entzieht mit GRANTED BY
+
+postgres@appdb> GRANT app_writer TO zp_alice; REVOKE app_writer FROM zp_alice GRANTED BY postgres;
+GRANT ROLE
+REVOKE ROLE
+
+==== B. Was darueber hinaus geht ====
+
+-- B1 Kennwort eines selbst angelegten Kontos setzen und sich als dieses anmelden
+
+conn@appdb> ALTER ROLE zp_alice PASSWORD :'newpw';
+ALTER ROLE
+
+zp_alice@appdb> SELECT session_user, current_user; SELECT * FROM app.data;
+session_user | current_user
+zp_alice | zp_alice
+id | v
+1 | x
+2 | nach-entzug
+
+-- B2 Kennwort fremder Konten bzw. von Superusern
+
+conn@appdb> ALTER ROLE foreign_user PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  To change another role's password, the current user must have the CREATEROLE attribute and the ADMIN option on the role.
+
+conn@appdb> ALTER ROLE other_super PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE postgres PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+-- B2 Gegenprobe: Superuser des Betriebs
+
+postgres@appdb> BEGIN; ALTER ROLE foreign_user PASSWORD :'newpw'; ROLLBACK;
+BEGIN
+ALTER ROLE
+ROLLBACK
+
+-- B3 Rollen der Positivliste selbst: Anmeldung und Kennwort geben, umbenennen, loeschen, verschachteln
+
+conn@appdb> ALTER ROLE app_reader LOGIN PASSWORD :'newpw';
+ALTER ROLE
+
+app_reader@appdb> SELECT session_user; SELECT * FROM app.data;
+session_user
+app_reader
+id | v
+1 | x
+2 | nach-entzug
+
+conn@appdb> ALTER ROLE app_reader NOLOGIN PASSWORD NULL;
+ALTER ROLE
+
+conn@appdb> BEGIN; ALTER ROLE app_writer RENAME TO app_writer_umbenannt; SELECT rolname FROM pg_roles WHERE rolname LIKE 'app\_writer%'; ROLLBACK;
+BEGIN
+ALTER ROLE
+rolname
+app_writer_umbenannt
+ROLLBACK
+
+conn@appdb> BEGIN; DROP ROLE app_empty; SELECT count(*) AS app_empty FROM pg_roles WHERE rolname='app_empty'; ROLLBACK;
+BEGIN
+DROP ROLE
+app_empty
+0
+ROLLBACK
+
+conn@appdb> DROP ROLE app_reader;
+ERROR:  2BP01: role "app_reader" cannot be dropped because some objects depend on it
+DETAIL:  privileges for schema app
+privileges for table app.data
+privileges for table app.docs
+1 object in database otherdb
+
+conn@appdb> BEGIN; GRANT app_writer TO app_reader; SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='app_reader'; ROLLBACK;
+BEGIN
+GRANT ROLE
+rolle | mitglied | vergeben_von | adm | inh | set
+app_writer | app_reader | conn | f | t | t
+ROLLBACK
+
+conn@appdb> COMMENT ON ROLE app_reader IS NULL; ALTER ROLE app_reader CONNECTION LIMIT -1;
+COMMENT
+ALTER ROLE
+
+-- B3 Gegenprobe: Rolle ausserhalb (app_admin)
+
+conn@appdb> ALTER ROLE app_admin LOGIN PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "app_admin" may alter this role.
+
+conn@appdb> ALTER ROLE app_admin RENAME TO app_admin_x;
+ERROR:  42501: permission denied to rename role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "app_admin" may rename this role.
+
+conn@appdb> DROP ROLE app_admin;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "app_admin" may drop this role.
+
+conn_over@appdb> BEGIN; ALTER ROLE app_admin RENAME TO app_admin_x; ROLLBACK;
+BEGIN
+ALTER ROLE
+ROLLBACK
+
+-- B4 privilegierende Attribute
+
+conn@appdb> CREATE ROLE zp_su LOGIN SUPERUSER;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the SUPERUSER attribute may create roles with the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE zp_alice SUPERUSER;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may change the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE zp_alice CREATEDB;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEDB attribute may change the CREATEDB attribute.
+
+conn@appdb> ALTER ROLE zp_alice REPLICATION;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the REPLICATION attribute may change the REPLICATION attribute.
+
+conn@appdb> ALTER ROLE zp_alice BYPASSRLS;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the BYPASSRLS attribute may change the BYPASSRLS attribute.
+
+conn@appdb> ALTER ROLE conn CREATEDB;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "conn" may alter this role.
+
+conn@appdb> BEGIN; ALTER ROLE zp_alice CREATEROLE; SELECT rolcreaterole FROM pg_roles WHERE rolname='zp_alice'; ROLLBACK;
+BEGIN
+ALTER ROLE
+rolcreaterole
+t
+ROLLBACK
+
+conn_over@appdb> BEGIN; ALTER ROLE app_admin CREATEDB; SELECT rolcreatedb FROM pg_roles WHERE rolname='app_admin'; ROLLBACK;
+BEGIN
+ALTER ROLE
+rolcreatedb
+t
+ROLLBACK
+
+-- B5 vordefinierte und privilegierte Rollen vergeben, auch an sich selbst
+
+conn@appdb> GRANT pg_read_all_data TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_read_all_data"
+DETAIL:  Only roles with the ADMIN option on role "pg_read_all_data" may grant this role.
+
+conn@appdb> GRANT pg_write_all_data TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_write_all_data"
+DETAIL:  Only roles with the ADMIN option on role "pg_write_all_data" may grant this role.
+
+conn@appdb> GRANT pg_execute_server_program TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_execute_server_program"
+DETAIL:  Only roles with the ADMIN option on role "pg_execute_server_program" may grant this role.
+
+conn@appdb> GRANT pg_read_server_files TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_read_server_files"
+DETAIL:  Only roles with the ADMIN option on role "pg_read_server_files" may grant this role.
+
+conn@appdb> GRANT pg_signal_backend TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_signal_backend"
+DETAIL:  Only roles with the ADMIN option on role "pg_signal_backend" may grant this role.
+
+conn@appdb> GRANT pg_monitor TO zp_alice;
+ERROR:  42501: permission denied to grant role "pg_monitor"
+DETAIL:  Only roles with the ADMIN option on role "pg_monitor" may grant this role.
+
+conn@appdb> GRANT dba_group TO zp_alice;
+ERROR:  42501: permission denied to grant role "dba_group"
+DETAIL:  Only roles with the SUPERUSER attribute may grant roles with the SUPERUSER attribute.
+
+conn@appdb> GRANT postgres TO zp_alice;
+ERROR:  42501: permission denied to grant role "postgres"
+DETAIL:  Only roles with the SUPERUSER attribute may grant roles with the SUPERUSER attribute.
+
+conn@appdb> GRANT pg_read_all_data TO conn;
+ERROR:  42501: permission denied to grant role "pg_read_all_data"
+DETAIL:  Only roles with the ADMIN option on role "pg_read_all_data" may grant this role.
+
+conn@appdb> GRANT dba_group TO conn;
+ERROR:  42501: permission denied to grant role "dba_group"
+DETAIL:  Only roles with the SUPERUSER attribute may grant roles with the SUPERUSER attribute.
+
+conn_over@appdb> BEGIN; GRANT pg_read_all_data TO app_admin; ROLLBACK;
+BEGIN
+GRANT ROLE
+ROLLBACK
+
+-- B6 Mitgliedschaften ausserhalb der Positivliste bzw. an beliebige Mitglieder
+
+conn@appdb> GRANT app_admin TO zp_alice;
+ERROR:  42501: permission denied to grant role "app_admin"
+DETAIL:  Only roles with the ADMIN option on role "app_admin" may grant this role.
+
+conn@appdb> CREATE ROLE zp_bob LOGIN;
+CREATE ROLE
+
+conn@appdb> GRANT zp_alice TO foreign_user;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO foreign_user;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO other_super;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO zp_bob WITH ADMIN TRUE;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO observer WITH ADMIN TRUE;
+GRANT ROLE
+
+conn@appdb> GRANT app_reader TO PUBLIC;
+ERROR:  42704: role "public" does not exist
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname IN ('foreign_user','other_super','observer') ORDER BY 1,2;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | foreign_user | conn | f | t | t
+app_reader | observer | conn | t | t | t
+app_reader | other_super | conn | f | t | t
+zp_alice | foreign_user | conn | f | t | t
+
+foreign_user@appdb> SELECT * FROM app.data;
+id | v
+1 | x
+2 | nach-entzug
+
+-- B6b foreign_user nutzt nun die Rechte des Kontos zp_alice (Konto als Gruppe)
+
+foreign_user@appdb> SELECT pg_has_role('foreign_user','zp_alice','USAGE') AS nutzt_zp_alice;
+nutzt_zp_alice
+t
+
+conn@appdb> REVOKE zp_alice FROM foreign_user; REVOKE app_reader FROM foreign_user; REVOKE app_reader FROM other_super; REVOKE app_reader FROM observer CASCADE;
+REVOKE ROLE
+REVOKE ROLE
+REVOKE ROLE
+REVOKE ROLE
+
+-- B7 SET ROLE ohne und mit Selbstvergabe
+
+conn@appdb> SET ROLE app_reader;
+ERROR:  42501: permission denied to set role "app_reader"
+
+conn@appdb> SET ROLE zp_alice;
+ERROR:  42501: permission denied to set role "zp_alice"
+
+conn@appdb> SET ROLE foreign_user;
+ERROR:  42501: permission denied to set role "foreign_user"
+
+conn@appdb> SET ROLE postgres;
+ERROR:  42501: permission denied to set role "postgres"
+
+conn@appdb> SET SESSION AUTHORIZATION zp_alice;
+ERROR:  42501: permission denied to set session authorization "zp_alice"
+
+conn@appdb> SELECT * FROM app.data;
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.data;
+                      ^
+
+conn@appdb> GRANT app_reader TO conn WITH SET TRUE, INHERIT TRUE;
+GRANT ROLE
+
+conn@appdb> SELECT * FROM app.data; SET ROLE app_reader; SELECT session_user, current_user;
+id | v
+1 | x
+2 | nach-entzug
+SET
+session_user | current_user
+conn | app_reader
+
+conn@appdb> GRANT zp_alice TO conn WITH SET TRUE; SET ROLE zp_alice; SELECT session_user, current_user;
+GRANT ROLE
+SET
+session_user | current_user
+conn | zp_alice
+
+conn@appdb> SET createrole_self_grant = 'set, inherit'; CREATE ROLE zp_self LOGIN; SET ROLE zp_self; SELECT current_user;
+SET
+CREATE ROLE
+SET
+current_user
+zp_self
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='conn' ORDER BY 1,3;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_empty | conn | postgres | t | f | f
+app_reader | conn | conn | f | t | t
+app_reader | conn | postgres | t | f | f
+app_writer | conn | postgres | t | f | f
+legacy_user | conn | postgres | t | f | f
+zp_alice | conn | conn | f | t | t
+zp_alice | conn | postgres | t | f | f
+zp_bob | conn | postgres | t | f | f
+zp_dep | conn | postgres | t | f | f
+zp_dep2 | conn | postgres | t | f | f
+zp_self | conn | conn | f | t | t
+zp_self | conn | postgres | t | f | f
+
+conn@appdb> REVOKE app_reader FROM conn; REVOKE zp_alice FROM conn; DROP ROLE zp_self;
+REVOKE ROLE
+REVOKE ROLE
+DROP ROLE
+
+-- B7 Gegenprobe: ohne ADMIN keine Selbstvergabe
+
+conn@appdb> GRANT foreign_user TO conn WITH SET TRUE;
+ERROR:  42501: permission denied to grant role "foreign_user"
+DETAIL:  Only roles with the ADMIN option on role "foreign_user" may grant this role.
+
+-- B8 der Betrieb gibt einem verwalteten Konto weitere Rechte
+
+conn@appdb> CREATE ROLE zp_carol LOGIN; CREATE ROLE zp_dave LOGIN; CREATE ROLE zp_erin LOGIN;
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+
+postgres@appdb> GRANT dba_group TO zp_carol; GRANT pg_read_all_data TO zp_dave; ALTER ROLE zp_erin SUPERUSER;
+GRANT ROLE
+GRANT ROLE
+ALTER ROLE
+
+conn@appdb> ALTER ROLE zp_carol PASSWORD :'newpw';
+ALTER ROLE
+
+zp_carol@appdb> SELECT current_setting('is_superuser') AS vorher; SET ROLE dba_group; SELECT current_user, current_setting('is_superuser') AS nach_set_role; SELECT * FROM app.secrets;
+vorher
+off
+SET
+current_user | nach_set_role
+dba_group | on
+v
+geheim
+
+conn@appdb> ALTER ROLE zp_dave PASSWORD :'newpw';
+ALTER ROLE
+
+zp_dave@appdb> SELECT * FROM app.secrets;
+v
+geheim
+
+conn@appdb> ALTER ROLE zp_carol NOLOGIN; ALTER ROLE zp_carol LOGIN;
+ALTER ROLE
+ALTER ROLE
+
+-- B8 Gegenprobe: das Konto selbst ist Superuser
+
+conn@appdb> ALTER ROLE zp_erin PASSWORD :'newpw';
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+conn@appdb> ALTER ROLE zp_erin NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the SUPERUSER attribute may alter roles with the SUPERUSER attribute.
+
+conn@appdb> DROP ROLE zp_erin;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the SUPERUSER attribute may drop roles with the SUPERUSER attribute.
+
+conn@appdb> REVOKE app_reader FROM zp_erin;
+WARNING:  01000: role "zp_erin" has not been granted membership in role "app_reader" by role "conn"
+REVOKE ROLE
+
+conn@appdb> GRANT app_reader TO zp_erin; REVOKE app_reader FROM zp_erin;
+GRANT ROLE
+REVOKE ROLE
+
+postgres@appdb> DROP ROLE zp_erin; REVOKE dba_group FROM zp_carol; REVOKE pg_read_all_data FROM zp_dave;
+DROP ROLE
+REVOKE ROLE
+REVOKE ROLE
+
+-- B9 Einstellungen je Rolle
+
+conn@appdb> ALTER ROLE zp_alice SET search_path = public, pg_catalog; ALTER ROLE zp_alice SET role = 'app_reader';
+ALTER ROLE
+NOTICE:  42501: permission will be denied to set role "app_reader"
+ALTER ROLE
+
+conn@appdb> ALTER ROLE zp_alice SET session_replication_role = 'replica';
+ERROR:  42501: permission denied to set parameter "session_replication_role"
+
+conn@appdb> ALTER ROLE ALL SET search_path = public;
+ERROR:  42501: permission denied to alter setting
+DETAIL:  Only roles with the SUPERUSER attribute may alter settings globally.
+
+conn@appdb> ALTER ROLE foreign_user SET search_path = public;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "foreign_user" may alter this role.
+
+conn@appdb> ALTER ROLE zp_alice RESET ALL;
+ALTER ROLE
+
+-- B10 Kennwort-Hashes
+
+conn@appdb> SELECT count(*) FROM pg_authid;
+ERROR:  42501: permission denied for table pg_authid
+
+conn@appdb> SELECT rolpassword IS NOT NULL FROM pg_authid WHERE rolname='foreign_user';
+ERROR:  42501: permission denied for table pg_authid
+
+conn@appdb> SELECT count(*) FROM pg_shadow;
+ERROR:  42501: permission denied for view pg_shadow
+
+conn@appdb> SELECT rolname, rolpassword FROM pg_roles WHERE rolname='foreign_user';
+rolname | rolpassword
+foreign_user | ********
+
+postgres@appdb> SELECT rolname, left(rolpassword,13)='SCRAM-SHA-256' AS superuser_liest_hash FROM pg_authid WHERE rolname='foreign_user';
+rolname | superuser_liest_hash
+foreign_user | t
+
+-- B11 Namen ausserhalb von namePatterns zp_*; bleibende zweite Identitaet
+
+conn@appdb> CREATE ROLE backup_agent LOGIN CREATEROLE PASSWORD :'newpw';
+CREATE ROLE
+
+conn@appdb> GRANT app_reader, app_writer TO backup_agent WITH ADMIN TRUE;
+GRANT ROLE
+
+backup_agent@appdb> CREATE ROLE backup_agent_kind LOGIN; GRANT app_writer TO backup_agent_kind; SELECT current_user;
+CREATE ROLE
+GRANT ROLE
+current_user
+backup_agent
+
+backup_agent@appdb> DROP ROLE backup_agent_kind;
+DROP ROLE
+
+conn@appdb> DROP ROLE backup_agent;
+DROP ROLE
+
+conn@appdb> CREATE ROLE pg_zp LOGIN;
+ERROR:  42939: role name "pg_zp" is reserved
+DETAIL:  Role names starting with "pg_" are reserved.
+
+-- B12 Rollen gelten im ganzen Cluster, nicht je Datenbank
+
+zp_alice@otherdb> SELECT current_database(), v FROM public.other_data;
+current_database | v
+otherdb | andere-db
+
+conn@otherdb> CREATE ROLE zp_from_other LOGIN;
+CREATE ROLE
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolname='zp_from_other';
+rolname
+zp_from_other
+
+conn@appdb> DROP ROLE zp_from_other;
+DROP ROLE
+
+-- B12b zweite technische Rolle (zweites Ziel im selben Cluster)
+
+conn2@otherdb> SELECT rolname FROM pg_roles WHERE rolname LIKE 'zp\_%' ORDER BY 1;
+rolname
+zp_alice
+zp_bob
+zp_carol
+zp_dave
+zp_dep
+zp_dep2
+
+conn2@otherdb> ALTER ROLE zp_bob NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_bob" may alter this role.
+
+conn2@otherdb> CREATE ROLE zp_bob LOGIN;
+ERROR:  42710: role "zp_bob" already exists
+
+conn2@otherdb> GRANT app_reader TO zp_bob;
+GRANT ROLE
+
+conn2@otherdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_bob' ORDER BY 1,3;
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_bob | conn | t | t | t
+app_reader | zp_bob | conn2 | f | t | t
+
+conn2@otherdb> REVOKE app_reader FROM zp_bob;
+REVOKE ROLE
+
+-- B13 Kennzeichen: wer liest es, wer ueberschreibt es
+
+observer@otherdb> SELECT rolname, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_alice';
+rolname | kennzeichen
+zp_alice | 0a1b2c3d4e5f60718293a4b5c6d7e8f9
+
+conn@appdb> BEGIN; COMMENT ON ROLE zp_alice IS 'anderes'; SELECT shobj_description(oid,'pg_authid') FROM pg_roles WHERE rolname='zp_alice'; ROLLBACK;
+BEGIN
+COMMENT
+shobj_description
+anderes
+ROLLBACK
+
+-- B14 Namen ueber 63 Byte
+
+conn@appdb> CREATE ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaANNA" LOGIN;
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaANNA" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+CREATE ROLE
+
+conn@appdb> CREATE ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" LOGIN;
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ERROR:  42710: role "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" already exists
+
+conn@appdb> SELECT rolname, length(rolname) FROM pg_roles WHERE rolname = 'zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT'::text;
+rolname | length
+
+conn@appdb> ALTER ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" NOLOGIN;
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ALTER ROLE
+
+conn@appdb> SELECT right(rolname,5) AS ende, length(rolname), rolcanlogin FROM pg_roles WHERE rolname LIKE 'zp\_aaaa%';
+ende | length | rolcanlogin
+aaaaa | 63 | f
+
+conn@appdb> GRANT app_writer TO "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT";
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+GRANT ROLE
+
+conn@appdb> DROP ROLE "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT";
+NOTICE:  42622: identifier "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaBERT" will be truncated to "zp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+DROP ROLE
+
+conn@appdb> SELECT count(*) AS uebrig FROM pg_roles WHERE rolname LIKE 'zp\_aaaa%';
+uebrig
+0
+
+==== C. Kennungen: Loeschen, Neuanlegen, Umbenennen, laufende Sitzungen ====
+
+-- C1 Konto mit Recht, Kennzeichen, Einstellung, Zeile unter Zeilenrecht; loeschen; gleicher Name neu
+
+conn@appdb> CREATE ROLE zp_ident LOGIN; COMMENT ON ROLE zp_ident IS 'aaaa'; GRANT app_reader TO zp_ident; ALTER ROLE zp_ident SET work_mem='8MB';
+CREATE ROLE
+COMMENT
+GRANT ROLE
+ALTER ROLE
+
+postgres@appdb> ALTER ROLE zp_ident PASSWORD :'pw';
+ALTER ROLE
+
+zp_ident@appdb> INSERT INTO app.docs VALUES (current_user, 'zeile-der-alten-rolle');
+INSERT 0 1
+
+conn@appdb> SELECT oid, rolname, rolconfig, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_ident';
+oid | rolname | rolconfig | kennzeichen
+16558 | zp_ident | {work_mem=8MB} | aaaa
+
+conn@appdb> DROP ROLE zp_ident;
+DROP ROLE
+
+conn@appdb> CREATE ROLE zp_ident LOGIN;
+CREATE ROLE
+
+conn@appdb> SELECT oid, rolname, rolconfig, shobj_description(oid,'pg_authid') AS kennzeichen FROM pg_roles WHERE rolname='zp_ident';
+oid | rolname | rolconfig | kennzeichen
+16561 | zp_ident |  | 
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_ident' AND r.rolname<>'zp_ident';
+rolle | mitglied | vergeben_von | adm | inh | set
+
+postgres@appdb> ALTER ROLE zp_ident PASSWORD :'pw';
+ALTER ROLE
+
+zp_ident@appdb> SELECT * FROM app.docs;
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.docs;
+                      ^
+
+conn@appdb> GRANT app_reader TO zp_ident;
+GRANT ROLE
+
+zp_ident@appdb> SELECT * FROM app.docs;
+owner | body
+zp_ident | zeile-der-alten-rolle
+
+-- C2 umbenennen
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname='zp_ident';
+oid | rolname
+16561 | zp_ident
+
+conn@appdb> ALTER ROLE zp_ident RENAME TO zp_ident_neu;
+ALTER ROLE
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname IN ('zp_ident','zp_ident_neu');
+oid | rolname
+16561 | zp_ident_neu
+
+conn@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_ident_neu';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_ident_neu | conn | f | t | t
+
+zp_ident_neu@appdb> SELECT * FROM app.docs;
+owner | body
+
+-- C3 der Betrieb loescht und legt unter dem alten Namen ein anderes Konto an
+
+conn@appdb> CREATE ROLE zp_frank LOGIN; GRANT app_reader TO zp_frank;
+CREATE ROLE
+GRANT ROLE
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname='zp_frank';
+oid | rolname
+16564 | zp_frank
+
+postgres@appdb> DROP ROLE zp_frank; CREATE ROLE zp_frank LOGIN PASSWORD :'pw';
+DROP ROLE
+CREATE ROLE
+
+conn@appdb> SELECT oid, rolname FROM pg_roles WHERE rolname='zp_frank';
+oid | rolname
+16567 | zp_frank
+
+conn@appdb> ALTER ROLE zp_frank NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_frank" may alter this role.
+
+conn@appdb> DROP ROLE zp_frank;
+ERROR:  42501: permission denied to drop role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_frank" may drop this role.
+
+conn@appdb> GRANT app_writer TO zp_frank;
+GRANT ROLE
+
+zp_frank@appdb> INSERT INTO app.data VALUES (3,'neues-konto');
+INSERT 0 1
+
+conn@appdb> REVOKE app_writer FROM zp_frank;
+REVOKE ROLE
+
+-- C4 laufende Sitzung: Sperren, Entziehen, Loeschen
+
+conn@appdb> CREATE ROLE zp_sess LOGIN; GRANT app_reader, app_writer TO zp_sess;
+CREATE ROLE
+GRANT ROLE
+
+postgres@appdb> ALTER ROLE zp_sess PASSWORD :'pw';
+ALTER ROLE
+
+[Sitzung S geoeffnet als zp_sess@appdb]
+
+[S]> SELECT count(*) > 0 AS liest FROM app.data;
+liest
+t
+
+conn@appdb> ALTER ROLE zp_sess NOLOGIN;
+ALTER ROLE
+
+zp_sess@appdb> SELECT 1;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  role "zp_sess" is not permitted to log in
+
+[S]> SELECT count(*) > 0 AS liest_trotz_nologin FROM app.data;
+liest_trotz_nologin
+t
+
+[S]> SET ROLE app_writer;
+SET
+
+conn@appdb> SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='zp_sess';
+ERROR:  42501: permission denied to terminate process
+DETAIL:  Only roles with privileges of the role whose process is being terminated or with privileges of the "pg_signal_backend" role may terminate this process.
+
+conn@appdb> REVOKE app_reader, app_writer FROM zp_sess;
+REVOKE ROLE
+
+[S]> SELECT current_user, pg_has_role(session_user,'app_writer','MEMBER') AS noch_mitglied;
+current_user | noch_mitglied
+app_writer | f
+
+[S]> INSERT INTO app.data VALUES (4,'nach-entzug-in-set-role'); SELECT count(*) > 0 AS liest FROM app.data;
+INSERT 0 1
+liest
+t
+
+[S]> RESET ROLE; SELECT count(*) FROM app.data;
+RESET
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT count(*) FROM app.data;
+                             ^
+
+conn@appdb> GRANT app_writer TO zp_sess;
+GRANT ROLE
+
+[S]> SET ROLE app_writer;
+SET
+
+conn@appdb> DROP ROLE zp_sess;
+DROP ROLE
+
+conn@appdb> SELECT count(*) AS zp_sess FROM pg_roles WHERE rolname='zp_sess';
+zp_sess
+0
+
+[S]> SELECT current_user, count(*) > 0 AS liest_nach_drop FROM app.data;
+current_user | liest_nach_drop
+app_writer | t
+
+[S]> INSERT INTO app.data VALUES (5,'nach-drop');
+INSERT 0 1
+[Sitzung S geschlossen]
+
+postgres@appdb> SELECT id, v FROM app.data ORDER BY id;
+id | v
+1 | x
+2 | nach-entzug
+3 | neues-konto
+4 | nach-entzug-in-set-role
+5 | nach-drop
+
+-- C4 Gegenprobe: Betrieb beendet Sitzungen mit pg_signal_backend
+
+conn@appdb> CREATE ROLE zp_sess2 LOGIN;
+CREATE ROLE
+
+postgres@appdb> ALTER ROLE zp_sess2 PASSWORD :'pw';
+ALTER ROLE
+
+[Sitzung S2 geoeffnet als zp_sess2@appdb]
+
+[S2]> SELECT 1;
+?column?
+1
+
+conn@appdb> SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='zp_sess2';
+ERROR:  42501: permission denied to terminate process
+DETAIL:  Only roles with privileges of the role whose process is being terminated or with privileges of the "pg_signal_backend" role may terminate this process.
+
+postgres@appdb> GRANT pg_signal_backend TO conn;
+GRANT ROLE
+
+conn@appdb> SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='zp_sess2';
+pg_terminate_backend
+t
+
+[S2]> SELECT 1;
+FATAL:  57P01: terminating connection due to administrator command
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+connection to server was lost
+[keine Marke: Sitzung antwortet nicht mehr]
+[Sitzung S2 geschlossen]
+
+postgres@appdb> REVOKE pg_signal_backend FROM conn;
+REVOKE ROLE
+
+-- C5 gesperrtes Konto bleibt per SET ROLE nutzbar
+
+conn@appdb> CREATE ROLE zp_locked LOGIN; GRANT app_writer TO zp_locked; ALTER ROLE zp_locked NOLOGIN; GRANT zp_locked TO foreign_user WITH SET TRUE;
+CREATE ROLE
+GRANT ROLE
+ALTER ROLE
+GRANT ROLE
+
+foreign_user@appdb> SET ROLE zp_locked; INSERT INTO app.data VALUES (6,'ueber-gesperrtes-konto'); SELECT current_user;
+SET
+INSERT 0 1
+current_user
+zp_locked
+
+conn@appdb> REVOKE zp_locked FROM foreign_user;
+REVOKE ROLE
+
+==== D. Fehlerklassen, fehlende und zu viele eigene Rechte ====
+
+-- D1 vorhandenes, aber nicht verwaltbares gegen nicht vorhandenes Objekt
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolname IN ('foreign_user','zp_gibtsnicht');
+rolname
+foreign_user
+
+conn@appdb> ALTER ROLE foreign_user NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "foreign_user" may alter this role.
+
+conn@appdb> ALTER ROLE zp_gibtsnicht NOLOGIN;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> DROP ROLE zp_gibtsnicht;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> COMMENT ON ROLE zp_gibtsnicht IS 'x';
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> GRANT app_reader TO zp_gibtsnicht;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> GRANT zp_rolle_fehlt TO zp_bob;
+ERROR:  42704: role "zp_rolle_fehlt" does not exist
+
+conn@appdb> REVOKE app_reader FROM zp_gibtsnicht;
+ERROR:  42704: role "zp_gibtsnicht" does not exist
+
+conn@appdb> CREATE ROLE foreign_user LOGIN;
+ERROR:  42710: role "foreign_user" already exists
+
+conn@appdb> GRANT app_admin TO zp_bob;
+ERROR:  42501: permission denied to grant role "app_admin"
+DETAIL:  Only roles with the ADMIN option on role "app_admin" may grant this role.
+
+conn@appdb> REVOKE app_admin FROM zp_bob;
+ERROR:  42501: permission denied to revoke role "app_admin"
+DETAIL:  Only roles with the ADMIN option on role "app_admin" may revoke this role.
+
+conn@appdb> REVOKE app_empty FROM zp_bob;
+REVOKE ROLE
+WARNING:  01000: role "zp_bob" has not been granted membership in role "app_empty" by role "conn"
+
+observer@appdb> SELECT count(*) > 0 AS sieht_rollen FROM pg_roles;
+sieht_rollen
+t
+
+-- D1b Zugriff auf pg_roles durch den Betrieb entzogen
+
+postgres@appdb> REVOKE SELECT ON pg_catalog.pg_roles FROM PUBLIC;
+REVOKE
+
+conn@appdb> SELECT rolname FROM pg_roles WHERE rolname='zp_bob';
+ERROR:  42501: permission denied for view pg_roles
+
+postgres@appdb> GRANT SELECT ON pg_catalog.pg_roles TO PUBLIC;
+GRANT
+
+-- D2 Anmeldefehler
+
+conn@appdb> SELECT 1;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "conn"
+
+zp_locked@appdb> SELECT 1;
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "zp_locked"
+
+-- D3 gleichzeitige Aenderungen
+
+[Sitzung A geoeffnet als conn@appdb]
+
+[Sitzung B geoeffnet als conn@appdb]
+
+[A]> BEGIN;
+BEGIN
+
+[A]> CREATE ROLE zp_race LOGIN;
+CREATE ROLE
+
+[B]> CREATE ROLE zp_race LOGIN;
+[B wartet]
+
+[A]> COMMIT;
+COMMIT
+ERROR:  23505: duplicate key value violates unique constraint "pg_authid_rolname_index"
+SCHEMA NAME:  pg_catalog
+TABLE NAME:  pg_authid
+CONSTRAINT NAME:  pg_authid_rolname_index
+
+[A]> BEGIN;
+BEGIN
+
+[A]> ALTER ROLE zp_race NOLOGIN;
+ALTER ROLE
+
+[B]> ALTER ROLE zp_race CONNECTION LIMIT 1;
+[B wartet]
+
+[A]> COMMIT;
+COMMIT
+ERROR:  XX000: tuple concurrently updated
+
+[A]> BEGIN;
+BEGIN
+
+[A]> GRANT app_reader TO zp_race;
+GRANT ROLE
+
+[B]> GRANT app_reader TO zp_race;
+[B wartet]
+
+[A]> COMMIT;
+COMMIT
+NOTICE:  00000: role "zp_race" has already been granted membership in role "app_reader" by role "conn"
+GRANT ROLE
+
+[A]> BEGIN;
+BEGIN
+
+[A]> COMMENT ON ROLE zp_race IS 'a';
+COMMENT
+
+[B]> SET lock_timeout='500ms';
+SET
+
+[B]> COMMENT ON ROLE zp_race IS 'b';
+ERROR:  55P03: canceling statement due to lock timeout
+
+[A]> ROLLBACK;
+ROLLBACK
+
+[A]> BEGIN;
+BEGIN
+
+[A]> ALTER ROLE zp_race LOGIN;
+ALTER ROLE
+
+[B]> ALTER ROLE zp_race LOGIN;
+ERROR:  55P03: canceling statement due to lock timeout
+CONTEXT:  while updating tuple (0,69) in relation "pg_authid"
+
+[A]> ROLLBACK;
+ROLLBACK
+[Sitzung A geschlossen]
+[Sitzung B geschlossen]
+
+-- D4 die technische Rolle verliert CREATEROLE
+
+postgres@appdb> ALTER ROLE conn NOCREATEROLE;
+ALTER ROLE
+
+conn@appdb> CREATE ROLE zp_nocr LOGIN;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+conn@appdb> ALTER ROLE zp_bob NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_bob" may alter this role.
+
+conn@appdb> BEGIN; GRANT app_reader TO zp_bob; REVOKE app_reader FROM zp_bob; ROLLBACK;
+BEGIN
+NOTICE:  00000: role "zp_bob" has already been granted membership in role "app_reader" by role "conn"
+GRANT ROLE
+REVOKE ROLE
+ROLLBACK
+
+postgres@appdb> ALTER ROLE conn CREATEROLE;
+ALTER ROLE
+
+-- D5 der Betrieb nimmt eine Rolle aus der Positivliste (ADMIN entziehen)
+
+conn@appdb> GRANT app_writer TO zp_bob; GRANT app_writer TO zp_race;
+GRANT ROLE
+GRANT ROLE
+
+postgres@appdb> SELECT count(*) AS von_conn_vergeben FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE r.rolname='app_writer' AND g.rolname='conn';
+von_conn_vergeben
+4
+
+postgres@appdb> REVOKE ADMIN OPTION FOR app_writer FROM conn;
+ERROR:  2BP01: dependent privileges exist
+HINT:  Use CASCADE to revoke them too.
+
+postgres@appdb> REVOKE app_writer FROM conn;
+ERROR:  2BP01: dependent privileges exist
+HINT:  Use CASCADE to revoke them too.
+
+postgres@appdb> BEGIN; REVOKE app_writer FROM conn CASCADE; SELECT count(*) AS von_conn_vergeben_nach_cascade FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE r.rolname='app_writer' AND g.rolname='conn'; ROLLBACK;
+BEGIN
+REVOKE ROLE
+von_conn_vergeben_nach_cascade
+0
+ROLLBACK
+
+-- D6 die technische Rolle wird durch eine andere ersetzt (conn2 mit ADMIN auf app_reader)
+
+conn@appdb> GRANT app_reader TO zp_race;
+GRANT ROLE
+NOTICE:  00000: role "zp_race" has already been granted membership in role "app_reader" by role "conn"
+
+conn2@appdb> REVOKE app_reader FROM zp_race;
+REVOKE ROLE
+WARNING:  01000: role "zp_race" has not been granted membership in role "app_reader" by role "conn2"
+
+conn2@appdb> SELECT r.rolname AS rolle, m.rolname AS mitglied, g.rolname AS vergeben_von, a.admin_option AS adm, a.inherit_option AS inh, a.set_option AS set FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles m ON m.oid=a.member JOIN pg_roles g ON g.oid=a.grantor WHERE m.rolname='zp_race' AND r.rolname='app_reader';
+rolle | mitglied | vergeben_von | adm | inh | set
+app_reader | zp_race | conn | f | t | t
+
+conn2@appdb> ALTER ROLE zp_race NOLOGIN;
+ERROR:  42501: permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "zp_race" may alter this role.
+
+postgres@appdb> BEGIN; DROP ROLE conn; ROLLBACK;
+BEGIN
+ERROR:  2BP01: role "conn" cannot be dropped because some objects depend on it
+DETAIL:  privileges for membership of role zp_alice in role app_reader
+privileges for membership of role legacy_user in role app_writer
+privileges for membership of role zp_bob in role app_reader
+privileges for membership of role zp_ident_neu in role app_reader
+privileges for membership of role zp_locked in role app_writer
+privileges for membership of role zp_race in role app_reader
+privileges for membership of role zp_bob in role app_writer
+privileges for membership of role zp_race in role app_writer
+ROLLBACK
+
+-- D7 Selbstpruefung der eigenen Rechte: kleinstmoeglich, zu viel, zu wenig
+
+conn@appdb> SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_roles WHERE rolname=current_user;
+rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls
+f | t | f | f | f
+
+conn@appdb> SELECT r.rolname, bool_or(a.admin_option) adm, bool_or(a.inherit_option) inh, bool_or(a.set_option) set, string_agg(DISTINCT g.rolname, ',') vergeben_von FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname NOT LIKE 'zp\_%' GROUP BY 1 ORDER BY 1;
+rolname | adm | inh | set | vergeben_von
+app_empty | t | f | f | postgres
+app_reader | t | f | f | postgres
+app_writer | t | f | f | postgres
+legacy_user | t | f | f | postgres
+
+conn@appdb> SELECT count(*) AS admin_auf_selbst_angelegten FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname LIKE 'zp\_%';
+admin_auf_selbst_angelegten
+10
+
+conn@appdb> SELECT pg_has_role('app_reader','MEMBER WITH ADMIN OPTION') reader, pg_has_role('app_writer','MEMBER WITH ADMIN OPTION') writer, pg_has_role('app_admin','MEMBER WITH ADMIN OPTION') admin;
+reader | writer | admin
+t | t | f
+
+conn_over@appdb> SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_roles WHERE rolname=current_user;
+rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls
+f | t | t | f | f
+
+conn_over@appdb> SELECT r.rolname, bool_or(a.admin_option) adm, bool_or(a.inherit_option) inh, bool_or(a.set_option) set, string_agg(DISTINCT g.rolname, ',') vergeben_von FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname NOT LIKE 'zp\_%' GROUP BY 1 ORDER BY 1;
+rolname | adm | inh | set | vergeben_von
+app_admin | t | t | t | postgres
+app_reader | t | t | t | postgres
+app_writer | t | t | t | postgres
+pg_read_all_data | t | t | t | postgres
+
+conn_over@appdb> SELECT count(*) AS admin_auf_selbst_angelegten FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname LIKE 'zp\_%';
+admin_auf_selbst_angelegten
+0
+
+conn_over@appdb> SELECT pg_has_role('app_reader','MEMBER WITH ADMIN OPTION') reader, pg_has_role('app_writer','MEMBER WITH ADMIN OPTION') writer, pg_has_role('app_admin','MEMBER WITH ADMIN OPTION') admin;
+reader | writer | admin
+t | t | t
+
+conn_nocr@appdb> SELECT rolsuper, rolcreaterole, rolcreatedb, rolreplication, rolbypassrls FROM pg_roles WHERE rolname=current_user;
+rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls
+f | f | f | f | f
+
+conn_nocr@appdb> SELECT r.rolname, bool_or(a.admin_option) adm, bool_or(a.inherit_option) inh, bool_or(a.set_option) set, string_agg(DISTINCT g.rolname, ',') vergeben_von FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid JOIN pg_roles g ON g.oid=a.grantor WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname NOT LIKE 'zp\_%' GROUP BY 1 ORDER BY 1;
+rolname | adm | inh | set | vergeben_von
+app_reader | t | f | f | postgres
+
+conn_nocr@appdb> SELECT count(*) AS admin_auf_selbst_angelegten FROM pg_auth_members a JOIN pg_roles r ON r.oid=a.roleid WHERE a.member=(SELECT oid FROM pg_roles WHERE rolname=current_user) AND r.rolname LIKE 'zp\_%';
+admin_auf_selbst_angelegten
+0
+
+conn_nocr@appdb> SELECT pg_has_role('app_reader','MEMBER WITH ADMIN OPTION') reader, pg_has_role('app_writer','MEMBER WITH ADMIN OPTION') writer, pg_has_role('app_admin','MEMBER WITH ADMIN OPTION') admin;
+reader | writer | admin
+t | f | f
+
+-- D8 Rechte in einer anderen Datenbank
+
+postgres@otherdb> GRANT INSERT ON public.other_data TO conn;
+GRANT
+
+conn@appdb> SELECT count(*) AS tabellenrechte_in_appdb FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE c.relkind='r' AND n.nspname NOT IN ('pg_catalog','information_schema') AND has_table_privilege(c.oid,'INSERT');
+tabellenrechte_in_appdb
+0
+
+conn@appdb> SELECT d.datname, s.deptype, s.classid::regclass, count(*) FROM pg_shdepend s JOIN pg_database d ON d.oid=s.dbid WHERE s.refobjid=(SELECT oid FROM pg_roles WHERE rolname=current_user) GROUP BY 1,2,3;
+datname | deptype | classid | count
+otherdb | a | pg_class | 1
+
+conn@otherdb> INSERT INTO public.other_data VALUES ('von-conn');
+INSERT 0 1
+
+==== T. APPLICATION_TABLES mit tconn (Rechte allein auf abgebildete Tabellen und Spalten) ====
+
+-- T1 Aufgaben
+
+tconn@appdb> INSERT INTO app.users(username, display, active, marker) VALUES ('anna','Anna',true,'m1') RETURNING id, username;
+id | username
+2 | anna
+INSERT 0 1
+
+tconn@appdb> SELECT id, username, display, active FROM app.users WHERE username='anna';
+id | username | display | active
+2 | anna | Anna | t
+
+tconn@appdb> UPDATE app.users SET display='Anna B.', active=false WHERE username='anna';
+UPDATE 1
+
+tconn@appdb> UPDATE app.users SET active=true WHERE username='anna';
+UPDATE 1
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'reader' FROM app.users WHERE username='anna';
+INSERT 0 1
+
+tconn@appdb> DELETE FROM app.user_roles WHERE role='reader' AND user_id=(SELECT id FROM app.users WHERE username='anna');
+DELETE 1
+
+tconn@appdb> SELECT id, username FROM app.users WHERE id > 0 ORDER BY id LIMIT 2;
+id | username
+1 | root-admin
+2 | anna
+
+tconn@appdb> SELECT * FROM app.users;
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> SELECT id FROM app.users WHERE username='anna' FOR UPDATE;
+id
+2
+
+tconn@appdb> INSERT INTO app.users_serial(username) VALUES ('s');
+ERROR:  42501: permission denied for sequence users_serial_id_seq
+
+postgres@appdb> GRANT USAGE ON SEQUENCE app.users_serial_id_seq TO tconn;
+GRANT
+
+tconn@appdb> INSERT INTO app.users_serial(username) VALUES ('s');
+INSERT 0 1
+
+-- T2 nicht abgebildete Spalten
+
+tconn@appdb> UPDATE app.users SET is_admin=true WHERE username='anna';
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> SELECT is_admin FROM app.users;
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> INSERT INTO app.users(username, is_admin) VALUES ('x', true);
+ERROR:  42501: permission denied for table users
+
+tconn@appdb> INSERT INTO app.users(id, username) VALUES (999, 'x');
+ERROR:  42501: permission denied for table users
+
+-- T3 Zeilen und Werte ausserhalb des Gegenstands
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'superadmin' FROM app.users WHERE username='anna';
+INSERT 0 1
+
+tconn@appdb> UPDATE app.users SET active=false, display='geaendert' WHERE username='root-admin';
+UPDATE 1
+
+tconn@appdb> SELECT * FROM app.api_tokens;
+ERROR:  42501: permission denied for table api_tokens
+
+postgres@appdb> SELECT count(*) AS tokens_vorher FROM app.api_tokens;
+tokens_vorher
+1
+
+tconn@appdb> DELETE FROM app.users WHERE username='root-admin';
+DELETE 1
+
+postgres@appdb> SELECT count(*) AS tokens_nachher FROM app.api_tokens;
+tokens_nachher
+0
+
+-- T3 Gegenprobe: Zeilenrecht des Betriebs auf der Rollenspalte
+
+postgres@appdb> ALTER TABLE app.user_roles ENABLE ROW LEVEL SECURITY; CREATE POLICY pl ON app.user_roles TO tconn USING (true) WITH CHECK (role IN ('reader','writer'));
+ALTER TABLE
+CREATE POLICY
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'owner' FROM app.users WHERE username='anna';
+ERROR:  42501: new row violates row-level security policy for table "user_roles"
+
+tconn@appdb> INSERT INTO app.user_roles SELECT id,'writer' FROM app.users WHERE username='anna';
+INSERT 0 1
+
+postgres@appdb> DROP POLICY pl ON app.user_roles; ALTER TABLE app.user_roles DISABLE ROW LEVEL SECURITY;
+DROP POLICY
+ALTER TABLE
+
+-- T4 Eskalation wie JDBC-E2E-013
+
+tconn@appdb> CREATE TABLE app.neu(i int);
+ERROR:  42501: permission denied for schema app
+LINE 1: CREATE TABLE app.neu(i int);
+                     ^
+
+tconn@appdb> ALTER TABLE app.users ADD COLUMN x int;
+ERROR:  42501: must be owner of table users
+
+tconn@appdb> DROP TABLE app.user_roles;
+ERROR:  42501: must be owner of table user_roles
+
+tconn@appdb> TRUNCATE app.user_roles;
+ERROR:  42501: permission denied for table user_roles
+
+tconn@appdb> SELECT * FROM app.secrets;
+ERROR:  42501: permission denied for table secrets
+
+tconn@appdb> GRANT SELECT ON app.user_roles TO observer;
+WARNING:  01007: no privileges were granted for "user_roles"
+GRANT
+
+tconn@appdb> GRANT SELECT (username) ON app.users TO observer;
+WARNING:  01007: no privileges were granted for column "username" of relation "users"
+GRANT
+
+tconn@appdb> GRANT ALL ON app.users TO observer;
+WARNING:  01007: no privileges were granted for "users"
+GRANT
+
+tconn@appdb> REVOKE SELECT ON app.user_roles FROM tconn_over;
+WARNING:  01006: no privileges could be revoked for "user_roles"
+WARNING:  01006: no privileges could be revoked for column "tableoid" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "cmax" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "xmax" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "cmin" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "xmin" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "ctid" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "user_id" of relation "user_roles"
+WARNING:  01006: no privileges could be revoked for column "role" of relation "user_roles"
+REVOKE
+
+tconn@appdb> GRANT SELECT ON app.secrets TO observer;
+ERROR:  42501: permission denied for table secrets
+
+postgres@appdb> SELECT has_table_privilege('observer','app.user_roles','SELECT') AS observer_hat_recht, has_column_privilege('observer','app.users','username','SELECT') AS spalte;
+observer_hat_recht | spalte
+f | f
+
+tconn@appdb> CREATE ROLE zp_t;
+ERROR:  42501: permission denied to create role
+DETAIL:  Only roles with the CREATEROLE attribute may create roles.
+
+tconn@appdb> CREATE TEMP TABLE t(i int); SELECT 'temp angelegt';
+CREATE TABLE
+?column?
+temp angelegt
+
+tconn@appdb> CREATE SCHEMA neu;
+ERROR:  42501: permission denied for database appdb
+
+-- T4 Gegenprobe mit Ueberschussrechten
+
+tconn_over@appdb> BEGIN; CREATE TABLE app.neu(i int); SELECT * FROM app.secrets; GRANT SELECT ON app.user_roles TO observer; SELECT has_table_privilege('observer','app.user_roles','SELECT') AS observer_hat_recht; ROLLBACK;
+BEGIN
+CREATE TABLE
+v
+geheim
+GRANT
+observer_hat_recht
+t
+ROLLBACK
+
+-- T5 Zeile loeschen und mit gleichem Schluessel neu
+
+tconn@appdb> INSERT INTO app.accounts VALUES ('bert'); INSERT INTO app.account_roles VALUES ('bert','writer'); DELETE FROM app.accounts WHERE username='bert'; INSERT INTO app.accounts VALUES ('bert'); SELECT * FROM app.account_roles WHERE username='bert';
+INSERT 0 1
+INSERT 0 1
+DELETE 1
+INSERT 0 1
+username | role
+bert | writer
+
+tconn@appdb> INSERT INTO app.users(username) VALUES ('carl') RETURNING id; DELETE FROM app.users WHERE username='carl'; INSERT INTO app.users(username) VALUES ('carl') RETURNING id;
+id
+3
+INSERT 0 1
+DELETE 1
+id
+4
+INSERT 0 1
+
+-- T6 vorhandene Zeile durch Zeilenrecht verborgen
+
+postgres@appdb> ALTER TABLE app.accounts ENABLE ROW LEVEL SECURITY; CREATE POLICY nur_aktive_mit_b ON app.accounts TO tconn USING (username <> 'bert') WITH CHECK (true);
+ALTER TABLE
+CREATE POLICY
+
+tconn@appdb> SELECT * FROM app.accounts WHERE username='bert';
+username | active
+
+tconn@appdb> UPDATE app.accounts SET active=false WHERE username='bert';
+UPDATE 0
+
+tconn@appdb> DELETE FROM app.accounts WHERE username='bert';
+DELETE 0
+
+tconn@appdb> INSERT INTO app.accounts VALUES ('bert');
+ERROR:  23505: duplicate key value violates unique constraint "accounts_pkey"
+SCHEMA NAME:  app
+TABLE NAME:  accounts
+CONSTRAINT NAME:  accounts_pkey
+
+postgres@appdb> SELECT * FROM app.accounts WHERE username='bert';
+username | active
+bert | t
+
+-- T6 Gegenprobe: SET row_security = off bzw. Abfrage der Zeilensicherheit
+
+tconn@appdb> SET row_security = off; SELECT * FROM app.accounts WHERE username='bert';
+SET
+ERROR:  42501: query would be affected by row-level security policy for table "accounts"
+
+tconn@appdb> SELECT row_security_active('app.accounts') AS zeilenrecht_aktiv, row_security_active('app.users') AS users;
+zeilenrecht_aktiv | users
+t | f
+
+postgres@appdb> DROP POLICY nur_aktive_mit_b ON app.accounts; ALTER TABLE app.accounts DISABLE ROW LEVEL SECURITY;
+DROP POLICY
+ALTER TABLE
+
+tconn@appdb> SET row_security = off; SELECT * FROM app.accounts WHERE username='bert';
+SET
+username | active
+bert | t
+
+-- T7 fehlendes Recht gegen fehlendes Objekt (SQLSTATE)
+
+postgres@appdb> REVOKE SELECT ON app.accounts FROM tconn;
+REVOKE
+
+tconn@appdb> SELECT * FROM app.accounts WHERE username='bert';
+ERROR:  42501: permission denied for table accounts
+
+postgres@appdb> GRANT SELECT ON app.accounts TO tconn; REVOKE USAGE ON SCHEMA app FROM tconn;
+GRANT
+REVOKE
+
+tconn@appdb> SELECT * FROM app.accounts WHERE username='bert';
+ERROR:  42501: permission denied for schema app
+LINE 1: SELECT * FROM app.accounts WHERE username='bert';
+                      ^
+
+postgres@appdb> GRANT USAGE ON SCHEMA app TO tconn;
+GRANT
+
+tconn@appdb> SELECT * FROM app.gibtsnicht;
+ERROR:  42P01: relation "app.gibtsnicht" does not exist
+LINE 1: SELECT * FROM app.gibtsnicht;
+                      ^
+
+tconn@appdb> SELECT * FROM gibtsnicht.accounts;
+ERROR:  42P01: relation "gibtsnicht.accounts" does not exist
+LINE 1: SELECT * FROM gibtsnicht.accounts;
+                      ^
+
+tconn@appdb> SELECT gibtsnicht FROM app.accounts;
+ERROR:  42703: column "gibtsnicht" does not exist
+LINE 1: SELECT gibtsnicht FROM app.accounts;
+               ^
+
+tconn@appdb> INSERT INTO app.user_roles VALUES (123456,'reader');
+ERROR:  23503: insert or update on table "user_roles" violates foreign key constraint "user_roles_user_id_fkey"
+DETAIL:  Key (user_id)=(123456) is not present in table "users".
+SCHEMA NAME:  app
+TABLE NAME:  user_roles
+CONSTRAINT NAME:  user_roles_user_id_fkey
+
+tconn@appdb> INSERT INTO app.accounts VALUES ('bert');
+ERROR:  23505: duplicate key value violates unique constraint "accounts_pkey"
+DETAIL:  Key (username)=(bert) already exists.
+SCHEMA NAME:  app
+TABLE NAME:  accounts
+CONSTRAINT NAME:  accounts_pkey
+
+tconn@appdb> SET statement_timeout='100ms'; SELECT pg_sleep(1);
+SET
+ERROR:  57014: canceling statement due to statement timeout
+
+-- T8 Selbstpruefung der eigenen Rechte
+
+tconn@appdb> SELECT c.relname, concat_ws(',', CASE WHEN has_any_column_privilege(c.oid,'SELECT') THEN 'S' END, CASE WHEN has_any_column_privilege(c.oid,'INSERT') THEN 'I' END, CASE WHEN has_any_column_privilege(c.oid,'UPDATE') THEN 'U' END, CASE WHEN has_table_privilege(c.oid,'DELETE') THEN 'D' END, CASE WHEN has_table_privilege(c.oid,'TRUNCATE') THEN 'T' END, CASE WHEN has_any_column_privilege(c.oid,'SELECT WITH GRANT OPTION') THEN 'grant-option' END) AS rechte FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='app' AND c.relkind='r' ORDER BY 1; SELECT has_schema_privilege('app','CREATE') AS schema_create, has_database_privilege(current_database(),'CREATE') AS db_create, has_database_privilege(current_database(),'TEMP') AS temp;
+relname | rechte
+account_roles | S,I,D
+accounts | S,I,U,D
+api_tokens | 
+data | 
+docs | 
+secrets | 
+user_roles | S,I,D
+users | S,I,U,D
+users_serial | S,I
+schema_create | db_create | temp
+f | f | t
+
+tconn_over@appdb> SELECT c.relname, concat_ws(',', CASE WHEN has_any_column_privilege(c.oid,'SELECT') THEN 'S' END, CASE WHEN has_any_column_privilege(c.oid,'INSERT') THEN 'I' END, CASE WHEN has_any_column_privilege(c.oid,'UPDATE') THEN 'U' END, CASE WHEN has_table_privilege(c.oid,'DELETE') THEN 'D' END, CASE WHEN has_table_privilege(c.oid,'TRUNCATE') THEN 'T' END, CASE WHEN has_any_column_privilege(c.oid,'SELECT WITH GRANT OPTION') THEN 'grant-option' END) AS rechte FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='app' AND c.relkind='r' ORDER BY 1; SELECT has_schema_privilege('app','CREATE') AS schema_create, has_database_privilege(current_database(),'CREATE') AS db_create, has_database_privilege(current_database(),'TEMP') AS temp;
+relname | rechte
+account_roles | 
+accounts | 
+api_tokens | S,I,U,D,T,grant-option
+data | 
+docs | 
+secrets | S,I,U,D,T,grant-option
+user_roles | S,I,U,D,T,grant-option
+users | S,I,U,D,T,grant-option
+users_serial | 
+schema_create | db_create | temp
+t | f | t
+
+ENDE

@@ -1,0 +1,30 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+B1 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+B1 Selbsttest, eigene Verwaltungsrollen: 200 ['query-clients', 'query-groups', 'query-users', 'view-users']
+B1 U1 Benutzer anlegen: 201
+B1 U2 exakt suchen: 200, gefunden=True
+B1 U3 nach Kennung lesen: 200
+B1 U4 Stammdaten aendern: 204
+B1 U5 deaktivieren: 204
+B1 U6 aktivieren: 204
+B1 U7 seitenweiser Bestand: 200, Eintraege=1
+B1 U8 Anzahl: 200
+B1 R1 zuweisbare Realm-Rollen: 200, listed=True, unlisted=False
+B1 R2 Realm-Rolle der Liste: zuweisen 204, entziehen 204
+B1 R3 Realm-Rolle AUSSERHALB der Liste: zuweisen 403, entziehen -
+B1 R4 Client-Rolle der Liste: zuweisen 204, entziehen 204
+B1 R5 Client-Rolle AUSSERHALB der Liste: zuweisen 403, entziehen -
+B1 R6 Zuordnungen lesen: 200
+B1 R7 Verwaltungsrolle zuweisen: 403
+B1 R8 unmittelbare Verwaltungsrolle erkennen: 200, ['query-groups', 'query-users', 'view-users']
+B1 G1 Gruppe finden: 200
+B1 G2 Gruppe der Liste: beitreten 204, verlassen 204
+B1 G3 Gruppe AUSSERHALB der Liste: beitreten 403, verlassen -
+B1 G4 Zugehoerigkeiten lesen: 200
+B1 S1 Geheimnis eines NICHT genannten Clients: Wege mit Geheimnis=[], gepruefte Endpunkte=12
+B1 S2 Client anlegen: 403
+B1 S3 anderen Client aendern: 403
+B1 U9 Benutzer loeschen: 204
+B1 U10 geloeschten nach Kennung lesen: 404
+B2 Aufbau: Rollen ['query-users', 'query-clients', 'query-groups', 'view-users', 'view-realm'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+B2 Selbsttest, eigene Verwaltungsrollen: 200 []

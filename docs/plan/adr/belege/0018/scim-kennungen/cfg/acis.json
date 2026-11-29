@@ -1,0 +1,12 @@
+{"acis":[
+ {"path":"/","name":"admin read","targetAttrs":"*","rights":"read, search","actors":["role=admin root"]},
+ {"path":"/","name":"admin write","targetAttrs":"*","rights":"add, modify, delete","actors":["role=admin root"]},
+ {"path":"/Users","name":"conn users","targetAttrs":"*","rights":"read, search, add, modify, delete","actors":["role=conn"]},
+ {"path":"/Groups","name":"conn groups","targetAttrs":"*","rights":"read, search, add, modify","actors":["role=conn"]},
+ {"path":"/Users","name":"narrow users","targetFilter":"userName sw \"vis\"","targetAttrs":"*","rights":"read, search, add, modify, delete","actors":["role=narrow"]},
+ {"path":"/Groups","name":"narrow groups","targetAttrs":"*","rights":"read, search, add, modify","actors":["role=narrow"]},
+ {"path":"/Users","name":"fewattr users","targetAttrs":"userName,displayName,active","rights":"read, search","actors":["role=fewattr"]},
+ {"path":"/ServiceProviderConfig","name":"spc","targetAttrs":"*","rights":"read, search","actors":["any"]},
+ {"path":"/ResourceTypes","name":"rt","targetAttrs":"*","rights":"read, search","actors":["any"]},
+ {"path":"/Schemas","name":"schemas","targetAttrs":"*","rights":"read, search","actors":["any"]}
+]}

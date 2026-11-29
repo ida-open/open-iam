@@ -6,13 +6,15 @@
 
 **Autor:** Architekturentwurf
 
-**Bezug:** [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+**Bezug:** [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
 [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel),
 [`LH-FA-29`](../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
 [`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
 [`LH-FA-31`](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel),
 [`LH-FA-44`](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
+[`LH-FA-46`](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten),
 [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e),
 [`LH-RB-16`](../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff),
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
@@ -92,7 +94,12 @@
 [`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema),
 [`SPEC-453`](../../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors),
 [`SPEC-483`](../../../spec/specification.md#spec-483--port-der-provisionierungsaufträge),
-[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)
+[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
+[`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
+[`SPEC-363`](../../../spec/specification.md#spec-363--bestandsaufnahme-der-zielsysteme),
+[`SPEC-364`](../../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben),
+[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)
 
 ## Kontext
 
@@ -301,11 +308,34 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
     Connector nach Abgleichswerten, die das Framework nennt (`serviceMatchValues`), sodass allein er die Eigenheit
     seines Ziels kennt
     ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2
-    e)). Trägt ein solches Konto Verwaltungsrechte (`administrativeRights`), begrenzt das Framework die Zielvorgabe auf
+    e)); verwaltete nennt es zusätzlich mit ihrer externen Kennung (`serviceExternalIds`), damit ein geändertes oder
+    pseudonymisiertes Abgleichsmerkmal sie nicht aus dem Bericht nimmt. Trägt ein solches Konto
+    Verwaltungsrechte (`administrativeRights`), begrenzt das Framework die Zielvorgabe auf
     Entzug und Deaktivieren (Nr. 2 f)), sodass kein Connector diese Grenze selbst nachbilden muss. Von den
     mitgelieferten Connectoren nutzt all das allein der für Keycloak; die Gründe stehen in
     [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md) Nr. 9, der Nachweis unter
     [Belege](#belege).
+11. **Die Objektklasse der Identitäten wechselt nicht, solange Konten bestehen**
+    ([`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) Nr. 2 i)). Ein `account`
+    führt keine Klasse; nach einem Wechsel zeigte seine externe Kennung auf ein Objekt der früheren Klasse, und die
+    Genehmigungspflicht richtete sich nach der neuen. Die Abweisung braucht keine Annahme darüber, wie ein Connector
+    eine solche Kennung behandelt.
+12. **Namen mit `system:` bei Kubernetes** werden nie zugeordnet, auch nicht mit der Erklärung zur Eindeutigkeit
+   ([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
+    Nr. 10): Die Erklärung betrifft allein, wie viele unter einem Benutzernamen handeln, und ist kein Weg, über die
+    Klasse `User` Subjekte anderer Art zu erreichen.
+13. **Ein im Ziel verschwundenes verwaltetes Konto** behandelt das Framework für alle Connectoren mit eigenen Konten
+    gleich
+    ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2
+    g)). Deaktivieren und Löschen gelten als erreicht: Der Connector findet nichts, woran er sie ausführen könnte, und
+    ein dauerhaft fehlerhafter Auftrag hielte Sperre, Austritt und das Löschen der Identität ohne Ausweg auf. Ein an
+    seiner Stelle entstandenes Konto wird nie selbsttätig übernommen, auch nicht bei eingeschalteter Erstübernahme, weil
+    das Abgleichsmerkmal allein nicht belegt, dass es derselben Person oder demselben Programm gehört; allein die
+    bestätigte Zuordnung löst die Aufzeichnung ab
+    ([`SPEC-364`](../../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) Nr. 2 a)), und erst mit
+    ihrer Bestätigung, damit eine entfallene Zuordnung kein Paar ohne `account` zurücklässt. Das Fehlen stellt das
+    Framework am Lesen des Connectors fest, sodass keine Familie eine eigene Regel braucht; ein Connector darf dafür
+    ein neu angelegtes Konto nicht unter der alten Kennung melden (`TGT-CT-11`).
 
 ## Verglichene Alternativen
 
@@ -376,6 +406,23 @@ Zu `User` bei Kubernetes und `entity` bei Vault:
 | D — Erklärung in der Abbildung des Mandanten mit Freigabe | Ohne Zutun des Betreibers | Zwei Personen eines Mandanten höben die Pflicht auf, ohne die Anmeldung des Ziels zu verantworten |
 | E — Das Framework prüft die Anmeldung des Ziels | Belegte statt erklärte Eindeutigkeit | Anmeldeverfahren und Aliasse sind nicht Gegenstand und im Ziel nicht vollständig lesbar |
 
+Zum Wechsel der Objektklasse der Identitäten:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Vorlegen und Freigeben abweisen, solange Konten oder offene Aufträge bestehen (gewählt)** | Keine Kennung wird in einer anderen Klasse verwendet; unabhängig vom Connector | Ein Wechsel braucht ein weiteres Ziel |
+| B — Das `account` führt seine Klasse und zählt für die Genehmigungspflicht weiter | Wechsel am selben Ziel | Der Connector müsste Konten zweier Klassen in einem Ziel behandeln |
+| C — Aufträge zu Konten der früheren Klasse enden im Fehlerstatus | Wechsel am selben Ziel | Sperre und Austritt wirkten an diesen Konten nicht |
+
+Zum verschwundenen verwalteten Konto:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Deaktivieren und Löschen gelten als erreicht; ein neues wird allein nach Bestätigung zugeordnet und löst die Aufzeichnung ab (gewählt)** | Sperre, Austritt und Löschen bleiben nicht stehen; nichts wird selbsttätig übernommen | Ein neues, nicht verwaltetes Konto kann aktiv sein, während der Auftrag erfolgreich ist und die Identität gelöscht wird; ein verschobenes oder verborgenes gilt als verschwunden |
+| B — Der Auftrag bleibt im Fehlerstatus, bis jemand eingreift | Kein Erfolg, solange etwas Gleichnamiges aktiv ist | Ohne Weg zum Zuordnen ließe sich die Identität nicht löschen |
+| C — Das neue Konto selbsttätig übernehmen | Sperre wirkt sofort | Das Abgleichsmerkmal belegt nicht, dass es derselben Person dient; das Framework deaktivierte ein fremdes Konto |
+| D — Löschen der Identität allein mit ausdrücklicher Freigabe | Die Entscheidung ist sichtbar | Ein weiterer Freigabegrund, und Sperre und Austritt blieben stehen |
+
 ## Konsequenzen
 
 - Positiv: Ein Provisionierungsauftrag durchläuft in jeder Familie denselben Ablauf (Vorab-Abgleich, `apply`,
@@ -406,6 +453,12 @@ Zu `User` bei Kubernetes und `entity` bei Vault:
 - Negativ: Eine unzutreffende Erklärung zur Eindeutigkeit bemerkt das Framework nicht. Nach ihrer Rücknahme bleiben
   bestehende Zuweisungen wirksam, anders als bei einer Freigabe, die an ihnen scheitert, weil eine Rücknahme nicht
   verhindert werden soll.
+- Negativ: Wer die Objektklasse der Identitäten eines Ziels wechseln will, richtet ein weiteres Ziel ein; die Konten
+  des bisherigen bleiben dort.
+- Negativ: Das Fehlen eines Kontos stellt das Framework allein durch Lesen im Geltungsbereich fest. Ein verschobenes
+  oder verborgenes Konto gilt als verschwunden, Zuordnungen außerhalb des Kontos bleiben, und eine erneut vergebene
+  Kennung macht das neue Konto ununterscheidbar
+  ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2 g)).
 - Negativ: Bei eigenen Connectoren weist das Framework keine Abbildung auf Gruppenklassen ab; dass sie keine Gruppe
   löschen, belegen allein sie.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
@@ -446,7 +499,7 @@ Zu `User` bei Kubernetes und `entity` bei Vault:
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder der generische Kern noch ein IAM-Domänenmodul importiert eine Client-Bibliothek eines Provisionierungsziels; `ARCH-NEG-10` schlägt an ([`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien), [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Port-Contract-Tests mit gemeinsamen Fixtures | Jeder Connector besteht die Fixtures einschließlich der Fehlerfälle nach [`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6, [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | Integrations-E2E Active Directory | Pflichtinhalt aus [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e): Anlegen deaktiviert ohne Passwort, erstes Aktivieren im Verzeichnis ohne Drift, abgelehnte Reaktivierung im dauerhaften Fehler, Verbindung ohne Transportabsicherung nicht aufgebaut, Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne; in beiden Kompositionen des Nachweises | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
-| Port-Contract-Fixtures | `TGT-CT` je Connector ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
+| Port-Contract-Fixtures | `TGT-CT` je Connector, darunter `TGT-CT-11`: ein neu angelegtes Konto erscheint nicht unter der Kennung des gelöschten ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
 | Integrations-E2E Kubernetes RBAC und Vault | `CLOUD-E2E-016`: Erklärung zur Eindeutigkeit allein für `User` und `entity`, Rücknahme, Audit ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
 | Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
@@ -480,6 +533,7 @@ Erneut prüfen, wenn
   Änderungen länger verzögert sichtbar macht, als die Retry-Policy abdeckt
   ([`SPEC-138`
   Nr. 5](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation));
+- ein Konto als verschwunden galt, das im Ziel aktiv fortbestand (Messgröße: ein Fall);
 - das Lastenheft den Connector-Umfang ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)) um ein Ziel
   erweitert, dessen Protokoll weder einen stabilen Abgleich über ein Merkmal noch das Lesen des gesamten Zielbestands
   erlaubt ([`SPEC-138`
@@ -493,8 +547,9 @@ Benutzerliste, die exakte Suche findet ihn, nach seinem Löschen scheitert der T
 Verwaltungsrollen aus einer Gruppe nennt allein die Abfrage der effektiven Rollen. Darauf stützen sich die Konten von
 Programmen am Port (Entscheidung 10). Was die Proben nicht zeigen, steht in ihrem `README.md`.
 
-[`belege/0018/`](belege/0018/README.md): In Kubernetes gibt es kein Benutzerobjekt, und verschiedene Anmeldedaten
-handeln unter einem Benutzernamen; unter einer Vault-`entity` handeln auch Anmeldungen verschiedener Namen. Darauf
+[`belege/0018/`](belege/0018/README.md): Eine Bindung an einen Kubernetes-Benutzernamen gelingt, ohne dass ein
+Benutzer angelegt ist, und verschiedene Anmeldedaten handeln unter einem Benutzernamen; unter einer Vault-`entity`
+handeln auch Anmeldungen verschiedener Namen. Darauf
 stützt sich, dass Kubernetes `User` und Vault `entity` Mehrnutzerklassen sind. Ob sie in einer bestimmten Installation
 mehrere nutzen, bestimmt deren Einrichtung; darauf stützt sich die Erklärung des Betreibers. Was die Proben nicht
 zeigen, steht in ihrem `README.md`.

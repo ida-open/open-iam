@@ -1,0 +1,53 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+A Aufbau: Rollen ['manage-users', 'query-clients'], Berechtigungen [('Clients', ['view'], 2)] -> [201]
+A U1 Benutzer anlegen: 201
+A U2 exakt suchen: 200, gefunden=True
+A U3 nach Kennung lesen: 200
+A U4 Stammdaten aendern: 204
+A U5 deaktivieren: 204
+A U6 aktivieren: 204
+A U7 seitenweiser Bestand: 200, Eintraege=1
+A U8 Anzahl: 200
+A R1 zuweisbare Realm-Rollen: 200, listed=True, unlisted=True
+A R2 Realm-Rolle der Liste: zuweisen 204, entziehen 204
+A R3 Realm-Rolle AUSSERHALB der Liste: zuweisen 204, entziehen 204
+A R4 Client-Rolle der Liste: zuweisen 204, entziehen 204
+A R5 Client-Rolle AUSSERHALB der Liste: zuweisen 204, entziehen 204
+A R6 Zuordnungen lesen: 200
+A R7 Verwaltungsrolle zuweisen: 403
+A R8 unmittelbare Verwaltungsrolle erkennen: 200, ['query-groups', 'query-users', 'view-users']
+A G1 Gruppe finden: 200
+A G2 Gruppe der Liste: beitreten 204, verlassen 204
+A G3 Gruppe AUSSERHALB der Liste: beitreten 204, verlassen 204
+A G4 Zugehoerigkeiten lesen: 200
+A S1 Geheimnis eines NICHT genannten Clients: Wege mit Geheimnis=[], gepruefte Endpunkte=12
+A S2 Client anlegen: 403
+A S3 anderen Client aendern: 403
+A U9 Benutzer loeschen: 204
+A U10 geloeschten nach Kennung lesen: 404
+B Aufbau: Rollen ['query-users', 'query-clients', 'query-groups'], Berechtigungen [('Clients', ['view'], 2), ('Users', ['view', 'manage', 'map-roles', 'manage-group-membership'], 0), ('Roles', ['map-role'], 2), ('Groups', ['view', 'manage-membership'], 1)] -> [201, 201, 201, 201]
+B U1 Benutzer anlegen: 201
+B U2 exakt suchen: 200, gefunden=True
+B U3 nach Kennung lesen: 200
+B U4 Stammdaten aendern: 204
+B U5 deaktivieren: 204
+B U6 aktivieren: 204
+B U7 seitenweiser Bestand: 200, Eintraege=1
+B U8 Anzahl: 200
+B R1 zuweisbare Realm-Rollen: 200, listed=True, unlisted=False
+B R2 Realm-Rolle der Liste: zuweisen 204, entziehen 204
+B R3 Realm-Rolle AUSSERHALB der Liste: zuweisen 403, entziehen -
+B R4 Client-Rolle der Liste: zuweisen 204, entziehen 204
+B R5 Client-Rolle AUSSERHALB der Liste: zuweisen 403, entziehen -
+B R6 Zuordnungen lesen: 200
+B R7 Verwaltungsrolle zuweisen: 403
+B R8 unmittelbare Verwaltungsrolle erkennen: 200, []
+B G1 Gruppe finden: 200
+B G2 Gruppe der Liste: beitreten 204, verlassen 204
+B G3 Gruppe AUSSERHALB der Liste: beitreten 403, verlassen -
+B G4 Zugehoerigkeiten lesen: 200
+B S1 Geheimnis eines NICHT genannten Clients: Wege mit Geheimnis=[], gepruefte Endpunkte=12
+B S2 Client anlegen: 403
+B S3 anderen Client aendern: 403
+B U9 Benutzer loeschen: 204
+B U10 geloeschten nach Kennung lesen: 404
