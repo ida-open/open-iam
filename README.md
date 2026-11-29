@@ -1,99 +1,113 @@
 # Open IAM
 
-## Was ist Open IAM?
+**English** | [Deutsch](README.de.md)
 
-Open IAM ist als quelloffenes IAM-/IGA-Library-Framework für Kotlin- und
-Java-Anwendungen geplant. Es baut auf einem deploymentunabhängigen
-Kotlin/JVM-Business-Logic-Framework auf, das Objektmodell, Identitätslebenszyklus,
-Governance, ereignisgesteuerte Prozesse, Berechnungen und Provisionierung
-abdeckt. Kundenspezifische Fachlogik ist ausschließlich deklarativ
-anpassbar. Den Umfang und seine Grenzen legt das
-[Lastenheft](spec/lastenheft.md) fest (§1 Zweck und Geltungsbereich).
-Zur Governance gehören Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete
-Zuweisungen, Rezertifizierung und Berechtigungsberichte ([Zugriffe verwalten](docs/user/zugriffe-verwalten.md)).
-Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on gehören nicht dazu; sie liefert ein externer Identity Provider.
+Open IAM is planned as an open-source IAM/IGA library framework for Kotlin and Java applications. You embed it into your
+own application; no separate IAM server is required.
 
-## Was kann ich heute tun?
+> **Status: specification stage, no code yet.** There is nothing to install. This repository contains requirements,
+> specification, decisions, planning, and guides describing the intended behaviour. Those documents are written in
+> German.
 
-Das Repo enthält die Spezifikation und den Harness, noch keinen Code.
+## What it is meant to do
 
-- `make gates` prüft die vendored Baseline und die Referenzen in der Dokumentation (`make docs-check-host`).
-- `make help` listet alle Targets.
-- `make hooks-install` aktiviert den `commit-msg`-Hook, der in jeder Commit-Message eine Kennung verlangt.
-- Voraussetzung sind `bash`, `git`, GNU `make` und Docker mit Compose. `./.viper.sh` richtet die gepinnten Werkzeuge
-  ein (Linux x86_64); `make dcheck-fetch` legt das Doku-Werkzeug ab (braucht einmal Netz).
+- **Identities:** lifecycle with joining, suspension and leaving, import from authoritative sources, non-human
+  identities, organisational structure with managers
+- **Authorization:** its own authorization model with permission queries
+- **Governance:** role and entitlement catalogue, access requests with approval, segregation of duties, time-bound
+  assignments, recertification, entitlement reports
+- **Provisioning:** Keycloak, SCIM 2.0, LDAP, Active Directory, PostgreSQL, AWS IAM, AWS IAM Identity Center,
+  Google Workspace / Cloud Identity, Azure RBAC, Kubernetes RBAC, HashiCorp Vault
+- **Operations:** multi-tenancy, business audit trail, pseudonymisation of configured attributes
 
-## Anleitungen
+Not included: sign-in, multi-factor authentication and single sign-on (provided by an external identity provider,
+connected through OIDC), and a user interface. Scope and limits are defined in the
+[requirements specification](spec/lastenheft.md).
 
-Für Anwender des Frameworks, alle ohne eigene Festlegungen (maßgeblich ist die Spezifikation):
+## Structure
 
-- Wegweiser nach Aufgaben: [Ich will …](docs/user/README.md)
-- Einstieg: [Komposition, Initialisierung und Integrationen](docs/user/komposition.md),
-  [Autorisierung einrichten](docs/user/autorisierung-einrichten.md),
-  [Mandanten verwalten](docs/user/mandanten-verwalten.md)
-- Fachbetrieb: [Zugriffe verwalten](docs/user/zugriffe-verwalten.md),
-  [Identitäten verwalten](docs/user/identitaeten-verwalten.md),
-  [Ziele und Quellen](docs/user/ziele-und-quellen.md),
-  [Regelpakete](docs/user/regelpakete.md), [Pseudonymisierung](docs/user/pseudonymisierung.md)
-- Betreiber: [Betreiber-Eingaben, Ablage und Restore](docs/user/betrieb-restore.md),
-  [Audit und Signaturschlüssel](docs/user/betrieb-audit.md),
-  [Messaging-Broker](docs/user/betrieb-messaging.md),
-  [Rechte im Ziel begrenzen](docs/user/betrieb-rechte-im-ziel.md),
-  [TLS-Verbindungen](docs/user/betrieb-transportabsicherung.md)
-- Erweitern: [Einen eigenen Adapter schreiben](docs/user/eigenen-adapter-schreiben.md)
+There are two library families:
 
-Beispiele der Referenzanwendung (keine Vorgaben):
-[Kubernetes und Helm](docs/referenzanwendung/kubernetes-helm.md),
-[Werkzeuge des Migrationsschritts](docs/referenzanwendung/schema-werkzeuge.md),
-[Identity Provider und Active Directory](docs/referenzanwendung/identity-provider-und-active-directory.md)
+- **BLF (`blf-*`):** a generic Kotlin/JVM core, independent of IAM, for the object and rule model, calculation,
+  processes, catalogue and security context.
+- **Open IAM (`open-iam-*`):** the IAM/IGA libraries built on the ports of the BLF. The dependency points from Open IAM
+  to the BLF only, never back.
 
-## Warum Open IAM?
+Principles:
 
-Eine IAM-/IGA-Lösung soll sich in eine bestehende Anwendung einbetten lassen,
-statt einen eigenen Server vorauszusetzen. Dieselbe fachliche Engine läuft als
-modularer Monolith (Embedded) oder als Microservices (Distributed); Keycloak,
-Kafka, Kubernetes und Spring sind keine Pflichtbestandteile.
+- **Types in code, business logic declarative.** Object types, fields and relations are declared as typed code; a new
+  field is a code change and a new release. What is declarative is the customer's business logic: rules, calculated
+  values, processes and the authorization model. Customer-submitted scripts, SQL fragments or plugins are never
+  executed.
+- **Your application forms the composition.** The framework ships building blocks, not a ready-made composition. It runs
+  in a single JVM process without a message broker, workflow server, Kubernetes, Spring or Micronaut, and equally in a
+  distributed setup with them. The core is usable without a network.
+- **Ports and adapters.** Adapters are to be shipped for PostgreSQL, OIDC, OpenTelemetry, Kafka, NATS and Temporal, plus
+  integrations for Spring Boot and Micronaut. None of them is mandatory; your own adapters are ordinary code. Some ports
+  need an implementation in every application, for example persistence, policy and audit keys.
+- **Use only what you need.** One BOM per family keeps versions consistent.
 
-## Kerngedanke
+The module layout is defined in the [technical specification](spec/specification.md), the structure is shown in the
+[architecture view](spec/architecture.md). The two most recent JDK LTS releases are to be supported.
 
-Open IAM besteht aus Libraries, die eine Anwendung einbettet, nicht aus einem
-Server. Bootstrap, Lebenszyklus, Transaktionsgrenzen und Dependency Injection
-gibt das Framework nicht vor; es bezieht sie über dokumentierte Ports. Für den
-Einstieg ist kein Netzwerkzugriff nötig. Es gibt zwei Library-Familien:
+## Project status
 
-- **BLF (`blf-*`):** Das Business-Logic-Framework ist ein generischer,
-  IAM-unabhängiger Kotlin/JVM-Kern für Objekt- und Regelmodell,
-  Berechnung, Prozesse, Katalog und Sicherheitskontext. Kunden passen das
-  Verhalten deklarativ über Metadaten und Regeln an, nicht über
-  ausführbaren Code.
-- **Open IAM (`open-iam-*`):** Die IAM-/IGA-Libraries für Identität, Zugriff,
-  Governance und Provisionierung setzen auf den generischen BLF-Ports auf.
-  Die Abhängigkeit läuft nur von Open IAM zu BLF, nie zurück.
+- The requirements specification is a draft and has not been accepted.
+- The architecture decisions in [`docs/plan/adr/`](docs/plan/adr/) are proposed; none is accepted.
+- The gates check documents and tools. Build and test gates will come with the code.
+- The order of work is described in the [roadmap](docs/plan/planning/in-progress/roadmap.md).
 
-Beide Familien teilen drei Prinzipien:
+## Guides
 
-- **Eine Engine, zwei Betriebsarten:** Embedded (modularer Monolith) und
-  Distributed (Microservices) komponieren dieselbe fachliche Engine. Die
-  Betriebsart ändert die Komposition, nicht die Geschäftsregeln.
-- **Ports und Adapter:** Persistenz, Messaging, Authentisierung (OIDC) und
-  Provisionierungsziele wie Keycloak sind austauschbare Adapter hinter
-  versionierten Ports. Ihre Einbindung ist für eine Anwendung optional.
-- **Einzeln nutzbar:** Wer nur einen Teil braucht, bindet nur diese Module
-  ein; ein BOM hält die Versionen je Familie konsistent.
+They are written in German, describe the **intended** behaviour and make no rules of their own; the technical
+specification is authoritative.
 
-Den Zuschnitt der Module und ihre Namen legt die Spezifikation fest
-([`spec/specification.md`](spec/specification.md)). Die Struktur zeigt
-[`spec/architecture.md`](spec/architecture.md).
+- Task index: [Ich will …](docs/user/README.md) (I want to …)
+- Getting started: [composition, initialisation and integrations](docs/user/komposition.md),
+  [setting up authorization](docs/user/autorisierung-einrichten.md),
+  [managing tenants](docs/user/mandanten-verwalten.md)
+- Business operations: [managing access](docs/user/zugriffe-verwalten.md),
+  [managing identities](docs/user/identitaeten-verwalten.md),
+  [targets and sources](docs/user/ziele-und-quellen.md),
+  [rule packages](docs/user/regelpakete.md), [pseudonymisation](docs/user/pseudonymisierung.md)
+- Operations: [operator inputs, archive and restore](docs/user/betrieb-restore.md),
+  [audit and signing keys](docs/user/betrieb-audit.md),
+  [message brokers](docs/user/betrieb-messaging.md),
+  [limiting rights in target systems](docs/user/betrieb-rechte-im-ziel.md),
+  [TLS connections](docs/user/betrieb-transportabsicherung.md)
+- Extending: [writing your own adapter](docs/user/eigenen-adapter-schreiben.md)
 
-## Was macht es vertrauenswürdig?
+Examples from the reference application (not requirements):
+[Kubernetes and Helm](docs/referenzanwendung/kubernetes-helm.md),
+[migration step tools](docs/referenzanwendung/schema-werkzeuge.md),
+[identity provider and Active Directory](docs/referenzanwendung/identity-provider-und-active-directory.md)
 
-- **Prozess:** [`AGENTS.md`](AGENTS.md) (Hard Rules), [`harness/README.md`](harness/README.md) (Source Precedence,
-  Gates).
-- **Verträge:** [`spec/lastenheft.md`](spec/lastenheft.md) (`LH-*`-IDs mit Akzeptanzkriterien),
-  [`spec/specification.md`](spec/specification.md) (`SPEC-*`), [`spec/architecture.md`](spec/architecture.md)
-  (`ARC-*`).
-- **Gates:** Umgebungsprüfung, `make baseline-verify` und `make docs-check-host`,
-  alle in `make gates`; weitere Gates stehen in
-  [`harness/README.md`](harness/README.md) §Sensors.
-- **Auditierbarkeit:** Entscheidungen in [`docs/plan/adr/`](docs/plan/adr/), Planung in
-  [`docs/plan/planning/`](docs/plan/planning/).
+## Contributing
+
+You need `bash`, `git`, GNU `make`, `curl` and Docker with Compose.
+
+**Document checks only:**
+
+```bash
+make dcheck-fetch   # fetches the documentation checker, needs network once
+make gates
+```
+
+**Full setup:**
+
+> **Warning:** `.viper.sh` is meant for a machine dedicated to this project. It runs on Linux x86_64 only, downloads
+> several hundred megabytes, and links `java`, `javac`, `jar`, `javadoc`, `mvn`, `shellcheck` and `bats` into
+> `~/.local/bin`. Those versions then apply to **every project** on the machine.
+
+```bash
+./.viper.sh         # pinned tools, documentation checker and commit-msg hook
+make gates
+```
+
+Every commit message names an identifier; the `commit-msg` hook checks this (`make hooks-install`). Rules and working
+practice are in [`AGENTS.md`](AGENTS.md) and [`harness/README.md`](harness/README.md) (German); `make help` lists all
+targets.
+
+## License
+
+[MIT](LICENSE)
