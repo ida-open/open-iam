@@ -80,6 +80,11 @@ wertet das Framework keine Validierung aus
 ([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen) Nr. 3 e)). Sonst bliebe nach einem Entzug
 der alte Wert stehen, und aus ihm folgten weiter Rechte, Konten und Zuordnungen.
 
+**Keine berechneten Attribute in Validierungen.** Eine Validierung nennt kein berechnetes Attribut; ein solches Paket
+wird bei der Übergabe abgewiesen ([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen) Nr. 3 f)).
+Validierungen laufen vor der Neuberechnung und sähen allein den gespeicherten Wert: Ein zurückgeschriebener Wert, den
+eine Regel abweist, sperrte jede weitere Änderung am Objekt, auch die Berichtigung seiner Eingabe.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -123,6 +128,15 @@ Zu Validierungen beim Zurückschreiben berechneter Werte:
 | C — Auswerten und bei Abweisung den Wert als unbestimmt führen | Aus dem Wert folgt nichts Gewährendes | Auch Unbeteiligtes hängt an einem unbestimmten Wert, und Konten stehen, bis jemand die Regel oder die Eingaben ändert |
 | D — Nur nach einem Entzug nicht auswerten | Die Regel bleibt sonst wirksam | Ob ein Wert aus einem Entzug folgt, ist nach zusammengefassten Aufträgen nicht verlässlich zu trennen |
 
+Zu berechneten Attributen in Validierungen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Bei der Übergabe abweisen (gewählt)** | Kein Wert sperrt ein Objekt; die Grenze zeigt sich vor der Aktivierung | Grenzen für berechnete Werte stehen in der Berechnung oder im Berechtigungsmodell |
+| B — Zulassen und gegen den gespeicherten Wert prüfen | Alle Attribute sind gleich verwendbar | Ein abgewiesener gespeicherter Wert sperrt auch die Änderung, die ihn berichtigen würde |
+| C — Zulassen und bei Commands nicht auswerten | Keine Sperre | Eine Regel wirkte scheinbar und griffe nie verlässlich |
+| D — Nur abweisen, was die Verletzung neu herbeiführt | Berichtigungen bleiben möglich | Jede Validierung bräuchte den Vorher-Stand; an verletzten Objekten ginge jede weitere Verletzung durch |
+
 ## Konsequenzen
 
 - Positiv: Ein falsch typisierter, unzulässiger oder zyklischer Ausdruck wird beim Publish abgewiesen
@@ -137,8 +151,7 @@ Zu Validierungen beim Zurückschreiben berechneter Werte:
   Review-Aufwand.
 - Negativ: Nach einem Entzug kann eine Validierung am Objekt verletzt sein; dann wird die nächste geprüfte Änderung
   abgewiesen.
-- Negativ: Eine Validierung auf einem berechneten Attribut wirkt nur bei Änderungen durch Commands, nicht beim
-  Zurückschreiben.
+- Negativ: Eine Grenze für einen berechneten Wert ist nicht als Validierung ausdrückbar.
 - Negativ: Die Sprache braucht einen eigenen Negativtest-Bestand mit Shell-, SQL- und Reflection-Payloads
   ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), Messmethode);
   die Defaults wie `MAX_EXPRESSION_DEPTH` ([`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind

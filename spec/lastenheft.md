@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.76.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.77.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
@@ -1082,7 +1082,11 @@ Validierungsregeln halten auch kein Zurückschreiben auf: Keine Validierungsrege
 Zurückschreiben berechneter Werte (LH-FA-03) ab, weder weil sie zutrifft noch weil ihr Ergebnis wegen ruhender
 Beziehungen fehlt oder ihre Auswertung scheitert, auch nicht beim Zurückschreiben eines unbestimmten oder bestätigten
 Werts (LH-FA-50 l)). In Kauf genommen: Eine Validierungsregel kann nach einem solchen Entzug oder Zurückschreiben
-verletzt sein, und eine Regel auf einen berechneten Wert wird beim Zurückschreiben nicht erzwungen.
+verletzt sein.
+
+Eine Validierungsregel liest kein berechnetes Attribut, auch keines eines anderen Objekts; ein Regelpaket mit einer
+solchen Regel weist das Framework ab, bevor es wirksam werden kann. Eine Grenze für einen berechneten Wert lässt sich
+damit nicht als Validierungsregel ausdrücken, sondern in seiner Berechnung oder im Berechtigungsmodell.
 
 **Akzeptanzkriterien:**
 
@@ -1098,9 +1102,10 @@ verletzt sein, und eine Regel auf einen berechneten Wert wird beim Zurückschrei
   Rezertifizierung endet und jemand eine solche Beziehung von Hand entfernt. Dann: gelingen die ersten vier, und das
   Entfernen von Hand wird abgewiesen.
 - **Boundary (Zurückschreiben trotz Validierung):** Gegeben: Ein berechnetes Attribut, an dem eine Bedingung des
-  Berechtigungsmodells hängt, und eine Validierungsregel, die den Wert abweist, den das Attribut nach einem Entzug
-  erhält. Wenn: der Entzug die Neuberechnung auslöst. Dann: wird der Wert zurückgeschrieben, und das an ihm hängende
-  Recht entfällt.
+  Berechtigungsmodells hängt, und eine Validierungsregel, die am Objekt nach einem Entzug verletzt ist. Wenn: der Entzug
+  die Neuberechnung auslöst. Dann: wird der Wert zurückgeschrieben, und das an ihm hängende Recht entfällt.
+- **Negative (Validierung auf berechnetem Wert):** Gegeben: Ein Regelpaket, dessen Validierungsregel ein berechnetes
+  Attribut liest. Wenn: es übergeben wird. Dann: wird es abgewiesen, und der bisherige Stand bleibt wirksam.
 - **Negative:** Gegeben: Ein Connector oder Prozessadapter versucht eine kundenspezifische fachliche Entscheidung
   außerhalb des Katalogs zu implementieren oder ein Regelpaket enthält ausführbaren Kundencode. Wenn: Architektur- bzw.
   Publish-Validierung ausgeführt wird. Dann: wird die unzulässige Erweiterung zurückgewiesen; ein Gate-Test erkennt
@@ -5420,3 +5425,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.74.0 | 2026-11-28 | Versandte Ereignisse tragen einen Prüfwert, und abweichende Nachrichten wirken nicht; Funktionstrennung je Person, auch beim Benennen von Verantwortlichen; wer eine Ausnahme genehmigt, weist die Rolle nicht zu; keine Entscheidung über Aufträge der eigenen Person; Gleichheitsabfrage über pseudonymisierte Attribute mit eigener Berechtigung und Audit; Mandant ohne Claim nur für ausgewiesene Principals; keine Freigabe offener Änderungen Gesperrter oder Ausgetretener; Sperre beendet festgelegte Vertretungen; Restore-Angabe und Restrisiken; keine Wiederaufnahme der Ableitung nach einer Zielfreigabe für die eigene Person; nicht erfassbares Audit einer Abweisung als Fehlerkennung der Datenhaltung; Ereignisse tragen keine Attributwerte, Pseudonyme, Namen, Begründungen und auslösende Personen, das Entfernen von Werten aus Ereignissen entfällt; Fortsetzung eines Prozesses durch einen Prozess-Adapter ohne Sicherheitskontext; Widersprüche und fehlende Kriterien behoben (LH-FA-02, LH-FA-04, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-24, LH-FA-32, LH-FA-33, LH-FA-36, LH-FA-39, LH-FA-40, LH-FA-42, LH-FA-45, LH-FA-48, LH-FA-49, LH-FA-50, LH-FA-52, LH-QA-05, LH-QA-07, LH-QA-08, LH-QA-33, LH-QA-37, LH-RB-12, Glossar); eine Identität im Zustand `DELETED` ist mit bestätigt deaktivierten oder gelöschten verwalteten Konten löschbar, ein offener oder verworfener Auftrag hindert, und bei entfernten Zielen braucht es eine auditierte Bestätigung als entscheidende Handlung (LH-FA-02, LH-FA-06); das Entfernen eines Ziels durch den Betreiber verwirft offene Aufträge, lässt die Abbildung entfallen und ist Voraussetzung, es aus der Konfiguration zu nehmen; ein verworfener Auftrag lässt sich neu stellen (LH-FA-05); Prüfung und Aufbewahrung des Audits und die Übergabe der Freigabeschlüssel ohne Sicherheitskontext, Daten der Installation ohne Mandant (LH-FA-36); eine Ausnahme der Funktionstrennung verlangt die Erlaubnis an jeder Identität der Person und deckt keine später hinzukommende (LH-FA-40) | — |
 | 0.75.0 | 2026-11-29 | Validierungsregeln halten Austritt, Fristende, Widerruf und Rezertifizierungsentzug nicht auf (LH-FA-12); Bestätigung zum Löschen auch für Ziele ohne je verwaltetes Konto, mit Abfrage der Ziele und Ausschluss früherer Verantwortlicher (LH-FA-02); beim erneuten Anwenden gewinnt die Löschung (LH-FA-02); Entfernen eines Ziels nach Restore direkt wiederholbar (LH-FA-05); Aussteller an Mandanten gebunden, Ausnahme für Hintergrundarbeit und vollständige Liste der Daten ohne Mandant (LH-FA-36) | — |
 | 0.76.0 | 2026-11-29 | Validierungsregeln weisen auch das Zurückschreiben berechneter Werte nicht ab; eine Regel auf einen berechneten Wert wird dabei nicht erzwungen (LH-FA-12); Restrisiko benannt: nach einem Restore kann ein im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden (LH-FA-02); nur die Sicherheitssperre der Identität der Person selbst beendet die von ihr festgelegten Vertretungen und lässt darin gegebene Zustimmungen entfallen, nicht die einer verantworteten Dienstidentität (LH-FA-32, LH-FA-39); Austritt trotz abweisender Validierungsregel als Ausnahme der Übernahme benannt, eine unverknüpfte Identität wird dabei verknüpft (LH-FA-45); Hintergrundarbeit darf alle Mandanten betreffen (LH-FA-36) | — |
+| 0.77.0 | 2026-11-29 | Validierungsregeln lesen keine berechneten Attribute; ein Regelpaket mit einer solchen Regel wird abgewiesen (LH-FA-12) | — |

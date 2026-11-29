@@ -261,8 +261,8 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 
 - [ ] Betreiberbindungen erneut übergeben; vorher ruhen Quellenläufe und Zielaufrufe.
 - [ ] Wurde nach der Sicherung ein Ziel [entfernt](ziele-und-quellen.md#ein-ziel-entfernen), hat es wieder seine
-  Abbildung: Führen Sie es **schon bei der Initialisierung** in der Zielkonfiguration, mit der zuletzt gültigen Kennung
-  seiner Bindung, sonst scheitert sie mit `CONNECTOR_CONFIGURATION_INVALID`, und
+  Abbildung: Führen Sie es **schon bei der Initialisierung** in der Zielkonfiguration, sonst scheitert sie mit
+  `CONNECTOR_CONFIGURATION_INVALID`. Geben Sie dort die zuletzt gültige Kennung seiner Bindung an und
   [entfernen Sie es erneut](ziele-und-quellen.md#ein-ziel-entfernen), ohne es vorher neu zu binden.
 - [ ] **Innerhalb von 24 Stunden** verlorene Änderungen am Lebenszyklus wiederholen. Mit Restore-Angabe warten Rückkehr,
   Eintritt, Wiedereintritt und Löschen diese Frist ab; Austritte laufen sofort, ebenso fällige Beginne und Enden von

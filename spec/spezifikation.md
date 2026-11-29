@@ -4561,15 +4561,13 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
      `ruleId`.
    - b) Der `dependencyGraph` folgt allein aus den `attr`-Knoten und ihren Pfaden.
 3. **Validierung (`REJECT`):** `typeId` ist kein verwalteter Typ (SPEC-253 Nr. 10 d)).
-   - a) Ausgewertet wird sie bei jedem Anlegen und Ändern eines Objekts des Typs am neuen Stand, gleich wer schreibt,
-     und beim Anlegen oder Entfernen einer nicht verwalteten Relation, deren Quelle das Objekt ist, außer beim Entfernen
-     durch das Löschen eines Objekts und nach d) und e).
+   - a) Außer nach d) und e) wird sie bei jedem Anlegen und Ändern eines Objekts des Typs am neuen Stand ausgewertet,
+     gleich wer schreibt, und beim Anlegen oder Entfernen einer nicht verwalteten Relation, deren Quelle das Objekt ist,
+     nicht jedoch beim Entfernen durch das Löschen eines Objekts.
    - b) Sie weist ab, wenn `when` wahr ist **oder fehlt**. Alle Validierungen werden ausgewertet. Weist eine ab, ist
      das Ergebnis `VALIDATION_RULE_REJECTED` mit `rejections[] { packageId, rulePackageVersion, ruleId, code }`,
      aufsteigend nach
      `packageId` und `ruleId`; gespeichert wird nichts. Sie folgen auf die Prüfung der Eindeutigkeit (SPEC-235 Nr. 4).
-     Nennt `when` ein unbestimmtes Attribut, ist das Ergebnis statt dessen `EVALUATION_BASIS_DORMANT` (SPEC-340
-     Nr. 7 a)).
    - c) Restrisiko: Die Änderung eines weiter entfernten Objekts oder einer Relation, die nicht beim Objekt beginnt,
      prüft ein Objekt nicht erneut.
    - d) **Entzug ohne Validierung**
@@ -4596,8 +4594,14 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
      7, SPEC-386 Nr. 9 a)), und beim Schreiben eines bestätigten Werts (SPEC-403 Nr. 4) wertet das Framework keine
      Validierung aus (`validations = NONE`). Es entsteht weder `VALIDATION_RULE_REJECTED` noch
      `EVALUATION_BASIS_DORMANT` noch ein Fehler der Auswertung einer Validierung, und `evaluations` nennt keine
-     Auswertung einer Validierung. In Kauf genommen: Eine Validierung auf einem berechneten Attribut wird beim
-     Zurückschreiben nicht erzwungen; die nächste geprüfte Änderung am Objekt wird abgewiesen, solange sie zutrifft.
+     Auswertung einer Validierung. In Kauf genommen: Eine am Objekt verletzte Validierung hält das Zurückschreiben nicht
+     auf.
+   - f) **Keine berechneten Attribute**
+     ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)):
+     Kein Knoten im Ausdrucksbaum einer Validierung nennt ein `@Calculated`-Attribut, gleich an welchem Objekt und über
+     welchen Pfad er es erreicht. Ein solches Paket wird bei der Übergabe mit `RULE_PACKAGE_REJECTED` mit `ruleId` und
+     Ausdruckspfad abgewiesen; die Prüfung gehört zur Typprüfung des Pakets. Ein zurückgeschriebener Wert trifft damit
+     keine Validierung und sperrt keine spätere Änderung am Objekt.
 4. **`DECIDE` und `REQUEST_ACTION`:** Sie werden allein auf Anforderung ausgewertet (`evaluate`, SPEC-025, und
    `EVALUATE_RULE`, SPEC-462). Die Regel **trifft zu**, wenn `when` wahr ist; fehlt es, trifft sie nicht zu. Sie
    schreibt nichts, und `REQUEST_ACTION` führt nichts aus.
@@ -6956,7 +6960,7 @@ Technische Ausführung des Nachweises zu SPEC-456, SPEC-457 und SPEC-460 bis SPE
 | REG-E2E-011 | Je Zeile der Tabelle nach SPEC-465 Nr. 4 ein Ereignis erzeugen, mit synthetischen Personendaten in Objekten und Begründungen; mit Messaging-Adapter eine unbestätigte Zustellung wiederholen und ein Objekt mit anstehendem Ereignis löschen | Umschlag und `payload` genau wie festgelegt; kein Treffer des Payload-Scanners in Outbox und Broker; bei der Wiederholung und nach dem Löschen gleiche Bytes |
 | REG-E2E-012 | `validate` für ein neues und ein vorhandenes Objekt unter einer Validierung; `evaluate` ohne und mit `simulate`, je mit einer Änderung; mit einer früheren und einer nie aktivierten `rulePackageVersion` | `rejections` ohne Zustand; ohne `simulate` `SCHEMA_VALIDATION_FAILED`; mit `simulate` Trace, `affectedObjects` und `persisted=false`; die frühere gelingt, die andere `RULE_SNAPSHOT_UNAVAILABLE`; Objekte, Versionen, Outbox und Aufträge unverändert |
 | REG-E2E-013 | Änderung eines Principals an einem Objekt, für dessen Typ zwei Pakete Validierungen und eines ein berechnetes Attribut führen: einmal zugelassen, einmal von einer Validierung abgewiesen; ein Befehl eines Prozesses nach `EVALUATE_RULE`; danach ein neuer Stand eines der Pakete und das Audit gelesen | Je Ereignis nennt `evaluations` jeden ausgewerteten Stand mit Version, auch den ohne Treffer, und das Berechtigungsmodell; die Abweisung als `REJECTED` mit `VALIDATION_RULE_REJECTED` und der abweisenden Regel; beim Prozess die `decisionId` der Auswertung; die früheren Ereignisse nennen den früheren Stand; kein Attributwert im Ereignis |
-| REG-E2E-014 | Entzug unter Validierungen auf `identity`, je einmal zutreffend, mit ruhender Beziehung (`EVALUATION_BASIS_DORMANT`) und mit scheiternder Auswertung, bei Identitäten mit Zugriffen aus Anfragen: `DEACTIVATE` mit `LEFT`, `EXIT_DUE`, Fristende, `AccessGrantPort.revoke`, Anfrage `REVOKE`, Entzug und `autoRevoke` einer Kampagne, Lauf einer führenden Quelle mit Austrittsdatum und abgewiesenem Attributwert, einmal an einer verknüpften und einmal an einer unverknüpften Identität; ein berechnetes Attribut aus den entzogenen Beziehungen, das Berechtigungsmodell und Abbildung lesen, unter denselben drei Validierungen, auch mit `UndeterminedValue` und mit einem bestätigten Wert; Gegenprobe: `deleteRelation` und `DELETE_RELATION` eines Prozesses | Jeder Entzug gelingt ohne `VALIDATION_RULE_REJECTED` und ohne Auswertung einer Validierung in `evaluations`; jedes Zurückschreiben und die Bestätigung gelingen, der Auftrag der Neuberechnung ist `COMPLETED`, und Recht und Zuordnung folgen dem neuen Wert; der Lauf setzt allein das Austrittsdatum, `REJECTED` mit `INVALID` und `EXIT_APPLIED`, an der unverknüpften zusätzlich `LINKED`; `deleteRelation` und der Prozessbefehl werden abgewiesen |
+| REG-E2E-014 | Entzug unter Validierungen auf `identity`, je einmal zutreffend, mit ruhender Beziehung (`EVALUATION_BASIS_DORMANT`) und mit scheiternder Auswertung, bei Identitäten mit Zugriffen aus Anfragen: `DEACTIVATE` mit `LEFT`, `EXIT_DUE`, Fristende, `AccessGrantPort.revoke`, Anfrage `REVOKE`, Entzug und `autoRevoke` einer Kampagne, Lauf einer führenden Quelle mit Austrittsdatum und abgewiesenem Attributwert, einmal an einer verknüpften und einmal an einer unverknüpften Identität; ein berechnetes Attribut aus den entzogenen Beziehungen, das Berechtigungsmodell und Abbildung lesen, unter denselben drei Validierungen, auch mit `UndeterminedValue` und mit einem bestätigten Wert; Gegenprobe: `deleteRelation` und `DELETE_RELATION` eines Prozesses; Übergabe eines Pakets, dessen Validierung ein berechnetes Attribut nennt, am Objekt selbst und über einen Pfad | Jeder Entzug gelingt ohne `VALIDATION_RULE_REJECTED` und ohne Auswertung einer Validierung in `evaluations`; jedes Zurückschreiben und die Bestätigung gelingen, der Auftrag der Neuberechnung ist `COMPLETED`, und Recht und Zuordnung folgen dem neuen Wert; der Lauf setzt allein das Austrittsdatum, `REJECTED` mit `INVALID` und `EXIT_APPLIED`, an der unverknüpften zusätzlich `LINKED`; `deleteRelation` und der Prozessbefehl werden abgewiesen; die Übergabe ist `RULE_PACKAGE_REJECTED` mit `ruleId`, und der aktive Stand bleibt |
 
 ### SPEC-304 — Mandantentrennung im Nachweis
 Technische Ausführung des Nachweises von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
@@ -12214,9 +12218,9 @@ Zugriffe aus Anfragen entfernt der Austritt vor diesen Einträgen, sodass für s
    Wert noch „nicht gesetzt“; weder `exists`, `isNull` noch eine Verneinung wertet ihn aus. Wer ihn liest, erteilt
    nichts und verweigert:
    - a) **Regelkatalog:** Ein Ausdruck, dessen Ausdrucksbaum ein unbestimmtes Attribut nennt, ist unbestimmt, ohne
-     Kurzschluss: Ein davon abhängiges berechnetes Attribut ist unbestimmt, eine Validierung weist den Command, außer
-     wo das Framework keine auswertet (SPEC-461 Nr. 3 d) und e)), und eine Entscheidung (`DECIDE`) die Auswertung mit
-     `EVALUATION_BASIS_DORMANT` ab; Folgeaktionen und Zuweisungen entstehen daraus nicht.
+     Kurzschluss: Ein davon abhängiges berechnetes Attribut ist unbestimmt, und eine Entscheidung (`DECIDE`) weist die
+     Auswertung mit `EVALUATION_BASIS_DORMANT` ab; Folgeaktionen und Zuweisungen entstehen daraus nicht. Eine
+     Validierung nennt kein berechnetes Attribut (SPEC-461 Nr. 3 f)).
    - b) **Berechtigungsmodell:** Eine Erlaubnisbedingung, die es nennt, trifft nicht zu, eine Verbotsbedingung trifft
      zu, gleich ob verneint oder nicht.
    - c) **Policy-Port:** Vorgeschlagene Werte einer Anfrage und die Lesesicht (`PolicyDataSource`) tragen den
@@ -15387,3 +15391,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-28 | Driving Ports zum Lesen, Prüfen und Aufbewahren des Audits, für Provisionierungsaufträge, Rückführung und Läufe der Pseudonymisierung; Konfiguration des OIDC-Adapters; Ereignistypen je Modul; verlangte Typartefakte; Löschen einer Identität mit verwaltetem Konto; Regelpaket im Audit-Ereignis; Entfernen eines Ziels; Fremdschlüssel allein auf Primärschlüssel und gleiche Behandlung beider Abweisungscodes; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) |
 | 2026-11-29 | Lastenheft 0.75.0: Entzug ohne Validierung (SPEC-461 Nr. 3 d)), Austritt eines Quellenlaufs trotz Validierung (`EXIT_APPLIED`); Freigabe zum Löschen auch für nie verwaltete Ziele mit `releasableTargets`, `everManaged` und Ausschluss früherer Verantwortlicher; Wiederanwendung einer Löschung entfernt Beziehungen und Zuweisungen; Aussteller an Mandanten gebunden (`tenants`, `allTenants`, `ISO-09`, SEC-80); Entfernen eines Ziels ohne Bindung wiederholbar und gegen entstehende Aufträge serialisiert; `resumeTarget` mit Vorbedingung, lesbaren Aufträgen und Codes; `AllowlistPort`, `PolicyReadView`, `Caller`, `CommandKey`, `BackgroundWorkPort` (SPEC-486); `typeId` bei `UPDATE_OBJECT` und bei der Rückführung; Sperre jeder Identität beendet die Vertretungen ihrer Person; Nachträge zu Gates, Rückverfolgbarkeit und Installationskennung; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | 2026-11-29 | Lastenheft 0.76.0: Zurückschreiben berechneter Werte ohne Validierung (SPEC-461 Nr. 3 e)) und `validations` im internen Schreibvertrag; Freigabe nie verwalteter Ziele nach den Datensätzen, Restrisiko nach Restore; allein die Sperre einer Identität der Art `PERSON` beendet Vertretungen; `EXIT_APPLIED` verknüpft eine unverknüpfte Identität; Entfernen eines Ziels nach Restore trifft auch über die Zielkonfiguration (`targetsNaming`); `BackgroundWorkPort` mit `ALL_TENANTS`; Allowlist-Verantwortung ohne Widerspruch zum `AllowlistPort` |
+| 2026-11-29 | Lastenheft 0.77.0: eine Validierung nennt kein berechnetes Attribut (SPEC-461 Nr. 3 f)), die Regeln zu unbestimmten Attributen in Validierungen entfallen; betroffene Anforderungen: [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) |

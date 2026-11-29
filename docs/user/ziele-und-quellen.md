@@ -103,8 +103,9 @@ allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
 **Nach einem Restore wiederholen:** Haben Sie ein Ziel nach dem Stand der Sicherung entfernt, hat der
 wiederhergestellte Stand wieder seine Abbildung. Wiederholen Sie das Entfernen direkt:
 
-1. Führen Sie das Ziel schon bei der Initialisierung wieder in der Zielkonfiguration, mit der **zuletzt gültigen**
-   Kennung seiner Bindung, sonst scheitert die Initialisierung.
+1. Führen Sie das Ziel schon bei der Initialisierung wieder in der Zielkonfiguration, sonst scheitert die
+   Initialisierung. Geben Sie dort die **zuletzt gültige** Kennung seiner Bindung an; mit einer anderen kann das
+   Entfernen ohne Wirkung bleiben.
 2. Übergeben Sie die Bindungen des Mandanten und nennen Sie dieselbe Kennung in `removedBindingIds`. Eine Bindung für
    das Ziel und Zugangsdaten übergeben Sie dafür nicht.
 3. Streichen Sie das Ziel danach wieder aus der Zielkonfiguration.

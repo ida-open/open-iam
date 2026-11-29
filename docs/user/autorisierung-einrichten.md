@@ -318,8 +318,8 @@ nur, wenn Sie das wollen.
 frei.**
 
 **Voraussetzungen:** der Entwurf des Modells, der Regelpakete und der Abbildungen. Für die Probe mit `simulate`: Im
-Mandanten ist schon ein Modell aktiv, es erlaubt Ihnen die Abfrage über andere (`policy.query`), und Sie dürfen die
-betroffenen Daten lesen.
+Mandanten ist schon ein Modell aktiv, es erlaubt Ihnen die Simulation (`policy.model.simulate`) und die Abfrage über
+andere (`policy.query`), und Sie dürfen die betroffenen Daten lesen.
 
 **Schritte:**
 

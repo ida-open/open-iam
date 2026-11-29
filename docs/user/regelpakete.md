@@ -177,7 +177,7 @@ treffen nicht zu.
 | `effect.kind` | Weitere Felder | Wirkung |
 |---|---|---|
 | `SET_CALCULATED_ATTRIBUTE` | `attributeId`, `value` | setzt ein `@Calculated`-Attribut; ohne `when`; je Attribut höchstens eine Regel in allen aktiven Ständen |
-| `REJECT` | `code` | Validierung: weist Anlegen und Ändern ab, wenn `when` wahr ist oder kein Ergebnis hat (`VALIDATION_RULE_REJECTED`) |
+| `REJECT` | `code` | Validierung: weist Anlegen und Ändern ab, wenn `when` wahr ist oder kein Ergebnis hat (`VALIDATION_RULE_REJECTED`); sie liest kein `@Calculated`-Attribut |
 | `DECIDE` | `decision`, `explanation` | wird nur auf Anforderung ausgewertet; schreibt nichts |
 | `REQUEST_ACTION` | `action` | wird nur auf Anforderung ausgewertet; führt nichts aus |
 
@@ -200,9 +200,12 @@ Regelstand. Jedes andere Entfernen bleibt geprüft, auch von Hand und durch die 
 Austrittsdatum an, wenn eine Validierung die übrigen Änderungen des Datensatzes abweist.
 
 **Zurückschreiben halten Validierungen nicht auf.** Schreibt das Framework einen berechneten Wert zurück, auch einen
-unbestimmten oder bestätigten, wertet es keine Validierung aus. **Eine Regel auf ein berechnetes Attribut wird dabei
-nicht erzwungen.** Soll ein berechneter Wert etwas verhindern, drücken Sie das in der Berechnung oder im
-Berechtigungsmodell aus, nicht in einer Validierung.
+unbestimmten oder bestätigten, wertet es keine Validierung aus.
+
+**Validierungen lesen keine berechneten Attribute.** Nennt die Bedingung einer `REJECT`-Regel ein
+`@Calculated`-Attribut, auch an einem anderen Objekt über einen Pfad, wird das Paket bei der Übergabe mit
+`RULE_PACKAGE_REJECTED` abgewiesen. Soll ein berechneter Wert etwas verhindern, drücken Sie das in der Berechnung oder
+im Berechtigungsmodell aus.
 
 **Folge:** Eine Validierung kann danach am Objekt verletzt sein. Die nächste geprüfte Änderung wird dann abgewiesen.
 Verlassen Sie sich bei einer Validierung nicht darauf, dass jedes Objekt sie erfüllt.
