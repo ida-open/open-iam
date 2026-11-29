@@ -192,8 +192,8 @@ eines **AD-kompatiblen Domänencontrollers** geprüft, einschließlich des Negat
 fehlender oder nicht ausgeführter Lauf gilt nicht als bestanden.
 
 Geprüft wird dabei auch das Anlegen deaktivierter Konten ohne Passwort, das erste Aktivieren durch die Testvorbereitung
-(ohne Meldung einer Abweichung) und die Reaktivierung mit und ohne Passwort. Die Testinstanz muss dafür das Aktivieren
-ohne Passwort ablehnen.
+(ohne Meldung einer Abweichung) und die Reaktivierung mit und ohne Passwort; ohne Passwort aktiviert der Connector
+nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort gesetzt wurde.
 
 - Der Nachweis gilt für diese Testinstanz, **nicht für das Verhalten eines Microsoft Active Directory**. Wer den
   Connector gegen ein Microsoft Active Directory einsetzt, prüft ihn dort.

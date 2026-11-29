@@ -120,16 +120,17 @@ Aufruf der Admin API 401. Mit `manage-users` und `view-clients` gelingen die erp
 aber die Installations-Endpunkte liefern die Geheimnisse anderer Clients. Ohne Sicht auf `realm-management`
 antworten die Abfragen der effektiven Rollen ohne Fehler mit leerer Liste. Feingranulare Administrationsberechtigungen
 begrenzen die Sicht auf genannte Clients. Mit ihnen und `manage-users` bleiben auch Rollen und Gruppen außerhalb der
-Positivliste zuweisbar. Allein mit `query-users`, `query-clients`, `query-groups` und `view-users` und
-Berechtigungen auf Clients, Benutzer, Rollen und Gruppen gelingen die erprobten Aufgaben an Benutzern, Zuordnungen
-außerhalb der Berechtigungen sind 403, und Verwaltungsrechte bleiben erkennbar; mit zusätzlichem `view-realm`
-antworten die Abfragen der effektiven Rollen ohne Fehler leer, auch die nach den eigenen. Mit derselben Einrichtung
-findet die technische Identität ihr Konto und die genannten Clients; ihre effektiven Rollen sind genau die vier, und
-weitere erscheinen in derselben Abfrage. Zuordnungen liest sie über die unmittelbaren Abrufe zurück, auch eine
+Positivliste zuweisbar. Der Realm `master` führt keinen Client `realm-management`; er führt für sich `master-realm`
+und je weiterem Realm einen Client `<realm>-realm`. Allein mit `query-users`, `query-clients`, `query-groups` und
+`view-users` und Berechtigungen auf Clients, Benutzer, Rollen und Gruppen gelingen die erprobten Aufgaben an Benutzern,
+Zuordnungen außerhalb der Berechtigungen sind 403, und Verwaltungsrechte bleiben erkennbar; mit zusätzlichem
+`view-realm` antworten die Abfragen der effektiven Rollen ohne Fehler leer, auch die nach den eigenen. Mit derselben
+Einrichtung findet die technische Identität ihr Konto und die genannten Clients; ihre effektiven Rollen sind genau die
+vier, und weitere erscheinen in derselben Abfrage. Zuordnungen liest sie über die unmittelbaren Abrufe zurück, auch eine
 Realm-Rolle ohne Berechtigung; die Gesamtansicht blendet diese aus. Für Rollen eines nicht genannten Clients antworten
-die Abrufe erfolgreich mit leerer Liste. Sie setzt Kennwort und E-Mail-Adresse jedes erprobten Benutzers, auch eines
-mit `realm-admin`, und gibt sich selbst eine Rolle der Positivliste. Eine verneinende Berechtigung auf eine Gruppe
-schützt deren Mitglieder; das Kennwortrecht für alle zu entziehen gelang auf den erprobten Wegen nur zusammen mit der
+die Abrufe erfolgreich mit leerer Liste. Sie setzt Kennwort und E-Mail-Adresse jedes erprobten Benutzers, auch eines mit
+`realm-admin`, und gibt sich selbst eine Rolle der Positivliste. Eine verneinende Berechtigung auf eine Gruppe schützt
+deren Mitglieder; das Kennwortrecht für alle zu entziehen gelang auf den erprobten Wegen nur zusammen mit der
 Verwaltung.
 
 Entscheidungsdruck: Zuschnitt der Adapter und Werkzeugklassen so, dass der Kern keine Keycloak- oder Token-Bibliothek
@@ -304,8 +305,7 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
      Geprüft werden
      die effektiven Rollen, weil die unmittelbaren Zuordnungen Rechte aus Gruppen nicht zeigen. Eine Rolle von
      `realm-management` ordnet der Connector nie zu, weil die Grenze der Software nicht davon abhängen soll, was das
-     Ziel verweigert. Im Realm `master` liegen
-     Verwaltungsrechte anders, und das ist nicht erprobt; dort wird deshalb kein Service-Account zugeordnet.
+     Ziel verweigert.
      Rechte aus feingranularen Administrationsberechtigungen zeigen die effektiven Rollen nach Annahme zum Prüfen
      nicht; sie bleiben unerkannt, statt eine Erkennung zuzusagen, für die kein Weg erprobt ist.
    - h) Für einen im Ziel verschwundenen Service-Account gilt die Regel aller verwalteten Konten
@@ -315,8 +315,8 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
     `view-users`. Ändern und Zuordnen geben ihr allein die Berechtigungen, an Rollen und Gruppen begrenzt auf die
     Positivliste. Die Festlegung steht in
     [`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers).
-    - a) So begrenzt das Ziel selbst die Zuordnungen auf die Positivliste, und der Nachweis am Ziel ist in der Probe
-      erfüllbar; mit `manage-users` war er es nicht. Preis ist die Pflege je Rolle, Gruppe und Client.
+    - a) So begrenzt das Ziel selbst die Zuordnungen an andere Benutzer auf die Positivliste, und der Nachweis am Ziel
+      ist in der Probe erfüllbar; mit `manage-users` war er es nicht. Preis ist die Pflege je Rolle, Gruppe und Client.
     - b) **Selbsttest**
       ([`SPEC-220`](../../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) Nr. 9):
       Weil eine falsch eingerichtete Identität die Abfragen der effektiven Rollen ohne Fehler leer lässt, fragt der
@@ -339,8 +339,9 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
       Gruppe bräuchte.
       Die Mitgliedschaft prüft das Framework nicht: Es sieht Verwaltungsrechte allein dort an, wo es sie für
       Service-Accounts braucht, und ein Prüflauf über alle Benutzer ist nicht festgelegt.
-    - f) Das übrige Risiko wird benannt statt zugesagt: Wer die Zugangsdaten der technischen Identität hat, ist wie ein
-      Administrator der Benutzer zu behandeln.
+    - f) Was die Einrichtung nicht begrenzt, wird benannt statt zugesagt und hingenommen; die Grenzen führt
+    [`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers).
+      Wer die Zugangsdaten der technischen Identität hat, ist wie ein Administrator der Benutzer zu behandeln.
 11. **Lesen der Zuordnungen.** Die Festlegung steht in
     [`SPEC-220`](../../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) Nr. 6 und 10.
     - a) Gelesen werden die unmittelbaren Abrufe je Realm und genanntem Client, nie die Gesamtansicht, weil sie eine
@@ -352,8 +353,18 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
       trägt sie, sie ergäbe je Konto eine Dauermeldung, und in der Positivliste entzöge sie der Connector jedem Konto,
       dem sie niemand zuweist. Erkannt wird sie am Namen, weil das Lesen des Realms eine ausgeschlossene Rolle
       verlangte.
-    - d) Wird ein Client aus der Positivliste genommen, bleibt allein die Prüfung durch den Betreiber vorher; eine
-      Abweisung der Freigabe bei offenen Entzügen ist nicht festgelegt.
+    - d) Die Freigabe, die eine Client-Rolle aus der Positivliste nimmt, wird abgewiesen, solange Zuordnungen dieser
+      Rolle bestehen, verwaltet oder mit offenem Entzug
+      ([`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
+      Nr. 5 e)): Eine Verifikation führt allein Zuordnungen innerhalb der Positivliste, und ohne den Client läse sie
+      kein Abruf; ein offener Entzug gälte als erledigt. Die Abweisung gilt je Rolle, weil eine Prüfung allein beim
+      Streichen des ganzen Clients sich in zwei Schritten umgehen ließe: erst die Rolle, nach der nächsten Verifikation
+      der Client. Geprüft wird an den Aufzeichnungen der Aufträge und nicht am Ziel, weil die Freigabe keine Verbindung
+      aufbaut; Paare, die belegt nie verwaltet sind, zählen nicht, sonst hielte ein abgewiesener Auftrag die Rolle für
+      immer. Einen Schalter, die Abweisung zu übergehen, gibt es nicht.
+12. **Der Realm `master` ist kein Ziel.** Er führt keinen Client `realm-management` (Probe), an dem Selbsttest und
+    Erkennen der Verwaltungsrechte hängen. Die Abbildung wird beim Vorlegen und Freigeben abgewiesen
+    ([`SPEC-220`](../../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) Nr. 1 a)).
 
 ## Verglichene Alternativen
 
@@ -459,6 +470,24 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
 | C — Unmittelbare Abrufe ohne Suche der Clients | Kein Anhalten wegen eines Clients | Ein Client ohne Sicht antwortet leer (Probe), und ein Entzug gälte als erledigt |
 | D — Mitglieder je Rolle abrufen | Unabhängig vom Benutzer | Für Realm-Rollen 403 (Probe) |
 
+### Der Realm `master`
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| **A — Als Ziel ausschließen** | Selbsttest und Erkennen der Verwaltungsrechte gelten in jedem verwalteten Realm gleich | Benutzer des Realms `master` lassen sich nicht verwalten |
+| B — Eigene Erkennung über die Clients `<realm>-realm` und `master-realm` | `master` wäre verwaltbar | Nicht erprobt; Selbsttest, Berechtigungen und Verwalterkonten bräuchten eine zweite Form |
+| C — Zulassen und dort allein keine Service-Accounts zuordnen | Benutzer sind verwaltbar | Der Selbsttest findet den Client `realm-management` nicht |
+
+### Streichen einer Client-Rolle aus der Positivliste
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| **A — Freigabe abweisen, solange Zuordnungen der Rolle geführt werden** | Kein Entzug gilt als erledigt, ohne dass er gelesen wurde; keine neuen Daten | Auch eine einzelne Rolle bleibt, bis ihre Entzüge verifiziert sind; Zuordnungen anderer Herkunft ohne verifizierten Auftrag sieht die Prüfung nicht |
+| B — Allein das Streichen des ganzen Clients abweisen | Rollen frei änderbar | In zwei Änderungen umgehbar |
+| C — Je Paar und Rolle eine offene Zuordnung führen, bis ein Lesen ihr Fehlen bestätigt | Rollen frei änderbar | Neue Daten; Aufträge müssten Rollen außerhalb der Positivliste lesen |
+| D — Allein den Betreiber vorher prüfen lassen | Keine Regel im System | Ein Versäumnis lässt Zuordnungen unbemerkt wirken |
+| E — Bei der Freigabe am Ziel abfragen | Auch fremde Zuordnungen | Die Freigabe baute Verbindungen auf und hinge an der Erreichbarkeit des Ziels |
+
 Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Kandidaten für ihre Klasse.
 
 ## Konsequenzen
@@ -509,7 +538,12 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
   weiterhin Rollen der Positivliste erhalten und verlieren; ist es ein verwaltetes Konto, wirkt eine Sperre nicht, und
   ein Austritt entzieht allein die Rollen.
 - Negativ: Rollen von Clients, die die Positivliste nicht nennt, finden weder die Prüfung auf Abweichungen noch die
-  Bestandsaufnahme. Wird ein Client mit bestehenden Zuordnungen aus ihr genommen, gilt nichts davon als offen.
+  Bestandsaufnahme. Zuordnungen anderer Herkunft, die kein Auftrag verifiziert hat, bleiben nach dem Streichen eines
+  Clients unentdeckt.
+- Negativ: Wer eine Client-Rolle aus der Positivliste nimmt, muss zuerst ihre Entzüge bis zur Verifikation führen. Ist
+  der Client in Keycloak gelöscht oder umbenannt, stellt der Betreiber ihn dafür wieder her. Solange für ein Konto kein
+  Auftrag das Fehlen der Rolle bestätigt, bleibt die Freigabe abgewiesen.
+- Negativ: Benutzer und Service-Accounts des Realms `master` verwaltet das Framework nicht.
 - Negativ: Rechte aus der Standard-Rolle des Realms meldet das Framework nicht.
 - Negativ: Ein nicht gefundener genannter Client hält alle Aufträge mit Zuordnungen und die Bestandsaufnahme des Ziels
   an.
@@ -533,7 +567,7 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
 | Auch mit der Pflichteinrichtung kann die technische Identität Kennwort und E-Mail-Adresse jedes Benutzers außerhalb der geschützten Gruppe setzen und ihn damit übernehmen, ihn ändern, deaktivieren und löschen, sich selbst Rollen der Positivliste geben und die Geheimnisse der genannten Clients lesen (`THR-020`) | `ARC-050` | Das Kennwortrecht ließ sich auf den erprobten Wegen nicht für alle entziehen, ohne die Verwaltung zu verbieten; Verwalterkonten schützt die geschützte Gruppe, die Positivliste hält die Software vor jedem Aufruf ein, und die Zugangsdaten sind wie die eines Administrators der Benutzer zu behandeln | ein Weg erprobt ist, der eines dieser Rechte entzieht, ohne die Aufgaben zu verbieten, oder die Identität so missbraucht wird (Messgröße: ein Fall) |
-| Ein Verwalterkonto außerhalb der geschützten Gruppe bemerkt das System nicht, und Rollen nicht genannter Clients findet es nicht, auch nach dem Streichen eines Clients mit bestehenden Zuordnungen (`THR-020`) | `ARC-050` | Die Sicht reicht allein auf genannte Clients, weil eine Sicht auf alle die Geheimnisse anderer Clients preisgäbe; die Pflege der Gruppe und die Reihenfolge beim Streichen sind Pflichten des Betreibers | ein ungeschütztes Verwalterkonto übernommen wird oder eine Zuordnung eines gestrichenen Clients unbemerkt weiter wirkt (Messgröße: ein Fall) |
+| Ein Verwalterkonto außerhalb der geschützten Gruppe bemerkt das System nicht, und Rollen nicht genannter Clients findet es nicht, auch Zuordnungen anderer Herkunft eines gestrichenen Clients (`THR-020`) | `ARC-050` | Die Sicht reicht allein auf genannte Clients, weil eine Sicht auf alle die Geheimnisse anderer Clients preisgäbe; Zuordnungen, die das System selbst verlangt hat, hält die Abweisung der Freigabe fest; die Pflege der Gruppe und die Prüfung fremder Zuordnungen sind Pflichten des Betreibers | ein ungeschütztes Verwalterkonto übernommen wird oder eine Zuordnung eines gestrichenen Clients unbemerkt weiter wirkt (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -542,7 +576,7 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kein Keycloak-SDK und keine Keycloak-REST-Abhängigkeit in `blf-api` und im Kern, keine JWT-Bibliothek dort, keine Rückkante vom Kern zum Keycloak-Adapter ([`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln), [`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); die Regelkonfiguration führt die Keycloak-Koordinaten und die gewählte JWT-Bibliothek als verbotene Kernabhängigkeit | `make architecture-check` |
 | OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`), Berechtigungsclaim falschen Typs: jeweils `TOKEN_REJECTED` und keine Mutation; ungültige Adapterkonfiguration, auch ein Aussteller ohne oder mit doppelter Angabe seiner Mandanten: `OIDC_CONFIGURATION_INVALID`; ein Mandant, für den der Aussteller nicht gilt: `ACCESS_DENIED` (`SEC-80`); ohne `permissionsClaim` leere `permissions`; Secrets nicht in Logs und Reports ([`SPEC-096`](../../../spec/specification.md#spec-096--authentisierungs--und-connector-negativtests), [`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` |
 | Keycloak-Container mit Digest-fixiertem Image und Realm-Import | `KC-E2E-001` und `KC-E2E-002`: gültiges Token führt zu genau einer autorisierten Mutation; ungültige Signatur, Issuer, Audience, Ablauf und ID-Token führen zu `TOKEN_REJECTED` (REST: 401, [`SPEC-120`](../../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) ohne Mutation und Provisionierung ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
-| Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-014`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Service-Accounts mit Zuordnung, Lebenszyklus, abgewiesenen Fällen, Verwaltungsrechten und verschwundenem Konto, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität mit Selbsttest, geschützter Gruppe und am Ziel verweigerter Zuordnung außerhalb der Positivliste: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010` ([`SPEC-097`](../../../spec/specification.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
+| Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-015`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Service-Accounts mit Zuordnung, Lebenszyklus, abgewiesenen Fällen, Verwaltungsrechten und verschwundenem Konto, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität mit Selbsttest, geschützter Gruppe und am Ziel verweigerter Zuordnung außerhalb der Positivliste, abgewiesenem Realm `master` und abgewiesenem Streichen einer Client-Rolle: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010` ([`SPEC-097`](../../../spec/specification.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 | Port-Contract-Fixtures | `TGT-CT-09`: Konten außerhalb der Aufzählung über Abgleichswerte genau einmal, ohne schreibenden Aufruf; `TGT-CT-10`: Verwaltungsrechte auch aus Gruppen und zusammengesetzten Rollen gemeldet ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
 | Report-Prüfung (JUnit XML und JSON) | Die Berichte tragen die Komposition (`runtime`), Commit, Artefakt-Digest, Image-Digest, Keycloak-Version und Evidence-Referenzen, enthalten keine Secrets, und kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [`ARC-044`](../../../spec/architecture.md#arc-044--testgrenzen-und-parität-der-kompositionen)) | `make keycloak-e2e-report` |
 
@@ -580,6 +614,8 @@ Erneut prüfen, wenn
 - jemand mit der Kenntnis eines Client-Geheimnisses sich allein Rechte verschafft hat, `KC-E2E-007` (f) für die
   gepinnte Version auch zu genannten Clients keinen Weg zu ihrem Geheimnis mehr ausweist oder verwaiste privilegierte
   Service-Accounts erst außerhalb der Bestandsaufnahme auffallen (Messgröße: ein Fall);
+- eine Verwaltung des Realms `master` verlangt wird oder eine gepinnte Version ihm einen Client `realm-management`
+  gibt;
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
 ## Belege
@@ -594,9 +630,10 @@ Benutzern mit der Pflichteinrichtung samt Selbsttest; eigenes Konto, Clients, Si
 Selbstzuordnung, Kennwort und E-Mail-Adresse anderer; der Schutz von Verwaltern durch verneinende Berechtigungen und der
 Versuch, das Kennwortrecht für alle zu entziehen; das Zurücklesen der Zuordnungen, die Abrufe für fremde, weitere eigene
 Rollen, eine zusammengesetzte Client-Rolle und die Handlungen an geschützten Mitgliedern; entzogene Berechtigungen sowie
-Gruppen und Rollen mit Verwaltungsrechten. Darauf stützen sich Entscheidung 9 bis 11. Was die Proben nicht
-zeigen, steht im `README.md` des Verzeichnisses, etwa die Prüfung ohne Introspektion, die Gültigkeitsdauer der Tokens,
-der Realm `master` und die mit der Pflichteinrichtung nicht erprobten Aufgaben.
+Gruppen und Rollen mit Verwaltungsrechten; die Verwaltungs-Clients des Realms `master`. Darauf stützen sich
+Entscheidung 9 bis 12. Was die Proben nicht zeigen, steht im `README.md` des Verzeichnisses, etwa die Prüfung ohne
+Introspektion, die Gültigkeitsdauer der Tokens, die Pflichteinrichtung im Realm `master` und die mit der
+Pflichteinrichtung nicht erprobten Aufgaben.
 
 ## Geschichte
 

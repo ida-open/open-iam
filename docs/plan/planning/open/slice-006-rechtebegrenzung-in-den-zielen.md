@@ -13,15 +13,14 @@ bleiben leer.
 [LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
 [LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
 [LH-FA-31](../../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel),
-[LH-FA-44](../../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
-[LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e),
-[LH-QA-36](../../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e);
+[LH-FA-44](../../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel);
 [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md),
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md),
 [ADR-0041](../../adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md).
 
-**Berührte Spec-Stellen:** `SPEC-144`, `SPEC-146`, `SPEC-148`, `SPEC-212`, `SPEC-220`, `SPEC-319`, `SPEC-321`;
-`ARC-005`, `ARC-049` bis `ARC-054`, `ARC-074`.
+**Berührte Spec-Stellen:** `SPEC-146`, `SPEC-148`, `SPEC-212`, `SPEC-220`, `SPEC-319`, `SPEC-408`; `ARC-005`,
+`ARC-049` bis `ARC-054`, `ARC-074`.
 
 **Verantwortlich:** —
 
@@ -38,43 +37,55 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Für jedes Ziel steht fest, ob die Pflichtkonfiguration die technische Identität auf die Positivliste
-begrenzt, und was gilt, wo sie es nicht tut.
-[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) nimmt allein die nicht oder unvollständig
-umgesetzte Pflichtkonfiguration hin; dass auch die vollständig umgesetzte nicht begrenzt, ist offen.
+**Ziel:** Für das, was an der Rechtebegrenzung und den Pflichtkonfigurationen der Ziele noch offen ist, steht ein
+Ausgang fest.
 
-Bedrohung an der Grenze zum Zielsystem (`THR-020`, `THR-037`): Die technische Identität trägt trotz der in der
-Pflichtkonfiguration genannten Mittel mehr Rechte als die Positivliste, und ein kompromittierter oder fehlerhafter
-Connector nutzt sie. Die Proben unter [`belege/0018/`](../../adr/belege/0018/README.md) und
-[`belege/0016/`](../../adr/belege/0016/README.md) zeigen bzw. lassen offen:
+Bedrohung an der Grenze zum Zielsystem (`THR-020`, `THR-037`): Die technische Identität kann mehr, als die Positivliste
+nennt, oder eine Pflichtkonfiguration verhindert eine Aufgabe. Was je Ziel nicht begrenzt ist, nimmt
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) hin. Offen ist:
 
-- Kubernetes: Die Identität gibt sich eine Rolle der Positivliste selbst und liest danach Secrets clusterweit; sie
-  löscht Bindungen anderer Herkunft, auch auf `cluster-admin`; Bindungen an `system:`-Gruppen werden angenommen.
-- Vault: Über `identity/entity` mit `id` oder `name` im Rumpf gibt sich die Identität die Policy `admin` und ändert
-  danach Policy-Definitionen.
-- PostgreSQL: Die Rolle mit `CREATEROLE` gibt gelistete Rollen beliebigen Konten, legt weitere Rollen mit `CREATEROLE`
-  an und kann über das Kennwort eines verwalteten Kontos eine Superuser-Mitgliedschaft annehmen; der Entzug einer von
-  anderen vergebenen Mitgliedschaft bleibt mit Warnung wirkungslos; Namen über 63 Byte werden gekürzt.
-- OpenLDAP: Die Identität legt Einträge mit eigenem `userPassword` an und übernimmt einen DN, den eine Gruppe
-  außerhalb der Such-Basis nennt.
-- Samba AD DC: Ein Administrator in der Such-Basis lässt sich deaktivieren, ändern, umbenennen und löschen; als
-  Besitzer selbst angelegter Konten ergänzt die Identität das Rücksetzrecht. Die erprobte Instanz aktiviert ein Konto
-  ohne Kennwort, entgegen den Eigenschaften der Testinstanz (`SPEC-321` Nr. 2).
-- Keycloak: mit der Pflichteinrichtung nicht erprobte Aufgaben, die nie berechtigte Rolle eines genannten Clients,
-  Berechtigungen ohne Ressource für `Roles` und `Groups`, Untergruppen und mehrere technische Identitäten, Credentials
-  über die Änderung des Benutzers, Realm `master`.
-- Nicht erprobt: die Rechtebegrenzung an Microsoft Active Directory, AWS, Google Workspace, Azure, OpenBao und Vault
-  Enterprise; Emulationen belegen das Verhalten der Anbieter nicht. Dass die Active-Directory-Testinstanz kein
-  Microsoft Active Directory belegt, nimmt
-  [ADR-0041](../../adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md) hin.
+- Keycloak: mit der Pflichteinrichtung nicht erprobte Aufgaben; die nie berechtigte Rolle eines genannten Clients;
+  Berechtigungen ohne Ressource für `Roles` und `Groups`; Untergruppen und mehrere technische Identitäten; Credentials
+  über die Änderung des Benutzers; ob die technische Identität sich selbst eine Rolle außerhalb der Positivliste geben
+  oder die Konfiguration des Realms ändern kann; die Freigabe, die eine Client-Rolle streicht, bleibt abgewiesen,
+  solange für ein Konto kein Auftrag mehr erfolgreich wird, und ob es dafür einen Ausweg braucht.
+- Vault mit der engen Policy: ob eine Gruppe über einen einzeln benannten Namenspfad angelegt werden kann, ohne die
+  Begrenzung zu öffnen (sonst legt das System keine Gruppen an,
+  [LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) führt
+  sie als Gegenstand); wie der Connector den Namen einer benannten Gruppe in ihre Kennung auflöst; eine Entity oder
+  Gruppe mit einer Policy außerhalb der Positivliste lässt sich weder ändern noch entziehen, auch bei Austritt und
+  Sperre; ein beim Zurückschreiben verlorener Eintrag; das Überschreiben beim Anlegen über den Namenspfad; ob OpenBao
+  Namen ohne Groß-/Kleinschreibung findet; es gibt keinen Pflichtfall am Ziel.
+- Nicht belegt: die Rechtebegrenzung an Microsoft Active Directory, AWS, Google Workspace, Azure, OpenBao und Vault
+  Enterprise.
+- LDAP: keine Selbstprüfung der eigenen Rechte; die Regelmenge ist an einem Aufbau mit getrennten Teilbäumen erprobt.
+- SCIM: Das Abweisen des Löschens einer Gruppe ist an einem Produkt erprobt; die Referenz-Testinstanz hat kein
+  Rechtemodell, und kein Release belegt es.
+- PostgreSQL: [LH-FA-31](../../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) c)
+  nennt als Geltungsbereich eine Datenbank, Rollen gelten aber im ganzen Cluster, auch für zwei Mandanten; ein
+  verwaltetes Konto mit Superuser-Mitgliedschaft bleibt zuordenbar und übernehmbar (Verwaltungsrechte erkennt das
+  System allein an Konten von Programmen); eine Neuanlage zwischen dem zweiten Lesen der OID und dem Commit bzw.
+  zwischen Lesen und Löschen; vergibt ein Neuaufbau der Zieldatenbank neue OIDs, gelten Sperre und Austritt als
+  ausgeführt, während das Konto aktiv sein kann, und das System erkennt den Neuaufbau nicht; nach einem Wechsel der
+  technischen Rolle sind frühere Vergaben fremd, und jeder Entzug bleibt offen; laufende Sitzungen nach `SET ROLE`
+  schreiben nach Entzug und Löschen weiter; keine Selbstprüfung; ein Login-Konto, dessen Rechte andere als Mitglied
+  nutzen, gilt nicht als Mehrnutzerklasse.
+- Kubernetes: Ein gleichnamig neu angelegtes Dienstkonto erbt die Bindungen; ob zusätzliche Mittel (Admission-Regeln)
+  die benannten Grenzen enger ziehen; die Rolle der Identität mit `get` auf die benannten Rollen ist in dieser Form
+  nicht erprobt.
+- Alle Ziele: Das System prüft nicht, dass ein Objekt der Positivliste nichts Weiteres vermittelt.
+- Active Directory: ob nach dem Setzen eines Passworts und bei Pflicht zur Änderung `pwdLastSet` den angenommenen Wert
+  trägt und ob sich ein Zeitpunkt ohne Passwort setzen lässt; die Testinstanz hat keine Server-Seitengrenze, sodass ein
+  Connector ohne Seiten und Bereiche nicht auffällt (`AD-E2E-005`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Connectoren.
 - Neue Zielsysteme — das Lastenheft legt den Umfang fest.
-- Die Entscheidung über die Keycloak-Eigenschaften, die
-  [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md) schon hinnimmt — sie bleibt
-  dort.
+- Was [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md) und
+  [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) schon hinnehmen — es bleibt dort.
+- Fehlerklassen und Abgleich der Connectoren ohne Bezug zur Rechtebegrenzung — das führt
+  `slice-010-fehlerklassen-und-abgleich`.
 
 ## 2. Definition of Done
 

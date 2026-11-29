@@ -1,0 +1,155 @@
+# Slice slice-010: Fehlerklassen und Abgleich der Connectoren
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus
+`open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD
+bleiben leer.
+
+**Welle:** ohne Welle.
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-28](../../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel),
+[LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
+[LH-FA-31](../../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel);
+[ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md).
+
+**Berührte Spec-Stellen:** `SPEC-143`, `SPEC-147`, `SPEC-149`, `SPEC-205`, `SPEC-206`; `ARC-051`, `ARC-053`,
+`ARC-054`.
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code. **Datum:** 2026-11-29.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Jede Antwort eines Ziels, die heute keiner oder der falschen Fehlerklasse zugeordnet ist oder ein falsches
+Ergebnis ergeben kann, hat eine Festlegung mit Testfall.
+
+Bedrohung an der Grenze zum Zielsystem (`THR-020`): Ein Auftrag gilt als erfolgreich, dauerhaft gescheitert oder
+wiederholbar, obwohl der Zustand im Ziel ein anderer ist. Die Proben unter
+[`belege/0018/`](../../adr/belege/0018/README.md) und [`belege/0024/`](../../adr/belege/0024/README.md) zeigen bzw.
+lassen offen:
+
+- PostgreSQL (`SPEC-149`): vorhandene und fehlende Rolle (`42710`, `42704`) fallen unter „übrige Klasse 42“;
+  gleichzeitige Änderungen enden mit `23505` und `XX000`; `2BP01` beim Löschen ist nicht genannt.
+- SCIM (`SPEC-143`): keine Zeile für eine fehlende Gruppe; Dienste nehmen nicht vorhandene Mitglieder an und führen
+  gelöschte weiter; ein Dienst behält beim Ersetzen ein entferntes Attribut.
+- AWS (`SPEC-147`, `SPEC-205`): Codes für ungültige Zugangsdaten sind nicht zugeordnet; der Proxy der Testumgebung
+  prüft das Token nur bei der Anmeldung am STS; die Emulation führt nach einer Neuanlage die alte Kennung unter dem
+  Namen, sodass ein Vergleich nach Namen falsch `VERIFIED` ergäbe; doppelte Zuordnungen und nie angelegte
+  Berechtigungssätze nimmt sie an; in der Emulation behalten ersetzte Rollen und Policies ARN bzw. Namen; ob
+  Gruppennamen im Identity Store eindeutig sind und Benutzernamen die Groß-/Kleinschreibung unterscheiden, ist nicht
+  belegt.
+- Cloud (`SPEC-147`): Eskalationsschutz und fehlendes Recht sind bei Vault nicht, bei Kubernetes nur am Meldungstext zu
+  unterscheiden (`CLOUD-E2E-006`); ein fehlender Namespace sieht clusterweit wie „keine Bindungen“ aus.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen die Connectoren.
+- Die Rechtebegrenzung der Ziele — sie führt `slice-006-rechtebegrenzung-in-den-zielen`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Je Punkt der Liste in §1 steht ein Ausgang fest: Festlegung mit Testfall, hingenommen (ADR mit Begründung und
+      Re-Evaluierungs-Trigger) oder mit Begründung weiter offen in einem Folge-Slice.
+- [ ] Fehlerklassen und Testfälle der Spezifikation entsprechen dem Ausgang.
+- [ ] Für jede neue Erprobung liegt der Beleg unter `docs/plan/adr/belege/`.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `spec/specification.md` | update | Fehlerklassen und Testfälle |
+| `docs/plan/adr/` | neu / update | Entscheidungen |
+| `docs/plan/adr/belege/` | neu | Proben |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Ein Verantwortlicher ist benannt; die Testumgebungen der betroffenen Ziele stehen
+mit Docker Compose.
+
+**Rückführungen:**
+
+- `in-progress` → `next`: Die Ziele passen nicht in einen Lauf; je Zielfamilie ein Slice.
+- `in-progress` → `open`: Eine Zusage des Lastenhefts ist nicht haltbar und braucht die Entscheidung des Auftraggebers.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Ausgänge in ADR, Anforderung oder Folge-Slice, Review-Report und Closure-Notiz liegen vor.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Für AWS steht kein Konto bereit, und Aussagen über den Anbieter bleiben offen. — **Ausgang:** bei Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Offen.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Es gilt die Default-Sub-Area `*` aus `harness/conventions.md`; eine feinere
+Sub-Area ist dort nicht deklariert.
+
+**Vorgelagert — offene Beobachtungen sichten:** ein Eintrag in `*`, `BEO-ALL/urheberregeln-oeffnen-ketten` (1×). Er
+betrifft Regeln zu auslösenden Personen, nicht diesen Gegenstand.
+
+Alle berührten Sub-Areas GF.

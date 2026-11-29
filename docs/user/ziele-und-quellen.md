@@ -213,9 +213,26 @@ nicht mehr.
 **Wenn sie schon gestrichen ist:** Prüfen Sie die gemeldeten Abweichungen und entfernen Sie die Zuordnungen mit den
 Mitteln des Ziels.
 
-> **Bei Keycloak gibt es für einen gestrichenen Client keine Meldung.** Nennt die Positivliste einen Client nicht mehr,
-> liest das Framework seine Rollen nicht; bestehende Zuordnungen bleiben unentdeckt. Prüfen Sie vor dem zweiten Schritt
+> **Bei Keycloak weist das Framework die Freigabe ab,** die eine Client-Rolle aus der Positivliste nimmt, solange es
+> Zuordnungen dieser Rolle führt oder ein Entzug offen ist (`CONNECTOR_CONFIGURATION_INVALID`), auch beim Streichen
+> eines ganzen Clients. Ziehen Sie die abgewiesene Änderung zurück, schließen Sie die Entzüge ab und legen Sie sie neu
+> vor. Zuordnungen, die jemand anders gesetzt hat, kennt es nicht unbedingt: Prüfen Sie vor dem Streichen eines Clients
 > [am Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak), dass keine mehr besteht.
+
+**Wenn der Client in Keycloak gelöscht oder umbenannt wurde:** Die Aufträge enden mit `TARGET_DEFINITION_MISSING`, und
+die Freigabe bleibt abgewiesen. Einen Schalter, sie trotzdem durchzusetzen, gibt es nicht.
+
+1. Legen Sie den Client mit derselben Client-ID und den Rollen der Positivliste wieder an, bei einer Umbenennung
+   benennen Sie ihn zurück, und tragen Sie Client und Rollen wieder in die
+   [Berechtigungen](betrieb-rechte-im-ziel.md#keycloak-keycloak) ein.
+2. [Nehmen Sie die Aufträge wieder auf](#provisionierungsaufträge-überwachen-und-entscheiden); stellen Sie verworfene
+   neu. Aufträge mit `PRIVILEGE_EXCEEDED` oder `SCOPE_VIOLATION` verwerfen Sie nach Behebung der Ursache und stellen
+   sie neu.
+3. Entziehen Sie dann mit den zwei Änderungen oben.
+
+**Wenn einzelne Aufträge nicht erfolgreich werden,** etwa bei einem Mitglied der geschützten Gruppe: Erledigen Sie das
+Verlangte mit den Mitteln von Keycloak und nehmen Sie den Auftrag wieder auf. Solange für ein Konto, das die Rolle
+hatte, kein Auftrag ihr Fehlen bestätigt hat, bleibt die Freigabe abgewiesen.
 
 ## Rechte an Gruppen, Rollen und Dienstkonten eines Ziels vergeben
 
@@ -298,6 +315,13 @@ werden Konten mit passendem Abgleichsmerkmal übernommen.
 
 **Erfolg:** `read` nennt den Zustand `enabled`; Audit `TARGET_SETTING_CHANGE`. Nach der Freigabe folgt eine
 [Neuableitung](#die-neuableitung-nach-einer-freigabe-verfolgen).
+
+**Nicht bei AWS IAM Identity Center:** Dort lässt sich die Erstübernahme nicht einschalten
+(`CONNECTOR_CONFIGURATION_INVALID`). Als Abgleichsmerkmal nennt die Abbildung für Benutzer `UserName`, für Gruppen
+`DisplayName`, zeichengenau. Vorhandene Benutzer [ordnen Sie über die Bestandsaufnahme
+zu](#vorhandene-konten-übernehmen). Eine vorhandene Gruppe übernimmt das Framework nicht; Aufträge, die sie finden,
+enden mit `SCOPE_VIOLATION`. Benennen Sie sie um oder löschen Sie sie, wenn das Framework eine Gruppe dieses Namens
+anlegen soll.
 
 **Wenn es scheitert:** `TARGET_CHANGE_PENDING`, `TARGET_CHANGE_STATE_INVALID`, `FOUR_EYES_VIOLATION`,
 `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED` (auch bei gesperrter oder ausgetretener vorlegender Person).
@@ -389,8 +413,9 @@ Personen beantragt, rezertifiziert, gesperrt und entzogen werden.
 
 **Voraussetzungen:**
 
-- ein Client mit eingeschaltetem Service-Account im Realm des Ziels, nicht im Realm `master`; sein Benutzer heißt
-  `service-account-` und die Client-ID **in Kleinschreibung** (Client `Robot.App`: `service-account-robot.app`),
+- ein Client mit eingeschaltetem Service-Account im Realm des Ziels (den Realm `master` nimmt das Framework nicht als
+  Ziel an); sein Benutzer heißt `service-account-` und die Client-ID **in Kleinschreibung** (Client `Robot.App`:
+  `service-account-robot.app`),
 - der Service-Account trägt keine Rolle des Clients `realm-management`, auch nicht über eine Gruppe oder eine
   zusammengesetzte Rolle, und keine Verwaltungsrechte auf anderem Weg: Rechte aus feingranularen
   Administrationsberechtigungen erkennt das Framework nicht,
@@ -442,7 +467,7 @@ einer Person geprüft.
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
 | Service-Account fehlt im Bericht | Keine Dienstidentität trägt seinen Namen, oder das Attribut dafür ist pseudonymisiert: Dann lässt er sich nicht zuordnen. Zugeordnete erscheinen unabhängig vom Namen |
-| `ADOPTION_NOT_ALLOWED` | Identität ist keine Dienstidentität, es ist der Service-Account des Connectors selbst, er ist ausgenommen, er trägt Verwaltungsrechte (`NOT_ASSIGNABLE`), das Attribut des Abgleichsmerkmals ist pseudonymisiert, oder das Ziel ist der Realm `master` |
+| `ADOPTION_NOT_ALLOWED` | Identität ist keine Dienstidentität, es ist der Service-Account des Connectors selbst, er ist ausgenommen, er trägt Verwaltungsrechte (`NOT_ASSIGNABLE`), oder das Attribut des Abgleichsmerkmals ist pseudonymisiert |
 | `FOUR_EYES_VIOLATION` | Die verantwortliche Person ordnet zu: eine andere Person |
 | `ROLE_APPROVAL_REQUIRED` | Direkte Zuweisung, oder beim Zuordnen bestehen welche: entziehen, beantragen, neue Vorschau |
 | Auftrag mit `MAPPING_VIOLATION` | Es gibt keinen Benutzer dieses Namens: Client bzw. Service-Account anlegen lassen. Das Framework legt ihn nie an |
@@ -494,7 +519,9 @@ Konten; Kubernetes und Azure RBAC führen keine.
   erfolgreich, und die Identität lässt sich löschen. Verlangt der Sollzustand ein aktives Konto, legt das Framework
   eines an, soweit das Ziel das Anlegen kennt; einen Service-Account legt es nie an.
 - **Besteht ein neues mit demselben Abgleichsmerkmal:** Es ist nicht verwaltet und bleibt unverändert. Aufträge, die ein
-  aktives Konto verlangen, enden mit `SCOPE_VIOLATION`, auch bei eingeschalteter automatischer Erstübernahme.
+  aktives Konto verlangen, enden mit `SCOPE_VIOLATION`, auch bei eingeschalteter automatischer Erstübernahme. Bei
+  Datenbankkonten gilt das auch für ein Konto, das unter dem gleichen Namen neu angelegt wurde, auch nach einem
+  [Neuaufbau der Datenbank](betrieb-rechte-im-ziel.md#datenbank-über-jdbc-jdbcpostgresql).
 
 **Voraussetzungen:** `inventory.run`, `inventory.read`, `inventory.assign`; die zuordnende Person ist nicht die
 betroffene.
@@ -832,11 +859,14 @@ und Richtlinien bleiben beim Betrieb Ihres Active Directory. Entra ID ist ein an
 
 **Erfolg:** Der Benutzer kann sich anmelden.
 
-**Wenn die Reaktivierung scheitert:** Lehnt das Verzeichnis sie ab, etwa ohne Passwort, endet der Auftrag im dauerhaften
-Fehler. Setzen Sie ein Passwort und
-[entscheiden Sie über den Auftrag](#provisionierungsaufträge-überwachen-und-entscheiden) (Wiederaufnahme oder
-Verwerfen). Späteres
-Deaktivieren und Reaktivieren nach dem Lebenszyklus führt wieder das Framework aus.
+**Das Framework aktiviert kein Konto, für das das Verzeichnis keinen Zeitpunkt des letzten Setzens eines Passworts
+führt** (`pwdLastSet` ist 0). Prüfen Sie diesen Wert auch, wenn das Passwort bei der nächsten Anmeldung geändert werden
+soll. Ein Zeitpunkt belegt nicht, dass ein Passwort gesetzt ist; setzen Sie `pwdLastSet` nicht von Hand.
+
+**Wenn die Reaktivierung scheitert:** Fehlt der Zeitpunkt des Passworts oder lehnt das Verzeichnis sie ab, endet der
+Auftrag im dauerhaften Fehler (`OPERATION_REJECTED`). Setzen Sie ein Passwort und [entscheiden Sie über den
+Auftrag](#provisionierungsaufträge-überwachen-und-entscheiden) (Wiederaufnahme oder Verwerfen). Späteres Deaktivieren
+und Reaktivieren nach dem Lebenszyklus führt wieder das Framework aus.
 
 **Grenzen:** Passwortvergabe, Zustellung und erstes Aktivieren bleiben beim Betrieb Ihres Active Directory.
 
@@ -917,6 +947,8 @@ grant { kind, name, qualifier? }
   Rollenzuordnungen: `name`, die Spalten `subjectKeyColumns`, die auf das Konto verweisen, und `roleColumn` mit der
   Rolle.
 - `namePatterns` (JDBC `ACCOUNTS_AND_ROLES`) nennt zulässige Kontonamen, exakt oder als Präfix mit `*` am Ende.
+  Bei PostgreSQL sind Namen von Schemas, Tabellen und Spalten und im Modus `ACCOUNTS_AND_ROLES` auch von Konten und
+  Rollen höchstens 63 Byte lang, sonst weist das Framework sie ab.
 - Ein unbekanntes Feld oder eine andere `schemaVersion` ist `CONNECTOR_CONFIGURATION_INVALID`.
 - **Identitäten auf Gruppenklassen:** Bei SCIM (`Group`), LDAP (`groupOfNames`) und Active Directory dürfen Sie
   Identitäten nicht auf eine Gruppenklasse abbilden: Vorlegen und Freigeben scheitern mit
@@ -970,9 +1002,9 @@ Zielobjekt.
 | Vault | `entity`, `group` | — |
 | JDBC | keine | `row`, `login` |
 
-**Namen mit `system:`:** Bei Kubernetes ordnet das Framework einem Benutzer, dessen Name mit `system:` beginnt
-(gleich in welcher Schreibweise), nie etwas zu und übernimmt ihn nicht, auch nicht mit erklärter Eindeutigkeit.
-Verlangt die Abbildung eine Zuordnung für ihn, endet der Auftrag mit `MAPPING_VIOLATION`; die Bestandsaufnahme führt
+**Namen mit `system:`:** Bei Kubernetes ordnet das Framework einem Benutzer oder einer Gruppe, deren Name mit `system:`
+beginnt (gleich in welcher Schreibweise), nie etwas zu und übernimmt sie nicht, auch nicht mit erklärter Eindeutigkeit.
+Verlangt die Abbildung eine solche Zuordnung, endet der Auftrag mit `MAPPING_VIOLATION`; die Bestandsaufnahme führt
 ihn, wenn er zu einer Identität passt, als `NOT_ASSIGNABLE`.
 
 Kubernetes führt keine Benutzerkonten: Wer unter einem Namen handelt, bestimmt die Anmeldung des Clusters. Wer eine
@@ -986,8 +1018,8 @@ eigenen Connectoren sagt der Connector, welche Klassen dazu zählen; das Framewo
 | Code | Bedeutung |
 |---|---|
 | `CREDENTIALS_INVALID` | Zugangsdaten ungültig oder abgelaufen |
-| `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte |
-| `OPERATION_REJECTED`, `OPERATION_UNSUPPORTED` | Ziel lehnt Operation oder Wert ab bzw. kann es nicht |
+| `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte; bei PostgreSQL auch eine Mitgliedschaft, die ein anderer vergeben hat und die deshalb bestehen bleibt |
+| `OPERATION_REJECTED`, `OPERATION_UNSUPPORTED` | Ziel lehnt Operation oder Wert ab bzw. kann es nicht; bei Active Directory auch ein Konto ohne Zeitpunkt des Passworts, das aktiviert werden soll |
 | `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel; bei Keycloak auch: Die Rolle ist vorhanden, aber für die technische Identität nicht zuweisbar oder ihr Client nicht sichtbar |
 | `PRIVILEGE_EXCEEDED` | Zuordnung außerhalb der Positivliste oder Rechtegrenze, auch bei einem Service-Account mit Verwaltungsrechten (nur verwerfen) |
 | `SCOPE_VIOLATION` | außerhalb des Geltungsbereichs, nicht verwaltetes oder ausgenommenes Objekt, fremder Server (nur verwerfen) |

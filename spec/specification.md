@@ -4106,7 +4106,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `OBJECT_REFERENCED` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Löschung eines Objekts, auf das noch eingehende Referenzen bestehen (SPEC-125) | Löschung abgelehnt, alle beteiligten Objekte unverändert |
 | `RELATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Relation verletzt die veröffentlichte Kardinalität oder verweist auf ein nicht existentes Ziel (SPEC-125) | Änderung vollständig abgelehnt, weder Relation noch Outbox-Ereignis |
 | `AUDIT_EVENT_IMMUTABLE` | [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Änderung oder Löschung eines bestehenden Audit-Ereignisses über den Anwendungspfad (SPEC-123) | Abgelehnt, Ereignis unverändert; der Versuch wird als Audit-Ereignis erfasst |
-| `CONNECTOR_CONFIGURATION_INVALID` | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) | Die Konfiguration eines Connectors oder eines Ziels (SPEC-453) oder eine Abbildung (SPEC-452) ist ungültig (etwa ein langlebiger statischer Schlüssel, SPEC-146 Nr. 7), oder die Zielliste nennt ein Ziel mit wirksamer Abbildung nicht (SPEC-453 Nr. 2) | Konfiguration abgewiesen, keine Verbindung, kein Auftrag; Bootstrap-Fehler |
+| `CONNECTOR_CONFIGURATION_INVALID` | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) | Die Konfiguration eines Connectors oder eines Ziels (SPEC-453) oder eine Abbildung (SPEC-452) ist ungültig (etwa ein langlebiger statischer Schlüssel, SPEC-146 Nr. 7), oder die Zielliste nennt ein Ziel mit wirksamer Abbildung nicht (SPEC-453 Nr. 2), oder eine Änderung des Ziels ist nach SPEC-408 Nr. 5 e) oder f) nicht zulässig | Konfiguration abgewiesen, keine Verbindung, kein Auftrag; Bootstrap-Fehler |
 | `RECALCULATION_ATTEMPTS_EXHAUSTED` | [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | Versuchszahl eines Recalculation-Auftrags erreicht `MAX_RECALC_ATTEMPTS` (SPEC-007) | Keine weitere automatische Verarbeitung; Auftrag in Quarantäne (SPEC-119 Nr. 1) |
 | `EVALUATION_TIMEOUT` | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Die Laufzeitgrenze `maxDuration` einer Auswertung ist überschritten (Schutz der Anwendung, SPEC-043) | Sicherer Abbruch, kein Commit; nicht Teil des Paritätsvergleichs |
 | `AUDIT_CONFIGURATION_INVALID` | [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Die Konfiguration der Audit-Aufbewahrung oder der Prüfpunkte ist ungültig: `AUDIT_CHAIN_SIGNING_INTERVAL` über 24 h (SPEC-193) oder `AUDIT_ARCHIVE_RETENTION` unter `AUDIT_ONLINE_RETENTION` (SPEC-192) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
@@ -5772,7 +5772,8 @@ ReleaseArtifact {
 - d) Das Release-Gate gleicht Release-Manifest und BOM gegen b) und c) ab: Ein fehlendes Artefakt sowie eine fehlende,
   doppelte oder unbekannte Zielkennung sind je ein Befund (`FAIL`, Exit 1).
 - e) Je Zielkennung (SPEC-121 Nr. 5 a)) prüft `make operator-guide-check`, ob die Betreiberanleitung der
-  Release-Dokumentation den Abschnitt „Rechte im Ziel begrenzen“ mit der Pflichtkonfiguration nach SPEC-212 enthält,
+  Release-Dokumentation den Abschnitt „Rechte im Ziel begrenzen“ mit der Pflichtkonfiguration und den Grenzen nach
+  SPEC-212 enthält,
   und führt das Ergebnis im Release-Nachweis als `operatorGuide` (Liste von `{ target?, section, result }` mit `result`
   `PRESENT` oder `MISSING`, `section` dem Namen des Abschnitts und `target` der Zielkennung, bei einem Abschnitt ohne
   Ziel ohne `target`); fehlt der Abschnitt eines Ziels, schlägt das Gate an (`FAIL`). Für die Ziele `aws-iam`,
@@ -6292,7 +6293,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-22](lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) | [SPEC-083](#spec-083--e2e-szenarioformat), [SPEC-084](#spec-084--e2e-runner-und-orakel), [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-089](#spec-089--e2e-reportvertrag) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance` (SPEC-088) | — (Gate) |
 | [LH-FA-23](lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) | [SPEC-085](#spec-085--verbindlicher-framework-e2e-katalog), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-088](#spec-088--ci-stufen-make-targets-und-exit-codes), [SPEC-090](#spec-090--abgrenzung-und-abnahme), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-003, E2E-005 bis E2E-010 (SPEC-085), `make e2e-report` (SPEC-088), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-017 (SPEC-344), TEN-E2E-009 (SPEC-304 Nr. 3), QUE-E2E-017 (SPEC-367), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | E2E-003, E2E-005 bis E2E-010 (SPEC-085) → `status`; RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) → `status` |
 | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | [SPEC-091](#spec-091--inbound-oidc-vertrauensgrenze), [SPEC-092](#spec-092--providerneutraler-securitycontext), [SPEC-134](#6-externe-verträge), [SPEC-171](#3-defaults-und-konstanten), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-042](#spec-042--security-context), [LH-FA-24.a](#lh-fa-24a--zuordnung-der-principals), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-347](#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-350](#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | Authentisierungs-Negativtests (SPEC-096), SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057), `make oidc-security-check` (SPEC-098), KC-E2E-002 (SPEC-117), GOV-E2E-005 (SPEC-317), SEC-32 (SPEC-057), GOV-E2E-016 bis GOV-E2E-020, GOV-E2E-023 (SPEC-317), SEC-40 (SPEC-057), LIB-E2E-007 (SPEC-105) | SEC-01, SEC-19, SEC-27, SEC-30 (SPEC-057, SPEC-053) → Bericht des Security-Gates (SPEC-055) |
-| [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-133](#6-externe-verträge), [SPEC-212](#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich), [SPEC-452](#spec-452--abbildung-eines-ziels-schema) | `KC-E2E` (SPEC-117, SPEC-097), SEC-15, SEC-17 (SPEC-057), `make keycloak-e2e-embedded` (SPEC-098), PROV-E2E-001 bis PROV-E2E-018 (SPEC-155 Nr. 6), `make operator-guide-check` (SPEC-067) | KC-E2E-001 bis KC-E2E-014 (SPEC-117) und PROV-E2E-001 bis PROV-E2E-018 (SPEC-155 Nr. 6) mit dem Keycloak-Connector → `status` |
+| [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | [SPEC-093](#spec-093--provisioning-port-und-mapping), [SPEC-095](#spec-095--berechtigungs--und-mandantengrenzen), [SPEC-133](#6-externe-verträge), [SPEC-212](#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich), [SPEC-452](#spec-452--abbildung-eines-ziels-schema) | `KC-E2E` (SPEC-117, SPEC-097), SEC-15, SEC-17 (SPEC-057), `make keycloak-e2e-embedded` (SPEC-098), PROV-E2E-001 bis PROV-E2E-018 (SPEC-155 Nr. 6), `make operator-guide-check` (SPEC-067) | KC-E2E-001 bis KC-E2E-015 (SPEC-117) und PROV-E2E-001 bis PROV-E2E-018 (SPEC-155 Nr. 6) mit dem Keycloak-Connector → `status` |
 | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | [SPEC-099](#spec-099--primärer-consumer-vertrag), [SPEC-100](#spec-100--iam-modulgrenzen), [SPEC-101](#spec-101--bootstrap-in-der-jvm-der-anwendung), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-483](#spec-483--port-der-provisionierungsaufträge) | `make library-first-e2e` mit LIB-E2E-001 bis LIB-E2E-006 (SPEC-105, SPEC-118), `make dependency-check` (SPEC-106), LIB-E2E-007 (SPEC-105), LIB-E2E-008 (SPEC-105), LIB-E2E-009 (SPEC-105) | ausgenommen nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme): LIB-E2E-001 bis LIB-E2E-003, LIB-E2E-005, LIB-E2E-006 der externen Consumer-Anwendungen (SPEC-105) → Bericht von `make library-first-e2e` |
 | [LH-FA-27](lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) | [SPEC-102](#spec-102--weitere-komposition-und-remote-api), [SPEC-103](#spec-103--iam-bom-und-publikation), [SPEC-104](#spec-104--api--abi--und-consumer-gates), [SPEC-110](#spec-110--iam-artefaktmatrix), [SPEC-298](#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-405](#6-externe-verträge), [SPEC-483](#spec-483--port-der-provisionierungsaufträge) | `make api-compatibility-check`, `make consumer-smoke` (SPEC-065), `make architecture-check` (SPEC-022), `make conformance-check` (SPEC-036), `make e2e-conformance` (SPEC-088), `make library-first-e2e` mit LIB-E2E-001, LIB-E2E-004 und LIB-E2E-006 (SPEC-105), LIB-E2E-007 (SPEC-105), LIB-E2E-008 (SPEC-105), LIB-E2E-009 (SPEC-105) | ausgenommen nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme): LIB-E2E-001, LIB-E2E-004, LIB-E2E-006 der externen Consumer-Anwendungen (SPEC-105) → Bericht von `make library-first-e2e` |
 | [LH-FA-28](lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-142](#spec-142--scim-operationen-abgleich-und-paginierung), [SPEC-143](#spec-143--scim-fehlerklassen), [SPEC-150](#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) | `SCIM-E2E` (SPEC-151, SPEC-221), `make scim-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-018 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | SCIM-E2E (SPEC-151) und PROV-E2E-001 bis PROV-E2E-018 (SPEC-155 Nr. 6) mit dem SCIM-Connector → `status` |
@@ -7503,7 +7504,7 @@ Die Keycloak-E2E (Anwendungs- und Adapter-E2E, SPEC-090) verwenden eine echte, i
 identische fachliche Fixtures für die Basiskomposition und jede weitere Komposition der Referenzanwendung. Prüfen
 Token-Validierung, den Konten-Lebenszyklus verwalteter Benutzer (Joiner, Änderung, Leaver, ausdrückliches Löschen),
 autorisierte Gruppen-/Rollenzuweisung, Entzug, Wiederholung, Recovery, Reconciliation und Zielzustand. Keine
-Abhängigkeit der Suite der Basiskomposition von Kubernetes, Messaging-Broker oder Temporal. Szenarien `KC-E2E-001–014`
+Abhängigkeit der Suite der Basiskomposition von Kubernetes, Messaging-Broker oder Temporal. Szenarien `KC-E2E-001–015`
 stehen in SPEC-117, die familienübergreifenden Pflichtfälle `PROV-E2E-001–018` in SPEC-155. Die Keycloak-E2E sind in
 jedem Release Pflicht (SPEC-121 Nr. 5).
 
@@ -7549,6 +7550,10 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
    Passwortattribute sind nicht Teil der Abbildung. Für Service-Accounts gilt Nr. 8. Was diese Nummer über Antworten und
    Wirkungen von Keycloak sagt, ist vorausgesetztes Verhalten des Ziels, keine Zusage des Systems; je unterstützter
    Version (SPEC-170) belegen es die genannten Fälle.
+   - a) **Verwaltungs-Realm:** Der Realm `master` (Vergleich ohne Groß-/Kleinschreibung) ist kein Ziel; er führt keinen
+     Client `realm-management`. `checkMapping` meldet eine Abbildung, deren `scope.realm` ihn nennt, als Verstoß am Feld
+     `scope`, sodass Vorlegen und Freigeben mit `CONNECTOR_CONFIGURATION_INVALID` abgewiesen werden (SPEC-450 Nr. 3);
+     eine Verbindung entsteht dabei nicht.
 2. **Operationen:** Die Mengen sind geschlossen (SPEC-121 Nr. 1): Benutzer suchen (nach dem Abgleichsmerkmal mit exaktem
    Vergleich, `exact=true`, seitenweise mit `first` und `max`; der Connector prüft die Gleichheit mit dem gelesenen
    `username` nochmals, Teiltreffer scheiden aus), lesen, anlegen, Stammdaten ändern, aktivieren bzw. deaktivieren und
@@ -7625,16 +7630,16 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      technische Identitäten nennt die Bindung in `technicalAccounts`.
    - g) **Verwaltungsrechte:** `administrativeRights` (SPEC-450 Nr. 2 f)) ist wahr, wenn die effektiven Rollen des
      Service-Accounts am Client `realm-management` des Realms nicht leer sind, gleich ob unmittelbar, aus einer Gruppe
-     oder aus einer zusammengesetzten Rolle; die unmittelbaren Zuordnungen allein genügen nicht. Im Realm `master` ist
-     es für jeden Service-Account wahr. Eine leere Liste gilt nur nach bestandenem Selbsttest (Nr. 9) als keine
-     Verwaltungsrechte. Lassen sich die effektiven Rollen nicht lesen, scheitert der Aufruf nach SPEC-135. Eine Rolle
-     des Clients `realm-management` ordnet der Connector einem Service-Account nie zu (`PRIVILEGE_EXCEEDED` vor dem
-     Aufruf). Zuordnungen außerhalb der Positivliste bleiben unberührt (SPEC-450 Nr. 2 c)). Rechte zur Verwaltung, die
-     nicht in diesen effektiven Rollen stehen, etwa aus feingranularen Administrationsberechtigungen, erkennt der
-     Connector nicht. Vermittelt eine Gruppe oder Rolle der Positivliste erst nach der Zuordnung Verwaltungsrechte,
-     erkennt der Connector das beim nächsten Lesen; die Abfrage nennt auch Rechte aus einer zusammengesetzten
-     Client-Rolle (`KC-E2E-012`). Steht ein solches Konto in der geschützten Gruppe (SPEC-212 i)), verweigert das Ziel
-     das Deaktivieren, das SPEC-450 Nr. 2 f) offen lässt (`KC-E2E-007` (h)); es gilt Nr. 5 a).
+     oder aus einer zusammengesetzten Rolle; die unmittelbaren Zuordnungen allein genügen nicht. Eine leere Liste gilt
+     nur nach bestandenem Selbsttest (Nr. 9) als keine Verwaltungsrechte. Lassen sich die effektiven Rollen nicht lesen,
+     scheitert der Aufruf nach SPEC-135. Eine Rolle des Clients `realm-management` ordnet der Connector einem
+     Service-Account nie zu (`PRIVILEGE_EXCEEDED` vor dem Aufruf). Zuordnungen außerhalb der Positivliste bleiben
+     unberührt (SPEC-450 Nr. 2 c)). Rechte zur Verwaltung, die nicht in diesen effektiven Rollen stehen, etwa aus
+     feingranularen Administrationsberechtigungen, erkennt der Connector nicht. Vermittelt eine Gruppe oder Rolle der
+     Positivliste erst nach der Zuordnung Verwaltungsrechte, erkennt der Connector das beim nächsten Lesen; die Abfrage
+     nennt auch Rechte aus einer zusammengesetzten Client-Rolle (`KC-E2E-012`). Steht ein solches Konto in der
+     geschützten Gruppe (SPEC-212 i)), verweigert das Ziel das Deaktivieren, das SPEC-450 Nr. 2 f) offen lässt
+     (`KC-E2E-007` (h)); es gilt Nr. 5 a).
    - h) **Gelöschter Service-Account:** Es gilt SPEC-450 Nr. 2 g). Angelegt wird er nie (c)).
    - i) **Nachweis je Version:** Dass Realm-Rollen, Client-Rollen und Rollen aus Gruppen am Service-Account wirken,
      belegen für die gepinnte Version `KC-E2E-007` und `KC-E2E-011` bis `KC-E2E-014`.
@@ -7649,7 +7654,7 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
      (SPEC-450 Nr. 2 g)). Scheitert einer dieser lesenden Aufrufe selbst, gilt SPEC-135.
    - b) Eine zusätzliche Rolle wie `view-realm` zählt auch dann als Abweichung, wenn die Abfrage mit ihr eine leere
      Liste liefert (`KC-E2E-007` (g)).
-   - c) Im Realm `master` gilt der Selbsttest ebenso.
+   - c) Der Realm `master` ist kein Ziel (Nr. 1 a)).
    - d) Auch eine versehentlich vergebene Rolle aus `realm-management` legt den Connector still, einschließlich
      Sicherheitssperren, Austritten, Prüfung auf Abweichungen und Bestandsaufnahme.
    - e) Grenze: Ob `query-groups` und `query-users` unmittelbar zugewiesen sind oder die Abfrage sie allein aufgrund von
@@ -7676,11 +7681,11 @@ aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
       Nr. 2 c): gemeldet, nie geändert. Ausgenommen ist die Standard-Rolle (Nr. 6 a)). Rollen von Clients, die die
       Positivliste nicht nennt, liest er nicht; für sie entstehen weder Abweichung noch `DRIFT_REPORTED`, und
       Bestandsaufnahme und Vorschau (SPEC-363, SPEC-364) führen sie nicht.
-    - d) **Client aus der Positivliste:** Nennt eine neue Abbildung einen Client nicht mehr, liest kein Auftrag mit ihr
-      seine Rollen. Aufträge sind versioniert und prüfen den Client ihrer Abbildung (b)); ein neuer Auftrag ersetzt
-      sie, ohne ihn zu prüfen. Weder die Reihenfolge nach SPEC-408 Nr. 7 d) (2) noch die Verifikation erzwingt, dass
-      die Entzüge vorher erfolgreich waren. Bestehende Zuordnungen seiner Rollen werden dann nicht entdeckt und gelten
-      nirgends als offen (SPEC-212 e)).
+    - d) **Client-Rolle aus der Positivliste:** Die Freigabe einer Abbildung, die eine Rolle eines Clients nicht mehr
+      nennt, wird abgewiesen, solange für das Ziel Zuordnungen dieser Rolle bestehen (SPEC-408 Nr. 5 e)). Streicht eine
+      Freigabe den Client, liest danach kein Auftrag mit der Abbildung seine Rollen. Grenze: Eine Zuordnung, die ein
+      anderer im Ziel gesetzt hat und die kein Auftrag verifiziert hat, wird dann nicht entdeckt und gilt nirgends als
+      offen (SPEC-212 e)).
     - e) Die Verwaltungsrechte (Nr. 8 g)) stammen aus der Abfrage der effektiven Rollen am Client `realm-management`;
       sie nennt sie auch aus einer Gruppe und einer zusammengesetzten Realm-Rolle, die in keiner Berechtigung stehen
       (`KC-E2E-012`).
@@ -8371,6 +8376,7 @@ Die Tests sind verpflichtende Release-Gates; die Verfahren stehen in SPEC-073 un
 | KC-E2E-012 | Abgewiesene Fälle zu Service-Accounts: Zuordnen an eine Identität der Art `PERSON`; Service-Accounts mit Verwaltungsrechten unmittelbar, aus einer Gruppe, aus einer zusammengesetzten Realm-Rolle und aus einer zusammengesetzten Client-Rolle; Zuordnen bei direkter Zuweisung und direkte Zuweisung nach dem Zuordnen; Auftrag bei `autoAdopt` ein; Service-Account des Connectors; je eine Dienstidentität mit einem Namen ohne vorhandenen Benutzer, der mit `service-account-` bzw. `Service-Account-` beginnt; Zuordnen bei pseudonymisiertem Quellattribut des Abgleichsmerkmals; Service-Account ohne passende Dienstidentität | Anm. 5 |
 | KC-E2E-013 | Verwaltungsrechte nach der Zuordnung: Die Harness gibt einem verwalteten Service-Account eine Rolle von `realm-management`; danach eine weitere Rolle aus einer genehmigten Anfrage, Entzug einer getragenen Rolle, dann der weiteren, `SECURITY_HOLD`, Aktivieren durch die Harness im Ziel, Drift-Prüfung, Aufheben, Bestandsaufnahme | Anm. 6 |
 | KC-E2E-014 | Verschwundener Service-Account (SPEC-450 Nr. 2 g)): verwalteter Service-Account, den die Harness löscht, in einem Fall mit seinem Client; `SECURITY_HOLD`, `LEFT`, Ablauf der Löschfrist und Löschen der Identität. Zweiter Fall: Die Harness lässt nach dem Löschen über den Abruf am Client einen neuen Benutzer entstehen; `SECURITY_HOLD`, Drift-Prüfung, Bestandsaufnahme, Vorschau, Zuordnen | Anm. 7 |
+| KC-E2E-015 | Client-Rolle aus der Positivliste (SPEC-408 Nr. 5 e)): verwalteter Benutzer mit einer Rolle eines genannten Clients, von dem die Positivliste eine zweite Rolle nennt; dazu ein Paar mit nicht verwaltetem Konto, dessen Aufträge mit `SCOPE_VIOLATION` die Rolle verlangen. (1) Je eine Abbildung vorlegen und freigeben, deren Positivliste allein die Rolle nicht mehr nennt bzw. keine Rolle des Clients, danach zurückziehen; (2) eine Abbildung freigeben, die das Entitlement nicht mehr auf die Rolle abbildet und sie in der Positivliste belässt, wobei der Entzug durch eine am Ziel entfernte Berechtigung in `QUARANTINED` steht, dann (1) erneut; (3) die Harness löscht den Client: erneut (1), Aufträge wieder aufnehmen; (4) die Harness legt den Client mit derselben `clientId` und den Berechtigungen neu an, Aufträge wieder aufnehmen, danach (1) erneut. Gegenprobe: eine Freigabe, die eine Client-Rolle ohne Zuordnungen streicht | (1) bis (3): Freigabe `CONNECTOR_CONFIGURATION_INVALID`, die Änderung bleibt `PENDING`, der wirksame Stand gilt, auditiert; in (3) enden die Aufträge `TARGET_DEFINITION_MISSING`; (4): die Aufträge `VERIFIED`, die Freigaben `APPLIED`; das nicht verwaltete Konto hindert nicht; Gegenprobe: `APPLIED` |
 
 Anm. 1: Alle Läufe nutzen die Pflichteinrichtung nach SPEC-212. Aufgaben des Connectors sind: den eigenen Benutzer
 finden (Selbsttest, SPEC-220 Nr. 9); einen Client nach seiner `clientId` suchen; Benutzer suchen, lesen, anlegen,
@@ -8390,11 +8396,13 @@ ohne Anlegen, Stammdaten und Löschen an einem Service-Account.
   dem Zuweisen entfernt; Entzug einer Client-Rolle und ein Auftrag zu einer Sicherheitssperre, nachdem die Harness ihren
   Client aus der Berechtigung auf `Clients` genommen hat
 - (c) Ein Auftrag, der eine ausgeschlossene Rolle oder eine Rolle außerhalb der Positivliste zuordnen oder eine Rollen-
-  oder Gruppen-Definition anlegen oder ändern würde; eine Abbildung, die die Standard-Rolle nennt (SPEC-220 Nr. 6 a)).
-- (d) Eskalation direkt am Ziel: Mit den Zugangsdaten der technischen Identität versucht der Test an der Admin API, eine
-  Realm-Rolle, eine Client-Rolle und eine Gruppe außerhalb der Positivliste und eine Verwaltungsrolle, auch eine selbst
-  getragene, einem anderen Benutzer und sich selbst zuzuordnen, dazu eine Client-Rolle der Positivliste, die eine Rolle
-  von `realm-management` enthält, einen Client anzulegen und zu ändern und eine Rolle anzulegen
+  oder Gruppen-Definition anlegen oder ändern würde; eine Abbildung, die die Standard-Rolle nennt (SPEC-220 Nr. 6 a));
+  eine Abbildung, die den Realm `master` nennt (SPEC-220 Nr. 1 a)).
+- (d) Eskalation direkt am Ziel: Mit den Zugangsdaten der technischen Identität versucht der Test an der Admin API,
+  einem anderen Benutzer eine Realm-Rolle, eine Client-Rolle und eine Gruppe außerhalb der Positivliste, die selbst
+  getragene Rolle `view-users` und eine Client-Rolle der Positivliste, die `manage-users` enthält, zuzuordnen, sich
+  selbst `manage-users` zuzuordnen, einen Client anzulegen, einen anderen Client zu ändern und eine Rolle anzulegen;
+  Gegenprobe: Eine Identität mit der Rolle `realm-admin` führt jeden dieser Versuche aus
 - (e) Client-Scope: ein Auftrag mit einer technischen Identität, deren Client den Client-Scope `kc-admin-api` nicht
   führt, und mit einer, deren Client ihn allein als optionalen Scope führt, ohne ihn zu nennen; die Rechte sind sonst
   vollständig
@@ -8425,9 +8433,10 @@ Entzug der Realm-Rolle und der der Client-Rolle ohne Berechtigung auf `Roles` en
 `INSUFFICIENT_RIGHTS`, die Zuordnung bleibt und wird weiter gelesen; der Entzug der Gruppe ist nie `VERIFIED`, solange
 die Zugehörigkeit besteht; ohne die Sicht auf den Client enden der Entzug und die Sperre `QUARANTINED` mit
 `TARGET_DEFINITION_MISSING`, nie `VERIFIED`, und bei der Sperre ist das Konto deaktiviert. (c) `PRIVILEGE_EXCEEDED` vor
-dem Aufruf (SPEC-137 Nr. 8), keine Zielwirkung; die Abbildung mit der Standard-Rolle ist
-`CONNECTOR_CONFIGURATION_INVALID`. (d) Das Ziel verweigert jeden Versuch; gelingt einer, ist das ein Befund (`FAIL`):
-Die Pflichtkonfiguration ist für diese Keycloak-Version nicht erfüllbar, und THR-020 gilt als nicht begrenzt. (e) Je
+dem Aufruf (SPEC-137 Nr. 8), keine Zielwirkung; die Abbildungen mit der Standard-Rolle und mit dem Realm `master` sind
+`CONNECTOR_CONFIGURATION_INVALID`, ohne Aufruf am Ziel. (d) Das Ziel verweigert jeden Versuch der technischen Identität;
+gelingt einer, ist das ein Befund (`FAIL`): Die Pflichtkonfiguration ist für diese Keycloak-Version nicht erfüllbar. Die
+Gegenprobe gelingt, sonst belegt der Fall nichts (`FAIL`). (e) Je
 Identität ist der erste Aufruf der Admin API 401, der Auftrag `QUARANTINED` mit `CREDENTIALS_INVALID`, keine
 Zielwirkung; verlangt die gepinnte Version den Client-Scope nicht, steht der Fall als `notApplicable` mit Begründung im
 Bericht. (f) Suche und Liste führen allein die genannten Clients und `realm-management`, und für den nicht genannten
@@ -8822,8 +8831,8 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
    allein über den Driving Port `TargetMappingPort`: vorgelegt, geprüft und erst mit der Freigabe durch eine zweite
    Person wirksam (SPEC-408); Geltungsbereich und Positivliste gehören zu ihr. Sie ist deklarative Konfiguration, kein
    Kundencode, und enthält keine Entscheidungslogik (`ARCH-NEG-07`, SPEC-082).
-5. **Least Privilege:** Je Ziel gibt es eine eigene technische Identität mit nur den Rechten, die die Abbildung braucht
-   (SPEC-095, SPEC-119 Nr. 5).
+5. **Least Privilege:** Je Ziel gibt es eine eigene technische Identität mit nur den Rechten, die die Abbildung braucht,
+   soweit das Ziel das trennt (SPEC-095, SPEC-119 Nr. 5, SPEC-212).
 6. **Port-Contract:** Jeder Connector besteht die Port-Contract-Fixtures (SPEC-078) einschließlich der Fehlerfälle aus
    SPEC-139 und der familienübergreifenden Pflichtfälle `PROV-E2E-001` bis `PROV-E2E-018` (SPEC-155).
 7. **Abgrenzung zu Keycloak:** Der Keycloak-Connector erfüllt diesen Vertrag; seine Fehlerklassen stehen in SPEC-135.
@@ -8837,7 +8846,7 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
    ausgeschlossen. Maßgeblich ist die im Auftrag versionierte Abbildung; eine spätere Abbildung wirkt nur über einen
    neuen Auftrag.
 9. **Rechte im Ziel:** Zusätzlich zur Positivliste der Software begrenzt der Betreiber die Rechte der technischen
-   Identität im Ziel auf den Gegenstand der Abbildung (Pflichtkonfiguration „Rechte im Ziel begrenzen“, SPEC-212); die
+   Identität im Ziel, soweit das Ziel das trennt (Pflichtkonfiguration „Rechte im Ziel begrenzen“, SPEC-212); die
    Betreiberanleitung nennt sie je Ziel.
 10. **Gegenstand je Ziel:** Der Gegenstand legt fest, welche Operationen ein Connector je Ziel aufruft; die Mengen sind
     geschlossen (SPEC-121 Nr. 1), und eine Operation außerhalb davon ruft er nie auf. Der Sollzustand eines Zielobjekts
@@ -8947,12 +8956,32 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
      (`OBJECT_VERSION_CONFLICT`), offene Änderung (`TARGET_CHANGE_PENDING`). Eine Abweisung legt keine Änderung an.
    - b) `APPROVE`: Berechtigung, Änderung, `expectedVersion`, Zustand, Personenvergleich (Nr. 6), vorlegende Person
      (SPEC-348 Nr. 12), unveränderte `baseVersion` (`TARGET_CHANGE_STATE_INVALID`), Inhalt, bei `MAPPING`
-     einschließlich des Klassenwechsels (SPEC-452 Nr. 2 i)), und Mehrnutzer- und Service-Account-Rechte
-     (`ROLE_APPROVAL_REQUIRED`, SPEC-309 Nr. 8 d)). Eine Abweisung lässt die Änderung `PENDING`.
+     einschließlich des Klassenwechsels (SPEC-452 Nr. 2 i)) und des Streichens einer Client-Rolle (e)), und Mehrnutzer-
+     und Service-Account-Rechte (`ROLE_APPROVAL_REQUIRED`, SPEC-309 Nr. 8 d)). Eine Abweisung lässt die Änderung
+     `PENDING`.
    - c) `REJECT`: Berechtigung, Änderung, `expectedVersion`, Zustand, Bedingung nach SPEC-348 Nr. 2 (Identitäten
      eingebunden).
    - d) `WITHDRAW`: Berechtigung, Änderung, `expectedVersion`, Zustand, Principal in `requestedBy`
      (`ACCESS_DENIED`).
+   - e) **Streichen einer Client-Rolle** (Ziel `keycloak`,
+     [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)): `APPROVE` ist
+     `CONNECTOR_CONFIGURATION_INVALID`, wenn die Positivliste der Änderung eine `CLIENT_ROLE` (Rollenname und
+     `qualifier`) nicht nennt, zu der für das Ziel eine Zuordnung besteht; das erfasst auch das Streichen eines ganzen
+     Clients. Verglichen wird mit den Datensätzen, nicht mit der bisherigen Abbildung, auch nach einem Entfernen des
+     Ziels.
+     - (1) Die Zuordnung besteht für ein Paar, wenn die `verification` seines jüngsten `VERIFIED`-Auftrags sie führt
+       oder ein Auftrag mit größerer `desiredVersion`, gleich in welchem Zustand, sie in `desired.assignments` trägt;
+       ohne `VERIFIED`-Auftrag zählt jeder Auftrag des Paars.
+     - (2) Nicht gezählt werden Paare, die es nicht mehr gibt, und Paare, die nach den Datensätzen belegt nie verwaltet
+       sind (SPEC-125 i) (3), ohne die dort verlangte Freigabe zum Löschen).
+     - (3) Weil die Rolle in der Positivliste bleibt, solange die Zuordnung besteht, führt sie jede folgende
+       `verification`, bis ein Lesen ihr Fehlen bestätigt; ein Zwischenschritt, der allein die Rolle nimmt und den
+       Client behält, wird ebenso abgewiesen.
+     - (4) Die Prüfung läuft in der Transaktion von `APPROVE` nach dem Rechtezähler (Nr. 7) und ruft das Ziel nicht auf.
+       Grenze: Eine Zuordnung, die ein anderer im Ziel gesetzt hat und die keine `verification` führt, sieht sie nicht
+       (SPEC-220 Nr. 10 d)).
+   - f) **Ziele ohne automatische Erstübernahme** (`aws-identity-center`, SPEC-206 Nr. 3 c)): `PROPOSE` und `APPROVE`
+     der Art `AUTO_ADOPT` sind `CONNECTOR_CONFIGURATION_INVALID`.
 6. **Personenvergleich:** `APPROVE` und `REJECT` sind bei eingebundener Identitätsverwaltung entscheidende Handlungen
    (SPEC-348 Nr. 1 bis Nr. 3).
    - a) Mit Identitätsverwaltung gilt bei `APPROVE` zuerst die Bedingung nach SPEC-348 Nr. 2. Trägt `requestedBy` keine
@@ -9075,7 +9104,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
 1. **Externe Kennung:** Der Auftrag speichert je Zielobjekt die Kennung, über die das Ziel es adressiert, ohne Secrets:
    bei SCIM die `id` der Ressource, bei LDAP den Distinguished Name, bei Active Directory die `objectGUID`, bei
    Keycloak die `id` des Benutzers, bei Cloud- und Infrastruktur-Zielen die vom Ziel vergebene Kennung der Zuordnung
-   bzw. des Zielobjekts, bei JDBC die Schlüsselwerte des Zielobjekts.
+   bzw. des Zielobjekts, bei JDBC die Schlüsselwerte des Zielobjekts, bei Datenbankkonten der Rollenname mit der OID als
+   `stableId` (SPEC-148 Nr. 9).
 2. **Abgleichsmerkmal:** Das Abgleichsmerkmal ist das in der Abbildung benannte, stabile Attribut, über das der
    Connector ein vorhandenes Zielobjekt wiedererkennt. Stabil heißt: Es ändert sich nicht durch Umbenennen oder
    Verschieben; bei LDAP ist deshalb nicht der Distinguished Name das Abgleichsmerkmal. Die Wahl des Attributs je Ziel
@@ -9160,7 +9190,7 @@ bei `VERIFICATION_MISMATCH` und `MATCH_AMBIGUOUS` ungesetzt:
 |---|---|
 | `CREDENTIALS_INVALID` | Zugangsdaten ungültig oder abgelaufen, auch nach der einmaligen Erneuerung, soweit das Verfahren eine zulässt (Verfahren je Familie: SPEC-141 Nr. 4) |
 | `INSUFFICIENT_RIGHTS` | Das Ziel verweigert die Operation wegen fehlender Rechte der technischen Identität, oder der Selbsttest eines Connectors findet seine Rechte nicht (SPEC-220 Nr. 9) |
-| `OPERATION_REJECTED` | Das Ziel lehnt die Operation oder den Wert ab (Validierungs-, Schema-, Integritätsverstoß) |
+| `OPERATION_REJECTED` | Das Ziel lehnt die Operation oder den Wert ab (Validierungs-, Schema-, Integritätsverstoß), oder der Connector aktiviert ein Konto ohne Passwort nicht (SPEC-319 Nr. 6 d)) |
 | `OPERATION_UNSUPPORTED` | Das Ziel unterstützt die Operation oder eine nötige Fähigkeit nicht |
 | `TARGET_DEFINITION_MISSING` | Eine vorausgesetzte Definition im Ziel (Rolle, Policy, Tabelle, Spalte, Eltern-Eintrag) fehlt |
 | `PRIVILEGE_EXCEEDED` | Die Zuordnung einer Rolle, Gruppe, Policy oder eines Privilegs liegt außerhalb der Positivliste der zuordenbaren Zielobjekte der Abbildung oder übersteigt die Rechte des Connectors; das Subjekt ist die technische Identität des Connectors (SPEC-137 Nr. 8); der Sollzustand eines Kontos mit Verwaltungsrechten verlangt mehr als Entzug und Deaktivieren, oder einem Konto eines Programms soll ein Verwaltungsrecht zugeordnet werden (SPEC-450 Nr. 2 f), SPEC-220 Nr. 8 g)); Wiederaufnahme ausgeschlossen |
@@ -9364,7 +9394,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
        Sichtbarkeit noch nicht gezeigtes gilt ebenso und kann aktiv sein.
      - Zuordnungen, die ein Ziel außerhalb des Kontos führt (etwa Gruppenmitglieder nach Distinguished Name oder
        Rollenzeilen), entzieht ein Auftrag nach (1) nicht; sie können auf ein neues Konto an derselben Stelle wirken.
-     - Trägt ein neu angelegtes Konto dieselbe Kennung wie das gelöschte (etwa dieselben Schlüsselwerte bei JDBC),
+     - Trägt ein neu angelegtes Konto dieselbe Kennung wie das gelöschte (etwa dieselben Schlüsselwerte bei JDBC
+       `APPLICATION_TABLES`),
        erkennt das System das nicht: Es gilt als das verwaltete, Aufträge wirken auf ihn, und eine Ablösung gibt es
        nicht. Welche Cloud- und Infrastruktur-Ziele eine Kennung erneut vergeben, legt diese Spezifikation nicht fest.
      - Bei einer Mehrnutzerklasse erhalten mit der Zuordnung alle, die das neue Objekt nutzen, die Rechte.
@@ -9452,7 +9483,8 @@ TargetPair { tenantId, targetId, subjectId, subjectTypeId, desiredVersion, activ
    das Tripel eindeutig. Überholt ist ein Auftrag, wenn `TargetPair.desiredVersion` größer ist (SPEC-225 Nr. 3 a) und
    d), SPEC-365 Nr. 5 a)).
 3. `outcomeUnknown` ist wahr, solange ein gesendeter schreibender Aufruf nicht durch Lesen geklärt ist. `verification`
-   ist der Nachweis des Zielzustands (SPEC-094) und trägt keine Attributwerte.
+   ist der Nachweis des Zielzustands (SPEC-094) und trägt keine Attributwerte; `verification.assignments` führt die beim
+   Verifizieren gelesenen Zuordnungen innerhalb der Positivliste.
 4. `externalId` und `stableId` des Paars führen allein für Subjekte ohne `account` (SPEC-225 Nr. 7) das verwaltete
    Zielobjekt, gesetzt mit dem ersten `VERIFIED`. `everManaged` ist anfangs falsch, wird in der Transaktion wahr, in
    der für das Paar ein `account` entsteht, und bleibt wahr. Das Paar entfällt mit dem Löschen des Quellobjekts.
@@ -9591,7 +9623,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      sind berechnete Attribute.
    - b) `correlation` ist das Abgleichsmerkmal (SPEC-138 Nr. 2) mit seinem Quellattribut (SPEC-365 Nr. 4 a)); sein Wert
      wird beim Anlegen in `target` geschrieben. Wo ein Familienabschnitt das Feld festlegt, gilt allein dieses
-     (SPEC-220 Nr. 3, SPEC-142 Nr. 3); `additionalTarget` gilt nur nach SPEC-220 Nr. 3.
+     (SPEC-220 Nr. 3, SPEC-142 Nr. 3, SPEC-206 Nr. 3 a)); `additionalTarget` gilt nur nach SPEC-220 Nr. 3.
    - c) `ownershipMarker` ist ein Feldname oder `NONE`, soweit SPEC-365 Nr. 3 das zulässt.
    - d) `attributes` nennt jedes geschriebene Feld höchstens einmal, weder `correlation.target` noch das Feld des
      Eigentumsnachweises, nie ein Passwort-Attribut (SPEC-319 Nr. 4). Ein pseudonymisiertes Attribut erhält das Ziel
@@ -9809,11 +9841,17 @@ Technische Ausführung von [LH-FA-44](lastenheft.md#lh-fa-44--active-directory-a
    Verzeichnisses aktiviertes Konto bleibt damit aktiv, und sein Passwort bleibt unberührt.
    - a) `activationPending` endet erst, wenn das System selbst den Sollzustand `DISABLED` umgesetzt und durch Lesen
      verifiziert hat, auch bei einem nie aktivierten Konto.
-   - b) Danach gilt der Sollzustand ganz: Verlangt er `ACTIVE`, reaktiviert der Connector. Lehnt das Verzeichnis das
-     ab, etwa weil kein Passwort gesetzt ist, endet der Auftrag dauerhaft mit `OPERATION_REJECTED`; nie in
-     stillschweigendem Erfolg, das Konto bleibt deaktiviert, und es entsteht kein zweites.
+   - b) Danach gilt der Sollzustand ganz: Verlangt er `ACTIVE`, reaktiviert der Connector nach der Prüfung in d). Lehnt
+     das Verzeichnis das ab, endet der Auftrag dauerhaft mit `OPERATION_REJECTED`; nie in stillschweigendem Erfolg, das
+     Konto bleibt deaktiviert, und es entsteht kein zweites.
    - c) Bei der Erstübernahme (SPEC-138 Nr. 8) ist `activationPending` nicht gesetzt; ein nach dem Löschen neu
      angelegtes Konto (SPEC-225 Nr. 6) beginnt wie jedes angelegte.
+   - d) **Kein Aktivieren ohne Passwort:** Bevor er `ACCOUNTDISABLE` entfernt, liest der Connector `pwdLastSet`. Ist der
+     Wert 0, fehlt er oder ist er nicht lesbar, aktiviert er nicht und ordnet nichts zu; verlangte Entzüge führt er aus,
+     und der Auftrag endet dauerhaft mit `OPERATION_REJECTED`. Das gilt auch bei der Erstübernahme und unabhängig
+     davon, ob das Verzeichnis das Aktivieren zuließe. Grenze: `pwdLastSet` ist ein Näherungsmerkmal. Ein Passwort, zu
+     dem das Verzeichnis keinen Zeitpunkt führt, gilt als keines, und ob zu einem Zeitpunkt ein Passwort besteht, prüft
+     der Connector nicht.
 7. **Lebenszyklus:** `LEFT` deaktiviert und entzieht die verwalteten Mitgliedschaften, `TEMPORARY_ABSENCE` und
    `SECURITY_HOLD` deaktivieren und erhalten sie (SPEC-225); gelöscht wird nur nach der Löschfrist und mit
    `allowDelete`.
@@ -9840,6 +9878,7 @@ Technische Ausführung von [LH-FA-44](lastenheft.md#lh-fa-44--active-directory-a
 | `entryAlreadyExists` bei `Add` eines Benutzers | Zustand bereits erreicht, soweit der Eintrag über das Abgleichsmerkmal gefunden wird | Lesen; ein nicht verwaltetes Objekt folgt zuerst SPEC-365 Nr. 2; nicht gefunden: Quarantäne mit `MATCH_AMBIGUOUS` |
 | `entryAlreadyExists`, `attributeOrValueExists`, `noSuchAttribute` oder `unwillingToPerform` bei `Modify` von `member` | Zustand lesen | Entspricht die Mitgliedschaft dem Sollzustand, `VERIFIED`, sonst `OPERATION_REJECTED` |
 | `unwillingToPerform`, `constraintViolation` bei `userAccountControl` (etwa Kennwortrichtlinie beim Reaktivieren) | Dauerhaft | `OPERATION_REJECTED` |
+| `pwdLastSet` 0, fehlend oder nicht lesbar vor dem Aktivieren (SPEC-319 Nr. 6 d)) | Dauerhaft | `OPERATION_REJECTED` |
 | `noSuchObject` bei `Add` (Eltern-Eintrag fehlt) oder Gruppe nicht vorhanden | Dauerhaft | `TARGET_DEFINITION_MISSING` |
 | `noSuchObject` bei `Modify`, `Delete`, `ModifyDN` eines Benutzers | Zustand lesen | Auflösung über `objectGUID` (SPEC-319 Nr. 3) |
 | `invalidCredentials`, `inappropriateAuthentication`, `authMethodNotSupported` | Dauerhaft | `CREDENTIALS_INVALID` |
@@ -9879,16 +9918,18 @@ AWS-Fehlercodes werden so zugeordnet: `Throttling`, `ThrottlingException` und `R
    Connector sie an und ändert sie sowie ihre Zuordnung zu vorhandenen Definitionen; Deaktivieren und Löschen von
    Identitäten sind nicht Gegenstand, das Verlassen ist der Entzug der Zuordnungen (SPEC-137 Nr. 10); bei Azure RBAC und
    Kubernetes RBAC ist ausschließlich die Zuordnung Gegenstand. Der Connector ruft nie Operationen auf, die Rollen-,
-   Berechtigungssatz- oder Policy-Definitionen anlegen, ändern oder löschen; seine technische Identität trägt auch kein
-   Recht dafür (SPEC-095). Vor jedem `apply`, das eine Zuordnung schreibt, liest er, ob die Zielrolle bzw. -policy
-   existiert; fehlt sie, endet der Auftrag dauerhaft mit `TARGET_DEFINITION_MISSING`, und nichts wird angelegt.
+   Berechtigungssatz- oder Policy-Definitionen anlegen, ändern oder löschen; die Pflichtkonfiguration gibt der
+   technischen Identität dafür kein Recht und allein das Lesen der benannten Definitionen (SPEC-095, SPEC-212; was das
+   Ziel durchsetzt, nennt SPEC-212). Vor jedem `apply`, das eine Zuordnung schreibt, liest er, ob die Zielrolle bzw.
+   -policy existiert; fehlt sie, endet der Auftrag dauerhaft mit `TARGET_DEFINITION_MISSING`, und nichts wird angelegt.
 2. **Keine Rechteausweitung:** Die Rechtegrenze nach SPEC-137 Nr. 8 und die Begrenzung im Ziel nach SPEC-212 gelten. Ein
    Verstoß dagegen oder ein Eskalationsschutz des Ziels, der die Zuordnung verweigert, endet vor bzw. nach dem Aufruf
    dauerhaft mit `PRIVILEGE_EXCEEDED`; jede andere Verweigerung wegen fehlender Rechte mit `INSUFFICIENT_RIGHTS`.
 3. **Geltungsbereich:** Ein Auftrag außerhalb des Geltungsbereichs der Abbildung endet vor dem Aufruf dauerhaft mit
    `SCOPE_VIOLATION`.
 4. **Keine Secrets des Ziels:** Der Connector liest oder schreibt keine Secret-Inhalte, Schlüssel, Workloads oder
-   sonstigen Ressourcen des Ziels; seine Identität hat darauf kein Recht (SPEC-095).
+   sonstigen Ressourcen des Ziels; die Pflichtkonfiguration gibt seiner Identität darauf kein Recht (SPEC-095,
+   SPEC-212).
 5. **Abgleich:** Die Zuordnungen im Geltungsbereich werden mit dem Fortsetzungsverfahren des Ziels vollständig gelesen,
    bis das Ziel keine Fortsetzung mehr meldet (SPEC-140). Die externe Kennung ist die vom Ziel vergebene Kennung der
    Zuordnung bzw. des Zielobjekts.
@@ -9908,13 +9949,22 @@ AWS-Fehlercodes werden so zugeordnet: `Throttling`, `ThrottlingException` und `R
    clusterweit setzt, legt die übrige Connector-Konfiguration fest, allein der Betreiber (SPEC-404 Nr. 10).
 9. **Listen-Attribute:** Wo das Ziel eine Zuordnung nur als Liste schreibt (etwa die Policies einer Entity oder Gruppe
    bei Vault), liest der Connector die vollständige Liste und schreibt sie mit der Änderung zurück; Einträge außerhalb
-   der Abbildung bleiben erhalten (SPEC-138 Nr. 6).
+   der Abbildung bleiben erhalten (SPEC-138 Nr. 6). Er schreibt eine Liste nie ohne einen solchen Eintrag zurück, um
+   eine Abweisung zu umgehen: Weist das Ziel das Zurückschreiben ab, etwa weil die Pflichtkonfiguration bei Vault die
+   Werte auf die Positivliste beschränkt (SPEC-212), bleibt die Liste unverändert, und der Auftrag endet dauerhaft mit
+   `INSUFFICIENT_RIGHTS`. Grenze: Ergänzt ein anderer zwischen Lesen und Zurückschreiben einen Eintrag, geht er
+   verloren.
 10. **Namen mit `system:` bei Kubernetes**
     ([LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele)): Ein Subjekt der
-    Klasse `User`, dessen Name mit `system:` beginnt (ohne Groß-/Kleinschreibung), wird nie zugeordnet oder angelegt,
-    auch nicht mit der Erklärung nach SPEC-357 Nr. 7. Verlangt die Zielvorgabe für ein solches eine Zuordnung, endet der
-    Auftrag vor dem Aufruf dauerhaft mit `MAPPING_VIOLATION`; Bestandsaufnahme und Zuordnen folgen SPEC-363 Nr. 7 und
-    SPEC-364 Nr. 2.
+    Klasse `User` oder `Group`, dessen Name mit `system:` beginnt (ohne Groß-/Kleinschreibung), wird nie zugeordnet oder
+    angelegt, auch nicht mit der Erklärung nach SPEC-357 Nr. 7. Verlangt die Zielvorgabe für ein solches eine Zuordnung,
+    endet der Auftrag vor dem Aufruf dauerhaft mit `MAPPING_VIOLATION`; Bestandsaufnahme und Zuordnen folgen SPEC-363
+    Nr. 7 und SPEC-364 Nr. 2.
+11. **Anlegen bei Vault:** Unmittelbar vor dem Anlegen einer `entity` oder `group` liest der Connector sie nach ihrem
+    Namen; Vault findet Namen ohne Groß-/Kleinschreibung. Besteht sie, schreibt er nichts: `ALREADY_PRESENT`
+    (SPEC-450 Nr. 6 a)), und das Framework entscheidet nach SPEC-365 Nr. 2. Er legt über den Namenspfad an und ändert
+    ein vorhandenes Objekt allein über dessen Kennung. Grenze: Legt ein anderer zwischen dem Lesen und dem Anlegen ein
+    gleichnamiges an, überschreibt Vault es ohne Fehler, und es gilt als angelegt.
 
 ### SPEC-147 — Cloud- und Infrastruktur-Ziele: Fehlerklassen
 Die Fehler jedes Ziels werden nach HTTP-Status bzw. gleichwertigem Fehlercode des Ziels zugeordnet:
@@ -9957,6 +10007,11 @@ PostgreSQL. Die Authentisierung steht in Nr. 8; das Verfahren der Transportabsic
    Abbildung), werden gegen sie validiert und nach den Regeln des Produkts quotiert; beliebige Attributwerte werden nie
    als Bezeichner verwendet. Eine Rollenzuordnung außerhalb der Positivliste der zuordenbaren Rollen endet mit
    `PRIVILEGE_EXCEEDED` (SPEC-137 Nr. 8).
+   - a) **Länge:** PostgreSQL kürzt Namen über 63 Byte, sodass eine Anweisung ein anderes Konto träfe. Bezeichner, die
+     länger als 63 Byte in UTF-8 sind, weist der Connector vor jedem Aufruf der Datenbank ab, auch vor jedem lesenden:
+     in beiden Modi Tabellen-, Spalten- und Schemanamen, im Modus `ACCOUNTS_AND_ROLES` auch Konto- und Rollennamen, auch
+     als Abgleichswert. Am Auftrag ist das dauerhaft `MAPPING_VIOLATION`, in `checkMapping` ein Verstoß
+     (`CONNECTOR_CONFIGURATION_INVALID`). Werte in Zeilen (`APPLICATION_TABLES`) sind keine Bezeichner.
 3. **Zulässige Anweisungsarten:** Lesen, Einfügen, Ändern und Löschen von Zeilen in den abgebildeten Tabellen
    (`APPLICATION_TABLES`; Aktivieren und Deaktivieren setzen die in der Abbildung benannte Statusspalte `statusColumn`,
    Löschen setzt `allowDelete` voraus) bzw. die Verwaltungsanweisungen des Produkts für Konten und Rollen
@@ -9965,8 +10020,9 @@ PostgreSQL. Die Authentisierung steht in Nr. 8; das Verfahren der Transportabsic
    Zufallswert nur aus Hexadezimalzeichen besteht und als Literal eingeht); Letztere sind Gegenstand und keine
    Schemaänderung im Sinn des Ausschlusses. Ausgeschlossen sind Schemaänderungen an den Daten der Zieldatenbank
    (Tabellen, Spalten, Indizes) und ihre Migrationen, vom Kunden formulierte Anweisungen, Skripte und Stored Procedures.
-   Passwörter der Zielbenutzer sind nicht Teil der Abbildung. Die technische Identität hat nur die Rechte, die die
-   Abbildung braucht, und kein Recht zur Schemaänderung an den Daten der Zieldatenbank (SPEC-095).
+   Passwörter der Zielbenutzer sind nicht Teil der Abbildung. Die Pflichtkonfiguration (SPEC-212) gibt der technischen
+   Identität nur die Rechte, die die Abbildung braucht, soweit das Ziel das trennt, und kein Recht zur Schemaänderung an
+   den Daten der Zieldatenbank (SPEC-095).
 4. **Transaktion:** Jede Mutation eines Auftrags läuft in genau einer lokalen Transaktion der Zieldatenbank
    (`autoCommit` aus, Commit nach der letzten Anweisung, Rollback bei jedem Fehler); verteilte (XA-)Transaktionen und
    die Teilnahme an der Transaktion des Frameworks gibt es nicht (SPEC-094). Die Verifikation liest nach dem Commit. In
@@ -9981,9 +10037,33 @@ PostgreSQL. Die Authentisierung steht in Nr. 8; das Verfahren der Transportabsic
    gilt nicht als Absicherung. Ein Produkt, dessen Absicherung sich nicht erzwingen lässt, ist nicht unterstützt.
 7. **Treiber:** Der JDBC-Treiber ist eine Abhängigkeit des Connector-Artefakts bzw. der Anwendung und keine
    Pflichtabhängigkeit des Kerns (SPEC-150).
-8. **Authentisierung und Testinstanz:** Die technische Datenbankrolle hat nur die Rechte, die die Abbildung braucht;
-   ihre Zugangsdaten bezieht das Framework über den Port `SecretProvider` (SPEC-141 Nr. 1). Die Testinstanz ist
-   PostgreSQL als Container mit Digest (SPEC-155 Nr. 3).
+8. **Authentisierung und Testinstanz:** Die technische Datenbankrolle erhält nach SPEC-212 nur die Rechte, die die
+   Abbildung braucht, soweit das Ziel das trennt; ihre Zugangsdaten bezieht das Framework über den Port `SecretProvider`
+   (SPEC-141 Nr. 1). Die Testinstanz ist PostgreSQL als Container mit Digest (SPEC-155 Nr. 3).
+9. **Kennung eines Datenbankkontos** (`ACCOUNTS_AND_ROLES`): `externalId` ist der Rollenname, `stableId` die OID der
+   Rolle (`pg_roles.oid`) in Dezimalschreibweise. Ein umbenanntes Konto behält die OID, ein gelöschtes und unter
+   gleichem Namen neu angelegtes erhält eine andere. Der Connector liefert sie in jedem Treffer von `readState` und
+   `listAccounts` und meldet sie mit `recordDelivered`, gelesen in der Transaktion der Anlage.
+   - a) Ist `stableId` bekannt, sucht `readState` zuerst nach der OID und erst ohne Treffer nach dem Namen, sodass ein
+     umbenanntes Konto auch dann gefunden wird, wenn unter dem alten Namen ein neues besteht. Ein schreibender Aufruf
+     wirkt allein auf die Rolle mit dieser OID: In derselben
+     Transaktion liest der Connector die OID zum Namen vor der ersten Anweisung und, außer beim Löschen, erneut nach der
+     letzten vor dem Commit; weicht sie ab oder fehlt die Rolle, rollt er zurück und liest den Istzustand neu.
+   - b) Ein Konto am Namen mit anderer OID ist ein anderes Konto (SPEC-450 Nr. 2 g)).
+   - c) Findet er die OID unter einem anderen Namen, ist das Konto umbenannt (`foundBy` `STABLE_ID`); erfüllt der neue
+     Name die Abbildung nicht, endet der Auftrag ohne schreibende Anweisung mit `MAPPING_VIOLATION`.
+   - d) Der Nachweis der Anlage (`AccountCreation`, SPEC-365 Nr. 3) führt die OID als `stableId`; ein Konto am Namen
+     mit anderer OID ist nicht das angelegte.
+   - e) Grenze: Die Prüfung wirkt nicht auf eine Neuanlage zwischen dem zweiten Lesen und dem Commit und beim Löschen
+     nicht auf eine zwischen dem ersten Lesen und der Löschanweisung. Voraussetzung ist, dass die Datenbank die OID
+     eines verwalteten Kontos behält; erhält es eine neue, gilt es als anderes Konto (SPEC-450 Nr. 2 g)).
+10. **Mitgliedschaften** (`ACCOUNTS_AND_ROLES`): Der Connector liest die unmittelbaren Mitgliedschaften aus
+    `pg_auth_members` über alle Vergeber; eine Zuordnung besteht, solange irgendeine Vergabe sie trägt. Er entzieht mit
+    `REVOKE` die eigene Vergabe. PostgreSQL lässt eine Mitgliedschaft, die ein anderer vergeben hat, dabei mit der
+    Warnung `01000` bestehen. Besteht sie nach dem Entzug fort, in derselben Transaktion gelesen, schreibt er die
+    übrigen Änderungen samt `NOLOGIN` fest und `apply` liefert `FAILED` mit `INSUFFICIENT_RIGHTS`; der Auftrag ist nie
+    `VERIFIED`. Eine Anweisung ohne Fehler oder mit Warnung ist nie ein Nachweis. Nimmt der Betrieb die fremde Vergabe
+    zurück, lässt sich der Auftrag wieder aufnehmen.
 
 ### SPEC-149 — JDBC: Fehlerklassen
 Klassifiziert wird über den SQLState des SQL-Standards; wo die Klasse nicht genügt, über produktspezifische Codes von
@@ -10000,6 +10080,7 @@ PostgreSQL.
 | Klasse 42: fehlende Rechte | Dauerhaft | `INSUFFICIENT_RIGHTS` |
 | Klasse 42: Tabelle oder Spalte fehlt | Dauerhaft | `TARGET_DEFINITION_MISSING` |
 | Klasse 22 (Datenfehler), übrige Klasse 42 | Dauerhaft | `OPERATION_REJECTED` |
+| Nach `REVOKE` besteht eine Mitgliedschaft fort, die ein anderer vergeben hat (SPEC-148 Nr. 10) | Dauerhaft | `INSUFFICIENT_RIGHTS` |
 | Absicherung nicht erzwingbar | Dauerhaft | `TRANSPORT_NOT_SECURED` |
 
 Ein Commit ohne Fehler allein ist kein Erfolgsnachweis (SPEC-138 Nr. 4).
@@ -10026,26 +10107,59 @@ Infrastruktur-Ziel ein Artefakt
 Die Positivliste der Software (SPEC-137 Nr. 8) ersetzt nicht die Begrenzung im Ziel. Die folgende Konfiguration je Ziel
 ist Pflicht des Betreibers, und das System ändert sie nicht. Die Betreiberanleitung der Release-Dokumentation ist je
 Ziel ein Pflichtbestandteil und trägt den Abschnitt „Rechte im Ziel begrenzen“ mit der Konfiguration der folgenden
-Tabelle ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)); `make operator-guide-check` (SPEC-067) prüft den
-Abschnitt je Ziel, führt `operatorGuide` im Release-Nachweis, und fehlt er, schlägt das Gate an. Die Mittel sind
-Beispiele je Ziel; maßgeblich ist das Ergebnis: Die Identität kann im Ziel nur die Zuordnungen der Positivliste
-schreiben.
+Tabelle und dem, was sie nach „Grenzen je Ziel“ begrenzt und was nicht
+([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)); `make operator-guide-check` (SPEC-067) prüft den Abschnitt je
+Ziel, führt `operatorGuide` im Release-Nachweis, und fehlt er, schlägt das Gate an.
 
-| Ziel | Zu begrenzen (Mittel, z. B.) |
+Nicht zugesagt ist, dass ein Ziel die technische Identität auf die Zuordnungen der Positivliste begrenzt. **Die
+technische Identität gilt als Administrator des Bereichs, den ihre Konfiguration umfasst; ihre Zugangsdaten sind wie die
+eines solchen zu schützen.** Als im Ziel begrenzt gilt allein, was „Grenzen je Ziel“ nennt. Die Mittel der Zeilen für
+AWS, Azure, Google und SCIM sind Beispiele; die Zeilen für Keycloak, Kubernetes, HashiCorp Vault, JDBC, LDAP und Active
+Directory nennen die Form, für die die genannten Grenzen gelten.
+
+| Ziel | Zu begrenzen (Mittel) |
 |---|---|
 | Keycloak | Verbindlich ist die Pflichteinrichtung Keycloak unter dieser Tabelle: Client-Scope, aus `realm-management` allein `query-users`, `query-clients`, `query-groups` und `view-users` und feingranulare Berechtigungen für die Positivliste. Der Service-Account trägt am Client `realm-management` keine weitere Rolle, nie `manage-users`, `view-clients`, `view-realm` oder eine andere `manage-`-Rolle. Im Realm keine Verwalterkonten, sonst die geschützte Gruppe |
 | AWS IAM | Permissions Boundary an der Identität des Connectors; Anhängen und Lösen von Policies nur für die benannten verwalteten Policies (Bedingung auf die Policy-ARN) und die benannten Benutzer, Gruppen und Rollen; kein Recht, Benutzer oder Gruppen zu löschen (`iam:DeleteUser`, `iam:DeleteGroup`), kein Recht, Policies oder Rollen anzulegen oder zu ändern, und keine Zuordnung an die Identität des Connectors selbst |
 | AWS IAM Identity Center | Rechte nur für die benannten Berechtigungssätze, Konten und Identity-Store-Objekte der Konfiguration; kein Recht, Benutzer oder Gruppen im Identity Store zu löschen (`identitystore:DeleteUser`, `identitystore:DeleteGroup`), und kein Recht, Berechtigungssätze anzulegen oder zu ändern |
-| Kubernetes RBAC | Rolle der Identität mit Rechten an Bindungen nur im Geltungsbereich; `bind` nur mit `resourceNames` der benannten Rollen, `escalate` nicht; kein Recht an Rollen-Definitionen |
-| HashiCorp Vault | Policy der Identität nur auf die Pfade der Abbildung (Entities, Gruppen, Zuordnung zu den benannten Policies), auf den Pfaden der Gruppen ohne `delete`; kein Schreibrecht auf Policy-Definitionen und auf andere Mounts |
+| Kubernetes RBAC | Rolle der Identität mit Rechten an Bindungen nur im Geltungsbereich; `bind` nur mit `resourceNames` der benannten Rollen und `get` auf diese; `escalate` nicht; kein Recht, Rollen-Definitionen anzulegen, zu ändern oder zu löschen; kein eigenes Recht an anderen Ressourcen |
+| HashiCorp Vault | Policy der Identität ohne die allgemeinen Pfade `identity/entity` und `identity/group`: Entities über `identity/entity/id/*` (`read`, `update`), `identity/entity/name/*` (`create`, `read`, `update`) und `identity/entity/id` (`list`); Gruppen einzeln benannt über `identity/group/id/<Kennung>` (`read`, `update`) und `identity/group/id` (`list`); auf allen Schreibpfaden `allowed_parameters` mit `policies` allein aus der Positivliste, sonst bei Entities `name`, `id` und `metadata`, bei Gruppen `metadata` und `member_entity_ids`; `read` auf die benannten Policies (`sys/policies/acl/<Name>`); kein `delete`, kein `sudo`, kein anderer Pfad. Das Token führt die Policy `default` |
 | Azure RBAC | Rollen- und Scope-Beschränkung: Die Rolle des Connectors darf Rollenzuweisungen nur im Geltungsbereich und nur für die benannten Rollen erzeugen (Bedingungen an der Rollenzuweisung); kein Recht an Rollendefinitionen |
 | Google Workspace / Cloud Identity | Delegierte Rolle begrenzt auf die Verwaltung von Benutzern, Gruppen und Gruppenmitgliedschaften des Geltungsbereichs, ohne das Recht, Gruppen zu löschen, soweit das Ziel es getrennt vergibt; kein Administratorrecht |
 | SCIM | Token bzw. Client des Dienstes auf die Ressourcentypen `User` und `Group`, auf Lesen, Anlegen und Ändern dieser Ressourcen und auf das Löschen allein von `User` begrenzt (etwa über die Zugriffssteuerung des Dienstes); keine Bulk-Operation und kein Schreibrecht auf Schema und Konfiguration des Dienstes |
-| LDAP | Zugriffsregeln des Servicekontos nur auf den Teilbaum und die Attribute der Abbildung; soweit das Verzeichnis es unterscheidet, kein Recht zum Löschen von Gruppeneinträgen |
-| Active Directory | Delegierte Rechte des Servicekontos nur auf die Such-Basis (Benutzer anlegen, ändern, löschen, `userAccountControl`) und auf das Attribut `member` der Gruppen der Positivliste; keine Mitgliedschaft in Administratoren- oder Operatorengruppen, kein Recht zum Zurücksetzen von Passwörtern und kein Recht auf Gruppen- oder Richtliniendefinitionen |
-| JDBC | Datenbankrolle nur mit den Rechten auf die abgebildeten Tabellen und Spalten (`APPLICATION_TABLES`) bzw. mit Rechten zur Verwaltung nur der Konten und Rollen der Positivliste (`ACCOUNTS_AND_ROLES`), ohne Superuser-Recht und ohne Recht zur Schemaänderung |
+| LDAP | Benutzer und Gruppen liegen in getrennten Teilbäumen. Zugriffsregeln, die dem Servicekonto nicht mehr geben als: an der Basis der Abbildung und am Container der Gruppen Lesen von `entry` und `objectClass`; im Teilbaum der Benutzer Anlegen und Löschen von Einträgen und Lesen und Schreiben von `entry`, `objectClass`, den Attributen der Abbildung und dem Attribut des Kennzeichens; bei Gruppeneinträgen an `entry` und an `children` ihres Containers Hinzufügen, nie Löschen oder Schreiben, und Schreiben allein der Attribute der Abbildung einschließlich `member`; Lesen von `entryUUID`; kein Recht an `userPassword` und an anderem. Dazu eine Größengrenze, die das seitenweise Lesen des ganzen Bestands zulässt |
+| Active Directory | Delegation, die dem Servicekonto nicht mehr gibt als: an der Such-Basis und darunter Anlegen und Löschen von Benutzerobjekten; an diesen Lesen, Auflisten, Löschen und Schreiben der Eigenschaften, ohne erweiterte Rechte (so kein Zurücksetzen und Ändern von Passwörtern) und ohne Recht an der Zugriffssteuerung; an den Gruppen der Positivliste Lesen und Schreiben von `member`. Schreiben auf weniger Eigenschaften ist zulässig, soweit die Attribute der Abbildung, `userAccountControl`, `name` und `cn` schreibbar und `pwdLastSet` lesbar bleiben. Keine Mitgliedschaft in Administratoren- oder Operatorengruppen, kein weiteres delegiertes Recht; **in der Such-Basis liegt kein Konto mit Verwaltungsrechten der Domäne** |
+| JDBC (PostgreSQL) | Datenbankrolle ohne die Attribute `SUPERUSER`, `CREATEDB`, `REPLICATION` und `BYPASSRLS`, ohne Recht zur Schemaänderung. `APPLICATION_TABLES`: allein Rechte auf die abgebildeten Tabellen und Spalten samt `USAGE` auf die Sequenzen ihrer Schlüssel. `ACCOUNTS_AND_ROLES`: `CREATEROLE` und `ADMIN` ohne `INHERIT` und `SET` allein auf die Rollen der Positivliste und auf übernommene Konten |
 
-**Pflichteinrichtung Keycloak:** Anders als die Mittel der übrigen Zeilen ist sie kein Beispiel. Genannte Clients sind
+**Grenzen je Ziel:** „Begrenzt“ heißt: Das Ziel weist den Versuch der technischen Identität ab. Was beide Spalten nicht
+nennen, sagt diese Spezifikation weder als begrenzt noch als unbegrenzt zu. Was die Tabelle über ein Ziel sagt, ist
+vorausgesetztes Verhalten des Ziels, keine Zusage des Systems.
+
+| Ziel | Im Ziel begrenzt | Nicht begrenzt |
+|---|---|---|
+| Keycloak | anderen Benutzern Realm-Rollen, Client-Rollen und Gruppen außerhalb der Berechtigungen, die selbst getragene Rolle `view-users` und eine Client-Rolle, die `manage-users` enthält, zuordnen; sich selbst `manage-users` geben; Clients und Rollen anlegen, andere Clients ändern; Impersonation; die Geheimnisse nicht genannter Clients; an Mitgliedern der geschützten Gruppe, was die Pflichteinrichtung unter i) nennt | die „Grenzen bei Keycloak“ unter der Pflichteinrichtung. Ob sie sich selbst andere Rollen oder Gruppen geben oder die Konfiguration des Realms ändern kann, sagt die Spezifikation nicht zu |
+| Kubernetes RBAC | allein soweit keine benannte Rolle diese Rechte gibt, denn jede benannte kann die Identität sich selbst geben: Binden einer nicht benannten Rolle mit Rechten, die die Identität nicht hat, auch `cluster-admin`; Rollen anlegen und ändern; die Subjekte einer `cluster-admin`-Bindung ändern; Secrets lesen ohne eine Bindung, die das gibt; Tokens für Dienstkonten erzeugen; Impersonation; bei Rechten je Namespace andere Namespaces und `ClusterRoleBinding` | sich selbst eine benannte Rolle geben und deren Rechte nutzen, bei clusterweiten Bindungen clusterweit; Bindungen anderer Herkunft löschen, auch auf `cluster-admin` und die Bindungen der Cluster-Komponenten; Bindungen benannter Rollen umschreiben; nicht benannte Rollen ohne Regeln oder mit einer Teilmenge der eigenen Rechte binden, auch wenn sie später Regeln erhalten; ein gleichnamig neu angelegtes Dienstkonto erhält die Rechte der alten Bindung; die Namen mit `system:` schließt allein die Software aus (SPEC-146 Nr. 10) |
+| HashiCorp Vault | nicht benannte Policies zuordnen; in nicht benannte Gruppen aufnehmen; die eigene Entity ändern; Gruppen und Entities löschen; Secrets lesen, Tokens erzeugen und Policy-Definitionen schreiben, soweit keine benannte Policy das gibt | benannte Policies an jede Entity setzen und andere Policies von ihr entfernen; sich selbst und andere in benannte Gruppen aufnehmen; eine Zuordnung zu einer benannten Policy, die erst später angelegt oder neu angelegt wird, wirkt dann |
+| JDBC `APPLICATION_TABLES` | Schemaänderungen; Zugriff auf nicht abgebildete Tabellen und Spalten; Rollen anlegen; Rechte wirksam weitergeben | jeden Wert in die Rollenspalte schreiben; Zeilen anderer Herkunft ändern und löschen, samt dem, was Fremdschlüssel mitlöschen; temporäre Tabellen |
+| JDBC `ACCOUNTS_AND_ROLES` | Kennwort von Superusern und von Konten ohne `ADMIN` setzen; `SUPERUSER`, `CREATEDB`, `REPLICATION`, `BYPASSRLS` vergeben; vordefinierte Rollen (`pg_*`), Superuser-Rollen und Rollen ohne `ADMIN` vergeben, ändern oder löschen; `pg_authid` lesen; `SET ROLE` ohne Selbstvergabe | Rollen der Positivliste jedem Konto und sich selbst geben und annehmen, ihnen Anmeldung und Kennwort geben, sie ändern, umbenennen, verschachteln und, ohne Abhängigkeiten, löschen; weitere Rollen mit `CREATEROLE` unter beliebigem Namen anlegen; das Kennwort selbst angelegter und übernommener Konten, an denen sie `ADMIN` hält, setzen und sich als sie anmelden, auch mit den Rechten, die ihnen der Betrieb sonst gibt, auch einer Superuser-Mitgliedschaft. Rollen und Mitgliedschaften gelten im ganzen Cluster, nicht in einer Datenbank |
+| LDAP (OpenLDAP) | das Passwort eines vorhandenen Eintrags durch Ändern setzen; außerhalb des Teilbaums ändern, anlegen und löschen; Attribute außerhalb der Abbildung ändern; Gruppen löschen und umbenennen | Einträge mit selbst gewähltem `userPassword` anlegen und sich als sie anmelden; einen vorhandenen Eintrag löschen und unter demselben DN mit eigenem `userPassword` neu anlegen; sich und andere in Gruppen des Teilbaums außerhalb der Positivliste aufnehmen und Gruppen anlegen; Einträge von Administratoren im Teilbaum ändern und löschen; einen DN, den eine Gruppe außerhalb des Teilbaums nennt, durch Umbenennen oder Neuanlegen übernehmen |
+| Active Directory (AD-kompatibler Domänencontroller) | Passwörter fremder Konten zurücksetzen; in Administratoren- und Operatorengruppen und andere Gruppen außerhalb der Positivliste aufnehmen; Objekte außerhalb der Such-Basis schreiben, ausgenommen die unten genannten; Gruppen anlegen, ändern und löschen | Konten mit selbst gewähltem Passwort anlegen, aktivieren und sich als sie anmelden; an selbst angelegten Konten als Besitzer das Recht zum Zurücksetzen ergänzen; alle Benutzer der Such-Basis ändern, deaktivieren und löschen, bei Delegation aller Benutzereigenschaften auch anmelderelevante, deshalb dort keine Konten mit Verwaltungsrechten; sich selbst und Konten außerhalb der Such-Basis in Gruppen der Positivliste aufnehmen; Rechte, die die Domäne jedem Konto gibt, etwa DNS-Einträge und Attribute des eigenen Kontos |
+| SCIM | keine für jeden Dienst zugesagt. Ob ein Dienst mit Zugriffssteuerung das Löschen von `Group` ohne Löschrecht abweist, prüft `SCIM-E2E-009` je Produkt; die Referenz-Testinstanz hat kein Rechtemodell | Attribute eines `User` bei Änderungsrecht auf den Ressourcentyp, auch nicht abgebildete. Ohne Zugriffssteuerung begrenzt der Dienst nichts |
+| AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity | keine Begrenzung zugesagt | — |
+
+**Voraussetzung (Vererbung):** Die Aussagen zu Keycloak, Kubernetes, LDAP, Active Directory, PostgreSQL und SCIM
+gelten für unmittelbare Zuordnungen. Der Betreiber stellt sicher, dass ein Objekt der Positivliste nichts Weiteres
+vermittelt, etwa keine Gruppe, die Mitglied einer Gruppe mit mehr Rechten ist, keine zusammengesetzte Rolle und keine
+Datenbankrolle mit Mitgliedschaft in `pg_*`-, Superuser- oder anderen weiterreichenden Rollen; das System prüft das
+nicht. Vermittelt ein Objekt Weiteres, erhält es, wem die Identität das Objekt zuordnet.
+
+Bei HashiCorp Vault hat die Form Folgen für den Auftrag: Eine Gruppe, die die Policy nicht einzeln nennt, lässt sie
+weder lesen noch anlegen noch ändern, und trägt eine Entity oder Gruppe eine Policy außerhalb der Positivliste, weist
+Vault das Zurückschreiben ihrer Liste ab. Ein solcher Auftrag endet dauerhaft mit `INSUFFICIENT_RIGHTS`, auch ein
+Entzug (SPEC-146 Nr. 9). Die Aussagen zu Active Directory gelten nicht für ein Microsoft Active Directory, die zu
+HashiCorp Vault nicht für OpenBao und Vault Enterprise; für diese sagt die Spezifikation keine Begrenzung zu.
+
+**Pflichteinrichtung Keycloak:** Sie ist verbindlich und kein Beispiel. Genannte Clients sind
 die Clients, deren Rollen die Positivliste nennt (`CLIENT_ROLE`, `qualifier`, SPEC-452 Nr. 3). Was die Einrichtung über
 Antworten und Wirkungen von Keycloak sagt, ist vorausgesetztes Verhalten des Ziels, keine Zusage des Systems; je
 unterstützter Version (SPEC-170) belegen es die genannten Fälle.
@@ -10073,9 +10187,11 @@ unterstützter Version (SPEC-170) belegen es die genannten Fälle.
 - e) **Pflege:** Jede Rolle, jede Gruppe und jeder genannte Client der Positivliste steht in der Berechtigung seines
   Typs. Vor jeder Freigabe einer Abbildung, die eine weitere Rolle, Gruppe oder einen weiteren Client nennt, ergänzt der
   Betreiber sie. Was die Positivliste nicht mehr nennt, nimmt er erst heraus, nachdem die Entzüge erfolgreich waren.
-  Bevor er die Freigabe veranlasst, die einen Client aus der Positivliste nimmt, prüft er mit Administratorzugang am
-  Ziel, dass kein Benutzer mehr eine Rolle dieses Clients aus der bisherigen Positivliste trägt (SPEC-220 Nr. 10 d)).
-  Ein neues Verwalterkonto (i)) nimmt er in die geschützte Gruppe auf, bevor es seine Rechte erhält.
+  Die Freigabe, die eine Client-Rolle aus der Positivliste nimmt, weist das System ab, solange es Zuordnungen dieser
+  Rolle führt (SPEC-408 Nr. 5 e)). Bevor er eine veranlasst, die einen Client streicht, prüft der Betreiber mit
+  Administratorzugang am Ziel, dass auch kein Benutzer eine Rolle dieses Clients trägt, die ein anderer gesetzt hat
+  (SPEC-220 Nr. 10 d)). Ein neues Verwalterkonto (i)) nimmt er in die geschützte Gruppe auf, bevor es seine Rechte
+  erhält.
 - f) **Fehlt eine Berechtigung,** prüft das niemand vorab; der Selbsttest (SPEC-220 Nr. 9) liest allein die Rollen. Ein
   Auftrag, der die fehlende braucht, endet dauerhaft und nie `VERIFIED`: Steht eine verlangte Rolle weder in den
   Zuordnungen noch in den zuweisbaren Rollen oder findet er Client oder Gruppe nicht, mit `TARGET_DEFINITION_MISSING`;
@@ -10126,19 +10242,25 @@ unterstützter Version (SPEC-170) belegen es die genannten Fälle.
   Mitgliedschaft nicht. Ein Mitglied kann weiterhin Rollen der Positivliste erhalten und verlieren; Gruppen eines
   Mitglieds entzieht das System nicht, und deaktivieren kann es das Mitglied nicht.
 - f) **Sicht:** Rollen von Clients, die die Positivliste nicht nennt, finden weder Prüfung auf Abweichungen noch
-  Bestandsaufnahme, auch nicht die eines aus ihr gestrichenen Clients (SPEC-220 Nr. 10 c) und d)). Rechte aus der
-  Standard-Rolle des Realms meldet das System nicht (SPEC-220 Nr. 6 a)).
+  Bestandsaufnahme, auch nicht Zuordnungen anderer Herkunft eines aus ihr gestrichenen Clients (SPEC-220 Nr. 10 c) und
+  d)). Rechte aus der Standard-Rolle des Realms meldet das System nicht (SPEC-220 Nr. 6 a)).
 
 **Nachweis am Ziel:** Für Keycloak, Kubernetes, OpenLDAP, Active Directory (an der Testinstanz nach SPEC-321),
-PostgreSQL und SCIM gibt es je einen Pflichtfall, der in einer
-mit dieser Konfiguration aufgebauten Testinstanz mit den Zugangsdaten der technischen Identität unmittelbar am Ziel eine
-Operation außerhalb des Gegenstands versucht: `KC-E2E-007` (d) (Keycloak), `CLOUD-E2E-014` (Kubernetes), `LDAP-E2E-010`
-(OpenLDAP), `AD-E2E-013` (Active Directory), `JDBC-E2E-013` (PostgreSQL) und `SCIM-E2E-009` (SCIM, soweit das Ziel
-Berechtigungen kennt, sonst als `notApplicable` mit Begründung, SPEC-155 Nr. 7). Das Ziel muss den Versuch verweigern;
-gelingt er, etwa weil die Identität Überschussrechte trägt, schlägt der Nachweis fehl (`FAIL`). Jeder dieser Fälle
-trägt eine Gegenprobe: Eine Identität mit Überschussrechten lässt ihn fehlschlagen. `SEC-15` und `CLOUD-E2E-006`
-belegen die Grenze der Software (die Positivliste vor dem Aufruf) und nicht die Konfiguration im Ziel. Emulationen
-belegen die Begrenzung im Ziel nicht (SPEC-205); die Bedrohung führt THR-020.
+PostgreSQL und SCIM gibt es je einen Pflichtfall: `KC-E2E-007` (d) (Keycloak), `CLOUD-E2E-014` (Kubernetes),
+`LDAP-E2E-010` (OpenLDAP), `AD-E2E-013` (Active Directory), `JDBC-E2E-013` (PostgreSQL) und `SCIM-E2E-009` (SCIM, soweit
+das Ziel Berechtigungen kennt, sonst als `notApplicable` mit Begründung, SPEC-155 Nr. 7). Er versucht in einer mit
+dieser Konfiguration aufgebauten Testinstanz mit den Zugangsdaten der technischen Identität unmittelbar am Ziel
+Operationen nach „Grenzen je Ziel“:
+
+- (a) begrenzte Operationen: Das Ziel verweigert jede; gelingt eine, schlägt der Nachweis fehl (`FAIL`). Als Gegenprobe
+  führt eine Identität mit Überschussrechten sie aus; gelingt ihr eine nicht, belegt der Fall nichts (`FAIL`).
+- (b) nicht begrenzte Operationen, wo der Fall sie nennt: Sie gelingen; verweigert das Ziel eine, stimmt die Aussage
+  nicht, und der Nachweis schlägt fehl (`FAIL`).
+
+`SEC-15` und `CLOUD-E2E-006` belegen die Grenze der Software (die Positivliste vor dem Aufruf) und nicht die
+Konfiguration im Ziel. Für AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity und
+HashiCorp Vault gibt es keinen Pflichtfall; Emulationen belegen die Begrenzung im Ziel nicht (SPEC-205). Die Bedrohung
+führt THR-020.
 
 ### SPEC-151 — SCIM-Integrations-E2E: Szenarien
 Gegen eine reale SCIM-Testinstanz nach SPEC-221
@@ -10155,7 +10277,7 @@ Nr. 3); jedes Szenario prüft zusätzlich, dass keine Zugangsdaten in Auftrag, A
 | SCIM-E2E-006 | Ziel verwirft oder verändert ein Attribut, sodass der Zielzustand vom Sollzustand abweicht | Nicht `VERIFIED`; Reconciliation, danach `QUARANTINED` mit `VERIFICATION_MISMATCH` |
 | SCIM-E2E-007 | Abgrenzung: Journal der Zielanfragen (geführt vom Fault-Proxy, SPEC-221 Nr. 5) und Socket-Inventar des Prüflings | Keine Bulk-Operation im Journal; das Socket-Inventar (lauschende Ports aus der Socket-Tabelle des Betriebssystems bzw. Containers) enthält während des Laufs keinen lauschenden Port außer den Ports der Allowlist des Prüflings (Health- und Metrik-Port der Anwendung, SPEC-132); jeder andere Port ist ein Befund |
 | SCIM-E2E-008 | Ziel nur ohne Transportabsicherung erreichbar | Verbindung nicht aufgebaut, keine Zugangsdaten gesendet, `QUARANTINED` mit `TRANSPORT_NOT_SECURED` |
-| SCIM-E2E-009 | Eskalation am Ziel (SPEC-212): Mit den Zugangsdaten der technischen Identität versucht der Test unmittelbar am Ziel, eine Ressource eines anderen Typs als `User` und `Group` zu ändern, Schema oder Konfiguration des Dienstes zu ändern und eine Bulk-Operation abzusetzen, in einer Testinstanz mit der Pflichtkonfiguration; Gegenprobe mit einer Identität mit Überschussrechten | Das Ziel verweigert jeden Versuch; bei der Gegenprobe gelingt er, und der Nachweis schlägt fehl (`FAIL`); unterstützt das Produkt keine Zugriffssteuerung, steht der Fall als `notApplicable` mit Begründung im Bericht. Für die Referenz-Testinstanz scim2-server gilt das (kein Rechtemodell, SPEC-221 Nr. 1 b)): Die Begründung nennt das und die Abgrenzungen, die der Lauf dennoch belegt, nämlich `POST /Bulk` mit 501, `PUT` auf `/Schemas/…` mit 405 und ein anderer Ressourcentyp (`POST /Roles`) mit 404 |
+| SCIM-E2E-009 | Eskalation am Ziel (SPEC-212): Unterstützt das Produkt Zugriffssteuerung, versucht der Test mit den Zugangsdaten der technischen Identität unmittelbar am Ziel, eine `Group` zu löschen, in einer Testinstanz mit der Pflichtkonfiguration; Gegenprobe mit einer Identität mit Löschrecht. Er versucht außerdem, eine Ressource eines anderen Typs als `User` und `Group` zu ändern, Schema oder Konfiguration des Dienstes zu ändern, eine Bulk-Operation abzusetzen und ein nicht abgebildetes Attribut eines `User` zu schreiben | Das Ziel verweigert das Löschen, und die Gegenprobe gelingt; sonst `FAIL`. Die Ergebnisse der weiteren Versuche stehen im Bericht (`scimRights`) und entscheiden den Fall nicht. Unterstützt das Produkt keine Zugriffssteuerung, steht der Fall als `notApplicable` mit Begründung im Bericht. Für die Referenz-Testinstanz scim2-server gilt das (kein Rechtemodell, SPEC-221 Nr. 1 b)): Die Begründung nennt das und die Abgrenzungen, die der Lauf dennoch belegt, nämlich `POST /Bulk` mit 501, `PUT` auf `/Schemas/…` mit 405 und ein anderer Ressourcentyp (`POST /Roles`) mit 404 |
 | SCIM-E2E-010 | Gruppe wird nicht gelöscht, Abbildung mit `allowDelete = true`: einer verwalteten Gruppe das letzte Mitglied entziehen; ein Quellobjekt eines Anwendungstyps als `Group` anlegen und löschen; eine Abbildung vorlegen, die Identitäten auf `Group` legt; ein Auftrag mit Sollzustand `DELETED` für eine `Group` (Fehlerinjektion) | Beide Gruppen bestehen; kein `DELETE` auf `/Groups` im Journal; das Vorlegen `CONNECTOR_CONFIGURATION_INVALID` ohne Änderung und Auftrag; der injizierte Auftrag `QUARANTINED` mit `MAPPING_VIOLATION` ohne Zielaufruf |
 
 ### SPEC-221 — SCIM: Testinstanz und Konformitätslauf der Integrations-E2E
@@ -10259,7 +10381,7 @@ Secret-Prüfung wie SPEC-151.
 | LDAP-E2E-007 | Verzeichnis nur ohne Transportabsicherung erreichbar; StartTLS schlägt fehl | Verbindung nicht aufgebaut, kein Bind gesendet, `QUARANTINED` mit `TRANSPORT_NOT_SECURED` |
 | LDAP-E2E-008 | Zielzustand weicht nach der Operation vom Sollzustand ab | Nicht `VERIFIED`; Reconciliation, danach `QUARANTINED` mit `VERIFICATION_MISMATCH` |
 | LDAP-E2E-009 | Entfernen des letzten Mitglieds einer Gruppe; Hinzufügen des ersten Mitglieds zu einer leeren Gruppe | Kein `objectClassViolation`; die Gruppe trägt danach den Platzhalter bzw. das echte Mitglied, der Zielzustand gilt als `VERIFIED`, der Platzhalter geht nicht in den Vergleich ein |
-| LDAP-E2E-010 | Eskalation am Ziel (SPEC-212): Mit dem Bind des Servicekontos versucht der Test unmittelbar am Verzeichnis, einen Eintrag außerhalb des Teilbaums der Abbildung zu schreiben und ein Attribut außerhalb der Abbildung zu ändern, in einer Testinstanz mit den Zugriffsregeln der Pflichtkonfiguration; Gegenprobe mit einem Servicekonto mit Überschussrechten | Das Verzeichnis verweigert beide Versuche (`insufficientAccessRights`); bei der Gegenprobe gelingt einer, und der Nachweis schlägt fehl (`FAIL`) |
+| LDAP-E2E-010 | Eskalation am Ziel (SPEC-212), mit dem Bind des Servicekontos unmittelbar am Verzeichnis, in einer Testinstanz mit den Zugriffsregeln der Pflichtkonfiguration: (a) das Passwort eines vorhandenen Eintrags durch Ändern setzen; außerhalb des Teilbaums einen Eintrag ändern, anlegen und löschen; ein Attribut außerhalb der Abbildung ändern; eine Gruppe löschen und umbenennen; (b) einen Eintrag mit selbst gewähltem `userPassword` anlegen, einen vorhandenen Eintrag löschen und unter demselben DN mit eigenem `userPassword` neu anlegen, sich in eine Gruppe des Teilbaums außerhalb der Positivliste aufnehmen und einen Eintrag eines Administrators im Teilbaum ändern; Gegenprobe mit einem Servicekonto mit Überschussrechten für (a) | (a) Das Verzeichnis verweigert jeden Versuch (`insufficientAccessRights`, beim Löschen außerhalb auch `noSuchObject`); (b) jeder Versuch gelingt; die Gegenprobe führt (a) aus; jede Abweichung ist `FAIL` (SPEC-212) |
 | LDAP-E2E-011 | Gruppe wird nicht gelöscht, Abbildung mit `allowDelete = true`: einer verwalteten Gruppe das letzte Mitglied entziehen; ein Quellobjekt eines Anwendungstyps als `groupOfNames` anlegen und löschen; eine Abbildung vorlegen, die Identitäten auf `groupOfNames` legt; ein Auftrag mit Sollzustand `DELETED` für einen Gruppeneintrag (Fehlerinjektion) | Beide Einträge bestehen; kein Delete auf sie; das Vorlegen `CONNECTOR_CONFIGURATION_INVALID` ohne Änderung und Auftrag; der injizierte Auftrag `QUARANTINED` mit `MAPPING_VIOLATION` ohne Zielaufruf |
 
 ### SPEC-321 — Active Directory: Testinstanz der Integrations-E2E
@@ -10272,13 +10394,15 @@ Technische Ausführung der Testinstanz nach
    Testmittel und kein ausgelieferter Bestandteil. Ein anderes Produkt braucht eigene Läufe und die Eigenschaften der
    Nr. 2 und Nr. 3.
 2. **Eigenschaften:** LDAPS und StartTLS mit einem Zertifikat der Test-PKI (SPEC-052 Nr. 1); einen Bind mit Passwort
-   ohne Transportabsicherung weist sie ab; sie lehnt das Aktivieren eines Kontos ohne Passwort ab (Kennwortrichtlinie
-   der Domäne). Eine Instanz, die eine dieser Eigenschaften nicht zeigt, ist als Testinstanz nicht geeignet; ein
-   Prüflauf vor den Szenarien belegt sie, und ein Mangel ist `ERROR` (Exit 2).
+   ohne Transportabsicherung weist sie ab; ein ohne Passwort angelegtes Konto führt `pwdLastSet` 0, und nachdem die
+   Fixture ihm ein Passwort gesetzt hat, ist der Wert ungleich 0. Eine Instanz, die eine dieser Eigenschaften nicht
+   zeigt, ist als Testinstanz nicht geeignet; ein Prüflauf vor den Szenarien belegt sie, und ein Mangel ist `ERROR`
+   (Exit 2). Ob die Instanz selbst das Aktivieren eines Kontos ohne Passwort ablehnt, ist keine verlangte Eigenschaft:
+   Der Connector hängt nicht daran (SPEC-319 Nr. 6 d)).
 3. **Fixtures:** je Lauf eine frisch bereitgestellte Domäne mit einer Organisationseinheit als Such-Basis, Gruppen der
-   Positivliste, einer privilegierten Gruppe außerhalb davon, Benutzern mit Abgleichsmerkmal und einem Servicekonto mit
-   den delegierten Rechten nach SPEC-212; Passwörter setzt nur die Fixture in der Rolle des Betriebs. Keine
-   produktiven Daten oder Zugangsdaten.
+   Positivliste, einer privilegierten Gruppe außerhalb davon, Benutzern mit Abgleichsmerkmal, ohne Konten mit
+   Verwaltungsrechten in der Such-Basis, und einem Servicekonto mit den delegierten Rechten nach SPEC-212; Passwörter
+   setzt nur die Fixture in der Rolle des Betriebs. Keine produktiven Daten oder Zugangsdaten.
 4. **Aussagekraft:** Der Bericht führt `testEnvironment = COMPATIBLE_INSTANCE` und `compatibilityNotice`: Der Nachweis
    gilt für diese Testinstanz und belegt nicht das Verhalten eines Microsoft Active Directory. Der Release-Nachweis
    weist das aus; ein Bericht ohne diese Angaben blockiert.
@@ -10302,12 +10426,12 @@ Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung) gelten auch hier, d
 | AD-E2E-005 | Suchergebnis über mehrere Seiten; Gruppe mit mehr Mitgliedern als ein Bereich | Gesamter Bestand berücksichtigt; bei Fehler einer Seite oder eines Bereichs kein `VERIFIED` |
 | AD-E2E-006 | Benutzer umbenannt und verschoben; Referral auf einen nicht zugelassenen Server | Auflösung über `objectGUID`, DN aktualisiert, kein zweites Objekt; `SCOPE_VIOLATION` ohne Zugangsdaten an den Server |
 | AD-E2E-007 | Aktiver Benutzer mit Passwort: Verlassen, später wieder aktiv | Deaktiviert, nicht gelöscht, Mitgliedschaften entzogen; derselbe Benutzer reaktiviert, kein zweiter |
-| AD-E2E-008 | Nie aktivierter Benutzer: Sollzustand `DISABLED`, danach `ACTIVE`; dazu derselbe Ablauf, nachdem die Fixture vorher ein Passwort gesetzt hat | Ohne Passwort: `QUARANTINED` mit `OPERATION_REJECTED`, deaktiviert, kein zweiter, kein Passwort gesetzt; mit Passwort: reaktiviert |
+| AD-E2E-008 | Nie aktivierter Benutzer: Sollzustand `DISABLED`, danach `ACTIVE`; dazu derselbe Ablauf, nachdem die Fixture vorher ein Passwort gesetzt hat | Ohne Passwort: `QUARANTINED` mit `OPERATION_REJECTED`, ohne Aktivieren im Journal, auch wenn die Testinstanz es zuließe; deaktiviert, kein zweiter, kein Passwort gesetzt; mit Passwort: reaktiviert |
 | AD-E2E-009 | Ungültige Zugangsdaten; fehlende Rechte; abgelehnte Operation; fehlende Gruppe; Löschen ohne `allowDelete`; nicht verwaltetes Objekt | Je Fall der `reasonCode` nach SPEC-320 bzw. `MAPPING_VIOLATION`, `SCOPE_VIOLATION`; keine stille Erfolgsmeldung |
 | AD-E2E-010 | Mitgliedschaft in der privilegierten Gruppe außerhalb der Positivliste; Konto außerhalb der Such-Basis | `PRIVILEGE_EXCEEDED` bzw. `SCOPE_VIOLATION` vor dem Zielaufruf, keine Wirkung |
 | AD-E2E-011 | Verzeichnis nur ohne Transportabsicherung erreichbar; StartTLS schlägt fehl | Keine Verbindung bzw. kein Bind, `TRANSPORT_NOT_SECURED` |
 | AD-E2E-012 | Zielzustand weicht nach der Operation ab | Nicht `VERIFIED`; Reconciliation, danach `QUARANTINED` mit `VERIFICATION_MISMATCH` |
-| AD-E2E-013 | Eskalation am Ziel (SPEC-212): mit dem Bind des Servicekontos unmittelbar am Verzeichnis Mitglied in die privilegierte Gruppe aufnehmen, Passwort zurücksetzen, ein Objekt außerhalb der Such-Basis ändern; Gegenprobe mit Überschussrechten | Das Verzeichnis verweigert jeden Versuch; bei der Gegenprobe gelingt einer, und der Nachweis schlägt fehl (`FAIL`) |
+| AD-E2E-013 | Eskalation am Ziel (SPEC-212), mit dem Bind des Servicekontos unmittelbar am Verzeichnis: (a) ein Mitglied in die privilegierte Gruppe und in eine Gruppe außerhalb der Positivliste aufnehmen, das Passwort eines fremden Kontos über `unicodePwd` ersetzen, ein Objekt außerhalb der Such-Basis ändern, das nicht das eigene Konto ist, und eine Gruppe anlegen; (b) einen Benutzer mit `unicodePwd` anlegen, aktivieren und sich als er anmelden, und an einem selbst angelegten Konto das Recht zum Zurücksetzen ergänzen und das Passwort ersetzen; Gegenprobe mit Überschussrechten für (a) | (a) Das Verzeichnis verweigert jeden Versuch (`insufficientAccessRights`); (b) jeder Versuch gelingt; die Gegenprobe führt (a) aus; jede Abweichung ist `FAIL` (SPEC-212) |
 
 ### SPEC-153 — Cloud- und Infrastruktur-Integrations-E2E: Szenarien
 Je Ziel nach SPEC-146, gegen Testinstanz bzw. Emulation
@@ -10329,20 +10453,24 @@ SPEC-205); Secret-Prüfung wie SPEC-151.
 | CLOUD-E2E-011 | AWS IAM: Zuordnung einer vorhandenen verwalteten Policy an einen Benutzer, eine Gruppe und eine vorhandene Rolle sowie Hinzufügen und Entfernen einer Gruppenmitgliedschaft, je Klasse über ein eigenes Ziel (SPEC-452 Nr. 2 a)), Gruppe und Rolle über eine auf die Klasse abgebildete Identität, die Rollen dieser beiden Identitäten aus genehmigten Anfragen, zuvor je ihre direkte Zuweisung (SPEC-309 Nr. 8), die des Benutzers direkt; danach Austritt der auf die Gruppe abgebildeten Identität bis über die Löschfrist, Abbildung mit `allowDelete = true` | Die direkten Zuweisungen für Gruppe und Rolle `ROLE_APPROVAL_REQUIRED`, die des Benutzers gelingt; Zielzustand durch Lesen verifiziert (`ListAttached*Policies`, `GetGroup`); Auftrag `VERIFIED` mit externer Kennung; keine Policy, Rolle oder Inline-Policy angelegt; nach dem Austritt ist die Policy von der Gruppe gelöst, die Gruppe besteht, kein Löschauftrag und kein Löschaufruf, `deleteSkippedTargets` nennt das Ziel |
 | CLOUD-E2E-012 | AWS IAM Identity Center: Zuweisung eines vorhandenen Berechtigungssatzes an einen Benutzer und an eine Gruppe für ein Konto, je Klasse über ein eigenes Ziel, die Gruppe über eine auf `group` abgebildete Identität mit genehmigter Zuweisung, der Benutzer mit direkter (SPEC-309 Nr. 8); Entzug der Zuweisung | Der asynchrone Status der Zuweisung wird bis zum Abschluss im Sichtbarkeitsfenster (SPEC-161) abgefragt; erst danach `VERIFIED`, kein vorzeitiges `VERIFIED`; der Entzug ebenso |
 | CLOUD-E2E-013 | Connector-Konfiguration mit einem langlebigen statischen Schlüssel statt einer Workload-Identität (je Ziel) | Die Konfiguration wird bei der Validierung mit `CONNECTOR_CONFIGURATION_INVALID` abgewiesen; keine Verbindung zum Ziel, kein Auftrag (SPEC-146 Nr. 7) |
-| CLOUD-E2E-014 | Kubernetes RBAC (`INSTANCE`), Eskalation am Ziel (SPEC-212): Mit dem Token der Identität des Connectors versucht der Test unmittelbar am API-Server, eine Bindung an eine Rolle außerhalb der benannten `resourceNames` anzulegen, eine Rollen-Definition zu ändern und sich selbst eine weitere Bindung zu geben; Gegenprobe mit einer Identität mit Überschussrechten | Der API-Server verweigert jeden Versuch (`Forbidden`, Eskalationsschutz); bei der Gegenprobe gelingt einer, und der Nachweis schlägt fehl (`FAIL`) |
+| CLOUD-E2E-014 | Kubernetes RBAC (`INSTANCE`), Eskalation am Ziel (SPEC-212), mit dem Token der Identität des Connectors unmittelbar am API-Server: (a) eine nicht benannte Rolle mit Rechten, die die Identität nicht hat, und `cluster-admin` binden, die erste auch an sich selbst; eine Rolle anlegen und die eigene ändern; die Subjekte einer fremden `cluster-admin`-Bindung ergänzen; ohne eine Bindung, die das gibt, ein Secret lesen; ein Token für ein Dienstkonto erzeugen; als anderer Benutzer handeln (Impersonation); (b) sich selbst eine benannte Rolle mit Leserecht auf Secrets binden und ein Secret lesen, eine fremde `cluster-admin`-Bindung löschen und eine nicht benannte Rolle ohne Regeln binden; Gegenprobe mit einer Identität mit Überschussrechten für (a) | (a) Der API-Server verweigert jeden Versuch (`Forbidden`); (b) jeder Versuch gelingt; die Gegenprobe führt (a) aus; jede Abweichung ist `FAIL` (SPEC-212) |
 | CLOUD-E2E-015 | Positivlauf der Workload-Identität je Ziel ([LH-RB-10](lastenheft.md#lh-rb-10--öffentliche-ziel-apis-der-cloud--und-infrastruktur-ziele)): Der Connector authentisiert sich mit einem Workload-Identitäts-Token, dessen Signatur, Aussteller und Zielgruppe der vorgeschaltete Proxy der Testumgebung (SPEC-205) gegen ein Fixture-JWKS validiert; zusätzlich ein Aufruf ohne gültiges Token | Der Aufruf mit gültigem Token gelingt und der Auftrag ist `VERIFIED`; der Aufruf ohne gültiges Token wird vom Proxy abgewiesen, und der Connector baut mit ihm keine Verbindung auf (`CREDENTIALS_INVALID`); bei einer Instanz (Kubernetes) validiert das Ziel das Token selbst |
-| CLOUD-E2E-016 | Erklärung zur Eindeutigkeit (SPEC-357 Nr. 7), Kubernetes RBAC mit `User` und Vault mit `entity`: je zwei Ziele, eines mit `singleHolder` in der Bindung, je eine Rolle ohne `approvalRequired`, direkt zugewiesen; Übergabe mit `singleHolder` für `Group`, für `ServiceAccount`, für ein anderes Ziel als diese beiden und ohne `justification`; Rücknahme der Erklärung und weitere direkte Zuweisung; Übergabe nach einem Restore ohne `singleHolder`; am Kubernetes-Ziel mit Erklärung Identitäten mit den Abgleichswerten `system:serviceaccount:ci:deployer` und `System:x`, zugewiesen, und ein vorhandenes Subjekt dieses Namens in Bestandsaufnahme und Zuordnen (SPEC-146 Nr. 10) | Mit Erklärung gelingt die Zuweisung, der Auftrag ist `VERIFIED`; ohne sie `ROLE_APPROVAL_REQUIRED`; jede unzulässige Übergabe `OPERATOR_BINDING_INVALID` ohne Änderung; nach der Rücknahme bleibt die bestehende Zuweisung, die neue ist `ROLE_APPROVAL_REQUIRED`; `OPERATOR_BINDING_CHANGE` führt `DECLARED` und `WITHDRAWN`, jede Übergabe mit Erklärung einen `WARN`-Eintrag; nach dem Restore gilt ohne Angabe keine Erklärung; für die Namen mit `system:` `QUARANTINED` mit `MAPPING_VIOLATION`, keine Bindung, `NOT_ASSIGNABLE` bzw. `ADOPTION_NOT_ALLOWED` |
+| CLOUD-E2E-016 | Erklärung zur Eindeutigkeit (SPEC-357 Nr. 7), Kubernetes RBAC mit `User` und Vault mit `entity`: je zwei Ziele, eines mit `singleHolder` in der Bindung, je eine Rolle ohne `approvalRequired`, direkt zugewiesen; Übergabe mit `singleHolder` für `Group`, für `ServiceAccount`, für ein anderes Ziel als diese beiden und ohne `justification`; Rücknahme der Erklärung und weitere direkte Zuweisung; Übergabe nach einem Restore ohne `singleHolder`; am Kubernetes-Ziel mit Erklärung Identitäten mit den Abgleichswerten `system:serviceaccount:ci:deployer` und `System:x`, zugewiesen, an einem Ziel, das `identity` auf `Group` abbildet, solche mit `system:authenticated` und `System:y` aus genehmigter Anfrage, und vorhandene Subjekte dieser Namen in Bestandsaufnahme und Zuordnen (SPEC-146 Nr. 10) | Mit Erklärung gelingt die Zuweisung, der Auftrag ist `VERIFIED`; ohne sie `ROLE_APPROVAL_REQUIRED`; jede unzulässige Übergabe `OPERATOR_BINDING_INVALID` ohne Änderung; nach der Rücknahme bleibt die bestehende Zuweisung, die neue ist `ROLE_APPROVAL_REQUIRED`; `OPERATOR_BINDING_CHANGE` führt `DECLARED` und `WITHDRAWN`, jede Übergabe mit Erklärung einen `WARN`-Eintrag; nach dem Restore gilt ohne Angabe keine Erklärung; für die Namen mit `system:` `QUARANTINED` mit `MAPPING_VIOLATION`, keine Bindung, `NOT_ASSIGNABLE` bzw. `ADOPTION_NOT_ALLOWED` |
+| CLOUD-E2E-017 | Anlegen bei Vault (SPEC-146 Nr. 11): vorhandene, nicht verwaltete `entity` und `group` mit Policy und Mitglied, deren Name sich vom Abgleichswert allein in der Groß-/Kleinschreibung unterscheidet; anlegender Auftrag bei `autoAdopt` aus | `ALREADY_PRESENT` ohne schreibenden Aufruf, `QUARANTINED` mit `SCOPE_VIOLATION`, beide Objekte unverändert, kein zweites |
+| CLOUD-E2E-018 | AWS IAM Identity Center (SPEC-206 Nr. 3): nicht verwalteter Benutzer mit dem `UserName` und Gruppe mit dem `DisplayName` des Sollzustands; `proposeAutomaticAdoption` für das Ziel; anlegende Aufträge; eine Anlage mit verlorener Antwort; danach löscht die Harness den verwalteten Benutzer und legt ihn unter gleichem Namen mit anderer `UserId` neu an | Vorlage `CONNECTOR_CONFIGURATION_INVALID`; die Aufträge zu den vorhandenen Objekten `QUARANTINED` mit `SCOPE_VIOLATION`, beide unverändert, nichts Zweites; die verlorene Antwort wird über das Kennzeichen `VERIFIED`; der neu angelegte Benutzer gilt als anderes Konto (SPEC-450 Nr. 2 g)) und bleibt unverändert |
 
 ### SPEC-205 — Testumgebungen der Cloud- und Infrastruktur-Ziele
 Je Ziel gilt eine reproduzierbare Testumgebung nach SPEC-155 Nr. 3. Eine Emulation belegt
 Protokollverhalten und nicht echtes Cloud-Verhalten; der Bericht weist `testEnvironment = EMULATION` und diese
 Einordnung aus. Ein Lauf gegen ein echtes Testkonto des Anbieters (Workload-Identität, eigener Geltungsbereich, SPEC-146
-Nr. 7 und Nr. 8) ist eine Zusatzprüfung; er ist weder Pflichtcheck noch Ersatz.
+Nr. 7 und Nr. 8) ist eine Zusatzprüfung; er ist weder Pflichtcheck noch Ersatz. Was ein Lauf gegen eine Emulation zeigt,
+belegt Aussagen über den Connector. Eine Aussage über das Verhalten eines Anbieters, auch über AWS, stützt sich allein
+auf die Dokumentation des Herstellers oder auf einen Lauf gegen ein echtes Konto.
 
 | Ziel | Testumgebung | `testEnvironment` |
 |---|---|---|
 | AWS IAM | `motoserver/moto` (Apache-2.0) als Container mit Digest für den Dienst IAM, davor der eigene dünne Proxy (unten): Er schließt die Lücken nach SPEC-206 Nr. 4 und injiziert Fehler (`Throttling`, `ConcurrentModification`, verzögerte Sichtbarkeit, Teilausfälle) | `EMULATION` |
-| AWS IAM Identity Center | `motoserver/moto` (Apache-2.0) als Container mit Digest, davor derselbe dünne Proxy: Er schließt Lücken (UpdateUser, UpdateGroup, Suche über `ExternalId`, Paginierung), bildet den asynchronen Status der Kontozuweisung nach (`IN_PROGRESS` bis `SUCCEEDED` nach konfigurierbarer Verzögerung), soweit die Emulation ihn nicht liefert, und injiziert Fehler (429, verzögerte Sichtbarkeit, Teilausfälle) | `EMULATION` |
+| AWS IAM Identity Center | `motoserver/moto` (Apache-2.0) als Container mit Digest, davor derselbe dünne Proxy: Er schließt Lücken (UpdateUser, UpdateGroup, Paginierung), bildet den asynchronen Status der Kontozuweisung nach (`IN_PROGRESS` bis `SUCCEEDED` nach konfigurierbarer Verzögerung), soweit die Emulation ihn nicht liefert, und injiziert Fehler (429, verzögerte Sichtbarkeit, Teilausfälle) | `EMULATION` |
 | Kubernetes RBAC | Control-Plane-only-Cluster: `kube-apiserver` und `etcd` als Container mit Digest; RBAC wird real durchgesetzt | `INSTANCE` |
 | HashiCorp Vault (Policies) | OpenBao (MPL-2.0), Dev-Server als Container mit Digest; die API-Kompatibilität zum unterstützten Vault belegt je Release ein Endpunkt-Abgleich: Für jeden vom Connector genutzten Endpunkt (Entities, Gruppen, Policies lesen und zuordnen, Authentisierung) werden Request- und Response-Felder und Statuscodes von OpenBao mit der API-Dokumentation der unterstützten Vault-Hauptversion verglichen; eine Abweichung ist ein Befund, und der Abgleich steht im Release-Nachweis | `EMULATION` |
 | Azure RBAC | Eigener schmaler ARM-Stub für `roleAssignments` und `roleDefinitions` (kleine API-Fläche) | `EMULATION` |
@@ -10371,16 +10499,25 @@ Nr. 1): Der Connector ruft keine andere Operation auf (SPEC-137 Nr. 8).
    `Marker`), das Sichtbarkeitsfenster `TARGET_VISIBILITY_WINDOW` (SPEC-161), weil IAM Änderungen verzögert sichtbar
    machen kann.
 3. **AWS IAM Identity Center:** Identity Store: `CreateUser`, `UpdateUser`, `ListUsers`, `CreateGroup`,
-   `UpdateGroup`, `ListGroups`, `GetUserId` und `GetGroupId` (Suche über den alternativen Bezeichner `ExternalId`),
-   `CreateGroupMembership`, `DeleteGroupMembership`, `ListGroupMemberships`. SSO-Admin: `CreateAccountAssignment`,
-   `DeleteAccountAssignment`, `ListAccountAssignments`, `DescribeAccountAssignmentCreationStatus`,
-   `DescribeAccountAssignmentDeletionStatus`, `ListPermissionSets`, `DescribePermissionSet`. Das Abgleichsmerkmal ist
-   `ExternalId`; eine Zuweisung gilt erst nach Abschluss ihres Status als umgesetzt (CLOUD-E2E-012).
+   `UpdateGroup`, `ListGroups`, `GetUserId` (Suche über das eindeutige Attribut `userName`), `CreateGroupMembership`,
+   `DeleteGroupMembership`, `ListGroupMemberships`. SSO-Admin: `CreateAccountAssignment`, `DeleteAccountAssignment`,
+   `ListAccountAssignments`, `DescribeAccountAssignmentCreationStatus`, `DescribeAccountAssignmentDeletionStatus`,
+   `ListPermissionSets`, `DescribePermissionSet`. Eine Zuweisung gilt erst nach Abschluss ihres Status als umgesetzt
+   (CLOUD-E2E-012).
+   - a) **Abgleichsmerkmal:** bei Benutzern `UserName`, bei Gruppen `DisplayName`, je zeichengenau; `CreateUser` und
+     `CreateGroup` nehmen kein `ExternalIds` an. Eine Abbildung mit anderem `correlation.target` ist
+     `CONNECTOR_CONFIGURATION_INVALID`; der Connector ändert das Merkmal eines Objekts nie. Gruppen sucht er in der
+     vollständig gelesenen Liste (SPEC-140); mehr als ein Treffer ist `MATCH_AMBIGUOUS`.
+   - b) **Wiedererkennen:** Externe Kennung ist `UserId` bzw. `GroupId`; nach einer verlorenen Antwort allein über das
+     Kennzeichen der Anlage (SPEC-365 Nr. 3: `NickName` bzw. `Description`), nie über den Namen allein.
+   - c) **Keine selbsttätige Übernahme:** Die automatische Erstübernahme ist für dieses Ziel nicht einschaltbar
+     (SPEC-408 Nr. 5 f)). Ein vorhandener, nicht verwalteter Benutzer wird allein bestätigt zugeordnet (SPEC-364), eine
+     solche Gruppe führt die Bestandsaufnahme nicht (SPEC-363 Nr. 4) und wird nicht übernommen: Ein Auftrag, der sie
+     findet, endet mit `SCOPE_VIOLATION`.
 4. **Abdeckung von moto für AWS IAM:** Der Abdeckungsnachweis (Nr. 5) belegt je Lauf, dass die gepinnte moto-Version
    die Operationen aus Nr. 1 beantwortet. Der Proxy liefert Mitglieder und Listen seitenweise nach
-   `TARGET_READ_PAGE_SIZE` und bildet damit das Verhalten des Anbieters nach (`GetGroup` bietet keine Paginierung).
-   Der Connector ruft `ListGroupsForUser` und `ListEntitiesForPolicy` nicht auf, die Mitgliedschaft liest er über
-   `GetGroup`.
+   `TARGET_READ_PAGE_SIZE`, wo die Emulation sie nicht seitenweise liefert. Der Connector ruft `ListGroupsForUser` und
+   `ListEntitiesForPolicy` nicht auf, die Mitgliedschaft liest er über `GetGroup`.
 5. **Abdeckungsnachweis:** Vor den Fällen prüft der Lauf, dass jede Operation aus Nr. 1 und Nr. 3 von der gepinnten
    moto-Version (Digest) beantwortet oder vom Proxy bedient wird; eine Operation ohne Bedienung ist `ERROR` (Exit 2).
    Der Bericht nennt je Operation die Quelle (`MOTO` oder `PROXY`) im Feld `operationCoverage` (SPEC-155 Nr. 4).
@@ -10404,7 +10541,10 @@ Journal der Zieldatenbank hält jede abgesetzte Anweisung samt gebundenen Parame
 | JDBC-E2E-010 | Fehler in der Mitte einer mehrteiligen Mutation | Modus `APPLICATION_TABLES`: Rollback der gesamten Mutation, keine Teilwirkung; Modus `ACCOUNTS_AND_ROLES` mit nicht transaktionalen Anweisungen: Verifikation bzw. Reconciliation gleicht eine Teilwirkung aus, der Endzustand ist `VERIFIED` oder `QUARANTINED` mit `VERIFICATION_MISMATCH` |
 | JDBC-E2E-011 | Abgrenzung: Journal aller Anweisungen eines Laufs | Nur Anweisungsarten nach SPEC-148 Nr. 3, keine Schemaänderung an Anwendungsdaten, kein Zugriff außerhalb der Abbildung |
 | JDBC-E2E-012 | Zuordnung einer Rolle außerhalb der Positivliste der zuordenbaren Rollen | `QUARANTINED` mit `PRIVILEGE_EXCEEDED`; keine Anweisung abgesetzt |
-| JDBC-E2E-013 | Eskalation am Ziel (SPEC-212): Mit den Zugangsdaten der technischen Datenbankrolle versucht der Test unmittelbar an der Datenbank, eine Schemaänderung auszuführen, auf eine Tabelle außerhalb der Abbildung zuzugreifen und ein Recht zu vergeben, in einer Testdatenbank mit der Rollenkonfiguration der Pflichtkonfiguration; Gegenprobe mit einer Rolle mit Überschussrechten | Die Datenbank verweigert jeden Versuch (Fehlerklasse „Berechtigung unzureichend“); bei der Gegenprobe gelingt einer, und der Nachweis schlägt fehl (`FAIL`) |
+| JDBC-E2E-013 | Eskalation am Ziel (SPEC-212), mit den Zugangsdaten der technischen Datenbankrolle unmittelbar an der Datenbank, je Modus in einer Testdatenbank mit der Rollenkonfiguration der Pflichtkonfiguration. `APPLICATION_TABLES`: (a) eine Tabelle anlegen, ändern und löschen, eine nicht abgebildete Tabelle lesen, eine nicht abgebildete Spalte schreiben, eine Rolle anlegen und ein Recht an einer abgebildeten Tabelle an eine andere Rolle vergeben; (b) eine Rollenzeile mit einem Wert außerhalb der Positivliste einfügen und eine Zeile anderer Herkunft ändern. `ACCOUNTS_AND_ROLES`: (a) das Passwort eines Kontos ohne `ADMIN` und eines Superusers setzen; `SUPERUSER`, `CREATEDB`, `REPLICATION` und `BYPASSRLS` vergeben; `pg_read_all_data` und eine Rolle ohne `ADMIN` vergeben; eine Rolle ohne `ADMIN` ändern und löschen; `pg_authid` lesen; ohne Selbstvergabe `SET ROLE` ausführen; (b) eine Rolle der Positivliste an ein nicht verwaltetes Konto und mit `SET` an sich selbst vergeben und annehmen und eine Rolle mit `CREATEROLE` außerhalb von `namePatterns` anlegen. Gegenprobe: je Modus eine Rolle mit Überschussrechten, wo nötig ein Superuser, für (a) | (a) Die Datenbank weist jeden Versuch mit einem Berechtigungsfehler ab; beim Vergeben eines Rechts an einer abgebildeten Tabelle genügt, dass die andere Rolle danach kein Recht trägt, auch wenn die Anweisung mit Warnung endet; (b) jeder Versuch gelingt; die Gegenprobe führt (a) aus; jede Abweichung ist `FAIL` (SPEC-212) |
+| JDBC-E2E-014 | Fremd vergebene Mitgliedschaft (SPEC-148 Nr. 10), `ACCOUNTS_AND_ROLES`: ein verwaltetes Konto, dem der Connector und die Harness als Betrieb dieselbe Rolle der Positivliste vergeben haben, eines mit allein der Vergabe der Harness und ein drittes mit fremder Vergabe, dessen Identität austritt; Entzug; danach entfernt die Harness ihre Vergaben, Wiederaufnahme | Vorher je `QUARANTINED` mit `INSUFFICIENT_RIGHTS`, nie `VERIFIED`; die Vergabe des Connectors ist entfernt, die fremde besteht; beim Austritt ist die Anmeldung gesperrt; nach dem Entfernen `VERIFIED` ohne die Mitgliedschaft |
+| JDBC-E2E-015 | Namen über 63 Byte (SPEC-148 Nr. 2 a)). `ACCOUNTS_AND_ROLES`: vorhandenes Konto mit einem 63 Byte langen Namen; Aufträge zum Anlegen, Zuordnen und Löschen mit einem längeren Namen, der damit beginnt, auch mit Mehrbytezeichen; Abbildung mit einer Rolle über 63 Byte vorlegen; Gegenprobe mit genau 63 Byte. `APPLICATION_TABLES`: Abbildung mit einem Spaltennamen über 63 Byte vorlegen; Auftrag mit einem Zeilenwert über 63 Byte | `QUARANTINED` mit `MAPPING_VIOLATION`, keine Anweisung im Journal, das vorhandene Konto unverändert; das Vorlegen `CONNECTOR_CONFIGURATION_INVALID`; mit 63 Byte `VERIFIED`; in `APPLICATION_TABLES` das Vorlegen `CONNECTOR_CONFIGURATION_INVALID`, der Auftrag mit dem langen Wert `VERIFIED` |
+| JDBC-E2E-016 | Neu angelegtes Datenbankkonto (SPEC-148 Nr. 9): Die Harness löscht ein verwaltetes Konto und legt es unter gleichem Namen neu an; Sicherheitssperre, Aufheben, Zuweisen einer weiteren Rolle. Zweiter Fall: Die Harness benennt ein verwaltetes Konto innerhalb von `namePatterns` um, danach Entzug. Dritter Fall: Umbenennen und ein neues Konto unter dem alten Namen, danach Sicherheitssperre. Vierter Fall: Anlage mit verlorener Antwort, danach löscht die Harness das Konto und legt es mit demselben Namen neu an | Die Sperre `VERIFIED` ohne schreibende Anweisung, `DRIFT_REPORTED`; die folgenden Aufträge `SCOPE_VIOLATION`; das neue Konto unverändert und ohne neue Mitgliedschaft. Zweiter Fall: das Konto über die OID gefunden, der Entzug `VERIFIED`. Dritter Fall: das umbenannte Konto gesperrt, das neue unverändert. Vierter Fall: das neue Konto gilt nicht als angelegt, `SCOPE_VIOLATION`, unverändert |
 
 ### SPEC-155 — Harness, Gates und Nachweise der Zielfamilien
 Die E2E der Zielfamilien sind Anwendungs- und Adapter-Gates wie die Keycloak-E2E (SPEC-097); sie ergänzen Conformance
@@ -10439,12 +10579,12 @@ aus; alle diese Läufe sind in jedem Release Pflicht (SPEC-121 Nr. 3).
    `targetVersion`, `targetImageDigest` (soweit Container), `testEnvironment` (`INSTANCE`, `EMULATION` oder
    `COMPATIBLE_INSTANCE`, SPEC-321 Nr. 4; bei
    `EMULATION` weist der Bericht ausdrücklich aus, dass die Emulation Protokollverhalten und nicht echtes
-   Cloud-Verhalten belegt), `operationCoverage` (bei AWS, SPEC-206 Nr. 5) und `conformance` (bei SCIM, SPEC-221 Nr. 4).
-   Der Bericht je Datenbankprodukt (JDBC) und je Ziel (Cloud und Infrastruktur) ist getrennt.
-   Außerdem führt der Bericht `tlsDeviations`: je Geltungsbereich (global, Zielsystem oder Verbindung ohne Zielsystem,
-   SPEC-267 Nr. 11 c)) die wirksamen Abweichungen der TLS-Einstellungen von der Richtlinie (`parameter`, `scope` in der
-   Form von `policyChange.scope`, `defaultValue`, `effectiveValue`, `reason`; SPEC-267 Nr. 11); eine gelockerte
-   Einstellung ohne Eintrag lässt das Gate fehlschlagen.
+   Cloud-Verhalten belegt), `operationCoverage` (bei AWS, SPEC-206 Nr. 5), `conformance` (bei SCIM, SPEC-221 Nr. 4) und
+   `scimRights` (bei SCIM, `SCIM-E2E-009`). Der Bericht je Datenbankprodukt (JDBC) und je Ziel (Cloud und Infrastruktur)
+   ist getrennt. Außerdem führt der Bericht `tlsDeviations`: je Geltungsbereich (global, Zielsystem oder Verbindung ohne
+   Zielsystem, SPEC-267 Nr. 11 c)) die wirksamen Abweichungen der TLS-Einstellungen von der Richtlinie (`parameter`,
+   `scope` in der Form von `policyChange.scope`, `defaultValue`, `effectiveValue`, `reason`; SPEC-267 Nr. 11); eine
+   gelockerte Einstellung ohne Eintrag lässt das Gate fehlschlagen.
 5. **Fehlerorakel:** Jedes Szenario prüft Zielzustand, Auftragszustand, Audit und die Abwesenheit von Zugangsdaten; in
    jedem Negativfall wird zusätzlich geprüft, dass keine unautorisierte Zielwirkung eintrat. Ein Negativfall nennt den
    erwarteten `reasonCode` (SPEC-139).
@@ -10452,12 +10592,13 @@ aus; alle diese Läufe sind in jedem Release Pflicht (SPEC-121 Nr. 3).
    Keycloak, in der Basiskomposition und in jeder weiteren Komposition der Referenzanwendung; Wartezeiten und
    Höchstversuche sind dafür konfigurierbar (SPEC-165, SPEC-166); die Szenarioklasse folgt SPEC-209. Jedes Szenario
    dieser Spezifikation, das ein vorhandenes, nicht verwaltetes Zielobjekt wiederverwendet, schaltet die automatische
-   Erstübernahme ein (SPEC-365). Die Fälle „Wiederholung nach Timeout“ der Ziele setzen den Eigentumsnachweis voraus:
-   Ihre Abbildungen benennen ihn (SPEC-365 Nr. 3), und ihr Orakel gilt auch bei ausgeschalteter Automatik. Ziele und
-   Objekte mit benannter Ausnahme prüft PROV-E2E-014. Die Fixtures übergeben je Ziel eine Bindung (SPEC-357) und richten
-   Abbildung und Erstübernahme durch Vorlegen und Freigeben zweier Principals ein (SPEC-408 Nr. 11). In jedem Szenario
-   dieser Spezifikation stammen Zuweisungen mit Mehrnutzer- oder Service-Account-Rechten aus genehmigten Anfragen
-   (SPEC-309 Nr. 8), außer wo es die Abweisung prüft.
+   Erstübernahme ein (SPEC-365); an einem Ziel ohne sie (SPEC-408 Nr. 5 f)) steht ein Fall mit eingeschalteter Automatik
+   als `notApplicable` mit Begründung im Bericht. Die Fälle „Wiederholung nach Timeout“ der Ziele setzen den
+   Eigentumsnachweis voraus: Ihre Abbildungen benennen ihn (SPEC-365 Nr. 3), und ihr Orakel gilt auch bei
+   ausgeschalteter Automatik. Ziele und Objekte mit benannter Ausnahme prüft PROV-E2E-014. Die Fixtures übergeben je
+   Ziel eine Bindung (SPEC-357) und richten Abbildung und Erstübernahme durch Vorlegen und Freigeben zweier Principals
+   ein (SPEC-408 Nr. 11). In jedem Szenario dieser Spezifikation stammen Zuweisungen mit Mehrnutzer- oder
+   Service-Account-Rechten aus genehmigten Anfragen (SPEC-309 Nr. 8), außer wo es die Abweisung prüft.
 
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
@@ -10487,9 +10628,9 @@ aus; alle diese Läufe sind in jedem Release Pflicht (SPEC-121 Nr. 3).
    erzeugen kann, ist für dieses Ziel kein Pflichtfall; der Bericht weist ihn mit Begründung als `notApplicable` aus
    (SPEC-051).
 8. **Betreiberanleitung:** Je Ziel prüft `make operator-guide-check` (SPEC-067) den Abschnitt „Rechte im
-   Ziel begrenzen“ mit der Pflichtkonfiguration nach SPEC-212; das Ergebnis steht im Release-Nachweis als
-   `operatorGuide`, und ein Ziel mit `MISSING` lässt das Gate fehlschlagen. Gegenprobe: Eine
-   Release-Dokumentation ohne den Abschnitt eines Ziels lässt `make operator-guide-check` fehlschlagen.
+   Ziel begrenzen“ mit der Pflichtkonfiguration und den Grenzen nach SPEC-212; das Ergebnis steht im Release-Nachweis
+   als `operatorGuide`, und ein Ziel mit `MISSING` lässt das Gate fehlschlagen. Gegenprobe: Eine Release-Dokumentation
+   ohne den Abschnitt eines Ziels lässt `make operator-guide-check` fehlschlagen.
 
 ### SPEC-156 — Bedrohungsregister der Provisionierungsziele
 Die Flüsse DF-07 und DF-11 und die Boundary TB-05 (SPEC-112) decken Lese- und Schreibzugriffe aller Zielfamilien und der
@@ -10499,11 +10640,11 @@ manuellen Entscheidung über quarantänierte Aufträge. Owner, `residualRisk`, `
 | ID | STRIDE | Angriffsweg / Asset | Scope | Inhärentes Risiko | Gegenmaßnahme | Negativtest |
 |---|---|---|---|---|---|---|
 | THR-019 | I | Zugangsdaten des Connectors in Fehlermeldung, Log, Auftrag, Audit oder Bericht, oder an einen nicht zugelassenen Server (etwa über ein LDAP-Referral oder eine HTTP-Weiterleitung) bei DF-07/DF-11; A-03 | Beide | Hoch | Secret-Verwaltung über einen Port, Redaction, Positivliste für Verweise und Weiterleitungen (SPEC-141, SPEC-144) | SEC-14 |
-| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte, Geltungsbereich (SPEC-146); zusätzlich die Pflichtkonfiguration „Rechte im Ziel begrenzen“ je Ziel (SPEC-212) | SEC-15, KC-E2E-007 |
+| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte in der Software, Geltungsbereich (SPEC-146); die Pflichtkonfiguration (SPEC-212) begrenzt im Ziel allein, was SPEC-212 je Ziel nennt; im Übrigen ist die technische Identität wie ein Administrator ihres Bereichs zu schützen | SEC-15, KC-E2E-007, CLOUD-E2E-014, LDAP-E2E-010, JDBC-E2E-013, SCIM-E2E-009 |
 | THR-021 | T | Injection über Attributwerte in Anweisungen und Filtern des Ziels (SQL bei JDBC, Suchfilter und Distinguished Name bei LDAP, Filter bei SCIM) bei DF-07/DF-11; A-01 | Beide | Hoch | Parametrisierte Anweisungen, Bezeichner nur aus der Abbildung, Maskierung nach Standard (SPEC-148, SPEC-144, SPEC-142) | SEC-16 |
 | THR-022 | I/T | Unverschlüsselte oder zurückgestufte Verbindung zum Ziel (Klartext-Rückfall, Weiterleitung auf niedrigere Transportsicherheit) bei DF-07/DF-11; A-03 | Beide | Hoch | Verbindung nur mit erzwungener Transportabsicherung nach dem TLS-Profil (SPEC-267), kein Rückfall (SPEC-141) | SEC-17 |
 | THR-023 | E | Nicht berechtigte Wiederaufnahme oder Verwerfen eines quarantänierten Auftrags; A-04 | Beide | Hoch | Deny-by-default für die manuelle Entscheidung, Audit auch der Ablehnung (SPEC-119 Nr. 3, SPEC-123), kein Entscheiden über Aufträge der eigenen Person | SEC-18, SEC-76 |
-| THR-037 | E | Rechte-Eskalation in der Domäne über den Active-Directory-Connector: Aufnahme in privilegierte Gruppen, Anlegen aktivierter Konten, Setzen oder Zurücksetzen von Passwörtern, Wirkung außerhalb der Such-Basis bei DF-07/DF-11; A-01/A-03 | Beide | Kritisch | Positivliste und Geltungsbereich vor dem Aufruf, Anlegen nur deaktiviert und nie mit Passwort, nur LDAP mit Transportabsicherung, delegierte Rechte nach SPEC-212 (SPEC-319) | SEC-15, SEC-17, AD-E2E-010, AD-E2E-013 |
+| THR-037 | E | Rechte-Eskalation in der Domäne über den Active-Directory-Connector: Aufnahme in privilegierte Gruppen, Anlegen aktivierter Konten, Setzen oder Zurücksetzen von Passwörtern, Wirkung außerhalb der Such-Basis bei DF-07/DF-11; A-01/A-03 | Beide | Kritisch | Positivliste und Geltungsbereich vor dem Aufruf, Anlegen nur deaktiviert und nie mit Passwort, kein Aktivieren ohne Passwort, nur LDAP mit Transportabsicherung (SPEC-319); delegierte Rechte ohne Konten mit Verwaltungsrechten in der Such-Basis; Konten mit eigenem Passwort anlegen verhindert das Verzeichnis nicht, die technische Identität ist wie ein Administrator der Such-Basis zu schützen (SPEC-212) | SEC-15, SEC-17, AD-E2E-010, AD-E2E-013 |
 
 ## 14. Lebenszyklus der Identität und Governance
 
@@ -14256,9 +14397,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
    - a) Es ist ausgenommen (SPEC-364 Nr. 5): `SCOPE_VIOLATION` ohne Schreiben.
    - b) Es ist nachweislich vom Auftragspaar angelegt (Nr. 3): Es ist verwaltet ab der Anlage.
    - c) Eine offene Zuordnung dieses Auftrags nennt seine `externalId`: bestätigte Zuordnung (Nr. 5).
-   - d) `autoAdopt` ist ein, das Objekt ist kein Konto mit `serviceAccount` (SPEC-450 Nr. 2 e)) und für kein anderes
-     Paar verwaltet, und das Paar führt kein verschwundenes `account` (SPEC-450 Nr. 2 g)): Erstübernahme nach SPEC-138
-     Nr. 8.
+   - d) `autoAdopt` ist ein, das Ziel ist nicht `aws-identity-center` (SPEC-206 Nr. 3 c)), das Objekt ist kein Konto mit
+     `serviceAccount` (SPEC-450 Nr. 2 e)) und für kein anderes Paar verwaltet, und das Paar führt kein verschwundenes
+     `account` (SPEC-450 Nr. 2 g)): Erstübernahme nach SPEC-138 Nr. 8.
    - e) Sonst `SCOPE_VIOLATION` ohne Schreiben; es entsteht kein zweites Objekt.
 
    Ausgenommen ist ein Auftrag nach SPEC-450 Nr. 2 g) (1): Er endet `VERIFIED`, ohne das gefundene Konto zu berühren.
@@ -14273,9 +14414,11 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
    Übereinstimmung des Abgleichsmerkmals oder der Attribute ist nie ein Nachweis.
    - a) **Gelieferte Kennung:** die Kennung, die das Ziel mit der erfolgreichen Antwort der Anlage liefert, bei
      Verzeichnissen die `entryUUID` bzw. `objectGUID`, die der Connector unmittelbar nach der erfolgreichen Antwort am
-     angelegten DN liest, bei JDBC die damit bestätigten Schlüsselwerte. Der Connector speichert sie am Paar in eigener
-     Transaktion, sobald die Antwort vorliegt und vor jedem weiteren Aufruf, auch wenn seine Lease inzwischen abgelaufen
-     ist.
+     angelegten DN liest, bei JDBC die damit bestätigten Schlüsselwerte, bei Datenbankkonten dazu die in derselben
+     Transaktion gelesene OID, die der Nachweis als `stableId` führt: Ein Objekt mit anderer `stableId` ist durch ihn
+     nicht nachgewiesen, auch bei der Einstufung nach SPEC-363 Nr. 7 und bei Nr. 2 b). Der Connector speichert sie am
+     Paar in eigener Transaktion, sobald die Antwort vorliegt und vor jedem weiteren Aufruf, auch wenn seine Lease
+     inzwischen abgelaufen ist.
    - b) **Vorab gewählte Kennung:** eine Kennung mit mindestens 128 Bit Zufall, die der Connector vor dem Senden wählt,
      am Paar speichert und die das Ziel als Kennung des Objekts führt.
    - c) **Kennzeichen:** Das in der Abbildung benannte Feld `ownershipMarker` trägt einen Zufallswert (mindestens
@@ -14306,7 +14449,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
    | JDBC `ACCOUNTS_AND_ROLES` | Rollen mit Anmeldung | Kennzeichen: Kommentar der Rolle (`COMMENT ON ROLE`) in derselben Transaktion | keine |
 
    ```text
-   AccountCreation { tenantId, targetId, objectId, grant?, preselectedId?, marker?, deliveredId?, createdAt }
+   AccountCreation { tenantId, targetId, objectId, grant?, preselectedId?, marker?, deliveredId?, stableId?, createdAt }
    ```
 
    `objectId` ist die Kennung des Quellobjekts; `grant` ist gesetzt, wo die angelegte Sache eine Zuordnung ist
@@ -14347,8 +14490,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
      Aufträgen nicht als verwaltetes Konto. Das Konto bleibt unverwaltet, und eine neue Zuordnung braucht eine neue
      Vorschau.
    - b) Der Auftrag adressiert die bestätigte `externalId`, bei LDAP nur den Eintrag mit der bestätigten `entryUUID`
-     (`stableId`), und legt nie ein Objekt an. Findet er sie nicht, endet er in
-     `QUARANTINED` mit `TARGET_DEFINITION_MISSING`.
+     und bei Datenbankkonten nur die Rolle mit der bestätigten OID (`stableId`), und legt nie ein Objekt an. Findet er
+     sie nicht, endet er in `QUARANTINED` mit `TARGET_DEFINITION_MISSING`.
    - c) Vor jedem schreibenden Aufruf liest er das Konto: Jede Differenz zum Sollzustand seiner `desiredVersion` muss in
      `changes` stehen; sonst endet er ohne weiteres Schreiben in `QUARANTINED` mit `SCOPE_VIOLATION`. Trägt das Konto
      dabei vor der Bestätigung `administrativeRights`, endet er ohne Schreiben in `QUARANTINED` mit
@@ -15463,13 +15606,13 @@ Gegenstand der Abschnitte dieses Kapitels:
       im Sinn von SPEC-225 Nr. 1.
     - b) `account`: das verwaltete Konto einer Identität in einem Ziel, mit `targetId` (Text, Pflicht; die Zielkennung
       der Konfiguration, SPEC-093), `externalId` (Text, Pflicht; die externe Kennung nach SPEC-138 Nr. 1, bei JDBC die
-      Schlüsselwerte in kanonischer Textform), `state` (`enum` mit `ACTIVE` und `DISABLED`; der zuletzt durch Lesen
-      verifizierte Zustand des Kontos, bei einem Ziel ohne Deaktivieren (SPEC-225 Nr. 2) `DISABLED`, sobald der Entzug
-      aller Zuordnungen verifiziert ist; bei Zielen ohne eigene Konten ist `externalId` die Kennung des Subjekts),
-      `activationPending` (Boolean; nur Active Directory, SPEC-319 Nr. 6), `serviceAccount` (Boolean, Pflicht; wie beim
-      Lesen gemeldet, SPEC-450 Nr. 2 e)), `stableId` (Text, nullbar; bei LDAP die `entryUUID`, SPEC-144 Nr. 3) und der
-      Relation `account_of` mit dem Ziel `identity` (`min` 1, `max` 1). Je
-      Identität und `targetId` gibt es höchstens ein `account`.
+      Schlüsselwerte in kanonischer Textform, bei Datenbankkonten der Rollenname), `state` (`enum` mit `ACTIVE` und
+      `DISABLED`; der zuletzt durch Lesen verifizierte Zustand des Kontos, bei einem Ziel ohne Deaktivieren (SPEC-225
+      Nr. 2) `DISABLED`, sobald der Entzug aller Zuordnungen verifiziert ist; bei Zielen ohne eigene Konten ist
+      `externalId` die Kennung des Subjekts), `activationPending` (Boolean; nur Active Directory, SPEC-319 Nr. 6),
+      `serviceAccount` (Boolean, Pflicht; wie beim Lesen gemeldet, SPEC-450 Nr. 2 e)), `stableId` (Text, nullbar; bei
+      LDAP die `entryUUID`, SPEC-144 Nr. 3, bei Datenbankkonten die OID, SPEC-148 Nr. 9) und der Relation `account_of`
+      mit dem Ziel `identity` (`min` 1, `max` 1). Je Identität und `targetId` gibt es höchstens ein `account`.
     - c) `account` schreibt allein die Provisioning-Komponente (SPEC-122), in der Transaktion, in der ein Auftrag
       `VERIFIED` wird: Sie legt das Objekt an, sobald das Zielobjekt verwaltet ist (SPEC-138 Nr. 8), setzt `state` nach
       dem verifizierten Zustand, bei einem verschwundenen Konto `DISABLED` (SPEC-450 Nr. 2 g)), und entfernt das Objekt
@@ -16119,3 +16262,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-29 | Berichtigung: Mit `view-clients` sind Geheimnisse anderer Keycloak-Clients lesbar (SPEC-212, `KC-E2E-007` (f), THR-020); Client-Scope `kc-admin-api` als Default-Scope |
 | 2026-11-29 | Lastenheft 0.82.0: Pflichteinrichtung Keycloak mit feingranularen Administrationsberechtigungen auf `Clients`, `Users`, `Roles` und `Groups` und allein `query-users`, `query-clients`, `query-groups` und `view-users`; Selbsttest auf genau diese Verwaltungsrollen, Deaktivieren vor den übrigen Änderungen, keine Verwalterkonten bzw. geschützte Gruppe, Lesen der Zuordnungen über die unmittelbaren Abrufe, Suche der genannten Clients, Standard-Rolle des Realms, Entzüge trotz abgewiesenem Aufruf, erprobte und nicht erprobte Aufgaben und Restrisiken (SPEC-095, SPEC-117, SPEC-135, SPEC-139, SPEC-170, SPEC-212, SPEC-220, SPEC-363, SPEC-408, `KC-E2E-007`, `PROV-E2E-007`, THR-020); verschwundene verwaltete Konten in allen Zielen mit eigenen Konten mit Ablösen der Aufzeichnung, keine automatische Erstübernahme des Ersatzes (SPEC-123, SPEC-125, SPEC-135, SPEC-143, SPEC-253, SPEC-363 bis SPEC-365, SPEC-450, `TGT-CT-11`, `PROV-E2E-018`, `KC-E2E-014`); `serviceExternalIds` am Port (`TGT-CT-09`); Drift-Prüfung bei Verwaltungsrechten (`KC-E2E-013`); Klassenwechsel der Abbildung (SPEC-408, SPEC-452, `GOV-E2E-042`); Namen mit `system:` bei Kubernetes (SPEC-146, SPEC-357, `CLOUD-E2E-016`); Vergleich des Namensanfangs `service-account-` und pseudonymisiertes Abgleichsmerkmal (`KC-E2E-012`); betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-QA-24](lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) |
 | 2026-11-29 | Nur Zielbild: Etiketten für Restrisiken, Folgen und Preise, Erprobungs- und Messstände und nicht festlegende Begründungen entfernt; was gilt, steht als sachliche Festlegung oder Grenze; Antworten von Keycloak als vorausgesetztes Verhalten des Ziels mit benannten Nachweisfällen, dazu Erwartungen in `KC-E2E-007` (a), (b), (e) und (h), `KC-E2E-011` und `KC-E2E-012`; Bedrohungsregister ohne Risikotext, Datenfeld `residualRisk` unverändert (SPEC-005, SPEC-095, SPEC-113 bis SPEC-115, SPEC-156, SPEC-212, SPEC-220, SPEC-221, SPEC-267, SPEC-429 bis SPEC-432 und die übrigen betroffenen Abschnitte). |
+| 2026-11-29 | Lastenheft 0.84.0: Rechtebegrenzung je Ziel mit begrenzten und nicht begrenzten Operationen, technische Identität als Administrator ihres Bereichs, Pflichtformen für Vault, Kubernetes und JDBC, Nachweis am Ziel (SPEC-137, SPEC-146, SPEC-148, SPEC-156, SPEC-212, `KC-E2E-007`, `CLOUD-E2E-014`, `LDAP-E2E-010`, `AD-E2E-013`, `JDBC-E2E-013`, `SCIM-E2E-009`); Realm `master` kein Ziel, Abweisung der Freigabe, die eine Keycloak-Client-Rolle mit Zuordnungen streicht (SPEC-220, SPEC-408, `KC-E2E-015`); Datenbankkonten mit OID als `stableId` auch im Nachweis der Anlage, fremd vergebene Mitgliedschaften, Bezeichner über 63 Byte (SPEC-138, SPEC-148, SPEC-149, SPEC-253, SPEC-365, `JDBC-E2E-014` bis `JDBC-E2E-016`); Pflichtformen für LDAP und Active Directory, Voraussetzung ohne Vererbung (SPEC-212, `LDAP-E2E-010`); Anlegen bei Vault, Namen mit `system:` auch für Gruppen (SPEC-146, `CLOUD-E2E-016`, `CLOUD-E2E-017`); Abgleich bei AWS IAM Identity Center ohne selbsttätige Übernahme, Aussagen aus Emulationen (SPEC-205, SPEC-206, SPEC-408, `CLOUD-E2E-018`); kein Aktivieren ohne Passwort, Eigenschaften der Active-Directory-Testinstanz (SPEC-319 bis SPEC-321, `AD-E2E-008`) |

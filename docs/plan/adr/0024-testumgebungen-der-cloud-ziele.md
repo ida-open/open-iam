@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-22
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -56,6 +56,12 @@ Target-Fake-Rahmen**
 6. Der Bericht weist `INSTANCE` oder `EMULATION` aus
    ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4); ein Lauf
    gegen ein echtes Testkonto ist eine optionale Zusatzprüfung.
+7. **Was eine Emulation belegt:** Ein Lauf gegen moto, auch hinter dem eigenen Proxy, belegt Aussagen über den
+   Connector. Eine Aussage über AWS stützt sich allein auf die Dokumentation des Herstellers oder auf einen Lauf gegen
+   ein echtes Konto; für die übrigen Emulationen gilt dasselbe gegenüber ihrem Anbieter
+   ([`SPEC-205`](../../../spec/specification.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele)). Sonst
+   gälte eine Eigenheit der Nachbildung als Verhalten des Anbieters, auch eine Rechtedurchsetzung, die dort nicht
+   besteht oder anders wirkt.
 
 **Belege.** Die Abdeckung des Dienstes IAM durch moto ist am 2026-11-24 an der Dokumentation von moto abgefragt; das
 Skript und die Ausgabe liegen unter [`belege/0024/`](belege/0024/README.md) (P1), dazu ein Lauf des Containers (P2)
@@ -68,6 +74,7 @@ und die API-Referenz zu `ExternalIds` (P3).
 | `ListGroupsForUser` und `ListEntitiesForPolicy`, die der Connector nicht aufruft, führt die Dokumentation von moto als nicht implementiert (`[ ]`); moto 5.2.6 beantwortet sie | dieselbe Seite; Lauf des Containers | 2026-11-24; 2026-11-29 | P1, P2 |
 | Identity Center in moto 5.2.6: `UpdateUser` und `UpdateGroup` enden mit 500, die Suche nach `ExternalId` findet nichts | Lauf des Containers | 2026-11-29 | P2 |
 | `CreateUser` und `CreateGroup` des Identity Store führen kein Eingabefeld `ExternalIds` | API-Referenz von AWS; Dienstmodell von botocore 1.44.9 | 2026-11-29 | P3, P2 |
+| Die Suche eines Benutzers über ein eindeutiges Attribut kennt `userName` und `emails.value` | API-Referenz von AWS (`GetUserId`) | 2026-11-29 | P3 |
 
 Nicht belegt, also Annahmen, sind außerdem die Lizenzstände von Vault und OpenBao, die Bedingungen von LocalStack und
 dass es für die genannten Ziele keinen offiziellen Emulator gibt; die Lizenzen prüft vor der Aufnahme das Lizenz-Gate.
@@ -92,6 +99,8 @@ belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
   und verzögerte Sichtbarkeit sind injizierbar
   ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)).
 - Positiv: Der Bericht trennt Instanz und Emulation und überhöht eine Emulation nicht.
+- Negativ: Aussagen über das Verhalten eines Anbieters, etwa zur Rechtebegrenzung oder zur Eindeutigkeit von Namen,
+  bleiben ohne Dokumentation oder Testkonto offen.
 - Negativ: Die eigenen Stubs können vom Verhalten des Anbieters abweichen; die Lücke wird nur durch die optionale
   Zusatzprüfung gegen ein echtes Testkonto geschlossen.
 - Negativ: Jedes Release liefert Google Workspace / Cloud Identity
@@ -105,7 +114,7 @@ belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Integrations-E2E | Die Szenarien `CLOUD-E2E-001` bis `CLOUD-E2E-015` laufen je Ziel (`CLOUD-E2E-014` nur für Kubernetes RBAC) gegen die Umgebung nach [`SPEC-205`](../../../spec/specification.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) in beiden Kompositionen des Nachweises ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
+| Integrations-E2E | Die Szenarien `CLOUD-E2E-001` bis `CLOUD-E2E-018` laufen je Ziel, soweit sie es nennen, (`CLOUD-E2E-014` nur für Kubernetes RBAC) gegen die Umgebung nach [`SPEC-205`](../../../spec/specification.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) in beiden Kompositionen des Nachweises ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | Berichtsprüfung | Jeder Bericht trägt `testEnvironment`, bei Containern `targetImageDigest`; ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf mit Exit 2 ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 und 4) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger

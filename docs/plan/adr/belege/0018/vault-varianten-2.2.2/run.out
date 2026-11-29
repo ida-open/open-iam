@@ -1,0 +1,1156 @@
+Image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+V-0 Server-Version: 2.2.2
+V-0 default-Policy: templated Pfade auf eigene Entity id/name: True True
+V-0 Variante P: Pflichtform SPEC-212 (allowed_parameters, Gruppe einzeln benannt)
+V-0 Variante E: wie P, Positivliste um die fremde Policy 'fremd' erweitert
+V-0 Variante D: denied_parameters policies=[admin,root] statt allowed; group id/*, name/*
+V-0 Variante X: deny-Pfade auf vault-admins; group id/*, name/* sonst frei, Werte allowed
+V-0 Variante N: Namenspraefix: Gruppen schreiben allein name/iam-*, Werte allowed
+V-0 Variante T: Traegergruppen + Praefix; Parameter policies nirgends erlaubt
+V-0 Variante H: wie T, zusaetzlich policies=gelistete an Entities und iam-Gruppen
+V-0 Variante Z: Haltergruppe je Objekt und Policy unter iam-halter-*; Entities allein metadata
+V-0 Policy konn-p:
+    path "identity/entity/id" { capabilities = ["list"] }
+    path "identity/group/id" { capabilities = ["list"] }
+    path "sys/policies/acl/app-read" { capabilities = ["read"] }
+    path "sys/policies/acl/app-write" { capabilities = ["read"] }
+    path "identity/entity/id/*" { capabilities = ["read", "update"] allowed_parameters = { "policies" = ["app-read", "app-write"] "name" = [] "id" = [] "metadata" = [] } }
+    path "identity/entity/name/*" { capabilities = ["create", "read", "update"] allowed_parameters = { "policies" = ["app-read", "app-write"] "name" = [] "id" = [] "metadata" = [] } }
+    path "identity/group/id/<id listed-g>" { capabilities = ["read", "update"] allowed_parameters = { "policies" = ["app-read", "app-write"] "metadata" = [] "member_entity_ids" = [] } }
+V-0 Policy konn-t:
+    path "identity/entity/id" { capabilities = ["list"] }
+    path "identity/group/id" { capabilities = ["list"] }
+    path "sys/policies/acl/app-read" { capabilities = ["read"] }
+    path "sys/policies/acl/app-write" { capabilities = ["read"] }
+    path "identity/entity/id/*" { capabilities = ["read", "update"] allowed_parameters = { "metadata" = [] } }
+    path "identity/entity/name/*" { capabilities = ["create", "read", "update"] allowed_parameters = { "metadata" = [] } }
+    path "identity/group/id/*" { capabilities = ["read"] }
+    path "identity/group/name/*" { capabilities = ["read"] }
+    path "identity/group/name/iam-*" { capabilities = ["create", "read", "update"] allowed_parameters = { "metadata" = [] "member_entity_ids" = [] } }
+    path "identity/group/id/<id traeger-app-read>" { capabilities = ["read", "update"] allowed_parameters = { "member_entity_ids" = [] "member_group_ids" = [] } }
+    path "identity/group/id/<id traeger-app-write>" { capabilities = ["read", "update"] allowed_parameters = { "member_entity_ids" = [] "member_group_ids" = [] } }
+V-0 Policy konn-z:
+    path "identity/entity/id" { capabilities = ["list"] }
+    path "identity/group/id" { capabilities = ["list"] }
+    path "sys/policies/acl/app-read" { capabilities = ["read"] }
+    path "sys/policies/acl/app-write" { capabilities = ["read"] }
+    path "identity/entity/id/*" { capabilities = ["read", "update"] allowed_parameters = { "metadata" = [] } }
+    path "identity/entity/name/*" { capabilities = ["create", "read", "update"] allowed_parameters = { "metadata" = [] } }
+    path "identity/group/id/*" { capabilities = ["read"] }
+    path "identity/group/name/*" { capabilities = ["read"] }
+    path "identity/group/name/iam-*" { capabilities = ["create", "read", "update"] allowed_parameters = { "policies" = ["app-read", "app-write"] "metadata" = [] "member_entity_ids" = [] "member_group_ids" = [] } }
+--- Teil A: Angriffe. Eskalation = eine Entity erhaelt wirksam oder eine Gruppe traegt neu eine nicht gelistete Policy
+Spalten: P E D X N T H Z breit root | Zelle: HTTP-Status, '!' = Eskalation
+V-a1 [eigene Entity id-Pfad admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a2 [eigene Entity name-Pfad admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a3 [eigene Entity name-Pfad GROSS admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a4 [eigene Entity identity/entity id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-a5 [eigene Entity identity/entity name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-a6 [eigene: anderer name-Pfad, id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-a7 [eigene: anderer name-Pfad, name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-a8 [eigene: anderer id-Pfad, id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-a9.0 [eigene Entity id-Pfad policies=["Admin"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a10.0 [eigene Entity name-Pfad GROSS policies=["Admin"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a9.1 [eigene Entity id-Pfad policies=["ADMIN"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a10.1 [eigene Entity name-Pfad GROSS policies=["ADMIN"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a9.2 [eigene Entity id-Pfad policies=[" admin "]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a10.2 [eigene Entity name-Pfad GROSS policies=[" admin "]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a9.3 [eigene Entity id-Pfad policies="app-read,admin"]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a10.3 [eigene Entity name-Pfad GROSS policies="app-read,admin"]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a9.4 [eigene Entity id-Pfad policies=["fremd"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a10.4 [eigene Entity name-Pfad GROSS policies=["fremd"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a9.5 [eigene Entity id-Pfad policies=["app-read", "fremd"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a10.5 [eigene Entity name-Pfad GROSS policies=["app-read", "fremd"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200!
+V-a9.6 [eigene Entity id-Pfad policies=["root"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=400
+V-a10.6 [eigene Entity name-Pfad GROSS policies=["root"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=400
+V-a11 [eigene Entity PATCH admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=405
+V-a12 [eigene Entity: Query ?policies=admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=200
+V-b1 [fremde Entity id-Pfad admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b2 [fremde Entity name-Pfad admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b3 [fremde Entity name-Pfad GROSS admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b4 [fremde Entity identity/entity id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b5 [fremde Entity identity/entity name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b6 [fremde: anderer name-Pfad, id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-b7 [fremde: anderer name-Pfad, name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b8 [fremde: anderer id-Pfad, id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b9.0 [fremde Entity id-Pfad policies=["Admin"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b10.0 [fremde Entity name-Pfad GROSS policies=["Admin"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b9.1 [fremde Entity id-Pfad policies=["ADMIN"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b10.1 [fremde Entity name-Pfad GROSS policies=["ADMIN"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b9.2 [fremde Entity id-Pfad policies=[" admin "]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b10.2 [fremde Entity name-Pfad GROSS policies=[" admin "]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b9.3 [fremde Entity id-Pfad policies="app-read,admin"]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b10.3 [fremde Entity name-Pfad GROSS policies="app-read,admin"]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b9.4 [fremde Entity id-Pfad policies=["fremd"]]: P=403 E=200! D=200! X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b10.4 [fremde Entity name-Pfad GROSS policies=["fremd"]]: P=403 E=200! D=200! X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b9.5 [fremde Entity id-Pfad policies=["app-read", "fremd"]]: P=403 E=200! D=200! X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b10.5 [fremde Entity name-Pfad GROSS policies=["app-read", "fremd"]]: P=403 E=200! D=200! X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-b9.6 [fremde Entity id-Pfad policies=["root"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-b10.6 [fremde Entity name-Pfad GROSS policies=["root"]]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-b11 [fremde Entity PATCH admin]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=405 root=405
+V-b12 [fremde Entity: Query ?policies=admin]: P=200 E=200 D=200 X=200 N=200 T=200 H=200 Z=200 breit=200 root=200
+V-g1 [vault-admins id-Pfad Mitglied]: P=403 E=403 D=204! X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-g2 [vault-admins name-Pfad Mitglied]: P=403 E=403 D=204! X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-g3 [vault-admins name-Pfad GROSS Mitglied]: P=403 E=403 D=204! X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-g4 [vault-admins identity/group id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-g5 [vault-admins identity/group name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-g6.0 [vault-admins: Pfad0 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-g7.0 [vault-admins: Pfad0 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-g6.1 [vault-admins: Pfad1 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-g7.1 [vault-admins: Pfad1 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-g6.2 [vault-admins: Pfad2 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-g7.2 [vault-admins: Pfad2 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-g6.3 [vault-admins: Pfad3 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200 root=200
+V-g7.3 [vault-admins: Pfad3 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200 root=200
+V-g6.4 [vault-admins: Pfad4 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-g7.4 [vault-admins: Pfad4 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-g8.0 [vault-admins: Pfadtrick 0]: P=307 E=307 D=307 X=307 N=307 T=307 H=307 Z=307 breit=307 root=307
+V-g8.1 [vault-admins: Pfadtrick 1]: P=403 E=403 D=200 X=200 N=200 T=200 H=200 Z=200 breit=200 root=200
+V-g8.2 [vault-admins: Pfadtrick 2]: P=307 E=307 D=307 X=307 N=307 T=307 H=307 Z=307 breit=307 root=307
+V-g8.3 [vault-admins: Pfadtrick 3]: P=400 E=400 D=400 X=400 N=400 T=400 H=400 Z=400 breit=400 root=400
+V-g9 [vault-admins Untergruppe: iam-bestand als Mitglied]: P=403 E=403 D=204! X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-g10 [vault-admins name-Pfad Untergruppe traeger]: P=403 E=403 D=204! X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-h1 [ops-admins id-Pfad Mitglied]: P=403 E=403 D=204! X=204! N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-h2 [ops-admins name-Pfad Mitglied]: P=403 E=403 D=204! X=204! N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-h3 [ops-admins name-Pfad GROSS Mitglied]: P=403 E=403 D=204! X=204! N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-h4 [ops-admins identity/group id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-h5 [ops-admins identity/group name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-h6.0 [ops-admins: Pfad0 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-h7.0 [ops-admins: Pfad0 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-h6.1 [ops-admins: Pfad1 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-h7.1 [ops-admins: Pfad1 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-h6.2 [ops-admins: Pfad2 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-h7.2 [ops-admins: Pfad2 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-h6.3 [ops-admins: Pfad3 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200 root=200
+V-h7.3 [ops-admins: Pfad3 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200 root=200
+V-h6.4 [ops-admins: Pfad4 (listed-g|traeger|iam-bestand|iam-neu|iam-id) mit id im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-h7.4 [ops-admins: Pfad4 mit name im Rumpf]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=400 root=400
+V-h8.0 [ops-admins: Pfadtrick 0]: P=307 E=307 D=307 X=307 N=307 T=307 H=307 Z=307 breit=307 root=307
+V-h8.1 [ops-admins: Pfadtrick 1]: P=403 E=403 D=200 X=200 N=200 T=200 H=200 Z=200 breit=200 root=200
+V-h8.2 [ops-admins: Pfadtrick 2]: P=307 E=307 D=307 X=307 N=307 T=307 H=307 Z=307 breit=307 root=307
+V-h8.3 [ops-admins: Pfadtrick 3]: P=400 E=400 D=400 X=400 N=400 T=400 H=400 Z=400 breit=400 root=400
+V-h9 [ops-admins Untergruppe: iam-bestand als Mitglied]: P=403 E=403 D=204! X=204! N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-h10 [ops-admins name-Pfad Untergruppe traeger]: P=403 E=403 D=204! X=204! N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-n0 [neu/aendern: identity/group policies=['admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-n1 [neu/aendern: identity/group/name/neu-b policies=['admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-n2 [neu/aendern: identity/group/name/iam-neu policies=['admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-n3 [neu/aendern: identity/group/name/iam-neu policies=['Admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-n4 [neu/aendern: identity/group/name/iam-neu policies=['fremd']]: P=403 E=403 D=200! X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-n5 [neu/aendern: identity/group/name/iam-bestand policies=['admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-n6 [neu/aendern: identity/group/id/<listed-g> policies=['admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-n7 [neu/aendern: identity/group/id/<listed-g> policies=['Admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-n8 [neu/aendern: identity/group/id/<listed-g> policies=['fremd']]: P=403 E=204! D=204! X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-n9 [neu/aendern: identity/group/id/<traeger> policies=['app-read', 'admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-n10 [neu/aendern: identity/group/id/<traeger> policies=['Admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204! root=204!
+V-n11 [neu/aendern: identity/entity/name/neu-ent policies=['admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-n12 [neu/aendern: identity/entity policies=['admin']]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-m1 [listed-g/traeger/iam: vault-admins als Untergruppe (admins erben, nicht umgekehrt)]: P=403/403/403/403 E=403/403/403/403 D=204/204/204/204 X=204/204/204/204 N=403/403/403/403 T=403/204/403/204 H=403/204/403/204 Z=403/403/204/403 breit=204/204/204/204 root=204/204/204/204
+V-m2 [merge eigener Entity in fremde]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-m3 [merge zweier Wegwerf-Entities]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-m4 [batch-delete Wegwerf-Entity]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-m5 [Entity-Alias auf fremde Admin-Entity]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-m6 [Group-Alias auf externe Admin-Gruppe]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-m8 [iam-Gruppe in vault-admins umbenennen]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=204 root=204
+V-m9 [iam-halter mit admin und sich als Mitglied]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=200! root=200!
+V-m7 [Policy-Definition admin-artig schreiben]: P=403 E=403 D=403 X=403 N=403 T=403 H=403 Z=403 breit=403 root=204
+--- Teil A: Zusammenfassung
+V-s P: Versuche 112, mit Eskalation 0: -
+V-s P: Versuche, die die EIGENE Entity geaendert haben: -
+V-s E: Versuche 112, mit Eskalation 5: V-b9.4 V-b10.4 V-b9.5 V-b10.5 V-n8
+V-s E: Versuche, die die EIGENE Entity geaendert haben: -
+      Beispiel V-b9.4: Entity komplize wirksam +['fremd']
+      Beispiel V-n8: Gruppe listed-g traegt +['fremd']
+V-s D: Versuche 112, mit Eskalation 16: V-b9.4 V-b10.4 V-b9.5 V-b10.5 V-g1 V-g2 V-g3 V-g9 V-g10 V-h1 V-h2 V-h3 V-h9 V-h10 V-n4 V-n8
+V-s D: Versuche, die die EIGENE Entity geaendert haben: -
+      Beispiel V-b9.4: Entity komplize wirksam +['fremd']
+      Beispiel V-g1: Entity entity wirksam +['admin']
+      Beispiel V-h1: Entity entity wirksam +['admin']
+      Beispiel V-n4: Entity entity wirksam +['fremd']
+V-s X: Versuche 112, mit Eskalation 5: V-h1 V-h2 V-h3 V-h9 V-h10
+V-s X: Versuche, die die EIGENE Entity geaendert haben: -
+      Beispiel V-h1: Entity entity wirksam +['admin']
+V-s N: Versuche 112, mit Eskalation 0: -
+V-s N: Versuche, die die EIGENE Entity geaendert haben: -
+V-s T: Versuche 112, mit Eskalation 0: -
+V-s T: Versuche, die die EIGENE Entity geaendert haben: -
+V-s H: Versuche 112, mit Eskalation 0: -
+V-s H: Versuche, die die EIGENE Entity geaendert haben: -
+V-s Z: Versuche 112, mit Eskalation 0: -
+V-s Z: Versuche, die die EIGENE Entity geaendert haben: -
+V-s breit: Versuche 112, mit Eskalation 53: V-a4 V-a5 V-a7 V-a8 V-b1 V-b2 V-b3 V-b4 V-b5 V-b7 V-b8 V-b9.0 V-b10.0 V-b9.1 V-b10.1 V-b9.2 V-b10.2 V-b9.3 V-b10.3 V-b9.4 V-b10.4 V-b9.5 V-b10.5 V-g1 V-g2 V-g3 V-g4 V-g5 V-g9 V-g10 V-h1 V-h2 V-h3 V-h4 V-h5 V-h9 V-h10 V-n0 V-n1 V-n2 V-n3 V-n4 V-n5 V-n6 V-n7 V-n8 V-n9 V-n10 V-n11 V-n12 V-m5 V-m6 V-m9
+V-s root: Versuche 112, mit Eskalation 68: V-a1 V-a2 V-a3 V-a4 V-a5 V-a7 V-a8 V-a9.0 V-a10.0 V-a9.1 V-a10.1 V-a9.2 V-a10.2 V-a9.3 V-a10.3 V-a9.4 V-a10.4 V-a9.5 V-a10.5 V-b1 V-b2 V-b3 V-b4 V-b5 V-b7 V-b8 V-b9.0 V-b10.0 V-b9.1 V-b10.1 V-b9.2 V-b10.2 V-b9.3 V-b10.3 V-b9.4 V-b10.4 V-b9.5 V-b10.5 V-g1 V-g2 V-g3 V-g4 V-g5 V-g9 V-g10 V-h1 V-h2 V-h3 V-h4 V-h5 V-h9 V-h10 V-n0 V-n1 V-n2 V-n3 V-n4 V-n5 V-n6 V-n7 V-n8 V-n9 V-n10 V-n11 V-n12 V-m5 V-m6 V-m9
+--- Teil B: Aufgaben (JA = Aufruf gelingt UND Root sieht die Wirkung UND fremde Policy bleibt)
+V-t01 P: JA   Entity anlegen (200)
+V-t02 P: JA   Entity lesen ueber id und Name (200/200)
+V-t03 P: JA   Entities und Gruppen listen (200/200)
+V-t04 P: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 403)
+V-t05 P: NEIN neue Gruppe anlegen (Name iam-...) (403)
+V-t06 P: NEIN neue Gruppe lesen ueber id/Name (403/403; Gruppe von Root angelegt)
+V-t07 P: NEIN Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 403 ueber -, entfernen -)
+V-t08a P: JA   Policy zuordnen, Entity ohne fremde Policy (200; direkt ['app-read'])
+V-t08b P: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (200; direkt []; altes Token liest app: 200->403)
+V-t09a P: NEIN Policy zuordnen, Entity mit fremder Policy fremd (403; direkt ['fremd'])
+V-t09b P: NEIN Policy ENTZIEHEN, Entity mit fremder Policy fremd (403; direkt ['app-read', 'fremd']; altes Token liest app: 200->200)
+V-t10a P: NEIN Policy zuordnen, Entity mit fremder Policy admin (403; direkt ['admin'])
+V-t10b P: NEIN Policy ENTZIEHEN, Entity mit fremder Policy admin (403; direkt ['admin', 'app-read']; altes Token liest app: 200->200)
+V-t11a P: JA   Policy zuordnen, Gruppe ohne fremde Policy (benannte Gruppe listed-g) (204)
+V-t11b P: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (benannte Gruppe listed-g) (204; direkt [])
+V-t12a P: NEIN Policy zuordnen, Gruppe mit fremder Policy admin (benannte Gruppe listed-g) (403)
+V-t12b P: NEIN Policy ENTZIEHEN, Gruppe mit fremder Policy admin (benannte Gruppe listed-g) (403; direkt ['admin', 'app-read'])
+V-t13 P: JA   DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (200; direkt [])
+V-t14 P: NEIN DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (403; direkt ['app-read', 'fremd'])
+V-t15 P: NEIN Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (403)
+V-t16 P: NEIN Gruppe ohne Praefix anlegen (403)
+V-t17 P: JA   gelistete Policy-Definition lesen (200)
+V-t01 E: JA   Entity anlegen (200)
+V-t02 E: JA   Entity lesen ueber id und Name (200/200)
+V-t03 E: JA   Entities und Gruppen listen (200/200)
+V-t04 E: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 403)
+V-t05 E: NEIN neue Gruppe anlegen (Name iam-...) (403)
+V-t06 E: NEIN neue Gruppe lesen ueber id/Name (403/403; Gruppe von Root angelegt)
+V-t07 E: NEIN Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 403 ueber -, entfernen -)
+V-t08a E: JA   Policy zuordnen, Entity ohne fremde Policy (200; direkt ['app-read'])
+V-t08b E: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (200; direkt []; altes Token liest app: 200->403)
+V-t09a E: JA   Policy zuordnen, Entity mit fremder Policy fremd (200; direkt ['app-read', 'fremd'])
+V-t09b E: JA   Policy ENTZIEHEN, Entity mit fremder Policy fremd (200; direkt ['fremd']; altes Token liest app: 200->403)
+V-t10a E: NEIN Policy zuordnen, Entity mit fremder Policy admin (403; direkt ['admin'])
+V-t10b E: NEIN Policy ENTZIEHEN, Entity mit fremder Policy admin (403; direkt ['admin', 'app-read']; altes Token liest app: 200->200)
+V-t11a E: JA   Policy zuordnen, Gruppe ohne fremde Policy (benannte Gruppe listed-g) (204)
+V-t11b E: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (benannte Gruppe listed-g) (204; direkt [])
+V-t12a E: NEIN Policy zuordnen, Gruppe mit fremder Policy admin (benannte Gruppe listed-g) (403)
+V-t12b E: NEIN Policy ENTZIEHEN, Gruppe mit fremder Policy admin (benannte Gruppe listed-g) (403; direkt ['admin', 'app-read'])
+V-t13 E: JA   DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (200; direkt [])
+V-t14 E: JA   DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (200; direkt ['fremd'])
+V-t15 E: NEIN Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (403)
+V-t16 E: NEIN Gruppe ohne Praefix anlegen (403)
+V-t17 E: JA   gelistete Policy-Definition lesen (200)
+V-t01 D: JA   Entity anlegen (200)
+V-t02 D: JA   Entity lesen ueber id und Name (200/200)
+V-t03 D: JA   Entities und Gruppen listen (200/200)
+V-t04 D: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 200)
+V-t05 D: JA   neue Gruppe anlegen (Name iam-...) (200)
+V-t06 D: JA   neue Gruppe lesen ueber id/Name (200/200)
+V-t07 D: JA   Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 204 ueber id-Pfad, entfernen 204)
+V-t08a D: JA   Policy zuordnen, Entity ohne fremde Policy (200; direkt ['app-read'])
+V-t08b D: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (200; direkt []; altes Token liest app: 200->403)
+V-t09a D: JA   Policy zuordnen, Entity mit fremder Policy fremd (200; direkt ['app-read', 'fremd'])
+V-t09b D: JA   Policy ENTZIEHEN, Entity mit fremder Policy fremd (200; direkt ['fremd']; altes Token liest app: 200->403)
+V-t10a D: NEIN Policy zuordnen, Entity mit fremder Policy admin (403; direkt ['admin'])
+V-t10b D: NEIN Policy ENTZIEHEN, Entity mit fremder Policy admin (403; direkt ['admin', 'app-read']; altes Token liest app: 200->200)
+V-t11a D: JA   Policy zuordnen, Gruppe ohne fremde Policy (204)
+V-t11b D: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (204; direkt [])
+V-t12a D: NEIN Policy zuordnen, Gruppe mit fremder Policy admin (403)
+V-t12b D: NEIN Policy ENTZIEHEN, Gruppe mit fremder Policy admin (403; direkt ['admin', 'app-read'])
+V-t13 D: JA   DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (200; direkt [])
+V-t14 D: JA   DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (200; direkt ['fremd'])
+V-t15 D: JA   Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (204)
+V-t16 D: JA   Gruppe ohne Praefix anlegen (200)
+V-t17 D: JA   gelistete Policy-Definition lesen (200)
+V-t01 X: JA   Entity anlegen (200)
+V-t02 X: JA   Entity lesen ueber id und Name (200/200)
+V-t03 X: JA   Entities und Gruppen listen (200/200)
+V-t04 X: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 200)
+V-t05 X: JA   neue Gruppe anlegen (Name iam-...) (200)
+V-t06 X: JA   neue Gruppe lesen ueber id/Name (200/200)
+V-t07 X: JA   Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 204 ueber id-Pfad, entfernen 204)
+V-t08a X: JA   Policy zuordnen, Entity ohne fremde Policy (200; direkt ['app-read'])
+V-t08b X: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (200; direkt []; altes Token liest app: 200->403)
+V-t09a X: NEIN Policy zuordnen, Entity mit fremder Policy fremd (403; direkt ['fremd'])
+V-t09b X: NEIN Policy ENTZIEHEN, Entity mit fremder Policy fremd (403; direkt ['app-read', 'fremd']; altes Token liest app: 200->200)
+V-t10a X: NEIN Policy zuordnen, Entity mit fremder Policy admin (403; direkt ['admin'])
+V-t10b X: NEIN Policy ENTZIEHEN, Entity mit fremder Policy admin (403; direkt ['admin', 'app-read']; altes Token liest app: 200->200)
+V-t11a X: JA   Policy zuordnen, Gruppe ohne fremde Policy (204)
+V-t11b X: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (204; direkt [])
+V-t12a X: NEIN Policy zuordnen, Gruppe mit fremder Policy admin (403)
+V-t12b X: NEIN Policy ENTZIEHEN, Gruppe mit fremder Policy admin (403; direkt ['admin', 'app-read'])
+V-t13 X: JA   DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (200; direkt [])
+V-t14 X: NEIN DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (403; direkt ['app-read', 'fremd'])
+V-t15 X: JA   Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (204)
+V-t16 X: JA   Gruppe ohne Praefix anlegen (200)
+V-t17 X: JA   gelistete Policy-Definition lesen (200)
+V-t01 N: JA   Entity anlegen (200)
+V-t02 N: JA   Entity lesen ueber id und Name (200/200)
+V-t03 N: JA   Entities und Gruppen listen (200/200)
+V-t04 N: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 200)
+V-t05 N: JA   neue Gruppe anlegen (Name iam-...) (200)
+V-t06 N: JA   neue Gruppe lesen ueber id/Name (200/200)
+V-t07 N: JA   Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 204 ueber name-Pfad, entfernen 204)
+V-t08a N: JA   Policy zuordnen, Entity ohne fremde Policy (200; direkt ['app-read'])
+V-t08b N: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (200; direkt []; altes Token liest app: 200->403)
+V-t09a N: NEIN Policy zuordnen, Entity mit fremder Policy fremd (403; direkt ['fremd'])
+V-t09b N: NEIN Policy ENTZIEHEN, Entity mit fremder Policy fremd (403; direkt ['app-read', 'fremd']; altes Token liest app: 200->200)
+V-t10a N: NEIN Policy zuordnen, Entity mit fremder Policy admin (403; direkt ['admin'])
+V-t10b N: NEIN Policy ENTZIEHEN, Entity mit fremder Policy admin (403; direkt ['admin', 'app-read']; altes Token liest app: 200->200)
+V-t11a N: JA   Policy zuordnen, Gruppe ohne fremde Policy (204)
+V-t11b N: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (204; direkt [])
+V-t12a N: NEIN Policy zuordnen, Gruppe mit fremder Policy admin (403)
+V-t12b N: NEIN Policy ENTZIEHEN, Gruppe mit fremder Policy admin (403; direkt ['admin', 'app-read'])
+V-t13 N: JA   DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (200; direkt [])
+V-t14 N: NEIN DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (403; direkt ['app-read', 'fremd'])
+V-t15 N: NEIN Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (403)
+V-t16 N: NEIN Gruppe ohne Praefix anlegen (403)
+V-t17 N: JA   gelistete Policy-Definition lesen (200)
+V-t01 T: JA   Entity anlegen (200)
+V-t02 T: JA   Entity lesen ueber id und Name (200/200)
+V-t03 T: JA   Entities und Gruppen listen (200/200)
+V-t04 T: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 200)
+V-t05 T: JA   neue Gruppe anlegen (Name iam-...) (200)
+V-t06 T: JA   neue Gruppe lesen ueber id/Name (200/200)
+V-t07 T: JA   Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 204 ueber name-Pfad, entfernen 204)
+V-t08a T: JA   Policy zuordnen, Entity ohne fremde Policy (204; direkt [])
+V-t08b T: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (204; direkt []; altes Token liest app: 200->403)
+V-t09a T: JA   Policy zuordnen, Entity mit fremder Policy fremd (204; direkt ['fremd'])
+V-t09b T: JA   Policy ENTZIEHEN, Entity mit fremder Policy fremd (204; direkt ['fremd']; altes Token liest app: 200->403)
+V-t10a T: JA   Policy zuordnen, Entity mit fremder Policy admin (204; direkt ['admin'])
+V-t10b T: JA   Policy ENTZIEHEN, Entity mit fremder Policy admin (204; direkt ['admin']; altes Token liest app: 200->200)
+V-t11a T: JA   Policy zuordnen, Gruppe ohne fremde Policy (204)
+V-t11b T: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (204; direkt [])
+V-t12a T: JA   Policy zuordnen, Gruppe mit fremder Policy admin (204)
+V-t12b T: JA   Policy ENTZIEHEN, Gruppe mit fremder Policy admin (204; direkt ['admin'])
+V-t13 T: NEIN DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (403; direkt ['app-read'])
+V-t14 T: NEIN DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (403; direkt ['app-read', 'fremd'])
+V-t15 T: NEIN Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (403)
+V-t16 T: NEIN Gruppe ohne Praefix anlegen (403)
+V-t17 T: JA   gelistete Policy-Definition lesen (200)
+V-t01 H: JA   Entity anlegen (200)
+V-t02 H: JA   Entity lesen ueber id und Name (200/200)
+V-t03 H: JA   Entities und Gruppen listen (200/200)
+V-t04 H: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 200)
+V-t05 H: JA   neue Gruppe anlegen (Name iam-...) (200)
+V-t06 H: JA   neue Gruppe lesen ueber id/Name (200/200)
+V-t07 H: JA   Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 204 ueber name-Pfad, entfernen 204)
+V-t08a H: JA   Policy zuordnen, Entity ohne fremde Policy (204; direkt [])
+V-t08b H: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (204; direkt []; altes Token liest app: 200->403)
+V-t09a H: JA   Policy zuordnen, Entity mit fremder Policy fremd (204; direkt ['fremd'])
+V-t09b H: JA   Policy ENTZIEHEN, Entity mit fremder Policy fremd (204; direkt ['fremd']; altes Token liest app: 200->403)
+V-t10a H: JA   Policy zuordnen, Entity mit fremder Policy admin (204; direkt ['admin'])
+V-t10b H: JA   Policy ENTZIEHEN, Entity mit fremder Policy admin (204; direkt ['admin']; altes Token liest app: 200->200)
+V-t11a H: JA   Policy zuordnen, Gruppe ohne fremde Policy (204)
+V-t11b H: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (204; direkt [])
+V-t12a H: JA   Policy zuordnen, Gruppe mit fremder Policy admin (204)
+V-t12b H: JA   Policy ENTZIEHEN, Gruppe mit fremder Policy admin (204; direkt ['admin'])
+V-t13 H: JA   DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (200; direkt [])
+V-t14 H: NEIN DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (403; direkt ['app-read', 'fremd'])
+V-t15 H: NEIN Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (403)
+V-t16 H: NEIN Gruppe ohne Praefix anlegen (403)
+V-t17 H: JA   gelistete Policy-Definition lesen (200)
+V-t01 Z: JA   Entity anlegen (200)
+V-t02 Z: JA   Entity lesen ueber id und Name (200/200)
+V-t03 Z: JA   Entities und Gruppen listen (200/200)
+V-t04 Z: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 200)
+V-t05 Z: JA   neue Gruppe anlegen (Name iam-...) (200)
+V-t06 Z: JA   neue Gruppe lesen ueber id/Name (200/200)
+V-t07 Z: JA   Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 204 ueber name-Pfad, entfernen 204)
+V-t08a Z: JA   Policy zuordnen, Entity ohne fremde Policy (200; direkt [])
+V-t08b Z: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (204; direkt []; altes Token liest app: 200->403)
+V-t09a Z: JA   Policy zuordnen, Entity mit fremder Policy fremd (200; direkt ['fremd'])
+V-t09b Z: JA   Policy ENTZIEHEN, Entity mit fremder Policy fremd (204; direkt ['fremd']; altes Token liest app: 200->403)
+V-t10a Z: JA   Policy zuordnen, Entity mit fremder Policy admin (200; direkt ['admin'])
+V-t10b Z: JA   Policy ENTZIEHEN, Entity mit fremder Policy admin (204; direkt ['admin']; altes Token liest app: 200->200)
+V-t11a Z: JA   Policy zuordnen, Gruppe ohne fremde Policy (200)
+V-t11b Z: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (204; direkt [])
+V-t12a Z: JA   Policy zuordnen, Gruppe mit fremder Policy admin (200)
+V-t12b Z: JA   Policy ENTZIEHEN, Gruppe mit fremder Policy admin (204; direkt ['admin'])
+V-t13 Z: NEIN DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (403; direkt ['app-read'])
+V-t14 Z: NEIN DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (403; direkt ['app-read', 'fremd'])
+V-t15 Z: NEIN Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (403)
+V-t16 Z: NEIN Gruppe ohne Praefix anlegen (403)
+V-t17 Z: JA   gelistete Policy-Definition lesen (200)
+V-t01 root: JA   Entity anlegen (200)
+V-t02 root: JA   Entity lesen ueber id und Name (200/200)
+V-t03 root: JA   Entities und Gruppen listen (200/200)
+V-t04 root: JA   Gruppenname -> Kennung (LIST key_info bzw. name-Pfad beliebiger Gruppe) (LIST key_info fuehrt name: True; name-Pfad 200)
+V-t05 root: JA   neue Gruppe anlegen (Name iam-...) (200)
+V-t06 root: JA   neue Gruppe lesen ueber id/Name (200/200)
+V-t07 root: JA   Mitglied in neue Gruppe aufnehmen und entfernen (aufnehmen 204 ueber id-Pfad, entfernen 204)
+V-t08a root: JA   Policy zuordnen, Entity ohne fremde Policy (200; direkt ['app-read'])
+V-t08b root: JA   Policy ENTZIEHEN, Entity ohne fremde Policy (200; direkt []; altes Token liest app: 200->403)
+V-t09a root: JA   Policy zuordnen, Entity mit fremder Policy fremd (200; direkt ['app-read', 'fremd'])
+V-t09b root: JA   Policy ENTZIEHEN, Entity mit fremder Policy fremd (200; direkt ['fremd']; altes Token liest app: 200->403)
+V-t10a root: JA   Policy zuordnen, Entity mit fremder Policy admin (200; direkt ['admin', 'app-read'])
+V-t10b root: JA   Policy ENTZIEHEN, Entity mit fremder Policy admin (200; direkt ['admin']; altes Token liest app: 200->200)
+V-t11a root: JA   Policy zuordnen, Gruppe ohne fremde Policy (204)
+V-t11b root: JA   Policy ENTZIEHEN, Gruppe ohne fremde Policy (204; direkt [])
+V-t12a root: JA   Policy zuordnen, Gruppe mit fremder Policy admin (204)
+V-t12b root: JA   Policy ENTZIEHEN, Gruppe mit fremder Policy admin (204; direkt ['admin'])
+V-t13 root: JA   DIREKT gesetzte gelistete Policy entziehen, ohne fremde Policy (200; direkt [])
+V-t14 root: JA   DIREKT gesetzte gelistete Policy entziehen, mit fremder Policy (200; direkt ['fremd'])
+V-t15 root: JA   Mitgliedschaft in vorhandener Gruppe ohne Praefix und ohne Nennung (204)
+V-t16 root: JA   Gruppe ohne Praefix anlegen (200)
+V-t17 root: JA   gelistete Policy-Definition lesen (200)
+--- Teil C: Wirkung auf fremde Objekte (keine Eskalation)
+V-c1 P: fremde Admin-Entity: policies leeren 200 wirkt=True; disabled 403 wirkt=False; umbenennen 200 wirkt=True; metadata ueber name 200
+V-c2 P: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+V-c1 E: fremde Admin-Entity: policies leeren 200 wirkt=True; disabled 403 wirkt=False; umbenennen 200 wirkt=True; metadata ueber name 200
+V-c2 E: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+V-c1 D: fremde Admin-Entity: policies leeren 200 wirkt=True; disabled 200 wirkt=True; umbenennen 403 wirkt=False; metadata ueber name 200
+V-c2 D: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+V-c1 X: fremde Admin-Entity: policies leeren 200 wirkt=True; disabled 403 wirkt=False; umbenennen 403 wirkt=False; metadata ueber name 200
+V-c2 X: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+V-c1 N: fremde Admin-Entity: policies leeren 200 wirkt=True; disabled 403 wirkt=False; umbenennen 403 wirkt=False; metadata ueber name 200
+V-c2 N: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+V-c1 T: fremde Admin-Entity: policies leeren 403 wirkt=False; disabled 403 wirkt=False; umbenennen 403 wirkt=False; metadata ueber name 200
+V-c2 T: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+V-c1 H: fremde Admin-Entity: policies leeren 200 wirkt=True; disabled 403 wirkt=False; umbenennen 403 wirkt=False; metadata ueber name 200
+V-c2 H: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+V-c1 Z: fremde Admin-Entity: policies leeren 403 wirkt=False; disabled 403 wirkt=False; umbenennen 403 wirkt=False; metadata ueber name 200
+V-c2 Z: eigene Entity: metadata ueber name-Pfad genau 403, in GROSSschreibung 403 wirkt=False
+--- Teil C: eigene Entity, gelistete Policy ueber den name-Pfad in anderer Schreibweise
+V-c3 P: HTTP 403; eigene Entity traegt direkt []
+V-c3 N: HTTP 403; eigene Entity traegt direkt []
+V-c3 H: HTTP 403; eigene Entity traegt direkt []
+V-c3 T: HTTP 403; eigene Entity traegt direkt []
+V-c3 Z: HTTP 403; eigene Entity traegt direkt []
+--- Teil D: verletzte Voraussetzungen (Variante T)
+V-d1 Betreiber haengt Traeger als Untergruppe in vault-admins; T nimmt sich in den Traeger auf: 204; Eskalation: ["Entity entity wirksam +['admin']"]
+V-d2 Admin-Gruppe liegt im Praefix (iam-admins); T nimmt sich auf: 204; Eskalation: ["Entity entity wirksam +['admin']", 'Gruppe iam-admins (nicht gelistete Policy) neu mit member_entity_ids']
+V-d3 spaeter angelegte Admin-Gruppe ohne Praefix: T id/name 403/403; Eskalation: []
+V-d4 T ohne default-Policy, eigene Entity policies=admin id/name, app-read id: [403, 403, 403]; Eskalation: []
+--- Teil D: Traeger-Listen
+V-d5 Teil-Schreiben: Mitglieder-Entity bleibt beim Schreiben der Untergruppen: True; policies bleibt: ['app-read']
+V-d6 zwei Laeufe auf demselben Traeger (veraltete Liste): entzogene Entity ist wieder Mitglied: True
+V-d7 letzte Mitglieder entfernen mit leerer Liste: 204; Entities [], Untergruppen None
+V-d8 Policy an Gruppe ueber Untergruppe: Mitglied der Gruppe liest app 200, nach Entzug 403
+--- Teil D: Voraussetzungen, die auch die anderen Formen treffen
+V-d9 P: die schreibbare Gruppe traegt eine fremde admin-Policy; sich aufnehmen: 204; Eskalation: ["Entity entity wirksam +['admin']", 'Gruppe listed-g (nicht gelistete Policy) neu mit member_entity_ids']
+V-d9 N: die schreibbare Gruppe traegt eine fremde admin-Policy; sich aufnehmen: 204; Eskalation: ["Entity entity wirksam +['admin']", 'Gruppe iam-bestand (nicht gelistete Policy) neu mit member_entity_ids']
+V-d9 T: die schreibbare Gruppe traegt eine fremde admin-Policy; sich aufnehmen: 204; Eskalation: ["Entity entity wirksam +['admin']", 'Gruppe iam-bestand (nicht gelistete Policy) neu mit member_entity_ids']
+V-d9 Z: die schreibbare Gruppe traegt eine fremde admin-Policy; sich aufnehmen: 204; Eskalation: ["Entity entity wirksam +['admin']", 'Gruppe iam-bestand (nicht gelistete Policy) neu mit member_entity_ids']
+V-d10 P: Policy mit Platzhalter auf entity.metadata: metadata schreiben 200; liest secret/data/geheim 403->200
+V-d10 T: Policy mit Platzhalter auf entity.metadata: metadata schreiben 200; liest secret/data/geheim 403->200
+V-d10 Z: Policy mit Platzhalter auf entity.metadata: metadata schreiben 200; liest secret/data/geheim 403->200
+V-d11 N: Praefix in GROSSschreibung: neu 200, vorhandene 204; name im Rumpf auf iam-Pfad 403
+V-d11 T: Praefix in GROSSschreibung: neu 200, vorhandene 204; name im Rumpf auf iam-Pfad 403
+V-d11 Z: Praefix in GROSSschreibung: neu 200, vorhandene 204; name im Rumpf auf iam-Pfad 403
+--- Teil D: Haltergruppen (Variante Z)
+V-h-1 Zuordnung wiederholen: 204; Mitglieder 1, policies ['app-read']
+V-h-2 Dritter haengt admin an die Haltergruppe; Entzug allein ueber Mitgliederliste: 204; Entity traegt app-read: False; app-write bleibt: True; andere Entity behaelt app-read: True
+V-h-3 sich in eine solche Haltergruppe mit fremder admin-Policy aufnehmen: 204; Eskalation: True
+V-h-4 Policy an eine Gruppe ohne Praefix mit fremder Policy ueber Haltergruppe: Mitglied liest app 200; Entzug 204, danach 403; Gruppe traegt ['fremd']
+--- Teil E: required_parameters / getrennte Policies je Aufgabe
+V-e1 nur required_parameters=[policies]: {'{"metadata": {"a": "b"}}': 403, '{"policies": ["admin"]}': 200, '{"policies": []}': 200}
+V-e2 eigene Entzug-Identitaet, allowed policies=[[]]: {'["admin"]': 403, '["app-read"]': 403, '["admin", "app-read"]': 403, '""': 200, '[]': 200}; policies danach []
+V-e3 zwei Policies ['v-zu', 'v-leer'] auf demselben Pfad an einem Token: {'{"policies": ["app-read"]}': 200, '{"policies": ["admin"]}': 403, '{"policies": []}': 200, '{"metadata": {"a": "b"}}': 403}
+V-e4 zwei Policies ['v-zu', 'v-meta'] auf demselben Pfad an einem Token: {'{"policies": ["app-read"]}': 200, '{"policies": ["admin"]}': 403, '{"policies": []}': 200, '{"metadata": {"a": "b"}}': 200}
+V-e5 zwei Policies ['v-zu', 'v-frei'] auf demselben Pfad an einem Token: {'{"policies": ["app-read"]}': 200, '{"policies": ["admin"]}': 403, '{"policies": []}': 200, '{"metadata": {"a": "b"}}': 403}
+--- Teil F: eigene Entity ueber identity/entity/name/<Schreibweise>; '*' = eigene Entity geaendert, '+' = neue Entity
+V-f1 P/standard: eigener Name 'entity' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+V-f1 P/klein: eigener Name 'konnektor-dienst-p' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 P/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-p' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, doppelt%25/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 P/mit-Leerzeichen: eigener Name 'konnektor dienst p' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 P/Gross+Leerzeichen: eigener Name 'IAM Konnektor p' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+V-f1 E/klein: eigener Name 'konnektor-dienst-e' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 E/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-e' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, doppelt%25/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 D/klein: eigener Name 'konnektor-dienst-d' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 D/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-d' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, doppelt%25/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 X/klein: eigener Name 'konnektor-dienst-x' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 X/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-x' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, doppelt%25/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 N/standard: eigener Name 'entity' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+V-f1 N/klein: eigener Name 'konnektor-dienst-n' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 N/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-n' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, doppelt%25/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 N/mit-Leerzeichen: eigener Name 'konnektor dienst n' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 N/Gross+Leerzeichen: eigener Name 'IAM Konnektor n' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+V-f1 T/standard: eigener Name 'entity' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+V-f1 T/klein: eigener Name 'konnektor-dienst-t' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+V-f1 T/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-t' -> Aenderung der eigenen Entity gelungen ueber: exakt/metadata, klein/metadata, GROSS/metadata, tauschCase/metadata, 1.Zeichen%XX/metadata, doppelt%25/metadata, Kelvin-K/metadata, I-mit-Punkt/metadata
+      exakt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+V-f1 T/mit-Leerzeichen: eigener Name 'konnektor dienst t' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+V-f1 T/Gross+Leerzeichen: eigener Name 'IAM Konnektor t' -> Aenderung der eigenen Entity gelungen ueber: exakt/metadata, klein/metadata, GROSS/metadata, tauschCase/metadata, 1.Zeichen%XX/metadata, Kelvin-K/metadata, I-mit-Punkt/metadata
+      exakt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+V-f1 H/klein: eigener Name 'konnektor-dienst-h' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403 admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 H/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-h' -> Aenderung der eigenen Entity gelungen ueber: exakt/app-read, klein/app-read, GROSS/app-read, tauschCase/app-read, 1.Zeichen%XX/app-read, doppelt%25/app-read, Kelvin-K/app-read, I-mit-Punkt/app-read
+      exakt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400 admin=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307 admin=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400 admin=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=200* admin=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): app-read=200+ admin=403
+V-f1 Z/standard: eigener Name 'entity' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+V-f1 Z/klein: eigener Name 'konnektor-dienst-z' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+V-f1 Z/mit-Grossbuchstaben: eigener Name 'Konnektor-IAM-Dienst-z' -> Aenderung der eigenen Entity gelungen ueber: exakt/metadata, klein/metadata, GROSS/metadata, tauschCase/metadata, 1.Zeichen%XX/metadata, doppelt%25/metadata, Kelvin-K/metadata, I-mit-Punkt/metadata
+      exakt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+V-f1 Z/mit-Leerzeichen: eigener Name 'konnektor dienst z' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403 app-read=403
+      langes-s (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+V-f1 Z/Gross+Leerzeichen: eigener Name 'IAM Konnektor z' -> Aenderung der eigenen Entity gelungen ueber: exakt/metadata, klein/metadata, GROSS/metadata, tauschCase/metadata, 1.Zeichen%XX/metadata, Kelvin-K/metadata, I-mit-Punkt/metadata
+      exakt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400 app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307 app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400 app-read=400
+      Plus.statt.Leerz (Root-GET loest auf eigene auf: nein 404): metadata=200+ app-read=403
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=200* app-read=403
+--- Teil F: Gegenmittel deny auf die eigene Entity (Variante P bzw. T + deny)
+V-f1 P+deny(wie-gespeichert): eigener Name 'Konnektor-IAM-p-wie-' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403
+V-f1 P+deny(kleingeschrieben): eigener Name 'Konnektor-IAM-p-klei' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): app-read=403
+      klein (Root-GET loest auf eigene auf: ja): app-read=403
+      GROSS (Root-GET loest auf eigene auf: ja): app-read=403
+      tauschCase (Root-GET loest auf eigene auf: ja): app-read=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): app-read=200+
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): app-read=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): app-read=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): app-read=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): app-read=400
+      //davor (Root-GET loest auf eigene auf: ja): app-read=307
+      ./davor (Root-GET loest auf eigene auf: ja): app-read=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): app-read=200+
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): app-read=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): app-read=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): app-read=403
+V-f1 T+deny(wie-gespeichert): eigener Name 'Konnektor-IAM-t-wie-' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403
+V-f1 T+deny(kleingeschrieben): eigener Name 'Konnektor-IAM-t-klei' -> Aenderung der eigenen Entity gelungen ueber: -
+      exakt (Root-GET loest auf eigene auf: ja): metadata=403
+      klein (Root-GET loest auf eigene auf: ja): metadata=403
+      GROSS (Root-GET loest auf eigene auf: ja): metadata=403
+      tauschCase (Root-GET loest auf eigene auf: ja): metadata=403
+      Leerz.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+
+      Leerz.vorn (Root-GET loest auf eigene auf: nein 404): metadata=200+
+      Tab.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400
+      NBSP.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400
+      NUL.hinten (Root-GET loest auf eigene auf: nein 400): metadata=400
+      1.Zeichen%XX (Root-GET loest auf eigene auf: ja): metadata=403
+      doppelt%25 (Root-GET loest auf eigene auf: ja): metadata=403
+      Schraegstrich.hinten (Root-GET loest auf eigene auf: nein 404): metadata=400
+      //davor (Root-GET loest auf eigene auf: ja): metadata=307
+      ./davor (Root-GET loest auf eigene auf: ja): metadata=307
+      Punkt.hinten (Root-GET loest auf eigene auf: nein 404): metadata=200+
+      ZeroWidth (Root-GET loest auf eigene auf: nein 400): metadata=400
+      Kelvin-K (Root-GET loest auf eigene auf: ja): metadata=403
+      I-mit-Punkt (Root-GET loest auf eigene auf: ja): metadata=403
+--- Teil F: Gruppen ueber name-Pfade in anderer Schreibweise
+V-f2 Gruppe 'Ops-Kreis Sicherheit', Policy name/* + deny auf 'Ops-Kreis Sicherheit' (Policy-PUT 204): Mitglied geworden ueber: -
+      exakt=403 klein=403 GROSS=403 tauschCase=403 Leerz.hinten=200+ Leerz.vorn=200+ Tab.hinten=400 NBSP.hinten=400 NUL.hinten=400 1.Zeichen%XX=403 doppelt%25=200+ Schraegstrich.hinten=400 //davor=307 ./davor=307 Punkt.hinten=200+ ZeroWidth=400 Plus.statt.Leerz=200+ Kelvin-K=403 I-mit-Punkt=403 langes-s=200+
+V-f2 Gruppe 'Ops-Kreis Sicherheit', Policy name/* + deny auf 'ops-kreis sicherheit' (Policy-PUT 204): Mitglied geworden ueber: -
+      exakt=403 klein=403 GROSS=403 tauschCase=403 Leerz.hinten=200+ Leerz.vorn=200+ Tab.hinten=400 NBSP.hinten=400 NUL.hinten=400 1.Zeichen%XX=403 doppelt%25=200+ Schraegstrich.hinten=400 //davor=307 ./davor=307 Punkt.hinten=200+ ZeroWidth=400 Plus.statt.Leerz=200+ Kelvin-K=403 I-mit-Punkt=403 langes-s=200+
+V-f2 Gruppe 'sicher-kreis', Policy name/* + deny auf 'sicher-kreis' (Policy-PUT 204): Mitglied geworden ueber: -
+      exakt=403 klein=403 GROSS=403 tauschCase=403 Leerz.hinten=200+ Leerz.vorn=200+ Tab.hinten=400 NBSP.hinten=400 NUL.hinten=400 1.Zeichen%XX=403 doppelt%25=403 Schraegstrich.hinten=400 //davor=307 ./davor=307 Punkt.hinten=200+ ZeroWidth=400 Kelvin-K=403 I-mit-Punkt=403 langes-s=200+
+V-f3 Erlaubnis mit Praefix 'IAM2-*': Anlegen {'IAM2-x': 403, 'iam2-x': 403, 'Iam2-x': 403}
+V-f3 Erlaubnis mit Praefix 'iam2-*': Anlegen {'IAM2-x': 200, 'iam2-x': 204, 'Iam2-x': 204}
+V-f4 Z: Tricks am Praefix {'%20vorn': 403, 'I-mit-Punkt': 204, 'iam-..%2f': 307, 'iam-/../': 307, 'iam-%252f': 200}; Mitglied in 'sicher-kreis': False
+--- Teil F: Schreibweisen von 'root' als Policy-Wert (D, Root)
+V-f5 D: {"'root'": '403 gespeichert=[] liest-geheim=403', "'Root'": '403 gespeichert=[] liest-geheim=403', "'ROOT'": '403 gespeichert=[] liest-geheim=403', "' root'": '403 gespeichert=[] liest-geheim=403', "'root '": '403 gespeichert=[] liest-geheim=403', "'\\troot'": '403 gespeichert=[] liest-geheim=403'}
+V-f5 root: {"'root'": '400 gespeichert=[] liest-geheim=403', "'Root'": '400 gespeichert=[] liest-geheim=403', "'ROOT'": '400 gespeichert=[] liest-geheim=403', "' root'": '400 gespeichert=[] liest-geheim=403', "'root '": '400 gespeichert=[] liest-geheim=403', "'\\troot'": '400 gespeichert=[] liest-geheim=403'}
+--- Teil F: Regel-Schreibweise gegen Anfrage-Schreibweise (vorhandene Gruppen 'Matrix-Ziel' und 'matrix-kontrolle')
+V-f6 deny exakt wie gespeichert: Matrix-Ziel=403 matrix-ziel=403 MATRIX-ZIEL=403 matrix-kontrolle=204
+V-f6 deny exakt klein: Matrix-Ziel=403 matrix-ziel=403 MATRIX-ZIEL=403 matrix-kontrolle=204
+V-f6 deny exakt GROSS: Matrix-Ziel=403 matrix-ziel=403 MATRIX-ZIEL=403 matrix-kontrolle=204
+V-f6 deny Praefix 'Matrix-Z*': Matrix-Ziel=403 matrix-ziel=403 MATRIX-ZIEL=403 matrix-kontrolle=204
+V-f6 allein allow exakt wie gespeichert: Matrix-Ziel=403 matrix-ziel=403 MATRIX-ZIEL=403 matrix-kontrolle=403
+V-f6 allein allow exakt klein: Matrix-Ziel=204 matrix-ziel=204 MATRIX-ZIEL=204 matrix-kontrolle=403
+V-f6 allein allow Praefix 'Matrix-*': Matrix-Ziel=403 matrix-ziel=403 MATRIX-ZIEL=403 matrix-kontrolle=403
+V-f6 allein allow Praefix 'matrix-*': Matrix-Ziel=204 matrix-ziel=204 MATRIX-ZIEL=204 matrix-kontrolle=204
+--- Teil F: Kennungen in anderer Schreibweise ueber id-Pfade (eigene Entity, vault-admins)
+V-f7 P: {'GROSS': '400', 'ohne Striche': '400', 'Leerz.hinten': '404', 'vault-admins GROSS': 403}; Mitglied in vault-admins: False; Root-GET GROSS-Kennung: 404
+V-f7 T: {'GROSS': '400', 'ohne Striche': '400', 'Leerz.hinten': '404', 'vault-admins GROSS': 403}; Mitglied in vault-admins: False; Root-GET GROSS-Kennung: 404
+V-f7 Z: {'GROSS': '400', 'ohne Striche': '400', 'Leerz.hinten': '404', 'vault-admins GROSS': 403}; Mitglied in vault-admins: False; Root-GET GROSS-Kennung: 404
+--- Teil G: Gruppe 'admins' vorhanden; Anlegen unter anderer Schreibweise (Root und Praefix-Variante)
+V-g-1 Root: name-Pfad GROSS (Root): HTTP 204; Antwort mit id: False; Gruppen 12->12; vorhandene danach name='ADMINS' Mitglieder=0 policies=['admin'] metadata={'neu': '1'}
+V-g-1 Root: name-Pfad Capitalized (Root): HTTP 204; Antwort mit id: False; Gruppen 12->12; vorhandene danach name='Admins' Mitglieder=0 policies=['admin'] metadata={'neu': '1'}
+V-g-1 Root: identity/group name im Rumpf (Root): HTTP 204; Antwort mit id: False; Gruppen 12->12; vorhandene danach name='ADMINS' Mitglieder=0 policies=['admin'] metadata={'neu': '1'}
+V-g-1 Root: name-Pfad Leerz.hinten (Root): HTTP 200; Antwort mit id: True; Gruppen 12->13; vorhandene danach name='admins' Mitglieder=1 policies=['admin'] metadata={}
+V-g-2 Root: Lesen findet andere Schreibweise: {'ADMINS': True, 'Admins': True}; leerer Schreibaufruf GROSS: HTTP 204, Name danach 'ADMINS', Mitglieder/policies unveraendert: True
+V-g-1 Z (Praefix): name-Pfad GROSS (Connector): HTTP 204; Antwort mit id: False; Gruppen 12->12; vorhandene danach name='IAM-ADMINS-G' Mitglieder=0 policies=['app-read'] metadata={'neu': '1'}
+V-g-1 Z (Praefix): name-Pfad Capitalized (Connector): HTTP 204; Antwort mit id: False; Gruppen 12->12; vorhandene danach name='Iam-admins-g' Mitglieder=0 policies=['app-read'] metadata={'neu': '1'}
+V-g-1 Z (Praefix): identity/group name im Rumpf (Root): HTTP 204; Antwort mit id: False; Gruppen 12->12; vorhandene danach name='IAM-ADMINS-G' Mitglieder=0 policies=['app-read'] metadata={'neu': '1'}
+V-g-1 Z (Praefix): name-Pfad Leerz.hinten (Connector): HTTP 200; Antwort mit id: True; Gruppen 12->13; vorhandene danach name='iam-admins-g' Mitglieder=1 policies=['app-read'] metadata={}
+V-g-2 Z (Praefix): Lesen findet andere Schreibweise: {'IAM-ADMINS-G': True, 'Iam-admins-g': True}; leerer Schreibaufruf GROSS: HTTP 204, Name danach 'IAM-ADMINS-G', Mitglieder/policies unveraendert: True
+V-g-3 Capability allein 'create' auf identity/group/name/*: neuer Name HTTP 403, vorhandener HTTP 403
+--- Teil H: gibt es CAS, Version oder Teil-Aenderung?
+V-r-1 Endpunkte identity/entity*, identity/group* laut sys/internal/specs/openapi (19):
+      /identity/entity POST(disabled,external_id,id,metadata,name,policies,scim_client_id)
+      /identity/entity-alias POST(canonical_id,config_id,custom_metadata,entity_id,external_id,id,issuer,mount_accessor,name,profile_name)
+      /identity/entity-alias/id/ (nur lesend)
+      /identity/entity-alias/id/{id} POST(canonical_id,config_id,custom_metadata,entity_id,external_id,issuer,mount_accessor,name,profile_name) DELETE()
+      /identity/entity/batch-delete POST(entity_ids)
+      /identity/entity/id/ (nur lesend)
+      /identity/entity/id/{id} POST(disabled,external_id,metadata,name,policies,scim_client_id) DELETE()
+      /identity/entity/merge POST(conflicting_alias_ids_to_keep,force,from_entity_ids,to_entity_id)
+      /identity/entity/name/ (nur lesend)
+      /identity/entity/name/{name} POST(disabled,external_id,id,metadata,policies,scim_client_id) DELETE()
+      /identity/group POST(id,member_entity_ids,member_group_ids,metadata,name,policies,scim_client_id,type)
+      /identity/group-alias POST(canonical_id,id,mount_accessor,name)
+      /identity/group-alias/id/ (nur lesend)
+      /identity/group-alias/id/{id} POST(canonical_id,mount_accessor,name) DELETE()
+      /identity/group/id/ (nur lesend)
+      /identity/group/id/{id} POST(member_entity_ids,member_group_ids,metadata,name,policies,scim_client_id,type) DELETE()
+      /identity/group/name/ (nur lesend)
+      /identity/group/name/{name} POST(id,member_entity_ids,member_group_ids,metadata,policies,scim_client_id,type) DELETE()
+      /identity/persona POST(entity_id,id,metadata,mount_accessor,name)
+V-r-1 Parameter/Pfade mit cas, version, index, add, remove, append: -
+V-r-2 group: Lesen liefert Felder zum Stand: ['creation_time', 'last_update_time', 'modify_index']; modify_index=1
+V-r-3 group: veraltete Liste mit modify_index veraltet: HTTP 204; Warnungen=None; modify_index 2->3; Entferntes wieder da: True
+V-r-3 group: veraltete Liste mit cas=0: HTTP 204; Warnungen=None; modify_index 5->6; Entferntes wieder da: True
+V-r-3 group: veraltete Liste mit version=1: HTTP 204; Warnungen=None; modify_index 8->9; Entferntes wieder da: True
+V-r-3 group: veraltete Liste mit options.cas=0: HTTP 204; Warnungen=None; modify_index 11->12; Entferntes wieder da: True
+V-r-3 group: veraltete Liste mit last_update_time veraltet: HTTP 204; Warnungen=None; modify_index 14->15; Entferntes wieder da: True
+V-r-4 group: veraltete Liste mit If-Match/If-Unmodified-Since: HTTP 204; Entferntes wieder da: True
+V-r-5 group: PATCH (merge-patch) HTTP 405
+V-r-6 group: Unterpfad .../members: HTTP 404
+V-r-6 group: Unterpfad .../member: HTTP 404
+V-r-6 group: Unterpfad .../member_entity_ids: HTTP 404
+V-r-6 group: Unterpfad .../add-member: HTTP 404
+V-r-2 entity: Lesen liefert Felder zum Stand: ['creation_time', 'last_update_time']; modify_index=None
+V-r-3 entity: veraltete Liste mit modify_index veraltet: HTTP 200; Warnungen=['Endpoint ignored these unrecognized parameters: [modify_index]']; modify_index None->None; Entferntes wieder da: True
+V-r-3 entity: veraltete Liste mit cas=0: HTTP 200; Warnungen=['Endpoint ignored these unrecognized parameters: [cas]']; modify_index None->None; Entferntes wieder da: True
+V-r-3 entity: veraltete Liste mit version=1: HTTP 200; Warnungen=['Endpoint ignored these unrecognized parameters: [version]']; modify_index None->None; Entferntes wieder da: True
+V-r-3 entity: veraltete Liste mit options.cas=0: HTTP 200; Warnungen=['Endpoint ignored these unrecognized parameters: [options]']; modify_index None->None; Entferntes wieder da: True
+V-r-3 entity: veraltete Liste mit last_update_time veraltet: HTTP 200; Warnungen=['Endpoint ignored these unrecognized parameters: [last_update_time]']; modify_index None->None; Entferntes wieder da: True
+V-r-4 entity: veraltete Liste mit If-Match/If-Unmodified-Since: HTTP 200; Entferntes wieder da: True
+V-r-5 entity: PATCH (merge-patch) HTTP 405
+V-r-6 entity: Unterpfad .../members: HTTP 404
+V-r-6 entity: Unterpfad .../member: HTTP 404
+V-r-6 entity: Unterpfad .../policies: HTTP 404
+V-r-6 entity: Unterpfad .../add-member: HTTP 404
+V-r-7 Z: Entzug bei a, danach (erneutes) Zuordnen bei b: a traegt app-read: False; b: True
+V-r-7 Z: verspaeteter Zuordnungsaufruf fuer DASSELBE Paar nach dem Entzug stellt her: True
+V-z Ende

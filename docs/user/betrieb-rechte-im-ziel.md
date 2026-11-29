@@ -17,27 +17,33 @@ nicht. Nehmen Sie Rechte erst zurück, wenn die
 [Entzüge erfolgreich waren](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen).
 
 1. Legen Sie je Ziel eine **eigene** technische Identität an.
-2. Geben Sie ihr nur, was [Rechte im Ziel begrenzen](#rechte-im-ziel-begrenzen-nachschlagen-je-ziel) für das Ziel nennt.
-   Die Mittel sind Beispiele; maßgeblich ist das Ergebnis: **Die Identität kann im Ziel nur die Zuordnungen der
-   Positivliste schreiben.**
+2. Geben Sie ihr nur, was [Rechte im Ziel begrenzen](#rechte-im-ziel-begrenzen-nachschlagen-je-ziel) für das Ziel nennt,
+   und lesen Sie dort, was das Ziel damit **begrenzt** und was **nicht**.
 3. Übergeben Sie den Verweis auf ihre Zugangsdaten in der
    [Betreiberbindung](ziele-und-quellen.md#betreiberbindungen-übergeben).
 4. [Prüfen Sie die Begrenzung](#die-begrenzung-prüfen).
 
-**Warum das nicht optional ist:** Die Positivliste begrenzt nur, was das Framework zuordnet. Hat die Identität mehr
-Rechte, nutzt sie ein kompromittierter oder fehlerhafter Connector.
+> **Verlassen Sie sich bei keinem Ziel darauf, dass es die Identität auf die Zuordnungen der Positivliste begrenzt.
+> Behandeln und schützen Sie ihre Zugangsdaten wie die eines Administrators des Bereichs, den die Einrichtung
+> umfasst.** Die Positivliste begrenzt nur, was das Framework selbst zuordnet; ein kompromittierter oder fehlerhafter
+> Connector hält sich nicht daran.
+
+> **Sorgen Sie dafür, dass nichts aus der Positivliste Weiteres vermittelt:** keine Gruppe, die Mitglied einer Gruppe
+> mit mehr Rechten ist, keine zusammengesetzte Rolle und keine Datenbankrolle, die Mitglied vordefinierter,
+> Superuser- oder anderer weitreichender Rollen ist. Prüfen Sie das auch nach Änderungen im Ziel; das Framework prüft
+> es nicht. Was unten als begrenzt steht, gilt für unmittelbare Zuordnungen.
 
 ## Die Begrenzung prüfen
 
 1. Versuchen Sie mit den Zugangsdaten der Identität **unmittelbar am Ziel** jede Art von Operation, die das
-   [Nachschlagen für das Ziel](#rechte-im-ziel-begrenzen-nachschlagen-je-ziel) ausschließt.
+   [Nachschlagen für das Ziel](#rechte-im-ziel-begrenzen-nachschlagen-je-ziel) als **begrenzt** nennt.
 2. **Erfolg:** Das Ziel verweigert jede. Gelingt eine, hat die Identität Überschussrechte: Rechte entziehen und erneut
    prüfen.
 3. Gleichen Sie außerdem die vergebenen Rechte mit dem Nachschlagen ab.
 
 **Grenzen:** Eine Verweigerung zeigt allein, dass das Ziel die versuchte Operation verweigert, nicht dass die Identität
-keine weiteren Rechte hat. Für AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity und
-HashiCorp Vault gibt es keinen Nachweis am Ziel; Emulationen belegen die Begrenzung im Ziel nicht.
+keine weiteren Rechte hat. Für AWS IAM, AWS IAM Identity Center, Azure RBAC und Google Workspace / Cloud Identity sagt
+das Framework keine Begrenzung durch das Ziel zu. Emulationen belegen die Begrenzung im Ziel nicht.
 
 ## Rechte im Ziel begrenzen (Nachschlagen je Ziel)
 
@@ -51,6 +57,8 @@ oder Rollen eines weiteren Clients hinzufügt. Diese Einrichtung ist **Pflicht**
 - eine unterstützte Keycloak-Version, an der sich die Einrichtung unten herstellen lässt; die geprüfte Version nennt
   der Release-Nachweis. Eine Version, an der die Einrichtung nicht gelingt, ist nicht unterstützt; weitere Rollen
   ersetzen die Berechtigungen nicht. Die Schritte nutzen die Admin-API,
+- ein anderer Realm als `master`: Das Framework nimmt `master` nicht als Ziel an
+  (`CONNECTOR_CONFIGURATION_INVALID`),
 - Administratorzugang zum Realm des Ziels,
 - die Rollen, Gruppen und Clients der Positivliste,
 - **keine Verwalterkonten im Realm:** kein Benutzer und kein Service-Account mit Rechten aus `realm-management`, außer
@@ -124,10 +132,14 @@ sie **vor** der Freigabe der geänderten Abbildung. Nehmen Sie etwas erst heraus
 jeder Änderung einer Berechtigung mit den Zugangsdaten des Clients, dass das Ergänzte nutzbar ist und das Zuweisen
 außerhalb der Berechtigungen weiter mit 403 verweigert wird.
 
-> **Bevor Sie einen Client aus der Positivliste nehmen,** prüfen Sie mit Ihrem Administratorzugang, dass kein Benutzer
-> mehr eine seiner bisher gelisteten Rollen trägt (`GET /{realm}/clients/{client}/roles/{rolle}/users`). Danach sieht
-> das Framework diese Zuordnungen nicht mehr: Es entzieht und meldet sie nicht, und kein Auftrag weist sie als offen
-> aus. Das Framework prüft das nicht.
+> **Eine Client-Rolle nehmen Sie erst aus der Positivliste, wenn ihre Zuordnungen entzogen sind,** auch beim
+> Streichen eines ganzen Clients. Das Framework weist die Freigabe sonst ab (`CONNECTOR_CONFIGURATION_INVALID`),
+> [auch wenn der Client in Keycloak nicht mehr
+besteht](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen).
+> Zuordnungen, die jemand anders in Keycloak gesetzt hat, kennt es nicht unbedingt: Prüfen Sie vor dem Streichen eines
+> Clients mit Ihrem Administratorzugang, dass kein Benutzer mehr eine seiner Rollen trägt
+> (`GET /{realm}/clients/{client}/roles/{rolle}/users`). Danach sieht das Framework sie nicht mehr: Es entzieht und
+> meldet sie nicht.
 
 **Wenn eine Berechtigung fehlt:** Niemand prüft das vorab, auch der Selbsttest nicht. Ein Auftrag, der sie braucht,
 endet im dauerhaften Fehlerstatus. Soll er das Konto deaktivieren, ist es trotzdem deaktiviert. Ohne die Berechtigung
@@ -146,8 +158,7 @@ als Administrator:
   lesen, Client-Rolle entziehen, Gruppe verlassen, deaktivieren und aktivieren.
 
 Scheitert etwas, setzen Sie den Connector nicht produktiv ein: Ohne Deaktivieren und Entziehen wirken Sperre und
-Austritt nicht. Verwalten Sie den Realm `master`, prüfen Sie Einrichtung und Selbsttest dort eigens; einen
-Service-Account ordnet das Framework in diesem Realm nicht zu.
+Austritt nicht.
 
 **Was der Connector sieht und was nicht:**
 
@@ -160,14 +171,20 @@ Service-Account ordnet das Framework in diesem Realm nicht zu.
 - **Rollen anderer Clients sieht er nicht,** auch wenn sie zugewiesen sind: Keycloak antwortet dann mit einer leeren
   Liste. Suchen Sie sie mit den Mitteln von Keycloak.
 
-**Grenzen der Einrichtung:**
+**Was Keycloak mit der Einrichtung begrenzt:** Anderen Benutzern kann der Client keine Rollen und Gruppen außerhalb der
+Berechtigungen zuweisen, auch nicht die selbst getragene Rolle `view-users` oder eine Client-Rolle, die `manage-users`
+enthält; sich selbst kann er `manage-users` nicht geben. Er kann weder Clients noch Rollen anlegen, andere Clients nicht
+ändern, sich nicht als andere ausgeben und die Geheimnisse nicht genannter Clients nicht lesen.
+
+**Was es nicht begrenzt:**
 
 - **Übernahme von Benutzern:** Der Client kann Kennwort und E-Mail-Adresse jedes ungeschützten Benutzers setzen, auch
   eines Administrators, und ihn ändern, deaktivieren und **löschen**. Verwahren Sie seine Zugangsdaten wie die eines
   Administrators der Benutzer. Das Framework ruft Operationen an Zugangsdaten nie auf. Wollen Sie das Setzen von
   Kennwörtern durch eine weitere Berechtigung unterbinden, prüfen Sie danach Ändern, Deaktivieren und Löschen erneut:
   Sie können mit verweigert werden, und dann wirken Sperre und Austritt nicht.
-- **Sich selbst:** Er kann sich selbst Rollen der Positivliste geben; nur das Framework hält sich zurück.
+- **Sich selbst:** Er kann sich selbst Rollen der Positivliste geben; nur das Framework hält sich zurück. Ob er sich
+  andere Rollen oder Gruppen geben oder die Konfiguration des Realms ändern kann, sagt das Framework nicht zu.
 - **Client-Geheimnisse:** Die Geheimnisse der Clients, deren Rollen die Positivliste nennt, bleiben für diesen Client
   lesbar, und er kann sich als sie anmelden. Nehmen Sie keine Rollen eines Clients in die Positivliste, dessen
   Geheimnis er nicht kennen darf.
@@ -230,19 +247,68 @@ Versuche unter **Erfolg** nach jedem Wechsel der Keycloak-Version.
 ### SCIM (`scim`)
 
 Token bzw. Client auf die Ressourcentypen `User` und `Group`, auf Lesen, Anlegen und Ändern und auf das Löschen allein
-von `User` begrenzen. Keine Bulk-Operation, kein Schreibrecht auf Schema oder Konfiguration des Dienstes. Kennt der
-Dienst keine Rechte, bleibt diese Begrenzung offen; bewerten Sie das selbst.
+von `User` begrenzen. Keine Bulk-Operation, kein Schreibrecht auf Schema oder Konfiguration des Dienstes.
+
+- **Begrenzt:** Das sagt das Framework nicht für jeden Dienst zu. Prüfen Sie an Ihrem Dienst, ob er das Löschen von
+  Gruppen, andere Ressourcentypen, Änderungen an Schema und Konfiguration und Bulk-Operationen verweigert.
+- **Nicht begrenzt:** Mit Änderungsrecht auf Benutzer kann die Identität auch Attribute schreiben, die die Abbildung
+  nicht nennt. Prüfen Sie, ob Ihr Dienst aus solchen Attributen Rechte ableitet. Kennt der Dienst keine Rechte,
+  begrenzt er nichts; schützen Sie das Token entsprechend.
 
 ### LDAP (`ldap`)
 
-Zugriffsregeln des Servicekontos nur auf den Teilbaum und die Attribute der Abbildung. Soweit Ihr Verzeichnis es
-unterscheidet, kein Recht zum Löschen von Gruppeneinträgen.
+Legen Sie Benutzer und Gruppen in getrennte Teilbäume und geben Sie dem Servicekonto **höchstens** diese
+Zugriffsregeln:
+
+- an der Basis der Abbildung und am Container der Gruppen: `entry` und `objectClass` lesen,
+- im Teilbaum der Benutzer: Einträge anlegen und löschen; `entry`, `objectClass`, die Attribute der Abbildung und das
+  Attribut des Kennzeichens lesen und schreiben,
+- bei den Gruppen: an `entry` der Einträge und `children` des Containers nur hinzufügen, nie löschen oder
+  schreiben; die Attribute der Abbildung einschließlich `member` pflegen,
+- `entryUUID` lesen; kein Recht an `userPassword` und an anderem.
+
+Setzen Sie dazu eine Größengrenze, mit der das Konto den ganzen Bestand seitenweise lesen kann, bei OpenLDAP
+`size.prtotal`.
+
+Geprüft an OpenLDAP:
+
+- **Begrenzt:** das Passwort eines vorhandenen Eintrags durch Ändern setzen; außerhalb des Teilbaums ändern, anlegen
+  und löschen; Attribute außerhalb der Abbildung ändern; Gruppen löschen und umbenennen.
+- **Nicht begrenzt:** Einträge mit selbst gewähltem Passwort anlegen und sich damit anmelden; **einen vorhandenen
+  Eintrag löschen und unter demselben Namen mit eigenem Passwort neu anlegen**; Mitglieder in Gruppen des Teilbaums
+  außerhalb der Positivliste aufnehmen und Gruppen anlegen; Einträge von Administratoren im Teilbaum ändern
+  und löschen; den Namen (DN) übernehmen, den eine Gruppe außerhalb des Teilbaums nennt.
+
+Handeln Sie danach: Legen Sie keine Administratoren und keine Gruppen mit Rechten in den Teilbaum, und nennen Sie in
+Gruppen außerhalb des Teilbaums keine Einträge aus ihm.
 
 ### Active Directory (`active-directory`)
 
-Delegierte Rechte nur auf die Suchbasis (Benutzer anlegen, ändern, löschen, `userAccountControl`) und auf das Attribut
-`member` der Gruppen der Positivliste. Keine Mitgliedschaft in Administratoren- oder Operatorengruppen, kein Recht zum
-Zurücksetzen von Passwörtern, kein Recht auf Gruppen- oder Richtliniendefinitionen.
+Delegieren Sie dem Servicekonto **höchstens** diese Rechte:
+
+- an der Suchbasis und darunter: Benutzerobjekte anlegen und löschen,
+- an diesen Benutzerobjekten: lesen, auflisten, löschen und Eigenschaften schreiben, **ohne erweiterte Rechte** (kein
+  Zurücksetzen oder Ändern von Passwörtern) und ohne Recht an der Zugriffssteuerung,
+- an den Gruppen der Positivliste: `member` lesen und schreiben.
+
+Schreiben auf weniger Eigenschaften genügt, solange die Attribute der Abbildung, `userAccountControl`, `name` und `cn`
+schreibbar und `pwdLastSet` lesbar bleiben. Keine Mitgliedschaft in Administratoren- oder Operatorengruppen.
+
+**In der Suchbasis liegt kein Konto mit Verwaltungsrechten der Domäne.** Verschieben Sie solche Konten vor dem Einsatz
+und prüfen Sie das regelmäßig; das Framework prüft es nicht.
+
+Geprüft an einem AD-kompatiblen Verzeichnis, nicht an Microsoft Active Directory:
+
+- **Begrenzt:** Passwörter fremder Konten zurücksetzen; in Administratoren-, Operatoren- und andere Gruppen außerhalb
+  der Positivliste aufnehmen; außerhalb der Suchbasis schreiben (bis auf das unten Genannte); Gruppen anlegen, ändern
+  und löschen.
+- **Nicht begrenzt:** Konten mit selbst gewähltem Passwort anlegen und sich damit anmelden; sich an selbst angelegten
+  Konten das Recht zum Zurücksetzen geben; jeden Benutzer der Suchbasis ändern, deaktivieren und löschen, auch
+  anmelderelevante Eigenschaften; sich selbst und Konten außerhalb der Suchbasis in Gruppen der Positivliste aufnehmen;
+  was die Domäne jedem Konto erlaubt, etwa DNS-Einträge anlegen.
+
+Prüfen Sie an Ihrem Verzeichnis dieselben Punkte, und schützen Sie das Servicekonto wie einen Administrator der
+Suchbasis.
 
 ### AWS IAM (`aws-iam`)
 
@@ -251,36 +317,133 @@ Policy-ARN) und die benannten Benutzer, Gruppen und Rollen. Kein Löschen von Be
 `iam:DeleteGroup`), kein Anlegen oder Ändern von Policies oder Rollen, keine Zuordnung an die Identität des Connectors
 selbst.
 
+Was AWS davon durchsetzt, sagt das Framework nicht zu. Prüfen Sie es in Ihrem Konto und behandeln Sie die Identität wie
+einen Administrator des Kontos.
+
 ### AWS IAM Identity Center (`aws-identity-center`)
 
 Rechte nur für die benannten Berechtigungssätze, Konten und Identity-Store-Objekte. Kein Löschen von Benutzern oder
 Gruppen im Identity Store (`identitystore:DeleteUser`, `identitystore:DeleteGroup`), kein Anlegen oder Ändern von
 Berechtigungssätzen.
 
+Was AWS davon durchsetzt, sagt das Framework nicht zu. Prüfen Sie es in Ihrer Instanz und behandeln Sie die Identität
+wie einen Administrator der Instanz und der genannten Konten.
+
 ### Kubernetes RBAC (`kubernetes`)
 
-Rechte an Bindungen nur im Geltungsbereich; `bind` nur mit `resourceNames` der benannten Rollen, kein `escalate`, kein
-Recht an Rollen-Definitionen.
+Rechte an Bindungen nur im Geltungsbereich; `bind` nur mit `resourceNames` der benannten Rollen und `get` auf diese,
+kein `escalate`, kein Anlegen, Ändern oder Löschen von Rollen, keine eigenen Rechte an anderen Ressourcen.
+
+- **Begrenzt, soweit keine benannte Rolle diese Rechte gibt** (jede benannte Rolle kann die Identität sich selbst
+  geben): Rollen außerhalb der Liste binden, deren Rechte die Identität nicht hat, auch `cluster-admin`; Rollen anlegen
+  und ändern; `cluster-admin`-Bindungen um Subjekte ergänzen; Secrets lesen ohne eine Bindung, die das gibt; Tokens für
+  Dienstkonten erzeugen; sich als andere ausgeben.
+- **Nicht begrenzt:** Die Identität kann **sich selbst** jede benannte Rolle geben und ihre Rechte nutzen, bei
+  clusterweiten Bindungen im ganzen Cluster. Sie kann **fremde Bindungen löschen**, auch die auf `cluster-admin` und
+  die der Cluster-Komponenten, und Bindungen benannter Rollen umschreiben. Sie kann Rollen ohne Regeln oder mit einem
+  Teil ihrer eigenen Rechte binden, die später Regeln erhalten können.
+
+Handeln Sie danach: Nehmen Sie keine Rolle in die Positivliste, deren Rechte der Connector nicht haben darf, etwa mit
+Lesezugriff auf Secrets; legen Sie keine leeren Rollen an, die später Rechte erhalten; überwachen Sie das Löschen von
+Bindungen. Löschen Sie ein Dienstkonto, entfernen Sie vorher seine Bindungen: Ein neues Dienstkonto gleichen Namens
+erhält sie sonst. Namen mit `system:` ordnet das Framework weder als Benutzer noch als Gruppe zu; Kubernetes selbst
+verhindert solche Bindungen nicht.
 
 ### HashiCorp Vault (`vault`)
 
-Policy nur auf die Pfade der Abbildung (Entities, Gruppen, Zuordnung zu den benannten Policies), auf den Pfaden der
-Gruppen ohne `delete`. Kein Schreibrecht auf Policy-Definitionen und andere Mounts.
+Richten Sie die Policy der Identität genau so ein, nicht über Platzhalterpfade:
+
+- Entities: `identity/entity/id/*` (`read`, `update`), `identity/entity/name/*` (`create`, `read`, `update`),
+  `identity/entity/id` (`list`),
+- Gruppen: jede einzeln mit `identity/group/id/<Kennung>` (`read`, `update`), dazu `identity/group/id` (`list`),
+- auf allen Schreibpfaden `allowed_parameters`: `policies` allein mit den Policies der Positivliste; bei Entities
+  außerdem `name`, `id`, `metadata`, bei Gruppen `metadata`, `member_entity_ids`,
+- `read` auf `sys/policies/acl/<Name>` je Policy der Positivliste,
+- **nicht** die Pfade `identity/entity` und `identity/group`, kein `delete`, kein `sudo`, nichts weiter.
+
+Das Token der Identität führt die Policy `default`; ohne sie kann die Identität ihrer eigenen Entity Policies geben.
+
+- **Begrenzt:** Policies außerhalb der Liste zuordnen; sich in nicht genannte Gruppen aufnehmen; der eigenen Entity
+  Policies geben; Entities und Gruppen löschen; Secrets, Tokens und Policy-Definitionen, soweit keine genannte Policy
+  das gibt.
+- **Nicht begrenzt:** genannte Policies an jede Entity setzen und andere Policies von ihr entfernen; sich selbst und
+  andere in genannte Gruppen aufnehmen. Eine Zuordnung zu einer genannten Policy wirkt auch, wenn die Policy erst
+  später angelegt wird.
+
+Folgen für den Betrieb:
+
+- **Gruppen** legen Sie selbst an und nennen jede in der Policy. Aufträge, die eine nicht genannte Gruppe brauchen,
+  werden nicht erfolgreich.
+- Trägt eine Entity oder Gruppe eine **Policy außerhalb der Positivliste**, weist Vault jede Änderung ihrer Policies
+  durch das Framework ab, **auch den Entzug bei Sperre und Austritt**; der Auftrag endet mit `INSUFFICIENT_RIGHTS`.
+  Entfernen Sie solche Policies oder entziehen Sie die Rechte selbst.
+- Ändern Sie die Policies und Mitglieder verwalteter Entities und Gruppen nicht gleichzeitig von Hand: Eine Ergänzung
+  während eines Auftrags kann verloren gehen.
+- Legt jemand während eines Auftrags eine Entity oder Gruppe gleichen Namens an, überschreibt Vault sie ohne
+  Fehlermeldung, und das Framework führt sie als selbst angelegt. Legen Sie Namen, die das Framework anlegt, nicht von
+  Hand an.
+
+Das Projekt prüft diese Begrenzung nicht je Release. Prüfen Sie sie an Ihrer Installation; für Vault Enterprise und
+für Vault-verträgliche andere Produkte sagt das Framework sie nicht zu.
 
 ### Azure RBAC (`azure`)
 
 Die Rolle darf Rollenzuweisungen nur im Geltungsbereich und nur für die benannten Rollen erzeugen (Bedingungen an der
-Rollenzuweisung). Kein Recht an Rollendefinitionen.
+Rollenzuweisung). Kein Recht an Rollendefinitionen. Was Azure davon durchsetzt, sagt das Framework nicht zu; behandeln
+Sie die Identität wie einen Administrator des Geltungsbereichs.
 
 ### Google Workspace / Cloud Identity (`google`)
 
 Delegierte Rolle nur für Benutzer, Gruppen und Gruppenmitgliedschaften des Geltungsbereichs, ohne das Recht, Gruppen zu
-löschen, soweit sich das getrennt vergeben lässt; kein Administratorrecht.
+löschen, soweit sich das getrennt vergeben lässt; kein Administratorrecht. Was Google davon durchsetzt, sagt das
+Framework nicht zu; behandeln Sie die Identität wie einen Administrator der Domäne.
 
 ### Datenbank über JDBC (`jdbc:postgresql`)
 
-Datenbankrolle nur mit Rechten auf die abgebildeten Tabellen und Spalten (`APPLICATION_TABLES`) bzw. zur Verwaltung nur
-der Konten und Rollen der Positivliste (`ACCOUNTS_AND_ROLES`). Kein Superuser-Recht, kein Recht zur Schemaänderung.
+Eine Datenbankrolle ohne `SUPERUSER`, `CREATEDB`, `REPLICATION` und `BYPASSRLS`, ohne Recht zur Schemaänderung.
+
+**Zeilen in Tabellen (`APPLICATION_TABLES`):** Rechte nur auf die abgebildeten Tabellen und Spalten, dazu `USAGE` auf
+die Sequenzen ihrer Schlüssel.
+
+- **Begrenzt:** Schema ändern; andere Tabellen und Spalten lesen oder schreiben; Rollen anlegen; Rechte weitergeben.
+- **Nicht begrenzt:** jeden Wert in die Rollenspalte schreiben und Zeilen anderer Herkunft ändern und löschen, samt
+  dem, was Fremdschlüssel mitlöschen. Beschränken Sie die Werte etwa mit einem Zeilenrecht (`WITH CHECK`).
+
+**Konten und Rollen (`ACCOUNTS_AND_ROLES`):** `CREATEROLE` und `ADMIN` ohne `INHERIT` und `SET` allein auf die Rollen
+der Positivliste und auf übernommene Konten.
+
+- **Begrenzt:** Passwörter von Superusern und von Konten setzen, an denen die Rolle kein `ADMIN` hält; `SUPERUSER`,
+  `CREATEDB`, `REPLICATION`, `BYPASSRLS` vergeben; vordefinierte Rollen, Superuser-Rollen und andere Rollen ohne `ADMIN`
+  vergeben, ändern oder löschen.
+- **Nicht begrenzt:** Rollen der Positivliste jedem Konto und sich selbst geben und annehmen, sie ändern und mit
+  Anmeldung versehen; weitere Rollen mit `CREATEROLE` unter beliebigem Namen anlegen; das Passwort selbst angelegter
+  und übernommener Konten, an denen die Rolle `ADMIN` hält, setzen und sich damit anmelden.
+- Rollen gelten im **ganzen Cluster**, nicht nur in einer Datenbank. Trennen Sie Mandanten, die einander nicht
+  erreichen dürfen, durch getrennte Cluster.
+
+Handeln Sie danach:
+
+- Geben Sie verwalteten Konten **nie eine Superuser-Mitgliedschaft** oder andere weitreichende Rechte: Die Identität
+  des Connectors kann sich als diese Konten anmelden.
+- Vergeben Sie Rollen der Positivliste an verwaltete Konten nicht selbst. Das Framework kann Ihre Vergabe nicht
+  entziehen; der Auftrag, auch beim Austritt, endet dann mit `INSUFFICIENT_RIGHTS`, bis Sie sie selbst zurücknehmen
+  ([Aufträge wieder aufnehmen](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden)).
+- Entzogen ist eine Rolle, wenn die unmittelbare Mitgliedschaft nicht mehr besteht. Erhält das Konto sie über eine
+  andere Rolle weiter, behält es ihre Rechte, ohne dass das Framework das meldet.
+- Ein gesperrtes Konto (`NOLOGIN`) kann, wer Mitglied seiner Rolle ist, weiterhin mit `SET ROLE` annehmen. Geben Sie
+  niemandem eine solche Mitgliedschaft, und entfernen Sie vorhandene.
+- Wechseln Sie möglichst nur das Passwort der Datenbankrolle des Connectors, nicht die Rolle: Mitgliedschaften, die die
+  frühere Rolle vergeben hat, sind für eine neue fremd. Ihr Entzug endet dann mit `INSUFFICIENT_RIGHTS`, bis Sie die
+  alten Vergaben selbst zurücknehmen.
+- Namen von Konten und Rollen sind höchstens 63 Byte lang; längere weist das Framework ab (`MAPPING_VIOLATION`).
+- Ein Entzug beendet keine laufende Sitzung, die die Rolle mit `SET ROLE` angenommen hat. Beenden Sie solche
+  Sitzungen selbst.
+
+> **Nach einem Neuaufbau der Datenbank,** etwa einer Wiederherstellung aus einem Dump, erhalten alle Rollen neue
+> Kennungen. Das Framework hält die verwalteten Konten dann für verschwunden: **Sperre und Austritt gelten als
+> ausgeführt, obwohl das Konto aktiv sein kann.** Sperren Sie die Anmeldung gesperrter und ausgetretener Personen
+> zuerst selbst (`ALTER ROLE <Name> NOLOGIN`), und
+> [ordnen Sie die Konten neu zu](ziele-und-quellen.md#ein-im-ziel-gelöschtes-konto-ersetzen).
 
 ## Weiterlesen
 

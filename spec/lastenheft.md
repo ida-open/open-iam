@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.83.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.84.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
@@ -466,12 +466,12 @@ Fehler und Wiederholungen sind kontrolliert.
   keinen Connector aufgebaut.
 - d) Der Endstatus eines nicht erfolgreichen Auftrags folgt der Ursache: Ein dauerhafter Fehler (ungültige Zugangsdaten,
   fehlende Rechte im Ziel, dauerhafter Validierungs- oder Schemaverstoß, vom Zielsystem dauerhaft abgelehnte Operation,
-  etwa die Reaktivierung eines Active-Directory-Kontos ohne Passwort (LH-FA-44 d)), im Ziel nicht vorhandene Rolle,
-  Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung, Verstoß gegen die Abbildung,
-  Verletzung der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte Wiederholungen und ein nicht
-  aufklärbarer Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte, oder der
-  Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne. Beide
-  Zustände werden nicht automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle
+  die Reaktivierung eines Active-Directory-Kontos, die das System nach LH-FA-44 d) nicht ausführt, im Ziel
+  nicht vorhandene Rolle, Gruppe, Policy oder sonstige vorausgesetzte Definition, fehlende Transportabsicherung, Verstoß
+  gegen die Abbildung, Verletzung der Rechtegrenze) führt in den dauerhaften Fehlerstatus; erschöpfte Wiederholungen und
+  ein nicht aufklärbarer Zielzustand (das Abgleichsmerkmal trifft vor oder nach einer Operation mehrere Zielobjekte,
+  oder der Zielzustand weicht auch nach erschöpften Wiederholungen weiterhin vom Sollzustand ab) führen in Quarantäne.
+  Beide Zustände werden nicht automatisch weiterverarbeitet; Wiederaufnahme oder Verwerfen entscheidet nur die manuelle
   Entscheidung. Ein verworfener Auftrag, der der jüngste für sein Ziel und Objekt ist, lässt sich durch eine manuelle
   Entscheidung neu stellen: Es entsteht ein neuer Auftrag mit dem dann geltenden Sollzustand, auditiert; das geht nicht
   an einem entfernten Ziel. Wo die Identitätsverwaltung eingebunden ist, entscheidet niemand selbst über einen Auftrag,
@@ -484,10 +484,15 @@ Fehler und Wiederholungen sind kontrolliert.
   der Positivliste der Abbildung oder an die technische Identität des Connectors selbst), den Geltungsbereich verlassen
   würde oder ein Zielobjekt ändern, deaktivieren oder löschen würde, das das System nicht verwaltet
   ([Glossar](#6-glossar): [Abbildung](#glossar-abbildung), [Positivliste](#glossar-positivliste),
-  [Geltungsbereich](#glossar-geltungsbereich), [Verwaltetes Zielobjekt](#glossar-verwaltetes-zielobjekt)). Die Rechte
-  der technischen Identität eines Connectors sind im Zielsystem auf den Gegenstand der Abbildung begrenzt; diese
-  Begrenzung ist eine Pflichtkonfiguration des Betreibers („Rechte im Ziel begrenzen“), die die Betreiberanleitung je
-  Ziel nennt, und ersetzt die Prüfung durch das System nicht.
+  [Geltungsbereich](#glossar-geltungsbereich), [Verwaltetes Zielobjekt](#glossar-verwaltetes-zielobjekt)). Was das
+  Zielsystem selbst der technischen Identität eines Connectors verwehrt, hängt an der Pflichtkonfiguration des
+  Betreibers („Rechte im Ziel begrenzen“). Die Betreiberanleitung nennt sie je Ziel und sagt, was sie im Zielsystem
+  begrenzt und was nicht; als begrenzt nennt sie allein, was für das Ziel nachgewiesen ist. Die Konfiguration ersetzt
+  die Prüfung durch das System nicht. Nicht zugesagt ist, dass ein Zielsystem die technische Identität auf die
+  Zuordnungen der Positivliste begrenzt. Voraussetzung ist, dass die technische Identität als Administrator des
+  Bereichs, den ihre Pflichtkonfiguration umfasst, behandelt und ebenso geschützt wird. Was als begrenzt genannt ist,
+  gilt für unmittelbare Zuordnungen; Voraussetzung ist, dass der Betreiber dafür sorgt, dass die Objekte der
+  Positivliste im Zielsystem nichts Weiteres vermitteln.
 - f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
   LDAP-Verzeichnis (ein Verzeichnisdienst; LH-FA-29), ein Active Directory (eine Domäne; LH-FA-44), jedes der Cloud- und
   Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31); eine Gruppierung wie
@@ -514,18 +519,19 @@ Fehler und Wiederholungen sind kontrolliert.
   das an die Stelle eines verschwundenen verwalteten getreten ist (o)). Ein anderes Konto
   übernimmt ein Auftrag nur, wenn die Konfiguration des Ziels die automatische Erstübernahme ausdrücklich einschaltet;
   ohne diese Einstellung (Default: nur nach Bestätigung) verletzt ein Auftrag, dessen Abgleichsmerkmal ein solches Konto
-  trifft, die Rechtegrenze (e)), und es entsteht kein zweites Konto. Das Einschalten ist berechtigt (Deny-by-default,
-  LH-FA-06) und auditiert. Verlangt ein
-  Kriterium eines Ziels die Wiederverwendung eines vorhandenen Objekts über das Abgleichsmerkmal, gilt sie für
-  verwaltete Objekte und für nicht verwaltete nur bei eingeschalteter automatischer Erstübernahme. Ein in der
-  Bestandsaufnahme ausgenommenes Konto wird auch dann nicht über die Erstübernahme verwaltet: Ein Auftrag, dessen
-  Abgleichsmerkmal es trifft, verletzt die Rechtegrenze. Ein Attribut, das einem Ziel als Abgleichsmerkmal dient, ändert
-  nur, wem die Policy das Ändern dieses Attributs ausdrücklich erlaubt, und niemand an einer Identität der eigenen
-  Person (LH-FA-06 k)). Das gilt auch für Befehle von Prozessen (LH-FA-50 g)). Beim Anlegen eines neuen Objekts braucht
-  es die ausdrückliche Erlaubnis zum Ändern nicht; an einer neu angelegten Identität der eigenen Person setzt es
-  trotzdem niemand (LH-FA-50 h)). Ist ein Abgleichs- oder Korrelationsmerkmal berechnet, gilt das für jedes Attribut,
-  aus dem es berechnet wird, beim Korrelationsmerkmal an unverknüpften Identitäten (LH-FA-45 c)); das Zurückschreiben
-  des berechneten Werts selbst braucht keine eigene Erlaubnis (LH-FA-50 g)).
+  trifft, die Rechtegrenze (e)), und es entsteht kein zweites Konto. Bei AWS IAM Identity Center übernimmt kein Auftrag
+  selbsttätig, und die Einstellung lässt sich dort nicht einschalten (LH-FA-30). Das Einschalten ist berechtigt
+  (Deny-by-default, LH-FA-06) und auditiert. Verlangt ein Kriterium eines Ziels die Wiederverwendung eines vorhandenen
+  Objekts über das Abgleichsmerkmal, gilt sie für verwaltete Objekte und für nicht verwaltete nur bei eingeschalteter
+  automatischer Erstübernahme. Ein in der Bestandsaufnahme ausgenommenes Konto wird auch dann nicht über die
+  Erstübernahme verwaltet: Ein Auftrag, dessen Abgleichsmerkmal es trifft, verletzt die Rechtegrenze. Ein Attribut, das
+  einem Ziel als Abgleichsmerkmal dient, ändert nur, wem die Policy das Ändern dieses Attributs ausdrücklich erlaubt,
+  und niemand an einer Identität der eigenen Person (LH-FA-06 k)). Das gilt auch für Befehle von Prozessen (LH-FA-50
+  g)). Beim Anlegen eines neuen Objekts braucht es die ausdrückliche Erlaubnis zum Ändern nicht; an einer neu angelegten
+  Identität der eigenen Person setzt es trotzdem niemand (LH-FA-50 h)). Ist ein Abgleichs- oder Korrelationsmerkmal
+  berechnet, gilt das für jedes Attribut, aus dem es berechnet wird, beim Korrelationsmerkmal an unverknüpften
+  Identitäten (LH-FA-45 c)); das Zurückschreiben des berechneten Werts selbst braucht keine eigene Erlaubnis (LH-FA-50
+  g)).
 - k) Eigentumsnachweis: Ein Objekt, das ein Auftrag angelegt hat, ist auch dann verwaltet, wenn der Auftrag vor der
   Verifikation ersetzt wird oder die Antwort der Anlage verloren geht, sofern sich die Anlage nachweisen lässt: durch
   die Kennung, die das Ziel bei der Anlage geliefert hat, durch eine vom System vorab gewählte Kennung oder durch ein
@@ -596,8 +602,8 @@ Fehler und Wiederholungen sind kontrolliert.
   eines eigenen Connectors prüft. Die Regel zu Mehrnutzerklassen gilt nicht für ein Konto einer anderen Klasse, das
   mehrere verwenden, ausgenommen ein Service-Account bei Keycloak.
 
-  Unabhängig von der Erklärung wird bei Kubernetes ein Benutzername, der mit `system:` beginnt, nie zugeordnet oder
-  angelegt (LH-FA-30).
+  Unabhängig von der Erklärung wird bei Kubernetes ein Benutzer- oder Gruppenname, der mit `system:` beginnt, nie
+  zugeordnet oder angelegt (LH-FA-30).
 - o) Verschwundenes Konto: Führt ein Ziel mit eigenen Konten ein verwaltetes Konto einer Identität nicht mehr, ist ein
   Auftrag, der es deaktivieren, löschen oder aus Sicherheitssperre, Beurlaubung oder Austritt seine Zuordnungen
   entziehen soll, ohne Schreiben im Ziel erfolgreich, und das Fehlen hindert das Löschen der Identität nicht (LH-FA-02).
@@ -686,8 +692,8 @@ Fehler und Wiederholungen sind kontrolliert.
   fehlt, nicht ausgeführt oder fehlgeschlagen ist. Wenn: das Release-Gate läuft. Dann: schlägt es fehl und nennt das
   Ziel; es wird nichts publiziert.
 - **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung der Release-Dokumentation. Wenn: sie geprüft wird.
-  Dann: nennt sie die Pflichtkonfiguration „Rechte im Ziel begrenzen“ für jedes Ziel nach f); fehlt sie für ein Ziel,
-  schlägt das Release-Gate fehl.
+  Dann: nennt sie für jedes Ziel nach f) die Pflichtkonfiguration „Rechte im Ziel begrenzen“ und, was diese im
+  Zielsystem begrenzt und was nicht; fehlt eines davon für ein Ziel, schlägt das Release-Gate fehl.
 - **Negative (Erstübernahme nur nach Bestätigung):** Gegeben: Ein Ziel ohne eingeschaltete automatische Erstübernahme,
   ein vorhandenes privilegiertes Konto und ein Principal, der das Abgleichsmerkmal ändern darf. Wenn: er das Merkmal
   einer anderen Identität auf dieses Konto setzt, eine genehmigungsfreie Rolle zugewiesen wird und der Auftrag läuft,
@@ -1642,7 +1648,9 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 
 - a) Gegenstand ist der Konten-Lebenszyklus verwalteter Benutzer — Anlegen, Ändern der Stammdaten, Aktivieren,
   Deaktivieren und Löschen — sowie das Zuordnen und Entziehen vorhandener Realm- und Client-Rollen und vorhandener
-  Gruppen für diese Benutzer. Geltungsbereich ist ein Realm. Für Service-Accounts gilt f).
+  Gruppen für diese Benutzer. Geltungsbereich ist ein Realm. Für Service-Accounts gilt f). Der Verwaltungs-Realm von
+  Keycloak (`master`, ohne Groß-/Kleinschreibung) ist als Ziel ausgeschlossen: Eine Abbildung, die ihn nennt, wird beim
+  Vorlegen und Freigeben abgewiesen.
 - b) Verwaltet ist ein Benutzer, den ein Auftrag des Systems angelegt hat oder den das System nach der Erstübernahme
   (siehe Kriterium) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; alle
   anderen Benutzer sind Fremdbestand: Sie bleiben unberührt und werden höchstens gemeldet.
@@ -1657,12 +1665,12 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   dazu. Eine Pflichtkonfiguration (LH-FA-05 e)), die die Betreiberanleitung nennt, erreicht:
   - Die technische Identität kann Benutzer, Clients und Gruppen suchen und an allen Benutzern sehen, ändern, Rollen
     zuordnen und die Gruppenzugehörigkeit pflegen.
-  - Von den Clients sieht sie allein die, deren Rollen die Positivliste nennt, und den Verwaltungs-Client des Realms;
-    den Realm sieht sie nicht, und sie verwaltet weder Clients noch den Realm. Verwaltungsrollen trägt sie allein die,
+  - Von den Clients sieht sie allein die, deren Rollen die Positivliste nennt, und den Verwaltungs-Client des Realms.
+    Sie kann weder Clients noch Rollen anlegen und keine anderen Clients ändern. Verwaltungsrollen trägt sie allein die,
     die der Selbsttest erwartet.
-  - Zuordnen kann sie allein die Rollen der Positivliste; sehen und in ihrer Mitgliedschaft pflegen kann sie allein
-    deren Gruppen. Eine Realm-Rolle, Client-Rolle oder Gruppe außerhalb der Positivliste kann sie damit im Ziel nicht
-    zuordnen.
+  - Anderen Benutzern kann sie allein die Rollen der Positivliste zuordnen und sie allein in deren Gruppen aufnehmen.
+    Eine Realm-Rolle, Client-Rolle oder Gruppe außerhalb der Positivliste kann sie damit im Ziel keinem anderen
+    Benutzer unmittelbar zuordnen (LH-FA-05 e)).
   - Der verwaltete Realm führt keine Verwalterkonten, also außer der technischen Identität selbst keinen Benutzer, auch
     keinen Service-Account, mit Rollen des Verwaltungs-Clients. Wo sich das nicht vermeiden lässt, sind alle
     Verwalterkonten geschützt: An ihnen kann die technische Identität weder Kennwort und E-Mail-Adresse setzen noch sie
@@ -1692,14 +1700,22 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   Rollen nicht geführter Clients sieht es nicht, auch wenn sie zugeordnet sind; die Prüfung auf Abweichungen und die
   Bestandsaufnahme finden sie nicht. Findet das System einen geführten Client nicht, scheitern Auftrag und
   Bestandsaufnahme, und seine Zuordnungen gelten nicht als entzogen; ein verlangtes Deaktivieren wird dennoch
-  ausgeführt. Wird ein Client aus der Positivliste genommen, während Zuordnungen seiner Rollen bestehen, entzieht und
-  findet sie das System nicht mehr, und kein Auftrag weist sie als offen aus; das System prüft die Reihenfolge nicht.
+  ausgeführt.
+
+  Client-Rolle aus der Positivliste: Die Freigabe einer Abbildung, deren Positivliste eine Rolle eines Clients nicht
+  mehr nennt, auch weil sie den ganzen Client streicht, wird abgewiesen, solange für das Ziel Zuordnungen dieser Rolle
+  bestehen, verwaltete oder solche, deren Entzug noch nicht durch Lesen bestätigt ist. Die Prüfung stützt sich auf das,
+  was die Aufträge des Systems verlangt und verifiziert haben. Nicht zugesagt ist, dass sie eine Zuordnung erkennt, die
+  ein anderer im Ziel gesetzt hat und die kein Auftrag verifiziert hat; streicht die Abbildung den Client, sieht,
+  entzieht und meldet das System sie danach nicht.
 
   Nicht zugesagt ist, dass die Rechte im Ziel die technische Identität hindern, Kennwort und E-Mail-Adresse nicht
   geschützter Benutzer, auch von Administratoren, zu setzen, solche Benutzer zu ändern, zu deaktivieren und zu löschen,
   sich selbst Rollen der Positivliste zuzuordnen, die Geheimnisse der Clients, deren Rollen die Positivliste nennt, zu
   lesen und sich als diese Clients anzumelden. Voraussetzung ist, dass wer die Zugangsdaten der technischen Identität
-  hat, wie ein Administrator der Benutzer behandelt wird. Die Policy der Anbindung eines Mandanten verantwortet dessen
+  hat, wie ein Administrator der Benutzer behandelt wird. Nicht zugesagt ist auch, dass die Rechte im Ziel die
+  technische Identität hindern, sich selbst eine Rolle oder Gruppe außerhalb der Positivliste zuzuordnen oder die
+  Konfiguration des Realms zu ändern. Die Policy der Anbindung eines Mandanten verantwortet dessen
   [Security Officer](#glossar-security-officer). Die Kriterien gelten für den Keycloak-Connector.
 - f) Programme: Rechte in Keycloak erhält ein Programm über den [Service-Account](#glossar-service-account) eines
   Clients; Client und Service-Account legt der Betrieb an. Das System behandelt jeden Benutzer, dessen Benutzername mit
@@ -1725,7 +1741,7 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
     Realms trägt, wird nicht zugeordnet; die Zuordnung wird abgewiesen. Als solche Rechte zählen die Rollen des
     Verwaltungs-Clients des Realms. Rechte, die Keycloak auf anderem Weg vergibt, etwa über feingranulare
     Administrationsberechtigungen, erkennt das System nicht. Das System ordnet keinem Service-Account solche Rollen
-    unmittelbar zu. Im Verwaltungs-Realm von Keycloak (`master`) ordnet es keinen Service-Account zu.
+    unmittelbar zu.
   - Trägt ein zugeordneter Service-Account solche Rechte erst später, bleibt er verwaltet, aber das System ordnet ihm
     nichts mehr zu und aktiviert ihn nicht. Entzug und Deaktivieren, auch aus Sicherheitssperre, Austritt und der
     Rückführung einer Abweichung, wirken weiter. Ein Auftrag, der mehr verlangt, führt allein diese aus und endet wegen
@@ -1789,12 +1805,13 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 - **Negative (Rechte der technischen Identität):** Gegeben: Die technische Identität des Connectors, der in einer
   Testinstanz ein für den Gegenstand nötiges Recht fehlt, und dieselbe Identität in einer Testinstanz, die mit der
   Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung aufgebaut ist. Wenn: die Integrations-E2E
-  (LH-QA-24) laufen und die technische Identität unmittelbar am Ziel versucht, eine Operation außerhalb des Gegenstands
-  auszuführen (etwa die Konfiguration des Realms zu ändern oder sich selbst eine Rolle außerhalb der Positivliste oder
-  eine Verwaltungsrolle zuzuordnen). Dann:
-  scheitert ein Auftrag, der das fehlende Recht braucht, im dauerhaften Fehlerstatus ohne Wirkung in Keycloak; der
-  Connector ruft in keinem Lauf eine Operation außerhalb des Gegenstands auf (das Aufrufjournal der Testinstanz belegt
-  es), und Keycloak verweigert den unmittelbaren Versuch der Identität.
+  (LH-QA-24) laufen und die technische Identität unmittelbar am Ziel versucht, was die Pflichtkonfiguration nach e)
+  verhindert (einem anderen Benutzer eine Rolle oder Gruppe außerhalb der Positivliste oder eine Verwaltungsrolle, die
+  sie selbst trägt, zuzuordnen, sich selbst eine Verwaltungsrolle zuzuordnen, die sie nicht trägt, oder einen Client
+  anzulegen oder einen anderen Client zu ändern). Dann: scheitert ein Auftrag, der das fehlende Recht braucht, im
+  dauerhaften Fehlerstatus ohne Wirkung in Keycloak; der Connector ruft in keinem Lauf eine Operation außerhalb des
+  Gegenstands auf (das Aufrufjournal der Testinstanz belegt es), und Keycloak verweigert den unmittelbaren Versuch der
+  Identität.
 - **Negative (Verwalterkonto und überzählige Rolle):** Gegeben: Die technische Identität nach der Pflichtkonfiguration,
   ein geschütztes Verwalterkonto und eine zweite technische Identität mit einer zusätzlichen Rolle des
   Verwaltungs-Clients. Wenn: die erste unmittelbar am Ziel Kennwort oder E-Mail-Adresse des Verwalterkontos setzt, es
@@ -1807,6 +1824,14 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 - **Negative (nicht gefundener Client):** Gegeben: Ein verwalteter Benutzer mit einer Rolle eines geführten Clients, für
   den der technischen Identität danach die Sicht entzogen wird. Wenn: der Entzug der Rolle ausgeführt wird. Dann: endet
   der Auftrag im dauerhaften Fehlerstatus und gilt nie als erfolgreich.
+- **Negative (Verwaltungs-Realm):** Gegeben: Eine Änderung der Abbildung eines Keycloak-Ziels, die den Realm `master`
+  nennt. Wenn: sie vorgelegt wird. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen; es entsteht keine
+  Änderung, kein Auftrag und kein Aufruf am Ziel.
+- **Negative (Client-Rolle aus der Positivliste):** Gegeben: Ein verwalteter Benutzer mit einer Rolle eines geführten
+  Clients und eine vorgelegte Abbildung, deren Positivliste diese Rolle nicht mehr nennt, mit oder ohne weitere Rollen
+  des Clients. Wenn: sie freigegeben werden soll, während die Zuordnung besteht oder ihr Entzug nicht bestätigt ist,
+  und erneut nach dem bestätigten Entzug. Dann: wird die erste Freigabe abgewiesen und auditiert, und der bisherige
+  Stand gilt; die zweite gelingt.
 - **Happy Path (Programm):** Gegeben: Ein vom Betrieb angelegter Client mit Service-Account und eine Dienstidentität,
   deren Abgleichsmerkmal dessen Benutzernamen nennt und der aus genehmigten Anfragen eine Realm-Rolle, eine Client-Rolle
   und eine Gruppe mit Rolle aus der Positivliste zustehen. Wenn: ein berechtigter Principal den Service-Account aus der
@@ -1837,13 +1862,13 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   Service-Accounts des Connectors abgewiesen, kein Auftrag übernimmt einen Service-Account selbsttätig, es entsteht
   kein Benutzer, die Aufträge enden im dauerhaften Fehlerstatus ohne Wirkung, und kein Aufruf ändert einen Client.
 
-**Out-of-Scope:** Anlage, Änderung und Löschung von Rollen- und Gruppen-Definitionen; Änderung der Konfiguration des
-Realms; Anlage, Änderung, Deaktivierung und Löschung von Clients, ihrer Schlüssel und Geheimnisse; das Löschen von
-Service-Accounts; Passwörter und Zugangsdaten der Zielbenutzer (Verwaltung oder Synchronisation); Änderung,
-Deaktivierung oder Löschung nicht verwalteter Benutzer, die unberührt bleiben und höchstens gemeldet werden; eine
-globale ACID-Transaktion mit Keycloak; generische Keycloak-Verwaltung im BLF-Kern; die Beendigung bereits ausgestellter
-Tokens und Sitzungen; ein Anwendungsfall des Frameworks zum Ändern der Policy der Anbindung (Weg und Zugriffsprüfung
-liegen bei der Anwendung).
+**Out-of-Scope:** Der Realm `master` als Ziel; Anlage, Änderung und Löschung von Rollen- und Gruppen-Definitionen;
+Änderung der Konfiguration des Realms; Anlage, Änderung, Deaktivierung und Löschung von Clients, ihrer Schlüssel und
+Geheimnisse; das Löschen von Service-Accounts; Passwörter und Zugangsdaten der Zielbenutzer (Verwaltung oder
+Synchronisation); Änderung, Deaktivierung oder Löschung nicht verwalteter Benutzer, die unberührt bleiben und höchstens
+gemeldet werden; eine globale ACID-Transaktion mit Keycloak; generische Keycloak-Verwaltung im BLF-Kern; die Beendigung
+bereits ausgestellter Tokens und Sitzungen; ein Anwendungsfall des Frameworks zum Ändern der Policy der Anbindung (Weg
+und Zugriffsprüfung liegen bei der Anwendung).
 
 ---
 
@@ -2001,7 +2026,7 @@ abbildbar sind; eine globale ACID-Transaktion mit dem Verzeichnis; generische Ve
 - d) Der Connector authentisiert sich am Ziel über Workload-Identität bzw. OIDC-Föderation, nicht über langlebige
   Schlüssel. Je Konfiguration gilt genau ein Geltungsbereich, der je Ziel unten festgelegt ist.
 - e) Die Kriterien gelten für jedes Ziel; Erstübernahme, Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und
-  dem Kriterium „Erstübernahme“ in LH-FA-25.
+  dem Kriterium „Erstübernahme“ in LH-FA-25. Bei AWS IAM Identity Center gibt es keine automatische Erstübernahme.
 
 Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
 
@@ -2009,19 +2034,29 @@ Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
   Policies zu Benutzern, Gruppen und vorhandenen Rollen; Geltungsbereich ist ein AWS-Konto.
 - **AWS IAM Identity Center:** Benutzer und Gruppen im Identity Store sowie die Zuweisung bereits definierter
   Berechtigungssätze an Identitäten für Konten; Geltungsbereich ist eine Identity-Center-Instanz mit den in der
-  Konfiguration benannten Konten; AWS IAM Identity Center ist ein vom AWS IAM getrenntes Ziel.
+  Konfiguration benannten Konten; AWS IAM Identity Center ist ein vom AWS IAM getrenntes Ziel. Einen vorhandenen
+  Benutzer erkennt das System am Benutzernamen und eine vorhandene Gruppe am Anzeigenamen, je zeichengenau, und
+  übernimmt keinen von beiden selbsttätig; die automatische Erstübernahme lässt sich für das Ziel nicht einschalten. Ein
+  vorhandener Benutzer wird allein bestätigt zugeordnet (LH-FA-46); eine vorhandene Gruppe, die es nicht selbst angelegt
+  hat, übernimmt das System als verwaltetes Objekt nicht.
 - **Google Workspace / Cloud Identity:** Benutzer, Gruppen und Gruppenmitgliedschaften; Geltungsbereich ist eine Domäne
   bzw. Organisation; die Testumgebung ist eine reproduzierbare Emulation der Directory API (LH-FA-05 g)).
 - **Azure RBAC:** ausschließlich Rollenzuweisungen an Identitäten auf einem festgelegten Geltungsbereich, aus bereits
   definierten Rollen; Geltungsbereich ist eine Subscription oder eine Resource Group; Benutzer und Gruppen des
   Verzeichnisdienstes Entra ID sind ein anderes Ziel und nicht Gegenstand.
 - **Kubernetes RBAC:** ausschließlich Bindungen von Subjekten an vorhandene Rollen bzw. Cluster-Rollen; Geltungsbereich
-  ist ein Cluster, in dem Rollenbindungen je Namespace oder nach Konfiguration clusterweit gelten. Ein Benutzername, der
-  mit `system:` beginnt (ohne Groß-/Kleinschreibung), wird nie als Benutzer zugeordnet oder angelegt, auch nicht mit
-  der Erklärung des Betreibers nach LH-FA-05 n): Kein Auftrag gibt ihm eine Bindung, er endet im dauerhaften
-  Fehlerstatus, und auch die Bestandsaufnahme ordnet ihn nicht zu (LH-FA-46).
+  ist ein Cluster, in dem Rollenbindungen je Namespace oder nach Konfiguration clusterweit gelten. Ein Benutzer- oder
+  Gruppenname, der mit `system:` beginnt (ohne Groß-/Kleinschreibung), wird nie als Benutzer oder Gruppe zugeordnet
+  oder angelegt, auch nicht mit der Erklärung des Betreibers nach LH-FA-05 n): Kein Auftrag gibt ihm eine Bindung, er
+  endet im dauerhaften Fehlerstatus, und auch die Bestandsaufnahme ordnet ihn nicht zu (LH-FA-46).
 - **HashiCorp Vault:** Entities und Gruppen sowie deren Zuordnung zu vorhandenen Policies; Geltungsbereich ist ein
-  Namespace bzw. ein Mount.
+  Namespace bzw. ein Mount. Besteht unmittelbar vor dem Anlegen eine Entity bzw. Gruppe gleichen Namens (ohne
+  Groß-/Kleinschreibung), legt das System nichts an und überschreibt sie nicht; sie gilt als vorhandenes Objekt
+  (LH-FA-05 j)). Die Zusage gilt nicht für ein Objekt, das ein anderer zwischen diesem Lesen und dem Anlegen anlegt: Das
+  System überschreibt es dann und führt es als angelegt. Nicht zugesagt ist, dass das System unter der
+  Pflichtkonfiguration nach LH-FA-05 e) eine Gruppe anlegt, die diese nicht einzeln nennt, und die Policies einer Entity
+  oder Gruppe ändert oder entzieht, die eine Policy außerhalb der Positivliste trägt; ein solcher Auftrag gilt nie als
+  erfolgreich.
 
 Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 
@@ -2048,6 +2083,14 @@ Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 - **Negative (Authentisierung):** Gegeben: Eine Connector-Konfiguration hinterlegt einen langlebigen statischen
   Schlüssel statt einer Workload-Identität. Wenn: die Konfiguration validiert wird. Dann: wird sie abgewiesen; es wird
   keine Verbindung zum Ziel aufgebaut.
+- **Negative (vorhandenes Vault-Objekt):** Gegeben: Ein Vault-Ziel ohne eingeschaltete automatische Erstübernahme mit
+  einer nicht verwalteten Entity bzw. Gruppe, deren Name sich vom Abgleichswert allein in der Groß-/Kleinschreibung
+  unterscheidet. Wenn: der anlegende Auftrag ausgeführt wird. Dann: endet er im dauerhaften Fehlerstatus, das Objekt
+  bleibt unverändert, und es entsteht kein zweites.
+- **Negative (vorhandenes Objekt in AWS IAM Identity Center):** Gegeben: Ein nicht verwalteter Benutzer und eine nicht
+  verwaltete Gruppe mit den Namen, die der Sollzustand verlangt. Wenn: die automatische Erstübernahme für das Ziel
+  vorgelegt wird und die Aufträge ausgeführt werden. Dann: wird die Vorlage abgewiesen, die Aufträge enden im
+  dauerhaften Fehlerstatus, und beide Objekte bleiben unverändert.
 
 **Out-of-Scope:** Deaktivieren und Löschen von Identitäten im Ziel; Anlage und Änderung der Rollen-, Berechtigungssatz-
 und Policy-Definitionen im Ziel (nur die Zuordnung von Identitäten zu vorhandenen Definitionen), bei AWS IAM auch
@@ -2079,10 +2122,22 @@ Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung: LH-RB-11).
   führt keine vom Kunden formulierten SQL-Anweisungen aus (LH-QA-01).
 - e) Unterstütztes Produkt ist PostgreSQL (LH-RB-11); die Verwaltung von Datenbankkonten und -rollen ist nur dafür
   vorgesehen.
-- f) Die technische Datenbankrolle des Connectors hat nur die Rechte, die die Abbildung braucht, und ihre Zugangsdaten
-  bezieht das Framework über den Port zur Secret-Verwaltung ([Glossar](#glossar-secret-verwaltung)).
+- f) Die technische Datenbankrolle des Connectors erhält nach der Pflichtkonfiguration (LH-FA-05 e)) nur die Rechte,
+  die die Abbildung braucht, soweit das Ziel das trennt, und ihre Zugangsdaten bezieht das Framework über den Port zur
+  Secret-Verwaltung ([Glossar](#glossar-secret-verwaltung)).
 - g) Die Kriterien gelten für den JDBC-Connector (Ziel: je unterstütztem Produkt eine Datenbank); Erstübernahme,
   Fremdbestand und Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
+- h) Der Entzug einer Rollenmitgliedschaft eines Datenbankkontos gilt erst als ausgeführt, wenn das Konto die Rolle
+  nicht mehr unmittelbar führt, gleich wer sie vergeben hat. Bleibt eine Mitgliedschaft bestehen, die ein anderer
+  vergeben hat, gilt der Auftrag nie als erfolgreich und endet im dauerhaften Fehlerstatus; die übrigen verlangten
+  Änderungen, auch das Sperren der Anmeldung, führt das System aus.
+- i) Tabellen-, Spalten- und Schemanamen der Abbildung und bei Datenbankkonten und -rollen auch Konto- und Rollennamen,
+  die länger als 63 Byte (UTF-8) sind, weist das System ab, bevor es dafür die Datenbank aufruft.
+- j) Die Kennung eines Datenbankkontos ist nicht sein Name: Ein gelöschtes und unter gleichem Namen neu angelegtes Konto
+  ist ein anderes Konto (LH-FA-05 o)). Die Zusage gilt nicht für ein Konto, das während eines schreibenden Auftrags
+  gelöscht und unter gleichem Namen neu angelegt wird. Voraussetzung ist, dass die Datenbank die Kennung eines
+  verwalteten Kontos behält; erhält es eine neue, etwa nach einem Neuaufbau der Datenbank, gilt es als anderes Konto,
+  und Sperre und Austritt gelten als ausgeführt, während es aktiv sein kann.
 
 **Akzeptanzkriterien:**
 
@@ -2110,6 +2165,17 @@ Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung: LH-RB-11).
     produktgerechter Quotierung verwendet, nie als vom Kunden formulierter SQL-Text;
   - d) eine Verbindung ohne Transportabsicherung wird nicht aufgebaut; Zugangsdaten erscheinen weder in Fehlermeldungen
     noch in Protokollen.
+- **Negative (fremd vergebene Mitgliedschaft):** Gegeben: Ein verwaltetes Datenbankkonto mit einer Rolle, die außer dem
+  Connector auch der Betrieb vergeben hat, und eines, dem sie allein der Betrieb vergeben hat. Wenn: der Entzug
+  ausgeführt wird. Dann: gilt keiner der Aufträge als erfolgreich, beide enden im dauerhaften Fehlerstatus, und die vom
+  Connector vergebene Mitgliedschaft ist entfernt.
+- **Negative (zu langer Name):** Gegeben: Ein vorhandenes Datenbankkonto mit einem 63 Byte langen Namen und ein
+  Sollzustand mit einem längeren Namen, der mit diesem beginnt. Wenn: der Auftrag ausgeführt wird. Dann: endet er im
+  dauerhaften Fehlerstatus ohne Aufruf der Datenbank, und das Konto bleibt unverändert.
+- **Boundary (neu angelegtes Datenbankkonto):** Gegeben: Ein verwaltetes Datenbankkonto, das jemand löscht und unter
+  gleichem Namen neu anlegt. Wenn: die Identität gesperrt, die Sperre aufgehoben und ihr eine weitere Rolle zugewiesen
+  wird. Dann: erhält und verliert das neue Konto nichts, die Sperre gilt als ausgeführt, und die folgenden Aufträge
+  verletzen die Rechtegrenze (LH-FA-05 o)).
 
 **Out-of-Scope:** Vom Kunden formulierte SQL-Anweisungen, Skripte oder Stored Procedures; Schemaänderungen an den
 Daten der Zieldatenbank (Tabellen, Spalten, Indizes) und ihre Migrationen, wobei die Verwaltung von Datenbankkonten
@@ -2159,9 +2225,9 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
 
 **Active Directory:** Ein dort neu angelegtes Konto ist deaktiviert und ohne Passwort, auch bei einer Rückkehr nach der
 Löschung; Passwort und erstes Aktivieren sind Sache des Betriebs der Active Directory (LH-FA-44 d)). Das spätere
-Deaktivieren und Reaktivieren nach dem Lebenszyklus führt das Framework aus; lehnt das Verzeichnis eine Reaktivierung
-ab, etwa weil kein Passwort gesetzt ist, endet der Auftrag im dauerhaften Fehlerstatus (LH-FA-05), und der Zustand der
-Identität im System bleibt `ACTIVE`.
+Deaktivieren und Reaktivieren nach dem Lebenszyklus führt das Framework aus; aktiviert es das Konto nach LH-FA-44 d)
+nicht oder lehnt das Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften Fehlerstatus (LH-FA-05), und
+der Zustand der Identität im System bleibt `ACTIVE`.
 
 **Wechsel mit `PLANNED`:** Von `PLANNED` wechselt eine Identität nach `ACTIVE` (Eintritt, LH-FA-48) oder nach
 `DISABLED` mit `LEFT` oder `SECURITY_HOLD`; `TEMPORARY_ABSENCE` und `DELETED` sind von dort nicht zulässig. Wird eine
@@ -3555,11 +3621,15 @@ verifiziert den Zielzustand (Randbedingung: LH-RB-16).
   Betriebs der Active Directory. Solange das System ein neu angelegtes Konto nicht selbst deaktiviert hat, verlangt sein
   Sollzustand weder aktiv noch deaktiviert: Das erste Aktivieren im Verzeichnis ist keine Abweichung (Drift), und kein
   Auftrag nimmt es zurück. Das spätere Deaktivieren und Reaktivieren nach dem Lebenszyklus (LH-FA-32) führt das
-  Framework aus; lehnt das Verzeichnis eine Reaktivierung ab, etwa weil kein Passwort gesetzt ist, endet der Auftrag im
-  dauerhaften Fehlerstatus (LH-FA-05 d)). Active Directory ist ein eigenes Ziel mit eigenem Connector, getrennt vom Ziel
+  Framework aus. Ein Konto, für das das Verzeichnis keinen Zeitpunkt des letzten Setzens eines Passworts führt,
+  aktiviert das System nicht, auch wenn das Verzeichnis es zuließe; nicht zugesagt ist, dass ein Konto mit einem solchen
+  Zeitpunkt ein Passwort hat. Ein solcher Auftrag und eine vom Verzeichnis abgelehnte Reaktivierung enden im dauerhaften
+  Fehlerstatus (LH-FA-05 d)). Active Directory ist ein eigenes Ziel mit eigenem Connector, getrennt vom Ziel
   LDAP-Verzeichnis (LH-FA-29).
 - e) Die Kriterien gelten für den Active-Directory-Connector; Erstübernahme, Fremdbestand und Rechtegrenze richten sich
   nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
+- f) Voraussetzung ist, dass in der Suchbasis kein Konto mit Verwaltungsrechten der Domäne liegt; das System prüft das
+  nicht.
 
 **Akzeptanzkriterien:**
 
@@ -3587,8 +3657,8 @@ verifiziert den Zielzustand (Randbedingung: LH-RB-16).
   stillschweigendem Erfolg; eine Verbindung ohne Transportabsicherung wird nicht aufgebaut; Zugangsdaten erscheinen
   weder in Fehlermeldungen noch in Protokollen.
 - **Negative (Reaktivierung ohne Passwort):** Gegeben: Ein vom Connector angelegter Benutzer ohne Passwort, den das
-  System deaktiviert hat und dessen Reaktivierung der Sollzustand verlangt, in einem Verzeichnis, das das Aktivieren
-  ohne Passwort ablehnt. Wenn: der Auftrag ausgeführt wird. Dann: endet er im dauerhaften Fehlerstatus mit
+  System deaktiviert hat und dessen Reaktivierung der Sollzustand verlangt, auch in einem Verzeichnis, das das
+  Aktivieren ohne Passwort zuließe. Wenn: der Auftrag ausgeführt wird. Dann: endet er im dauerhaften Fehlerstatus mit
   diagnostizierbarem Fehlercode; der Benutzer bleibt deaktiviert, es entsteht kein zweiter, und das Framework setzt kein
   Passwort.
 - **Negative (Rechtegrenze):** Gegeben: Ein Auftrag, der eine Mitgliedschaft in einer Gruppe außerhalb der Positivliste
@@ -5122,8 +5192,10 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Abgleichsmerkmal, Wiedereintritt (Aktivieren), Erstübernahme, nicht verwaltetem Benutzer und der Rechtegrenze der
   technischen Identität (LH-FA-25) mit Positiv- und Negativlauf (eine fehlende Berechtigung lässt den Auftrag scheitern,
   die Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung ist in der Testinstanz aufgebaut, auch
-  mit den begrenzten Rechten, dem Selbsttest und einem geschützten Verwalterkonto (LH-FA-25 e)), und ein Versuch der
-  Identität am Ziel außerhalb des Gegenstands, auch eine Zuordnung außerhalb der Positivliste, wird verweigert) sowie
+  mit den begrenzten Rechten, dem Selbsttest und einem geschützten Verwalterkonto (LH-FA-25 e)), und die Versuche der
+  Identität am Ziel, die die Pflichtkonfiguration verhindert, werden verweigert, während eine Gegenprobe mit
+  Überschussrechten sie ausführt), dem abgewiesenen Realm `master`, der abgewiesenen Freigabe, die eine Client-Rolle mit
+  bestehenden Zuordnungen aus der Positivliste nimmt, sowie
   den Kriterien aus LH-FA-05 (Drift, Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung) und dem Service-Account
   eines Clients (LH-FA-25 f)) mit Zuordnung, Realm- und Client-Rollen und Gruppen aus genehmigten Anfragen,
   Sicherheitssperre, Austritt, Löschfrist, Reaktivierung, Verwaltungsrechten vor und nach der Zuordnung, einem im Ziel
@@ -5253,9 +5325,8 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Audit-Assertions je Komposition; Pflichtinhalt sind die Kriterien aus LH-FA-44 und LH-FA-05 (Drift, Fremdbestand,
   Entzug, Rechtegrenze, Quarantäne und manuelle Entscheidung), der Negativfall ohne Transportabsicherung (LH-RB-16) und
   die Betreiberanleitung (LH-FA-05); das Anlegen deaktiviert ohne Passwort, das erste Aktivieren durch die Fixture ohne
-  Drift und die Reaktivierung mit und ohne Passwort (LH-FA-44 d)), mit einer Testinstanz, die das Aktivieren ohne
-  Passwort ablehnt; die Wirkung des Lebenszyklus der Identität (LH-FA-32) auf dieses Ziel weist LH-QA-32 nach;
-  Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
+  Drift und die Reaktivierung mit und ohne Passwort (LH-FA-44 d)); die Wirkung des Lebenszyklus der Identität (LH-FA-32)
+  auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 #### LH-QA-37 — Reproduzierbare Governance-E2E
 
@@ -5794,3 +5865,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.81.0 | 2026-11-29 | Die Genehmigungspflicht gilt für jede Mehrnutzerklasse, nicht nur für Gruppenklassen; die Mehrnutzerklassen je Ziel sind festgelegt, gewöhnliche Benutzerkonten gehören nicht dazu; der Betreiber kann je Ziel mit Begründung erklären, dass Benutzer bei Kubernetes bzw. Entities bei Vault genau einer Person oder einem Programm gehören; mehr Genehmigungen als Folge, nicht geprüfte Erklärung, nicht prüfbare Meldung eigener Connectoren und mehrfach genutzte Konten anderer Klassen als Restrisiko benannt (LH-FA-05, LH-FA-38, LH-FA-39, LH-QA-37, Glossar); Programme erhalten Rechte in Keycloak über den Service-Account eines vom Betrieb angelegten Clients, den eine bestätigte Zuordnung allein an eine Dienstidentität gibt, mit Realm- und Client-Rollen, Gruppen, Deaktivieren und Reaktivieren, nie Anlegen oder Löschen; Rollen mit Rechten dort brauchen für seine Identität eine Genehmigung, und die Zuordnung wird bei nicht genehmigten Zuweisungen abgewiesen; keine Zuordnung mit Verwaltungsrechten, später erhaltene erlauben nur noch Entzug und Deaktivieren; Bestandsaufnahme sucht Service-Accounts gezielt; ausgestellte Tokens, Kenner des Client-Geheimnisses, später erhaltene Verwaltungsrechte und ein neu entstandener Service-Account als Restrisiko benannt; Klarstellung, dass das Framework keine Zugangsdaten ausstellt und niemanden anmeldet (LH-FA-05, LH-FA-25, LH-FA-46, LH-FA-49, LH-QA-24, Glossar) | — |
 | 0.82.0 | 2026-11-29 | Bei Keycloak trägt die technische Identität aus dem Verwaltungs-Client allein Rechte zum Suchen von Benutzern, Clients und Gruppen und zum Sehen der Benutzer und alles Weitere über feingranulare Administrationsberechtigungen, die sie auf die Rollen, Gruppen und Clients der Positivliste begrenzen; Selbsttest auf genau diese Verwaltungsrollen, der auch bei überzähligen verweigert; keine Verwalterkonten im verwalteten Realm, sonst eine vor der technischen Identität geschützte Gruppe; eine Version ohne diese Möglichkeiten ist nicht unterstützt; Übernahme jedes ungeschützten Benutzers über Kennwort und E-Mail-Adresse, Selbstzuordnung von Rollen der Positivliste und lesbare Geheimnisse der genannten Clients als Restrisiko benannt; Rollen nicht geführter Clients sind nicht sichtbar, ein nicht gefundener geführter Client lässt Auftrag und Bestandsaufnahme scheitern, die Standard-Rolle des Realms bleibt außer Betracht; ein abgewiesenes Deaktivieren oder Entziehen hält die übrigen Entzüge nicht auf, an geschützten Konten wirken Rollenentzüge, Sperre und Gruppenentzug nicht; der unmittelbare Versuch der Selbstzuordnung wird allein für Rollen außerhalb der Positivliste und Verwaltungsrollen verweigert; ein im Ziel verschwundenes verwaltetes Konto, auch ein Service-Account, hindert Sperre, Austritt und Löschen nicht, ein neu entstandenes lässt sich allein bestätigt zuordnen und löst die Aufzeichnung auditiert ab; Umfang der erkannten Verwaltungsrechte benannt; Rückführung einer Abweichung entzieht und deaktiviert auch bei Verwaltungsrechten; verwaltete Service-Accounts erscheinen unabhängig vom Abgleichsmerkmal; die Objektklasse der Identitäten einer Abbildung wechselt nicht, solange Konten bestehen; Benutzernamen mit `system:` werden bei Kubernetes nie zugeordnet (LH-FA-02, LH-FA-05, LH-FA-25, LH-FA-30, LH-FA-46, LH-QA-24) | — |
 | 0.83.0 | 2026-11-29 | Bereinigung ohne geänderte Zusage: Das Lastenheft nennt, was das System tun muss, nicht tun darf und was nicht zugesagt ist; Folgen, Bedrohungen, Angriffswege, Erläuterungen, Begründungen, Messergebnisse, Erprobungsstände und Hinweise ohne Zusage entfallen; bestimmtes Verhalten, auch an Grenzen, steht im Indikativ; was offen bleibt, steht als „Nicht zugesagt ist …“, „Die Zusage gilt nicht …“ oder „Voraussetzung ist …“; die Pflichtkonfiguration bei Keycloak ist nach ihrem Ergebnis beschrieben, ebenso ihre Kriterien (LH-FA-02, LH-FA-04, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-12, LH-FA-14, LH-FA-24, LH-FA-25, LH-FA-28, LH-FA-29, LH-FA-32, LH-FA-33, LH-FA-37, LH-FA-38, LH-FA-39, LH-FA-40, LH-FA-42, LH-FA-45, LH-FA-46, LH-FA-48, LH-FA-49, LH-FA-50, LH-FA-51, LH-FA-52, LH-QA-05, LH-QA-08, LH-QA-13, LH-QA-24, LH-RB-02, LH-RB-04, LH-RB-05, LH-RB-06, §5) | — |
+| 0.84.0 | 2026-11-29 | Für kein Zielsystem wird zugesagt, dass es die technische Identität auf die Positivliste begrenzt: Die Betreiberanleitung sagt je Ziel, was die Pflichtkonfiguration begrenzt und was nicht, und die technische Identität gilt als Administrator ihres Bereichs; der Realm `master` ist als Keycloak-Ziel ausgeschlossen; die Grenzen gelten für unmittelbare Zuordnungen unter der Voraussetzung, dass gelistete Objekte nichts Weiteres vermitteln; die Freigabe, die eine Keycloak-Client-Rolle mit bestehenden Zuordnungen aus der Positivliste nimmt, wird abgewiesen, und die Zusagen zu den Rechten der technischen Identität gelten für Zuordnungen an andere Benutzer; ein Entzug bleibt bei Datenbankkonten offen, solange eine fremd vergebene Mitgliedschaft besteht, Namen über 63 Byte werden abgewiesen, und ein neu angelegtes gleichnamiges Datenbankkonto ist ein anderes, vorausgesetzt die Datenbank behält die Kennungen; Vault-Objekte werden beim Anlegen nicht überschrieben, mit benannten Grenzen; AWS IAM Identity Center gleicht über Benutzer- und Anzeigenamen ab und übernimmt nie selbsttätig; Active-Directory-Konten ohne Zeitpunkt des Passworts aktiviert das System nicht, und die Suchbasis führt keine Konten mit Verwaltungsrechten; bei Kubernetes sind auch Gruppennamen mit `system:` ausgeschlossen (LH-FA-05, LH-FA-25, LH-FA-30, LH-FA-31, LH-FA-32, LH-FA-44, LH-QA-24, LH-QA-36) | — |

@@ -85,6 +85,7 @@
 [`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
 [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api),
 [`SPEC-205`](../../../spec/specification.md#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele),
+[`SPEC-206`](../../../spec/specification.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung),
 [`SPEC-319`](../../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung),
 [`SPEC-320`](../../../spec/specification.md#spec-320--active-directory-fehlerklassen),
 [`SPEC-321`](../../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e),
@@ -194,8 +195,9 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    nur mit Transportabsicherung, legt Konten deaktiviert an und setzt kein Passwort; Passwort und erstes Aktivieren sind
    Sache des Verzeichnisbetriebs. Solange das System ein neu angelegtes Konto nicht selbst deaktiviert hat, verlangt
    sein Sollzustand weder aktiv noch deaktiviert, damit das erste Aktivieren keine Abweichung ist. Späteres Deaktivieren
-   und Reaktivieren folgt dem Sollzustand; lehnt das Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften
-   Fehler. Eine Familie legt nur fest, welche Antwort ihres Ziels in welche Klasse fällt; Keycloak
+   und Reaktivieren folgt dem Sollzustand; ein Konto ohne Passwort aktiviert der Connector nicht (Nr. 19), und lehnt das
+   Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften Fehler. Eine Familie legt nur fest, welche
+   Antwort ihres Ziels in welche Klasse fällt; Keycloak
    ([`ARC-050`](../../../spec/architecture.md#1-komponenten-übersicht)) erfüllt denselben Vertrag und behält seine
    Zuordnung in [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api). Jeder
    Connector ist ein Driven Adapter mit einer eigenen technischen Identität nach dem Prinzip der geringsten Rechte
@@ -247,7 +249,15 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    fest. Die Positivliste der Software begrenzt eine zu weit berechtigte Identität nicht; deshalb begrenzt der Betreiber
    die Rechte zusätzlich im Ziel (Pflichtkonfiguration nach
    [`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)),
-   die Bedrohung führt `THR-020`; was davon hingenommen ist, steht unter Konsequenzen.
+   die Bedrohung führt `THR-020`. Weil kein erprobtes Ziel die Identität allein auf die Zuordnungen der Positivliste
+   begrenzt, nennt die Spezifikation je Ziel, was es begrenzt und was nicht, behauptet allein Belegtes und behandelt
+   die Identität als Administrator ihres Bereichs; was davon hingenommen ist, steht unter Konsequenzen. Enger gefasst
+   ist die Konfiguration, wo eine engere Form belegt ist: bei Vault ohne die allgemeinen Pfade `identity/entity` und
+   `identity/group`, mit einzeln benannten Gruppen und beschränkten Policy-Werten; bei LDAP und Active Directory ist
+   die erprobte Regelmenge bzw. Delegation die Form, für die die Grenzen gelten, bei Active Directory ohne Konten mit
+   Verwaltungsrechten in der Such-Basis; bei Kubernetes schließt die Software `system:`-Namen auch für Gruppen aus. Die
+   Grenzen gelten für unmittelbare Zuordnungen; dass ein gelistetes Objekt nichts Weiteres vermittelt, ist Pflicht des
+   Betreibers, weil das System die Verschachtelung im Ziel nicht liest.
 6. **Nachweis je Familie.** Integrations-E2E gegen eine Testinstanz bzw. Emulation je Ziel und Datenbankprodukt
    ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis
    [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)), Harness, Gates und Bericht
@@ -320,10 +330,12 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
     führt keine Klasse; nach einem Wechsel zeigte seine externe Kennung auf ein Objekt der früheren Klasse, und die
     Genehmigungspflicht richtete sich nach der neuen. Die Abweisung braucht keine Annahme darüber, wie ein Connector
     eine solche Kennung behandelt.
-12. **Namen mit `system:` bei Kubernetes** werden nie zugeordnet, auch nicht mit der Erklärung zur Eindeutigkeit
-   ([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
-    Nr. 10): Die Erklärung betrifft allein, wie viele unter einem Benutzernamen handeln, und ist kein Weg, über die
-    Klasse `User` Subjekte anderer Art zu erreichen.
+12. **Namen mit `system:` bei Kubernetes** werden weder als Benutzer noch als Gruppe zugeordnet, auch nicht mit der
+    Erklärung zur Eindeutigkeit, nach
+   [`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
+    Nr. 10. Die Erklärung betrifft allein, wie viele unter einem Benutzernamen handeln, und ist kein Weg, über `User`
+    oder `Group` Subjekte anderer Art zu erreichen; eine Bindung an `system:authenticated` gäbe jedem Angemeldeten die
+    Rolle.
 13. **Ein im Ziel verschwundenes verwaltetes Konto** behandelt das Framework für alle Connectoren mit eigenen Konten
     gleich
     ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2
@@ -336,6 +348,35 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
     ihrer Bestätigung, damit eine entfallene Zuordnung kein Paar ohne `account` zurücklässt. Das Fehlen stellt das
     Framework am Lesen des Connectors fest, sodass keine Familie eine eigene Regel braucht; ein Connector darf dafür
     ein neu angelegtes Konto nicht unter der alten Kennung melden (`TGT-CT-11`).
+14. **Die Kennung eines Datenbankkontos ist die OID seiner Rolle**
+    ([`SPEC-148`](../../../spec/specification.md#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung)
+    Nr. 9), weil sie beim Umbenennen bleibt und beim Neuanlegen wechselt, während der Name ein neues Konto träfe.
+    Der Nachweis der eigenen Anlage führt die OID, damit nach verlorener Prüfung kein gleichnamiges Konto als selbst
+    angelegt gilt. Bezeichner und im Modus `ACCOUNTS_AND_ROLES` Konto- und Rollennamen über 63 Byte werden vor jedem
+    Aufruf abgewiesen (Nr. 2 a)), weil PostgreSQL sie kürzt und eine Anweisung dann ein anderes Objekt träfe; Werte in
+    Zeilen sind keine Bezeichner.
+15. **Eine Mitgliedschaft zählt, gleich wer sie vergeben hat**
+    ([`SPEC-148`](../../../spec/specification.md#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung)
+    Nr. 10). PostgreSQL beantwortet den Entzug einer fremd vergebenen Mitgliedschaft mit einer Warnung und lässt sie
+    bestehen; ohne Lesen über alle Vergeber gälte der Entzug als ausgeführt. Der Auftrag endet dauerhaft, die übrigen
+    Änderungen bleiben festgeschrieben, damit Sperre und die eigenen Entzüge nicht an der fremden Vergabe scheitern.
+16. **Vault-Objekte werden vor dem Anlegen gelesen**, nach
+   [`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
+    Nr. 11, weil Vault beim Anlegen unter vorhandenem Namen ohne Fehler überschreibt. Das Rennen zwischen Lesen und
+    Schreiben lässt sich im Ziel auf den erprobten Wegen nicht schließen und ist hingenommen.
+17. **AWS IAM Identity Center gleicht über `UserName` und `DisplayName` ab und übernimmt nie selbsttätig**
+    ([`SPEC-206`](../../../spec/specification.md#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung)
+    Nr. 3). `CreateUser` und `CreateGroup` führen nach der Dokumentation kein `ExternalIds`, und die Suche nach einem
+    eindeutigen Attribut kennt für Benutzer `userName`. Ein Name belegt nicht, dass ein Objekt demselben Zweck dient;
+    wiedererkannt wird ein angelegtes Objekt deshalb über seine Kennung bzw. das Kennzeichen der Anlage.
+18. **Eine Aussage über ein Ziel steht allein, wo ein Beleg sie trägt**; Emulationen belegen Aussagen über den
+    Connector, nicht über den Anbieter ([ADR-0024](0024-testumgebungen-der-cloud-ziele.md)).
+19. **Der Active-Directory-Connector aktiviert kein Konto ohne Zeitpunkt des Passworts**, nach
+ [`SPEC-319`](../../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung)
+    Nr. 6 d), und verlässt sich dafür nicht auf das Verzeichnis, weil die erprobte Testinstanz ein Konto ohne Passwort
+    aktiviert. Geprüft wird `pwdLastSet`, das ohne gesetztes Passwort 0 ist. Es ist ein Näherungsmerkmal: Dass ein
+    Zeitpunkt ein Passwort belegt, ist nicht erprobt, und dass eine Pflicht zur Änderung bei der nächsten Anmeldung 0
+    ergibt, ist eine Annahme; ein solches Konto wird dann ebenfalls nicht aktiviert.
 
 ## Verglichene Alternativen
 
@@ -423,6 +464,57 @@ Zum verschwundenen verwalteten Konto:
 | C — Das neue Konto selbsttätig übernehmen | Sperre wirkt sofort | Das Abgleichsmerkmal belegt nicht, dass es derselben Person dient; das Framework deaktivierte ein fremdes Konto |
 | D — Löschen der Identität allein mit ausdrücklicher Freigabe | Die Entscheidung ist sichtbar | Ein weiterer Freigabegrund, und Sperre und Austritt blieben stehen |
 
+Zur Begrenzung der technischen Identität im Ziel:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Je Ziel benennen, was begrenzt ist, und die Identität als Administrator behandeln (gewählt)** | Die Aussage stimmt mit den Zielen überein; der Betreiber schützt, was zu schützen ist | Keine Begrenzung auf die Positivliste; mehr Pflichten beim Betreiber |
+| B — Die Begrenzung auf die Positivliste zusagen | Einfache Aussage | In keinem erprobten Ziel erfüllt |
+| C — Engere Konfigurationen verlangen, bis die Zusage hält | Kleinerer Schaden bei Missbrauch | Für die meisten Ziele nicht belegt; erprobte Verschärfungen verhindern Aufgaben |
+| D — Ziele ohne Begrenzung nicht liefern | Kein ungeschütztes Ziel | Das Lastenheft verlangt die Ziele |
+
+Zum Entzug einer fremd vergebenen Mitgliedschaft:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Eigene Vergabe entziehen, Rest festschreiben, Auftrag dauerhaft fehlerhaft (gewählt)** | Nie stiller Erfolg; Rechte sinken, soweit möglich; Sperre wirkt | Der Betrieb muss die fremde Vergabe zurücknehmen |
+| B — Alles zurückrollen | Kein Teilstand | Auch Sperre und eigene Entzüge unterblieben |
+| C — Als erfolgreich melden und nur melden | Kein Stau | Das Recht wirkt weiter, obwohl der Entzug als ausgeführt gilt |
+| D — Superuser für den Connector verlangen | Jede Vergabe entziehbar | Die Identität könnte alles im Cluster |
+
+Zur Kennung eines Datenbankkontos:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — OID der Rolle (gewählt)** | Bleibt beim Umbenennen, wechselt beim Neuanlegen | Zwischen Prüfung und Commit bleibt eine Lücke; vergibt ein Neuaufbau der Zieldatenbank neue OIDs, gelten verwaltete Konten als verschwunden, und Sperre und Austritt gelten ohne Schreiben als ausgeführt |
+| B — Name und Kennzeichen im Kommentar | Auch nach einem Restore stabil | Der Kommentar ist lesbar und von Inhabern von `ADMIN` überschreibbar; übernommene Konten haben keinen |
+| C — Name allein | Nichts Zusätzliches | Ein neu angelegtes Konto gälte als das verwaltete und erhielte seine Rollen |
+
+Zum Anlegen in Vault:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Vor dem Anlegen lesen (gewählt)** | Vorhandenes wird nicht überschrieben | Rennen zwischen Lesen und Schreiben |
+| B — Allein die Fähigkeit `create` vergeben | Das Ziel schützte | Verweigert auch neue Namen |
+| C — Nicht anlegen | Kein Überschreiben | Das Lastenheft verlangt das Anlegen |
+
+Zum Abgleich bei AWS IAM Identity Center:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — `UserName` und `DisplayName`, ohne selbsttätige Übernahme (gewählt)** | Beim Anlegen setzbar; kein fremdes Objekt wird übernommen | Vorhandene Gruppen bleiben fremd; Benutzer brauchen die Bestätigung |
+| B — `ExternalId` | Eigenes Merkmal für die Provisionierung | Beim Anlegen nicht setzbar |
+| C — Wie A mit automatischer Erstübernahme | Vorhandene Gruppen übernehmbar | Ein gleicher Name reichte, ein fremdes Objekt zu übernehmen |
+| D — `NickName` als Abgleichsmerkmal | Eigenes Feld | Keine Suche danach; Gruppen haben es nicht |
+
+Zum Aktivieren ohne Passwort:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Der Connector prüft `pwdLastSet` (gewählt)** | Unabhängig vom Verzeichnis | Auch Konten ohne Zeitpunkt trotz Passwort werden nicht aktiviert |
+| B — Der Ablehnung des Verzeichnisses vertrauen | Kein zusätzliches Lesen | Die erprobte Testinstanz aktiviert ein Konto ohne Passwort |
+| C — Nie reaktivieren | Keine Prüfung | Das Lastenheft verlangt die Reaktivierung |
+
 ## Konsequenzen
 
 - Positiv: Ein Provisionierungsauftrag durchläuft in jeder Familie denselben Ablauf (Vorab-Abgleich, `apply`,
@@ -488,6 +580,13 @@ Zum verschwundenen verwalteten Konto:
 - Negativ: Der Nachweis zu Active Directory gilt für die Testinstanz eines AD-kompatiblen Domänencontrollers und belegt
   nicht das Verhalten eines Microsoft Active Directory
   ([`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e)).
+- Negativ: Unter der Pflichtkonfiguration bei Vault legt das Framework keine nicht benannte Gruppe an, und an einer
+  Entity oder Gruppe mit einer Policy außerhalb der Positivliste scheitert jede Änderung ihrer Policies, auch der Entzug
+  beim Austritt.
+- Negativ: Eine fremd vergebene Mitgliedschaft hält den Auftrag, bis der Betrieb sie zurücknimmt.
+- Negativ: Bei AWS IAM Identity Center ist keine automatische Erstübernahme möglich, und eine vorhandene Gruppe lässt
+  sich nicht übernehmen.
+- Negativ: Ein Active-Directory-Konto ohne Zeitpunkt des letzten Setzens eines Passworts bleibt deaktiviert.
 - Folgepflicht: Produkte, Versionen, Authentisierung zum Ziel, Abgleichsmerkmal je Ziel und Testumgebung sind je
   Connector vor Aktivierung seines Gates festzulegen
   ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)).
@@ -496,8 +595,10 @@ Zum verschwundenen verwalteten Konto:
 
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
-| Das System prüft die Rechtebegrenzung im Ziel nicht: Setzt der Betreiber die Pflichtkonfiguration nicht oder unvollständig um, trägt die technische Identität mehr Rechte als die Positivliste, die ein kompromittierter oder fehlerhafter Connector nutzen kann (`THR-020`, `THR-037`) | `ARC-049` | Hingenommen ist allein die nicht oder unvollständig umgesetzte Konfiguration: Das System ändert sie nicht, und die Software prüft die Positivliste vor jedem Aufruf. Für Keycloak, Kubernetes, OpenLDAP, Active Directory (an der Testinstanz), PostgreSQL und SCIM (soweit das Ziel Berechtigungen kennt) versucht ein Pflichtfall eine Operation außerhalb unmittelbar am Ziel (`SPEC-212`); für die übrigen Ziele gibt es keinen | eine nicht umgesetzte Konfiguration zu einer Zuordnung außerhalb der Positivliste führt (Messgröße: ein Fall) oder eine Anforderung verlangt, dass das System die Konfiguration im Ziel prüft |
+| Das System prüft die Rechtebegrenzung im Ziel nicht: Setzt der Betreiber die Pflichtkonfiguration nicht oder unvollständig um, trägt die technische Identität mehr Rechte, als die Konfiguration gäbe, die ein kompromittierter oder fehlerhafter Connector nutzen kann (`THR-020`, `THR-037`) | `ARC-049` | Das System ändert die Konfiguration nicht, und die Software prüft die Positivliste vor jedem Aufruf. Für Keycloak, Kubernetes, OpenLDAP, Active Directory (an der Testinstanz), PostgreSQL und SCIM (soweit das Ziel Berechtigungen kennt) versucht ein Pflichtfall Operationen unmittelbar am Ziel (`SPEC-212`); für die übrigen Ziele gibt es keinen | eine nicht umgesetzte Konfiguration zu einer Zuordnung außerhalb der Positivliste führt (Messgröße: ein Fall) oder eine Anforderung verlangt, dass das System die Konfiguration im Ziel prüft |
+| Auch vollständig umgesetzt begrenzt die Pflichtkonfiguration die technische Identität nicht auf die Zuordnungen der Positivliste: Sie kann je Ziel, was `SPEC-212` als nicht begrenzt nennt, etwa sich selbst benannte Rechte geben, fremde Zuordnungen entfernen und Konten anlegen, mit deren Kennwort sich jemand anmeldet; für AWS, Google, Azure, Microsoft Active Directory, OpenBao und Vault Enterprise ist keine Begrenzung belegt (`THR-020`, `THR-037`) | `ARC-049` | Die Software prüft die Positivliste vor jedem Aufruf; die Identität gilt als Administrator ihres Bereichs und ist so zu schützen; was nicht begrenzt ist, steht je Ziel in `SPEC-212` und in der Betreiberanleitung; die Pflichtfälle halten es je Release fest | eine Konfiguration belegt ist, die eine dieser Möglichkeiten nimmt, ohne eine Aufgabe zu verhindern, eine Testumgebung für ein Ziel ohne Beleg bereitsteht oder die Zugangsdaten bzw. der Connector missbraucht werden (Messgröße: ein Fall) |
 | Bei einem eigenen Connector erzwingt das Framework den Vergleich der Gegenstellen mit der Bindung des Betreibers nicht (`THR-045`) | `ARC-049` | Den Vergleich belegt der Vertragsfall des Testkits; einen eigenen Connector bindet die Anwendung selbst ein | das Framework die Verbindungen eigener Connectoren selbst aufbauen kann oder ein Connector die Bindung umgeht (Messgröße: ein Fall) |
+| Legt ein anderer zwischen dem Lesen und dem Anlegen eine gleichnamige Entity oder Gruppe in Vault an, überschreibt Vault sie ohne Fehler, und das System führt sie als angelegt | `ARC-053` | Auf den erprobten Wegen verhindert Vault das nicht, und die Fähigkeit `create` allein weist auch neue Namen ab; das Fenster ist ein Aufruf. Das Überschreiben ist über die allgemeinen Pfade erprobt, über den Namenspfad der Pflichtkonfiguration nicht | Vault ein bedingtes Anlegen bietet oder ein Objekt so überschrieben wird (Messgröße: ein Fall) |
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -507,7 +608,8 @@ Zum verschwundenen verwalteten Konto:
 | Port-Contract-Tests mit gemeinsamen Fixtures | Jeder Connector besteht die Fixtures einschließlich der Fehlerfälle nach [`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6, [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | Integrations-E2E Active Directory | Pflichtinhalt aus [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e): Anlegen deaktiviert ohne Passwort, erstes Aktivieren im Verzeichnis ohne Drift, abgelehnte Reaktivierung im dauerhaften Fehler, Verbindung ohne Transportabsicherung nicht aufgebaut, Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne; in beiden Kompositionen des Nachweises | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
 | Port-Contract-Fixtures | `TGT-CT` je Connector, darunter `TGT-CT-11`: ein neu angelegtes Konto erscheint nicht unter der Kennung des gelöschten ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
-| Integrations-E2E Kubernetes RBAC und Vault | `CLOUD-E2E-016`: Erklärung zur Eindeutigkeit allein für `User` und `entity`, Rücknahme, Audit ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
+| Integrations-E2E Ziele | Grenzen im Ziel mit Gegenprobe (`CLOUD-E2E-014`, `LDAP-E2E-010`, `AD-E2E-013`, `JDBC-E2E-013`, `SCIM-E2E-009`); Datenbankkonten (`JDBC-E2E-014` bis `JDBC-E2E-016`), Aktivieren ohne Passwort (`AD-E2E-008`), Vault und Identity Center (`CLOUD-E2E-017`, `CLOUD-E2E-018`) | `make cloud-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make ad-e2e-embedded`, `make scim-e2e-embedded` |
+| Integrations-E2E Kubernetes RBAC und Vault | `CLOUD-E2E-016`: Erklärung zur Eindeutigkeit allein für `User` und `entity`, Rücknahme, Audit, `system:`-Namen ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
 | Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 | Security-Negativtests | Je Connector die Fälle zu den Bedrohungen der Zielfamilien, darunter Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/specification.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
@@ -541,6 +643,10 @@ Erneut prüfen, wenn
   ([`SPEC-138`
   Nr. 5](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation));
 - ein Konto als verschwunden galt, das im Ziel aktiv fortbestand (Messgröße: ein Fall);
+- ein Entzug als verifiziert gilt, obwohl die Zuordnung besteht, ein Auftrag ein anderes als das verwaltete
+  Datenbankkonto trifft oder ein Konto ohne Passwort aktiviert wird (Messgröße: ein Fall);
+- AWS beim Anlegen ein Merkmal annimmt, das nur die Provisionierung setzt, oder ein Konto trotz Passwort wegen
+  fehlenden Zeitpunkts nicht reaktiviert werden kann (Messgröße: ein Fall);
 - das Lastenheft den Connector-Umfang ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)) um ein Ziel
   erweitert, dessen Protokoll weder einen stabilen Abgleich über ein Merkmal noch das Lesen des gesamten Zielbestands
   erlaubt ([`SPEC-138`
@@ -559,8 +665,15 @@ Programmen am Port (Entscheidung 10). Was die Proben nicht zeigen, steht in ihre
 Benutzer angelegt ist, und verschiedene Anmeldedaten handeln unter einem Benutzernamen; unter einer Vault-`entity`
 handeln auch Anmeldungen verschiedener Namen. Darauf
 stützt sich, dass Kubernetes `User` und Vault `entity` Mehrnutzerklassen sind. Ob sie in einer bestimmten Installation
-mehrere nutzen, bestimmt deren Einrichtung; darauf stützt sich die Erklärung des Betreibers. Was die Proben nicht
-zeigen, steht in ihrem `README.md`.
+mehrere nutzen, bestimmt deren Einrichtung; darauf stützt sich die Erklärung des Betreibers. Dort liegen außerdem die
+Proben mit eingeschränkter Identität zu Kubernetes, Vault, PostgreSQL, OpenLDAP, Samba AD DC und SCIM: was die
+Identität kann und nicht kann, Kennungen nach Neuanlage, fremd vergebene Mitgliedschaften, gekürzte Namen, das
+Überschreiben beim Anlegen in Vault und das Aktivieren ohne Kennwort. Darauf stützen sich Entscheidung 5, 12 und 14
+bis 16 und 19. Was die Proben nicht zeigen, steht in ihrem `README.md`.
+
+[`belege/0024/`](belege/0024/README.md): Die Dokumentation des Identity Store führt bei `CreateUser` und `CreateGroup`
+kein `ExternalIds` und für die Suche nach eindeutigem Attribut `userName` und `emails.value`. Darauf stützt sich
+Entscheidung 17.
 
 ## Geschichte
 

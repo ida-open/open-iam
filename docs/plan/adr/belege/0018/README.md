@@ -6,6 +6,7 @@
 | Wer handelt unter einer Vault-`entity` | `vault-entity-2.2.2/` | `hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6` |
 | Rechte und Kennungen: Kubernetes RBAC | `kubernetes-rechte-1.37.3/` | wie `kubernetes-user-1.37.3/` |
 | Rechte und Kennungen: Vault | `vault-rechte-2.2.2/` | wie `vault-entity-2.2.2/` |
+| Varianten der Vault-Policy, eigene Entity, Rückschreiben | `vault-varianten-2.2.2/` | wie `vault-entity-2.2.2/` |
 | Rechte und Kennungen: PostgreSQL | `postgresql-rechte/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` |
 | Rechte und Kennungen: OpenLDAP 2.6.16 | `ldap-rechte-2.6.16/` | `fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c`; Pakete mit Version im Lauf installiert |
 | Rechte und Kennungen: Samba AD DC 4.25.1 | `ad-rechte-samba-4.25.1/` | `diegogslomp/samba-ad-dc@sha256:9683e0d12957fbe90b2bf31fe2fb06c44caf58d355f6d74944531ee89e4a9bad` (Drittanbieter-Image) |
@@ -88,6 +89,23 @@ sagt etwas über einen Connector, weil es keinen Code gibt.
 - Beide SCIM-Testinstanzen vergeben nach Löschen und Neuanlegen eine neue `id`.
 
 Die Proben zu AWS (Nachbildung und Dokumentation) liegen bei [`belege/0024/`](../0024/README.md).
+
+## Vault: Varianten der Policy (`vault-varianten-2.2.2/`)
+
+Dev-Modus, ein Knoten. Die Buchstaben der Varianten (P Pflichtform, E, D, X, N, T, H, Z) erklärt `probe.py`.
+
+- Enthält der Name der eigenen Entity Großbuchstaben, ändert die Identität ihre eigene Entity über den Namenspfad und
+  gibt sich gelistete Policies, in mehreren Schreibweisen (V-f1). Mit Standardname und kleingeschriebenem Namen gelang
+  das nicht. Ein `deny` auf `identity/entity/id/<eigene>` und `identity/entity/name/<eigener>` verhinderte es
+  (gemessen an P und T).
+- Trägt eine schreibbare Gruppe zusätzlich `admin`, nimmt sich die Identität auf und ist Administrator (V-d9).
+- Trägt eine Entity eine nicht gelistete Policy, weist P und N den Entzug der gelisteten mit 403 ab, und das alte Token
+  liest weiter; E, D, T, H und Z entziehen (V-t09b).
+- Gruppen unterscheidet Vault nicht nach Groß- und Kleinschreibung: Schreiben unter anderer Schreibweise ändert dieselbe
+  Gruppe (V-g-1, V-g-2).
+- Auf den erprobten Wegen verhinderte nichts, dass ein Zurückschreiben einen zwischenzeitlich entfernten Eintrag
+  wiederherstellt (V-r-1 bis V-r-6).
+- Keine erprobte Variante sperrte alle Angriffswege und erfüllte zugleich alle Aufgaben.
 
 ## Was die Proben nicht belegen
 

@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-26
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -26,7 +26,7 @@
 
 [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) verlangt für den
 Active-Directory-Connector Integrations-E2E gegen eine reproduzierbare Testinstanz eines AD-kompatiblen
-Domänencontrollers, die das Aktivieren ohne Passwort ablehnt;
+Domänencontrollers, an der auch die Reaktivierung mit und ohne Passwort nachgewiesen wird;
 [`LH-RB-16`](../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff) bindet den Zugriff an LDAP mit
 Transportabsicherung und schreibt für die Testinstanz kein Produkt vor. Die Gates laufen ohne Netz und ohne produktive
 Zugangsdaten oder Zielsysteme
@@ -36,9 +36,11 @@ Die Operationen und Fehlerklassen, an denen sich die Instanz messen lassen muss,
 [`SPEC-319`](../../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung)
 und [`SPEC-320`](../../../spec/specification.md#spec-320--active-directory-fehlerklassen) fest.
 
-**Belege.** Für diese Entscheidung gibt es keinen Lauf und keine Sichtung von Quelltext, Dokumentation oder
-Lizenztexten eines der genannten Produkte. Alle Aussagen über Eigenschaften und Lizenzen der Produkte sind nicht
-erprobte und nicht geprüfte Annahmen; die Folgepflicht Erprobung (Konsequenzen) holt das für das gewählte Produkt nach.
+**Belege.** Eine Probe gegen Samba 4.25.1 in einem Image eines Dritten liegt unter
+[`belege/0018/ad-rechte-samba-4.25.1/`](belege/0018/README.md): LDAPS und StartTLS gelingen, ein Bind ohne
+Transportabsicherung wird abgewiesen, ein ohne Passwort angelegtes Konto führt `pwdLastSet` 0, und die Instanz
+aktiviert es. Nicht erprobt sind der Wert von `pwdLastSet` nach dem Setzen eines Passworts, ein Image des Projekts und
+die Lizenz; Aussagen zur Lizenz und zu den anderen Produkten sind nicht geprüfte Annahmen.
 
 Entscheidungsdruck: Ohne benanntes Produkt hat der Pflichtfall von
 [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) keinen Gegenstand.
@@ -57,8 +59,11 @@ Testinstanz der Integrations-E2E des Active-Directory-Connectors**
    Welches Image verwendet wird, ob ein fremdes oder ein im Projekt gebautes, und welcher Digest gilt, ist nicht
    festgelegt und ergibt die Erprobung.
 2. **Eigenschaften je Lauf.** Vor den Szenarien belegt ein Prüflauf LDAPS und StartTLS mit einem Zertifikat der
-   Test-PKI, die Abweisung eines Binds mit Passwort ohne Transportabsicherung und die Ablehnung des Aktivierens ohne
-   Passwort; ein Mangel ist `ERROR` (Exit 2).
+   Test-PKI, die Abweisung eines Binds mit Passwort ohne Transportabsicherung und `pwdLastSet` 0 ohne gesetztes bzw.
+   ungleich 0 nach dem Setzen eines Passworts durch die Fixture; ein Mangel ist `ERROR` (Exit 2). Dass die Instanz das
+   Aktivieren ohne Passwort ablehnt, wird nicht verlangt: Sie tut es nicht, und der Connector hängt nicht daran, siehe
+ [`SPEC-319`](../../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung)
+   Nr. 6 d).
 3. **Aufbau.** Je Lauf eine frisch bereitgestellte Domäne mit deterministischen Fixtures; die Fehlerinjektion liegt auf
    TCP-Ebene im Fault-Proxy vor der Instanz, nicht im Produkt.
 4. **Aussagekraft.** Der Nachweis gilt für diese Testinstanz (`testEnvironment = COMPATIBLE_INSTANCE`). Er belegt nicht
@@ -79,16 +84,17 @@ ein Artefakt oder ein Image des Builds gelangt, bleibt unter der Politik.
 
 ## Verglichene Alternativen
 
-Die Aussagen über die Produkte sind nicht erprobt und nicht an Quellen geprüft.
+Die Aussagen über die Produkte sind, außer wo der Kontext eine Probe nennt, nicht erprobt und nicht an Quellen
+geprüft.
 
 | Option | Pro | Contra |
 |---|---|---|
 | A — Windows Server mit Active Directory Domain Services, als VM oder Cloud-Instanz | Das echte Microsoft Active Directory; als einzige Option belegt sie dessen Verhalten | Proprietäre Lizenz, die [`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten) nicht nennt und die manuell zu klären wäre, mit Lizenzkosten; kein per Digest gepinnter Linux-Container; eine VM braucht Virtualisierung auf dem Prüfrechner, eine Cloud-Instanz Netz und Zugangsdaten im Gate ([`SPEC-052`](../../../spec/specification.md#spec-052--security-test-harness-und-orakel)); als optionale Zusatzprüfung zulässig, nicht als Pflichtlauf |
-| B — OpenLDAP oder 389 Directory Server | LDAP-v3-Server als Container; OpenLDAP ist bereits Testinstanz des LDAP-Ziels | Kein AD-kompatibler Domänencontroller: `userAccountControl`, `objectGUID`, die Ablehnung des Aktivierens ohne Passwort, Bereichsabfragen und die Fehlercodes eines Active Directory wären nicht vorhanden oder nachzubauen; der Pflichtfall von [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) wäre nicht erfüllt |
+| B — OpenLDAP oder 389 Directory Server | LDAP-v3-Server als Container; OpenLDAP ist bereits Testinstanz des LDAP-Ziels | Kein AD-kompatibler Domänencontroller: `userAccountControl`, `objectGUID`, `pwdLastSet`, Bereichsabfragen und die Fehlercodes eines Active Directory wären nicht vorhanden oder nachzubauen; der Pflichtfall von [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) wäre nicht erfüllt |
 | C — FreeIPA | Quelloffene Identitätsverwaltung unter Linux mit LDAP und Kerberos | Eigenes Domänen- und Schemamodell und kein Active-Directory-Domänencontroller; mit Active Directory arbeitet es nach Annahme über eine Vertrauensstellung zusammen, statt es zu ersetzen; ein schwererer Aufbau ohne Gewinn für das Orakel |
 | D — Eigener AD-Fake im Target-Fake-Rahmen | Volle Kontrolle über Fehlerinjektion, Fehlercodes und Digest; keine fremde Lizenz | Ein eigener Nachbau des Verhaltens: Lesen Fake und Connector es gleich falsch, besteht der Lauf; keine reale Testinstanz eines Domänencontrollers; eigener Code mit Pflegeaufwand |
 | E — Nichts festlegen, Produkt nach Eigenschaften in der Harness-Konfiguration | Kein Festlegungsaufwand | Läufe sind nicht reproduzierbar, das Orakel hängt vom gewählten Produkt, Lizenz und Eigenschaften bleiben ungeprüft |
-| **F — Samba 4 AD DC im Container, per Digest (gewählt)** | Nach Annahme ein AD-kompatibler Domänencontroller, der ohne Netz und ohne Anbieter-Zugangsdaten als Linux-Container läuft; Fehlerinjektion produktunabhängig über den Proxy | Eigenschaften nicht erprobt; GPL-3.0, tragbar nur als Testinstanz ohne Weitergabe; belegt nicht Microsoft Active Directory; Image und Einrichtung der Domäne sind offen |
+| **F — Samba 4 AD DC im Container, per Digest (gewählt)** | Ein AD-kompatibler Domänencontroller, der ohne Netz und ohne Anbieter-Zugangsdaten als Linux-Container läuft; Fehlerinjektion produktunabhängig über den Proxy | Aktiviert Konten ohne Passwort; nur teilweise erprobt; GPL-3.0, tragbar nur als Testinstanz ohne Weitergabe; belegt nicht Microsoft Active Directory; Image und Einrichtung der Domäne sind offen |
 
 Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen:
 
@@ -107,8 +113,8 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
 - Positiv: Ein Mangel der drei Eigenschaften aus Nr. 2 fällt vor den Szenarien auf, nicht als scheinbarer Fehler des
   Connectors.
 - Negativ: Der Nachweis belegt Samba, nicht Microsoft Active Directory. Abweichungen bei Fehlercodes,
-  Kennwortrichtlinie, `userAccountControl`, Bereichsabfragen oder Referrals bleiben unentdeckt; wer den Connector gegen
-  ein Microsoft Active Directory einsetzt, erprobt ihn dort.
+  Kennwortrichtlinie, `pwdLastSet`, `userAccountControl`, Bereichsabfragen oder Referrals bleiben unentdeckt; wer den
+  Connector gegen ein Microsoft Active Directory einsetzt, erprobt ihn dort.
 - Negativ: Zeigt die Erprobung eine fehlende Eigenschaft, ist das Produkt ungeeignet, und bis zu einer Folge-ADR hat
   das Gate des Ziels keine Testinstanz; ein fehlender Lauf blockiert jedes Release.
 - Positiv: Die Lizenz der Testinstanz steht dem Gate des Ziels nicht entgegen.
@@ -118,7 +124,7 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
   neben den ADRs abgelegt wird, wie die Läufe in [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md):
   1. LDAPS und StartTLS mit einem Zertifikat der Test-PKI;
   2. Abweisung eines Binds mit Passwort ohne Transportabsicherung;
-  3. Ablehnung des Aktivierens eines Kontos ohne Passwort (Kennwortrichtlinie der Domäne);
+  3. `pwdLastSet` 0 ohne gesetztes und ungleich 0 nach dem Setzen eines Passworts;
   4. Anlegen eines Benutzers mit deaktiviertem Konto, ohne Passwort und ohne `PASSWD_NOTREQD`;
   5. Fehlercodes bei Mitgliedschaften: Hinzufügen eines vorhandenen und Entfernen eines fehlenden Mitglieds, im
      Abgleich mit
