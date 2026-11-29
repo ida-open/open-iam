@@ -14,6 +14,8 @@
 [`LH-FA-43`](../../../spec/lastenheft.md#lh-fa-43--berechtigungsberichte),
 [`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
 [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
+[`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
+[`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete),
@@ -41,6 +43,7 @@
 [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md)
 
 **Schärft:** [`ARC-006`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-073`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-025`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -65,6 +68,7 @@
 [`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben),
 [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
 [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis),
+[`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung),
 [`SPEC-308`](../../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
 [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke),
 [`SPEC-310`](../../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung),
@@ -235,6 +239,30 @@ Zeitsteuerung**.
     vorlegender Person, Verfall nach einem Restore. Eine Kampagne wird nach dem Anlegen nicht geändert, und die
     Positionen entstehen mit der Zustimmung; so wachsen Umfang und Prüfende danach nicht, und die Frist wird nicht
     kürzer. Kampagnen ohne automatischen Entzug starten ohne zweite Person.
+11. **Zustimmung zum gezeigten Umfang.** Vor der Zustimmung liefert eine Vorschau die Positionen, die entstünden,
+    gefiltert auf das, was die Person lesen darf, und eine Prüfsumme über den ganzen Umfang, auch das Verborgene. Die
+    Zustimmung nennt die Prüfsumme; bei geändertem Umfang wird sie abgewiesen, und die Positionen sind genau die
+    verglichenen. Wer eine Position nicht lesen darf, kann nicht zustimmen: Niemand bestätigt Ungesehenes, wie bei der
+    Zuordnung von Konten ([`SPEC-364`](../../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben)) und
+    der Bestätigung unbestimmter Werte
+    ([`SPEC-403`](../../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte)). Die Prüfsumme
+    erfasst die Zugehörigkeit zum Umfang, nicht Gültigkeit oder Attribute.
+12. **Kein automatischer Entzug nach Sperre oder Restore.** Läuft die Frist in einer Mandantensperre ab oder bestand
+    die Kampagne im Stand eines angegebenen Restores, trägt sie dauerhaft einen Vermerk, und das Fristende eskaliert
+    nur ([`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) i),
+    [`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) Nr. 8). Die Definition der Kampagne bleibt
+    unverändert. Ob die Frist in eine Sperre fiel, entscheidet die Zeitsteuerung aus den Sperrzeiträumen am
+    Mandantensatz, nicht aus dem Zeitpunkt ihres Laufs; die Mandantenverwaltung kennt dafür keine Kampagnen
+    ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Der Lauf hält den Mandantensatz dabei geteilt
+    gesperrt, und ein Übergang des Mandanten bestimmt seinen Zeitpunkt erst unter der ausschließlichen Sperre
+    ([`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung) Nr. 2); so entsteht nach einem Entzug
+    kein Sperrzeitraum, der die Frist rückwirkend erfasst.
+13. **Zustimmung nur, wenn jemand entscheiden darf.** Die Zustimmung wird abgewiesen, wenn über eine Position kein
+    benannter Prüfender entscheiden darf: nicht aktiv, Benennung ruhend, ohne Erlaubnis der Policy oder eigene bzw.
+    verantwortete Zuweisung ([`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) Nr. 7 h)).
+    Vertretungen zählen nicht: Verlangt ist ein benannter Prüfender, und eine Vertretung ist befristet. Die Vorschau
+    sagt mit einem einzigen Kennzeichen, ob das für den Umfang zutrifft, und nur dem, der alles lesen darf; mehr als
+    die Abweisung selbst verrät es nicht. Maßgeblich ist der Stand der Zustimmung.
 
 ## Verglichene Alternativen
 
@@ -276,11 +304,38 @@ Zur zweiten Person beim automatischen Entzug:
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Zustimmung zum Start, Positionen mit der Zustimmung (gewählt)** | Der Umfang wächst nach der Zustimmung nicht; ein Zustand mehr, kein zweiter Datensatz | Die Zustimmende sieht die Positionen vorher nicht; der Zeitpunkt der Zustimmung bestimmt die verbleibende Zeit |
+| **A — Zustimmung zum Start, Positionen mit der Zustimmung (gewählt)** | Der Umfang wächst nach der Zustimmung nicht; ein Zustand mehr, kein zweiter Datensatz | Der Zeitpunkt der Zustimmung bestimmt die verbleibende Zeit; ohne Vorschau bliebe der Umfang ungesehen (siehe unten) |
 | B — Positionen schon bei der Vorlage festhalten | Die Zustimmende sieht eine feste Menge | Die Menge veraltet bis zur Zustimmung und ist nicht der Stand beim Start |
 | C — Zustimmung zum Anlegen, Start danach allein | Kein neuer Schritt vor dem Start | Zwischen Zustimmung und Start wächst der Umfang |
 | D — Zweite Person erst vor dem Entzug am Fristende | Sie sieht genau, was entzogen wird | Der Entzug verschiebt sich hinter die Frist und hinge an einer weiteren Handlung |
 | E — Zweite Person für jede Kampagne | Ein Verfahren für alle | Mehr Aufwand auch dort, wo ohne Entscheidung nichts entzogen wird |
+
+Dazu, was die Zustimmende vorher sieht:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Vorschau mit Prüfsumme, Zustimmung nur mit Leserecht auf alles (gewählt)** | Zugestimmt wird genau dem Gesehenen, ohne zweiten Datensatz | Die Zustimmende braucht Leserechte am ganzen Umfang; bei viel Bewegung ist die Vorschau wiederholt nötig |
+| B — Keine Vorschau, Zustimmung zur Definition der Kampagne | Kein weiterer Schritt | Wen der automatische Entzug trifft, sieht niemand vorher |
+| C — Vorschau mit Prüfsumme, Zustimmung auch mit verborgenen Positionen | Weniger Leserechte nötig | Die zweite Person verantwortete einen Entzug, den sie nicht gesehen hat |
+| D — Vorschau ohne Prüfsumme | Einfacher Aufruf | Zwischen Ansicht und Zustimmung wächst der Umfang unbemerkt |
+
+Zu Positionen, über die niemand entscheiden darf:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Zustimmung abweisen, ein Kennzeichen in der Vorschau (gewählt)** | Kein automatischer Entzug beginnt über eine Position, die schon dann kein Prüfender entscheiden darf; die Vorschau verrät weder Position noch Prüfenden noch Grund | Die Ursache muss jemand selbst suchen; eine Kampagne mit festen Prüfenden ist dann nicht mehr startbar und neu anzulegen; Ausfälle nach der Zustimmung bleiben |
+| B — Prüfung allein beim Anlegen | Kein weiterer Abweisungsgrund | Zwischen Anlegen und Zustimmen ausgefallene Prüfende und eigene Zuweisungen führen sicher zum Entzug |
+| C — Vorschau markiert jede betroffene Position | Die Ursache ist sofort zu finden | Die Zustimmende erführe je Identität, dass etwa die Prüfenden für sie verantwortlich oder gesperrt sind |
+| D — Am Fristende solche Positionen nur eskalieren | Auch spätere Ausfälle wären erfasst | Ob jemand hätte entscheiden dürfen, ist am Fristende über die ganze Laufzeit zu beurteilen; wer sich unfähig macht, hebt den Entzug auf |
+
+Zum automatischen Entzug nach Mandantensperre oder Restore:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Für die betroffene Kampagne dauerhaft entfallen, nur eskalieren (gewählt)** | Niemandem wird entzogen, weil Prüfende nicht handeln konnten oder ihre Entscheidungen verloren sind | Jede überfällige Position entscheidet jemand von Hand; bis dahin bestehen die Zugriffe; nach einem Restore trifft es auch noch nicht gestartete Kampagnen; eine Einzelperson kann den Entzug durch eine Sperre über die Frist aufheben |
+| B — Entzug wie geplant nachholen | Kein weiterer Zustand | Ein Entzug ohne Möglichkeit zu bestätigen oder gegen eine verlorene Bestätigung |
+| C — Frist um die Dauer der Sperre verlängern | Die Prüfenden erhalten ihre Zeit zurück | Eine angelegte Kampagne würde geändert; nach einem Restore ist die verlorene Zeit unbekannt |
+| D — Erneute Zustimmung einer zweiten Person vor dem Entzug | Der Entzug bleibt möglich | Ein weiterer Zustand mit eigener Frist; was verloren ging, sieht auch die zweite Person nicht |
 
 Zum Bezugspunkt der Funktionstrennung:
 
@@ -324,17 +379,28 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
   gibt es nicht.
 - Negativ: Jedes Genehmigen, Prüfen und Lesen aus Verantwortung, Vorgesetztenverhältnis, Benennung oder Systemrolle
   braucht die Erlaubnis der Policy; fehlt sie, bleiben Anfragen liegen und verfallen, und Positionen einer Kampagne
-  werden überfällig, bei automatischem Entzug werden sie entzogen.
+  werden überfällig, bei wirksamem automatischem Entzug werden sie entzogen.
 - Negativ: Wer als Einzige eine Rolle genehmigen kann, erhält sie erst, wenn eine weitere Person sie genehmigen kann.
-- Positiv: Eine Kampagne mit Prüfenden ohne Erlaubnis entsteht nicht; automatischer Entzug trifft nicht Zuweisungen,
-  über die von Anfang an niemand entscheiden konnte.
+- Positiv: Eine Kampagne mit Prüfenden ohne Erlaubnis entsteht nicht, und ein automatischer Entzug beginnt nicht, wenn
+  bei der Zustimmung über eine Position kein benannter Prüfender entscheiden darf.
+- Negativ: Fällt ein Prüfender erst nach der Zustimmung aus (nicht mehr aktiv, Benennung ruhend, Erlaubnis entzogen,
+  Verantwortung übernommen), wirkt der automatische Entzug am Fristende auch über Positionen, die dann niemand der
+  Prüfenden entscheiden darf. Das ist in Kauf genommen.
 - Negativ: Der Policy-Port muss für einen benannten Principal ohne dessen Sicherheitskontext antworten
   ([ADR-0044](0044-vertrag-des-policy-ports.md)). Eine Policy, die nur Berechtigungen aus dem Token auswertet, kann
-  keine Kampagne anlegen lassen. Ein Entzug der Erlaubnis nach dem Anlegen bleibt möglich und zeigt sich erst bei der
-  Entscheidung.
-- Negativ: Ein automatischer Entzug braucht zwei Personen. Eine Mindestdauer zwischen Zustimmung und Frist gibt es
-  nicht; eine späte Zustimmung, eine Sperre des Mandanten über die Frist oder verlorene Entscheidungen nach einem
-  Restore lassen den Entzug ohne weitere Prüfung wirken.
+  keine Kampagne anlegen lassen. Ein Entzug der Erlaubnis nach dem Anlegen bleibt möglich; er zeigt sich bei der
+  Zustimmung zum Start mit automatischem Entzug, sonst erst bei der Entscheidung.
+- Negativ: Ein automatischer Entzug braucht zwei Personen, und die zustimmende braucht Leserecht am ganzen Umfang. Eine
+  Mindestdauer zwischen Zustimmung und Frist gibt es nicht; eine späte Zustimmung lässt den Entzug nach kurzer Zeit
+  wirken.
+- Negativ: Nach einer Frist in der Mandantensperre und nach einem Restore entscheidet über jede offene Position jemand
+  von Hand. Andere Ausfälle, eine Sperre, die vor der Frist endet, und ein Restore ohne Angabe lassen den Entzug ohne
+  weitere Prüfung wirken.
+- Negativ: Eine einzelne Person kann den mit zweiter Person gestarteten automatischen Entzug dauerhaft aufheben, auch zu
+  eigenen Gunsten, indem sie den Mandanten über die Frist sperrt oder zur Löschung vormerkt: mit der Berechtigung zum
+  Sperren des eigenen Mandanten oder zur Mandantenverwaltung. Die Mandantensperre bleibt eine Handlung ohne zweite
+  Person ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)), weil sie im Notfall sofort wirken muss; das
+  Restrisiko steht im Bedrohungsregister (`THR-032`), nachvollziehbar ist es über das Audit.
 - Negativ: Wege zum Ändern der Freigabeschlüssel und der Policy der Keycloak-Anbindung baut jede Anwendung selbst.
 - Positiv: Der Nachweis einer Änderung der Allowlist hängt nicht davon ab, dass jede Anwendung ihn selbst schreibt.
 - Negativ: Wer geändert hat, steht im Ereignis nur, wenn die Anwendung es mitgibt, und ungeprüft. Erfasst wird der
@@ -371,7 +437,7 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 | Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
 | Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung) und `SEC-58` (direkte Zuweisung an die eigene Person) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Sicherheitsfall | `SEC-36`: je Änderung der Allowlist genau ein Ereignis; scheitert die Erfassung, keine Übernahme und keine Aktivierung in der Instanz | `make security-negative-test` |
-| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung) und `GOV-E2E-040` (zweite Person beim Kampagnenstart) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung), `GOV-E2E-040` (zweite Person, Vorschau und entscheidungsfähige Prüfende beim Kampagnenstart) und `GOV-E2E-041` (kein automatischer Entzug nach Sperre und Restore) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
@@ -379,6 +445,10 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 Erneut prüfen, wenn
 
 - das Lastenheft Benachrichtigungen, wiederkehrende Kampagnen oder Rollenhierarchien verlangt;
+- ein anderer Ausfall als Sperre oder Restore zu einem Entzug führt, dem die Prüfenden nicht begegnen konnten, oder die
+  Zustimmung an fehlendem Leserecht oder wiederholt geändertem Umfang scheitert;
+- ein automatischer Entzug eine Position trifft, die nach der Zustimmung kein Prüfender mehr entscheiden durfte, eine
+  Mandantensperre erkennbar dazu dient, ihn aufzuheben, oder Kampagnen wiederholt an fehlenden Prüfenden scheitern;
 - eine Zuweisung entsteht, die die Zuweisungsschranke nicht passiert hat, oder das Fixture der gleichzeitigen
   Zuweisungen zwei Erfolge zeigt (Messgröße: ein Fall);
 - die Serialisierung je Person im Lauf nach

@@ -193,9 +193,13 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    Zuordnung in [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api). Jeder
    Connector ist ein Driven Adapter mit einer eigenen technischen Identität nach dem Prinzip der geringsten Rechte
    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 5). Gruppen löscht kein
-   Connector ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) a)): Für eine Gruppenklasse ist das
-   Löschen nicht Gegenstand, auch wenn die Abbildung das Löschen zulässt oder Identitäten auf sie legt
-   ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10).
+   Connector ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) a)); für eine Gruppenklasse gilt ein
+   Ziel als eines ohne Löschen. Bei SCIM, LDAP und Active Directory nimmt eine Gruppenklasse außerdem keine Identität
+   auf: Eine Abbildung, die das verlangt, ist ungültig und wird beim Vorlegen und Freigeben abgewiesen. Bei den Cloud-
+   und Infrastruktur-Zielen bleibt sie zulässig, weil nur sie einer Gruppe Rollen, Policies oder Berechtigungssätze
+   gibt; Verlassen und Deaktivieren entziehen die Zuordnungen der Gruppe, und die Gruppe bleibt
+   ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10,
+   [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund)).
 3. **Abhängigkeiten.** Ein Connector-Artefakt ist nie Pflichtabhängigkeit eines IAM-Moduls oder des Kerns und hängt nur
    auf den Port und veröffentlichte Ports; Client-Bibliotheken der Ziele (SCIM-, LDAP-, Cloud-SDK-Bibliotheken,
    JDBC-Treiber) sind Abhängigkeit allein des jeweiligen Connector-Artefakts bzw. der Anwendung
@@ -322,6 +326,15 @@ Zum Löschen von Gruppen:
 | B — Löschen auf ausdrückliche Anforderung des Sollzustands | Das Ziel bleibt ohne Handarbeit sauber | Der Sollzustand `DELETED` entsteht allein aus dem Lebenszyklus der Identität; für Gruppen bräuchte es einen eigenen Weg und eigene Regeln |
 | C — Leere Gruppen selbsttätig löschen | Keine Handarbeit | Ohne Mitglieder aus Sicht des Systems heißt nicht ungenutzt im Ziel |
 
+Zu Identitäten auf Gruppenklassen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Abweisen bei SCIM, LDAP und Active Directory, zulassen bei Cloud und Infrastruktur (gewählt)** | Rollen, Policies und Berechtigungssätze bleiben für Gruppen der Cloud-Ziele erreichbar; wo die Gruppe nichts davon erhält, zeigt sich der Fehler beim Vorlegen | Zwei Regeln je Zielfamilie; bei Cloud-Zielen steht eine Identität für eine Gruppe |
+| B — In allen Zielen abweisen | Eine Regel; kein Austritt trifft eine Gruppe | Keine Gruppe eines Cloud-Ziels erhielte noch eine Rolle oder Policy, obwohl der Gegenstand dieser Ziele das verlangt |
+| C — In allen Zielen zulassen und nur das Löschen auslassen | Eine Regel | Bei SCIM, LDAP und Active Directory stünde eine Identität für eine Gruppe, ohne dass diese etwas erhielte, was eine Gruppe braucht |
+| D — Zuordnungen auch an Quellobjekte ohne Lebenszyklus | Gruppen erhielten Rollen und Policies ohne Identität dahinter | Zuweisung, Genehmigung, Funktionstrennung und Rezertifizierung gelten allein für Identitäten und müssten erweitert werden |
+
 ## Konsequenzen
 
 - Positiv: Ein Provisionierungsauftrag durchläuft in jeder Familie denselben Ablauf (Vorab-Abgleich, `apply`,
@@ -334,6 +347,15 @@ Zum Löschen von Gruppen:
 - Negativ: Solange ein Ziel entfernt ist, bewirken Austritt, Sperre und Entzug dort nichts, und ein verworfener Auftrag
   mit unbekanntem Ausgang wird nicht geklärt.
 - Negativ: Leere Gruppen sammeln sich in den Zielen, bis der Betreiber sie dort entfernt.
+- Negativ: Zuordnungen tragen allein Identitäten
+  ([`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) Nr. 7). Eine
+  Gruppe eines Cloud-Ziels erhält Rollen, Policies oder Berechtigungssätze deshalb nur über eine auf sie abgebildete
+  Identität. Je Ziel bildet ein Quelltyp auf eine Klasse ab
+  ([`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema)), sodass Benutzer und Gruppen
+  getrennte Ziele brauchen. Tritt diese Identität aus oder wird sie gesperrt, verlieren alle Mitglieder der Gruppe die
+  Rechte aus ihren Zuordnungen.
+- Negativ: Bei eigenen Connectoren weist das Framework keine Abbildung auf Gruppenklassen ab; dass sie keine Gruppe
+  löschen, belegen allein sie.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
   ([`SPEC-138`
   Nr. 5](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
@@ -392,6 +414,8 @@ Erneut prüfen, wenn
   Nr. 6) nur mit einer Abweichung vom gemeinsamen Ablauf bestehbar ist, die weder
   [`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) noch eine Deklaration der Familie
   trägt (Messgröße: ein solcher Fall genügt);
+- Rollen oder Policies an Gruppen eines Ziels ohne eine dafür angelegte Identität verlangt werden oder ein weiteres
+  Ziel Gruppen Rechte gibt, für das die Abbildung heute abgewiesen wird;
 - ein Connector einen Fehlerfall nur mit einem Ursachencode außerhalb der geschlossenen Menge aus
   [`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) klassifizieren
   kann;

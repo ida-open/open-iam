@@ -55,7 +55,8 @@ sie brauchen, steht deshalb vorher.
 **Wirkung:** Der Sollzustand aller betroffenen Identitäten folgt dem neuen Stand: Es entstehen Aufträge, die Konten
 anlegen, ändern, Zuordnungen setzen oder entziehen. Bereits vorhandene Aufträge behalten ihre Abbildung.
 
-**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis oder unbekanntes Feld),
+**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis, unbekanntes Feld oder, bei
+SCIM, LDAP und Active Directory, Identitäten auf einer Gruppenklasse),
 `TARGET_CHANGE_PENDING` (je Ziel ist höchstens eine Änderung offen, über Abbildung und Erstübernahme),
 `TARGET_CHANGE_STATE_INVALID` (nicht offen, oder der zugrunde liegende Stand ist überholt), `FOUR_EYES_VIOLATION`,
 `IDENTITY_CONTEXT_MISSING`, `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`. **Freigabesperre:** `ACCESS_DENIED` auch,
@@ -170,7 +171,8 @@ nicht mehr.
 > bleiben, bis Sie sie im Ziel entfernen.
 
 1. Entsteht die Gruppe aus einem [Quellobjekt](#quellobjekte-versorgen-die-keine-identitäten-sind), löschen Sie zuerst
-   dieses Objekt. Sonst legt ein folgender Auftrag oder die Behandlung der Abweichung die Gruppe wieder an.
+   dieses Objekt. Steht bei einem Cloud- oder Infrastruktur-Ziel eine Identität für die Gruppe, lassen Sie zuerst diese
+   Identität austreten. Sonst legt ein folgender Auftrag oder die Behandlung der Abweichung die Gruppe wieder an.
 2. Sind ihr noch Konten zugeordnet, [entziehen Sie die Zuordnungen und nehmen Sie die Gruppe aus der
    Positivliste](#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen).
 3. Prüfen Sie im Ziel, ob die Gruppe noch Mitglieder hat, die das Framework nicht verwaltet.
@@ -180,9 +182,9 @@ nicht mehr.
 
 **Wenn es scheitert:** Erscheint die Gruppe wieder, besteht ihr Quellobjekt noch (Schritt 1).
 
-**Grenzen:** In einem LDAP-Verzeichnis trägt eine Gruppe ohne Mitglieder den Platzhalter aus `placeholderMemberDn`. Legt
-Ihre Abbildung Identitäten auf eine Gruppenklasse (`Group` bei SCIM, `groupOfNames` bei LDAP), entsteht auch nach Ablauf
-der Löschfrist kein Löschauftrag; das Audit des Übergangs nennt das Ziel als nicht gelöscht.
+**Grenzen:** In einem LDAP-Verzeichnis trägt eine Gruppe ohne Mitglieder den Platzhalter aus `placeholderMemberDn`.
+Steht bei einem Cloud- oder Infrastruktur-Ziel eine Identität für eine Gruppe, entsteht auch nach Ablauf der Löschfrist
+kein Löschauftrag; das Audit des Übergangs nennt das Ziel als nicht gelöscht.
 
 ## Die automatische Erstübernahme ein- oder ausschalten
 
@@ -649,6 +651,16 @@ grant { kind, name, qualifier? }
   Rolle.
 - `namePatterns` (JDBC `ACCOUNTS_AND_ROLES`) nennt zulässige Kontonamen, exakt oder als Präfix mit `*` am Ende.
 - Ein unbekanntes Feld oder eine andere `schemaVersion` ist `CONNECTOR_CONFIGURATION_INVALID`.
+- **Identitäten auf Gruppenklassen:** Bei SCIM (`Group`), LDAP (`groupOfNames`) und Active Directory dürfen Sie
+  Identitäten nicht auf eine Gruppenklasse abbilden: Vorlegen und Freigeben scheitern mit
+  `CONNECTOR_CONFIGURATION_INVALID`. Überall dürfen Sie Quellobjekte anderer Typen auf die Gruppenklassen des Ziels
+  abbilden und Identitäten in Gruppen aufnehmen (`GROUP`).
+- **Einer Gruppe eines Cloud- oder Infrastruktur-Ziels Rollen, Policies oder Berechtigungssätze geben:** Bilden Sie
+  dafür Identitäten auf `group` bzw. `Group` ab; jede solche Identität steht für eine Gruppe. Legen Sie dafür ein
+  eigenes Ziel an, weil ein Quelltyp je Ziel nur eine Klasse hat, und begrenzen Sie mit `accountRule` `ENTITLED`, für
+  welche Identitäten Gruppen entstehen. Tritt die Identität aus oder wird sie beurlaubt oder gesperrt, werden die
+  Zuordnungen der Gruppe entzogen, und **alle Mitglieder der Gruppe verlieren die Rechte daraus**. Die Gruppe selbst
+  wird nie gelöscht.
 
 
 - Ein **Entitlement** ist ein Berechtigungsname einer Rolle. Ein Konto erhält die Vereinigung der `grants` seiner

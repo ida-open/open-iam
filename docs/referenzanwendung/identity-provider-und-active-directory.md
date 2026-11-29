@@ -137,7 +137,7 @@ Für ein Beispiel der Governance braucht ein Mandant mehrere verschiedene Person
 | `genehmiger-1`, `genehmiger-2` | als Verantwortliche der Rolle entscheiden, mit der Erlaubnis der Policy; beide, wenn die Stufe zwei Zustimmungen verlangt. Beim Anlegen ist die verantwortliche Person weder `rolle-aendern` noch `rolle-freigeben` |
 | `security-officer-a` | Ausnahmen der Funktionstrennung genehmigen und überfällige Rezertifizierungen entscheiden, mit der Erlaubnis der Policy; je Mandant die Freigabeschlüssel der Regelpakete und die Policy der Keycloak-Anbindung verantworten |
 | `pruefer` | in einer Rezertifizierungskampagne entscheiden, als benannter Prüfender mit der Erlaubnis der Policy |
-| `kampagne-anlegen`, `kampagne-zustimmen` | eine Kampagne mit automatischem Entzug anlegen und ihren Start vorlegen bzw. ihm zustimmen (`kampagne-zustimmen` ist eine andere Person und nicht als Prüfende benannt) |
+| `kampagne-anlegen`, `kampagne-zustimmen` | eine Kampagne mit automatischem Entzug anlegen und ihren Start vorlegen bzw. ihm zustimmen (`kampagne-zustimmen` ist eine andere Person, nicht als Prüfende benannt, und darf alles im Umfang lesen) |
 
 Wer eine Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage; `security-officer-a` ist deshalb in diesem Beispiel
 kein Verantwortlicher der betroffenen Rolle.

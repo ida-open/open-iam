@@ -89,6 +89,9 @@ unverändert. Ohne Schlüssel scheitern Zuordnungen von Principals mit
 > während einer Löschvormerkung. Entziehen Sie dringende Zugriffe **vorher im Framework** und warten Sie, bis die
 > [Aufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) erledigt sind.
 >
+> **Rezertifizierungskampagnen, deren Frist in der Sperre abläuft,** entziehen danach dauerhaft nicht automatisch;
+> jemand muss [von Hand entscheiden](zugriffe-verwalten.md#wenn-der-automatische-entzug-entfällt).
+>
 > **Wer während der Sperre direkt im Ziel etwas entfernt, muss mit der Rückkehr rechnen:** Verlangt der Sollzustand im
 > Framework es weiterhin, setzt die [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) es in
 > der Voreinstellung nach dem Aufheben wieder. Entziehen Sie es nach dem Aufheben sofort auch im Framework.

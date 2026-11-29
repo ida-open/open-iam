@@ -62,7 +62,10 @@ festlegt; kein Schritt ist an einem laufenden System erprobt, und Versionsnummer
 - [Rezertifizieren](zugriffe-verwalten.md#eine-rezertifizierungskampagne-anlegen) und
   [Berichte abrufen](zugriffe-verwalten.md#berechtigungsberichte-abrufen)
 - [Dem Start einer Kampagne mit automatischem Entzug
-  zustimmen](zugriffe-verwalten.md#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen)
+  zustimmen](zugriffe-verwalten.md#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen),
+  [fehlende Prüfende beheben](zugriffe-verwalten.md#wenn-für-den-umfang-ein-prüfender-fehlt) und
+  [überfällige Positionen von Hand entscheiden, wenn der automatische Entzug
+  entfällt](zugriffe-verwalten.md#wenn-der-automatische-entzug-entfällt)
 - [Eine Zuweisung direkt vornehmen oder
   entziehen](zugriffe-verwalten.md#eine-direkte-zuweisung-oder-einen-entzug-vornehmen)
 

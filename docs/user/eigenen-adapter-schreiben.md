@@ -325,7 +325,9 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
 - `ProvisioningTarget`: `targetType`, `checkMapping`, `readState`, `apply`, `listAccounts`.
   - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`,
-    Eigentumsnachweis) und nennt je Verstoß den Feldpfad ohne Wert.
+    Eigentumsnachweis) und nennt je Verstoß den Feldpfad ohne Wert. Hat Ihr Ziel Gruppenklassen, melden Sie für eine
+    Abbildung auf eine davon `accountDelete` falsch und löschen Sie nie eine Gruppe: Das Framework kennt Ihre Klassen
+    nicht und prüft das nicht selbst.
   - `readState` und `listAccounts` schreiben nie; mehr als ein Treffer ist `MATCH_AMBIGUOUS`.
   - `apply` schreibt allein die Differenz zur Zielvorgabe und übernimmt nie ein vorhandenes Objekt
     (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht

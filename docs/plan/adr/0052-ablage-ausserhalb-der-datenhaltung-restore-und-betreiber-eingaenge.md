@@ -98,7 +98,8 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    Anforderungen der Principal-Zuordnung, das Schließen offener Öffnungen und das Verwerfen von Läufen, offenen
    Zuordnungen, offenen Zieländerungen, vorgelegten Kampagnenstarts
    ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)) und Bindungen samt Ausschalten der automatischen
-   Erstübernahme; nach dem Anwenden folgt die Prüfoperation
+   Erstübernahme; bestehende Kampagnen verlieren dabei den automatischen Entzug
+   ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)). Nach dem Anwenden folgt die Prüfoperation
    ([`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten)). Aktivierende und löschende
    Übergänge des Lebenszyklus warten danach eine feste Frist ([ADR-0026](0026-lebenszyklus-der-identitaet.md),
    [`SPEC-226`](../../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist)).

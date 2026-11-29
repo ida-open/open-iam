@@ -178,7 +178,8 @@ getrennt zurückholen.
    `blf.audit.checkpoint`); damit wird die Lücke vollständig ausgewiesen.
 4. Halten Sie die [Schlüssel](#schlüssel-verwahren) verfügbar.
 5. Bereiten Sie die **Restore-Angabe** vor: `restoreId` (1 bis 64 Zeichen `[A-Za-z0-9_-]`), `restoredAt`,
-   `lastKnownSequences`, wahlweise `installationSequence`.
+   `lastKnownSequences`, wahlweise `installationSequence`. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
+   [unterbleibt](#ohne-die-restore-angabe): Manches lässt sich danach nicht zurücknehmen.
 
 **Wiederanlauf:**
 
@@ -191,6 +192,8 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 - Offene Anforderungen zur Principal-Zuordnung entfallen, Öffnungen des Startzustands werden geschlossen; laufende und
   angehaltene Quellenläufe, Bestandsaufnahmen, offene Zuordnungen, Zieländerungen und die Bindungen werden verworfen,
   die automatische Erstübernahme ist ausgeschaltet (nur mit Restore-Angabe).
+- Vorgelegte, nicht zugestimmte Starts von Rezertifizierungskampagnen verfallen, und alle nicht abgeschlossenen
+  Kampagnen mit automatischem Entzug aus dem Stand der Sicherung verlieren ihn dauerhaft (nur mit Restore-Angabe).
 - Sie wendet aus der Ablage **allein** Löschungen und die Vermerke zu führenden Quellen und Ausnehmungen an (bei jeder
   Initialisierung, außer bei abgeschalteter Ablage); ein nach der Sicherung gelöschter Mandant wird erneut gelöscht.
   **Beim erneuten Anwenden gewinnt die Löschung:** Beziehungen, Zuweisungen und Zugriffe, die der wiederhergestellte
@@ -207,14 +210,19 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 **Grenzen:** Nach dem erneuten Anwenden einer Löschung kann ein verbundenes Objekt eine Mindestkardinalität oder eine
 Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
 
+### Ohne die Restore-Angabe
+
 **Ohne die Restore-Angabe** erkennt das Framework einen Restore nicht. Es wendet die Ablage dennoch an, aber:
 
 - es weist keine Lücke im Audit aus,
 - offene Öffnungen des Startzustands wirken bis zu ihrem Ende, auch inzwischen geschlossene,
 - offene Anforderungen, Läufe, Zuordnungen und Bindungen des Sicherungsstands bleiben bestehen,
+- vorgelegte Starts von Rezertifizierungskampagnen bleiben offen, und **Kampagnen mit automatischem Entzug und
+  erreichter Frist entziehen beim ersten Lauf sofort**, auch wo eine Bestätigung nach der Sicherung verloren ging:
+  Verlorene Bestätigungen können Sie nicht mehr rechtzeitig wiederholen,
 - **aktivierende und löschende Übergänge laufen sofort** (Rückkehr, Eintritt, Wiedereintritt, Löschen von Konten):
   Verlorene Änderungen können Sie nicht mehr rechtzeitig wiederholen,
-- eine Instanz ohne Angabe kann bedienen, bevor eine andere die Schritte beendet hat.
+- eine Instanz ohne Angabe kann bedienen und fällige Kampagnen entziehen, bevor eine andere die Schritte beendet hat.
 
 ### Die Befunde der Audit-Prüfung nach einem Restore auswerten
 
@@ -272,8 +280,12 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 - [ ] Erstübernahme und Zieländerungen bei Bedarf neu vorlegen und freigeben.
 - [ ] Starts von Rezertifizierungskampagnen mit automatischem Entzug bei Bedarf [neu vorlegen und zustimmen
   lassen](zugriffe-verwalten.md#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen): Offene Vorlagen verfallen,
-  und eine Zustimmung aus dem Verlustfenster ist verloren. Bei laufenden Kampagnen mit erreichter Frist wirkt der Entzug
-  sofort, auch wo eine Bestätigung verloren ging.
+  und eine Zustimmung aus dem Verlustfenster ist verloren.
+- [ ] Kampagnen mit automatischem Entzug aus der Sicherung [von Hand zu Ende
+  führen](zugriffe-verwalten.md#wenn-der-automatische-entzug-entfällt): Mit Restore-Angabe entziehen sie nicht mehr
+  automatisch, auch die noch nicht gestarteten; überfällige Positionen entscheidet der Security Officer. Wollen Sie
+  wieder einen automatischen Entzug, legen Sie neue Kampagnen an. **Ohne Restore-Angabe** wird bei erreichter Frist
+  sofort entzogen, auch wo eine Bestätigung verloren ging.
 - [ ] Unbestimmte Werte, deren Bestätigung verloren ist, erneut bestätigen.
 - [ ] Im Ziel prüfen, was nach der Sicherung angelegt wurde: Ein Konto ohne gespeicherte Übernahme gilt als fremd.
   Tun Sie das, bevor jemand [ein Löschen ohne bestätigtes Konto

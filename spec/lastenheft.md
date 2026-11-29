@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.78.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.79.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
@@ -460,10 +460,16 @@ Fehler und Wiederholungen sind kontrolliert.
 
 - a) Gegenstand der Provisionierung je Ziel — Anlegen, Ändern, Aktivieren und Deaktivieren, Löschen, Zuordnen und
   Entziehen — legen LH-FA-25, LH-FA-28 bis LH-FA-31 und LH-FA-44 fest; was dort nicht genannt ist, ist nicht Gegenstand.
-  Gruppen löscht das System in keinem Ziel. Folge: Leere Gruppen räumt der Betreiber im Ziel auf. Welche Operation ein
-  Ziel für das Verlassen, die Beurlaubung oder die Sicherheitssperre einer Identität erhält, bestimmt der Lebenszyklus
-  der Identität (LH-FA-32); der Connector kennt den Grund nicht. Für Active Directory gelten beim Anlegen und Aktivieren
-  die Festlegungen in LH-FA-44 d).
+  Gruppen löscht das System in keinem Ziel. Folge: Leere Gruppen räumt der Betreiber im Ziel auf. Bei SCIM-, LDAP- und
+  Active-Directory-Zielen wird eine Abbildung, die Identitäten, die einzigen Quellobjekte mit Lebenszyklus, auf eine
+  Gruppenklasse des Zielsystems abbildet, als ungültig abgewiesen. Bei den Cloud- und Infrastruktur-Zielen (LH-FA-30)
+  bleibt diese Abbildung zulässig, weil nur sie einer Gruppe Rollen, Policies oder Berechtigungssätze gibt; auch dann
+  löscht das System die Gruppe nie: Verlassen und Deaktivieren der Identität entziehen die Zuordnungen der Gruppe, und
+  die Gruppe bleibt bestehen. Folge: Mit den Zuordnungen der Gruppe verlieren alle ihre Mitglieder die daraus folgenden
+  Rechte. Mitgliedschaften von Identitäten in Gruppen und das Abbilden anderer Quellobjekte als Gruppen bleiben
+  zulässig, soweit der Gegenstand des Ziels sie umfasst. Welche Operation ein Ziel für das Verlassen, die Beurlaubung
+  oder die Sicherheitssperre einer Identität erhält, bestimmt der Lebenszyklus der Identität (LH-FA-32); der Connector
+  kennt den Grund nicht. Für Active Directory gelten beim Anlegen und Aktivieren die Festlegungen in LH-FA-44 d).
 - b) Ein als pseudonymisiert definiertes Attribut (LH-FA-33) erhält ein Ziel nur dann im Klartext, wenn die Abbildung
   des Ziels es nennt und das Attribut rückführbar ist; die Rückführung ist auditiert, und ein Auftrag, der den Klartext
   eines Attributs außerhalb der Abbildung verlangt, verletzt die Abbildung.
@@ -648,6 +654,16 @@ Fehler und Wiederholungen sind kontrolliert.
   auf die Zugangsdaten. Wenn: ein in A berechtigter Principal den Verweis von B oder einen frei gewählten Verweis
   konfiguriert oder die Adresse seines Ziels auf eine andere Gegenstelle ändert und ein Auftrag läuft. Dann: wird keine
   Verbindung aufgebaut, keine Zugangsdaten werden übertragen, und der Versuch ist mit Fehlerkennung nachvollziehbar.
+- **Negative (Identitäten als Gruppen):** Gegeben: Ein SCIM-, LDAP- oder Active-Directory-Ziel und eine Änderung der
+  Abbildung, die Identitäten auf eine Gruppenklasse abbildet, dazu eine, die Identitäten Gruppen zuordnet und, wo das
+  Ziel eine Gruppenklasse zum Abbilden kennt, Quellobjekte eines anderen Typs auf sie abbildet. Wenn: beide vorgelegt
+  werden. Dann: wird die erste mit einer eindeutigen Fehlerkennung abgewiesen, und es entsteht keine Änderung und kein
+  Auftrag; die zweite wird angenommen.
+- **Boundary (Gruppe eines Cloud-Ziels):** Gegeben: Ein Cloud- oder Infrastruktur-Ziel mit Gruppenklasse, eine
+  Abbildung, die Identitäten auf sie abbildet und das Löschen zulässt, und eine so entstandene Gruppe mit einer
+  zugeordneten Policy. Wenn: die Abbildung vorgelegt wird und die Identität später bis über die Löschfrist austritt.
+  Dann: wird die Abbildung angenommen; mit dem Austritt ist die Policy von der Gruppe gelöst, die Gruppe besteht auch
+  nach der Löschfrist, und der Connector ruft kein Löschen einer Gruppe auf.
 - **Negative (übrige Connector-Konfiguration):** Gegeben: Ein Principal eines Mandanten mit jeder Erlaubnis, die ein
   Mandant vergeben kann. Wenn: er die Connector-Konfiguration außerhalb von Abbildung, Geltungsbereich, Positivliste und
   Erstübernahme ändern will. Dann: gibt es dafür keine Operation, und die Konfiguration bleibt, wie der Betreiber sie
@@ -959,8 +975,10 @@ rufen sie selbst auf.
 
 Restore-Angabe: Dass die Datenhaltung zurückgesetzt wurde (LH-QA-08), gibt der Betreiber bei der Initialisierung an.
 Allein mit dieser Angabe erfasst das Framework den Restore im Audit (LH-FA-06 d)), schließt offene Wiederöffnungen des
-Startzustands (LH-FA-24 h)) und schiebt aktivierende und löschende Übergänge auf (LH-FA-48 e)). Restrisiko: Ohne die
-Angabe geschieht nichts davon; die Ablage wendet die Initialisierung dennoch an.
+Startzustands (LH-FA-24 h)), schiebt aktivierende und löschende Übergänge auf (LH-FA-48 e)), lässt offene Vorlagen zum
+Start von Rezertifizierungskampagnen verfallen (LH-FA-42 h)) und nimmt den bestehenden Kampagnen den automatischen
+Entzug (LH-FA-42 i)). Restrisiko: Ohne die Angabe geschieht nichts davon; die Ablage wendet die Initialisierung dennoch
+an.
 
 **Akzeptanzkriterien:**
 
@@ -2479,7 +2497,8 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   zunächst leer (Deny-by-default, LH-FA-06).
 - b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
   ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert. Aufträge und zeitgesteuerte Übergänge des Mandanten
-  ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet. Restrisiko: Das gilt auch für
+  ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet; eine Rezertifizierungskampagne,
+  deren Frist in der Sperre ablief, entzieht dann nicht automatisch (LH-FA-42 i)). Restrisiko: Das Ruhen gilt auch für
   Entzüge; Konten Ausgetretener bleiben während der Sperre in den Zielen aktiv.
 - c) Löschen mit Frist: Die Anforderung der Löschung setzt den Mandanten in den Zustand „zur Löschung vorgemerkt“, in
   dem er sich wie ein gesperrter verhält. Die Löschfrist ist je Installation konfigurierbar (ganze Tage, mindestens ein
@@ -3121,7 +3140,8 @@ entzogen.
   Mandanten eskaliert: Ihre Entscheidung liegt dann bei ihm, soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06
   i)), mit Ausnahme seiner eigenen Zuweisungen und derer von Dienstidentitäten, für die er verantwortlich ist. Die
   Eskalation ist ein Ereignis und im Bericht abrufbar; eine Zustellung an Personen gehört nicht dazu. Ein automatischer
-  Entzug am Fristende erfolgt nur, wenn die Kampagne ihn ausdrücklich festlegt (Default: nein).
+  Entzug am Fristende erfolgt nur, wenn die Kampagne ihn ausdrücklich festlegt (Default: nein), und nie in den Fällen
+  nach i).
 - d) Eine Zuweisung, die während der Kampagne anderweitig endet, wird als entfallen ausgewiesen und gilt nicht als
   überfällig.
 - e) Jede Entscheidung, die Eskalation und der Abschluss sind auditiert. Das Ergebnis ist als Bericht abrufbar: je
@@ -3141,18 +3161,55 @@ entzogen.
   Prüfende, Frist und die Festlegung zum automatischen Entzug gelten unverändert. Mit der Zustimmung startet sie.
   Gegenstand sind dann die Zuweisungen und Zugriffe, die zu diesem Zeitpunkt bestehen (a)), auch solche, die erst nach
   der Vorlage entstanden sind; was nach der Zustimmung entsteht, gehört nicht dazu.
-  Die Zustimmung wird abgewiesen, wenn die Frist nicht mehr in der Zukunft liegt, wenn die zustimmende Person als
-  Prüfende benannt ist (LH-FA-06 k)), wenn die anlegende oder die vorlegende Person unter Sicherheitssperre steht oder
-  ausgetreten ist (LH-FA-06 m)) oder wenn der Start zu Gunsten der anlegenden, der vorlegenden oder der zustimmenden
-  Person wirkt (LH-FA-50 h)). Eine abgewiesene Zustimmung lässt die Vorlage offen. Die vorlegende Person kann die
+  Vorher zeigt das System dem zur Zustimmung berechtigten Principal in einer Vorschau, welche Zuweisungen und Zugriffe
+  die Kampagne bei einer Zustimmung zu diesem Zeitpunkt erfassen würde, und eine Prüfsumme dieses Umfangs. Gezeigt wird
+  nur, was er lesen darf; dass etwas fehlt, weist die Vorschau aus, und auch das nicht Gezeigte geht in die Prüfsumme
+  ein. Die Zustimmung nennt die Prüfsumme. Nennt sie keine oder hat sich der Umfang seit der Vorschau geändert, wird sie
+  mit einer eindeutigen Fehlerkennung abgewiesen, und es braucht eine neue Vorschau. Darf der Zustimmende eine Zuweisung
+  oder einen Zugriff des Umfangs nicht lesen, wird die Zustimmung abgewiesen. Die Prüfsumme erfasst, welche Zuweisungen
+  und Zugriffe zum Umfang gehören, nicht ihre Gültigkeit und keine Attributwerte.
+  Die Zustimmung wird auch abgewiesen, wenn für mindestens eine Zuweisung oder einen Zugriff des Umfangs kein benannter
+  Prüfender entscheiden darf: weil er nicht aktiv ist (LH-FA-06 j)), seine Benennung ruht (LH-FA-32), die Policy ihm
+  das Entscheiden nicht ausdrücklich erlaubt oder es seine eigene Zuweisung bzw. die einer von ihm verantworteten
+  Dienstidentität ist (b)). Vertretungen zählen dabei nicht. Die Vorschau weist aus, ob das bei mindestens einer
+  Zuweisung oder einem Zugriff der Fall ist, ohne diese, einen Prüfenden oder den Grund zu nennen, und nur gegenüber
+  dem, der alles im Umfang lesen darf. Geprüft wird bei der Zustimmung; fällt ein Prüfender erst danach aus, wirkt der
+  automatische Entzug wie festgelegt. Das ist in Kauf genommen.
+  Die Zustimmung wird außerdem abgewiesen, wenn die Frist nicht mehr in der Zukunft liegt, wenn die zustimmende Person
+  als Prüfende benannt ist (LH-FA-06 k)), wenn der anlegenden oder der vorlegenden Person bei ihrer Handlung oder bei
+  der Zustimmung keine Identität zugeordnet ist, wenn eine von beiden unter Sicherheitssperre steht oder ausgetreten
+  ist (LH-FA-06 m)) oder wenn der Start zu Gunsten der anlegenden, der vorlegenden oder der zustimmenden Person wirkt
+  (LH-FA-50 h)). Eine abgewiesene Zustimmung lässt die Vorlage offen. Die vorlegende Person kann die
   Vorlage zurückziehen, ein zur Zustimmung berechtigter Principal sie ablehnen; beides lässt die Kampagne nicht
   gestartet, und ihr Start kann erneut vorgelegt werden. Vorlegen, Zustimmen, Ablehnen, Zurückziehen und Verfallen sind
   auditiert. Nach einem Restore (LH-QA-08), den der Betreiber bei der Initialisierung angibt, verfällt eine offene
   Vorlage. Eine Kampagne ohne automatischen Entzug startet ohne Zustimmung. Voraussetzung: Ein Mandant braucht für eine
   Kampagne mit automatischem Entzug zwei Personen mit Identität, von denen die zustimmende nicht zu den Prüfenden
-  gehört. Restrisiko: Eine Mindestdauer zwischen Zustimmung und Frist gibt es nicht; wer spät zustimmt, lässt den
-  Prüfenden entsprechend wenig Zeit. Reicht eine Sperre des Mandanten über die Frist oder gehen Entscheidungen durch
-  einen Restore verloren, wirkt der automatische Entzug ohne weitere Prüfung.
+  gehört und alles lesen darf, was im Umfang liegt, und für jede Zuweisung und jeden Zugriff einen Prüfenden, der
+  entscheiden darf. Auch wer anlegt und wer vorlegt, braucht eine zugeordnete Identität: Anlegen und Vorlegen gelingen
+  ohne sie, die Zustimmung wird dann aber abgewiesen. Fehlte sie beim Vorlegen, hilft Zurückziehen oder Ablehnen und
+  erneutes Vorlegen durch eine Person mit Identität; fehlte sie beim Anlegen, braucht es eine neue Kampagne.
+  Restrisiko: Eine Mindestdauer zwischen Zustimmung und Frist gibt es nicht; wer spät zustimmt, lässt den Prüfenden
+  entsprechend wenig Zeit.
+- i) Kein automatischer Entzug nach Mandantensperre oder Restore: Läuft die Frist einer Kampagne mit automatischem
+  Entzug ab, während ihr Mandant gesperrt oder zur Löschung vorgemerkt ist (LH-FA-37), oder bestand die Kampagne im
+  Stand eines Restore (LH-QA-08), den der Betreiber bei der Initialisierung angibt, entzieht sie dauerhaft nicht
+  automatisch, auch nicht nach dem Aufheben der Sperre. Am Fristende werden ihre nicht entschiedenen Zuweisungen und
+  Zugriffe wie ohne Festlegung als überfällig ausgewiesen und eskaliert (c)). Dass der automatische Entzug entfällt,
+  ist auditiert, und Kampagne, Bericht und Vorschau weisen es aus. Beim Restore gilt das für jede nicht abgeschlossene
+  Kampagne mit automatischem Entzug im wiederhergestellten Stand, auch für eine noch nicht gestartete; wer für ihren
+  Umfang einen automatischen Entzug will, legt eine neue Kampagne an. Preis: Über jede überfällige Position muss jemand
+  von Hand entscheiden, der Security Officer, soweit die Policy es ihm erlaubt; bis dahin bestehen die Zugriffe fort.
+  Restrisiko: Nach einem Restore ohne diese Angabe, nach jedem anderen Ausfall, in dem die Prüfenden nicht entscheiden
+  konnten, und nach einer Sperre, die vor der Frist endet, wirkt der automatische Entzug ohne weitere Prüfung; dasselbe
+  gilt, wenn die Sperre erst nach der Frist beginnt. Restrisiko (Missbrauch): Eine einzelne Person kann durch eine
+  Sperre des Mandanten über den Fristzeitpunkt den mit Zustimmung einer zweiten Person gestarteten automatischen Entzug
+  dauerhaft aufheben, auch zu eigenen Gunsten. Das kann, wer den eigenen Mandanten sperren darf, wobei erst die
+  Mandantenverwaltung wieder aufhebt, und wer zur Mandantenverwaltung berechtigt ist, indem er den Mandanten sperrt
+  oder zur Löschung vormerkt und es selbst zurücknimmt (LH-FA-37). Das trifft jede Kampagne des Mandanten, deren Frist
+  in diesem Zeitraum liegt; die Sperre verlangt weder eine zweite Person noch eine Prüfung auf eigene Vorteile. Sperre
+  und entfallener Entzug sind auditiert, und die Positionen werden überfällig. Ist die sperrende Person der einzige
+  Security Officer, entscheidet in dieser Kampagne niemand über ihre eigenen Zuweisungen (c)).
 
 **Akzeptanzkriterien:**
 
@@ -3168,9 +3225,25 @@ entzogen.
   deren Start eine zweite Person zugestimmt hat. Wenn: die Frist mit einer nicht entschiedenen Zuweisung abläuft. Dann:
   ist sie entzogen und provisioniert, mit dem Auslöser „System“ im Audit.
 - **Happy Path (Zustimmung):** Gegeben: Eine Kampagne mit automatischem Entzug, die A angelegt hat, und B als andere
-  Person, beide nicht als Prüfende benannt. Wenn: A den Start vorlegt und B zustimmt. Dann: gibt es vor der Zustimmung
-  keine zu bewertende Zuweisung, keine Entscheidung und keinen Entzug; mit ihr läuft die Kampagne, und Vorlegen wie
-  Zustimmen stehen im Audit mit dem jeweiligen Principal.
+  Person, beide nicht als Prüfende benannt, B mit dem Leserecht auf alles im Umfang. Wenn: A den Start vorlegt, B die
+  Vorschau abruft und mit ihrer Prüfsumme zustimmt. Dann: nennt die Vorschau die Zuweisungen und Zugriffe des Umfangs;
+  es gibt vor der Zustimmung keine zu bewertende Zuweisung, keine Entscheidung und keinen Entzug; mit ihr läuft die
+  Kampagne über genau das Gezeigte, und Vorlegen wie Zustimmen stehen im Audit mit dem jeweiligen Principal.
+- **Negative (geänderter Umfang):** Gegeben: Eine vorgelegte Kampagne und die Vorschau von B. Wenn: danach eine
+  Zuweisung im Umfang entsteht bzw. endet und B mit der alten Prüfsumme zustimmt, oder B ohne Prüfsumme zustimmt. Dann:
+  wird jede Zustimmung mit einer eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen und auditiert; nach einer
+  neuen Vorschau gelingt sie mit deren Prüfsumme.
+- **Negative (nicht Lesbares im Umfang):** Gegeben: Eine vorgelegte Kampagne, deren Umfang eine Zuweisung einer
+  Identität enthält, die B nicht lesen darf. Wenn: B die Vorschau abruft und mit ihrer Prüfsumme zustimmt. Dann: zeigt
+  die Vorschau diese Zuweisung nicht und weist aus, dass etwas fehlt; eine Änderung an ihr im Umfang ändert die
+  Prüfsumme; die Zustimmung wird mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und auditiert.
+- **Negative (niemand darf entscheiden):** Gegeben: Vorgelegte Kampagnen mit automatischem Entzug, bei denen für eine
+  Zuweisung des Umfangs kein benannter Prüfender entscheiden darf: weil der einzige Prüfende nach dem Anlegen
+  ausgetreten ist oder die Erlaubnis verloren hat bzw. weil es seine eigene Zuweisung oder die einer von ihm
+  verantworteten Dienstidentität ist, auch wenn er eine wirksame Vertretung hat. Wenn: B mit dem Leserecht auf alles im
+  Umfang die Vorschau abruft und mit ihrer Prüfsumme zustimmt. Dann: weist die Vorschau aus, dass für den Umfang ein
+  Prüfender fehlt, und jede Zustimmung wird mit einer eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen und
+  auditiert; eine Kampagne, bei der ein zweiter Prüfender die Zuweisung entscheiden darf, startet.
 - **Negative (zweite Person):** Gegeben: Eine von A angelegte und von B vorgelegte Kampagne mit automatischem Entzug.
   Wenn: A, B, ein zweiter Principal einer der beiden, ein benannter Prüfender, ein Principal ohne zugeordnete Identität
   und einer ohne die Berechtigung zustimmen. Dann: wird jede Zustimmung mit einer eindeutigen Fehlerkennung ohne
@@ -3185,6 +3258,16 @@ entzogen.
   lässt sich der Start der abgelehnten, der zurückgezogenen und der verfallenen erneut vorlegen.
 - **Boundary (ohne automatischen Entzug):** Gegeben: Eine Kampagne ohne automatischen Entzug. Wenn: ein berechtigter
   Principal sie startet. Dann: läuft sie ohne Zustimmung einer zweiten Person.
+- **Boundary (Frist in der Mandantensperre):** Gegeben: Zwei laufende Kampagnen mit automatischem Entzug und nicht
+  entschiedenen Zuweisungen, die Frist der einen vor, die der anderen während einer Sperre des Mandanten, die beide
+  noch nicht verarbeitet sind. Wenn: die Sperre aufgehoben wird. Dann: entzieht die erste; die zweite entzieht nichts,
+  weist die Zuweisungen als überfällig aus und eskaliert sie, und das ist auditiert; auch nach einem weiteren Lauf
+  entzieht sie nicht.
+- **Boundary (Restore und automatischer Entzug):** Gegeben: Eine Sicherung mit einer laufenden und einer noch nicht
+  gestarteten Kampagne mit automatischem Entzug. Wenn: die Datenhaltung mit Restore-Angabe zurückgesetzt wird, die
+  zweite vorgelegt und mit Zustimmung gestartet wird und beide Fristen ablaufen. Dann: entzieht keine automatisch, beide
+  weisen die nicht entschiedenen Zuweisungen als überfällig aus und eskalieren sie, und Audit und Bericht weisen den
+  entfallenen automatischen Entzug aus.
 - **Boundary (Umfang):** Gegeben: Eine gestartete Kampagne. Wenn: danach eine weitere Zuweisung im Umfang entsteht und
   eine enthaltene Zuweisung durch Fristende (LH-FA-41) endet. Dann: gehört die neue nicht zur Kampagne, und die beendete
   ist als entfallen ausgewiesen.
@@ -4979,8 +5062,11 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   zweite Person samt abgewiesener Selbstfreigabe und abgewiesener Freigabe durch einen Träger oder Anfragenden der
   Rolle, Anfrage bis Ausführung mit einem und mit zwei Genehmigenden, abgewiesene Entscheidung über Anfragen und in der
   Rezertifizierung ohne Erlaubnis der Policy, die Zustimmung einer zweiten Person zum Start einer Kampagne mit
-  automatischem Entzug samt abgewiesener Zustimmung der anlegenden und der vorlegenden Person, abgewiesenes Lesen von
-  Anfragen und Kampagnenbericht ohne sie, abgewiesene entscheidende Handlungen ohne aktive Personenidentität (LH-FA-06
+  automatischem Entzug mit Vorschau und Prüfsumme samt abgewiesener Zustimmung der anlegenden und der vorlegenden
+  Person, nach geändertem Umfang, ohne Leserecht auf den Umfang und bei einer Zuweisung, über die kein benannter
+  Prüfender entscheiden darf, der unterbliebene automatische Entzug nach einer
+  Frist in der Mandantensperre und nach einem Restore, abgewiesenes Lesen von Anfragen und Kampagnenbericht ohne sie,
+  abgewiesene entscheidende Handlungen ohne aktive Personenidentität (LH-FA-06
   j), auch über quarantänierte und dauerhaft fehlgeschlagene Aufträge und in der Bestandsaufnahme), Zuordnung der
   Principals mit abgewiesener abweichender Identität, mit Zustimmung einer zweiten Person, abgewiesener
   Selbstzustimmung, Startzustand und seinem befristeten Wiederöffnen, abgewiesene Handlungen derselben Person über einen
@@ -5363,7 +5449,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-release-nachweis"></a>Release-Nachweis | Archivierter Nachweis der Release-Prüfungen (Gates, Berichte und Laufnachweise) zu genau einem Release (LH-QA-26) |
 | <a id="glossar-restore"></a>Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
 | <a id="glossar-restrict-semantik"></a>Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht; die Verweise auf Vorgesetzte und verantwortliche Identität und die über Anfragen entstandenen Zugriffe einer gelöschten Identität hindern das Löschen nicht, unter den Bedingungen dort auch nicht die Beziehungen zu ihren verwalteten Konten (LH-FA-02) |
-| <a id="glossar-rezertifizierung"></a>Rezertifizierung | Kampagne je Mandant, in der benannte Prüfende, denen die Policy das Entscheiden ausdrücklich erlaubt, bestehende Zuweisungen und Zugriffe aus Zugriffsangeboten bis zu einer Frist bestätigen oder entziehen; mit automatischem Entzug startet sie erst nach Zustimmung einer zweiten Person; niemand bewertet die eigene Zuweisung oder die einer Dienstidentität, für die er verantwortlich ist (LH-FA-42) |
+| <a id="glossar-rezertifizierung"></a>Rezertifizierung | Kampagne je Mandant, in der benannte Prüfende, denen die Policy das Entscheiden ausdrücklich erlaubt, bestehende Zuweisungen und Zugriffe aus Zugriffsangeboten bis zu einer Frist bestätigen oder entziehen; mit automatischem Entzug startet sie erst nach Zustimmung einer zweiten Person zum vorher gezeigten Umfang, über dessen jede Position ein Prüfender entscheiden darf, und entzieht nicht automatisch, wenn ihre Frist in einer Mandantensperre ablief oder sie im Stand eines angegebenen Restores bestand; niemand bewertet die eigene Zuweisung oder die einer Dienstidentität, für die er verantwortlich ist (LH-FA-42) |
 | <a id="glossar-rolle-berechtigung"></a>Rolle (Berechtigung) | Rolle: Objekt des Framework-Typs Rolle in einem Mandanten, das Berechtigungen bündelt und Identitäten zugewiesen wird. Berechtigung: ein benanntes Recht, das eine Rolle trägt und dessen Wirkung Policy bzw. Berechtigungsmodell, Regelkatalog und Abbildung festlegen (LH-FA-38, LH-FA-50). Berechtigungen des Sicherheitskontexts sind Angaben des Aufrufs, die allein nichts erlauben. Die Rolle bestimmt auch die Genehmigungsstufen und die zulässigen Identitätsarten. Rollenänderung: Anlegen, Ändern oder Löschen einer Rolle, wirksam erst mit der Freigabe durch eine zweite Person. Rollen eines Zielsystems (etwa Realm- oder Datenbankrollen), die Systemrolle `security-officer` und die Projektrollen Security Owner und Release-Manager sind davon zu unterscheiden |
 | <a id="glossar-rueckfuehrung"></a>Rückführung | Ermittlung des Klartexts eines rückführbar pseudonymisierten Attributs; nur berechtigt und immer auditiert (im Migrationsauftrag je Lauf mit Anzahl): auf Anforderung eines Principals mit Freigabe durch einen anderen Principal, für den Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt, oder im Migrationsauftrag eines Wechsels des Schlüssels, den der über den Port gemeldete Wechsel trägt (LH-FA-33) |
 | <a id="glossar-rueckkehrdatum"></a>Rückkehrdatum | Optionale Angabe der Deaktivierung mit dem Grund `TEMPORARY_ABSENCE`: Kalendertag, zu dessen Beginn die Identität automatisch reaktiviert wird (LH-FA-32) |
@@ -5496,3 +5582,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.76.0 | 2026-11-29 | Validierungsregeln weisen auch das Zurückschreiben berechneter Werte nicht ab; eine Regel auf einen berechneten Wert wird dabei nicht erzwungen (LH-FA-12); Restrisiko benannt: nach einem Restore kann ein im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden (LH-FA-02); nur die Sicherheitssperre der Identität der Person selbst beendet die von ihr festgelegten Vertretungen und lässt darin gegebene Zustimmungen entfallen, nicht die einer verantworteten Dienstidentität (LH-FA-32, LH-FA-39); Austritt trotz abweisender Validierungsregel als Ausnahme der Übernahme benannt, eine unverknüpfte Identität wird dabei verknüpft (LH-FA-45); Hintergrundarbeit darf alle Mandanten betreffen (LH-FA-36) | — |
 | 0.77.0 | 2026-11-29 | Validierungsregeln lesen keine berechneten Attribute; ein Regelpaket mit einer solchen Regel wird abgewiesen (LH-FA-12) | — |
 | 0.78.0 | 2026-11-29 | Gruppen werden in keinem Ziel gelöscht, leere Gruppen räumt der Betreiber im Ziel auf (LH-FA-05, LH-FA-28, LH-FA-29); eine Rezertifizierungskampagne mit automatischem Entzug startet erst mit Zustimmung einer zweiten Person (LH-FA-06, LH-FA-42, LH-QA-37, Glossar); die Quickstart-Durchläufe sind nur für Major- und Minor-Releases verlangt (LH-QA-31); die Zusage einer Verfügbarkeit je Kalendermonat samt Probebetrieb entfällt, an ihre Stelle treten Ausfall- und Wiederanlauftests der weiteren Kompositionen (§1, LH-FA-23, LH-QA-08, §5) | — |
+| 0.79.0 | 2026-11-29 | Zustimmung zum Start einer Rezertifizierungskampagne mit automatischem Entzug nur nach Vorschau mit Prüfsumme des Umfangs und nur, wenn über jede Position ein benannter Prüfender entscheiden darf; Identität der Anlegenden und Vorlegenden als Voraussetzung benannt; kein automatischer Entzug, wenn die Frist in einer Mandantensperre ablief oder die Kampagne im Stand eines Restore bestand, mit Entscheidung von Hand als Preis und dem Missbrauch durch eine sperrende Einzelperson als Restrisiko (LH-FA-09, LH-FA-37, LH-FA-42, LH-QA-37); eine Abbildung von Identitäten auf eine Gruppenklasse wird bei SCIM-, LDAP- und Active-Directory-Zielen abgewiesen und bleibt bei Cloud- und Infrastruktur-Zielen zulässig, ohne dass die Gruppe gelöscht wird (LH-FA-05) | — |
