@@ -23,19 +23,19 @@
 **Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-086`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-087`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition),
-[`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
-[`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt),
-[`SPEC-401`](../../../spec/spezifikation.md#spec-401--befehle-eines-prozesses),
-[`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger),
-[`SPEC-406`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
-[`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures),
-[`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-419`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-420`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-462`](../../../spec/spezifikation.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities),
-[`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt),
-[`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler)
+[`SPEC-005`](../../../spec/specification.md#spec-005--prozessdefinition),
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt),
+[`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses),
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger),
+[`SPEC-406`](../../../spec/specification.md#5-metriken-und-tracing-felder),
+[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures),
+[`SPEC-418`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-419`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-420`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-462`](../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities),
+[`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler)
 
 ## Kontext
 
@@ -78,23 +78,23 @@ abschließende Menge von Befehlen als einzigen Wirkweg eines Prozesses**.
    Framework zusätzlich die Policy nach der ausdrücklichen Erlaubnis für diesen Prozess. Die Befehle zum Anlegen und
    Ändern eines Objekts nennen dessen Typ, sodass die Übergabe eines Pakets die Namen und Typen der Attribute prüft;
    gehört das geänderte Objekt bei der Ausführung nicht zum Typ, gilt es als nicht vorhanden
-   ([`SPEC-401`](../../../spec/spezifikation.md#spec-401--befehle-eines-prozesses) Nr. 1 a)).
+   ([`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 1 a)).
 5. **Aufbewahrung versandter Ereignisse.** Nach dem bestätigten Versand bleiben von der Zeile Kennung, Zeitpunkt des
    Entstehens, Urheber und Prüfwert der Nachricht ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)) ohne
    Nutzinhalt eine je Installation konfigurierbare Frist
-   ([`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Danach wird das Ereignis, auch ein noch
+   ([`SPEC-418`](../../../spec/specification.md#3-defaults-und-konstanten)). Danach wird das Ereignis, auch ein noch
    nicht verarbeitetes, ohne Wirkung abgewiesen und gezählt, und die Zeile wird entfernt
-   ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3).
+   ([`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3).
 6. **Ereignisse eines Prozesses.** Die Ereignistypen sind je Installation geschlossen: die des Frameworks und die, die
    die Anwendung im Code deklariert; ein Prozess erzeugt allein deklarierte. Eine Definition beginnt keine Instanz für
    ein Ereignis, das vor der Aktivierung entstand, seit der sie ununterbrochen wirkt, verglichen am `occurredAt` der
-   Zeile der Outbox ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)). So bleibt eine erneute
+   Zeile der Outbox ([`SPEC-005`](../../../spec/specification.md#spec-005--prozessdefinition)). So bleibt eine erneute
    oder verspätete Zustellung ohne neue Wirkung, gleich aus welchem Anlass.
 7. **Schritte einer Definition.** Schritte bilden eine Liste, Sprünge führen nur vorwärts, und verzweigt wird allein
    danach, ob eine Regel zutraf. Fehlt der Wert eines genannten Befehlsfelds oder Parameters, scheitert der Schritt ohne
    Wirkung. Erwartete Ereignisse werden an der Instanz vorgemerkt, auch bevor sie den Schritt erreicht. Activities sind
    im Code registriert, liefern kein Ergebnis, und weder Parameter noch Werte werden gespeichert
-   ([`SPEC-462`](../../../spec/spezifikation.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)).
+   ([`SPEC-462`](../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)).
 
 ## Verglichene Alternativen
 
@@ -180,13 +180,13 @@ Zu den Schritten einer Definition:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Autorisierungs-E2E | `CAU-E2E-01` bis `CAU-E2E-21` ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger)); `POL-E2E-033`, `POL-E2E-038`, `POL-E2E-041`, `POL-E2E-042`, `POL-E2E-047` bis `POL-E2E-049`, `POL-E2E-051` und `POL-E2E-052` | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
-| Test des Typs in `blf-api` und Port-Contract-Fixtures | Kein Eintrag ohne gültiges `CauseSet` (`CAUSES_MISSING`), Urheber an jedem Adapter unverändert (`PERS-CT-05`, `PERS-CT-06`, [`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make test`, `make contract-test` |
+| Autorisierungs-E2E | `CAU-E2E-01` bis `CAU-E2E-21` ([`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger)); `POL-E2E-033`, `POL-E2E-038`, `POL-E2E-041`, `POL-E2E-042`, `POL-E2E-047` bis `POL-E2E-049`, `POL-E2E-051` und `POL-E2E-052` | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
+| Test des Typs in `blf-api` und Port-Contract-Fixtures | Kein Eintrag ohne gültiges `CauseSet` (`CAUSES_MISSING`), Urheber an jedem Adapter unverändert (`PERS-CT-05`, `PERS-CT-06`, [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make test`, `make contract-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port | `make architecture-check` |
-| E2E | `E2E-027`: Aufbewahrungsfrist versandter Ereignisse ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
-| Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57`, `SEC-59`, `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| E2E | `E2E-027`: Aufbewahrungsfrist versandter Ereignisse ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
+| Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57`, `SEC-59`, `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

@@ -5,8 +5,8 @@
 Verletzt ist: ein Verweis der Dokumente löst nicht auf, eine Kennung trägt keinen Link, eine Regel der Module in
 `modules:` von `.d-check.yml` ist verletzt, eine Zeile einer Markdown-Datei der Scan-Menge hat mehr als 120
 Zeichen, oder ein Pin des Blocks `pinsync` hat in seinen Quellen nicht denselben Wert. Die Referenzen legt
-[`SPEC-023`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest; Prüfbereich, Zählweise, Ausnahmen
-und Schwelle der Zeilenlänge legt [`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest.
+[`SPEC-023`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest; Prüfbereich, Zählweise, Ausnahmen
+und Schwelle der Zeilenlänge legt [`SPEC-286`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest.
 Diese Datei sagt zur Zeilenlänge, wo das Grün endet und wie ein Lauf zu lesen ist. Die Scan-Menge legt der Block `scan`
 in `.d-check.yml` fest.
 
@@ -35,7 +35,7 @@ Scan-Menge, nicht über das Repo.
 
 Das Modul `pinsync` prüft nur die Pins und Quellen im Block `pinsync` von `.d-check.yml`; ein Wert, der an zwei
 Stellen steht und dort nicht eingetragen ist, fällt nicht auf. Pins und Befundarten legt
-[`SPEC-294`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest.
+[`SPEC-294`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest.
 Die zweite Quelle der Pins neben der Spezifikation ist
 [`ADR-0025`](../../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md).
 Eingabefehler enden mit Exit 2 ohne Befund: ein Pin mit weniger als zwei Quellen, ein Muster ohne genau eine
@@ -54,13 +54,14 @@ Je Befund eine Zeile mit Datei und Zeile, dem Grund-Code und der Meldung; für d
 | 1 | mindestens ein Befund |
 | 2 | Eingabefehler: eine Konfiguration von d-check ist ungültig, etwa `linelength.max-chars` fehlt oder ist keine ganze Zahl, ein Schlüssel ist unbekannt, oder ein Glob in `targets.makefiles` trifft keine Datei |
 
-Der Lauf ist netzlos und hängt das Repository nur lesend ein; er läuft im Bild von d-check, das `d-check.mk` per Digest
-festlegt.
+Der Lauf ist netzlos. In `make gates` fährt `make docs-check-host` das mit `make dcheck-fetch` abgelegte Programm am
+Rechner; `make docs-check` fährt ihn im Image, wo das Programm nicht liegt, und hängt das Repository dann nur lesend
+ein. Tag und Digest legt `d-check.mk` fest.
 
 ## Bindung
 
 [`ADR-0033`](../../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) (Zeilenlänge) und
 [`ADR-0025`](../../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) (Pins der Testinstanz) · Spec-Kennungen
-[`SPEC-023`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
-[`SPEC-286`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) und
-[`SPEC-294`](../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) · Schwelle 120 Zeichen
+[`SPEC-023`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-286`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) und
+[`SPEC-294`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) · Schwelle 120 Zeichen

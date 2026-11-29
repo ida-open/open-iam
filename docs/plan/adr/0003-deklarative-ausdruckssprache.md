@@ -14,19 +14,19 @@
 [`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)
 
 **Schärft:** [`ARC-003`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-011`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
-[`SPEC-032`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
-[`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
-[`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits),
-[`SPEC-047`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
-[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
-[`SPEC-172`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-173`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-174`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
-[`SPEC-460`](../../../spec/spezifikation.md#spec-460--ausdrücke-form-werte-und-typen),
-[`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen)
+[`SPEC-006`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-011`](../../../spec/specification.md#4-fehler-codes-und-logging-felder),
+[`SPEC-032`](../../../spec/specification.md#4-fehler-codes-und-logging-felder),
+[`SPEC-038`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-043`](../../../spec/specification.md#spec-043--engine-limits),
+[`SPEC-047`](../../../spec/specification.md#4-fehler-codes-und-logging-felder),
+[`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
+[`SPEC-172`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-173`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-174`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
+[`SPEC-460`](../../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen),
+[`SPEC-461`](../../../spec/specification.md#spec-461--regeln-und-wirkungen)
 
 ## Kontext
 
@@ -43,9 +43,9 @@ Komposition muss dieselben Ergebnisse liefern
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)); die Ausdruckssprache
 gehört deshalb zur gemeinsamen Engine und nicht zu einer Komposition. Welche Funktionen und Operatoren die Positivliste
 enthält, legt
-[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
+[`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
 fest; jede nicht ausdrücklich zugelassene Variante gilt als nicht erlaubt
-([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)).
+([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus)).
 
 ## Entscheidung
 
@@ -53,35 +53,35 @@ Wir wählen **Typisierte, beschränkte DSL mit Positivliste ohne Kunden-Code**.
 
 Value Templates und Regelausdrücke sind Ausdrücke dieser Sprache; ihre Funktionen und Operatoren bilden eine
 geschlossene Positivliste. Ausdrücke enthalten weder Kunden-Code noch I/O und werden von der Engine unter dem
-Ressourcenbudget aus [`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits) ausgewertet. Der Publish prüft
+Ressourcenbudget aus [`SPEC-043`](../../../spec/specification.md#spec-043--engine-limits) ausgewertet. Der Publish prüft
 Syntax, Typen, Positivliste, Verschachtelungstiefe und Zyklen und lehnt ungültige Ausdrücke ab, bevor sie wirksam
 werden.
 
 **Form.** Regeln, Prozessdefinitionen und Bedingungen eines Berechtigungsmodells verwenden denselben Ausdruck: einen
 Baum aus typisierten JSON-Knoten, ohne Textsyntax. Typen, Textformen, Signaturen, Rechenregeln und Grenzen legt die
-Spezifikation vollständig fest ([`SPEC-460`](../../../spec/spezifikation.md#spec-460--ausdrücke-form-werte-und-typen)).
+Spezifikation vollständig fest ([`SPEC-460`](../../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen)).
 
 **Fehlende Werte.** Fehlt ein Argument, fehlt das Ergebnis; ausgewertet wird jedes Argument ohne Kurzschluss. Zahlen
 laufen nie still über und werden nie still gerundet.
 
 **Regeln.** Eine Regel hat genau eine Wirkung
-([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen)). Eine Validierung mit fehlendem Ergebnis
+([`SPEC-461`](../../../spec/specification.md#spec-461--regeln-und-wirkungen)). Eine Validierung mit fehlendem Ergebnis
 weist ab, eine Entscheidungsregel trifft dann nicht zu; je berechnetem Attribut gibt es je Mandant höchstens eine Regel,
 und die Zyklenprüfung geht über alle aktiven Stände. Validierungen schützen weder verwaltete Typen noch das Löschen.
 
 **Entzug ohne Validierung.** Beim Entfernen einer nicht verwalteten Relation durch Austritt, Fristende, Widerruf oder
 Entzug aus einer Rezertifizierung wertet das Framework keine Validierung aus
-([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen) Nr. 3 d)). Ob eine Regel zuträfe, ihr
+([`SPEC-461`](../../../spec/specification.md#spec-461--regeln-und-wirkungen) Nr. 3 d)). Ob eine Regel zuträfe, ihr
 Ergebnis fehlte oder ihre Auswertung scheiterte, spielt dabei keine Rolle. Jedes andere Entfernen bleibt geprüft, auch
 von Hand und durch die Befehle eines Prozesses.
 
 **Zurückschreiben ohne Validierung.** Beim Zurückschreiben berechneter Werte, auch eines unbestimmten oder bestätigten,
 wertet das Framework keine Validierung aus
-([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen) Nr. 3 e)). Sonst bliebe nach einem Entzug
+([`SPEC-461`](../../../spec/specification.md#spec-461--regeln-und-wirkungen) Nr. 3 e)). Sonst bliebe nach einem Entzug
 der alte Wert stehen, und aus ihm folgten weiter Rechte, Konten und Zuordnungen.
 
 **Keine berechneten Attribute in Validierungen.** Eine Validierung nennt kein berechnetes Attribut; ein solches Paket
-wird bei der Übergabe abgewiesen ([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen) Nr. 3 f)).
+wird bei der Übergabe abgewiesen ([`SPEC-461`](../../../spec/specification.md#spec-461--regeln-und-wirkungen) Nr. 3 f)).
 Validierungen laufen vor der Neuberechnung und sähen allein den gespeicherten Wert: Ein zurückgeschriebener Wert, den
 eine Regel abweist, sperrte jede weitere Änderung am Objekt, auch die Berichtigung seiner Eingabe.
 
@@ -91,7 +91,7 @@ eine Regel abweist, sperrte jede weitere Änderung am Objekt, auch die Berichtig
 |---|---|---|
 | A — Keine berechneten Attribute (abgeleitete Werte kommen aus dem Code der Anwendung oder aus dem Connector) | Keine Ausdrucksauswertung und damit keine Zyklen-, Typ- und Ressourcenprüfung in der Engine | Verfehlt [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) (Neuberechnung bei Änderung eines Quellfeldes) und verlagert die Ableitungsregeln in Adapter oder in den Code der Anwendung, in denen keine kundenspezifische Entscheidung liegen darf ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
 | B — Kundenskripte oder SQL als Ausdrücke | Unbegrenzte Ausdrucksmacht ohne eigene Sprache | Durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Zyklen, Laufzeit und Speicher lassen sich vor dem Publish nicht begrenzen, und das Ergebnis hinge von der Ausführungsumgebung ab, obwohl jede Komposition identisch rechnen muss |
-| C — Ausdruckssprache eines Drittprodukts (etwa CEL, JSONata oder SpEL) hinter einem Port der Engine | Ausgereifte Sprache und Werkzeuge, keine eigene Sprachpflege; CEL ist typisiert, nicht Turing-vollständig und mit beschränkter Funktionsumgebung einsetzbar | Positivliste und Ressourcenbudget ([`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits)) müssen am Produkt durchgesetzt werden: Je Produkt ist zu belegen, dass Schritt-, Tiefen- und Wertgrenzen in jeder Komposition gleich zählen; ein neues Produktrelease kann Funktionen hinzufügen und damit die geschlossene Positivliste ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1) aushöhlen; Produkte wie SpEL erlauben Typ- und Methodenzugriff und widersprächen [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ohne Beschneidung; der Preis der eigenen Sprache ist Pflegeaufwand, der Preis des Produkts ist die Kontrolle über Zählung und Umfang |
+| C — Ausdruckssprache eines Drittprodukts (etwa CEL, JSONata oder SpEL) hinter einem Port der Engine | Ausgereifte Sprache und Werkzeuge, keine eigene Sprachpflege; CEL ist typisiert, nicht Turing-vollständig und mit beschränkter Funktionsumgebung einsetzbar | Positivliste und Ressourcenbudget ([`SPEC-043`](../../../spec/specification.md#spec-043--engine-limits)) müssen am Produkt durchgesetzt werden: Je Produkt ist zu belegen, dass Schritt-, Tiefen- und Wertgrenzen in jeder Komposition gleich zählen; ein neues Produktrelease kann Funktionen hinzufügen und damit die geschlossene Positivliste ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1) aushöhlen; Produkte wie SpEL erlauben Typ- und Methodenzugriff und widersprächen [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ohne Beschneidung; der Preis der eigenen Sprache ist Pflegeaufwand, der Preis des Produkts ist die Kontrolle über Zählung und Umfang |
 | **D — Geschlossene, typisierte DSL in der Engine** | Der Publish prüft Typen, erlaubte Operatoren, Tiefe und Zyklen statisch; die Auswertung ist deterministisch und budgetierbar und in jeder Komposition dieselbe | Die Ausdrucksmächtigkeit endet an der Positivliste; Grammatik, Typsystem und Interpreter sind selbst zu entwickeln und zu pflegen |
 
 Zur Form des Ausdrucks:
@@ -140,8 +140,8 @@ Zu berechneten Attributen in Validierungen:
 ## Konsequenzen
 
 - Positiv: Ein falsch typisierter, unzulässiger oder zyklischer Ausdruck wird beim Publish abgewiesen
-  (`RULE_CYCLE_DETECTED`, [`SPEC-011`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder);
-  `RULE_PACKAGE_REJECTED`, [`SPEC-032`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)); der zuletzt
+  (`RULE_CYCLE_DETECTED`, [`SPEC-011`](../../../spec/specification.md#4-fehler-codes-und-logging-felder);
+  `RULE_PACKAGE_REJECTED`, [`SPEC-032`](../../../spec/specification.md#4-fehler-codes-und-logging-felder)); der zuletzt
   gültige Snapshot bleibt aktiv.
 - Positiv: Der Determinismus der Auswertung ist die Grundlage dafür, dass wiederholte Neuberechnung dasselbe Ergebnis
   liefert und jede Komposition übereinstimmt.
@@ -154,30 +154,30 @@ Zu berechneten Attributen in Validierungen:
 - Negativ: Eine Grenze für einen berechneten Wert ist nicht als Validierung ausdrückbar.
 - Negativ: Die Sprache braucht einen eigenen Negativtest-Bestand mit Shell-, SQL- und Reflection-Payloads
   ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), Messmethode);
-  die Defaults wie `MAX_EXPRESSION_DEPTH` ([`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind
+  die Defaults wie `MAX_EXPRESSION_DEPTH` ([`SPEC-006`](../../../spec/specification.md#3-defaults-und-konstanten)) sind
   konfigurierbare Defaults, die gelten, bis Lasttests und Bedrohungsanalyse einen anderen Wert belegen
-  ([`SPEC-127`](../../../spec/spezifikation.md#spec-127--bestätigung-der-defaults)).
+  ([`SPEC-127`](../../../spec/specification.md#spec-127--bestätigung-der-defaults)).
 - Folgepflicht: Die Positivliste nach
-  [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
-  und die Budgetwerte ([`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits),
-  [`SPEC-172`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
-  [`SPEC-174`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind festgelegt und konfigurierbar; eine
+  [`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
+  und die Budgetwerte ([`SPEC-043`](../../../spec/specification.md#spec-043--engine-limits),
+  [`SPEC-172`](../../../spec/specification.md#3-defaults-und-konstanten) bis
+  [`SPEC-174`](../../../spec/specification.md#3-defaults-und-konstanten)) sind festgelegt und konfigurierbar; eine
   Erweiterung der Positivliste ist eine Änderung der Spezifikation mit Security-Impact-Record; bei Überschreitung bricht
   die Engine ohne Mutation mit `EVALUATION_BUDGET_EXCEEDED` ab
-  ([`SPEC-047`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)).
+  ([`SPEC-047`](../../../spec/specification.md#4-fehler-codes-und-logging-felder)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Regel-E2E | `REG-E2E-003` bis `REG-E2E-007` und `REG-E2E-014` ([`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
-| Regelpaket-Prüfung | Ungültige oder zyklische Ausdrücke werden vor Publish abgelehnt ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
-| Security-Negativtest | Ungültige Regelpakete werden abgelehnt, Ressourcenerschöpfung bricht ohne Mutation ab ([`SPEC-050`](../../../spec/spezifikation.md#spec-050--security-negativtests)) | `make security-negative-test` |
+| Regel-E2E | `REG-E2E-003` bis `REG-E2E-007` und `REG-E2E-014` ([`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
+| Regelpaket-Prüfung | Ungültige oder zyklische Ausdrücke werden vor Publish abgelehnt ([`SPEC-038`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
+| Security-Negativtest | Ungültige Regelpakete werden abgelehnt, Ressourcenerschöpfung bricht ohne Mutation ab ([`SPEC-050`](../../../spec/specification.md#spec-050--security-negativtests)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn bei Anwendung der Positivliste
-([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
+([`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
 ein nach [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
 geforderter Berechnungsfall nur mit Elementen darstellbar ist, die die Liste ohne Verstoß gegen
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) nicht aufnehmen

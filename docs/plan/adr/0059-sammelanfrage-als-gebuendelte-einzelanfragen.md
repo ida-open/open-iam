@@ -13,10 +13,10 @@
 [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md)
 
 **Schärft:** [`ARC-077`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-329`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-436`](../../../spec/spezifikation.md#spec-436--sammelanfrage),
-[`SPEC-437`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-314`](../../../spec/spezifikation.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz)
+[`SPEC-329`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-436`](../../../spec/specification.md#spec-436--sammelanfrage),
+[`SPEC-437`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-314`](../../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz)
 
 ## Kontext
 
@@ -34,14 +34,14 @@ Wir wählen **Sammelanfragen als gewöhnliche Einzelanfragen mit gemeinsamer Sam
 entstehen und vorher gegeneinander geprüft werden**.
 
 1. **Kein eigener Datensatz der Sammlung.** Jede Anfrage führt `bundleId`, auch in ihren Audit-Ereignissen
-   ([`SPEC-314`](../../../spec/spezifikation.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz));
+   ([`SPEC-314`](../../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz));
    Zustände, Stufen, Fristen, Leserechte und Ausführung bleiben die der Anfrage
    ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
 2. **Dieselbe Prüfung wie einzeln.** Je Posten läuft die Funktion des Antrags, wie im Bestellkatalog
    ([ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md)); Funktionstrennung und Kardinalität
    sehen die übrigen Posten als bestehend. Anders als beim einzelnen Antrag bricht sie nicht beim ersten Fehler ab:
    Vorschau und Abweisung nennen je Posten jeden Grund, soweit er nach einem früheren Fehler noch bestimmbar ist
-   ([`SPEC-436`](../../../spec/spezifikation.md#spec-436--sammelanfrage)).
+   ([`SPEC-436`](../../../spec/specification.md#spec-436--sammelanfrage)).
 3. **Ganz oder gar nicht nur beim Einreichen.** Ein unzulässiger Posten verhindert alle; nach dem Einreichen hängt keine
    Anfrage an einer anderen.
 4. **Enger Umfang.** Eine Identität, nur Zuweisungen, Höchstzahl je Installation.
@@ -75,9 +75,9 @@ Zu den genannten Gründen:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Governance-E2E | `GOV-E2E-036` ([`SPEC-317`](../../../spec/spezifikation.md#spec-317--governance-e2e-szenarien-und-gates)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Governance-E2E | `GOV-E2E-036` ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

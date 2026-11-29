@@ -21,18 +21,18 @@
 
 **Schärft:** [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-056`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-14.a`](../../../spec/spezifikation.md#lh-fa-14a--sicherer-regelpaket-lifecycle),
-[`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket),
-[`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis),
-[`SPEC-044`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
-[`SPEC-045`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
-[`SPEC-185`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel),
-[`SPEC-350`](../../../spec/spezifikation.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften),
-[`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation),
-[`SPEC-354`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-463`](../../../spec/spezifikation.md#spec-463--paketdatei-digest-und-unterschriften),
-[`SPEC-464`](../../../spec/spezifikation.md#spec-464--beispiel-eines-regelpakets)
+[`LH-FA-14.a`](../../../spec/specification.md#lh-fa-14a--sicherer-regelpaket-lifecycle),
+[`SPEC-027`](../../../spec/specification.md#spec-027--regelpaket),
+[`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis),
+[`SPEC-044`](../../../spec/specification.md#4-fehler-codes-und-logging-felder),
+[`SPEC-045`](../../../spec/specification.md#4-fehler-codes-und-logging-felder),
+[`SPEC-185`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel),
+[`SPEC-350`](../../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften),
+[`SPEC-352`](../../../spec/specification.md#spec-352--audit-der-installation),
+[`SPEC-354`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-463`](../../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften),
+[`SPEC-464`](../../../spec/specification.md#spec-464--beispiel-eines-regelpakets)
 
 ## Kontext
 
@@ -59,7 +59,7 @@ Audit-Kette der Installation**.
    folgen [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md).
 2. **Bindung.** Jede Unterschrift deckt ihre Rolle, die vom Betreiber festgelegte Kennung der Installation, den
    Mandanten bzw. die Installation, Paket, Version und Digest. Geprüft wird bei Entgegennahme, Aktivierung und Laden
-   ([`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)).
+   ([`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis)).
 3. **Zwei Schritte am Katalog.** Der Driving Port `RuleCatalogPort` trennt Entgegennehmen und Aktivieren.
    Entgegengenommen wird ein Stand nur mit gültiger Unterschrift des Erstellers; das Framework hält dabei fest, wer zu
    diesem Zeitpunkt hinter jedem Schlüssel stand.
@@ -70,13 +70,13 @@ Audit-Kette der Installation**.
 5. **Audit.** Entgegennahmen und Aktivierungen stehen in der Kette des Mandanten
    ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)), die des Modells der Installation in einer
    eigenen Kette der Installation mit eigenen Schlüsseln und denselben Regeln der Aufbewahrung und Prüfung
-   ([`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation)).
+   ([`SPEC-352`](../../../spec/specification.md#spec-352--audit-der-installation)).
 6. **Datei, Digest und unterschriebene Bytes.** Ein Paket ist eine JSON-Datei ohne Zahlen und `null` mit geschlossener
    Feldmenge. Das Framework bildet den Digest selbst über ihre kanonische Form nach RFC 8785 und speichert diese Form;
    unterschrieben wird die kanonische Form eines Arrays aus Zeichenketten mit Rolle, Bindung, Paket, Version, Digest und
-   Zeitpunkt ([`SPEC-463`](../../../spec/spezifikation.md#spec-463--paketdatei-digest-und-unterschriften)). Beides lässt
+   Zeitpunkt ([`SPEC-463`](../../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften)). Beides lässt
    sich ohne das Framework nachrechnen
-   ([`SPEC-464`](../../../spec/spezifikation.md#spec-464--beispiel-eines-regelpakets)). Die Datei nennt Typen ohne
+   ([`SPEC-464`](../../../spec/specification.md#spec-464--beispiel-eines-regelpakets)). Die Datei nennt Typen ohne
    Snapshot-Version; geprüft wird gegen die registrierten Snapshots.
 
 ## Verglichene Alternativen
@@ -139,12 +139,12 @@ Für den Bezug auf die Typen:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Regelpaket-E2E | `REG-E2E-001`, `REG-E2E-002` ([`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
+| Regelpaket-E2E | `REG-E2E-001`, `REG-E2E-002` ([`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | Framework-E2E | `E2E-022`: Unterschriften, Bindung, Reihenfolge, Restore und eine veränderte Kette der Installation; `E2E-023`: Prozessdefinitionen nur mit Freigabe | `make e2e-embedded`, `make e2e-distributed` |
 | Sicherheitsfälle | `SEC-41`: vertauschte, wiederverwendete und unvollständige Unterschriften, fremde Bindung, früherer Stand; `SEC-36`: Übernahme der Allowlist | `make security-negative-test` |
-| Prüfoperation | Die Prüfung der Ketten nennt Befunde der Installation ([`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation) Nr. 4) | `make audit-chain-verify` |
+| Prüfoperation | Die Prüfung der Ketten nennt Befunde der Installation ([`SPEC-352`](../../../spec/specification.md#spec-352--audit-der-installation) Nr. 4) | `make audit-chain-verify` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -156,7 +156,7 @@ Erneut prüfen, wenn
   einen anderen Mandanten unterschrieben ist (Messgröße: ein Fall);
 - Betreiber mehrere Installationen mit derselben Kennung führen müssen;
 - ein zugelassenes Signaturverfahren
-  ([`SPEC-185`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) nicht mehr als sicher gilt.
+  ([`SPEC-185`](../../../spec/specification.md#3-defaults-und-konstanten)) nicht mehr als sicher gilt.
 
 ## Geschichte
 

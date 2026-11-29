@@ -1,7 +1,7 @@
 # Regelpakete schreiben und unterschreiben
 
 **Art dieses Dokuments:** Anleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
-die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
+die [Spezifikation](../../spec/specification.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
 Spezifikation.
 
 **Für wen:** für alle, die Fachlogik eines Mandanten als Daten pflegen, und für die beiden Personen, die einen Stand

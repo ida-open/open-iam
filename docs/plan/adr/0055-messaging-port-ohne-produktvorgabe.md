@@ -24,15 +24,15 @@
 [`ARC-104`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-105`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-106`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
-[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
-[`SPEC-354`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter),
-[`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka),
-[`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats),
-[`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger),
-[`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt)
+[`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
+[`SPEC-298`](../../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
+[`SPEC-354`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-418`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-429`](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter),
+[`SPEC-430`](../../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka),
+[`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats),
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger),
+[`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt)
 
 ## Kontext
 
@@ -55,7 +55,7 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
 
 1. **Zwei Ports.** `MessagePublisher` (Driven Port) versendet, `MessageIntakePort` (Driving Port) nimmt an.
    Produktbegriffe stehen allein im Adapter.
-2. **Vertrag** ([`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)). Versand gilt
+2. **Vertrag** ([`SPEC-429`](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter)). Versand gilt
    erst mit der Bestätigung des Brokers; zugestellt wird mindestens einmal ohne Zusage einer Reihenfolge; quittiert wird
    erst nach dem Commit der Verarbeitung oder einer endgültigen Abweisung; weder Adapter noch Broker verwerfen eine
    unbestätigte Nachricht. Nachrichten tragen weder Urheber noch Secrets noch Attributwerte
@@ -64,8 +64,8 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
 3. **Ziele beim Betreiber.** Er legt Ziele und Speicher an. Der Adapter prüft, ob ihre Konfiguration dem Vertrag genügt,
    legt die Abonnements an; erst danach wird versandt und empfangen.
 4. **Zwei Adapter ohne Bevorzugung.** Der Kafka-Adapter folgt
-   [`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka); der NATS-Adapter verwendet
-   ausschließlich JetStream ([`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)). Ein
+   [`SPEC-430`](../../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka); der NATS-Adapter verwendet
+   ausschließlich JetStream ([`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats)). Ein
    Prozess bindet höchstens einen, alle Prozesse einer Installation denselben Broker. Weitere Adapter sind möglich und
    bestehen dieselben Vertragsfälle.
 5. **Optional.** Ohne Messaging-Adapter arbeitet das Framework mit der persistenten lokalen Queue; Kern und IAM-Module
@@ -77,7 +77,7 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
 7. **Echtheit der Nachricht.** Die Zeile der Outbox führt die Nachricht so, wie sie versandt wird, und ihren Prüfwert
    über Typ, Mandant, Ereigniskennung und Inhalt. Die Adapter geben diese Werte unverändert weiter. Die Verarbeitung des
    Frameworks wirkt allein auf eine dazu passende Nachricht und weist jede andere mit `EVENT_MESSAGE_MISMATCH` endgültig
-   ab ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3 g) und h)). Wer
+   ab ([`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3 g) und h)). Wer
    in die Datenhaltung schreibt, ändert beides; Verbraucher außerhalb des Frameworks prüfen nichts.
 
 ## Verglichene Alternativen
@@ -121,19 +121,19 @@ Zur Echtheit der Nachricht:
 - Negativ: Eine spätere Änderung der Konfiguration des Brokers erkennt erst die nächste Initialisierung.
 - Negativ: Nach Ablauf der Aufbewahrungsfrist bleibt die Reaktion auf ein verspätetes Ereignis aus.
 - Folgepflicht: Vor der Umsetzung des NATS-Adapters sind die offenen Prüfungen nach
-  [`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats) zu belegen; ohne Nachweis eines
+  [`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats) zu belegen; ohne Nachweis eines
   zugesagten Verhaltens gibt es keine Freigabe.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Vertragsfälle | `MSG-CT` je Adapter ([`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
-| E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004`, `MSG-E2E-009`, `MSG-E2E-010` ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
-| E2E | `E2E-027` (Aufbewahrungsfrist, [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
-| Security-Negativtests | `SEC-66`, `SEC-71` und `SEC-72` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Architekturtest | Kern und IAM-Module importieren weder Kafka noch NATS (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
-| Smoke der Basiskomposition | Betrieb und Wiederanlauf ohne Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
+| Vertragsfälle | `MSG-CT` je Adapter ([`SPEC-429`](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
+| E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004`, `MSG-E2E-009`, `MSG-E2E-010` ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
+| E2E | `E2E-027` (Aufbewahrungsfrist, [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
+| Security-Negativtests | `SEC-66`, `SEC-71` und `SEC-72` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Architekturtest | Kern und IAM-Module importieren weder Kafka noch NATS (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
+| Smoke der Basiskomposition | Betrieb und Wiederanlauf ohne Broker ([`SPEC-037`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 
 ## Re-Evaluierungs-Trigger
 

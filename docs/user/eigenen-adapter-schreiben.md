@@ -1,7 +1,7 @@
 # Einen eigenen Adapter schreiben
 
 **Art dieses Dokuments:** Anleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
-die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
+die [Spezifikation](../../spec/specification.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
 Spezifikation.
 
 **Für wen:** für den Entwickler/Integrator, der einen eigenen Adapter für einen Port des Frameworks schreibt. Das
@@ -132,7 +132,7 @@ Hilfen ohne Zwang:
 | Schemaableitung des PostgreSQL-Adapters | Beispiel; öffentliche Funktion, leitet für andere Produkte nichts ab |
 
 Der mitgelieferte Adapter gibt die Schemadatei im Schemaformat `1.0` aus, das die
-[Spezifikation](../../spec/spezifikation.md) vollständig beschreibt; auch die Schemaressourcen der Module haben dieses
+[Spezifikation](../../spec/specification.md) vollständig beschreibt; auch die Schemaressourcen der Module haben dieses
 Format. Skriptgenerator oder Runner liefert das Framework nicht.
 
 **Die Lesesicht der Policy** (`PolicyDataSource`): `view` bildet die Sicht in der übergebenen Transaktion, sie gilt nur

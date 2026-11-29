@@ -27,48 +27,48 @@
 
 **Schärft:** [`ARC-061`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-062`](../../../spec/architecture.md#3-externe-abhängigkeiten),
-[`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge),
-[`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor),
-[`SPEC-237`](../../../spec/spezifikation.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym),
-[`SPEC-238`](../../../spec/spezifikation.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen),
-[`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung),
-[`SPEC-240`](../../../spec/spezifikation.md#spec-240--löschen-vernichten-und-restore),
-[`SPEC-241`](../../../spec/spezifikation.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung),
-[`SPEC-242`](../../../spec/spezifikation.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates),
-[`SPEC-243`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-244`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-245`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-246`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-247`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-248`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-249`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-250`](../../../spec/spezifikation.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen),
-[`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
-[`SPEC-252`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-287`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
-[`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz),
-[`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot),
-[`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture),
-[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
-[`SPEC-112`](../../../spec/spezifikation.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries),
-[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
-[`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
-[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
-[`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten),
-[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen),
-[`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes),
-[`SPEC-139`](../../../spec/spezifikation.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren),
-[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
-[`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben),
-[`SPEC-207`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
-[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
-[`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures),
-[`SPEC-383`](../../../spec/spezifikation.md#spec-383--aktionen),
-[`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt),
-[`SPEC-484`](../../../spec/spezifikation.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung)
+[`SPEC-235`](../../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge),
+[`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor),
+[`SPEC-237`](../../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym),
+[`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen),
+[`SPEC-239`](../../../spec/specification.md#spec-239--rückführung),
+[`SPEC-240`](../../../spec/specification.md#spec-240--löschen-vernichten-und-restore),
+[`SPEC-241`](../../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung),
+[`SPEC-242`](../../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates),
+[`SPEC-243`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-244`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-245`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-246`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-247`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-248`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-249`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-250`](../../../spec/specification.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen),
+[`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+[`SPEC-252`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-287`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+[`SPEC-001`](../../../spec/specification.md#spec-001--objektinstanz),
+[`SPEC-002`](../../../spec/specification.md#spec-002--schema-snapshot),
+[`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture),
+[`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
+[`SPEC-112`](../../../spec/specification.md#spec-112--threat-model-scope-assets-datenflüsse-und-trust-boundaries),
+[`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister),
+[`SPEC-119`](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen),
+[`SPEC-120`](../../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
+[`SPEC-122`](../../../spec/specification.md#spec-122--logische-komponenten),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen),
+[`SPEC-129`](../../../spec/specification.md#spec-129--transportabbildung-der-fehlercodes),
+[`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren),
+[`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
+[`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben),
+[`SPEC-207`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures),
+[`SPEC-383`](../../../spec/specification.md#spec-383--aktionen),
+[`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt),
+[`SPEC-484`](../../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung)
 
 ## Kontext
 
@@ -76,9 +76,9 @@
 Deklaration des Attributs am Typ (im Code der Anwendung) festlegt, ob der Wert eines Textattributs pseudonymisiert wird,
 und zwar stabil (derselbe Klartext ergibt dasselbe Pseudonym) oder rückführbar. Der Kern schreibt Attributwerte selbst
 in Objektzustand, Versionshistorie und Aufträge; wertfrei sind Ereignisse
-([`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt)), Audit, Logs und Telemetrie
-([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)). Personenbezogene Attribute wie Anmeldename oder
+([`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt)), Audit, Logs und Telemetrie
+([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-128`](../../../spec/specification.md#spec-128--logfelder)). Personenbezogene Attribute wie Anmeldename oder
 E-Mail-Adresse ließen sich von außen nicht schützen, weil der Kern diese Orte selbst schreibt. Die
 Datenschutz-Grundverordnung nennt die Pseudonymisierung (Art. 4 Nr. 5) als Begriff mit Zusatzinformationen, die
 gesondert aufbewahrt und gesichert werden, als Maßnahme des Datenschutzes durch Technikgestaltung (Art. 25) und der
@@ -98,14 +98,14 @@ braucht ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)), und Zielsysteme brauchen den Klartext etwa eines
 Anmeldenamens. Die Regel-Engine ist deterministisch und ohne I/O
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
-[`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits)) und darf deshalb keinen Tresor befragen.
+[`SPEC-043`](../../../spec/specification.md#spec-043--engine-limits)) und darf deshalb keinen Tresor befragen.
 
 Entscheidungsdruck: Ohne eine Festlegung im Framework entstünde in jeder Anwendung eine eigene, nicht prüfbare Lösung,
 und Versionshistorie und Aufträge trügen weiter Klartext. Eine Fehlentscheidung betrifft die Schlüsselhaltung:
 Ein verlorener Schlüssel macht Werte unwiederbringlich, ein kompromittierter hebt den Schutz auf.
 
 **Belege.** Die Quellen des Abgleichs mit der DSGVO und den Grundschutz-Bausteinen
-([`SPEC-250`](../../../spec/spezifikation.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen)) sind am
+([`SPEC-250`](../../../spec/specification.md#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen)) sind am
 2026-11-22 gelesen; eine erneute Abfrage liegt nicht vor.
 
 | Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
@@ -119,9 +119,9 @@ Ein verlorener Schlüssel macht Werte unwiederbringlich, ein kompromittierter he
 Wir wählen **einen Port `Pseudonymizer` im Kern (Modul `blf-security`) mit zwei Arten je Attribut: stabil per
 HMAC-SHA-256 mit Attributkontext und rückführbar per Zufallstoken mit gesiegeltem Tresor in derselben transaktionalen
 Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und nicht verwahrt**
-([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge),
-[`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor),
-[`SPEC-237`](../../../spec/spezifikation.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym)).
+([`SPEC-235`](../../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge),
+[`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor),
+[`SPEC-237`](../../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym)).
 
 1. **Eigenschaft und Wirkungsbereich.** Die Eigenschaft `pseudonymization` (`NONE`, `DETERMINISTIC`, `TOKENIZED`) wird
    am Feld des Typs mit `@Pseudonymized` deklariert und gehört damit zum unveränderlichen Snapshot; sie gilt nur für
@@ -129,65 +129,65 @@ Datenhaltung, mit Schlüsseln, die das Framework über einen Port bezieht und ni
    tragen weder Wert noch Form ([ADR-0006](0006-transaktionale-outbox.md)); Audit, Logs, Telemetrie,
    Entscheidungsnachweise und Fehlerantworten tragen weder Klartext noch Form; der Klartext existiert im Speicher der
    Operation und, bei `TOKENIZED`, gesiegelt im Tresor, festgelegt in
-   [`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge).
+   [`SPEC-235`](../../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge).
 2. **Reihenfolge.** Die Schema-Validierung läuft am Klartext, danach wird pseudonymisiert, danach laufen die Regeln auf
    dem Zustand mit den Formen; fällt Schlüssel oder Tresor aus, scheitert die Mutation ohne Fallback,
    nach
-   [`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
-   und [`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor).
+   [`SPEC-235`](../../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
+   und [`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor).
 3. **Verfahren.** `DETERMINISTIC` ist HMAC-SHA-256 über Mandant, Typ, Attribut und NFC-normalisierten Klartext mit
    längenpräfixierter Kodierung; `TOKENIZED` ist ein 256-Bit-Zufallstoken, dessen Klartext mit AES-256-GCM gesiegelt im
    Tresor liegt, gefunden über einen HMAC-Suchschlüssel, sodass derselbe Klartext im selben Kontext dasselbe Token
-   ergibt ([`SPEC-237`](../../../spec/spezifikation.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym),
-   [`SPEC-243`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
-   [`SPEC-246`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Jeder Mandant hat einen eigenen
+   ergibt ([`SPEC-237`](../../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym),
+   [`SPEC-243`](../../../spec/specification.md#3-defaults-und-konstanten) bis
+   [`SPEC-246`](../../../spec/specification.md#3-defaults-und-konstanten)). Jeder Mandant hat einen eigenen
    Schlüsselsatz (`MAC`, `VAULT`) und einen eigenen Tresor; derselbe Klartext ergibt in zwei Mandanten verschiedene
    Pseudonyme ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
 4. **Regeln und Abfragen.** Regeln sehen ein pseudonymisiertes Attribut nur als Existenz und als Gleichheit mit einem
    Wert desselben Attributs; Abfragen sind auf die Gleichheitsauswahl über die Formen beschränkt
-   ([`SPEC-287`](../../../spec/spezifikation.md#6-externe-verträge)); Teiltext, Bereich, Muster und Sortierung gibt es
-   nicht ([`SPEC-238`](../../../spec/spezifikation.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen)).
+   ([`SPEC-287`](../../../spec/specification.md#6-externe-verträge)); Teiltext, Bereich, Muster und Sortierung gibt es
+   nicht ([`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen)).
 5. **Gleichheit über einen Schlüsselwechsel.** Zu jedem Wert eines stabilen Attributs speichert das Framework in der
    Transaktion der Mutation die Gleichheitsformen: die Form desselben Klartexts unter jedem lesbaren `MAC`-Schlüssel, in
    einer Formtabelle je Attribut mit einem Index auf der Form, eindeutig bei `@Unique`
-   ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
-   Nr. 7, [`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 9).
+   ([`SPEC-235`](../../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
+   Nr. 7, [`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 9).
    Gleichheitsauswahl, Vergleich in Regeln und Eindeutigkeit prüfen gegen diese Formen; solange ein früherer Schlüssel
    lesbar ist, bleiben Gleichheit und Eindeutigkeit über Pseudonyme unter altem und neuem Schlüssel entscheidbar, auch
    bei zwei gleichzeitigen Anlagen im Moment des Wechsels. Lesbar ist jeder über den Port verfügbare, nicht vernichtete
    `MAC`-Schlüssel, auch ein widerrufener oder kompromittierter; ein solcher ist nie aktiv
-   ([`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 3 a)). Nach der
+   ([`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 3 a)). Nach der
    Vernichtung eines Schlüssels entfernt ein Lauf `PURGE_KEY_FORMS` seine Formen.
 6. **Rückführung.** Nur `TOKENIZED` ist rückführbar. Auf Anforderung eines Principals braucht sie die Freigabe durch
    einen anderen; ist die Identitätsverwaltung eingebunden, ist die Freigabe eine entscheidende Handlung, und beide sind
    auch nicht dieselbe Person
-   ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person)). Sie ist je
+   ([`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person)). Sie ist je
    Objekt, befristet und einmalig und wird je Phase auditiert; im Auftrag löst die Provisioning-Komponente die Attribute
    der Abbildung im Speicher des Versuchs auf, der Connector hält weder Schlüssel noch Tresor; der Lauf des Wechsels des
    Tresorschlüssels (`REKEY_VAULT`) ist der dritte Empfänger, getragen von dem über den Port gemeldeten Wechsel des
    Schlüssels; er wird mit Anzahl auditiert, mit einem Ereignis je Lauf des Auftrags, nicht je Rückführung. Ein Lauf
    reicht vom Start oder von der Wiederaufnahme aus `QUARANTINED` bis `COMPLETED` oder `QUARANTINED`; die Anzahlen aller
    Läufe eines abgeschlossenen Auftrags ergeben zusammen die Zahl seiner Objekte
-   ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung) Nr. 7).
+   ([`SPEC-239`](../../../spec/specification.md#spec-239--rückführung) Nr. 7).
 7. **Löschen, Vernichten, Wechsel.** Das Löschen des Objekts gibt die Tresoreinträge frei; die Vernichtung eines
    Schlüssels macht seine Pseudonyme unbestätigbar bzw. unlesbar; die Änderung der Deklaration eines bestehenden
    Attributs in einem neuen Release der Typen stellt keinen Bestand um, das Framework führt dafür keinen
    Migrationsauftrag aus, der Wechsel des Tresorschlüssels ist ein Lauf ohne Änderung des Objektzustands
-   ([`SPEC-240`](../../../spec/spezifikation.md#spec-240--löschen-vernichten-und-restore),
-   [`SPEC-241`](../../../spec/spezifikation.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)).
+   ([`SPEC-240`](../../../spec/specification.md#spec-240--löschen-vernichten-und-restore),
+   [`SPEC-241`](../../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)).
 8. **Gleichheitsauswahl als eigenes Recht.** Über ein pseudonymisiertes Attribut wählt nur aus, wem die Policy
    `pseudonym.query` ausdrücklich erlaubt; Leserechte genügen nicht. Jeder Aufruf, auch jede Folgeseite und jede
    Abweisung, ist ein Audit-Ereignis ohne Wert, Form und Treffer, und ohne dessen Commit gibt es keine Treffer
-   ([`SPEC-238`](../../../spec/spezifikation.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3
+   ([`SPEC-238`](../../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3
    e)). Dasselbe gilt, wenn ein Aufrufer `validate` oder `evaluate` selbst einen Wert eines pseudonymisierten Attributs
    vorgibt, den eine Regel vergleicht: Auch das bestätigt Kandidaten
-   ([`SPEC-456`](../../../spec/spezifikation.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) Nr. 6).
+   ([`SPEC-456`](../../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) Nr. 6).
 9. **Zwei Driving Ports.** `ReidentificationPort` führt Anforderung, Entscheidung und Ausführung; die Ausführung trägt
    keine `commandId`, weil der Klartext nie aufgezeichnet wird, und eine verlorene Antwort braucht eine neue
    Anforderung. `PseudonymizationRunPort` listet und liest Läufe mit `pseudonymization.run.read` und nimmt einen Lauf
    aus der Quarantäne mit `pseudonymization.run.resume` wieder auf, was keine entscheidende Handlung ist. Beide liegen
    in `blf-api`, ihre Umsetzung in `blf-security`, und beide sind ohne Identitätsverwaltung nutzbar
-   ([`SPEC-484`](../../../spec/spezifikation.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung)).
+   ([`SPEC-484`](../../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung)).
 
 Diese Entscheidung legt die Verfahren der Pseudonymisierung fest. Die Verfahren der Tokenprüfung (Allowlist und
 RSA-Mindestlänge) gehören nicht dazu; ihre Abweichung von der Richtlinie steht in
@@ -232,7 +232,7 @@ Teilentscheidung: Wer darf über ein pseudonymisiertes Attribut nach Gleichheit 
   Schlüsselverwaltung; der Tresor eines Mandanten liegt in der Datenhaltung der Installation und entsteht und vergeht
   mit der Mutation.
 - Negativ: Ein stabiles Pseudonym lässt sich ohne den Klartext nicht rotieren
-  ([`SPEC-241`](../../../spec/spezifikation.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)
+  ([`SPEC-241`](../../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung)
   Nr. 3): Ein neuer Schlüssel gilt für neue Pseudonyme, die alten bleiben unter ihrem Schlüssel abfragbar, und nach der
   Vernichtung des alten Schlüssels sind sie nicht mehr bestätigbar. Rückführbare Pseudonyme sind rotierbar, weil der
   Tresor den Klartext hält.
@@ -241,7 +241,7 @@ Teilentscheidung: Wer darf über ein pseudonymisiertes Attribut nach Gleichheit 
   nicht geändert wurde, hat nur Formen unter den älteren Schlüsseln. Nach deren Vernichtung ist es über die
   Gleichheitsauswahl nicht mehr auffindbar und nimmt nicht mehr an der Eindeutigkeit teil: Ein weiteres Objekt mit
   seinem Klartext wird angenommen, und bei `@Unique` entsteht ein Duplikat
-  ([`SPEC-235`](../../../spec/spezifikation.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
+  ([`SPEC-235`](../../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge)
   Nr. 7 d)). Eine Form unter dem neuen Schlüssel entsteht nur mit einer Mutation, die den Klartext liefert.
 - Negativ: Ein widerrufener oder kompromittierter `MAC`-Schlüssel bleibt bis zu seiner Vernichtung lesbar; unter ihm
   gebildete Formen kann ein Angreifer mit dem Schlüssel für Kandidatenwerte bestätigen, bis die Vernichtung Gleichheit
@@ -249,29 +249,29 @@ Teilentscheidung: Wer darf über ein pseudonymisiertes Attribut nach Gleichheit 
 - Negativ: Die Gleichheit der Pseudonyme zeigt Gleichheit der Werte innerhalb eines Attributkontexts
   (Häufigkeitsanalyse, Korrelation zwischen Objekten); wer Datenhaltung und Schlüssel zugleich beherrscht, kann
   Kandidatenwerte bestätigen und rückführbare Werte öffnen; das steht als Restrisiko in `THR-028` und `THR-029`
-  ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)).
+  ([`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)).
 - Negativ: Regeln können einen pseudonymisierten Wert nur auf Existenz und Gleichheit prüfen; ein berechnetes Attribut
   (etwa ein Anzeigename aus Vor- und Nachname) kann kein pseudonymisiertes Attribut verwenden, und eine Invariante auf
   dem Klartext ist als Wertebereich zu formulieren.
 - Negativ: Verlust oder Vernichtung eines Schlüssels ist nicht umkehrbar (`THR-030`); die Verwahrung und Sicherung der
   Schlüssel verantwortet der Betreiber der Installation
-  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 9). Die Vernichtung wirkt auf alle
+  ([`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben) Nr. 9). Die Vernichtung wirkt auf alle
   Pseudonyme eines Schlüssels, nicht auf eine Person; die Löschung einer Person bleibt das Löschen ihres Objekts.
 - Negativ: Der Zähler der Siegelungen (höchstens 2^32 je Schlüssel) ist eine Pflicht des Providers; die TR-02102-1 macht
   diese Grenze für zufällige 96-Bit-IV bei GCM verbindlich.
 - Negativ: Der Zufall für Token und IV ist nur so gut wie der Generator hinter dem Port: Die Klasse nach AIS 20/31
   weist der Betreiber für seine Plattform nach
-  ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
+  ([`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
   Nr. 13).
 - Festlegungen, auf denen diese Entscheidung ruht: Pseudonymisierbar sind nur Textattribute; die Pseudonymisierung
   eines bestehenden Attributs und der Wechsel von rückführbar auf stabil stellen keinen Bestand um
   ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) b));
   eine Freigabe der Rückführung gilt eine Stunde und für ein Objekt
-  ([`SPEC-247`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); die Zwecke der Rückführung sind ein
+  ([`SPEC-247`](../../../spec/specification.md#3-defaults-und-konstanten)); die Zwecke der Rückführung sind ein
   geschlossener Code ohne Freitext
-  ([`SPEC-239`](../../../spec/spezifikation.md#spec-239--rückführung)); Klartexte gelten in Unicode-Normalform NFC ohne
+  ([`SPEC-239`](../../../spec/specification.md#spec-239--rückführung)); Klartexte gelten in Unicode-Normalform NFC ohne
   Faltung der Groß- und Kleinschreibung
-  ([`SPEC-237`](../../../spec/spezifikation.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym)).
+  ([`SPEC-237`](../../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym)).
 - Folgepflicht: Das Framework bezieht die Schlüssel über den Port `PseudonymKeyProvider` und den Tresor über eine eigene
   Datenbankrolle; Verwahrung, Einführung, Ruhestellung, Widerruf und Vernichtung der Schlüssel liegen außerhalb des
   Frameworks beim Betreiber der Installation; die Berechtigungen `pseudonym.reidentify.request`,
@@ -281,14 +281,14 @@ Teilentscheidung: Wer darf über ein pseudonymisiertes Attribut nach Gleichheit 
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Pseudonymisierungs-E2E mit Test-Schlüsseln und steuerbarer Uhr | Alle Szenarien `PSEUDO-E2E` laufen in beiden Kompositionen des Nachweises; der Payload-Scanner findet den Klartext nirgends außerhalb des gesiegelten Tresors; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-242`](../../../spec/spezifikation.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates)) | `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed` |
+| Pseudonymisierungs-E2E mit Test-Schlüsseln und steuerbarer Uhr | Alle Szenarien `PSEUDO-E2E` laufen in beiden Kompositionen des Nachweises; der Payload-Scanner findet den Klartext nirgends außerhalb des gesiegelten Tresors; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-242`](../../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates)) | `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `pseudonymizationCoverage` mit allen Szenario-IDs je Komposition und `keySource = TEST_KEYS`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make pseudonymization-e2e-report` |
-| Security-Negativtests | `SEC-23` (Offenlegung, Wörterbuchangriff, Kontexttrennung), `SEC-24` (Missbrauch der Rückführung), `SEC-25` (Ausfall, Kompromittierung, Vernichtung) und `SEC-73` (Raten über die Gleichheitsauswahl) bestehen in beiden Kompositionen des Nachweises ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; der Kern bleibt IAM-frei ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), `ARCH-NEG-09`) | `make architecture-check` |
-| Port-Contract-Fixtures | Provider und Tresor-Adapter bestehen die Fehlerfälle `PSEUDONYMIZATION_UNAVAILABLE`, die Siegelungsgrenze und die Schlüssellänge ([`SPEC-236`](../../../spec/spezifikation.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [`SPEC-244`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | `make conformance-check` |
-| Review des Abgleichs | Jedes im System festgelegte kryptographische Verfahren trägt eine Zeile in [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), jede Zeile die gelesene Fassung der TR; die Prüfung ist ein Review im Security-Review-Prozess ([`SPEC-114`](../../../spec/spezifikation.md#spec-114--security-review-prozess)), kein eigenes Gate | — |
+| Security-Negativtests | `SEC-23` (Offenlegung, Wörterbuchangriff, Kontexttrennung), `SEC-24` (Missbrauch der Rückführung), `SEC-25` (Ausfall, Kompromittierung, Vernichtung) und `SEC-73` (Raten über die Gleichheitsauswahl) bestehen in beiden Kompositionen des Nachweises ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-11`: Kein Connector-Artefakt, kein IAM-Domänenmodul und kein Lesepfad außerhalb von `ARC-061` greift auf `PseudonymKeyProvider` oder `PseudonymVault` zu; der Kern bleibt IAM-frei ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures), `ARCH-NEG-09`) | `make architecture-check` |
+| Port-Contract-Fixtures | Provider und Tresor-Adapter bestehen die Fehlerfälle `PSEUDONYMIZATION_UNAVAILABLE`, die Siegelungsgrenze und die Schlüssellänge ([`SPEC-236`](../../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [`SPEC-244`](../../../spec/specification.md#3-defaults-und-konstanten)) | `make conformance-check` |
+| Review des Abgleichs | Jedes im System festgelegte kryptographische Verfahren trägt eine Zeile in [`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), jede Zeile die gelesene Fassung der TR; die Prüfung ist ein Review im Security-Review-Prozess ([`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess)), kein eigenes Gate | — |
 
 ## Re-Evaluierungs-Trigger
 
@@ -300,12 +300,12 @@ Erneut prüfen, wenn
   ([`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ändert sich);
 - eine neue Fassung der TR-02102-1 HMAC-SHA-256, AES-256-GCM oder die Parameter dieser Entscheidung nicht mehr empfiehlt
   oder eine Zeile der Verfahren dieser Entscheidung in
-  [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
+  [`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
   (Nr. 10 bis Nr. 13) ein anderes Ergebnis als `konform` erhält;
 - `SEC-23`, `SEC-73` oder ein Szenario `PSEUDO-E2E` einen Klartext außerhalb des Tresors oder eine Übereinstimmung
   ohne Schlüssel findet;
 - die Leistungsmessung
-  ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) mit
+  ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) mit
   pseudonymisierten Attributen die Zielwerte von [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance)
   verfehlt, deren Ursache in Provider- oder Tresoraufrufen oder im Schreiben der Gleichheitsformen liegt (Messgröße: p95
   der Mutation);

@@ -50,4 +50,22 @@ doc-commits:
 	@exit 2
 endif
 
-GATE_CHECKS += docs-check
+# HOST-WEG des Doku-Gates (die docker-los Form): der Pflicht-Weg des Ziels faehrt das
+# gelieferte d-check-Binary (DCHECK_CARRIER) am Host; die d-check.mk-Rezepte waehlen
+# denselben Weg ueber ihre eigene Rezept-Auswahl (DCHECK_RUN — Carrier, wenn die Ablage
+# liegt, sonst bleibt der docker-Lauf der opt-in Weg). Die Ablage fehlt im frischen Klon —
+# make dcheck-fetch legt sie an (curl + sha256sum + tar, Netz an genau diesem
+# Aufruf, Digest-Kette gegen den DCHECK_DIGEST-Pin aus d-check.mk). Bis dahin
+# bricht docs-check-host am Diagnose-Ausgang (Exit 2, fail-closed), nicht am Bild.
+DCHECK_CARRIER ?= .harness/state/bin/d-check
+
+.PHONY: dcheck-fetch docs-check-host
+
+dcheck-fetch: ## d-check-Binary nach .harness/state/bin/ ziehen (docker-los, Netz an diesem Aufruf) — kein Gate
+	@DCHECK_IMAGE="$(DCHECK_IMAGE)" DCHECK_DIGEST="$(DCHECK_DIGEST)" bash tools/harness/dcheck-fetch.sh
+
+docs-check-host: ## Doku-Referenzen pruefen docker-los (fetched d-check, make dcheck-fetch) — IN gates (docker-los); der Image-Weg bleibt opt-in (d-check.mk)
+	@[ -x "$(DCHECK_CARRIER)" ] || { echo "docs-check-host: $(DCHECK_CARRIER) fehlt — make dcheck-fetch legt die fetched Ablage an (braucht Netz an genau diesem Aufruf)." >&2; exit 2; }
+	"$(DCHECK_CARRIER)"
+
+GATE_CHECKS += docs-check-host

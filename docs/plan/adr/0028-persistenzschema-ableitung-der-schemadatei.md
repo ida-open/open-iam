@@ -17,14 +17,14 @@
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-064`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung),
-[`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
-[`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
-[`SPEC-259`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-263`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)
+[`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
+[`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung),
+[`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich),
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+[`SPEC-259`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-262`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-263`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei)
 
 ## Kontext
 
@@ -51,7 +51,7 @@ Rechte: Ein Framework, das in der laufenden Anwendung DDL ausführte, bräuchte 
 
 Wir wählen **die Ableitung einer Schemadatei aus den Snapshots durch den Persistenzadapter im Schemaformat `1.0`, das
 die Spezifikation selbst vollständig festlegt, ohne dass das Framework DDL erzeugt oder ausführt**
-([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). Die Datei liegt als Artefakt vor;
+([`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei)). Die Datei liegt als Artefakt vor;
 ihre Verwendung ist Hilfe, kein Zwang. Wie eine Anwendung mit der Datei ihr Schema anlegt und aktuell hält (Werkzeuge,
 Zeitpunkt, Rechte der Rolle), legt das Framework nicht fest; es prüft beim Start kein Versionszeichen der Datenbank und
 liest die Struktur der Datenbank nicht zurück. Der Dialekt ist Eigenschaft des Persistenzadapters für PostgreSQL
@@ -59,11 +59,11 @@ liest die Struktur der Datenbank nicht zurück. Der Dialekt ist Eigenschaft des 
 die ihr Schema selbst ableiten.
 
 Der Adapter leitet die Schemadatei deterministisch ab (Tabellen je Typ und Relation, Spalten nach
-[`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung), Indizes und Eindeutigkeit aus den
+[`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung), Indizes und Eindeutigkeit aus den
 Annotationen, Index auf der Form eines pseudonymisierten Attributs, Grundtabellen des Adapters) und bildet den Digest
 über die Bytes
-([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
-[`SPEC-259`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Gleiche Typen ergeben dieselbe Datei in jeder
+([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+[`SPEC-259`](../../../spec/specification.md#3-defaults-und-konstanten)). Gleiche Typen ergeben dieselbe Datei in jeder
 Komposition. Einen Aufzählungstyp bildet sie nach der zweiten Teilentscheidung als Textspalte mit einem benannten
 CHECK ab, die Spalte eines pseudonymisierten Attributs nach der dritten als `text` ohne `max_length`. Jede
 mandantengebundene Tabelle trägt `tenant_id`; Primärschlüssel und Indizes berücksichtigen die Spalte, und
@@ -71,38 +71,38 @@ Eindeutigkeitsindizes gelten je Mandant ([ADR-0022](0022-mandantenfaehigkeit-gem
 
 **Schemaformat (Teilentscheidung 4).** Das Framework legt Struktur, Typen, kanonische Schreibweise und Version seiner
 Schemadatei selbst fest: ein YAML-Dokument mit geschlossener Schlüsselmenge
-([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). Kein Dokument eines Werkzeugs
+([`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei)). Kein Dokument eines Werkzeugs
 legt es aus; ob ein Werkzeug der Anwendung es liest, ist deren Sache. Dasselbe Format tragen die Schemaressourcen des
 Adapters und der Module ([ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)) und die Schemadatei der Ablage.
 
 **Fremdschlüssel.** Ein Fremdschlüssel des Formats verweist allein auf den Primärschlüssel der Zieltabelle, mit
 `on_delete: restrict`; ein Verweis auf andere Spalten, auch auf die eines eindeutigen Index, ist ungültig
-([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei) Nr. 5 b)). Der mitgelieferte
+([`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei) Nr. 5 b)). Der mitgelieferte
 Adapter behandelt die Abweisung durch einen Fremdschlüssel mit SQLSTATE `23001` und `23503` gleich und entscheidet den
 Fehlercode nach der Operation, weil ein ohne `ON DELETE RESTRICT` angelegter Fremdschlüssel das Löschen mit `23503`
-abweist ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). So
+abweist ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). So
 hängt sein Verhalten nicht daran, ob die Anwendung die Klausel angelegt hat.
 
 **Aufzählungstyp (Teilentscheidung 2).** Die Schemadatei führt die Spalte eines `ENUM` als `type: text` und in
 `constraints` ihrer Tabelle genau einen benannten CHECK `{ name: ck_<spalte>, type: check, expression: "<spalte> IN
 ('A', 'B')" }`, also `ck_a_<attributeId>`, mit den Werten aufsteigend nach der Bytefolge ihrer Namen in UTF-8; `type:
 enum` und `custom_types` führt sie nicht
-([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)). Die Reihenfolge der
+([`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung),
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)). Die Reihenfolge der
 Deklaration führt nur der Snapshot (`enumValues`), und der Anwendungsfall prüft die Werteliste zusätzlich. Den Namen
 legt die Ableitung fest, nicht der Dialekt: Er ist je Tabelle eindeutig, weil `attributeId` je Typ eindeutig ist, und
-hat höchstens 45 Byte ([`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Weil der Ausdruck die
+hat höchstens 45 Byte ([`SPEC-262`](../../../spec/specification.md#3-defaults-und-konstanten)). Weil der Ausdruck die
 Namen der Konstanten als Zeichenketten in SQL trägt, entsprechen sie `[A-Za-z][A-Za-z0-9_]*`
-([`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung)). Eine geänderte Liste ändert
+([`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung)). Eine geänderte Liste ändert
 die Datei und damit den CHECK unter seinem Namen; eine reine Umordnung der Konstanten ändert die Datei nicht, nur den
 Snapshot.
 
 **Spalte eines pseudonymisierten Attributs (Teilentscheidung 3).** Die Spalte eines pseudonymisierten Attributs ist
 `text` ohne `max_length`, auch bei `@Size(max)` am Attribut
-([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)). Sie trägt nur die Form, deren
+([`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung)). Sie trägt nur die Form, deren
 Länge ihr Format auf höchstens 111 Zeichen begrenzt; `PSEUDONYM_COLUMN_MAX_LENGTH` gilt nur für die Spalte `form` der
-Formtabelle ([`SPEC-263`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)), und `@Size` prüft
+Formtabelle ([`SPEC-263`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)), und `@Size` prüft
 der Anwendungsfall am Klartext (SPEC-254).
 
 ## Verglichene Alternativen
@@ -142,14 +142,14 @@ Teilentscheidung 4: Wer legt das Format der Schemadatei fest, und welche Form ha
 |---|---|---|
 | **A — Eigene Festlegung in der Spezifikation, YAML mit geschlossener Schlüsselmenge (gewählt)** | Der öffentliche Vertrag ändert sich nur durch das Framework; er steht vollständig im Repository und ist prüfbar; zeilenweise lesbar | Format, Version und Prüfung pflegt das Framework; ein Werkzeug, das die Form nicht liest, braucht eine Überführung, die die Anwendung baut; YAML braucht Regeln gegen mehrdeutige Schreibweisen |
 | B — Das Format eines Fremdwerkzeugs mit dessen Dokumentation als Quelle | Weniger eigener Text; dieses Werkzeug liest die Datei ohne Überführung | Ein Release des Werkzeugs kann den Vertrag des Persistenzadapters ändern; das Framework bevorzugte ein Produkt; die Quelle liegt außerhalb des Repositorys |
-| C — Eigene Festlegung als kanonisches JSON wie der Snapshot ([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich)) | Eine Regel der Schreibweise für Snapshot und Datei | Ohne Leerraum ist eine Änderung im Diff nicht prüfbar |
+| C — Eigene Festlegung als kanonisches JSON wie der Snapshot ([`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)) | Eine Regel der Schreibweise für Snapshot und Datei | Ohne Leerraum ist eine Änderung im Diff nicht prüfbar |
 | D — SQL-DDL eines Dialekts als Austauschform | Jedes Datenbankwerkzeug liest es | Das Framework erzeugte DDL, was Teilentscheidung 1 ausschließt; je Dialekt ein anderes Format |
 
 ## Konsequenzen
 
 - Positiv: Das Schema folgt den Typen aus einer Quelle; gleiche Typen ergeben in jeder Komposition dieselbe Datei und
-  denselben Digest ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
-  [`SPEC-259`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+  denselben Digest ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+  [`SPEC-259`](../../../spec/specification.md#3-defaults-und-konstanten)).
 - Positiv: Das Framework führt in der laufenden Anwendung nie DDL aus und braucht dort keine DDL-Rechte; welche Rechte
   der Betreiber der Rolle gibt, mit der die Anwendung verbunden ist, legt es nicht fest.
 - Positiv: Das Framework legt kein Werkzeug zur Migration fest; kein veröffentlichtes Artefakt des Frameworks trägt
@@ -158,11 +158,11 @@ Teilentscheidung 4: Wer legt das Format der Schemadatei fest, und welche Form ha
 - Negativ: Das Framework meldet eine Abweichung zwischen den registrierten Typen und der Datenbank nicht: Es prüft beim
   Start kein Versionszeichen, liest keinen Katalog zurück und veröffentlicht keinen Stand der Typen. Eine Anwendung, die
   das braucht, prüft es selbst, etwa mit dem Vergleich zweier Snapshots
-  ([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich)) oder
+  ([`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)) oder
   ihrem Migrationsverfahren.
 - Negativ: Ändert eine Anwendung die Werteliste eines `ENUM`, prüft die Datenbank beim Anlegen des CHECK jede Zeile der
   Tabelle und hält je nach Dialekt eine Sperre
-  ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
+  ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
 - Positiv: Der Vertrag der Schemadatei steht vollständig in der Spezifikation; ein Versionswechsel eines Werkzeugs
   ändert ihn nicht.
 - Negativ: Wer ein Werkzeug nutzt, das die Form nicht liest, überführt die Datei selbst.
@@ -170,18 +170,18 @@ Teilentscheidung 4: Wer legt das Format der Schemadatei fest, und welche Form ha
   verweist allein auf Primärschlüssel.
 - Akzeptiertes Negativ: Ein Werkzeug kann ein eigenes Format mit derselben Versionskennung `1.0` führen, ohne dass beide
   gleich sind. Die Kennung bleibt, weil allein
-  [`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei) das Format festlegt und eine
+  [`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei) das Format festlegt und eine
   andere Kennung die Datei ohne Nutzen für die Anwendung änderte.
 - Folgepflicht: Ein weiterer Schlüssel, Typ oder Wert des Formats ist eine neue Formatversion
-  ([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei) Nr. 8); jede Änderung der
+  ([`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei) Nr. 8); jede Änderung der
   Ableitung ändert den Digest.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Ableitungstest des Persistenzadapters | Dieselben Typmodule zweimal abgeleitet ergeben byte-gleiche Dateien und denselben Digest; die Datei ist nach `SPEC-470` gültig und kanonisch geschrieben, eine Ressource mit unbekanntem Schlüssel oder Typ lässt die Ableitung scheitern; ein `ENUM` ergibt `text` mit `ck_<spalte>`; jede mandantengebundene Tabelle führt `tenant_id` ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
-| Architekturtest | Der Persistenzadapter führt kein DDL aus; Kern, IAM-Module und Application-Schicht importieren keinen Datenbanktreiber ([`SPEC-022`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make architecture-check` |
+| Ableitungstest des Persistenzadapters | Dieselben Typmodule zweimal abgeleitet ergeben byte-gleiche Dateien und denselben Digest; die Datei ist nach `SPEC-470` gültig und kanonisch geschrieben, eine Ressource mit unbekanntem Schlüssel oder Typ lässt die Ableitung scheitern; ein `ENUM` ergibt `text` mit `ck_<spalte>`; jede mandantengebundene Tabelle führt `tenant_id` ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
+| Architekturtest | Der Persistenzadapter führt kein DDL aus; Kern, IAM-Module und Application-Schicht importieren keinen Datenbanktreiber ([`SPEC-022`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 

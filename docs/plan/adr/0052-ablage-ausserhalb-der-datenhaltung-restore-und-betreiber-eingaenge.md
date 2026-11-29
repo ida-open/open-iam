@@ -31,22 +31,22 @@
 [`ARC-097`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-100`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-102`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen),
-[`SPEC-222`](../../../spec/spezifikation.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
-[`SPEC-226`](../../../spec/spezifikation.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist),
-[`SPEC-233`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-301`](../../../spec/spezifikation.md#spec-301--mandantenverwaltung),
-[`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel),
-[`SPEC-347`](../../../spec/spezifikation.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
-[`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
-[`SPEC-362`](../../../spec/spezifikation.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung),
-[`SPEC-366`](../../../spec/spezifikation.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),
-[`SPEC-411`](../../../spec/spezifikation.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter),
-[`SPEC-416`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-417`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten),
-[`SPEC-435`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore)
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen),
+[`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel),
+[`SPEC-226`](../../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist),
+[`SPEC-233`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung),
+[`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel),
+[`SPEC-347`](../../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
+[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung),
+[`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),
+[`SPEC-411`](../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter),
+[`SPEC-416`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-417`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten),
+[`SPEC-435`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore)
 
 ## Kontext
 
@@ -81,7 +81,7 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    Datenhaltung ist, nur anhängend außer beim Löschen eines Mandanten, mit getrennten Rollen zum Schreiben und Löschen
    und ohne DDL; Schema und Rollen legt an, wer die Datenbank betreibt. Ein Anwender kann statt dessen eigene Adapter
    schreiben
-   ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)).
+   ([`SPEC-299`](../../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)).
 3. **Schreiben.** Nach dem Commit, mindestens einmal und idempotent; was aussteht, steht ab der Transaktion der Änderung
    in der Datenhaltung, die Vermerke als Datensätze des Moduls, das sie erzeugt
    ([ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)). Löschen und Vermerken warten nicht auf die Ablage. Die
@@ -92,15 +92,15 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    Datenhaltung noch auf das Objekt oder vom Objekt führt (Beziehungen, auch verwaltete, Zuweisungen,
    Zugriffsdatensätze), wird beim Anwenden entfernt bzw. beendet und auditiert, auch wo es sonst das Löschen hindert;
    offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht das nicht
-   ([`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen) g)).
+   ([`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g)).
 5. **Restore.** Gibt der Betreiber ihn bei der Initialisierung an, laufen vor dem Anwenden: die ausgewiesene Lücke im
    Audit mit neuer Absicherung ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)), der Entfall offener
    Anforderungen der Principal-Zuordnung, das Schließen offener Öffnungen und das Verwerfen von Läufen, offenen
    Zuordnungen, offenen Zieländerungen und Bindungen samt Ausschalten der automatischen Erstübernahme; nach dem Anwenden
-   folgt die Prüfoperation ([`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten)).
+   folgt die Prüfoperation ([`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten)).
    Aktivierende und löschende Übergänge des Lebenszyklus warten danach eine feste Frist
    ([ADR-0026](0026-lebenszyklus-der-identitaet.md),
-   [`SPEC-226`](../../../spec/spezifikation.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist)).
+   [`SPEC-226`](../../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist)).
 6. **Abschalten.** Allein ausdrücklich, mit Begründung und für die ganze Installation; jede Initialisierung meldet es
    und erfasst es im Audit der Installation. Einträge werden weiter in der Datenhaltung als ausstehend geführt und nach
    dem Wiedereinschalten geschrieben. Ohne Ablage und ohne Abschaltung scheitert die Initialisierung.
@@ -112,7 +112,7 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    erst nach erneuter Übergabe. Dass eine Secret-Referenz, eine Workload-Identität oder ein Ort nur einem Mandanten
    gehört, sichert eine Belegung je Wert in der Datenhaltung der Installation, die in der Transaktion der Übernahme
    angelegt wird
-   ([`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 2 a)).
+   ([`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 2 a)).
 8. **Freigeber-Schlüssel** erhält das Framework ebenso von außen, über den Driving Port `AllowlistPort` ohne
    Sicherheitskontext, nach jeder Initialisierung und bei jeder Änderung; wer sie übergeben darf, prüft es nicht. Im
    Mandanten verantwortet sie der Security Officer ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
@@ -200,19 +200,19 @@ Für die Eindeutigkeit der Betreiberbindungen über Mandanten:
 - Negativ: Die Schlüssel, die Vermerke und Einträge der Ablage nennen, bleiben so lange nötig wie diese.
 - Folgepflicht: Die Anwenderdokumentation nennt die Pflicht, die Auslöser der Eingänge so abzusichern, dass nur der
   Betreiber sie erreicht, die Übergaben nach einem Restore
-  ([`SPEC-347`](../../../spec/spezifikation.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
-  [`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)), die
+  ([`SPEC-347`](../../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
+  [`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)), die
   Anforderungen an die Datenbank der Ablage und die Restrisiken der Abschaltung.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Framework-E2E | `E2E-025` (Restore mit getrennter Ablage), `E2E-026` (Ablage im Betrieb) und `E2E-029` (Abschalten) ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Framework-E2E | `E2E-025` (Restore mit getrennter Ablage), `E2E-026` (Ablage im Betrieb) und `E2E-029` (Abschalten) ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | E2E mit Sicherung und Restore | `TEN-E2E-006`, `IDN-E2E-017`, `QUE-E2E-011`, `BES-E2E-009`, `GOV-E2E-018`: Gelöschtes, Gesperrtes, Ausgenommenes und Geschlossenes bleibt so | `make e2e-embedded`, `make e2e-distributed`, `make identity-e2e-embedded`, `make identity-e2e-distributed`, `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Sicherheitsfälle | `SEC-40`, `SEC-43`, `SEC-45`, `SEC-65`, `SEC-70`: kein Principal-Weg zu Öffnung und Bindung, kein Umgehen eines Sperrvermerks durch Restore, Angriffe auf die Ablage und stilles Abschalten | `make security-negative-test` |
 | Port-Contract-Fixtures | `DeletionLogArchive` und `DurableMarkArchive`, auch Idempotenz, Seitenbildung und Isolation der Mandanten | `make contract-test` |
-| Restore-Test | [`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 4: Lücke ohne Manipulationsbefund, Löschung nach dem Stand der Sicherung | Kein eigenes Target festgelegt |
+| Restore-Test | [`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 4: Lücke ohne Manipulationsbefund, Löschung nach dem Stand der Sicherung | Kein eigenes Target festgelegt |
 
 ## Re-Evaluierungs-Trigger
 

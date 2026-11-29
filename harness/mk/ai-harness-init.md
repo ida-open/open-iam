@@ -29,17 +29,20 @@ stehen in `repo.mk` und brauchen ihre Zeile in `harness/README.md`.
 | Target | Vertrag | Bindung |
 |---|---|---|
 | `make baseline-verify` | Vendored Baseline netzlos verifizieren | — |
+| `make docs-check-host` | Doku-Referenzen pruefen docker-los (fetched d-check, make dcheck-fetch) — IN gates (docker-los); der Image-Weg bleibt opt-in (d-check.mk) | — |
 
 ## Werkzeuge — kein Gate
 
 | Target | Tut was | Bindung |
 |---|---|---|
-| `make archive-welle` | Zeitdokumente einer geschlossenen Welle archivieren (WELLE=<welle-id> \| WELLE=altbestand KENNUNG=<K>) — KEIN Gate | kein Gate |
+| `make archive-welle` | Zeitdokumente einer geschlossenen Welle archivieren (WAVE=<wave-id> \| WAVE=altbestand KENNUNG=<K>) — KEIN Gate | kein Gate |
+| `make dcheck-fetch` | d-check-Binary nach .harness/state/bin/ ziehen (docker-los, Netz an diesem Aufruf) — kein Gate | kein Gate |
 | `make doc-commits` | Commit-Message-Traceability via Modul commits; RANGE=base..head | kein Gate |
 | `make doc-complete` | Vollständigkeits-Gate: Requirements-Waise ⇒ Exit 1 | kein Gate |
 | `make doc-doctor` | erklärende Diagnose mit Fix-Kandidaten | kein Gate |
 | `make doc-help` | diese Liste der doc-*-Targets | kein Gate |
 | `make doc-immutable` | Doc-/ADR-Immutabilität via git-Diff (Modul vcs); RANGE=base..head oder STAGED=1 | kein Gate |
+| `make doc-manual` | Handbuch und Spezifikation von d-check lesen; MANUAL=<begriff> | kein Gate |
 | `make doc-planning` | Planning-Lifecycle-Konsistenz (Roadmap <-> in-progress) via Modul planning; hermetisch, ohne Range | kein Gate |
 | `make doc-repair` | Reparatur-Patch (unified diff) auf stdout, git-apply-rein | kein Gate |
 | `make doc-structure` | Struktur-Invarianten innerhalb der Dokumente via Modul structure; hermetisch, ohne Range | kein Gate |
@@ -48,6 +51,7 @@ stehen in `repo.mk` und brauchen ihre Zeile in `harness/README.md`.
 | `make doc-tracked` | Getrackt-Status aufloesbarer Referenz-Ziele via Modul tracked; braucht .git im Mount, ohne Range | kein Gate |
 | `make doc-usage` | Aufruf und Optionen von d-check selbst (--help) | kein Gate |
 | `make e2e-abdeckung` | die E2E-Abdeckungs-Sicht aus den Stufen-Deklarationen erzeugen — KEIN Gate | kein Gate |
+| `make environment-check` | Umgebungs-Befund je Werkzeug: Inventar-Soll am Host feststellen — IN gates (docker-los) | kein Gate |
 | `make help` | Diese Hilfe | kein Gate |
 | `make history-range-guard` | Vorlauf-Waechter: RANGE muss aufloesbar UND nicht leer sein (STAGED=1 prueft den Index; den STAGED-Zweig fuehrt nur doc-immutable) | kein Gate |
 | `make hooks-install` | den git-eigenen commit-msg-Traeger im Klon aktivieren (core.hooksPath) — KEIN Gate | kein Gate |

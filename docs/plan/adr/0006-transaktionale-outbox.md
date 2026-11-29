@@ -19,15 +19,15 @@
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-02.a`](../../../spec/spezifikation.md#lh-fa-02a--objektänderung),
-[`SPEC-003`](../../../spec/spezifikation.md#spec-003--domain-event),
-[`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-291`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
-[`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz),
-[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt),
-[`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler)
+[`LH-FA-02.a`](../../../spec/specification.md#lh-fa-02a--objektänderung),
+[`SPEC-003`](../../../spec/specification.md#spec-003--domain-event),
+[`SPEC-020`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-291`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox),
+[`SPEC-094`](../../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler)
 
 ## Kontext
 
@@ -46,34 +46,34 @@ Entscheidungsdruck: Das Framework setzt keinen verteilten Message Broker voraus
 Messaging-Adapter gebunden, gilt ACID nur innerhalb der Object-Service-Grenze ([Betriebsmodelle und
 Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)), und welche Produkte die Messaging-Adapter
 binden ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)), legt
-[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
+[`SPEC-298`](../../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
 Nr. 3 fest. Die Konsistenzgrenze muss deshalb an der Datenbanktransaktion der Mutation liegen und nicht am Transport.
 
 ## Entscheidung
 
 Wir wählen **Objektänderung und Outbox in einer lokalen Transaktion**.
 
-Objekt- und Relationsmutation, fachlicher Audit ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)),
+Objekt- und Relationsmutation, fachlicher Audit ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)),
 Outbox-Eintrag und Recalculation-Aufträge werden in einer lokalen Transaktion des Persistenzadapters committet oder
-zurückgerollt ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)). Ereignisse sind Domain
-Events ([`SPEC-003`](../../../spec/spezifikation.md#spec-003--domain-event)); das Outbox-Ereignis der Objektänderung ist
-`ObjectChanged.v2` ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge)). Jedes Outbox-Ereignis trägt die
+zurückgerollt ([`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox)). Ereignisse sind Domain
+Events ([`SPEC-003`](../../../spec/specification.md#spec-003--domain-event)); das Outbox-Ereignis der Objektänderung ist
+`ObjectChanged.v2` ([`SPEC-020`](../../../spec/specification.md#6-externe-verträge)). Jedes Outbox-Ereignis trägt die
 Mandantenkennung seines Mandanten als Pflichtfeld `tenantId`
 ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)), das Ereignis der Relationsänderung gleichermaßen
-(`RelationChanged.v2`, [`SPEC-291`](../../../spec/spezifikation.md#6-externe-verträge)); der Nachrichtenschlüssel bleibt
+(`RelationChanged.v2`, [`SPEC-291`](../../../spec/specification.md#6-externe-verträge)); der Nachrichtenschlüssel bleibt
 die Objektkennung.
 
 Ereignisse tragen keine Attributwerte, keine Namen, Begründungen oder Urheber; der Inhalt entsteht einmal mit der Zeile
 der Outbox und ändert sich nie
-([`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt)). Wer den Zustand braucht,
+([`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt)). Wer den Zustand braucht,
 liest ihn mit seiner Berechtigung.
 
 Der Versand erfolgt erst nach dem Commit und mindestens einmal; Empfänger sind über stabile Command-IDs und eindeutige
-Event-IDs idempotent ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine
+Event-IDs idempotent ([`SPEC-094`](../../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine
 verteilte Transaktion über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts-
 und Zustellsemantik für jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge
 dauerhaft macht (UnitOfWork-Port, persistente Aufträge), legen
-[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox) und
+[`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox) und
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) fest; diese ADR begründet die Outbox-Atomarität.
 
 ## Verglichene Alternativen
@@ -83,7 +83,7 @@ dauerhaft macht (UnitOfWork-Port, persistente Aufträge), legen
 | A — Direkte Veröffentlichung nach dem Commit ohne Outbox (Best-effort) | Kein zusätzlicher Speicher und kein Relay; geringste Zustellverzögerung | Bricht der Prozess zwischen Commit und Veröffentlichung ab, ist die Mutation bestätigt und das Ereignis ohne Spur verloren; genau diesen Fall prüft [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) mit Prozessabbruch nach dem Commit |
 | B — Verteilte Transaktion über Datenbank und Broker (2PC) | Mutation und Veröffentlichung sind atomar, ohne Outbox-Speicher und Relay | Beide Ressourcen müssten verteilte Transaktionen unterstützen, obwohl das Framework keinen Broker voraussetzen darf ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Verfügbarkeit des Brokers würde zur Bedingung jeder Mutation, und die Architektur sieht ACID nur innerhalb der Object-Service-Grenze vor |
 | C — Change Data Capture auf dem Transaktionslog | Kein Veröffentlichungscode in der Anwendung; Ereignisse folgen aus dem festgeschriebenen Zustand | Verlangt ein Persistenzprodukt mit nutzbarem Transaktionslog und einen zusätzlichen CDC-Prozess, beides ohne verteilte Infrastruktur nicht vorauszusetzen ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)); das Ereignis `ObjectChanged` entsteht nicht im Use Case, sondern müsste aus Tabellenänderungen rekonstruiert werden |
-| **D — Transactional Outbox mit idempotentem Consumer** | Zustand, Audit, Outbox-Eintrag und Aufträge teilen eine lokale ACID-Transaktion: kein bestätigtes Ereignis ohne Zustand und kein Zustand ohne Ereignis; dasselbe Muster trägt lokale persistente Queue und Broker | Der Versand ist mindestens einmal und darf Duplikate erzeugen, jeder Empfänger muss idempotent sein; Outbox-Tabelle und Relay verlangen Betrieb, etwa für Rückstau, Bereinigung und die Quarantäne dauerhaft fehlgeschlagener Aufträge ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)) |
+| **D — Transactional Outbox mit idempotentem Consumer** | Zustand, Audit, Outbox-Eintrag und Aufträge teilen eine lokale ACID-Transaktion: kein bestätigtes Ereignis ohne Zustand und kein Zustand ohne Ereignis; dasselbe Muster trägt lokale persistente Queue und Broker | Der Versand ist mindestens einmal und darf Duplikate erzeugen, jeder Empfänger muss idempotent sein; Outbox-Tabelle und Relay verlangen Betrieb, etwa für Rückstau, Bereinigung und die Quarantäne dauerhaft fehlgeschlagener Aufträge ([`SPEC-119`](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)) |
 
 Zum Inhalt der Ereignisse:
 
@@ -105,24 +105,24 @@ Zum Inhalt der Ereignisse:
   lässt unterschiedliche Reihenfolgen ausdrücklich zu). Folgeverarbeitung ist erst nach Commit und Versand sichtbar,
   nicht synchron.
 - Negativ: Die Outbox liegt im selben Datenspeicher wie der Objektzustand; der Persistenzadapter muss den Rollback aller
-  Teile garantieren ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)), ohne
+  Teile garantieren ([`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox)), ohne
   Messaging-Adapter
   über den Port des Transaktionsadapters.
 - Folgepflicht: Die Crash-Punkte vor Commit, nach Commit vor Zustellung und während der Konsumentenverarbeitung werden
   als Fault-Injection-Fixtures geführt
-  ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)).
+  ([`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Smoke der Basiskomposition | Crash nach Commit verliert kein Event | `make embedded-smoke` |
-| E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E | `E2E-005`: Crash nach Commit, Wiederanlauf und Replay erzeugen keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn `E2E-005`
-([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) eine verlorene oder
+([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) eine verlorene oder
 doppelte fachliche Wirkung meldet, oder wenn der Vergleichstest mit einem und zwei Workern
 ([`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)) gegen die Zielwerte den
 Outbox-Versand oder die Outbox-Tabelle als Engpass ausweist.

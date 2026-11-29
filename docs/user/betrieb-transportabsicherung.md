@@ -1,7 +1,7 @@
 # TLS-Verbindungen betreiben
 
 **Art dieses Dokuments:** Betriebsanleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
-die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
+die [Spezifikation](../../spec/specification.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
 Spezifikation.
 
 **Für wen:** für den Plattformbetreiber einer Installation, der die TLS-Einstellungen festlegt und verantwortet, und für

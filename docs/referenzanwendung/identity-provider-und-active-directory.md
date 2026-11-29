@@ -118,7 +118,7 @@ gibt sie frei ([Ablauf](../user/identitaeten-verwalten.md#das-löschen-ohne-best
 
 Ein Client sendet bei einer Wiederholung dieselbe `commandId`
 ([Wiederholungen sicher machen](../user/komposition.md#wiederholungen-sicher-machen)). Maßgeblich sind die
-[externen Verträge der Spezifikation](../../spec/spezifikation.md#6-externe-verträge).
+[externen Verträge der Spezifikation](../../spec/specification.md#6-externe-verträge).
 
 ## 5. Policy und Rollen im Beispiel
 

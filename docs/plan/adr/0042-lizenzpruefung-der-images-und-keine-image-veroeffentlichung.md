@@ -12,17 +12,17 @@
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)
 
-**Schärft:** [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy),
-[`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel),
-[`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)
+**Schärft:** [`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-070`](../../../spec/specification.md#spec-070--vulnerability-license-policy),
+[`SPEC-116`](../../../spec/specification.md#spec-116--supply-chain-negativtestorakel),
+[`SPEC-062`](../../../spec/specification.md#spec-062--publikationsmetadaten-und-supply-chain)
 
 ## Kontext
 
 Die Lizenzpolitik gilt für veröffentlichte Artefakte und für Images, die der Build erzeugt, und sie sperrt GPL ohne
 Classpath-Ausnahme ([`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) b)).
 Eine Ausnahme kann eine verbotene Lizenz nicht legitimieren
-([`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)). Ein Image auf Basis
+([`SPEC-071`](../../../spec/specification.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)). Ein Image auf Basis
 einer Linux-Distribution bringt Betriebssystempakete unter GPL mit; ohne eigene Regel wäre jedes Release blockiert.
 
 **Belege.** [`belege/0042/`](belege/0042/): In einem per Digest gepinnten JRE-Basis-Image mit 140 Paketen nennen 120
@@ -70,7 +70,7 @@ Weitergeben an. Ohne die Regel wäre ein Image auf einer verbreiteten Linux-Dist
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Lizenzprüfung | `SC-11`: ein Paket des Basis-Images unter GPL ergibt `PASS` mit Ausweis, ein hinzugefügtes unter derselben Lizenz `FAIL` | `make supply-chain-check` |
 | Publikationsprüfung | Die Publikationsmatrix führt kein Container-Image | `make publication-check` |

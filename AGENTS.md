@@ -26,7 +26,7 @@ Das **Regelwerk der adoptierten Baseline** ist die **präsente,
 nachschlagbare Vertiefung** zu diesem Briefing: ein self-navigierbares
 **Modul-Bundle** (`README.md` = Index). Beim Bootstrap wird das
 self-contained Release-ZIP
-(<https://github.com/pt9912/ai-harness-course/releases/download/v6.18.1/lab-regelwerk.zip>)
+(<https://github.com/pt9912/ai-harness-course/releases/download/v7.0.0/lab-regelwerk.zip>)
 **committet vendored** unter `.harness/baseline/<tag>/{regelwerk,templates}/`
 (Regelwerk *und* Templates parallel, netzlos materialisiert samt `SHA256SUMS`
 — Vorgehen siehe
@@ -59,7 +59,7 @@ statt frei zu formulieren.
 In dieser Reihenfolge:
 
 1. [`spec/lastenheft.md`](spec/lastenheft.md) — vertraglich abnahmebindend.
-2. [`spec/spezifikation.md`](spec/spezifikation.md) — technisch verbindlich, fortschreibbar.
+2. [`spec/specification.md`](spec/specification.md) — technisch verbindlich, fortschreibbar.
 3. [`spec/architecture.md`](spec/architecture.md) — Komponenten- und Sequenzsicht.
 4. [`docs/plan/adr/`](docs/plan/adr/) — ADR-Verzeichnis und -Index.
 5. [`docs/plan/planning/in-progress/roadmap.md`](docs/plan/planning/in-progress/roadmap.md) — Wellen-Sequenz.
@@ -72,19 +72,22 @@ In dieser Reihenfolge:
 
 
 
-### 3.1 Docker-only
+### 3.1 Gepinnte Werkzeuge
 
+Build, Tests und Gates laufen über `make`. Welche Version eines Werkzeugs gilt, steht im Repo: `d-check.mk`,
+`tools/repo/tool-pins.txt` und die Inventare der Umgebungsprüfung. Einen Rechner richtet `./.viper.sh` ein.
+Testumgebungen (Datenbanken, Keycloak, Broker, Verzeichnisdienste) laufen mit Docker Compose aus per Digest
+gepinnten Images.
 
+**Falsch:** ein Skript oder Target benutzt ein Werkzeug, das weder gepinnt ist noch in einem Inventar steht.
+**Richtig:** Das Werkzeug kommt mit Pin bzw. Prüfform dorthin; neue Targets entstehen in `repo.mk` und bekommen
+ihre Zeile in `harness/README.md` §Sensors.
 
-Kein lokales JDK, Kotlin-, Gradle- oder Maven-Install. Alles läuft über
-`make` (das Docker nutzt). Der Rechner braucht nur Docker und GNU `make`.
+**Begründung:** Toolchain-Reproduzierbarkeit — der Pin legt fest, die Prüfung belegt.
 
-**Falsch:** ein Build mit Gradle oder Maven direkt auf dem Rechner.
-**Richtig:** ein `make`-Target, das den Lauf in einem Container fährt — heute
-`make gates`; neue Build- und Test-Targets entstehen in `repo.mk` und
-bekommen ihre Zeile in `harness/README.md` §Sensors.
-
-**Begründung:** Toolchain-Reproduzierbarkeit + Supply-Chain-Defense.
+**Durchsetzung:** `make environment-check`, `make environment-check-repo` und `make d-check-verify` stehen in
+`make gates`. Die Versionen der Build-Werkzeuge prüft `.viper.sh` beim Einrichten; ein Gate dafür gibt es noch
+nicht, bis dahin hält der Reviewer die Regel.
 
 ### 3.2 Suppression-Verbot
 
@@ -165,7 +168,7 @@ als auflösbaren Anker, nicht die Chronik; das Drift-Log der Roadmap trägt nur
 Umplanungen, keine Schließungen und keine erreichten Meilensteine.
 
 **Begründung:** Die Abwägung gehört in die ADR, die Historie in `git`, die
-Herkunft in **ein** auflösbares Feld (`LH-*`, `ADR-*`, `· seit welle-<Kennung>`).
+Herkunft in **ein** auflösbares Feld (`LH-*`, `ADR-*`, `· seit wave-<Kennung>`).
 Was daneben steht, liest jeder Lauf mit und bezahlt es mit Kontext.
 
 
@@ -205,6 +208,20 @@ Pro Slice:
 6. Repo-weiten Gate-Lauf vor Handoff (`make gates`).
 7. Doku/Indizes aktualisieren, falls ein öffentlicher Vertrag berührt.
 8. Ausgeführte Sensors und verbleibende Risiken berichten — keine Erfolgsmeldung ohne Gate-Ausführung.
+
+**Parallele Läufe.** Das WIP-Limit zählt pro Lauf — je Lauf ein `git worktree`
+(oder ein weiterer Klon) und ein Zweig. Läuft dieser Workflow parallel zu einem
+anderen, bekommt er nach dem Anspruchs-Commit auf dem Hauptzweig seinen eigenen
+Zweig **und** Arbeitsbaum —
+`git worktree add ../<repo>-<lauf> -b <branch-name>` oder ein weiterer Klon —,
+und `Verantwortlich:` nennt Person und Zweig. Nie zwei Läufe in derselben
+Arbeitskopie: Der zweite überschreibt den ersten still. Der Arbeitsbaum liegt
+neben dem Repo, nicht darin, sonst sehen die Gates ihn als zweite Kopie. Ein
+`.gitignore`-Eintrag hilft dem Gate nicht, für git gehört der Pfad trotzdem
+hinein; legt ein Werkzeug ihn ins Repo (etwa Claude Code unter
+`.claude/worktrees/`), steht der Pfad im `ignore` der `.d-check.yml`. Ein Slice
+gehört einem Implementer-Lauf (Baseline-Regelwerk
+`modul-05-planning-harness.md` §Lifecycle als State Machine).
 
 Dieser Workflow deckt ausschließlich die Implementer-Rolle ab. Schritt 8
 ist der Rollenwechsel, kein Abschluss: Bericht → Handoff an Reviewer

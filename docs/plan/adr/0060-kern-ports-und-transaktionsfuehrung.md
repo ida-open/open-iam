@@ -23,16 +23,16 @@
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-440`](../../../spec/spezifikation.md#spec-440--objekt--und-relationsports),
-[`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler),
-[`SPEC-442`](../../../spec/spezifikation.md#spec-442--audit-einer-abweisung),
-[`SPEC-443`](../../../spec/spezifikation.md#spec-443--idempotenz-über-commandid),
-[`SPEC-444`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-445`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore),
-[`SPEC-486`](../../../spec/spezifikation.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns),
-[`SPEC-457`](../../../spec/spezifikation.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung),
-[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)
+[`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler),
+[`SPEC-442`](../../../spec/specification.md#spec-442--audit-einer-abweisung),
+[`SPEC-443`](../../../spec/specification.md#spec-443--idempotenz-über-commandid),
+[`SPEC-444`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-445`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore),
+[`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns),
+[`SPEC-457`](../../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung),
+[`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox)
 
 ## Kontext
 
@@ -58,38 +58,38 @@ Wir wählen **das Transaktionsskript im Anwendungsfall mit einer `UnitOfWork`, d
 1. **Schnitt.** Der Anwendungsfall entscheidet alles Fachliche (Berechtigung, Version, Schema, Regeln, Sperren).
    `UnitOfWork` schreibt fest oder rollt zurück; die Speicher lesen, schreiben, sperren und bilden Verletzungen der
    Datenhaltung auf Codes ab
-   ([`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler)). Der Adapter wiederholt
+   ([`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler)). Der Adapter wiederholt
    nichts; bei einem Konflikt führt der Anwendungsfall das Skript begrenzt oft erneut aus
-   ([`SPEC-445`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Objekte und Relationen haben eigene Driving
-   Ports ([`SPEC-440`](../../../spec/spezifikation.md#spec-440--objekt--und-relationsports)).
+   ([`SPEC-445`](../../../spec/specification.md#3-defaults-und-konstanten)). Objekte und Relationen haben eigene Driving
+   Ports ([`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports)).
 2. **Persistenz-Ports.** Datensätze des Kerns, deren Zugriff der Vertrag selbst festlegt, haben je einen Port; alle
    Datensätze der Module ohne Typbezug gehen über den generischen `RecordStore`, dessen Tabellen das Modul als
    Schemaressource im Format des Frameworks liefert
-   ([`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore),
-   [`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). Der Adapter liest sie, ohne
+   ([`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore),
+   [`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei)). Der Adapter liest sie, ohne
    eine Klasse des Moduls zu laden.
 3. **Verträge zwischen den Modulen.** Die Module arbeiten über interne Verträge in `blf-api` zusammen, darunter
    `ObjectWriter`, `AuthorizationStep`, `CatalogView`, `ActivationParticipant`, `AuditWriter`, `CommandLedger`
-   ([`SPEC-440`](../../../spec/spezifikation.md#spec-440--objekt--und-relationsports) Nr. 6) und `StepEvaluation`
-   ([`SPEC-457`](../../../spec/spezifikation.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung)). Sie
+   ([`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 6) und `StepEvaluation`
+   ([`SPEC-457`](../../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung)). Sie
    sind weder Driving Ports noch öffentliche API und schaffen keine neue Modulabhängigkeit.
 4. **Audit einer Abweisung.** Bricht eine Abweisung die Transaktion ab, wird diese vollständig zurückgerollt; eine neue
    schreibt allein das Ereignis und den vorgesehenen Folgezustand. Erst nach ihrem Commit erreicht der Code den
    Aufrufer; gelingt sie nicht, ist das Ergebnis `PERSISTENCE_UNAVAILABLE`
-   ([`SPEC-442`](../../../spec/spezifikation.md#spec-442--audit-einer-abweisung)).
+   ([`SPEC-442`](../../../spec/specification.md#spec-442--audit-einer-abweisung)).
 5. **Wiederholung eines Aufrufs.** `commandId` gilt je Mandant, Aufrufer und Operation und wird in derselben Transaktion
    aufgezeichnet wie die Wirkung. Derselbe Inhalt liefert nach erneuter Prüfung der Berechtigung das erste Ergebnis,
    anderer Inhalt ist ein Fehler, eine Abweisung hinterlässt nichts. Systemaufrufer (Prozess, Lauf einer Quelle) werden
    ohne Inhaltsvergleich erkannt, weil sie Felder je Versuch neu bestimmen
-   ([`SPEC-443`](../../../spec/spezifikation.md#spec-443--idempotenz-über-commandid),
-   [`SPEC-444`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+   ([`SPEC-443`](../../../spec/specification.md#spec-443--idempotenz-über-commandid),
+   [`SPEC-444`](../../../spec/specification.md#3-defaults-und-konstanten)).
 6. **Fällige Arbeit des Kerns.** Die Worker in `blf-engine` und `blf-security` und der Abbruch in `blf-process` lösen
    ihre Arbeit allein über den Driving Port `BackgroundWorkPort` mit einer geschlossenen Menge von Arbeiten aus; ein
    Prozess wird über `ProcessStepPort` ausgeführt und geweckt. Ein Aufruf nennt einen Mandanten, die Installation oder
    alle Mandanten; im letzten Fall liest der Kern die Mandanten selbst, sodass ein Worker keine Kennung braucht und der
    Port keine preisgibt. Der Port nimmt keinen Sicherheitskontext und fragt keine Policy; wer ihn außerdem aufruft, löst
    allein ohnehin Fälliges früher aus
-   ([`SPEC-486`](../../../spec/spezifikation.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
+   ([`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
 
 ## Verglichene Alternativen
 
@@ -136,7 +136,7 @@ Wie wiederholte Aufrufe erkannt werden:
 ## Konsequenzen
 
 - Positiv: Ein Persistenzadapter trifft keine fachliche Entscheidung; Parität zwischen Adaptern ist an
-  [`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler) prüfbar.
+  [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) prüfbar.
 - Positiv: Module bringen Datensätze mit, ohne dass sich ein Adapter oder die Modulmatrix ändert.
 - Negativ: `blf-engine` trägt die Object-Komponente zusätzlich zur Auswertung, und die internen Verträge sind technisch
   sichtbar, obwohl sie keine öffentliche API sind.
@@ -148,11 +148,11 @@ Wie wiederholte Aufrufe erkannt werden:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Port-Contract-Fixtures | `PERS-CT` je Persistenzadapter ([`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make contract-test` |
-| E2E | `E2E-031` bis `E2E-034` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Persistenzadapter importiert ein IAM-Modul; Kern und IAM-Module importieren keinen Datenbanktreiber ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
+| Port-Contract-Fixtures | `PERS-CT` je Persistenzadapter ([`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make contract-test` |
+| E2E | `E2E-031` bis `E2E-034` ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Persistenzadapter importiert ein IAM-Modul; Kern und IAM-Module importieren keinen Datenbanktreiber ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 

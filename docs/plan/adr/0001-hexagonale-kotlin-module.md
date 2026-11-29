@@ -17,12 +17,12 @@
 [`ARC-008`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-018`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-022`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
-[`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
-[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
-[`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus),
-[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln),
-[`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)
+[`SPEC-022`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check),
+[`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
+[`SPEC-059`](../../../spec/specification.md#spec-059--maven-artefaktkatalog-und-publikationsstatus),
+[`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln),
+[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)
 
 ## Kontext
 
@@ -37,8 +37,8 @@ unterscheiden; die Komposition bildet die Anwendung. Das Framework ist hexagonal
 kein Web-Framework, Persistenz- oder Messagingprodukt gebunden sein. Die Architektursicht lässt Abhängigkeiten
 compile-time nach innen laufen ([Schichten und Constraints](../../../spec/architecture.md#2-schichten-und-constraints));
 das Lastenheft schreibt kein Build-Werkzeug vor, die Spezifikation setzt Gradle-Projektkanten voraus
-([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check),
-[`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain)).
+([`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check),
+[`SPEC-062`](../../../spec/specification.md#spec-062--publikationsmetadaten-und-supply-chain)).
 
 ## Entscheidung
 
@@ -49,10 +49,10 @@ Domain und Application liegen in Gradle-Modulen ohne Abhängigkeit auf Framework
 und Telemetrie-Clients. Driving Adapter rufen Inbound Ports auf, Driven Adapter implementieren Outbound Ports, und die
 Komposition der Anwendung verdrahtet beide; sie ist kein Modul des Frameworks. Abhängigkeiten laufen ausschließlich
 nach innen; Modulzyklen sind verboten. Ob ein Gradle-Modul als Maven-Artefakt veröffentlicht wird, ist davon getrennt
-und in [`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus) geregelt.
+und in [`SPEC-059`](../../../spec/specification.md#spec-059--maven-artefaktkatalog-und-publikationsstatus) geregelt.
 
 Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen legt
-[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln) fest.
+[`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln) fest.
 
 **Teilentscheidung: Rolle je Modul.** Jedes Modul der Modulmatrizen hat genau eine Hauptrolle im Hexagon (Kern,
 Anwendungsschicht, Driving Adapter, Driven Adapter oder eine Rolle außerhalb des Hexagons). Eine zweite Rolle hat ein
@@ -61,7 +61,7 @@ Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eig
 des Moduls folgt der Hauptrolle. In der Liste stehen `blf-engine`, `blf-process`, `blf-security`, `open-iam-identity`,
 `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` (Worker, darunter die der Zeitsteuerung),
 `blf-process-temporal` (Worker der Engine) und die Messaging-Adapter `blf-messaging-kafka` und `blf-messaging-nats`
-(Consumer) ([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Die
+(Consumer) ([`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Die
 Integrationen `blf-spring-boot-starter` und `blf-micronaut` haben allein die Hauptrolle Driving Adapter. Welche
 Messaging-Adapter und Integrationen es gibt, verlangt
 [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a).
@@ -79,9 +79,9 @@ Messaging-Adapter und Integrationen es gibt, verlangt
 |---|---|---|
 | A — Klassische Framework-Schichten in einem Modul (Controller, Service, Repository) | Framework-Funktionen wie Transaktionsverwaltung und Persistenz-Mapping sind in der Fachlogik direkt nutzbar; an den Schichtgrenzen entsteht kein Mapping | Domain-Typen würden Framework- und Persistenztypen enthalten; die in [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) geforderte Unabhängigkeit ist so nicht herstellbar, und der Kern wäre an ein konkretes Framework- und Persistenzprodukt gebunden |
 | B — Hexagonale Schichtung nur über Package-Konventionen in einem Modul | Ports und Adapter ohne Mehr-Modul-Build; der Zuschnitt lässt sich durch Verschieben von Paketen ändern | Der Compiler lässt jeden Import zu, die Richtung wird erst von einer nachgelagerten Importprüfung erkannt; der Kern ist nicht als eigenes Artefakt ohne Adapter-Klassen auslieferbar, wie es [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) für einen von Spring, Kafka und Kubernetes freien Kern verlangt |
-| C — Vertikale Module je logischer Komponente (Metadata, Object, Calculation, …), jeweils intern geschichtet | Änderungen und Besitz je Komponente gebündelt; der Schnitt könnte einem verteilten Deployment folgen | Die Aufteilung auf Services ist Sache des Betriebs ([`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten)) und würde vorweggenommen; die Richtungsregeln müssten je Komponente wiederholt werden, obwohl alle Kompositionen einer Anwendung denselben Engine-Kern nutzen ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
-| D — Schichtmodule (Domain, Application, Adapter) mit Maven-Reaktor-Modulen statt Gradle | Maven ist das Zielformat der Publikation ([`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)): POMs entstehen ohne Umweg, und deklarierte Abhängigkeiten sind ebenfalls zur Compile-Zeit begrenzt | Maven kennt keine Trennung von `api` und `implementation`: Compile-Abhängigkeiten sind für Verbraucher transitiv sichtbar, sodass der Kern Adaptertypen nicht vor ihnen verbergen kann; zudem setzt [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain) für veröffentlichte JARs neben dem POM Gradle Module Metadata voraus, und [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests) und [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) legen Gradle-Projektkanten, Gradle-Consumer und Gradle-Plattformen fest; ein Wechsel änderte Gates, Berichte und Consumer-Nachweise, ohne dass das Lastenheft ein Build-Werkzeug vorgibt |
-| **E — Schichtmodule (Domain, Application, Adapter) mit Gradle-Modulgrenzen** | Gradle erlaubt nur deklarierte Abhängigkeiten: ein verbotener Import wird zum Kompilierfehler, eine verbotene Modulkante vom Modulgraph-Check erkannt ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); jede Komposition einer Anwendung bindet dieselben Domain- und Application-Module ein | Jede Adaptergrenze braucht Mapping zwischen Transport- oder Persistenzmodell und Domänenmodell; ein falscher Modulzuschnitt ist teurer zu korrigieren als eine Paketverschiebung, und der Zuschnitt nach [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) ist normativ |
+| C — Vertikale Module je logischer Komponente (Metadata, Object, Calculation, …), jeweils intern geschichtet | Änderungen und Besitz je Komponente gebündelt; der Schnitt könnte einem verteilten Deployment folgen | Die Aufteilung auf Services ist Sache des Betriebs ([`SPEC-122`](../../../spec/specification.md#spec-122--logische-komponenten)) und würde vorweggenommen; die Richtungsregeln müssten je Komponente wiederholt werden, obwohl alle Kompositionen einer Anwendung denselben Engine-Kern nutzen ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| D — Schichtmodule (Domain, Application, Adapter) mit Maven-Reaktor-Modulen statt Gradle | Maven ist das Zielformat der Publikation ([`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)): POMs entstehen ohne Umweg, und deklarierte Abhängigkeiten sind ebenfalls zur Compile-Zeit begrenzt | Maven kennt keine Trennung von `api` und `implementation`: Compile-Abhängigkeiten sind für Verbraucher transitiv sichtbar, sodass der Kern Adaptertypen nicht vor ihnen verbergen kann; zudem setzt [`SPEC-062`](../../../spec/specification.md#spec-062--publikationsmetadaten-und-supply-chain) für veröffentlichte JARs neben dem POM Gradle Module Metadata voraus, und [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-064`](../../../spec/specification.md#spec-064--isolierte-verbraucher--und-conformance-tests) und [`SPEC-108`](../../../spec/specification.md#spec-108--publikationsinvarianten) legen Gradle-Projektkanten, Gradle-Consumer und Gradle-Plattformen fest; ein Wechsel änderte Gates, Berichte und Consumer-Nachweise, ohne dass das Lastenheft ein Build-Werkzeug vorgibt |
+| **E — Schichtmodule (Domain, Application, Adapter) mit Gradle-Modulgrenzen** | Gradle erlaubt nur deklarierte Abhängigkeiten: ein verbotener Import wird zum Kompilierfehler, eine verbotene Modulkante vom Modulgraph-Check erkannt ([`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)); jede Komposition einer Anwendung bindet dieselben Domain- und Application-Module ein | Jede Adaptergrenze braucht Mapping zwischen Transport- oder Persistenzmodell und Domänenmodell; ein falscher Modulzuschnitt ist teurer zu korrigieren als eine Paketverschiebung, und der Zuschnitt nach [`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix) ist normativ |
 
 ## Konsequenzen
 
@@ -96,23 +96,23 @@ Messaging-Adapter und Integrationen es gibt, verlangt
   ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
   Out-of-Scope).
 - Folgepflicht: Die Abhängigkeitsrichtung je Modul
-  ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
-  [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)) wird als Build-Regel durchgesetzt;
+  ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
+  [`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln)) wird als Build-Regel durchgesetzt;
   die Negativfixtures `ARCH-NEG-01` (Spring-Import im Core) und `ARCH-NEG-02` (zyklische Gradle-Abhängigkeit) aus
-  [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures) belegen, dass der Check
+  [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) belegen, dass der Check
   anschlägt.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Gradle-Projektgraph, Importprüfung und Bytecode-Regeln (Regeln: [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | Ein Framework-, Adapter- oder Client-Import in Domain oder Application wird erkannt (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
-| Hexagon-Regeln je Modul und Paket (Regeln: [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` nach der Prüfmatrix von SPEC-279 Nr. 4: `HEX-01` mit `ARCH-NEG-14` und `ARCH-NEG-02`, `HEX-02` mit `ARCH-NEG-01`, `ARCH-NEG-08` und `ARCH-NEG-10`, `HEX-03` mit `ARCH-NEG-15`, `HEX-04` mit `ARCH-NEG-16`, `HEX-05` mit `ARCH-NEG-17` und `ARCH-NEG-09`, `HEX-06` mit `ARCH-NEG-07`, `ARCH-NEG-03` und `ARCH-NEG-04`, dazu für `HEX-06` die Port-Contracts und ein fachliches Review; ein Modul ohne Rolle in der Tabelle ist ein Fehler des Prüfaufbaus, ein Paket `adapter.driving`/`adapter.driven` außerhalb der Liste ein Befund (`HEX-01`) | `make architecture-check`, `make contract-test` |
-| Gradle-Projektgraph | Eine zyklische Modulabhängigkeit und eine Kante entgegen der Richtung nach innen werden erkannt (`ARCH-NEG-02`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures); [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| Gradle-Projektgraph, Importprüfung und Bytecode-Regeln (Regeln: [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | Ein Framework-, Adapter- oder Client-Import in Domain oder Application wird erkannt (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
+| Hexagon-Regeln je Modul und Paket (Regeln: [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` nach der Prüfmatrix von SPEC-279 Nr. 4: `HEX-01` mit `ARCH-NEG-14` und `ARCH-NEG-02`, `HEX-02` mit `ARCH-NEG-01`, `ARCH-NEG-08` und `ARCH-NEG-10`, `HEX-03` mit `ARCH-NEG-15`, `HEX-04` mit `ARCH-NEG-16`, `HEX-05` mit `ARCH-NEG-17` und `ARCH-NEG-09`, `HEX-06` mit `ARCH-NEG-07`, `ARCH-NEG-03` und `ARCH-NEG-04`, dazu für `HEX-06` die Port-Contracts und ein fachliches Review; ein Modul ohne Rolle in der Tabelle ist ein Fehler des Prüfaufbaus, ein Paket `adapter.driving`/`adapter.driven` außerhalb der Liste ein Befund (`HEX-01`) | `make architecture-check`, `make contract-test` |
+| Gradle-Projektgraph | Eine zyklische Modulabhängigkeit und eine Kante entgegen der Richtung nach innen werden erkannt (`ARCH-NEG-02`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures); [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn ein Adapter der Modulmatrix ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix))
+Erneut prüfen, wenn ein Adapter der Modulmatrix ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix))
 nur anschließbar ist, indem ein Port-Vertrag einen Framework- oder Adaptertyp in Domain oder Application führt, oder
 wenn ein weiteres Modul eine zweite Rolle braucht, sodass die Liste der Teilentscheidung wächst.
 

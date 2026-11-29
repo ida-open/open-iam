@@ -1,7 +1,7 @@
 # Anwenderdokumentation: Ich will …
 
 **Art dieses Dokuments:** Wegweiser. Er enthält keine Anforderungen und keine Festlegungen; verbindlich ist
-die [Spezifikation](../../spec/spezifikation.md) des Frameworks.
+die [Spezifikation](../../spec/specification.md) des Frameworks.
 
 **Stand:** Es gibt noch keinen Code und kein Release. Die Anleitungen beschreiben das Verhalten, das die Spezifikation
 festlegt; kein Schritt ist an einem laufenden System erprobt, und Versionsnummern in Beispielen sind Platzhalter.

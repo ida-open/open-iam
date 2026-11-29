@@ -22,19 +22,19 @@
 [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
 
 **Schärft:** [`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
-[`SPEC-053`](../../../spec/spezifikation.md#spec-053--abdeckungsmatrix-der-kompositionen),
-[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
-[`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture),
-[`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
-[`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),
-[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei),
-[`SPEC-300`](../../../spec/spezifikation.md#spec-300--mandantenkontext-und-isolation),
-[`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext),
-[`SPEC-301`](../../../spec/spezifikation.md#spec-301--mandantenverwaltung),
-[`SPEC-302`](../../../spec/spezifikation.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung),
-[`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis),
+[`SPEC-042`](../../../spec/specification.md#spec-042--security-context),
+[`SPEC-053`](../../../spec/specification.md#spec-053--abdeckungsmatrix-der-kompositionen),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture),
+[`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog),
+[`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen),
+[`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister),
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei),
+[`SPEC-300`](../../../spec/specification.md#spec-300--mandantenkontext-und-isolation),
+[`SPEC-480`](../../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext),
+[`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung),
+[`SPEC-302`](../../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung),
+[`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis),
 [`ARC-071`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-072`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-073`](../../../spec/architecture.md#1-komponenten-übersicht)
@@ -53,11 +53,11 @@ Audit, Schlüssel und Testaufbau jeder Komposition.
 
 Eine Installation ist die Einheit aus Datenhaltung und Prozessen, ein Mandant ein Datenraum darin. Ein externer
 Identitätsbereich (Realm, Domäne, Konto, Namespace eines Zielsystems) ist kein Mandant
-([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen)).
+([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen)).
 
 Entscheidungsdruck: Jede Lösung mit gemeinsamer Datenhaltung verschiebt die Isolationsgarantie von der Infrastruktur in
 jede Abfrage, und ein vergessener Filter ist ein Datenleck (`THR-012`,
-[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)). Zugleich bleibt der Kern
+[`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)). Zugleich bleibt der Kern
 domänenneutral ([ADR-0008](0008-generischer-framework-kern.md)); ein Datenraum je Aufruf ist ein generisches Konzept,
 kein IAM-Wissen.
 
@@ -66,8 +66,8 @@ kein IAM-Wissen.
 Wir wählen **eine gemeinsame Datenhaltung mit gemeinsamen Tabellen, in denen jede Zeile eines Mandanten die
 Mandantenkennung `tenantId` trägt; jeder Aufruf eines Ports trägt den Mandantenkontext, und der Persistenzadapter
 erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
-([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
+([`SPEC-042`](../../../spec/specification.md#spec-042--security-context),
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
 
 1. **Zuordnung.** Objekte, Relationen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Zugriffsanfragen,
    Rezertifizierungskampagnen ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), Audit, Löschprotokoll,
@@ -84,25 +84,25 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
    Mandanten für den Aufruf eines Principals nicht aus einem verifizierten Claim, setzt er ihn allein, wenn verifizierte
    Angaben der Authentisierung den Principal für ihn ausweisen, sonst weist er mit `ACCESS_DENIED` vor jedem
    Datenzugriff ab; `permissions` und Policy weisen keinen Mandanten aus
-   ([`SPEC-300`](../../../spec/spezifikation.md#spec-300--mandantenkontext-und-isolation) Nr. 3, `ISO-08`). Fehlt der
+   ([`SPEC-300`](../../../spec/specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3, `ISO-08`). Fehlt der
    Kontext oder ist er mehrdeutig, weist das Framework den Aufruf vor jedem Zugriff mit einem eindeutigen Fehlercode ab;
    ein gesperrter Mandant weist Aufrufe ebenso ab
-   ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+   ([`SPEC-042`](../../../spec/specification.md#spec-042--security-context)).
 
    **Bindung der Aussteller.** Eine zweite Pflicht jedes Driving Adapters, der Principals eines Ausstellers annimmt: Je
    Aussteller ist ausdrücklich genau eine Angabe festgelegt, eine nicht leere Liste der Mandanten, für die er gilt, oder
    alle mit Begründung; einen Default gibt es nicht. Einen Aufruf für einen anderen Mandanten, auch eine Aktion der
    Mandantenverwaltung an ihm, weist er mit `ACCESS_DENIED` vor jedem Datenzugriff ab, gleich woher er den Mandanten
-   nimmt ([`SPEC-300`](../../../spec/spezifikation.md#spec-300--mandantenkontext-und-isolation) Nr. 2 e), `ISO-09`). Der
+   nimmt ([`SPEC-300`](../../../spec/specification.md#spec-300--mandantenkontext-und-isolation) Nr. 2 e), `ISO-09`). Der
    OIDC-Adapter setzt das in seiner Konfiguration um
    ([ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)).
 3. **Isolation im Persistenzadapter.** Der Adapter setzt die Mandantenkennung in jede Abfrage und jede Mutation; die
    abgeleitete Schemadatei führt `tenant_id` an jeder mandantengebundenen Tabelle, Primärschlüssel und Indizes
    berücksichtigen sie, Eindeutigkeitsindizes gelten je Mandant
-   ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
+   ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
    Port-Contract-Fixtures aller Ports prüfen die Isolation: Ein Zugriff über die Mandantengrenze liefert nichts, ändert
    nichts und verrät nichts; jeder eigene Adapter besteht sie
-   ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)).
+   ([`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)).
 4. **Wirkung für den Aufrufer.** Ein Objekt eines anderen Mandanten verhält sich wie ein nicht vorhandenes, mit
    demselben Fehler und ohne Hinweis auf seine Existenz. Es gibt keine mandantenübergreifende Abfrage, Auswertung oder
    Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff über Mandanten.
@@ -174,7 +174,7 @@ Zur Bindung eines Ausstellers an Mandanten:
   alle Mandanten der Installation (`THR-012`).
 - Negativ: Wo der Adapter den Kontext aus einem Claim liest, bestimmt der Aussteller des Tokens den Mandanten unter
   denen, für die er gilt; die Vertrauensgrenze ist der konfigurierte Aussteller
-  ([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)).
+  ([`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze)).
 - Negativ: Die Bindung der Aussteller erzwingt der Driving Adapter; bei einem eigenen belegt sie allein der
   Vertragsfall, und ein Aufruf, der keinen Mandanten nennt, unterliegt ihr nicht.
 - Negativ: Datenhaltung, Last und Ausfall teilen sich alle Mandanten einer Installation; Appends der Audit-Kette
@@ -190,15 +190,15 @@ Zur Bindung eines Ausstellers an Mandanten:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E | `E2E-010`: Zugriff eines Principals, der nur in Mandant A berechtigt ist, auf Mandant B in derselben Installation verweigert, ohne Datenleck, Mutation oder Ereignis ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| Security-Negativtest | `SEC-12`: Aufruf ohne und mit mehrdeutigem Mandantenkontext und Zugriff über die Mandantengrenze werden abgewiesen, ohne Hinweis auf die Existenz eines fremden Objekts ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Security-Negativtest und E2E | Ein Principal mit der Berechtigung zum Sperren des eigenen Mandanten sperrt diesen, nicht einen fremden; ein gesperrter Mandant weist auch das Aufheben durch den eigenen Principal ab; die Berechtigung wird nur in der Policy des Mandanten zugeteilt; das Anlegen erzeugt ein Ereignis in der Kette des neuen Mandanten ([`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis), [`SPEC-302`](../../../spec/spezifikation.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung)) | `make security-negative-test`, `make e2e-embedded`, `make e2e-distributed` |
-| Security-Negativtest und Vertragsfall | `SEC-74` am Testaufbau mit einem Driving Adapter, der den Mandanten aus einem Header nimmt, samt Gegenprobe ohne Bindung, und `ISO-08` je Driving Adapter, der ihn nicht aus einem Claim nimmt: ein nicht ausgewiesener Mandant wird vor jedem Datenzugriff abgewiesen ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis)) | `make security-negative-test`, `make contract-test` |
-| Security-Negativtest und Vertragsfall | `SEC-80` am OIDC-Adapter und `ISO-09` je Driving Adapter, der Principals eines Ausstellers annimmt: Ein Mandant, für den der Aussteller nicht gilt, wird vor jedem Datenzugriff abgewiesen, und eine Konfiguration ohne oder mit beiden Angaben ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis)) | `make security-negative-test`, `make contract-test` |
-| Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make conformance-check` |
-| Ableitungstest des Persistenzadapters | Jede mandantengebundene Tabelle der Schemadatei führt `tenant_id`; Primärschlüssel und Eindeutigkeitsindizes berücksichtigen sie ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
+| E2E | `E2E-010`: Zugriff eines Principals, der nur in Mandant A berechtigt ist, auf Mandant B in derselben Installation verweigert, ohne Datenleck, Mutation oder Ereignis ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Security-Negativtest | `SEC-12`: Aufruf ohne und mit mehrdeutigem Mandantenkontext und Zugriff über die Mandantengrenze werden abgewiesen, ohne Hinweis auf die Existenz eines fremden Objekts ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtest und E2E | Ein Principal mit der Berechtigung zum Sperren des eigenen Mandanten sperrt diesen, nicht einen fremden; ein gesperrter Mandant weist auch das Aufheben durch den eigenen Principal ab; die Berechtigung wird nur in der Policy des Mandanten zugeteilt; das Anlegen erzeugt ein Ereignis in der Kette des neuen Mandanten ([`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis), [`SPEC-302`](../../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung)) | `make security-negative-test`, `make e2e-embedded`, `make e2e-distributed` |
+| Security-Negativtest und Vertragsfall | `SEC-74` am Testaufbau mit einem Driving Adapter, der den Mandanten aus einem Header nimmt, samt Gegenprobe ohne Bindung, und `ISO-08` je Driving Adapter, der ihn nicht aus einem Claim nimmt: ein nicht ausgewiesener Mandant wird vor jedem Datenzugriff abgewiesen ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis)) | `make security-negative-test`, `make contract-test` |
+| Security-Negativtest und Vertragsfall | `SEC-80` am OIDC-Adapter und `ISO-09` je Driving Adapter, der Principals eines Ausstellers annimmt: Ein Mandant, für den der Aussteller nicht gilt, wird vor jedem Datenzugriff abgewiesen, und eine Konfiguration ohne oder mit beiden Angaben ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-304`](../../../spec/specification.md#spec-304--mandantentrennung-im-nachweis)) | `make security-negative-test`, `make contract-test` |
+| Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make conformance-check` |
+| Ableitungstest des Persistenzadapters | Jede mandantengebundene Tabelle der Schemadatei führt `tenant_id`; Primärschlüssel und Eindeutigkeitsindizes berücksichtigen sie ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -214,7 +214,7 @@ Erneut prüfen, wenn
 - ein Auftraggeber verlangt, dass ein Mandant weitere Übergänge der Mandantenverwaltung (Aufheben, Löschvormerkung)
   selbst auslöst, oder ein Fall zeigt, dass das Sperren des eigenen Mandanten missbraucht wurde, um ihn abzuschalten;
 - die Lastmessung
-  ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung))
+  ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung))
   zeigt, dass die Last eines Mandanten die Zielwerte von
   [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) für andere Mandanten verfehlen lässt.
 

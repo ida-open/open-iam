@@ -24,12 +24,12 @@
 [`ARC-103`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-107`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-108`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-09.a`](../../../spec/spezifikation.md#lh-fa-09a--framework-als-eingebundene-bibliothek),
-[`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag),
-[`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung),
-[`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten),
-[`SPEC-432`](../../../spec/spezifikation.md#spec-432--integrationen-für-spring-boot-und-micronaut),
-[`SPEC-434`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`LH-FA-09.a`](../../../spec/specification.md#lh-fa-09a--framework-als-eingebundene-bibliothek),
+[`SPEC-099`](../../../spec/specification.md#spec-099--primärer-consumer-vertrag),
+[`SPEC-101`](../../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung),
+[`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten),
+[`SPEC-432`](../../../spec/specification.md#spec-432--integrationen-für-spring-boot-und-micronaut),
+[`SPEC-434`](../../../spec/specification.md#3-defaults-und-konstanten)
 
 ## Kontext
 
@@ -53,7 +53,7 @@ aufruft**.
 1. **Ausdrücklicher Aufruf.** Weder Konstruktion noch Verdrahtung initialisieren. Bis zum Zustand `READY` weist jede
    Operation jedes anderen Driving Ports ab, vor jeder anderen Prüfung und ohne Wirkung, und kein Worker oder Consumer
    läuft; die Driving Ports prüfen das selbst.
-2. **Feste Reihenfolge** ([`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten)): Ports
+2. **Feste Reihenfolge** ([`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten)): Ports
    und Konfiguration, Typen, Verbindungen, die Schritte eines angegebenen Restores, die Einstellungen der Installation,
    die Ablage, dann `READY` und das Aufnehmen der offenen Arbeit. Module und Adapter nehmen über einen Vertrag teil,
    sodass der Kern kein IAM-Modul kennt.
@@ -65,7 +65,7 @@ aufruft**.
 5. **Restore vom Betreiber.** Dass die Datenhaltung zurückgesetzt wurde, nennt er mit der Anfrage; das Framework erkennt
    es nicht selbst ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)).
 6. **Integrationen**
-   ([`SPEC-432`](../../../spec/spezifikation.md#spec-432--integrationen-für-spring-boot-und-micronaut)).
+   ([`SPEC-432`](../../../spec/specification.md#spec-432--integrationen-für-spring-boot-und-micronaut)).
    `blf-spring-boot-starter` und `blf-micronaut` bilden `FrameworkLifecycle` aus den von der Anwendung bereitgestellten
    Ports, reichen die Konfiguration durch und rufen Initialisierung und Abschalten selbst auf. Sie binden keinen
    Adapter, enthalten keine Fachlogik und sind keine Komposition.
@@ -104,21 +104,21 @@ Für die Integrationen:
 - Negativ: Ist die Ablage nicht lesbar, bedient eine neu gestartete Instanz nichts.
 - Negativ: Ohne Restore-Angabe wird die Ablage dennoch angewendet, aber keine Lücke des Audits erfasst, nichts Offenes
   verworfen und kein zeitgesteuerter Übergang aufgeschoben
-  ([`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten) Nr. 6); eine Instanz ohne
+  ([`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 6); eine Instanz ohne
   Angabe kann bedienen, bevor eine andere diese Schritte beendet hat.
 - Negativ: Bei Aufteilung auf mehrere Prozesse wartet keiner auf das, was allein ein anderer anwendet.
 - Folgepflicht: Ein neuer Driving Port prüft den Zustand; die offenen Prüfungen zu Micronaut und zu den
-  Laufzeitversionen ([`SPEC-432`](../../../spec/spezifikation.md#spec-432--integrationen-für-spring-boot-und-micronaut))
+  Laufzeitversionen ([`SPEC-432`](../../../spec/specification.md#spec-432--integrationen-für-spring-boot-und-micronaut))
   sind vor der Umsetzung zu belegen.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E | `E2E-028` (Initialisierung und Abschalten) ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| E2E je Integration | `START-E2E-001` bis `START-E2E-004` an je einem Testaufbau ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-embedded` |
-| Security-Negativtest | `SEC-70` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Abhängigkeitsprüfung | Kein Artefakt von Spring oder Micronaut und kein Integrationsmodul ist Pflichtabhängigkeit der IAM-Module ([`SPEC-106`](../../../spec/spezifikation.md#spec-106--dependency--sbom--und-security-gates)) | `make dependency-check` |
+| E2E | `E2E-028` (Initialisierung und Abschalten) ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E je Integration | `START-E2E-001` bis `START-E2E-004` an je einem Testaufbau ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-embedded` |
+| Security-Negativtest | `SEC-70` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Abhängigkeitsprüfung | Kein Artefakt von Spring oder Micronaut und kein Integrationsmodul ist Pflichtabhängigkeit der IAM-Module ([`SPEC-106`](../../../spec/specification.md#spec-106--dependency--sbom--und-security-gates)) | `make dependency-check` |
 
 ## Re-Evaluierungs-Trigger
 

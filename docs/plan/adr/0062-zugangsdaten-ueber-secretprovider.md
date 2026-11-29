@@ -17,9 +17,9 @@
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
 [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 
-**Schärft:** [`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),
-[`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
-[`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung)
+**Schärft:** [`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen),
+[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung)
 
 ## Kontext
 
@@ -36,7 +36,7 @@ verlangt einen Neustart. Kann ein Mandant eine Referenz selbst nennen, kann er a
 ## Entscheidung
 
 Wir wählen **einen Driven Port `SecretProvider`, der eine Referenz je Versuch bzw. Verbindungsaufbau auflöst**
-([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) f)).
+([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) f)).
 
 1. **Nur Referenzen.** Konfigurationen und Bindungen nennen eine Referenz, nie den Wert; Referenzen für Ziele und
    Quellen setzt allein der Betreiber
@@ -63,11 +63,11 @@ Wir wählen **einen Driven Port `SecretProvider`, der eine Referenz je Versuch b
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Port-Contract-Fixtures je Adapter | `resolve` liefert allein die vier Arten; ohne angebundenen Port scheitert die Initialisierung, wenn eine Referenz genannt ist; ein Fehler ist vorübergehend ohne schreibenden Aufruf; jeder Versuch ruft erneut ([`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen) f) (1) bis (3), [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
-| Security-Negativtests | `SEC-14` (Zugangsdaten-Leck) ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| E2E | `E2E-009`: keine Secrets in Traces und Logs ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Port-Contract-Fixtures je Adapter | `resolve` liefert allein die vier Arten; ohne angebundenen Port scheitert die Initialisierung, wenn eine Referenz genannt ist; ein Fehler ist vorübergehend ohne schreibenden Aufruf; jeder Versuch ruft erneut ([`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) f) (1) bis (3), [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
+| Security-Negativtests | `SEC-14` (Zugangsdaten-Leck) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| E2E | `E2E-009`: keine Secrets in Traces und Logs ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

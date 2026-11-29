@@ -23,22 +23,22 @@
 [`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-040`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat),
-[`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel),
-[`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog),
-[`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix),
-[`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery),
-[`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes),
-[`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag),
-[`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme),
-[`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
-[`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-177`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
-[`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e),
-[`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)
+[`SPEC-083`](../../../spec/specification.md#spec-083--e2e-szenarioformat),
+[`SPEC-084`](../../../spec/specification.md#spec-084--e2e-runner-und-orakel),
+[`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog),
+[`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix),
+[`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery),
+[`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes),
+[`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag),
+[`SPEC-090`](../../../spec/specification.md#spec-090--abgrenzung-und-abnahme),
+[`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus),
+[`SPEC-175`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-176`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-177`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
+[`SPEC-118`](../../../spec/specification.md#spec-118--library-first-verifikation-und-iam-consumer-e2e),
+[`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)
 
 ## Kontext
 
@@ -61,24 +61,24 @@ bildet die Anwendung, nicht das Framework: Der Nachweis des Frameworks bildet in
 und mehreren Services) ([Zweck und Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich)); Parität
 und End-to-End-Tests beider sind Release-Gate. Der Framework-Kern bleibt IAM-unabhängig
 ([ADR-0008](./0008-generischer-framework-kern.md)); der Szenariokatalog setzt keine IAM-Fachobjekte voraus
-([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)).
+([`SPEC-083`](../../../spec/specification.md#spec-083--e2e-szenarioformat)).
 
 Eine Installation führt mehrere Mandanten in gemeinsamen Tabellen
 ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
-[`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)), `E2E-010` prüft die Mandantentrennung
+[`SPEC-042`](../../../spec/specification.md#spec-042--security-context)), `E2E-010` prüft die Mandantentrennung
 ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
-das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
-[`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die Testumgebung samt Produkten der Harnesses
-[`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix). Die Spezifikation legt
-Szenarioformat ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)), Runner
-([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)), Katalog
-([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)), Testumgebung
-([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)), Fault Injection
-([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)), CI-Stufen
-([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)), Report
-([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)), Abgrenzung
-([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)) und Ergebnisstatus
-([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) fest; Entscheidungsdruck
+das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/specification.md#3-defaults-und-konstanten) und
+[`SPEC-176`](../../../spec/specification.md#3-defaults-und-konstanten), die Testumgebung samt Produkten der Harnesses
+[`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix). Die Spezifikation legt
+Szenarioformat ([`SPEC-083`](../../../spec/specification.md#spec-083--e2e-szenarioformat)), Runner
+([`SPEC-084`](../../../spec/specification.md#spec-084--e2e-runner-und-orakel)), Katalog
+([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)), Testumgebung
+([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)), Fault Injection
+([`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)), CI-Stufen
+([`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)), Report
+([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag)), Abgrenzung
+([`SPEC-090`](../../../spec/specification.md#spec-090--abgrenzung-und-abnahme)) und Ergebnisstatus
+([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) fest; Entscheidungsdruck
 ist der Zuschnitt von Fixtures, Runner und Orakel, der eine Fachsemantik für jede Komposition prüft, ohne
 Infrastrukturunterschiede zu verdecken.
 
@@ -89,48 +89,48 @@ Kompositions-Harness-Adaptern; die Parität wird über normalisierte fachliche E
 
 - **Szenariokatalog** ([`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht)): Verbindliche Zielabdeckung
   sind alle Szenarien des Katalogs nach
-  [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog); die Menge führt die
+  [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog); die Menge führt die
   Spezifikation, diese ADR friert sie nicht ein. Jeder Schritt eines Szenarios ist ein öffentlicher Driving-Port-Command
   oder eine kontrollierte Fault-Injection-Aktion.
 - **Kompositions-Harness** ([`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht)): Derselbe Runner lädt
   dasselbe Fixture in der Basiskomposition und in der weiteren Komposition. Die Basiskomposition läuft ohne Kubernetes,
   Messaging-Broker oder Temporal, die weitere Komposition prüft Services, Broker, Workflow-Engine und Worker und
   zusätzlich ein Kubernetes-Deployment
-  ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)). Jeder Test startet aus
+  ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)). Jeder Test startet aus
   einem isolierten Seed-Zustand mit fixierter Clock und gepinnter Regelversion.
 - **Orakel** ([`ARC-039`](../../../spec/architecture.md#1-komponenten-übersicht)): Assertions prüfen kanonisierte
   fachliche Endzustände und Nebenwirkungen (Objektzustand, Decision Trace, Prozessstatus, Audit, Outbox,
   Snapshot-Version, externe Effekte) statt technischer Transportdetails. Technische IDs, Uhrzeiten und interne
   Nachrichtenreihenfolgen werden nur verglichen, wenn sie eine fachliche Invariante darstellen
-  ([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)).
+  ([`SPEC-084`](../../../spec/specification.md#spec-084--e2e-runner-und-orakel)).
 - **Parität**: Der Paritätsreport vergleicht den `normalizedResultDigest` je Szenario beider Kompositionen und
   dokumentiert
-  Abweichungen als strukturierten Diff ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)).
+  Abweichungen als strukturierten Diff ([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag)).
 - **Gate** ([`ARC-040`](../../../spec/architecture.md#1-komponenten-übersicht)): Pflicht-E2E sind CI- und Release-Gates
-  nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) mit JUnit XML und
+  nach [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes) mit JUnit XML und
   JSON-Report. Das Gate ist fail-closed: Nur `PASS` ist grün; `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`,
   `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren
-  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Die Läufe beider
+  ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Die Läufe beider
   Kompositionen sind in jedem Release Pflichtchecks.
 - **Funktionen ohne Netzschnittstelle** prüft ein Szenario im Prozess der Anwendung über die öffentliche Funktion, so
   der Vergleich zweier Snapshots (`E2E-030`,
-  [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
+  [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)).
 - **Leistungsmessung:** Die 4 vCPU und 16 GB des Runners teilen sich Lastgenerator, Anwendung bzw. Services und die
   Datenhaltung. Broker, Workflow-Engine, deren Datenhaltung, Datenbank der Ablage, Aussteller, Test-Empfänger und
   Fake-Zielsystem erhalten außerhalb davon je eine feste Obergrenze, die das Ergebnisprotokoll nennt
-  ([`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten), Alternativen unten).
+  ([`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten), Alternativen unten).
 
 Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Abläufe gehören nicht in den Katalog, sondern
 haben eigene E2E: Lebenszyklus ([ADR-0026](0026-lebenszyklus-der-identitaet.md)), Anträge, Genehmigung, befristete
 Zuweisung und Rezertifizierung ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)), die Keycloak-Integrations-E2E
-([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) und die
+([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) und die
 Library-First-IAM-E2E
-([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Eine
+([`SPEC-118`](../../../spec/specification.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)). Eine
 UI-E2E gibt es nicht, weil das System keine Benutzeroberfläche vorgibt. Die
 Outbox-Semantik, die `E2E-005` prüft, begründet [ADR-0006](./0006-transaktionale-outbox.md). E2E ersetzt weder Unit-,
 Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
-([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
+([`SPEC-090`](../../../spec/specification.md#spec-090--abgrenzung-und-abnahme)).
 
 ## Verglichene Alternativen
 
@@ -138,7 +138,7 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 |---|---|---|
 | A — Nur Unit- und Integrationstests je Komposition | Schnell, ohne Containerumgebung und lokal ausführbar | Beweist nicht, dass Objektänderung, Regelberechnung, Persistenz, Audit, Outbox, Prozessausführung und Zielsystemwirkung als Ablauf zusammenarbeiten ([`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen)); keine Aussage über die Parität der Kompositionen ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)); [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e) verlangt Crash und Wiederanlauf über reale Integrationsgrenzen |
 | B — Getrennte E2E-Suites je Komposition | Jede Suite ist auf die Infrastruktur ihrer Komposition zugeschnitten; kein gemeinsamer Runner nötig | [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) und [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) verlangen dieselben Szenariodefinitionen und Fixtures; zwei getrennt gepflegte Erwartungen driften auseinander, und eine Paritätsabweichung zeigte sich nur als Differenz zweier unabhängiger Orakel |
-| C — Gemeinsame Szenarien mit Doubles (In-Memory-Ersatz für Persistenz, Outbox und Broker) statt echter Komponenten | Schnell, deterministisch und ohne Containerbetrieb; auch die weitere Komposition läuft ohne Broker | [`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel) lässt Testdoubles nur an externen Systemgrenzen zu und [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix) verlangt echte Testdatenbank, Transaktion, Broker und Worker; Crash nach Commit und Replay ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)) prüften bei einem Double nur das Double und nicht die Transaktions- und Outbox-Semantik der Komposition |
+| C — Gemeinsame Szenarien mit Doubles (In-Memory-Ersatz für Persistenz, Outbox und Broker) statt echter Komponenten | Schnell, deterministisch und ohne Containerbetrieb; auch die weitere Komposition läuft ohne Broker | [`SPEC-084`](../../../spec/specification.md#spec-084--e2e-runner-und-orakel) lässt Testdoubles nur an externen Systemgrenzen zu und [`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix) verlangt echte Testdatenbank, Transaktion, Broker und Worker; Crash nach Commit und Replay ([`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)) prüften bei einem Double nur das Double und nicht die Transaktions- und Outbox-Semantik der Komposition |
 | **D — Gemeinsame Fixtures mit einem Runner und zwei Kompositions-Harness-Adaptern, Parität über normalisierte Ergebnisse** | Eine fachliche Erwartung für beide Kompositionen; echte Komponenten und reale Integrationsgrenzen; die Basiskomposition bleibt ohne verteilte Infrastruktur ausführbar und eignet sich als Smoke im Pull Request; Abweichungen erscheinen als strukturierter Diff | Harness- und Orakelpflege für zwei Adapter; Läufe der weiteren Komposition brauchen eine Containerumgebung samt Kubernetes-Testumgebung und laufen deshalb erst auf Main/Integration und Release; die Normalisierung muss eng bleiben, damit sie keine fachliche Abweichung verdeckt |
 
 ### Zuteilung der Nebendienste in der Leistungsmessung
@@ -154,13 +154,13 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 - Positiv: Die fachliche Erwartung eines Szenarios steht einmal im Fixture und gilt für beide Kompositionen; eine
   Abweichung
   zwischen Basiskomposition und weiterer Komposition erscheint im Paritätsreport als Diff des `normalizedResultDigest`
-  ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)).
+  ([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag)).
 - Positiv: Der Lauf der Basiskomposition braucht weder Kubernetes noch Messaging-Broker noch Temporal; im Pull Request
   läuft `make e2e-embedded` mit einem gekennzeichneten Smoke-Subset, auf Main/Integration die vollständigen Pflichtfälle
-  beider Kompositionen ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
+  beider Kompositionen ([`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
 - Positiv: Fehlende Tests, Infrastrukturfehler, Paritätsabweichungen und blockierte Pflichtfälle ergeben keinen grünen
   Release; auch eine dokumentierte Risikoakzeptanz wandelt keinen fehlenden Test in `PASS` um
-  ([`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
+  ([`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)).
 - Negativ: Jedes Release braucht die vollständigen Läufe der weiteren Komposition mit Containerumgebung und
   Kubernetes-Testumgebung; ein Ausfall dieser Umgebung blockiert das Release auch dann, wenn die Basiskomposition
   vollständig besteht.
@@ -168,49 +168,49 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
   die ihre Nebendienste auf denselben Kernen betreibt; wer das braucht, misst selbst.
 - Negativ: Zwei Harness-Adapter, der gemeinsame Runner und das kanonische Orakel sind zu pflegen; jede neue externe
   Prozesswirkung braucht Effektjournal und Testdouble an der Systemgrenze
-  ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)).
+  ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)).
 - Negativ: Was die Normalisierung nicht vergleicht (technische IDs, Uhrzeiten, interne Nachrichtenreihenfolgen), wird
   nicht geprüft; eine fachliche Invariante, die an der Reihenfolge hängt, muss deshalb ausdrücklich im Orakel stehen.
   Die Kanonisierung entfernt ausschließlich dokumentierte technische Metadaten
-  ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)), und gemeinsame fachliche Fixtures dürfen
+  ([`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture)), und gemeinsame fachliche Fixtures dürfen
   keine Infrastrukturunterschiede verdecken
-  ([`SPEC-053`](../../../spec/spezifikation.md#spec-053--abdeckungsmatrix-der-kompositionen)).
+  ([`SPEC-053`](../../../spec/specification.md#spec-053--abdeckungsmatrix-der-kompositionen)).
 - Negativ: Asynchronität wird zustandsbasiert mit monotoner Deadline und konfigurierbarem Backoff geprüft, nicht über
   feste Sleeps; ein Timeout, eine nicht erreichbare Infrastruktur oder ein nicht beobachtbarer Zustand ist `ERROR`
-  ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)). Der Wert des
-  Deadline-Budgets ist `TEST_DEADLINE_BUDGET` ([`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
-- Negativ: E2E-Szenario ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)), Konformitätsfixture
-  ([`SPEC-028`](../../../spec/spezifikation.md#spec-028--konformitätsfixture)) und Security-Fixture
-  ([`SPEC-051`](../../../spec/spezifikation.md#spec-051--gemeinsamer-security-fixture-vertrag)) sind getrennte Formate
+  ([`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)). Der Wert des
+  Deadline-Budgets ist `TEST_DEADLINE_BUDGET` ([`SPEC-175`](../../../spec/specification.md#3-defaults-und-konstanten)).
+- Negativ: E2E-Szenario ([`SPEC-083`](../../../spec/specification.md#spec-083--e2e-szenarioformat)), Konformitätsfixture
+  ([`SPEC-028`](../../../spec/specification.md#spec-028--konformitätsfixture)) und Security-Fixture
+  ([`SPEC-051`](../../../spec/specification.md#spec-051--gemeinsamer-security-fixture-vertrag)) sind getrennte Formate
   mit getrennten Gates; `make conformance-check`
-  ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) bleibt ein eigenes Gate und wird
-  durch E2E nicht ersetzt ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
+  ([`SPEC-036`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) bleibt ein eigenes Gate und wird
+  durch E2E nicht ersetzt ([`SPEC-090`](../../../spec/specification.md#spec-090--abgrenzung-und-abnahme)).
 - Negativ: `E2E-010` verlangt im Testaufbau zwei Mandanten mit eigenen Daten in einer Installation; die Schritte des
   Szenarios tragen den Mandantenkontext, den ein Driving-Port-Aufruf verlangt.
 - Folgepflicht: Fehler, Recovery, Idempotenz, Snapshot-Pinning, Security und Audit werden über öffentliche Ports und
   reale technische Integrationsgrenzen getestet; Crash-Fixtures legen den Fehlerpunkt exakt fest (vor Commit, nach
   Commit vor Zustellung, während der Consumer-Verarbeitung;
-  [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)).
+  [`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)).
 - Folgepflicht: Ein Gate gilt erst als technisch nachgewiesen, wenn Runner, isolierte Umgebung, Testdaten, Reports und
   reproduzierbare CI-Läufe für denselben Commit und Artefakt-Digest vorliegen
-  ([`SPEC-090`](../../../spec/spezifikation.md#spec-090--abgrenzung-und-abnahme)).
+  ([`SPEC-090`](../../../spec/specification.md#spec-090--abgrenzung-und-abnahme)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E-Runner, Harness der Basiskomposition | Alle Szenarien des Katalogs, die für die Basiskomposition gelten, in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
-| E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); Pflichtcheck jedes Release | `make e2e-distributed` |
-| Fault-Injection-Fixtures | Crash vor Commit, nach Commit vor Zustellung und während der Consumer-Verarbeitung erzeugen keine verlorene oder doppelte fachliche Wirkung (`E2E-005`, [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)) | `make e2e-embedded`, `make e2e-distributed` |
-| Paritätsvergleich | `normalizedResultDigest` je Szenario in beiden Kompositionen gleich; eine Abweichung ist ein Befund mit strukturiertem Diff ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-conformance` |
-| Reportprüfung | Reports nach `tests/e2e/report.schema.json` und Abdeckungsmatrix; fehlende, doppelte oder nicht zugeordnete Resultate blockieren ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)) | `make e2e-report` |
-| Ergebnisstatus der vier Targets | Exit-Codes nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) und [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; nur `PASS` ist grün, `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`, `NOT_IMPLEMENTED` und fehlende Pflichtresultate blockieren ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 2) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance`, `make e2e-report` |
-| Lastmessung | Das Ergebnisprotokoll nennt je Container Zuteilung und Rechner; die Anteile und Obergrenzen sind die von [`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten) ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) | `make performance-test` |
+| E2E-Runner, Harness der Basiskomposition | Alle Szenarien des Katalogs, die für die Basiskomposition gelten, in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
+| E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix)); Pflichtcheck jedes Release | `make e2e-distributed` |
+| Fault-Injection-Fixtures | Crash vor Commit, nach Commit vor Zustellung und während der Consumer-Verarbeitung erzeugen keine verlorene oder doppelte fachliche Wirkung (`E2E-005`, [`SPEC-087`](../../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery)) | `make e2e-embedded`, `make e2e-distributed` |
+| Paritätsvergleich | `normalizedResultDigest` je Szenario in beiden Kompositionen gleich; eine Abweichung ist ein Befund mit strukturiertem Diff ([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag), [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-conformance` |
+| Reportprüfung | Reports nach `tests/e2e/report.schema.json` und Abdeckungsmatrix; fehlende, doppelte oder nicht zugeordnete Resultate blockieren ([`SPEC-089`](../../../spec/specification.md#spec-089--e2e-reportvertrag)) | `make e2e-report` |
+| Ergebnisstatus der vier Targets | Exit-Codes nach [`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes) und [`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; nur `PASS` ist grün, `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`, `NOT_IMPLEMENTED` und fehlende Pflichtresultate blockieren ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 2) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance`, `make e2e-report` |
+| Lastmessung | Das Ergebnisprotokoll nennt je Container Zuteilung und Rechner; die Anteile und Obergrenzen sind die von [`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten) ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) | `make performance-test` |
 
 Stufen und Exit-Codes der E2E-Targets legt
-[`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) fest. Die Nightly-Läufe
+[`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes) fest. Die Nightly-Läufe
 (Chaos, Last, Resilienz) führt
-[`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) als nicht automatisch grün
+[`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes) als nicht automatisch grün
 und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabelle.
 
 ## Re-Evaluierungs-Trigger

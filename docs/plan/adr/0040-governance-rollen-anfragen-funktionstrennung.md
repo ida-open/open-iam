@@ -51,48 +51,48 @@
 [`ARC-079`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-080`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis),
-[`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
-[`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext),
-[`SPEC-095`](../../../spec/spezifikation.md#spec-095--berechtigungs--und-mandantengrenzen),
-[`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
-[`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
-[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-185`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel),
-[`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
-[`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben),
-[`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
-[`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis),
-[`SPEC-308`](../../../spec/spezifikation.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
-[`SPEC-309`](../../../spec/spezifikation.md#spec-309--zuweisungen-und-zuweisungsschranke),
-[`SPEC-310`](../../../spec/spezifikation.md#spec-310--zugriffsanfragen-und-genehmigung),
-[`SPEC-311`](../../../spec/spezifikation.md#spec-311--funktionstrennung-und-ausnahmen),
-[`SPEC-312`](../../../spec/spezifikation.md#spec-312--rezertifizierung),
-[`SPEC-313`](../../../spec/spezifikation.md#spec-313--berechtigungsberichte),
-[`SPEC-314`](../../../spec/spezifikation.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz),
-[`SPEC-315`](../../../spec/spezifikation.md#spec-315--befristete-zuweisungen-und-zeitsteuerung),
-[`SPEC-316`](../../../spec/spezifikation.md#spec-316--persistenzschema-der-governance),
-[`SPEC-317`](../../../spec/spezifikation.md#spec-317--governance-e2e-szenarien-und-gates),
-[`SPEC-318`](../../../spec/spezifikation.md#spec-318--fehlercodes-der-governance),
-[`SPEC-323`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-324`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-325`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-326`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-327`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-328`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-329`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-330`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-331`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-332`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-333`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-334`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
-[`SPEC-412`](../../../spec/spezifikation.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
-[`SPEC-413`](../../../spec/spezifikation.md#spec-413--auswahl-der-beantragbaren-rollen),
-[`SPEC-423`](../../../spec/spezifikation.md#spec-423--zugriffsangebote-definition-und-freigabe),
-[`SPEC-424`](../../../spec/spezifikation.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung),
-[`SPEC-425`](../../../spec/spezifikation.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
-[`SPEC-433`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis),
+[`SPEC-042`](../../../spec/specification.md#spec-042--security-context),
+[`SPEC-092`](../../../spec/specification.md#spec-092--providerneutraler-securitycontext),
+[`SPEC-095`](../../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen),
+[`SPEC-100`](../../../spec/specification.md#spec-100--iam-modulgrenzen),
+[`SPEC-110`](../../../spec/specification.md#spec-110--iam-artefaktmatrix),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-185`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel),
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben),
+[`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
+[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis),
+[`SPEC-308`](../../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
+[`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke),
+[`SPEC-310`](../../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung),
+[`SPEC-311`](../../../spec/specification.md#spec-311--funktionstrennung-und-ausnahmen),
+[`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung),
+[`SPEC-313`](../../../spec/specification.md#spec-313--berechtigungsberichte),
+[`SPEC-314`](../../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz),
+[`SPEC-315`](../../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung),
+[`SPEC-316`](../../../spec/specification.md#spec-316--persistenzschema-der-governance),
+[`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates),
+[`SPEC-318`](../../../spec/specification.md#spec-318--fehlercodes-der-governance),
+[`SPEC-323`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-324`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-325`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-326`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-327`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-328`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-329`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-330`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-331`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-332`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-333`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-334`](../../../spec/specification.md#5-metriken-und-tracing-felder),
+[`SPEC-412`](../../../spec/specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
+[`SPEC-413`](../../../spec/specification.md#spec-413--auswahl-der-beantragbaren-rollen),
+[`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe),
+[`SPEC-424`](../../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung),
+[`SPEC-425`](../../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
+[`SPEC-433`](../../../spec/specification.md#3-defaults-und-konstanten)
 
 ## Kontext
 
@@ -145,7 +145,7 @@ Zeitsteuerung**.
    Transaktion des Schreibens; sie weist die direkte Zuweisung an die eigene Person und eine Zuweisung an auslösende
    Personen einer Verarbeitung ab ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Änderungen an den Identitäten einer
    Person werden dabei gegeneinander serialisiert
-   ([`SPEC-309`](../../../spec/spezifikation.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 3 a)). Zustand, Audit,
+   ([`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 3 a)). Zustand, Audit,
    Outbox und Aufträge entstehen in einer Transaktion ([ADR-0006](0006-transaktionale-outbox.md)). Diese Prüfungen
    gelten bei jeder Umsetzung der Policy.
 3. **Rollenänderungen mit Freigabe.** Jede Änderung der Rollendefinition, vom Anlegen bis zum Löschen, ist bis zur
@@ -159,14 +159,14 @@ Zeitsteuerung**.
    Relationsverwaltung nicht schreibbar, nur über die Use Cases dieses Moduls. Eine offene Änderung wird nicht
    freigegeben, solange die vorlegende Person gesperrt, ausgetreten, gelöscht oder mit fälligem Austritt ist; das gilt
    für Rollen, Zugriffsangebote, Zielabbildungen und Quellenkonfigurationen gleich
-   ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12).
+   ([`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12).
 4. **Funktionstrennung im Katalog.** Die Regeln sind Teil des Regelkatalogs und werden wie Regelpakete versioniert,
    geprüft und freigegeben ([ADR-0009](0009-zentraler-business-logic-catalog.md),
    [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
-   [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)). Der Konflikt wird je Person
+   [`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis)). Der Konflikt wird je Person
    bestimmt, über ihre Identität und die verantworteten Dienstidentitäten, und geprüft beim Antrag, bei der Genehmigung,
    bei der Ausführung, bei der direkten Zuweisung, bei der Rezertifizierung und beim Benennen einer Verantwortlichen
-   ([`SPEC-311`](../../../spec/spezifikation.md#spec-311--funktionstrennung-und-ausnahmen)). Ausnahmen sind Daten der
+   ([`SPEC-311`](../../../spec/specification.md#spec-311--funktionstrennung-und-ausnahmen)). Ausnahmen sind Daten der
    Zuweisungen, enden höchstens 90 Tage nach ihrer Genehmigung, werden vom Security Officer genehmigt, nicht vom
    Begünstigten, und wer die Ausnahme genehmigt, genehmigt weder die zugehörige Anfrage, in beiden Reihenfolgen, noch
    weist er die dadurch zulässige Rolle direkt zu oder benennt dafür. Die Genehmigung wird an jeder Identität der
@@ -206,7 +206,7 @@ Zeitsteuerung**.
    einer Änderung einer Rolle oder eines Zugriffsangebots, Festlegen einer Vertretung und Genehmigen einer Ausnahme sind
    entscheidende Handlungen: Sie brauchen die zugeordnete, aktive Identität einer Person, und die Vier-Augen-Regel
    vergleicht Personen
-   ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person)); fehlt die
+   ([`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person)); fehlt die
    Zuordnung, wird abgewiesen. Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des
    Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die Allowlist der
    Freigeber-Schlüssel und die Policy der Keycloak-Anbindung, weil beides Betriebsentscheidungen eines Mandanten sind.
@@ -214,7 +214,7 @@ Zeitsteuerung**.
    der Anwendung. Das Framework erhält die Allowlist von der Anwendung über den Driving Port `AllowlistPort`, der keinen
    Sicherheitskontext nimmt, vergleicht sie mit dem zuletzt übernommenen
    Stand und erfasst jede Änderung selbst im Audit, bevor sie gilt
-   ([`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel)). Er ist nicht der Security
+   ([`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel)). Er ist nicht der Security
    Owner, die Rolle im Projekt. Eine Kampagne wird nur angelegt, wenn der Policy-Port jedem benannten Prüfenden
    `recertification.decide` aus seinen Festlegungen erlaubt und niemand sich selbst benennt.
 8. **Berichte und Prüfende.** Der Bericht liest den aktuellen Stand je Mandant, auch die Zugriffe aus Angeboten, die wie
@@ -322,7 +322,7 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 - Negativ: Beim Security Officer liegen Ausnahmen der Funktionstrennung, eskalierte Prüfungen, Sicherheitssperren und
   die Allowlist der Freigeber-Schlüssel, also auch, wessen Signatur eine Funktionstrennungsregel oder das
   Berechtigungsmodell ändern kann. Die Trennung von Ersteller und Freigeber eines Regelpakets bleibt
-  ([`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)).
+  ([`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis)).
 - Negativ: Eine Rolle, die viele Identitäten tragen, lässt nur wenige als Freigebende zu; trägt sie jeder zur Freigabe
   Berechtigte, ist keine Änderung freizugeben, bis ein Berechtigter ohne diese Rolle bestimmt ist.
 - Negativ: Das Audit allein sagt nach dem Löschen einer Rolle nicht mehr, wie sie hieß und was sie beschrieb, weil die
@@ -337,18 +337,18 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
   `open-iam-governance` implementiert; `open-iam-identity` hängt nicht von der Governance ab.
 - Folgepflicht: Die Zustände, Übergänge, Berechtigungen, Fehlercodes, Fristen und das Governance-Szenario legt die
   Spezifikation fest; die Liste der Module mit zweiter Rolle ([ADR-0001](0001-hexagonale-kotlin-module.md),
-  [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)) führt `open-iam-access` und
+  [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) führt `open-iam-access` und
   `open-iam-governance`.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Keine Kante von `open-iam-access` zu `open-iam-governance`; nur `open-iam-access` schreibt Rollen und Zuweisungen; kein Modul der Governance importiert eine Workflow- oder Connector-Bibliothek | `make architecture-check` |
 | Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
-| Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung) und `SEC-58` (direkte Zuweisung an die eigene Person) ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung) und `SEC-58` (direkte Zuweisung an die eigene Person) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Sicherheitsfall | `SEC-36`: je Änderung der Allowlist genau ein Ereignis; scheitert die Erfassung, keine Übernahme und keine Aktivierung in der Instanz | `make security-negative-test` |
-| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/spezifikation.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person) und `GOV-E2E-024` (Selbstzuweisung) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person) und `GOV-E2E-024` (Selbstzuweisung) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger

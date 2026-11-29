@@ -23,13 +23,13 @@
 [`ARC-082`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-083`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-084`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
-[`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt),
-[`SPEC-384`](../../../spec/spezifikation.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung),
-[`SPEC-385`](../../../spec/spezifikation.md#spec-385--auswertung-der-ausgelieferten-policy),
-[`SPEC-388`](../../../spec/spezifikation.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
-[`SPEC-399`](../../../spec/spezifikation.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates),
-[`SPEC-400`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
+[`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt),
+[`SPEC-384`](../../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung),
+[`SPEC-385`](../../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy),
+[`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
+[`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates),
+[`SPEC-400`](../../../spec/specification.md#3-defaults-und-konstanten)
 
 ## Kontext
 
@@ -104,12 +104,12 @@ Installation auswertet**.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `blf-policy` hängt von keinem IAM-Modul und keinem Adapter ab; kein Modul hat eine Pflichtabhängigkeit auf `blf-policy` ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
-| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-18` gegen `blf-policy` ([`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
-| Autorisierungs-E2E | `POL-E2E-001` bis `POL-E2E-009`, `POL-E2E-012`, `POL-E2E-013`, `POL-E2E-018` und `POL-E2E-019`; eine Komposition mit `blf-policy` ohne Pflichtvertrag, die startet, lässt das Gate fehlschlagen ([`SPEC-399`](../../../spec/spezifikation.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
-| Security-Negativtests | `SEC-47` und `SEC-49` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `blf-policy` hängt von keinem IAM-Modul und keinem Adapter ab; kein Modul hat eine Pflichtabhängigkeit auf `blf-policy` ([`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
+| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-18` gegen `blf-policy` ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
+| Autorisierungs-E2E | `POL-E2E-001` bis `POL-E2E-009`, `POL-E2E-012`, `POL-E2E-013`, `POL-E2E-018` und `POL-E2E-019`; eine Komposition mit `blf-policy` ohne Pflichtvertrag, die startet, lässt das Gate fehlschlagen ([`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
+| Security-Negativtests | `SEC-47` und `SEC-49` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

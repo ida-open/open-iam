@@ -6,7 +6,7 @@
 `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD
 bleiben leer.
 
-**Welle:** welle-001-geruest-und-gates.
+**Welle:** wave-001-geruest-und-gates.
 
 **Bezug:** [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
@@ -38,7 +38,7 @@ im Lastprofil tragen und ob zwei Worker die Neuberechnung ausreichend beschleuni
 - Änderungen an Lastenheft oder Spezifikation — sie sind eigene, reviewte Änderungen.
 - Optimierung über das hinaus, was die Antwort „trägt oder trägt nicht“ braucht — gehört zur Umsetzung.
 - Das Release-Gate `make performance-test` — es misst gegen die Referenzanwendung (`SPEC-203`), die es noch nicht gibt
-  (`welle-008-release`).
+  (`wave-008-release`).
 - Die weitere Komposition mit Broker und Workflow-Engine sowie Provisionierungsdauer, Wiederherstellung und
   Quellenlauf (`SPEC-203` Nr. 3 bis Nr. 6) — gefragt sind die Anteile, die die Form von Ports und Audit-Kette
   bestimmen; der Bericht nennt die Restunsicherheit.

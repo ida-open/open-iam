@@ -20,13 +20,13 @@
 
 **Schärft:** [`ARC-085`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-088`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-386`](../../../spec/spezifikation.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
-[`SPEC-388`](../../../spec/spezifikation.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
-[`SPEC-389`](../../../spec/spezifikation.md#spec-389--fehlercodes-der-autorisierung),
-[`SPEC-392`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-403`](../../../spec/spezifikation.md#spec-403--bestätigen-unbestimmter-berechneter-werte),
-[`SPEC-404`](../../../spec/spezifikation.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen),
-[`SPEC-405`](../../../spec/spezifikation.md#6-externe-verträge)
+[`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute),
+[`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
+[`SPEC-389`](../../../spec/specification.md#spec-389--fehlercodes-der-autorisierung),
+[`SPEC-392`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-403`](../../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte),
+[`SPEC-404`](../../../spec/specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen),
+[`SPEC-405`](../../../spec/specification.md#6-externe-verträge)
 
 ## Kontext
 
@@ -111,10 +111,10 @@ Zur Gleichzeitigkeit:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Autorisierungs-E2E | `POL-E2E-014`, `POL-E2E-015`, `POL-E2E-032`, `POL-E2E-035`, `POL-E2E-037`, `POL-E2E-039`, `POL-E2E-043` bis `POL-E2E-046` ([`SPEC-399`](../../../spec/spezifikation.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
-| Security-Negativtests | `SEC-46`, `SEC-55` und `SEC-56` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Autorisierungs-E2E | `POL-E2E-014`, `POL-E2E-015`, `POL-E2E-032`, `POL-E2E-035`, `POL-E2E-037`, `POL-E2E-039`, `POL-E2E-043` bis `POL-E2E-046` ([`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
+| Security-Negativtests | `SEC-46`, `SEC-55` und `SEC-56` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

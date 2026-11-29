@@ -70,7 +70,7 @@ Punkte ohne Entscheidungsbedarf:
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/lastenheft.md` | update | entschiedene Punkte; eigene Commits |
-| `spec/spezifikation.md` | update | Nachzug; Fälle zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) als E2E |
+| `spec/specification.md` | update | Nachzug; Fälle zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) als E2E |
 
 ## 4. Trigger
 

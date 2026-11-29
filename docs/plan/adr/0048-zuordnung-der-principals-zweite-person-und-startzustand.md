@@ -23,17 +23,17 @@
 [`ARC-026`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-055`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-089`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-24.a`](../../../spec/spezifikation.md#lh-fa-24a--zuordnung-der-principals),
-[`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context),
-[`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext),
-[`SPEC-346`](../../../spec/spezifikation.md#spec-346--zuordnung-der-principals),
-[`SPEC-347`](../../../spec/spezifikation.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
-[`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
-[`SPEC-349`](../../../spec/spezifikation.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze),
-[`SPEC-350`](../../../spec/spezifikation.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften),
-[`SPEC-351`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-353`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-355`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`LH-FA-24.a`](../../../spec/specification.md#lh-fa-24a--zuordnung-der-principals),
+[`SPEC-042`](../../../spec/specification.md#spec-042--security-context),
+[`SPEC-092`](../../../spec/specification.md#spec-092--providerneutraler-securitycontext),
+[`SPEC-346`](../../../spec/specification.md#spec-346--zuordnung-der-principals),
+[`SPEC-347`](../../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber),
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[`SPEC-349`](../../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze),
+[`SPEC-350`](../../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften),
+[`SPEC-351`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-353`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-355`](../../../spec/specification.md#3-defaults-und-konstanten)
 
 ## Kontext
 
@@ -58,7 +58,7 @@ zweiten Person**.
    `open-iam-identity`). Je Mandant gibt es höchstens eine Identität je Principal. Sie wird bei jedem Aufruf vor der
    Berechtigung in der Transaktion der Operation bestimmt. Eine Identität, die ein Driving Adapter nennt, ist höchstens
    eine Angabe; weicht sie ab, wird abgewiesen. Providerspezifische Claims oder Adapter bestimmen nicht, wer jemand ist
-   ([`SPEC-346`](../../../spec/spezifikation.md#spec-346--zuordnung-der-principals)).
+   ([`SPEC-346`](../../../spec/specification.md#spec-346--zuordnung-der-principals)).
 2. **Eigener Schreibweg.** Zuordnen, Ändern und Lösen laufen allein über die Use Cases der Zuordnung, nicht als
    Attribut oder Relation über die Objektverwaltung. Niemand ändert die Zuordnung des eigenen Principals, und niemand
    ordnet einen Principal einer Identität der eigenen Person zu oder löst eine solche Zuordnung.
@@ -68,10 +68,10 @@ zweiten Person**.
    Personen eine Zuordnung haben oder hatten, und kehrt nicht von selbst wieder. Öffnen kann ihn danach nur der
    Betreiber, befristet und über einen Eingang, den kein Principal und keine Policy erreicht
    ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
-   [`SPEC-347`](../../../spec/spezifikation.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber)).
+   [`SPEC-347`](../../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber)).
 5. **Ein Vertrag für „dieselbe Person“.** Der Vertrag `PrincipalIdentity` liefert allen Modulen Identität, Person und
    Vergleich; die Module vergleichen Personen allein über ihn
-   ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person)).
+   ([`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person)).
 6. **Datenschutz und Restore.** Nach dem Löschen einer Identität hält die Zuordnung den Principal nur noch als Suchwert,
    gebildet mit einem Schlüssel des Mandanten hinter dem Port `LookupKeyProvider`, außerhalb des Frameworks verwahrt.
    Nach einem Restore gelten die Zuordnungen und der Startzustand des Sicherungsstands; mit der Restore-Angabe der
@@ -113,15 +113,15 @@ Für das Fehlen handlungsfähiger Personen wurden zusätzlich verglichen:
 - Negativ: Ein Principal ohne zugeordnete Identität ist von anderen nur als Principal unterscheidbar.
 - Folgepflicht: Die Anwenderdokumentation beschreibt den Start eines Mandanten, das Wiederöffnen und die Pflicht, den
   Auslöser abzusichern
-  ([`SPEC-347`](../../../spec/spezifikation.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber)).
+  ([`SPEC-347`](../../../spec/specification.md#spec-347--wiederöffnen-des-startzustands-durch-den-betreiber)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Governance-E2E mit steuerbarer Uhr | `GOV-E2E-016` bis `GOV-E2E-020` und `GOV-E2E-023`: Startzustand, zweite Person, Wiederöffnen, gelöschte Identität, entscheidende Handlungen, offene Anforderungen | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Sicherheitsfall | `SEC-40`: keine Zuordnung und keine Handlung über eigene, vorgetäuschte oder umgehende Wege | `make security-negative-test` |
-| Port-Contract-Fixtures | Die Fälle der Gleichzeitigkeit nach [`SPEC-349`](../../../spec/spezifikation.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) Nr. 5 | `make contract-test` |
+| Port-Contract-Fixtures | Die Fälle der Gleichzeitigkeit nach [`SPEC-349`](../../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) Nr. 5 | `make contract-test` |
 
 ## Re-Evaluierungs-Trigger
 

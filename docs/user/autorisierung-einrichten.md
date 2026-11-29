@@ -1,7 +1,7 @@
 # Autorisierung einrichten und betreiben
 
 **Art dieses Dokuments:** Anleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
-die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
+die [Spezifikation](../../spec/specification.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
 Spezifikation.
 
 **Für wen:** für den Verantwortlichen eines Mandanten, der Berechtigungen und Identitäten verantwortet, und für den

@@ -21,7 +21,7 @@ Diese Datei dupliziert sie nicht.
 | Rang | Datei | Charakter |
 |---|---|---|
 | 1 | [`spec/lastenheft.md`](../spec/lastenheft.md) | vertraglich abnahmebindend |
-| 2 | [`spec/spezifikation.md`](../spec/spezifikation.md) | technisch fortschreibbar |
+| 2 | [`spec/specification.md`](../spec/specification.md) | technisch fortschreibbar |
 | 3 | [`spec/architecture.md`](../spec/architecture.md) | Komponenten/Sequenzen, meilensteinfrei |
 | 4 | [`docs/plan/adr/`](../docs/plan/adr/) | Architekturentscheidungen |
 | 5 | [`docs/plan/planning/in-progress/roadmap.md`](../docs/plan/planning/in-progress/roadmap.md) | Wellen-Sequenz |
@@ -44,7 +44,7 @@ Diese Datei dupliziert sie nicht.
 | Quelle | Inhalt |
 |---|---|
 | [`spec/lastenheft.md`](../spec/lastenheft.md) | Anforderungen, IDs, Akzeptanzkriterien |
-| [`spec/spezifikation.md`](../spec/spezifikation.md) | technische Details, Defaults |
+| [`spec/specification.md`](../spec/specification.md) | technische Details, Defaults |
 | [`spec/architecture.md`](../spec/architecture.md) | Komponenten, Schichten, Constraints |
 | [`docs/plan/adr/`](../docs/plan/adr/) | Architekturentscheidungen |
 | [`docs/plan/planning/`](../docs/plan/planning/) | Slice-Pläne und Roadmap |
@@ -60,7 +60,9 @@ Diese Datei dupliziert sie nicht.
 
 | Target | Vertrag | Bindung |
 |---|---|---|
-| [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen, Zeilenlänge der Markdown-Dateien (`linelength`, `SPEC-286`) und Gleichlauf gepinnter Werte (`pinsync`, `SPEC-294`); das Gate, das die Vorlage mitbringt | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md), [ADR-0025](../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) |
+| [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen, Zeilenlänge der Markdown-Dateien (`linelength`, `SPEC-286`) und Gleichlauf gepinnter Werte (`pinsync`, `SPEC-294`); Gate ist `make docs-check-host` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md), [ADR-0025](../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) |
+| `make d-check-verify` | Version des abgelegten d-check ist die in `d-check.mk` gepinnte (`SPEC-487`) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
+| `make environment-check-repo` | Werkzeuge der Repo-Skripte vorhanden (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
@@ -72,7 +74,7 @@ Diese Datei dupliziert sie nicht.
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).
 **Nicht behauptet:** Die Tabelle führt nur Targets, die das Makefile kennt. Build-, Test-, Architektur-,
-API-Kompatibilitäts- und Suppression-Gates legt `spec/spezifikation.md` in ihren Gate-Abschnitten fest; als Gate
+API-Kompatibilitäts- und Suppression-Gates legt `spec/specification.md` in ihren Gate-Abschnitten fest; als Gate
 dieses Repos behauptet die Tabelle sie nicht.
 
 **Targets der Werkzeug-Fragmente:** [`mk/ai-harness-init.md`](mk/ai-harness-init.md) — der Teil dieses Index, den
@@ -98,8 +100,8 @@ Zeile.
   eines Slice.
 - `.harness/baseline/` ist vendored und wird nicht von Hand geändert; `make baseline-verify` hält es gegen `SHA256SUMS`.
 - `harness/mk/` und `harness/mk/ai-harness-init.md` schreibt das Werkzeug neu; eigene Targets gehören nach `repo.mk`.
-- Läufe brauchen nur Docker und GNU `make`; die Gates laufen ohne Netz. Keine Zugangsdaten, Schlüssel oder Tokens im
-  Repo.
+- Die Gates laufen am Rechner und ohne Netz; er braucht die Werkzeuge der Inventare und das mit `make dcheck-fetch`
+  abgelegte d-check. Testumgebungen laufen mit Docker Compose. Keine Zugangsdaten, Schlüssel oder Tokens im Repo.
 
 ## Minimal agent workflow
 
@@ -127,6 +129,6 @@ bei Bedarf; eine Leseordnung, die alles nennt, ist keine.
 
 1. [`AGENTS.md`](../AGENTS.md) §3 Harte Regeln
 2. [`spec/lastenheft.md`](../spec/lastenheft.md) — was zugesagt ist
-3. [`spec/spezifikation.md`](../spec/spezifikation.md) — wie genau (`SPEC-*`)
+3. [`spec/specification.md`](../spec/specification.md) — wie genau (`SPEC-*`)
 4. [`spec/architecture.md`](../spec/architecture.md) — Komponenten und Sequenzen (`ARC-*`)
 5. bei Bedarf [`conventions.md`](conventions.md)

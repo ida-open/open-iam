@@ -43,7 +43,7 @@ Datenbank und ohne Netz auf; es liegt in keinem Image, das der Build erzeugt. Di
 Verhalten von d-migrate gelten für Version 1.16.1.
 
 Die Schemadatei hat das Schemaformat des Frameworks
-([SPEC-470](../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). Die Referenzanwendung gibt sie
+([SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei)). Die Referenzanwendung gibt sie
 d-migrate unverändert. d-migrate beschreibt nach seinem Anwenderhandbuch (Anhang F, am Tag `v1.16.1`) ein eigenes
 neutrales Schemaformat mit derselben Versionskennung `1.0`; das Framework ist an diese Beschreibung nicht gebunden.
 Liest d-migrate einen Teil der Datei nicht oder erzeugt es daraus nicht die Spaltentypen, Constraints und Indizes des
@@ -56,7 +56,7 @@ daraus die Spaltentypen, Primärschlüssel, Indizes, CHECKs und Fremdschlüssel 
 im Format allein auf den Primärschlüssel seiner Zieltabelle. Grenzen: `schema migrate` legt Fremdschlüssel ohne
 `ON DELETE RESTRICT` an. Das Löschen bleibt abgewiesen, mit SQLSTATE 23503 statt 23001; der Persistenzadapter behandelt
 beide gleich
-([SPEC-256](../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3), die Datei wird
+([SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3), die Datei wird
 dafür nicht überführt. Unbekannte Schlüssel übergeht d-migrate ohne Meldung. Vor dem ersten Release der
 Referenzanwendung ist an einer abgeleiteten Datei mit Folgestand und Runner zu prüfen.
 

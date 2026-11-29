@@ -13,13 +13,13 @@
 [ADR-0034](0034-migrationsschritt-generator-d-migrate.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
-**Schärft:** [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
-[`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-261`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
-[`SPEC-274`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
-[`SPEC-275`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
-[`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
-[`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister),
+**Schärft:** [`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-261`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung),
+[`SPEC-274`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung),
+[`SPEC-275`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung),
+[`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung),
+[`SPEC-115`](../../../spec/specification.md#spec-115--supply-chain-flüsse-und-risikoregister),
 [`ARC-069`](../../../spec/architecture.md#arc-069--referenzanwendung-und-funktionsnachweis)
 
 ## Kontext
@@ -30,16 +30,16 @@ Referenzanwendung ([`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzie
 Lastenhefts), hält ihr Schema mit einem Migrationsschritt aktuell, der vor dem Start der Anwendung läuft: Der Generator
 ([ADR-0034](0034-migrationsschritt-generator-d-migrate.md)) erzeugt im Build aus der Schemadatei die Skripte, ein
 Runner wendet sie an
-([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)). Diese ADR wählt den
+([`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung)). Diese ADR wählt den
 Runner. Sie gilt nur der Referenzanwendung: Wer das Framework einsetzt, wählt sein Migrationswerkzeug selbst.
 
 Entscheidungsdruck: Der Runner läuft im Migrationsschritt mit einer Datenbankrolle, die DDL darf. Seine Artefakte und
 die des Treibers sind Bestandteil eines Images, das der Build erzeugt, und unterliegen der Lizenzpolicy
-([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) und der Supply-Chain-Prüfung
-([`SPEC-115`](../../../spec/spezifikation.md#spec-115--supply-chain-flüsse-und-risikoregister)).
+([`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten)) und der Supply-Chain-Prüfung
+([`SPEC-115`](../../../spec/specification.md#spec-115--supply-chain-flüsse-und-risikoregister)).
 
 **Belege.** Die Aussagen über Flyway, den Treiber und die Registries, auf die sich die Bestückung
-([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)) stützt, sind am
+([`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung)) stützt, sind am
 2026-11-24 abgefragt; Skripte und Ausgaben liegen unter [`belege/0035/`](belege/0035/README.md) (P1). Flyway selbst
 lief nicht: Was es mit den Skripten tut, belegt keine Probe.
 
@@ -66,14 +66,14 @@ Umbau; die Namen folgen dem Schema `V<Version>__<Beschreibung>.sql`, ein Lauf mi
 Wir wählen **Flyway Open Source Edition als Bibliothek im Prozess des Migrationsschritts der Referenzanwendung,
 aufgerufen über die Java-API mit `migrate`**. Edition, Version, Treiberversion, Basis-Image und Hashes stehen in der
 Bestückung
-([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)) und gelten nur für
+([`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung)) und gelten nur für
 die Referenzanwendung; kein veröffentlichtes Artefakt des Frameworks legt einen Runner fest.
 
 Flyway läuft als Bibliothek im selben Prozess und wendet SQL-Dateien in der Reihenfolge ihrer Nummern an. Damit die
 Bytes unverändert bleiben, setzt die Bestückung `placeholderReplacement` auf `false`. Die Artefakte von Flyway und des
 Treibers stammen aus Maven Central, das Image von d-migrate aus `ghcr.io`; der Hash bzw. Digest sichert gegen einen
 Austausch nach dem Pinnen, nicht gegen einen kompromittierten Erstbezug
-([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)).
+([`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung)).
 
 ## Verglichene Alternativen
 
@@ -93,7 +93,7 @@ unverändert anwenden.
 - Negativ: Flyway Open Source Edition 13.13.0, der PostgreSQL-JDBC-Treiber, das Basis-Image und das Image von d-migrate
   stehen als Pins in der Dokumentation der Referenzanwendung; zwei Werkzeuge sind Abhängigkeiten der Werkzeugkette, ihre
   Artefakte, Images und das Image des Migrationsschritts gehören in die Supply-Chain-Prüfung
-  ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)), und eine Änderung von Version,
+  ([`SPEC-070`](../../../spec/specification.md#spec-070--vulnerability-license-policy)), und eine Änderung von Version,
   SHA-256 oder Digest braucht eigene E2E-Läufe.
 - Negativ: Der Erstbezug der Artefakte ist nicht durch eine geprüfte Signatur gesichert: d-migrate trägt keine, und die
   Signaturdateien (`.asc`) von Maven Central prüft der Bezug nicht; die SHA-256 der Pin-Konfiguration sind aus dem
@@ -110,9 +110,9 @@ unverändert anwenden.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Pin-Prüfung der Referenzanwendung | SHA-256 jedes Artefakts des Runners und des Treibers und Digest des Basis-Images gleichen den Pins der Harness-Konfiguration; bei Abweichung bricht der Lauf mit Exit 2 ab, bevor das Artefakt verwendet wird ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung) Nr. 2) | Lauf der Referenzanwendung, kein Target des Frameworks |
+| Pin-Prüfung der Referenzanwendung | SHA-256 jedes Artefakts des Runners und des Treibers und Digest des Basis-Images gleichen den Pins der Harness-Konfiguration; bei Abweichung bricht der Lauf mit Exit 2 ab, bevor das Artefakt verwendet wird ([`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) Nr. 2) | Lauf der Referenzanwendung, kein Target des Frameworks |
 
 ## Re-Evaluierungs-Trigger
 

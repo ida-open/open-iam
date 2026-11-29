@@ -6,7 +6,7 @@
 `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD
 bleiben leer.
 
-**Welle:** welle-001-geruest-und-gates.
+**Welle:** wave-001-geruest-und-gates.
 
 **Bezug:** [LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
@@ -15,7 +15,8 @@ bleiben leer.
 [ADR-0008](../../adr/0008-generischer-framework-kern.md),
 [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md),
 [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md),
-[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md).
+[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md),
+[ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md).
 
 **Berührte Spec-Stellen:** `SPEC-024`, `SPEC-061`, `SPEC-107`, `SPEC-110`, `SPEC-199`, `SPEC-279`.
 
@@ -34,7 +35,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein frischer Klon übersetzt und testet die Module beider Matrizen allein mit Docker und `make`.
+**Ziel:** Ein frischer Klon übersetzt und testet die Module beider Matrizen mit den gepinnten Werkzeugen und `make`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -42,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Suppression- und SOLID-Prüfung — `slice-005` übernimmt sie.
 - Ports, Typen und Fachlogik; die Module bleiben bis auf den Nachweis des Test-Laufs leer — ohne die Port-Welle
   entstünden in jeder Session eigene Entwürfe.
-- Publikationsmetadaten, BOM-Inhalt, Signatur und SBOM — es gibt noch keinen Release-Kandidaten (`welle-008-release`).
+- Publikationsmetadaten, BOM-Inhalt, Signatur und SBOM — es gibt noch keinen Release-Kandidaten (`wave-008-release`).
 
 ## 2. Definition of Done
 
@@ -52,7 +53,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Jedes Artefakt aus `SPEC-107` und `SPEC-110` hat im Gradle-Build seinen Ort mit nur erlaubten Projektkanten,
-      übersetzt in einem per Digest gepinnten Container für die Ziel-JDK nach `SPEC-199`
+      übersetzt mit den gepinnten JDKs für die Ziel-JDK nach `SPEC-199`
       ([LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
       [LH-RB-01](../../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)).
 - [ ] `make test` übersetzt alle Module und fährt die Tests ohne Netz, hängt an `GATE_CHECKS`, und ein absichtlich
@@ -75,7 +76,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Gradle-Dateien im Wurzelverzeichnis und je Modul | neu | Modulzuschnitt nach `SPEC-107`, `SPEC-110`; Pakete unter dem Basispaket (`SPEC-201`) |
-| Container-Definition des Builds, gepinnt | neu | Docker-only (`AGENTS.md` §3.1) |
+| Gradle-Wrapper mit Prüfsumme und Zuordnung beider JDKs | neu | Gepinnte Werkzeuge (`AGENTS.md` §3.1) |
+| `tools/repo/tool-pins.txt` | update | Pins, die der Build zusätzlich braucht |
 | `repo.mk` | update | `make test` und seine Zeile in `GATE_CHECKS` |
 | `harness/README.md` | update | Zeile je neuem Target; Absatz „Nicht behauptet“ nachziehen |
 | Entwicklerdokumentation (`harness/conventions.md`, MR-002) | neu | Wie gebaut und getestet wird |
@@ -96,13 +98,14 @@ Ansatz:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Trigger der Welle `welle-001-geruest-und-gates` ist eingetreten, und
+**Start** (`next` → `in-progress`): Der Trigger der Welle `wave-001-geruest-und-gates` ist eingetreten, und
 [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md),
 [ADR-0008](../../adr/0008-generischer-framework-kern.md),
 [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md),
-[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) und
-[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) stehen auf `Accepted`: Sie tragen Zuschnitt, Gates und
-Laufzeitversionen des Gerüsts.
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md),
+[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) und
+[ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) stehen auf `Accepted`: Sie tragen Zuschnitt,
+Gates, Laufzeitversionen und Werkzeuge des Gerüsts.
 
 **Rückführungen:**
 

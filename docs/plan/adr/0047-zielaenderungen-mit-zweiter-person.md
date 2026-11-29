@@ -18,13 +18,13 @@
 
 **Schärft:** [`ARC-005`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-096`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
-[`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger),
-[`SPEC-404`](../../../spec/spezifikation.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen),
-[`SPEC-407`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-408`](../../../spec/spezifikation.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
-[`SPEC-409`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-410`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder)
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger),
+[`SPEC-404`](../../../spec/specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen),
+[`SPEC-407`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme),
+[`SPEC-409`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-410`](../../../spec/specification.md#5-metriken-und-tracing-felder)
 
 ## Kontext
 
@@ -49,7 +49,7 @@ auf eigene Vorteile, und eine in derselben Transaktion angelegte, in Gruppen for
    Berechtigung von einem anderen Principal, mit eingebundener Identitätsverwaltung von einer anderen Person. Ablehnen
    und Zurückziehen lassen den Stand unverändert. Freigegeben wird nicht, solange die vorlegende Person gesperrt oder
    ausgeschieden ist ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
-   [`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12). Außer
+   [`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12). Außer
    dem Ausschalten der Erstübernahme ändert keine Handlung eines Mandanten den Stand ohne Freigabe; ein Ziel ohne
    freigegebene Abbildung erhält keine Aufträge.
 2. **Freigabe statt Prüfung.** Das Framework prüft diese Änderungen nicht auf eigene Vorteile. Vorlegende und
@@ -105,12 +105,12 @@ Zur Ableitung nach der Freigabe:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Autorisierungs-E2E | `POL-E2E-050`, `POL-E2E-053` bis `POL-E2E-056` ([`SPEC-399`](../../../spec/spezifikation.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
-| Governance-E2E | `GOV-E2E-020`: Freigeben und Ablehnen als entscheidende Handlung ([`SPEC-317`](../../../spec/spezifikation.md#spec-317--governance-e2e-szenarien-und-gates)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
-| Port-Contract-Fixtures | Von zwei gleichzeitigen Vorlagen zu einem Ziel gelingt genau eine ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
-| Security-Negativtests | `SEC-60` und `SEC-61` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Autorisierungs-E2E | `POL-E2E-050`, `POL-E2E-053` bis `POL-E2E-056` ([`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
+| Governance-E2E | `GOV-E2E-020`: Freigeben und Ablehnen als entscheidende Handlung ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Port-Contract-Fixtures | Von zwei gleichzeitigen Vorlagen zu einem Ziel gelingt genau eine ([`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
+| Security-Negativtests | `SEC-60` und `SEC-61` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

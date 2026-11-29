@@ -6,7 +6,7 @@
 `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD
 bleiben leer.
 
-**Welle:** welle-001-geruest-und-gates.
+**Welle:** wave-001-geruest-und-gates.
 
 **Bezug:** [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln),
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung);
@@ -34,7 +34,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Modul- und Importregeln — `slice-004` übernimmt sie.
-- Der Nachweis `DesignReview` für neue öffentliche Ports (`SPEC-077`) — die ersten Ports bringt `welle-002-ports`.
+- Der Nachweis `DesignReview` für neue öffentliche Ports (`SPEC-077`) — die ersten Ports bringt `wave-002-ports`.
 - Der Ausnahmevertrag — `slice-004` liefert ihn; ohne ihn gibt es keine Ausnahme.
 
 ## 2. Definition of Done

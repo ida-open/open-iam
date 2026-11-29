@@ -12,31 +12,31 @@
 [ADR-0035](0035-migrationsschritt-runner-flyway.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
 
-**Schärft:** [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
-[`SPEC-261`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
-[`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
-[`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)
+**Schärft:** [`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-261`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung),
+[`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung),
+[`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei)
 
 ## Kontext
 
 Das Framework leitet nur die Schemadatei ab und führt nie DDL aus
 ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); wie eine Anwendung ihr Schema aktuell hält, bestimmt
 sie selbst. Die Referenzanwendung des Projekts
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)) hält es mit einem
+([`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung)) hält es mit einem
 einfachen Migrationsschritt aktuell: Im Build entsteht aus der Schemadatei ein Skript je Stand, vor dem Start der
 Anwendung wendet ein Runner die Skripte an
-([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)). Diese ADR wählt den
+([`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung)). Diese ADR wählt den
 Generator, der die Skripte im Build erzeugt, und hält fest, wo seine Grenzen liegen. Sie gilt nur der Referenzanwendung:
 Wer das Framework einsetzt, wählt seinen Generator selbst.
 
 Das Format der Schemadatei legt das Framework fest
-([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). d-migrate beschreibt nach seinem
+([`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei)). d-migrate beschreibt nach seinem
 Anwenderhandbuch (Anhang F) ein eigenes neutrales Schemaformat mit derselben Versionskennung `1.0`; das Framework ist
 daran nicht gebunden. Die Bestückung gibt d-migrate die Datei unverändert; liest es einen Teil nicht oder erzeugt es
 daraus nicht, was `SPEC-470` nennt, überführt der Build der Referenzanwendung die Datei vor dem Aufruf. P11 zeigt eine
 Abweichung ohne Folge für das Verhalten über die Ports: `schema migrate` lässt `ON DELETE RESTRICT` weg, und der
 Persistenzadapter behandelt beide Abweisungscodes gleich
-([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). Dafür
+([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). Dafür
 überführt der Build nichts.
 
 Der Generator ist d-migrate. Zitiert ist d-migrate am Tag `v1.16.1` nach seinem Anwenderhandbuch (im Folgenden AH), den
@@ -58,7 +58,7 @@ oder Zahl liest, brechen das Lesen mit Exit 7 ab (AH 3.1; P8).
 
 Die Bestückung pinnt 1.16.1, als Image der JVM (Manifest-Liste)
 `ghcr.io/pt9912/d-migrate:1.16.1@sha256:b6fb10d2edee8b3cc3def21c3de89e7f3a70441a7ac973d559dba51a2d59cb08`
-([`SPEC-261`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)). Die Schemadatei führt
+([`SPEC-261`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung)). Die Schemadatei führt
 eine Werteliste als `text` mit eigenem CHECK `ck_<spalte>` und nicht als Inline-`enum`. Proben mit diesem Image am
 2026-11-28 belegen das Verhalten Datei gegen Datei; Image, Ablage und Umfang jeder Probe stehen unter „Belege“ am Ende
 dieses Abschnitts, und jede Aussage über das Verhalten von d-migrate nennt ihren Beleg (P1, P3, P5 und P7 bis P12 oder
@@ -67,7 +67,7 @@ eine Stelle des Quelltexts bzw. der Dokumentation am Tag `v1.16.1`); was nicht b
 Entscheidungsdruck: Der Generator läuft im Build und gehört nicht in das Image des Migrationsschritts. Jede Form des
 Releases von d-migrate enthält den Oracle-JDBC-Treiber `ojdbc11` unter den Oracle Free Use Terms and Conditions, die
 nicht in der Lizenzpolicy stehen; als Bestandteil eines Images des Builds unterläge er ihr
-([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Mit 1.16.1 endet jede Verengung von
+([`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten)). Mit 1.16.1 endet jede Verengung von
 `@Decimal` und jede neue oder kleinere Textlänge ohne Overlay mit Exit 8 (P5), und eine Inline-`enum` ohne
 `values_constraint` blockiert bei geänderter Werteliste (P8). Die Grenzen wandern mit der Version des Werkzeugs;
 deshalb stehen sie hier und nicht im Framework.
@@ -103,7 +103,7 @@ von [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); dafür steh
 `v1.16.1`. Die Inline-`enum` ohne Namen belegt P8, die mit `values_constraint` P10.
 
 **Belege der Festlegungen.**
-[`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung) legt fest, was der
+[`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) legt fest, was der
 Migrationsschritt mit d-migrate 1.16.1 tut; wofür sich die Bestückung auf das Verhalten von d-migrate stützt, zeigt die
 Tabelle, mit Fundstelle am Tag `v1.16.1` oder Probe. Eine Zeile mit „nicht abgelegt“ als Probe ist eine Aussage der
 Dokumentation oder des Quelltexts, die keine abgelegte Probe prüft.
@@ -144,13 +144,13 @@ Nicht belegt ist, dass `schema migrate --target db:` den alten CHECK einer Inlin
 Schlüssel des Formats, auch die Schemadatei der Ablage. `schema generate` erzeugt daraus anwendbares DDL mit den
 Spaltentypen, Primärschlüsseln, Indizes, CHECKs und Fremdschlüsseln des Formats; ein Fremdschlüssel des Formats verweist
 allein auf den Primärschlüssel der Zieltabelle
-([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei) Nr. 5 b)), so leitet der Adapter
+([`SPEC-470`](../../../spec/specification.md#spec-470--schemaformat-der-schemadatei) Nr. 5 b)), so leitet der Adapter
 ihn ab
-([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3 und Nr. 9).
+([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3 und Nr. 9).
 An einer Stelle erzeugt d-migrate nicht, was das Format nennt: `schema migrate` legt Fremdschlüssel ohne
 `ON DELETE RESTRICT` an. Eine referenzierte Zeile lässt sich auch dann nicht löschen, PostgreSQL meldet SQLSTATE 23503
 statt 23001. Der Persistenzadapter behandelt beide Codes gleich und entscheidet nach der Operation
-([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). Eine
+([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). Eine
 Überführung der Datei, die das Weglassen behebt, ist nicht belegt.
 
 Nicht belegt sind ein aus Typen abgeleiteter Bestand (die Eingaben von P11 sind von Hand geschrieben), das Anwenden
@@ -161,8 +161,8 @@ Namen an der Längengrenze. Die Proben P1 bis P10 liefen mit Eingaben, die von d
 
 Wir wählen **d-migrate 1.16.1 als Generator des Migrationsschritts der Referenzanwendung, als Image der JVM per Digest,
 das im Build aus der Schemadatei die Skripte für den Dialekt PostgreSQL erzeugt**. Die Werte der Bestückung stehen in
-[`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung), der Pin in
-[`SPEC-261`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung).
+[`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung), der Pin in
+[`SPEC-261`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung).
 
 Den Anfangsstand erzeugt `schema generate --deterministic`, jeden weiteren Stand `schema migrate` mit
 `--report-format yaml` gegen die Schemadatei des Ausgangsstands; `schema migrate` kennt `--deterministic` nicht (P3).
@@ -227,7 +227,7 @@ des Frameworks); die Optionen tragen die Buchstaben der Teilentscheidung.
   [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)); d-migrate erzeugt kein `NOT VALID` (P1). Für die
   Dauer der Prüfung einer großen Tabelle sind Zugriffe auf sie blockiert.
 - Negativ: d-migrate übernimmt Namen unverändert und prüft keine Namenslänge (P3); die Längen hält die Ableitung des
-  Adapters ([`SPEC-262`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+  Adapters ([`SPEC-262`](../../../spec/specification.md#3-defaults-und-konstanten)).
 - Negativ (Grenze der Bestückung): Ohne Overlay erzeugt d-migrate die Typänderung einer Spalte nur für `text` ohne neue
   oder kleinere Länge, für die Erweiterung ganzzahliger Typen und für die Erweiterung eines `decimal`, bei der `scale`
   und `precision − scale` nicht kleiner werden (`PostgresDiffSqlBuilders.kt`, `isSafeImplicitCast`, Zweig `decimal`;
@@ -239,17 +239,17 @@ des Frameworks); die Optionen tragen die Buchstaben der Teilentscheidung.
   (<https://app.opencve.io/cve/CVE-2026-57914>, nicht als Beleg abgelegt). Der Generator läuft allein im Build und liegt
   in keinem erzeugten Image; Schwere und eine etwaige Ausnahme bewertet die Supply-Chain-Prüfung des Release, in deren
   Geltungsbereich die Werkzeuge des Migrationsschritts liegen
-  ([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1).
+  ([`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1).
 - Negativ (Grenze der Bestückung): Fremdschlüssel, die `schema migrate` anlegt, tragen kein `ON DELETE RESTRICT` (P11).
   Die Datenbank weist das Löschen einer referenzierten Zeile weiter ab, mit SQLSTATE 23503, bei Fremdschlüsseln aus dem
   Anfangsstand mit 23001; beide Codes kommen in einer Datenbank nebeneinander vor. Das Verhalten über die Ports ist
   gleich, weil der Persistenzadapter beide gleich behandelt
-  ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3); wer an ihm
+  ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3); wer an ihm
   vorbei auf den Code prüft, sieht beide.
 - Negativ: d-migrate übergeht unbekannte Schlüssel ohne Meldung (P11); ein Schlüssel, den eine neue Formatversion
   hinzufügt, bräche den Build nicht ab, und Exit 0 belegt nicht, dass jeder Teil der Datei im Skript steht.
 - Negativ: Die Skripte erzeugt ein Werkzeug ohne signiertes Release. Das Restrisiko steht in `THR-031`
-  ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); die Skripte sind lesbares SQL und
+  ([`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)); die Skripte sind lesbares SQL und
   werden im Pull Request geprüft.
 - Folgepflicht: Wer den Generator der Referenz austauscht, ändert die Bestückung (Dokumentation der Referenzanwendung);
   ein Wechsel der Version von d-migrate wiederholt die Proben P1, P3, P5 und P7 bis P12.
@@ -258,9 +258,9 @@ des Frameworks); die Optionen tragen die Buchstaben der Teilentscheidung.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Pin-Prüfung der Referenzanwendung | Der Digest des Images von d-migrate gleicht dem Pin `REF_MIGRATION_GENERATOR_IMAGE` der Harness-Konfiguration; bei Abweichung bricht der Lauf mit Exit 2 ab, bevor das Artefakt verwendet wird ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung) Nr. 2) | Lauf der Referenzanwendung, kein Target des Frameworks |
+| Pin-Prüfung der Referenzanwendung | Der Digest des Images von d-migrate gleicht dem Pin `REF_MIGRATION_GENERATOR_IMAGE` der Harness-Konfiguration; bei Abweichung bricht der Lauf mit Exit 2 ab, bevor das Artefakt verwendet wird ([`SPEC-282`](../../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) Nr. 2) | Lauf der Referenzanwendung, kein Target des Frameworks |
 
 ## Re-Evaluierungs-Trigger
 
@@ -284,7 +284,7 @@ Erneut prüfen, wenn
   Image wiederholen;
 - `schema migrate` Fremdschlüssel mit `ON DELETE RESTRICT` anlegt;
 - der Persistenzadapter die Abweisungen mit `23001` und `23503` nicht mehr gleich behandelt
-  ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3 ändert sich):
+  ([`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3 ändert sich):
   dann die Grenze bei `ON DELETE RESTRICT` erneut bewerten;
 - ein Release von d-migrate eine Signatur oder Attestierung trägt, mit der sich der Erstbezug absichern lässt (die
   unsignierte SLSA-Provenienz im Index des Images leistet das nicht).

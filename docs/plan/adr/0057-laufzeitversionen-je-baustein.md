@@ -12,9 +12,9 @@
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [ADR-0012](0012-maven-modularisierung-bom-versionierung.md)
 
-**Schärft:** [`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests),
-[`SPEC-432`](../../../spec/spezifikation.md#spec-432--integrationen-für-spring-boot-und-micronaut)
+**Schärft:** [`SPEC-199`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-064`](../../../spec/specification.md#spec-064--isolierte-verbraucher--und-conformance-tests),
+[`SPEC-432`](../../../spec/specification.md#spec-432--integrationen-für-spring-boot-und-micronaut)
 
 ## Kontext
 
@@ -57,7 +57,7 @@ Integration, deren Anwendungsframework sie verlangt**.
 
 | Prüfung | Erwartung |
 |---|---|
-| `make consumer-smoke` je Achse ([`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | Jedes Artefakt läuft auf jeder von ihm unterstützten JDK-Version; `blf-micronaut` allein ab Java 25 |
+| `make consumer-smoke` je Achse ([`SPEC-064`](../../../spec/specification.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | Jedes Artefakt läuft auf jeder von ihm unterstützten JDK-Version; `blf-micronaut` allein ab Java 25 |
 
 ## Re-Evaluierungs-Trigger
 

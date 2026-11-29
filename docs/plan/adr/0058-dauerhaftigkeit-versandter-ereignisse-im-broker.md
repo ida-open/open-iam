@@ -19,9 +19,9 @@
 [`ARC-104`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-105`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-106`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter),
-[`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka),
-[`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)
+[`SPEC-429`](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter),
+[`SPEC-430`](../../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka),
+[`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats)
 
 ## Kontext
 
@@ -38,10 +38,10 @@ Versand wird dort bestätigt, und der Ausfall des einen Knotens zeigt den Verlus
 Wir wählen **feste Mindestbedingungen an den Broker, die jeder Adapter prüft, mit der ausdrücklichen, begründeten
 Abweichung als einzigem Ausweg**.
 
-1. **Bedingungen** ([`SPEC-429` Nr. 12](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)).
+1. **Bedingungen** ([`SPEC-429` Nr. 12](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter)).
    Sie sind produktneutral am Port beschrieben und nicht konfigurierbar; welche Einstellungen sie tragen, steht beim
-   Adapter ([`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka),
-   [`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)).
+   Adapter ([`SPEC-430`](../../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka),
+   [`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats)).
 2. **Prüfung.** Der Port hat dafür eine eigene Prüfoperation. Sie läuft bei der Initialisierung
    ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)); bei nicht erreichbarem Broker wird sie
    nachgeholt, und bis dahin wird nichts versandt. Was sich nicht prüfen lässt, gilt als nicht erfüllt.
@@ -74,16 +74,16 @@ Abweichung als einzigem Ausweg**.
 - Negativ: Eine spätere Änderung der Einstellungen erkennt erst die nächste Initialisierung.
 - Negativ: Liegt der Zustellstand auf einem einzigen Knoten, hält dessen Ausfall die Zustellung an.
 - Folgepflicht: Die offenen Prüfungen nach
-  [`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka) und
-  [`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats) sind vor der Umsetzung zu belegen.
+  [`SPEC-430`](../../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka) und
+  [`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats) sind vor der Umsetzung zu belegen.
 - Folgepflicht: Die Betreiberanleitung nennt Schreibzeitpunkt, Zustellstand und die nötigen Rechte.
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Vertragsfälle | `MSG-CT` a) bis e) je Adapter ([`SPEC-429` Nr. 11](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
-| E2E je Adapter | `MSG-E2E-005` bis `MSG-E2E-008` ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
+| Vertragsfälle | `MSG-CT` a) bis e) je Adapter ([`SPEC-429` Nr. 11](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
+| E2E je Adapter | `MSG-E2E-005` bis `MSG-E2E-008` ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

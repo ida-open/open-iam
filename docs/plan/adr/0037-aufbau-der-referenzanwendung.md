@@ -24,23 +24,23 @@
 
 **Schärft:** [`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-069`](../../../spec/architecture.md#arc-069--referenzanwendung-und-funktionsnachweis),
-[`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung),
-[`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis),
-[`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
-[`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix),
-[`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung),
-[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
+[`SPEC-101`](../../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung),
+[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis),
+[`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung),
+[`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix),
+[`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung),
+[`SPEC-298`](../../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
 
 ## Kontext
 
 [ADR-0001](0001-hexagonale-kotlin-module.md) legt die hexagonale Schichtung des Frameworks fest; die Komposition, die
 Driving- und Driven-Seite verdrahtet, ist kein Modul des Frameworks, sondern Sache der Anwendung
-([`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung)). Die Referenzanwendung ist
+([`SPEC-101`](../../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung)). Die Referenzanwendung ist
 die Anwendung, die das Projekt zum Nachweis bereitstellt: Sie bildet in jedem Release die Basiskomposition und die
 weitere Komposition (mit Broker, Workflow-Engine, mehreren Services und Kubernetes-Testbereitstellung)
-([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2). Sie ist
+([`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2). Sie ist
 kein veröffentlichtes Artefakt und steht nicht im BOM. Zu entscheiden ist, wie sie aufgebaut ist, damit der Nachweis
 aussagekräftig bleibt: Die Prüfung des Frameworks im E2E ist nur so viel wert wie die Komposition, in der sie läuft;
 eine Komposition, die Fachlogik enthält oder Adapter an den Ports vorbei aufruft, belegt nicht das Framework, sondern
@@ -61,20 +61,20 @@ Framework**.
 
 1. **Eine Wurzel je Komposition.** Die Basiskomposition und die weitere Komposition haben je eine Wurzel. Sie bindet
    Kern, IAM-Module, Typmodule und die Adapter der Bestückung
-   ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)) an die Ports
+   ([`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung)) an die Ports
    ([`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht)). Sie enthält keine Fachregel
-   ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)). Sie konfiguriert den
+   ([`SPEC-035`](../../../spec/specification.md#spec-035--geschäftslogik-verbot-in-adaptern)). Sie konfiguriert den
    OIDC-Adapter mit dem Identity Provider ([ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md)).
    Sie ruft die Initialisierung selbst auf ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)) und
    bindet keine Integration für ein Anwendungsframework. Als Messaging-Adapter bindet die weitere Komposition den für
    Kafka ([ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), als Web-Framework Ktor
-   ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 1, 10 und 11).
+   ([`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 1, 10 und 11).
 2. **Dieselben Bausteine, verschiedene Wurzeln.** Die Kompositionen unterscheiden sich nur in den Adaptern und in der
    Wurzel; Kern, Anwendungsschicht und Typmodule sind dieselben. Was in der einen Komposition fachlich gilt, gilt auch
    in der anderen.
 3. **Der REST-Driving-Adapter gehört der Anwendung.** Er liegt in einem eigenen Modul der Referenzanwendung, ruft nur
    Driving Ports auf und bildet Transport-DTOs ab (`HEX-03`,
-   [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)); der REST-Vertrag selbst
+   [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)); der REST-Vertrag selbst
    bleibt Festlegung des Frameworks. Welches Web-Framework er nutzt, entscheidet
    [ADR-0019](0019-web-framework-referenzanwendung-betriebsadapter.md).
 4. **Die Hexagon-Regeln gelten auch für die Referenzanwendung.** Der `architecture-check` läuft über ihre Komposition
@@ -82,13 +82,13 @@ Framework**.
    ein Modul der Referenzanwendung, keine Fachregel in einer Wurzel oder einem Adapter, keine Wurzel, die nach innen
    greift, ohne einen Port zu nutzen.
 5. **Kein Artefakt der Library.** Die Referenzanwendung steht nicht im BOM und trägt keine Kompatibilitätszusage
-   ([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1); ihr
+   ([`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1); ihr
    Aufbau ist ein Beispiel, keine Vorgabe für andere Anwendungen.
 
 6. **Nachweisträger für das Framework.** Die Basiskomposition ist die Anwendung, in der Fitness Functions der
    Framework-ADRs laufen; die Framework-ADRs nennen sie nicht, der Verweis zeigt von hier aufwärts. Welche Läufe gegen
    die Referenzanwendung führen, legt
-   [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2 fest;
+   [`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2 fest;
    welche Entscheidung ein Lauf trägt, steht in deren Fitness Function. Diese ADR führt dafür keine eigene Liste.
 7. **Workflow-Engine.** Die weitere Komposition bindet den Prozess-Adapter `blf-process-temporal` und betreibt Temporal;
    die Basiskomposition bindet keinen Prozess-Adapter. Die Wahl gilt allein der Referenzanwendung; das Framework
@@ -96,10 +96,10 @@ Framework**.
    Bestandteile ([ADR-0020](0020-persistenz-und-messagingprodukt.md)).
 8. **Nachweis allein über die öffentlichen Ports.** Der Messbestand der Leistungsmessung entsteht über die Driving Ports
    der gemessenen Komposition, nie durch unmittelbares Schreiben in die Datenhaltung
-   ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1),
-   in der Messumgebung nach [`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten). Funktionen ohne
+   ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1),
+   in der Messumgebung nach [`SPEC-188`](../../../spec/specification.md#3-defaults-und-konstanten). Funktionen ohne
    REST-Schnittstelle ruft die Anwendung in ihrem Prozess auf, so den Snapshot-Vergleich (`E2E-030`,
-   [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
+   [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)).
 
 ## Verglichene Alternativen
 
@@ -115,7 +115,7 @@ Zur Workflow-Engine der weiteren Komposition:
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Der mitgelieferte Prozess-Adapter mit Temporal (gewählt)** | Der Nachweis läuft an einem veröffentlichten Artefakt des Release; keine eigene Adapterpflege | Ein Server mit eigener Datenhaltung in Testumgebung und Messung; die Anwender-Beispiele zeigen eine Engine |
-| B — Kein Prozess-Adapter, der Worker des Frameworks auch in der weiteren Komposition | Kein zusätzlicher Server | [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix) verlangt dort eine Workflow-Engine; der Adapter bliebe ohne Lauf in einer Anwendung |
+| B — Kein Prozess-Adapter, der Worker des Frameworks auch in der weiteren Komposition | Kein zusätzlicher Server | [`SPEC-086`](../../../spec/specification.md#spec-086--testumgebung-und-kompositionsmatrix) verlangt dort eine Workflow-Engine; der Adapter bliebe ohne Lauf in einer Anwendung |
 | C — Eigener Adapter der Referenzanwendung für eine andere Engine | Zeigt, dass der Prozess-Port austauschbar ist | Eigener Code ohne Zusage; der veröffentlichte Adapter wäre nicht nachgewiesen |
 | D — Prozess-Adapter in beiden Kompositionen | Ein Ausführungsweg | Der Betrieb ohne verteilte Infrastruktur wäre nicht belegt ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)) |
 
@@ -132,9 +132,9 @@ Zur Workflow-Engine der weiteren Komposition:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Hexagon-Regeln über die Komposition ([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` gelten für die Module der Referenzanwendung; eine Fachregel in einer Wurzel oder einem Adapter, eine Kante von Kern oder Anwendungsschicht nach außen und ein Aufruf eines Driven Adapters aus einem Driving Adapter lassen den Check fehlschlagen | `make architecture-check` |
+| Hexagon-Regeln über die Komposition ([`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis)) | `HEX-01` bis `HEX-06` gelten für die Module der Referenzanwendung; eine Fachregel in einer Wurzel oder einem Adapter, eine Kante von Kern oder Anwendungsschicht nach außen und ein Aufruf eines Driven Adapters aus einem Driving Adapter lassen den Check fehlschlagen | `make architecture-check` |
 | Konformitätssuite ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) | Dieselben fachlichen Fälle laufen in der Basiskomposition und in der weiteren Komposition mit gleichem Ergebnis | `make conformance-check` |
 
 ## Re-Evaluierungs-Trigger

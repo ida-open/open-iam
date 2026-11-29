@@ -17,10 +17,11 @@ Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on gehören nicht dazu; sie lie
 
 Das Repo enthält die Spezifikation und den Harness, noch keinen Code.
 
-- `make gates` prüft die vendored Baseline und die Referenzen in der Dokumentation (`make docs-check`).
+- `make gates` prüft die vendored Baseline und die Referenzen in der Dokumentation (`make docs-check-host`).
 - `make help` listet alle Targets.
 - `make hooks-install` aktiviert den `commit-msg`-Hook, der in jeder Commit-Message eine Kennung verlangt.
-- Voraussetzung sind Docker und GNU `make`, dazu `bash` und `git`.
+- Voraussetzung sind `bash`, `git`, GNU `make` und Docker mit Compose. `./.viper.sh` richtet die gepinnten Werkzeuge
+  ein (Linux x86_64); `make dcheck-fetch` legt das Doku-Werkzeug ab (braucht einmal Netz).
 
 ## Anleitungen
 
@@ -81,7 +82,7 @@ Beide Familien teilen drei Prinzipien:
   ein; ein BOM hält die Versionen je Familie konsistent.
 
 Den Zuschnitt der Module und ihre Namen legt die Spezifikation fest
-([`spec/spezifikation.md`](spec/spezifikation.md)). Die Struktur zeigt
+([`spec/specification.md`](spec/specification.md)). Die Struktur zeigt
 [`spec/architecture.md`](spec/architecture.md).
 
 ## Was macht es vertrauenswürdig?
@@ -89,9 +90,10 @@ Den Zuschnitt der Module und ihre Namen legt die Spezifikation fest
 - **Prozess:** [`AGENTS.md`](AGENTS.md) (Hard Rules), [`harness/README.md`](harness/README.md) (Source Precedence,
   Gates).
 - **Verträge:** [`spec/lastenheft.md`](spec/lastenheft.md) (`LH-*`-IDs mit Akzeptanzkriterien),
-  [`spec/spezifikation.md`](spec/spezifikation.md) (`SPEC-*`), [`spec/architecture.md`](spec/architecture.md)
+  [`spec/specification.md`](spec/specification.md) (`SPEC-*`), [`spec/architecture.md`](spec/architecture.md)
   (`ARC-*`).
-- **Gates:** `make baseline-verify` und `make docs-check`, beide in `make gates`; weitere Gates stehen in
+- **Gates:** Umgebungsprüfung, `make baseline-verify` und `make docs-check-host`,
+  alle in `make gates`; weitere Gates stehen in
   [`harness/README.md`](harness/README.md) §Sensors.
 - **Auditierbarkeit:** Entscheidungen in [`docs/plan/adr/`](docs/plan/adr/), Planung in
   [`docs/plan/planning/`](docs/plan/planning/).

@@ -16,17 +16,17 @@
 
 **Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-063`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-01.a`](../../../spec/spezifikation.md#lh-fa-01a--typregistrierung-und-snapshot-ableitung),
-[`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz),
-[`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot),
-[`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
-[`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
-[`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung),
-[`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
-[`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)
+[`LH-FA-01.a`](../../../spec/specification.md#lh-fa-01a--typregistrierung-und-snapshot-ableitung),
+[`SPEC-001`](../../../spec/specification.md#spec-001--objektinstanz),
+[`SPEC-002`](../../../spec/specification.md#spec-002--schema-snapshot),
+[`SPEC-008`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-010`](../../../spec/specification.md#4-fehler-codes-und-logging-felder),
+[`SPEC-019`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
+[`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
+[`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung),
+[`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich),
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)
 
 ## Kontext
 
@@ -40,7 +40,7 @@ fordert unveränderliche Versionen, deren Kennung aus dem Inhalt folgt, und den 
 Kompatibilität. Eine laufende Auswertung bleibt an den bei ihrem Start fixierten Snapshot gebunden
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)),
 und Schreibzugriffe lesen ihn lokal, ohne synchronen Aufruf eines Metadata Service
-([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)).
+([`SPEC-119`](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)).
 Jede Komposition muss dieselben Typen ohne fachliche Anpassung verwenden
 ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)).
 Kundenseitig ausführbarer Code ist ausgeschlossen
@@ -51,7 +51,7 @@ ausschließlich deklarativ bleibt.
 Entscheidungsdruck: Der Auftraggeber will, dass eigene Felder ohne Umweg über einen Administrations-Workflow in das
 Typmodul der Anwendung aufgenommen werden können. Eine Fehlentscheidung betrifft die Persistenz: Das physische Schema
 folgt den Typen ([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
-[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
+[`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
 
 ## Entscheidung
 
@@ -63,24 +63,24 @@ gegen einen veröffentlichten Stand; was eine Anwendung mit dem Ergebnis des Ver
 
 Datentyp und Pflichtfeld folgen aus dem Kotlin-Typ (nicht nullbar ist Pflicht); Wertebereich, Länge, Eindeutigkeit,
 Index, berechnetes Attribut und Pseudonymisierung sind optionale Annotationen
-([`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung),
-[`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung)). Ein Typmodul enthält nur
+([`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
+[`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung)). Ein Typmodul enthält nur
 Typdeklarationen, Annotationen und reine Datenklassen, was `architecture-check` erzwingt. Validierungsregeln, berechnete
 Attribute und Prozesse bleiben deklarativ in Regelpaketen
-([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)).
+([`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)).
 Der Snapshot ist eine reine Funktion der Deklaration; seine Versionskennung ist der Digest der kanonischen Form
-([`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich)). Ein
+([`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)). Ein
 Snapshot trägt keinen Status; den Lifecycle-Status `DRAFT`, `PUBLISHED` und `RETIRED` führen Regelpakete
-([`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Die Metadaten-API liest Typen und
-schreibt sie nicht ([`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge)). Eine Objektinstanz trägt die
-Schema-Version, gegen die sie validiert wurde ([`SPEC-001`](../../../spec/spezifikation.md#spec-001--objektinstanz));
+([`SPEC-008`](../../../spec/specification.md#3-defaults-und-konstanten)). Die Metadaten-API liest Typen und
+schreibt sie nicht ([`SPEC-019`](../../../spec/specification.md#6-externe-verträge)). Eine Objektinstanz trägt die
+Schema-Version, gegen die sie validiert wurde ([`SPEC-001`](../../../spec/specification.md#spec-001--objektinstanz));
 die Typen sind als `properties: Map<String, TypedValue>` die portable Darstellung der Ports, Ereignisse und
 REST-Verträge.
 
 Eigene Felder an Framework-Typen sind eine Teilentscheidung (unten): Ein Typmodul der Anwendung erweitert einen vom
 Framework mit `@Extensible` freigegebenen Typ mit `@ExtendsType`; die Ableitung führt die Felder des Frameworks und die
 Erweiterungen zu einem Snapshot und einer Tabelle zusammen
-([`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) Nr. 8 und Nr. 9).
+([`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) Nr. 8 und Nr. 9).
 
 ## Verglichene Alternativen
 
@@ -132,7 +132,7 @@ Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, si
   [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) per Change Request, keine
   Folge-ADR.
 - Negativ: Typfehler zeigen sich bei der Registrierung (`TYPE_REGISTRATION_INVALID`) und bei Instanzen als
-  `SCHEMA_VALIDATION_FAILED` ([`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)); die
+  `SCHEMA_VALIDATION_FAILED` ([`SPEC-010`](../../../spec/specification.md#4-fehler-codes-und-logging-felder)); die
   Eigenschaften bleiben zur Laufzeit gegen den Snapshot geprüft (`Map<String, TypedValue>`).
 - Positiv: Identität, Rolle und Konto sind im Typmodul der Anwendung um eigene Felder erweiterbar, ohne das Framework
   zu ändern; das Feld gilt mit dem Start des Release.
@@ -140,18 +140,18 @@ Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, si
   Typen des Frameworks;
   wer ein Feld des Frameworks ändern oder entfernen will, kann das nicht, es ist nicht Gegenstand der Erweiterung.
 - Folgepflicht: Eindeutigkeit, Typabbildung und Vergleich der Snapshots sind in
-  [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) bis
-  [`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich) festgelegt; das
+  [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) bis
+  [`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) festgelegt; das
   Persistenzschema folgt
-  [`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei).
+  [`SPEC-256`](../../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E | `E2E-001`: Typ registrieren, Snapshot ableiten, Instanz anlegen, gegen den Snapshot validieren ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| Unit- und Integrationstests | Ableitung zweimal byte-gleich, Vergleich zweier Snapshots (kompatibel, inkompatibel, gleiche Version), Registrierung ohne Teilzustand bei einem ungültigen Typ, Erweiterung eines Framework-Typs: Kollision, `@Extensible`-Ziel, Präfix `x_` ([`SPEC-024`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung), [`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich)) | `make test` |
-| Architekturtest | `ARCH-NEG-12`: Logik oder nicht zulässige Abhängigkeit in einem Typmodul ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| E2E | `E2E-001`: Typ registrieren, Snapshot ableiten, Instanz anlegen, gegen den Snapshot validieren ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Unit- und Integrationstests | Ableitung zweimal byte-gleich, Vergleich zweier Snapshots (kompatibel, inkompatibel, gleiche Version), Registrierung ohne Teilzustand bei einem ungültigen Typ, Erweiterung eines Framework-Typs: Kollision, `@Extensible`-Ziel, Präfix `x_` ([`SPEC-024`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung), [`SPEC-255`](../../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich)) | `make test` |
+| Architekturtest | `ARCH-NEG-12`: Logik oder nicht zulässige Abhängigkeit in einem Typmodul ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -163,7 +163,7 @@ Erneut prüfen, wenn
   ([`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) c) ändert sich) oder die
   Erweiterung eines Typs verlangt wird, den das Framework nicht freigibt (Teilentscheidung, Option B);
 - Typdefinitionen und Snapshots je Mandant statt eines Typbestands je Installation verlangt werden
-  ([`SPEC-002`](../../../spec/spezifikation.md#spec-002--schema-snapshot) führt einen Snapshot je Installation,
+  ([`SPEC-002`](../../../spec/specification.md#spec-002--schema-snapshot) führt einen Snapshot je Installation,
   [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)) und Versionierung oder Unveränderlichkeit je Mandant
   verlangt wird.
 

@@ -1,1 +1,1 @@
-../../.harness/baseline/v6.18.1/regelwerk/modul-04-adrs.md
+../../.harness/baseline/v7.0.0/regelwerk/modul-04-adrs.md

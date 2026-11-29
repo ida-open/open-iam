@@ -20,20 +20,20 @@
 
 **Schärft:** [`ARC-082`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-084`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt),
-[`SPEC-383`](../../../spec/spezifikation.md#spec-383--aktionen),
-[`SPEC-385`](../../../spec/spezifikation.md#spec-385--auswertung-der-ausgelieferten-policy),
-[`SPEC-387`](../../../spec/spezifikation.md#spec-387--berechtigungsabfragen),
-[`SPEC-388`](../../../spec/spezifikation.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
-[`SPEC-389`](../../../spec/spezifikation.md#spec-389--fehlercodes-der-autorisierung),
-[`SPEC-390`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-391`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-393`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-394`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-395`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-396`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
-[`SPEC-397`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder),
-[`SPEC-398`](../../../spec/spezifikation.md#6-externe-verträge)
+[`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt),
+[`SPEC-383`](../../../spec/specification.md#spec-383--aktionen),
+[`SPEC-385`](../../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy),
+[`SPEC-387`](../../../spec/specification.md#spec-387--berechtigungsabfragen),
+[`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz),
+[`SPEC-389`](../../../spec/specification.md#spec-389--fehlercodes-der-autorisierung),
+[`SPEC-390`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-391`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-393`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-394`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-395`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-396`](../../../spec/specification.md#5-metriken-und-tracing-felder),
+[`SPEC-397`](../../../spec/specification.md#5-metriken-und-tracing-felder),
+[`SPEC-398`](../../../spec/specification.md#6-externe-verträge)
 
 ## Kontext
 
@@ -65,7 +65,7 @@ gezählte Grenzen gehören zur ausgelieferten Policy**.
    angelegte Objekte und für Fragen nach allen bzw. irgendeinem Objekt eines Typs. Ein Stapel gleicht den
    Einzelentscheidungen. Berechtigungen des Sicherheitskontexts sind Eingabe und erlauben selbst nichts. Der Port
    antwortet auch über einen benannten Principal ohne dessen Sicherheitskontext
-   ([`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 e) und f)).
+   ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 e) und f)).
 2. **Aktionen.** Die Menge der Aktionen ist geschlossen; jede Berechtigung des Frameworks ist eine davon. Dazu gehören
    Aktionen, die neben den Leserechten verlangt werden, wie `pseudonym.query` für die Gleichheitsauswahl über
    pseudonymisierte Attribute ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
@@ -141,12 +141,12 @@ Zu den Systemrollen:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-18` gegen jede Umsetzung ([`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
-| Port-Contract-Fixtures | `PDS-CT-01` bis `PDS-CT-05` je Persistenzadapter, `portId` `policy-data-source` ([`SPEC-388`](../../../spec/spezifikation.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 7) | `make contract-test` |
-| Autorisierungs-E2E | `POL-E2E-004`, `POL-E2E-019`, `POL-E2E-021`, `POL-E2E-023` bis `POL-E2E-028` und `POL-E2E-036` ([`SPEC-399`](../../../spec/spezifikation.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
-| Security-Negativtests | `SEC-47`, `SEC-48` und `SEC-49` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-18` gegen jede Umsetzung ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
+| Port-Contract-Fixtures | `PDS-CT-01` bis `PDS-CT-05` je Persistenzadapter, `portId` `policy-data-source` ([`SPEC-388`](../../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 7) | `make contract-test` |
+| Autorisierungs-E2E | `POL-E2E-004`, `POL-E2E-019`, `POL-E2E-021`, `POL-E2E-023` bis `POL-E2E-028` und `POL-E2E-036` ([`SPEC-399`](../../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
+| Security-Negativtests | `SEC-47`, `SEC-48` und `SEC-49` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

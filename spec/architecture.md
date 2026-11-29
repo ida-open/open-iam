@@ -480,7 +480,7 @@ Konformität seines Adapters damit nach, ohne ein internes Paket des Frameworks 
 ([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)). Ein eigener Adapter steht neben den
 mitgelieferten, hängt wie sie nur von Ports ab und wird in der Komposition der Anwendung verdrahtet. Die Sicht führt
 dazu keine Anforderung ein (Festlegung:
-[`SPEC-299`](spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)); sie
+[`SPEC-299`](specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)); sie
 zeigt, wo ein eigener Adapter in die Struktur passt.
 
 ```mermaid

@@ -1,1 +1,1 @@
-../../.harness/baseline/v6.18.1/regelwerk/modul-03-spec.md
+../../.harness/baseline/v7.0.0/regelwerk/modul-03-spec.md

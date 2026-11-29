@@ -19,12 +19,12 @@
 
 **Schärft:** [`ARC-016`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-069`](../../../spec/architecture.md#arc-069--referenzanwendung-und-funktionsnachweis),
-[`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze),
-[`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
-[`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung),
-[`SPEC-335`](../../../spec/spezifikation.md#spec-335--identity-provider-der-referenzanwendung),
-[`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)
+[`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze),
+[`SPEC-092`](../../../spec/specification.md#spec-092--providerneutraler-securitycontext),
+[`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung),
+[`SPEC-335`](../../../spec/specification.md#spec-335--identity-provider-der-referenzanwendung),
+[`SPEC-480`](../../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)
 
 ## Kontext
 
@@ -54,20 +54,20 @@ generischen OIDC-Adapter**.
    Keycloak-Bibliothek, und kein Modul des Frameworks erhält eine Keycloak-Abhängigkeit. Der Eintrag des Realms nennt
    in `tenants` die Mandanten der Referenzanwendung, sodass der Realm für keinen anderen gilt
    ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
-   [`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)).
+   [`SPEC-480`](../../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)).
 3. **Claims und Zuordnung.** Das Token trägt den Mandanten als Claim, den der Realm-Import setzt und Benutzer nicht
    ändern. Ein Identitätsclaim ist nicht konfiguriert: Die Referenzanwendung pflegt die Zuordnung über den Port
    `PrincipalLinkPort` ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); ein Principal
    ohne Zuordnung führt keine entscheidende Handlung aus. Das Wiederöffnen des Startzustands löst sie nur über einen
    Betriebsweg aus, den kein Principal ihrer Schnittstellen erreicht
-   ([`SPEC-335`](../../../spec/spezifikation.md#spec-335--identity-provider-der-referenzanwendung) Nr. 3).
+   ([`SPEC-335`](../../../spec/specification.md#spec-335--identity-provider-der-referenzanwendung) Nr. 3).
 4. **Berechtigungen.** Realm-Rollen sind keine Berechtigungen. Die Policy der Referenzanwendung entscheidet, auch
    darüber, welcher Principal die Systemrolle `security-officer` hat.
 5. **Zwei Realms.** Der Realm der Anmeldung ist von den Realms getrennt, die der Keycloak-Connector provisioniert, mit
    eigenen Clients und Zugangsdaten. Ein Realm ist kein Mandant.
 6. **Testinstanz.** Ein Container aus einem per Digest gepinnten Image mit versioniertem Realm-Import, ohne
    Produktivcredentials; die Version folgt derselben Regel wie beim Provisionierungsziel
-   ([`SPEC-170`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Die Signaturschlüssel des Realms halten
+   ([`SPEC-170`](../../../spec/specification.md#3-defaults-und-konstanten)). Die Signaturschlüssel des Realms halten
    die Zulassungsregel ein, auch die Mindestlänge für `RS256`
    ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)). Der Realm verlangt für interaktive Anmeldungen einen
    zweiten Faktor.
@@ -106,11 +106,11 @@ Zu den Mandanten, für die der Realm gilt:
   die Annahme der Tokens und die Konfiguration des Realms.
 - Folgepflicht: Digest und Version stehen in der Harness-Konfiguration; die Abhängigkeit liegt im Geltungsbereich der
   Lizenz- und Supply-Chain-Prüfung
-  ([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1).
+  ([`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Läufe der Referenzanwendung mit dem Realm der Anmeldung | Ein Token des Realms führt zu einem autorisierten Aufruf im Mandanten seines Claims; ein Principal ohne Zuordnung wird bei einer entscheidenden Handlung abgewiesen; ein Token eines anderen Realms wird vor jeder Mutation abgewiesen | `make e2e-embedded`, `make e2e-distributed` |
 | Prüfung des Realm-Imports | Mandantenclaim gesetzt und für Benutzer nicht änderbar, kein Identitätsclaim konfiguriert, zweiter Faktor für interaktive Anmeldungen verlangt, Signaturschlüssel in zulässigem Verfahren und zulässiger Länge, keine Produktivcredentials; ein abweichender Digest bricht den Lauf mit Exit 2 ab | `make e2e-embedded` |

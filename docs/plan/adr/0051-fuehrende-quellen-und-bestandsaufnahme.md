@@ -28,33 +28,33 @@
 [`ARC-095`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-098`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-099`](../../../spec/architecture.md#3-externe-abhängigkeiten),
-[`LH-FA-45.a`](../../../spec/spezifikation.md#lh-fa-45a--übernahme-aus-führenden-quellen),
-[`LH-FA-46.a`](../../../spec/spezifikation.md#lh-fa-46a--bestandsaufnahme-und-kontohandlungen),
-[`SPEC-356`](../../../spec/spezifikation.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe),
-[`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
-[`SPEC-358`](../../../spec/spezifikation.md#spec-358--port-der-führenden-quelle-und-csv-adapter),
-[`SPEC-359`](../../../spec/spezifikation.md#spec-359--lauf-einer-führenden-quelle),
-[`SPEC-360`](../../../spec/spezifikation.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall),
-[`SPEC-361`](../../../spec/spezifikation.md#spec-361--beteiligte-und-zurückgehaltene-werte),
-[`SPEC-362`](../../../spec/spezifikation.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung),
-[`SPEC-363`](../../../spec/spezifikation.md#spec-363--bestandsaufnahme-der-zielsysteme),
-[`SPEC-364`](../../../spec/spezifikation.md#spec-364--zuordnen-ausnehmen-und-aufheben),
-[`SPEC-365`](../../../spec/spezifikation.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals),
-[`SPEC-366`](../../../spec/spezifikation.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),
-[`SPEC-367`](../../../spec/spezifikation.md#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates),
-[`SPEC-368`](../../../spec/spezifikation.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung),
-[`SPEC-369`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-370`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-371`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-372`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-373`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-374`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-375`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-376`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-377`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-378`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-379`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-381`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`LH-FA-45.a`](../../../spec/specification.md#lh-fa-45a--übernahme-aus-führenden-quellen),
+[`LH-FA-46.a`](../../../spec/specification.md#lh-fa-46a--bestandsaufnahme-und-kontohandlungen),
+[`SPEC-356`](../../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe),
+[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[`SPEC-358`](../../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter),
+[`SPEC-359`](../../../spec/specification.md#spec-359--lauf-einer-führenden-quelle),
+[`SPEC-360`](../../../spec/specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall),
+[`SPEC-361`](../../../spec/specification.md#spec-361--beteiligte-und-zurückgehaltene-werte),
+[`SPEC-362`](../../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung),
+[`SPEC-363`](../../../spec/specification.md#spec-363--bestandsaufnahme-der-zielsysteme),
+[`SPEC-364`](../../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben),
+[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals),
+[`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze),
+[`SPEC-367`](../../../spec/specification.md#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates),
+[`SPEC-368`](../../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung),
+[`SPEC-369`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-370`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-371`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-372`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-373`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-374`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-375`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-376`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-377`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-378`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-379`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-381`](../../../spec/specification.md#3-defaults-und-konstanten)
 
 ## Kontext
 
@@ -76,7 +76,7 @@ bestätigtem Zuordnen**.
 1. **Port.** `IdentitySource` liegt in `open-iam-identity` und liefert den Vollbestand als benannte Textfelder mit einem
    Digest. Typen, Werte und Abgleich prüft das Framework, nicht der Adapter. Ausgeliefert wird `open-iam-source-csv`;
    weitere Quellen sind eigene Adapter mit den Vertragsfällen des Testkits
-   ([`SPEC-358`](../../../spec/spezifikation.md#spec-358--port-der-führenden-quelle-und-csv-adapter)).
+   ([`SPEC-358`](../../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter)).
 2. **Konfiguration.** Die Abbildung ist deklarativ; Ort und Zugang nennt nur eine Bindung des Betreibers
    ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)). Eine Konfiguration wirkt
    erst mit der Freigabe durch eine andere Person
@@ -92,7 +92,7 @@ bestätigtem Zuordnen**.
    eines Datensatzes zu einer bestehenden Identität ab, der ein Austrittsdatum erstmals setzt oder vorzieht, wendet der
    Lauf allein das Datum an, verknüpft eine noch unverknüpfte Identität dabei und weist den Datensatz als abgewiesen mit
    dem Kennzeichen `EXIT_APPLIED` aus
-   ([`SPEC-359`](../../../spec/spezifikation.md#spec-359--lauf-einer-führenden-quelle) Nr. 7 a)).
+   ([`SPEC-359`](../../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 7 a)).
 5. **Ausführung.** Worker der Module führen angeforderte und zeitgesteuerte Läufe in derselben JVM aus, je Quelle
    höchstens einen.
 6. **Bestandsaufnahme** (`open-iam-provisioning`). Sie liest die Konten eines Ziels allein über lesende Operationen des
@@ -102,7 +102,7 @@ bestätigtem Zuordnen**.
 7. **Konten übernehmen.** Ein Auftrag ändert ein nicht verwaltetes Konto nur nach bestätigter Zuordnung,
    freigegebener automatischer Erstübernahme ([ADR-0047](0047-zielaenderungen-mit-zweiter-person.md)) oder Nachweis
    der eigenen Anlage
-   ([`SPEC-365`](../../../spec/spezifikation.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)).
+   ([`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals)).
 
 Zustände, Schwellen, Grenzen, Berechtigungen und Fehlercodes legt die Spezifikation fest (`Schärft:`).
 
@@ -151,12 +151,12 @@ Für verwaiste und nicht verwaltete Konten:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | E2E mit CSV-Fixtures und Fake-Zielsystem | `QUE-E2E-001` bis `QUE-E2E-026` und `BES-E2E-001` bis `BES-E2E-013` | `make identity-e2e-embedded`, `make identity-e2e-distributed` |
 | Sicherheitsfälle | `SEC-42` bis `SEC-45`: manipulierte Quelle, Selbstbegünstigung, Kontoübernahme, fremde Zugangsdaten | `make security-negative-test` |
-| Port-Contract-Fixtures | `IdentitySource` mit den CSV-Fällen, lesende Kontenliste der Ziele, Gleichzeitigkeit nach [`SPEC-366`](../../../spec/spezifikation.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 9 | `make contract-test` |
-| Leistungsmessung | Dauer von Quellenlauf und Bestandsaufnahme ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 6) | `make performance-test` |
+| Port-Contract-Fixtures | `IdentitySource` mit den CSV-Fällen, lesende Kontenliste der Ziele, Gleichzeitigkeit nach [`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 9 | `make contract-test` |
+| Leistungsmessung | Dauer von Quellenlauf und Bestandsaufnahme ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 6) | `make performance-test` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -165,7 +165,7 @@ Erneut prüfen, wenn
 - das Lastenheft einen weiteren ausgelieferten Adapter, Änderungsmeldungen statt Vollbestand oder einen atomaren Lauf
   verlangt;
 - die Messung von Quellenlauf oder Bestandsaufnahme
-  ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) ihre
+  ([`SPEC-203`](../../../spec/specification.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) ihre
   Zeiten einen dann festgelegten Zeitwert verfehlen oder ein Bestand die Grenzwerte überschreitet;
 - ein Lauf ohne Freigabe trotz überschrittener Schwelle anwendet oder ein Konto ohne Zuordnung, Automatik oder Nachweis
   geändert wird (Messgröße: ein Fall).

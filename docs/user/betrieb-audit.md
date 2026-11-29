@@ -1,7 +1,7 @@
 # Audit betreiben: Schlüssel, Prüfpunkte, Prüfung, Aufbewahrung, Lesen
 
 **Art dieses Dokuments:** Betriebsanleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
-die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
+die [Spezifikation](../../spec/specification.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
 Spezifikation.
 
 **Für wen:** für den Betreiber der Installation und, für das [Lesen](#das-audit-eines-mandanten-lesen), für Prüfende

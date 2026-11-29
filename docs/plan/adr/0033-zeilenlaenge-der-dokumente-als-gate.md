@@ -7,10 +7,10 @@
 **Autor:** Architekturentwurf
 
 **Bezug:** keine Anforderung des Lastenhefts; die Entscheidung betrifft die Form der Dokumente, nicht das Produkt.
-Gate-Zuordnung: [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates) und die Festlegungen der
-Harness-Werkzeuge ([`SPEC-023`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), das Doku-Gate)
+Gate-Zuordnung: [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates) und die Festlegungen der
+Harness-Werkzeuge ([`SPEC-023`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge), das Doku-Gate)
 
-**Schärft:** [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)
+**Schärft:** [`SPEC-286`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -40,7 +40,7 @@ in `modules:` von `.d-check.yml`, kein eigenes Target. Das Gate läuft damit in 
 `d-check.mk` per Digest festlegt, ohne Netz und mit dem Repo nur lesend eingehängt. Die Schwelle
 (`linelength.max-chars`, 120) steht in `.d-check.yml`. Prüfbereich, Zählweise und die drei Ausnahmen des Moduls
 (Code-Blöcke, Tabellenzeilen mit bis zu drei Leerzeichen vor dem `|`, ein Wort über der Grenze) legt
-[`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest, Grenzen und Ausgänge
+[`SPEC-286`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest, Grenzen und Ausgänge
 [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md).
 
 Geprüft wird die ganze Scan-Menge von d-check, nicht allein `spec/`, `docs/plan/adr/` und `docs/user/`. Zwei
@@ -86,7 +86,7 @@ Regeln dieser Sektion: mindestens drei Optionen mit Pro/Contra — „nichts tun
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| d-check, Modul `linelength` | Keine Zeile über 120 Zeichen in den Markdown-Dateien der Scan-Menge außerhalb der drei Ausnahmen und der Dateien in `exempt-paths`; Exit 1 mit `datei:zeile` und Länge je Befund; ein Eingabefehler der Konfiguration endet mit Exit 2 ([`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md)) | `make docs-check` |
+| d-check, Modul `linelength` | Keine Zeile über 120 Zeichen in den Markdown-Dateien der Scan-Menge außerhalb der drei Ausnahmen und der Dateien in `exempt-paths`; Exit 1 mit `datei:zeile` und Länge je Befund; ein Eingabefehler der Konfiguration endet mit Exit 2 ([`SPEC-286`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge), [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md)) | `make docs-check` |
 
 Gegenprobe in beiden Richtungen (Baseline-Regelwerk `modul-13-quality-gates.md` §Fitness Function aus einem ADR-Satz):
 

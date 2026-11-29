@@ -34,30 +34,30 @@
 
 **Schärft:** [`ARC-059`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-060`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag),
-[`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben),
-[`SPEC-224`](../../../spec/spezifikation.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
-[`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
-[`SPEC-226`](../../../spec/spezifikation.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist),
-[`SPEC-227`](../../../spec/spezifikation.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus),
-[`SPEC-228`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-229`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-230`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-231`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-232`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-233`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates),
-[`SPEC-339`](../../../spec/spezifikation.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt),
-[`SPEC-340`](../../../spec/spezifikation.md#spec-340--ruhende-beziehungen),
-[`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
-[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
-[`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
-[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
-[`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen),
-[`SPEC-483`](../../../spec/spezifikation.md#spec-483--port-der-provisionierungsaufträge),
-[`SPEC-451`](../../../spec/spezifikation.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz),
-[`SPEC-485`](../../../spec/spezifikation.md#6-externe-verträge)
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag),
+[`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben),
+[`SPEC-224`](../../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
+[`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
+[`SPEC-226`](../../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist),
+[`SPEC-227`](../../../spec/specification.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus),
+[`SPEC-228`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-229`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-230`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-231`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-232`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-233`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-234`](../../../spec/specification.md#spec-234--lebenszyklus-e2e-szenarien-und-gates),
+[`SPEC-339`](../../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt),
+[`SPEC-340`](../../../spec/specification.md#spec-340--ruhende-beziehungen),
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister),
+[`SPEC-120`](../../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
+[`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen),
+[`SPEC-483`](../../../spec/specification.md#spec-483--port-der-provisionierungsaufträge),
+[`SPEC-451`](../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz),
+[`SPEC-485`](../../../spec/specification.md#6-externe-verträge)
 
 ## Kontext
 
@@ -69,7 +69,7 @@ Austritt beginnt. Eintritt, Austritt und Wiedereintritt lassen sich vorab datier
 auf die Konten in den Zielen: Der Austritt entzieht die Zuordnungen und löscht die Konten nach der Frist, Beurlaubung
 und Sicherheitssperre erhalten die Zuordnungen und löschen nie; die Beurlaubung endet auch durch ein Rückkehrdatum, die
 Sperre allein durch den Security Officer. Der Sollzustand je Zielkonto kennt dagegen nur `ACTIVE`, `DISABLED` und
-`DELETED` ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10).
+`DELETED` ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10).
 
 Randbedingungen: Der Connector trifft keine fachlichen Entscheidungen
 ([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
@@ -81,7 +81,7 @@ Kubernetes, Broker oder Scheduler-Dienst laufen
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)), und ein
 Übergang, der Konten löscht, ist nicht umkehrbar. Der Zustand der Identität muss atomar mit Audit-Ereignis,
 Outbox-Eintrag und Aufträgen entstehen ([ADR-0006](0006-transaktionale-outbox.md)). Das Audit hält Zustand und Grund
-codiert fest ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)), und die Vier-Augen-Regel braucht
+codiert fest ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)), und die Vier-Augen-Regel braucht
 den Auslöser der Sperre als Wert, nicht als Konvention.
 
 Entscheidungsdruck: Ohne eigenes Modell müsste entweder jeder Connector den Grund kennen (Verstoß gegen
@@ -94,9 +94,9 @@ eine Setzung im Ereignisstrom ohne prüfbaren Zustand. Eine Fehlentscheidung bet
 Wir wählen **Zustand und Grund als Datensatz der Identität im Modul `open-iam-identity`, die Ableitung des Sollzustands
 je Zielkonto in der Sollzustandsberechnung der Provisioning-Komponente und die Zeitsteuerung als idempotenten Worker mit
 Compare-and-Set**
-([`SPEC-224`](../../../spec/spezifikation.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
-[`SPEC-225`](../../../spec/spezifikation.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
-[`SPEC-226`](../../../spec/spezifikation.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist)).
+([`SPEC-224`](../../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge),
+[`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
+[`SPEC-226`](../../../spec/specification.md#spec-226--zeitgesteuerte-übergänge-und-löschfrist)).
 
 1. **Datensatz.** Je Identität genau ein Datensatz mit Zustand, Grund, den Daten für Eintritt, Rückkehr, Austritt und
    Wiedereintritt, Löschfrist und Auslöser einer Sperre; autoritativer Writer sind allein die Use Cases des Moduls und
@@ -142,7 +142,7 @@ Compare-and-Set**
 7. **Audit und Datenschutz.** Jeder Übergang ist ein Audit-Ereignis mit Zustand vorher und nachher, codiertem Grund,
    Daten und Auslöser; Grund und Daten stehen nie in Auftrag, Outbox-Ereignis, Ziel, Log oder Fehlerantwort und sind
    beim Lesen geschützte Attribute
-   ([`SPEC-227`](../../../spec/spezifikation.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus)).
+   ([`SPEC-227`](../../../spec/specification.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus)).
 8. **Löschen der Identität mit verwalteten Konten.** Eine Identität mit verwalteten Konten ist nur löschbar, wenn ihr
    Lebenszyklus `DELETED` ist und je Ziel der jüngste Auftrag verifiziert und das Konto deaktiviert oder gelöscht ist;
    ein offener, quarantänierter oder verworfener Auftrag hindert. Ein verworfener lässt sich als entscheidende Handlung
@@ -159,8 +159,8 @@ Compare-and-Set**
    offenen Aufträge; in den Zielen ändert sich nichts, und es entsteht kein Auftrag. Sonst hindern die Konten das
    Löschen
    ([`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
-   [`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen) i),
-   [`SPEC-483`](../../../spec/spezifikation.md#spec-483--port-der-provisionierungsaufträge) Nr. 9 und Nr. 10).
+   [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) i),
+   [`SPEC-483`](../../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) Nr. 9 und Nr. 10).
 
    Gegen diese Wahl standen: das Löschen auch nach einem verworfenen Auftrag zuzulassen (einfacher, ein aktives Konto
    bliebe unbemerkt und unverwaltet); es bei entferntem Ziel ohne Freigabe zuzulassen (die Löschfrist läuft ungehindert,
@@ -176,7 +176,7 @@ Compare-and-Set**
 |---|---|---|
 | A — Zustand und Grund an der Identität, Ableitung in der Sollzustandsberechnung, Zeitsteuerung als Worker (**gewählt**) | Ein abfragbarer Zustand je Person; die Connectoren bleiben ohne Grund und unverändert; Zustand, Audit, Outbox und Aufträge in einer Transaktion; Frist, Rückkehrdatum und Vier-Augen-Regel haben einen Datensatz als Anker; läuft ohne zusätzliche Infrastruktur | Ein neuer Datensatz und ein neuer Dauerbetriebsbestandteil (Zeitsteuerung); die feste Ableitung ist nicht kundenspezifisch änderbar |
 | B — Sollzustand nur je Zielkonto im Connector, „Verlassen“ als Ereignis des Katalogs | Kein neues Modell; der Connector kennt `ACTIVE`, `DISABLED`, `DELETED` bereits | Die Person hat keinen Zustand; Austritt, Beurlaubung und Sperre sind nicht zu unterscheiden; die Frist und das Rückkehrdatum haben keinen Anker; die Vier-Augen-Regel ist nicht prüfbar; „Reaktivieren“ bezöge sich auf ein Konto statt auf die Person |
-| C — Rein ereignisbasiert ohne Zustand: Ereignisse für Austritt, Rückkehr, Sperre und Aufheben, der Katalog leitet aus der Folge ab | Passt zur Outbox; kein Datensatz | Der Zustand ist nur aus der Ereignisfolge rekonstruierbar, der Relay der Outbox sichert keine Reihenfolge der Veröffentlichung zu ([`SPEC-020`](../../../spec/spezifikation.md#6-externe-verträge)); die Zeitsteuerung braucht trotzdem einen Zustand je Identität; nach einem Restore ist die Folge unvollständig |
+| C — Rein ereignisbasiert ohne Zustand: Ereignisse für Austritt, Rückkehr, Sperre und Aufheben, der Katalog leitet aus der Folge ab | Passt zur Outbox; kein Datensatz | Der Zustand ist nur aus der Ereignisfolge rekonstruierbar, der Relay der Outbox sichert keine Reihenfolge der Veröffentlichung zu ([`SPEC-020`](../../../spec/specification.md#6-externe-verträge)); die Zeitsteuerung braucht trotzdem einen Zustand je Identität; nach einem Restore ist die Folge unvollständig |
 | D — Ein HR-Quellsystem führt den Lebenszyklus, das System liest den Zustand | Eine Quelle der Wahrheit für Beschäftigung | [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) schließt ein HR-Quellsystem über die Übernahme aus führenden Quellen hinaus aus; ohne ein solches System gäbe es keinen Lebenszyklus; eine Sicherheitssperre stammt nicht aus dem Personalwesen. Eine führende Quelle liefert deshalb Angaben an dieselben Übergänge ([`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)) |
 | E — Gründe als Freitext | Flexibel, kein Katalog der Gründe | Beurlaubung, Elternzeit oder Sperre stünden als Personendaten im Audit, in Logs und Fehlermeldungen ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)); die Wirkung je Grund ist nicht ableitbar; die Auswertung der Fristen ist nicht möglich |
 | F — Zustand und Grund an der Identität, die Ableitung als kundenspezifische Regel des Katalogs | Volle Konfigurierbarkeit im Sinn von [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik); der Katalog erklärt die Entscheidung | Die Wirkung je Grund legt das Lastenheft fest; eine Fehlkonfiguration löscht Konten oder lässt eine Gesperrte aktiv; der Katalog würde den Grund lesen und in Decision Traces und Simulationen tragen |
@@ -185,7 +185,7 @@ Compare-and-Set**
 
 - Positiv: Der Zustand einer Identität ist abfragbar und auditiert; Austritt, Beurlaubung und Sperre sind
   unterscheidbar, und der Connector-Vertrag
-  ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag)) bleibt unverändert.
+  ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag)) bleibt unverändert.
 - Positiv: Das Löschen entsteht nur aus `LEFT` nach der Frist, nur mit Gegenstand und `allowDelete`, und nur durch Lesen
   verifiziert; Beurlaubung und Sperre löschen nie.
 - Negativ: Die Zeitsteuerung ist ein neuer Bestandteil des Dauerbetriebs. Fällt sie aus, werden Rückkehr und Löschung
@@ -201,21 +201,21 @@ Compare-and-Set**
   eine unbeteiligte Person. Nach der Löschung entsteht in jedem Ziel ein neues Konto mit neuer externer Kennung; das
   gelöschte kehrt nicht zurück.
 - Negativ: Der codierte Grund steht im append-only Audit
-  ([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)) und ist dort nach
+  ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)) und ist dort nach
   [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) nicht änderbar; ob das
   datenschutzrechtlich genügt, entscheidet die Einordnung des Datenschutzbeauftragten
   ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)), und ein anderes Ergebnis
   ändert diese Entscheidung.
 - Negativ: Die Wirkung im Ziel erlaubt einen Rückschluss auf den Grund (bei `LEFT` sind die Zuordnungen entzogen, bei
   Beurlaubung und Sperre nicht; `THR-026`,
-  [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)). Ein Principal ohne zugeordnete
+  [`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister)). Ein Principal ohne zugeordnete
   Identität ist von anderen nur als Principal unterscheidbar, auch als Auslöser einer Sperre.
 - Negativ: Nach einem Restore verzögert die Aufschubfrist (`LIFECYCLE_POST_RESTORE_DELAY`, 24 h) fällige Löschungen und
   datierte Übergänge außer dem Austritt, damit eine im Verlustfenster verlorene Änderung wiederholt werden kann.
 - Folgepflicht: Die Berechtigung zum Aufheben einer Sperre ist der Systemrolle Security Officer vorbehalten
   ([ADR-0044](0044-vertrag-des-policy-ports.md)): Die Policy des Mandanten teilt sie zu, und wer die Rolle hält, nennt
   der Port der Systemrollen. Sie ist nicht der Security Owner, die Rolle im Projekt
-  ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1, Nr. 8 und Nr. 12).
+  ([`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben) Nr. 1, Nr. 8 und Nr. 12).
 - Negativ: Konten, die beim Löschen einer Identität nicht mehr verwaltet werden, bleiben in den Zielen; in einem
   freigegebenen Ziel kann ein Konto der Person aktiv bleiben, ein verwaltetes an einem entfernten und ein nicht
   verwaltetes in einem Ziel ohne je verwaltetes Konto. Wer einen Auftrag verwirft, muss ihn neu stellen, bevor
@@ -227,13 +227,13 @@ Compare-and-Set**
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-014` laufen in beiden Kompositionen des Nachweises gegen das Fake-Zielsystem und je Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/spezifikation.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
-| Identitäts-E2E | `IDN-E2E-006` bis `IDN-E2E-012`: Eintritt, Austritt, Wiedereintritt, Sperre mit fälligem Austritt, eigene Person und Zeitzone ([`SPEC-344`](../../../spec/spezifikation.md#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates)) | `make identity-e2e-embedded`, `make identity-e2e-distributed` |
+| Lebenszyklus-E2E mit steuerbarer Uhr | `LC-E2E-001` bis `LC-E2E-014` laufen in beiden Kompositionen des Nachweises gegen das Fake-Zielsystem und je Ziel gegen dessen Testinstanz; ein fehlender oder nicht ausführbarer Pflichtfall ist Exit 1 bzw. 2 ([`SPEC-234`](../../../spec/specification.md#spec-234--lebenszyklus-e2e-szenarien-und-gates)) | `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed` |
+| Identitäts-E2E | `IDN-E2E-006` bis `IDN-E2E-012`: Eintritt, Austritt, Wiedereintritt, Sperre mit fälligem Austritt, eigene Person und Zeitzone ([`SPEC-344`](../../../spec/specification.md#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates)) | `make identity-e2e-embedded`, `make identity-e2e-distributed` |
 | Berichtsprüfung | Der Bericht trägt `lifecycleCoverage` mit allen Szenario-IDs für `fake` und für jedes Ziel und `clock = FIXED`; ein fehlendes Feld oder eine fehlende ID bricht den Lauf mit Exit 2 | `make lifecycle-e2e-report` |
-| Security-Negativtests | `SEC-20` (Vier-Augen-Regel), `SEC-21` (Grund erscheint in keinem Ziel, Log oder Fehler), `SEC-22` (kein vorzeitiges oder doppeltes Löschen), `SEC-38` (Datierung) und `SEC-39` (ruhende Beziehungen) bestehen in beiden Kompositionen des Nachweises ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Connector-Artefakt hat eine Abhängigkeit auf `open-iam-identity`; der generische Kern kennt den Lebenszyklus nicht ([`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) Nr. 1, [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| Security-Negativtests | `SEC-20` (Vier-Augen-Regel), `SEC-21` (Grund erscheint in keinem Ziel, Log oder Fehler), `SEC-22` (kein vorzeitiges oder doppeltes Löschen), `SEC-38` (Datierung) und `SEC-39` (ruhende Beziehungen) bestehen in beiden Kompositionen des Nachweises ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Connector-Artefakt hat eine Abhängigkeit auf `open-iam-identity`; der generische Kern kennt den Lebenszyklus nicht ([`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien) Nr. 1, [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -243,7 +243,7 @@ Erneut prüfen, wenn
   Grundes benennt ([`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ändert sich) oder
   einen anderen Default der Löschfrist verlangt;
 - die Metrik `iam.lifecycle.due.age` in zwei aufeinanderfolgenden Releases im Probebetrieb über dem Zweifachen von
-  `LIFECYCLE_DUE_CHECK_INTERVAL` ([`SPEC-230`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) liegt;
+  `LIFECYCLE_DUE_CHECK_INTERVAL` ([`SPEC-230`](../../../spec/specification.md#3-defaults-und-konstanten)) liegt;
 - die rechtliche Einordnung des Datenschutzbeauftragten
   ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)) den codierten Grund im Audit
   nicht zulässt;

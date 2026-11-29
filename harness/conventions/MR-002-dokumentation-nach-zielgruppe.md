@@ -4,7 +4,7 @@
 - **Geltungsbereich:** die Verzeichnisse unter `docs/` mit Dokumentation für Leser, `docs/user/`,
   `docs/developer/`, `docs/maintainer/` und `docs/referenzanwendung/`
 - **Ersetzt-Baseline-Regel:** [`grundlagen-harness-dateien.md`
-  §Verzeichniskonvention](../../.harness/baseline/v6.18.1/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention)
+  §Verzeichniskonvention](../../.harness/baseline/v7.0.0/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention)
 - **Adaption:** Die Dokumentation neben Spezifikation, ADRs und Planung liegt nach Zielgruppe: `docs/user/` für die
   Anwender des Frameworks, `docs/developer/` für die Entwickler des Frameworks, `docs/maintainer/` für die Betreuer
   des Frameworks und `docs/referenzanwendung/` für die Referenzanwendung (Chart, Werkzeuge, Pins und Lieferkette).

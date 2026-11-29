@@ -22,13 +22,13 @@
 [`ARC-079`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-111`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`SPEC-308`](../../../spec/spezifikation.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
-[`SPEC-310`](../../../spec/spezifikation.md#spec-310--zugriffsanfragen-und-genehmigung),
-[`SPEC-312`](../../../spec/spezifikation.md#spec-312--rezertifizierung),
-[`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt),
-[`SPEC-412`](../../../spec/spezifikation.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
-[`SPEC-414`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-433`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-308`](../../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung),
+[`SPEC-310`](../../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung),
+[`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung),
+[`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt),
+[`SPEC-412`](../../../spec/specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren),
+[`SPEC-414`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-433`](../../../spec/specification.md#3-defaults-und-konstanten)
 
 ## Kontext
 
@@ -60,13 +60,13 @@ im eigenen Namen entscheidet**.
 2. **Zählen in der Transaktion.** Jede Zustimmung ist festgehalten und wird bei jeder Entscheidung den Stufen neu
    zugeordnet. Eine Person zählt je Anfrage einmal. Entfällt eine Zustimmung, entfallen die der späteren Stufen mit ihr.
    Die Ausführung prüft mit den festgehaltenen Eigenschaften erneut
-   ([`SPEC-310`](../../../spec/spezifikation.md#spec-310--zugriffsanfragen-und-genehmigung)).
+   ([`SPEC-310`](../../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung)).
 3. **Vertretung als Datensatz.** Festlegen darf die vertretene Person oder ihre Vorgesetzte, als entscheidende Handlung,
    höchstens für die je Installation einstellbare Dauer. Niemand legt sich selbst fest. Sie gilt für das Genehmigen und
    das Rezertifizieren zugleich und endet auch mit dem Lebenszyklus der Beteiligten; eine Sicherheitssperre der
    Identität einer Person selbst beendet zudem alle Vertretungen, die sie festgelegt hat, und sie leben mit dem Aufheben
    nicht auf. Die Sperre einer verantworteten Dienstidentität beendet keine
-   ([`SPEC-412`](../../../spec/spezifikation.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren)).
+   ([`SPEC-412`](../../../spec/specification.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren)).
 4. **Handeln im eigenen Namen.** Die Vertretende nennt, wen sie vertritt. Verlangt sind die wirksame Vertretung, ihre
    eigene Erlaubnis zum Entscheiden und zum Entscheiden in Vertretung und die Stellung samt Erlaubnis der vertretenen
    Person; nach Letzterer fragt das Framework den Policy-Port ([ADR-0044](0044-vertrag-des-policy-ports.md)).
@@ -125,10 +125,10 @@ Zu Vertretungen, die eine von einer Sicherheitssperre betroffene Person festgele
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Governance-E2E | `GOV-E2E-003`, `GOV-E2E-015`, `GOV-E2E-025` bis `GOV-E2E-027` und `GOV-E2E-034` ([`SPEC-317`](../../../spec/spezifikation.md#spec-317--governance-e2e-szenarien-und-gates)): Stufen, Entfall, Vertretung, Ausschlüsse und Höchstdauer | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
-| Security-Negativtests | `SEC-62` (Stufen umgehen) und `SEC-63` (Vertretung ausnutzen) ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Governance-E2E | `GOV-E2E-003`, `GOV-E2E-015`, `GOV-E2E-025` bis `GOV-E2E-027` und `GOV-E2E-034` ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)): Stufen, Entfall, Vertretung, Ausschlüsse und Höchstdauer | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Security-Negativtests | `SEC-62` (Stufen umgehen) und `SEC-63` (Vertretung ausnutzen) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

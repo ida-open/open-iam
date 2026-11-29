@@ -76,7 +76,7 @@ außerhalb dieser Anteile und je Container mit fester Obergrenze:
 | Aussteller, Test-Empfänger der Telemetrie, Fake-Zielsystem | je 1 vCPU, 2 GB |
 
 Das Protokoll nennt jede Zuteilung und die Rechner, auf denen sie liegt. Maßgeblich ist
-[`PERF_TEST_ENVIRONMENT`](../../spec/spezifikation.md#3-defaults-und-konstanten). Der Messbestand entsteht allein über
+[`PERF_TEST_ENVIRONMENT`](../../spec/specification.md#3-defaults-und-konstanten). Der Messbestand entsteht allein über
 die öffentlichen Driving Ports der gemessenen Komposition, nicht durch Schreiben in die Datenhaltung. Die
 Ressourcenangaben eines eigenen Betriebs leiten sich daraus nicht ab.
 

@@ -16,16 +16,16 @@
 
 **Schärft:** [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-023`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog),
-[`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket),
-[`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace),
-[`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
-[`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern),
-[`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
-[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
-[`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis),
-[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-456`](../../../spec/spezifikation.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace)
+[`LH-FA-12.a`](../../../spec/specification.md#lh-fa-12a--autoritativer-business-logic-catalog),
+[`SPEC-027`](../../../spec/specification.md#spec-027--regelpaket),
+[`SPEC-029`](../../../spec/specification.md#spec-029--decision-trace),
+[`SPEC-030`](../../../spec/specification.md#4-fehler-codes-und-logging-felder),
+[`SPEC-035`](../../../spec/specification.md#spec-035--geschäftslogik-verbot-in-adaptern),
+[`SPEC-038`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge),
+[`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
+[`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-456`](../../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace)
 
 ## Kontext
 
@@ -53,28 +53,28 @@ gemeinsame Engine lokal auswertet**.
 
 Der Katalog ist die einzige autoritative Quelle kundenspezifischer Entscheidungen. Ein Entwurf wird typgeprüft, auf
 Zyklen und unerlaubte Operationen geprüft und als unveränderliche Paketversion atomar veröffentlicht
-([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog),
-[`SPEC-027`](../../../spec/spezifikation.md#spec-027--regelpaket)). Jede Auswertung pinnt genau eine veröffentlichte
+([`LH-FA-12.a`](../../../spec/specification.md#lh-fa-12a--autoritativer-business-logic-catalog),
+[`SPEC-027`](../../../spec/specification.md#spec-027--regelpaket)). Jede Auswertung pinnt genau eine veröffentlichte
 Version; fehlt sie lokal, bricht die Mutation mit `RULE_SNAPSHOT_UNAVAILABLE` ab, und es gibt keinen stillen Wechsel auf
-die neueste Version ([`SPEC-030`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder)). Jede
+die neueste Version ([`SPEC-030`](../../../spec/specification.md#4-fehler-codes-und-logging-felder)). Jede
 Komposition wertet denselben Snapshot lokal mit derselben Engine aus; ein
 zentraler Remote-Regeldienst ist keine Voraussetzung. Entscheidungen tragen `rulePackageVersion` und `decisionId`
-([`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)), Simulation ist read-only. Adapter und
+([`SPEC-029`](../../../spec/specification.md#spec-029--decision-trace)), Simulation ist read-only. Adapter und
 Connectoren setzen Entscheidungen um und treffen keine
-([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)). Freigabe und
+([`SPEC-035`](../../../spec/specification.md#spec-035--geschäftslogik-verbot-in-adaptern)). Freigabe und
 Integritätsnachweis der Pakete regelt
-[`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis), die Ausdruckssprache der Regeln
-[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition).
+[`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis), die Ausdruckssprache der Regeln
+[`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition).
 
 **Nachvollziehbarkeit im Audit.** Das Audit-Ereignis einer Änderung nennt jeden Stand, dessen Regeln für sie
 ausgewertet wurden, mit Version, `decisionId` und den Regeln, die das Ergebnis bestimmt haben, auch Validierungen und
 das Berechtigungsmodell; eine von einer Validierung abgewiesene Änderung erzeugt ein eigenes Ereignis
-([`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)). Erklärungstexte und Codes stehen
+([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)). Erklärungstexte und Codes stehen
 unveränderlich im Stand, Werte hält das Audit nicht.
 
 **Auswerten ohne Aussage über Verborgenes.** `validate` und `evaluate` setzen voraus, dass der Aufrufer alles lesen
 darf, was die ausgewerteten Regeln lesen, sonst `ACCESS_DENIED`
-([`SPEC-456`](../../../spec/spezifikation.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) Nr. 6).
+([`SPEC-456`](../../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) Nr. 6).
 Verworfen sind das Auslassen allein der betroffenen Regeln (ein Teilergebnis, das wie ein vollständiges aussieht) und
 die Auswertung mit unbestimmten Werten (eine Abweisung, deren Ausbleiben wieder auf den Wert schließen lässt). Preis:
 Wer nicht alles lesen darf, kann solche Regeln nicht vorab prüfen.
@@ -103,35 +103,35 @@ Zur Nachvollziehbarkeit im Audit:
 - Positiv: Der Katalog ist keine Laufzeitabhängigkeit der Auswertung: Das Framework lädt freigegebene Snapshots
   lokal, ohne Netzwerkdienst.
 - Negativ: Was die Positivlisten
-  ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) nicht ausdrücken, darf
+  ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus)) nicht ausdrücken, darf
   auch kein Connector ersatzweise entscheiden; eine Fachanforderung außerhalb des Ausdrucksumfangs verlangt eine
   Erweiterung der Engine mit Review und Threat-Model-Neubewertung ([ADR-0003](./0003-deklarative-ausdruckssprache.md)).
 - Negativ: Die Kontrolle gegen Geschäftslogik in Adaptern ist nur zum Teil automatisierbar; Import- und
   Architekturprüfung werden durch fachliche Code-Reviews ergänzt
-  ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
+  ([`SPEC-035`](../../../spec/specification.md#spec-035--geschäftslogik-verbot-in-adaptern)).
 - Negativ: Eine Veröffentlichung wirkt nur für neue Auswertungen; laufende behalten ihre Version, und fehlt ein Snapshot
   lokal, entsteht ein Fehler statt eines Ersatzergebnisses.
 - Folgepflicht: Die Erklärung einer Entscheidung enthält keine geheimen Attribute
-  ([`LH-FA-12.a`](../../../spec/spezifikation.md#lh-fa-12a--autoritativer-business-logic-catalog),
-  [`SPEC-029`](../../../spec/spezifikation.md#spec-029--decision-trace)).
+  ([`LH-FA-12.a`](../../../spec/specification.md#lh-fa-12a--autoritativer-business-logic-catalog),
+  [`SPEC-029`](../../../spec/specification.md#spec-029--decision-trace)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Regelpaket-Prüfung | Typsicherheit, Zyklusfreiheit, erlaubte Operationen, unveränderliche Snapshots und Simulation ohne Persistenz ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
-| Architekturtest | Die Fixture `ARCH-NEG-07` (kundenspezifische Entscheidung im Connector) schlägt an ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-111`](../../../spec/spezifikation.md#spec-111--solid-regelmatrix) `SOLID-OCP-01`) | `make architecture-check` |
-| E2E | `E2E-008`: Ein Snapshot-Wechsel während einer Auswertung lässt den laufenden Request an die alte Version gebunden ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
-| Regelpaket-E2E | `REG-E2E-013`: Das Audit nennt je Änderung und je Abweisung jeden ausgewerteten Stand ([`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
-| E2E | `E2E-002`: Eine Attributänderung führt zu deterministischer Neuberechnung und einem Decision Trace ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Regelpaket-Prüfung | Typsicherheit, Zyklusfreiheit, erlaubte Operationen, unveränderliche Snapshots und Simulation ohne Persistenz ([`SPEC-038`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
+| Architekturtest | Die Fixture `ARCH-NEG-07` (kundenspezifische Entscheidung im Connector) schlägt an ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures), [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix) `SOLID-OCP-01`) | `make architecture-check` |
+| E2E | `E2E-008`: Ein Snapshot-Wechsel während einer Auswertung lässt den laufenden Request an die alte Version gebunden ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Regelpaket-E2E | `REG-E2E-013`: Das Audit nennt je Änderung und je Abweisung jeden ausgewerteten Stand ([`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E | `E2E-002`: Eine Attributänderung führt zu deterministischer Neuberechnung und einem Decision Trace ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 
 Erneut prüfen, wenn `E2E-008`
-([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) meldet, dass ein laufender
+([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) meldet, dass ein laufender
 Request nach einem Snapshot-Wechsel nicht an die Version bei seinem Start gebunden blieb, oder wenn die Festlegung der
 Positivlisten für Step-Typen, Ausdrucksfunktionen, Regeloperatoren und Paketoperationen
-([`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
+([`SPEC-186`](../../../spec/specification.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition))
 eine fachliche Anforderung zeigt, die sich im Katalog nicht ausdrücken lässt und deshalb in einem Adapter entschieden
 würde.
 

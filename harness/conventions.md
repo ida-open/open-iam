@@ -27,8 +27,8 @@ bringend für *Form*-Fragen, nicht autoritativ über Inhalt.
 
 
 - **Konvention:** AI-Harness-Kurs (`pt9912/ai-harness-course`)
-- **Stand:** v6.18.1
-- **Datum der Adoption:** 2026-11-21
+- **Stand:** v7.0.0
+- **Datum der Adoption:** 2026-11-29
 
 
 
@@ -39,14 +39,14 @@ bringend für *Form*-Fragen, nicht autoritativ über Inhalt.
 - **Extern (Lehrmaterial):** <https://github.com/pt9912/ai-harness-course>
 - **Vendored Baseline (Regelwerk + Templates):** aus dem self-contained
   Release-Asset
-  https://github.com/pt9912/ai-harness-course/releases/download/v6.18.1/lab-regelwerk.zip
+  https://github.com/pt9912/ai-harness-course/releases/download/v7.0.0/lab-regelwerk.zip
   nach `.harness/baseline/<tag>/{regelwerk,templates}/` entpackt (netzlos,
   `SHA256SUMS`) — adoptierten Stand notieren (Stand-Zeile in
   `regelwerk/README.md`, z. B. „Kurs-Welle 24 · 2026-07-16"; Wellen-Register:
   CHANGELOG.md im Kurs-Repo); für harte Reproduzierbarkeit das Asset eines Tags
   ziehen statt `latest`.
 - **In-Repo (verkörperte Form):** `AGENTS.md`, `harness/README.md`,
-  `harness/conventions.md`, `spec/lastenheft.md`, `spec/spezifikation.md`,
+  `harness/conventions.md`, `spec/lastenheft.md`, `spec/specification.md`,
   `spec/architecture.md` — die vendored `.harness/baseline/<tag>/templates/` sind die
   Referenz-Form („Ziel-Form" des Regelwerks); deine eigenen Dateien sind daraus
   kopiert und ausgefüllt.
@@ -104,7 +104,7 @@ nichts — gleichgültig, ob er sie geschrieben oder stehen gelassen hat. Ohne A
 erkennbar ist es am Inhalt: eine Datei, die der Bootstrap geschrieben hat, trägt
 seinen Text; eine, die er stehen ließ, den dieses Repos.
 
-**Gemessen gegen den Kurs-Stand `v6.18.1`, und die Tabelle wandert nicht mit.** Sie
+**Gemessen gegen den Kurs-Stand `v7.0.0`, und die Tabelle wandert nicht mit.** Sie
 nennt Regelblöcke beim Namen; ein Baseline-Sprung kann einen umbenennen, hinzufügen
 oder wegnehmen. Dieses Dokument wird von einem erneuten Bootstrap **nicht**
 überschrieben, und kein Lauf dieses Repos hält die Tabelle gegen den Baum, der hier
@@ -125,7 +125,7 @@ liegt — wer den Baum tauscht, prüft sie von Hand gegen das Kommando oben.
 | `modul-01-entwicklungszyklus.md` | Träger kommt mit | Die Ziel-Form des Moduls ist der Source-Precedence-Block, und er liegt ausgefüllt in `harness/README.md`. |
 | `modul-02-harness-bootstrap.md` §Gate-Fragment und vendored Baseline | Träger kommt mit | `tools/harness/baseline-verify.sh` mit dem Fragment `harness/mk/baseline.mk` hängt `baseline-verify` an die Gate-Kette; das Doku-Gate-Fragment liegt daneben. |
 | `modul-02-harness-bootstrap.md` §Freshness-Audit der vendored Baseline | kommt nicht mit | Kein Sensor prüft, ob upstream ein neuerer Stand erschienen ist — er bräuchte Netzzugriff über `bash`, `git` und `docker` hinaus. Dauerhaft, solange diese drei die einzigen Host-Abhängigkeiten sind; der Audit ist die Handlung, die der Abschnitt darüber beschreibt. |
-| `modul-03-spec.md` | Träger kommt mit | `spec/lastenheft.md`, `spec/spezifikation.md` und `spec/architecture.md` liegen als ausgefüllte Dateien; die Klasse `spec-straten` des Doku-Gates hält ihre Richtung. |
+| `modul-03-spec.md` | Träger kommt mit | `spec/lastenheft.md`, `spec/specification.md` und `spec/architecture.md` liegen als ausgefüllte Dateien; die Klasse `spec-straten` des Doku-Gates hält ihre Richtung. |
 | `modul-04-adrs.md` | Träger kommt mit | `docs/plan/adr/` ist angelegt, die ADR-Vorlage liegt im mitgelieferten Vorlagen-Baum, und `.d-check.yml` verlangt für jede ADR-Kennung einen auflösenden Link. |
 | `modul-05-planning-harness.md` | Träger kommt mit | Die vier Lifecycle-Verzeichnisse unter `docs/plan/planning/` sind angelegt; `make slice-mv` bewegt einen Slice und zieht seine Verweise nach. |
 | `modul-06-roadmap.md` | Träger kommt mit | `docs/plan/planning/in-progress/roadmap.md` und die Register-Ablage `docs/plan/planning/observations/` liegen; `make archive-welle` archiviert die Zeitdokumente einer geschlossenen Welle. |
@@ -136,7 +136,7 @@ liegt — wer den Baum tauscht, prüft sie von Hand gegen das Kommando oben.
 | `modul-11-verification.md` | liegt bei, nicht verdrahtet | `.harness/skills/closure-note-reviewer.md` liegt im Ziel; ein eigenes Verifikations-Ziel führt der Aggregator nicht — die Prüfung hängt am Lauf, nicht an der Gate-Kette. |
 | `modul-12-replay-evaluierung.md` | kommt nicht mit | Weder Golden Set noch Replay-Gate kommen mit — beide sind Gegenstand der Domäne dieses Repos, nicht des Bootstraps. Dauerhaft: ein repräsentatives Golden Set kann kein Werkzeug von außen setzen. |
 | `modul-13-quality-gates.md` | Träger kommt mit | `make gates` aggregiert die Fragmente unter `harness/mk/`; jedes hängt seine Prüfungen an `GATE_CHECKS`, der Nachweis läuft zuletzt. |
-| `modul-14-docker-harness.md` | Träger kommt mit | Das Doku-Gate fährt in einem per Digest gepinnten Image; Tag und Digest stehen in `d-check.mk`. |
+| `modul-14-docker-harness.md` | Träger kommt mit | `make environment-check` prüft die Werkzeuge, `harness/sensors/environment-check.md` beschreibt die Prüfung; `d-check.mk` führt Tag und Digest des Doku-Werkzeugs. |
 | `modul-15-observability.md` §Erfassung und Token-Attribution | Träger kommt mit | `harness/mk/erfassung.mk` trägt `span-report` und `span-clean` — beide in jedem Lauf. Der schreibende Teil hängt an einer Bedingung: Träger, Hook-Wrapper `.claude/hooks/span-emit.sh`, Hook-Eintrag und die Feldliste `harness/erfassung-feldliste.md` entstehen nur, wenn die Ablage des Trägers gelang; misslingt sie, endet der Bootstrap dennoch erfolgreich und diese vier fehlen. |
 | `modul-15-observability.md` §Doku-Konsistenz-Drift | liegt bei, nicht verdrahtet | Das Doku-Gate bringt Module mit, die Ziel-Ansprüche und Code-Pfade prüfen; die Zeile `modules:` in `.d-check.yml` führt sie nicht — ihre Aktivierung ist eine eigene Entscheidung. |
 | `modul-16-produktiver-betrieb.md` | liegt bei, nicht verdrahtet | Betriebs-Regeln ohne eigene Mechanik im Bootstrap — der Text ist sein eigener Träger und hängt an keinem Trigger. |
@@ -145,7 +145,7 @@ liegt — wer den Baum tauscht, prüft sie von Hand gegen das Kommando oben.
 
 Regeln dieser Sektion: Diese Datei trägt den **Index**, nicht die Einträge.
 Jede Adaption ist eine eigene Datei unter `harness/conventions/`, kopiert aus
-`.harness/baseline/<tag>/templates/harness/conventions/MR-NNN-titel.template.md` der vendored Baseline;
+`.harness/baseline/<tag>/templates/harness/conventions/MR-NNN-title.template.md` der vendored Baseline;
 ist ihr Auflösungs-Trigger eingetreten, wandert sie per `git mv` nach
 `conventions/done/`. Der Zustand ist die Verzeichnis-Position, kein
 Status-Feld. Der Grund für den Schnitt: Was hier steht, liest **jeder**
@@ -170,14 +170,14 @@ sie gilt für jeden Lauf.
   `ARC-*` kodieren das Stratum und sind fest, siehe Baseline-Regelwerk
   `grundlagen-source-precedence.md` §ID-Schema als Klammer;
   bei mehreren gleichzeitig schreibenden Entwicklern für die Artefakte mit
-  je eigener Datei (`ADR-*`, `CO-*`, `slice-*`, `welle-*`) zusätzlich das
+  je eigener Datei (`ADR-*`, `CO-*`, `slice-*`, `wave-*`) zusätzlich das
   Bereichssegment und damit den Zählraum je Sub-Area festlegen —
   `SPEC-*`/`ARC-*` bleiben davon ausgenommen und zählen fortlaufend je
   Datei, siehe Baseline-Regelwerk `grundlagen-source-precedence.md` §Vergabe).*
 - **Vertrags-Präfix:** `LH` — das Lastenheft führt `LH-FA-<NN>`
   (funktional), `LH-QA-<NN>` (Qualität) und `LH-RB-<NN>` (Randbedingung);
   die Spezifikation verfeinert eine Anforderung als `LH-FA-<NN>.a`. Ohne
-  Bereichssegment: `ADR-*`, `CO-*`, `slice-*` und `welle-*` zählen
+  Bereichssegment: `ADR-*`, `CO-*`, `slice-*` und `wave-*` zählen
   repo-weit fortlaufend.
 - **Begründung:** Initial-Setzung. Spätere Adaptionen werden als
   `MR-<NNN>` nachgetragen.
@@ -189,8 +189,10 @@ sie gilt für jeden Lauf.
 
 | MR | Titel | Geltungsbereich | Ersetzt-Baseline-Regel |
 |---|---|---|---|
-| [MR-001](conventions/MR-001-belege-der-adrs.md) | Belege der ADRs im Repository | `docs/plan/adr/belege/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v6.18.1/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
-| [MR-002](conventions/MR-002-dokumentation-nach-zielgruppe.md) | Dokumentation nach Zielgruppe | `docs/user/`, `docs/developer/`, `docs/maintainer/`, `docs/referenzanwendung/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v6.18.1/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
+| [MR-001](conventions/MR-001-belege-der-adrs.md) | Belege der ADRs im Repository | `docs/plan/adr/belege/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v7.0.0/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
+| [MR-002](conventions/MR-002-dokumentation-nach-zielgruppe.md) | Dokumentation nach Zielgruppe | `docs/user/`, `docs/developer/`, `docs/maintainer/`, `docs/referenzanwendung/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v7.0.0/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
+| [MR-003](conventions/MR-003-umgebungs-zusage.md) | Umgebungs-Zusage: Soll-Herkunft und Ausführungsort | `tools/repo/`, `d-check.mk`, Inventare | [`modul-14-docker-harness.md` §Woher das Soll kommt](../.harness/baseline/v7.0.0/regelwerk/modul-14-docker-harness.md#woher-das-soll-kommt) |
+| [MR-004](conventions/MR-004-bedrohungsregister.md) | Bedrohungsregister in der Spezifikation | `spec/specification.md` | [`modul-04-adrs.md` §Bedrohung, Grenze, Ausgang](../.harness/baseline/v7.0.0/regelwerk/modul-04-adrs.md#bedrohung-grenze-ausgang-modul-4) |
 
 ### Aufgelöste Adaptionen
 

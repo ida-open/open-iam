@@ -1,1 +1,1 @@
-../../.harness/baseline/v6.18.1/regelwerk/modul-09-implementierung.md
+../../.harness/baseline/v7.0.0/regelwerk/modul-09-implementierung.md

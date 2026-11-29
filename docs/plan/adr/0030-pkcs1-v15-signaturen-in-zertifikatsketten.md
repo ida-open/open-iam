@@ -14,16 +14,16 @@
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md),
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)
 
-**Schärft:** [`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung),
-[`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
-[`SPEC-184`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
-[`SPEC-276`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-277`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-293`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
-[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
-[`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)
+**Schärft:** [`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung),
+[`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+[`SPEC-184`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel),
+[`SPEC-276`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-277`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-293`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
+[`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
+[`SPEC-067`](../../../spec/specification.md#spec-067--sbom-manifest-und-artefaktzuordnung)
 
 ## Kontext
 
@@ -32,7 +32,7 @@ auf. BSI TR-02102-2 (Version 2026-01) empfiehlt für die Signaturen in Zertifika
 Verfahren `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` nur bis 2025, weil sie das Padding PKCS#1 v1.5
 verwenden (Tabelle 12 und der Hinweis dazu); die Dokumenthistorie der Fassung 2026-01 nennt die Einstellung der
 Empfehlung von RSA-Signaturen mit diesem Padding. Die PSS- und ECDSA-Verfahren stehen bis 2032+
-([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+([`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
 Zeile 22). Das System erzeugt die Zertifikate der Gegenstellen nicht; deren Ketten stammen von den Betreibern der Ziele
 und von den Zertifizierungsstellen, die sie gewählt haben.
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) a) und b)
@@ -50,7 +50,7 @@ Microsoft Graph liefern Ketten mit RSA-Signaturen im PKCS#1-v1.5-Padding (`sha25
 `sha384WithRSAEncryption` bei Microsoft) und Endzertifikate mit RSA 2048 Bit und keine ECDSA-Kette;
 `admin.googleapis.com` sendet eine ECDSA-Kette (Handshake am 2026-11-24, Momentaufnahme, P1 unter
 [`belege/0030/`](belege/0030/README.md);
-[`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 12).
+[`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 12).
 
 Dasselbe gilt für den Rückrufstatus: BSI TR-02103 Abschnitt 8.5 verlangt seine Prüfung für jedes Zertifikat im Pfad,
 die JVM prüft ihn ohne eigene Einstellung nicht, und eine Gegenstelle, deren Aussteller weder OCSP noch eine Sperrliste
@@ -84,24 +84,24 @@ Die Voreinstellung verlangt für das Endzertifikat der Gegenstelle einen RSA-Sch
 (`TRANSPORT_TLS_RSA_MIN_BITS`) und lässt `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` in
 Zertifikatsketten als bewusste, dokumentierte Abweichung von der Richtlinie zu (`TRANSPORT_TLS_CERT_PKCS1 = ALLOW`); die
 Handshake-Signatur bleibt auf PSS und ECDSA beschränkt, und Signaturen mit SHA-1 oder MD5 werden nie angenommen
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 5). Der Rückrufstatus
+([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 5). Der Rückrufstatus
 jedes Zertifikats im Pfad wird geprüft (`TRANSPORT_TLS_REVOCATION_CHECK = REQUIRE`); ist er nicht ermittelbar, wird die
 Verbindung nicht aufgebaut (`TRANSPORT_NOT_SECURED`,
-[`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a)). Der Anwender kann
+[`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a)). Der Anwender kann
 die drei Parameter einstellen: die Mindestlänge von 2048 bis 4096 Bit, `ALLOW` oder `DENY` und `REQUIRE` oder `OFF`,
 global, je Zielsystem und je Verbindung ohne Zielsystem; `OFF` gilt nur je Zielsystem oder je Verbindung ohne
 Zielsystem, und ein globales `OFF` endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`, auch mit Begründung
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 c) und d)). Der
+([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 c) und d)). Der
 Betreiber stellt sie in der Konfiguration ein, der Entwickler der Anwendung im Code über das Richtlinienobjekt
 `TransportSecurityPolicy`; beide Wege führen zur selben Prüfung beim Start. Setzen beide denselben Parameter im selben
 Geltungsbereich, ist das nur mit gleichem Wert und gleicher Begründung zulässig; sonst endet der Start mit
 `TRANSPORT_CONFIGURATION_INVALID` (Nr. 11 b)). Jede Verbindung ohne Zielsystem trägt einen festen Namen aus der
-geschlossenen Menge nach [`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr.
+geschlossenen Menge nach [`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr.
 11 c) (1), darunter `persistence` für die Datenhaltung und `archive` für die Datenbank der Ablage
 ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)), die sich getrennt einstellen
 lassen; für eine Verbindung gilt die Einstellung ihres Namens bzw. ihres Zielsystems vor der globalen und die globale
 vor der Voreinstellung, und ein unbekannter Name endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 c)). Die Untergrenze
+([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 c)). Die Untergrenze
 von 2048 Bit unterschreitet kein Weg, und die übrige Zertifikatsprüfung (Pfad, Gültigkeit, Key Usage, Servername) ist
 nicht abschaltbar, auch nicht mit `OFF`. Jede Abweichung der wirksamen Einstellung von der Voreinstellung trägt eine
 Begründung (ein Verweis auf die Entscheidung, 1 bis 128 Zeichen, kein Freitext); ein ungültiger Wert und eine Abweichung
@@ -109,10 +109,10 @@ ohne gültige Begründung enden beim Start mit `TRANSPORT_CONFIGURATION_INVALID`
 Abweichung ist nie still, ob sie lockert oder verschärft: Sie erzeugt je Geltungsbereich ein Audit-Ereignis
 `SECURITY_POLICY_RELAXED` (der Name bleibt auch für eine Verschärfung), steht im Bericht (`tlsDeviations`) und im
 Abgleich mit der Richtlinie
-([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+([`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
 Zeile 22, Zeile 23 und Zeile 26); sie ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung, kein
 Befehl eines Clients zur Laufzeit
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die Signaturen
+([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die Signaturen
 der Zugriffstokens bleibt es bei 3000 Bit ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
 
 Die Voreinstellung bleibt bei 3000 Bit, auch wenn verbreitete Ziele darunter liegen: Zu AWS IAM, IAM Identity Center,
@@ -121,8 +121,8 @@ Microsoft Entra ID und Microsoft Graph baut das System in der Voreinstellung kei
 dieses Ziel `TRANSPORT_TLS_RSA_MIN_BITS = 2048` mit Begründung ein, als konfigurierte und ausgewiesene Abweichung. Die
 Betreiberanleitung trägt je Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` das Fehlerbild ohne die
 Abweichung und die Einstellung; `make operator-guide-check` prüft den Abschnitt
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 12,
-[`SPEC-067`](../../../spec/spezifikation.md#spec-067--sbom-manifest-und-artefaktzuordnung)). Ist ein solcher Endpunkt
+([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 12,
+[`SPEC-067`](../../../spec/specification.md#spec-067--sbom-manifest-und-artefaktzuordnung)). Ist ein solcher Endpunkt
 der OIDC-Issuer, gilt die Lockerung nur für die Verbindung `oidc-issuer`; die übrigen Verbindungen und die Ziele
 behalten 3000, und die Betreiberanleitung nennt das im Abschnitt „OIDC-Issuer mit RSA-2048-Endzertifikat“ (Nr. 12 c)).
 
@@ -132,8 +132,8 @@ Schreibzugriff. Abhilfe ist die Abweichung `TRANSPORT_TLS_REVOCATION_CHECK = OFF
 Verbindung (für die Datenhaltung `persistence`; für ein Ziel dessen Connector-Konfiguration); die übrigen Verbindungen
 prüfen weiter. Die Betreiberanleitung nennt Fehlerbild und Abweichung im Abschnitt „Rückrufprüfung“, und `make
 operator-guide-check` prüft ihn
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a),
-[`SPEC-293`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a),
+[`SPEC-293`](../../../spec/specification.md#3-defaults-und-konstanten)).
 
 ## Verglichene Alternativen
 
@@ -190,7 +190,7 @@ setzen?
   es nicht mehr empfiehlt. Die Pfadvalidierung ist konform zu BSI TR-02103; die Schlüssellängen der Zwischen- und
   Wurzelzertifikate misst das System nicht, und das ist eine ausgewiesene Abweichung, weil die Ketten verbreiteter
   Gegenstellen dort RSA 2048 Bit tragen; ausgewiesen ist sie in Zeile 26 von
-  [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1).
+  [`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1).
 - Negativ: Mit `TRANSPORT_TLS_REVOCATION_CHECK = OFF` nimmt das System ein widerrufenes Zertifikat der Gegenstelle an;
   die Verantwortung liegt beim Anwender, der die Abweichung begründet. Ohne sie ist eine Gegenstelle ohne Rückrufstatus
   nicht erreichbar, und für die Datenhaltung verweigert das Framework den Start. Die Abweichung für die Datenhaltung
@@ -206,11 +206,11 @@ setzen?
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (l): Lockerung auf 2048 Bit global und je Ziel, Verschärfung, jeweils mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte und fehlende Begründung, `DENY`, keine Änderung zur Laufzeit, dazu in (i) ein unbekannter Name einer Verbindung und in (l) ein globales `OFF` auch mit Begründung; (m) und (n): widerrufene Zertifikate und nicht erreichbarer Rückrufstatus abgewiesen; (r): `OFF` mit Begründung nur für ein Ziel, die übrige Prüfung gilt weiter; (s) bis (u): Abweichung nur für `persistence` bzw. `oidc-issuer`, jeweils mit Audit-Ereignis und Eintrag in `tlsDeviations`, und Rangfolge Verbindung vor global; (v): derselbe Parameter in Konfiguration und Richtlinienobjekt mit gleichem und mit verschiedenem Wert bzw. verschiedener Begründung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Betreiberanleitung | Je Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` der Abschnitt „TLS-Mindestlänge“ mit Fehlerbild und Abweichung, dazu die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a), Nr. 12 b) und c)) | `make operator-guide-check` |
-| Bericht | `tlsDeviations` führt jede wirksame Abweichung je Geltungsbereich (global, Zielsystem, Verbindung ohne Zielsystem) mit Begründung; eine abweichende Einstellung ohne Eintrag lässt das Gate fehlschlagen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
+| Security-Negativtest | `SEC-17` (f): Eine Zertifikatskette mit PKCS#1-v1.5-Signatur und SHA-256 wird angenommen, mit SHA-1 abgewiesen (`TRANSPORT_NOT_SECURED`); (e): Ein Endzertifikat mit RSA-Schlüssel von 2048 Bit wird bei der Voreinstellung abgewiesen; (g) bis (l): Lockerung auf 2048 Bit global und je Ziel, Verschärfung, jeweils mit Begründung, Audit-Ereignis und Eintrag in `tlsDeviations`, ungültige Werte und fehlende Begründung, `DENY`, keine Änderung zur Laufzeit, dazu in (i) ein unbekannter Name einer Verbindung und in (l) ein globales `OFF` auch mit Begründung; (m) und (n): widerrufene Zertifikate und nicht erreichbarer Rückrufstatus abgewiesen; (r): `OFF` mit Begründung nur für ein Ziel, die übrige Prüfung gilt weiter; (s) bis (u): Abweichung nur für `persistence` bzw. `oidc-issuer`, jeweils mit Audit-Ereignis und Eintrag in `tlsDeviations`, und Rangfolge Verbindung vor global; (v): derselbe Parameter in Konfiguration und Richtlinienobjekt mit gleichem und mit verschiedenem Wert bzw. verschiedener Begründung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Betreiberanleitung | Je Ziel `aws-iam`, `aws-identity-center`, `azure` und `google` der Abschnitt „TLS-Mindestlänge“ mit Fehlerbild und Abweichung, dazu die Abschnitte „Rückrufprüfung“ und „OIDC-Issuer mit RSA-2048-Endzertifikat“ ([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 7 a), Nr. 12 b) und c)) | `make operator-guide-check` |
+| Bericht | `tlsDeviations` führt jede wirksame Abweichung je Geltungsbereich (global, Zielsystem, Verbindung ohne Zielsystem) mit Begründung; eine abweichende Einstellung ohne Eintrag lässt das Gate fehlschlagen ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger
 

@@ -10,7 +10,10 @@ Was der Reviewer *immer* mitbringt, bevor er den Diff liest:
 
 - Diff des PR
 - `spec/lastenheft.md` (für referenzierte `LH-*`-IDs)
-- ADRs, deren ID im PR oder in der Commit-Message vorkommt
+- `spec/architecture.md` (Vertrauensgrenzen, `ARC-*`)
+- ADRs, deren ID im PR oder in der Commit-Message vorkommt, und aktive ADRs,
+  deren `Schärft:` eine berührte `ARC-*` nennt
+- Slices in `open/`, die eine berührte `ARC-*` nennen
 - `AGENTS.md` §"Hard Rules"
 - vorherige Findings am gleichen Modul (letzte ~5 PRs)
 
@@ -24,7 +27,10 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 
 **HIGH** — eines der folgenden:
 - ADR-Verstoß (Layer, Tool, Hard Rule)
-- Sicherheits-Anti-Pattern (Injection, fehlende Auth-Prüfung)
+- Sicherheits-Anti-Pattern (Injection, fehlende Auth-Prüfung) — es sei denn, eine
+  aktive ADR akzeptiert genau diese Bedrohung an der berührten `ARC-*` und nennt
+  sie im Kontext (Baseline-Regelwerk `modul-10-review-harness.md`
+  §Finding-Kategorien)
 - Korrektheitsfehler im *kritischen* Pfad (Schreibpfad über den autoritativen
   Writer, Autorisierung über die Policy-Ports, Audit, Provisionierungsauftrag)
 - Suppression eines Gates (`@Suppress`, `@SuppressWarnings`) ohne ADR
@@ -64,6 +70,9 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
 - unklare Fehlerbehandlung am Rand des Spec-Bereichs
 - fehlende Negativtests bei neuem öffentlichem Vertrag
 - Wiederholung eines Musters, das schon zweimal LOW war
+- im Plan- oder Design-Review: Schnitt berührt eine Vertrauensgrenze (`ARC-*`),
+  und eine Bedrohung dort hat keinen Ausgang — `LH-*` mit Prüfung, ADR, Slice in
+  `open/` oder Eintrag im Bedrohungsregister der Spezifikation (`harness/conventions/MR-004-bedrohungsregister.md`)
 
 **LOW** — *mit Konventions-Anker* (ADR, Hard Rule, Linter-Regel, Eintrag im
 Reviewer-Skill): stilistisch unschön ohne semantische Auswirkung, einmalige
@@ -109,7 +118,7 @@ Jedes Finding:
 Zusätzlich am Ende: eine Zeile „geprüft, ohne Befund" pro betrachtetem
 Verzeichnis (Negativbefund-Zeile — sonst ist „keine Findings" nicht von „nicht
 geprüft" unterscheidbar). Report-Gerüst für den ganzen Lauf:
-`.harness/baseline/v6.18.1/templates/docs/reviews/review-report.template.md`, ein Report pro Lauf, Folgeläufe als
+`.harness/baseline/v7.0.0/templates/docs/reviews/review-report.template.md`, ein Report pro Lauf, Folgeläufe als
 neue Datei statt Überschreibung.
 
 ## Pflege (Steering-Loop)

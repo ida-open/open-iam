@@ -27,16 +27,16 @@
 [`ARC-081`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-109`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-110`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-52.a`](../../../spec/spezifikation.md#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte),
-[`SPEC-312`](../../../spec/spezifikation.md#spec-312--rezertifizierung),
-[`SPEC-313`](../../../spec/spezifikation.md#spec-313--berechtigungsberichte),
-[`SPEC-413`](../../../spec/spezifikation.md#spec-413--auswahl-der-beantragbaren-rollen),
-[`SPEC-415`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-423`](../../../spec/spezifikation.md#spec-423--zugriffsangebote-definition-und-freigabe),
-[`SPEC-424`](../../../spec/spezifikation.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung),
-[`SPEC-425`](../../../spec/spezifikation.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
-[`SPEC-426`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-427`](../../../spec/spezifikation.md#6-externe-verträge)
+[`LH-FA-52.a`](../../../spec/specification.md#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte),
+[`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung),
+[`SPEC-313`](../../../spec/specification.md#spec-313--berechtigungsberichte),
+[`SPEC-413`](../../../spec/specification.md#spec-413--auswahl-der-beantragbaren-rollen),
+[`SPEC-415`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe),
+[`SPEC-424`](../../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung),
+[`SPEC-425`](../../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte),
+[`SPEC-426`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-427`](../../../spec/specification.md#6-externe-verträge)
 
 ## Kontext
 
@@ -60,18 +60,18 @@ als Abfrage, die je Eintrag die Prüfung des Antrags ausführt**.
 
 1. **Angebot als verwaltetes Objekt.** Je Mandant und Beziehungsart höchstens eines; jede Änderung wird wie eine
    Rollenänderung erst mit der Freigabe durch eine zweite Person wirksam und ist kein Ziel allgemeiner Schreibwege
-   ([`SPEC-423`](../../../spec/spezifikation.md#spec-423--zugriffsangebote-definition-und-freigabe)).
+   ([`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe)).
 2. **Zugriffsschranke.** Jedes Anlegen einer angebotenen Beziehungsart, das nicht aus der Ausführung einer Anfrage, der
    Zeitsteuerung oder der ersten Aktivierung kommt, prüft das Framework in der Transaktion. Je Zugriff führt es Herkunft
    und Gültigkeit neben der Beziehung
-   ([`SPEC-424`](../../../spec/spezifikation.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung)).
+   ([`SPEC-424`](../../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung)).
 3. **Verantwortliche des Zielobjekts.** Sie sind die über eine im Angebot benannte Beziehungsart Verbundenen. Wer sie
    gesetzt hat, wird festgehalten und entscheidet nicht über Anfragen zu dem Objekt.
 4. **Dieselbe Anfrage.** Anfragen auf Zugriffe sind Zugriffsanfragen mit Angebot und Zielobjekt, mit denselben
    Zuständen, Stufen und Vertretungen ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
    [ADR-0053](0053-genehmigungsstufen-und-vertretung.md)), auch mit deren Ende durch eine Sicherheitssperre; Anfrage und
    Beziehung ändern sich gemeinsam oder gar nicht
-   ([`SPEC-425`](../../../spec/spezifikation.md#spec-425--zugriffsanfragen-auf-einzelne-objekte)).
+   ([`SPEC-425`](../../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte)).
 5. **Eigene Vorteile.** Antrag und Zustimmung prüfen die vorgesehene Beziehung
    ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)). Für Zustimmende und von ihnen Vertretene ist allein eine
    hinzukommende Erlaubnis an der begünstigten Identität selbst und ihren Attributen oder für genau diese Beziehung kein
@@ -80,7 +80,7 @@ als Abfrage, die je Eintrag die Prüfung des Antrags ausführt**.
 6. **Bestellkatalog ohne eigenen Bestand.** Die Governance prüft je Kandidat mit derselben Funktion wie der Antrag, in
    dessen Reihenfolge und ohne zu schreiben. Er nennt nur die dafür festgelegten Angaben, den Stand einer anderen Person
    nur mit Leserecht, und liefert Seiten ohne Teilergebnis
-   ([`SPEC-413`](../../../spec/spezifikation.md#spec-413--auswahl-der-beantragbaren-rollen)).
+   ([`SPEC-413`](../../../spec/specification.md#spec-413--auswahl-der-beantragbaren-rollen)).
 
 ## Verglichene Alternativen
 
@@ -126,10 +126,10 @@ Für den Bestellkatalog:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Governance-E2E | `GOV-E2E-028` bis `GOV-E2E-033` und `GOV-E2E-035` ([`SPEC-317`](../../../spec/spezifikation.md#spec-317--governance-e2e-szenarien-und-gates)): Katalog, Angebot, Zugriff, direktes Anlegen, Verantwortliche und eigene Vorteile | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
-| Security-Negativtests | `SEC-64` (Katalog als Auskunft) und `SEC-67` bis `SEC-69` (Genehmigung, Genehmigende und Ausnahme) ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Governance-E2E | `GOV-E2E-028` bis `GOV-E2E-033` und `GOV-E2E-035` ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)): Katalog, Angebot, Zugriff, direktes Anlegen, Verantwortliche und eigene Vorteile | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Security-Negativtests | `SEC-64` (Katalog als Auskunft) und `SEC-67` bis `SEC-69` (Genehmigung, Genehmigende und Ausnahme) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 
 ## Re-Evaluierungs-Trigger
 

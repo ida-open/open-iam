@@ -13,13 +13,13 @@
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md),
 [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md)
 
-**Schärft:** [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
-[`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy),
-[`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel),
-[`SPEC-320`](../../../spec/spezifikation.md#spec-320--active-directory-fehlerklassen),
-[`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e),
-[`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien)
+**Schärft:** [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien),
+[`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-070`](../../../spec/specification.md#spec-070--vulnerability-license-policy),
+[`SPEC-116`](../../../spec/specification.md#spec-116--supply-chain-negativtestorakel),
+[`SPEC-320`](../../../spec/specification.md#spec-320--active-directory-fehlerklassen),
+[`SPEC-321`](../../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e),
+[`SPEC-322`](../../../spec/specification.md#spec-322--active-directory-integrations-e2e-szenarien)
 
 ## Kontext
 
@@ -29,11 +29,11 @@ Domänencontrollers, die das Aktivieren ohne Passwort ablehnt;
 [`LH-RB-16`](../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff) bindet den Zugriff an LDAP mit
 Transportabsicherung und schreibt für die Testinstanz kein Produkt vor. Die Gates laufen ohne Netz und ohne produktive
 Zugangsdaten oder Zielsysteme
-([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel)), und Images werden per Digest
-gepinnt ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
+([`SPEC-052`](../../../spec/specification.md#spec-052--security-test-harness-und-orakel)), und Images werden per Digest
+gepinnt ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3).
 Die Operationen und Fehlerklassen, an denen sich die Instanz messen lassen muss, legen
-[`SPEC-319`](../../../spec/spezifikation.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung)
-und [`SPEC-320`](../../../spec/spezifikation.md#spec-320--active-directory-fehlerklassen) fest.
+[`SPEC-319`](../../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung)
+und [`SPEC-320`](../../../spec/specification.md#spec-320--active-directory-fehlerklassen) fest.
 
 **Belege.** Für diese Entscheidung gibt es keinen Lauf und keine Sichtung von Quelltext, Dokumentation oder
 Lizenztexten eines der genannten Produkte. Alle Aussagen über Eigenschaften und Lizenzen der Produkte sind nicht
@@ -48,11 +48,11 @@ Kennwortrichtlinie, Fehlercodes), ließe ihn gegen ein falsches Orakel bestehen.
 
 Wir wählen **Samba 4 als Active-Directory-Domänencontroller (Samba 4 AD DC) im Container, per Digest gepinnt, als
 Testinstanz der Integrations-E2E des Active-Directory-Connectors**
-([`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e)).
+([`SPEC-321`](../../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e)).
 
 1. **Produkt und Pinning.** Die Image-Referenz steht mit Digest in der Harness-Konfiguration; die Produktversion folgt
    der Versionsregel aus
-   [`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e) Nr. 1.
+   [`SPEC-321`](../../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e) Nr. 1.
    Welches Image verwendet wird, ob ein fremdes oder ein im Projekt gebautes, und welcher Digest gilt, ist nicht
    festgelegt und ergibt die Erprobung.
 2. **Eigenschaften je Lauf.** Vor den Szenarien belegt ein Prüflauf LDAPS und StartTLS mit einem Zertifikat der
@@ -63,11 +63,11 @@ Testinstanz der Integrations-E2E des Active-Directory-Connectors**
 4. **Aussagekraft.** Der Nachweis gilt für diese Testinstanz (`testEnvironment = COMPATIBLE_INSTANCE`). Er belegt nicht
    das Verhalten eines Microsoft Active Directory, und Bericht und Release-Nachweis weisen das aus.
 5. **Lizenz.** Samba steht nach
-   [`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e) unter
+   [`SPEC-321`](../../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e) unter
    GPL-3.0 (am Image nicht geprüft). Die Lizenzpolitik blockiert die Lizenz einer Testinstanz nicht, die nur im Testlauf
    als eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in keinem veröffentlichten Artefakt und
    keinem Image des Builds liegt, nicht als Bibliothek eingebunden und vom Projekt nicht weitergegeben wird
-   ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+   ([`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten),
    [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin)). Der Lizenzbericht
    weist sie mit ihrer Lizenz aus. Das ist eine Lockerung eines Gates und gilt für jede Testinstanz, die diese
    Bedingungen erfüllt, nicht nur für Samba.
@@ -82,7 +82,7 @@ Die Aussagen über die Produkte sind nicht erprobt und nicht an Quellen geprüft
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Windows Server mit Active Directory Domain Services, als VM oder Cloud-Instanz | Das echte Microsoft Active Directory; als einzige Option belegt sie dessen Verhalten | Proprietäre Lizenz, die [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht nennt und die manuell zu klären wäre, mit Lizenzkosten; kein per Digest gepinnter Linux-Container; eine VM braucht Virtualisierung auf dem Prüfrechner, eine Cloud-Instanz Netz und Zugangsdaten im Gate ([`SPEC-052`](../../../spec/spezifikation.md#spec-052--security-test-harness-und-orakel)); als optionale Zusatzprüfung zulässig, nicht als Pflichtlauf |
+| A — Windows Server mit Active Directory Domain Services, als VM oder Cloud-Instanz | Das echte Microsoft Active Directory; als einzige Option belegt sie dessen Verhalten | Proprietäre Lizenz, die [`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten) nicht nennt und die manuell zu klären wäre, mit Lizenzkosten; kein per Digest gepinnter Linux-Container; eine VM braucht Virtualisierung auf dem Prüfrechner, eine Cloud-Instanz Netz und Zugangsdaten im Gate ([`SPEC-052`](../../../spec/specification.md#spec-052--security-test-harness-und-orakel)); als optionale Zusatzprüfung zulässig, nicht als Pflichtlauf |
 | B — OpenLDAP oder 389 Directory Server | LDAP-v3-Server als Container; OpenLDAP ist bereits Testinstanz des LDAP-Ziels | Kein AD-kompatibler Domänencontroller: `userAccountControl`, `objectGUID`, die Ablehnung des Aktivierens ohne Passwort, Bereichsabfragen und die Fehlercodes eines Active Directory wären nicht vorhanden oder nachzubauen; der Pflichtfall von [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) wäre nicht erfüllt |
 | C — FreeIPA | Quelloffene Identitätsverwaltung unter Linux mit LDAP und Kerberos | Eigenes Domänen- und Schemamodell und kein Active-Directory-Domänencontroller; mit Active Directory arbeitet es nach Annahme über eine Vertrauensstellung zusammen, statt es zu ersetzen; ein schwererer Aufbau ohne Gewinn für das Orakel |
 | D — Eigener AD-Fake im Target-Fake-Rahmen | Volle Kontrolle über Fehlerinjektion, Fehlercodes und Digest; keine fremde Lizenz | Ein eigener Nachbau des Verhaltens: Lesen Fake und Connector es gleich falsch, besteht der Lauf; keine reale Testinstanz eines Domänencontrollers; eigener Code mit Pflegeaufwand |
@@ -94,7 +94,7 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Testinstanzen ohne Weitergabe blockieren nicht, ihre Lizenz wird ausgewiesen (gewählt)** | Folgt dem Anlass der Lizenzpflichten; eine Regel für alle Testinstanzen; die Lizenzen bleiben sichtbar | Gilt auch für AGPL und SSPL; die Einhaltung der Bedingungen muss das Gate aus Angaben ableiten |
-| B — Befristete Ausnahme je Testinstanz | Jede Abweichung einzeln genehmigt | Eine verbotene Lizenz kann keine Ausnahme legitimieren ([`SPEC-071`](../../../spec/spezifikation.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)); der Weg müsste dafür selbst geöffnet werden, und befristet wäre er für einen dauerhaften Bedarf |
+| B — Befristete Ausnahme je Testinstanz | Jede Abweichung einzeln genehmigt | Eine verbotene Lizenz kann keine Ausnahme legitimieren ([`SPEC-071`](../../../spec/specification.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)); der Weg müsste dafür selbst geöffnet werden, und befristet wäre er für einen dauerhaften Bedarf |
 | C — GPL für alles zulassen | Kein Sonderfall | Ausgelieferte Artefakte stünden nicht mehr verlässlich unter den zugesagten Bedingungen; widerspricht [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin) b) |
 | D — Nur Testinstanzen mit erlaubter Lizenz | Politik bleibt unverändert | Für Active Directory ist keine solche Testinstanz bekannt (Optionen oben), und der Pflichtfall hätte keinen Gegenstand |
 
@@ -102,7 +102,7 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
 
 - Positiv: Der Pflichtfall hat ein benanntes Produkt; der Bericht trägt `targetVersion`, `targetImageDigest` und
   `testEnvironment`
-  ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4).
+  ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4).
 - Positiv: Ein Mangel der drei Eigenschaften aus Nr. 2 fällt vor den Szenarien auf, nicht als scheinbarer Fehler des
   Connectors.
 - Negativ: Der Nachweis belegt Samba, nicht Microsoft Active Directory. Abweichungen bei Fehlercodes,
@@ -121,7 +121,7 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
   4. Anlegen eines Benutzers mit deaktiviertem Konto, ohne Passwort und ohne `PASSWD_NOTREQD`;
   5. Fehlercodes bei Mitgliedschaften: Hinzufügen eines vorhandenen und Entfernen eines fehlenden Mitglieds, im
      Abgleich mit
-     [`SPEC-320`](../../../spec/spezifikation.md#spec-320--active-directory-fehlerklassen).
+     [`SPEC-320`](../../../spec/specification.md#spec-320--active-directory-fehlerklassen).
 - Folgepflicht: Die Lizenzprüfung erhält je Testinstanz die Angaben, aus denen die Bedingungen folgen. Das
   Advisory-Gate bleibt unberührt und prüft das Image wie das anderer Testinstanzen.
 - Folgepflicht: Die Image-Referenz wird per Digest gepinnt; Version und Digest ändern sich nur durch eine reviewte
@@ -129,11 +129,11 @@ Für die Behandlung der Lizenzen von Testinstanzen wurden zusätzlich verglichen
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Prüflauf und Integrations-E2E | Vor `AD-E2E-001` belegt der Prüflauf die Eigenschaften aus Nr. 2, ein Mangel ist `ERROR` (Exit 2) und kein Szenario läuft; danach `AD-E2E-001` bis `AD-E2E-013` in beiden Kompositionen des Nachweises ([`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien)) | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
+| Prüflauf und Integrations-E2E | Vor `AD-E2E-001` belegt der Prüflauf die Eigenschaften aus Nr. 2, ein Mangel ist `ERROR` (Exit 2) und kein Szenario läuft; danach `AD-E2E-001` bis `AD-E2E-013` in beiden Kompositionen des Nachweises ([`SPEC-322`](../../../spec/specification.md#spec-322--active-directory-integrations-e2e-szenarien)) | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
 | Lizenzprüfung | `SC-11`: eine Testinstanz unter GPL nach den Bedingungen ergibt `PASS` mit Ausweis, dieselbe Lizenz als Bibliothek in einem Image des Builds `FAIL` | `make supply-chain-check` |
-| Berichtsprüfung | Der Bericht trägt `testEnvironment = COMPATIBLE_INSTANCE`, `compatibilityNotice`, `targetVersion` und `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf ([`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e) Nr. 4, [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3) | `make connector-e2e-report` |
+| Berichtsprüfung | Der Bericht trägt `testEnvironment = COMPATIBLE_INSTANCE`, `compatibilityNotice`, `targetVersion` und `targetImageDigest`; ein fehlendes Feld, ein Tag ohne Digest oder ein abweichender Digest bricht den Lauf ([`SPEC-321`](../../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e) Nr. 4, [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3) | `make connector-e2e-report` |
 
 ## Re-Evaluierungs-Trigger
 
@@ -144,7 +144,7 @@ Erneut prüfen, wenn
 - das Projekt eine Testinstanz weitergibt, die Lizenzpolitik Testinstanzen wieder einbezieht oder die Lizenz von Samba
   wechselt;
 - ein Pflichtfall aus
-  [`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien) nur mit einem
+  [`SPEC-322`](../../../spec/specification.md#spec-322--active-directory-integrations-e2e-szenarien) nur mit einem
   Zustand bestehbar ist, den weder die Testinstanz noch der Fault-Proxy erzeugt;
 - aus Betrieb oder Zusatzprüfung eine Abweichung zu einem Microsoft Active Directory bekannt wird (Messgröße: ein
   Pflichtfall, der gegen Samba besteht und gegen Microsoft Active Directory scheitert);

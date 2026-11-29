@@ -11,18 +11,18 @@
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
 [ADR-0027](0027-pseudonymisierung-im-framework.md)
 
-**Schärft:** [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze),
-[`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
-[`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
-[`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)
+**Schärft:** [`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze),
+[`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+[`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)
 
 ## Kontext
 
 Die Tokenprüfung nimmt nur Verfahren aus einer Allowlist an
-([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)). BSI TR-02102-1 (Version 2026-01)
+([`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze)). BSI TR-02102-1 (Version 2026-01)
 empfiehlt den PKCS#1-v1.5-Padding in neuen Systemen weder für Verschlüsselung noch für Signaturen und nennt ihn in der
 Tabelle der RSA-Signaturen nicht; `RS256` (RSASSA-PKCS1-v1_5 mit SHA-256) entspricht dem nicht
-([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
+([`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
 Zeile 3). `RS256` ist zugleich ein verbreitetes Standardverfahren von Identity Providern: Ein neuer Realm von Keycloak
 signiert mit `RS256` und einem RSA-Schlüssel von 2048 Bit (Quelltext des Tags 26.8.2, `DefaultKeyProviders`,
 `AbstractGeneratedRsaKeyProviderFactory`).
@@ -47,9 +47,9 @@ Wir wählen **`RS256` in der Allowlist der Tokenprüfung mit einem RSA-Modulus v
 dokumentierte Abweichung von BSI TR-02102-1**.
 
 Die Allowlist enthält `RS256`, `PS256`, `ES256` und `EdDSA`; die Mindestlänge von 3000 Bit gilt für jedes RSA-Verfahren
-([`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)). Ein Schlüssel unter 3000 Bit
+([`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze)). Ein Schlüssel unter 3000 Bit
 wird mit `TOKEN_REJECTED` abgewiesen. Die Zeile von `RS256` in
-[`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
+[`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
 steht als „abweichend, bewusst zugelassen“; für sie wird keine Konformität zur Richtlinie behauptet. Das Lastenheft
 nennt keinen Algorithmus.
 
@@ -69,19 +69,19 @@ nennt keinen Algorithmus.
   26.8); Tokens eines unveränderten Realms werden unter dieser Regel abgelehnt. Der Betreiber stellt einen Schlüssel ab
   3000 Bit ein; Keycloak bietet als Längen darüber 3072 und 4096 Bit an. Für andere Aussteller gilt dasselbe, soweit
   sie mit 2048 Bit signieren. Die Testinstanz verwendet `PS256` mit 3072 Bit
-  ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)).
+  ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)).
 - Negativ: Das Padding PKCS#1 v1.5 bleibt zugelassen, obwohl die Richtlinie es für neue Systeme nicht empfiehlt; ein
   Angriff auf dieses Padding betrifft vor allem Verschlüsselung, die das System nicht nutzt, bleibt aber ein Restrisiko.
 - Folgepflicht: Die Abweichung steht im Abgleich der Richtlinie nach
-  [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
+  [`SPEC-251`](../../../spec/specification.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1)
   und im Release-Nachweis ([`LH-RB-14`](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben)).
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Security-Negativtest | `SEC-27`: `RS256` mit 3072 Bit wird akzeptiert; `RS256` mit 2048 Bit, `PS256` mit 2048 Bit, `alg=none` und `HS256` mit dem öffentlichen Schlüssel werden mit `TOKEN_REJECTED` abgewiesen ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
-| Keycloak-Integrations-E2E | `KC-E2E-002`: `RS256` mit 3072 Bit akzeptiert, mit 2048 Bit abgewiesen ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
+| Security-Negativtest | `SEC-27`: `RS256` mit 3072 Bit wird akzeptiert; `RS256` mit 2048 Bit, `PS256` mit 2048 Bit, `alg=none` und `HS256` mit dem öffentlichen Schlüssel werden mit `TOKEN_REJECTED` abgewiesen ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Keycloak-Integrations-E2E | `KC-E2E-002`: `RS256` mit 3072 Bit akzeptiert, mit 2048 Bit abgewiesen ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

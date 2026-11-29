@@ -23,21 +23,21 @@
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-091`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-092`](../../../spec/architecture.md#1-komponenten-übersicht),
-[`LH-FA-47.a`](../../../spec/spezifikation.md#lh-fa-47a--organisationsstruktur-und-vorgesetzte),
-[`LH-FA-49.a`](../../../spec/spezifikation.md#lh-fa-49a--dienstidentitäten),
-[`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln),
-[`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
-[`SPEC-231`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung),
-[`SPEC-337`](../../../spec/spezifikation.md#spec-337--organisationsstruktur-und-vorgesetzte),
-[`SPEC-338`](../../../spec/spezifikation.md#spec-338--identitätsart-dienstidentität-und-verantwortliche),
-[`SPEC-339`](../../../spec/spezifikation.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt),
-[`SPEC-340`](../../../spec/spezifikation.md#spec-340--ruhende-beziehungen),
-[`SPEC-341`](../../../spec/spezifikation.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze),
-[`SPEC-342`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-343`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-345`](../../../spec/spezifikation.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen),
-[`SPEC-366`](../../../spec/spezifikation.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
+[`LH-FA-47.a`](../../../spec/specification.md#lh-fa-47a--organisationsstruktur-und-vorgesetzte),
+[`LH-FA-49.a`](../../../spec/specification.md#lh-fa-49a--dienstidentitäten),
+[`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln),
+[`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
+[`SPEC-231`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
+[`SPEC-337`](../../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte),
+[`SPEC-338`](../../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche),
+[`SPEC-339`](../../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt),
+[`SPEC-340`](../../../spec/specification.md#spec-340--ruhende-beziehungen),
+[`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze),
+[`SPEC-342`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-343`](../../../spec/specification.md#6-externe-verträge),
+[`SPEC-345`](../../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen),
+[`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
 
 ## Kontext
 
@@ -67,7 +67,7 @@ Cases**.
 
    Die ersten drei implementieren Module, den vierten der Kern. Ist ein teilnehmerpflichtiger Typ registriert und fehlt
    ein Pflichtvertrag, startet die Komposition nicht
-   ([`SPEC-341`](../../../spec/spezifikation.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)).
+   ([`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)).
 2. **Verwaltete Typen und Relationen.** Einheiten, Zugehörigkeit, Vorgesetzte und Verantwortliche sind Objekte und
    Relationen des Objektmodells, geschrieben allein über Use Cases der IAM-Module; Objektports, Befehle und Regelpakete
    lesen sie nur.
@@ -82,14 +82,14 @@ Cases**.
    ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)), auch für die Funktionstrennung;
    deshalb ist das Benennen einer Verantwortlichen ein Prüfpunkt, und der Vertrag `AssignmentRevision` serialisiert
    Änderungen an beiden ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
-   [`SPEC-341`](../../../spec/spezifikation.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)).
+   [`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)).
 5. **Ruhende Beziehungen** ([`ARC-092`](../../../spec/architecture.md#1-komponenten-übersicht)). Beim Austritt entsteht
    je Beziehung und Stellung ein Ruheeintrag. Die Auswertung läuft mit allen und ohne die ruhenden Relationen; weichen
    die Sichten ab, ist der Wert unbestimmt, und nichts Gewährendes folgt daraus. Erst die Bestätigung durch eine
    unbeteiligte Person hebt die Ruhe auf, auch für eine entfernte und neu angelegte gleiche Beziehung.
 6. **Datierung.** Alle Kalendertage des Lebenszyklus gelten in einer Zeitzone der Installation; je Mandant wird die
    angewandte festgehalten und ein Wechsel auditiert
-   ([`SPEC-339`](../../../spec/spezifikation.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt) Nr. 2).
+   ([`SPEC-339`](../../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt) Nr. 2).
 
 Prüfreihenfolgen, Berechtigungen, Datensätze und Fehlercodes legt die Spezifikation fest (`Schärft:`).
 
@@ -145,12 +145,12 @@ Für die Zeitzone der Datierung:
 
 ## Fitness Function (falls maschinell prüfbar)
 
-| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Architekturtest | Der generische Kern hat keine Abhängigkeit auf IAM-Module ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)) | `make architecture-check` |
+| Architekturtest | Der generische Kern hat keine Abhängigkeit auf IAM-Module ([`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln)) | `make architecture-check` |
 | Identitäts-E2E mit steuerbarer Uhr | `IDN-E2E-001` bis `IDN-E2E-005` und `IDN-E2E-013` bis `IDN-E2E-017`; Zeitzone: `IDN-E2E-012` | `make identity-e2e-embedded`, `make identity-e2e-distributed` |
 | Sicherheitsfälle | `SEC-37` (Beeinflussung der Genehmigung), `SEC-39` (ruhende Beziehungen, Wegfall) | `make security-negative-test` |
-| Port-Contract-Fixtures | Zyklen, Wegfall gegen Zuweisung, Austritt gegen Relation und Bestätigung ([`SPEC-341`](../../../spec/spezifikation.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 5) | `make contract-test` |
+| Port-Contract-Fixtures | Zyklen, Wegfall gegen Zuweisung, Austritt gegen Relation und Bestätigung ([`SPEC-341`](../../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 5) | `make contract-test` |
 
 ## Re-Evaluierungs-Trigger
 
