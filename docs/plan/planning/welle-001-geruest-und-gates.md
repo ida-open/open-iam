@@ -31,15 +31,11 @@ Mensch ohne Rückfrage sagen kann, ob er eingetreten ist; ein Datum darf erwähn
 werden, aber nie Trigger sein. Und der **Start**-Trigger ist **kein Ergebnis
 dieser Welle**: Steht er in der Slice-Liste unten, ist er falsch platziert.
 
-- [ADR-0001](../adr/0001-hexagonale-kotlin-module.md),
-  [ADR-0012](../adr/0012-maven-modularisierung-bom-versionierung.md),
-  [ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) und
-  [ADR-0057](../adr/0057-laufzeitversionen-je-baustein.md) stehen auf `Accepted`: Sie tragen Zuschnitt, Gates und
-  Laufzeitversionen des Gerüsts.
-- Auf `main` trägt [`spec/lastenheft.md`](../../../spec/lastenheft.md) mindestens die Version 0.74.0; die
-  Modulmatrizen (`SPEC-107`, `SPEC-110`) gehören zu diesem Stand.
+- Auf `main` trägt [`spec/lastenheft.md`](../../../spec/lastenheft.md) mindestens die Version 0.75.0; Spezifikation
+  und Sicht, darunter die Modulmatrizen (`SPEC-107`, `SPEC-110`), gehören zu diesem Stand.
 
-`slice-001` hat einen eigenen Start-Trigger (dort §4) und wartet auf keine der beiden Bedingungen.
+Die Slices haben eigene Start-Trigger (jeweils dort §4): `slice-001` braucht allein diesen Stand, `slice-003` zusätzlich
+die Annahme der ADRs, die das Gerüst tragen, `slice-004` und `slice-005` den Abschluss von `slice-003`.
 
 ## 3. Closure-Trigger (Welle schließt)
 

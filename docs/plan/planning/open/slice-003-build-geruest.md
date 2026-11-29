@@ -12,6 +12,7 @@ bleiben leer.
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-RB-01](../../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle);
 [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md),
+[ADR-0008](../../adr/0008-generischer-framework-kern.md),
 [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md),
 [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md).
 
@@ -94,7 +95,13 @@ Ansatz:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Trigger der Welle `welle-001-geruest-und-gates` ist eingetreten.
+**Start** (`next` → `in-progress`): Der Trigger der Welle `welle-001-geruest-und-gates` ist eingetreten, und
+[ADR-0001](../../adr/0001-hexagonale-kotlin-module.md),
+[ADR-0008](../../adr/0008-generischer-framework-kern.md),
+[ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md),
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) und
+[ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md) stehen auf `Accepted`: Sie tragen Zuschnitt, Gates und
+Laufzeitversionen des Gerüsts.
 
 **Rückführungen:**
 

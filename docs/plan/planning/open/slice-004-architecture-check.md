@@ -40,7 +40,10 @@ Fachklasse entsteht.
 
 - Die Fixtures `ARCH-NEG-03`, `ARCH-NEG-04`, `ARCH-NEG-11`, `ARCH-NEG-12`, `ARCH-NEG-19` und `ARCH-NEG-20` — sie
   brauchen Port- und Typdeklarationen (bei `ARCH-NEG-20` `ProcessStepPort`), die erst `welle-002-ports` bringt.
-- `ARCH-NEG-07` (Entscheidung im Connector) — es gibt noch keinen Connector (`welle-006-adapter`).
+- `ARCH-NEG-07` (Entscheidung im Connector) — es gibt noch keinen Connector; die Roadmap-Zeile von `welle-006-adapter`
+  führt die Fixture.
+- Die Prüfung, dass die Worker und der Abbruch ihre Arbeit allein über `BackgroundWorkPort` bzw. `ProcessStepPort`
+  auslösen (`SPEC-279` Nr. 2 d)) — die Ports entstehen in `welle-002-ports`, deren Roadmap-Zeile die Prüfung führt.
 - `make module-boundary-check` als Alias und der ABI-Vergleich — gehören zu den Publikations-Gates
   (`welle-008-release`).
 - Suppression und Heuristiken — `slice-005` übernimmt sie.

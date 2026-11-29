@@ -89,7 +89,7 @@ Ansatz:
 ## 4. Trigger
 
 **Start** (`next` → `in-progress`): Auf `main` trägt [`spec/lastenheft.md`](../../../../spec/lastenheft.md) mindestens
-die Version 0.74.0, mit Spezifikation, Sicht,
+die Version 0.75.0, mit Spezifikation, Sicht,
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) und
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) dieses Stands; die ADRs dürfen `Proposed` sein. Der
 Prototyp wartet nicht auf `slice-003`.
