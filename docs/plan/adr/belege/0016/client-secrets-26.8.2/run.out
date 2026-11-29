@@ -1,0 +1,17 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+view: Rollen ['manage-users', 'view-clients']
+view S1 Client ueber clientId finden: HTTP 200, gefunden=True
+view S2 Geheimnis in der Client-Darstellung der Suche: False
+view S3 Client-Darstellung nach Kennung: HTTP 200, Geheimnis enthalten=False
+view S4 GET client-secret: HTTP 403, Geheimnis gelesen=False
+view S5 Geheimnis neu erzeugen: HTTP 403
+view S6 zuweisbare Client-Rollen lesen: HTTP 200, enthaelt writer=True
+view S7 Client-Rolle zuweisen: HTTP 204
+query: Rollen ['manage-users', 'query-clients']
+query S1 Client ueber clientId finden: HTTP 200, gefunden=False
+query S2 Geheimnis in der Client-Darstellung der Suche: False
+query S3 Client-Darstellung nach Kennung: HTTP 403, Geheimnis enthalten=False
+query S4 GET client-secret: HTTP 403, Geheimnis gelesen=False
+query S5 Geheimnis neu erzeugen: HTTP 403
+query S6 zuweisbare Client-Rollen lesen: HTTP 200, enthaelt writer=False
+query S7 Client-Rolle zuweisen: HTTP 204

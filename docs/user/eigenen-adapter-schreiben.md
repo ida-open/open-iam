@@ -329,11 +329,19 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
 - `ProvisioningTarget`: `targetType`, `checkMapping`, `readState`, `apply`, `listAccounts`.
   - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`, Eigentumsnachweis)
-    und nennt je Verstoß den Feldpfad ohne Wert. Hat Ihr Ziel Gruppenklassen, melden Sie für eine Abbildung, die
-    Identitäten auf eine davon legt, `accountDelete` falsch und `identityOnGroup` wahr, sonst `identityOnGroup` falsch,
-    und löschen Sie nie eine Gruppe. Das Framework kennt Ihre Klassen nicht und prüft das nicht selbst: Von
-    `identityOnGroup` hängt ab, ob [Rollen mit Rechten dort eine Genehmigung
-    brauchen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben).
+    und nennt je Verstoß den Feldpfad ohne Wert. Legt eine Abbildung Identitäten auf eine Klasse, deren Rechte mehrere
+    nutzen können (etwa Gruppe, annehmbare Rolle, Dienstkonto), melden Sie `identityOnMultiUserClass` wahr, sonst
+    falsch; gewöhnliche Benutzerkonten zählen nicht dazu. Bei einer Gruppenklasse melden Sie außerdem `accountDelete`
+    falsch und löschen nie eine Gruppe. Das Framework kennt Ihre Klassen nicht und prüft die Meldung nicht: Von ihr
+    hängt ab, ob [Rollen mit Rechten dort eine Genehmigung
+    brauchen](ziele-und-quellen.md#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben).
+  - Melden Sie `serviceAccount` für ein Konto, unter dem ein Programm selbst handelt und das weder angelegt noch
+    gelöscht werden darf: Das Framework ordnet es allein einer Dienstidentität nach Bestätigung zu, verlangt für Rollen
+    mit Rechten dort eine Genehmigung und übergibt für es weder Attribute noch Container. Melden Sie
+    `administrativeRights` für ein solches Konto, das wirksam Verwaltungsrechte Ihres Ziels trägt, auch aus Gruppen
+    oder zusammengesetzten Rollen: Das Framework ordnet es dann nicht zu, und einem verwalteten gibt es nichts mehr
+    dazu. Führt Ihre Aufzählung ein Konto nicht, suchen Sie es nach `serviceMatchValues` und liefern es genau einmal;
+    sonst beachten Sie die Werte nicht.
   - `readState` und `listAccounts` schreiben nie; mehr als ein Treffer ist `MATCH_AMBIGUOUS`.
   - `apply` schreibt allein die Differenz zur Zielvorgabe und übernimmt nie ein vorhandenes Objekt
     (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht

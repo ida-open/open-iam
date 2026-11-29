@@ -33,6 +33,15 @@ Keycloak kommt in der Referenzanwendung zweimal vor:
 Der Realm der Anmeldung wird nicht provisioniert. Ein Realm ist kein Mandant: Die Mandanten der Referenzanwendung
 (etwa `tenant-a` und `tenant-b`) gehören zu ihrer Datenhaltung; welchen ein Aufruf meint, nennt ein Claim des Tokens.
 
+**Programme.** Rechte in `ref-target` erhält ein Programm über den Service-Account seines Clients, allein aus
+genehmigten Anfragen. Diese Clients stehen im Realm-Import; die Referenzanwendung legt über das Framework weder Clients
+noch Geheimnisse an.
+
+**Technische Identität des Connectors.** Ihr Client in `ref-target` führt im Realm-Import den Client-Scope
+`kc-admin-api`; ohne ihn beantwortet Keycloak 26.8.2 jeden Aufruf der Admin API mit 401. Für die Aufgaben an
+Service-Accounts trägt sie `manage-users` und `view-clients` aus `realm-management`; welche Rollen sie insgesamt
+braucht, ermittelt der Test je gepinnter Version.
+
 ## 3. Realm der Anmeldung
 
 Ein versionierter Realm-Import richtet den Realm ein, ohne Produktivcredentials.

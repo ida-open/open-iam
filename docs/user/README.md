@@ -93,6 +93,10 @@ festlegt; kein Schritt ist an einem laufenden System erprobt, und Versionsnummer
 - [Eine Gruppe, Rolle oder Policy entfernen](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen)
 - [Leere Gruppen im Ziel aufräumen](ziele-und-quellen.md#leere-gruppen-im-ziel-aufräumen)
 - [Vorhandene Konten übernehmen](ziele-und-quellen.md#vorhandene-konten-übernehmen)
+- [Einem Programm Rechte in Keycloak geben](ziele-und-quellen.md#einem-programm-rechte-in-keycloak-geben)
+- [Rechte an Gruppen, Rollen und
+  Dienstkonten](ziele-und-quellen.md#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben); als Betreiber
+  [eindeutige Benutzer und Entities erklären](ziele-und-quellen.md#eindeutige-benutzer-und-entities-erklären)
 - [Eine führende Quelle anbinden](ziele-und-quellen.md#eine-führende-quelle-anbinden)
 - [Active Directory anbinden](ziele-und-quellen.md#active-directory-anbinden)
 - [Aufträge überwachen und entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) und

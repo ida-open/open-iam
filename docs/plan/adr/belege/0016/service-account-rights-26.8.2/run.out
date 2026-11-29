@@ -1,0 +1,22 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+Aufbau: Realm angelegt, HTTP 201
+P1 clientId 'Robot.App' -> username 'service-account-robot.app'
+P1 exakte Suche mit der Schreibweise des clientId findet ihn: True
+P2 Client-Rolle am Service-Account steht im Token: True
+P3 Rolle aus einer Gruppe steht im Token: True
+P3 nach Verlassen der Gruppe nicht mehr: True
+P4 PUT nur mit enabled=false: enabled=False, weitere geaenderte Felder=[], Rolle reader bleibt=True
+P5 nach Aendern des Clients bleibt der Service-Account deaktiviert: True
+P6 Admin-Rolle aus einer Gruppe: direkt=[], effektiv (composite)=['view-realm']
+P7 Connector ohne Client-Scope kc-admin-api: HTTP 401
+P7 Client-Scope kc-admin-api im Realm vorhanden: True
+P7 mit Client-Scope, noch ohne Rolle: HTTP 403
+P7 Connector mit ['manage-users']: suche=ja, client-finden=403, gruppe-finden=ja, realmrolle-lesen=403, realmrolle-zuweisen=204, clientrolle-zuweisen=204, gruppe-beitreten=204, deaktivieren=204, aktivieren=204, admin-rollen-lesen=200
+P7 Connector mit ['manage-users', 'view-clients']: suche=ja, client-finden=ja, gruppe-finden=ja, realmrolle-lesen=403, realmrolle-zuweisen=204, clientrolle-zuweisen=204, gruppe-beitreten=204, deaktivieren=204, aktivieren=204, admin-rollen-lesen=200
+P7 Connector mit ['manage-users', 'view-clients', 'query-groups']: suche=ja, client-finden=ja, gruppe-finden=ja, realmrolle-lesen=403, realmrolle-zuweisen=204, clientrolle-zuweisen=204, gruppe-beitreten=204, deaktivieren=204, aktivieren=204, admin-rollen-lesen=200
+P9 zuweisbare Realm-Rollen lesen: HTTP 200, enthaelt reader=True
+P9 zuweisbare Client-Rollen lesen: HTTP 200, enthaelt writer=True
+P9 alle Zuordnungen des Service-Accounts lesen: HTTP 200
+P9 Gruppen des Service-Accounts lesen: HTTP 200
+P8 Connector nimmt den Account in eine Gruppe mit Admin-Rolle auf: HTTP 403, effektiv=[]
+P8 Connector weist manage-realm direkt zu, ohne sie selbst zu tragen: HTTP 403

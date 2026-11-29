@@ -1,0 +1,7 @@
+Image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+V1 zwei Anmeldungen mit demselben Benutzerkonto: dieselbe Entity: True
+V2 zwei verschiedene secret_id derselben AppRole: dieselbe Entity: True
+V3 Alias eines anderen Namens aus zweitem Mount an dieselbe Entity: HTTP 200
+V4 Policy an der Entity wirkt fuer team ueber userpass: True, gleiche Entity: True
+V4 Policy an der Entity wirkt fuer someone-else ueber userpass2: True, gleiche Entity: True
+V5 zweiter Alias aus demselben Mount: HTTP 400, Aliasse dieses Mounts danach: ['team']

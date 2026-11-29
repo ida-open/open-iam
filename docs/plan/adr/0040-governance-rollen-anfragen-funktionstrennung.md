@@ -64,6 +64,8 @@
 [`SPEC-185`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-336`](../../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel),
 [`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
+[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber),
+[`SPEC-364`](../../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben),
 [`SPEC-383`](../../../spec/specification.md#spec-383--aktionen),
 [`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben),
 [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund),
@@ -107,10 +109,13 @@ Die Anforderungen [`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und
 je Mandant zum Teil des Frameworks: Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete
 Zuweisungen, Rezertifizierung und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine Zuweisung
 entsteht: Eine genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog, und
-genehmigungspflichtig ist auch jede Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine Gruppenklasse
-legt ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md)); niemand weist einer Identität der eigenen Person
-direkt eine Rolle zu; unverträgliche Rollen entstehen auch durch gleichzeitige Zuweisungen nicht ohne Ausnahme; eine
-Höchstdauer gilt immer. Eine Genehmigung braucht eine zweite Person (Vier-Augen-Regel), und das gilt auch für Änderungen
+genehmigungspflichtig ist auch jede Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine
+Mehrnutzerklasse legt ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md)), und für eine Identität mit
+Service-Account jede Rolle mit Rechten dort
+([ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)); niemand weist einer Identität der
+eigenen Person direkt eine Rolle zu; unverträgliche Rollen entstehen auch durch gleichzeitige Zuweisungen nicht ohne
+Ausnahme; eine Höchstdauer gilt immer. Eine Genehmigung braucht eine zweite Person (Vier-Augen-Regel), und das gilt
+auch für Änderungen
 der Rollendefinition: Wer eine Rolle ändert, gibt die Änderung nicht selbst frei, niemand gibt eine Änderung an der
 eigenen Rolle frei, und niemand benennt sich selbst. Verglichen werden Identitäten und Personen, nicht Principals allein
 ([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Beim Handeln und Lesen gilt
@@ -266,14 +271,18 @@ Zeitsteuerung**.
     Vertretungen zählen nicht: Verlangt ist ein benannter Prüfender, und eine Vertretung ist befristet. Die Vorschau
     sagt mit einem einzigen Kennzeichen, ob das für den Umfang zutrifft, und nur dem, der alles lesen darf; mehr als
     die Abweisung selbst verrät es nicht. Maßgeblich ist der Stand der Zustimmung.
-14. **Genehmigung für Rechte an Gruppen.** Eine Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine
-    Gruppenklasse legt, ist genehmigungspflichtig, auch ohne Genehmigungskennzeichen
+14. **Genehmigung für Mehrnutzer- und Service-Account-Rechte.** Eine Rolle mit Rechten in einem Ziel, dessen Abbildung
+    Identitäten auf eine Mehrnutzerklasse legt, ist genehmigungspflichtig, auch ohne Genehmigungskennzeichen; ebenso,
+    für eine Identität mit Service-Account, jede Rolle mit Rechten in dessen Ziel
     ([`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) g),
-    [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8). Der vorhandene
-    Genehmigungsweg gilt unverändert. Weil Rolle und Abbildung sich nach einer Zuweisung ändern können, prüft außer der
-    Zuweisungsschranke jede Freigabe, die solche Rechte schaffen kann, und weist ab, solange eine direkte Zuweisung der
-    Rolle besteht, wie das Löschen einer Rolle mit Zuweisungen abgewiesen wird. `open-iam-access` und
-    `open-iam-provisioning` fragen einander über zwei Verträge in `open-iam-api`; keine Modulkante entsteht.
+    [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8). Eine Erklärung
+    des Betreibers nimmt ein Ziel aus der ersten Regel aus
+    ([`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 7).
+    Der vorhandene Genehmigungsweg gilt unverändert. Weil Rolle, Abbildung und Konten sich nach einer Zuweisung ändern
+    können, prüft außer der Zuweisungsschranke jede Handlung eines Mandanten, die solche Rechte schaffen kann, die
+    Freigaben von Rollenänderung und Abbildung und das Zuordnen eines Service-Accounts, und weist ab, solange eine
+    direkte Zuweisung der Rolle besteht, wie das Löschen einer Rolle mit Zuweisungen abgewiesen wird. `open-iam-access`
+    und `open-iam-provisioning` fragen einander über zwei Verträge in `open-iam-api`; keine Modulkante entsteht.
 
 ## Verglichene Alternativen
 
@@ -311,14 +320,14 @@ Für den Nachweis einer Änderung der Freigeberschlüssel wurden zusätzlich ver
 | C — Anwendungsfall des Frameworks zum Ändern, mit eigener Berechtigung | Handelnder geprüft, jede Änderung einzeln | Widerspricht [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Out-of-Scope) und braucht eine Verwaltung der Schlüssel im Framework |
 | D — Kein Ereignis für die Liste, nur für jede Freigabe | Kein Zustand zu vergleichen | Ein hinzugefügter Schlüssel bliebe bis zu seiner ersten Verwendung unsichtbar |
 
-Zu Rechten über eine Identität, die für eine Gruppe steht:
+Zu Rechten über eine Identität auf einer Mehrnutzerklasse oder mit Service-Account:
 
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Rolle mit Rechten dort genehmigungspflichtig, Freigaben abgewiesen, solange direkte Zuweisungen bestehen (gewählt)** | Keine Reihenfolge aus Zuweisung, Rollenänderung und Abbildung führt an einer zweiten Person zur Zuweisung vorbei; ein vorhandener Genehmigungsweg | Eine Freigabe kann an Altbestand scheitern, den jemand zuvor entzieht und neu beantragt; zwei Personen können es weiterhin |
 | B — Allein die Zuweisungsschranke prüft, bestehende Zuweisungen bleiben wie beim Genehmigungskennzeichen | Keine Freigabe wird blockiert | Eine zuvor allein angelegte Zuweisung wirkt, sobald Rolle oder Abbildung ihr Rechte geben |
 | C — Sollzustand solcher Ziele nur aus Zuweisungen aus Anfragen | Keine Freigabe wird blockiert, jede Reihenfolge erfasst | Eine bestehende Zuweisung verlöre still ihre Wirkung; Zuweisung und Ziel widersprächen sich |
-| D — Mitglieder der Gruppe als eigene Person prüfen | Auch ein genehmigendes Mitglied wäre erfasst | Mitgliedschaften außerhalb des Frameworks bleiben unsichtbar; Prüfungen hingen am Stand des Ziels |
+| D — Wer das Zielobjekt nutzt, etwa die Mitglieder, als eigene Person prüfen | Auch eine genehmigende Mitnutzende wäre erfasst | Mitgliedschaften und Nutzungen außerhalb des Frameworks bleiben unsichtbar; Prüfungen hingen am Stand des Ziels |
 
 Zur zweiten Person beim automatischen Entzug:
 
@@ -387,9 +396,10 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 - Positiv: Genehmigungspflicht, Funktionstrennung und Höchstdauer gelten auf jedem Weg und sind an einer Stelle prüfbar.
 - Positiv: Der Nachweis läuft ohne Broker, Workflow-Engine und externe Systeme.
 - Negativ: Nach dem Aufheben einer Sperre ist die offene Änderung der Person wieder freigebbar.
-- Negativ: Vor der Freigabe einer Abbildung oder Rollenänderung, die Rechte an Gruppen schafft, sind bestehende direkte
-  Zuweisungen zu entziehen und Prozesse zu ändern. Zwei Personen gemeinsam, auch mit einem Mitglied der Gruppe, geben
-  ihr weiterhin Rechte (`THR-059`).
+- Negativ: Vor der Freigabe einer Abbildung oder Rollenänderung, die Mehrnutzer- oder Service-Account-Rechte schafft,
+  und vor dem Zuordnen eines Service-Accounts sind bestehende direkte Zuweisungen zu entziehen und Prozesse zu ändern;
+  Rollen mit solchen Rechten brauchen mehr Genehmigungen. Zwei Personen gemeinsam, auch mit einer, die das Zielobjekt
+  mitnutzt oder das Client-Geheimnis kennt, geben ihm weiterhin Rechte (`THR-059`).
 - Negativ: Die Serialisierung je Person und die Prüfung in der Transaktion kosten Durchsatz bei vielen gleichzeitigen
   Zuweisungen an ihre Identitäten.
 - Negativ: Weil das Genehmigungskennzeichen standardmäßig gesetzt ist, weist eine Anwendung ohne eingebundene
@@ -463,9 +473,9 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 |---|---|---|
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Keine Kante von `open-iam-access` zu `open-iam-governance`; nur `open-iam-access` schreibt Rollen und Zuweisungen; kein Modul der Governance importiert eine Workflow- oder Connector-Bibliothek | `make architecture-check` |
 | Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
-| Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung), `SEC-58` (direkte Zuweisung an die eigene Person) und `SEC-81` (Rechte an Gruppen) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung), `SEC-58` (direkte Zuweisung an die eigene Person) und `SEC-81` (Mehrnutzer- und Service-Account-Rechte) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Sicherheitsfall | `SEC-36`: je Änderung der Allowlist genau ein Ereignis; scheitert die Erfassung, keine Übernahme und keine Aktivierung in der Instanz | `make security-negative-test` |
-| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung), `GOV-E2E-040` (zweite Person, Vorschau und entscheidungsfähige Prüfende beim Kampagnenstart), `GOV-E2E-041` (kein automatischer Entzug nach Sperre und Restore) und `GOV-E2E-042` (Rechte an Gruppen) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung), `GOV-E2E-040` (zweite Person, Vorschau und entscheidungsfähige Prüfende beim Kampagnenstart), `GOV-E2E-041` (kein automatischer Entzug nach Sperre und Restore) und `GOV-E2E-042` (Mehrnutzer- und Service-Account-Rechte) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
@@ -477,8 +487,8 @@ Erneut prüfen, wenn
   Zustimmung an fehlendem Leserecht oder wiederholt geändertem Umfang scheitert;
 - ein automatischer Entzug eine Position trifft, die nach der Zustimmung kein Prüfender mehr entscheiden durfte, eine
   Mandantensperre erkennbar dazu dient, ihn aufzuheben, oder Kampagnen wiederholt an fehlenden Prüfenden scheitern;
-- jemand allein über die für eine Gruppe stehende Identität Rechte erlangt, oder abgewiesene Freigaben von Abbildungen
-  den Betrieb von Gruppenzielen verhindern;
+- jemand allein über eine Identität auf einer Mehrnutzerklasse oder mit Service-Account Rechte erlangt, oder
+  abgewiesene Freigaben und Zuordnungen den Betrieb solcher Ziele verhindern;
 - eine Zuweisung entsteht, die die Zuweisungsschranke nicht passiert hat, oder das Fixture der gleichzeitigen
   Zuweisungen zwei Erfolge zeigt (Messgröße: ein Fall);
 - die Serialisierung je Person im Lauf nach

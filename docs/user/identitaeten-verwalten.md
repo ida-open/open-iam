@@ -358,7 +358,9 @@ Person), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
 **Schritte:**
 
 1. [Legen Sie die Dienstidentität an](#eine-identität-anlegen) mit einer aktiven verantwortlichen Person.
-2. Weisen Sie nur Rollen zu, die `SERVICE` zulassen.
+2. Weisen Sie nur Rollen zu, die `SERVICE` zulassen. Soll das Programm Rechte in Keycloak erhalten, folgen Sie
+   [Einem Programm Rechte in Keycloak geben](ziele-und-quellen.md#einem-programm-rechte-in-keycloak-geben): Dort
+   weisen Sie nicht direkt zu, sondern beantragen.
 3. Beobachten Sie Wegfälle der Verantwortlichen (`IdentityPort.serviceIdentities`, `responsibilityLosses`, Ereignis
    `ServiceIdentityResponsibilityLost.v1`) und benennen Sie neu (`IdentityPort.assignResponsible`).
 

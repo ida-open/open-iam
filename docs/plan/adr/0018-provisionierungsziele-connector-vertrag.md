@@ -200,10 +200,18 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    gibt; Verlassen und Deaktivieren entziehen die Zuordnungen der Gruppe, und die Gruppe bleibt
    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10,
    [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund)). Ob eine
-   Abbildung Identitäten auf eine Gruppenklasse legt, meldet der Connector; eine Rolle mit Rechten dort ist
-   genehmigungspflichtig ([`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) g),
+   Abbildung Identitäten auf eine Mehrnutzerklasse legt, eine Klasse, deren Rechte mehrere nutzen können
+   ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) n),
+   [`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) Nr. 3), meldet der Connector;
+   eine Rolle mit Rechten dort ist genehmigungspflichtig
+   ([`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) g),
    [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8,
-   [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
+   [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)). Für `User` bei Kubernetes und `entity` bei Vault,
+   und allein für sie, kann der Betreiber je Ziel in der Bindung erklären, dass jedes Subjekt genau einer Person oder
+   einem Programm gehört; ohne Erklärung gilt die Pflicht
+   ([`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 7).
+   Die Erklärung steht bei der Bindung, weil diese je Ziel gilt, allein vom Betreiber kommt und auditiert ist; der
+   Connector meldet die Klasse weiter unverändert, und das Framework wendet die Ausnahme an.
 3. **Abhängigkeiten.** Ein Connector-Artefakt ist nie Pflichtabhängigkeit eines IAM-Moduls oder des Kerns und hängt nur
    auf den Port und veröffentlichte Ports; Client-Bibliotheken der Ziele (SCIM-, LDAP-, Cloud-SDK-Bibliotheken,
    JDBC-Treiber) sind Abhängigkeit allein des jeweiligen Connector-Artefakts bzw. der Anwendung
@@ -288,6 +296,16 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    ein früherer Ersatz der Bindung das Entfernen nicht wirkungslos macht
    ([`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4 h)
    und i)).
+10. **Konten von Programmen.** Der Port kennt Konten, unter denen ein Programm selbst handelt (`serviceAccount`): nur
+    für Dienstidentitäten, nie selbsttätig übernommen oder gelöscht. Konten, die ein Ziel nicht aufzählt, sucht der
+    Connector nach Abgleichswerten, die das Framework nennt (`serviceMatchValues`), sodass allein er die Eigenheit
+    seines Ziels kennt
+    ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2
+    e)). Trägt ein solches Konto Verwaltungsrechte (`administrativeRights`), begrenzt das Framework die Zielvorgabe auf
+    Entzug und Deaktivieren (Nr. 2 f)), sodass kein Connector diese Grenze selbst nachbilden muss. Von den
+    mitgelieferten Connectoren nutzt all das allein der für Keycloak; die Gründe stehen in
+    [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md) Nr. 9, der Nachweis unter
+    [Belege](#belege).
 
 ## Verglichene Alternativen
 
@@ -339,6 +357,25 @@ Zu Identitäten auf Gruppenklassen:
 | C — In allen Zielen zulassen und nur das Löschen auslassen | Eine Regel | Bei SCIM, LDAP und Active Directory stünde eine Identität für eine Gruppe, ohne dass diese etwas erhielte, was eine Gruppe braucht |
 | D — Zuordnungen auch an Quellobjekte ohne Lebenszyklus | Gruppen erhielten Rollen und Policies ohne Identität dahinter | Zuweisung, Genehmigung, Funktionstrennung und Rezertifizierung gelten allein für Identitäten und müssten erweitert werden |
 
+Zu den Klassen, deren Rollen eine Genehmigung brauchen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Mehrnutzerklassen, vom Connector gemeldet (gewählt)** | Erfasst Gruppen, annehmbare Rollen und Dienstkonten; gewöhnliche Benutzerkonten bleiben direkt zuweisbar; eigene Connectoren melden ihre Klassen selbst | Mehr Genehmigungen; in Kubernetes- und Vault-Zielen für jede Rolle; die Meldung eines eigenen Connectors ist nicht prüfbar |
+| B — Allein Gruppenklassen | Weniger Genehmigungen | Wer eine annehmbare Rolle oder ein Dienstkonto mitnutzt, gäbe ihm allein Rechte |
+| C — Jede Abbildung von Identitäten | Keine Einstufung, nichts zu melden | Keine direkte Zuweisung mit Zielwirkung mehr, auch nicht an Benutzerkonten |
+| D — Je Zielobjekt feststellen, wer es nutzt | Erfasst auch mehrfach genutzte Benutzerkonten | Mitgliedschaften, Vertrauensregeln und Anmeldungen liegen außerhalb des Gegenstands und sind nicht in jedem Ziel lesbar |
+
+Zu `User` bei Kubernetes und `entity` bei Vault:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Mehrnutzerklasse, außer der Betreiber erklärt je Ziel die Eindeutigkeit (gewählt)** | Sicherer Default; Betriebe mit einer Anmeldung je Person weisen direkt und aus Regeln zu; die Aussage trifft, wer die Anmeldung einrichtet | Das Framework prüft die Erklärung nicht |
+| B — Immer Mehrnutzerklasse | Keine ungeprüfte Aussage | Weder Regeln noch Prozesse weisen in diesen Zielen Rechte zu |
+| C — Nie Mehrnutzerklasse | Keine zusätzlichen Genehmigungen | Wer einen Namen oder eine `entity` mitnutzt, gäbe sich allein Rechte |
+| D — Erklärung in der Abbildung des Mandanten mit Freigabe | Ohne Zutun des Betreibers | Zwei Personen eines Mandanten höben die Pflicht auf, ohne die Anmeldung des Ziels zu verantworten |
+| E — Das Framework prüft die Anmeldung des Ziels | Belegte statt erklärte Eindeutigkeit | Anmeldeverfahren und Aliasse sind nicht Gegenstand und im Ziel nicht vollständig lesbar |
+
 ## Konsequenzen
 
 - Positiv: Ein Provisionierungsauftrag durchläuft in jeder Familie denselben Ablauf (Vorab-Abgleich, `apply`,
@@ -358,11 +395,17 @@ Zu Identitäten auf Gruppenklassen:
   ([`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema)), sodass Benutzer und Gruppen
   getrennte Ziele brauchen. Tritt diese Identität aus oder wird sie gesperrt, verlieren alle Mitglieder der Gruppe die
   Rechte aus ihren Zuordnungen.
-- Negativ: Die Mitglieder einer solchen Gruppe kennt keine Prüfung des Frameworks. Jede Rolle mit Rechten dort braucht
-  deshalb eine Genehmigung, und die Freigabe einer Abbildung kann an bestehenden direkten Zuweisungen scheitern; zwei
-  Personen, auch mit einem Mitglied, geben der Gruppe weiterhin Rechte. Eine Identität auf einer anderen gemeinsam
-  genutzten Klasse (`role` bei `aws-iam`) erfasst die Regel nicht, und die Gruppenklassen eigener Connectoren meldet
-  allein er.
+- Negativ: Wer das Zielobjekt einer Mehrnutzerklasse nutzt, etwa die Mitglieder einer Gruppe, kennt keine Prüfung des
+  Frameworks. Jede Rolle mit Rechten dort braucht deshalb eine Genehmigung, und die Freigabe einer Abbildung kann an
+  bestehenden direkten Zuweisungen scheitern; zwei Personen, auch mit einer, die das Objekt mitnutzt, geben ihm
+  weiterhin Rechte. In Kubernetes- und Vault-Zielen sind alle Klassen Mehrnutzerklassen, sodass ohne Erklärung des
+  Betreibers weder Regeln noch Prozesse dort Rechte zuweisen. Ein mehrfach genutztes Konto einer anderen Klasse erfasst
+  die Regel nicht, ausgenommen ein Service-Account bei Keycloak
+  ([ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md) Nr. 9), und die Mehrnutzerklassen
+  eigener Connectoren meldet allein er.
+- Negativ: Eine unzutreffende Erklärung zur Eindeutigkeit bemerkt das Framework nicht. Nach ihrer Rücknahme bleiben
+  bestehende Zuweisungen wirksam, anders als bei einer Freigabe, die an ihnen scheitert, weil eine Rücknahme nicht
+  verhindert werden soll.
 - Negativ: Bei eigenen Connectoren weist das Framework keine Abbildung auf Gruppenklassen ab; dass sie keine Gruppe
   löschen, belegen allein sie.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
@@ -403,7 +446,8 @@ Zu Identitäten auf Gruppenklassen:
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder der generische Kern noch ein IAM-Domänenmodul importiert eine Client-Bibliothek eines Provisionierungsziels; `ARCH-NEG-10` schlägt an ([`SPEC-150`](../../../spec/specification.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien), [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Port-Contract-Tests mit gemeinsamen Fixtures | Jeder Connector besteht die Fixtures einschließlich der Fehlerfälle nach [`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6, [`SPEC-078`](../../../spec/specification.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | Integrations-E2E Active Directory | Pflichtinhalt aus [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e): Anlegen deaktiviert ohne Passwort, erstes Aktivieren im Verzeichnis ohne Drift, abgelehnte Reaktivierung im dauerhaften Fehler, Verbindung ohne Transportabsicherung nicht aufgebaut, Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne; in beiden Kompositionen des Nachweises | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
-| Port-Contract-Fixtures | `TGT-CT` je Connector ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 9) | `make contract-test` |
+| Port-Contract-Fixtures | `TGT-CT` je Connector ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
+| Integrations-E2E Kubernetes RBAC und Vault | `CLOUD-E2E-016`: Erklärung zur Eindeutigkeit allein für `User` und `entity`, Rücknahme, Audit ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
 | Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 | Security-Negativtests | Je Connector die Fälle zu den Bedrohungen der Zielfamilien, darunter Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/specification.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
@@ -425,7 +469,10 @@ Erneut prüfen, wenn
   trägt (Messgröße: ein solcher Fall genügt);
 - Rollen oder Policies an Gruppen eines Ziels ohne eine dafür angelegte Identität verlangt werden oder ein weiteres Ziel
   Gruppen Rechte gibt, für das die Abbildung heute abgewiesen wird;
-- jemand über eine Identität auf einer anderen gemeinsam genutzten Klasse allein Rechte erlangt (Messgröße: ein Fall);
+- jemand allein Rechte an etwas erlangt, das mehrere nutzen, dessen Klasse nicht als Mehrnutzerklasse gilt, oder die
+  Genehmigungen für Kubernetes- bzw. Vault-Ziele deren Betrieb verhindern (Messgröße: ein Fall);
+- sich eine Erklärung zur Eindeutigkeit als unzutreffend erweist oder nach ihrer Rücknahme bestehende Zuweisungen
+  Rechte an Mitnutzende geben (Messgröße: ein Fall);
 - ein Connector einen Fehlerfall nur mit einem Ursachencode außerhalb der geschlossenen Menge aus
   [`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) klassifizieren
   kann;
@@ -438,6 +485,19 @@ Erneut prüfen, wenn
   erlaubt ([`SPEC-138`
   Nr. 2](../../../spec/specification.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
   [`SPEC-140`](../../../spec/specification.md#spec-140--paginierung-des-zielbestands)).
+
+## Belege
+
+[`belege/0016/`](belege/0016/README.md): Der Service-Account eines Keycloak-Clients fehlt in der ungefilterten
+Benutzerliste, die exakte Suche findet ihn, nach seinem Löschen scheitert der Tokenabruf des Clients, und
+Verwaltungsrollen aus einer Gruppe nennt allein die Abfrage der effektiven Rollen. Darauf stützen sich die Konten von
+Programmen am Port (Entscheidung 10). Was die Proben nicht zeigen, steht in ihrem `README.md`.
+
+[`belege/0018/`](belege/0018/README.md): In Kubernetes gibt es kein Benutzerobjekt, und verschiedene Anmeldedaten
+handeln unter einem Benutzernamen; unter einer Vault-`entity` handeln auch Anmeldungen verschiedener Namen. Darauf
+stützt sich, dass Kubernetes `User` und Vault `entity` Mehrnutzerklassen sind. Ob sie in einer bestimmten Installation
+mehrere nutzen, bestimmt deren Einrichtung; darauf stützt sich die Erklärung des Betreibers. Was die Proben nicht
+zeigen, steht in ihrem `README.md`.
 
 ## Geschichte
 

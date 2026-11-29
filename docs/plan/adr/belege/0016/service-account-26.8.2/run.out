@@ -1,0 +1,25 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+Aufbau: Realm angelegt, HTTP 201
+T1 Token des Clients: HTTP 200, Rolle reader im Token: False, Refresh-Token: False
+T1 Gegenprobe, frisches Token: HTTP 200, active=True aud: ['inspector', 'account']
+T2 Service-Account: username=service-account-robot, enabled=True
+T2 Suche ueber /users?username=...&exact=true findet ihn: True
+T2 Ungefilterte Liste /users enthaelt ihn: False
+T3 nach Zuweisen der Rolle: HTTP 200, Rolle reader im Token: True, Refresh-Token: False
+T3 Gegenprobe, dieses Token: HTTP 200, active=True
+T4 nach Entziehen der Rolle, neues Token: HTTP 200, Rolle reader im Token: False, Refresh-Token: False
+T4 altes Token: HTTP 200, active=True, Rolle reader steht weiter darin: True
+T5 Gegenprobe vor dem Deaktivieren: HTTP 200, active=True
+T5 Service-Account deaktiviert: enabled=False
+T5 neuer Tokenabruf: HTTP 401, error=invalid_request, description=User 'service-account-robot' disabled
+T5 zuvor ausgestelltes Token: HTTP 200, active=False
+T5 nach dem Tokenabruf weiterhin deaktiviert: True
+T5 Abruf ueber den Client liefert denselben Benutzer, enabled=False
+T6 wieder aktiviert: HTTP 200, Rolle reader im Token: True, Refresh-Token: False
+T7 Gegenprobe vor dem Deaktivieren: HTTP 200, active=True
+T7 Client deaktiviert, neuer Tokenabruf: HTTP 401, error=invalid_client, description=Invalid client or Invalid client credentials
+T7 zuvor ausgestelltes Token: HTTP 200, active=False
+T7 Client wieder aktiviert: HTTP 200, Rolle reader im Token: True, Refresh-Token: False
+T8 Service-Account loeschen: HTTP 204
+T8 neuer Tokenabruf danach: HTTP 401, error=invalid_request, description=The associated service account for the client does not exist
+T8 danach: neuer Benutzer=True, enabled=True

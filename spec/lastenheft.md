@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.80.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.81.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
@@ -466,7 +466,7 @@ Fehler und Wiederholungen sind kontrolliert.
   bleibt diese Abbildung zulässig, weil nur sie einer Gruppe Rollen, Policies oder Berechtigungssätze gibt; auch dann
   löscht das System die Gruppe nie: Verlassen und Deaktivieren der Identität entziehen die Zuordnungen der Gruppe, und
   die Gruppe bleibt bestehen. Folge: Mit den Zuordnungen der Gruppe verlieren alle ihre Mitglieder die daraus folgenden
-  Rechte. Eine Rolle, die in einem Ziel mit solcher Abbildung Rechte gibt, ist genehmigungspflichtig (LH-FA-39 g)).
+  Rechte. Eine Gruppenklasse ist eine Mehrnutzerklasse (n)).
   Mitgliedschaften von Identitäten in Gruppen und das Abbilden anderer Quellobjekte als Gruppen bleiben zulässig, soweit
   der Gegenstand des Ziels sie umfasst. Welche Operation ein Ziel für das Verlassen, die Beurlaubung oder die
   Sicherheitssperre einer Identität erhält, bestimmt der Lebenszyklus der Identität (LH-FA-32); der Connector kennt den
@@ -522,10 +522,12 @@ Fehler und Wiederholungen sind kontrolliert.
   und an die Gegenstelle, für die sie gelten; keine Konfiguration eines Mandanten legt sie fest oder ändert sie, und das
   Framework verwendet einen Verweis nur in diesem Mandanten und nur gegenüber dieser Gegenstelle.
 - j) Für eine Identität im Zustand `PLANNED` entsteht kein Provisionierungsauftrag (LH-FA-48). Ein vorhandenes, nicht
-  verwaltetes Konto ordnet das System auf bestätigte Anforderung zu (LH-FA-46). Ein Auftrag übernimmt es nur, wenn die
-  Konfiguration des Ziels die automatische Erstübernahme ausdrücklich einschaltet; ohne diese Einstellung (Default: nur
-  nach Bestätigung) verletzt ein Auftrag, dessen Abgleichsmerkmal ein solches Konto trifft, die Rechtegrenze (e)), und
-  es entsteht kein zweites Konto. Das Einschalten ist berechtigt (Deny-by-default, LH-FA-06) und auditiert. Verlangt ein
+  verwaltetes Konto ordnet das System auf bestätigte Anforderung zu (LH-FA-46). Einen
+  [Service-Account](#glossar-service-account) übernimmt kein Auftrag selbsttätig (LH-FA-25 f)). Ein anderes Konto
+  übernimmt ein Auftrag nur, wenn die Konfiguration des Ziels die automatische Erstübernahme ausdrücklich einschaltet;
+  ohne diese Einstellung (Default: nur nach Bestätigung) verletzt ein Auftrag, dessen Abgleichsmerkmal ein solches Konto
+  trifft, die Rechtegrenze (e)), und es entsteht kein zweites Konto. Das Einschalten ist berechtigt (Deny-by-default,
+  LH-FA-06) und auditiert. Verlangt ein
   Kriterium eines Ziels die Wiederverwendung eines vorhandenen Objekts über das Abgleichsmerkmal, gilt sie für
   verwaltete Objekte und für nicht verwaltete nur bei eingeschalteter automatischer Erstübernahme. Ein in der
   Bestandsaufnahme ausgenommenes Konto wird auch dann nicht über die Erstübernahme verwaltet: Ein Auftrag, dessen
@@ -555,13 +557,14 @@ Fehler und Wiederholungen sind kontrolliert.
   unverändert. Vorlegen, Freigeben, Ablehnen und Zurückziehen sind auditiert. Das Ausschalten der Erstübernahme braucht
   keine Freigabe; es ist berechtigt (Deny-by-default, LH-FA-06), wirkt sofort und ist auditiert. Sonst ändert keine
   Handlung eines Mandanten den Stand ohne die Freigabe. Mit der Freigabe folgt der Sollzustand aller betroffenen
-  Identitäten dem neuen Stand, und die Provisionierungsaufträge dafür entstehen. Die Freigabe einer Abbildung, die
-  Identitäten auf eine Gruppenklasse legt, wird abgewiesen, solange eine davon betroffene Rolle eine nicht beendete
-  Zuweisung ohne genehmigte Anfrage hat (LH-FA-39 g)). Voraussetzung: Ein Mandant braucht zwei Personen, um ein Ziel
-  einzurichten. Folge: Eine Prüfung auf eigene Vorteile nach LH-FA-50 h) findet für diese Änderungen nicht statt; wer
-  sie mit einer zweiten Person freigibt, kann sich darin begünstigen, auch erst über eine spätere Zuweisung, wofür beide
-  einstehen. Restrisiko: Wo die Identitätsverwaltung nicht eingebunden ist, unterscheidet das System nur Principals, und
-  eine Person mit zwei Principals ändert allein.
+  Identitäten dem neuen Stand, und die Provisionierungsaufträge dafür entstehen. Die Freigabe wird abgewiesen, wenn
+  danach eine nicht beendete Zuweisung ohne genehmigte Anfrage eine Genehmigung bräuchte, weil die Abbildung
+  Identitäten auf eine Mehrnutzerklasse (n)) legt oder die Identität in diesem Ziel einen
+  [Service-Account](#glossar-service-account) führt (LH-FA-39 g)). Voraussetzung: Ein Mandant braucht zwei Personen, um
+  ein Ziel einzurichten. Folge: Eine Prüfung auf eigene Vorteile nach LH-FA-50 h) findet für diese Änderungen nicht
+  statt; wer sie mit einer zweiten Person freigibt, kann sich darin begünstigen, auch erst über eine spätere Zuweisung,
+  wofür beide einstehen. Restrisiko: Wo die Identitätsverwaltung nicht eingebunden ist, unterscheidet das System nur
+  Principals, und eine Person mit zwei Principals ändert allein.
 - m) Entfernen eines Ziels: Ein Ziel entfernt allein der Betreiber, ausdrücklich. Damit entfallen ohne Freigabe nach l)
   seine Abbildung und die automatische Erstübernahme, offene Änderungen verfallen, und jeder nicht abgeschlossene
   Auftrag des Ziels wird ohne weiteren Aufruf verworfen und auditiert. Das System ändert dabei nichts im Ziel; die
@@ -571,6 +574,46 @@ Fehler und Wiederholungen sind kontrolliert.
   eine neue Freigabe, und der Sollzustand aller betroffenen Identitäten folgt ihr. Fehlt in der Konfiguration ein Ziel
   mit freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung (LH-FA-09). Folge: Solange ein
   Ziel entfernt ist, bewirken Austritt, Sperre und Entzug dort nichts.
+- n) Mehrnutzerklassen: Eine [Mehrnutzerklasse](#glossar-mehrnutzerklasse) ist eine Objektklasse eines Ziels, deren
+  Rechte mehrere nutzen können, etwa eine Gruppe über ihre Mitglieder, eine Rolle, die andere annehmen, oder ein
+  Dienstkonto, das mehrere verwenden. Gewöhnliche Benutzerkonten (eine Person, ein Konto) gehören nicht dazu. Ob eine
+  Abbildung Identitäten auf eine Mehrnutzerklasse legt, meldet der Connector; maßgeblich ist die Klasse, nicht das
+  einzelne Zielobjekt. Eine Rolle mit Rechten in einem Ziel mit solcher Abbildung ist genehmigungspflichtig (LH-FA-39
+  g)). Die Mehrnutzerklassen je Ziel, soweit sein Gegenstand eine Klasse umfasst:
+
+  | Ziel | Mehrnutzerklassen | Keine Mehrnutzerklasse |
+  |---|---|---|
+  | Keycloak | keine (zu Service-Accounts unten) | Benutzer |
+  | SCIM-Dienst | Gruppen (Identitäten darauf abgewiesen, a)) | Benutzer |
+  | LDAP-Verzeichnis | Gruppen (Identitäten darauf abgewiesen, a)) | Benutzer |
+  | Active Directory | Gruppen (Identitäten darauf abgewiesen, a)) | Benutzer |
+  | AWS IAM | Gruppen, Rollen | Benutzer |
+  | AWS IAM Identity Center | Gruppen | Benutzer |
+  | Google Workspace / Cloud Identity | Gruppen | Benutzer |
+  | Azure RBAC | Gruppen, Dienstprinzipale | Benutzer |
+  | Kubernetes RBAC | Benutzer, Gruppen, Dienstkonten | — |
+  | HashiCorp Vault | Entities, Gruppen | — |
+  | JDBC-Datenbank | keine | Datenbankkonten, Benutzerzeilen |
+
+  Ein [Service-Account](#glossar-service-account) bei Keycloak (LH-FA-25 f)) ist ein Benutzer, und seine Klasse ist
+  keine Mehrnutzerklasse. Weil ihn nutzt, wer das Client-Geheimnis kennt, ist eine Rolle mit Rechten dort für seine
+  Identität genehmigungspflichtig wie bei einer Mehrnutzerklasse (LH-FA-39 g)).
+
+  Bei Kubernetes zählen auch Benutzer dazu, weil ein Cluster keine Benutzerkonten führt und seine Anmeldung bestimmt,
+  wer unter einem Namen handelt; bei Vault auch Entities, weil Anmeldungen, die außerhalb des Systems festgelegt werden,
+  bestimmen, wer eine Entity nutzt. Für diese beiden Klassen, und für keine andere, kann der Betreiber je Ziel
+  ausdrücklich und mit einer Begründung erklären, dass dort jeder Name bzw. jede Entity genau einer Person oder einem
+  Programm gehört. Solange die Erklärung gilt, zählt die Klasse an diesem Ziel nicht als Mehrnutzerklasse; ohne sie
+  zählt sie. Die Erklärung ist eine Eingabe des Betreibers wie die Bindung der Zugangsdaten (i)) und keine Konfiguration
+  eines Mandanten: Keine Handlung eines Mandanten gibt sie ab, ändert sie oder nimmt sie zurück. Sie wirkt ohne Freigabe
+  nach l), und das Erklären und das Zurücknehmen sind auditiert. Nach der Rücknahme braucht jede neue Zuweisung wieder
+  eine Genehmigung; bestehende Zuweisungen bleiben. Folge: Ohne Erklärung braucht in Zielen dieser beiden Arten, die
+  Identitäten abbilden, jede Rolle mit Rechten dort eine Genehmigung. Restrisiko: Das System prüft die Erklärung nicht.
+  Trifft sie nicht zu, kann, wer Rollen ohne Genehmigungskennzeichen zuweisen darf und einen Namen oder eine Entity
+  mitnutzt, sich darüber allein Rechte geben. Nach einer Rücknahme wirken die Rechte der bestehenden Zuweisungen weiter,
+  bis diese beendet sind. Welche Klassen eines eigenen Connectors Mehrnutzerklassen sind, sagt allein er, und das
+  Framework kann seine Meldung nicht prüfen. Ein Konto einer anderen Klasse, das mehrere verwenden, etwa ein geteiltes
+  oder technisches Benutzerkonto, erfasst die Regel nicht, ausgenommen ein Service-Account bei Keycloak.
 
 **Akzeptanzkriterien:**
 
@@ -1608,7 +1651,7 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 
 - a) Gegenstand ist der Konten-Lebenszyklus verwalteter Benutzer — Anlegen, Ändern der Stammdaten, Aktivieren,
   Deaktivieren und Löschen — sowie das Zuordnen und Entziehen vorhandener Realm- und Client-Rollen und vorhandener
-  Gruppen für diese Benutzer. Geltungsbereich ist ein Realm.
+  Gruppen für diese Benutzer. Geltungsbereich ist ein Realm. Für Service-Accounts gilt f).
 - b) Verwaltet ist ein Benutzer, den ein Auftrag des Systems angelegt hat oder den das System nach der Erstübernahme
   (siehe Kriterium) über das Abgleichsmerkmal eindeutig einem Objekt des Systems zugeordnet und bestätigt hat; alle
   anderen Benutzer sind Fremdbestand: Sie bleiben unberührt und werden höchstens gemeldet.
@@ -1617,11 +1660,50 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   zweiten anzulegen; gelöscht wird nur auf ausdrückliche Anforderung des Sollzustands und nur, wenn die Abbildung das
   Löschen zulässt; wann der Sollzustand das Deaktivieren, das Aktivieren und das Löschen verlangt, legt der Lebenszyklus
   der Identität fest (LH-FA-32).
-- d) Rollen- und Gruppen-Definitionen und die Konfiguration des Realms sind nicht Gegenstand.
+- d) Rollen- und Gruppen-Definitionen, Clients und die Konfiguration des Realms sind nicht Gegenstand.
 - e) Die technische Identität des Connectors (bei Keycloak ein Service-Account) ist eine eigene, dedizierte Identität,
   die nur die Rechte trägt, die für diesen Gegenstand nötig sind; Rechte zur Konfiguration des Realms gehören nicht
   dazu. Die Policy der Anbindung eines Mandanten verantwortet dessen [Security Officer](#glossar-security-officer). Die
   Kriterien gelten für den Keycloak-Connector.
+- f) Programme: Rechte in Keycloak erhält ein Programm über den [Service-Account](#glossar-service-account) eines
+  Clients; Client und Service-Account legt der Betrieb an. Keycloak nennt den Benutzer `service-account-`, gefolgt von
+  der Kennung des Clients in Kleinschreibung. Das System behandelt jeden Benutzer, dessen Benutzername mit
+  `service-account-` beginnt, als Service-Account. Das Framework legt nie einen Client, einen Schlüssel oder einen
+  solchen Benutzer an und ändert die Konfiguration eines Clients nicht. Außerdem gilt:
+  - Verwaltet wird ein Service-Account allein durch die bestätigte Zuordnung eines vorhandenen Kontos (LH-FA-46) an eine
+    Identität der Art `SERVICE` (LH-FA-49), nie durch die automatische Erstübernahme.
+  - Das System ordnet ihm Realm- und Client-Rollen und Gruppen innerhalb der Rechtegrenze (LH-FA-05 e)) zu, entzieht
+    sie, aktiviert und deaktiviert ihn. Etwas anderes schreibt es an ihm nicht, auch keine Attribute der Abbildung, auch
+    nicht bei der Zuordnung.
+  - Eine Rolle mit Rechten in diesem Ziel ist für die Identität, die dort einen Service-Account führt,
+    genehmigungspflichtig wie bei einer Mehrnutzerklasse (LH-FA-39 g)): Sie wird nie direkt zugewiesen, auch nicht aus
+    einer Regel oder einem Prozess. Zugeordnet wird nicht, solange die Identität eine solche Rolle mit nicht beendeter
+    Zuweisung ohne genehmigte Anfrage hat.
+  - Sicherheitssperre und Austritt wirken wie bei Benutzern (LH-FA-32). Deaktiviert wird der Service-Account, nicht der
+    Client, und die Reaktivierung aktiviert ihn wieder. Beurlaubt wird eine Dienstidentität nicht (LH-FA-49 e)).
+  - Das System löscht nie den Client oder den Service-Account: Auch nach Ablauf der Löschfrist und bei einer Abbildung,
+    die das Löschen zulässt, entsteht kein Löschauftrag, und das Audit des Übergangs weist das Ziel als nicht gelöscht
+    aus.
+  - Der Service-Account des Clients, mit dem sich der Connector selbst authentisiert, ist ausgeschlossen: Er wird weder
+    zugeordnet noch geändert.
+  - Ein Service-Account, der unmittelbar oder über Gruppen Rechte zur Verwaltung des Realms trägt, wird nicht
+    zugeordnet; die Zuordnung wird abgewiesen. Das System ordnet keinem Service-Account solche Rechte unmittelbar zu. Im
+    Verwaltungs-Realm von Keycloak (`master`) ordnet es keinen Service-Account zu.
+  - Trägt ein zugeordneter Service-Account solche Rechte erst später, bleibt er verwaltet, aber das System ordnet ihm
+    nichts mehr zu und aktiviert ihn nicht. Entzug und Deaktivieren, auch aus Sicherheitssperre und Austritt, wirken
+    weiter. Ein Auftrag, der mehr verlangt, führt allein diese aus und endet wegen Verletzung der Rechtegrenze
+    (LH-FA-05 e)) im dauerhaften Fehlerstatus; die Bestandsaufnahme und die Prüfung auf Abweichungen weisen den
+    Service-Account aus.
+
+  Folge: Ein Programm erhält Rechte in diesem Ziel allein über genehmigte Anfragen. Rechte eines Service-Accounts
+  außerhalb der Positivliste entzieht das System nie; mit dem Deaktivieren ruhen sie, und mit dem Aktivieren wirken sie
+  wieder. Restrisiko: Bereits ausgestellte Tokens bleiben für Empfänger, die sie ohne Introspektion prüfen, bis zum
+  Ablauf gültig, auch nach dem Deaktivieren; ein entzogenes Recht steht in ihnen weiter. Wer das Client-Geheimnis kennt,
+  nutzt die genehmigten Rechte des Service-Accounts mit. Verwaltungsrechte, die er nach der Zuordnung erhält, entzieht
+  das System nicht, und es bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme; auch
+  eine Gruppe der Positivliste kann sie vermitteln. Löscht jemand im Ziel den Service-Account, kann dort ein neuer,
+  aktiver entstehen, den das System nicht verwaltet; Sperre und Austritt wirken auf ihn erst, wenn er erneut zugeordnet
+  ist.
 
 **Akzeptanzkriterien:**
 
@@ -1676,13 +1758,43 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   scheitert ein Auftrag, der das fehlende Recht braucht, im dauerhaften Fehlerstatus ohne Wirkung in Keycloak; der
   Connector ruft in keinem Lauf eine Operation außerhalb des Gegenstands auf (das Aufrufjournal der Testinstanz belegt
   es), und Keycloak verweigert den unmittelbaren Versuch der Identität.
+- **Happy Path (Programm):** Gegeben: Ein vom Betrieb angelegter Client mit Service-Account und eine Dienstidentität,
+  deren Abgleichsmerkmal dessen Benutzernamen nennt und der aus genehmigten Anfragen eine Realm-Rolle, eine Client-Rolle
+  und eine Gruppe mit Rolle aus der Positivliste zustehen. Wenn: ein berechtigter Principal den Service-Account aus der
+  Bestandsaufnahme zuordnet und der Auftrag ausgeführt wird. Dann: trägt der Service-Account die Rollen und die Gruppe,
+  ein neu ausgestelltes Token des Clients trägt alle drei Rollen, und die Attribute des Service-Accounts und die
+  Konfiguration des Clients sind unverändert.
+- **Negative (Genehmigung für ein Programm):** Gegeben: Ein Service-Account und eine Dienstidentität mit direkter
+  Zuweisung einer Rolle ohne Genehmigungskennzeichen, die in diesem Ziel Rechte gibt. Wenn: zugeordnet werden soll,
+  danach die Zuweisung entzogen, beantragt, genehmigt und erneut zugeordnet wird, und schließlich eine weitere solche
+  Rolle direkt und aus einem Prozess zugewiesen werden soll. Dann: wird die erste Zuordnung abgewiesen und auditiert,
+  die zweite gelingt, und beide direkten Zuweisungen werden ohne Zustandsänderung abgewiesen und auditiert.
+- **Negative (Verwaltungsrechte):** Gegeben: Ein Service-Account mit Verwaltungsrechten unmittelbar, einer mit solchen
+  über eine Gruppe und ein zugeordneter ohne. Wenn: die beiden ersten zugeordnet werden sollen und der dritte danach im
+  Ziel Verwaltungsrechte erhält, ihm eine genehmigte weitere Rolle zusteht und er gesperrt wird. Dann: werden die beiden
+  Zuordnungen abgewiesen; der Auftrag der weiteren Rolle endet ohne diese Zuordnung im dauerhaften Fehlerstatus, und die
+  Sperre deaktiviert den Service-Account.
+- **Boundary (Lebenszyklus eines Programms):** Gegeben: Ein verwalteter Service-Account mit Rollen und ein zuvor
+  ausgestelltes Token; die Abbildung lässt das Löschen zu. Wenn: seine Dienstidentität gesperrt, die Sperre aufgehoben,
+  sie ausgetreten, die Löschfrist abgelaufen und sie reaktiviert wird. Dann: ist mit der Sperre der Service-Account
+  deaktiviert, der Client erhält kein neues Token, die Introspektion meldet das zuvor ausgestellte als inaktiv, und die
+  Zuordnungen bleiben; mit dem Aufheben ist er aktiv; mit dem Austritt sind die Zuordnungen entzogen und er
+  deaktiviert; mit dem Fristablauf entsteht kein Löschauftrag, und Client und Service-Account bestehen fort; die
+  Reaktivierung aktiviert denselben Service-Account, und der Client war nie deaktiviert.
+- **Negative (Programm):** Gegeben: Ein Service-Account und eine Identität der Art `PERSON` mit seinem
+  Abgleichsmerkmal, die automatische Erstübernahme eingeschaltet, der Service-Account des Clients des Connectors und
+  eine Dienstidentität, deren Abgleichsmerkmal mit `service-account-` beginnt und keinen vorhandenen Benutzer trifft.
+  Wenn: zugeordnet werden soll bzw. die Aufträge ausgeführt werden. Dann: werden die Zuordnung an die Person und die des
+  Service-Accounts des Connectors abgewiesen, kein Auftrag übernimmt einen Service-Account selbsttätig, es entsteht
+  kein Benutzer, die Aufträge enden im dauerhaften Fehlerstatus ohne Wirkung, und kein Aufruf ändert einen Client.
 
 **Out-of-Scope:** Anlage, Änderung und Löschung von Rollen- und Gruppen-Definitionen; Änderung der Konfiguration des
-Realms; Passwörter und Zugangsdaten der Zielbenutzer (Verwaltung oder Synchronisation); Änderung, Deaktivierung oder
-Löschung nicht verwalteter Benutzer, die unberührt bleiben und höchstens gemeldet werden; eine globale ACID-Transaktion
-mit Keycloak; generische Keycloak-Verwaltung im BLF-Kern; die Beendigung bereits ausgestellter Tokens und Sitzungen;
-ein Anwendungsfall des Frameworks zum Ändern der Policy der Anbindung (Weg und Zugriffsprüfung liegen bei der
-Anwendung).
+Realms; Anlage, Änderung, Deaktivierung und Löschung von Clients, ihrer Schlüssel und Geheimnisse; das Löschen von
+Service-Accounts; Passwörter und Zugangsdaten der Zielbenutzer (Verwaltung oder Synchronisation); Änderung,
+Deaktivierung oder Löschung nicht verwalteter Benutzer, die unberührt bleiben und höchstens gemeldet werden; eine
+globale ACID-Transaktion mit Keycloak; generische Keycloak-Verwaltung im BLF-Kern; die Beendigung bereits ausgestellter
+Tokens und Sitzungen; ein Anwendungsfall des Frameworks zum Ändern der Policy der Anbindung (Weg und Zugriffsprüfung
+liegen bei der Anwendung).
 
 ---
 
@@ -2631,9 +2743,9 @@ gepflegt. Der Katalog ist die Grundlage der Zuweisungen, der Zugriffsanfragen (L
 - e) Eine freigegebene Änderung der Rolle lässt bestehende Zuweisungen unverändert, auch wenn sie das
   Genehmigungskennzeichen setzt oder die Höchstdauer verkürzt. Eine beantragte Zugriffsanfrage wird nach der
   freigegebenen Definition entschieden, die zum Zeitpunkt der Entscheidung gilt; für eine genehmigte, noch nicht
-  ausgeführte Anfrage gilt LH-FA-39 j). Abgewiesen wird die Freigabe, wenn die Rolle danach Rechte an Identitäten gäbe,
-  die auf eine Gruppenklasse abgebildet sind, und eine nicht beendete Zuweisung ohne genehmigte Anfrage hat (LH-FA-39
-  g)).
+  ausgeführte Anfrage gilt LH-FA-39 j). Abgewiesen wird die Freigabe, wenn eine nicht beendete Zuweisung der Rolle ohne
+  genehmigte Anfrage danach eine Genehmigung bräuchte, weil die Rolle Rechte in einem Ziel mit Identitäten auf einer
+  Mehrnutzerklasse (LH-FA-05 n)) oder an einen Service-Account ihrer Identität gäbe (LH-FA-39 g)).
 - f) Freigabe durch eine zweite Person: Jede Änderung der Rollendefinition im Katalog (Anlegen; Ändern von Name,
   Beschreibung, Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, Genehmigungsstufen samt benannten
   Genehmigenden, zulässigen Identitätsarten, Höchstdauer und Feldern einer Typerweiterung; Löschen) wird erst wirksam,
@@ -2765,22 +2877,27 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
 - g) Braucht eine Rolle eine Genehmigung, wird eine direkte Zuweisung abgewiesen. Direkt ist jede Zuweisung, die nicht
   aus einer genehmigten Anfrage stammt, auch eine aus dem Regelkatalog (LH-FA-12) oder aus einem Prozess. Eine
   Genehmigung braucht eine Rolle mit Genehmigungskennzeichen und, auch ohne dieses, jede Rolle, die Rechte in einem Ziel
-  gibt, dessen freigegebene Abbildung Identitäten auf eine Gruppenklasse legt (LH-FA-05 a)), also dort mindestens einer
-  ihrer Berechtigungen eine Zuordnung gibt. Geprüft wird bei jeder Zuweisung nach dem dann geltenden Stand von Rolle und
-  Abbildung. Damit keine Reihenfolge die Regel umgeht, wird die Freigabe einer Rollenänderung (LH-FA-38 f)) bzw. einer
-  Abbildung (LH-FA-05 l)), nach der eine solche Rolle eine nicht beendete Zuweisung ohne genehmigte Anfrage hätte, mit
-  einer eindeutigen Fehlerkennung abgewiesen und auditiert; die Änderung bleibt offen, bis diese Zuweisungen beendet
-  sind. Folge: Solche Zuweisungen werden vorher entzogen und neu beantragt, und eine Regel oder ein Prozess, der die
-  Rolle zuweist, wird vorher geändert. Restrisiko: Zwei Personen gemeinsam können einer Identität, die für eine Gruppe
-  steht, weiterhin Rechte geben, auch wenn eine von beiden Mitglied der Gruppe ist: Keine Prüfung kennt die Mitglieder
-  einer Gruppe, auch nicht die Vier-Augen-Regel, die Funktionstrennung und die Rezertifizierung. Eine Identität, die auf
-  eine andere Klasse abgebildet ist, die mehrere nutzen (etwa eine IAM-Rolle bei AWS), erfasst die Regel nicht. Welche
-  Klassen eines eigenen Connectors Gruppenklassen sind, sagt allein er. Niemand weist einer Identität der eigenen Person
-  (LH-FA-06 k)) direkt eine Rolle zu, auch keine ohne Genehmigungskennzeichen; dafür braucht es eine Zugriffsanfrage,
-  die eine andere Person genehmigt (c)). Folge: Wer als Einzige eine Rolle genehmigen kann, erhält sie erst, wenn eine
-  weitere Person sie genehmigen kann. Der direkte Entzug bleibt nach der Policy zulässig, ebenso die Entzüge durch
-  Lebenszyklus (LH-FA-32), Fristende (LH-FA-41), Rezertifizierung (LH-FA-42) und Prozesse (LH-FA-50 g)); sie brauchen
-  keine Anfrage.
+  gibt, also dort mindestens einer ihrer Berechtigungen eine Zuordnung gibt, wenn die freigegebene Abbildung des Ziels
+  Identitäten auf eine Mehrnutzerklasse legt (LH-FA-05 n)) oder, dann allein für diese Identität, wenn die Identität
+  dort einen [Service-Account](#glossar-service-account) führt (LH-FA-25 f)). Geprüft wird bei jeder Zuweisung nach dem
+  dann geltenden Stand von Rolle, Abbildung und Konten. Damit keine Reihenfolge die Regel umgeht, werden die Freigabe
+  einer Rollenänderung (LH-FA-38 f)) bzw. einer Abbildung (LH-FA-05 l)) und die Zuordnung eines Service-Accounts
+  (LH-FA-46 c)), nach denen eine genehmigungspflichtige Rolle dieser Art eine nicht beendete Zuweisung ohne genehmigte
+  Anfrage hätte, mit einer eindeutigen Fehlerkennung abgewiesen und auditiert; eine abgewiesene Änderung bleibt offen,
+  bis diese Zuweisungen beendet sind. Folge: Solche Zuweisungen werden vorher entzogen und neu beantragt, und eine Regel
+  oder ein Prozess, der die Rolle zuweist, wird vorher geändert. Folge: Es braucht mehr Genehmigungen; weder eine Regel
+  noch ein Prozess weist eine solche Rolle zu, auch nicht als Grundausstattung beim Eintritt. Restrisiko: Zwei Personen
+  gemeinsam können einer Identität auf einer Mehrnutzerklasse oder mit Service-Account weiterhin Rechte geben, auch wenn
+  eine von beiden das Zielobjekt mitnutzt oder das Client-Geheimnis kennt: Keine Prüfung kennt, wer es nutzt (etwa die
+  Mitglieder einer Gruppe), auch nicht die Vier-Augen-Regel, die Funktionstrennung und die Rezertifizierung. Ob ein
+  eigener Connector seine Mehrnutzerklassen richtig meldet, kann das Framework nicht prüfen, und eine Erklärung des
+  Betreibers prüft es nicht; Konten anderer Klassen, die mehrere verwenden, erfasst die Regel nicht (LH-FA-05 n)).
+  Niemand weist einer
+  Identität der eigenen Person (LH-FA-06 k)) direkt eine Rolle zu, auch keine ohne Genehmigungskennzeichen; dafür
+  braucht es eine Zugriffsanfrage, die eine andere Person genehmigt (c)). Folge: Wer als Einzige eine Rolle genehmigen
+  kann, erhält sie erst, wenn eine weitere Person sie genehmigen kann. Der direkte Entzug bleibt nach der Policy
+  zulässig, ebenso die Entzüge durch Lebenszyklus (LH-FA-32), Fristende (LH-FA-41), Rezertifizierung (LH-FA-42) und
+  Prozesse (LH-FA-50 g)); sie brauchen keine Anfrage.
 - h) Einer Identität im Zustand `DELETED` oder `DISABLED` mit dem Grund `LEFT` wird keine Rolle zugewiesen (LH-FA-32);
   Entzüge bleiben möglich. Einer Identität im Zustand `PLANNED` wird zugewiesen, mit Wirkung ab dem Eintritt (LH-FA-48).
   Für Identitätsarten und Dienstidentitäten ohne Verantwortliche gilt LH-FA-49.
@@ -2911,13 +3028,24 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
 - **Boundary (Lesen durch Verantwortliche):** Gegeben: Eine abgelehnte Anfrage, eine verantwortliche Person der Rolle
   mit Erlaubnis der Policy zum Genehmigen und ohne eigene zum Lesen. Wenn: sie die Anfrage liest. Dann: gelingt es samt
   Begründung.
-- **Negative (Rechte an Gruppen):** Gegeben: Ein Ziel, dessen Abbildung Identitäten auf eine Gruppenklasse legt, eine
-  Rolle R ohne Genehmigungskennzeichen, deren Berechtigung dort eine Zuordnung gibt, und die Identität G, die für eine
-  Gruppe steht. Wenn: ein zur Zuweisung berechtigter Principal, der Mitglied der Gruppe ist, und ein Prozess R an G
-  direkt zuweisen und danach R für G beantragt wird, was eine andere Person genehmigt. Dann: werden beide direkten
-  Zuweisungen mit einer eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen und auditiert; die genehmigte Anfrage
-  wird ausgeführt.
-- **Negative (Rechte an Gruppen, spätere Freigabe):** Gegeben: Eine direkte Zuweisung einer Rolle ohne
+- **Negative (Rechte an Mehrnutzerklassen):** Gegeben: Je ein Ziel, dessen Abbildung Identitäten auf Gruppen, auf
+  AWS-IAM-Rollen bzw. auf Kubernetes-Dienstkonten legt, eine Rolle R ohne Genehmigungskennzeichen, deren Berechtigung
+  dort eine Zuordnung gibt, und die Identität G, die für ein solches Zielobjekt steht. Wenn: ein zur Zuweisung
+  berechtigter Principal, der das Zielobjekt mitnutzt, und ein Prozess R an G direkt zuweisen und danach R für G
+  beantragt wird, was eine andere Person genehmigt. Dann: werden beide direkten Zuweisungen mit einer eindeutigen
+  Fehlerkennung ohne Zustandsänderung abgewiesen und auditiert; die genehmigte Anfrage wird ausgeführt.
+- **Boundary (gewöhnliche Benutzerkonten):** Gegeben: Ein Ziel, dessen Abbildung Identitäten auf Benutzer legt, die
+  keine Mehrnutzerklasse sind (LH-FA-05 n)), und eine Rolle ohne Genehmigungskennzeichen, deren Berechtigungen allein
+  dort eine Zuordnung geben. Wenn: ein berechtigter Principal sie der Identität einer anderen Person direkt zuweist, die
+  dort keinen Service-Account führt. Dann: gelingt die Zuweisung.
+- **Boundary (Erklärung des Betreibers):** Gegeben: Zwei Kubernetes-Ziele, deren Abbildungen Identitäten auf Benutzer
+  legen, eines mit der Erklärung des Betreibers nach LH-FA-05 n), und je eine Rolle ohne Genehmigungskennzeichen mit
+  Rechten allein dort. Wenn: beide Rollen direkt zugewiesen werden, der Betreiber eine Erklärung für Gruppen abgeben
+  will, die erste Erklärung zurücknimmt und die Rolle ihres Ziels danach einer weiteren Identität direkt zugewiesen
+  werden soll. Dann: gelingt allein die Zuweisung im Ziel mit Erklärung; die Erklärung für Gruppen wird abgewiesen;
+  nach der Rücknahme bleibt die bestehende Zuweisung, die neue wird abgewiesen, und Erklären und Zurücknehmen stehen im
+  Audit.
+- **Negative (Rechte an Mehrnutzerklassen, spätere Freigabe):** Gegeben: Eine direkte Zuweisung einer Rolle ohne
   Genehmigungskennzeichen, deren Berechtigungen in keinem solchen Ziel eine Zuordnung geben. Wenn: eine Abbildung bzw.
   eine Rollenänderung freigegeben werden soll, nach der sie eine gäben, und nach dem Entzug der Zuweisung erneut. Dann:
   wird die erste Freigabe mit einer eindeutigen Fehlerkennung abgewiesen und auditiert, die Änderung bleibt offen, und
@@ -3725,10 +3853,15 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   ein: *verwaltet*; *technische Identität* (das Konto der technischen Identität eines Connectors); *ausgenommen* (eine
   Ausnehmung gilt, b)); *zuordenbar* (das Abgleichsmerkmal trifft genau eine Identität, die weder `PLANNED` noch
   `DELETED` ist und kein verwaltetes Konto in diesem Ziel hat, und kein weiteres Konto trifft sie); *nicht zuordenbar*
-  (es trifft allein eine Identität im Zustand `PLANNED` oder `DELETED`); *mehrdeutig* (es trifft mehrere Identitäten,
+  (es trifft allein eine Identität im Zustand `PLANNED` oder `DELETED`, oder es ist ein Service-Account mit Rechten zur
+  Verwaltung des Realms, LH-FA-25 f)); *mehrdeutig* (es trifft mehrere Identitäten,
   mehrere Konten treffen dieselbe, oder die getroffene Identität hat schon ein verwaltetes Konto); *verwaist* (es trifft
   keine Identität). Die Bestandsaufnahme schreibt nie ins Ziel. Kann der Bestand nicht vollständig gelesen werden,
-  scheitert sie und weist kein Ergebnis als vollständig aus.
+  scheitert sie und weist kein Ergebnis als vollständig aus. Führt die Aufzählung eines Ziels ein Konto nicht, sucht das
+  System es gezielt: bei Keycloak die [Service-Accounts](#glossar-service-account) (LH-FA-25 f)), deren Benutzername das
+  Abgleichsmerkmal einer Dienstidentität des Mandanten ist. Grenze: Andere Service-Accounts zeigt der Bericht nicht,
+  auch nicht als verwaist; ist das Quellattribut des Abgleichsmerkmals pseudonymisiert (LH-FA-33), sucht das System
+  keine, und ein Service-Account lässt sich nicht zuordnen.
 - b) Handlungen an einem nicht verwalteten Konto: *Zuordnen* (Erstübernahme, nur bei einem zuordenbaren Konto; das Konto
   wird verwaltet) oder *Ausnehmen* (als bekannt und nicht verwaltet führen, mit Begründung, optional befristet). Eine
   Ausnehmung kann aufgehoben werden; sie endet zeitgesteuert mit ihrer Frist, und zuordnen lässt sich ein ausgenommenes
@@ -3740,7 +3873,10 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   Deaktivieren und Löschen; ohne Bestätigung genau dieser Änderungen wird nicht zugeordnet. Hat sich der Stand von
   Konto, Identität oder Sollzustand inzwischen geändert, wird abgewiesen. Die Erstübernahme folgt dem Kriterium
   „Erstübernahme“ in LH-FA-25, und die Rechtegrenze (LH-FA-05 e)) bleibt. Einer Identität im Zustand `PLANNED` oder
-  `DELETED` wird nicht zugeordnet, und das Konto der technischen Identität eines Connectors wird nicht zugeordnet.
+  `DELETED` wird nicht zugeordnet, und das Konto der technischen Identität eines Connectors wird nicht zugeordnet. Ein
+  Service-Account wird allein einer Dienstidentität zugeordnet, und die Zuordnung ändert seine Attribute nicht. Nicht
+  zugeordnet wird er, solange er Rechte zur Verwaltung des Realms trägt (LH-FA-25 f)) oder die Identität eine dadurch
+  genehmigungspflichtige Rolle mit nicht beendeter Zuweisung ohne genehmigte Anfrage hat (LH-FA-39 g)).
 - d) Nichts wird durch die Bestandsaufnahme automatisch zugeordnet; mehrere ausgewählte Einträge lassen sich gemeinsam
   bestätigen, und trifft c) auf einen von ihnen nicht zu, wird die gemeinsame Bestätigung als Ganzes abgewiesen. Niemand
   ordnet ein Konto einer Identität der eigenen Person zu, und niemand nimmt ein Konto aus, das eine Identität der
@@ -3767,6 +3903,10 @@ Principal ordnet ein Konto zu oder nimmt es aus.
 - **Boundary (Befristung):** Gegeben: Ein befristet ausgenommenes Konto. Wenn: die Frist während eines Ausfalls abläuft.
   Dann: endet die Ausnehmung genau einmal, auditiert mit dem Auslöser „System“, und das Konto wird nicht von selbst
   zugeordnet, deaktiviert oder gelöscht.
+- **Boundary (Service-Accounts):** Gegeben: Ein Keycloak-Ziel mit einem Service-Account, den eine Dienstidentität
+  trifft, einem, den keine trifft, und dem des Connectors, den eine Dienstidentität trifft. Wenn: die Bestandsaufnahme
+  läuft. Dann: ist der erste zuordenbar, der zweite nicht im Bericht und der dritte als technische Identität eingestuft,
+  und das Journal des Ziels enthält keinen schreibenden Aufruf.
 - **Negative (nur lesen):** Gegeben: Ein Ziel mit verwaisten Konten. Wenn: die Bestandsaufnahme läuft, auch wiederholt.
   Dann: enthält das Journal des Ziels keinen schreibenden Aufruf, und kein Konto ist zugeordnet.
 - **Negative (veralteter Stand):** Gegeben: Gezeigte Änderungen zu zwei gemeinsam ausgewählten Konten. Wenn: sich eines
@@ -4044,8 +4184,10 @@ sie zum Datum aus (LH-FA-32).
   Verlängerung verlangt wird. Dann: wird sie abgewiesen, und der Wegfall ist als Ereignis an den Security Officer
   abrufbar.
 
-**Out-of-Scope:** Zugangsdaten, Schlüssel und deren Rotation; die Anmeldung von Maschinen; das selbsttätige Auffinden
-von Dienstkonten.
+**Out-of-Scope:** Zugangsdaten, Schlüssel und deren Rotation; die Anmeldung von Maschinen: Das Framework stellt keine
+Zugangsdaten aus und meldet niemanden an, und die Tokens eines Programms prüft es wie die einer Person (LH-FA-24); das
+selbsttätige Auffinden von Dienstkonten (die gezielte Suche nach LH-FA-46 a) zu vorhandenen Dienstidentitäten gehört
+nicht dazu). Rechte eines Programms in Keycloak regelt LH-FA-25 f).
 
 ---
 
@@ -4969,8 +5111,11 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   technischen Identität (LH-FA-25) mit Positiv- und Negativlauf (eine fehlende Berechtigung lässt den Auftrag scheitern,
   die Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung ist in der Testinstanz aufgebaut, und ein
   Versuch der Identität am Ziel außerhalb des Gegenstands wird verweigert) sowie den Kriterien aus LH-FA-05 (Drift,
-  Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung); die Wirkung des Lebenszyklus der Identität auf dieses
-  Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
+  Fremdbestand, Entzug, Quarantäne und manuelle Entscheidung) und dem Service-Account eines Clients (LH-FA-25 f)) mit
+  Zuordnung, Realm- und Client-Rollen und Gruppen aus genehmigten Anfragen, Sicherheitssperre, Austritt, Löschfrist,
+  Reaktivierung, Verwaltungsrechten vor und nach der Zuordnung und den abgewiesenen Fällen; die
+  Wirkung des Lebenszyklus der Identität auf dieses Ziel weist LH-QA-32 nach; Gegenprobe: ein entfernter Test bzw.
+  Runner lässt das Gate fehlschlagen.
 
 #### LH-QA-27 — Reproduzierbare SCIM-Integrations-E2E
 
@@ -5116,10 +5261,12 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   derselben Person über einen zweiten Principal und eine verantwortete Dienstidentität, entfallene Zustimmung nach einer
   Sicherheitssperre, ruhende Beziehungen mit Bestätigung und beendeter Ausnahme, Ablehnung, Rücknahme und Verfall,
   Scheitern je Grund (LH-FA-39 j)), auch offener Anfragen beim Austritt und beim Löschen der Identität, Vier-Augen-Regel
-  und abgewiesene direkte Zuweisung, auch bei Rechten an Identitäten auf Gruppenklassen samt abgewiesener Freigabe von
-  Abbildung und Rollenänderung (LH-FA-39 g)), der Verfall einer nicht zugestimmten Vorlage am Fristende, Genehmigung in
-  drei Stufen mit Ablehnung und Entfall, Vertretung samt abgewiesener Entscheidung bei einem Ausschluss, Bestellkatalog
-  in Übereinstimmung mit der Annahme des Antrags mit Suche und Filter, Zugriffe aus Angeboten mit Genehmigung, Frist,
+  und abgewiesene direkte Zuweisung, auch bei Rechten an Identitäten auf Mehrnutzerklassen und mit Service-Account samt
+  abgewiesener Freigabe von Abbildung und Rollenänderung und abgewiesener Zuordnung (LH-FA-39 g)) und mit der Erklärung
+  des Betreibers (LH-FA-05 n)), der Verfall einer nicht zugestimmten Vorlage am Fristende,
+  Genehmigung in drei Stufen mit Ablehnung und Entfall, Vertretung samt abgewiesener Entscheidung bei einem Ausschluss,
+  Bestellkatalog in Übereinstimmung mit der Annahme des Antrags mit Suche und Filter, Zugriffe aus Angeboten mit
+  Genehmigung, Frist,
   abgewiesenem direktem Anlegen, Austritt und Rezertifizierung, Funktionstrennung je Person an allen sechs Prüfpunkten
   mit Ausnahme, deren Höchstdauer, Trennung von der Genehmigung der Anfrage, abgewiesener Zuweisung durch die
   Genehmigende und Ablauf, die abgewiesene Freigabe offener Änderungen gesperrter oder ausgetretener Vorlegender, das
@@ -5465,6 +5612,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-mandant-tenant"></a>Mandant (Tenant) | Abgegrenzter Datenraum einer Installation, bezeichnet durch die Mandantenkennung; er hat eigene Objekte, Relationen, Ereignisse, Aufträge, Organisationseinheiten, führende Quellen, Bestandsaufnahmen, Zuordnungen von Principals, Zugriffsanfragen, Rezertifizierungskampagnen, Audit-Ereignisse, Regelpakete, Policies, Provisionierungsziele sowie Schlüsselsatz und Ablage der Pseudonymisierung und den Schlüssel der Absicherung seiner Audit-Ereignisse. Mandanten teilen die Typen und die Datenhaltung, nicht ihre Daten; ein Mandant ist kein externer Identitätsbereich (LH-FA-36, LH-FA-37) |
 | <a id="glossar-mandantenkontext"></a>Mandantenkontext | Angabe des Mandanten, in dem ein Aufruf wirkt; jeder Aufruf eines Ports trägt sie, mit den Ausnahmen nach LH-FA-36 a), die Driven Ports erhalten sie mit; woher ein Driving Adapter sie nimmt, bestimmt der Adapter, ohne verifizierten Claim gilt sie aber allein für einen dafür ausgewiesenen Principal (LH-FA-36) |
 | <a id="glossar-mandantenverwaltung"></a>Mandantenverwaltung | Berechtigter, auditierter Anwendungsfall der IAM-Module auf der Ebene der Installation: einen Mandanten anlegen, sperren, die Sperre aufheben und mit Frist löschen; bei der ausgelieferten Policy entscheidet über sie das Berechtigungsmodell der Installation (LH-FA-50 j)); sie gibt keinen Zugriff auf Daten eines Mandanten; den eigenen Mandanten sperren kann zusätzlich ein Principal mit der Berechtigung dazu im Mandanten (LH-FA-37) |
+| <a id="glossar-mehrnutzerklasse"></a>Mehrnutzerklasse | Objektklasse eines Provisionierungsziels, deren Rechte mehrere nutzen können (etwa Gruppe, annehmbare Rolle, Dienstkonto); gewöhnliche Benutzerkonten (eine Person, ein Konto) gehören nicht dazu; für Benutzer bei Kubernetes und Entities bei Vault kann der Betreiber je Ziel erklären, dass jeder genau einer Person oder einem Programm gehört, und die Klasse zählt dort dann nicht (LH-FA-05, LH-FA-39) |
 | <a id="glossar-metadaten-api"></a>Metadaten-API | Schnittstelle der Library (typisierte In-Process-API, in einer weiteren Komposition zusätzlich deren Schnittstelle), über die Regelpakete und Prozessdefinitionen gepflegt und veröffentlicht werden und die die registrierten Objekttypen lesend bereitstellt (Introspection) |
 | <a id="glossar-objektinstanz-object-instance"></a>Objektinstanz (Object Instance) | Persistierte Instanz eines registrierten Objekttyps; in den Kriterien kurz „Instanz“ |
 | <a id="glossar-objekttyp-object-type"></a>Objekttyp (Object Type) | Im Code typisiert deklarierter Typ mit Feldern, Referenzen und optionalen Ergänzungen (Wertebereich, Eindeutigkeit, Pseudonymisierung); sein Stand ist im Snapshot versioniert (LH-FA-01) |
@@ -5504,6 +5652,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
 | <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
 | <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
+| <a id="glossar-service-account"></a>Service-Account | Benutzer, unter dem ein Client eines Keycloak-Realms selbst Tokens erhält; Client und Service-Account legt der Betrieb an. Rechte erhält er über eine [Dienstidentität](#glossar-identitaetsart) und allein aus genehmigten Anfragen (LH-FA-25, LH-FA-39) |
 | <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | <a id="glossar-snapshot"></a>Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
 | <a id="glossar-sollzustand"></a>Sollzustand | Aus dem Regelkatalog, den wirksamen Zuweisungen mit den Berechtigungen ihrer Rollen (LH-FA-38, LH-FA-41) und dem Lebenszyklus der Identität (LH-FA-32) berechneter Zustand, den ein Zielsystem erhalten soll; für eine Identität im Zustand `PLANNED` verlangt er kein Konto |
@@ -5629,3 +5778,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.78.0 | 2026-11-29 | Gruppen werden in keinem Ziel gelöscht, leere Gruppen räumt der Betreiber im Ziel auf (LH-FA-05, LH-FA-28, LH-FA-29); eine Rezertifizierungskampagne mit automatischem Entzug startet erst mit Zustimmung einer zweiten Person (LH-FA-06, LH-FA-42, LH-QA-37, Glossar); die Quickstart-Durchläufe sind nur für Major- und Minor-Releases verlangt (LH-QA-31); die Zusage einer Verfügbarkeit je Kalendermonat samt Probebetrieb entfällt, an ihre Stelle treten Ausfall- und Wiederanlauftests der weiteren Kompositionen (§1, LH-FA-23, LH-QA-08, §5) | — |
 | 0.79.0 | 2026-11-29 | Zustimmung zum Start einer Rezertifizierungskampagne mit automatischem Entzug nur nach Vorschau mit Prüfsumme des Umfangs und nur, wenn über jede Position ein benannter Prüfender entscheiden darf; Identität der Anlegenden und Vorlegenden als Voraussetzung benannt; kein automatischer Entzug, wenn die Frist in einer Mandantensperre ablief oder die Kampagne im Stand eines Restore bestand, mit Entscheidung von Hand als Preis und dem Missbrauch durch eine sperrende Einzelperson als Restrisiko (LH-FA-09, LH-FA-37, LH-FA-42, LH-QA-37); eine Abbildung von Identitäten auf eine Gruppenklasse wird bei SCIM-, LDAP- und Active-Directory-Zielen abgewiesen und bleibt bei Cloud- und Infrastruktur-Zielen zulässig, ohne dass die Gruppe gelöscht wird (LH-FA-05) | — |
 | 0.80.0 | 2026-11-29 | Eine Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine Gruppenklasse legt, braucht immer eine Genehmigung; Freigaben von Rollenänderung und Abbildung werden abgewiesen, solange eine betroffene Zuweisung ohne genehmigte Anfrage besteht (LH-FA-05, LH-FA-38, LH-FA-39, LH-QA-37); eine nicht zugestimmte Vorlage eines Kampagnenstarts verfällt am Fristende, Zurückziehen allein durch den vorlegenden Principal, Restrisiken zu geändertem und großem Umfang, Funktionstrennungskonflikt und abweichenden Uhren benannt (LH-FA-42, LH-QA-37); eine im Ausfall verlorene Anlage in einem Ziel ohne Eigentumsnachweis als Grenze des Wiederanlaufs benannt (LH-QA-08) | — |
+| 0.81.0 | 2026-11-29 | Die Genehmigungspflicht gilt für jede Mehrnutzerklasse, nicht nur für Gruppenklassen; die Mehrnutzerklassen je Ziel sind festgelegt, gewöhnliche Benutzerkonten gehören nicht dazu; der Betreiber kann je Ziel mit Begründung erklären, dass Benutzer bei Kubernetes bzw. Entities bei Vault genau einer Person oder einem Programm gehören; mehr Genehmigungen als Folge, nicht geprüfte Erklärung, nicht prüfbare Meldung eigener Connectoren und mehrfach genutzte Konten anderer Klassen als Restrisiko benannt (LH-FA-05, LH-FA-38, LH-FA-39, LH-QA-37, Glossar); Programme erhalten Rechte in Keycloak über den Service-Account eines vom Betrieb angelegten Clients, den eine bestätigte Zuordnung allein an eine Dienstidentität gibt, mit Realm- und Client-Rollen, Gruppen, Deaktivieren und Reaktivieren, nie Anlegen oder Löschen; Rollen mit Rechten dort brauchen für seine Identität eine Genehmigung, und die Zuordnung wird bei nicht genehmigten Zuweisungen abgewiesen; keine Zuordnung mit Verwaltungsrechten, später erhaltene erlauben nur noch Entzug und Deaktivieren; Bestandsaufnahme sucht Service-Accounts gezielt; ausgestellte Tokens, Kenner des Client-Geheimnisses, später erhaltene Verwaltungsrechte und ein neu entstandener Service-Account als Restrisiko benannt; Klarstellung, dass das Framework keine Zugangsdaten ausstellt und niemanden anmeldet (LH-FA-05, LH-FA-25, LH-FA-46, LH-FA-49, LH-QA-24, Glossar) | — |

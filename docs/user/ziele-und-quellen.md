@@ -22,7 +22,8 @@ Die Konfiguration eines Mandanten nennt nur ihre Kennung, nie ein Secret.
 3. Eine Bindung, die entfallen soll, nennen Sie ausdrücklich als entfernt; nur weglassen macht die Übergabe ungültig.
    Bei einer Zielbindung ist das [das Entfernen des Ziels](#ein-ziel-entfernen).
 
-**Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`).
+**Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`). Eine
+Zielbindung kann außerdem die [Erklärung zur Eindeutigkeit](#eindeutige-benutzer-und-entities-erklären) tragen.
 
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen). Ohne übernommene Bindung scheitern
 Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
@@ -32,6 +33,38 @@ nicht aufgebaut (`BINDING_VIOLATION`).
 ein Auftrag wirkt, etwa die Adressen eines Ziels oder einen Kubernetes-Connector von Namespace-Bindungen auf
 clusterweit stellen. Keine zweite Person prüft das. Regeln Sie diese Änderungen in Ihrem Betrieb und
 [begrenzen Sie die Rechte im Ziel](betrieb-rechte-im-ziel.md) (Pflicht).
+
+## Eindeutige Benutzer und Entities erklären
+
+**Wann:** wenn in einem Kubernetes-Ziel jeder Benutzername bzw. in einem Vault-Ziel jede Entity genau einer Person oder
+einem Programm gehört und Rollen mit Rechten dort deshalb ohne Genehmigung zugewiesen werden sollen. **Wer:** der
+Betreiber; ein Mandant kann die Erklärung weder abgeben noch ändern.
+
+> **Das Framework prüft die Erklärung nicht.** Ohne sie braucht jede Rolle mit Rechten in einem solchen Ziel eine
+> [Genehmigung](#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben). Trifft die Erklärung nicht zu, kann,
+> wer zuweisen darf und einen Namen oder eine Entity mitnutzt, sich allein Rechte geben.
+
+**Voraussetzungen:** Sie haben die Anmeldung des Clusters bzw. die Aliasse der Entities geprüft, auch Zertifikate,
+Tokens und weitere Anmeldeverfahren; der
+[Auslöser ist abgesichert](betrieb-restore.md#auslöser-des-betreibers-absichern).
+
+1. Ergänzen Sie in der Zielbindung `singleHolder` mit `objectClass` `User` (`adapterType` `kubernetes`) bzw. `entity`
+   (`adapterType` `vault`) und `justification`: einem Verweis auf Ihre Entscheidung aus 1 bis 128 Buchstaben, Ziffern
+   und den Zeichen `. _ : / -`, kein Freitext. Für Gruppen, Rollen und Dienstkonten gibt es keine Erklärung.
+2. [Übergeben Sie die Bindungen](#betreiberbindungen-übergeben), auch nach jeder Initialisierung und einem Restore.
+3. **Zurücknehmen:** Übergeben Sie die Bindung ohne `singleHolder`.
+
+**Erfolg:** Das Audit führt die Erklärung bzw. ihre Rücknahme (`OPERATOR_BINDING_CHANGE`), jede Übergabe mit Erklärung
+schreibt eine Warnung ins Log, und Rollen ohne Genehmigungskennzeichen mit Rechten allein dort lassen sich direkt, aus
+Regeln und aus Prozessen zuweisen.
+
+**Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (andere Klasse, anderer Adaptertyp oder Verweis fehlt bzw. ist
+ungültig). `ROLE_APPROVAL_REQUIRED` trotz Erklärung: Die Rolle trägt ein Genehmigungskennzeichen, gibt auch in einem
+anderen Ziel Rechte, die eine Genehmigung verlangen, oder nach einem Restore fehlt noch die Übergabe.
+
+**Grenzen:** Nach der Rücknahme braucht jede neue Zuweisung eine Genehmigung; **bestehende Zuweisungen bleiben und
+wirken weiter.** Entziehen Sie sie und lassen Sie sie beantragen: Solange sie bestehen, scheitern die Freigabe der
+Abbildung dieses Ziels und Rollenänderungen, die sie erfassen (`ROLE_APPROVAL_REQUIRED`).
 
 ## Ein Ziel einrichten und ändern
 
@@ -59,8 +92,9 @@ anlegen, ändern, Zuordnungen setzen oder entziehen. Bereits vorhandene Aufträg
 SCIM, LDAP und Active Directory, Identitäten auf einer Gruppenklasse), `TARGET_CHANGE_PENDING` (je Ziel ist höchstens
 eine Änderung offen, über Abbildung und Erstübernahme), `TARGET_CHANGE_STATE_INVALID` (nicht offen, oder der zugrunde
 liegende Stand ist überholt), `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `OBJECT_VERSION_CONFLICT`,
-`ACCESS_DENIED`, `ROLE_APPROVAL_REQUIRED` bei der Freigabe ([Rechte an
-Gruppen](#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben)). **Freigabesperre:** `ACCESS_DENIED` auch,
+`ACCESS_DENIED`, `ROLE_APPROVAL_REQUIRED` bei der Freigabe ([Rechte an Gruppen, Rollen und
+Dienstkonten](#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben), [Rechte für
+Programme](#einem-programm-rechte-in-keycloak-geben)). **Freigabesperre:** `ACCESS_DENIED` auch,
 solange die vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist; ablehnen und zurückziehen geht.
 
 **Restrisiko:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
@@ -163,17 +197,24 @@ nicht mehr.
 **Wenn sie schon gestrichen ist:** Prüfen Sie die gemeldeten Abweichungen und entfernen Sie die Zuordnungen mit den
 Mitteln des Ziels.
 
-## Einer Gruppe eines Cloud- oder Infrastruktur-Ziels Rechte geben
+## Rechte an Gruppen, Rollen und Dienstkonten eines Ziels vergeben
 
-**Wann:** wenn eine Gruppe selbst Rollen, Policies oder Berechtigungssätze erhalten soll.
+**Wann:** wenn Identitäten auf eine Klasse abgebildet werden, deren Rechte mehrere nutzen können (Mehrnutzerklasse),
+etwa damit eine Gruppe, eine IAM-Rolle oder ein Dienstkonto selbst Rechte erhält, und bei jedem Kubernetes- und
+Vault-Ziel für Identitäten, soweit der Betreiber nicht
+[eindeutige Benutzer bzw. Entities erklärt](#eindeutige-benutzer-und-entities-erklären) hat. Für Programme in Keycloak
+folgen Sie [Einem Programm Rechte in Keycloak geben](#einem-programm-rechte-in-keycloak-geben).
 
 > **Jede Rolle mit Rechten in einem solchen Ziel braucht eine Genehmigung,** auch ohne Genehmigungskennzeichen: jede
 > Rolle, von der mindestens eine Berechtigung dort eine Zuordnung gibt, für jede Identität. Direkte Zuweisungen, auch
 > aus Regeln und Prozessen, weist das Framework mit `ROLE_APPROVAL_REQUIRED` ab.
 
-1. Legen Sie ein eigenes Ziel an, weil ein Quelltyp je Ziel nur eine Klasse hat, und bilden Sie darin Identitäten auf
-   `group` bzw. `Group` ab; jede solche Identität steht für eine Gruppe. Begrenzen Sie mit `accountRule` `ENTITLED`, für
-   welche Identitäten Gruppen entstehen.
+Welche Klassen dazu zählen, steht unter
+[Mehrnutzerklassen je Zielsystem](#nachschlagen-mehrnutzerklassen-je-zielsystem).
+
+1. Bilden Sie Identitäten auf die Klasse ab. Weil ein Quelltyp je Ziel nur eine Klasse hat, brauchen Benutzer und
+   andere Klassen getrennte Ziele. Steht eine Identität für eine Gruppe, eine Rolle oder ein Dienstkonto, begrenzen Sie
+   mit `accountRule` `ENTITLED`, für welche Identitäten das Ziel verlangt wird.
 2. Prüfen Sie über die [Berechtigungsberichte](zugriffe-verwalten.md#berechtigungsberichte-abrufen), ob Rollen mit
    Berechtigungen der neuen Abbildung direkte Zuweisungen oder solche aus Regeln und Prozessen haben.
 3. Ändern Sie zuerst die Regeln und Prozesse, die solche Rollen zuweisen, und
@@ -182,19 +223,20 @@ Mitteln des Ziels.
 5. Lassen Sie die entzogenen und die neuen Zuweisungen [beantragen](zugriffe-verwalten.md#zugriff-beantragen) und von
    einer anderen Person genehmigen.
 
-**Erfolg:** Die Gruppe besteht im Ziel und trägt die Zuordnungen.
+**Erfolg:** Das Zielobjekt trägt die Zuordnungen.
 
 **Wenn es scheitert:** `ROLE_APPROVAL_REQUIRED` bei der Freigabe der Abbildung oder einer Rollenänderung: Eine
 betroffene Rolle hat noch eine Zuweisung ohne genehmigte Anfrage, auch eine noch nicht begonnene. Die Änderung bleibt
 offen; entziehen Sie die Zuweisung und geben Sie erneut frei.
 
-**Grenzen:** Das Framework kennt die Mitglieder einer Gruppe nicht. **Zwei Personen gemeinsam können der Gruppe
-weiterhin Rechte geben, auch wenn eine von beiden Mitglied ist:** durch Antrag und Genehmigung, auch eine Bestätigung in
-der Rezertifizierung sieht die Mitgliedschaft nicht. Wählen Sie Genehmigende und Prüfende solcher Rollen selbst so, dass
-sie nicht Mitglieder sind. Zuweisungen, die vor den Rechten an der Gruppe genehmigt wurden, zählen als genehmigt. Eine
-Identität, die auf eine andere gemeinsam genutzte Klasse abgebildet ist, etwa `role` bei `aws-iam`, erfasst die Regel
-nicht. Tritt die Identität einer Gruppe aus oder wird sie beurlaubt oder gesperrt, werden die Zuordnungen der Gruppe
-entzogen, und **alle Mitglieder der Gruppe verlieren die Rechte daraus**. Die Gruppe selbst wird nie gelöscht.
+**Grenzen:** Das Framework weiß nicht, wer ein solches Zielobjekt nutzt, etwa wer Mitglied einer Gruppe ist. **Zwei
+Personen gemeinsam können ihm weiterhin Rechte geben, auch wenn eine von beiden es mitnutzt:** durch Antrag und
+Genehmigung, auch eine Bestätigung in der Rezertifizierung sieht die Nutzung nicht. Wählen Sie Genehmigende und Prüfende
+solcher Rollen selbst so, dass sie das Objekt nicht nutzen. Zuweisungen, die vor den Rechten dort genehmigt wurden,
+zählen als genehmigt. Ein Konto einer anderen Klasse, das mehrere verwenden, etwa ein technisches Benutzerkonto,
+erfasst die Regel nicht. Tritt die Identität einer Gruppe aus oder wird sie beurlaubt oder gesperrt, werden die
+Zuordnungen der Gruppe entzogen, und **alle Mitglieder der Gruppe verlieren die Rechte daraus**. Die Gruppe selbst wird
+nie gelöscht.
 
 ## Leere Gruppen im Ziel aufräumen
 
@@ -266,7 +308,8 @@ und Sie ordnen es über die Bestandsaufnahme zu.
 
 **Wann:** wenn ein Auftrag ein vorhandenes, nicht verwaltetes Konto findet (ohne Übernahme schreibt er nichts und endet
 mit `SCOPE_VIOLATION`). Übernommen wird nur durch die automatische Erstübernahme oder eine bestätigte Zuordnung aus der
-Bestandsaufnahme.
+Bestandsaufnahme. **Service-Accounts von Keycloak** werden allein so zugeordnet, nie automatisch:
+[Einem Programm Rechte in Keycloak geben](#einem-programm-rechte-in-keycloak-geben).
 
 **Voraussetzungen:** die Identitätsverwaltung; eine freigegebene Abbildung; `inventory.run`, `inventory.read` und zum
 Entscheiden `inventory.assign` bzw. `inventory.exempt` mit zugeordneter, aktiver Identität.
@@ -276,7 +319,8 @@ Entscheiden `inventory.assign` bzw. `inventory.exempt` mit zugeordneter, aktiver
 1. Fordern Sie je Ziel eine Bestandsaufnahme an (`request`). Sie liest nur. Es gibt nur den jüngsten Bericht.
 2. Lesen Sie den Bericht (`report`):
    `MANAGED` (verwaltet), `TECHNICAL`, `EXEMPT` (ausgenommen), `ASSIGNABLE` (zuordenbar), `ORPHANED` (verwaist),
-   `AMBIGUOUS` (mehrdeutig), `NOT_ASSIGNABLE` (Identität noch nicht eingetreten oder gelöscht).
+   `AMBIGUOUS` (mehrdeutig), `NOT_ASSIGNABLE` (Identität noch nicht eingetreten oder gelöscht, oder Service-Account mit
+   Verwaltungsrechten). Jeder Eintrag nennt, ob er ein Service-Account ist und Verwaltungsrechte trägt.
 3. **Zuordnen:** Lassen Sie sich die Änderungen als Vorschau zeigen (`previewAssignment`) und bestätigen Sie genau diese
    (`assign`). Nichts wird selbsttätig zugeordnet.
 4. **Ausnehmen:** `exempt` mit Begründung, wahlweise befristet. `liftExemption` (`inventory.exemption.lift`) hebt auf;
@@ -292,7 +336,8 @@ Abbildung am Konto geschrieben und durch Lesen bestätigt hat;** die nächste Be
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
 | `ADOPTION_STATE_CHANGED` | Der Stand hat sich seit der Vorschau geändert: neue Vorschau |
-| `ADOPTION_NOT_ALLOWED` | Konto nicht zuordenbar, technisches Konto, ausgenommen, oder Identität noch nicht eingetreten bzw. gelöscht |
+| `ADOPTION_NOT_ALLOWED` | Konto nicht zuordenbar, technisches Konto, ausgenommen, Identität noch nicht eingetreten bzw. gelöscht, oder Service-Account an eine Person bzw. mit Verwaltungsrechten |
+| `ROLE_APPROVAL_REQUIRED` | Service-Account, dessen Dienstidentität Rollen mit Rechten dort ohne genehmigte Anfrage hat: [entziehen und beantragen](#einem-programm-rechte-in-keycloak-geben) |
 | `FOUR_EYES_VIOLATION` | Konto der eigenen Person: eine andere Person |
 | `EXEMPTION_INVALID`, `EXEMPTION_STATE_INVALID` | Begründung fehlt, Frist nicht künftig, Konto verwaltet oder schon ausgenommen bzw. schon beendet |
 | `INVENTORY_RUN_ACTIVE`, `INVENTORY_FAILED` | Lauf läuft bereits bzw. Bestand nicht vollständig lesbar; der frühere Bericht bleibt |
@@ -305,6 +350,97 @@ Bericht kann Personendaten verwaister Konten enthalten; vergeben Sie `inventory.
 
 **Abgleichsmerkmale** sind geschützt: Ihr Ändern braucht eine Erlaubnis, die das Attribut ausdrücklich nennt, und
 niemand ändert das der eigenen Person.
+
+## Einem Programm Rechte in Keycloak geben
+
+**Wann:** wenn ein Programm mit eigenem Client in Keycloak dort Rollen oder Gruppen erhalten soll, die wie die von
+Personen beantragt, rezertifiziert, gesperrt und entzogen werden.
+
+> **Das Framework legt keine Clients, Geheimnisse oder Schlüssel an und ändert keinen Client.** Es meldet auch niemanden
+> an. Rechte erhält das Programm über den **Service-Account** seines Clients, den Ihr Betrieb in Keycloak anlegt. Als
+> Service-Account gilt jeder Benutzer, dessen Name mit `service-account-` beginnt.
+
+> **Jede Rolle mit Rechten in diesem Ziel braucht für die Dienstidentität eine Genehmigung,** auch ohne
+> Genehmigungskennzeichen. Direkte Zuweisungen, auch aus Regeln und Prozessen, weist das Framework mit
+> `ROLE_APPROVAL_REQUIRED` ab.
+
+**Voraussetzungen:**
+
+- ein Client mit eingeschaltetem Service-Account im Realm des Ziels, nicht im Realm `master`; sein Benutzer heißt
+  `service-account-` und die Client-ID **in Kleinschreibung** (Client `Robot.App`: `service-account-robot.app`),
+- der Service-Account trägt keine Rolle des Clients `realm-management`, auch nicht über eine Gruppe oder eine
+  zusammengesetzte Rolle,
+- ein [Keycloak-Ziel mit freigegebener Abbildung](#ein-ziel-einrichten-und-ändern), deren Positivliste die Rollen und
+  Gruppen nennt, und [begrenzte Rechte im Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak),
+- eine verantwortliche Person für das Programm und eine zweite, die zuordnet,
+- `inventory.run`, `inventory.read` und `inventory.assign`.
+
+**Schritte:**
+
+1. [Legen Sie die Dienstidentität an](identitaeten-verwalten.md#eine-dienstidentität-führen). Das Attribut, aus dem die
+   Abbildung das Abgleichsmerkmal bildet, trägt den Benutzernamen des Service-Accounts. Entsteht dabei schon ein
+   Auftrag, endet er mit `SCOPE_VIOLATION`: Das Konto ist vorhanden und noch nicht zugeordnet.
+2. [Beantragen Sie die Rollen](zugriffe-verwalten.md#zugriff-beantragen) für die Dienstidentität und lassen Sie sie von
+   einer anderen Person genehmigen. Jede Rolle muss die Art `SERVICE` zulassen. Hat die Dienstidentität schon direkte
+   Zuweisungen mit Rechten in diesem Ziel, auch aus Regeln oder Prozessen: Ändern Sie die Regeln und Prozesse,
+   entziehen Sie die Zuweisungen und beantragen Sie sie neu.
+3. Fordern Sie eine Bestandsaufnahme des Ziels an (`InventoryPort.request`). Der Service-Account steht als
+   `ASSIGNABLE` darin.
+4. Prüfen Sie die Vorschau (`previewAssignment`). **Rollen und Gruppen der Positivliste, die der Service-Account trägt,
+   aber der Dienstidentität nicht zustehen, werden entzogen.** Attribute ändert die Zuordnung nicht.
+5. Bestätigen Sie die Zuordnung (`assign`). Die verantwortliche Person kann das nicht selbst.
+
+**Erfolg:** Der Auftrag ist erfolgreich, die nächste Bestandsaufnahme führt den Service-Account als `MANAGED`, und ein
+neu abgerufenes Token des Clients trägt die Realm-Rollen, die Client-Rollen und die Rollen aus den Gruppen.
+
+**Sperren und beenden** geschieht an der Dienstidentität:
+
+| Handlung | Wirkung in Keycloak |
+|---|---|
+| [Sicherheitssperre](identitaeten-verwalten.md#eine-identität-sofort-sperren) | Service-Account deaktiviert, Rollen und Gruppen bleiben; der Client bleibt aktiviert, erhält aber keine neuen Tokens |
+| [Sperre aufheben](identitaeten-verwalten.md#eine-sicherheitssperre-aufheben), [reaktivieren](identitaeten-verwalten.md#eine-ausgetretene-identität-reaktivieren) | derselbe Service-Account wieder aktiviert |
+| [Austritt](identitaeten-verwalten.md#eine-person-sofort-austreten-lassen) | Rollen und Gruppen entzogen, Service-Account deaktiviert |
+| Ablauf der Löschfrist | nichts wird gelöscht; das Audit nennt das Ziel als nicht gelöscht |
+
+Beurlaubt wird eine Dienstidentität nicht. Fällt die verantwortliche Person weg, wirkt das Programm weiter:
+[Sichern Sie die Dienstidentität
+ab](identitaeten-verwalten.md#verantwortete-dienstidentitäten-nach-sperre-oder-austritt-absichern). Soll das Programm
+auch das Framework aufrufen, [ordnen Sie seinen
+Principal](autorisierung-einrichten.md#principals-identitäten-zuordnen) der Dienstidentität zu; sein Token wird wie das
+einer Person geprüft.
+
+**Wenn es scheitert:**
+
+| Fehlerbild | Ursache und Abhilfe |
+|---|---|
+| Service-Account fehlt im Bericht | Keine Dienstidentität trägt seinen Namen, oder das Attribut dafür ist pseudonymisiert: Dann lässt er sich nicht zuordnen |
+| `ADOPTION_NOT_ALLOWED` | Identität ist keine Dienstidentität, es ist der Service-Account des Connectors selbst, er ist ausgenommen, er trägt Verwaltungsrechte (`NOT_ASSIGNABLE`), oder das Ziel ist der Realm `master` |
+| `FOUR_EYES_VIOLATION` | Die verantwortliche Person ordnet zu: eine andere Person |
+| `ROLE_APPROVAL_REQUIRED` | Direkte Zuweisung, oder beim Zuordnen bestehen welche: entziehen, beantragen, neue Vorschau |
+| Auftrag mit `MAPPING_VIOLATION` | Es gibt keinen Benutzer dieses Namens: Client bzw. Service-Account anlegen lassen. Das Framework legt ihn nie an |
+| Auftrag mit `SCOPE_VIOLATION` | Der Benutzer ist nicht zugeordnet, auch ein nach dem Löschen neu entstandener: zuordnen |
+| Auftrag mit `PRIVILEGE_EXCEEDED` | Der Service-Account trägt jetzt Verwaltungsrechte, oder eine Rolle aus `realm-management` soll zugeordnet werden: Rechte in Keycloak entfernen bzw. Rolle ändern, den Auftrag verwerfen und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) |
+| Auftrag mit `CREDENTIALS_INVALID` | Auch: dem Client der technischen Identität fehlt der Client-Scope `kc-admin-api` |
+| Auftrag mit `INSUFFICIENT_RIGHTS` | [Rechte der technischen Identität](betrieb-rechte-im-ziel.md#keycloak-keycloak) prüfen |
+
+**Grenzen und Restrisiken:**
+
+- **Bereits ausgestellte Tokens** gelten für Empfänger, die sie ohne Introspektion prüfen, bis zum Ablauf, auch nach
+  einer Sperre. Ein entzogenes Recht steht in ihnen weiter.
+- **Wer das Client-Geheimnis kennt, nutzt die genehmigten Rechte mit.** Zwei Personen gemeinsam, auch mit einer, die es
+  kennt, können dem Programm weitere geben. Wählen Sie Genehmigende und Prüfende entsprechend.
+- **Erhält ein zugeordneter Service-Account in Keycloak Verwaltungsrechte,** ordnet ihm das Framework nichts mehr zu und
+  aktiviert ihn nicht; Entzug, Sicherheitssperre und Austritt wirken weiter. Es entzieht die Verwaltungsrechte nicht
+  und bemerkt sie erst beim nächsten Auftrag, Prüflauf oder bei der nächsten Bestandsaufnahme
+  ([Abweichungen behandeln](#abweichungen-im-ziel-drift-behandeln)). Auch eine Gruppe der Positivliste kann solche
+  Rechte vermitteln; prüfen Sie die Gruppen, bevor Sie sie aufnehmen.
+- Rechte außerhalb der Positivliste entzieht das Framework nie. Sie ruhen mit dem Deaktivieren und wirken nach dem
+  Aktivieren wieder.
+- Löschen Sie den Service-Account nicht in Keycloak: Der Tokenabruf des Clients scheitert dann. Entsteht danach ein
+  neuer Service-Account, ist er aktiv und nicht verwaltet; Sperre und Austritt wirken auf ihn erst nach erneuter
+  Zuordnung.
+- Die Bestandsaufnahme zeigt allein Service-Accounts, deren Name zu einer Dienstidentität passt. Verwaiste, auch solche
+  mit Verwaltungsrechten, suchen Sie mit den Mitteln von Keycloak.
 
 ## Eine führende Quelle anbinden
 
@@ -633,6 +769,7 @@ Wo „nicht belegt“ steht, prüfen Sie es vor dem Einsatz an Ihrem Ziel.
 | Erstübernahme ausschalten | eine Person, wirkt sofort | `TargetAdoptionPort` |
 | Konfiguration einer führenden Quelle | zwei Personen des Mandanten | `SourcePort` |
 | Adressen, Verweise auf Zugangsdaten, Workload-Identität, technische Konten, Pfad der Quelldatei | **allein der Betreiber** | Betreiberbindung |
+| [Erklärung, dass Benutzer bzw. Entities eindeutig sind](#eindeutige-benutzer-und-entities-erklären) | **allein der Betreiber** | Betreiberbindung |
 | Übrige Connector-Konfiguration | **allein der Betreiber** | Ihre Konfiguration; kein Port nimmt sie von Principals an |
 
 ## Nachschlagen: Eigentumsnachweis je Ziel
@@ -689,8 +826,9 @@ grant { kind, name, qualifier? }
   Identitäten nicht auf eine Gruppenklasse abbilden: Vorlegen und Freigeben scheitern mit
   `CONNECTOR_CONFIGURATION_INVALID`. Überall dürfen Sie Quellobjekte anderer Typen auf die Gruppenklassen des Ziels
   abbilden und Identitäten in Gruppen aufnehmen (`GROUP`).
-- Wie Sie einer Gruppe eines Cloud- oder Infrastruktur-Ziels Rechte geben, steht unter
-  [Einer Gruppe Rechte geben](#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben).
+- Wie Sie Gruppen, Rollen und Dienstkonten Rechte geben, steht unter
+  [Rechte an Gruppen, Rollen und Dienstkonten
+  vergeben](#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben).
 
 
 - Ein **Entitlement** ist ein Berechtigungsname einer Rolle. Ein Konto erhält die Vereinigung der `grants` seiner
@@ -716,6 +854,32 @@ grant { kind, name, qualifier? }
 | `jdbc:postgresql`, `APPLICATION_TABLES` | `mode`, `schema` | `row` | `ROLE` | `table`, `statusColumn` |
 | `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `mode` | `login` | `ROLE` | `namePatterns` |
 
+## Nachschlagen: Mehrnutzerklassen je Zielsystem
+
+Bildet ein Ziel Identitäten auf eine Mehrnutzerklasse ab, braucht jede Rolle mit Rechten dort eine
+[Genehmigung](#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben). Es zählt die Klasse, nicht das einzelne
+Zielobjekt.
+
+| Ziel | Mehrnutzerklassen | Keine Mehrnutzerklasse |
+|---|---|---|
+| Keycloak | keine; für [Service-Accounts](#einem-programm-rechte-in-keycloak-geben) braucht jede Rolle dennoch eine Genehmigung | `user` |
+| SCIM | `Group` (Identitäten darauf werden abgewiesen) | `User` |
+| LDAP | `groupOfNames` (Identitäten darauf werden abgewiesen) | `inetOrgPerson` |
+| Active Directory | keine, die Identitäten aufnimmt | `user` |
+| AWS IAM | `group`, `role` | `user` |
+| AWS IAM Identity Center | `group` | `user` |
+| Google Workspace / Cloud Identity | `group` | `user` |
+| Azure RBAC | `Group`, `ServicePrincipal` | `User` |
+| Kubernetes RBAC | `User`, `Group`, `ServiceAccount` | — |
+| Vault | `entity`, `group` | — |
+| JDBC | keine | `row`, `login` |
+
+Kubernetes führt keine Benutzerkonten: Wer unter einem Namen handelt, bestimmt die Anmeldung des Clusters. Wer eine
+Vault-Entity nutzt, bestimmen Aliasse, die das Framework nicht führt. Deshalb zählen `User` und `entity` mit, und weder
+Regeln noch Prozesse können in diesen Zielen Rechte zuweisen, solange der Betreiber nicht
+[die Eindeutigkeit erklärt](#eindeutige-benutzer-und-entities-erklären); das geht allein für diese zwei Klassen. Bei
+eigenen Connectoren sagt der Connector, welche Klassen dazu zählen; das Framework prüft das nicht.
+
 ## Nachschlagen: Ursachencodes eines Auftrags
 
 | Code | Bedeutung |
@@ -724,7 +888,7 @@ grant { kind, name, qualifier? }
 | `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte |
 | `OPERATION_REJECTED`, `OPERATION_UNSUPPORTED` | Ziel lehnt Operation oder Wert ab bzw. kann es nicht |
 | `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel |
-| `PRIVILEGE_EXCEEDED` | Zuordnung außerhalb der Positivliste oder Rechtegrenze (nur verwerfen) |
+| `PRIVILEGE_EXCEEDED` | Zuordnung außerhalb der Positivliste oder Rechtegrenze, auch bei einem Service-Account mit Verwaltungsrechten (nur verwerfen) |
 | `SCOPE_VIOLATION` | außerhalb des Geltungsbereichs, nicht verwaltetes oder ausgenommenes Objekt, fremder Server (nur verwerfen) |
 | `MAPPING_VIOLATION` | Wert oder Operation verletzt die Abbildung, Rückführung nicht zugelassen, unbestimmter Wert |
 | `BINDING_VIOLATION` | Gegenstelle nicht durch die Betreiberbindung gedeckt |

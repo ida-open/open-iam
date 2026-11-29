@@ -1,0 +1,14 @@
+Images: registry.k8s.io/kube-apiserver:v1.37.3@sha256:1a00343a748fe98faed757d719c4836465dfc63c96a6d3d07f2fc20397971773 ; registry.k8s.io/etcd:3.7.0-0@sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
+K0 Server-Version: v1.37.3
+K1 Ressourcen in /api/v1: 'users' enthalten=False, 'serviceaccounts' enthalten=True
+K1 GET /api/v1/users: 404
+K2 vor der Bindung, Zertifikat 1 (CN=alice): Namespaces lesen HTTP 403
+K2 vor der Bindung, Zertifikat 2 (CN=alice, anderer Schluessel): Namespaces lesen HTTP 403
+K2 vor der Bindung, Token A (Benutzer alice, uid-a): Namespaces lesen HTTP 403
+K2 vor der Bindung, Token B (Benutzer alice, uid-b): Namespaces lesen HTTP 403
+K3 Bindung an User 'alice' (kein Objekt angelegt): 201
+K3 Bindung an einen nie benutzten Namen: 201
+K4 nach der Bindung, Zertifikat 1 (CN=alice): HTTP 200, username=alice, uid=-
+K4 nach der Bindung, Zertifikat 2 (CN=alice, anderer Schluessel): HTTP 200, username=alice, uid=-
+K4 nach der Bindung, Token A (Benutzer alice, uid-a): HTTP 200, username=alice, uid=uid-a
+K4 nach der Bindung, Token B (Benutzer alice, uid-b): HTTP 200, username=alice, uid=uid-b

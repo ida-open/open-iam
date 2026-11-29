@@ -95,9 +95,10 @@ Kennzeichen, **nicht** Name, Beschreibung oder Typerweiterungen: Diese stehen in
 Löschen der Rolle verloren. Brauchen Sie sie für Prüfungen, bewahren Sie sie selbst auf.
 
 **Wenn es scheitert:** Passt die Änderung nicht mehr (etwa Zuweisung zu einer zu löschenden Rolle), wird die Freigabe
-abgewiesen, und die Änderung bleibt offen. `ROLE_APPROVAL_REQUIRED`: Die geänderte Rolle gäbe [Rechte an
-Gruppen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben) und hat Zuweisungen ohne
-genehmigte Anfrage; entziehen Sie diese zuerst. Weitere Gründe: `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`,
+abgewiesen, und die Änderung bleibt offen. `ROLE_APPROVAL_REQUIRED`: Die geänderte Rolle gäbe [Rechte an Gruppen,
+Rollen oder Dienstkonten](ziele-und-quellen.md#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben) oder an
+den [Service-Account eines Programms](ziele-und-quellen.md#einem-programm-rechte-in-keycloak-geben) und hat Zuweisungen
+ohne genehmigte Anfrage; entziehen Sie diese zuerst. Weitere Gründe: `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`,
 `ACCESS_DENIED`, `SELF_APPOINTMENT_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `ROLE_CHANGE_STATE_INVALID` (nicht mehr offen).
 
 **Wirkung der Freigabe:**
@@ -303,8 +304,9 @@ lassen sich im Voraus festlegen.
 **Wann:** wenn eine Rolle ohne Genehmigung zugewiesen oder eine Zuweisung ohne Anfrage beendet werden soll.
 
 **Voraussetzungen:** `role.assign` bzw. `role.revoke`. Zum Zuweisen braucht die Rolle keine Genehmigung (kein
-Genehmigungskennzeichen und keine [Rechte an
-Gruppen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben)), die Identität ist nicht
+Genehmigungskennzeichen, keine [Rechte in einer
+Mehrnutzerklasse](ziele-und-quellen.md#nachschlagen-mehrnutzerklassen-je-zielsystem) und keine an einen
+[Service-Account der Identität](ziele-und-quellen.md#einem-programm-rechte-in-keycloak-geben)), die Identität ist nicht
 ausgetreten oder gelöscht (eine Dienstidentität hat eine wirksame Verantwortliche), und sie gehört nicht zu Ihrer
 Person.
 
@@ -329,7 +331,7 @@ entziehen), `OWN_ADVANTAGE_REJECTED`, `ACCESS_DENIED`.
 
 - Braucht eine Rolle eine Genehmigung, weist das Framework jede direkte Zuweisung ab, auch aus dem Regelkatalog und
   auch, wenn Ihre Anwendung die Anfragen nicht einbindet. Soll eine Regel zuweisen, heben Sie das Kennzeichen auf
-  (Rollenänderung mit Freigabe); bei Rechten an Gruppen hilft das nicht.
+  (Rollenänderung mit Freigabe); bei Rechten in einer Mehrnutzerklasse oder an einen Service-Account hilft das nicht.
 - Niemand weist sich selbst eine Rolle direkt zu, auch keiner verantworteten Dienstidentität und auch nicht ohne
   Genehmigungskennzeichen.
 - Ohne Anfrage möglich bleiben der direkte Entzug (soweit erlaubt), Entzüge durch Lebenszyklus, Fristende und
@@ -758,8 +760,8 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 | Rollenänderung wirkt nicht | Freigabe fehlt | [Freigabe](#eine-rollenänderung-freigeben) einholen |
 | Zweite Änderung derselben Rolle abgewiesen | Eine ist offen | Freigeben, ablehnen oder zurückziehen |
 | Freigabe abgewiesen | Dieselbe Person, Freigebender trägt oder beantragt die Rolle, Änderung bringt einem etwas, Berechtigung fehlt, Änderung passt nicht mehr | Andere Person; Hindernis beseitigen |
-| Direkte Zuweisung abgewiesen | Genehmigung nötig (Kennzeichen oder Rechte an Gruppen) oder eigene Person | Zugriff beantragen |
-| Freigabe einer Rolle oder Abbildung `ROLE_APPROVAL_REQUIRED` | Zuweisungen ohne genehmigte Anfrage bei Rechten an Gruppen | [Zuvor entziehen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben) |
+| Direkte Zuweisung abgewiesen | Genehmigung nötig (Kennzeichen, Rechte in einer Mehrnutzerklasse oder an einen Service-Account) oder eigene Person | Zugriff beantragen |
+| Freigabe einer Rolle oder Abbildung `ROLE_APPROVAL_REQUIRED` | Zuweisungen ohne genehmigte Anfrage bei Rechten in einer Mehrnutzerklasse oder an einen Service-Account | [Zuvor entziehen](ziele-und-quellen.md#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben) |
 | `ACCESS_BUNDLE_REJECTED` | Ein Posten der Sammelanfrage ist unzulässig | Fehler je Posten beheben, [erneut einreichen](#mehrere-zugriffe-auf-einmal-beantragen) |
 | `MANAGER_MISSING` | Keine wirksame Vorgesetzte | Vorgesetzte setzen bzw. bestätigen |
 | `TARGET_RESPONSIBLE_MISSING` | Zielobjekt ohne wirksame Verantwortliche | Verantwortliche setzen oder bestätigen |
