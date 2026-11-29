@@ -47,8 +47,11 @@ auf eigene Vorteile, und eine in derselben Transaktion angelegte, in Gruppen for
 
 1. **Vorlegen und Freigeben.** Je Ziel ist höchstens eine Änderung offen; freigegeben wird genau ihr Inhalt, mit eigener
    Berechtigung von einem anderen Principal, mit eingebundener Identitätsverwaltung von einer anderen Person. Ablehnen
-   und Zurückziehen lassen den Stand unverändert. Außer dem Ausschalten der Erstübernahme ändert keine Handlung eines
-   Mandanten den Stand ohne Freigabe; ein Ziel ohne freigegebene Abbildung erhält keine Aufträge.
+   und Zurückziehen lassen den Stand unverändert. Freigegeben wird nicht, solange die vorlegende Person gesperrt oder
+   ausgeschieden ist ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+   [`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12). Außer
+   dem Ausschalten der Erstübernahme ändert keine Handlung eines Mandanten den Stand ohne Freigabe; ein Ziel ohne
+   freigegebene Abbildung erhält keine Aufträge.
 2. **Freigabe statt Prüfung.** Das Framework prüft diese Änderungen nicht auf eigene Vorteile. Vorlegende und
    Freigebende sind für das, was allein wegen der Freigabe folgt, nicht auslösend
    ([ADR-0046](0046-urheber-und-prozessbefehle.md)); sonst gilt die Prüfung nach
@@ -59,7 +62,8 @@ auf eigene Vorteile, und eine in derselben Transaktion angelegte, in Gruppen for
    Cursor, Lease und Fencing, nach Abbruch oder Restore fortsetzbar und ohne doppelte Aufträge. Ein scheiterndes Paar
    hält die anderen nicht auf; es wird wiederholt und nach der Höchstzahl der Versuche zur manuellen Wiederaufnahme
    ausgewiesen. Eine spätere Freigabe derselben Art, das Entfernen des Ziels oder, bei der Erstübernahme, das
-   Ausschalten lösen sie ab.
+   Ausschalten lösen sie ab. Wer selbst oder dessen Person betroffen ist, nimmt eine an seiner Identität gescheiterte
+   Ableitung nicht wieder auf ([`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung)).
 5. **Betreiber.** Die übrige Connector-Konfiguration und die Bindungen legt allein der Betreiber fest; kein Driving Port
    nimmt sie an. Wie die Bindungen das Framework erreichen, legt
    [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) fest.

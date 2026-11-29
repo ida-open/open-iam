@@ -10,7 +10,8 @@
 [`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -39,8 +40,8 @@ eine Neuberechnung nach einem Abbruch zwischen Commit und Verarbeitung ohne dopp
 wird.
 
 Entscheidungsdruck: Die Produktbindung der Persistenz- und Messaging-Adapter legt
-[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen);
-das Framework darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox entscheidet
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
+fest; das Framework darf an keines gebunden sein. Die Atomarität von Zustand, Audit und Outbox entscheidet
 [ADR-0006](./0006-transaktionale-outbox.md); hier ist zu entscheiden, wie das Framework ohne gebundenen
 Messaging-Adapter die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft macht.
 
@@ -57,9 +58,9 @@ Transaktionsadapter angebunden, also keine Implementierung des Ports `UnitOfWork
 [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)). Eine
 Voreinstellung ohne Transaktion, etwa ein `UnitOfWork` im Speicher, gibt es nicht, auch nicht für Entwicklung und Test.
 
-Jede persistente Mutation läuft über `UnitOfWork`; der Vertrag des Ports verlangt vom
-Transaktionsadapter den Rollback aller Teile
-([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
+Jede persistente Mutation läuft über `UnitOfWork`; wer in ihr entscheidet und schreibt, regelt
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md); der Vertrag des Ports verlangt vom Transaktionsadapter den
+Rollback aller Teile ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
 [`LH-FA-10.a`](../../../spec/spezifikation.md#lh-fa-10a--transaktionaler-monolith)). Objekt- und Relationsmutation,
 Audit, Outbox-Eintrag und Recalculation-Aufträge
 ([`SPEC-004`](../../../spec/spezifikation.md#spec-004--recalculation-job); interner Command `RecalculateObject.v1`,
@@ -76,8 +77,7 @@ Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
 1). Ist kein Messaging-Adapter gebunden, legt das Framework die Aufträge im selben Commit an und verarbeitet sie mit
 lokalen Workern aus einer persistenten Queue; ist einer gebunden, legt ein Consumer sie aus den Ereignissen an und
 dedupliziert sie. Verteilte Infrastruktur ist keine Voraussetzung; Persistenz- und Messagingprodukt bleiben hinter den
-Ports
-([`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+Ports ([`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 
 ## Verglichene Alternativen

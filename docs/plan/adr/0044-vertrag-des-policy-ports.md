@@ -16,7 +16,7 @@
 [`LH-QA-07`](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
-[ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md)
+[ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md), [ADR-0027](0027-pseudonymisierung-im-framework.md)
 
 **Schärft:** [`ARC-082`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-084`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -63,8 +63,12 @@ gezählte Grenzen gehören zur ausgelieferten Policy**.
    (allein beim Lesen eines Attributs) oder Scheitern mit Code; eine Ausnahme, eine Zeitüberschreitung oder eine
    unvollständige Antwort gilt als Scheitern. Die Ressourcenarten haben eine feste Bedeutung, auch für noch nicht
    angelegte Objekte und für Fragen nach allen bzw. irgendeinem Objekt eines Typs. Ein Stapel gleicht den
-   Einzelentscheidungen. Berechtigungen des Sicherheitskontexts sind Eingabe und erlauben selbst nichts.
-2. **Aktionen.** Die Menge der Aktionen ist geschlossen; jede Berechtigung des Frameworks ist eine davon.
+   Einzelentscheidungen. Berechtigungen des Sicherheitskontexts sind Eingabe und erlauben selbst nichts. Der Port
+   antwortet auch über einen benannten Principal ohne dessen Sicherheitskontext
+   ([`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 e) und f)).
+2. **Aktionen.** Die Menge der Aktionen ist geschlossen; jede Berechtigung des Frameworks ist eine davon. Dazu gehören
+   Aktionen, die neben den Leserechten verlangt werden, wie `pseudonym.query` für die Gleichheitsauswahl über
+   pseudonymisierte Attribute ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
 3. **Fail-closed und ohne Verzögerung.** Scheitert die Auswertung oder überschreitet sie eine Grenze, wird verweigert,
    auch wenn schon eine Erlaubnis gefunden war. Nichts außer dem aus einem unveränderlichen Stand übersetzten Modell
    wird über eine Entscheidung bzw. Seite hinaus gehalten.

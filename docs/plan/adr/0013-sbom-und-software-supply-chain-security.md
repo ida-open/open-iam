@@ -91,7 +91,7 @@ Lesung am 2026-11-22 und ist nicht erneut geprüft.
 
 | Aussage | Quelle und Stelle | Abruf bzw. gelesen am | Beleg |
 |---|---|---|---|
-| Cloudsmith nimmt Maven-Artefakte über `https://maven.cloudsmith.io/<workspace>/<repository>/` an, Verbraucher lesen über `https://dl.cloudsmith.io/public/<workspace>/<repository>/maven/` ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | Dokumentation von Cloudsmith, „Maven Repository“, Abschnitte „Upload via Maven“ und „Public repositories“ | 2026-11-24 (frühere Fassung: 2026-11-22) | P1 |
+| Cloudsmith nimmt Maven-Artefakte über `https://maven.cloudsmith.io/<workspace>/<repository>/` an, Verbraucher lesen über `https://dl.cloudsmith.io/public/<workspace>/<repository>/maven/` ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) | Dokumentation von Cloudsmith, „Maven Repository“, Abschnitte „Upload via Maven“ und „Public repositories“ | 2026-11-24 | P1 |
 | Zum Hochladen braucht Cloudsmith mindestens die Paketdatei und die POM-Datei ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates), `make publication-check`) | „Maven Repository“, Abschnitt „Required Files“ | 2026-11-24 (2026-11-22) | P1 |
 | Eine vorhandene Release-Version ersetzt Cloudsmith nur mit der Repository-Einstellung „Replace packages by default“; sie bleibt aus ([`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Dass Cloudsmith bei ausgeschalteter Einstellung nicht ersetzt, ist aus dem Satz der Dokumentation gefolgert | „Maven Repository“, Frage zum Ersetzen einer Version | 2026-11-24 (2026-11-22) | P1 |
 | Cloudsmith benennt Snapshots mit Zeitstempel und Build-Nummer um (`<version>-<Zeitstempel>-<Nummer>`) und lässt das nicht abschalten | „Maven Repository“, Frage zur Umbenennung von `X.X.X-SNAPSHOT` | 2026-11-24 (2026-11-22) | P1 |
@@ -105,7 +105,10 @@ Nicht belegt ist, dass die gepinnte Version von cosign und der Trust Root heute 
 Wir wählen **je veröffentlichtem JAR eine CycloneDX-SBOM aus den aufgelösten Gradle-Abhängigkeiten, ein Aggregat aus
 Release-Manifest und Artefakt-SBOMs sowie Supply-Chain-Gates mit gepinnten, ohne Netz lauffähigen Werkzeugen**. Wo diese
 ADR ein Produkt nennt, ist es ein **Kandidat** für die genannte Werkzeugklasse, und die Klasse ist die Entscheidung; das
-Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich ändert.
+Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich ändert. Ausgenommen
+ist das Verfahren der Signatur und der Attestation: Sigstore mit gepinntem cosign legt
+[`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten) fest, ein anderes ist eine reviewte Änderung
+dort. Eigenschaften genannter Produkte, die der Abschnitt „Belege“ nicht führt, sind Annahmen ohne abgelegte Fundstelle.
 
 1. **Format und Erzeugung.** Das primäre Format ist CycloneDX JSON; die Schema-Version ist gepinnt
    ([`SPEC-068`](../../../spec/spezifikation.md#spec-068--cyclonedx-sbom-vertrag),
@@ -150,11 +153,12 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
    jeden Befund als `SupplyChainFinding` mit Disposition; ein Befund ohne dokumentierte Bewertung lässt das Gate
    fehlschlagen, ein Score allein entscheidet nicht. Die Lizenzprüfung wertet die Lizenzfelder der SBOM als
    SPDX-Kennungen gegen eine versionierte Allowlist aus; eine nicht zuordenbare Lizenz oder Zuordnung wird zur manuellen
-   Klärung markiert. Ihr Geltungsbereich sind die Bestandteile jedes veröffentlichten Artefakts und jedes Images des
-   Builds, mit den Ausnahmen für Testinstanzen ([ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md))
-   und für Betriebssystempakete eines Basis-Images
-   ([ADR-0042](0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md)); für ein Werkzeug, das der Build
-   nur aufruft und das in keinem ausgelieferten Artefakt liegt, zählt dessen eigene Lizenz, nicht die seiner
+   Klärung markiert. Ihren Geltungsbereich legt [`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+   fest: die Bestandteile jedes veröffentlichten Artefakts und jedes Images des Builds sowie die Anwendung des
+   Nachweises samt den Werkzeugen ihres Schema-Schritts, mit den Ausnahmen für Testinstanzen
+   ([ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)) und für Betriebssystempakete eines
+   Basis-Images ([ADR-0042](0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md)); für ein Werkzeug, das
+   der Build nur aufruft und das in keinem ausgelieferten Artefakt liegt, zählt dessen eigene Lizenz, nicht die seiner
    Bestandteile ([`SPEC-196`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)). Die eigenen Artefakte tragen
    die Lizenz MIT in POM und SBOM und ihren Text in jedem veröffentlichten Artefakt
@@ -240,8 +244,8 @@ Produkt wählt die gepinnte Toolkonfiguration nach den genannten Kriterien, ohne
 |---|---|---|
 | A — Nur Prüfsummen (durch [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) ausgeschlossen, zum Vergleich) | Einfach | [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft) verlangt Signatur- und Provenance-Prüfung; ein Digest im selben Kanal wie das Artefakt schützt nicht gegen dessen Austausch (`DF-16`), `SC-04` ist nicht erfüllbar |
 | B — Detached PGP-Signatur über das Gradle-Signing (nicht gewählt) | In Gradle eingebaut, etabliert bei Maven-Repositories, mit dem öffentlichen Schlüssel ohne Netz prüfbar | Das Projekt verwaltet und schützt den Schlüssel; Rotation und Widerruf sind manuell; Builder und Workflow der Provenance belegt eine Signatur allein nicht; die Veröffentlichung über Cloudsmith verlangt sie nicht (SPEC-065), sie brächte nur die Schlüsselverwaltung dazu |
-| **C — Sigstore-Signatur (cosign) an die CI-Identität gebunden (Kandidat)** | Kein langlebiger Schlüssel, Bindung an die Build-Identität | Die Verifikation braucht Vertrauenswurzel und Nachweise aus einem Transparenzlog; das Signieren hängt an einem externen Dienst (`TB-08`); Verbraucher prüfen mit cosign, nicht mit dem Signaturprüfer eines Maven-Werkzeugs |
-| **D — Attestation als in-toto-Statement mit SLSA-Provenance-Prädikat (Kandidat für das Provenance-Format)** | Standardisierte Struktur für `ReleaseProvenance` ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) | Das Format beweist nichts ohne Signatur nach B oder C und einen Vertrauensanker; die Felder der Spezifikation sind auf das Prädikat abzubilden |
+| **C — Sigstore-Signatur (cosign) an die CI-Identität gebunden** | Kein langlebiger Schlüssel, Bindung an die Build-Identität | Die Verifikation braucht Vertrauenswurzel und Nachweise aus einem Transparenzlog; das Signieren hängt an einem externen Dienst (`TB-08`); Verbraucher prüfen mit cosign, nicht mit dem Signaturprüfer eines Maven-Werkzeugs |
+| **D — Attestation als in-toto-Statement mit SLSA-Provenance-Prädikat (Provenance-Format)** | Standardisierte Struktur für `ReleaseProvenance` ([`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) | Das Format beweist nichts ohne Signatur nach B oder C und einen Vertrauensanker; die Felder der Spezifikation sind auf das Prädikat abzubilden |
 
 Gewählt ist die Klasse „detached, offline prüfbar gegen versionierten Vertrauensanker-Satz“: C ist das Verfahren der
 Signatur und der Attestation, D das Format der Provenance; B ist nicht gewählt, weil die Veröffentlichung keine
@@ -294,7 +298,7 @@ GPG-Signatur verlangt.
 | Signatur- und Attestation-Verifizierer (Sigstore, cosign) | Eine ungültige oder fehlende Signatur bzw. Attestation ergibt `FAIL` (`SC-04`, `THR-016`; [`SPEC-072`](../../../spec/spezifikation.md#spec-072--provenance-und-signatur)) | `make supply-chain-check` |
 | Überführung der Werkzeugausgaben | `SupplyChainGateResult` als JSON mit Status `PASS`, `FAIL` oder `ERROR` und Exit-Code nach [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; eine fehlende oder nicht lesbare Werkzeugausgabe ergibt `ERROR` ([`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates), [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) | `make sbom-check`, `make supply-chain-check` |
 | Pflichtcheck-Nachweis im Publikationsgate | `sbom-check` und `supply-chain-check` wurden für denselben Commit und Release-Kandidaten ausgeführt; fehlende oder übersprungene Pflichtchecks blockieren ([`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)); `SC-05` prüft, dass das umgangene Gate nicht publiziert | `make publication-check` |
-| Negativfixtures | `SC-01` bis `SC-06` ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) und die Negativtests aus [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht) lösen den vorgesehenen Status aus, und es findet keine Publikation statt | `make sbom-check`, `make supply-chain-check` |
+| Negativfixtures | Alle Negativfixtures ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) und die Negativtests aus [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht) lösen den vorgesehenen Status aus, und es findet keine Publikation statt | `make sbom-check`, `make supply-chain-check` |
 
 Exit-Codes legen [`SPEC-073`](../../../spec/spezifikation.md#spec-073--sbom-supply-chain-gates) (`make sbom-check`,
 `make supply-chain-check`) und [`SPEC-065`](../../../spec/spezifikation.md#spec-065--publikations--und-bom-gates)
@@ -306,7 +310,7 @@ Defaults; Schwellenwerte und Lizenz-Allowlist stehen versioniert in der Release-
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn eine Negativfixture `SC-01` bis `SC-06`
+Erneut prüfen, wenn eine Negativfixture
 ([`SPEC-116`](../../../spec/spezifikation.md#spec-116--supply-chain-negativtestorakel)) oder einer der Negativtests aus
 [`SPEC-074`](../../../spec/spezifikation.md#spec-074--testorakel-und-maschinenlesbarer-bericht) nicht mit dem
 vorgesehenen Status im Bericht erscheint oder eine Publikation nicht verhindert, oder wenn der Prüfer bei einem
@@ -319,8 +323,8 @@ Ziel-Repository ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerabi
 Werkzeuge sie nicht trägt, oder wenn der Generator die Schema-Version nach
 [`SPEC-169`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht erzeugt oder das Ziel-Repository das
 Signaturverfahren nach [`SPEC-168`](../../../spec/spezifikation.md#3-defaults-und-konstanten) nicht akzeptiert, etwa
-weil Cloudsmith einen Upload ohne GPG-Signatur der Dateien abweist.
-Ergänzend bei einer neuen Artefaktklasse wie Container oder Native und bei einem Wechsel des SBOM-Standards.
+weil Cloudsmith einen Upload ohne GPG-Signatur der Dateien abweist. Ergänzend bei einer neuen Artefaktklasse wie
+Container oder Native und bei einem Wechsel des SBOM-Standards.
 
 ## Geschichte
 

@@ -17,7 +17,8 @@
 [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0021](0021-workflow-engine.md),
 [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md),
 [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md),
-[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
+[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md), [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md),
+[`LH-FA-47`](../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte)
 
 **Schärft:** [`ARC-004`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-086`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -31,7 +32,10 @@
 [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures),
 [`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-419`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-420`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-420`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-462`](../../../spec/spezifikation.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities),
+[`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt),
+[`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler)
 
 ## Kontext
 
@@ -57,9 +61,10 @@ abschließende Menge von Befehlen als einzigen Wirkweg eines Prozesses**.
    gibt es an alles weiter, was sie daraus erzeugt, bei zusammengefassten Aufträgen vereinigt. Veröffentlichte
    Ereignisse tragen es nicht; kommt ein Ereignis über einen Messaging-Adapter, liest das Framework die Urheber in der
    Transaktion der Verarbeitung aus der Zeile der Outbox, nie aus der Nachricht.
-2. **Erzwungen beim Schreiben.** Die `UnitOfWork` nimmt keinen Eintrag ohne gültiges `CauseSet` an. Fehlt bei einem
-   Entzug oder zeitgesteuerten Übergang die Angabe, wirkt er trotzdem; `unknown` bleibt haften, wird auditiert und
-   gezählt, und daraus entsteht kein Vorteil.
+2. **Erzwungen beim Schreiben.** Ein ungültiges `CauseSet` lässt sich nicht bilden; Outbox- und Auftragsspeicher nehmen
+   allein diesen Typ an ([ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)). Fehlt bei einem Entzug oder
+   zeitgesteuerten Übergang die Angabe, wirkt er trotzdem; `unknown` bleibt haften, wird auditiert und gezählt, und
+   daraus entsteht kein Vorteil.
 3. **Wirkung.** Die Urheber zählen wie Handelnde für Selbstausschluss, Vier-Augen-Regeln und die Prüfung auf eigene
    Vorteile ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)). Ausnahmen sind an den Eintrag gebunden (`onlyBy`) bzw.
    halten eine tatsächlich bestandene Prüfung fest (`checked`) bzw. die Ausnahme der Zustimmenden bei einem Zugriff
@@ -72,7 +77,8 @@ abschließende Menge von Befehlen als einzigen Wirkweg eines Prozesses**.
    Freigabe des Regelpakets durch zwei Personen; für ein geschütztes Merkmal an einem bestehenden Objekt fragt das
    Framework zusätzlich die Policy nach der ausdrücklichen Erlaubnis für diesen Prozess.
 5. **Aufbewahrung versandter Ereignisse.** Nach dem bestätigten Versand bleiben von der Zeile Kennung, Zeitpunkt des
-   Entstehens und Urheber ohne Nutzinhalt eine je Installation konfigurierbare Frist
+   Entstehens, Urheber und Prüfwert der Nachricht ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)) ohne
+   Nutzinhalt eine je Installation konfigurierbare Frist
    ([`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Danach wird das Ereignis, auch ein noch
    nicht verarbeitetes, ohne Wirkung abgewiesen und gezählt, und die Zeile wird entfernt
    ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3).
@@ -81,6 +87,11 @@ abschließende Menge von Befehlen als einzigen Wirkweg eines Prozesses**.
    ein Ereignis, das vor der Aktivierung entstand, seit der sie ununterbrochen wirkt, verglichen am `occurredAt` der
    Zeile der Outbox ([`SPEC-005`](../../../spec/spezifikation.md#spec-005--prozessdefinition)). So bleibt eine erneute
    oder verspätete Zustellung ohne neue Wirkung, gleich aus welchem Anlass.
+7. **Schritte einer Definition.** Schritte bilden eine Liste, Sprünge führen nur vorwärts, und verzweigt wird allein
+   danach, ob eine Regel zutraf. Fehlt der Wert eines genannten Befehlsfelds oder Parameters, scheitert der Schritt ohne
+   Wirkung. Erwartete Ereignisse werden an der Instanz vorgemerkt, auch bevor sie den Schritt erreicht. Activities sind
+   im Code registriert, liefern kein Ergebnis, und weder Parameter noch Werte werden gespeichert
+   ([`SPEC-462`](../../../spec/spezifikation.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)).
 
 ## Verglichene Alternativen
 
@@ -120,15 +131,29 @@ Zu Ereignissen, die eine Definition nicht erlebt hat:
 | B — Nur Idempotenz je Definition und Ereignis | Nichts zusätzlich zu speichern | Eine neue Definition hat zu alten Ereignissen keine Instanz und beginnt bei jeder erneuten Zustellung |
 | C — Abonnements nie ab dem Anfang lesen | Alte Ereignisse kommen nicht erneut | Ein später gestarteter Dienst verlöre Ereignisse; abgelaufene Stände der Zustellung liest der Broker dennoch neu |
 
-Zu den Ereignistypen: Offene Namen wurden verworfen, weil weder die Aktivierung einen Schreibfehler erkennt noch ein
-Messaging-Adapter bei der Initialisierung weiß, welche Ziele er braucht.
+Zu den Ereignistypen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Je Installation geschlossene Menge, eigene Typen im Code deklariert (gewählt)** | Die Aktivierung erkennt Schreibfehler; ein Messaging-Adapter kennt bei der Initialisierung seine Ziele | Ein neuer Typ verlangt ein Release der Anwendung, gleich in jedem beteiligten Prozess |
+| B — Offene Namen | Neue Ereignisse ohne Release | Weder erkennt die Aktivierung einen Schreibfehler, noch weiß ein Messaging-Adapter, welche Ziele er braucht |
+| C — Allein die Ereignisse des Frameworks | Nichts zu deklarieren | Ein Prozess könnte der Anwendung nichts Eigenes mitteilen |
+
+Zu den Schritten einer Definition:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Liste mit Sprüngen nur vorwärts, ohne gespeicherte Werte (**gewählt**) | Jede Instanz endet; Prüfung bei Übergabe möglich; kein Löschumfang in Instanzen | Keine Schleifen; Mehrfachfälle als Kette; eine Wiederholung kann andere Werte sehen |
+| B — Freier Graph mit Schleifen und Mehrfachverzweigung | Ausdrucksstärker | Ende und Grenzen nicht statisch prüfbar |
+| C — Parameter und Ergebnisse der Schritte an der Instanz speichern | Wiederholung mit denselben Werten; Activities mit Ergebnis | Attributwerte in einem weiteren Bestand mit eigener Löschpflicht |
 
 ## Konsequenzen
 
 - Positiv: Ein Umweg über Neuberechnung, Ereignisse, Prozesse oder Fristen verschafft der auslösenden Person nichts, was
   die Ausnahmen nicht zulassen.
-- Negativ: Jeder Adapter der `UnitOfWork`, auch ein eigener, muss die Prüfung der Urheber bestehen.
-- Negativ: Kennung, Zeitpunkt und Urheber versandter Ereignisse bleiben für die Aufbewahrungsfrist gespeichert.
+- Negativ: Jeder Persistenzadapter, auch ein eigener, muss die Urheber unverändert zurückgeben.
+- Negativ: Kennung, Zeitpunkt, Urheber und Prüfwert versandter Ereignisse bleiben für die Aufbewahrungsfrist
+  gespeichert.
 - Negativ: Eigene Ereignistypen sind in jedem beteiligten JVM-Prozess gleich zu
   deklarieren; das Framework vergleicht sie nicht.
 - Negativ: Ein Ereignis nach Ablauf der Frist oder ohne Zeile, etwa aus dem Verlustfenster eines Restores, wird ohne
@@ -148,7 +173,7 @@ Messaging-Adapter bei der Initialisierung weiß, welche Ziele er braucht.
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Autorisierungs-E2E | `CAU-E2E-01` bis `CAU-E2E-21` ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger)); `POL-E2E-033`, `POL-E2E-038`, `POL-E2E-041`, `POL-E2E-042`, `POL-E2E-047` bis `POL-E2E-049`, `POL-E2E-051` und `POL-E2E-052` | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
-| Port-Contract-Fixtures der `UnitOfWork` | Kein Outbox-Eintrag und Auftrag ohne gültiges `CauseSet` (`CAUSES_MISSING`) an jedem Adapter ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
+| Test des Typs in `blf-api` und Port-Contract-Fixtures | Kein Eintrag ohne gültiges `CauseSet` (`CAUSES_MISSING`), Urheber an jedem Adapter unverändert (`PERS-CT-05`, `PERS-CT-06`, [`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make test`, `make contract-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port | `make architecture-check` |
 | E2E | `E2E-027`: Aufbewahrungsfrist versandter Ereignisse ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 | Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57`, `SEC-59`, `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |

@@ -1,0 +1,91 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  iam_a_ref:
+    columns:
+      id: { required: true, type: uuid }
+      target_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, target_id], name: fk_iam_a_ref_target, references: { columns: [tenant_id, id], on_delete: restrict, table: iam_z_target }, type: foreign_key }
+    primary_key: [tenant_id, id]
+  iam_z_target:
+    columns:
+      code: { max_length: 16, required: true, type: text }
+      id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, code], name: ux_iam_z_target_code, unique: true }
+    primary_key: [tenant_id, id]
+  obj_account:
+    columns:
+      a_active: { type: boolean }
+      a_alias: { type: text }
+      a_amount: { precision: 12, required: true, scale: 4, type: decimal }
+      a_birth: { type: date }
+      a_count: { type: biginteger }
+      a_name: { max_length: 64, required: true, type: text }
+      a_note: { type: text }
+      a_ref: { type: uuid }
+      a_since: { timezone: true, type: datetime }
+      a_state: { type: text }
+      a_tags: { type: json }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    constraints:
+      - { expression: "a_state IN ('ACTIVE', 'DISABLED')", name: ck_a_state, type: check }
+    indices:
+      - { columns: [tenant_id, a_alias], name: ix_a7687a635ec80a39 }
+      - { columns: [tenant_id, a_since], name: ix_f1cf6741d53a682c }
+      - { columns: [tenant_id, a_name], name: ux_845a56b998c785c6, unique: true }
+    primary_key: [tenant_id, id]
+  obj_account_history:
+    columns:
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      state: { required: true, type: json }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, id, version]
+  obj_device:
+    columns:
+      a_code: { max_length: 32, type: text }
+      a_state: { type: text }
+      id: { required: true, type: uuid }
+      schema_version: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      undetermined_attributes: { type: json }
+      version: { required: true, type: biginteger }
+    constraints:
+      - { expression: "a_state IN ('OFF', 'ON')", name: ck_a_state, type: check }
+    indices:
+      - { columns: [tenant_id, a_code], name: ux_b5d0025e07724c5c, unique: true }
+    primary_key: [tenant_id, id]
+  pfm_c0998eb18bb4267e:
+    columns:
+      form: { max_length: 128, required: true, type: text }
+      id: { required: true, type: uuid }
+      key_id: { max_length: 64, required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, id], name: fk_pfm_c0998eb18bb4267e_id, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_account }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, form], name: ix_bd400d95de4b9441 }
+    primary_key: [tenant_id, id, key_id]
+  rel_account_of:
+    columns:
+      relation_id: { required: true, type: uuid }
+      source_id: { required: true, type: uuid }
+      target_id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { type: biginteger }
+    constraints:
+      - { columns: [tenant_id, source_id], name: fk_rel_account_of_source, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_account }, type: foreign_key }
+      - { columns: [tenant_id, target_id], name: fk_rel_account_of_target, references: { columns: [tenant_id, id], on_delete: restrict, table: obj_device }, type: foreign_key }
+    indices:
+      - { columns: [tenant_id, target_id], name: ix_5965720e63f9bd96 }
+      - { columns: [tenant_id, source_id], name: ux_f97aae2865bc20f4, unique: true }
+    primary_key: [tenant_id, relation_id]
+version: "1.0.0"

@@ -29,10 +29,9 @@ verbirgt die geänderte Stelle. Ohne Prüfung wächst die Länge mit jedem Lauf 
 Annahme: Die Dokumente sind UTF-8 und GitHub-flavored Markdown. Ein weicher Zeilenumbruch innerhalb eines Absatzes
 ändert die Darstellung nicht.
 
-Das Repo hatte die Prüfung zunächst als eigenes Skript in einem Alpine-Bild (BusyBox-sh und -awk) geführt, weil das
-Bild von d-check keine Shell trägt und d-check die Zeilenlänge nicht prüfte. Das war als Überbrückung gedacht. d-check
-0.92.0 bringt das Modul `linelength` mit; d-check 0.93.0 nimmt auf Anfrage dieses Repos (d-check#20) auch eine
-eingerückte Tabellenzeile aus, wie sie eine Tabelle in einem Listenpunkt trägt.
+Das Bild von d-check trägt keine Shell, ein eigenes Prüfskript bräuchte deshalb ein zweites Bild. d-check bringt ab
+0.92.0 das Modul `linelength` mit und nimmt ab 0.93.0 auf Anfrage dieses Repos (d-check#20) auch eine eingerückte
+Tabellenzeile aus, wie sie eine Tabelle in einem Listenpunkt trägt.
 
 ## Entscheidung
 
@@ -44,16 +43,15 @@ in `modules:` von `.d-check.yml`, kein eigenes Target. Das Gate läuft damit in 
 [`SPEC-286`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge) fest, Grenzen und Ausgänge
 [`harness/sensors/docs-check.md`](../../../harness/sensors/docs-check.md).
 
-Geprüft wird die ganze Scan-Menge von d-check, nicht mehr nur `spec/`, `docs/plan/adr/` und `docs/user/`. Zwei
+Geprüft wird die ganze Scan-Menge von d-check, nicht allein `spec/`, `docs/plan/adr/` und `docs/user/`. Zwei
 Dateigruppen stehen in `exempt-paths`, weil niemand sie von Hand umbricht: `harness/mk/ai-harness-init.md` (das
 Werkzeug `ai-harness-init` schreibt sie bei jedem Lauf neu) und `.claude/**` (Rollen-Typen und Workflow-Commands, die
 der Bootstrap aus Vorlagen ablegt; ihre `description` steht im Frontmatter in einer Zeile). Für Dateien, die das Repo
 selbst schreibt, gibt es keine Ausnahme.
 
-Damit entfallen das Skript, das eigene Bild, ein eigenes Target und die Kopplung des Bildes an das Transport-Bild des
-Bootstraps. Der Abgleich dieses Pins entfällt mit ihnen, und mit ihm das Gate `make pin-sync-check`: Das Gate trägt
-keinen eigenen Pin mehr. Das Modul `pinsync` bleibt für andere Pins als Teil von `make docs-check`; welche, regelt
-[ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md).
+Das Gate braucht weder eigenes Skript noch eigenes Bild, Target oder Pin. Das Modul `pinsync` von `make docs-check` hält
+andere Pins gleich; welche, regelt [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md). Die Entscheidung betrifft
+allein das Harness des Repositorys, weder Framework noch Referenzanwendung.
 
 ## Verglichene Alternativen
 
@@ -62,8 +60,8 @@ Regeln dieser Sektion: mindestens drei Optionen mit Pro/Contra — „nichts tun
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — Modul `linelength` von d-check in `modules:`, Teil von `make docs-check` (gewählt)** | Kein eigenes Skript, kein zweites Bild, kein eigenes Target, kein Pin-Abgleich; dasselbe Werkzeug und dasselbe Bild wie das Doku-Gate; eine Antwort auf die Frage, was Code-Block und Tabellenzeile ist; Rückfall wird vor dem Handoff rot, mit Datei, Zeile und Länge; netzlos | Kein Marker im Text; strenger als das frühere Skript: Überschriften, Link-Referenzdefinitionen und eine Zeile mit einem einzelnen Link oder Code-Span sind nicht ausgenommen; eine Tabelle ab vier Leerzeichen Einrückung (verschachtelte Liste) wird gemessen; die Ausnahmen sind die des Moduls und ändern sich mit seinen Releases |
-| B — eigenes Skript im Alpine-Bild (der frühere Stand) | Die fünf Ausnahmen genau so, wie das Repo sie wollte; keine Abhängigkeit von Release-Notes eines Werkzeugs | Eine eigene Grammatik neben Markdown, die an Randformen anders liest als CommonMark; ein Skript, ein Bild und ein Pin-Abgleich mehr; die Selbstprobe belegt nicht jede Form |
+| **A — Modul `linelength` von d-check in `modules:`, Teil von `make docs-check` (gewählt)** | Kein eigenes Skript, kein zweites Bild, kein eigenes Target, kein Pin-Abgleich; dasselbe Werkzeug und dasselbe Bild wie das Doku-Gate; eine Antwort auf die Frage, was Code-Block und Tabellenzeile ist; Rückfall wird vor dem Handoff rot, mit Datei, Zeile und Länge; netzlos | Kein Marker im Text; strenger, als ein eigenes Skript sein müsste: Überschriften, Link-Referenzdefinitionen und eine Zeile mit einem einzelnen Link oder Code-Span sind nicht ausgenommen; eine Tabelle ab vier Leerzeichen Einrückung (verschachtelte Liste) wird gemessen; die Ausnahmen sind die des Moduls und ändern sich mit seinen Releases |
+| B — eigenes Skript im Alpine-Bild | Die Ausnahmen genau so, wie das Repo sie will; keine Abhängigkeit von Release-Notes eines Werkzeugs | Eine eigene Grammatik neben Markdown, die an Randformen anders liest als CommonMark; ein Skript, ein Bild und ein Pin-Abgleich mehr; die Selbstprobe belegt nicht jede Form |
 | C — Formatierer oder Autowrap beim Commit | Kein Befund, die Länge wird hergestellt statt gemeldet | Schreibt Text ohne Review um; ein Markdown-Formatierer bräuchte ein weiteres Bild und ändert auch Listen, Tabellen und Hervorhebungen; ein Hook greift erst nach `make hooks-install` und ist mit `--no-verify` umgehbar |
 | D — Zeilenlänge im Lastenheft verlangen | Abnahmebindend | Die Zeilenlänge ist keine Zusage an den Auftraggeber, sondern eine Form des Repos; ändern ließe sie sich nur per Change Request |
 | E — nichts tun | Kein Aufwand | Die Länge wächst mit jedem Lauf zurück; der Umbruch und die Gliederung wären einmalige Arbeit ohne Bestand |

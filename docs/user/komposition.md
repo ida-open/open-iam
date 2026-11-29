@@ -8,6 +8,75 @@ Spezifikation.
 Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung, bilden Sie. Das Framework liefert die
 Bausteine und diese Anleitung, aber keine fertige Komposition.
 
+## Eine erste IAM-Anwendung vom leeren Projekt aufbauen
+
+**Anlass:** Sie beginnen neu und wollen Identitäten, Rollen und Zugriffe verwalten. Die Anwendung läuft in einem
+JVM-Prozess; Broker und Workflow-Server brauchen Sie nicht.
+
+**Voraussetzungen:** eine [unterstützte Java-Version](#nachschlagen-java--und-kotlin-versionen), eine
+PostgreSQL-Datenhaltung und eine **zweite, getrennte** Datenbank für die Ablage, eine Schlüsselverwaltung und ein
+Identity Provider mit OIDC.
+
+**Schritte:**
+
+1. Legen Sie ein Projekt für die Anwendung an, für eigene Typen oder Erweiterungen zusätzlich ein **Typmodul**: eine
+   eigene Bibliothek, die nur Typdeklarationen enthält, nur von den Annotationen in `blf-api` abhängt und ihre Klassen
+   über einen `TypeModuleProvider` nennt (`ServiceLoader`).
+2. Binden Sie die [Bausteine](#nachschlagen-bausteine) ein, auch die
+   [verlangten Typartefakte](#nachschlagen-verlangte-typartefakte) der IAM-Module. Fehlt ein verlangter Typ, etwa
+   `identity` oder `role`, scheitert die Initialisierung:
+
+   ```kotlin
+   dependencies {
+       implementation(platform("io.github.pt9912.openiam:blf-bom:1.0.0"))        // Versionen sind Platzhalter
+       implementation(platform("io.github.pt9912.openiam:open-iam-bom:1.0.0"))
+
+       implementation("io.github.pt9912.openiam:blf-engine")
+       implementation("io.github.pt9912.openiam:blf-catalog")
+       implementation("io.github.pt9912.openiam:blf-security")
+       implementation("io.github.pt9912.openiam:blf-process")
+       implementation("io.github.pt9912.openiam:blf-policy")
+       implementation("io.github.pt9912.openiam:blf-persistence-postgresql")
+       implementation("io.github.pt9912.openiam:blf-archive-postgresql")
+       implementation("io.github.pt9912.openiam:blf-security-oidc")
+
+       implementation("io.github.pt9912.openiam:open-iam-api")
+       implementation("io.github.pt9912.openiam:open-iam-identity")
+       implementation("io.github.pt9912.openiam:open-iam-access")
+       implementation("io.github.pt9912.openiam:open-iam-governance")
+       implementation("io.github.pt9912.openiam:open-iam-identity-types")
+       implementation("io.github.pt9912.openiam:open-iam-access-types")
+
+       testImplementation("io.github.pt9912.openiam:blf-testing")
+   }
+   ```
+
+   Wollen Sie Zielsysteme versorgen, kommen `open-iam-provisioning`, `open-iam-provisioning-types` und je Ziel ein
+   Connector dazu.
+3. [Verdrahten Sie die Ports](#ports-verdrahten): Persistenz, `blf-policy` mit `CursorKeyProvider`, die Ablage,
+   `SecretProvider` (er liefert die Zugangsdaten, auf die die Ablage verweist), `AuditKeyProvider`, `LookupKeyProvider`,
+   für den Security Officer `SystemRoleProvider`.
+4. Binden Sie [OIDC an](#access-tokens-eines-identity-providers-annehmen) und
+   [bestimmen Sie den Mandanten](#den-mandanten-eines-aufrufs-bestimmen).
+5. [Legen Sie die Schemata an](#das-datenbankschema-aktuell-halten) (Datenhaltung und Ablage). Die abgeleitete
+   Schemadatei führt in diesem Aufbau die Tabellen `obj_identity`, `obj_org_unit`, `obj_role` und `obj_access_offer`.
+   Fehlt eine, ist das Typartefakt nicht auf dem Classpath; die Initialisierung scheitert dann mit
+   `TYPE_REGISTRATION_INVALID` und nennt die `typeId` in `parameter`.
+6. Setzen Sie `INSTALLATION_ID` und [initialisieren](#das-framework-initialisieren) Sie.
+7. Übergeben Sie die
+   [Liste der Freigabeschlüssel](autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben)
+   der Installation und aktivieren Sie das
+   [Modell der Installation](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen).
+8. [Legen Sie den ersten Mandanten an](mandanten-verwalten.md#einen-mandanten-anlegen), samt seinen Schlüsseln, und
+   [nehmen Sie ihn in Betrieb](autorisierung-einrichten.md#einen-neuen-mandanten-in-betrieb-nehmen).
+9. [Legen Sie die erste Rolle an](zugriffe-verwalten.md#eine-rolle-anlegen-oder-ändern).
+
+**Erfolg:** `initialize` meldet `READY`, der Mandant ist `ACTIVE`, und eine Zugriffsanfrage auf die erste Rolle lässt
+sich stellen, genehmigen und wird ausgeführt.
+
+**Wenn es scheitert:** [Fehlerkennungen der Initialisierung](#nachschlagen-fehlerkennungen-der-initialisierung). Wird
+nach der Initialisierung jede Aktion verweigert, prüfen Sie zuerst, ob ein Berechtigungsmodell aktiv ist.
+
 ## Bausteine auswählen und einbinden
 
 **Wann:** zu Beginn und bei jedem Wechsel des Release.
@@ -16,37 +85,20 @@ Bausteine und diese Anleitung, aber keine fertige Komposition.
 
 **Schritte:**
 
-1. Wählen Sie die Bausteine. Das Framework liefert:
-   - den **Kern** (Objektmodell, Regeln, Entscheidungen, Prozesse) und die **Anwendungsschicht** mit den
-     IAM-/IGA-Modulen,
-   - die Policy `blf-policy` mit Berechtigungsmodell und Berechtigungsabfragen
-     ([Autorisierung einrichten](autorisierung-einrichten.md)),
-   - Adapter: Persistenz für PostgreSQL (`blf-persistence-postgresql`), Ablage außerhalb der Datenhaltung in
-     PostgreSQL (`blf-archive-postgresql`), Messaging für Apache Kafka (`blf-messaging-kafka`) und für NATS
-     (`blf-messaging-nats`), Prozessausführung mit Temporal (`blf-process-temporal`), OIDC, OpenTelemetry, die führende
-     Quelle aus CSV und die Connectoren der Zielsysteme,
-   - Integrationen für Spring Boot (`blf-spring-boot-starter`) und Micronaut (`blf-micronaut`),
-   - das Testkit `blf-testing`.
-2. Binden Sie sie über die BOMs ein, `blf-bom` für den Kern und `open-iam-bom` für die IAM-Module. Die Group-ID ist
-   `io.github.pt9912.openiam`; das Maven-Repository nennt die Release-Dokumentation. Beispiel für Gradle (die Version
-   ist ein Platzhalter):
+1. Wählen Sie die [Bausteine](#nachschlagen-bausteine).
+2. Binden Sie sie über die BOMs ein, `blf-bom` für die Bausteine des Frameworks-Kerns und seiner Adapter (`blf-*`) und
+   `open-iam-bom` für die IAM-Bausteine (`open-iam-*`). Beide Familien werden getrennt versioniert; `open-iam-bom` nennt
+   die passende Spanne der `blf`-Versionen. Die Group-ID ist `io.github.pt9912.openiam`; das Maven-Repository nennt die
+   Release-Dokumentation. Beispiel:
+   [Erste IAM-Anwendung](#eine-erste-iam-anwendung-vom-leeren-projekt-aufbauen).
 
-   ```kotlin
-   dependencies {
-       implementation(platform("io.github.pt9912.openiam:blf-bom:1.0.0"))
-       implementation("io.github.pt9912.openiam:blf-engine")
-       implementation("io.github.pt9912.openiam:blf-persistence-postgresql")
-       testImplementation("io.github.pt9912.openiam:blf-testing")
-   }
-   ```
+**Erfolg:** Alle Artefakte je Familie stammen aus demselben Release, und die Initialisierung gelingt.
 
-**Erfolg:** Alle Artefakte stammen aus demselben Release, und die Initialisierung gelingt.
+**Wenn es scheitert:** Unverträgliche Modulversionen weist die Initialisierung ab (`PORT_NOT_CONFIGURED`).
 
-**Wenn es scheitert:** Ein Modul aus einer anderen Version weist die Initialisierung ab (`PORT_NOT_CONFIGURED`).
-
-**Grenzen:** Jedes Release enthält alle Bausteine. Optional ist allein Ihre Nutzung: Kein Adapter und keine Integration
-ist Pflichtbestandteil Ihrer Anwendung, und keiner ist bevorzugt. Für ein anderes Produkt oder einen eigenen Transport
-[schreiben Sie den Adapter selbst](eigenen-adapter-schreiben.md).
+**Grenzen:** Jedes Release enthält alle Bausteine seiner Familie. Optional ist allein Ihre Nutzung: Kein Adapter und
+keine Integration ist Pflichtbestandteil Ihrer Anwendung, und keiner ist bevorzugt. Für ein anderes Produkt oder einen
+eigenen Transport [schreiben Sie den Adapter selbst](eigenen-adapter-schreiben.md).
 
 ## Ports verdrahten
 
@@ -55,13 +107,20 @@ braucht). Die Betriebsform und die Auswahl der Adapter bestimmen Sie.
 
 **Schritte:**
 
-1. Binden Sie, was immer nötig ist: Persistenz mit Transaktionsadapter (`UnitOfWork`), eine Umsetzung von
-   `PolicyPort` und `DeletionLogArchive`, außer die Ablage ist
-   [abgeschaltet](betrieb-restore.md#ohne-ablage-betreiben).
-2. Ergänzen Sie die [Ports je Modul](#nachschlagen-ports-je-modul).
+1. Binden Sie, was immer nötig ist: den Persistenzadapter mit Transaktionsklammer (`UnitOfWork`) und
+   Mandantensatz (`TenantRegistry`), eine Umsetzung von `PolicyPort`, `AuditKeyProvider` (Signaturschlüssel des
+   [Audits](betrieb-audit.md)) und `DeletionLogArchive`, außer die Ablage ist
+   [abgeschaltet](betrieb-restore.md#ohne-ablage-betreiben). Nennt eine Konfiguration Verweise auf Zugangsdaten, auch
+   die der mitgelieferten Ablage, braucht es zusätzlich `SecretProvider`.
+2. Ergänzen Sie die [Ports je Modul](#nachschlagen-ports-je-modul), die
+   [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen) und, bei Prozessen, deren
+   [Ereignistypen und Activities](#prozesse-ausführen).
 3. [Richten Sie die Ablage ein](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) und, wenn Sie einen
    Messaging-Adapter binden, [den Broker](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker).
-4. [Sichern Sie die Auslöser des Betreibers ab](betrieb-restore.md#auslöser-des-betreibers-absichern).
+4. [Sichern Sie die Auslöser des Betreibers ab](betrieb-restore.md#auslöser-des-betreibers-absichern) und planen Sie
+   den regelmäßigen Aufruf des
+   [Aufbewahrungsverfahrens](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) ein; das Framework plant keinen
+   Lauf.
 5. Bestimmen Sie an Ihren Driving Adaptern
    [den Mandanten jedes Aufrufs](#den-mandanten-eines-aufrufs-bestimmen).
 
@@ -115,8 +174,10 @@ weder Konstruktion noch Verdrahtung initialisieren. Mit einer
 3. Bedienen Sie Anfragen.
 
 **Erfolg:** Der Zustand ist `READY`. Der Bericht nennt unter anderem den Zustand der Ablage, ausstehende Einträge, die
-Dauerhaftigkeit im Broker und nicht erreichbare Ports (`unreachable`). `initialize` kehrt nach dem Start der Worker
-zurück, nicht erst nach dem Abschluss der offenen Arbeit.
+Dauerhaftigkeit im Broker und nicht erreichbare Ports (`unreachable`). Nach einem Restore mit Restore-Angabe trägt er
+zusätzlich `auditVerification`, das Ergebnis der Prüfung der Audit-Ketten
+([auswerten](betrieb-restore.md#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten)); ohne Angabe fehlt das
+Feld. `initialize` kehrt nach dem Start der Worker zurück, nicht erst nach dem Abschluss der offenen Arbeit.
 
 **Wenn es scheitert:** Die Prüfungen laufen in fester Reihenfolge; der erste Fehler beendet sie und nennt Code und
 Gegenstand. Der Zustand ist wieder `CREATED`, nichts wird bedient, kein Worker läuft. Suchen Sie den Code in den
@@ -133,6 +194,7 @@ Ports mit `NOT_INITIALIZED` ab, auch Auswertung, Validierung und die Übergaben 
 - Zielsysteme, führende Quellen, Aussteller und Telemetrie prüft sie nicht; ihr Ausfall ist ein Fehler des jeweiligen
   Auftrags oder Aufrufs.
 - Das Datenbankschema prüft sie nicht gegen die Typen.
+- Ein Befund der Audit-Prüfung nach einem Restore lässt sie nicht scheitern; werten Sie ihn selbst aus.
 
 **Wiederholen:** Nach einem Fehler darf dieselbe Komposition `initialize` erneut aufrufen; alle Schritte laufen erneut.
 Das Framework wiederholt nicht selbst und beendet den Prozess nicht. Nach `READY` liefert derselbe Aufruf den ersten
@@ -192,7 +254,8 @@ Message Broker und keinen Workflow-Server. Diese Form ist produktiv nutzbar und 
 
 **Erfolg und Folgen:** Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung,
 Audit, Ausgangsnachricht (Outbox) und die Anlage der Neuberechnungsaufträge. Lokale Worker verarbeiten die Aufträge aus
-einer persistenten Warteschlange; nach einem Neustart setzen sie fort, ohne doppelte fachliche Wirkung.
+einer persistenten Warteschlange; nach einem Neustart setzen sie fort, ohne doppelte fachliche Wirkung. Prozesse führt
+ein Worker des Frameworks aus.
 
 ## Auf mehrere Services verteilen
 
@@ -210,18 +273,21 @@ Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktio
 2. Setzen Sie `INSTALLATION_ID` und
    [richten Sie den Broker ein](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker). Jeder Service authentisiert
    sich mit einer eigenen Identität (mTLS oder gleichwertig), deren Rechte allein seine Ziele und Abonnements umfassen.
-3. Machen Sie Ihre Verbraucher idempotent. Der Nachrichtenschlüssel ist die Objektkennung; eine Reihenfolge folgt daraus
-   nicht, und eine Nachricht kann mehrfach ankommen. `ObjectChanged.v2` und `RelationChanged.v2` tragen das Pflichtfeld
-   `tenantId`: Ihr Verbraucher arbeitet im Mandantenkontext der Nachricht und weist ein Ereignis ohne `tenantId` ab.
+3. Machen Sie Ihre Verbraucher idempotent. Eine Reihenfolge ist nicht zugesagt, und eine Nachricht kann mehrfach
+   ankommen. Jedes Ereignis trägt `tenantId`: Ihr Verbraucher arbeitet im Mandantenkontext der Nachricht und weist ein
+   Ereignis ohne `tenantId` ab. Ereignisse tragen
+   [keine Werte](betrieb-messaging.md#nachschlagen-inhalt-eines-ereignisses); wer den Zustand braucht, liest ihn
+   über die Ports.
 4. Binden Sie den Calculation-Verbraucher des Frameworks ein. Mit einem Messaging-Adapter entstehen
    Neuberechnungsaufträge nicht im Commit der Änderung: Er legt sie aus den Ereignissen an und dedupliziert sie.
 5. Deklarieren Sie eigene Ereignistypen vor der Initialisierung (Form `<Name>.v<Zahl>`), wenn Ihre Prozesse welche
    erzeugen oder erwarten; in allen Prozessen, die Instanzen ausführen oder Regelpakete aktivieren, dieselben. Das
    Framework vergleicht sie nicht.
-6. Soll eine externe Workflow-Engine Prozessinstanzen ausführen, binden Sie deren Adapter; Status, Idempotenz und
-   Fortsetzung bleiben beim Framework. Ohne Prozess-Adapter führen Sie Prozesse wie in einem JVM-Prozess aus.
+6. Soll eine externe Workflow-Engine Prozessinstanzen wecken, binden Sie deren
+   [Adapter samt Worker](#prozesse-ausführen).
 7. Je Release: erst [das Schema aktualisieren](#das-datenbankschema-aktuell-halten), dann alle Services starten. Alle
-   laufen mit denselben Typmodulen desselben Release; das Framework vergleicht sie nicht über Prozesse hinweg.
+   laufen mit denselben Typmodulen desselben Release; das Framework vergleicht sie nicht über Prozesse hinweg. Alle
+   Instanzen mit `open-iam-provisioning` führen dieselbe [Zielliste](#zielsysteme-in-die-komposition-aufnehmen).
 8. Stellen Sie Abweichungen (abgeschaltete Ablage, Abweichung beim Broker, TLS) auf allen Instanzen gleich ein.
 
 **Erfolg:** Jeder Prozess initialisiert seine Komposition selbst mit Zustand `READY`.
@@ -238,14 +304,178 @@ Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er is
 
 1. Wählen Sie die Quelle: ein Claim des Tokens (der OIDC-Adapter liest einen Claim, den die Konfiguration benennt), der
    Pfad, ein Header oder eine eigene Quelle. Ein Consumer oder Worker nimmt den Mandanten aus Nachricht oder Auftrag.
-2. Der Aufrufer darf den Mandanten nicht frei bestimmen, wenn er nur für einen anderen berechtigt ist: Leiten Sie ihn
-   aus der Authentisierung ab oder prüfen Sie ihn dagegen, bevor Sie den Port aufrufen.
+2. **Binden Sie den Mandanten an die Authentisierung.** Stammt er beim Aufruf eines Principals nicht aus einem
+   verifizierten Claim, sondern etwa aus Pfad, Header oder Parameter, **setzen Sie ihn nur für einen Principal, den
+   verifizierte Angaben der Authentisierung für diesen Mandanten ausweisen**, etwa durch einen Claim, der seine
+   Mandanten nennt. Sonst weisen Sie mit `ACCESS_DENIED` ab, bevor ein Zugriff auf Daten geschieht. Berechtigungen und
+   Policy weisen keinen Mandanten aus. Das gilt auch, wenn Ihre Anwendung den Sicherheitskontext selbst bildet. Das
+   Framework sieht nicht, woher Sie den Mandanten nehmen; belegen Sie die Bindung mit dem
+   [Vertragsfall zur Mandantenbindung](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben).
 3. Rufen Sie den Port nicht auf, wenn der Kontext fehlt oder zwei Quellen verschiedene Mandanten nennen.
 4. Tragen Sie den Kontext auch beim Sperren des eigenen Mandanten mit ([Mandanten
    verwalten](mandanten-verwalten.md#den-eigenen-mandanten-sperren)).
 
 **Wenn es scheitert:** Das Framework weist vor jedem Zugriff ab: `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`,
 `TENANT_UNKNOWN` oder `TENANT_SUSPENDED`. Ein gesperrter Mandant weist jeden Aufruf ab und ändert nichts.
+
+## Access Tokens eines Identity Providers annehmen
+
+**Anlass:** Ihre Anwendung nimmt Aufrufe mit Tokens eines Identity Providers (OIDC) an. Anmeldung, Mehr-Faktor-Anmeldung
+und Single Sign-on liefert der Provider, nicht das Framework.
+
+**Voraussetzungen:** ein Issuer mit Discovery und JWKS; der Abruf läuft über TLS nach dem
+[TLS-Profil](betrieb-transportabsicherung.md).
+
+**Schritte:**
+
+1. Binden Sie `blf-security-oidc` ein.
+2. Konfigurieren Sie `oidc.issuers`, eine nicht leere Liste mit je einem
+   [Eintrag je Issuer](#nachschlagen-konfiguration-des-oidc-adapters). Pflicht sind `issuer` und `audience`; kein
+   Issuer kommt aus dem Token.
+3. Legen Sie den **Token-Typ** fest: Es zählt nur ein Access Token, ausgewiesen über den `typ`-Header `at+jwt`; setzt
+   der Provider ihn nicht, konfigurieren Sie `accessTokenClaim` und `accessTokenValue`. Ein ID-Token gilt nie.
+4. Prüfen Sie die **Signaturverfahren**: allein `RS256`, `PS256`, `ES256`, `EdDSA`; mit `algorithms` je Issuer weiter
+   einschränkbar. **RSA-Schlüssel brauchen mindestens 3000 Bit**, auch für `RS256`; ES256 nutzt P-256, EdDSA Ed25519.
+   Richten Sie beim Provider einen passenden Signaturschlüssel ein.
+5. Nennen Sie in `tenantClaim` den Mandantenclaim und nur bei Bedarf in `identityClaim` einen Identitätsclaim. Welche
+   Identität ein Principal ist, bestimmt allein die
+   [Zuordnung](autorisierung-einrichten.md#principals-identitäten-zuordnen). Ohne `tenantClaim` setzt der Adapter
+   `tenantId` nicht; wer ihn danach setzt, [bindet ihn an die Authentisierung](#den-mandanten-eines-aufrufs-bestimmen).
+6. Braucht Ihre Policy Berechtigungen aus dem Token, nennen Sie den Claim in `permissionsClaim`. **Es gibt keine
+   Voreinstellung:** Ohne den Schlüssel oder ohne den Claim ist die Menge `permissions` leer, auch wenn das Token
+   `scope`, Rollen oder Gruppen trägt. Die Berechtigungen sind allein Eingabe der Policy.
+7. [Initialisieren](#das-framework-initialisieren) Sie und rufen Sie den Adapter je Aufruf mit Ihrer `correlationId`
+   auf; sie kommt nie aus dem Token.
+
+**Erfolg:** Ein gültiges Access Token ergibt einen
+[Sicherheitskontext](#nachschlagen-sicherheitskontext-aus-dem-token); ein Token mit falscher Audience wird abgewiesen.
+
+**Wenn es scheitert:**
+
+| Fehlerbild | Ursache | Abhilfe |
+|---|---|---|
+| `OIDC_CONFIGURATION_INVALID` bei der Initialisierung | Ungültige [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters) | Eintrag korrigieren; bis dahin wird kein Token angenommen |
+| `TOKEN_REJECTED` für jedes Token | RSA-Signaturschlüssel unter 3000 Bit, Verfahren nicht zugelassen, falsche Audience oder Issuer, Typ nicht bestimmbar | Schlüssel bzw. Konfiguration beim Provider oder Adapter ändern. Eine TLS-Lockerung hilft hier nicht |
+| `TOKEN_REJECTED` trotz gültiger Signatur | `sub` fehlt oder ist leer, weder `auth_time` noch `iat`, der Claim aus `principalTypeClaim` fehlt oder ist kein nicht leerer Text, der Claim aus `permissionsClaim` hat einen anderen Typ als Text oder Array aus Texten | Claims beim Provider einrichten |
+| `TOKEN_REJECTED` und TLS-Fehler beim Abruf | Endzertifikat des Issuers mit RSA 2048 | [OIDC-Issuer mit RSA 2048](betrieb-transportabsicherung.md#oidc-issuer-mit-rsa-2048-endzertifikat) |
+| `TOKEN_REJECTED` nach Schlüsselwechsel | unbekanntes `kid`, JWKS nicht erreichbar | Endpunkt prüfen |
+| `TOKEN_REJECTED` an den Zeitgrenzen | Uhr abweichend (Toleranz `TOKEN_CLOCK_SKEW`, 60 s) | Uhren abgleichen |
+| `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS` | Mandantenclaim fehlt bzw. hat mehrere Werte | Claim beim Provider einrichten |
+| `IDENTITY_CONTEXT_MISMATCH` | Identitätsclaim hat mehrere Werte oder weicht von der Zuordnung ab | Claim entfernen oder Zuordnung prüfen |
+| Jede Regel mit Berechtigung des Sicherheitskontexts greift nicht | `permissionsClaim` fehlt oder nennt den falschen Claim | Schlüssel setzen bzw. korrigieren |
+
+**Grenzen:** Wer beim Provider die genannten Claims setzt, bestimmt diese Eingaben. Schlüssel werden alle
+`JWKS_REFRESH_INTERVAL` (1 h) neu geladen und gelten höchstens `JWKS_CACHE_TTL` (24 h); ein widerrufener Schlüssel wirkt
+spätestens beim nächsten erfolgreichen Abruf nicht mehr. Diese Werte und die Toleranz der Uhr haben keinen Schlüssel
+des Adapters. Welchen OAuth-Flow Ihre Clients nutzen, legt das Framework nicht fest. Eingehende Tokens nimmt Ihr
+Driving Adapter nur über TLS an.
+
+## Zielsysteme in die Komposition aufnehmen
+
+**Anlass:** für jedes Ziel der Provisionierung, vor der ersten
+[Abbildung](ziele-und-quellen.md#ein-ziel-einrichten-und-ändern).
+
+**Voraussetzungen:** `open-iam-provisioning`, mit Identitätsverwaltung auch `open-iam-provisioning-types`; die
+Betreiberbindung des Ziels.
+
+**Schritte:**
+
+1. Übergeben Sie **vor** `initialize` je `targetType` höchstens eine Umsetzung von `ProvisioningTarget` (Connector).
+2. Übergeben Sie die Liste der Zielkonfigurationen `TargetConfiguration { tenantId, targetId, targetType, bindingId,
+   addresses[], settings }`. `targetId` ist je Installation eindeutig. Zugangsdaten stehen nie darin, und kein Driving
+   Port nimmt die Liste an.
+3. `settings` liest allein der Connector: `referralServers` (LDAP, Active Directory) und `clusterWideBindings`
+   (Kubernetes); weitere nennt seine Betreiberanleitung.
+4. Übergeben Sie nach der Initialisierung die [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
+
+**Die Liste nennt jedes Ziel, für das ein Mandant eine wirksame Abbildung hat.** Wollen Sie ein Ziel streichen,
+[entfernen Sie es zuvor](ziele-und-quellen.md#ein-ziel-entfernen). Alle Instanzen mit `open-iam-provisioning` führen
+dieselbe Liste.
+
+**Erfolg:** Die Initialisierung gelingt, und die Abbildung lässt sich vorlegen. Ein Ziel, das die Liste nicht nennt, ist
+unbekannt.
+
+**Wenn es scheitert:** `PORT_NOT_CONFIGURED` (`targetType` ohne Umsetzung), `CONNECTOR_CONFIGURATION_INVALID`
+(doppelte `targetId`, zweite Umsetzung eines `targetType`, ungültige Angabe, unbekannter Schlüssel in `settings`; oder
+die Liste nennt ein Ziel mit wirksamer Abbildung nicht, dann mit `target` und `tenantId`: Nehmen Sie das Ziel wieder
+auf).
+
+## Prozesse ausführen
+
+**Anlass:** Ihre Regelpakete enthalten [Prozesse](regelpakete.md#nachschlagen-prozesse).
+
+**Voraussetzungen:** keine externe Engine nötig.
+
+**Schritte:**
+
+1. **Vor `initialize`:** Deklarieren Sie eigene Ereignistypen (`<Name>.v<Zahl>`) und registrieren Sie jede Activity
+   (`ProcessActivity` mit `activityId` und Parametern).
+2. Ohne Prozess-Adapter führt ein Worker des Frameworks die Instanzen aus. Mit Adapter (`blf-process-temporal` oder
+   eigener) bindet ein Prozess dessen `ProcessExecution` **und den Worker aus demselben Artefakt**, der
+   `ProcessStepPort` aufruft. Alle Prozesse, die Instanzen anlegen oder ausführen, binden denselben Adapter oder
+   keinen; das Framework vergleicht das nicht.
+3. Rechnen Sie damit, dass **Activities in dem Prozess laufen, der den Worker bindet**. Nutzen Sie `commandId` aus dem
+   Kontext der Activity: Sie ist bei jeder Wiederholung gleich. Eine Ausnahme oder eine überschrittene Frist zählt als
+   gescheiterter Versuch.
+4. **Bieten Sie `ProcessStepPort` nicht über das Netz an.** Er nimmt keinen Sicherheitskontext.
+
+**Erfolg:** Instanzen erreichen `COMPLETED`.
+
+**Wenn es scheitert:** `ACTIVITY_CONFIGURATION_INVALID`, `EVENT_CONFIGURATION_INVALID`, bei der Aktivierung eines Pakets
+`PROCESS_DEFINITION_INVALID`; eine Instanz endet in `FAILED`.
+
+**Grenzen:** Status, Versuche, Fristen und Fortsetzung führt das Framework; die Engine sorgt nur dafür, dass es wieder
+aufgerufen wird, und erhält allein Mandant, Instanz- und Korrelationskennung. Ist sie nicht erreichbar, warten die
+Instanzen. **Restrisiko:** Code im selben Prozess kann die Fortsetzung auslösen.
+
+## Telemetrie und Protokoll anbinden
+
+**Anlass:** Sie wollen Metriken überwachen und alarmieren.
+
+**Schritte:** Binden Sie `blf-observability-otel` (Export per OTLP zu Ihrem Collector) oder eine eigene Umsetzung von
+`ObservabilityPort`.
+
+**Erfolg:** Metriken wie `blf.audit.checkpoint.age` erscheinen am Empfänger.
+
+**Wenn es scheitert:** Die Initialisierung prüft den Empfänger nicht; ein Ausfall bleibt dort unbemerkt, wo Sie nicht
+selbst darauf alarmieren. Eine nicht absicherbare Verbindung behandeln Sie nach den
+[TLS-Verbindungen](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben).
+
+**Ohne Adapter** ist der Port nicht verlangt: Logeinträge gehen an `System.Logger` des JDK, **Metriken und Spans
+entfallen**, ein mitgeführter Trace-Kontext wird weitergegeben. Alle Alarme dieser Anleitungen auf Metriken wirken dann
+nicht.
+
+**Grenzen:** Telemetrie verändert kein fachliches Ergebnis; ein nicht erreichbarer Empfänger blockiert nichts, und bei
+Überlauf wird verworfen. Audit-Ereignisse laufen nie über diesen Port.
+
+## Wiederholungen sicher machen
+
+**Anlass:** für jeden ändernden Aufruf, den ein Client wiederholen könnte.
+
+**Schritte:**
+
+1. Geben Sie jedem ändernden Aufruf eine `commandId` (1 bis 128 Zeichen `[A-Za-z0-9_.:-]`), die der Client bei einer
+   Wiederholung unverändert sendet.
+2. Nach `PERSISTENCE_UNAVAILABLE` oder einem Abbruch wiederholen Sie mit **derselben** `commandId`. Das klärt, ob der
+   Aufruf gewirkt hat.
+
+**Erfolg:** Dieselbe Kennung mit denselben Eingaben desselben Principals für dieselbe Operation liefert das erste
+Ergebnis ohne zweite Wirkung. Die Berechtigung wird dabei erneut geprüft.
+
+**Wenn es scheitert:**
+
+- `COMMAND_ID_CONFLICT`: dieselbe Kennung mit anderen Eingaben (auch nach dem Löschen eines Objekts, dessen Werte in
+  den Inhalt eingingen). Verwenden Sie eine neue Kennung.
+- `PERSISTENCE_UNAVAILABLE`: Datenhaltung nicht erreichbar, Konflikte nach `TRANSACTION_MAX_ATTEMPTS` Versuchen
+  erschöpft (Voreinstellung 5), Ausgang des Commits unbekannt **oder das Audit einer Abweisung ließ sich nicht
+  schreiben**. Im letzten Fall ersetzt der Code die fachliche Fehlerkennung, und nichts ist geändert.
+- `SCHEMA_VALIDATION_FAILED`: ungültige Form der Kennung.
+- Nach einer Abweisung darf der Client dieselbe Kennung erneut verwenden; der Aufruf wird neu geprüft.
+
+**Grenzen:** Die Aufzeichnung gilt `COMMAND_ID_RETENTION` (Voreinstellung 7 Tage, ganze Tage, mindestens 1). Danach oder
+nach einem Restore, der sie verloren hat, wirkt eine Wiederholung erneut, soweit keine Versions- oder Zustandsprüfung
+sie abweist. Ein ungültiger Wert von `COMMAND_ID_RETENTION` oder `TRANSACTION_MAX_ATTEMPTS` ist
+`INSTALLATION_CONFIGURATION_INVALID`.
 
 ## Die Komposition prüfen
 
@@ -272,14 +502,95 @@ die Grundprüfung nicht.
 Bei Kotlin sind die aktuelle und die vorherige Minor-Version unterstützt. Die übrigen Versionsnummern nennt die
 Release-Dokumentation. Wer `blf-micronaut` nicht einbindet, braucht dessen höhere Version nicht.
 
+## Nachschlagen: Bausteine
+
+| Baustein | Wofür |
+|---|---|
+| `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-catalog`, `blf-security`, `blf-process` | Kern: Ports und Annotationen, Typen, Regeln, Auswertung und Objektkomponente, Regelkatalog, Sicherheit, Prozesse |
+| `blf-policy` | ausgelieferte Policy mit Berechtigungsmodell und Berechtigungsabfragen (optional) |
+| `blf-persistence-postgresql`, `blf-archive-postgresql` | Datenhaltung bzw. Ablage außerhalb der Datenhaltung in PostgreSQL |
+| `blf-messaging-kafka`, `blf-messaging-nats` | Messaging für Apache Kafka bzw. NATS |
+| `blf-process-temporal` | Prozessausführung mit Temporal |
+| `blf-security-oidc`, `blf-observability-otel` | OIDC bzw. Telemetrie-Export |
+| `blf-spring-boot-starter`, `blf-micronaut` | Integrationen |
+| `blf-testing` | Testkit, nur als Testabhängigkeit |
+| `open-iam-api` | öffentliche IAM-Ports |
+| `open-iam-identity` | Identitäten, Organisation, Principal-Zuordnung, Mandantenverwaltung, führende Quellen |
+| `open-iam-access` | Rollenkatalog, Zuweisungen, Zugriffsangebote und Zugriffe |
+| `open-iam-governance` | Zugriffsanfragen, Vertretungen, Funktionstrennung, Rezertifizierung, Berichte; ohne es sind Rollen mit Genehmigung nicht zuweisbar |
+| `open-iam-provisioning` | Sollzustand, Aufträge, Abbildungen, Bestandsaufnahme |
+| `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | [Typartefakte](#nachschlagen-verlangte-typartefakte): `identity` und `org_unit`; `role` und `access_offer`; `account` |
+| `open-iam-source-csv` | führende Quelle aus CSV |
+| `open-iam-connector-keycloak`, `-scim`, `-ldap`, `-active-directory`, `-jdbc` | Connectoren |
+| `open-iam-connector-aws-iam`, `-aws-identity-center`, `-kubernetes`, `-vault`, `-azure`, `-google` | Connectoren der Cloud- und Infrastruktur-Ziele |
+| `blf-bom`, `open-iam-bom` | Versionskataloge der beiden Familien |
+
+## Nachschlagen: Verlangte Typartefakte
+
+Jedes eingebundene IAM-Modul, das an der Initialisierung teilnimmt, verlangt seine Typen.
+
+| Eingebundenes Modul | Verlangte Typen (Artefakt) |
+|---|---|
+| `open-iam-identity` | `identity`, `org_unit` (`open-iam-identity-types`) |
+| `open-iam-access` | `identity`, `role`, `access_offer` (dazu `open-iam-access-types`) |
+| `open-iam-governance` | wie `open-iam-access`, von dem es abhängt |
+| `open-iam-provisioning`, wenn `identity` registriert ist | `account` (`open-iam-provisioning-types`) |
+| `open-iam-provisioning` ohne `identity` | keine |
+
+Der kleinste Satz einer Anwendung mit Identitätsverwaltung sind `open-iam-api`, `open-iam-identity` und
+`open-iam-identity-types` mit den Bausteinen `blf-*`, die sie verlangen.
+
+## Nachschlagen: Konfiguration des OIDC-Adapters
+
+Jeder Eintrag der Liste `oidc.issuers` führt:
+
+| Schlüssel | Pflicht | Wert |
+|---|---|---|
+| `issuer` | ja | `https`-URL, je Liste eindeutig; gleicht `iss` und dem `issuer` des Discovery-Dokuments Zeichen für Zeichen |
+| `audience` | ja | Wert, den `aud` enthalten muss |
+| `algorithms` | nein | nicht leere Teilmenge der zugelassenen Verfahren; ohne Angabe alle |
+| `accessTokenClaim`, `accessTokenValue` | nur zusammen | Typregel für ein Token ohne `typ` `at+jwt`: Der Claim ist ein Text mit genau diesem Wert |
+| `tenantClaim` | nein | Mandantenclaim |
+| `identityClaim` | nein, allein mit `tenantClaim` | Angabe zur Identität |
+| `permissionsClaim` | nein, ohne Voreinstellung | Claim, dessen Werte `permissions` werden |
+| `principalTypeClaim` | nein | Claim für `principalType` |
+
+Ein Claimname nennt einen Claim auf der obersten Ebene des Tokens; Pfade in verschachtelte Objekte gibt es nicht.
+`OIDC_CONFIGURATION_INVALID` sind: leere Liste, fehlende Pflichtangabe, doppelter oder nicht mit `https` beginnender
+`issuer`, auch `system`, unbekannter Schlüssel, `algorithms` außerhalb der zugelassenen Verfahren, nur einer der beiden
+Schlüssel der Typregel und `identityClaim` ohne `tenantClaim`.
+
+## Nachschlagen: Sicherheitskontext aus dem Token
+
+| Feld | Quelle |
+|---|---|
+| `issuer` | `iss` |
+| `principalId` | `sub` |
+| `principalType` | Text des Claims aus `principalTypeClaim`; ohne den Schlüssel `unknown` |
+| `authenticatedAt` | `auth_time`, sonst `iat` |
+| `tenantId` | Claim aus `tenantClaim` |
+| `identityId` | Claim aus `identityClaim`, sonst leer |
+| `permissions` | Claim aus `permissionsClaim` |
+| `correlationId` | vom Aufrufer des Adapters |
+
+Für `permissions` ergibt ein JSON-Array aus Texten je Element eine Berechtigung, ein Text wird am Leerzeichen getrennt
+(so lässt sich auch `scope` nennen). Leere Teile entfallen, doppelte stehen einmal; Schreibweise und Präfix bleiben
+unverändert.
+
 ## Nachschlagen: Ports je Modul
 
 | Wenn Sie nutzen | binden Sie an |
 |---|---|
+| immer | `UnitOfWork` und die übrigen Ports der Persistenz, `PolicyPort`, `AuditKeyProvider`, `DeletionLogArchive` (außer bei abgeschalteter Ablage) |
 | `blf-policy` | `CursorKeyProvider`, für den Security Officer `SystemRoleProvider` |
-| die Identitätsverwaltung | `LookupKeyProvider`, `DurableMarkArchive` (außer bei abgeschalteter Ablage) |
+| die Identitätsverwaltung (Typ `identity`) | `LookupKeyProvider`, `DurableMarkArchive` (außer bei abgeschalteter Ablage) |
+| pseudonymisierte Attribute | `PseudonymKeyProvider`, `PseudonymVault` ([Pseudonymisierung](pseudonymisierung.md)) |
 | führende Quellen | `IdentitySource`, etwa `open-iam-source-csv` |
-| eine Konfiguration mit Verweisen auf Secrets | `SecretProvider` |
+| Zielsysteme | je `targetType` `ProvisioningTarget` und die [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen) |
+| eine Konfiguration mit Verweisen auf Secrets (auch die der mitgelieferten Ablage) | `SecretProvider` |
+| einen Broker | `MessagePublisher` (höchstens einer) |
+| eine Workflow-Engine | `ProcessExecution` samt Worker |
+| Telemetrie (wahlweise) | `ObservabilityPort` |
 
 ## Nachschlagen: Fehlerkennungen der Initialisierung
 
@@ -288,12 +599,13 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 | Fehlerkennung | Ursache | Abhilfe |
 |---|---|---|
 | `TRANSACTION_ADAPTER_NOT_CONFIGURED` | Kein Transaktionsadapter | `UnitOfWork` anbinden |
-| `PORT_NOT_CONFIGURED` | Ein verlangter Port oder Vertrag fehlt; Module aus verschiedenen Releases | Port anbinden; Versionen angleichen |
+| `PORT_NOT_CONFIGURED` | Ein verlangter Port oder Vertrag fehlt (etwa `AuditKeyProvider`); unverträgliche Modulversionen | Port anbinden; Versionen angleichen |
 | `…_CONFIGURATION_INVALID` | Ein ungültiger oder widersprüchlicher Konfigurationswert | Den genannten Parameter korrigieren |
-| `TYPE_REGISTRATION_INVALID` | Eine ungültige Typdeklaration | Typmodul korrigieren, neu bauen |
-| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig, fehlend oder abweichend | Die Kennung der Installation setzen bzw. wiederherstellen |
+| `TYPE_REGISTRATION_INVALID` | Eine ungültige Typdeklaration oder ein [verlangter Typ](#nachschlagen-verlangte-typartefakte) fehlt (`typeId` in `parameter`) | Typmodul korrigieren bzw. Typartefakt einbinden, neu bauen |
+| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig, fehlend oder abweichend; `COMMAND_ID_RETENTION` oder `TRANSACTION_MAX_ATTEMPTS` ungültig | Wert setzen bzw. wiederherstellen |
 | `PORT_UNAVAILABLE`, `ARCHIVE_UNAVAILABLE` | Datenhaltung bzw. Ablage nicht erreichbar oder die Ablage nicht lesbar | Verbindung herstellen |
 | `TRANSPORT_NOT_SECURED` | Eine Verbindung lässt sich nicht absichern | [TLS-Fehler beheben](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
+| `CONNECTOR_CONFIGURATION_INVALID` | Ungültige [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen), oder die Liste nennt ein Ziel mit wirksamer Abbildung nicht (`target`, `tenantId`) | Liste korrigieren |
 | `MESSAGING_CONFIGURATION_INVALID` | Ein erreichbarer Broker verletzt eine Anforderung (nennt Ziel und Einstellung) | [Broker korrigieren](betrieb-messaging.md#eine-gescheiterte-prüfung-des-brokers-beheben) |
 | `NOT_INITIALIZED` | Ein Aufruf eines Driving Ports, bevor der Zustand `READY` ist | Erst initialisieren |
 | `INITIALIZATION_STATE_INVALID` | Aufruf während der Initialisierung, nach dem Abschalten oder nach `READY` mit anderer Anfrage; ungültige `restoreId` | Nur einmal je Komposition mit gleicher Anfrage rufen |

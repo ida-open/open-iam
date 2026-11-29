@@ -15,7 +15,8 @@
 **Schärft:** [`ARC-077`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`SPEC-329`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-436`](../../../spec/spezifikation.md#spec-436--sammelanfrage),
-[`SPEC-437`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-437`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-314`](../../../spec/spezifikation.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz)
 
 ## Kontext
 
@@ -32,11 +33,15 @@ Teil der Anfragen entsteht, während ein anderer abgewiesen wird.
 Wir wählen **Sammelanfragen als gewöhnliche Einzelanfragen mit gemeinsamer Sammelkennung, die in einer Transaktion
 entstehen und vorher gegeneinander geprüft werden**.
 
-1. **Kein eigener Datensatz der Sammlung.** Jede Anfrage führt `bundleId`; Zustände, Stufen, Fristen, Leserechte und
-   Ausführung bleiben die der Anfrage ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
+1. **Kein eigener Datensatz der Sammlung.** Jede Anfrage führt `bundleId`, auch in ihren Audit-Ereignissen
+   ([`SPEC-314`](../../../spec/spezifikation.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz));
+   Zustände, Stufen, Fristen, Leserechte und Ausführung bleiben die der Anfrage
+   ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
 2. **Dieselbe Prüfung wie einzeln.** Je Posten läuft die Funktion des Antrags, wie im Bestellkatalog
    ([ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md)); Funktionstrennung und Kardinalität
-   sehen die übrigen Posten als bestehend.
+   sehen die übrigen Posten als bestehend. Anders als beim einzelnen Antrag bricht sie nicht beim ersten Fehler ab:
+   Vorschau und Abweisung nennen je Posten jeden Grund, soweit er nach einem früheren Fehler noch bestimmbar ist
+   ([`SPEC-436`](../../../spec/spezifikation.md#spec-436--sammelanfrage)).
 3. **Ganz oder gar nicht nur beim Einreichen.** Ein unzulässiger Posten verhindert alle; nach dem Einreichen hängt keine
    Anfrage an einer anderen.
 4. **Enger Umfang.** Eine Identität, nur Zuweisungen, Höchstzahl je Installation.
@@ -50,6 +55,14 @@ entstehen und vorher gegeneinander geprüft werden**.
 | C — Die Anwendung stellt die Anfragen selbst nacheinander | Nichts im Framework | Konflikte zwischen den Posten bleiben unerkannt; bei einem Fehler bleibt ein Teil stehen |
 | D — Zulässige Posten anlegen, unzulässige melden | Weniger Nacharbeit | Von einem Konfliktpaar entschiede die Reihenfolge, welcher Posten entsteht |
 
+Zu den genannten Gründen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Je Posten jeder Grund (gewählt)** | Ein Antragsteller berichtigt in einem Durchgang | Die Prüfungen laufen auch nach einem Fehler und brauchen Regeln, wann eine entfällt |
+| B — Je Posten der erste Fehler wie beim einzelnen Antrag | Dieselbe Funktion ohne Sonderweg | Jede Berichtigung brächte den nächsten Grund erst im folgenden Versuch |
+| C — Allein ein Gesamtergebnis | Verrät am wenigsten | Der unzulässige Posten bliebe unbekannt |
+
 ## Konsequenzen
 
 - Positiv: Konflikte zwischen den Posten nennt schon die Vorschau, auf beiden Seiten.
@@ -58,7 +71,7 @@ entstehen und vorher gegeneinander geprüft werden**.
 - Negativ: Konflikte mit früher gestellten offenen Anfragen zeigen sich erst bei Genehmigung oder Ausführung.
 - Negativ: Die Vorschau erzeugt wie ein abgewiesener Antrag kein Audit; wer beantragen darf, erfährt so ohne Spur, was
   eine Abweisung nennt.
-- Negativ: Das Einreichen hält die Sperre je Identität über mehrere Prüfungen; die Höchstzahl begrenzt das.
+- Negativ: Das Einreichen hält die Serialisierung je Person über mehrere Prüfungen; die Höchstzahl begrenzt das.
 
 ## Fitness Function (falls maschinell prüfbar)
 

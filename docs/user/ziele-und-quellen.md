@@ -19,12 +19,10 @@ Die Konfiguration eines Mandanten nennt nur ihre Kennung, nie ein Secret.
 1. Stellen Sie je Mandant die vollständige Liste zusammen. Binden Sie jeden Verweis auf ein Secret, jede
    Workload-Identität und jeden Dateipfad in höchstens einem Mandanten.
 2. Übergeben Sie sie mit `OperatorBindingPort.apply`.
-3. Zum **Entfernen eines Ziels** nennen Sie die Bindung ausdrücklich als entfernt; nur weglassen macht die Übergabe
-   ungültig.
+3. Eine Bindung, die entfallen soll, nennen Sie ausdrücklich als entfernt; nur weglassen macht die Übergabe ungültig.
+   Bei einer Zielbindung ist das [das Entfernen des Ziels](#ein-ziel-entfernen).
 
-**Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`). Entfernen
-eines Ziels schaltet die automatische Erstübernahme aus, verwirft offene Zuordnungen und den Bericht der
-Bestandsaufnahme und lässt eine offene Zieländerung verfallen.
+**Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`).
 
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen). Ohne übernommene Bindung scheitern
 Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
@@ -41,10 +39,12 @@ clusterweit stellen. Keine zweite Person prüft das. Regeln Sie diese Änderunge
 Drift-Prüfung, und eine Bestandsaufnahme wird abgewiesen. **Mit der Freigabe entstehen sofort Aufträge:** Alles, was
 sie brauchen, steht deshalb vorher.
 
-1. Entwerfen Sie die vollständige Abbildung mit Geltungsbereich, Positivliste und
-   [Eigentumsnachweis](#den-eigentumsnachweis-wählen), noch ohne sie vorzulegen.
-2. Binden Sie den Connector ein, stellen Sie die Zugangsdaten über den `SecretProvider` bereit und lassen Sie den
-   Betreiber die [Betreiberbindung übergeben](#betreiberbindungen-übergeben).
+1. Entwerfen Sie die vollständige Abbildung ([Schema](#nachschlagen-schema-der-abbildung)) mit Geltungsbereich,
+   Positivliste und [Eigentumsnachweis](#den-eigentumsnachweis-wählen), noch ohne sie vorzulegen.
+2. Binden Sie den Connector ein, nehmen Sie das Ziel in die
+   [Zielkonfiguration der Komposition](komposition.md#zielsysteme-in-die-komposition-aufnehmen) auf, stellen Sie die
+   Zugangsdaten über den `SecretProvider` bereit und lassen Sie den Betreiber die
+   [Betreiberbindung übergeben](#betreiberbindungen-übergeben).
 3. Klären Sie die [Transportabsicherung](betrieb-transportabsicherung.md), auch eine nötige Abweichung.
 4. Der Betreiber [begrenzt die Rechte im Ziel](betrieb-rechte-im-ziel.md) passend zur entworfenen Positivliste.
 5. Eine Person legt die Abbildung vor (`proposeMapping`, `provisioning.mapping.change`).
@@ -55,8 +55,11 @@ sie brauchen, steht deshalb vorher.
 **Wirkung:** Der Sollzustand aller betroffenen Identitäten folgt dem neuen Stand: Es entstehen Aufträge, die Konten
 anlegen, ändern, Zuordnungen setzen oder entziehen. Bereits vorhandene Aufträge behalten ihre Abbildung.
 
-**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis). Je Ziel ist höchstens eine
-Änderung offen.
+**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis oder unbekanntes Feld),
+`TARGET_CHANGE_PENDING` (je Ziel ist höchstens eine Änderung offen, über Abbildung und Erstübernahme),
+`TARGET_CHANGE_STATE_INVALID` (nicht offen, oder der zugrunde liegende Stand ist überholt), `FOUR_EYES_VIOLATION`,
+`IDENTITY_CONTEXT_MISSING`, `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`. **Freigabesperre:** `ACCESS_DENIED` auch,
+solange die vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist; ablehnen und zurückziehen geht.
 
 **Restrisiko:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
 nicht. Prüfen Sie vor der Freigabe, welche Attribute die Abbildung schreibt. Prüfen Sie auch,
@@ -64,6 +67,44 @@ nicht. Prüfen Sie vor der Freigabe, welche Attribute die Abbildung schreibt. Pr
 
 **Hinweis:** Vorlegende und freigebende Person werden nicht auf eigene Vorteile geprüft; sie stehen gemeinsam dafür ein.
 Ohne Identitätsverwaltung vergleicht das Framework nur Principals: Eine Person mit zwei Principals ändert dann allein.
+
+## Ein Ziel entfernen
+
+**Anlass:** Ein Zielsystem soll nicht mehr versorgt werden, etwa vor dem Streichen aus der Zielkonfiguration. **Wer:**
+allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
+
+> **Solange ein Ziel entfernt ist, wirken Austritt, Sperre und Entzug dort nicht.** Das Framework ändert im Ziel
+> nichts, und offene Aufträge werden verworfen, auch Deaktivierungen. Entziehen und deaktivieren Sie, was nicht
+> bestehen bleiben darf, vorher, oder mit den Mitteln des Ziels.
+
+**Voraussetzungen:** Der [Auslöser der Bindungen ist abgesichert](betrieb-restore.md#auslöser-des-betreibers-absichern).
+
+**Schritte:**
+
+1. Übergeben Sie mit `OperatorBindingPort.apply` die Bindungen des Mandanten und nennen Sie die Bindung des Ziels in
+   `removedBindingIds`. Weglassen allein entfernt nichts. Nennt dieselbe Übergabe eine andere Bindung mit derselben
+   `targetId`, ist das ein Ersatz und kein Entfernen.
+2. Streichen Sie das Ziel **danach** aus der
+   [Zielkonfiguration der Komposition](komposition.md#zielsysteme-in-die-komposition-aufnehmen), auf allen Instanzen
+   gleich. In der umgekehrten Reihenfolge scheitert die Initialisierung (`CONNECTOR_CONFIGURATION_INVALID`).
+
+**Erfolg und Wirkung:**
+
+- Die wirksame Abbildung entfällt; das Audit führt `MAPPING_CHANGE` mit `TARGET_REMOVED`.
+- Die automatische Erstübernahme ist aus, eine offene Änderung verfällt, eine laufende Neuableitung wird abgelöst.
+- Jeder nicht abgeschlossene Auftrag des Ziels, auch einer in der Quarantäne, wird verworfen (`PROVISIONING_DECISION`
+  mit `DISCARDED` und `TARGET_REMOVED`); ein laufender sendet keinen schreibenden Aufruf mehr.
+- Der Bericht der Bestandsaufnahme und offene Zuordnungen entfallen.
+- Das Framework ruft das Ziel nicht auf. Die Aufzeichnungen über verwaltete Konten und die Eigentumsnachweise bleiben.
+- Für das Ziel entstehen keine Aufträge und keine Drift-Prüfung mehr, auch nicht aus dem Lebenszyklus.
+
+**Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen).
+
+**Grenzen:** Ein verworfener Auftrag mit unbekanntem Ausgang wird nicht geklärt. Richten Sie das Ziel erneut ein,
+braucht die Abbildung eine neue Freigabe; danach erhält jedes betroffene Konto einen Auftrag nach dem Sollzustand.
+Ein Konto eines entfernten Ziels, dessen Deaktivierung nicht bestätigt ist, hindert das
+[Löschen einer Identität](identitaeten-verwalten.md#eine-identität-löschen), bis jemand
+[das Löschen freigibt](identitaeten-verwalten.md#das-löschen-bei-einem-entfernten-ziel-freigeben).
 
 ## Die Neuableitung nach einer Freigabe verfolgen
 
@@ -75,19 +116,30 @@ Ohne Identitätsverwaltung vergleicht das Framework nur Principals: Eine Person 
    - **abgelöst:** durch eine spätere Freigabe, das Entfernen des Ziels oder das Ausschalten.
 2. Bei „unvollständig“ beheben Sie die Ursache und rufen `resumeDerivation` (Freigabeberechtigung).
 
+**Erfolg:** Der Stand ist „abgeschlossen“.
+
+**Wenn es scheitert:** `TARGET_CHANGE_STATE_INVALID` (nichts wiederaufzunehmen oder abgelöst). **Für Identitäten Ihrer
+eigenen Person nehmen Sie nicht wieder auf** (`FOUR_EYES_VIOLATION`, auditiert); die übrigen werden wiederaufgenommen,
+den Rest nimmt eine andere Person auf. `ACCESS_DENIED`.
+
 ## Eine Gruppe, Rolle oder Policy aus dem Ziel entfernen
 
 > **Achtung: Eine Gruppe, Rolle oder Policy aus der Positivliste zu streichen entzieht nichts.** Die Zuordnungen im
 > Ziel bleiben; das Framework verwaltet sie dann nicht, meldet sie nur als Abweichung und entzieht sie nicht. Ebenso
 > bleibt unberührt, was nach einer Änderung außerhalb des Geltungsbereichs liegt.
 
-**Entziehen Sie in zwei Schritten:**
+**Entziehen Sie mit zwei Änderungen nacheinander:**
 
 1. Geben Sie eine Änderung frei, die das Entitlement nicht mehr auf die Gruppe, Rolle oder Policy abbildet und **diese
    in der Positivliste belässt**.
 2. Warten Sie, bis die Neuableitung abgeschlossen und die Aufträge erfolgreich sind.
 3. Geben Sie erst dann eine zweite Änderung frei, die sie aus der Positivliste nimmt. Entziehen Sie der technischen
    Identität die Rechte daran erst danach.
+
+**Erfolg:** Im Ziel bestehen die Zuordnungen nicht mehr, und die Positivliste nennt die Gruppe, Rolle oder Policy
+nicht mehr.
+
+**Wenn es scheitert:** wie beim [Ändern eines Ziels](#ein-ziel-einrichten-und-ändern).
 
 **Wenn sie schon gestrichen ist:** Prüfen Sie die gemeldeten Abweichungen und entfernen Sie die Zuordnungen mit den
 Mitteln des Ziels.
@@ -97,10 +149,23 @@ Mitteln des Ziels.
 **Wann:** nur wenn das Abgleichsmerkmal ein Konto sicher einer Identität zuweist (Voreinstellung aus). Eingeschaltet
 werden Konten mit passendem Abgleichsmerkmal übernommen.
 
-1. **Einschalten:** vorlegen (`proposeAutomaticAdoption`, `provisioning.adoption.configure`), eine andere Person gibt
-   frei (`provisioning.adoption.approve`).
-2. **Ausschalten:** `disableAutomaticAdoption` mit `provisioning.adoption.configure`; eine Person genügt ohne Freigabe,
-   und es wirkt sofort.
+**Voraussetzungen:** Das Ziel hat eine freigegebene Abbildung; `provisioning.adoption.configure` bzw.
+`provisioning.adoption.approve`.
+
+**Schritte (`TargetAdoptionPort`):**
+
+1. **Einschalten:** vorlegen (`proposeAutomaticAdoption`), eine andere Person gibt frei (`approve`).
+2. **Ausschalten:** `disableAutomaticAdoption`; eine Person genügt ohne Freigabe, und es wirkt sofort. Eine offene
+   Änderung zum Einschalten verfällt.
+
+**Erfolg:** `read` nennt den Zustand `enabled`; Audit `TARGET_SETTING_CHANGE`. Nach der Freigabe folgt eine
+[Neuableitung](#die-neuableitung-nach-einer-freigabe-verfolgen).
+
+**Wenn es scheitert:** `TARGET_CHANGE_PENDING`, `TARGET_CHANGE_STATE_INVALID`, `FOUR_EYES_VIOLATION`,
+`IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED` (auch bei gesperrter oder ausgetretener vorlegender Person).
+
+**Grenzen:** Nach einem Restore und nach dem Entfernen des Ziels ist die Erstübernahme aus. Wird sie ausgeschaltet,
+übernimmt auch ein schon wartender Auftrag nichts mehr (`SCOPE_VIOLATION`).
 
 ## Den Eigentumsnachweis wählen
 
@@ -111,6 +176,12 @@ angelegt hat oder wenn es übernommen wurde; gleiches Abgleichsmerkmal oder glei
    Ziel](#nachschlagen-eigentumsnachweis-je-ziel)).
 2. Benennen Sie das Kennzeichen als `ownershipMarker` in der Abbildung.
 
+**Erfolg:** Die Abbildung wird beim Vorlegen angenommen und
+[freigegeben](#ein-ziel-einrichten-und-ändern).
+
+**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` beim Vorlegen: Das Ziel schreibt einen Nachweis vor, und die
+Abbildung nennt keinen oder einen unzulässigen. Vergleichen Sie mit der Tabelle und legen Sie neu vor.
+
 **Folge:** Eine Abbildung ohne vorgeschriebenen Nachweis wird abgewiesen (`CONNECTOR_CONFIGURATION_INVALID`). Wo nach
 verlorener Antwort kein Nachweis möglich ist, gilt das Objekt als nicht verwaltet; der Connector legt kein zweites an,
 und Sie ordnen es über die Bestandsaufnahme zu.
@@ -119,19 +190,41 @@ und Sie ordnen es über die Bestandsaufnahme zu.
 
 **Wann:** wenn ein Auftrag ein vorhandenes, nicht verwaltetes Konto findet (ohne Übernahme schreibt er nichts und endet
 mit `SCOPE_VIOLATION`). Übernommen wird nur durch die automatische Erstübernahme oder eine bestätigte Zuordnung aus der
-Bestandsaufnahme (setzt die Identitätsverwaltung voraus).
+Bestandsaufnahme.
 
-**Schritte:**
+**Voraussetzungen:** die Identitätsverwaltung; eine freigegebene Abbildung; `inventory.run`, `inventory.read` und zum
+Entscheiden `inventory.assign` bzw. `inventory.exempt` mit zugeordneter, aktiver Identität.
 
-1. Fordern Sie je Ziel eine Bestandsaufnahme an (`inventory.run`). Sie liest nur. Es gibt nur den jüngsten Bericht.
-2. Lesen Sie den Bericht (`inventory.read`): verwaltete, technische, ausgenommene, zuordenbare, verwaiste, mehrdeutige
-   Konten und solche mit nicht zuordenbarer Identität.
+**Schritte (`InventoryPort`):**
+
+1. Fordern Sie je Ziel eine Bestandsaufnahme an (`request`). Sie liest nur. Es gibt nur den jüngsten Bericht.
+2. Lesen Sie den Bericht (`report`):
+   `MANAGED` (verwaltet), `TECHNICAL`, `EXEMPT` (ausgenommen), `ASSIGNABLE` (zuordenbar), `ORPHANED` (verwaist),
+   `AMBIGUOUS` (mehrdeutig), `NOT_ASSIGNABLE` (Identität noch nicht eingetreten oder gelöscht).
 3. **Zuordnen:** Lassen Sie sich die Änderungen als Vorschau zeigen (`previewAssignment`) und bestätigen Sie genau diese
-   (`assign`, `inventory.assign`). Hat sich der Stand geändert, braucht es eine neue Vorschau. Nichts wird selbsttätig
-   zugeordnet.
-4. **Ausnehmen:** `exempt` (`inventory.exempt`) mit Begründung, wahlweise befristet. Das Ende ordnet nichts zu.
+   (`assign`). Nichts wird selbsttätig zugeordnet.
+4. **Ausnehmen:** `exempt` mit Begründung, wahlweise befristet. `liftExemption` (`inventory.exemption.lift`) hebt auf;
+   das Ende ordnet nichts zu.
 
-**Grenzen:** Zuordnen und Ausnehmen sind entscheidende Handlungen; niemand tut das für ein Konto der eigenen Person. Der
+**Erfolg:** Beim Zuordnen entsteht je Konto ein
+[Auftrag](#provisionierungsaufträge-überwachen-und-entscheiden). **Vollzogen ist die Übernahme erst, wenn er die
+Abbildung am Konto geschrieben und durch Lesen bestätigt hat;** die nächste Bestandsaufnahme führt das Konto dann als
+`MANAGED`. Beim Ausnehmen nennt `exemptions` das Konto.
+
+**Wenn es scheitert:**
+
+| Fehlerbild | Ursache und Abhilfe |
+|---|---|
+| `ADOPTION_STATE_CHANGED` | Der Stand hat sich seit der Vorschau geändert: neue Vorschau |
+| `ADOPTION_NOT_ALLOWED` | Konto nicht zuordenbar, technisches Konto, ausgenommen, oder Identität noch nicht eingetreten bzw. gelöscht |
+| `FOUR_EYES_VIOLATION` | Konto der eigenen Person: eine andere Person |
+| `EXEMPTION_INVALID`, `EXEMPTION_STATE_INVALID` | Begründung fehlt, Frist nicht künftig, Konto verwaltet oder schon ausgenommen bzw. schon beendet |
+| `INVENTORY_RUN_ACTIVE`, `INVENTORY_FAILED` | Lauf läuft bereits bzw. Bestand nicht vollständig lesbar; der frühere Bericht bleibt |
+| `CONNECTOR_CONFIGURATION_INVALID` | Ziel ohne freigegebene Abbildung |
+| Auftrag in `QUARANTINED`, Zuordnung entfallen | Ursache beheben, neue Vorschau; die Wiederaufnahme wird abgewiesen (`PROVISIONING_RESUME_REJECTED`) |
+| `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING` | Berechtigung bzw. Identität fehlt, auch Leserecht auf ein gezeigtes Attribut |
+
+**Grenzen:** Ändert sich der Sollzustand vor der Bestätigung, etwa durch einen Austritt, entfällt die Zuordnung. Der
 Bericht kann Personendaten verwaister Konten enthalten; vergeben Sie `inventory.read` sparsam.
 
 **Abgleichsmerkmale** sind geschützt: Ihr Ändern braucht eine Erlaubnis, die das Attribut ausdrücklich nennt, und
@@ -149,25 +242,61 @@ zurückgeschrieben wird nichts. Ausgeliefert ist `open-iam-source-csv`; andere Q
    wahlweise Zeitplan.
 3. Eine andere Person gibt sie frei (`source.approve`). Erst dann sind Läufe und Probeläufe möglich.
 
+**Erfolg:** Die Konfiguration ist freigegeben.
+
+**Wenn es scheitert:** `SOURCE_CONFIGURATION_INVALID`, `SOURCE_CHANGE_PENDING`, `SOURCE_CHANGE_STATE_INVALID`,
+`FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED` (auch solange die vorschlagende Person unter
+Sicherheitssperre steht oder ausgetreten ist).
+
 **Folge:** Ein geführtes Attribut einer verknüpften Identität ändert nur der Lauf (`ATTRIBUTE_SOURCE_MANAGED`;
 Ausnahme: zurückgehaltene Angaben).
 
 ## Einen Lauf der Quelle ausführen und freigeben
 
-1. Prüfen Sie mit einem **Probelauf**; er ändert nichts.
-2. Fordern Sie den Lauf an.
-3. Ist er **angehalten** (`HELD`; erster Lauf, leere Quelle, Schwellen überschritten, Voreinstellung 5 % Verluste oder
-   20 % Änderungen bei einer Mindestzahl von 5 über 24 Stunden; dann ist nichts angewandt), gibt innerhalb der
-   Haltefrist (Voreinstellung 24 Stunden) eine Person ihn frei (`source.release`), die weder ihn noch einen seit dem
-   letzten angewandten Lauf angehaltenen angefordert und die Konfiguration nicht zuletzt geändert hat. Nach der Frist
-   verfällt er.
+**Wann:** nach der Freigabe der Konfiguration, und immer, wenn ein Lauf angehalten ist.
 
-**Erfolg:** Der Lauf ist `APPLIED`. **Beobachten Sie** das Ereignis `SourceRunHeld.v1`; das Framework benachrichtigt
-niemanden. Solange die Gründe bestehen, werden auch Austritte aus der Quelle nicht wirksam.
+**Voraussetzungen:** `source.probe`, `source.run`, `source.report.read`; zum Freigeben `source.release` und eine
+zugeordnete, aktive Identität.
 
-**Wenn es scheitert:** `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_COLUMN_MISSING`;
-Freigabe eines nicht angehaltenen oder verfallenen Laufs `SOURCE_RUN_STATE_INVALID`; unzulässige Person
-`FOUR_EYES_VIOLATION`.
+**Schritte (`SourcePort`):**
+
+1. Prüfen Sie mit einem **Probelauf** (`probe`); er ändert nichts und endet in `PROBED`. Sein Ergebnis steht im
+   **Bericht**.
+2. Lesen Sie den Bericht (`report`; die Läufe nennt `runs`): je Datensatz `CREATED`, `CHANGED`, `UNCHANGED` oder
+   `REJECTED` mit Grund, Identitäten ohne Datensatz (`MISSING`, `EXITED`, `EXIT_PENDING`) und die Gründe des Anhaltens
+   mit Anzahl, Bezugsmenge und Anteil. [Gründe abgewiesener Datensätze](#nachschlagen-abgewiesene-datensätze).
+3. Fordern Sie den Lauf an (`requestRun`).
+4. Ist er **angehalten** (`HELD`; erster Lauf, leere Quelle oder Schwellen überschritten, Voreinstellung 5 % Verluste
+   oder 20 % Änderungen bei einer Mindestzahl von 5 über 24 Stunden), ist noch nichts angewandt. **Geben Sie nicht
+   blind frei:**
+   - Lesen Sie den Bericht des angehaltenen Laufs und prüfen Sie, warum er angehalten ist.
+   - Lesen Sie die gehaltenen Werte (`heldValues`, Berechtigung `source.release`): je Eintrag alt und neu, nur für
+     Attribute, die Sie lesen dürfen, pseudonymisierte nur als Pseudonym. Der Abruf wird auditiert.
+   - Die Freigabe wendet genau den berichteten Stand an, auch den Austritt vieler Personen. Klären Sie eine
+     unerwartete Menge von Verlusten oder eine leere Quelle vorher mit dem Quellsystem.
+5. Erst dann gibt innerhalb der Haltefrist (Voreinstellung 24 Stunden) eine Person ihn frei (`release`), die weder ihn
+   noch einen seit dem letzten angewandten Lauf angehaltenen angefordert und die Konfiguration nicht zuletzt geändert
+   hat.
+
+**Erfolg:** Der Lauf ist `APPLIED`, und der Bericht weist je Datensatz das Ergebnis aus. Prüfen Sie dort auch die
+abgewiesenen Datensätze (`REJECTED`) und die als `CONFLICT` nicht angewandten: Ein angewandter Lauf kann sie enthalten.
+**Beobachten Sie** das Ereignis `SourceRunHeld.v1`; das Framework benachrichtigt niemanden.
+
+**Wenn es scheitert:**
+
+| Fehlerbild | Ursache und Abhilfe |
+|---|---|
+| `SOURCE_NOT_APPROVED` | Keine freigegebene Konfiguration: freigeben lassen |
+| `SOURCE_RUN_ACTIVE` | Ein Lauf läuft schon: abwarten |
+| `SOURCE_RUN_STALE` | Quelle, Konfiguration, Bindung oder Identitäten seit dem Anhalten geändert oder erneut gelaufen: neu anfordern und neu prüfen |
+| `SOURCE_RUN_STATE_INVALID` | Lauf nicht angehalten oder Haltefrist abgelaufen |
+| `FOUR_EYES_VIOLATION` | Eine unbeteiligte Person gibt frei |
+| `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_COLUMN_MISSING` | Datei, Format oder Spalten prüfen; es wurde nichts geändert |
+| `SOURCE_BLOCK_UNVERIFIABLE` | Schlüssel für Sperren nicht verfügbar |
+| `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING` | Berechtigung bzw. Identität fehlt |
+
+**Grenzen:** Solange die Gründe des Anhaltens bestehen, werden auch Austritte aus der Quelle nicht wirksam; ein
+verfallener Lauf ändert das nicht. Ein angeforderter Lauf ersetzt den angehaltenen.
 
 Läufe wirken kraft der freigegebenen Konfiguration; die Policy entscheidet, wer sie anfordert und freigibt.
 **Beteiligte** (Vorschlagende, Freigebende, Anfordernde) erhalten durch den Lauf nichts zu ihren Gunsten: Solche Angaben
@@ -179,13 +308,154 @@ neu an, bis jemand die Sperre aufhebt (`source.block.lift`).
 
 **Pflichtkonfiguration des Betreibers.**
 
-1. Die Datei ist nur für das liefernde System und den Betreiber schreibbar, für Ihren Prozess nur lesbar.
+1. **Schreibbar** ist die Datei nur für das liefernde System und den Betreiber.
+   **Lesbar** ist sie nur für den Prozess der Anwendung: Kein anderes Konto des Servers liest sie.
 2. Sie gehört mit ihrer Bindung genau einem Mandanten; der Pfad ist absolut.
 3. Ersetzen Sie sie durch **Umbenennen**, nie durch Überschreiben.
 4. Liefern Sie CSV nach RFC 4180 in UTF-8 mit Kopfzeile.
 
+**Erfolg:** Ein [Probelauf](#einen-lauf-der-quelle-ausführen-und-freigeben) liest die Datei. Ob die Rechte eng genug
+sind, prüft das System nicht; prüfen Sie sie selbst.
+
 **Restrisiko:** Wer die Datei bearbeitet, wirkt wie die Quelle; begrenzt allein durch Schutzschwellen und den Ausschluss
 der Beteiligten.
+
+## Provisionierungsaufträge überwachen und entscheiden
+
+**Anlass:** laufend; sofort, wenn ein Auftrag in der Quarantäne steht, etwa ein Entzug beim Austritt: Bis zur
+Entscheidung behält das Konto den Zugriff.
+
+**Voraussetzungen:** Der Port `ProvisioningOrderPort` (auch ohne Identitätsverwaltung nutzbar). Zum Lesen
+`provisioning.order.read` **und** `object.read`, beide am Quellobjekt; zum Entscheiden `provisioning.order.decide` je
+Auftrag. Mit Identitätsverwaltung braucht das Entscheiden eine zugeordnete, aktive Identität der Art `PERSON`, und
+**niemand entscheidet über einen Auftrag zu einer Identität der eigenen Person.** Bei gelöschtem Quellobjekt
+entscheidet die Policy auf Typebene.
+
+**Überwachen:**
+
+1. Werten Sie die Audit-Ereignisse `PROVISIONING_RESULT` aus: `VERIFIED` (erfolgreich), `PERMANENT_FAILURE`,
+   `QUARANTINED`. Sie nennen den Auftrag und den Ursachencode.
+2. Alarmieren Sie zusätzlich anhand der Metrik `iam.connector.operation` (`connector_type`, `outcome`).
+3. Listen Sie die Aufträge mit `list`, wahlweise gefiltert nach `targetId`, `state` und `subjectId` (alle Angaben
+   gelten zugleich), oder lesen Sie einen mit `read`.
+   [Was ein Auftrag zeigt](#nachschlagen-was-ein-auftrag-zeigt).
+
+**Entscheiden:**
+
+1. Lesen Sie den Auftrag, suchen Sie den [Ursachencode](#nachschlagen-ursachencodes-eines-auftrags) und beheben Sie die
+   Ursache.
+2. Rufen Sie `decide` mit der `orderId`, `RESUME` oder `DISCARD`, der gelesenen `version` als erwarteter Version und
+   einer [`commandId`](komposition.md#wiederholungen-sicher-machen) auf. **Wiederaufnehmen:** Der Auftrag liest zuerst
+   den Zustand im Ziel und schreibt nur, was fehlt; die Versuche beginnen neu. **Verwerfen:** Er ruft das Ziel nicht
+   mehr auf.
+
+   > **Verwerfen ändert im Ziel nichts.** Sollte der Auftrag deaktivieren, löschen oder entziehen, bleiben Konto bzw.
+   > Zuordnung bestehen, und eine austretende oder gesperrte Person behält den Zugriff. Erledigen Sie die Aufgabe erst
+   > mit [dem neu gestellten Auftrag](#einen-verworfenen-auftrag-neu-stellen); entziehen Sie bis dahin im Ziel selbst,
+   > was nicht bestehen bleiben darf.
+3. Nach einem Ausfall des Ziels nehmen Sie alle Aufträge des Ziels in der Quarantäne mit `RETRIES_EXHAUSTED` gemeinsam
+   wieder auf: `resumeTarget` mit `targetId` und `commandId`. Das Ergebnis nennt je Auftrag `RESUMED` oder `REJECTED`;
+   ohne solche Aufträge ist die Liste leer.
+
+**Erfolg:** Audit `PROVISIONING_DECISION` (`RESUMED` bzw. `DISCARDED`); ein wiederaufgenommener Auftrag endet
+`VERIFIED`. Ein verworfener ist damit nicht erledigt, siehe oben.
+
+**Wenn es scheitert:**
+
+Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrigen Bedingungen.
+
+| Fehlerbild | Ursache und Abhilfe |
+|---|---|
+| `ACCESS_DENIED` | Keine Berechtigung (auch beim Lesen eines unbekannten Auftrags oder eines anderen Mandanten); der Auftrag bleibt unverändert. Bei `resumeTarget`: für keinen Auftrag berechtigt |
+| `OBJECT_VERSION_CONFLICT` | Der Auftrag hat sich geändert: neu lesen und erneut entscheiden |
+| `PROVISIONING_ORDER_STATE_INVALID` | Der Auftrag ist nicht in der Quarantäne |
+| `FOUR_EYES_VIOLATION` | Auftrag zur eigenen Person: eine andere Person entscheidet; eine Sammel-Wiederaufnahme wirkt auf die übrigen |
+| `IDENTITY_CONTEXT_MISSING` | Principal [zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen) |
+| `PROVISIONING_RESUME_REJECTED` | `PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`, überholt oder Zuordnung entfallen: nur verwerfen; war es ein Entzug oder Deaktivieren, danach Ursache beheben und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) (ein überholter hat schon einen Nachfolger) |
+| `COMMAND_ID_CONFLICT` | `commandId` mit anderen Eingaben verwendet |
+| `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE` | Policy bzw. Datenhaltung prüfen |
+
+**Zustände:** `PENDING`, `IN_PROGRESS`, `RETRYABLE` und `RECONCILING` laufen selbsttätig weiter; `QUARANTINED` wartet
+auf eine Entscheidung; `VERIFIED` und `DISCARDED` sind abgeschlossen (ein verworfener lässt sich neu stellen).
+Wiederholt wird höchstens `PROVISIONING_MAX_ATTEMPTS` (8) mal mit wachsendem Abstand. Aufträge desselben Kontos laufen
+nacheinander.
+
+**Grenzen:** In einem gesperrten Mandanten ruht alles. Ein jüngerer Sollzustand verwirft ältere Aufträge. Der Erfolg
+einer Zuweisung oder Anfrage sagt nichts über das Ziel; das zeigt allein der Auftrag.
+
+## Einen verworfenen Auftrag neu stellen
+
+**Anlass:** Ein verworfener Auftrag sollte deaktivieren, löschen oder entziehen, oder er hindert das
+[Löschen einer Identität](identitaeten-verwalten.md#eine-identität-löschen).
+
+**Voraussetzungen:** Der Auftrag ist `DISCARDED` und der jüngste für Ziel und Objekt (`superseded` ist falsch), das
+Quellobjekt besteht, und das Ziel ist nicht entfernt. Berechtigung `provisioning.order.decide`; mit
+Identitätsverwaltung eine zugeordnete, aktive Identität, und nicht für die eigene Person.
+
+**Schritte:**
+
+1. Beheben Sie die Ursache, deretwegen Sie verworfen haben.
+2. Rufen Sie `decide` mit der `orderId`, `RENEW`, der gelesenen `version` und einer `commandId` auf.
+3. Verfolgen Sie den neuen Auftrag mit `list` (Filter `subjectId`, `targetId`).
+
+**Erfolg:** Audit `PROVISIONING_DECISION` (`RESUMED`, Ursache `RENEWED`); der neue Auftrag endet `VERIFIED`. Er liest
+zuerst den Zustand im Ziel und schreibt nur, was fehlt, auch nach einer Korrektur von Hand. Er trägt den heute
+geltenden Sollzustand, nicht den des verworfenen.
+
+**Wenn es scheitert:** `PROVISIONING_ORDER_STATE_INVALID` (nicht verworfen, nicht der jüngste, Quellobjekt gelöscht oder
+Ziel entfernt), `FOUR_EYES_VIOLATION`, `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`. Endet der neue Auftrag in der
+Quarantäne, entscheiden Sie über ihn wie oben.
+
+## Abweichungen im Ziel (Drift) behandeln
+
+**Anlass:** Jemand ändert verwaltete Konten oder Zuordnungen direkt im Ziel, etwa bei einem Vorfall.
+
+> **In der Voreinstellung setzt das Framework solche Änderungen zurück.** `DRIFT_POLICY` = `RECONCILE_MANAGED`: Bei
+> verwalteten Zielobjekten entsteht ein neuer Auftrag, der den Sollzustand wiederherstellt. **Wer im Ziel einen Zugriff
+> entfernt, den das Framework noch verlangt, bekommt ihn zurück.** Entziehen Sie deshalb immer im Framework (Zuweisung
+> beenden, [Identität sperren](identitaeten-verwalten.md#eine-identität-sofort-sperren)).
+
+**Schritte:**
+
+1. Legen Sie je Installation fest: `RECONCILE_MANAGED` (zurückführen) oder `REPORT_ONLY` (nur erkennen und melden, ohne
+   Auftrag). Der Abstand der Prüfung ist `DRIFT_CHECK_INTERVAL` (24 h je Ziel und Abbildung).
+2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (verwaltetes Objekt), `DRIFT_REPORTED` (Objekte außerhalb der
+   Abbildung).
+3. Gewollte Änderungen vollziehen Sie im Framework nach (Zuweisung, Abbildung), sonst werden sie überschrieben.
+
+**Erfolg:** Bei `RECONCILE_MANAGED` endet der neue Auftrag `VERIFIED`.
+
+**Wenn es scheitert:** Der neue Auftrag folgt denselben
+[Zuständen und Ursachencodes](#provisionierungsaufträge-überwachen-und-entscheiden) wie jeder.
+
+**Grenzen:**
+
+- Bis zur nächsten Prüfung bleibt die Änderung im Ziel bestehen.
+- Verglichen wird nur, was die Abbildung nennt. Objekte außerhalb der Abbildung und Zuordnungen außerhalb der
+  Positivliste werden höchstens gemeldet, nie geändert.
+- Zielobjekte, die weder ein Konto sind noch ein Auftrag führt, etwa fremde Gruppen, meldet die Prüfung nicht.
+- Unbestimmte berechnete Werte vergleicht und korrigiert sie nicht.
+- Ein selbst aktiviertes neues Active-Directory-Konto gilt nicht als Drift, solange das Framework es nicht selbst
+  deaktiviert hat.
+
+## Quellobjekte versorgen, die keine Identitäten sind
+
+**Anlass:** Objekte eines eigenen Typs sollen im Ziel ein Konto erhalten.
+
+**Schritte:** Nennen Sie in der Abbildung eine `ObjectMapping` mit `sourceTypeId` und der Kontoregel `ALL`; `ENTITLED`
+ist nur für Identitäten zulässig (`CONNECTOR_CONFIGURATION_INVALID`). Ohne Identitätsverwaltung gilt das für jedes
+Quellobjekt.
+
+**Erfolg:** Solange das Objekt besteht und die Kontoregel ein Konto verlangt, ist es im Ziel aktiv, mit den Attributen
+der Abbildung.
+
+**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` beim Vorlegen; sonst wie bei jedem
+[Auftrag](#provisionierungsaufträge-überwachen-und-entscheiden).
+
+**Grenzen:** Solche Objekte haben **keinen Lebenszyklus und keine Zuordnungen**. Das Framework deaktiviert oder löscht
+ihr Zielobjekt nie. **Löschen Sie das Quellobjekt, bleibt das Zielobjekt unverändert und ist nicht mehr verwaltet;**
+entfernen Sie es im Ziel selbst. Auch Zielobjekte ohne Identität, etwa Gruppen, deaktiviert oder löscht das Framework
+nicht.
 
 ## Active Directory anbinden
 
@@ -211,8 +481,8 @@ die Mitgliedschaften.
 6. Erst jetzt [legen Sie die Abbildung vor und geben sie frei](#ein-ziel-einrichten-und-ändern).
 
 **Wenn es scheitert:** Aufträge über Geltungsbereich oder Positivliste hinaus oder an nicht verwalteten Objekten enden
-ohne Wirkung im dauerhaften Fehler; nicht verwaltete Benutzer und Zuordnungen bleiben. Fehlerstatus, Quarantäne und
-manuelle Entscheidung wie bei jedem Ziel.
+ohne Wirkung im dauerhaften Fehler; nicht verwaltete Benutzer und Zuordnungen bleiben. Zum weiteren Vorgehen siehe
+[Provisionierungsaufträge](#provisionierungsaufträge-überwachen-und-entscheiden).
 
 **Grenzen:** Überwachung von Änderungen, Härtung, Passwortvergabe und -synchronisation, Domänen, Vertrauensstellungen
 und Richtlinien bleiben beim Betrieb Ihres Active Directory. Entra ID ist ein anderes Ziel.
@@ -227,7 +497,9 @@ und Richtlinien bleiben beim Betrieb Ihres Active Directory. Entra ID ist ein an
    aktiv noch deaktiviert; Ihr Aktivieren gilt nicht als Drift und wird nicht zurückgenommen.
 
 **Wenn die Reaktivierung scheitert:** Lehnt das Verzeichnis sie ab, etwa ohne Passwort, endet der Auftrag im dauerhaften
-Fehler. Setzen Sie ein Passwort und entscheiden Sie über den Auftrag von Hand (Wiederaufnahme oder Verwerfen). Späteres
+Fehler. Setzen Sie ein Passwort und
+[entscheiden Sie über den Auftrag](#provisionierungsaufträge-überwachen-und-entscheiden) (Wiederaufnahme oder
+Verwerfen). Späteres
 Deaktivieren und Reaktivieren nach dem Lebenszyklus führt wieder das Framework aus.
 
 ## Nachschlagen: Nicht gesendete Felder beim Entzug
@@ -272,6 +544,99 @@ Wo „nicht belegt“ steht, prüfen Sie es vor dem Einsatz an Ihrem Ziel.
 | Azure RBAC | vom Connector gewählte Kennung der Rollenzuweisung | keine |
 | JDBC `APPLICATION_TABLES` | Zufallsschlüssel oder Kennzeichenspalte | Tabelle ohne beides: `ownershipMarker = NONE` |
 | JDBC `ACCOUNTS_AND_ROLES` | Kommentar der Rolle | keine |
+
+## Nachschlagen: Schema der Abbildung
+
+```text
+TargetMapping {
+  schemaVersion: 1, scope, objects[] ObjectMapping, entitlements[] { entitlement, grants[] },
+  positiveList[], allowDelete (Voreinstellung false)
+}
+ObjectMapping {
+  sourceTypeId, objectClass, accountRule: { mode: ALL | ENTITLED, conditionAttributeId? },
+  correlation: { target, sourceAttributeId, additionalTarget? }, ownershipMarker?, container?, namingAttribute?,
+  attributes[] { target, sourceAttributeId }, disableConvention?, statusColumn?, placeholderMemberDn?,
+  namePatterns[]?, table?
+}
+grant { kind, name, qualifier? }
+```
+
+- Ein **Entitlement** ist ein Berechtigungsname einer Rolle. Ein Konto erhält die Vereinigung der `grants` seiner
+  Berechtigungen; eine Berechtigung ohne Eintrag wirkt in diesem Ziel nicht.
+- Je `sourceTypeId` höchstens eine `ObjectMapping`. Ausdrücke, Konstanten und Umformungen gibt es nicht;
+  zusammengesetzte Werte sind berechnete Attribute. Ein Passwort-Attribut ist nie abgebildet.
+- Ein `grant` außerhalb der `positiveList` wird beim Vorlegen nicht abgewiesen, sondern erst am Auftrag
+  (`PRIVILEGE_EXCEEDED`).
+- `correlation` ist das Abgleichsmerkmal; wo das Ziel das Feld festlegt (Keycloak: `username`), gilt allein dieses.
+
+| Ziel | `scope` | `objectClass` | `kind` der Zuordnung | Weitere Felder |
+|---|---|---|---|---|
+| `keycloak` | `realm` | `user` | `REALM_ROLE`, `CLIENT_ROLE`, `GROUP` | |
+| `scim` | | `User`, `Group` | `GROUP` | |
+| `ldap` | `baseDn` | `inetOrgPerson`, `groupOfNames` | `GROUP` (DN) | `container`, `namingAttribute`, `disableConvention`, `placeholderMemberDn` |
+| `active-directory` | `searchBase` | `user` | `GROUP` (DN) | `container`, `namingAttribute` |
+| `aws-iam` | `accountId` | `user`, `group`, `role` (nur vorhandene) | `GROUP`, `MANAGED_POLICY` | |
+| `aws-identity-center` | `instanceArn`, `identityStoreId`, `accountIds` | `user`, `group` | `GROUP`, `PERMISSION_SET` | |
+| `google` | `domain` | `user`, `group` | `GROUP` | |
+| `azure` | `scope` | `User`, `Group`, `ServicePrincipal` (nur vorhandene) | `ROLE` | |
+| `kubernetes` | `cluster`, `namespaces` | `User`, `Group`, `ServiceAccount` (nur Subjekte) | `ROLE`, `CLUSTER_ROLE` | `container` |
+| `vault` | `namespace` bzw. `mount` | `entity`, `group` | `GROUP`, `POLICY` | |
+| `jdbc:postgresql`, `APPLICATION_TABLES` | `mode`, `schema` | `row` | `ROLE` | `table`, `statusColumn` |
+| `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `mode` | `login` | `ROLE` | `namePatterns` |
+
+## Nachschlagen: Ursachencodes eines Auftrags
+
+| Code | Bedeutung |
+|---|---|
+| `CREDENTIALS_INVALID` | Zugangsdaten ungültig oder abgelaufen |
+| `INSUFFICIENT_RIGHTS` | der technischen Identität fehlen Rechte |
+| `OPERATION_REJECTED`, `OPERATION_UNSUPPORTED` | Ziel lehnt Operation oder Wert ab bzw. kann es nicht |
+| `TARGET_DEFINITION_MISSING` | Rolle, Policy, Tabelle, Spalte oder Eltern-Eintrag fehlt im Ziel |
+| `PRIVILEGE_EXCEEDED` | Zuordnung außerhalb der Positivliste oder Rechtegrenze (nur verwerfen) |
+| `SCOPE_VIOLATION` | außerhalb des Geltungsbereichs, nicht verwaltetes oder ausgenommenes Objekt, fremder Server (nur verwerfen) |
+| `MAPPING_VIOLATION` | Wert oder Operation verletzt die Abbildung, Rückführung nicht zugelassen, unbestimmter Wert |
+| `BINDING_VIOLATION` | Gegenstelle nicht durch die Betreiberbindung gedeckt |
+| `TRANSPORT_NOT_SECURED` | [Verbindung nicht absicherbar](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
+| `MATCH_AMBIGUOUS` | mehr als ein Objekt zum Abgleichsmerkmal |
+| `VERIFICATION_MISMATCH` | Zustand im Ziel weicht nach allen Versuchen ab |
+| `RETRIES_EXHAUSTED` | Versuche erschöpft |
+
+## Nachschlagen: Was ein Auftrag zeigt
+
+`orderId`, `targetId`, `subjectTypeId`, `subjectId`, `state`, `attempts`, `readRetries`, `nextRunAt`, `lastErrorCode`,
+`lastReasonCode`, `outcomeUnknown`, `superseded` (überholt), `createdAt` und `version`. Zielvorgabe, Nachweis,
+Kennungen im Ziel, Zuordnungen, Personen, Attributwerte und Pseudonyme zeigt der Port nicht.
+
+`list` liefert aufsteigend nach `orderId`, höchstens `limit` Aufträge (Voreinstellung 100, höchstens 1000), mit
+`nextCursor`, solange ein weiterer erlaubter folgt. Nicht erlaubte fehlen; dann ist `restrictedToReadable` wahr.
+
+## Nachschlagen: Abgewiesene Datensätze
+
+| Grund | Bedeutung |
+|---|---|
+| `INVALID` | Wert, Pflichtattribut, Eindeutigkeit, Datum oder Regel verletzt |
+| `CORRELATION_MISSING`, `DUPLICATE` | Korrelationsmerkmal leer bzw. mehrfach geliefert |
+| `AMBIGUOUS` | mehr als eine passende Identität bzw. nicht sicher bestimmbar |
+| `BLOCKED` | Sperre oder Sperrvermerk |
+| `IDENTITY_KIND`, `OTHER_SOURCE` | Dienstidentität bzw. mit anderer Quelle verknüpft |
+| `UNIT_REFERENCE`, `MANAGER_REFERENCE` | Einheit bzw. Vorgesetzte nicht eindeutig auflösbar oder Zyklus |
+| `CONFLICT` | Stand änderte sich beim Anwenden; der nächste Lauf holt nach |
+
+Kennzeichen wie `DATE_NOT_APPLIED` (Datum nicht übernommen) und `HELD_BACK` (zurückgehalten) betreffen Datensätze, deren
+übrige Werte gelten.
+
+## Nachschlagen: Berechtigungen und Ports
+
+| Berechtigung | Wofür | Port |
+|---|---|---|
+| `provisioning.mapping.change`, `provisioning.mapping.approve` | Abbildung vorlegen bzw. freigeben | `TargetMappingPort` |
+| `provisioning.adoption.configure`, `provisioning.adoption.approve` | Erstübernahme | `TargetAdoptionPort` |
+| `provisioning.order.read` (mit `object.read`) | Aufträge lesen und auflisten | `ProvisioningOrderPort` |
+| `provisioning.order.decide` | Aufträge in der Quarantäne entscheiden, verworfene neu stellen | `ProvisioningOrderPort` |
+| `inventory.run`, `inventory.read`, `inventory.assign`, `inventory.exempt`, `inventory.exemption.lift` | Bestandsaufnahme | `InventoryPort` |
+| `source.configure`, `source.approve`, `source.remove`, `source.unlink` | Quelle pflegen | `SourcePort` |
+| `source.probe`, `source.run`, `source.release`, `source.report.read` | Läufe | `SourcePort` |
+| `source.block.read`, `source.block.lift` | Sperren und Sperrvermerke | `SourcePort` |
 
 ## Hintergrund
 

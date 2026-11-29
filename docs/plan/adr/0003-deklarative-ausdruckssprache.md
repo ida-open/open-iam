@@ -24,7 +24,9 @@
 [`SPEC-172`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-173`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-174`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
+[`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
+[`SPEC-460`](../../../spec/spezifikation.md#spec-460--ausdrücke-form-werte-und-typen),
+[`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen)
 
 ## Kontext
 
@@ -36,11 +38,11 @@ direkter oder transitiver Selbstabhängigkeit wird vor der Veröffentlichung abg
 Kundenskripte, SQL-Fragmente, Binärplugins und dynamische Klassen aus und verlangt für jeden Ausdruck Positivliste,
 Typprüfung und Ressourcenbudget.
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ergänzt konfigurierbare Limits
-für Auswertungsschritte, Laufzeit, Rekursion und Datenvolumen mit sicherem Abbruch ohne partielle Mutation. Die
-Jede Komposition muss dieselben Ergebnisse liefern
-([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen));
-die Ausdruckssprache gehört deshalb zur gemeinsamen Engine und nicht zu einer Komposition. Welche Funktionen und
-Operatoren die Positivliste enthält, legt
+für Auswertungsschritte, Laufzeit, Rekursion und Datenvolumen mit sicherem Abbruch ohne partielle Mutation. Jede
+Komposition muss dieselben Ergebnisse liefern
+([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)); die Ausdruckssprache
+gehört deshalb zur gemeinsamen Engine und nicht zu einer Komposition. Welche Funktionen und Operatoren die Positivliste
+enthält, legt
 [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition)
 fest; jede nicht ausdrücklich zugelassene Variante gilt als nicht erlaubt
 ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)).
@@ -55,6 +57,18 @@ Ressourcenbudget aus [`SPEC-043`](../../../spec/spezifikation.md#spec-043--engin
 Syntax, Typen, Positivliste, Verschachtelungstiefe und Zyklen und lehnt ungültige Ausdrücke ab, bevor sie wirksam
 werden.
 
+**Form.** Regeln, Prozessdefinitionen und Bedingungen eines Berechtigungsmodells verwenden denselben Ausdruck: einen
+Baum aus typisierten JSON-Knoten, ohne Textsyntax. Typen, Textformen, Signaturen, Rechenregeln und Grenzen legt die
+Spezifikation vollständig fest ([`SPEC-460`](../../../spec/spezifikation.md#spec-460--ausdrücke-form-werte-und-typen)).
+
+**Fehlende Werte.** Fehlt ein Argument, fehlt das Ergebnis; ausgewertet wird jedes Argument ohne Kurzschluss. Zahlen
+laufen nie still über und werden nie still gerundet.
+
+**Regeln.** Eine Regel hat genau eine Wirkung
+([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen)). Eine Validierung mit fehlendem Ergebnis
+weist ab, eine Entscheidungsregel trifft dann nicht zu; je berechnetem Attribut gibt es je Mandant höchstens eine Regel,
+und die Zyklenprüfung geht über alle aktiven Stände. Validierungen schützen weder verwaltete Typen noch das Löschen.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -63,6 +77,22 @@ werden.
 | B — Kundenskripte oder SQL als Ausdrücke | Unbegrenzte Ausdrucksmacht ohne eigene Sprache | Durch [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ausgeschlossen; Zyklen, Laufzeit und Speicher lassen sich vor dem Publish nicht begrenzen, und das Ergebnis hinge von der Ausführungsumgebung ab, obwohl jede Komposition identisch rechnen muss |
 | C — Ausdruckssprache eines Drittprodukts (etwa CEL, JSONata oder SpEL) hinter einem Port der Engine | Ausgereifte Sprache und Werkzeuge, keine eigene Sprachpflege; CEL ist typisiert, nicht Turing-vollständig und mit beschränkter Funktionsumgebung einsetzbar | Positivliste und Ressourcenbudget ([`SPEC-043`](../../../spec/spezifikation.md#spec-043--engine-limits)) müssen am Produkt durchgesetzt werden: Je Produkt ist zu belegen, dass Schritt-, Tiefen- und Wertgrenzen in jeder Komposition gleich zählen; ein neues Produktrelease kann Funktionen hinzufügen und damit die geschlossene Positivliste ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1) aushöhlen; Produkte wie SpEL erlauben Typ- und Methodenzugriff und widersprächen [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ohne Beschneidung; der Preis der eigenen Sprache ist Pflegeaufwand, der Preis des Produkts ist die Kontrolle über Zählung und Umfang |
 | **D — Geschlossene, typisierte DSL in der Engine** | Der Publish prüft Typen, erlaubte Operatoren, Tiefe und Zyklen statisch; die Auswertung ist deterministisch und budgetierbar und in jeder Komposition dieselbe | Die Ausdrucksmächtigkeit endet an der Positivliste; Grammatik, Typsystem und Interpreter sind selbst zu entwickeln und zu pflegen |
+
+Zur Form des Ausdrucks:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Ein Baum aus JSON-Knoten für alle drei Orte (gewählt)** | Kein Parser für eine Sprache; Typprüfung und Fehlerpfad folgen der Struktur | Pakete sind lang und von Hand mühsam zu schreiben |
+| B — Eine eigene Textsyntax | Lesbar | Grammatik und Parser sind Teil des Vertrags und der Angriffsfläche |
+| C — Je Ort eine eigene Form | Jede passt zu ihrem Zweck | Zwei oder drei Semantiken, die gleich bleiben müssten |
+
+Zu fehlenden Werten:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Fehlen schlägt durch, ohne Kurzschluss (gewählt)** | Dieselbe Regel wie bei Policy und ruhenden Beziehungen; Fehler hängen nicht an der Reihenfolge | `if` schützt weder vor fehlenden Werten noch vor einer Division durch null |
+| B — Dreiwertige Logik mit Kurzschluss | Gewohnte Schutzmuster | Ob ein Fehler auftritt, hinge vom Weg der Auswertung ab |
+| C — Fehlende Werte als Vorgabe je Typ (leer, null) | Keine Sonderfälle | Eine Validierung sähe einen nie gesetzten Wert als gesetzt |
 
 ## Konsequenzen
 
@@ -94,6 +124,7 @@ werden.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
+| Regel-E2E | `REG-E2E-003` bis `REG-E2E-007` ([`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | Regelpaket-Prüfung | Ungültige oder zyklische Ausdrücke werden vor Publish abgelehnt ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
 | Security-Negativtest | Ungültige Regelpakete werden abgelehnt, Ressourcenerschöpfung bricht ohne Mutation ab ([`SPEC-050`](../../../spec/spezifikation.md#spec-050--security-negativtests)) | `make security-negative-test` |
 

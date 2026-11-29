@@ -89,6 +89,9 @@ Nr. 1).
 | C — Micronaut oder Quarkus | Compile-Time-Verdrahtung, kurze Startzeit, kleine Laufzeit | Java-first-Frameworks mit Kotlin-Unterstützung und eigener Build-Erweiterung (Codegenerierung bzw. Augmentation) als zusätzlicher Build-Stufe; deren Einfluss auf Architekturprüfung und ABI-Diff ([`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag)) wäre zu belegen, bevor sie die Gates tragen; die Wahl von D ist auch hier eine Präferenz für das Kotlin-native, ohne Codegenerierung auskommende Framework |
 | **D — Ktor, beschränkt auf Adapter und Bootstrap** | In Kotlin geschrieben, konfiguriert ohne Klassenpfad-Scanning, modular mit kleiner Abhängigkeitsmenge; die In-Process-Testengine hält E2E-Läufe schnell | Kleineres Betriebs-Ökosystem als Spring; Verdrahtung (Konfiguration, Health, Metriken) ist selbst zu leisten; für Spring ist ein REST-Adapter über dieselben Driving Ports eigens zu bauen |
 
+Die Eigenschaften der Produkte in dieser Tabelle (Ktor, Spring Boot, Micronaut, Quarkus) sind Annahmen ohne abgelegte
+Fundstelle.
+
 ## Konsequenzen
 
 - Positiv: Der REST-Adapter ist klein und in der Referenzanwendung gekapselt; Fehlercode-Abbildung und REST-Verträge

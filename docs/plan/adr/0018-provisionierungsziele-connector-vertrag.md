@@ -30,7 +30,8 @@
 [`LH-RB-11`](../../../spec/lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele),
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
-[ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)
+[ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md),
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-005`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-017`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -85,7 +86,13 @@
 [`SPEC-319`](../../../spec/spezifikation.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung),
 [`SPEC-320`](../../../spec/spezifikation.md#spec-320--active-directory-fehlerklassen),
 [`SPEC-321`](../../../spec/spezifikation.md#spec-321--active-directory-testinstanz-der-integrations-e2e),
-[`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien)
+[`SPEC-322`](../../../spec/spezifikation.md#spec-322--active-directory-integrations-e2e-szenarien),
+[`SPEC-450`](../../../spec/spezifikation.md#spec-450--port-provisioningtarget-operationen-und-datentypen),
+[`SPEC-451`](../../../spec/spezifikation.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz),
+[`SPEC-452`](../../../spec/spezifikation.md#spec-452--abbildung-eines-ziels-schema),
+[`SPEC-453`](../../../spec/spezifikation.md#spec-453--zielkonfiguration-und-wahl-des-connectors),
+[`SPEC-483`](../../../spec/spezifikation.md#spec-483--port-der-provisionierungsaufträge),
+[`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)
 
 ## Kontext
 
@@ -149,8 +156,10 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
    [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
    Nr. 3). Lease, Versuchszähler, Wiederaufnahme aus unbekanntem Ausgang über `RECONCILING`, `RETRIES_EXHAUSTED` und die
-   manuelle Entscheidung über quarantänierte Aufträge (Wiederaufnahme oder Verwerfen, autorisiert und auditiert) sind
-   Teil dieser gemeinsamen Maschine und nicht je Familie verschieden; ihre Defaults
+   manuelle Entscheidung über quarantänierte Aufträge (Wiederaufnahme oder Verwerfen, autorisiert und auditiert; niemand
+   entscheidet über einen Auftrag zur eigenen Person,
+   [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
+   Nr. 3) sind Teil dieser gemeinsamen Maschine und nicht je Familie verschieden; ihre Defaults
    ([`SPEC-164`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`SPEC-165`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`SPEC-166`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sowie die des Zielzugriffs
@@ -197,10 +206,11 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
    [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix),
    [`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien)).
-4. **Entscheidungslogik bleibt im Katalog.** Die Abbildung fachlicher Entitlements auf Zielobjekte ist versionierte,
-   validierte, deklarative Konfiguration ohne Entscheidungslogik
-   ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 4); ein Connector
-   entscheidet nichts ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
+4. **Entscheidungslogik bleibt im Katalog.** Die Abbildung eines Ziels, darin die von Berechtigungsnamen (Entitlements)
+   auf Zuordnungen, ist versionierte, validierte, deklarative Konfiguration ohne Entscheidungslogik
+   ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 4,
+   [`SPEC-452`](../../../spec/spezifikation.md#spec-452--abbildung-eines-ziels-schema)); ein Connector entscheidet
+   nichts ([`SPEC-035`](../../../spec/spezifikation.md#spec-035--geschäftslogik-verbot-in-adaptern)).
 5. **Schutzregeln liegen im Connector, nicht im Kern**, weil nur der Connector das Protokoll des Ziels kennt und nur
    dort Maskierung, Bezeichner und Weiterleitungen geprüft werden können: Zuordnung, Definitionsrechte, Anweisungen,
    Maskierung und Transport legen [`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag)
@@ -216,9 +226,9 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
 6. **Nachweis je Familie.** Integrations-E2E gegen eine Testinstanz bzw. Emulation je Ziel und Datenbankprodukt
    ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis
    [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien)), Harness, Gates und Bericht
-   nach [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) mit den
-   familienübergreifenden Pflichtfällen `PROV-E2E-001` bis `PROV-E2E-005` (Nr. 6), Bedrohungen `THR-019` bis `THR-023`
-   mit `SEC-14` bis `SEC-18`
+   nach [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) mit allen
+   familienübergreifenden Pflichtfällen `PROV-E2E` (Nr. 6), den Bedrohungen der Provisionierungsziele und ihren
+   Security-Fällen
    ([`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele)). Die Läufe
    jedes Ziels gehören zu jedem Release; ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf blockiert es
    ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 1).
@@ -234,6 +244,30 @@ der Transportabsicherung und die Drift-Policy gelten für alle Familien einheitl
 [`SPEC-182`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-184`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Die Werkzeugklasse der Architekturprüfung, die
 den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-fitness-functions.md) fest.
+7. **Das Framework bildet die Zielvorgabe, der Connector vergleicht und schreibt.** Der Port ist typisiert
+   ([`SPEC-450`](../../../spec/spezifikation.md#spec-450--port-provisioningtarget-operationen-und-datentypen)): Das
+   Framework wendet Abbildung und Sollzustand an; der Connector liest, vergleicht mit den Regeln seines Ziels und
+   schreibt allein die Differenz, begleitet von einer Sitzung des Frameworks für Fencing und Eigentumsnachweis. Alle
+   Familien teilen ein Abbildungsschema mit zielabhängigem Geltungsbereich, Klassen und Zuordnungsarten
+   ([`SPEC-452`](../../../spec/spezifikation.md#spec-452--abbildung-eines-ziels-schema)), die der Connector selbst
+   prüft; Konfiguration und Wahl des Connectors je Ziel kommen von der Komposition
+   ([`SPEC-453`](../../../spec/spezifikation.md#spec-453--zielkonfiguration-und-wahl-des-connectors)). Aufträge und ihr
+   Paar sind Datensätze des Moduls
+   ([`SPEC-451`](../../../spec/spezifikation.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz),
+   [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)).
+8. **Aufträge über einen Driving Port.** `ProvisioningOrderPort` liest, listet und entscheidet Aufträge, auch ohne
+   Identitätsverwaltung. Lesen verlangt `provisioning.order.read` und `object.read` am Quellobjekt, Entscheiden
+   `provisioning.order.decide` je Auftrag mit erwarteter Version und `commandId`. Die Sicht trägt weder Zielvorgabe noch
+   Kennungen im Ziel, Personen oder Attributwerte
+   ([`SPEC-483`](../../../spec/spezifikation.md#spec-483--port-der-provisionierungsaufträge)).
+9. **Entfernen eines Ziels.** Ein Ziel entfernt allein der Betreiber, ausdrücklich über die Bindungen; Weglassen allein
+   entfernt nichts. In der Transaktion der Übernahme entfallen Abbildung und Erstübernahme, offene Änderungen verfallen,
+   und jeder nicht abgeschlossene Auftrag wird verworfen; das Framework ruft das Ziel nicht auf, und die Aufzeichnungen
+   verwalteter Konten bleiben
+   ([`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4,
+   [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m)). Aus der Konfiguration der Komposition darf
+   ein Ziel mit wirksamer Abbildung erst danach verschwinden; sonst scheitert die Initialisierung
+   ([`SPEC-453`](../../../spec/spezifikation.md#spec-453--zielkonfiguration-und-wahl-des-connectors) Nr. 2).
 
 ## Verglichene Alternativen
 
@@ -252,6 +286,22 @@ Für den Zugang zu Active Directory wurden zusätzlich verglichen:
 | B — Profil im LDAP-Connector | Ein Protokollclient, weniger Code | [`LH-FA-44`](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) trennt die Ziele; Verhalten, Fehlerklassen und Nachweis des LDAP-Ziels würden von Eigenheiten eines Produkts abhängen |
 | C — Eigener Connector, der ein Initialpasswort setzt und das Konto aktiviert | Neue Konten sind sofort nutzbar | Passwortvergabe ist ausgeschlossen; ein Passwort bräuchte Erzeugung, Zustellung und Schutz und stünde in Secret-Pfaden des Frameworks |
 
+Zur Aufteilung zwischen Framework und Connector:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Framework bildet die Zielvorgabe, Connector vergleicht und schreibt (gewählt)** | Kontobedarf, Positivliste und Vorschau sind in jeder Familie gleich; ein eigener Connector übersetzt nur ins Protokoll | Breite, familienneutrale Typen; das Framework vertraut darauf, dass der Connector vor jedem Schreiben fragt und die Bindung vergleicht |
+| B — Der Connector wendet Abbildung und Berechtigungsnamen selbst an | Schmaler Port | Jede Familie und jeder eigene Connector bildet anders ab; Vorschau und Neuableitung wären nicht vergleichbar |
+| C — Das Framework plant jeden Einzelaufruf am Ziel | Der Connector trifft nichts | Transaktionen über JDBC und das Ersetzen ganzer Listen passen nicht in vorgeplante Einzelaufrufe |
+
+Zum Abbildungsschema:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Ein gemeinsames Schema mit zielabhängigen Zeichenketten (gewählt)** | Ein neues Ziel ändert die öffentliche API nicht; das Framework wertet Positivliste und Kontobedarf aus | Klassen und Arten werden erst zur Laufzeit geprüft |
+| B — Ein Typ je Zielfamilie | Prüfung zur Übersetzungszeit | Jedes Ziel änderte die öffentliche API, auch ein eigener Connector wäre nicht möglich |
+| C — Freie Dokumente je Connector | Volle Freiheit | Das Framework könnte weder Positivliste noch Vorschau auswerten |
+
 ## Konsequenzen
 
 - Positiv: Ein Provisionierungsauftrag durchläuft in jeder Familie denselben Ablauf (Vorab-Abgleich, `apply`,
@@ -261,6 +311,8 @@ Für den Zugang zu Active Directory wurden zusätzlich verglichen:
   [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)).
 - Negativ: Jedes Release braucht die Integrations-E2E aller Ziele mit ihren Testumgebungen; ein fehlgeschlagener Lauf
   eines einzigen Ziels blockiert das ganze Release.
+- Negativ: Solange ein Ziel entfernt ist, bewirken Austritt, Sperre und Entzug dort nichts, und ein verworfener Auftrag
+  mit unbekanntem Ausgang wird nicht geklärt.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
   ([`SPEC-138`
   Nr. 5](../../../spec/spezifikation.md#spec-138--externe-kennung-abgleichsmerkmal-vorab-abgleich-und-verifikation),
@@ -300,9 +352,10 @@ Für den Zugang zu Active Directory wurden zusätzlich verglichen:
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Weder der generische Kern noch ein IAM-Domänenmodul importiert eine Client-Bibliothek eines Provisionierungsziels; `ARCH-NEG-10` schlägt an ([`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien), [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Port-Contract-Tests mit gemeinsamen Fixtures | Jeder Connector besteht die Fixtures einschließlich der Fehlerfälle nach [`SPEC-139`](../../../spec/spezifikation.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) ([`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) Nr. 6, [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | Integrations-E2E Active Directory | Pflichtinhalt aus [`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e): Anlegen deaktiviert ohne Passwort, erstes Aktivieren im Verzeichnis ohne Drift, abgelehnte Reaktivierung im dauerhaften Fehler, Verbindung ohne Transportabsicherung nicht aufgebaut, Drift, Fremdbestand, Entzug, Rechtegrenze, Quarantäne; in beiden Kompositionen des Nachweises | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
-| Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie die familienübergreifenden Fälle `PROV-E2E-001` bis `PROV-E2E-005` mit den Orakeln aus [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
+| Port-Contract-Fixtures | `TGT-CT` je Connector ([`SPEC-450`](../../../spec/spezifikation.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 9) | `make contract-test` |
+| Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
 | Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
-| Security-Negativtests | `SEC-14` bis `SEC-18` je Connector: Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
+| Security-Negativtests | Je Connector die Fälle zu den Bedrohungen der Zielfamilien, darunter Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/spezifikation.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
 
 Exit-Codes und Ergebnisstatus der Targets legen
 [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 1 und
@@ -314,10 +367,9 @@ Erneut prüfen, wenn
 
 - ein Pflichtfall der Integrations-E2E einer Familie
   ([`SPEC-151`](../../../spec/spezifikation.md#spec-151--scim-integrations-e2e-szenarien) bis
-  [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien), familienübergreifend
-  `PROV-E2E-001` bis `PROV-E2E-005`,
-  [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 6) nur mit
-  einer Abweichung vom gemeinsamen Ablauf bestehbar ist, die weder
+  [`SPEC-154`](../../../spec/spezifikation.md#spec-154--jdbc-integrations-e2e-szenarien), alle familienübergreifenden
+  Fälle `PROV-E2E`, [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien)
+  Nr. 6) nur mit einer Abweichung vom gemeinsamen Ablauf bestehbar ist, die weder
   [`SPEC-137`](../../../spec/spezifikation.md#spec-137--gemeinsamer-connector-vertrag) noch eine Deklaration der Familie
   trägt (Messgröße: ein solcher Fall genügt);
 - ein Connector einen Fehlerfall nur mit einem Ursachencode außerhalb der geschlossenen Menge aus

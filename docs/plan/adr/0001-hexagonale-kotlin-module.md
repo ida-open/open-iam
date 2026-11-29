@@ -60,14 +60,14 @@ Den Zuschnitt des generischen Kerns und seine Trennung von den IAM-/IGA-Modulen 
 Anwendungsschicht, Driving Adapter, Driven Adapter oder eine Rolle außerhalb des Hexagons). Eine zweite Rolle hat ein
 Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eigenen Paket `adapter.driving` bzw.
 `adapter.driven` unter seinem Basispaket; die Regeln `HEX-01` bis `HEX-06` gelten je Paket nach dessen Rolle, der Rest
-des Moduls folgt der Hauptrolle. In der Liste stehen `blf-engine`, `blf-process`, `open-iam-identity`,
+des Moduls folgt der Hauptrolle. In der Liste stehen `blf-engine`, `blf-process`, `blf-security`, `open-iam-identity`,
 `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` (Worker, darunter die der Zeitsteuerung,
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), die Messaging-Adapter `blf-messaging-kafka` und
-`blf-messaging-nats` (Consumer, [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)) und die Integrationen
-`blf-spring-boot-starter` und `blf-micronaut` (Initialisierung,
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md))
-([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Der Temporal-Adapter
-`blf-process-temporal` hat nur die Rolle Driven Adapter und steht deshalb nicht in der Liste.
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), `blf-process-temporal` (Worker der Engine,
+[ADR-0021](0021-workflow-engine.md)) und die Messaging-Adapter `blf-messaging-kafka` und `blf-messaging-nats`
+(Consumer, [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md))
+([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Die Integrationen
+`blf-spring-boot-starter` und `blf-micronaut` haben allein die Hauptrolle Driving Adapter
+([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)).
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -84,7 +84,7 @@ des Moduls folgt der Hauptrolle. In der Liste stehen `blf-engine`, `blf-process`
 | B — Hexagonale Schichtung nur über Package-Konventionen in einem Modul | Ports und Adapter ohne Mehr-Modul-Build; der Zuschnitt lässt sich durch Verschieben von Paketen ändern | Der Compiler lässt jeden Import zu, die Richtung wird erst von einer nachgelagerten Importprüfung erkannt; der Kern ist nicht als eigenes Artefakt ohne Adapter-Klassen auslieferbar, wie es [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) für einen von Spring, Kafka und Kubernetes freien Kern verlangt |
 | C — Vertikale Module je logischer Komponente (Metadata, Object, Calculation, …), jeweils intern geschichtet | Änderungen und Besitz je Komponente gebündelt; der Schnitt könnte einem verteilten Deployment folgen | Die Aufteilung auf Services ist Sache des Betriebs ([`SPEC-122`](../../../spec/spezifikation.md#spec-122--logische-komponenten)) und würde vorweggenommen; die Richtungsregeln müssten je Komponente wiederholt werden, obwohl alle Kompositionen einer Anwendung denselben Engine-Kern nutzen ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | D — Schichtmodule (Domain, Application, Adapter) mit Maven-Reaktor-Modulen statt Gradle | Maven ist das Zielformat der Publikation ([`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)): POMs entstehen ohne Umweg, und deklarierte Abhängigkeiten sind ebenfalls zur Compile-Zeit begrenzt | Maven kennt keine Trennung von `api` und `implementation`: Compile-Abhängigkeiten sind für Verbraucher transitiv sichtbar, sodass der Kern Adaptertypen nicht vor ihnen verbergen kann; zudem setzt [`SPEC-062`](../../../spec/spezifikation.md#spec-062--publikationsmetadaten-und-supply-chain) für veröffentlichte JARs neben dem POM Gradle Module Metadata voraus, und [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check), [`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests) und [`SPEC-108`](../../../spec/spezifikation.md#spec-108--publikationsinvarianten) legen Gradle-Projektkanten, Gradle-Consumer und Gradle-Plattformen fest; ein Wechsel änderte Gates, Berichte und Consumer-Nachweise, ohne dass das Lastenheft ein Build-Werkzeug vorgibt |
-| **E — Schichtmodule (Domain, Application, Adapter) mit Gradle-Modulgrenzen** | Gradle erlaubt nur deklarierte Abhängigkeiten: ein verbotener Import wird zum Kompilierfehler, eine verbotene Modulkante vom Modulgraph-Check erkannt ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); jede Komposition einer Anwendung bindet dieselben Domain- und Application-Module ein | Jede Adaptergrenze braucht Mapping zwischen Transport- oder Persistenzmodell und Domänenmodell; ein falscher Modulzuschnitt ist teurer zu korrigieren als eine Paketverschiebung, und [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) führt den Zuschnitt als Kandidatenliste |
+| **E — Schichtmodule (Domain, Application, Adapter) mit Gradle-Modulgrenzen** | Gradle erlaubt nur deklarierte Abhängigkeiten: ein verbotener Import wird zum Kompilierfehler, eine verbotene Modulkante vom Modulgraph-Check erkannt ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)); jede Komposition einer Anwendung bindet dieselben Domain- und Application-Module ein | Jede Adaptergrenze braucht Mapping zwischen Transport- oder Persistenzmodell und Domänenmodell; ein falscher Modulzuschnitt ist teurer zu korrigieren als eine Paketverschiebung, und der Zuschnitt nach [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) ist normativ |
 
 ## Konsequenzen
 
@@ -98,7 +98,7 @@ des Moduls folgt der Hauptrolle. In der Liste stehen `blf-engine`, `blf-process`
   nicht abgeschottet
   ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
   Out-of-Scope).
-- Folgepflicht: Die Abhängigkeitsrichtung je Kandidat
+- Folgepflicht: Die Abhängigkeitsrichtung je Modul
   ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
   [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)) wird als Build-Regel durchgesetzt;
   die Negativfixtures `ARCH-NEG-01` (Spring-Import im Core) und `ARCH-NEG-02` (zyklische Gradle-Abhängigkeit) aus

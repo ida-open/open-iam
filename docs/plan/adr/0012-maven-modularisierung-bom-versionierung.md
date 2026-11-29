@@ -64,6 +64,11 @@ Versionierungs- und Kompatibilitätspolitik und die Kotlin-/JDK-Supportmatrix f�
 Entscheidungsdruck: Wie viele Artefakte, wie viele BOMs und welcher Versionsrhythmus den Consumern eine konsistente
 Auflösung geben, ohne Consumer, die nur den Kern nutzen, mit der Technologie nicht genutzter Adapter zu belasten.
 
+Die Versionierung der Integrationsverträge (Pfad bzw. Typ mit Versionssuffix, tolerante Leser) gibt
+[`LH-FA-08`](../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) im Kern vor;
+die Form führt die Spezifikation ([`LH-FA-08.a`](../../../spec/spezifikation.md#lh-fa-08a--api-versionierung)). Eine
+eigene Entscheidung dazu führt diese ADR nicht: Die verbleibende Wahl der Schreibweise ist ein akzeptiertes Negativ.
+
 ## Entscheidung
 
 Wir wählen **modulare Maven-Artefakte, ein BOM und einen gemeinsamen Release-Train, in dem jedes Release alle
@@ -88,7 +93,7 @@ BLF-Artefakte veröffentlicht**.
    veröffentlicht jedes Artefakt dieses Zuschnitts, mit dokumentierter öffentlicher API und Abhängigkeitsgrenze und
    bestandenen Release-Gates; erfüllt ein Artefakt das nicht, wird nichts veröffentlicht, ausgelassen wird keines.
 4. Der Framework-Kern bleibt frei von IAM-Domänenwissen ([ADR-0008](./0008-generischer-framework-kern.md)) und
-   zusätzlich von Spring-, Micronaut-, Kafka-, NATS-, Kubernetes- und Datenbanktreiber-Abhängigkeiten; Jede Komposition
+   zusätzlich von Spring-, Micronaut-, Kafka-, NATS-, Kubernetes- und Datenbanktreiber-Abhängigkeiten. Jede Komposition
    der Anwendung nutzt denselben Engine-Kern
    ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln)).
 5. Die Release-Gates prüfen BOM und POM, Modulgrenzen, API- und Binärkompatibilität, externe Maven- und Gradle-Consumer

@@ -16,8 +16,7 @@
 [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-QA-38`](../../../spec/lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten),
 [ADR-0008](0008-generischer-framework-kern.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md),
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
-[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md), [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
 [ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md), [ADR-0053](0053-genehmigungsstufen-und-vertretung.md)
 
@@ -80,7 +79,10 @@ Cases**.
 4. **Dienstidentitäten.** Die Art `PERSON` oder `SERVICE` steht unveränderlich am Datensatz der Identität. Eine
    Dienstidentität hat eine verantwortliche Person; fällt sie weg, entstehen Eintrag und Ereignis, neue Zuweisungen
    scheitern, und nichts wird selbsttätig deaktiviert. Beide gelten als dieselbe Person
-   ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)).
+   ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)), auch für die Funktionstrennung;
+   deshalb ist das Benennen einer Verantwortlichen ein Prüfpunkt, und der Vertrag `AssignmentRevision` serialisiert
+   Änderungen an beiden ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
+   [`SPEC-341`](../../../spec/spezifikation.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze)).
 5. **Ruhende Beziehungen** ([`ARC-092`](../../../spec/architecture.md#1-komponenten-übersicht)). Beim Austritt entsteht
    je Beziehung und Stellung ein Ruheeintrag. Die Auswertung läuft mit allen und ohne die ruhenden Relationen; weichen
    die Sichten ab, ist der Wert unbestimmt, und nichts Gewährendes folgt daraus. Erst die Bestätigung durch eine
@@ -119,6 +121,14 @@ Für Beziehungen nach einem Austritt:
 | B — Beziehungen beim Austritt löschen | Einfache Auswertung | Verbote aus Beziehungen entfielen, und die Struktur ginge verloren; widerspricht [`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) |
 | C — Ruhende Relationen in der Auswertung nur ausblenden | Eine Auswertung | Eine verneinte Bedingung würde durch das Ausblenden erfüllt und gäbe Rechte |
 | D — Beziehungen leben bei der Rückkehr von selbst auf | Kein Aufwand bei der Rückkehr | Alte Rechte kehren ungeprüft zurück; widerspricht der verlangten Bestätigung |
+
+Für die Zeitzone der Datierung:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Eine Zeitzone je Installation, je Mandant festgehalten (gewählt)** | Eine Regel für alle Fälligkeiten; ein Wechsel ist erkennbar und auditiert | Mandanten in anderen Zeitzonen erleben verschobene Tagesgrenzen |
+| B — Zeitzone je Mandant | Passende Tagesgrenzen | Eine weitere Mandanteneinstellung mit Wechselregeln, die das Lastenheft nicht verlangt |
+| C — Zeitpunkte statt Kalendertage | Keine Zeitzone nötig | Eintritt und Austritt werden als Tage verwaltet; jeder Aufrufer müsste umrechnen |
 
 ## Konsequenzen
 

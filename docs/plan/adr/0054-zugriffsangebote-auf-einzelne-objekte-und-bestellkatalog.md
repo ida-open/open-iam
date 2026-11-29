@@ -69,7 +69,8 @@ als Abfrage, die je Eintrag die Prüfung des Antrags ausführt**.
    gesetzt hat, wird festgehalten und entscheidet nicht über Anfragen zu dem Objekt.
 4. **Dieselbe Anfrage.** Anfragen auf Zugriffe sind Zugriffsanfragen mit Angebot und Zielobjekt, mit denselben
    Zuständen, Stufen und Vertretungen ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
-   [ADR-0053](0053-genehmigungsstufen-und-vertretung.md)); Anfrage und Beziehung ändern sich gemeinsam oder gar nicht
+   [ADR-0053](0053-genehmigungsstufen-und-vertretung.md)), auch mit deren Ende durch eine Sicherheitssperre; Anfrage und
+   Beziehung ändern sich gemeinsam oder gar nicht
    ([`SPEC-425`](../../../spec/spezifikation.md#spec-425--zugriffsanfragen-auf-einzelne-objekte)).
 5. **Eigene Vorteile.** Antrag und Zustimmung prüfen die vorgesehene Beziehung
    ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)). Für Zustimmende und von ihnen Vertretene ist allein eine

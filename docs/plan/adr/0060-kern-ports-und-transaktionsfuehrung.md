@@ -1,0 +1,158 @@
+# ADR-0060: Kern-Ports: der Anwendungsfall führt die Transaktion
+
+**Status:** Proposed
+
+**Datum:** 2026-11-28
+
+**Autor:** Architekturentwurf
+
+**Bezug:** [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+[`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
+[`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
+[`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+[`LH-QA-02`](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf),
+[`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
+[ADR-0014](0014-solid-und-architecture-fitness-functions.md),
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0046](0046-urheber-und-prozessbefehle.md),
+[ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)
+
+**Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
+[`SPEC-440`](../../../spec/spezifikation.md#spec-440--objekt--und-relationsports),
+[`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler),
+[`SPEC-442`](../../../spec/spezifikation.md#spec-442--audit-einer-abweisung),
+[`SPEC-443`](../../../spec/spezifikation.md#spec-443--idempotenz-über-commandid),
+[`SPEC-444`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-445`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore),
+[`SPEC-457`](../../../spec/spezifikation.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung),
+[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)
+
+## Kontext
+
+[`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt, dass
+Objektänderung, Audit und Outbox gemeinsam festgeschrieben oder verworfen werden,
+[`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) Port-Verträge, die ein eigener
+Adapter erfüllen kann, und
+[`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+Fachlogik außerhalb der Adapter. [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
+n) verlangt, dass eine abgewiesene Operation ohne erfassbares Audit keine Wirkung hat, und
+[`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Schutz
+gegen wiederholte Aufrufe.
+
+Entscheidungsdruck: Führt der Persistenzadapter die Mutation als Ganzes aus, trifft jeder Adapter dieselben fachlichen
+Entscheidungen noch einmal, und ein eigener Adapter kann sie abweichend treffen. Die IAM-Module brauchen eigene
+Datensätze in derselben Transaktion, ohne dass der Persistenzadapter von ihnen abhängt oder sie eine
+Datenbankschnittstelle sehen.
+
+## Entscheidung
+
+Wir wählen **das Transaktionsskript im Anwendungsfall mit einer `UnitOfWork`, die allein Klammer ist**.
+
+1. **Schnitt.** Der Anwendungsfall entscheidet alles Fachliche (Berechtigung, Version, Schema, Regeln, Sperren).
+   `UnitOfWork` schreibt fest oder rollt zurück; die Speicher lesen, schreiben, sperren und bilden Verletzungen der
+   Datenhaltung auf Codes ab
+   ([`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler)). Der Adapter wiederholt
+   nichts; bei einem Konflikt führt der Anwendungsfall das Skript begrenzt oft erneut aus
+   ([`SPEC-445`](../../../spec/spezifikation.md#3-defaults-und-konstanten)). Objekte und Relationen haben eigene Driving
+   Ports ([`SPEC-440`](../../../spec/spezifikation.md#spec-440--objekt--und-relationsports)).
+2. **Persistenz-Ports.** Datensätze des Kerns, deren Zugriff der Vertrag selbst festlegt, haben je einen Port; alle
+   Datensätze der Module ohne Typbezug gehen über den generischen `RecordStore`, dessen Tabellen das Modul als
+   Schemaressource im Format des Frameworks liefert
+   ([`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore),
+   [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)). Der Adapter liest sie, ohne eine Klasse des Moduls
+   zu laden.
+3. **Verträge zwischen den Modulen.** Die Module arbeiten über interne Verträge in `blf-api` zusammen, darunter
+   `ObjectWriter`, `AuthorizationStep`, `CatalogView`, `ActivationParticipant`, `AuditWriter`, `CommandLedger`
+   ([`SPEC-440`](../../../spec/spezifikation.md#spec-440--objekt--und-relationsports) Nr. 6) und `StepEvaluation`
+   ([`SPEC-457`](../../../spec/spezifikation.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung)). Sie
+   sind weder Driving Ports noch öffentliche API und schaffen keine neue Modulabhängigkeit.
+4. **Audit einer Abweisung.** Bricht eine Abweisung die Transaktion ab, wird diese vollständig zurückgerollt; eine neue
+   schreibt allein das Ereignis und den vorgesehenen Folgezustand. Erst nach ihrem Commit erreicht der Code den
+   Aufrufer; gelingt sie nicht, ist das Ergebnis `PERSISTENCE_UNAVAILABLE`
+   ([`SPEC-442`](../../../spec/spezifikation.md#spec-442--audit-einer-abweisung)).
+5. **Wiederholung eines Aufrufs.** `commandId` gilt je Mandant, Aufrufer und Operation und wird in derselben Transaktion
+   aufgezeichnet wie die Wirkung. Derselbe Inhalt liefert nach erneuter Prüfung der Berechtigung das erste Ergebnis,
+   anderer Inhalt ist ein Fehler, eine Abweisung hinterlässt nichts. Systemaufrufer (Prozess, Lauf einer Quelle) werden
+   ohne Inhaltsvergleich erkannt, weil sie Felder je Versuch neu bestimmen
+   ([`SPEC-443`](../../../spec/spezifikation.md#spec-443--idempotenz-über-commandid),
+   [`SPEC-444`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+
+## Verglichene Alternativen
+
+Wer die Mutation führt:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Anwendungsfall führt das Skript, `UnitOfWork` ist Klammer (gewählt)** | Fachlogik einmal im Kern; ein Adapter ist klein und gegen Vertragsfälle prüfbar | Viele schmale Operationen je Mutation; das Skript muss ohne Wirkung außerhalb der Transaktion wiederholbar sein |
+| B — `UnitOfWork` führt Version, Regeln und Schreiben als eine Operation aus | Wenige Aufrufe, der Adapter kann sie zusammenfassen | Jeder Adapter entschiede fachlich mit; widerspricht [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) |
+| C — Port mit `begin`, `commit` und `rollback` | Freie Führung durch den Aufrufer | Vergessene Abschlüsse lassen Transaktionen offen; die Bindung an Thread bzw. Coroutine ist nicht erzwingbar |
+
+Wie Module ihre Datensätze halten:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Generischer `RecordStore` mit Schemaressourcen der Module (gewählt)** | Ein Port für jeden Adapter; neue Datensätze ändern keinen Adapter; keine Abhängigkeit des Adapters auf Module | Typsicherheit erst zur Laufzeit; Abfragen allein über Schlüssel und deklarierte Indizes |
+| B — Je Modul eigene Persistenz-Ports | Typisierte, fachnahe Verträge | Jeder Adapter implementiert alle und hinge an jedem Modul; ein eigener Adapter wäre kaum leistbar |
+| C — Module greifen selbst über eine Datenbankschnittstelle zu | Volle Abfragen | Module bänden ein Produkt und eine Technik; gemeinsame Transaktion und Mandantentrennung lägen bei jedem Modul |
+
+Wann das Audit einer Abweisung entsteht:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Eigene Transaktion nach vollständigem Rollback (gewählt)** | Nichts von der abgewiesenen Wirkung bleibt; nie zwei Verbindungen zugleich | Zwei Commits; ein Abbruch dazwischen verliert das Ereignis, der Aufrufer hat dann keine Antwort |
+| B — Savepoint in derselben Transaktion | Ein Commit | Hält alle Sperren der abgewiesenen Operation und verlangt die Fähigkeit von jedem Adapter |
+| C — Zweite Verbindung neben der offenen Transaktion | Das Ereignis entsteht auch bei gescheitertem Rollback | Bei knappem Verbindungsbestand blockiert sich die Anwendung selbst, auch am Kettenkopf |
+
+Wie wiederholte Aufrufe erkannt werden:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Aufzeichnung je Mandant, Aufrufer, Operation und Kennung mit Digest des Inhalts, befristet (gewählt)** | Keine fremde Vorabbelegung und kein fremdes Ergebnis; Wachstum begrenzt | Eine Tabelle und ein Aufräumlauf; nach Ablauf der Frist wirkt eine Wiederholung erneut |
+| B — Allein erwartete Versionen | Nichts zu speichern | Anlagen würden bei jeder Wiederholung doppelt wirken |
+| C — Kennung installationsweit eindeutig, unbefristet, auch Abweisungen aufgezeichnet | Eine Regel für alle Fälle | Wer eine Kennung vorab belegt, blockiert andere; Bestand wächst mit Personenbezug; vorübergehende Fehler blieben bestehen |
+
+## Konsequenzen
+
+- Positiv: Ein Persistenzadapter trifft keine fachliche Entscheidung; Parität zwischen Adaptern ist an
+  [`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler) prüfbar.
+- Positiv: Module bringen Datensätze mit, ohne dass sich ein Adapter oder die Modulmatrix ändert.
+- Negativ: `blf-engine` trägt die Object-Komponente zusätzlich zur Auswertung, und die internen Verträge sind technisch
+  sichtbar, obwohl sie keine öffentliche API sind.
+- Negativ: Der Hash der Auditkette entsteht im Kern, während der Kettenkopf gesperrt ist; jede erfasste Abweisung wartet
+  dort ebenfalls.
+- Negativ: Ein Client kann Ausfall, erschöpfte Konflikte und unbekannten Ausgang nicht unterscheiden und wiederholt mit
+  derselben `commandId`.
+- Negativ: Liefert ein neuer Versuch eines Systemaufrufers andere Werte oder Ziele, gilt die erste Wirkung.
+
+## Fitness Function (falls maschinell prüfbar)
+
+| Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
+|---|---|---|
+| Port-Contract-Fixtures | `PERS-CT` je Persistenzadapter ([`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make contract-test` |
+| E2E | `E2E-031` bis `E2E-034` ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Kein Persistenzadapter importiert ein IAM-Modul; Kern und IAM-Module importieren keinen Datenbanktreiber ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)) | `make architecture-check` |
+
+## Re-Evaluierungs-Trigger
+
+Erneut prüfen, wenn
+
+- ein Modul eine Abfrage braucht, die `RecordStore` nicht ausdrückt, und sie nicht über einen deklarierten Index
+  erreichbar ist;
+- ein Persistenzadapter eine Zusage nach `PERS-CT` nur mit fachlicher Logik erfüllen kann;
+- die Messung nach [`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance) oder
+  [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) die Zahl der Aufrufe je
+  Mutation oder den Kettenkopf als Engpass ausweist;
+- ein Lauf eine Doppelwirkung innerhalb der Aufbewahrungsfrist einer `commandId` zeigt (Messgröße: ein Fall).
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-11-28 | Proposed | — |

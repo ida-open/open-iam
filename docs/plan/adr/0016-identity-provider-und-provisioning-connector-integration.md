@@ -50,7 +50,8 @@
 [`SPEC-150`](../../../spec/spezifikation.md#spec-150--connector-artefakte-und-abhängigkeitsregeln-der-zielfamilien),
 [`SPEC-162`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-163`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-220`](../../../spec/spezifikation.md#spec-220--keycloak-gegenstand-operationen-und-abgleich)
+[`SPEC-220`](../../../spec/spezifikation.md#spec-220--keycloak-gegenstand-operationen-und-abgleich),
+[`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)
 
 ## Kontext
 
@@ -111,9 +112,14 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
    [`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext)); den Fehlercode
    `TOKEN_REJECTED` und die Transportabbildung legen
    [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) und
-   [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) fest. In den
-   Sicherheitskontext setzt der Adapter neben dem Mandanten höchstens eine Angabe zur Identität aus einem konfigurierten
-   Claim. Welche Identität der Principal ist, bestimmt allein die Zuordnung des Frameworks
+   [`SPEC-129`](../../../spec/spezifikation.md#spec-129--transportabbildung-der-fehlercodes) fest. Welcher Claim welches
+   Feld speist, steht allein in der Konfiguration des Adapters
+   ([`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)): Mandant
+   und Angabe zur Identität kommen nur aus benannten Claims; `permissions` stammen allein aus dem Claim, den
+   `permissionsClaim` nennt, ohne Voreinstellung, sodass weder `scope` noch Rollen oder Gruppen ungenannt beitragen;
+   `principalType` ist der Text des Claims aus `principalTypeClaim` und ohne den Schlüssel `unknown`. Eine ungültige
+   Konfiguration scheitert bei der Initialisierung, und Claims nennt sie allein auf der obersten Ebene des Tokens.
+   Welche Identität der Principal ist, bestimmt allein die Zuordnung des Frameworks
    ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); eine abweichende Angabe weist es ab.
    Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on bleiben beim Identity Provider. Die Fachautorisierung trifft die
    Policy-Prüfung des Frameworks; eine Keycloak-Adminrolle ist keine IAM-Berechtigung, weil Keycloak sonst zum
@@ -134,7 +140,8 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
    `aud`-Prüfung allein schließt ein ID-Token mit passender Audience nicht aus. Ratenbegrenzter Abruf bei unbekanntem
    `kid`: Ein ungebremster Abruf ließe sich zur Last auf den Issuer-Endpunkt missbrauchen; bereits geladene Schlüssel
    bleiben bei Nichterreichbarkeit gültig, weil sonst jeder IdP-Ausfall alle Aufrufe sperrte. Abrufintervall,
-   Cache-Dauer und Mindestabstand beim unbekannten `kid` sind konfigurierbare Defaults
+   Cache-Dauer und Mindestabstand beim unbekannten `kid` sind Defaults ohne Schlüssel in der Konfiguration des
+   Adapters
    ([`SPEC-157`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`SPEC-158`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
    [`SPEC-159`](../../../spec/spezifikation.md#3-defaults-und-konstanten)); die Zeittoleranz ist der Default
@@ -169,7 +176,9 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
    [`SPEC-163`](../../../spec/spezifikation.md#3-defaults-und-konstanten) je Aufruf erzwingen kann. Basispfad und Realm
    sind Konfiguration, damit die unterstützten Keycloak-Versionen (Default
    [`SPEC-170`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) ohne Codeänderung am Endpunkt-Präfix
-   auskommen. Die Zuordnung der Antworten der Admin API zu Fehlerklassen und Zuständen legen
+   auskommen. Port, Abbildung und manuelle Entscheidung über Aufträge, auch ihre Sperre für die eigene Person, sind die
+   des gemeinsamen Vertrags ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md)). Die Zuordnung der Antworten
+   der Admin API zu Fehlerklassen und Zuständen legen
    [`SPEC-135`](../../../spec/spezifikation.md#spec-135--fehlerklassen-der-keycloak-admin-api) und
    [`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
    Nr. 3 fest; der Connector enthält keine fachliche Regel-Engine
@@ -227,7 +236,7 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
 |---|---|---|
 | A — Eigenbau auf den JDK-Kryptoprimitiven | Keine Fremdabhängigkeit | Sicherheitskritischer Eigencode für JWS-Verarbeitung, JWKS-Cache und Rotation; jeder Fehler ist ein Bypass der Vertrauensgrenze |
 | **B — JOSE-/JWT-Bibliothek ohne Framework-Bindung (Kandidaten: Nimbus JOSE+JWT, jose4j, java-jwt)** | Geprüfte Verarbeitung von JWS und JWKS; im Adaptermodul gekapselt und austauschbar | Eine Fremdabhängigkeit mit eigenem Release-Rhythmus; die Algorithmus-Erzwingung ist je Bibliothek eigens durch die Negativtests nachzuweisen |
-| C — Resource-Server-Unterstützung eines Anwendungs-Frameworks (Kandidaten: Spring Security, Ktor-Authentifizierung) | Fertige Filterkette und Konfiguration | Bindet den generischen Adapter an ein Web-Framework, dessen Wahl nach [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 1 nicht das Framework betrifft und das für die Library-Module keine Pflicht sein darf ([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) |
+| C — Resource-Server-Unterstützung eines Anwendungs-Frameworks (Kandidaten: Spring Security, Ktor-Authentifizierung) | Fertige Filterkette und Konfiguration | Bindet den generischen Adapter an ein Web-Framework, dessen Wahl Sache der Anwendung ist und das für die Library-Module keine Pflicht sein darf ([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) |
 | D — Token-Introspection am IdP statt lokaler Validierung | Widerruf wirkt sofort; kein JWKS-Cache | [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze) verlangt die kryptographische Signaturprüfung; jede Anfrage hinge an der Erreichbarkeit des IdP |
 
 ### Werkzeugklasse für den Keycloak-Admin-Zugriff
@@ -266,6 +275,9 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 - Negativ: Gecachte Schlüssel gelten bis zur nächsten Aktualisierung; ein beim IdP widerrufener Schlüssel wirkt im
   Adapter erst nach Ablauf der Cache-Dauer `JWKS_CACHE_TTL`
   ([`SPEC-158`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+- Negativ: Wer beim Identity Provider einen in der Konfiguration genannten Claim setzt, bestimmt die Eingaben, die
+  daraus entstehen; ohne `permissionsClaim` greifen Regeln nicht, die an Berechtigungen des Sicherheitskontexts
+  hängen.
 - Negativ: Der testeigene Issuer der OIDC-Negativtests deckt keine IdP-spezifischen Abweichungen bei Claim-Form und
   Token-Typ ab; `KC-E2E-001` und `KC-E2E-002` gegen den echten Keycloak schließen diese Lücke, und die Typregel ist je
   Issuer zu konfigurieren.
@@ -286,7 +298,7 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kein Keycloak-SDK und keine Keycloak-REST-Abhängigkeit in `blf-api` und im Kern, keine JWT-Bibliothek dort, keine Rückkante vom Kern zum Keycloak-Adapter ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); die Regelkonfiguration führt die Keycloak-Koordinaten und die gewählte JWT-Bibliothek als verbotene Kernabhängigkeit | `make architecture-check` |
-| OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`): jeweils `TOKEN_REJECTED` und keine Mutation, Secrets nicht in Logs und Reports ([`SPEC-096`](../../../spec/spezifikation.md#spec-096--authentisierungs--und-connector-negativtests), [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` |
+| OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`), Berechtigungsclaim falschen Typs: jeweils `TOKEN_REJECTED` und keine Mutation; ungültige Adapterkonfiguration: `OIDC_CONFIGURATION_INVALID`; ohne `permissionsClaim` leere `permissions`; Secrets nicht in Logs und Reports ([`SPEC-096`](../../../spec/spezifikation.md#spec-096--authentisierungs--und-connector-negativtests), [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` |
 | Keycloak-Container mit Digest-fixiertem Image und Realm-Import | `KC-E2E-001` und `KC-E2E-002`: gültiges Token führt zu genau einer autorisierten Mutation; ungültige Signatur, Issuer, Audience, Ablauf und ID-Token führen zu `TOKEN_REJECTED` (REST: 401, [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) ohne Mutation und Provisionierung ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 | Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-010`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/spezifikation.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010` ([`SPEC-097`](../../../spec/spezifikation.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 | Report-Prüfung (JUnit XML und JSON) | Die Berichte tragen die Komposition (`runtime`), Commit, Artefakt-Digest, Image-Digest, Keycloak-Version und Evidence-Referenzen, enthalten keine Secrets, und kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [`ARC-044`](../../../spec/architecture.md#arc-044--testgrenzen-und-parität-der-kompositionen)) | `make keycloak-e2e-report` |

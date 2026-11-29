@@ -22,10 +22,21 @@ Mandanten darf ihn niemand (Deny-by-default, [Autorisierung](autorisierung-einri
    [zugeordnete, aktive Identität](autorisierung-einrichten.md#principals-identitäten-zuordnen) der Art `PERSON` hat;
    sonst wird die Entscheidung abgewiesen.
 3. Benennen Sie den **Security Officer** über `SystemRoleProvider` und teilen Sie ihm die Rechte in der Policy zu. Er
-   genehmigt Ausnahmen der Funktionstrennung, entscheidet überfällige Rezertifizierungen, hebt eine Sicherheitssperre
-   auf und ändert ein fälliges Austrittsdatum.
+   genehmigt Ausnahmen der Funktionstrennung, entscheidet überfällige Rezertifizierungen, hebt eine
+   [Sicherheitssperre](identitaeten-verwalten.md#eine-sicherheitssperre-aufheben) auf und ändert ein fälliges
+   Austrittsdatum.
 
-**Ohne weitere Berechtigung** liest und zieht nur der Antragsteller seine eigene Zugriffsanfrage zurück.
+Welche Aktion welche Berechtigung braucht, steht in
+[Berechtigungen und Ports der Governance](#nachschlagen-berechtigungen-und-ports-der-governance).
+
+**Erfolg:** Eine Abfrage mit [`check`](autorisierung-einrichten.md#berechtigungen-prüfen-und-erklären) nennt für die
+benannten Personen `ALLOW` bzw. `POSSIBLE`, und eine Probeentscheidung gelingt.
+
+**Wenn es scheitert:** `ACCESS_DENIED` trotz Benennung: Die Regel der Policy fehlt oder greift nicht.
+`IDENTITY_CONTEXT_MISSING`: Die Identität ist nicht zugeordnet.
+
+**Ohne weitere Berechtigung** ist allein zulässig: Der Antragsteller liest seine eigene Zugriffsanfrage und zieht sie
+zurück, und vertretene und vertretende Person lesen und beenden ihre Vertretung.
 
 **Zur selben Person** gehören alle ihre Principals und die Dienstidentitäten, die sie verantwortet. Viele Regeln
 verlangen **zwei verschiedene Personen** (Vier-Augen-Regel).
@@ -45,6 +56,8 @@ Person neu als verantwortlich benennen (`SELF_APPOINTMENT_REJECTED`). Mit der au
 2. Legen Sie je Stufe fest, [wer zustimmt und wie oft](#nachschlagen-angaben-einer-rolle-und-ihre-stufen).
 3. Legen Sie die Änderung vor.
 4. [Lassen Sie sie freigeben](#eine-rollenänderung-freigeben).
+
+**Erfolg:** Die Änderung ist offen und wartet auf die Freigabe.
 
 **Wenn es scheitert:** `ROLE_DEFINITION_INVALID` (zu wenige Verantwortliche oder benannte Genehmigende, keine, mehr als
 drei oder ungültige Stufen, ungültige Identitätsarten, Höchstdauer unter 1, ungültiger oder doppelter
@@ -66,7 +79,9 @@ Typerweiterung, Löschen) wirkt **erst, wenn ein anderer Principal als der Ände
 bisherige Definition; eine neu angelegte Rolle kann weder beantragt noch zugewiesen werden. Es gibt keinen Weg an der
 Freigabe vorbei, auch nicht über die Objektverwaltung.
 
-**Wer:** ein zweiter Principal mit der Freigabeberechtigung, nicht dieselbe Person wie der Ändernde.
+**Wer:** ein zweiter Principal mit der Freigabeberechtigung, nicht dieselbe Person wie der Ändernde. Nicht
+freigegeben wird, solange die vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist (auch mit fälligem
+Austritt): `ACCESS_DENIED`; die Änderung bleibt offen, Ablehnen und Zurückziehen gehen.
 **Niemand gibt eine Änderung an der eigenen Rolle frei:** Abgewiesen wird, wenn eine Identität seiner Person die Rolle
 trägt (nicht beendete Zuweisung, auch noch nicht begonnene) oder Begünstigter einer offenen Anfrage auf sie ist. Sorgen
 Sie je Rolle für einen Freigebenden, der sie nicht trägt; bei einer Rolle, die fast alle tragen, ist das ein eigener
@@ -80,7 +95,9 @@ Kennzeichen, **nicht** Name, Beschreibung oder Typerweiterungen: Diese stehen in
 Löschen der Rolle verloren. Brauchen Sie sie für Prüfungen, bewahren Sie sie selbst auf.
 
 **Wenn es scheitert:** Passt die Änderung nicht mehr (etwa Zuweisung zu einer zu löschenden Rolle), wird die Freigabe
-abgewiesen, und die Änderung bleibt offen.
+abgewiesen, und die Änderung bleibt offen. Weitere Gründe: `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`,
+`ACCESS_DENIED`, `SELF_APPOINTMENT_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `ROLE_CHANGE_STATE_INVALID` (nicht mehr
+offen).
 
 **Wirkung der Freigabe:**
 
@@ -94,6 +111,8 @@ abgewiesen, und die Änderung bleibt offen.
 
 1. Räumen Sie Zuweisungen, offene Anfragen und Funktionstrennungsregeln ab, die sie nennen.
 2. Legen Sie das Löschen vor und lassen Sie es freigeben.
+
+**Erfolg:** Nach der Freigabe ist die Rolle nicht mehr vorhanden.
 
 **Wenn es scheitert:** `ROLE_IN_USE`.
 
@@ -118,9 +137,9 @@ oder genehmigt).
 `ACCESS_REQUEST_DUPLICATE`, `ACCESS_REQUEST_INVALID` (Begründung fehlt, Gültigkeit bei Entzug),
 `IDENTITY_NOT_ASSIGNABLE`, `IDENTITY_KIND_NOT_ALLOWED`, `SOD_CONFLICT`.
 
-**Frist:** Die Antragsfrist stellen Sie je Installation ein (ganze Tage, mindestens einer, Voreinstellung 14); sie
-beginnt mit dem Antrag. Während der Mandant gesperrt ist, ruht der Verfall; ein während eines Ausfalls fälliger wird
-nachgeholt.
+**Frist:** Die Antragsfrist stellen Sie je Installation mit `ACCESS_REQUEST_PERIOD` ein (ganze Tage, mindestens
+einer, Voreinstellung 14; ungültig ist `GOVERNANCE_CONFIGURATION_INVALID`); sie beginnt mit dem Antrag. Während der
+Mandant gesperrt ist, ruht der Verfall; ein während eines Ausfalls fälliger wird nachgeholt.
 
 ## Mehrere Zugriffe auf einmal beantragen
 
@@ -130,16 +149,19 @@ nachgeholt.
 
 1. Stellen Sie die Posten zusammen, etwa aus dem [Katalog](#anzeigen-was-beantragbar-ist): je Posten eine Rolle **oder**
    ein Zugriffsangebot mit Zielobjekt, wahlweise Beginn und Ende. Dazu **eine** Identität und **eine** Begründung.
-2. Prüfen Sie vorab (`previewBundle`). Das Ergebnis nennt je Posten, was ihn unzulässig macht, auch Konflikte der
-   Posten untereinander, etwa der Funktionstrennung. Es entsteht nichts.
+2. Prüfen Sie vorab (`previewBundle`). Das Ergebnis nennt je Posten **alle** Gründe, die ihn unzulässig machen, auch
+   Konflikte der Posten untereinander, etwa der Funktionstrennung. Es entsteht nichts. Allein eine fehlende
+   Berechtigung oder eine nicht vorhandene Identität, Rolle, ein Angebot oder Zielobjekt beendet die Prüfung eines
+   Postens; eine Prüfung, deren Eingabe wegen eines früheren Fehlers fehlt, entfällt. Prüfen Sie nach dem Beheben
+   erneut.
 3. Beheben Sie die Fehler und reichen Sie ein (`submitBundle`).
 
 **Erfolg:** Je Posten entsteht eine gewöhnliche Anfrage, alle mit derselben Sammelkennung. Jede wird für sich genehmigt,
 ausgeführt oder abgelehnt; **ein Teil kann gelingen und ein anderer nicht**. Genehmigende sehen nur ihre Anfragen.
 
 **Wenn es scheitert:** `ACCESS_BUNDLE_REJECTED`: Mindestens ein Posten ist unzulässig, und **es entsteht keine
-Anfrage**; die Antwort nennt je Posten die Fehler. `ACCESS_REQUEST_INVALID`: Begründung fehlt, kein oder zu viele
-Posten.
+Anfrage**; die Antwort nennt je Posten dieselben Gründe wie die Vorschau. `ACCESS_REQUEST_INVALID`: Begründung fehlt,
+kein oder zu viele Posten.
 
 **Alle zurückziehen:** Als Antragsteller ziehen Sie mit `withdrawBundle` alle noch beantragten Anfragen der
 Sammelanfrage zurück; genehmigte und abgeschlossene bleiben. Einzeln geht das wie bei jeder Anfrage.
@@ -149,6 +171,7 @@ Sammelanfrage zurück; genehmigte und abgeschlossene bleiben. Einzeln geht das w
 - Eine Sammelanfrage gilt für eine Identität und nur für Zuweisungen, nicht für Entzüge.
 - Höchstzahl der Posten je Installation: `ACCESS_BUNDLE_MAX_ITEMS`, Voreinstellung 20.
 - Konflikte mit **früher** gestellten offenen Anfragen zeigen sich erst bei Genehmigung oder Ausführung.
+- Wirkungen, die erst aus mehreren Posten zusammen folgen, prüft erst die jeweilige Zustimmung.
 
 ## Eine Anfrage genehmigen oder ablehnen
 
@@ -183,13 +206,19 @@ Audit. Steht ein Hindernis schon fest, bleibt die Anfrage beantragt.
 **Zustände:** [Zustände einer Zugriffsanfrage](#nachschlagen-zustände-einer-zugriffsanfrage).
 
 **Wer darf lesen:** der Antragsteller seine eigene ohne weitere Berechtigung; Verantwortliche der Rolle bzw. des
-Zielobjekts und die wirksame Vorgesetzte, wenn die Policy ihnen das Entscheiden erlaubt; **wer die Anfrage gerade
+Zielobjekts und die wirksame Vorgesetzte, wenn die Policy ihnen das Entscheiden erlaubt, **auch nach dem Ende der
+Anfrage und samt Begründung**; **wer die Anfrage gerade
 entscheiden darf**, auch als benannte Genehmigende oder in Vertretung, solange das gilt; sonst nur mit
 `access.request.read`. Nach der eigenen Entscheidung, während einer anderen Stufe und nach dem Ende der Anfrage sehen
 benannte Genehmigende und Vertretungen sie also nur mit `access.request.read`. Begründungen sieht nur, wer lesen darf;
 Listen enthalten nur lesbare Anfragen.
 
-Ob die Provisionierung im Ziel gelungen ist, zeigt nicht „ausgeführt“, sondern der Provisionierungsauftrag.
+**Erfolg:** Sie sehen die Anfrage mit Zustand und, wer lesen darf, Begründung.
+
+**Wenn es scheitert:** `ACCESS_DENIED`; eine Liste enthält nur, was Sie lesen dürfen.
+
+Ob die Provisionierung im Ziel gelungen ist, zeigt nicht „ausgeführt“, sondern der
+[Provisionierungsauftrag](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden).
 
 **Eine gescheiterte Anfrage beheben:** Lesen Sie den Grund, beheben Sie die Ursache und beantragen Sie neu (ohne
 Teilwirkung). Die [Gründe des Scheiterns](#nachschlagen-gründe-des-scheiterns) sind eine feste Menge.
@@ -202,8 +231,9 @@ vorübergehender technischer Fehler oder die Sperre des Mandanten lässt eine An
 nachgeholt.
 
 **Entfallende Zustimmungen:** Eine Zustimmung entfällt endgültig, wenn der Zustimmende in die Sicherheitssperre wechselt
-oder danach die Vorgesetzte des Begünstigten setzt bzw. die Verantwortliche seiner Dienstidentität benennt, bei
-Vertretung auch mit der Sicherheitssperre der vertretenen oder festlegenden Person. Mit ihr entfallen die
+oder danach die Vorgesetzte des Begünstigten setzt, die Verantwortliche seiner Dienstidentität benennt bzw. eine
+Verantwortliche des Zielobjekts festlegt, bei Vertretung auch mit der Sicherheitssperre der vertretenen oder
+festlegenden Person. Mit ihr entfallen die
 Zustimmungen aller späteren Stufen. Eine genehmigte Anfrage ist dann wieder beantragt; ihre Frist läuft weiter.
 
 ## Anzeigen, was beantragbar ist
@@ -251,32 +281,65 @@ Niemand legt sich selbst fest.
 Voreinstellung 90), `DEPUTYSHIP_CONFLICT` (Überschneidung), `DEPUTYSHIP_STATE_INVALID` (nicht mehr aktiv),
 `SELF_APPOINTMENT_REJECTED`.
 
+**Wann sie wirkt:** innerhalb ihrer Gültigkeit, solange die vertretene Person aktiv oder beurlaubt und die
+Vertretung selbst aktiv ist. Steht eine der beiden Personen unter Sicherheitssperre, wartet sie auf den Eintritt oder
+ist sie ausgetreten (auch mit fälligem Austritt), wirkt sie nicht.
+
+**Wann sie endet:** mit der Frist, durch Beenden, mit Austritt oder Löschen eines Beteiligten und, wenn die
+Vorgesetzte sie festlegte, mit deren Wechsel. **Eine Sicherheitssperre beendet jede Vertretung, die die gesperrte
+Person festgelegt hat,** die eigene wie die als Vorgesetzte festgelegte; mit dem Aufheben lebt sie nicht auf, legen
+Sie sie neu fest. Eine andere Vertretung eines gesperrten Beteiligten ruht und wirkt nach dem Aufheben wieder.
+
 **Grenzen:** Die Vertretung darf nur, was die vertretene Person dort selbst dürfte. Ausschlüsse gegen Vertretung oder
 Vertretene gelten; wer festgelegt hat, ist weder Antragsteller noch Begünstigter noch dieselbe Person. Sie ist nicht
-weitergebbar; die Eskalation an den Security Officer und andere entscheidende Handlungen vertritt niemand. Während einer
-Beurlaubung der vertretenen Person wirkt sie, unter deren Sicherheitssperre nicht. Sie endet mit Frist, Beenden,
-Austritt oder Löschen eines Beteiligten und, wenn die Vorgesetzte sie festlegte, mit deren Wechsel.
+weitergebbar; die Eskalation an den Security Officer und andere entscheidende Handlungen vertritt niemand.
 **Restrisiko:** Eine Vorgesetzte kann eine Vertretung festlegen, die mit ihr zusammenwirkt; anschließende Vertretungen
 lassen sich im Voraus festlegen.
 
 ## Eine direkte Zuweisung oder einen Entzug vornehmen
 
-- **Niemand weist sich selbst eine Rolle direkt zu**, auch keiner verantworteten Dienstidentität und auch nicht ohne
-  Genehmigungskennzeichen (`FOUR_EYES_VIOLATION`). Beantragen Sie die Rolle.
-- Braucht eine Rolle eine Genehmigung, weist das Framework jede **direkte Zuweisung** ab, auch aus dem Regelkatalog
-  (`ROLE_APPROVAL_REQUIRED`), auch wenn Ihre Anwendung die Anfragen nicht einbindet. Soll eine Regel zuweisen, heben Sie
-  das Kennzeichen auf (Rollenänderung mit Freigabe).
+**Wann:** wenn eine Rolle ohne Genehmigung zugewiesen oder eine Zuweisung ohne Anfrage beendet werden soll.
+
+**Voraussetzungen:** `role.assign` bzw. `role.revoke`. Zum Zuweisen trägt die Rolle kein Genehmigungskennzeichen, die
+Identität ist nicht ausgetreten oder gelöscht (eine Dienstidentität hat eine wirksame Verantwortliche), und sie
+gehört nicht zu Ihrer Person.
+
+**Schritte (`RoleAssignmentPort`):**
+
+1. Zum Zuweisen nennen Sie Identität, Rolle und wahlweise Beginn und Ende
+   ([Befristen](#einen-zugriff-befristen-und-verlängern)).
+2. Zum Entziehen nennen Sie die Zuweisung.
+
+**Erfolg:** Die Zuweisung ist `ACTIVE`, bei künftigem Beginn oder vor dem Eintritt der Identität `SCHEDULED`; nach dem
+Entzug beendet. Audit
+`ROLE_ASSIGNMENT_CHANGE`; der [Bericht](#berechtigungsberichte-abrufen) der Identität zeigt den Stand, die
+[Provisionierungsaufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) das Ergebnis in den
+Zielen.
+
+**Wenn es scheitert:** `FOUR_EYES_VIOLATION` (eigene Person: Beantragen Sie die Rolle), `ROLE_APPROVAL_REQUIRED`
+(Genehmigung nötig), `IDENTITY_NOT_ASSIGNABLE`, `IDENTITY_KIND_NOT_ALLOWED`, `ASSIGNMENT_ALREADY_EXISTS`,
+`ASSIGNMENT_VALIDITY_INVALID`, `ASSIGNMENT_DURATION_EXCEEDED`, `SOD_CONFLICT`, `ROLE_NOT_ASSIGNED` (nichts zu
+entziehen), `OWN_ADVANTAGE_REJECTED`, `ACCESS_DENIED`.
+
+**Grenzen:**
+
+- Braucht eine Rolle eine Genehmigung, weist das Framework jede direkte Zuweisung ab, auch aus dem Regelkatalog und
+  auch, wenn Ihre Anwendung die Anfragen nicht einbindet. Soll eine Regel zuweisen, heben Sie das Kennzeichen auf
+  (Rollenänderung mit Freigabe).
+- Niemand weist sich selbst eine Rolle direkt zu, auch keiner verantworteten Dienstidentität und auch nicht ohne
+  Genehmigungskennzeichen.
 - Ohne Anfrage möglich bleiben der direkte Entzug (soweit erlaubt), Entzüge durch Lebenszyklus, Fristende und
   Rezertifizierung und das Beenden durch einen Prozess für Zuweisungen, die ein Prozess desselben Regelpakets angelegt
-  hat. Einer gelöschten oder ausgetretenen Identität wird keine Rolle zugewiesen; Entzüge bleiben möglich.
+  hat. Entzüge bleiben auch für ausgetretene Identitäten möglich.
 
 ## Ein Zugriffsangebot anlegen
 
 **Wann:** wenn nicht eine Rolle, sondern eine Beziehung zu einem Objekt beantragbar sein soll, etwa die Mitgliedschaft
 in einem Projekt. Der Zugriff **ist** diese Beziehung: Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder.
 
-**Voraussetzungen:** Die Beziehungsart ist im Code deklariert, mit Identitäten an genau einem Ende, und das Framework
-führt sie nicht selbst. Prüfen Sie vorher
+**Voraussetzungen:** Die Beziehungsart ist im Code deklariert, mit Identitäten an genau einem Ende und der
+Mindestanzahl 0 (`min` 0, damit der Zugriff entfernbar ist), und das Framework führt sie nicht selbst. Prüfen Sie
+vorher
 [Ihr Berechtigungsmodell](autorisierung-einrichten.md#ein-modell-für-zustimmende-zu-zugriffen-entwerfen).
 
 1. Legen Sie die [Angaben des Angebots](#nachschlagen-angaben-eines-zugriffsangebots) fest.
@@ -287,7 +350,8 @@ führt sie nicht selbst. Prüfen Sie vorher
 
 **Wenn es scheitert:** `ACCESS_OFFER_INVALID`, `ACCESS_OFFER_CHANGE_PENDING`, `ACCESS_OFFER_IN_USE` (Löschen mit offener
 Anfrage), `FOUR_EYES_VIOLATION`: Niemand gibt eine Änderung frei, solange eine eigene Identität einen Zugriff aus dem
-Angebot hat oder beantragt.
+Angebot hat oder beantragt. `ACCESS_DENIED` auch, solange die vorlegende Person unter Sicherheitssperre steht oder
+ausgetreten ist; die Änderung bleibt offen.
 
 **Folgen:** Bestehende Beziehungen bleiben von Änderungen unberührt. Funktionstrennung gilt für Angebote nicht.
 Zugriff auf alle Objekte eines Teilbaums mit einem Antrag, Beziehungen ohne Identität und Gegenstände außerhalb des
@@ -305,39 +369,80 @@ System die festlegende Person nicht.
 
 ## Eine Funktionstrennungsregel festlegen
 
-**Wann:** wenn eine Identität bestimmte Rollen nicht zugleich tragen soll.
+**Wann:** wenn eine Person bestimmte Rollen nicht zugleich tragen soll.
+
+**Die Regel gilt je Person:** Eine Identität und die Dienstidentitäten, die sie verantwortet (auch während die
+Verantwortung nicht wirksam ist), zählen zusammen, gleich an welcher die Rollen hängen.
+
+**Schritte:**
 
 1. Nennen Sie mindestens zwei Rollen des Mandanten und eine Begründung. Die Regel gehört zum Regelkatalog und wird
-   [wie ein Regelpaket](autorisierung-einrichten.md#ein-regelpaket-oder-modell-freigeben-und-aktivieren) freigegeben.
-2. Bereinigen Sie die gemeldeten bestehenden Konflikte durch Entzug oder Ausnahme.
+   [wie ein Regelpaket](autorisierung-einrichten.md#ein-regelpaket-oder-modell-freigeben-und-aktivieren) freigegeben
+   ([Paket schreiben](regelpakete.md)).
+2. Bereinigen Sie die gemeldeten bestehenden Konflikte durch Entzug oder Ausnahme; abrufbar mit `sod.conflict.read`.
 
 **Erfolg:** Neue Verstöße werden abgewiesen. Eine neue oder geänderte Regel **meldet** bestehende Konflikte (abrufbar
-und im Audit), **entzieht aber nichts**. Ein Konflikt besteht, wenn sich die Gültigkeit zweier Rollen bei einer
-Identität überschneidet. Sie gilt für Rollen, nicht für Zugriffsangebote.
+und im Audit), **entzieht aber nichts**. Ein Konflikt besteht, wenn sich die Gültigkeit zweier Rollen einer Person
+überschneidet. Sie gilt für Rollen, nicht für Zugriffsangebote.
 
-**Wann geprüft wird:** beim Antrag (keine Anfrage), bei der Genehmigung (abgewiesen, bleibt beantragt), bei der
-Ausführung (Anfrage scheitert), bei der direkten Zuweisung (keine Zuweisung), in der Rezertifizierung (Bestätigung
-abgewiesen). Gleichzeitige Zuweisungen umgehen die Prüfung nicht. Die Abweisung (`SOD_CONFLICT`) nennt die Regel.
+**Wann geprüft wird:**
+
+| Prüfpunkt | Wirkung der Abweisung |
+|---|---|
+| Antrag | keine Anfrage |
+| Genehmigung | abgewiesen, die Anfrage bleibt beantragt |
+| Ausführung | die Anfrage scheitert |
+| direkte Zuweisung | keine Zuweisung |
+| Bestätigung in der Rezertifizierung | die Position bleibt offen |
+| [Benennen einer Verantwortlichen](identitaeten-verwalten.md#eine-dienstidentität-führen) einer Dienstidentität | keine Benennung |
+
+Gleichzeitige Zuweisungen, auch an verschiedene Identitäten einer Person, umgehen die Prüfung nicht. Entzüge und der
+Wegfall einer Verantwortlichen werden nie abgewiesen. Die Abweisung (`SOD_CONFLICT`) nennt die Regel.
+
+**Wenn die Freigabe der Regel scheitert:** `RULE_PACKAGE_REJECTED` (weniger als zwei Rollen, Begründung fehlt) und die
+[Fehlerkennungen der Freigabe](autorisierung-einrichten.md#nachschlagen-fehlerkennungen-der-freigabe).
 
 **Grenzen:** Regeln auf einzelnen Berechtigungen, Konflikte aus nicht verwalteten Zuordnungen im Ziel und eine
-Risikobewertung gibt es nicht.
+Risikobewertung gibt es nicht. Mit dem Wegfall oder Wechsel der Verantwortung sind es verschiedene Personen, auch wenn
+die frühere Verantwortliche Zugangsdaten der Dienstidentität behält.
 
 ## Eine Ausnahme von der Funktionstrennung genehmigen
 
-**Wann:** Der Antrag auf die zweite Rolle wurde wegen des Konflikts abgewiesen. Eine Ausnahme gilt für **genau eine
-Identität und eine Regel**, trägt Begründung und Ende, höchstens 90 Tage nach der Genehmigung (ein späteres Ende wird
-abgewiesen, nicht gekürzt).
+**Wann:** Ein Antrag, eine Zuweisung oder eine Benennung wurde wegen eines Konflikts abgewiesen. Eine Ausnahme nennt
+**eine Identität und eine Regel** und gilt für die Identitäten, die **bei der Genehmigung** zur Person dieser Identität
+gehören.
 
-1. Der Security Officer genehmigt die Ausnahme (Policy muss erlauben). Er darf nicht der Begünstigte sein.
+**Voraussetzungen:** Nur der Security Officer mit `sod.exception.approve`, **an jeder Identität dieser Person**, mit
+zugeordneter, aktiver Identität; die begünstigte Identität gehört nicht zu seiner Person. Die Regel ist aktiv.
+
+**Schritte:**
+
+1. Genehmigen Sie die Ausnahme (`SodExceptionPort`) mit Identität, Regel, Begründung und Ende. Das Ende liegt höchstens
+   `SOD_EXCEPTION_MAX_DURATION` nach der Genehmigung (Voreinstellung 90 Tage, je Installation nur verkleinerbar, ab
+   1 Tag); ein späteres Ende wird abgewiesen, nicht gekürzt.
 2. Stellen Sie die Anfrage erneut.
-3. Ein verantwortlicher Principal der Rolle mit Erlaubnis genehmigt die Anfrage. Er ist **weder derselbe Principal noch
-   dieselbe Identität** wie bei der Ausnahme, in beiden Reihenfolgen.
+3. Die Anfrage genehmigt, wer für ihre offene Stufe bestimmt ist (Verantwortliche, benannte Genehmigende, wirksame
+   Vorgesetzte oder eine Vertretung) und dazu berechtigt ist. Er ist **nicht dieselbe Person** wie die, die die
+   Ausnahme genehmigt hat; das gilt in beiden Reihenfolgen, auch über eine vertretene Person.
 
-**Wenn es scheitert:** `SOD_EXCEPTION_INVALID`, `FOUR_EYES_VIOLATION`.
+**Erfolg:** Audit `SOD_EXCEPTION_CHANGE`; die Anfrage wird angenommen und ausgeführt.
 
-**Folge:** Eine Ausnahme läuft automatisch ab. Der Ablauf **meldet** den offenen Konflikt, entzieht aber keine
-Zuweisung; neue Zuweisungen werden dann wieder abgewiesen. Prüfen Sie die Meldungen und entziehen Sie, was nicht
-bleiben soll.
+**Wenn es scheitert:** `SOD_EXCEPTION_INVALID` (Begründung oder Ende fehlt oder unzulässig, Regel nicht aktiv, Person
+ausgetreten oder gelöscht), `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`.
+
+**Folgen:**
+
+- Eine Dienstidentität, die erst später zur Person kommt, deckt die Ausnahme nicht: Ein Konflikt mit ihr wird
+  abgewiesen, auch an der Benennung. Benennen Sie sie zuerst ohne die unverträgliche Rolle und genehmigen Sie dann eine
+  neue Ausnahme.
+- Wer die Ausnahme genehmigt hat (auch über einen anderen Principal), weist die nur durch sie zulässige Rolle nicht
+  direkt zu, genehmigt nicht ihre Verlängerung und benennt keine Verantwortliche, wenn die Benennung nur durch sie
+  zulässig ist; die Verarbeitung weist sie nicht zu, wenn diese Person sie ausgelöst hat.
+- Die Ausnahme läuft automatisch ab; Widerruf und Verlängerung gibt es nicht. Sie endet auch, wenn die genannte
+  Identität oder ihre Person austritt oder gelöscht wird oder die Identität zu einer anderen Person gehört, und lebt
+  nicht wieder auf.
+- Der Ablauf **meldet** den offenen Konflikt, entzieht aber keine Zuweisung; neue Zuweisungen werden wieder
+  abgewiesen. Prüfen Sie die Meldungen und entziehen Sie, was nicht bleiben soll.
 
 ## Einen Zugriff befristen und verlängern
 
@@ -354,6 +459,8 @@ entzieht das Framework, provisioniert den Entzug und nennt im Audit „System“
 Mitgliedschaft, bleibt sie. Ist das Ende bei der Genehmigung vergangen, wird sie abgewiesen, zwischen Genehmigung und
 Ausführung scheitert die Anfrage. Während eines Ausfalls fällige Übergänge werden genau einmal nachgeholt; im
 gesperrten Mandanten ruhen sie. Das Framework erinnert nicht und verlängert nicht automatisch.
+
+**Erfolg:** Bericht und Zuweisung tragen das (neue) Ende.
 
 **Wenn es scheitert:** `ASSIGNMENT_VALIDITY_INVALID`, `ASSIGNMENT_ALREADY_EXISTS`.
 
@@ -415,6 +522,10 @@ Mandanten des Aufrufs.
 1. Rufen Sie **nach Identität**, **nach Rolle** oder **nach Zugriffsangebot** ab.
 2. Exportieren Sie maschinenlesbar.
 
+**Erfolg:** Die Einträge zum Zeitpunkt des Abrufs; der Export ist JSON.
+
+**Wenn es scheitert:** `ACCESS_DENIED`; `OBJECT_NOT_FOUND` (Identität, Rolle oder Angebot nicht vorhanden).
+
 **Inhalt je Zuweisung:** Identität und Art (bei Dienstidentität die Verantwortliche), Rolle, Beginn und Ende (noch
 nicht begonnene ausgewiesen), Herkunft (Anfrage mit Genehmigung oder direkte Zuweisung mit Principal bzw. Version des
 Regelkatalogs), Ausnahme der Funktionstrennung, letzte Rezertifizierung. Zugriffe aus Angeboten nennt er mit Angebot,
@@ -426,50 +537,6 @@ Funktionstrennung noch Rezertifizierung; fragen Sie sie mit den
 erscheinen als Pseudonym, auch für Prüfende; Klartext liefert nur die Rückführung. Der Bericht zeigt den Stand beim
 Abruf; für einen Stichtag bewahren Sie den Export selbst auf (er enthält Personendaten: schützen Sie ihn). Berichte zu
 zurückliegenden Stichtagen, Kennzahlen, Abgleich mit dem Zielbestand und zeitgesteuerten Versand gibt es nicht.
-
-## Organisation und Vorgesetzte pflegen
-
-**Wer:** mit `organisation.manage` über den `OrganisationPort`.
-
-1. Pflegen Sie Einheiten als Bäume, Zugehörigkeit und Vorgesetzte.
-2. Führt eine Rolle oder ein Angebot eine Stufe der Vorgesetzten, prüfen Sie vorab, wer keine wirksame hat
-   (`identitiesWithoutManager`).
-
-**Grenzen:** Zyklen werden abgewiesen; niemand setzt die Vorgesetzte der eigenen Person; Einheiten mit Identitäten oder
-Untereinheiten lassen sich nicht löschen. Fällt die Vorgesetzte bei offener Anfrage weg, bleibt diese offen und kann
-verfallen.
-
-## Eintritt, Austritt und Wiedereintritt datieren
-
-1. Eine neue Identität mit künftigem Eintrittsdatum wartet (`PLANNED`): ohne Konten; Zuweisungen und Anfragen sind
-   möglich und wirken ab dem Eintritt.
-2. Setzen Sie das Austrittsdatum als letzten Tag. Unter Sicherheitssperre wird der Austritt nur als fällig ausgewiesen.
-3. Ausgetretene können ein Wiedereintrittsdatum erhalten; entzogene Zuweisungen kehren nicht zurück.
-4. Soll ein Übergang nicht stattfinden, entfernen Sie das Datum: Beim Eintreten wird keine Erlaubnis mehr geprüft.
-
-Alle Daten gelten in der Zeitzone der Installation. Niemand setzt Daten der eigenen Person.
-
-## Eine Dienstidentität führen
-
-1. Legen Sie die Dienstidentität (`SERVICE`) mit einer aktiven verantwortlichen Person an.
-2. Weisen Sie nur Rollen zu, die `SERVICE` zulassen.
-3. Beobachten Sie Wegfälle der Verantwortlichen (Austritt, Sperre) und benennen Sie neu: Ohne wirksame Verantwortliche
-   erhält sie keine neuen Zuweisungen, wird aber nicht selbsttätig deaktiviert.
-
-Eine Dienstidentität trifft keine entscheidende Handlung und gilt als dieselbe Person wie ihre Verantwortliche.
-
-**Restrisiko beim Wechsel:** Wer die Verantwortung abgibt, kann die Zugangsdaten der Dienstidentität behalten (sie sind
-nicht Gegenstand des Frameworks) und mit ihr handeln, gilt für spätere Handlungen aber nicht mehr als dieselbe Person
-wie sie. Wechseln Sie die Zugangsdaten beim Wechsel der Verantwortlichen in Ihrem Betrieb.
-
-## Ruhende Beziehungen nach einem Austritt bestätigen
-
-**Wann:** Mit dem Austritt enden Zuweisungen, und Beziehungen wie Vorgesetztenverhältnis, Einheit oder Verantwortung
-für eine Rolle **ruhen**: Aus ihnen folgt nichts Gewährendes, Verbote wirken weiter, auch nach Rückkehr und erneutem
-Anlegen.
-
-1. Eine unbeteiligte Person bestätigt sie (`identity.dormancy.confirm`).
-2. Eine Verantwortung für eine Dienstidentität bestätigen Sie durch erneutes Benennen.
 
 ## Fehler beheben
 
@@ -510,15 +577,14 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 
 **Anfragen zu Rollen** (feste Menge ohne Freitext):
 
-- der Begünstigte ist nicht zuweisbar,
-- eine von der Verarbeitung angelegte Anfrage für eine auslösende Person, während die Rolle keine Genehmigung mehr
-  braucht,
-- Funktionstrennungskonflikt ohne gültige Ausnahme,
-- die Rolle wurde geändert (die Zustimmungen erfüllen ihre Stufen nicht mehr, sie lässt die Identitätsart nicht zu,
-  oder die Gültigkeit verletzt ihre Höchstdauer),
-- das beantragte Ende ist vergangen,
-- der Zuweisungsstand hat sich geändert (die zu entziehende Zuweisung besteht nicht mehr, oder die Rolle ist bereits
-  ohne Ende zugewiesen).
+| `failureReason` | Auslöser |
+|---|---|
+| `IDENTITY_NOT_ASSIGNABLE` | Austritt oder Löschen des Begünstigten; beim Zuweisen nicht zuweisbare Identität |
+| `SOD_CONFLICT` | Funktionstrennungskonflikt ohne gültige Ausnahme |
+| `ROLE_CHANGED` | Die Zustimmungen erfüllen die Stufen der Rolle nicht mehr, sie lässt die Identitätsart nicht mehr zu, oder die Gültigkeit verletzt ihre Höchstdauer |
+| `VALIDITY_EXPIRED` | Das beantragte Ende ist vergangen |
+| `ASSIGNMENT_STATE_CHANGED` | Zu entziehende Zuweisung besteht nicht mehr, Rolle schon ohne Ende zugewiesen oder Verlängerung nicht mehr möglich |
+| `OWN_ADVANTAGE_REJECTED` | Anfrage der Verarbeitung für eine auslösende Person, während die Rolle keine Genehmigung mehr braucht oder die Zuweisung eine von einer auslösenden Person genehmigte Ausnahme braucht |
 
 **Anfragen zu Zugriffen aus Angeboten:**
 
@@ -560,11 +626,41 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 | Verantwortlicher kann Anfrage nicht lesen | Policy erlaubt das Entscheiden nicht | Policy ergänzen |
 | Kampagne beim Anlegen abgewiesen | Unter anderem: ein Prüfender ohne Erlaubnis | Policy ergänzen, erneut anlegen |
 | Prüfender oder Security Officer kann nicht entscheiden oder Bericht nicht lesen | Berechtigung fehlt trotz Benennung oder Rolle | Policy ergänzen |
-| Genehmigung abgewiesen | Eigene Person, nicht für die offene Stufe bestimmt, Policy erlaubt nicht oder keine Identität | Andere Person; Policy; [zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen) |
-| Antrag oder Genehmigung nennt eine Regel | Funktionstrennungskonflikt | Rolle entziehen oder [Ausnahme](#eine-ausnahme-von-der-funktionstrennung-genehmigen) |
+| Genehmigung abgewiesen | Eigene Person, nicht für die offene Stufe bestimmt, Policy erlaubt nicht, keine Identität oder Sie haben die nötige Ausnahme genehmigt | Andere Person; Policy; [zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen) |
+| Freigabe einer Rollen- oder Angebotsänderung `ACCESS_DENIED`, obwohl berechtigt | Vorlegende Person gesperrt oder ausgetreten | Ablehnen und neu vorlegen lassen |
+| Antrag oder Genehmigung nennt eine Regel | Funktionstrennungskonflikt, auch weil eine Ausnahme eine später hinzugekommene Dienstidentität nicht deckt | Rolle entziehen oder [Ausnahme](#eine-ausnahme-von-der-funktionstrennung-genehmigen) |
 | Zuweisung ohne oder mit zu spätem Ende abgewiesen | Höchstdauer | Ende innerhalb angeben |
 | Anfrage gescheitert | Hindernis nach der Genehmigung, Austritt oder Löschen | Grund lesen, beheben, neu beantragen |
 | Rolle lässt sich nicht löschen | Zuweisungen, offene Anfragen oder Funktionstrennungsregel | Zuerst abräumen |
+
+## Nachschlagen: Berechtigungen und Ports der Governance
+
+Jede Berechtigung braucht die ausdrückliche Erlaubnis der Policy; Benennung, Verantwortung, Vertretung oder
+Systemrolle allein genügen nicht.
+
+| Berechtigung | Wofür | Port |
+|---|---|---|
+| `role.read` | Rollendefinitionen lesen | `RoleCatalogPort` |
+| `role.change.propose`, `role.change.approve` | Rollenänderung vorlegen und zurückziehen bzw. freigeben und ablehnen | `RoleCatalogPort` |
+| `role.assign`, `role.revoke` | direkt zuweisen bzw. entziehen | `RoleAssignmentPort` |
+| `access.offer.read` | Zugriffsangebote lesen | `AccessOfferPort` |
+| `access.offer.change.propose`, `access.offer.change.approve` | Angebotsänderung vorlegen bzw. freigeben und ablehnen | `AccessOfferPort` |
+| `relation.delete` (am Quellobjekt) | Zugriff ohne Anfrage beenden | `AccessGrantPort` |
+| `access.request.self`, `access.request.other` | für die eigene bzw. eine andere Identität beantragen | `AccessRequestPort` |
+| `access.request.approve`, `access.request.approve.delegated` | entscheiden bzw. in Vertretung entscheiden | `AccessRequestPort` |
+| `access.request.read` | fremde Anfragen lesen | `AccessRequestPort` |
+| `sod.exception.approve` (nur Security Officer, an jeder Identität der Person) | Ausnahme genehmigen | `SodExceptionPort` |
+| `sod.conflict.read` | Konflikte abrufen | — |
+| `recertification.manage`, `recertification.read` | Kampagnen anlegen und starten bzw. lesen | `RecertificationPort` |
+| `recertification.decide`, `recertification.decide.delegated` | als Prüfender bzw. in Vertretung entscheiden | `RecertificationPort` |
+| `recertification.escalation.decide` (nur Security Officer) | überfällige Positionen entscheiden | `RecertificationPort` |
+| `deputy.appoint`, `deputy.end`, `deputy.read` | Vertretung festlegen, als Vorgesetzte beenden, fremde lesen | `DeputyPort` |
+| `access.report.read` | Berichte abrufen und exportieren | `AccessReportPort` |
+
+Berechtigungen zu Identitäten und Organisation stehen in
+[Identitäten verwalten](identitaeten-verwalten.md#nachschlagen-berechtigungen-und-ports), zu Quellen und Zielen in
+[Ziele und Quellen](ziele-und-quellen.md#nachschlagen-berechtigungen-und-ports). Die Namen der Berechtigungen **einer
+Rolle** sind davon unabhängig: Keine Katalogrolle verleiht eine der oben genannten.
 
 ## Hintergrund
 
@@ -581,6 +677,7 @@ eine Rolle im Projekt des Frameworks.
 **Gibt es nicht:** mehr als drei Stufen oder zwei Zustimmungen je Stufe, mehrere Rollen in einer Anfrage, Eskalation bei
 ausbleibender Entscheidung, Benachrichtigungen, Anbindung externer Ticket- oder Workflow-Systeme als Genehmigungsort.
 
-Active Directory als Ziel steht bei [Ziele und Quellen](ziele-und-quellen.md#active-directory-anbinden). Weiterlesen:
+Identitäten, Organisation und Lebenszyklus stehen in [Identitäten verwalten](identitaeten-verwalten.md). Active
+Directory als Ziel steht bei [Ziele und Quellen](ziele-und-quellen.md#active-directory-anbinden). Weiterlesen:
 [Mandanten](mandanten-verwalten.md), [TLS-Verbindungen](betrieb-transportabsicherung.md),
 [Rechte im Ziel begrenzen](betrieb-rechte-im-ziel.md).

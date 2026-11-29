@@ -16,13 +16,12 @@
 [`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
 [`LH-QA-38`](../../../spec/lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
-[ADR-0006](0006-transaktionale-outbox.md),
-[ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
-[ADR-0026](0026-lebenszyklus-der-identitaet.md),
-[ADR-0027](0027-pseudonymisierung-im-framework.md),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md),
 [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
-[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)
+[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
+[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)
 
 **Schärft:** [`ARC-093`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-094`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -81,7 +80,8 @@ bestätigtem Zuordnen**.
 2. **Konfiguration.** Die Abbildung ist deklarativ; Ort und Zugang nennt nur eine Bindung des Betreibers
    ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)). Eine Konfiguration wirkt
    erst mit der Freigabe durch eine andere Person
-   ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)).
+   ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); ist die vorlegende Person gesperrt
+   oder ausgeschieden, wird nicht freigegeben ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
 3. **Phase eins, planen.** Der Lauf liest die Quelle vollständig, bildet den Plan ohne Wirkung, rät nichts und prüft die
    Schutzschwellen vor der ersten Änderung. Ein angehaltener Lauf wendet nichts an, bis eine andere Person genau diesen
    Stand freigibt, und verfällt sonst. Der Probelauf endet nach dieser Phase.

@@ -23,7 +23,8 @@
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
 [ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-090`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-097`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -43,7 +44,8 @@
 [`SPEC-416`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-417`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten),
-[`SPEC-435`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-435`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore)
 
 ## Kontext
 
@@ -80,8 +82,9 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    schreiben
    ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)).
 3. **Schreiben.** Nach dem Commit, mindestens einmal und idempotent; was aussteht, steht ab der Transaktion der Änderung
-   in der Datenhaltung. Löschen und Vermerken warten nicht auf die Ablage. Die Einträge tragen Kennungen, Suchwerte und
-   Fristen, keine Attributwerte.
+   in der Datenhaltung, die Vermerke als Datensätze des Moduls, das sie erzeugt
+   ([ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)). Löschen und Vermerken warten nicht auf die Ablage. Die
+   Einträge tragen Kennungen, Suchwerte und Fristen, keine Attributwerte.
 4. **Anwenden bei jeder Initialisierung.** Löschprotokoll, danach Vermerke, je Mandant und bevor etwas bedient wird,
    auch ohne vorangegangenen Restore. Ist die Ablage nicht lesbar, scheitert die Initialisierung
    ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)).
@@ -101,7 +104,10 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    Sicherheitskontext, ohne Berechtigung, Policy-Festlegung oder Schnittstelle des Frameworks; keine Konfiguration eines
    Mandanten und kein Regelpaket erreicht sie. Wie jeder Driving Port nehmen sie Übergaben erst nach der Initialisierung
    an; die Bindungen werden nach jeder Initialisierung und bei jeder Änderung übergeben und gelten nach einem Restore
-   erst nach erneuter Übergabe.
+   erst nach erneuter Übergabe. Dass eine Secret-Referenz, eine Workload-Identität oder ein Ort nur einem Mandanten
+   gehört, sichert eine Belegung je Wert in der Datenhaltung der Installation, die in der Transaktion der Übernahme
+   angelegt wird
+   ([`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 2 a)).
 8. **Freigeber-Schlüssel** erhält das Framework ebenso von außen, nach jeder Initialisierung und bei jeder Änderung; wer
    sie übergeben darf, prüft es nicht. Im Mandanten verantwortet sie der Security Officer
    ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
@@ -153,6 +159,14 @@ Für die Eingaben des Betreibers:
 | B — Berechtigungen der Policy und Schnittstellen des Frameworks | Zugriffsprüfung und Handelnder im Framework | Ein Principal oder eine Fehlkonfiguration der Policy könnte den Startzustand öffnen oder Zugangsdaten umlenken, entgegen [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) und [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) |
 | C — Nur Konfiguration beim Start | Kein Port; der Zugriff folgt dem Betrieb der Konfiguration | Öffnen und Schließen ohne Neustart, für alle Instanzen, ist nicht erfüllbar |
 
+Für die Eindeutigkeit der Betreiberbindungen über Mandanten:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Belegung je Wert als Datensatz ohne Mandantenbezug im Schlüssel, nur gehasht (gewählt)** | Von zwei gleichzeitigen Übernahmen gelingt höchstens eine; kein Lesen fremder Mandantendaten; die Antwort nennt den anderen nicht | Eine Tabelle der Installation, die der Löschlauf eines Mandanten und ein Restore gesondert behandeln |
+| B — Bei der Übernahme die Bindungen aller Mandanten vergleichen | Kein zusätzlicher Bestand | Mandantenübergreifendes Lesen in einer Transaktion; Wettlauf ohne gemeinsame Sperre |
+| C — Keine Prüfung über Mandanten, allein der Betreiber | Nichts zu bauen | Ein Mandant könnte über dieselbe Referenz oder denselben Ort auf Mittel eines anderen wirken |
+
 ## Konsequenzen
 
 - Positiv: Mit Ablage überstehen Löschungen, Sperrvermerke und Ausnehmungen einen Restore.
@@ -164,6 +178,8 @@ Für die Eingaben des Betreibers:
   Restore an ausstehenden Einträgen entfernt, erreicht die Ablage nie.
 - Negativ: Instanzen mit verschiedener Einstellung führen die Ablage lückenhaft.
 - Negativ: Nach einem Restore ruhen Quellenläufe und Zielaufrufe, bis der Betreiber die Bindungen erneut übergibt.
+- Negativ: Eine im Verlustfenster gesetzte Sicherheitssperre einer Identität gilt nach einem Restore nicht; der
+  Betreiber setzt sie erneut.
 - Negativ: Die Schlüssel, die Vermerke und Einträge der Ablage nennen, bleiben so lange nötig wie diese.
 - Folgepflicht: Die Anwenderdokumentation nennt die Pflicht, die Auslöser der Eingänge so abzusichern, dass nur der
   Betreiber sie erreicht, die Übergaben nach einem Restore

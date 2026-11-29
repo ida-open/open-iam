@@ -88,7 +88,8 @@ nennt keinen Algorithmus.
 Erneut prüfen, wenn
 
 - eine neue Fassung von BSI TR-02102-1 RSA-Signaturen mit PKCS#1 v1.5 ausdrücklich zulässt oder ausschließt;
-- die Mehrzahl der Anbieter `PS256` oder `ES256` als Standard führt, sodass `RS256` entfallen kann;
+- alle in den Integrations-E2E gebundenen Aussteller in ihrer Voreinstellung `PS256` oder `ES256` signieren (Messgröße:
+  `alg` ihrer ausgegebenen Tokens), sodass `RS256` aus der Voreinstellung entfallen kann;
 - ein Angriff auf RSASSA-PKCS1-v1_5 mit SHA-256 bei Schlüsseln ab 3000 Bit bekannt wird.
 
 ## Geschichte

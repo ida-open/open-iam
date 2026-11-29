@@ -11,7 +11,8 @@
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
 [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
-[ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)
+[ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md),
+[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)
 
 **Schärft:** [`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung),
 [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
@@ -72,10 +73,6 @@ Abfrage liegt nicht vor.
 | BSI TR-02102-2 „Cryptographic Mechanisms: Recommendations and Key Lengths, Part 2 – Use of Transport Layer Security (TLS)“, Version 2026-01 (Stand 27. Januar 2026), empfiehlt `rsa_pkcs1_sha256`, `rsa_pkcs1_sha384` und `rsa_pkcs1_sha512` für `signature_algorithms_cert` nur bis 2025 (Tabelle 12 und Hinweis); die Dokumenthistorie nennt die Einstellung der Empfehlung | bsi.bund.de, PDF `…/TG02102/BSI-TR-02102-2.pdf`, vollständig gelesen (Abschnitte 1 bis 4, Tabellen 2 bis 14) | 2026-11-22 | — |
 | BSI TR-02103 „X.509 Zertifikate und Zertifizierungspfadvalidierung“, Version 1.0 (Stand 29.09.2020, die einzige Fassung), verlangt in Abschnitt 8.5 die Rückrufprüfung für jedes Zertifikat im Pfad; BSI TR-03116-4 (Stand 2025, 3. Juli 2025) ist für Vorhaben der Bundesregierung gelesen | bsi.bund.de, PDF; TR-02103 Kapitel 8, TR-03116-4 Kapitel 2, 6 und 7 | 2026-11-22 | — |
 
-Die Beobachtung vom 2026-11-22, auf die die frühere Fassung dieser ADR sich stützte, ist nicht abgelegt; die Probe vom
-2026-11-24 zeigt bei Microsoft `sha384WithRSAEncryption` statt `sha256WithRSAEncryption` und bei Google eine
-ECDSA-Kette ohne Einschränkung.
-
 ## Entscheidung
 
 Wir wählen **eine Voreinstellung mit RSA-Endzertifikaten ab 3000 Bit nach BSI TR-02102-2, PKCS#1 v1.5 in
@@ -98,11 +95,12 @@ Zielsystem, und ein globales `OFF` endet beim Start mit `TRANSPORT_CONFIGURATION
 Betreiber stellt sie in der Konfiguration ein, der Entwickler der Anwendung im Code über das Richtlinienobjekt
 `TransportSecurityPolicy`; beide Wege führen zur selben Prüfung beim Start. Setzen beide denselben Parameter im selben
 Geltungsbereich, ist das nur mit gleichem Wert und gleicher Begründung zulässig; sonst endet der Start mit
-`TRANSPORT_CONFIGURATION_INVALID` (Nr. 11 b)).
-Jede Verbindung ohne Zielsystem trägt einen festen Namen (`persistence` für die Datenhaltung, `broker`,
-`workflow-engine`, `otlp`, `oidc-issuer`, `rest-inbound`); für eine Verbindung gilt die
-Einstellung ihres Namens bzw. ihres Zielsystems vor der globalen und die globale vor der Voreinstellung, und ein
-unbekannter Name endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`
+`TRANSPORT_CONFIGURATION_INVALID` (Nr. 11 b)). Jede Verbindung ohne Zielsystem trägt einen festen Namen aus der
+geschlossenen Menge nach [`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr.
+11 c) (1), darunter `persistence` für die Datenhaltung und `archive` für die Datenbank der Ablage
+([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)), die sich getrennt einstellen
+lassen; für eine Verbindung gilt die Einstellung ihres Namens bzw. ihres Zielsystems vor der globalen und die globale
+vor der Voreinstellung, und ein unbekannter Name endet beim Start mit `TRANSPORT_CONFIGURATION_INVALID`
 ([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11 c)). Die Untergrenze
 von 2048 Bit unterschreitet kein Weg, und die übrige Zertifikatsprüfung (Pfad, Gültigkeit, Key Usage, Servername) ist
 nicht abschaltbar, auch nicht mit `OFF`. Jede Abweichung der wirksamen Einstellung von der Voreinstellung trägt eine
@@ -114,8 +112,8 @@ Abgleich mit der Richtlinie
 ([`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),
 Zeile 22, Zeile 23 und Zeile 26); sie ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung, kein
 Befehl eines Clients zur Laufzeit
-([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die
-Signaturen der Zugriffstokens bleibt es bei 3000 Bit ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
+([`SPEC-267`](../../../spec/spezifikation.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die Signaturen
+der Zugriffstokens bleibt es bei 3000 Bit ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
 
 Die Voreinstellung bleibt bei 3000 Bit, auch wenn verbreitete Ziele darunter liegen: Zu AWS IAM, IAM Identity Center,
 Microsoft Entra ID und Microsoft Graph baut das System in der Voreinstellung keine Verbindung auf
@@ -163,7 +161,7 @@ Teilentscheidung: Wo gilt eine Abweichung?
 | A — Nur global | Eine Einstellung, kleinste Konfigurationsfläche | Jede Abweichung gilt für alle Verbindungen; wer ein Ziel mit 2048-Bit-Endzertifikat anbindet, lockert auch Datenhaltung und Issuer |
 | B — Global und je Zielsystem; die Verbindungen ohne Zielsystem nur global | Die Ziele lassen sich einzeln lockern; keine Namen für Verbindungen | Eine Abweichung nur für die Datenhaltung oder nur für den Issuer gibt es nicht: Sie wird global gesetzt, lockert Broker, Workflow-Engine, OTLP und die übrigen Verbindungen ohne Zielsystem mit, und jedes Ziel muss sie ausdrücklich überschreiben |
 | C — Je Endpunkt (Rechnername und Port), frei konfigurierbar | Feinste Begrenzung, auch innerhalb eines Ziels | Die Zuordnung hängt an Adressen, die sich mit der Umgebung ändern; ein Tippfehler trifft keinen Endpunkt und bleibt unbemerkt; Audit und Bericht hätten keinen stabilen Geltungsbereich |
-| **D — Global, je Zielsystem und je Verbindung ohne Zielsystem unter festem Namen; für eine Verbindung gilt die Einstellung ihres Zielsystems bzw. ihres Namens vor der globalen (gewählt)** | Jede Verbindung lässt sich einzeln lockern, ohne die übrigen mitzulockern; feste Namen ergeben stabile Geltungsbereiche in Audit und Bericht; ein unbekannter Name verhindert den Start | Sechs Namen, die der Betreiber kennen muss; eine Einstellung für eine Verbindung, die der Prozess nicht aufbaut, wirkt nicht; eine neue Verbindung ohne Zielsystem braucht einen neuen Namen |
+| **D — Global, je Zielsystem und je Verbindung ohne Zielsystem unter festem Namen; für eine Verbindung gilt die Einstellung ihres Zielsystems bzw. ihres Namens vor der globalen (gewählt)** | Jede Verbindung lässt sich einzeln lockern, ohne die übrigen mitzulockern; feste Namen ergeben stabile Geltungsbereiche in Audit und Bericht; ein unbekannter Name verhindert den Start | Eine Reihe fester Namen, die der Betreiber kennen muss; eine Einstellung für eine Verbindung, die der Prozess nicht aufbaut, wirkt nicht; eine neue Verbindung ohne Zielsystem braucht einen neuen Namen |
 
 Teilentscheidung: Was gilt, wenn Konfiguration und Richtlinienobjekt denselben Parameter im selben Geltungsbereich
 setzen?

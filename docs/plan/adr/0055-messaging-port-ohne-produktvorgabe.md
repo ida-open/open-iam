@@ -31,7 +31,9 @@
 [`SPEC-418`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter),
 [`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka),
-[`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)
+[`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats),
+[`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger),
+[`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt)
 
 ## Kontext
 
@@ -57,7 +59,7 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
 2. **Vertrag** ([`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)). Versand gilt
    erst mit der Bestätigung des Brokers; zugestellt wird mindestens einmal ohne Zusage einer Reihenfolge; quittiert wird
    erst nach dem Commit der Verarbeitung oder einer endgültigen Abweisung; weder Adapter noch Broker verwerfen eine
-   unbestätigte Nachricht. Nachrichten tragen weder Urheber noch Secrets
+   unbestätigte Nachricht. Nachrichten tragen weder Urheber noch Secrets noch Attributwerte
    ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Die Dauerhaftigkeit im Broker entscheidet
    [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
 3. **Ziele beim Betreiber.** Er legt Ziele und Speicher an. Der Adapter prüft, ob ihre Konfiguration dem Vertrag genügt,
@@ -73,10 +75,11 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
    ist `blf_<INSTALLATION_ID>_<Rolle>`; je Ziel kommt bei NATS ein konfigurierter Kurzname hinzu. Die Kennung der
    Installation ist mit jedem Messaging-Adapter Pflicht. Die Zeichen sind so gewählt, dass beide Broker den Namen
    annehmen (Belege: [`belege/0055/`](belege/0055/README.md)).
-
-Für die Namen verworfen: ein vom Adapter erzeugter Name (der Betreiber kann Rechte erst nach dem ersten Lauf vergeben),
-ein Name allein aus der Rolle (zwei Installationen an einem Broker teilen das Abonnement) und ein frei konfigurierter
-Name je Rolle (derselbe Schutz hinge an jeder einzelnen Angabe).
+7. **Echtheit der Nachricht.** Die Zeile der Outbox führt die Nachricht so, wie sie versandt wird, und ihren Prüfwert
+   über Typ, Mandant, Ereigniskennung und Inhalt. Die Adapter geben diese Werte unverändert weiter. Die Verarbeitung des
+   Frameworks wirkt allein auf eine dazu passende Nachricht und weist jede andere mit `EVENT_MESSAGE_MISMATCH` endgültig
+   ab ([`SPEC-402`](../../../spec/spezifikation.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 3 g) und h)). Wer
+   in die Datenhaltung schreibt, ändert beides; Verbraucher außerhalb des Frameworks prüfen nichts.
 
 ## Verglichene Alternativen
 
@@ -86,6 +89,24 @@ Name je Rolle (derselbe Schutz hinge an jeder einzelnen Angabe).
 | B — Ports mit den Begriffen eines Brokers (Partitionen, Offsets) | Ein Adapter nutzt sein Produkt voll, auch dessen Reihenfolge | Der andere müsste die Begriffe nachbilden; widerspricht den produktneutralen Ports von [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) b) |
 | C — Eine fremde Abstraktionsbibliothek über Broker als Port | Anbindungen weiterer Broker ohne eigenen Code | Ihre Semantik würde zum Vertrag, und die Ports des Kerns hingen an einer weiteren Abhängigkeit, die die Zusagen zu Bestätigen und Verwerfen mittragen müsste |
 | D — Nur die Ports liefern, Adapter baut jede Anwendung | Keine Client-Abhängigkeiten im Projekt | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a) verlangt beide Adapter in jedem Release |
+
+Zu den Namen der Abonnements:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Aus Installationskennung und fester Rolle gebildet (gewählt)** | Der Betreiber vergibt Rechte vor dem ersten Lauf; zwei Installationen an einem Broker teilen kein Abonnement | Die Kennung ist mit jedem Messaging-Adapter Pflicht; eine geänderte Kennung ergibt neue Abonnements |
+| B — Vom Adapter erzeugter Name | Keine Angabe nötig | Rechte lassen sich erst nach dem ersten Lauf vergeben |
+| C — Allein die Rolle | Einfach | Zwei Installationen an einem Broker teilen das Abonnement |
+| D — Frei konfigurierter Name je Rolle | Volle Freiheit des Betreibers | Der Schutz gegen geteilte Abonnements hinge an jeder einzelnen Angabe |
+
+Zur Echtheit der Nachricht:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Prüfwert in der Zeile der Outbox (gewählt)** | Kein Schlüssel; Schreibrecht am Broker genügt nicht, um eine Wirkung zu fälschen; die Zeile wird ohnehin gelesen | Schützt nicht vor Schreibrecht in der Datenhaltung; ein Wert mehr je versandter Zeile |
+| B — Nachricht signieren oder mit einem MAC versehen | Auch Verbraucher außerhalb des Frameworks könnten prüfen | Schlüsselbestand und Wechsel in jeder Installation; Verteilung an Verbraucher ungeregelt |
+| C — Der Nachricht nicht glauben und den Inhalt aus der Zeile lesen | Kein Vergleich nötig | Der Inhalt bliebe nach dem Versand in der Datenhaltung stehen |
+| D — Allein den Zugangsrechten am Broker vertrauen | Nichts zusätzlich | Eine fremde Nachricht unter bekannter Kennung wirkte mit den Urhebern der echten |
 
 ## Konsequenzen
 
@@ -109,9 +130,9 @@ Name je Rolle (derselbe Schutz hinge an jeder einzelnen Angabe).
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Vertragsfälle | `MSG-CT` je Adapter ([`SPEC-429`](../../../spec/spezifikation.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
-| E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004`, `MSG-E2E-009` ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
+| E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004`, `MSG-E2E-009`, `MSG-E2E-010` ([`SPEC-307`](../../../spec/spezifikation.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
 | E2E | `E2E-027` (Aufbewahrungsfrist, [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
-| Security-Negativtests | `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtests | `SEC-66`, `SEC-71` und `SEC-72` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest | Kern und IAM-Module importieren weder Kafka noch NATS (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
 | Smoke der Basiskomposition | Betrieb und Wiederanlauf ohne Broker ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 

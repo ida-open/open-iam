@@ -18,8 +18,9 @@ Temporal; ob Sie sie nutzen, steht Ihnen frei. Schreiben Sie selbst, wenn Ihre T
 | Ein anderes Datenbankprodukt als PostgreSQL | Driven Adapter für **alle** Ports der Persistenz (und [Schema](#ein-anderes-datenbankprodukt-anbinden)) |
 | Ein anderer Broker als Kafka oder NATS | Driven Adapter für `MessagePublisher`; für den Empfang ein Consumer als Driving Adapter von `MessageIntakePort` im selben Artefakt |
 | Ein anderer Ablageort außerhalb der Datenhaltung | Driven Adapter für `DeletionLogArchive` und `DurableMarkArchive` |
-| Eine andere Workflow-Engine | Driven Adapter für den Port der Prozessausführung |
-| Eigenes Zielsystem, Secret-Speicher, Telemetrie-Export | Driven Adapter für den jeweiligen Port |
+| Eine andere Workflow-Engine | Driven Adapter für `ProcessExecution` und im selben Artefakt ein Worker als Driving Adapter von `ProcessStepPort` |
+| Eigenes Zielsystem | Driven Adapter für `ProvisioningTarget` |
+| Eigener Secret-Speicher, Telemetrie-Export, Schlüsselbestand des Audits | Driven Adapter für `SecretProvider`, `ObservabilityPort`, `AuditKeyProvider` |
 | Eine eigene führende Quelle statt CSV | Driven Adapter für `IdentitySource` |
 | Eine eigene Policy | Umsetzung von `PolicyPort`; was dann fehlt: [Eigene Policy](autorisierung-einrichten.md#eine-eigene-policy-einsetzen) |
 | Ein eigener Transport (REST, gRPC, Consumer, Worker) | [Driving Adapter](#einen-driving-adapter-schreiben) |
@@ -38,7 +39,7 @@ und Regelpakete laufen mit Ihrem Adapter wie mit dem mitgelieferten, sobald er d
    |---|---|
    | Was gilt davor und danach? | Ein Objekt trägt nach dem Speichern die nächste Version |
    | Welche Fehler mit welchem Code? | `OBJECT_VERSION_CONFLICT`, `UNIQUENESS_VIOLATED`, `OBJECT_REFERENCED` |
-   | Welche Transaktionssemantik? | Objekt, Relation, Audit und Ausgangsnachricht in einer Transaktion |
+   | Welche Transaktionssemantik? | Alles, was der Anwendungsfall in der Transaktion tut, oder nichts |
    | Welche Idempotenz? | Wiederholte Zustellung ohne doppelte Wirkung |
    | Was gilt für den Mandanten? | Jeder Aufruf trägt den Kontext; der Adapter wirkt nur darin |
 
@@ -59,28 +60,43 @@ ein internes Paket erreichen, weist das Framework im Release ab.
 4. Richten Sie Ihre Verbindungen zu Datenhaltung, Broker und Zielsystemen selbst nach dem
    [TLS-Profil](betrieb-transportabsicherung.md) aus; die Parameter übergibt das Framework nur den mitgelieferten
    Adaptern.
-5. Melden Sie die Fehler des Vertrags mit seinem Code, ohne mehr Angaben als vorgesehen. Wo ein Zugriff ohne Recht
-   abgewiesen wird, nennt der Fehler weder Kennung noch Existenz, und Sie prüfen die Berechtigung **vor** der Version.
+5. Melden Sie die Fehler des Vertrags mit seinem Code, ohne mehr Angaben als vorgesehen. Berechtigungen prüft Ihr
+   Adapter nicht; das tut der Anwendungsfall, bevor er ihn zum Schreiben ruft.
 6. Brauchen Sie einen Platz in der Initialisierung (verlangte Ports, Prüfung, Worker), nehmen Sie über
    `InitializationParticipant` teil.
 7. Beachten Sie die [Besonderheiten je Port](#nachschlagen-besonderheiten-je-port).
 8. [Halten Sie den Mandanten getrennt](#den-mandanten-im-adapter-getrennt-halten).
 9. [Weisen Sie die Konformität nach](#den-adapter-mit-dem-testkit-nachweisen).
 
-**Transaktion:** Der Adapter für `UnitOfWork` führt Berechtigungs-, Versions-, Schema- und Regelprüfung, Mutation von
-Objekt und Relation, Audit und Outbox atomar aus und rollt alles zurück; ein gescheiterter Commit erzeugt keine
-bestätigte Nachricht. Die Neuberechnungsaufträge gehören ohne Messaging-Adapter zu diesem Commit; in einer verteilten
-Komposition legt ein Verbraucher sie aus den Ereignissen an und dedupliziert. Der Versand beginnt erst nach dem Commit
-und darf Duplikate erzeugen.
+**Transaktion:** Der Adapter für `UnitOfWork` ist allein die Transaktionsklammer: Er schreibt alles fest, was der
+Anwendungsfall in ihr tut, oder nichts, und prüft weder Berechtigung noch Version, Schema oder Regeln. Er wiederholt
+nichts selbst, sondern meldet Konflikt (`CONFLICT`), Ausfall (`UNAVAILABLE`) oder unbekannten Ausgang des Commits
+(`OUTCOME_UNKNOWN`). Ihre Speicher sperren, vergleichen beim Schreiben die erwartete Version und melden verletzte
+Eindeutigkeit, Referenzen und Kardinalität mit ihrem Code; alle gehören zum selben Adapter wie die `UnitOfWork`. Ein
+gescheiterter Commit erzeugt keine bestätigte Nachricht. Der Versand beginnt erst nach dem Commit und darf Duplikate
+erzeugen.
 
 ## Ein anderes Datenbankprodukt anbinden
 
-**Voraussetzungen:** alle Ports der Persistenz, auch `PseudonymVault`, Löschprotokoll und `PolicyDataSource` (Lesesicht
-der ausgelieferten Policy mit Indizes auf Quelle und Ziel jeder Relation). Die Vertragsfälle prüfen auch, dass
-gleichzeitige Änderungen keine Vier-Augen-Regel und keine Prüfung auf eigene Vorteile umgehen.
+**Voraussetzungen:** alle Ports der Persistenz, auch `RecordStore`, `TenantRegistry`, `PseudonymVault` und
+`PolicyDataSource` (Lesesicht der ausgelieferten Policy mit Indizes auf Quelle und Ziel jeder Relation). Die
+Vertragsfälle prüfen auch, dass gleichzeitige Änderungen keine Vier-Augen-Regel und keine Prüfung auf eigene Vorteile
+umgehen.
 
 1. Setzen Sie die Ports um; der Adapter erfüllt dieselben Verträge wie der mitgelieferte, auch zu
    `UNIQUENESS_VIOLATED` und `OBJECT_REFERENCED`. Der **Dialekt** gehört zu Ihrem Adapter, ein Aufrufer wählt ihn nicht.
+   **Fremdschlüssel:** Entscheiden Sie den Fehlercode nach der Operation, nicht nach dem Code Ihrer Datenbank. Löschen
+   einer referenzierten Zeile ist `OBJECT_REFERENCED` (im `RecordStore` `RecordViolation`), Schreiben einer Zeile mit
+   fehlendem Ziel `RELATION_INVALID` bzw. `RecordViolation`. Der mitgelieferte Adapter behandelt deshalb die SQLSTATE
+   `23001` und `23503` gleich: Ein ohne `ON DELETE RESTRICT` angelegter Fremdschlüssel weist das Löschen mit `23503`
+   statt `23001` ab.
+   Für den `RecordStore`, der die Datensätze der Module ohne Typbezug führt, gilt:
+   - Er liest die Tabellen als **Schemaressourcen der Module** aus dem Classpath
+     (`META-INF/open-iam/schema/<Artefaktname>.yaml`), ohne eine Klasse eines Moduls zu laden, und bedient allein die
+     darin deklarierten Tabellen, nicht die Tabellen Ihrer übrigen Speicher.
+   - Er setzt `tenant_id` selbst; Tabellen mit dem Präfix `blf_installation_` haben keinen Mandanten.
+   - Er trifft keine fachliche Entscheidung: sperren, Compare-and-Set, abfragen über deklarierte Indizes, Verletzungen
+     als `RecordViolation` mit dem Namen des Index bzw. Constraints melden.
 2. Leiten Sie Ihr Schema selbst ab: je Typ eine Tabelle, je Relation eine Tabelle, die Grundtabellen (Mandanten, Outbox,
    Audit, Aufträge, Löschprotokoll, Tresor, Datensätze der Module), Indizes aus den Ergänzungen am Feld und die
    Pseudonymisierung. Alle Mandanten teilen es; jede mandantengebundene Tabelle trägt `tenant_id` in Primärschlüssel und
@@ -97,8 +113,15 @@ Hilfen ohne Zwang:
 | Vergleich zweier Snapshots | kompatibel oder inkompatibel mit Änderungsliste; Sie entscheiden |
 | Schemaableitung des PostgreSQL-Adapters | Beispiel; öffentliche Funktion, leitet für andere Produkte nichts ab |
 
-Der mitgelieferte Adapter gibt die Schemadatei in neutralem Format aus (`schema_format` `1.0`, die Spezifikation nennt
-die Quelle seiner Beschreibung); Skriptgenerator oder Runner liefert das Framework nicht.
+Der mitgelieferte Adapter gibt die Schemadatei im Schemaformat `1.0` aus, das die
+[Spezifikation](../../spec/spezifikation.md) vollständig beschreibt; auch die Schemaressourcen der Module haben dieses
+Format. Skriptgenerator oder Runner liefert das Framework nicht.
+
+**Erfolg:** Die Vertragsfälle mit den Kennungen `unit-of-work`, `counter-store`, `object-store`, `relation-store`,
+`outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store` und `record-store`
+bestehen.
+
+**Wenn es scheitert:** Der Bericht nennt Fall, Adapter und Ergebnis.
 
 ## Den Mandanten im Adapter getrennt halten
 
@@ -110,10 +133,10 @@ die Quelle seiner Beschreibung); Skriptgenerator oder Runner liefert das Framewo
 3. Ein fremdes Objekt gilt als nicht vorhanden: dasselbe Ergebnis und derselbe Fehler, auch beim Versionsvergleich.
 4. Eindeutigkeit gilt je Mandant: Prüfen Sie sie mit einem Datenbankindex, der `tenant_id` einschließt.
 5. Verbinden Sie mit Relationen nur Objekte desselben Mandanten; es gibt keinen Weg, ein Objekt zu verschieben.
-6. Ereignisse: `ObjectChanged.v2` und `RelationChanged.v2` tragen `tenantId` (zusätzlich als Header, wo möglich).
-   Nachrichtenschlüssel ist die Objektkennung (bei Relationen die des Ausgangsobjekts). Ein Messaging-Adapter gibt
-   `tenantId` unverändert weiter, setzt es nie selbst und lässt es nie weg; er schreibt und liest nur `.v2`. Verbraucher
-   lesen bekannte Felder, ignorieren unbekannte (neue Felder sind optional) und weisen ein Ereignis ohne `tenantId` ab.
+6. Ereignisse: Jedes trägt `tenantId` (zusätzlich als Header, wo möglich). Den Nachrichtenschlüssel nennt der
+   [Ereignisvertrag](betrieb-messaging.md#nachschlagen-ereignistypen). Ein Messaging-Adapter gibt Schlüssel, Header und
+   Inhalt unverändert weiter, setzt `tenantId` nie selbst und lässt es nie weg. Verbraucher lesen bekannte Felder,
+   ignorieren unbekannte (neue Felder sind optional) und weisen ein Ereignis ohne `tenantId` ab.
 7. Führen Sie Audit-Kette, Absicherung, Signatur- und Prüfschlüssel, Pseudonymisierungsschlüssel und Tresor je Mandant;
    nie mit dem Schlüssel eines anderen signieren oder prüfen; serialisiert wird nur innerhalb eines Mandanten.
 
@@ -153,8 +176,9 @@ sind Broker und Workflow-Engine nicht erforderlich.
 
 **Wann:** für REST, gRPC, einen Consumer oder einen Worker.
 
-1. Wählen Sie den Driving Port. `BusinessLogicRuntime` ist die lokale API in derselben JVM; die IAM-Anwendungsfälle
-   liegen in `open-iam-api`. Ein Transport ist optional und keine Voraussetzung für `evaluate` oder `validate`.
+1. Wählen Sie den Driving Port. `BusinessLogicRuntime` ist die lokale API in derselben JVM, `ObjectCommandPort` und
+   `ObjectQueryPort` ändern und lesen Objekte und Relationen; die IAM-Anwendungsfälle liegen in `open-iam-api`. Ein
+   Transport ist optional und keine Voraussetzung für `evaluate` oder `validate`.
 2. Bilden Sie den Transport ab: Anfrage lesen, DTOs auf die Eingaben abbilden, Ergebnis und Fehler zurückbilden. Die
    Eingaben tragen `schemaVersion`, `rulePackageVersion`, `correlationId` und den Mandantenkontext; Transport- oder
    IAM-spezifische Typen gehen nicht in die API des Frameworks ein.
@@ -163,11 +187,19 @@ sind Broker und Workflow-Engine nicht erforderlich.
 4. Treffen Sie im Adapter **keine eigene Entscheidung über Zugriff oder Inhalt**: nur authentisieren (etwa mit dem
    OIDC-Adapter), den providerneutralen Sicherheitskontext weitergeben. Die Identität bestimmt allein die Zuordnung des
    Frameworks; eine abweichende Angabe wird abgewiesen. Der Aussteller `system` ist von außen ungültig. Bieten Sie
-   `PrincipalBootstrapPort` und `OperatorBindingPort` Principals nicht an.
-5. [Bestimmen Sie den Mandanten](komposition.md#den-mandanten-eines-aufrufs-bestimmen) (Claim, Pfad, Header oder
-   `tenantId` der Nachricht). Rufen Sie nicht auf, wenn er fehlt oder mehrdeutig ist.
+   `PrincipalBootstrapPort`, `OperatorBindingPort`, `AuditVerifier` und `AuditRetention` Principals nicht an: Sie
+   nehmen keinen Sicherheitskontext
+   ([Auslöser absichern](betrieb-restore.md#auslöser-des-betreibers-absichern)).
+5. [Bestimmen Sie den Mandanten](komposition.md#den-mandanten-eines-aufrufs-bestimmen). Rufen Sie nicht auf, wenn er
+   fehlt oder mehrdeutig ist. Stammt er nicht aus einem verifizierten Claim, sondern aus Pfad, Header oder Parameter,
+   **setzen Sie ihn nur für einen Principal, den verifizierte Angaben der Authentisierung für diesen Mandanten
+   ausweisen**, sonst `ACCESS_DENIED` vor jedem Datenzugriff. Der Vertragsfall zur Mandantenbindung prüft das: Ein
+   Principal, den die Authentisierung nur für A ausweist und dessen `permissions` auch in B reichten, erhält für B
+   `ACCESS_DENIED`, ohne dass ein Driven Port mit der Kennung von B gerufen wird.
 6. Geben Sie die Fehlercodes weiter und ordnen Sie sie Ihrem Transport zu. Ein Consumer ist idempotent: Nachrichten
-   können mehrfach kommen, eine Reihenfolge folgt aus dem Schlüssel nicht.
+   können mehrfach kommen, eine Reihenfolge folgt aus dem Schlüssel nicht. Geben Sie jedem ändernden Aufruf eine
+   [`commandId`](komposition.md#wiederholungen-sicher-machen), die Ihr Client bei einer Wiederholung unverändert
+   sendet, etwa nach `PERSISTENCE_UNAVAILABLE`.
 7. Weisen Sie ihn mit den Szenarien des Testkits gegen den Driving Port nach (auch mit zwei Mandanten; ein fehlender
    oder mehrdeutiger Kontext darf nicht zum Aufruf führen) und binden Sie ihn ein.
 
@@ -181,13 +213,14 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 
 | Art | Port | Modul |
 |---|---|---|
-| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort` | `blf-api` |
-| Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
-| Driven | Persistenz (Objekt- und Relationsspeicher mit `UnitOfWork`, Outbox, Audit, Aufträge, `TenantRegistry`, `PolicyDataSource`), `MessagePublisher`, Prozessausführung, Observability, `SecretProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |
+| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` | `blf-api` |
+| Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
+| Driven | Persistenz (`UnitOfWork`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CounterStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `PolicyDataSource`) | `blf-api` |
+| Driven | `MessagePublisher`, `ProcessExecution`, `ObservabilityPort`, `SecretProvider`, `AuditKeyProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |
 | Driven | `PolicyPort`, `SystemRoleProvider`, `CursorKeyProvider` | `blf-api` |
 | Driven | `LookupKeyProvider`, `DeletionLogArchive`, `DurableMarkArchive` | `blf-api` |
 | Driven | `IdentitySource` | `open-iam-identity` |
-| Driven | `ProvisioningTarget`, auch mit dem lesenden `listAccounts` | `open-iam-provisioning` |
+| Driven | `ProvisioningTarget` | `open-iam-provisioning` |
 
 ## Nachschlagen: Besonderheiten je Port
 
@@ -201,14 +234,43 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   `publish` gelingt erst mit bestätigter Speicherung; unbestätigte Nachrichten werden nie verworfen; je
   Verbraucherrolle besteht ein Abonnement über Ausfälle fort, unter dem [Namen, den das Framework
   nennt](betrieb-messaging.md#die-namen-der-abonnements-bestimmen). Legen Sie je Ziel mehr an, nennt Ihre
-  Dokumentation, wie diese Namen entstehen. `verify` liefert bei `REQUIRED` nur `VERIFIED`, wenn jede Bedingung für
+  Dokumentation, wie diese Namen entstehen. Liefern Sie `type`, `tenantId`, `messageId` und `body` **byte-gleich**, wie
+  Sie sie erhalten haben, an `MessageIntakePort`: Das Framework vergleicht sie mit dem Prüfwert des Ereignisses und
+  weist Abweichungen mit `EVENT_MESSAGE_MISMATCH` ab. Die Vertragsfälle des Messaging senden dazu je eine Nachricht mit
+  verändertem Typ und mit einem veränderten Byte im Inhalt (beide abgewiesen, ohne Wirkung) und danach die
+  unveränderte (genau eine Wirkung). `verify` liefert bei `REQUIRED` nur `VERIFIED`, wenn jede Bedingung für
   jedes Ziel geprüft ist; was nicht prüfbar ist, ist ein Fehler. Sichert Ihr Broker eine Bedingung durch sein
   Verhalten, nennt Ihre Dokumentation sie. Kann er sie nicht erfüllen, scheitert `REQUIRED` stets, und versandt wird
   nur mit der [Abweichung](betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung). Der Adapter weicht
   nie aus eigener Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
-- `ProvisioningTarget`: `listAccounts` nur lesend; ein Eigentumsnachweis für angelegte Objekte
-  ([je Ziel](ziele-und-quellen.md#den-eigentumsnachweis-wählen)); nur die Gegenstellen der Betreiberbindung verwenden.
+- `ProvisioningTarget`: `targetType`, `checkMapping`, `readState`, `apply`, `listAccounts`.
+  - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`,
+    Eigentumsnachweis) und nennt je Verstoß den Feldpfad ohne Wert.
+  - `readState` und `listAccounts` schreiben nie; mehr als ein Treffer ist `MATCH_AMBIGUOUS`.
+  - `apply` schreibt allein die Differenz zur Zielvorgabe und übernimmt nie ein vorhandenes Objekt
+    (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht
+    mehr. Halten Sie den Eigentumsnachweis mit `recordCreation` vor dem Senden fest und melden Sie Kennungen mit
+    `recordDelivered`. Mit `allowedChanges` schreiben Sie nichts darüber hinaus.
+  - Fehler stehen in `ConnectorFailure`, nicht in Ausnahmen. Sie bewerten weder Berechtigungen noch Lebenszyklus.
+  - Verbinden Sie sich allein mit den Gegenstellen der Betreiberbindung; bei einem eigenen Connector erzwingt das
+    Framework das nicht, nur der Vertragsfall belegt es.
+  - Seien Sie für gleichzeitige Aufrufe verschiedener Konten sicher.
+  - Das Testkit führt dafür Vertragsfälle; sie müssen bestehen.
+- `ProcessExecution`: `wake` und `cancel` sind idempotent und gelingen erst, wenn die Engine den Auftrag dauerhaft
+  angenommen hat. Rufen Sie `advance` mindestens einmal und wiederholen Sie nach Ausnahme oder ausbleibender Antwort
+  **ohne Höchstzahl**; folgen Sie `CONTINUE`, `WAIT` (mit `delay`) und `DONE`. An die Engine gehen allein Mandant,
+  Instanz- und Korrelationskennung; Sie lesen keine Definition und führen keinen fachlichen Zustand. Der Worker, der
+  `ProcessStepPort` ruft, liegt im Paket `adapter.driving` desselben Artefakts; keines der beiden Pakete importiert das
+  andere. Bieten Sie die Operation nicht über das Netz an. Ungültige Konfiguration weisen Sie beim Erzeugen ab.
+  Die Vertragsfälle des Testkits für diesen Port müssen bestehen.
+- `ObservabilityPort`: Keine Operation wirft, wartet auf den Empfänger oder verändert ein fachliches Ergebnis; begrenzt
+  puffern, bei Überlauf verwerfen; keine eigenen Attributwerte, Tokens oder Secrets hinzufügen; Momentwerte im eigenen
+  Exportabstand lesen. Auch dafür führt das Testkit
+  Vertragsfälle.
+- `AuditKeyProvider`: `keys` und `sign` je Mandant und Installation; Schlüssel eines anderen erscheinen nicht und
+  signieren nicht. Ist die Schlüsselverwaltung nicht erreichbar, werfen Sie, nie ein leerer Bestand als Erfolg. Der
+  Bestand liegt außerhalb der Datenhaltung. Auch dafür führt das Testkit Vertragsfälle.
 
 ## Nachschlagen: Isolationsfälle
 
@@ -220,13 +282,15 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 | Relation von A nach B | scheitert; keine Relation |
 | Aufträge, Outbox, Audit, Absicherung, Löschprotokoll, Tresor | A sieht und ändert nichts von B |
 | Ereignis mit `tenantId` von A | Nachricht trägt sie unverändert; ohne das Feld abgewiesen |
+| Sperre des Mandanten während einer laufenden Mutation | nach dem Commit der Sperre wird keine Mutation mehr bestätigt |
+| Driving Adapter mit Mandant aus Pfad, Header oder Parameter (Mandantenbindung) | für den nicht ausgewiesenen Mandanten `ACCESS_DENIED` |
 
 ## Nachschlagen: Fehlerbilder
 
 | Fehlerbild | Ursache | Abhilfe |
 |---|---|---|
 | `TRANSACTION_ADAPTER_NOT_CONFIGURED`; Datenhaltung unverändert | Kein `UnitOfWork` angebunden | Adapter anbinden |
-| `PORT_NOT_CONFIGURED` | Port ohne Adapter oder Module verschiedener Versionen | Adapter anbinden; ein Release über das BOM |
+| `PORT_NOT_CONFIGURED` | Port ohne Adapter oder Module unverträglicher Versionen | Adapter anbinden; Versionen über die BOMs |
 | `TYPE_REGISTRATION_INVALID` | Ungültige Typdeklaration | Typmodul korrigieren, neu bauen |
 | `MESSAGING_CONFIGURATION_INVALID` | Ziel ungenügend oder nicht prüfbar, oder zwei Adapter | Ziel bzw. `verify` korrigieren |
 | `NOT_INITIALIZED` | Aufruf vor `READY` oder nach dem Abschalten | Erst `initialize`, dann bedienen |

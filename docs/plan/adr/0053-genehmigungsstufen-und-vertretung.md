@@ -63,7 +63,8 @@ im eigenen Namen entscheidet**.
    ([`SPEC-310`](../../../spec/spezifikation.md#spec-310--zugriffsanfragen-und-genehmigung)).
 3. **Vertretung als Datensatz.** Festlegen darf die vertretene Person oder ihre Vorgesetzte, als entscheidende Handlung,
    höchstens für die je Installation einstellbare Dauer. Niemand legt sich selbst fest. Sie gilt für das Genehmigen und
-   das Rezertifizieren zugleich und endet auch mit dem Lebenszyklus der Beteiligten
+   das Rezertifizieren zugleich und endet auch mit dem Lebenszyklus der Beteiligten; eine Sicherheitssperre beendet
+   zudem alle Vertretungen, die die gesperrte Person festgelegt hat, und sie leben mit dem Aufheben nicht auf
    ([`SPEC-412`](../../../spec/spezifikation.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren)).
 4. **Handeln im eigenen Namen.** Die Vertretende nennt, wen sie vertritt. Verlangt sind die wirksame Vertretung, ihre
    eigene Erlaubnis zum Entscheiden und zum Entscheiden in Vertretung und die Stellung samt Erlaubnis der vertretenen
@@ -97,6 +98,14 @@ Zur Vertretung:
 | B — Die Vertretende handelt mit Identität oder Principal der vertretenen Person | Keine Änderung am Entscheidungsweg | Wer gehandelt hat, ist nicht erkennbar, und die Ausschlüsse der Vertretenden greifen nicht |
 | C — Vertretende befristet als Verantwortliche oder Genehmigende eintragen | Kein neues Konzept | Jede Abwesenheit ändert Rollendefinitionen mit zweiter Person; Vorgesetzte und Prüfende sind so nicht vertretbar, und die Stellung gäbe mehr als das Entscheiden |
 | D — Keine Vertretung, die Anfrage wartet oder verfällt | Kein zusätzlicher Weg an den Genehmigenden vorbei | [`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) l) ist nicht erfüllt |
+
+Zu Vertretungen, die eine gesperrte Person festgelegt hat:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Mit der Sicherheitssperre beenden (**gewählt**) | Ein übernommener Zugang wirkt nicht über eine selbst festgelegte Vertretung weiter, auch nicht nach dem Aufheben | Berechtigte Vertretungen sind nach der Sperre neu festzulegen |
+| B — Nur während der Sperre ruhen lassen | Kein Neuanlegen | Eine untergeschobene Vertretung lebte mit dem Aufheben auf |
+| C — Weiter wirken lassen | Der Betrieb läuft weiter | Die Sperre wäre über die Vertretung umgehbar |
 
 ## Konsequenzen
 

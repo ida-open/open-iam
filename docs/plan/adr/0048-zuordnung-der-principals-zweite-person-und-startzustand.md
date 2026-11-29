@@ -76,7 +76,8 @@ zweiten Person**.
    gebildet mit einem Schlüssel des Mandanten hinter dem Port `LookupKeyProvider`, außerhalb des Frameworks verwahrt.
    Nach einem Restore gelten die Zuordnungen und der Startzustand des Sicherungsstands; mit der Restore-Angabe der
    Initialisierung ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)) entfallen offene
-   Anforderungen, und Öffnungen werden geschlossen.
+   Anforderungen, und Öffnungen werden geschlossen. Ohne die Angabe wirkt eine im wiederhergestellten Stand offene
+   Öffnung bis zu ihrem Ende.
 
 Zustände, Prüfreihenfolgen, Fristen und Fehlercodes legt die Spezifikation fest (`Schärft:`).
 

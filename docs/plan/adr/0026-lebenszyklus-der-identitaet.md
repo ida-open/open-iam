@@ -29,7 +29,8 @@
 [ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md),
 [ADR-0053](0053-genehmigungsstufen-und-vertretung.md),
 [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
+[`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)
 
 **Schärft:** [`ARC-059`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-060`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -52,7 +53,10 @@
 [`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person),
 [`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel),
 [`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister),
-[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)
+[`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts),
+[`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen),
+[`SPEC-483`](../../../spec/spezifikation.md#spec-483--port-der-provisionierungsaufträge),
+[`SPEC-485`](../../../spec/spezifikation.md#6-externe-verträge)
 
 ## Kontext
 
@@ -138,6 +142,21 @@ Compare-and-Set**
    Daten und Auslöser; Grund und Daten stehen nie in Auftrag, Outbox-Ereignis, Ziel, Log oder Fehlerantwort und sind
    beim Lesen geschützte Attribute
    ([`SPEC-227`](../../../spec/spezifikation.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus)).
+8. **Löschen der Identität mit verwalteten Konten.** Eine Identität mit verwalteten Konten ist nur löschbar, wenn ihr
+   Lebenszyklus `DELETED` ist und je Ziel der jüngste Auftrag verifiziert und das Konto deaktiviert oder gelöscht ist;
+   ein offener, quarantänierter oder verworfener Auftrag hindert. Ein verworfener lässt sich als entscheidende Handlung
+   neu stellen. An einem entfernten Ziel, an dem das nicht nachzuholen ist, braucht das Löschen eine ausdrückliche,
+   berechtigte und auditierte Freigabe, die die Ziele nennt, als entscheidende Handlung mit Selbstausschluss. Dann
+   entfernt die Provisioning-Komponente in derselben Transaktion die Aufzeichnungen der Konten; in den Zielen ändert
+   sich nichts, und es entsteht kein Auftrag. Sonst hindern die Konten das Löschen
+   ([`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+   [`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen) i),
+   [`SPEC-483`](../../../spec/spezifikation.md#spec-483--port-der-provisionierungsaufträge) Nr. 9).
+
+   Gegen diese Wahl standen: das Löschen auch nach einem verworfenen Auftrag zuzulassen (einfacher, ein aktives Konto
+   bliebe unbemerkt und unverwaltet); es bei entferntem Ziel ohne Freigabe zuzulassen (die Löschfrist läuft ungehindert,
+   niemand verantwortet das verbleibende Konto); und es dort ganz zu sperren, bis das Ziel wieder eingerichtet ist (kein
+   Restkonto, das Löschen der Personendaten hinge an einem abgekündigten System).
 
 ## Verglichene Alternativen
 
@@ -185,6 +204,10 @@ Compare-and-Set**
   ([ADR-0044](0044-vertrag-des-policy-ports.md)): Die Policy des Mandanten teilt sie zu, und wer die Rolle hält, nennt
   der Port der Systemrollen. Sie ist nicht der Security Owner, die Rolle im Projekt
   ([`SPEC-202`](../../../spec/spezifikation.md#spec-202--rollen-und-freigaben) Nr. 1, Nr. 8 und Nr. 12).
+- Negativ: Konten, die beim Löschen einer Identität nicht mehr verwaltet werden, bleiben in den Zielen; ein
+  freigegebenes Konto eines entfernten Ziels kann aktiv sein. Wer einen Auftrag verwirft, muss ihn neu stellen, bevor
+  die Identität gelöscht werden kann; bis dahin bleiben ihre Personendaten gespeichert. Ohne Drift-Prüfung bleibt ein
+  im Ziel wieder aktiviertes Konto unbemerkt.
 - Negativ: Lehnt ein Zielsystem die Reaktivierung eines Kontos ab (etwa Active Directory bei einem Konto ohne
   Passwort), endet der Auftrag im dauerhaften Fehler, und die Identität ist im System aktiv, ohne dass das Konto es
   ist.

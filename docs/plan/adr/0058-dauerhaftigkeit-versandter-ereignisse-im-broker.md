@@ -26,9 +26,9 @@
 ## Kontext
 
 [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) verlangt, dass ein versandtes
-Ereignis den Ausfall eines Broker-Knotens übersteht. Die Outbox
-([ADR-0006](0006-transaktionale-outbox.md)) führt ein bestätigtes Ereignis als versandt und sendet es nicht erneut; bis
-zur Verarbeitung hält allein der Broker den Inhalt.
+Ereignis den Ausfall eines Broker-Knotens übersteht. Die Outbox ([ADR-0006](0006-transaktionale-outbox.md)) führt ein
+bestätigtes Ereignis als versandt und sendet es nicht erneut; bis zur Verarbeitung hält allein der Broker den Inhalt.
+Der Prüfwert in der Zeile ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)) stellt ihn nicht wieder her.
 
 Entscheidungsdruck: In den Proben legten beide Broker ein Ziel ohne weitere Angabe mit einer einzigen Kopie an. Der
 Versand wird dort bestätigt, und der Ausfall des einen Knotens zeigt den Verlust erst, wenn er eingetreten ist.

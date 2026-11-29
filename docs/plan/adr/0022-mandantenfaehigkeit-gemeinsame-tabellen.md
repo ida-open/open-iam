@@ -79,10 +79,15 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
    global eindeutig; die Eindeutigkeit eines Feldes gilt je Mandant, und eine Relation verbindet nur Objekte desselben
    Mandanten.
 2. **Mandantenkontext.** Die Eingaben der Driving Ports und der Sicherheitskontext tragen den Mandanten, die Driven
-   Ports bekommen ihn mit. Woher der Driving Adapter ihn nimmt (Token-Claim, Pfad, Header), entscheidet der Adapter;
-   das Framework legt nur den Kontext am Port und die Pflicht fest. Fehlt der Kontext oder ist er mehrdeutig, weist das
-   Framework den Aufruf vor jedem Zugriff mit einem eindeutigen Fehlercode ab; ein gesperrter Mandant weist Aufrufe
-   ebenso ab ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
+   Ports bekommen ihn mit. Woher der Driving Adapter ihn nimmt (Token-Claim, Pfad, Header), entscheidet der Adapter; das
+   Framework legt nur den Kontext am Port und die Pflicht fest. Eine Pflicht gilt für jede Wahl: Nimmt ein Adapter den
+   Mandanten für den Aufruf eines Principals nicht aus einem verifizierten Claim, setzt er ihn allein, wenn verifizierte
+   Angaben der Authentisierung den Principal für ihn ausweisen, sonst weist er mit `ACCESS_DENIED` vor jedem
+   Datenzugriff ab; `permissions` und Policy weisen keinen Mandanten aus
+   ([`SPEC-300`](../../../spec/spezifikation.md#spec-300--mandantenkontext-und-isolation) Nr. 3, `ISO-08`). Fehlt der
+   Kontext oder ist er mehrdeutig, weist das Framework den Aufruf vor jedem Zugriff mit einem eindeutigen Fehlercode ab;
+   ein gesperrter Mandant weist Aufrufe ebenso ab
+   ([`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)).
 3. **Isolation im Persistenzadapter.** Der Adapter setzt die Mandantenkennung in jede Abfrage und jede Mutation; die
    abgeleitete Schemadatei führt `tenant_id` an jeder mandantengebundenen Tabelle, Primärschlüssel und Indizes
    berücksichtigen sie, Eindeutigkeitsindizes gelten je Mandant
@@ -131,6 +136,15 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 | **G — Verwaltung: Sperren des eigenen Mandanten zusätzlich im Mandantenkontext, alle übrigen Übergänge beim Installationsverwalter (gewählt)** | Ein Mandant kann sich bei Verdacht auf Missbrauch selbst sofort sperren; die Berechtigung reicht nur auf den eigenen Mandanten und gibt keinen Datenzugriff; Aufheben, Löschvormerkung und Löschung bleiben beim Installationsverwalter | Eine zweite Berechtigung und ein zweiter Zugangsweg zu `SUSPEND`; ein Principal mit dieser Berechtigung kann seinen Mandanten für alle Nutzer abschalten (Verfügbarkeit), und nur der Installationsverwalter hebt die Sperre auf |
 | H — Verwaltung: der Mandant löst alle Übergänge für sich selbst aus | Der Mandant ist unabhängig vom Installationsverwalter | Löschen und Aufheben einer Sperre läge bei dem, der gesperrt ist oder wurde; ein kompromittierter Zugang könnte den Mandanten samt Daten zur Löschung vormerken; die Verwaltung der Installation entfiele als Kontrolle |
 
+Zur Bindung des Mandanten an die Authentisierung:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Der Adapter bindet den Mandanten an verifizierte Angaben (gewählt)** | Ein frei gewählter Pfad oder Header öffnet keinen fremden Mandanten; das Framework bleibt ohne eigene Anmeldung | Das Framework sieht nicht, woher der Adapter den Mandanten nimmt; allein ein Vertragsfall belegt die Pflicht |
+| B — Allein die Policy des Zielmandanten entscheidet | Keine Pflicht des Adapters | Berechtigungen aus dem Sicherheitskontext gälten in jedem Mandanten, dessen Modell sie liest |
+| C — Allein der Claim darf den Mandanten nennen | Einfach prüfbar | Adapter mit Mandant im Pfad oder Header wären unzulässig, auch wo die Angaben mehrere Mandanten ausweisen |
+| D — Das Framework prüft die Tokens selbst | Eine Stelle für die Prüfung | Das Framework bräuchte eine eigene Anmeldung und wäre an ein Verfahren gebunden |
+
 ## Konsequenzen
 
 - Positiv: Die Trennung wird an einer Stelle durchgesetzt und am Port geprüft; ein eigener Adapter besteht dieselben
@@ -160,6 +174,7 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 | E2E | `E2E-010`: Zugriff eines Principals, der nur in Mandant A berechtigt ist, auf Mandant B in derselben Installation verweigert, ohne Datenleck, Mutation oder Ereignis ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Security-Negativtest | `SEC-12`: Aufruf ohne und mit mehrdeutigem Mandantenkontext und Zugriff über die Mandantengrenze werden abgewiesen, ohne Hinweis auf die Existenz eines fremden Objekts ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Security-Negativtest und E2E | Ein Principal mit der Berechtigung zum Sperren des eigenen Mandanten sperrt diesen, nicht einen fremden; ein gesperrter Mandant weist auch das Aufheben durch den eigenen Principal ab; die Berechtigung wird nur in der Policy des Mandanten zugeteilt; das Anlegen erzeugt ein Ereignis in der Kette des neuen Mandanten ([`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis), [`SPEC-302`](../../../spec/spezifikation.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung)) | `make security-negative-test`, `make e2e-embedded`, `make e2e-distributed` |
+| Security-Negativtest und Vertragsfall | `SEC-74` am Testaufbau mit einem Driving Adapter, der den Mandanten aus einem Header nimmt, samt Gegenprobe ohne Bindung, und `ISO-08` je Driving Adapter, der ihn nicht aus einem Claim nimmt: ein nicht ausgewiesener Mandant wird vor jedem Datenzugriff abgewiesen ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-304`](../../../spec/spezifikation.md#spec-304--mandantentrennung-im-nachweis)) | `make security-negative-test`, `make contract-test` |
 | Port-Contract-Fixtures | Zugriff über die Mandantengrenze liefert nichts, ändert nichts und leckt nichts, für jeden Port mit Daten ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make conformance-check` |
 | Ableitungstest des Persistenzadapters | Jede mandantengebundene Tabelle der Schemadatei führt `tenant_id`; Primärschlüssel und Eindeutigkeitsindizes berücksichtigen sie ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)) | `make test` |
 

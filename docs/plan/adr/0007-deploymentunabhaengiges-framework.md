@@ -59,7 +59,8 @@ Messaging-Adapter und mehreren Services gilt ACID nur innerhalb der Object-Servi
 Datenbesitz](../../../spec/architecture.md#betriebsmodelle-und-datenbesitz)). Weil die Kompositionen denselben
 Engine-Kern verwenden müssen ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)),
 dürfen sich die Kompositionen nur in Adaptern und Bootstrap unterscheiden, nicht in der Fachsemantik. Die Dauer des
-Testzeitfensters für asynchrone Verarbeitung [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
+Testzeitfensters für asynchrone Verarbeitung legt [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+fest.
 
 ## Entscheidung
 
@@ -107,7 +108,7 @@ Kerns von IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul
 
 - Positiv: Ein für den Monolithen veröffentlichtes Regelpaket läuft ohne fachliche Anpassung in Microservices und
   umgekehrt; das Framework braucht weder Kubernetes noch Broker noch Workflow-Server, weil dort eine
-  persistente lokale Queue und ein lokaler Prozessadapter an deren Stelle treten
+  persistente lokale Queue und ein lokaler Worker der Prozessausführung an deren Stelle treten
   ([`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten),
   [`ARC-015`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 - Positiv: Ein fachlicher Unterschied zwischen Kompositionen ist ein Fehler mit benanntem Ort: Der Konformitätstest
@@ -140,7 +141,7 @@ Kerns von IAM-Wissen [`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul
 | Smoke der Basiskomposition | Das Framework startet ohne Kubernetes, Messaging-Broker und Temporal; Commit/Crash-Recovery und lokale Port-Aufrufe funktionieren ([`SPEC-037`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make embedded-smoke` |
 | Konformitätstest | Dieselben Fixtures liefern in der Basiskomposition und in der weiteren Komposition identische kanonische fachliche Ergebnisse; Timeout und Diff sind Fehler ([`SPEC-036`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make conformance-check` |
 | Architekturtest | Kein Framework-Modul, das die Komposition ohne Broker und Workflow-Server braucht (Kern, Ports, Persistenzadapter), hat eine Pflichtabhängigkeit auf Kafka, NATS, Spring, Micronaut oder Kubernetes, und jede Komposition des Nachweises hängt vom gemeinsamen Kern ab ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
-| E2E | Die Szenarien `E2E-001` bis `E2E-010` laufen mit denselben Orakeln in beiden Kompositionen des Nachweises ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
+| E2E | Die Szenarien des Katalogs ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) laufen mit denselben Orakeln in beiden Kompositionen des Nachweises ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
 

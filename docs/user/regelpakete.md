@@ -1,0 +1,296 @@
+# Regelpakete schreiben und unterschreiben
+
+**Art dieses Dokuments:** Anleitung. Sie enthält keine Anforderungen und keine Festlegungen; verbindlich ist
+die [Spezifikation](../../spec/spezifikation.md) des Frameworks. Weicht diese Anleitung von ihr ab, gilt die
+Spezifikation.
+
+**Für wen:** für alle, die Fachlogik eines Mandanten als Daten pflegen, und für die beiden Personen, die einen Stand
+unterschreiben. Übergeben und aktivieren steht unter
+[Ein Regelpaket oder Modell freigeben](autorisierung-einrichten.md#ein-regelpaket-oder-modell-freigeben-und-aktivieren).
+
+## Eine Paketdatei schreiben
+
+**Anlass:** neue oder geänderte berechnete Attribute, Validierungen, Entscheidungen, Prozesse,
+Funktionstrennungsregeln oder ein Berechtigungsmodell.
+
+**Voraussetzungen:** Die Typen, auf die das Paket zugreift, sind registriert. Kundenlogik ist ausschließlich
+deklarativ: keine Skripte.
+
+**Schritte:**
+
+1. Legen Sie ein JSON-Objekt in UTF-8 ohne Byte-Order-Mark an, mit den
+   [Feldern der Datei](#nachschlagen-felder-der-datei).
+2. Nennen Sie in `schemaRefs` jede `typeId`, die Regeln und Prozesse an `typeId`, `trigger` und `fields` verwenden.
+3. Schreiben Sie [Regeln](#nachschlagen-regeln), [Ausdrücke](#nachschlagen-ausdrücke) und
+   [Prozesse](#nachschlagen-prozesse).
+4. Beachten Sie die Einschränkungen: **keine JSON-Zahl und kein `null`** (Zahlen stehen als Text), Schlüssel allein aus
+   `[A-Za-z0-9_]`, kein doppelter Schlüssel, kein unbekanntes Feld. Mandant, Installation, Digest und Unterschriften
+   stehen nicht in der Datei.
+5. Ein Berechtigungsmodell (`policyModel`) steht in einem eigenen Paket ohne `rules`, `processes` und
+   `segregationRules`; ob eine `packageId` ein Modell oder ein Regelpaket ist, ändert sich nie.
+
+**Erfolg:** Die Übergabe nimmt den Stand an (nächste Aufgaben).
+
+**Wenn es scheitert:** `RULE_PACKAGE_REJECTED` mit Feld- bzw. Ausdruckspfad, innerhalb eines Prozesses
+`PROCESS_DEFINITION_INVALID`; bei der Aktivierung auch `RULE_CYCLE_DETECTED` (Zyklus berechneter Attribute). Nichts wird
+gespeichert bzw. geändert.
+
+**Grenzen:** Die Tiefe eines Ausdrucks ist auf `MAX_EXPRESSION_DEPTH` (32) begrenzt. Eine aktuelle Zeit gibt es in
+Ausdrücken nicht.
+
+## Den Digest bilden
+
+**Anlass:** Beide Unterschriften decken den Digest.
+
+**Voraussetzungen:** die fertige Datei und ein Werkzeug für die kanonische Form nach RFC 8785; für eine zulässige
+Datei erzeugt `jq -cjS .` (jq 1.7) dieselben Bytes.
+
+**Schritte:**
+
+```bash
+digest="sha256:$(jq -cjS . onboarding.json | sha256sum | cut -d' ' -f1)"
+```
+
+**Erfolg:** `sha256:` und 64 Hexziffern in Kleinschreibung. Leerraum und Reihenfolge der Schlüssel der Datei ändern den
+Digest nicht; das Framework bildet ihn selbst. Für das [Beispiel](#nachschlagen-beispiel) ist er
+`sha256:5b1b911e6c3abffc0ff223dcf5dd37634e86c04f75924121188101f07c48f4b3`.
+
+**Wenn es scheitert:** Weicht Ihr Digest ab, nimmt die Übergabe den Nachweis nicht an
+(`RULE_PACKAGE_INTEGRITY_FAILED`).
+
+## Einen Stand unterschreiben
+
+**Anlass:** jede Version braucht zwei Unterschriften, die des Erstellers (`AUTHOR`) und die des Freigebenden
+(`APPROVER`).
+
+**Voraussetzungen:** Beide Schlüssel (`ED25519` oder `ECDSA_P256`) stehen mit ihrem Principal in der
+[Liste der Freigabeschlüssel](autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben), sind
+verschieden und gehören verschiedenen Personen. Sie kennen `INSTALLATION_ID` und den Mandanten.
+
+**Schritte:**
+
+1. Bilden Sie je Rolle die unterschriebenen Bytes: die kanonische Form dieses JSON-Arrays aus Zeichenketten, in dieser
+   Reihenfolge:
+
+   ```text
+   ["rule-package", role, installationId, scope.kind, scope.tenantId, packageId, version, digest,
+     approvalPolicyVersion, signedAt]
+   ```
+
+   `scope.kind` ist `TENANT`; beim Modell der Installation `INSTALLATION`, dann entfällt `scope.tenantId`. `signedAt`
+   hat die Form `2026-11-28T10:00:00.000Z`. `approvalPolicyVersion` (1 bis 64 Zeichen `[A-Za-z0-9._-]`) wird
+   festgehalten, nicht gedeutet.
+2. Unterschreiben Sie. Beispiel für den Ersteller (Installation `iam-prod`, Mandant `acme`):
+
+   ```bash
+   jq -cjn --arg d "$digest" '["rule-package","AUTHOR","iam-prod","TENANT","acme",
+     "onboarding","1.0.0",$d,"2026-1","2026-11-28T10:00:00.000Z"]' > author.tuple
+   openssl pkeyutl -sign -rawin -inkey author-ed25519.pem -in author.tuple | base64 -w0   # ED25519
+   openssl dgst -sha256 -sign author-p256.pem author.tuple | base64 -w0                   # ECDSA_P256
+   ```
+
+3. Der Freigebende prüft den Inhalt und unterschreibt dasselbe Array mit `APPROVER` und seinem `signedAt`.
+4. Stellen Sie den Freigabenachweis zusammen: `installationId`, `scope`, `packageId`, `version`, `digest`,
+   `approvalPolicyVersion`, `author { keyId, signedAt, signature }`, `approver { … }`. `signature` ist Base64 mit
+   Auffüllzeichen.
+5. [Übergeben und aktivieren Sie](autorisierung-einrichten.md#ein-regelpaket-oder-modell-freigeben-und-aktivieren):
+   `RuleCatalogPort.submit` mit den Bytes der Datei und dem Nachweis, dann `activate`.
+
+**Erfolg:** Audit `RULE_PACKAGE_CHANGE` mit `RECEIVED` bzw. `ACTIVATED`; der Stand ist aktiv.
+
+**Wenn es scheitert:**
+[Fehlerkennungen der Freigabe](autorisierung-einrichten.md#nachschlagen-fehlerkennungen-der-freigabe).
+
+**Grenzen:** Eine Unterschrift gilt nur für ihre Rolle, die genannte Installation und den genannten Mandanten. Ein
+geänderter Inhalt braucht neue Unterschriften; wurde die `version` schon aktiviert, auch eine neue `version`.
+
+## Prüfen, was Regeln zu einer Änderung sagen
+
+**Anlass:** Sie wollen vor einer Änderung wissen, ob sie abgewiesen würde, oder eine Entscheidung abfragen.
+
+**Voraussetzungen:** Sie dürfen **alles lesen, was die ausgewerteten Regeln lesen**: jedes Objekt, auch verbundene, und
+jedes geschützte Attribut. Für `validate` eines neuen Objekts zusätzlich das Anlegen. Geben Sie selbst einen Wert eines
+pseudonymisierten Attributs vor, den eine Regel vergleicht, brauchen Sie außerdem
+[`pseudonym.query`](pseudonymisierung.md#nach-einem-pseudonymisierten-wert-suchen).
+
+**Schritte (`BusinessLogicRuntime`):**
+
+1. `validate` nennt, welche Validierungen eine Änderung abweisen würden.
+2. `evaluate` wertet `DECIDE`- und `REQUEST_ACTION`-Regeln aus, mit `simulate` auf dem Stand mit Ihrer Änderung.
+
+**Erfolg:** Die Antwort nennt Ergebnis, Paket, Version und `decisionId`; abgewiesene Regeln stehen mit ihrem `code` in
+`rejections`. Nichts wird gespeichert.
+
+**Wenn es scheitert:** `ACCESS_DENIED` (eine ausgewertete Regel liest etwas, das Sie nicht lesen dürfen; Sie erhalten
+dann weder Teilergebnis noch Regelkennung), `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `RULE_SNAPSHOT_UNAVAILABLE`,
+`POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`.
+
+**Grenzen:** Die Abweisung zeigt, dass eine Regel etwas liest, das Sie nicht lesen dürfen. Wer ändern darf, erfährt beim
+Ändern weiterhin, ob eine Validierung zutrifft; diese Abweisung steht im Audit. Halten Sie Werte, die niemand
+erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslösen können.
+
+## Nachvollziehen, welche Regeln eine Änderung ausgewertet hat
+
+**Anlass:** Eine Prüfung fragt, nach welchem Stand eine Änderung zugelassen oder abgewiesen wurde.
+
+**Voraussetzungen:** `audit.read` und die Paketdateien der aktivierten Stände; bewahren Sie jede auf.
+
+**Schritte:**
+
+1. [Lesen Sie das Audit](betrieb-audit.md#das-audit-eines-mandanten-lesen) und suchen Sie das Ereignis zur Änderung.
+2. `evaluations` nennt je ausgewertetem Stand Paket und Version, wo vorhanden die `decisionId`, und die Regeln, die das
+   Ergebnis bestimmt haben (`matchedRuleIds`), auch beim Berechtigungsmodell den Stand.
+3. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
+   Aktivierung.
+
+**Erfolg:** Sie haben zu jeder Auswertung den Stand und die Regeln.
+
+**Wenn es scheitert:** Fehlt `evaluations`, wurde für diese Änderung keine Regel ausgewertet. Eine eigene Policy ohne
+Angabe ihres Modellstands erscheint nicht.
+
+**Grenzen:** Die Werte, auf denen eine Auswertung beruhte, hält das Framework nicht. Abfragen mit `validate` und
+`evaluate` erzeugen kein solches Ereignis; wer ihr Ergebnis braucht, hält es selbst.
+
+## Nachschlagen: Felder der Datei
+
+| Feld | Inhalt |
+|---|---|
+| `formatVersion` | `"1"` |
+| `packageId`, `version` | je `[A-Za-z0-9._-]{1,64}` |
+| `metadata` | Objekt aus Zeichenketten; mit unterschrieben, nie ausgewertet |
+| `schemaRefs` | Liste der verwendeten `typeId` |
+| `rules` | Regeln |
+| `processes` | Prozessdefinitionen |
+| `processAborts` | `[{ "definitionId": … }]`: Abbruch früherer Instanzen |
+| `segregationRules` | [Funktionstrennungsregeln](zugriffe-verwalten.md#eine-funktionstrennungsregel-festlegen): `sodRuleId`, `roleIds` (mindestens zwei), `rationale` |
+| `policyModel` | [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) |
+
+## Nachschlagen: Regeln
+
+Eine Regel ist `{ ruleId, typeId, when?, effect }` mit genau einer Wirkung. `ruleId` entspricht
+`[a-z][a-z0-9_]{0,63}` und ist je Paket eindeutig; ohne Angabe von `when` ist die Bedingung wahr. Fehlt ihr
+**Ergebnis** (etwa wegen eines nicht gesetzten Attributs), weist `REJECT` ab, und `DECIDE` bzw. `REQUEST_ACTION`
+treffen nicht zu.
+
+| `effect.kind` | Weitere Felder | Wirkung |
+|---|---|---|
+| `SET_CALCULATED_ATTRIBUTE` | `attributeId`, `value` | setzt ein `@Calculated`-Attribut; ohne `when`; je Attribut höchstens eine Regel in allen aktiven Ständen |
+| `REJECT` | `code` | Validierung: weist Anlegen und Ändern ab, wenn `when` wahr ist oder kein Ergebnis hat (`VALIDATION_RULE_REJECTED`) |
+| `DECIDE` | `decision`, `explanation` | wird nur auf Anforderung ausgewertet; schreibt nichts |
+| `REQUEST_ACTION` | `action` | wird nur auf Anforderung ausgewertet; führt nichts aus |
+
+Eine `REJECT`-Regel ist für verwaltete Typen (`role`, `account`, `org_unit`, `access_offer`) nicht zulässig.
+
+## Nachschlagen: Ausdrücke
+
+Ein Ausdruck ist genau eine dieser Formen:
+
+```text
+{ "op": "literal", "type": Typ, "value": Wert }
+{ "op": "attr",    "source": "resource", "name": Name, "path"?: [relationId, …] }
+{ "op": "result",  "stepId": stepId }                       // nur in Prozessen
+{ "op": Operator oder Funktion, "args": [Ausdruck, …] }
+```
+
+`name` ist eine `attributeId` oder `$id` (die Objektkennung). Ein fehlender Wert macht das Ergebnis fehlend, außer bei
+`exists`, `isNull` und `coalesce`; ausgewertet wird jedes Argument, ohne Kurzschluss.
+
+| Gruppe | Operatoren und Funktionen |
+|---|---|
+| Logik und Vergleich | `and`, `or`, `not`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `in`, `if` |
+| Fehlende Werte | `exists`, `isNull`, `coalesce` |
+| Zahlen | `add`, `sub`, `mul`, `div`, `abs`, `min`, `max`, `round`, `floor`, `ceil`, `toNumber` |
+| Text | `concat`, `lower`, `upper`, `trim`, `length`, `substring`, `contains`, `startsWith`, `endsWith`, `replaceLiteral`, `toText` |
+| Sammlungen | `size`, `isEmpty`, `containsItem`, `distinct` |
+| Datum | `dateAdd`, `dateDiff` |
+
+## Nachschlagen: Typen und Textform der Werte
+
+| Typ | Textform |
+|---|---|
+| `TEXT` | Zeichenkette |
+| `INTEGER`, `DECIMAL` | Dezimaltext, etwa `"12"` bzw. `"1.5"` |
+| `BOOLEAN` | JSON `true` oder `false` |
+| `DATE`, `DATETIME` | `JJJJ-MM-TT` bzw. `JJJJ-MM-TTThh:mm:ssZ` |
+| `UUID` | 8-4-4-4-12 Hexziffern in Kleinschreibung |
+| `ENUM` | Name der Konstante |
+| `LIST<T>` | JSON-Array aus Textformen von `T` |
+
+## Nachschlagen: Prozesse
+
+Eine Definition ist `{ id, trigger, steps[], retryPolicy?, timeoutPolicy? }`; `trigger` ist
+`{ eventType, typeId?, relationTypeId?, change? }`. `id` und `stepId` entsprechen `[a-z][a-z0-9_]{0,63}`. Die
+Ereignistypen stehen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ereignistypen).
+
+| `type` eines Schritts | Felder |
+|---|---|
+| `EVALUATE_RULE` | `ruleId` (eine `DECIDE`- oder `REQUEST_ACTION`-Regel desselben Stands) |
+| `BRANCH` | `on`, `then`, `otherwise` |
+| `APPLY_COMMAND` | `commandType`, `fields` |
+| `EMIT_EVENT` | `eventType` (ein [deklarierter](komposition.md#prozesse-ausführen)) |
+| `WAIT_FOR_EVENT` | `eventType`, `change?`, `timeoutSeconds` |
+| `WAIT_FOR_TIMER` | `durationSeconds` |
+| `INVOKE_ACTIVITY` | `activityId`, `parameters?` |
+
+Ohne `next` folgt der nächste Schritt, nach dem letzten `END`. `next`, `then` und `otherwise` nennen einen **späteren**
+Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wertet den Stand aus, an den sie gebunden
+ist. Eine Definition beginnt keine Instanz für ein Ereignis aus der Zeit vor ihrem Wirkbeginn.
+
+## Nachschlagen: Beispiel
+
+Datei `onboarding.json`; die Attribute `x_…` sind Erweiterungen des Typs `identity`:
+
+```json
+{
+  "formatVersion": "1",
+  "packageId": "onboarding",
+  "version": "1.0.0",
+  "schemaRefs": ["identity"],
+  "rules": [
+    {
+      "ruleId": "display_name", "typeId": "identity",
+      "effect": {
+        "kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "x_display_name",
+        "value": {"op": "concat", "args": [
+          {"op": "attr", "source": "resource", "name": "x_given_name"},
+          {"op": "literal", "type": "TEXT", "value": " "},
+          {"op": "attr", "source": "resource", "name": "x_family_name"}
+        ]}
+      }
+    },
+    {
+      "ruleId": "family_name_blank", "typeId": "identity",
+      "when": {"op": "eq", "args": [
+        {"op": "trim", "args": [{"op": "coalesce", "args": [
+          {"op": "attr", "source": "resource", "name": "x_family_name"},
+          {"op": "literal", "type": "TEXT", "value": ""}
+        ]}]},
+        {"op": "literal", "type": "TEXT", "value": ""}
+      ]},
+      "effect": {"kind": "REJECT", "code": "FAMILY_NAME_BLANK"}
+    },
+    {
+      "ruleId": "joins_finance", "typeId": "identity",
+      "when": {"op": "eq", "args": [
+        {"op": "attr", "source": "resource", "name": "x_department"},
+        {"op": "literal", "type": "TEXT", "value": "finance"}
+      ]},
+      "effect": {"kind": "DECIDE", "decision": "FINANCE", "explanation": "Abteilung ist finance"}
+    }
+  ],
+  "processes": [
+    {
+      "id": "finance_onboarding",
+      "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "CREATED"},
+      "steps": [
+        {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "joins_finance"},
+        {"stepId": "route", "type": "BRANCH", "on": "check", "then": "assign", "otherwise": "END"},
+        {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+          "identityId": {"op": "attr", "source": "resource", "name": "$id"},
+          "roleId": {"op": "literal", "type": "UUID", "value": "6f1c2a9e-3b57-4d0a-9c1e-8a4f2b7d5e10"}
+        }}
+      ]
+    }
+  ]
+}
+```

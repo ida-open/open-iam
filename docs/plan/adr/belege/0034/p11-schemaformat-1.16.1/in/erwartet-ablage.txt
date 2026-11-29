@@ -1,0 +1,15 @@
+col|blf_archive_deletion|deleted_at|timestamp with time zone|notnull
+col|blf_archive_deletion|entry_key|text|notnull
+col|blf_archive_deletion|object_id|text|null
+col|blf_archive_deletion|recorded_at|timestamp with time zone|notnull
+col|blf_archive_deletion|tenant_id|character varying(64)|notnull
+col|blf_archive_mark|category|text|notnull
+col|blf_archive_mark|mark_id|text|notnull
+col|blf_archive_mark|op|text|notnull
+col|blf_archive_mark|payload_digest|text|notnull
+col|blf_archive_mark|payload|text|null
+col|blf_archive_mark|recorded_at|timestamp with time zone|notnull
+col|blf_archive_mark|tenant_id|character varying(64)|notnull
+con|blf_archive_deletion|(pk)|PRIMARY KEY (tenant_id, entry_key)
+con|blf_archive_mark|(pk)|PRIMARY KEY (tenant_id, category, mark_id, op, payload_digest)
+idx|CREATE INDEX ix_blf_archive_deletion_order ON public.blf_archive_deletion USING btree (tenant_id, deleted_at, entry_key)

@@ -32,26 +32,43 @@ beide Rechte getrennt. Ohne Zuteilung hat sie niemand (Deny-by-default). `tenant
 
 ## Einen Mandanten anlegen
 
-**Wer:** der Installationsverwalter (`tenant.manage`), ohne Mandantenkontext. Ein neuer Mandant braucht keine
-Änderung am Schema, kein Release und keinen Neustart.
+**Wann:** für jeden neuen Datenraum. Ein neuer Mandant braucht keine Änderung am Schema, kein Release und keinen
+Neustart.
+
+**Wer:** der Installationsverwalter (`tenant.manage`), ohne Mandantenkontext; die Schlüssel legt der **Betreiber** an.
+
+**Voraussetzungen:** Der Betreiber kann in seiner Schlüsselverwaltung hinter `AuditKeyProvider`, `LookupKeyProvider`
+und, bei [Pseudonymisierung](pseudonymisierung.md), `PseudonymKeyProvider` Schlüssel für den neuen Mandanten anlegen.
+
+**Schritte:**
 
 1. Rufen Sie das Anlegen am `TenantAdministrationPort` auf und nennen Sie die Kennung, die Sie vergeben: 1 bis 64
    Zeichen `[A-Za-z0-9_-]`, etwa `tenant-a`. Mehr nimmt das Anlegen nicht entgegen.
-2. Richten Sie die Konfiguration ein: Freigabeschlüssel, Berechtigungsmodell, Regelpakete, Zielsysteme und Quellen. Er
+2. **Pflicht, mit dem Anlegen:** Der Betreiber legt den
+   [ersten Signaturschlüssel des Audits](betrieb-audit.md#die-signaturschlüssel-anlegen-und-wechseln) dieses Mandanten
+   an. **Das Framework erzeugt keinen Schlüssel.** Solange er fehlt, laufen die Audit-Einträge weiter, aber **kein
+   Prüfpunkt wird signiert**, und die Ereignisse sind gegen Veränderung nicht geschützt.
+3. Der Betreiber legt außerdem die Schlüssel der Principal-Zuordnung, der Quellen und der Ausnehmungen an
+   (`LookupKeyProvider`) und, bei Pseudonymisierung, den Schlüsselsatz des Mandanten
+   ([Pseudonymisierung einrichten](pseudonymisierung.md#die-pseudonymisierung-einrichten)).
+4. Richten Sie die Konfiguration ein: Freigabeschlüssel, Berechtigungsmodell, Regelpakete, Zielsysteme und Quellen. Er
    verwendet den Typbestand der Installation; ein eigener je Mandant ist nicht möglich.
-3. Richten Sie in Ihrem Driving Adapter ein, wie der Mandant eines Aufrufs bestimmt wird
+5. Richten Sie in Ihrem Driving Adapter ein, wie der Mandant eines Aufrufs bestimmt wird
    ([Mandant eines Aufrufs](komposition.md#den-mandanten-eines-aufrufs-bestimmen)).
-4. Aktivieren Sie das erste Berechtigungsmodell (oder richten Sie Ihre eigene Policy ein) und teilen Sie darin
+6. Aktivieren Sie das erste Berechtigungsmodell (oder richten Sie Ihre eigene Policy ein) und teilen Sie darin
    gegebenenfalls `tenant.suspend-own` zu.
-5. Legen Sie die ersten Identitäten an und ordnen Sie Principals zu
+7. Legen Sie die ersten Identitäten an und ordnen Sie Principals zu
    ([Mandanten in Betrieb nehmen](autorisierung-einrichten.md#einen-neuen-mandanten-in-betrieb-nehmen)). Für die
    Governance brauchen Sie mindestens drei Personen ([Rollen](zugriffe-verwalten.md#eine-rolle-anlegen-oder-ändern)).
 
-**Erfolg:** Der Mandant ist `ACTIVE`; das Audit trägt `TENANT_CHANGE`. Es beginnen eine eigene Audit-Kette mit eigener
-Absicherung und eigenem Signaturschlüssel und ein eigener Schlüsselsatz der Pseudonymisierung mit Tresor.
+**Erfolg:** Der Mandant ist `ACTIVE`; das Audit trägt `TENANT_CHANGE`; er hat eine eigene Audit-Kette. Spätestens nach
+dem Prüfpunkt-Intervall (höchstens 24 h) meldet die Metrik `blf.audit.checkpoint` einen Prüfpunkt mit seiner
+`tenant_id`. Bleibt er aus oder steigt `blf.audit.checkpoint.age` über das Intervall, fehlt der Schlüssel oder er ist
+nicht erreichbar ([Prüfpunkte überwachen](betrieb-audit.md#die-prüfpunkte-überwachen)).
 
 **Wenn es scheitert:** `TENANT_ALREADY_EXISTS` (die Kennung gibt es oder gab es je, auch gelöscht),
-`TENANT_ID_INVALID`; der Mandant bleibt unverändert.
+`TENANT_ID_INVALID`; der Mandant bleibt unverändert. Ohne Schlüssel scheitern Zuordnungen von Principals mit
+`PRINCIPAL_KEY_UNAVAILABLE` und Mutationen pseudonymisierter Attribute mit `PSEUDONYMIZATION_UNAVAILABLE`.
 
 **Folge:** Das Framework vergibt beim Anlegen keine Berechtigung an einen Principal des Mandanten.
 
@@ -61,8 +78,12 @@ Absicherung und eigenem Signaturschlüssel und ein eigener Schlüsselsatz der Ps
 
 > **Restrisiko vor dem Sperren:** Aufträge und zeitgesteuerte Übergänge des Mandanten ruhen, **auch Entzüge**: Konten
 > Ausgetretener bleiben während der Sperre in den Zielen aktiv. Das gilt auch beim Sperren des eigenen Mandanten und
-> während einer Löschvormerkung. Entfernen Sie dringende Zugriffe vorher oder direkt im Ziel. Nach dem Aufheben wird
-> das Ruhende verarbeitet.
+> während einer Löschvormerkung. Entziehen Sie dringende Zugriffe **vorher im Framework** und warten Sie, bis die
+> [Aufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) erledigt sind.
+>
+> **Wer während der Sperre direkt im Ziel etwas entfernt, muss mit der Rückkehr rechnen:** Verlangt der Sollzustand im
+> Framework es weiterhin, setzt die [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) es in
+> der Voreinstellung nach dem Aufheben wieder. Entziehen Sie es nach dem Aufheben sofort auch im Framework.
 
 **Wer:** der Installationsverwalter (`tenant.manage`), ohne Mandantenkontext, für jeden Mandanten.
 
@@ -94,7 +115,7 @@ Installationsverwalter öffnet ihn wieder.
 1. Rufen Sie das Aufheben auf.
 
 **Erfolg:** Zustand `ACTIVE`, die Daten stehen wieder zur Verfügung; die Hintergrundverarbeitung läuft weiter.
-Auditiert.
+Auditiert. Prüfen Sie, was Sie während der Sperre direkt in Zielen geändert haben.
 
 **Wenn es scheitert:** `TENANT_TRANSITION_INVALID`, etwa bei einem aktiven Mandanten.
 
@@ -109,9 +130,14 @@ Auditiert.
 3. Nach Ablauf löscht das Framework ihn und seine Daten, zeitgesteuert, idempotent und auditiert (Auslöser „System“);
    ein während eines Ausfalls fälliger Übergang wird nachgeholt.
 
+**Wenn es scheitert:** `TENANT_TRANSITION_INVALID`, `TENANT_CONFIGURATION_INVALID` (ungültige Frist), Zugriff
+verweigert.
+
 **Erfolg:** Zustand `DELETED`; die Daten sind nicht mehr vorhanden, Aufrufe werden abgewiesen. Er bleibt als gelöschter
 Eintrag bestehen, die Kennung wird nie wieder vergeben. Audit-Ereignisse und ihre Absicherung bleiben bis zum Ablauf der
-Aufbewahrung.
+Aufbewahrung; entfernt werden sie nur, wenn der Betreiber das
+[Aufbewahrungsverfahren](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) auch für den gelöschten Mandanten
+aufruft.
 
 **Ablage:** Beim Löschen schreibt das Framework einen Eintrag in das Löschprotokoll der
 [Ablage](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) und entfernt dort die Vermerke des Mandanten.
@@ -124,22 +150,44 @@ Vorgang innerhalb des Mandanten.
 
 ## Eine Löschvormerkung zurücknehmen
 
-1. Rufen Sie **vor Ablauf der Frist** das Zurücknehmen auf.
+**Wann:** wenn der Mandant bestehen bleiben soll. **Wer:** der Installationsverwalter (`tenant.manage`).
 
-**Erfolg:** Die Frist bricht ab, der Mandant ist wieder `ACTIVE`, die Daten sind vollständig.
+> **War der Mandant vor der Vormerkung gesperrt, hebt das Zurücknehmen auch diese Sperre auf:** Er ist danach
+> `ACTIVE`, nicht wieder gesperrt.
+
+1. Rufen Sie **vor Ablauf der Frist** das Zurücknehmen auf.
+2. Soll die frühere Sperre gelten, [sperren Sie den Mandanten](#einen-mandanten-sperren) sofort erneut.
+
+**Erfolg:** Die Frist bricht ab, der Mandant ist `ACTIVE` bzw. nach Schritt 2 `SUSPENDED`, die Daten sind vollständig.
+
+**Wenn es scheitert:** `TENANT_TRANSITION_INVALID` (nicht vorgemerkt oder Frist abgelaufen).
 
 ## Schlüssel nach dem Löschen vernichten
 
-**Wer:** der Betreiber. Die Schlüssel enden nicht alle zugleich.
+**Wann:** nach dem Löschen eines Mandanten. **Wer:** der Betreiber. Die Schlüssel enden nicht alle zugleich.
 
-1. Vernichten Sie nach dem Löschen die Schlüssel der Pseudonymisierung, des Tresors und des `LookupKeyProvider`.
+**Voraussetzungen:** Der Mandant ist `DELETED`.
+
+**Schritte:**
+
+1. Vernichten Sie nach `DELETED` die Schlüssel der Pseudonymisierung, des Tresors und des `LookupKeyProvider`.
 2. Bewahren Sie die Schlüssel der Audit-Absicherung **bis zum Ablauf der Aufbewahrung** auf
    ([Schlüssel und Zeitpunkte](#nachschlagen-schlüssel-eines-gelöschten-mandanten)).
 3. Verwahren Sie den Absicherungsschlüssel getrennt von der Datenhaltung des Audits und nehmen Sie ihn in Ihre
    Sicherung auf; der Schlüssel eines anderen Mandanten ersetzt ihn nicht.
+4. Rufen Sie das [Aufbewahrungsverfahren](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) auch für den
+   gelöschten Mandanten regelmäßig auf. Vernichten Sie die Audit-Schlüssel erst nach dem Lauf, der die letzten
+   Ereignisse seiner Kette entfernt hat.
 
-**Folgen:** Ist keine Frist der Aufbewahrung benannt, läuft sie nicht ab, und der Schlüssel bleibt dauerhaft. Ist er
-früher vernichtet, bleibt die Kette lesbar, ist aber nicht mehr prüfbar.
+**Erfolg:** Die [Prüfung der Kette](betrieb-audit.md#die-audit-kette-prüfen) des gelöschten Mandanten gelingt weiterhin
+ohne Befund `MANIPULATION`.
+
+**Wenn es scheitert:** Der Befund `CHECKPOINT_KEY_UNKNOWN` heißt, dass dem Bestand ein Schlüssel eines Prüfpunkts
+fehlt; der Lauf des Aufbewahrungsverfahrens meldet bei nicht erreichbarem Schlüssel
+`CHECKPOINT_SIGNING_UNAVAILABLE` und entfernt nichts.
+
+**Folgen:** Ist keine Frist der Aufbewahrung benannt (`AUDIT_ARCHIVE_RETENTION`), läuft sie nicht ab, und der Schlüssel
+bleibt dauerhaft. Ist er früher vernichtet, bleibt die Kette lesbar, ist aber nicht mehr prüfbar.
 
 ## Fehler beheben
 
@@ -167,6 +215,8 @@ Suchen Sie Code oder Verhalten in [Fehlerbilder](#nachschlagen-fehlerbilder) und
 | Der Mandanten-Admin kann nach dem Sperren nicht aufheben | Der gesperrte Mandant weist alles ab | Installationsverwalter hebt auf |
 | `TENANT_TRANSITION_INVALID` | Übergang passt nicht zum Zustand | Zustand prüfen, passenden Übergang rufen |
 | `TENANT_UNKNOWN` | Mandant nicht vorhanden | Kennung prüfen |
+| `CHECKPOINT_OVERDUE` oder kein Prüfpunkt eines neuen Mandanten | Signaturschlüssel fehlt oder ist nicht erreichbar | [Schlüssel anlegen](betrieb-audit.md#die-signaturschlüssel-anlegen-und-wechseln) |
+| `PRINCIPAL_KEY_UNAVAILABLE` | Schlüssel des `LookupKeyProvider` fehlt | Schlüssel des Mandanten anlegen bzw. erreichbar machen |
 | Audit-Kette eines gelöschten Mandanten nicht prüfbar | Absicherungsschlüssel zu früh vernichtet | Aus der Sicherung zurückspielen; sonst nicht prüfbar |
 
 ## Nachschlagen: Zustände eines Mandanten

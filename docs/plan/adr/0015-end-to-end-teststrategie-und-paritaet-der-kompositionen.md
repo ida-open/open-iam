@@ -10,6 +10,7 @@
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-FA-22`](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises),
 [`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e),
+[`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance),
 [`LH-QA-10`](../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität),
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [`LH-QA-22`](../../../spec/lastenheft.md#lh-qa-22--nachweis-vollständiger-prozesswirkungen),
@@ -34,9 +35,10 @@
 [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-177`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
-[`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)
+[`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e),
+[`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)
 
 ## Kontext
 
@@ -66,10 +68,10 @@ Eine Installation führt mehrere Mandanten in gemeinsamen Tabellen
 [`SPEC-042`](../../../spec/spezifikation.md#spec-042--security-context)), `E2E-010` prüft die Mandantentrennung
 ([`LH-FA-23`](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e));
 das Deadline-Budget und das Polling führen [`SPEC-175`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
-[`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die Referenzprodukte der Harnesses
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung).
-Die Spezifikation legt Szenarioformat ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)),
-Runner ([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)), Katalog
+[`SPEC-176`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die Testumgebung samt Produkten der Harnesses
+[`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix). Die Spezifikation legt
+Szenarioformat ([`SPEC-083`](../../../spec/spezifikation.md#spec-083--e2e-szenarioformat)), Runner
+([`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel)), Katalog
 ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)), Testumgebung
 ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)), Fault Injection
 ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)), CI-Stufen
@@ -85,10 +87,11 @@ Infrastrukturunterschiede zu verdecken.
 Wir wählen **einen versionierten, generischen E2E-Szenariokatalog mit gemeinsamen Fixtures, einem Runner und zwei
 Kompositions-Harness-Adaptern; die Parität wird über normalisierte fachliche Ergebnisse geprüft**.
 
-- **Szenariokatalog** ([`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht)): Die Szenarien `E2E-001` bis
-  `E2E-010` sind verbindliche Zielabdeckung, `E2E-010` prüft die Mandantentrennung zweier Mandanten in einer
-  Installation ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)). Jeder
-  Schritt eines Szenarios ist ein öffentlicher Driving-Port-Command oder eine kontrollierte Fault-Injection-Aktion.
+- **Szenariokatalog** ([`ARC-037`](../../../spec/architecture.md#1-komponenten-übersicht)): Verbindliche Zielabdeckung
+  sind alle Szenarien des Katalogs nach
+  [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog); die Menge führt die
+  Spezifikation, diese ADR friert sie nicht ein. Jeder Schritt eines Szenarios ist ein öffentlicher Driving-Port-Command
+  oder eine kontrollierte Fault-Injection-Aktion.
 - **Kompositions-Harness** ([`ARC-038`](../../../spec/architecture.md#1-komponenten-übersicht)): Derselbe Runner lädt
   dasselbe Fixture in der Basiskomposition und in der weiteren Komposition. Die Basiskomposition läuft ohne Kubernetes,
   Messaging-Broker oder Temporal, die weitere Komposition prüft Services, Broker, Workflow-Engine und Worker und
@@ -109,6 +112,13 @@ Kompositions-Harness-Adaptern; die Parität wird über normalisierte fachliche E
   `NOT_IMPLEMENTED` und fehlende, doppelte oder nicht zugeordnete Pflichtresultate blockieren
   ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus)). Die Läufe beider
   Kompositionen sind in jedem Release Pflichtchecks.
+- **Funktionen ohne Netzschnittstelle** prüft ein Szenario im Prozess der Anwendung über die öffentliche Funktion, so
+  der Vergleich zweier Snapshots (`E2E-030`,
+  [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
+- **Leistungsmessung:** Die 4 vCPU und 16 GB des Runners teilen sich Lastgenerator, Anwendung bzw. Services und die
+  Datenhaltung. Broker, Workflow-Engine, deren Datenhaltung, Datenbank der Ablage, Aussteller, Test-Empfänger und
+  Fake-Zielsystem erhalten außerhalb davon je eine feste Obergrenze, die das Ergebnisprotokoll nennt
+  ([`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten), Alternativen unten).
 
 Framework-E2E prüfen nur generische fachliche Workflows. IAM-spezifische Abläufe gehören nicht in den Katalog, sondern
 haben eigene E2E: Lebenszyklus ([ADR-0026](0026-lebenszyklus-der-identitaet.md)), Anträge, Genehmigung, befristete
@@ -131,6 +141,14 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 | C — Gemeinsame Szenarien mit Doubles (In-Memory-Ersatz für Persistenz, Outbox und Broker) statt echter Komponenten | Schnell, deterministisch und ohne Containerbetrieb; auch die weitere Komposition läuft ohne Broker | [`SPEC-084`](../../../spec/spezifikation.md#spec-084--e2e-runner-und-orakel) lässt Testdoubles nur an externen Systemgrenzen zu und [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix) verlangt echte Testdatenbank, Transaktion, Broker und Worker; Crash nach Commit und Replay ([`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)) prüften bei einem Double nur das Double und nicht die Transaktions- und Outbox-Semantik der Komposition |
 | **D — Gemeinsame Fixtures mit einem Runner und zwei Kompositions-Harness-Adaptern, Parität über normalisierte Ergebnisse** | Eine fachliche Erwartung für beide Kompositionen; echte Komponenten und reale Integrationsgrenzen; die Basiskomposition bleibt ohne verteilte Infrastruktur ausführbar und eignet sich als Smoke im Pull Request; Abweichungen erscheinen als strukturierter Diff | Harness- und Orakelpflege für zwei Adapter; Läufe der weiteren Komposition brauchen eine Containerumgebung samt Kubernetes-Testumgebung und laufen deshalb erst auf Main/Integration und Release; die Normalisierung muss eng bleiben, damit sie keine fachliche Abweichung verdeckt |
 
+### Zuteilung der Nebendienste in der Leistungsmessung
+
+| Option | Vorteile | Nachteile |
+|---|---|---|
+| **E — Nebendienste außerhalb der 4 vCPU, je Container fest begrenzt (gewählt)** | Gemessen werden Anwendung und Datenhaltung unter gleichem Anteil in jeder Komposition; Basiskomposition und weitere Komposition sind vergleichbar; jede Zuteilung steht fest und im Protokoll | Das Gate ist leichter zu bestehen als mit allem auf 4 vCPU: Broker, Engine und die Datenbank der Ablage nehmen der Anwendung keine Rechenzeit; die Messung braucht mehr Rechenkapazität als den einen Runner; die Werte sagen nichts darüber, was ein Betrieb auf 4 vCPU insgesamt leistet |
+| F — Alles in 4 vCPU und 16 GB, auch alle Nebendienste | Strengste Aussage, ein Rechner, kein zweiter Bedarf an Kapazität, keine Zuteilung außerhalb festzulegen | Drei Broker, Engine, zwei weitere Datenbanken und die Testdienste teilen sich die Kerne mit dem Prüfling; das Ergebnis misst vor allem den Wettbewerb des Testaufbaus und streut mit Fremdprodukten; die weitere Komposition wäre nicht mit der Basiskomposition vergleichbar; ein Verfehlen sagt nicht, wo die Ursache liegt |
+| G — Nebendienste auf eigenen Rechnern ohne feste Grenze | Kein Einfluss auf den Prüfling, einfach aufzubauen | Nicht reproduzierbar: Die Leistung der Nebendienste hängt an der jeweiligen Umgebung, und ein Wechsel des Rechners verschiebt das Ergebnis |
+
 ## Konsequenzen
 
 - Positiv: Die fachliche Erwartung eines Szenarios steht einmal im Fixture und gilt für beide Kompositionen; eine
@@ -146,6 +164,8 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 - Negativ: Jedes Release braucht die vollständigen Läufe der weiteren Komposition mit Containerumgebung und
   Kubernetes-Testumgebung; ein Ausfall dieser Umgebung blockiert das Release auch dann, wenn die Basiskomposition
   vollständig besteht.
+- Negativ: Die Leistungsmessung weist die Schwellen für Anwendung und Datenhaltung nach, nicht für eine Installation,
+  die ihre Nebendienste auf denselben Kernen betreibt; wer das braucht, misst selbst.
 - Negativ: Zwei Harness-Adapter, der gemeinsame Runner und das kanonische Orakel sind zu pflegen; jede neue externe
   Prozesswirkung braucht Effektjournal und Testdouble an der Systemgrenze
   ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)).
@@ -179,14 +199,15 @@ Port-Contract-, Security-Negativ-, ABI-, SBOM- noch Architekturprüfungen
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| E2E-Runner, Harness der Basiskomposition | Katalog `E2E-001` bis `E2E-010` in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
+| E2E-Runner, Harness der Basiskomposition | Alle Szenarien des Katalogs, die für die Basiskomposition gelten, in einer JVM ohne Kubernetes, Messaging-Broker und Temporal; im Pull Request das Smoke-Subset ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-embedded` |
 | E2E-Runner, Harness der weiteren Komposition | Dieselben Szenarien gegen Services, Broker, Datenbank, Workflow-Engine und Worker in einer Containerumgebung; Kubernetes-Deployment zusätzlich mit Kind/k3d oder gleichwertig ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); Pflichtcheck jedes Release | `make e2e-distributed` |
 | Fault-Injection-Fixtures | Crash vor Commit, nach Commit vor Zustellung und während der Consumer-Verarbeitung erzeugen keine verlorene oder doppelte fachliche Wirkung (`E2E-005`, [`SPEC-087`](../../../spec/spezifikation.md#spec-087--asynchronität-fehler-und-recovery)) | `make e2e-embedded`, `make e2e-distributed` |
 | Paritätsvergleich | `normalizedResultDigest` je Szenario in beiden Kompositionen gleich; eine Abweichung ist ein Befund mit strukturiertem Diff ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag), [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes)) | `make e2e-conformance` |
 | Reportprüfung | Reports nach `tests/e2e/report.schema.json` und Abdeckungsmatrix; fehlende, doppelte oder nicht zugeordnete Resultate blockieren ([`SPEC-089`](../../../spec/spezifikation.md#spec-089--e2e-reportvertrag)) | `make e2e-report` |
 | Ergebnisstatus der vier Targets | Exit-Codes nach [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) und [`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; nur `PASS` ist grün, `BLOCKED`, `SKIPPED`, `ERROR`, `UNKNOWN`, `NOT_IMPLEMENTED` und fehlende Pflichtresultate blockieren ([`SPEC-121`](../../../spec/spezifikation.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 2) | `make e2e-embedded`, `make e2e-distributed`, `make e2e-conformance`, `make e2e-report` |
+| Lastmessung | Das Ergebnisprotokoll nennt je Container Zuteilung und Rechner; die Anteile und Obergrenzen sind die von [`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten) ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung)) | `make performance-test` |
 
-Stufen und Exit-Codes der Targets legt
+Stufen und Exit-Codes der E2E-Targets legt
 [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) fest. Die Nightly-Läufe
 (Chaos, Last, Resilienz) führt
 [`SPEC-088`](../../../spec/spezifikation.md#spec-088--ci-stufen-make-targets-und-exit-codes) als nicht automatisch grün
@@ -194,12 +215,13 @@ und ohne Pflichtcheck von Merge oder Release; sie gehören nicht zu dieser Tabel
 
 ## Re-Evaluierungs-Trigger
 
-Erneut prüfen, wenn `make e2e-conformance` für ein Pflichtszenario `E2E-001` bis `E2E-010` eine Paritätsabweichung
+Erneut prüfen, wenn `make e2e-conformance` für ein Szenario des Katalogs eine Paritätsabweichung
 zwischen der Basiskomposition und der weiteren Komposition meldet, deren Ursache nicht in einer Implementierung liegt,
 sondern in der Szenariodefinition, der Kanonisierung oder dem Orakel, oder wenn ein Pflichtszenario ohne ausdrücklich
 dokumentierte Normalisierung nur durch Ausschluss eines fachlichen Feldes vergleichbar wird. Ebenso, sobald der Katalog
 je Mandant statt einmal je Installation gelten soll. Ebenso bei einer geänderten Snapshot- oder Transaktionssemantik
-oder einer neuen externen Prozesswirkung.
+oder einer neuen externen Prozesswirkung. Ebenso, wenn das Protokoll der Leistungsmessung einen Nebendienst an seiner
+Obergrenze zeigt oder der Auftraggeber die Werte für eine Installation auf 4 vCPU einschließlich Nebendiensten verlangt.
 
 ## Geschichte
 

@@ -1,0 +1,63 @@
+col|iam_a_ref|id|uuid|notnull
+col|iam_a_ref|target_id|uuid|null
+col|iam_a_ref|tenant_id|character varying(64)|notnull
+col|iam_z_target|code|character varying(16)|notnull
+col|iam_z_target|id|uuid|notnull
+col|iam_z_target|tenant_id|character varying(64)|notnull
+col|obj_account_history|id|uuid|notnull
+col|obj_account_history|schema_version|text|notnull
+col|obj_account_history|state|jsonb|notnull
+col|obj_account_history|tenant_id|character varying(64)|notnull
+col|obj_account_history|version|bigint|notnull
+col|obj_account|a_active|boolean|null
+col|obj_account|a_alias|text|null
+col|obj_account|a_amount|numeric(12,4)|notnull
+col|obj_account|a_birth|date|null
+col|obj_account|a_count|bigint|null
+col|obj_account|a_name|character varying(64)|notnull
+col|obj_account|a_note|text|null
+col|obj_account|a_ref|uuid|null
+col|obj_account|a_since|timestamp with time zone|null
+col|obj_account|a_state|text|null
+col|obj_account|a_tags|jsonb|null
+col|obj_account|id|uuid|notnull
+col|obj_account|schema_version|text|notnull
+col|obj_account|tenant_id|character varying(64)|notnull
+col|obj_account|version|bigint|notnull
+col|obj_device|a_code|character varying(32)|null
+col|obj_device|a_state|text|null
+col|obj_device|id|uuid|notnull
+col|obj_device|schema_version|text|notnull
+col|obj_device|tenant_id|character varying(64)|notnull
+col|obj_device|undetermined_attributes|jsonb|null
+col|obj_device|version|bigint|notnull
+col|pfm_c0998eb18bb4267e|form|character varying(128)|notnull
+col|pfm_c0998eb18bb4267e|id|uuid|notnull
+col|pfm_c0998eb18bb4267e|key_id|character varying(64)|notnull
+col|pfm_c0998eb18bb4267e|tenant_id|character varying(64)|notnull
+col|rel_account_of|relation_id|uuid|notnull
+col|rel_account_of|source_id|uuid|notnull
+col|rel_account_of|target_id|uuid|notnull
+col|rel_account_of|tenant_id|character varying(64)|notnull
+col|rel_account_of|version|bigint|null
+con|iam_a_ref|(pk)|PRIMARY KEY (tenant_id, id)
+con|iam_a_ref|fk_iam_a_ref_target|FOREIGN KEY (tenant_id, target_id) REFERENCES iam_z_target(tenant_id, id) ON DELETE RESTRICT
+con|iam_z_target|(pk)|PRIMARY KEY (tenant_id, id)
+con|obj_account_history|(pk)|PRIMARY KEY (tenant_id, id, version)
+con|obj_account|(pk)|PRIMARY KEY (tenant_id, id)
+con|obj_account|ck_a_state|CHECK ((a_state = ANY (ARRAY['ACTIVE'::text, 'DISABLED'::text])))
+con|obj_device|(pk)|PRIMARY KEY (tenant_id, id)
+con|obj_device|ck_a_state|CHECK ((a_state = ANY (ARRAY['OFF'::text, 'ON'::text])))
+con|pfm_c0998eb18bb4267e|(pk)|PRIMARY KEY (tenant_id, id, key_id)
+con|pfm_c0998eb18bb4267e|fk_pfm_c0998eb18bb4267e_id|FOREIGN KEY (tenant_id, id) REFERENCES obj_account(tenant_id, id) ON DELETE RESTRICT
+con|rel_account_of|(pk)|PRIMARY KEY (tenant_id, relation_id)
+con|rel_account_of|fk_rel_account_of_source|FOREIGN KEY (tenant_id, source_id) REFERENCES obj_account(tenant_id, id) ON DELETE RESTRICT
+con|rel_account_of|fk_rel_account_of_target|FOREIGN KEY (tenant_id, target_id) REFERENCES obj_device(tenant_id, id) ON DELETE RESTRICT
+idx|CREATE INDEX ix_5965720e63f9bd96 ON public.rel_account_of USING btree (tenant_id, target_id)
+idx|CREATE INDEX ix_a7687a635ec80a39 ON public.obj_account USING btree (tenant_id, a_alias)
+idx|CREATE INDEX ix_bd400d95de4b9441 ON public.pfm_c0998eb18bb4267e USING btree (tenant_id, form)
+idx|CREATE INDEX ix_f1cf6741d53a682c ON public.obj_account USING btree (tenant_id, a_since)
+idx|CREATE UNIQUE INDEX ux_845a56b998c785c6 ON public.obj_account USING btree (tenant_id, a_name)
+idx|CREATE UNIQUE INDEX ux_b5d0025e07724c5c ON public.obj_device USING btree (tenant_id, a_code)
+idx|CREATE UNIQUE INDEX ux_f97aae2865bc20f4 ON public.rel_account_of USING btree (tenant_id, source_id)
+idx|CREATE UNIQUE INDEX ux_iam_z_target_code ON public.iam_z_target USING btree (tenant_id, code)

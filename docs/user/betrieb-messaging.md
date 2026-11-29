@@ -22,9 +22,10 @@ Broker, der für jedes Ziel diese Bedingungen erfüllt; sie sind fest und nicht 
 - keine Kopie wird führend, der ein bestätigtes Ereignis fehlt.
 
 **Voraussetzungen für beide Broker:** Ziele (Topics bzw. Streams) legen **Sie** an und ändern sie; der Adapter legt nur
-die Abonnements an. Alle Mandanten teilen die Ziele. Die Konfiguration des Adapters ordnet jedem Ereignistyp ein Ziel
-zu, auch Ihren [deklarierten](komposition.md#auf-mehrere-services-verteilen); fehlt eines, ist das
-`MESSAGING_CONFIGURATION_INVALID`.
+die Abonnements an. Alle Mandanten teilen die Ziele. Die Konfiguration des Adapters ordnet jedem
+[Ereignistyp](#nachschlagen-ereignistypen) ein Ziel zu, auch Ihren
+[deklarierten](komposition.md#auf-mehrere-services-verteilen); fehlt eines, ist das
+`MESSAGING_CONFIGURATION_INVALID`. Planen Sie Topics bzw. Streams anhand dieser Liste.
 
 ### Topics in Apache Kafka anlegen
 
@@ -223,9 +224,10 @@ Server.
 **Wann:** laufend.
 
 1. Legen Sie `EVENT_CAUSES_RETENTION` je Installation fest (ganze Tage, mindestens 1, Voreinstellung **30 Tage** ab
-   dem Versand). So lange bewahrt das Framework von einem versandten Ereignis ohne Inhalt die Kennung und die
-   auslösenden Personen auf. Ein ungültiger Wert ist `EVENT_CONFIGURATION_INVALID`.
-2. Überwachen Sie die Rückstände Ihrer Verbraucher und die Metrik `blf.events.rejected`.
+   dem Versand). So lange bewahrt das Framework von einem versandten Ereignis ohne Inhalt die Kennung, den Zeitpunkt,
+   die auslösenden Personen und den Prüfwert der Nachricht auf. Ein ungültiger Wert ist `EVENT_CONFIGURATION_INVALID`.
+2. Überwachen Sie die Rückstände Ihrer Verbraucher und die Metrik `blf.events.rejected`
+   ([abgewiesene Zustellungen](#abgewiesene-zustellungen-untersuchen)).
 3. Konfigurieren Sie am Broker keine Höchstzahl der Zustellungen und kein selbsttätiges Ablegen in ein Fehlerziel:
    Eine unbestätigte Nachricht wird ohne Höchstzahl erneut zugestellt.
 
@@ -233,6 +235,64 @@ Server.
 nie verarbeitet war, und gezählt. **Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion auf
 diese Ereignisse.** Dasselbe gilt nach einem Restore für Ereignisse aus dem Verlustfenster. Eine dauerhaft scheiternde
 Nachricht kann spätere aufhalten.
+
+## Abgewiesene Zustellungen untersuchen
+
+**Anlass:** `blf.events.rejected` steigt.
+
+**Voraussetzungen:** ein [Observability-Adapter](komposition.md#telemetrie-und-protokoll-anbinden); ohne ihn fehlt die
+Metrik, und es bleiben die Logeinträge.
+
+**Schritte:**
+
+1. Lesen Sie die Attribute der Metrik: `code` und `event_type`.
+2. Folgen Sie der Tabelle:
+
+| `code` | Bedeutung | Abhilfe |
+|---|---|---|
+| `EVENT_MESSAGE_MISMATCH` | Typ, Mandant, Ereigniskennung oder Inhalt der empfangenen Nachricht passen nicht zum Prüfwert, den das Framework beim Ereignis hält, oder es hält keinen | Wer verändert die Nachricht? Eine Zwischenstation, die Header oder Inhalt umschreibt oder neu serialisiert, ein fremder Absender auf dem Ziel, ein Adapter, der nicht byte-gleich weitergibt |
+| `CAUSES_MISSING` | Das Framework hält zu dem Ereignis keine gültigen Angaben (mehr), etwa nach Ablauf der Aufbewahrungsfrist | Rückstände vermeiden; Frist prüfen |
+| `TENANT_CONTEXT_MISSING` | Ereignis ohne `tenantId` | Weitergabe im Adapter prüfen |
+| `unreadable` | Nachricht nicht lesbar (auch `event_type` ist dann `unreadable`) | Absender und Ziel prüfen |
+
+**Wenn es scheitert:** Steigt der Zähler weiter, ist die Ursache nicht behoben; ein Ausfall der Datenhaltung ist keine
+Abweisung, dann wird erneut zugestellt.
+
+**Erfolg:** Der Zähler steigt nicht weiter. Eine abgewiesene Nachricht ist **endgültig ohne Wirkung** und quittiert; die
+unveränderte Nachricht wirkt weiterhin genau einmal. Das Protokoll enthält keine Inhalte und keine Personendaten.
+
+**Grenzen:** Der Prüfwert deckt die Angaben zur Nachverfolgung (Trace) nicht. Wer in die Datenhaltung schreibt, ändert
+Nachricht und Prüfwert zugleich. **Verbraucher außerhalb des Frameworks prüfen nichts**; sichern Sie sie selbst ab.
+
+## Nachschlagen: Inhalt eines Ereignisses
+
+Kein Ereignis, auch keines eines von Ihnen deklarierten Typs, trägt Attributwerte, Pseudonyme, Namen, Begründungen oder
+auslösende Personen. Es nennt Kennungen, Typen, Versionen, Zustände, Codes und Zeitpunkte. **Wer mehr braucht, liest
+den Zustand über die Ports mit seiner Berechtigung** und sieht den Stand beim Lesen, nicht den beim Ereignis. Innerhalb
+einer Version kommen allein optionale Felder hinzu; ignorieren Sie unbekannte.
+
+## Nachschlagen: Ereignistypen
+
+| `type` | Modul | Gegenstand | Nachrichtenschlüssel |
+|---|---|---|---|
+| `ObjectChanged.v2` | `blf-engine` | Objekt angelegt, geändert, gelöscht | Objekt |
+| `RelationChanged.v2` | `blf-engine` | Beziehung angelegt oder gelöscht | Ausgangsobjekt |
+| `IdentityLifecycleChanged.v1` | `open-iam-identity` | Lebenszyklus einer Identität | Identität |
+| `ServiceIdentityResponsibilityLost.v1` | `open-iam-identity` | Dienstidentität ohne Verantwortliche | Dienstidentität |
+| `SourceRunHeld.v1` | `open-iam-identity` | angehaltener Quellenlauf | Quelle |
+| `RoleChanged.v1` | `open-iam-access` | Rolle | Rolle |
+| `RoleAssignmentChanged.v1` | `open-iam-access` | Zuweisung | Identität |
+| `AccessOfferChanged.v1` | `open-iam-access` | Zugriffsangebot | Angebot |
+| `AccessGrantChanged.v1` | `open-iam-access` | Zugriff | Identität |
+| `AccessRequestChanged.v1` | `open-iam-governance` | Zugriffsanfrage | Identität |
+| `DeputyshipChanged.v1` | `open-iam-governance` | Vertretung | vertretene Identität |
+| `SodConflictDetected.v1` | `open-iam-governance` | gemeldeter Funktionstrennungskonflikt | Identität |
+| `RecertificationCampaignChanged.v1`, `RecertificationEscalated.v1` | `open-iam-governance` | Rezertifizierung | Kampagne |
+| von Ihnen deklarierter Typ | `blf-process` | durch einen Prozess erzeugt | Objekt der Instanz, ohne eines die Instanz |
+
+Ein Typ kommt nur vor, wenn sein Modul eingebunden ist, also an der Initialisierung teilnimmt. Ein Prozess, der mit
+`trigger` oder `WAIT_FOR_EVENT` einen Typ eines nicht eingebundenen Moduls nennt, ist `PROCESS_DEFINITION_INVALID`.
+Jede Nachricht trägt `tenantId`, `eventId` (bei erneuter Zustellung gleich) und den Trace-Kontext.
 
 ## Hintergrund
 

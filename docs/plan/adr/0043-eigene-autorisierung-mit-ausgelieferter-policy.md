@@ -16,7 +16,7 @@
 [`LH-QA-40`](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung),
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0044](0044-vertrag-des-policy-ports.md),
-[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)
+[ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0027](0027-pseudonymisierung-im-framework.md)
 
 **Schärft:** [`ARC-006`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-027`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -97,6 +97,8 @@ Installation auswertet**.
   Zuweisung besteht.
 - Negativ: Mit einer eigenen Umsetzung fehlen die Berechtigungsabfragen und die Prüfung der Rechte auf eigene Vorteile;
   die Anwendung, die ersetzt, verliert damit Zusagen der ausgelieferten.
+- Negativ: Leserechte eines Modells schließen die Gleichheitsauswahl über pseudonymisierte Attribute nicht ein; wer sie
+  braucht, nennt `pseudonym.query` ausdrücklich ([ADR-0027](0027-pseudonymisierung-im-framework.md)).
 - Negativ: Wer die Liste der zugelassenen Freigeberschlüssel ändert, bestimmt, wer aktivierbare Modellstände erzeugt.
 - Folgepflicht: Die Port-Contract-Fixtures des Ports liegen im Testkit, und `blf-policy` besteht sie in jedem Release.
 

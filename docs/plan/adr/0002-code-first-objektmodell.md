@@ -23,7 +23,6 @@
 [`SPEC-008`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-010`](../../../spec/spezifikation.md#4-fehler-codes-und-logging-felder),
 [`SPEC-019`](../../../spec/spezifikation.md#6-externe-verträge),
-[`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge),
 [`SPEC-186`](../../../spec/spezifikation.md#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition),
 [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung),
 [`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
@@ -153,7 +152,6 @@ Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, si
 | E2E | `E2E-001`: Typ registrieren, Snapshot ableiten, Instanz anlegen, gegen den Snapshot validieren ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | Unit- und Integrationstests | Ableitung zweimal byte-gleich, Vergleich zweier Snapshots (kompatibel, inkompatibel, gleiche Version), Registrierung ohne Teilzustand bei einem ungültigen Typ, Erweiterung eines Framework-Typs: Kollision, `@Extensible`-Ziel, Präfix `x_` ([`SPEC-024`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge), [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung), [`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich)) | `make test` |
 | Architekturtest | `ARCH-NEG-12`: Logik oder nicht zulässige Abhängigkeit in einem Typmodul ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
-| Regelpaket-Prüfung | Der Inhalt veröffentlichter Snapshots bleibt unverändert (Digest), der Lifecycle-Status wird nur vorwärts fortgeschrieben ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
 
 ## Re-Evaluierungs-Trigger
 

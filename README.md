@@ -31,8 +31,11 @@ Für Anwender des Frameworks, alle ohne eigene Festlegungen (maßgeblich ist die
   [Autorisierung einrichten](docs/user/autorisierung-einrichten.md),
   [Mandanten verwalten](docs/user/mandanten-verwalten.md)
 - Fachbetrieb: [Zugriffe verwalten](docs/user/zugriffe-verwalten.md),
-  [Ziele und Quellen](docs/user/ziele-und-quellen.md)
+  [Identitäten verwalten](docs/user/identitaeten-verwalten.md),
+  [Ziele und Quellen](docs/user/ziele-und-quellen.md),
+  [Regelpakete](docs/user/regelpakete.md), [Pseudonymisierung](docs/user/pseudonymisierung.md)
 - Betreiber: [Betreiber-Eingaben, Ablage und Restore](docs/user/betrieb-restore.md),
+  [Audit und Signaturschlüssel](docs/user/betrieb-audit.md),
   [Messaging-Broker](docs/user/betrieb-messaging.md),
   [Rechte im Ziel begrenzen](docs/user/betrieb-rechte-im-ziel.md),
   [TLS-Verbindungen](docs/user/betrieb-transportabsicherung.md)
@@ -77,8 +80,8 @@ Beide Familien teilen drei Prinzipien:
 - **Einzeln nutzbar:** Wer nur einen Teil braucht, bindet nur diese Module
   ein; ein BOM hält die Versionen je Familie konsistent.
 
-Die Modulschnitte sind ein Vorschlag, die endgültige Aufteilung ist offen
-(siehe [`spec/spezifikation.md`](spec/spezifikation.md)). Die Struktur zeigt
+Den Zuschnitt der Module und ihre Namen legt die Spezifikation fest
+([`spec/spezifikation.md`](spec/spezifikation.md)). Die Struktur zeigt
 [`spec/architecture.md`](spec/architecture.md).
 
 ## Was macht es vertrauenswürdig?

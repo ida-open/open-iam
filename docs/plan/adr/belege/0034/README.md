@@ -9,7 +9,12 @@ einem internen Docker-Netz ohne Zugang nach außen. Container, Netze und Zugangs
 auch bei einem Abbruch. Ein Aufruf `./run.sh > run.out 2>&1` im Verzeichnis einer Probe wiederholt sie; P1 schreibt
 `gen.out` selbst, P7 `abfrage.out`.
 
-Abgelegt sind je Probe die Skripte (`dm.sh`, `run.sh`), die Eingaben (`.yaml`), das Protokoll (`.out`) und die
+Abweichend davon hängt `dm.sh` in P11 `in` nur lesend als `/in` und `out` als `/out` ein; PostgreSQL läuft dort ohne
+Netz (`--network none`) und wird über `docker exec` angesprochen. P12 hat kein `dm.sh`: `run.sh` listet Dateinamen im
+Image, ohne Netz und mit nur lesbarem Dateisystem.
+
+Abgelegt sind je Probe die Skripte (`dm.sh`, `run.sh`), die Eingaben (`.yaml`, in P11 auch die erwarteten Kataloge
+`erwartet-*.txt`), das Protokoll (`.out`) und die
 Ausgaben (`.sql`, `.report.yaml`), die ADR-0034 oder dieses `README.md` beim Namen nennt. Was ein Skript beim Lauf neu
 erzeugt und kein Text zitiert (übrige Skripte und Berichte, Fehlerausgaben, Zugangsdateien und `.d-migrate.yaml`),
 liegt nicht bei; das Skript erzeugt es wieder. P6 ist nicht vergeben.
@@ -25,6 +30,8 @@ liegt nicht bei; das Skript erzeugt es wieder. P6 ist nicht vergeben.
 | P8 | [`p8-inline-enum-1.16.1/`](p8-inline-enum-1.16.1/) | Inline-`enum` ohne Namen des CHECK: Datei gegen Datei und gegen PostgreSQL; ungequotete Werte (`ungequotet.out`) |
 | P9 | [`p9-konfiguration-und-bericht-1.16.1/`](p9-konfiguration-und-bericht-1.16.1/) | Vorrang der Konfiguration, Berichtsfelder, Exit-Codes, Namen von Fremdschlüsseln |
 | P10 | [`p10-values-constraint-1.16.1/`](p10-values-constraint-1.16.1/) | Inline-`enum` mit `values_constraint`: Datei gegen Datei (Up, Down, anderer Name, `E126`) und gegen PostgreSQL |
+| P11 | [`p11-schemaformat-1.16.1/`](p11-schemaformat-1.16.1/) | Dateien im Schemaformat `1.0` der Spezifikation: `validate`, `generate`, `migrate`, Anwenden auf PostgreSQL, Katalogvergleich, Gegenproben; `run.sh`, `run.out` |
+| P12 | [`p12-bibliotheken-1.16.1/`](p12-bibliotheken-1.16.1/) | Dateinamen der Bibliotheken im Image der JVM; `run.sh`, `run.out` |
 
 ## Ergebnisse
 
@@ -71,6 +78,34 @@ liegt nicht bei; das Skript erzeugt es wieder. P6 ist nicht vergeben.
   Datenbank aus `V1.sql`: `schema compare` meldet je Spalte `enum(…) -> text` und den CHECK als hinzugekommen
   (`DIFFERENT`, Exit 1), auch nach `V1` und nach `V2`; `schema migrate --target db:` plant 0 Anweisungen. `V3` scheitert
   mit einer Zeile `LOCKED` in seiner Transaktion (Exit 3) und gelingt nach dem Löschen der Zeile.
+- **P11:** Die Eingaben `in/s1.yaml` (Anfangsstand), `in/s2.yaml` (Folgestand) und `in/ablage.yaml` (Ablage) sind von
+  Hand in der kanonischen Schreibweise der Spezifikation geschrieben, nicht aus Typen abgeleitet; die Spaltentypen der
+  Ablage und die Tabellen mit dem Präfix `iam_` hat die Probe gewählt. `in/s1.yaml` führt jeden Typ und jeden
+  Schlüssel des Formats. Die erwarteten Kataloge `in/erwartet-*.txt` sind aus den Eingaben nach der Zuordnung der
+  Spezifikation geschrieben, nicht aus der Ausgabe von d-migrate.
+  - `validate`, `generate` und `migrate` Datei gegen Datei enden mit Exit 0; die Berichte nennen keine Warnung und
+    kein ausgelassenes Objekt, `V2` `destructiveCount` 0; `migrate` gegen die unveränderte Datei ergibt 0 Anweisungen.
+  - `out/V1.sql` und `out/ablage.sql` in PostgreSQL 18.7 ergeben genau den erwarteten Katalog, ebenso der Folgestand
+    als frisches `schema generate`: Spaltentypen, `NOT NULL`, Primärschlüssel in der Reihenfolge der Liste, benannte
+    CHECKs und zusammengesetzte Fremdschlüssel mit `ON DELETE RESTRICT`, Indizes, kein weiteres Objekt.
+  - `out/V2.sql` (`schema migrate`) läuft auf dem Bestand. Der Katalog weicht an genau vier Fremdschlüsseln ab, die
+    `V2.sql` anlegt: Ihnen fehlt `ON DELETE RESTRICT`, ohne Meldung im Bericht. Das Löschen einer referenzierten Zeile
+    wird bei ihnen ebenfalls abgewiesen, mit SQLSTATE 23503 statt 23001.
+  - Ein Fremdschlüssel auf einen eindeutigen Index statt auf den Primärschlüssel, den das Format der Spezifikation nicht
+    zulässt (`in/fkidx.yaml`): `schema generate`
+    schreibt den Index hinter die Tabelle, die auf ihn verweist, und `out/fkidx.sql` scheitert beim Anwenden
+    („there is no unique constraint matching given keys“). `schema migrate` gelingt, wenn der Index schon besteht, und
+    scheitert, wenn Index und Verweis im selben Stand kommen (`out/fkidx-beides.sql`).
+  - Überführung dieses Index in `{ columns, name, type: unique }` in `constraints` (`in/fkidx-unique.yaml`, kein Teil
+    des Formats der Spezifikation): `generate` ist anwendbar, der Katalog führt zusätzlich zum Index den Constraint
+    gleichen Namens, Eindeutigkeit und Verweis greifen. `migrate` scheitert weiter, wenn die Zieltabelle besteht und
+    Constraint und Verweis im selben Stand kommen.
+  - Gegenprobe 1: ohne `required` an einer und ohne `timezone` an einer anderen Spalte meldet der Katalogvergleich
+    genau diese zwei Zeilen.
+  - Gegenprobe 2: fünf unbekannte Schlüssel (Dokument, Tabelle, Spalte, Index, Constraint) übergeht d-migrate ohne
+    Meldung; `validate` und `generate` enden mit Exit 0, das DDL gleicht `V1.sql`.
+- **P12:** `kerby-asn1-2.0.3.jar` liegt in `/opt/d-migrate/lib`, dazu `kerby-config`, `kerby-pkix`, `kerby-util`,
+  `kerb-core`, `kerb-crypto` und `kerb-util`, alle 2.0.3 (`run.out`).
 
 ## Was nicht abgelegt ist
 
@@ -81,3 +116,8 @@ liegt nicht bei; das Skript erzeugt es wieder. P6 ist nicht vergeben.
   Auszug in `run.out`.
 - **P10:** Ein Lauf des Downs gegen die Datenbank (`schema migrate --target db:` mit Rücknahme-Skript) ist nicht
   abgelegt.
+- **P11:** Von den Skripten und Berichten liegen `V1`, `V2` und `ablage` bei, dazu `fkidx.sql` und `fkidx-beides.sql`;
+  die übrigen erzeugt `run.sh` neu, die Skripte als Auszug in `run.out`. Nicht geprüft: das Anwenden mit Flyway (P11
+  nutzt `psql -1`), ein Folgestand der Ablage, ein neues Pflichtattribut an einem Bestand, entfallende Spalten und
+  Tabellen, Namen an der Längengrenze und die Rollen der Ablage.
+- **P12:** Gelesen sind nur Dateinamen; ob eine Bibliothek Klassen einer anderen enthält, ist nicht geprüft.

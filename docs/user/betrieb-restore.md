@@ -20,18 +20,27 @@ Betreibers anbindet.
 
 ## Auslöser des Betreibers absichern
 
-**Pflicht.** `PrincipalBootstrapPort` und `OperatorBindingPort` nehmen keinen Sicherheitskontext.
+**Pflicht.** `PrincipalBootstrapPort`, `OperatorBindingPort`, `AuditVerifier` und `AuditRetention` nehmen keinen
+Sicherheitskontext und fragen keine Policy. **Wer sie aufruft, prüft das Framework nicht.**
 
 1. Sichern Sie ihre Auslöser so ab, dass nur Sie sie erreichen, kein Principal und keine Mandantenkonfiguration.
 2. Bieten Sie sie in keiner Schnittstelle für Principals an.
 3. Wiederholen Sie Aufrufe zum Öffnen des Startzustands nie selbsttätig.
+4. Rufen Sie das [Aufbewahrungsverfahren](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) über Ihren
+   abgesicherten Auslöser regelmäßig auf.
+
+**Erfolg:** Kein Principal und keine Mandantenkonfiguration erreicht die Ports. Ob das so ist, prüft das System nicht.
 
 ## Schlüssel verwahren
 
-Sie verantworten: die Signaturschlüssel des Audits je Mandant und für die Installation, die Schlüssel der
-Pseudonymisierung, die Schlüssel für Principal-Zuordnung, Quellen und Ausnehmungen (`LookupKeyProvider`) und die
-Schlüssel der Cursor (`CursorKeyProvider`).
+Sie verantworten: die Signaturschlüssel des Audits je Mandant und für die Installation (`AuditKeyProvider`), die
+Schlüssel der Pseudonymisierung (`PseudonymKeyProvider`), die Schlüssel für Principal-Zuordnung, Quellen und
+Ausnehmungen (`LookupKeyProvider`) und die Schlüssel der Cursor (`CursorKeyProvider`). **Das Framework erzeugt keine
+Schlüssel.**
 
+- Legen Sie je Mandant den
+  [Signaturschlüssel mit dessen Anlage](betrieb-audit.md#die-signaturschlüssel-anlegen-und-wechseln) an, dazu die
+  übrigen Schlüssel des Mandanten ([Mandant anlegen](mandanten-verwalten.md#einen-mandanten-anlegen)).
 - Vernichten Sie keinen Schlüssel des `LookupKeyProvider`, den noch ein Eintrag, die Ablage oder eine aufbewahrte
   Sicherung nennt.
 - Beim Löschen eines Mandanten gelten [eigene Zeitpunkte](mandanten-verwalten.md#schlüssel-nach-dem-löschen-vernichten).
@@ -40,10 +49,11 @@ Schlüssel der Cursor (`CursorKeyProvider`).
 
 ### Ablage außerhalb der Datenhaltung einrichten
 
-**Wann:** vor der ersten Initialisierung. Ein Restore setzt die Datenhaltung zurück; damit Gelöschtes und Gesperrtes
-nicht zurückkehrt, schreibt das Framework an einen Ablageort **außerhalb** von ihr: über `DeletionLogArchive`
-(Löschungen von Objekten und Mandanten) und `DurableMarkArchive` (Sperren und Sperrvermerke führender Quellen,
-zurückgehaltene Angaben, Ausnehmungen, mit ihrem Ende). Die Einträge tragen Kennungen, Suchwerte und Fristen, keine
+**Wann:** vor der ersten Initialisierung. Ein Restore setzt die Datenhaltung zurück; damit Gelöschtes und bestimmte
+Vermerke nicht verloren gehen, schreibt das Framework an einen Ablageort **außerhalb** von ihr: über
+`DeletionLogArchive` (Löschungen von Objekten und Mandanten) und `DurableMarkArchive` (Sperren und Sperrvermerke
+führender Quellen, zurückgehaltene Angaben, Ausnehmungen, mit ihrem Ende). **Sicherheitssperren von Identitäten und
+Sperren von Mandanten stehen dort nicht.** Die Einträge tragen Kennungen, Suchwerte und Fristen, keine
 Attributwerte. Mitgeliefert ist `blf-archive-postgresql`; statt dessen können Sie
 [eigene Adapter](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port) schreiben, die nur angefügt werden
 und vom Backup der Datenhaltung unabhängig sind.
@@ -108,7 +118,8 @@ Logeintrag `WARN` und das Ereignis `ARCHIVE_DISABLED` im Audit der Installation.
 Ablage oder widersprüchliche Angaben sind `ARCHIVE_CONFIGURATION_INVALID`.
 
 **Folgen:** Nichts wird nach einem Restore erneut angewendet. **Ein Restore kann Löschungen, auch von Mandanten,
-Sperren, Sperrvermerke, Zurückhaltungen und Ausnehmungen rückgängig machen. Den Datenschutz stellen dann Sie sicher.**
+Sperren und Sperrvermerke führender Quellen, Zurückhaltungen und Ausnehmungen rückgängig machen. Den Datenschutz
+stellen dann Sie sicher.**
 Löschungen und Vermerke wirken sonst wie gewohnt; ihre ausstehenden Einträge wachsen in der Datenhaltung. Stellen Sie
 alle Instanzen gleich ein, sonst ist die Ablage lückenhaft.
 
@@ -155,37 +166,74 @@ getrennt zurückholen.
 
 Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 
-- Sie erfasst den Restore je Mandant im Audit mit der Lücke und sichert neu ab.
+- Sie erfasst den Restore je Mandant im Audit mit der Lücke und sichert neu ab (nur mit Restore-Angabe).
 - Offene Anforderungen zur Principal-Zuordnung entfallen, Öffnungen des Startzustands werden geschlossen; laufende und
   angehaltene Quellenläufe, Bestandsaufnahmen, offene Zuordnungen, Zieländerungen und die Bindungen werden verworfen,
-  die automatische Erstübernahme ist ausgeschaltet.
-- Sie wendet aus der Ablage Löschungen, Sperren, Vermerke und Ausnehmungen an (bei jeder Initialisierung, außer bei
-  abgeschalteter Ablage); ein nach der Sicherung gelöschter Mandant wird erneut gelöscht.
-- Sie prüft die Audit-Kette je Mandant und erfasst und prüft die der Installation.
+  die automatische Erstübernahme ist ausgeschaltet (nur mit Restore-Angabe).
+- Sie wendet aus der Ablage **allein** Löschungen und die Vermerke zu führenden Quellen und Ausnehmungen an (bei jeder
+  Initialisierung, außer bei abgeschalteter Ablage); ein nach der Sicherung gelöschter Mandant wird erneut gelöscht.
+- Sie prüft die Audit-Ketten (mit Restore-Angabe).
 
 **Erfolg:** Der Zustand ist `READY`, und der Bericht nennt die `restoreId`.
+[Werten Sie danach die Befunde aus](#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten).
 
 **Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `INITIALIZATION_STATE_INVALID` (ungültige
 `restoreId`).
 
-**Ohne die Angabe:** Das Framework erkennt einen Restore nicht selbst. Es wendet die Ablage dennoch an, weist aber
-keine Lücke im Audit aus und verwirft weder Öffnungen noch Anforderungen, Läufe und Bindungen; eine Instanz ohne Angabe
-kann bedienen, bevor eine andere diese Schritte beendet hat.
+**Ohne die Restore-Angabe** erkennt das Framework einen Restore nicht. Es wendet die Ablage dennoch an, aber:
+
+- es weist keine Lücke im Audit aus,
+- offene Öffnungen des Startzustands wirken bis zu ihrem Ende, auch inzwischen geschlossene,
+- offene Anforderungen, Läufe, Zuordnungen und Bindungen des Sicherungsstands bleiben bestehen,
+- **aktivierende und löschende Übergänge laufen sofort** (Rückkehr, Eintritt, Wiedereintritt, Löschen von Konten):
+  Verlorene Änderungen können Sie nicht mehr rechtzeitig wiederholen,
+- eine Instanz ohne Angabe kann bedienen, bevor eine andere die Schritte beendet hat.
+
+### Die Befunde der Audit-Prüfung nach einem Restore auswerten
+
+**Wann:** nach jeder Initialisierung mit Restore-Angabe. **Ein Befund lässt die Initialisierung nicht scheitern**, und
+eine manipulierte Kette hält den Betrieb nicht an.
+
+1. Lesen Sie `auditVerification` im Bericht der Initialisierung: je Mandant ein Ergebnis mit `tenantId`, `result` und
+   `findings`, für die Kette der Installation eines ohne `tenantId`.
+2. Alarmieren Sie zusätzlich auf Logeinträge der Stufe `ERROR`: Zu jedem Befund `MANIPULATION` und jedem Ergebnis
+   `NOT_EXECUTED` entsteht einer mit Code und `tenant_id`.
+3. Prüfen Sie bei Bedarf [erneut](betrieb-audit.md#die-audit-kette-prüfen), mit der letzten bekannten Nummer.
+
+**Erfolg:** Kein Befund `MANIPULATION` und kein `NOT_EXECUTED`. Die ausgewiesene Lücke erscheint als `RESTORE_GAP`.
+
+**Wenn es scheitert:** Ein Befund `MANIPULATION` verlangt Klärung; `NOT_EXECUTED` heißt, dass für die Kette nichts
+geprüft ist ([Prüfung wiederholen](betrieb-audit.md#die-audit-kette-prüfen)).
+
+**Grenzen:** Wer weder Bericht noch Log auswertet, bemerkt den Befund erst bei der nächsten Prüfung.
 
 ## Nach der Wiederherstellung nacharbeiten
 
-Alles übrige gilt im Stand der Sicherung. Arbeiten Sie ab:
+**Alles übrige gilt im Stand der Sicherung**, auch jede Sperre. Das System erkennt nicht, was verloren ging.
 
-- [ ] Betreiberbindungen erneut übergeben; vorher ruhen Quellenläufe und Zielaufrufe.
-- [ ] **Innerhalb von 24 Stunden** verlorene Änderungen am Lebenszyklus wiederholen. Rückkehr, Eintritt,
-  Wiedereintritt und Löschen warten diese Frist ab; Austritte laufen sofort, ebenso fällige Beginne und Enden von
-  Zuweisungen und Zugriffen.
-- [ ] Verlorene Entzüge und Entscheidungen wiederholen: Zuweisungen, Zugriffe, Berechtigungen, Zuordnungen von
-  Principals.
+**Sofort, ohne Schonfrist.** Die 24-Stunden-Frist unten gilt für diese Punkte nicht:
+
+- [ ] **Mandantensperren und Löschvormerkungen** erneut setzen: Ein im Verlustfenster gesperrter oder vorgemerkter
+  Mandant ist wieder aktiv ([sperren](mandanten-verwalten.md#einen-mandanten-sperren)).
+- [ ] **Sicherheitssperren von Identitäten** erneut setzen
+  ([sperren](identitaeten-verwalten.md#eine-identität-sofort-sperren)): Eine im Verlustfenster gesetzte gilt nicht.
+- [ ] Verlorene Austritte, Entzüge und Entscheidungen wiederholen: Zuweisungen, Zugriffe, Berechtigungen, Zuordnungen
+  von Principals.
 - [ ] Beendete Vertretungen erneut beenden: Eine im Verlustfenster beendete wirkt wieder.
 - [ ] Den aktiven Stand der Regelpakete und Berechtigungsmodelle prüfen. Ein abgelöster Stand kann wieder aktiv oder
   aktivierbar sein, auch mit einem entzogenen Recht. Ging der Abbruch von Prozessinstanzen verloren, laufen sie
   weiter, bis der Stand erneut aktiviert ist.
+
+**Danach:**
+
+- [ ] Betreiberbindungen erneut übergeben; vorher ruhen Quellenläufe und Zielaufrufe.
+- [ ] Wurde nach der Sicherung ein Ziel [entfernt](ziele-und-quellen.md#ein-ziel-entfernen), hat es wieder seine
+  Abbildung: Führen Sie es **schon bei der Initialisierung** in der Zielkonfiguration, sonst scheitert sie mit
+  `CONNECTOR_CONFIGURATION_INVALID`.
+- [ ] **Innerhalb von 24 Stunden** verlorene Änderungen am Lebenszyklus wiederholen. Mit Restore-Angabe warten Rückkehr,
+  Eintritt, Wiedereintritt und Löschen diese Frist ab; Austritte laufen sofort, ebenso fällige Beginne und Enden von
+  Zuweisungen und Zugriffen.
+- [ ] Mandanten, die die Sicherung nicht enthält, sind mit ihren Daten verloren; stellen Sie fest, welche es waren.
 - [ ] Quellenkonfigurationen und die Liste der Freigabeschlüssel prüfen.
 - [ ] Erstübernahme und Zieländerungen bei Bedarf neu vorlegen und freigeben.
 - [ ] Unbestimmte Werte, deren Bestätigung verloren ist, erneut bestätigen.
@@ -194,6 +242,7 @@ Alles übrige gilt im Stand der Sicherung. Arbeiten Sie ab:
   selbsttätig.
 - [ ] Mit Messaging-Adapter: Ereignisse aus dem Verlustfenster werden abgewiesen
   ([Aufbewahrung](betrieb-messaging.md#rückstände-und-aufbewahrung-versandter-ereignisse-überwachen)).
+- [ ] Wiederholungen von Clients: Hat der Restore die Aufzeichnung einer `commandId` verloren, wirkt sie erneut.
 
 ## Nachschlagen: Eingaben des Betreibers
 
@@ -207,8 +256,12 @@ Alles übrige gilt im Stand der Sicherung. Arbeiten Sie ab:
 | Rechte der Connectoren im Ziel | vor der Freigabe der Abbildung | [Rechte im Ziel begrenzen](betrieb-rechte-im-ziel.md) |
 | TLS-Abweichungen | nur bei Bedarf | [TLS-Verbindungen](betrieb-transportabsicherung.md) |
 | Öffnen und Schließen des Startzustands (`PrincipalBootstrapPort`) | nur im Notfall | [Startzustand wieder öffnen](autorisierung-einrichten.md#den-startzustand-wieder-öffnen) |
+| Aufbewahrungsverfahren (`AuditRetention`) | regelmäßig | [Aufbewahrungsverfahren](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) |
+| Prüfung der Audit-Ketten (`AuditVerifier`) | nach Ihrem Plan, nach jedem Restore, bei Verdacht | [Kette prüfen](betrieb-audit.md#die-audit-kette-prüfen) |
 | Restore-Angabe | nach einem Restore | [Wiederherstellen](#datenhaltung-wiederherstellen) |
-| Schlüssel | je Mandant und Installation | [Schlüssel](#schlüssel-verwahren) |
+| Schlüssel | je Mandant (Signaturschlüssel mit dessen Anlage) und Installation | [Schlüssel](#schlüssel-verwahren) |
+| `AUDIT_ARCHIVE_RETENTION` | vor dem produktiven Betrieb | [Aufbewahrung](betrieb-audit.md#die-aufbewahrungsfrist-benennen) |
+| `DRIFT_POLICY` | vor dem ersten Ziel | [Drift](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) |
 
 ## Hintergrund
 

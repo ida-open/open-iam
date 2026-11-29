@@ -14,19 +14,30 @@
 
 **Schärft:** [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-261`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
-[`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)
+[`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung),
+[`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)
 
 ## Kontext
 
 Das Framework leitet nur die Schemadatei ab und führt nie DDL aus
 ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); wie eine Anwendung ihr Schema aktuell hält, bestimmt
 sie selbst. Die Referenzanwendung des Projekts
-([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)), hält es mit einem
+([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)) hält es mit einem
 einfachen Migrationsschritt aktuell: Im Build entsteht aus der Schemadatei ein Skript je Stand, vor dem Start der
 Anwendung wendet ein Runner die Skripte an
 ([`SPEC-282`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)). Diese ADR wählt den
 Generator, der die Skripte im Build erzeugt, und hält fest, wo seine Grenzen liegen. Sie gilt nur der Referenzanwendung:
 Wer das Framework einsetzt, wählt seinen Generator selbst.
+
+Das Format der Schemadatei legt das Framework fest
+([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). d-migrate beschreibt nach seinem
+Anwenderhandbuch (Anhang F) ein eigenes neutrales Schemaformat mit derselben Versionskennung `1.0`; das Framework ist
+daran nicht gebunden. Die Bestückung gibt d-migrate die Datei unverändert; liest es einen Teil nicht oder erzeugt es
+daraus nicht, was `SPEC-470` nennt, überführt der Build der Referenzanwendung die Datei vor dem Aufruf. P11 zeigt eine
+Abweichung ohne Folge für das Verhalten über die Ports: `schema migrate` lässt `ON DELETE RESTRICT` weg, und der
+Persistenzadapter behandelt beide Abweisungscodes gleich
+([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). Dafür
+überführt der Build nichts.
 
 Der Generator ist d-migrate. Zitiert ist d-migrate am Tag `v1.16.1` nach seinem Anwenderhandbuch (im Folgenden AH), den
 Regeln seiner DDL-Erzeugung (im Folgenden DDL) und seinem Quelltext; seine Grenzen sind Grenzen dieser Bestückung, nicht
@@ -50,7 +61,7 @@ Die Bestückung pinnt 1.16.1, als Image der JVM (Manifest-Liste)
 ([`SPEC-261`](../../../spec/spezifikation.md#spec-282--migrationsschritt-der-referenzanwendung)). Die Schemadatei führt
 eine Werteliste als `text` mit eigenem CHECK `ck_<spalte>` und nicht als Inline-`enum`. Proben mit diesem Image am
 2026-11-28 belegen das Verhalten Datei gegen Datei; Image, Ablage und Umfang jeder Probe stehen unter „Belege“ am Ende
-dieses Abschnitts, und jede Aussage über das Verhalten von d-migrate nennt ihren Beleg (P1, P3, P5 und P7 bis P10 oder
+dieses Abschnitts, und jede Aussage über das Verhalten von d-migrate nennt ihren Beleg (P1, P3, P5 und P7 bis P12 oder
 eine Stelle des Quelltexts bzw. der Dokumentation am Tag `v1.16.1`); was nicht belegt ist, steht als nicht belegt.
 
 Entscheidungsdruck: Der Generator läuft im Build und gehört nicht in das Image des Migrationsschritts. Jede Form des
@@ -73,7 +84,7 @@ einer Spalte“), CLI ist `v1.16.1:spec/cli-spec.md`; der Erzeuger der Differenz
 dem Protokoll und den Ausgaben, die dieser Abschnitt nennt; was ein Skript neu erzeugt und kein Text zitiert, liegt
 nicht bei. PostgreSQL ist
 `postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` (18.7) in einem internen
-Docker-Netz ohne Zugang nach außen; die Läufe Datei gegen Datei haben kein Netz.
+Docker-Netz ohne Zugang nach außen, in P11 ganz ohne Netz; die Läufe Datei gegen Datei haben kein Netz.
 
 | Beleg | Image von d-migrate (Form) | Gegenstelle | Unterverzeichnis | Was die Probe zeigt |
 |---|---|---|---|---|
@@ -84,6 +95,8 @@ Docker-Netz ohne Zugang nach außen; die Läufe Datei gegen Datei haben kein Net
 | P8 | wie P1 | PostgreSQL 18.7, Eigentümerrolle und lesende Rolle mit `CONNECT`, `USAGE` und `REFERENCES` | [`belege/0034/p8-inline-enum-1.16.1/`](belege/0034/p8-inline-enum-1.16.1/) | Lauf am 2026-11-28, `--version` meldet `d-migrate version 1.16.1` (`run.out` Z. 2). Schemadatei mit zwei Tabellen, je mit einer Spalte `a_state` als `type: enum` mit `values` in Anführungszeichen (`in/e1.yaml`): `schema generate` legt je Spalte einen unbenannten CHECK an (`in/V1.sql`), PostgreSQL nennt ihn `obj_account_a_state_check` (Z. 41). Ein zusätzlicher Wert (`in/e2.yaml`) endet Datei gegen Datei mit Exit 8, `destructiveCount` 0, der Diagnose `POSTGRES_ENUM_CHECK_NAME_UNKNOWN` und ohne Skript (Z. 19 bis 23, `in/V2.report.yaml`); mit `--generate-rollback` Exit 8 mit `downBlocked: true` und zusätzlich `POSTGRES_ENUM_CHECK_ROLLBACK_NAME_UNKNOWN` (Z. 24 bis 28, `in/V2g.report.yaml`); der entfernte Wert endet ebenso mit Exit 8 (Z. 29 bis 33), die Umordnung (`in/e2r.yaml`) mit Exit 0 und 0 Anweisungen (Z. 34 bis 36). Gegen die Datenbank aus `V1.sql`: `schema compare` meldet je Spalte `enum(…) -> text` und den CHECK als hinzugekommen (Exit 1, Z. 43 bis 60), `schema migrate --target db:` plant mit beiden Rollen 0 Anweisungen (Z. 61 bis 63 und 82 bis 84); `V2` und `V3` entstehen nicht, ihre Anwendung endet mit Exit 2 (Z. 85 bis 87 und 110 bis 114). Ungequotete Werte `[OFF, ON]` (`in/e1-ungequotet.yaml`): `schema validate` und `schema generate` enden mit Exit 7 (`ungequotet.out`). |
 | P9 | wie P1 | keine | [`belege/0034/p9-konfiguration-und-bericht-1.16.1/`](belege/0034/p9-konfiguration-und-bericht-1.16.1/) | Datei gegen Datei, ohne Netz (`run.sh`, `run.out`). Eine `.d-migrate.yaml` mit `default_schema: app` im Arbeitsverzeichnis wirkt ohne `--config` (`CREATE TABLE "app"."select"`, Exit 0); `--config` mit einer Datei mit dem Inhalt `{}` und `D_MIGRATE_CONFIG` mit derselben Datei heben sie auf (`CREATE TABLE "select"`); eine leere Datei als `--config` endet mit Exit 7 (`top-level YAML must be a mapping`). `schema migrate` Datei gegen Datei: eine neue Tabelle ergibt `summary.operationsTotal` 1 und `summary.statementsTotal` 1; ein Plan mit entfallener Tabelle ohne `--allow-destructive` endet mit Exit 8, `blockers[].reason` `DESTRUCTIVE_OPERATION_REQUIRES_CONFIRMATION` mit gehashter `operationIds` und `diagnostics: []`. `schema generate` mit `precision` 0 endet mit Exit 3 (`E010`) und `schema generate` ohne `precision` mit Exit 7, beide ohne Berichtsdatei; `schema migrate` mit `precision` 0 endet mit Exit 3 und schreibt einen Bericht (`status: validation_failed`). `schema generate` nennt den Fremdschlüssel `fk_<Tabelle>_<Spalte>`, `schema migrate` legt eine neue Tabelle mit unbenanntem `REFERENCES` an |
 | P10 | wie P1 | PostgreSQL 18.7, lesende Rolle mit `CONNECT`, `USAGE` und `REFERENCES` | [`belege/0034/p10-values-constraint-1.16.1/`](belege/0034/p10-values-constraint-1.16.1/) | Eine Inline-`enum` mit `values_constraint: ck_a_state` (`in/e1.yaml`, zwei Tabellen mit demselben Namen): `schema generate` schreibt `TEXT CONSTRAINT "ck_a_state" CHECK (… IN (…))` (`in/V1.sql`). Ein zusätzlicher Wert (`in/e2.yaml`) ergibt Datei gegen Datei `DROP CONSTRAINT IF EXISTS` und `ADD CONSTRAINT` unter dem Namen, Exit 0, mit `--generate-rollback` ein Rücknahme-Skript mit `downBlocked: false` (`in/V2.sql`, `in/R2.sql`); der entfernte Wert ebenso (`in/V3.sql`), die Umordnung 0 Anweisungen, ein anderer Name `DROP` und `ADD` unter dem neuen Namen (`in/Vn.sql`). `schema validate` mit leerem Namen endet mit `E126` (Exit 3); mit `values_constraint` an einer Textspalte endet es mit Exit 0, ohne `E126`. Gegen die Datenbank aus `V1.sql`: `schema compare` meldet je Spalte `enum(…) -> text` und den CHECK als hinzugekommen, `DIFFERENT` (Exit 1), auch unmittelbar nach `V1` und nach `V2`; `schema migrate --target db:` plant 0 Anweisungen. `V3` scheitert mit einer Zeile `LOCKED` in seiner Transaktion (Exit 3) und gelingt nach dem Löschen der Zeile (`run.sh`, `run.out`) |
+| P11 | wie P1 | PostgreSQL 18.7, ohne Netz | [`belege/0034/p11-schemaformat-1.16.1/`](belege/0034/p11-schemaformat-1.16.1/) | Von Hand nach `SPEC-470` geschriebene Dateien mit jedem Typ und Schlüssel (`in/s1.yaml`, `in/s2.yaml`, `in/ablage.yaml`): `validate`, `generate` und `migrate` Exit 0; `out/V1.sql`, `out/ablage.sql` und der Folgestand als frisches `generate` ergeben in PostgreSQL den erwarteten Katalog; nach `out/V2.sql` fehlt vier neuen Fremdschlüsseln `ON DELETE RESTRICT`; ein Fremdschlüssel auf einen eindeutigen Index, den das Format nicht zulässt (`SPEC-470` Nr. 5 b)), macht das Skript von `generate` unanwendbar (`out/fkidx.sql`) und das von `migrate`, wenn Index und Verweis im selben Stand kommen (`out/fkidx-beides.sql`); unbekannte Schlüssel übergeht d-migrate ohne Meldung; Aufruf `run.sh`, Ergebnis `run.out` |
+| P12 | wie P1 | keine | [`belege/0034/p12-bibliotheken-1.16.1/`](belege/0034/p12-bibliotheken-1.16.1/) | Dateinamen der Bibliotheken in `/opt/d-migrate/lib`: `kerby-asn1-2.0.3.jar` und sechs weitere Dateien von Apache Kerby in 2.0.3; Aufruf `run.sh`, Ergebnis `run.out` |
 
 Nicht als Probe abgelegt ist das Verhalten eines benannten Typs (`custom_types`; Option C der zweiten Teilentscheidung
 von [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); dafür stehen Quelltext und Dokumentation am Tag
@@ -104,7 +117,11 @@ Dokumentation oder des Quelltexts, die keine abgelegte Probe prüft.
 | Typänderungen ohne Overlay: `text` ohne Verengung, ganzzahlige Erweiterung, Erweiterung eines `decimal` ohne Verlust; jede andere endet mit `PG_USING_OVERLAY_MISSING` | DDL §3.6; `PostgresDiffSqlBuilders.kt`, `isSafeImplicitCast` | P5 |
 | `precision` und `scale` eines `decimal`: fehlt eine, Exit 7; `E010` bei `precision` kleiner oder gleich 0 und `scale` kleiner 0 | CLI §4.2; `SchemaColumnValidationRules.kt` | P9 (G, H) |
 | Tabelle ohne Primärschlüssel nur als Warnung `E008` | `SchemaStructureValidationRules.kt` | nicht abgelegt |
-| Namen unverändert und ohne Prüfung der Länge; Name eines Fremdschlüssels `fk_<Tabelle>_<Spalte>` bei `schema generate`, unbenannt bei `schema migrate` | DDL, Beispiel (`fk_orders_customer_id`, `fk_orders_product`) | P3, P9 (K) |
+| Namen unverändert und ohne Prüfung der Länge; Name eines Fremdschlüssels `fk_<Tabelle>_<Spalte>` bei `schema generate`, unbenannt bei `schema migrate` | DDL, Beispiel (`fk_orders_customer_id`, `fk_orders_product`) | P3, P9 (K); gilt für Verweise an der Spalte |
+| Eine Datei nach `SPEC-470` mit Fremdschlüsseln auf Primärschlüssel wird ohne Überführung gelesen; `schema generate` erzeugt die Spaltentypen nach `SPEC-470` Nr. 4, die Primärschlüssel, Indizes, CHECKs und benannten Fremdschlüssel mit `ON DELETE RESTRICT` | nicht gelesen | P11 |
+| `schema migrate` behält den Namen eines Fremdschlüssels aus `constraints`, lässt aber `ON DELETE RESTRICT` weg, ohne Meldung | nicht gelesen | P11 |
+| Unbekannte Schlüssel der Schemadatei werden ohne Meldung übergangen | nicht gelesen | P11 |
+| Die Distribution enthält Apache Kerby (`kerby-asn1` 2.0.3) | Dateinamen im Image | P12 |
 | Bezeichner in Anführungszeichen und unqualifiziert | DDL §2.4 | P9 (A, B), P1 |
 | Support-Objekte mit dem Präfix `dmg_` | CLI (`E124`) | nicht abgelegt |
 | CHECK ohne `NOT VALID`, `planRequiresExclusiveAccess` im Bericht | `PostgresDiffRenderContext.kt` | P1, P9 (E) |
@@ -122,6 +139,23 @@ Dokumentation oder des Quelltexts, die keine abgelegte Probe prüft.
 Nicht belegt ist, dass `schema migrate --target db:` den alten CHECK einer Inline-`enum` unter seinem Katalognamen löst
 (kein abgelegter Lauf; AH 3.14 sagt es), und das Verhalten von d-migrate in einer anderen Form als dem Image der JVM
 (die Native-Variante und das Fat JAR liefen nicht). Der Migrationsschritt nutzt `schema migrate` nur Datei gegen Datei.
+
+**Schemadatei nach `SPEC-470` (P11).** d-migrate liest eine so geschriebene Datei unverändert, mit jedem Typ und
+Schlüssel des Formats, auch die Schemadatei der Ablage. `schema generate` erzeugt daraus anwendbares DDL mit den
+Spaltentypen, Primärschlüsseln, Indizes, CHECKs und Fremdschlüsseln des Formats; ein Fremdschlüssel des Formats verweist
+allein auf den Primärschlüssel der Zieltabelle
+([`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei) Nr. 5 b)), so leitet der Adapter
+ihn ab
+([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3 und Nr. 9).
+An einer Stelle erzeugt d-migrate nicht, was das Format nennt: `schema migrate` legt Fremdschlüssel ohne
+`ON DELETE RESTRICT` an. Eine referenzierte Zeile lässt sich auch dann nicht löschen, PostgreSQL meldet SQLSTATE 23503
+statt 23001. Der Persistenzadapter behandelt beide Codes gleich und entscheidet nach der Operation
+([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3). Eine
+Überführung der Datei, die das Weglassen behebt, ist nicht belegt.
+
+Nicht belegt sind ein aus Typen abgeleiteter Bestand (die Eingaben von P11 sind von Hand geschrieben), das Anwenden
+dieser Skripte mit Flyway, ein Folgestand der Schemadatei der Ablage, ein neues Pflichtattribut an einem Bestand und
+Namen an der Längengrenze. Die Proben P1 bis P10 liefen mit Eingaben, die von diesem Format abweichen.
 
 ## Entscheidung
 
@@ -161,14 +195,14 @@ Frage 1: Welcher Generator erzeugt die Skripte des Migrationsschritts? Grundlage
 
 | Option | Pro | Contra |
 |---|---|---|
-| **A — d-migrate 1.16.1 (gewählt)** | Liest das neutrale Format der Schemadatei selbst, ohne Übersetzung; erzeugt Datei gegen Datei Skripte und Berichte mit Umfang, destruktiven Operationen und Transaktionalität | Junge Versionsgeschichte (erstes Release 0.1.0 am 2026-04-05, 1.16.1 am 2026-11-27); der Autor ist nach dem Namen des Repository-Eigentümers derselbe wie der dieses Projekts (Bus-Faktor, Interessenkonflikt); Release ohne Signatur (P7); jede Form enthält `ojdbc11`; Grenzen bei Typänderungen und der Inline-`enum` (P5, P8, P10); die Byte-Gleichheit sagt es nur für `schema generate --deterministic` zu (P3) |
+| **A — d-migrate 1.16.1 (gewählt)** | Liest eine Schemadatei nach `SPEC-470` ohne Überführung (P11); erzeugt Datei gegen Datei Skripte und Berichte mit Umfang, destruktiven Operationen und Transaktionalität | Junge Versionsgeschichte (erstes Release 0.1.0 am 2026-04-05, 1.16.1 am 2026-11-27); der Autor ist nach dem Namen des Repository-Eigentümers derselbe wie der dieses Projekts (Bus-Faktor, Interessenkonflikt); Release ohne Signatur (P7); jede Form enthält `ojdbc11`; Grenzen bei Typänderungen und der Inline-`enum` (P5, P8, P10); `schema migrate` ohne `ON DELETE RESTRICT`, unbekannte Schlüssel ohne Meldung (P11); die Byte-Gleichheit sagt es nur für `schema generate --deterministic` zu (P3) |
 | B — Eigener Generator in der Referenzanwendung | Keine Fremdabhängigkeit; die Grenzen liegen in eigener Hand | Wir bauen und warten Planung, Differenz, DDL und Risikoklassifikation selbst; die Fehlerklassen eines Migrationswerkzeugs (Teilzustand, Sperren, Umbenennen) sind aufwendig und riskant |
 | C — Handgeschriebene Skripte im Format von Flyway oder Liquibase | Verbreitete, gut bekannte Werkzeuge; volle Kontrolle über das DDL | Die Skripte folgen nicht den Typen und nicht der Schemadatei; kein Plan mit Risikoklassifikation; die Referenz zeigte das Ableiten der Schemadatei ohne Verwendung |
 
 Frage 2: Trägt d-migrate die Form der Werteliste, die der Adapter ableitet
 ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md) Teilentscheidung 2)? Die Tabelle bewertet nicht die Wahl
-des Frameworks, sondern wie d-migrate mit den Formen des Formats umgeht; die Optionen tragen die Buchstaben der
-Teilentscheidung.
+des Frameworks, sondern wie d-migrate mit den Formen umgeht, die zur Wahl standen (B, C und E gehören nicht zum Format
+des Frameworks); die Optionen tragen die Buchstaben der Teilentscheidung.
 
 | Form in der Schemadatei | Verhalten von d-migrate 1.16.1 | Folge für die Bestückung |
 |---|---|---|
@@ -200,14 +234,27 @@ Teilentscheidung.
   `ALTER COLUMN … TYPE DECIMAL(p',s')` ohne `USING`; P5). Jede Verengung eines `decimal`, jede andere Änderung von
   `precision` oder `scale` und jede neue oder kleinere `max_length` endet mit Exit 8 (`PG_USING_OVERLAY_MISSING`, P5);
   der Build erzeugt dann kein Skript.
-- Negativ: Die Distribution der gepinnten Version enthält Apache Kerby (`kerby-asn1` 2.0.3) mit CVE-2026-57914; der
-  Generator läuft allein im Build und liegt in keinem erzeugten Image. Nach dem Änderungsprotokoll des Herstellers
-  entfällt die Bibliothek mit dem nächsten Release.
+- Negativ: Die Distribution der gepinnten Version enthält Apache Kerby (`kerby-asn1` 2.0.3; P12), zu dem CVE-2026-57914
+  geführt wird; betroffen sind Versionen vor 2.1.2, eingestuft als moderat
+  (<https://app.opencve.io/cve/CVE-2026-57914>, nicht als Beleg abgelegt). Der Generator läuft allein im Build und liegt
+  in keinem erzeugten Image; Schwere und eine etwaige Ausnahme bewertet die Supply-Chain-Prüfung des Release, in deren
+  Geltungsbereich die Werkzeuge des Migrationsschritts liegen
+  ([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1).
+- Negativ (Grenze der Bestückung): Fremdschlüssel, die `schema migrate` anlegt, tragen kein `ON DELETE RESTRICT` (P11).
+  Die Datenbank weist das Löschen einer referenzierten Zeile weiter ab, mit SQLSTATE 23503, bei Fremdschlüsseln aus dem
+  Anfangsstand mit 23001; beide Codes kommen in einer Datenbank nebeneinander vor. Das Verhalten über die Ports ist
+  gleich, weil der Persistenzadapter beide gleich behandelt
+  ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3); wer an ihm
+  vorbei auf den Code prüft, sieht beide.
+- Negativ: d-migrate übergeht unbekannte Schlüssel ohne Meldung (P11); ein Schlüssel, den eine neue Formatversion
+  hinzufügt, bräche den Build nicht ab, und Exit 0 belegt nicht, dass jeder Teil der Datei im Skript steht.
 - Negativ: Die Skripte erzeugt ein Werkzeug ohne signiertes Release. Das Restrisiko steht in `THR-031`
   ([`SPEC-113`](../../../spec/spezifikation.md#spec-113--stride-risikoregister)); die Skripte sind lesbares SQL und
   werden im Pull Request geprüft.
 - Folgepflicht: Wer den Generator der Referenz austauscht, ändert die Bestückung (Dokumentation der Referenzanwendung);
-  ein Wechsel der Version von d-migrate wiederholt die Proben P1, P3, P5 und P7 bis P10.
+  ein Wechsel der Version von d-migrate wiederholt die Proben P1, P3, P5 und P7 bis P12.
+- Folgepflicht: Vor dem ersten Release der Referenzanwendung läuft eine Probe mit der nächsten freien Nummer an einer
+  aus den Typen abgeleiteten Datei, mit Folgestand und Runner; scheitert ein Teil, baut der Build die Überführung.
 
 ## Fitness Function (falls maschinell prüfbar)
 
@@ -219,10 +266,12 @@ Teilentscheidung.
 
 Erneut prüfen, wenn
 
-- ein anderer Generator für die Referenz in Frage kommt: dann die Wahl der ersten Frage erneut bewerten (ein Wechsel
-  ändert nur die Dokumentation der Referenzanwendung);
-- d-migrate nicht mehr gepflegt wird, sein Schemaformat oder seine CLI inkompatibel ändert oder für PostgreSQL eine
-  Anweisung außerhalb einer Transaktion erzeugt, ohne dass `--pg-concurrent-indexes` gesetzt ist;
+- der Build der Referenzanwendung für einen Stand ihrer Typen kein Skript erzeugt und weder Überführung noch Overlay
+  einen Weg öffnet (Messgröße: ein Fall): dann die erste Frage erneut bewerten;
+- d-migrate nicht mehr gepflegt wird, seine CLI inkompatibel ändert, eine Schemadatei nach `SPEC-470` nicht mehr
+  liest oder für PostgreSQL eine Anweisung außerhalb einer Transaktion erzeugt, ohne dass `--pg-concurrent-indexes`
+  gesetzt ist;
+- `SPEC-470` eine neue Formatversion bekommt;
 - d-migrate den Umgang mit einem benannten Wertevorrat-CHECK an einer Textspalte ändert (Ersetzen unter seinem Namen,
   derselbe Wertevorrat in anderer Schreibweise, `NOT VALID`): dann die zweite Frage erneut bewerten, bei `NOT VALID`
   auch die Sperre beim Anlegen des CHECK;
@@ -231,8 +280,12 @@ Erneut prüfen, wenn
   die zweite Frage und die Teilentscheidung 2 von [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md) erneut
   bewerten;
 - d-migrate eine neue oder kleinere `max_length` oder die Verengung eines `decimal` ohne Overlay erzeugt;
-- die Referenzanwendung auf eine Version von d-migrate wechselt: dann die Proben P1, P3, P5 und P7 bis P10 mit dem neuen
+- die Referenzanwendung auf eine Version von d-migrate wechselt: dann die Proben P1, P3, P5 und P7 bis P12 mit dem neuen
   Image wiederholen;
+- `schema migrate` Fremdschlüssel mit `ON DELETE RESTRICT` anlegt;
+- der Persistenzadapter die Abweisungen mit `23001` und `23503` nicht mehr gleich behandelt
+  ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3 ändert sich):
+  dann die Grenze bei `ON DELETE RESTRICT` erneut bewerten;
 - ein Release von d-migrate eine Signatur oder Attestierung trägt, mit der sich der Erstbezug absichern lässt (die
   unsignierte SLSA-Provenienz im Index des Images leistet das nicht).
 

@@ -61,6 +61,25 @@ Dienstidentität; auch das Topic der Offsets hat 3 Kopien
   `messaging.durabilityDeviationJustification`
   ([Abweichung](../user/betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung)).
 
+### 1.3 Messungen laufen ohne diese Bereitstellung
+
+Die Leistungs- und Skalierungsmessung läuft **ohne Kubernetes**. Auf dem Messrechner (4 vCPU, 16 GB) erhält der
+Lastgenerator 1 vCPU; Anwendung bzw. alle ihre Services und die Datenbankinstanz teilen die übrigen 3 vCPU. Zusätzlich,
+außerhalb dieser Anteile und je Container mit fester Obergrenze:
+
+| Container | Zuteilung |
+|---|---|
+| je Broker (drei) | 1 vCPU, 2 GB |
+| Workflow-Engine | 2 vCPU, 4 GB |
+| Datenhaltung der Workflow-Engine | 1 vCPU, 2 GB |
+| Datenbank der Ablage (in jedem Lauf, der sie führt, auch in der Basiskomposition) | 1 vCPU, 2 GB |
+| Aussteller, Test-Empfänger der Telemetrie, Fake-Zielsystem | je 1 vCPU, 2 GB |
+
+Das Protokoll nennt jede Zuteilung und die Rechner, auf denen sie liegt. Maßgeblich ist
+[`PERF_TEST_ENVIRONMENT`](../../spec/spezifikation.md#3-defaults-und-konstanten). Der Messbestand entsteht allein über
+die öffentlichen Driving Ports der gemessenen Komposition, nicht durch Schreiben in die Datenhaltung. Die
+Ressourcenangaben eines eigenen Betriebs leiten sich daraus nicht ab.
+
 ## 2. Gerüst des Charts
 
 ```text
@@ -95,7 +114,10 @@ app:
   replicas: 2
   serviceAccountName: open-iam-app          # Betriebsrolle der Anwendung: nur Datenrechte
   databaseSecret: open-iam-app-db           # Secret mit den Zugangsdaten der Betriebsrolle
+  oidcIssuer: "https://<AUSSTELLER>"        # Platzhalter: oidc.issuers, Schlüssel issuer
+  oidcAudience: "<AUDIENCE>"                # Platzhalter: oidc.issuers, Schlüssel audience
   tenantClaim: "tenant"                     # Platzhalter: Name des Claims, der den Mandanten trägt
+  permissionsClaim: "permissions"           # Platzhalter: Name des Claims, der die Berechtigungen trägt
   installationId: "<KENNUNG-DER-UMGEBUNG>"  # Platzhalter: INSTALLATION_ID, je Umgebung verschieden
 
 migration:
@@ -111,6 +133,20 @@ Die Secrets `open-iam-app-db` und `open-iam-ddl-db` legt der Betreiber außerhal
 Secret-Verwaltung); sie stehen nicht im Repository. Die ServiceAccounts legt das Chart an (Abschnitt 4): den des
 Migrationsschritts als Hook-Ressource, den der Anwendung als gewöhnliche Ressource. Die Rolle des Migrationsschritts in
 der Datenbank hat DDL-Rechte, die Betriebsrolle der Anwendung nicht.
+
+Die Namen unter `app` sind Namen dieses Beispiel-Charts, keine Schlüssel des Frameworks. Sie entsprechen:
+
+| Wert in `values.yaml` | Konfigurationsschlüssel des Frameworks |
+|---|---|
+| `app.oidcIssuer` | `issuer` im Eintrag der Liste `oidc.issuers` |
+| `app.oidcAudience` | `audience` im selben Eintrag |
+| `app.tenantClaim` | `tenantClaim` im selben Eintrag |
+| `app.permissionsClaim` | `permissionsClaim` im selben Eintrag |
+| `app.installationId` | `INSTALLATION_ID` |
+
+Wie die Werte in die Konfiguration der Anwendung gelangen, ist Sache der Anwendung; die Auszüge unten zeigen es nicht.
+Weitere Schlüssel des OIDC-Adapters stehen in
+[Keycloak als Identity Provider](identity-provider-und-active-directory.md#31-konfiguration-des-oidc-adapters).
 
 ## 4. Templates (Beispiel)
 
@@ -253,7 +289,7 @@ Berechtigungsmodell des Mandanten, Identitäten und Zuordnungen der Principals s
 1. **Ein Schema, ein Migrationsschritt.** Beide Mandanten teilen die Tabellen; jede mandantengebundene Tabelle trägt
    `tenant_id`. Ein neuer Mandant ändert das Schema nicht und löst keinen Lauf des Migrationsschritts aus.
 2. **Der Mandant im Aufruf.** Die Referenzanwendung nimmt den Mandanten aus einem Claim des Tokens; der Name des Claims
-   steht in der Konfiguration der Anwendung (im Beispiel ein Platzhalter in `values.yaml`, etwa `app.tenantClaim`). Die
+   steht in der Konfiguration der Anwendung (`tenantClaim` in `oidc.issuers`; im Beispiel-Chart `app.tenantClaim`). Die
    Konfiguration trägt nur diesen Namen, keine Liste der Mandanten: Welche Mandanten es gibt, steht in der
    Datenhaltung. Das Token stellt Keycloak als Identity Provider der Referenzanwendung aus ([Keycloak als Identity
    Provider](identity-provider-und-active-directory.md)); das Chart dieses Beispiels stellt Keycloak nicht bereit.

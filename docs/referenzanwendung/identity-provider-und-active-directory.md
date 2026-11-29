@@ -45,14 +45,36 @@ Ein versionierter Realm-Import richtet den Realm ein, ohne Produktivcredentials.
   erwartete Audience. Weist das Token seinen Typ nicht im `typ`-Header aus, legt die Konfiguration des Adapters die
   Typregel auf einem Claim fest. ID-Tokens gelten nicht als Zugang.
 
+### 3.1 Konfiguration des OIDC-Adapters
+
+Die Liste `oidc.issuers` führt einen Eintrag für den Realm der Anmeldung
+([Schlüssel](../user/komposition.md#nachschlagen-konfiguration-des-oidc-adapters)). Die Werte sind Platzhalter:
+
+| Schlüssel | Wert in der Referenzanwendung |
+|---|---|
+| `issuer` | `https`-URL des Realms `ref-login` |
+| `audience` | erwartete Audience |
+| `accessTokenClaim`, `accessTokenValue` | nur, wenn das Token seinen Typ nicht im `typ`-Header ausweist |
+| `tenantClaim` | `tenant` |
+| `identityClaim` | nicht gesetzt |
+| `permissionsClaim` | eigener Claim für die Berechtigungen, etwa `permissions` |
+
+`permissionsClaim` hat keine Voreinstellung: Ohne ihn ist die Menge der Berechtigungen des Sicherheitskontexts leer,
+auch wenn das Token `scope` oder Rollen trägt. Die Referenzanwendung braucht ihn, weil die ersten Rechte eines
+Mandanten an Berechtigungen des Sicherheitskontexts hängen. Dort nennt sie keinen Claim mit Realm-Rollen, denn
+Realm-Rollen sind keine Berechtigungen (Abschnitt 5). Name und Werte des Claims sind noch nicht festgelegt, ebenso, ob
+`algorithms` und `principalTypeClaim` gesetzt werden.
+
 ## 4. Claim und Zuordnung der Principals
 
 | Claim (Platzhalter) | Inhalt | Fehlt er |
 |---|---|---|
 | `tenant` | Mandant des Aufrufs; die Konfiguration nennt nur den Namen des Claims | Der Aufruf wird abgewiesen |
+| `permissions` | Berechtigungen, nur Eingabe der Policy; als Text oder Array aus Texten | Die Menge ist leer |
 
-Der Realm-Import setzt den Claim; der Benutzer darf seinen Wert nicht ändern können, sonst ließe sich die Trennung der
-Mandanten umgehen.
+Den Mandantenclaim setzt der Realm-Import; der Benutzer darf seinen Wert nicht ändern können, sonst ließe sich die
+Trennung der Mandanten umgehen. Wer beim Identity Provider den Claim `permissions` setzt, bestimmt Eingaben der Policy;
+auch ihn darf der Benutzer nicht ändern können. Wie Keycloak ihn füllt, ist noch nicht festgelegt.
 
 **Ein Claim für die Identität ist nicht konfiguriert.** Issuer und `sub` benennen den Principal; welche Identität des
 Mandanten er ist, bestimmt allein die Zuordnung des Frameworks, die die Referenzanwendung über `PrincipalLinkPort`
@@ -63,6 +85,27 @@ Konto im Realm genügt für keine entscheidende Handlung. Außerdem gilt für di
 - Die Öffnung des Startzustands löst sie nur über einen Betriebsweg aus, den kein Principal ihrer Schnittstellen
   erreicht.
 - `INSTALLATION_ID` setzt sie je Umgebung verschieden.
+
+### 4.1 Mandant und Aufrufe an der REST-Schnittstelle
+
+Die Referenzanwendung bringt ihren eigenen REST-Driving-Adapter mit. Für einen Aufruf eines Principals nimmt sie den
+Mandanten **aus dem verifizierten Claim**, nicht aus Pfad, Header oder Parameter. Nähme ein Adapter ihn von dort, dürfte
+er ihn nur setzen, wenn verifizierte Angaben der Authentisierung den Principal für diesen Mandanten ausweisen
+([Mandant eines Aufrufs](../user/komposition.md#den-mandanten-eines-aufrufs-bestimmen)).
+
+Für Objekte und Relationen gilt an ihrer Schnittstelle:
+
+| Aufruf | Angaben |
+|---|---|
+| `POST /v1/objects` | `commandId`, `typeId`, `properties`, wahlweise `relations` und `schemaVersion` |
+| `PATCH /v1/objects/{id}` | `commandId`, `properties`, wahlweise `addRelations`, `removeRelations`, `schemaVersion`; `typeId` als Query-Parameter, erwartete Version in `If-Match` |
+| `GET /v1/objects/{id}`, `GET /v1/relations/{id}` | `typeId` bzw. `relationTypeId` als Query-Parameter |
+| `DELETE /v1/objects/{id}`, `DELETE /v1/relations/{id}` | `typeId` bzw. `relationTypeId` und `commandId` als Query-Parameter, erwartete Version in `If-Match` |
+| `POST /v1/relations` | `commandId`, `relationTypeId`, `sourceId`, `targetId` |
+
+Ein Client sendet bei einer Wiederholung dieselbe `commandId`
+([Wiederholungen sicher machen](../user/komposition.md#wiederholungen-sicher-machen)). Maßgeblich sind die
+[externen Verträge der Spezifikation](../../spec/spezifikation.md#6-externe-verträge).
 
 ## 5. Policy und Rollen im Beispiel
 

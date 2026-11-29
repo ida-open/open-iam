@@ -17,14 +17,21 @@
 [ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md),
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
+[ADR-0020](0020-persistenz-und-messagingprodukt.md), [ADR-0021](0021-workflow-engine.md),
+[`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
+[`LH-QA-05`](../../../spec/lastenheft.md#lh-qa-05--api-performance)
 
 **Schärft:** [`ARC-010`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-069`](../../../spec/architecture.md#arc-069--referenzanwendung-und-funktionsnachweis),
 [`SPEC-101`](../../../spec/spezifikation.md#spec-101--bootstrap-in-der-jvm-der-anwendung),
 [`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis),
 [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung),
-[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)
+[`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
+[`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix),
+[`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung),
+[`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
 
 ## Kontext
 
@@ -78,24 +85,21 @@ Framework**.
    ([`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 1); ihr
    Aufbau ist ein Beispiel, keine Vorgabe für andere Anwendungen.
 
-6. **Nachweisträger für das Framework.** Die Basiskomposition ist die Anwendung, in der die folgenden Fitness
-   Functions der Framework-ADRs laufen; die Framework-ADRs nennen sie nicht, der Verweis zeigt von hier aufwärts.
-   Welche Läufe gegen die Referenzanwendung führen, legt
-   [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2 fest. Die
-   Tabelle nennt nur Läufe, die in der Basiskomposition stattfinden; Architektur-, Consumer- und Liefergates führt sie
-   nicht. Gewinnt oder verliert eine Framework-ADR einen solchen Lauf, wird die Tabelle nachgezogen.
-
-| Lauf in der Basiskomposition | Framework-ADRs, deren Fitness Function er trägt |
-|---|---|
-| `make embedded-smoke` | [ADR-0006](0006-transaktionale-outbox.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0021](0021-workflow-engine.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md), [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md) |
-| `make e2e-embedded` | [ADR-0002](0002-code-first-objektmodell.md), [ADR-0005](0005-opentelemetry-collector.md), [ADR-0006](0006-transaktionale-outbox.md), [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0008](0008-generischer-framework-kern.md), [ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0015](0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md), [ADR-0017](0017-open-iam-library-first.md), [ADR-0021](0021-workflow-engine.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md), [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md) |
-| Governance-E2E der Basiskomposition (`make governance-e2e-embedded`) | [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md), [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md), [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md), [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), [ADR-0053](0053-genehmigungsstufen-und-vertretung.md), [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md) |
-| Autorisierungs-E2E der Basiskomposition (`make authz-e2e-embedded`) | [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md), [ADR-0044](0044-vertrag-des-policy-ports.md), [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0046](0046-urheber-und-prozessbefehle.md), [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md) |
-| Identitäts-E2E der Basiskomposition (`make identity-e2e-embedded`) | [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md), [ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md), [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) |
-| `make conformance-check` | [ADR-0007](0007-deploymentunabhaengiges-framework.md), [ADR-0021](0021-workflow-engine.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0027](0027-pseudonymisierung-im-framework.md) |
-| `make security-negative-test` | [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md), [ADR-0030](0030-pkcs1-v15-signaturen-in-zertifikatsketten.md), [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md), [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md), [ADR-0044](0044-vertrag-des-policy-ports.md), [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0046](0046-urheber-und-prozessbefehle.md), [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md), [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md), [ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md), [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md), [ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md), [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), [ADR-0053](0053-genehmigungsstufen-und-vertretung.md), [ADR-0054](0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md), [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md) |
-| Adapter- und IAM-E2E der Basiskomposition (`make keycloak-e2e-embedded`, `make scim-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded`, `make ad-e2e-embedded`, `make lifecycle-e2e-embedded`, `make pseudonymization-e2e-embedded`) | [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md), [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md) |
-| `make performance-test` | [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0051](0051-fuehrende-quellen-und-bestandsaufnahme.md) |
+6. **Nachweisträger für das Framework.** Die Basiskomposition ist die Anwendung, in der Fitness Functions der
+   Framework-ADRs laufen; die Framework-ADRs nennen sie nicht, der Verweis zeigt von hier aufwärts. Welche Läufe gegen
+   die Referenzanwendung führen, legt
+   [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2 fest;
+   welche Entscheidung ein Lauf trägt, steht in deren Fitness Function. Diese ADR führt dafür keine eigene Liste.
+7. **Workflow-Engine.** Die weitere Komposition bindet den Prozess-Adapter `blf-process-temporal` und betreibt Temporal;
+   die Basiskomposition bindet keinen Prozess-Adapter. Die Wahl gilt allein der Referenzanwendung; das Framework
+   bevorzugt keine Engine ([ADR-0021](0021-workflow-engine.md)). Lizenz und Images prüft sie wie ihre übrigen
+   Bestandteile ([ADR-0020](0020-persistenz-und-messagingprodukt.md)).
+8. **Nachweis allein über die öffentlichen Ports.** Der Messbestand der Leistungsmessung entsteht über die Driving Ports
+   der gemessenen Komposition, nie durch unmittelbares Schreiben in die Datenhaltung
+   ([`SPEC-203`](../../../spec/spezifikation.md#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 1),
+   in der Messumgebung nach [`SPEC-188`](../../../spec/spezifikation.md#3-defaults-und-konstanten). Funktionen ohne
+   REST-Schnittstelle ruft die Anwendung in ihrem Prozess auf, so den Snapshot-Vergleich (`E2E-030`,
+   [`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
 
 ## Verglichene Alternativen
 
@@ -105,6 +109,15 @@ Framework**.
 | B — Kompositionen als Module des Frameworks (`blf-runtime-*`) | Eine Anwendung bindet eine fertige Komposition ein; kein Verdrahtungsaufwand | Das Framework legte Komposition, Adapter und Produkte fest, die die Anwendung wählen soll; die Komposition wäre Teil des Kompatibilitätsvertrags; widerspricht der Trennung von Framework und Anwendung |
 | C — Eine Wurzel für alle Kompositionen, gesteuert über Konfiguration | Weniger Code; ein Start | Die Basiskomposition hinge im Classpath an den Adaptern der verteilten Komposition (Messaging, Workflow); [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) (Betrieb ohne verteilte Infrastruktur) wäre nur über Konfiguration, nicht über den Aufbau belegt |
 | D — Komposition und Adapter in einem Modul ohne Schichtprüfung | Geringster Aufwand | Adapter und Wurzel sind nicht unterscheidbar, die Hexagon-Regeln nicht prüfbar; eine Fachregel in der Wurzel fiele nicht auf |
+
+Zur Workflow-Engine der weiteren Komposition:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Der mitgelieferte Prozess-Adapter mit Temporal (gewählt)** | Der Nachweis läuft an einem veröffentlichten Artefakt des Release; keine eigene Adapterpflege | Ein Server mit eigener Datenhaltung in Testumgebung und Messung; die Anwender-Beispiele zeigen eine Engine |
+| B — Kein Prozess-Adapter, der Worker des Frameworks auch in der weiteren Komposition | Kein zusätzlicher Server | [`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix) verlangt dort eine Workflow-Engine; der Adapter bliebe ohne Lauf in einer Anwendung |
+| C — Eigener Adapter der Referenzanwendung für eine andere Engine | Zeigt, dass der Prozess-Port austauschbar ist | Eigener Code ohne Zusage; der veröffentlichte Adapter wäre nicht nachgewiesen |
+| D — Prozess-Adapter in beiden Kompositionen | Ein Ausführungsweg | Der Betrieb ohne verteilte Infrastruktur wäre nicht belegt ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)) |
 
 ## Konsequenzen
 
@@ -129,9 +142,12 @@ Framework**.
 Erneut prüfen, wenn
 
 - das Lastenheft eine Komposition als Lieferung des Frameworks verlangt (Option B);
-- die weitere Komposition der Referenzanwendung Adapter braucht, die der Basiskomposition widersprechen (Option C);
+- die weitere Komposition der Referenzanwendung Adapter braucht, die der Basiskomposition widersprechen (Option C
+  zum Aufbau);
 - der `architecture-check` die Referenzanwendung nicht erfassen kann;
-- eine Framework-ADR eine Fitness Function verlangt, die die Basiskomposition nicht ausführen kann.
+- eine Framework-ADR eine Fitness Function verlangt, die die Basiskomposition nicht ausführen kann;
+- der mitgelieferte Prozess-Adapter entfällt oder seine Engine oder deren Server nicht mehr unter einer erlaubten
+  Lizenz verfügbar ist.
 
 ## Geschichte
 

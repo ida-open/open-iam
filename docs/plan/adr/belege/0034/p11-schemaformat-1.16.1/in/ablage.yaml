@@ -1,0 +1,24 @@
+name: "open-iam-archive"
+schema_format: "1.0"
+tables:
+  blf_archive_deletion:
+    columns:
+      deleted_at: { required: true, timezone: true, type: datetime }
+      entry_key: { required: true, type: text }
+      object_id: { type: text }
+      recorded_at: { required: true, timezone: true, type: datetime }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, deleted_at, entry_key], name: ix_blf_archive_deletion_order }
+    primary_key: [tenant_id, entry_key]
+  blf_archive_mark:
+    columns:
+      category: { required: true, type: text }
+      mark_id: { required: true, type: text }
+      op: { required: true, type: text }
+      payload: { type: text }
+      payload_digest: { required: true, type: text }
+      recorded_at: { required: true, timezone: true, type: datetime }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, category, mark_id, op, payload_digest]
+version: "1.0.0"

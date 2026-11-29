@@ -1,0 +1,12 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  iam_z_target:
+    columns:
+      code: { max_length: 16, required: true, type: text }
+      id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, code], name: ux_iam_z_target_code, type: unique }
+    primary_key: [tenant_id, id]
+version: "1.0.0"

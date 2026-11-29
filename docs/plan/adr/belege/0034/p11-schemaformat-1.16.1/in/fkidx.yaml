@@ -1,0 +1,20 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  iam_a_ref:
+    columns:
+      code: { max_length: 16, required: true, type: text }
+      id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    constraints:
+      - { columns: [tenant_id, code], name: fk_iam_a_ref_code, references: { columns: [tenant_id, code], on_delete: restrict, table: iam_z_target }, type: foreign_key }
+    primary_key: [tenant_id, id]
+  iam_z_target:
+    columns:
+      code: { max_length: 16, required: true, type: text }
+      id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, code], name: ux_iam_z_target_code, unique: true }
+    primary_key: [tenant_id, id]
+version: "1.0.0"

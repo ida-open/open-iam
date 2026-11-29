@@ -42,6 +42,24 @@ d-migrate 1.16.1 (MIT-Lizenz) als Container-Image per Digest in `REF_MIGRATION_G
 Datenbank und ohne Netz auf; es liegt in keinem Image, das der Build erzeugt. Die Aussagen dieser Nummer über das
 Verhalten von d-migrate gelten für Version 1.16.1.
 
+Die Schemadatei hat das Schemaformat des Frameworks
+([SPEC-470](../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). Die Referenzanwendung gibt sie
+d-migrate unverändert. d-migrate beschreibt nach seinem Anwenderhandbuch (Anhang F, am Tag `v1.16.1`) ein eigenes
+neutrales Schemaformat mit derselben Versionskennung `1.0`; das Framework ist an diese Beschreibung nicht gebunden.
+Liest d-migrate einen Teil der Datei nicht oder erzeugt es daraus nicht die Spaltentypen, Constraints und Indizes des
+Formats, überführt der Build der Referenzanwendung die Datei vor dem Aufruf in die Form, die der Generator liest, und
+prüft, dass jede Tabelle, Spalte, jeder Constraint und jeder Index erhalten ist. Das Framework ändert sich dafür nicht.
+
+P11 ([ADR-0034](../plan/adr/0034-migrationsschritt-generator-d-migrate.md)) zeigt: d-migrate 1.16.1 liest eine von Hand
+nach SPEC-470 geschriebene Datei mit jedem Typ und Schlüssel unverändert, auch die der Ablage; `schema generate` erzeugt
+daraus die Spaltentypen, Primärschlüssel, Indizes, CHECKs und Fremdschlüssel des Formats; ein Fremdschlüssel verweist
+im Format allein auf den Primärschlüssel seiner Zieltabelle. Grenzen: `schema migrate` legt Fremdschlüssel ohne
+`ON DELETE RESTRICT` an. Das Löschen bleibt abgewiesen, mit SQLSTATE 23503 statt 23001; der Persistenzadapter behandelt
+beide gleich
+([SPEC-256](../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei) Nr. 3), die Datei wird
+dafür nicht überführt. Unbekannte Schlüssel übergeht d-migrate ohne Meldung. Vor dem ersten Release der
+Referenzanwendung ist an einer abgeleiteten Datei mit Folgestand und Runner zu prüfen.
+
 - a) Aufrufe: Den Anfangsstand erzeugt `schema generate` mit den Optionen `--source schema.yaml`,
   `--target postgresql`, `--output schema/V1__<d>.sql`, `--report schema/reports/V1__<d>.report.yaml` und
   `--deterministic`. Jeden weiteren Stand erzeugt `schema migrate` Datei gegen Datei, mit den Optionen
@@ -55,33 +73,37 @@ Verhalten von d-migrate gelten für Version 1.16.1.
   Objekt, etwa `skipped_objects` bei `schema generate`, oder eine destruktive Operation ohne `--allow-destructive`)
   nennen die Meldung von d-migrate als Grund; `1`, `2`, `4`, `5`, `6`, `130` und jeder andere Code sind ein Fehler. In
   jedem Fall außer Exit `0` endet der Build ohne Skript.
-- c) Grenzen: Ohne Overlay erzeugt d-migrate 1.16.1 die Typänderung einer Spalte nur für `text` ohne Verengung
-  (größere oder entfallene `max_length`), für die Erweiterung ganzzahliger Typen und für die Erweiterung eines
-  `decimal` (`scale` nicht kleiner und `precision − scale` nicht kleiner; als `ALTER COLUMN … TYPE DECIMAL(p',s')` ohne
-  `USING`). Jede Verengung, jede andere Änderung von `precision` oder `scale` eines `decimal` und jede kleinere oder
-  neue `max_length` endet mit Exit 8 (`PG_USING_OVERLAY_MISSING`); der Build erzeugt dann kein Skript. Fehlen
-  `precision` oder `scale` eines `decimal`, weist d-migrate die Datei beim Lesen ab (Exit 7); `E010` (Exit 3) meldet
-  `precision` kleiner oder gleich 0 und `scale` kleiner 0. Eine Tabelle ohne Primärschlüssel meldet d-migrate nur als
-  Warnung `E008`; den Primärschlüssel hält die Ableitung. Explizite Namen übernimmt d-migrate unverändert und prüft
-  ihre Länge nicht. Den Namen eines Fremdschlüssels vergibt es bei `schema generate` als `fk_<Tabelle>_<Spalte>`
-  (höchstens 57 Byte); bei `schema migrate` legt es neue Tabellen mit unbenanntem `REFERENCES` an, und PostgreSQL
-  vergibt `<Tabelle>_<Spalte>_fkey` (höchstens 59 Byte). Für PostgreSQL setzt d-migrate jeden Bezeichner in
-  Anführungszeichen und rendert ihn unqualifiziert; die Support-Objekte von d-migrate tragen den Präfix `dmg_`
-  (`dmg_sequences`, `dmg_nextval`, `dmg_setval`; `E124`), PostgreSQL legt sie nicht an, und kein Name der Schemadatei
-  trägt ihn. Einen CHECK legt d-migrate ohne `NOT VALID` an (Abschnitt 7 b)).
+- c) Grenzen: Ohne Overlay erzeugt d-migrate 1.16.1 die Typänderung einer Spalte nur für `text` ohne Verengung (größere
+  oder entfallene `max_length`), für die Erweiterung ganzzahliger Typen und für die Erweiterung eines `decimal` (`scale`
+  nicht kleiner und `precision − scale` nicht kleiner; als `ALTER COLUMN … TYPE DECIMAL(p',s')` ohne `USING`). Jede
+  Verengung, jede andere Änderung von `precision` oder `scale` eines `decimal` und jede kleinere oder neue `max_length`
+  endet mit Exit 8 (`PG_USING_OVERLAY_MISSING`); der Build erzeugt dann kein Skript. Fehlen `precision` oder `scale`
+  eines `decimal`, weist d-migrate die Datei beim Lesen ab (Exit 7); `E010` (Exit 3) meldet `precision` kleiner oder
+  gleich 0 und `scale` kleiner 0. Eine Tabelle ohne Primärschlüssel meldet d-migrate nur als Warnung `E008`; den
+  Primärschlüssel hält die Ableitung. Explizite Namen übernimmt d-migrate unverändert und prüft ihre Länge nicht. Den
+  Namen eines Fremdschlüssels vergibt es bei `schema generate` als `fk_<Tabelle>_<Spalte>` (höchstens 57 Byte); bei
+  `schema migrate` legt es neue Tabellen mit unbenanntem `REFERENCES` an, und PostgreSQL vergibt
+  `<Tabelle>_<Spalte>_fkey` (höchstens 59 Byte). Beides gilt für einen Verweis an der Spalte, den das Format des
+  Frameworks nicht kennt; einen benannten Fremdschlüssel aus `constraints` übernimmt d-migrate unter seinem Namen, bei
+  `schema migrate` ohne `ON DELETE RESTRICT` (P11). Für PostgreSQL setzt d-migrate jeden Bezeichner in Anführungszeichen
+  und rendert ihn unqualifiziert; die Support-Objekte von d-migrate tragen den Präfix `dmg_` (`dmg_sequences`,
+  `dmg_nextval`, `dmg_setval`; `E124`), PostgreSQL legt sie nicht an, und kein Name der Schemadatei trägt ihn. Einen
+  CHECK legt d-migrate ohne `NOT VALID` an (Abschnitt 7 b)).
 - d) Werteliste: Führt die neue Schemadatei die Spalte als Textspalte mit eigenem CHECK, löst der Plan bei geändertem
   Wertevorrat den alten unter seinem Namen und legt den neuen unter seinem Namen an (`DROP CONSTRAINT` +
   `ADD CONSTRAINT`), ebenso für einen CHECK, der hinzukommt oder entfällt; gleicher Wertevorrat in anderer Schreibweise
-  ist keine Änderung. Die Schemadatei verwendet `type: enum` ohne `values_constraint` nicht: Daraus erzeugt d-migrate
-  einen unbenannten CHECK, dessen Namen PostgreSQL vergibt, und eine Datei kennt den Katalognamen des alten CHECK nicht;
-  eine geänderte Werteliste endet deshalb Datei gegen Datei mit Exit 8 und `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`. Beim
-  benannten CHECK `ck_<spalte>` steht der Name in der Datei. Mit `values_constraint: ck_<spalte>` an einer
+  ist keine Änderung. Das Format der Schemadatei kennt `type: enum` nicht. Aus `type: enum` ohne `values_constraint`
+  erzeugt d-migrate einen unbenannten CHECK, dessen Namen PostgreSQL vergibt, und eine Datei kennt den Katalognamen
+  des alten CHECK nicht; eine geänderte Werteliste endet deshalb Datei gegen Datei mit Exit 8 und
+  `POSTGRES_ENUM_CHECK_NAME_UNKNOWN`. Beim benannten CHECK `ck_<spalte>` steht der Name in der Datei. Mit
+  `values_constraint: ck_<spalte>` an einer
   Inline-`enum` löst d-migrate den alten CHECK auch Datei gegen Datei unter dem Namen; die Schemadatei nutzt das nicht
   (P10 in [ADR-0034](../plan/adr/0034-migrationsschritt-generator-d-migrate.md)). Einen ungequoteten Wert
   eines Textfelds, den YAML 1.1 als Wahrheitswert, Zahl oder leer liest (`OFF`, `010`, `~`), weist d-migrate beim Lesen
-  mit Exit 7 ab; die Schemadatei führt keinen solchen Wert: `schema_format` und `version` stehen in Anführungszeichen,
-  und die Werte eines `ENUM` stehen als Teil der Zeichenkette des CHECK. Einen benannten Typ (`custom_types` mit
-  `ref_type`) verwendet sie nicht, weil d-migrate jede Änderung seiner Werte mit Exit 8 blockiert.
+  mit Exit 7 ab; die Schemadatei führt keinen solchen Wert: Die Werte von `schema_format`, `name`, `version` und
+  `expression` stehen in Anführungszeichen, und kein Name ist ein solches Wort (SPEC-470 Nr. 3 a), Nr. 7 f)). Einen
+  benannten Typ (`custom_types` mit `ref_type`) kennt das Format nicht; d-migrate blockiert jede Änderung seiner Werte
+  mit Exit 8.
 - e) Transaktion: d-migrate erzeugt für PostgreSQL ohne `--pg-concurrent-indexes` nur Anweisungen, die in einer
   Transaktion laufen; die Referenzanwendung setzt die Option nie, und die Skripte enthalten weder `BEGIN` noch `COMMIT`.
 
@@ -103,8 +125,10 @@ Flyway Open Source Edition (Apache-2.0) als Bibliothek im Prozess des Migrations
 
 ## 4. Werte der Pins
 
-Die Werte stehen in der Harness-Konfiguration des Repositorys. Weicht ein Digest oder SHA-256 ab, bricht der Lauf bzw.
-der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 7.
+Die Digests und SHA-256 gehören in die Harness-Konfiguration des Repositorys. **Dort stehen sie noch nicht:** Das
+Repository enthält noch keinen Code und keinen Build; bis dahin nennt sie allein diese Tabelle, und kein Lauf prüft
+sie. Aussagen dieses Dokuments über die Harness-Konfiguration beschreiben den vorgesehenen Stand. Mit dem Build gilt:
+Weicht ein Digest oder SHA-256 ab, bricht der Lauf bzw. der Bau mit Exit 2 ab; Änderungen regelt Abschnitt 7.
 
 | Name | Wert | Bedeutung |
 |---|---|---|
@@ -184,6 +208,16 @@ die vom Dialekt abhängen, gelten für die Referenz so:
 - f) Mandanten: Beide Mandanten der Referenzanwendung teilen dieselben Tabellen; die Trennung setzt der
   Persistenzadapter in jeder Abfrage durch ([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)).
   Mit `tenant_id` im Index werden Namen länger; PostgreSQL kürzt Bezeichner über 63 Byte (Nr. 8 a)), prüfen Sie deshalb
-  die Namen der Indizes, die der Generator vergibt. Ob d-migrate 1.16.1 einen zusammengesetzten Primärschlüssel und je
-  Mandant eindeutige Indizes aus der Schemadatei ohne Overlay erzeugt, ist in diesem Dokument nicht belegt und vor dem
-  ersten Release mit Mandanten mit einem Lauf zu prüfen.
+  die Namen der Indizes, die der Generator vergibt. Zusammengesetzte Primärschlüssel und je Mandant eindeutige Indizes
+  erzeugt d-migrate 1.16.1 aus der Schemadatei ohne Overlay (P11 in
+  [ADR-0034](../plan/adr/0034-migrationsschritt-generator-d-migrate.md)).
+
+## 9. Vergleich der Typstände
+
+Die Referenzanwendung zeigt im Nachweis (`E2E-030`) den Vergleich zweier Snapshots, den das Framework als öffentliche
+Funktion anbietet: Sie ruft ihn im eigenen Prozess mit dem bei der Initialisierung abgeleiteten Snapshot und mit
+**mitgelieferten früheren Ständen** auf. Die Fälle sind ein neues nullbares Feld (kompatibel), ein geänderter Datentyp,
+ein neues Pflichtfeld, ein engerer Wertebereich, ein entferntes Feld und eine geänderte Pseudonymisierung (je
+inkompatibel, mit Typ und Feld in der Liste) und unveränderte Typen (ohne Änderung). Beide Snapshots und die
+Datenhaltung bleiben unverändert; beide Kompositionen liefern dasselbe Ergebnis. Der Migrationsschritt nutzt den
+Vergleich nicht.

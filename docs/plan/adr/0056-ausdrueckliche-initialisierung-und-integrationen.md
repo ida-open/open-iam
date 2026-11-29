@@ -102,8 +102,10 @@ Für die Integrationen:
 
 - Positiv: Vor der Initialisierung einer Instanz wirkt in ihr kein Anwendungsfall; die genannten Grenzen unten bleiben.
 - Negativ: Ist die Ablage nicht lesbar, bedient eine neu gestartete Instanz nichts.
-- Negativ: Ohne Restore-Angabe wird die Ablage dennoch angewendet, aber keine Lücke des Audits erfasst und nichts
-  Offenes verworfen; eine Instanz ohne Angabe kann bedienen, bevor eine andere diese Schritte beendet hat.
+- Negativ: Ohne Restore-Angabe wird die Ablage dennoch angewendet, aber keine Lücke des Audits erfasst, nichts Offenes
+  verworfen und kein zeitgesteuerter Übergang aufgeschoben
+  ([`SPEC-428`](../../../spec/spezifikation.md#spec-428--initialisierung-und-abschalten) Nr. 6); eine Instanz ohne
+  Angabe kann bedienen, bevor eine andere diese Schritte beendet hat.
 - Negativ: Bei Aufteilung auf mehrere Prozesse wartet keiner auf das, was allein ein anderer anwendet.
 - Folgepflicht: Ein neuer Driving Port prüft den Zustand; die offenen Prüfungen zu Micronaut und zu den
   Laufzeitversionen ([`SPEC-432`](../../../spec/spezifikation.md#spec-432--integrationen-für-spring-boot-und-micronaut))

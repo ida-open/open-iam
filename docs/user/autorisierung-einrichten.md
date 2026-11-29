@@ -20,6 +20,8 @@ Entwickler/Integrator, der die Policy in seine Komposition einbindet
    `security-officer` hält; ohne ihn hält sie niemand. Kein Modell und keine Rolle verleiht sie.
 4. Die übrigen Verträge der Autorisierung kommen aus den Modulen des Frameworks und dem Persistenzadapter.
 
+**Erfolg:** Die Initialisierung gelingt.
+
 **Wenn es scheitert:** Ohne Umsetzung des `PolicyPort` scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`.
 
 ## Einen neuen Mandanten in Betrieb nehmen
@@ -27,12 +29,14 @@ Entwickler/Integrator, der die Policy in seine Komposition einbindet
 **Wann:** nach dem [Anlegen](mandanten-verwalten.md#einen-mandanten-anlegen). Er ist im **Startzustand**.
 
 1. [Erstellen und aktivieren Sie das erste Modell](#das-erste-berechtigungsmodell-erstellen).
-2. Legen Sie die ersten Identitäten an.
+2. [Legen Sie die ersten Identitäten an](identitaeten-verwalten.md#eine-identität-anlegen).
 3. Ordnen Sie ihnen [Principals zu](#principals-identitäten-zuordnen). Im Startzustand ändert ein Principal mit
    `principal.link.manage` direkt, auch ohne eigene Identität (mit der ausgelieferten Policy über eine Berechtigung
    seines Sicherheitskontexts). Den eigenen Principal ordnet niemand zu.
 4. Geben Sie den ersten beiden Personen die Berechtigungen zum Anfordern und Zustimmen, sonst lässt sich keine dritte
    zuordnen.
+
+**Erfolg:** Zwei Personen haben eine Zuordnung und können anfordern und zustimmen.
 
 **Folge:** Der Startzustand **endet, sobald zwei verschiedene Personen** eine Zuordnung haben oder hatten, auch
 nacheinander, und kehrt nicht von selbst zurück. Auch ein technischer Principal an einer Dienstidentität, deren
@@ -62,11 +66,19 @@ der Rechte zuteilt, gibt es nicht.
    - **Ziel einer Beziehung:** Eine Erlaubnis für `relation.*` nennt das Ziel, notfalls ausdrücklich „jedes“ (`ANY`);
      sonst wird der Stand nicht aktiviert.
    - **Geschützte Attribute:** je Attribut, ob es beim Lesen ausgeblendet oder der Abruf verweigert wird.
-   - **Prüffälle:** erwartete Entscheidungen mit eigener Ausgangslage. Ohne Prüffall oder mit einem scheiternden wird
-     der Stand nicht aktiviert (`POLICY_MODEL_TESTS_FAILED`).
+   - **Suche nach pseudonymisierten Werten:** Leserechte genügen nicht. Wer nach einem pseudonymisierten Attribut
+     [suchen soll](pseudonymisierung.md#nach-einem-pseudonymisierten-wert-suchen), braucht eine Regel für
+     `pseudonym.query`, wahlweise auf die Attribute eingeschränkt.
+   - **Betrieb:** Audit lesen, Provisionierungsaufträge lesen und Läufe der Pseudonymisierung wiederaufnehmen brauchen
+     [eigene Aktionen](#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung).
+   - **Prüffälle:** erwartete Entscheidungen mit eigener Ausgangslage
+     ([Form](#nachschlagen-form-eines-prüffalls)). Ohne Prüffall oder mit einem scheiternden wird der Stand nicht
+     aktiviert (`POLICY_MODEL_TESTS_FAILED`).
 5. [Geben Sie das Modell frei und aktivieren Sie es](#ein-regelpaket-oder-modell-freigeben-und-aktivieren).
 
 **Erfolg:** Der Stand ist aktiv. Solange kein Modell aktiv ist, ist jede Entscheidung eine Verweigerung.
+
+**Wenn es scheitert:** [Fehlerkennungen der Freigabe](#nachschlagen-fehlerkennungen-der-freigabe).
 
 ## Principals Identitäten zuordnen
 
@@ -80,7 +92,8 @@ betroffenen Identität; teilen Sie die Berechtigungen mindestens drei Personen z
 
 **Schritte (`PrincipalLinkPort`):**
 
-1. Eine Person fordert an (`requestChange`, `principal.link.manage`), einzeln oder als Liste.
+1. Eine Person fordert an (`requestChange`, `principal.link.manage`), einzeln oder als Liste von höchstens
+   100 Zuordnungen (mehr ist `PRINCIPAL_LINK_INVALID`).
 2. Eine andere Person stimmt zu (`approveChange`, `principal.link.approve`). Die Zustimmung gilt der ganzen Liste; ist
    ein Eintrag unzulässig, ändert sich nichts.
 3. Keiner von beiden ist die Person einer betroffenen Identität, und keiner ordnet den eigenen Principal zu.
@@ -115,7 +128,13 @@ Zuordnen erlaubt; notfalls aktivieren Sie dafür [einen neuen Stand des Modells]
 
 **Erfolg:** Beides wirkt im laufenden Betrieb in allen Instanzen und steht im Audit (`PRINCIPAL_BOOTSTRAP_OPENING`).
 
-**Grenzen und Restrisiko:** Das Framework prüft weder Anlass noch Aufrufer. Wiederholen Sie Aufrufe nie selbsttätig:
+**Wenn es scheitert:** `PRINCIPAL_OPENING_INVALID` (Ende in der Vergangenheit oder mehr als 24 Stunden entfernt, oder
+dieselbe Kennung der Öffnung mit anderen Werten).
+
+**Grenzen und Restrisiko:** Das Framework prüft weder Anlass noch Aufrufer. Ein Restore, den Sie mit der
+[Restore-Angabe](betrieb-restore.md#datenhaltung-wiederherstellen) melden, schließt offene Öffnungen; ohne die Angabe
+wirkt eine im wiederhergestellten Stand offene Öffnung bis zu ihrem Ende, auch eine inzwischen geschlossene.
+Wiederholen Sie Aufrufe nie selbsttätig:
 Nach einem Restore kann eine Wiederholung eine neue Öffnung sein. Im Startzustand, auch im wieder geöffneten, kann
 eine berechtigte Person allein jeder Identität außer denen der eigenen Person Principals zuordnen, in deren Namen
 handeln und so eine scheinbar zweite Person schaffen. Diese Zuordnungen bleiben.
@@ -123,8 +142,9 @@ handeln und so eine scheinbar zweite Person schaffen. Diese Zuordnungen bleiben.
 ## Ein Regelpaket oder Modell freigeben und aktivieren
 
 **Wann:** für jede Änderung eines Regelpakets, auch eines Berechtigungsmodells, einer Prozessdefinition oder einer
-Funktionstrennungsregel. **Wer:** Ersteller und Freigebender, zwei verschiedene Principals und, soweit zugeordnet,
-nicht dieselbe Person.
+Funktionstrennungsregel. Paketdatei, Digest und Unterschriften beschreibt
+[Regelpakete schreiben und unterschreiben](regelpakete.md). **Wer:** Ersteller und Freigebender, zwei verschiedene
+Principals und, soweit zugeordnet, nicht dieselbe Person.
 
 **Voraussetzungen:** Beide Schlüssel stehen in der
 [Liste der Freigabeschlüssel](#die-liste-der-freigabeschlüssel-übergeben), die ihnen einen Principal zuordnet; wer
@@ -156,6 +176,8 @@ und den Mandanten wird ein Stand nicht angenommen, auch bei demselben Schlüssel
 1. Übergeben Sie die vollständige Liste, am besten mit der ändernden Person.
 2. Geben Sie allen Instanzen dieselbe Liste.
 
+**Erfolg:** Eine geänderte Liste steht als `ALLOWLIST_CHANGE` im Audit; eine unveränderte bewirkt nichts.
+
 **Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals).
 Scheitert das Speichern, aktiviert diese Instanz dort nichts, bis eine Übergabe gelingt.
 
@@ -171,6 +193,8 @@ Security Officer. Wer die Liste ändert, bestimmt, wer Stände erzeugen kann.
 3. Übergeben und aktivieren Sie ihn. Das Aktivieren braucht nie eine Erlaubnis der Policy, ebenso wenig die Übergabe
    eines Stands mit beiden Unterschriften.
 
+**Wenn es scheitert:** [Fehlerkennungen der Freigabe](#nachschlagen-fehlerkennungen-der-freigabe).
+
 **Erfolg:** Die Rechte des neuen Stands gelten. **Folge:** Wer die Liste der Freigabeschlüssel ändert, bestimmt, wer
 solche Stände erzeugt.
 
@@ -184,9 +208,18 @@ solche Stände erzeugt.
 
 **Voraussetzungen:** Abfragen über andere brauchen `policy.query`; was Sie nicht lesen dürfen, erscheint nicht.
 
+**Erfolg:** Die Antwort nennt je Anfrage die Entscheidung; eine Liste ist vollständig, wenn sie keinen `nextCursor` mehr
+trägt, auch eine leere Seite mit `nextCursor` ist noch nicht das Ende.
+
+**Wenn es scheitert:** `ACCESS_DENIED` (`policy.query` fehlt, oder Sie dürfen den Gegenstand nicht lesen),
+`OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED` (Angabe fehlt, zu viele Einträge, ungültiger `cursor`),
+`POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PORT_NOT_CONFIGURED` (eigene Policy).
+
 **Grenzen:** Für abwesende Identitäten bleiben Regeln über Principal und Aufruf unberücksichtigt; `POSSIBLE` ist dann
 keine Erlaubnis. Rechte aus Beziehungen oder Bedingungen erfassen **weder Funktionstrennung noch Rezertifizierung noch
-Berechtigungsbericht**; fragen Sie sie hier ab.
+Berechtigungsbericht**; fragen Sie sie hier ab. Davon zu unterscheiden sind die
+[Zugriffe aus Zugriffsangeboten](zugriffe-verwalten.md#ein-zugriffsangebot-anlegen): Sie selbst werden rezertifiziert
+und stehen im Bericht, nicht aber die Rechte, die aus ihnen folgen.
 
 ## Ändern, ohne an eigenen Vorteilen zu scheitern
 
@@ -204,6 +237,14 @@ ein Konto oder eine Zuordnung in einem Ziel verlangt.
 5. Eine Beziehung, die ein [Zugriffsangebot](zugriffe-verwalten.md#ein-zugriffsangebot-anlegen) nennt, legen Sie nicht
    direkt für sich an.
 6. Planen Sie für jede Pflegeaufgabe mindestens zwei Personen mit zugeordneter Identität ein.
+
+**Erfolg:** Die Änderung durch die andere Person gelingt.
+
+**Wenn es scheitert:** Weist das Framework auch sie ab, gehört sie zum Kreis, dem die Änderung etwas bringt, auch als
+auslösende Person eines Prozesses oder Laufs (`OWN_ADVANTAGE_REJECTED`), oder sie handelt über sich selbst
+(`FOUR_EYES_VIOLATION`, `SELF_APPOINTMENT_REJECTED`). Klären Sie mit
+[Berechtigungen prüfen und erklären](#berechtigungen-prüfen-und-erklären), welches Recht folgt, und wählen Sie eine
+unbeteiligte Person.
 
 Unabhängig davon: Niemand weist sich eine Rolle direkt zu, und niemand benennt sich selbst als verantwortlich,
 genehmigend, prüfend oder als Vertretung, auch nicht als Verantwortliche eines Zielobjekts. Ein Principal ohne
@@ -263,12 +304,25 @@ Rechte begründen, und geben Sie auch diese nicht zur Selbstpflege frei.
 **Wann:** Wirkt erst die Neuberechnung eines Attributs zu Gunsten einer auslösenden Person, gilt der Wert als
 unbestimmt: Aus ihm folgt weder Recht noch Konto, und ein Verbot, das ihn liest, trifft zu, auch für Unbeteiligte.
 
-**Wer:** eine unbeteiligte Person mit `calculated.value.confirm`.
+**Voraussetzungen:** eine unbeteiligte Person mit zugeordneter, aktiver Identität, `calculated.value.read` und
+`calculated.value.confirm` am Objekt und Attribut sowie Leserecht auf beides.
 
-1. Listen Sie offene Werte (`UndeterminedValuePort.list`).
+**Schritte (`UndeterminedValuePort`):**
+
+1. Listen Sie offene Werte (`list`).
 2. Sehen Sie den Wert in der Vorschau an (`preview`).
-3. Bestätigen Sie genau diese Vorschau (`confirm`, eine entscheidende Handlung). Haben sich die Eingaben geändert,
-   braucht es eine neue Vorschau.
+3. Bestätigen Sie genau diese Vorschau (`confirm`, eine entscheidende Handlung).
+
+**Erfolg:** Der Wert ist geschrieben und erscheint nicht mehr in `list`; Audit `CALCULATION_CONFIRMATION`. Abhängige
+berechnete Werte rechnet die Neuberechnung nach.
+
+**Wenn es scheitert:** `UNDETERMINED_VALUE_CHANGED` (Eingaben oder Regelstand geändert: neue Vorschau),
+`UNDETERMINED_CONFIRMATION_INVALID` (kein offener Wert), `FOUR_EYES_VIOLATION` (Sie haben ihn mit ausgelöst, oder die
+Auslösenden sind unbekannt), `OWN_ADVANTAGE_REJECTED`, `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`.
+
+**Grenzen:** Werte, die aus ruhenden Beziehungen unbestimmt sind, bestätigen Sie nicht hier, sondern indem Sie die
+[Beziehung bestätigen](identitaeten-verwalten.md#ruhende-beziehungen-nach-einem-austritt-bestätigen). Ohne
+Identitätsverwaltung bestätigt niemand. Nach einem Restore ist eine verlorene Bestätigung zu wiederholen.
 
 ## Eine eigene Policy einsetzen
 
@@ -278,6 +332,13 @@ unbestimmt: Aus ihm folgt weder Recht noch Konto, und ein Verbot, das ihn liest,
    verzögert keinen Entzug durch Zwischenspeicher, trennt Mandanten und verweigert nicht aktive Identitäten.
 2. Weisen Sie das mit den Vertragsfällen nach.
 3. Bestimmen Sie selbst, wie ihre Festlegungen entstehen.
+
+**Erfolg:** Die Vertragsfälle bestehen, die Initialisierung gelingt, und ein Aufruf ohne Erlaubnis wird mit
+`ACCESS_DENIED` abgewiesen.
+
+**Wenn es scheitert:** Der Bericht der Vertragsfälle nennt je Fall das Ergebnis. Ohne angebundenen Port scheitert die
+Initialisierung (`PORT_NOT_CONFIGURED`); antwortet Ihre Umsetzung nicht, unvollständig oder mit einer Ausnahme, wird
+jeder betroffene Aufruf verweigert (`POLICY_UNAVAILABLE`).
 
 **Was dann fehlt:** Berechtigungsmodell, Prüffälle, `checkModel` und Simulation; die Berechtigungsabfragen
 (`PolicyQueryPort` ist nicht angebunden); die Prüfung auf eigene Vorteile bei den Änderungen eines Principals, für
@@ -294,8 +355,10 @@ kein Konto und keine Zuordnung. Läufe führender Quellen halten für Beteiligte
 
 **Ohne eigene Erlaubnis und auch bei Ausfall wirken** zeitgesteuerte Übergänge samt Provisionierung (Eintritt, Austritt
 zum Datum, Beginn und Ende einer Zuweisung), angeforderte, zeitgesteuerte und freigegebene Läufe führender Quellen und
-der Entzug in Zielen. Eine später entzogene Berechtigung hält also keinen vorgesehenen Übergang auf; entfernen Sie
-dafür das Datum oder die Zuweisung.
+der Entzug in Zielen. Eine später entzogene Berechtigung hält also keinen vorgesehenen Übergang auf. Ändern Sie dafür
+das Datum, den Zustand oder die Zuweisung
+([Einen datierten Übergang absagen](identitaeten-verwalten.md#einen-datierten-übergang-absagen-oder-verschieben)).
+**Entfernen Sie dazu nie das Eintrittsdatum:** Das aktiviert die Identität sofort.
 
 Auch das Zurückschreiben berechneter Attribute und die Befehle von Prozessen brauchen keine eigene Erlaubnis. Muss
 dabei auf eigene Vorteile geprüft werden und ist das Modell nicht auswertbar, wird später wiederholt.
@@ -310,6 +373,32 @@ sie läuft mit ihrem Principal ohne auslösende Personen.
 
 Suchen Sie den Code in [Fehlerkennungen der Autorisierung](#nachschlagen-fehlerkennungen-der-autorisierung).
 
+## Nachschlagen: Form eines Prüffalls
+
+Ein Prüffall steht in `testCases` des Modells und läuft allein auf seiner eigenen Ausgangslage, ohne Datenhaltung.
+
+| Feld | Inhalt |
+|---|---|
+| `caseId` | Kennung des Falls |
+| `state` | Ausgangslage (unten) |
+| `call` | wahlweise `time` und `permissions` des Aufrufs |
+| `request` | genau eines von `principal` und `process`; `action`; `resource { kind, typeId?, objectId?, recordKind?, recordId?, proposed?, proposedRelations? }`; wahlweise `attributeId`, `relationTypeId`, `targetRef` |
+| `expected` | `ALLOW`, `DENY` oder `HIDE` |
+
+| Teil von `state` | Felder |
+|---|---|
+| `identities` | `identityId`, `kind` (`PERSON`, `SERVICE`), `active`, `attributes` |
+| `principals` | `issuer`, `principalId`, wahlweise `principalType`, `identityId`, `systemRoles` |
+| `objects` | `typeId`, `objectId`, `attributes`, `undetermined` |
+| `relations` | `relationTypeId`, `sourceId`, `targetId`, wahlweise `dormant` |
+| `roles` | `roleId`, `permissions`, `owners`, `assignedTo` |
+| `records` | `recordKind`, `recordId`, wahlweise `fields`, `links` |
+
+Kennungen sind UUIDs; Werte stehen in der Textform ihres Typs
+([Regelpakete](regelpakete.md#nachschlagen-typen-und-textform-der-werte)).
+Ein Principal, den `principals` nicht führt, hat weder Identität noch Systemrolle. Ein Fall besteht nur bei genau dem
+erwarteten Ergebnis. Unbekannte Kennungen und Werte falschen Typs weisen den Stand ab (`RULE_PACKAGE_REJECTED`).
+
 ## Nachschlagen: Fehlerkennungen der Freigabe
 
 | Fehlerkennung | Ursache | Abhilfe |
@@ -318,6 +407,8 @@ Suchen Sie den Code in [Fehlerkennungen der Autorisierung](#nachschlagen-fehlerk
 | `RULE_PACKAGE_INTEGRITY_FAILED` | Digest, Unterschrift oder Schlüssel ungültig | Neu erstellen und unterschreiben |
 | `RULE_PACKAGE_SCOPE_MISMATCH` | Stand für andere Installation oder anderen Mandanten | Für das richtige Ziel unterschreiben |
 | `RULE_PACKAGE_SUPERSEDED` | Stand steht vor einem schon aktivierten | Unter neuer Version erstellen |
+| `RULE_PACKAGE_REJECTED` | Unzulässiger Inhalt, mit Regel bzw. Feldpfad | [Paket korrigieren](regelpakete.md) |
+| `POLICY_RELATION_TARGET_MISSING` | Erlaubnis für `relation.*` ohne Ziel | Ziel nennen, notfalls `ANY` |
 | `POLICY_MODEL_TESTS_FAILED` | Prüffall fehlt oder scheitert | Modell bzw. Prüffälle korrigieren |
 
 ## Nachschlagen: Operationen der Berechtigungsabfragen
@@ -341,6 +432,19 @@ Beispiel: Angebot „Mitglied eines Projekts“, Verantwortliche sind die Eigent
 | … Mitgliedschaften mit einer Regel pflegen, die weitere Beziehungsarten nennt oder nicht auf das Projekt eingrenzt | abgewiesen |
 | … durch die Aufnahme ein anderes Objekt ändern, auch das Projekt selbst oder ein Dokument des Mitglieds | abgewiesen |
 | … ein Recht an Anfragen, Berichten oder mandantenweit gewinnen | abgewiesen |
+
+## Nachschlagen: Aktionen für Audit, Aufträge und Pseudonymisierung
+
+Ohne Regel des Modells darf sie niemand.
+
+| Aktion | Wofür | Ressource | Aufgabe |
+|---|---|---|---|
+| `audit.read` | Audit-Ereignisse des Mandanten lesen | mandantenweit | [Audit lesen](betrieb-audit.md#das-audit-eines-mandanten-lesen) |
+| `provisioning.order.read` | Provisionierungsaufträge lesen und auflisten, zusätzlich zu `object.read` | Quellobjekt | [Aufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) |
+| `pseudonymization.run.resume` | Lauf der Pseudonymisierung aus der Quarantäne wiederaufnehmen | mandantenweit | [Läufe](pseudonymisierung.md#die-läufe-verfolgen-und-wiederaufnehmen) |
+
+Keine der drei ist eine entscheidende Handlung. Über Aufträge entscheidet `provisioning.order.decide` am Quellobjekt,
+zum Lesen der Läufe dient `pseudonymization.run.read` (mandantenweit).
 
 ## Nachschlagen: Fehlerkennungen der Autorisierung
 

@@ -54,8 +54,8 @@ Geltungsbereich](../../../spec/lastenheft.md#1-zweck-und-geltungsbereich),
 Basispaket und Veröffentlichungsweg führt [`SPEC-201`](../../../spec/spezifikation.md#3-defaults-und-konstanten), die
 Versionierungs- und Kompatibilitätspolitik einschließlich Kotlin-/JDK-Supportmatrix
 [`SPEC-200`](../../../spec/spezifikation.md#3-defaults-und-konstanten) und
-[`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten); den Modulzuschnitt der IAM-Artefakte führt die
-Spezifikation als Kandidatenstand ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
+[`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten); den Modulzuschnitt der IAM-Artefakte legt die
+Spezifikation fest ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen),
 [`SPEC-110`](../../../spec/spezifikation.md#spec-110--iam-artefaktmatrix)), die Koordinaten des IAM-BOM
 [`SPEC-103`](../../../spec/spezifikation.md#spec-103--iam-bom-und-publikation).
 
@@ -117,7 +117,7 @@ Keycloak als IdP oder Provisionierungsziel ist keine Voraussetzung der Nutzung
 |---|---|---|
 | A — Server-First: IAM-Server als primäres Produkt, Einbettung als Sonderfall | Eine Laufzeit zum Betreiben und Aktualisieren; zentrale Durchsetzung von Richtlinien an einer Stelle | [`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) und [`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung) verlangen In-Process-Nutzung ohne IAM-Server; neben der Anwendung liefe eine zusätzliche Laufzeit mit eigenem Netzwerkzugriff, obwohl [`SPEC-099`](../../../spec/spezifikation.md#spec-099--primärer-consumer-vertrag) den API-Einstieg ohne Netzwerkzugriff verlangt |
 | B — IAM-Funktionen nur im BLF, ohne eigenes IAM-Modul-Set | Ein Modul-Set und ein BOM; keine Kompatibilitätsfrage zwischen BLF- und IAM-Version | Der domänenunabhängige Kern verlöre seine Wiederverwendbarkeit ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)); IAM-Typen im Kern widersprächen [ADR-0008](./0008-generischer-framework-kern.md), und im Classpath einer Anwendung anderer Domäne lägen IAM-Klassen |
-| C — Sofortige Aufteilung in getrennte Repositories für BLF und IAM | Harte Repository-Grenze und unabhängige Release-Zyklen | Der gemeinsam getestete Release-Train ([`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)) müsste repositoryübergreifend koordiniert werden; der Modulzuschnitt ist noch Kandidatenstand ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen)), und eine Repository-Grenze wäre teurer zu korrigieren als eine Modulgrenze |
+| C — Sofortige Aufteilung in getrennte Repositories für BLF und IAM | Harte Repository-Grenze und unabhängige Release-Zyklen | Der gemeinsam getestete Release-Train ([`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)) müsste repositoryübergreifend koordiniert werden; eine Repository-Grenze im Modulzuschnitt ([`SPEC-100`](../../../spec/spezifikation.md#spec-100--iam-modulgrenzen)) wäre teurer zu korrigieren als eine Modulgrenze |
 | **D — Library-First: IAM-Libraries oberhalb des Kerns, Remote-API und verteilter Betrieb als weitere, wählbare Kompositionen der Anwendung, ein gemeinsamer Quellbaum** | Der Consumer bindet nur ein, was er braucht; die Abnahme läuft ohne Server ([`SPEC-118`](../../../spec/spezifikation.md#spec-118--library-first-verifikation-und-iam-consumer-e2e)); weitere Kompositionen teilen die Use Cases und prüfen sich über dieselben Orakel | Zwei BOMs und zwei Kompatibilitätsachsen (BLF- und IAM-Version) sind zu pflegen; jede Port-Fähigkeit braucht eine lokale und eine Adapter-Ausprägung; das Framework liefert keinen Server und keine fertige Komposition für den Betrieb |
 
 ## Konsequenzen

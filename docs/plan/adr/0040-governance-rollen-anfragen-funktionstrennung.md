@@ -141,11 +141,13 @@ Zeitsteuerung**.
    einbindet.
 2. **Ein Schreibweg.** Anfrage, direkte Zuweisung, Zuweisung aus einem Prozess des Regelkatalogs, Verlängerung und
    Rezertifizierung gehen durch die Zuweisungsschranke. Sie prüft Genehmigungskennzeichen (Default gesetzt),
-   Höchstdauer, Zustand und Art der Identität und Funktionstrennung mit gültigen Ausnahmen in der Transaktion des
-   Schreibens; sie weist die direkte Zuweisung an die eigene Person und eine Zuweisung an auslösende Personen einer
-   Verarbeitung ab ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Zuweisungen derselben Identität werden dabei
-   gegeneinander serialisiert. Zustand, Audit, Outbox und Aufträge entstehen in einer Transaktion
-   ([ADR-0006](0006-transaktionale-outbox.md)). Diese Prüfungen gelten bei jeder Umsetzung der Policy.
+   Höchstdauer, Zustand und Art der Identität und die Funktionstrennung je Person mit gültigen Ausnahmen in der
+   Transaktion des Schreibens; sie weist die direkte Zuweisung an die eigene Person und eine Zuweisung an auslösende
+   Personen einer Verarbeitung ab ([ADR-0046](0046-urheber-und-prozessbefehle.md)). Änderungen an den Identitäten einer
+   Person werden dabei gegeneinander serialisiert
+   ([`SPEC-309`](../../../spec/spezifikation.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 3 a)). Zustand, Audit,
+   Outbox und Aufträge entstehen in einer Transaktion ([ADR-0006](0006-transaktionale-outbox.md)). Diese Prüfungen
+   gelten bei jeder Umsetzung der Policy.
 3. **Rollenänderungen mit Freigabe.** Jede Änderung der Rollendefinition, vom Anlegen bis zum Löschen, ist bis zur
    Freigabe ein offener Vorschlag: Es gilt die bisherige Definition, und eine neue Rolle ist weder beantragbar noch
    zuweisbar. Je Rolle ist höchstens ein Vorschlag offen, und freigegeben wird genau sein Inhalt, von einer anderen
@@ -154,16 +156,23 @@ Zeitsteuerung**.
    genehmigen darf, braucht damit eine zweite Person, und das Anlegen einer Rolle drei, weil niemand sich selbst als
    verantwortlich benennt. Ob eine Rollenänderung den Handelnden begünstigt, prüft
    [ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md). Rollen und Zuweisungen sind über die allgemeine Objekt- und
-   Relationsverwaltung nicht schreibbar, nur über die Use Cases dieses Moduls.
+   Relationsverwaltung nicht schreibbar, nur über die Use Cases dieses Moduls. Eine offene Änderung wird nicht
+   freigegeben, solange die vorlegende Person gesperrt, ausgetreten, gelöscht oder mit fälligem Austritt ist; das gilt
+   für Rollen, Zugriffsangebote, Zielabbildungen und Quellenkonfigurationen gleich
+   ([`SPEC-348`](../../../spec/spezifikation.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 12).
 4. **Funktionstrennung im Katalog.** Die Regeln sind Teil des Regelkatalogs und werden wie Regelpakete versioniert,
    geprüft und freigegeben ([ADR-0009](0009-zentraler-business-logic-catalog.md),
    [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
-   [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)). Geprüft wird beim Antrag, bei
-   der Genehmigung, bei der Ausführung, bei der direkten Zuweisung und bei der Rezertifizierung. Ausnahmen sind Daten
-   der Zuweisungen, enden höchstens 90 Tage nach ihrer Genehmigung, werden vom Security Officer genehmigt, nicht vom
-   Begünstigten, und wer die Ausnahme genehmigt, genehmigt nicht die zugehörige Anfrage, in beiden Reihenfolgen. Eine
-   neue Regel und der Ablauf einer Ausnahme melden Konflikte und entziehen nichts. Abgeleitete Rechte aus Beziehungen
-   oder Bedingungen eines Berechtigungsmodells sind nicht erfasst.
+   [`SPEC-041`](../../../spec/spezifikation.md#spec-041--regelpaket-freigabenachweis)). Der Konflikt wird je Person
+   bestimmt, über ihre Identität und die verantworteten Dienstidentitäten, und geprüft beim Antrag, bei der Genehmigung,
+   bei der Ausführung, bei der direkten Zuweisung, bei der Rezertifizierung und beim Benennen einer Verantwortlichen
+   ([`SPEC-311`](../../../spec/spezifikation.md#spec-311--funktionstrennung-und-ausnahmen)). Ausnahmen sind Daten der
+   Zuweisungen, enden höchstens 90 Tage nach ihrer Genehmigung, werden vom Security Officer genehmigt, nicht vom
+   Begünstigten, und wer die Ausnahme genehmigt, genehmigt weder die zugehörige Anfrage, in beiden Reihenfolgen, noch
+   weist er die dadurch zulässige Rolle direkt zu oder benennt dafür. Die Genehmigung wird an jeder Identität der
+   Person erlaubt verlangt, und die Ausnahme deckt allein diese Identitäten, keine später hinzukommende. Eine neue Regel
+   und der Ablauf einer Ausnahme melden Konflikte und entziehen nichts. Abgeleitete Rechte aus Beziehungen oder
+   Bedingungen eines Berechtigungsmodells sind nicht erfasst.
 5. **Anfragezustände als Datensatz.** Sieben Zustände: beantragt, genehmigt, abgelehnt, zurückgezogen, verfallen,
    ausgeführt, gescheitert. Wer genehmigt, bestimmen die Genehmigungsstufen der Rolle: Verantwortliche, benannte
    Genehmigende oder die Vorgesetzte des Begünstigten
@@ -187,7 +196,7 @@ Zeitsteuerung**.
 7. **Principals und Rollen des Frameworks.** Verantwortung (`owners`), Vorgesetztenverhältnis, Benennung (`reviewers`)
    und Systemrolle sagen, wer in Frage kommt; handeln und lesen darf er erst mit der ausdrücklichen Erlaubnis der Policy
    ([ADR-0044](0044-vertrag-des-policy-ports.md)). Eine Anfrage entscheidet nur ein Principal, den die Rolle für die
-   offene Stufe bestimmt oder der eine solche Person vertritt, **und** dem die Policy `access.request.approve` erlaubt;
+   offene Stufe bestimmt oder der eine solche Person vertritt, **und** dem die Policy `access.request.approve` erlaubt.
    Mit derselben Erlaubnis lesen Verantwortliche und die Vorgesetzte die Anfragen, und wer eine Anfrage gerade
    entscheiden darf, auch benannt oder in Vertretung, liest sie, solange er das darf; sonst geben Benennung und
    Vertretung kein Leserecht. Ein Prüfender entscheidet und liest seine Kampagne mit `recertification.decide`, der
@@ -251,13 +260,38 @@ Für den Nachweis einer Änderung der Freigeberschlüssel wurden zusätzlich ver
 | C — Anwendungsfall des Frameworks zum Ändern, mit eigener Berechtigung | Handelnder geprüft, jede Änderung einzeln | Widerspricht [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Out-of-Scope) und braucht eine Verwaltung der Schlüssel im Framework |
 | D — Kein Ereignis für die Liste, nur für jede Freigabe | Kein Zustand zu vergleichen | Ein hinzugefügter Schlüssel bliebe bis zu seiner ersten Verwendung unsichtbar |
 
+Zum Bezugspunkt der Funktionstrennung:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Je Person, über alle ihre Identitäten, auch beim Benennen (**gewählt**) | Eine verantwortete Dienstidentität ist kein Umweg | Serialisierung und Prüfung über mehrere Identitäten; eine Benennung kann an Rollen scheitern |
+| B — Je Identität | Einfache Prüfung und Serialisierung | Unverträgliche Rollen ließen sich auf Person und Dienstidentität verteilen |
+| C — Je Principal | Keine Zuordnung nötig | Ein zweiter Zugang genügte zum Umgehen |
+
+Zum Wirkungsbereich einer Ausnahme:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Erlaubnis an jeder Identität der Person, Wirkung allein für diese (**gewählt**) | Die Ausnahme wirkt nirgends, wo die Policy sie nicht erlaubt hat | Eine später hinzukommende Dienstidentität braucht eine neue Ausnahme, und eine Benennung, die nur mit ihr zulässig wäre, wird abgewiesen: Erst benennen ohne die unverträgliche Rolle, dann genehmigen |
+| B — Erlaubnis an jeder Identität der Person, Wirkung auch für später hinzukommende | Benennungen und neue Dienstidentitäten brauchen keine zweite Genehmigung | Die Ausnahme erreicht Identitäten, an denen die Policy sie nie geprüft hat |
+| C — Erlaubnis allein an der genannten Identität | Eine Frage je Genehmigung | Eine an einer Dienstidentität erlaubte Ausnahme erlaubt der Person selbst die unverträglichen Rollen |
+
+Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
+
+| Option | Pro | Contra |
+|---|---|---|
+| A — Freigabe abweisen, Vorschlag bleibt offen (**gewählt**) | Wer gesperrt oder ausgeschieden ist, bewirkt nichts mehr; Zurückziehen und Ablehnen bleiben möglich | Eine berechtigte Änderung muss neu vorgelegt werden oder auf das Ende der Sperre warten |
+| B — Vorschläge bei Sperre und Austritt selbsttätig verwerfen | Kein liegen bleibender Vorschlag | Eine aufgehobene Sperre brächte den Vorschlag nicht zurück; jeder Weg des Lebenszyklus müsste alle Vorschläge kennen |
+| C — Allein die Freigebende entscheidet | Keine zusätzliche Prüfung | Eine Sperre wegen Kompromittierung ließe die untergeschobene Änderung freigebbar |
+
 ## Konsequenzen
 
 
 - Positiv: Genehmigungspflicht, Funktionstrennung und Höchstdauer gelten auf jedem Weg und sind an einer Stelle prüfbar.
 - Positiv: Der Nachweis läuft ohne Broker, Workflow-Engine und externe Systeme.
-- Negativ: Die Serialisierung je Identität und die Prüfung in der Transaktion kosten Durchsatz bei vielen
-  gleichzeitigen Zuweisungen derselben Identität.
+- Negativ: Nach dem Aufheben einer Sperre ist die offene Änderung der Person wieder freigebbar.
+- Negativ: Die Serialisierung je Person und die Prüfung in der Transaktion kosten Durchsatz bei vielen gleichzeitigen
+  Zuweisungen an ihre Identitäten.
 - Negativ: Weil das Genehmigungskennzeichen standardmäßig gesetzt ist, weist eine Anwendung ohne eingebundene
   Governance jede Zuweisung einer solchen Rolle ab, auch aus dem Regelkatalog; automatische Zuweisungen verlangen
   Rollen, bei denen das Kennzeichen mit Freigabe gelöscht wurde.
@@ -322,7 +356,7 @@ Erneut prüfen, wenn
 - das Lastenheft Benachrichtigungen, wiederkehrende Kampagnen oder Rollenhierarchien verlangt;
 - eine Zuweisung entsteht, die die Zuweisungsschranke nicht passiert hat, oder das Fixture der gleichzeitigen
   Zuweisungen zwei Erfolge zeigt (Messgröße: ein Fall);
-- die Serialisierung je Identität im Lauf nach
+- die Serialisierung je Person im Lauf nach
   [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) die Zielwerte verfehlt;
 - eine Komposition die Genehmigung nur über ein externes System abbilden kann und das Lastenheft das zulässt.
 

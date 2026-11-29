@@ -17,7 +17,9 @@
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
 [ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)
+[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
+[ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
@@ -26,7 +28,8 @@
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix),
 [`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung),
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen),
-[`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
+[`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten),
+[`SPEC-411`](../../../spec/spezifikation.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter)
 
 ## Kontext
 
@@ -63,17 +66,20 @@ Persistenz-Ports bindet, und weitere Datenbankprodukte als weitere Adapter**
 ([`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
 Nr. 2); die Ports bleiben produktfrei.
 
-1. **Ort.** Der PostgreSQL-Treiber steht ausschließlich in `blf-persistence-postgresql`
-   ([`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)). Kern, IAM-Domänenmodule und
-   Application-Schicht importieren ihn nicht
+1. **Ort.** Der PostgreSQL-Treiber steht ausschließlich in den beiden mitgelieferten PostgreSQL-Adaptern
+   `blf-persistence-postgresql` und `blf-archive-postgresql`, dem Adapter der Ablage
+   ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
+   [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); keiner hängt vom anderen ab. Kern,
+   IAM-Domänenmodule und Application-Schicht importieren ihn nicht
    ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln),
    [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)). Die Einbindung
    ist optional: Eine Anwendung setzt diesen Adapter ein oder einen eigenen Persistenzadapter.
 2. **Ein Adapter, ein Produkt.** Das Framework liefert genau einen Persistenzadapter, den für PostgreSQL. Er hält
    Objektzustand, Audit, Outbox und Aufträge in einer lokalen Transaktion ([ADR-0006](./0006-transaktionale-outbox.md))
-   und bindet die Persistenz über den Port `UnitOfWork`
-   ([ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md)). Der Dialekt ist Eigenschaft des
-   Adapters, kein Parameter: Der Dialekt von `blf-persistence-postgresql` ist PostgreSQL
+   und bindet die Persistenz über `UnitOfWork` und die Persistenz-Ports
+   ([ADR-0010](./0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
+   [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)). Der Dialekt ist Eigenschaft des Adapters, kein Parameter:
+   Der Dialekt von `blf-persistence-postgresql` ist PostgreSQL
    ([`SPEC-254`](../../../spec/spezifikation.md#spec-254--datentypen-und-typabbildung) Nr. 3). Produktspezifische
    SQL-Mittel nutzt der Adapter nur hinter dem Port.
 3. **Weitere Datenbankprodukte.** Ein anderes Produkt ist ein eigener Adapter hinter denselben Ports, mit eigenen
@@ -81,7 +87,8 @@ Nr. 2); die Ports bleiben produktfrei.
    ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) besteht. Ein Anwender schreibt ihn
    nach [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) selbst, mit den
    öffentlichen, versionierten Ports und den Vertragsfällen des Testkits
-   ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) Nr. 3); wie sein Schema entsteht und migriert, legt das Framework nicht fest
+   ([`SPEC-299`](../../../spec/spezifikation.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten)
+   Nr. 3); wie sein Schema entsteht und migriert, legt das Framework nicht fest
    ([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)).
 4. **Ohne Messaging-Adapter.** Eine Komposition ohne Messaging-Adapter bindet die Persistenz über den Port
    `UnitOfWork`, führt Aufträge mit persistenter lokaler Queue und lokalem Worker aus und braucht keinen Broker
@@ -131,7 +138,7 @@ kein Lauf und keine Fundstelle stützt sie.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kern, IAM-Domänenmodule und Application-Schicht importieren keinen PostgreSQL-Treiber; er steht nur in `blf-persistence-postgresql` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kern, IAM-Domänenmodule und Application-Schicht importieren keinen PostgreSQL-Treiber; er steht nur in `blf-persistence-postgresql` und `blf-archive-postgresql` ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 | Port-Contract-Tests | Der Persistenzadapter besteht die Fixtures einschließlich Rollback aller Teile und Idempotenz bei Wiederholung gegen PostgreSQL ([`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox), [`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)) | `make contract-test` |
 | E2E | `E2E-005`: Crash nach Commit und Wiederanlauf erzeugen mit PostgreSQL keine verlorene oder doppelte fachliche Wirkung ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded` |
 

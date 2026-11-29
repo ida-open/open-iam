@@ -12,12 +12,12 @@
 [`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
 [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
-[ADR-0009](0009-zentraler-business-logic-catalog.md),
-[ADR-0011](0011-threat-modeling-und-security-architecture.md),
+[ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
-[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
+[ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
+[ADR-0003](0003-deklarative-ausdruckssprache.md)
 
 **Schärft:** [`ARC-019`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-056`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -30,7 +30,9 @@
 [`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel),
 [`SPEC-350`](../../../spec/spezifikation.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften),
 [`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation),
-[`SPEC-354`](../../../spec/spezifikation.md#3-defaults-und-konstanten)
+[`SPEC-354`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
+[`SPEC-463`](../../../spec/spezifikation.md#spec-463--paketdatei-digest-und-unterschriften),
+[`SPEC-464`](../../../spec/spezifikation.md#spec-464--beispiel-eines-regelpakets)
 
 ## Kontext
 
@@ -69,6 +71,13 @@ Audit-Kette der Installation**.
    ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)), die des Modells der Installation in einer
    eigenen Kette der Installation mit eigenen Schlüsseln und denselben Regeln der Aufbewahrung und Prüfung
    ([`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation)).
+6. **Datei, Digest und unterschriebene Bytes.** Ein Paket ist eine JSON-Datei ohne Zahlen und `null` mit geschlossener
+   Feldmenge. Das Framework bildet den Digest selbst über ihre kanonische Form nach RFC 8785 und speichert diese Form;
+   unterschrieben wird die kanonische Form eines Arrays aus Zeichenketten mit Rolle, Bindung, Paket, Version, Digest und
+   Zeitpunkt ([`SPEC-463`](../../../spec/spezifikation.md#spec-463--paketdatei-digest-und-unterschriften)). Beides lässt
+   sich ohne das Framework nachrechnen
+   ([`SPEC-464`](../../../spec/spezifikation.md#spec-464--beispiel-eines-regelpakets)). Die Datei nennt Typen ohne
+   Snapshot-Version; geprüft wird gegen die registrierten Snapshots.
 
 ## Verglichene Alternativen
 
@@ -97,6 +106,22 @@ Für das Audit der Installation:
 | B — In der Kette eines ausgezeichneten Mandanten oder jedes Mandanten | Kein weiterer Kettentyp | Die Ereignisse gehören keinem Mandanten; der Mandant sähe Daten der Installation, und sein Löschen träfe ihre Spur |
 | C — Nur Protokollierung ohne Kette | Geringster Aufwand | Nachträgliche Änderungen wären nicht erkennbar, entgegen [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) |
 
+Für Digest und unterschriebene Bytes:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Kanonische Form nach RFC 8785 über eingeschränktes JSON (gewählt)** | Umformatieren ändert den Stand nicht; mit verbreiteten Werkzeugen nachrechenbar | Zahlen stehen als Text; ein eigenes, wenn auch kleines Tupelformat |
+| B — Digest über die Bytes der Datei | Nichts zu kanonisieren | Jede Umformatierung wäre ein neuer Stand mit neuen Unterschriften |
+| C — Volles JSON mit Zahlen und einem Signaturumschlag wie JWS | Übliche Werkzeuge für Umschläge | Zahlendarstellungen sind nicht mit jedem Werkzeug gleich nachrechenbar; der Umschlag brächte Verfahren mit, die die Allowlist nicht führt |
+
+Für den Bezug auf die Typen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Typen ohne Version, Prüfung gegen die registrierten Snapshots (gewählt)** | Eine verträgliche Typänderung verlangt keine neuen Unterschriften | Eine unverträgliche fällt erst beim Prüfen oder Laden auf und sperrt dann |
+| B — Snapshot-Versionen im Paket festschreiben | Der geprüfte Stand ist eindeutig | Jede Typänderung verlangte neue Unterschriften jedes Pakets |
+| C — Keine Prüfung gegen Typen vor der Auswertung | Einfach | Fehler zeigten sich erst bei einer Mutation |
+
 ## Konsequenzen
 
 - Positiv: Ersteller, Freigebender, Geltungsbereich und Reihenfolge eines Stands sind ohne Netz prüfbar und im Audit.
@@ -116,6 +141,7 @@ Für das Audit der Installation:
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
+| Regelpaket-E2E | `REG-E2E-001`, `REG-E2E-002` ([`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | Framework-E2E | `E2E-022`: Unterschriften, Bindung, Reihenfolge, Restore und eine veränderte Kette der Installation; `E2E-023`: Prozessdefinitionen nur mit Freigabe | `make e2e-embedded`, `make e2e-distributed` |
 | Sicherheitsfälle | `SEC-41`: vertauschte, wiederverwendete und unvollständige Unterschriften, fremde Bindung, früherer Stand; `SEC-36`: Übernahme der Allowlist | `make security-negative-test` |
 | Prüfoperation | Die Prüfung der Ketten nennt Befunde der Installation ([`SPEC-352`](../../../spec/spezifikation.md#spec-352--audit-der-installation) Nr. 4) | `make audit-chain-verify` |

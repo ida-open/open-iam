@@ -87,11 +87,10 @@ der SCIM-Integrations-E2E (scim2-tester für den Prüfpunkt (b), ein eigener Pr�
 1. **Produkt.** scim2-server (Apache-2.0, Projekt python-scim, Python), Image `ghcr.io/python-scim/scim2-server`,
    Version 0.8.7 mit dem Digest der Manifest-Liste
    `sha256:0eed0df4a38eb7b609eff9b441a8b0fefd7118bf8b3a5c83f8cd15cef6d2d39f`. Die Testinstanz nutzt den
-   In-Memory-Speicher ohne weiteren Container; jeder Lauf startet einen frischen Container, und der Zustand entsteht
-   aus den Fixtures über die API. Die Version folgt der Regel aus [`SPEC-187` Nr.
-   3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung); weil das Projekt weder
-   Security Advisories noch eine Support-Politik veröffentlicht, ist die Quelle der Sicherheitskorrekturen das jüngste
-   Release mit seinen Abhängigkeits-Updates.
+   In-Memory-Speicher ohne weiteren Container; jeder Lauf startet einen frischen Container, und der Zustand entsteht aus
+   den Fixtures über die API. Unterstützt ist genau eine Version, die jüngste mit Sicherheitskorrekturen zum Zeitpunkt
+   der Aufnahme in die Harness-Konfiguration; weil das Projekt weder Security Advisories noch eine Support-Politik
+   veröffentlicht, ist die Quelle der Sicherheitskorrekturen das jüngste Release mit seinen Abhängigkeits-Updates.
    - a) Härtung: Die Instanz startet nur mit `--oauth-issuer`, `--oauth-audience` und `--oauth-jwks-uri` der Harness
      und mit der Service-Provider-Konfiguration der Harness, die `bulk` abschaltet. Nicht gesetzt sind
      `--bearer-token`, `--basic-auth`, `--dynamic-tenants` (jeder Client legte Mandanten der

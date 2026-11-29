@@ -13,7 +13,9 @@
 [`LH-FA-03`](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
 [`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
-[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
+[`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -23,7 +25,9 @@
 [`SPEC-291`](../../../spec/spezifikation.md#6-externe-verträge),
 [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox),
 [`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz),
-[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis)
+[`SPEC-123`](../../../spec/spezifikation.md#spec-123--audit-ereignis),
+[`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt),
+[`SPEC-441`](../../../spec/spezifikation.md#spec-441--persistenz-ports-sperren-und-zähler)
 
 ## Kontext
 
@@ -57,14 +61,20 @@ Events ([`SPEC-003`](../../../spec/spezifikation.md#spec-003--domain-event)); da
 Mandantenkennung seines Mandanten als Pflichtfeld `tenantId`
 ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)), das Ereignis der Relationsänderung gleichermaßen
 (`RelationChanged.v2`, [`SPEC-291`](../../../spec/spezifikation.md#6-externe-verträge)); der Nachrichtenschlüssel bleibt
-die Objektkennung. Der Versand erfolgt erst nach dem Commit und mindestens einmal; Empfänger sind über stabile
-Command-IDs und eindeutige Event-IDs idempotent
-([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine verteilte Transaktion
-über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts- und Zustellsemantik für
-jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft macht
-(UnitOfWork-Port, persistente Aufträge), legt
-[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox) fest; diese ADR begründet die
-Outbox-Atomarität.
+die Objektkennung.
+
+Ereignisse tragen keine Attributwerte, keine Namen, Begründungen oder Urheber; der Inhalt entsteht einmal mit der Zeile
+der Outbox und ändert sich nie
+([`SPEC-465`](../../../spec/spezifikation.md#spec-465--domain-events-umschlag-und-inhalt)). Wer den Zustand braucht,
+liest ihn mit seiner Berechtigung.
+
+Der Versand erfolgt erst nach dem Commit und mindestens einmal; Empfänger sind über stabile Command-IDs und eindeutige
+Event-IDs idempotent ([`SPEC-094`](../../../spec/spezifikation.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine
+verteilte Transaktion über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts-
+und Zustellsemantik für jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge
+dauerhaft macht (UnitOfWork-Port, persistente Aufträge), legen
+[`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox) und
+[ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) fest; diese ADR begründet die Outbox-Atomarität.
 
 ## Verglichene Alternativen
 
@@ -74,6 +84,14 @@ Outbox-Atomarität.
 | B — Verteilte Transaktion über Datenbank und Broker (2PC) | Mutation und Veröffentlichung sind atomar, ohne Outbox-Speicher und Relay | Beide Ressourcen müssten verteilte Transaktionen unterstützen, obwohl das Framework keinen Broker voraussetzen darf ([`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen)); die Verfügbarkeit des Brokers würde zur Bedingung jeder Mutation, und die Architektur sieht ACID nur innerhalb der Object-Service-Grenze vor |
 | C — Change Data Capture auf dem Transaktionslog | Kein Veröffentlichungscode in der Anwendung; Ereignisse folgen aus dem festgeschriebenen Zustand | Verlangt ein Persistenzprodukt mit nutzbarem Transaktionslog und einen zusätzlichen CDC-Prozess, beides ohne verteilte Infrastruktur nicht vorauszusetzen ([`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur)); das Ereignis `ObjectChanged` entsteht nicht im Use Case, sondern müsste aus Tabellenänderungen rekonstruiert werden |
 | **D — Transactional Outbox mit idempotentem Consumer** | Zustand, Audit, Outbox-Eintrag und Aufträge teilen eine lokale ACID-Transaktion: kein bestätigtes Ereignis ohne Zustand und kein Zustand ohne Ereignis; dasselbe Muster trägt lokale persistente Queue und Broker | Der Versand ist mindestens einmal und darf Duplikate erzeugen, jeder Empfänger muss idempotent sein; Outbox-Tabelle und Relay verlangen Betrieb, etwa für Rückstau, Bereinigung und die Quarantäne dauerhaft fehlgeschlagener Aufträge ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)) |
+
+Zum Inhalt der Ereignisse:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Allein Kennungen und Zustände (gewählt)** | Löschen und Pseudonymisierung brauchen kein Ereignis zu ändern; keine Personendaten im Broker über Kennungen hinaus; optionale Felder bleiben verträglich ergänzbar | Verbraucher lesen nach und sehen den Stand beim Lesen, nicht den beim Ereignis |
+| B — Alte und neue Attributwerte im Ereignis | Verbraucher brauchen keinen Rückweg | Personendaten in Outbox und Broker mit eigener Löschpflicht, die zugestellte Nachrichten nicht erreicht; Leserechte würden umgangen |
+| C — Verweis auf eine gesondert gehaltene Nutzlast | Werte löschbar, Ereignis klein | Ein weiterer Bestand mit Port, Aufbewahrung und Zugriffsschutz |
 
 ## Konsequenzen
 

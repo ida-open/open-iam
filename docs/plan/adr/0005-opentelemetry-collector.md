@@ -23,7 +23,8 @@
 [`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder),
 [`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume),
 [`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder),
-[`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)
+[`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export),
+[`SPEC-455`](../../../spec/spezifikation.md#spec-455--observability-port)
 
 ## Kontext
 
@@ -50,7 +51,7 @@ Wir wählen **OTLP-Telemetrie ausschließlich an OTel Collector; Audit separat**
 Monolith und Services exportieren Traces, Metriken und Logs ausschließlich per OTLP an einen OpenTelemetry Collector;
 weitere Exportziele werden dort konfiguriert, nicht in der Anwendung. Das fachliche Audit läuft nicht über die
 Telemetrie, sondern wird separat persistent gehalten. Die OTel-Anbindung ist ein eigener, nach Wahl der Anwendung
-eingebundener Adapter (Kandidat `blf-observability-otel`,
+eingebundener Adapter (`blf-observability-otel`,
 [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix)); der Kern kennt nur einen Observability-Port.
 Namensräume der Metriken, darunter `iam.connector.operation` der Connectoren
 ([`SPEC-130`](../../../spec/spezifikation.md#spec-130--metrik-namensräume),
@@ -58,6 +59,11 @@ Namensräume der Metriken, darunter `iam.connector.operation` der Connectoren
 ([`SPEC-128`](../../../spec/spezifikation.md#spec-128--logfelder)), Trace- und Span-Felder
 ([`SPEC-131`](../../../spec/spezifikation.md#spec-131--trace--und-span-felder)) und den Export
 ([`SPEC-132`](../../../spec/spezifikation.md#spec-132--telemetrie-export)) legt die Spezifikation fest.
+
+**Port.** `ObservabilityPort` ist ein schmaler Driven Port des Frameworks für Spans, Zähler, Verteilungen, Momentwerte
+und Logeinträge ([`SPEC-455`](../../../spec/spezifikation.md#spec-455--observability-port)). Keine Operation wirft,
+wartet auf den Empfänger oder ändert ein fachliches Ergebnis. Ohne Adapter ist der Port nicht verlangt: Logeinträge
+gehen an den Logger des JDK, Metriken und Spans entfallen.
 
 ## Verglichene Alternativen
 
@@ -72,6 +78,14 @@ um die Kosten dieser Vorgabe sichtbar zu machen.
 | C — Anbieterspezifischer Agent oder Sidecar je Rechner | Keine Änderung am Anwendungscode; der Anbieter liefert Erfassung und Transport aus einer Hand | Bindet Erfassung und Transport an einen Anbieter, obwohl [`LH-RB-03`](../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) einen einheitlichen, herstellerneutralen Empfänger vorgibt; zusätzlicher Betriebsbaustein je Rechner, und die nach [`LH-QA-03`](../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) am Test-Empfänger nachzuweisende Secret-Prüfung läge im Agenten des Anbieters |
 | **D — OTLP an einen Collector als einziger Eingang** | Ein Empfänger für alle drei Signale und jede Komposition; das Framework kennt nur den OTLP-Endpunkt, Exportziele wechseln per Collector-Konfiguration | Zusätzlicher Betriebsbaustein, der betrieben und abgesichert werden muss; bei Ausfall oder Überlast geht Telemetrie verloren, und das Framework toleriert Exportfehler, ohne fachliche Transaktionen zu blockieren |
 
+Zum Port im Kern:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Ein schmaler eigener Port (gewählt)** | Der Kern hängt an keiner Telemetriebibliothek; ein Vertrag mit Vertragsfällen | Eine eigene Abstraktion; neue Signalarten verlangen eine Änderung der API |
+| B — Die API von OpenTelemetry im Kern | Nichts Eigenes zu pflegen | Eine Bibliothek wäre Pflichtabhängigkeit jeder Anwendung, entgegen [`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check) |
+| C — Je Signal ein eigener Port | Einzeln ersetzbar | Mehr Verträge ohne eigenen Nutzen |
+
 ## Konsequenzen
 
 - Positiv: Exportziele lassen sich ohne Änderung der Anwendungen wechseln oder ergänzen, und die Korrelation über alle
@@ -80,6 +94,7 @@ um die Kosten dieser Vorgabe sichtbar zu machen.
   ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)):
   Der Verlust von Telemetrie bei einem Collector-Ausfall ist hinnehmbar, der Audit-Nachweis bleibt davon unberührt.
 - Negativ: Wer Telemetrie will, betreibt einen Collector, auch im Monolithen; der Kern selbst verlangt keinen.
+- Negativ: Ohne Observability-Adapter gibt es die Alarme aus Metriken nicht.
 - Negativ: Der Collector entbindet nicht von der Redaktion an der Quelle: Die Grenzen der Metriken (keine
   Objektattribute, Personenkennungen oder Credentials,
   [`SPEC-014`](../../../spec/spezifikation.md#5-metriken-und-tracing-felder) bis
@@ -94,6 +109,7 @@ um die Kosten dieser Vorgabe sichtbar zu machen.
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest | Kein Vendor-Exporter und kein Anbieter-Client für Telemetrie in Fachmodulen und Services; `ARCH-NEG-08` ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) schlägt an ([`SPEC-076`](../../../spec/spezifikation.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| Port-Contract-Fixtures | `OBS-CT` je Adapter ([`SPEC-455`](../../../spec/spezifikation.md#spec-455--observability-port) Nr. 7) | `make contract-test` |
 | E2E | `E2E-009`: Audit vollständig, keine Secrets in Traces und Logs ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
