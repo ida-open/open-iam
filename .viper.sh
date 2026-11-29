@@ -3,6 +3,7 @@
 # Zusage: Exit 0 nur, wenn jedes Werkzeug aus tools/repo/tool-pins.txt ueber seine Verknuepfung in ~/.local/bin
 # die gepinnte Version meldet, kein anderes Programm im PATH sie verdeckt und, sofern es das Target dcheck-fetch
 # gibt, das abgelegte d-check die Version aus d-check.mk hat. Fremde Dateien in ~/.local/bin bleiben unberuehrt.
+# In einem git-Arbeitsbaum ist danach der commit-msg-Hook aktiv (`make hooks-install`).
 # Kopplung: Pins in tools/repo/tool-pins.txt; d-check holt `make dcheck-fetch`.
 # Grenze: git, make, Docker mit Compose werden vorausgesetzt. brew installiert allein ein fehlendes curl.
 set -euo pipefail
@@ -140,6 +141,13 @@ if make -C "$root" -n dcheck-fetch >/dev/null 2>&1; then
 	echo "viper: d-check passt zu $image"
 else
 	echo "viper: d-check uebersprungen, Target dcheck-fetch fehlt" >&2
+fi
+
+# core.hooksPath ist Einstellung des Klons und kommt nicht mit ihm.
+if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+	make -C "$root" hooks-install
+else
+	echo "viper: kein git-Arbeitsbaum, commit-msg-Hook nicht aktiviert" >&2
 fi
 
 echo "viper: fertig. Werkzeuge verknuepft in $bin"
