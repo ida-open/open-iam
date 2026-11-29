@@ -17,6 +17,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-001-geruest-und-gates](../wave-001-geruest-und-gates.md)
+- [wave-009-spec-review](../wave-009-spec-review.md)
 
 Nichts in Arbeit.
 
@@ -73,6 +74,7 @@ flowchart LR
     W5 --> W7[wave-007 Kompositionen]
     W6 --> W7
     W7 --> W8[wave-008 Release]
+    W9[wave-009 Spec-Review]
 ```
 
 Parallele Sessions:
@@ -105,3 +107,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-11-29 | Start-Bedingung der ADR-Annahmen von `welle-001-geruest-und-gates` nach `slice-003` verlegt; die Welle startet mit dem Stand des Lastenhefts | `slice-001` misst ohne diese Annahmen; sie tragen allein das Gerüst |
 | 2026-11-29 | Annahme von [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) in den Start von `slice-003` aufgenommen; Kennungen der Wellen beginnen mit `wave-` | Das Gerüst baut auf gepinnten Werkzeugen; die adoptierte Baseline v7.0.0 führt das Präfix |
 | 2026-11-29 | Probebetrieb als Abnahmebedingung von M5 gestrichen; Ausfall- und Wiederanlauffälle (`SPEC-488`) in `wave-007-kompositionen` und M5 aufgenommen | Lastenheft 0.78.0: statt einer Verfügbarkeit je Kalendermonat sind Ausfall- und Wiederanlauftests zugesagt |
+| 2026-11-29 | `wave-009-spec-review` mit `slice-011` bis `slice-017` eröffnet | Die Spec-Dokumente werden einmal je Gebiet geprüft, mit festem Abschluss |
