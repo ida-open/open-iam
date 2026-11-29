@@ -10,7 +10,6 @@
 [`LH-RB-08`](../../../spec/lastenheft.md#lh-rb-08--scim-20-standard),
 [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel),
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md)
 
 **Schärft:** [`SPEC-142`](../../../spec/spezifikation.md#spec-142--scim-operationen-abgleich-und-paginierung),
@@ -191,7 +190,8 @@ nicht ausgeführt worden; ein zweites Werkzeug zur Querprüfung ist nicht Teil d
   [`LH-FA-28`](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel) nicht Gegenstand.
 - Negativ: Ein Wechsel des Produkts ist eine reviewte Änderung der Harness-Konfiguration mit eigenen E2E-Läufen.
 - Folgepflicht: Die Images der Testinstanz und des Werkzeugs werden per Digest gepinnt und im Lizenz- und
-  Advisory-Gate geprüft ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)); die Eigenschaften der
+  Advisory-Gate geprüft
+  ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)); die Eigenschaften der
   Entscheidung Nr. 4 prüft jeder Konformitätslauf.
 
 ## Fitness Function (falls maschinell prüfbar)

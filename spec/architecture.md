@@ -254,7 +254,7 @@ flowchart TB
 | `ARC-108` | Integration für Micronaut | `blf-micronaut`: wie `ARC-107`, mit Verdrahtung zur Übersetzungszeit; Einbindung optional (SPEC-432) |
 | `ARC-109` | Zugriffsangebote, Zugriffe und Zugriffsschranke | IAM-Modul `open-iam-access`: Angebote als verwaltete Objekte mit Freigabe durch eine zweite Person (`AccessOfferPort`), Zugriffe mit Gültigkeit und Herkunft (`AccessGrantPort`), Zugriffsschranke auf jedem Weg, Verantwortliche des Zielobjekts (SPEC-423, SPEC-424; [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
 | `ARC-110` | Bestellkatalog | IAM-Modul `open-iam-governance` am `AccessRequestPort`: lesende Auswahl beantragbarer Rollen, Zugriffsangebote und Zielobjekte mit Suche und Filter, mit derselben Prüfung wie der Antrag (SPEC-413; [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
-| `ARC-111` | Vertretung | IAM-Modul `open-iam-governance`, Driving Port `DeputyPort`: befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren mit Höchstdauer; endet auch durch Lebenszyklus, Wechsel der Vorgesetzten und Sicherheitssperre der festlegenden Person (SPEC-412) |
+| `ARC-111` | Vertretung | IAM-Modul `open-iam-governance`, Driving Port `DeputyPort`: befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren mit Höchstdauer; endet auch durch Lebenszyklus, Wechsel der Vorgesetzten und Sicherheitssperre der Identität der festlegenden Person selbst (SPEC-412) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
@@ -1154,7 +1154,7 @@ flowchart TD
 | Begünstigter einer offenen Anfrage tritt aus oder wird gelöscht, oder ihr Zielobjekt wird gelöscht | Die offene Anfrage endet in derselben Transaktion im Zustand „gescheitert“ mit codiertem Grund, auditiert | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), SPEC-425 Nr. 4 |
 | Genehmigte Anfrage nicht ausführbar (Begünstigter nicht zuweisbar, Funktionstrennung, Rolle geändert, beantragtes Ende vergangen, Zuweisungsstand geändert, Zielobjekt gelöscht, Angebot geändert, Änderung zu eigenen Gunsten) | Anfrage endet im Zustand „gescheitert“ mit codiertem Grund, auditiert, keine Teilwirkung | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
 | Direktes Anlegen einer angebotenen Beziehung, wo es nicht zulässig ist | Abweisung durch die Zugriffsschranke ohne Änderung, auditiert | SPEC-424 Nr. 2 |
-| Vertretung beendet, abgelaufen oder durch eine Sperre beendet bzw. unwirksam | Danach zählt keine neue Entscheidung aus ihr; früher gegebene Zustimmungen bleiben, bei einer Sicherheitssperre der vertretenen oder festlegenden Person entfallen noch nicht ausgeführte | SPEC-412 Nr. 5, Nr. 6 f) und Nr. 8 |
+| Vertretung beendet, abgelaufen oder durch eine Sperre beendet bzw. unwirksam | Danach zählt keine neue Entscheidung aus ihr; früher gegebene Zustimmungen bleiben, bei einer Sicherheitssperre der Identität der vertretenen oder festlegenden Person selbst entfallen noch nicht ausgeführte | SPEC-412 Nr. 5, Nr. 6 f) und Nr. 8 |
 | Abbruch zwischen Genehmigung und Ausführung | Ausführung genau einmal nachgeholt | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-QA-02`](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
 | Konflikt der Funktionstrennung ohne gültige Ausnahme | Anfrage, Genehmigung, Ausführung, direkte Zuweisung, Bestätigung oder Benennung einer Verantwortlichen wird abgewiesen; bestehende Zuweisungen bleiben | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
 | Ausfall der Zeitsteuerung der Governance | Fällige Übergänge werden nachgeholt, je genau einmal; sie ruhen bei gesperrtem Mandanten | [`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
@@ -1337,10 +1337,11 @@ ihnen abhängt: Beim Austritt entzieht `ARC-076` die Zuweisungen, auch noch nich
 und weist danach neue Zuweisungen ab; offene Zugriffsanfragen scheitern (`ARC-077`), auch beim Löschen; Ruheeinträge
 entstehen (`ARC-092`), und eine wirksame Verantwortung für Dienstidentitäten fällt weg (`ARC-091`). Beim Austritt
 beendet `ARC-109` außerdem die Zugriffe aus Anfragen, und die Vertretungen der Identität enden (`ARC-111`). Bei einer
-Sicherheitssperre entfallen Zustimmungen der Identität und ihre offenen Anforderungen der Principal-Zuordnung, und die
-von ihrer Person festgelegten Vertretungen enden (`ARC-111`). Das Entfernen von Beziehungen beim Austritt, zum
-Fristende, durch Widerruf und aus der Rezertifizierung prüft keine Validierungsregel (SPEC-461 Nr. 3 d)); eine Regel
-kann danach verletzt sein.
+Sicherheitssperre entfallen Zustimmungen der Identität und ihre offenen Anforderungen der Principal-Zuordnung; bei der
+Sperre einer Identität der Art `PERSON`, nicht bei der einer verantworteten Dienstidentität, enden die von ihrer Person
+festgelegten Vertretungen (`ARC-111`). Das Entfernen von Beziehungen beim Austritt, zum
+Fristende, durch Widerruf und aus der Rezertifizierung prüft keine Validierungsregel, ebenso wenig das Zurückschreiben
+berechneter Werte (SPEC-461 Nr. 3 d) und e)); eine Regel kann danach verletzt sein.
 
 Gelöscht wird eine Identität mit Konten in Zielen erst in `DELETED`, wenn für jedes Ziel entweder der jüngste Auftrag
 verifiziert und das Konto deaktiviert ist oder eine auditierte Freigabe gilt: weil das Ziel entfernt ist oder dort
@@ -1452,8 +1453,9 @@ stehen in der Spezifikation; die Sicht zeigt nur, wo sie stecken.
 Der Security Officer ist eine feste Systemrolle `security-officer` außerhalb des Rollenkatalogs; wer sie wem zuteilt,
 entscheidet die Anwendung, und das Framework erfährt es über den Port `SystemRoleProvider` (`ARC-082`). Die Rolle
 allein berechtigt zu nichts, die Policy (`ARC-006`) teilt ihm jede Berechtigung ausdrücklich zu. Er verantwortet je
-Mandant, wer Regelpakete freigeben darf (`ARC-025`), und die Policy der Keycloak-Anbindung (`ARC-050`). Zum Ändern
-beider hat das Framework keinen Anwendungsfall; Weg und Zugriffsprüfung liegen bei der Anwendung. Eine geänderte Liste
+Mandant, wer Regelpakete freigeben darf (`ARC-025`), und die Policy der Keycloak-Anbindung (`ARC-050`). Für beides hat
+das Framework keine Berechtigung: Die Liste übernimmt `AllowlistPort` (`ARC-090`) ohne Sicherheitskontext; Weg und
+Zugriffsprüfung liegen bei der Anwendung. Eine geänderte Liste
 der Freigeberschlüssel erfasst `ARC-025` beim Übernehmen im Audit; ohne Erfassung gilt sie nicht. Er ist nicht der
 Security Owner des Projekts. Eine Genehmigung ist keine Aufgabe der Prozessausführung (`ARC-004`) und keines externen
 Workflow-Systems.
@@ -1895,8 +1897,8 @@ Nr. 4). Die Sicht zeigt, wo der Mandant in der Struktur steckt:
   Mandant, außer beim Sperren des eigenen Mandanten), Operationen der Installation, die Betreiber-Eingänge, die den
   Mandanten ohne Sicherheitskontext als Parameter tragen, die Initialisierung (`ARC-103`), die Fortsetzung eines
   Prozesses (`ARC-004`) mit dem Mandanten der Instanz, der Empfang einer Nachricht (`ARC-104`), der den Mandanten
-  der Nachricht verwendet, und die fällige Hintergrundarbeit des Kerns (`BackgroundWorkPort`, SPEC-486)
-  (SPEC-300 Nr. 3 f)). Woher der Driving Adapter ihn
+  der Nachricht verwendet, und die fällige Hintergrundarbeit des Kerns (`BackgroundWorkPort`, SPEC-486),
+  die den Mandanten, alle Mandanten oder die Installation betrifft (SPEC-300 Nr. 3 f)). Woher der Driving Adapter ihn
   nimmt (Token-Claim, Pfad, Header, Auftrag), entscheidet der Adapter; der OIDC-Adapter (`ARC-055`) kann einen
   konfigurierbaren Claim lesen. Ohne verifizierten Claim gilt der Mandant eines Principals allein, wenn die
   Authentisierung ihn dafür ausweist. Jeder Aussteller gilt allein für die ausdrücklich genannten Mandanten oder, mit

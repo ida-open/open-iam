@@ -83,7 +83,7 @@ ohne Verdichtung**.
 - Negativ: Laufen Offsets ab, liest eine Gruppe ab dem Anfang; das tragen nur idempotente Empfänger.
 - Negativ: Die Prüfung der Topics braucht das Recht, ihre Konfiguration zu lesen.
 - Folgepflicht: Die Lizenzen der Clients werden im Lizenz-Gate geprüft
-  ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)).
+  ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

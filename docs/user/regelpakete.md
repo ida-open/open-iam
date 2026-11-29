@@ -184,7 +184,8 @@ treffen nicht zu.
 Eine `REJECT`-Regel ist für verwaltete Typen (`role`, `account`, `org_unit`, `access_offer`) nicht zulässig.
 
 Eine Validierung wird beim Anlegen und Ändern eines Objekts des Typs ausgewertet und beim Anlegen oder Entfernen einer
-nicht verwalteten Relation, deren Quelle das Objekt ist, nicht beim Entfernen durch das Löschen eines Objekts.
+nicht verwalteten Relation, deren Quelle das Objekt ist, nicht beim Entfernen durch das Löschen eines Objekts und nicht
+beim Zurückschreiben berechneter Werte.
 
 **Entzug halten Validierungen nicht auf.** Ausgewertet wird auch nicht, wenn eine solche Relation entfernt wird durch
 
@@ -198,9 +199,13 @@ Regelstand. Jedes andere Entfernen bleibt geprüft, auch von Hand und durch die 
 [Lauf einer führenden Quelle](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben) wendet ein
 Austrittsdatum an, wenn eine Validierung die übrigen Änderungen des Datensatzes abweist.
 
-**Folge:** Eine Validierung kann danach am Objekt verletzt sein. Die nächste geprüfte Änderung wird dann abgewiesen,
-auch das Zurückschreiben eines berechneten Werts. Verlassen Sie sich bei einer Validierung nicht darauf, dass jedes
-Objekt sie erfüllt.
+**Zurückschreiben halten Validierungen nicht auf.** Schreibt das Framework einen berechneten Wert zurück, auch einen
+unbestimmten oder bestätigten, wertet es keine Validierung aus. **Eine Regel auf ein berechnetes Attribut wird dabei
+nicht erzwungen.** Soll ein berechneter Wert etwas verhindern, drücken Sie das in der Berechnung oder im
+Berechtigungsmodell aus, nicht in einer Validierung.
+
+**Folge:** Eine Validierung kann danach am Objekt verletzt sein. Die nächste geprüfte Änderung wird dann abgewiesen.
+Verlassen Sie sich bei einer Validierung nicht darauf, dass jedes Objekt sie erfüllt.
 
 ## Nachschlagen: Ausdrücke
 

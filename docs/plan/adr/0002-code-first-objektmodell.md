@@ -12,8 +12,7 @@
 [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [`LH-FA-33`](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
 [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
-[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
-[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)
+[`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)
 
 **Schärft:** [`ARC-001`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-063`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -52,7 +51,7 @@ ausschließlich deklarativ bleibt.
 Entscheidungsdruck: Der Auftraggeber will, dass eigene Felder ohne Umweg über einen Administrations-Workflow in das
 Typmodul der Anwendung aufgenommen werden können. Eine Fehlentscheidung betrifft die Persistenz: Das physische Schema
 folgt den Typen ([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
-[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)).
+[`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
 
 ## Entscheidung
 
@@ -142,8 +141,9 @@ Erweiterungsattribute tragen das Präfix `x_`, das das Framework nie vergibt, si
   wer ein Feld des Frameworks ändern oder entfernen will, kann das nicht, es ist nicht Gegenstand der Erweiterung.
 - Folgepflicht: Eindeutigkeit, Typabbildung und Vergleich der Snapshots sind in
   [`SPEC-253`](../../../spec/spezifikation.md#spec-253--typdeklaration-und-registrierung) bis
-  [`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich)
-  festgelegt; das Persistenzschema folgt [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md).
+  [`SPEC-255`](../../../spec/spezifikation.md#spec-255--snapshot-ableitung-version-und-vergleich) festgelegt; das
+  Persistenzschema folgt
+  [`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei).
 
 ## Fitness Function (falls maschinell prüfbar)
 

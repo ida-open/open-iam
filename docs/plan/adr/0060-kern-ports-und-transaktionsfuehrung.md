@@ -18,8 +18,7 @@
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
-[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
-[ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0046](0046-urheber-und-prozessbefehle.md),
+[ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0046](0046-urheber-und-prozessbefehle.md),
 [ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)
 
 **Schärft:** [`ARC-002`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -67,8 +66,8 @@ Wir wählen **das Transaktionsskript im Anwendungsfall mit einer `UnitOfWork`, d
    Datensätze der Module ohne Typbezug gehen über den generischen `RecordStore`, dessen Tabellen das Modul als
    Schemaressource im Format des Frameworks liefert
    ([`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore),
-   [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)). Der Adapter liest sie, ohne eine Klasse des Moduls
-   zu laden.
+   [`SPEC-470`](../../../spec/spezifikation.md#spec-470--schemaformat-der-schemadatei)). Der Adapter liest sie, ohne
+   eine Klasse des Moduls zu laden.
 3. **Verträge zwischen den Modulen.** Die Module arbeiten über interne Verträge in `blf-api` zusammen, darunter
    `ObjectWriter`, `AuthorizationStep`, `CatalogView`, `ActivationParticipant`, `AuditWriter`, `CommandLedger`
    ([`SPEC-440`](../../../spec/spezifikation.md#spec-440--objekt--und-relationsports) Nr. 6) und `StepEvaluation`
@@ -86,8 +85,10 @@ Wir wählen **das Transaktionsskript im Anwendungsfall mit einer `UnitOfWork`, d
    [`SPEC-444`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 6. **Fällige Arbeit des Kerns.** Die Worker in `blf-engine` und `blf-security` und der Abbruch in `blf-process` lösen
    ihre Arbeit allein über den Driving Port `BackgroundWorkPort` mit einer geschlossenen Menge von Arbeiten aus; ein
-   Prozess wird über `ProcessStepPort` ausgeführt und geweckt. Der Port nimmt keinen Sicherheitskontext und fragt keine
-   Policy; wer ihn außerdem aufruft, löst allein ohnehin Fälliges früher aus
+   Prozess wird über `ProcessStepPort` ausgeführt und geweckt. Ein Aufruf nennt einen Mandanten, die Installation oder
+   alle Mandanten; im letzten Fall liest der Kern die Mandanten selbst, sodass ein Worker keine Kennung braucht und der
+   Port keine preisgibt. Der Port nimmt keinen Sicherheitskontext und fragt keine Policy; wer ihn außerdem aufruft, löst
+   allein ohnehin Fälliges früher aus
    ([`SPEC-486`](../../../spec/spezifikation.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
 
 ## Verglichene Alternativen

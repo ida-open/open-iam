@@ -9,7 +9,6 @@
 **Bezug:** [`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen),
 [`LH-FA-19`](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft),
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
 [ADR-0034](0034-migrationsschritt-generator-d-migrate.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)
@@ -94,8 +93,8 @@ unverändert anwenden.
 - Negativ: Flyway Open Source Edition 13.13.0, der PostgreSQL-JDBC-Treiber, das Basis-Image und das Image von d-migrate
   stehen als Pins in der Dokumentation der Referenzanwendung; zwei Werkzeuge sind Abhängigkeiten der Werkzeugkette, ihre
   Artefakte, Images und das Image des Migrationsschritts gehören in die Supply-Chain-Prüfung
-  ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)), und eine Änderung von Version, SHA-256 oder Digest
-  braucht eigene E2E-Läufe.
+  ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)), und eine Änderung von Version,
+  SHA-256 oder Digest braucht eigene E2E-Läufe.
 - Negativ: Der Erstbezug der Artefakte ist nicht durch eine geprüfte Signatur gesichert: d-migrate trägt keine, und die
   Signaturdateien (`.asc`) von Maven Central prüft der Bezug nicht; die SHA-256 der Pin-Konfiguration sind aus dem
   Bezug berechnet und schließen nur den späteren Austausch aus (die Lieferkette von d-migrate steht in

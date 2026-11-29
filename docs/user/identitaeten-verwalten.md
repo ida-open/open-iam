@@ -60,9 +60,10 @@ können ab sofort weder lesen noch ändern.
 **Folgen:** Zuweisungen bleiben im System erhalten, das Konto ist deaktiviert und wird nicht gelöscht. Offene Anfragen
 zur Identität bleiben. Ihre Zustimmungen an offenen Anfragen entfallen, ebenso ihre offenen Anforderungen der
 Principal-Zuordnung. **Jede Vertretung, die diese Person festgelegt hat, endet**, die eigene wie die als Vorgesetzte
-festgelegte, und lebt nicht wieder auf. Das gilt für die Sperre jeder Identität der Person, auch wenn Sie allein eine
-von ihr verantwortete Dienstidentität sperren. Offene Änderungen, die sie vorgelegt hat (Rolle, Zugriffsangebot, Ziel,
-Quellenkonfiguration), werden währenddessen nicht freigegeben (`ACCESS_DENIED`); ablehnen und zurückziehen geht.
+festgelegte, und lebt nicht wieder auf. Das gilt allein für die Sperre der Identität der Person selbst; sperren Sie nur
+eine von ihr verantwortete Dienstidentität, bleiben Vertretungen und darin gegebene Zustimmungen bestehen. Offene
+Änderungen, die sie vorgelegt hat (Rolle, Zugriffsangebot, Ziel, Quellenkonfiguration), werden währenddessen nicht
+freigegeben (`ACCESS_DENIED`); ablehnen und zurückziehen geht.
 
 **Wenn es scheitert:** `LIFECYCLE_TRANSITION_INVALID` (aus `LEFT` führt der Weg nur über `REACTIVATE`),
 `LIFECYCLE_REASON_INVALID`, `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
@@ -94,9 +95,9 @@ Verantwortliche und neue Zugangsdaten.
 **Wenn es scheitert:** wie beim [Sperren](#eine-identität-sofort-sperren) bzw.
 [Führen einer Dienstidentität](#eine-dienstidentität-führen). Aufheben kann eine Sperre allein der Security Officer.
 
-**Grenzen:** Zugangsdaten der Dienstidentitäten wechselt das Framework nicht. Sperren Sie eine Dienstidentität mit
-`SECURITY_HOLD`, enden auch die Vertretungen, die ihre Verantwortliche festgelegt hat, und leben mit dem Aufheben
-nicht auf.
+**Grenzen:** Zugangsdaten der Dienstidentitäten wechselt das Framework nicht. Die Sperre einer Dienstidentität beendet
+keine Vertretung ihrer Verantwortlichen. Ist auch deren Zugang betroffen,
+[sperren Sie die Person selbst](#eine-identität-sofort-sperren).
 
 ## Eine Sicherheitssperre aufheben
 
@@ -219,9 +220,11 @@ Konten), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
   erscheinen in der [Bestandsaufnahme](ziele-und-quellen.md#vorhandene-konten-übernehmen).
 - **Restrisiko:** In einem freigegebenen Ziel kann ein Konto der Person aktiv bleiben: an einem entfernten Ziel ein
   verwaltetes, in einem Ziel ohne je verwaltetes Konto ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt,
-  aber vor dem Austritt nicht ausgeführt wurde. Ein deaktiviertes Konto, das jemand im Ziel wieder aktiviert, erkennt
-  das Löschen nicht, solange keine [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) einen
-  Auftrag erzeugt hat (mit `REPORT_ONLY` nie). Prüfen Sie die Meldungen vor dem Löschen.
+  aber vor dem Austritt nicht ausgeführt wurde. Nach einem Restore kann zudem ein vom System im Verlustfenster
+  angelegtes Konto als nie verwaltet freigegeben werden und beim Löschen aktiv bleiben. Ein deaktiviertes Konto, das
+  jemand im Ziel wieder aktiviert, erkennt das Löschen nicht, solange keine
+  [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) einen Auftrag erzeugt hat (mit
+  `REPORT_ONLY` nie). Prüfen Sie die Meldungen vor dem Löschen.
 - Sicherungen und bereits zugestellte Ereignisse ändert das Löschen nicht. Die
   [Ablage](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) wendet die Löschung nach einem Restore
   erneut an, und dabei [gewinnt die Löschung](betrieb-restore.md#datenhaltung-wiederherstellen): Die Aufzeichnungen
@@ -263,8 +266,9 @@ und warten Sie, bis er `VERIFIED` ist.
 
 **Grenzen:** Die Freigabe ändert nichts in den Zielen. Sie gilt für ein entferntes Ziel nur, solange es ununterbrochen
 entfernt ist, für ein Ziel ohne je verwaltetes Konto nur, solange das belegt ist, und entfällt, sobald die Identität
-den Zustand `DELETED` verlässt. Nach einem Restore zählt der Stand der Sicherung: Ein im Verlustfenster angelegtes
-Konto gilt als fremd.
+den Zustand `DELETED` verlässt. Nach einem Restore zählt der Stand der Sicherung: Ein vom System im Verlustfenster
+angelegtes Konto gilt als fremd, kann als nie verwaltet freigegeben werden und beim Löschen aktiv bleiben. Prüfen Sie
+nach einem Restore deshalb vor jeder Freigabe im Ziel, welche Konten der Person dort bestehen.
 
 ## Eintritt, Austritt und Wiedereintritt datieren
 

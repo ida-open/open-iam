@@ -63,10 +63,10 @@ Die Liste `oidc.issuers` führt einen Eintrag für den Realm der Anmeldung
 
 **Mandanten des Realms.** Jeder Eintrag nennt genau eines von `tenants` oder `allTenants`; ohne die Angabe startet
 nichts (`OIDC_CONFIGURATION_INVALID`). Die Referenzanwendung nennt ihre Mandanten, sodass ein Token für keinen anderen
-gilt, auch nicht bei der Mandantenverwaltung: Der Realm muss einen Mandanten nennen, bevor jemand ihn mit einem Token
-des Realms anlegt. Die begründete Alternative ist `allTenants = true` mit `allTenantsJustification` (Verweis auf die
-Entscheidung), wo Mandanten im Betrieb ohne Änderung der Konfiguration hinzukommen sollen und wer beim Realm Claims
-setzt, jeden Mandanten der Installation erreichen darf.
+gilt, auch nicht bei der Mandantenverwaltung: Ein neuer Mandant steht in `tenants` dieses Eintrags der
+Adapter-Konfiguration, bevor jemand ihn mit einem Token des Realms anlegt. Die begründete Alternative ist
+`allTenants = true` mit `allTenantsJustification` (Verweis auf die Entscheidung), wo Mandanten im Betrieb ohne Änderung
+der Konfiguration hinzukommen sollen und wer beim Realm Claims setzt, jeden Mandanten der Installation erreichen darf.
 
 `permissionsClaim` hat keine Voreinstellung: Ohne ihn ist die Menge der Berechtigungen des Sicherheitskontexts leer,
 auch wenn das Token `scope` oder Rollen trägt. Die Referenzanwendung braucht ihn, weil die ersten Rechte eines

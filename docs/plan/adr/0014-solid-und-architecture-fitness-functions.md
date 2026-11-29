@@ -15,8 +15,7 @@
 [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
 [`LH-QA-20`](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
 [ADR-0001](0001-hexagonale-kotlin-module.md), [ADR-0012](0012-maven-modularisierung-bom-versionierung.md),
-[ADR-0008](0008-generischer-framework-kern.md), [ADR-0009](0009-zentraler-business-logic-catalog.md),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md)
+[ADR-0008](0008-generischer-framework-kern.md)
 
 **Schärft:** [`ARC-033`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-034`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -137,16 +136,16 @@ Textmuster-Prüfung). Eine Bytecode-Prüfung scheidet aus, weil beide Annotation
 Ausnahmen laufen über den Ausnahmevertrag
 [`SPEC-080`](../../../spec/spezifikation.md#spec-080--architektur-ausnahmevertrag); eine Unterdrückung allein in der
 a-check-Konfiguration ist keine Ausnahme. Diese ADR wählt Detekt, Konsist und ArchUnit aus den Kandidaten der
-Spezifikation. Die Versionen pinnt die Toolkonfiguration unter Dependency-Verification
-([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)); die Anfangswerte der Komplexitäts- und Größenschwellen
+Spezifikation. Die Versionen pinnt die Toolkonfiguration; die Anfangswerte der Komplexitäts- und Größenschwellen
 führen [`SPEC-178`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
 [`SPEC-181`](../../../spec/spezifikation.md#3-defaults-und-konstanten). Für den ABI-Diff entscheidet die ADR die
 Werkzeugklasse (Vergleich der öffentlichen JVM-Signaturen und der Kotlin-Metadaten mit dem letzten freigegebenen
 Release, [`SPEC-063`](../../../spec/spezifikation.md#spec-063--abi--und-versionierungsvertrag),
 [`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag)) und benennt kein Produkt. Der
-fachliche Business Logic Catalog ([ADR-0009](./0009-zentraler-business-logic-catalog.md)) bleibt die einzige
-autoritative Quelle kundenspezifischer Entscheidungen. Statische Regeln sind notwendige Indikatoren, kein formaler
-Beweis von SOLID.
+fachliche Business Logic Catalog
+([`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik))
+bleibt die einzige autoritative Quelle kundenspezifischer Entscheidungen. Statische Regeln sind notwendige Indikatoren,
+kein formaler Beweis von SOLID.
 
 Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fest, den Kern ohne IAM-Wissen
 [ADR-0008](./0008-generischer-framework-kern.md), die Maven-Publikationsstruktur und Versionspolitik
@@ -225,9 +224,8 @@ Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fe
 | ABI-Diff-Werkzeug für Kotlin- und Java-Artefakte | Kein nicht genehmigter ABI-Bruch; Kotlin-Metadaten und Java-Nutzbarkeit zählen ([`SPEC-079`](../../../spec/spezifikation.md#spec-079--api-abi-kompatibilitätsvertrag)) | `make api-compatibility-check` |
 | Negativfixtures | Jede Negativfixture muss den vorgesehenen Gate-Fehler auslösen ([`SPEC-082`](../../../spec/spezifikation.md#spec-082--negative-architecture-fixtures)) | `make architecture-check`, `make contract-test`, `make api-compatibility-check` |
 
-Die Versionen der Werkzeuge stehen gepinnt in der Toolkonfiguration
-([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)); die wirksamen Schwellwerte stehen versioniert in der
-Toolkonfiguration ([`SPEC-077`](../../../spec/spezifikation.md#spec-077--solid-heuristik-und-review-record)); ihre
+Die Versionen der Werkzeuge stehen gepinnt in der Toolkonfiguration; die wirksamen Schwellwerte stehen versioniert in
+der Toolkonfiguration ([`SPEC-077`](../../../spec/spezifikation.md#spec-077--solid-heuristik-und-review-record)); ihre
 Anfangswerte sind die Defaults [`SPEC-178`](../../../spec/spezifikation.md#3-defaults-und-konstanten) bis
 [`SPEC-181`](../../../spec/spezifikation.md#3-defaults-und-konstanten).
 

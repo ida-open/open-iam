@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.75.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.76.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
@@ -211,9 +211,10 @@ lässt sich neu stellen (LH-FA-05 d)). Ohne diesen Nachweis genügt in zwei Fäl
 genau die betroffenen Ziele nennt: bei einem nicht bestätigt deaktivierten Konto an einem Ziel, das der Betreiber
 entfernt hat (LH-FA-05 m)), und bei einem Ziel, in dem nie ein verwaltetes Konto der Identität bestand, deren jüngster
 Auftrag dort aber nicht verifiziert ist, etwa weil das Abgleichsmerkmal ein fremdes Konto trifft (LH-FA-05 j)). „Nie“
-gilt allein, wenn es belegt ist: Es besteht und bestand dort kein verwaltetes Konto, das System hält keinen Nachweis
-einer Anlage (LH-FA-05 k)), und kein anlegender Auftrag ist offen oder in seinem Ausgang ungeklärt; sonst hindert das
-Ziel weiter. Die Bestätigung braucht eine eigene Berechtigung (Deny-by-default), ist eine entscheidende Handlung
+gilt allein, wenn die Aufzeichnungen des Systems es belegen: Sie führen dort weder ein bestehendes noch ein früheres
+verwaltetes Konto und keinen Nachweis einer Anlage (LH-FA-05 k)), und kein anlegender Auftrag ist offen oder in seinem
+Ausgang ungeklärt; sonst hindert das Ziel weiter. Nach einem Restore (LH-QA-08) zählen die Aufzeichnungen im Stand der
+Sicherung. Die Bestätigung braucht eine eigene Berechtigung (Deny-by-default), ist eine entscheidende Handlung
 (LH-FA-06 j)), die niemand für eine Identität der eigenen Person vornimmt (LH-FA-06 k)); dafür zählt auch der Stand beim
 Entstehen der Aufträge zu den genannten Zielen, sodass auch eine frühere Verantwortliche ausgeschlossen ist. Sie ist
 auditiert, ebenso ihre Abweisung. Welche Ziele sie nennen muss, gibt das System dem dazu Berechtigten auf Anfrage an.
@@ -223,8 +224,10 @@ Aufzeichnungen dieser Konten mit der Identität und verwirft ihre offenen Auftr�
 Zielen; die Konten dort sind nicht mehr verwaltet. Sonst hindert ein verwaltetes Konto das Löschen. Folge: Eine
 Identität mit aktivem Konto tritt zuerst aus, und ihre Löschfrist läuft ab. Restrisiko: In einem bestätigten Ziel kann
 ein Konto der Person aktiv bleiben, an einem entfernten Ziel ein verwaltetes, in einem Ziel ohne je verwaltetes Konto
-ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt, aber vor dem Austritt nicht ausgeführt wurde. Ein
-bestätigt deaktiviertes Konto, das jemand im Ziel selbst wieder aktiviert, erkennt das Löschen nicht, solange keine
+ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt, aber vor dem Austritt nicht ausgeführt wurde. Nach
+einem Restore kann ein vom System im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden und beim
+Löschen aktiv bleiben. Ein bestätigt deaktiviertes Konto, das jemand im Ziel selbst wieder aktiviert, erkennt das
+Löschen nicht, solange keine
 Prüfung auf Abweichungen einen Auftrag erzeugt hat. Zum Sperrvermerk beim Löschen einer mit einer führenden Quelle
 verknüpften Identität siehe LH-FA-45 i). Objekt- und Relationszustand wird ausschließlich über die autoritative
 Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert deklariert (LH-FA-33),
@@ -1073,8 +1076,13 @@ LH-FA-48), das Ende einer Frist (LH-FA-41, LH-FA-52 f)), den Widerruf eines Zugr
 Rezertifizierung (LH-FA-42) ab, weder beim Übergang selbst noch beim dadurch ausgelösten Entfernen, auch nicht, weil ihr
 Ergebnis wegen ruhender Beziehungen fehlt oder ihre Auswertung scheitert. Das gilt auch für das Austrittsdatum aus einem
 Lauf einer führenden Quelle (LH-FA-45), wenn eine Validierungsregel die übrigen Änderungen desselben Datensatzes
-abweist. Von Hand ausgeführte gewöhnliche Schreibvorgänge bleiben geprüft. In Kauf genommen: Eine Validierungsregel kann
-danach verletzt sein.
+abweist. Von Hand ausgeführte gewöhnliche Schreibvorgänge bleiben geprüft.
+
+Validierungsregeln halten auch kein Zurückschreiben auf: Keine Validierungsregel eines Regelpakets weist das
+Zurückschreiben berechneter Werte (LH-FA-03) ab, weder weil sie zutrifft noch weil ihr Ergebnis wegen ruhender
+Beziehungen fehlt oder ihre Auswertung scheitert, auch nicht beim Zurückschreiben eines unbestimmten oder bestätigten
+Werts (LH-FA-50 l)). In Kauf genommen: Eine Validierungsregel kann nach einem solchen Entzug oder Zurückschreiben
+verletzt sein, und eine Regel auf einen berechneten Wert wird beim Zurückschreiben nicht erzwungen.
 
 **Akzeptanzkriterien:**
 
@@ -1089,6 +1097,10 @@ danach verletzt sein.
   aus Anfragen Beziehungen der Identität sind. Wenn: die Identität austritt, ein Zugriff durch Fristende, Widerruf und
   Rezertifizierung endet und jemand eine solche Beziehung von Hand entfernt. Dann: gelingen die ersten vier, und das
   Entfernen von Hand wird abgewiesen.
+- **Boundary (Zurückschreiben trotz Validierung):** Gegeben: Ein berechnetes Attribut, an dem eine Bedingung des
+  Berechtigungsmodells hängt, und eine Validierungsregel, die den Wert abweist, den das Attribut nach einem Entzug
+  erhält. Wenn: der Entzug die Neuberechnung auslöst. Dann: wird der Wert zurückgeschrieben, und das an ihm hängende
+  Recht entfällt.
 - **Negative:** Gegeben: Ein Connector oder Prozessadapter versucht eine kundenspezifische fachliche Entscheidung
   außerhalb des Katalogs zu implementieren oder ein Regelpaket enthält ausführbaren Kundencode. Wenn: Architektur- bzw.
   Publish-Validierung ausgeführt wird. Dann: wird die unzulässige Erweiterung zurückgewiesen; ein Gate-Test erkennt
@@ -1938,8 +1950,9 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
   deaktiviert und nie automatisch gelöscht. Die Sperre wird nur durch den Security Officer aufgehoben
   ([Glossar](#glossar-security-officer)), der die Bedingung nach LH-FA-06 j) erfüllt, weder durch den Principal, der die
   Sperre ausgelöst hat, noch durch einen anderen derselben Person, und nicht für eine Identität der eigenen Person
-  (Vier-Augen-Regel, LH-FA-06 k)). Das Aufheben reaktiviert die Identität. Die Sperre beendet die von der Person der
-  Identität festgelegten Vertretungen (LH-FA-39 l)), und offene Änderungen, die die Person vorgelegt hat, werden
+  (Vier-Augen-Regel, LH-FA-06 k)). Das Aufheben reaktiviert die Identität. Die Sperre der Identität einer Person selbst,
+  nicht die einer von ihr verantworteten Dienstidentität, beendet die von ihr festgelegten Vertretungen (LH-FA-39 l)),
+  und offene Änderungen, die die Person vorgelegt hat, werden
   währenddessen nicht freigegeben (LH-FA-06 m)). Restrisiko: Nach einem Restore (LH-QA-08) gilt eine im Verlustfenster
   gesetzte Sicherheitssperre nicht; der Betreiber setzt sie erneut.
 
@@ -2349,7 +2362,7 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   der Empfang einer Nachricht eines Messaging-Adapters, der ohne Sicherheitskontext den Mandanten der Nachricht
   verwendet (LH-FA-04); und die Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den
   Mandanten der Instanz nennt (LH-FA-04); und die Ausführung fälliger Hintergrundarbeit des Kerns, die ohne
-  Sicherheitskontext den Mandanten nennt oder die Installation betrifft.
+  Sicherheitskontext den Mandanten nennt oder die Installation bzw. alle ihre Mandanten betrifft.
 - b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
   Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem
   Mandanten gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte
@@ -2759,9 +2772,11 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   in Vertretung ausdrücklich erlauben. Sie ist nicht weitergebbar. Sie wirkt nicht, solange die vertretene Identität
   unter Sicherheitssperre steht, und endet, wenn eine der beiden austritt, `DELETED` oder gelöscht wird; während einer
   Beurlaubung wirkt sie. Eine von der Vorgesetzten festgelegte Vertretung endet, wenn diese nicht mehr Vorgesetzte der
-  vertretenen Person ist. Die Sicherheitssperre einer Person beendet die von ihr festgelegten Vertretungen, die eigenen
-  wie die für andere; sie leben mit dem Aufheben der Sperre nicht auf. Mit der Sicherheitssperre der vertretenen oder
-  der festlegenden Person entfallen die noch nicht ausgeführten, in dieser Vertretung gegebenen Zustimmungen. Andere
+  vertretenen Person ist. Die Sicherheitssperre der Identität einer Person selbst beendet die von ihr festgelegten
+  Vertretungen, die eigenen wie die für andere; sie leben mit dem Aufheben der Sperre nicht auf. Mit der
+  Sicherheitssperre der Identität der vertretenen oder der festlegenden Person selbst entfallen die noch nicht
+  ausgeführten, in dieser Vertretung gegebenen Zustimmungen. Die Sicherheitssperre einer von der festlegenden Person
+  verantworteten Dienstidentität beendet keine Vertretung und lässt die Zustimmungen bestehen. Andere
   entscheidende Handlungen und die Eskalation an den Security Officer vertritt niemand.
 - m) Bestellkatalog: Das Framework beantwortet dem anfragenden Principal für eine Identität seitenweise und vollständig,
   was er beantragen kann: Rollen und [Zugriffsangebote](#glossar-zugriffsangebot) (LH-FA-52), zu einem Angebot ebenso
@@ -2877,6 +2892,9 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
 - **Boundary (Sperre der festlegenden Person):** Gegeben: Eine selbst festgelegte Vertretung und eine, die eine
   Vorgesetzte für eine unterstellte Person festgelegt hat. Wenn: die jeweils festlegende Person unter `SECURITY_HOLD`
   gestellt und die Sperre später aufgehoben wird. Dann: sind beide mit der Sperre beendet und wirken auch danach nicht.
+- **Boundary (Sperre einer verantworteten Dienstidentität):** Gegeben: Eine selbst festgelegte Vertretung mit einer
+  gegebenen Zustimmung, und die festlegende Person verantwortet eine Dienstidentität. Wenn: allein die Dienstidentität
+  unter `SECURITY_HOLD` gestellt wird. Dann: bleiben die Vertretung und die Zustimmung bestehen.
 - **Boundary (Bestellkatalog):** Gegeben: Rollen und ein Zugriffsangebot mit Zielobjekten: beantragbare, solche ohne
   Erlaubnis, mit unpassender Identitätsart, schon vorhandene, mit offener Anfrage und mit einer Stufe, deren fehlende
   Besetzung den Antrag abweist (LH-FA-47 e), LH-FA-52 c)). Wenn: ein Principal den Katalog für sich liest, nach einer
@@ -3283,7 +3301,11 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   Framework keine weitere Erlaubnis, die Ausschlüsse nach l) gelten. Folge: Ein Verbot gegen den Anfordernden zu
   einzelnen Änderungen hält diese nicht auf. Je Datensatz lautet das Ergebnis: angelegt, geändert, unverändert oder
   abgewiesen (ungültig, Korrelationsmerkmal fehlt, doppelt, trifft mehrere Identitäten oder gesperrt nach i) und j)).
-  Nichts wird geraten. Eine unverknüpfte Identität, auf die das Korrelationsmerkmal genau passt, wird verknüpft. Das
+  Nichts wird geraten. Eine Ausnahme von der Abweisung gilt für den Austritt (LH-FA-12): Setzt ein Datensatz
+  einer bestehenden Identität ein Austrittsdatum erstmals oder zieht er es vor, und weist eine Validierungsregel seine
+  übrigen Änderungen ab, wird allein das Austrittsdatum angewandt und eine noch unverknüpfte Identität dabei verknüpft;
+  der Datensatz gilt als abgewiesen, und der Bericht weist beides aus.
+  Eine unverknüpfte Identität, auf die das Korrelationsmerkmal genau passt, wird verknüpft. Das
   Attribut, das als Korrelationsmerkmal dient, ändert an einer unverknüpften Identität nur, wem die Policy das Ändern
   dieses Attributs ausdrücklich erlaubt, und niemand an einer Identität der eigenen Person (LH-FA-06 k)); beim Anlegen
   gilt LH-FA-05 j) entsprechend. Angelegt und verknüpft werden nur Identitäten der Art `PERSON` (LH-FA-49); ein
@@ -3421,6 +3443,10 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   anderen Quelle verknüpfte Identität. Wenn: der Lauf erfolgt. Dann: ist jeder mit codiertem Grund abgewiesen, und zu
   keinem wird eine Identität angelegt, geändert oder verknüpft; die verknüpfte Identität eines abgewiesenen Datensatzes
   wird nicht als verschwunden geführt.
+- **Boundary (Austritt trotz Validierung):** Gegeben: Eine verknüpfte und eine unverknüpfte Identität, deren Datensatz
+  ein Austrittsdatum setzt und einen Wert ändert, den eine Validierungsregel abweist. Wenn: der Lauf erfolgt. Dann: ist
+  bei beiden allein das Austrittsdatum angewandt, die unverknüpfte ist verknüpft, und beide Datensätze sind als
+  abgewiesen mit angewandtem Austritt ausgewiesen.
 - **Negative (leere oder defekte Quelle):** Gegeben: Eine leere Datei, eine mit falscher Zeichenkodierung und eine ohne
   eine abgebildete Spalte. Wenn: ein Lauf erfolgt. Dann: wendet er in keinem Fall etwas an; die leere Datei wartet
   unabhängig von der Mindestzahl auf die Freigabe, die anderen scheitern mit einer eindeutigen Fehlerkennung, und eine
@@ -5393,3 +5419,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.73.0 | 2026-11-28 | Sammelanfrage: mehrere Zugriffe für eine Identität gemeinsam prüfen, einreichen und zurückziehen; Genehmigung und Ausführung je Posten (LH-FA-39) | — |
 | 0.74.0 | 2026-11-28 | Versandte Ereignisse tragen einen Prüfwert, und abweichende Nachrichten wirken nicht; Funktionstrennung je Person, auch beim Benennen von Verantwortlichen; wer eine Ausnahme genehmigt, weist die Rolle nicht zu; keine Entscheidung über Aufträge der eigenen Person; Gleichheitsabfrage über pseudonymisierte Attribute mit eigener Berechtigung und Audit; Mandant ohne Claim nur für ausgewiesene Principals; keine Freigabe offener Änderungen Gesperrter oder Ausgetretener; Sperre beendet festgelegte Vertretungen; Restore-Angabe und Restrisiken; keine Wiederaufnahme der Ableitung nach einer Zielfreigabe für die eigene Person; nicht erfassbares Audit einer Abweisung als Fehlerkennung der Datenhaltung; Ereignisse tragen keine Attributwerte, Pseudonyme, Namen, Begründungen und auslösende Personen, das Entfernen von Werten aus Ereignissen entfällt; Fortsetzung eines Prozesses durch einen Prozess-Adapter ohne Sicherheitskontext; Widersprüche und fehlende Kriterien behoben (LH-FA-02, LH-FA-04, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-24, LH-FA-32, LH-FA-33, LH-FA-36, LH-FA-39, LH-FA-40, LH-FA-42, LH-FA-45, LH-FA-48, LH-FA-49, LH-FA-50, LH-FA-52, LH-QA-05, LH-QA-07, LH-QA-08, LH-QA-33, LH-QA-37, LH-RB-12, Glossar); eine Identität im Zustand `DELETED` ist mit bestätigt deaktivierten oder gelöschten verwalteten Konten löschbar, ein offener oder verworfener Auftrag hindert, und bei entfernten Zielen braucht es eine auditierte Bestätigung als entscheidende Handlung (LH-FA-02, LH-FA-06); das Entfernen eines Ziels durch den Betreiber verwirft offene Aufträge, lässt die Abbildung entfallen und ist Voraussetzung, es aus der Konfiguration zu nehmen; ein verworfener Auftrag lässt sich neu stellen (LH-FA-05); Prüfung und Aufbewahrung des Audits und die Übergabe der Freigabeschlüssel ohne Sicherheitskontext, Daten der Installation ohne Mandant (LH-FA-36); eine Ausnahme der Funktionstrennung verlangt die Erlaubnis an jeder Identität der Person und deckt keine später hinzukommende (LH-FA-40) | — |
 | 0.75.0 | 2026-11-29 | Validierungsregeln halten Austritt, Fristende, Widerruf und Rezertifizierungsentzug nicht auf (LH-FA-12); Bestätigung zum Löschen auch für Ziele ohne je verwaltetes Konto, mit Abfrage der Ziele und Ausschluss früherer Verantwortlicher (LH-FA-02); beim erneuten Anwenden gewinnt die Löschung (LH-FA-02); Entfernen eines Ziels nach Restore direkt wiederholbar (LH-FA-05); Aussteller an Mandanten gebunden, Ausnahme für Hintergrundarbeit und vollständige Liste der Daten ohne Mandant (LH-FA-36) | — |
+| 0.76.0 | 2026-11-29 | Validierungsregeln weisen auch das Zurückschreiben berechneter Werte nicht ab; eine Regel auf einen berechneten Wert wird dabei nicht erzwungen (LH-FA-12); Restrisiko benannt: nach einem Restore kann ein im Verlustfenster angelegtes Konto als nie verwaltet freigegeben werden (LH-FA-02); nur die Sicherheitssperre der Identität der Person selbst beendet die von ihr festgelegten Vertretungen und lässt darin gegebene Zustimmungen entfallen, nicht die einer verantworteten Dienstidentität (LH-FA-32, LH-FA-39); Austritt trotz abweisender Validierungsregel als Ausnahme der Übernahme benannt, eine unverknüpfte Identität wird dabei verknüpft (LH-FA-45); Hintergrundarbeit darf alle Mandanten betreffen (LH-FA-36) | — |

@@ -103,13 +103,15 @@ allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
 **Nach einem Restore wiederholen:** Haben Sie ein Ziel nach dem Stand der Sicherung entfernt, hat der
 wiederhergestellte Stand wieder seine Abbildung. Wiederholen Sie das Entfernen direkt:
 
-1. Führen Sie das Ziel schon bei der Initialisierung wieder in der Zielkonfiguration, sonst scheitert sie.
-2. Übergeben Sie die Bindungen des Mandanten und nennen Sie die frühere Bindung des Ziels in `removedBindingIds`. Eine
-   Bindung für das Ziel und Zugangsdaten übergeben Sie dafür nicht.
+1. Führen Sie das Ziel schon bei der Initialisierung wieder in der Zielkonfiguration, mit der **zuletzt gültigen**
+   Kennung seiner Bindung, sonst scheitert die Initialisierung.
+2. Übergeben Sie die Bindungen des Mandanten und nennen Sie dieselbe Kennung in `removedBindingIds`. Eine Bindung für
+   das Ziel und Zugangsdaten übergeben Sie dafür nicht.
 3. Streichen Sie das Ziel danach wieder aus der Zielkonfiguration.
 
-Das Entfernen wirkt, wenn die wirksame Abbildung oder ein nicht abgeschlossener Auftrag diese Bindung nennt;
-wiederhergestellte Aufträge werden verworfen, ohne das Ziel aufzurufen. Nennt nichts sie, bleibt die Angabe ohne
+Das Entfernen wirkt, wenn das Ziel noch eine wirksame Abbildung oder einen nicht abgeschlossenen Auftrag hat und
+Zielkonfiguration, Abbildung oder Auftrag diese Kennung nennen, auch wenn Sie die Bindung früher ersetzt hatten;
+wiederhergestellte Aufträge werden verworfen, ohne das Ziel aufzurufen. Trifft das nicht zu, bleibt die Angabe ohne
 Wirkung. Halten Sie die Kennungen entfernter Bindungen deshalb in Ihrem Betrieb fest.
 
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen).
@@ -302,9 +304,10 @@ abgewiesenen Datensätze (`REJECTED`) und die als `CONFLICT` nicht angewandten: 
 
 **Austritt trotz Validierung:** Setzt ein Datensatz einer bestehenden Identität ein Austrittsdatum erstmals oder zieht
 er es vor und weist eine Validierung seine übrigen Änderungen ab, auch weil ihr Ergebnis fehlt oder die Auswertung
-scheitert, wendet der Lauf **allein das Austrittsdatum** mit seinen Folgen an. Der Datensatz steht als `REJECTED` mit
-Grund `INVALID` und Kennzeichen `EXIT_APPLIED`; die übrigen Änderungen unterbleiben, und der Austritt zählt für die
-Schutzschwellen wie jeder andere. Berichtigen Sie die übrigen Werte im Quellsystem.
+scheitert, wendet der Lauf **allein das Austrittsdatum** mit seinen Folgen an. Eine noch unverknüpfte Identität wird
+dabei verknüpft. Der Datensatz steht als `REJECTED` mit Grund `INVALID` und Kennzeichen `EXIT_APPLIED`, bei neuer
+Verknüpfung auch `LINKED`; die übrigen Änderungen unterbleiben, und der Austritt zählt für die Schutzschwellen wie jeder
+andere. Berichtigen Sie die übrigen Werte im Quellsystem.
 **Beobachten Sie** das Ereignis `SourceRunHeld.v1`; das Framework benachrichtigt niemanden.
 
 **Wenn es scheitert:**

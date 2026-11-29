@@ -14,7 +14,6 @@
 [`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
-[ADR-0015](0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
@@ -223,7 +222,7 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
    [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness) fest, die
    Nachweise [`SPEC-098`](../../../spec/spezifikation.md#spec-098--veröffentlichung-und-nachweise).
    Anwendungsspezifische Szenarien ersetzen die generische BLF-E2E-Suite nicht
-   ([ADR-0015](./0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md)).
+   ([`SPEC-085`](../../../spec/spezifikation.md#spec-085--verbindlicher-framework-e2e-katalog)).
 
 ## Verglichene Alternativen
 

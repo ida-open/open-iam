@@ -31,7 +31,6 @@
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
 [ADR-0026](0026-lebenszyklus-der-identitaet.md),
-[ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md),
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Schärft:** [`ARC-005`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -274,8 +273,9 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    ([`SPEC-453`](../../../spec/spezifikation.md#spec-453--zielkonfiguration-und-wahl-des-connectors) Nr. 2). Die
    Übergabe, die ein Ziel entfernt, erhöht zuerst den Rechtezähler des Mandanten, sodass kein gleichzeitig entstehender
    Auftrag stehen bleibt. Geht ein Entfernen durch einen Restore verloren, wiederholt der Betreiber es ohne neue
-   Bindung: Er führt das Ziel wieder in der Zielliste und nennt die Kennung der entfernten Bindung, die Aufträge und
-   Abbildung festhalten
+   Bindung: Er führt das Ziel mit der zuletzt gültigen Kennung seiner Bindung wieder in der Zielliste und nennt diese
+   Kennung als entfernt. Es zählt, dass Zielkonfiguration, Abbildung oder ein offener Auftrag sie nennen, sodass auch
+   ein früherer Ersatz der Bindung das Entfernen nicht wirkungslos macht
    ([`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4 h)
    und i)).
 
@@ -347,9 +347,8 @@ Zum Abbildungsschema:
   Berechtigung bleibt ein Auftrag in `QUARANTINED`
   ([`SPEC-119`](../../../spec/spezifikation.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen)
   Nr. 3, `SEC-18`), und der Betrieb braucht Verantwortliche für diese Entscheidung.
-- Negativ: Der Nachweis zu Active Directory gilt für die Testinstanz eines AD-kompatiblen Domänencontrollers
-  ([ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)) und belegt nicht das Verhalten eines Microsoft
-  Active Directory
+- Negativ: Der Nachweis zu Active Directory gilt für die Testinstanz eines AD-kompatiblen Domänencontrollers und belegt
+  nicht das Verhalten eines Microsoft Active Directory
   ([`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e)).
 - Folgepflicht: Produkte, Versionen, Authentisierung zum Ziel, Abgleichsmerkmal je Ziel und Testumgebung sind je
   Connector vor Aktivierung seines Gates festzulegen

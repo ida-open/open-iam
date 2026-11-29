@@ -233,7 +233,7 @@ nachgeholt.
 **Entfallende Zustimmungen:** Eine Zustimmung entfällt endgültig, wenn der Zustimmende in die Sicherheitssperre wechselt
 oder danach die Vorgesetzte des Begünstigten setzt, die Verantwortliche seiner Dienstidentität benennt bzw. eine
 Verantwortliche des Zielobjekts festlegt, bei Vertretung auch mit der Sicherheitssperre der vertretenen oder
-festlegenden Person. Mit ihr entfallen die
+festlegenden Person selbst, nicht einer von ihr verantworteten Dienstidentität. Mit ihr entfallen die
 Zustimmungen aller späteren Stufen. Eine genehmigte Anfrage ist dann wieder beantragt; ihre Frist läuft weiter.
 
 ## Anzeigen, was beantragbar ist
@@ -285,11 +285,11 @@ Voreinstellung 90), `DEPUTYSHIP_CONFLICT` (Überschneidung), `DEPUTYSHIP_STATE_I
 Vertretung selbst aktiv ist. Steht eine der beiden Personen unter Sicherheitssperre, wartet sie auf den Eintritt oder
 ist sie ausgetreten (auch mit fälligem Austritt), wirkt sie nicht.
 
-**Wann sie endet:** mit der Frist, durch Beenden, mit Austritt oder Löschen eines Beteiligten und, wenn die
-Vorgesetzte sie festlegte, mit deren Wechsel. **Eine Sicherheitssperre beendet jede Vertretung, die die gesperrte
-Person festgelegt hat,** die eigene wie die als Vorgesetzte festgelegte, gleich welche ihrer Identitäten gesperrt wird,
-auch eine verantwortete Dienstidentität; mit dem Aufheben lebt sie nicht auf, legen
-Sie sie neu fest. Eine andere Vertretung eines gesperrten Beteiligten ruht und wirkt nach dem Aufheben wieder.
+**Wann sie endet:** mit der Frist, durch Beenden, mit Austritt oder Löschen eines Beteiligten und, wenn die Vorgesetzte
+sie festlegte, mit deren Wechsel. **Die Sicherheitssperre einer Person beendet jede Vertretung, die sie festgelegt
+hat,** die eigene wie die als Vorgesetzte festgelegte; mit dem Aufheben lebt sie nicht auf, legen Sie sie neu fest. Die
+Sperre allein einer verantworteten Dienstidentität beendet keine. Eine andere Vertretung eines gesperrten Beteiligten
+ruht und wirkt nach dem Aufheben wieder.
 
 **Grenzen:** Die Vertretung darf nur, was die vertretene Person dort selbst dürfte. Ausschlüsse gegen Vertretung oder
 Vertretene gelten; wer festgelegt hat, ist weder Antragsteller noch Begünstigter noch dieselbe Person. Sie ist nicht

@@ -37,8 +37,9 @@ beide Rechte getrennt. Ohne Zuteilung hat sie niemand (Deny-by-default). `tenant
 
 ## Einen Mandanten anlegen
 
-**Wann:** für jeden neuen Datenraum. Ein neuer Mandant braucht keine Änderung am Schema, kein Release und keinen
-Neustart.
+**Wann:** für jeden neuen Datenraum. Ein neuer Mandant braucht keine Änderung am Schema und kein Release. Einen
+Neustart braucht er nicht, wenn der Aussteller schon für seine Kennung gilt (`allTenants`, oder die Liste nennt sie);
+sonst ergänzen Sie zuvor die Konfiguration und initialisieren neu.
 
 **Wer:** der Installationsverwalter (`tenant.manage`), ohne Mandantenkontext; die Schlüssel legt der **Betreiber** an.
 

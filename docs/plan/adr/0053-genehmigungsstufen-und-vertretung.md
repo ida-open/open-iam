@@ -63,9 +63,9 @@ im eigenen Namen entscheidet**.
    ([`SPEC-310`](../../../spec/spezifikation.md#spec-310--zugriffsanfragen-und-genehmigung)).
 3. **Vertretung als Datensatz.** Festlegen darf die vertretene Person oder ihre Vorgesetzte, als entscheidende Handlung,
    höchstens für die je Installation einstellbare Dauer. Niemand legt sich selbst fest. Sie gilt für das Genehmigen und
-   das Rezertifizieren zugleich und endet auch mit dem Lebenszyklus der Beteiligten; eine Sicherheitssperre jeder
-   Identität, gleich welcher Art, auch einer verantworteten Dienstidentität, beendet zudem alle Vertretungen, die die
-   zugehörige Person festgelegt hat, und sie leben mit dem Aufheben nicht auf
+   das Rezertifizieren zugleich und endet auch mit dem Lebenszyklus der Beteiligten; eine Sicherheitssperre der
+   Identität einer Person selbst beendet zudem alle Vertretungen, die sie festgelegt hat, und sie leben mit dem Aufheben
+   nicht auf. Die Sperre einer verantworteten Dienstidentität beendet keine
    ([`SPEC-412`](../../../spec/spezifikation.md#spec-412--vertretung-beim-genehmigen-und-rezertifizieren)).
 4. **Handeln im eigenen Namen.** Die Vertretende nennt, wen sie vertritt. Verlangt sind die wirksame Vertretung, ihre
    eigene Erlaubnis zum Entscheiden und zum Entscheiden in Vertretung und die Stellung samt Erlaubnis der vertretenen
@@ -104,10 +104,10 @@ Zu Vertretungen, die eine von einer Sicherheitssperre betroffene Person festgele
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Mit der Sicherheitssperre beenden (**gewählt**) | Ein übernommener Zugang wirkt nicht über eine selbst festgelegte Vertretung weiter, auch nicht nach dem Aufheben | Berechtigte Vertretungen sind nach der Sperre neu festzulegen |
+| **A — Mit der Sperre der Identität der Person selbst beenden (gewählt)** | Ein übernommener Zugang der Person wirkt nicht über eine selbst festgelegte Vertretung weiter, auch nicht nach dem Aufheben; die Sperre eines technischen Kontos beendet keine Abwesenheitsvertretung | Die Sperre einer verantworteten Dienstidentität lässt Vertretungen und darin gegebene Zustimmungen bestehen |
 | B — Nur während der Sperre ruhen lassen | Kein Neuanlegen | Eine untergeschobene Vertretung lebte mit dem Aufheben auf |
 | C — Weiter wirken lassen | Der Betrieb läuft weiter | Die Sperre wäre über die Vertretung umgehbar |
-| D — Allein bei der Sperre der Identität der Art `PERSON` selbst beenden | Weniger neu festzulegende Vertretungen | Wird allein eine Dienstidentität der Person gesperrt, weil ein Zugang übernommen ist, wirkte eine darüber festgelegte Vertretung weiter |
+| D — Auch bei der Sperre einer verantworteten Dienstidentität beenden | Jede Sperre im Umfeld der Person trifft ihre Vertretungen | Eine Dienstidentität legt keine Vertretung fest; die Sperre eines technischen Kontos nähme Abwesenden die Vertretung |
 
 ## Konsequenzen
 

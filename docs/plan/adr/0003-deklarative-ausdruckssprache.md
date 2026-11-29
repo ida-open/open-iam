@@ -75,6 +75,11 @@ Entzug aus einer Rezertifizierung wertet das Framework keine Validierung aus
 Ergebnis fehlte oder ihre Auswertung scheiterte, spielt dabei keine Rolle. Jedes andere Entfernen bleibt geprüft, auch
 von Hand und durch die Befehle eines Prozesses.
 
+**Zurückschreiben ohne Validierung.** Beim Zurückschreiben berechneter Werte, auch eines unbestimmten oder bestätigten,
+wertet das Framework keine Validierung aus
+([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen) Nr. 3 e)). Sonst bliebe nach einem Entzug
+der alte Wert stehen, und aus ihm folgten weiter Rechte, Konten und Zuordnungen.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -109,6 +114,15 @@ Zu Validierungen beim Entzug:
 | C — Auswerten und eine Abweisung nur melden | Verletzungen sind sofort sichtbar | Zusätzlicher Meldeweg; Fehler und Grenzen der Auswertung bräuchten eine eigene Behandlung, und der Entzug hinge weiter an ihrer Laufzeit |
 | D — Je Regel festlegen, ob sie den Entzug prüft | Fein steuerbar | Ein Regelpaket könnte einen Entzug doch aufhalten; [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) schließt das aus |
 
+Zu Validierungen beim Zurückschreiben berechneter Werte:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Nie auswerten (gewählt)** | Der gespeicherte Wert folgt immer seinen Eingaben; keine Validierung hält ihn auf, auch nicht durch einen Fehler der Auswertung oder ruhende Beziehungen | Eine Regel auf einen berechneten Wert wird beim Zurückschreiben nicht erzwungen |
+| B — Auswerten, eine Abweisung scheitert den Auftrag | Eine Validierung gilt auf jedem Weg des Schreibens | Der alte Wert bleibt stehen und gewährt weiter, was ein Entzug nehmen sollte; der Auftrag endet in der Quarantäne |
+| C — Auswerten und bei Abweisung den Wert als unbestimmt führen | Aus dem Wert folgt nichts Gewährendes | Auch Unbeteiligtes hängt an einem unbestimmten Wert, und Konten stehen, bis jemand die Regel oder die Eingaben ändert |
+| D — Nur nach einem Entzug nicht auswerten | Die Regel bleibt sonst wirksam | Ob ein Wert aus einem Entzug folgt, ist nach zusammengefassten Aufträgen nicht verlässlich zu trennen |
+
 ## Konsequenzen
 
 - Positiv: Ein falsch typisierter, unzulässiger oder zyklischer Ausdruck wird beim Publish abgewiesen
@@ -122,7 +136,9 @@ Zu Validierungen beim Entzug:
   ([`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)), jede Erweiterung kostet also
   Review-Aufwand.
 - Negativ: Nach einem Entzug kann eine Validierung am Objekt verletzt sein; dann wird die nächste geprüfte Änderung
-  abgewiesen, auch das Zurückschreiben eines berechneten Werts.
+  abgewiesen.
+- Negativ: Eine Validierung auf einem berechneten Attribut wirkt nur bei Änderungen durch Commands, nicht beim
+  Zurückschreiben.
 - Negativ: Die Sprache braucht einen eigenen Negativtest-Bestand mit Shell-, SQL- und Reflection-Payloads
   ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), Messmethode);
   die Defaults wie `MAX_EXPRESSION_DEPTH` ([`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind

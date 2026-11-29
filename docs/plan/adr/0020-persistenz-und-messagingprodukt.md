@@ -12,11 +12,8 @@
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md), [ADR-0021](0021-workflow-engine.md),
-[ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md),
 [ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md),
-[ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md),
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
 [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
 [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md)
@@ -41,14 +38,15 @@ reproduzierbare Testumgebung mit echten Produkten.
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) schließen
 aus, dass der Betrieb in einem JVM-Prozess an einen Broker gebunden wird.
 
-Welches Produkt ein Adapter des Frameworks bindet, entscheiden die ADRs der Adapter: PostgreSQL für den
-Persistenzadapter `blf-persistence-postgresql` ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)),
-Kafka für den Messaging-Adapter `blf-messaging-kafka` ([ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), neben
-dem das Framework einen Adapter für NATS liefert ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)), Temporal für
-`blf-process-temporal` ([ADR-0021](0021-workflow-engine.md)). Den Identity Provider der Referenzanwendung und seine
-Testinstanz entscheidet [ADR-0039](0039-keycloak-als-identity-provider-der-referenzanwendung.md). Die Referenzanwendung
-setzt diese Adapter ein; zu entscheiden ist, wie ihre Testinstanzen laufen: in welcher Form, mit welchen Pins und in
-welcher Hauptversion.
+Welches Produkt ein Adapter des Frameworks bindet, legt die Spezifikation fest
+([`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)):
+PostgreSQL für den Persistenzadapter `blf-persistence-postgresql`
+([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)), Kafka für den Messaging-Adapter
+`blf-messaging-kafka`, neben dem das Framework einen Adapter für NATS liefert
+([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)), Temporal für `blf-process-temporal`
+([ADR-0021](0021-workflow-engine.md)). Der Identity Provider der Referenzanwendung und seine Testinstanz sind nicht
+Gegenstand dieser Entscheidung. Die Referenzanwendung setzt diese Adapter ein; zu entscheiden ist, wie ihre
+Testinstanzen laufen: in welcher Form, mit welchen Pins und in welcher Hauptversion.
 
 Entscheidungsdruck: Ohne festgelegte Testinstanzen bleiben Port-Contract-Fixtures, Konformitätstest und
 kompositionsübergreifende E2E
@@ -61,7 +59,7 @@ Wir wählen **je ein per Digest gepinntes Container-Image von PostgreSQL und Kaf
 Referenzanwendung und ihrer Kompositionen, mit je Produkt genau einer Hauptversion**
 ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 2 und 3,
 [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
-Nr. 2 und 3); die Produkte der Adapter bestimmen die ADRs der Adapter, eine Komposition einer Anwendung bleibt
+Nr. 2 und 3); die Produkte der Adapter legt die Spezifikation fest, eine Komposition einer Anwendung bleibt
 produktfrei.
 
 1. **Persistenz.** Die Testdatenbank der Referenzanwendung ist PostgreSQL hinter dem Persistenzadapter
@@ -72,9 +70,9 @@ produktfrei.
    Kompositionen in einer eigenen PostgreSQL-Instanz mit eigenem Volume
    ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 9).
 2. **Messaging.** Der Broker der weiteren Komposition der Referenzanwendung ist Kafka hinter dem Adapter
-   `blf-messaging-kafka` ([ADR-0036](./0036-kafka-als-produkt-des-broker-adapters.md)); Zustellung, Schlüssel und
-   Service-Authentisierung legen die ADRs des Ports und des Adapters fest, nicht diese. In Läufen, die Release-Gate
-   sind, besteht er aus drei Brokern ohne erklärte Abweichung
+   `blf-messaging-kafka` ([`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka));
+   Zustellung, Schlüssel und Service-Authentisierung sind nicht Gegenstand dieser Entscheidung. In Läufen, die
+   Release-Gate sind, besteht er aus drei Brokern ohne erklärte Abweichung
    ([ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md)). NATS bindet die Referenzanwendung nicht ein
    ([`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 10).
 3. **Basiskomposition.** Die Basiskomposition der Referenzanwendung läuft mit persistenter lokaler Queue und lokalem
@@ -93,7 +91,7 @@ produktfrei.
 |---|---|---|
 | A — Keine festgelegten Testinstanzen: Datenbank und Broker der Referenzanwendung je Lauf frei | Keine Produktbindung der Läufe; die Referenzanwendung folgt der Plattform des Laufs | Konformitätstest und kompositionsübergreifende E2E hätten keinen reproduzierbaren Gegenstand ([`SPEC-086`](../../../spec/spezifikation.md#spec-086--testumgebung-und-kompositionsmatrix)); die weitere Komposition bräuchte eigene Fixtures, und ein Paritätsnachweis ([`LH-FA-11`](../../../spec/lastenheft.md#lh-fa-11--fachliche-parität-zwischen-kompositionen)) wäre nicht erbringbar |
 | B — Die Produkte der Adapter als Testinstanzen mit Tag statt Digest | Geringerer Pflegeaufwand; neue Patch-Stände ohne Änderung der Harness-Konfiguration | Ein Tag zeigt zu verschiedenen Zeitpunkten auf verschiedene Images; ein Lauf wäre nicht reproduzierbar, und ein Tag allein ist nach [`SPEC-155`](../../../spec/spezifikation.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 3 unzulässig |
-| **C — PostgreSQL und Kafka als Container per Digest, je Produkt eine Hauptversion** | Reproduzierbare Läufe durch Digest-Pins; die Testinstanzen sind die Produkte der Adapter ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)), die Referenzanwendung prüft also, was das Framework liefert | Betriebsaufwand beider Produkte in den Läufen; jeder Wechsel von Hauptversion oder Digest ist eine reviewte Änderung mit eigenen E2E-Läufen |
+| **C — PostgreSQL und Kafka als Container per Digest, je Produkt eine Hauptversion** | Reproduzierbare Läufe durch Digest-Pins; die Testinstanzen sind die Produkte der Adapter ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md), [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)), die Referenzanwendung prüft also, was das Framework liefert | Betriebsaufwand beider Produkte in den Läufen; jeder Wechsel von Hauptversion oder Digest ist eine reviewte Änderung mit eigenen E2E-Läufen |
 
 ## Konsequenzen
 
@@ -108,7 +106,8 @@ produktfrei.
   ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md)).
 - Folgepflicht: Je Produkt genau eine Hauptversion, Image per Digest in der Harness-Konfiguration ([`SPEC-187`
   Nr. 3](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung)); die Lizenzen der Treiber
-  und Clients werden im Lizenz-Gate geprüft ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)). Das gilt
+  und Clients werden im Lizenz-Gate geprüft
+  ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)). Das gilt
   auch für den Temporal-Server ([ADR-0021](./0021-workflow-engine.md)), den die weitere Komposition der
   Referenzanwendung als Testinstanz einsetzt.
 
@@ -133,7 +132,8 @@ Erneut prüfen, wenn
   erscheinen;
 - der Adapter einer Testinstanz ein anderes Produkt bindet
   ([ADR-0038](0038-postgresql-als-produkt-des-persistenzadapters.md),
-  [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md)): dann folgt die Testinstanz dem Adapter.
+  [`SPEC-298`](../../../spec/spezifikation.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)):
+  dann folgt die Testinstanz dem Adapter.
 
 ## Geschichte
 

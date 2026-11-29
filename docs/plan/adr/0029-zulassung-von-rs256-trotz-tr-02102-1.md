@@ -9,7 +9,7 @@
 **Bezug:** [`LH-RB-14`](../../../spec/lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben),
 [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
-[ADR-0011](0011-threat-modeling-und-security-architecture.md), [ADR-0027](0027-pseudonymisierung-im-framework.md)
+[ADR-0027](0027-pseudonymisierung-im-framework.md)
 
 **Schärft:** [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze),
 [`SPEC-251`](../../../spec/spezifikation.md#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1),

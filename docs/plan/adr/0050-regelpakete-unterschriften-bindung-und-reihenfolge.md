@@ -12,7 +12,7 @@
 [`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
 [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
-[ADR-0009](0009-zentraler-business-logic-catalog.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md),
+[ADR-0009](0009-zentraler-business-logic-catalog.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),

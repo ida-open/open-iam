@@ -179,7 +179,8 @@ Zeitsteuerung**.
    ([ADR-0049](0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md)), auch in Vertretung
    ([ADR-0053](0053-genehmigungsstufen-und-vertretung.md)). Genehmigung und Ausführung sind getrennte Übergänge; jeder
    ist ein Compare-and-Set, und die Ausführung ändert Zustand und Zuweisung gemeinsam oder gar nicht. Entfällt eine
-   Zustimmung (Sicherheitssperre des Zustimmenden, der vertretenen oder der festlegenden Person, Setzen der Vorgesetzten
+   Zustimmung (Sicherheitssperre des Zustimmenden oder der Identität der vertretenen bzw. festlegenden Person selbst,
+   Setzen der Vorgesetzten
    oder Benennen einer Verantwortlichen durch ihn), entfallen die der späteren Stufen mit ihr, und eine genehmigte, noch
    nicht ausgeführte Anfrage ist wieder beantragt. „Gescheitert“ trägt einen Grund aus einer geschlossenen, codierten
    Menge und entsteht nie aus einem vorübergehenden technischen Fehler oder der Sperre des Mandanten, die Ausführung

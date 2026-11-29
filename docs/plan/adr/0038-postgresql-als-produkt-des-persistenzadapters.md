@@ -15,7 +15,6 @@
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [`LH-QA-20`](../../../spec/lastenheft.md#lh-qa-20--adapter-vertragskonformität-und-abi-stabilität),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
 [ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md),
@@ -132,7 +131,7 @@ kein Lauf und keine Fundstelle stützt sie.
   ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); das Framework liefert dafür keinen zweiten Adapter.
 - Folgepflicht: Genau eine Hauptversion von PostgreSQL und des Treibers, für die der Hersteller Sicherheitskorrekturen
   bereitstellt; die Lizenz des Treibers wird im Lizenz-Gate geprüft
-  ([ADR-0013](./0013-sbom-und-software-supply-chain-security.md)).
+  ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

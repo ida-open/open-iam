@@ -261,8 +261,8 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 
 - [ ] Betreiberbindungen erneut übergeben; vorher ruhen Quellenläufe und Zielaufrufe.
 - [ ] Wurde nach der Sicherung ein Ziel [entfernt](ziele-und-quellen.md#ein-ziel-entfernen), hat es wieder seine
-  Abbildung: Führen Sie es **schon bei der Initialisierung** in der Zielkonfiguration, sonst scheitert sie mit
-  `CONNECTOR_CONFIGURATION_INVALID`, und
+  Abbildung: Führen Sie es **schon bei der Initialisierung** in der Zielkonfiguration, mit der zuletzt gültigen Kennung
+  seiner Bindung, sonst scheitert sie mit `CONNECTOR_CONFIGURATION_INVALID`, und
   [entfernen Sie es erneut](ziele-und-quellen.md#ein-ziel-entfernen), ohne es vorher neu zu binden.
 - [ ] **Innerhalb von 24 Stunden** verlorene Änderungen am Lebenszyklus wiederholen. Mit Restore-Angabe warten Rückkehr,
   Eintritt, Wiedereintritt und Löschen diese Frist ab; Austritte laufen sofort, ebenso fällige Beginne und Enden von
@@ -272,6 +272,9 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 - [ ] Erstübernahme und Zieländerungen bei Bedarf neu vorlegen und freigeben.
 - [ ] Unbestimmte Werte, deren Bestätigung verloren ist, erneut bestätigen.
 - [ ] Im Ziel prüfen, was nach der Sicherung angelegt wurde: Ein Konto ohne gespeicherte Übernahme gilt als fremd.
+  Tun Sie das, bevor jemand [ein Löschen ohne bestätigtes Konto
+  freigibt](identitaeten-verwalten.md#das-löschen-ohne-bestätigtes-konto-freigeben): Ein solches Konto kann als nie
+  verwaltet gelten und beim Löschen aktiv bleiben.
 - [ ] Den Startzustand prüfen: Ein Stand vor seinem Ende stellt ihn wieder her. Wiederholen Sie keine Öffnung
   selbsttätig.
 - [ ] Mit Messaging-Adapter: Ereignisse aus dem Verlustfenster werden abgewiesen

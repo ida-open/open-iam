@@ -14,6 +14,7 @@ bleiben leer.
 [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md),
 [ADR-0008](../../adr/0008-generischer-framework-kern.md),
 [ADR-0012](../../adr/0012-maven-modularisierung-bom-versionierung.md),
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md),
 [ADR-0057](../../adr/0057-laufzeitversionen-je-baustein.md).
 
 **Berührte Spec-Stellen:** `SPEC-024`, `SPEC-061`, `SPEC-107`, `SPEC-110`, `SPEC-199`, `SPEC-279`.

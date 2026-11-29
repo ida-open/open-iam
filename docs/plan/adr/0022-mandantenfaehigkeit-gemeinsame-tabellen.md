@@ -18,7 +18,6 @@
 [ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md),
 [ADR-0026](0026-lebenszyklus-der-identitaet.md), [ADR-0027](0027-pseudonymisierung-im-framework.md),
-[ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md),
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0050](0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
 
@@ -100,9 +99,10 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 3. **Isolation im Persistenzadapter.** Der Adapter setzt die Mandantenkennung in jede Abfrage und jede Mutation; die
    abgeleitete Schemadatei führt `tenant_id` an jeder mandantengebundenen Tabelle, Primärschlüssel und Indizes
    berücksichtigen sie, Eindeutigkeitsindizes gelten je Mandant
-   ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)). Port-Contract-Fixtures aller Ports prüfen die
-   Isolation: Ein Zugriff über die Mandantengrenze liefert nichts, ändert nichts und verrät nichts; jeder eigene Adapter
-   besteht sie ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)).
+   ([`SPEC-256`](../../../spec/spezifikation.md#spec-256--persistenzschema-ableitung-der-schemadatei)).
+   Port-Contract-Fixtures aller Ports prüfen die Isolation: Ein Zugriff über die Mandantengrenze liefert nichts, ändert
+   nichts und verrät nichts; jeder eigene Adapter besteht sie
+   ([`SPEC-078`](../../../spec/spezifikation.md#spec-078--port-contract-fixture)).
 4. **Wirkung für den Aufrufer.** Ein Objekt eines anderen Mandanten verhält sich wie ein nicht vorhandenes, mit
    demselben Fehler und ohne Hinweis auf seine Existenz. Es gibt keine mandantenübergreifende Abfrage, Auswertung oder
    Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff über Mandanten.
@@ -138,7 +138,7 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Gemeinsame Tabellen mit Mandantenkennung, Erzwingung im Persistenzadapter und Mandantenkontext an jedem Port (gewählt)** | Ein Betrieb, ein Schema und eine Schemadatei für alle Mandanten; ein Typbestand; die Isolation hängt an einer Stelle (Adapter), die Contract-Fixtures prüfen; die Mandantenverwaltung ist ein Anwendungsfall statt eines Betriebsvorgangs | Ein vergessener Filter in einem Adapter ist ein Datenleck (`THR-012`); Last und Ausfall teilen sich alle Mandanten; jeder Port, jedes Ereignis und jeder Testfall trägt den Kontext |
-| B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Schemadatei und Anlegen des Schemas je Mandant; die Mandantenverwaltung braucht DDL-Rechte, die das Framework nicht hat ([ADR-0028](0028-persistenzschema-ableitung-der-schemadatei.md)); Outbox und Audit müssen je Schema getrennt geführt werden |
+| B — Ein Schema je Mandant in einer gemeinsamen Datenhaltung | Trennung auf Schema-Ebene, ein Datenbankbetrieb | Schemadatei und Anlegen des Schemas je Mandant; die Mandantenverwaltung braucht DDL-Rechte, die das Framework nicht hat ([`LH-FA-34`](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)); Outbox und Audit müssen je Schema getrennt geführt werden |
 | C — Eine Komposition mit mandantenabhängigem Routing auf getrennte Datenhaltungen | Trennung der Daten, ein Prozess für viele Mandanten | Eine JVM bedient mehrere Datenhaltungen: Modulgrenzen sind keine Sandbox ([`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)), und ein Fehler im Routing legt die Mandanten offen; jeder neue Mandant verlangt eine Datenhaltung |
 | D — Eine Installation je Mandant, ohne Mandantenkontext an den Ports | Isolation durch Infrastruktur statt durch Code; der Kern bleibt ohne Mandantenkonzept | Betrieb, Migration und Sicherung je Mandant; keine Verwaltung der Mandanten im Framework ([`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)); ein Auftraggeber mit vielen kleinen Mandanten trägt höhere Kosten |
 | E — Mandantenfilter nur in der Fachlogik der Aufrufer, ohne Erzwingung im Adapter | Kein Eingriff in die Adapter | Die Isolation hängt an der Vollständigkeit jedes Aufrufers; ein eigener Adapter kann sie nicht erzwingen und keine Fixture prüft sie am Port |

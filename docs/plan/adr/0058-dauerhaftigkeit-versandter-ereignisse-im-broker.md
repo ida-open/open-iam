@@ -11,7 +11,7 @@
 [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
 [`LH-FA-21`](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md),
+[ADR-0006](0006-transaktionale-outbox.md),
 [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
 [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
 

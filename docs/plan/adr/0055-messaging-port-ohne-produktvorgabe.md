@@ -15,8 +15,7 @@
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [ADR-0006](0006-transaktionale-outbox.md), [ADR-0010](0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md),
-[ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md), [ADR-0046](0046-urheber-und-prozessbefehle.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
+[ADR-0046](0046-urheber-und-prozessbefehle.md), [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md),
 [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md)
 
 **Schärft:** [`ARC-009`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -64,11 +63,11 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
    [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
 3. **Ziele beim Betreiber.** Er legt Ziele und Speicher an. Der Adapter prüft, ob ihre Konfiguration dem Vertrag genügt,
    legt die Abonnements an; erst danach wird versandt und empfangen.
-4. **Zwei Adapter ohne Bevorzugung.** [ADR-0036](0036-kafka-als-produkt-des-broker-adapters.md) regelt den
-   Kafka-Adapter; der NATS-Adapter verwendet ausschließlich JetStream
-   ([`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)). Ein Prozess bindet höchstens
-   einen, alle Prozesse einer Installation denselben Broker. Weitere Adapter sind möglich und bestehen dieselben
-   Vertragsfälle.
+4. **Zwei Adapter ohne Bevorzugung.** Der Kafka-Adapter folgt
+   [`SPEC-430`](../../../spec/spezifikation.md#spec-430--messaging-adapter-für-apache-kafka); der NATS-Adapter verwendet
+   ausschließlich JetStream ([`SPEC-431`](../../../spec/spezifikation.md#spec-431--messaging-adapter-für-nats)). Ein
+   Prozess bindet höchstens einen, alle Prozesse einer Installation denselben Broker. Weitere Adapter sind möglich und
+   bestehen dieselben Vertragsfälle.
 5. **Optional.** Ohne Messaging-Adapter arbeitet das Framework mit der persistenten lokalen Queue; Kern und IAM-Module
    kennen kein Produkt.
 6. **Namen, die der Betreiber vorab kennt.** Die Verbraucherrollen haben feste Kennungen, und der Name eines Abonnements

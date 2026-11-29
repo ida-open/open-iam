@@ -89,8 +89,9 @@ bestätigtem Zuordnen**.
    ([ADR-0006](0006-transaktionale-outbox.md)), wiederholbar ohne zweite Wirkung und nach einem Abbruch fortsetzbar. Der
    Lauf wirkt kraft der freigegebenen Konfiguration; Werte zu Gunsten Beteiligter hält er zurück. Ein Austritt hängt
    nicht an einer Validierung ([ADR-0003](0003-deklarative-ausdruckssprache.md)): Weist eine die übrigen Änderungen
-   eines Datensatzes ab, der ein Austrittsdatum setzt oder vorzieht, wendet der Lauf allein das Datum an und weist den
-   Datensatz als abgewiesen mit dem Kennzeichen `EXIT_APPLIED` aus
+   eines Datensatzes zu einer bestehenden Identität ab, der ein Austrittsdatum erstmals setzt oder vorzieht, wendet der
+   Lauf allein das Datum an, verknüpft eine noch unverknüpfte Identität dabei und weist den Datensatz als abgewiesen mit
+   dem Kennzeichen `EXIT_APPLIED` aus
    ([`SPEC-359`](../../../spec/spezifikation.md#spec-359--lauf-einer-führenden-quelle) Nr. 7 a)).
 5. **Ausführung.** Worker der Module führen angeforderte und zeitgesteuerte Läufe in derselben JVM aus, je Quelle
    höchstens einen.

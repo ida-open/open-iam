@@ -150,7 +150,9 @@ Compare-and-Set**
    Freigabe, die genau die Ziele nennt: an einem entfernten Ziel und an einem Ziel, in dem belegt nie ein verwaltetes
    Konto der Identität bestand, etwa weil das Abgleichsmerkmal ein fremdes Konto trifft. „Nie“ gilt allein, wenn es
    keinen Datensatz eines verwalteten Kontos, keinen Nachweis einer Anlage und keinen offenen oder ungeklärten
-   anlegenden Auftrag gibt und das Paar auch früher kein verwaltetes Konto führte. Welche Ziele zu nennen sind, gibt der
+   anlegenden Auftrag gibt und das Paar auch früher kein verwaltetes Konto führte. Maßgeblich sind die gespeicherten
+   Datensätze, nach einem Restore im Stand der Sicherung: Ein vom System im Verlustfenster angelegtes Konto kann so als
+   nie verwaltet freigegeben werden und beim Löschen aktiv bleiben. Welche Ziele zu nennen sind, gibt der
    Port der Aufträge dem Berechtigten an. Die Freigabe ist eine entscheidende Handlung mit Selbstausschluss, der auch
    die beim Entstehen der Aufträge festgehaltenen Personen erfasst, sodass eine frühere Verantwortliche nicht freigibt.
    Dann entfernt die Provisioning-Komponente in derselben Transaktion die Aufzeichnungen der Konten und verwirft ihre

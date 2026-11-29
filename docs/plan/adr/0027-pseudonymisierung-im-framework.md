@@ -19,7 +19,7 @@
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen),
 [`LH-QA-09`](../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur),
 [ADR-0002](0002-code-first-objektmodell.md), [ADR-0006](0006-transaktionale-outbox.md),
-[ADR-0008](0008-generischer-framework-kern.md), [ADR-0011](0011-threat-modeling-und-security-architecture.md),
+[ADR-0008](0008-generischer-framework-kern.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md),

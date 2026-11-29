@@ -8,8 +8,7 @@
 
 **Bezug:**
 [`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele),
-[`LH-QA-29`](../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md)
+[`LH-QA-29`](../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e)
 
 **Schärft:**
 [`SPEC-146`](../../../spec/spezifikation.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich),
@@ -97,7 +96,8 @@ belegt je Lauf, dass die gepinnte Version die Operationen beantwortet.
   ([`LH-FA-30`](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele)); der
   eigene Emulator ist damit Voraussetzung jedes Release, und ein fehlender oder fehlgeschlagener Lauf blockiert es.
 - Folgepflicht: Je Release wird die API-Kompatibilität von OpenBao zum unterstützten Vault belegt; Images werden per
-  Digest gepinnt und im Lizenz-Gate geprüft ([ADR-0013](0013-sbom-und-software-supply-chain-security.md)).
+  Digest gepinnt und im Lizenz-Gate geprüft
+  ([`SPEC-070`](../../../spec/spezifikation.md#spec-070--vulnerability-license-policy)).
 
 ## Fitness Function (falls maschinell prüfbar)
 

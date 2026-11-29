@@ -10,7 +10,6 @@
 [`LH-RB-16`](../../../spec/lastenheft.md#lh-rb-16--active-directory-zugriff),
 [`LH-FA-44`](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel),
 [`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin),
-[ADR-0013](0013-sbom-und-software-supply-chain-security.md),
 [ADR-0018](0018-provisionierungsziele-connector-vertrag.md), [ADR-0024](0024-testumgebungen-der-cloud-ziele.md),
 [ADR-0025](0025-testinstanz-der-scim-integrations-e2e.md)
 

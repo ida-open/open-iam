@@ -317,15 +317,19 @@ nur, wenn Sie das wollen.
 **Geben Sie Attribute, aus denen Regeln Rechte, Konten oder Zuordnungen in Zielen ableiten, nicht zur Selbstpflege
 frei.**
 
-**Voraussetzungen:** der Entwurf des Modells, der Regelpakete und der Abbildungen.
+**Voraussetzungen:** der Entwurf des Modells, der Regelpakete und der Abbildungen. Für die Probe mit `simulate`: Im
+Mandanten ist schon ein Modell aktiv, es erlaubt Ihnen die Abfrage über andere (`policy.query`), und Sie dürfen die
+betroffenen Daten lesen.
 
 **Schritte:**
 
 1. Ermitteln Sie sie aus Modell, Regeln und Abbildungen; für das Modell nennt `checkModel` sie.
 2. Erlauben Sie ihre Änderung nur anderen Personen.
+3. **Beim ersten Modell:** `simulate` ist ohne aktives Modell `ACCESS_DENIED`. Legen Sie statt dessen in den Prüffällen
+   des Modells fest, dass die Änderung an der eigenen Identität verweigert wird, und prüfen Sie sie mit `checkModel`.
 
-**Erfolg:** `simulate` zeigt für eine Person, die eines dieser Attribute an der eigenen Identität ändern will, eine
-Verweigerung.
+**Erfolg:** Mit aktivem Modell zeigt `simulate` für eine Person, die eines dieser Attribute an der eigenen Identität
+ändern will, eine Verweigerung; beim ersten Modell besteht der Prüffall.
 
 **Wenn es scheitert:** Erlaubt ein Stand die Änderung noch, passen Sie ihn an und
 [geben ihn erneut frei](#ein-regelpaket-oder-modell-freigeben-und-aktivieren).

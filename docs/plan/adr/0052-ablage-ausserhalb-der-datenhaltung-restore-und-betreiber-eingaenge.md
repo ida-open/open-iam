@@ -88,9 +88,10 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    Einträge tragen Kennungen, Suchwerte und Fristen, keine Attributwerte.
 4. **Anwenden bei jeder Initialisierung.** Löschprotokoll, danach Vermerke, je Mandant und bevor etwas bedient wird,
    auch ohne vorangegangenen Restore. Ist die Ablage nicht lesbar, scheitert die Initialisierung
-   ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)). **Die Löschung gewinnt:** Führt der Stand
-   der Datenhaltung noch Beziehungen, Zuweisungen, Zugriffsdatensätze oder offene Anfragen, die das Löschen sonst
-   hindern, werden sie beim Anwenden entfernt bzw. beendet und auditiert; andere Objekte löscht das nicht
+   ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)). **Die Löschung gewinnt:** Was der Stand der
+   Datenhaltung noch auf das Objekt oder vom Objekt führt (Beziehungen, auch verwaltete, Zuweisungen,
+   Zugriffsdatensätze), wird beim Anwenden entfernt bzw. beendet und auditiert, auch wo es sonst das Löschen hindert;
+   offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht das nicht
    ([`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen) g)).
 5. **Restore.** Gibt der Betreiber ihn bei der Initialisierung an, laufen vor dem Anwenden: die ausgewiesene Lücke im
    Audit mit neuer Absicherung ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)), der Entfall offener
