@@ -221,12 +221,12 @@ flowchart TB
 | `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandantensatz liegt hinter dem Driven Port `TenantRegistry` im Grundschema, kein Typ eines Typmoduls, und führt die Zeiträume der Sperren; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 | `ARC-074` | Active-Directory-Connector | Connector für Active Directory über LDAP mit Transportabsicherung, nur Client (Driven Adapter), Artefakt `open-iam-connector-active-directory`, getrennt vom LDAP-Connector (`ARC-052`), Einbindung optional; legt Konten deaktiviert an und setzt kein Passwort; das erste Aktivieren im Verzeichnis ist keine Abweichung ([`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel)) |
 | `ARC-075` | Rollenkatalog | IAM-Modul `open-iam-access`: Rollen mit Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, bis zu drei Genehmigungsstufen, zulässigen Identitätsarten und Höchstdauer je Mandant, versioniert; jede Änderung der Rollendefinition wird erst mit der Freigabe eines anderen Principals wirksam, der nicht dieselbe Person wie der Vorschlagende ist und dessen Person die Rolle weder trägt noch offen angefragt hat; das Audit nennt nur Kennungen, Berechtigungsnamen und Kennzeichen; einziger Schreibweg für Rollen ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)) |
-| `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion Genehmigungskennzeichen, Höchstdauer, Zustand und Art der Identität, Selbstzuweisung, auslösende Personen und Funktionstrennung je Person mit gültigen Ausnahmen, auch beim Benennen einer Verantwortlichen aus `ARC-091` ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), SPEC-309) |
+| `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion die Genehmigungspflicht (Genehmigungskennzeichen oder Rechte in einem Ziel mit Identitäten auf einer Gruppenklasse), Höchstdauer, Zustand und Art der Identität, Selbstzuweisung, auslösende Personen und Funktionstrennung je Person mit gültigen Ausnahmen, auch beim Benennen einer Verantwortlichen aus `ARC-091` ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), SPEC-309) |
 | `ARC-077` | Zugriffsanfragen und Genehmigung | IAM-Modul `open-iam-governance`: Zustandsmaschine der Anfrage auf eine Rolle oder auf den Zugriff auf ein einzelnes Objekt, Sammelanfragen als gemeinsam geprüfte und eingereichte Einzelanfragen (SPEC-436), Entscheidung in Stufen durch Verantwortliche, benannte Genehmigende, die Vorgesetzte des Begünstigten (`ARC-091`) oder eine Vertretung (`ARC-111`) mit ausdrücklicher Erlaubnis der Policy, Vier-Augen-Regel, Entfall von Zustimmungen, Ausführung über `ARC-076` bzw. `ARC-109`, Scheitern offener Anfragen beim Austritt und Löschen des Begünstigten und beim Löschen des Zielobjekts ([`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
 | `ARC-078` | Funktionstrennung | Regeln als Teil des Regelkatalogs (`ARC-019`, Freigabe wie Regelpakete, `ARC-025`); IAM-Modul `open-iam-governance`: Genehmigung befristeter Ausnahmen und Meldung bestehender Konflikte; die Prüfung je Person selbst liegt in `ARC-076` ([`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod)) |
 | `ARC-079` | Rezertifizierung | IAM-Modul `open-iam-governance`: Kampagnen je Mandant mit Umfang, Prüfenden und Frist, angelegt nur mit Prüfenden, denen die Policy das Entscheiden erlaubt; mit automatischem Entzug gestartet erst mit Zustimmung einer zweiten Person zu einem vorher gezeigten Umfang mit Prüfsumme und nur, wenn über jede Position ein Prüfender entscheiden darf; kein automatischer Entzug, wenn die Frist in einer Mandantensperre lag oder die Kampagne im Stand eines angegebenen Restores bestand; auch über Zugriffe aus Zugriffsangeboten; Bestätigen und Entziehen über `ARC-076` bzw. `ARC-109`, Entscheidung auch in Vertretung (`ARC-111`), Entscheiden und Lesen durch Prüfende und Security Officer nur mit ausdrücklicher Erlaubnis der Policy, Eskalation an den Security Officer, Ergebnisbericht, pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung)) |
 | `ARC-080` | Berechtigungsberichte | IAM-Modul `open-iam-governance`: lesender Use Case nach Identität, Rolle und Zugriffsangebot mit Herkunft, maschinenlesbarer Export; pseudonymisierte Attribute nur als Pseudonym ([`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte)) |
-| `ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen und Zugriffen, Antragsfrist und Ausführung genehmigter Anfragen, Ablauf von Ausnahmen und Vertretungen und Fristende von Kampagnen, je Mandant in dessen Kontext, idempotent und nachholend (SPEC-315) |
+| `ARC-081` | Zeitsteuerung der Governance | Worker (Driving Adapter, Paket `adapter.driving` in `open-iam-access` und `open-iam-governance`): Beginn und Ende von Zuweisungen und Zugriffen, Antragsfrist und Ausführung genehmigter Anfragen, Ablauf von Ausnahmen und Vertretungen, Fristende von Kampagnen und Verfall ihrer nicht zugestimmten Starts, je Mandant in dessen Kontext, idempotent und nachholend (SPEC-315) |
 | `ARC-082` | Autorisierungsschritt und Policy-Port | Kern: Der Schritt (`blf-security`) prüft vor jedem Zugriff Mandant, Identität und Systemrolle (Port `SystemRoleProvider`) und fragt den Driven Port `PolicyPort` (`blf-api`); Bedingungen des Frameworks gelten neben jeder Erlaubnis; bei einer Entscheidung in Vertretung fragt der Use Case den Port auch über die vertretene Person (SPEC-382, SPEC-383) |
 | `ARC-083` | Ausgelieferte Policy | Kern, optionales Modul `blf-policy`: Umsetzung des `PolicyPort` im Prozess ohne eigenen Datenbestand, wertet das aktivierte Berechtigungsmodell mit Prüffällen über `PolicyDataSource` aus (SPEC-384, SPEC-385) |
 | `ARC-084` | Berechtigungsabfragen | Driving Port `PolicyQueryPort` (`blf-api`, Umsetzung `blf-policy`): Prüfen, Erklären, Auflisten, Modell prüfen und simulieren ([`LH-FA-51`](lastenheft.md#lh-fa-51--berechtigungsabfragen), SPEC-387) |
@@ -241,7 +241,7 @@ flowchart TB
 | `ARC-093` | Führende Quellen | `open-iam-identity`: Konfiguration mit Freigabe, Lauf mit Schutzschwellen, Zurückhaltung für Beteiligte, Verknüpfungen und Sperren (`SourcePort`; [`LH-FA-45`](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen); SPEC-356 bis SPEC-362) |
 | `ARC-094` | CSV-Adapter der führenden Quelle | Driven Adapter `open-iam-source-csv` zum Driven Port `IdentitySource`, Einbindung optional (SPEC-358) |
 | `ARC-095` | Bestandsaufnahme und Kontohandlungen | `open-iam-provisioning`: Konten je Ziel lesen und einstufen, Zuordnen, Ausnehmen, Erstübernahme, Eigentumsnachweis, Schutz des Abgleichsmerkmals (`InventoryPort`; [`LH-FA-46`](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten); SPEC-363 bis SPEC-365) |
-| `ARC-096` | Zielkonfiguration mit Freigabe | `open-iam-provisioning`: Abbildung und automatische Erstübernahme (`TargetMappingPort`, `TargetAdoptionPort`), Freigabe durch eine zweite Person, Neuableitung des Sollzustands (SPEC-408); das Entfernen eines Ziels durch den Betreiber lässt die Abbildung entfallen (SPEC-357 Nr. 4) |
+| `ARC-096` | Zielkonfiguration mit Freigabe | `open-iam-provisioning`: Abbildung und automatische Erstübernahme (`TargetMappingPort`, `TargetAdoptionPort`), Freigabe durch eine zweite Person, abgewiesen bei Rechten an Gruppen über nicht genehmigte Zuweisungen (SPEC-309 Nr. 8), Neuableitung des Sollzustands (SPEC-408); das Entfernen eines Ziels durch den Betreiber lässt die Abbildung entfallen (SPEC-357 Nr. 4) |
 | `ARC-097` | Dauerhafte Vermerke und Löschprotokoll | Driven Ports `DurableMarkArchive` und `DeletionLogArchive` zu einem Ablageort außerhalb der wiederherzustellenden Datenhaltung mit ausstehenden Einträgen in der Datenhaltung; mitgeliefert ist `ARC-102`, abschaltbar nur ausdrücklich mit Begründung (SPEC-125, SPEC-362, SPEC-411) |
 | `ARC-098` | Worker der Zuordnung, Quellen und Bestandsaufnahme | Driving Adapter im Paket `adapter.driving` von `open-iam-identity` und `open-iam-provisioning`: Verfall von Anforderungen, Quellenläufe, Bestandsaufnahmen, Ende von Ausnehmungen, Neuableitung nach einer Zielfreigabe (SPEC-279 Nr. 2) |
 | `ARC-101` | Worker des Kerns | Driving Adapter im Paket `adapter.driving` von `blf-engine` (Neuberechnung, Aktivierungsauftrag, Entfernen abgelaufener Zeilen versandter Ereignisse) und `blf-process` (Abbruch von Prozessinstanzen, Ausführen bzw. Wecken der Instanzen), im Prozess der Anwendung, auch ohne Messaging- und Prozess-Adapter (SPEC-279 Nr. 2); ebenso von `blf-security` (Prüfpunkte der Audit-Ketten, Läufe der Pseudonymisierung) |
@@ -329,8 +329,8 @@ einer lokalen UnitOfWork.
 
 Braucht ein Modul, etwa die Object-Komponente oder `open-iam-identity`, eine Leistung eines Moduls, von dem es nicht
 abhängen darf, ruft es einen Vertrag auf, den jenes Modul implementiert; so bleibt die Compile-Richtung erhalten. Diese
-Verträge sind keine Driving Ports. Welche Pflicht sind, steht in SPEC-341 Nr. 1, SPEC-366 Nr. 1, SPEC-388 Nr. 1 und
-SPEC-440 Nr. 6.
+Verträge sind keine Driving Ports. Welche Pflicht sind, steht in SPEC-309 Nr. 8, SPEC-341 Nr. 1, SPEC-366 Nr. 1,
+SPEC-388 Nr. 1 und SPEC-440 Nr. 6.
 
 | Vertrag | Deklariert in | Implementiert von | Aufgerufen von |
 | --- | --- | --- | --- |
@@ -362,6 +362,8 @@ SPEC-440 Nr. 6.
 | `ProcessActivity` | `blf-api` | Anwendung | Prozesskomponente |
 | `DesiredStateParticipant` | `open-iam-api` | `open-iam-provisioning` | `open-iam-identity`, `open-iam-access` |
 | `DurableMarkLedger` | `open-iam-api` | `open-iam-identity` | `open-iam-provisioning` |
+| `GroupTargetPermissions` | `open-iam-api` | `open-iam-provisioning` | `open-iam-access` |
+| `UnapprovedAssignments` | `open-iam-api` | `open-iam-access` | `open-iam-provisioning` |
 | `TargetRemovalParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei der Übernahme der Bindungen |
 | `AuditRecovery` | `blf-api` | `blf-security` | Initialisierung (`ARC-103`) |
 
@@ -911,7 +913,8 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Beim Löschen eines Mandanten werden die Schlüssel der Pseudonymisierung entfernt; der Schlüssel zur Prüfung seiner Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung seiner Ereignisse erhalten | `ARC-056`, `ARC-062`, `ARC-073` | SPEC-222, SPEC-235 Nr. 5, SPEC-301 |
 | Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist alle Aufrufe in ihm ab; jede Verwaltungsoperation ist auditiert | `ARC-073`, `ARC-006`, `ARC-056` | SPEC-123, SPEC-126, SPEC-301 |
 | Ein Principal im Mandantenkontext kann nur den eigenen Mandanten sperren, kein anderer Übergang steht ihm offen; die Berechtigung teilt die Policy des Mandanten zu, Deny-by-default | `ARC-073`, `ARC-006`, `ARC-071` | SPEC-301, SPEC-302 |
-| Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei Genehmigungskennzeichen nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
+| Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei genehmigungspflichtiger Rolle nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
+| Eine Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine Gruppenklasse legt, ist genehmigungspflichtig; keine Freigabe von Rollenänderung oder Abbildung lässt eine solche Rolle mit nicht genehmigter Zuweisung entstehen | `ARC-076`, `ARC-075`, `ARC-096` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), SPEC-309 Nr. 8 |
 | Eine Beziehung der Art eines wirksamen Angebots entsteht auf jedem Weg nur nach der Zugriffsschranke; ein Angebot ändert sich nur mit einer zweiten Person | `ARC-109` | SPEC-423, SPEC-424 |
 | Der Bestellkatalog zeigt nur Zulässiges mit festen Feldern und sagt ohne Leserecht nichts über den Stand anderer | `ARC-110` | SPEC-413 |
 | Eine Vertretung ist befristet, nicht weitergebbar, gibt Leserecht allein für Anfragen, die gerade in Vertretung entschieden werden dürfen, und braucht eine eigene Erlaubnis; niemand zählt in einer Anfrage doppelt | `ARC-111`, `ARC-077` | SPEC-412, SPEC-310 Nr. 4 c) |
@@ -1260,10 +1263,12 @@ deaktiviert hat, verlangt sein Sollzustand weder aktiv noch deaktiviert. Später
 dem Sollzustand; lehnt das Verzeichnis eine Reaktivierung ab, endet der Auftrag im dauerhaften Fehler.
 
 Kein Connector löscht eine Gruppe. Eine Abbildung, die Identitäten auf eine Gruppenklasse legt, weisen die Connectoren
-für SCIM, LDAP und Active Directory bei ihrer Prüfung ab; bei den Cloud- und Infrastruktur-Zielen ist sie zulässig,
-und Verlassen und Deaktivieren entziehen dort die Zuordnungen der Gruppe (SPEC-137). Die Richtung ist nach innen:
-Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele liegen allein im
-jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen Connector (SPEC-137).
+für SCIM, LDAP und Active Directory bei ihrer Prüfung ab; bei den Cloud- und Infrastruktur-Zielen ist sie zulässig, und
+Verlassen und Deaktivieren entziehen dort die Zuordnungen der Gruppe (SPEC-137). Der Connector meldet dabei, ob die
+Abbildung Identitäten auf eine Gruppenklasse legt; Rollen mit Rechten dort sind genehmigungspflichtig (SPEC-309 Nr. 8).
+Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele
+liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen
+Connector (SPEC-137).
 
 ## Messaging — ARC-104 bis ARC-106
 
@@ -1425,11 +1430,11 @@ stehen in der Spezifikation; die Sicht zeigt nur, wo sie stecken.
   nur über diese Use Cases.
 - b) **Zuweisungsschranke (`ARC-076`).** Jede Zuweisung entsteht auf diesem einen Weg, gleich ob aus einer genehmigten
   Anfrage, direkt, aus einem Prozess des Regelkatalogs (`ARC-087`) oder als Verlängerung. Die Schranke prüft in der
-  Transaktion des Schreibens Genehmigungskennzeichen, Höchstdauer, Zustand und Art der Identität und Funktionstrennung
-  je Person mit gültigen Ausnahmen; sie weist eine direkte Zuweisung an die eigene Person und eine Zuweisung an
-  auslösende Personen einer Verarbeitung ab (SPEC-309 Nr. 3). Zuweisungen an die Identitäten derselben Person und das
-  Benennen ihrer Verantwortlichen werden dabei gegeneinander serialisiert. Die Sollzustandsberechnung (`ARC-005`) liest
-  nur wirksame Zuweisungen.
+  Transaktion des Schreibens die Genehmigungspflicht aus Kennzeichen und Rechten an Gruppen, Höchstdauer, Zustand und
+  Art der Identität und Funktionstrennung je Person mit gültigen Ausnahmen; sie weist eine direkte Zuweisung an die
+  eigene Person und eine Zuweisung an auslösende Personen einer Verarbeitung ab (SPEC-309 Nr. 3). Zuweisungen an die
+  Identitäten derselben Person und das Benennen ihrer Verantwortlichen werden dabei gegeneinander serialisiert. Die
+  Sollzustandsberechnung (`ARC-005`) liest nur wirksame Zuweisungen.
 - c) **Anfragen (`ARC-077`).** Eine Anfrage hat sieben Zustände (Diagramm). Rolle bzw. Zugriffsangebot legen bis zu drei
   Genehmigungsstufen fest, die nacheinander entschieden werden: Vorgesetzte des Begünstigten (`ARC-091`),
   Verantwortliche (der Rolle bzw. des Zielobjekts) oder benannte Genehmigende. Statt selbst bestimmt zu sein, kann
@@ -1452,14 +1457,13 @@ stehen in der Spezifikation; die Sicht zeigt nur, wo sie stecken.
   der Kampagne eskaliert das Fristende nur. Eine Kampagne entsteht nur, wenn die Policy (`ARC-006`) jedem benannten
   Prüfenden das Entscheiden erlaubt und niemand sich selbst benennt. Eine angelegte Kampagne wird nicht geändert. Legt
   sie den automatischen Entzug fest, wird ihr Start vorgelegt, und sie startet erst mit der Zustimmung einer zweiten
-  Person (`ARC-089`), nicht der anlegenden oder vorlegenden; ein Restore lässt eine offene Vorlage verfallen. Die
-  Zustimmende ruft vorher den Umfang ab, gefiltert auf das, was sie lesen darf, und nennt dessen Prüfsumme, die auch das
-  Verborgene erfasst; bei geändertem Umfang, fehlendem Leserecht oder einer Position, über die kein benannter Prüfender
-  entscheiden darf, wird abgewiesen (SPEC-312 Nr. 7). Liegt die Frist
-  in einem Sperrzeitraum des Mandanten (`ARC-073`) oder bestand die Kampagne im Stand eines angegebenen Restores,
-  entzieht das Fristende dauerhaft nicht, sondern eskaliert (SPEC-312 Nr. 8). Prüfende und der Security Officer
-  entscheiden und lesen nur mit ausdrücklicher Erlaubnis der Policy. Der Bericht liest den aktuellen Stand und löst
-  keine Rückführung aus.
+  Person (`ARC-089`), nicht der anlegenden oder vorlegenden; ein Restore und das Fristende lassen eine offene Vorlage
+  verfallen. Die Zustimmende ruft vorher den Umfang ab, gefiltert auf das, was sie lesen darf, und nennt dessen
+  Prüfsumme, die auch das Verborgene erfasst; bei geändertem Umfang, fehlendem Leserecht oder einer Position, über die
+  kein benannter Prüfender entscheiden darf, wird abgewiesen (SPEC-312 Nr. 7). Liegt die Frist in einem Sperrzeitraum
+  des Mandanten (`ARC-073`) oder bestand die Kampagne im Stand eines angegebenen Restores, entzieht das Fristende
+  dauerhaft nicht, sondern eskaliert (SPEC-312 Nr. 8). Prüfende und der Security Officer entscheiden und lesen nur mit
+  ausdrücklicher Erlaubnis der Policy. Der Bericht liest den aktuellen Stand und löst keine Rückführung aus.
 - f) **Zeitsteuerung (`ARC-081`).** Ein Worker je Modul führt die zeitgesteuerten Übergänge als Auslöser System aus,
   nach dem Muster von `ARC-060`, darunter Beginn und Ende von Zugriffen und den Ablauf von Vertretungen.
 
@@ -1990,16 +1994,17 @@ sequenceDiagram
     alt nicht berechtigt
       T-->>V: Abweisung, keine Änderung
     else berechtigt
-      T->>P: Mandantensatz ändern
+            T->>P: Mandantensatz ausschließlich sperren und ändern, nach dem Rechtezähler
       T->>U: Ereignis in der Kette des Mandanten, in derselben Transaktion
       T-->>V: Ergebnis
     end
     M->>T: eigenen Mandanten sperren (Kontext des Mandanten)
-    T->>Y: Berechtigung zum Sperren des eigenen Mandanten prüfen
+        T->>Y: Zustand und Berechtigung zum Sperren des eigenen Mandanten prüfen, ohne Sperre
     alt Mandant gesperrt, nicht berechtigt oder anderer Übergang
       T-->>M: Abweisung, keine Änderung
     else berechtigt
-      T->>P: Mandant sperren
+            T->>P: Rechtezähler und Satz sperren, Zustand und Berechtigung erneut prüfen, Mandant sperren
+
       T->>U: Ereignis in der Kette des Mandanten, in derselben Transaktion
       T-->>M: Ergebnis
     end

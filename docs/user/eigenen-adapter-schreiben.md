@@ -272,6 +272,10 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 
 ## Nachschlagen: Besonderheiten je Port
 
+- `TenantRegistry`: `insert` und `update` speichern jedes Feld des Mandanten unverändert, auch alle Sperrzeiträume
+  (`locks`); `update` ist ein Compare-and-Set auf die Version. Eine geteilte bzw. ausschließliche Sperre aus `find` hält
+  bis zum Ende der Transaktion, und eine wartende ausschließliche geht später angeforderten geteilten vor. Ohne die
+  Sperrzeiträume entziehen Kampagnen, deren Frist in einer Mandantensperre lag. Das Testkit führt dafür Vertragsfälle.
 - `PolicyPort`: ohne zutreffende Erlaubnis und bei Fehlern verweigern, nichts über einen Entzug hinaus halten.
 - `SecretProvider`: `resolve(ref)` liefert zu `SecretRef { scope, name }` genau einen Wert der Art `PASSWORD`,
   `BEARER_TOKEN`, `CLIENT_CREDENTIALS { clientId, clientSecret }` oder `KEY_AND_CERTIFICATE_CHAIN`. Die Referenz steht
@@ -324,10 +328,12 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   nie aus eigener Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
 - `ProvisioningTarget`: `targetType`, `checkMapping`, `readState`, `apply`, `listAccounts`.
-  - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`,
-    Eigentumsnachweis) und nennt je Verstoß den Feldpfad ohne Wert. Hat Ihr Ziel Gruppenklassen, melden Sie für eine
-    Abbildung auf eine davon `accountDelete` falsch und löschen Sie nie eine Gruppe: Das Framework kennt Ihre Klassen
-    nicht und prüft das nicht selbst.
+  - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`, Eigentumsnachweis)
+    und nennt je Verstoß den Feldpfad ohne Wert. Hat Ihr Ziel Gruppenklassen, melden Sie für eine Abbildung, die
+    Identitäten auf eine davon legt, `accountDelete` falsch und `identityOnGroup` wahr, sonst `identityOnGroup` falsch,
+    und löschen Sie nie eine Gruppe. Das Framework kennt Ihre Klassen nicht und prüft das nicht selbst: Von
+    `identityOnGroup` hängt ab, ob [Rollen mit Rechten dort eine Genehmigung
+    brauchen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben).
   - `readState` und `listAccounts` schreiben nie; mehr als ein Treffer ist `MATCH_AMBIGUOUS`.
   - `apply` schreibt allein die Differenz zur Zielvorgabe und übernimmt nie ein vorhandenes Objekt
     (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht

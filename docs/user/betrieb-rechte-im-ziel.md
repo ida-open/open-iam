@@ -70,12 +70,14 @@ Zurücksetzen von Passwörtern, kein Recht auf Gruppen- oder Richtliniendefiniti
 ### AWS IAM (`aws-iam`)
 
 Permissions Boundary an der Identität. Anhängen und Lösen nur für die benannten verwalteten Policies (Bedingung auf die
-Policy-ARN) und die benannten Benutzer, Gruppen und Rollen. Kein Anlegen oder Ändern von Policies oder Rollen, keine
-Zuordnung an die Identität des Connectors selbst.
+Policy-ARN) und die benannten Benutzer, Gruppen und Rollen. Kein Löschen von Benutzern oder Gruppen (`iam:DeleteUser`,
+`iam:DeleteGroup`), kein Anlegen oder Ändern von Policies oder Rollen, keine Zuordnung an die Identität des Connectors
+selbst.
 
 ### AWS IAM Identity Center (`aws-identity-center`)
 
-Rechte nur für die benannten Berechtigungssätze, Konten und Identity-Store-Objekte. Kein Anlegen oder Ändern von
+Rechte nur für die benannten Berechtigungssätze, Konten und Identity-Store-Objekte. Kein Löschen von Benutzern oder
+Gruppen im Identity Store (`identitystore:DeleteUser`, `identitystore:DeleteGroup`), kein Anlegen oder Ändern von
 Berechtigungssätzen.
 
 ### Kubernetes RBAC (`kubernetes`)
@@ -85,8 +87,8 @@ Recht an Rollen-Definitionen.
 
 ### HashiCorp Vault (`vault`)
 
-Policy nur auf die Pfade der Abbildung (Entities, Gruppen, Zuordnung zu den benannten Policies). Kein Schreibrecht auf
-Policy-Definitionen und andere Mounts.
+Policy nur auf die Pfade der Abbildung (Entities, Gruppen, Zuordnung zu den benannten Policies), auf den Pfaden der
+Gruppen ohne `delete`. Kein Schreibrecht auf Policy-Definitionen und andere Mounts.
 
 ### Azure RBAC (`azure`)
 
@@ -95,7 +97,8 @@ Rollenzuweisung). Kein Recht an Rollendefinitionen.
 
 ### Google Workspace / Cloud Identity (`google`)
 
-Delegierte Rolle nur für Benutzer, Gruppen und Gruppenmitgliedschaften des Geltungsbereichs, kein Administratorrecht.
+Delegierte Rolle nur für Benutzer, Gruppen und Gruppenmitgliedschaften des Geltungsbereichs, ohne das Recht, Gruppen zu
+löschen, soweit sich das getrennt vergeben lässt; kein Administratorrecht.
 
 ### Datenbank über JDBC (`jdbc:postgresql`)
 

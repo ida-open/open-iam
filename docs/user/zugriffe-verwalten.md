@@ -95,9 +95,10 @@ Kennzeichen, **nicht** Name, Beschreibung oder Typerweiterungen: Diese stehen in
 Löschen der Rolle verloren. Brauchen Sie sie für Prüfungen, bewahren Sie sie selbst auf.
 
 **Wenn es scheitert:** Passt die Änderung nicht mehr (etwa Zuweisung zu einer zu löschenden Rolle), wird die Freigabe
-abgewiesen, und die Änderung bleibt offen. Weitere Gründe: `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`,
-`ACCESS_DENIED`, `SELF_APPOINTMENT_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `ROLE_CHANGE_STATE_INVALID` (nicht mehr
-offen).
+abgewiesen, und die Änderung bleibt offen. `ROLE_APPROVAL_REQUIRED`: Die geänderte Rolle gäbe [Rechte an
+Gruppen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben) und hat Zuweisungen ohne
+genehmigte Anfrage; entziehen Sie diese zuerst. Weitere Gründe: `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`,
+`ACCESS_DENIED`, `SELF_APPOINTMENT_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `ROLE_CHANGE_STATE_INVALID` (nicht mehr offen).
 
 **Wirkung der Freigabe:**
 
@@ -301,9 +302,11 @@ lassen sich im Voraus festlegen.
 
 **Wann:** wenn eine Rolle ohne Genehmigung zugewiesen oder eine Zuweisung ohne Anfrage beendet werden soll.
 
-**Voraussetzungen:** `role.assign` bzw. `role.revoke`. Zum Zuweisen trägt die Rolle kein Genehmigungskennzeichen, die
-Identität ist nicht ausgetreten oder gelöscht (eine Dienstidentität hat eine wirksame Verantwortliche), und sie
-gehört nicht zu Ihrer Person.
+**Voraussetzungen:** `role.assign` bzw. `role.revoke`. Zum Zuweisen braucht die Rolle keine Genehmigung (kein
+Genehmigungskennzeichen und keine [Rechte an
+Gruppen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben)), die Identität ist nicht
+ausgetreten oder gelöscht (eine Dienstidentität hat eine wirksame Verantwortliche), und sie gehört nicht zu Ihrer
+Person.
 
 **Schritte (`RoleAssignmentPort`):**
 
@@ -326,7 +329,7 @@ entziehen), `OWN_ADVANTAGE_REJECTED`, `ACCESS_DENIED`.
 
 - Braucht eine Rolle eine Genehmigung, weist das Framework jede direkte Zuweisung ab, auch aus dem Regelkatalog und
   auch, wenn Ihre Anwendung die Anfragen nicht einbindet. Soll eine Regel zuweisen, heben Sie das Kennzeichen auf
-  (Rollenänderung mit Freigabe).
+  (Rollenänderung mit Freigabe); bei Rechten an Gruppen hilft das nicht.
 - Niemand weist sich selbst eine Rolle direkt zu, auch keiner verantworteten Dienstidentität und auch nicht ohne
   Genehmigungskennzeichen.
 - Ohne Anfrage möglich bleiben der direkte Entzug (soweit erlaubt), Entzüge durch Lebenszyklus, Fristende und
@@ -479,6 +482,12 @@ abhängt. Leitet das Modell das Entscheiden aus der Benennung ab, zählt die vor
 
 - Legen Sie an und starten Sie mit einem Principal, dem eine Identität zugeordnet ist, etwa nicht allein über eine
   Automatisierung ohne Zuordnung. Ohne sie gelingen beide Schritte, aber die Zustimmung scheitert.
+- Halten Sie den Umfang überschaubar und teilen Sie sehr große auf mehrere Kampagnen auf: Eine Obergrenze gibt es nicht,
+  aber Vorschau und Zustimmung arbeiten über den ganzen Umfang, ein Sperren des Mandanten wartet auf eine laufende
+  Zustimmung, und sie kann an einer Zeitgrenze scheitern.
+- Klären Sie vorab Konflikte der Funktionstrennung: Eine Zuweisung mit Konflikt ohne gültige Ausnahme kann niemand
+  bestätigen, und sie wird **am Fristende entzogen, auch wenn ein Prüfender sie behalten will**. Behalten lässt sie sich
+  nur mit einer vorher [genehmigten Ausnahme](#eine-ausnahme-von-der-funktionstrennung-genehmigen).
 - Benennen Sie die Prüfenden so, dass über jede Zuweisung und jeden Zugriff mindestens einer entscheiden darf: Niemand
   entscheidet über eigene oder über die einer verantworteten Dienstidentität. Benennen Sie mehrere, damit nicht der
   Ausfall eines Einzelnen die Zustimmung verhindert; die Kampagne lässt sich nicht ändern.
@@ -531,16 +540,28 @@ einer verantworteten Dienstidentität. Vertretungen zählen dabei nicht.
 
 **Erfolg:** Nach der Zustimmung läuft die Kampagne; ohne Zuweisung und Zugriff im Umfang ist sie abgeschlossen. Nach
 Ablehnung oder Rücknahme ist sie nicht gestartet und lässt sich erneut vorlegen, solange die Frist in der Zukunft liegt.
-Audit `RECERTIFICATION_CHANGE`, Ereignis `RecertificationCampaignChanged.v1`.
+**Stimmt bis zur Frist niemand zu, verfällt die Vorlage:** Die Kampagne prüft nichts und lässt sich nicht mehr starten,
+eine Eskalation oder Nachricht gibt es nicht. Überwachen Sie vorgelegte Kampagnen und
+[legen Sie nach dem Verfall eine neue an](#eine-rezertifizierungskampagne-anlegen). Audit `RECERTIFICATION_CHANGE`,
+Ereignis `RecertificationCampaignChanged.v1`.
 
 **Wenn es scheitert:** `CAMPAIGN_SCOPE_CHANGED` (keine Prüfsumme, oder der Umfang hat sich seit der Vorschau geändert:
-neue Vorschau), `FOUR_EYES_VIOLATION` (angelegt oder vorgelegt von Ihrer Person), `SELF_APPOINTMENT_REJECTED`
-(Sie sind als Prüfende benannt), `ACCESS_DENIED` (Berechtigung oder Leserecht auf einen Teil des Umfangs fehlt, oder die
-anlegende bzw. vorlegende Person ist gesperrt oder ausgetreten), `CAMPAIGN_REVIEWER_MISSING`
-([Prüfender fehlt](#wenn-für-den-umfang-ein-prüfender-fehlt)), `IDENTITY_CONTEXT_MISSING` (Ihnen, der anlegenden oder
-der vorlegenden Person ist keine Identität zugeordnet; siehe darunter), `OWN_ADVANTAGE_REJECTED` (der Entzug brächte
-einer der drei Personen etwas), `CAMPAIGN_STATE_INVALID` (nicht vorgelegt oder Frist erreicht),
-`OBJECT_VERSION_CONFLICT`.
+neue Vorschau), `FOUR_EYES_VIOLATION` (angelegt oder vorgelegt von Ihrer Person), `SELF_APPOINTMENT_REJECTED` (Sie sind
+als Prüfende benannt), `ACCESS_DENIED` (Berechtigung oder Leserecht auf einen Teil des Umfangs fehlt, Ihre Identität ist
+nicht aktiv, oder die anlegende bzw. vorlegende Person ist gesperrt oder ausgetreten;
+[Abhilfe](#nachschlagen-fehlerbilder)), `CAMPAIGN_REVIEWER_MISSING` ([Prüfender
+fehlt](#wenn-für-den-umfang-ein-prüfender-fehlt)), `IDENTITY_CONTEXT_MISSING` (Ihnen, der anlegenden oder der
+vorlegenden Person ist keine Identität zugeordnet; siehe darunter), `OWN_ADVANTAGE_REJECTED` (der Entzug brächte einer
+der drei Personen etwas), `CAMPAIGN_STATE_INVALID` (nicht vorgelegt oder Frist erreicht), `OBJECT_VERSION_CONFLICT`.
+
+**Ändert sich der Umfang laufend:** Jede Änderung zwischen Vorschau und Zustimmung verlangt eine neue Vorschau. Stimmen
+Sie unmittelbar nach dem Abruf zu, in einer Zeit mit wenig Bewegung (etwa außerhalb von Läufen führender Quellen und
+Fristenden), oder lehnen Sie ab und legen eine Kampagne mit engerem Umfang an.
+
+**Anlegende oder vorlegende Person gesperrt oder ausgetreten:** Ist es die vorlegende, lehnen Sie ab und lassen eine
+andere Person erneut vorlegen. Ist es die anlegende, hilft auch erneutes Vorlegen nicht:
+[Legen Sie eine neue Kampagne an](#eine-rezertifizierungskampagne-anlegen). Nach dem Aufheben einer Sperre gelingt die
+Zustimmung wieder.
 
 **Fehlt eine Identität:** Fehlte sie beim Vorlegen, ziehen Sie zurück oder lehnen ab und lassen mit Identität erneut
 vorlegen. Fehlte sie beim Anlegen, [legen Sie eine neue Kampagne an](#eine-rezertifizierungskampagne-anlegen). Wurde
@@ -629,7 +650,9 @@ das Entscheiden nicht, bleiben die Positionen überfällig.
 
 **Grenzen:** Nach einem Restore ohne Restore-Angabe, nach anderen Ausfällen und nach einer Sperre, die vor der Frist
 endet oder erst nach ihr beginnt, wirkt der automatische Entzug ohne weitere Prüfung, auch wenn die Prüfenden bis dahin
-nicht entscheiden konnten.
+nicht entscheiden konnten. Ob eine Sperre die Frist erfasst, setzt gleichlaufende Uhren aller Instanzen voraus:
+Synchronisieren Sie sie, sonst kann eine Sperre um den Fristzeitpunkt falsch eingeordnet werden, und es wird ganz oder
+teilweise doch entzogen.
 
 ## Berechtigungsberichte abrufen
 
@@ -735,7 +758,8 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 | Rollenänderung wirkt nicht | Freigabe fehlt | [Freigabe](#eine-rollenänderung-freigeben) einholen |
 | Zweite Änderung derselben Rolle abgewiesen | Eine ist offen | Freigeben, ablehnen oder zurückziehen |
 | Freigabe abgewiesen | Dieselbe Person, Freigebender trägt oder beantragt die Rolle, Änderung bringt einem etwas, Berechtigung fehlt, Änderung passt nicht mehr | Andere Person; Hindernis beseitigen |
-| Direkte Zuweisung abgewiesen | Genehmigung nötig oder eigene Person | Zugriff beantragen |
+| Direkte Zuweisung abgewiesen | Genehmigung nötig (Kennzeichen oder Rechte an Gruppen) oder eigene Person | Zugriff beantragen |
+| Freigabe einer Rolle oder Abbildung `ROLE_APPROVAL_REQUIRED` | Zuweisungen ohne genehmigte Anfrage bei Rechten an Gruppen | [Zuvor entziehen](ziele-und-quellen.md#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben) |
 | `ACCESS_BUNDLE_REJECTED` | Ein Posten der Sammelanfrage ist unzulässig | Fehler je Posten beheben, [erneut einreichen](#mehrere-zugriffe-auf-einmal-beantragen) |
 | `MANAGER_MISSING` | Keine wirksame Vorgesetzte | Vorgesetzte setzen bzw. bestätigen |
 | `TARGET_RESPONSIBLE_MISSING` | Zielobjekt ohne wirksame Verantwortliche | Verantwortliche setzen oder bestätigen |
@@ -746,7 +770,9 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 | Kampagne beim Anlegen abgewiesen | Unter anderem: ein Prüfender ohne Erlaubnis | Policy ergänzen, erneut anlegen |
 | Kampagne mit automatischem Entzug läuft nicht | Zustimmung der zweiten Person fehlt | [Zustimmen lassen](#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen) |
 | `CAMPAIGN_SCOPE_CHANGED` bei der Zustimmung | Keine Prüfsumme, oder der Umfang hat sich geändert | [Neue Vorschau](#dem-start-einer-kampagne-mit-automatischem-entzug-zustimmen) |
-| Zustimmung zum Start `ACCESS_DENIED`, obwohl berechtigt | Leserecht auf einen Teil des Umfangs fehlt | Leserechte ergänzen oder andere Person |
+| Zustimmung zum Start `ACCESS_DENIED`, obwohl berechtigt | Leserecht auf einen Teil des Umfangs fehlt oder Ihre Identität ist nicht aktiv | Leserechte ergänzen oder andere Person |
+| Zustimmung zum Start `ACCESS_DENIED` für jede Person | Vorlegende oder anlegende Person gesperrt oder ausgetreten | Vorlegende: ablehnen und neu vorlegen lassen; anlegende: [neue Kampagne](#eine-rezertifizierungskampagne-anlegen) |
+| Vorgelegte Kampagne ist wieder nicht gestartet | Frist ohne Zustimmung abgelaufen oder Restore | Nach der Frist [neu anlegen](#eine-rezertifizierungskampagne-anlegen) |
 | `CAMPAIGN_REVIEWER_MISSING` bei der Zustimmung | Über eine Position darf kein benannter Prüfender entscheiden | [Prüfende prüfen](#wenn-für-den-umfang-ein-prüfender-fehlt) |
 | Nach der Frist wurde nicht automatisch entzogen | Frist in einer Mandantensperre oder Restore | [Von Hand entscheiden](#wenn-der-automatische-entzug-entfällt) |
 | Prüfender oder Security Officer kann nicht entscheiden oder Bericht nicht lesen | Berechtigung fehlt trotz Benennung oder Rolle | Policy ergänzen |

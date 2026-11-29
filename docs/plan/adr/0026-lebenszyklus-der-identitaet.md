@@ -242,8 +242,9 @@ Erneut prüfen, wenn
 - der Auftraggeber einen weiteren Grund, eine abweichende Wirkung je Grund oder einen weiteren zulässigen Wechsel des
   Grundes benennt ([`LH-FA-32`](../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) ändert sich) oder
   einen anderen Default der Löschfrist verlangt;
-- die Metrik `iam.lifecycle.due.age` in zwei aufeinanderfolgenden Releases im Betrieb über dem Zweifachen von
-  `LIFECYCLE_DUE_CHECK_INTERVAL` ([`SPEC-230`](../../../spec/specification.md#3-defaults-und-konstanten)) liegt;
+- ein Anwender mit seinen Messwerten meldet, dass die Metrik `iam.lifecycle.due.age` bei ihm dauerhaft über dem
+  Zweifachen von `LIFECYCLE_DUE_CHECK_INTERVAL` ([`SPEC-230`](../../../spec/specification.md#3-defaults-und-konstanten))
+  liegt;
 - die rechtliche Einordnung des Datenschutzbeauftragten
   ([`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)) den codierten Grund im Audit
   nicht zulässt;

@@ -56,10 +56,11 @@ sie brauchen, steht deshalb vorher.
 anlegen, ändern, Zuordnungen setzen oder entziehen. Bereits vorhandene Aufträge behalten ihre Abbildung.
 
 **Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis, unbekanntes Feld oder, bei
-SCIM, LDAP und Active Directory, Identitäten auf einer Gruppenklasse),
-`TARGET_CHANGE_PENDING` (je Ziel ist höchstens eine Änderung offen, über Abbildung und Erstübernahme),
-`TARGET_CHANGE_STATE_INVALID` (nicht offen, oder der zugrunde liegende Stand ist überholt), `FOUR_EYES_VIOLATION`,
-`IDENTITY_CONTEXT_MISSING`, `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`. **Freigabesperre:** `ACCESS_DENIED` auch,
+SCIM, LDAP und Active Directory, Identitäten auf einer Gruppenklasse), `TARGET_CHANGE_PENDING` (je Ziel ist höchstens
+eine Änderung offen, über Abbildung und Erstübernahme), `TARGET_CHANGE_STATE_INVALID` (nicht offen, oder der zugrunde
+liegende Stand ist überholt), `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `OBJECT_VERSION_CONFLICT`,
+`ACCESS_DENIED`, `ROLE_APPROVAL_REQUIRED` bei der Freigabe ([Rechte an
+Gruppen](#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben)). **Freigabesperre:** `ACCESS_DENIED` auch,
 solange die vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist; ablehnen und zurückziehen geht.
 
 **Restrisiko:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
@@ -161,6 +162,39 @@ nicht mehr.
 
 **Wenn sie schon gestrichen ist:** Prüfen Sie die gemeldeten Abweichungen und entfernen Sie die Zuordnungen mit den
 Mitteln des Ziels.
+
+## Einer Gruppe eines Cloud- oder Infrastruktur-Ziels Rechte geben
+
+**Wann:** wenn eine Gruppe selbst Rollen, Policies oder Berechtigungssätze erhalten soll.
+
+> **Jede Rolle mit Rechten in einem solchen Ziel braucht eine Genehmigung,** auch ohne Genehmigungskennzeichen: jede
+> Rolle, von der mindestens eine Berechtigung dort eine Zuordnung gibt, für jede Identität. Direkte Zuweisungen, auch
+> aus Regeln und Prozessen, weist das Framework mit `ROLE_APPROVAL_REQUIRED` ab.
+
+1. Legen Sie ein eigenes Ziel an, weil ein Quelltyp je Ziel nur eine Klasse hat, und bilden Sie darin Identitäten auf
+   `group` bzw. `Group` ab; jede solche Identität steht für eine Gruppe. Begrenzen Sie mit `accountRule` `ENTITLED`, für
+   welche Identitäten Gruppen entstehen.
+2. Prüfen Sie über die [Berechtigungsberichte](zugriffe-verwalten.md#berechtigungsberichte-abrufen), ob Rollen mit
+   Berechtigungen der neuen Abbildung direkte Zuweisungen oder solche aus Regeln und Prozessen haben.
+3. Ändern Sie zuerst die Regeln und Prozesse, die solche Rollen zuweisen, und
+   [entziehen Sie dann die Zuweisungen](zugriffe-verwalten.md#eine-direkte-zuweisung-oder-einen-entzug-vornehmen).
+4. [Geben Sie die Abbildung frei](#ein-ziel-einrichten-und-ändern).
+5. Lassen Sie die entzogenen und die neuen Zuweisungen [beantragen](zugriffe-verwalten.md#zugriff-beantragen) und von
+   einer anderen Person genehmigen.
+
+**Erfolg:** Die Gruppe besteht im Ziel und trägt die Zuordnungen.
+
+**Wenn es scheitert:** `ROLE_APPROVAL_REQUIRED` bei der Freigabe der Abbildung oder einer Rollenänderung: Eine
+betroffene Rolle hat noch eine Zuweisung ohne genehmigte Anfrage, auch eine noch nicht begonnene. Die Änderung bleibt
+offen; entziehen Sie die Zuweisung und geben Sie erneut frei.
+
+**Grenzen:** Das Framework kennt die Mitglieder einer Gruppe nicht. **Zwei Personen gemeinsam können der Gruppe
+weiterhin Rechte geben, auch wenn eine von beiden Mitglied ist:** durch Antrag und Genehmigung, auch eine Bestätigung in
+der Rezertifizierung sieht die Mitgliedschaft nicht. Wählen Sie Genehmigende und Prüfende solcher Rollen selbst so, dass
+sie nicht Mitglieder sind. Zuweisungen, die vor den Rechten an der Gruppe genehmigt wurden, zählen als genehmigt. Eine
+Identität, die auf eine andere gemeinsam genutzte Klasse abgebildet ist, etwa `role` bei `aws-iam`, erfasst die Regel
+nicht. Tritt die Identität einer Gruppe aus oder wird sie beurlaubt oder gesperrt, werden die Zuordnungen der Gruppe
+entzogen, und **alle Mitglieder der Gruppe verlieren die Rechte daraus**. Die Gruppe selbst wird nie gelöscht.
 
 ## Leere Gruppen im Ziel aufräumen
 
@@ -655,12 +689,8 @@ grant { kind, name, qualifier? }
   Identitäten nicht auf eine Gruppenklasse abbilden: Vorlegen und Freigeben scheitern mit
   `CONNECTOR_CONFIGURATION_INVALID`. Überall dürfen Sie Quellobjekte anderer Typen auf die Gruppenklassen des Ziels
   abbilden und Identitäten in Gruppen aufnehmen (`GROUP`).
-- **Einer Gruppe eines Cloud- oder Infrastruktur-Ziels Rollen, Policies oder Berechtigungssätze geben:** Bilden Sie
-  dafür Identitäten auf `group` bzw. `Group` ab; jede solche Identität steht für eine Gruppe. Legen Sie dafür ein
-  eigenes Ziel an, weil ein Quelltyp je Ziel nur eine Klasse hat, und begrenzen Sie mit `accountRule` `ENTITLED`, für
-  welche Identitäten Gruppen entstehen. Tritt die Identität aus oder wird sie beurlaubt oder gesperrt, werden die
-  Zuordnungen der Gruppe entzogen, und **alle Mitglieder der Gruppe verlieren die Rechte daraus**. Die Gruppe selbst
-  wird nie gelöscht.
+- Wie Sie einer Gruppe eines Cloud- oder Infrastruktur-Ziels Rechte geben, steht unter
+  [Einer Gruppe Rechte geben](#einer-gruppe-eines-cloud--oder-infrastruktur-ziels-rechte-geben).
 
 
 - Ein **Entitlement** ist ein Berechtigungsname einer Rolle. Ein Konto erhält die Vereinigung der `grants` seiner

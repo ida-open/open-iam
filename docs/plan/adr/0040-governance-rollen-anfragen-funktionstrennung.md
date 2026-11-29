@@ -106,12 +106,13 @@ Die Anforderungen [`LH-FA-38`](../../../spec/lastenheft.md#lh-fa-38--rollen--und
 [`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) machen die Governance
 je Mandant zum Teil des Frameworks: Rollenkatalog, Zugriffsanfragen mit Genehmigung, Funktionstrennung, befristete
 Zuweisungen, Rezertifizierung und Berichte. Sie legen Invarianten fest, die an jedem Weg gelten, auf dem eine Zuweisung
-entsteht: Eine genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog; niemand weist
-einer Identität der eigenen Person direkt eine Rolle zu; unverträgliche Rollen entstehen auch durch gleichzeitige
-Zuweisungen nicht ohne Ausnahme; eine Höchstdauer gilt immer. Eine Genehmigung braucht eine zweite Person
-(Vier-Augen-Regel), und das gilt auch für Änderungen der Rollendefinition: Wer eine Rolle ändert, gibt die Änderung
-nicht selbst frei, niemand gibt eine Änderung an der eigenen Rolle frei, und niemand benennt sich selbst. Verglichen
-werden Identitäten und Personen, nicht Principals allein
+entsteht: Eine genehmigungspflichtige Rolle wird nie direkt zugewiesen, auch nicht aus dem Regelkatalog, und
+genehmigungspflichtig ist auch jede Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine Gruppenklasse
+legt ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md)); niemand weist einer Identität der eigenen Person
+direkt eine Rolle zu; unverträgliche Rollen entstehen auch durch gleichzeitige Zuweisungen nicht ohne Ausnahme; eine
+Höchstdauer gilt immer. Eine Genehmigung braucht eine zweite Person (Vier-Augen-Regel), und das gilt auch für Änderungen
+der Rollendefinition: Wer eine Rolle ändert, gibt die Änderung nicht selbst frei, niemand gibt eine Änderung an der
+eigenen Rolle frei, und niemand benennt sich selbst. Verglichen werden Identitäten und Personen, nicht Principals allein
 ([`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k)). Beim Handeln und Lesen gilt
 Deny-by-default: Eine Verantwortung, eine Benennung, ein Vorgesetztenverhältnis oder eine Systemrolle allein genügt
 nicht; eine Regel des Berechtigungsmodells, die ausdrücklich daraus ableitet, ist eine Erlaubnis. Ausgenommen ist allein
@@ -236,9 +237,10 @@ Zeitsteuerung**.
     [`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) Nr. 7). Es gelten die Muster der übrigen
     Freigaben: eigene Berechtigung, entscheidende Handlung, Vergleich der Personen, keine Benennung der eigenen Person
     als Prüfende, Prüfung auf eigene Vorteile, keine Zustimmung bei gesperrter oder ausgetretener anlegender oder
-    vorlegender Person, Verfall nach einem Restore. Eine Kampagne wird nach dem Anlegen nicht geändert, und die
-    Positionen entstehen mit der Zustimmung; so wachsen Umfang und Prüfende danach nicht, und die Frist wird nicht
-    kürzer. Kampagnen ohne automatischen Entzug starten ohne zweite Person.
+    vorlegender Person, Verfall nach einem Restore. Zurück zieht allein der vorlegende Principal. Eine nicht zugestimmte
+    Vorlage verfällt am Fristende durch die Zeitsteuerung, mit Audit und Ereignis, ohne Eskalation. Eine Kampagne wird
+    nach dem Anlegen nicht geändert, und die Positionen entstehen mit der Zustimmung; so wachsen Umfang und Prüfende
+    danach nicht, und die Frist wird nicht kürzer. Kampagnen ohne automatischen Entzug starten ohne zweite Person.
 11. **Zustimmung zum gezeigten Umfang.** Vor der Zustimmung liefert eine Vorschau die Positionen, die entstünden,
     gefiltert auf das, was die Person lesen darf, und eine Prüfsumme über den ganzen Umfang, auch das Verborgene. Die
     Zustimmung nennt die Prüfsumme; bei geändertem Umfang wird sie abgewiesen, und die Positionen sind genau die
@@ -247,22 +249,31 @@ Zeitsteuerung**.
     der Bestätigung unbestimmter Werte
     ([`SPEC-403`](../../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte)). Die Prüfsumme
     erfasst die Zugehörigkeit zum Umfang, nicht Gültigkeit oder Attribute.
-12. **Kein automatischer Entzug nach Sperre oder Restore.** Läuft die Frist in einer Mandantensperre ab oder bestand
-    die Kampagne im Stand eines angegebenen Restores, trägt sie dauerhaft einen Vermerk, und das Fristende eskaliert
-    nur ([`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) i),
+12. **Kein automatischer Entzug nach Sperre oder Restore.** Läuft die Frist in einer Mandantensperre ab oder bestand die
+    Kampagne im Stand eines angegebenen Restores, trägt sie dauerhaft einen Vermerk, und das Fristende eskaliert nur
+    ([`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) i),
     [`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) Nr. 8). Die Definition der Kampagne bleibt
     unverändert. Ob die Frist in eine Sperre fiel, entscheidet die Zeitsteuerung aus den Sperrzeiträumen am
     Mandantensatz, nicht aus dem Zeitpunkt ihres Laufs; die Mandantenverwaltung kennt dafür keine Kampagnen
     ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Der Lauf hält den Mandantensatz dabei geteilt
-    gesperrt, und ein Übergang des Mandanten bestimmt seinen Zeitpunkt erst unter der ausschließlichen Sperre
+    gesperrt, nach dem Rechtezähler wie jede ändernde Transaktion, und ein Übergang des Mandanten bestimmt seinen
+    Zeitpunkt erst unter der ausschließlichen Sperre
     ([`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung) Nr. 2); so entsteht nach einem Entzug
-    kein Sperrzeitraum, der die Frist rückwirkend erfasst.
+    kein Sperrzeitraum, der die Frist rückwirkend erfasst, solange die Uhren der Instanzen übereinstimmen.
 13. **Zustimmung nur, wenn jemand entscheiden darf.** Die Zustimmung wird abgewiesen, wenn über eine Position kein
     benannter Prüfender entscheiden darf: nicht aktiv, Benennung ruhend, ohne Erlaubnis der Policy oder eigene bzw.
     verantwortete Zuweisung ([`SPEC-312`](../../../spec/specification.md#spec-312--rezertifizierung) Nr. 7 h)).
     Vertretungen zählen nicht: Verlangt ist ein benannter Prüfender, und eine Vertretung ist befristet. Die Vorschau
     sagt mit einem einzigen Kennzeichen, ob das für den Umfang zutrifft, und nur dem, der alles lesen darf; mehr als
     die Abweisung selbst verrät es nicht. Maßgeblich ist der Stand der Zustimmung.
+14. **Genehmigung für Rechte an Gruppen.** Eine Rolle mit Rechten in einem Ziel, dessen Abbildung Identitäten auf eine
+    Gruppenklasse legt, ist genehmigungspflichtig, auch ohne Genehmigungskennzeichen
+    ([`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) g),
+    [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8). Der vorhandene
+    Genehmigungsweg gilt unverändert. Weil Rolle und Abbildung sich nach einer Zuweisung ändern können, prüft außer der
+    Zuweisungsschranke jede Freigabe, die solche Rechte schaffen kann, und weist ab, solange eine direkte Zuweisung der
+    Rolle besteht, wie das Löschen einer Rolle mit Zuweisungen abgewiesen wird. `open-iam-access` und
+    `open-iam-provisioning` fragen einander über zwei Verträge in `open-iam-api`; keine Modulkante entsteht.
 
 ## Verglichene Alternativen
 
@@ -299,6 +310,15 @@ Für den Nachweis einer Änderung der Freigeberschlüssel wurden zusätzlich ver
 | B — Die Anwendung schreibt das Ereignis selbst | Sie kennt den Handelnden und jeden Zwischenstand | Ein vergessener Aufruf hinterlässt keine Spur, und die Schreiber der Kette wären nicht mehr abschließend |
 | C — Anwendungsfall des Frameworks zum Ändern, mit eigener Berechtigung | Handelnder geprüft, jede Änderung einzeln | Widerspricht [`LH-FA-14`](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) (Out-of-Scope) und braucht eine Verwaltung der Schlüssel im Framework |
 | D — Kein Ereignis für die Liste, nur für jede Freigabe | Kein Zustand zu vergleichen | Ein hinzugefügter Schlüssel bliebe bis zu seiner ersten Verwendung unsichtbar |
+
+Zu Rechten über eine Identität, die für eine Gruppe steht:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Rolle mit Rechten dort genehmigungspflichtig, Freigaben abgewiesen, solange direkte Zuweisungen bestehen (gewählt)** | Keine Reihenfolge aus Zuweisung, Rollenänderung und Abbildung führt an einer zweiten Person zur Zuweisung vorbei; ein vorhandener Genehmigungsweg | Eine Freigabe kann an Altbestand scheitern, den jemand zuvor entzieht und neu beantragt; zwei Personen können es weiterhin |
+| B — Allein die Zuweisungsschranke prüft, bestehende Zuweisungen bleiben wie beim Genehmigungskennzeichen | Keine Freigabe wird blockiert | Eine zuvor allein angelegte Zuweisung wirkt, sobald Rolle oder Abbildung ihr Rechte geben |
+| C — Sollzustand solcher Ziele nur aus Zuweisungen aus Anfragen | Keine Freigabe wird blockiert, jede Reihenfolge erfasst | Eine bestehende Zuweisung verlöre still ihre Wirkung; Zuweisung und Ziel widersprächen sich |
+| D — Mitglieder der Gruppe als eigene Person prüfen | Auch ein genehmigendes Mitglied wäre erfasst | Mitgliedschaften außerhalb des Frameworks bleiben unsichtbar; Prüfungen hingen am Stand des Ziels |
 
 Zur zweiten Person beim automatischen Entzug:
 
@@ -367,6 +387,9 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 - Positiv: Genehmigungspflicht, Funktionstrennung und Höchstdauer gelten auf jedem Weg und sind an einer Stelle prüfbar.
 - Positiv: Der Nachweis läuft ohne Broker, Workflow-Engine und externe Systeme.
 - Negativ: Nach dem Aufheben einer Sperre ist die offene Änderung der Person wieder freigebbar.
+- Negativ: Vor der Freigabe einer Abbildung oder Rollenänderung, die Rechte an Gruppen schafft, sind bestehende direkte
+  Zuweisungen zu entziehen und Prozesse zu ändern. Zwei Personen gemeinsam, auch mit einem Mitglied der Gruppe, geben
+  ihr weiterhin Rechte (`THR-059`).
 - Negativ: Die Serialisierung je Person und die Prüfung in der Transaktion kosten Durchsatz bei vielen gleichzeitigen
   Zuweisungen an ihre Identitäten.
 - Negativ: Weil das Genehmigungskennzeichen standardmäßig gesetzt ist, weist eine Anwendung ohne eingebundene
@@ -393,9 +416,14 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 - Negativ: Ein automatischer Entzug braucht zwei Personen, und die zustimmende braucht Leserecht am ganzen Umfang. Eine
   Mindestdauer zwischen Zustimmung und Frist gibt es nicht; eine späte Zustimmung lässt den Entzug nach kurzer Zeit
   wirken.
+- Negativ: Eine Position mit Funktionstrennungskonflikt ohne gültige Ausnahme kann niemand bestätigen und wird entzogen,
+  auch wenn ein Prüfender sie behalten will ([`LH-FA-42`](../../../spec/lastenheft.md#lh-fa-42--rezertifizierung) h)).
+- Negativ: Vorschau und Zustimmung haben keine Obergrenze; bei sehr großem Umfang wartet ein Sperren des Mandanten auf
+  die Zustimmung, und sie kann an einer Zeitgrenze scheitern.
 - Negativ: Nach einer Frist in der Mandantensperre und nach einem Restore entscheidet über jede offene Position jemand
   von Hand. Andere Ausfälle, eine Sperre, die vor der Frist endet, und ein Restore ohne Angabe lassen den Entzug ohne
-  weitere Prüfung wirken.
+  weitere Prüfung wirken, und bei abweichenden Uhren der Instanzen kann eine Sperre um die Frist falsch eingeordnet
+  werden.
 - Negativ: Eine einzelne Person kann den mit zweiter Person gestarteten automatischen Entzug dauerhaft aufheben, auch zu
   eigenen Gunsten, indem sie den Mandanten über die Frist sperrt oder zur Löschung vormerkt: mit der Berechtigung zum
   Sperren des eigenen Mandanten oder zur Mandantenverwaltung. Die Mandantensperre bleibt eine Handlung ohne zweite
@@ -435,9 +463,9 @@ Zu offenen Änderungen, deren vorlegende Person nicht mehr handeln darf:
 |---|---|---|
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | Keine Kante von `open-iam-access` zu `open-iam-governance`; nur `open-iam-access` schreibt Rollen und Zuweisungen; kein Modul der Governance importiert eine Workflow- oder Connector-Bibliothek | `make architecture-check` |
 | Port-Contract-Fixtures | Zwei gleichzeitige Zuweisungen unverträglicher Rollen an dieselbe Identität: höchstens eine gelingt; ein Compare-and-Set auf eine Anfrage wirkt genau einmal; ein Schreibzugriff auf eine Rolle oder Zuweisung über die allgemeine Objekt- und Relationsverwaltung wird abgewiesen | `make contract-test` |
-| Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung) und `SEC-58` (direkte Zuweisung an die eigene Person) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
+| Security-Negativtests | `SEC-32` (Selbstgenehmigung), `SEC-33` (Umgehung der Zuweisungsschranke), `SEC-50` (Selbstbenennung), `SEC-58` (direkte Zuweisung an die eigene Person) und `SEC-81` (Rechte an Gruppen) ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Sicherheitsfall | `SEC-36`: je Änderung der Allowlist genau ein Ereignis; scheitert die Erfassung, keine Übernahme und keine Aktivierung in der Instanz | `make security-negative-test` |
-| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung), `GOV-E2E-040` (zweite Person, Vorschau und entscheidungsfähige Prüfende beim Kampagnenstart) und `GOV-E2E-041` (kein automatischer Entzug nach Sperre und Restore) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
+| Governance-E2E mit steuerbarer Uhr | Die Pflichtfälle aus [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) in beiden Kompositionen des Nachweises ([`SPEC-317`](../../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates)), darunter `GOV-E2E-015` (entfallene Zustimmung), `GOV-E2E-021` (dieselbe Person), `GOV-E2E-024` (Selbstzuweisung), `GOV-E2E-040` (zweite Person, Vorschau und entscheidungsfähige Prüfende beim Kampagnenstart), `GOV-E2E-041` (kein automatischer Entzug nach Sperre und Restore) und `GOV-E2E-042` (Rechte an Gruppen) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 | Payload-Scanner im Governance-Lauf | Keine Begründung und kein Klartext pseudonymisierter Attribute in Audit, Logs, Telemetrie, Fehlern und Exporten, im Audit auch kein Name und keine Beschreibung einer Rolle ([`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)) | `make governance-e2e-embedded`, `make governance-e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger
@@ -449,6 +477,8 @@ Erneut prüfen, wenn
   Zustimmung an fehlendem Leserecht oder wiederholt geändertem Umfang scheitert;
 - ein automatischer Entzug eine Position trifft, die nach der Zustimmung kein Prüfender mehr entscheiden durfte, eine
   Mandantensperre erkennbar dazu dient, ihn aufzuheben, oder Kampagnen wiederholt an fehlenden Prüfenden scheitern;
+- jemand allein über die für eine Gruppe stehende Identität Rechte erlangt, oder abgewiesene Freigaben von Abbildungen
+  den Betrieb von Gruppenzielen verhindern;
 - eine Zuweisung entsteht, die die Zuweisungsschranke nicht passiert hat, oder das Fixture der gleichzeitigen
   Zuweisungen zwei Erfolge zeigt (Messgröße: ein Fall);
 - die Serialisierung je Person im Lauf nach

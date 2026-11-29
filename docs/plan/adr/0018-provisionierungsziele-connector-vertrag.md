@@ -199,7 +199,11 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    und Infrastruktur-Zielen bleibt sie zulässig, weil nur sie einer Gruppe Rollen, Policies oder Berechtigungssätze
    gibt; Verlassen und Deaktivieren entziehen die Zuordnungen der Gruppe, und die Gruppe bleibt
    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 10,
-   [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund)).
+   [`SPEC-225`](../../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund)). Ob eine
+   Abbildung Identitäten auf eine Gruppenklasse legt, meldet der Connector; eine Rolle mit Rechten dort ist
+   genehmigungspflichtig ([`LH-FA-39`](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) g),
+   [`SPEC-309`](../../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8,
+   [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
 3. **Abhängigkeiten.** Ein Connector-Artefakt ist nie Pflichtabhängigkeit eines IAM-Moduls oder des Kerns und hängt nur
    auf den Port und veröffentlichte Ports; Client-Bibliotheken der Ziele (SCIM-, LDAP-, Cloud-SDK-Bibliotheken,
    JDBC-Treiber) sind Abhängigkeit allein des jeweiligen Connector-Artefakts bzw. der Anwendung
@@ -354,6 +358,11 @@ Zu Identitäten auf Gruppenklassen:
   ([`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema)), sodass Benutzer und Gruppen
   getrennte Ziele brauchen. Tritt diese Identität aus oder wird sie gesperrt, verlieren alle Mitglieder der Gruppe die
   Rechte aus ihren Zuordnungen.
+- Negativ: Die Mitglieder einer solchen Gruppe kennt keine Prüfung des Frameworks. Jede Rolle mit Rechten dort braucht
+  deshalb eine Genehmigung, und die Freigabe einer Abbildung kann an bestehenden direkten Zuweisungen scheitern; zwei
+  Personen, auch mit einem Mitglied, geben der Gruppe weiterhin Rechte. Eine Identität auf einer anderen gemeinsam
+  genutzten Klasse (`role` bei `aws-iam`) erfasst die Regel nicht, und die Gruppenklassen eigener Connectoren meldet
+  allein er.
 - Negativ: Bei eigenen Connectoren weist das Framework keine Abbildung auf Gruppenklassen ab; dass sie keine Gruppe
   löschen, belegen allein sie.
 - Negativ: Der Vertrag ist der gemeinsame Nenner. Was nur eine Familie braucht, steht als Deklaration der Familie
@@ -414,8 +423,9 @@ Erneut prüfen, wenn
   Nr. 6) nur mit einer Abweichung vom gemeinsamen Ablauf bestehbar ist, die weder
   [`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) noch eine Deklaration der Familie
   trägt (Messgröße: ein solcher Fall genügt);
-- Rollen oder Policies an Gruppen eines Ziels ohne eine dafür angelegte Identität verlangt werden oder ein weiteres
-  Ziel Gruppen Rechte gibt, für das die Abbildung heute abgewiesen wird;
+- Rollen oder Policies an Gruppen eines Ziels ohne eine dafür angelegte Identität verlangt werden oder ein weiteres Ziel
+  Gruppen Rechte gibt, für das die Abbildung heute abgewiesen wird;
+- jemand über eine Identität auf einer anderen gemeinsam genutzten Klasse allein Rechte erlangt (Messgröße: ein Fall);
 - ein Connector einen Fehlerfall nur mit einem Ursachencode außerhalb der geschlossenen Menge aus
   [`SPEC-139`](../../../spec/specification.md#spec-139--fehlerklassen-und-ursachencodes-der-connectoren) klassifizieren
   kann;
