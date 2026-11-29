@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-21
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -30,6 +30,7 @@
 [`LH-RB-11`](../../../spec/lastenheft.md#lh-rb-11--jdbc-als-zugriffsschnittstelle-der-datenbank-ziele),
 [ADR-0003](0003-deklarative-ausdruckssprache.md), [ADR-0014](0014-solid-und-architecture-fitness-functions.md),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
+[ADR-0026](0026-lebenszyklus-der-identitaet.md),
 [ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md),
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md)
 
@@ -258,7 +259,10 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
 8. **Aufträge über einen Driving Port.** `ProvisioningOrderPort` liest, listet und entscheidet Aufträge, auch ohne
    Identitätsverwaltung. Lesen verlangt `provisioning.order.read` und `object.read` am Quellobjekt, Entscheiden
    `provisioning.order.decide` je Auftrag mit erwarteter Version und `commandId`. Die Sicht trägt weder Zielvorgabe noch
-   Kennungen im Ziel, Personen oder Attributwerte
+   Kennungen im Ziel, Personen oder Attributwerte. Die Sammel-Wiederaufnahme verlangt die Berechtigung auch dann, wenn
+   kein Auftrag wartet, nennt je abgewiesenem Auftrag den Fehlercode und verschweigt Aufträge, die der Principal nicht
+   lesen darf, kenntlich an `restrictedToReadable`. Über denselben Port nennt das Framework die Ziele, die zum Löschen
+   einer Identität freizugeben sind ([ADR-0026](0026-lebenszyklus-der-identitaet.md))
    ([`SPEC-483`](../../../spec/spezifikation.md#spec-483--port-der-provisionierungsaufträge)).
 9. **Entfernen eines Ziels.** Ein Ziel entfernt allein der Betreiber, ausdrücklich über die Bindungen; Weglassen allein
    entfernt nichts. In der Transaktion der Übernahme entfallen Abbildung und Erstübernahme, offene Änderungen verfallen,
@@ -267,7 +271,13 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    ([`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4,
    [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m)). Aus der Konfiguration der Komposition darf
    ein Ziel mit wirksamer Abbildung erst danach verschwinden; sonst scheitert die Initialisierung
-   ([`SPEC-453`](../../../spec/spezifikation.md#spec-453--zielkonfiguration-und-wahl-des-connectors) Nr. 2).
+   ([`SPEC-453`](../../../spec/spezifikation.md#spec-453--zielkonfiguration-und-wahl-des-connectors) Nr. 2). Die
+   Übergabe, die ein Ziel entfernt, erhöht zuerst den Rechtezähler des Mandanten, sodass kein gleichzeitig entstehender
+   Auftrag stehen bleibt. Geht ein Entfernen durch einen Restore verloren, wiederholt der Betreiber es ohne neue
+   Bindung: Er führt das Ziel wieder in der Zielliste und nennt die Kennung der entfernten Bindung, die Aufträge und
+   Abbildung festhalten
+   ([`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4 h)
+   und i)).
 
 ## Verglichene Alternativen
 

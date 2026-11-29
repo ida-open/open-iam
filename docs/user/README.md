@@ -75,7 +75,7 @@ festlegt; kein Schritt ist an einem laufenden System erprobt, und Versionsnummer
   [sofortiger Austritt](identitaeten-verwalten.md#eine-person-sofort-austreten-lassen),
   [Reaktivierung](identitaeten-verwalten.md#eine-ausgetretene-identität-reaktivieren) und
   [Löschen](identitaeten-verwalten.md#eine-identität-löschen), auch
-  [bei einem entfernten Ziel](identitaeten-verwalten.md#das-löschen-bei-einem-entfernten-ziel-freigeben)
+  [ohne bestätigtes Konto](identitaeten-verwalten.md#das-löschen-ohne-bestätigtes-konto-freigeben)
 - [Eintritt und Austritt datieren](identitaeten-verwalten.md#eintritt-austritt-und-wiedereintritt-datieren) oder
   [absagen](identitaeten-verwalten.md#einen-datierten-übergang-absagen-oder-verschieben)
 - [Organisation und Vorgesetzte](identitaeten-verwalten.md#organisation-und-vorgesetzte-pflegen),

@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -87,7 +87,11 @@ bestätigtem Zuordnen**.
    Stand freigibt, und verfällt sonst. Der Probelauf endet nach dieser Phase.
 4. **Phase zwei, anwenden.** Je Identität eine Transaktion über die Use Cases der IAM-Module mit den üblichen Folgen
    ([ADR-0006](0006-transaktionale-outbox.md)), wiederholbar ohne zweite Wirkung und nach einem Abbruch fortsetzbar. Der
-   Lauf wirkt kraft der freigegebenen Konfiguration; Werte zu Gunsten Beteiligter hält er zurück.
+   Lauf wirkt kraft der freigegebenen Konfiguration; Werte zu Gunsten Beteiligter hält er zurück. Ein Austritt hängt
+   nicht an einer Validierung ([ADR-0003](0003-deklarative-ausdruckssprache.md)): Weist eine die übrigen Änderungen
+   eines Datensatzes ab, der ein Austrittsdatum setzt oder vorzieht, wendet der Lauf allein das Datum an und weist den
+   Datensatz als abgewiesen mit dem Kennzeichen `EXIT_APPLIED` aus
+   ([`SPEC-359`](../../../spec/spezifikation.md#spec-359--lauf-einer-führenden-quelle) Nr. 7 a)).
 5. **Ausführung.** Worker der Module führen angeforderte und zeitgesteuerte Läufe in derselben JVM aus, je Quelle
    höchstens einen.
 6. **Bestandsaufnahme** (`open-iam-provisioning`). Sie liest die Konten eines Ziels allein über lesende Operationen des

@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -15,8 +15,7 @@
 [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität),
 [`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
 [`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
-[ADR-0008](0008-generischer-framework-kern.md), [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0008](0008-generischer-framework-kern.md)
 
 **Schärft:** [`ARC-027`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-028`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -84,9 +83,8 @@ BLF-Artefakte veröffentlicht**.
    diese ADR gilt nur für die BLF-Familie.
 3. Kern, IAM-Module, Adapter, Integrationen und Testkit sind getrennte Artefakte; eine Komposition ist kein Artefakt.
    Kein Adapter und keine Integration ist bevorzugt, und weitere können hinzukommen
-   ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
-   [ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)). Die Artefaktzahl ist keine Entscheidung dieser
-   ADR: Den Zuschnitt führen
+   ([`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) b)). Die Artefaktzahl ist
+   keine Entscheidung dieser ADR: Den Zuschnitt führen
    [`SPEC-059`](../../../spec/spezifikation.md#spec-059--maven-artefaktkatalog-und-publikationsstatus),
    [`SPEC-107`](../../../spec/spezifikation.md#spec-107--blf-modulmatrix) und für `blf-security-oidc`
    [`SPEC-109`](../../../spec/spezifikation.md#spec-109--oidc--und-keycloak-artefakte). Entschieden ist: Jedes Release

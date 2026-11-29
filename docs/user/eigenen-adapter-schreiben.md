@@ -21,9 +21,14 @@ Temporal; ob Sie sie nutzen, steht Ihnen frei. Schreiben Sie selbst, wenn Ihre T
 | Eine andere Workflow-Engine | Driven Adapter für `ProcessExecution` und im selben Artefakt ein Worker als Driving Adapter von `ProcessStepPort` |
 | Eigenes Zielsystem | Driven Adapter für `ProvisioningTarget` |
 | Eigener Secret-Speicher, Telemetrie-Export, Schlüsselbestand des Audits | Driven Adapter für `SecretProvider`, `ObservabilityPort`, `AuditKeyProvider` |
+| Schlüssel für Zuordnungen, Cursor und Pseudonyme, Zuteilung der Systemrolle | Driven Adapter für `LookupKeyProvider`, `CursorKeyProvider`, `PseudonymKeyProvider`, `SystemRoleProvider` |
 | Eine eigene führende Quelle statt CSV | Driven Adapter für `IdentitySource` |
 | Eine eigene Policy | Umsetzung von `PolicyPort`; was dann fehlt: [Eigene Policy](autorisierung-einrichten.md#eine-eigene-policy-einsetzen) |
 | Ein eigener Transport (REST, gRPC, Consumer, Worker) | [Driving Adapter](#einen-driving-adapter-schreiben) |
+
+Für `SecretProvider`, `AuditKeyProvider`, `LookupKeyProvider`, `CursorKeyProvider`, `PseudonymKeyProvider` und
+`SystemRoleProvider` liefert das Framework keinen Adapter. Verlangt Ihre Komposition einen dieser Ports, schreiben Sie
+ihn ([Besonderheiten je Port](#nachschlagen-besonderheiten-je-port)).
 
 Ein Adapter ist **austauschbar**: Kern und IAM-Module bleiben unverändert, auch für die Mandanten. Dieselben Typmodule
 und Regelpakete laufen mit Ihrem Adapter wie mit dem mitgelieferten, sobald er die Vertragsfälle besteht.
@@ -51,6 +56,12 @@ ein internes Paket erreichen, weist das Framework im Release ab.
 
 ## Einen Driven Adapter schreiben
 
+**Anlass:** Ihre Technik weicht von den mitgelieferten Adaptern ab, oder für den Port gibt es keinen.
+
+**Voraussetzungen:** Sie kennen [Port, Modul und Vertrag](#port-modul-und-vertrag-finden).
+
+**Schritte:**
+
 1. Legen Sie je Technik ein Artefakt an, das nur von den Ports und Ihrer Technik abhängt; Kern und IAM-Module hängen nie
    von Ihrem Adapter ab. Binden Sie die Artefakte über die BOMs ein
    ([Bausteine einbinden](komposition.md#bausteine-auswählen-und-einbinden)).
@@ -75,6 +86,13 @@ nichts selbst, sondern meldet Konflikt (`CONFLICT`), Ausfall (`UNAVAILABLE`) ode
 Eindeutigkeit, Referenzen und Kardinalität mit ihrem Code; alle gehören zum selben Adapter wie die `UnitOfWork`. Ein
 gescheiterter Commit erzeugt keine bestätigte Nachricht. Der Versand beginnt erst nach dem Commit und darf Duplikate
 erzeugen.
+
+**Erfolg:** Der Adapter [besteht die Vertragsfälle](#den-adapter-mit-dem-testkit-nachweisen), und die Initialisierung
+mit ihm gelingt.
+
+**Wenn es scheitert:** [Fehlerbilder](#nachschlagen-fehlerbilder).
+
+**Grenzen:** Ein Driven Adapter prüft keine Berechtigung und trifft keine fachliche Entscheidung.
 
 ## Ein anderes Datenbankprodukt anbinden
 
@@ -117,15 +135,26 @@ Der mitgelieferte Adapter gibt die Schemadatei im Schemaformat `1.0` aus, das di
 [Spezifikation](../../spec/spezifikation.md) vollständig beschreibt; auch die Schemaressourcen der Module haben dieses
 Format. Skriptgenerator oder Runner liefert das Framework nicht.
 
+**Die Lesesicht der Policy** (`PolicyDataSource`): `view` bildet die Sicht in der übergebenen Transaktion, sie gilt nur
+in ihr und liest allein den genannten Bereich, einen Mandanten oder die Installation; die Sicht der Installation führt
+weder Objekte noch Beziehungen. Eine unbekannte oder fremde Kennung liefert nichts, Seiten sind aufsteigend und ohne
+Lücke und Doppelte. Unbestimmte berechnete Werte stehen als unbestimmt, pseudonymisierte Attribute nur als Form, nie
+als fehlend oder Klartext. Eine Beziehung ist als ruhend gekennzeichnet, wenn die übergebene Quelle der ruhenden
+Beziehungen sie so nennt; ohne Quelle ist keine ruhend. Nach einem Commit sieht eine neue Sicht die Änderung.
+
 **Erfolg:** Die Vertragsfälle mit den Kennungen `unit-of-work`, `counter-store`, `object-store`, `relation-store`,
-`outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store` und `record-store`
-bestehen.
+`outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store`, `record-store` und
+`policy-data-source` bestehen.
 
 **Wenn es scheitert:** Der Bericht nennt Fall, Adapter und Ergebnis.
 
 ## Den Mandanten im Adapter getrennt halten
 
 **Wann:** immer, Driving wie Driven. Ein Fehler zeigt einem Mandanten Daten eines anderen.
+
+**Voraussetzungen:** Ihre Testdaten führen mindestens zwei Mandanten.
+
+**Schritte:**
 
 1. Lesen Sie den Mandanten nur aus dem Aufruf, nie aus globalem Zustand, Thread-Kontext oder geteiltem Cache.
 2. Beschränken Sie **jede** Abfrage und Mutation darauf: Lesen, Schreiben, Löschen, Zählen, Suchen, Sortieren,
@@ -140,8 +169,12 @@ bestehen.
 7. Führen Sie Audit-Kette, Absicherung, Signatur- und Prüfschlüssel, Pseudonymisierungsschlüssel und Tresor je Mandant;
    nie mit dem Schlüssel eines anderen signieren oder prüfen; serialisiert wird nur innerhalb eines Mandanten.
 
-**Typischer Fehler:** eine einzelne Abfrage ohne `tenant_id`. Sie fällt erst mit zwei Mandanten auf. Prüfen Sie jeden
-Zugriffsweg und ergänzen Sie Fälle für eigene Hilfsabfragen, die das Testkit nicht kennt.
+**Erfolg:** Die [Isolationsfälle](#nachschlagen-isolationsfälle) Ihres Ports bestehen.
+
+**Wenn es scheitert:** Der typische Fehler ist eine einzelne Abfrage ohne `tenant_id`. Er fällt erst mit zwei Mandanten
+auf. Prüfen Sie jeden Zugriffsweg.
+
+**Grenzen:** Hilfsabfragen, die allein Ihr Adapter hat, kennt das Testkit nicht; ergänzen Sie dafür eigene Fälle.
 
 ## Den Adapter mit dem Testkit nachweisen
 
@@ -176,6 +209,10 @@ sind Broker und Workflow-Engine nicht erforderlich.
 
 **Wann:** für REST, gRPC, einen Consumer oder einen Worker.
 
+**Voraussetzungen:** Sie kennen den Driving Port und die Aussteller, deren Principals der Adapter annimmt.
+
+**Schritte:**
+
 1. Wählen Sie den Driving Port. `BusinessLogicRuntime` ist die lokale API in derselben JVM, `ObjectCommandPort` und
    `ObjectQueryPort` ändern und lesen Objekte und Relationen; die IAM-Anwendungsfälle liegen in `open-iam-api`. Ein
    Transport ist optional und keine Voraussetzung für `evaluate` oder `validate`.
@@ -187,8 +224,8 @@ sind Broker und Workflow-Engine nicht erforderlich.
 4. Treffen Sie im Adapter **keine eigene Entscheidung über Zugriff oder Inhalt**: nur authentisieren (etwa mit dem
    OIDC-Adapter), den providerneutralen Sicherheitskontext weitergeben. Die Identität bestimmt allein die Zuordnung des
    Frameworks; eine abweichende Angabe wird abgewiesen. Der Aussteller `system` ist von außen ungültig. Bieten Sie
-   `PrincipalBootstrapPort`, `OperatorBindingPort`, `AuditVerifier` und `AuditRetention` Principals nicht an: Sie
-   nehmen keinen Sicherheitskontext
+   `PrincipalBootstrapPort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `AuditVerifier` und
+   `AuditRetention` Principals nicht an: Sie nehmen keinen Sicherheitskontext
    ([Auslöser absichern](betrieb-restore.md#auslöser-des-betreibers-absichern)).
 5. [Bestimmen Sie den Mandanten](komposition.md#den-mandanten-eines-aufrufs-bestimmen). Rufen Sie nicht auf, wenn er
    fehlt oder mehrdeutig ist. Stammt er nicht aus einem verifizierten Claim, sondern aus Pfad, Header oder Parameter,
@@ -196,12 +233,23 @@ sind Broker und Workflow-Engine nicht erforderlich.
    ausweisen**, sonst `ACCESS_DENIED` vor jedem Datenzugriff. Der Vertragsfall zur Mandantenbindung prüft das: Ein
    Principal, den die Authentisierung nur für A ausweist und dessen `permissions` auch in B reichten, erhält für B
    `ACCESS_DENIED`, ohne dass ein Driven Port mit der Kennung von B gerufen wird.
+   **Nimmt Ihr Adapter Principals eines Ausstellers an, bindet er außerdem jeden Aussteller an seine Mandanten:** je
+   Aussteller ausdrücklich eine nicht leere Liste oder alle mit Begründung, ohne Voreinstellung, und `ACCESS_DENIED`
+   für jeden anderen Mandanten, lesend, schreibend und bei der Mandantenverwaltung, gleich woher der Mandant stammt.
+   Konfigurationen ohne oder mit beiden Angaben weisen Sie ab. Der Vertragsfall zur Bindung der Aussteller prüft das
+   mit zwei Ausstellern, einem allein für A und einem für alle.
 6. Geben Sie die Fehlercodes weiter und ordnen Sie sie Ihrem Transport zu. Ein Consumer ist idempotent: Nachrichten
    können mehrfach kommen, eine Reihenfolge folgt aus dem Schlüssel nicht. Geben Sie jedem ändernden Aufruf eine
    [`commandId`](komposition.md#wiederholungen-sicher-machen), die Ihr Client bei einer Wiederholung unverändert
    sendet, etwa nach `PERSISTENCE_UNAVAILABLE`.
 7. Weisen Sie ihn mit den Szenarien des Testkits gegen den Driving Port nach (auch mit zwei Mandanten; ein fehlender
    oder mehrdeutiger Kontext darf nicht zum Aufruf führen) und binden Sie ihn ein.
+
+**Erfolg:** Die Szenarien und die Vertragsfälle zu beiden Bindungen bestehen.
+
+**Wenn es scheitert:** [Fehlerbilder](#nachschlagen-fehlerbilder).
+
+**Grenzen:** Ob Ihr Adapter die Aussteller bindet, sieht das Framework nicht; allein der Vertragsfall belegt es.
 
 ## Fehler beheben
 
@@ -213,7 +261,7 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 
 | Art | Port | Modul |
 |---|---|---|
-| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` | `blf-api` |
+| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` | `blf-api` |
 | Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
 | Driven | Persistenz (`UnitOfWork`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CounterStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `PolicyDataSource`) | `blf-api` |
 | Driven | `MessagePublisher`, `ProcessExecution`, `ObservabilityPort`, `SecretProvider`, `AuditKeyProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |
@@ -225,6 +273,37 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 ## Nachschlagen: Besonderheiten je Port
 
 - `PolicyPort`: ohne zutreffende Erlaubnis und bei Fehlern verweigern, nichts über einen Entzug hinaus halten.
+- `SecretProvider`: `resolve(ref)` liefert zu `SecretRef { scope, name }` genau einen Wert der Art `PASSWORD`,
+  `BEARER_TOKEN`, `CLIENT_CREDENTIALS { clientId, clientSecret }` oder `KEY_AND_CERTIFICATE_CHAIN`. Die Referenz steht
+  in einer Betreiberbindung oder in der Konfiguration einer Verbindung der Installation, nie in der Konfiguration eines
+  Mandanten. Das Framework hält den Wert nur für einen Auftragsversuch bzw. einen Verbindungsaufbau und ruft `resolve`
+  für den nächsten erneut; eine Rotation hinter dem Port wirkt ab dann. Wie Sie Secrets verwahren, bestimmen Sie.
+  Scheitert `resolve` für einen Auftrag, wird er später wiederholt. Bei einer Verbindung ohne Auftrag entsteht sie
+  nicht; fehlen Schlüssel und Zertifikat der gegenseitigen Authentisierung, ist die Ursache `TRANSPORT_NOT_SECURED`.
+  Nennt die Konfiguration eine Referenz und fehlt der Port, scheitert die Initialisierung (`PORT_NOT_CONFIGURED`).
+  Kein Wert erscheint in Log, Trace, Audit, Auftrag oder Bericht. Das Testkit führt Vertragsfälle, auch zu den
+  Fehlern.
+- `LookupKeyProvider`: `activeKeyId(tenantId, purpose)`, `readableKeyIds(tenantId, purpose)` und
+  `mac(tenantId, keyId, input)` (HMAC-SHA-256). `purpose` ist `PRINCIPAL_LINK`, `SOURCE_CORRELATION` oder
+  `ACCOUNT_EXEMPTION`. Die Schlüssel haben 256 Bit, gehören je einem Mandanten und sind weder Pseudonymisierungs- noch
+  Signaturschlüssel. Ist der Port nicht verfügbar oder fehlt in `readableKeyIds` eine noch genannte `keyId`, scheitert
+  die Operation mit `PRINCIPAL_KEY_UNAVAILABLE`. Er ist Pflicht, sobald die Identitäten eingebunden sind; das Testkit
+  führt Vertragsfälle.
+- `CursorKeyProvider`: `current(tenantId)` nennt den Schlüssel, mit dem das Framework die Cursor der
+  Berechtigungsabfragen verschlüsselt (AES-256-GCM), `byId(tenantId, keyId)` den, den ein Cursor nennt. Kennt Ihr
+  Adapter ihn nicht mehr, wird der Cursor abgewiesen (`SCHEMA_VALIDATION_FAILED`). Pflicht mit `blf-policy`.
+- `SystemRoleProvider`: `roles(tenantId, issuer, principalId)` nennt die Systemrollen eines Principals; es gibt allein
+  `security-officer`. Das Framework fragt je Entscheidung. Wem Sie die Rolle zuteilen, bestimmen Sie; ohne Adapter
+  hält sie niemand.
+- `PseudonymKeyProvider`: `activeKeyId(tenantId, purpose)`, `keyState(tenantId, keyId)`,
+  `mac(tenantId, keyId, input)`, `seal(tenantId, keyId, plaintext, aad)`, `open(tenantId, keyId, sealed, aad)` und
+  `randomBytes(n)`. Zwecke sind `MAC` und `VAULT` mit verschiedenen Schlüsseln je Mandant; das Schlüsselmaterial
+  verlässt Ihre Verwahrung nicht. Je Zweck ist genau ein Schlüssel aktiv, nie ein widerrufener oder kompromittierter;
+  ein ruhender bleibt lesbar. `keyState` nennt `keyId`, `purpose`, `validFrom` und, soweit gesetzt, `retiredAt`,
+  `revokedAt`, `compromisedFrom` und `destroyedAt`. `randomBytes` liefert Zufall eines Generators der Klassen DRG.3,
+  DRG.4, DRT.1, PTG.3 oder NTG.1 nach AIS 20/31; den Nachweis führt der Betreiber. Jede Änderung eines Schlüsselzustands
+  melden Sie, sodass das Framework sie auditiert. Ohne bestimmbaren aktiven Schlüssel scheitert die Mutation mit
+  `PSEUDONYMIZATION_UNAVAILABLE`; siehe [Pseudonymisierung](pseudonymisierung.md).
 - `DeletionLogArchive`, `DurableMarkArchive`: `append` ist erst mit dem Commit erfolgreich; nur anfügen, Wiederholungen
   ohne zweite Wirkung; `list` je Mandant seitenweise in der Reihenfolge des Vertrags; `purge` entfernt allein die
   Vermerke eines Mandanten. Unabhängig vom Backup der Datenhaltung
@@ -284,6 +363,7 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 | Ereignis mit `tenantId` von A | Nachricht trägt sie unverändert; ohne das Feld abgewiesen |
 | Sperre des Mandanten während einer laufenden Mutation | nach dem Commit der Sperre wird keine Mutation mehr bestätigt |
 | Driving Adapter mit Mandant aus Pfad, Header oder Parameter (Mandantenbindung) | für den nicht ausgewiesenen Mandanten `ACCESS_DENIED` |
+| Driving Adapter mit Principals eines Ausstellers (Bindung der Aussteller) | für einen Mandanten, für den der Aussteller nicht gilt, `ACCESS_DENIED`; Konfiguration ohne oder mit beiden Angaben abgewiesen |
 
 ## Nachschlagen: Fehlerbilder
 

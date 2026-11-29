@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -18,7 +18,8 @@
 [`LH-FA-46`](../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten),
 [`LH-FA-48`](../../../spec/lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt),
 [`LH-RB-12`](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](0026-lebenszyklus-der-identitaet.md),
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
@@ -87,7 +88,10 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    Einträge tragen Kennungen, Suchwerte und Fristen, keine Attributwerte.
 4. **Anwenden bei jeder Initialisierung.** Löschprotokoll, danach Vermerke, je Mandant und bevor etwas bedient wird,
    auch ohne vorangegangenen Restore. Ist die Ablage nicht lesbar, scheitert die Initialisierung
-   ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)).
+   ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)). **Die Löschung gewinnt:** Führt der Stand
+   der Datenhaltung noch Beziehungen, Zuweisungen, Zugriffsdatensätze oder offene Anfragen, die das Löschen sonst
+   hindern, werden sie beim Anwenden entfernt bzw. beendet und auditiert; andere Objekte löscht das nicht
+   ([`SPEC-125`](../../../spec/spezifikation.md#spec-125--relationen-und-löschen) g)).
 5. **Restore.** Gibt der Betreiber ihn bei der Initialisierung an, laufen vor dem Anwenden: die ausgewiesene Lücke im
    Audit mit neuer Absicherung ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)), der Entfall offener
    Anforderungen der Principal-Zuordnung, das Schließen offener Öffnungen und das Verwerfen von Läufen, offenen
@@ -108,9 +112,9 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    gehört, sichert eine Belegung je Wert in der Datenhaltung der Installation, die in der Transaktion der Übernahme
    angelegt wird
    ([`SPEC-357`](../../../spec/spezifikation.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 2 a)).
-8. **Freigeber-Schlüssel** erhält das Framework ebenso von außen, nach jeder Initialisierung und bei jeder Änderung; wer
-   sie übergeben darf, prüft es nicht. Im Mandanten verantwortet sie der Security Officer
-   ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
+8. **Freigeber-Schlüssel** erhält das Framework ebenso von außen, über den Driving Port `AllowlistPort` ohne
+   Sicherheitskontext, nach jeder Initialisierung und bei jeder Änderung; wer sie übergeben darf, prüft es nicht. Im
+   Mandanten verantwortet sie der Security Officer ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)).
 
 Einträge, Ereignisse, Fehlercodes und Fristen legt die Spezifikation fest (`Schärft:`).
 
@@ -142,6 +146,14 @@ Für den Zeitpunkt des Anwendens:
 | B — Nur nach angegebenem Restore | Kurze Initialisierung | Eine vergessene Angabe bringt gelöschte Daten zurück |
 | C — Sofort bedienen und im Hintergrund nachziehen | Kürzere Unterbrechung | Gelöschte Daten sind lesbar, und ein Lauf legt gesperrte Identitäten an |
 | D — Bei nicht lesbarer Ablage mit Warnung bedienen | Der Betrieb hängt nicht an der Ablage | Gelöschtes und Gesperrtes kehrt unbemerkt zurück |
+
+Zum Wiederanwenden einer Löschung, wenn der Stand noch Bezüge führt:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Die Löschung gewinnt und entfernt bzw. beendet die Bezüge (gewählt)** | Die Initialisierung gelingt ohne Handarbeit, und Gelöschtes bleibt gelöscht | Ein verbundenes Objekt kann danach eine Mindestkardinalität oder eine Validierung verletzen |
+| B — Die Löschung mit den Prüfungen des laufenden Betriebs anwenden, bei einem Hindernis scheitern | Kein Verstoß gegen Kardinalität oder Validierung | Jede Instanz bliebe stehen, bis jemand die Datenhaltung von Hand ändert, die keine Anfrage bedient |
+| C — Die betroffene Löschung auslassen und melden | Die Initialisierung gelingt | Gelöschte Daten wären wieder lesbar, entgegen [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 
 Für den Betrieb ohne Ablage:
 
@@ -180,6 +192,10 @@ Für die Eindeutigkeit der Betreiberbindungen über Mandanten:
 - Negativ: Nach einem Restore ruhen Quellenläufe und Zielaufrufe, bis der Betreiber die Bindungen erneut übergibt.
 - Negativ: Eine im Verlustfenster gesetzte Sicherheitssperre einer Identität gilt nach einem Restore nicht; der
   Betreiber setzt sie erneut.
+- Negativ: Nach dem erneuten Anwenden einer Löschung kann ein verbundenes Objekt eine Mindestkardinalität oder eine
+  Validierung verletzen.
+- Negativ: Ein im Verlustfenster entferntes Ziel entfernt der Betreiber erneut
+  ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md)).
 - Negativ: Die Schlüssel, die Vermerke und Einträge der Ablage nennen, bleiben so lange nötig wie diese.
 - Folgepflicht: Die Anwenderdokumentation nennt die Pflicht, die Auslöser der Eingänge so abzusichern, dass nur der
   Betreiber sie erreicht, die Übergaben nach einem Restore

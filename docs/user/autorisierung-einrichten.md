@@ -11,7 +11,13 @@ Entwickler/Integrator, der die Policy in seine Komposition einbindet
 
 ## Die ausgelieferte Policy anbinden
 
+**Anlass:** Ihre Komposition soll mit der ausgelieferten Policy entscheiden.
+
 **Wer:** der Entwickler/Integrator.
+
+**Voraussetzungen:** eine [Komposition](komposition.md#ports-verdrahten) mit Persistenzadapter.
+
+**Schritte:**
 
 1. Binden Sie `blf-policy` als Umsetzung des `PolicyPort`. Sie läuft in Ihrem Prozess, ohne eigenen Dienst und zweiten
    Datenbestand.
@@ -23,6 +29,8 @@ Entwickler/Integrator, der die Policy in seine Komposition einbindet
 **Erfolg:** Die Initialisierung gelingt.
 
 **Wenn es scheitert:** Ohne Umsetzung des `PolicyPort` scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`.
+
+**Grenzen:** Bis ein Berechtigungsmodell aktiv ist, ist jede Entscheidung eine Verweigerung.
 
 ## Einen neuen Mandanten in Betrieb nehmen
 
@@ -46,8 +54,13 @@ Verantwortliche keinen Principal hat, zählt als zweite Person.
 
 ## Das erste Berechtigungsmodell erstellen
 
+**Anlass:** Ein neuer Mandant oder eine neue Installation hat noch kein aktives Modell.
+
 **Wer:** zwei Personen mit je einem Freigabeschlüssel. Erstellen und Prüfen brauchen keine Erlaubnis; einen Startweg,
 der Rechte zuteilt, gibt es nicht.
+
+**Voraussetzungen:** `blf-policy` ist angebunden, die
+[Liste der Freigabeschlüssel](#die-liste-der-freigabeschlüssel-übergeben) übergeben und `INSTALLATION_ID` gesetzt.
 
 **Schritte:**
 
@@ -79,6 +92,9 @@ der Rechte zuteilt, gibt es nicht.
 **Erfolg:** Der Stand ist aktiv. Solange kein Modell aktiv ist, ist jede Entscheidung eine Verweigerung.
 
 **Wenn es scheitert:** [Fehlerkennungen der Freigabe](#nachschlagen-fehlerkennungen-der-freigabe).
+
+**Grenzen:** Das Modell entscheidet allein im eigenen Geltungsbereich. Vier-Augen-Regeln, Mandantentrennung und die
+Rechtegrenze der Ziele gelten zusätzlich; keine Erlaubnis hebt sie auf.
 
 ## Principals Identitäten zuordnen
 
@@ -173,13 +189,24 @@ und den Mandanten wird ein Stand nicht angenommen, auch bei demselben Schlüssel
 
 **Wann:** nach jeder Initialisierung und nach jeder Änderung, je Mandant und für die Installation.
 
-1. Übergeben Sie die vollständige Liste, am besten mit der ändernden Person.
+**Voraussetzungen:** Das Framework ist initialisiert, `INSTALLATION_ID` ist gesetzt, und der Auslöser ist
+[abgesichert](betrieb-restore.md#auslöser-des-betreibers-absichern): Der Port nimmt keinen Sicherheitskontext, und das
+Framework prüft nicht, wer übergibt.
+
+**Schritte:**
+
+1. Rufen Sie `AllowlistPort.apply` mit dem Geltungsbereich (`TENANT` mit Mandant oder `INSTALLATION`) und der
+   vollständigen Liste auf, am besten mit der ändernden Person (`changedBy`). Jeder Eintrag führt `keyId`, `algorithm`
+   (`ED25519` oder `ECDSA_P256`), `publicKey`, `validFrom`, `validUntil`, wahlweise `principal` und `revokedAt`.
 2. Geben Sie allen Instanzen dieselbe Liste.
 
-**Erfolg:** Eine geänderte Liste steht als `ALLOWLIST_CHANGE` im Audit; eine unveränderte bewirkt nichts.
+**Erfolg:** Die Antwort nennt die Version des übernommenen Stands und, ob sich etwas geändert hat. Eine geänderte Liste
+steht als `ALLOWLIST_CHANGE` im Audit; eine unveränderte bewirkt nichts.
 
-**Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals).
-Scheitert das Speichern, aktiviert diese Instanz dort nichts, bis eine Übergabe gelingt.
+**Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals;
+die Liste wird nicht übernommen, der bisherige Stand gilt weiter), `NOT_INITIALIZED`, `TENANT_UNKNOWN`,
+`TENANT_SUSPENDED`, `INSTALLATION_CONFIGURATION_INVALID`, `PERSISTENCE_UNAVAILABLE`. Scheitert das Speichern, aktiviert
+diese Instanz dort nichts, bis eine Übergabe gelingt.
 
 **Grenze:** Wie Sie die Liste ändern und den Zugriff darauf prüfen, bauen Sie selbst; im Mandanten verantwortet sie der
 Security Officer. Wer die Liste ändert, bestimmt, wer Stände erzeugen kann.
@@ -285,11 +312,23 @@ nur, wenn Sie das wollen.
 
 ## Festlegen, welche Attribute niemand selbst pflegt
 
+**Anlass:** Sie erstellen oder ändern Berechtigungsmodell, Regeln oder Abbildungen.
+
 **Geben Sie Attribute, aus denen Regeln Rechte, Konten oder Zuordnungen in Zielen ableiten, nicht zur Selbstpflege
 frei.**
 
+**Voraussetzungen:** der Entwurf des Modells, der Regelpakete und der Abbildungen.
+
+**Schritte:**
+
 1. Ermitteln Sie sie aus Modell, Regeln und Abbildungen; für das Modell nennt `checkModel` sie.
 2. Erlauben Sie ihre Änderung nur anderen Personen.
+
+**Erfolg:** `simulate` zeigt für eine Person, die eines dieser Attribute an der eigenen Identität ändern will, eine
+Verweigerung.
+
+**Wenn es scheitert:** Erlaubt ein Stand die Änderung noch, passen Sie ihn an und
+[geben ihn erneut frei](#ein-regelpaket-oder-modell-freigeben-und-aktivieren).
 
 **Grund:** Folgt ein Recht, Konto oder eine Zuordnung erst aus einem selbst gepflegten Attribut zusammen mit einer
 genehmigten Rolle, **sieht die genehmigende Person das nicht**. Wer eine Rolle genehmigt, lässt alles zu, was die
@@ -326,7 +365,13 @@ Identitätsverwaltung bestätigt niemand. Nach einem Restore ist eine verlorene 
 
 ## Eine eigene Policy einsetzen
 
+**Anlass:** Die ausgelieferte Policy passt nicht zu Ihrer Anwendung.
+
 **Wer:** der Entwickler/Integrator ([Einen eigenen Adapter schreiben](eigenen-adapter-schreiben.md)).
+
+**Voraussetzungen:** Testkit und eine Testinstanz Ihrer Festlegungen.
+
+**Schritte:**
 
 1. Setzen Sie `PolicyPort` um. Ihre Umsetzung verweigert ohne zutreffende Erlaubnis und bei nicht auswertbarer Policy,
    verzögert keinen Entzug durch Zwischenspeicher, trennt Mandanten und verweigert nicht aktive Identitäten.
@@ -350,8 +395,19 @@ kein Konto und keine Zuordnung. Läufe führender Quellen halten für Beteiligte
 
 ## Wenn die Policy ausfällt
 
+**Anlass:** Aufrufe scheitern mit `POLICY_UNAVAILABLE`.
+
+**Voraussetzungen:** Zugriff auf Log, Datenhaltung und die Stände der Modelle.
+
+**Schritte:**
+
 1. Erkennen Sie `POLICY_UNAVAILABLE`: Aufrufe werden verweigert; asynchrone Verarbeitung versucht es erneut.
 2. Prüfen Sie Modell und Datenhaltung.
+
+**Erfolg:** Aufrufe werden wieder entschieden.
+
+**Wenn es scheitert:** Liegt es am aktiven Modell, aktivieren Sie
+[einen neuen Stand](#eine-aussperrung-beheben).
 
 **Ohne eigene Erlaubnis und auch bei Ausfall wirken** zeitgesteuerte Übergänge samt Provisionierung (Eintritt, Austritt
 zum Datum, Beginn und Ende einer Zuweisung), angeforderte, zeitgesteuerte und freigegebene Läufe führender Quellen und

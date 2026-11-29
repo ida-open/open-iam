@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.74.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.75.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-28
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
 
 ---
 
@@ -207,23 +207,32 @@ Konten nicht, wenn die Identität im Zustand `DELETED` ist (LH-FA-32) und jedes 
 gelöscht ist: Der jüngste Auftrag zum Konto, soweit es einen gibt, ist verifiziert, und das Konto ist deaktiviert bzw.,
 in einem Ziel ohne Deaktivieren, seine Zuordnungen sind entzogen. Ein offener, in Quarantäne stehender, dauerhaft
 fehlgeschlagener oder verworfener jüngster Auftrag hindert, auch einer, dessen Anlage nicht geklärt ist; ein verworfener
-lässt sich neu stellen (LH-FA-05 d)). Liegt ein nicht bestätigt deaktiviertes Konto an einem Ziel, das der Betreiber
-entfernt hat (LH-FA-05 m)), braucht das Löschen eine ausdrückliche Bestätigung, die genau die betroffenen Ziele nennt.
-Sie braucht eine eigene Berechtigung (Deny-by-default), ist eine entscheidende Handlung (LH-FA-06 j)), die niemand für
-eine Identität der eigenen Person vornimmt (LH-FA-06 k)), und ist auditiert, ebenso ihre Abweisung; sie gilt nur,
-solange die genannten Ziele entfernt sind und die Identität im Zustand `DELETED` bleibt. Das Löschen entfernt dann die
-Aufzeichnungen dieser Konten mit der Identität, auditiert, und ändert nichts in den Zielen; die Konten dort sind nicht
-mehr verwaltet. Sonst hindert ein verwaltetes Konto das Löschen. Folge: Eine Identität mit aktivem Konto tritt zuerst
-aus, und ihre Löschfrist läuft ab. Restrisiko: Ein mit Bestätigung freigegebenes Konto eines entfernten Ziels kann dort
-aktiv bleiben. Ein bestätigt deaktiviertes Konto, das jemand im Ziel selbst wieder aktiviert, erkennt das Löschen nicht,
-solange keine Prüfung auf Abweichungen einen Auftrag erzeugt hat. Zum Sperrvermerk
-beim Löschen einer mit einer führenden Quelle verknüpften Identität siehe LH-FA-45 i). Objekt- und Relationszustand wird
-ausschließlich über die autoritative Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als
-pseudonymisiert deklariert (LH-FA-33), tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des
-Objekts entfernt es mit dem Objekt. Jedes Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet
-nur Objekte desselben Mandanten (LH-FA-36). Auch die Zuordnung eines Principals zu der Identität hindert das Löschen
-nicht; sie besteht nach LH-FA-24 d) fort. Die Löschung entfernt außerdem die Werte und Einträge des Objekts in einem
-angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und im Bericht der Bestandsaufnahme (LH-FA-46 e)).
+lässt sich neu stellen (LH-FA-05 d)). Ohne diesen Nachweis genügt in zwei Fällen eine ausdrückliche Bestätigung, die
+genau die betroffenen Ziele nennt: bei einem nicht bestätigt deaktivierten Konto an einem Ziel, das der Betreiber
+entfernt hat (LH-FA-05 m)), und bei einem Ziel, in dem nie ein verwaltetes Konto der Identität bestand, deren jüngster
+Auftrag dort aber nicht verifiziert ist, etwa weil das Abgleichsmerkmal ein fremdes Konto trifft (LH-FA-05 j)). „Nie“
+gilt allein, wenn es belegt ist: Es besteht und bestand dort kein verwaltetes Konto, das System hält keinen Nachweis
+einer Anlage (LH-FA-05 k)), und kein anlegender Auftrag ist offen oder in seinem Ausgang ungeklärt; sonst hindert das
+Ziel weiter. Die Bestätigung braucht eine eigene Berechtigung (Deny-by-default), ist eine entscheidende Handlung
+(LH-FA-06 j)), die niemand für eine Identität der eigenen Person vornimmt (LH-FA-06 k)); dafür zählt auch der Stand beim
+Entstehen der Aufträge zu den genannten Zielen, sodass auch eine frühere Verantwortliche ausgeschlossen ist. Sie ist
+auditiert, ebenso ihre Abweisung. Welche Ziele sie nennen muss, gibt das System dem dazu Berechtigten auf Anfrage an.
+Sie gilt für ein entferntes Ziel nur, solange es entfernt ist, für ein Ziel ohne je verwaltetes Konto nur, solange das
+belegt ist, und immer nur, solange die Identität im Zustand `DELETED` bleibt. Das Löschen entfernt dann die
+Aufzeichnungen dieser Konten mit der Identität und verwirft ihre offenen Aufträge, auditiert, und ändert nichts in den
+Zielen; die Konten dort sind nicht mehr verwaltet. Sonst hindert ein verwaltetes Konto das Löschen. Folge: Eine
+Identität mit aktivem Konto tritt zuerst aus, und ihre Löschfrist läuft ab. Restrisiko: In einem bestätigten Ziel kann
+ein Konto der Person aktiv bleiben, an einem entfernten Ziel ein verwaltetes, in einem Ziel ohne je verwaltetes Konto
+ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt, aber vor dem Austritt nicht ausgeführt wurde. Ein
+bestätigt deaktiviertes Konto, das jemand im Ziel selbst wieder aktiviert, erkennt das Löschen nicht, solange keine
+Prüfung auf Abweichungen einen Auftrag erzeugt hat. Zum Sperrvermerk beim Löschen einer mit einer führenden Quelle
+verknüpften Identität siehe LH-FA-45 i). Objekt- und Relationszustand wird ausschließlich über die autoritative
+Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als pseudonymisiert deklariert (LH-FA-33),
+tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des Objekts entfernt es mit dem Objekt. Jedes
+Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet nur Objekte desselben Mandanten
+(LH-FA-36). Auch die Zuordnung eines Principals zu der Identität hindert das Löschen nicht; sie besteht nach LH-FA-24 d)
+fort. Die Löschung entfernt außerdem die Werte und Einträge des Objekts in einem angehaltenen Lauf einer führenden
+Quelle (LH-FA-45 m)) und im Bericht der Bestandsaufnahme (LH-FA-46 e)).
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12) und die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46)
 schreibt das Framework über Ports an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür
@@ -238,6 +247,12 @@ ist; der Eintrag wird nachgeholt und der Rückstand gemeldet. Restrisiko: Wird d
 sie verloren, bevor der Eintrag in der Ablage steht, wird er nach dem Restore nicht angewendet. Ob die Datenbank der
 Ablage getrennt gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird, prüft das System nicht; die
 Betreiberanleitung nennt das.
+
+Löschung nach Restore: Wird eine Löschung erneut angewendet, gewinnt sie. Beziehungen und Zuweisungen, die der
+wiederhergestellte Stand noch auf das Objekt oder vom Objekt führt, werden dabei entfernt bzw. beendet und auditiert,
+auch wo sie sonst das Löschen hindern; offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht
+das nicht. Restrisiko: Ein verbundenes Objekt kann danach eine Mindestkardinalität oder eine Validierungsregel
+verletzen.
 
 **Akzeptanzkriterien:**
 
@@ -263,6 +278,10 @@ Betreiberanleitung nennt das.
   Datenhaltung wird aus dieser Sicherung wiederhergestellt (Restore, LH-QA-08). Wenn: der Restore abgeschlossen ist.
   Dann: wird die Löschung von O anhand des Löschprotokolls erneut angewendet, bevor das Framework Anfragen bedient; O,
   seine Versionshistorie und seine Attributwerte in Aufträgen sind nicht mehr vorhanden.
+- **Boundary (Löschen nach Restore mit Beziehungen):** Gegeben: Nach dem Stand der Sicherung wurden die Beziehung eines
+  Objekts P auf O entfernt und eine Zuweisung der Identität I beendet, danach O und I gelöscht. Wenn: die Datenhaltung
+  aus dieser Sicherung wiederhergestellt wird. Dann: gelingt die Initialisierung, O und I sind gelöscht, die
+  wiederhergestellte Beziehung ist entfernt und die Zuweisung beendet, beides auditiert, und P besteht.
 - **Boundary (Identität mit Konto):** Gegeben: Eine Identität im Zustand `DELETED`, deren Konto in einem Ziel ohne
   Löschen deaktiviert und durch Lesen verifiziert ist, eine zweite mit aktivem Konto und eine dritte, deren
   Deaktivierungsauftrag verworfen wurde. Wenn: alle gelöscht werden sollen. Dann: gelingt das erste Löschen, das Konto
@@ -273,6 +292,11 @@ Betreiberanleitung nennt das.
   das Ziel, eine durch die eigene Person und eine durch eine berechtigte andere Person mit dem Ziel erfolgen. Dann: wird
   das Löschen ohne Bestätigung abgewiesen, die ersten beiden Bestätigungen werden mit eindeutiger Fehlerkennung
   abgewiesen und auditiert, die dritte wird mit dem Ziel auditiert, und danach gelingt das Löschen ohne Zielaufruf.
+- **Boundary (nie verwaltetes Konto):** Gegeben: Zwei Identitäten im Zustand `DELETED`, bei der ersten traf jeder
+  Auftrag eines Ziels ein nicht verwaltetes Konto, bei der zweiten ist der Ausgang einer Anlage ungeklärt. Wenn: beide
+  gelöscht, die zu bestätigenden Ziele abgefragt und bestätigt werden. Dann: wird jedes Löschen ohne Bestätigung
+  abgewiesen; für die erste nennt die Abfrage das Ziel, die Bestätigung und danach das Löschen gelingen, und das fremde
+  Konto bleibt unverändert; für die zweite nennt sie es nicht, und die Bestätigung wird abgewiesen.
 - **Negative:** Gegeben: Eine Relation verletzt die veröffentlichte Kardinalität oder verweist auf ein nicht existentes
   Ziel. Wenn: sie gespeichert werden soll. Dann: die Änderung wird vollständig abgelehnt; weder Relation noch
   zugehöriges Outbox-Ereignis werden angelegt.
@@ -530,9 +554,10 @@ Fehler und Wiederholungen sind kontrolliert.
   seine Abbildung und die automatische Erstübernahme, offene Änderungen verfallen, und jeder nicht abgeschlossene
   Auftrag des Ziels wird ohne weiteren Aufruf verworfen und auditiert. Das System ändert dabei nichts im Ziel; die
   Aufzeichnungen über verwaltete Konten bleiben; eine Identität mit einem dort nicht bestätigt deaktivierten Konto lässt
-  sich nur mit der Bestätigung nach LH-FA-02 löschen. Wird das Ziel erneut eingerichtet, braucht die Abbildung eine neue
-  Freigabe, und der Sollzustand aller betroffenen Identitäten folgt ihr. Fehlt in der Konfiguration ein Ziel mit
-  freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung (LH-FA-09). Folge: Solange ein
+  sich nur mit der Bestätigung nach LH-FA-02 löschen. Geht ein Entfernen durch einen Restore verloren, wiederholt der
+  Betreiber es direkt, ohne das Ziel zuvor erneut zu binden. Wird das Ziel erneut eingerichtet, braucht die Abbildung
+  eine neue Freigabe, und der Sollzustand aller betroffenen Identitäten folgt ihr. Fehlt in der Konfiguration ein Ziel
+  mit freigegebener Abbildung, ohne dass es entfernt wurde, scheitert die Initialisierung (LH-FA-09). Folge: Solange ein
   Ziel entfernt ist, bewirken Austritt, Sperre und Entzug dort nichts.
 
 **Akzeptanzkriterien:**
@@ -1043,6 +1068,14 @@ Netzwerkdienst; das Framework kann freigegebene Snapshots lokal laden. Zum Katal
 Anfragen die Entscheidung des Entwurfs und die Abweichung vom aktiven Stand, ohne ihn wirksam zu machen und ohne
 offenzulegen, was der Aufrufer nicht lesen darf (LH-FA-51 g)).
 
+Validierungsregeln halten keinen Entzug auf: Keine Validierungsregel eines Regelpakets weist einen Austritt (LH-FA-32,
+LH-FA-48), das Ende einer Frist (LH-FA-41, LH-FA-52 f)), den Widerruf eines Zugriffs oder den Entzug in einer
+Rezertifizierung (LH-FA-42) ab, weder beim Übergang selbst noch beim dadurch ausgelösten Entfernen, auch nicht, weil ihr
+Ergebnis wegen ruhender Beziehungen fehlt oder ihre Auswertung scheitert. Das gilt auch für das Austrittsdatum aus einem
+Lauf einer führenden Quelle (LH-FA-45), wenn eine Validierungsregel die übrigen Änderungen desselben Datensatzes
+abweist. Von Hand ausgeführte gewöhnliche Schreibvorgänge bleiben geprüft. In Kauf genommen: Eine Validierungsregel kann
+danach verletzt sein.
+
 **Akzeptanzkriterien:**
 
 - **Happy Path:** Gegeben: Eine Regel zur Rollenzuweisung ist mit Version und Abhängigkeiten veröffentlicht. Wenn: ein
@@ -1052,6 +1085,10 @@ offenzulegen, was der Aufrufer nicht lesen darf (LH-FA-51 g)).
 - **Boundary:** Gegeben: Während einer laufenden Auswertung wird eine neue Regelversion veröffentlicht. Wenn: die
   Auswertung abgeschlossen wird. Dann: verwendet sie durchgängig den bei Start fixierten Snapshot; neue Auswertungen
   dürfen die neue freigegebene Version verwenden.
+- **Boundary (Entzug trotz Validierung):** Gegeben: Eine Validierungsregel, die an Identitäten zutrifft, deren Zugriffe
+  aus Anfragen Beziehungen der Identität sind. Wenn: die Identität austritt, ein Zugriff durch Fristende, Widerruf und
+  Rezertifizierung endet und jemand eine solche Beziehung von Hand entfernt. Dann: gelingen die ersten vier, und das
+  Entfernen von Hand wird abgewiesen.
 - **Negative:** Gegeben: Ein Connector oder Prozessadapter versucht eine kundenspezifische fachliche Entscheidung
   außerhalb des Katalogs zu implementieren oder ein Regelpaket enthält ausführbaren Kundencode. Wenn: Architektur- bzw.
   Publish-Validierung ausgeführt wird. Dann: wird die unzulässige Erweiterung zurückgewiesen; ein Gate-Test erkennt
@@ -2298,15 +2335,21 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   einem verifizierten Claim, etwa aus einem Pfad oder Header, gilt er allein, wenn verifizierte Angaben der
   Authentisierung den Principal für diesen Mandanten ausweisen; sonst wird der Aufruf mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten erfolgt. Das gilt für jeden Driving
-  Adapter, auch einen eigenen. Ausgenommen vom Mandantenkontext in Eingabe und Sicherheitskontext sind: die
-  Mandantenverwaltung (LH-FA-37), die den betroffenen Mandanten als Gegenstand nennt; die Änderung und Prüfung des
-  Berechtigungsmodells der Installation (LH-FA-50 j)); die Initialisierung und das Abschalten (LH-FA-09), die keinen
-  Mandanten tragen; die Übergaben des Betreibers (Wiederöffnen des Startzustands, LH-FA-24 h); Bindungen, LH-FA-45 a);
-  zugelassene Freigabeschlüssel, LH-FA-14) und die von ihm ausgelöste Prüfung und Aufbewahrung des Audits (LH-FA-06),
-  die ohne Sicherheitskontext den Mandanten als Eingabe nennen oder die Installation betreffen; der Empfang einer
-  Nachricht eines Messaging-Adapters, der ohne Sicherheitskontext den Mandanten der Nachricht verwendet (LH-FA-04); und
-  die Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den Mandanten der Instanz
-  nennt (LH-FA-04).
+  Adapter, auch einen eigenen. Außerdem ist für jeden Aussteller, dessen Principals ein Driving Adapter annimmt,
+  ausdrücklich festgelegt, für welche Mandanten er gilt: entweder eine nicht leere Liste von Mandanten oder ausdrücklich
+  alle, mit Begründung. Genau eine der beiden Angaben ist Pflicht, einen Default gibt es nicht. Ein Aufruf für einen
+  anderen Mandanten, auch eine Aktion der Mandantenverwaltung an ihm, wird mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten erfolgt. Auch das gilt für jeden Driving
+  Adapter, auch einen eigenen, gleich woher er den Mandanten nimmt. Ausgenommen vom Mandantenkontext in Eingabe und
+  Sicherheitskontext sind: die Mandantenverwaltung (LH-FA-37), die den betroffenen Mandanten als Gegenstand nennt; die
+  Änderung und Prüfung des Berechtigungsmodells der Installation (LH-FA-50 j)); die Initialisierung und das Abschalten
+  (LH-FA-09), die keinen Mandanten tragen; die Übergaben des Betreibers (Wiederöffnen des Startzustands, LH-FA-24 h);
+  Bindungen, LH-FA-45 a); zugelassene Freigabeschlüssel, LH-FA-14) und die von ihm ausgelöste Prüfung und Aufbewahrung
+  des Audits (LH-FA-06), die ohne Sicherheitskontext den Mandanten als Eingabe nennen oder die Installation betreffen;
+  der Empfang einer Nachricht eines Messaging-Adapters, der ohne Sicherheitskontext den Mandanten der Nachricht
+  verwendet (LH-FA-04); und die Fortsetzung eines Prozesses durch einen Prozess-Adapter, die ohne Sicherheitskontext den
+  Mandanten der Instanz nennt (LH-FA-04); und die Ausführung fälliger Hintergrundarbeit des Kerns, die ohne
+  Sicherheitskontext den Mandanten nennt oder die Installation betrifft.
 - b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
   Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem
   Mandanten gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte
@@ -2319,8 +2362,9 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   LH-FA-32, LH-FA-37, LH-FA-39) gelten für jeden Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem
   Mandanten gibt keinen Zugriff in einem anderen. Keinem Mandanten gehören allein die Mandanten selbst, das
   Berechtigungsmodell der Installation (LH-FA-50 j)), ihre zugelassenen Freigabeschlüssel (LH-FA-14), die
-  Aufzeichnung, welcher Mandant einen in einer Betreiberbindung genannten Zugang belegt (LH-FA-45 a), LH-FA-05 i)), und
-  das [Audit der Installation](#glossar-audit-installation).
+  Aufzeichnung, welcher Mandant einen in einer Betreiberbindung genannten Zugang belegt (LH-FA-45 a), LH-FA-05 i)), die
+  Erfassung eines Restore der Installation (LH-QA-08), der Zustand der abgeschalteten Ablage (LH-FA-02) und das
+  [Audit der Installation](#glossar-audit-installation).
 - c) Verhalten an der Grenze: Ein Objekt eines anderen Mandanten verhält sich für den Aufrufer wie ein nicht
   vorhandenes Objekt (derselbe Fehler, kein Hinweis auf seine Existenz). Es gibt keine mandantenübergreifende Abfrage,
   Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff
@@ -2332,8 +2376,8 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   Pseudonymisierung führt das Framework je Mandant (LH-FA-06, LH-FA-33): eine Audit-Absicherung mit eigenem Schlüssel
   und ein Schlüsselsatz mit Ablage je Mandant.
 - f) Die Vertragsfälle (LH-FA-21) der Ports, die mandantengebundene Daten tragen, prüfen die Isolation: Ein Zugriff über
-  die Mandantengrenze liefert nichts, ändert nichts und gibt nichts preis. Für Driving Adapter prüft ein Vertragsfall
-  die Bindung des Mandanten nach a). Jeder eigene Adapter besteht sie.
+  die Mandantengrenze liefert nichts, ändert nichts und gibt nichts preis. Für Driving Adapter prüfen Vertragsfälle
+  die Bindungen des Mandanten nach a). Jeder eigene Adapter besteht sie.
 
 **Akzeptanzkriterien:**
 
@@ -2375,6 +2419,12 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   B erlauben würden. Wenn: er mit dem Header für B liest und ändert. Dann: wird jeder Aufruf mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten von B erfolgt; mit dem Header für A
   gelingt der Aufruf.
+- **Negative (Aussteller eines anderen Mandanten):** Gegeben: Eine Installation mit den Mandanten A und B, ein
+  Aussteller, der allein für A gilt, und ein Token von ihm, das B nennt und Berechtigungen trägt, die in B reichen
+  würden. Wenn: damit in B gelesen, geschrieben und B verwaltet wird, und wenn ein Aussteller ohne Angabe zu seinen
+  Mandanten oder mit beiden Angaben konfiguriert wird. Dann: wird jeder Aufruf mit einer eindeutigen
+  Zugriffsverweigerungs-Fehlerkennung vor jedem Datenzugriff abgewiesen, in A gelingt er, und die beiden Konfigurationen
+  werden bei der Initialisierung abgewiesen.
 
 **Out-of-Scope:** Mandantenübergreifende Abfragen, Auswertungen und Relationen; das Verschieben und Kopieren eines
 Objekts zwischen Mandanten; ein Principal mit Datenzugriff über Mandanten; mandantenspezifische Typen; Ressourcenquoten,
@@ -5342,3 +5392,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.72.0 | 2026-11-28 | Prozesse nennen allein bekannte und deklarierte Ereignisse und beginnen keine Instanz für Ereignisse von vor ihrem Wirkbeginn; zum versandten Ereignis wird auch der Zeitpunkt des Entstehens aufbewahrt (LH-FA-04) | — |
 | 0.73.0 | 2026-11-28 | Sammelanfrage: mehrere Zugriffe für eine Identität gemeinsam prüfen, einreichen und zurückziehen; Genehmigung und Ausführung je Posten (LH-FA-39) | — |
 | 0.74.0 | 2026-11-28 | Versandte Ereignisse tragen einen Prüfwert, und abweichende Nachrichten wirken nicht; Funktionstrennung je Person, auch beim Benennen von Verantwortlichen; wer eine Ausnahme genehmigt, weist die Rolle nicht zu; keine Entscheidung über Aufträge der eigenen Person; Gleichheitsabfrage über pseudonymisierte Attribute mit eigener Berechtigung und Audit; Mandant ohne Claim nur für ausgewiesene Principals; keine Freigabe offener Änderungen Gesperrter oder Ausgetretener; Sperre beendet festgelegte Vertretungen; Restore-Angabe und Restrisiken; keine Wiederaufnahme der Ableitung nach einer Zielfreigabe für die eigene Person; nicht erfassbares Audit einer Abweisung als Fehlerkennung der Datenhaltung; Ereignisse tragen keine Attributwerte, Pseudonyme, Namen, Begründungen und auslösende Personen, das Entfernen von Werten aus Ereignissen entfällt; Fortsetzung eines Prozesses durch einen Prozess-Adapter ohne Sicherheitskontext; Widersprüche und fehlende Kriterien behoben (LH-FA-02, LH-FA-04, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-24, LH-FA-32, LH-FA-33, LH-FA-36, LH-FA-39, LH-FA-40, LH-FA-42, LH-FA-45, LH-FA-48, LH-FA-49, LH-FA-50, LH-FA-52, LH-QA-05, LH-QA-07, LH-QA-08, LH-QA-33, LH-QA-37, LH-RB-12, Glossar); eine Identität im Zustand `DELETED` ist mit bestätigt deaktivierten oder gelöschten verwalteten Konten löschbar, ein offener oder verworfener Auftrag hindert, und bei entfernten Zielen braucht es eine auditierte Bestätigung als entscheidende Handlung (LH-FA-02, LH-FA-06); das Entfernen eines Ziels durch den Betreiber verwirft offene Aufträge, lässt die Abbildung entfallen und ist Voraussetzung, es aus der Konfiguration zu nehmen; ein verworfener Auftrag lässt sich neu stellen (LH-FA-05); Prüfung und Aufbewahrung des Audits und die Übergabe der Freigabeschlüssel ohne Sicherheitskontext, Daten der Installation ohne Mandant (LH-FA-36); eine Ausnahme der Funktionstrennung verlangt die Erlaubnis an jeder Identität der Person und deckt keine später hinzukommende (LH-FA-40) | — |
+| 0.75.0 | 2026-11-29 | Validierungsregeln halten Austritt, Fristende, Widerruf und Rezertifizierungsentzug nicht auf (LH-FA-12); Bestätigung zum Löschen auch für Ziele ohne je verwaltetes Konto, mit Abfrage der Ziele und Ausschluss früherer Verantwortlicher (LH-FA-02); beim erneuten Anwenden gewinnt die Löschung (LH-FA-02); Entfernen eines Ziels nach Restore direkt wiederholbar (LH-FA-05); Aussteller an Mandanten gebunden, Ausnahme für Hintergrundarbeit und vollständige Liste der Daten ohne Mandant (LH-FA-36) | — |

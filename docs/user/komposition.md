@@ -55,9 +55,12 @@ Identity Provider mit OIDC.
    Connector dazu.
 3. [Verdrahten Sie die Ports](#ports-verdrahten): Persistenz, `blf-policy` mit `CursorKeyProvider`, die Ablage,
    `SecretProvider` (er liefert die Zugangsdaten, auf die die Ablage verweist), `AuditKeyProvider`, `LookupKeyProvider`,
-   für den Security Officer `SystemRoleProvider`.
+   für den Security Officer `SystemRoleProvider`. Für `SecretProvider`, `CursorKeyProvider`, `AuditKeyProvider`,
+   `LookupKeyProvider` und `SystemRoleProvider` liefert das Framework keinen Adapter;
+   [ihre Verträge](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port) setzen Sie selbst um.
 4. Binden Sie [OIDC an](#access-tokens-eines-identity-providers-annehmen) und
-   [bestimmen Sie den Mandanten](#den-mandanten-eines-aufrufs-bestimmen).
+   [bestimmen Sie den Mandanten](#den-mandanten-eines-aufrufs-bestimmen). Der Eintrag des Ausstellers nennt die
+   Mandanten, für die er gilt, also auch den, den Sie in Schritt 8 anlegen.
 5. [Legen Sie die Schemata an](#das-datenbankschema-aktuell-halten) (Datenhaltung und Ablage). Die abgeleitete
    Schemadatei führt in diesem Aufbau die Tabellen `obj_identity`, `obj_org_unit`, `obj_role` und `obj_access_offer`.
    Fehlt eine, ist das Typartefakt nicht auf dem Classpath; die Initialisierung scheitert dann mit
@@ -75,7 +78,12 @@ Identity Provider mit OIDC.
 sich stellen, genehmigen und wird ausgeführt.
 
 **Wenn es scheitert:** [Fehlerkennungen der Initialisierung](#nachschlagen-fehlerkennungen-der-initialisierung). Wird
-nach der Initialisierung jede Aktion verweigert, prüfen Sie zuerst, ob ein Berechtigungsmodell aktiv ist.
+nach der Initialisierung jede Aktion verweigert, prüfen Sie zuerst, ob ein Berechtigungsmodell aktiv ist, und ob der
+Aussteller des Tokens für den Mandanten gilt.
+
+**Grenzen:** Dieser Aufbau versorgt keine Zielsysteme, liest keine führende Quelle und bindet keinen Broker; die
+Aufgaben dazu stehen unten. Das [Aufbewahrungsverfahren](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) des
+Audits plant das Framework nicht.
 
 ## Bausteine auswählen und einbinden
 
@@ -300,6 +308,9 @@ bereitstellen (Container, Orchestrierung), entscheidet Ihre Plattform; das Frame
 **Wann:** für jeden Driving Adapter. Jeder Aufruf eines Ports trägt einen **Mandantenkontext**; er steht in den
 Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er ist Pflicht.
 
+**Voraussetzungen:** Sie kennen jeden Aussteller, dessen Principals der Adapter annimmt, und die Mandanten, für die
+er gelten soll.
+
 **Schritte:**
 
 1. Wählen Sie die Quelle: ein Claim des Tokens (der OIDC-Adapter liest einen Claim, den die Konfiguration benennt), der
@@ -311,12 +322,26 @@ Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er is
    Policy weisen keinen Mandanten aus. Das gilt auch, wenn Ihre Anwendung den Sicherheitskontext selbst bildet. Das
    Framework sieht nicht, woher Sie den Mandanten nehmen; belegen Sie die Bindung mit dem
    [Vertragsfall zur Mandantenbindung](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben).
-3. Rufen Sie den Port nicht auf, wenn der Kontext fehlt oder zwei Quellen verschiedene Mandanten nennen.
-4. Tragen Sie den Kontext auch beim Sperren des eigenen Mandanten mit ([Mandanten
+3. **Binden Sie jeden Aussteller an seine Mandanten.** Legen Sie je Aussteller ausdrücklich genau eines fest: eine
+   nicht leere Liste der Mandanten, für die er gilt, oder alle Mandanten mit Begründung. Eine Voreinstellung gibt es
+   nicht. Für einen anderen Mandanten weisen Sie mit `ACCESS_DENIED` ab, bevor ein Zugriff auf Daten geschieht, auch
+   bei einer Aktion der [Mandantenverwaltung](mandanten-verwalten.md) an ihm. Das gilt, gleich woher Sie den Mandanten
+   nehmen, auch für einen selbst gebildeten Sicherheitskontext. Der OIDC-Adapter führt die Angabe in seiner
+   [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters); bei einem
+   [eigenen Driving Adapter](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben) setzen Sie sie selbst um.
+4. Rufen Sie den Port nicht auf, wenn der Kontext fehlt oder zwei Quellen verschiedene Mandanten nennen.
+5. Tragen Sie den Kontext auch beim Sperren des eigenen Mandanten mit ([Mandanten
    verwalten](mandanten-verwalten.md#den-eigenen-mandanten-sperren)).
+
+**Erfolg:** Ein Aufruf für einen Mandanten, für den Aussteller und Principal gelten, wird nach den Berechtigungen
+entschieden; derselbe Aufruf für einen anderen wird mit `ACCESS_DENIED` abgewiesen.
 
 **Wenn es scheitert:** Das Framework weist vor jedem Zugriff ab: `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`,
 `TENANT_UNKNOWN` oder `TENANT_SUSPENDED`. Ein gesperrter Mandant weist jeden Aufruf ab und ändert nichts.
+
+**Grenzen:** Das Framework sieht weder die Aussteller Ihres Adapters noch woher er den Mandanten nimmt; belegen Sie
+beide Bindungen mit den Vertragsfällen. Ein Aufruf, der keinen Mandanten nennt, unterliegt der Bindung der Aussteller
+nicht.
 
 ## Access Tokens eines Identity Providers annehmen
 
@@ -330,8 +355,11 @@ und Single Sign-on liefert der Provider, nicht das Framework.
 
 1. Binden Sie `blf-security-oidc` ein.
 2. Konfigurieren Sie `oidc.issuers`, eine nicht leere Liste mit je einem
-   [Eintrag je Issuer](#nachschlagen-konfiguration-des-oidc-adapters). Pflicht sind `issuer` und `audience`; kein
-   Issuer kommt aus dem Token.
+   [Eintrag je Issuer](#nachschlagen-konfiguration-des-oidc-adapters). Pflicht sind `issuer`, `audience` und genau eine
+   Angabe der Mandanten: `tenants` oder `allTenants` mit `allTenantsJustification`. Kein Issuer kommt aus dem Token.
+   Nennen Sie in `tenants` jeden Mandanten, für den der Aussteller gelten soll, auch einen, den erst jemand mit
+   einem Token dieses Ausstellers anlegt. Wählen Sie `allTenants` nur, wenn wer beim Aussteller Claims setzt, jeden
+   Mandanten der Installation erreichen darf.
 3. Legen Sie den **Token-Typ** fest: Es zählt nur ein Access Token, ausgewiesen über den `typ`-Header `at+jwt`; setzt
    der Provider ihn nicht, konfigurieren Sie `accessTokenClaim` und `accessTokenValue`. Ein ID-Token gilt nie.
 4. Prüfen Sie die **Signaturverfahren**: allein `RS256`, `PS256`, `ES256`, `EdDSA`; mit `algorithms` je Issuer weiter
@@ -340,7 +368,10 @@ und Single Sign-on liefert der Provider, nicht das Framework.
 5. Nennen Sie in `tenantClaim` den Mandantenclaim und nur bei Bedarf in `identityClaim` einen Identitätsclaim. Welche
    Identität ein Principal ist, bestimmt allein die
    [Zuordnung](autorisierung-einrichten.md#principals-identitäten-zuordnen). Ohne `tenantClaim` setzt der Adapter
-   `tenantId` nicht; wer ihn danach setzt, [bindet ihn an die Authentisierung](#den-mandanten-eines-aufrufs-bestimmen).
+   `tenantId` nicht; wer ihn danach setzt, [bindet ihn an die Authentisierung](#den-mandanten-eines-aufrufs-bestimmen)
+   und fragt zuvor `permitsTenant(issuer, tenantId)` der öffentlichen API des Adapters. Dasselbe gilt für einen
+   Mandanten, den ein Aufruf der Mandantenverwaltung als Gegenstand nennt. Liefert es `false`, auch für einen nicht
+   konfigurierten Aussteller, weisen Sie mit `ACCESS_DENIED` ab.
 6. Braucht Ihre Policy Berechtigungen aus dem Token, nennen Sie den Claim in `permissionsClaim`. **Es gibt keine
    Voreinstellung:** Ohne den Schlüssel oder ohne den Claim ist die Menge `permissions` leer, auch wenn das Token
    `scope`, Rollen oder Gruppen trägt. Die Berechtigungen sind allein Eingabe der Policy.
@@ -348,7 +379,8 @@ und Single Sign-on liefert der Provider, nicht das Framework.
    auf; sie kommt nie aus dem Token.
 
 **Erfolg:** Ein gültiges Access Token ergibt einen
-[Sicherheitskontext](#nachschlagen-sicherheitskontext-aus-dem-token); ein Token mit falscher Audience wird abgewiesen.
+[Sicherheitskontext](#nachschlagen-sicherheitskontext-aus-dem-token); ein Token mit falscher Audience wird abgewiesen,
+ebenso eines, dessen Mandantenclaim einen Mandanten nennt, für den der Aussteller nicht gilt.
 
 **Wenn es scheitert:**
 
@@ -362,9 +394,11 @@ und Single Sign-on liefert der Provider, nicht das Framework.
 | `TOKEN_REJECTED` an den Zeitgrenzen | Uhr abweichend (Toleranz `TOKEN_CLOCK_SKEW`, 60 s) | Uhren abgleichen |
 | `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS` | Mandantenclaim fehlt bzw. hat mehrere Werte | Claim beim Provider einrichten |
 | `IDENTITY_CONTEXT_MISMATCH` | Identitätsclaim hat mehrere Werte oder weicht von der Zuordnung ab | Claim entfernen oder Zuordnung prüfen |
+| `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims | Claim beim Provider bzw. `tenants` korrigieren |
 | Jede Regel mit Berechtigung des Sicherheitskontexts greift nicht | `permissionsClaim` fehlt oder nennt den falschen Claim | Schlüssel setzen bzw. korrigieren |
 
-**Grenzen:** Wer beim Provider die genannten Claims setzt, bestimmt diese Eingaben. Schlüssel werden alle
+**Grenzen:** Wer beim Provider die genannten Claims setzt, bestimmt diese Eingaben, den Mandanten unter denen, für die
+der Aussteller gilt. Ob ein in `tenants` genannter Mandant besteht, prüft der Adapter nicht. Schlüssel werden alle
 `JWKS_REFRESH_INTERVAL` (1 h) neu geladen und gelten höchstens `JWKS_CACHE_TTL` (24 h); ein widerrufener Schlüssel wirkt
 spätestens beim nächsten erfolgreichen Abruf nicht mehr. Diese Werte und die Toleranz der Uhr haben keinen Schlüssel
 des Adapters. Welchen OAuth-Flow Ihre Clients nutzen, legt das Framework nicht fest. Eingehende Tokens nimmt Ihr
@@ -548,6 +582,9 @@ Jeder Eintrag der Liste `oidc.issuers` führt:
 |---|---|---|
 | `issuer` | ja | `https`-URL, je Liste eindeutig; gleicht `iss` und dem `issuer` des Discovery-Dokuments Zeichen für Zeichen |
 | `audience` | ja | Wert, den `aud` enthalten muss |
+| `tenants` | genau eines von `tenants` und `allTenants` | nicht leere Liste von Mandantenkennungen ohne Doppelte, für die der Aussteller gilt |
+| `allTenants` | genau eines von `tenants` und `allTenants` | allein `true`: Der Aussteller gilt für alle Mandanten |
+| `allTenantsJustification` | genau mit `allTenants` | Verweis auf Ihre Entscheidung, 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`, kein Freitext |
 | `algorithms` | nein | nicht leere Teilmenge der zugelassenen Verfahren; ohne Angabe alle |
 | `accessTokenClaim`, `accessTokenValue` | nur zusammen | Typregel für ein Token ohne `typ` `at+jwt`: Der Claim ist ein Text mit genau diesem Wert |
 | `tenantClaim` | nein | Mandantenclaim |
@@ -558,7 +595,9 @@ Jeder Eintrag der Liste `oidc.issuers` führt:
 Ein Claimname nennt einen Claim auf der obersten Ebene des Tokens; Pfade in verschachtelte Objekte gibt es nicht.
 `OIDC_CONFIGURATION_INVALID` sind: leere Liste, fehlende Pflichtangabe, doppelter oder nicht mit `https` beginnender
 `issuer`, auch `system`, unbekannter Schlüssel, `algorithms` außerhalb der zugelassenen Verfahren, nur einer der beiden
-Schlüssel der Typregel und `identityClaim` ohne `tenantClaim`.
+Schlüssel der Typregel, `identityClaim` ohne `tenantClaim`, weder oder zugleich `tenants` und `allTenants`, eine leere
+Liste `tenants` oder eine doppelte oder ungültige Mandantenkennung darin, `allTenants` mit anderem Wert als `true`,
+`allTenants` ohne gültige `allTenantsJustification` und diese ohne `allTenants`.
 
 ## Nachschlagen: Sicherheitskontext aus dem Token
 
@@ -602,7 +641,7 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 | `PORT_NOT_CONFIGURED` | Ein verlangter Port oder Vertrag fehlt (etwa `AuditKeyProvider`); unverträgliche Modulversionen | Port anbinden; Versionen angleichen |
 | `…_CONFIGURATION_INVALID` | Ein ungültiger oder widersprüchlicher Konfigurationswert | Den genannten Parameter korrigieren |
 | `TYPE_REGISTRATION_INVALID` | Eine ungültige Typdeklaration oder ein [verlangter Typ](#nachschlagen-verlangte-typartefakte) fehlt (`typeId` in `parameter`) | Typmodul korrigieren bzw. Typartefakt einbinden, neu bauen |
-| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig, fehlend oder abweichend; `COMMAND_ID_RETENTION` oder `TRANSACTION_MAX_ATTEMPTS` ungültig | Wert setzen bzw. wiederherstellen |
+| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig oder abweichend, oder sie fehlt bei eingebundener Mandantenverwaltung, abgeschalteter Ablage oder gebundenem Messaging-Adapter; `COMMAND_ID_RETENTION` oder `TRANSACTION_MAX_ATTEMPTS` ungültig | Wert setzen bzw. wiederherstellen |
 | `PORT_UNAVAILABLE`, `ARCHIVE_UNAVAILABLE` | Datenhaltung bzw. Ablage nicht erreichbar oder die Ablage nicht lesbar | Verbindung herstellen |
 | `TRANSPORT_NOT_SECURED` | Eine Verbindung lässt sich nicht absichern | [TLS-Fehler beheben](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
 | `CONNECTOR_CONFIGURATION_INVALID` | Ungültige [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen), oder die Liste nennt ein Ziel mit wirksamer Abbildung nicht (`target`, `tenantId`) | Liste korrigieren |

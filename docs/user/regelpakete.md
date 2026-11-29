@@ -58,6 +58,8 @@ Digest nicht; das Framework bildet ihn selbst. Für das [Beispiel](#nachschlagen
 **Wenn es scheitert:** Weicht Ihr Digest ab, nimmt die Übergabe den Nachweis nicht an
 (`RULE_PACKAGE_INTEGRITY_FAILED`).
 
+**Grenzen:** Der Digest deckt den Inhalt der Datei, nicht Mandant, Installation oder Unterschriften.
+
 ## Einen Stand unterschreiben
 
 **Anlass:** jede Version braucht zwei Unterschriften, die des Erstellers (`AUTHOR`) und die des Freigebenden
@@ -181,6 +183,25 @@ treffen nicht zu.
 
 Eine `REJECT`-Regel ist für verwaltete Typen (`role`, `account`, `org_unit`, `access_offer`) nicht zulässig.
 
+Eine Validierung wird beim Anlegen und Ändern eines Objekts des Typs ausgewertet und beim Anlegen oder Entfernen einer
+nicht verwalteten Relation, deren Quelle das Objekt ist, nicht beim Entfernen durch das Löschen eines Objekts.
+
+**Entzug halten Validierungen nicht auf.** Ausgewertet wird auch nicht, wenn eine solche Relation entfernt wird durch
+
+- einen Austritt,
+- das Fristende eines Zugriffs,
+- den Widerruf eines Zugriffs oder die Ausführung einer Anfrage, die ihn entfernt,
+- den Entzug in einer Rezertifizierung, auch den automatischen.
+
+Dabei entsteht weder `VALIDATION_RULE_REJECTED` noch ein Fehler der Auswertung, und das Audit nennt dafür keinen
+Regelstand. Jedes andere Entfernen bleibt geprüft, auch von Hand und durch die Befehle eines Prozesses. Auch ein
+[Lauf einer führenden Quelle](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben) wendet ein
+Austrittsdatum an, wenn eine Validierung die übrigen Änderungen des Datensatzes abweist.
+
+**Folge:** Eine Validierung kann danach am Objekt verletzt sein. Die nächste geprüfte Änderung wird dann abgewiesen,
+auch das Zurückschreiben eines berechneten Werts. Verlassen Sie sich bei einer Validierung nicht darauf, dass jedes
+Objekt sie erfüllt.
+
 ## Nachschlagen: Ausdrücke
 
 Ein Ausdruck ist genau eine dieser Formen:
@@ -222,6 +243,9 @@ Eine Definition ist `{ id, trigger, steps[], retryPolicy?, timeoutPolicy? }`; `t
 `{ eventType, typeId?, relationTypeId?, change? }`. `id` und `stepId` entsprechen `[a-z][a-z0-9_]{0,63}`. Die
 Ereignistypen stehen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ereignistypen).
 
+`typeId` filtert bei `ObjectChanged.v2` und deklarierten Ereignissen, `relationTypeId` steht allein bei
+`RelationChanged.v2`, `change` allein bei `ObjectChanged.v2` und `RelationChanged.v2`.
+
 | `type` eines Schritts | Felder |
 |---|---|
 | `EVALUATE_RULE` | `ruleId` (eine `DECIDE`- oder `REQUEST_ACTION`-Regel desselben Stands) |
@@ -235,6 +259,58 @@ Ereignistypen stehen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ere
 Ohne `next` folgt der nächste Schritt, nach dem letzten `END`. `next`, `then` und `otherwise` nennen einen **späteren**
 Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wertet den Stand aus, an den sie gebunden
 ist. Eine Definition beginnt keine Instanz für ein Ereignis aus der Zeit vor ihrem Wirkbeginn.
+
+| Angabe | Wert |
+|---|---|
+| `retryPolicy` | `{ maxAttempts }`, 1 bis 100; ohne Angabe `MAX_RECALC_ATTEMPTS` (8) |
+| `timeoutPolicy` | `{ stepTimeoutSeconds }`, 1 bis 86400; ohne Angabe 300 |
+| `timeoutSeconds` (`WAIT_FOR_EVENT`), `durationSeconds` (`WAIT_FOR_TIMER`) | 1 bis 315360000 |
+
+`retryPolicy` und `timeoutPolicy` gelten je Schritt für `EVALUATE_RULE`, `APPLY_COMMAND`, `EMIT_EVENT` und
+`INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Läuft `timeoutSeconds` ab, ohne dass das erwartete
+Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder unbekanntes Feld, ein Sprung nach hinten oder eine
+Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
+
+## Nachschlagen: Befehle eines Prozesses
+
+Ein Prozess wirkt allein über diese Befehle, in `APPLY_COMMAND` und in einer Activity. Ein `?` kennzeichnet ein
+wahlfreies Feld.
+
+| `commandType` | `fields` | Wirkung | Ohne Wirkung, wenn |
+|---|---|---|---|
+| `CREATE_OBJECT` | `typeId`, `properties` | Objekt eines nicht verwalteten Typs anlegen | – |
+| `UPDATE_OBJECT` | `typeId`, `objectId`, `properties` | Attribute eines Objekts eines nicht verwalteten Typs ändern | die Werte den gespeicherten gleichen |
+| `CREATE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation anlegen | sie besteht |
+| `DELETE_RELATION` | `relationTypeId`, `sourceId`, `targetId` | nicht verwaltete Relation entfernen | sie nicht besteht |
+| `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht |
+| `ASSIGN_ROLE` | `identityId`, `roleId`, `validFrom?`, `validTo?` | Rolle direkt zuweisen | eine nicht beendete Zuweisung der Rolle besteht |
+| `END_ASSIGNMENT` | `identityId`, `roleId` | die Zuweisung beenden, die ein Prozess desselben Regelpakets unmittelbar angelegt hat | es keine solche gibt |
+| `REQUEST_ASSIGNMENT` | `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?` | Zugriffsanfrage zum Zuweisen anlegen | die Rolle ohne Ende zugewiesen oder eine solche Anfrage offen ist |
+
+- `typeId` und `relationTypeId` sind Literale vom Typ `TEXT`. `properties` ist ein Objekt von `attributeId` zu
+  Ausdruck. Jedes andere Feld ist ein Ausdruck: die Kennungen vom Typ `UUID`, `validFrom` und `validTo` `DATETIME`,
+  `justification` `TEXT` mit 1 bis 2000 Zeichen.
+- Die Übergabe prüft Befehlsart, Feldnamen und Typen, bei `CREATE_OBJECT` und `UPDATE_OBJECT` auch, dass `properties`
+  allein Attribute des Typs `typeId` mit passendem Typ nennt (`PROCESS_DEFINITION_INVALID`). Gehört `objectId` bei der
+  Ausführung nicht zu `typeId`, ist das `OBJECT_NOT_FOUND`.
+- Fehlt bei der Ausführung der Wert eines genannten Felds oder Attributs, scheitert der Schritt mit `EVALUATION_ERROR`
+  ohne Wirkung. Lassen Sie ein nicht gewolltes Feld weg.
+- Ein Wechsel einer Rolle sind zwei Befehle und zwei Transaktionen: erst beenden, dann zuweisen. Eine Relation mit
+  höchstens einem Ziel wechseln Sie mit `REPLACE_RELATION`.
+- Alles andere ist ausgeschlossen, etwa Objekte löschen, vom Framework geführte Relationen ändern, andere Zuweisungen
+  beenden, den Lebenszyklus ändern oder über Anfragen entscheiden.
+- Für Befehle gelten die übrigen Bedingungen wie für Principals, darunter Funktionstrennung und die Prüfung auf eigene
+  Vorteile; eine Abweisung ist auditiert.
+
+Beispiel eines Schritts:
+
+```json
+{"stepId": "move", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+  "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+  "objectId": {"op": "attr", "source": "resource", "name": "$id"},
+  "properties": {"x_department": {"op": "literal", "type": "TEXT", "value": "finance"}}
+}}
+```
 
 ## Nachschlagen: Beispiel
 

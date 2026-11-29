@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-26
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -12,6 +12,7 @@
 [`LH-QA-21`](../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
 [`LH-QA-37`](../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e),
 [ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md),
+[ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
 [ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md), [ADR-0037](0037-aufbau-der-referenzanwendung.md),
 [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)
@@ -22,7 +23,8 @@
 [`SPEC-092`](../../../spec/spezifikation.md#spec-092--providerneutraler-securitycontext),
 [`SPEC-187`](../../../spec/spezifikation.md#spec-187--referenzbestückung-der-referenzanwendung),
 [`SPEC-283`](../../../spec/spezifikation.md#spec-283--funktionsnachweis-durch-die-referenzanwendung),
-[`SPEC-335`](../../../spec/spezifikation.md#spec-335--identity-provider-der-referenzanwendung)
+[`SPEC-335`](../../../spec/spezifikation.md#spec-335--identity-provider-der-referenzanwendung),
+[`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)
 
 ## Kontext
 
@@ -49,7 +51,10 @@ generischen OIDC-Adapter**.
    nichts selbst und verwaltet keine Kennwörter.
 2. **Anbindung.** Die Wurzel der Referenzanwendung konfiguriert den OIDC-Adapter
    ([`ARC-055`](../../../spec/architecture.md#1-komponenten-übersicht)) mit dem Issuer des Realms; sie nutzt keine
-   Keycloak-Bibliothek, und kein Modul des Frameworks erhält eine Keycloak-Abhängigkeit.
+   Keycloak-Bibliothek, und kein Modul des Frameworks erhält eine Keycloak-Abhängigkeit. Der Eintrag des Realms nennt
+   in `tenants` die Mandanten der Referenzanwendung, sodass der Realm für keinen anderen gilt
+   ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md),
+   [`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext)).
 3. **Claims und Zuordnung.** Das Token trägt den Mandanten als Claim, den der Realm-Import setzt und Benutzer nicht
    ändern. Ein Identitätsclaim ist nicht konfiguriert: Die Referenzanwendung pflegt die Zuordnung über den Port
    `PrincipalLinkPort` ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); ein Principal
@@ -71,12 +76,22 @@ generischen OIDC-Adapter**.
 
 ## Verglichene Alternativen
 
+Zum Identity Provider:
+
 | Option | Pro | Contra |
 |---|---|---|
 | **A — Keycloak über den generischen OIDC-Adapter (gewählt)** | Ein Produkt, das das Projekt bereits als Ziel und Testinstanz betreibt, mit Digest-Pin; zeigt Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on außerhalb des Frameworks; die Providerneutralität bleibt, weil nur die Konfiguration das Produkt kennt | Die Testläufe starten einen zusätzlichen Realm bzw. Container; der Start kostet Zeit; die Referenzanwendung zeigt nur ein Produkt |
 | B — Ein anderer OIDC-Identity-Provider (etwa Dex, authentik oder ZITADEL) | Belegt die Providerneutralität an einem zweiten Produkt; manche sind schlanker | Ein zweites Produkt mit eigenem Pin, Lizenzprüfung und Pflege neben Keycloak; ob Mehr-Faktor-Anmeldung und Claims ohne Zusatzdienste reichen, wäre je Produkt nachzuweisen |
 | C — Nur ein testeigener Issuer mit Schlüsselpaar und JWKS | Schnell, deterministisch, keine Fremdkomponente | Zeigt weder Anmeldung noch Mehr-Faktor-Anmeldung noch Single Sign-on; der Zweck der Referenzanwendung, den Einsatz zu zeigen, bliebe unerfüllt |
 | D — Eigene Anmeldung in der Referenzanwendung | Keine Fremdkomponente, vollständig steuerbar | Das Lastenheft schließt eine eigene Anmeldung des Frameworks aus, und ein Beispiel mit eigener Anmeldung führte Anwender in die falsche Richtung; Kennwortverwaltung im Projekt |
+
+Zu den Mandanten, für die der Realm gilt:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Liste der Mandanten der Referenzanwendung (gewählt)** | Der Realm erreicht keinen anderen Mandanten; das Beispiel zeigt die enge Bindung | Ein weiterer Mandant verlangt eine Änderung der Konfiguration |
+| B — `allTenants` mit Begründung | Mandanten kommen im Betrieb ohne Änderung der Konfiguration hinzu | Wer im Realm den Mandantenclaim setzt, erreicht jeden Mandanten der Installation; das passt allein, wenn der Betreiber des Ausstellers die ganze Installation verantwortet |
+
 
 ## Konsequenzen
 

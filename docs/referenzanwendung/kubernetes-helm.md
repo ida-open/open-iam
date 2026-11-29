@@ -117,6 +117,7 @@ app:
   oidcIssuer: "https://<AUSSTELLER>"        # Platzhalter: oidc.issuers, Schlüssel issuer
   oidcAudience: "<AUDIENCE>"                # Platzhalter: oidc.issuers, Schlüssel audience
   tenantClaim: "tenant"                     # Platzhalter: Name des Claims, der den Mandanten trägt
+  oidcTenants: ["tenant-a", "tenant-b"]     # Beispielwert: oidc.issuers, Schlüssel tenants
   permissionsClaim: "permissions"           # Platzhalter: Name des Claims, der die Berechtigungen trägt
   installationId: "<KENNUNG-DER-UMGEBUNG>"  # Platzhalter: INSTALLATION_ID, je Umgebung verschieden
 
@@ -141,8 +142,14 @@ Die Namen unter `app` sind Namen dieses Beispiel-Charts, keine Schlüssel des Fr
 | `app.oidcIssuer` | `issuer` im Eintrag der Liste `oidc.issuers` |
 | `app.oidcAudience` | `audience` im selben Eintrag |
 | `app.tenantClaim` | `tenantClaim` im selben Eintrag |
+| `app.oidcTenants` | `tenants` im selben Eintrag |
 | `app.permissionsClaim` | `permissionsClaim` im selben Eintrag |
 | `app.installationId` | `INSTALLATION_ID` |
+
+Jeder Eintrag in `oidc.issuers` nennt genau eines von `tenants` oder `allTenants`; ohne die Angabe startet nichts
+(`OIDC_CONFIGURATION_INVALID`). Das Beispiel nennt die beiden Mandanten. Wer Mandanten im Betrieb ohne Änderung der
+Werte anlegen will, setzt stattdessen `allTenants: true` mit `allTenantsJustification` (Verweis auf die Entscheidung)
+und nimmt in Kauf, dass der Aussteller jeden Mandanten der Installation erreicht.
 
 Wie die Werte in die Konfiguration der Anwendung gelangen, ist Sache der Anwendung; die Auszüge unten zeigen es nicht.
 Weitere Schlüssel des OIDC-Adapters stehen in
@@ -282,17 +289,19 @@ Die Referenzanwendung legt nach der Initialisierung zwei Mandanten an und verwen
 Mandantentrennung ([ADR-0022](../plan/adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Die Mandanten tragen die
 Platzhalter `tenant-a` und `tenant-b`; das Anlegen ist ein Aufruf des Anwendungsfalls der Mandantenverwaltung
 ([Mandanten verwalten](../user/mandanten-verwalten.md)), kein Schritt des Charts und kein Skript des Migrationsschritts.
-Der Aufruf nennt je Mandant nur die Kennung; ob er erlaubt ist, entscheidet das Berechtigungsmodell der Installation.
+Der Aufruf nennt je Mandant nur die Kennung; ob er erlaubt ist, entscheidet das Berechtigungsmodell der Installation,
+und der Aussteller des aufrufenden Principals gilt für die Kennung.
 Berechtigungsmodell des Mandanten, Identitäten und Zuordnungen der Principals sind Daten, nicht Chart-Konfiguration
 ([Policy und Rollen im Beispiel](identity-provider-und-active-directory.md#5-policy-und-rollen-im-beispiel)).
 
 1. **Ein Schema, ein Migrationsschritt.** Beide Mandanten teilen die Tabellen; jede mandantengebundene Tabelle trägt
    `tenant_id`. Ein neuer Mandant ändert das Schema nicht und löst keinen Lauf des Migrationsschritts aus.
 2. **Der Mandant im Aufruf.** Die Referenzanwendung nimmt den Mandanten aus einem Claim des Tokens; der Name des Claims
-   steht in der Konfiguration der Anwendung (`tenantClaim` in `oidc.issuers`; im Beispiel-Chart `app.tenantClaim`). Die
-   Konfiguration trägt nur diesen Namen, keine Liste der Mandanten: Welche Mandanten es gibt, steht in der
-   Datenhaltung. Das Token stellt Keycloak als Identity Provider der Referenzanwendung aus ([Keycloak als Identity
-   Provider](identity-provider-und-active-directory.md)); das Chart dieses Beispiels stellt Keycloak nicht bereit.
+   steht in der Konfiguration der Anwendung (`tenantClaim` in `oidc.issuers`; im Beispiel-Chart `app.tenantClaim`).
+   Daneben nennt derselbe Eintrag die Mandanten, für die der Aussteller gilt (`tenants`, im Beispiel-Chart
+   `app.oidcTenants`); welche Mandanten es gibt, steht in der Datenhaltung. Das Token stellt Keycloak als Identity
+   Provider der Referenzanwendung aus ([Keycloak als Identity Provider](identity-provider-und-active-directory.md)); das
+   Chart dieses Beispiels stellt Keycloak nicht bereit.
 3. **Konfiguration je Mandant.** Regelpakete, Berechtigungsmodelle, Abbildungen der Ziele und Quellenkonfigurationen der
    beiden Mandanten sind Daten der Installation und kein Teil des Charts. Adressen, Verweise auf Zugangsdaten und Pfade
    der Quelldateien kommen als Betreiberbindungen aus der Betriebskonfiguration, die kein Principal der

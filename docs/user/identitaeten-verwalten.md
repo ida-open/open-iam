@@ -60,7 +60,8 @@ können ab sofort weder lesen noch ändern.
 **Folgen:** Zuweisungen bleiben im System erhalten, das Konto ist deaktiviert und wird nicht gelöscht. Offene Anfragen
 zur Identität bleiben. Ihre Zustimmungen an offenen Anfragen entfallen, ebenso ihre offenen Anforderungen der
 Principal-Zuordnung. **Jede Vertretung, die diese Person festgelegt hat, endet**, die eigene wie die als Vorgesetzte
-festgelegte, und lebt nicht wieder auf. Offene Änderungen, die sie vorgelegt hat (Rolle, Zugriffsangebot, Ziel,
+festgelegte, und lebt nicht wieder auf. Das gilt für die Sperre jeder Identität der Person, auch wenn Sie allein eine
+von ihr verantwortete Dienstidentität sperren. Offene Änderungen, die sie vorgelegt hat (Rolle, Zugriffsangebot, Ziel,
 Quellenkonfiguration), werden währenddessen nicht freigegeben (`ACCESS_DENIED`); ablehnen und zurückziehen geht.
 
 **Wenn es scheitert:** `LIFECYCLE_TRANSITION_INVALID` (aus `LEFT` führt der Weg nur über `REACTIVATE`),
@@ -92,6 +93,10 @@ Verantwortliche und neue Zugangsdaten.
 
 **Wenn es scheitert:** wie beim [Sperren](#eine-identität-sofort-sperren) bzw.
 [Führen einer Dienstidentität](#eine-dienstidentität-führen). Aufheben kann eine Sperre allein der Security Officer.
+
+**Grenzen:** Zugangsdaten der Dienstidentitäten wechselt das Framework nicht. Sperren Sie eine Dienstidentität mit
+`SECURITY_HOLD`, enden auch die Vertretungen, die ihre Verantwortliche festgelegt hat, und leben mit dem Aufheben
+nicht auf.
 
 ## Eine Sicherheitssperre aufheben
 
@@ -187,8 +192,9 @@ Identität (ausgenommen die Verweise als Vorgesetzte und Verantwortliche und ihr
 **Hat die Identität verwaltete Konten in Zielen**, gilt außerdem: Ihr Lebenszyklus ist `DELETED`, und **je Ziel** ist
 der jüngste Auftrag, soweit es einen gibt, `VERIFIED` und das Konto deaktiviert (in einem Ziel ohne Deaktivieren sind
 seine Zuordnungen entzogen) oder gelöscht. Ein offener, in Quarantäne stehender oder verworfener Auftrag hindert, auch
-wenn noch kein Konto erfasst ist. An einem entfernten Ziel brauchen Sie sonst eine
-[Freigabe](#das-löschen-bei-einem-entfernten-ziel-freigeben).
+wenn noch kein Konto erfasst ist. Ohne diesen Nachweis genügt in zwei Fällen eine
+[Freigabe](#das-löschen-ohne-bestätigtes-konto-freigeben): an einem entfernten Ziel und an einem Ziel, in dem belegt
+nie ein verwaltetes Konto der Identität bestand, etwa weil das Abgleichsmerkmal ein fremdes Konto trifft.
 
 **Schritte:**
 
@@ -202,7 +208,7 @@ wenn noch kein Konto erfasst ist. An einem entfernten Ziel brauchen Sie sonst ei
 **Erfolg:** Die Identität ist nicht mehr lesbar. Entfernt sind das Objekt mit Versionshistorie, Werte in wartenden
 Aufträgen, Tresoreinträge, Begründungen ihrer Anfragen und Ausnahmen, Vertretungen und Organisationsdaten. Eine
 Verknüpfung mit einer führenden Quelle wird zum Sperrvermerk. Die Aufzeichnungen ihrer Konten entfallen mit ihr,
-auditiert. Audit-Ereignisse bleiben und tragen nur Kennungen.
+auditiert, offene Aufträge zu freigegebenen Zielen werden verworfen. Audit-Ereignisse bleiben und tragen nur Kennungen.
 
 **Wenn es scheitert:** `OBJECT_REFERENCED` (auch wenn nur ein Ziel die Bedingung nicht erfüllt; dann bleiben alle
 Konten), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
@@ -211,42 +217,54 @@ Konten), `OBJECT_VERSION_CONFLICT`, `ACCESS_DENIED`.
 
 - Das Löschen ändert in den Zielen nichts und erzeugt keinen Auftrag. Die Konten dort sind nicht mehr verwaltet und
   erscheinen in der [Bestandsaufnahme](ziele-und-quellen.md#vorhandene-konten-übernehmen).
-- **Restrisiko:** Ein freigegebenes Konto eines entfernten Ziels kann aktiv bleiben. Ein deaktiviertes Konto, das jemand
-  im Ziel wieder aktiviert, erkennt das Löschen nicht, solange keine
-  [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) einen Auftrag erzeugt hat (mit
-  `REPORT_ONLY` nie). Prüfen Sie die Meldungen vor dem Löschen.
+- **Restrisiko:** In einem freigegebenen Ziel kann ein Konto der Person aktiv bleiben: an einem entfernten Ziel ein
+  verwaltetes, in einem Ziel ohne je verwaltetes Konto ein nicht verwaltetes, auch eines, dessen Zuordnung bestätigt,
+  aber vor dem Austritt nicht ausgeführt wurde. Ein deaktiviertes Konto, das jemand im Ziel wieder aktiviert, erkennt
+  das Löschen nicht, solange keine [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) einen
+  Auftrag erzeugt hat (mit `REPORT_ONLY` nie). Prüfen Sie die Meldungen vor dem Löschen.
 - Sicherungen und bereits zugestellte Ereignisse ändert das Löschen nicht. Die
   [Ablage](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) wendet die Löschung nach einem Restore
-  erneut an; dabei entfallen die Aufzeichnungen der Konten ohne die genannten Bedingungen.
+  erneut an, und dabei [gewinnt die Löschung](betrieb-restore.md#datenhaltung-wiederherstellen): Die Aufzeichnungen
+  der Konten entfallen ohne die genannten Bedingungen, die Konten in den Zielen bleiben unverändert.
 
-## Das Löschen bei einem entfernten Ziel freigeben
+## Das Löschen ohne bestätigtes Konto freigeben
 
-**Anlass:** Eine Identität soll gelöscht werden, an einem [entfernten Ziel](ziele-und-quellen.md#ein-ziel-entfernen) hat
-sie aber ein Konto, dessen Deaktivierung nicht bestätigt ist.
+**Anlass:** Eine Identität soll gelöscht werden, aber für ein Ziel ist nicht bestätigt, dass ihr Konto deaktiviert ist,
+und das lässt sich nicht nachholen: Das Ziel ist [entfernt](ziele-und-quellen.md#ein-ziel-entfernen), oder dort
+bestand belegt nie ein verwaltetes Konto der Identität, etwa weil jeder Auftrag ein fremdes Konto mit dem
+Abgleichsmerkmal traf.
 
 > **Sie übernehmen die Verantwortung für das Konto im Ziel.** Es kann dort aktiv sein, und nach dem Löschen kennt das
-> Framework es nicht mehr. Deaktivieren oder löschen Sie es vorher mit den Mitteln des Ziels.
+> Framework es nicht mehr. Prüfen, deaktivieren oder löschen Sie es vorher mit den Mitteln des Ziels.
 
 **Voraussetzungen:** `provisioning.account.release` an der Identität; eine zugeordnete, aktive Identität der Art
-`PERSON`; die Identität ist `DELETED` und gehört nicht zu Ihrer eigenen Person.
+`PERSON`; die Identität ist `DELETED`. Sie gehört nicht zu Ihrer eigenen Person, und Sie waren auch beim Entstehen der
+Aufträge zu den genannten Zielen nicht ihre Verantwortliche oder aus anderem Grund dieselbe Person.
 
-**Schritte:**
+**Schritte (`ProvisioningOrderPort`):**
 
-1. Stellen Sie fest, welche entfernten Ziele betroffen sind: die Konten der Identität (Objekte `account`) und ihre
-   jüngsten Aufträge (Filter `subjectId`).
-2. Prüfen Sie diese Konten im Ziel.
-3. Rufen Sie `ProvisioningOrderPort.confirmAccountRelease` mit der Identität, **genau diesen** Zielen und einer
-   `commandId` auf.
+1. Fragen Sie mit `releasableTargets` und der Identität, welche Ziele zu bestätigen sind. Je Ziel nennt die Antwort den
+   Grund: `REMOVED` (entfernt) oder `NEVER_MANAGED` (belegt nie verwaltet). Für eine Identität, die nicht `DELETED`
+   ist, ist die Liste leer. Die Abfrage ändert nichts und ist nicht auditiert.
+2. Prüfen Sie in jedem genannten Ziel, welche Konten der Person dort bestehen.
+3. Rufen Sie `confirmAccountRelease` mit der Identität, **genau diesen** Zielen und einer `commandId` auf.
 4. [Löschen Sie die Identität](#eine-identität-löschen).
 
 **Erfolg:** Audit `ACCOUNT_RELEASE` mit den Zielen; das Löschen gelingt, ohne die Ziele aufzurufen.
 
-**Wenn es scheitert:** `ACCOUNT_RELEASE_INVALID` (Identität nicht `DELETED`, oder die Ziele sind nicht genau die
-betroffenen), `FOUR_EYES_VIOLATION` (eigene Person: eine andere Person gibt frei), `IDENTITY_CONTEXT_MISSING`,
-`ACCESS_DENIED`. Jede Abweisung ist auditiert.
+**Wenn es scheitert:** `ACCOUNT_RELEASE_INVALID` (Identität nicht `DELETED`, die Ziele sind nicht genau die genannten,
+oder es gibt keines), `FOUR_EYES_VIOLATION` (eigene Person, auch frühere Verantwortliche: eine andere Person gibt
+frei), `IDENTITY_CONTEXT_MISSING`, `OBJECT_NOT_FOUND`, `ACCESS_DENIED`. Jede Abweisung der Freigabe ist auditiert.
 
-**Grenzen:** Die Freigabe ändert nichts in den Zielen. Sie verfällt, wenn ein Ziel erneut freigegeben wird oder die
-Identität den Zustand `DELETED` verlässt.
+**Nennt die Abfrage ein Ziel nicht, obwohl es hindert,** ist dort nicht belegt, dass nie ein verwaltetes Konto bestand:
+Es besteht oder bestand eines, die Anlage ist nachgewiesen, oder ein anlegender Auftrag ist offen oder sein Ausgang
+ungeklärt. Entscheiden bzw. [stellen Sie dessen Auftrag neu](ziele-und-quellen.md#einen-verworfenen-auftrag-neu-stellen)
+und warten Sie, bis er `VERIFIED` ist.
+
+**Grenzen:** Die Freigabe ändert nichts in den Zielen. Sie gilt für ein entferntes Ziel nur, solange es ununterbrochen
+entfernt ist, für ein Ziel ohne je verwaltetes Konto nur, solange das belegt ist, und entfällt, sobald die Identität
+den Zustand `DELETED` verlässt. Nach einem Restore zählt der Stand der Sicherung: Ein im Verlustfenster angelegtes
+Konto gilt als fremd.
 
 ## Eintritt, Austritt und Wiedereintritt datieren
 
@@ -400,7 +418,7 @@ Cloud- und Infrastruktur-Ziele.
 | `identity.responsible.assign`, `identity.responsibility.read` | Verantwortliche benennen bzw. Wegfälle lesen | `IdentityPort` |
 | `organisation.read`, `organisation.manage` | Einheiten, Zugehörigkeit, Vorgesetzte | `OrganisationPort` |
 | `identity.dormancy.read`, `identity.dormancy.confirm` | ruhende Beziehungen | `DormancyPort` |
-| `provisioning.account.release` | Löschen bei entferntem Ziel freigeben | `ProvisioningOrderPort` |
+| `provisioning.account.release` | zu bestätigende Ziele abfragen und das Löschen freigeben | `ProvisioningOrderPort` |
 
 Weiterlesen: [Zugriffe verwalten](zugriffe-verwalten.md), [Ziele und Quellen](ziele-und-quellen.md),
 [Autorisierung einrichten](autorisierung-einrichten.md).

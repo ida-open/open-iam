@@ -287,7 +287,8 @@ ist sie ausgetreten (auch mit fälligem Austritt), wirkt sie nicht.
 
 **Wann sie endet:** mit der Frist, durch Beenden, mit Austritt oder Löschen eines Beteiligten und, wenn die
 Vorgesetzte sie festlegte, mit deren Wechsel. **Eine Sicherheitssperre beendet jede Vertretung, die die gesperrte
-Person festgelegt hat,** die eigene wie die als Vorgesetzte festgelegte; mit dem Aufheben lebt sie nicht auf, legen
+Person festgelegt hat,** die eigene wie die als Vorgesetzte festgelegte, gleich welche ihrer Identitäten gesperrt wird,
+auch eine verantwortete Dienstidentität; mit dem Aufheben lebt sie nicht auf, legen
 Sie sie neu fest. Eine andere Vertretung eines gesperrten Beteiligten ruht und wirkt nach dem Aufheben wieder.
 
 **Grenzen:** Die Vertretung darf nur, was die vertretene Person dort selbst dürfte. Ausschlüsse gegen Vertretung oder
@@ -364,8 +365,10 @@ Genehmigung, wird das direkte Anlegen der Beziehung auf **jedem** Weg abgewiesen
 Prozess; `ACCESS_APPROVAL_REQUIRED`); Entfernen bleibt nach der Policy zulässig, Beziehungen von vor dem Angebot
 bleiben. Beginn, Ende und Verlängerung wie bei Zuweisungen; bis zum Lauf der Zeitsteuerung wirkt die Beziehung noch.
 Beim Austritt oder Löschen entfernt das Framework die über Anfragen entstandenen Beziehungen, offene Anfragen scheitern,
-auch beim Löschen des Zielobjekts. **Restrisiko:** Für Verantwortliche, die vor dem Angebot festgelegt wurden, kennt das
-System die festlegende Person nicht.
+auch beim Löschen des Zielobjekts. [Validierungen eines Regelpakets](regelpakete.md#nachschlagen-regeln) halten das
+Entfernen durch Austritt, Fristende, Widerruf und Rezertifizierung nicht auf; ein Entfernen von Hand prüfen sie.
+**Restrisiko:** Für Verantwortliche, die vor dem Angebot festgelegt wurden, kennt das System die festlegende Person
+nicht.
 
 ## Eine Funktionstrennungsregel festlegen
 
@@ -581,7 +584,7 @@ Jede Abweisung trägt eine Fehlerkennung und ändert nichts. Suchen Sie sie in
 |---|---|
 | `IDENTITY_NOT_ASSIGNABLE` | Austritt oder Löschen des Begünstigten; beim Zuweisen nicht zuweisbare Identität |
 | `SOD_CONFLICT` | Funktionstrennungskonflikt ohne gültige Ausnahme |
-| `ROLE_CHANGED` | Die Zustimmungen erfüllen die Stufen der Rolle nicht mehr, sie lässt die Identitätsart nicht mehr zu, oder die Gültigkeit verletzt ihre Höchstdauer |
+| `ROLE_CHANGED` | Die Zustimmungen erfüllen die Stufen der Rolle nicht mehr, sie lässt die Identitätsart nicht mehr zu, die Gültigkeit verletzt ihre Höchstdauer, oder die Rolle wurde beim erneuten Anwenden ihrer Löschung nach einem Restore entfernt |
 | `VALIDITY_EXPIRED` | Das beantragte Ende ist vergangen |
 | `ASSIGNMENT_STATE_CHANGED` | Zu entziehende Zuweisung besteht nicht mehr, Rolle schon ohne Ende zugewiesen oder Verlängerung nicht mehr möglich |
 | `OWN_ADVANTAGE_REJECTED` | Anfrage der Verarbeitung für eine auslösende Person, während die Rolle keine Genehmigung mehr braucht oder die Zuweisung eine von einer auslösenden Person genehmigte Ausnahme braucht |

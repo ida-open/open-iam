@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -31,6 +31,7 @@
 [`SPEC-444`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-445`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-446`](../../../spec/spezifikation.md#spec-446--datensätze-und-recordstore),
+[`SPEC-486`](../../../spec/spezifikation.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns),
 [`SPEC-457`](../../../spec/spezifikation.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung),
 [`SPEC-026`](../../../spec/spezifikation.md#spec-026--unitofwork-und-outbox)
 
@@ -83,6 +84,11 @@ Wir wählen **das Transaktionsskript im Anwendungsfall mit einer `UnitOfWork`, d
    ohne Inhaltsvergleich erkannt, weil sie Felder je Versuch neu bestimmen
    ([`SPEC-443`](../../../spec/spezifikation.md#spec-443--idempotenz-über-commandid),
    [`SPEC-444`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
+6. **Fällige Arbeit des Kerns.** Die Worker in `blf-engine` und `blf-security` und der Abbruch in `blf-process` lösen
+   ihre Arbeit allein über den Driving Port `BackgroundWorkPort` mit einer geschlossenen Menge von Arbeiten aus; ein
+   Prozess wird über `ProcessStepPort` ausgeführt und geweckt. Der Port nimmt keinen Sicherheitskontext und fragt keine
+   Policy; wer ihn außerdem aufruft, löst allein ohnehin Fälliges früher aus
+   ([`SPEC-486`](../../../spec/spezifikation.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
 
 ## Verglichene Alternativen
 
@@ -109,6 +115,14 @@ Wann das Audit einer Abweisung entsteht:
 | **A — Eigene Transaktion nach vollständigem Rollback (gewählt)** | Nichts von der abgewiesenen Wirkung bleibt; nie zwei Verbindungen zugleich | Zwei Commits; ein Abbruch dazwischen verliert das Ereignis, der Aufrufer hat dann keine Antwort |
 | B — Savepoint in derselben Transaktion | Ein Commit | Hält alle Sperren der abgewiesenen Operation und verlangt die Fähigkeit von jedem Adapter |
 | C — Zweite Verbindung neben der offenen Transaktion | Das Ereignis entsteht auch bei gescheitertem Rollback | Bei knappem Verbindungsbestand blockiert sich die Anwendung selbst, auch am Kettenkopf |
+
+Wie Worker des Kerns fällige Arbeit auslösen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Ein Driving Port mit geschlossener Menge der Arbeiten (gewählt)** | Die Worker bleiben Driving Adapter nach der Schichtung; Verhalten bei Gleichzeitigkeit und gesperrtem Mandanten ist je Arbeit am Port prüfbar | Eine neue Arbeit ändert die Menge des Ports |
+| B — Die Worker rufen die Anwendungsfälle des Moduls unmittelbar | Kein zusätzlicher Vertrag | Ein Driving Adapter hinge an Klassen der Anwendungsschicht statt an einem Port, entgegen [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) |
+| C — Je Arbeit ein eigener Port | Schmale, typisierte Verträge | Viele Ports gleicher Form, jeder mit eigenen Fehlern und Nachweisen |
 
 Wie wiederholte Aufrufe erkannt werden:
 

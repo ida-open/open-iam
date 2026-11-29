@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -75,7 +75,10 @@ abschließende Menge von Befehlen als einzigen Wirkweg eines Prozesses**.
    `ProcessCommands` nur für die Dauer ihres Schritts. Driving Ports weisen ändernde Aufrufe aus ihrem
    Ausführungskontext ab, und Module von Activities importieren keine Driving Ports. Grundlage der Wirkung ist die
    Freigabe des Regelpakets durch zwei Personen; für ein geschütztes Merkmal an einem bestehenden Objekt fragt das
-   Framework zusätzlich die Policy nach der ausdrücklichen Erlaubnis für diesen Prozess.
+   Framework zusätzlich die Policy nach der ausdrücklichen Erlaubnis für diesen Prozess. Die Befehle zum Anlegen und
+   Ändern eines Objekts nennen dessen Typ, sodass die Übergabe eines Pakets die Namen und Typen der Attribute prüft;
+   gehört das geänderte Objekt bei der Ausführung nicht zum Typ, gilt es als nicht vorhanden
+   ([`SPEC-401`](../../../spec/spezifikation.md#spec-401--befehle-eines-prozesses) Nr. 1 a)).
 5. **Aufbewahrung versandter Ereignisse.** Nach dem bestätigten Versand bleiben von der Zeile Kennung, Zeitpunkt des
    Entstehens, Urheber und Prüfwert der Nachricht ([ADR-0055](0055-messaging-port-ohne-produktvorgabe.md)) ohne
    Nutzinhalt eine je Installation konfigurierbare Frist
@@ -113,6 +116,13 @@ Zum Wirkweg der Prozesse:
 | B — Activities rufen Driving Ports mit eigenem Principal | Voller Funktionsumfang | Die Urheber gehen verloren, und der Principal der Activity wäre unbeteiligt |
 | C — Kundeneigene Skripte oder Plugins als Schritte | Beliebige Abläufe | Vom Lastenheft ausgeschlossen; weder Urheber noch Wirkung prüfbar |
 | D — Jeder Befehl braucht eine Erlaubnis der Policy für den Prozess | Prozesse so eingeschränkt wie Principals | Widerspricht [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g); die Freigabe des Regelpakets ist die Grundlage |
+
+Zum Typ der Objektbefehle:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Der Befehl nennt den Typ (gewählt)** | Attribute werden bei der Übergabe geprüft, nicht erst bei der Ausführung | Eine Definition kann ein Attribut nicht über Typen hinweg ändern |
+| B — Der Typ folgt bei der Ausführung aus dem Objekt | Kürzere Definition | Ein Fehler im Namen oder Typ eines Attributs fiele erst in einer laufenden Instanz auf |
 
 Zur Aufbewahrung der Urheber versandter Ereignisse:
 

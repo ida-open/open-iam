@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -11,7 +11,8 @@
 [`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-QA-14`](../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
-[ADR-0006](0006-transaktionale-outbox.md), [ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
+[ADR-0006](0006-transaktionale-outbox.md), [ADR-0018](0018-provisionierungsziele-connector-vertrag.md),
+[ADR-0043](0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0046](0046-urheber-und-prozessbefehle.md),
 [ADR-0047](0047-zielaenderungen-mit-zweiter-person.md),
 [ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
@@ -64,9 +65,10 @@ Transaktion, serialisiert über einen Rechtezähler je Mandant**.
    und Zuordnungen gilt allein für die Verarbeitung; Rechtezähler, Urheber und, soweit diese Prüfung abweist, der
    Vermerk gelten bei jeder. Fehlt ein Pflichtvertrag, endet der Start.
 5. **Serialisierung.** Jede Transaktion, die Rechtegebendes oder Eingaben von Konten und Zuordnungen ändert, sowie jede
-   Aktivierung und freigegebene Abbildung erhöht als erste Anweisung den Rechtezähler des Mandanten; jede andere
-   ändernde Transaktion sperrt ihn geteilt. Alle Sperren folgen einer festen Reihenfolge. So werden zwei Änderungen, die
-   nur zusammen einen Vorteil bilden, nie beide bestätigt.
+   Aktivierung, jede freigegebene Abbildung und jede Übergabe, die ein Ziel entfernt
+   ([ADR-0018](0018-provisionierungsziele-connector-vertrag.md)), erhöht als erste Anweisung den Rechtezähler des
+   Mandanten; jede andere ändernde Transaktion sperrt ihn geteilt. Alle Sperren folgen einer festen Reihenfolge. So
+   werden zwei Änderungen, die nur zusammen einen Vorteil bilden, nie beide bestätigt.
 6. **Unbestimmte Werte.** Wirkt erst das Zurückschreiben eines berechneten Werts zu Gunsten, bleibt er unbestimmt: Aus
    ihm folgt keine Erlaubnis, und Verbote treffen zu. Den Wert übernimmt eine Bestätigung durch eine berechtigte,
    unbeteiligte Person nach einer Vorschau, oder die Eingaben werden neu geschrieben.

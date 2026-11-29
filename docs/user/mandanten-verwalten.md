@@ -13,7 +13,12 @@ Entwickler/Integrator, der die Verwaltung in seine Komposition einbindet
 **Wann:** vor dem ersten Anlegen.
 
 **Voraussetzungen:** `INSTALLATION_ID` ist gesetzt
-([Betreiber-Eingaben](betrieb-restore.md#die-eingaben-des-betreibers-festlegen)).
+([Betreiber-Eingaben](betrieb-restore.md#die-eingaben-des-betreibers-festlegen)); ist die Mandantenverwaltung
+eingebunden und fehlt sie, scheitert die Initialisierung (`INSTALLATION_CONFIGURATION_INVALID`). Der Aussteller der
+Principals, die verwalten, [gilt für die Mandanten](komposition.md#den-mandanten-eines-aufrufs-bestimmen), an denen
+sie handeln: Jede Aktion an einem Mandanten, auch das Anlegen, zählt als Aufruf für ihn. Nennt der Aussteller seine
+Mandanten als Liste, ergänzen Sie eine neue Kennung in der Konfiguration und initialisieren damit, bevor jemand den
+Mandanten anlegt.
 
 1. Teilen Sie `tenant.manage` zu. Mit der ausgelieferten Policy entscheidet allein das **Berechtigungsmodell der
    Installation** bzw. Ihre eigene Policy
@@ -39,6 +44,7 @@ Neustart.
 
 **Voraussetzungen:** Der Betreiber kann in seiner Schlüsselverwaltung hinter `AuditKeyProvider`, `LookupKeyProvider`
 und, bei [Pseudonymisierung](pseudonymisierung.md), `PseudonymKeyProvider` Schlüssel für den neuen Mandanten anlegen.
+Der Aussteller Ihres Principals gilt für die neue Kennung (`tenants` nennt sie, oder `allTenants`).
 
 **Schritte:**
 
@@ -67,7 +73,8 @@ dem Prüfpunkt-Intervall (höchstens 24 h) meldet die Metrik `blf.audit.checkpoi
 nicht erreichbar ([Prüfpunkte überwachen](betrieb-audit.md#die-prüfpunkte-überwachen)).
 
 **Wenn es scheitert:** `TENANT_ALREADY_EXISTS` (die Kennung gibt es oder gab es je, auch gelöscht),
-`TENANT_ID_INVALID`; der Mandant bleibt unverändert. Ohne Schlüssel scheitern Zuordnungen von Principals mit
+`TENANT_ID_INVALID`, `ACCESS_DENIED` (auch wenn der Aussteller nicht für die Kennung gilt); der Mandant bleibt
+unverändert. Ohne Schlüssel scheitern Zuordnungen von Principals mit
 `PRINCIPAL_KEY_UNAVAILABLE` und Mutationen pseudonymisierter Attribute mit `PSEUDONYMIZATION_UNAVAILABLE`.
 
 **Folge:** Das Framework vergibt beim Anlegen keine Berechtigung an einen Principal des Mandanten.
@@ -85,7 +92,10 @@ nicht erreichbar ([Prüfpunkte überwachen](betrieb-audit.md#die-prüfpunkte-üb
 > Framework es weiterhin, setzt die [Drift-Prüfung](ziele-und-quellen.md#abweichungen-im-ziel-drift-behandeln) es in
 > der Voreinstellung nach dem Aufheben wieder. Entziehen Sie es nach dem Aufheben sofort auch im Framework.
 
-**Wer:** der Installationsverwalter (`tenant.manage`), ohne Mandantenkontext, für jeden Mandanten.
+**Wer:** der Installationsverwalter (`tenant.manage`), ohne Mandantenkontext, für jeden Mandanten, für den der
+Aussteller seines Principals gilt.
+
+**Voraussetzungen:** Der Mandant ist `ACTIVE`.
 
 1. Rufen Sie das Sperren auf.
 
@@ -97,7 +107,11 @@ Principal.
 
 ## Den eigenen Mandanten sperren
 
+**Anlass:** Der eigene Mandant soll sofort ruhen, etwa bei Verdacht auf Missbrauch.
+
 **Wer:** ein Principal des Mandanten mit `tenant.suspend-own`.
+
+**Voraussetzungen:** Der Aussteller Ihres Principals gilt für Ihren Mandanten.
 
 1. Rufen Sie `suspendOwn` **im Kontext Ihres Mandanten** auf. Einen anderen Mandanten können Sie damit nicht sperren.
 
@@ -110,7 +124,11 @@ Installationsverwalter öffnet ihn wieder.
 
 ## Eine Sperre aufheben
 
+**Anlass:** Der Grund der Sperre ist entfallen.
+
 **Wer:** der Installationsverwalter (`tenant.manage`).
+
+**Voraussetzungen:** Der Mandant ist `SUSPENDED`; der Aussteller Ihres Principals gilt für ihn.
 
 1. Rufen Sie das Aufheben auf.
 
@@ -121,7 +139,11 @@ Auditiert. Prüfen Sie, was Sie während der Sperre direkt in Zielen geändert h
 
 ## Einen Mandanten löschen
 
+**Anlass:** Der Mandant und seine Daten sollen entfernt werden.
+
 **Wer:** der Installationsverwalter. Das Löschen ist ein Vormerken mit Frist, kein sofortiges Entfernen.
+
+**Voraussetzungen:** `tenant.manage`; der Aussteller Ihres Principals gilt für den Mandanten.
 
 1. Legen Sie die Frist fest (`TENANT_DELETION_PERIOD`, ganze Tage, mindestens 1, Voreinstellung 30). Ein kürzerer oder
    ungültiger Wert wird abgewiesen, der bisherige bleibt. Eine spätere Änderung wirkt nur auf spätere Vormerkungen.
@@ -154,6 +176,8 @@ Vorgang innerhalb des Mandanten.
 
 > **War der Mandant vor der Vormerkung gesperrt, hebt das Zurücknehmen auch diese Sperre auf:** Er ist danach
 > `ACTIVE`, nicht wieder gesperrt.
+
+**Voraussetzungen:** Der Mandant ist `DELETION_PENDING`; der Aussteller Ihres Principals gilt für ihn.
 
 1. Rufen Sie **vor Ablauf der Frist** das Zurücknehmen auf.
 2. Soll die frühere Sperre gelten, [sperren Sie den Mandanten](#einen-mandanten-sperren) sofort erneut.
@@ -209,7 +233,7 @@ Suchen Sie Code oder Verhalten in [Fehlerbilder](#nachschlagen-fehlerbilder) und
 | `TENANT_CONTEXT_AMBIGUOUS` | Zwei Quellen nennen verschiedene Mandanten | Eine Quelle festlegen oder angleichen |
 | `TENANT_SUSPENDED` | Gesperrt oder zur Löschung vorgemerkt | Sperre aufheben bzw. Vormerkung vor Fristende zurücknehmen |
 | Ein vorhandenes Objekt wird als nicht vorhanden gemeldet | Es gehört einem anderen Mandanten | Mandantenkontext prüfen |
-| Verwaltungsaufruf mit Zugriff verweigert abgewiesen | `tenant.manage` fehlt, oder der Aufruf trägt einen Mandantenkontext (außer `suspendOwn`) | Berechtigung vergeben, Kontext weglassen |
+| Verwaltungsaufruf mit Zugriff verweigert abgewiesen | `tenant.manage` fehlt, der Aufruf trägt einen Mandantenkontext (außer `suspendOwn`), oder der Aussteller gilt nicht für den Mandanten | Berechtigung vergeben, Kontext weglassen, [Mandanten des Ausstellers](komposition.md#den-mandanten-eines-aufrufs-bestimmen) ergänzen |
 | Der Mandanten-Admin kann den eigenen Mandanten nicht sperren | `tenant.suspend-own` fehlt | Policy des Mandanten ergänzen |
 | Jede Verwaltung wird verweigert | Kein Modell der Installation aktiv | Freigegebenes Modell aktivieren |
 | Der Mandanten-Admin kann nach dem Sperren nicht aufheben | Der gesperrte Mandant weist alles ab | Installationsverwalter hebt auf |

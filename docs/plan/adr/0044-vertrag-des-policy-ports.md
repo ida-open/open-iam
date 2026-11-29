@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -86,6 +86,10 @@ gezählte Grenzen gehören zur ausgelieferten Policy**.
    hält niemand sie. Vorbehaltene Aktionen verlangt das Framework zusätzlich zur Erlaubnis der Policy.
 7. **Konformität.** Port-Contract-Fixtures im Testkit halten den Vertrag; eine Erlaubnis des Ports ersetzt keine
    Bedingung des Frameworks.
+8. **Lesesicht.** Die Sicht ist ein Vertrag in `blf-api`, den der Persistenzadapter über `PolicyDataSource` bildet. Sie
+   gilt allein in der Transaktion der Operation und für ihren Mandanten bzw. die Installation, kennzeichnet ruhende
+   Beziehungen und führt unbestimmte Werte als unbestimmt und pseudonymisierte nur als Form. Vertragsfälle je Adapter
+   prüfen das (`SPEC-388` Nr. 7).
 
 ## Verglichene Alternativen
 
@@ -140,6 +144,7 @@ Zu den Systemrollen:
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Port-Contract-Fixtures | `POL-CT-01` bis `POL-CT-18` gegen jede Umsetzung ([`SPEC-382`](../../../spec/spezifikation.md#spec-382--policy-port-und-autorisierungsschritt)) | `make contract-test` |
+| Port-Contract-Fixtures | `PDS-CT-01` bis `PDS-CT-05` je Persistenzadapter, `portId` `policy-data-source` ([`SPEC-388`](../../../spec/spezifikation.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 7) | `make contract-test` |
 | Autorisierungs-E2E | `POL-E2E-004`, `POL-E2E-019`, `POL-E2E-021`, `POL-E2E-023` bis `POL-E2E-028` und `POL-E2E-036` ([`SPEC-399`](../../../spec/spezifikation.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates)) | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Security-Negativtests | `SEC-47`, `SEC-48` und `SEC-49` ([`SPEC-057`](../../../spec/spezifikation.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 

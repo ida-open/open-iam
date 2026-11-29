@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-10-23
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -69,6 +69,12 @@ laufen nie still über und werden nie still gerundet.
 weist ab, eine Entscheidungsregel trifft dann nicht zu; je berechnetem Attribut gibt es je Mandant höchstens eine Regel,
 und die Zyklenprüfung geht über alle aktiven Stände. Validierungen schützen weder verwaltete Typen noch das Löschen.
 
+**Entzug ohne Validierung.** Beim Entfernen einer nicht verwalteten Relation durch Austritt, Fristende, Widerruf oder
+Entzug aus einer Rezertifizierung wertet das Framework keine Validierung aus
+([`SPEC-461`](../../../spec/spezifikation.md#spec-461--regeln-und-wirkungen) Nr. 3 d)). Ob eine Regel zuträfe, ihr
+Ergebnis fehlte oder ihre Auswertung scheiterte, spielt dabei keine Rolle. Jedes andere Entfernen bleibt geprüft, auch
+von Hand und durch die Befehle eines Prozesses.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -94,6 +100,15 @@ Zu fehlenden Werten:
 | B — Dreiwertige Logik mit Kurzschluss | Gewohnte Schutzmuster | Ob ein Fehler auftritt, hinge vom Weg der Auswertung ab |
 | C — Fehlende Werte als Vorgabe je Typ (leer, null) | Keine Sonderfälle | Eine Validierung sähe einen nie gesetzten Wert als gesetzt |
 
+Zu Validierungen beim Entzug:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Auf den Wegen des Entzugs nicht auswerten (gewählt)** | Kein Regelpaket hält Austritt, Fristende, Widerruf oder Rezertifizierungsentzug auf, auch nicht durch einen Fehler der Auswertung | Eine Validierung kann danach am Objekt verletzt sein; die nächste geprüfte Änderung wird dann abgewiesen |
+| B — Wie jede Änderung prüfen | Der Bestand erfüllt jede Validierung | Eine fachliche Regel oder ein fehlender Wert ließe Zugriffe bestehen, die enden müssen |
+| C — Auswerten und eine Abweisung nur melden | Verletzungen sind sofort sichtbar | Zusätzlicher Meldeweg; Fehler und Grenzen der Auswertung bräuchten eine eigene Behandlung, und der Entzug hinge weiter an ihrer Laufzeit |
+| D — Je Regel festlegen, ob sie den Entzug prüft | Fein steuerbar | Ein Regelpaket könnte einen Entzug doch aufhalten; [`LH-FA-12`](../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) schließt das aus |
+
 ## Konsequenzen
 
 - Positiv: Ein falsch typisierter, unzulässiger oder zyklischer Ausdruck wird beim Publish abgewiesen
@@ -106,6 +121,8 @@ Zu fehlenden Werten:
   lösen zudem eine Neubewertung im Threat Model aus
   ([`LH-FA-13`](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling)), jede Erweiterung kostet also
   Review-Aufwand.
+- Negativ: Nach einem Entzug kann eine Validierung am Objekt verletzt sein; dann wird die nächste geprüfte Änderung
+  abgewiesen, auch das Zurückschreiben eines berechneten Werts.
 - Negativ: Die Sprache braucht einen eigenen Negativtest-Bestand mit Shell-, SQL- und Reflection-Payloads
   ([`LH-QA-01`](../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik), Messmethode);
   die Defaults wie `MAX_EXPRESSION_DEPTH` ([`SPEC-006`](../../../spec/spezifikation.md#3-defaults-und-konstanten)) sind
@@ -124,7 +141,7 @@ Zu fehlenden Werten:
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
-| Regel-E2E | `REG-E2E-003` bis `REG-E2E-007` ([`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
+| Regel-E2E | `REG-E2E-003` bis `REG-E2E-007` und `REG-E2E-014` ([`SPEC-466`](../../../spec/spezifikation.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | Regelpaket-Prüfung | Ungültige oder zyklische Ausdrücke werden vor Publish abgelehnt ([`SPEC-038`](../../../spec/spezifikation.md#7-festlegungen-der-harness-werkzeuge)) | `make rule-package-check` |
 | Security-Negativtest | Ungültige Regelpakete werden abgelehnt, Ressourcenerschöpfung bricht ohne Mutation ab ([`SPEC-050`](../../../spec/spezifikation.md#spec-050--security-negativtests)) | `make security-negative-test` |
 

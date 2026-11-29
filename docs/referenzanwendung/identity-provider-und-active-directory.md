@@ -55,9 +55,18 @@ Die Liste `oidc.issuers` führt einen Eintrag für den Realm der Anmeldung
 | `issuer` | `https`-URL des Realms `ref-login` |
 | `audience` | erwartete Audience |
 | `accessTokenClaim`, `accessTokenValue` | nur, wenn das Token seinen Typ nicht im `typ`-Header ausweist |
+| `tenants` | die Mandanten der Referenzanwendung, im Beispiel `tenant-a` und `tenant-b` |
+| `allTenants`, `allTenantsJustification` | nicht gesetzt (Alternative unten) |
 | `tenantClaim` | `tenant` |
 | `identityClaim` | nicht gesetzt |
 | `permissionsClaim` | eigener Claim für die Berechtigungen, etwa `permissions` |
+
+**Mandanten des Realms.** Jeder Eintrag nennt genau eines von `tenants` oder `allTenants`; ohne die Angabe startet
+nichts (`OIDC_CONFIGURATION_INVALID`). Die Referenzanwendung nennt ihre Mandanten, sodass ein Token für keinen anderen
+gilt, auch nicht bei der Mandantenverwaltung: Der Realm muss einen Mandanten nennen, bevor jemand ihn mit einem Token
+des Realms anlegt. Die begründete Alternative ist `allTenants = true` mit `allTenantsJustification` (Verweis auf die
+Entscheidung), wo Mandanten im Betrieb ohne Änderung der Konfiguration hinzukommen sollen und wer beim Realm Claims
+setzt, jeden Mandanten der Installation erreichen darf.
 
 `permissionsClaim` hat keine Voreinstellung: Ohne ihn ist die Menge der Berechtigungen des Sicherheitskontexts leer,
 auch wenn das Token `scope` oder Rollen trägt. Die Referenzanwendung braucht ihn, weil die ersten Rechte eines
@@ -102,6 +111,10 @@ Für Objekte und Relationen gilt an ihrer Schnittstelle:
 | `GET /v1/objects/{id}`, `GET /v1/relations/{id}` | `typeId` bzw. `relationTypeId` als Query-Parameter |
 | `DELETE /v1/objects/{id}`, `DELETE /v1/relations/{id}` | `typeId` bzw. `relationTypeId` und `commandId` als Query-Parameter, erwartete Version in `If-Match` |
 | `POST /v1/relations` | `commandId`, `relationTypeId`, `sourceId`, `targetId` |
+
+Zum Löschen einer Identität ohne bestätigtes Konto nennt `GET /v1/identities/{id}/account-releases` die zu
+bestätigenden Ziele mit ihrem Grund, und `POST /v1/identities/{id}/account-releases` mit `targetIds` und `commandId`
+gibt sie frei ([Ablauf](../user/identitaeten-verwalten.md#das-löschen-ohne-bestätigtes-konto-freigeben)).
 
 Ein Client sendet bei einer Wiederholung dieselbe `commandId`
 ([Wiederholungen sicher machen](../user/komposition.md#wiederholungen-sicher-machen)). Maßgeblich sind die

@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -11,9 +11,7 @@
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-19`](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
 [`LH-FA-15`](../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz),
-[`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
-[ADR-0055](0055-messaging-port-ohne-produktvorgabe.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)
 
 **Schärft:** [`ARC-007`](../../../spec/architecture.md#1-komponenten-übersicht),
 [`ARC-008`](../../../spec/architecture.md#1-komponenten-übersicht),
@@ -61,13 +59,12 @@ Anwendungsschicht, Driving Adapter, Driven Adapter oder eine Rolle außerhalb de
 Modul nur, wenn es in einer geschlossenen Liste steht, und dann nur in einem eigenen Paket `adapter.driving` bzw.
 `adapter.driven` unter seinem Basispaket; die Regeln `HEX-01` bis `HEX-06` gelten je Paket nach dessen Rolle, der Rest
 des Moduls folgt der Hauptrolle. In der Liste stehen `blf-engine`, `blf-process`, `blf-security`, `open-iam-identity`,
-`open-iam-access`, `open-iam-governance` und `open-iam-provisioning` (Worker, darunter die der Zeitsteuerung,
-[ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), `blf-process-temporal` (Worker der Engine,
-[ADR-0021](0021-workflow-engine.md)) und die Messaging-Adapter `blf-messaging-kafka` und `blf-messaging-nats`
-(Consumer, [ADR-0055](0055-messaging-port-ohne-produktvorgabe.md))
-([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Die Integrationen
-`blf-spring-boot-starter` und `blf-micronaut` haben allein die Hauptrolle Driving Adapter
-([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)).
+`open-iam-access`, `open-iam-governance` und `open-iam-provisioning` (Worker, darunter die der Zeitsteuerung),
+`blf-process-temporal` (Worker der Engine) und die Messaging-Adapter `blf-messaging-kafka` und `blf-messaging-nats`
+(Consumer) ([`SPEC-279`](../../../spec/spezifikation.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 2). Die
+Integrationen `blf-spring-boot-starter` und `blf-micronaut` haben allein die Hauptrolle Driving Adapter. Welche
+Messaging-Adapter und Integrationen es gibt, verlangt
+[`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a).
 
 | Option | Pro | Contra |
 |---|---|---|

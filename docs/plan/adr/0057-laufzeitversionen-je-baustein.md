@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -10,8 +10,7 @@
 [`LH-RB-01`](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle),
 [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
-[ADR-0012](0012-maven-modularisierung-bom-versionierung.md),
-[ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)
+[ADR-0012](0012-maven-modularisierung-bom-versionierung.md)
 
 **Schärft:** [`SPEC-199`](../../../spec/spezifikation.md#3-defaults-und-konstanten),
 [`SPEC-064`](../../../spec/spezifikation.md#spec-064--isolierte-verbraucher--und-conformance-tests),

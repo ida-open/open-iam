@@ -90,6 +90,8 @@ allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
 
 **Erfolg und Wirkung:**
 
+- Das Entfernen läuft nicht an einer gleichzeitigen Änderung vorbei: Ein Auftrag, den sie vorher für das Ziel angelegt
+  hat, wird verworfen; danach sieht sie keine wirksame Abbildung und legt keinen an.
 - Die wirksame Abbildung entfällt; das Audit führt `MAPPING_CHANGE` mit `TARGET_REMOVED`.
 - Die automatische Erstübernahme ist aus, eine offene Änderung verfällt, eine laufende Neuableitung wird abgelöst.
 - Jeder nicht abgeschlossene Auftrag des Ziels, auch einer in der Quarantäne, wird verworfen (`PROVISIONING_DECISION`
@@ -98,13 +100,25 @@ allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
 - Das Framework ruft das Ziel nicht auf. Die Aufzeichnungen über verwaltete Konten und die Eigentumsnachweise bleiben.
 - Für das Ziel entstehen keine Aufträge und keine Drift-Prüfung mehr, auch nicht aus dem Lebenszyklus.
 
+**Nach einem Restore wiederholen:** Haben Sie ein Ziel nach dem Stand der Sicherung entfernt, hat der
+wiederhergestellte Stand wieder seine Abbildung. Wiederholen Sie das Entfernen direkt:
+
+1. Führen Sie das Ziel schon bei der Initialisierung wieder in der Zielkonfiguration, sonst scheitert sie.
+2. Übergeben Sie die Bindungen des Mandanten und nennen Sie die frühere Bindung des Ziels in `removedBindingIds`. Eine
+   Bindung für das Ziel und Zugangsdaten übergeben Sie dafür nicht.
+3. Streichen Sie das Ziel danach wieder aus der Zielkonfiguration.
+
+Das Entfernen wirkt, wenn die wirksame Abbildung oder ein nicht abgeschlossener Auftrag diese Bindung nennt;
+wiederhergestellte Aufträge werden verworfen, ohne das Ziel aufzurufen. Nennt nichts sie, bleibt die Angabe ohne
+Wirkung. Halten Sie die Kennungen entfernter Bindungen deshalb in Ihrem Betrieb fest.
+
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen).
 
 **Grenzen:** Ein verworfener Auftrag mit unbekanntem Ausgang wird nicht geklärt. Richten Sie das Ziel erneut ein,
 braucht die Abbildung eine neue Freigabe; danach erhält jedes betroffene Konto einen Auftrag nach dem Sollzustand.
 Ein Konto eines entfernten Ziels, dessen Deaktivierung nicht bestätigt ist, hindert das
 [Löschen einer Identität](identitaeten-verwalten.md#eine-identität-löschen), bis jemand
-[das Löschen freigibt](identitaeten-verwalten.md#das-löschen-bei-einem-entfernten-ziel-freigeben).
+[das Löschen freigibt](identitaeten-verwalten.md#das-löschen-ohne-bestätigtes-konto-freigeben).
 
 ## Die Neuableitung nach einer Freigabe verfolgen
 
@@ -236,6 +250,11 @@ niemand ändert das der eigenen Person.
 zurückgeschrieben wird nichts. Ausgeliefert ist `open-iam-source-csv`; andere Quellen bindet ein
 [eigener Adapter](eigenen-adapter-schreiben.md) an.
 
+**Voraussetzungen:** die Identitätsverwaltung und `source.configure` bzw. `source.approve` mit zugeordneter, aktiver
+Identität.
+
+**Schritte:**
+
 1. Der Betreiber [bindet die Quelle](#betreiberbindungen-übergeben) und [schützt die Datei](#quelldatei-schützen).
 2. Eine Person schlägt die Konfiguration vor (`source.configure`): Spalten und Attribute, geführte Attribute,
    Korrelationsmerkmal, Verhalten beim Verschwinden (nur melden, Voreinstellung, oder Austritt), Schutzschwellen,
@@ -280,6 +299,12 @@ zugeordnete, aktive Identität.
 
 **Erfolg:** Der Lauf ist `APPLIED`, und der Bericht weist je Datensatz das Ergebnis aus. Prüfen Sie dort auch die
 abgewiesenen Datensätze (`REJECTED`) und die als `CONFLICT` nicht angewandten: Ein angewandter Lauf kann sie enthalten.
+
+**Austritt trotz Validierung:** Setzt ein Datensatz einer bestehenden Identität ein Austrittsdatum erstmals oder zieht
+er es vor und weist eine Validierung seine übrigen Änderungen ab, auch weil ihr Ergebnis fehlt oder die Auswertung
+scheitert, wendet der Lauf **allein das Austrittsdatum** mit seinen Folgen an. Der Datensatz steht als `REJECTED` mit
+Grund `INVALID` und Kennzeichen `EXIT_APPLIED`; die übrigen Änderungen unterbleiben, und der Austritt zählt für die
+Schutzschwellen wie jeder andere. Berichtigen Sie die übrigen Werte im Quellsystem.
 **Beobachten Sie** das Ereignis `SourceRunHeld.v1`; das Framework benachrichtigt niemanden.
 
 **Wenn es scheitert:**
@@ -306,7 +331,11 @@ neu an, bis jemand die Sperre aufhebt (`source.block.lift`).
 
 ## Quelldatei schützen
 
-**Pflichtkonfiguration des Betreibers.**
+**Anlass:** vor dem Anbinden einer CSV-Quelle. **Pflichtkonfiguration des Betreibers.**
+
+**Voraussetzungen:** Der Betreiber verwaltet die Rechte an der Datei auf dem Server.
+
+**Schritte:**
 
 1. **Schreibbar** ist die Datei nur für das liefernde System und den Betreiber.
    **Lesbar** ist sie nur für den Prozess der Anwendung: Kein anderes Konto des Servers liest sie.
@@ -316,6 +345,9 @@ neu an, bis jemand die Sperre aufhebt (`source.block.lift`).
 
 **Erfolg:** Ein [Probelauf](#einen-lauf-der-quelle-ausführen-und-freigeben) liest die Datei. Ob die Rechte eng genug
 sind, prüft das System nicht; prüfen Sie sie selbst.
+
+**Wenn es scheitert:** Der Probelauf endet mit `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`
+oder `SOURCE_COLUMN_MISSING`; prüfen Sie Pfad, Rechte, Format und Spalten.
 
 **Restrisiko:** Wer die Datei bearbeitet, wirkt wie die Quelle; begrenzt allein durch Schutzschwellen und den Ausschluss
 der Beteiligten.
@@ -354,8 +386,12 @@ entscheidet die Policy auf Typebene.
    > mit [dem neu gestellten Auftrag](#einen-verworfenen-auftrag-neu-stellen); entziehen Sie bis dahin im Ziel selbst,
    > was nicht bestehen bleiben darf.
 3. Nach einem Ausfall des Ziels nehmen Sie alle Aufträge des Ziels in der Quarantäne mit `RETRIES_EXHAUSTED` gemeinsam
-   wieder auf: `resumeTarget` mit `targetId` und `commandId`. Das Ergebnis nennt je Auftrag `RESUMED` oder `REJECTED`;
-   ohne solche Aufträge ist die Liste leer.
+   wieder auf: `resumeTarget` mit `targetId` und `commandId`. Dafür brauchen Sie `provisioning.order.decide` für
+   wenigstens einen Quelltyp einer Abbildung des Ziels, **auch wenn gerade kein Auftrag wartet**; je Auftrag wird die
+   Berechtigung erneut geprüft. Das Ergebnis nennt je Auftrag, den Sie lesen dürfen, `RESUMED` oder `REJECTED`, bei
+   `REJECTED` mit dem Code `ACCESS_DENIED`, `FOUR_EYES_VIOLATION` (eigene Person) oder `PROVISIONING_RESUME_REJECTED`.
+   Fehlen Aufträge, die Sie nicht lesen dürfen, ist `restrictedToReadable` wahr. Ohne wartende Aufträge ist die Liste
+   leer.
 
 **Erfolg:** Audit `PROVISIONING_DECISION` (`RESUMED` bzw. `DISCARDED`); ein wiederaufgenommener Auftrag endet
 `VERIFIED`. Ein verworfener ist damit nicht erledigt, siehe oben.
@@ -366,10 +402,10 @@ Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrig
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
-| `ACCESS_DENIED` | Keine Berechtigung (auch beim Lesen eines unbekannten Auftrags oder eines anderen Mandanten); der Auftrag bleibt unverändert. Bei `resumeTarget`: für keinen Auftrag berechtigt |
+| `ACCESS_DENIED` | Keine Berechtigung (auch beim Lesen eines unbekannten Auftrags oder eines anderen Mandanten); der Auftrag bleibt unverändert. Bei `resumeTarget`: keine Berechtigung für das Ziel, auch ohne Abbildung, oder für keinen wartenden Auftrag |
 | `OBJECT_VERSION_CONFLICT` | Der Auftrag hat sich geändert: neu lesen und erneut entscheiden |
 | `PROVISIONING_ORDER_STATE_INVALID` | Der Auftrag ist nicht in der Quarantäne |
-| `FOUR_EYES_VIOLATION` | Auftrag zur eigenen Person: eine andere Person entscheidet; eine Sammel-Wiederaufnahme wirkt auf die übrigen |
+| `FOUR_EYES_VIOLATION` | Auftrag zur eigenen Person: eine andere Person entscheidet; eine Sammel-Wiederaufnahme wirkt auf die übrigen und scheitert so, ohne etwas zu ändern, wenn alle wartenden die eigene Person betreffen |
 | `IDENTITY_CONTEXT_MISSING` | Principal [zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen) |
 | `PROVISIONING_RESUME_REJECTED` | `PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`, überholt oder Zuordnung entfallen: nur verwerfen; war es ein Entzug oder Deaktivieren, danach Ursache beheben und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) (ein überholter hat schon einen Nachfolger) |
 | `COMMAND_ID_CONFLICT` | `commandId` mit anderen Eingaben verwendet |
@@ -489,18 +525,26 @@ und Richtlinien bleiben beim Betrieb Ihres Active Directory. Entra ID ist ein an
 
 ## Neue Active-Directory-Konten nutzbar machen
 
-**Das Framework setzt kein Passwort** und legt neue Konten **deaktiviert** an.
+**Anlass:** **Das Framework setzt kein Passwort** und legt neue Konten **deaktiviert** an.
+
+**Voraussetzungen:** ein [angebundenes Active Directory](#active-directory-anbinden).
+
+**Schritte:**
 
 1. Richten Sie vor der ersten Zuweisung einen Ablauf ein, mit dem der Betrieb Ihres AD Passwort und erstes Aktivieren
    übernimmt. Sonst kann sich der Benutzer nicht anmelden, auch bei erfolgreichem Auftrag.
 2. Aktivieren Sie das Konto. Solange das Framework es nicht selbst deaktiviert hat, verlangt sein Sollzustand weder
    aktiv noch deaktiviert; Ihr Aktivieren gilt nicht als Drift und wird nicht zurückgenommen.
 
+**Erfolg:** Der Benutzer kann sich anmelden.
+
 **Wenn die Reaktivierung scheitert:** Lehnt das Verzeichnis sie ab, etwa ohne Passwort, endet der Auftrag im dauerhaften
 Fehler. Setzen Sie ein Passwort und
 [entscheiden Sie über den Auftrag](#provisionierungsaufträge-überwachen-und-entscheiden) (Wiederaufnahme oder
 Verwerfen). Späteres
 Deaktivieren und Reaktivieren nach dem Lebenszyklus führt wieder das Framework aus.
+
+**Grenzen:** Passwortvergabe, Zustellung und erstes Aktivieren bleiben beim Betrieb Ihres Active Directory.
 
 ## Nachschlagen: Nicht gesendete Felder beim Entzug
 
@@ -549,17 +593,36 @@ Wo „nicht belegt“ steht, prüfen Sie es vor dem Einsatz an Ihrem Ziel.
 
 ```text
 TargetMapping {
-  schemaVersion: 1, scope, objects[] ObjectMapping, entitlements[] { entitlement, grants[] },
-  positiveList[], allowDelete (Voreinstellung false)
+  schemaVersion: 1, scope: { Name: [Text, …] }, objects[] ObjectMapping,
+  entitlements[] { entitlement, grants[] }, positiveList[], allowDelete (Voreinstellung false)
 }
 ObjectMapping {
   sourceTypeId, objectClass, accountRule: { mode: ALL | ENTITLED, conditionAttributeId? },
   correlation: { target, sourceAttributeId, additionalTarget? }, ownershipMarker?, container?, namingAttribute?,
-  attributes[] { target, sourceAttributeId }, disableConvention?, statusColumn?, placeholderMemberDn?,
-  namePatterns[]?, table?
+  attributes[] { target, sourceAttributeId },
+  disableConvention? { attribute, enabledValue, disabledValue },
+  statusColumn?      { column, enabledValue, disabledValue },
+  placeholderMemberDn?, namePatterns[]?,
+  table?: { name, keyColumns[], preselectedKeyColumn?,
+            assignments?: { name, subjectKeyColumns[], roleColumn } }
 }
 grant { kind, name, qualifier? }
 ```
+
+- `scope` ist ein Objekt, in dem jeder Name der Tabelle unten eine Liste von Texten trägt, etwa
+  `{ "realm": ["example"] }`.
+- `disableConvention` (LDAP) nennt das Attribut, mit dem deaktiviert und aktiviert wird, und seine beiden Werte. Ohne
+  sie ist das Verlassen der Entzug der Zuordnungen.
+- `statusColumn` (JDBC `APPLICATION_TABLES`) nennt die Spalte und ihre beiden Werte; ohne sie deaktiviert das Ziel
+  nicht.
+- `table` (JDBC `APPLICATION_TABLES`): `name` ist die Kontentabelle, `keyColumns` ihre Schlüsselspalten,
+  `preselectedKeyColumn` die Spalte für einen vorab gewählten Zufallsschlüssel
+  ([Eigentumsnachweis](#nachschlagen-eigentumsnachweis-je-ziel)). `assignments` beschreibt die Tabelle der
+  Rollenzuordnungen: `name`, die Spalten `subjectKeyColumns`, die auf das Konto verweisen, und `roleColumn` mit der
+  Rolle.
+- `namePatterns` (JDBC `ACCOUNTS_AND_ROLES`) nennt zulässige Kontonamen, exakt oder als Präfix mit `*` am Ende.
+- Ein unbekanntes Feld oder eine andere `schemaVersion` ist `CONNECTOR_CONFIGURATION_INVALID`.
+
 
 - Ein **Entitlement** ist ein Berechtigungsname einer Rolle. Ein Konto erhält die Vereinigung der `grants` seiner
   Berechtigungen; eine Berechtigung ohne Eintrag wirkt in diesem Ziel nicht.
@@ -623,7 +686,8 @@ Kennungen im Ziel, Zuordnungen, Personen, Attributwerte und Pseudonyme zeigt der
 | `CONFLICT` | Stand änderte sich beim Anwenden; der nächste Lauf holt nach |
 
 Kennzeichen wie `DATE_NOT_APPLIED` (Datum nicht übernommen) und `HELD_BACK` (zurückgehalten) betreffen Datensätze, deren
-übrige Werte gelten.
+übrige Werte gelten. `EXIT_APPLIED` steht an einem abgewiesenen Datensatz, von dem allein das Austrittsdatum angewandt
+wurde.
 
 ## Nachschlagen: Berechtigungen und Ports
 

@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -210,7 +210,8 @@ Zeitsteuerung**.
    Rollenkatalogs; wer sie wem zuteilt, entscheidet die Anwendung. Er verantwortet im Mandanten auch die Allowlist der
    Freigeber-Schlüssel und die Policy der Keycloak-Anbindung, weil beides Betriebsentscheidungen eines Mandanten sind.
    Das Ändern beider ist kein Anwendungsfall des Frameworks: Woher die Werte kommen und wer sie ändern darf, liegt bei
-   der Anwendung. Das Framework erhält die Allowlist von der Anwendung, vergleicht sie mit dem zuletzt übernommenen
+   der Anwendung. Das Framework erhält die Allowlist von der Anwendung über den Driving Port `AllowlistPort`, der keinen
+   Sicherheitskontext nimmt, vergleicht sie mit dem zuletzt übernommenen
    Stand und erfasst jede Änderung selbst im Audit, bevor sie gilt
    ([`SPEC-336`](../../../spec/spezifikation.md#spec-336--übernahme-der-freigeberschlüssel)). Er ist nicht der Security
    Owner, die Rolle im Projekt. Eine Kampagne wird nur angelegt, wenn der Policy-Port jedem benannten Prüfenden

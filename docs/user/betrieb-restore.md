@@ -11,17 +11,32 @@ Betreibers anbindet.
 
 **Wann:** vor dem ersten Betrieb und bei den genannten Anlässen.
 
+**Voraussetzungen:** eine geklärte Zuständigkeit für Betreiber-Eingänge und Schlüssel.
+
+**Schritte:**
+
 1. Gehen Sie die [Eingaben des Betreibers](#nachschlagen-eingaben-des-betreibers) durch.
 2. Setzen Sie `INSTALLATION_ID`, je Installation verschieden; sie ändert sich nicht.
 3. [Sichern Sie die Auslöser ab](#auslöser-des-betreibers-absichern) und [verwahren Sie die
    Schlüssel](#schlüssel-verwahren).
 
-**Wenn es scheitert:** Eine ungültige oder abweichende `INSTALLATION_ID` ist `INSTALLATION_CONFIGURATION_INVALID`.
+**Erfolg:** Die Initialisierung gelingt.
+
+**Wenn es scheitert:** Eine ungültige oder abweichende `INSTALLATION_ID` ist `INSTALLATION_CONFIGURATION_INVALID`,
+ebenso eine fehlende, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet oder ein Messaging-Adapter
+gebunden ist.
+
+**Grenzen:** Was das Framework nicht prüft, etwa wer einen Auslöser erreicht, prüfen Sie selbst.
 
 ## Auslöser des Betreibers absichern
 
-**Pflicht.** `PrincipalBootstrapPort`, `OperatorBindingPort`, `AuditVerifier` und `AuditRetention` nehmen keinen
-Sicherheitskontext und fragen keine Policy. **Wer sie aufruft, prüft das Framework nicht.**
+**Anlass:** **Pflicht** vor dem ersten Betrieb. `PrincipalBootstrapPort`, `OperatorBindingPort`, `AllowlistPort`,
+`BackgroundWorkPort`, `AuditVerifier` und `AuditRetention` nehmen keinen Sicherheitskontext und fragen keine Policy.
+**Wer sie aufruft, prüft das Framework nicht.**
+
+**Voraussetzungen:** Sie bestimmen, wie die Komposition diese Ports aufruft.
+
+**Schritte:**
 
 1. Sichern Sie ihre Auslöser so ab, dass nur Sie sie erreichen, kein Principal und keine Mandantenkonfiguration.
 2. Bieten Sie sie in keiner Schnittstelle für Principals an.
@@ -30,6 +45,12 @@ Sicherheitskontext und fragen keine Policy. **Wer sie aufruft, prüft das Framew
    abgesicherten Auslöser regelmäßig auf.
 
 **Erfolg:** Kein Principal und keine Mandantenkonfiguration erreicht die Ports. Ob das so ist, prüft das System nicht.
+
+**Wenn es scheitert:** Erreicht ein Principal einen Port, entfernen Sie die Schnittstelle und prüfen Sie Audit,
+Bindungen, Zuordnungen und die Liste der Freigabeschlüssel.
+
+**Grenzen:** Die Arbeit hinter `BackgroundWorkPort` führen die Worker des Frameworks aus; wer ihn außerdem aufruft,
+löst allein ohnehin Fälliges früher aus.
 
 ## Schlüssel verwahren
 
@@ -172,6 +193,9 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
   die automatische Erstübernahme ist ausgeschaltet (nur mit Restore-Angabe).
 - Sie wendet aus der Ablage **allein** Löschungen und die Vermerke zu führenden Quellen und Ausnehmungen an (bei jeder
   Initialisierung, außer bei abgeschalteter Ablage); ein nach der Sicherung gelöschter Mandant wird erneut gelöscht.
+  **Beim erneuten Anwenden gewinnt die Löschung:** Beziehungen, Zuweisungen und Zugriffe, die der wiederhergestellte
+  Stand noch auf das Objekt oder von ihm führt, werden entfernt bzw. beendet und auditiert, auch wo sie sonst das
+  Löschen hindern; offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht das nicht.
 - Sie prüft die Audit-Ketten (mit Restore-Angabe).
 
 **Erfolg:** Der Zustand ist `READY`, und der Bericht nennt die `restoreId`.
@@ -179,6 +203,9 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
 
 **Wenn es scheitert:** `ARCHIVE_UNAVAILABLE` (Ablage nicht lesbar); `INITIALIZATION_STATE_INVALID` (ungültige
 `restoreId`).
+
+**Grenzen:** Nach dem erneuten Anwenden einer Löschung kann ein verbundenes Objekt eine Mindestkardinalität oder eine
+Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
 
 **Ohne die Restore-Angabe** erkennt das Framework einen Restore nicht. Es wendet die Ablage dennoch an, aber:
 
@@ -209,7 +236,13 @@ geprüft ist ([Prüfung wiederholen](betrieb-audit.md#die-audit-kette-prüfen)).
 
 ## Nach der Wiederherstellung nacharbeiten
 
-**Alles übrige gilt im Stand der Sicherung**, auch jede Sperre. Das System erkennt nicht, was verloren ging.
+**Anlass:** nach jedem Restore. **Alles übrige gilt im Stand der Sicherung**, auch jede Sperre. Das System erkennt
+nicht, was verloren ging.
+
+**Voraussetzungen:** Die Initialisierung ist mit `READY` abgeschlossen; Sie haben eine eigene Aufzeichnung dessen, was
+nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
+
+**Schritte:**
 
 **Sofort, ohne Schonfrist.** Die 24-Stunden-Frist unten gilt für diese Punkte nicht:
 
@@ -229,7 +262,8 @@ geprüft ist ([Prüfung wiederholen](betrieb-audit.md#die-audit-kette-prüfen)).
 - [ ] Betreiberbindungen erneut übergeben; vorher ruhen Quellenläufe und Zielaufrufe.
 - [ ] Wurde nach der Sicherung ein Ziel [entfernt](ziele-und-quellen.md#ein-ziel-entfernen), hat es wieder seine
   Abbildung: Führen Sie es **schon bei der Initialisierung** in der Zielkonfiguration, sonst scheitert sie mit
-  `CONNECTOR_CONFIGURATION_INVALID`.
+  `CONNECTOR_CONFIGURATION_INVALID`, und
+  [entfernen Sie es erneut](ziele-und-quellen.md#ein-ziel-entfernen), ohne es vorher neu zu binden.
 - [ ] **Innerhalb von 24 Stunden** verlorene Änderungen am Lebenszyklus wiederholen. Mit Restore-Angabe warten Rückkehr,
   Eintritt, Wiedereintritt und Löschen diese Frist ab; Austritte laufen sofort, ebenso fällige Beginne und Enden von
   Zuweisungen und Zugriffen.
@@ -244,11 +278,18 @@ geprüft ist ([Prüfung wiederholen](betrieb-audit.md#die-audit-kette-prüfen)).
   ([Aufbewahrung](betrieb-messaging.md#rückstände-und-aufbewahrung-versandter-ereignisse-überwachen)).
 - [ ] Wiederholungen von Clients: Hat der Restore die Aufzeichnung einer `commandId` verloren, wirkt sie erneut.
 
+**Erfolg:** Jeder Punkt der Liste ist geprüft und, wo nötig, wiederholt.
+
+**Wenn es scheitert:** Eine Wiederholung scheitert mit der Fehlerkennung ihrer Aufgabe; folgen Sie dort der Abhilfe.
+
+**Grenzen:** Was Ihre eigene Aufzeichnung nicht führt, erfahren Sie vom System nicht.
+
 ## Nachschlagen: Eingaben des Betreibers
 
 | Eingabe | Wann | Worauf Sie achten |
 |---|---|---|
-| `INSTALLATION_ID` | vor der ersten Übergabe von Freigabeschlüsseln oder Regelpaketen, für die Mandantenverwaltung, bei abgeschalteter Ablage und mit jedem Messaging-Adapter | je Installation verschieden; sie ändert sich nicht |
+| `INSTALLATION_ID` | vor der ersten Übergabe von Freigabeschlüsseln oder Regelpaketen; vor der Initialisierung, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet oder ein Messaging-Adapter gebunden ist | je Installation verschieden; sie ändert sich nicht |
+| Liste der Freigabeschlüssel (`AllowlistPort`) | nach jeder Initialisierung und bei jeder Änderung | je Mandant und für die Installation ([übergeben](autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben)) |
 | Betreiberbindungen (`OperatorBindingPort`) | nach jeder Initialisierung und bei jeder Änderung, auch nach einem Restore | ausdrücklich Entferntes mitgeben ([Ziele und Quellen](ziele-und-quellen.md#betreiberbindungen-übergeben)) |
 | Übrige Connector-Konfiguration | mit Ihrer Konfiguration | kein Principal darf sie ändern |
 | Datenbank der Ablage oder ihre Abschaltung | vor der Initialisierung | [Ablage](#ablage-außerhalb-der-datenhaltung-einrichten) |

@@ -2,7 +2,7 @@
 
 **Status:** Proposed
 
-**Datum:** 2026-11-28
+**Datum:** 2026-11-29
 
 **Autor:** Architekturentwurf
 
@@ -118,7 +118,13 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
    und Angabe zur Identität kommen nur aus benannten Claims; `permissions` stammen allein aus dem Claim, den
    `permissionsClaim` nennt, ohne Voreinstellung, sodass weder `scope` noch Rollen oder Gruppen ungenannt beitragen;
    `principalType` ist der Text des Claims aus `principalTypeClaim` und ohne den Schlüssel `unknown`. Eine ungültige
-   Konfiguration scheitert bei der Initialisierung, und Claims nennt sie allein auf der obersten Ebene des Tokens.
+   Konfiguration scheitert bei der Initialisierung, und Claims nennt sie allein auf der obersten Ebene des Tokens. Je
+   Aussteller verlangt die Konfiguration genau eine Angabe der Mandanten, für die er gilt: `tenants` oder `allTenants`
+   mit `allTenantsJustification` ([ADR-0022](0022-mandantenfaehigkeit-gemeinsame-tabellen.md)). Setzt der Adapter den
+   Mandanten aus dem Claim und gilt der Aussteller nicht für ihn, weist er mit `ACCESS_DENIED` ab, ohne einen
+   Sicherheitskontext zu bilden. Wer den Mandanten selbst setzt oder ihn als Gegenstand der Mandantenverwaltung nennt,
+   fragt zuvor `permitsTenant` der öffentlichen API
+   ([`SPEC-480`](../../../spec/spezifikation.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) Nr. 5).
    Welche Identität der Principal ist, bestimmt allein die Zuordnung des Frameworks
    ([ADR-0048](0048-zuordnung-der-principals-zweite-person-und-startzustand.md)); eine abweichende Angabe weist es ab.
    Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on bleiben beim Identity Provider. Die Fachautorisierung trifft die
@@ -276,8 +282,10 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
   Adapter erst nach Ablauf der Cache-Dauer `JWKS_CACHE_TTL`
   ([`SPEC-158`](../../../spec/spezifikation.md#3-defaults-und-konstanten)).
 - Negativ: Wer beim Identity Provider einen in der Konfiguration genannten Claim setzt, bestimmt die Eingaben, die
-  daraus entstehen; ohne `permissionsClaim` greifen Regeln nicht, die an Berechtigungen des Sicherheitskontexts
-  hängen.
+  daraus entstehen, den Mandanten allein unter denen, für die der Aussteller gilt; ohne `permissionsClaim` greifen
+  Regeln nicht, die an Berechtigungen des Sicherheitskontexts hängen.
+- Negativ: Gilt ein Aussteller für eine Liste, verlangt ein neuer Mandant eine Änderung der Konfiguration, bevor er
+  angelegt werden kann.
 - Negativ: Der testeigene Issuer der OIDC-Negativtests deckt keine IdP-spezifischen Abweichungen bei Claim-Form und
   Token-Typ ab; `KC-E2E-001` und `KC-E2E-002` gegen den echten Keycloak schließen diese Lücke, und die Typregel ist je
   Issuer zu konfigurieren.
@@ -298,7 +306,7 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/spezifikation.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kein Keycloak-SDK und keine Keycloak-REST-Abhängigkeit in `blf-api` und im Kern, keine JWT-Bibliothek dort, keine Rückkante vom Kern zum Keycloak-Adapter ([`SPEC-061`](../../../spec/spezifikation.md#spec-061--modul-abhängigkeitsregeln), [`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); die Regelkonfiguration führt die Keycloak-Koordinaten und die gewählte JWT-Bibliothek als verbotene Kernabhängigkeit | `make architecture-check` |
-| OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`), Berechtigungsclaim falschen Typs: jeweils `TOKEN_REJECTED` und keine Mutation; ungültige Adapterkonfiguration: `OIDC_CONFIGURATION_INVALID`; ohne `permissionsClaim` leere `permissions`; Secrets nicht in Logs und Reports ([`SPEC-096`](../../../spec/spezifikation.md#spec-096--authentisierungs--und-connector-negativtests), [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` |
+| OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`), Berechtigungsclaim falschen Typs: jeweils `TOKEN_REJECTED` und keine Mutation; ungültige Adapterkonfiguration, auch ein Aussteller ohne oder mit doppelter Angabe seiner Mandanten: `OIDC_CONFIGURATION_INVALID`; ein Mandant, für den der Aussteller nicht gilt: `ACCESS_DENIED` (`SEC-80`); ohne `permissionsClaim` leere `permissions`; Secrets nicht in Logs und Reports ([`SPEC-096`](../../../spec/spezifikation.md#spec-096--authentisierungs--und-connector-negativtests), [`SPEC-091`](../../../spec/spezifikation.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` |
 | Keycloak-Container mit Digest-fixiertem Image und Realm-Import | `KC-E2E-001` und `KC-E2E-002`: gültiges Token führt zu genau einer autorisierten Mutation; ungültige Signatur, Issuer, Audience, Ablauf und ID-Token führen zu `TOKEN_REJECTED` (REST: 401, [`SPEC-120`](../../../spec/spezifikation.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) ohne Mutation und Provisionierung ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 | Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-010`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/spezifikation.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010` ([`SPEC-097`](../../../spec/spezifikation.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
 | Report-Prüfung (JUnit XML und JSON) | Die Berichte tragen die Komposition (`runtime`), Commit, Artefakt-Digest, Image-Digest, Keycloak-Version und Evidence-Referenzen, enthalten keine Secrets, und kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-117`](../../../spec/spezifikation.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [`ARC-044`](../../../spec/architecture.md#arc-044--testgrenzen-und-parität-der-kompositionen)) | `make keycloak-e2e-report` |
