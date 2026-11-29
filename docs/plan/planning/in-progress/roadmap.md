@@ -16,11 +16,9 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 `Welle:`-Feld der Slices in `in-progress/`. Ziel, Trigger und
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
-- <welle-id>
+- [welle-001-geruest-und-gates](../welle-001-geruest-und-gates.md)
 
 Nichts in Arbeit.
-
-
 
 ## Nächste Wellen
 
@@ -29,21 +27,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 Vorschau: je Zeile Welle, Trigger als beobachtbare Bedingung, wichtigste Slices
 und geschätzter Aufwand (S/M/L, kein Termin).
 
+Jedes Release liefert alles Spezifizierte ([Lastenheft
+§1](../../../../spec/lastenheft.md#1-zweck-und-geltungsbereich), Punkt e); die Wellen sind Zwischenstände, keine
+Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Welle-Dateien und Slices entstehen erst bei der
+Eröffnung einer Welle.
+
 | Welle | Trigger | Wichtigste Slices | Geschätzter Aufwand |
 |---|---|---|---|
-| <welle-id-a> | <Vorgänger-Welle> done | <…> | S/M/L |
-| <welle-id-b> | <welle-id-a> done + ADR-<NNNN> accepted | <…> | S/M/L |
+| `welle-002-ports` | `welle-001-geruest-und-gates` liegt in `done/`; die Spezifikation auf `main` führt zu jedem Driving und Driven Port Operationen und Datentypen, auch einen Persistenz-Port für jeden dauerhaft gespeicherten Datensatz (darunter die der IAM-Module und die Provisionierungsaufträge), und den Inhalt der Domain Events; [ADR-0002](../../adr/0002-code-first-objektmodell.md), [ADR-0005](../../adr/0005-opentelemetry-collector.md), [ADR-0006](../../adr/0006-transaktionale-outbox.md), [ADR-0007](../../adr/0007-deploymentunabhaengiges-framework.md), [ADR-0008](../../adr/0008-generischer-framework-kern.md), [ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md), [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md), [ADR-0017](../../adr/0017-open-iam-library-first.md), [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), [ADR-0021](../../adr/0021-workflow-engine.md), [ADR-0022](../../adr/0022-mandantenfaehigkeit-gemeinsame-tabellen.md), [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), [ADR-0026](../../adr/0026-lebenszyklus-der-identitaet.md), [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), [ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md), [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md), [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md), [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), [ADR-0047](../../adr/0047-zielaenderungen-mit-zweiter-person.md), [ADR-0048](../../adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md), [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md), [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md), [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md), [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), [ADR-0053](../../adr/0053-genehmigungsstufen-und-vertretung.md), [ADR-0054](../../adr/0054-zugriffsangebote-auf-einzelne-objekte-und-bestellkatalog.md), [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), [ADR-0056](../../adr/0056-ausdrueckliche-initialisierung-und-integrationen.md), [ADR-0058](../../adr/0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md), [ADR-0059](../../adr/0059-sammelanfrage-als-gebuendelte-einzelanfragen.md), [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), [ADR-0062](../../adr/0062-zugangsdaten-ueber-secretprovider.md) stehen auf `Accepted` | Port- und Typdeklarationen (`blf-api`, `blf-model`, `open-iam-api`, die Ports der IAM-Module samt `ProvisioningTarget`); Typregistratur und Snapshot (`blf-catalog`); Typmodule; Port-Contract-Fixtures in `blf-testing` mit `make contract-test`; abgelegter Signaturstand der Ports; die Architektur-Fixtures, die Ports und Typen brauchen | L |
+| `welle-003-persistenz` | `welle-002-ports` liegt in `done/`; [ADR-0020](../../adr/0020-persistenz-und-messagingprodukt.md), [ADR-0028](../../adr/0028-persistenzschema-ableitung-der-schemadatei.md), [ADR-0029](../../adr/0029-zulassung-von-rs256-trotz-tr-02102-1.md), [ADR-0030](../../adr/0030-pkcs1-v15-signaturen-in-zertifikatsketten.md), [ADR-0038](../../adr/0038-postgresql-als-produkt-des-persistenzadapters.md) stehen auf `Accepted` | `blf-persistence-postgresql` (Transaktion, Speicher, Schemadatei, Mandantentrennung), `blf-archive-postgresql`, Audit-Kette und Autorisierungsschritt (`blf-security`), Objekt- und Relationsports (`blf-engine`); Skalierungsmessung am echten Adapter wiederholt | L |
+| `welle-004-kern` | `welle-003-persistenz` liegt in `done/`; die Spezifikation auf `main` führt die Form von Ausdrücken, Regeln, Prozessschritten und Paketdatei; [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), [ADR-0009](../../adr/0009-zentraler-business-logic-catalog.md), [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md), [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) stehen auf `Accepted` | Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung | L |
+| `welle-005-iam` | `welle-004-kern` liegt in `done/` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning`, Pseudonymisierung | L |
+| `welle-006-adapter` | `welle-002-ports` liegt in `done/` (nicht erst 003 bis 005); [ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md), [ADR-0025](../../adr/0025-testinstanz-der-scim-integrations-e2e.md), [ADR-0036](../../adr/0036-kafka-als-produkt-des-broker-adapters.md), [ADR-0041](../../adr/0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md) stehen auf `Accepted` | je Artefakt ein Slice: `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, `blf-security-oidc`, `open-iam-source-csv`, die elf `open-iam-connector-*` mit ihren Testumgebungen | L |
+| `welle-007-kompositionen` | `welle-005-iam` und `welle-006-adapter` liegen in `done/`; [ADR-0015](../../adr/0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md), [ADR-0019](../../adr/0019-web-framework-referenzanwendung-betriebsadapter.md), [ADR-0034](../../adr/0034-migrationsschritt-generator-d-migrate.md), [ADR-0035](../../adr/0035-migrationsschritt-runner-flyway.md), [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md), [ADR-0039](../../adr/0039-keycloak-als-identity-provider-der-referenzanwendung.md) stehen auf `Accepted` | `blf-spring-boot-starter`, `blf-micronaut`, Referenzanwendung mit Basiskomposition und weiterer Komposition, E2E, Konformität, Parität, Sicherheitsfälle | L |
+| `welle-008-release` | `welle-007-kompositionen` liegt in `done/`; [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md), [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) stehen auf `Accepted` | Leistungs-, Skalierungs- und Wiederherstellungsmessung; BOMs, Publikation, ABI-Vergleich, SBOM und Lieferkette; Anwenderdokumentation und Quickstart | L |
 
 ## Meilensteine
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Welle ≠ Meilenstein ≠ Release.
 
-
-
 | Meilenstein | Welle(n) | Trigger | Status |
 |---|---|---|---|
-| M1 | <welle-id> | <…> | erreicht / offen |
+| M1 Bauboden und Messentscheidung | welle-001 | `welle-001-geruest-und-gates` liegt in `done/` | offen |
+| M2 Port-Stand für parallele Adapter-Sessions | welle-002 | `make contract-test` (das Target entsteht in welle-002) ist grün gegen Testdoubles, und der Signaturstand der Ports liegt auf `main` | offen |
+| M3 Durchstich | welle-003 | Eine Mutation über die Driving Ports gegen PostgreSQL schreibt Objekt, Kettenglied und Outbox-Eintrag in einer Transaktion, mit Policy und Regeln als Testdoubles (die echten liefert welle-004); die Isolationsfälle sind grün | offen |
+| M4 Funktionsumfang | welle-004 bis welle-007 | E2E und Parität beider Kompositionen sind grün | offen |
+| M5 Erstes Release | welle-008 | Alle Artefakte sind veröffentlicht und per Consumer-Lauf aufgelöst (`SPEC-064`); die Abnahme verlangt dazu die Quickstart-Läufe externer Entwickler (`SPEC-204`) und den Probebetrieb über einen Kalendermonat (`SPEC-203` Nr. 5) | offen |
 
 ## Abhängigkeitsgraph
 
@@ -55,16 +65,21 @@ eine Phantom-Welle.
 
 ```mermaid
 flowchart LR
-    W1[Welle 1]
-    W2[Welle 2]
-    W3[Welle 3]
-    W4[Welle 4]
-    
-    W1 --> W2
-    W1 --> W3
-    W2 --> W4
-    W3 --> W4
+    W1[welle-001 Gerüst und Gates] --> W2[welle-002 Ports]
+    W2 --> W3[welle-003 Persistenz, Audit, Mandant]
+    W3 --> W4[welle-004 Kern]
+    W4 --> W5[welle-005 IAM-Module]
+    W2 --> W6[welle-006 Adapter]
+    W5 --> W7[welle-007 Kompositionen]
+    W6 --> W7
+    W7 --> W8[welle-008 Release]
 ```
+
+Parallele Sessions:
+
+- Ab M2 läuft `welle-006-adapter` neben `welle-003-persistenz` bis `welle-005-iam`.
+- Jede Session beansprucht einen Slice durch den `git mv` auf `main` und nennt in `Verantwortlich:` ihren Zweig.
+- Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.
 
 ## Abgeschlossene Wellen
 
@@ -73,7 +88,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Welle | Abschluss | Closure-Notiz |
 |---|---|---|
-| <welle-id> | YYYY-MM-DD | `<welle-id>-results.md` |
+| — | — | keine |
 
 ## Historische Trigger-Verschiebungen
 
@@ -82,8 +97,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 — das Drift-Log: jede Umplanung mit Datum, Änderung, Grund. Leer heißt starre
 Roadmap, jede Zeile voll heißt treibende.
 
-
-
 | Datum | Was wurde geändert? | Warum? |
 |---|---|---|
-| YYYY-MM-DD | <…> | <…> |
+| 2026-11-28 | `slice-001` von „ohne Welle“ nach `welle-001-geruest-und-gates` umgehängt; Gegenstand um seriellen Anteil der Audit-Kette, Skalierung mit zwei Workern und Messbestand über die Driving Ports erweitert | Die Antworten können Ports und Audit-Kette ändern und müssen deshalb vor deren Bau vorliegen |
+| 2026-11-28 | Annahme der ADRs, die Ports entscheiden, aus `welle-003` bis `welle-006` an den Start von `welle-002-ports` vorgezogen | `welle-002-ports` legt alle Ports und den Signaturstand fest; eine spätere Annahme könnte sie ändern |

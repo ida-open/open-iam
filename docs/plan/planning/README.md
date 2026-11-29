@@ -1,6 +1,10 @@
-# Planning — <Projektname>
+# Planning — Open IAM
 
 Slice-Lifecycle: `open/` → `next/` → `in-progress/` → `done/`.
+
+Kennungen: `slice-<NNN>-<kurzname>` und `welle-<NNN>-<kurzname>`, je repo-weit fortlaufend
+([`harness/conventions.md`](../../../harness/conventions.md), MR-000). Den Wechsel eines Slice führt
+`make slice-mv` aus.
 
 Reine `git mv`-Commits beim Wechsel zwischen Verzeichnissen — siehe Hard
 Rule „git mv + Inhaltsänderung = zwei Commits" in
@@ -39,8 +43,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   **Slices** auf; `done/` archiviert **zusätzlich** abgeschlossene
   **Nicht-Slice-Records** — Welle-Plan und Welle-Closure
   `done/welle-<Kennung>-results.md`. Aufgelöste Carveouts wandern **nicht** hierher,
-  sondern in ihr eigenes `docs/plan/carveouts/done/` <!-- d-check:ignore (done/ entsteht später) --> (Baseline-Regelwerk
-  `modul-07-carveouts.md`).
+  sondern in ihr eigenes
+  `docs/plan/carveouts/done/` <!-- d-check:ignore (done/ entsteht später) -->
+  (Baseline-Regelwerk `modul-07-carveouts.md`).
 
 Neben den Lifecycle-Verzeichnissen liegt **flach** in `planning/` das
 **Beobachtungs-Register** (`observations/`): Es trägt den
@@ -48,11 +53,8 @@ Steering-Loop-Zähler, wird bei jeder Slice-Closure fortgeschrieben und
 überlebt jede Welle (Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register).
 
-Ein Repo, das aus einem **Brownfield-Bootstrap** kommt, trägt hier flach ein
-zweites Register: `reconciliation.md` mit den offenen Funden des Rückbaus. Es
-wird beim Auflösen fortgeschrieben und ist leer, sobald alle Sub-Areas
-graduiert sind (Baseline-Regelwerk `modul-02-harness-bootstrap.md`
-§Das Reconciliation-Register). Greenfield-Repos haben die Datei nicht.
+Ein Reconciliation-Register führt dieses Repo nicht: Es ist Greenfield
+([`harness/conventions.md`](../../../harness/conventions.md), Modus-Deklaration).
 
 ## Aktueller Stand
 
@@ -61,8 +63,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Verzeichnissen.
 
 Nicht als Snapshot hier eintragen — der Stand ergibt sich aus den
-`open/`/`next/`/`in-progress/`/`done/`-Verzeichnissen (optional ein
-`plan-status`-Target wie im Kurs-`lab/example`), sonst driftet die Tabelle.
+`open/`/`next/`/`in-progress/`/`done/`-Verzeichnissen und den flachen Welle-Dateien, sonst driftet die Angabe.
 
 ## Roadmap
 
