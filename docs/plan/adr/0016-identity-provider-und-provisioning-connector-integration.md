@@ -290,66 +290,109 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
 
 ### Zuschnitt der Integration
 
-| Option | Vorteil | Nachteil |
-|---|---|---|
-| A — Keycloak als Pflicht-IdP und Pflicht-Ziel in einem gemeinsamen Keycloak-Modul | Eine Konfiguration und ein Client für Token und Administration; Adminrollen lassen sich unmittelbar als Berechtigung lesen | [`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) und [`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) schließen Keycloak als Pflicht-IdP und die Ableitung der Fachautorisierung aus Realm-Rollen aus; gemeinsame Credentials verbinden zwei Vertrauensgrenzen, die [`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries) trennt |
-| B — IdP-spezifischer Code im BLF-Kern | Keine Adapterschicht, kürzester Weg zum Keycloak-Aufruf | Verletzt Providerneutralität und Dependency Inversion ([`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); der Kern wäre nicht mehr IAM-unabhängig, und die Keycloak-Abhängigkeit stünde im Abhängigkeitsbaum der Library-Module ([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) |
-| C — Provisionierung ohne Verifikation (HTTP-Erfolg gilt als Wirkung) | Kein Lesezugriff und keine Reconciliation nötig | Ein 2xx belegt den Zielzustand nicht, und ein Timeout nach Zielwirkung bliebe unerkannt; [`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) verlangt die Verifikation, [`SPEC-094`](../../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) schließt HTTP-2xx allein als Erfolgsnachweis aus |
-| **D — Zwei unabhängige, einzeln einzubindende Adapter: OIDC-Adapter inbound, Keycloak-Connector outbound** | Klar testbare Ports und Vertrauensgrenzen; getrennte Credentials; der Kern bleibt providerneutral, und jeder Adapter ist ohne den anderen austauschbar | Zwei Module, zwei Konfigurationen und zwei technische Identitäten sind zu betreiben; das Mapping zwischen Token-Principal und Zielsystemkonto ist explizit zu pflegen |
+| Option | Vorteil | Nachteil | |---|---|---| | A — Keycloak als Pflicht-IdP und Pflicht-Ziel in einem gemeinsamen
+Keycloak-Modul | Eine Konfiguration und ein Client für Token und Administration; Adminrollen lassen sich unmittelbar
+als Berechtigung lesen | [`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) und
+[`LH-FA-24`](../../../spec/lastenheft.md#lh-fa-24--providerneutrale-authentisierung) schließen Keycloak als
+Pflicht-IdP und die Ableitung der Fachautorisierung aus Realm-Rollen aus; gemeinsame Credentials verbinden zwei
+Vertrauensgrenzen, die [`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries) trennt |
+| B — IdP-spezifischer Code im BLF-Kern | Keine Adapterschicht, kürzester Weg zum Keycloak-Aufruf | Verletzt
+Providerneutralität und Dependency Inversion
+([`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); der Kern wäre nicht mehr
+IAM-unabhängig, und die Keycloak-Abhängigkeit stünde im Abhängigkeitsbaum der Library-Module
+([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) | | C —
+Provisionierung ohne Verifikation (HTTP-Erfolg gilt als Wirkung) | Kein Lesezugriff und keine Reconciliation nötig |
+Ein 2xx belegt den Zielzustand nicht, und ein Timeout nach Zielwirkung bliebe unerkannt;
+[`LH-FA-25`](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) verlangt die Verifikation,
+[`SPEC-094`](../../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) schließt HTTP-2xx allein als
+Erfolgsnachweis aus | | **D — Zwei unabhängige, einzeln einzubindende Adapter: OIDC-Adapter inbound,
+Keycloak-Connector outbound** | Klar testbare Ports und Vertrauensgrenzen; getrennte Credentials; der Kern bleibt
+providerneutral, und jeder Adapter ist ohne den anderen austauschbar | Zwei Module, zwei Konfigurationen und zwei
+technische Identitäten sind zu betreiben; das Mapping zwischen Token-Principal und Zielsystemkonto ist explizit zu
+pflegen |
 
 ### Werkzeugklasse für die Token-Validierung
 
-| Option | Vorteil | Nachteil |
-|---|---|---|
-| A — Eigenbau auf den JDK-Kryptoprimitiven | Keine Fremdabhängigkeit | Sicherheitskritischer Eigencode für JWS-Verarbeitung, JWKS-Cache und Rotation; jeder Fehler ist ein Bypass der Vertrauensgrenze |
-| **B — JOSE-/JWT-Bibliothek ohne Framework-Bindung (Kandidaten: Nimbus JOSE+JWT, jose4j, java-jwt)** | Geprüfte Verarbeitung von JWS und JWKS; im Adaptermodul gekapselt und austauschbar | Eine Fremdabhängigkeit mit eigenem Release-Rhythmus; die Algorithmus-Erzwingung ist je Bibliothek eigens durch die Negativtests nachzuweisen |
-| C — Resource-Server-Unterstützung eines Anwendungs-Frameworks (Kandidaten: Spring Security, Ktor-Authentifizierung) | Fertige Filterkette und Konfiguration | Bindet den generischen Adapter an ein Web-Framework, dessen Wahl Sache der Anwendung ist und das für die Library-Module keine Pflicht sein darf ([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) |
-| D — Token-Introspection am IdP statt lokaler Validierung | Widerruf wirkt sofort; kein JWKS-Cache | [`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze) verlangt die kryptographische Signaturprüfung; jede Anfrage hinge an der Erreichbarkeit des IdP |
+| Option | Vorteil | Nachteil | |---|---|---| | A — Eigenbau auf den JDK-Kryptoprimitiven | Keine Fremdabhängigkeit |
+Sicherheitskritischer Eigencode für JWS-Verarbeitung, JWKS-Cache und Rotation; jeder Fehler ist ein Bypass der
+Vertrauensgrenze | | **B — JOSE-/JWT-Bibliothek ohne Framework-Bindung (Kandidaten: Nimbus JOSE+JWT, jose4j,
+java-jwt)** | Geprüfte Verarbeitung von JWS und JWKS; im Adaptermodul gekapselt und austauschbar | Eine
+Fremdabhängigkeit mit eigenem Release-Rhythmus; die Algorithmus-Erzwingung ist je Bibliothek eigens durch die
+Negativtests nachzuweisen | | C — Resource-Server-Unterstützung eines Anwendungs-Frameworks (Kandidaten: Spring
+Security, Ktor-Authentifizierung) | Fertige Filterkette und Konfiguration | Bindet den generischen Adapter an ein
+Web-Framework, dessen Wahl Sache der Anwendung ist und das für die Library-Module keine Pflicht sein darf
+([`LH-QA-25`](../../../spec/lastenheft.md#lh-qa-25--wartbarkeit-library-first-minimale-laufzeitkopplung)) | | D —
+Token-Introspection am IdP statt lokaler Validierung | Widerruf wirkt sofort; kein JWKS-Cache |
+[`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze) verlangt die kryptographische
+Signaturprüfung; jede Anfrage hinge an der Erreichbarkeit des IdP |
 
 ### Werkzeugklasse für den Keycloak-Admin-Zugriff
 
-| Option | Vorteil | Nachteil |
-|---|---|---|
-| **A — Schmaler eigener Client auf der Admin REST API** | Keine Keycloak-Bibliothek im Abhängigkeitsbaum der Anwendung; Fehlerklassifikation, Timeouts und 429-Behandlung liegen beim Projekt und sind gegen ein Fake-Zielsystem mit Effektjournal testbar; Basispfad und Realm sind Konfiguration | Das Projekt pflegt die genutzte Teilmenge der API und muss sie je unterstützter Keycloak-Version prüfen |
-| B — Keycloak-eigener Admin-Client | Typisierte Aufrufe, vom Hersteller gepflegt | Zieht nach Annahme zum Prüfen eine eigene HTTP- und JAX-RS-Schicht in die Anwendung; ob Timeouts je Aufruf und Fehlerklassifikation durch den Connector erzwingbar sind und ob die Bibliothek an nicht unterstützte Server-Versionen koppelt (Kriterien (a) bis (c) der Entscheidung), wäre je Version nachzuweisen |
-| C — Erweiterung im Keycloak-Server oder Zugriff auf dessen Datenbank | Direkter Zugriff auf den Zielzustand | Setzt Eingriffe in den Betrieb des Zielsystems voraus, die die Spezifikation nicht vorsieht, und umgeht dessen Autorisierung und Caches; [`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries) nennt die Admin REST API als Schnittstelle |
-| D — Generisches Provisionierungsprotokoll statt Admin REST API | Zielsystem-unabhängiger Transport | Setzt voraus, dass das Zielsystem dieses Protokoll bereitstellt; die Spezifikation legt die Admin REST API fest ([`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries)) |
+| Option | Vorteil | Nachteil | |---|---|---| | **A — Schmaler eigener Client auf der Admin REST API** | Keine
+Keycloak-Bibliothek im Abhängigkeitsbaum der Anwendung; Fehlerklassifikation, Timeouts und 429-Behandlung liegen beim
+Projekt und sind gegen ein Fake-Zielsystem mit Effektjournal testbar; Basispfad und Realm sind Konfiguration | Das
+Projekt pflegt die genutzte Teilmenge der API und muss sie je unterstützter Keycloak-Version prüfen | | B —
+Keycloak-eigener Admin-Client | Typisierte Aufrufe, vom Hersteller gepflegt | Zieht nach Annahme zum Prüfen eine
+eigene HTTP- und JAX-RS-Schicht in die Anwendung; ob Timeouts je Aufruf und Fehlerklassifikation durch den Connector
+erzwingbar sind und ob die Bibliothek an nicht unterstützte Server-Versionen koppelt (Kriterien (a) bis (c) der
+Entscheidung), wäre je Version nachzuweisen | | C — Erweiterung im Keycloak-Server oder Zugriff auf dessen Datenbank |
+Direkter Zugriff auf den Zielzustand | Setzt Eingriffe in den Betrieb des Zielsystems voraus, die die Spezifikation
+nicht vorsieht, und umgeht dessen Autorisierung und Caches;
+[`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries) nennt die Admin REST API als
+Schnittstelle | | D — Generisches Provisionierungsprotokoll statt Admin REST API | Zielsystem-unabhängiger Transport |
+Setzt voraus, dass das Zielsystem dieses Protokoll bereitstellt; die Spezifikation legt die Admin REST API fest
+([`ARC-041`](../../../spec/architecture.md#arc-041--zwei-unabhängige-trust-boundaries)) |
 
 ### Werkzeugklasse für die Testinstanz
 
-| Option | Vorteil | Nachteil |
-|---|---|---|
-| **A — Echter Container, vom Gate-Target gestartet, Image per Digest, versionierter Realm-Import** | Entspricht [`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness); der Testcode braucht keinen Zugriff auf die Container-Laufzeit; jede Komposition nutzt dieselbe Fixture | Der Start kostet Zeit und braucht eine Deadline statt fester Pausen; Image und Realm-Import sind zu pflegen |
-| B — Container-Start aus dem Testcode (Kandidat: Testcontainers) | Lebenszyklus der Instanz im Test, gängig in JUnit | Der Testlauf braucht Zugriff auf die Container-Laufzeit; Start und Abbau der Instanz liegen im Testcode statt im Gate-Target |
-| C — Nur Fake- oder Mock-OIDC-Server | Schnell und vollständig kontrollierbar | Kein echter Keycloak; [`LH-QA-24`](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) und [`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) verlangen eine reale Testinstanz; Admin-Verhalten und Token-Form des IdP blieben ungeprüft |
-| D — Dauerhaft betriebene, geteilte Keycloak-Instanz | Kein Start je Lauf | Zustand läuft zwischen Läufen auseinander, die Version ist nicht fixiert, und [`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness) verlangt eine isolierte Instanz mit deterministischem Realm |
+| Option | Vorteil | Nachteil | |---|---|---| | **A — Echter Container, vom Gate-Target gestartet, Image per Digest,
+versionierter Realm-Import** | Entspricht
+[`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness); der Testcode
+braucht keinen Zugriff auf die Container-Laufzeit; jede Komposition nutzt dieselbe Fixture | Der Start kostet Zeit und
+braucht eine Deadline statt fester Pausen; Image und Realm-Import sind zu pflegen | | B — Container-Start aus dem
+Testcode (Kandidat: Testcontainers) | Lebenszyklus der Instanz im Test, gängig in JUnit | Der Testlauf braucht Zugriff
+auf die Container-Laufzeit; Start und Abbau der Instanz liegen im Testcode statt im Gate-Target | | C — Nur Fake- oder
+Mock-OIDC-Server | Schnell und vollständig kontrollierbar | Kein echter Keycloak;
+[`LH-QA-24`](../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) und
+[`LH-RB-07`](../../../spec/lastenheft.md#lh-rb-07--authentisierung-über-oidc) verlangen eine reale Testinstanz;
+Admin-Verhalten und Token-Form des IdP blieben ungeprüft | | D — Dauerhaft betriebene, geteilte Keycloak-Instanz |
+Kein Start je Lauf | Zustand läuft zwischen Läufen auseinander, die Version ist nicht fixiert, und
+[`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness) verlangt eine
+isolierte Instanz mit deterministischem Realm |
 
 ### Rechte für Programme in Keycloak
 
-| Option | Vorteil | Nachteil |
-|---|---|---|
-| **A — Vorhandenen Service-Account einer Dienstidentität zuordnen; das Framework vergibt Rollen und Gruppen allein aus genehmigten Anfragen und deaktiviert** | Governance und Lebenszyklus gelten ohne eigenen Weg; keine Rechte zur Konfiguration von Clients, keine Geheimnisse im Framework; wer das Geheimnis kennt, gibt sich allein keine Rechte | Der Betrieb legt Clients an; jede Rolle dort braucht eine Genehmigung, und das Zuordnen kann an Altbestand scheitern |
-| B — Das Framework legt Clients mit Service-Account an | Selbstbedienung in einem Schritt | Braucht Rechte zur Konfiguration von Clients und die Ausgabe von Geheimnissen; Zugangsdaten sind nicht Gegenstand |
-| C — Rechte von Programmen allein im Betrieb pflegen | Kein weiterer Code | Keine Anfrage, Rezertifizierung oder Sperre für Programmrechte |
-| D — Wie A, aber ohne zusätzliche Genehmigungspflicht, wie bei gewöhnlichen Benutzern | Keine zusätzliche Regel; Regeln und Prozesse könnten zuweisen | Wer das Geheimnis kennt und zuweisen darf, gäbe sich allein Rechte |
-| E — Keycloak-Benutzer insgesamt als Mehrnutzerklasse | Die vorhandene Regel genügt | Jede Rolle in einem Keycloak-Ziel bräuchte eine Genehmigung, auch für Personen |
+| Option | Vorteil | Nachteil | |---|---|---| | **A — Vorhandenen Service-Account einer Dienstidentität zuordnen; das
+Framework vergibt Rollen und Gruppen allein aus genehmigten Anfragen und deaktiviert** | Governance und Lebenszyklus
+gelten ohne eigenen Weg; keine Rechte zur Konfiguration von Clients, keine Geheimnisse im Framework; wer das Geheimnis
+kennt, gibt sich allein keine Rechte | Der Betrieb legt Clients an; jede Rolle dort braucht eine Genehmigung, und das
+Zuordnen kann an Altbestand scheitern | | B — Das Framework legt Clients mit Service-Account an | Selbstbedienung in
+einem Schritt | Braucht Rechte zur Konfiguration von Clients und die Ausgabe von Geheimnissen; Zugangsdaten sind nicht
+Gegenstand | | C — Rechte von Programmen allein im Betrieb pflegen | Kein weiterer Code | Keine Anfrage,
+Rezertifizierung oder Sperre für Programmrechte | | D — Wie A, aber ohne zusätzliche Genehmigungspflicht, wie bei
+gewöhnlichen Benutzern | Keine zusätzliche Regel; Regeln und Prozesse könnten zuweisen | Wer das Geheimnis kennt und
+zuweisen darf, gäbe sich allein Rechte | | E — Keycloak-Benutzer insgesamt als Mehrnutzerklasse | Die vorhandene Regel
+genügt | Jede Rolle in einem Keycloak-Ziel bräuchte eine Genehmigung, auch für Personen |
 
 ### Verwaltungsrechte eines Service-Accounts
 
-| Option | Vorteil | Nachteil |
-|---|---|---|
-| **A — Nicht zuordnen; später erhaltene erlauben nur Entzug und Deaktivieren** | Das Framework gibt einem privilegierten Konto nichts dazu; Sperre und Austritt wirken weiter | Solche Programme bleiben außerhalb der Governance; erkannt wird erst beim Lesen |
-| B — Zuordnen und allein die Positivliste verwalten | Auch privilegierte Programme sind erfasst | Das Framework deaktivierte und reaktivierte ein Konto mit Verwaltungsrechten und gäbe ihm weitere |
-| C — Nach dem Erhalt keinen Auftrag mehr ausführen | Keine Wirkung an privilegierten Konten | Sicherheitssperre, Austritt und Entzug blieben aus |
+| Option | Vorteil | Nachteil | |---|---|---| | **A — Nicht zuordnen; später erhaltene erlauben nur Entzug und
+Deaktivieren** | Das Framework gibt einem privilegierten Konto nichts dazu; Sperre und Austritt wirken weiter | Solche
+Programme bleiben außerhalb der Governance; erkannt wird erst beim Lesen | | B — Zuordnen und allein die Positivliste
+verwalten | Auch privilegierte Programme sind erfasst | Das Framework deaktivierte und reaktivierte ein Konto mit
+Verwaltungsrechten und gäbe ihm weitere | | C — Nach dem Erhalt keinen Auftrag mehr ausführen | Keine Wirkung an
+privilegierten Konten | Sicherheitssperre, Austritt und Entzug blieben aus |
 
 ### Finden der Service-Accounts
 
-| Option | Vorteil | Nachteil |
-|---|---|---|
-| **A — Exakte Suche zu den Abgleichswerten der Dienstidentitäten** | In der Probe gezeigte, lesende Suche; keine Aufzählung der Clients | Service-Accounts ohne Dienstidentität erscheinen nicht; bei pseudonymisiertem Quellattribut keine Suche; Erkennung am Namensanfang |
-| B — Clients aufzählen und je Client den Service-Account abrufen | Vollständiger Bestand | Nach dem Löschen nannte der Abruf einen neuen Benutzer (Probe), sodass er schreiben kann |
-| C — Clients aufzählen und je Client nach dem Namen suchen | Vollständiger Bestand, lesende Suche | Ob die Aufzählung mit `view-clients` vollständig ist, ist nicht erprobt; eine Zuordnung braucht ohnehin eine Dienstidentität |
-| D — Allein die Benutzerliste wie bei Benutzern | Kein Sonderfall | Die ungefilterte Liste enthält keine Service-Accounts (Probe) |
+| Option | Vorteil | Nachteil | |---|---|---| | **A — Exakte Suche zu den Abgleichswerten der Dienstidentitäten** | In
+der Probe gezeigte, lesende Suche; keine Aufzählung der Clients | Service-Accounts ohne Dienstidentität erscheinen
+nicht; bei pseudonymisiertem Quellattribut keine Suche; Erkennung am Namensanfang | | B — Clients aufzählen und je
+Client den Service-Account abrufen | Vollständiger Bestand | Nach dem Löschen nannte der Abruf einen neuen Benutzer
+(Probe), sodass er schreiben kann | | C — Clients aufzählen und je Client nach dem Namen suchen | Vollständiger
+Bestand, lesende Suche | Ob die Aufzählung mit `view-clients` vollständig ist, ist nicht erprobt; eine Zuordnung
+braucht ohnehin eine Dienstidentität | | D — Allein die Benutzerliste wie bei Benutzern | Kein Sonderfall | Die
+ungefilterte Liste enthält keine Service-Accounts (Probe) |
 
 Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Kandidaten für ihre Klasse.
 
@@ -391,7 +434,8 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
   Wird er im Ziel gelöscht, kann ein neuer, aktiver entstehen, auf den eine Sperre erst nach erneuter Zuordnung wirkt.
 - Negativ: Die Rechte zur Benutzerverwaltung der technischen Identität können Service-Accounts aller Clients umfassen
   ([`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)).
-  Client-Geheimnisse kann sie mit `view-clients` weder lesen noch neu erzeugen.
+  Mit `view-clients` liest sie außerdem die Geheimnisse anderer Clients über deren Installations-Endpunkte und kann
+  sich als diese anmelden.
 - Folgepflicht: Die Policy der Anbindung eines Mandanten verantwortet dessen Security Officer, die Rolle im laufenden
   System ([`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben) Nr. 12,
   [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md)), und die Betreiberanleitung übernimmt
@@ -403,13 +447,45 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 ## Fitness Function (falls maschinell prüfbar)
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
-|---|---|---|
-| Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) | Kein Keycloak-SDK und keine Keycloak-REST-Abhängigkeit in `blf-api` und im Kern, keine JWT-Bibliothek dort, keine Rückkante vom Kern zum Keycloak-Adapter ([`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln), [`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); die Regelkonfiguration führt die Keycloak-Koordinaten und die gewählte JWT-Bibliothek als verbotene Kernabhängigkeit | `make architecture-check` |
-| OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`), Berechtigungsclaim falschen Typs: jeweils `TOKEN_REJECTED` und keine Mutation; ungültige Adapterkonfiguration, auch ein Aussteller ohne oder mit doppelter Angabe seiner Mandanten: `OIDC_CONFIGURATION_INVALID`; ein Mandant, für den der Aussteller nicht gilt: `ACCESS_DENIED` (`SEC-80`); ohne `permissionsClaim` leere `permissions`; Secrets nicht in Logs und Reports ([`SPEC-096`](../../../spec/specification.md#spec-096--authentisierungs--und-connector-negativtests), [`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` |
-| Keycloak-Container mit Digest-fixiertem Image und Realm-Import | `KC-E2E-001` und `KC-E2E-002`: gültiges Token führt zu genau einer autorisierten Mutation; ungültige Signatur, Issuer, Audience, Ablauf und ID-Token führen zu `TOKEN_REJECTED` (REST: 401, [`SPEC-120`](../../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) ohne Mutation und Provisionierung ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
-| Keycloak-Container mit Digest-fixiertem Image und Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-013`: Zuweisung, Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Service-Accounts mit Zuordnung, Lebenszyklus, abgewiesenen Fällen und Verwaltungsrechten, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall, Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität: Konvergenz ohne doppelte Wirkung, Retry und Quarantäne nach [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api), keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010` ([`SPEC-097`](../../../spec/specification.md#spec-097--keycloak-integrations-e2e), [`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make keycloak-e2e-embedded`, `make keycloak-e2e-distributed` |
-| Port-Contract-Fixtures | `TGT-CT-09`: Konten außerhalb der Aufzählung über Abgleichswerte genau einmal, ohne schreibenden Aufruf; `TGT-CT-10`: Verwaltungsrechte auch aus Gruppen und zusammengesetzten Rollen gemeldet ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
-| Report-Prüfung (JUnit XML und JSON) | Die Berichte tragen die Komposition (`runtime`), Commit, Artefakt-Digest, Image-Digest, Keycloak-Version und Evidence-Referenzen, enthalten keine Secrets, und kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness), [`ARC-044`](../../../spec/architecture.md#arc-044--testgrenzen-und-parität-der-kompositionen)) | `make keycloak-e2e-report` |
+|---|---|---| | Architekturtest (Werkzeugklassen: [ADR-0014](./0014-solid-und-architecture-fitness-functions.md)) |
+Kein Keycloak-SDK und keine Keycloak-REST-Abhängigkeit in `blf-api` und im Kern, keine JWT-Bibliothek dort, keine
+Rückkante vom Kern zum Keycloak-Adapter
+([`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln),
+[`ARC-042`](../../../spec/architecture.md#arc-042--modulgrenzen-und-dependency-inversion)); die Regelkonfiguration
+führt die Keycloak-Koordinaten und die gewählte JWT-Bibliothek als verbotene Kernabhängigkeit | `make
+architecture-check` | | OIDC-Negativtests gegen einen testeigenen Issuer (JUnit, JWT-Bibliothek des Adapters zum
+Erzeugen der Tokens) | Falscher Issuer oder falsche Audience, manipulierte Signatur, abgelaufenes Token, unzulässiger
+Algorithmus, ID-Token als Bearer, manipulierte Discovery-/JWKS-Antwort (`SEC-19`), Berechtigungsclaim falschen Typs:
+jeweils `TOKEN_REJECTED` und keine Mutation; ungültige Adapterkonfiguration, auch ein Aussteller ohne oder mit
+doppelter Angabe seiner Mandanten: `OIDC_CONFIGURATION_INVALID`; ein Mandant, für den der Aussteller nicht gilt:
+`ACCESS_DENIED` (`SEC-80`); ohne `permissionsClaim` leere `permissions`; Secrets nicht in Logs und Reports
+([`SPEC-096`](../../../spec/specification.md#spec-096--authentisierungs--und-connector-negativtests),
+[`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze)) | `make oidc-security-check` | |
+Keycloak-Container mit Digest-fixiertem Image und Realm-Import | `KC-E2E-001` und `KC-E2E-002`: gültiges Token führt
+zu genau einer autorisierten Mutation; ungültige Signatur, Issuer, Audience, Ablauf und ID-Token führen zu
+`TOKEN_REJECTED` (REST: 401,
+[`SPEC-120`](../../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)) ohne
+Mutation und Provisionierung
+([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make
+keycloak-e2e-embedded`, `make keycloak-e2e-distributed` | | Keycloak-Container mit Digest-fixiertem Image und
+Realm-Import; fehlerinjizierender Proxy zwischen Connector und Keycloak | `KC-E2E-003` bis `KC-E2E-013`: Zuweisung,
+Entzug, Joiner, Leaver, Löschen, Mehrdeutigkeit, nicht verwaltete Benutzer, Service-Accounts mit Zuordnung,
+Lebenszyklus, abgewiesenen Fällen und Verwaltungsrechten, Timeout nach Zielwirkung, Replay, 403/429/5xx, Ausfall,
+Wiederanlauf, falsches Realm-Mapping, Drift, Rechtegrenze der technischen Identität: Konvergenz ohne doppelte Wirkung,
+Retry und Quarantäne nach [`SPEC-135`](../../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api),
+keine Cross-Realm-Wirkung; der Teilfall fremder Mandant entspricht `E2E-010`
+([`SPEC-097`](../../../spec/specification.md#spec-097--keycloak-integrations-e2e),
+[`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness)) | `make
+keycloak-e2e-embedded`, `make keycloak-e2e-distributed` | | Port-Contract-Fixtures | `TGT-CT-09`: Konten außerhalb der
+Aufzählung über Abgleichswerte genau einmal, ohne schreibenden Aufruf; `TGT-CT-10`: Verwaltungsrechte auch aus Gruppen
+und zusammengesetzten Rollen gemeldet
+([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) |
+`make contract-test` | | Report-Prüfung (JUnit XML und JSON) | Die Berichte tragen die Komposition (`runtime`),
+Commit, Artefakt-Digest, Image-Digest, Keycloak-Version und Evidence-Referenzen, enthalten keine Secrets, und kein
+Pflichtfall fehlt oder wurde übersprungen
+([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness),
+[`ARC-044`](../../../spec/architecture.md#arc-044--testgrenzen-und-parität-der-kompositionen)) | `make
+keycloak-e2e-report` |
 
 `make keycloak-e2e-embedded` und `make keycloak-e2e-distributed` sind Pflichtchecks jedes Release. Exit-Codes und das
 Verhältnis zu den BLF-Gates legt [`SPEC-098`](../../../spec/specification.md#spec-098--veröffentlichung-und-nachweise)
@@ -436,9 +512,9 @@ Erneut prüfen, wenn
   Verwaltungsrechte nicht in den effektiven Rollen stehen oder Service-Accounts anders heißen oder gefunden werden
   ([`SPEC-117`](../../../spec/specification.md#spec-117--keycloak-integrations-e2e-szenarien-und-harness);
   Messgröße: ein Fall);
-- jemand mit der Kenntnis eines Client-Geheimnisses sich allein Rechte verschafft hat, `KC-E2E-007` (f) ein lesbares
-  Client-Geheimnis ausweist oder verwaiste privilegierte Service-Accounts erst außerhalb der Bestandsaufnahme auffallen
-  (Messgröße: ein Fall).
+- jemand mit der Kenntnis eines Client-Geheimnisses sich allein Rechte verschafft hat, `KC-E2E-007` (f) für die
+  gepinnte Version keinen Weg zu Client-Geheimnissen mehr ausweist oder verwaiste privilegierte Service-Accounts erst
+  außerhalb der Bestandsaufnahme auffallen (Messgröße: ein Fall).
 
 ## Belege
 
@@ -447,8 +523,8 @@ Deaktivieren von Service-Account und Client, Löschen, ausgestellte Tokens, Such
 Probe, Benutzername, Client-Rollen und Gruppen am Service-Account, Änderung allein von `enabled`, Client-Scope und
 Rollen der technischen Identität. Was die Proben nicht zeigen, steht im `README.md` des Verzeichnisses, etwa die
 Mindestrechte der übrigen Aufgaben, die Prüfung ohne Introspektion und die Gültigkeitsdauer der Tokens. Ebenso nicht
-erprobt sind Verwaltungsrechte aus zusammengesetzten Rollen, der Realm `master` und das Lesen von Client-Geheimnissen
-mit `view-clients`.
+erprobt ist der Realm `master`. Weitere Proben im selben Verzeichnis zeigen den Entzug mit den Rechten der
+technischen Identität, die Wege zu Client-Geheimnissen und, was ohne `view-clients` geht.
 
 ## Geschichte
 

@@ -1,0 +1,7 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+D1 ohne Verwaltungsrolle: direkt realm-management=[], direkt realm=['default-roles-probe']; composite HTTP 200 []; Gruppen HTTP 200 (Name, HTTP, realm-management, realm)=[]
+D2 view-users direkt: direkt realm-management=['view-users'], direkt realm=['default-roles-probe']; composite HTTP 200 ['query-groups', 'query-users', 'view-users']; Gruppen HTTP 200 (Name, HTTP, realm-management, realm)=[]
+D3 view-realm ueber Gruppe: direkt realm-management=[], direkt realm=['default-roles-probe']; composite HTTP 200 []; Gruppen HTTP 200 (Name, HTTP, realm-management, realm)=[('admins', 200, [], [])]
+D4 manage-realm ueber zusammengesetzte Realm-Rolle: direkt realm-management=[], direkt realm=['default-roles-probe']; composite HTTP 200 []; Gruppen HTTP 200 (Name, HTTP, realm-management, realm)=[]
+D5 Bestandteile der zusammengesetzten Rolle lesen: HTTP 403 
+D6 view-events an der Elterngruppe: direkt realm-management=[], direkt realm=['default-roles-probe']; composite HTTP 200 []; Gruppen HTTP 200 (Name, HTTP, realm-management, realm)=[('child', 200, [], [])]

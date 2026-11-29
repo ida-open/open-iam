@@ -1,0 +1,14 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+N1 Client selbst finden: HTTP 403
+N2 zuweisbare Client-Rollen bei bekannter Client-Kennung: HTTP 200, enthaelt writer=True
+N2 Client-Rolle nach Namen lesen: HTTP 403
+N3 Client-Rolle mit bekannter Rollen-Kennung zuweisen: HTTP 204
+N4 zugeordnete Client-Rollen lesen: HTTP 200, enthaelt writer=True
+N4 Gesamtuebersicht nennt Client-Kennung und Rolle: HTTP 200, True
+N5 Client-Rolle entziehen: HTTP 204, danach noch zugeordnet=False
+N6 zuweisbare Realm-Rollen: HTTP 200, enthaelt reader=True
+N7 Verwaltungsrechte ueber Gruppe erkennen: HTTP 200, []
+N8 GET /clients/<robot>: HTTP 403, enthaelt Geheimnis=False
+N8 GET /clients/<robot>/client-secret: HTTP 403, enthaelt Geheimnis=False
+N8 GET /clients/<robot>/installation/providers/keycloak-oidc-keycloak-json: HTTP 403, enthaelt Geheimnis=False
+N8 GET /clients/<robot>/installation/providers/keycloak-oidc-jboss-subsystem: HTTP 403, enthaelt Geheimnis=False

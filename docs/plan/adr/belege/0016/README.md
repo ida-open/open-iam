@@ -5,6 +5,10 @@
 | Service-Account eines Keycloak-Clients: Rollen, Deaktivieren, Löschen, ausgestellte Tokens | `service-account-26.8.2/` | `quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3` |
 | Client-Rollen und Gruppen am Service-Account, Rechte des Connectors | `service-account-rights-26.8.2/` | wie oben |
 | Was der Connector über Clients lesen und ändern darf | `client-secrets-26.8.2/` | wie oben |
+| Entzug mit den Rechten des Connectors, Wege zum Geheimnis, PUT, Scope | `gaps-26.8.2/` | wie oben |
+| Connector ohne `view-clients` | `noview-26.8.2/` | wie oben |
+| Verwaltungsrechte erkennen ohne `view-clients` | `detect-26.8.2/` | wie oben |
+| Feingranulare Sicht allein auf genannte Clients | `fine-grained-26.8.2/` | wie oben |
 
 `run.sh` startet den Container, ruft `probe.py` und räumt auf; `run.out` ist die Ausgabe des Laufs vom 2026-11-29,
 je Probe in ihrem Verzeichnis.
@@ -37,11 +41,43 @@ Das Skript braucht Docker, `curl` und `python3`. Das Administrator-Kennwort erze
 - Der Connector kann ohne eigene Administrationsrolle weder eine solche zuweisen noch den Account in eine Gruppe
   aufnehmen, die eine trägt; beides ist 403 (P8).
 
-## Client-Geheimnisse: was die dritte Ausgabe zeigt
+## Client-Geheimnisse: was die Ausgaben zeigen
 
-- Mit `manage-users` und `view-clients` findet der Connector Clients und weist Client-Rollen zu. Die Client-Darstellung
-  enthält kein Geheimnis; es zu lesen und neu zu erzeugen ist 403 (S1 bis S7, `view`).
-- `query-clients` anstelle von `view-clients` reicht nicht: Der Client wird nicht gefunden (S1, `query`).
+- `client-secrets-26.8.2/` prüft allein `client-secret` und die Client-Darstellung; beides gibt kein Geheimnis
+  (S2 bis S5).
+- `gaps-26.8.2/` prüft zusätzlich die Installations-Endpunkte: Mit `manage-users` und `view-clients` liefern
+  `keycloak-oidc-keycloak-json`, `keycloak-oidc-jboss-subsystem` und `…-cli` **das Geheimnis eines fremden Clients**
+  (G4).
+- `query-clients` anstelle von `view-clients` findet den Client nicht (`client-secrets-26.8.2/`, S1 `query`).
+
+## Entzug, Verwaltungsrechte, PUT und Scope (`gaps-26.8.2/`)
+
+- Rollen und Gruppen lassen sich mit den Rechten des Connectors entziehen (G1).
+- Mit `view-clients` nennt die Abfrage der effektiven Rollen Verwaltungsrechte direkt, über eine Gruppe und über eine
+  zusammengesetzte Realm-Rolle (G2); eine solche Rolle zuzuweisen ist 403 (G3).
+- Ein `PUT` allein mit `enabled` ändert auch an einem Konto mit Namen, E-Mail, Attributen und offenen Aktionen kein
+  weiteres Feld (G5).
+- Ist `kc-admin-api` nur optionaler Scope, wirkt er nur, wenn die Token-Anforderung ihn nennt (G6).
+
+## Ohne `view-clients` (`noview-26.8.2/`, `detect-26.8.2/`)
+
+- Mit `manage-users` allein und vorgegebenen Client-Kennungen lassen sich Client-Rollen zuweisen, lesen und entziehen;
+  kein Geheimnis ist lesbar (N1 bis N6, N8).
+- Verwaltungsrechte über eine Gruppe oder eine zusammengesetzte Rolle erscheinen dann **nicht**: Die Abfragen antworten
+  ohne Fehler mit leerer Liste (N7, D3, D4, D6).
+- Zusätzlich zu `manage-users` hilft `view-realm` allein beim Weg über eine unmittelbare Gruppe, `view-users` und
+  `query-clients` helfen nicht (`run-mit-*.out`: dasselbe `probe.py`, die genannte Rolle zusätzlich zugewiesen).
+
+## Feingranulare Sicht (`fine-grained-26.8.2/`)
+
+Der Realm führt `adminPermissionsEnabled`; die technische Identität trägt `manage-users` ohne `view-clients` und eine
+Berechtigung zur Sicht (`view`) allein auf die Clients `app` und `realm-management`.
+
+- Das Geheimnis eines nicht genannten Clients ist 403, das eines genannten lesbar (F2).
+- Verwaltungsrechte erscheinen direkt, über eine Gruppe, über eine zusammengesetzte Rolle und über eine Elterngruppe
+  (F3); Client-Rollen des genannten Clients lassen sich zuweisen und entziehen (F4).
+- Ohne `query-clients` findet sie keinen Client (`run.out`, F1); mit ihm findet und listet sie allein die genannten
+  (`run-mit-query-clients.out`: dasselbe `probe.py`, die Rolle zusätzlich zugewiesen).
 
 ## Was die Proben nicht belegen
 

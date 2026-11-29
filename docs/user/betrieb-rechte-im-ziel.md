@@ -43,8 +43,8 @@ Active Directory (Samba 4), PostgreSQL und SCIM. Für Ihr Ziel und für Emulatio
 
 1. Ein eigener Client mit Service-Account trägt genau die Soll-Rollenliste (`realm-management`-Rollen) Ihrer
    Keycloak-Version, die der Release-Nachweis als `serviceAccountRoles` ausweist, und keine weitere Rolle.
-2. Geben Sie diesem Client den Client-Scope `kc-admin-api`. Ohne ihn beantwortet Keycloak 26.8.2 jeden Aufruf der
-   Admin API mit 401, und Aufträge scheitern mit `CREDENTIALS_INVALID`.
+2. Geben Sie diesem Client den Client-Scope `kc-admin-api` als Default-Scope. Ohne ihn beantwortet Keycloak 26.8.2
+   jeden Aufruf der Admin API mit 401, und Aufträge scheitern mit `CREDENTIALS_INVALID`.
 3. Für [Service-Accounts anderer Clients](ziele-und-quellen.md#einem-programm-rechte-in-keycloak-geben) gehören
    `manage-users` und `view-clients` dazu.
 4. Er trägt nicht `manage-realm`, `manage-clients` oder `manage-authorization`.
@@ -55,8 +55,11 @@ Active Directory (Samba 4), PostgreSQL und SCIM. Für Ihr Ziel und für Emulatio
 ruft das nie auf, die Begrenzung im Ziel schließt es aber nicht aus. Sie kann auch Änderungen an den Service-Accounts
 aller Clients des Realms umfassen, auch solcher mit Verwaltungsrechten. Das Framework ändert allein zugeordnete
 Service-Accounts und ändert dafür keinen Client. Verwaltungsrollen, die die technische Identität nicht selbst trägt,
-kann sie nicht vergeben; die, die sie trägt, schließt das nicht aus. Ob `view-clients` auch das Lesen von
-Client-Geheimnissen erlaubt, ist nicht erprobt: Prüfen Sie das für Ihre Version.
+kann sie nicht vergeben; die, die sie trägt, schließt das nicht aus.
+
+**Warnung zu Client-Geheimnissen:** Mit `view-clients` kann dieser Client die Geheimnisse anderer Clients des Realms
+lesen (erprobt mit Keycloak 26.8.2) und sich als sie anmelden. Schützen Sie seine Zugangsdaten wie die eines
+Administrators, und führen Sie in dem Realm keine Clients mit weitergehenden Rechten, auf die das nicht zutreffen darf.
 
 ### SCIM (`scim`)
 

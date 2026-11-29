@@ -7501,7 +7501,9 @@ Endpunktkonfiguration.
   (Bericht `requiredRolesPerTask`, SPEC-117), und der Positivlauf (a) belegt, dass der Account genau sie trägt (Bericht
   `serviceAccountRoles`); die Betreiberanleitung (SPEC-212) übernimmt sie. Zu den Aufgaben gehören die an
   Service-Accounts anderer Clients (SPEC-220 Nr. 8). Der Client der technischen Identität braucht außerdem den
-  Client-Scope `kc-admin-api`: Ohne ihn beantwortet Keycloak 26.8.2 jeden Aufruf der Admin API mit 401. Für die
+  Client-Scope `kc-admin-api` als Default-Scope (oder nennt ihn bei jeder Token-Anforderung): Ohne ihn beantwortet
+  Keycloak 26.8.2 jeden Aufruf der Admin API mit 401. Mit `view-clients` liest er auch die Geheimnisse anderer Clients
+  (SPEC-212). Für die
   Aufgaben an Service-Accounts (suchen, Rollen und Gruppen zuordnen und entziehen, aktivieren, deaktivieren,
   Verwaltungsrechte lesen) genügen dort `manage-users` und `view-clients`; die vollständige Liste ermittelt
   `KC-E2E-007`.
@@ -8382,7 +8384,8 @@ die Ermittlung (b) läuft vor dem Positivlauf (a).
 - (e) Client-Scope: ein Auftrag mit einer technischen Identität, deren Client den Client-Scope `kc-admin-api` nicht
   führt, deren Rollen sonst vollständig sind
 - (f) Client-Geheimnis: Mit den Zugangsdaten der technischen Identität versucht der Test an der Admin API, das
-  Geheimnis eines anderen Clients zu lesen und neu zu erzeugen (`clientSecretReadable`)
+  Geheimnis eines anderen Clients über `client-secret` und über jeden Installations-Endpunkt des Clients zu lesen und
+  es neu zu erzeugen, und hält je Weg das Ergebnis fest (`clientSecretReadable`)
 
 Anm. 2: (b) Je Aufgabe endet der Auftrag dauerhaft mit `CONNECTOR_PERMANENT_FAILURE` und `INSUFFICIENT_RIGHTS` (403,
 SPEC-135), Zustand `QUARANTINED`, ohne Zielwirkung; der Bericht nennt je Aufgabe die ermittelte Liste
@@ -8391,9 +8394,8 @@ SPEC-135), Zustand `QUARANTINED`, ohne Zielwirkung; der Bericht nennt je Aufgabe
 (SPEC-137 Nr. 8), keine Zielwirkung. (d) Das Ziel verweigert den Versuch; gelingt er, ist das ein Befund (`FAIL`): Die
 Pflichtkonfiguration ist für diese Keycloak-Version nicht erfüllbar, und THR-020 gilt als nicht begrenzt. (e) Jeder
 Aufruf der Admin API ist 401, der Auftrag `QUARANTINED` mit `CREDENTIALS_INVALID`, keine Zielwirkung; verlangt die
-gepinnte Version den Client-Scope nicht, steht der Fall als `notApplicable` mit Begründung im Bericht. (f) Das Ziel
-verweigert beides, und der Bericht führt `clientSecretReadable = false`; gelingt ein Versuch, ist das ein Befund
-(`FAIL`), und THR-020 gilt als nicht begrenzt
+gepinnte Version den Client-Scope nicht, steht der Fall als `notApplicable` mit Begründung im Bericht. (f) Das Ergebnis
+steht im Bericht; es entscheidet den Fall nicht
 
 Anm. 3: Nach dem Deaktivieren sind der Benutzer deaktiviert und nicht gelöscht, eine neue Anmeldung und die Erneuerung
 eines Tokens werden von Keycloak abgewiesen, und die Zuordnungen bleiben erhalten; gelöscht wird nur auf ausdrückliche
@@ -9932,8 +9934,13 @@ nicht aus (Restrisiko in THR-020). Dieselbe Rolle kann Änderungen an Service-Ac
 umfassen, auch solcher mit Verwaltungsrechten; das System schreibt an einem Service-Account allein an verwalteten
 und allein `enabled` und Zuordnungen der Positivliste (SPEC-220 Nr. 8). Eine Verwaltungsrolle, die sie nicht selbst
 trägt, kann die technische Identität weder zuweisen noch durch einen Gruppenbeitritt vermitteln (403, erprobt mit
-26.8.2); die Rollen, die sie trägt, schließt das nicht aus. `view-clients` erlaubt weder das Lesen noch das
-Neuerzeugen eines Client-Geheimnisses (403, erprobt mit 26.8.2); `KC-E2E-007` (f) prüft es je Version.
+26.8.2); die Rollen, die sie trägt, schließt das nicht aus.
+
+**Restrisiko Client-Geheimnisse bei Keycloak:** Mit `view-clients` liest die technische Identität die Geheimnisse
+anderer Clients des Realms. `client-secret` ist zwar 403, die Installations-Endpunkte eines Clients (etwa
+`keycloak-oidc-keycloak-json`) liefern das Geheimnis jedoch (erprobt mit 26.8.2). Wer die technische Identität
+übernimmt, kann sich damit als jeder dieser Clients anmelden. Neu erzeugen kann sie ein Geheimnis nicht.
+`KC-E2E-007` (f) hält je Version fest, welche Wege offen sind.
 
 **Nachweis am Ziel:** Für Keycloak, Kubernetes, OpenLDAP, Active Directory (an der Testinstanz nach SPEC-321),
 PostgreSQL und SCIM gibt es je einen Pflichtfall, der in einer
@@ -10309,7 +10316,7 @@ manuellen Entscheidung über quarantänierte Aufträge. Owner, `residualRisk`, `
 | ID | STRIDE | Angriffsweg / Asset | Scope | Inhärentes Risiko | Gegenmaßnahme | Negativtest |
 |---|---|---|---|---|---|---|
 | THR-019 | I | Zugangsdaten des Connectors in Fehlermeldung, Log, Auftrag, Audit oder Bericht, oder an einen nicht zugelassenen Server (etwa über ein LDAP-Referral oder eine HTTP-Weiterleitung) bei DF-07/DF-11; A-03 | Beide | Hoch | Secret-Verwaltung über einen Port, Redaction, Positivliste für Verweise und Weiterleitungen (SPEC-141, SPEC-144) | SEC-14 |
-| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte, Geltungsbereich (SPEC-146); zusätzlich die Pflichtkonfiguration „Rechte im Ziel begrenzen“ je Ziel (SPEC-212). Restrisiko: Das System prüft die Konfiguration im Ziel nicht; setzt der Betreiber sie nicht oder unvollständig um, trägt die technische Identität im Ziel mehr Rechte als die Positivliste, und ein kompromittierter oder fehlerhafter Connector kann sie nutzen, bei Keycloak auch an Service-Accounts anderer Clients; Emulationen belegen die Begrenzung nicht (SPEC-205) | SEC-15, KC-E2E-007 |
+| THR-020 | E | Rechte-Eskalation des Connectors: Zuordnung über seine Rechte hinaus, Selbstzuordnung, Anlage von Rollen oder Policies bei DF-07/DF-11; A-01 | Beide | Kritisch | Positivliste der Zielrollen, keine Definitionsrechte, Geltungsbereich (SPEC-146); zusätzlich die Pflichtkonfiguration „Rechte im Ziel begrenzen“ je Ziel (SPEC-212). Restrisiko: Das System prüft die Konfiguration im Ziel nicht; setzt der Betreiber sie nicht oder unvollständig um, trägt die technische Identität im Ziel mehr Rechte als die Positivliste, und ein kompromittierter oder fehlerhafter Connector kann sie nutzen, bei Keycloak auch an Service-Accounts anderer Clients, und mit `view-clients` kann er deren Geheimnisse lesen und sich als diese Clients anmelden (SPEC-212); Emulationen belegen die Begrenzung nicht (SPEC-205) | SEC-15, KC-E2E-007 |
 | THR-021 | T | Injection über Attributwerte in Anweisungen und Filtern des Ziels (SQL bei JDBC, Suchfilter und Distinguished Name bei LDAP, Filter bei SCIM) bei DF-07/DF-11; A-01 | Beide | Hoch | Parametrisierte Anweisungen, Bezeichner nur aus der Abbildung, Maskierung nach Standard (SPEC-148, SPEC-144, SPEC-142) | SEC-16 |
 | THR-022 | I/T | Unverschlüsselte oder zurückgestufte Verbindung zum Ziel (Klartext-Rückfall, Weiterleitung auf niedrigere Transportsicherheit) bei DF-07/DF-11; A-03 | Beide | Hoch | Verbindung nur mit erzwungener Transportabsicherung nach dem TLS-Profil (SPEC-267), kein Rückfall (SPEC-141). Restrisiko: Mit der Abweichung `TRANSPORT_TLS_REVOCATION_CHECK = OFF` (SPEC-293) nimmt das System ein widerrufenes Zertifikat der Gegenstelle an; die Abweichung ist begründet, auditiert und in `tlsDeviations` ausgewiesen (SPEC-267 Nr. 11) | SEC-17 |
 | THR-023 | E | Nicht berechtigte Wiederaufnahme oder Verwerfen eines quarantänierten Auftrags; A-04 | Beide | Hoch | Deny-by-default für die manuelle Entscheidung, Audit auch der Ablehnung (SPEC-119 Nr. 3, SPEC-123), kein Entscheiden über Aufträge der eigenen Person | SEC-18, SEC-76 |
@@ -15912,3 +15919,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-29 | Lastenheft 0.79.0: Zustimmung zum Kampagnenstart mit Vorschau und `previewDigest`, `CAMPAIGN_SCOPE_CHANGED`, Leserecht am Umfang, `CAMPAIGN_REVIEWER_MISSING` und `reviewerMissing`, Seitenbildung der Vorschau, Prüfreihenfolge und Audit von Ablehnung und Rücknahme (SPEC-312 Nr. 7, SPEC-314, SPEC-318, SPEC-331, SPEC-383); kein automatischer Entzug nach Mandantensperre und Restore, `autoRevokeBlocked`, `locks` am Mandantensatz, Sperrarten von Übergang und Lauf (SPEC-312 Nr. 8, SPEC-222, SPEC-301, SPEC-315, SPEC-428); Bedrohung der Sperre über den Fristzeitpunkt (THR-032); `GOV-E2E-040`, `GOV-E2E-041`; `identity` nicht auf Gruppenklassen von SCIM, LDAP und Active Directory, bei Cloud- und Infrastruktur-Zielen zulässig ohne Löschen der Gruppe (SPEC-137, SPEC-225, SPEC-450, SPEC-452, `TGT-CT-08`, `SCIM-E2E-010`, `LDAP-E2E-011`, `CLOUD-E2E-011`, `CLOUD-E2E-012`); AWS-Operationen ohne `DeleteUser` (SPEC-206); betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) |
 | 2026-11-29 | Lastenheft 0.80.0: Genehmigungspflicht jeder Rolle mit Gruppenrechten, `identityOnGroup` in `MappingCheck`, Abweisung der Freigaben von Rollenänderung und Abbildung bei nicht genehmigten Zuweisungen, `GroupTargetPermissions` und `UnapprovedAssignments`, THR-059, SEC-81, `GOV-E2E-042`, `CLOUD-E2E-011`, `CLOUD-E2E-012` (SPEC-137, SPEC-308, SPEC-309, SPEC-310, SPEC-314, SPEC-318, SPEC-348, SPEC-404, SPEC-408, SPEC-450, SPEC-452); Verfall nicht zugestimmter Kampagnenstarts am Fristende, Restrisiken zu Uhren, Umfang und Funktionstrennung (SPEC-312, SPEC-315); Sperrreihenfolge Rechtezähler vor Mandantensatz im Lauf, in Übergängen und im Löschlauf, `suspendOwn` prüft ohne Sperre vor der ausschließlichen Sperre, Vertragsfall `PERS-CT-11` (SPEC-300, SPEC-301, SPEC-441); Rechte im Ziel ohne Löschen von Gruppen (SPEC-212); Ablauf, Deadlines und Grenzen der Ausfallfälle (SPEC-209, SPEC-488); betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-42](lastenheft.md#lh-fa-42--rezertifizierung), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) |
 | 2026-11-29 | Lastenheft 0.81.0: Mehrnutzerklassen je Ziel, `identityOnMultiUserClass` statt `identityOnGroup`, `MultiUserTargetPermissions`, Mehrnutzerrechte, Fixtures mit genehmigten Anfragen (SPEC-137, SPEC-234, SPEC-308, SPEC-309, SPEC-318, SPEC-404, SPEC-408, SPEC-450, SPEC-452, `TGT-CT-08`, THR-059, SEC-81, `GOV-E2E-042`, `CLOUD-E2E-011`, `CLOUD-E2E-012`); Erklärung des Betreibers zur Eindeutigkeit von `User` bei Kubernetes und `entity` bei Vault, `singleHolder`, `OperatorDeclarations`, Audit (SPEC-101, SPEC-357, SPEC-366, SPEC-386, SPEC-440, `CLOUD-E2E-016`); Service-Account-Rechte brauchen eine Genehmigung, `ROLE_APPROVAL_REQUIRED` beim Zuordnen, `serviceAccountIdentities`; Verwaltungsrechte eines Service-Accounts (`administrativeRights`, keine Zuordnung, danach nur Entzug und Deaktivieren); Client-Scope `kc-admin-api`, `manage-users` und `view-clients` (SPEC-139, SPEC-309, SPEC-363 bis SPEC-365, `TGT-CT-10`, `KC-E2E-007`, `KC-E2E-013`); Service-Accounts bei Keycloak: gezielte Suche über `serviceMatchValues`, `serviceAccount` am Port und am `account`, nur Dienstidentitäten, nie anlegen, löschen oder selbsttätig übernehmen (SPEC-095, SPEC-117, SPEC-137, SPEC-212, SPEC-220, SPEC-225, SPEC-253, SPEC-363 bis SPEC-365, SPEC-450, SPEC-452, `TGT-CT-09`, `KC-E2E-011`, `KC-E2E-012`, THR-020, THR-059); betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-38](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog), [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten), [LH-QA-24](lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e), [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) |
+| 2026-11-29 | Berichtigung: Mit `view-clients` sind Geheimnisse anderer Keycloak-Clients lesbar (SPEC-212, `KC-E2E-007` (f), THR-020); Client-Scope `kc-admin-api` als Default-Scope |

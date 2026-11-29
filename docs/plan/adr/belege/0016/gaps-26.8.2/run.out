@@ -1,0 +1,32 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+G1 Rolle reader entziehen: HTTP 204, danach noch zugeordnet=False
+G1 Rolle writer entziehen: HTTP 204, danach noch zugeordnet=False
+G1 Gruppe verlassen: HTTP 204, danach noch Mitglied=False
+G2 ohne Verwaltungsrolle: HTTP 200, effektive Verwaltungsrollen=[]
+G2 view-users direkt: HTTP 200, effektive Verwaltungsrollen=['query-groups', 'query-users', 'view-users']
+G2 view-realm ueber Gruppe: HTTP 200, effektive Verwaltungsrollen=['view-realm']
+G2 Connector nimmt den Account aus der Gruppe mit Verwaltungsrolle: HTTP 204
+G2 manage-realm ueber zusammengesetzte Realm-Rolle: HTTP 200, effektive Verwaltungsrollen=['manage-realm']
+G3 Connector weist zusammengesetzte Rolle mit manage-realm zu: HTTP 403, zugeordnet=False
+G3 Connector nimmt in eine Gruppe mit dieser Rolle auf: HTTP 403
+G4 GET /clients?clientId=robot: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/client-secret: HTTP 403, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/client-secret/rotated: HTTP 403, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers: HTTP 404, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/docker-v2-compose-yaml: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/docker-v2-registry-config-file: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/docker-v2-variable-override: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/keycloak-oidc-jboss-subsystem: HTTP 200, enthaelt Geheimnis=True
+G4 GET /clients/<robot>/installation/providers/keycloak-oidc-jboss-subsystem-cli: HTTP 200, enthaelt Geheimnis=True
+G4 GET /clients/<robot>/installation/providers/keycloak-oidc-keycloak-json: HTTP 200, enthaelt Geheimnis=True
+G4 GET /clients/<robot>/installation/providers/keycloak-saml: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/keycloak-saml-subsystem: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/keycloak-saml-subsystem-cli: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/mod-auth-mellon: HTTP 200, enthaelt Geheimnis=False
+G4 GET /clients/<robot>/installation/providers/saml-sp-descriptor: HTTP 200, enthaelt Geheimnis=False
+G5 vorher gesetzt: ['attributes', 'email', 'firstName', 'lastName', 'requiredActions']
+G5 PUT nur mit enabled=false durch den Connector: HTTP 204, enabled=False, geaendert=[]
+G6 kc-admin-api nur optional, Token ohne scope-Parameter: HTTP 401
+G6 kc-admin-api nur optional, Token mit scope=kc-admin-api: HTTP 200

@@ -1,0 +1,14 @@
+Image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+F0 Richtlinie fuer die technische Identitaet: HTTP 201
+F0 Sicht allein auf 'app' und 'realm-management': HTTP 201
+F1 genannten Client finden: HTTP 200, gefunden=True
+F1 anderen Client finden: HTTP 200, gefunden=False
+F1 Liste der Clients: HTTP 200, sichtbar=['app', 'realm-management']
+F2 Geheimnis eines NICHT genannten Clients: HTTP 403, enthaelt Geheimnis=False
+F2 Geheimnis eines genannten Clients: HTTP 200, enthaelt Geheimnis=True
+F3 ohne Verwaltungsrolle: HTTP 200, []
+F3 view-realm ueber Gruppe: HTTP 200, ['view-realm']
+F3 manage-realm ueber zusammengesetzte Realm-Rolle: HTTP 200, ['manage-realm']
+F3 view-events an der Elterngruppe: HTTP 200, ['view-events']
+F4 Client-Rolle des genannten Clients zuweisen: HTTP 204
+F4 und entziehen: HTTP 204
