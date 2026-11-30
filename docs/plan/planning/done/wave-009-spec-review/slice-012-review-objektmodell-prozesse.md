@@ -1,8 +1,13 @@
 # slice-012 — Review: Objektmodell, Regeln und Prozesse
 
 > **ARCHIVIERT** — Volltext:
-> `unzip -p docs/plan/planning/done/wave-009-spec-review/archive.zip docs/plan/planning/done/wave-009-spec-review/slice-012-review-objektmodell-prozesse.md`
+> `unzip -p docs/plan/planning/done/wave-009-spec-review/archive.zip
+> docs/plan/planning/done/wave-009-spec-review/slice-012-review-objektmodell-prozesse.md`
 
 **Welle:** [wave-009-spec-review](wave-009-spec-review.md)
 **Archiviert mit:** wave-009-spec-review · **Geschlossen:** 2026-11-30
-**Hervorgegangen:** [`BEO-ALL/zugesagte-handlung-ohne-port`](../../observations/BEO-ALL/zugesagte-handlung-ohne-port/observation.md) · [slice-018](../../open/slice-018-bedrohungsmodell-zustellung-ports.md) · [slice-019](../../open/slice-019-rueckweg-zustellung-im-prozess.md) · [slice-020](../../open/slice-020-eigener-weg-verbraucher-neuberechnung.md)
+**Hervorgegangen:**
+[`BEO-ALL/zugesagte-handlung-ohne-port`](../../observations/BEO-ALL/zugesagte-handlung-ohne-port/observation.md) ·
+[slice-018](../../open/slice-018-bedrohungsmodell-zustellung-ports.md) ·
+[slice-019](../../open/slice-019-rueckweg-zustellung-im-prozess.md) ·
+[slice-020](../../open/slice-020-eigener-weg-verbraucher-neuberechnung.md)

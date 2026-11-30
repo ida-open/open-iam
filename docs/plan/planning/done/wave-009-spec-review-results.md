@@ -42,6 +42,7 @@ die daraus schon gezogen wurde (Folge-Slice, Spec-Version).
   `slice-014` bis `slice-017` und `slice-031` nicht statt.
 - `slice-031` brachte über die Korrekturen hinaus zwei neue Zusagen und eine Messung.
 - Aus der Welle kamen Slices `slice-018` bis `slice-030` und `slice-032` bis `slice-034` nach `open/`.
+- Das Archivierungswerkzeug schreibt Zeilen über 120 Zeichen in die Kurzfassungen; sie wurden von Hand umbrochen.
 
 ## Entscheidungen der Closure
 
