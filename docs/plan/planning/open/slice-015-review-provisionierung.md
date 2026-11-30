@@ -38,34 +38,21 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Anforderungen aus §Bezug samt ihren Stellen in Spezifikation und Sicht sind einmal geprüft, und kein
-HIGH ist offen,
-das nicht ein Slice in `open/` führt.
+**Ziel:** Die Anforderungen aus §Bezug samt ihren Stellen in Spezifikation und Sicht sind einmal geprüft; der Bericht
+nennt Befunde und Ungeprüftes.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Korrekturen an `spec/`, ADRs oder Anleitungen — Gegenstand von `slice-031`; so lassen sich die Prüfungen
+  gleichzeitig führen.
+
 - Anforderungen anderer Gebiete — eigene Slices der Welle.
 - Neue Messungen an Zielsystemen oder Werkzeugen — sie gehören in den Slice, der das Teil baut.
-- Neue Zusagen und Funktionen über die unten entschiedene Vault-Variante hinaus — ein Review prüft den Bestand.
+- Neue Zusagen und Funktionen — ein Review prüft den Bestand.
 - Die Gegenstände von `slice-006` bis `slice-010` — sie bleiben in `open/`.
 
-**Teil des Gegenstands** sind die vier offenen Vault-Befunde aus der Nachricht des Commits `bedfefc`: Selbstzuordnung
-bei
-Großbuchstaben im Namen der eigenen Entity, Gruppenanlage über einen Pfad ohne Recht, Wiederherstellen entfernter
-Einträge beim Zurückschreiben, scheiternder Entzug bei fremder Policy.
-
-**Entschieden (2026-11-29): Vault-Variante N** nach `docs/plan/adr/belege/0018/vault-varianten-2.2.2/`:
-
-- Policies stehen unmittelbar am Objekt; Gruppen legt und ändert das System allein unter einem festen Namenspräfix.
-- Die Pflicht-Policy verbietet der technischen Identität ihre eigene Entity über Kennung und Namen.
-- Der Betreiber stellt sicher, dass keine von ihr änderbare Gruppe eine nicht gelistete Policy trägt oder in einer
-  privilegierten Gruppe hängt und dass keine Policy Rechte aus den `metadata` einer Entity ableitet.
-- Trägt ein Objekt eine nicht gelistete Policy, scheitert auch der Entzug; das System meldet ihn nie als ausgeführt.
-
-Diese Änderungen an `spec/`, auch an Zusagen, gehören zu diesem Slice.
-
-**Ebenfalls Teil des Gegenstands:** `ARC-043` erhält ein Zustandsdiagramm der Provisionierungsaufträge nach
-`SPEC-119` Nr. 3.
+**Teil des Gegenstands** ist die Prüfung der vier offenen Vault-Befunde aus der Nachricht des Commits `bedfefc`;
+behoben werden sie in `slice-031`.
 
 ## 2. Definition of Done
 
@@ -74,17 +61,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund.
-- [ ] Jedes HIGH ist behoben oder wird von einem Slice in `open/` außerhalb der Welle geführt;
-      jedes MEDIUM ist behoben oder in der Closure-Notiz
-      begründet verschoben, mit Slice in `open/`.
-- [ ] Der Bericht der Nachschau allein der behobenen Stellen liegt unter `docs/reviews/`.
+- [ ] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund und
+      nennt, was ungeprüft blieb.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Für diesen
       Slice ist es der Bericht aus dem ersten Punkt; ein zweites volles Review gibt es nicht.
-- [ ] Doku-Update in `docs/user/`, falls eine Korrektur ein dort beschriebenes Verhalten berührt.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
@@ -103,10 +86,6 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/reviews/<Datum>-slice-015.md` | neu | Bericht nach der Vorlage des Review-Berichts |
-| `spec/` | update | allein Stellen mit HIGH oder MEDIUM |
-| `spec/architecture.md` | update | Zustandsdiagramm an `ARC-043` |
-| `docs/plan/adr/`, `docs/user/` | update | allein, soweit eine Korrektur in `spec/` sie berührt |
-| `docs/plan/planning/open/` | neu / update | verschobene Befunde |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -117,12 +96,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `slice-011-review-leitfaden-spec` liegt in `done/`.
 
+**Budget:** Gebiet rund 3344 Zeilen; Aufwand 27 Agentenminuten; erwartet rund 4 HIGH.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Auch ein Folgelauf deckt die ungeprüften Teile des Gebiets
-  nicht.
-- `in-progress` → `open` (blockiert — Carveout?): Ein weiteres HIGH verlangt eine Entscheidung des Nutzers, die nicht
-  vorliegt.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): entfällt; Ungeprüftes nennt der Bericht.
+- `in-progress` → `open` (blockiert — Carveout?): Der Prüfstand ändert sich während des Laufs.
 
 ## 5. Closure-Trigger
 
@@ -140,9 +119,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Gebiet ist für einen Review-Lauf zu groß; Befunde bleiben unentdeckt. — **Ausgang:** bei Closure.
-- Die Korrekturen erzeugen Fehler, die die Nachschau der behobenen Stellen nicht sieht. — **Ausgang:** bei Closure.
-- Die Variante der Vault-Policy ist nicht entschieden; ohne sie bleiben zwei der vier Befunde offen. — **Ausgang:**
-  entfallen: Variante N ist entschieden (2026-11-29).
+
 
 ## 7. Closure-Notiz
 

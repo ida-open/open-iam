@@ -39,7 +39,6 @@ verweist auf die Abschnitte, die sie festlegen.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Änderungen an `spec/specification.md` — die Sicht ist abgeleitet.
-- Das Diagramm der Provisionierungsaufträge — Gegenstand von `slice-015`.
 - Das Verwerfen von Neuberechnungsaufträgen — Gegenstand von `slice-020`.
 
 ## 2. Definition of Done
@@ -49,7 +48,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `ARC-003` führt ein Zustandsdiagramm der Neuberechnungsaufträge, das mit `SPEC-004` übereinstimmt.
+- [ ] Die Sicht führt Zustandsdiagramme beider Auftragsarten: an `ARC-003` nach `SPEC-004` und an `ARC-043`
+      nach `SPEC-119` Nr. 3.
 - [ ] `ARC-004` führt ein Zustandsdiagramm der Prozessinstanz und ein Ablaufdiagramm für Start, Warten und Wecken, mit
       Verweis auf `SPEC-005`, `SPEC-124`, `SPEC-454` und `SPEC-491`.
 - [ ] Die Sicht führt ein Zustandsdiagramm der Rückführung, das mit `SPEC-239` übereinstimmt.

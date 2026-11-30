@@ -44,8 +44,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` ist grün.
 - Je Review-Slice liegt ein Bericht unter `docs/reviews/`, und die Berichte decken zusammen jede Kennung `LH-FA-*`,
   `LH-QA-*` und `LH-RB-*` des Lastenhefts mit Befund oder Negativbefund.
-- Kein Bericht führt ein offenes HIGH, das nicht ein Slice in `open/` führt; jedes MEDIUM ist behoben oder in der
-  Closure-Notiz seines Slice begründet verschoben.
+- Kein Bericht führt ein offenes HIGH, das nicht ein Slice in `open/` führt. MEDIUM aus `slice-014` bis `slice-017`
+  stehen in den Berichten; die Closure-Notiz der Welle nennt, was davon ein Slice wird.
 - Closure-Notiz in `wave-009-spec-review-results.md`; sie entscheidet, ob der Abschnitt „Spec-Review“ des
   Reviewer-Leitfadens bleibt.
 
@@ -70,6 +70,7 @@ vergessen wird.
 | [slice-015-review-provisionierung](open/slice-015-review-provisionierung.md) | Review: Provisionierung und Zielsysteme | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel), [LH-FA-28](../../../spec/lastenheft.md#lh-fa-28--scim-20-als-provisionierungsziel), [LH-FA-29](../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel), [LH-FA-30](../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele), [LH-FA-31](../../../spec/lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel), [LH-FA-44](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) |
 | [slice-016-review-lieferung-nachweis](open/slice-016-review-lieferung-nachweis.md) | Review: Lieferung und Nachweis | [LH-FA-13](../../../spec/lastenheft.md#lh-fa-13--nachvollziehbares-threat-modeling), [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-17](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases), [LH-FA-18](../../../spec/lastenheft.md#lh-fa-18--sbom-pro-veröffentlichtem-framework-artefakt-und-release), [LH-FA-19](../../../spec/lastenheft.md#lh-fa-19--software-supply-chain-prüfung-und-nachvollziehbare-release-herkunft), [LH-FA-20](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-22](../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises), [LH-FA-23](../../../spec/lastenheft.md#lh-fa-23--wiederanlauf--sicherheits--release--und-mandantentrennungs-e2e), [LH-FA-26](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries), [LH-FA-27](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen), [LH-FA-34](../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) |
 | [slice-017-review-qualitaet-randbedingungen](open/slice-017-review-qualitaet-randbedingungen.md) | Review: Qualitätsanforderungen, Randbedingungen und Rahmen | alle `LH-QA-*` und `LH-RB-*` |
+| [slice-031-korrekturen-spec-review](open/slice-031-korrekturen-spec-review.md) | Korrekturen aus den Spec-Reviews | die Berichte von `slice-014` bis `slice-017` |
 
 ## 5. Abhängigkeiten
 
@@ -77,7 +78,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - Blockiert: keine Welle.
-- Wird blockiert von: keiner Welle. Innerhalb der Welle liegt `slice-011` vor allen übrigen in `done/`.
+- Wird blockiert von: keiner Welle. Innerhalb der Welle liegt `slice-011` vor allen übrigen in `done/`;
+  `slice-014` bis `slice-017` laufen gleichzeitig, `slice-031` danach.
 
 ## 6. Out-of-Scope für diese Welle
 
@@ -91,7 +93,7 @@ der Closure-Trigger unerreichbar wird.
   Ein Review prüft den Bestand.
 - Die Gegenstände von `slice-006` bis `slice-010`: Sie bleiben in `open/`.
 - Code, Build und Gates.
-- Ein zweites volles Review nach den Korrekturen: Die Nachschau gilt allein den behobenen Stellen.
+- Ein Folgelauf oder zweites volles Review: Die Nachschau gilt allein den behobenen Findings.
 - Weitere Slices nach dem Start: Was außerhalb eines Gebiets liegt, geht an dessen Slice oder, ist er in `done/`, nach
   `open/` ohne Welle.
 

@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 4
+* Version: 5
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -174,23 +174,18 @@ eine Schutzwirkung still ausfallen, bleibt es HIGH.
 **Schon geführt:** Führt ein Slice in `open/` außerhalb von `wave-009-spec-review` den Gegenstand konkret, behält das
 Finding seine Kategorie, nennt den Slice und blockiert den laufenden Review-Slice nicht.
 
-**Ende** — ein Spec-Review läuft einmal je Gebiet:
-1. Ein Lauf in frischem Kontext, nicht vom Autor der Korrekturen; Bericht unter `docs/reviews/<Datum>-slice-<NNN>.md`,
-   je Kennung des Gebiets ein Finding oder eine Negativbefund-Zeile.
-2. Deckt der Lauf das Gebiet nicht, nennt der Bericht die ungeprüften Teile; ein Folgelauf desselben Slice prüft allein
-   sie, vor den Korrekturen.
-3. HIGH wird behoben. MEDIUM wird behoben oder in der Closure-Notiz des Slice begründet verschoben, mit Slice in
-   `open/`. LOW und INFO bleiben im Bericht.
-4. Die **Nachschau** ist ein Folgelauf mit eigenem Bericht `docs/reviews/<Datum>-slice-<NNN>-nachschau.md`. Sie prüft
-   allein, ob die behobenen Findings behoben sind und die im Slice geänderten Stellen nichts Neues brechen.
-5. Findet die Nachschau ein offenes HIGH, folgt eine Korrektur und eine letzte Nachschau allein dazu. Bleibt es offen,
-   geht der Slice nach `open/`, und der Nutzer entscheidet. Ein zweites volles Review gibt es nicht.
-6. Befunde außerhalb des Gebiets behalten ihre Kategorie, stehen im Bericht gesondert mit dem zuständigen Slice und
-   blockieren den laufenden nicht. HIGH und MEDIUM trägt der Autor in §6 jenes Slice ein; liegt er in `done/`, in einen
-   Slice in `open/`.
-7. Wird nach der Nachschau noch am Lastenheft geändert, folgt eine gezielte Prüfung allein dieser Änderungen, Bericht
-   unter `docs/reviews/<Datum>-slice-<NNN>-nachschau-2.md`. Behoben wird allein HIGH; MEDIUM geht in einen Slice in
-   `open/`. Nach einer Korrektur dieses HIGH gilt Nr. 5.
+**Budget und Ende** — ein Spec-Review läuft einmal je Gebiet, mit festem Aufwand:
+1. Vor dem Start nennt der Review-Slice Größe des Gebiets in Zeilen (Lastenheft-Abschnitte und zugeordnete
+   Spec-Abschnitte), Aufwand (8 Agentenminuten je 1.000 Zeilen) und erwarteten Ertrag (1,3 HIGH je 1.000 Zeilen).
+2. Ein Lauf in frischem Kontext, Bericht unter `docs/reviews/<Datum>-slice-<NNN>.md`, je Kennung des Gebiets ein Finding
+   oder eine Negativbefund-Zeile. Ungeprüftes nennt der Bericht; einen Folgelauf gibt es nicht.
+3. Die Review-Slices einer Welle ändern keine Spec; sie dürfen gleichzeitig laufen, jeder in eigenem Arbeitsbaum,
+   solange nichts anderes geändert wird. Ein Korrektur-Slice behebt danach allein die HIGH aller Berichte.
+4. Eine **Nachschau** mit eigenem Bericht prüft allein die behobenen Findings. Danach wird nichts mehr korrigiert; was
+   offen ist oder neu auffällt, steht im Bericht, ein offenes HIGH führt ein Slice in `open/`.
+5. MEDIUM, LOW und INFO bleiben in den Berichten; die Welle-Closure entscheidet, was davon ein Slice wird.
+6. Befunde außerhalb des Gebiets behalten ihre Kategorie und stehen im Bericht gesondert mit dem zuständigen Gebiet.
+7. Die Closure jedes Slice hält Aufwand und Ertrag gegen die Schätzung fest.
 
 ## Pflege (Steering-Loop)
 

@@ -87,11 +87,13 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Anforderungen aus §Bezug samt ihren Stellen in Spezifikation und Sicht sind einmal geprüft, und kein
-HIGH ist offen,
-das nicht ein Slice in `open/` führt.
+**Ziel:** Die Anforderungen aus §Bezug samt ihren Stellen in Spezifikation und Sicht sind einmal geprüft; der Bericht
+nennt Befunde und Ungeprüftes.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Korrekturen an `spec/`, ADRs oder Anleitungen — Gegenstand von `slice-031`; so lassen sich die Prüfungen
+  gleichzeitig führen.
 
 - Anforderungen anderer Gebiete — eigene Slices der Welle.
 - Neue Messungen an Zielsystemen oder Werkzeugen — sie gehören in den Slice, der das Teil baut.
@@ -105,17 +107,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund.
-- [ ] Jedes HIGH ist behoben oder wird von einem Slice in `open/` außerhalb der Welle geführt;
-      jedes MEDIUM ist behoben oder in der Closure-Notiz
-      begründet verschoben, mit Slice in `open/`.
-- [ ] Der Bericht der Nachschau allein der behobenen Stellen liegt unter `docs/reviews/`.
+- [ ] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund und
+      nennt, was ungeprüft blieb.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Für diesen
       Slice ist es der Bericht aus dem ersten Punkt; ein zweites volles Review gibt es nicht.
-- [ ] Doku-Update in `docs/user/`, falls eine Korrektur ein dort beschriebenes Verhalten berührt.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
@@ -134,9 +132,6 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `docs/reviews/<Datum>-slice-017.md` | neu | Bericht nach der Vorlage des Review-Berichts |
-| `spec/` | update | allein Stellen mit HIGH oder MEDIUM |
-| `docs/plan/adr/`, `docs/user/` | update | allein, soweit eine Korrektur in `spec/` sie berührt |
-| `docs/plan/planning/open/` | neu / update | verschobene Befunde |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -147,11 +142,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `slice-011-review-leitfaden-spec` liegt in `done/`.
 
+**Budget:** Gebiet rund 9334 Zeilen; Aufwand 75 Agentenminuten; erwartet rund 12 HIGH.
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Auch ein Folgelauf deckt die ungeprüften Teile des Gebiets
-  nicht.
-- `in-progress` → `open` (blockiert — Carveout?): Ein HIGH verlangt eine Entscheidung des Nutzers, die nicht vorliegt.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): entfällt; Ungeprüftes nennt der Bericht.
+- `in-progress` → `open` (blockiert — Carveout?): Der Prüfstand ändert sich während des Laufs.
 
 ## 5. Closure-Trigger
 
@@ -169,7 +165,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Gebiet ist für einen Review-Lauf zu groß; Befunde bleiben unentdeckt. — **Ausgang:** bei Closure.
-- Die Korrekturen erzeugen Fehler, die die Nachschau der behobenen Stellen nicht sieht. — **Ausgang:** bei Closure.
 - MEDIUM aus dem Folgelauf zu `slice-013` (`docs/reviews/2026-11-30-slice-013-folgelauf.md`, `F2-X-2`):
   `docs/user/autorisierung-einrichten.md` nennt bei eigener Policy als fehlend allein die Prüfung bei Änderungen eines
   Principals; dass die Verarbeitung auslösenden Personen Rechte geben kann, steht dort nicht. — **Ausgang:** bei
