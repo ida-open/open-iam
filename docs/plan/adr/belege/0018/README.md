@@ -9,10 +9,12 @@
 | Varianten der Vault-Policy, eigene Entity, Rückschreiben | `vault-varianten-2.2.2/` | wie `vault-entity-2.2.2/` |
 | Rechte und Kennungen: PostgreSQL | `postgresql-rechte/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71` |
 | Rechte und Kennungen: OpenLDAP 2.6.16 | `ldap-rechte-2.6.16/` | `fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c`; Pakete mit Version im Lauf installiert |
+| `refint` beim Löschen des einzigen Mitglieds (Lauf vom 2026-11-30) | `ldap-refint-2.6.16/` | wie `ldap-rechte-2.6.16/` |
 | Rechte und Kennungen: Samba AD DC 4.25.1 | `ad-rechte-samba-4.25.1/` | `diegogslomp/samba-ad-dc@sha256:9683e0d12957fbe90b2bf31fe2fb06c44caf58d355f6d74944531ee89e4a9bad` (Drittanbieter-Image) |
 | Kennungen und Sicht: SCIM | `scim-kennungen/` | scim2-server 0.8.7, i2scim 0.10.7 (Digests in `run.sh`) |
 
-`run.sh` startet die Container, ruft `probe.py` und räumt auf; `run.out` ist die Ausgabe des Laufs vom 2026-11-29.
+`run.sh` startet die Container, ruft `probe.py` und räumt auf; `run.out` ist die Ausgabe des Laufs vom 2026-11-29,
+soweit die Zeile kein anderes Datum nennt.
 Schlüssel, Zertifikate, Tokens und Kennwörter entstehen im Lauf.
 
 ## Kubernetes: was die Ausgabe zeigt
@@ -55,6 +57,15 @@ sagt etwas über einen Connector, weil es keinen Code gibt.
   (V-x7).
 - Anlegen unter vorhandenem Namen überschreibt, ohne Konflikt.
 - Eine neu angelegte Entity oder Gruppe hat eine neue Kennung; Policies wirken über ihren Namen.
+
+### OpenLDAP: `refint` (`ldap-refint-2.6.16/`)
+
+- Ohne `olcRefintNothing` bleibt beim Löschen der einzige Wert in `member` und `uniqueMember` stehen; ein gleichnamig
+  neu angelegter Eintrag erhält die Rechte der Gruppe (R1).
+- Mit `olcRefintNothing` steht dort der Platzhalter, auch bei Neuanlage ohne Pause (fünf Läufe) und ohne Eintrag am
+  Platzhalter-DN; Umbenennen und Verschieben ziehen den Verweis nach (R2 bis R4, R6).
+- `memberUid` nennt Mitglieder nach Namen und bleibt in jedem Fall stehen.
+- Gemessen ist eine Datenbank; Verweise in einer zweiten Datenbank sind nicht gemessen.
 
 ### PostgreSQL (`postgresql-rechte/`)
 

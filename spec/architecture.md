@@ -256,6 +256,7 @@ flowchart TB
 | `ARC-109` | Zugriffsangebote, Zugriffe und Zugriffsschranke | IAM-Modul `open-iam-access`: Angebote als verwaltete Objekte mit Freigabe durch eine zweite Person (`AccessOfferPort`), Zugriffe mit Gültigkeit und Herkunft (`AccessGrantPort`), Zugriffsschranke auf jedem Weg, Verantwortliche des Zielobjekts (SPEC-423, SPEC-424; [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
 | `ARC-110` | Bestellkatalog | IAM-Modul `open-iam-governance` am `AccessRequestPort`: lesende Auswahl beantragbarer Rollen, Zugriffsangebote und Zielobjekte mit Suche und Filter, mit derselben Prüfung wie der Antrag (SPEC-413; [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
 | `ARC-111` | Vertretung | IAM-Modul `open-iam-governance`, Driving Port `DeputyPort`: befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren mit Höchstdauer; endet auch durch Lebenszyklus, Wechsel der Vorgesetzten und Sicherheitssperre der Identität der festlegenden Person selbst (SPEC-412) |
+| `ARC-112` | Verweise auf ehemalige Konten | `open-iam-provisioning`: Driving Port `TargetReferencePort` mit Berechtigung, Betreiberbindung und Audit; Driven Port `TargetReferences`, den der LDAP-Connector (`ARC-052`) umsetzt; Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf mit eigener Anmeldung, nichts selbsttätig (SPEC-501) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
@@ -266,7 +267,8 @@ beschreibt `ARC-071` bis `ARC-073`, der Abschnitt „Governance“ `ARC-075` bis
 Quellen“, „Bestandsaufnahme und Zielkonfiguration“ und „Dauerhafte Vermerke und Restore“ beschreiben `ARC-082` bis
 `ARC-097` und `ARC-102`; `ARC-099` und `ARC-100` stehen in §3. `ARC-103` beschreibt „Initialisierung und Abschalten“,
 „Messaging“ `ARC-104` bis `ARC-106`, „Integrationen“ `ARC-107` und `ARC-108`, „Zugriffsangebote, Bestellkatalog und
-Vertretung“ `ARC-109` bis `ARC-111`. Die Kennungen `ARC-020`, `ARC-021` und `ARC-065` bis `ARC-068` sind nicht
+Vertretung“ `ARC-109` bis `ARC-111`; `ARC-112` beschreibt der Abschnitt „Provisionierungsziele“. Die
+Kennungen `ARC-020`, `ARC-021` und `ARC-065` bis `ARC-068` sind nicht
 vergeben.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Ohne Aufteilung laufen sie im selben Prozess; die
@@ -307,6 +309,7 @@ Aufteilung auf Services ist Sache der Anwendung und des Betriebs.
 | `ARC-107`, `ARC-108` | Driving (Adapter, Paket `adapter.driving`, SPEC-279 Nr. 2) | Verbinden `ARC-103` mit dem Container | Publizierte BLF-API, ihr jeweiliges Framework | Andere Adapter-Module, Fachlogik, Rückabhängigkeit des Kerns |
 | `ARC-109`     | Application (IAM-Modul `open-iam-access`) | Zugriffsangebote, Zugriffe, Zugriffsschranke | Domain, Driven Ports, Verträge in `blf-api` und `open-iam-api` | `open-iam-governance`, Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-110`, `ARC-111` | Application (IAM-Modul `open-iam-governance`) | Bestellkatalog, Vertretung | Domain, Use-Case-Verträge von `open-iam-access`, Driven Ports | Schreiben von Zugriffen oder Zuweisungen an den Schranken vorbei |
+| `ARC-112` | Application (IAM-Modul `open-iam-provisioning`) | Verweise auf ehemalige Konten finden und entfernen | Domain, Driven Port `TargetReferences`, `ARC-090`, Audit-Port | Konkrete Connectoren, Aufträge, Worker |
 | `ARC-069`     | Komposition (Anwendung des Projekts) | Verdrahtet Kern, IAM-Module, Typmodule und die Adapter der Bestückung; trägt die Szenarien des Funktionsnachweises | Alle Module der Bestückung (SPEC-187) | Fachregeln (`HEX-06`), Eintrag im BOM |
 
 `ARC-018` importiert nur Kotlin/JDK und interne generische Domain-Module (SPEC-061, SPEC-107). `ARC-019` definiert Ports
@@ -400,7 +403,7 @@ flowchart LR
     end
     subgraph HEX["Hexagon: Kern und Anwendungsschicht"]
       DPI["ARC-008 Driving Ports, darunter ARC-103 und der Empfang von ARC-104"]
-      APP["ARC-008 Application: Use Cases, dazu ARC-001 bis ARC-006, ARC-059, ARC-061, ARC-071, ARC-073, ARC-075 bis ARC-080, ARC-082 bis ARC-093, ARC-095, ARC-096, ARC-103, ARC-109 bis ARC-111"]
+      APP["ARC-008 Application: Use Cases, dazu ARC-001 bis ARC-006, ARC-059, ARC-061, ARC-071, ARC-073, ARC-075 bis ARC-080, ARC-082 bis ARC-093, ARC-095, ARC-096, ARC-103, ARC-109 bis ARC-112"]
       DOM["ARC-018 Kern und ARC-008 Domain: Objekte, Regeln, Invarianten"]
       DPO["ARC-008 Driven Ports: ARC-049, ARC-056 Audit-Port, ARC-058, ARC-097, ARC-104 Versand, Persistenz-, Policy- und Quellen-Port"]
     end
@@ -459,7 +462,7 @@ Abhängigkeit, nicht den Datenfluss.
 | Rolle | Komponenten | Hinweis |
 | ----- | ----------- | ------- |
 | Kern (Domain) | `ARC-018`, `ARC-008` Domain; `blf-policy` (`ARC-083`) | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
-| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-071`, `ARC-082` bis `ARC-088`, `ARC-090` (`OperatorBindingPort`, `AllowlistPort`), `ARC-103`, `ARC-104` im BLF; `ARC-005`, `ARC-059`, `ARC-073`, `ARC-075` bis `ARC-080`, `ARC-089`, `ARC-090` (`PrincipalBootstrapPort`), `ARC-091` bis `ARC-093`, `ARC-095`, `ARC-096`, `ARC-109` bis `ARC-111` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
+| Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-071`, `ARC-082` bis `ARC-088`, `ARC-090` (`OperatorBindingPort`, `AllowlistPort`), `ARC-103`, `ARC-104` im BLF; `ARC-005`, `ARC-059`, `ARC-073`, `ARC-075` bis `ARC-080`, `ARC-089`, `ARC-090` (`PrincipalBootstrapPort`), `ARC-091` bis `ARC-093`, `ARC-095`, `ARC-096`, `ARC-109` bis `ARC-112` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
 | Driving Ports | `ARC-008` Application: lokale API (`BusinessLogicRuntime`), Objekte und Relationen (`ObjectCommandPort`, `ObjectQueryPort`), `FrameworkLifecycle` (`ARC-103`), `MessageIntakePort` (`ARC-104`), `RuleCatalogPort`, `AllowlistPort` (`ARC-090`), `BackgroundWorkPort` (SPEC-486), `RecalculationJobPort` (`ARC-003`), `ProcessInstanceQueryPort` (`ARC-004`), `SchemaQueryPort` (`ARC-001`), `PolicyQueryPort` (`ARC-084`), `UndeterminedValuePort` (`ARC-088`), `OperatorBindingPort` (`ARC-090`), `ProcessStepPort` (`ARC-004`), `AuditQueryPort`, `AuditVerifier` und `AuditRetention` (`ARC-056`), `ReidentificationPort` und `PseudonymizationRunPort` (`ARC-061`), `IssuerRejectionPort` (`ARC-056`), Use-Case-Verträge von `open-iam-api` | Eintritt der Aufrufer; Eingaben tragen den Mandantenkontext (`ARC-071`), die Betreiber-Eingänge den Mandanten als Parameter oder keinen (Installation), `ProcessStepPort` den der Instanz, Mandantenverwaltung und Operationen der Installation ausgenommen (SPEC-300 Nr. 3 f)); öffentlich und versioniert |
 | Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), Audit-Port von `ARC-056`, `UnitOfWork`, die Speicher der Persistenz und `RecordStore` (SPEC-441, SPEC-446), `ARC-058`, Ports von `ARC-061`, `MessagePublisher` (`ARC-104`), `SecretProvider` zu `ARC-070`, `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`, `LookupKeyProvider`, `TenantRegistry`, `IdentitySource`, `DurableMarkArchive`, `DeletionLogArchive`, `ProcessExecution` (`ARC-004`), `AuditKeyProvider` (`ARC-056`) | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; mandantengebundene Operationen geben den Mandanten mit (SPEC-279 Nr. 1) |
 | Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060`, `ARC-081`, `ARC-098` und `ARC-101` (Worker), Consumer von `ARC-105` und `ARC-106`, der Worker von `blf-process-temporal`, Integrationen `ARC-107` und `ARC-108` | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
@@ -521,6 +524,7 @@ flowchart LR
 | Driven Port Prozessausführung | `blf-process-temporal` (`ARC-015`) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
 | Driven Port Observability (`ARC-058`) | OTLP-Adapter `blf-observability-otel` (`ARC-012`) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
 | Provisionierungs-Port `ARC-049` | Connectoren `ARC-050` bis `ARC-054` und `ARC-074` (`ARC-017`) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
+| Driven Port `TargetReferences` (`ARC-112`) | LDAP-Connector `ARC-052` | Umsetzung für ein weiteres Ziel, dessen Objekte einander per Name oder Kennung nennen | Vertragsfälle des Ports (SPEC-501) |
 | Ports `SecretProvider` (`ARC-070`), `PseudonymKeyProvider` (`ARC-062`), `PseudonymVault`, `LookupKeyProvider`, `CursorKeyProvider`, `SystemRoleProvider`, `AuditKeyProvider` | Der Tresor der Pseudonyme liegt im Persistenzadapter, je Mandant getrennt; für die übrigen führt die Modulmatrix kein Adapter-Artefakt; die Schlüsselverwaltung führt je Mandant eigene Schlüssel | Adapter zur Secret- bzw. Schlüsselverwaltung der Plattform und zur Zuteilung der Systemrolle | Vertragsfälle des jeweiligen Ports |
 | Policy-Port (`ARC-082`) | Ausgelieferte Umsetzung `blf-policy` (`ARC-083`), Modul des Kerns, optional | Eigene Umsetzung, auch außerhalb des Prozesses; mit ihr sind die Berechtigungsabfragen (`ARC-084`) nicht angebunden | Fälle `POL-CT` (SPEC-382 Nr. 8) |
 | Port `IdentitySource` | `open-iam-source-csv` (`ARC-094`, `ARC-099`) | Adapter für eine andere führende Quelle | Port-Contract-Fixtures der Quelle |
@@ -910,6 +914,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Verifizierter Principal-Kontext; jeder Zugriff wird im Use Case über den Policy-Port entschieden, außer in den Ausnahmen nach SPEC-382 Nr. 5; sonst wird ohne Erlaubnis und bei nicht auswertbarer Policy verweigert | `ARC-026`, `ARC-082` | SPEC-042, SPEC-126, SPEC-382 |
 | Deklarative Regeln ohne Kundencode, unter Budget | `ARC-026` | SPEC-043, SPEC-119 Nr. 4 |
 | Connectoren mit minimalen Rechten, Zieldaten unvertraut; die technische Identität gilt als Administrator ihres Bereichs (SPEC-212) | `ARC-049` bis `ARC-054`, `ARC-074` | SPEC-119 Nr. 5, SPEC-137, SPEC-141, SPEC-212 |
+| Verweise auf ehemalige Konten werden allein auf ausdrücklichen, erlaubten Aufruf entfernt, mit Zugangsdaten, die von denen der Provisionierung getrennt sind, und auditiert | `ARC-112`, `ARC-052` | SPEC-501 |
 | Audit und Telemetrie getrennt, keine Secrets in Logs, Traces, Decision Traces | `ARC-026`, `ARC-056`, `ARC-058` | SPEC-029, SPEC-123, SPEC-132 |
 | Manipulation am Audit-Speicher wird über die Kette und signierte Prüfpunkte erkannt; ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden | `ARC-056` | SPEC-123, SPEC-207, SPEC-222 |
 | Replay ohne zusätzliche Berechtigung, authentisierte Service-Identitäten | `ARC-026` | SPEC-053, SPEC-057 |
@@ -1050,7 +1055,8 @@ Build-/Release-Komponenten und koppeln den BLF-Kern nicht mit Scanner- oder Sign
 
 In das Gate kreuzen drei Eingaben eine Vertrauensgrenze: der Advisory-Snapshot fremder Quellen (`TB-09`, mit
 attestiertem Manifest, SPEC-073), die Genehmigungen mit ihrem eigenen Vertrauensanker (`TB-08`, SPEC-498) und nach der
-Veröffentlichung die aus dem Repository bezogenen Dateien (`TB-08`, SPEC-064).
+Veröffentlichung die aus dem Repository bezogenen Dateien (`TB-08`, SPEC-064). Anker und Betriebsart der Genehmigungen
+kommen aus derselben geschützten Einstellung des Release-Prozesses, nicht aus dem geprüften Stand (SPEC-498 Nr. 7).
 
 Das Gate ist fail-closed (SPEC-073). Die Nachbewertung bereits veröffentlichter Releases nach späteren Advisories führt
 SPEC-115. Orakel: SPEC-116.
@@ -1299,6 +1305,12 @@ mit Rechten dort sind genehmigungspflichtig, außer eine Erklärung des Betreibe
 Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele
 liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen
 Connector (SPEC-137).
+
+**Verweise auf ehemalige Konten (`ARC-112`).** Neben den Aufträgen kann ein berechtigter Principal Verweise auf ein
+ehemaliges Konto finden und entfernen. Der Weg führt über einen eigenen Driving Port zur Anwendungsschicht und über
+einen eigenen Driven Port zum LDAP-Connector (`ARC-052`), mit Zugangsdaten, die die Betreiberbindung (`ARC-090`)
+getrennt von denen der Provisionierung führt; er ist damit eine weitere Vertrauensgrenze zum Zielsystem. Kein Auftrag
+und kein Worker nutzt ihn (SPEC-501).
 
 ## Messaging — ARC-104 bis ARC-106
 

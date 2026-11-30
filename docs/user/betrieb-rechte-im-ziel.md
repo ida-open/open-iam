@@ -271,17 +271,36 @@ Zugriffsregeln:
 Setzen Sie dazu eine Größengrenze, mit der das Konto den ganzen Bestand seitenweise lesen kann, bei OpenLDAP
 `size.prtotal`.
 
-**Ihr Verzeichnis muss Verweise nachziehen.** Gruppen nennen ihre Mitglieder nach dem Namen (DN). Beim Umbenennen,
+**Ihr Verzeichnis muss Verweise nach DN nachziehen.** Gruppen nennen ihre Mitglieder nach dem DN. Beim Umbenennen,
 Verschieben und Löschen eines Eintrags muss das Verzeichnis jeden Verweis auf ihn nachziehen oder entfernen, auch in
-Gruppen außerhalb des Teilbaums und auch, wenn er das einzige Mitglied einer Gruppe ist. Sonst erhält, wer den früheren
-Namen bekommt, die Rechte dieser Gruppen. Bei OpenLDAP richten Sie dafür das Overlay `refint` für `member` und jedes
-weitere Attribut ein, über das Einträge Rechte erhalten. Beim Löschen lässt `refint` den Verweis in einer
-`groupOfNames` stehen, deren einziges Mitglied der Eintrag ist: Stellen Sie auch für diesen Fall sicher, dass der
-Verweis verschwindet. Das Framework prüft nichts davon. Kann Ihr Verzeichnis das nicht, brauchen Sie einen eigenen
-Connector.
+Gruppen außerhalb des Teilbaums und in anderen Datenbanken. Ist der Eintrag das einzige Mitglied, setzt es einen
+Platzhalter an seine Stelle. Sonst erhält, wer den früheren DN bekommt, die Rechte dieser Gruppen. Das Framework prüft
+nichts davon. Kann Ihr Verzeichnis das nicht, brauchen Sie einen eigenen Connector.
 
-**Prüfen Sie das:** Nehmen Sie einen Testeintrag in zwei Gruppen auf, in einer davon als einziges Mitglied; benennen,
-verschieben und löschen Sie ihn. Nach jedem Schritt darf keine Gruppe einen früheren Namen nennen.
+Bei OpenLDAP:
+
+1. Wählen Sie einen **Platzhalter-DN**, an dem das Servicekonto weder anlegen noch durch Umbenennen einen Eintrag
+   ablegen kann, also außerhalb der Teilbäume, in denen es schreibt, etwa `cn=placeholder,ou=system,…`. Unter ihm darf
+   sich niemand anmelden: kein Eintrag oder einer ohne Kennwort.
+2. Richten Sie auf jeder Datenbank mit solchen Gruppen das Overlay `refint` ein, mit `olcRefintAttribute` für `member`,
+   `uniqueMember` und jedes weitere Attribut, über das Einträge per DN Rechte erhalten, **und**
+   `olcRefintNothing: <Platzhalter-DN>`. Ohne `olcRefintNothing` bleibt beim Löschen des einzigen Mitglieds dessen DN
+   stehen.
+3. Nennen Sie in der Abbildung denselben DN als `placeholderMemberDn`. Auch für ihn gilt Schritt 1.
+
+**Prüfen Sie:** Nehmen Sie einen Testeintrag in zwei Gruppen auf, in einer davon als einziges Mitglied; benennen,
+verschieben und löschen Sie ihn. Nach jedem Schritt darf keine Gruppe einen früheren DN nennen, und die Gruppe ohne
+weiteres Mitglied nennt den Platzhalter. Versuchen Sie mit dem Servicekonto, einen Eintrag am Platzhalter-DN anzulegen
+und einen eigenen dorthin umzubenennen: Beides muss scheitern.
+
+**Verweise nach Namen räumen Sie selbst auf.** Attribute wie `memberUid` nennen ein Konto nach seinem Namen; `refint`
+erfasst sie nicht. Entfernen bzw. ändern Sie solche Verweise bei jedem Löschen und Umbenennen eines Kontos, auch
+außerhalb des Verzeichnisses (etwa in `sudoers`-Dateien). Wer den Namen später bekommt, erhält sonst die Rechte. Zum
+Finden und Entfernen im Verzeichnis hilft das Framework:
+[Verweise auf gelöschte Konten finden und entfernen](ziele-und-quellen.md#verweise-auf-gelöschte-ldap-konten-entfernen).
+Dafür richten Sie ein **zweites, eigenes Konto** ein, nicht das Servicekonto: lesen in den Suchbasen, in denen Sie
+suchen, und Werte der Verweisattribute dort entfernen, sonst nichts. Schützen Sie seine Zugangsdaten wie die eines
+Gruppenverwalters.
 
 Geprüft an OpenLDAP:
 
@@ -387,8 +406,9 @@ ihrer Anmeldung; ihren Namen lesen Sie damit mit Ihrem Administratorzugang.
 - Keine Gruppe, deren Name mit dem Präfix beginnt, trägt eine Policy außerhalb der Positivliste oder ist, unmittelbar
   oder über andere Gruppen, Mitglied einer Gruppe mit einer solchen. Sonst kann sich der Connector in sie aufnehmen und
   erhält diese Rechte.
-- Keine Policy leitet Rechte aus den `metadata` einer Entity ab, etwa über `identity.entity.metadata` in einem Pfad.
-  Der Connector kann die `metadata` jeder anderen Entity schreiben, auch aus einem abgebildeten Attribut.
+- Keine Policy leitet Rechte aus den `metadata` einer Entity oder Gruppe ab, etwa über `identity.entity.metadata` oder
+  `identity.groups` in einem Pfad. Der Connector kann die `metadata` jeder anderen Entity und der Gruppen mit dem Präfix
+  schreiben, auch aus einem abgebildeten Attribut.
 - Wird die eigene Entity umbenannt, passen Sie das `deny` auf ihren Namen an.
 
 **Prüfen Sie** mit dem Token der Identität: Die eigene Entity über Kennung und Namen zu ändern und eine Gruppe ohne das

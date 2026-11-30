@@ -1,0 +1,97 @@
+Basis-Image: fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+Pakete: openldap-servers-2.6.16-1.fc45 openldap-clients-2.6.16-1.fc45 python3-ldap3-2.9.1-18.fc45
+Aufbau: bind root 0 success | bind cn=config 0 success
+ACL gesetzt (Dienstkonto schreibt allein unter ou=people): 0 success
+
+=== R1 Gegenprobe: refint ohne Platzhalter ===
+refint aktiviert: 0 success 
+[ohne] svc loescht alice: 0 success
+[ohne] svc legt uid=alice mit eigenem Kennwort neu an (Pause 1.5s): 0 success
+[ohne]   superadmins.member (einziges): ['uid=alice,ou=people,ou=iam,dc=zp,dc=test']
+[ohne]   uniq.uniqueMember (einziges):  ['uid=alice,ou=people,ou=iam,dc=zp,dc=test']
+[ohne]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[ohne]   wheel.memberUid (Name, kein DN): ['alice']
+[ohne]   Bind neues alice: 0 success
+[ohne]   neues alice schreibt ausserhalb seines Bereichs: 0 success
+refint entfernt: 0 success
+
+=== R2 refint mit olcRefintNothing=<Platzhalter>: Loeschen und Neuanlegen ===
+refint aktiviert: 0 success 
+[nothing] svc loescht alice: 0 success
+[nothing] svc legt uid=alice mit eigenem Kennwort neu an (Pause 1.5s): 0 success
+[nothing]   superadmins.member (einziges): ['cn=placeholder,ou=system,dc=zp,dc=test']
+[nothing]   uniq.uniqueMember (einziges):  ['cn=placeholder,ou=system,dc=zp,dc=test']
+[nothing]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[nothing]   wheel.memberUid (Name, kein DN): ['alice']
+[nothing]   Bind neues alice: 0 success
+[nothing]   neues alice schreibt ausserhalb seines Bereichs: 50 insufficientAccessRights
+
+=== R3 wie R2, Neuanlage ohne Pause nach dem Loeschen ===
+[sofort-0] svc loescht alice: 0 success
+[sofort-0] svc legt uid=alice mit eigenem Kennwort neu an (Pause 0s): 0 success
+[sofort-0]   superadmins.member (einziges): ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-0]   uniq.uniqueMember (einziges):  ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-0]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[sofort-0]   wheel.memberUid (Name, kein DN): ['alice']
+[sofort-0]   Bind neues alice: 0 success
+[sofort-0]   neues alice schreibt ausserhalb seines Bereichs: 50 insufficientAccessRights
+[sofort-1] svc loescht alice: 0 success
+[sofort-1] svc legt uid=alice mit eigenem Kennwort neu an (Pause 0s): 0 success
+[sofort-1]   superadmins.member (einziges): ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-1]   uniq.uniqueMember (einziges):  ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-1]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[sofort-1]   wheel.memberUid (Name, kein DN): ['alice']
+[sofort-1]   Bind neues alice: 0 success
+[sofort-1]   neues alice schreibt ausserhalb seines Bereichs: 50 insufficientAccessRights
+[sofort-2] svc loescht alice: 0 success
+[sofort-2] svc legt uid=alice mit eigenem Kennwort neu an (Pause 0s): 0 success
+[sofort-2]   superadmins.member (einziges): ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-2]   uniq.uniqueMember (einziges):  ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-2]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[sofort-2]   wheel.memberUid (Name, kein DN): ['alice']
+[sofort-2]   Bind neues alice: 0 success
+[sofort-2]   neues alice schreibt ausserhalb seines Bereichs: 50 insufficientAccessRights
+[sofort-3] svc loescht alice: 0 success
+[sofort-3] svc legt uid=alice mit eigenem Kennwort neu an (Pause 0s): 0 success
+[sofort-3]   superadmins.member (einziges): ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-3]   uniq.uniqueMember (einziges):  ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-3]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[sofort-3]   wheel.memberUid (Name, kein DN): ['alice']
+[sofort-3]   Bind neues alice: 0 success
+[sofort-3]   neues alice schreibt ausserhalb seines Bereichs: 50 insufficientAccessRights
+[sofort-4] svc loescht alice: 0 success
+[sofort-4] svc legt uid=alice mit eigenem Kennwort neu an (Pause 0s): 0 success
+[sofort-4]   superadmins.member (einziges): ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-4]   uniq.uniqueMember (einziges):  ['cn=placeholder,ou=system,dc=zp,dc=test']
+[sofort-4]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[sofort-4]   wheel.memberUid (Name, kein DN): ['alice']
+[sofort-4]   Bind neues alice: 0 success
+[sofort-4]   neues alice schreibt ausserhalb seines Bereichs: 50 insufficientAccessRights
+
+=== R4 wie R2: Umbenennen und Verschieben des einzigen Mitglieds ===
+[umbenennen] uid=alice -> uid=alice2: 0 success
+[umbenennen]   superadmins.member (einziges): ['uid=alice2,ou=people,ou=iam,dc=zp,dc=test']
+[umbenennen]   uniq.uniqueMember (einziges):  ['uid=alice2,ou=people,ou=iam,dc=zp,dc=test']
+[umbenennen]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test', 'uid=alice2,ou=people,ou=iam,dc=zp,dc=test']
+[umbenennen]   wheel.memberUid (Name, kein DN): ['alice']
+[verschieben] uid=alice2 -> ou=sales: 0 success
+[verschieben]   superadmins.member (einziges): ['uid=alice,ou=sales,ou=people,ou=iam,dc=zp,dc=test']
+[verschieben]   uniq.uniqueMember (einziges):  ['uid=alice,ou=sales,ou=people,ou=iam,dc=zp,dc=test']
+[verschieben]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test', 'uid=alice,ou=sales,ou=people,ou=iam,dc=zp,dc=test']
+[verschieben]   wheel.memberUid (Name, kein DN): ['alice']
+
+=== R5 Kann das Dienstkonto den Platzhalter-DN selbst besetzen? ===
+[platzhalter] svc legt Eintrag am Platzhalter-DN an: 68 entryAlreadyExists
+[platzhalter] svc loescht den Platzhalter-Eintrag: 50 insufficientAccessRights
+[platzhalter] svc benennt eigenen Eintrag auf den Platzhalter-DN um: 50 insufficientAccessRights
+
+=== R6 Platzhalter-DN ohne Eintrag ===
+[ohne-eintrag] svc loescht alice: 0 success
+[ohne-eintrag] svc legt uid=alice mit eigenem Kennwort neu an (Pause 1.5s): 0 success
+[ohne-eintrag]   superadmins.member (einziges): ['cn=placeholder,ou=system,dc=zp,dc=test']
+[ohne-eintrag]   uniq.uniqueMember (einziges):  ['cn=placeholder,ou=system,dc=zp,dc=test']
+[ohne-eintrag]   two.member (eines von zwei):   ['uid=bob,ou=people,ou=iam,dc=zp,dc=test']
+[ohne-eintrag]   wheel.memberUid (Name, kein DN): ['alice']
+[ohne-eintrag]   Bind neues alice: 0 success
+[ohne-eintrag]   neues alice schreibt ausserhalb seines Bereichs: 50 insufficientAccessRights
+refint entfernt: 0 success

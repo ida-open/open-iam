@@ -175,7 +175,8 @@ dort. Eigenschaften genannter Produkte, die der Abschnitt „Belege“ nicht fü
    Scan- und Lizenzbefunde an, nie auf ungültige Signaturen, fehlende SBOMs oder ungesicherte Herkunft. Die Freigabe
    ist durch eine losgelöste Signatur gegen einen eigenen Vertrauensanker der Genehmigungen nachgewiesen, getrennt vom
    Anker der Provenance ([`SPEC-498`](../../../spec/specification.md#spec-498--nachweis-von-genehmigungen)); dasselbe
-   gilt für Risikoakzeptanzen und die Freigabe eines inkompatiblen Release.
+   gilt für Risikoakzeptanzen und die Freigabe eines inkompatiblen Release. Wer sich selbst genehmigen darf, entscheidet
+   [ADR-0064](0064-betriebsart-der-genehmigungen.md).
 8. **Signatur und Provenance.** Artefakte, ihre SBOMs und die `ReleaseProvenance`
    ([`SPEC-072`](../../../spec/specification.md#spec-072--provenance-und-signatur)) werden mit detached Signaturen
    beglaubigt, die das Gate offline gegen einen im Repository versionierten Vertrauensanker-Satz prüft; der

@@ -70,6 +70,22 @@ Diese Änderungen an `spec/`, auch an Zusagen, gehören zu diesem Slice.
 Der Befund 015 H-8 ist mit der Vault-Variante N entschieden. 014 H-4 führt `slice-009`, 016 H-12 `slice-005`;
 016 H-13 und 017 H-2 haben dieselbe Ursache.
 
+**Entschieden (2026-11-30, Nutzer) — Punkte nach den Korrekturen, vor der Nachschau:**
+
+| Punkt | Entscheidung |
+|---|---|
+| Sperrliste (zu 015 H-5) | Status- und Passwortfelder bleiben fest gesperrt; die übrigen sind Vorgabe und je Abbildung ausdrücklich freischaltbar, mit Freigabe und Audit. |
+| LDAP, einziges Mitglied (zu 015 H-3) | Nachmessen, dann Betreiberpflicht. Gemessen in `docs/plan/adr/belege/0018/ldap-refint-2.6.16/`: Mit Platzhalter (`olcRefintNothing`) erbt der neue Eintrag nichts. |
+| Verweise nach Namen (`memberUid`) | Betreiberpflicht, und das Framework bietet dafür Funktionen an. |
+| Gescheiterter Entzug | Im selben Auftrag werden bei keinem Ziel noch neue Rechte vergeben. |
+| Vault | Die Betreiberpflicht zu `metadata` gilt auch für Gruppen. |
+| Ausnahmen (zu 016 H-6) | Einstellbar: Zwei-Personen- oder Ein-Personen-Betrieb. |
+
+Festlegungen des Bearbeiters dazu, vor der Nachschau widerrufbar: Auch Mitgliedschaftsfelder bleiben fest gesperrt.
+Die Funktionen für Verweise sind Library-Funktionen: Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf,
+nichts selbsttätig. Vorgabe ist der Zwei-Personen-Betrieb; den Ein-Personen-Betrieb setzt allein die geschützte
+Einstellung, der Release-Nachweis weist ihn aus.
+
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -77,19 +93,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Jedes HIGH der vier Berichte ist behoben oder führt einen Slice in `open/`.
-- [ ] Die Vault-Variante N ist in `spec/` eingearbeitet.
-- [ ] Der Bericht der Nachschau allein der behobenen Findings liegt unter `docs/reviews/`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Jedes HIGH der vier Berichte ist behoben oder führt einen Slice in `open/`.
+- [x] Die Vault-Variante N ist in `spec/` eingearbeitet.
+- [x] Der Bericht der Nachschau allein der behobenen Findings liegt unter `docs/reviews/`.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`, falls eine Korrektur ein dort beschriebenes Verhalten berührt.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`, falls eine Korrektur ein dort beschriebenes Verhalten berührt.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -138,7 +154,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine Korrektur öffnet eine neue Lücke, die nach der Nachschau nicht mehr behoben wird. — **Ausgang:** bei Closure.
+- Eine Korrektur öffnet eine neue Lücke, die nach der Nachschau nicht mehr behoben wird. — **Ausgang:** eingetreten:
+  slice-033 (N-H-1); die MEDIUM der Nachschau bleiben im Bericht; weiter offen →
+  `BEO-ALL/korrektur-erzeugt-neue-luecke`.
 
 ## 7. Closure-Notiz
 
@@ -154,12 +172,27 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Ein Korrektur-Slice über alle vier Berichte, Bearbeiter nacheinander, danach eine
+  Nachschau: von 29 HIGH 26 behoben, eines teilweise, zwei von anderen Slices getragen; Vault-Variante N behoben.
+- **Was ging anders als geplant:** Nach den Korrekturen kamen sechs Entscheidungen dazu, darunter zwei neue Zusagen
+  (Verweise finden und entfernen, Betriebsart der Genehmigungen); der Slice ging damit über das Beheben hinaus. Zwei
+  Empfehlungen der ausführenden Session beruhten auf ungeprüften Annahmen (`refint` allein; POSIX-Konten).
+- **Nachschau:** `docs/reviews/2026-11-30-slice-031-nachschau.md`: 1 HIGH, 10 MEDIUM, 3 LOW, 2 INFO. Das HIGH N-H-1
+  führt slice-033; die ausführende Session hält es nach SPEC-239 Nr. 2 a) und b) für nicht zutreffend, was dort
+  steht und nicht geprüft ist. Ein eigener Verifikationslauf fand nicht statt.
+- **Aufwand und Ertrag:** rund 71 Agentenminuten (Korrektur 65, Nachschau 6) gegen rund 93, die zweite Hälfte der vier
+  Gebietsbudgets (186).
+- **Neue Messung:** auf Entscheidung des Nutzers, abweichend von §1:
+  `docs/plan/adr/belege/0018/ldap-refint-2.6.16/`.
+- **Freigaben des Nutzers:** 2026-11-30: die Entscheidungen in §1; Commit und Push des Stands `35cdbff`; Commit,
+  Abschluss und Push.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Neue LDAP-Einträge tragen keine zusätzlichen Objektklassen
+  (slice-032).
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-031.md` ergänzt in
+  `BEO-ALL/korrektur-erzeugt-neue-luecke` (Zähler 3×, Lese-Schritt bei der Welle-Closure); neu
+  `BEO-ALL/empfehlung-auf-ungepruefter-annahme`.
+- **Folge-Slices:** slice-032 (LDAP-Objektklassen), slice-033 (N-H-1).
+- **Risiken aus §6:** eingetreten, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

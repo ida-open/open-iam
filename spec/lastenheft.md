@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.88.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.89.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-30
 
@@ -503,9 +503,14 @@ Fehler und Wiederholungen sind kontrolliert.
   Bereichs, den ihre Pflichtkonfiguration umfasst, behandelt und ebenso geschützt wird. Was als begrenzt genannt ist,
   gilt für unmittelbare Zuordnungen; Voraussetzung ist, dass der Betreiber dafür sorgt, dass die Objekte der
   Positivliste im Zielsystem nichts Weiteres vermitteln. Eine Abbildung, die ein Attribut oder das Abgleichsmerkmal auf
-  ein Feld legt, über das das Zielsystem den Zustand eines Kontos, seine Anmeldung oder Rechte steuert, weist das System
-  ab; die ausgeschlossenen Felder stehen je Ziel fest. Nicht zugesagt ist, dass das System ein weiteres Feld erkennt,
-  aus dem das Zielsystem oder ein nachgelagerter Dienst Rechte ableitet.
+  ein Feld legt, über das das Zielsystem den Zustand eines Kontos, sein Passwort oder Anmeldegeheimnis oder
+  Mitgliedschaften und Rollen steuert, oder auf ein Feld, das die Art eines Objekts bestimmt, vom Zielsystem selbst
+  geführt wird oder außerhalb des Gegenstands des Ziels liegt, weist das System ab; eine Freischaltung gibt es dafür
+  nicht. Weitere je Ziel festgelegte Felder, aus denen ein Zielsystem oder ein nachgelagerter Dienst Rechte oder eine
+  Anmeldung ableiten kann, weist das System ebenso ab, solange die Abbildung sie nicht ausdrücklich freischaltet. Eine
+  Freischaltung ist Teil der Abbildung; die Freigabe nach l) weist sie als solche aus, und sie ist auditiert. Nicht
+  zugesagt ist, dass das System ein nicht festgelegtes Feld erkennt, aus dem das Zielsystem oder ein nachgelagerter
+  Dienst Rechte ableitet.
 - f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
   LDAP-Verzeichnis (ein Verzeichnisdienst; LH-FA-29), ein Active Directory (eine Domäne; LH-FA-44), jedes der Cloud- und
   Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31); eine Gruppierung wie
@@ -639,7 +644,9 @@ Fehler und Wiederholungen sind kontrolliert.
   trifft: ein nicht verwaltetes Objekt, ein Objekt außerhalb des Geltungsbereichs oder der Abbildung, die technische
   Identität selbst, ein Löschen, das die Abbildung nicht zulässt, eine Verbindung, die nicht zustande kommt, ein
   Zielsystem, das den Entzug abweist, ein Connector, der die Arbeit verweigert (LH-FA-25 e)), und ein überholter oder
-  verworfener Auftrag.
+  verworfener Auftrag. Neue Rechte, also neue Zuordnungen, das Aktivieren und das Schreiben freigeschalteter Felder
+  (e)), vergibt ein Auftrag erst, wenn seine Entzüge ausgeführt sind; wird einer abgewiesen oder gelingt er nicht,
+  vergibt er keine, bei keinem Ziel.
 - q) Gemeinsame Zielobjekte: Änderungen an einem Zielobjekt, das Aufträge zu verschiedenen Objekten des Systems ändern,
   etwa die Mitgliederliste einer Gruppe, führt das System nacheinander aus, auch über mehrere Prozesse einer
   Installation, sodass kein Auftrag die Änderung eines anderen zurücknimmt. Nicht zugesagt ist das gegenüber Änderungen,
@@ -676,13 +683,23 @@ Fehler und Wiederholungen sind kontrolliert.
   Fehler bis zur Erschöpfung der Wiederholungen). Wenn: der Auftrag ausgeführt wird. Dann: sind Deaktivieren und Entzug
   im Zielsystem umgesetzt, soweit der Gegenstand des Ziels sie vorsieht, die andere Änderung wirkt nicht, und der
   Auftrag gilt nicht als erfolgreich, sondern endet nach d).
+- **Boundary (abgewiesener Entzug):** Gegeben: Ein Auftrag, der einem verwalteten Konto zwei Zuordnungen entzieht, ihm
+  eine neue gibt und es aktiviert, und ein Zielsystem, das den ersten Entzug abweist. Wenn: der Auftrag ausgeführt wird.
+  Dann: ist der zweite Entzug umgesetzt, die neue Zuordnung ist nicht gesetzt, das Konto ist nicht aktiviert, und der
+  Auftrag gilt nicht als erfolgreich.
 - **Boundary (gemeinsames Zielobjekt):** Gegeben: Zwei verwaltete Konten, deren Mitgliedschaften dasselbe Zielobjekt
   führt, und zwei Prozesse der Installation. Wenn: gleichzeitig ein Auftrag die Mitgliedschaft des ersten entzieht und
   einer die des zweiten ändert. Dann: sind beide Änderungen im Zielsystem wirksam, und kein Eintrag ist zurückgekehrt
   oder verloren.
 - **Negative (Feld für Zustand oder Rechte):** Gegeben: Je Ziel nach f), das Attribute schreibt, eine Änderung der
-  Abbildung, die ein Attribut auf ein ausgeschlossenes Feld legt (e)). Wenn: sie vorgelegt wird. Dann: wird sie mit
-  einer eindeutigen Fehlerkennung abgewiesen, und es entsteht keine Änderung und kein Auftrag.
+  Abbildung, die ein Attribut auf ein Feld ohne Freischaltmöglichkeit legt und es zugleich freischalten will, und, wo
+  das Ziel ein freischaltbares Feld hat, eine, die ein Attribut ohne Freischaltung darauf legt (e)). Wenn: sie vorgelegt
+  werden. Dann: wird jede mit einer eindeutigen Fehlerkennung abgewiesen, und es entsteht keine Änderung und kein
+  Auftrag.
+- **Happy Path (Freischaltung):** Gegeben: Ein Ziel mit einem freischaltbaren Feld (e)) und eine Änderung der Abbildung,
+  die es freischaltet und ein Attribut darauf legt. Wenn: ein Principal sie vorlegt und ein anderer sie freigibt. Dann:
+  weist die offene Änderung das Feld als freigeschaltet aus, Vorlegen und Freigeben nennen es im Audit, und der folgende
+  Auftrag schreibt das Feld im Zielsystem.
 - **Negative:** Gegeben: Der Connector erhält ungültige Zugangsdaten, einen dauerhaften Validierungsfehler, eine vom
   Zielsystem dauerhaft abgelehnte Operation, eine im Ziel nicht vorhandene Rolle, Gruppe oder Policy oder einen Auftrag,
   den die Abbildung nicht zulässt. Wenn: eine Operation gestartet wird. Dann: der Auftrag erhält einen dauerhaften
@@ -787,8 +804,9 @@ Fehler und Wiederholungen sind kontrolliert.
 
 **Out-of-Scope:** Garantierte Unterstützung aller denkbaren Zielsysteme; Ziele sind die in f) genannten, eine Aufnahme
 weiterer Zielsysteme braucht eine Änderung des Lastenhefts; andere Verzeichnisse als das Referenzverzeichnis und Active
-Directory (h)); Änderung, Deaktivierung oder Löschung von Objekten im Zielsystem, die das System nicht verwaltet; die
-Konfiguration der Rechte im Zielsystem durch das System selbst.
+Directory (h)); Änderung, Deaktivierung oder Löschung von Objekten im Zielsystem, die das System nicht verwaltet,
+ausgenommen das ausdrücklich aufgerufene Entfernen von Verweisen (LH-FA-29 h)); die Konfiguration der Rechte im
+Zielsystem durch das System selbst.
 
 ---
 
@@ -1484,13 +1502,16 @@ werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionssp
 - **Boundary:** Gegeben: Ein bewusst inkompatibles API-Release, dessen Versionsanhebung genau der nach der
   Versionierungspolitik geforderten entspricht, und eine Migrationsnotiz. Wenn: das Release-Gate läuft. Dann: ist die
   Veröffentlichung nur nach ausdrücklicher gemeinsamer Freigabe durch Release-Manager und Security Owner zulässig,
-  nachgewiesen durch die Signaturen beider (LH-QA-18 d)); ohne diese Freigabe oder ohne Migrationsnotiz wird sie
-  blockiert; bleibt die Versionsanhebung unter der geforderten, wird sie blockiert; eine neue Version ersetzt keine
-  bereits veröffentlichte Version.
+  nachgewiesen durch je eine Signatur für beide Rollen (LH-QA-18 d)), im Zwei-Personen-Betrieb von zwei verschiedenen
+  Personen (LH-QA-18 f)); ohne diese Freigabe oder ohne Migrationsnotiz wird sie blockiert; bleibt die Versionsanhebung
+  unter der geforderten, wird sie blockiert; eine neue Version ersetzt keine bereits veröffentlichte Version.
 - **Boundary (vor 1.0):** Gegeben: Ein Release mit einer Version unter 1.0, der in der Minor-Version einen
   dokumentierten Bruch enthält, und ein Release, der denselben Bruch in einer Patch-Version enthält. Wenn: das
   Release-Gate läuft. Dann: ist der erste nach der gemeinsamen Freigabe des vorangehenden Kriteriums zulässig und wird
   ohne sie oder ohne Migrationsnotiz blockiert, der zweite wird blockiert; ab 1.0 werden beide blockiert.
+- **Boundary (Betriebsart):** Gegeben: Eine gemeinsame Freigabe, deren beide Signaturen von derselben Person stammen.
+  Wenn: das Release-Gate läuft. Dann: wird die Veröffentlichung im Zwei-Personen-Betrieb blockiert; im
+  Ein-Personen-Betrieb ist sie zulässig, und der Release-Nachweis weist die Selbstfreigabe aus (LH-QA-18 f)).
 - **Negative:** Gegeben: Ein unerlaubter Binärbruch, fehlende POM-Transitivität, ein verwaister BOM-Eintrag oder eine
   Komposition mit abweichender Engine-Version. Wenn: der Release-Gate läuft. Dann: wird die Veröffentlichung blockiert.
 
@@ -1547,8 +1568,11 @@ Policyentscheidung freigegeben werden.
 - **Negative:** Gegeben: Fehlende Provenance, ungültige Signatur, unzulässige Lizenz oder ein nicht genehmigter
   Policy-Verstoß. Wenn: das Release-Gate läuft. Dann: schlägt es fehl; es wird nichts publiziert.
 - **Negative (Genehmigung):** Gegeben: Eine Ausnahme ohne Signatur, mit der Signatur eines anderen als des Security
-  Owners, auch der des Build-Workflows, nach der Unterschrift verändert oder von der antragstellenden Person selbst
-  genehmigt. Wenn: das Release-Gate läuft. Dann: gibt sie nichts frei.
+  Owners, auch der des Build-Workflows, nach der Unterschrift verändert oder im Zwei-Personen-Betrieb (LH-QA-18 f)) von
+  der antragstellenden Person selbst genehmigt. Wenn: das Release-Gate läuft. Dann: gibt sie nichts frei.
+- **Boundary (Ein-Personen-Betrieb):** Gegeben: Der Ein-Personen-Betrieb nach LH-QA-18 f) und eine von der
+  antragstellenden Person selbst genehmigte, im Übrigen gültige Ausnahme. Wenn: das Release-Gate läuft. Dann: gibt sie
+  frei, und der Release-Nachweis weist die Betriebsart und die Selbstfreigabe aus.
 - **Negative (Advisory-Daten):** Gegeben: Advisory- oder Lizenzdaten, die seit ihrem Bezug verändert wurden, deren
   Herkunft nicht nachgewiesen ist oder in denen eine benannte Quelle fehlt oder leer ist. Wenn: das Release-Gate läuft.
   Dann: schlägt es fehl; es wird nichts publiziert.
@@ -1598,7 +1622,8 @@ Port mandantengebundene Daten trägt (LH-FA-36).
   Contract-Fixtures und der API-Diff laufen. Dann: bestehen beide Implementierungen die identischen Fixtures und der
   API-Diff meldet keinen Bruch.
 - **Boundary:** Gegeben: Eine bewusst inkompatible API-Änderung mit dokumentiertem Breaking-Change-Entscheid, getroffen
-  von Release-Manager und Security Owner gemeinsam, und mit Versionsanhebung genau auf der geforderten Höhe. Wenn: der
+  von Release-Manager und Security Owner gemeinsam (Betriebsart: LH-QA-18 f)), und mit Versionsanhebung genau auf der
+  geforderten Höhe. Wenn: der
   Release freigegeben werden soll. Dann: ist die Freigabe zulässig; fehlt der Entscheid oder liegt die Anhebung unter
   der geforderten, blockiert das Gate.
 - **Boundary (eigener Adapter):** Gegeben: Ein Anwender schreibt nach der Anwenderdokumentation und ohne Kenntnis des
@@ -2123,9 +2148,24 @@ LH-RB-09).
 - e) Die Kriterien gelten für den LDAP-Connector (Ziel: ein LDAP-Verzeichnis); Erstübernahme, Fremdbestand und
   Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
 - f) Voraussetzung ist, dass das Verzeichnis beim Umbenennen, Verschieben und Löschen eines Eintrags die Verweise
-  anderer Einträge auf ihn (etwa Gruppenmitgliedschaften nach Distinguished Name) nachzieht, auch wenn er das einzige
-  Mitglied einer Gruppe ist; das System prüft das nicht und zieht Verweise nicht selbst nach. Ein Verzeichnis ohne diese
-  Eigenschaft braucht einen eigenen Connector.
+  anderer Einträge auf ihn nach Distinguished Name (etwa Gruppenmitgliedschaften) nachzieht, auch wenn er das einzige
+  Mitglied einer Gruppe ist, und dass ein Wert, den es dann an seine Stelle setzt, keinen Eintrag bezeichnet, den die
+  technische Identität des Connectors anlegen oder durch Umbenennen besetzen kann oder unter dem sich jemand anmeldet.
+  Dasselbe gilt für den Platzhalter einer Gruppe, den die Abbildung nennt. Das System prüft das nicht und zieht Verweise
+  nicht selbsttätig nach. Ein Verzeichnis ohne diese Eigenschaft braucht einen eigenen Connector.
+- g) Voraussetzung ist außerdem, dass Verweise, die ein Konto nach seinem Namen nennen (etwa `memberUid`), beim Löschen
+  und Umbenennen des Kontos entfernt bzw. nachgezogen werden; das System tut das nicht selbsttätig und prüft es nicht.
+- h) Verweise finden und entfernen: Das System stellt für ein LDAP-Ziel Funktionen bereit, mit denen ein Principal die
+  Verweise nach Distinguished Name und nach Namen auf ein ehemaliges Konto in den Suchbasen und Attributen findet, die
+  er nennt, ohne etwas zu ändern, und gefundene Verweise allein auf seinen ausdrücklichen Aufruf entfernt. Suchen und
+  Entfernen brauchen je eine eigene Berechtigung (Deny-by-default, LH-FA-06) und nutzen eine Anmeldung am Verzeichnis,
+  die der Betreiber getrennt von der des Connectors festlegt; jedes Entfernen ist auditiert, auch ein abgewiesenes.
+  Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen, zeigt das Suchen ihn, und diese Verweise
+  entfernt das System allein mit der ausdrücklichen Angabe des Aufrufers dazu. Nichts wird selbsttätig gesucht oder
+  entfernt. Nicht gefunden werden Verweise außerhalb der genannten Suchbasen und Attribute, auch in anderen Datenbanken
+  des Verzeichnisses, Verweise, die diese Anmeldung nicht lesen darf, und Verweise außerhalb des Verzeichnisses, etwa in
+  sudoers-Dateien; ob ein anderer Eintrag den Namen trägt, prüft das System allein in den dafür genannten Suchbasen,
+  und nicht zugesagt ist das für einen Eintrag, der erst während des Entfernens entsteht.
 
 **Akzeptanzkriterien:**
 
@@ -2151,9 +2191,20 @@ LH-RB-09).
   zulässt. Wenn: ihr letztes verwaltetes Mitglied entzogen wird und die Aufträge ausgeführt werden. Dann: besteht die
   Gruppe im Verzeichnis weiter, und der Connector ruft kein Löschen einer Gruppe auf.
 - **Boundary (Umbenennen, Verschieben, Löschen):** Gegeben: Ein Verzeichnis, das die Voraussetzung nach f) erfüllt, und
-  ein verwalteter Benutzer in einer verwalteten und einer fremden Gruppe. Wenn: Aufträge ihn umbenennen, verschieben und
-  löschen und danach unter einem früheren Distinguished Name ein neuer Eintrag entsteht. Dann: nennt keine Gruppe einen
-  früheren Distinguished Name, und der neue Eintrag ist in keiner dieser Gruppen.
+  ein verwalteter Benutzer in einer verwalteten Gruppe und in fremden, in einer davon als einziges Mitglied. Wenn:
+  Aufträge ihn umbenennen, verschieben und löschen und danach unter einem früheren Distinguished Name ein neuer Eintrag
+  entsteht. Dann: nennt keine Gruppe einen früheren Distinguished Name, und der neue Eintrag ist in keiner dieser
+  Gruppen.
+- **Happy Path (Verweise finden und entfernen):** Gegeben: Ein gelöschtes Konto, dessen Namen und Distinguished Name
+  Gruppen in zwei Suchbasen nennen, und ein dazu berechtigter Principal. Wenn: er in einer der beiden sucht und die
+  gefundenen Verweise entfernt. Dann: ändert das Suchen nichts, danach nennt keine gefundene Gruppe das Konto, die
+  Gruppe in der nicht genannten Suchbasis ist unverändert, und das Entfernen steht im Audit.
+- **Boundary (Name wieder vergeben):** Gegeben: Verweise nach Namen auf ein gelöschtes Konto und ein neues Konto mit
+  demselben Namen. Wenn: gesucht und danach ohne die ausdrückliche Angabe entfernt wird. Dann: zeigt das Suchen das neue
+  Konto, und das Entfernen wird abgewiesen, ohne etwas zu ändern.
+- **Negative (Verweise ohne Erlaubnis):** Gegeben: Ein Principal ohne die Berechtigung zum Entfernen. Wenn: er einen
+  Verweis entfernen will. Dann: wird das mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und
+  auditiert, und nichts ist geändert.
 
 **Out-of-Scope:** Das System als LDAP-Server oder Verzeichnisdienst; Zusagen für andere Verzeichnisdienste als das
 Referenzverzeichnis (Active Directory ist ein eigenes Ziel, LH-FA-44); das Löschen von Gruppen; Verwaltung oder
@@ -2210,7 +2261,8 @@ Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
   eine andere Gruppe nennt, wird abgewiesen. Nach der Pflichtkonfiguration (LH-FA-05 e)) ist der technischen Identität
   ihre eigene Entity über Kennung und Namen verwehrt, und das System liest und ändert sie nicht. Voraussetzung ist, dass
   keine Gruppe unter dem Namenspräfix eine Policy außerhalb der Positivliste trägt oder Mitglied einer Gruppe ist, die
-  eine solche trägt, und dass keine Policy Rechte aus den Metadaten einer Entity ableitet; das System prüft das nicht.
+  eine solche trägt, und dass keine Policy Rechte aus den Metadaten einer Entity oder Gruppe ableitet; das System prüft
+  das nicht.
   Nicht zugesagt ist, dass das System unter der Pflichtkonfiguration die Policies einer Entity oder Gruppe ändert oder
   entzieht, die eine Policy außerhalb der Positivliste trägt; ein solcher Auftrag gilt nie als erfolgreich, und seine
   übrigen Entzüge führt das System aus (LH-FA-05 p)).
@@ -2298,7 +2350,7 @@ Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung: LH-RB-11).
 - h) Der Entzug einer Rollenmitgliedschaft eines Datenbankkontos gilt erst als ausgeführt, wenn das Konto die Rolle
   nicht mehr unmittelbar führt, gleich wer sie vergeben hat. Bleibt eine Mitgliedschaft bestehen, die ein anderer
   vergeben hat, gilt der Auftrag nie als erfolgreich und endet im dauerhaften Fehlerstatus; die übrigen verlangten
-  Änderungen, auch das Sperren der Anmeldung, führt das System aus.
+  Änderungen, auch das Sperren der Anmeldung, führt das System aus, neue Rechte ausgenommen (LH-FA-05 p)).
 - i) Tabellen-, Spalten- und Schemanamen der Abbildung und bei Datenbankkonten und -rollen auch Konto- und Rollennamen,
   die länger als 63 Byte (UTF-8) sind, weist das System ab, bevor es dafür die Datenbank aufruft.
 - j) Die Kennung eines Datenbankkontos ist nicht sein Name: Ein gelöschtes und unter gleichem Namen neu angelegtes Konto
@@ -2335,8 +2387,8 @@ Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung: LH-RB-11).
     noch in Protokollen.
 - **Negative (fremd vergebene Mitgliedschaft):** Gegeben: Ein verwaltetes Datenbankkonto mit einer Rolle, die außer dem
   Connector auch der Betrieb vergeben hat, und eines, dem sie allein der Betrieb vergeben hat. Wenn: der Entzug
-  ausgeführt wird. Dann: gilt keiner der Aufträge als erfolgreich, beide enden im dauerhaften Fehlerstatus, und die vom
-  Connector vergebene Mitgliedschaft ist entfernt.
+  ausgeführt wird. Dann: gilt keiner der Aufträge als erfolgreich, beide enden im dauerhaften Fehlerstatus, die vom
+  Connector vergebene Mitgliedschaft ist entfernt, und eine zugleich verlangte neue Mitgliedschaft ist nicht gesetzt.
 - **Negative (zu langer Name):** Gegeben: Ein vorhandenes Datenbankkonto mit einem 63 Byte langen Namen und ein
   Sollzustand mit einem längeren Namen, der mit diesem beginnt. Wenn: der Auftrag ausgeführt wird. Dann: endet er im
   dauerhaften Fehlerstatus ohne Aufruf der Datenbank, und das Konto bleibt unverändert.
@@ -5224,12 +5276,14 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Jede produktive Trust Boundary und jeder privilegierte Datenfluss muss einem versionierten Threat
   Model zugeordnet sein; jede als hoch/kritisch eingestufte Bedrohung benötigt eine geprüfte Gegenmaßnahme oder eine
   ausdrückliche, befristete Risikoakzeptanz des Security Owners (höchstens 90 Tage, einmal um höchstens 90 Tage
-  verlängerbar). Die Risikoakzeptanz ist durch Signatur nachgewiesen (LH-QA-18 d)); eine weitere Akzeptanz derselben
-  Bedrohung ist die Verlängerung.
+  verlängerbar). Die Risikoakzeptanz ist durch Signatur nachgewiesen (LH-QA-18 d)), und für sie gilt die Betriebsart
+  nach LH-QA-18 f); eine weitere Akzeptanz derselben Bedrohung ist die Verlängerung.
 - **Messmethode:** Review der DFDs, Bedrohungs-IDs und Traceability-Matrix; CI prüft fehlende Pflichtfelder/Referenzen,
   jede Vertrauensgrenze und jeden Datenfluss des Modells ohne zugeordnete Bedrohung sowie abgelaufene, zweimal
   verlängerte und nicht gültig unterschriebene Risikoakzeptanzen. Gegenproben: eine neue Vertrauensgrenze und ein neuer
-  Datenfluss ohne Bedrohung lassen die Prüfung scheitern. Fachliches Security-Review bleibt erforderlich.
+  Datenfluss ohne Bedrohung lassen die Prüfung scheitern; eine von der antragstellenden Person selbst genehmigte
+  Risikoakzeptanz lässt sie im Zwei-Personen-Betrieb scheitern und ist im Ein-Personen-Betrieb zulässig und als
+  Selbstfreigabe ausgewiesen. Fachliches Security-Review bleibt erforderlich.
 
 #### LH-QA-13 — Regelpaket-Integrität, Privilegientrennung und Audit-Integrität
 
@@ -5339,6 +5393,19 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   - e) Die Advisory- und Lizenzdaten, die die Prüfung nutzt, darunter die KEV-Liste, werden vor der Prüfung auf Herkunft
     und Unversehrtheit geprüft: Der Release-Prozess hat sie über eine geprüfte Verbindung von den benannten Quellen
     bezogen, und sie sind seit dem Bezug unverändert; sonst gibt es keine Freigabe.
+  - f) Für die Genehmigungen nach d) gilt eine [Betriebsart](#glossar-betriebsart-genehmigungen); Vier-Augen-Regeln im
+    laufenden System berührt sie nicht. Vorgabe ist der Zwei-Personen-Betrieb: Antragsteller und Genehmiger sind
+    verschiedene Personen, und die gemeinsame Freigabe eines inkompatiblen Release kommt von zwei verschiedenen
+    Personen. Im Ein-Personen-Betrieb darf der Genehmiger der Antragsteller sein, und eine Person darf Release-Manager
+    und Security Owner zugleich sein und die Signaturen beider Rollen leisten; alles Übrige nach a), b) und d) gilt
+    unverändert. Den Ein-Personen-Betrieb setzt allein eine geschützte Einstellung des Release-Prozesses mit
+    ausdrücklicher Begründung; eine Angabe im geprüften Stand setzt ihn nicht, und ohne die Einstellung gilt der
+    Zwei-Personen-Betrieb. Maßgeblich ist die Betriebsart bei der Prüfung. Der Release-Nachweis weist die Betriebsart
+    aus und je angewandter Genehmigung, ob sie eine Selbstfreigabe ist: Der Genehmiger ist der Antragsteller, oder die
+    gemeinsame Freigabe stammt von einer Person. Personen unterscheidet die Prüfung an den Principals, die der
+    Vertrauensanker der Genehmigungen und die Genehmigung nennen; nicht zugesagt ist, dass sie erkennt, dass zwei
+    Principals dieselbe Person sind, dass der genannte Antragsteller den Antrag gestellt hat oder dass die Einstellung
+    geschützt ist.
 - **Messmethode:** Negative Gate-Fixtures, Bericht-/Freigabeprüfung und verifizierter Veröffentlichungsnachweis;
   Schwellenwerte, Lizenzklassen und Fristen werden als Fixtures an der Grenze geprüft: CVSS-3.1-Basiswert 3,9 (nicht
   blockiert), 4,0 und 6,9 (ohne Ausnahme blockiert, mit einer Ausnahme von höchstens 30 Tagen zulässig) und 7,0 (ohne
@@ -5348,7 +5415,12 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   unvollständige oder fremde Advisory-Daten (keine Freigabe); eine Gate-Konfiguration, die Schwelle, Lizenzklassen,
   Höchstdauern oder den Vertrauensanker der Herkunftsnachweise anders setzt (abgewiesen); die tägliche Neubewertung wird
   mit einem neu veröffentlichten Advisory zu einem bereits veröffentlichten Release geprüft, das binnen eines Tages
-  einen Befund mit der Frist von 7 Tagen erzeugt.
+  einen Befund mit der Frist von 7 Tagen erzeugt. Betriebsarten: eine selbst genehmigte Ausnahme und eine gemeinsame
+  Freigabe durch eine Person werden im Zwei-Personen-Betrieb und ohne Einstellung abgewiesen und sind im
+  Ein-Personen-Betrieb zulässig und als Selbstfreigabe ausgewiesen; ein Ein-Personen-Betrieb ohne Begründung oder allein
+  im geprüften Stand angegeben ergibt keine Freigabe; im Ein-Personen-Betrieb werden eine Ausnahme über der Höchstdauer,
+  eine zweite Verlängerung, eine fehlende Signatur und ein nicht freigebbarer Verstoß wie im Zwei-Personen-Betrieb
+  abgewiesen; ein Release-Nachweis ohne Betriebsart oder mit unzutreffender Angabe zur Selbstfreigabe wird abgewiesen.
 
 #### LH-QA-19 — Architekturkonformität: prüfbare Ausnahmen und Durchsetzung
 
@@ -5941,6 +6013,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-berechtigungsbericht"></a>Berechtigungsbericht | Abruf und Export je Mandant, wer welche Rolle und welchen Zugriff aus einem Zugriffsangebot hat, seit wann, bis wann und mit welcher Herkunft (LH-FA-43) |
 | <a id="glossar-berechtigungsmodell"></a>Berechtigungsmodell | Je Mandant der Teil des Regelkatalogs, aus dem die ausgelieferte Policy entscheidet: welche Rollen, Beziehungen und Bedingungen was erlauben oder verbieten, mit erwarteten Entscheidungen als Prüffällen; versioniert, als privilegierte Regeländerung von Ersteller und Freigebendem unterschrieben (LH-FA-14) und ohne Erlaubnis der Policy aktivierbar (LH-FA-50 e)). Daneben hat die Installation ein eigenes Berechtigungsmodell allein für die Mandantenverwaltung (LH-FA-50 j)). Nicht das Objektmodell, das die Typen deklariert |
 | <a id="glossar-bestandsaufnahme"></a>Bestandsaufnahme | Angefordertes, nur lesendes Erfassen aller Konten eines Ziels im Geltungsbereich mit Einstufung als verwaltet, technische Identität, ausgenommen, zuordenbar, nicht zuordenbar, mehrdeutig oder verwaist (LH-FA-46) |
+| <a id="glossar-betriebsart-genehmigungen"></a>Betriebsart der Genehmigungen | Zwei-Personen-Betrieb (Vorgabe) oder Ein-Personen-Betrieb für Ausnahmen, Risikoakzeptanzen und die gemeinsame Freigabe eines inkompatiblen Release im Projekt (LH-QA-18 f)); nicht die [Vier-Augen-Regel](#glossar-vier-augen-regel) des laufenden Systems |
 | <a id="glossar-blf"></a>BLF | Business Logic Framework: der framework- und domänenunabhängige Kotlin/JVM-Kern |
 | <a id="glossar-blf-kern"></a>BLF-Kern | Domain des Frameworks: domänenneutrales Objektmodell, Regeln, Engine, Prozesse, Katalog und Security; kennt weder IAM noch ein Produkt |
 | <a id="glossar-boundary"></a>Boundary | Grenzfall, der definiertes Verhalten verifiziert |
@@ -6007,7 +6080,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-regelpaket"></a>Regelpaket | Gemeinsam versioniertes, geprüftes und freigegebenes Bündel deklarativer Regeln; es gehört genau einem Mandanten (LH-FA-36) oder, mit dem Berechtigungsmodell der Installation, der Installation (LH-FA-50 j)) |
 | <a id="glossar-registrierung"></a>Registrierung | Bei der Initialisierung des Frameworks (LH-FA-09): Ableitung des Snapshots aus den Typmodulen und Prüfung der Typdeklarationen; eine ungültige Deklaration lässt die Initialisierung scheitern (LH-FA-01) |
 | <a id="glossar-release-gate"></a>Release-Gate | Gesamtheit der Prüfungen, die vor einer Veröffentlichung bestanden sein müssen; bei einem Fehler wird nichts publiziert (LH-FA-19) |
-| <a id="glossar-release-manager"></a>Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei |
+| <a id="glossar-release-manager"></a>Release-Manager | Rolle, die einen Release verantwortet; gibt einen inkompatiblen Release gemeinsam mit dem Security Owner frei; im Ein-Personen-Betrieb darf dieselbe Person beide Rollen tragen (LH-QA-18 f)) |
 | <a id="glossar-release-nachweis"></a>Release-Nachweis | Archivierter Nachweis der Release-Prüfungen (Gates, Berichte und Laufnachweise) zu genau einem Release (LH-QA-26) |
 | <a id="glossar-restore"></a>Restore | Wiederherstellung der Datenhaltung aus einer Sicherung nach einem Totalausfall (LH-QA-08) |
 | <a id="glossar-restrict-semantik"></a>Restrict-Semantik | Ein Objekt wird nur gelöscht, wenn keine eingehende Referenz mehr auf es besteht; kaskadierendes Löschen gibt es nicht; die Verweise auf Vorgesetzte und verantwortliche Identität und die über Anfragen entstandenen Zugriffe einer gelöschten Identität hindern das Löschen nicht, unter den Bedingungen dort auch nicht die Beziehungen zu ihren verwalteten Konten (LH-FA-02) |
@@ -6020,7 +6093,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
 | <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
-| <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
+| <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, die im Ein-Personen-Betrieb (LH-QA-18 f)) fehlen darf, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
 | <a id="glossar-service-account"></a>Service-Account | Benutzer, unter dem ein Client eines Keycloak-Realms selbst Tokens erhält; Client und Service-Account legt der Betrieb an. Rechte erhält er über eine [Dienstidentität](#glossar-identitaetsart) und allein aus genehmigten Anfragen (LH-FA-25, LH-FA-39) |
 | <a id="glossar-slo"></a>SLO | Verbindlich vereinbartes Service-Level-Ziel; die Zielwerte stehen in LH-QA-05, LH-QA-06 und LH-QA-08 |
 | <a id="glossar-snapshot"></a>Snapshot | Unveränderlicher, versionierter Stand der aus den registrierten Typen abgeleiteten Schemametadaten oder eines Regelpakets, auf den sich eine Auswertung festlegt; ein Schema-Snapshot wird beim Start aus den registrierten Typen abgeleitet (LH-FA-01), und seine Versionskennung folgt aus seinem Inhalt (LH-FA-07) |
@@ -6155,3 +6228,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.86.0 | 2026-11-30 | Globale Out-of-Scope-Punkte: die Abgrenzung gegen ein fremdes Produkt ist gestrichen | — |
 | 0.87.0 | 2026-11-30 | Entfernen der Audit-Ereignisse eines gelöschten Mandanten und globale bzw. verbindungsbezogene Abweichungen der Transportabsicherung stehen im Audit der Installation; Pseudonymisierung: kein Wert für die Policy vor dem Speichern, kein Abgleichsmerkmal, keine externe Kennung und kein Zielname aus pseudonymisierten Attributen, Suchwert nie in der Anfrageadresse, Audit jeder abgewiesenen Gleichheitsabfrage mit benannten Ausnahmen, ein Pseudonym bei gleichzeitiger Anlage im Schlüsselwechsel; Löschen eines Mandanten vernichtet die Schlüssel über den Port und lässt sich nach Beginn nicht zurücknehmen; nach einem Restore bleibt allein der wiedergekehrte gelöschte Mandant gesperrt; Liste der Mandanten je Aussteller; jede Zugriffsanfrage braucht Zustimmende; beim Entzug zählt die antragstellende Person, bei Angebotsänderungen auch die vorschlagende; RSA-Signaturschlüssel der Aussteller mindestens 3000 Bit, je Aussteller ausdrücklich auf 2048 bis 4096 Bit einstellbar; Online-Aufbewahrung des Audits mindestens 12 Monate und verlängerbar; ein neuer Pseudonymschlüssel ist auf allen Instanzen lesbar, bevor er aktiv wird; Abweisungen am Aussteller stehen im Audit der Installation; ein Klartext wird zur Rückführung allein unter dem als aktiv erfassten Schlüssel verschlüsselt (LH-FA-06, LH-FA-24, LH-FA-33, LH-FA-36, LH-FA-37, LH-FA-46, LH-FA-50, LH-FA-52, LH-QA-13, Glossar) | — |
 | 0.88.0 | 2026-11-30 | Provisionierung: Entzüge eines Auftrags laufen auch, wenn ein anderer Teil scheitert; Änderungen an gemeinsamen Zielobjekten laufen nacheinander, mit benannter Grenze beim Zurückschreiben von Listen; Abbildungen nennen keine Felder, die Zustand, Anmeldung oder Rechte steuern; die Meldung einer Abweichung nennt ihren Gegenstand; LDAP verlangt ein Verzeichnis, das Verweise nachzieht; Vault: Gruppen allein unter einem Namenspräfix, eigene Entity verwehrt, weitere Voraussetzungen; Lieferkette und Nachweis: ohne Ausnahme blockieren Schwachstellen ab CVSS 4,0, ohne CVSS-3.1-Wert und zur Klärung markierte Befunde; Genehmigungen mit Signatur und eigenem Vertrauensanker; Advisory-Daten auf Herkunft und Unversehrtheit geprüft; Dateivergleich nach der Veröffentlichung; Modulversionen bei der Initialisierung; Gegenproben an Leistungswerten, Bedrohungsabdeckung und Abhängigkeitsbaum; Consumer-Läufe und Abhängigkeitsprüfung als Release-Gate; Migrationsnotiz bei jedem freigegebenen Bruch (LH-FA-17, LH-FA-19, LH-FA-26, LH-QA-05, LH-QA-06, LH-QA-12, LH-QA-16, LH-QA-18, LH-QA-25, LH-RB-13); Governance: nach Ablauf der Antragsfrist keine Genehmigung und keine Ablehnung, auch vor dem Verfall; die Benennung als Genehmigende eines Zugriffsangebots ruht wie die einer Rolle (LH-FA-32, LH-FA-39) | — |
+| 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |

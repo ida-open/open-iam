@@ -270,13 +270,13 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 | Art | Port | Modul |
 |---|---|---|
 | Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort`, `RecalculationJobPort`, `ProcessInstanceQueryPort`, `SchemaQueryPort`, `IssuerRejectionPort` | `blf-api` |
-| Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
+| Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort`, `TargetReferencePort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
 | Driven | Persistenz (`UnitOfWork`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CounterStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `PolicyDataSource`) | `blf-api` |
 | Driven | `MessagePublisher`, `ProcessExecution`, `ObservabilityPort`, `SecretProvider`, `AuditKeyProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |
 | Driven | `PolicyPort`, `SystemRoleProvider`, `CursorKeyProvider` | `blf-api` |
 | Driven | `LookupKeyProvider`, `DeletionLogArchive`, `DurableMarkArchive`, `Clock` | `blf-api` |
 | Driven | `IdentitySource` | `open-iam-identity` |
-| Driven | `ProvisioningTarget` | `open-iam-provisioning` |
+| Driven | `ProvisioningTarget`, `TargetReferences` | `open-iam-provisioning` |
 
 ## Nachschlagen: Besonderheiten je Port
 
@@ -374,17 +374,24 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   - **Entzüge zuerst:** Senden Sie Deaktivieren, Löschen und Entziehen vor jeder anderen Änderung und bevor Sie prüfen,
     was nur die übrigen brauchen (Definitionen, Fähigkeiten, Werte). Weist Ihr Ziel einen Entzug ab, senden Sie die
     übrigen dennoch. Schreiben Sie sie fest, bevor Sie weitermachen, nötigenfalls in eigenen Aufrufen oder
-    Transaktionen. Vor der Bestätigung einer zugeordneten Übernahme schreiben Sie zuerst die Attribute.
+    Transaktionen. Neue Zuordnungen, das Aktivieren und freigeschaltete Felder schreiben Sie erst, wenn alle Entzüge
+    gelungen sind, sonst gar nicht. Vor der Bestätigung einer zugeordneten Übernahme schreiben Sie zuerst die Attribute,
+    ohne freigeschaltete.
   - **Gemeinsame Zielobjekte:** Können Aufträge verschiedener Konten dasselbe Objekt ändern, etwa die Mitglieder einer
     Gruppe, rufen Sie `lockShared` vor jeder Änderung und vor dem Lesen, auf das sie sich stützt. Bilden Sie für
     dasselbe Objekt immer denselben Schlüssel, gleich auf welchem Weg Sie es erreichen. Nach `STOP` schreiben Sie nicht.
     Das Framework erzwingt den Aufruf nicht; allein der Vertragsfall belegt ihn.
   - Weisen Sie in `checkMapping` Attribute ab, über die Ihr Ziel Zustand, Anmeldung oder Rechte eines Kontos steuert.
+    Was ein Betrieb bewusst pflegen darf, lassen Sie nur mit Eintrag in `releasedFields` zu; Zustand, Anmeldegeheimnis,
+    Mitgliedschaft und Strukturfelder nie.
   - Fehler stehen in `ConnectorFailure`, nicht in Ausnahmen. Sie bewerten weder Berechtigungen noch Lebenszyklus.
   - Verbinden Sie sich allein mit den Gegenstellen der Betreiberbindung; bei einem eigenen Connector erzwingt das
     Framework das nicht, nur der Vertragsfall belegt es.
   - Seien Sie für gleichzeitige Aufrufe verschiedener Konten sicher.
   - Das Testkit führt dafür Vertragsfälle; sie müssen bestehen.
+- `TargetReferences` (optional): `find` liest allein und liefert vollständig oder einen Fehler; `remove` entfernt genau
+  den genannten Wert, nachdem `lockShared` zugesagt hat, und ersetzt nichts. Die Zugangsdaten sind die der
+  Verweisfunktionen. Das Testkit führt dafür Vertragsfälle.
 - `ProcessExecution`: `wake` und `cancel` sind idempotent und gelingen erst, wenn die Engine den Auftrag dauerhaft
   angenommen hat. Rufen Sie `advance` mindestens einmal und wiederholen Sie nach Ausnahme oder ausbleibender Antwort
   **ohne Höchstzahl**; folgen Sie `CONTINUE`, `WAIT` (mit `delay`) und `DONE`. An die Engine gehen allein Mandant,

@@ -25,6 +25,9 @@ Die Konfiguration eines Mandanten nennt nur ihre Kennung, nie ein Secret.
 **Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`). Eine
 Zielbindung kann außerdem die [Erklärung zur Eindeutigkeit](#eindeutige-benutzer-und-entities-erklären) tragen.
 
+**Für das Entfernen von Verweisen (LDAP, optional):** Nennen Sie in der Zielbindung zusätzlich `referenceSecretRefs`,
+die Verweise auf die Zugangsdaten eines eigenen Kontos. Keiner davon darf auch unter `secretRefs` stehen.
+
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen). Ohne übernommene Bindung scheitern
 Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
 nicht aufgebaut (`BINDING_VIOLATION`).
@@ -82,14 +85,15 @@ sie brauchen, steht deshalb vorher.
 4. Der Betreiber [begrenzt die Rechte im Ziel](betrieb-rechte-im-ziel.md) passend zur entworfenen Positivliste.
 5. Eine Person legt die Abbildung vor (`proposeMapping`, `provisioning.mapping.change`).
 6. Eine andere Person prüft den Inhalt und gibt genau ihn frei (`approve`, `provisioning.mapping.approve`) oder lehnt
-   ab (`reject`). Der Vorlegende kann zurückziehen (`withdraw`).
+   ab (`reject`). Der Vorlegende kann zurückziehen (`withdraw`). Freigeschaltete Felder nennt die offene Änderung unter
+   `releasedFields`: Prüfen Sie jedes.
 
 **Erfolg:** Die Änderung ist `APPLIED`, der Stand wirksam.
 **Wirkung:** Der Sollzustand aller betroffenen Identitäten folgt dem neuen Stand: Es entstehen Aufträge, die Konten
 anlegen, ändern, Zuordnungen setzen oder entziehen. Bereits vorhandene Aufträge behalten ihre Abbildung.
 
 **Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis, unbekanntes Feld, ein
-[ausgeschlossenes Feld](#nachschlagen-ausgeschlossene-felder-je-ziel), bei Vault eine Gruppe ohne das Namenspräfix, bei
+[gesperrtes Feld](#nachschlagen-gesperrte-felder-je-ziel), bei Vault eine Gruppe ohne das Namenspräfix, bei
 SCIM, LDAP und Active Directory Identitäten auf einer Gruppenklasse oder ein
 [Wechsel der Objektklasse](#die-objektklasse-der-identitäten-wechseln) bei vorhandenen Konten),
 `TARGET_CHANGE_PENDING` (je Ziel ist höchstens
@@ -100,7 +104,7 @@ Dienstkonten](#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben), 
 Programme](#einem-programm-rechte-in-keycloak-geben)). **Freigabesperre:** `ACCESS_DENIED` auch,
 solange die vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist; ablehnen und zurückziehen geht.
 
-**Grenzen:** Das Framework weist allein die [ausgeschlossenen Felder](#nachschlagen-ausgeschlossene-felder-je-ziel) ab.
+**Grenzen:** Das Framework weist allein die [gesperrten Felder](#nachschlagen-gesperrte-felder-je-ziel) ab.
 Weitere Felder, aus denen ein Zielsystem oder ein nachgelagerter Dienst Rechte ableitet, etwa eigene Attribute oder
 Spalten Ihrer Anwendungstabellen, erkennt es nicht. Prüfen Sie vor der Freigabe, welche Attribute die Abbildung
 schreibt. Prüfen Sie auch,
@@ -108,6 +112,31 @@ schreibt. Prüfen Sie auch,
 
 **Hinweis:** Vorlegende und freigebende Person werden nicht auf eigene Vorteile geprüft; sie stehen gemeinsam dafür ein.
 Ohne Identitätsverwaltung vergleicht das Framework nur Principals: Eine Person mit zwei Principals ändert dann allein.
+
+## Ein gesperrtes Feld freischalten
+
+**Wann:** wenn Sie ein [freischaltbares Feld](#nachschlagen-gesperrte-felder-je-ziel) aus Stammdaten pflegen wollen,
+etwa `emailVerified` oder `orgUnitPath`.
+
+> **Ein solches Feld kann Rechte oder eine Anmeldung außerhalb der Positivliste geben.** Wer das Quellattribut ändern
+> darf, ändert dann auch diese Wirkung im Ziel. Klären Sie das vor der Freigabe und beschränken Sie das Ändern des
+> Quellattributs.
+
+**Voraussetzungen:** wie beim [Ändern eines Ziels](#ein-ziel-einrichten-und-ändern); die technische Identität darf das
+Feld im Ziel schreiben.
+
+1. Nennen Sie in der `ObjectMapping` das Feld unter `releasedFields` und unter `attributes`.
+2. Legen Sie die Abbildung vor. Die offene Änderung führt unter `releasedFields` jedes freigeschaltete Feld und mit
+   `added`, ob es neu ist.
+3. Eine andere Person prüft jedes davon und gibt frei oder lehnt ab.
+
+**Erfolg:** Die Änderung ist `APPLIED`; das Audit der Änderung (`MAPPING_CHANGE`) nennt die freigeschalteten Felder, und
+die folgenden Aufträge schreiben das Feld.
+
+**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID`, wenn das Feld fest gesperrt oder nicht freischaltbar ist.
+
+**Zurücknehmen:** Legen Sie eine Abbildung ohne den Eintrag und ohne das Attribut vor. Den Wert im Ziel ändert das
+nicht; berichtigen Sie ihn dort.
 
 ## Die Objektklasse der Identitäten wechseln
 
@@ -721,7 +750,9 @@ entscheidet die Policy auf Typebene.
 
 **Teilweise ausgeführt:** Deaktivieren, Löschen und Entziehen führt ein Auftrag auch dann aus, wenn ein anderer Teil
 scheitert, etwa eine Zuordnung außerhalb der Positivliste, eine fehlende Rolle oder ein abgewiesener Wert. Er endet
-trotzdem nie `VERIFIED`. Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Das gilt nicht,
+trotzdem nie `VERIFIED`. Neue Zuordnungen, das Aktivieren und freigeschaltete Felder führt er erst aus, wenn alle
+Entzüge gelungen sind; scheitert einer, vergibt er in keinem Ziel neue Rechte. Prüfen Sie im Ziel, was ausgeführt ist,
+und beheben Sie die Ursache des Rests. Deaktivieren und Entziehen unterbleiben nur,
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
 Selbsttest oder wenn das Zielsystem ihn abweist.
 
@@ -814,6 +845,47 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 - Unbestimmte berechnete Werte vergleicht und korrigiert sie nicht.
 - Ein selbst aktiviertes neues Active-Directory-Konto gilt nicht als Drift, solange das Framework es nicht selbst
   deaktiviert hat.
+
+## Verweise auf gelöschte LDAP-Konten entfernen
+
+**Anlass:** Nach dem Löschen oder Umbenennen eines Kontos in einem LDAP-Ziel, vor allem für Verweise nach Namen wie
+`memberUid`, die das Verzeichnis nicht nachzieht. Das Framework sucht und entfernt nie selbsttätig.
+
+**Voraussetzungen:**
+
+- ein eigenes Konto im Verzeichnis, in der Zielbindung unter
+  [`referenceSecretRefs`](#betreiberbindungen-übergeben) ([Rechte](betrieb-rechte-im-ziel.md#ldap-ldap)),
+- die Berechtigungen `provisioning.reference.read` zum Suchen und `provisioning.reference.remove` zum Entfernen,
+- der frühere DN bzw. Name. Halten Sie ihn vor dem Löschen oder Umbenennen fest; das Framework nennt ihn danach nicht.
+
+**Schritte:**
+
+1. Rufen Sie `find` des Ports `TargetReferencePort` auf, mit `targetId` und:
+   - `formerDn` und den Attributen für DN-Verweise (`dnAttributes`, etwa `member`, `uniqueMember`),
+   - `formerNames`, den Attributen für Namen (`nameAttributes`, etwa `memberUid`) und, um eine Neuvergabe zu erkennen,
+     `accountBaseDns` und `accountNameAttribute` (etwa `uid`),
+   - `searchBaseDns`: jede Basis, in der Sie suchen.
+2. Prüfen Sie `references` und `holders`. **Steht unter `holders` ein Eintrag, trägt inzwischen ein anderes Konto den
+   Namen oder DN.** Ein Verweis kann dann zu ihm gehören; klären Sie das je Verweis.
+3. Rufen Sie `remove` mit derselben Anfrage, den ausgewählten Verweisen und `findingsDigest` auf. Verweise mit einem
+   Wert aus `holders` entfernt das Framework nur mit `includeHeld`.
+
+**Erfolg:** Jeder Verweis ist `REMOVED` oder war es schon (`NOT_FOUND`); das Audit führt `REFERENCE_REMOVAL`.
+
+**Wenn es scheitert:**
+
+| Fehlerbild | Abhilfe |
+|---|---|
+| `REFERENCE_STATE_CHANGED` | Der Stand hat sich geändert: erneut suchen und prüfen |
+| `REFERENCE_NAME_IN_USE` | Ein anderes Konto trägt den Wert: Verweise prüfen, dann bewusst mit `includeHeld` |
+| `KEPT` | Das Verzeichnis lässt den Wert nicht entfernen, etwa den einzigen `member` einer Gruppe: von Hand ersetzen |
+| `ACCESS_DENIED` | Berechtigung fehlt |
+| `CONNECTOR_CONFIGURATION_INVALID` | Die Zielbindung nennt keine `referenceSecretRefs` |
+| `PORT_NOT_CONFIGURED` | Für das Ziel ist keine Umsetzung von `TargetReferences` eingebunden |
+
+**Nicht gefunden werden** Verweise in Basen und Attributen, die Sie nicht nennen, auch in anderen Datenbanken, Verweise,
+die das Konto nicht lesen darf, und Verweise außerhalb des Verzeichnisses, etwa in `sudoers`-Dateien. Ein Konto mit dem
+Namen erkennt die Funktion allein unter `accountBaseDns`, und nicht, wenn es erst während des Entfernens entsteht.
 
 ## Quellobjekte versorgen, die keine Identitäten sind
 
@@ -948,7 +1020,7 @@ ObjectMapping {
   attributes[] { target, sourceAttributeId },
   disableConvention? { attribute, enabledValue, disabledValue },
   statusColumn?      { column, enabledValue, disabledValue },
-  placeholderMemberDn?, namePatterns[]?,
+  placeholderMemberDn?, namePatterns[]?, releasedFields[]?,
   table?: { name, keyColumns[], preselectedKeyColumn?,
             assignments?: { name, subjectKeyColumns[], roleColumn } }
 }
@@ -987,7 +1059,8 @@ grant { kind, name, qualifier? }
   (`PRIVILEGE_EXCEEDED`).
 - `correlation` ist das Abgleichsmerkmal; wo das Ziel das Feld festlegt (Keycloak: `username`), gilt allein dieses.
 - `attributes`, Abgleichsmerkmal und Kennzeichen nennen kein
-  [ausgeschlossenes Feld](#nachschlagen-ausgeschlossene-felder-je-ziel).
+  [gesperrtes Feld](#nachschlagen-gesperrte-felder-je-ziel), ein freischaltbares ausgenommen mit Eintrag in
+  `releasedFields`.
 - Abgleichsmerkmal, `namingAttribute`, JDBC-Schlüsselspalten und jedes Feld, aus dem das Ziel Kennung oder Namen bildet,
   nehmen kein [pseudonymisiertes Attribut](pseudonymisierung.md#die-pseudonymisierung-einrichten)
   (`CONNECTOR_CONFIGURATION_INVALID`). Macht ein Release ein solches Attribut nachträglich pseudonymisiert, enden
@@ -1008,27 +1081,34 @@ grant { kind, name, qualifier? }
 | `jdbc:postgresql`, `APPLICATION_TABLES` | `mode`, `schema` | `row` | `ROLE` | `table`, `statusColumn` |
 | `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `mode` | `login` | `ROLE` | `namePatterns` |
 
-## Nachschlagen: Ausgeschlossene Felder je Ziel
+## Nachschlagen: Gesperrte Felder je Ziel
 
-Diese Felder steuern Zustand, Anmeldung oder Rechte. Die Abbildung nennt sie weder als Attribut noch als
-Abgleichsmerkmal oder Kennzeichen (`CONNECTOR_CONFIGURATION_INVALID`), ebenso wenig das Feld aus `disableConvention`
-oder `statusColumn`. Groß- und Kleinschreibung zählt nicht. Eine Ausnahme gibt es nicht; wer ein solches Feld pflegen
-muss, braucht einen eigenen Connector. Den Zustand setzt das Framework aus dem Lebenszyklus, Zuordnungen allein aus der
-Positivliste.
+Die Abbildung nennt diese Felder weder als Attribut noch als Abgleichsmerkmal oder Kennzeichen
+(`CONNECTOR_CONFIGURATION_INVALID`). Groß- und Kleinschreibung zählt nicht.
 
-| Ziel | Ausgeschlossen |
-|---|---|
-| `keycloak` | `enabled`, `requiredActions`, `credentials`, `disableableCredentialTypes`, `emailVerified`, `totp`, `federationLink`, `federatedIdentities`, `serviceAccountClientId`, `realmRoles`, `clientRoles`, `groups`, `clientConsents`, `notBefore`, `access` |
-| `scim` | `active`, `password`, `groups`, `members`, `roles`, `entitlements`, `x509Certificates` (auch mit Schema-URN, Unterattribut oder Filter) |
-| `ldap` | `objectClass`, `userPassword`, `userCertificate`, `userPKCS12`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `authzTo`, `authzFrom`, `pwdAccountLockedTime`, `pwdPolicySubentry`, `pwdReset`, `shadowExpire`, `uidNumber`, `gidNumber`, `sshPublicKey`; Angaben als OID |
-| `active-directory` | `objectClass`, `userAccountControl`, `unicodePwd`, `userPassword`, `pwdLastSet`, `accountExpires`, `lockoutTime`, `primaryGroupID`, `member`, `memberOf`, `adminCount`, `sIDHistory`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `logonHours`, `userWorkstations`, `nTSecurityDescriptor`; Angaben als OID |
-| `aws-iam` | `tags`, `path`, `permissionsBoundary` |
-| `aws-identity-center` | `roles` |
-| `google` | `suspended`, `suspensionReason`, `archived`, `password`, `hashFunction`, `changePasswordAtNextLogin`, `isAdmin`, `isDelegatedAdmin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`, `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas` |
-| `vault` | `policies`, `disabled`, `member_entity_ids`, `member_group_ids`, `type` |
-| `azure`, `kubernetes` | jedes Attribut; diese Ziele führen keine Benutzer |
-| `jdbc:postgresql`, `APPLICATION_TABLES` | die Spalte aus `statusColumn`; ist die Kontentabelle auch die der Zuordnungen, deren `roleColumn` |
-| `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `INHERIT`, `LOGIN`, `REPLICATION`, `BYPASSRLS`, `PASSWORD`, `VALID UNTIL`, `CONNECTION LIMIT` |
+- **Fest gesperrt** sind Felder für Zustand, Passwort oder Anmeldegeheimnis, Mitgliedschaften und Rollen sowie
+  Strukturfelder, außerdem das Feld aus `disableConvention` bzw. `statusColumn`. Eine Ausnahme gibt es nicht; wer ein
+  solches Feld pflegen muss, braucht einen eigenen Connector.
+- **Freischaltbar** sind die übrigen: Vorgabe ist gesperrt, und Sie
+  [schalten sie je Abbildung frei](#ein-gesperrtes-feld-freischalten).
+
+| Ziel | Fest gesperrt | Freischaltbar |
+|---|---|---|
+| `keycloak` | `enabled`, `notBefore`, `credentials`, `disableableCredentialTypes`, `totp`, `requiredActions`, `realmRoles`, `clientRoles`, `groups`, `federationLink`, `federatedIdentities`, `clientConsents`, `serviceAccountClientId`, `access` | `emailVerified` |
+| `scim` (auch mit Schema-URN, Unterattribut oder Filter) | `active`, `password`, `groups`, `members`, `roles`, `entitlements` | `x509Certificates` |
+| `ldap` (Angaben als OID sind nie zulässig) | `pwdAccountLockedTime`, `shadowExpire`, `userPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `objectClass` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey` |
+| `active-directory` (Angaben als OID sind nie zulässig) | `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`, `unicodePwd`, `userPassword`, `pwdLastSet`, `primaryGroupID`, `member`, `memberOf`, `sIDHistory`, `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations` |
+| `aws-iam` | `permissionsBoundary` | `tags`, `path` |
+| `aws-identity-center` | `roles` | — |
+| `google` | `suspended`, `suspensionReason`, `archived`, `password`, `hashFunction`, `changePasswordAtNextLogin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`, `isAdmin`, `isDelegatedAdmin` | `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas` |
+| `vault` | `disabled`, `policies`, `member_entity_ids`, `member_group_ids`, `type` | — |
+| `azure`, `kubernetes` | jedes Attribut; diese Ziele führen keine Benutzer | — |
+| `jdbc:postgresql`, `APPLICATION_TABLES` | die Spalte aus `statusColumn`; ist die Kontentabelle auch die der Zuordnungen, deren `roleColumn` | — |
+| `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `LOGIN`, `VALID UNTIL`, `CONNECTION LIMIT`, `PASSWORD`, `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `INHERIT`, `REPLICATION`, `BYPASSRLS` | — |
+
+Bei `ldap` legt das Framework Benutzer als `inetOrgPerson` an. Felder anderer Objektklassen, etwa `uidNumber`,
+`gidNumber` und `sshPublicKey`, lassen sich deshalb nur an Einträgen schreiben, die diese Klassen schon tragen; sonst
+lehnt das Verzeichnis den Wert ab.
 
 ## Nachschlagen: Mehrnutzerklassen je Zielsystem
 
@@ -1111,6 +1191,7 @@ wurde.
 | `provisioning.adoption.configure`, `provisioning.adoption.approve` | Erstübernahme | `TargetAdoptionPort` |
 | `provisioning.order.read` (mit `object.read`) | Aufträge lesen und auflisten | `ProvisioningOrderPort` |
 | `provisioning.order.decide` | Aufträge in der Quarantäne entscheiden, verworfene neu stellen | `ProvisioningOrderPort` |
+| `provisioning.reference.read`, `provisioning.reference.remove` | Verweise auf gelöschte Konten finden bzw. entfernen | `TargetReferencePort` |
 | `inventory.run`, `inventory.read`, `inventory.assign`, `inventory.exempt`, `inventory.exemption.lift` | Bestandsaufnahme | `InventoryPort` |
 | `source.configure`, `source.approve`, `source.remove`, `source.unlink` | Quelle pflegen | `SourcePort` |
 | `source.probe`, `source.run`, `source.release`, `source.report.read` | Läufe | `SourcePort` |
