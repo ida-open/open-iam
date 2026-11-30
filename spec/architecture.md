@@ -256,7 +256,7 @@ flowchart TB
 | `ARC-109` | Zugriffsangebote, Zugriffe und Zugriffsschranke | IAM-Modul `open-iam-access`: Angebote als verwaltete Objekte mit Freigabe durch eine zweite Person (`AccessOfferPort`), Zugriffe mit Gültigkeit und Herkunft (`AccessGrantPort`), Zugriffsschranke auf jedem Weg, Verantwortliche des Zielobjekts (SPEC-423, SPEC-424; [`LH-FA-52`](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
 | `ARC-110` | Bestellkatalog | IAM-Modul `open-iam-governance` am `AccessRequestPort`: lesende Auswahl beantragbarer Rollen, Zugriffsangebote und Zielobjekte mit Suche und Filter, mit derselben Prüfung wie der Antrag (SPEC-413; [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
 | `ARC-111` | Vertretung | IAM-Modul `open-iam-governance`, Driving Port `DeputyPort`: befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren mit Höchstdauer; endet auch durch Lebenszyklus, Wechsel der Vorgesetzten und Sicherheitssperre der Identität der festlegenden Person selbst (SPEC-412) |
-| `ARC-112` | Verweise auf ehemalige Konten | `open-iam-provisioning`: Driving Port `TargetReferencePort` mit Berechtigung, Betreiberbindung und Audit; Driven Port `TargetReferences`, den der LDAP-Connector (`ARC-052`) umsetzt; Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf mit eigener Anmeldung, nichts selbsttätig (SPEC-501) |
+| `ARC-112` | Verweise auf ehemalige Konten | `open-iam-provisioning`: Driving Port `TargetReferencePort` mit Berechtigung, den Basen aus der Betreiberbindung und Audit; Driven Port `TargetReferences`, den der LDAP-Connector (`ARC-052`) umsetzt; Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf mit eigener Anmeldung, nichts selbsttätig (SPEC-501) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
@@ -914,7 +914,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Verifizierter Principal-Kontext; jeder Zugriff wird im Use Case über den Policy-Port entschieden, außer in den Ausnahmen nach SPEC-382 Nr. 5; sonst wird ohne Erlaubnis und bei nicht auswertbarer Policy verweigert | `ARC-026`, `ARC-082` | SPEC-042, SPEC-126, SPEC-382 |
 | Deklarative Regeln ohne Kundencode, unter Budget | `ARC-026` | SPEC-043, SPEC-119 Nr. 4 |
 | Connectoren mit minimalen Rechten, Zieldaten unvertraut; die technische Identität gilt als Administrator ihres Bereichs (SPEC-212) | `ARC-049` bis `ARC-054`, `ARC-074` | SPEC-119 Nr. 5, SPEC-137, SPEC-141, SPEC-212 |
-| Verweise auf ehemalige Konten werden allein auf ausdrücklichen, erlaubten Aufruf entfernt, mit Zugangsdaten, die von denen der Provisionierung getrennt sind, und auditiert | `ARC-112`, `ARC-052` | SPEC-501 |
+| Verweise auf ehemalige Konten werden allein auf ausdrücklichen, erlaubten Aufruf entfernt, mit Zugangsdaten, die von denen der Provisionierung getrennt sind, allein in den vom Betreiber festgelegten Basen und auditiert | `ARC-112`, `ARC-052` | SPEC-501 |
 | Audit und Telemetrie getrennt, keine Secrets in Logs, Traces, Decision Traces | `ARC-026`, `ARC-056`, `ARC-058` | SPEC-029, SPEC-123, SPEC-132 |
 | Manipulation am Audit-Speicher wird über die Kette und signierte Prüfpunkte erkannt; ein Restore wird als ausgewiesene Lücke von Manipulation unterschieden | `ARC-056` | SPEC-123, SPEC-207, SPEC-222 |
 | Replay ohne zusätzliche Berechtigung, authentisierte Service-Identitäten | `ARC-026` | SPEC-053, SPEC-057 |
@@ -1309,8 +1309,9 @@ Connector (SPEC-137).
 **Verweise auf ehemalige Konten (`ARC-112`).** Neben den Aufträgen kann ein berechtigter Principal Verweise auf ein
 ehemaliges Konto finden und entfernen. Der Weg führt über einen eigenen Driving Port zur Anwendungsschicht und über
 einen eigenen Driven Port zum LDAP-Connector (`ARC-052`), mit Zugangsdaten, die die Betreiberbindung (`ARC-090`)
-getrennt von denen der Provisionierung führt; er ist damit eine weitere Vertrauensgrenze zum Zielsystem. Kein Auftrag
-und kein Worker nutzt ihn (SPEC-501).
+getrennt von denen der Provisionierung führt; er ist damit eine weitere Vertrauensgrenze zum Zielsystem. In welchen
+Basen er je Mandant wirkt, führt allein die Betreiberbindung; ob eine Angabe des Aufrufers darin liegt, beantwortet der
+Driven Port, und die Anwendungsschicht prüft es vor jedem Aufruf. Kein Auftrag und kein Worker nutzt ihn (SPEC-501).
 
 ## Messaging — ARC-104 bis ARC-106
 

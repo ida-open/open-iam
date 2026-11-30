@@ -25,8 +25,19 @@ Die Konfiguration eines Mandanten nennt nur ihre Kennung, nie ein Secret.
 **Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`). Eine
 Zielbindung kann außerdem die [Erklärung zur Eindeutigkeit](#eindeutige-benutzer-und-entities-erklären) tragen.
 
-**Für das Entfernen von Verweisen (LDAP, optional):** Nennen Sie in der Zielbindung zusätzlich `referenceSecretRefs`,
-die Verweise auf die Zugangsdaten eines eigenen Kontos. Keiner davon darf auch unter `secretRefs` stehen.
+**Für das Entfernen von Verweisen (LDAP, optional):** Nennen Sie in der Zielbindung zusätzlich beides:
+
+- `referenceSecretRefs`, die Verweise auf die Zugangsdaten eines eigenen Kontos. Keiner davon darf auch unter
+  `secretRefs` stehen.
+- `referenceScope` mit `searchBaseDns` und `accountBaseDns`, je wenigstens ein DN: wo dieser Mandant an diesem Ziel
+  Verweise suchen und entfernen darf und wo seine Konten liegen. Jeder DN gilt mit allem darunter. Ohne diese Angabe
+  wirken die Funktionen nicht.
+
+Nennen Sie in `searchBaseDns` die Teilbäume des Mandanten und eine Gruppe außerhalb allein dann, wenn er dort aufräumen
+soll, möglichst als einzelnen DN der Gruppe. In `accountBaseDns` gehören allein Teilbäume mit Konten dieses Mandanten.
+**Überschneidungen zwischen Mandanten erkennt das Framework nicht:** In einer Gruppe, die Sie für mehrere nennen oder
+in der Konten mehrerer stehen, kann jeder von ihnen Verweise nach Namen entfernen, auch die der anderen. Verweise nach
+DN entfernt er allein auf DN unter seinen eigenen Konto-Basen; überschneiden sich auch diese, schützt nichts.
 
 **Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen). Ohne übernommene Bindung scheitern
 Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
@@ -135,8 +146,24 @@ die folgenden Aufträge schreiben das Feld.
 
 **Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID`, wenn das Feld fest gesperrt oder nicht freischaltbar ist.
 
-**Zurücknehmen:** Legen Sie eine Abbildung ohne den Eintrag und ohne das Attribut vor. Den Wert im Ziel ändert das
-nicht; berichtigen Sie ihn dort.
+**Einen Wert zurücknehmen:** Ändern oder leeren Sie das Quellattribut. Der Auftrag entfernt den bisherigen Wert wie
+einen Entzug, auch wenn ein anderer Teil des Auftrags abgewiesen wird; den neuen Wert schreibt er erst, wenn alle
+Entzüge gelungen sind und nichts abgewiesen ist. Führt das Feld mehrere Werte, gilt das je Wert, und er entfernt auch
+Werte, die ein anderer im Ziel ergänzt hat. Abgleichsmerkmal und Kennzeichen entfernt er nie. Bei AWS IAM braucht
+die technische Identität zum Entfernen von Tags `iam:UntagUser`.
+
+- **Pflichtattribute** (etwa `uidNumber` an Einträgen der Klasse `posixAccount`) lassen sich nicht allein entfernen. Der
+  Connector ersetzt sie in einem Schritt nach den übrigen Entzügen. Wird ein anderer Teil abgewiesen, **bleibt der
+  bisherige Wert**.
+- **Einschränkende Felder** (`userWorkstations`, `msDS-SupportedEncryptionTypes`, `orgUnitPath`, `path`) ändert und
+  leert er erst, wenn alle Entzüge gelungen sind und nichts abgewiesen ist: Ohne ihren Wert wäre mehr erlaubt.
+- Bei anderen Feldern prüfen Sie vor der Freigabe, ob Ihr Ziel gerade ohne den Wert mehr erlaubt, etwa durch eine
+  Regel, die auf das Fehlen eines Tags abstellt.
+- Kann das Framework den neuen Inhalt nicht bestimmen (unbestimmter berechneter Wert, verweigerte Rückführung), bleibt
+  das Feld unverändert.
+
+**Die Freischaltung zurücknehmen:** Legen Sie eine Abbildung ohne den Eintrag und ohne das Attribut vor. Den Wert im
+Ziel ändert das nicht; berichtigen Sie ihn dort.
 
 ## Die Objektklasse der Identitäten wechseln
 
@@ -748,11 +775,13 @@ entscheidet die Policy auf Typebene.
 **Erfolg:** Audit `PROVISIONING_DECISION` (`RESUMED` bzw. `DISCARDED`); ein wiederaufgenommener Auftrag endet
 `VERIFIED`. Ein verworfener ist damit nicht erledigt, siehe oben.
 
-**Teilweise ausgeführt:** Deaktivieren, Löschen und Entziehen führt ein Auftrag auch dann aus, wenn ein anderer Teil
-scheitert, etwa eine Zuordnung außerhalb der Positivliste, eine fehlende Rolle oder ein abgewiesener Wert. Er endet
-trotzdem nie `VERIFIED`. Neue Zuordnungen, das Aktivieren und freigeschaltete Felder führt er erst aus, wenn alle
-Entzüge gelungen sind; scheitert einer, vergibt er in keinem Ziel neue Rechte. Prüfen Sie im Ziel, was ausgeführt ist,
-und beheben Sie die Ursache des Rests. Deaktivieren und Entziehen unterbleiben nur,
+**Teilweise ausgeführt:** Deaktivieren, Löschen, Entziehen und das
+[Zurücknehmen eines Werts aus einem freigeschalteten Feld](#ein-gesperrtes-feld-freischalten) führt ein Auftrag auch
+dann aus, wenn ein anderer Teil scheitert, etwa eine Zuordnung außerhalb der Positivliste, eine fehlende Rolle oder ein
+abgewiesener Wert. Er endet trotzdem nie `VERIFIED`. Neue Zuordnungen, das Aktivieren und neue Werte freigeschalteter
+Felder führt er erst aus, wenn alle Entzüge gelungen sind; scheitert einer, vergibt er in keinem Ziel neue Rechte.
+Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Deaktivieren und Entziehen unterbleiben
+nur,
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
 Selbsttest oder wenn das Zielsystem ihn abweist.
 
@@ -855,6 +884,8 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 
 - ein eigenes Konto im Verzeichnis, in der Zielbindung unter
   [`referenceSecretRefs`](#betreiberbindungen-übergeben) ([Rechte](betrieb-rechte-im-ziel.md#ldap-ldap)),
+- die vom Betreiber festgelegten Basen in der Zielbindung ([`referenceScope`](#betreiberbindungen-übergeben)),
+- zum Entfernen eine angebundene und erreichbare Schlüsselverwaltung (`LookupKeyProvider`),
 - die Berechtigungen `provisioning.reference.read` zum Suchen und `provisioning.reference.remove` zum Entfernen,
 - der frühere DN bzw. Name. Halten Sie ihn vor dem Löschen oder Umbenennen fest; das Framework nennt ihn danach nicht.
 
@@ -865,12 +896,23 @@ Quarantäne, entscheiden Sie über ihn wie oben.
    - `formerNames`, den Attributen für Namen (`nameAttributes`, etwa `memberUid`) und, um eine Neuvergabe zu erkennen,
      `accountBaseDns` und `accountNameAttribute` (etwa `uid`),
    - `searchBaseDns`: jede Basis, in der Sie suchen.
+
+   Jede genannte Basis muss gleich einer festgelegten sein oder darunter liegen: `searchBaseDns` unter den Suchbasen,
+   `accountBaseDns` und `formerDn` unter den Konto-Basen.
 2. Prüfen Sie `references` und `holders`. **Steht unter `holders` ein Eintrag, trägt inzwischen ein anderes Konto den
    Namen oder DN.** Ein Verweis kann dann zu ihm gehören; klären Sie das je Verweis.
 3. Rufen Sie `remove` mit derselben Anfrage, den ausgewählten Verweisen und `findingsDigest` auf. Verweise mit einem
    Wert aus `holders` entfernt das Framework nur mit `includeHeld`.
 
 **Erfolg:** Jeder Verweis ist `REMOVED` oder war es schon (`NOT_FOUND`); das Audit führt `REFERENCE_REMOVAL`.
+
+**Was das Audit nennt:** je Verweis den Eintrag (`entryRef`), das Attribut und den entfernten Wert (`valueRef`), dazu
+das frühere Konto (`accountRef`), nie Namen oder DN im Klartext. Auch ein abgewiesenes Entfernen nennt sie. Die drei
+Angaben sind Suchwerte: HMAC-SHA-256 unter dem Schlüssel `keyId` Ihrer Schlüsselverwaltung (Zweck `ACCOUNT_EXEMPTION`)
+über das kanonische JSON-Array `["account-exemption", Mandant, targetId, "ID", DN]` für einen DN und
+`["account-exemption", Mandant, targetId, "NAME", Name]` für einen Namen (nach NFC). Um zu klären, wessen Verweise
+entfernt wurden, bilden Sie den Suchwert des fraglichen Namens oder DN in derselben Schreibweise und vergleichen. Das
+geht nur, solange der Schlüssel besteht; vernichten Sie ihn nicht, bevor Sie solche Einträge nicht mehr brauchen.
 
 **Wenn es scheitert:**
 
@@ -879,9 +921,10 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 | `REFERENCE_STATE_CHANGED` | Der Stand hat sich geändert: erneut suchen und prüfen |
 | `REFERENCE_NAME_IN_USE` | Ein anderes Konto trägt den Wert: Verweise prüfen, dann bewusst mit `includeHeld` |
 | `KEPT` | Das Verzeichnis lässt den Wert nicht entfernen, etwa den einzigen `member` einer Gruppe: von Hand ersetzen |
-| `ACCESS_DENIED` | Berechtigung fehlt |
-| `CONNECTOR_CONFIGURATION_INVALID` | Die Zielbindung nennt keine `referenceSecretRefs` |
-| `PORT_NOT_CONFIGURED` | Für das Ziel ist keine Umsetzung von `TargetReferences` eingebunden |
+| `ACCESS_DENIED` | Berechtigung fehlt, oder eine Basis bzw. `formerDn` liegt außerhalb der festgelegten Basen |
+| `CONNECTOR_CONFIGURATION_INVALID` | Die Zielbindung nennt keine `referenceSecretRefs` oder kein `referenceScope` |
+| `PORT_NOT_CONFIGURED` | Für das Ziel ist keine Umsetzung von `TargetReferences` eingebunden, oder beim Entfernen fehlt `LookupKeyProvider` |
+| `PRINCIPAL_KEY_UNAVAILABLE` | Schlüsselverwaltung nicht erreichbar: Es wurde nichts entfernt; später wiederholen |
 
 **Nicht gefunden werden** Verweise in Basen und Attributen, die Sie nicht nennen, auch in anderen Datenbanken, Verweise,
 die das Konto nicht lesen darf, und Verweise außerhalb des Verzeichnisses, etwa in `sudoers`-Dateien. Ein Konto mit dem
@@ -964,7 +1007,8 @@ und Reaktivieren nach dem Lebenszyklus führt wieder das Framework aus.
 
 ## Nachschlagen: Nicht gesendete Felder beim Entzug
 
-Kennt ein Ziel nur das Ersetzen, sendet der Connector beim Entzug die gelesene Darstellung ohne das Entzogene. Ein
+Kennt ein Ziel nur das Ersetzen, sendet der Connector beim Entzug die gelesene Darstellung ohne das Entzogene, auch
+ohne zurückgenommene Werte freigeschalteter Felder; behält das Ziel ein fehlendes Feld, sendet er es leer. Ein
 Feld, das er nie geschrieben hat und das das Ziel beim Lesen nicht liefert, fehlt dann in der Ersetzung.
 
 | Ziel | Wird ein fehlendes Feld geleert? |
@@ -1096,8 +1140,8 @@ Die Abbildung nennt diese Felder weder als Attribut noch als Abgleichsmerkmal od
 |---|---|---|
 | `keycloak` | `enabled`, `notBefore`, `credentials`, `disableableCredentialTypes`, `totp`, `requiredActions`, `realmRoles`, `clientRoles`, `groups`, `federationLink`, `federatedIdentities`, `clientConsents`, `serviceAccountClientId`, `access` | `emailVerified` |
 | `scim` (auch mit Schema-URN, Unterattribut oder Filter) | `active`, `password`, `groups`, `members`, `roles`, `entitlements` | `x509Certificates` |
-| `ldap` (Angaben als OID sind nie zulässig) | `pwdAccountLockedTime`, `shadowExpire`, `userPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `objectClass` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey` |
-| `active-directory` (Angaben als OID sind nie zulässig) | `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`, `unicodePwd`, `userPassword`, `pwdLastSet`, `primaryGroupID`, `member`, `memberOf`, `sIDHistory`, `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations` |
+| `ldap` (Angaben als OID sind nie zulässig) | `pwdAccountLockedTime`, `pwdStartTime`, `pwdEndTime`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `shadowMin`, `shadowWarning`, `sambaAcctFlags`, `sambaKickoffTime`, `sambaLogonHours`, `krbPrincipalExpiration`, `userPassword`, `authPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `sambaNTPassword`, `sambaLMPassword`, `sambaPwdLastSet`, `sambaPwdCanChange`, `sambaPwdMustChange`, `krbPrincipalKey`, `krbPasswordExpiration`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `objectClass`, `pwdChangedTime`, `pwdFailureTime`, `pwdGraceUseTime`, `pwdHistory`, `pwdLastSuccess`, `pwdAccountTmpLockoutEnd` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey` |
+| `active-directory` (Angaben als OID sind nie zulässig) | `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `shadowMin`, `shadowWarning`, `unicodePwd`, `userPassword`, `unixUserPassword`, `msSFU30Password`, `userPKCS12`, `dBCSPwd`, `lmPwdHistory`, `ntPwdHistory`, `supplementalCredentials`, `pwdLastSet`, `msDS-AssignedAuthNPolicy`, `msDS-AssignedAuthNPolicySilo`, `primaryGroupID`, `member`, `memberOf`, `sIDHistory`, `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations` |
 | `aws-iam` | `permissionsBoundary` | `tags`, `path` |
 | `aws-identity-center` | `roles` | — |
 | `google` | `suspended`, `suspensionReason`, `archived`, `password`, `hashFunction`, `changePasswordAtNextLogin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`, `isAdmin`, `isDelegatedAdmin` | `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas` |

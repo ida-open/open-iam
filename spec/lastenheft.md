@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.89.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.90.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-30
 
@@ -638,15 +638,23 @@ Fehler und Wiederholungen sind kontrolliert.
   Konto mit derselben Kennung wie das gelöschte behandelt das System als das verwaltete. Die Meldung nennt das Ziel, die
   Identität, deren Konto fehlt, und ob ein anderes an seiner Stelle gefunden ist; Namen und Kennungen im Zielsystem
   trägt sie nicht.
-- p) Entzüge: Das Deaktivieren, das Löschen und das Entziehen einer Zuordnung eines verwalteten Objekts, die ein Auftrag
-  verlangt, führt das System auch dann aus, wenn ein anderer Teil desselben Auftrags, auch ein anderer Entzug,
-  abgewiesen wird oder scheitert. Ein solcher Auftrag gilt nie als erfolgreich. Nicht erfasst ist, was den Entzug selbst
-  trifft: ein nicht verwaltetes Objekt, ein Objekt außerhalb des Geltungsbereichs oder der Abbildung, die technische
-  Identität selbst, ein Löschen, das die Abbildung nicht zulässt, eine Verbindung, die nicht zustande kommt, ein
-  Zielsystem, das den Entzug abweist, ein Connector, der die Arbeit verweigert (LH-FA-25 e)), und ein überholter oder
-  verworfener Auftrag. Neue Rechte, also neue Zuordnungen, das Aktivieren und das Schreiben freigeschalteter Felder
-  (e)), vergibt ein Auftrag erst, wenn seine Entzüge ausgeführt sind; wird einer abgewiesen oder gelingt er nicht,
-  vergibt er keine, bei keinem Ziel.
+- p) Entzüge: Das Deaktivieren, das Löschen, das Entziehen einer Zuordnung und das Entfernen eines Werts aus einem
+  freigeschalteten Feld (e)) eines verwalteten Objekts, die ein Auftrag verlangt, führt das System auch dann aus, wenn
+  ein anderer Teil desselben Auftrags, auch ein anderer Entzug, abgewiesen wird oder scheitert. Wird ein Wert durch
+  einen anderen ersetzt, ist das Entfernen des bisherigen ein Entzug und das Schreiben des neuen ein neues Recht; bei
+  einem Feld mit mehreren Werten gilt das je Wert. Ein Auftrag, bei dem ein Teil abgewiesen wird oder scheitert, gilt
+  nie als erfolgreich. Nicht erfasst ist, was den Entzug selbst trifft: ein nicht verwaltetes Objekt, ein Objekt
+  außerhalb des Geltungsbereichs oder der Abbildung, die technische Identität selbst, ein Löschen, das die Abbildung
+  nicht zulässt, ein Feld, dessen verlangten Inhalt das System nicht bestimmen kann, eine Verbindung, die nicht zustande
+  kommt, ein Zielsystem, das den Entzug abweist, ein Connector, der die Arbeit verweigert (LH-FA-25 e)), und ein
+  überholter oder verworfener Auftrag. Neue Rechte, also neue Zuordnungen, das Aktivieren und das Schreiben eines Werts
+  in ein freigeschaltetes Feld, vergibt ein Auftrag erst, wenn seine Entzüge ausgeführt sind; wird einer abgewiesen oder
+  gelingt er nicht, vergibt er keine, bei keinem Ziel. Lässt ein Zielsystem einen bisherigen Wert nicht ohne Nachfolger
+  entfernen, ersetzt das System ihn in einem Schritt, erst wenn die übrigen Entzüge ausgeführt sind; weist das System
+  einen anderen Teil des Auftrags ab oder gelingt ein anderer Entzug nicht, bleibt der bisherige Wert bestehen. In je
+  Ziel festgelegten Feldern, in denen ein Wert allein einschränkt, sodass ohne ihn mehr erlaubt ist, ist jedes
+  Entfernen und Ändern kein Entzug, sondern ein neues Recht. Nicht zugesagt ist, dass das Entfernen eines Werts aus
+  einem anderen Feld im Zielsystem nichts erlaubt, was vorher nicht erlaubt war.
 - q) Gemeinsame Zielobjekte: Änderungen an einem Zielobjekt, das Aufträge zu verschiedenen Objekten des Systems ändern,
   etwa die Mitgliederliste einer Gruppe, führt das System nacheinander aus, auch über mehrere Prozesse einer
   Installation, sodass kein Auftrag die Änderung eines anderen zurücknimmt. Nicht zugesagt ist das gegenüber Änderungen,
@@ -683,6 +691,12 @@ Fehler und Wiederholungen sind kontrolliert.
   Fehler bis zur Erschöpfung der Wiederholungen). Wenn: der Auftrag ausgeführt wird. Dann: sind Deaktivieren und Entzug
   im Zielsystem umgesetzt, soweit der Gegenstand des Ziels sie vorsieht, die andere Änderung wirkt nicht, und der
   Auftrag gilt nicht als erfolgreich, sondern endet nach d).
+- **Boundary (Wert zurückgenommen neben abgewiesenem Teil):** Gegeben: Ein verwaltetes Konto, das in einem
+  freigeschalteten Feld Werte trägt, und je ein Auftrag, der einen davon entfernt bzw. durch einen neuen ersetzt und
+  zugleich eine Zuordnung außerhalb der Positivliste verlangt. Wenn: er ausgeführt wird. Dann: ist der entfernte bzw.
+  bisherige Wert im Zielsystem nicht mehr vorhanden, soweit es ihn ohne Nachfolger entfernen lässt, und sonst
+  unverändert, kein neuer Wert ist geschrieben, die weiter verlangten Werte bestehen, und der Auftrag gilt nicht als
+  erfolgreich; ein Feld, in dem ein Wert allein einschränkt, ist unverändert (p)).
 - **Boundary (abgewiesener Entzug):** Gegeben: Ein Auftrag, der einem verwalteten Konto zwei Zuordnungen entzieht, ihm
   eine neue gibt und es aktiviert, und ein Zielsystem, das den ersten Entzug abweist. Wenn: der Auftrag ausgeführt wird.
   Dann: ist der zweite Entzug umgesetzt, die neue Zuordnung ist nicht gesetzt, das Konto ist nicht aktiviert, und der
@@ -2159,13 +2173,25 @@ LH-RB-09).
   Verweise nach Distinguished Name und nach Namen auf ein ehemaliges Konto in den Suchbasen und Attributen findet, die
   er nennt, ohne etwas zu ändern, und gefundene Verweise allein auf seinen ausdrücklichen Aufruf entfernt. Suchen und
   Entfernen brauchen je eine eigene Berechtigung (Deny-by-default, LH-FA-06) und nutzen eine Anmeldung am Verzeichnis,
-  die der Betreiber getrennt von der des Connectors festlegt; jedes Entfernen ist auditiert, auch ein abgewiesenes.
-  Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen, zeigt das Suchen ihn, und diese Verweise
-  entfernt das System allein mit der ausdrücklichen Angabe des Aufrufers dazu. Nichts wird selbsttätig gesucht oder
-  entfernt. Nicht gefunden werden Verweise außerhalb der genannten Suchbasen und Attribute, auch in anderen Datenbanken
-  des Verzeichnisses, Verweise, die diese Anmeldung nicht lesen darf, und Verweise außerhalb des Verzeichnisses, etwa in
-  sudoers-Dateien; ob ein anderer Eintrag den Namen trägt, prüft das System allein in den dafür genannten Suchbasen,
-  und nicht zugesagt ist das für einen Eintrag, der erst während des Entfernens entsteht.
+  die der Betreiber getrennt von der des Connectors festlegt. In welchen Suchbasen und in welchen Konto-Basen, unter
+  denen die Konten des Mandanten liegen, die Funktionen je Ziel und Mandant wirken, legt allein der Betreiber fest; ohne
+  diese Festlegung wirken sie nicht. Der Aufrufer nennt allein Basen, die einer festgelegten gleichen oder unter ihr
+  liegen, und einen früheren Distinguished Name allein unter einer festgelegten Konto-Basis; sonst wird der Aufruf
+  abgewiesen. Außerhalb der festgelegten Basen liefern die Funktionen keinen Eintrag und ändern keinen. Jedes Entfernen
+  ist auditiert, auch ein abgewiesenes. Das Audit nennt, auf wessen Verweise und in welchen Einträgen und Attributen es
+  sich bezieht, auch beim Entfernen allein nach Namen: ohne Namen und Distinguished Names im Klartext und so, dass sich
+  ein bekannter Name oder Distinguished Name zuordnen lässt, solange die Schlüsselverwaltung den verwendeten Schlüssel
+  führt. Ist die Schlüsselverwaltung nicht erreichbar, entfernt das System nichts; diese Abweisung ist ohne diese
+  Angaben auditiert. Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen, zeigt das Suchen ihn,
+  und diese Verweise entfernt das System allein mit der ausdrücklichen Angabe des Aufrufers dazu. Nichts wird
+  selbsttätig gesucht oder entfernt. Nicht gefunden werden Verweise außerhalb der genannten Suchbasen und Attribute,
+  auch in anderen Datenbanken des Verzeichnisses, Verweise, die diese Anmeldung nicht lesen darf, und Verweise außerhalb
+  des Verzeichnisses, etwa in sudoers-Dateien; ob ein anderer Eintrag den Namen trägt, prüft das System allein in den
+  dafür genannten Suchbasen, und nicht zugesagt ist das für einen Eintrag, der erst während des Entfernens entsteht.
+  Nicht zugesagt ist, dass das System Überschneidungen der Festlegungen verschiedener Mandanten erkennt: In einer
+  festgelegten Suchbasis, die auch Verweise eines anderen Mandanten führt, etwa einer gemeinsamen Gruppe, findet und
+  entfernt ein berechtigter Principal auch diese, nach Namen jeden, nach Distinguished Name allein solche auf einen
+  Distinguished Name unter den eigenen Konto-Basen; überschneiden sich die Konto-Basen, trennt auch das nicht.
 
 **Akzeptanzkriterien:**
 
@@ -2196,15 +2222,26 @@ LH-RB-09).
   entsteht. Dann: nennt keine Gruppe einen früheren Distinguished Name, und der neue Eintrag ist in keiner dieser
   Gruppen.
 - **Happy Path (Verweise finden und entfernen):** Gegeben: Ein gelöschtes Konto, dessen Namen und Distinguished Name
-  Gruppen in zwei Suchbasen nennen, und ein dazu berechtigter Principal. Wenn: er in einer der beiden sucht und die
-  gefundenen Verweise entfernt. Dann: ändert das Suchen nichts, danach nennt keine gefundene Gruppe das Konto, die
-  Gruppe in der nicht genannten Suchbasis ist unverändert, und das Entfernen steht im Audit.
+  Gruppen in zwei vom Betreiber festgelegten Suchbasen nennen, und ein dazu berechtigter Principal. Wenn: er in einer
+  der beiden sucht und die gefundenen Verweise entfernt. Dann: ändert das Suchen nichts, danach nennt keine gefundene
+  Gruppe das Konto, die Gruppe in der nicht genannten Suchbasis ist unverändert, und das Entfernen steht im Audit.
 - **Boundary (Name wieder vergeben):** Gegeben: Verweise nach Namen auf ein gelöschtes Konto und ein neues Konto mit
   demselben Namen. Wenn: gesucht und danach ohne die ausdrückliche Angabe entfernt wird. Dann: zeigt das Suchen das neue
   Konto, und das Entfernen wird abgewiesen, ohne etwas zu ändern.
 - **Negative (Verweise ohne Erlaubnis):** Gegeben: Ein Principal ohne die Berechtigung zum Entfernen. Wenn: er einen
   Verweis entfernen will. Dann: wird das mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und
   auditiert, und nichts ist geändert.
+- **Negative (Grenze des Mandanten):** Gegeben: Die Mandanten A und B mit getrennten Teilbäumen in einem Verzeichnis,
+  eine Anmeldung zum Entfernen, die in beiden lesen und ändern darf, und eine Gruppe außerhalb beider, die der Betreiber
+  für A als Suchbasis festlegt. Wenn: ein in A berechtigter Principal eine Such- oder Konto-Basis aus dem Teilbaum von B
+  oder oberhalb des eigenen oder einen früheren Distinguished Name eines Kontos von B nennt, danach im eigenen Teilbaum
+  und in der gemeinsamen Gruppe entfernt und zuletzt die Festlegung fehlt. Dann: werden die ersten Aufrufe mit einer
+  eindeutigen Fehlerkennung abgewiesen, jedes Entfernen auditiert, und nichts ist geändert; danach wirkt das Entfernen
+  allein im Teilbaum von A und in der gemeinsamen Gruppe; ohne Festlegung wirkt keine der Funktionen.
+- **Boundary (Audit des Entfernens):** Gegeben: Verweise allein nach Namen. Wenn: sie entfernt werden, einmal mit und
+  einmal ohne erreichbare Schlüsselverwaltung. Dann: lassen sich dem Audit des ersten die bekannten Namen und Gruppen
+  zuordnen, ohne dass es Namen oder Distinguished Names im Klartext trägt; das zweite wird abgewiesen und auditiert, und
+  nichts ist geändert.
 
 **Out-of-Scope:** Das System als LDAP-Server oder Verzeichnisdienst; Zusagen für andere Verzeichnisdienste als das
 Referenzverzeichnis (Active Directory ist ein eigenes Ziel, LH-FA-44); das Löschen von Gruppen; Verwaltung oder
@@ -6229,3 +6266,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.87.0 | 2026-11-30 | Entfernen der Audit-Ereignisse eines gelöschten Mandanten und globale bzw. verbindungsbezogene Abweichungen der Transportabsicherung stehen im Audit der Installation; Pseudonymisierung: kein Wert für die Policy vor dem Speichern, kein Abgleichsmerkmal, keine externe Kennung und kein Zielname aus pseudonymisierten Attributen, Suchwert nie in der Anfrageadresse, Audit jeder abgewiesenen Gleichheitsabfrage mit benannten Ausnahmen, ein Pseudonym bei gleichzeitiger Anlage im Schlüsselwechsel; Löschen eines Mandanten vernichtet die Schlüssel über den Port und lässt sich nach Beginn nicht zurücknehmen; nach einem Restore bleibt allein der wiedergekehrte gelöschte Mandant gesperrt; Liste der Mandanten je Aussteller; jede Zugriffsanfrage braucht Zustimmende; beim Entzug zählt die antragstellende Person, bei Angebotsänderungen auch die vorschlagende; RSA-Signaturschlüssel der Aussteller mindestens 3000 Bit, je Aussteller ausdrücklich auf 2048 bis 4096 Bit einstellbar; Online-Aufbewahrung des Audits mindestens 12 Monate und verlängerbar; ein neuer Pseudonymschlüssel ist auf allen Instanzen lesbar, bevor er aktiv wird; Abweisungen am Aussteller stehen im Audit der Installation; ein Klartext wird zur Rückführung allein unter dem als aktiv erfassten Schlüssel verschlüsselt (LH-FA-06, LH-FA-24, LH-FA-33, LH-FA-36, LH-FA-37, LH-FA-46, LH-FA-50, LH-FA-52, LH-QA-13, Glossar) | — |
 | 0.88.0 | 2026-11-30 | Provisionierung: Entzüge eines Auftrags laufen auch, wenn ein anderer Teil scheitert; Änderungen an gemeinsamen Zielobjekten laufen nacheinander, mit benannter Grenze beim Zurückschreiben von Listen; Abbildungen nennen keine Felder, die Zustand, Anmeldung oder Rechte steuern; die Meldung einer Abweichung nennt ihren Gegenstand; LDAP verlangt ein Verzeichnis, das Verweise nachzieht; Vault: Gruppen allein unter einem Namenspräfix, eigene Entity verwehrt, weitere Voraussetzungen; Lieferkette und Nachweis: ohne Ausnahme blockieren Schwachstellen ab CVSS 4,0, ohne CVSS-3.1-Wert und zur Klärung markierte Befunde; Genehmigungen mit Signatur und eigenem Vertrauensanker; Advisory-Daten auf Herkunft und Unversehrtheit geprüft; Dateivergleich nach der Veröffentlichung; Modulversionen bei der Initialisierung; Gegenproben an Leistungswerten, Bedrohungsabdeckung und Abhängigkeitsbaum; Consumer-Läufe und Abhängigkeitsprüfung als Release-Gate; Migrationsnotiz bei jedem freigegebenen Bruch (LH-FA-17, LH-FA-19, LH-FA-26, LH-QA-05, LH-QA-06, LH-QA-12, LH-QA-16, LH-QA-18, LH-QA-25, LH-RB-13); Governance: nach Ablauf der Antragsfrist keine Genehmigung und keine Ablehnung, auch vor dem Verfall; die Benennung als Genehmigende eines Zugriffsangebots ruht wie die einer Rolle (LH-FA-32, LH-FA-39) | — |
 | 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |
+| 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt (LH-FA-05, LH-FA-29) | — |

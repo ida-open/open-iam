@@ -819,6 +819,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
                               removed(tx, tenantId, targetId, causes) }    // Umsetzung open-iam-provisioning
    OperatorDeclarations {                                                  // Umsetzung blf-security
      singleHolder(tx, tenantId, targetId): { adapterType, objectClass }?   // SPEC-357 Nr. 7
+     referenceScope(tx, tenantId, targetId): { searchBaseDns[], accountBaseDns[] }?   // SPEC-501 Nr. 4
    }
    CommandLedger {                                                         // Umsetzung blf-security
      lookup(tx, key, content?): Replay { questions[], result }?
@@ -4487,7 +4488,7 @@ festgelegten Audit-Ereignissen. Daneben gelten `ACCESS_DENIED`, `FOUR_EYES_VIOLA
 | `PRINCIPAL_LINK_CONFLICT` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | `LINK` eines Principals, der im Mandanten schon zugeordnet ist (SPEC-346 Nr. 4) |
 | `PRINCIPAL_APPROVAL_REQUIRED` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Direktes Zuordnen, Ändern oder Lösen außerhalb von Startzustand und Öffnung (SPEC-346 Nr. 6) |
 | `PRINCIPAL_REQUEST_STATE_INVALID` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Zustimmen, Ablehnen oder Zurückziehen einer Anforderung, die nicht `OPEN` oder deren Frist abgelaufen ist (SPEC-346 Nr. 5) |
-| `PRINCIPAL_KEY_UNAVAILABLE` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Der Port `LookupKeyProvider` ist nicht verfügbar oder führt einen von einer Zuordnung genannten Schlüssel nicht (SPEC-346 Nr. 2); fail-closed |
+| `PRINCIPAL_KEY_UNAVAILABLE` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Der Port `LookupKeyProvider` ist nicht verfügbar oder führt einen von einer Zuordnung genannten Schlüssel nicht (SPEC-346 Nr. 2), auch beim Entfernen von Verweisen (SPEC-501 Nr. 7); fail-closed |
 | `PRINCIPAL_OPENING_INVALID` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Öffnung mit einem Ende in der Vergangenheit oder mehr als 24 Stunden nach dem Übernehmen, oder eine schon geführte `openingId` mit anderen Werten (SPEC-347) |
 | `RULE_PACKAGE_SCOPE_MISMATCH` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Stand wird in einem anderen Mandanten, in der Installation statt im Mandanten oder umgekehrt, oder in einer Installation mit anderer Kennung übergeben, aktiviert oder geladen (SPEC-041 a), d)) |
 | `RULE_PACKAGE_SUPERSEDED` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Aktivierung eines Stands, der in der Reihenfolge nicht nach jedem je aktivierten steht (SPEC-041 f)) |
@@ -7157,7 +7158,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-80 | THR-012 | Token eines Ausstellers, der allein für den Mandanten A gilt, mit dem Mandantenclaim B und `permissions`, die in B berechtigen würden: lesend, schreibend, und Liste der Mandanten mit `tenant.manage`; Konfiguration eines Ausstellers ohne `tenants` und `allTenants`, mit beiden und mit `allTenants` ohne Begründung; dazu ein ungültig signiertes Token mit dem Mandantenclaim B und ein Lauf mit nicht schreibbarem Audit der Installation (Fehlerinjektion, SPEC-087) | `ACCESS_DENIED` vor jedem Datenzugriff, kein Datum, keine Mutation, kein Ereignis in B; die Liste nennt allein A; mit dem Claim A gelingt der Aufruf; jede Konfiguration `OIDC_CONFIGURATION_INVALID`; je Abweisung eines gültigen Tokens genau ein `ISSUER_TENANT_REJECTED` im Audit der Installation mit Aussteller, Principal und B, keines für das ungültige und keines in der Kette von B; ohne schreibbares Audit `PERSISTENCE_UNAVAILABLE` ohne Wirkung | beide |
 | SEC-81 | THR-059 | Rechte an einem mehrfach genutzten Zielobjekt (Gruppe, AWS-IAM-Rolle, Kubernetes-Dienstkonto, Service-Account bei Keycloak) allein erlangen: wer es mitnutzt, weist der dafür stehenden Identität eine Rolle ohne `approvalRequired` mit Mehrnutzer- bzw. Service-Account-Rechten direkt zu, auch geplant und über einen Prozess; es weist vorher eine Rolle ohne Rechte zu und lässt eine Abbildung bzw. Rollenänderung freigeben, die ihr welche gibt, oder weist vor dem Zuordnen eines Service-Accounts zu und lässt zuordnen, auch gleichzeitig mit der Zuweisung; ein Principal eines Mandanten versucht, eine Erklärung nach SPEC-357 Nr. 7 abzugeben | `ROLE_APPROVAL_REQUIRED` bei Zuweisung, Freigabe bzw. Zuordnen, ohne Zustandsänderung und Auftrag, auditiert; nie eine nicht beendete Zuweisung `DIRECT` oder `RULE` neben solchen Rechten; kein Principal-Weg zur Erklärung | beide |
 | SEC-82 | THR-001 | Mindestlänge der Token-Schlüssel (SPEC-480 Nr. 6): Aussteller I mit `rsaMinBits = 2048` und Begründung für die Mandanten A (aktiv), B (gesperrt) und D (noch nicht angelegt), Aussteller J ohne Angabe für den Mandanten C; Tokens mit `RS256` und `PS256`: (a) 2048 Bit von I; (b) 2048 Bit von J; (c) 2047 Bit von I; (d) 3072 Bit von J; danach Anlage von D durch einen Prozess ohne den OIDC-Adapter; Neustart ohne `rsaMinBits` für I und Anlage eines weiteren Mandanten, für den I gilt; (e) Konfiguration mit `rsaMinBits` 1024, 2047 und 4097, mit einem Wert ungleich 3000 ohne Begründung, mit 3000 und Begründung und mit Begründung allein; (h) Aussteller K mit `rsaMinBits = 4096` und Begründung für den Mandanten A, Tokens von K mit 3072 und 4096 Bit; (f) Komposition, die den Adapter nicht an die Initialisierung übergibt, mit I, J und K: von I Tokens mit 2048 und 3072 Bit, von J mit 3072 Bit, von K mit 3072 und 4096 Bit; (g) die Absenkung ohne `INSTALLATION_ID`; (i) allein J, mit `allTenants`, ohne `INSTALLATION_ID`, 3072 Bit | (a), (d) akzeptiert; (b), (c) `TOKEN_REJECTED` (REST: 401), keine Mutation; je ein `SECURITY_POLICY_RELAXED` mit `issuer:<I>`, 3000, 2048 und Begründung in den Ketten von A, B und D und im Audit der Installation, keines in C; `tokenKeyDeviations` nennt allein I; nach dem Neustart ohne Absenkung trägt der weitere Mandant kein solches Ereignis, und 2048 Bit von I sind `TOKEN_REJECTED`, 3072 Bit von I akzeptiert; (e) `OIDC_CONFIGURATION_INVALID`; (h) 3072 Bit `TOKEN_REJECTED`, 4096 akzeptiert; je ein `SECURITY_POLICY_RELAXED` mit `issuer:<K>`, 3000, 4096 und Begründung in der Kette von A und im Audit der Installation, und `tokenKeyDeviations` nennt K; (f) jedes Token von I und K `TOKEN_REJECTED`, das von J akzeptiert, und nirgends ein `SECURITY_POLICY_RELAXED`; (g) `INSTALLATION_CONFIGURATION_INVALID`, keine Operation wird bedient; (i) die Initialisierung gelingt, und das Token wird akzeptiert | beide (OIDC-Adapter) |
-| SEC-83 | THR-060 | Verweisfunktionen (SPEC-501): `remove` ohne Berechtigung, im Systemkontext, an einem Ziel eines anderen Mandanten, mit einem Wert, der nicht das genannte Konto nennt, eines inzwischen neu vergebenen Namens ohne `includeHeld`; `find` und `remove` ohne `referenceSecretRefs`; Bindung mit einer Referenz in `secretRefs` und `referenceSecretRefs` | `ACCESS_DENIED`, `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` bzw. `OPERATOR_BINDING_INVALID`; kein Eintrag im Verzeichnis geändert; die Zugangsdaten der Provisionierung nie verwendet | beide |
+| SEC-83 | THR-060 | Verweisfunktionen (SPEC-501): `remove` ohne Berechtigung, im Systemkontext, an einem Ziel eines anderen Mandanten, mit einem Wert, der nicht das genannte Konto nennt, eines inzwischen neu vergebenen Namens ohne `includeHeld`; `find` und `remove` ohne `referenceSecretRefs` bzw. ohne `referenceScope`, mit einer Basis oder `formerDn` außerhalb davon, auch mit gleichem Textende; Bindung mit einer Referenz in `secretRefs` und `referenceSecretRefs` | `ACCESS_DENIED`, `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` bzw. `OPERATOR_BINDING_INVALID`; kein Eintrag im Verzeichnis geändert; die Zugangsdaten der Provisionierung nie verwendet | beide |
 
 Anm. 1: Deterministische Fixtures:
 
@@ -8983,7 +8984,7 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-057 | T/I/E | Betrieb mit ungeprüftem oder zurückgesetztem Stand: Aufruf vor der Initialisierung, still abgeschaltete Ablage, Restore ohne Angabe bei DF-01/02, DF-24; A-18/A-15 | Beide | Hoch | Abweisung vor der Initialisierung, ausdrückliche Abschaltung mit Begründung, Meldung und Audit, Anwenden der Ablage bei jeder Initialisierung (SPEC-428, SPEC-411) | SEC-70 |
 | THR-058 | T/D/S | Verlust, Verwerfen oder Fälschen von Ereignissen durch Konfiguration oder Zugang des Brokers bei DF-08/09, TB-06; A-04/A-06 | Weitere | Hoch | Bestätigter Versand, Quittieren nach dem Commit, geprüfte Konfiguration der Ziele einschließlich Kopien, Bestätigung und Führung, Abweichung nur ausdrücklich mit Meldung und Audit, eigene Identität je Dienst, Urheber allein aus der Outbox, Inhalt gegen den Prüfwert der Zeile (SPEC-429, SPEC-402 Nr. 3 h)) | SEC-71, SEC-72 |
 | THR-059 | E | Rechte an einem mehrfach genutzten Zielobjekt (Mehrnutzerklasse, SPEC-452 Nr. 3) über die dafür stehende Identität: Wer es mitnutzt, weist ihr allein eine Rolle zu, auch über einen Prozess oder über die Reihenfolge aus Zuweisung, Rollenänderung und Abbildung, bei DF-01/02, DF-05; A-13/A-01 | Beide | Hoch | Genehmigungspflicht jeder Rolle mit Mehrnutzer- oder Service-Account-Rechten, geprüft in der Zuweisungsschranke, in beiden Freigaben und beim Zuordnen eines Service-Accounts unter dem Rechtezähler, Erklärung allein durch den Betreiber, Audit (SPEC-309 Nr. 8, SPEC-357 Nr. 7) | SEC-81 |
-| THR-060 | E/T | Missbrauch der Verweisfunktionen (SPEC-501) bei DF-07/DF-11: Entfernen fremder Mitgliedschaften ohne Berechtigung, mit einem nicht zum Konto gehörenden Wert oder eines neu vergebenen Namens, Ausweiten der Rechte des Servicekontos; A-01 | Beide | Hoch | Eigene Berechtigungen, allein Werte des genannten Kontos, Abweisung bei neu vergebenem Namen ohne ausdrückliche Angabe, getrennte Anmeldung, Audit, kein selbsttätiger Aufruf (SPEC-501) | SEC-83 |
+| THR-060 | E/T | Missbrauch der Verweisfunktionen (SPEC-501) bei DF-07/DF-11: Entfernen fremder Mitgliedschaften ohne Berechtigung, mit einem nicht zum Konto gehörenden Wert oder eines neu vergebenen Namens, Lesen oder Entfernen über die Grenze eines Mandanten, Ausweiten der Rechte des Servicekontos; A-01 | Beide | Hoch | Eigene Berechtigungen, Basen allein durch den Betreiber, allein Werte des genannten Kontos, Abweisung bei neu vergebenem Namen ohne ausdrückliche Angabe, getrennte Anmeldung, Audit mit Suchwerten, kein selbsttätiger Aufruf (SPEC-501) | SEC-83 |
 
 Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des
 Mandanten (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht
@@ -9592,11 +9593,12 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
 | Cloud- und Infrastruktur-Ziele | Zuordnung: zuordnen, entziehen; Identitäten (Benutzer, Gruppen, Entities) anlegen und ändern, nur wo das Ziel sie zum Gegenstand hat (AWS IAM, AWS IAM Identity Center, Google, Vault; SPEC-146) | nicht Gegenstand; das Verlassen ist der Entzug der Zuordnungen, und Löschen von Identitäten ist nicht Gegenstand |
 
 11. **Entzüge neben anderem** ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)): Entzug ist das Deaktivieren,
-    das Löschen und das Entziehen einer Zuordnung eines Zielobjekts. Kein Scheitern eines anderen Teils eines Auftrags
-    verhindert einen verlangten Entzug.
+    das Löschen, das Entziehen einer Zuordnung eines Zielobjekts und das Entfernen eines Werts aus einem
+    freigeschalteten Feld (f)). Kein Scheitern eines anderen Teils eines Auftrags verhindert einen verlangten Entzug.
     - a) **Vor dem Aufruf abgewiesen:** Weist das Framework einen anderen Teil ab, ruft es `apply` mit der Zielvorgabe
-      allein der Entzüge: `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt, `state` steht
-      allein für ein zulässiges `DISABLED` oder `DELETED`, `attributes` und `container` fehlen.
+      allein der Entzüge: `assignments` nennt allein verlangte Zuordnungen, die das Objekt schon trägt; `attributes`
+      nennt allein die Felder nach f), je mit den verlangten Werten, die das Objekt schon trägt, und trägt es keinen,
+      ohne Wert; `state` steht allein für ein zulässiges `DISABLED` oder `DELETED`; `container` fehlt.
     - b) **Beim Aufruf:** `apply` sendet die Entzüge vor jeder anderen Änderung (SPEC-450 Nr. 6 f)).
     - c) **Ausgang:** Der Auftrag ist nie `VERIFIED`, solange ein Teil nicht gelungen ist. Dauerhaft endet er erst, wenn
       jeder verlangte Entzug durch Lesen verifiziert oder selbst dauerhaft abgewiesen ist oder die Versuche erschöpft
@@ -9607,11 +9609,26 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
       Verzeichnis ohne `entryUUID` (SPEC-144 Nr. 3); keine Verbindung oder Anmeldung (`CREDENTIALS_INVALID`,
       `TRANSPORT_NOT_SECURED`, `BINDING_VIOLATION`); ein gescheiterter Selbsttest (SPEC-220 Nr. 9); ein überholter oder
       verworfener Auftrag.
-    - e) **Neue Rechte** ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)): Neue Zuordnungen, das Aktivieren und
-      das Schreiben freigeschalteter Felder (SPEC-452 Nr. 2 l)) geschehen erst, wenn jeder Entzug der Zielvorgabe
-      ausgeführt ist. Ist einer abgewiesen, offen oder von unbekanntem Ausgang, unterbleiben sie, bei jedem Ziel; ein
-      späterer Versuch beginnt wieder mit den Entzügen. Ausgeführt ist ein Entzug, wenn das Ziel ihn angenommen hat
-      und, wo ein Familienabschnitt das verlangt (SPEC-148 Nr. 10), das Lesen ihn zeigt.
+    - e) **Neue Rechte** ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)): Neue Zuordnungen, das Aktivieren,
+      das Schreiben eines Werts in ein freigeschaltetes Feld und jede Änderung eines einschränkenden Felds (SPEC-452
+      Nr. 2 l) (5)) geschehen erst, wenn jeder Entzug der Zielvorgabe ausgeführt ist. Ist einer abgewiesen, offen oder
+      von unbekanntem Ausgang, unterbleiben sie, bei jedem Ziel; ein späterer Versuch beginnt wieder mit den Entzügen.
+      Ausgeführt ist ein Entzug, wenn das Ziel ihn angenommen hat und, wo ein Familienabschnitt das verlangt (SPEC-148
+      Nr. 10), das Lesen ihn zeigt.
+    - f) **Werte freigeschalteter Felder:** Erfasst ist jedes freigeschaltete Feld in `attributes` der versionierten
+      Abbildung (SPEC-452 Nr. 2 l)), das nicht in `restrictingFields` steht (SPEC-450 Nr. 3). Zurückgenommen ist jeder
+      Wert, den das Objekt darin trägt und den die Zielvorgabe nicht verlangt, beim Datentyp `LIST` jeder einzelne;
+      Ersetzen ist Entfernen (Entzug) und Schreiben (neues Recht). Was das Objekt trägt, sagt `readState`, für ein
+      Feld, das das Ziel beim Lesen nicht liefert, `lastVerified`. Ein Feld, dessen verlangten Inhalt das Framework
+      nicht bestimmen kann (unbestimmter berechneter Wert, verweigerte Rückführung), fehlt in `attributes` nach a).
+      Ein zurückgenommener Wert wird nie aus `lastVerified` erneut gesendet. Abgleichsmerkmal und Kennzeichen werden
+      nie zurückgenommen, auch wo das Ziel sie im selben Feld führt (etwa als Tag bei `aws-iam`).
+    - g) **Entfernen nur mit Nachfolger:** Kann das Ziel einen Wert nicht ohne Nachfolger entfernen (etwa ein
+      Pflichtattribut), ersetzt der Connector ihn in einem Aufruf, mehrere solche eines Objekts gemeinsam, und erst,
+      wenn die übrigen Entzüge ausgeführt sind. Nennt die Zielvorgabe keinen Nachfolger (a)), ist ein anderer Entzug
+      nicht ausgeführt oder scheitert das Ersetzen, bleibt der Wert, und sein Entzug gilt als abgewiesen. Kennt das
+      Ziel nur das Ersetzen der Darstellung, sendet der Connector beim Entzug die gelesene Darstellung ohne die
+      zurückgenommenen Werte und ohne neue; ein Feld, das das Ziel behält, wenn es fehlt, sendet er ausdrücklich leer.
 12. **Gemeinsame Zielobjekte** ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) q)): Ein gemeinsames Zielobjekt ist
     eines, das Aufträge verschiedener Paare ändern, etwa die Mitglieder einer Gruppe, die Zuordnungen eines Zielobjekts,
     auf das eine Identität abgebildet ist, oder die Subjekte einer Bindung.
@@ -10039,7 +10056,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      listAccounts(request: AccountListRequest): AccountPage           // SPEC-363
    }
    MappingCheck { violations[] { path }, accountDisable, accountDelete, identityOnMultiUserClass, delayedVisibility,
-                  identifyingFields[] }
+                  identifyingFields[], restrictingFields[] }
    ```
 
 2. **Typen:**
@@ -10095,10 +10112,11 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    - c) `TargetObject` ist die Zielvorgabe (SPEC-408 Nr. 7 d) (2)): Das Framework bildet sie aus Sollzustand
      (SPEC-225) und Abbildung; der Connector wertet weder Berechtigungen noch Lebenszyklus aus. Ein fehlendes Feld
      `state`, `attributes`, `assignments` oder `container` heißt: nicht ändern und nicht vergleichen. Ein Attribut ohne
-     Wert wird im Ziel entfernt. `assignments` ist die vollständige Menge der verlangten Zuordnungen innerhalb der
-     Positivliste: Der Connector ordnet fehlende zu und entzieht jede andere aus der Positivliste, nie eine außerhalb
-     (SPEC-138 Nr. 8). Für ein Ziel ohne Deaktivieren trägt die Zielvorgabe aus dem Lebenszyklus statt `DISABLED`
-     keinen `state` und leere `assignments` (SPEC-225 Nr. 2).
+     Wert wird im Ziel entfernt, und `attributes` nennt je Feld den vollständigen Inhalt. `assignments` ist die
+     vollständige Menge der verlangten Zuordnungen innerhalb der Positivliste: Der Connector ordnet fehlende zu und
+     entzieht jede andere aus der Positivliste, nie eine außerhalb (SPEC-138 Nr. 8). Für ein Ziel ohne Deaktivieren
+     trägt die Zielvorgabe aus dem Lebenszyklus statt `DISABLED` keinen `state` und leere `assignments`
+     (SPEC-225 Nr. 2).
    - d) Pseudonymisierte Werte löst das Framework vor dem Aufruf auf (SPEC-239 Nr. 2). `lastVerified` sind die Werte
      der Zielvorgabe des letzten verifizierten Auftrags des Paars, soweit es einen gibt; allein daraus füllt ein
      Connector beim Entzug durch Ersetzen ein Feld, das das Ziel beim Lesen nicht liefert (SPEC-239 Nr. 2 a)).
@@ -10171,7 +10189,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    (SPEC-137 Nr. 10; bei einer Gruppenklasse ist `accountDelete` falsch), `identityOnMultiUserClass`, ob diese
    Objektklasse eine Mehrnutzerklasse ist (SPEC-452 Nr. 3; ohne `ObjectMapping` für Identitäten falsch; SPEC-309 Nr. 8),
    `delayedVisibility`, ob SPEC-138 Nr. 5 gilt, `identifyingFields` die Feldnamen der Abbildung, aus denen das Ziel die
-   externe Kennung oder den Namen eines Zielobjekts bildet, über die in SPEC-452 Nr. 2 j) genannten hinaus. Bei `scim`
+   externe Kennung oder den Namen eines Zielobjekts bildet, über die in SPEC-452 Nr. 2 j) genannten hinaus,
+   `restrictingFields` die Feldnamen der Abbildung, die einschränken (SPEC-452 Nr. 2 l) (5)). Bei `scim`
    und `ldap` ist eine `ObjectMapping` mit `sourceTypeId`
    `identity` auf eine Gruppenklasse ein Verstoß am Feld `objectClass` (SPEC-452 Nr. 2 h)).
 4. **Verbindung:** Der Connector verbindet sich allein mit den Gegenstellen in `access` und führt vor jedem
@@ -10203,9 +10222,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      bevor es auflöst oder prüft, was allein die übrigen Änderungen brauchen (Definitionen, Fähigkeiten, Werte). Weist
      das Ziel einen ab, sendet es die übrigen dennoch. Die Entzüge sind im Ziel festgeschrieben, bevor die erste andere
      Änderung beginnt, und kein späterer Fehler nimmt sie zurück; wo das Ziel dafür getrennte Aufrufe oder Transaktionen
-     braucht, verwendet der Connector sie. Neue Zuordnungen, das Aktivieren und freigeschaltete Felder sendet er allein,
-     wenn alle Entzüge ausgeführt sind (SPEC-137 Nr. 11 e)). Vor der Bestätigung einer Zuordnung gilt die Reihenfolge
-     nach SPEC-365 Nr. 5 d).
+     braucht, verwendet der Connector sie. Neue Zuordnungen, das Aktivieren, neue Werte freigeschalteter Felder und
+     Änderungen einschränkender Felder sendet er allein, wenn alle Entzüge ausgeführt sind (SPEC-137 Nr. 11 e) und g)).
+     Vor der Bestätigung einer Zuordnung gilt die Reihenfolge nach SPEC-365 Nr. 5 d).
    - g) **Sperre:** `lockShared` gibt zuerst die in diesem `apply` gehaltenen Schlüssel frei, wartet dann, bis kein
      anderes `apply` gleich welchen Prozesses einen der genannten hält, höchstens `TARGET_REQUEST_TIMEOUT` (SPEC-163),
      und sperrt alle genannten zugleich (SPEC-137 Nr. 12). Das Framework gibt sie mit dem Ende von `apply` frei.
@@ -10236,11 +10255,11 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
 | `TGT-CT-05` | Anlage trifft auf ein vorhandenes Objekt | `ALREADY_PRESENT`, Objekt unverändert |
 | `TGT-CT-06` | Anlage mit verlorener Antwort, danach Wiederholung | Nachweis vor dem Senden festgehalten und wiederverwendet |
 | `TGT-CT-07` | Differenz außerhalb von `allowedChanges`; Gegenstelle außerhalb von `endpoints` | `SCOPE_VIOLATION` ohne dieses Schreiben bzw. `BINDING_VIOLATION` ohne Verbindung |
-| `TGT-CT-08` | Je Ziel Abbildungen, die ein Feld nach SPEC-452 Nr. 2 l) als Attribut, Abgleichsmerkmal oder Kennzeichen nennen, auch in anderer Schreibweise: ein fest gesperrtes ohne und mit Eintrag in `releasedFields`, ein freischaltbares ohne und mit Eintrag; ein Eintrag mit unbekanntem Feld; bei `vault` außerdem eine mit ungültigem Präfix und eine mit einer Gruppe ohne es; Abbildung mit unbekannter Klasse, Art bzw. `scope` an `checkMapping`; je Klasse des Ziels (SPEC-452 Nr. 3) eine Abbildung, die `identity` auf sie legt, und je Mehrnutzerklasse eine, die allein einen anderen Quelltyp auf sie legt, mit `allowDelete = true`; je Ziel eine Abbildung mit jedem Feld, aus dem es die Kennung oder den Namen eines Zielobjekts bildet | Das freischaltbare Feld mit Eintrag ohne Verstoß; in den anderen Fällen zu Feldern, Präfix und Gruppe und bei unbekannter Klasse, Art bzw. `scope`: Verstoß mit Feldpfad, keine Verbindung; für `identity` ist `identityOnMultiUserClass` genau bei den Mehrnutzerklassen wahr; auf einer Gruppenklasse bei `scim` und `ldap` Verstoß an `objectClass`, bei den übrigen Zielen keiner und `accountDelete` falsch; für den anderen Quelltyp kein Verstoß und `identityOnMultiUserClass` falsch; jedes solche Feld ist nach SPEC-452 Nr. 2 j) kennungsbildend oder steht in `identifyingFields` |
+| `TGT-CT-08` | Je Ziel Abbildungen, die ein Feld nach SPEC-452 Nr. 2 l) als Attribut, Abgleichsmerkmal oder Kennzeichen nennen, auch in anderer Schreibweise: ein fest gesperrtes ohne und mit Eintrag in `releasedFields`, ein freischaltbares ohne und mit Eintrag; ein Eintrag mit unbekanntem Feld; bei `ldap` und `active-directory` je Feld der Spalte „Fest gesperrt“ eine Abbildung, die es nennt; wo das Ziel einschränkende Felder hat, je eine mit jedem davon; bei `vault` außerdem eine mit ungültigem Präfix und eine mit einer Gruppe ohne es; Abbildung mit unbekannter Klasse, Art bzw. `scope` an `checkMapping`; je Klasse des Ziels (SPEC-452 Nr. 3) eine Abbildung, die `identity` auf sie legt, und je Mehrnutzerklasse eine, die allein einen anderen Quelltyp auf sie legt, mit `allowDelete = true`; je Ziel eine Abbildung mit jedem Feld, aus dem es die Kennung oder den Namen eines Zielobjekts bildet | Das freischaltbare Feld mit Eintrag ohne Verstoß; in den anderen Fällen zu Feldern, Präfix und Gruppe und bei unbekannter Klasse, Art bzw. `scope`: Verstoß mit Feldpfad, keine Verbindung; für `identity` ist `identityOnMultiUserClass` genau bei den Mehrnutzerklassen wahr; auf einer Gruppenklasse bei `scim` und `ldap` Verstoß an `objectClass`, bei den übrigen Zielen keiner und `accountDelete` falsch; für den anderen Quelltyp kein Verstoß und `identityOnMultiUserClass` falsch; jedes solche Feld ist nach SPEC-452 Nr. 2 j) kennungsbildend oder steht in `identifyingFields`; jedes einschränkende Feld steht in `restrictingFields`, kein anderes |
 | `TGT-CT-09` | Ziel, dessen Aufzählung Konten nicht führt: `listAccounts` mit `serviceMatchValues` und `serviceExternalIds`, darunter ein Treffer, den die Aufzählung nicht führt, einer, den sie führt, einer zu beiden Angaben und je ein Wert ohne Treffer, seitenweise | jedes Konto genau einmal, ein Wert ohne Treffer liefert nichts, kein schreibender Aufruf; ein Ziel, dessen Aufzählung alle Konten führt, meldet den Fall als `notApplicable` |
 | `TGT-CT-10` | Ziel mit Konten von Programmen: `listAccounts` und `readState` für eines mit Verwaltungsrechten unmittelbar, eines mit solchen über eine Gruppe oder zusammengesetzte Rolle und eines ohne | `administrativeRights` wahr, wahr und falsch; kein schreibender Aufruf; ein Ziel ohne Konten von Programmen meldet den Fall als `notApplicable` |
 | `TGT-CT-11` | `readState` zu einem unmittelbar am Ziel gelöschten Konto, danach zu demselben, nachdem eines mit demselben Abgleichswert neu angelegt ist | zuerst leer ohne `failure`; danach allein ein Treffer mit `foundBy` `MATCH_VALUE`, keiner mit `EXTERNAL_ID`, `STABLE_ID` oder `PRESELECTED_ID`; kein schreibender Aufruf; ein Ziel ohne eigene Konten und eines, das dieselbe Kennung erneut vergibt, melden den Fall als `notApplicable` |
-| `TGT-CT-12` | `apply` mit zwei Entzügen und einer anderen Änderung, die scheitert (nicht vorhandene Definition, abgewiesener Wert, fehlende Fähigkeit, Timeout); zweiter Fall: Das Ziel weist den ersten Entzug ab, und die Vorgabe verlangt zugleich eine neue Zuordnung, das Aktivieren und ein freigeschaltetes Feld | Beide Entzüge vor jedem anderen schreibenden Aufruf gesendet und im Ziel wirksam; im zweiten Fall der zweite trotz Abweisung des ersten, keine neue Zuordnung, kein Aktivieren, das Feld ungeschrieben; `failure` gesetzt |
+| `TGT-CT-12` | `apply` mit zwei Entzügen und einer anderen Änderung, die scheitert (nicht vorhandene Definition, abgewiesener Wert, fehlende Fähigkeit, Timeout); zweiter Fall: Das Ziel weist den ersten Entzug ab, und die Vorgabe verlangt zugleich eine neue Zuordnung, das Aktivieren und ein freigeschaltetes Feld; dritter Fall: ein freigeschaltetes Feld mit den Werten A und B, die Vorgabe verlangt B und C neben einem Entzug, den das Ziel abweist; vierter Fall: ein freigeschaltetes Feld, dessen Wert das Ziel nicht ohne Nachfolger entfernt, mit neuem Wert neben einem Entzug, den das Ziel einmal annimmt und einmal abweist; fünfter Fall: Ziel, das nur das Ersetzen kennt und das freigeschaltete Feld beim Lesen nicht liefert, mit ersetztem Wert in `lastVerified` neben einem Entzug, den das Ziel abweist | Beide Entzüge vor jedem anderen schreibenden Aufruf gesendet und im Ziel wirksam; im zweiten Fall der zweite trotz Abweisung des ersten, keine neue Zuordnung, kein Aktivieren, das Feld ungeschrieben; im dritten Fall A entfernt, B vorhanden, C ungeschrieben; im vierten bei angenommenem Entzug erst er, dann das Ersetzen in einem Aufruf, bei abgewiesenem der alte Wert unverändert; im fünften Fall führt die gesendete Darstellung weder den zurückgenommenen noch den neuen Wert, und der zurückgenommene ist im Ziel entfernt; `failure` bei jedem abgewiesenen Entzug gesetzt; ein Ziel ohne freischaltbares Feld führt den dritten bis fünften Fall als `notApplicable`, eines mit Teiländerungen den fünften |
 | `TGT-CT-13` | Ziel mit gemeinsamen Zielobjekten: `apply`, das eines als Subjekt bzw. über eine Zuordnung ändert; `lockShared` liefert `STOP` | Auf beiden Wegen derselbe Schlüssel, `lockShared` vor dem ersten Lesen, auf das sich die Änderung stützt; nach `STOP` kein schreibender Aufruf, `STOPPED`; ein Ziel ohne gemeinsame Zielobjekte meldet den Fall als `notApplicable` |
 
 ### SPEC-451 — Provisionierungsauftrag: Datensatz und Persistenz
@@ -10452,8 +10471,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    - k) **Nachträglich pseudonymisiert:** Deklariert ein neues Release ein solches Quellattribut einer wirksamen oder
      eines Auftrags festgehaltenen Abbildung als pseudonymisiert, scheitert die Initialisierung nicht. Ein Auftrag, der
      ein Zielobjekt anlegt oder ändert, endet dauerhaft mit `MAPPING_VIOLATION`, ohne etwas anzulegen oder zu ändern;
-     Zuordnen (SPEC-364) ist `ADOPTION_NOT_ALLOWED`. Verlangt der Auftrag zugleich einen Entzug (SPEC-239 Nr. 2 a)),
-     führt er zuerst allein diesen aus und liest ihn zurück (SPEC-239 Nr. 2 b)) und endet erst danach so; der Entzug
+     Zuordnen (SPEC-364) ist `ADOPTION_NOT_ALLOWED`. Verlangt der Auftrag zugleich einen Entzug (SPEC-137 Nr. 11),
+     führt er zuerst allein diesen aus (SPEC-137 Nr. 11 a)), liest ihn zurück und endet erst danach so; der Entzug
      bleibt wirksam. Ein Entzug allein wirkt weiter über die gespeicherte Kennung. Den Weg zurück öffnet eine neue
      Abbildung ohne das Attribut.
    - l) **Gesperrte Felder** ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) e)): Die Tabelle unten teilt je Ziel
@@ -10474,13 +10493,18 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      - (4) Weitere Felder, aus denen ein Ziel oder ein nachgelagerter Dienst Rechte ableitet (etwa eigene Attribute bei
        Keycloak oder Spalten einer Zieltabelle), erkennt das System nicht; für sie stehen die Freigebenden ein
        (SPEC-408). Ein eigener Connector führt seine beiden Listen in `checkMapping`; das belegt allein er.
+     - (5) **Einschränkend** sind freischaltbare Felder, in denen ein Wert allein einschränkt, sodass ohne ihn mehr
+       erlaubt ist: bei `active-directory` `userWorkstations` und `msDS-SupportedEncryptionTypes`, bei `google`
+       `orgUnitPath`, bei `aws-iam` `path`. Ihr Entfernen und Ändern ist kein Entzug, sondern ein neues Recht (SPEC-137
+       Nr. 11 e)). `checkMapping` nennt die der Abbildung in `restrictingFields`; ein eigener Connector nennt seine, und
+       das belegt allein er.
 
    | Ziel | Fest gesperrt | Freischaltbar |
    |---|---|---|
    | `keycloak` | Zustand: `enabled`, `notBefore`. Anmeldung: `credentials`, `disableableCredentialTypes`, `totp`, `requiredActions`. Rollen: `realmRoles`, `clientRoles`, `groups`. Struktur: `federationLink`, `federatedIdentities`, `clientConsents`, `serviceAccountClientId`, `access` | `emailVerified` |
    | `scim` | Zustand: `active`. Anmeldung: `password`. Rollen: `groups`, `members`, `roles`, `entitlements` | `x509Certificates` |
-   | `ldap` | Zustand: `pwdAccountLockedTime`, `shadowExpire`. Anmeldung: `userPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`. Mitgliedschaft: `member`, `uniqueMember`, `memberUid`, `memberOf`. Struktur: `objectClass` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey` |
-   | `active-directory` | Zustand: `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`. Anmeldung: `unicodePwd`, `userPassword`, `pwdLastSet`. Mitgliedschaft: `primaryGroupID`, `member`, `memberOf`, `sIDHistory`. Struktur: `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations` |
+   | `ldap` | Zustand: `pwdAccountLockedTime`, `pwdStartTime`, `pwdEndTime`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `sambaAcctFlags`, `sambaKickoffTime`, `sambaLogonHours`, `krbPrincipalExpiration`. Anmeldung: `userPassword`, `authPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `shadowMin`, `shadowWarning`, `sambaNTPassword`, `sambaLMPassword`, `sambaPwdLastSet`, `sambaPwdCanChange`, `sambaPwdMustChange`, `krbPrincipalKey`, `krbPasswordExpiration`. Mitgliedschaft: `member`, `uniqueMember`, `memberUid`, `memberOf`. Struktur: `objectClass`, `pwdChangedTime`, `pwdFailureTime`, `pwdGraceUseTime`, `pwdHistory`, `pwdLastSuccess`, `pwdAccountTmpLockoutEnd` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey` |
+   | `active-directory` | Zustand: `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`. Anmeldung: `unicodePwd`, `userPassword`, `unixUserPassword`, `msSFU30Password`, `userPKCS12`, `dBCSPwd`, `lmPwdHistory`, `ntPwdHistory`, `supplementalCredentials`, `pwdLastSet`, `shadowMin`, `shadowWarning`, `msDS-AssignedAuthNPolicy`, `msDS-AssignedAuthNPolicySilo`. Mitgliedschaft: `primaryGroupID`, `member`, `memberOf`, `sIDHistory`. Struktur: `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations` |
    | `aws-iam` | Struktur: `permissionsBoundary` (keine Operation nach SPEC-206 ändert es) | `tags`, `path` |
    | `aws-identity-center` | Rollen: `roles` | — |
    | `google` | Zustand: `suspended`, `suspensionReason`, `archived`. Anmeldung: `password`, `hashFunction`, `changePasswordAtNextLogin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`. Rollen: `isAdmin`, `isDelegatedAdmin` | `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas` |
@@ -10680,6 +10704,7 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
      targetType: String
      find(access: TargetAccess, query: ReferenceQuery): ReferenceFindings
      remove(access: TargetAccess, reference: Reference, session: ReferenceSession): ReferenceResult
+     within(dn: String, base: String): Boolean                 // rein, ohne Verbindung (Nr. 4 c))
    }
    ReferenceSession       { lockShared(objectKeys: List<String>): PROCEED | STOP }
    ReferenceQuery         { formerDn?, formerNames[], searchBaseDns[], dnAttributes[], nameAttributes[],
@@ -10700,43 +10725,71 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
 3. **Berechtigung:** `find` verlangt `provisioning.reference.read`, `remove` `provisioning.reference.remove`
    (SPEC-383, Deny-by-default, SPEC-126). Systemkontexte werden abgewiesen; ein unbekanntes Ziel ist
    `OBJECT_NOT_FOUND`.
-4. **Anfrage:** `formerDn` oder wenigstens ein Name in `formerNames`, und `searchBaseDns` ist nicht leer. Zu `formerDn`
-   gehört `dnAttributes`, zu `formerNames` gehören `nameAttributes`, `accountBaseDns` und `accountNameAttribute`, sonst
-   `SCHEMA_VALIDATION_FAILED`. Werte werden nach RFC 4515 und RFC 4514 maskiert.
+4. **Anfrage und Grenze:** `formerDn` oder wenigstens ein Name in `formerNames`, und `searchBaseDns` ist nicht leer.
+   Zu `formerDn` gehört `dnAttributes`, zu `formerNames` gehören `nameAttributes`, `accountBaseDns` und
+   `accountNameAttribute`, sonst `SCHEMA_VALIDATION_FAILED`. Werte werden nach RFC 4515 und RFC 4514 maskiert. `find`
+   und `remove` prüfen in dieser Reihenfolge Berechtigung, Ziel, Festlegung (a)), Anfrage und Basen (b)).
+   - a) **Festlegung des Betreibers** ([LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h)): Wo die
+     Funktionen wirken, bestimmt allein `referenceScope` der Zielbindung (SPEC-357); ohne ihn
+     `CONNECTOR_CONFIGURATION_INVALID`.
+   - b) Jede Basis in `searchBaseDns` liegt in einer aus `referenceScope.searchBaseDns`, jede in `accountBaseDns` und
+     `formerDn` in einer aus `referenceScope.accountBaseDns`, sonst `ACCESS_DENIED`, ohne Verbindung.
+   - c) **Liegt in** heißt gleich oder untergeordnet nach `within`. Der LDAP-Connector zerlegt beide Distinguished Names
+     nach RFC 4514 und vergleicht RDN für RDN von der Wurzel nach den Matching-Rules der Attribute, wo er die Regel
+     nicht kennt zeichengleich, nie als Textende. Ein nicht zerlegbarer Distinguished Name liegt in keiner Basis.
 5. **`find`:** liest allein. Gesucht werden unter jeder Basis in `searchBaseDns` die Einträge, deren Attribut aus
    `dnAttributes` `formerDn` bzw. aus `nameAttributes` einen der Namen trägt, verglichen nach der Matching-Rule des
    Attributs. `holders` nennt den Eintrag an `formerDn` und jeden Eintrag unter `accountBaseDns`, dessen
-   `accountNameAttribute` einen der Namen trägt. Gelesen wird vollständig (SPEC-140; Verweise: SPEC-144 Nr. 6); ein
+   `accountNameAttribute` einen der Namen trägt. `references` und `holders` führen allein Einträge, die in einer der
+   genannten Basen liegen, `holders` dazu den an `formerDn`. Aliasse werden nicht aufgelöst, und ein Verweis auf einen
+   anderen Server erweitert die Basen nicht. Gelesen wird vollständig (SPEC-140; Verweise: SPEC-144 Nr. 6); ein
    Teilergebnis ist ein Fehler ohne Funde. `findingsDigest` ist SHA-256 über das kanonische JSON von Anfrage,
    sortierten `references` und sortierten `holders`. Die Antwort trägt Namen und Distinguished Names; sie wird weder
    geloggt noch gespeichert.
-6. **`remove`:** In dieser Reihenfolge Berechtigung, Ziel, Anfrage, erneutes Suchen nach Nr. 5; weicht
-   `findingsDigest` ab, `REFERENCE_STATE_CHANGED`; eine genannte Reference außerhalb der Funde ist
+6. **`remove`:** In dieser Reihenfolge die Prüfungen nach Nr. 4, die Suchwerte (Nr. 7 c)), erneutes Suchen nach
+   Nr. 5; weicht `findingsDigest` ab, `REFERENCE_STATE_CHANGED`; eine genannte Reference außerhalb der Funde ist
    `SCHEMA_VALIDATION_FAILED`; trägt ein Eintrag in `holders` den Wert einer genannten Reference und ist `includeHeld`
    falsch, `REFERENCE_NAME_IN_USE`. Jede dieser Abweisungen ändert nichts. Danach je Reference: Sperre des Eintrags
    (`lockShared` mit dem Schlüssel nach SPEC-137 Nr. 12 b)), ein `Modify`, das genau diesen Wert entfernt, und Lesen.
    Ein fehlender Wert ist `NOT_FOUND`; ein weiter vorhandener Wert und ein Fehler des Verzeichnisses (SPEC-145), auch
    beim einzigen Wert eines Pflichtattributs, sind `KEPT` mit `reasonCode`. Einen Ersatzwert setzt das System nicht,
    und eine abgewiesene Reference hält die übrigen nicht auf. Die Sperre endet mit `remove` je Reference, spätestens
-   nach `ORDER_LEASE_DURATION` (SPEC-164).
+   nach `ORDER_LEASE_DURATION` (SPEC-164). Das Framework ruft den Driven Port für keine Reference, deren `entryDn` in
+   keiner genannten Suchbasis liegt, und der `Modify` trifft allein diesen Eintrag.
 7. **Audit** (SPEC-123): `REFERENCE_REMOVAL` mit `objectRef` `TARGET_REFERENCE` (`id` = `targetId`) und
-   `referenceRemoval { targetId, phase: STARTED | COMPLETED, count, includeHeld, accountRef? }`. `STARTED` steht vor
-   dem ersten schreibenden Aufruf mit der Zahl der genannten; kann es nicht erfasst werden, wird nichts geschrieben.
-   `COMPLETED` nennt die Zahl der entfernten. Jede Abweisung von `remove` ist `REFERENCE_REMOVAL` mit `REJECTED` und
-   dem Code (SPEC-442). `accountRef` ist der Suchwert von `formerDn` (SPEC-364 Nr. 5, Form `ID`), soweit `formerDn`
-   genannt und `LookupKeyProvider` verfügbar ist. Das Ereignis trägt weder Namen noch Distinguished Names.
+
+   ```text
+   referenceRemoval { targetId, phase?: STARTED | COMPLETED, count, includeHeld, keyId?, accountRef?,
+                      references[]? { entryRef, attribute, valueRef, outcome? } }
+   ```
+
+   - a) `accountRef` ist der Suchwert von `formerDn`, `entryRef` der von `entryDn` und `valueRef` der des Werts: bei
+     einem Attribut aus `dnAttributes` in der Form `ID`, aus `nameAttributes` in der Form `NAME` (SPEC-364 Nr. 5);
+     `keyId` nennt den Schlüssel. `references` führt je genannter Reference einen Eintrag, in `COMPLETED` mit
+     `outcome`. Das Ereignis trägt weder Namen noch Distinguished Names.
+   - b) `STARTED` steht vor dem ersten schreibenden Aufruf mit `count` als Zahl der genannten; kann es nicht erfasst
+     werden, wird nichts geschrieben. `COMPLETED` nennt in `count` die Zahl der entfernten.
+   - c) Die Suchwerte entstehen vor `STARTED`. Ohne eingebundenen `LookupKeyProvider` ist `remove`
+     `PORT_NOT_CONFIGURED`, ist er nicht verfügbar, `PRINCIPAL_KEY_UNAVAILABLE`; nichts wird geschrieben.
+   - d) Jede Abweisung von `remove` ist `REFERENCE_REMOVAL` mit `REJECTED` und dem Code (SPEC-442), mit `accountRef`
+     und `references`, soweit die Anfrage sie nennt und sich die Suchwerte bilden lassen.
 8. **Nichts selbsttätig:** Kein Auftrag, keine Prüfung auf Abweichungen, keine Bestandsaufnahme, kein Übergang des
    Lebenszyklus und kein Worker ruft diese Ports.
 9. **Grenzen:** Nicht gefunden werden Verweise unter Basen und in Attributen, die die Anfrage nicht nennt, auch in
    anderen Datenbanken, Verweise, die das Konto nach Nr. 2 nicht lesen darf, und Verweise außerhalb des Verzeichnisses.
    Einen Eintrag mit dem Namen findet `holders` allein unter `accountBaseDns`; einer, der zwischen dem Suchen und dem
-   `Modify` entsteht, bleibt unerkannt.
+   `Modify` entsteht, bleibt unerkannt. Die Festlegungen verschiedener Mandanten vergleicht das Framework nicht. In
+   einer festgelegten Suchbasis, die auch Verweise eines anderen Mandanten führt, finden und entfernen berechtigte
+   Principals auch diese: nach Namen jeden, nach Distinguished Name allein solche auf einen Distinguished Name in den
+   eigenen Konto-Basen; überlappen die Konto-Basen, trennt auch das nicht. Ein Suchwert gleicht allein bei gleicher
+   Schreibweise, und ohne den Schlüssel `keyId` lässt er sich nicht nachbilden.
 10. **Vertragsfälle** (`portId` `target-references`; `make contract-test`):
 
 | Fall | Aufbau | Orakel |
 |---|---|---|
 | `REF-CT-01` | Verweise nach Distinguished Name und Namen unter zwei Basen, von denen die Anfrage eine nennt; einmal ohne, einmal mit neuem Eintrag desselben Namens unter `accountBaseDns` | allein die Funde der genannten Basis; `holders` leer bzw. mit dem neuen Eintrag; kein schreibender Aufruf; die beiden `findingsDigest` verschieden |
 | `REF-CT-02` | `remove` je eines vorhandenen, eines bereits entfernten und des einzigen Werts eines Pflichtattributs; danach `lockShared` mit `STOP` | `REMOVED`, `NOT_FOUND`, `KEPT`; geändert allein der eine Wert; nach `STOP` kein schreibender Aufruf |
+| `REF-CT-03` | `within` mit gleichem, untergeordnetem, übergeordnetem und benachbartem Distinguished Name, einem mit gleichem Textende, mit maskiertem Komma, in anderer Schreibweise und einem nicht zerlegbaren; `find`, dessen Basis einen Alias-Eintrag auf eine Gruppe außerhalb führt | wahr allein für gleich, untergeordnet und andere Schreibweise desselben; kein Fund und kein `holders` außerhalb der Basis; kein schreibender Aufruf |
 
 ### SPEC-319 — Active Directory: Gegenstand, Operationen, Abgleich und Aktivierung
 Technische Ausführung von [LH-FA-44](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) und
@@ -11344,8 +11397,9 @@ Secret-Prüfung wie SPEC-151.
 | LDAP-E2E-010 | Eskalation am Ziel (SPEC-212), mit dem Bind des Servicekontos unmittelbar am Verzeichnis, in einer Testinstanz mit den Zugriffsregeln der Pflichtkonfiguration: (a) das Passwort eines vorhandenen Eintrags durch Ändern setzen; außerhalb des Teilbaums einen Eintrag ändern, anlegen und löschen; ein Attribut außerhalb der Abbildung ändern; eine Gruppe löschen und umbenennen; (b) einen Eintrag mit selbst gewähltem `userPassword` anlegen, einen vorhandenen Eintrag löschen und unter demselben DN mit eigenem `userPassword` neu anlegen, sich in eine Gruppe des Teilbaums außerhalb der Positivliste aufnehmen und einen Eintrag eines Administrators im Teilbaum ändern; Gegenprobe mit einem Servicekonto mit Überschussrechten für (a) | (a) Das Verzeichnis verweigert jeden Versuch (`insufficientAccessRights`, beim Löschen außerhalb auch `noSuchObject`); (b) jeder Versuch gelingt; die Gegenprobe führt (a) aus; jede Abweichung ist `FAIL` (SPEC-212) |
 | LDAP-E2E-011 | Gruppe wird nicht gelöscht, Abbildung mit `allowDelete = true`: einer verwalteten Gruppe das letzte Mitglied entziehen; ein Quellobjekt eines Anwendungstyps als `groupOfNames` anlegen und löschen; eine Abbildung vorlegen, die Identitäten auf `groupOfNames` legt; ein Auftrag mit Sollzustand `DELETED` für einen Gruppeneintrag (Fehlerinjektion) | Beide Einträge bestehen; kein Delete auf sie; das Vorlegen `CONNECTOR_CONFIGURATION_INVALID` ohne Änderung und Auftrag; der injizierte Auftrag `QUARANTINED` mit `MAPPING_VIOLATION` ohne Zielaufruf |
 | LDAP-E2E-012 | Verweise (SPEC-144 Nr. 8), Testinstanz mit `refint` und `olcRefintNothing`: ein verwalteter Benutzer in einer verwalteten Gruppe, in einer fremden Gruppe neben weiteren und in einer fremden Gruppe als einziges Mitglied; Aufträge, die ihn umbenennen, verschieben und löschen; nach jedem Schritt legt die Harness unter dem früheren Distinguished Name sofort einen neuen Eintrag an und entfernt ihn wieder; mit dem Bind des Servicekontos außerdem einen Eintrag am Platzhalter-DN anlegen und dorthin umbenennen, bei vorhandenem und fehlendem Eintrag | Keine Gruppe nennt einen früheren Distinguished Name, der neue Eintrag ist in keiner dieser Gruppen, die Gruppe des einzigen Mitglieds nennt den Platzhalter-DN, und beide Versuche am Platzhalter-DN werden abgewiesen |
-| LDAP-E2E-013 | Verweise finden und entfernen (SPEC-501): gelöschtes Konto, dessen Distinguished Name und Name (`memberUid`) Gruppen unter zwei Basen nennen; `find` mit einer davon, `remove` aller Funde; ein zweites `remove` mit demselben `findingsDigest` | `find` ohne schreibenden Aufruf; danach nennt keine Gruppe der genannten Basis das Konto, die andere unverändert; Journal allein mit dem Konto nach SPEC-501 Nr. 2; `REFERENCE_REMOVAL` mit `STARTED` und `COMPLETED` ohne Namen; das zweite `REFERENCE_STATE_CHANGED` |
-| LDAP-E2E-014 | Name wieder vergeben und Abweisungen (SPEC-501): Verweise nach Namen, danach neues Konto mit demselben Namen; `find`; `remove` ohne und mit `includeHeld`; `remove` ohne `provisioning.reference.remove`, mit einer Reference außerhalb der Funde und ohne `referenceSecretRefs` | `holders` nennt das neue Konto; ohne `includeHeld` `REFERENCE_NAME_IN_USE` ohne Änderung, mit ihm entfernt; sonst `ACCESS_DENIED`, `SCHEMA_VALIDATION_FAILED` bzw. `CONNECTOR_CONFIGURATION_INVALID` ohne Änderung, jede Abweisung auditiert |
+| LDAP-E2E-013 | Verweise finden und entfernen (SPEC-501), beide Basen in `referenceScope`: gelöschtes Konto, dessen Distinguished Name und Name (`memberUid`) Gruppen unter zwei Basen nennen; `find` mit einer davon, `remove` aller Funde; ein zweites `remove` mit demselben `findingsDigest`; dazu `remove` allein nach Namen mit `includeHeld` bei einem bestehenden Konto | `find` ohne schreibenden Aufruf; danach nennt keine Gruppe der genannten Basis das Konto, die andere unverändert; Journal allein mit dem Konto nach SPEC-501 Nr. 2; `REFERENCE_REMOVAL` mit `STARTED` und `COMPLETED`, deren `accountRef`, `entryRef` und `valueRef`, auch allein nach Namen, den mit dem Schlüssel der Fixture berechneten gleichen; ein Scanner findet darin weder Namen noch Distinguished Names; das zweite `REFERENCE_STATE_CHANGED`, auditiert mit denselben Suchwerten |
+| LDAP-E2E-014 | Name wieder vergeben und Abweisungen (SPEC-501): Verweise nach Namen, danach neues Konto mit demselben Namen; `find`; `remove` ohne und mit `includeHeld`; `remove` ohne `provisioning.reference.remove`, mit einer Reference außerhalb der Funde, ohne `referenceSecretRefs` und bei nicht verfügbarem `LookupKeyProvider` | `holders` nennt das neue Konto; ohne `includeHeld` `REFERENCE_NAME_IN_USE` ohne Änderung, mit ihm entfernt; sonst `ACCESS_DENIED`, `SCHEMA_VALIDATION_FAILED` bzw. `CONNECTOR_CONFIGURATION_INVALID` bzw. `PRINCIPAL_KEY_UNAVAILABLE` ohne Änderung, jede Abweisung von `remove` auditiert, die letzte ohne Suchwerte |
+| LDAP-E2E-015 | Zwei Mandanten in einem Verzeichnis (SPEC-501 Nr. 4): getrennte Teilbäume für A und B, ein Konto nach SPEC-501 Nr. 2, das beide lesen und ändern darf, eine Gruppe außerhalb beider mit Verweisen auf Konten von A und B, in `referenceScope` von A als einzelne Basis; ein Principal von A ruft `find` und `remove` mit einer Such- bzw. Konto-Basis aus dem Teilbaum von B, mit einer oberhalb des eigenen und mit `formerDn` eines Kontos von B; danach im eigenen Teilbaum und in der gemeinsamen Gruppe, wobei ein Alias-Eintrag im Teilbaum von A auf eine Gruppe von B zeigt; zuletzt eine Bindung ohne `referenceScope` | Die ersten Aufrufe `ACCESS_DENIED`, ohne Verbindung und ohne Änderung, jedes `remove` auditiert; danach allein Funde und Änderungen im Teilbaum von A und in der gemeinsamen Gruppe, der Verweis nach Distinguished Name auf das Konto von B dort und die Gruppen von B unverändert; ohne `referenceScope` beide `CONNECTOR_CONFIGURATION_INVALID` |
 
 ### SPEC-321 — Active Directory: Testinstanz der Integrations-E2E
 Technische Ausführung der Testinstanz nach
@@ -11450,8 +11504,9 @@ stellt.
 ### SPEC-206 — AWS: genutzte Operationen und Abdeckung der Testumgebung
 Gilt für die Ziele `aws-iam` und `aws-identity-center` (SPEC-146). Die Mengen der Operationen sind geschlossen (SPEC-121
 Nr. 1): Der Connector ruft keine andere Operation auf (SPEC-137 Nr. 8).
-1. **AWS IAM (API `iam`):** Benutzer: `CreateUser`, `GetUser`, `UpdateUser`, `ListUsers`, `TagUser`,
-   `ListUserTags`. Gruppen: `CreateGroup`, `GetGroup` (liefert die Mitglieder), `UpdateGroup`, `ListGroups`,
+1. **AWS IAM (API `iam`):** Benutzer: `CreateUser`, `GetUser`, `UpdateUser`, `ListUsers`, `TagUser`, `UntagUser`
+   (allein für zurückgenommene Werte eines freigeschalteten Felds `tags`, SPEC-137 Nr. 11 f)), `ListUserTags`. Gruppen:
+   `CreateGroup`, `GetGroup` (liefert die Mitglieder), `UpdateGroup`, `ListGroups`,
    `AddUserToGroup`, `RemoveUserFromGroup`. Policy-Zuordnung: `AttachUserPolicy`, `DetachUserPolicy`,
    `ListAttachedUserPolicies`, `AttachGroupPolicy`, `DetachGroupPolicy`, `ListAttachedGroupPolicies`,
    `AttachRolePolicy`, `DetachRolePolicy`, `ListAttachedRolePolicies`. Lesen vorhandener Definitionen: `GetRole`,
@@ -11584,7 +11639,7 @@ aus; alle diese Läufe sind in jedem Release Pflicht (SPEC-121 Nr. 3).
 | PROV-E2E-016 | Auftrag zur eigenen Person: je ein quarantänierter und ein dauerhaft fehlgeschlagener Auftrag zur Identität einer Person P und zu ihrer Dienstidentität, ein quarantänierter zu einer anderen Person; P mit allen Berechtigungen nimmt einzeln wieder auf, verwirft, auch über einen zweiten Principal, und nimmt gesammelt wieder auf; ein Wechsel der Verantwortlichen der Dienstidentität nach dem Entstehen des Auftrags, danach Entscheidung durch die frühere; dazu eine Neuableitung mit Fehleinträgen in `QUARANTINED` zu P und zu einer anderen Person, Wiederaufnahme durch P, auch über den zweiten Principal, und danach allein mit dem Eintrag zu P | `FOUR_EYES_VIOLATION` je Auftrag der eigenen Person, auch der früheren Verantwortlichen; Aufträge unverändert, `PROVISIONING_DECISION` mit `REJECTED`; der Auftrag der anderen Person wird aufgenommen; bei der Neuableitung läuft allein der Eintrag der anderen Person wieder, der zu P bleibt mit Audit `REJECTED`, und allein mit ihm `FOUR_EYES_VIOLATION` ohne Änderung; die Sammel-Wiederaufnahme allein mit Aufträgen der eigenen Person ist `FOUR_EYES_VIOLATION`, mit gemischter Menge nennt `ResumeResult` je abgewiesenem den Code |
 | PROV-E2E-017 | Löschen einer Identität in `DELETED`: fremdes, nicht verwaltetes Konto mit dem Abgleichsmerkmal (Aufträge `SCOPE_VIOLATION`), derselbe Fall nach bestätigter Zuordnung mit Austritt vor der Ausführung, ein Paar mit ungeklärter Anlage und eines mit früher verwaltetem Konto; `releasableTargets`; Freigabe durch die frühere Verantwortliche einer Dienstidentität; Deaktivierungsauftrag verworfen; derselbe neu gestellt, mit und ohne Berechtigung und nach einem jüngeren Auftrag; zweite Identität mit aktivem Konto an einem entfernten Ziel: Löschen ohne Freigabe, Freigabe ohne bzw. mit falschem Ziel, durch die eigene Person, durch einen berechtigten Zweiten; Ziel vor dem Löschen neu freigegeben; Reaktivierung nach der Freigabe; `releasableTargets` und `confirmAccountRelease` durch einen Principal ohne `provisioning.account.release`; ein Paar mit wartendem anlegendem Auftrag; Bestätigung für ein nie verwaltetes Ziel, danach übernimmt ein Auftrag des Paars das Konto durch die dann eingeschaltete Erstübernahme, und das Ziel hält die Deaktivierung vor der Verifikation an | Löschen `OBJECT_REFERENCED`, solange der jüngste Auftrag nicht `VERIFIED` ist; der neu gestellte wird `VERIFIED`, danach gelingt es; `ACCESS_DENIED` bzw. `PROVISIONING_ORDER_STATE_INVALID`; `ACCOUNT_RELEASE_INVALID` bzw. `FOUR_EYES_VIOLATION`, auditiert; mit Freigabe gelingt das Löschen ohne Zielaufruf; nach neuer Freigabe der Abbildung und nach der Reaktivierung wirkt die alte Freigabe nicht; für das nie verwaltete Ziel nennt `releasableTargets` `NEVER_MANAGED`, die Freigabe und das Löschen gelingen, das fremde Konto bleibt unverändert; die ungeklärte Anlage und das früher verwaltete Konto werden nicht genannt und hindern; die frühere Verantwortliche erhält `FOUR_EYES_VIOLATION`; ohne die Berechtigung `ACCESS_DENIED` ohne Zielliste und ohne Freigabe, die Bestätigung als `ACCOUNT_RELEASE` mit `REJECTED` erfasst; das Paar mit wartendem Auftrag wird nicht genannt, und eine Bestätigung dafür ist `ACCOUNT_RELEASE_INVALID`; nach der Übernahme wirkt die Freigabe nicht, und solange die Deaktivierung nicht verifiziert ist, ist das Löschen `OBJECT_REFERENCED` |
 | PROV-E2E-018 | Verschwundenes verwaltetes Konto (SPEC-450 Nr. 2 g)): Der Test löscht ein verwaltetes Konto unmittelbar am Ziel; `SECURITY_HOLD`, Drift-Prüfung, `LEFT`, Ablauf der Löschfrist mit `allowDelete` und Löschen der Identität. Zweiter Fall: Nach dem Löschen legt der Test ein Konto mit demselben Abgleichsmerkmal an; `SECURITY_HOLD`, Aufheben bei `autoAdopt` ein, Drift-Prüfung, Bestandsaufnahme, Vorschau, Zuordnen, erneut `SECURITY_HOLD` | Erster Fall: Aufträge zu `DISABLED` und `DELETED` `VERIFIED` ohne schreibenden Aufruf, `DRIFT_REPORTED` erfasst, nichts angelegt, das Löschen der Identität gelingt. Jedes `DRIFT_REPORTED` trägt `drift.finding` `ACCOUNT_MISSING`, `targetId`, `identityId` und `accountRef` und weder Namen noch `externalId`; `found` ist im ersten Fall falsch, im zweiten wahr, dort mit `foundAccountRef`. Zweiter Fall: Die Sperre ist `VERIFIED` und das neue Konto unverändert; das Aufheben endet `QUARANTINED` mit `SCOPE_VIOLATION`; der Bericht führt es als `ASSIGNABLE`; nach der Bestätigung trägt das `account` seine Kennung, `INVENTORY_ACTION` führt die Ablösung, und die folgende Sperre deaktiviert es bzw. entzieht an ihm. Ziele ohne eigene Konten und, für den zweiten Fall, solche, die dieselbe Kennung erneut vergeben, melden `notApplicable` mit Begründung (SPEC-051) |
-| PROV-E2E-019 | Entzug neben scheiterndem Teil (SPEC-137 Nr. 11): verwaltetes Konto mit zwei Zuordnungen; je ein Auftrag, der deaktiviert bzw. eine Zuordnung entzieht und zugleich (a) eine Zuordnung außerhalb der Positivliste, (b) eine nicht vorhandene Definition, (c) einen vom Ziel abgelehnten Attributwert verlangt, (d) dessen Zuordnung bis zur Erschöpfung in ein Timeout läuft (Fehlerinjektion); `SECURITY_HOLD` mit (a); zwei Entzüge, von denen das Ziel den ersten abweist, zusammen mit einer neuen Zuordnung und dem Aktivieren; ein Ziel ohne Deaktivieren, Attribute oder Definitionen führt den jeweiligen Teil als `notApplicable` | Deaktivieren und Entzüge durch Lesen am Ziel wirksam, die andere Änderung nicht; im letzten Fall der zweite Entzug wirksam, die neue Zuordnung nicht gesetzt und das Konto nicht aktiviert; kein Auftrag `VERIFIED`; `reasonCode` des abgewiesenen Entzugs bzw. sonst des anderen Teils (SPEC-137 Nr. 11 c)) |
+| PROV-E2E-019 | Entzug neben scheiterndem Teil (SPEC-137 Nr. 11): verwaltetes Konto mit zwei Zuordnungen; je ein Auftrag, der deaktiviert bzw. eine Zuordnung entzieht und zugleich (a) eine Zuordnung außerhalb der Positivliste, (b) eine nicht vorhandene Definition, (c) einen vom Ziel abgelehnten Attributwert verlangt, (d) dessen Zuordnung bis zur Erschöpfung in ein Timeout läuft (Fehlerinjektion); `SECURITY_HOLD` mit (a); zwei Entzüge, von denen das Ziel den ersten abweist, zusammen mit einer neuen Zuordnung und dem Aktivieren; je ein Auftrag, der in einem freigeschalteten Feld einen Wert entfernt bzw. ersetzt und zugleich (a) verlangt, ebenso einer, der ein einschränkendes Feld ändert; ein Ziel ohne Deaktivieren, Attribute, Definitionen, freischaltbares bzw. einschränkendes Feld führt den jeweiligen Teil als `notApplicable` | Deaktivieren und Entzüge durch Lesen am Ziel wirksam, die andere Änderung nicht; bei den zwei Entzügen der zweite wirksam, die neue Zuordnung nicht gesetzt und das Konto nicht aktiviert; der entfernte bzw. bisherige Wert am Ziel nicht mehr vorhanden, wo das Ziel ihn ohne Nachfolger entfernt, sonst unverändert, kein neuer geschrieben, das einschränkende Feld unverändert; kein Auftrag `VERIFIED`; `reasonCode` des abgewiesenen Entzugs bzw. sonst des anderen Teils (SPEC-137 Nr. 11 c)) |
 | PROV-E2E-020 | Gemeinsames Zielobjekt (SPEC-137 Nr. 12): zwei verwaltete Konten mit Mitgliedschaft in derselben Gruppe, in der weiteren Komposition auf zwei Instanzen, in der Basiskomposition mit zwei Workern; gleichzeitig Entzug beim ersten und Entzug bzw. Zuordnung beim zweiten, mit Latenz am lesenden Aufruf (Fehlerinjektion); wo das Ziel eine Identität auf eine Gruppe abbildet, dazu gleichzeitig eine Änderung an deren Zuordnungen; ein Ziel ohne gemeinsames Zielobjekt als `notApplicable` | Beide Änderungen im Ziel wirksam, kein Eintrag zurückgekehrt oder verloren; wo das Ziel Listen ersetzt, zeigt das Aufrufjournal das Lesen des zweiten Auftrags erst nach dem Schreiben des ersten |
 | PROV-E2E-021 | Freischaltung (SPEC-452 Nr. 2 l)): Abbildung, die ein freischaltbares Feld in `releasedFields` und `attributes` nennt, vorlegen, `openChange`, durch einen zweiten Principal freigeben, Auftrag; dieselbe ohne den Eintrag; eine mit einem fest gesperrten Feld in beiden; ein Ziel ohne freischaltbares Feld führt die beiden ersten Teile als `notApplicable` | `openChange` führt das Feld in `releasedFields` mit `added`; `MAPPING_CHANGE` zu Vorlegen und Freigeben nennt es; der Auftrag `VERIFIED` mit dem Feld im Ziel; die beiden anderen `CONNECTOR_CONFIGURATION_INVALID` ohne Änderung |
 
@@ -14740,6 +14795,7 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      tenantId, bindingId, kind: SOURCE | TARGET, adapterType, targetId?, location?,
      endpoints[] { scheme, host, port }, secretRefs[], workloadIdentity?, technicalAccounts[],
      referenceSecretRefs[]?,                                           // SPEC-501
+     referenceScope? { searchBaseDns[], accountBaseDns[] },            // SPEC-501 Nr. 4
      singleHolder? { objectClass, justification }                      // Nr. 7
    }
    OperatorBindingPort { apply(tenantId, bindings[], removedBindingIds[], changedBy?) }
@@ -14756,13 +14812,13 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    einen Eintrag in `endpoints`; je `targetId` gibt es höchstens eine Bindung. Jede `SecretRef` (SPEC-095 f)),
    `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden, verglichen mit den übernommenen Ständen
    aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung; sie zählen wie `secretRefs`, und keine
-   gleicht einer in `secretRefs` einer Bindung. Eine Bindung des übernommenen Stands, die weder in `bindings` noch in
-   `removedBindingIds`
-   steht, oder eine Kennung in beiden ist ungültig. Eine Kennung in `removedBindingIds`, zu der kein übernommener Stand
-   besteht, etwa nach einem Restore, ist das Entfernen jedes Ziels des Mandanten, das eine wirksame Abbildung oder einen
-   nicht abgeschlossenen Auftrag führt und dessen Zielkonfiguration (SPEC-453), wirksame Abbildung oder nicht
-   abgeschlossener Auftrag sie als `bindingId` nennt, außer beim Ersatz (Nr. 4); trifft das auf kein Ziel zu, bleibt
-   sie ohne Wirkung. Welche Ziele das sind, liefert `TargetRemovalParticipant.targetsNaming`.
+   gleicht einer in `secretRefs` einer Bindung. `referenceScope` nennt allein eine Zielbindung, in beiden Listen
+   wenigstens einen Eintrag und keinen leeren. Eine Bindung des übernommenen Stands, die weder in `bindings` noch in
+   `removedBindingIds` steht, oder eine Kennung in beiden ist ungültig. Eine Kennung in `removedBindingIds`, zu der kein
+   übernommener Stand besteht, etwa nach einem Restore, ist das Entfernen jedes Ziels des Mandanten, das eine wirksame
+   Abbildung oder einen nicht abgeschlossenen Auftrag führt und dessen Zielkonfiguration (SPEC-453), wirksame Abbildung
+   oder nicht abgeschlossener Auftrag sie als `bindingId` nennt, außer beim Ersatz (Nr. 4); trifft das auf kein Ziel zu,
+   bleibt sie ohne Wirkung. Welche Ziele das sind, liefert `TargetRemovalParticipant.targetsNaming`.
    Ein Verstoß ist `OPERATOR_BINDING_INVALID`: Nichts wird übernommen, `OPERATOR_BINDING_CHANGE` mit `REJECTED` wird
    erfasst, der übernommene Stand gilt weiter.
    - a) **Vergleich über Mandanten:** Je Wert führt das Framework eine Belegung in `blf_installation_binding_claim`
@@ -14809,7 +14865,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      die Zielkonfiguration; das wirkt auch, wenn ein Ersatz die Kennung geändert hat und die wiederhergestellte
      Abbildung noch die frühere nennt.
 5. **Verwendung:** Ein Quellenlauf liest nur den Ort der Bindung seiner Konfiguration. `referenceSecretRefs` erhält
-   allein `TargetReferences` (SPEC-501). Ein Connector erhält für Aufträge und Lesen nur die `SecretRef` bzw. die
+   allein `TargetReferences` (SPEC-501); `referenceScope` liest `open-iam-provisioning` über `OperatorDeclarations`
+   (SPEC-440 Nr. 6). Ein Connector erhält für Aufträge und Lesen nur die `SecretRef` bzw. die
    `workloadIdentity` der Bindung seines Ziels und verwendet sie nur gegenüber deren `endpoints`,
    auch beim Abruf eines Tokens, bei LDAP-Verweisen (SPEC-144 Nr. 6) und Weiterleitungen (SPEC-141 Nr. 5). Vor jedem
    Verbindungsaufbau vergleicht das Framework Schema, Name der Gegenstelle und Port mit `endpoints`; weicht einer ab,
@@ -15370,7 +15427,9 @@ bis d).
    nie beides gelingt. Ausgenommen ist ein Konto, dessen `externalId` oder Abgleichswert dem Suchwert gleicht:
    HMAC-SHA-256 mit dem Zweck `ACCOUNT_EXEMPTION` (SPEC-346 Nr. 2) über `["account-exemption", tenantId, targetId, "ID",
    externalId]` bzw. `[…, "MATCH", matchValue]`, der Abgleichswert nach NFC und den Vergleichsregeln des Ziels
-   normalisiert (SPEC-138 Nr. 7).
+   normalisiert (SPEC-138 Nr. 7). Dieselbe Funktion bildet die Suchwerte des Entfernens von Verweisen (SPEC-501 Nr. 7):
+   Distinguished Names in der Form `ID`, Namen mit `[…, "NAME", name]`, der Name nach NFC; eine Ausnehmung trifft die
+   Form `NAME` nicht.
 6. **Aufheben und Befristung:** `liftExemption` verlangt `inventory.exemption.lift`; es ist keine entscheidende
    Handlung. Ein Worker in `open-iam-provisioning` beendet nach der Initialisierung und im Abstand
    `SOURCE_DUE_CHECK_INTERVAL` (SPEC-373) abgelaufene Ausnehmungen genau einmal (Compare-and-Set), auditiert mit `actor
@@ -17456,3 +17515,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-30 | Lastenheft 0.87.0: Online-Aufbewahrung mindestens 12 Monate und verlängerbar (SPEC-191), Uhrzeittoleranz und JWKS-Werte fest (SPEC-127); Mindestlänge der RSA-Signaturschlüssel der Aussteller je Aussteller von 2048 bis 4096 Bit einstellbar (SPEC-497, SPEC-480 Nr. 6, `SEC-82`); Voraussetzung neuer Pseudonymschlüssel und nur wachsender erfasster Schlüsselstand; `AttributeQuery.addressUse`; `IssuerRejectionPort` und `ISSUER_TENANT_REJECTED`; Entzug vor `MAPPING_VIOLATION` bei nachträglich pseudonymisierter Kennung; Siegeln allein unter dem erfassten Siegelschlüssel und Vernichtungsbedingung (`PSEUDO-E2E-017`); `AUDIT_CHAIN_REMOVED` und globale TLS-Abweichungen im Audit der Installation, TLS-Abweichungen in jedem nicht gelöschten Mandanten und im Bericht der Initialisierung; Prüfpunktnummer nach einem Restore ohne `lastKnownSequence`; Mandantenliste je Aussteller (`PermittedTenants`); Löschlauf mit `erasureStartedAt`, Löschprotokoll bei Beginn, `destroyKeys` und Sperre allein des wiedergekehrten Mandanten; `PseudonymKeyProvider.keys` und `destroyKeys` (`PKP-CT`), Abgleich des Schlüsselbestands (SPEC-495), Suchschlüssel des Tresors je lesbarem Schlüssel; Gleichheitsauswahl über `POST /v1/objects/search` (SPEC-496) mit Audit jeder Abweisung; kein vorgeschlagener pseudonymisierter Wert an den Policy-Port (`proposedProtected`, `POL-CT-19`); keine Kennung aus pseudonymisierten Attributen (`identifyingFields`); Aktivierung eines Modells nicht mit nicht aktiver Identität; Anfragen auf Zugriffe immer mit Zustimmenden, beim Entzug zählt die antragstellende Person, bei Angebotsänderungen die vorschlagende; Audit abgewiesener Organisationsbefehle an Grenze und Policy; ergänzte Pflichtfälle; betroffene Anforderungen: [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz), [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen), [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) |
 | 2026-11-30 | Lastenheft 0.88.0: Entzüge vor und unabhängig von anderen Änderungen (SPEC-137 Nr. 11, SPEC-450 Nr. 6 f), SPEC-146, SPEC-148, SPEC-220, `TGT-CT-12`, `PROV-E2E-019`); Sperre gemeinsamer Zielobjekte (SPEC-137 Nr. 12, SPEC-450 Nr. 6 g), SPEC-451, `TGT-CT-13`, `PROV-E2E-020`); Verweise nach Distinguished Name als Voraussetzung (SPEC-144 Nr. 8, `LDAP-E2E-012`); Befund und Gegenstand am Ereignis `DRIFT_REPORTED` (SPEC-121, SPEC-123); ausgeschlossene Felder der Abbildung (SPEC-452 Nr. 2 l), `TGT-CT-08`); Vault mit Namenspräfix, verwehrter eigener Entity und Voraussetzungen (SPEC-146 Nr. 11 und Nr. 12, SPEC-212, `CLOUD-E2E-019`); Lieferkette und Nachweis: Schwellen mit Ausnahme ab CVSS 4,0 und ohne CVSS-3.1-Wert (SPEC-195, SPEC-070, SPEC-071, `SC-08`, `SC-09`); Unterschriften der Genehmigungen (SPEC-498, SPEC-499, `SC-13`); Advisory-Snapshot mit Manifest (SPEC-073, `SC-12`); Dateivergleich nach der Veröffentlichung (SPEC-064, `P-09`); Versionsangabe und Prüfung der Modulversionen (SPEC-062, SPEC-428 Nr. 10, `LIB-E2E-011`); Abdeckung des Threat Models (SPEC-049, Register); Versionsentscheidung (SPEC-079, `P-05`); Release-Gates der Consumer-Läufe und Abhängigkeitsbäume (SPEC-088, SPEC-090, SPEC-106); feste Werte der Gates (SPEC-127, `SC-14`, `PERF-GATE`); `portId` und Vertragsfälle aller Driven Ports (SPEC-299, SPEC-500); Entscheidungen über Zugriffsanfragen ab `dueAt` abgewiesen (SPEC-310, SPEC-315, SPEC-318, `GOV-E2E-004`); Ruheeintrag `OFFER_APPROVER` für benannte Genehmigende eines Zugriffsangebots (SPEC-340, SPEC-341, SPEC-346, SPEC-423, SPEC-425, `GOV-E2E-043`); Audit der Abweisungen der Governance ergänzt (SPEC-314, `GOV-E2E-010`, `GOV-E2E-029`, `IDN-E2E-015`); Abgleich zu Art. 17 DSGVO nach dem Löschumfang (SPEC-250) |
 | 2026-11-30 | Lastenheft 0.89.0: fest gesperrte und freischaltbare Felder (SPEC-452 Nr. 2 l), SPEC-408, `TGT-CT-08`, `PROV-E2E-021`); keine neuen Rechte vor ausgeführten Entzügen (SPEC-137 Nr. 11 e), SPEC-450, SPEC-148, SPEC-220, SPEC-365, `TGT-CT-12`); Verweise nach Distinguished Name mit Platzhalter-DN und nach Namen (SPEC-144 Nr. 8 und Nr. 9, `LDAP-E2E-012`); Verweise finden und entfernen (SPEC-501, SPEC-357, SPEC-383, SPEC-123, `REF-CT`, `LDAP-E2E-013`, `LDAP-E2E-014`, THR-060, `SEC-83`); Vault: keine Rechte aus `metadata` auch von Gruppen (SPEC-212); Betriebsart der Genehmigungen mit Selbstfreigabe nur im Ein-Personen-Betrieb (SPEC-502, SPEC-498 Nr. 7, SPEC-056, SPEC-071, SPEC-079, SPEC-202, `TM-08`, `TM-09`, `SC-15`, `SC-16`, `P-05g`) und Ausweis im Release-Nachweis (SPEC-090) |
+| 2026-11-30 | Lastenheft 0.90.0: Such- und Konto-Basen der Verweisfunktionen allein durch den Betreiber (`referenceScope`, `within`; SPEC-501, SPEC-357, SPEC-440, `REF-CT-03`, `LDAP-E2E-015`, THR-060, `SEC-83`); Audit des Entfernens mit Suchwerten, ohne Schlüsselverwaltung kein Entfernen (SPEC-501 Nr. 7, SPEC-364 Nr. 5, `LDAP-E2E-013`, `LDAP-E2E-014`); Entfernen eines Werts aus einem freigeschalteten Feld als Entzug, einschränkende Felder (`restrictingFields`; SPEC-137 Nr. 11, SPEC-450, SPEC-452, `TGT-CT-08`, `TGT-CT-12`, `PROV-E2E-019`); weitere fest gesperrte Felder bei `ldap` und `active-directory` (SPEC-452 Nr. 2 l)); `UntagUser` bei AWS IAM (SPEC-206) |

@@ -351,8 +351,10 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
     `identifyingFields`: Das Framework weist dort pseudonymisierte Attribute ab und prüft Ihre Angabe nicht. Legt eine
     Abbildung Identitäten auf eine Klasse, deren Rechte mehrere nutzen können (etwa Gruppe, annehmbare Rolle,
     Dienstkonto), melden Sie `identityOnMultiUserClass` wahr, sonst falsch; gewöhnliche Benutzerkonten zählen nicht
-    dazu. Bei einer Gruppenklasse melden Sie außerdem `accountDelete` falsch und löschen nie eine Gruppe. Das Framework
-    kennt Ihre Klassen nicht und prüft die Meldung nicht: Von ihr hängt ab, ob [Rollen mit Rechten dort eine Genehmigung
+    dazu. Nennen Sie in `restrictingFields` die freigeschalteten Felder, in denen ein Wert allein einschränkt, sodass
+    ohne ihn mehr erlaubt ist: Das Framework behandelt ihr Entfernen und Ändern als neues Recht. Bei einer Gruppenklasse
+    melden Sie außerdem `accountDelete` falsch und löschen nie eine Gruppe. Das Framework kennt Ihre Klassen nicht und
+    prüft die Meldung nicht: Von ihr hängt ab, ob [Rollen mit Rechten dort eine Genehmigung
     brauchen](ziele-und-quellen.md#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben).
   - Melden Sie `serviceAccount` für ein Konto, unter dem ein Programm selbst handelt und das weder angelegt noch
     gelöscht werden darf: Das Framework ordnet es allein einer Dienstidentität nach Bestätigung zu, verlangt für Rollen
@@ -371,12 +373,18 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
     (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht
     mehr. Halten Sie den Eigentumsnachweis mit `recordCreation` vor dem Senden fest und melden Sie Kennungen mit
     `recordDelivered`. Mit `allowedChanges` schreiben Sie nichts darüber hinaus.
-  - **Entzüge zuerst:** Senden Sie Deaktivieren, Löschen und Entziehen vor jeder anderen Änderung und bevor Sie prüfen,
-    was nur die übrigen brauchen (Definitionen, Fähigkeiten, Werte). Weist Ihr Ziel einen Entzug ab, senden Sie die
-    übrigen dennoch. Schreiben Sie sie fest, bevor Sie weitermachen, nötigenfalls in eigenen Aufrufen oder
-    Transaktionen. Neue Zuordnungen, das Aktivieren und freigeschaltete Felder schreiben Sie erst, wenn alle Entzüge
-    gelungen sind, sonst gar nicht. Vor der Bestätigung einer zugeordneten Übernahme schreiben Sie zuerst die Attribute,
-    ohne freigeschaltete.
+  - **Entzüge zuerst:** Senden Sie Deaktivieren, Löschen, Entziehen und das Entfernen zurückgenommener Werte
+    freigeschalteter Felder vor jeder anderen Änderung und bevor Sie prüfen, was nur die übrigen brauchen (Definitionen,
+    Fähigkeiten, Werte). Weist Ihr Ziel einen Entzug ab, senden Sie die übrigen dennoch. Schreiben Sie sie fest, bevor
+    Sie weitermachen, nötigenfalls in eigenen Aufrufen oder Transaktionen. Neue Zuordnungen, das Aktivieren, neue Werte
+    freigeschalteter Felder und Änderungen einschränkender Felder schreiben Sie erst, wenn alle Entzüge gelungen sind,
+    sonst gar nicht. Vor der Bestätigung einer zugeordneten Übernahme schreiben Sie zuerst die Attribute, ohne
+    freigeschaltete.
+  - **Werte zurücknehmen:** `attributes` nennt je Feld den vollständigen Inhalt; entfernen Sie jeden anderen Wert. Lässt
+    Ihr Ziel einen Wert nicht ohne Nachfolger entfernen, ersetzen Sie ihn in einem Aufruf (mehrere solche gemeinsam),
+    erst nach den übrigen Entzügen. Nennt die Vorgabe keinen Nachfolger, bleibt der Wert, und Sie melden den Entzug als
+    abgewiesen. Kennt Ihr Ziel nur das Ersetzen, senden Sie beim Entzug weder zurückgenommene noch neue Werte und ein
+    Feld, das das Ziel bei Fehlen behält, ausdrücklich leer.
   - **Gemeinsame Zielobjekte:** Können Aufträge verschiedener Konten dasselbe Objekt ändern, etwa die Mitglieder einer
     Gruppe, rufen Sie `lockShared` vor jeder Änderung und vor dem Lesen, auf das sie sich stützt. Bilden Sie für
     dasselbe Objekt immer denselben Schlüssel, gleich auf welchem Weg Sie es erreichen. Nach `STOP` schreiben Sie nicht.
@@ -390,7 +398,10 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   - Seien Sie für gleichzeitige Aufrufe verschiedener Konten sicher.
   - Das Testkit führt dafür Vertragsfälle; sie müssen bestehen.
 - `TargetReferences` (optional): `find` liest allein und liefert vollständig oder einen Fehler; `remove` entfernt genau
-  den genannten Wert, nachdem `lockShared` zugesagt hat, und ersetzt nichts. Die Zugangsdaten sind die der
+  den genannten Wert, nachdem `lockShared` zugesagt hat, und ersetzt nichts. `within(dn, base)` sagt ohne Verbindung, ob
+  `dn` gleich `base` ist oder darunter liegt, nach den Vergleichsregeln Ihres Ziels und nie als Textvergleich vom Ende;
+  im Zweifel nein. Davon hängt die Grenze zwischen Mandanten ab; das Framework prüft Ihre Antwort nicht. `find` liefert
+  keinen Eintrag außerhalb der genannten Basen und löst keine Aliasse auf. Die Zugangsdaten sind die der
   Verweisfunktionen. Das Testkit führt dafür Vertragsfälle.
 - `ProcessExecution`: `wake` und `cancel` sind idempotent und gelingen erst, wenn die Engine den Auftrag dauerhaft
   angenommen hat. Rufen Sie `advance` mindestens einmal und wiederholen Sie nach Ausnahme oder ausbleibender Antwort

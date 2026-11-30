@@ -403,7 +403,10 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    Freigabe und Audit, weil Betriebe solche Felder aus Stammdaten pflegen und die zweite Person die Wirkung auf Rechte
    verantworten kann. Öffentliche Schlüssel und Zertifikate zur Anmeldung sind keine Geheimnisse und freischaltbar.
    Strukturfeld ist, was die Art bestimmt, vom Ziel geführt wird oder außerhalb der Operationen des Ziels
-   liegt. Die Einordnung stammt aus den Schemata der Ziele und ist an ihnen nicht erprobt.
+   liegt. Die Einordnung stammt aus den Schemata der Ziele und ist an ihnen nicht erprobt. Bei `ldap` und
+   `active-directory` gehören dazu die Attribute, die Anmeldegeheimnis, Vorgaben dazu oder Gültigkeit führen (RFC 3112,
+   RFC 2307, Password Policy, bei `ldap` auch die Schemata von Samba und Kerberos); auch diese Zuordnung ist
+   Schemawissen ohne Beleg im Repository. `shadowFlag` steht nicht darin, weil ihm keine Wirkung zugeschrieben ist.
 23. **Vault: Gruppen allein unter einem Namenspräfix**
    ([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
     Nr. 11 und Nr. 12,
@@ -439,6 +442,24 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 11 e)), bei jedem Ziel,
    damit ein abgewiesener Entzug zusammen mit einer neuen Zuordnung nicht zu mehr Rechten führt, als vorher und nachher
    verlangt sind.
+
+29. **Der Betreiber begrenzt, wo die Verweisfunktionen wirken**
+   ([`SPEC-501`](../../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen)
+   Nr. 4, [`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber)),
+   in derselben Bindung wie die getrennte Anmeldung, weil die Rechte dieses Kontos im Verzeichnis nicht je Mandant
+   geschnitten sein müssen. Der frühere Distinguished Name liegt unter einer Konto-Basis, damit in einer gemeinsam
+   genannten Gruppe nach Distinguished Name allein eigene Konten entfernt werden; bei Namen leistet das keine Basis.
+   Ob ein Name darin liegt, beantwortet der Connector, weil nur er die Vergleichsregeln seines Verzeichnisses kennt.
+30. **Das Audit eines Entfernens führt Suchwerte**
+   ([`SPEC-364`](../../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) Nr. 5) von Konto, Wert und
+   Eintrag, weil Audit-Ereignisse weder Namen noch Distinguished Names tragen. Verwendet wird die vorhandene Funktion,
+   die auch die Meldung einer Abweichung nutzt, ohne neuen Schlüsselzweck. Ohne Schlüssel wird nichts entfernt.
+31. **Die Rücknahme eines Werts ist ein Entzug**
+   ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 11 f) und g)), weil an
+   einem freigeschalteten Feld eine Anmeldung oder ein Recht hängen kann. Ausgenommen sind Felder, in denen ein Wert
+   allein einschränkt, weil ihr Entfernen erweitern würde. Welche das sind, ist Schemawissen ohne Beleg im Repository.
+   Lässt sich ein Wert nicht ohne Nachfolger entfernen, ersetzt der Connector ihn nach den übrigen Entzügen, sonst ließe
+   sich ein Pflichtattribut nie ändern.
 
 ## Verglichene Alternativen
 
@@ -497,6 +518,30 @@ Zu den gesperrten Feldern:
 | **A — Fest gesperrt und freischaltbar (gewählt)** | Schutz als Vorgabe, eigener Weg mit zweiter Person | Zwei Listen je Ziel zu pflegen |
 | B — Eine feste Liste ohne Ausnahme | Einfach | Pflege von etwa `gidNumber` nur mit eigenem Connector |
 | C — Alles freischaltbar | Volle Freiheit | Zustand und Zuordnungen hätten zwei Wege, die sich widersprechen |
+
+Zur Grenze der Verweisfunktionen:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Basen in der Betreiberbindung (gewählt)** | Gilt unabhängig von den Rechten im Verzeichnis; der Betreiber nennt gemeinsame Gruppen bewusst | Überschneidungen erkennt das System nicht; eine weitere Angabe je Ziel |
+| B — Allein die Rechte des Kontos im Verzeichnis | Keine neue Angabe | Das System prüft sie nicht; ein weit berechtigtes Konto wirkt über Mandanten |
+| C — Der Geltungsbereich der Abbildung | Schon vorhanden | Ihn ändern zwei Personen des Mandanten selbst; Gruppen außerhalb sind gerade der Zweck |
+
+Zum Audit eines Verweis-Entfernens:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Suchwerte (gewählt)** | Kein Klartext; ein bekannter Wert lässt sich zuordnen | Zuordnen braucht den Schlüssel; unbekannte Werte lassen sich nicht ablesen |
+| B — Namen und Distinguished Names | Unmittelbar lesbar | Personenbezug in einer Kette, die nicht geändert wird |
+| C — Allein Zahlen | Nichts Zusätzliches | Wessen Verweise entfernt wurden, bleibt offen |
+
+Zur Rücknahme eines Werts neben einem abgewiesenen Teil:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Entfernen ist Entzug, außer bei einschränkenden Feldern (gewählt)** | Ein zurückgenommener Schlüssel wirkt nicht weiter | Liste einschränkender Felder je Ziel zu pflegen; ihre Verschärfung wartet auf den ganzen Auftrag |
+| B — Jedes Entfernen ist Entzug | Eine Regel | Das Leeren einer Beschränkung gäbe neben einem abgewiesenen Teil mehr Rechte |
+| C — Kein Entzug | Keine Teilstände an Feldern | Ein zurückgenommener Wert bleibt, solange ein anderer Teil scheitert |
 
 Zum Aufbau eines gemeinsamen Vertrags:
 
@@ -710,6 +755,10 @@ Zum Aktivieren ohne Passwort:
 - Negativ: Wer ein fest gesperrtes Feld aus Stammdaten pflegen will, braucht einen eigenen Connector; ein
   freigeschaltetes Feld kann Rechte außerhalb der Positivliste geben, dafür stehen die Freigebenden ein.
 - Negativ: Solange ein Entzug dauerhaft abgewiesen ist, vergibt der Auftrag keine neuen Rechte.
+- Negativ: Ohne Festlegung der Basen in der Betreiberbindung wirken die Verweisfunktionen nicht, und ohne erreichbare
+  Schlüsselverwaltung entfernen sie nichts.
+- Negativ: Ein einschränkendes Feld bleibt auch dann unverändert, wenn die verlangte Änderung allein verschärft, solange
+  ein anderer Teil des Auftrags abgewiesen ist.
 - Negativ: Eine fremd vergebene Mitgliedschaft hält den Auftrag, bis der Betrieb sie zurücknimmt.
 - Negativ: Bei AWS IAM Identity Center ist keine automatische Erstübernahme möglich, und eine vorhandene Gruppe lässt
   sich nicht übernehmen.
@@ -725,7 +774,7 @@ Zum Aktivieren ohne Passwort:
 | Ändert ein anderer als das System eine Liste zwischen Lesen und Zurückschreiben, geht sein Eintrag verloren, und ein von ihm entfernter, etwa ein bei einem Vorfall entferntes Mitglied, kehrt zurück | `ARC-053`, `ARC-051` | Auf den erprobten Wegen bietet Vault kein bedingtes Schreiben; wo ein Ziel eines bietet (ETag), verwendet der Connector es; die Betreiberanleitung nennt die Folge | ein Ziel ein bedingtes Schreiben bietet oder ein entfernter Eintrag so zurückkehrt (Messgröße: ein Fall) |
 | Ein Aufruf mit unbekanntem Ausgang wirkt erst nach dem folgenden Auftrag am selben Objekt und nimmt dessen Änderung zurück | `ARC-049` | Ein verspäteter Aufruf lässt sich ohne bedingtes Schreiben nicht abweisen; die Prüfung auf Abweichungen erfasst die Zuordnungen verwalteter Objekte | eine so zurückgekehrte Zuordnung auftritt (Messgröße: ein Fall) |
 | Der Betreiber verletzt eine Voraussetzung bei Vault oder LDAP: Die technische Identität gibt sich über eine Gruppe mit dem Präfix oder über `metadata` Rechte außerhalb der Positivliste, oder ein neuer Eintrag erbt über einen stehen gebliebenen Verweis nach DN oder Namen Gruppenrechte (`THR-020`) | `ARC-053`, `ARC-052` | Eine Form ohne diese Voraussetzungen ist nicht erprobt; die Betreiberanleitung nennt sie je Ziel; die Identität gilt als Administrator ihres Bereichs | eine Form belegt ist, die eine Voraussetzung entbehrlich macht, oder eine Verletzung auftritt (Messgröße: ein Fall) |
-| Die Verweisfunktionen finden Verweise außerhalb der genannten Basen und Attribute, in anderen Datenbanken und außerhalb des Verzeichnisses nicht, und ein während des Entfernens neu angelegtes Konto desselben Namens bleibt unerkannt (`THR-060`) | `ARC-112` | Das Entfernen geschieht allein auf ausdrücklichen Aufruf, zeigt Träger des Namens vorher und ist auditiert; die Pflicht bleibt beim Betreiber | ein Verzeichnis ein bedingtes Entfernen bietet oder ein falscher Verweis entfernt wird (Messgröße: ein Fall) |
+| Die Verweisfunktionen finden Verweise außerhalb der genannten Basen und Attribute, in anderen Datenbanken und außerhalb des Verzeichnisses nicht, und ein während des Entfernens neu angelegtes Konto desselben Namens bleibt unerkannt; bei überschneidenden Festlegungen wirken sie auf Verweise eines anderen Mandanten (`THR-060`) | `ARC-112` | Das Entfernen geschieht allein auf ausdrücklichen Aufruf, zeigt Träger des Namens vorher und ist auditiert; die Pflicht bleibt beim Betreiber | ein Verzeichnis ein bedingtes Entfernen bietet oder ein falscher Verweis entfernt wird (Messgröße: ein Fall) |
 | Das System prüft die Rechtebegrenzung im Ziel nicht: Setzt der Betreiber die Pflichtkonfiguration nicht oder unvollständig um, trägt die technische Identität mehr Rechte, als die Konfiguration gäbe, die ein kompromittierter oder fehlerhafter Connector nutzen kann (`THR-020`, `THR-037`) | `ARC-049` | Das System ändert die Konfiguration nicht, und die Software prüft die Positivliste vor jedem Aufruf. Für Keycloak, Kubernetes, OpenLDAP, Active Directory (an der Testinstanz), PostgreSQL und SCIM (soweit das Ziel Berechtigungen kennt) versucht ein Pflichtfall Operationen unmittelbar am Ziel (`SPEC-212`); für die übrigen Ziele gibt es keinen | eine nicht umgesetzte Konfiguration zu einer Zuordnung außerhalb der Positivliste führt (Messgröße: ein Fall) oder eine Anforderung verlangt, dass das System die Konfiguration im Ziel prüft |
 | Auch vollständig umgesetzt begrenzt die Pflichtkonfiguration die technische Identität nicht auf die Zuordnungen der Positivliste: Sie kann je Ziel, was `SPEC-212` als nicht begrenzt nennt, etwa sich selbst benannte Rechte geben, fremde Zuordnungen entfernen und Konten anlegen, mit deren Kennwort sich jemand anmeldet; für AWS, Google, Azure, Microsoft Active Directory, OpenBao und Vault Enterprise ist keine Begrenzung belegt (`THR-020`, `THR-037`) | `ARC-049` | Die Software prüft die Positivliste vor jedem Aufruf; die Identität gilt als Administrator ihres Bereichs und ist so zu schützen; was nicht begrenzt ist, steht je Ziel in `SPEC-212` und in der Betreiberanleitung; die Pflichtfälle halten es je Release fest | eine Konfiguration belegt ist, die eine dieser Möglichkeiten nimmt, ohne eine Aufgabe zu verhindern, eine Testumgebung für ein Ziel ohne Beleg bereitsteht oder die Zugangsdaten bzw. der Connector missbraucht werden (Messgröße: ein Fall) |
 | Bei einem eigenen Connector erzwingt das Framework den Vergleich der Gegenstellen mit der Bindung des Betreibers nicht (`THR-045`) | `ARC-049` | Den Vergleich belegt der Vertragsfall des Testkits; einen eigenen Connector bindet die Anwendung selbst ein | das Framework die Verbindungen eigener Connectoren selbst aufbauen kann oder ein Connector die Bindung umgeht (Messgröße: ein Fall) |
@@ -741,7 +790,7 @@ Zum Aktivieren ohne Passwort:
 | Port-Contract-Fixtures | `TGT-CT` je Connector, darunter `TGT-CT-11`: ein neu angelegtes Konto erscheint nicht unter der Kennung des gelöschten ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
 | Integrations-E2E Ziele | Grenzen im Ziel mit Gegenprobe (`CLOUD-E2E-014`, `LDAP-E2E-010`, `AD-E2E-013`, `JDBC-E2E-013`, `SCIM-E2E-009`); Datenbankkonten (`JDBC-E2E-014` bis `JDBC-E2E-016`), Aktivieren ohne Passwort (`AD-E2E-008`), Vault und Identity Center (`CLOUD-E2E-017`, `CLOUD-E2E-018`) | `make cloud-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make ad-e2e-embedded`, `make scim-e2e-embedded` |
 | Integrations-E2E Kubernetes RBAC und Vault | `CLOUD-E2E-016`: Erklärung zur Eindeutigkeit allein für `User` und `entity`, Rücknahme, Audit, `system:`-Namen ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
-| Port-Contract-Fixtures und Integrations-E2E | Entzüge laufen neben einer scheiternden Änderung (`TGT-CT-12`, `PROV-E2E-019`); Änderungen an gemeinsamen Zielobjekten nacheinander (`TGT-CT-13`, `PROV-E2E-020`); gesperrte Felder abgewiesen und Freischaltungen wirksam (`TGT-CT-08`, `PROV-E2E-021`); Verweise finden und entfernen (`REF-CT`, `LDAP-E2E-013`, `LDAP-E2E-014`, `SEC-83`); Verweise bei LDAP (`LDAP-E2E-012`); Präfix und eigene Entity bei Vault (`CLOUD-E2E-019`) | `make contract-test`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded` |
+| Port-Contract-Fixtures und Integrations-E2E | Entzüge laufen neben einer scheiternden Änderung (`TGT-CT-12`, `PROV-E2E-019`); Änderungen an gemeinsamen Zielobjekten nacheinander (`TGT-CT-13`, `PROV-E2E-020`); gesperrte Felder abgewiesen und Freischaltungen wirksam (`TGT-CT-08`, `PROV-E2E-021`); Verweise finden und entfernen (`REF-CT`, `LDAP-E2E-013` bis `LDAP-E2E-015`, `SEC-83`); Verweise bei LDAP (`LDAP-E2E-012`); Präfix und eigene Entity bei Vault (`CLOUD-E2E-019`) | `make contract-test`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded` |
 | Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
 | Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 | Security-Negativtests | Je Connector die Fälle zu den Bedrohungen der Zielfamilien, darunter Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/specification.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |

@@ -299,8 +299,11 @@ außerhalb des Verzeichnisses (etwa in `sudoers`-Dateien). Wer den Namen später
 Finden und Entfernen im Verzeichnis hilft das Framework:
 [Verweise auf gelöschte Konten finden und entfernen](ziele-und-quellen.md#verweise-auf-gelöschte-ldap-konten-entfernen).
 Dafür richten Sie ein **zweites, eigenes Konto** ein, nicht das Servicekonto: lesen in den Suchbasen, in denen Sie
-suchen, und Werte der Verweisattribute dort entfernen, sonst nichts. Schützen Sie seine Zugangsdaten wie die eines
-Gruppenverwalters.
+suchen, und Werte der Verweisattribute dort entfernen, sonst nichts; unter den Konto-Basen allein lesen. Schützen Sie
+seine Zugangsdaten wie die eines Gruppenverwalters. Legen Sie die Basen in der Zielbindung fest
+([`referenceScope`](ziele-und-quellen.md#betreiberbindungen-übergeben)). Teilen sich mehrere Mandanten ein Verzeichnis,
+geben Sie je Mandant ein eigenes Konto mit Rechten allein in seinen Basen und prüfen Sie: Ein Aufruf des einen mit
+einer Basis des anderen muss mit `ACCESS_DENIED` enden.
 
 Geprüft an OpenLDAP:
 
