@@ -104,7 +104,9 @@ verschieden und gehören verschiedenen Personen. Sie kennen `INSTALLATION_ID` un
 [Fehlerkennungen der Freigabe](autorisierung-einrichten.md#nachschlagen-fehlerkennungen-der-freigabe).
 
 **Grenzen:** Eine Unterschrift gilt nur für ihre Rolle, die genannte Installation und den genannten Mandanten. Ein
-geänderter Inhalt braucht neue Unterschriften; wurde die `version` schon aktiviert, auch eine neue `version`.
+geänderter Inhalt braucht neue Unterschriften; wurde die `version` schon aktiviert, auch eine neue `version`. Aktiviert
+wird nur, solange beide Schlüssel gültig sind. Scheitert die Prüfung eines gespeicherten Stands beim Laden, steht jeder
+abgewiesene Vorgang als `RULE_PACKAGE_CHANGE` mit `LOADED` und `REJECTED` im Audit.
 
 ## Prüfen, was Regeln zu einer Änderung sagen
 
@@ -124,8 +126,9 @@ pseudonymisierten Attributs vor, den eine Regel vergleicht, brauchen Sie außerd
 `rejections`. Nichts wird gespeichert.
 
 **Wenn es scheitert:** `ACCESS_DENIED` (eine ausgewertete Regel liest etwas, das Sie nicht lesen dürfen; Sie erhalten
-dann weder Teilergebnis noch Regelkennung), `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `RULE_SNAPSHOT_UNAVAILABLE`,
-`POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`.
+dann weder Teilergebnis noch Regelkennung), `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`,
+`UNSUPPORTED_CONTRACT_VERSION` (Ihre `schemaVersion` ist nicht die der Installation zum Typ; lassen Sie sie weg oder
+nennen Sie die geltende), `RULE_SNAPSHOT_UNAVAILABLE`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`.
 
 **Grenzen:** Die Abweisung zeigt, dass eine Regel etwas liest, das Sie nicht lesen dürfen. Wer ändern darf, erfährt beim
 Ändern weiterhin, ob eine Validierung zutrifft; diese Abweisung steht im Audit. Halten Sie Werte, die niemand
@@ -269,6 +272,15 @@ Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wert
 ist. Eine Definition beginnt keine Instanz für ein Ereignis aus der Zeit vor ihrem Wirkbeginn. Synchronisieren Sie die
 Uhren aller Instanzen: Weichen sie ab, ist die richtige Einordnung eines Ereignisses nahe der Aktivierung nicht
 zugesagt.
+
+**Warten auf ein Ereignis:** `WAIT_FOR_EVENT` zählt ein passendes Ereignis derselben Korrelationskennung, gleich ob es
+verarbeitet wird, bevor oder nachdem die Instanz besteht. Ein Ereignis, das vor dem auslösenden entstand, zählt nicht.
+Nicht zugesagt ist:
+
+- bei abweichenden Uhren die richtige Einordnung eines Ereignisses nahe dem auslösenden,
+- dass ein Ereignis zählt, dessen Verarbeitung mehr als die
+  [Aufbewahrungsfrist](betrieb-messaging.md#rückstände-und-aufbewahrung-versandter-ereignisse-überwachen)
+  versandter Ereignisse vor der des auslösenden liegt.
 
 | Angabe | Wert |
 |---|---|

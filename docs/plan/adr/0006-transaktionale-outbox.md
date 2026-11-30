@@ -68,11 +68,13 @@ der Outbox und ändert sich nie
 ([`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt)). Wer den Zustand braucht,
 liest ihn mit seiner Berechtigung.
 
-Der Versand erfolgt erst nach dem Commit und mindestens einmal; Empfänger sind über stabile Command-IDs und eindeutige
-Event-IDs idempotent ([`SPEC-094`](../../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine
-verteilte Transaktion über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts-
-und Zustellsemantik für jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge
-dauerhaft macht (UnitOfWork-Port, persistente Aufträge), legen
+Der Versand erfolgt erst nach dem Commit und mindestens einmal, mit Messaging-Adapter über den Broker, ohne ihn im
+Prozess ([`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter)); Empfänger sind über
+stabile Command-IDs und eindeutige Event-IDs idempotent
+([`SPEC-094`](../../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz)). Eine verteilte Transaktion
+über Persistenz, Messaging und Zielsysteme gibt es nicht. Diese ADR entscheidet die Atomaritäts- und Zustellsemantik für
+jede Komposition; wer die Transaktionsgrenze bereitstellt und die Recalculation-Aufträge dauerhaft macht
+(UnitOfWork-Port, persistente Aufträge), legen
 [`SPEC-026`](../../../spec/specification.md#spec-026--unitofwork-und-outbox) und
 [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) fest; diese ADR begründet die Outbox-Atomarität.
 

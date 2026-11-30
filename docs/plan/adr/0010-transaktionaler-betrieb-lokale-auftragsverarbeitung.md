@@ -74,10 +74,14 @@ deduplizierbar ([`LH-FA-03.a`](../../../spec/specification.md#lh-fa-03a--recalcu
 ([`SPEC-120`](../../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts)), und der
 Auftrag geht in einen Quarantäne-Zustand mit manueller Wiederaufnahme
 ([`SPEC-119`](../../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) Nr.
-1). Ist kein Messaging-Adapter gebunden, legt das Framework die Aufträge im selben Commit an und verarbeitet sie mit
-lokalen Workern aus einer persistenten Queue; ist einer gebunden, legt ein Consumer sie aus den Ereignissen an und
-dedupliziert sie. Verteilte Infrastruktur ist keine Voraussetzung; Persistenz- und Messagingprodukt bleiben hinter den
-Ports ([`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
+1) über einen eigenen Driving Port
+([`SPEC-489`](../../../spec/specification.md#spec-489--port-der-neuberechnungsaufträge)). Ist kein Messaging-Adapter
+gebunden, legt das Framework die Aufträge im selben Commit an und verarbeitet sie mit lokalen Workern aus einer
+persistenten Queue; ist einer gebunden, legt ein Consumer sie aus den Ereignissen an und dedupliziert sie, und was kein
+Ereignis mehr bewirken kann, entsteht aus den offenen Urhebern
+([ADR-0061](0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)). Verteilte Infrastruktur ist keine Voraussetzung;
+Persistenz- und Messagingprodukt bleiben hinter den Ports
+([`ARC-013`](../../../spec/architecture.md#3-externe-abhängigkeiten),
 [`ARC-014`](../../../spec/architecture.md#3-externe-abhängigkeiten)).
 
 ## Verglichene Alternativen

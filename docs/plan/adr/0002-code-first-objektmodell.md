@@ -61,8 +61,9 @@ Funktion an und registriert die Typen beim Start; eine Änderung der Typen ist e
 mit dessen Start**. Das Framework veröffentlicht keinen Stand der Typen, lädt keinen nach und prüft den Start nicht
 gegen einen veröffentlichten Stand; was eine Anwendung mit dem Ergebnis des Vergleichs tut, ist ihre Sache.
 
-Datentyp und Pflichtfeld folgen aus dem Kotlin-Typ (nicht nullbar ist Pflicht); Wertebereich, Länge, Eindeutigkeit,
-Index, berechnetes Attribut und Pseudonymisierung sind optionale Annotationen
+Datentyp und Pflichtfeld folgen aus dem Kotlin-Typ (nicht nullbar ist Pflicht; in Java ein primitiver Typ oder
+`@Required`), bei Listen führt der Snapshot den Elementtyp; Wertebereich, Länge, Eindeutigkeit, Index, berechnetes
+Attribut und Pseudonymisierung sind optionale Annotationen
 ([`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung),
 [`SPEC-254`](../../../spec/specification.md#spec-254--datentypen-und-typabbildung)). Ein Typmodul enthält nur
 Typdeklarationen, Annotationen und reine Datenklassen, was `architecture-check` erzwingt. Validierungsregeln, berechnete

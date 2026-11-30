@@ -211,6 +211,30 @@ Bericht ohne Wirkung. Mehrere Instanzen dürfen gleichzeitig initialisieren.
 **Folge:** Jede Initialisierung wendet die Ablage an, weil sie einen Restore nicht selbst erkennt, und nimmt offene
 Aufträge wieder auf. Während eines Ausfalls der Ablage bedient eine neu gestartete Instanz deshalb nichts.
 
+## Die Form der Korrelationskennung festlegen
+
+**Wann:** vor `initialize`, wenn Ihre Umgebung Korrelationskennungen vergibt, die keine UUID sind. Ohne Festlegung
+nimmt das Framework allein UUIDs in Kleinschreibung an; dann ist nichts zu tun.
+
+**Voraussetzungen:** Sie stellen sicher, dass Ihre Kennungen **keine Personendaten** tragen, etwa keine Namen oder
+Benutzerkennungen. Das Framework prüft das nicht: Die Kennung steht in Ereignissen, im unveränderlichen Audit und im
+Protokoll und bleibt dort auch, wenn Sie eine Identität löschen.
+
+**Schritte:**
+
+1. Setzen Sie `CORRELATION_ID_TOKEN_MAX_LENGTH` auf die Höchstlänge Ihrer Kennungen, eine ganze Zahl von 36 bis 128.
+2. Setzen Sie in allen Instanzen der Installation denselben Wert; das Framework vergleicht ihn nicht.
+3. Initialisieren Sie.
+
+**Erfolg:** Angenommen werden 1 bis so viele Zeichen aus `A` bis `Z`, `a` bis `z`, `0` bis `9`, `.`, `_`, `:` und `-`,
+auch weiterhin jede UUID. Groß- und Kleinschreibung unterscheiden zwei Kennungen. Das Framework selbst vergibt UUIDs.
+
+**Wenn es scheitert:** Ein Wert außerhalb der Grenzen ist `INSTALLATION_CONFIGURATION_INVALID`; ein Aufruf mit einem
+anderen Zeichen oder einer längeren Kennung ist `SCHEMA_VALIDATION_FAILED` ohne Wirkung.
+
+**Folge eines Wechsels:** Gespeicherte Ereignisse und Prozessinstanzen behalten ihre Kennung und laufen weiter. Nehmen
+Sie die Festlegung zurück, weist das Framework neue Aufrufe mit einer solchen Kennung ab.
+
 ## Das Framework abschalten
 
 **Wann:** beim Anhalten der Anwendung.
@@ -255,15 +279,37 @@ nach der Initialisierung startet; prüfen Sie es. Vor `READY` weist jeder Drivin
 ## Alles in einem JVM-Prozess betreiben
 
 **Wann:** wenn Sie keinen verteilten Betrieb brauchen. Es braucht keinen IAM-Server, kein HTTP, kein Kubernetes, keinen
-Message Broker und keinen Workflow-Server. Diese Form ist produktiv nutzbar und kein reiner Testmodus.
+Message Broker und keinen Workflow-Server. Diese Form ist produktiv nutzbar und kein reiner Testmodus. Ohne Netzwerk
+nutzbar ist allein der Kern: Dauerhaft gespeichert wird über eine Umsetzung der Persistenz-Ports, und der mitgelieferte
+Persistenzadapter braucht eine Datenbank.
 
 1. Binden Sie keinen Messaging-Adapter und keinen Prozess-Adapter.
-2. Verdrahten Sie alle Ports lokal und initialisieren Sie.
+2. Wollen Sie auf Ereignisse reagieren, melden Sie je Verbraucher vor `initialize` einen `LocalEventConsumer` an, mit
+   `consumerId` (höchstens 64 Zeichen aus `[a-z0-9-]`) und den Ereignistypen.
+3. Verdrahten Sie alle Ports lokal und initialisieren Sie.
 
 **Erfolg und Folgen:** Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung,
 Audit, Ausgangsnachricht (Outbox) und die Anlage der Neuberechnungsaufträge. Lokale Worker verarbeiten die Aufträge aus
 einer persistenten Warteschlange; nach einem Neustart setzen sie fort, ohne doppelte fachliche Wirkung. Prozesse führt
 ein Worker des Frameworks aus.
+
+Nach dem Commit stellt das Framework jedes Ereignis den angemeldeten Verbrauchern seines Typs und den wartenden
+Prozessinstanzen zu, mit derselben Hülle wie über einen Broker: mindestens einmal, ohne zugesagte Reihenfolge und
+erneut, solange Ihr Verbraucher `RETRY` liefert oder scheitert, auch nach einem Neustart. Machen Sie ihn idempotent.
+Ein später angemeldeter Verbraucher erhält bereits zugestellte Ereignisse nicht.
+
+- **Alle Instanzen führen dieselben Verbraucher.** Die Zustellung an einen neu angemeldeten Verbraucher ist nicht
+  zugesagt, solange nicht alle Instanzen ihn führen; rechnen Sie bei einem rollierenden Update damit. Nutzen Sie
+  Prozesse, binden alle Instanzen den Prozesskern ein.
+- Ein Verbraucher, der dauerhaft nicht annimmt, hält die Prozessinstanzen nicht auf. Überwachen Sie
+  `blf.events.delivery.failed` und die Warnungen im Protokoll: Solange er nicht annimmt, bleiben die Ereignisse offen,
+  und andere Verbraucher können sie erneut erhalten.
+- **Hat die Installation einmal einen Broker genutzt**, stellt kein Prozess mehr im Prozess zu, auch keiner ohne
+  Adapter; er warnt im Protokoll, und die Ereignisse bleiben für den Broker liegen. Ein Weg zurück ist nicht vorgesehen.
+  Genutzt ist er, sobald `initialize` eines Prozesses mit Messaging-Adapter erfolgreich war, auch bei noch nicht
+  erreichbarem Broker, und auch dann, wenn Ihre Anwendung erst danach scheitert. Ein gescheitertes `initialize` ändert
+  nichts. Nur wenn der Prozess oder die Verbindung zur Datenhaltung beim Abschluss abbricht, kann die Installation
+  dennoch als nutzend gelten.
 
 ## Auf mehrere Services verteilen
 
@@ -277,7 +323,8 @@ Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktio
 **Schritte:**
 
 1. Binden Sie einen Messaging-Adapter (`blf-messaging-kafka`, `blf-messaging-nats` oder Ihren eigenen). Ein Prozess
-   bindet höchstens einen, und alle Prozesse verwenden denselben Broker.
+   bindet höchstens einen, und alle Prozesse verwenden denselben Broker. Melden Sie dabei keinen `LocalEventConsumer`
+   an: Die Initialisierung scheitert sonst mit `EVENT_CONFIGURATION_INVALID`.
 2. Setzen Sie `INSTALLATION_ID` und
    [richten Sie den Broker ein](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker). Jeder Service authentisiert
    sich mit einer eigenen Identität (mTLS oder gleichwertig), deren Rechte allein seine Ziele und Abonnements umfassen.
@@ -288,6 +335,8 @@ Services und Mandanten teilen (nur so bleibt der Audit-Eintrag in der Transaktio
    über die Ports.
 4. Binden Sie den Calculation-Verbraucher des Frameworks ein. Mit einem Messaging-Adapter entstehen
    Neuberechnungsaufträge nicht im Commit der Änderung: Er legt sie aus den Ereignissen an und dedupliziert sie.
+   Läuft die [Aufbewahrungsfrist](betrieb-messaging.md#rückstände-und-aufbewahrung-versandter-ereignisse-überwachen)
+   eines Ereignisses ab, bevor er das getan hat, legt das Framework die Aufträge selbst an.
 5. Deklarieren Sie eigene Ereignistypen vor der Initialisierung (Form `<Name>.v<Zahl>`), wenn Ihre Prozesse welche
    erzeugen oder erwarten; in allen Prozessen, die Instanzen ausführen oder Regelpakete aktivieren, dieselben. Das
    Framework vergleicht sie nicht.
@@ -376,7 +425,9 @@ und Single Sign-on liefert der Provider, nicht das Framework.
    Voreinstellung:** Ohne den Schlüssel oder ohne den Claim ist die Menge `permissions` leer, auch wenn das Token
    `scope`, Rollen oder Gruppen trägt. Die Berechtigungen sind allein Eingabe der Policy.
 7. [Initialisieren](#das-framework-initialisieren) Sie und rufen Sie den Adapter je Aufruf mit Ihrer `correlationId`
-   auf; sie kommt nie aus dem Token.
+   auf; sie kommt nie aus dem Token. Sie hat die
+   [Form Ihrer Installation](#die-form-der-korrelationskennung-festlegen), ohne Festlegung eine UUID in
+   Kleinschreibung; eine andere wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen, wie an jedem Driving Port.
 
 **Erfolg:** Ein gültiges Access Token ergibt einen
 [Sicherheitskontext](#nachschlagen-sicherheitskontext-aus-dem-token); ein Token mit falscher Audience wird abgewiesen,
@@ -455,12 +506,36 @@ auf).
 
 **Erfolg:** Instanzen erreichen `COMPLETED`.
 
+**Stand verfolgen:** Über `ProcessInstanceQueryPort` lesen Sie Instanzen und filtern nach Status, Definition und
+Korrelationskennung. Sie brauchen
+[`process.read`](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung);
+das betroffene Objekt nennt die Antwort nur, wenn Sie es lesen dürfen.
+
 **Wenn es scheitert:** `ACTIVITY_CONFIGURATION_INVALID`, `EVENT_CONFIGURATION_INVALID`, bei der Aktivierung eines Pakets
 `PROCESS_DEFINITION_INVALID`; eine Instanz endet in `FAILED`.
 
 **Grenzen:** Status, Versuche, Fristen und Fortsetzung führt das Framework; die Engine sorgt nur dafür, dass es wieder
 aufgerufen wird, und erhält allein Mandant, Instanz- und Korrelationskennung. Ist sie nicht erreichbar, warten die
 Instanzen. **Gegen Code im selben Prozess ist die Fortsetzung nicht geschützt:** Er kann sie auslösen.
+
+## Gescheiterte Neuberechnungen wiederaufnehmen
+
+**Anlass:** Ein Neuberechnungsauftrag hat seine Versuche erschöpft und steht in `QUARANTINED`; die Metrik
+`blf.recalculation.quarantined` zählt solche Aufträge.
+
+**Voraussetzungen:** Sie dürfen `recalculation.resume` am Objekt des Auftrags
+([Aktionen](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung)).
+
+**Schritte (`RecalculationJobPort`):**
+
+1. Listen Sie die Aufträge mit `list`, etwa gefiltert nach `QUARANTINED`.
+2. Beheben Sie die Ursache.
+3. Nehmen Sie den Auftrag mit `resume` und einer `commandId` wieder auf.
+
+**Erfolg:** Der Auftrag steht wieder an, mit zurückgesetztem Versuchszähler; die Wiederaufnahme steht im Audit.
+
+**Wenn es scheitert:** `ACCESS_DENIED` (fehlende Berechtigung oder unbekannter Auftrag),
+`RECALCULATION_JOB_STATE_INVALID` (der Auftrag steht nicht in `QUARANTINED`). Verwerfen lässt sich ein Auftrag nicht.
 
 ## Telemetrie und Protokoll anbinden
 
@@ -610,7 +685,7 @@ Liste `tenants` oder eine doppelte oder ungültige Mandantenkennung darin, `allT
 | `tenantId` | Claim aus `tenantClaim` |
 | `identityId` | Claim aus `identityClaim`, sonst leer |
 | `permissions` | Claim aus `permissionsClaim` |
-| `correlationId` | vom Aufrufer des Adapters |
+| `correlationId` | vom Aufrufer des Adapters, in der [Form Ihrer Installation](#die-form-der-korrelationskennung-festlegen) |
 
 Für `permissions` ergibt ein JSON-Array aus Texten je Element eine Berechtigung, ein Text wird am Leerzeichen getrennt
 (so lässt sich auch `scope` nennen). Leere Teile entfallen, doppelte stehen einmal; Schreibweise und Präfix bleiben
@@ -641,7 +716,7 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 | `PORT_NOT_CONFIGURED` | Ein verlangter Port oder Vertrag fehlt (etwa `AuditKeyProvider`); unverträgliche Modulversionen | Port anbinden; Versionen angleichen |
 | `…_CONFIGURATION_INVALID` | Ein ungültiger oder widersprüchlicher Konfigurationswert | Den genannten Parameter korrigieren |
 | `TYPE_REGISTRATION_INVALID` | Eine ungültige Typdeklaration oder ein [verlangter Typ](#nachschlagen-verlangte-typartefakte) fehlt (`typeId` in `parameter`) | Typmodul korrigieren bzw. Typartefakt einbinden, neu bauen |
-| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig oder abweichend, oder sie fehlt bei eingebundener Mandantenverwaltung, abgeschalteter Ablage oder gebundenem Messaging-Adapter; `COMMAND_ID_RETENTION` oder `TRANSACTION_MAX_ATTEMPTS` ungültig | Wert setzen bzw. wiederherstellen |
+| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig oder abweichend, oder sie fehlt bei eingebundener Mandantenverwaltung, abgeschalteter Ablage oder gebundenem Messaging-Adapter; `COMMAND_ID_RETENTION`, `TRANSACTION_MAX_ATTEMPTS` oder `CORRELATION_ID_TOKEN_MAX_LENGTH` ungültig | Wert setzen bzw. wiederherstellen |
 | `PORT_UNAVAILABLE`, `ARCHIVE_UNAVAILABLE` | Datenhaltung bzw. Ablage nicht erreichbar oder die Ablage nicht lesbar | Verbindung herstellen |
 | `TRANSPORT_NOT_SECURED` | Eine Verbindung lässt sich nicht absichern | [TLS-Fehler beheben](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
 | `CONNECTOR_CONFIGURATION_INVALID` | Ungültige [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen), oder die Liste nennt ein Ziel mit wirksamer Abbildung nicht (`target`, `tenantId`) | Liste korrigieren |

@@ -198,6 +198,8 @@ Framework prüft nicht, wer übergibt.
 1. Rufen Sie `AllowlistPort.apply` mit dem Geltungsbereich (`TENANT` mit Mandant oder `INSTALLATION`) und der
    vollständigen Liste auf, am besten mit der ändernden Person (`changedBy`). Jeder Eintrag führt `keyId`, `algorithm`
    (`ED25519` oder `ECDSA_P256`), `publicKey`, `validFrom`, `validUntil`, wahlweise `principal` und `revokedAt`.
+   Aktiviert wird nur, solange der Schlüssel jeder Unterschrift gültig und nicht widerrufen ist; ein früheres
+   `signedAt` ersetzt das nicht.
 2. Geben Sie allen Instanzen dieselbe Liste.
 
 **Erfolg:** Die Antwort nennt die Version des übernommenen Stands und, ob sich etwas geändert hat. Eine geänderte Liste
@@ -462,7 +464,7 @@ erwarteten Ergebnis. Unbekannte Kennungen und Werte falschen Typs weisen den Sta
 | Fehlerkennung | Ursache | Abhilfe |
 |---|---|---|
 | `RULE_PACKAGE_NOT_APPROVED` | Unterschrift oder Principal fehlt, dieselbe Person, Übernahme der Liste gescheitert | Unterschriften und Liste prüfen |
-| `RULE_PACKAGE_INTEGRITY_FAILED` | Digest, Unterschrift oder Schlüssel ungültig | Neu erstellen und unterschreiben |
+| `RULE_PACKAGE_INTEGRITY_FAILED` | Digest, Unterschrift oder Schlüssel ungültig, auch bei der Aktivierung abgelaufen | Neu erstellen und mit gültigen Schlüsseln unterschreiben |
 | `RULE_PACKAGE_SCOPE_MISMATCH` | Stand für andere Installation oder anderen Mandanten | Für das richtige Ziel unterschreiben |
 | `RULE_PACKAGE_SUPERSEDED` | Stand steht vor einem schon aktivierten | Unter neuer Version erstellen |
 | `RULE_PACKAGE_REJECTED` | Unzulässiger Inhalt, mit Regel bzw. Feldpfad | [Paket korrigieren](regelpakete.md) |
@@ -500,8 +502,10 @@ Ohne Regel des Modells darf sie niemand.
 | `audit.read` | Audit-Ereignisse des Mandanten lesen | mandantenweit | [Audit lesen](betrieb-audit.md#das-audit-eines-mandanten-lesen) |
 | `provisioning.order.read` | Provisionierungsaufträge lesen und auflisten, zusätzlich zu `object.read` | Quellobjekt | [Aufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) |
 | `pseudonymization.run.resume` | Lauf der Pseudonymisierung aus der Quarantäne wiederaufnehmen | mandantenweit | [Läufe](pseudonymisierung.md#die-läufe-verfolgen-und-wiederaufnehmen) |
+| `process.read` | Status der Prozessinstanzen lesen und auflisten | mandantenweit | [Prozesse](komposition.md#prozesse-ausführen) |
+| `recalculation.resume` | Neuberechnungsaufträge auflisten und aus der Quarantäne wiederaufnehmen | Objekt des Auftrags | [Neuberechnungen](komposition.md#gescheiterte-neuberechnungen-wiederaufnehmen) |
 
-Keine der drei ist eine entscheidende Handlung. Über Aufträge entscheidet `provisioning.order.decide` am Quellobjekt,
+Keine der fünf ist eine entscheidende Handlung. Über Aufträge entscheidet `provisioning.order.decide` am Quellobjekt,
 zum Lesen der Läufe dient `pseudonymization.run.read` (mandantenweit).
 
 ## Nachschlagen: Fehlerkennungen der Autorisierung

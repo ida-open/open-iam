@@ -124,11 +124,22 @@ Zum Typ der Objektbefehle:
 | **A — Der Befehl nennt den Typ (gewählt)** | Attribute werden bei der Übergabe geprüft, nicht erst bei der Ausführung | Eine Definition kann ein Attribut nicht über Typen hinweg ändern |
 | B — Der Typ folgt bei der Ausführung aus dem Objekt | Kürzere Definition | Ein Fehler im Namen oder Typ eines Attributs fiele erst in einer laufenden Instanz auf |
 
+Zum Warten auf ein Ereignis, das vor der wartenden Instanz verarbeitet wird
+([`SPEC-462`](../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr.
+6):
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Jedes verarbeitete Ereignis festhalten und bei Anlage der Instanz vormerken, ab dem Entstehen des auslösenden (gewählt)** | Weder die Folge der Zustellung noch eine zwischenzeitliche Aktivierung ändert, ob ein Ereignis zählt; ein früheres erfüllt keinen Schritt | Ein weiterer Bestand mit Urhebern je Ereignis für die Dauer der Aufbewahrungsfrist und eine Sperre je Korrelationskennung; bei abweichenden Uhren ist die Einordnung nahe dem auslösenden nicht sicher |
+| B — Die Parität für wartende Prozesse begrenzen | Kein Bestand | Das fachliche Ergebnis hinge an der Zustellfolge |
+| C — Jedes Ereignis derselben Korrelationskennung zählen, auch ein früheres | Unabhängig von Uhren | Ein vorab erzeugtes Ereignis erfüllte den Warteschritt einer späteren Instanz |
+| D — Allein Ereignisse festhalten, auf die eine aktive Definition wartet | Kleinerer Bestand | Wird der Warteschritt erst nach der Verarbeitung aktiviert, fehlt das Ereignis, je nach Zustellfolge |
+
 Zur Aufbewahrung der Urheber versandter Ereignisse:
 
 | Option | Pro | Contra |
 |---|---|---|
-| A — Feste Frist ab dem Versand, geprüft bei der Verarbeitung (**gewählt**) | Personendaten wachsen nicht unbegrenzt; die Wirkung hängt nicht davon ab, wann entfernt wird | Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion |
+| A — Feste Frist ab dem Versand, geprüft bei der Verarbeitung (**gewählt**) | Personendaten wachsen nicht unbegrenzt; die Wirkung hängt nicht davon ab, wann entfernt wird | Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion von Prozessen und Verbrauchern; die Neuberechnung braucht einen zweiten Weg |
 | B — Bis zum Löschen des Mandanten aufbewahren | Jedes verspätete Ereignis wirkt | Zeilen mit Urhebern wachsen unbegrenzt; widerspricht der Frist nach [`LH-FA-04`](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) |
 | C — Urheber in der Nachricht mitgeben und nichts aufbewahren | Kein Bestand versandter Zeilen | Wer an den Broker schreibt, bestimmte die Urheber, und Personendaten verließen die Datenhaltung |
 | D — Entfernen, sobald alle Empfänger verarbeitet haben | Kürzest mögliche Aufbewahrung | Das Framework bräuchte eine Rückmeldung jedes Empfängers; eine erneute Zustellung bliebe möglich |
@@ -167,7 +178,8 @@ Zu den Schritten einer Definition:
 - Negativ: Eigene Ereignistypen sind in jedem beteiligten JVM-Prozess gleich zu
   deklarieren; das Framework vergleicht sie nicht.
 - Negativ: Ein Ereignis nach Ablauf der Frist oder ohne Zeile, etwa aus dem Verlustfenster eines Restores, wird ohne
-  Wirkung abgewiesen.
+  Wirkung abgewiesen; die Aufgaben der Neuberechnung entstehen dann aus den offenen Urhebern
+  ([ADR-0061](0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)).
 - Negativ: Arbeit einer Activity auf zuvor bestehenden Thread-Pools, in einem anderen JVM-Prozess oder über REST erkennt
   das Framework nicht; solche Aufrufe handeln mit ihrem Principal ohne auslösende Personen.
 - Negativ: Eine abgewiesene Wirkung führt eine Prozessinstanz nach `FAILED`; eine Einschränkung, die ein späterer
@@ -196,6 +208,7 @@ Zu den Schritten einer Definition:
 | Autorisierungs-E2E | `CAU-E2E-01` bis `CAU-E2E-21` ([`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger)); `POL-E2E-033`, `POL-E2E-038`, `POL-E2E-041`, `POL-E2E-042`, `POL-E2E-047` bis `POL-E2E-049`, `POL-E2E-051` und `POL-E2E-052` | `make authz-e2e-embedded`, `make authz-e2e-distributed` |
 | Test des Typs in `blf-api` und Port-Contract-Fixtures | Kein Eintrag ohne gültiges `CauseSet` (`CAUSES_MISSING`), Urheber an jedem Adapter unverändert (`PERS-CT-05`, `PERS-CT-06`, [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 9) | `make test`, `make contract-test` |
 | Architekturtest ([ADR-0014](0014-solid-und-architecture-fitness-functions.md)) | `ARCH-NEG-19`: Kein Modul einer Activity importiert einen Driving Port | `make architecture-check` |
+| E2E | `REG-E2E-015`: erwartetes Ereignis in beiden Zustellfolgen ([`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | E2E | `E2E-027`: Aufbewahrungsfrist versandter Ereignisse ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 | Security-Negativtests | `SEC-52` bis `SEC-54`, `SEC-57`, `SEC-59`, `SEC-66` und `SEC-71` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 

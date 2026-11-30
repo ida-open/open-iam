@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.84.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.85.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-29
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-30
 
 ---
 
@@ -31,10 +31,12 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   Integrationsschnittstellen, Berechnungs- und Prozessverarbeitung, fachliches Audit, die Pseudonymisierung
   konfigurierter Attribute (LH-FA-33) sowie die Mandantenfähigkeit mit der Verwaltung der Mandanten (LH-FA-36,
   LH-FA-37).
-- c) Das Framework ist ohne Kubernetes, Messaging-Broker, Spring, Micronaut oder Netzwerk in einem JVM-Prozess nutzbar.
-  Die Komposition bildet die Anwendung: Das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie
-  eine Anwendung ihre Komposition bildet, liefert aber keine Komposition (siehe [Glossar](#glossar-komposition)); das
-  Verhalten einer Komposition richtet sich nach den Adaptern, die sie bindet. Die Referenzanwendung bildet in jedem
+- c) Das Framework ist ohne Kubernetes, Messaging-Broker, Spring oder Micronaut in einem JVM-Prozess nutzbar. Ohne
+  Netzwerk nutzbar ist der Kern; dauerhafte Speicherung braucht eine Umsetzung der Persistenz-Ports, der mitgelieferte
+  Persistenzadapter eine Datenbank. Die Komposition bildet die Anwendung: Das Framework liefert Bausteine und
+  beschreibt in der Anwenderdokumentation, wie eine Anwendung ihre Komposition bildet, liefert aber keine Komposition
+  (siehe [Glossar](#glossar-komposition)); das Verhalten einer Komposition richtet sich nach den Adaptern, die sie
+  bindet. Die Referenzanwendung bildet in jedem
   Release die Basiskomposition (alles in einem JVM-Prozess, ohne Broker und Workflow-Server) und eine weitere
   Komposition mit Broker, Workflow-Engine und mehreren Services. Für jede weitere Komposition sind die Parität
   (LH-FA-11, LH-QA-10), die kompositionsübergreifende E2E (LH-FA-22, LH-FA-23, LH-QA-21), die Messung der
@@ -133,8 +135,9 @@ fachlichen Module.
   Veröffentlichung eines Stands der Typen und ein Nachladen in der laufenden Anwendung gibt es nicht.
 - c) Die Typen der fachlichen Module des Frameworks (etwa Identität, Rolle und Konto) liefert das Framework; einen
   solchen Typ, den das Framework dafür freigibt, kann das Typmodul der Anwendung um eigene Felder erweitern, ohne dass
-  das Framework geändert wird. Ein Pflichtfeld in einer Erweiterung ist wie jedes neue Pflichtfeld eine
-  inkompatible Änderung (LH-FA-07). Die Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
+  das Framework geändert wird. Eine Erweiterung führt kein Pflichtfeld: Eine mit einem Pflichtfeld wird bei der
+  Registrierung mit einem strukturierten Fehler samt Feldpfad abgewiesen, und die Initialisierung mit ihr scheitert
+  (fail-closed). Die Erweiterung verändert, überschreibt oder entfernt kein Feld des Frameworks.
 - d) Typdeklarationen enthalten nur Daten und keine Logik (LH-QA-01); Validierungsregeln, berechnete Attribute und
   Prozesse über die Typen bleiben deklarativ und werden als Regelpakete geführt (LH-FA-03, LH-FA-12). Die registrierten
   Typen sind über die Metadaten-API lesbar (Introspection).
@@ -360,6 +363,11 @@ bevor er wirksam wurde; wirksam ist er seit der Aktivierung, seit der er ununter
 auch wenn das Ereignis erst danach zugestellt wird. Weichen die Uhren der Instanzen ab, ist die richtige Einordnung
 eines Ereignisses nahe der Aktivierung nicht zugesagt.
 
+Warten auf ein Ereignis: Ob ein erwartetes Ereignis verarbeitet wird, bevor oder nachdem die wartende Instanz besteht,
+ändert nicht, ob es zählt. Ein Ereignis, das vor dem auslösenden entstand, zählt nicht. Weichen die Uhren der Instanzen
+ab, ist die richtige Einordnung eines Ereignisses nahe dem auslösenden nicht zugesagt. Nicht zugesagt ist auch, dass ein
+Ereignis zählt, dessen Verarbeitung mehr als die Aufbewahrungsfrist versandter Ereignisse vor der des auslösenden liegt.
+
 Inhalt der Ereignisse: Kein Ereignis, das das Framework erzeugt, auch keines eines Typs, den die Anwendung
 deklariert, trägt Attributwerte, Pseudonyme, Namen, Begründungen oder auslösende Personen; es nennt Kennungen, Typen,
 Versionen, Zustände, Codes und Zeitpunkte.
@@ -371,7 +379,9 @@ wird nicht über das Netz angeboten. Nicht zugesagt ist ein Schutz der Fortsetzu
 Aufbewahrung versandter Ereignisse: Von einem über einen Messaging-Adapter versandten Ereignis bewahrt das Framework
 nach dem Versand ohne Inhalt die Kennung, den Zeitpunkt des Entstehens, die auslösenden Personen (LH-FA-50 g)) und den
 Prüfwert der versandten Nachricht eine konfigurierbare Frist auf (Default 30 Tage ab dem Versand). Ein später
-zugestelltes Ereignis wird, auch wenn es noch nicht verarbeitet war, ohne Wirkung abgewiesen und gezählt.
+zugestelltes Ereignis wird, auch wenn es noch nicht verarbeitet war, ohne Wirkung abgewiesen und gezählt. Der Ablauf
+der Frist betrifft allein Prozesse und Verbraucher der Ereignisse: Die Neuberechnung berechneter Attribute (LH-FA-03)
+unterbleibt seinetwegen nicht.
 
 Echtheit der Nachricht: Mit dem Ereignis hält das Framework die Nachricht so fest, wie sie versandt wird, und mit ihr
 einen Prüfwert (SHA-256) über Ereignistyp, Mandant, Ereigniskennung und Nachrichteninhalt. Über einen Messaging-Adapter
@@ -997,7 +1007,12 @@ Anwendung; die Ablehnung einer Registrierung gegen einen früheren Stand; die R�
 
 **Beschreibung:** Versionierte APIs und asynchrone Ereignisse ermöglichen technische Adapter ohne Kopplung der Domain an
 konkrete Transporttechnologien. Jeder Aufruf trägt den Mandantenkontext, und jedes Ereignis trägt die Mandantenkennung
-(LH-FA-36).
+(LH-FA-36). Die Korrelationskennung, die ein Aufrufer mitgibt, ist eine UUID, solange nichts anderes festgelegt ist.
+Bei der Initialisierung kann ausdrücklich eine andere Form festgelegt werden: Zeichen aus `A` bis `Z`, `a` bis `z`,
+`0` bis `9`, `.`, `_`, `:` und `-` bis zu einer festgelegten Länge von 36 bis 128 Zeichen. Ein Aufruf mit einer Kennung,
+die der geltenden Form nicht entspricht, wird ohne Wirkung abgewiesen. Dass eine Kennung der festgelegten Form keine
+Personendaten trägt, auch in Ereignissen, Audit und Protokoll, ist nicht zugesagt; dafür ist verantwortlich, wer die
+Form festlegt.
 
 **Akzeptanzkriterien:**
 
@@ -1008,6 +1023,10 @@ konkrete Transporttechnologien. Jeder Aufruf trägt den Mandantenkontext, und je
   Event verarbeitet. Dann: bekannte Felder bleiben verarbeitbar und die dokumentierte Kompatibilitätsregel gilt.
 - **Negative:** Gegeben: Ein Client sendet eine unbekannte Vertragsversion oder eine unzulässige Payload. Wenn: die
   Anfrage eintrifft. Dann: sie wird mit dokumentiertem Fehlercode abgewiesen; keine Mutation erfolgt.
+- **Boundary (Korrelationskennung):** Gegeben: Eine Komposition ohne Festlegung und eine, die die andere Form mit der
+  Länge 40 festlegt. Wenn: je ein Command mit einer UUID, mit 40 und mit 41 zulässigen Zeichen und mit einem Zeichen
+  außerhalb des Vorrats eingeht. Dann: nimmt die erste allein die UUID an, die zweite die UUID und die 40 Zeichen; jeder
+  andere Aufruf wird ohne Wirkung abgewiesen.
 
 **Out-of-Scope:** Beliebige nicht versionierte öffentliche Integrationsendpunkte.
 
@@ -1060,13 +1079,32 @@ Code-Plugin-System.
 #### LH-FA-10 — Vollwertiger Betrieb im modularen Monolithen
 
 **Beschreibung:** Das Framework ist in einer Anwendung innerhalb eines einzelnen JVM-Prozesses produktiv nutzbar, ohne
-Netzwerk, Broker, Workflow-Server und Kubernetes. Es stellt für Bootstrap, Konfiguration und Lifecycle dokumentierte
-Ports bereit. Für persistente Mutationen definiert das Framework verbindliche Anforderungen an atomare Transaktions- und
-Outbox-Grenzen und bezieht die Transaktion über einen dokumentierten Port (Transaktionsadapter), dessen Vertrag diese
-Grenzen festlegt; ist kein Transaktionsadapter angebunden, scheitert die Initialisierung (LH-FA-09, fail-closed). Ist
-kein Messaging-Adapter gebunden, verarbeitet das Framework seine Aufträge mit lokalen Workern aus einer persistenten
-Warteschlange und braucht keinen Message Broker; ist ein Messaging-Adapter gebunden, legt das Framework Aufträge aus den
-Ereignissen an und dedupliziert sie. Die Anwenderdokumentation beschreibt, wie eine Anwendung ihre Komposition in einem
+Broker, Workflow-Server und Kubernetes; ohne Netzwerk nutzbar ist allein der Kern (§1 c)). Es stellt für Bootstrap,
+Konfiguration und Lifecycle dokumentierte Ports bereit. Für persistente Mutationen definiert das Framework verbindliche
+Anforderungen an atomare Transaktions- und Outbox-Grenzen und bezieht die Transaktion über einen dokumentierten Port
+(Transaktionsadapter), dessen Vertrag diese Grenzen festlegt; ist kein Transaktionsadapter angebunden, scheitert die
+Initialisierung (LH-FA-09, fail-closed). Ist kein Messaging-Adapter gebunden, verarbeitet das Framework seine Aufträge
+mit lokalen Workern aus einer persistenten Warteschlange und braucht keinen Message Broker; ist ein Messaging-Adapter
+gebunden, legt das Framework Aufträge aus den Ereignissen an und dedupliziert sie.
+
+Zustellung ohne Messaging-Adapter: Ohne Messaging-Adapter stellt das Framework Ereignisse nach dem Commit im Prozess
+zu, an vor der Initialisierung angemeldete Verbraucher und an wartende Prozessinstanzen, mit derselben Hülle wie über
+einen Messaging-Adapter: jedes Ereignis mindestens einmal, ohne zugesagte Reihenfolge und erneut, solange ein
+Verbraucher es nicht annimmt, auch nach einem Neustart. Ein Verbraucher, der ein Ereignis dauerhaft nicht annimmt, hält
+keine Prozessinstanz auf; jeder gescheiterte Versuch wird gezählt und protokolliert. Voraussetzung ist, dass alle
+Instanzen einer Installation dieselben Verbraucher anmelden; die Zustellung an einen neu angemeldeten Verbraucher ist
+nicht zugesagt, solange nicht alle Instanzen ihn führen. Nutzt die Installation Prozesse ohne Messaging-Broker, ist
+Voraussetzung, dass alle Instanzen den Prozesskern einbinden. Nicht zugesagt ist, dass ein Verbraucher ein Ereignis
+erhält, dessen Zustellung abgeschlossen war, bevor er angemeldet wurde.
+
+Mit Messaging-Adapter gibt es diese Zustellung nicht; ein dennoch angemeldeter Verbraucher lässt die Initialisierung
+scheitern. Nutzt die Installation einen Messaging-Broker, stellt auch ein Prozess ohne Messaging-Adapter nicht im
+Prozess zu. Als nutzend gilt sie, sobald die Initialisierung eines Prozesses mit Messaging-Adapter erfolgreich
+abgeschlossen ist; eine gescheiterte oder abgebrochene Initialisierung ändert daran nichts. Endet der Prozess oder die
+Verbindung zur Datenhaltung während dieses Abschlusses, ist nicht zugesagt, dass die Installation nicht als nutzend
+gilt. Eine Rückkehr zur Zustellung im Prozess ist nach Beginn der Nutzung nicht zugesagt.
+
+Die Anwenderdokumentation beschreibt, wie eine Anwendung ihre Komposition in einem
 JVM-Prozess und eine Komposition mit verteilten Adaptern aus Kern, Ports und Adaptern bildet: die einzubindenden
 Bausteine, die anzubindenden Ports, die Reihenfolge von Initialisierung und Betrieb sowie die Fehler, die ein fehlender
 Port oder eine falsche Reihenfolge erzeugt.
@@ -1086,6 +1124,10 @@ Port oder eine falsche Reihenfolge erzeugt.
 - **Negative (Transaktionsadapter):** Gegeben: Für persistente Mutationen ist kein Transaktionsadapter angebunden. Wenn:
   das Framework initialisiert wird. Dann: scheitert die Initialisierung mit einer eindeutigen Fehlerkennung, bevor es
   eine Anfrage annimmt, und ändert nichts an der Datenhaltung.
+- **Negative (gescheiterte Initialisierung mit Messaging-Adapter):** Gegeben: Eine Installation, die keinen Broker
+  nutzt, mit einem laufenden Prozess ohne Messaging-Adapter und angemeldetem Verbraucher. Wenn: die erste
+  Initialisierung eines Prozesses mit Messaging-Adapter scheitert und danach eine Änderung festgeschrieben wird. Dann:
+  stellt der laufende Prozess ihr Ereignis dem Verbraucher zu.
 - **Boundary (Dokumentation der Komposition):** Gegeben: Die Anwenderdokumentation des Release. Wenn: ein
   Entwickler/Integrator ohne Kenntnis des Quelltexts nach ihr eine Anwendung in einem JVM-Prozess zusammensetzt. Dann:
   gelingt die Initialisierung mit den dort genannten Ports und Bausteinen; lässt er einen Port weg, nennt sie den
@@ -1215,7 +1257,7 @@ aus. Die Mandantengrenze (LH-FA-36) ist eine Vertrauensgrenze dieses Modells.
 #### LH-FA-14 — Integrität und Freigabe deklarativer Regelpakete
 
 **Beschreibung:** Regelpakete werden vor Aktivierung hinsichtlich Syntax, Typen, zulässigen Operatoren, Abhängigkeiten,
-Berechtigungen und Integrität geprüft. Erstellung, Prüfung und Freigabe privilegierter Regeländerungen werden getrennt
+Berechtigungen und Integrität geprüft. Erstellung und Freigabe privilegierter Regeländerungen werden getrennt
 autorisiert und auditiert. Das Framework akzeptiert nur freigegebene, unveränderliche Pakete mit nachgewiesenem Digest
 und autorisierter Herkunft. Der unterschriebene Inhalt nennt die Installation, durch eine vom Betreiber festgelegte
 Kennung, und bei einem Paket eines Mandanten diesen Mandanten; nur dort wird er angenommen und aktiviert, auch wenn
@@ -4916,8 +4958,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     bzw. im dauerhaften Fehlerstatus braucht die manuelle Entscheidung (für die Provisionierung LH-FA-05 d)); in einem
     Ziel ohne Eigentumsnachweis endet eine Anlage, deren Antwort im Ausfall verloren ging, ohne erschöpfte Wiederholung
     im dauerhaften Fehlerstatus (LH-FA-05 k)); eine Prozessinstanz, deren Retry-Policy erschöpft ist, bleibt
-    gescheitert; versandte Ereignisse, deren Aufbewahrungsfrist während eines Stillstands abläuft, wirken nicht, und die
-    Grenzen beim Messaging-Broker gelten (LH-FA-04); während eines Ausfalls der Ablage bedient eine neu gestartete
+    gescheitert; versandte Ereignisse, deren Aufbewahrungsfrist während eines Stillstands abläuft, wirken nicht in
+    Prozessen und Verbrauchern, die Neuberechnung unterbleibt dadurch nicht (LH-FA-04), und die Grenzen beim
+    Messaging-Broker gelten (LH-FA-04); während eines Ausfalls der Ablage bedient eine neu gestartete
     Instanz nichts (LH-FA-09). Aufrufe, die während eines Ausfalls abgewiesen werden, sind nicht bestätigt;
     Telemetriedaten sind weder Command noch Ereignis.
 - **Messmethode:** Wiederherstellung in isolierter Testumgebung mit dem Datenumfang von LH-QA-05; referenzielle
@@ -5866,3 +5909,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.82.0 | 2026-11-29 | Bei Keycloak trägt die technische Identität aus dem Verwaltungs-Client allein Rechte zum Suchen von Benutzern, Clients und Gruppen und zum Sehen der Benutzer und alles Weitere über feingranulare Administrationsberechtigungen, die sie auf die Rollen, Gruppen und Clients der Positivliste begrenzen; Selbsttest auf genau diese Verwaltungsrollen, der auch bei überzähligen verweigert; keine Verwalterkonten im verwalteten Realm, sonst eine vor der technischen Identität geschützte Gruppe; eine Version ohne diese Möglichkeiten ist nicht unterstützt; Übernahme jedes ungeschützten Benutzers über Kennwort und E-Mail-Adresse, Selbstzuordnung von Rollen der Positivliste und lesbare Geheimnisse der genannten Clients als Restrisiko benannt; Rollen nicht geführter Clients sind nicht sichtbar, ein nicht gefundener geführter Client lässt Auftrag und Bestandsaufnahme scheitern, die Standard-Rolle des Realms bleibt außer Betracht; ein abgewiesenes Deaktivieren oder Entziehen hält die übrigen Entzüge nicht auf, an geschützten Konten wirken Rollenentzüge, Sperre und Gruppenentzug nicht; der unmittelbare Versuch der Selbstzuordnung wird allein für Rollen außerhalb der Positivliste und Verwaltungsrollen verweigert; ein im Ziel verschwundenes verwaltetes Konto, auch ein Service-Account, hindert Sperre, Austritt und Löschen nicht, ein neu entstandenes lässt sich allein bestätigt zuordnen und löst die Aufzeichnung auditiert ab; Umfang der erkannten Verwaltungsrechte benannt; Rückführung einer Abweichung entzieht und deaktiviert auch bei Verwaltungsrechten; verwaltete Service-Accounts erscheinen unabhängig vom Abgleichsmerkmal; die Objektklasse der Identitäten einer Abbildung wechselt nicht, solange Konten bestehen; Benutzernamen mit `system:` werden bei Kubernetes nie zugeordnet (LH-FA-02, LH-FA-05, LH-FA-25, LH-FA-30, LH-FA-46, LH-QA-24) | — |
 | 0.83.0 | 2026-11-29 | Bereinigung ohne geänderte Zusage: Das Lastenheft nennt, was das System tun muss, nicht tun darf und was nicht zugesagt ist; Folgen, Bedrohungen, Angriffswege, Erläuterungen, Begründungen, Messergebnisse, Erprobungsstände und Hinweise ohne Zusage entfallen; bestimmtes Verhalten, auch an Grenzen, steht im Indikativ; was offen bleibt, steht als „Nicht zugesagt ist …“, „Die Zusage gilt nicht …“ oder „Voraussetzung ist …“; die Pflichtkonfiguration bei Keycloak ist nach ihrem Ergebnis beschrieben, ebenso ihre Kriterien (LH-FA-02, LH-FA-04, LH-FA-05, LH-FA-06, LH-FA-09, LH-FA-12, LH-FA-14, LH-FA-24, LH-FA-25, LH-FA-28, LH-FA-29, LH-FA-32, LH-FA-33, LH-FA-37, LH-FA-38, LH-FA-39, LH-FA-40, LH-FA-42, LH-FA-45, LH-FA-46, LH-FA-48, LH-FA-49, LH-FA-50, LH-FA-51, LH-FA-52, LH-QA-05, LH-QA-08, LH-QA-13, LH-QA-24, LH-RB-02, LH-RB-04, LH-RB-05, LH-RB-06, §5) | — |
 | 0.84.0 | 2026-11-29 | Für kein Zielsystem wird zugesagt, dass es die technische Identität auf die Positivliste begrenzt: Die Betreiberanleitung sagt je Ziel, was die Pflichtkonfiguration begrenzt und was nicht, und die technische Identität gilt als Administrator ihres Bereichs; der Realm `master` ist als Keycloak-Ziel ausgeschlossen; die Grenzen gelten für unmittelbare Zuordnungen unter der Voraussetzung, dass gelistete Objekte nichts Weiteres vermitteln; die Freigabe, die eine Keycloak-Client-Rolle mit bestehenden Zuordnungen aus der Positivliste nimmt, wird abgewiesen, und die Zusagen zu den Rechten der technischen Identität gelten für Zuordnungen an andere Benutzer; ein Entzug bleibt bei Datenbankkonten offen, solange eine fremd vergebene Mitgliedschaft besteht, Namen über 63 Byte werden abgewiesen, und ein neu angelegtes gleichnamiges Datenbankkonto ist ein anderes, vorausgesetzt die Datenbank behält die Kennungen; Vault-Objekte werden beim Anlegen nicht überschrieben, mit benannten Grenzen; AWS IAM Identity Center gleicht über Benutzer- und Anzeigenamen ab und übernimmt nie selbsttätig; Active-Directory-Konten ohne Zeitpunkt des Passworts aktiviert das System nicht, und die Suchbasis führt keine Konten mit Verwaltungsrechten; bei Kubernetes sind auch Gruppennamen mit `system:` ausgeschlossen (LH-FA-05, LH-FA-25, LH-FA-30, LH-FA-31, LH-FA-32, LH-FA-44, LH-QA-24, LH-QA-36) | — |
+| 0.85.0 | 2026-11-30 | Erwartete Ereignisse zählen gleich, ob sie vor oder nach dem Beginn der wartenden Instanz verarbeitet werden, mit Grenzen bei abweichenden Uhren und nach der Aufbewahrungsfrist; der Ablauf der Aufbewahrungsfrist betrifft allein Prozesse und Verbraucher, nicht die Neuberechnung; Korrelationskennung als UUID mit bei der Initialisierung ausdrücklich festlegbarer anderer Form; Zustellung im Prozess ohne Messaging-Adapter, unter der Voraussetzung gleicher Verbraucher je Instanz, ohne Aufhalten der Prozessinstanzen durch einen Verbraucher und nicht in einer Installation, die einen Broker nutzt, was erst mit erfolgreich abgeschlossener Initialisierung eines Prozesses mit Messaging-Adapter beginnt; ohne Netzwerk nutzbar ist allein der Kern; die Stufe „Prüfung“ privilegierter Regeländerungen entfällt; ein Pflichtfeld in einer Typerweiterung wird bei der Registrierung abgewiesen (§1, LH-FA-01, LH-FA-04, LH-FA-08, LH-FA-10, LH-FA-14, LH-QA-08); ohne Messaging-Broker binden bei Nutzung von Prozessen alle Instanzen den Prozesskern ein | — |

@@ -154,7 +154,8 @@ läuft die Aufbewahrungsfrist.
 **Was das System nicht sichert:**
 
 - Fallen die Knoten mit den Kopien gleichzeitig aus, bevor sie geschrieben haben, oder gehen die Datenträger verloren,
-  sind bestätigte Ereignisse verloren, und die Reaktion auf sie unterbleibt.
+  sind bestätigte Ereignisse verloren, und die Reaktion Ihrer Verbraucher und der Prozesse auf sie unterbleibt. Die
+  Neuberechnung holt das Framework nach Ablauf der Aufbewahrungsfrist nach.
 - Das System prüft die Einstellungen, **nicht das Verhalten** des Brokers. Hält er die Bedingungen nicht ein oder
   bestätigt er vor dem Schreiben, kann auch der Ausfall einzelner Knoten Ereignisse kosten.
 
@@ -232,9 +233,10 @@ abzuholen und zu bestätigen, und dass keine andere Dienstidentität die Antwort
    Eine unbestätigte Nachricht wird ohne Höchstzahl erneut zugestellt.
 
 **Folge:** Ein nach der Frist zugestelltes Ereignis wird ohne Wirkung abgewiesen (`CAUSES_MISSING`), auch wenn es noch
-nie verarbeitet war, und gezählt. **Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion auf
-diese Ereignisse.** Dasselbe gilt nach einem Restore für Ereignisse aus dem Verlustfenster. Eine dauerhaft scheiternde
-Nachricht kann spätere aufhalten.
+nie verarbeitet war, und gezählt. **Steht die Zustellung länger als die Frist still, unterbleibt die Reaktion von
+Prozessen und Verbrauchern auf diese Ereignisse.** Die Neuberechnung berechneter Attribute unterbleibt nicht: Das
+Framework legt die Aufträge ohne das Ereignis an. Nach einem Restore wirken Ereignisse aus dem Verlustfenster nicht.
+Eine dauerhaft scheiternde Nachricht kann spätere aufhalten.
 
 ## Abgewiesene Zustellungen untersuchen
 

@@ -217,8 +217,10 @@ sind Broker und Workflow-Engine nicht erforderlich.
    `ObjectQueryPort` ändern und lesen Objekte und Relationen; die IAM-Anwendungsfälle liegen in `open-iam-api`. Ein
    Transport ist optional und keine Voraussetzung für `evaluate` oder `validate`.
 2. Bilden Sie den Transport ab: Anfrage lesen, DTOs auf die Eingaben abbilden, Ergebnis und Fehler zurückbilden. Die
-   Eingaben tragen `schemaVersion`, `rulePackageVersion`, `correlationId` und den Mandantenkontext; Transport- oder
-   IAM-spezifische Typen gehen nicht in die API des Frameworks ein.
+   Eingaben tragen `schemaVersion`, `rulePackageVersion`, `correlationId` und den Mandantenkontext; die
+   `correlationId` hat die [Form der Installation](komposition.md#die-form-der-korrelationskennung-festlegen), sonst
+   weist der Port mit `SCHEMA_VALIDATION_FAILED` ab. Transport- oder IAM-spezifische Typen gehen nicht in die API des
+   Frameworks ein.
 3. Rufen Sie nur Driving Ports auf; Datenhaltung erreicht er nur mittelbar. Ein Objektzustand hat genau einen
    autoritativen Writer: ändern Sie ihn nur über den Port.
 4. Treffen Sie im Adapter **keine eigene Entscheidung über Zugriff oder Inhalt**: nur authentisieren (etwa mit dem
@@ -261,7 +263,7 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 
 | Art | Port | Modul |
 |---|---|---|
-| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort` | `blf-api` |
+| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort`, `RecalculationJobPort`, `ProcessInstanceQueryPort`, `SchemaQueryPort` | `blf-api` |
 | Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
 | Driven | Persistenz (`UnitOfWork`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CounterStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `PolicyDataSource`) | `blf-api` |
 | Driven | `MessagePublisher`, `ProcessExecution`, `ObservabilityPort`, `SecretProvider`, `AuditKeyProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |

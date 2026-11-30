@@ -67,11 +67,13 @@ Nr. 4).
 2. **Die Engine weckt, das Framework führt jeden Schritt.** Der Prozess-Port besteht aus dem Driven Port
    `ProcessExecution` (wecken, abbrechen) und dem Driving Port `ProcessStepPort` (höchstens ein Schritt je Aufruf),
    beide in `blf-api` ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port)). Auslöser, Schritte samt
-   Activities, Zustand, Versuche, Fristen, Abbruch und Audit führt allein das Framework, mit und ohne Adapter über
-   dieselbe Operation. Der Adapter `blf-process-temporal` sorgt allein dafür, dass sie dauerhaft wieder aufgerufen wird;
-   sein Worker ist ein Driving Adapter im selben Artefakt, im Paket `adapter.driving`, und ruft allein den Driving
-   Port; keines der beiden Pakete importiert das andere, und `ProcessStepPort` importiert kein anderer Driving Adapter
-   außer dem Worker in `blf-process`, auch kein REST- oder gRPC-Adapter einer Komposition
+   Activities, Zustand, Versuche, Fristen, Abbruch und Audit führt allein das Framework, mit und ohne Adapter mit
+   derselben Schrittausführung; ohne Adapter stößt sie der Worker des Kerns über den Driving Port der Hintergrundarbeit
+   an ([`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)). Der Adapter
+   `blf-process-temporal` sorgt allein dafür, dass sie dauerhaft wieder aufgerufen wird; sein Worker ist ein Driving
+   Adapter im selben Artefakt, im Paket `adapter.driving`, und ruft allein den Driving Port; keines der beiden Pakete
+   importiert das andere, und `ProcessStepPort` importiert kein anderer Driving Adapter außer dem Worker in
+   `blf-process`, auch kein REST- oder gRPC-Adapter einer Komposition
    ([`SPEC-454`](../../../spec/specification.md#spec-454--prozess-port) Nr. 6 und Nr. 9). Er liest keine Definition,
    zählt keinen fachlichen Versuch und erhält keine Attributwerte oder Urheber. Es gibt keinen kundenspezifischen
    Workflow-Code.

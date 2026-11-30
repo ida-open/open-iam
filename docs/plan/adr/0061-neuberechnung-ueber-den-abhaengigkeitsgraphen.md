@@ -47,6 +47,10 @@ Relationen**.
 4. **Aktivierung.** Eine Aktivierung mit neuen oder geänderten Regeln legt in ihrer Transaktion einen Auftrag an, aus
    dem ein Worker die Aufgaben in Gruppen erzeugt
    ([`LH-FA-03.a`](../../../spec/specification.md#lh-fa-03a--recalculation)).
+5. **Nachholen ohne Ereignis.** Die offenen Urheber, die jede Mutation je geänderter Eingabe festhält, führen Ursache
+   und Ereignis. Kann das Ereignis nicht mehr wirken, weil seine Aufbewahrungsfrist abgelaufen ist oder seine Zeile
+   fehlt, legt ein Worker daraus dieselben Aufgaben an
+   ([`LH-FA-03.a`](../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 5).
 
 ## Verglichene Alternativen
 
@@ -57,8 +61,17 @@ Relationen**.
 | C — Erst beim Lesen rechnen | Keine Aufträge | Filtern, Eindeutigkeit, Provisionierung und Ereignisse bräuchten die Werte ohne Leser |
 | D — Synchron in der Transaktion der Mutation | Sofort konsistent | Dauer und Sperren der Mutation wüchsen mit der Zahl der betroffenen Objekte |
 
+Zur Aufbewahrungsfrist der Ereignisse:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Aufgaben aus den offenen Urhebern nachholen (gewählt)** | Unabhängig davon, ob der Broker die Nachricht noch führt; der Bestand besteht schon | Drei Felder mehr je Eintrag, eine Speicheroperation und eine Hintergrundarbeit |
+| B — Aufgaben auch mit Messaging-Adapter im Commit anlegen | Kein zweiter Weg | Widerspricht der Anlage aus den Ereignissen nach [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) |
+| C — Die Frist für den Calculation-Consumer aussetzen | Ein Weg über das Ereignis | Hilft nicht, wenn der Broker die Nachricht entfernt hat; Zeilen mit Urhebern blieben ohne Grenze |
+
 ## Konsequenzen
 
+- Positiv: Ein Stillstand der Zustellung über die Aufbewahrungsfrist lässt keinen berechneten Wert stehen.
 - Positiv: Wiederholung und Wiederanlauf wirken wie eine einmalige Verarbeitung.
 - Negativ: Berechnete Werte sind erst nach Abarbeitung der Aufgaben aktuell.
 - Negativ: Pfade sind in ihrer Länge begrenzt ([`SPEC-043`](../../../spec/specification.md#spec-043--engine-limits));
@@ -70,6 +83,7 @@ Relationen**.
 
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
+| E2E | `E2E-042` (Nachholen nach Ablauf der Frist, [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 | E2E | `E2E-002` (Neuberechnung, auch über Relationen) und `E2E-005` (Wiederanlauf ohne doppelte Wirkung) ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 
 ## Re-Evaluierungs-Trigger

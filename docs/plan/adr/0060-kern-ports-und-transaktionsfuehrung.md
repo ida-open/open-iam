@@ -83,12 +83,12 @@ Wir wählen **das Transaktionsskript im Anwendungsfall mit einer `UnitOfWork`, d
    ohne Inhaltsvergleich erkannt, weil sie Felder je Versuch neu bestimmen
    ([`SPEC-443`](../../../spec/specification.md#spec-443--idempotenz-über-commandid),
    [`SPEC-444`](../../../spec/specification.md#3-defaults-und-konstanten)).
-6. **Fällige Arbeit des Kerns.** Die Worker in `blf-engine` und `blf-security` und der Abbruch in `blf-process` lösen
-   ihre Arbeit allein über den Driving Port `BackgroundWorkPort` mit einer geschlossenen Menge von Arbeiten aus; ein
-   Prozess wird über `ProcessStepPort` ausgeführt und geweckt. Ein Aufruf nennt einen Mandanten, die Installation oder
-   alle Mandanten; im letzten Fall liest der Kern die Mandanten selbst, sodass ein Worker keine Kennung braucht und der
-   Port keine preisgibt. Der Port nimmt keinen Sicherheitskontext und fragt keine Policy; wer ihn außerdem aufruft, löst
-   allein ohnehin Fälliges früher aus
+6. **Fällige Arbeit des Kerns.** Die Worker in `blf-engine`, `blf-process` und `blf-security` lösen ihre Arbeit allein
+   über den Driving Port `BackgroundWorkPort` mit einer geschlossenen Menge von Arbeiten aus, auch das Ausführen und
+   Wecken eines Prozesses; `ProcessStepPort` ruft der Worker eines Prozess-Adapters. Ein Aufruf nennt einen Mandanten,
+   die Installation oder alle Mandanten; im letzten Fall liest der Kern die Mandanten selbst, sodass ein Worker keine
+   Kennung braucht und der Port keine preisgibt. Der Port nimmt keinen Sicherheitskontext und fragt keine Policy; wer
+   ihn außerdem aufruft, löst allein ohnehin Fälliges früher aus
    ([`SPEC-486`](../../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)).
 
 ## Verglichene Alternativen

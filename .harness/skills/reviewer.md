@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 3
+* Version: 4
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -142,12 +142,21 @@ Das Gebiet der Qualitätsanforderungen und Randbedingungen umfasst zusätzlich L
 Abschnitte der Spezifikation, die `SPEC-280` keiner Kennung zuordnet, und die Stellen der Sicht, die in kein Gebiet
 fallen.
 
-**Drei Prüffragen** — jede Kennung des Gebiets wird gegen alle drei gelesen:
+**Fünf Prüffragen** — jede Kennung des Gebiets wird gegen alle fünf gelesen:
 1. **Widerspruch:** Sagen Lastenheft, Spezifikation und Sicht, oder zwei Stellen desselben Dokuments, Verschiedenes?
 2. **Mehr versprochen als belegt:** Verspricht ein Satz ein Verhalten eines Fremdsystems oder eine Schutzwirkung, die
    ein Beleg widerlegt oder weder Beleg noch Entscheidung trägt?
 3. **Keine Zusage im Lastenheft:** Steht dort eine Begründung, ein Szenario, ein Erprobungsstand oder technisches Wie,
    oder steht in einem Spec-Dokument ein Stand statt des Zielbilds?
+4. **Prüfbar:** Hat jede Zusage des Lastenhefts und jede kritische Festlegung der Spezifikation ein Akzeptanzkriterium
+   oder einen Pflichtfall, der ihr Eintreten und ihr Verbot prüft? Kritisch ist eine Festlegung, deren stiller Ausfall
+   ein Recht bestehen lässt, etwas Unerlaubtes erlaubt, Daten preisgibt oder das Audit lückenhaft macht. Der Bericht
+   führt die Stellen ohne Prüfung einzeln auf. Ein fehlender Fall wird als Pflichtfall ergänzt; fehlt ein Beleg oder
+   eine Entscheidung, nennt ein Slice in `open/` Beleg oder ADR. Die kritischen Festlegungen prüft das Spec-Review ab
+   `slice-013`.
+5. **Eigener Weg:** Nimmt eine Festlegung der Anwendung den eigenen Weg, ohne dass eine zugesagte Eigenschaft
+   (Sicherheit, Audit, Mandantentrennung) das verlangt? Sonst braucht sie einen sicheren Default mit ausdrücklicher
+   Abweichung oder einen Port. Das Spec-Review stellt diese Frage ab `slice-013`.
 
 **Klassifikation** — zusätzlich zu den Ankern oben, soweit sie auf Dokumente passen:
 - **HIGH:** zwei Umsetzungen nach verschiedenen Stellen verhielten sich verschieden und eine bräche eine Zusage; ein
@@ -179,6 +188,9 @@ Finding seine Kategorie, nennt den Slice und blockiert den laufenden Review-Slic
 6. Befunde außerhalb des Gebiets behalten ihre Kategorie, stehen im Bericht gesondert mit dem zuständigen Slice und
    blockieren den laufenden nicht. HIGH und MEDIUM trägt der Autor in §6 jenes Slice ein; liegt er in `done/`, in einen
    Slice in `open/`.
+7. Wird nach der Nachschau noch am Lastenheft geändert, folgt eine gezielte Prüfung allein dieser Änderungen, Bericht
+   unter `docs/reviews/<Datum>-slice-<NNN>-nachschau-2.md`. Behoben wird allein HIGH; MEDIUM geht in einen Slice in
+   `open/`. Nach einer Korrektur dieses HIGH gilt Nr. 5.
 
 ## Pflege (Steering-Loop)
 

@@ -20,8 +20,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 Nach dieser Welle ist jede Anforderung, Qualitätsanforderung und Randbedingung des Lastenhefts samt den ihr
 zugeordneten Stellen der Spezifikation und der Sicht einmal geprüft: Widersprechen sich die drei Dokumente? Verspricht
-ein Satz mehr, als belegt ist? Steht im Lastenheft etwas, das keine Zusage ist? Kein HIGH ist offen, das nicht ein
-Slice in `open/` führt.
+ein Satz mehr, als belegt ist? Steht im Lastenheft etwas, das keine Zusage ist? Prüft ein Kriterium oder Pflichtfall
+jede Zusage? Kein HIGH ist offen, das nicht ein Slice in `open/` führt.
 
 ## 2. Trigger (Welle startet)
 
@@ -87,7 +87,8 @@ Zielsetzung: Was nicht ausdrücklich ausgeschlossen ist, dehnt die Welle, bis
 der Closure-Trigger unerreichbar wird.
 
 - Neue Messungen an Zielsystemen, Brokern oder Fremdwerkzeugen: Sie gehören in den Slice, der das Teil baut.
-- Neue Zusagen und Funktionen: Ein Review prüft den Bestand.
+- Neue Zusagen und Funktionen, soweit sie nicht aus Befunden der Berichte oder aus Entscheidungen des Nutzers folgen:
+  Ein Review prüft den Bestand.
 - Die Gegenstände von `slice-006` bis `slice-010`: Sie bleiben in `open/`.
 - Code, Build und Gates.
 - Ein zweites volles Review nach den Korrekturen: Die Nachschau gilt allein den behobenen Stellen.

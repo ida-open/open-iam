@@ -59,7 +59,9 @@ Audit-Kette der Installation**.
    folgen [ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md).
 2. **Bindung.** Jede Unterschrift deckt ihre Rolle, die vom Betreiber festgelegte Kennung der Installation, den
    Mandanten bzw. die Installation, Paket, Version und Digest. Geprüft wird bei Entgegennahme, Aktivierung und Laden
-   ([`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis)).
+   ([`SPEC-041`](../../../spec/specification.md#spec-041--regelpaket-freigabenachweis)). Bei der Aktivierung ist
+   jeder unterschreibende Schlüssel zum Zeitpunkt der Aktivierung gültig; der Zeitpunkt, den die Unterschrift selbst
+   nennt, genügt nicht. Scheitert die Prüfung beim Laden, steht jeder abgewiesene Vorgang im Audit.
 3. **Zwei Schritte am Katalog.** Der Driving Port `RuleCatalogPort` trennt Entgegennehmen und Aktivieren.
    Entgegengenommen wird ein Stand nur mit gültiger Unterschrift des Erstellers; das Framework hält dabei fest, wer zu
    diesem Zeitpunkt hinter jedem Schlüssel stand.
@@ -122,14 +124,22 @@ Für den Bezug auf die Typen:
 | B — Snapshot-Versionen im Paket festschreiben | Der geprüfte Stand ist eindeutig | Jede Typänderung verlangte neue Unterschriften jedes Pakets |
 | C — Keine Prüfung gegen Typen vor der Auswertung | Einfach | Fehler zeigten sich erst bei einer Mutation |
 
+Zum Ablauf eines Schlüssels:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Gültig zum Zeitpunkt der Unterschrift und der Aktivierung (gewählt)** | Eine zurückdatierte Unterschrift eines abgelaufenen Schlüssels aktiviert nichts | Ein unterschriebener Stand ist nach Ablauf eines Schlüssels nicht mehr aktivierbar |
+| B — Allein zum Zeitpunkt der Unterschrift | Einmal Unterschriebenes bleibt aktivierbar | Den Zeitpunkt setzt der Unterzeichner selbst |
+
 ## Konsequenzen
 
 - Positiv: Ersteller, Freigebender, Geltungsbereich und Reihenfolge eines Stands sind ohne Netz prüfbar und im Audit.
 - Negativ: Auch eine kleine Änderung braucht zwei Schlüsselinhaber, im Berechtigungsmodell jeder Stand.
 - Negativ: Wer die Allowlist ändern lässt, bestimmt, wer aktivierbare Stände erzeugt; das Ändern der Liste liegt
   außerhalb des Frameworks.
-- Negativ: Ein freigegebener, noch nicht aktivierter Stand bleibt aktivierbar, solange kein später entgegengenommener
-  aktiv geworden ist, beim Berechtigungsmodell ohne Erlaubnis der Policy.
+- Negativ: Ein freigegebener, noch nicht aktivierter Stand bleibt aktivierbar, solange beide Schlüssel gültig sind und
+  kein später entgegengenommener aktiv geworden ist, beim Berechtigungsmodell ohne Erlaubnis der Policy.
+- Negativ: Ein manipulierter aktiver Stand erzeugt je abgewiesenem Vorgang ein Audit-Ereignis.
 - Negativ: Zwei Installationen mit derselben Kennung unterscheidet das Framework nicht.
 - Negativ: Nach einem Restore kann ein abgelöster Stand wieder aktiv oder aktivierbar sein, und ein verlorener gilt bei
   erneuter Übergabe als neu.
@@ -143,6 +153,7 @@ Für den Bezug auf die Typen:
 |---|---|---|
 | Regelpaket-E2E | `REG-E2E-001`, `REG-E2E-002` ([`SPEC-466`](../../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis)) | `make e2e-embedded`, `make e2e-distributed` |
 | Framework-E2E | `E2E-022`: Unterschriften, Bindung, Reihenfolge, Restore und eine veränderte Kette der Installation; `E2E-023`: Prozessdefinitionen nur mit Freigabe | `make e2e-embedded`, `make e2e-distributed` |
+| Sicherheitsfall | `SEC-02`: veränderter Inhalt, abgelaufener Schlüssel und Audit beim Laden | `make security-negative-test` |
 | Sicherheitsfälle | `SEC-41`: vertauschte, wiederverwendete und unvollständige Unterschriften, fremde Bindung, früherer Stand; `SEC-36`: Übernahme der Allowlist | `make security-negative-test` |
 | Prüfoperation | Die Prüfung der Ketten nennt Befunde der Installation ([`SPEC-352`](../../../spec/specification.md#spec-352--audit-der-installation) Nr. 4) | `make audit-chain-verify` |
 

@@ -32,7 +32,8 @@
 [`SPEC-430`](../../../spec/specification.md#spec-430--messaging-adapter-für-apache-kafka),
 [`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats),
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger),
-[`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt)
+[`SPEC-465`](../../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt),
+[`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter)
 
 ## Kontext
 
@@ -68,8 +69,15 @@ Adapter-Modul für Apache Kafka und für NATS erfüllt**.
    ausschließlich JetStream ([`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats)). Ein
    Prozess bindet höchstens einen, alle Prozesse einer Installation denselben Broker. Weitere Adapter sind möglich und
    bestehen dieselben Vertragsfälle.
-5. **Optional.** Ohne Messaging-Adapter arbeitet das Framework mit der persistenten lokalen Queue; Kern und IAM-Module
-   kennen kein Produkt.
+5. **Optional.** Ohne Messaging-Adapter arbeitet das Framework mit der persistenten lokalen Queue und stellt die
+   Ereignisse nach dem Commit im Prozess zu, an angemeldete Verbraucher und an wartende Prozessinstanzen, mit derselben
+   Hülle und mindestens einmal
+   ([`SPEC-492`](../../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter)); Kern und IAM-Module
+   kennen kein Produkt. Wartende Instanzen und Verbraucher werden unabhängig voneinander bedient. Nutzt die
+   Installation einen Broker, stellt kein Prozess mehr im Prozess zu. Das hält sie als letzten Schritt der ersten
+   erfolgreichen Initialisierung eines Prozesses mit Messaging-Adapter fest, vor dessen erstem Aufruf: Eine gescheiterte
+   Initialisierung ändert so nichts, und der Prozess schreibt nichts fest, während andere noch im Prozess zustellen
+   dürfen.
 6. **Namen, die der Betreiber vorab kennt.** Die Verbraucherrollen haben feste Kennungen, und der Name eines Abonnements
    ist `blf_<INSTALLATION_ID>_<Rolle>`; je Ziel kommt bei NATS ein konfigurierter Kurzname hinzu. Die Kennung der
    Installation ist mit jedem Messaging-Adapter Pflicht. Die Zeichen sind so gewählt, dass beide Broker den Namen
@@ -107,6 +115,23 @@ Zur Echtheit der Nachricht:
 | C — Der Nachricht nicht glauben und den Inhalt aus der Zeile lesen | Kein Vergleich nötig | Der Inhalt bliebe nach dem Versand in der Datenhaltung stehen |
 | D — Allein den Zugangsrechten am Broker vertrauen | Nichts zusätzlich | Eine fremde Nachricht unter bekannter Kennung wirkte mit den Urhebern der echten |
 
+Zu Ereignissen ohne Messaging-Adapter:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Zustellung im Prozess aus der Outbox (gewählt)** | Verbraucher und wartende Instanzen arbeiten ohne Broker mit derselben Hülle; Zeilen werden versandt und entfallen | Ein weiterer Zustellweg mit eigenen Fällen; Verbraucher werden je Bindung verschieden angebunden |
+| B — Ohne Broker keine Zustellung | Nichts zu bauen | Wartende Instanzen und Verbraucher erhalten nichts, und die Outbox wächst |
+| C — Messaging-Adapter für jede Zustellung verlangen | Ein Zustellweg | Widerspricht dem Betrieb ohne Broker nach [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) |
+| D — Verbraucher im Prozess auch neben dem Broker | Gleiche Anmeldung in jeder Bindung | Zwei Zustellwege zugleich, deren Quittungen den Versand abschließen müssten |
+
+Zu einem Prozess ohne Messaging-Adapter in einer Installation mit Broker:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Merkmal der Installation, geprüft in der Transaktion des Abschlusses (gewählt)** | Kein Ereignis gilt ohne Broker als zugestellt, auch nicht durch schon laufende Prozesse | Kein Weg zurück zur Zustellung im Prozess; eine Sperre je Abschluss |
+| B — Benannte Grenze ohne Prüfung | Nichts zusätzlich | Ein falsch konfigurierter Prozess entzöge dem Broker Ereignisse, ohne dass es auffällt |
+| C — Initialisierung eines Prozesses ohne Adapter abweisen | Früh sichtbar | Wirkt nicht auf schon laufende Prozesse und verhindert Wartungsläufe |
+
 ## Konsequenzen
 
 - Positiv: Konsistenz und Zustellung hängen am Vertrag, nicht am Produkt.
@@ -115,11 +140,17 @@ Zur Echtheit der Nachricht:
 - Negativ: Der Betrieb braucht in der Regel drei Knoten; was dennoch verloren gehen kann, nennt
   [ADR-0058](0058-dauerhaftigkeit-versandter-ereignisse-im-broker.md).
 - Negativ: Eine dauerhaft scheiternde Nachricht kann spätere aufhalten.
+- Negativ: Im Prozess hält ein dauerhaft scheiternder Verbraucher die Zeilen offen; andere Verbraucher können sie
+  erneut erhalten. Die Fehlversuche stehen in Metrik und Log.
+- Negativ: Eine Installation, die einmal einen Broker genutzt hat, kehrt nicht zur Zustellung im Prozess zurück; alle
+  Instanzen ohne Broker müssen dieselben Verbraucher anmelden.
 - Negativ: Eine geänderte Installationskennung oder ein geänderter Kurzname ergibt neue Abonnements, die bewahrte
   Nachrichten erneut lesen; abweichende Kurznamen zwischen Prozessen und doppelte Installationskennungen erkennt das
   System nicht.
 - Negativ: Eine spätere Änderung der Konfiguration des Brokers erkennt erst die nächste Initialisierung.
-- Negativ: Nach Ablauf der Aufbewahrungsfrist bleibt die Reaktion auf ein verspätetes Ereignis aus.
+- Negativ: Nach Ablauf der Aufbewahrungsfrist bleibt die Reaktion von Prozessen und Verbrauchern auf ein verspätetes
+  Ereignis aus; die Neuberechnung unterbleibt nicht
+  ([ADR-0061](0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)).
 - Folgepflicht: Vor der Umsetzung des NATS-Adapters sind die Nachweise nach
   [`SPEC-431`](../../../spec/specification.md#spec-431--messaging-adapter-für-nats) zu belegen; ohne Nachweis eines
   zugesagten Verhaltens gibt es keine Freigabe.
@@ -130,6 +161,7 @@ Zur Echtheit der Nachricht:
 |---|---|---|
 | Vertragsfälle | `MSG-CT` je Adapter ([`SPEC-429`](../../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter)) | `make contract-test` |
 | E2E je Adapter | `MSG-E2E-001` bis `MSG-E2E-004`, `MSG-E2E-009`, `MSG-E2E-010` ([`SPEC-307`](../../../spec/specification.md#spec-307--nachweis-je-baustein)) | `make e2e-distributed` |
+| E2E ohne Messaging-Adapter | `E2E-041`, `E2E-044`, `E2E-045`, `E2E-047` ([`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-embedded`, `make e2e-distributed` |
 | E2E | `E2E-027` (Aufbewahrungsfrist, [`SPEC-085`](../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog)) | `make e2e-distributed` |
 | Security-Negativtests | `SEC-66`, `SEC-71` und `SEC-72` ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel)) | `make security-negative-test` |
 | Architekturtest | Kern und IAM-Module importieren weder Kafka noch NATS (`ARCH-NEG-01`, [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) | `make architecture-check` |
