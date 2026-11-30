@@ -35,7 +35,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Kein Mandant, für dessen Tokens eine abweichende Mindestlänge wirkt, bleibt ohne Audit-Ereignis zur
 Abweichung.
 
-Befund NS5-H-1 (**HIGH**) aus `docs/reviews/2026-11-30-slice-013-nachschau-5.md`: Führen zwei Prozesse für denselben
+Befund NS5-H-1 (**HIGH**) aus `2026-11-30-slice-013-nachschau-5.md` (Archiv
+`docs/plan/planning/done/wave-009-spec-review/archive.zip`): Führen zwei Prozesse für denselben
 Aussteller verschiedene Mindestlängen, entfernt die Initialisierung des Prozesses ohne Abweichung den Eintrag der
 Installation, während der andere weiter mit dem abweichenden Wert prüft. Ein danach angelegter Mandant erhält kein
 `SECURITY_POLICY_RELAXED`.

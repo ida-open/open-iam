@@ -34,7 +34,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Wechsel
 kommt auch unter Dauerlast zustande.
 
-Befunde aus `docs/reviews/2026-11-30-slice-013-nachschau-3.md`:
+Befunde aus `2026-11-30-slice-013-nachschau-3.md` (Archiv `docs/plan/planning/done/wave-009-spec-review/archive.zip`):
 - NS3-M-1: `SPEC-241` Nr. 3 erlaubt die Vernichtung erst nach Läufen ab dem Wechsel der erfassten Zeile, und den
   Wechsel sieht der Betreiber über keinen Port; die Anwenderdokumentation weist deshalb an, den alten Tresorschlüssel zu
   behalten.

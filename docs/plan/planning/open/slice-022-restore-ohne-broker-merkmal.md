@@ -35,7 +35,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Nach einem Restore auf einen Stand ohne Broker-Merkmal stellt kein Prozess ohne Messaging-Adapter Ereignisse
 im Prozess zu, die ein Prozess mit Adapter beim Anwenden der Ablage erzeugt.
 
-Befund U-1 aus `docs/reviews/2026-11-30-slice-012-nachschau-3.md`: Das Merkmal entsteht als letzter Schritt der
+Befund U-1 aus `2026-11-30-slice-012-nachschau-3.md` (Archiv
+`docs/plan/planning/done/wave-009-spec-review/archive.zip`): Das Merkmal entsteht als letzter Schritt der
 Initialisierung, die Ablage wird davor angewendet; ein schon bereiter Prozess ohne Adapter stellt diese Zeilen dann im
 Prozess zu, und der Broker erhält sie nie. Der Satz in
 [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), der Prozess schreibe nichts fest, während andere noch

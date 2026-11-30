@@ -7,6 +7,9 @@
 **Welle:** [wave-009-spec-review](wave-009-spec-review.md)
 **Archiviert mit:** wave-009-spec-review · **Geschlossen:** 2026-11-30
 **Hervorgegangen:**
+[`BEO-ALL/korrektur-erzeugt-neue-luecke`](../../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md) ·
+[`BEO-ALL/regel-verweist-auf-fehlende-zuordnung`](../../observations/BEO-ALL/regel-verweist-auf-fehlende-zuordnung/observation.md)
+· [`BEO-ALL/zusage-ohne-prueffall`](../../observations/BEO-ALL/zusage-ohne-prueffall/observation.md) ·
 [`BEO-ALL/zugesagte-handlung-ohne-port`](../../observations/BEO-ALL/zugesagte-handlung-ohne-port/observation.md) ·
 [slice-018](../../open/slice-018-bedrohungsmodell-zustellung-ports.md) ·
 [slice-019](../../open/slice-019-rueckweg-zustellung-im-prozess.md) ·

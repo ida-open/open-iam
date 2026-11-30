@@ -6,5 +6,8 @@
 
 **Welle:** [wave-009-spec-review](wave-009-spec-review.md)
 **Archiviert mit:** wave-009-spec-review · **Geschlossen:** 2026-11-30
-**Hervorgegangen:** [slice-032](../../open/slice-032-ldap-objektklassen.md) ·
+**Hervorgegangen:**
+[`BEO-ALL/empfehlung-auf-ungepruefter-annahme`](../../observations/BEO-ALL/empfehlung-auf-ungepruefter-annahme/observation.md)
+· [`BEO-ALL/korrektur-erzeugt-neue-luecke`](../../observations/BEO-ALL/korrektur-erzeugt-neue-luecke/observation.md) ·
+[slice-032](../../open/slice-032-ldap-objektklassen.md) ·
 [slice-033](../../done/slice-033-rueckfuehrung-abbruch-neben-entzug.md)

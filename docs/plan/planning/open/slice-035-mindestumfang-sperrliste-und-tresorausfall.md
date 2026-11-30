@@ -35,7 +35,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Das Lastenheft nennt, welche Felder mindestens gesperrt sind, und der Entzug bei Tresorausfall ist
 eindeutig und geprüft.
 
-Befunde N-M-1 und N-M-2 (beide MEDIUM) aus `docs/reviews/2026-11-30-slice-034-nachschau.md`.
+Befunde N-M-1 und N-M-2 (beide MEDIUM) aus `docs/reviews/2026-11-30-slice-033-und-slice-034-nachschau.md`.
 
 - N-M-1: Die Zusage gilt nur noch für die je Ziel festgelegten Felder; die Liste steht allein in der Spezifikation.
   Auch Kernfelder wie `userPassword` sind im Lastenheft nicht mehr zugesagt. **Entscheidung des Nutzers offen**,

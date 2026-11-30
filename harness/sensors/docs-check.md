@@ -43,6 +43,13 @@ Fanggruppe, eine Quelle, die fehlt, ein Verzeichnis oder ein Symlink ist oder si
 ungültige Konfiguration. Trifft ein Muster keine oder mehr als eine Zeile, ist das ein Befund (`pinsync-no-match`,
 `pinsync-ambiguous`), kein stilles Grün.
 
+## Grenze — was das Grün der Review-Zusagen nicht abdeckt
+
+Das Modul `reviews` prüft, dass zu einem abgeschlossenen Plan mit Review-Zusage ein Report mit seiner Nummer im Namen
+vorliegt, nicht, was darin steht. Archivierte Kurzfassungen zählen nicht. Was geprüft wird, legt
+[`SPEC-504`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest; die Entscheidung ist
+[`ADR-0065`](../../docs/plan/adr/0065-pruefung-der-review-zusagen.md).
+
 ## Ausgabe und Ausgänge
 
 Je Befund eine Zeile mit Datei und Zeile, dem Grund-Code und der Meldung; für die Zeilenlänge `max-chars=120`,

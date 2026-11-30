@@ -34,7 +34,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die drei MEDIUM der zweiten Nachschau zu `slice-013`
-(`docs/reviews/2026-11-30-slice-013-nachschau-2.md`) haben einen Ausgang in der Spezifikation.
+(`2026-11-30-slice-013-nachschau-2.md` (Archiv `docs/plan/planning/done/wave-009-spec-review/archive.zip`)) haben einen
+Ausgang in der Spezifikation.
 
 **Szenarien je Finding:**
 

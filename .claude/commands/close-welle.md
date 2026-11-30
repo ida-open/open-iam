@@ -85,6 +85,9 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    bekommen keinen. Die **Ergebnisnotiz bleibt vollständig und flach**. Eingesammelt wird nach der
    Welle, nicht nach dem Verzeichnis: die Slices, deren `Welle:` diese Welle nennt, **und** die
    wellenlosen seit der letzten Closure; Slices einer noch offenen Welle bleiben liegen.
+   **In diesem Repo:** Der Träger legt für Review-Reports trotzdem Kurzfassungen unter `docs/reviews/` an. Nach
+   dem Lauf werden sie entfernt (`git rm`), Verweise auf sie zeigen auf das Archiv, und `Hervorgegangen:` jeder
+   Slice-Kurzfassung wird gegen das Beobachtungs-Register abgeglichen.
    **Die Operation gehört in ein Werkzeug, nicht in Handarbeit** — dass das Archiv vollständig ist,
    bezeugt allein der Archivierungs-Commit, und der Move bricht die Verweise auf die bewegten
    Dateien. Liegt der Träger im Repo, führt `make archive-welle WAVE=<wave-id>` ihn; fehlt er,

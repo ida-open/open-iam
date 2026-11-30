@@ -41,7 +41,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Verweis-Funktionen wirken nicht über die Grenze eines Mandanten, und die Rücknahme eines
 freigeschalteten Werts bleibt nicht neben einem abgewiesenen Teil des Auftrags stehen.
 
-Befunde N-M-7 und N-M-5 (beide MEDIUM) aus `docs/reviews/2026-11-30-slice-031-nachschau.md`. Entschieden vom Nutzer
+Befunde N-M-7 und N-M-5 (beide MEDIUM) aus `2026-11-30-slice-031-nachschau.md` (Archiv
+`docs/plan/planning/done/wave-009-spec-review/archive.zip`). Entschieden vom Nutzer
 am 2026-11-30: ein eigener Slice, vor den übrigen MEDIUM. Am selben Tag dazugenommen, ebenfalls aus dem Bericht:
 N-M-6 und N-M-4.
 
@@ -157,7 +158,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Was ging anders als geplant:** Der Slice übernahm slice-033 und brachte neue Zusagen ins Lastenheft; die Grenze
   verlangt mehr als eine Angabe an der Bindung (Rückführungs-Trigger aus §4 nicht gezogen). Die Zusage zu gesperrten
   Feldern wurde enger (N-M-1).
-- **Reviews:** `docs/reviews/2026-11-30-slice-034.md` und `docs/reviews/2026-11-30-slice-034-nachschau.md`. Ein
+- **Reviews:** `docs/reviews/2026-11-30-slice-034.md` und
+  `docs/reviews/2026-11-30-slice-033-und-slice-034-nachschau.md`. Ein
   eigener Verifikationslauf fand nicht statt.
 - **Freigaben des Nutzers:** 2026-11-30: N-M-4 und N-M-6 dazu (über „Bitte nicht unötig pausieren“ als Empfehlung
   angenommen); Push nach Review.

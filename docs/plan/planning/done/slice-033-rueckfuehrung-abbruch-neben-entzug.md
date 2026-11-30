@@ -34,7 +34,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Spezifikation sagt an jeder Stelle gleich, dass ein verlangter Entzug auch dann läuft, wenn die
 Rückführung eines Attributs scheitert.
 
-Befund N-H-1 (**HIGH**) aus `docs/reviews/2026-11-30-slice-031-nachschau.md`: SPEC-239 Nr. 2 lässt den Auftrag „vor
+Befund N-H-1 (**HIGH**) aus `2026-11-30-slice-031-nachschau.md` (Archiv
+`docs/plan/planning/done/wave-009-spec-review/archive.zip`): SPEC-239 Nr. 2 lässt den Auftrag „vor
 dem Zielaufruf“ mit `MAPPING_VIOLATION` enden, SPEC-137 Nr. 11 verlangt den Entzug trotzdem.
 
 Gegenlesart der ausführenden Session, vom Reviewer nicht geprüft: SPEC-239 Nr. 2 a) und b) stehen unmittelbar
@@ -59,11 +60,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Doku-Update in `docs/user/`, falls dort Betroffenes steht.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 

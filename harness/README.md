@@ -60,7 +60,7 @@ Diese Datei dupliziert sie nicht.
 
 | Target | Vertrag | Bindung |
 |---|---|---|
-| [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen, Zeilenlänge der Markdown-Dateien (`linelength`, `SPEC-286`) und Gleichlauf gepinnter Werte (`pinsync`, `SPEC-294`); Gate ist `make docs-check-host` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md), [ADR-0025](../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) |
+| [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen, Zeilenlänge (`SPEC-286`), gepinnte Werte (`SPEC-294`), Review-Zusagen (`SPEC-504`); Gate ist `make docs-check-host` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md), [ADR-0065](../docs/plan/adr/0065-pruefung-der-review-zusagen.md), [ADR-0025](../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) |
 | `make d-check-verify` | Version des abgelegten d-check ist die in `d-check.mk` gepinnte (`SPEC-487`) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make environment-check-repo` | Werkzeuge der Repo-Skripte vorhanden (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make gates` | alle inneren Gates | — |
@@ -76,6 +76,8 @@ Diese Datei dupliziert sie nicht.
 **Nicht behauptet:** Die Tabelle führt nur Targets, die das Makefile kennt. Build-, Test-, Architektur-,
 API-Kompatibilitäts- und Suppression-Gates legt `spec/specification.md` in ihren Gate-Abschnitten fest; als Gate
 dieses Repos behauptet die Tabelle sie nicht.
+
+**Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 
 **Targets der Werkzeug-Fragmente:** [`mk/ai-harness-init.md`](mk/ai-harness-init.md) — der Teil dieses Index, den
 `ai-harness-init` bei jedem Lauf neu schreibt; was das Repo über eines dieser Targets entscheidet, steht in dieser

@@ -6,4 +6,6 @@
 
 **Welle:** [wave-009-spec-review](wave-009-spec-review.md)
 **Archiviert mit:** wave-009-spec-review · **Geschlossen:** 2026-11-30
-**Hervorgegangen:** [`BEO-ALL/ausnahme-ohne-rang-hebt-pruefkriterium-auf`](../../observations/BEO-ALL/ausnahme-ohne-rang-hebt-pruefkriterium-auf/observation.md)
+**Hervorgegangen:**
+[`BEO-ALL/regel-verweist-auf-fehlende-zuordnung`](../../observations/BEO-ALL/regel-verweist-auf-fehlende-zuordnung/observation.md)
+· [`BEO-ALL/ausnahme-ohne-rang-hebt-pruefkriterium-auf`](../../observations/BEO-ALL/ausnahme-ohne-rang-hebt-pruefkriterium-auf/observation.md)

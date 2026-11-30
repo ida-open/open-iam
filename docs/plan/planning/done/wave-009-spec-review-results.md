@@ -75,12 +75,13 @@ Die übrigen für den Bau, je Teil (Bericht: Kennungen):
 | Leistung, Usability, Observability, Keycloak-E2E | 017: M-9, M-12, M-15, M-17 |
 | Anleitung eigene Policy | 017: X-1 |
 
-Die Volltexte der Berichte liegen im Archiv der Welle; jeder Kurzbericht unter `docs/reviews/` nennt den Befehl.
+Die Volltexte der Berichte liegen im Archiv der Welle:
+`unzip -p docs/plan/planning/done/wave-009-spec-review/archive.zip docs/reviews/<datei>.md`.
 
 ## Trigger-Audit
 
 - **Carveouts:** 0 offen.
-- **Gates mit Reifestufen:** keine.
+- **Gates mit Reifestufen:** `.d-check.yml` führt das Modul `reviews` mit einem Aktivierungs-Trigger (Nachtrag).
 - **ADRs:** 61 geprüft, alle `Proposed`. Eingetreten und bestätigt:
   [ADR-0002](../../adr/0002-code-first-objektmodell.md),
   [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md),
@@ -142,3 +143,14 @@ Anker (Hash, Lauf, Zahl).
 - Alle acht Slices der Welle liegen in `done/` (Stand `f4719cb`).
 - `make gates` grün; `make doc-trace`: 106 Anforderungen, 0 Waisen.
 - Offene HIGH stehen in `slice-005`, `slice-009`, `slice-030` und `slice-033`.
+
+## Nachtrag vom 2026-11-30: Konformität der Archivierung
+
+- **Review-Reports ohne Kurzfassung:** Der Träger legt für Berichte Kurzfassungen an; das Regelwerk sieht keine vor.
+  Die 22 Kurzfassungen sind entfernt, die Verweise der Slices zeigen auf das Archiv.
+- **Kurzfassungen der Slices:** `Hervorgegangen:` um die Beobachtungen ergänzt, bei `slice-002` das Datum.
+- **Wellenlose Slices vor der ersten Closure:** `done/altbestand/` ist ihr Sammel-Archiv.
+- **Geltungsbereich der Sensoren:** vor der Archivierung nicht geprüft. `make doc-trace` führt archivierte Slices
+  nicht mehr in der Spalte „Slices“.
+- **Prüfung der Review-Zusagen:** Der Trigger in `.d-check.yml` war eingetreten; das Modul `reviews` ist aktiviert
+  ([ADR-0065](../../adr/0065-pruefung-der-review-zusagen.md)). Die Angabe „Gates mit Reifestufen: keine“ war falsch.

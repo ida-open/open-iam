@@ -37,7 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [`LH-FA-08`](../../../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung),
 und Lastenheft und Spezifikation nehmen dieselben UUIDs an.
 
-Zu behandeln sind zwei Findings (MEDIUM) der gezielten Prüfung `2026-11-30-slice-012-nachschau-2.md`, je mit ihrem
+Zu behandeln sind zwei Findings (MEDIUM) der gezielten Prüfung `2026-11-30-slice-012-nachschau-2.md` (Archiv
+`docs/plan/planning/done/wave-009-spec-review/archive.zip`), je mit ihrem
 Szenario im Wortlaut:
 
 - **`T-2`:** „Mit festgelegter Form sendet ein Aufrufer `max.mustermann:42`; der Wert steht byte-gleich in Ereignis und

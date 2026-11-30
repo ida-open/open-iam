@@ -15,7 +15,7 @@ scan:
   # Bootstrap dem Repo und bleiben trotzdem ungeprueft, ein Verweis darin faellt keinem Modul
   # auf). Daneben liegen dort das Sprachskelett-Staging und der Zustands-Bereich .harness/state/.
   ignore: ["**/*.template.md", ".tmp/**", ".claude/worktrees/**", ".harness/**"]
-modules: [links, anchors, ids, matrix, codepaths, spans, planning, structure, targets, linelength, pinsync]
+modules: [links, anchors, ids, matrix, codepaths, spans, planning, structure, targets, linelength, pinsync, reviews]
 ids:
   patterns:
     - {regex: 'ADR-([A-Z]+-)?\d{4}', target: docs/plan/adr/, link-policy: always}
@@ -32,40 +32,17 @@ ids:
 codepaths:
   roots: [spec, docs, harness]
   exempt-paths: ["docs/reviews/**"]
-# reviews bleibt aus. Das Modul (hermetisch, kein git) haelt die Review-Zusagen der
-# Slice-Plaene unter done-dir gegen die Reports unter reviews-dir: eine Zusage ohne Report,
-# der den Slice deckt, meldet es als review-missing. done-dir ist der Aktivierungs-Schalter —
-# ohne ihn oeffnet das Modul keine Datei. Am Pin erkennt es die Review-Zeile der
-# Slice-Vorlage ("Review durchgeführt, …") als Zusage, ebenso die Wortfolge "unabhängiger
-# Review". Den Report ordnet es ohne match: ueber eine Kennung in Ziffern-Form (slice-<NNN>)
-# im Dateinamen zu; einen Slice-Plan mit Kennung in Namens-Form (slice-<name>) meldet es dann
-# als review-missing, auch wenn sein Report vorliegt. match: name ordnet ueber den Basisnamen
-# des Slice-Plans ohne .md im Report-Namen zu und traegt beide Formen; darum steht der
-# Schluessel im Block. Traegt ein Report-Name auch den laengeren Basisnamen eines zweiten
-# Slice-Plans unter done-dir, deckt er nur den laengeren: der Report zu slice-<name>-<mehr>
-# deckt slice-<name> nicht. require-promises meldet den Leerlauf: Slice-Plaene unter
-# done-dir, unter denen keine einzige Zusage erkannt wird. recursive nimmt die Stubs unter
-# done/<wave-id>/ in die Menge, skip-pattern nimmt einen archivierten Stub an seiner
-# Marker-Zeile wieder heraus — der Stub, den das Archivieren aus der Vorlage
-# archive-stub-slice.template.md schreibt, traegt sie; ein lebender Plan, der die Marker-Zeile
-# woertlich zitiert, faellt ebenso heraus. skip-allows-empty laesst die Menge leer, wenn alle
-# Plaene archiviert sind. Die vier Schluessel stehen in der Baseline-Vorlage; ohne die drei
-# letzten wird das Modul nach dem Archivieren rot, obwohl nichts fehlt. Aus bleibt das Modul,
-# weil ein frisches Ziel damit rot startet: Liegt unter done-dir kein Slice-Plan, meldet es
-# die leere Pruefmenge fail-closed als review-missing. skip-allows-empty aendert das nicht:
-# der Schluessel gilt nur neben skip-pattern und nur fuer eine Menge, aus der skip-pattern
-# mindestens einen Plan genommen hat.
-# Trigger: aktivieren — reviews in modules: aufnehmen und den Block ohne # uebernehmen,
-# alle fuenf Schluessel ab match: name eingeschlossen —, sobald unter done-dir ein Slice-Plan
-# liegt und jeder Plan mit Review-Zeile seinen Report unter reviews-dir hat.
-# reviews:
-#   done-dir: docs/plan/planning/done
-#   reviews-dir: docs/reviews
-#   match: name
-#   require-promises: true
-#   recursive: true
-#   skip-pattern: '(?m)^> \*\*ARCHIVIERT\*\* — Volltext:'
-#   skip-allows-empty: true
+# reviews (Teil von make docs-check, Modul in modules:, ADR-0065, SPEC-504): jeder Plan unter done-dir, auch in
+# Unterverzeichnissen, dessen Definition of Done ein Review zusagt, hat einen Report unter reviews-dir, dessen Name seine
+# Nummer nennt. skip-pattern nimmt archivierte Kurzfassungen heraus, skip-allows-empty laesst die Menge dann leer sein.
+# Der Schluessel match fehlt: die Reports nennen die Nummer, nicht den Dateinamen des Plans.
+reviews:
+  done-dir: docs/plan/planning/done
+  reviews-dir: docs/reviews
+  require-promises: true
+  recursive: true
+  skip-pattern: '(?m)^> \*\*ARCHIVIERT\*\* — Volltext:'
+  skip-allows-empty: true
 # Herkunft der Positionen in diesem Block, gemessen gegen die Baseline-Vorlage
 # (.harness/baseline/<tag>/templates/.d-check.yml) und gegen die Matrix-Tabelle in
 # grundlagen-referenz-richtung.md. order:/direction: auf spec-straten und die Regel
