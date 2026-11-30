@@ -1,8 +1,9 @@
 # Messbericht slice-001, Stufe 1: Serialisierung am Kettenkopf des Audits (vorläufig)
 
 **Vorläufig.** Dieser Bericht erfüllt keinen Punkt der Definition of Done von
-[`slice-001`](in-progress/slice-001-prototyp-leistung-autorisierung.md) und weist keine Zusage nach. Er ist nicht
-reviewt. Er misst einen Wegwerf-Prototyp aus reinem SQL ohne Driving Ports.
+[`slice-001`](in-progress/slice-001-prototyp-leistung-autorisierung.md) und weist keine Zusage nach. Reviewt ist er in
+`docs/reviews/2026-11-30-slice-001-stufe-1.md`; die Befunde sind eingearbeitet. Er misst einen Wegwerf-Prototyp aus
+reinem SQL ohne Driving Ports.
 
 **Datum:** 2026-11-30.
 **Beleg:** [`docs/plan/adr/belege/0023/`](../adr/belege/0023/README.md), mit Skripten und Aufruf.
@@ -16,9 +17,15 @@ Nr. 1 und 2, SPEC-386 Nr. 6.
 
 - Die Appends eines Mandanten sind durch den Commit begrenzt: je nach Lauf rund **120 bis 250 Appends je Sekunde**,
   unabhängig davon, wie viele Schreiber warten.
-- Zwei Schreiber erreichen `SCALING_MIN_SPEEDUP` 1,6 **erst mit Rechenzeit je Auftrag außerhalb der Kettensperre**.
-  Gemessen: in allen fünf Wiederholungen ab **5 ms**; bei 2 ms unentschieden; bei 0 ms nicht.
-- Erhöht der Auftrag den **Rechtezähler** und rechnet danach, gibt es **keine Beschleunigung** (Quote um 1,0).
+- Zwei Schreiber erreichen bei einer **einzelnen Mutationstransaktion** `SCALING_MIN_SPEEDUP` 1,6 sicher mit 5 ms
+  Rechenzeit und mehr außerhalb der Kettensperre (15 von 15 Paaren ab 1,75); ohne Rechenzeit nicht. Bei 2 ms ist die
+  Lage offen: Die Quote der Mediane liegt bei 1,80, nur 2 von 5 Paaren erreichen 1,6. Die untere Schwelle ist damit
+  nicht belegt. Ein wirklicher Neuberechnungsauftrag besteht aus mehreren Schritten (Übernahme, Auswertung,
+  Zurückschreiben, Abschluss) und ist nicht nachgebildet.
+- Liegt **alles Rechnen unter der exklusiven Sperre des Rechtezählers**, gibt es keine Beschleunigung (Quote um 1,0).
+  Das folgt aus dem Aufbau. Ob die Neuberechnung so abläuft, ist nicht festgestellt: Die Sicht zeigt die Auswertung vor
+  dem schreibenden Command; die Prüfungen auf eigene Vorteile laufen dagegen in der schreibenden Transaktion. Der Fall
+  „vorher rechnen, dann prüfen und schreiben“ ist nicht gemessen.
 - 100 Requests/s mit 10 % Schreiben belasten die Kette kaum: Schreiben p95 13 bis 14 ms allein in der Datenbank.
 - Unter vielen gleichzeitigen Schreibern eines Mandanten ist das Warten am Kettenkopf sehr ungleich verteilt: bei 32
   Schreibern p95 763 ms.
@@ -85,15 +92,19 @@ Rechenzeit bei einem Schreiber, `C` Rechenzeit, `f = s / (T0 + C)` serieller Ant
 | schnell (rund 3,3 ms) | 4,0 ms | 4,5 ms | 1,9 ms | 11,5 ms |
 | langsam (rund 7 ms) | 7,2 ms | 8,3 ms | 3,2 ms | 21 ms |
 
-Gemessen liegt die Schwelle zwischen 2 und 5 ms, also nahe der Sperrschranke. Amdahl unterschätzt zwei Schreiber:
+Gemessen ist die Schwelle nicht eingegrenzt: Nach der Quote der Mediane liegen schon 2 ms über 1,6, nach den Paaren
+nicht.
+Einzelne Quoten über 2 zeigen Phasenwechsel zwischen benachbarten Läufen. Amdahl unterschätzt zwei Schreiber:
 bei 5 ms sagt es rund 1,4 voraus, gemessen sind 1,8. Der zweite Schreiber rechnet, während der erste die Sperre hält.
-Die Schwelle wächst mit der Commit-Latenz. `s` und `T0` stammen schnell aus der Reihe mit Messzeilen (ein Schreiber),
+Nach dem Modell wächst die Schwelle mit der Commit-Latenz; gemessen ist das nicht. `s` und `T0` stammen schnell aus der
+Reihe mit Messzeilen (ein Schreiber),
 langsam aus den Reihen mit 8 Schreibern (`s`) und mit einem Schreiber ohne Messzeilen (`T0`).
 
-Serieller Anteil `f` im schnellen Fall: 0 ms 90 %, 2 ms 62 %, 5 ms 39 %, 10 ms 28 %, 20 ms 18 %.
+Serieller Anteil `f` im schnellen Fall, gerechnet mit `s` = 4,0 ms und `T0` = 4,5 ms: 0 ms 89 %, 2 ms 62 %, 5 ms 42 %,
+10 ms 28 %, 20 ms 16 %.
 
-**Bedeutung für 10000 Aufträge eines Mandanten:** Bei 120 bis 250 Appends je Sekunde dauern sie mindestens rund 40
-bis 85 s, auch mit beliebig vielen Workern.
+**Bedeutung für 10000 Aufträge eines Mandanten:** Bei 120 bis 250 Appends je Sekunde auf diesem Speicher dauern sie
+rund 40 bis 85 s, auch mit beliebig vielen Workern.
 
 ## 4. Commit-Latenz, Warten am Kettenkopf, serielle Append-Zeit
 
@@ -120,7 +131,7 @@ auf diesem Speicher wenig.
 - Reihe mit Messzeilen in der schnellen Phase, 2 Schreiber: 249 je Sekunde;
 - höchster Einzellauf: 275 je Sekunde.
 
-Die Rate entspricht jeweils dem Kehrwert der seriellen Zeit, wie SPEC-203 Nr. 1 es beschreibt.
+In den Läufen mit Messzeilen entspricht die Rate dem Kehrwert der seriellen Zeit, wie SPEC-203 Nr. 1 es beschreibt.
 
 Das Warten bei 8 und 32 Schreibern hat im Mittel die erwartete Größe (49 und 224 ms), p50 liegt weit darunter und
 p95 weit darüber: Einzelne Transaktionen werden lange übergangen. Die Ursache ist nicht untersucht.
@@ -142,6 +153,8 @@ geplanten Start. Je Lauf rund 300 Schreibvorgänge; das p99 ruht auf wenigen Wer
 - Gegenprobe ohne Sperre am Kettenkopf: Schreiber brechen mit doppeltem Schlüssel ab.
 - Gegenprobe mit einem veränderten Ereignis: die Prüfung meldet genau einen falschen Hash.
 - Keine fehlgeschlagene Transaktion in den Messläufen.
+- Nicht geprüft: ob die Objektänderung bei einem Versionskonflikt eine Zeile traf; Ereignis und Outbox entstehen
+  dann trotzdem. Gegenproben gibt es allein für die Sperre am Kettenkopf und den Hash.
 
 ## 7. Nicht gemessen
 
@@ -159,9 +172,9 @@ geplanten Start. Je Lauf rund 300 Schreibvorgänge; das p99 ruht auf wenigen Wer
 
 | Zusage | Sagt Stufe 1 etwas dazu? |
 |---|---|
-| [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), Quote 1,6 | Bedingt, kein Urteil: hängt an der wirklichen Rechenzeit, der Commit-Latenz und daran, ob der Auftrag den Rechtezähler erhöht |
+| [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), Quote 1,6 | Bedingt, kein Urteil: hängt an der wirklichen Rechenzeit, dem Schnitt des Auftrags in Schritte, der Commit-Latenz und daran, was unter dem Rechtezähler gerechnet wird |
 | [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), Provisionierungsdauer | Nein |
-| [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance) | Nur der Datenbankanteil von Kette und Schreibweg liegt weit unter den Zielwerten; kein Urteil |
+| [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance) | Im Lastprofil aus §5 liegt der Datenbankanteil weit unter den Zielwerten; bei 32 Dauerschreibern liegt allein das Warten am Kettenkopf (p95 763 ms) über `API_MUTATION_P95_MS`; kein Urteil |
 | [LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | Nur: die Kette bleibt unter Nebenläufigkeit lückenlos; Absicherung und Prüfung sind nicht nachgebildet |
 | [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) | Nur die Kosten des Ereignisses in der Transaktion der Änderung |
 | [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | Nur die Serialisierung über den Rechtezähler, nicht das Modell und nicht die Prüfungen |
@@ -173,10 +186,8 @@ geplanten Start. Je Lauf rund 300 Schreibvorgänge; das p99 ruht auf wenigen Wer
 - **Rechenzeit je Neuberechnung:** unbekannt. Sie entscheidet, ob 1,6 erreichbar ist.
 - **CPU:** Echte Rechenzeit belegt CPU, die sich Anwendung und Datenbank nach SPEC-188 teilen. Die gemessenen Quoten
   setzen freie CPU voraus und sind insofern günstig.
-- **Rechtezähler:** Wie viele Neuberechnungsaufträge rechterelevant oder Eingabe sind, und ob sie dann als
-  parallelisierbar im Sinn von
-  [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) gelten, ist offen
-  (Architect und Auftraggeber).
+- **Rechtezähler:** Was ein Neuberechnungsauftrag vor und was in der schreibenden Transaktion rechnet, ist vor Stufe 2
+  an der Spezifikation zu klären; davon hängt ab, wie viel unter der exklusiven Sperre liegt.
 - **Speicher:** Zahlen hängen an der Commit-Latenz dieses Laufwerks. Auf dem CI-Runner nach SPEC-188 können Rate und
   Schwelle anders liegen.
 - **Ungleiches Warten:** Ob es sich mit Anwendung und Verbindungspool zeigt und die Latenz von Mutationen bei
