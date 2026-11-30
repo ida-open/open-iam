@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-501`, `SPEC-137`, `SPEC-450`, `ARC-112`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `main`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-30.
 
@@ -37,12 +37,18 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 freigeschalteten Werts bleibt nicht neben einem abgewiesenen Teil des Auftrags stehen.
 
 Befunde N-M-7 und N-M-5 (beide MEDIUM) aus `docs/reviews/2026-11-30-slice-031-nachschau.md`. Entschieden vom Nutzer
-am 2026-11-30: ein eigener Slice, vor den übrigen MEDIUM.
+am 2026-11-30: ein eigener Slice, vor den übrigen MEDIUM. Am selben Tag dazugenommen, ebenfalls aus dem Bericht:
+N-M-6 und N-M-4.
 
 - N-M-7: Suchbasen und Konto-Basen wählt der Aufrufer frei. Teilen sich zwei Mandanten ein Verzeichnis und darf das
   Verweiskonto des einen weiter lesen und schreiben, entfernt er Mitgliedschaften in Gruppen des anderen.
 - N-M-5: Als Entzug gelten Deaktivieren, Löschen und Entziehen einer Zuordnung. Das Entfernen eines Werts aus einem
   freigeschalteten Feld wie `sshPublicKey` unterbleibt, wenn ein anderer Teil abgewiesen wird.
+
+- N-M-6: Das Audit eines Verweis-Entfernens trägt keine Namen und DNs, `accountRef` entsteht allein aus `formerDn`;
+  beim Entfernen über Namen nennt es weder Konto noch Gruppen.
+- N-M-4: Die Sperrliste für `ldap` führt einige Felder für Anmeldegeheimnis und Gültigkeit nicht, etwa
+  `authPassword`, `pwdStartTime`, `pwdEndTime`, `shadowMax`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -56,9 +62,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Suchen und Entfernen von Verweisen sind auf Basen des Mandanten begrenzt, die nicht der Aufrufer festlegt, samt
-      Pflichtfall mit zwei Mandanten in einem Verzeichnis.
+- [ ] Verweis-Funktionen: auf Basen begrenzt, die nicht der Aufrufer festlegt, und das Audit nennt, wessen Verweise
+      wo entfernt wurden; samt Pflichtfällen, darunter zwei Mandanten in einem Verzeichnis.
 - [ ] Die Rücknahme eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, samt Pflichtfall.
+- [ ] Die Sperrliste für `ldap` führt die Felder für Anmeldegeheimnis und Gültigkeit, samt Pflichtfall.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
