@@ -502,15 +502,16 @@ Fehler und Wiederholungen sind kontrolliert.
   Zuordnungen der Positivliste begrenzt. Voraussetzung ist, dass die technische Identität als Administrator des
   Bereichs, den ihre Pflichtkonfiguration umfasst, behandelt und ebenso geschützt wird. Was als begrenzt genannt ist,
   gilt für unmittelbare Zuordnungen; Voraussetzung ist, dass der Betreiber dafür sorgt, dass die Objekte der
-  Positivliste im Zielsystem nichts Weiteres vermitteln. Eine Abbildung, die ein Attribut oder das Abgleichsmerkmal auf
-  ein Feld legt, über das das Zielsystem den Zustand eines Kontos, sein Passwort oder Anmeldegeheimnis oder
-  Mitgliedschaften und Rollen steuert, oder auf ein Feld, das die Art eines Objekts bestimmt, vom Zielsystem selbst
-  geführt wird oder außerhalb des Gegenstands des Ziels liegt, weist das System ab; eine Freischaltung gibt es dafür
-  nicht. Weitere je Ziel festgelegte Felder, aus denen ein Zielsystem oder ein nachgelagerter Dienst Rechte oder eine
-  Anmeldung ableiten kann, weist das System ebenso ab, solange die Abbildung sie nicht ausdrücklich freischaltet. Eine
-  Freischaltung ist Teil der Abbildung; die Freigabe nach l) weist sie als solche aus, und sie ist auditiert. Nicht
-  zugesagt ist, dass das System ein nicht festgelegtes Feld erkennt, aus dem das Zielsystem oder ein nachgelagerter
-  Dienst Rechte ableitet.
+  Positivliste im Zielsystem nichts Weiteres vermitteln. Je Ziel ist festgelegt, welche Felder fest gesperrt sind:
+  solche, über die das Zielsystem den Zustand eines Kontos, sein Passwort oder Anmeldegeheimnis oder Mitgliedschaften
+  und Rollen steuert, und solche, die die Art eines Objekts bestimmen, vom Zielsystem selbst geführt werden oder
+  außerhalb des Gegenstands des Ziels liegen. Eine Abbildung, die ein Attribut oder das Abgleichsmerkmal auf ein fest
+  gesperrtes Feld legt, weist das System ab; eine Freischaltung gibt es dafür nicht. Weitere je Ziel festgelegte Felder,
+  aus denen ein Zielsystem oder ein nachgelagerter Dienst Rechte oder eine Anmeldung ableiten kann, weist das System
+  ebenso ab, solange die Abbildung sie nicht ausdrücklich freischaltet. Eine Freischaltung ist Teil der Abbildung; die
+  Freigabe nach l) weist sie als solche aus, und sie ist auditiert. Nicht zugesagt ist, dass die je Ziel festgelegten
+  Felder jedes Feld umfassen, über das ein Zielsystem oder ein nachgelagerter Dienst den Zustand eines Kontos, seine
+  Anmeldung oder Rechte steuert, etwa Felder weiterer Schemata, und dass das System ein nicht festgelegtes Feld erkennt.
 - f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
   LDAP-Verzeichnis (ein Verzeichnisdienst; LH-FA-29), ein Active Directory (eine Domäne; LH-FA-44), jedes der Cloud- und
   Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31); eine Gruppierung wie
@@ -638,9 +639,10 @@ Fehler und Wiederholungen sind kontrolliert.
   Konto mit derselben Kennung wie das gelöschte behandelt das System als das verwaltete. Die Meldung nennt das Ziel, die
   Identität, deren Konto fehlt, und ob ein anderes an seiner Stelle gefunden ist; Namen und Kennungen im Zielsystem
   trägt sie nicht.
-- p) Entzüge: Das Deaktivieren, das Löschen, das Entziehen einer Zuordnung und das Entfernen eines Werts aus einem
-  freigeschalteten Feld (e)) eines verwalteten Objekts, die ein Auftrag verlangt, führt das System auch dann aus, wenn
-  ein anderer Teil desselben Auftrags, auch ein anderer Entzug, abgewiesen wird oder scheitert. Wird ein Wert durch
+- p) Entzüge: Entzug ist das Deaktivieren, das Löschen, das Entziehen einer Zuordnung und das Entfernen eines Werts aus
+  einem freigeschalteten Feld (e)) eines verwalteten Objekts. Die Entzüge, die ein Auftrag verlangt, führt das System
+  auch dann aus, wenn ein anderer Teil desselben Auftrags, auch ein anderer Entzug, abgewiesen wird oder scheitert, auch
+  eine verweigerte oder nicht auswertbare Rückführung eines Attributs (LH-FA-50 g)). Wird ein Wert durch
   einen anderen ersetzt, ist das Entfernen des bisherigen ein Entzug und das Schreiben des neuen ein neues Recht; bei
   einem Feld mit mehreren Werten gilt das je Wert. Ein Auftrag, bei dem ein Teil abgewiesen wird oder scheitert, gilt
   nie als erfolgreich. Nicht erfasst ist, was den Entzug selbst trifft: ein nicht verwaltetes Objekt, ein Objekt
@@ -2177,11 +2179,15 @@ LH-RB-09).
   denen die Konten des Mandanten liegen, die Funktionen je Ziel und Mandant wirken, legt allein der Betreiber fest; ohne
   diese Festlegung wirken sie nicht. Der Aufrufer nennt allein Basen, die einer festgelegten gleichen oder unter ihr
   liegen, und einen früheren Distinguished Name allein unter einer festgelegten Konto-Basis; sonst wird der Aufruf
-  abgewiesen. Außerhalb der festgelegten Basen liefern die Funktionen keinen Eintrag und ändern keinen. Jedes Entfernen
-  ist auditiert, auch ein abgewiesenes. Das Audit nennt, auf wessen Verweise und in welchen Einträgen und Attributen es
-  sich bezieht, auch beim Entfernen allein nach Namen: ohne Namen und Distinguished Names im Klartext und so, dass sich
-  ein bekannter Name oder Distinguished Name zuordnen lässt, solange die Schlüsselverwaltung den verwendeten Schlüssel
-  führt. Ist die Schlüsselverwaltung nicht erreichbar, entfernt das System nichts; diese Abweisung ist ohne diese
+  abgewiesen. Ein Distinguished Name wirkt allein als früherer Distinguished Name: Als Namen nimmt das System keinen
+  Wert mit Gleichheitszeichen an. Außerhalb der festgelegten Basen liefern die Funktionen keinen Eintrag und ändern
+  keinen. Je Aufruf entfernt das System höchstens eine festgelegte Zahl von Verweisen. Jedes Entfernen ist auditiert,
+  auch ein abgewiesenes. Das Audit nennt, auf wessen Verweise und in welchen Einträgen es sich bezieht, auch beim
+  Entfernen allein nach Namen, und die Attribute, soweit die Verweise im Verzeichnis gefunden sind: ohne Namen und
+  Distinguished Names im Klartext, ohne ungeprüften Text aus der Anfrage, auch bei einem Aufruf ohne Berechtigung,
+  und so, dass sich ein Name oder Distinguished Name in der Schreibweise zuordnen lässt, in der der Aufruf ihn nennt,
+  solange die Schlüsselverwaltung den verwendeten Schlüssel führt. Nicht zugesagt ist die Zuordnung in anderer
+  Schreibweise. Ist die Schlüsselverwaltung nicht erreichbar, entfernt das System nichts; diese Abweisung ist ohne diese
   Angaben auditiert. Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen, zeigt das Suchen ihn,
   und diese Verweise entfernt das System allein mit der ausdrücklichen Angabe des Aufrufers dazu. Nichts wird
   selbsttätig gesucht oder entfernt. Nicht gefunden werden Verweise außerhalb der genannten Suchbasen und Attribute,
@@ -2234,14 +2240,16 @@ LH-RB-09).
 - **Negative (Grenze des Mandanten):** Gegeben: Die Mandanten A und B mit getrennten Teilbäumen in einem Verzeichnis,
   eine Anmeldung zum Entfernen, die in beiden lesen und ändern darf, und eine Gruppe außerhalb beider, die der Betreiber
   für A als Suchbasis festlegt. Wenn: ein in A berechtigter Principal eine Such- oder Konto-Basis aus dem Teilbaum von B
-  oder oberhalb des eigenen oder einen früheren Distinguished Name eines Kontos von B nennt, danach im eigenen Teilbaum
-  und in der gemeinsamen Gruppe entfernt und zuletzt die Festlegung fehlt. Dann: werden die ersten Aufrufe mit einer
+  oder oberhalb des eigenen, einen früheren Distinguished Name eines Kontos von B oder dessen Distinguished Name in
+  irgendeiner Schreibweise als Namen nennt, danach im eigenen Teilbaum und in der gemeinsamen Gruppe entfernt und
+  zuletzt die Festlegung fehlt. Dann: werden die ersten Aufrufe mit einer
   eindeutigen Fehlerkennung abgewiesen, jedes Entfernen auditiert, und nichts ist geändert; danach wirkt das Entfernen
   allein im Teilbaum von A und in der gemeinsamen Gruppe; ohne Festlegung wirkt keine der Funktionen.
 - **Boundary (Audit des Entfernens):** Gegeben: Verweise allein nach Namen. Wenn: sie entfernt werden, einmal mit und
-  einmal ohne erreichbare Schlüsselverwaltung. Dann: lassen sich dem Audit des ersten die bekannten Namen und Gruppen
-  zuordnen, ohne dass es Namen oder Distinguished Names im Klartext trägt; das zweite wird abgewiesen und auditiert, und
-  nichts ist geändert.
+  einmal ohne erreichbare Schlüsselverwaltung, und dazu ein Aufruf ohne Berechtigung, der Namen anstelle eines
+  Attributs sendet. Dann: lassen sich dem Audit des ersten die Namen und Gruppen in der Schreibweise des Aufrufs
+  zuordnen, ohne dass es Namen oder Distinguished Names im Klartext trägt; die anderen werden abgewiesen und auditiert,
+  kein Ereignis trägt den gesendeten Text, und nichts ist geändert.
 
 **Out-of-Scope:** Das System als LDAP-Server oder Verzeichnisdienst; Zusagen für andere Verzeichnisdienste als das
 Referenzverzeichnis (Active Directory ist ein eigenes Ziel, LH-FA-44); das Löschen von Gruppen; Verwaltung oder
@@ -2846,7 +2854,8 @@ Attribut gelten je Mandant, und der Wechsel oder die Vernichtung eines Schlüsse
   wird. Dann: wird sie mit einer eindeutigen Fehlerkennung für ein nicht rückführbares Pseudonym abgewiesen.
 - **Negative (Abbildung):** Gegeben: Ein Auftrag verlangt den Klartext eines rückführbaren Attributs, das die Abbildung
   des Ziels nicht nennt. Wenn: der Auftrag ausgeführt wird. Dann: endet er im dauerhaften Fehlerstatus, ohne dass die
-  verlangte Anlage oder Änderung im Zielsystem wirkt, und es wird kein Klartext übergeben.
+  verlangte Anlage oder Änderung im Zielsystem wirkt, verlangte Entzüge (LH-FA-05 p)) ausgenommen, und es wird kein
+  Klartext übergeben.
 - **Negative (Datentyp):** Gegeben: Eine Typdeklaration, die ein Feld eines anderen Datentyps als Text oder ein
   berechnetes Attribut als pseudonymisiert ausweist. Wenn: der Typ registriert wird. Dann: wird die Registrierung mit
   einem strukturierten Fehler samt Feldpfad abgewiesen, und es entsteht kein Snapshot.
@@ -4715,7 +4724,7 @@ Beziehungen und Bedingungen entscheidet.
   eigene Änderung nicht auf eigene Vorteile geprüft wurde; einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie
   auch dann nicht. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder ein
   Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage
-  genehmigt er nicht. Ein Entzug in einem Ziel (Deaktivieren, Löschen, Entziehen einer Zuordnung) scheitert nicht an der
+  genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der
   Policy: Die dafür nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und
   bleibt auditiert.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
@@ -4864,8 +4873,9 @@ Beziehungen und Bedingungen entscheidet.
   Verarbeitungsschritte dazwischen liegen.
 - **Boundary (Entzug ohne Erlaubnis):** Gegeben: Ein Ziel, dessen Abbildung ein pseudonymisiertes Attribut nennt, ein
   Konto darin und ein aktives Modell ohne Erlaubnis für die Rückführung bzw. eine nicht auswertbare Policy. Wenn: das
-  Konto deaktiviert, gelöscht oder eine Zuordnung entzogen wird. Dann: wirkt jeder Entzug im Ziel, und jede Rückführung
-  ist auditiert.
+  Konto deaktiviert, gelöscht, eine Zuordnung entzogen oder, wo das Ziel ein freischaltbares Feld hat, ein Wert daraus
+  entfernt oder ersetzt wird, auch neben einem anderen Entzug. Dann: wirkt jeder Entzug im Ziel, kein neuer Wert wird
+  geschrieben, und jede Rückführung ist auditiert.
 - **Negative (auslösende Person):** Gegeben: Freigegebene Prozesse, von denen einer der auslösenden Person eine Rolle
   zuweist, einer für eine andere Identität eine Zugriffsanfrage anlegt und einer ein Abgleichsmerkmal einer anderen
   Identität ändert, und ein aktives Modell ohne ausdrückliche Erlaubnis für den dritten. Wenn: die Person sie auslöst
@@ -6266,4 +6276,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.87.0 | 2026-11-30 | Entfernen der Audit-Ereignisse eines gelöschten Mandanten und globale bzw. verbindungsbezogene Abweichungen der Transportabsicherung stehen im Audit der Installation; Pseudonymisierung: kein Wert für die Policy vor dem Speichern, kein Abgleichsmerkmal, keine externe Kennung und kein Zielname aus pseudonymisierten Attributen, Suchwert nie in der Anfrageadresse, Audit jeder abgewiesenen Gleichheitsabfrage mit benannten Ausnahmen, ein Pseudonym bei gleichzeitiger Anlage im Schlüsselwechsel; Löschen eines Mandanten vernichtet die Schlüssel über den Port und lässt sich nach Beginn nicht zurücknehmen; nach einem Restore bleibt allein der wiedergekehrte gelöschte Mandant gesperrt; Liste der Mandanten je Aussteller; jede Zugriffsanfrage braucht Zustimmende; beim Entzug zählt die antragstellende Person, bei Angebotsänderungen auch die vorschlagende; RSA-Signaturschlüssel der Aussteller mindestens 3000 Bit, je Aussteller ausdrücklich auf 2048 bis 4096 Bit einstellbar; Online-Aufbewahrung des Audits mindestens 12 Monate und verlängerbar; ein neuer Pseudonymschlüssel ist auf allen Instanzen lesbar, bevor er aktiv wird; Abweisungen am Aussteller stehen im Audit der Installation; ein Klartext wird zur Rückführung allein unter dem als aktiv erfassten Schlüssel verschlüsselt (LH-FA-06, LH-FA-24, LH-FA-33, LH-FA-36, LH-FA-37, LH-FA-46, LH-FA-50, LH-FA-52, LH-QA-13, Glossar) | — |
 | 0.88.0 | 2026-11-30 | Provisionierung: Entzüge eines Auftrags laufen auch, wenn ein anderer Teil scheitert; Änderungen an gemeinsamen Zielobjekten laufen nacheinander, mit benannter Grenze beim Zurückschreiben von Listen; Abbildungen nennen keine Felder, die Zustand, Anmeldung oder Rechte steuern; die Meldung einer Abweichung nennt ihren Gegenstand; LDAP verlangt ein Verzeichnis, das Verweise nachzieht; Vault: Gruppen allein unter einem Namenspräfix, eigene Entity verwehrt, weitere Voraussetzungen; Lieferkette und Nachweis: ohne Ausnahme blockieren Schwachstellen ab CVSS 4,0, ohne CVSS-3.1-Wert und zur Klärung markierte Befunde; Genehmigungen mit Signatur und eigenem Vertrauensanker; Advisory-Daten auf Herkunft und Unversehrtheit geprüft; Dateivergleich nach der Veröffentlichung; Modulversionen bei der Initialisierung; Gegenproben an Leistungswerten, Bedrohungsabdeckung und Abhängigkeitsbaum; Consumer-Läufe und Abhängigkeitsprüfung als Release-Gate; Migrationsnotiz bei jedem freigegebenen Bruch (LH-FA-17, LH-FA-19, LH-FA-26, LH-QA-05, LH-QA-06, LH-QA-12, LH-QA-16, LH-QA-18, LH-QA-25, LH-RB-13); Governance: nach Ablauf der Antragsfrist keine Genehmigung und keine Ablehnung, auch vor dem Verfall; die Benennung als Genehmigende eines Zugriffsangebots ruht wie die einer Rolle (LH-FA-32, LH-FA-39) | — |
 | 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |
-| 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt (LH-FA-05, LH-FA-29) | — |
+| 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt; eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung; Distinguished Names nie als Namen, Höchstzahl der Verweise je Aufruf, kein Aufrufertext im Audit, Zuordnung in der Schreibweise des Aufrufs; fest gesperrt sind die je Ziel festgelegten Felder, ohne Zusage der Vollständigkeit (LH-FA-05, LH-FA-29, LH-FA-33, LH-FA-50) | — |

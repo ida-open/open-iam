@@ -1197,7 +1197,7 @@ flowchart TD
 | Ausfall der Zeitsteuerung der Governance | Fällige Übergänge werden nachgeholt, je genau einmal; sie ruhen bei gesperrtem Mandanten, und eine in der Sperre erreichte Kampagnenfrist entzieht nicht automatisch | [`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
 | Reaktivierung eines Active-Directory-Kontos ohne Passwort oder vom Verzeichnis abgelehnt | Ohne Passwort aktiviert der Connector nicht; Auftrag endet im dauerhaften Fehler, nie in stillschweigendem Erfolg | [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel), SPEC-319 Nr. 6 |
 | Ausfall der Zeitsteuerung des Lebenszyklus | Fällige Übergänge werden beim nächsten Lauf nachgeholt, je genau einmal (Compare-and-Set) | SPEC-226 |
-| Schlüsselverwaltung oder Tresor nicht verfügbar | Mutation scheitert fail-closed, kein Klartext-Fallback; im Auftrag temporärer Fehler ohne Zielwirkung | SPEC-236 Nr. 5, SPEC-239 Nr. 2 |
+| Schlüsselverwaltung oder Tresor nicht verfügbar | Mutation scheitert fail-closed, kein Klartext-Fallback; im Auftrag temporärer Fehler; wirksam allein Entzüge, die ohne Auflösung auskommen | SPEC-236 Nr. 5, SPEC-239 Nr. 2 |
 | Vernichtung der Schlüssel eines zu löschenden Mandanten nicht bestätigt oder gescheitert | Der Mandant bleibt zur Löschung vorgemerkt und gesperrt, der Löschlauf wiederholt, Metrik und Log melden es; übrige Mandanten unberührt | SPEC-301 Nr. 5 e) und f) |
 | Verteilte Services und Broker ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | SPEC-034 |
 | Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | SPEC-031, SPEC-036 |

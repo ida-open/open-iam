@@ -60,7 +60,9 @@ erreichbar). Die Mutation scheitert dann ganz; einen Rückfall auf Klartext gibt
 **Erfolg:** Aufträge werden `VERIFIED`; Audit `REIDENTIFICATION`. Der Klartext steht in keinem Auftrag und keinem Log.
 
 **Wenn es scheitert:** Der Auftrag endet dauerhaft mit `MAPPING_VIOLATION` (Attribut nicht genannt, nicht rückführbar
-oder Rückführung verweigert). Ein Entzug im Ziel braucht diese Erlaubnis nicht.
+oder Rückführung verweigert). Ein Entzug im Ziel braucht diese Erlaubnis nicht und läuft trotzdem: Deaktivieren,
+Löschen, Entziehen einer Zuordnung und das
+[Zurücknehmen eines Werts](ziele-und-quellen.md#ein-gesperrtes-feld-freischalten).
 
 ## Nach einem pseudonymisierten Wert suchen
 

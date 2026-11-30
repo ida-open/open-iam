@@ -16,7 +16,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung);
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md).
 
-**Berührte Spec-Stellen:** `SPEC-501`, `SPEC-137`, `SPEC-450`, `ARC-112`.
+**Berührte Spec-Stellen:** `SPEC-501`, `SPEC-137`, `SPEC-239`, `SPEC-450`, `SPEC-452`, `SPEC-357`, `SPEC-364`,
+`SPEC-440`, `SPEC-119`, `SPEC-340`, `SPEC-382`, `SPEC-206`, `SPEC-503`, `ARC-112`; im Lastenheft
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-29](../../../../spec/lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel),
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell).
 
 **Verantwortlich:** Claude Code (Zweig `main`)
 
@@ -94,7 +99,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/`, `docs/plan/adr/`, `docs/user/` | update | Grenze der Basen, Rücknahme als Entzug, Pflichtfälle |
+| `spec/lastenheft.md` | update | Grenze der Basen, Audit, eine Definition des Entzugs, gesperrte Felder ohne Zusage der Vollständigkeit |
+| `spec/specification.md`: SPEC-501, SPEC-357, SPEC-440, SPEC-364, SPEC-503 | update | Festlegung der Basen, `within`, `OperatorDeclarations.referenceScope`, Namen ohne `=`, Audit, Höchstzahl |
+| `spec/specification.md`: SPEC-137, SPEC-239, SPEC-119, SPEC-340, SPEC-382, SPEC-450 | update | eine Definition des Entzugs (übernommen von `slice-033`), Ausgang behaltener Werte |
+| `spec/specification.md`: SPEC-452 | update | Sperrliste `ldap` und, wegen derselben Lücke, `active-directory`; freischaltbare und einschränkende Felder, auch `google` |
+| `spec/specification.md`: SPEC-206 | update | `UntagUser`, sonst ist ein zurückgenommener Tag nicht entfernbar |
+| `spec/specification.md`: Pflichtfälle | update | `REF-CT-03`, `TGT-CT-08`, `TGT-CT-12`, `LDAP-E2E-013` bis `-015`, `PROV-E2E-019`, `POL-E2E-034`, `SEC-83` |
+| `spec/architecture.md`, [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md), `docs/user/` | update | Sicht, Entscheidungen, Anleitungen |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 

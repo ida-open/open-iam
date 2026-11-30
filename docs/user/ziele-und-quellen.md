@@ -147,20 +147,23 @@ die folgenden Aufträge schreiben das Feld.
 **Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID`, wenn das Feld fest gesperrt oder nicht freischaltbar ist.
 
 **Einen Wert zurücknehmen:** Ändern oder leeren Sie das Quellattribut. Der Auftrag entfernt den bisherigen Wert wie
-einen Entzug, auch wenn ein anderer Teil des Auftrags abgewiesen wird; den neuen Wert schreibt er erst, wenn alle
-Entzüge gelungen sind und nichts abgewiesen ist. Führt das Feld mehrere Werte, gilt das je Wert, und er entfernt auch
-Werte, die ein anderer im Ziel ergänzt hat. Abgleichsmerkmal und Kennzeichen entfernt er nie. Bei AWS IAM braucht
+einen Entzug, auch wenn ein anderer Teil des Auftrags abgewiesen wird oder die Rückführung eines anderen Attributs
+verweigert ist. Den neuen Wert schreibt er erst, wenn alle Entzüge gelungen sind; weist das Framework einen Teil des
+Auftrags schon vor dem Aufruf ab, schreibt er ihn nicht. Führt das Feld mehrere Werte, gilt das je Wert, und er entfernt
+auch Werte, die ein anderer im Ziel ergänzt hat. Abgleichsmerkmal und Kennzeichen entfernt er nie. Bei AWS IAM braucht
 die technische Identität zum Entfernen von Tags `iam:UntagUser`.
 
 - **Pflichtattribute** (etwa `uidNumber` an Einträgen der Klasse `posixAccount`) lassen sich nicht allein entfernen. Der
-  Connector ersetzt sie in einem Schritt nach den übrigen Entzügen. Wird ein anderer Teil abgewiesen, **bleibt der
-  bisherige Wert**.
-- **Einschränkende Felder** (`userWorkstations`, `msDS-SupportedEncryptionTypes`, `orgUnitPath`, `path`) ändert und
-  leert er erst, wenn alle Entzüge gelungen sind und nichts abgewiesen ist: Ohne ihren Wert wäre mehr erlaubt.
+  Connector ersetzt sie in einem Schritt nach den übrigen Entzügen. Gelingt ein anderer Entzug nicht oder weist das
+  Framework einen Teil vor dem Aufruf ab, **bleibt der bisherige Wert**; im zweiten Fall steht der Auftrag mit dem Code
+  dieser Abweisung.
+- **Einschränkende Felder** (`sambaUserWorkstations`, `userWorkstations`, `msDS-SupportedEncryptionTypes`,
+  `orgUnitPath`, `path`) ändert und leert er erst, wenn alle Entzüge gelungen sind, und nicht, wenn das Framework einen
+  Teil vor dem Aufruf abweist: Ohne ihren Wert wäre mehr erlaubt.
 - Bei anderen Feldern prüfen Sie vor der Freigabe, ob Ihr Ziel gerade ohne den Wert mehr erlaubt, etwa durch eine
   Regel, die auf das Fehlen eines Tags abstellt.
-- Kann das Framework den neuen Inhalt nicht bestimmen (unbestimmter berechneter Wert, verweigerte Rückführung), bleibt
-  das Feld unverändert.
+- Kann das Framework den neuen Inhalt nicht bestimmen (unbestimmter berechneter Wert, nicht rückführbares oder gerade
+  nicht auflösbares Pseudonym), bleibt das Feld unverändert. Eine verweigerte Rückführung hält das Entfernen nicht auf.
 
 **Die Freischaltung zurücknehmen:** Legen Sie eine Abbildung ohne den Eintrag und ohne das Attribut vor. Den Wert im
 Ziel ändert das nicht; berichtigen Sie ihn dort.
@@ -760,10 +763,10 @@ entscheidet die Policy auf Typebene.
    den Zustand im Ziel und schreibt nur, was fehlt; die Versuche beginnen neu. **Verwerfen:** Er ruft das Ziel nicht
    mehr auf.
 
-   > **Verwerfen ändert im Ziel nichts.** Sollte der Auftrag deaktivieren, löschen oder entziehen, bleiben Konto bzw.
-   > Zuordnung bestehen, und eine austretende oder gesperrte Person behält den Zugriff. Erledigen Sie die Aufgabe erst
-   > mit [dem neu gestellten Auftrag](#einen-verworfenen-auftrag-neu-stellen); entziehen Sie bis dahin im Ziel selbst,
-   > was nicht bestehen bleiben darf.
+   > **Verwerfen ändert im Ziel nichts.** Sollte der Auftrag deaktivieren, löschen, entziehen oder einen Wert
+   > zurücknehmen, bleiben Konto, Zuordnung bzw. Wert bestehen, und eine austretende oder gesperrte Person behält den
+   > Zugriff. Erledigen Sie die Aufgabe erst mit [dem neu gestellten Auftrag](#einen-verworfenen-auftrag-neu-stellen);
+   > entziehen Sie bis dahin im Ziel selbst, was nicht bestehen bleiben darf.
 3. Nach einem Ausfall des Ziels nehmen Sie alle Aufträge des Ziels in der Quarantäne mit `RETRIES_EXHAUSTED` gemeinsam
    wieder auf: `resumeTarget` mit `targetId` und `commandId`. Dafür brauchen Sie `provisioning.order.decide` für
    wenigstens einen Quelltyp einer Abbildung des Ziels, **auch wenn gerade kein Auftrag wartet**; je Auftrag wird die
@@ -780,8 +783,7 @@ entscheidet die Policy auf Typebene.
 dann aus, wenn ein anderer Teil scheitert, etwa eine Zuordnung außerhalb der Positivliste, eine fehlende Rolle oder ein
 abgewiesener Wert. Er endet trotzdem nie `VERIFIED`. Neue Zuordnungen, das Aktivieren und neue Werte freigeschalteter
 Felder führt er erst aus, wenn alle Entzüge gelungen sind; scheitert einer, vergibt er in keinem Ziel neue Rechte.
-Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Deaktivieren und Entziehen unterbleiben
-nur,
+Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Entzüge unterbleiben nur,
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
 Selbsttest oder wenn das Zielsystem ihn abweist.
 
@@ -796,7 +798,7 @@ Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrig
 | `PROVISIONING_ORDER_STATE_INVALID` | Der Auftrag ist nicht in der Quarantäne |
 | `FOUR_EYES_VIOLATION` | Auftrag zur eigenen Person: eine andere Person entscheidet; eine Sammel-Wiederaufnahme wirkt auf die übrigen und scheitert so, ohne etwas zu ändern, wenn alle wartenden die eigene Person betreffen |
 | `IDENTITY_CONTEXT_MISSING` | Principal [zuordnen](autorisierung-einrichten.md#principals-identitäten-zuordnen) |
-| `PROVISIONING_RESUME_REJECTED` | `PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`, überholt oder Zuordnung entfallen: nur verwerfen; war es ein Entzug oder Deaktivieren, danach Ursache beheben und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) (ein überholter hat schon einen Nachfolger) |
+| `PROVISIONING_RESUME_REJECTED` | `PRIVILEGE_EXCEEDED`, `SCOPE_VIOLATION`, überholt oder Zuordnung entfallen: nur verwerfen; sollte er etwas [entziehen oder zurücknehmen](#ein-gesperrtes-feld-freischalten), danach Ursache beheben und [neu stellen](#einen-verworfenen-auftrag-neu-stellen) (ein überholter hat schon einen Nachfolger) |
 | `COMMAND_ID_CONFLICT` | `commandId` mit anderen Eingaben verwendet |
 | `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE` | Policy bzw. Datenhaltung prüfen |
 
@@ -811,7 +813,8 @@ einer Zuweisung oder Anfrage sagt nichts über das Ziel; das zeigt allein der Au
 
 ## Einen verworfenen Auftrag neu stellen
 
-**Anlass:** Ein verworfener Auftrag sollte deaktivieren, löschen oder entziehen, oder er hindert das
+**Anlass:** Ein verworfener Auftrag sollte deaktivieren, löschen, entziehen oder einen Wert zurücknehmen, oder er
+hindert das
 [Löschen einer Identität](identitaeten-verwalten.md#eine-identität-löschen).
 
 **Voraussetzungen:** Der Auftrag ist `DISCARDED` und der jüngste für Ziel und Objekt (`superseded` ist falsch), das
@@ -898,7 +901,9 @@ Quarantäne, entscheiden Sie über ihn wie oben.
    - `searchBaseDns`: jede Basis, in der Sie suchen.
 
    Jede genannte Basis muss gleich einer festgelegten sein oder darunter liegen: `searchBaseDns` unter den Suchbasen,
-   `accountBaseDns` und `formerDn` unter den Konto-Basen.
+   `accountBaseDns` und `formerDn` unter den Konto-Basen. Ein DN gehört allein in `formerDn`: Ein Eintrag in
+   `formerNames` mit `=` wird abgewiesen, auch wenn er ein gewöhnlicher Name ist. `dnAttributes`, `nameAttributes` und
+   `accountNameAttribute` sind Attributbezeichnungen, und `remove` nimmt höchstens 1000 Verweise je Aufruf.
 2. Prüfen Sie `references` und `holders`. **Steht unter `holders` ein Eintrag, trägt inzwischen ein anderes Konto den
    Namen oder DN.** Ein Verweis kann dann zu ihm gehören; klären Sie das je Verweis.
 3. Rufen Sie `remove` mit derselben Anfrage, den ausgewählten Verweisen und `findingsDigest` auf. Verweise mit einem
@@ -906,12 +911,16 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 
 **Erfolg:** Jeder Verweis ist `REMOVED` oder war es schon (`NOT_FOUND`); das Audit führt `REFERENCE_REMOVAL`.
 
-**Was das Audit nennt:** je Verweis den Eintrag (`entryRef`), das Attribut und den entfernten Wert (`valueRef`), dazu
-das frühere Konto (`accountRef`), nie Namen oder DN im Klartext. Auch ein abgewiesenes Entfernen nennt sie. Die drei
+**Was das Audit nennt:** je Verweis den Eintrag (`entryRef`), den entfernten Wert (`valueRef`) und das Attribut, dazu
+das frühere Konto (`accountRef`), nie Namen, DN oder anderen eingegebenen Text im Klartext. Auch ein abgewiesenes
+Entfernen nennt sie; das Attribut nur, wenn der Verweis im Verzeichnis gefunden war. Ein unbekanntes Ziel erscheint
+als `-`. Die drei
 Angaben sind Suchwerte: HMAC-SHA-256 unter dem Schlüssel `keyId` Ihrer Schlüsselverwaltung (Zweck `ACCOUNT_EXEMPTION`)
 über das kanonische JSON-Array `["account-exemption", Mandant, targetId, "ID", DN]` für einen DN und
 `["account-exemption", Mandant, targetId, "NAME", Name]` für einen Namen (nach NFC). Um zu klären, wessen Verweise
-entfernt wurden, bilden Sie den Suchwert des fraglichen Namens oder DN in derselben Schreibweise und vergleichen. Das
+entfernt wurden, bilden Sie den Suchwert des fraglichen Namens oder DN und vergleichen. Er gleicht nur in genau der
+Schreibweise des Aufrufs: `formerDn` so, wie er übergeben wurde, Einträge und Werte so, wie `find` sie geliefert hat.
+Andere Groß- und Kleinschreibung, Leerzeichen oder Maskierung ergeben einen anderen Suchwert. Das
 geht nur, solange der Schlüssel besteht; vernichten Sie ihn nicht, bevor Sie solche Einträge nicht mehr brauchen.
 
 **Wenn es scheitert:**
@@ -922,6 +931,7 @@ geht nur, solange der Schlüssel besteht; vernichten Sie ihn nicht, bevor Sie so
 | `REFERENCE_NAME_IN_USE` | Ein anderes Konto trägt den Wert: Verweise prüfen, dann bewusst mit `includeHeld` |
 | `KEPT` | Das Verzeichnis lässt den Wert nicht entfernen, etwa den einzigen `member` einer Gruppe: von Hand ersetzen |
 | `ACCESS_DENIED` | Berechtigung fehlt, oder eine Basis bzw. `formerDn` liegt außerhalb der festgelegten Basen |
+| `SCHEMA_VALIDATION_FAILED` | Anfrage unvollständig, Name mit `=`, keine Attributbezeichnung, mehr als 1000 Verweise oder ein Verweis, den `find` nicht so geliefert hat |
 | `CONNECTOR_CONFIGURATION_INVALID` | Die Zielbindung nennt keine `referenceSecretRefs` oder kein `referenceScope` |
 | `PORT_NOT_CONFIGURED` | Für das Ziel ist keine Umsetzung von `TargetReferences` eingebunden, oder beim Entfernen fehlt `LookupKeyProvider` |
 | `PRINCIPAL_KEY_UNAVAILABLE` | Schlüsselverwaltung nicht erreichbar: Es wurde nichts entfernt; später wiederholen |
@@ -1133,6 +1143,8 @@ Die Abbildung nennt diese Felder weder als Attribut noch als Abgleichsmerkmal od
 - **Fest gesperrt** sind Felder für Zustand, Passwort oder Anmeldegeheimnis, Mitgliedschaften und Rollen sowie
   Strukturfelder, außerdem das Feld aus `disableConvention` bzw. `statusColumn`. Eine Ausnahme gibt es nicht; wer ein
   solches Feld pflegen muss, braucht einen eigenen Connector.
+- **Die Tabelle ist nicht vollständig.** Felder weiterer Schemata, eigene Attribute und Spalten, die Zustand, Anmeldung
+  oder Rechte steuern, erkennt das Framework nicht.
 - **Freischaltbar** sind die übrigen: Vorgabe ist gesperrt, und Sie
   [schalten sie je Abbildung frei](#ein-gesperrtes-feld-freischalten).
 
@@ -1140,11 +1152,11 @@ Die Abbildung nennt diese Felder weder als Attribut noch als Abgleichsmerkmal od
 |---|---|---|
 | `keycloak` | `enabled`, `notBefore`, `credentials`, `disableableCredentialTypes`, `totp`, `requiredActions`, `realmRoles`, `clientRoles`, `groups`, `federationLink`, `federatedIdentities`, `clientConsents`, `serviceAccountClientId`, `access` | `emailVerified` |
 | `scim` (auch mit Schema-URN, Unterattribut oder Filter) | `active`, `password`, `groups`, `members`, `roles`, `entitlements` | `x509Certificates` |
-| `ldap` (Angaben als OID sind nie zulässig) | `pwdAccountLockedTime`, `pwdStartTime`, `pwdEndTime`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `shadowMin`, `shadowWarning`, `sambaAcctFlags`, `sambaKickoffTime`, `sambaLogonHours`, `krbPrincipalExpiration`, `userPassword`, `authPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `sambaNTPassword`, `sambaLMPassword`, `sambaPwdLastSet`, `sambaPwdCanChange`, `sambaPwdMustChange`, `krbPrincipalKey`, `krbPasswordExpiration`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `objectClass`, `pwdChangedTime`, `pwdFailureTime`, `pwdGraceUseTime`, `pwdHistory`, `pwdLastSuccess`, `pwdAccountTmpLockoutEnd` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey` |
-| `active-directory` (Angaben als OID sind nie zulässig) | `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `shadowMin`, `shadowWarning`, `unicodePwd`, `userPassword`, `unixUserPassword`, `msSFU30Password`, `userPKCS12`, `dBCSPwd`, `lmPwdHistory`, `ntPwdHistory`, `supplementalCredentials`, `pwdLastSet`, `msDS-AssignedAuthNPolicy`, `msDS-AssignedAuthNPolicySilo`, `primaryGroupID`, `member`, `memberOf`, `sIDHistory`, `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations` |
+| `ldap` (Angaben als OID sind nie zulässig) | `pwdAccountLockedTime`, `pwdStartTime`, `pwdEndTime`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `sambaAcctFlags`, `sambaKickoffTime`, `sambaLogoffTime`, `sambaLogonHours`, `krbPrincipalExpiration`, `krbTicketFlags`, `userPassword`, `authPassword`, `userPKCS12`, `pwdPolicySubentry`, `pwdReset`, `shadowMin`, `shadowWarning`, `sambaNTPassword`, `sambaLMPassword`, `sambaPasswordHistory`, `sambaClearTextPassword`, `sambaPreviousClearTextPassword`, `sambaPwdLastSet`, `sambaPwdCanChange`, `sambaPwdMustChange`, `krbPrincipalKey`, `krbPasswordExpiration`, `krbPwdPolicyReference`, `krbLastPwdChange`, `krbPwdHistory`, `krbTicketPolicyReference`, `krbMaxTicketLife`, `krbMaxRenewableAge`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `sambaSID`, `sambaPrimaryGroupSID`, `sambaSIDList`, `objectClass`, `pwdChangedTime`, `pwdFailureTime`, `pwdGraceUseTime`, `pwdHistory`, `pwdLastSuccess`, `pwdAccountTmpLockoutEnd`, `sambaBadPasswordCount`, `sambaBadPasswordTime`, `sambaGroupType`, `krbExtraData`, `krbLoginFailedCount`, `krbLastFailedAuth`, `krbLastSuccessfulAuth` | `userCertificate`, `authzTo`, `authzFrom`, `uidNumber`, `gidNumber`, `sshPublicKey`, `sambaLogonScript`, `sambaUserWorkstations`, `krbPrincipalName`, `krbCanonicalName`, `krbPrincipalAliases`, `krbAllowedToDelegateTo` |
+| `active-directory` (Angaben als OID sind nie zulässig) | `userAccountControl`, `accountExpires`, `lockoutTime`, `logonHours`, `shadowExpire`, `shadowMax`, `shadowInactive`, `shadowLastChange`, `shadowMin`, `shadowWarning`, `unicodePwd`, `userPassword`, `unixUserPassword`, `msSFU30Password`, `userPKCS12`, `dBCSPwd`, `lmPwdHistory`, `ntPwdHistory`, `supplementalCredentials`, `pwdLastSet`, `msDS-AssignedAuthNPolicy`, `msDS-AssignedAuthNPolicySilo`, `primaryGroupID`, `member`, `memberOf`, `sIDHistory`, `objectClass`, `nTSecurityDescriptor` | `adminCount`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `userWorkstations`, `uidNumber`, `gidNumber`, `msSFU30UidNumber`, `msSFU30GidNumber`, `sshPublicKey` |
 | `aws-iam` | `permissionsBoundary` | `tags`, `path` |
 | `aws-identity-center` | `roles` | — |
-| `google` | `suspended`, `suspensionReason`, `archived`, `password`, `hashFunction`, `changePasswordAtNextLogin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`, `isAdmin`, `isDelegatedAdmin` | `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas` |
+| `google` | `suspended`, `suspensionReason`, `archived`, `password`, `hashFunction`, `changePasswordAtNextLogin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`, `isAdmin`, `isDelegatedAdmin` | `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas`, `sshPublicKeys`, `posixAccounts` |
 | `vault` | `disabled`, `policies`, `member_entity_ids`, `member_group_ids`, `type` | — |
 | `azure`, `kubernetes` | jedes Attribut; diese Ziele führen keine Benutzer | — |
 | `jdbc:postgresql`, `APPLICATION_TABLES` | die Spalte aus `statusColumn`; ist die Kontentabelle auch die der Zuordnungen, deren `roleColumn` | — |

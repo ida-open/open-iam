@@ -380,11 +380,12 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
     freigeschalteter Felder und Änderungen einschränkender Felder schreiben Sie erst, wenn alle Entzüge gelungen sind,
     sonst gar nicht. Vor der Bestätigung einer zugeordneten Übernahme schreiben Sie zuerst die Attribute, ohne
     freigeschaltete.
-  - **Werte zurücknehmen:** `attributes` nennt je Feld den vollständigen Inhalt; entfernen Sie jeden anderen Wert. Lässt
-    Ihr Ziel einen Wert nicht ohne Nachfolger entfernen, ersetzen Sie ihn in einem Aufruf (mehrere solche gemeinsam),
-    erst nach den übrigen Entzügen. Nennt die Vorgabe keinen Nachfolger, bleibt der Wert, und Sie melden den Entzug als
-    abgewiesen. Kennt Ihr Ziel nur das Ersetzen, senden Sie beim Entzug weder zurückgenommene noch neue Werte und ein
-    Feld, das das Ziel bei Fehlen behält, ausdrücklich leer.
+  - **Werte zurücknehmen:** `attributes` nennt je Feld den vollständigen Inhalt; entfernen Sie jeden anderen Wert,
+    ausgenommen Abgleichsmerkmal und Kennzeichen, auch wenn Ihr Ziel sie im selben Feld führt (etwa als Tag). Lässt Ihr
+    Ziel einen Wert nicht ohne Nachfolger entfernen, ersetzen Sie ihn in einem Aufruf (mehrere solche gemeinsam), erst
+    nach den übrigen Entzügen. Nennt die Vorgabe keinen Nachfolger, bleibt der Wert; melden Sie die Ablehnung Ihres
+    Ziels, den Ausgang des Auftrags bestimmt das Framework. Kennt Ihr Ziel nur das Ersetzen, senden Sie beim Entzug
+    weder zurückgenommene noch neue Werte und ein Feld, das das Ziel bei Fehlen behält, ausdrücklich leer.
   - **Gemeinsame Zielobjekte:** Können Aufträge verschiedener Konten dasselbe Objekt ändern, etwa die Mitglieder einer
     Gruppe, rufen Sie `lockShared` vor jeder Änderung und vor dem Lesen, auf das sie sich stützt. Bilden Sie für
     dasselbe Objekt immer denselben Schlüssel, gleich auf welchem Weg Sie es erreichen. Nach `STOP` schreiben Sie nicht.

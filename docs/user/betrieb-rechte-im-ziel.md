@@ -302,8 +302,18 @@ Dafür richten Sie ein **zweites, eigenes Konto** ein, nicht das Servicekonto: l
 suchen, und Werte der Verweisattribute dort entfernen, sonst nichts; unter den Konto-Basen allein lesen. Schützen Sie
 seine Zugangsdaten wie die eines Gruppenverwalters. Legen Sie die Basen in der Zielbindung fest
 ([`referenceScope`](ziele-und-quellen.md#betreiberbindungen-übergeben)). Teilen sich mehrere Mandanten ein Verzeichnis,
-geben Sie je Mandant ein eigenes Konto mit Rechten allein in seinen Basen und prüfen Sie: Ein Aufruf des einen mit
-einer Basis des anderen muss mit `ACCESS_DENIED` enden.
+geben Sie je Mandant ein eigenes Konto mit Rechten allein in seinen Basen.
+
+**Prüfen Sie die Rechte des Kontos am Verzeichnis selbst**, nicht über das Framework: Dessen `ACCESS_DENIED` folgt aus
+`referenceScope` und sagt nichts darüber, was das Konto darf. Melden Sie sich mit dem Verweiskonto jedes Mandanten
+unmittelbar am Verzeichnis an, etwa mit `ldapsearch` und `ldapmodify`, und versuchen Sie in einem Teilbaum eines
+anderen Mandanten und außerhalb aller genannten Basen:
+
+1. Einträge suchen und Verweisattribute lesen: Es darf nichts geliefert werden.
+2. An einer Testgruppe einen Wert eines Verweisattributs hinzufügen und entfernen: Das Verzeichnis muss beides
+   ablehnen.
+3. Zur Gegenprobe dasselbe in einer eigenen Basis des Mandanten: Suchen und Entfernen müssen gelingen. Ein anderes
+   Attribut zu ändern und einen Eintrag anzulegen oder zu löschen muss auch dort scheitern.
 
 Geprüft an OpenLDAP:
 
