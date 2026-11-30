@@ -38,11 +38,37 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Neue Messungen an Zielsystemen oder Werkzeugen — sie gehören in den Slice, der das Teil baut.
 - Ein zweites volles Review — der Leitfaden sieht eine Nachschau der behobenen Findings vor.
 
-**Teil des Gegenstands** sind die vier Vault-Befunde aus dem Commit `bedfefc` mit der entschiedenen **Vault-Variante N**
-(`docs/plan/adr/belege/0018/vault-varianten-2.2.2/`): Policies unmittelbar am Objekt, Gruppen allein unter einem festen
-Namenspräfix, Verbot der eigenen Entity in der Pflicht-Policy, Betreiberpflicht ohne fremde Rechte an änderbaren
-Gruppen,
-ein Entzug bei fremder Policy wird nie als ausgeführt gemeldet.
+**Teil des Gegenstands** sind die vier Vault-Befunde aus dem Commit `bedfefc`.
+
+**Entschieden (2026-11-29): Vault-Variante N** nach `docs/plan/adr/belege/0018/vault-varianten-2.2.2/`:
+
+- Policies stehen unmittelbar am Objekt; Gruppen legt und ändert das System allein unter einem festen Namenspräfix.
+- Die Pflicht-Policy verbietet der technischen Identität ihre eigene Entity über Kennung und Namen.
+- Der Betreiber stellt sicher, dass keine von ihr änderbare Gruppe eine nicht gelistete Policy trägt oder in einer
+  privilegierten Gruppe hängt und dass keine Policy Rechte aus den `metadata` einer Entity ableitet.
+- Trägt ein Objekt eine nicht gelistete Policy, scheitert auch der Entzug; das System meldet ihn nie als ausgeführt.
+
+Diese Änderungen an `spec/`, auch an Zusagen, gehören zu diesem Slice.
+
+**Entschieden (2026-11-30, Nutzer)** — je Befund der Berichte:
+
+| Befund | Entscheidung |
+|---|---|
+| 015 H-1 | Entzug und Deaktivieren laufen immer, auch wenn ein anderer Teil des Auftrags scheitert. |
+| 015 H-2 | Änderungen je gemeinsamem Zielobjekt laufen nacheinander. |
+| 015 H-3 | Betreiberpflicht: Das Verzeichnis zieht Verweise nach (`refint`); sonst eigener Connector. |
+| 015 H-5 | Feste Ausschlussliste je Ziel für Status- und rechtewirksame Felder. |
+| 015 H-7 | Als Grenze der Zusage nennen: Ein entfernter Eintrag kann beim Zurückschreiben zurückkehren. |
+| 016 H-4 | Ein Befund ohne CVSS-3.1-Wert blockiert bis zur Bewertung oder Ausnahme. |
+| 016 H-5 | Eine Disposition ist eine befristete Ausnahme des Security Owners. |
+| 016 H-6 | Genehmigungen sind durch eine Signatur mit eigenem Vertrauensanker nachgewiesen. |
+| 016 H-8 | Herkunft und Unversehrtheit des Advisory-Snapshots werden geprüft. |
+| 016 H-9 | Nach der Veröffentlichung werden die Dateien gegen das Release-Manifest geprüft. |
+| 016 H-10 | Die Verträglichkeit der Modulversionen wird beim Start geprüft. |
+| 017 H-1 | Mittlere Schwere braucht eine Ausnahme; Messmethode des Lastenhefts anpassen. |
+
+Der Befund 015 H-8 ist mit der Vault-Variante N entschieden. 014 H-4 führt `slice-009`, 016 H-12 `slice-005`;
+016 H-13 und 017 H-2 haben dieselbe Ursache.
 
 ## 2. Definition of Done
 
