@@ -64,6 +64,9 @@ Einträge beim Zurückschreiben, scheiternder Entzug bei fremder Policy.
 
 Diese Änderungen an `spec/`, auch an Zusagen, gehören zu diesem Slice.
 
+**Ebenfalls Teil des Gegenstands:** `ARC-043` erhält ein Zustandsdiagramm der Provisionierungsaufträge nach
+`SPEC-119` Nr. 3.
+
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -101,6 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `docs/reviews/<Datum>-slice-015.md` | neu | Bericht nach der Vorlage des Review-Berichts |
 | `spec/` | update | allein Stellen mit HIGH oder MEDIUM |
+| `spec/architecture.md` | update | Zustandsdiagramm an `ARC-043` |
 | `docs/plan/adr/`, `docs/user/` | update | allein, soweit eine Korrektur in `spec/` sie berührt |
 | `docs/plan/planning/open/` | neu / update | verschobene Befunde |
 
