@@ -241,6 +241,11 @@ Erneut prüfen, wenn
   Option F bewerten);
 - eine Bedingung der Spalte „Erneut prüfen, wenn“ unter den hingenommenen Bedrohungen und Folgen eintritt.
 
+## Belege
+
+[`belege/0023/`](belege/0023/README.md): vorläufige Messung der Serialisierung der Appends am Kettenkopf mit reinem SQL.
+Die Entscheidung stützt sich noch nicht darauf.
+
 ## Geschichte
 
 | Datum | Ereignis | Verweis |

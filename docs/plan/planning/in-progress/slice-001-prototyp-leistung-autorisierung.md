@@ -91,7 +91,8 @@ Stufen (Festlegung der ausführenden Session, 2026-11-30):
 1. **Risikotest, Budget 60 Agentenminuten:** allein SQL gegen die Testdatenbank, ohne Driving Ports: eine Transaktion
    aus Objektänderung, Rechtezähler, Audit-Kette und Outbox; gemessen sind Commit-Latenz, Wartezeit am Kettenkopf,
    Append-Rate und die Beschleunigung mit zwei Schreibern bei angenommener Rechenzeit je Auftrag. Das Ergebnis ist
-   vorläufig und erfüllt keinen Punkt der DoD.
+   vorläufig und erfüllt keinen Punkt der DoD. Skripte und Protokoll liegen als Beleg unter
+   `docs/plan/adr/belege/0023/`, nicht in einem eigenen Verzeichnis; ein Target gibt es dafür nicht.
 2. **Prototyp mit Driving Ports** und Messbestand nach `PERF_LOAD_PROFILE`: beginnt erst, wenn der Nutzer das Ergebnis
    der Stufe 1 gesehen hat. Aufwand grob mehrere Agentenstunden zuzüglich Ladezeit, nicht belegt.
 
