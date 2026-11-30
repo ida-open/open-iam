@@ -208,18 +208,18 @@ flowchart TB
 | `ARC-052` | LDAP-Connector | Connector für LDAP-v3-Verzeichnisse, nur Client (Driven Adapter), Einbindung optional |
 | `ARC-053` | Cloud-/Infrastruktur-Connector | Connectoren für die Cloud- und Infrastruktur-Ziele, je Ziel eine Ausprägung (Driven Adapter), Einbindung optional |
 | `ARC-054` | JDBC-Connector | Connector für relationale Datenbanken über JDBC (Driven Adapter), Einbindung optional |
-| `ARC-055` | OIDC-Adapter | Generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite), Einbindung optional; kann den Mandanten aus einem konfigurierten Claim lesen und einen Identitätsclaim höchstens als Angabe weitergeben, maßgeblich ist die Zuordnung `ARC-089` (SPEC-092); `permissions` stammen allein aus einem konfigurierten Claim (SPEC-480); je Aussteller sind die Mandanten, für die er gilt, ausdrücklich konfiguriert, und für einen anderen weist er ab, bevor Daten berührt werden |
-| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel und eine Kette der Installation, die keinem Mandanten gehört, Prüfpunkte mit je eigenem Signaturschlüssel, Prüfoperation mit dem zugehörigen Verifikationsschlüssel, Restore-Erfassung und Löschprotokoll je Mandant; die Schlüsselhaltung liegt außerhalb der Audit-Datenhaltung hinter dem Driven Port `AuditKeyProvider` (SPEC-458); Append in der Transaktion des Schreibers (SPEC-123, SPEC-222, SPEC-352); Driving Ports `AuditQueryPort` zum Lesen mit Berechtigung (SPEC-481) sowie `AuditVerifier` und `AuditRetention` für den Betreiber (SPEC-482) |
+| `ARC-055` | OIDC-Adapter | Generischer Adapter, der Access Tokens in einen `SecurityContext` übersetzt (Driving-Seite), Einbindung optional; kann den Mandanten aus einem konfigurierten Claim lesen und einen Identitätsclaim höchstens als Angabe weitergeben, maßgeblich ist die Zuordnung `ARC-089` (SPEC-092); `permissions` stammen allein aus einem konfigurierten Claim (SPEC-480); je Aussteller sind die Mandanten, für die er gilt, ausdrücklich konfiguriert, und für einen anderen weist er ab, bevor Daten berührt werden; für RSA-Signaturschlüssel gilt eine Mindestlänge, je Aussteller ausdrücklich einstellbar; bis die Initialisierung eine Abweichung erfasst hat, nimmt er kein Token dieses Ausstellers an (SPEC-480 Nr. 6); eine Abweisung am Aussteller erfasst er über `IssuerRejectionPort` |
+| `ARC-056` | Audit-Komponente | Append-only-Audit-Port, Archiv, Aufbewahrungsverfahren, eine Hash-Kette je Mandant mit eigener Kettenwurzel und eine Kette der Installation, die keinem Mandanten gehört, Prüfpunkte mit je eigenem Signaturschlüssel, Prüfoperation mit dem zugehörigen Verifikationsschlüssel, Restore-Erfassung und Löschprotokoll je Mandant; die Kette der Installation führt auch globale und verbindungsbezogene Abweichungen der Transportabsicherung, abweichende Mindestlängen der Token-Schlüssel, Abweisungen am Aussteller und das Entfernen der Kette eines gelöschten Mandanten (SPEC-123, SPEC-267 Nr. 11 i)); die Schlüsselhaltung liegt außerhalb der Audit-Datenhaltung hinter dem Driven Port `AuditKeyProvider` (SPEC-458); Append in der Transaktion des Schreibers (SPEC-123, SPEC-222, SPEC-352); Driving Ports `AuditQueryPort` zum Lesen mit Berechtigung (SPEC-481) sowie `AuditVerifier` und `AuditRetention` für den Betreiber (SPEC-482) |
 | `ARC-057` | Outbox-Relay | `OutboxPublisher`: liest die Outbox nach dem Commit und veröffentlicht mindestens einmal, mit Messaging-Adapter über `MessagePublisher` (`ARC-104`); die Zeile führt die Nachricht, wie sie versandt wird, und ihren Prüfwert; `sentAt` entsteht erst mit der ersten Bestätigung, danach bleiben Kennung, Zeitpunkt des Entstehens, Urheber und Prüfwert bis zum Ende der Aufbewahrungsfrist (SPEC-402 Nr. 3); jedes Ereignis (`ObjectChanged.v2`, `RelationChanged.v2`) trägt die Mandantenkennung als Pflichtfeld und keine Attributwerte (SPEC-465), der Nachrichtenschlüssel bleibt die Objektkennung (SPEC-026, SPEC-094); ohne Messaging-Adapter stellt er im Prozess an angemeldete Verbraucher und, davon unabhängig, an wartende Prozessinstanzen zu, nicht in einer Installation, die einen Broker nutzt (SPEC-492) |
 | `ARC-058` | Observability-Port | `ObservabilityPort`, Telemetrie-Port des Kerns, ohne Wirkung auf fachliche Ergebnisse (SPEC-455); der OTLP-Adapter zum Collector wird nach Bedarf eingebunden (SPEC-132) |
 | `ARC-059` | Lebenszyklus der Identität | Zustand, Grund der Deaktivierung, Daten für Eintritt, Rückkehr, Austritt und Wiedereintritt und Übergänge einer Identität im IAM-Modul `open-iam-identity`; schreibt Zustand, Audit-Ereignis, Outbox-Eintrag und Aufträge in einer Transaktion und liefert der Provisioning-Komponente den Zustand für die Sollzustandsberechnung (SPEC-224, SPEC-225, SPEC-339) |
 | `ARC-060` | Zeitsteuerung des Lebenszyklus | Worker (Driving Adapter), der fällige Daten und Löschfristen prüft und die zeitgesteuerten Übergänge von `ARC-059` im Auslöser System ausführt, je Mandant im Kontext dieses Mandanten; führt auch den Löschlauf der Mandanten aus (SPEC-226, SPEC-301) |
-| `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Freigabe durch eine zweite Person, `ARC-089`, und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port; Schlüsselsatz (MAC, VAULT) und Tresor gehören je einem Mandanten, dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten (SPEC-235 bis SPEC-241); Rückführung und Läufe über die Driving Ports `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484) |
+| `ARC-061` | Pseudonymisierung | Port `Pseudonymizer` des BLF-Kerns (Modul `blf-security`): ersetzt Werte pseudonymisierter Attribute in der Transaktion der Mutation durch Formen, führt Gleichheitsformen, Rückführung (auf Anforderung mit Freigabe durch eine zweite Person, `ARC-089`, und im Auftrag) und die Läufe für Migration und Schlüsselwechsel aus; hält den Tresor der rückführbaren Pseudonyme über einen Driven Port und erkennt Änderungen am Schlüsselbestand, den der Port der Schlüssel nennt, in einem Stand, der nur wächst, und siegelt allein unter dem darin erfassten Siegelschlüssel (SPEC-236 Nr. 7); Schlüsselsatz (MAC, VAULT) und Tresor gehören je einem Mandanten, dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten (SPEC-235 bis SPEC-241); Rückführung und Läufe über die Driving Ports `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484) |
 | `ARC-063` | Typmodul | Eigene Bibliothek mit Typdeklarationen, Ergänzungen und reinen Datenklassen, ohne Logik: je eines der Anwendung und der IAM-Module mit Typen (Typartefakte); das Typmodul der Anwendung kann freigegebene Framework-Typen erweitern; wird zur Buildzeit in den Classpath der Anwendung aufgenommen und in der Initialisierung registriert ([`LH-FA-01`](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
 | `ARC-064` | Persistenzschema | Im Persistenzadapter `blf-persistence-postgresql`: leitet aus den registrierten Typen die neutrale Schemadatei ab, reproduzierbar und mit demselben Digest bei gleichen Typen, und hält das Grundschema des Adapters; die Tabellen der übrigen Datensätze liefern die Module als Ressourcen (SPEC-446); eine Schemadatei je Installation, jede mandantengebundene Tabelle mit der Spalte `tenant_id` in Primärschlüssel und Indizes (Eindeutigkeit je Mandant); führt kein DDL aus; die Datei liegt als Hilfsartefakt vor, ihre Verwendung ist Sache der Anwendung; ein weiterer Adapter leitet sein Schema für sein Produkt selbst ab, und das Framework legt es für ihn nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)) |
 | `ARC-071` | Mandantenkontext | Der Mandant, in dessen Datenraum ein Aufruf wirkt: Eingabe der Driving Ports und Teil des Sicherheitskontexts, an die Driven Ports mit mandantengebundenen Daten weitergegeben; ausgenommen sind Betreiber-Eingänge (Mandant als Parameter, ohne Sicherheitskontext), die Fortsetzung eines Prozesses (`ProcessStepPort`, Mandant der Instanz), Mandantenverwaltung und Operationen der Installation (SPEC-300 Nr. 3 f); ein fehlender oder mehrdeutiger Kontext wird vor jedem Zugriff mit eindeutigem Fehlercode abgewiesen, ebenso der eines gesperrten Mandanten, auch für das Aufheben durch einen Principal des Mandanten; die Verwaltung der Installation läuft in einem Kontext ohne Mandant (SPEC-300, SPEC-302; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
 | `ARC-072` | Mandantenisolation im Persistenzadapter | In jedem Persistenzadapter: erzwingt die Mandantenkennung in jeder Abfrage und jeder Mutation von Objekten, Relationen, Ereignissen, Aufträgen, Audit und Tresor; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden; keine mandantenübergreifende Abfrage (SPEC-300; [`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
-| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandantensatz liegt hinter dem Driven Port `TenantRegistry` im Grundschema, kein Typ eines Typmoduls, und führt die Zeiträume der Sperren; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
+| `ARC-073` | Mandantenverwaltung | Use Cases der IAM-Module: Mandant anlegen, sperren, aufheben, löschen mit Frist; der Mandantensatz liegt hinter dem Driven Port `TenantRegistry` im Grundschema, kein Typ eines Typmoduls, und führt die Zeiträume der Sperren; berechtigt und auditiert, ohne Zugriff auf Mandantendaten; die Liste der Mandanten nennt allein die, für die der Aussteller des Principals gilt; der Installationsverwalter führt alle Übergänge im Kontext ohne Mandant aus, ein Principal im Mandantenkontext mit der Berechtigung zum Sperren des eigenen Mandanten nur dieses Sperren (SPEC-301, SPEC-302; [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 | `ARC-074` | Active-Directory-Connector | Connector für Active Directory über LDAP mit Transportabsicherung, nur Client (Driven Adapter), Artefakt `open-iam-connector-active-directory`, getrennt vom LDAP-Connector (`ARC-052`), Einbindung optional; legt Konten deaktiviert an, setzt kein Passwort und aktiviert kein Konto ohne Passwort; das erste Aktivieren im Verzeichnis ist keine Abweichung ([`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel)) |
 | `ARC-075` | Rollenkatalog | IAM-Modul `open-iam-access`: Rollen mit Berechtigungen, verantwortlichen Principals, Genehmigungskennzeichen, bis zu drei Genehmigungsstufen, zulässigen Identitätsarten und Höchstdauer je Mandant, versioniert; jede Änderung der Rollendefinition wird erst mit der Freigabe eines anderen Principals wirksam, der nicht dieselbe Person wie der Vorschlagende ist und dessen Person die Rolle weder trägt noch offen angefragt hat; das Audit nennt nur Kennungen, Berechtigungsnamen und Kennzeichen; einziger Schreibweg für Rollen ([`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)) |
 | `ARC-076` | Zuweisungen und Zuweisungsschranke | IAM-Modul `open-iam-access`: einziger Schreibweg für Zuweisungen mit Beginn, Ende und Herkunft, geschrieben über `ARC-002`; prüft in der Transaktion die Genehmigungspflicht (Genehmigungskennzeichen, Rechte in einem Ziel mit Identitäten auf einer Mehrnutzerklasse oder an einen Service-Account der Identität), Höchstdauer, Zustand und Art der Identität, Selbstzuweisung, auslösende Personen und Funktionstrennung je Person mit gültigen Ausnahmen, auch beim Benennen einer Verantwortlichen aus `ARC-091` ([`LH-FA-41`](lastenheft.md#lh-fa-41--befristete-zuweisungen), SPEC-309) |
@@ -344,7 +344,7 @@ SPEC-388 Nr. 1 und SPEC-440 Nr. 6.
 | `ProcessCommandHandler` | `blf-api` | Object-Komponente, `open-iam-access`, `open-iam-governance` | Prozesskomponente |
 | `PolicyDataSource` | `blf-api` | Persistenzadapter | `blf-policy` |
 | `PlannedRelationSource` | `blf-api` | `open-iam-access` | Prüfung auf eigene Vorteile (`ARC-085`) |
-| `InitializationParticipant` | `blf-api` | teilnehmende Module und Adapter | Initialisierung (`ARC-103`) |
+| `InitializationParticipant` | `blf-api` | teilnehmende Module und Adapter, auch `ARC-055` mit den Mindestlängen je Aussteller | Initialisierung (`ARC-103`) |
 | `EffectiveRoleSource`, `ResponsibilitySource` | `blf-api` | `open-iam-access` | Autorisierung und Prüfung (`ARC-082` bis `ARC-085`) |
 | `RightsChangeGuard`, `PolicyModelCompiler` | `blf-api` | `blf-policy` | Mutationen bzw. Regelkatalog |
 | `CalculatedValuePreview` | `blf-api` | `blf-engine` | Prüfung auf eigene Vorteile (`ARC-085`) |
@@ -460,7 +460,7 @@ Abhängigkeit, nicht den Datenfluss.
 | ----- | ----------- | ------- |
 | Kern (Domain) | `ARC-018`, `ARC-008` Domain; `blf-policy` (`ARC-083`) | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
 | Anwendungsschicht | `ARC-008` Application, `ARC-001`, `ARC-002` bis `ARC-004`, `ARC-006`, `ARC-061`, `ARC-071`, `ARC-082` bis `ARC-088`, `ARC-090` (`OperatorBindingPort`, `AllowlistPort`), `ARC-103`, `ARC-104` im BLF; `ARC-005`, `ARC-059`, `ARC-073`, `ARC-075` bis `ARC-080`, `ARC-089`, `ARC-090` (`PrincipalBootstrapPort`), `ARC-091` bis `ARC-093`, `ARC-095`, `ARC-096`, `ARC-109` bis `ARC-111` in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
-| Driving Ports | `ARC-008` Application: lokale API (`BusinessLogicRuntime`), Objekte und Relationen (`ObjectCommandPort`, `ObjectQueryPort`), `FrameworkLifecycle` (`ARC-103`), `MessageIntakePort` (`ARC-104`), `RuleCatalogPort`, `AllowlistPort` (`ARC-090`), `BackgroundWorkPort` (SPEC-486), `RecalculationJobPort` (`ARC-003`), `ProcessInstanceQueryPort` (`ARC-004`), `SchemaQueryPort` (`ARC-001`), `PolicyQueryPort` (`ARC-084`), `UndeterminedValuePort` (`ARC-088`), `OperatorBindingPort` (`ARC-090`), `ProcessStepPort` (`ARC-004`), `AuditQueryPort`, `AuditVerifier` und `AuditRetention` (`ARC-056`), `ReidentificationPort` und `PseudonymizationRunPort` (`ARC-061`), Use-Case-Verträge von `open-iam-api` | Eintritt der Aufrufer; Eingaben tragen den Mandantenkontext (`ARC-071`), die Betreiber-Eingänge den Mandanten als Parameter oder keinen (Installation), `ProcessStepPort` den der Instanz, Mandantenverwaltung und Operationen der Installation ausgenommen (SPEC-300 Nr. 3 f)); öffentlich und versioniert |
+| Driving Ports | `ARC-008` Application: lokale API (`BusinessLogicRuntime`), Objekte und Relationen (`ObjectCommandPort`, `ObjectQueryPort`), `FrameworkLifecycle` (`ARC-103`), `MessageIntakePort` (`ARC-104`), `RuleCatalogPort`, `AllowlistPort` (`ARC-090`), `BackgroundWorkPort` (SPEC-486), `RecalculationJobPort` (`ARC-003`), `ProcessInstanceQueryPort` (`ARC-004`), `SchemaQueryPort` (`ARC-001`), `PolicyQueryPort` (`ARC-084`), `UndeterminedValuePort` (`ARC-088`), `OperatorBindingPort` (`ARC-090`), `ProcessStepPort` (`ARC-004`), `AuditQueryPort`, `AuditVerifier` und `AuditRetention` (`ARC-056`), `ReidentificationPort` und `PseudonymizationRunPort` (`ARC-061`), `IssuerRejectionPort` (`ARC-056`), Use-Case-Verträge von `open-iam-api` | Eintritt der Aufrufer; Eingaben tragen den Mandantenkontext (`ARC-071`), die Betreiber-Eingänge den Mandanten als Parameter oder keinen (Installation), `ProcessStepPort` den der Instanz, Mandantenverwaltung und Operationen der Installation ausgenommen (SPEC-300 Nr. 3 f)); öffentlich und versioniert |
 | Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), Audit-Port von `ARC-056`, `UnitOfWork`, die Speicher der Persistenz und `RecordStore` (SPEC-441, SPEC-446), `ARC-058`, Ports von `ARC-061`, `MessagePublisher` (`ARC-104`), `SecretProvider` zu `ARC-070`, `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`, `LookupKeyProvider`, `TenantRegistry`, `IdentitySource`, `DurableMarkArchive`, `DeletionLogArchive`, `ProcessExecution` (`ARC-004`), `AuditKeyProvider` (`ARC-056`) | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; mandantengebundene Operationen geben den Mandanten mit (SPEC-279 Nr. 1) |
 | Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060`, `ARC-081`, `ARC-098` und `ARC-101` (Worker), Consumer von `ARC-105` und `ARC-106`, der Worker von `blf-process-temporal`, Integrationen `ARC-107` und `ARC-108` | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
 | Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Workflow Client, OTLP), `blf-process-temporal` (Hauptrolle), `ARC-102` (Ablage), `ARC-105` und `ARC-106` (Hauptrolle der Messaging-Adapter), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054` und `ARC-074` (Connectoren), `ARC-094` (CSV) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
@@ -537,7 +537,7 @@ flowchart LR
 | `ARC-015` | Workflow Engine (Temporal)                   | Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal`; Einbindung optional | Ohne Prozess-Adapter: persistente lokale Prozessausführung des Frameworks |
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung außerhalb des Frameworks, mit Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on beim Identity Provider; der Mandant kann aus einem Claim des Tokens kommen, das legt der Driving Adapter fest; welche Identität der Principal ist, bestimmt dagegen allein die Zuordnung des Frameworks (`ARC-089`) | Standardprotokoll                                        |
 | `ARC-017` | Provisionierungs-Zielsysteme (Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Active Directory, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`, `ARC-074`); welche eingebunden werden, entscheidet die Anwendung |
-| `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht. Auch die Schlüssel hinter `LookupKeyProvider` und `CursorKeyProvider` verantwortet der Betreiber (SPEC-202 Nr. 6) | Hinter den Ports austauschbar; ohne `PseudonymKeyProvider` keine Pseudonymisierung (fail-closed) |
+| `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht. Sie nennt Bestand und Zustand der Schlüssel eines Mandanten und vernichtet sie beim Löschen des Mandanten, oder der Betreiber vernichtet und bestätigt. Auch die Schlüssel hinter `LookupKeyProvider` und `CursorKeyProvider` verantwortet der Betreiber (SPEC-202 Nr. 6) | Hinter den Ports austauschbar; ohne `PseudonymKeyProvider` keine Pseudonymisierung (fail-closed) |
 | `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz bezieht, bei Zielen und Quellen aus der Bindung des Betreibers (`ARC-090`; SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; nennt eine Konfiguration eine Referenz und ist der Port nicht angebunden, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
 | `ARC-099` | Führende Quelle (CSV-Datei oder System eines Mandanten) | Liefert Datensätze zu Identitäten; die Daten sind unvertrauenswürdig | Hinter dem Port `IdentitySource`; ohne Quelle kein Lauf |
 | `ARC-100` | Ablageort außerhalb der wiederherzustellenden Datenhaltung (mit `ARC-102` eine eigene PostgreSQL-Datenbank) | Hält append-only Löschprotokoll und dauerhafte Vermerke, unabhängig vom Backup; Trennung, Sicherung und Rollen verantwortet der Betreiber | Hinter `DeletionLogArchive` und `DurableMarkArchive`; ist er bei der Initialisierung nicht lesbar, bedient die Instanz nichts; die Ablage ist nur ausdrücklich abschaltbar |
@@ -799,7 +799,7 @@ sequenceDiagram
       L-->>K: InitializationFailed mit Code und Ursache, Zustand CREATED
     else gelungen
       L->>W: h) READY, dann starten und offene Arbeit aufnehmen
-      L-->>K: InitializationReport (Ablage, ausstehende Einträge, nicht Erreichbares, Befunde der Restore-Prüfung)
+      L-->>K: InitializationReport (Ablage, Offenes, Befunde der Restore-Prüfung, Abweichungen, Mandantenlöschungen)
     end
   end
 ```
@@ -808,7 +808,9 @@ sequenceDiagram
   absicherbare Verbindung lassen die Initialisierung scheitern. Bereits festgeschriebene, idempotente Schritte bleiben;
   das Framework wiederholt nicht selbst und beendet den Prozess nicht. Dieselbe Komposition darf erneut aufrufen. Ein
   Befund der Restore-Prüfung ist kein Fehler; er steht im Bericht und im Log (SPEC-482 Nr. 5). Nennt die
-  Zielkonfiguration ein Ziel mit wirksamer Abbildung nicht, scheitert die Initialisierung (SPEC-453 Nr. 2).
+  Zielkonfiguration ein Ziel mit wirksamer Abbildung nicht, scheitert die Initialisierung (SPEC-453 Nr. 2). Der Bericht
+  nennt die wirksamen Abweichungen der Transportabsicherung, die abweichenden Mindestlängen der Token-Schlüssel und die
+  Mandanten, deren Löschung nach einem Restore noch aussteht (SPEC-428 Nr. 1).
 - b) **Broker und Workflow-Engine.** Sind sie nicht erreichbar, wird die Initialisierung dennoch `READY`; Verbindung und
   Prüfung werden nachgeholt, die Outbox puffert, und Prozessinstanzen warten. Zielsysteme, führende Quellen, Aussteller
   und Telemetrie prüft die Initialisierung nicht. Erfüllt ein erreichbarer Broker die Dauerhaftigkeit nicht und ist
@@ -913,14 +915,14 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Eine Sicherheitssperre hebt nur der Security Officer auf, und weder der auslösende Principal noch dieselbe Person noch die gesperrte Identität selbst, auch nicht über eine verantwortete Dienstidentität | `ARC-059`, `ARC-006`, `ARC-089` | SPEC-202 Nr. 8, SPEC-224 Nr. 4 |
 | Der Grund der Deaktivierung erreicht kein Zielsystem, kein Log und keine Fehlermeldung | `ARC-059`, `ARC-049`, `ARC-058` | SPEC-225 Nr. 5, SPEC-227 Nr. 2 |
 | Der Klartext eines pseudonymisierten Attributs steht nur im Speicher der Operation und im gesiegelten Tresor, nie in Objektzustand, Version, Ereignis, Auftrag, Export, Audit, Log oder Fehlerantwort | `ARC-061`, `ARC-056`, `ARC-058` | SPEC-235 Nr. 5, SPEC-123, SPEC-128 |
-| Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, mit Identitätsverwaltung eine zweite Person, im Auftrag nur für Attribute der Abbildung, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123, SPEC-348 Nr. 3 |
+| Die Rückführung geschieht nur berechtigt, auf Anforderung mit Freigabe durch einen anderen Principal, mit Identitätsverwaltung eine zweite Person, im Auftrag nur für Attribute der Abbildung, im Migrationsauftrag eines Wechsels des Schlüssels, und ist immer auditiert | `ARC-061`, `ARC-006`, `ARC-005` | SPEC-239, SPEC-123, SPEC-348 Nr. 3 |
 | Ohne Schlüssel oder Tresor scheitert die Mutation, ohne Klartext-Fallback | `ARC-061`, `ARC-062` | SPEC-236 Nr. 5 |
 | Ein Typmodul enthält nur Daten und keine Logik; Typen entstehen nicht zur Laufzeit; ein Framework-Typ wird nur erweitert, nie verändert | `ARC-063`, `ARC-001` | SPEC-253 Nr. 1, Nr. 4 und Nr. 8, SPEC-019 |
 | Der Persistenzadapter führt nie DDL aus; die abgeleitete Schemadatei ist ein Artefakt, kein Eingriff in die Datenbank | `ARC-064` | SPEC-256 |
 | Aufrufe der Ports tragen den Mandantenkontext, mit den Ausnahmen für Betreiber-Eingänge, Mandantenverwaltung, Installation, Initialisierung, die Fortsetzung eines Prozesses und den Empfang von Nachrichten; fehlt ein verlangter Kontext oder ist er mehrdeutig, wird der Aufruf vor jedem Zugriff abgewiesen; ein nicht aus einem verifizierten Claim genommener Mandant gilt allein für einen dafür ausgewiesenen Principal | `ARC-071`, `ARC-026` | SPEC-042, SPEC-126, SPEC-300 Nr. 3 |
 | Jede Abfrage und Mutation der Persistenz ist auf den Mandanten des Aufrufs beschränkt; ein Objekt eines anderen Mandanten verhält sich wie nicht vorhanden, eine mandantenübergreifende Abfrage oder Relation gibt es nicht | `ARC-072`, `ARC-002` | SPEC-078 |
 | Audit-Kette, Prüfpunkte, Signaturschlüssel der Prüfpunkte, Löschprotokoll, Schlüsselsatz und Tresor gehören je einem Mandanten; ein Mandant verändert die Kette eines anderen nicht | `ARC-056`, `ARC-061`, `ARC-062` | SPEC-123, SPEC-222, SPEC-235 Nr. 5 |
-| Beim Löschen eines Mandanten werden die Schlüssel der Pseudonymisierung entfernt; der Schlüssel zur Prüfung seiner Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung seiner Ereignisse erhalten | `ARC-056`, `ARC-062`, `ARC-073` | SPEC-222, SPEC-235 Nr. 5, SPEC-301 |
+| Beim Löschen eines Mandanten werden die Schlüssel der Pseudonymisierung vernichtet, bevor er als gelöscht gilt; der Schlüssel zur Prüfung seiner Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung seiner Ereignisse erhalten | `ARC-056`, `ARC-062`, `ARC-073` | SPEC-222, SPEC-235 Nr. 5, SPEC-301 |
 | Die Berechtigung zur Mandantenverwaltung gibt keinen Zugriff auf Mandantendaten; ein gesperrter Mandant weist alle Aufrufe in ihm ab; jede Verwaltungsoperation ist auditiert | `ARC-073`, `ARC-006`, `ARC-056` | SPEC-123, SPEC-126, SPEC-301 |
 | Ein Principal im Mandantenkontext kann nur den eigenen Mandanten sperren, kein anderer Übergang steht ihm offen; die Berechtigung teilt die Policy des Mandanten zu, Deny-by-default | `ARC-073`, `ARC-006`, `ARC-071` | SPEC-301, SPEC-302 |
 | Eine Zuweisung entsteht nur über die Zuweisungsschranke; bei genehmigungspflichtiger Rolle nur aus einer genehmigten Anfrage, auch für den Regelkatalog | `ARC-076` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) |
@@ -930,14 +932,16 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Eine Beziehung der Art eines wirksamen Angebots entsteht auf jedem Weg nur nach der Zugriffsschranke; ein Angebot ändert sich nur mit einer zweiten Person | `ARC-109` | SPEC-423, SPEC-424 |
 | Der Bestellkatalog zeigt nur Zulässiges mit festen Feldern und sagt ohne Leserecht nichts über den Stand anderer | `ARC-110` | SPEC-413 |
 | Eine Vertretung ist befristet, nicht weitergebbar, gibt Leserecht allein für Anfragen, die gerade in Vertretung entschieden werden dürfen, und braucht eine eigene Erlaubnis; niemand zählt in einer Anfrage doppelt | `ARC-111`, `ARC-077` | SPEC-412, SPEC-310 Nr. 4 c) |
-| Eine Zugriffsanfrage entscheidet nur, wer für die offene Stufe bestimmt ist oder eine solche Person vertritt und wem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter, auch nicht über einen anderen Principal derselben Person | `ARC-077`, `ARC-089`, `ARC-111` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), SPEC-348 |
+| Eine Zugriffsanfrage entscheidet nur, wer für die offene Stufe bestimmt ist oder eine solche Person vertritt und wem die Policy es ausdrücklich erlaubt, und weder Antragsteller noch Begünstigter, auch nicht über einen anderen Principal derselben Person; ohne Zustimmungen aller Stufen wird keine Anfrage ausgeführt | `ARC-077`, `ARC-089`, `ARC-111` | [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-24`](lastenheft.md#lh-fa-24--providerneutrale-authentisierung), SPEC-348 |
 | Benennung als Prüfender, Verantwortung für eine Rolle, Vorgesetztenverhältnis und Systemrolle allein berechtigen weder zum Handeln noch zum Lesen; ohne Erlaubnis der Policy liest und zieht nur der Antragsteller die eigene Anfrage zurück | `ARC-006`, `ARC-077` bis `ARC-079` | [`LH-FA-06`](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung), [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung) |
 | Eine Änderung der Rollendefinition wirkt erst nach der Freigabe durch eine zweite Person, deren Identitäten die Rolle weder tragen noch offen angefragt haben | `ARC-075`, `ARC-076`, `ARC-089` | [`LH-FA-38`](lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
 | Eine Rezertifizierungskampagne mit automatischem Entzug startet erst mit Zustimmung einer zweiten Person zu genau dem Umfang, dessen Prüfsumme sie aus der Vorschau nennt, nur wenn bei der Zustimmung über jede Position ein benannter Prüfender entscheiden darf, und eine angelegte Kampagne wird nicht geändert | `ARC-079`, `ARC-089` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), SPEC-312 Nr. 7 |
 | Eine Kampagne, deren Frist in einer Mandantensperre lag oder die im Stand eines angegebenen Restores bestand, entzieht nicht automatisch; danach angelegte entziehen, und eine gleichzeitig ohne Angabe gestartete Instanz kann vorher entziehen | `ARC-079`, `ARC-081`, `ARC-073` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), SPEC-312 Nr. 8 |
 | Funktionstrennung gilt je Person; gleichzeitige Zuweisungen unverträglicher Rollen und Benennungen umgehen die Prüfung nicht; eine Ausnahme ist befristet, nicht vom Begünstigten genehmigt, und wer sie genehmigt, weist die Rolle nicht zu | `ARC-076`, `ARC-078` | [`LH-FA-40`](lastenheft.md#lh-fa-40--funktionstrennung-sod) |
 | Berechtigungsberichte enthalten nur Daten des Mandanten des Aufrufs; Berichte und Prüfende einer Rezertifizierung sehen bei pseudonymisierten Attributen nur Pseudonyme | `ARC-079`, `ARC-080`, `ARC-072`, `ARC-061` | [`LH-FA-42`](lastenheft.md#lh-fa-42--rezertifizierung), [`LH-FA-43`](lastenheft.md#lh-fa-43--berechtigungsberichte) |
-| Eine Gleichheitsauswahl über ein pseudonymisiertes Attribut braucht eine eigene Berechtigung und ist ohne den gesuchten Wert auditiert | `ARC-006`, `ARC-061`, `ARC-056` | SPEC-238 Nr. 3 e) |
+| Eine Gleichheitsauswahl über ein pseudonymisiertes Attribut braucht eine eigene Berechtigung, jeder Aufruf, auch ein abgewiesener, ist ohne den gesuchten Wert auditiert, und der Suchwert steht nie in der Adresse einer Anfrage | `ARC-006`, `ARC-061`, `ARC-056`, `ARC-007` | SPEC-238 Nr. 3 a) und e) |
+| Kein Abgleichsmerkmal, keine externe Kennung und kein Name eines Zielobjekts entsteht aus einem pseudonymisierten Attribut, und die Policy erhält vor dem Speichern weder dessen Klartext noch seine Form | `ARC-005`, `ARC-006`, `ARC-061` | [`LH-FA-33`](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), SPEC-382 Nr. 1 h), SPEC-452 Nr. 2 j) |
+| Nach einem Restore ist ein wiedergekehrter gelöschter Mandant vor der ersten Anfrage gesperrt und bleibt es, bis er entfernt ist; die übrigen werden bedient | `ARC-073`, `ARC-097`, `ARC-103` | [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung), SPEC-301 Nr. 7 |
 | Über einen Auftrag zu einer Identität der eigenen Person entscheidet niemand selbst; eine offene Änderung Gesperrter oder Ausgetretener wird nicht freigegeben | `ARC-089` | SPEC-119 Nr. 3 e), SPEC-348 Nr. 12 |
 | Zum Active Directory nur Verbindungen mit Transportabsicherung; das Framework setzt dort kein Passwort | `ARC-074` | [`LH-RB-16`](lastenheft.md#lh-rb-16--active-directory-zugriff), [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) |
 | Welche Identität ein Principal ist, bestimmt allein die Zuordnung des Frameworks; mit eingebundener Identitätsverwaltung verlangen entscheidende Handlungen eine aktive Identität einer Person, ohne sie entfällt das bei Aufträgen, Rückführung und Zielkonfiguration | `ARC-089` | SPEC-346 Nr. 3, SPEC-348 Nr. 2 und Nr. 3 |
@@ -1180,6 +1184,7 @@ flowchart TD
 | Reaktivierung eines Active-Directory-Kontos ohne Passwort oder vom Verzeichnis abgelehnt | Ohne Passwort aktiviert der Connector nicht; Auftrag endet im dauerhaften Fehler, nie in stillschweigendem Erfolg | [`LH-FA-44`](lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel), SPEC-319 Nr. 6 |
 | Ausfall der Zeitsteuerung des Lebenszyklus | Fällige Übergänge werden beim nächsten Lauf nachgeholt, je genau einmal (Compare-and-Set) | SPEC-226 |
 | Schlüsselverwaltung oder Tresor nicht verfügbar | Mutation scheitert fail-closed, kein Klartext-Fallback; im Auftrag temporärer Fehler ohne Zielwirkung | SPEC-236 Nr. 5, SPEC-239 Nr. 2 |
+| Vernichtung der Schlüssel eines zu löschenden Mandanten nicht bestätigt oder gescheitert | Der Mandant bleibt zur Löschung vorgemerkt und gesperrt, der Löschlauf wiederholt, Metrik und Log melden es; übrige Mandanten unberührt | SPEC-301 Nr. 5 e) und f) |
 | Verteilte Services und Broker ohne globale ACID-Garantie | Konvergenz durch versionierte Commands und idempotente Consumer | SPEC-034 |
 | Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | SPEC-031, SPEC-036 |
 | Policy nicht auswertbar oder Grenze überschritten | Abweisung ohne Zustandsänderung; in der Verarbeitung Wiederholung ohne Versuchszählung | SPEC-382 Nr. 2 und Nr. 7 |
@@ -1604,7 +1609,9 @@ sequenceDiagram
 - d) **Ausnahme für Zustimmende.** Aus der Genehmigung eines Zugriffs darf Zustimmenden und Vertretenen allein eine
   Erlaubnis an der begünstigten Identität selbst oder an genau dieser Beziehung zuwachsen. `ARC-085` prüft mit dieser
   Ausnahme; die Urheber (`ARC-086`) tragen sie in die Verarbeitung weiter. Jeder andere Vorteil weist ab, und der
-  Antragsteller ist nicht ausgenommen (SPEC-425 Nr. 3 f) bis h), SPEC-402 Nr. 9 j)).
+  Antragsteller ist nicht ausgenommen; beim Antrag auf Entzug eines eigenen Zugriffs zählt er wie beim direkten
+  Entfernen (SPEC-425 Nr. 3 d) und f) bis h), SPEC-402 Nr. 9 j)). Jede Anfrage braucht die Zustimmungen aller Stufen,
+  auch auf ein Angebot ohne Genehmigungskennzeichen (SPEC-425 Nr. 3).
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
@@ -1621,7 +1628,7 @@ sequenceDiagram
     C-->>P: Rollen, Angebote, Zielobjekte
     P->>R: Antrag auf Angebot und Zielobjekt
     A->>R: Zustimmung, geprüft auch auf eigene Vorteile (ARC-085)
-    R->>G: Ausführung nach der letzten Stufe
+    R->>G: Ausführung allein nach der letzten Stufe, auch ohne Genehmigungskennzeichen
     G->>O: Beziehung und Zugriffsdatensatz in einer Transaktion
     Note over G,O: mit künftigem Beginn legt die Zeitsteuerung die Beziehung später an
   end
@@ -1639,7 +1646,10 @@ Grenzen und Fehlercodes stehen in SPEC-382 bis SPEC-404.
   (Vier-Augen-Regeln, Zuweisungsschranke, Rechtegrenze, Mandantentrennung) gelten auch neben einer Erlaubnis. Worker,
   Zeitsteuerung, Prozesse und Neuberechnung handeln in einem Systemkontext, den allein das Framework erzeugt; welche
   Wege ohne Frage an den Port wirken, legt SPEC-382 Nr. 5 fest. Die Mandantenverwaltung fragt die Policy der
-  Installation, das Sperren des eigenen Mandanten die Policy des Mandanten (SPEC-301 Nr. 3).
+  Installation, das Sperren des eigenen Mandanten die Policy des Mandanten (SPEC-301 Nr. 3). Zum Anlegen erhält der
+  Port für pseudonymisierte Attribute allein, dass ein Wert vorgeschlagen ist, weder Klartext noch Form (SPEC-382 Nr. 1
+  h)). Ein Principal mit nicht aktiver Identität wird vor dem Port abgewiesen, auch bei der Aktivierung eines
+  Berechtigungsmodells (SPEC-382 Nr. 2 c)).
 - b) **Ausgelieferte Policy (`ARC-083`).** `blf-policy` läuft im Prozess, ist kein Dienst und hat keinen eigenen
   Datenbestand: Sie liest über `PolicyDataSource` aus der Datenhaltung der Installation, und eine Änderung wirkt ohne
   verzögernden Zwischenspeicher. Das Berechtigungsmodell ist ein Regelpaket (`ARC-019`) mit Prüffällen, je Mandant und
@@ -1845,9 +1855,11 @@ wartet nicht auf die Ablage und scheitert nicht an ihr.
   als ausstehende Einträge in der Datenhaltung und werden nach dem Wiedereinschalten geschrieben. Während der
   Abschaltung übersteht nichts davon sicher einen Restore (SPEC-411 Nr. 10).
 - c) **Anwenden.** Jede Initialisierung (`ARC-103`) wendet je Mandant erst das Löschprotokoll, dann die Vermerke an,
-  auch ohne Restore. Dass ein Restore stattfand, nennt der Betreiber; ohne diese Angabe entstehen keine Audit-Lücke,
-  kein Verwerfen offener Vorgänge und kein Aufschub zeitgesteuerter Übergänge. Eine im Verlustfenster gesetzte
-  Sicherheitssperre gilt in keinem Fall; der Betreiber setzt sie erneut.
+  auch ohne Restore. Führt das Löschprotokoll einen Mandanten als gelöscht, den der Stand noch führt, sperrt das
+  Anwenden allein ihn dauerhaft bis zu seinem Entfernen durch den Löschlauf (`ARC-073`); die übrigen werden bedient.
+  Dass ein Restore stattfand, nennt der Betreiber; ohne diese Angabe entstehen keine Audit-Lücke, kein Verwerfen offener
+  Vorgänge und kein Aufschub zeitgesteuerter Übergänge. Eine im Verlustfenster gesetzte Sicherheitssperre gilt in keinem
+  Fall; der Betreiber setzt sie erneut.
 - d) **Die Löschung gewinnt.** Beziehungen und Zuweisungen, die der wiederhergestellte Stand noch auf ein gelöschtes
   Objekt oder von ihm führt, entfernt bzw. beendet das Anwenden auditiert (SPEC-125 g)). Ein im Verlustfenster
   entferntes Ziel entfernt der Betreiber ohne neue Bindung erneut (`ARC-090`, SPEC-357 Nr. 4 i)).
@@ -1863,7 +1875,7 @@ flowchart TD
     R2 --> R3["offene Anforderungen der Zuordnung entfallen, Öffnungen schließen (ARC-089)"]
     R3 --> R4["Läufe, Zuordnungen, Zieländerungen, Kampagnenstarts, Bindung verwerfen, Erstübernahme, Auto-Entzug aus"]
     R4 --> R5["Einstellungen der Installation erfassen"]
-    R5 --> R6["Löschprotokoll anwenden (ARC-097)"]
+    R5 --> R6["Löschprotokoll anwenden (ARC-097), wiedergekehrte gelöschte Mandanten sperren (ARC-073)"]
     R6 --> R7["dauerhafte Vermerke anwenden (ARC-097)"]
     R7 --> R8["Prüfoperation der Audit-Ketten"]
     R8 --> R9["READY; Bindungen gelten erst nach erneuter Übergabe (ARC-090)"]
@@ -1880,8 +1892,10 @@ Die Deklaration am Typ (`ARC-063`, auch in einer Erweiterung) legt fest, ob ein 
 (stabil oder rückführbar); `ARC-061` ersetzt den Klartext in der Transaktion der Mutation durch eine Form und ruft dafür
 die Schlüsselverwaltung (`ARC-062`, hinter dem Port `PseudonymKeyProvider`) und, bei rückführbaren Pseudonymen, den
 Tresor in derselben Datenhaltung auf, jeweils mit dem Schlüsselsatz und dem Tresor des Mandanten des Aufrufs. Die
-Schlüssel verlassen `ARC-062` nicht; Verfahren, Formen und Parameter stehen in
-SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in SPEC-238. Die Komponente gehört zum generischen Kern und
+Schlüssel verlassen `ARC-062` nicht. Welche Schlüssel es gibt und in welchem Zustand, liest `ARC-061` über den Port und
+erfasst jede Änderung selbst; Gleichheitsformen und die Suchschlüssel des Tresors entstehen unter jedem lesbaren
+Schlüssel. Verfahren, Formen und Parameter stehen in SPEC-235 bis SPEC-237, die Grenzen für Regeln und Abfragen in
+SPEC-238. Die Komponente gehört zum generischen Kern und
 kennt keine IAM-Module (SPEC-107).
 
 ```mermaid
@@ -1889,7 +1903,7 @@ kennt keine IAM-Module (SPEC-107).
 flowchart TD
   subgraph BGBOX[" "]
     V["ARC-008 Use Case: Schema-Validierung am Klartext"] -->|"pseudonymize"| PSY["ARC-061 Pseudonymisierung"]
-    PSY -->|"MAC, Siegelung, Zufall"| KMS["ARC-062 Schlüsselverwaltung (hinter dem Port)"]
+    PSY -->|"Bestand, MAC, Siegelung, Zufall, Vernichten"| KMS["ARC-062 Schlüsselverwaltung (hinter dem Port)"]
     PSY -->|"Tresoreintrag (rückführbar)"| D[("ARC-013 Persistenz: Objektzustand und Tresor")]
     PSY --> E["ARC-018 Business Logic Engine: Regeln auf dem Zustand mit Formen"]
     E -->|"Objekt und Aufträge nur mit Formen, Audit und Outbox ohne Werte"| D
@@ -1945,7 +1959,8 @@ Nr. 4). Die Sicht zeigt, wo der Mandant in der Struktur steckt:
   nimmt (Token-Claim, Pfad, Header, Auftrag), entscheidet der Adapter; der OIDC-Adapter (`ARC-055`) kann einen
   konfigurierbaren Claim lesen. Ohne verifizierten Claim gilt der Mandant eines Principals allein, wenn die
   Authentisierung ihn dafür ausweist. Jeder Aussteller gilt allein für die ausdrücklich genannten Mandanten oder, mit
-  Begründung, für alle (SPEC-300 Nr. 2 e)). Worker und Consumer setzen den Kontext aus dem Auftrag oder dem Ereignis.
+  Begründung, für alle (SPEC-300 Nr. 2 e)); die Liste der Mandanten nennt allein diese. Worker und Consumer setzen den
+  Kontext aus dem Auftrag oder dem Ereignis.
   Der Use Case prüft ihn vor jedem Zugriff; fehlt er, ist er mehrdeutig oder gehört er einem gesperrten Mandanten, endet
   der Aufruf mit einem eindeutigen Fehlercode.
 - b) **Isolation im Persistenzadapter (`ARC-072`).** Der Adapter beschränkt jede Abfrage und jede Mutation auf den
@@ -1961,23 +1976,24 @@ Nr. 4). Die Sicht zeigt, wo der Mandant in der Struktur steckt:
   Schlüsselverwaltung (`ARC-062`) und einen Tresor; dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten.
   Auch der Schlüssel, der die Prüfpunkte der Kette signiert, und der Verifikationsschlüssel gehören genau einem
   Mandanten; ihre Haltung liegt außerhalb der Audit-Datenhaltung, die Prüfoperation eines Mandanten verwendet nur
-  dessen Verifikationsschlüssel. Beim Löschen eines Mandanten fallen Schlüsselsatz und Tresor der Pseudonymisierung
-  weg; der Schlüssel zur Prüfung der Prüfpunkte bleibt bis zum Ablauf der Audit-Aufbewahrung der Ereignisse des
-  Mandanten erhalten, damit ihre Kette prüfbar bleibt.
+  dessen Verifikationsschlüssel. Beim Löschen eines Mandanten entfällt der Tresor, und der Schlüsselsatz der
+  Pseudonymisierung wird über den Port vernichtet; der Schlüssel zur Prüfung der Prüfpunkte bleibt bis zum Ablauf der
+  Audit-Aufbewahrung der Ereignisse des Mandanten erhalten, damit ihre Kette prüfbar bleibt.
 - d) **Mandantenverwaltung (`ARC-073`).** Mandant anlegen, sperren, aufheben und löschen mit Frist sind Use Cases der
   IAM-Module ([`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung)); die Fristen folgen dem Muster der
   Lebenszyklus-Fristen der Identität (`ARC-059`, `ARC-060`), und der Löschlauf ruft auch `PolicyPort.deleteTenant` und
-  entfernt die Vermerke des Mandanten aus der Ablage (`ARC-097`); sein Löschprotokoll bleibt dort. Der Mandantensatz
-  liegt hinter dem Port `TenantRegistry` im Grundschema (`ARC-064`), kein Typ eines Typmoduls. Zwei Berechtigungen
-  stehen nebeneinander: Die Berechtigung des Installationsverwalters gilt in einem Kontext ohne Mandant und umfasst alle
-  Übergänge; die Berechtigung zum Sperren des eigenen Mandanten gilt im Mandantenkontext und umfasst nur das Sperren
-  dieses Mandanten. Beide geben keinen Zugriff auf Mandantendaten, und einen Principal mit Datenzugriff über Mandanten
-  hinweg gibt es nicht. Ein gesperrter Mandant weist alle Aufrufe in ihm ab (`ARC-071`), auch das Aufheben durch einen
-  Principal des Mandanten; aufheben kann nur der Installationsverwalter. Jede Operation ist auditiert, die des
-  Installationsverwalters und das Sperren in der Kette des betroffenen Mandanten; eine abgewiesene Aktion gegen einen
-  nicht vorhandenen Mandanten steht in der Kette der Installation. Das Anlegen nimmt nur die Kennung des Mandanten und
-  teilt keine Berechtigung zu: Mit der ausgelieferten Policy entstehen sie aus dem ersten Berechtigungsmodell
-  (`ARC-083`), die ersten Identitäten und Zuordnungen im Startzustand (`ARC-089`).
+  entfernt die Vermerke des Mandanten aus der Ablage (`ARC-097`); sein Löschprotokoll bleibt dort und entsteht mit dem
+  Beginn des Laufs. Der Mandant gilt erst als gelöscht, wenn die Schlüssel der Pseudonymisierung vernichtet sind. Der
+  Mandantensatz liegt hinter dem Port `TenantRegistry` im Grundschema (`ARC-064`), kein Typ eines Typmoduls. Zwei
+  Berechtigungen stehen nebeneinander: Die Berechtigung des Installationsverwalters gilt in einem Kontext ohne Mandant
+  und umfasst alle Übergänge; die Berechtigung zum Sperren des eigenen Mandanten gilt im Mandantenkontext und umfasst
+  nur das Sperren dieses Mandanten. Beide geben keinen Zugriff auf Mandantendaten, und einen Principal mit Datenzugriff
+  über Mandanten hinweg gibt es nicht. Ein gesperrter Mandant weist alle Aufrufe in ihm ab (`ARC-071`), auch das
+  Aufheben durch einen Principal des Mandanten; aufheben kann nur der Installationsverwalter. Jede Operation ist
+  auditiert, die des Installationsverwalters und das Sperren in der Kette des betroffenen Mandanten; eine abgewiesene
+  Aktion gegen einen nicht vorhandenen Mandanten steht in der Kette der Installation. Das Anlegen nimmt nur die Kennung
+  des Mandanten und teilt keine Berechtigung zu: Mit der ausgelieferten Policy entstehen sie aus dem ersten
+  Berechtigungsmodell (`ARC-083`), die ersten Identitäten und Zuordnungen im Startzustand (`ARC-089`).
 - e) **Abgrenzung.** Ein Mandant ist kein externer Identitätsbereich (Realm, Domäne, Konto, Namespace) eines
   Zielsystems; ein Mandant kann einen oder mehrere solcher Bereiche verwenden.
 
@@ -2035,6 +2051,30 @@ sequenceDiagram
       T-->>M: Ergebnis
     end
     Note over T,P: Die Berechtigungen öffnen keinen Zugriff auf Objekte, Relationen oder Audit eines Mandanten
+  end
+```
+
+Der Löschlauf eines fälligen Mandanten läuft ohne Aufrufer (SPEC-301 Nr. 5):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","lineColor":"#1e293b","textColor":"#0b1220","signalColor":"#1e293b","signalTextColor":"#0b1220","actorBkg":"#ffffff","actorTextColor":"#0b1220","actorBorder":"#3730a3","actorLineColor":"#334155","noteBkgColor":"#fff7d6","noteTextColor":"#0b1220","noteBorderColor":"#d4a72c","labelBoxBkgColor":"#ffffff","labelBoxBorderColor":"#3730a3","labelTextColor":"#0b1220","loopTextColor":"#0b1220","activationBkgColor":"#e0e7ff","activationBorderColor":"#3730a3"}}}%%
+sequenceDiagram
+  participant T as ARC-073 Mandantenverwaltung
+  participant D as ARC-013 Datenhaltung
+  participant A as ARC-097 Ablage
+  participant K as ARC-062 Schlüsselverwaltung
+  participant U as ARC-056 Audit
+  rect rgb(241,245,255)
+    T->>D: Beginn festschreiben (nicht mehr zurücknehmbar), Eintrag des Löschprotokolls
+    D-->>A: Löschprotokoll nachschreiben
+    T->>D: Daten in Gruppen entfernen
+    T->>K: Schlüssel des Mandanten vernichten
+    alt vernichtet und kein Schlüssel übrig
+      T->>D: Mandant gelöscht
+      T->>U: Ereignis in der Kette des Mandanten, in derselben Transaktion
+    else ausstehend oder gescheitert
+      Note over T,K: Mandant bleibt vorgemerkt und gesperrt, Signal, nächster Lauf wiederholt
+    end
   end
 ```
 

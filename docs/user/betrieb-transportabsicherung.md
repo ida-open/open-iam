@@ -85,8 +85,10 @@ JWKS, und jedes Token dieses Issuers wird mit `TOKEN_REJECTED` abgewiesen.
 2. Initialisieren Sie neu.
 3. **Erfolg:** Tokens werden angenommen; Audit-Ereignis `SECURITY_POLICY_RELAXED` mit `connection:oidc-issuer`.
 
-**Grenze:** Das betrifft nur das TLS-Endzertifikat. Für die Signatur der Tokens bleibt die Mindestlänge von 3000 Bit
-für RSA; ein kürzer signiertes Token führt weiter zu `TOKEN_REJECTED`.
+**Grenze:** Das betrifft nur das TLS-Endzertifikat. Signiert Ihr Issuer seine Tokens mit RSA unter 3000 Bit (Microsoft
+Entra ID und Google: 2048 Bit), bleiben sie `TOKEN_REJECTED`, bis Sie zusätzlich die
+[Mindestlänge der Signaturschlüssel dieses Ausstellers
+absenken](komposition.md#die-mindestlänge-der-signaturschlüssel-ändern).
 
 ### Eine ungültige TLS-Konfiguration beheben
 
@@ -151,7 +153,10 @@ Client der Schnittstellen kann eine Einstellung zur Laufzeit ändern.
    (`global`,
    `target:<targetId>` oder `connection:<Name>`) und den Akteur `actor { issuer = "system", principalId =
    "bootstrap" }`, weder Zugangsdaten noch Zertifikatsinhalte.
-2. Der Bericht führt jede Abweichung mit Begründung und Geltungsbereich in `tlsDeviations`.
+   Das Ereignis einer Abweichung eines Ziels steht beim Mandanten des Ziels. Eine globale oder verbindungsbezogene
+   steht bei jedem nicht gelöschten Mandanten, auch bei gesperrten, und im Audit der Installation; setzen Sie dafür
+   `INSTALLATION_ID`, sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID`.
+2. Der Bericht der Initialisierung führt jede Abweichung mit Begründung und Geltungsbereich in `tlsDeviations`.
 3. `TRANSPORT_TLS_CERT_PKCS1 = ALLOW` ist die Voreinstellung, erzeugt kein Ereignis, steht aber in `tlsDeviations`,
    solange es wirksam ist.
 

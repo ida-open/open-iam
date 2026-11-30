@@ -70,13 +70,16 @@ als Abfrage, die je Eintrag die Prüfung des Antrags ausführt**.
 4. **Dieselbe Anfrage.** Anfragen auf Zugriffe sind Zugriffsanfragen mit Angebot und Zielobjekt, mit denselben
    Zuständen, Stufen und Vertretungen ([ADR-0040](0040-governance-rollen-anfragen-funktionstrennung.md),
    [ADR-0053](0053-genehmigungsstufen-und-vertretung.md)), auch mit deren Ende durch eine Sicherheitssperre; Anfrage und
-   Beziehung ändern sich gemeinsam oder gar nicht
+   Beziehung ändern sich gemeinsam oder gar nicht. Jede Anfrage braucht die Zustimmungen aller Stufen, auch auf ein
+   Angebot ohne Genehmigungskennzeichen; das Kennzeichen betrifft allein das direkte Anlegen
    ([`SPEC-425`](../../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte)).
 5. **Eigene Vorteile.** Antrag und Zustimmung prüfen die vorgesehene Beziehung
    ([ADR-0045](0045-aenderungen-zu-eigenen-gunsten.md)). Für Zustimmende und von ihnen Vertretene ist allein eine
    hinzukommende Erlaubnis an der begünstigten Identität selbst und ihren Attributen oder für genau diese Beziehung kein
    Vorteil, nicht das Recht an anderen Beziehungen der Identität; entfallende Verbote und neu verlangte Konten oder
-   Zuordnungen werden abgewiesen.
+   Zuordnungen werden abgewiesen. Beim Antrag auf Entzug zählt die antragstellende Person wie beim direkten Entfernen,
+   bei einer Änderung des Angebots die vorschlagende wie bei einer Rollenänderung
+   ([`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) Nr. 3 c)).
 6. **Bestellkatalog ohne eigenen Bestand.** Die Governance prüft je Kandidat mit derselben Funktion wie der Antrag, in
    dessen Reihenfolge und ohne zu schreiben. Er nennt nur die dafür festgelegten Angaben, den Stand einer anderen Person
    nur mit Leserecht, und liefert Seiten ohne Teilergebnis

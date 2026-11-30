@@ -365,7 +365,11 @@ ausgetreten ist; die Änderung bleibt offen.
 Zugriff auf alle Objekte eines Teilbaums mit einem Antrag, Beziehungen ohne Identität und Gegenstände außerhalb des
 Objektmodells gibt es nicht.
 
-**Den Zugriff beantragen und genehmigen** Sie wie oben, mit Angebot und Zielobjekt. Ohne wirksame Verantwortliche wird
+**Den Zugriff beantragen und genehmigen** Sie wie oben, mit Angebot und Zielobjekt. Jede Anfrage braucht die
+Zustimmungen aller Stufen, auch bei einem Angebot ohne Genehmigungskennzeichen; ohne sie verfällt sie. Wer den Entzug
+eines eigenen Zugriffs beantragt, wird mit `OWN_ADVANTAGE_REJECTED` abgewiesen, wenn dadurch ein Verbot gegen ihn
+entfiele, wie beim direkten Entfernen. Eine Änderung eines Angebots, durch die Vorschlagende oder Freigebende gewännen,
+wird ebenso abgewiesen. Ohne wirksame Verantwortliche wird
 der Antrag abgewiesen (`TARGET_RESPONSIBLE_MISSING`). Niemand legt die eigene Person als verantwortlich fest, und wer
 eine Verantwortliche zuletzt gesetzt hat, entscheidet über keine Anfrage zu diesem Zielobjekt. Braucht das Angebot eine
 Genehmigung, wird das direkte Anlegen der Beziehung auf **jedem** Weg abgewiesen (Objektverwaltung, Regelkatalog,

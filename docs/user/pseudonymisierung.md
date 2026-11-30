@@ -36,6 +36,12 @@ erreichbar). Die Mutation scheitert dann ganz; einen Rückfall auf Klartext gibt
 
 - In Regeln sind nur `exists`, `isNull` und Gleich/Ungleich mit demselben Attribut zulässig.
 - Bereichs-, Teiltext-, Muster- und Sortierabfragen sind `PSEUDONYM_QUERY_UNSUPPORTED`.
+- Aus einem pseudonymisierten Attribut entsteht weder ein Abgleichsmerkmal noch eine externe Kennung noch der Name
+  eines Zielobjekts. Eine [Abbildung](ziele-und-quellen.md#ein-ziel-einrichten-und-ändern), die das täte, wird mit
+  `CONNECTOR_CONFIGURATION_INVALID` abgewiesen; eine Einstellung dagegen gibt es nicht. Wählen Sie als Anmeldenamen im
+  Ziel ein nicht pseudonymisiertes Attribut.
+- Beim Anlegen erfährt die Policy nicht, welchen Wert ein pseudonymisiertes Attribut erhalten soll: Ein Verbot, das den
+  Wert braucht, greift, eine Erlaubnis, die ihn braucht, greift nicht.
 - Ändert ein Release die Deklaration, stellt das Framework den Bestand nicht um; die Eigenschaft gilt für Werte, die ab
   dann gebildet werden.
 
@@ -63,10 +69,16 @@ oder Rückführung verweigert). Ein Entzug im Ziel braucht diese Erlaubnis nicht
 **Voraussetzungen:** Leserecht auf Typ und Attribut bei jedem Objekt, das Sie lesen dürfen, **und** ausdrücklich
 `pseudonym.query` am Attribut.
 
-**Schritte:** Rufen Sie `findByAttribute` des `BusinessLogicRuntime` mit dem Klartext auf. Nur Gleichheit.
+**Schritte:** Rufen Sie `findByAttribute` des `BusinessLogicRuntime` mit dem Klartext und `addressUse = NONE` auf, über
+REST `POST /v1/objects/search` mit dem Wert im Anfragerumpf. Nur Gleichheit. Setzen Sie den Wert nie in die Adresse:
+`GET /v1/objects` weist ein pseudonymisiertes Attribut mit `PSEUDONYM_QUERY_UNSUPPORTED` ab, und der Wert steht dann
+womöglich schon in Protokollen vorgelagerter Komponenten. Ein eigener Driving Adapter hält es ebenso.
 
 **Erfolg:** Kennung und Version der Treffer, seitenweise; weder Klartext noch Form in der Antwort. **Jeder Aufruf, auch
-jede Folgeseite und jeder abgewiesene, steht im Audit** (`PSEUDONYM_QUERY`), ohne den gesuchten Wert.
+jede Folgeseite und jeder abgewiesene, steht im Audit** (`PSEUDONYM_QUERY`), ohne den gesuchten Wert. Ausgenommen sind
+allein Aufrufe, die ohne Wirkung vor jedem Datenzugriff abgewiesen werden (Framework nicht initialisiert,
+`correlationId` in falscher Form, Mandantenkontext fehlt oder ist mehrdeutig, Mandant unbekannt, gelöscht oder
+gesperrt), und der Ausfall der Datenhaltung.
 
 **Wenn es scheitert:** `ACCESS_DENIED`, `PSEUDONYM_QUERY_UNSUPPORTED`, `PERSISTENCE_UNAVAILABLE` (das Audit ließ sich
 nicht schreiben; dann gibt es keine Treffer).
@@ -117,24 +129,55 @@ an.
 
 **Schritte:**
 
-1. Führen Sie den neuen Schlüssel als aktiven ein; den alten stellen Sie ruhend (er bleibt lesbar).
-2. Für **rückführbare** Pseudonyme stellt der Lauf `REKEY_VAULT` Siegelung und Suchschlüssel des Tresors um. Warten Sie
-   auf `COMPLETED`; die Formen am Objekt ändern sich nicht.
-3. **Stabile** Pseudonyme unter einem neuen Schlüssel entstehen nur in Mutationen, die den Wert setzen; bestehende
+1. **Zuerst nur lesbar:** Führen Sie den neuen Schlüssel auf **allen** Instanzen ein, ohne ihn zu aktivieren: Jede
+   nennt ihn in `keys`, mit einem späteren `validFrom` als jeder frühere desselben Zwecks. Das ist Voraussetzung, nicht
+   Empfehlung.
+2. **Dann aktivieren:** Erst danach nennen Sie ihn als aktiven und stellen den alten ruhend (er bleibt lesbar). Das
+   Framework erkennt die Änderungen am Bestand im Abstand `PSEUDONYM_KEY_CHECK_INTERVAL` (60 s, 1 bis 300 s).
+   - Pseudonym-Schlüssel: Instanzen dürfen verschiedene als aktive führen; derselbe Klartext erhält dennoch kein zweites
+     Pseudonym.
+   - **Tresorschlüssel:** Einen Klartext legt nur eine Instanz ab, die den vom Framework erfassten Schlüssel als aktiven
+     führt. Bis zur Erfassung gelingt das allein auf Instanzen mit dem alten, danach allein auf umgestellten; die
+     anderen melden `PSEUDONYMIZATION_UNAVAILABLE` ohne Teilzustand. Stellen Sie deshalb alle zügig um.
+   - Fehlt der neue Schlüssel einer Instanz trotzdem, scheitern dort Anlagen und Änderungen pseudonymisierter Attribute,
+     sobald das Framework ihn als aktiv erfasst hat. Während der Einführung (Schritt 1) hält ein noch fehlender
+     Schlüssel keine Instanz an.
+   - Einen Wechsel zurück auf einen abgelösten Schlüssel erkennt das Framework nicht, ebenso wenig beim Tresor einen
+     auf einen Schlüssel mit früherem `validFrom`; beim Tresorschlüssel scheitert dann jedes Ablegen. Führen Sie dafür
+     einen neuen ein.
+3. Für **rückführbare** Pseudonyme stellt der Lauf `REKEY_VAULT` Siegelung und Suchschlüssel des Tresors um. Er
+   arbeitet nur auf Instanzen, die die neuen Schlüssel als aktive führen. Warten Sie auf `COMPLETED`; die Formen am
+   Objekt ändern sich nicht.
+4. **Stabile** Pseudonyme unter einem neuen Schlüssel entstehen nur in Mutationen, die den Wert setzen; bestehende
    bleiben unter dem alten Schlüssel gültig, solange er lesbar ist.
-4. Vernichten Sie den alten Schlüssel erst nach `COMPLETED` und wenn Sie ihn nicht mehr brauchen.
+5. **Vernichten:** **Den alten Tresorschlüssel behalten Sie**, bis der Wechsel nachweisbar ist. Vernichten dürfen Sie
+   ihn erst, wenn das Framework den Wechsel erfasst hat und für jedes rückführbare Attribut ein seit dieser Erfassung
+   entstandener Lauf `REKEY_VAULT` `COMPLETED` ist, keiner davon offen oder in `QUARANTINED`. Wann das Framework den
+   Wechsel erfasst hat, können Sie derzeit über keinen Port feststellen; der Zeitpunkt Ihrer Aktivierung und `startedAt`
+   eines Laufs belegen es nicht. **Vernichten Sie ihn früher, können noch Einträge unter ihm liegen, deren Klartext Sie
+   dann unwiederbringlich verlieren.** Einen kompromittierten Schlüssel melden Sie als kompromittiert
+   (`compromisedFrom`) und behalten ihn: Sobald das Framework das erfasst hat, legt es nichts mehr unter ihm ab, und er
+   öffnet nur noch im Lauf `REKEY_VAULT`. Führt das geltende Release ein Attribut nicht mehr als rückführbar, stellt
+   kein Lauf dessen Einträge um: Mit dem Schlüssel verlieren Sie ihre Rückführung.
 
-   > **Aufbewahrte Sicherungen brauchen ihn weiter.** Sicherungen von vor dem Abschluss führen Tresoreinträge unter dem
-   > alten Schlüssel; nach einem Restore bleiben sie ohne ihn dauerhaft unlesbar, und der Klartext lässt sich nicht
-   > zurückführen. Vernichten Sie ihn erst, wenn keine solche Sicherung mehr aufbewahrt wird oder Sie diesen Verlust
-   > wollen. Soll die Vernichtung das Rückführen auch aus Sicherungen verhindern (etwa nach einer Kompromittierung oder
-   > einer Löschpflicht), ist genau das die Wirkung.
+   Den alten Pseudonym-Schlüssel vernichten Sie erst nach `COMPLETED`. Führen Sie einen vernichteten Schlüssel im
+   Bestand weiter als vernichtet: Fehlt ein bekannter Schlüssel ganz, scheitern Änderungen pseudonymisierter Attribute
+   mit `PSEUDONYMIZATION_UNAVAILABLE`.
+
+   > **Aufbewahrte Sicherungen brauchen den Tresorschlüssel weiter.** Sicherungen von vor dem Abschluss der Läufe führen
+   > Einträge unter dem alten Schlüssel; nach einem Restore bleiben sie ohne ihn dauerhaft unlesbar, und der Klartext
+   > lässt sich nicht zurückführen. Auch wenn der Wechsel nachgewiesen ist, vernichten Sie ihn erst, wenn keine solche
+   > Sicherung mehr aufbewahrt wird oder Sie diesen Verlust wollen, etwa aus einer Löschpflicht.
+
+Beim [Löschen eines Mandanten](mandanten-verwalten.md#schlüssel-nach-dem-löschen-vernichten) lässt das Framework dessen
+Schlüssel über den Port vernichten.
 
 **Erfolg:** Jede Änderung steht als `PSEUDONYM_KEY_CHANGE` im Audit; der Lauf nennt `processed` und `total`
 ([Läufe verfolgen](#die-läufe-verfolgen-und-wiederaufnehmen)).
 
 **Wenn es scheitert:** Ein Lauf in `QUARANTINED` hat seine Versuche erschöpft; beheben Sie die Ursache und
-[nehmen Sie ihn wieder auf](#die-läufe-verfolgen-und-wiederaufnehmen). Bis er abgeschlossen ist, vernichten Sie nichts.
+[nehmen Sie ihn wieder auf](#die-läufe-verfolgen-und-wiederaufnehmen). Bis er abgeschlossen ist, vernichten Sie nichts;
+für den Tresorschlüssel gilt auch danach Schritt 5.
 
 **Folgen des Vernichtens:** Es wirkt auf alle Pseudonyme des Schlüssels, nicht auf eine Person. Mit einem vernichteten
 Tresorschlüssel sind Einträge unter ihm nicht mehr rückführbar. Mit einem vernichteten Pseudonym-Schlüssel entfallen

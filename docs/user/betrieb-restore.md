@@ -175,7 +175,9 @@ getrennt zurückholen.
 1. Stellen Sie die Datenhaltung aus der Sicherung wieder her, **nicht** die Ablage.
 2. Stellen Sie sicher, dass die Ablage lesbar ist. Ohne sie bedient das Framework nichts.
 3. Halten Sie je Mandant und für die Installation die letzte bekannte Nummer des Audit-Prüfpunkts bereit (Metrik
-   `blf.audit.checkpoint`); damit wird die Lücke vollständig ausgewiesen.
+   `blf.audit.checkpoint`); damit wird die Lücke genau ausgewiesen. Ohne sie wählt das Framework die neue Nummer aus
+   `restoredAt` so hoch, dass die Lücke alle verlorenen Nummern umfasst; nennen Sie dann bei jeder späteren Prüfung die
+   jüngste Nummer aus der Metrik.
 4. Halten Sie die [Schlüssel](#schlüssel-verwahren) verfügbar.
 5. Bereiten Sie die **Restore-Angabe** vor: `restoreId` (1 bis 64 Zeichen `[A-Za-z0-9_-]`), `restoredAt`,
    `lastKnownSequences`, wahlweise `installationSequence`. Lassen Sie sie nicht weg, ohne gelesen zu haben, was dann
@@ -196,6 +198,9 @@ Die Initialisierung führt vor jeder Annahme von Anfragen aus:
   Kampagnen mit automatischem Entzug aus dem Stand der Sicherung verlieren ihn dauerhaft (nur mit Restore-Angabe).
 - Sie wendet aus der Ablage **allein** Löschungen und die Vermerke zu führenden Quellen und Ausnehmungen an (bei jeder
   Initialisierung, außer bei abgeschalteter Ablage); ein nach der Sicherung gelöschter Mandant wird erneut gelöscht.
+  Er ist vor der ersten Anfrage gesperrt und bleibt es, bis er gelöscht ist, auch wenn das Löschen scheitert oder auf
+  die Vernichtung seiner Schlüssel wartet; die übrigen Mandanten werden bedient. Der Bericht nennt ihn in
+  `pendingTenantDeletions`, dazu Logeintrag `WARN` und Metrik `iam.tenant.erasure.pending`.
   **Beim erneuten Anwenden gewinnt die Löschung:** Beziehungen, Zuweisungen und Zugriffe, die der wiederhergestellte
   Stand noch auf das Objekt oder von ihm führt, werden entfernt bzw. beendet und auditiert, auch wo sie sonst das
   Löschen hindern; offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht das nicht.

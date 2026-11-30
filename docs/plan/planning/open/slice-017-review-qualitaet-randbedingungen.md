@@ -170,6 +170,10 @@ dasteht.
 
 - Das Gebiet ist für einen Review-Lauf zu groß; Befunde bleiben unentdeckt. — **Ausgang:** bei Closure.
 - Die Korrekturen erzeugen Fehler, die die Nachschau der behobenen Stellen nicht sieht. — **Ausgang:** bei Closure.
+- MEDIUM aus dem Folgelauf zu `slice-013` (`docs/reviews/2026-11-30-slice-013-folgelauf.md`, `F2-X-2`):
+  `docs/user/autorisierung-einrichten.md` nennt bei eigener Policy als fehlend allein die Prüfung bei Änderungen eines
+  Principals; dass die Verarbeitung auslösenden Personen Rechte geben kann, steht dort nicht. — **Ausgang:** bei
+  Closure.
 
 ## 7. Closure-Notiz
 

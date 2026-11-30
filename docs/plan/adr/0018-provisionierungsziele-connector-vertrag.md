@@ -319,7 +319,7 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
     seines Ziels kennt
     ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 2
     e)); verwaltete nennt es zusätzlich mit ihrer externen Kennung (`serviceExternalIds`), damit ein geändertes oder
-    pseudonymisiertes Abgleichsmerkmal sie nicht aus dem Bericht nimmt. Trägt ein solches Konto
+    nachträglich pseudonymisiertes Abgleichsmerkmal sie nicht aus dem Bericht nimmt. Trägt ein solches Konto
     Verwaltungsrechte (`administrativeRights`), begrenzt das Framework die Zielvorgabe auf
     Entzug und Deaktivieren (Nr. 2 f)), sodass kein Connector diese Grenze selbst nachbilden muss. Von den
     mitgelieferten Connectoren nutzt all das allein der für Keycloak; die Gründe stehen in

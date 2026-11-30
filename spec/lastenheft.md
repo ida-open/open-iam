@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.86.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.87.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-30
 
@@ -765,11 +765,13 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
 
 - a) Audit-Ereignisse sind append-only: Ein einmal erfasstes Ereignis wird nicht geändert oder gelöscht; ein Ablauf ist
   nur durch das dokumentierte, selbst als Ereignis erfasste Aufbewahrungsverfahren zulässig.
-- b) Ein Ereignis wird 12 Monate im Online-Speicher aufbewahrt und danach in ein Archiv überführt, in dem es bis zum
-  Ablauf der regulatorischen Frist des Auftraggebers verbleibt; erst danach darf das Aufbewahrungsverfahren es
-  entfernen. Die regulatorische Frist benennt der Auftraggeber je Installation als Konfigurationswert (Dauer ab
-  Erfassung des Ereignisses, mindestens 12 Monate; ein kürzerer Wert wird abgewiesen); ist keine benannt, entfernt das
-  Aufbewahrungsverfahren nichts. „Aufbewahrung abgelaufen“ bezeichnet den Ablauf dieser Frist.
+- b) Ein Ereignis wird mindestens 12 Monate im Online-Speicher aufbewahrt und danach in ein Archiv überführt, in dem es
+  bis zum Ablauf der regulatorischen Frist des Auftraggebers verbleibt; erst danach darf das Aufbewahrungsverfahren es
+  entfernen. Die Dauer im Online-Speicher ist je Installation verlängerbar, nie kürzer als 12 Monate; ein kürzerer Wert
+  wird abgewiesen. Die regulatorische Frist benennt der Auftraggeber je Installation als Konfigurationswert (Dauer ab
+  Erfassung des Ereignisses, mindestens 12 Monate und nicht kürzer als die Dauer im Online-Speicher; ein kürzerer Wert
+  wird abgewiesen); ist keine benannt, entfernt das Aufbewahrungsverfahren nichts. „Aufbewahrung abgelaufen“ bezeichnet
+  den Ablauf dieser Frist.
 - c) Eine Manipulation am Audit-Speicher wird bei der Prüfung gemeldet, soweit das Ereignis vor der letzten Absicherung
   erfasst wurde (LH-QA-13; [„Absicherung“](#glossar-absicherung-audit) und [„Prüfung“](#glossar-pruefung-audit) sind im
   [Glossar](#6-glossar) bestimmt).
@@ -784,10 +786,16 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   Ereignisse ihres Mandanten, ein Befund der Prüfung nennt den Mandanten, und ein Restore ist im Audit jedes Mandanten
   der Installation erfasst. Die regulatorische Frist (b)) gilt für jeden Mandanten der Installation. Ausgenommen sind
   die Ereignisse der Installation: die zum Berechtigungsmodell der Installation (LH-FA-50 j)), die abgewiesenen Aktionen
-  der Mandantenverwaltung, die keinen vorhandenen Mandanten treffen (LH-FA-37), das Abschalten der Ablage (LH-FA-02) und
-  die Abweichung der Dauerhaftigkeit im Messaging-Broker (LH-FA-04). Sie bilden das [Audit der
-  Installation](#glossar-audit-installation), das keinem Mandanten gehört; a) bis e) und g) gelten dafür entsprechend,
-  mit eigenem Schlüssel, und ein Restore ist auch dort erfasst.
+  der Mandantenverwaltung, die keinen vorhandenen Mandanten treffen (LH-FA-37), das Abschalten der Ablage (LH-FA-02),
+  die Abweichung der Dauerhaftigkeit im Messaging-Broker (LH-FA-04), die Abweichungen der Transportabsicherung, die
+  global oder für eine Verbindung ohne Zielsystem gelten (LH-FA-15; sie stehen zusätzlich im Audit jedes nicht
+  gelöschten Mandanten), die von der Voreinstellung abweichenden Mindestlängen der Signaturschlüssel eines Ausstellers
+  (LH-FA-24 i); sie stehen zusätzlich im Audit jedes nicht gelöschten Mandanten, für den der Aussteller gilt), die
+  Abweisungen am Aussteller (LH-FA-36 a)) und das Entfernen der Audit-Ereignisse eines gelöschten Mandanten. Sie bilden
+  das [Audit der Installation](#glossar-audit-installation), das keinem Mandanten gehört; a) bis e) und g) gelten dafür
+  entsprechend, mit eigenem Schlüssel, und ein Restore ist auch dort erfasst. Ist die Aufbewahrung aller Ereignisse
+  eines gelöschten Mandanten abgelaufen und entfernt das Aufbewahrungsverfahren sie vollständig, erfasst das Audit der
+  Installation das mit Mandantenkennung, Anzahl und Zeitbereich; ohne diese Erfassung wird nichts entfernt.
 - g) Schlüssel der Absicherung: Der Schlüssel, der die Absicherung eines Mandanten erzeugt (Signaturschlüssel), und der
   Schlüssel, mit dem die Prüfung sie verifiziert (Verifikationsschlüssel; bei einem symmetrischen Verfahren derselbe),
   gehören genau diesem Mandanten; ihre Haltung außerhalb der Audit-Datenhaltung gilt je Mandant. Die Prüfung eines
@@ -871,10 +879,10 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   ausdrücklich fest, ob A ausgeblendet oder der Abruf verweigert wird. Wenn: er O abruft. Dann: genau das in der Policy
   für A festgelegte Verhalten tritt ein (entweder A fehlt in der Antwort oder der Abruf wird verweigert, nie beides) und
   keine geschützten Werte werden offengelegt.
-- **Boundary (Archiv):** Gegeben: Ein Audit-Ereignis ist älter als 12 Monate, die regulatorische Frist ist noch nicht
-  abgelaufen (Aufbewahrung nicht abgelaufen). Wenn: das Aufbewahrungsverfahren ausgeführt wird. Dann: wird das Ereignis
-  ins Archiv überführt, bleibt dort lesbar und unverändert und wird nicht entfernt; die Überführung wird selbst als
-  Audit-Ereignis erfasst.
+- **Boundary (Archiv):** Gegeben: Ein Audit-Ereignis ist älter als die Dauer im Online-Speicher, die regulatorische
+  Frist ist noch nicht abgelaufen (Aufbewahrung nicht abgelaufen). Wenn: das Aufbewahrungsverfahren ausgeführt wird.
+  Dann: wird das Ereignis ins Archiv überführt, bleibt dort lesbar und unverändert und wird nicht entfernt; die
+  Überführung wird selbst als Audit-Ereignis erfasst.
 - **Boundary (Aufbewahrung):** Gegeben: Ein Audit-Ereignis, dessen Aufbewahrung abgelaufen ist (die regulatorische Frist
   ist verstrichen), und ein Ereignis, dessen Aufbewahrung nicht abgelaufen ist. Wenn: das Aufbewahrungsverfahren
   ausgeführt wird. Dann: wird nur das abgelaufene Ereignis entfernt, das nicht abgelaufene bleibt unverändert, die
@@ -884,7 +892,13 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   die Konfiguration übernommen werden soll. Dann: wird sie abgewiesen; die bisherige Konfiguration bleibt wirksam.
 - **Boundary (keine Frist benannt):** Gegeben: Für die Installation ist keine regulatorische Frist benannt, und ein
   Audit-Ereignis ist älter als jede übliche Frist. Wenn: das Aufbewahrungsverfahren ausgeführt wird. Dann: wird nichts
-  aus dem Archiv entfernt; die Überführung nach 12 Monaten im Online-Speicher findet statt.
+  aus dem Archiv entfernt; die Überführung nach der Dauer im Online-Speicher findet statt.
+- **Boundary (Online-Aufbewahrung):** Gegeben: Ein 13 Monate altes Audit-Ereignis und die Dauer im Online-Speicher
+  einmal nicht eingestellt, einmal auf 24 Monate verlängert. Wenn: das Aufbewahrungsverfahren ausgeführt wird. Dann:
+  wird es im ersten Fall ins Archiv überführt und bleibt im zweiten im Online-Speicher.
+- **Negative (Online-Aufbewahrung):** Gegeben: Für die Dauer im Online-Speicher ist ein Wert unter 12 Monaten
+  eingestellt. Wenn: die Konfiguration übernommen werden soll. Dann: wird sie abgewiesen; die bisherige bleibt
+  wirksam, und kein Ereignis, das jünger als 12 Monate ist, wird überführt.
 - **Negative:** Gegeben: Ein Akteur ohne Schreibberechtigung versucht eine Mutation. Wenn: die Anfrage ausgeführt wird.
   Dann: sie wird mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung abgewiesen; die
   Ablehnung wird ohne geheime Nutzlast protokolliert.
@@ -913,6 +927,10 @@ für die Rückführung bei Entzügen stehen in LH-FA-50 e) und g). Fachliche Än
   Dann: meldet sie den Befund und nennt den Mandanten A; für B meldet sie keinen Befund, und keine Absicherung von A
   deckt ein Ereignis von B. Wenn danach die Datenhaltung aus einer Sicherung wiederhergestellt wird, ist der Restore im
   Audit von A und im Audit von B als Ereignis erfasst, und die Lücke ist je Mandant ausgewiesen.
+- **Boundary (Audit eines gelöschten Mandanten):** Gegeben: Ein gelöschter Mandant A, bei dem die Aufbewahrung aller
+  Ereignisse abgelaufen ist. Wenn: das Aufbewahrungsverfahren läuft, einmal bei nicht schreibbarem Audit der
+  Installation und einmal bei schreibbarem. Dann: bleiben im ersten Fall alle Ereignisse von A; im zweiten sind sie
+  entfernt, und das Audit der Installation nennt das Entfernen mit der Mandantenkennung von A, Anzahl und Zeitbereich.
 - **Negative (Schlüssel eines anderen Mandanten):** Gegeben: Die Mandanten A und B mit je eigenem Schlüssel der
   Absicherung; im Bestand von A wird eine mit dem Schlüssel von B erzeugte Absicherung anstelle einer Absicherung von A
   eingefügt. Wenn: die Prüfung läuft. Dann: meldet sie für A eine gefälschte Absicherung mit Nennung von A, weil sie nur
@@ -1606,6 +1624,12 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   beschreibt, wie. Geht die Erfassung einer Öffnung bei einem Restore verloren, gilt ihre erneute Übergabe als neu. Nach
   einem Restore ohne diese Angabe wirkt eine im wiederhergestellten Stand offene Öffnung bis zu ihrem Ende, auch eine
   inzwischen geschlossene.
+- i) Länge der Signaturschlüssel: In der Voreinstellung nimmt das Framework kein Token an, dessen RSA-Signaturschlüssel
+  weniger als 3000 Bit hat. Je Aussteller ist diese Mindestlänge ausdrücklich und mit Begründung auf 2048 bis 4096 Bit
+  einstellbar, nie darunter. Eine Abweichung von 3000 Bit gilt allein für diesen Aussteller, steht im Bericht der
+  Initialisierung und erzeugt ein Audit-Ereignis, und kein Client kann sie zur Laufzeit ändern. Sie wirkt nie still:
+  Solange sie nicht so erfasst ist, nimmt das Framework kein Token dieses Ausstellers an. Ein Wert außerhalb dieses
+  Bereichs und eine Abweichung ohne Begründung werden bei der Initialisierung abgewiesen.
 
 **Akzeptanzkriterien:**
 
@@ -1621,6 +1645,25 @@ Governance (LH-FA-38 bis LH-FA-40, LH-FA-42) und bei LH-FA-45 bis LH-FA-49.
   Anwendungsfall übergeben.
 - **Negative:** Gegeben: Falscher Issuer oder falsche Audience, ungültige Signatur, abgelaufenes Token oder ID-Token
   statt Access-Token. Wenn: die Anfrage eintrifft. Dann: wird sie abgewiesen, bevor eine Mutation erfolgt.
+- **Negative (kurzer Signaturschlüssel):** Gegeben: Ein Aussteller ohne Absenkung. Wenn: ein sonst gültiges Token
+  eintrifft, das mit einem RSA-Schlüssel von 2048 Bit signiert ist. Dann: wird es abgewiesen, bevor eine Mutation
+  erfolgt.
+- **Boundary (abgesenkte Mindestlänge):** Gegeben: Zwei Aussteller mit RSA-Schlüsseln von 2048 Bit, nur beim ersten ist
+  die Mindestlänge mit Begründung auf 2048 Bit abgesenkt. Wenn: das Framework initialisiert und je ein Token geprüft
+  wird. Dann: wird allein das Token des ersten angenommen, und Bericht und Audit-Ereignis weisen die Absenkung mit
+  Aussteller und Begründung aus.
+- **Boundary (angehobene Mindestlänge):** Gegeben: Ein Aussteller, dessen Mindestlänge mit Begründung auf 4096 Bit
+  angehoben ist. Wenn: das Framework initialisiert und je ein Token geprüft wird, das mit einem RSA-Schlüssel von 3072
+  bzw. 4096 Bit signiert ist. Dann: wird allein das zweite angenommen, und Bericht und Audit-Ereignis weisen die
+  Anhebung mit Aussteller und Begründung aus.
+- **Negative (Untergrenze):** Gegeben: Ein Wert unter 2048 Bit oder über 4096 Bit bzw. eine Abweichung ohne Begründung.
+  Wenn: das Framework initialisiert wird. Dann: scheitert die Initialisierung mit einer eindeutigen Fehlerkennung. Auch
+  bei auf 2048 Bit abgesenkter Mindestlänge wird ein Token mit einem kürzeren Schlüssel abgewiesen.
+- **Negative (nicht erfasste Abweichung):** Gegeben: Ein Aussteller mit abgesenkter, einer mit angehobener und einer
+  ohne abweichende Mindestlänge, in einem Aufbau, in dem die Abweichungen nicht erfasst werden, weil der Teil, der
+  Tokens prüft, nicht an der Initialisierung teilnimmt. Wenn: Tokens aller drei geprüft werden, auch solche mit
+  mindestens 3000 Bit. Dann: wird kein Token der ersten beiden Aussteller angenommen, und beim dritten gilt die
+  Voreinstellung.
 - **Negative (Vier-Augen ohne Identität):** Gegeben: Ein Principal, dem keine oder eine im Mandanten nicht vorhandene
   Identität zugeordnet ist. Wenn: er eine Operation ausführt, für die die Vier-Augen-Regel die Identität braucht (etwa
   die Genehmigung einer Zugriffsanfrage oder die Freigabe einer Rollenänderung). Dann: wird sie mit einer eindeutigen
@@ -2436,7 +2479,12 @@ Attribute vom Datentyp Text; berechnete Attribute sind es nicht.
 **Wirkungsbereich:** Ein pseudonymisiertes Attribut erscheint als Klartext weder im Objektzustand und in der
 Versionshistorie noch in Ereignissen (auch erneut zugestellten), Aufträgen und Exporten (auch als Grundlage von
 Testdaten). Audit-Ereignisse, Logs, Telemetrie, Entscheidungsnachweise und Fehlermeldungen tragen den Wert eines
-pseudonymisierten Attributs weder als Klartext noch als Pseudonym (für Audit-Ereignisse auch LH-FA-06 e)). Für Werte aus
+pseudonymisierten Attributs weder als Klartext noch als Pseudonym (für Audit-Ereignisse auch LH-FA-06 e)). Fragt das
+Framework die Policy (LH-FA-50) zu einem noch nicht gespeicherten Wert eines pseudonymisierten Attributs, erhält sie
+weder Klartext noch Pseudonym; für sie ist der Wert vorhanden und unbekannt (LH-FA-50 c)). Aus einem pseudonymisierten
+Attribut bildet das Framework weder ein Abgleichsmerkmal noch eine externe Kennung noch den Namen eines Zielobjekts:
+Eine Abbildung, die das täte, wird abgewiesen, und eine Einstellung, die es erlaubt, gibt es nicht. Welche Felder ein
+eigener Connector zur Kennung macht, gilt nach seinen Angaben. Für Werte aus
 einer führenden Quelle (LH-FA-45) gilt das ebenso, auch für ihre Berichte und für einen angehaltenen Lauf, bei der
 Bestandsaufnahme (LH-FA-46) für die abgebildeten Attribute der Konten, die verwaltet sind oder mindestens eine Identität
 treffen (LH-FA-46 e)). Der Klartext existiert nur im Speicher der Operation, die ihn entgegennimmt oder nach einer
@@ -2449,9 +2497,15 @@ Attribut nur als Existenz und als Gleichheit mit einem anderen Wert desselben At
 der mehr verlangt, wird bei der Veröffentlichung abgewiesen. Abfragen auf einem pseudonymisierten Attribut sind auf die
 Gleichheit mit einem Klartext-Suchwert beschränkt; Bereichs-, Teiltext-, Muster- und sortierte Abfragen gibt es nicht.
 Eine solche Gleichheitsabfrage braucht zusätzlich zur Leseerlaubnis eine eigene ausdrückliche Berechtigung
-(Deny-by-default, LH-FA-06), und jeder Aufruf, auch ein deswegen abgewiesener, ist ein Audit-Ereignis ohne den gesuchten
-Wert und ohne Pseudonym. Nicht zugesagt sind eine Begrenzung der Zahl der Gleichheitsabfragen und dass die Abweisung
-eines doppelten Werts an einem eindeutigen Attribut dessen Vorhandensein verbirgt.
+(Deny-by-default, LH-FA-06), und jeder Aufruf, auch jeder abgewiesene, ist ein Audit-Ereignis ohne den gesuchten
+Wert und ohne Pseudonym. Ausgenommen sind allein Aufrufe, die ohne Wirkung vor jedem Datenzugriff abgewiesen werden
+(das Framework ist nicht initialisiert, die Korrelationskennung entspricht nicht ihrer Form, der Mandantenkontext fehlt
+oder ist mehrdeutig, der Mandant ist unbekannt, gelöscht oder gesperrt), und der Ausfall der Datenhaltung. Weist ein
+Driving Adapter den Aufruf ab, weil der Aussteller für den Mandanten nicht gilt, erfasst das allein das Audit der
+Installation (LH-FA-36 a)). Eine
+Netzschnittstelle nimmt den Suchwert allein im Inhalt der Anfrage an, nie in ihrer Adresse oder Anfragezeile; ein dort
+genannter Wert liefert keinen Treffer. Nicht zugesagt sind eine Begrenzung der Zahl der Gleichheitsabfragen und dass die
+Abweisung eines doppelten Werts an einem eindeutigen Attribut dessen Vorhandensein verbirgt.
 
 **Rückführung:** Den Klartext eines rückführbaren Attributs erhalten nur ein ausdrücklich berechtigter Principal, der
 Auftrag eines Provisionierungsziels, dessen Abbildung das Attribut nennt (LH-FA-05), und der Migrationsauftrag eines
@@ -2467,13 +2521,14 @@ Bedingung nach LH-FA-06 j) erfüllt und nicht dieselbe Person ist wie der Anford
 befristet und genau einmal verwendbar. Die Rückführungen des Migrationsauftrags nach c) trägt der über den Port
 gemeldete Wechsel des Schlüssels. Ein stabiles Pseudonym ist nicht rückführbar.
 
-**Zusatzwissen, Löschen und Änderungen:** Die Schlüssel des Zusatzwissens bezieht das Framework über einen Port;
-Verwahrung, Wechsel und Vernichtung der Schlüssel legt das Framework nicht fest. Die Ablage zur Rückführung hält das
-Framework getrennt vom Objektzustand und nur verschlüsselt. Ist das Zusatzwissen nicht verfügbar, scheitert die
-Mutation, ohne dass ein Klartext oder ein Teilzustand gespeichert wird. Schlüssel und Ablage des Zusatzwissens gehören
-je Mandant (LH-FA-36): Derselbe Klartext ergibt in verschiedenen Mandanten verschiedene Pseudonyme; Gleichheit,
-Eindeutigkeit und Abfragen auf einem pseudonymisierten Attribut gelten je Mandant, und der Wechsel oder die
-Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
+**Zusatzwissen, Löschen und Änderungen:** Die Schlüssel des Zusatzwissens bezieht das Framework über einen Port. Wie die
+Schlüssel verwahrt, gewechselt und vernichtet werden, legt das Framework bis auf die Voraussetzung nach c) nicht fest;
+welche Schlüssel es gibt und in welchem Zustand, nennt der Port, und ihre Vernichtung beim Löschen eines Mandanten
+verlangt es über ihn (LH-FA-37 c)). Die Ablage zur Rückführung hält das Framework getrennt vom Objektzustand und nur
+verschlüsselt. Ist das Zusatzwissen nicht verfügbar, scheitert die Mutation, ohne dass ein Klartext oder ein Teilzustand
+gespeichert wird. Schlüssel und Ablage des Zusatzwissens gehören je Mandant (LH-FA-36): Derselbe Klartext ergibt in
+verschiedenen Mandanten verschiedene Pseudonyme; Gleichheit, Eindeutigkeit und Abfragen auf einem pseudonymisierten
+Attribut gelten je Mandant, und der Wechsel oder die Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
 
 - a) Das Löschen eines Objekts (LH-FA-02) entfernt sein Pseudonym und das nur zu ihm gehörende Zusatzwissen zur
   Rückführung; die Vernichtung eines Schlüssels macht die mit ihm gebildeten Pseudonyme unumkehrbar. Ob diese Wirkung
@@ -2487,7 +2542,12 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
   einem stabilen Attribut gilt ein neuer Schlüssel für neue Pseudonyme, und die bestehenden bleiben unter ihrem
   Schlüssel gültig und abfragbar, solange er über den Port verfügbar ist. Solange ein früherer Schlüssel lesbar ist,
   bleiben Gleichheit und Eindeutigkeit über Pseudonyme unter altem und neuem Schlüssel hinweg entscheidbar; gegenüber
-  den Pseudonymen eines vernichteten Schlüssels gelten sie nicht mehr.
+  den Pseudonymen eines vernichteten Schlüssels gelten sie nicht mehr. Voraussetzung ist, dass ein neuer Schlüssel auf
+  allen Instanzen lesbar ist, bevor er auf einer aktiv wird (Einführen und Aktivieren sind zwei Schritte); fehlt er
+  einer Instanz dennoch, scheitern deren Anlagen und Änderungen mit pseudonymisiertem Wert, sobald das Framework den
+  Schlüssel als aktiv erfasst hat. Verschlüsselt wird ein Klartext im Zusatzwissen zur Rückführung allein unter dem
+  dafür vorgesehenen Schlüssel, den das Framework als aktiven erfasst hat; eine Instanz, die ihn nicht als aktiven
+  führt, legt keinen Klartext ab, und ihre Anlage oder Änderung eines rückführbaren Werts scheitert ohne Teilzustand.
 
 **Akzeptanzkriterien:**
 
@@ -2501,8 +2561,9 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
 - **Happy Path (Gleichheitsabfrage):** Gegeben: O1 und O2 wie zuvor und ein weiteres Objekt O3 mit anderem Klartext.
   Wenn: ein dazu berechtigter Principal eine Abfrage auf Gleichheit mit dem Klartext von O1 ausführt. Dann: findet sie
   O1 und O2 und nicht O3, die Abfrage legt den Klartext nicht offen, und sie steht ohne den gesuchten Wert im Audit.
-- **Happy Path (rückführbar, Provisionierung):** Gegeben: Ein rückführbar pseudonymisiertes Attribut (etwa der
-  Anmeldename), die Abbildung eines Ziels nennt es, und ein Auftrag legt ein Konto im Ziel an. Wenn: der Auftrag
+- **Happy Path (rückführbar, Provisionierung):** Gegeben: Ein rückführbar pseudonymisiertes Attribut (etwa eine
+  private Telefonnummer), die Abbildung eines Ziels nennt es als geschriebenes Attribut, und ein Auftrag legt ein Konto
+  im Ziel an. Wenn: der Auftrag
   ausgeführt wird. Dann: erhält das Zielsystem den Klartext und der Auftrag endet erfolgreich; Auftrag,
   Audit-Ereignisse, Logs und Telemetrie tragen den Klartext nicht; die Rückführung ist als Audit-Ereignis mit Zweck und
   Attributkennung, ohne Klartext, erfasst.
@@ -2548,6 +2609,35 @@ Vernichtung eines Schlüssels betrifft nur seinen Mandanten.
   Fortschritt ist nachvollziehbar, und die Rückführungen des Auftrags sind je Lauf als Audit-Ereignis mit der Anzahl
   der Objekte und ohne Klartext erfasst; die Anzahlen ergeben zusammen die Zahl der Objekte, deren Rückführung der
   Auftrag braucht.
+- **Boundary (gleichzeitige Anlage beim Schlüsselwechsel, rückführbar):** Gegeben: Ein eindeutiges und ein nicht
+  eindeutiges rückführbar pseudonymisiertes Attribut, ein neuer Schlüssel, den alle Instanzen lesen, und zwei Instanzen,
+  von denen die eine ihn schon und die andere noch den früheren als aktiven führt. Wenn: beide gleichzeitig denselben
+  neuen Klartext anlegen, auch während der Migrationsauftrag läuft. Dann: tragen die gelungenen
+  Anlagen des nicht eindeutigen Attributs dasselbe Pseudonym, und beim eindeutigen gelingt höchstens eine. Ist es nicht
+  der Schlüssel, unter dem das Zusatzwissen zur Rückführung verschlüsselt wird, gelingen beide bzw. genau eine; ist er
+  es, scheitert die Anlage einer Instanz, die den erfassten nicht als aktiven führt, ohne Teilzustand.
+- **Boundary (Vernichtung nach dem Wechsel):** Gegeben: Rückführbare Objekte, ein neuer Schlüssel zur Verschlüsselung
+  des Zusatzwissens, den alle Instanzen lesen, und eine Instanz, die nach seiner Erfassung noch den früheren als
+  aktiven führt. Wenn: sie während und nach dem Migrationsauftrag Objekte anlegt, andere Instanzen Objekte mit
+  vorhandenen und neuen Klartexten anlegen und löschen und nach dem Abschluss der frühere Schlüssel vernichtet wird.
+  Dann: scheitern die Anlagen der ersten Instanz ohne Teilzustand, und die Rückführung jedes vorhandenen Objekts
+  gelingt.
+- **Negative (neuer Schlüssel fehlt einer Instanz):** Gegeben: Ein neuer Schlüssel, den eine Instanz entgegen der
+  Voraussetzung nach c) nicht liest und den das Framework als
+  aktiv erfasst hat. Wenn: sie ein Objekt mit pseudonymisiertem
+  Attribut anlegt und der Migrationsauftrag auf ihr ausgeführt wird. Dann: scheitert die Anlage mit einer eindeutigen
+  Fehlerkennung ohne Teilzustand, und danach liefern Gleichheitsabfrage und Anlage auf den anderen Instanzen zum
+  selben Klartext dasselbe Pseudonym wie zuvor.
+- **Negative (Suchwert in der Adresse):** Gegeben: Ein pseudonymisiertes Attribut und eine Netzschnittstelle. Wenn: eine
+  Gleichheitsabfrage ihren Suchwert in der Adresse bzw. Anfragezeile nennt. Dann: wird sie ohne Treffer abgewiesen und
+  ohne den Wert auditiert; mit dem Wert im Inhalt der Anfrage gelingt sie, und Logs und Telemetrie tragen ihn nicht.
+- **Negative (Wert für die Policy):** Gegeben: Eine eigene Policy, die ihre Anfragen aufzeichnet, und ein Modell mit
+  einem Verbot, das den Wert eines pseudonymisierten Attributs braucht. Wenn: ein Objekt mit dem Attribut angelegt wird.
+  Dann: enthält keine Anfrage Klartext oder Pseudonym des vorgeschlagenen Werts, und das Verbot greift.
+- **Negative (Kennung aus pseudonymisiertem Attribut):** Gegeben: Abbildungen, die das Abgleichsmerkmal, die externe
+  Kennung oder den Namen eines Zielobjekts aus einem stabil bzw. rückführbar pseudonymisierten Attribut bilden. Wenn:
+  jede vorgelegt bzw. freigegeben wird. Dann: wird jede ohne Änderung abgewiesen, gleich mit welcher Einstellung, und
+  weder Auftrag noch Konto trägt den Klartext als Kennung.
 - **Boundary (Löschen und Vernichten):** Gegeben: Objekt O mit einem rückführbar pseudonymisierten Attribut und ein
   Objekt P mit einem stabil pseudonymisierten Attribut. Wenn: O gelöscht wird und der Schlüssel von P vernichtet
   wird. Dann: sind Pseudonym und zugehöriges Zusatzwissen von O entfernt, und ein Payload-Scanner findet O nicht
@@ -2660,7 +2750,10 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   alle, mit Begründung. Genau eine der beiden Angaben ist Pflicht, einen Default gibt es nicht. Ein Aufruf für einen
   anderen Mandanten, auch eine Aktion der Mandantenverwaltung an ihm, wird mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung abgewiesen, bevor ein Zugriff auf Daten erfolgt. Auch das gilt für jeden Driving
-  Adapter, auch einen eigenen, gleich woher er den Mandanten nimmt. Ausgenommen vom Mandantenkontext in Eingabe und
+  Adapter, auch einen eigenen, gleich woher er den Mandanten nimmt. Eine Auflistung der Mandanten nennt allein die, für
+  die der Aussteller des Principals gilt. Weist ein Driving Adapter einen gültig authentisierten Aufruf, etwa mit einem
+  gültig signierten Token, ab, weil der Aussteller für den genannten Mandanten nicht gilt, erfasst das Audit der
+  Installation die Abweisung (LH-FA-06 f)). Ausgenommen vom Mandantenkontext in Eingabe und
   Sicherheitskontext sind: die Mandantenverwaltung (LH-FA-37), die den betroffenen Mandanten als Gegenstand nennt; die
   Änderung und Prüfung des Berechtigungsmodells der Installation (LH-FA-50 j)); die Initialisierung und das Abschalten
   (LH-FA-09), die keinen Mandanten tragen; die Übergaben des Betreibers (Wiederöffnen des Startzustands, LH-FA-24 h);
@@ -2744,7 +2837,8 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   würden. Wenn: damit in B gelesen, geschrieben und B verwaltet wird, und wenn ein Aussteller ohne Angabe zu seinen
   Mandanten oder mit beiden Angaben konfiguriert wird. Dann: wird jeder Aufruf mit einer eindeutigen
   Zugriffsverweigerungs-Fehlerkennung vor jedem Datenzugriff abgewiesen, in A gelingt er, und die beiden Konfigurationen
-  werden bei der Initialisierung abgewiesen.
+  werden bei der Initialisierung abgewiesen. Jede Abweisung am Aussteller steht im Audit der Installation, und ist es
+  nicht schreibbar, gilt LH-FA-06 n). Eine Auflistung der Mandanten mit demselben Token nennt allein A.
 
 **Out-of-Scope:** Mandantenübergreifende Abfragen, Auswertungen und Relationen; das Verschieben und Kopieren eines
 Objekts zwischen Mandanten; ein Principal mit Datenzugriff über Mandanten; mandantenspezifische Typen; Ressourcenquoten,
@@ -2780,10 +2874,15 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   Ausnehmungen von Konten, Zuordnungen von Principals, Zugriffsanfragen, Ausnahmen der Funktionstrennung,
   Rezertifizierungskampagnen, Regelpakete, Konfiguration, Policies, Provisionierungsziele sowie Schlüssel und Ablage der
   Pseudonymisierung) und setzt den Zustand gelöscht; der Mandant bleibt als Objekt bestehen. Die Schlüssel der
-  Absicherung des Mandanten bleiben erhalten, solange Audit-Ereignisse des Mandanten aufbewahrt sind (LH-FA-06 g)). Der
-  Übergang ist idempotent und auditiert, ein während eines Ausfalls fälliger Übergang wird nach dem Wiederanlauf
-  nachgeholt, und die Löschung wird im Löschprotokoll erfasst und nach einem Restore erneut angewendet (LH-RB-12). Die
-  Audit-Ereignisse des Mandanten verbleiben nach LH-FA-06.
+  Pseudonymisierung vernichtet der Übergang über den Port (LH-FA-33); eine eigene Umsetzung kann melden, dass der
+  Betreiber vernichtet und die Vernichtung bestätigt. Bis dahin bleibt der Mandant zur Löschung vorgemerkt und gesperrt,
+  und das Framework meldet, dass die Vernichtung aussteht. Hat der Übergang begonnen, lässt er sich nicht zurücknehmen.
+  Die Schlüssel der Absicherung des Mandanten bleiben erhalten, solange Audit-Ereignisse des Mandanten aufbewahrt sind
+  (LH-FA-06 g)). Der Übergang ist idempotent und auditiert, ein während eines Ausfalls fälliger Übergang wird nach dem
+  Wiederanlauf nachgeholt, und die Löschung wird im Löschprotokoll erfasst, sobald der Übergang beginnt, und nach einem
+  Restore erneut angewendet (LH-RB-12): Allein der wiedergekehrte Mandant ist dann gesperrt, bevor das Framework
+  Anfragen bedient, und bleibt es, bis er wieder gelöscht ist; die übrigen Mandanten werden bedient, und das Framework
+  meldet die ausstehende Löschung. Die Audit-Ereignisse des Mandanten verbleiben nach LH-FA-06.
 - d) Berechtigung: Die Verwaltung der Mandanten erfordert eine eigene Berechtigung zur Mandantenverwaltung
   (Deny-by-default, LH-FA-06); bei der ausgelieferten Policy entscheidet darüber allein das Berechtigungsmodell der
   Installation (LH-FA-50 j)). Sie gibt keinen Zugriff auf Daten eines Mandanten und keine Berechtigung in einem
@@ -2831,9 +2930,15 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
 - **Boundary (Rücknahme):** Gegeben: Ein zur Löschung vorgemerkter Mandant kurz vor Ablauf der Frist. Wenn: die
   Löschung zurückgenommen wird. Dann: ist er aktiv, seine Daten sind vollständig vorhanden, und der zeitgesteuerte
   Übergang löscht nichts mehr.
-- **Boundary (Restore):** Gegeben: Ein Mandant wurde nach dem Stand einer Sicherung gelöscht, und die Datenhaltung wird
-  aus dieser Sicherung wiederhergestellt (LH-QA-08). Wenn: der Restore abgeschlossen ist. Dann: wird die Löschung des
-  Mandanten anhand des Löschprotokolls erneut angewendet, bevor das Framework Anfragen bedient.
+- **Boundary (Restore):** Gegeben: Ein Mandant A wurde nach dem Stand einer Sicherung gelöscht, daneben ein Mandant B,
+  und die Datenhaltung wird aus dieser Sicherung wiederhergestellt (LH-QA-08); die erneute Löschung von A scheitert
+  zunächst. Wenn: das Framework nach dem Restore Anfragen bedient und später die Ursache behoben ist. Dann: ist A anhand
+  des Löschprotokolls schon vor der ersten Anfrage gesperrt, jeder Aufruf in A und jede Rücknahme der Löschung wird
+  abgewiesen, B wird bedient, die ausstehende Löschung ist gemeldet, und danach ist A gelöscht.
+- **Boundary (Vernichtung steht aus):** Gegeben: Ein Mandant mit fälliger Löschung und eine Umsetzung der Schlüssel, bei
+  der der Betreiber vernichtet. Wenn: der Übergang läuft, vor und nach der Bestätigung der Vernichtung. Dann: ist der
+  Mandant vor ihr nicht gelöscht, sondern gesperrt und zur Löschung vorgemerkt, die Rücknahme wird abgewiesen und die
+  ausstehende Vernichtung gemeldet; danach ist er gelöscht.
 - **Negative (Berechtigung):** Gegeben: Ein Principal ohne die Berechtigung zur Mandantenverwaltung, auch mit allen
   Berechtigungen innerhalb eines Mandanten. Wenn: er einen Mandanten anlegt, sperrt, entsperrt oder zur Löschung
   vormerkt. Dann: wird die Anfrage mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung ohne Zustandsänderung
@@ -3993,7 +4098,8 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   Abgleichsmerkmal einer Dienstidentität des Mandanten ist, und jeden verwalteten Service-Account, auch wenn sein
   Benutzername keinem Abgleichsmerkmal mehr entspricht. Andere Service-Accounts zeigt der Bericht nicht, auch nicht als
   verwaist; bei Keycloak fehlen den Mitgliedschaften die Rollen nicht geführter Clients und die Standard-Rolle des
-  Realms (LH-FA-25 e)). Ist das Quellattribut des Abgleichsmerkmals pseudonymisiert (LH-FA-33), sucht das System keine
+  Realms (LH-FA-25 e)). Ist das Quellattribut des Abgleichsmerkmals einer wirksamen Abbildung nachträglich
+  pseudonymisiert deklariert (LH-FA-33), sucht das System keine
   Service-Accounts über das Abgleichsmerkmal, und ein nicht verwalteter lässt sich nicht zuordnen; verwaltete sucht es
   weiterhin.
 - b) Handlungen an einem nicht verwalteten Konto: *Zuordnen* (Erstübernahme, nur bei einem zuordenbaren Konto; das Konto
@@ -4441,11 +4547,13 @@ Beziehungen und Bedingungen entscheidet.
   verschaffen. Für Rollen gilt das ebenso: Eine Rollenänderung wird abgewiesen, wenn durch sie eine Identität der Person
   des Vorschlagenden oder des Freigebenden ein Recht gewinnt, ein Verbot gegen sie nicht mehr zutrifft oder ihr
   Sollzustand ein Konto oder eine Zuordnung neu verlangt, und niemand entzieht oder verkürzt eine Zuweisung einer
-  Identität der eigenen Person, wenn damit ein Verbot gegen sie nicht mehr zutrifft. Ein solcher Versuch wird abgewiesen
-  und auditiert. Änderungen der Abbildung und der Erstübernahme eines Ziels prüft diese Nummer nicht; für sie gilt
-  LH-FA-05 l). Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
-  nicht. Direkte Rechte an einem einzelnen Objekt sind Beziehungen des Objektmodells; eine eigene Rechtetabelle gibt es
-  nicht.
+  Identität der eigenen Person, wenn damit ein Verbot gegen sie nicht mehr zutrifft. Das gilt auch für die Person, die
+  einen solchen Entzug, auch eines Zugriffs nach LH-FA-52, allein beantragt und von anderen genehmigen lässt. Für eine
+  Änderung eines Zugriffsangebots gilt für Vorschlagende und Freigebende dasselbe wie für eine Rollenänderung. Ein
+  solcher Versuch wird abgewiesen und auditiert. Änderungen der Abbildung und der Erstübernahme eines Ziels prüft diese
+  Nummer nicht; für sie gilt LH-FA-05 l). Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen
+  ableitet, erkennt das Framework nicht. Direkte Rechte an einem einzelnen Objekt sind Beziehungen des Objektmodells;
+  eine eigene Rechtetabelle gibt es nicht.
 - i) Modell, Rechte und Beziehungen wirken nur im eigenen Mandanten (LH-FA-36). Die Mandantenverwaltung wirkt ohne
   Mandantenkontext (LH-FA-37); kein Modell eines Mandanten erlaubt sie; über sie entscheidet allein das
   Berechtigungsmodell der Installation (j)).
@@ -4559,6 +4667,12 @@ Beziehungen und Bedingungen entscheidet.
   darf. Wenn: sie sich E entzieht oder verkürzt, eine Änderung von E vorschlägt, die die Berechtigung entfernt, oder
   eine Änderung von R, die die neue Berechtigung hinzufügt. Dann: wird jedes abgewiesen und auditiert; dasselbe durch
   eine Person, der die Änderung nichts bringt, gelingt.
+- **Negative (Entzug eines eigenen Zugriffs):** Gegeben: Eine Person mit einem Zugriff auf ein Objekt, an den ein Verbot
+  gegen sie anknüpft, und eine zustimmungsberechtigte andere Person. Wenn: sie den Entzug beantragt bzw. den Zugriff
+  selbst entfernt. Dann: wird beides abgewiesen und auditiert, und der Zugriff bleibt.
+- **Negative (Angebotsänderung zu eigenen Gunsten):** Gegeben: Eine vorgelegte Änderung eines Zugriffsangebots, durch
+  die die vorschlagende bzw. die freigebende Person ein Recht gewänne. Wenn: sie freigegeben wird. Dann: wird die
+  Freigabe abgewiesen und auditiert, und der bisherige Stand gilt.
 - **Boundary (Hintergrundverarbeitung):** Gegeben: Ein freigegebenes Regelpaket mit berechnetem Attribut und einem
   Prozess, der eine Beziehung anlegt, ein aktives Modell ohne Erlaubnis dafür und eine auslösende Person. Wenn:
   Neuberechnung und Prozess laufen, einmal zugunsten einer anderen und einmal zugunsten der auslösenden Person. Dann:
@@ -4720,7 +4834,9 @@ Objektmodells; Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder Bezie
 - d) Eine Zugriffsanfrage nennt statt der Rolle das Angebot und das Zielobjekt. Für sie gelten LH-FA-39 a) bis l)
   sinngemäß; je Identität, Angebot, Zielobjekt und Art ist höchstens eine offen. Ausgeführt wird sie, indem die
   Beziehung angelegt bzw. entfernt wird, gemeinsam mit dem Zustand der Anfrage oder gar nicht. Wird das Zielobjekt
-  gelöscht, scheitert die offene Anfrage; ein Angebot mit offenen Anfragen wird nicht gelöscht (b)).
+  gelöscht, scheitert die offene Anfrage; ein Angebot mit offenen Anfragen wird nicht gelöscht (b)). Jede Anfrage
+  braucht die Zustimmungen aller Stufen, auch auf ein Angebot ohne Genehmigungskennzeichen; ohne sie wird nichts gewährt
+  oder entzogen. Das Kennzeichen betrifft allein das Anlegen ohne Anfrage (e)).
 - e) Braucht das Angebot eine Genehmigung, wird das Anlegen einer Beziehung dieser Art ohne genehmigte Anfrage auf jedem
   Weg abgewiesen (Objektverwaltung, Regelkatalog, Prozess). Niemand legt eine solche Beziehung direkt für eine Identität
   der eigenen Person an. Das Entfernen bleibt nach der Policy zulässig; Beziehungen, die vor dem Angebot bestanden,
@@ -4738,6 +4854,10 @@ Objektmodells; Rechte, Konten und Zuordnungen folgen aus ihr wie aus jeder Bezie
   Zielobjekts, ein Projekt mit Eigentümerin E und eine Identität I. Wenn: I die Mitgliedschaft beantragt und E zustimmt.
   Dann: besteht die Beziehung, die Rechte daraus gelten, Anfrage und Genehmigung sind auditiert, und der Bericht nennt
   den Zugriff.
+- **Negative (Angebot ohne Genehmigungskennzeichen):** Gegeben: Ein freigegebenes Angebot ohne Genehmigungskennzeichen.
+  Wenn: eine Person den Zugriff für sich beantragt und niemand anderes zustimmt, auch bis zum Verfall. Dann: entsteht
+  keine Beziehung, ihre eigene Zustimmung wird abgewiesen und auditiert; mit der Zustimmung der bestimmten anderen
+  Person entsteht sie.
 - **Boundary (Frist):** Gegeben: Ein genehmigter Zugriff mit Beginn und Ende und eine steuerbare Uhr, mit einem Ausfall
   über das Ende hinaus. Wenn: Beginn und Ende erreicht werden. Dann: besteht die Beziehung genau dazwischen, und nach
   dem Wiederanlauf ist sie genau einmal entfernt.
@@ -5028,8 +5148,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   - d) Ein Restore (LH-QA-08) ist ein dokumentiertes, als Audit-Ereignis erfasstes Vorgehen: Die dabei verlorenen
     Ereignisse bis zum Recovery Point Objective sind als Lücke ausgewiesen, werden nicht als Manipulation gemeldet, und
     nach dem Restore entsteht eine neue Absicherung.
-  - e) Die Aufbewahrungsdauer beträgt 12 Monate im Online-Speicher, danach bleibt ein Ereignis im Archiv bis zum Ablauf
-    der regulatorischen Frist (LH-FA-06).
+  - e) Die Aufbewahrungsdauer beträgt mindestens 12 Monate im Online-Speicher, danach bleibt ein Ereignis im Archiv bis
+    zum Ablauf der regulatorischen Frist (LH-FA-06).
   - f) Absicherung und Prüfung gelten je Mandant (LH-FA-06 f), g)): Ein Befund nennt den Mandanten, die Absicherung
     eines Mandanten deckt kein Ereignis eines anderen, und ihr Schlüssel gehört genau einem Mandanten. Für das [Audit
     der Installation](#glossar-audit-installation) gelten b) bis e) entsprechend, mit eigenem Schlüssel.
@@ -5691,7 +5811,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-anwendung"></a>Anwendung | Programm, das das Framework als Library einbettet und betreibt; die Referenzanwendung ist eine. Was eine Anwendung über die Ports des Frameworks hinaus tut, legt das Lastenheft nicht fest |
 | <a id="glossar-anwendungsschicht"></a>Anwendungsschicht | Use Cases und Port-Verträge auf dem Kern, die IAM-/IGA-Module; zusammen mit dem Kern das Hexagon |
 | <a id="glossar-audit-trail"></a>Audit-Trail | Persistierter fachlicher Änderungs- und Entscheidungsnachweis aus append-only erfassten Audit-Ereignissen |
-| <a id="glossar-audit-installation"></a>Audit der Installation | Audit-Ereignisse der Installation: zum Berechtigungsmodell der Installation, zu abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, zum Abschalten der Ablage und zur Abweichung der Dauerhaftigkeit im Messaging-Broker; es gehört keinem Mandanten, und für Aufbewahrung, Absicherung mit eigenem Schlüssel und Prüfung gilt dasselbe wie für das Audit eines Mandanten (LH-FA-02, LH-FA-04, LH-FA-06 f), LH-FA-37, LH-FA-50 j)) |
+| <a id="glossar-audit-installation"></a>Audit der Installation | Audit-Ereignisse der Installation: zum Berechtigungsmodell der Installation, zu abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, zum Abschalten der Ablage, zur Abweichung der Dauerhaftigkeit im Messaging-Broker, zu Abweichungen der Transportabsicherung, die global oder für eine Verbindung ohne Zielsystem gelten, zu abweichenden Mindestlängen der Signaturschlüssel eines Ausstellers, zu Abweisungen, weil ein Aussteller für den genannten Mandanten nicht gilt, und zum Entfernen der Audit-Ereignisse eines gelöschten Mandanten; es gehört keinem Mandanten, und für Aufbewahrung, Absicherung mit eigenem Schlüssel und Prüfung gilt dasselbe wie für das Audit eines Mandanten (LH-FA-02, LH-FA-04, LH-FA-06 f), LH-FA-15, LH-FA-24, LH-FA-36, LH-FA-37, LH-FA-50 j)) |
 | <a id="glossar-basiskomposition"></a>Basiskomposition | Komposition, die die Referenzanwendung in jedem Release bildet: alles in einem JVM-Prozess, ohne Broker und Workflow-Server |
 | <a id="glossar-befristete-zuweisung"></a>Befristete Zuweisung | Zuweisung einer Rolle an eine Identität mit Beginn oder Ende; sie wirkt ab dem Beginn bis vor das Ende, und am Ende entzieht das Framework sie zeitgesteuert (LH-FA-41) |
 | <a id="glossar-berechtigungsabfrage"></a>Berechtigungsabfrage | Abfrage zur ausgelieferten Policy: Erklärung einer Entscheidung, mehrere Entscheidungen in einem Aufruf, Objekte, auf denen eine Identität eine Aktion darf, und Identitäten, die eine Aktion an einem Objekt dürfen (LH-FA-51); verschieden vom Berechtigungsbericht, der Rollenzuweisungen ausweist |
@@ -5910,3 +6030,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.84.0 | 2026-11-29 | Für kein Zielsystem wird zugesagt, dass es die technische Identität auf die Positivliste begrenzt: Die Betreiberanleitung sagt je Ziel, was die Pflichtkonfiguration begrenzt und was nicht, und die technische Identität gilt als Administrator ihres Bereichs; der Realm `master` ist als Keycloak-Ziel ausgeschlossen; die Grenzen gelten für unmittelbare Zuordnungen unter der Voraussetzung, dass gelistete Objekte nichts Weiteres vermitteln; die Freigabe, die eine Keycloak-Client-Rolle mit bestehenden Zuordnungen aus der Positivliste nimmt, wird abgewiesen, und die Zusagen zu den Rechten der technischen Identität gelten für Zuordnungen an andere Benutzer; ein Entzug bleibt bei Datenbankkonten offen, solange eine fremd vergebene Mitgliedschaft besteht, Namen über 63 Byte werden abgewiesen, und ein neu angelegtes gleichnamiges Datenbankkonto ist ein anderes, vorausgesetzt die Datenbank behält die Kennungen; Vault-Objekte werden beim Anlegen nicht überschrieben, mit benannten Grenzen; AWS IAM Identity Center gleicht über Benutzer- und Anzeigenamen ab und übernimmt nie selbsttätig; Active-Directory-Konten ohne Zeitpunkt des Passworts aktiviert das System nicht, und die Suchbasis führt keine Konten mit Verwaltungsrechten; bei Kubernetes sind auch Gruppennamen mit `system:` ausgeschlossen (LH-FA-05, LH-FA-25, LH-FA-30, LH-FA-31, LH-FA-32, LH-FA-44, LH-QA-24, LH-QA-36) | — |
 | 0.85.0 | 2026-11-30 | Erwartete Ereignisse zählen gleich, ob sie vor oder nach dem Beginn der wartenden Instanz verarbeitet werden, mit Grenzen bei abweichenden Uhren und nach der Aufbewahrungsfrist; der Ablauf der Aufbewahrungsfrist betrifft allein Prozesse und Verbraucher, nicht die Neuberechnung; Korrelationskennung als UUID mit bei der Initialisierung ausdrücklich festlegbarer anderer Form; Zustellung im Prozess ohne Messaging-Adapter, unter der Voraussetzung gleicher Verbraucher je Instanz, ohne Aufhalten der Prozessinstanzen durch einen Verbraucher und nicht in einer Installation, die einen Broker nutzt, was erst mit erfolgreich abgeschlossener Initialisierung eines Prozesses mit Messaging-Adapter beginnt; ohne Netzwerk nutzbar ist allein der Kern; die Stufe „Prüfung“ privilegierter Regeländerungen entfällt; ein Pflichtfeld in einer Typerweiterung wird bei der Registrierung abgewiesen (§1, LH-FA-01, LH-FA-04, LH-FA-08, LH-FA-10, LH-FA-14, LH-QA-08); ohne Messaging-Broker binden bei Nutzung von Prozessen alle Instanzen den Prozesskern ein | — |
 | 0.86.0 | 2026-11-30 | Globale Out-of-Scope-Punkte: die Abgrenzung gegen ein fremdes Produkt ist gestrichen | — |
+| 0.87.0 | 2026-11-30 | Entfernen der Audit-Ereignisse eines gelöschten Mandanten und globale bzw. verbindungsbezogene Abweichungen der Transportabsicherung stehen im Audit der Installation; Pseudonymisierung: kein Wert für die Policy vor dem Speichern, kein Abgleichsmerkmal, keine externe Kennung und kein Zielname aus pseudonymisierten Attributen, Suchwert nie in der Anfrageadresse, Audit jeder abgewiesenen Gleichheitsabfrage mit benannten Ausnahmen, ein Pseudonym bei gleichzeitiger Anlage im Schlüsselwechsel; Löschen eines Mandanten vernichtet die Schlüssel über den Port und lässt sich nach Beginn nicht zurücknehmen; nach einem Restore bleibt allein der wiedergekehrte gelöschte Mandant gesperrt; Liste der Mandanten je Aussteller; jede Zugriffsanfrage braucht Zustimmende; beim Entzug zählt die antragstellende Person, bei Angebotsänderungen auch die vorschlagende; RSA-Signaturschlüssel der Aussteller mindestens 3000 Bit, je Aussteller ausdrücklich auf 2048 bis 4096 Bit einstellbar; Online-Aufbewahrung des Audits mindestens 12 Monate und verlängerbar; ein neuer Pseudonymschlüssel ist auf allen Instanzen lesbar, bevor er aktiv wird; Abweisungen am Aussteller stehen im Audit der Installation; ein Klartext wird zur Rückführung allein unter dem als aktiv erfassten Schlüssel verschlüsselt (LH-FA-06, LH-FA-24, LH-FA-33, LH-FA-36, LH-FA-37, LH-FA-46, LH-FA-50, LH-FA-52, LH-QA-13, Glossar) | — |

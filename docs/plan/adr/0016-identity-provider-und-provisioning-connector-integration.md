@@ -528,7 +528,7 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 - Negativ: Rechte eines Service-Accounts außerhalb der Positivliste bleiben und wirken nach dem Aktivieren wieder.
   Wird er im Ziel gelöscht, kann ein neuer, aktiver entstehen, auf den eine Sperre erst nach erneuter Zuordnung wirkt,
   obwohl ihr Auftrag erfolgreich ist; die Identität lässt sich löschen, während er aktiv ist. Ist die Identität schon
-  `DELETED` oder das Abgleichsmerkmal pseudonymisiert, lässt er sich nicht zuordnen.
+  `DELETED` oder das Abgleichsmerkmal nachträglich pseudonymisiert, lässt er sich nicht zuordnen.
 - Negativ: Die technische Identität kann Kennwort und E-Mail-Adresse jedes Benutzers außerhalb der geschützten Gruppe
   setzen und ihn damit übernehmen und sich selbst Rollen der Positivliste geben; wer ihre Zugangsdaten hat, ist wie ein
   Administrator der Benutzer zu behandeln. Sie kann die Geheimnisse der Clients lesen, deren Rollen die Positivliste

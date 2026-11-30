@@ -182,7 +182,9 @@ weder Konstruktion noch Verdrahtung initialisieren. Mit einer
 3. Bedienen Sie Anfragen.
 
 **Erfolg:** Der Zustand ist `READY`. Der Bericht nennt unter anderem den Zustand der Ablage, ausstehende Einträge, die
-Dauerhaftigkeit im Broker und nicht erreichbare Ports (`unreachable`). Nach einem Restore mit Restore-Angabe trägt er
+Dauerhaftigkeit im Broker, nicht erreichbare Ports (`unreachable`), die wirksamen Abweichungen der
+Transportabsicherung (`tlsDeviations`) und Mandanten, deren Löschung nach einem Restore noch aussteht
+(`pendingTenantDeletions`). Nach einem Restore mit Restore-Angabe trägt er
 zusätzlich `auditVerification`, das Ergebnis der Prüfung der Audit-Ketten
 ([auswerten](betrieb-restore.md#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten)); ohne Angabe fehlt das
 Feld. `initialize` kehrt nach dem Start der Worker zurück, nicht erst nach dem Abschluss der offenen Arbeit.
@@ -374,7 +376,9 @@ er gelten soll.
 3. **Binden Sie jeden Aussteller an seine Mandanten.** Legen Sie je Aussteller ausdrücklich genau eines fest: eine
    nicht leere Liste der Mandanten, für die er gilt, oder alle Mandanten mit Begründung. Eine Voreinstellung gibt es
    nicht. Für einen anderen Mandanten weisen Sie mit `ACCESS_DENIED` ab, bevor ein Zugriff auf Daten geschieht, auch
-   bei einer Aktion der [Mandantenverwaltung](mandanten-verwalten.md) an ihm. Das gilt, gleich woher Sie den Mandanten
+   bei einer Aktion der [Mandantenverwaltung](mandanten-verwalten.md) an ihm. Erfassen Sie die Abweisung eines gültig
+   authentisierten Aufrufs mit `IssuerRejectionPort.record`; sie steht im Audit der Installation
+   (`ISSUER_TENANT_REJECTED`). Das gilt, gleich woher Sie den Mandanten
    nehmen, auch für einen selbst gebildeten Sicherheitskontext. Der OIDC-Adapter führt die Angabe in seiner
    [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters); bei einem
    [eigenen Driving Adapter](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben) setzen Sie sie selbst um.
@@ -390,7 +394,8 @@ entschieden; derselbe Aufruf für einen anderen wird mit `ACCESS_DENIED` abgewie
 
 **Grenzen:** Das Framework sieht weder die Aussteller Ihres Adapters noch woher er den Mandanten nimmt; belegen Sie
 beide Bindungen mit den Vertragsfällen. Ein Aufruf, der keinen Mandanten nennt, unterliegt der Bindung der Aussteller
-nicht.
+nicht, außer der Liste der Mandanten: Ihr Adapter übergibt ihr die Mandanten des Ausstellers (beim OIDC-Adapter
+`permittedTenants(issuer)`), und sie nennt allein diese.
 
 ## Access Tokens eines Identity Providers annehmen
 
@@ -412,19 +417,23 @@ und Single Sign-on liefert der Provider, nicht das Framework.
 3. Legen Sie den **Token-Typ** fest: Es zählt nur ein Access Token, ausgewiesen über den `typ`-Header `at+jwt`; setzt
    der Provider ihn nicht, konfigurieren Sie `accessTokenClaim` und `accessTokenValue`. Ein ID-Token gilt nie.
 4. Prüfen Sie die **Signaturverfahren**: allein `RS256`, `PS256`, `ES256`, `EdDSA`; mit `algorithms` je Issuer weiter
-   einschränkbar. **RSA-Schlüssel brauchen mindestens 3000 Bit**, auch für `RS256`; ES256 nutzt P-256, EdDSA Ed25519.
-   Richten Sie beim Provider einen passenden Signaturschlüssel ein.
+   einschränkbar. **RSA-Schlüssel brauchen in der Voreinstellung mindestens 3000 Bit**, auch für `RS256`; ES256 nutzt
+   P-256, EdDSA Ed25519. Richten Sie beim Provider einen passenden Signaturschlüssel ein. Signiert er nur mit kürzeren
+   Schlüsseln, [senken Sie die Mindestlänge für diesen Aussteller ab](#die-mindestlänge-der-signaturschlüssel-ändern).
 5. Nennen Sie in `tenantClaim` den Mandantenclaim und nur bei Bedarf in `identityClaim` einen Identitätsclaim. Welche
    Identität ein Principal ist, bestimmt allein die
    [Zuordnung](autorisierung-einrichten.md#principals-identitäten-zuordnen). Ohne `tenantClaim` setzt der Adapter
    `tenantId` nicht; wer ihn danach setzt, [bindet ihn an die Authentisierung](#den-mandanten-eines-aufrufs-bestimmen)
    und fragt zuvor `permitsTenant(issuer, tenantId)` der öffentlichen API des Adapters. Dasselbe gilt für einen
    Mandanten, den ein Aufruf der Mandantenverwaltung als Gegenstand nennt. Liefert es `false`, auch für einen nicht
-   konfigurierten Aussteller, weisen Sie mit `ACCESS_DENIED` ab.
+   konfigurierten Aussteller, erfassen Sie das mit `IssuerRejectionPort.record` und weisen mit `ACCESS_DENIED` ab.
 6. Braucht Ihre Policy Berechtigungen aus dem Token, nennen Sie den Claim in `permissionsClaim`. **Es gibt keine
    Voreinstellung:** Ohne den Schlüssel oder ohne den Claim ist die Menge `permissions` leer, auch wenn das Token
    `scope`, Rollen oder Gruppen trägt. Die Berechtigungen sind allein Eingabe der Policy.
-7. [Initialisieren](#das-framework-initialisieren) Sie und rufen Sie den Adapter je Aufruf mit Ihrer `correlationId`
+7. Übergeben Sie dem Adapter bei der Konstruktion den `IssuerRejectionPort` und melden Sie ihn als Teilnehmer der
+   Initialisierung an. Gilt ein Aussteller nicht für alle Mandanten oder weicht seine Mindestlänge von 3000 ab, setzen
+   Sie `INSTALLATION_ID`.
+8. [Initialisieren](#das-framework-initialisieren) Sie und rufen Sie den Adapter je Aufruf mit Ihrer `correlationId`
    auf; sie kommt nie aus dem Token. Sie hat die
    [Form Ihrer Installation](#die-form-der-korrelationskennung-festlegen), ohne Festlegung eine UUID in
    Kleinschreibung; eine andere wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen, wie an jedem Driving Port.
@@ -438,14 +447,15 @@ ebenso eines, dessen Mandantenclaim einen Mandanten nennt, für den der Ausstell
 | Fehlerbild | Ursache | Abhilfe |
 |---|---|---|
 | `OIDC_CONFIGURATION_INVALID` bei der Initialisierung | Ungültige [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters) | Eintrag korrigieren; bis dahin wird kein Token angenommen |
-| `TOKEN_REJECTED` für jedes Token | RSA-Signaturschlüssel unter 3000 Bit, Verfahren nicht zugelassen, falsche Audience oder Issuer, Typ nicht bestimmbar | Schlüssel bzw. Konfiguration beim Provider oder Adapter ändern. Eine TLS-Lockerung hilft hier nicht |
+| `TOKEN_REJECTED` für jedes Token | RSA-Signaturschlüssel unter der Mindestlänge des Ausstellers, abweichende Mindestlänge nicht erfasst (Adapter nicht als Teilnehmer der Initialisierung angemeldet), Verfahren nicht zugelassen, falsche Audience oder Issuer, Typ nicht bestimmbar | Schlüssel bzw. Konfiguration beim Provider oder Adapter ändern, ggf. [Mindestlänge ändern](#die-mindestlänge-der-signaturschlüssel-ändern). Eine TLS-Lockerung hilft hier nicht |
 | `TOKEN_REJECTED` trotz gültiger Signatur | `sub` fehlt oder ist leer, weder `auth_time` noch `iat`, der Claim aus `principalTypeClaim` fehlt oder ist kein nicht leerer Text, der Claim aus `permissionsClaim` hat einen anderen Typ als Text oder Array aus Texten | Claims beim Provider einrichten |
 | `TOKEN_REJECTED` und TLS-Fehler beim Abruf | Endzertifikat des Issuers mit RSA 2048 | [OIDC-Issuer mit RSA 2048](betrieb-transportabsicherung.md#oidc-issuer-mit-rsa-2048-endzertifikat) |
 | `TOKEN_REJECTED` nach Schlüsselwechsel | unbekanntes `kid`, JWKS nicht erreichbar | Endpunkt prüfen |
 | `TOKEN_REJECTED` an den Zeitgrenzen | Uhr abweichend (Toleranz `TOKEN_CLOCK_SKEW`, 60 s) | Uhren abgleichen |
 | `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS` | Mandantenclaim fehlt bzw. hat mehrere Werte | Claim beim Provider einrichten |
 | `IDENTITY_CONTEXT_MISMATCH` | Identitätsclaim hat mehrere Werte oder weicht von der Zuordnung ab | Claim entfernen oder Zuordnung prüfen |
-| `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims | Claim beim Provider bzw. `tenants` korrigieren |
+| `ACCESS_DENIED`, ohne dass ein Sicherheitskontext entsteht | Der Aussteller gilt nicht für den Mandanten des Claims; die Abweisung steht im Audit der Installation | Claim beim Provider bzw. `tenants` korrigieren |
+| `PERSISTENCE_UNAVAILABLE`, ohne dass ein Sicherheitskontext entsteht | Die Abweisung am Aussteller ließ sich nicht erfassen | Datenhaltung prüfen |
 | Jede Regel mit Berechtigung des Sicherheitskontexts greift nicht | `permissionsClaim` fehlt oder nennt den falschen Claim | Schlüssel setzen bzw. korrigieren |
 
 **Grenzen:** Wer beim Provider die genannten Claims setzt, bestimmt diese Eingaben, den Mandanten unter denen, für die
@@ -454,6 +464,34 @@ der Aussteller gilt. Ob ein in `tenants` genannter Mandant besteht, prüft der A
 spätestens beim nächsten erfolgreichen Abruf nicht mehr. Diese Werte und die Toleranz der Uhr haben keinen Schlüssel
 des Adapters. Welchen OAuth-Flow Ihre Clients nutzen, legt das Framework nicht fest. Eingehende Tokens nimmt Ihr
 Driving Adapter nur über TLS an.
+
+### Die Mindestlänge der Signaturschlüssel ändern
+
+**Wann:** wenn Ihr Aussteller mit RSA-Schlüsseln unter 3000 Bit signiert, etwa Microsoft Entra ID oder Google mit
+2048 Bit (absenken), oder wenn Sie von ihm längere Schlüssel verlangen (anheben). Prüfen Sie die Länge an den
+veröffentlichten Schlüsseln Ihres Ausstellers.
+
+1. Setzen Sie im Eintrag **dieses** Ausstellers `rsaMinBits` (2048 bis 4096) und `rsaMinBitsJustification` mit dem
+   Verweis auf Ihre Entscheidung (Form wie `allTenantsJustification`). Andere Aussteller bleiben bei 3000. Heben Sie nur
+   an, wenn alle seine Schlüssel lang genug sind: Kürzer signierte Tokens werden abgewiesen.
+2. Legen Sie `INSTALLATION_ID` fest, falls noch nicht geschehen.
+3. Initialisieren Sie.
+
+**Erfolg:** Der Bericht der Initialisierung nennt die Abweichung in `tokenKeyDeviations`, und je betroffenem Mandanten
+sowie im Audit der Installation steht `SECURITY_POLICY_RELAXED` mit altem und neuem Wert, auch bei einer Anhebung. Auch
+ein später angelegter Mandant, für den der Aussteller gilt, erhält das Ereignis, gleich welcher Prozess ihn anlegt.
+
+**Wenn es scheitert:** `OIDC_CONFIGURATION_INVALID` (Wert außerhalb, Begründung fehlt oder steht ohne abweichenden
+Wert), `INSTALLATION_CONFIGURATION_INVALID` (`INSTALLATION_ID` fehlt).
+
+**Grenzen:** 2048 Bit unterschreitet keine Einstellung. Eine Abweichung, ob abgesenkt oder angehoben, wirkt erst, wenn
+die Initialisierung sie erfasst hat. Bis dahin, etwa wenn Sie den Adapter nicht als Teilnehmer anmelden, weist er jedes
+Token dieses Ausstellers mit `TOKEN_REJECTED` ab, auch eines mit 3000 Bit und mehr; Aussteller ohne Abweichung sind
+nicht betroffen. Entfernen Sie einen Aussteller mit abweichender Länge nicht einfach aus der
+Konfiguration: Initialisieren Sie zuerst ohne `rsaMinBits`, sonst nennt das Audit neu angelegter Mandanten die
+Abweichung weiter. Eine Absenkung liegt unter der Länge der technischen Richtlinie; dafür wird keine Konformität
+behauptet. Scheitert schon der Abruf der Schlüssel am TLS-Zertifikat, brauchen Sie zusätzlich die
+[TLS-Abweichung](betrieb-transportabsicherung.md#oidc-issuer-mit-rsa-2048-endzertifikat).
 
 ## Zielsysteme in die Komposition aufnehmen
 
@@ -664,6 +702,8 @@ Jeder Eintrag der Liste `oidc.issuers` führt:
 | `accessTokenClaim`, `accessTokenValue` | nur zusammen | Typregel für ein Token ohne `typ` `at+jwt`: Der Claim ist ein Text mit genau diesem Wert |
 | `tenantClaim` | nein | Mandantenclaim |
 | `identityClaim` | nein, allein mit `tenantClaim` | Angabe zur Identität |
+| `rsaMinBits` | nein | 2048 bis 4096: [Mindestlänge der RSA-Signaturschlüssel](#die-mindestlänge-der-signaturschlüssel-ändern) dieses Ausstellers; ohne Angabe 3000 |
+| `rsaMinBitsJustification` | genau mit `rsaMinBits` ungleich 3000 | Verweis auf Ihre Entscheidung in der Form von `allTenantsJustification` |
 | `permissionsClaim` | nein, ohne Voreinstellung | Claim, dessen Werte `permissions` werden |
 | `principalTypeClaim` | nein | Claim für `principalType` |
 
@@ -672,7 +712,8 @@ Ein Claimname nennt einen Claim auf der obersten Ebene des Tokens; Pfade in vers
 `issuer`, auch `system`, unbekannter Schlüssel, `algorithms` außerhalb der zugelassenen Verfahren, nur einer der beiden
 Schlüssel der Typregel, `identityClaim` ohne `tenantClaim`, weder oder zugleich `tenants` und `allTenants`, eine leere
 Liste `tenants` oder eine doppelte oder ungültige Mandantenkennung darin, `allTenants` mit anderem Wert als `true`,
-`allTenants` ohne gültige `allTenantsJustification` und diese ohne `allTenants`.
+`allTenants` ohne gültige `allTenantsJustification` und diese ohne `allTenants`, `rsaMinBits` außerhalb von 2048 bis
+4096, ungleich 3000 ohne gültige `rsaMinBitsJustification` oder diese ohne einen Wert ungleich 3000.
 
 ## Nachschlagen: Sicherheitskontext aus dem Token
 
@@ -716,7 +757,7 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 | `PORT_NOT_CONFIGURED` | Ein verlangter Port oder Vertrag fehlt (etwa `AuditKeyProvider`); unverträgliche Modulversionen | Port anbinden; Versionen angleichen |
 | `…_CONFIGURATION_INVALID` | Ein ungültiger oder widersprüchlicher Konfigurationswert | Den genannten Parameter korrigieren |
 | `TYPE_REGISTRATION_INVALID` | Eine ungültige Typdeklaration oder ein [verlangter Typ](#nachschlagen-verlangte-typartefakte) fehlt (`typeId` in `parameter`) | Typmodul korrigieren bzw. Typartefakt einbinden, neu bauen |
-| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig oder abweichend, oder sie fehlt bei eingebundener Mandantenverwaltung, abgeschalteter Ablage oder gebundenem Messaging-Adapter; `COMMAND_ID_RETENTION`, `TRANSACTION_MAX_ATTEMPTS` oder `CORRELATION_ID_TOKEN_MAX_LENGTH` ungültig | Wert setzen bzw. wiederherstellen |
+| `INSTALLATION_CONFIGURATION_INVALID` | `INSTALLATION_ID` ungültig oder abweichend, oder sie fehlt bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, einem Aussteller, der nicht für alle Mandanten gilt, einer globalen bzw. verbindungsbezogenen TLS-Abweichung oder einer abweichenden Mindestlänge von Signaturschlüsseln; `COMMAND_ID_RETENTION`, `TRANSACTION_MAX_ATTEMPTS` oder `CORRELATION_ID_TOKEN_MAX_LENGTH` ungültig | Wert setzen bzw. wiederherstellen |
 | `PORT_UNAVAILABLE`, `ARCHIVE_UNAVAILABLE` | Datenhaltung bzw. Ablage nicht erreichbar oder die Ablage nicht lesbar | Verbindung herstellen |
 | `TRANSPORT_NOT_SECURED` | Eine Verbindung lässt sich nicht absichern | [TLS-Fehler beheben](betrieb-transportabsicherung.md#eine-gescheiterte-verbindung-beheben) |
 | `CONNECTOR_CONFIGURATION_INVALID` | Ungültige [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen), oder die Liste nennt ein Ziel mit wirksamer Abbildung nicht (`target`, `tenantId`) | Liste korrigieren |

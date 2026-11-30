@@ -88,8 +88,11 @@ gezählte Grenzen gehören zur ausgelieferten Policy**.
    Bedingung des Frameworks.
 8. **Lesesicht.** Die Sicht ist ein Vertrag in `blf-api`, den der Persistenzadapter über `PolicyDataSource` bildet. Sie
    gilt allein in der Transaktion der Operation und für ihren Mandanten bzw. die Installation, kennzeichnet ruhende
-   Beziehungen und führt unbestimmte Werte als unbestimmt und pseudonymisierte nur als Form. Vertragsfälle je Adapter
-   prüfen das (`SPEC-388` Nr. 7).
+   Beziehungen und führt unbestimmte Werte als unbestimmt und pseudonymisierte nur als Form. Zu einem noch nicht
+   angelegten Objekt trägt die Anfrage für ein pseudonymisiertes Attribut weder Klartext noch Form, allein dass ein Wert
+   vorgeschlagen ist, sodass Verbote, die ihn brauchen, zutreffen
+   ([`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 h)).
+   Vertragsfälle je Adapter prüfen das (`SPEC-388` Nr. 7).
 
 ## Verglichene Alternativen
 

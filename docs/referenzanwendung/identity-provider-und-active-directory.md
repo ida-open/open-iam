@@ -129,6 +129,7 @@ Für Objekte und Relationen gilt an ihrer Schnittstelle:
 | Aufruf | Angaben |
 |---|---|
 | `POST /v1/objects` | `commandId`, `typeId`, `properties`, wahlweise `relations` und `schemaVersion` |
+| `POST /v1/objects/search` | Suche nach Gleichheit: `typeId`, `attributeId`, `value`, wahlweise `cursor` und `limit` im Anfragerumpf; nach einem pseudonymisierten Attribut nur so |
 | `PATCH /v1/objects/{id}` | `commandId`, `properties`, wahlweise `addRelations`, `removeRelations`, `schemaVersion`; `typeId` als Query-Parameter, erwartete Version in `If-Match` |
 | `GET /v1/objects/{id}`, `GET /v1/relations/{id}` | `typeId` bzw. `relationTypeId` als Query-Parameter |
 | `DELETE /v1/objects/{id}`, `DELETE /v1/relations/{id}` | `typeId` bzw. `relationTypeId` und `commandId` als Query-Parameter, erwartete Version in `If-Match` |

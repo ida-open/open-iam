@@ -93,7 +93,10 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
    Aussteller ist ausdrücklich genau eine Angabe festgelegt, eine nicht leere Liste der Mandanten, für die er gilt, oder
    alle mit Begründung; einen Default gibt es nicht. Einen Aufruf für einen anderen Mandanten, auch eine Aktion der
    Mandantenverwaltung an ihm, weist er mit `ACCESS_DENIED` vor jedem Datenzugriff ab, gleich woher er den Mandanten
-   nimmt ([`SPEC-300`](../../../spec/specification.md#spec-300--mandantenkontext-und-isolation) Nr. 2 e), `ISO-09`). Der
+   nimmt ([`SPEC-300`](../../../spec/specification.md#spec-300--mandantenkontext-und-isolation) Nr. 2 e), `ISO-09`). Die
+   Liste der Mandanten nennt allein die, für die der Aussteller gilt. Weist ein Adapter
+   einen gültig authentisierten Aufruf so ab, erfasst er das über einen Port im Audit der Installation, weil sonst kein
+   Nachweis eines Zugriffsversuchs über die Mandantengrenze entstünde. Der
    OIDC-Adapter setzt das in seiner Konfiguration um
    ([ADR-0016](0016-identity-provider-und-provisioning-connector-integration.md)).
 3. **Isolation im Persistenzadapter.** Der Adapter setzt die Mandantenkennung in jede Abfrage und jede Mutation; die
@@ -127,7 +130,9 @@ erzwingt die Mandantenkennung in jeder Abfrage und Mutation**
      Mandanten selbst; aufheben kann nur der Installationsverwalter.
    - c) **Anlegen.** Das Anlegen nimmt nur die Kennung des Mandanten. Das Framework bestimmt weder einen ersten
      Principal noch eine erste Berechtigung im neuen Mandanten; wer sie vergibt, liegt bei der Anwendung.
-   - d) **Löschen.** Beim Löschen entfernt die Installation die Schlüssel der Pseudonymisierung des Mandanten; den
+   - d) **Löschen.** Beim Löschen lässt die Installation die Schlüssel der Pseudonymisierung des Mandanten über den Port
+     vernichten, bevor er als gelöscht gilt ([ADR-0027](0027-pseudonymisierung-im-framework.md)); der Löschlauf ist ab
+     seinem Beginn nicht zurücknehmbar ([`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung)); den
      Signaturschlüssel der Audit-Prüfpunkte und seinen Verifikationsschlüssel nicht vor Ablauf der Audit-Aufbewahrung
      seiner Ereignisse ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)).
 7. **Kern.** Der Mandantenkontext an den Ports ist ein generisches Konzept des Kerns; die Mandantenverwaltung liegt in
@@ -176,7 +181,8 @@ Zur Bindung eines Ausstellers an Mandanten:
   denen, für die er gilt; die Vertrauensgrenze ist der konfigurierte Aussteller
   ([`SPEC-091`](../../../spec/specification.md#spec-091--inbound-oidc-vertrauensgrenze)).
 - Negativ: Die Bindung der Aussteller erzwingt der Driving Adapter; bei einem eigenen belegt sie allein der
-  Vertragsfall, und ein Aufruf, der keinen Mandanten nennt, unterliegt ihr nicht.
+  Vertragsfall, und ein Aufruf, der keinen Mandanten nennt, unterliegt ihr nicht, außer der Liste der Mandanten, der
+  der Adapter die zulässigen Mandanten übergibt.
 - Negativ: Datenhaltung, Last und Ausfall teilen sich alle Mandanten einer Installation; Appends der Audit-Kette
   serialisieren nur je Mandant ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)).
 - Negativ: Jeder Port, jedes Ereignis und jeder Testfall trägt den Mandantenkontext; ein Aufruf ohne ihn ist ein Fehler.

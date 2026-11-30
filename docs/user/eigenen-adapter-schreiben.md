@@ -239,7 +239,13 @@ sind Broker und Workflow-Engine nicht erforderlich.
    Aussteller ausdrücklich eine nicht leere Liste oder alle mit Begründung, ohne Voreinstellung, und `ACCESS_DENIED`
    für jeden anderen Mandanten, lesend, schreibend und bei der Mandantenverwaltung, gleich woher der Mandant stammt.
    Konfigurationen ohne oder mit beiden Angaben weisen Sie ab. Der Vertragsfall zur Bindung der Aussteller prüft das
-   mit zwei Ausstellern, einem allein für A und einem für alle.
+   mit zwei Ausstellern, einem allein für A und einem für alle. Der Liste der Mandanten übergeben Sie dieselben
+   Mandanten. Weisen Sie einen gültig authentisierten Aufruf ab, weil sein Aussteller für den Mandanten nicht gilt,
+   rufen Sie vor Ihrer Antwort `IssuerRejectionPort.record(issuer, principalId, tenantId, correlationId)` auf; scheitert
+   das, antworten Sie mit seinem Fehler, ohne den Aufruf auszuführen. Der Port verlangt `INSTALLATION_ID`.
+   Nehmen Sie den Suchwert eines pseudonymisierten Attributs allein im Inhalt einer Anfrage an, nie in ihrer Adresse,
+   und sagen Sie in `AttributeQuery.addressUse`, was die Adresse trug: `NONE`, `VALUE` (den Suchwert) oder `OTHER`
+   (Parameter, wo Ihre Schnittstelle keine nimmt). Das Feld hat keine Voreinstellung.
 6. Geben Sie die Fehlercodes weiter und ordnen Sie sie Ihrem Transport zu. Ein Consumer ist idempotent: Nachrichten
    können mehrfach kommen, eine Reihenfolge folgt aus dem Schlüssel nicht. Geben Sie jedem ändernden Aufruf eine
    [`commandId`](komposition.md#wiederholungen-sicher-machen), die Ihr Client bei einer Wiederholung unverändert
@@ -301,15 +307,20 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 - `SystemRoleProvider`: `roles(tenantId, issuer, principalId)` nennt die Systemrollen eines Principals; es gibt allein
   `security-officer`. Das Framework fragt je Entscheidung. Wem Sie die Rolle zuteilen, bestimmen Sie; ohne Adapter
   hält sie niemand.
-- `PseudonymKeyProvider`: `activeKeyId(tenantId, purpose)`, `keyState(tenantId, keyId)`,
-  `mac(tenantId, keyId, input)`, `seal(tenantId, keyId, plaintext, aad)`, `open(tenantId, keyId, sealed, aad)` und
-  `randomBytes(n)`. Zwecke sind `MAC` und `VAULT` mit verschiedenen Schlüsseln je Mandant; das Schlüsselmaterial
-  verlässt Ihre Verwahrung nicht. Je Zweck ist genau ein Schlüssel aktiv, nie ein widerrufener oder kompromittierter;
-  ein ruhender bleibt lesbar. `keyState` nennt `keyId`, `purpose`, `validFrom` und, soweit gesetzt, `retiredAt`,
-  `revokedAt`, `compromisedFrom` und `destroyedAt`. `randomBytes` liefert Zufall eines Generators der Klassen DRG.3,
-  DRG.4, DRT.1, PTG.3 oder NTG.1 nach AIS 20/31; den Nachweis führt der Betreiber. Jede Änderung eines Schlüsselzustands
-  melden Sie, sodass das Framework sie auditiert. Ohne bestimmbaren aktiven Schlüssel scheitert die Mutation mit
-  `PSEUDONYMIZATION_UNAVAILABLE`; siehe [Pseudonymisierung](pseudonymisierung.md).
+- `PseudonymKeyProvider`: `keys(tenantId)`, `activeKeyId(tenantId, purpose)`, `keyState(tenantId, keyId)`,
+  `mac(tenantId, keyId, input)`, `seal(tenantId, keyId, plaintext, aad)`, `open(tenantId, keyId, sealed, aad)`,
+  `randomBytes(n)` und `destroyKeys(tenantId)`. Zwecke sind `MAC` und `VAULT` mit verschiedenen Schlüsseln je Mandant;
+  das Schlüsselmaterial verlässt Ihre Verwahrung nicht. Je Zweck ist genau ein Schlüssel aktiv, nie ein widerrufener
+  oder kompromittierter; ein ruhender bleibt lesbar. Ein später eingeführter Schlüssel eines Zwecks trägt ein späteres
+  `validFrom` als jeder frühere; daran erkennt das Framework, welcher Tresorschlüssel der neuere ist. `keyState` nennt
+  `keyId`, `purpose`, `bits`, `validFrom` und, soweit gesetzt, `retiredAt`, `revokedAt`, `compromisedFrom` und
+  `destroyedAt`; `keys` nennt diesen Stand für jeden Schlüssel, den der Mandant je hatte, auch für vernichtete, und
+  wirft, statt eine verkürzte Liste zu liefern. `randomBytes` liefert Zufall eines Generators der Klassen DRG.3, DRG.4,
+  DRT.1, PTG.3 oder NTG.1 nach AIS 20/31; den Nachweis führt der Betreiber. Änderungen melden Sie nicht: Das Framework
+  liest den Bestand und auditiert, was sich geändert hat. `destroyKeys` vernichtet beim Löschen eines Mandanten alle
+  seine Schlüssel und liefert `DESTROYED`; lassen Sie den Betreiber vernichten, liefern Sie `PENDING`, bis er es Ihrem
+  Adapter bestätigt hat. Ohne bestimmbaren aktiven Schlüssel scheitert die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`;
+  siehe [Pseudonymisierung](pseudonymisierung.md).
 - `DeletionLogArchive`, `DurableMarkArchive`: `append` ist erst mit dem Commit erfolgreich; nur anfügen, Wiederholungen
   ohne zweite Wirkung; `list` je Mandant seitenweise in der Reihenfolge des Vertrags; `purge` entfernt allein die
   Vermerke eines Mandanten. Unabhängig vom Backup der Datenhaltung
@@ -331,11 +342,13 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
 - `ProvisioningTarget`: `targetType`, `checkMapping`, `readState`, `apply`, `listAccounts`.
   - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`, Eigentumsnachweis)
-    und nennt je Verstoß den Feldpfad ohne Wert. Legt eine Abbildung Identitäten auf eine Klasse, deren Rechte mehrere
-    nutzen können (etwa Gruppe, annehmbare Rolle, Dienstkonto), melden Sie `identityOnMultiUserClass` wahr, sonst
-    falsch; gewöhnliche Benutzerkonten zählen nicht dazu. Bei einer Gruppenklasse melden Sie außerdem `accountDelete`
-    falsch und löschen nie eine Gruppe. Das Framework kennt Ihre Klassen nicht und prüft die Meldung nicht: Von ihr
-    hängt ab, ob [Rollen mit Rechten dort eine Genehmigung
+    und nennt je Verstoß den Feldpfad ohne Wert. Bildet Ihr Ziel die externe Kennung oder den Namen eines Objekts aus
+    weiteren Feldern als Abgleichsmerkmal, `namingAttribute` und JDBC-Schlüsselspalten, nennen Sie diese in
+    `identifyingFields`: Das Framework weist dort pseudonymisierte Attribute ab und prüft Ihre Angabe nicht. Legt eine
+    Abbildung Identitäten auf eine Klasse, deren Rechte mehrere nutzen können (etwa Gruppe, annehmbare Rolle,
+    Dienstkonto), melden Sie `identityOnMultiUserClass` wahr, sonst falsch; gewöhnliche Benutzerkonten zählen nicht
+    dazu. Bei einer Gruppenklasse melden Sie außerdem `accountDelete` falsch und löschen nie eine Gruppe. Das Framework
+    kennt Ihre Klassen nicht und prüft die Meldung nicht: Von ihr hängt ab, ob [Rollen mit Rechten dort eine Genehmigung
     brauchen](ziele-und-quellen.md#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben).
   - Melden Sie `serviceAccount` für ein Konto, unter dem ein Programm selbst handelt und das weder angelegt noch
     gelöscht werden darf: Das Framework ordnet es allein einer Dienstidentität nach Bestätigung zu, verlangt für Rollen

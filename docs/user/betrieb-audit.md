@@ -108,12 +108,14 @@ Signaturschlüssel ist erreichbar. Zum Entfernen aus dem Archiv muss die
 
 **Erfolg:** Kein `finding`, und `verification` ist weder `NOT_EXECUTED` noch enthält sie einen Befund `MANIPULATION`.
 `verification` fehlt, wenn nichts
-festgeschrieben wurde oder die gesamte Kette eines gelöschten Mandanten entfernt ist.
+festgeschrieben wurde oder die gesamte Kette eines gelöschten Mandanten entfernt ist. Das Entfernen einer solchen Kette
+steht als `AUDIT_CHAIN_REMOVED` im Audit der Installation; ohne diesen Eintrag entfernt der Lauf nichts.
 
 **Wenn es scheitert:**
 
 - `finding` `CHECKPOINT_SIGNING_UNAVAILABLE`: Der Prüfpunkt ließ sich nicht signieren, und der Lauf entfernt nichts.
   Stellen Sie den Schlüssel bereit und rufen Sie erneut auf.
+- `INSTALLATION_CONFIGURATION_INVALID`: Zum Entfernen der Kette eines gelöschten Mandanten fehlt `INSTALLATION_ID`.
 - `TENANT_UNKNOWN`, `NOT_INITIALIZED`, `PERSISTENCE_UNAVAILABLE`.
 
 **Grenzen:** Die Prüfpunkte im Abstand `AUDIT_CHAIN_SIGNING_INTERVAL` erzeugt ein Worker des Frameworks von selbst;
@@ -130,14 +132,17 @@ unbegrenzt, und auch die Schlüssel gelöschter Mandanten bleiben dauerhaft.
 **Schritte:**
 
 1. Setzen Sie `AUDIT_ARCHIVE_RETENTION` je Installation. Die Frist rechnet ab Erfassung des Ereignisses, gilt für alle
-   Mandanten und die Installation und ist mindestens `AUDIT_ONLINE_RETENTION` (12 Monate).
-2. Initialisieren Sie.
+   Mandanten und die Installation und ist mindestens `AUDIT_ONLINE_RETENTION`.
+2. Soll ein Ereignis länger im Online-Speicher bleiben, verlängern Sie `AUDIT_ONLINE_RETENTION` (Voreinstellung
+   12 Monate). Kürzer als 12 Monate geht nicht.
+3. Initialisieren Sie.
 
 **Erfolg:** Bei jedem [Aufruf des Aufbewahrungsverfahrens](#das-aufbewahrungsverfahren-ausführen) wandern Ereignisse
 nach der Online-Frist unverändert ins Archiv; nach Ablauf der Archivfrist entfernt es sie als zusammenhängenden Anfang
 der Kette, mit Audit `AUDIT_RETENTION` und neuem Prüfpunkt.
 
-**Wenn es scheitert:** `AUDIT_CONFIGURATION_INVALID` (Frist unter der Online-Frist); die bisherige Konfiguration bleibt.
+**Wenn es scheitert:** `AUDIT_CONFIGURATION_INVALID` (Frist unter der Online-Frist, oder Online-Frist unter 12 Monaten);
+die bisherige Konfiguration bleibt.
 
 **Grenzen:** Jede andere Änderung oder Entfernung eines Ereignisses wird mit `AUDIT_EVENT_IMMUTABLE` abgewiesen.
 

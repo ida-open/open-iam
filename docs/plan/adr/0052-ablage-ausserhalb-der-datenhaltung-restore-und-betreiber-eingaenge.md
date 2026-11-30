@@ -91,8 +91,11 @@ begründete Abschaltung und Betreiber-Eingänge ohne Sicherheitskontext**.
    ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)). **Die Löschung gewinnt:** Was der Stand der
    Datenhaltung noch auf das Objekt oder vom Objekt führt (Beziehungen, auch verwaltete, Zuweisungen,
    Zugriffsdatensätze), wird beim Anwenden entfernt bzw. beendet und auditiert, auch wo es sonst das Löschen hindert;
-   offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht das nicht
-   ([`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g)).
+   offene Zugriffsanfragen, die das Objekt nennen, scheitern. Andere Objekte löscht das nicht. Einen als gelöscht
+   ausgewiesenen Mandanten sperrt das Anwenden allein und dauerhaft, bis ihn der Löschlauf entfernt hat; die
+   Installation bedient die übrigen und meldet die ausstehende Löschung, weil sie sonst an einem gescheiterten Lauf
+   stillstünde ([`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung) Nr. 7,
+   [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g)).
 5. **Restore.** Gibt der Betreiber ihn bei der Initialisierung an, laufen vor dem Anwenden: die ausgewiesene Lücke im
    Audit mit neuer Absicherung ([ADR-0023](0023-audit-aufbewahrung-und-manipulationserkennung.md)), der Entfall offener
    Anforderungen der Principal-Zuordnung, das Schließen offener Öffnungen und das Verwerfen von Läufen, offenen

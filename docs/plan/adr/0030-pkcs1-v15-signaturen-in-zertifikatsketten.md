@@ -114,7 +114,8 @@ Abgleich mit der Richtlinie
 Zeile 22, Zeile 23 und Zeile 26); sie ist eine Entscheidung des Betreibers bzw. des Entwicklers der Anwendung, kein
 Befehl eines Clients zur Laufzeit
 ([`SPEC-267`](../../../spec/specification.md#spec-267--tls-profil-der-transportabsicherung) Nr. 11). Für die Signaturen
-der Zugriffstokens bleibt es bei 3000 Bit ([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
+der Zugriffstokens gilt eine eigene Mindestlänge je Aussteller
+([ADR-0029](0029-zulassung-von-rs256-trotz-tr-02102-1.md)).
 
 Die Voreinstellung bleibt bei 3000 Bit, auch wenn verbreitete Ziele darunter liegen: Zu AWS IAM, IAM Identity Center,
 Microsoft Entra ID und Microsoft Graph baut das System in der Voreinstellung keine Verbindung auf
@@ -126,6 +127,7 @@ Abweichung und die Einstellung; `make operator-guide-check` prüft den Abschnitt
 [`SPEC-067`](../../../spec/specification.md#spec-067--sbom-manifest-und-artefaktzuordnung)). Ist ein solcher Endpunkt
 der OIDC-Issuer, gilt die Lockerung nur für die Verbindung `oidc-issuer`; die übrigen Verbindungen und die Ziele
 behalten 3000, und die Betreiberanleitung nennt das im Abschnitt „OIDC-Issuer mit RSA-2048-Endzertifikat“ (Nr. 12 c)).
+Die Lockerung betrifft allein das Zertifikat der Verbindung, nicht die Signaturschlüssel der Tokens.
 
 Die Rückrufprüfung bleibt auch dort in der Voreinstellung, wo die Gegenstelle keinen Rückrufstatus bereitstellt. Für die
 Datenhaltung von `blf-persistence-postgresql` endet dann der Start des Frameworks mit `TRANSPORT_NOT_SECURED` ohne

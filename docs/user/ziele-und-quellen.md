@@ -419,7 +419,8 @@ Personen beantragt, rezertifiziert, gesperrt und entzogen werden.
 - der Service-Account trägt keine Rolle des Clients `realm-management`, auch nicht über eine Gruppe oder eine
   zusammengesetzte Rolle, und keine Verwaltungsrechte auf anderem Weg: Rechte aus feingranularen
   Administrationsberechtigungen erkennt das Framework nicht,
-- das Quellattribut des Abgleichsmerkmals ist nicht pseudonymisiert,
+- das Quellattribut des Abgleichsmerkmals ist nicht pseudonymisiert (eine Abbildung mit pseudonymisiertem
+  Abgleichsmerkmal wird nicht freigegeben),
 - ein [Keycloak-Ziel mit freigegebener Abbildung](#ein-ziel-einrichten-und-ändern), deren Positivliste die Rollen und
   Gruppen nennt, und [begrenzte Rechte im Ziel](betrieb-rechte-im-ziel.md#keycloak-keycloak),
 - eine verantwortliche Person für das Programm und eine zweite, die zuordnet,
@@ -466,8 +467,8 @@ einer Person geprüft.
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
-| Service-Account fehlt im Bericht | Keine Dienstidentität trägt seinen Namen, oder das Attribut dafür ist pseudonymisiert: Dann lässt er sich nicht zuordnen. Zugeordnete erscheinen unabhängig vom Namen |
-| `ADOPTION_NOT_ALLOWED` | Identität ist keine Dienstidentität, es ist der Service-Account des Connectors selbst, er ist ausgenommen, er trägt Verwaltungsrechte (`NOT_ASSIGNABLE`), oder das Attribut des Abgleichsmerkmals ist pseudonymisiert |
+| Service-Account fehlt im Bericht | Keine Dienstidentität trägt seinen Namen, oder ein Release hat das Attribut dafür nachträglich pseudonymisiert: Dann lässt er sich nicht zuordnen. Zugeordnete erscheinen unabhängig vom Namen |
+| `ADOPTION_NOT_ALLOWED` | Identität ist keine Dienstidentität, es ist der Service-Account des Connectors selbst, er ist ausgenommen, er trägt Verwaltungsrechte (`NOT_ASSIGNABLE`), oder ein Release hat ein Attribut, aus dem die Abbildung das Abgleichsmerkmal oder die Kennung bildet, nachträglich pseudonymisiert |
 | `FOUR_EYES_VIOLATION` | Die verantwortliche Person ordnet zu: eine andere Person |
 | `ROLE_APPROVAL_REQUIRED` | Direkte Zuweisung, oder beim Zuordnen bestehen welche: entziehen, beantragen, neue Vorschau |
 | Auftrag mit `MAPPING_VIOLATION` | Es gibt keinen Benutzer dieses Namens: Client bzw. Service-Account anlegen lassen. Das Framework legt ihn nie an |
@@ -540,8 +541,8 @@ die Identität unter Sperre oder ist sie ausgetreten, ist das neue Konto danach 
 
 **Wenn es scheitert:**
 
-- Es fehlt im Bericht: Das Abgleichsmerkmal nennt es nicht, oder bei einem Service-Account ist das Attribut
-  pseudonymisiert.
+- Es fehlt im Bericht: Das Abgleichsmerkmal nennt es nicht, oder bei einem Service-Account wurde das Attribut
+  nachträglich pseudonymisiert.
 - `AMBIGUOUS`: Es trägt ein anderes Abgleichsmerkmal als das zuvor verwaltete, oder mehrere Konten treffen die
   Identität.
 - `NOT_ASSIGNABLE` bzw. `ADOPTION_NOT_ALLOWED`: Die Identität ist bereits `DELETED`, oder ein neuer Service-Account
@@ -966,6 +967,10 @@ grant { kind, name, qualifier? }
 - Ein `grant` außerhalb der `positiveList` wird beim Vorlegen nicht abgewiesen, sondern erst am Auftrag
   (`PRIVILEGE_EXCEEDED`).
 - `correlation` ist das Abgleichsmerkmal; wo das Ziel das Feld festlegt (Keycloak: `username`), gilt allein dieses.
+- Abgleichsmerkmal, `namingAttribute`, JDBC-Schlüsselspalten und jedes Feld, aus dem das Ziel Kennung oder Namen bildet,
+  nehmen kein [pseudonymisiertes Attribut](pseudonymisierung.md#die-pseudonymisierung-einrichten)
+  (`CONNECTOR_CONFIGURATION_INVALID`). Macht ein Release ein solches Attribut nachträglich pseudonymisiert, enden
+  Aufträge zum Anlegen und Ändern mit `MAPPING_VIOLATION`, bis eine neue Abbildung freigegeben ist; Entzüge wirken.
 
 | Ziel | `scope` | `objectClass` | `kind` der Zuordnung | Weitere Felder |
 |---|---|---|---|---|

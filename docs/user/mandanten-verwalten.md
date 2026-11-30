@@ -18,7 +18,8 @@ eingebunden und fehlt sie, scheitert die Initialisierung (`INSTALLATION_CONFIGUR
 Principals, die verwalten, [gilt für die Mandanten](komposition.md#den-mandanten-eines-aufrufs-bestimmen), an denen
 sie handeln: Jede Aktion an einem Mandanten, auch das Anlegen, zählt als Aufruf für ihn. Nennt der Aussteller seine
 Mandanten als Liste, ergänzen Sie eine neue Kennung in der Konfiguration und initialisieren damit, bevor jemand den
-Mandanten anlegt.
+Mandanten anlegt. Die Liste der Mandanten nennt ebenso allein die, für die der Aussteller gilt. Eine Abweisung, weil der
+Aussteller nicht für den Mandanten gilt, steht im Audit der Installation (`ISSUER_TENANT_REJECTED`).
 
 1. Teilen Sie `tenant.manage` zu. Mit der ausgelieferten Policy entscheidet allein das **Berechtigungsmodell der
    Installation** bzw. Ihre eigene Policy
@@ -154,7 +155,9 @@ Auditiert. Prüfen Sie, was Sie während der Sperre direkt in Zielen geändert h
 2. Beachten Sie, [was während der Sperre nicht wirkt](#einen-mandanten-sperren): Der vorgemerkte Mandant ist gesperrt.
 3. Rufen Sie das Löschen auf. Der Mandant ist `DELETION_PENDING`; die Frist beginnt.
 4. Nach Ablauf löscht das Framework ihn und seine Daten, zeitgesteuert, idempotent und auditiert (Auslöser „System“);
-   ein während eines Ausfalls fälliger Übergang wird nachgeholt.
+   ein während eines Ausfalls fälliger Übergang wird nachgeholt. Hat das Löschen begonnen, lässt es sich nicht mehr
+   zurücknehmen. Bei Pseudonymisierung lässt das Framework danach die Schlüssel des Mandanten
+   [über den Port vernichten](#schlüssel-nach-dem-löschen-vernichten); bis dahin bleibt er `DELETION_PENDING`.
 
 **Wenn es scheitert:** `TENANT_TRANSITION_INVALID`, `TENANT_CONFIGURATION_INVALID` (ungültige Frist), Zugriff
 verweigert.
@@ -165,7 +168,7 @@ Aufbewahrung; entfernt werden sie nur, wenn der Betreiber das
 [Aufbewahrungsverfahren](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) auch für den gelöschten Mandanten
 aufruft.
 
-**Ablage:** Beim Löschen schreibt das Framework einen Eintrag in das Löschprotokoll der
+**Ablage:** Mit dem Beginn des Löschens schreibt das Framework einen Eintrag in das Löschprotokoll der
 [Ablage](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) und entfernt dort die Vermerke des Mandanten.
 Scheitert das, setzt der nächste Lauf fort, und der Mandant ist noch nicht `DELETED`; die Einträge des Löschprotokolls
 bleiben. Bei abgeschalteter Ablage entfällt dieser Schritt.
@@ -188,17 +191,22 @@ Vorgang innerhalb des Mandanten.
 
 **Erfolg:** Die Frist bricht ab, der Mandant ist `ACTIVE` bzw. nach Schritt 2 `SUSPENDED`, die Daten sind vollständig.
 
-**Wenn es scheitert:** `TENANT_TRANSITION_INVALID` (nicht vorgemerkt oder Frist abgelaufen).
+**Wenn es scheitert:** `TENANT_TRANSITION_INVALID` (nicht vorgemerkt, Frist abgelaufen oder Löschen begonnen, auch ein
+nach einem Restore erneut gelöschter Mandant).
 
 ## Schlüssel nach dem Löschen vernichten
 
-**Wann:** nach dem Löschen eines Mandanten. **Wer:** der Betreiber. Die Schlüssel enden nicht alle zugleich.
+**Wann:** beim und nach dem Löschen eines Mandanten. **Wer:** der Betreiber. Die Schlüssel enden nicht alle zugleich.
 
-**Voraussetzungen:** Der Mandant ist `DELETED`.
+**Voraussetzungen:** Der Mandant ist im Löschen oder `DELETED`.
 
 **Schritte:**
 
-1. Vernichten Sie nach `DELETED` die Schlüssel der Pseudonymisierung, des Tresors und des `LookupKeyProvider`.
+1. Die Schlüssel der Pseudonymisierung und des Tresors lässt das Framework während des Löschens über
+   `PseudonymKeyProvider` vernichten. Vernichtet Ihr Adapter nicht selbst, vernichten Sie die Schlüssel und bestätigen
+   Sie es ihm. Bis dahin bleibt der Mandant `DELETION_PENDING`; das zeigen die Metrik `iam.tenant.erasure.pending`
+   (Sekunden seit Beginn) und ein Logeintrag `WARN`. Die Schlüssel des `LookupKeyProvider` vernichten Sie nach
+   `DELETED`.
 2. Bewahren Sie die Schlüssel der Audit-Absicherung **bis zum Ablauf der Aufbewahrung** auf
    ([Schlüssel und Zeitpunkte](#nachschlagen-schlüssel-eines-gelöschten-mandanten)).
 3. Verwahren Sie den Absicherungsschlüssel getrennt von der Datenhaltung des Audits und nehmen Sie ihn in Ihre
@@ -225,7 +233,7 @@ Suchen Sie Code oder Verhalten in [Fehlerbilder](#nachschlagen-fehlerbilder) und
 
 | Schlüssel | Was Sie tun |
 |---|---|
-| Schlüsselsatz der Pseudonymisierung und Schlüssel des Tresors | nach dem Löschen vernichten; die Pseudonyme sind dann nicht mehr zuzuordnen |
+| Schlüsselsatz der Pseudonymisierung und Schlüssel des Tresors | während des Löschens, vor `DELETED`; verlangt über den Port; die Pseudonyme sind dann nicht mehr zuzuordnen |
 | Schlüssel des `LookupKeyProvider` (Principal-Zuordnung, Quellen, Ausnehmungen) | nach dem Löschen vernichten |
 | Schlüssel zum Signieren und Prüfen der Audit-Absicherung | **erst nach Ablauf der Aufbewahrung** der Audit-Ereignisse, nie früher |
 
@@ -236,6 +244,7 @@ Suchen Sie Code oder Verhalten in [Fehlerbilder](#nachschlagen-fehlerbilder) und
 | `TENANT_CONTEXT_MISSING` | Kein Mandant gesetzt | Quelle des Kontexts im Driving Adapter prüfen (etwa Claim) |
 | `TENANT_CONTEXT_AMBIGUOUS` | Zwei Quellen nennen verschiedene Mandanten | Eine Quelle festlegen oder angleichen |
 | `TENANT_SUSPENDED` | Gesperrt oder zur Löschung vorgemerkt | Sperre aufheben bzw. Vormerkung vor Fristende zurücknehmen |
+| Mandant bleibt nach Fristende `DELETION_PENDING` | Vernichtung der Pseudonymisierungsschlüssel nicht bestätigt, Ablage nicht erreichbar oder Löschlauf gescheitert | Logeintrag lesen, Ursache beheben bzw. Vernichtung bestätigen; der nächste Lauf setzt fort |
 | Ein vorhandenes Objekt wird als nicht vorhanden gemeldet | Es gehört einem anderen Mandanten | Mandantenkontext prüfen |
 | Verwaltungsaufruf mit Zugriff verweigert abgewiesen | `tenant.manage` fehlt, der Aufruf trägt einen Mandantenkontext (außer `suspendOwn`), oder der Aussteller gilt nicht für den Mandanten | Berechtigung vergeben, Kontext weglassen, [Mandanten des Ausstellers](komposition.md#den-mandanten-eines-aufrufs-bestimmen) ergänzen |
 | Der Mandanten-Admin kann den eigenen Mandanten nicht sperren | `tenant.suspend-own` fehlt | Policy des Mandanten ergänzen |
@@ -253,7 +262,7 @@ Suchen Sie Code oder Verhalten in [Fehlerbilder](#nachschlagen-fehlerbilder) und
 |---|---|---|
 | `ACTIVE` | aktiv | sperren, zur Löschung vormerken |
 | `SUSPENDED` | gesperrt | aufheben, zur Löschung vormerken |
-| `DELETION_PENDING` | gesperrt und vorgemerkt | Vormerkung vor Fristende zurücknehmen; nach Fristende löscht das Framework |
+| `DELETION_PENDING` | gesperrt und vorgemerkt | Vormerkung vor Fristende zurücknehmen, solange das Löschen nicht begonnen hat; nach Fristende löscht das Framework |
 | `DELETED` | gelöscht | keine |
 
 ## Hintergrund

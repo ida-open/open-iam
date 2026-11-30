@@ -127,6 +127,9 @@ dasteht.
 
 - Das Gebiet ist für einen Review-Lauf zu groß; Befunde bleiben unentdeckt. — **Ausgang:** bei Closure.
 - Die Korrekturen erzeugen Fehler, die die Nachschau der behobenen Stellen nicht sieht. — **Ausgang:** bei Closure.
+- HIGH aus dem Folgelauf zu `slice-013` (`docs/reviews/2026-11-30-slice-013-folgelauf.md`, `F2-X-1`): Das Lastenheft
+  sagt, kein Lauf lege eine gelöschte Identität neu an; `SPEC-362` Nr. 3 nimmt eine Quelle mit anderem
+  Korrelationsmerkmal aus. Die Bedrohung führt auch `slice-009` (`THR-043`). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

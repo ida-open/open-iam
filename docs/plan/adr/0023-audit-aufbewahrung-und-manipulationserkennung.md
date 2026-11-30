@@ -42,7 +42,8 @@
 ## Kontext
 
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) verlangt append-only erfasste
-Audit-Ereignisse mit 12 Monaten im Online-Speicher und danach im Archiv bis zum Ablauf der regulatorischen Frist;
+Audit-Ereignisse mit mindestens 12 Monaten im Online-Speicher und danach im Archiv bis zum Ablauf der regulatorischen
+Frist;
 [`LH-QA-13`](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
 verlangt, dass eine Manipulation am Audit-Speicher erkennbar ist, eine verfahrensgemäße Entfernung die Prüfung der
 übrigen Ereignisse aber besteht. Der Anwendungspfad lehnt Änderung und Löschung ab
@@ -100,14 +101,18 @@ Laufzeit-Signaturverfahren signiert sind** ([`SPEC-123`](../../../spec/specifica
    Seine Audit-Ereignisse und Prüfpunkte bleiben bis zum Ablauf ihrer Aufbewahrung, und das Aufbewahrungsverfahren
    setzt dafür weiterhin Prüfpunkte. Sein Signaturschlüssel und sein Verifikationsschlüssel werden deshalb nicht vor
    Ablauf der Audit-Aufbewahrung seiner Ereignisse vernichtet; die Schlüssel der Pseudonymisierung (`MAC`, `VAULT`)
-   und sein Tresor werden dagegen beim Löschen entfernt. Welcher Schlüssel wann vernichtet wird, legt die Spezifikation
-   fest
+   werden dagegen vernichtet und sein Tresor entfernt, bevor er als gelöscht gilt
+   ([ADR-0027](0027-pseudonymisierung-im-framework.md)). Entfernt das Aufbewahrungsverfahren zuletzt die ganze Kette
+   eines gelöschten Mandanten, erfasst dieselbe Transaktion das im Audit der Installation, weil sonst nichts mehr
+   belegte, dass und wann entfernt wurde ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis)).
+   Welcher Schlüssel wann vernichtet wird, legt die Spezifikation fest
    ([`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
 6. Ereignisse und Prüfpunkte liegen in derselben Datenhaltung und werden gemeinsam gesichert und wiederhergestellt; ein
    Restore, den der Betreiber bei der Initialisierung angibt
    ([ADR-0056](0056-ausdrueckliche-initialisierung-und-integrationen.md)), ist für jeden Mandanten ein erfasstes
    Ereignis seiner Kette, das die Lücke ausweist, sodass die Prüfung sie von Manipulation unterscheidet; ohne die Angabe
-   wird keine Lücke erfasst
+   wird keine Lücke erfasst. Nennt der Betreiber die letzte bekannte Prüfpunktnummer nicht, vergibt das Framework die
+   neue Nummer aus dem Zeitpunkt der Wiederherstellung oberhalb jeder verlorenen, sodass die Lücke beschränkt bleibt
    ([`SPEC-222`](../../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel)).
    Ein getrennter Ablageort der Prüfpunkte würde nach einem Restore auf Prüfpunkte zeigen, deren Kopf es nicht mehr
    gibt.

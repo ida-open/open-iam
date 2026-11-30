@@ -220,7 +220,9 @@ Security Officer. Wer die Liste ändert, bestimmt, wer Stände erzeugen kann.
 1. Erstellen Sie außerhalb einen neuen Stand.
 2. Lassen Sie ihn von zwei Personen unterschreiben.
 3. Übergeben und aktivieren Sie ihn. Das Aktivieren braucht nie eine Erlaubnis der Policy, ebenso wenig die Übergabe
-   eines Stands mit beiden Unterschriften.
+   eines Stands mit beiden Unterschriften. Der Principal darf aber keiner nicht aktiven Identität zugeordnet sein
+   (gesperrt, ausgetreten, beurlaubt, noch nicht eingetreten, gelöscht): Nehmen Sie dann einen Principal ohne
+   Zuordnung.
 
 **Wenn es scheitert:** [Fehlerkennungen der Freigabe](#nachschlagen-fehlerkennungen-der-freigabe).
 
@@ -378,7 +380,9 @@ Identitätsverwaltung bestätigt niemand. Nach einem Restore ist eine verlorene 
 **Schritte:**
 
 1. Setzen Sie `PolicyPort` um. Ihre Umsetzung verweigert ohne zutreffende Erlaubnis und bei nicht auswertbarer Policy,
-   verzögert keinen Entzug durch Zwischenspeicher, trennt Mandanten und verweigert nicht aktive Identitäten.
+   verzögert keinen Entzug durch Zwischenspeicher, trennt Mandanten und verweigert nicht aktive Identitäten. Beim
+   Anlegen erhält sie für pseudonymisierte Attribute keinen Wert, allein ihre Kennung in `proposedProtected`; behandeln
+   Sie ihn als vorhanden und unbekannt.
 2. Weisen Sie das mit den Vertragsfällen nach.
 3. Bestimmen Sie selbst, wie ihre Festlegungen entstehen.
 
