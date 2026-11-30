@@ -50,10 +50,15 @@ N-M-6 und N-M-4.
 - N-M-4: Die Sperrliste für `ldap` führt einige Felder für Anmeldegeheimnis und Gültigkeit nicht, etwa
   `authPassword`, `pwdStartTime`, `pwdEndTime`, `shadowMax`.
 
+**Übernimmt:** `slice-033`.
+
+Nach dem Review (`docs/reviews/2026-11-30-slice-034.md`, H-1) dazugenommen: N-H-1, weil beide dieselbe Definition des
+Entzugs in SPEC-239 betreffen.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen MEDIUM der Berichte — sie liest der Slice, der den jeweiligen Teil baut.
-- Der Befund N-H-1 — Gegenstand von `slice-033`.
+- Zusätzliche Objektklassen für LDAP-Einträge — Gegenstand von `slice-032`.
 
 ## 2. Definition of Done
 
@@ -64,7 +69,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Verweis-Funktionen: auf Basen begrenzt, die nicht der Aufrufer festlegt, und das Audit nennt, wessen Verweise
       wo entfernt wurden; samt Pflichtfällen, darunter zwei Mandanten in einem Verzeichnis.
-- [ ] Die Rücknahme eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, samt Pflichtfall.
+- [ ] Die Rücknahme eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, und SPEC-239 und SPEC-137
+      bestimmen den Entzug in jedem Fall gleich; samt Pflichtfällen.
 - [ ] Die Sperrliste für `ldap` führt die Felder für Anmeldegeheimnis und Gültigkeit, samt Pflichtfall.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
