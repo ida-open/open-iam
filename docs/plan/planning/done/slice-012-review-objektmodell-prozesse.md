@@ -101,7 +101,7 @@ Weitere Dateien dieses Slice:
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `.harness/skills/reviewer.md` | update | vierte Prüffrage (prüfbar), Grundlage des Folgelaufs |
-| `docs/plan/planning/wave-009-spec-review.md` | update | Ziel der Welle um die vierte Prüffrage; Ausschluss in §6 |
+| `docs/plan/planning/done/wave-009-spec-review.md` | update | Ziel der Welle um die vierte Prüffrage; Ausschluss in §6 |
 | `docs/plan/planning/open/slice-018-bedrohungsmodell-zustellung-ports.md` | neu | Bedrohungsmodell zu den neuen Wegen und Ports |
 | `docs/plan/planning/open/slice-019-rueckweg-zustellung-im-prozess.md` | neu | Rückweg zur Zustellung im Prozess (zu `N-2`) |
 | `docs/plan/planning/open/slice-020-eigener-weg-verbraucher-neuberechnung.md` | neu | zwei Verbote ohne Ausweg |
