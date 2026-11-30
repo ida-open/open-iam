@@ -72,7 +72,7 @@ Rückverfolgbarkeit der
 Spezifikation den Anforderungen aus §Bezug zuordnet, dazu Lastenheft §1, §2, §5 und §6 sowie die Stellen, die
 keiner Anforderung zugeordnet sind.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `slice-017`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-29.
 
