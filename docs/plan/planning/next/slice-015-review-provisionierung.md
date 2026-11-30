@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Rückverfolgbarkeit der
 Spezifikation den Anforderungen aus §Bezug zuordnet.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `slice-015`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-29.
 
