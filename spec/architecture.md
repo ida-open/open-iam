@@ -192,7 +192,7 @@ flowchart TB
 | `ARC-028` | BLF BOM / Release Train | Ein versionskonsistenter Satz tatsächlich publizierter Framework-Artefakte |
 | `ARC-029` | Publication Verification | ABI-, Metadaten-, Consumer- und Runtime-Conformance-Gates |
 | `ARC-030` | SBOM Generator / Release Manifest | Erzeugt Artefakt-SBOMs und aggregierte Release-SBOM auf Basis aufgelöster Build-Abhängigkeiten |
-| `ARC-031` | Supply Chain Verification Gate | Validiert SBOM/Artefakt-Digests, Vulnerability-/Lizenzpolicy, Ausnahmen und Provenance |
+| `ARC-031` | Supply Chain Verification Gate | Validiert SBOM/Artefakt-Digests, Vulnerability-/Lizenzpolicy, Ausnahmen mit ihren Unterschriften, Herkunft und Unversehrtheit des Advisory-Snapshots und Provenance |
 | `ARC-032` | Attestation / Publication Boundary | Verknüpft Build-Identität, Artefakte und SBOMs kryptografisch und blockiert unsichere Publikation |
 | `ARC-033` | Modulgraph | Gerichteter Modulgraph: Kern und Domain-Module ohne Adapter-, Spring-/Ktor- oder IAM-Abhängigkeit; Adapter hängen von Ports ab |
 | `ARC-034` | Port Contracts | Öffentliche, versionierte Port-Contracts mit identischen fachlichen Invarianten; ihre Vertragsfälle liegen als Testkit vor, für jeden mitgelieferten und jeden eigenen Adapter, und laufen für jede Komposition der Referenzanwendung; die Fixtures aller Ports prüfen die Mandantentrennung, und jeder Adapter besteht sie ([`LH-FA-21`](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)) |
@@ -718,7 +718,8 @@ sequenceDiagram
     C->>T: Lesen über Abgleichsmerkmal
     W->>P: apply(command, stabile Command-ID)
     P->>C: apply
-    C->>T: Operation
+    C->>W: lockShared (nur gemeinsames Zielobjekt)
+    C->>T: Entzüge, danach übrige Operationen
     W->>P: readState (Verifikation)
     P->>C: readState
     C->>T: Lesen
@@ -737,6 +738,9 @@ sequenceDiagram
 ```
 
 Das Zielsystem gehört zum Mandanten des Auftrags; Ziele und Abbildungen eines anderen Mandanten sind nicht erreichbar.
+Entzüge laufen vor den übrigen Änderungen und hängen nicht an deren Gelingen; Änderungen an einem Zielobjekt, das
+Aufträge verschiedener Paare ändern, ordnet eine Sperre in der gemeinsamen Datenhaltung der Installation, auch über
+Prozesse und Mandanten hinweg (SPEC-137 Nr. 11 und Nr. 12).
 Zustände und Übergänge: SPEC-119 Nr. 3; Fehlerklassen und Ursachencodes: SPEC-139. Die manuelle Entscheidung über einen
 quarantänierten Auftrag (Wiederaufnahme oder Verwerfen) und das Neustellen eines verworfenen entscheidet die
 Policy-Komponente `ARC-006`; sie wird als Audit-Ereignis erfasst (SPEC-119 Nr. 3, SPEC-123). Eine Identität wird erst
@@ -1043,6 +1047,10 @@ Der Release-Prozess ist **Build/CI → aufgelöste Dependencies → JAR/POM → 
 Vulnerability-/Lizenzbewertung → Provenance/Signaturprüfung → Maven-Publikation**. `TB-08` und `TB-09` (SPEC-115)
 begrenzen ihn nach außen. Die Build-Pipeline gehört nicht zur Rule-Engine-Runtime; `ARC-030` bis `ARC-032` sind
 Build-/Release-Komponenten und koppeln den BLF-Kern nicht mit Scanner- oder Signatur-Abhängigkeiten.
+
+In das Gate kreuzen drei Eingaben eine Vertrauensgrenze: der Advisory-Snapshot fremder Quellen (`TB-09`, mit
+attestiertem Manifest, SPEC-073), die Genehmigungen mit ihrem eigenen Vertrauensanker (`TB-08`, SPEC-498) und nach der
+Veröffentlichung die aus dem Repository bezogenen Dateien (`TB-08`, SPEC-064).
 
 Das Gate ist fail-closed (SPEC-073). Die Nachbewertung bereits veröffentlichter Releases nach späteren Advisories führt
 SPEC-115. Orakel: SPEC-116.

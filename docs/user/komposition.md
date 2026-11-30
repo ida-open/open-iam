@@ -102,7 +102,13 @@ Audits plant das Framework nicht.
 
 **Erfolg:** Alle Artefakte je Familie stammen aus demselben Release, und die Initialisierung gelingt.
 
-**Wenn es scheitert:** Unverträgliche Modulversionen weist die Initialisierung ab (`PORT_NOT_CONFIGURED`).
+**Wenn es scheitert:** Unverträgliche Modulversionen weist die Initialisierung ab (`PORT_NOT_CONFIGURED`), bevor sie
+auf die Datenhaltung zugreift, und nennt im Parameter das Artefakt. Unverträglich sind verschiedene Versionen innerhalb
+der `blf`-Bausteine oder innerhalb der IAM-Bausteine, dasselbe Artefakt in zwei Versionen und eine `blf`-Version
+außerhalb der Spanne. Dafür trägt jedes JAR eine Versionsangabe unter `META-INF/open-iam/modules/`. Packen Sie
+Bausteine um (etwa in ein gemeinsames JAR), übernehmen Sie diese Dateien: Ein Baustein ohne Angabe wird nicht geprüft,
+und fehlt sie beim Baustein `blf-engine`, scheitert die Initialisierung. Scheitert schon die Verdrahtung an
+unverträglichen Klassen, meldet das die Java-Laufzeit.
 
 **Grenzen:** Jedes Release enthält alle Bausteine seiner Familie. Optional ist allein Ihre Nutzung: Kein Adapter und
 keine Integration ist Pflichtbestandteil Ihrer Anwendung, und keiner ist bevorzugt. Für ein anderes Produkt oder einen

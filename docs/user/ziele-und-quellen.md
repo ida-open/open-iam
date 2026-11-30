@@ -88,8 +88,9 @@ sie brauchen, steht deshalb vorher.
 **Wirkung:** Der Sollzustand aller betroffenen Identitäten folgt dem neuen Stand: Es entstehen Aufträge, die Konten
 anlegen, ändern, Zuordnungen setzen oder entziehen. Bereits vorhandene Aufträge behalten ihre Abbildung.
 
-**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis, unbekanntes Feld, bei SCIM,
-LDAP und Active Directory Identitäten auf einer Gruppenklasse oder ein
+**Wenn es scheitert:** `CONNECTOR_CONFIGURATION_INVALID` (etwa fehlender Eigentumsnachweis, unbekanntes Feld, ein
+[ausgeschlossenes Feld](#nachschlagen-ausgeschlossene-felder-je-ziel), bei Vault eine Gruppe ohne das Namenspräfix, bei
+SCIM, LDAP und Active Directory Identitäten auf einer Gruppenklasse oder ein
 [Wechsel der Objektklasse](#die-objektklasse-der-identitäten-wechseln) bei vorhandenen Konten),
 `TARGET_CHANGE_PENDING` (je Ziel ist höchstens
 eine Änderung offen, über Abbildung und Erstübernahme), `TARGET_CHANGE_STATE_INVALID` (nicht offen, oder der zugrunde
@@ -99,8 +100,10 @@ Dienstkonten](#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben), 
 Programme](#einem-programm-rechte-in-keycloak-geben)). **Freigabesperre:** `ACCESS_DENIED` auch,
 solange die vorlegende Person unter Sicherheitssperre steht oder ausgetreten ist; ablehnen und zurückziehen geht.
 
-**Grenzen:** Rechte, die ein Zielsystem selbst aus dorthin geschriebenen Attributen ableitet, erkennt das Framework
-nicht. Prüfen Sie vor der Freigabe, welche Attribute die Abbildung schreibt. Prüfen Sie auch,
+**Grenzen:** Das Framework weist allein die [ausgeschlossenen Felder](#nachschlagen-ausgeschlossene-felder-je-ziel) ab.
+Weitere Felder, aus denen ein Zielsystem oder ein nachgelagerter Dienst Rechte ableitet, etwa eigene Attribute oder
+Spalten Ihrer Anwendungstabellen, erkennt es nicht. Prüfen Sie vor der Freigabe, welche Attribute die Abbildung
+schreibt. Prüfen Sie auch,
 [was das Ziel beim Ersetzen mit nicht gesendeten Feldern tut](#nachschlagen-nicht-gesendete-felder-beim-entzug).
 
 **Hinweis:** Vorlegende und freigebende Person werden nicht auf eigene Vorteile geprüft; sie stehen gemeinsam dafür ein.
@@ -716,6 +719,12 @@ entscheidet die Policy auf Typebene.
 **Erfolg:** Audit `PROVISIONING_DECISION` (`RESUMED` bzw. `DISCARDED`); ein wiederaufgenommener Auftrag endet
 `VERIFIED`. Ein verworfener ist damit nicht erledigt, siehe oben.
 
+**Teilweise ausgeführt:** Deaktivieren, Löschen und Entziehen führt ein Auftrag auch dann aus, wenn ein anderer Teil
+scheitert, etwa eine Zuordnung außerhalb der Positivliste, eine fehlende Rolle oder ein abgewiesener Wert. Er endet
+trotzdem nie `VERIFIED`. Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests. Das gilt nicht,
+wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
+Selbsttest oder wenn das Zielsystem ihn abweist.
+
 **Wenn es scheitert:**
 
 Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrigen Bedingungen.
@@ -734,7 +743,8 @@ Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrig
 **Zustände:** `PENDING`, `IN_PROGRESS`, `RETRYABLE` und `RECONCILING` laufen selbsttätig weiter; `QUARANTINED` wartet
 auf eine Entscheidung; `VERIFIED` und `DISCARDED` sind abgeschlossen (ein verworfener lässt sich neu stellen).
 Wiederholt wird höchstens `PROVISIONING_MAX_ATTEMPTS` (8) mal mit wachsendem Abstand. Aufträge desselben Kontos laufen
-nacheinander.
+nacheinander, ebenso Änderungen an einem Zielobjekt, das mehrere Konten betreffen, etwa an der Mitgliederliste einer
+Gruppe. Das gilt nicht für Änderungen, die Sie oder andere Systeme im Ziel vornehmen.
 
 **Grenzen:** In einem gesperrten Mandanten ruht alles. Ein jüngerer Sollzustand verwirft ältere Aufträge. Der Erfolg
 einer Zuweisung oder Anfrage sagt nichts über das Ziel; das zeigt allein der Auftrag.
@@ -775,10 +785,19 @@ Quarantäne, entscheiden Sie über ihn wie oben.
 
 1. Legen Sie je Installation fest: `RECONCILE_MANAGED` (zurückführen) oder `REPORT_ONLY` (nur erkennen und melden, ohne
    Auftrag). Der Abstand der Prüfung ist `DRIFT_CHECK_INTERVAL` (24 h je Ziel und Abbildung).
-2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (verwaltetes Objekt), `DRIFT_REPORTED` (Objekte außerhalb der
-   Abbildung, Konten von Programmen mit Verwaltungsrechten und
-   [im Ziel gelöschte Konten](#ein-im-ziel-gelöschtes-konto-ersetzen)).
-3. Gewollte Änderungen vollziehen Sie im Framework nach (Zuweisung, Abbildung), sonst werden sie überschrieben.
+2. Werten Sie die Audit-Ereignisse aus: `DRIFT_DETECTED` (verwaltetes Objekt) und `DRIFT_REPORTED`. Dessen Angabe
+   `drift` nennt das Ziel und unter `finding`, worum es geht:
+
+   | `finding` | Bedeutung | Weitere Angaben |
+   |---|---|---|
+   | `OUTSIDE_MAPPING` | Objekte oder Zuordnungen außerhalb der Abbildung | `count` |
+   | `ACCOUNT_MISSING` | Ein verwaltetes Konto ist [im Ziel gelöscht](#ein-im-ziel-gelöschtes-konto-ersetzen) | `identityId`, `accountRef`; `found` sagt, ob ein anderes an seiner Stelle steht, dann auch `foundAccountRef` |
+   | `ADMINISTRATIVE_RIGHTS` | Ein Konto eines Programms trägt Verwaltungsrechte | `identityId`, `accountRef` |
+
+3. Welches Konto im Ziel gemeint ist, sehen Sie in der [Bestandsaufnahme](#vorhandene-konten-übernehmen) des Ziels bei
+   der genannten Identität. `accountRef` und `foundAccountRef` sind Suchwerte ohne Namen und Zielkennung; gleiche Werte
+   meinen dasselbe Konto. Sie fehlen, wenn die Schlüsselverwaltung dafür nicht erreichbar war.
+4. Gewollte Änderungen vollziehen Sie im Framework nach (Zuweisung, Abbildung), sonst werden sie überschrieben.
 
 **Erfolg:** Bei `RECONCILE_MANAGED` endet der neue Auftrag `VERIFIED`.
 
@@ -967,6 +986,8 @@ grant { kind, name, qualifier? }
 - Ein `grant` außerhalb der `positiveList` wird beim Vorlegen nicht abgewiesen, sondern erst am Auftrag
   (`PRIVILEGE_EXCEEDED`).
 - `correlation` ist das Abgleichsmerkmal; wo das Ziel das Feld festlegt (Keycloak: `username`), gilt allein dieses.
+- `attributes`, Abgleichsmerkmal und Kennzeichen nennen kein
+  [ausgeschlossenes Feld](#nachschlagen-ausgeschlossene-felder-je-ziel).
 - Abgleichsmerkmal, `namingAttribute`, JDBC-Schlüsselspalten und jedes Feld, aus dem das Ziel Kennung oder Namen bildet,
   nehmen kein [pseudonymisiertes Attribut](pseudonymisierung.md#die-pseudonymisierung-einrichten)
   (`CONNECTOR_CONFIGURATION_INVALID`). Macht ein Release ein solches Attribut nachträglich pseudonymisiert, enden
@@ -983,9 +1004,31 @@ grant { kind, name, qualifier? }
 | `google` | `domain` | `user`, `group` | `GROUP` | |
 | `azure` | `scope` | `User`, `Group`, `ServicePrincipal` (nur vorhandene) | `ROLE` | |
 | `kubernetes` | `cluster`, `namespaces` | `User`, `Group`, `ServiceAccount` (nur Subjekte) | `ROLE`, `CLUSTER_ROLE` | `container` |
-| `vault` | `namespace` bzw. `mount` | `entity`, `group` | `GROUP`, `POLICY` | |
+| `vault` | `namespace` bzw. `mount`; `groupNamePrefix` (Voreinstellung `iam-`, [Gruppen nur mit diesem Präfix](betrieb-rechte-im-ziel.md#hashicorp-vault-vault)) | `entity`, `group` | `GROUP`, `POLICY` | |
 | `jdbc:postgresql`, `APPLICATION_TABLES` | `mode`, `schema` | `row` | `ROLE` | `table`, `statusColumn` |
 | `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `mode` | `login` | `ROLE` | `namePatterns` |
+
+## Nachschlagen: Ausgeschlossene Felder je Ziel
+
+Diese Felder steuern Zustand, Anmeldung oder Rechte. Die Abbildung nennt sie weder als Attribut noch als
+Abgleichsmerkmal oder Kennzeichen (`CONNECTOR_CONFIGURATION_INVALID`), ebenso wenig das Feld aus `disableConvention`
+oder `statusColumn`. Groß- und Kleinschreibung zählt nicht. Eine Ausnahme gibt es nicht; wer ein solches Feld pflegen
+muss, braucht einen eigenen Connector. Den Zustand setzt das Framework aus dem Lebenszyklus, Zuordnungen allein aus der
+Positivliste.
+
+| Ziel | Ausgeschlossen |
+|---|---|
+| `keycloak` | `enabled`, `requiredActions`, `credentials`, `disableableCredentialTypes`, `emailVerified`, `totp`, `federationLink`, `federatedIdentities`, `serviceAccountClientId`, `realmRoles`, `clientRoles`, `groups`, `clientConsents`, `notBefore`, `access` |
+| `scim` | `active`, `password`, `groups`, `members`, `roles`, `entitlements`, `x509Certificates` (auch mit Schema-URN, Unterattribut oder Filter) |
+| `ldap` | `objectClass`, `userPassword`, `userCertificate`, `userPKCS12`, `member`, `uniqueMember`, `memberUid`, `memberOf`, `authzTo`, `authzFrom`, `pwdAccountLockedTime`, `pwdPolicySubentry`, `pwdReset`, `shadowExpire`, `uidNumber`, `gidNumber`, `sshPublicKey`; Angaben als OID |
+| `active-directory` | `objectClass`, `userAccountControl`, `unicodePwd`, `userPassword`, `pwdLastSet`, `accountExpires`, `lockoutTime`, `primaryGroupID`, `member`, `memberOf`, `adminCount`, `sIDHistory`, `servicePrincipalName`, `userCertificate`, `altSecurityIdentities`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, `msDS-KeyCredentialLink`, `msDS-SupportedEncryptionTypes`, `scriptPath`, `logonHours`, `userWorkstations`, `nTSecurityDescriptor`; Angaben als OID |
+| `aws-iam` | `tags`, `path`, `permissionsBoundary` |
+| `aws-identity-center` | `roles` |
+| `google` | `suspended`, `suspensionReason`, `archived`, `password`, `hashFunction`, `changePasswordAtNextLogin`, `isAdmin`, `isDelegatedAdmin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`, `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas` |
+| `vault` | `policies`, `disabled`, `member_entity_ids`, `member_group_ids`, `type` |
+| `azure`, `kubernetes` | jedes Attribut; diese Ziele führen keine Benutzer |
+| `jdbc:postgresql`, `APPLICATION_TABLES` | die Spalte aus `statusColumn`; ist die Kontentabelle auch die der Zuordnungen, deren `roleColumn` |
+| `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `INHERIT`, `LOGIN`, `REPLICATION`, `BYPASSRLS`, `PASSWORD`, `VALID UNTIL`, `CONNECTION LIMIT` |
 
 ## Nachschlagen: Mehrnutzerklassen je Zielsystem
 

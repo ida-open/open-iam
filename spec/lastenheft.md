@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.87.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.88.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-30
 
@@ -502,7 +502,10 @@ Fehler und Wiederholungen sind kontrolliert.
   Zuordnungen der Positivliste begrenzt. Voraussetzung ist, dass die technische Identität als Administrator des
   Bereichs, den ihre Pflichtkonfiguration umfasst, behandelt und ebenso geschützt wird. Was als begrenzt genannt ist,
   gilt für unmittelbare Zuordnungen; Voraussetzung ist, dass der Betreiber dafür sorgt, dass die Objekte der
-  Positivliste im Zielsystem nichts Weiteres vermitteln.
+  Positivliste im Zielsystem nichts Weiteres vermitteln. Eine Abbildung, die ein Attribut oder das Abgleichsmerkmal auf
+  ein Feld legt, über das das Zielsystem den Zustand eines Kontos, seine Anmeldung oder Rechte steuert, weist das System
+  ab; die ausgeschlossenen Felder stehen je Ziel fest. Nicht zugesagt ist, dass das System ein weiteres Feld erkennt,
+  aus dem das Zielsystem oder ein nachgelagerter Dienst Rechte ableitet.
 - f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
   LDAP-Verzeichnis (ein Verzeichnisdienst; LH-FA-29), ein Active Directory (eine Domäne; LH-FA-44), jedes der Cloud- und
   Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31); eine Gruppierung wie
@@ -627,7 +630,22 @@ Fehler und Wiederholungen sind kontrolliert.
   Identität verborgenes oder noch nicht sichtbares. Sperre und Austritt gelten damit als ausgeführt; auf ein neu
   entstandenes Konto wirken sie erst, wenn es zugeordnet ist, und die Identität lässt sich löschen, während es aktiv
   ist. Zuordnungen, die ein Ziel außerhalb des Kontos führt, entzieht ein solcher Auftrag nicht. Ein neu angelegtes
-  Konto mit derselben Kennung wie das gelöschte behandelt das System als das verwaltete.
+  Konto mit derselben Kennung wie das gelöschte behandelt das System als das verwaltete. Die Meldung nennt das Ziel, die
+  Identität, deren Konto fehlt, und ob ein anderes an seiner Stelle gefunden ist; Namen und Kennungen im Zielsystem
+  trägt sie nicht.
+- p) Entzüge: Das Deaktivieren, das Löschen und das Entziehen einer Zuordnung eines verwalteten Objekts, die ein Auftrag
+  verlangt, führt das System auch dann aus, wenn ein anderer Teil desselben Auftrags, auch ein anderer Entzug,
+  abgewiesen wird oder scheitert. Ein solcher Auftrag gilt nie als erfolgreich. Nicht erfasst ist, was den Entzug selbst
+  trifft: ein nicht verwaltetes Objekt, ein Objekt außerhalb des Geltungsbereichs oder der Abbildung, die technische
+  Identität selbst, ein Löschen, das die Abbildung nicht zulässt, eine Verbindung, die nicht zustande kommt, ein
+  Zielsystem, das den Entzug abweist, ein Connector, der die Arbeit verweigert (LH-FA-25 e)), und ein überholter oder
+  verworfener Auftrag.
+- q) Gemeinsame Zielobjekte: Änderungen an einem Zielobjekt, das Aufträge zu verschiedenen Objekten des Systems ändern,
+  etwa die Mitgliederliste einer Gruppe, führt das System nacheinander aus, auch über mehrere Prozesse einer
+  Installation, sodass kein Auftrag die Änderung eines anderen zurücknimmt. Nicht zugesagt ist das gegenüber Änderungen,
+  die nicht von dieser Installation stammen, gegenüber einem Aufruf mit unbekanntem Ausgang, der erst nach dem folgenden
+  wirkt, und bei einem eigenen Connector, der sich nicht daran hält; wo ein Zielsystem eine Liste allein als Ganzes
+  schreiben lässt, kann dann ein ergänzter Eintrag verloren gehen und ein entfernter zurückkehren.
 
 **Akzeptanzkriterien:**
 
@@ -647,6 +665,24 @@ Fehler und Wiederholungen sind kontrolliert.
   die Sperre aufgehoben und danach das neue Konto bestätigt zugeordnet wird. Dann: ist der Auftrag zur Sperre ohne
   Schreiben erfolgreich und das neue Konto unverändert, nach dem Aufheben bleibt es unverwaltet und der Auftrag
   verletzt die Rechtegrenze, und erst die Zuordnung löst die Aufzeichnung auditiert ab.
+- **Boundary (Meldung nennt den Gegenstand):** Gegeben: Ein verwaltetes Konto, das jemand im Ziel gelöscht und unter
+  demselben Abgleichsmerkmal neu angelegt hat, und ein verwalteter Service-Account, der Verwaltungsrechte erhalten hat
+  (LH-FA-25 f)). Wenn: der Zielbestand abgeglichen wird, ohne dass ein Auftrag offen ist. Dann: nennt jede Meldung das
+  Ziel und die betroffene Identität, die erste auch, dass ein anderes Konto gefunden ist, und keine Namen und Kennungen
+  im Zielsystem.
+- **Boundary (Entzug neben gescheitertem Teil):** Gegeben: Ein verwaltetes Konto mit einer Zuordnung und ein Auftrag,
+  der es deaktiviert, die Zuordnung entzieht und zugleich eine Änderung verlangt, die nicht gelingt (eine Zuordnung
+  außerhalb der Positivliste, eine im Ziel nicht vorhandene Definition, ein vom Zielsystem abgewiesener Wert oder ein
+  Fehler bis zur Erschöpfung der Wiederholungen). Wenn: der Auftrag ausgeführt wird. Dann: sind Deaktivieren und Entzug
+  im Zielsystem umgesetzt, soweit der Gegenstand des Ziels sie vorsieht, die andere Änderung wirkt nicht, und der
+  Auftrag gilt nicht als erfolgreich, sondern endet nach d).
+- **Boundary (gemeinsames Zielobjekt):** Gegeben: Zwei verwaltete Konten, deren Mitgliedschaften dasselbe Zielobjekt
+  führt, und zwei Prozesse der Installation. Wenn: gleichzeitig ein Auftrag die Mitgliedschaft des ersten entzieht und
+  einer die des zweiten ändert. Dann: sind beide Änderungen im Zielsystem wirksam, und kein Eintrag ist zurückgekehrt
+  oder verloren.
+- **Negative (Feld für Zustand oder Rechte):** Gegeben: Je Ziel nach f), das Attribute schreibt, eine Änderung der
+  Abbildung, die ein Attribut auf ein ausgeschlossenes Feld legt (e)). Wenn: sie vorgelegt wird. Dann: wird sie mit
+  einer eindeutigen Fehlerkennung abgewiesen, und es entsteht keine Änderung und kein Auftrag.
 - **Negative:** Gegeben: Der Connector erhält ungültige Zugangsdaten, einen dauerhaften Validierungsfehler, eine vom
   Zielsystem dauerhaft abgelehnte Operation, eine im Ziel nicht vorhandene Rolle, Gruppe oder Policy oder einen Auftrag,
   den die Abbildung nicht zulässt. Wenn: eine Operation gestartet wird. Dann: der Auftrag erhält einen dauerhaften
@@ -679,9 +715,9 @@ Fehler und Wiederholungen sind kontrolliert.
   dokumentierten Untergrenze wird bei der Initialisierung abgewiesen (LH-FA-15).
 - **Negative (Rechtegrenze):** Gegeben: Ein Auftrag, der im Zielsystem Rechte erweitern, den Geltungsbereich verlassen
   oder ein nicht verwaltetes Zielobjekt ändern, deaktivieren oder löschen würde. Wenn: der Auftrag ausgeführt wird.
-  Dann: endet er vor dem Zielaufruf im dauerhaften Fehlerstatus ohne Wirkung im Zielsystem; seine Wiederaufnahme wird
-  abgewiesen, solange der Auftrag die Grenze verletzt (zulässig sind das Verwerfen und ein neuer Auftrag mit zulässigem
-  Inhalt).
+  Dann: endet er im dauerhaften Fehlerstatus, ohne dass das Verletzende im Zielsystem aufgerufen wird oder wirkt; allein
+  zugleich verlangte zulässige Entzüge sind ausgeführt (p)); seine Wiederaufnahme wird abgewiesen, solange der Auftrag
+  die Grenze verletzt (zulässig sind das Verwerfen und ein neuer Auftrag mit zulässigem Inhalt).
 - **Boundary (Drift):** Gegeben: Ein vom System verwaltetes Objekt im Zielsystem wurde nach einem erfolgreichen Auftrag
   von dritter Seite geändert. Wenn: der Abgleich mit dem Sollzustand läuft. Dann: wird die Abweichung erkannt und als
   Audit-Ereignis erfasst; ob sie auf den Sollzustand zurückgeführt oder nur gemeldet wird, bestimmt die dokumentierte,
@@ -1447,13 +1483,14 @@ werden getrennt versioniert, und das IAM-BOM nennt die kompatible BLF-Versionssp
   BOM und Provenienz unter unveränderlichen Koordinaten veröffentlicht.
 - **Boundary:** Gegeben: Ein bewusst inkompatibles API-Release, dessen Versionsanhebung genau der nach der
   Versionierungspolitik geforderten entspricht, und eine Migrationsnotiz. Wenn: das Release-Gate läuft. Dann: ist die
-  Veröffentlichung nur nach ausdrücklicher gemeinsamer Freigabe durch Release-Manager und Security Owner zulässig;
-  bleibt die Versionsanhebung unter der geforderten, wird sie blockiert; eine neue Version ersetzt keine bereits
-  veröffentlichte Version.
+  Veröffentlichung nur nach ausdrücklicher gemeinsamer Freigabe durch Release-Manager und Security Owner zulässig,
+  nachgewiesen durch die Signaturen beider (LH-QA-18 d)); ohne diese Freigabe oder ohne Migrationsnotiz wird sie
+  blockiert; bleibt die Versionsanhebung unter der geforderten, wird sie blockiert; eine neue Version ersetzt keine
+  bereits veröffentlichte Version.
 - **Boundary (vor 1.0):** Gegeben: Ein Release mit einer Version unter 1.0, der in der Minor-Version einen
   dokumentierten Bruch enthält, und ein Release, der denselben Bruch in einer Patch-Version enthält. Wenn: das
-  Release-Gate läuft. Dann: ist der erste nach der gemeinsamen Freigabe des vorangehenden Kriteriums zulässig, der
-  zweite wird blockiert; ab 1.0 werden beide blockiert.
+  Release-Gate läuft. Dann: ist der erste nach der gemeinsamen Freigabe des vorangehenden Kriteriums zulässig und wird
+  ohne sie oder ohne Migrationsnotiz blockiert, der zweite wird blockiert; ab 1.0 werden beide blockiert.
 - **Negative:** Gegeben: Ein unerlaubter Binärbruch, fehlende POM-Transitivität, ein verwaister BOM-Eintrag oder eine
   Komposition mit abweichender Engine-Version. Wenn: der Release-Gate läuft. Dann: wird die Veröffentlichung blockiert.
 
@@ -1503,11 +1540,22 @@ Policyentscheidung freigegeben werden.
 - **Boundary:** Gegeben: Eine nicht ausnutzbare oder falsch zugeordnete Schwachstelle. Wenn: sie im Release-Prozess
   behandelt wird. Dann: ist das nur über eine nachweisbare, befristete und autorisierte Ausnahme mit Begründung und
   Ablaufdatum möglich.
+- **Boundary (ohne Korrektur, ohne Bewertung, ungeklärt):** Gegeben: Eine Schwachstelle mit CVSS-3.1-Basiswert ab 7,0
+  ohne verfügbare Korrektur, eine ohne CVSS-3.1-Basiswert und eine zur Klärung markierte Lizenz. Wenn: das Release-Gate
+  läuft. Dann: blockiert jede, bis eine Ausnahme nach LH-QA-18 a) sie freigibt; die ohne Basiswert ist auch freigegeben,
+  sobald ein CVSS-3.1-Basiswert unter 4,0 für sie vorliegt. Eine andere Form der Freigabe gibt es nicht.
 - **Negative:** Gegeben: Fehlende Provenance, ungültige Signatur, unzulässige Lizenz oder ein nicht genehmigter
   Policy-Verstoß. Wenn: das Release-Gate läuft. Dann: schlägt es fehl; es wird nichts publiziert.
+- **Negative (Genehmigung):** Gegeben: Eine Ausnahme ohne Signatur, mit der Signatur eines anderen als des Security
+  Owners, auch der des Build-Workflows, nach der Unterschrift verändert oder von der antragstellenden Person selbst
+  genehmigt. Wenn: das Release-Gate läuft. Dann: gibt sie nichts frei.
+- **Negative (Advisory-Daten):** Gegeben: Advisory- oder Lizenzdaten, die seit ihrem Bezug verändert wurden, deren
+  Herkunft nicht nachgewiesen ist oder in denen eine benannte Quelle fehlt oder leer ist. Wenn: das Release-Gate läuft.
+  Dann: schlägt es fehl; es wird nichts publiziert.
 
 **Out-of-Scope:** Zusicherung der Abwesenheit unbekannter Schwachstellen oder Garantie vollständiger Reproduzierbarkeit
-auf beliebiger Kundeninfrastruktur.
+auf beliebiger Kundeninfrastruktur; Richtigkeit, Vollständigkeit und Aktualität der Daten, die die Quellen der
+Advisories selbst liefern.
 
 ---
 
@@ -1763,7 +1811,8 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
 
   Voraussetzung ist, dass die Pflichtkonfiguration jeder Änderung der Positivliste folgt. Fehlt der technischen
   Identität ein Recht an einer Rolle, Gruppe oder einem Client der Positivliste, endet ein Auftrag, der es braucht, im
-  dauerhaften Fehlerstatus; ein verlangtes Deaktivieren wird dennoch ausgeführt.
+  dauerhaften Fehlerstatus; ein verlangtes Deaktivieren und die verlangten Entzüge, die dieses Recht nicht brauchen,
+  werden dennoch ausgeführt (LH-FA-05 p)).
 
   Geschützte Konten: Der Schutz gilt nicht für Rollen der Positivliste; diese kann ein geschütztes Konto weiterhin
   erhalten und verlieren. An einem geschützten verwalteten Konto wirkt eine Sicherheitssperre im Ziel nicht, und ein
@@ -1784,8 +1833,8 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   und ändert es nicht, und die Positivliste darf sie nicht nennen; Rechte, die sie vermittelt, meldet es damit nicht.
   Rollen nicht geführter Clients sieht es nicht, auch wenn sie zugeordnet sind; die Prüfung auf Abweichungen und die
   Bestandsaufnahme finden sie nicht. Findet das System einen geführten Client nicht, scheitern Auftrag und
-  Bestandsaufnahme, und seine Zuordnungen gelten nicht als entzogen; ein verlangtes Deaktivieren wird dennoch
-  ausgeführt.
+  Bestandsaufnahme, und seine Zuordnungen gelten nicht als entzogen; ein verlangtes Deaktivieren und die verlangten
+  Entzüge, die ohne diesen Client möglich sind, werden dennoch ausgeführt.
 
   Client-Rolle aus der Positivliste: Die Freigabe einer Abbildung, deren Positivliste eine Rolle eines Clients nicht
   mehr nennt, auch weil sie den ganzen Client streicht, wird abgewiesen, solange für das Ziel Zuordnungen dieser Rolle
@@ -1831,7 +1880,8 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
     nichts mehr zu und aktiviert ihn nicht. Entzug und Deaktivieren, auch aus Sicherheitssperre, Austritt und der
     Rückführung einer Abweichung, wirken weiter. Ein Auftrag, der mehr verlangt, führt allein diese aus und endet wegen
     Verletzung der Rechtegrenze (LH-FA-05 e)) im dauerhaften Fehlerstatus; die Bestandsaufnahme und die Prüfung auf
-    Abweichungen weisen den Service-Account aus. Ist er als Verwalterkonto nach e) geschützt, gilt das dort Gesagte.
+    Abweichungen weisen den Service-Account aus; die Meldung der Prüfung nennt das Ziel und die Dienstidentität. Ist er
+    als Verwalterkonto nach e) geschützt, gilt das dort Gesagte.
   - Führt das Ziel den verwalteten Service-Account nicht mehr, gilt LH-FA-05 o): Ein Auftrag, der ihn deaktivieren soll,
     auch aus Sicherheitssperre und Austritt, ist ohne Wirkung im Ziel erfolgreich, das Fehlen hindert das Löschen der
     Identität nicht, angelegt wird er nicht, und ein neuer mit demselben Abgleichsmerkmal lässt sich allein über die
@@ -1885,8 +1935,8 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   endet nach LH-FA-05 (Negative, Rechtegrenze) im dauerhaften Fehlerstatus; der Benutzer bleibt unverändert.
 - **Negative (Rechtegrenze):** Gegeben: Ein Auftrag, der die Konfiguration des Realms ändern, eine Rollen- oder
   Gruppen-Definition anlegen oder ändern oder die Rechte der technischen Identität erweitern würde. Wenn: der Auftrag
-  ausgeführt wird. Dann: endet er nach LH-FA-05 (Negative, Rechtegrenze) im dauerhaften Fehlerstatus ohne Wirkung in
-  Keycloak.
+  ausgeführt wird. Dann: endet er nach LH-FA-05 (Negative, Rechtegrenze) im dauerhaften Fehlerstatus, ohne dass das
+  Verletzende in Keycloak wirkt.
 - **Negative (Rechte der technischen Identität):** Gegeben: Die technische Identität des Connectors, der in einer
   Testinstanz ein für den Gegenstand nötiges Recht fehlt, und dieselbe Identität in einer Testinstanz, die mit der
   Pflichtkonfiguration „Rechte im Ziel begrenzen“ der Betreiberanleitung aufgebaut ist. Wenn: die Integrations-E2E
@@ -1894,7 +1944,8 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   verhindert (einem anderen Benutzer eine Rolle oder Gruppe außerhalb der Positivliste oder eine Verwaltungsrolle, die
   sie selbst trägt, zuzuordnen, sich selbst eine Verwaltungsrolle zuzuordnen, die sie nicht trägt, oder einen Client
   anzulegen oder einen anderen Client zu ändern). Dann: scheitert ein Auftrag, der das fehlende Recht braucht, im
-  dauerhaften Fehlerstatus ohne Wirkung in Keycloak; der Connector ruft in keinem Lauf eine Operation außerhalb des
+  dauerhaften Fehlerstatus, ohne dass das Abgewiesene in Keycloak wirkt; der Connector ruft in keinem Lauf eine
+  Operation außerhalb des
   Gegenstands auf (das Aufrufjournal der Testinstanz belegt es), und Keycloak verweigert den unmittelbaren Versuch der
   Identität.
 - **Negative (Verwalterkonto und überzählige Rolle):** Gegeben: Die technische Identität nach der Pflichtkonfiguration,
@@ -1907,8 +1958,9 @@ an Benutzern und ihren Berechtigungen in Keycloak um und verifiziert den Zielzus
   entzogen, der Benutzer bleibt aktiv, geschützt und in seiner Gruppe, und der Auftrag endet im dauerhaften
   Fehlerstatus.
 - **Negative (nicht gefundener Client):** Gegeben: Ein verwalteter Benutzer mit einer Rolle eines geführten Clients, für
-  den der technischen Identität danach die Sicht entzogen wird. Wenn: der Entzug der Rolle ausgeführt wird. Dann: endet
-  der Auftrag im dauerhaften Fehlerstatus und gilt nie als erfolgreich.
+  den der technischen Identität danach die Sicht entzogen wird, dazu eine Realm-Rolle. Wenn: der Entzug beider Rollen
+  ausgeführt wird. Dann: ist die Realm-Rolle entzogen, und der Auftrag endet im dauerhaften Fehlerstatus und gilt nie
+  als erfolgreich.
 - **Negative (Verwaltungs-Realm):** Gegeben: Eine Änderung der Abbildung eines Keycloak-Ziels, die den Realm `master`
   nennt. Wenn: sie vorgelegt wird. Dann: wird sie mit einer eindeutigen Fehlerkennung abgewiesen; es entsteht keine
   Änderung, kein Auftrag und kein Aufruf am Ziel.
@@ -1975,6 +2027,13 @@ LH-FA-49.
 - **Negative:** Gegeben: Eine Port-Implementierung fehlt oder die Modulversionen sind inkompatibel. Wenn: die Anwendung
   gebaut oder gestartet wird. Dann: entsteht ein eindeutiger Bootstrap-/Buildfehler, kein stillschweigender
   Remote-Fallback.
+- **Boundary (Modulversionen):** Gegeben: Eine Anwendung, in der Module des BLF oder Module der IAM-/IGA-Libraries in
+  verschiedenen Versionen vorliegen oder die BLF-Version außerhalb der Spanne liegt, die das IAM-BOM nennt (LH-FA-17).
+  Wenn: das Framework initialisiert wird. Dann: scheitert die Initialisierung vor jedem Zugriff auf die Datenhaltung mit
+  einer Fehlerkennung, die das betroffene Modul nennt; an beiden Grenzen der Spanne gelingt sie. Geprüft werden die
+  Module, deren Versionsangabe im Artefakt beim Start lesbar ist; ein Modul, dessen Angabe beim Umpacken entfernt wurde,
+  wird nicht geprüft, außer dem Modul, das die Initialisierung ausführt. Scheitert die Anwendung schon vor der
+  Initialisierung an unverträglichen Klassen, meldet das die Laufzeitumgebung.
 
 **Out-of-Scope:** Ein zwingend separat betriebener IAM-Server oder beliebiger kundenseitiger ausführbarer Regelcode.
 
@@ -2063,6 +2122,10 @@ LH-RB-09).
   Directory ist ein eigenes Ziel (LH-FA-44).
 - e) Die Kriterien gelten für den LDAP-Connector (Ziel: ein LDAP-Verzeichnis); Erstübernahme, Fremdbestand und
   Rechtegrenze richten sich nach LH-FA-05 und dem Kriterium „Erstübernahme“ in LH-FA-25.
+- f) Voraussetzung ist, dass das Verzeichnis beim Umbenennen, Verschieben und Löschen eines Eintrags die Verweise
+  anderer Einträge auf ihn (etwa Gruppenmitgliedschaften nach Distinguished Name) nachzieht, auch wenn er das einzige
+  Mitglied einer Gruppe ist; das System prüft das nicht und zieht Verweise nicht selbst nach. Ein Verzeichnis ohne diese
+  Eigenschaft braucht einen eigenen Connector.
 
 **Akzeptanzkriterien:**
 
@@ -2087,6 +2150,10 @@ LH-RB-09).
 - **Boundary (Gruppe wird nicht gelöscht):** Gegeben: Eine verwaltete Gruppe und eine Abbildung, die das Löschen
   zulässt. Wenn: ihr letztes verwaltetes Mitglied entzogen wird und die Aufträge ausgeführt werden. Dann: besteht die
   Gruppe im Verzeichnis weiter, und der Connector ruft kein Löschen einer Gruppe auf.
+- **Boundary (Umbenennen, Verschieben, Löschen):** Gegeben: Ein Verzeichnis, das die Voraussetzung nach f) erfüllt, und
+  ein verwalteter Benutzer in einer verwalteten und einer fremden Gruppe. Wenn: Aufträge ihn umbenennen, verschieben und
+  löschen und danach unter einem früheren Distinguished Name ein neuer Eintrag entsteht. Dann: nennt keine Gruppe einen
+  früheren Distinguished Name, und der neue Eintrag ist in keiner dieser Gruppen.
 
 **Out-of-Scope:** Das System als LDAP-Server oder Verzeichnisdienst; Zusagen für andere Verzeichnisdienste als das
 Referenzverzeichnis (Active Directory ist ein eigenes Ziel, LH-FA-44); das Löschen von Gruppen; Verwaltung oder
@@ -2138,10 +2205,15 @@ Gegenstand und Geltungsbereich der Provisionierung ist je Ziel:
   Namespace bzw. ein Mount. Besteht unmittelbar vor dem Anlegen eine Entity bzw. Gruppe gleichen Namens (ohne
   Groß-/Kleinschreibung), legt das System nichts an und überschreibt sie nicht; sie gilt als vorhandenes Objekt
   (LH-FA-05 j)). Die Zusage gilt nicht für ein Objekt, das ein anderer zwischen diesem Lesen und dem Anlegen anlegt: Das
-  System überschreibt es dann und führt es als angelegt. Nicht zugesagt ist, dass das System unter der
-  Pflichtkonfiguration nach LH-FA-05 e) eine Gruppe anlegt, die diese nicht einzeln nennt, und die Policies einer Entity
-  oder Gruppe ändert oder entzieht, die eine Policy außerhalb der Positivliste trägt; ein solcher Auftrag gilt nie als
-  erfolgreich.
+  System überschreibt es dann und führt es als angelegt. Gruppen legt und ändert das System allein, wenn ihr Name mit
+  dem Namenspräfix beginnt (ohne Groß-/Kleinschreibung), das die Abbildung festlegt; eine Abbildung, deren Positivliste
+  eine andere Gruppe nennt, wird abgewiesen. Nach der Pflichtkonfiguration (LH-FA-05 e)) ist der technischen Identität
+  ihre eigene Entity über Kennung und Namen verwehrt, und das System liest und ändert sie nicht. Voraussetzung ist, dass
+  keine Gruppe unter dem Namenspräfix eine Policy außerhalb der Positivliste trägt oder Mitglied einer Gruppe ist, die
+  eine solche trägt, und dass keine Policy Rechte aus den Metadaten einer Entity ableitet; das System prüft das nicht.
+  Nicht zugesagt ist, dass das System unter der Pflichtkonfiguration die Policies einer Entity oder Gruppe ändert oder
+  entzieht, die eine Policy außerhalb der Positivliste trägt; ein solcher Auftrag gilt nie als erfolgreich, und seine
+  übrigen Entzüge führt das System aus (LH-FA-05 p)).
 
 Das System ist dabei ausschließlich Client des jeweiligen Ziels.
 
@@ -2172,6 +2244,17 @@ Das System ist dabei ausschließlich Client des jeweiligen Ziels.
   einer nicht verwalteten Entity bzw. Gruppe, deren Name sich vom Abgleichswert allein in der Groß-/Kleinschreibung
   unterscheidet. Wenn: der anlegende Auftrag ausgeführt wird. Dann: endet er im dauerhaften Fehlerstatus, das Objekt
   bleibt unverändert, und es entsteht kein zweites.
+- **Boundary (Vault-Namenspräfix):** Gegeben: Ein Vault-Ziel unter der Pflichtkonfiguration. Wenn: eine Abbildung
+  vorgelegt wird, deren Positivliste eine Gruppe ohne das Namenspräfix nennt, und wenn eine Gruppe mit dem Präfix
+  angelegt, ihr eine Policy zugeordnet und wieder entzogen wird. Dann: wird die Abbildung abgewiesen, und die Änderungen
+  an der Gruppe sind umgesetzt und durch Lesen verifiziert.
+- **Boundary (Vault, eigene Entity):** Gegeben: Ein Vault-Ziel unter der Pflichtkonfiguration. Wenn: eine
+  Bestandsaufnahme läuft. Dann: endet sie erfolgreich und führt die Entity der technischen Identität als solche, ohne
+  dass das System sie liest.
+- **Negative (Vault, fremde Policy):** Gegeben: Eine verwaltete Entity mit einer Policy der Positivliste, einer
+  außerhalb von ihr und der Mitgliedschaft in einer Gruppe der Positivliste. Wenn: ein Auftrag die gelistete Policy und
+  die Mitgliedschaft entzieht. Dann: ist die Mitgliedschaft entzogen, die Policies der Entity sind unverändert, und der
+  Auftrag gilt nicht als erfolgreich.
 - **Negative (vorhandenes Objekt in AWS IAM Identity Center):** Gegeben: Ein nicht verwalteter Benutzer und eine nicht
   verwaltete Gruppe mit den Namen, die der Sollzustand verlangt. Wenn: die automatische Erstübernahme für das Ziel
   vorgelegt wird und die Aufträge ausgeführt werden. Dann: wird die Vorlage abgewiesen, die Aufträge enden im
@@ -2233,8 +2316,8 @@ Rollen über JDBC um und verifiziert den Zielzustand (Randbedingung: LH-RB-11).
 - **Boundary:** Gegeben: Eine Wiederholung nach Timeout, ein bereits vorhandener Datensatz bzw. eine bereits vorhandene
   Rollenzuordnung, ein Sperr- oder Deadlock-Konflikt in der Datenbank oder ein Zielbestand, der nur seitenweise gelesen
   werden kann. Wenn: der Auftrag erneut ausgeführt oder der Zielzustand abgeglichen wird. Dann: entsteht keine doppelte
-  fachliche Wirkung, jede Mutation läuft in einer lokalen Transaktion der Zieldatenbank, und der Abgleich berücksichtigt
-  den gesamten Zielbestand.
+  fachliche Wirkung, jede Mutation läuft in einer lokalen Transaktion der Zieldatenbank, verlangte Entzüge in einer
+  eigenen vor den übrigen Änderungen (LH-FA-05 p)), und der Abgleich berücksichtigt den gesamten Zielbestand.
 - **Negative:** Gegeben: Ungültige Zugangsdaten, fehlende Datenbankrechte, eine Constraint-Verletzung in der
   Zieldatenbank, ein Attributwert mit SQL-Injection-Payload, ein nicht in der Abbildung konfigurierter Tabellen- oder
   Spaltenname, ein Löschauftrag, den die Abbildung nicht zulässt, ein Auftrag auf ein nicht verwaltetes Zielobjekt, eine
@@ -2337,8 +2420,9 @@ dieser gesperrt ist (LH-FA-37); die Rolle Security Officer wird je Mandant verge
 
 **Ruhende Beziehungen:** Mit dem Übergang nach `DISABLED` mit `LEFT` und weiter im Zustand `DELETED`
 [ruhen](#glossar-ruhende-beziehung) die Beziehungen der Identität, aus denen sich Rechte ergeben können, auch in dieser
-Zeit angelegte, und ihre Stellung als Vorgesetzte (LH-FA-47) und als Verantwortliche für Rollen (über die ihr
-zugeordneten Principals) und für Dienstidentitäten (LH-FA-38, LH-FA-49): Aus ihnen folgt keine Erlaubnis, und niemand
+Zeit angelegte, und ihre Stellung als Vorgesetzte (LH-FA-47), als Verantwortliche für Rollen und als benannte
+Genehmigende von Rollen und Zugriffsangeboten (LH-FA-47 d), LH-FA-52 c); beides über die ihr zugeordneten Principals)
+und als Verantwortliche für Dienstidentitäten (LH-FA-38, LH-FA-49): Aus ihnen folgt keine Erlaubnis, und niemand
 handelt oder genehmigt aus ihnen; Verbote wirken weiter. Ausnahmen der Funktionstrennung, die die Identität nennen oder
 deren Person sie ist, enden (LH-FA-40). Nach einer Rückkehr, auch einer vorab datierten, wirkt eine ruhende Beziehung
 oder Stellung erst, wenn ein berechtigter Principal (Deny-by-default, LH-FA-06), der nicht dieselbe Person ist (LH-FA-06
@@ -2449,6 +2533,11 @@ entstehen lässt. Eine Änderung der Zeitzone ist im Audit jedes Mandanten erfas
   die Beziehung ruht.
 - **Negative (neu angelegt):** Gegeben: Eine zurückgekehrte Identität mit einer ruhenden Stellung als Vorgesetzte. Wenn:
   sie oder jemand anderes die Beziehung entfernt und gleich neu anlegt. Dann: ruht auch die neue, bis sie bestätigt ist.
+- **Boundary (ruhende Benennung am Angebot):** Gegeben: Zwei ausgetretene und zurückgekehrte Personen mit Erlaubnis
+  der Policy zum Genehmigen, die eine vor ihrem Austritt in einem Zugriffsangebot als Genehmigende benannt, die andere
+  während ihres Austritts durch eine freigegebene Änderung, und eine offene Anfrage auf das Angebot. Wenn: jede
+  entscheidet, danach eine andere berechtigte Person die Benennungen bestätigt und erneut entschieden wird. Dann: wird
+  jede Entscheidung vor der Bestätigung ohne Zustandsänderung abgewiesen und auditiert, und erst danach gelingt sie.
 - **Boundary (Zeitzone):** Gegeben: Eine konfigurierte Zeitzone mit Zeitumstellung und Daten an den Tagen der
   Umstellung. Wenn: die Uhr die Tage erreicht. Dann: wirkt jedes Datum genau einmal zum ersten Zeitpunkt seines
   Kalendertags in dieser Zeitzone; eine unbekannte Zeitzone wird bei der Konfiguration abgewiesen.
@@ -2667,8 +2756,8 @@ Attribut gelten je Mandant, und der Wechsel oder die Vernichtung eines Schlüsse
 - **Negative (stabiles Pseudonym):** Gegeben: Ein stabil pseudonymisiertes Attribut. Wenn: seine Rückführung angefordert
   wird. Dann: wird sie mit einer eindeutigen Fehlerkennung für ein nicht rückführbares Pseudonym abgewiesen.
 - **Negative (Abbildung):** Gegeben: Ein Auftrag verlangt den Klartext eines rückführbaren Attributs, das die Abbildung
-  des Ziels nicht nennt. Wenn: der Auftrag ausgeführt wird. Dann: endet er vor dem Zielaufruf im dauerhaften
-  Fehlerstatus ohne Wirkung im Zielsystem, und es wird kein Klartext übergeben.
+  des Ziels nicht nennt. Wenn: der Auftrag ausgeführt wird. Dann: endet er im dauerhaften Fehlerstatus, ohne dass die
+  verlangte Anlage oder Änderung im Zielsystem wirkt, und es wird kein Klartext übergeben.
 - **Negative (Datentyp):** Gegeben: Eine Typdeklaration, die ein Feld eines anderen Datentyps als Text oder ein
   berechnetes Attribut als pseudonymisiert ausweist. Wenn: der Typ registriert wird. Dann: wird die Registrierung mit
   einem strukturierten Fehler samt Feldpfad abgewiesen, und es entsteht kein Snapshot.
@@ -3126,8 +3215,9 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   abgewiesen (fail-closed).
 - e) Eine beantragte Anfrage verfällt nach Ablauf der Antragsfrist. Die Antragsfrist ist je Installation konfigurierbar
   (ganze Tage, mindestens ein Tag; ein kürzerer Wert wird abgewiesen), ihr Default sind 14 Tage, und sie beginnt mit dem
-  Antrag. Der zeitgesteuerte Verfall ist idempotent, wird nach einem Ausfall nachgeholt und ruht, solange der Mandant
-  gesperrt ist (LH-FA-37).
+  Antrag. Nach ihrem Ablauf wird die Anfrage weder genehmigt noch abgelehnt, auch wenn der Verfall noch aussteht. Der
+  zeitgesteuerte Verfall ist idempotent, wird nach einem Ausfall nachgeholt und ruht, solange der Mandant gesperrt ist
+  (LH-FA-37).
 - f) Nach der Genehmigung folgen die Zuweisung bzw. der Entzug und die Provisionierung. Ausgeführt ist die Anfrage, wenn
   die Zuweisung bzw. der Entzug im System gespeichert und die Provisionierungsaufträge erzeugt sind, was gemeinsam mit
   dem Zustand oder gar nicht geschieht (für eine Identität im Zustand `PLANNED` entstehen sie erst mit dem Eintritt,
@@ -3240,6 +3330,11 @@ d)), oder seine [Vertretung](#glossar-vertretung) (l)), jeweils mit Erlaubnis de
   unmittelbar vor Ablauf genehmigt wird und für die andere die Frist während eines Ausfalls abläuft. Dann: wird die
   erste ausgeführt; die andere ist nach dem Wiederanlauf genau einmal verfallen, mit einem Audit-Ereignis, ohne
   Zuweisung.
+- **Negative (nach der Antragsfrist):** Gegeben: Zwei beantragte Anfragen, deren Antragsfrist während eines Ausfalls
+  bzw. während einer Mandantensperre abgelaufen ist und deren Verfall noch aussteht. Wenn: nach dem Wiederanlauf bzw.
+  dem Aufheben der Sperre ein bestimmter Principal die eine genehmigt und die andere ablehnt. Dann: wird jede
+  Entscheidung mit einer eindeutigen Fehlerkennung ohne Zustandsänderung abgewiesen, ohne Zuweisung und
+  Provisionierungsauftrag; der zeitgesteuerte Verfall setzt jede Anfrage genau einmal auf verfallen.
 - **Boundary (Wiederanlauf):** Gegeben: Ein Abbruch nach der Genehmigung und vor der Ausführung, dessen Voraussetzungen
   fortbestehen. Wenn: das Framework erneut initialisiert wird. Dann: wird die Anfrage ausgeführt, und es gibt genau eine
   Zuweisung und keine doppelte Wirkung im Ziel.
@@ -3811,7 +3906,7 @@ verifiziert den Zielzustand (Randbedingung: LH-RB-16).
 - **Negative (Rechtegrenze):** Gegeben: Ein Auftrag, der eine Mitgliedschaft in einer Gruppe außerhalb der Positivliste
   (etwa einer Administratorengruppe) zuordnen, eine Gruppe anlegen oder ändern oder die Rechte der technischen Identität
   erweitern würde. Wenn: er ausgeführt wird. Dann: endet er nach LH-FA-05 (Negative, Rechtegrenze) im dauerhaften
-  Fehlerstatus ohne Wirkung im Verzeichnis.
+  Fehlerstatus, ohne dass das Verletzende im Verzeichnis wirkt.
 
 **Out-of-Scope:** Das Anlegen, Ändern und Löschen von Gruppen; Überwachung von Änderungen in der Active Directory;
 Härtung gegen Angriffe; Passwortvergabe, -verwaltung und -synchronisation; das erste Aktivieren eines neu angelegten
@@ -5018,7 +5113,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   Berechtigungsmodell mit Rollen, vererbten Beziehungen, Verboten und Bedingungen, dessen Zusammensetzung das
   Ergebnisprotokoll nennt. Authentisierung, Policy-Prüfung und Audit einschließlich der Manipulationserkennung
   (LH-QA-13) sind im Lastpfad aktiv. Anfragen, die mit einem Fehler enden (auch ein Versionskonflikt), zählen mit ihrer
-  Dauer in das Perzentil; Ergebnisprotokoll mit Perzentilen je Operationsart und der Fehlerrate.
+  Dauer in das Perzentil; Ergebnisprotokoll mit Perzentilen je Operationsart und der Fehlerrate. Gegenprobe des Gates:
+  Ein Ergebnis an der Grenze (200 ms beim Lesen, 500 ms bei der Mutation), eines mit anderem Lastprofil, Messbestand
+  oder anderer Umgebung und eine Gate-Konfiguration mit anderen Werten lassen das Gate fehlschlagen.
 
 #### LH-QA-06 — Skalierbarkeit und Queue-Verarbeitung
 
@@ -5035,7 +5132,9 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   Durchsatz, Fehler, Duplikatwirkungen und Queue-Restbestand messen. Die Dauer bis zum Zielsystem wird gegen ein
   Fake-Zielsystem mit Effektjournal im Lastprofil von LH-QA-05 gemessen, wobei jede zehnte Mutation einen
   Provisionierungsauftrag erzeugt; das Ergebnisprotokoll nennt Zahl der Aufträge und Perzentil, und Aufträge, deren
-  erster Aufruf scheitert, zählen mit ihrer Dauer bis zu diesem Aufruf mit.
+  erster Aufruf scheitert, zählen mit ihrer Dauer bis zu diesem Aufruf mit. Gegenprobe des Gates: Eine Beschleunigung
+  unter dem 1,6-Fachen, ein Perzentil der Dauer bis zum Zielsystem von 60 Sekunden, ein Lauf mit anderem Datensatz und
+  eine Gate-Konfiguration mit anderen Werten lassen das Gate fehlschlagen.
 
 #### LH-QA-07 — Berechtigungsisolation
 
@@ -5125,9 +5224,12 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Jede produktive Trust Boundary und jeder privilegierte Datenfluss muss einem versionierten Threat
   Model zugeordnet sein; jede als hoch/kritisch eingestufte Bedrohung benötigt eine geprüfte Gegenmaßnahme oder eine
   ausdrückliche, befristete Risikoakzeptanz des Security Owners (höchstens 90 Tage, einmal um höchstens 90 Tage
-  verlängerbar).
-- **Messmethode:** Review der DFDs, Bedrohungs-IDs und Traceability-Matrix; CI prüft fehlende Pflichtfelder/Referenzen.
-  Fachliches Security-Review bleibt erforderlich.
+  verlängerbar). Die Risikoakzeptanz ist durch Signatur nachgewiesen (LH-QA-18 d)); eine weitere Akzeptanz derselben
+  Bedrohung ist die Verlängerung.
+- **Messmethode:** Review der DFDs, Bedrohungs-IDs und Traceability-Matrix; CI prüft fehlende Pflichtfelder/Referenzen,
+  jede Vertrauensgrenze und jeden Datenfluss des Modells ohne zugeordnete Bedrohung sowie abgelaufene, zweimal
+  verlängerte und nicht gültig unterschriebene Risikoakzeptanzen. Gegenproben: eine neue Vertrauensgrenze und ein neuer
+  Datenfluss ohne Bedrohung lassen die Prüfung scheitern. Fachliches Security-Review bleibt erforderlich.
 
 #### LH-QA-13 — Regelpaket-Integrität, Privilegientrennung und Audit-Integrität
 
@@ -5193,7 +5295,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Messmethode:** Vor der Veröffentlichung: Maven- und Gradle-Consumer-Smoke-Tests in isolierten Projekten gegen ein
   isoliertes Test-Repository, API-Diff gegen letzte freigegebene Version, POM/BOM- und Artefakt-Repository-Prüfung
   einschließlich Signatur (LH-FA-19) und Lizenzangabe (LH-RB-15); Release-Gate blockiert bei Fehlern. Nach der
-  Veröffentlichung: dieselben Consumer-Smoke-Tests über die Repository-Adresse der Release-Dokumentation (LH-RB-13).
+  Veröffentlichung: dieselben Consumer-Smoke-Tests über die Repository-Adresse der Release-Dokumentation und der
+  Dateivergleich nach LH-RB-13 b).
 
 #### LH-QA-17 — SBOM-Vollständigkeit und Rückverfolgbarkeit
 
@@ -5208,13 +5311,17 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Keine Release-Freigabe bei nicht bewerteten Policy-Verstößen, ungültiger Signatur/Provenance oder
   unzulässiger Lizenz.
   - a) Ausnahmen sind durch den Security Owner genehmigt, auf betroffene Komponente und Version begrenzt und befristet:
-    höchstens 90 Tage, einmal um höchstens 90 Tage verlängerbar; bei einer Schwachstelle mittlerer Schwere höchstens 30
-    Tage, einmal um höchstens 30 Tage verlängerbar. Eine Ausnahme kann einen Schwachstellenbefund freigeben (LH-FA-19),
-    nicht aber eine ungültige Signatur oder Provenance, einen Treffer in der Liste aktiv ausgenutzter Schwachstellen
-    oder eine verbotene Lizenz.
-  - b) Die Freigabe wird blockiert bei einer bekannten Schwachstelle mit CVSS-Wert ab 7,0, für die eine Korrektur
-    verfügbar ist, bei einem Treffer in der Liste aktiv ausgenutzter Schwachstellen (KEV-Liste der US-Behörde CISA) und
-    bei einer Lizenz, die AGPL, SSPL oder GPL ohne Classpath-Ausnahme ist. Eine Testinstanz, die nur im Testlauf als
+    höchstens 90 Tage, einmal um höchstens 90 Tage verlängerbar; bei einer Schwachstelle mittlerer Schwere
+    (CVSS-3.1-Basiswert 4,0 bis unter 7,0) höchstens 30 Tage, einmal um höchstens 30 Tage verlängerbar. Eine weitere
+    Ausnahme zum selben Befund derselben Komponente und Version ist die Verlängerung. Eine Ausnahme kann einen
+    Schwachstellenbefund (LH-FA-19) oder eine zur Klärung markierte Lizenz oder Zuordnung freigeben, nicht aber eine
+    ungültige Signatur oder Provenance, einen Treffer in der Liste aktiv ausgenutzter Schwachstellen oder eine verbotene
+    Lizenz.
+  - b) Ohne gültige Ausnahme nach a) wird die Freigabe blockiert bei einer bekannten Schwachstelle mit einem
+    CVSS-3.1-Basiswert ab 4,0, mit oder ohne verfügbare Korrektur, bei einer Schwachstelle ohne CVSS-3.1-Basiswert, bis
+    ein solcher vorliegt, und bei einer zur Klärung markierten Lizenz oder Zuordnung. Auch mit Ausnahme wird sie
+    blockiert bei einem Treffer in der Liste aktiv ausgenutzter Schwachstellen (KEV-Liste der US-Behörde CISA) und bei
+    einer Lizenz, die AGPL, SSPL oder GPL ohne Classpath-Ausnahme ist. Eine Testinstanz, die nur im Testlauf als
     eigener Prozess läuft, nur über ihr Netzprotokoll angesprochen wird, in keinem veröffentlichten Artefakt und keinem
     Image liegt, das der Build erzeugt, nicht als Bibliothek eingebunden und vom Projekt nicht weitergegeben wird,
     blockiert wegen ihrer Lizenz nicht; der Lizenzbericht weist sie mit ihrer Lizenz aus. Ebenso blockieren in einem
@@ -5225,12 +5332,23 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   - c) Der Vertrauensanker der Herkunftsnachweise ist die Identität des Build-Workflows (OIDC); bereits veröffentlichte
     Releases werden täglich neu bewertet, und bei einem Advisory der Schwere kritisch (Quelle: die Advisory-Datenbasis
     des Release-Prozesses) erscheint binnen 7 Tagen ein Release mit Korrektur.
+  - d) Ausnahmen nach a), Risikoakzeptanzen (LH-QA-12) und die gemeinsame Freigabe eines inkompatiblen Release
+    (LH-FA-17) sind durch eine Signatur der genehmigenden Rolle nachgewiesen, geprüft gegen einen eigenen
+    Vertrauensanker der Genehmigungen, der vom Anker nach c) getrennt ist; ohne gültige Signatur gilt eine Genehmigung
+    nicht. Nicht zugesagt ist, dass das Gate die Verwahrung der Schlüssel und den Schutz dieses Ankers prüft.
+  - e) Die Advisory- und Lizenzdaten, die die Prüfung nutzt, darunter die KEV-Liste, werden vor der Prüfung auf Herkunft
+    und Unversehrtheit geprüft: Der Release-Prozess hat sie über eine geprüfte Verbindung von den benannten Quellen
+    bezogen, und sie sind seit dem Bezug unverändert; sonst gibt es keine Freigabe.
 - **Messmethode:** Negative Gate-Fixtures, Bericht-/Freigabeprüfung und verifizierter Veröffentlichungsnachweis;
-  Schwellenwerte, Lizenzklassen und Fristen werden als Fixtures an der Grenze geprüft: der Schwellenwert CVSS 6,9 (nicht
-  blockiert) und 7,0 (blockiert); eine Ausnahme mit der Höchstdauer (zulässig) und mit der Höchstdauer plus einem Tag
-  sowie eine zweite Verlängerung (abgewiesen); eine Lizenz je Klasse; die tägliche Neubewertung wird mit einem neu
-  veröffentlichten Advisory zu einem bereits veröffentlichten Release geprüft, das binnen eines Tages einen Befund mit
-  der Frist von 7 Tagen erzeugt.
+  Schwellenwerte, Lizenzklassen und Fristen werden als Fixtures an der Grenze geprüft: CVSS-3.1-Basiswert 3,9 (nicht
+  blockiert), 4,0 und 6,9 (ohne Ausnahme blockiert, mit einer Ausnahme von höchstens 30 Tagen zulässig) und 7,0 (ohne
+  Ausnahme blockiert); eine Schwachstelle ohne CVSS-3.1-Basiswert (ohne Ausnahme blockiert); eine Ausnahme mit der
+  Höchstdauer (zulässig) und mit der Höchstdauer plus einem Tag sowie eine zweite Verlängerung, auch als neue Ausnahme
+  zum selben Befund (abgewiesen); eine Lizenz je Klasse; Genehmigungen ohne gültige Signatur (abgewiesen); veränderte,
+  unvollständige oder fremde Advisory-Daten (keine Freigabe); eine Gate-Konfiguration, die Schwelle, Lizenzklassen,
+  Höchstdauern oder den Vertrauensanker der Herkunftsnachweise anders setzt (abgewiesen); die tägliche Neubewertung wird
+  mit einem neu veröffentlichten Advisory zu einem bereits veröffentlichten Release geprüft, das binnen eines Tages
+  einen Befund mit der Frist von 7 Tagen erzeugt.
 
 #### LH-QA-19 — Architekturkonformität: prüfbare Ausnahmen und Durchsetzung
 
@@ -5262,10 +5380,12 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 - **Anforderung:** Für die in LH-FA-26 genannten Module (IAM-API, Identity und Access, BLF-Kern) ist im aufgelösten
   Abhängigkeitsbaum weder ein separater IAM-Server noch Spring, Micronaut, Kafka, NATS, Kubernetes oder Keycloak eine
   Pflichtabhängigkeit; ihre Anwendungsfälle laufen in einer externen Kotlin- und einer externen Java-Consumer-Anwendung
-  ohne separaten IAM-Server.
+  ohne separaten IAM-Server. Die externen Consumer-Läufe und die Prüfung des Abhängigkeitsbaums sind in jedem Release
+  Release-Gate: Eine fehlende, nicht ausgeführte oder fehlgeschlagene Prüfung blockiert die Veröffentlichung.
 - **Messmethode:** Externe Kotlin- und Java-Consumer-Smoke-Tests ohne separaten IAM-Server; Abhängigkeitsbaum-Prüfung
-  des veröffentlichten Artefakts gegen die genannten Pflichtabhängigkeiten; Gegenprobe: eine bewusst eingeführte
-  Pflichtabhängigkeit lässt die Prüfung fehlschlagen.
+  jedes der genannten veröffentlichten Artefakte, auch jedes Artefakts des BLF-Kerns, gegen die genannten
+  Pflichtabhängigkeiten, auch transitive; Gegenprobe: eine bewusst eingeführte Pflichtabhängigkeit und ein Release ohne
+  Laufnachweis einer der beiden Prüfungen werden blockiert.
 
 #### LH-QA-26 — Wartbarkeit: IAM-Publikations- und Kompatibilitätsqualität
 
@@ -5705,8 +5825,11 @@ bleibt vergeben.
     die Release-Konfiguration als Veröffentlichungsziel nur das Repository bei Cloudsmith nennt; das isolierte
     Test-Repository dieser Prüfung ist kein Veröffentlichungsziel.
   - b) Nach der Veröffentlichung: Die Consumer-Smoke-Tests lösen die Artefakte über die in der Release-Dokumentation
-    genannte Repository-Adresse auf (LH-QA-16). Ein Fehler ist im Release-Nachweis ausgewiesen; die veröffentlichte
-    Version wird nicht überschrieben (LH-FA-17), und die Korrektur erscheint als neues Release.
+    genannte Repository-Adresse auf (LH-QA-16), und jede Datei des Publikationsmanifests wird über diese Adresse bezogen
+    und mit Prüfsumme und Signatur gegen das vor der Veröffentlichung geprüfte Manifest verglichen. Ein Fehler ist im
+    Release-Nachweis ausgewiesen; die veröffentlichte Version wird nicht überschrieben (LH-FA-17), und die Korrektur
+    erscheint als neues Release. Gegenprobe: Eine nach der Prüfung vor der Veröffentlichung getauschte oder fehlende
+    Datei ergibt einen Fehler.
 
 #### LH-RB-14 — Orientierung an DSGVO und BSI-Vorgaben
 
@@ -6031,3 +6154,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.85.0 | 2026-11-30 | Erwartete Ereignisse zählen gleich, ob sie vor oder nach dem Beginn der wartenden Instanz verarbeitet werden, mit Grenzen bei abweichenden Uhren und nach der Aufbewahrungsfrist; der Ablauf der Aufbewahrungsfrist betrifft allein Prozesse und Verbraucher, nicht die Neuberechnung; Korrelationskennung als UUID mit bei der Initialisierung ausdrücklich festlegbarer anderer Form; Zustellung im Prozess ohne Messaging-Adapter, unter der Voraussetzung gleicher Verbraucher je Instanz, ohne Aufhalten der Prozessinstanzen durch einen Verbraucher und nicht in einer Installation, die einen Broker nutzt, was erst mit erfolgreich abgeschlossener Initialisierung eines Prozesses mit Messaging-Adapter beginnt; ohne Netzwerk nutzbar ist allein der Kern; die Stufe „Prüfung“ privilegierter Regeländerungen entfällt; ein Pflichtfeld in einer Typerweiterung wird bei der Registrierung abgewiesen (§1, LH-FA-01, LH-FA-04, LH-FA-08, LH-FA-10, LH-FA-14, LH-QA-08); ohne Messaging-Broker binden bei Nutzung von Prozessen alle Instanzen den Prozesskern ein | — |
 | 0.86.0 | 2026-11-30 | Globale Out-of-Scope-Punkte: die Abgrenzung gegen ein fremdes Produkt ist gestrichen | — |
 | 0.87.0 | 2026-11-30 | Entfernen der Audit-Ereignisse eines gelöschten Mandanten und globale bzw. verbindungsbezogene Abweichungen der Transportabsicherung stehen im Audit der Installation; Pseudonymisierung: kein Wert für die Policy vor dem Speichern, kein Abgleichsmerkmal, keine externe Kennung und kein Zielname aus pseudonymisierten Attributen, Suchwert nie in der Anfrageadresse, Audit jeder abgewiesenen Gleichheitsabfrage mit benannten Ausnahmen, ein Pseudonym bei gleichzeitiger Anlage im Schlüsselwechsel; Löschen eines Mandanten vernichtet die Schlüssel über den Port und lässt sich nach Beginn nicht zurücknehmen; nach einem Restore bleibt allein der wiedergekehrte gelöschte Mandant gesperrt; Liste der Mandanten je Aussteller; jede Zugriffsanfrage braucht Zustimmende; beim Entzug zählt die antragstellende Person, bei Angebotsänderungen auch die vorschlagende; RSA-Signaturschlüssel der Aussteller mindestens 3000 Bit, je Aussteller ausdrücklich auf 2048 bis 4096 Bit einstellbar; Online-Aufbewahrung des Audits mindestens 12 Monate und verlängerbar; ein neuer Pseudonymschlüssel ist auf allen Instanzen lesbar, bevor er aktiv wird; Abweisungen am Aussteller stehen im Audit der Installation; ein Klartext wird zur Rückführung allein unter dem als aktiv erfassten Schlüssel verschlüsselt (LH-FA-06, LH-FA-24, LH-FA-33, LH-FA-36, LH-FA-37, LH-FA-46, LH-FA-50, LH-FA-52, LH-QA-13, Glossar) | — |
+| 0.88.0 | 2026-11-30 | Provisionierung: Entzüge eines Auftrags laufen auch, wenn ein anderer Teil scheitert; Änderungen an gemeinsamen Zielobjekten laufen nacheinander, mit benannter Grenze beim Zurückschreiben von Listen; Abbildungen nennen keine Felder, die Zustand, Anmeldung oder Rechte steuern; die Meldung einer Abweichung nennt ihren Gegenstand; LDAP verlangt ein Verzeichnis, das Verweise nachzieht; Vault: Gruppen allein unter einem Namenspräfix, eigene Entity verwehrt, weitere Voraussetzungen; Lieferkette und Nachweis: ohne Ausnahme blockieren Schwachstellen ab CVSS 4,0, ohne CVSS-3.1-Wert und zur Klärung markierte Befunde; Genehmigungen mit Signatur und eigenem Vertrauensanker; Advisory-Daten auf Herkunft und Unversehrtheit geprüft; Dateivergleich nach der Veröffentlichung; Modulversionen bei der Initialisierung; Gegenproben an Leistungswerten, Bedrohungsabdeckung und Abhängigkeitsbaum; Consumer-Läufe und Abhängigkeitsprüfung als Release-Gate; Migrationsnotiz bei jedem freigegebenen Bruch (LH-FA-17, LH-FA-19, LH-FA-26, LH-QA-05, LH-QA-06, LH-QA-12, LH-QA-16, LH-QA-18, LH-QA-25, LH-RB-13); Governance: nach Ablauf der Antragsfrist keine Genehmigung und keine Ablehnung, auch vor dem Verfall; die Benennung als Genehmigende eines Zugriffsangebots ruht wie die einer Rolle (LH-FA-32, LH-FA-39) | — |

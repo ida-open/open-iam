@@ -390,7 +390,8 @@ Verantwortliche.
 ## Ruhende Beziehungen nach einem Austritt bestätigen
 
 **Anlass:** Mit dem Austritt **ruhen** Beziehungen wie Vorgesetztenverhältnis, Einheit oder Verantwortung für eine
-Rolle: Aus ihnen folgt nichts Gewährendes, Verbote wirken weiter, auch nach Rückkehr und erneutem Anlegen.
+Rolle, ebenso die Benennung als Genehmigende einer Rolle oder eines Zugriffsangebots: Aus ihnen folgt nichts
+Gewährendes, Verbote wirken weiter, auch nach Rückkehr und erneutem Anlegen.
 
 **Voraussetzungen:** `identity.dormancy.confirm` (Lesen: `identity.dormancy.read`); eine zugeordnete, aktive Identität.
 Sie gehören weder zur Person der zurückgekehrten Identität noch zu der der anderen beteiligten.

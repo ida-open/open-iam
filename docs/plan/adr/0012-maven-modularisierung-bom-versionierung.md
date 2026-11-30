@@ -13,6 +13,7 @@
 [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases),
 [`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [`LH-QA-16`](../../../spec/lastenheft.md#lh-qa-16--veröffentlichungsqualität-und-kompatibilität),
+[`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries),
 [`LH-RB-13`](../../../spec/lastenheft.md#lh-rb-13--veröffentlichung-über-cloudsmith),
 [`LH-RB-15`](../../../spec/lastenheft.md#lh-rb-15--lizenz-mit),
 [ADR-0008](0008-generischer-framework-kern.md)
@@ -28,6 +29,7 @@
 [`SPEC-062`](../../../spec/specification.md#spec-062--publikationsmetadaten-und-supply-chain),
 [`SPEC-063`](../../../spec/specification.md#spec-063--abi--und-versionierungsvertrag),
 [`SPEC-064`](../../../spec/specification.md#spec-064--isolierte-verbraucher--und-conformance-tests),
+[`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten),
 [`SPEC-065`](../../../spec/specification.md#spec-065--publikations--und-bom-gates),
 [`SPEC-066`](../../../spec/specification.md#spec-066--negative-publikationsfixtures),
 [`SPEC-107`](../../../spec/specification.md#spec-107--blf-modulmatrix),
@@ -121,6 +123,13 @@ BLF-Artefakte veröffentlicht**.
    vor der Veröffentlichung blockiert, der Lauf über die Repository-Adresse danach steht als `postPublicationSmoke` im
    Release-Nachweis, und ein Fehler dort wird mit einem neuen Release korrigiert, nie durch Überschreiben.
 
+8. Jedes JAR trägt eine Versionsangabe, und die Initialisierung weist unverträgliche Modulversionen ab
+   ([`SPEC-062`](../../../spec/specification.md#spec-062--publikationsmetadaten-und-supply-chain),
+   [`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 10,
+   [`LH-FA-26`](../../../spec/lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries)), weil Plattformen
+   keine Versionen erzwingen
+   ([`SPEC-060`](../../../spec/specification.md#spec-060--bom-inhalt-und-auflösungsregeln)).
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -131,10 +140,20 @@ BLF-Artefakte veröffentlicht**.
 | D — Nichts tun: Veröffentlichung als Quellbaum, Consumer bauen selbst | Kein Publikations- und Gate-Aufwand | [`LH-FA-16`](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) und [`LH-FA-17`](../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangen veröffentlichte, versionierte Artefakte mit Consumer-Smoke, Provenienz und unveränderlichen Koordinaten; ein Consumer-Build gegen den Quellbaum belegt keines davon |
 | **E — Modulare Artefakte, ein BOM, gemeinsamer Release-Train** | Consumer wählen Bausteine und Adapter und erhalten konsistente Versionen aus einem Satz; der Release-Kandidat ist als Ganzes testbar ([`SPEC-064`](../../../spec/specification.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | Ein koordinierter Release-Prozess ist nötig; ein BOM erzwingt keine Laufzeitkompatibilität (Gradle-Plattformen sind keine strikten Versionssperren), Konflikte und Overrides sind zusätzlich zu testen ([`SPEC-060`](../../../spec/specification.md#spec-060--bom-inhalt-und-auflösungsregeln)) |
 
+### Prüfung der Verträglichkeit
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Versionsangabe je JAR, geprüft bei der Initialisierung (gewählt)** | Wirkt unabhängig vom Build-Werkzeug des Consumers | Entfernt Umpacken die Angabe, bleibt das Modul ungeprüft |
+| B — Erzwungene Versionen über Plattform oder Build-Plugin | Fehler schon beim Bauen | Verlangt vom Consumer ein Werkzeug; Maven-Import und Gradle-Plattform erzwingen nichts |
+| C — Allein das BOM und ein Hinweis in der Dokumentation | Kein Aufwand | Überschriebene Versionen starten und scheitern erst beim Aufruf |
+
 ## Konsequenzen
 
 - Positiv: Ein Consumer wählt Bausteine und Adapter und setzt keine BLF-Einzelversion; das BOM fügt keine JARs
   automatisch hinzu.
+- Negativ: Eine BLF-Version über der Spanne, die ein IAM-Release nennt, startet auch dann nicht, wenn sie nur Fehler
+  behebt; sie braucht ein IAM-Release mit neuer Spanne.
 - Positiv: Das BOM führt jeden Adapter; ein fehlender oder verwaister Eintrag lässt die Veröffentlichung scheitern
   (`P-01`, `P-02`, [`SPEC-066`](../../../spec/specification.md#spec-066--negative-publikationsfixtures)).
 - Negativ: Der gemeinsame Release-Train zwingt ein Artefakt ohne eigene Änderung in jedes Release; ob das den Aufwand

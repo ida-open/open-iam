@@ -141,7 +141,9 @@ oder genehmigt).
 
 **Frist:** Die Antragsfrist stellen Sie je Installation mit `ACCESS_REQUEST_PERIOD` ein (ganze Tage, mindestens
 einer, Voreinstellung 14; ungültig ist `GOVERNANCE_CONFIGURATION_INVALID`); sie beginnt mit dem Antrag. Während der
-Mandant gesperrt ist, ruht der Verfall; ein während eines Ausfalls fälliger wird nachgeholt.
+Mandant gesperrt ist, ruht der Verfall; ein während eines Ausfalls fälliger wird nachgeholt. Nach Ablauf der Frist
+genehmigt und lehnt niemand mehr ab (`ACCESS_REQUEST_STATE_INVALID`), auch wenn die Anfrage noch als beantragt
+geführt wird.
 
 ## Mehrere Zugriffe auf einmal beantragen
 
@@ -201,7 +203,8 @@ Ablehnung in der offenen Stufe beendet die Anfrage. Audit `ACCESS_REQUEST_CHANGE
 
 **Wenn es scheitert:** `ACCESS_DENIED` (nicht für die offene Stufe bestimmt oder Policy erlaubt nicht),
 `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `SOD_CONFLICT`; ein abgewiesener Versuch ändert nichts und steht im
-Audit. Steht ein Hindernis schon fest, bleibt die Anfrage beantragt.
+Audit. Steht ein Hindernis schon fest, bleibt die Anfrage beantragt. Ist die Anfrage nicht mehr beantragt oder ihre
+Antragsfrist abgelaufen, erhalten Sie `ACCESS_REQUEST_STATE_INVALID`.
 
 ## Anfragen lesen und verfolgen
 

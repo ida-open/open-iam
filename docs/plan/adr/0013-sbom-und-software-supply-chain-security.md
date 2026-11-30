@@ -28,6 +28,8 @@
 [`SPEC-071`](../../../spec/specification.md#spec-071--ausnahme--und-risikoakzeptanzvertrag),
 [`SPEC-072`](../../../spec/specification.md#spec-072--provenance-und-signatur),
 [`SPEC-073`](../../../spec/specification.md#spec-073--sbom-supply-chain-gates),
+[`SPEC-498`](../../../spec/specification.md#spec-498--nachweis-von-genehmigungen),
+[`SPEC-499`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-074`](../../../spec/specification.md#spec-074--testorakel-und-maschinenlesbarer-bericht),
 [`SPEC-115`](../../../spec/specification.md#spec-115--supply-chain-flüsse-und-risikoregister),
 [`SPEC-116`](../../../spec/specification.md#spec-116--supply-chain-negativtestorakel),
@@ -149,11 +151,14 @@ dort. Eigenschaften genannter Produkte, die der Abschnitt „Belege“ nicht fü
    Snapshot legt [`SPEC-073`](../../../spec/specification.md#spec-073--sbom-supply-chain-gates) fest, die Negativfixture
    ist `SC-06` ([`SPEC-116`](../../../spec/specification.md#spec-116--supply-chain-negativtestorakel)). Kandidaten für
    den Scanner: Grype, Trivy, OSV-Scanner; Kriterien der Auswahl sind der SBOM-Eingang, die purl-Zuordnung, der Betrieb
-   ohne Netz und eine strukturierte Ausgabe mit Advisory-ID und Komponente. Ein projekteigener Policy-Evaluator führt
-   jeden Befund als `SupplyChainFinding` mit Disposition; ein Befund ohne dokumentierte Bewertung lässt das Gate
-   fehlschlagen, ein Score allein entscheidet nicht. Die Lizenzprüfung wertet die Lizenzfelder der SBOM als
-   SPDX-Kennungen gegen eine versionierte Allowlist aus; eine nicht zuordenbare Lizenz oder Zuordnung wird zur manuellen
-   Klärung markiert. Ihren Geltungsbereich legt [`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten)
+   ohne Netz und eine strukturierte Ausgabe mit Advisory-ID und Komponente. Der vorgelagerte Schritt attestiert den
+   Snapshot mit der Identität des Build-Workflows, und das Gate prüft Herkunft und Unversehrtheit vor der Auswertung
+   ([`SPEC-073`](../../../spec/specification.md#spec-073--sbom-supply-chain-gates)). Ein projekteigener Policy-Evaluator
+   führt jeden Befund als `SupplyChainFinding`; ein blockierender Befund wird allein durch eine befristete Ausnahme des
+   Security Owners freigegeben, ein Score allein entscheidet nicht. Die Lizenzprüfung wertet die Lizenzfelder der SBOM
+   als SPDX-Kennungen gegen eine versionierte Allowlist aus; eine nicht zuordenbare Lizenz oder Zuordnung wird zur
+   manuellen Klärung markiert. Ihren Geltungsbereich legt
+   [`SPEC-196`](../../../spec/specification.md#3-defaults-und-konstanten)
    fest: die Bestandteile jedes veröffentlichten Artefakts und jedes Images des Builds sowie die Anwendung des
    Nachweises samt den Werkzeugen ihres Schema-Schritts, mit den Ausnahmen für Testinstanzen
    ([ADR-0041](0041-samba-ad-dc-als-testinstanz-fuer-active-directory.md)) und für Betriebssystempakete eines
@@ -168,7 +173,9 @@ dort. Eigenschaften genannter Produkte, die der Abschnitt „Belege“ nicht fü
    [`SPEC-071`](../../../spec/specification.md#spec-071--ausnahme--und-risikoakzeptanzvertrag) im Repository. Der Prüfer
    lehnt eine abgelaufene, scope-fremde oder nicht freigegebene Ausnahme mit `DENY` ab und wendet Ausnahmen nur auf
    Scan- und Lizenzbefunde an, nie auf ungültige Signaturen, fehlende SBOMs oder ungesicherte Herkunft. Die Freigabe
-   wird mit demselben Vertrauensankerverfahren authentisiert wie die Provenance.
+   ist durch eine losgelöste Signatur gegen einen eigenen Vertrauensanker der Genehmigungen nachgewiesen, getrennt vom
+   Anker der Provenance ([`SPEC-498`](../../../spec/specification.md#spec-498--nachweis-von-genehmigungen)); dasselbe
+   gilt für Risikoakzeptanzen und die Freigabe eines inkompatiblen Release.
 8. **Signatur und Provenance.** Artefakte, ihre SBOMs und die `ReleaseProvenance`
    ([`SPEC-072`](../../../spec/specification.md#spec-072--provenance-und-signatur)) werden mit detached Signaturen
    beglaubigt, die das Gate offline gegen einen im Repository versionierten Vertrauensanker-Satz prüft; der
@@ -209,6 +216,22 @@ dort. Eigenschaften genannter Produkte, die der Abschnitt „Belege“ nicht fü
     und [`SPEC-079`](../../../spec/specification.md#spec-079--api-abi-kompatibilitätsvertrag).
 
 ## Verglichene Alternativen
+
+### Nachweis der Genehmigungen
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| **A — Signatur der genehmigenden Rolle gegen einen eigenen Vertrauensanker (gewählt)** | Ohne Netz und ohne Funktion der Repository-Plattform prüfbar; der Build-Workflow kann sich nichts selbst genehmigen | Die Genehmigenden verwahren private Schlüssel; Schutz des Ankers und Verwahrung prüft das Gate nicht |
+| B — Geschützter Review im Repository | Kein Schlüsselbestand | Hängt an Einstellungen und Auskünften der Plattform, die das Gate offline nicht prüft; ein archivierter Record trägt keinen eigenen Nachweis |
+| C — Derselbe Anker wie die Provenance (Identität des Build-Workflows) | Kein zweiter Anker | Belegt den Workflow, nicht die genehmigende Person |
+
+### Herkunft des Advisory-Snapshots
+
+| Option | Vorteil | Nachteil |
+|---|---|---|
+| **A — Bezug über TLS durch den Release-Workflow, Manifest mit Prüfsummen und Attestation (gewählt)** | Setzt von den Quellen nichts voraus; Veränderung nach dem Bezug und fehlende Quellen fallen auf | Was die Quelle selbst falsch oder verkürzt liefert, bleibt unerkannt |
+| B — Signaturen der Quellen verlangen | Nachweis bis zur Quelle | Nicht belegt, dass die genannten Quellen signieren; die Pflicht könnte jedes Release verhindern |
+| C — Allein Vorhandensein und Alter prüfen | Kein Aufwand | Ein leerer oder ausgetauschter Snapshot besteht |
 
 ### Zuschnitt der SBOM
 
@@ -264,6 +287,15 @@ GPG-Signatur verlangt.
 - Negativ: Generator, Scanner und Signaturwerkzeug sind selbst Eingaben der Supply Chain und unterliegen der
   Dependency-Verification; deren Prüfsummen sind bei jeder Änderung von Abhängigkeiten, Plugins und Werkzeugen
   nachzuziehen.
+- Negativ: Eine Schwachstelle ab mittlerer Schwere, eine unbewertete und eine markierte Lizenz brauchen je eine
+  Ausnahme; sie endet spätestens nach einer Verlängerung, und danach blockiert der Befund jedes Release, bis die
+  Komponente ersetzt, der Befund in den Quellen berichtigt oder die Lizenzpolitik geändert ist
+  ([`LH-QA-18`](../../../spec/lastenheft.md#lh-qa-18--supply-chain-gates-und-ausnahmedisziplin)).
+- Negativ: Der Dateivergleich nach der Veröffentlichung meldet einen Austausch erst, wenn die Version öffentlich ist.
+  Dass Cloudsmith die Dateien byte-gleich ausliefert, ist nicht belegt; liefert es abweichend, ist jeder dieser Läufe
+  rot.
+- Negativ: Die Prüfung der Attestation des Snapshots ohne Netz setzt voraus, dass cosign sie mit einem festgehaltenen
+  Trust Root prüft; ein Lauf dazu liegt nicht vor.
 - Negativ: Der Snapshot der Datenbasis und der Vertrauensanker-Satz brauchen Verantwortliche und einen
   Aktualisierungsschritt; solange die Rollen nicht besetzt sind
   ([`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben)), ist das Gate nicht betreibbar.
@@ -295,6 +327,9 @@ GPG-Signatur verlangt.
 | SBOM-Scanner mit gepinntem Snapshot (Kandidaten: Grype, Trivy, OSV-Scanner), Policy-Evaluator | Ein Befund ohne Bewertung ergibt `FAIL` (`SC-03`); fehlende oder zu alte Datenbasis ergibt `ERROR` (`SC-06`, `THR-018`, [`SPEC-167`](../../../spec/specification.md#3-defaults-und-konstanten)) | `make supply-chain-check` |
 | Lizenz-Evaluator | Eine Lizenz außerhalb der Allowlist oder ohne Klärung ergibt `FAIL` (`SC-03`, `THR-015`) | `make supply-chain-check` |
 | Ausnahme-Prüfer | Eine abgelaufene, scope-fremde oder nicht freigegebene Ausnahme ergibt `DENY` und legitimiert nie eine ungültige Signatur oder fehlende SBOM (`SC-05`; [`SPEC-071`](../../../spec/specification.md#spec-071--ausnahme--und-risikoakzeptanzvertrag)) | `make supply-chain-check` |
+| Genehmigungs-Prüfer | Eine Genehmigung ohne gültige Unterschrift gegen den Anker der Genehmigungen ergibt `DENY` (`SC-13`; [`SPEC-498`](../../../spec/specification.md#spec-498--nachweis-von-genehmigungen)) | `make supply-chain-check` |
+| Snapshot-Prüfer | Veränderte, unvollständige oder fremde Datenbasis ergibt `ERROR` (`SC-12`; [`SPEC-073`](../../../spec/specification.md#spec-073--sbom-supply-chain-gates)) | `make supply-chain-check` |
+| Dateivergleich nach der Veröffentlichung | Eine getauschte oder fehlende Datei ergibt `FAIL` (`P-09`; [`SPEC-064`](../../../spec/specification.md#spec-064--isolierte-verbraucher--und-conformance-tests)) | `make consumer-smoke` |
 | Signatur- und Attestation-Verifizierer (Sigstore, cosign) | Eine ungültige oder fehlende Signatur bzw. Attestation ergibt `FAIL` (`SC-04`, `THR-016`; [`SPEC-072`](../../../spec/specification.md#spec-072--provenance-und-signatur)) | `make supply-chain-check` |
 | Überführung der Werkzeugausgaben | `SupplyChainGateResult` als JSON mit Status `PASS`, `FAIL` oder `ERROR` und Exit-Code nach [`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; eine fehlende oder nicht lesbare Werkzeugausgabe ergibt `ERROR` ([`SPEC-073`](../../../spec/specification.md#spec-073--sbom-supply-chain-gates), [`SPEC-074`](../../../spec/specification.md#spec-074--testorakel-und-maschinenlesbarer-bericht)) | `make sbom-check`, `make supply-chain-check` |
 | Pflichtcheck-Nachweis im Publikationsgate | `sbom-check` und `supply-chain-check` wurden für denselben Commit und Release-Kandidaten ausgeführt; fehlende oder übersprungene Pflichtchecks blockieren ([`SPEC-065`](../../../spec/specification.md#spec-065--publikations--und-bom-gates)); `SC-05` prüft, dass das umgangene Gate nicht publiziert | `make publication-check` |

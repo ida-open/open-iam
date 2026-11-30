@@ -269,12 +269,12 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
 
 | Art | Port | Modul |
 |---|---|---|
-| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort`, `RecalculationJobPort`, `ProcessInstanceQueryPort`, `SchemaQueryPort` | `blf-api` |
+| Driving | `FrameworkLifecycle`, `MessageIntakePort`, `BusinessLogicRuntime`, `ObjectCommandPort`, `ObjectQueryPort`, `RuleCatalogPort`, `PolicyQueryPort`, `UndeterminedValuePort`, `OperatorBindingPort`, `AllowlistPort`, `BackgroundWorkPort`, `ProcessStepPort`, `AuditQueryPort`, `AuditVerifier`, `AuditRetention`, `ReidentificationPort`, `PseudonymizationRunPort`, `RecalculationJobPort`, `ProcessInstanceQueryPort`, `SchemaQueryPort`, `IssuerRejectionPort` | `blf-api` |
 | Driving | IAM-Anwendungsfälle, darunter `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort`, `AccessRequestPort`, `AccessOfferPort`, `AccessGrantPort`, `DeputyPort` | `open-iam-api` |
 | Driven | Persistenz (`UnitOfWork`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CounterStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `PolicyDataSource`) | `blf-api` |
 | Driven | `MessagePublisher`, `ProcessExecution`, `ObservabilityPort`, `SecretProvider`, `AuditKeyProvider`, `PseudonymKeyProvider`, `PseudonymVault` | `blf-api` |
 | Driven | `PolicyPort`, `SystemRoleProvider`, `CursorKeyProvider` | `blf-api` |
-| Driven | `LookupKeyProvider`, `DeletionLogArchive`, `DurableMarkArchive` | `blf-api` |
+| Driven | `LookupKeyProvider`, `DeletionLogArchive`, `DurableMarkArchive`, `Clock` | `blf-api` |
 | Driven | `IdentitySource` | `open-iam-identity` |
 | Driven | `ProvisioningTarget` | `open-iam-provisioning` |
 
@@ -306,7 +306,11 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   Adapter ihn nicht mehr, wird der Cursor abgewiesen (`SCHEMA_VALIDATION_FAILED`). Pflicht mit `blf-policy`.
 - `SystemRoleProvider`: `roles(tenantId, issuer, principalId)` nennt die Systemrollen eines Principals; es gibt allein
   `security-officer`. Das Framework fragt je Entscheidung. Wem Sie die Rolle zuteilen, bestimmen Sie; ohne Adapter
-  hält sie niemand.
+  hält sie niemand. Ist Ihre Quelle nicht erreichbar, liefern Sie nie die Rolle.
+- `Clock`: `now()` liefert den Zeitpunkt Ihrer Zeitquelle ohne Zwischenspeicher; die Synchronisation der Uhr
+  verantworten Sie.
+- `PseudonymVault`: Er schreibt in der Transaktion des Aufrufers und derselben Datenhaltung; Einträge sind je Token und
+  je Suchschlüssel eindeutig, ein Eintrag ohne Verweis wird entfernt, und jeder Mandant ist getrennt.
 - `PseudonymKeyProvider`: `keys(tenantId)`, `activeKeyId(tenantId, purpose)`, `keyState(tenantId, keyId)`,
   `mac(tenantId, keyId, input)`, `seal(tenantId, keyId, plaintext, aad)`, `open(tenantId, keyId, sealed, aad)`,
   `randomBytes(n)` und `destroyKeys(tenantId)`. Zwecke sind `MAC` und `VAULT` mit verschiedenen Schlüsseln je Mandant;
@@ -367,6 +371,15 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
     (`ALREADY_PRESENT`). Rufen Sie vor **jedem** schreibenden Aufruf `beforeWrite` und schreiben Sie nach `STOP` nicht
     mehr. Halten Sie den Eigentumsnachweis mit `recordCreation` vor dem Senden fest und melden Sie Kennungen mit
     `recordDelivered`. Mit `allowedChanges` schreiben Sie nichts darüber hinaus.
+  - **Entzüge zuerst:** Senden Sie Deaktivieren, Löschen und Entziehen vor jeder anderen Änderung und bevor Sie prüfen,
+    was nur die übrigen brauchen (Definitionen, Fähigkeiten, Werte). Weist Ihr Ziel einen Entzug ab, senden Sie die
+    übrigen dennoch. Schreiben Sie sie fest, bevor Sie weitermachen, nötigenfalls in eigenen Aufrufen oder
+    Transaktionen. Vor der Bestätigung einer zugeordneten Übernahme schreiben Sie zuerst die Attribute.
+  - **Gemeinsame Zielobjekte:** Können Aufträge verschiedener Konten dasselbe Objekt ändern, etwa die Mitglieder einer
+    Gruppe, rufen Sie `lockShared` vor jeder Änderung und vor dem Lesen, auf das sie sich stützt. Bilden Sie für
+    dasselbe Objekt immer denselben Schlüssel, gleich auf welchem Weg Sie es erreichen. Nach `STOP` schreiben Sie nicht.
+    Das Framework erzwingt den Aufruf nicht; allein der Vertragsfall belegt ihn.
+  - Weisen Sie in `checkMapping` Attribute ab, über die Ihr Ziel Zustand, Anmeldung oder Rechte eines Kontos steuert.
   - Fehler stehen in `ConnectorFailure`, nicht in Ausnahmen. Sie bewerten weder Berechtigungen noch Lebenszyklus.
   - Verbinden Sie sich allein mit den Gegenstellen der Betreiberbindung; bei einem eigenen Connector erzwingt das
     Framework das nicht, nur der Vertragsfall belegt es.

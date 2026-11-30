@@ -253,7 +253,7 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    begrenzt, nennt die Spezifikation je Ziel, was es begrenzt und was nicht, behauptet allein Belegtes und behandelt
    die Identität als Administrator ihres Bereichs; was davon hingenommen ist, steht unter Konsequenzen. Enger gefasst
    ist die Konfiguration, wo eine engere Form belegt ist: bei Vault ohne die allgemeinen Pfade `identity/entity` und
-   `identity/group`, mit einzeln benannten Gruppen und beschränkten Policy-Werten; bei LDAP und Active Directory ist
+   `identity/group`, mit beschränkten Policy-Werten und nach Entscheidung 23; bei LDAP und Active Directory ist
    die erprobte Regelmenge bzw. Delegation die Form, für die die Grenzen gelten, bei Active Directory ohne Konten mit
    Verwaltungsrechten in der Such-Basis; bei Kubernetes schließt die Software `system:`-Namen auch für Gruppen aus. Die
    Grenzen gelten für unmittelbare Zuordnungen; dass ein gelistetes Objekt nichts Weiteres vermittelt, ist Pflicht des
@@ -378,7 +378,78 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
     Zeitpunkt ein Passwort belegt, ist nicht erprobt, und dass eine Pflicht zur Änderung bei der nächsten Anmeldung 0
     ergibt, ist eine Annahme; ein solches Konto wird dann ebenfalls nicht aktiviert.
 
+20. **Entzüge laufen unabhängig vom Rest**
+    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 11,
+    [`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 6 f)):
+    Der Connector sendet sie zuerst und schreibt sie fest, und bei einer Abweisung vor dem Aufruf übergibt das Framework
+    allein sie. Sperre, Austritt und Rücknahme eines Rechts dürfen nicht an einer fehlenden Definition, einem
+    abgelehnten Wert oder einer Zuordnung außerhalb der Positivliste hängen. Der Auftrag gilt dabei nie als ausgeführt.
+    Die Reihenfolge liegt im Connector, weil nur er weiß, welche Prüfung und welcher Aufruf allein die übrigen
+    Änderungen betreffen.
+21. **Änderungen an gemeinsamen Zielobjekten ordnet eine Sperre der Datenhaltung**
+    ([`SPEC-137`](../../../spec/specification.md#spec-137--gemeinsamer-connector-vertrag) Nr. 12,
+    [`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 6 g)),
+    weil Aufträge verschiedener Paare dieselbe Liste lesen und zurückschreiben und ein Ziel wie Vault auf den erprobten
+    Wegen kein bedingtes Schreiben bietet. Der Connector nimmt sie, weil nur er das Objekt kennt, das ein Aufruf ändert.
+    Der Schlüssel nennt den `targetType` und das Objekt, nicht Mandant, Ziel oder Gegenstelle: Zwei Bindungen können
+    dasselbe Zielsystem unter verschiedenen Adressen erreichen, und zu viel zu serialisieren kostet allein Zeit.
+22. **Felder für Zustand, Anmeldung und Rechte stehen auf einer festen Liste je Ziel**
+    ([`SPEC-452`](../../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) Nr. 2 l)), weil die
+    Positivliste allein Zuordnungen prüft und ein Attribut sonst ein gesperrtes Konto aktivieren oder Rechte geben
+    könnte. Die Liste hat keine Abweichung; wer ein solches Feld pflegen muss, braucht einen eigenen Connector. Sie ist
+    eine Auswahl aus den Schemata der Ziele und nicht an ihnen erprobt.
+23. **Vault: Gruppen allein unter einem Namenspräfix**
+   ([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
+    Nr. 11 und Nr. 12,
+   [`SPEC-212`](../../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers)):
+    Policies stehen unmittelbar am Objekt, die Pflichtkonfiguration verbietet der technischen Identität ihre eigene
+    Entity über Kennung und Namen, und der Betreiber hält Gruppen mit dem Präfix frei von nicht gelisteten Policies und
+    aus privilegierten Gruppen und leitet keine Rechte aus `metadata` einer Entity ab. Das Präfix gehört zur Abbildung
+    und hat den Default `iam-`, weil allein die Beschränkung auf ein Präfix schützt, nicht sein Wortlaut.
+24. **Bei LDAP zieht das Verzeichnis die Verweise nach**
+    ([`SPEC-144`](../../../spec/specification.md#spec-144--ldap-operationen-abgleich-paginierung-und-verweise) Nr. 8),
+    nicht der Connector, weil ein Verzeichnis Verweise auch in Gruppen führt, die der Connector weder lesen noch ändern
+    darf.
+25. **Die Meldung einer Abweichung nennt ihren Gegenstand** über Identität und Suchwert des Kontos
+    ([`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis) g)), weil Audit-Ereignisse weder Namen noch
+    externe Kennungen tragen.
+
 ## Verglichene Alternativen
+
+Zu Entzügen neben einer scheiternden Änderung:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Der Connector sendet Entzüge zuerst; das Framework übergibt bei eigener Abweisung allein sie (gewählt)** | Wirkt bei jeder Fehlerursache; ein Aufruf je Versuch | Änderungen eines Auftrags sind nicht mehr gemeinsam atomar; die Reihenfolge eines eigenen Connectors belegt allein der Vertragsfall |
+| B — Das Framework ruft je Auftrag zweimal auf, erst für die Entzüge | Auch ein eigener Connector hält die Reihenfolge ein | Ein zusätzliches Lesen und Schreiben je Auftrag; die Regeln einer Familie nach einem abgewiesenen Entzug verteilten sich auf zwei Aufrufe |
+| C — Der Auftrag bleibt eine Einheit | Kein Teilstand | Sperre und Austritt scheitern an jeder anderen Änderung desselben Auftrags |
+
+Zu Änderungen an gemeinsamen Zielobjekten:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Sperre je Objekt in der Datenhaltung (gewählt)** | Wirkt über Prozesse; allein dasselbe Objekt wartet | Der Connector muss sie rufen; ein verspäteter Aufruf mit unbekanntem Ausgang bleibt möglich |
+| B — Alle Aufträge eines Ziels nacheinander | Kein Beitrag des Connectors | Ein langsamer Auftrag hält jeden anderen auf, auch ohne gemeinsames Objekt |
+| C — Bedingtes Schreiben im Ziel verlangen | Wirkt auch gegen Dritte | Nicht jedes Ziel bietet es, Vault auf den erprobten Wegen nicht |
+| D — Serialisierung je Prozess | Keine Daten | Wirkt nicht bei mehreren Instanzen |
+
+Zur Form der Pflichtkonfiguration bei Vault (Buchstaben der Probe unter [Belege](#belege)):
+
+| Option | Pro | Contra |
+|---|---|---|
+| **N — Namenspräfix, Policy-Werte beschränkt, Policies am Objekt (gewählt), mit `deny` auf die eigene Entity** | Keiner der erprobten Angriffe eskalierte; Gruppen anlegen, zuordnen und entziehen gelingt | Gruppen ohne Präfix sind nicht verwaltbar; eine nicht gelistete Policy am Objekt verhindert auch den Entzug; drei Pflichten beim Betreiber; N mit `deny` ist nicht als eine Form gemessen |
+| P — Gruppen einzeln benannt | Keiner der erprobten Angriffe eskalierte | Keine neue Gruppe anlegbar; jede Gruppe einzeln in der Policy |
+| E, D, X — fremde Policy in der Liste, `denied_parameters` oder `deny`-Pfade statt Beschränkung | Entzug neben fremder Policy teils möglich | Erprobte Angriffe eskalieren |
+| T, H, Z — Träger- bzw. Haltergruppen | Entzug neben fremder Policy gelingt | Zuordnungen liefen über Gruppen, die der Betreiber anlegt oder das System zusätzlich führt; Gegenstand ist die Policy am Objekt |
+
+Zu Verweisen nach Distinguished Name:
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A — Das Verzeichnis zieht sie nach (gewählt)** | Erfasst auch Gruppen außerhalb der Rechte des Connectors | Pflicht des Betreibers, die das System nicht prüft |
+| B — Der Connector zieht selbst nach | Keine Voraussetzung | Gruppen außerhalb der Abbildung sieht und ändert er nicht |
+
+Zum Aufbau eines gemeinsamen Vertrags:
 
 | Option | Pro | Contra |
 |---|---|---|
@@ -580,9 +651,14 @@ Zum Aktivieren ohne Passwort:
 - Negativ: Der Nachweis zu Active Directory gilt für die Testinstanz eines AD-kompatiblen Domänencontrollers und belegt
   nicht das Verhalten eines Microsoft Active Directory
   ([`LH-QA-36`](../../../spec/lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e)).
-- Negativ: Unter der Pflichtkonfiguration bei Vault legt das Framework keine nicht benannte Gruppe an, und an einer
-  Entity oder Gruppe mit einer Policy außerhalb der Positivliste scheitert jede Änderung ihrer Policies, auch der Entzug
-  beim Austritt.
+- Negativ: Unter der Pflichtkonfiguration bei Vault verwaltet das Framework allein Gruppen mit dem Namenspräfix, und an
+  einer Entity oder Gruppe mit einer Policy außerhalb der Positivliste scheitert jede Änderung ihrer Policies, auch der
+  Entzug beim Austritt; die übrigen Entzüge laufen.
+- Negativ: Weil Entzüge vor den übrigen Änderungen festgeschrieben werden, kann ein Konto zwischen beiden weniger Rechte
+  tragen als vorher und nachher, und ein Auftrag kann teilweise wirken.
+- Negativ: Änderungen an einem viel genutzten Zielobjekt, etwa einer großen Gruppe, laufen nacheinander und begrenzen
+  den Durchsatz an ihm.
+- Negativ: Wer ein Feld der Ausschlussliste aus Stammdaten pflegen will, braucht einen eigenen Connector.
 - Negativ: Eine fremd vergebene Mitgliedschaft hält den Auftrag, bis der Betrieb sie zurücknimmt.
 - Negativ: Bei AWS IAM Identity Center ist keine automatische Erstübernahme möglich, und eine vorhandene Gruppe lässt
   sich nicht übernehmen.
@@ -595,6 +671,9 @@ Zum Aktivieren ohne Passwort:
 
 | Bedrohung bzw. Folge | Grenze | Warum tragbar | Erneut prüfen, wenn |
 |---|---|---|---|
+| Ändert ein anderer als das System eine Liste zwischen Lesen und Zurückschreiben, geht sein Eintrag verloren, und ein von ihm entfernter, etwa ein bei einem Vorfall entferntes Mitglied, kehrt zurück | `ARC-053`, `ARC-051` | Auf den erprobten Wegen bietet Vault kein bedingtes Schreiben; wo ein Ziel eines bietet (ETag), verwendet der Connector es; die Betreiberanleitung nennt die Folge | ein Ziel ein bedingtes Schreiben bietet oder ein entfernter Eintrag so zurückkehrt (Messgröße: ein Fall) |
+| Ein Aufruf mit unbekanntem Ausgang wirkt erst nach dem folgenden Auftrag am selben Objekt und nimmt dessen Änderung zurück | `ARC-049` | Ein verspäteter Aufruf lässt sich ohne bedingtes Schreiben nicht abweisen; die Prüfung auf Abweichungen erfasst die Zuordnungen verwalteter Objekte | eine so zurückgekehrte Zuordnung auftritt (Messgröße: ein Fall) |
+| Der Betreiber verletzt eine Voraussetzung bei Vault oder LDAP: Die technische Identität gibt sich über eine Gruppe mit dem Präfix oder über `metadata` Rechte außerhalb der Positivliste, oder ein neuer Eintrag erbt über einen stehen gebliebenen Verweis Gruppenrechte (`THR-020`) | `ARC-053`, `ARC-052` | Eine Form ohne diese Voraussetzungen ist nicht erprobt; die Betreiberanleitung nennt sie je Ziel; die Identität gilt als Administrator ihres Bereichs | eine Form belegt ist, die eine Voraussetzung entbehrlich macht, oder eine Verletzung auftritt (Messgröße: ein Fall) |
 | Das System prüft die Rechtebegrenzung im Ziel nicht: Setzt der Betreiber die Pflichtkonfiguration nicht oder unvollständig um, trägt die technische Identität mehr Rechte, als die Konfiguration gäbe, die ein kompromittierter oder fehlerhafter Connector nutzen kann (`THR-020`, `THR-037`) | `ARC-049` | Das System ändert die Konfiguration nicht, und die Software prüft die Positivliste vor jedem Aufruf. Für Keycloak, Kubernetes, OpenLDAP, Active Directory (an der Testinstanz), PostgreSQL und SCIM (soweit das Ziel Berechtigungen kennt) versucht ein Pflichtfall Operationen unmittelbar am Ziel (`SPEC-212`); für die übrigen Ziele gibt es keinen | eine nicht umgesetzte Konfiguration zu einer Zuordnung außerhalb der Positivliste führt (Messgröße: ein Fall) oder eine Anforderung verlangt, dass das System die Konfiguration im Ziel prüft |
 | Auch vollständig umgesetzt begrenzt die Pflichtkonfiguration die technische Identität nicht auf die Zuordnungen der Positivliste: Sie kann je Ziel, was `SPEC-212` als nicht begrenzt nennt, etwa sich selbst benannte Rechte geben, fremde Zuordnungen entfernen und Konten anlegen, mit deren Kennwort sich jemand anmeldet; für AWS, Google, Azure, Microsoft Active Directory, OpenBao und Vault Enterprise ist keine Begrenzung belegt (`THR-020`, `THR-037`) | `ARC-049` | Die Software prüft die Positivliste vor jedem Aufruf; die Identität gilt als Administrator ihres Bereichs und ist so zu schützen; was nicht begrenzt ist, steht je Ziel in `SPEC-212` und in der Betreiberanleitung; die Pflichtfälle halten es je Release fest | eine Konfiguration belegt ist, die eine dieser Möglichkeiten nimmt, ohne eine Aufgabe zu verhindern, eine Testumgebung für ein Ziel ohne Beleg bereitsteht oder die Zugangsdaten bzw. der Connector missbraucht werden (Messgröße: ein Fall) |
 | Bei einem eigenen Connector erzwingt das Framework den Vergleich der Gegenstellen mit der Bindung des Betreibers nicht (`THR-045`) | `ARC-049` | Den Vergleich belegt der Vertragsfall des Testkits; einen eigenen Connector bindet die Anwendung selbst ein | das Framework die Verbindungen eigener Connectoren selbst aufbauen kann oder ein Connector die Bindung umgeht (Messgröße: ein Fall) |
@@ -610,6 +689,7 @@ Zum Aktivieren ohne Passwort:
 | Port-Contract-Fixtures | `TGT-CT` je Connector, darunter `TGT-CT-11`: ein neu angelegtes Konto erscheint nicht unter der Kennung des gelöschten ([`SPEC-450`](../../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) Nr. 10) | `make contract-test` |
 | Integrations-E2E Ziele | Grenzen im Ziel mit Gegenprobe (`CLOUD-E2E-014`, `LDAP-E2E-010`, `AD-E2E-013`, `JDBC-E2E-013`, `SCIM-E2E-009`); Datenbankkonten (`JDBC-E2E-014` bis `JDBC-E2E-016`), Aktivieren ohne Passwort (`AD-E2E-008`), Vault und Identity Center (`CLOUD-E2E-017`, `CLOUD-E2E-018`) | `make cloud-e2e-embedded`, `make jdbc-e2e-embedded`, `make ldap-e2e-embedded`, `make ad-e2e-embedded`, `make scim-e2e-embedded` |
 | Integrations-E2E Kubernetes RBAC und Vault | `CLOUD-E2E-016`: Erklärung zur Eindeutigkeit allein für `User` und `entity`, Rücknahme, Audit, `system:`-Namen ([`SPEC-153`](../../../spec/specification.md#spec-153--cloud--und-infrastruktur-integrations-e2e-szenarien)) | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
+| Port-Contract-Fixtures und Integrations-E2E | Entzüge laufen neben einer scheiternden Änderung (`TGT-CT-12`, `PROV-E2E-019`); Änderungen an gemeinsamen Zielobjekten nacheinander (`TGT-CT-13`, `PROV-E2E-020`); Felder der Ausschlussliste abgewiesen (`TGT-CT-08`); Verweise bei LDAP (`LDAP-E2E-012`); Präfix und eigene Entity bei Vault (`CLOUD-E2E-019`) | `make contract-test`, `make ldap-e2e-embedded`, `make cloud-e2e-embedded` |
 | Integrations-E2E je Familie | Alle Szenarien der Zielfamilien ([`SPEC-151`](../../../spec/specification.md#spec-151--scim-integrations-e2e-szenarien) bis [`SPEC-154`](../../../spec/specification.md#spec-154--jdbc-integrations-e2e-szenarien)) sowie alle familienübergreifenden Fälle `PROV-E2E` mit den Orakeln aus [`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 5 und 6, in beiden Kompositionen des Nachweises | `make scim-e2e-embedded`, `make scim-e2e-distributed`, `make ldap-e2e-embedded`, `make ldap-e2e-distributed`, `make cloud-e2e-embedded`, `make cloud-e2e-distributed`, `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
 | Berichtsprüfung | Berichte tragen `connectorFamily`, `target`, `targetVersion`, `targetImageDigest` und `testEnvironment`; kein Pflichtfall fehlt oder wurde übersprungen ([`SPEC-155`](../../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) Nr. 4) | `make connector-e2e-report` |
 | Security-Negativtests | Je Connector die Fälle zu den Bedrohungen der Zielfamilien, darunter Zugangsdaten-Leck, Rechte-Eskalation, Injection, unverschlüsselte Verbindung, nicht berechtigte manuelle Entscheidung ([`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel), [`SPEC-156`](../../../spec/specification.md#spec-156--bedrohungsregister-der-provisionierungsziele)) | `make security-negative-test` |
@@ -669,7 +749,12 @@ mehrere nutzen, bestimmt deren Einrichtung; darauf stützt sich die Erklärung d
 Proben mit eingeschränkter Identität zu Kubernetes, Vault, PostgreSQL, OpenLDAP, Samba AD DC und SCIM: was die
 Identität kann und nicht kann, Kennungen nach Neuanlage, fremd vergebene Mitgliedschaften, gekürzte Namen, das
 Überschreiben beim Anlegen in Vault und das Aktivieren ohne Kennwort. Darauf stützen sich Entscheidung 5, 12 und 14
-bis 16 und 19. Was die Proben nicht zeigen, steht in ihrem `README.md`.
+bis 16 und 19. `vault-varianten-2.2.2/` zeigt die Formen der Pflichtkonfiguration bei Vault, das `deny` auf die eigene
+Entity (an den Formen P und T), Rechte über Gruppen und über `metadata` bei verletzter Voraussetzung und das
+Zurückschreiben einer veralteten Liste; darauf stützen sich Entscheidung 21 und 23. `ldap-rechte-2.6.16/` (C1, C2, E2)
+zeigt, dass ohne `refint` Verweise stehen bleiben, dass `refint` sie beim Umbenennen und Löschen nachzieht und den
+einzigen Wert einer Gruppe stehen lässt; darauf stützt sich Entscheidung 24. Was die Proben nicht zeigen, steht in
+ihrem `README.md`.
 
 [`belege/0024/`](belege/0024/README.md): Die Dokumentation des Identity Store führt bei `CreateUser` und `CreateGroup`
 kein `ExternalIds` und für die Suche nach eindeutigem Attribut `userName` und `emails.value`. Darauf stützt sich

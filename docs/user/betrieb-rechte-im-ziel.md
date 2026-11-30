@@ -121,7 +121,7 @@ zugewiesen haben, prüft der Selbsttest deshalb nicht.
 | **Alle** Aufträge mit `INSUFFICIENT_RIGHTS`, Bestandsaufnahmen mit `INVENTORY_FAILED` | Selbsttest: Eine der vier Rollen fehlt oder eine weitere aus `realm-management` ist vergeben (Schritt 3; mit `view-realm` ist die Antwort leer), oder die Berechtigung auf `Clients` nennt `realm-management` nicht (Schritt 5) |
 | Ein Auftrag mit `INSUFFICIENT_RIGHTS` | Keycloak verweigert den Aufruf: eine Berechtigung fehlt (Schritt 5), oder das Konto steht in der [geschützten Gruppe](#keycloak-verwalterkonten-schützen) |
 | Ein Auftrag mit `TARGET_DEFINITION_MISSING` | Die Rolle oder Gruppe fehlt, oder sie bzw. der Client der Rolle steht in keiner Berechtigung (Schritt 5), oder die Client-Rolle enthält Verwaltungsrechte: Keycloak führt sie dann nicht als zuweisbar |
-| **Alle** Aufträge mit Zuordnungen mit `TARGET_DEFINITION_MISSING`, Bestandsaufnahmen scheitern | Ein Client, den die Positivliste nennt, wird nicht gefunden: Er fehlt oder steht nicht in der Berechtigung auf `Clients` (Schritt 5) |
+| **Alle** Aufträge mit Zuordnungen mit `TARGET_DEFINITION_MISSING`, Bestandsaufnahmen scheitern | Ein Client, den die Positivliste nennt, wird nicht gefunden: Er fehlt oder steht nicht in der Berechtigung auf `Clients` (Schritt 5). Deaktivieren und die Entzüge ohne diesen Client sind trotzdem ausgeführt |
 
 Beheben Sie die Ursache und [nehmen Sie die Aufträge wieder
 auf](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden).
@@ -142,7 +142,8 @@ besteht](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfern
 > meldet sie nicht.
 
 **Wenn eine Berechtigung fehlt:** Niemand prüft das vorab, auch der Selbsttest nicht. Ein Auftrag, der sie braucht,
-endet im dauerhaften Fehlerstatus. Soll er das Konto deaktivieren, ist es trotzdem deaktiviert. Ohne die Berechtigung
+endet im dauerhaften Fehlerstatus. Das Deaktivieren und die Entzüge, die sie nicht brauchen, führt er trotzdem aus. Ohne
+die Berechtigung
 auf `Roles` sieht der Connector bestehende Rollen weiter, Keycloak verweigert aber den Entzug. Fehlt die Sicht auf
 einen Client der Positivliste, findet der Connector ihn nicht und scheitert, statt dessen Rollen für entzogen zu
 halten.
@@ -270,6 +271,18 @@ Zugriffsregeln:
 Setzen Sie dazu eine Größengrenze, mit der das Konto den ganzen Bestand seitenweise lesen kann, bei OpenLDAP
 `size.prtotal`.
 
+**Ihr Verzeichnis muss Verweise nachziehen.** Gruppen nennen ihre Mitglieder nach dem Namen (DN). Beim Umbenennen,
+Verschieben und Löschen eines Eintrags muss das Verzeichnis jeden Verweis auf ihn nachziehen oder entfernen, auch in
+Gruppen außerhalb des Teilbaums und auch, wenn er das einzige Mitglied einer Gruppe ist. Sonst erhält, wer den früheren
+Namen bekommt, die Rechte dieser Gruppen. Bei OpenLDAP richten Sie dafür das Overlay `refint` für `member` und jedes
+weitere Attribut ein, über das Einträge Rechte erhalten. Beim Löschen lässt `refint` den Verweis in einer
+`groupOfNames` stehen, deren einziges Mitglied der Eintrag ist: Stellen Sie auch für diesen Fall sicher, dass der
+Verweis verschwindet. Das Framework prüft nichts davon. Kann Ihr Verzeichnis das nicht, brauchen Sie einen eigenen
+Connector.
+
+**Prüfen Sie das:** Nehmen Sie einen Testeintrag in zwei Gruppen auf, in einer davon als einziges Mitglied; benennen,
+verschieben und löschen Sie ihn. Nach jedem Schritt darf keine Gruppe einen früheren Namen nennen.
+
 Geprüft an OpenLDAP:
 
 - **Begrenzt:** das Passwort eines vorhandenen Eintrags durch Ändern setzen; außerhalb des Teilbaums ändern, anlegen
@@ -351,37 +364,61 @@ verhindert solche Bindungen nicht.
 
 ### HashiCorp Vault (`vault`)
 
-Richten Sie die Policy der Identität genau so ein, nicht über Platzhalterpfade:
+Legen Sie zuerst das **Namenspräfix** der Gruppen fest, die das Framework verwalten darf: Voreinstellung `iam-`, in der
+Abbildung `scope.groupNamePrefix`, aus Kleinbuchstaben, Ziffern, `_` und `-`. In der Policy steht es klein.
+
+Richten Sie die Policy der Identität genau so ein (hier mit `iam-`):
 
 - Entities: `identity/entity/id/*` (`read`, `update`), `identity/entity/name/*` (`create`, `read`, `update`),
   `identity/entity/id` (`list`),
-- Gruppen: jede einzeln mit `identity/group/id/<Kennung>` (`read`, `update`), dazu `identity/group/id` (`list`),
+- Gruppen: `identity/group/id/*` und `identity/group/name/*` nur `read`, dazu `identity/group/id` (`list`); anlegen und
+  ändern allein über `identity/group/name/iam-*` (`create`, `read`, `update`),
 - auf allen Schreibpfaden `allowed_parameters`: `policies` allein mit den Policies der Positivliste; bei Entities
-  außerdem `name`, `id`, `metadata`, bei Gruppen `metadata`, `member_entity_ids`,
+  außerdem `metadata`, bei Gruppen `metadata` und `member_entity_ids`,
+- **die eigene Entity verbieten:** `deny` auf `identity/entity/id/<Kennung>` und `identity/entity/name/<Name>`,
 - `read` auf `sys/policies/acl/<Name>` je Policy der Positivliste,
 - **nicht** die Pfade `identity/entity` und `identity/group`, kein `delete`, kein `sudo`, nichts weiter.
 
-Das Token der Identität führt die Policy `default`; ohne sie kann die Identität ihrer eigenen Entity Policies geben.
+Das Token der Identität führt die Policy `default`. Die Kennung der eigenen Entity (`entity_id`) steht in der Antwort
+ihrer Anmeldung; ihren Namen lesen Sie damit mit Ihrem Administratorzugang.
 
-- **Begrenzt:** Policies außerhalb der Liste zuordnen; sich in nicht genannte Gruppen aufnehmen; der eigenen Entity
-  Policies geben; Entities und Gruppen löschen; Secrets, Tokens und Policy-Definitionen, soweit keine genannte Policy
-  das gibt.
-- **Nicht begrenzt:** genannte Policies an jede Entity setzen und andere Policies von ihr entfernen; sich selbst und
-  andere in genannte Gruppen aufnehmen. Eine Zuordnung zu einer genannten Policy wirkt auch, wenn die Policy erst
-  später angelegt wird.
+**Das müssen Sie dauerhaft einhalten;** das Framework prüft nichts davon:
+
+- Keine Gruppe, deren Name mit dem Präfix beginnt, trägt eine Policy außerhalb der Positivliste oder ist, unmittelbar
+  oder über andere Gruppen, Mitglied einer Gruppe mit einer solchen. Sonst kann sich der Connector in sie aufnehmen und
+  erhält diese Rechte.
+- Keine Policy leitet Rechte aus den `metadata` einer Entity ab, etwa über `identity.entity.metadata` in einem Pfad.
+  Der Connector kann die `metadata` jeder anderen Entity schreiben, auch aus einem abgebildeten Attribut.
+- Wird die eigene Entity umbenannt, passen Sie das `deny` auf ihren Namen an.
+
+**Prüfen Sie** mit dem Token der Identität: Die eigene Entity über Kennung und Namen zu ändern und eine Gruppe ohne das
+Präfix anzulegen wird verweigert; eine Gruppe mit dem Präfix anzulegen und ein Mitglied und eine Policy zuzuordnen und
+wieder zu entziehen gelingt.
+
+- **Begrenzt:** Policies außerhalb der Liste zuordnen; Gruppen ohne das Präfix anlegen oder ändern, auch sich in sie
+  aufnehmen; die eigene Entity ändern; Entities und Gruppen löschen; Secrets, Tokens und Policy-Definitionen, soweit
+  keine genannte Policy das gibt.
+- **Nicht begrenzt:** genannte Policies an jede andere Entity und an Gruppen mit dem Präfix setzen; andere Policies von
+  anderen Entities entfernen; die `metadata` jeder anderen Entity schreiben; Gruppen mit dem Präfix anlegen und sich und
+  andere in sie aufnehmen. Eine Zuordnung zu einer genannten Policy wirkt auch, wenn die Policy erst später angelegt
+  wird.
 
 Folgen für den Betrieb:
 
-- **Gruppen** legen Sie selbst an und nennen jede in der Policy. Aufträge, die eine nicht genannte Gruppe brauchen,
-  werden nicht erfolgreich.
+- Das Framework verwaltet **nur Gruppen mit dem Präfix**. Nennt die Positivliste eine andere, wird die Abbildung
+  abgewiesen. Steht eine Identität für eine Gruppe, muss der Gruppenname mit dem Präfix beginnen, sonst endet der
+  Auftrag mit `MAPPING_VIOLATION`. Ändern Sie das Präfix, werden die Zuordnungen zu den bisherigen Gruppen
+  [nicht entzogen](ziele-und-quellen.md#eine-gruppe-rolle-oder-policy-aus-dem-ziel-entfernen): Entziehen Sie vorher.
 - Trägt eine Entity oder Gruppe eine **Policy außerhalb der Positivliste**, weist Vault jede Änderung ihrer Policies
   durch das Framework ab, **auch den Entzug bei Sperre und Austritt**; der Auftrag endet mit `INSUFFICIENT_RIGHTS`.
-  Entfernen Sie solche Policies oder entziehen Sie die Rechte selbst.
-- Ändern Sie die Policies und Mitglieder verwalteter Entities und Gruppen nicht gleichzeitig von Hand: Eine Ergänzung
-  während eines Auftrags kann verloren gehen.
+  Mitgliedschaften in Gruppen mit dem Präfix entzieht das Framework trotzdem. Entfernen Sie solche Policies oder
+  entziehen Sie die Rechte selbst.
+- Ändern Sie die Policies und Mitglieder verwalteter Entities und Gruppen nicht von Hand, während Aufträge laufen: Eine
+  Ergänzung kann verloren gehen, und **ein von Ihnen entferntes Mitglied oder eine entfernte Policy kann zurückkehren**.
+  Prüfen Sie nach einem Eingriff bei einem Vorfall erneut, ob der Eintrag entfernt ist.
 - Legt jemand während eines Auftrags eine Entity oder Gruppe gleichen Namens an, überschreibt Vault sie ohne
-  Fehlermeldung, und das Framework führt sie als selbst angelegt. Legen Sie Namen, die das Framework anlegt, nicht von
-  Hand an.
+  Fehlermeldung, und das Framework führt sie als selbst angelegt. Benennt jemand eine verwaltete Gruppe während eines
+  Auftrags um, entsteht unter dem bisherigen Namen eine neue. Vermeiden Sie beides.
 
 Das Projekt prüft diese Begrenzung nicht je Release. Prüfen Sie sie an Ihrer Installation; für Vault Enterprise und
 für Vault-verträgliche andere Produkte sagt das Framework sie nicht zu.

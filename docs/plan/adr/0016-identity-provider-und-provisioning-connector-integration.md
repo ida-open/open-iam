@@ -347,8 +347,8 @@ Toolkonfiguration nach den genannten Kriterien, ohne dass die Klasse sich änder
     - a) Gelesen werden die unmittelbaren Abrufe je Realm und genanntem Client, nie die Gesamtansicht, weil sie eine
       zugeordnete Realm-Rolle ohne Berechtigung verschweigt und ein Entzug oder eine fremde Zuordnung unbemerkt bliebe.
     - b) Vor dem Lesen sucht der Connector jeden genannten Client, weil die Abrufe für einen Client ohne Sicht
-      erfolgreich leer antworten: Ohne die Suche sähe ein Entzug erledigt aus. Damit eine Sperre daran nicht scheitert,
-      deaktiviert er dennoch.
+      erfolgreich leer antworten: Ohne die Suche sähe ein Entzug erledigt aus. Damit Sperre und Rücknahme daran nicht
+      scheitern, deaktiviert und entzieht er dennoch, was er ohne den Client feststellen kann.
     - c) Die Standard-Rolle des Realms bleibt außer Betracht und darf nicht in der Positivliste stehen: Jeder Benutzer
       trägt sie, sie ergäbe je Konto eine Dauermeldung, und in der Positivliste entzöge sie der Connector jedem Konto,
       dem sie niemand zuweist. Erkannt wird sie am Namen, weil das Lesen des Realms eine ausgeschlossene Rolle
@@ -546,7 +546,7 @@ Gewählt ist in jeder Tabelle die fett gesetzte Zeile; genannte Produkte sind Ka
 - Negativ: Benutzer und Service-Accounts des Realms `master` verwaltet das Framework nicht.
 - Negativ: Rechte aus der Standard-Rolle des Realms meldet das Framework nicht.
 - Negativ: Ein nicht gefundener genannter Client hält alle Aufträge mit Zuordnungen und die Bestandsaufnahme des Ziels
-  an.
+  an; allein Deaktivieren und die Entzüge ohne diesen Client laufen.
 - Negativ: Die Pflichteinrichtung ist nur mit 26.8.2 und über die Admin API erprobt, und ein Teil der Aufgaben des
   Connectors ist mit ihr nicht belegt ([`belege/0016/`](belege/0016/README.md)). Besteht eine gepinnte Version die
   Nachweise nicht, ist der Release blockiert.
