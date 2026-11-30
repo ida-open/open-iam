@@ -69,7 +69,7 @@ Keine.
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| NS4-I-1 | INFO | §1 verweist für die zu bestätigenden Festlegungen auf Berichte an den Nutzer, die als Artefakt nicht benannt sind; im Repo führt sie der Verifikationsbericht unter V-4. | `modul-08-agentenrollen.md` | `docs/plan/planning/in-progress/slice-013-review-autorisierung-audit-mandanten.md` · „in den Berichten an den Nutzer als zu bestätigen genannt“ | nein | Übergabe ohne benanntes Artefakt |
+| NS4-I-1 | INFO | §1 verweist für die zu bestätigenden Festlegungen auf Berichte an den Nutzer, die als Artefakt nicht benannt sind; im Repo führt sie der Verifikationsbericht unter V-4. | `modul-08-agentenrollen.md` | `docs/plan/planning/done/slice-013-review-autorisierung-audit-mandanten.md` · „in den Berichten an den Nutzer als zu bestätigen genannt“ | nein | Übergabe ohne benanntes Artefakt |
 
 ## Negativbefunde
 
