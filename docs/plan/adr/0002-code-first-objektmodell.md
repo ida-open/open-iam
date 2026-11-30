@@ -173,3 +173,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-22 | Proposed | — |
+| 2026-11-30 | Re-Evaluierung: Wortlaut von [`LH-FA-01`](../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) geändert, keine der genannten Richtungen; Entscheidung bestätigt | — |

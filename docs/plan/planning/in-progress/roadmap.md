@@ -17,7 +17,6 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-001-geruest-und-gates](../wave-001-geruest-und-gates.md)
-- [wave-009-spec-review](../wave-009-spec-review.md)
 
 Nichts in Arbeit.
 
@@ -90,7 +89,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 | Welle | Abschluss | Closure-Notiz |
 |---|---|---|
-| — | — | keine |
+| wave-009-spec-review | 2026-11-30 | [Closure-Notiz](../done/wave-009-spec-review-results.md) |
 
 ## Historische Trigger-Verschiebungen
 

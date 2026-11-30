@@ -55,6 +55,10 @@ Bedrohungen ohne Eintrag im Register:
 - Ein manipulierter aktiver Stand oder ein manipuliertes Berechtigungsmodell erzeugt je abgewiesenem Vorgang ein
   Audit-Ereignis ohne Obergrenze.
 
+Aus der Closure von `wave-009-spec-review` (Re-Evaluierung von
+[ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), Befund M-7 des Berichts zu `slice-017`):
+Workflow-Engine, Telemetrie-Export und Prüfpunkt-Schlüssel haben keinen eigenen Fluss bzw. keine eigene Bedrohung.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Umsetzung in Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Adapter.

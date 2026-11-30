@@ -252,3 +252,4 @@ Leistungszusage für andere Anwendungen verlangt.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
+| 2026-11-30 | Re-Evaluierung: Zustellung ohne Messaging-Adapter; Entscheidung bestätigt, der Katalog führt dafür Szenarien | — |

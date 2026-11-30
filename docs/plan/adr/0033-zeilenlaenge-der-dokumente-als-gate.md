@@ -109,3 +109,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-23 | Proposed | — |
+| 2026-11-30 | Re-Evaluierung: Scan-Menge um Slice-Pläne und Berichte gewachsen; Entscheidung bestätigt, sie gilt für die ganze Menge | — |

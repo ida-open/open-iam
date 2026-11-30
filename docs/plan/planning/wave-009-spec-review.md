@@ -104,5 +104,5 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-traceability.md`
 beiden Zeiger unten sind so zu schreiben, wie sie vom Ruheort `done/` auflösen,
 nicht vom Schreibort.
 
-Ergebnis: offen bis zur Closure.
-Zähler: offen bis zur Closure.
+Ergebnis: [wave-009-spec-review-results.md](done/wave-009-spec-review-results.md).
+Zähler: [Beobachtungs-Register](observations/README.md).

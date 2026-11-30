@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 5
+* Version: 6
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -124,7 +124,7 @@ neue Datei statt Überschreibung.
 
 ## Spec-Review: Prüfung bestehender Spec-Dokumente
 
-· seit wave-009-spec-review. Gilt bis zur Closure der Welle; deren Closure-Notiz entscheidet, ob der Abschnitt bleibt.
+· seit wave-009-spec-review. Gilt, sobald ein Review-Slice ein Spec-Review verlangt; es läuft nicht von selbst.
 
 Das Baseline-Regelwerk kennt Plan-, Design- und Code-Review (`modul-10-review-harness.md` §Drei Review-Arten). Ein
 Spec-Review prüft dagegen bestehende Dokumente ohne Diff. Die übrigen Abschnitte dieses Leitfadens gelten, soweit dieser
@@ -153,10 +153,13 @@ fallen.
    ein Recht bestehen lässt, etwas Unerlaubtes erlaubt, Daten preisgibt oder das Audit lückenhaft macht. Der Bericht
    führt die Stellen ohne Prüfung einzeln auf. Ein fehlender Fall wird als Pflichtfall ergänzt; fehlt ein Beleg oder
    eine Entscheidung, nennt ein Slice in `open/` Beleg oder ADR. Die kritischen Festlegungen prüft das Spec-Review ab
-   `slice-013`.
+   `slice-013`. · seit wave-009-spec-review
 5. **Eigener Weg:** Nimmt eine Festlegung der Anwendung den eigenen Weg, ohne dass eine zugesagte Eigenschaft
    (Sicherheit, Audit, Mandantentrennung) das verlangt? Sonst braucht sie einen sicheren Default mit ausdrücklicher
    Abweichung oder einen Port. Das Spec-Review stellt diese Frage ab `slice-013`.
+
+**Vollständige Zuordnung** · seit wave-009-spec-review: Bestimmt eine Regel ihren Gegenstand über eine Liste, eine
+Zuordnung, eine Kennungsreihe oder einen Verweis, prüft der Lauf, dass dort jeder Teil steht und der Verweis ankommt.
 
 **Klassifikation** — zusätzlich zu den Ankern oben, soweit sie auf Dokumente passen:
 - **HIGH:** zwei Umsetzungen nach verschiedenen Stellen verhielten sich verschieden und eine bräche eine Zusage; ein
@@ -176,13 +179,14 @@ Finding seine Kategorie, nennt den Slice und blockiert den laufenden Review-Slic
 
 **Budget und Ende** — ein Spec-Review läuft einmal je Gebiet, mit festem Aufwand:
 1. Vor dem Start nennt der Review-Slice Größe des Gebiets in Zeilen (Lastenheft-Abschnitte und zugeordnete
-   Spec-Abschnitte), Aufwand (8 Agentenminuten je 1.000 Zeilen) und erwarteten Ertrag (1,3 HIGH je 1.000 Zeilen).
+   Spec-Abschnitte), Aufwand (8 Agentenminuten je 1.000 Zeilen) und erwarteten Ertrag (1,3 HIGH je 1.000 Zeilen). Ein
+   Gebiet über 3.000 Zeilen wird vor dem Start auf mehrere Review-Slices geteilt. · seit wave-009-spec-review
 2. Ein Lauf in frischem Kontext, Bericht unter `docs/reviews/<Datum>-slice-<NNN>.md`, je Kennung des Gebiets ein Finding
    oder eine Negativbefund-Zeile. Ungeprüftes nennt der Bericht; einen Folgelauf gibt es nicht.
 3. Die Review-Slices einer Welle ändern keine Spec; sie dürfen gleichzeitig laufen, jeder in eigenem Arbeitsbaum,
    solange nichts anderes geändert wird. Ein Korrektur-Slice behebt danach allein die HIGH aller Berichte.
 4. Eine **Nachschau** mit eigenem Bericht prüft allein die behobenen Findings. Danach wird nichts mehr korrigiert; was
-   offen ist oder neu auffällt, steht im Bericht, ein offenes HIGH führt ein Slice in `open/`.
+   offen ist oder neu auffällt, steht im Bericht, ein offenes HIGH führt ein Slice in `open/`. · seit wave-009-spec-review
 5. MEDIUM, LOW und INFO bleiben in den Berichten; die Welle-Closure entscheidet, was davon ein Slice wird.
 6. Befunde außerhalb des Gebiets behalten ihre Kategorie und stehen im Bericht gesondert mit dem zuständigen Gebiet.
 7. Die Closure jedes Slice hält Aufwand und Ertrag gegen die Schätzung fest.

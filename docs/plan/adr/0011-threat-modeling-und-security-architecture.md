@@ -167,3 +167,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
+| 2026-11-30 | Re-Evaluierung: Befunde ohne Bedrohungs-ID und neue Trust Boundaries; Entscheidung bestätigt, fehlende Einträge des Registers offen | — |
