@@ -21,7 +21,7 @@ bleiben leer.
 **Berührte Spec-Stellen:** `SPEC-123`, `SPEC-188`, `SPEC-189`, `SPEC-190`, `SPEC-203`, `SPEC-284`, `SPEC-285`,
 `SPEC-386`, `SPEC-399`, `SPEC-400`, `SPEC-404`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `main`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-27.
 
@@ -85,6 +85,15 @@ Ansatz:
   Mandanten sind eigene Fälle.
 - Zuletzt die Skalierung mit einem und zwei Workern (`SPEC-203` Nr. 2); jede Rückschreibung hängt ein Ereignis an die
   Kette des Mandanten an.
+
+Stufen (Festlegung der ausführenden Session, 2026-11-30):
+
+1. **Risikotest, Budget 60 Agentenminuten:** allein SQL gegen die Testdatenbank, ohne Driving Ports: eine Transaktion
+   aus Objektänderung, Rechtezähler, Audit-Kette und Outbox; gemessen sind Commit-Latenz, Wartezeit am Kettenkopf,
+   Append-Rate und die Beschleunigung mit zwei Schreibern bei angenommener Rechenzeit je Auftrag. Das Ergebnis ist
+   vorläufig und erfüllt keinen Punkt der DoD.
+2. **Prototyp mit Driving Ports** und Messbestand nach `PERF_LOAD_PROFILE`: beginnt erst, wenn der Nutzer das Ergebnis
+   der Stufe 1 gesehen hat. Aufwand grob mehrere Agentenstunden zuzüglich Ladezeit, nicht belegt.
 
 ## 4. Trigger
 
