@@ -64,18 +64,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund und
+- [x] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund und
       nennt, was ungeprüft blieb.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8). Für diesen
       Slice ist es der Bericht aus dem ersten Punkt; ein zweites volles Review gibt es nicht.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -121,10 +121,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Das Gebiet ist für einen Review-Lauf zu groß; Befunde bleiben unentdeckt. — **Ausgang:** bei Closure.
-- HIGH aus dem Folgelauf zu `slice-013` (`docs/reviews/2026-11-30-slice-013-folgelauf.md`, `F2-X-1`): Das Lastenheft
-  sagt, kein Lauf lege eine gelöschte Identität neu an; `SPEC-362` Nr. 3 nimmt eine Quelle mit anderem
-  Korrelationsmerkmal aus. Die Bedrohung führt auch `slice-009` (`THR-043`). — **Ausgang:** bei Closure.
+- Das Gebiet ist für einen Review-Lauf zu groß; Befunde bleiben unentdeckt. — **Ausgang:** weiter offen: →
+  `BEO-ALL/gebiet-fuer-einen-lauf-zu-gross`.
+- HIGH aus dem Folgelauf zu `slice-013` (`docs/reviews/2026-11-30-slice-013-folgelauf.md`, `F2-X-1`): als H-4
+  bestätigt. — **Ausgang:** eingetreten: slice-009.
 
 ## 7. Closure-Notiz
 
@@ -140,12 +140,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Ein Lauf, gleichzeitig mit drei weiteren: 4 HIGH (einen führt slice-009), 10 MEDIUM, 2
+  LOW, 2 INFO. Jede Kennung aus §Bezug steht im Bericht (mechanisch nachgezählt; ein eigener Verifikationslauf fand
+  nicht statt).
+- **Was ging anders als geplant:** Teile der Spezifikationsabschnitte, Fehlercode-Tabellen, Ereignisverträge und ADRs
+  blieben ungelesen; der Bericht nennt sie.
+- **Aufwand und Ertrag:** 14 Agentenminuten gegen 53 je Gebiet für Prüfung und Korrektur; 4 HIGH gegen erwartete rund 9.
+- **Freigaben des Nutzers:** 2026-11-30: Zuschnitt als reiner Prüf-Slice mit festem Budget; Ablage der Berichte;
+  Entscheidungen zu den HIGH (slice-031).
+- **Verschobene Befunde:** HIGH gehen an slice-031; MEDIUM, LOW und INFO bleiben im Bericht, die Closure der Welle
+  entscheidet.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Die Liste der erfassten Abweisungen ist kürzer als die
+  Akzeptanzkriterien, die ein Audit-Ereignis verlangen (H-3, slice-031).
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-014.md` ergänzt in
+  `BEO-ALL/gebiet-fuer-einen-lauf-zu-gross` und `BEO-ALL/zusage-ohne-prueffall`.
+- **Folge-Slices:** slice-031; slice-009 (H-4).
+- **Risiken aus §6:** eines weiter offen, eines eingetreten.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
