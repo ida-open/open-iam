@@ -46,21 +46,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Leitfaden nennt als Eingang eines Spec-Reviews ein Gebiet aus Anforderungen samt zugeordneten Stellen statt
+- [x] Der Leitfaden nennt als Eingang eines Spec-Reviews ein Gebiet aus Anforderungen samt zugeordneten Stellen statt
       eines Diffs und die drei Prüffragen (Widerspruch zwischen den Dokumenten, mehr versprochen als belegt, im
       Lastenheft keine Zusage), als neue Version des Leitfadens.
-- [ ] Der Leitfaden nennt das Ende: ein Review je Gebiet, HIGH behoben, MEDIUM behoben oder begründet verschoben,
+- [x] Der Leitfaden nennt das Ende: ein Review je Gebiet, HIGH behoben, MEDIUM behoben oder begründet verschoben,
       Nachschau allein der behobenen Stellen, Befunde außerhalb des Gebiets an den zuständigen Slice.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`, falls eine Korrektur ein dort beschriebenes Verhalten berührt.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`, falls eine Korrektur ein dort beschriebenes Verhalten berührt.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -75,6 +75,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `.harness/skills/reviewer.md` | update | neue Version mit Eingang, Prüffragen und Ende eines Spec-Reviews |
 | `docs/plan/planning/` (wave-009, slice-012 bis slice-017) | update | Korrektur der Pläne aus dem Review: Ablage der Nachschau, verschobene MEDIUM, kein Teilen im laufenden Slice |
+| `harness/conventions.md`, `harness/conventions/MR-005-spec-review.md` | neu / update | Adaption für die vierte Review-Art |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 
@@ -110,7 +111,8 @@ dasteht.
 - Der Leitfaden hat den Status `Accepted`; die neue Version braucht die Freigabe des Nutzers. — **Ausgang:** entfallen:
   Die Freigabe liegt vor (2026-11-29).
 - Das Regelwerk kennt Reviews von Plan, Entwurf und Code, nicht von Bestandsdokumenten; die Prüfung
-  weicht davon ab und ist im Leitfaden als solche zu benennen. — **Ausgang:** bei Closure.
+  weicht davon ab und ist im Leitfaden als solche zu benennen. — **Ausgang:**
+  entfallen: Leitfaden und `MR-005` nennen die Abweichung.
 
 ## 7. Closure-Notiz
 
@@ -126,12 +128,26 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die Reviewer-Rolle fand in 44 Zeilen zwei HIGH, darunter ungeprüfte Teile der Spec. Ein
+  Review und eine Nachschau reichten; `docs/user/` ist nicht berührt.
+- **Was ging anders als geplant:** Drei Befunde hatten ihre Ursache in den Plänen; slice-012 bis slice-017 und die
+  Welle wurden geändert. `MR-005` kam hinzu. Den Befund N-1 der Nachschau hat nach der Korrektur kein Reviewer
+  geprüft; die Verifikation hat die Mehrdeutigkeit am Text als behoben gelesen. `MR-005` hat kein Review gesehen. Nach
+  der Verifikation ist im Leitfaden eine überlange Zeile umbrochen.
+- **Freigaben des Nutzers (2026-11-29 und 2026-11-30):** neue Version des Leitfadens, Änderungen an den Plänen von
+  slice-012 bis slice-017 und an der Welle, `MR-005`.
+- **Steering-Loop-Eintrag:** Reviewer-Leitfaden ergänzt um die Prüfung bestehender Spec-Dokumente. Benannte
+  Spec-Lücke: `SPEC-280` ordnet der Sicht keine Stelle und 29 Abschnitten der Spezifikation keine Kennung zu;
+  slice-017 prüft sie.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/ausnahme-ohne-rang-hebt-pruefkriterium-auf` und
+  `BEO-ALL/regel-verweist-auf-fehlende-zuordnung` neu angelegt, je mit `evidence/slice-011.md` (je 1×).
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** beide entfallen.
+- **Offen:** aus den Berichten die LOW F-10 und N-2 bis N-5. Der Leitfaden nimmt den Gegenstand eines offenen Slice
+  außerhalb der Welle auch bei still ausfallender Schutzwirkung aus; das Baseline-Regelwerk nimmt allein per ADR
+  Angenommenes aus. Ein HIGH außerhalb eines Gebiets kann an einen Slice ohne Welle gehen, während die Welle kein
+  offenes HIGH zulässt. `MR-005` und der Abschnitt des Leitfadens enden gemeinsam mit der Entscheidung der
+  Welle-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

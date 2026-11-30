@@ -169,8 +169,8 @@ offenen Slice außerhalb der Welle zählen auch dann nicht.
    je Kennung des Gebiets ein Finding oder eine Negativbefund-Zeile.
 2. Deckt der Lauf das Gebiet nicht, nennt der Bericht die ungeprüften Teile; ein Folgelauf desselben Slice prüft allein
    sie, vor den Korrekturen.
-3. HIGH wird behoben. MEDIUM wird behoben oder in der Closure-Notiz des Slice begründet verschoben, mit Slice in `open/`.
-   LOW und INFO bleiben im Bericht.
+3. HIGH wird behoben. MEDIUM wird behoben oder in der Closure-Notiz des Slice begründet verschoben, mit Slice in
+   `open/`. LOW und INFO bleiben im Bericht.
 4. Die **Nachschau** ist ein Folgelauf mit eigenem Bericht `docs/reviews/<Datum>-slice-<NNN>-nachschau.md`. Sie prüft
    allein, ob die behobenen Findings behoben sind und die im Slice geänderten Stellen nichts Neues brechen.
 5. Findet die Nachschau ein offenes HIGH, folgt eine Korrektur und eine letzte Nachschau allein dazu. Bleibt es offen,
