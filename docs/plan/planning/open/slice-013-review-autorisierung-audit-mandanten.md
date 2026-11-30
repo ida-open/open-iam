@@ -40,7 +40,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Anforderungen aus §Bezug samt ihren Stellen in Spezifikation und Sicht sind einmal geprüft, und kein
-HIGH ist offen.
+HIGH ist offen,
+das nicht ein Slice in `open/` führt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -57,7 +58,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund.
-- [ ] Jedes HIGH ist behoben; jedes MEDIUM ist behoben oder in der Closure-Notiz
+- [ ] Jedes HIGH ist behoben oder wird von einem Slice in `open/` außerhalb der Welle geführt;
+      jedes MEDIUM ist behoben oder in der Closure-Notiz
       begründet verschoben, mit Slice in `open/`.
 - [ ] Der Bericht der Nachschau allein der behobenen Stellen liegt unter `docs/reviews/`.
 - [ ] `make gates` grün.

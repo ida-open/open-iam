@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 2
+* Version: 3
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -158,11 +158,12 @@ fallen.
   Reichweite einer Zusage verunklart; ein Stand statt des Zielbilds in `spec/`.
 - **LOW:** Wortlaut ohne Wirkung auf das Verhalten.
 
-**Nicht als HIGH, MEDIUM oder LOW** zählen eine ausdrücklich benannte Grenze, eine Bedrohung, die eine aktive ADR beim
-Namen annimmt, und ein Gegenstand, den ein Slice in `open/` außerhalb von `wave-009-spec-review` konkret führt (als INFO
-mit seiner Kennung). Allein die benannte Grenze steht hinter den HIGH-Kriterien zurück: Hebt sie eine Zusage auf
-oder lässt sie eine Schutzwirkung still ausfallen, bleibt es HIGH. Die angenommene Bedrohung und der Gegenstand eines
-offenen Slice außerhalb der Welle zählen auch dann nicht.
+**Nicht als HIGH, MEDIUM oder LOW** zählen eine ausdrücklich benannte Grenze und eine Bedrohung, die eine aktive ADR
+beim Namen annimmt. Die benannte Grenze steht hinter den HIGH-Kriterien zurück: Hebt sie eine Zusage auf oder lässt sie
+eine Schutzwirkung still ausfallen, bleibt es HIGH.
+
+**Schon geführt:** Führt ein Slice in `open/` außerhalb von `wave-009-spec-review` den Gegenstand konkret, behält das
+Finding seine Kategorie, nennt den Slice und blockiert den laufenden Review-Slice nicht.
 
 **Ende** — ein Spec-Review läuft einmal je Gebiet:
 1. Ein Lauf in frischem Kontext, nicht vom Autor der Korrekturen; Bericht unter `docs/reviews/<Datum>-slice-<NNN>.md`,

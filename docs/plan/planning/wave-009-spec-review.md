@@ -20,7 +20,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 Nach dieser Welle ist jede Anforderung, Qualitätsanforderung und Randbedingung des Lastenhefts samt den ihr
 zugeordneten Stellen der Spezifikation und der Sicht einmal geprüft: Widersprechen sich die drei Dokumente? Verspricht
-ein Satz mehr, als belegt ist? Steht im Lastenheft etwas, das keine Zusage ist? Kein Bericht führt ein offenes HIGH.
+ein Satz mehr, als belegt ist? Steht im Lastenheft etwas, das keine Zusage ist? Kein HIGH ist offen, das nicht ein
+Slice in `open/` führt.
 
 ## 2. Trigger (Welle startet)
 
@@ -43,8 +44,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` ist grün.
 - Je Review-Slice liegt ein Bericht unter `docs/reviews/`, und die Berichte decken zusammen jede Kennung `LH-FA-*`,
   `LH-QA-*` und `LH-RB-*` des Lastenhefts mit Befund oder Negativbefund.
-- Kein Bericht führt ein offenes HIGH; jedes MEDIUM ist behoben oder in der Closure-Notiz seines Slice
-  begründet verschoben.
+- Kein Bericht führt ein offenes HIGH, das nicht ein Slice in `open/` führt; jedes MEDIUM ist behoben oder in der
+  Closure-Notiz seines Slice begründet verschoben.
 - Closure-Notiz in `wave-009-spec-review-results.md`; sie entscheidet, ob der Abschnitt „Spec-Review“ des
   Reviewer-Leitfadens bleibt.
 
