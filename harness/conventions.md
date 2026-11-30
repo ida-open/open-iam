@@ -193,6 +193,7 @@ sie gilt für jeden Lauf.
 | [MR-002](conventions/MR-002-dokumentation-nach-zielgruppe.md) | Dokumentation nach Zielgruppe | `docs/user/`, `docs/developer/`, `docs/maintainer/`, `docs/referenzanwendung/` | [`grundlagen-harness-dateien.md` §Verzeichniskonvention](../.harness/baseline/v7.0.0/regelwerk/grundlagen-harness-dateien.md#verzeichniskonvention) |
 | [MR-003](conventions/MR-003-umgebungs-zusage.md) | Umgebungs-Zusage: Soll-Herkunft und Ausführungsort | `tools/repo/`, `d-check.mk`, Inventare | [`modul-14-docker-harness.md` §Woher das Soll kommt](../.harness/baseline/v7.0.0/regelwerk/modul-14-docker-harness.md#woher-das-soll-kommt) |
 | [MR-004](conventions/MR-004-bedrohungsregister.md) | Bedrohungsregister in der Spezifikation | `spec/specification.md` | [`modul-04-adrs.md` §Bedrohung, Grenze, Ausgang](../.harness/baseline/v7.0.0/regelwerk/modul-04-adrs.md#bedrohung-grenze-ausgang-modul-4) |
+| [MR-005](conventions/MR-005-spec-review.md) | Review bestehender Spec-Dokumente | `.harness/skills/reviewer.md`, `wave-009-spec-review` | [`modul-10-review-harness.md` §Drei Review-Arten](../.harness/baseline/v7.0.0/regelwerk/modul-10-review-harness.md#drei-review-arten--wogegen-wird-geprüft) |
 
 ### Aufgelöste Adaptionen
 

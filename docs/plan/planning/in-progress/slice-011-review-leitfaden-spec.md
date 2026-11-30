@@ -74,6 +74,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `.harness/skills/reviewer.md` | update | neue Version mit Eingang, Prüffragen und Ende eines Spec-Reviews |
+| `docs/plan/planning/` (wave-009, slice-012 bis slice-017) | update | Korrektur der Pläne aus dem Review: Ablage der Nachschau, verschobene MEDIUM, kein Teilen im laufenden Slice |
 
 Kein Code, keine Testdatei; geprüft wird mit `make gates`.
 

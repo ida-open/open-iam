@@ -43,8 +43,10 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` ist grün.
 - Je Review-Slice liegt ein Bericht unter `docs/reviews/`, und die Berichte decken zusammen jede Kennung `LH-FA-*`,
   `LH-QA-*` und `LH-RB-*` des Lastenhefts mit Befund oder Negativbefund.
-- Kein Bericht führt ein offenes HIGH; jedes MEDIUM ist behoben oder im Bericht begründet verschoben.
-- Closure-Notiz in `wave-009-spec-review-results.md`.
+- Kein Bericht führt ein offenes HIGH; jedes MEDIUM ist behoben oder in der Closure-Notiz seines Slice
+  begründet verschoben.
+- Closure-Notiz in `wave-009-spec-review-results.md`; sie entscheidet, ob der Abschnitt „Spec-Review“ des
+  Reviewer-Leitfadens bleibt.
 
 ## 4. Slices in dieser Welle
 

@@ -1,6 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
+* Version: 2
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -120,6 +121,63 @@ Verzeichnis (Negativbefund-Zeile — sonst ist „keine Findings" nicht von „n
 geprüft" unterscheidbar). Report-Gerüst für den ganzen Lauf:
 `.harness/baseline/v7.0.0/templates/docs/reviews/review-report.template.md`, ein Report pro Lauf, Folgeläufe als
 neue Datei statt Überschreibung.
+
+## Spec-Review: Prüfung bestehender Spec-Dokumente
+
+· seit wave-009-spec-review. Gilt bis zur Closure der Welle; deren Closure-Notiz entscheidet, ob der Abschnitt bleibt.
+
+Das Baseline-Regelwerk kennt Plan-, Design- und Code-Review (`modul-10-review-harness.md` §Drei Review-Arten). Ein
+Spec-Review prüft dagegen bestehende Dokumente ohne Diff. Die übrigen Abschnitte dieses Leitfadens gelten, soweit dieser
+nichts anderes sagt; wo sie „Diff“ oder „PR“ sagen, steht hier „Gebiet“, und „vorherige Findings“ sind die Berichte
+früherer Gebiete.
+
+**Eingang** statt Diff:
+- das Gebiet: die Kennungen aus §Bezug des Review-Slice, je Kennung ihr Text im Lastenheft samt Akzeptanzkriterien;
+- die Abschnitte der Spezifikation, die `SPEC-280` diesen Kennungen zuordnet;
+- die Stellen der Sicht, die eine dieser Kennungen nennen oder die diese Abschnitte nennen;
+- ADRs und Belege (`docs/plan/adr/belege/`) zu diesen Stellen;
+- Slices in `open/`, die eine der Kennungen nennen.
+Weitere Stellen, auf die diese verweisen, liest der Lauf, soweit eine Prüffrage es verlangt; geprüft werden sie nicht.
+Das Gebiet der Qualitätsanforderungen und Randbedingungen umfasst zusätzlich Lastenheft §1, §2, §5 und §6, die
+Abschnitte der Spezifikation, die `SPEC-280` keiner Kennung zuordnet, und die Stellen der Sicht, die in kein Gebiet
+fallen.
+
+**Drei Prüffragen** — jede Kennung des Gebiets wird gegen alle drei gelesen:
+1. **Widerspruch:** Sagen Lastenheft, Spezifikation und Sicht, oder zwei Stellen desselben Dokuments, Verschiedenes?
+2. **Mehr versprochen als belegt:** Verspricht ein Satz ein Verhalten eines Fremdsystems oder eine Schutzwirkung, die
+   ein Beleg widerlegt oder weder Beleg noch Entscheidung trägt?
+3. **Keine Zusage im Lastenheft:** Steht dort eine Begründung, ein Szenario, ein Erprobungsstand oder technisches Wie,
+   oder steht in einem Spec-Dokument ein Stand statt des Zielbilds?
+
+**Klassifikation** — zusätzlich zu den Ankern oben, soweit sie auf Dokumente passen:
+- **HIGH:** zwei Umsetzungen nach verschiedenen Stellen verhielten sich verschieden und eine bräche eine Zusage; ein
+  Beleg widerlegt eine Zusage; eine Schutzwirkung fehlt still, etwa ein Entzug gilt als ausgeführt und wirkt nicht, oder
+  ist ohne Beleg und Entscheidung zugesagt; Decken-Regel verletzt.
+- **MEDIUM:** zwei Lesarten ohne Schutzwirkung; ein sonstiges Verhalten ohne Beleg und Entscheidung zugesagt; eine
+  Zusage, die kein Akzeptanzkriterium und kein Pflichtfall prüft; ein Satz im Lastenheft, der keine Zusage ist und die
+  Reichweite einer Zusage verunklart; ein Stand statt des Zielbilds in `spec/`.
+- **LOW:** Wortlaut ohne Wirkung auf das Verhalten.
+
+**Nicht als HIGH, MEDIUM oder LOW** zählen eine ausdrücklich benannte Grenze, eine Bedrohung, die eine aktive ADR beim
+Namen annimmt, und ein Gegenstand, den ein Slice in `open/` außerhalb von `wave-009-spec-review` konkret führt (als INFO
+mit seiner Kennung). Allein die benannte Grenze steht hinter den HIGH-Kriterien zurück: Hebt sie eine Zusage auf
+oder lässt sie eine Schutzwirkung still ausfallen, bleibt es HIGH. Die angenommene Bedrohung und der Gegenstand eines
+offenen Slice außerhalb der Welle zählen auch dann nicht.
+
+**Ende** — ein Spec-Review läuft einmal je Gebiet:
+1. Ein Lauf in frischem Kontext, nicht vom Autor der Korrekturen; Bericht unter `docs/reviews/<Datum>-slice-<NNN>.md`,
+   je Kennung des Gebiets ein Finding oder eine Negativbefund-Zeile.
+2. Deckt der Lauf das Gebiet nicht, nennt der Bericht die ungeprüften Teile; ein Folgelauf desselben Slice prüft allein
+   sie, vor den Korrekturen.
+3. HIGH wird behoben. MEDIUM wird behoben oder in der Closure-Notiz des Slice begründet verschoben, mit Slice in `open/`.
+   LOW und INFO bleiben im Bericht.
+4. Die **Nachschau** ist ein Folgelauf mit eigenem Bericht `docs/reviews/<Datum>-slice-<NNN>-nachschau.md`. Sie prüft
+   allein, ob die behobenen Findings behoben sind und die im Slice geänderten Stellen nichts Neues brechen.
+5. Findet die Nachschau ein offenes HIGH, folgt eine Korrektur und eine letzte Nachschau allein dazu. Bleibt es offen,
+   geht der Slice nach `open/`, und der Nutzer entscheidet. Ein zweites volles Review gibt es nicht.
+6. Befunde außerhalb des Gebiets behalten ihre Kategorie, stehen im Bericht gesondert mit dem zuständigen Slice und
+   blockieren den laufenden nicht. HIGH und MEDIUM trägt der Autor in §6 jenes Slice ein; liegt er in `done/`, in einen
+   Slice in `open/`.
 
 ## Pflege (Steering-Loop)
 

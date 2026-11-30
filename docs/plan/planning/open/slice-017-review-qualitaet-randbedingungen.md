@@ -105,8 +105,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Ein Bericht unter `docs/reviews/` führt zu jeder Anforderung aus §Bezug einen Befund oder Negativbefund.
-- [ ] Jedes HIGH ist behoben; jedes MEDIUM ist behoben oder im Bericht begründet verschoben, mit Slice in `open/`.
-- [ ] Die Nachschau allein der behobenen Stellen steht im Bericht.
+- [ ] Jedes HIGH ist behoben; jedes MEDIUM ist behoben oder in der Closure-Notiz
+      begründet verschoben, mit Slice in `open/`.
+- [ ] Der Bericht der Nachschau allein der behobenen Stellen liegt unter `docs/reviews/`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -146,8 +147,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein Review-Lauf deckt das Gebiet nicht gründlich; es wird
-  vor der Prüfung geteilt.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Auch ein Folgelauf deckt die ungeprüften Teile des Gebiets
+  nicht.
 - `in-progress` → `open` (blockiert — Carveout?): Ein HIGH verlangt eine Entscheidung des Nutzers, die nicht vorliegt.
 
 ## 5. Closure-Trigger
