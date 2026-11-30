@@ -72,21 +72,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Verweis-Funktionen: auf Basen begrenzt, die nicht der Aufrufer festlegt, und das Audit nennt, wessen Verweise
+- [x] Verweis-Funktionen: auf Basen begrenzt, die nicht der Aufrufer festlegt, und das Audit nennt, wessen Verweise
       wo entfernt wurden; samt Pflichtfällen, darunter zwei Mandanten in einem Verzeichnis.
-- [ ] Die Rücknahme eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, und SPEC-239 und SPEC-137
+- [x] Die Rücknahme eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, und SPEC-239 und SPEC-137
       bestimmen den Entzug in jedem Fall gleich; samt Pflichtfällen.
-- [ ] Die Sperrliste für `ldap` führt die Felder für Anmeldegeheimnis und Gültigkeit, samt Pflichtfall.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Die Sperrliste für `ldap` führt die Felder für Anmeldegeheimnis und Gültigkeit, samt Pflichtfall.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -136,7 +136,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis zur Umsetzung baut ein Slice die Funktionen ohne Mandantengrenze. — **Ausgang:** bei Closure.
+- Bis zur Umsetzung baut ein Slice die Funktionen ohne Mandantengrenze. — **Ausgang:** entfallen: Die Grenze steht
+  in der Spezifikation, bevor ein Slice die Funktionen baut.
 
 ## 7. Closure-Notiz
 
@@ -152,12 +153,19 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Ein Review, eine Korrekturrunde, eine Nachschau; H-1, H-2 und N-H-1 sind behoben.
+- **Was ging anders als geplant:** Der Slice übernahm slice-033 und brachte neue Zusagen ins Lastenheft; die Grenze
+  verlangt mehr als eine Angabe an der Bindung (Rückführungs-Trigger aus §4 nicht gezogen). Die Zusage zu gesperrten
+  Feldern wurde enger (N-M-1).
+- **Reviews:** `docs/reviews/2026-11-30-slice-034.md` und `docs/reviews/2026-11-30-slice-034-nachschau.md`. Ein
+  eigener Verifikationslauf fand nicht statt.
+- **Freigaben des Nutzers:** 2026-11-30: N-M-4 und N-M-6 dazu (über „Bitte nicht unötig pausieren“ als Empfehlung
+  angenommen); Push nach Review.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Mindestumfang der Feldsperre im Lastenheft (slice-035).
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-034.md` ergänzt in
+  `BEO-ALL/korrektur-erzeugt-neue-luecke`; die Regel „eine Nachschau“ hat die Schleife begrenzt.
+- **Folge-Slices:** slice-035.
+- **Risiken aus §6:** entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

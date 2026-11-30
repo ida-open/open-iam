@@ -107,7 +107,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der einleitende Satz wird allein gelesen, und eine Umsetzung unterlässt den Entzug. — **Ausgang:** bei Closure.
+- Der einleitende Satz wird allein gelesen, und eine Umsetzung unterlässt den Entzug. — **Ausgang:** entfallen:
+  slice-034 hat Satz und Unterpunkte angeglichen.
 
 ## 7. Closure-Notiz
 
@@ -123,12 +124,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Gegenstand:** übernommen von `slice-034-mandantengrenze-verweise-und-ruecknahme`.
+- **Beobachtungs-Register (`../observations/`):** keine Beobachtung angefallen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
