@@ -53,6 +53,10 @@ Worker-Replikaten gemessen, und der Messbericht legt die Folge für
 - Leistung (`SPEC-203` Nr. 1) und Provisionierungsdauer (Nr. 3) — `wave-008-release`; beide brauchen Lastprofil und
   Fake-Zielsystem, die der Durchstich nicht baut.
 - Latenz bei großem Bestand — `slice-036`.
+- Der zweite Lauf nach `SPEC-203` Nr. 2 b), dessen Aufträge rechterelevante Werte zurückschreiben, samt dem getrennten
+  Ausweis nach a) — Folge-Slice, Nummer bei Closure. `slice-040` führt den Rechtezähler als benannt statt gebaut;
+  ohne ihn serialisiert ein solcher Auftrag an nichts, und die Zahl gäbe einen Durchsatz aus, den das Produkt mit
+  Rechtezähler nicht hat. Der Folge-Slice startet, wenn der Rechtezähler (`SPEC-386` Nr. 6) gebaut ist.
 
 ## 2. Definition of Done
 
@@ -93,6 +97,35 @@ Aussagen-Berührung steht hier gar nicht.
 | Messaufbau: Skript unter `tools/repo/`, Compose-Datei mit Digest-Pin | neu | Umgebung nach `SPEC-188`, [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `repo.mk`, `harness/README.md` | update | Target mit seiner Zeile; ein Werkzeug, kein Gate |
 | Messbericht unter `docs/plan/adr/belege/0023/` | neu | Ergebnis und Vorschlag zur Folge |
+
+Fortgeschrieben vor dem Code (Schritt 4):
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `referenzanwendung/src/messung/` (Quellsatz `messung`): Replikat, Steuerung, Zeitmessung an der JDBC-Verbindung | neu | Code aus `slice-040` über `Basiskomposition` und ihre Driving Ports, kein Prototyp; gemessen wird von außen, Worker, Warteschlange und Kette bleiben unverändert |
+| `referenzanwendung/build.gradle.kts` | update | Quellsatz `messung` und ein Task, der seinen Klassenpfad ablegt; `make test` übersetzt ihn wie `durchstich` und fährt nichts |
+| `tools/repo/gradle.sh` | update | Aufruf `messung`: baut den Klassenpfad ohne Netz |
+| `tools/repo/skalierungsmessung.sh`, `referenzanwendung/compose-messung.yaml` | neu | Datenbank, Replikate und Steuerung per Digest, feste Kerne per `cpuset`, internes Netz ohne Ausgang; Protokoll jeder Zuteilung und der Rechnerlast |
+| `repo.mk`, `harness/README.md` | update, je ein angehängter Block | Target `skalierungsmessung` mit seiner Zeile unter den Werkzeugen |
+| `docs/plan/adr/belege/0023/`: Messbericht, Protokolle in eigenem Unterverzeichnis, Zeile im `README.md` | neu bzw. update | [MR-001](../../../../harness/conventions/MR-001-belege-der-adrs.md) |
+
+- **Tests:** gemessen wird an den Akzeptanzkriterien von
+  [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) (Quote, keine
+  Ergebnisabweichung, keine doppelte wirksame Änderung, Restbestand). Ein Lauf gegen PostgreSQL in Docker gehört in
+  einen eigenen Task bzw. ein eigenes Target, nie in `test`
+  ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 3); die Messung ist ein Werkzeug, kein
+  Gate. Die Prüfung nach jedem Lauf bekommt eine Gegenprobe: Ein verfälschter Stand muss `FEHL` ergeben.
+- **Größen nach `SPEC-203` Nr. 2:** a) und b) 10.000 unabhängige Identitäten, je ein Auftrag, ein Urheber, kein
+  rechterelevanter Wert; c) ein Mandant; d) die Regel `display_name` des Pakets `anzeigename`, ohne die Prüfung auf
+  Vorteile, die `slice-040` benennt statt baut; e) ein Faden je Replikat, 16 Aufträge je Übernahme, 1 s Wartezeit
+  (`SPEC-510` bis `SPEC-512`). Der Bestand entsteht einmal über `ObjectCommandPort` und wird je Lauf aus einer Kopie
+  der Datenbank wiederhergestellt (`SPEC-203` Nr. 1, Absatz Messbestand). Ein und zwei Replikate abwechselnd, je fünf
+  Läufe; zuerst eine Probe mit 1000 Aufträgen. Der zweite Lauf nach Nr. 2 b) mit rechterelevanten Werten entfällt
+  hier (§1). Je Replikat zählt der Bericht die abgeschlossenen Aufträge; das zeigt, dass beide arbeiten (V-4 der
+  Verifikation von `slice-040`).
+- **Offen gelassen und nebeneinander gemessen:** woher ein Replikat seine Verbindungen nimmt. Die Referenzanwendung
+  hat dafür keine Festlegung, der Durchstich öffnet je Transaktion eine. Gemessen werden beide: eine Verbindung je
+  Transaktion und ein fester Vorrat je Replikat.
 
 Ansatz:
 
@@ -135,9 +168,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Skalierungszusage hält auch mit mehreren Mandanten nicht (übernommen aus `slice-040`) — **Ausgang:** bei Closure.
+- Die Skalierungszusage hält auch mit mehreren Mandanten nicht (übernommen aus `slice-040`) — **Ausgang: entfallen.**
+  `SPEC-203` Nr. 2 c) legt die Messung auf einen Mandanten fest und misst die Last mehrerer nicht; die Zusage wird
+  hier mit einem Mandanten gemessen.
 - Mehrere Mandanten verteilen die Appends auf mehrere Kettenköpfe und heben die Quote, ohne dass ein einzelner Mandant
-  sie erreicht; der Bericht weist dann eine Quote aus, die kein Mandant hat — **Ausgang:** bei Closure.
+  sie erreicht; der Bericht weist dann eine Quote aus, die kein Mandant hat — **Ausgang: entfallen.** Mit einem
+  Mandanten nach `SPEC-203` Nr. 2 c) gibt es einen Kettenkopf, und die Quote ist die dieses Mandanten.
+- Der Rechtezähler fehlt (`slice-040`, benannt statt gebaut); auch der parallelisierbare Lauf nimmt ihn deshalb nicht
+  geteilt (`SPEC-203` Nr. 2 a)). Für die Serialisierung parallelisierbarer Aufträge ist das gleichwertig, weil
+  geteilte Sperren einander nicht ausschließen; es fehlen aber die Kosten der Sperre selbst, und der Bericht führt es
+  als Abweichung — **Ausgang:** bei Closure.
 - Der Messaufbau legt fest, was die Spezifikation offen lässt
   (`BEO-ALL/messaufbau-legt-offene-entscheidung-fest`) — **Ausgang:** bei Closure.
 - Die Messumgebung weicht von `SPEC-188` ab, und der Bericht ist mit der Messung des Release-Gates nicht vergleichbar
