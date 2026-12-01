@@ -78,7 +78,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `blf-api`, `blf-model` | update | Ports, Verträge und Datentypen, die der Weg aufruft |
 | Regel- und Auswertungsmodule des Kerns (`blf-rules`, `blf-catalog`, `blf-engine`) | neu / update | Paket, Ausdrücke, Regel und Neuberechnung — der Weg, so dünn wie möglich |
+| `blf-persistence-postgresql` | update | Aufträge, Mandantenliste, Datensätze des Katalogs |
 | Regelpaket der Referenzanwendung | neu | Eigene Regel eines Anwenders |
 | Schema der Referenzanwendung, `tools/repo/durchstich.sh` | update | Paket, Aufträge, berechnetes Attribut |
 | `spec/specification.md` | update | Was der Code zeigt |
@@ -101,6 +103,79 @@ Ansatz:
   [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md); sie sind keine Vorbedingung.
   [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) erprobt der Weg nicht, weil er ohne
   Unterschriften läuft.
+
+Plan des Laufs (Schritt 4). Was der Weg aufruft, und nichts darüber hinaus:
+
+- `blf-api`: `RuleCatalogPort` (`submit` mit den Bytes der Datei, `activate`), `BackgroundWorkPort` (`runDue`),
+  `RecalculationStore` (`find`, `findByCause`, `insert`, `update`, `due`), `TenantRegistry.list`, `RecordStore` um
+  `get`, `update` und `find` ergänzt; `CatalogView` nennt die aktiven Stände und den Inhalt eines Stands;
+  `AttributeDeclaration.calculated`; `ResourceKind.TENANT`; Fehlercodes des Wegs; `AuditEventDraft` um
+  `rulePackageId` und `rulePackageVersion`.
+- `blf-model`: strenges Lesen der Paketdatei (`SPEC-463` Nr. 1 und 2), kanonische Form und Digest (Nr. 3 und 4),
+  Datentypen von Ausdruck und Regel (`SPEC-460` Nr. 1, `SPEC-457` Nr. 4).
+- `blf-rules`: Typprüfung gegen die Snapshots, `dependencyGraph`, höchstens ein Schreiber je Attribut und Zyklen
+  (`SPEC-461` Nr. 2). `blf-engine`: Auswertung der Ausdrücke; Anlage der Aufträge im Commit der Mutation; Umsetzung von
+  `BackgroundWorkPort` für `RECALCULATION` mit Übernahme, Zurückschreiben und Abschluss; Worker im Paket
+  `adapter.driving`. `blf-catalog`: `RuleCatalogPort` über `RecordStore` (`SPEC-041` g) und h), `SPEC-446` Nr. 5).
+- `blf-persistence-postgresql`: `RecalculationStore`, `TenantRegistry.list`, `RecordStore.get`, `update`, `find`.
+- `referenzanwendung/`: Regelpaket `anzeigename.json` (berechnetes Attribut `display_name` aus `given_name` und
+  `family_name`), Komposition mit Katalog und Worker, Tabellen als angehängter Block in `durchstich.sql`, Fälle im
+  Durchstich-Test.
+- `spec/specification.md`: Präzisierung von `SPEC-004` (Wahl zu b), Grundeinstellung der Worker) und
+  [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 2 (gelesenes Attribut), eigener Commit.
+
+Wahlen dieses Laufs, die `SPEC-004` b) und `SPEC-486` offen lassen:
+
+- **Übernahme gebündelt, Abschluss je Auftrag.** Eine Transaktion übernimmt bis zu einer Gruppe fälliger Aufträge
+  (`due` sperrt die gelieferten Zeilen und überspringt gesperrte; je Auftrag Compare-and-Set auf `leaseVersion`,
+  `attempts` + 1) und schreibt fest, bevor einer verarbeitet wird. Je Auftrag schreibt danach eine Transaktion den Wert
+  zurück und setzt `COMPLETED` per Compare-and-Set auf die eigene `leaseVersion`; scheitert es, rollt das
+  Zurückschreiben mit zurück (`SPEC-213`). Ein Fehler der Auswertung setzt den Auftrag nach `PENDING` mit Backoff, ab
+  `MAX_RECALC_ATTEMPTS` nach `QUARANTINED`.
+- **Grundeinstellung**, je konfigurierbar: ein Faden je Replikat (`RECALCULATION_WORKER_THREADS` = 1), 16 Aufträge je
+  Übernahme (`RECALCULATION_CLAIM_SIZE` = 16), Wartezeit ohne Fälliges 1 s, Lease `ORDER_LEASE_DURATION`.
+- **Auftrag nur bei gelesenem Attribut.** Eine Änderung legt für einen Stand einen Auftrag an, wenn sie ein Attribut
+  ändert, das eine Regel des Stands am Objekt liest; eine Anlage immer, wenn eine Regel des Stands den Typ liest. Das
+  Zurückschreiben legt so für dasselbe Paket keinen weiteren an.
+- **Korrelationskennung des Zurückschreibens** ist die `jobId` des Auftrags; Urheber der Zeilen sind die `causes` des
+  Auftrags, Handelnder im Audit `system`/`recalculation`.
+
+Benannt statt gebaut, Nummer für Nummer (was nicht genannt ist, ist gebaut):
+
+- `SPEC-004`: e) der Code `RECALCULATION_ATTEMPTS_EXHAUSTED` steht an keinem Feld, die Metrik (`SPEC-490`) fehlt;
+  f) Wiederaufnahme, `RecalculationJobPort` (`SPEC-489`); g) Verlängern der Lease während der Bearbeitung; h) Prüfung
+  auf Vorteile mit vereinigten und offenen Urhebern (`SPEC-386` Nr. 8 b) und e), Nr. 9 a)), Rechtezähler; Vereinigen der
+  Urheber bei einem schon vorhandenen gleichen Auftrag.
+- [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation): Nr. 1 und 2 Ursachen aus Relationen und
+  ruhenden Relationen, Pfade (`SPEC-186` Nr. 3); Nr. 3 Weg mit Messaging-Adapter; Nr. 4 Aktivierungsauftrag für schon
+  bestehende Objekte; Nr. 5 Nachholen ohne Ereignis, offene Urheber (`SPEC-386` Nr. 8 e)). Vorabprüfung berechneter
+  Attribute im Speicher (`SPEC-386` Nr. 4 f), `SPEC-404` Nr. 3).
+- `SPEC-441` Nr. 6: von `RecalculationStore` allein die fünf Operationen oben. `SPEC-486`: allein `RECALCULATION`,
+  jede andere Arbeit `SCHEMA_VALIDATION_FAILED`; `NOT_INITIALIZED`; Contract-Szenarien (Nr. 4).
+- `SPEC-460`: Typen allein `TEXT`, `BOOLEAN`, `INTEGER`; Knoten allein `literal`, `attr` ohne `path` und ohne `$id`,
+  `concat`, `trim`, `lower`, `upper`, `coalesce`, `if`, `eq`, `ne`, `and`, `or`, `not`, `isNull`, `exists`; jede andere
+  Funktion weist die Übergabe mit `RULE_PACKAGE_REJECTED` ab. Budgets nach `SPEC-043` außer der Tiefe (Nr. 11),
+  `EVALUATION_TIMEOUT`, unbestimmte Werte (`SPEC-340` Nr. 7).
+- `SPEC-461`: Nr. 1 und 3 bis 5 — Regeln `REJECT`, `DECIDE` und `REQUEST_ACTION` weist die Übergabe ab (Validierung,
+  Entscheidung und `slice-042`); `DecisionTrace` und `evaluations` im Audit.
+- `SPEC-463`: Nr. 1 `processes`, `processAborts`, `segregationRules` und `policyModel` weist die Übergabe ab;
+  Nr. 6 und 7 Unterschriften und Freigabenachweis — `submit` nimmt allein die Bytes der Datei.
+- `SPEC-041`: a) bis f) Unterschriften, Allowlist, `installationId` und `scope`, Verschiedenheit der Personen;
+  g) (1) und (2) Entgegennahme nur mit Unterschrift, `signatures` der Entgegennahme; h) `ruleApproval` im Ereignis;
+  i) Audit beim Laden — ein Stand, dessen Digest oder Typprüfung beim Laden scheitert, bricht den Vorgang ohne
+  Ereignis ab.
+- `SPEC-027`: `causes` des Lifecycle-Eintrags; Pakete der Installation und Berechtigungsmodelle.
+- `SPEC-446`: Nr. 2 Schemaressourcen (die Tabellen stehen in `durchstich.sql`); Nr. 3 von `RecordStore` allein `get`,
+  `insert`, `update` und `find` über den Primärschlüssel mit `equals` und `limit`.
+
+Tests (Belege der DoD):
+
+- DoD 1: Lesen, kanonische Form (Digest von `SPEC-464`) und Abweisungen in `blf-model`; Typ- und Zyklusprüfung in
+  `blf-rules`; Übergabe, Aktivierung und Abweisung ohne Speichern in `blf-catalog`; im Durchstich gegen PostgreSQL.
+- DoD 2: Anlage und Deduplizierung der Aufträge, Auswertung und Zurückschreiben in `blf-engine`; im Durchstich Anlage,
+  Änderung eines gelesenen und eines nicht gelesenen Attributs, Mandantentrennung der Aufträge.
+- DoD 3: Lease-Ablauf und Fencing mit zwei Läufern in `blf-engine`; im Durchstich zwei Worker auf einer Datenbank und
+  ein Auftrag mit abgelaufener Lease.
 
 ## 4. Trigger
 
