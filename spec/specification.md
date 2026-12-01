@@ -6555,7 +6555,7 @@ aufzurufen; Befund `HEX-03`.
 `ARCH-NEG-16` Ein Driven Adapter importiert einen Driving Adapter; Befund `HEX-04`.
 
 `ARCH-NEG-17` Ein Port ist in einem Adaptermodul deklariert (eine Schnittstelle, die ein anderes Modul implementiert
-oder aufruft), oder `ProvisioningTarget` ist außerhalb von `open-iam-provisioning` deklariert; Befund `HEX-05`.
+oder aufruft), oder ein Port ist außerhalb der Port-Module `blf-api` und `open-iam-api` deklariert; Befund `HEX-05`.
 
 `ARCH-NEG-18` `open-iam-access` importiert eine Klasse von `open-iam-governance`; Befund der Regel nach SPEC-076 e).
 
@@ -6625,7 +6625,7 @@ Outbound Port.
    | Rolle | Module |
    |---|---|
    | Kern | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy` (Umsetzung von `PolicyPort` und `PolicyQueryPort`) |
-   | Anwendungsschicht der IAM-Module | `open-iam-api`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` (mit dem Port `ProvisioningTarget`) |
+   | Anwendungsschicht der IAM-Module | `open-iam-api` (mit den Ports `IdentitySource`, `ProvisioningTarget` und `TargetReferences`), `open-iam-domain`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` |
    | Driving Adapter | `blf-security-oidc`, `blf-spring-boot-starter`, `blf-micronaut` |
    | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358), `open-iam-source-successfactors` (SPEC-506) |
    | Komposition | kein Modul des Frameworks: die Komposition der Anwendung und die Referenzanwendung (SPEC-283) mit ihrem REST-Driving-Adapter (SPEC-129) |
@@ -6659,6 +6659,11 @@ Outbound Port.
    - d) Die Worker in `blf-engine`, `blf-process` und `blf-security` lösen ihre Arbeit allein über
      `BackgroundWorkPort` aus (SPEC-486), auch das Ausführen und Wecken eines Prozesses. `ProcessStepPort` ruft der
      Worker eines Prozess-Adapters (SPEC-454 Nr. 6).
+   - e) **Ports, Domain-Modell und Anwendungsfälle:** Innerhalb der Hauptrollen Kern und Anwendungsschicht deklarieren
+     die Port-Module `blf-api` (Kern) und `open-iam-api` (IAM-Module) alle Ports und die Typen ihrer Signaturen; ein
+     anderes Modul deklariert keinen Port (`HEX-05`). Domain-Modelle ohne Port und ohne Anwendungsfall sind `blf-model`
+     (Kern) und `open-iam-domain` (IAM-Module); `open-iam-domain` hängt allein von `blf-model` und `blf-api` ab. Die
+     übrigen Module beider Rollen setzen die Anwendungsfälle um und nutzen Port-Module und Domain-Modelle.
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
    Die Regel-ID ist die `ruleId` des Architecture Rule Record (SPEC-075).
 
@@ -6668,7 +6673,7 @@ Outbound Port.
    | `HEX-02` | Keine Technik im Hexagon | Kern und Anwendungsschicht importieren weder Framework noch Client-Bibliothek eines Zielsystems, Datenbanktreiber, Messaging-Client oder Telemetrie-Client (SPEC-061, SPEC-076); technische Wirkung entsteht nur über Driven Ports. |
    | `HEX-03` | Driving Adapter nur über Driving Ports | Ein Driving Adapter ruft nur Driving Ports auf und bildet Transport-DTOs ab; er kennt keinen Driven Adapter und keine Technik eines solchen. |
    | `HEX-04` | Driven Adapter implementieren Driven Ports | Ein Driven Adapter implementiert Driven Ports und nutzt Ports, Domain-Typen und die Technik seines Ziels; er kennt keinen Driving Adapter. Ein Connector hängt nur auf `ProvisioningTarget` und veröffentlichte Ports (SPEC-150 Nr. 1). |
-   | `HEX-05` | Ports gehören der Innenseite | Ein Port ist in einem Kern-Modul oder in dem IAM-Modul seiner Fachlichkeit deklariert, nie in einem Adaptermodul; ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-provisioning`, nicht im Kern (SPEC-093). |
+   | `HEX-05` | Ports gehören der Innenseite | Ein Port ist in einem Port-Modul deklariert, `blf-api` für den Kern und `open-iam-api` für die IAM-Module (Nr. 2 e)), nie in einem Adaptermodul; ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-api`, nicht im Kern (SPEC-093). |
    | `HEX-06` | Adapter ohne Fachentscheidung | Adapter übersetzen und setzen Technik um; sie treffen keine kundenspezifische fachliche Entscheidung (SPEC-035). |
 
 4. **Nachweis von
@@ -8121,8 +8126,9 @@ Technische Ausführung von [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-a
 
 ### SPEC-093 — Provisioning Port und Mapping
 
-Der Port `ProvisioningTarget` liegt im IAM-Modul `open-iam-provisioning` (SPEC-110); der generische BLF-Kern kennt weder
-den Port noch die Provisionierungszustände, und ein Import eines IAM-Moduls im Kern weist `ARCH-NEG-09` (SPEC-082) nach.
+Der Port `ProvisioningTarget` liegt im IAM-Modul `open-iam-api` (SPEC-110), genutzt von `open-iam-provisioning`; der
+generische BLF-Kern kennt weder den Port noch die Provisionierungszustände, und ein Import eines IAM-Moduls im Kern
+weist `ARCH-NEG-09` (SPEC-082) nach.
 Der Port unterstützt `readState` und `apply` mit typisierten, versionierten Commands/Results und das rein lesende
 `listAccounts` der Bestandsaufnahme (SPEC-363); Operationen und Datentypen legt SPEC-450 fest. Der
 IAM-Keycloak-Adapter mappt fachliche Entitlements und Stammdaten explizit auf Benutzer, Realm-/Clientrollen und Gruppen
@@ -8413,7 +8419,7 @@ Voraussetzung für den API-Einstieg.
 
 ### SPEC-100 — IAM-Modulgrenzen
 
-Die IAM-Module sind `open-iam-api`, `open-iam-identity`, `open-iam-access`, `open-iam-governance` und
+Die IAM-Module sind `open-iam-api`, `open-iam-domain`, `open-iam-identity`, `open-iam-access`, `open-iam-governance` und
 `open-iam-provisioning`, dazu die Connector-Adapter (SPEC-150) und der Quell-Adapter (SPEC-358). `open-iam-access` führt
 Rollenkatalog, Zuweisungen, Ausnahmen, die Zuweisungsschranke, Zugriffsangebote und Zugriffe (SPEC-308, SPEC-309,
 SPEC-423, SPEC-424), `open-iam-governance` Anfragen, Genehmigung der Ausnahmen, Rezertifizierung und Berichte (SPEC-310
@@ -8740,7 +8746,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 
 | Artefakt | Schicht / Rolle | Erlaubte Abhängigkeit (Richtung) | Verboten / Bedingung |
 |---|---|---|---|
-| `blf-api` | BLF-Kern: öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` (SPEC-482), `TargetRemovalParticipant` und `OperatorDeclarations` (SPEC-357); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
+| `blf-api` | BLF-Kern, Port-Modul (SPEC-279 Nr. 2 e)): öffentliche Ports/Contracts; Annotationen der Typdeklaration (SPEC-253); Mandantenkontext und Port `TenantRegistry` (SPEC-300, SPEC-301); Verträge `PrincipalIdentity` und Port `LookupKeyProvider` (SPEC-346, SPEC-348); Driving Ports `ObjectCommandPort` und `ObjectQueryPort` (SPEC-440), `UnitOfWork`, Persistenz-Ports und `RecordStore` (SPEC-441, SPEC-446) und die Verträge nach SPEC-440 Nr. 6; Driving Ports `FrameworkLifecycle` mit Vertrag `InitializationParticipant` (SPEC-428) und `MessageIntakePort`, Port `MessagePublisher` (SPEC-429); Driving Ports `RuleCatalogPort` (SPEC-041), `OperatorBindingPort` (SPEC-357) und `UndeterminedValuePort` (SPEC-403); Ports `DeletionLogArchive` und `DurableMarkArchive` (SPEC-411) und Verträge `MutationGuard` (SPEC-362, SPEC-366), `DerivedEffectGuard` (SPEC-404), `ProcessCommandHandler` (SPEC-401) und `ProcessActivity` (SPEC-462); `BusinessLogicRuntime` mit seinen Typen (SPEC-025, SPEC-456) und `StepEvaluation` (SPEC-457); Ports `ProcessExecution` und `ProcessStepPort` (SPEC-454), `ObservabilityPort` (SPEC-455) und `AuditKeyProvider` (SPEC-458); Driving Ports `AuditQueryPort` (SPEC-481), `AuditVerifier`, `AuditRetention` (SPEC-482), `ReidentificationPort` und `PseudonymizationRunPort` (SPEC-484); Verträge `AuditRecovery` (SPEC-482), `TargetRemovalParticipant` und `OperatorDeclarations` (SPEC-357); Driving Ports `RecalculationJobPort` (SPEC-489), `ProcessInstanceQueryPort` (SPEC-491) und `SchemaQueryPort` (SPEC-255); Vertrag `LocalEventConsumer` (SPEC-492) | JDK/Kotlin Standardbibliothek | Technische Adapter, IAM |
 | `blf-model` | BLF-Kern: domänenneutrale Typen; Ausdruck, Regel und Prozessdefinition mit ihrem Lesen aus der kanonischen Form (SPEC-460 bis SPEC-463) | `blf-api` soweit erforderlich | IAM, Framework-Adapter |
 | `blf-rules` | BLF-Kern: deklarative Syntax/Validierung | `blf-api`, `blf-model` | Beliebiger Kunden-Code, I/O |
 | `blf-engine` | BLF-Kern: Auswertung/Dependencies; Umsetzung von `UndeterminedValuePort` (SPEC-403) und `FrameworkLifecycle` (SPEC-428); Object-Komponente: `ObjectCommandPort`, `ObjectQueryPort` und `ObjectWriter` (SPEC-440); Umsetzung von `StepEvaluation` (SPEC-457); Umsetzung von `RecalculationJobPort` (SPEC-489); Zustellung ohne Messaging-Adapter (SPEC-492) | `blf-rules`, `blf-model`, `blf-api` | Kafka, NATS, Spring, Micronaut, DB-Treiber |
@@ -8846,22 +8852,23 @@ heißt, dass die Einbindung optional ist.
 
 | IAM-Artefakt | Zweck | Zulässige Richtung | Pflichtadapter? |
 |---|---|---|---|
-| `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), Verträge `DurableMarkLedger` (SPEC-362) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483), `FieldKey` und Vertrag `FieldFlowDirectory` (SPEC-509) | BLF-API/Model soweit erforderlich | Nein |
-| `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen mit Port `IdentitySource` (SPEC-356 bis SPEC-362) | IAM-API, BLF-Ports | Nein |
-| `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315), Zugriffsangebote und Zugriffe mit Zugriffsschranke (SPEC-423, SPEC-424) | IAM-API, BLF-Ports; nie `open-iam-governance` | Nein |
-| `open-iam-governance` | Zugriffsanfragen auf Rollen und Zugriffe und Bestellkatalog, Vertretungen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313, SPEC-412, SPEC-413, SPEC-425) | IAM-API, `open-iam-access`, BLF-Ports | Nein |
-| `open-iam-provisioning` | Sollzustand (auch aus dem Lebenszyklus der Identität, SPEC-225), Port `ProvisioningTarget` (SPEC-093, SPEC-450), Zielkonfiguration (SPEC-453) und Provisionierungszustandsmaschine (SPEC-119 Nr. 3), Bestandsaufnahme, Kontohandlungen und Erstübernahme (SPEC-363 bis SPEC-365), Umsetzung von `ProvisioningOrderPort` (SPEC-483), Port `TargetReferences` und Umsetzung von `TargetReferencePort` (SPEC-501) | IAM-API, BLF-Ports | Nein |
+| `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), Verträge `DurableMarkLedger` (SPEC-362) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483), `FieldKey` und Vertrag `FieldFlowDirectory` (SPEC-509); Driven Ports `IdentitySource` (SPEC-358), `ProvisioningTarget` (SPEC-093, SPEC-450) und `TargetReferences` (SPEC-501) | BLF-API/Model soweit erforderlich | Nein |
+| `open-iam-domain` | Domain-Modell der IAM-Module: Datensätze und Fachregeln ohne Port, Anwendungsfall und Technik, darunter der Datensatz des Lebenszyklus der Identität mit seinem Anfangszustand (SPEC-224, SPEC-338 Nr. 2); die Fachregeln arbeiten auf ihren Feldern, und Attribute, die eine Anwendung am Typ ergänzt (SPEC-253 Nr. 8), reichen sie unverändert durch | `blf-model`, `blf-api`; sonst nichts | Nein |
+| `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen über den Port `IdentitySource` (SPEC-356 bis SPEC-362) | IAM-API, IAM-Domain, BLF-Ports | Nein |
+| `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315), Zugriffsangebote und Zugriffe mit Zugriffsschranke (SPEC-423, SPEC-424) | IAM-API, IAM-Domain, BLF-Ports; nie `open-iam-governance` | Nein |
+| `open-iam-governance` | Zugriffsanfragen auf Rollen und Zugriffe und Bestellkatalog, Vertretungen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313, SPEC-412, SPEC-413, SPEC-425) | IAM-API, IAM-Domain, `open-iam-access`, BLF-Ports | Nein |
+| `open-iam-provisioning` | Sollzustand (auch aus dem Lebenszyklus der Identität, SPEC-225), Nutzung des Ports `ProvisioningTarget` (SPEC-093, SPEC-450), Zielkonfiguration (SPEC-453) und Provisionierungszustandsmaschine (SPEC-119 Nr. 3), Bestandsaufnahme, Kontohandlungen und Erstübernahme (SPEC-363 bis SPEC-365), Umsetzung von `ProvisioningOrderPort` (SPEC-483), Nutzung des Ports `TargetReferences` und Umsetzung von `TargetReferencePort` (SPEC-501) | IAM-API, IAM-Domain, BLF-Ports | Nein |
 | `open-iam-identity-types` | Typartefakt (Typmodul, SPEC-253 Nr. 7): Typ `identity`, erweiterbar, und Typ `org_unit` | `blf-api` (Annotationen) | Nein |
 | `open-iam-access-types` | Typartefakt: Typen `role` und `access_offer`, erweiterbar | `blf-api` (Annotationen) | Nein |
 | `open-iam-provisioning-types` | Typartefakt: Typ `account`, erweiterbar | `blf-api` (Annotationen) | Nein |
-| `open-iam-source-csv` | Adapter der führenden Quelle für eine CSV-Datei (SPEC-358), Driven Adapter | `open-iam-identity` (Port `IdentitySource`), IAM-API, BLF-Ports | Nein |
+| `open-iam-source-csv` | Adapter der führenden Quelle für eine CSV-Datei (SPEC-358), Driven Adapter | IAM-API (Port `IdentitySource`), BLF-Ports | Nein |
 | `open-iam-connector-keycloak` | Provisionierungsziel Keycloak (SPEC-220) | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-scim` | Provisionierungsziel SCIM 2.0 (SPEC-142) | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-ldap` | Provisionierungsziel LDAP (SPEC-144), Verweise auf ehemalige Konten (SPEC-501) | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-active-directory` | Provisionierungsziel Active Directory (SPEC-319) | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-aws-iam`, `open-iam-connector-aws-identity-center`, `open-iam-connector-kubernetes`, `open-iam-connector-vault`, `open-iam-connector-azure`, `open-iam-connector-google` | Je ein Artefakt je Cloud- und Infrastruktur-Ziel (SPEC-146), damit die Client-Bibliothek eines Ziels nur in Anwendungen gelangt, die es nutzen | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-jdbc` | Provisionierungsziel Datenbank (SPEC-148) | IAM-Provisionierungsports | Nein |
-| `open-iam-source-successfactors` | Adapter der führenden Quelle SAP SuccessFactors (SPEC-506), Driven Adapter | `open-iam-identity` (Port `IdentitySource`), IAM-API, BLF-Ports | Nein |
+| `open-iam-source-successfactors` | Adapter der führenden Quelle SAP SuccessFactors (SPEC-506), Driven Adapter | IAM-API (Port `IdentitySource`), BLF-Ports | Nein |
 | `open-iam-connector-successfactors` | Provisionierungsziel SAP SuccessFactors (SPEC-507) | IAM-Provisionierungsports | Nein |
 | `open-iam-bom` | IAM-Versionskatalog (`pom`) | Eigene veröffentlichte IAM-Artefakte | Nein |
 
@@ -10122,7 +10129,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
 1. **Operationen:**
 
    ```text
-   ProvisioningTarget {                                   // Driven Port, open-iam-provisioning
+   ProvisioningTarget {                                   // Driven Port, open-iam-api
      targetType: String                                   // Zielkennung (SPEC-121 Nr. 5 a))
      checkMapping(mapping: TargetMapping): MappingCheck
      readState(target: TargetRef, object: TargetObject): TargetState
@@ -10790,7 +10797,7 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
      remove(context, targetId, query: ReferenceQuery, references[] Reference, findingsDigest,
             includeHeld: Boolean): ReferenceRemovalResult
    }
-   TargetReferences {                         // Driven Port, open-iam-provisioning
+   TargetReferences {                         // Driven Port, open-iam-api
      targetType: String
      find(access: TargetAccess, query: ReferenceQuery): ReferenceFindings
      remove(access: TargetAccess, reference: Reference, session: ReferenceSession): ReferenceResult
@@ -15198,7 +15205,7 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
 
 ### SPEC-358 — Port der führenden Quelle und CSV-Adapter
 Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) a) und c).
-1. **Port:** `IdentitySource` ist ein Driven Port im IAM-Modul `open-iam-identity`:
+1. **Port:** `IdentitySource` ist ein Driven Port im IAM-Modul `open-iam-api`, genutzt von `open-iam-identity`:
 
    ```text
    IdentitySource  { adapterType, fieldKeys(columns[]): FieldKey[], open(tenantId, binding, request): SourceSnapshot }
@@ -17920,3 +17927,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Lastenheft 0.92.0: SAP SuccessFactors als führende Quelle und Provisionierungsziel: Zugang, Feldadressen, Abruf und Grenzen (SPEC-505), Quell-Adapter (SPEC-506), Connector (SPEC-507), Emulation und `SF-E2E` (SPEC-508), Kreislaufsperre mit `FieldKey` (SPEC-509); `IdentitySource` mit `fieldKeys`, Spalten bei `open` und `defect`; `settings` der Quellbindung; `MappingCheck` mit `writtenFields`; Ausnahmen in Sollzustand und Löschen allein für `targetType` `successfactors` (`TargetPair.targetType`); `SourceRequest` mit `exitDateColumn`; Austritt nach beendeten Verhältnissen (SPEC-506 Nr. 5, SPEC-359 Nr. 7 a)); `DISABLED`/`DELETED` ohne Aufruf des Connectors; Bindung des OAuth-Clients; Ausschluss von Bewerbern; inaktive Benutzer und Mandant ohne Employee Central; `SF-E2E-014`, `SF-E2E-015`; gesperrte Felder, Modulmatrizen, Rechte im Ziel, Nachweise, Bedrohungen THR-061 und THR-062; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle), [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel), [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e), [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle) |
 | 2026-12-01 | Such- und Konto-Basen der Verweisfunktionen in den `settings` der Zielbindung statt in einem eigenen Feld (`OperatorDeclarations.targetSettings`; eine unvollständige Angabe weist der Aufruf ab; SPEC-357, SPEC-440, SPEC-501, `SEC-83`); der Kern hängt von keinem IAM-Modul ab, neutrale Begriffe sind zulässig (SPEC-025, SPEC-279); Überschreitung eines Schwellwerts als Befund (SPEC-077); Pins dessen, was der Build selbst bezieht (SPEC-487) |
 | 2026-12-01 | Vergleich der gemeldeten Versionen der Build-Werkzeuge als Gate `make build-tools-verify` (SPEC-487) |
+| 2026-12-01 | Port-Module und Domain-Modelle: `blf-api` und `open-iam-api` deklarieren alle Ports (SPEC-279 Nr. 2 e), `HEX-05`, `ARCH-NEG-17`); `IdentitySource`, `ProvisioningTarget` und `TargetReferences` liegen in `open-iam-api` (SPEC-093, SPEC-110, SPEC-358, SPEC-450, SPEC-501); neues Artefakt `open-iam-domain` als Domain-Modell der IAM-Module (SPEC-100, SPEC-110) |

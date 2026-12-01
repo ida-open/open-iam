@@ -74,11 +74,14 @@ Die Verzeichnisse zeigen die Hauptrolle im Hexagon (`SPEC-279` Nr. 2,
 | Verzeichnis | Hauptrolle | Artefakte |
 |---|---|---|
 | `blf/domain/` | Kern: Domain-Modell | `blf-model` |
-| `blf/core/` | Kern | `blf-api`, `-rules`, `-engine`, `-process`, `-catalog`, `-security`, `-policy` |
+| `blf/ports/` | Kern: Port-Modul | `blf-api` |
+| `blf/core/` | Kern | `blf-rules`, `-engine`, `-process`, `-catalog`, `-security`, `-policy` |
 | `blf/adapters/driving/` | Driving Adapter | OIDC, Spring Boot, Micronaut |
 | `blf/adapters/driven/` | Driven Adapter | Persistenz, Ablage, Messaging, Temporal, Telemetrie |
 | `blf/testing/` | Werkzeug außerhalb des Hexagons | `blf-testing` |
-| `iam/application/` | Anwendungsschicht | `open-iam-api`, `-identity`, `-access`, `-governance`, `-provisioning` |
+| `iam/ports/` | Anwendungsschicht: Port-Modul | `open-iam-api` |
+| `iam/domain/` | Anwendungsschicht: Domain-Modell | `open-iam-domain` |
+| `iam/application/` | Anwendungsschicht | `open-iam-identity`, `-access`, `-governance`, `-provisioning` |
 | `iam/types/` | Deklaration ohne Rolle im Hexagon | `open-iam-*-types` |
 | `iam/adapters/driven/connectors/` | Driven Adapter | `open-iam-connector-*` |
 | `iam/adapters/driven/sources/` | Driven Adapter | `open-iam-source-*` |

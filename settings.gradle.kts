@@ -16,7 +16,8 @@ dependencyResolutionManagement {
 rootProject.name = "open-iam"
 
 // Ein Gradle-Projekt je Artefakt der Modulmatrizen (SPEC-107, SPEC-110); der Projektname ist die artifactId.
-// Das Verzeichnis zeigt die Hauptrolle im Hexagon (SPEC-279 Nr. 2) und traegt den Namen des Artefakts.
+// Das Verzeichnis zeigt die Hauptrolle im Hexagon, bei Kern und Anwendungsschicht auch Port-Modul und Domain-Modell
+// (SPEC-279 Nr. 2), und traegt den Namen des Artefakts.
 // Ein neues Artefakt ist hier eine Zeile und ein Verzeichnis mit build.gradle.kts.
 fun artifacts(directory: String, vararg names: String) = names.forEach { name ->
     include(name)
@@ -27,10 +28,13 @@ artifacts(
     "blf/domain",
     "blf-model",
 )
+artifacts(
+    "blf/ports",
+    "blf-api",
+)
 
 artifacts(
     "blf/core",
-    "blf-api",
     "blf-rules",
     "blf-engine",
     "blf-process",
@@ -62,8 +66,15 @@ artifacts(
     "blf-bom",
 )
 artifacts(
-    "iam/application",
+    "iam/ports",
     "open-iam-api",
+)
+artifacts(
+    "iam/domain",
+    "open-iam-domain",
+)
+artifacts(
+    "iam/application",
     "open-iam-identity",
     "open-iam-access",
     "open-iam-governance",
