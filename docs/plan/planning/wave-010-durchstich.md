@@ -59,7 +59,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 |---|---|---|
 | [slice-039](done/slice-039-identitaet-bis-zur-datenbank.md) | Identität anlegen und ändern bis zur Datenbank | [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 | [slice-040](in-progress/slice-040-eigene-regel-weist-rolle-zu.md) | Eigene Regel weist eine Rolle zu; Messung mit mehreren Mandanten | [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) |
-| [slice-041](open/slice-041-rolle-in-keycloak.md) | Rolle in Keycloak anlegen und entziehen | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
+| [slice-041](next/slice-041-rolle-in-keycloak.md) | Rolle in Keycloak anlegen und entziehen | [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung), [LH-FA-25](../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) |
 
 Reihenfolge: `slice-039`, dann `slice-040` und `slice-041` nebeneinander; `slice-041` schließt erst nach `slice-040`.
 
