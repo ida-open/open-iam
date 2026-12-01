@@ -45,8 +45,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
 - Alle Slices aus §4 liegen in `done/`.
 - Auf einem frischen Klon ohne Netz (nach dem Holen der gepinnten Images und Abhängigkeiten) ist `make gates` grün und
-  führt dabei `make test`, `make architecture-check` und `make solid-check` aus. Die drei Targets entstehen in dieser
-  Welle; heute führt sie kein Makefile.
+  führt dabei `make test`, `make architecture-check`, `make architecture-fixtures` und `make solid-check` aus; keines
+  davon ruht unter einem Carveout.
 - Zwei Klone auf demselben Rechner fahren gleichzeitig `make gates`, ohne einander zu stören (keine festen Container-,
   Netz- oder Volume-Namen).
 - Die Messberichte aus `slice-001` und `slice-036` liegen vor, und jede Zusage, die nach ihm nicht hält, hat eine
@@ -67,6 +67,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | slice-003 | Build-Gerüst der Module und `make test` | [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-RB-01](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) |
 | slice-004 | Architektur-Gate `make architecture-check` | [LH-FA-20](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | slice-005 | Suppression- und SOLID-Gate `make solid-check` | [LH-FA-20](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| slice-047 | Architektur-Gate allein mit a-check | [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 
 ## 5. Abhängigkeiten
 
@@ -82,6 +83,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [ADR-0045](../adr/0045-aenderungen-zu-eigenen-gunsten.md) bleiben `Proposed`, bis der Messbericht vorliegt; danach
   wäre eine Korrektur nur als Folge-ADR möglich.
 - Wer die Modulmatrix ändert, ändert Gerüst (`slice-003`) und Regeln (`slice-004`).
+- `slice-047` startet mit der Annahme von [ADR-0069](../adr/0069-a-check-allein-als-architektur-pruefer.md) und
+  entfernt den Ausnahmevertrag aus `slice-004`, auf den `slice-005` sich stützt; die Stempel der Beispiele folgen in
+  `slice-046`.
 
 ## 6. Out-of-Scope für diese Welle
 
