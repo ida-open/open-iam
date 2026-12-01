@@ -126,9 +126,7 @@ class RecalculationRunner(
         val outcome = try {
             unitOfWork.execute(TransactionScope.Tenant(job.tenantId)) { tx ->
                 val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
-                if (current == null || current.status != RecalculationStatus.IN_PROGRESS || current.leaseVersion != job.leaseVersion) {
-                    return@execute JobOutcome.DISCARDED
-                }
+                if (current == null || current.status != RecalculationStatus.IN_PROGRESS) return@execute JobOutcome.DISCARDED
                 val stand = stands.of(tx, job.tenantId, job.ruleVersion)
                     ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
                 val stored = objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = true)
@@ -153,20 +151,24 @@ class RecalculationRunner(
         return outcome
     }
 
-    /** Setzt den Auftrag nach `PENDING` mit Backoff bzw. nach `QUARANTINED`, wenn er noch dieser Übernahme gehört. */
+    /**
+     * Setzt den Auftrag nach `PENDING` mit Backoff bzw. nach `QUARANTINED`, per Compare-and-Set auf die `leaseVersion`
+     * der Übernahme; gehört er ihr nicht mehr, bleibt er unverändert.
+     */
     private fun fail(job: RecalculationJob): JobOutcome = try {
         unitOfWork.execute(TransactionScope.Tenant(job.tenantId)) { tx ->
             val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
-            if (current == null || current.status != RecalculationStatus.IN_PROGRESS || current.leaseVersion != job.leaseVersion) {
-                return@execute JobOutcome.DISCARDED
-            }
+            if (current == null || current.status != RecalculationStatus.IN_PROGRESS) return@execute JobOutcome.DISCARDED
             val next = if (current.attempts >= maxAttempts) {
                 current.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
             } else {
                 current.copy(status = RecalculationStatus.PENDING, leaseUntil = null, nextRunAt = clock.now().plus(backoff(current.attempts)))
             }
-            jobs.update(tx, job.tenantId, next, job.leaseVersion)
-            if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
+            when {
+                !jobs.update(tx, job.tenantId, next, expectedLeaseVersion = job.leaseVersion) -> JobOutcome.DISCARDED
+                next.status == RecalculationStatus.QUARANTINED -> JobOutcome.QUARANTINED
+                else -> JobOutcome.RETRY
+            }
         }
     } catch (failure: RuntimeException) {
         JobOutcome.DISCARDED
