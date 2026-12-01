@@ -1,0 +1,22 @@
+# Technik, die Kern, Anwendungsschicht und Typmodule nicht kennen (SPEC-061, SPEC-076 a) und c), HEX-02), und ihr Ort.
+# Form: name|maven-gruppen|paket-praefixe|besitzer
+# maven-gruppen trifft die Gruppe einer deklarierten Fremdkoordinate (Praefix), paket-praefixe den Paketnamen eines Imports
+# oder einer Klasse im Bytecode. besitzer: die Module, in denen die Technik steht; - heisst: in keinem Modul von Kern und
+# Anwendungsschicht, in Adaptern frei. Ein Adapter, der Technik eines anderen Besitzers nutzt, verletzt HEX-03 bzw. HEX-04.
+# Kopplung: der Block tech: in .a-check.yml fuehrt dieselben Paket-Praefixe mit denselben Besitzern.
+spring|org.springframework|org.springframework.|blf-spring-boot-starter
+micronaut|io.micronaut|io.micronaut.|blf-micronaut
+kafka|org.apache.kafka|org.apache.kafka.|blf-messaging-kafka
+nats|io.nats|io.nats.|blf-messaging-nats
+temporal|io.temporal|io.temporal.|blf-process-temporal
+opentelemetry|io.opentelemetry|io.opentelemetry.|blf-observability-otel
+postgresql-treiber|org.postgresql|org.postgresql.|blf-persistence-postgresql,blf-archive-postgresql,open-iam-connector-jdbc
+jdbc|-|java.sql.,javax.sql.|blf-persistence-postgresql,blf-archive-postgresql,open-iam-connector-jdbc
+ktor|io.ktor|io.ktor.|-
+jpa|jakarta.persistence,javax.persistence,org.hibernate|jakarta.persistence.,javax.persistence.,org.hibernate.|-
+keycloak-client|org.keycloak|org.keycloak.|open-iam-connector-keycloak
+ldap-client|com.unboundid|com.unboundid.|open-iam-connector-ldap,open-iam-connector-active-directory
+aws-sdk|software.amazon.awssdk,com.amazonaws|software.amazon.awssdk.,com.amazonaws.|open-iam-connector-aws-iam,open-iam-connector-aws-identity-center
+kubernetes-client|io.kubernetes,io.fabric8|io.kubernetes.,io.fabric8.|open-iam-connector-kubernetes
+azure-sdk|com.azure,com.microsoft.graph|com.azure.,com.microsoft.graph.|open-iam-connector-azure
+google-sdk|com.google.apis,com.google.api-client,com.google.cloud|com.google.api.services.,com.google.cloud.|open-iam-connector-google

@@ -1,0 +1,49 @@
+# Rolle je Gradle-Projekt (SPEC-279 Nr. 2). Form: modul|rolle|art|zweite-rolle
+# rolle: Kern, Anwendungsschicht, Driving Adapter, Driven Adapter, Komposition, Werkzeug, Deklaration, Ohne Laufzeitrolle
+# art:   Port-Modul oder Domain-Modell nach SPEC-279 Nr. 2 e), sonst -
+# zweite-rolle: Paket der zweiten Rolle nach SPEC-279 Nr. 2 b), sonst -
+# Kopplung: architecture-check gleicht diese Datei gegen settings.gradle.kts, gegen verzeichnisse.txt und gegen die beiden
+# Tabellen in SPEC-279 Nr. 2 ab; jede Abweichung ist Exit 2.
+blf-api|Kern|Port-Modul|-
+blf-model|Kern|Domain-Modell|-
+blf-rules|Kern|-|-
+blf-engine|Kern|-|adapter.driving
+blf-process|Kern|-|adapter.driving
+blf-catalog|Kern|-|-
+blf-security|Kern|-|adapter.driving
+blf-policy|Kern|-|-
+blf-security-oidc|Driving Adapter|-|-
+blf-spring-boot-starter|Driving Adapter|-|-
+blf-micronaut|Driving Adapter|-|-
+blf-persistence-postgresql|Driven Adapter|-|-
+blf-archive-postgresql|Driven Adapter|-|-
+blf-messaging-kafka|Driven Adapter|-|adapter.driving
+blf-messaging-nats|Driven Adapter|-|adapter.driving
+blf-process-temporal|Driven Adapter|-|adapter.driving
+blf-observability-otel|Driven Adapter|-|-
+blf-testing|Werkzeug|-|-
+blf-bom|Ohne Laufzeitrolle|-|-
+open-iam-api|Anwendungsschicht|Port-Modul|-
+open-iam-domain|Anwendungsschicht|Domain-Modell|-
+open-iam-identity|Anwendungsschicht|-|adapter.driving
+open-iam-access|Anwendungsschicht|-|adapter.driving
+open-iam-governance|Anwendungsschicht|-|adapter.driving
+open-iam-provisioning|Anwendungsschicht|-|adapter.driving
+open-iam-identity-types|Deklaration|-|-
+open-iam-access-types|Deklaration|-|-
+open-iam-provisioning-types|Deklaration|-|-
+open-iam-connector-keycloak|Driven Adapter|-|-
+open-iam-connector-scim|Driven Adapter|-|-
+open-iam-connector-ldap|Driven Adapter|-|-
+open-iam-connector-active-directory|Driven Adapter|-|-
+open-iam-connector-aws-iam|Driven Adapter|-|-
+open-iam-connector-aws-identity-center|Driven Adapter|-|-
+open-iam-connector-kubernetes|Driven Adapter|-|-
+open-iam-connector-vault|Driven Adapter|-|-
+open-iam-connector-azure|Driven Adapter|-|-
+open-iam-connector-google|Driven Adapter|-|-
+open-iam-connector-jdbc|Driven Adapter|-|-
+open-iam-connector-successfactors|Driven Adapter|-|-
+open-iam-source-csv|Driven Adapter|-|-
+open-iam-source-successfactors|Driven Adapter|-|-
+open-iam-bom|Ohne Laufzeitrolle|-|-
