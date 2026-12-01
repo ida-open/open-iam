@@ -1,0 +1,2 @@
+exit=1
+FAIL HEX-03 blf-spring-boot-starter blf/adapters/driving/blf-spring-boot-starter/build.gradle.kts io.micrometer:micrometer-registry-stackdriver

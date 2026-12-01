@@ -1,0 +1,2 @@
+exit=2
+ERROR ausnahmen.txt:6: eine Ausnahme fuer HEX-02 im Kern legitimiert eine Kernabhaengigkeit (SPEC-076 b))

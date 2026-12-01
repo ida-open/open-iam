@@ -21,7 +21,7 @@ auch auf der Konsole.
 | Modulgraph | Zyklen, Projektkanten gegen die Matrizen, Fremdkoordinaten gegen die Technik je Rolle | `kanten.txt`, `technik.txt`, `build.gradle.kts` je Modul |
 | Quelltext | Paket `adapter.driving`/`adapter.driven` nur in Modulen mit zweiter Rolle; Driving und Driven Ports aus `SPEC-279` Nr. 1 nur in `blf-api` und `open-iam-api` | `src/main/` je Modul |
 | a-check | Importe gegen die Schichten in `.a-check.yml`, deren Kanten den HEX-Regeln folgen; die Überführung bildet jeden Befund auf `HEX-01` bis `HEX-05` ab, ein Befund ohne Zuordnung ist Exit 2 | Image aus `a-check.mk` |
-| Bytecode | HEX-Regeln für Klassenkanten samt Paket der zweiten Rolle und für Technik-Pakete; `HEX-05` nach `SPEC-279` Nr. 5 für Schnittstellen eines Adaptermoduls, die ein anderes Modul außer der Komposition nutzt, und für Schnittstellen von Kern und Anwendungsschicht, die eine Klasse außerhalb des Hexagons implementiert oder aufruft; in Typmodulen jede Kante außer zu Annotationen aus `blf-api`, Kotlin und den JDK-Datentypen nach `SPEC-254` (`SPEC-076.d`) | ArchUnit über die Klassen jedes Moduls |
+| Bytecode | HEX-Regeln für Klassenkanten samt Paket der zweiten Rolle und für Technik-Pakete; `HEX-05` nach `SPEC-279` Nr. 5 für Schnittstellen eines Adaptermoduls, die ein anderes Modul außer der Komposition nutzt, und für Schnittstellen von Kern und Anwendungsschicht, die eine Klasse außerhalb des Hexagons implementiert oder aufruft; in Typmodulen jede Kante außer zu Annotationen aus `blf-api`, Kotlin und einer geschlossenen Liste von JDK-Typen (die Datentypen nach `SPEC-254` und was Kotlin-Bytecode zwingend referenziert; `SPEC-076.d`) | ArchUnit über die Klassen jedes Moduls |
 
 Der Bytecode läuft nur, wenn die Schritte davor ohne offenen Befund sind; sonst steht im Bericht
 `"bytecode": "SKIPPED"`.
@@ -44,10 +44,12 @@ HEX-Regel die Adresse der Festlegung:
 die eine Kante ein und vergleicht Exit-Code und Ergebniszeilen mit der Datei `erwartet`. Neben den Fällen aus
 [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures) stehen dort Gegenproben, die nur ein
 einzelner Prüfer sieht (Bytecode, Paket der zweiten Rolle, Schnittstelle eines Adaptermoduls im Kern und im Testkit,
-Port an der Nutzung an der Grenze, JDK-Typ in einem Typmodul), Technik aus den Klassen von `technik.txt`
-(MySQL-Treiber, JNDI, Exporter eines Telemetrie-Anbieters), Gegenproben mit Exit 0 (gültige Ausnahme, Komposition,
-Vertrag zwischen Fachmodulen, Verweis auf einen Typ, Aufruf einer Schnittstelle des Domain-Modells, zulässiges
-Typmodul, Micrometer in der Integration, snappy-java) und drei Fehler des Prüfaufbaus (Exit 2).
+Port an der Nutzung an der Grenze, JDK-Typ und `java.lang`-Typ in einem Typmodul), Technik aus den Klassen von
+`technik.txt` (MySQL-Treiber, JNDI, Exporter eines Telemetrie-Anbieters, Registry eines Anbieters in der Integration),
+Gegenproben mit Exit 0 (gültige Ausnahme, auch für `HEX-02` außerhalb des Kerns, Komposition, Vertrag zwischen
+Fachmodulen, Verweis auf einen Typ, Aufruf einer Schnittstelle des Domain-Modells, zulässiges Typmodul, Micrometer in
+der Integration, OTLP-Exporter und OTLP-Registry im Observability-Adapter, snappy-java) und vier Fehler des
+Prüfaufbaus (Exit 2), darunter eine Ausnahme für `HEX-02` im Kern.
 
 ## Grenze — was das Grün nicht abdeckt
 
@@ -56,7 +58,9 @@ Typmodul, Micrometer in der Integration, snappy-java) und drei Fehler des Prüfa
 2. **Driving und Driven Ports:** Die Prüfung unterscheidet sie nicht; `HEX-03` prüft die Kante zu einem Driven Adapter
    und seiner Technik, nicht den Aufruf eines Driven Ports aus einem Driving Adapter.
 3. **Technik:** `technik.txt` führt je Klasse aus `SPEC-061`, `SPEC-076` a) und c) und `HEX-02` die verbreiteten
-   Bibliotheken; eine Bibliothek, die dort nicht steht, bleibt im Kern unbemerkt.
+   Bibliotheken; eine Bibliothek, die dort nicht steht, bleibt im Kern unbemerkt. Unter `io.micrometer` gelten allein
+   die genannten produktneutralen Teile und die OTLP-Registry nicht als Exporter eines Anbieters; ein neutrales Modul,
+   das die Liste nicht nennt, ist ein Fehlbefund.
 4. **Ports:** In Kern und Anwendungsschicht außer den Port-Modulen ist eine Schnittstelle ein Port, wenn sie einen
    Namen aus der Aufzählung in `SPEC-279` Nr. 1 trägt (Quelltext) oder wenn eine Klasse außerhalb des Hexagons sie
    implementiert oder eine ihrer Methoden aufruft (Bytecode; im Domain-Modell allein die Implementierung). Grün bleibt

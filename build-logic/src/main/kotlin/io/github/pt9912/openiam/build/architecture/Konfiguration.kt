@@ -56,8 +56,8 @@ class Konfiguration(val wurzel: File) {
             ablauf == null -> fehlerBei("ausnahmen.txt", nr, "expiresAt '${f[6]}' ist kein Datum JJJJ-MM-TT")
             f[1] !in REGELN -> fehlerBei("ausnahmen.txt", nr, "ruleId '${f[1]}' gehoert nicht zu diesem Gate")
             rolle == null -> fehlerBei("ausnahmen.txt", nr, "Scope '${f[2]}' nennt kein Modul (scope-fremd, SPEC-080)")
-            f[1] == "HEX-02" && rolle.rolle.hexagon ->
-                fehlerBei("ausnahmen.txt", nr, "eine Ausnahme fuer HEX-02 im Hexagon legitimiert eine " +
+            f[1] == "HEX-02" && rolle.rolle == Rolle.KERN ->
+                fehlerBei("ausnahmen.txt", nr, "eine Ausnahme fuer HEX-02 im Kern legitimiert eine " +
                     "Kernabhaengigkeit (SPEC-076 b))")
             else -> Ausnahme(f[0], f[1], scope[0], scope.getOrNull(1)?.trimEnd('/'), ablauf, nr)
         }
@@ -137,12 +137,12 @@ class Konfiguration(val wurzel: File) {
 
     /**
      * Technik einer Fremdkoordinate `gruppe:artefakt`. Ein Eintrag ohne `:` trifft die Gruppe und ihre Untergruppen, einer
-     * mit `:` die Koordinate als Praefix (etwa `org.xerial:sqlite-jdbc`).
+     * mit `:` genau diese Koordinate (etwa `org.xerial:sqlite-jdbc`). Es gilt der erste passende Eintrag.
      */
     fun technikFuerKoordinate(koordinate: String): Technik? {
         val gruppe = koordinate.substringBefore(":")
         return technik.firstOrNull { t ->
-            t.gruppen.any { if (":" in it) koordinate.startsWith(it) else gruppe == it || gruppe.startsWith("$it.") }
+            t.gruppen.any { if (":" in it) koordinate == it else gruppe == it || gruppe.startsWith("$it.") }
         }
     }
 

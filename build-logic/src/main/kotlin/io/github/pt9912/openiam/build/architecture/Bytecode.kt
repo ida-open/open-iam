@@ -100,7 +100,7 @@ class Bytecode(private val vorpruefung: Vorpruefung, private val konfiguration: 
 
     /**
      * SPEC-076 d): Ein Typmodul haengt allein an Annotationen aus blf-api, an der Kotlin-Standardbibliothek und an den
-     * JDK-Datentypen nach SPEC-254; jede andere Klassenkante ist ein Befund SPEC-076.d, auch zu einem JDK-Paket.
+     * JDK-Typen aus TYPMODUL_JDK; jede andere Klassenkante ist ein Befund SPEC-076.d, auch zu einem JDK-Paket.
      */
     private fun typmodul(
         m: GradleModul,
@@ -130,12 +130,22 @@ class Bytecode(private val vorpruefung: Vorpruefung, private val konfiguration: 
         /** Rollen ausserhalb des Hexagons, deren Nutzung einer Schnittstelle sie zum Port macht (SPEC-279 Nr. 5). */
         val AUSSERHALB = setOf(Rolle.DRIVING, Rolle.DRIVEN, Rolle.WERKZEUG, Rolle.KOMPOSITION)
 
-        /** Praefixe, die ein Typmodul kennen darf: Kotlin-Standardbibliothek, java.lang, Nullbarkeits-Annotationen. */
-        val TYPMODUL_ERLAUBT = listOf("kotlin.", "java.lang.", "org.jetbrains.annotations.")
+        /** Praefixe, die ein Typmodul kennen darf: Kotlin-Standardbibliothek und Nullbarkeits-Annotationen. */
+        val TYPMODUL_ERLAUBT = listOf("kotlin.", "org.jetbrains.annotations.")
 
-        /** Die JDK-Datentypen aus SPEC-254 (Kopplung: die Tabelle dort). */
-        val TYPMODUL_JDK = setOf("java.math.BigDecimal", "java.time.LocalDate", "java.time.Instant", "java.util.UUID",
-            "java.util.List")
+        /**
+         * Die JDK-Typen, die ein Typmodul kennen darf: die Datentypen aus SPEC-254 (Kopplung: die Tabelle dort) und was
+         * Kotlin-Bytecode fuer Datenklassen, Enums, Records und Annotationen zwingend referenziert. Geschlossene Liste;
+         * jeder andere Typ aus java.lang ist ein Befund.
+         */
+        val TYPMODUL_JDK = setOf(
+            "java.lang.String", "java.lang.Long", "java.lang.Integer", "java.lang.Short", "java.lang.Boolean",
+            "java.lang.Enum", "java.math.BigDecimal", "java.time.LocalDate", "java.time.Instant", "java.util.UUID",
+            "java.util.List",
+            "java.lang.Object", "java.lang.Class", "java.lang.StringBuilder", "java.lang.Record", "java.lang.Deprecated",
+            "java.lang.annotation.Annotation", "java.lang.annotation.Retention", "java.lang.annotation.RetentionPolicy",
+            "java.lang.annotation.Target", "java.lang.annotation.ElementType",
+        )
     }
 
     /** Quelldatei der Klasse, sonst ihre Klassendatei; relativ zur Wurzel. */

@@ -5,8 +5,10 @@
 # Gate nicht.
 # Form: name|maven-gruppen|paket-praefixe|besitzer
 # maven-gruppen trifft die Gruppe einer deklarierten Fremdkoordinate (gleich oder als Praefix vor einem Punkt); ein
-# Eintrag mit : trifft die Koordinate gruppe:artefakt als Praefix,
+# Eintrag mit : trifft genau die Koordinate gruppe:artefakt,
 # paket-praefixe den Paketnamen eines Imports oder einer Klasse im Bytecode. Es gilt der erste passende Eintrag.
+# Micrometer: die produktneutralen Teile und die OTLP-Registry stehen vor dem Rest der Gruppe; jede andere Registry
+# und jedes andere Paket unter io.micrometer gilt als Exporter eines Anbieters (SPEC-076 c)).
 # besitzer: die Module, in denen die Technik steht; - heisst: frei in Adaptern; keiner heisst: in keinem Modul ausser der
 # Komposition. Ein Adapter, der Technik eines anderen Besitzers nutzt, verletzt HEX-03 bzw. HEX-04.
 # Kopplung: der Block tech: in .a-check.yml fuehrt dieselben Paket-Praefixe in derselben Reihenfolge mit denselben
@@ -34,8 +36,9 @@ messaging-client|com.rabbitmq,org.apache.activemq,jakarta.jms,javax.jms,org.apac
 temporal|io.temporal|io.temporal.|blf-process-temporal
 workflow-engine|org.camunda,io.camunda,org.flowable,org.activiti|org.camunda.,io.camunda.,org.flowable.,org.activiti.|-
 opentelemetry|io.opentelemetry|io.opentelemetry.|blf-observability-otel
-telemetrie-anbieter|com.datadoghq,io.micrometer:micrometer-registry-,io.prometheus,com.newrelic,io.sentry,com.splunk,io.jaegertracing,io.zipkin,com.dynatrace,co.elastic.apm,io.honeycomb,com.signalfx|datadog.,com.datadoghq.,io.micrometer.datadog.,io.micrometer.newrelic.,io.micrometer.prometheus,io.micrometer.statsd.,io.micrometer.dynatrace.,io.micrometer.signalfx.,io.micrometer.elastic.,io.micrometer.influx.,io.micrometer.otlp.,io.prometheus.,com.newrelic.,io.sentry.,com.splunk.,io.jaegertracing.,zipkin2.,com.dynatrace.,co.elastic.apm.,io.honeycomb.,com.signalfx.|keiner
-micrometer|io.micrometer|io.micrometer.|blf-spring-boot-starter,blf-micronaut
+micrometer-otlp|io.micrometer:micrometer-registry-otlp|io.micrometer.registry.otlp.|blf-observability-otel
+micrometer|io.micrometer:micrometer-core,io.micrometer:micrometer-observation,io.micrometer:micrometer-commons,io.micrometer:context-propagation|io.micrometer.core.,io.micrometer.observation.,io.micrometer.common.,io.micrometer.context.|blf-spring-boot-starter,blf-micronaut,blf-observability-otel
+telemetrie-anbieter|com.datadoghq,io.micrometer,io.prometheus,com.newrelic,io.sentry,com.splunk,io.jaegertracing,io.zipkin,com.dynatrace,co.elastic.apm,io.honeycomb,com.signalfx|datadog.,com.datadoghq.,io.micrometer.,io.prometheus.,com.newrelic.,io.sentry.,com.splunk.,io.jaegertracing.,zipkin2.,com.dynatrace.,co.elastic.apm.,io.honeycomb.,com.signalfx.|keiner
 kubernetes-client|io.kubernetes,io.fabric8|io.kubernetes.,io.fabric8.|open-iam-connector-kubernetes
 keycloak-client|org.keycloak|org.keycloak.|open-iam-connector-keycloak
 scim-client|com.unboundid.product.scim2,de.captaingoldfish,org.wso2.charon|com.unboundid.scim2.,de.captaingoldfish.scim.,org.wso2.charon3.|open-iam-connector-scim
