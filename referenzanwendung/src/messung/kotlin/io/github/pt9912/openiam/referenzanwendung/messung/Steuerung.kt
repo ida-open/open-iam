@@ -25,12 +25,13 @@ import kotlin.system.exitProcess
  * - `umgebung`: Version und Einstellungen der Datenbank.
  * - `laden <db> <anzahl>`: legt die Datenbank an und den Bestand allein über die Ports der `Basiskomposition`
  *   (Regelpaket über `RuleCatalogPort`, Identitäten über `ObjectCommandPort`; den Mandanten, für den kein Driving Port
- *   besteht, über `TenantRegistry` wie der Durchstich). Danach sind die Aufträge `PENDING`, die Kette ist geprüft.
+ *   besteht, über `TenantRegistry` wie der Durchstich). Danach zählt sie die offenen Aufträge und die Kettenglieder;
+ *   die Kette prüft erst [Pruefung] nach jedem Lauf.
  * - `vorbereiten <quelle> <db>`: legt `<db>` als Kopie von `<quelle>` neu an.
  * - `messen <db> <lauf> <variante> <replikate> <anzahl> <signal>`: startet die bereiten Replikate, wartet auf den
  *   Abschluss aller Aufträge, hält sie an, wertet ihre Ausleihen aus und prüft den Stand ([Pruefung]).
  * - `gegenprobe <db> <anzahl>`: verfälscht den Stand je Fall in einer Transaktion, die zurückrollt; jeder Fall muss
- *   einen Befund ergeben, der unveränderte Stand keinen. Exit 1 sonst.
+ *   den Befund ergeben, der zu ihm gehört, der unveränderte Stand keinen. Exit 1 sonst.
  * - `auswerten`: Mediane je Konfiguration und Quote gegen `SCALING_MIN_SPEEDUP` (SPEC-190).
  *
  * Exit 1: ein Lauf mit Befund oder eine Gegenprobe ohne Befund; Exit 2: ein Schritt ist nicht ausführbar.
@@ -202,7 +203,7 @@ object Steuerung {
         val fehler = (1..replikate).map { meldung.getValue(it)["fehler"].orEmpty() }.filter { it != "-" }
 
         val pruefung = DriverManager.getConnection(url(db)).use { Pruefung.pruefen(it, anzahl) }
-        val befunde = pruefung.befunde + fehler.map { "workerfehler=$it" } + (if (abgebrochen) listOf("abgebrochen") else emptyList())
+        val befunde = befundeDesLaufs(pruefung.befunde, fehler, abgebrochen)
         val urteil = if (befunde.isEmpty()) "OK" else "FEHL"
 
         println(
@@ -234,39 +235,73 @@ object Steuerung {
         return if (befunde.isEmpty()) 0 else 1
     }
 
+    /** Befunde eines Laufs: die der [Pruefung], je Fehler eines Workers einer und einer für einen abgebrochenen Lauf. */
+    private fun befundeDesLaufs(pruefung: List<String>, workerfehler: List<String>, abgebrochen: Boolean): List<String> =
+        pruefung + workerfehler.map { "workerfehler=$it" } + (if (abgebrochen) listOf("abgebrochen") else emptyList())
+
+    /**
+     * Je Fall eine Verfälschung in einer Transaktion, die zurückrollt, und der Befund, den die Prüfung dazu melden muss;
+     * richtig ist ein Fall, wenn dieser Befund unter den gemeldeten steht, beim unveränderten Stand, wenn keiner steht.
+     * Der letzte Fall prüft ohne Datenbank, dass ein Fehler eines Workers den Lauf zum Befund macht.
+     */
     private fun gegenprobe(db: String, anzahl: Int): Int {
         val erste = "(SELECT id FROM obj_identity ORDER BY id LIMIT 1)"
+        val zweite = "(SELECT id FROM obj_identity ORDER BY id LIMIT 1 OFFSET 1)"
         val mitte = "(SELECT max(sequence) / 2 FROM blf_audit)"
+        val zurueck = "rule_package_id IS NOT NULL AND object_id = $erste::text"
         val faelle = listOf(
-            "unveraendert" to null,
-            "falscher Wert" to "UPDATE obj_identity SET display_name = display_name || 'x' WHERE id = $erste",
-            "zweite wirksame Aenderung (Version)" to "UPDATE obj_identity SET version = 3 WHERE id = $erste",
-            "zweite wirksame Aenderung (Historie)" to "INSERT INTO obj_identity_history (tenant_id, id, version, given_name, " +
-                "family_name, email, display_name) SELECT tenant_id, id, 3, given_name, family_name, email, display_name " +
-                "FROM obj_identity WHERE id = $erste",
-            "Auftrag offen" to "UPDATE blf_recalculation_job SET status = 'PENDING' WHERE object_id = $erste",
-            "Kettenglied veraendert" to "UPDATE blf_audit SET correlation_id = 'x' WHERE sequence = $mitte",
-            "Kettenglied entfernt" to "DELETE FROM blf_audit WHERE sequence = $mitte",
-            "Outbox-Eintrag fehlt" to "DELETE FROM blf_outbox WHERE ctid = (SELECT ctid FROM blf_outbox LIMIT 1)",
+            Triple("unveraendert", null, null),
+            Triple("falscher Wert", "UPDATE obj_identity SET display_name = display_name || 'x' WHERE id = $erste", "ergebnisabweichung="),
+            Triple("zweite wirksame Aenderung (Version)", "UPDATE obj_identity SET version = 3 WHERE id = $erste", "version_nicht_2="),
+            Triple(
+                "zweite wirksame Aenderung (Historie)",
+                "INSERT INTO obj_identity_history (tenant_id, id, version, given_name, family_name, email, display_name) " +
+                    "SELECT tenant_id, id, 3, given_name, family_name, email, display_name FROM obj_identity WHERE id = $erste",
+                "historie_nicht_2=",
+            ),
+            Triple(
+                "zweites Ereignis des Zurueckschreibens",
+                "UPDATE blf_audit SET object_id = $zweite::text WHERE $zurueck",
+                "zurueckschreiben_nicht_1=",
+            ),
+            Triple(
+                "Ereignis des Zurueckschreibens fehlt",
+                "UPDATE blf_audit SET rule_package_id = NULL WHERE $zurueck",
+                "ohne_ereignis_des_zurueckschreibens=",
+            ),
+            Triple("Auftrag offen", "UPDATE blf_recalculation_job SET status = 'PENDING' WHERE object_id = $erste", "restbestand="),
+            Triple("Auftrag fehlt", "DELETE FROM blf_recalculation_job WHERE object_id = $erste", "auftraege="),
+            Triple("Identitaet fehlt", "DELETE FROM obj_identity WHERE id = $erste", "identitaeten="),
+            Triple("Kettenglied veraendert", "UPDATE blf_audit SET correlation_id = 'x' WHERE sequence = $mitte", "kette_hash_bei="),
+            Triple("Kettenglied entfernt", "DELETE FROM blf_audit WHERE sequence = $mitte", "kette_sequenz="),
+            Triple("Kettenkopf veraendert", "UPDATE blf_audit_head SET event_hash = 'x'", "kettenkopf="),
+            Triple("Outbox-Eintrag fehlt", "DELETE FROM blf_outbox WHERE ctid = (SELECT ctid FROM blf_outbox LIMIT 1)", "outbox="),
         )
         var richtig = 0
         DriverManager.getConnection(url(db)).use { v ->
             v.autoCommit = false
-            faelle.forEach { (name, sql) ->
+            faelle.forEach { (name, sql, erwartet) ->
                 if (sql != null) v.createStatement().use { it.executeUpdate(sql) }
-                val ergebnis = Pruefung.pruefen(v, anzahl)
+                val befunde = Pruefung.pruefen(v, anzahl).befunde
                 v.rollback()
-                val erwartet = sql != null
-                val passt = erwartet != ergebnis.ok
-                if (passt) richtig++
-                println(
-                    "GEGENPROBE $name: ${if (ergebnis.ok) "OK" else "FEHL ${ergebnis.befunde.joinToString(";")}"} — " +
-                        "erwartet ${if (erwartet) "FEHL" else "OK"}, ${if (passt) "richtig" else "FALSCH"}",
-                )
+                if (fall(name, befunde, erwartet)) richtig++
             }
         }
-        println("GEGENPROBE $richtig von ${faelle.size} richtig")
-        return if (richtig == faelle.size) 0 else 1
+        val workerfehler = befundeDesLaufs(emptyList(), listOf("java.lang.IllegalStateException: Probe"), abgebrochen = false)
+        if (fall("Fehler eines Workers", workerfehler, "workerfehler=")) richtig++
+        val alle = faelle.size + 1
+        println("GEGENPROBE $richtig von $alle richtig")
+        return if (richtig == alle) 0 else 1
+    }
+
+    /** Gibt den Fall aus; richtig, wenn [erwartet] unter den [befunde]n steht bzw. ohne Erwartung keiner steht. */
+    private fun fall(name: String, befunde: List<String>, erwartet: String?): Boolean {
+        val passt = if (erwartet == null) befunde.isEmpty() else befunde.any { it.startsWith(erwartet) }
+        println(
+            "GEGENPROBE $name: ${if (befunde.isEmpty()) "OK" else "FEHL ${befunde.joinToString(";")}"} — " +
+                "erwartet ${erwartet?.let { "FEHL mit $it" } ?: "OK"}, ${if (passt) "richtig" else "FALSCH"}",
+        )
+        return passt
     }
 
     private fun auswerten(): Int {

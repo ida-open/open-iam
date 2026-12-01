@@ -13,7 +13,7 @@
 # Exit 0: jeder Lauf ohne Befund und jede Gegenprobe richtig; Exit 1: ein Lauf mit Befund oder eine Gegenprobe falsch;
 # Exit 2: nicht ausfuehrbar. Die Quote laesst den Aufruf nicht scheitern, sie steht in der Auswertung.
 # Grenze: Ein Image, das lokal fehlt, holt Compose beim Start aus dem Netz; die Messung selbst laeuft im internen Netz.
-set -euo pipefail
+set -Eeuo pipefail
 
 # Der Aufruf nennt das Skript mit Verzeichnisanteil.
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -75,12 +75,13 @@ status=0
 
 # lauf <variante> <wiederholung> <replikate>
 lauf() {
-	local name="$1-$2-r$3" signal="$MESSUNG_ARBEIT/signal/$1-$2-r$3" ids=() r rc=0
-	steuerung vorbereiten bestand lauf
+	local name="$1-$2-r$3" signal="$MESSUNG_ARBEIT/signal/$1-$2-r$3" ids=() id r rc=0
+	steuerung vorbereiten bestand lauf || die "Kopie des Bestands fuer $name gescheitert"
 	mkdir -p "$signal"
 	for ((r = 1; r <= $3; r++)); do
-		ids+=("$("${compose[@]}" run -d --rm -T -e MESSUNG_VARIANTE="$1" -e MESSUNG_REPLIKAT="$r" \
-			-e MESSUNG_SIGNAL="/arbeit/signal/$name" replikat)")
+		id="$("${compose[@]}" run -d --rm -T -e MESSUNG_VARIANTE="$1" -e MESSUNG_REPLIKAT="$r" \
+			-e MESSUNG_SIGNAL="/arbeit/signal/$name" replikat)" || die "Replikat $r fuer $name startet nicht"
+		ids+=("$id")
 	done
 	echo "ZUTEILUNG $name:"
 	zuteilung "${ids[@]}" | sed 's/^/  /'
@@ -123,7 +124,7 @@ haupt() {
 	echo "ZUTEILUNG datenbank:"
 	zuteilung "$("${compose[@]}" ps -q postgres)" | sed 's/^/  /'
 	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
-	steuerung umgebung
+	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
 	steuerung laden bestand "$anzahl" || die "Laden gescheitert"
 
 	local variante i
@@ -134,14 +135,23 @@ haupt() {
 		done
 	done
 
-	steuerung gegenprobe lauf "$anzahl" || status=1
-	steuerung auswerten
+	local rc=0
+	steuerung gegenprobe lauf "$anzahl" || rc=$?
+	case "$rc" in
+	0) ;;
+	1) status=1 ;;
+	*) die "Gegenprobe nicht ausfuehrbar (Exit $rc)" ;;
+	esac
+	steuerung auswerten || die "Auswertung gescheitert"
 	echo "ENDE $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1) status=$status"
-	return "$status"
+	exit "$status"
 }
 
-# Das Protokoll erhaelt jede Zeile, auch die Fehlerausgabe; der Exit-Code ist der von haupt.
-set +e
-haupt 2>&1 | awk -v f="$protokoll" '{ print; print > f; fflush(); fflush(f) }'
-rc="${PIPESTATUS[0]}"
-exit "$rc"
+# Das Protokoll erhaelt jede Zeile, auch die Fehlerausgabe. haupt laeuft als Glied der Pipe in einer Subshell; dort
+# beendet jeder unbehandelte Fehler sie mit Exit 2 (ERR-Falle, auch in den Funktionen), und mit pipefail ist ihr
+# Exit-Code der des Aufrufs.
+haupt_mit_falle() {
+	trap 'exit 2' ERR
+	haupt
+}
+haupt_mit_falle 2>&1 | awk -v f="$protokoll" '{ print; print > f; fflush(); fflush(f) }'
