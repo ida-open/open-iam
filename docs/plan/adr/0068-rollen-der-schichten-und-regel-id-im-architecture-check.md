@@ -1,6 +1,6 @@
 # ADR-0068: Rollen und Kanten der Schichten bei a-check
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-01
 
@@ -166,6 +166,7 @@ Modulgraph und Regel-ID; diese Entscheidung trägt allein der a-check-Teil von P
 | 2026-12-01 | Proposed | — |
 | 2026-12-01 | Nachzug, weiter Proposed: Nr. 2 und 3, Alternativen F bis J, Konsequenzen, Fitness Function, Trigger, Belege P2 — Kanten in ein Typmodul (Befund V-2 der Verifikation von `slice-004`). Architect-Lauf auf der Maschine w1, die das Review von `slice-004` geführt hat, getrennter Kontext. V-3 (Ausnahme für `HEX-02` außerhalb des Kerns) betrifft die Gültigkeit von Ausnahmen, nicht diese Entscheidung | [Verifikation](../../reviews/2026-12-01-slice-004-verifikation.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-01 | Nachzug nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md), weiter Proposed: Titel ohne Regel-ID; Supersedes auf die Rolle des Kerns verengt; Nr. 3 und 4 (Regel-ID aus den Rollen, Menge der bekannten Regelnamen), die Ableitung `HEX-05` für Kern → Typmodul und der Ausgang des Trigger-Audits zu „Befund ohne Zuordnung“ entfallen; Nr. 2 verweist statt auf den Modulgraph auf die Allowlists der Build-Dateien; Nr. 1 nennt die Schicht der Typmodule; `Schärft:` ohne `SPEC-075` und `SPEC-121`; Kontext, Alternativen A, C, D, E und F bis J, Konsequenzen, Fitness Function (Beispiele 6 bis 9 mit dem Regelnamen; `ARCH-NEG-09-typmodul`, `TYPMODUL-ALS-ZIEL`, `A-CHECK-KONFIGURATION` entfallen) und Trigger auf `.a-check.yml`. Architect-Lauf in frischem Kontext | [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) §Konsequenzen, Folgepflicht an diese ADR |
+| 2026-12-01 | Accepted. Durchgesehen gegen [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) von einer anderen Maschine als der des Nachzugs, ohne Einwand; Annahme nach der Freigabe des Operators der Maschinengruppe, offene Fragen nach den Empfehlungen der Maschinen zu entscheiden | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

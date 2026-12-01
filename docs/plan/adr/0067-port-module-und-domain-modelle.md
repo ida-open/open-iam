@@ -1,6 +1,6 @@
 # ADR-0067: Port-Module und Domain-Modelle in Kern und Anwendungsschicht
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-01
 
@@ -226,6 +226,7 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-12-01 | Proposed | — |
 | 2026-12-01 | Nachzug nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md), weiter Proposed: Nr. 7 b) bleibt Begriffsbestimmung, geprüft im Review, nicht im Gate; Option A und E der Erkennung, Konsequenzen, Fitness Function und Trigger auf a-check (`constructs`, Allowlists der Build-Dateien, Kanten der Schichten, Beispiele 10, 15 und 16 mit dem Regelnamen); die Folgepflicht zu `SPEC-076.g` und `HEX-04` und die Fälle zu Nr. 7 b) entfallen; „die der Modulgraph meldet“ heißt „die die Allowlist meldet“. Architect-Lauf in frischem Kontext | [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) §Konsequenzen, Folgepflicht an diese ADR |
+| 2026-12-01 | Accepted. Durchgesehen gegen [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) von einer anderen Maschine als der des Nachzugs, ohne Einwand; Annahme nach der Freigabe des Operators der Maschinengruppe, offene Fragen nach den Empfehlungen der Maschinen zu entscheiden | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
