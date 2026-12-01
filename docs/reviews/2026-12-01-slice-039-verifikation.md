@@ -10,7 +10,7 @@ Spezifikation, nicht gegen den Diff; das hat das Review getan.
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-039-identitaet-bis-zur-datenbank.md` (§1, §2, §3, §6)
+- Slice-Plan `docs/plan/planning/done/slice-039-identitaet-bis-zur-datenbank.md` (§1, §2, §3, §6)
 - Reviews [2026-12-01-slice-039.md](2026-12-01-slice-039.md) und
   [2026-12-01-slice-039-nachschau.md](2026-12-01-slice-039-nachschau.md)
 - [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
