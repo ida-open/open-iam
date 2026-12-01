@@ -17,7 +17,7 @@ ADR auffiel, steht unter „An den Architect“, unbewertet.
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-004-architecture-check.md` (§1, §2, §3, §6)
+- Slice-Plan `docs/plan/planning/done/slice-004-architecture-check.md` (§1, §2, §3, §6)
 - Reviews [2026-12-01-slice-004.md](2026-12-01-slice-004.md) und
   [2026-12-01-slice-004-nachschau.md](2026-12-01-slice-004-nachschau.md)
 - [LH-FA-20](../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln),
