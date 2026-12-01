@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
+import java.io.File
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
@@ -39,7 +40,11 @@ import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 
 /**
  * Provisionierung einer Rolle gegen Keycloak aus Docker Compose (LH-FA-05, LH-FA-25, LH-QA-24): Die Meldung über
@@ -56,15 +61,30 @@ class KeycloakDurchstichTest {
     private val jdbcUrl = property("openiam.durchstich.jdbcUrl")
     private val keycloakUrl = URI(property("openiam.keycloak.url"))
     private val composeProject = property("openiam.keycloak.composeProject")
-    private val composeFile = property("openiam.keycloak.composeFile")
+    private val composeFiles = property("openiam.keycloak.composeFiles").split(':')
+
+    /** Je Lauf erzeugt von tools/repo/durchstich-keycloak.sh, aus der Umgebung; steht nicht im Repo (ADR-0063 Nr. 4). */
+    private val clientSecret = System.getenv("OPENIAM_KEYCLOAK_CLIENT_SECRET").orEmpty().also {
+        check(it.isNotBlank()) { "OPENIAM_KEYCLOAK_CLIENT_SECRET fehlt" }
+    }
+
+    /** Vertraut allein dem je Lauf erzeugten Zertifikat der Testinstanz. */
+    private val tls: SSLContext = SSLContext.getInstance("TLS").apply {
+        val anchors = KeyStore.getInstance("PKCS12").apply {
+            load(null, null)
+            File(property("openiam.keycloak.caFile")).inputStream().use { input ->
+                setCertificateEntry("keycloak", CertificateFactory.getInstance("X.509").generateCertificate(input))
+            }
+        }
+        init(null, TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(anchors) }.trustManagers, null)
+    }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
 
-    /** Test-Default der Testinstanz, derselbe Wert wie im Realm-Import `keycloak/realm-openiam-ziel.json`. */
     private val secrets = SecretProvider { ref ->
         check(ref == Basiskomposition.KEYCLOAK_SECRET) { "unbekannte Referenz" }
-        SecretValue.ClientCredentials("openiam-provisioning", "nur-fuer-die-testinstanz")
+        SecretValue.ClientCredentials("openiam-provisioning", clientSecret)
     }
-    private val connector = KeycloakTarget(secrets, requestTimeout = Duration.ofSeconds(5))
+    private val connector = KeycloakTarget(secrets, tls, requestTimeout = Duration.ofSeconds(5))
     private val binding = Basiskomposition.keycloak(Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port), connector)
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
@@ -76,7 +96,7 @@ class KeycloakDurchstichTest {
         rolePermissions = { _, id -> if (id == role) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
     )
     private val causes = CauseSet.of(CauseSet.Cause("test", "zuweisungsschranke"))
-    private val http = HttpClient.newHttpClient()
+    private val http = HttpClient.newBuilder().sslContext(tls).build()
 
     @BeforeAll
     fun schema() {
@@ -150,7 +170,8 @@ class KeycloakDurchstichTest {
     // Kontrolle unabhängig vom Connector: eigene Aufrufe der Admin-API mit den Zugangsdaten der Testinstanz.
 
     private fun token(): String {
-        val form = "grant_type=client_credentials&client_id=openiam-provisioning&client_secret=nur-fuer-die-testinstanz"
+        val form = "grant_type=client_credentials&client_id=openiam-provisioning&client_secret=" +
+            URLEncoder.encode(clientSecret, Charsets.UTF_8)
         val request = HttpRequest.newBuilder(keycloakUrl.resolve("/realms/openiam-ziel/protocol/openid-connect/token"))
             .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(form)).build()
         return (JsonReader.read(http.send(request, HttpResponse.BodyHandlers.ofString()).body()) as Map<*, *>)["access_token"] as String
@@ -174,7 +195,8 @@ class KeycloakDurchstichTest {
     }
 
     private fun compose(action: String) {
-        val process = ProcessBuilder("docker", "compose", "-p", composeProject, "-f", composeFile, action, "keycloak")
+        val files = composeFiles.flatMap { listOf("-f", it) }
+        val process = ProcessBuilder(listOf("docker", "compose", "-p", composeProject) + files + listOf(action, "keycloak"))
             .redirectErrorStream(true).start()
         check(process.waitFor(120, TimeUnit.SECONDS) && process.exitValue() == 0) { "docker compose $action keycloak" }
     }

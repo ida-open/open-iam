@@ -1,7 +1,8 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
 import com.sun.net.httpserver.HttpExchange
-import com.sun.net.httpserver.HttpServer
+import com.sun.net.httpserver.HttpsConfigurator
+import com.sun.net.httpserver.HttpsServer
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecretValue
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -28,17 +29,26 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.net.InetSocketAddress
+import java.nio.file.Files
+import java.security.KeyStore
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 
 /**
- * Klassifikation der Antworten nach SPEC-135 und Reihenfolge der Aufrufe nach SPEC-450 Nr. 6, gegen einen lokalen
- * HTTP-Server, der die Admin-API nachstellt. Jede Antwort legt der Fall fest; der Server zeichnet die Aufrufe auf.
+ * Klassifikation der Antworten nach SPEC-135, Reihenfolge der Aufrufe nach SPEC-450 Nr. 6 und Transport nach SPEC-141
+ * Nr. 3, gegen einen lokalen HTTPS-Server, der die Admin-API nachstellt. Sein Zertifikat erzeugt `keytool` der
+ * Test-JDK je Lauf; der Connector vertraut allein ihm. Jede Antwort legt der Fall fest; der Server zeichnet die Aufrufe
+ * auf.
  */
 class KeycloakTargetTest {
     private val calls = mutableListOf<String>()
     private val answers = mutableMapOf<String, ArrayDeque<Pair<Int, String>>>()
     private var tokens = 0
-    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+    private val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        httpsConfigurator = HttpsConfigurator(SERVER_TLS)
         createContext("/") { exchange -> handle(exchange) }
         start()
     }
@@ -67,7 +77,7 @@ class KeycloakTargetTest {
         answers.getOrPut(key) { ArrayDeque() }.add(status to body)
     }
 
-    private val connector = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") })
+    private val connector = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, CLIENT_TLS)
     private val ref = TargetRef(
         TenantId("t-1"),
         "kc",
@@ -78,7 +88,7 @@ class KeycloakTargetTest {
             entitlements = emptyList(),
             positiveList = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "editor")),
         ),
-        TargetAccess("b", listOf(Endpoint("http", "127.0.0.1", server.address.port)), listOf(SecretRef("s", "kc"))),
+        TargetAccess("b", listOf(Endpoint("https", "127.0.0.1", server.address.port)), listOf(SecretRef("s", "kc"))),
     )
     private val users = "GET /admin/realms/ziel/users?username=ada%40example.org&exact=true&first=0&max=100"
 
@@ -207,5 +217,57 @@ class KeycloakTargetTest {
         val master = ref.copy(mapping = ref.mapping.copy(scope = mapOf("realm" to listOf("Master"))))
         assertEquals("MAPPING_VIOLATION", connector.readState(master, obj()).failure!!.reasonCode)
         assertEquals(0, tokens)
+    }
+
+    @Test
+    fun `ohne https keine Verbindung und kein Geheimnis, TRANSPORT_NOT_SECURED`() {
+        val plain = ref.copy(access = ref.access.copy(endpoints = listOf(Endpoint("http", "127.0.0.1", server.address.port))))
+        val read = connector.readState(plain, obj()).failure!!
+        assertEquals(ErrorClass.PERMANENT, read.errorClass)
+        assertEquals("TRANSPORT_NOT_SECURED", read.reasonCode)
+        val apply = connector.apply(ProvisioningCommand("cmd", "corr", plain, obj()), Session())
+        assertEquals("TRANSPORT_NOT_SECURED", apply.failure!!.reasonCode)
+        assertEquals(0, tokens)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `ein nicht vertrautes Zertifikat ist TRANSPORT_NOT_SECURED, ohne dass das Geheimnis ankommt`() {
+        val untrusting = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, SSLContext.getDefault())
+        val failure = untrusting.readState(ref, obj()).failure!!
+        assertEquals("TRANSPORT_NOT_SECURED", failure.reasonCode)
+        assertEquals(0, tokens)
+    }
+
+    private companion object {
+        val PASSWORD: String = UUID.randomUUID().toString()
+
+        /** Schlüssel und selbstsigniertes Zertifikat für `127.0.0.1`, je Lauf mit `keytool` der laufenden JDK erzeugt. */
+        val KEYSTORE: KeyStore = run {
+            val dir = Files.createTempDirectory("keycloak-target-test")
+            val file = dir.resolve("server.p12")
+            val keytool = ProcessBuilder(
+                "${System.getProperty("java.home")}/bin/keytool", "-genkeypair", "-alias", "server", "-keyalg", "EC",
+                "-groupname", "secp256r1", "-sigalg", "SHA256withECDSA", "-dname", "CN=localhost",
+                "-ext", "SAN=ip:127.0.0.1", "-validity", "1", "-storetype", "PKCS12", "-keystore", file.toString(),
+                "-storepass", PASSWORD, "-keypass", PASSWORD,
+            ).redirectErrorStream(true).start()
+            check(keytool.waitFor(60, TimeUnit.SECONDS) && keytool.exitValue() == 0) { "keytool scheiterte" }
+            KeyStore.getInstance("PKCS12").apply { Files.newInputStream(file).use { load(it, PASSWORD.toCharArray()) } }
+                .also { Files.delete(file); Files.delete(dir) }
+        }
+
+        val SERVER_TLS: SSLContext = SSLContext.getInstance("TLS").apply {
+            val keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(KEYSTORE, PASSWORD.toCharArray()) }
+            init(keys.keyManagers, null, null)
+        }
+
+        val CLIENT_TLS: SSLContext = SSLContext.getInstance("TLS").apply {
+            val anchors = KeyStore.getInstance("PKCS12").apply {
+                load(null, null)
+                setCertificateEntry("server", KEYSTORE.getCertificate("server"))
+            }
+            init(null, TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(anchors) }.trustManagers, null)
+        }
     }
 }

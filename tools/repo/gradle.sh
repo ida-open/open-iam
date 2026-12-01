@@ -9,9 +9,10 @@
 # (Liste bei `unset`) werden entfernt, und die Pruefsummen der Abhaengigkeiten gelten ausser beim Schreiben streng.
 # `durchstich` faehrt den Durchstich-Test der Referenzanwendung gegen die Datenbank, deren JDBC-Adresse
 # OPENIAM_DURCHSTICH_JDBC_URL nennt; tools/repo/durchstich.sh startet sie. `keycloak` faehrt die Tests mit dem Tag
-# keycloak gegen dieselbe Datenbank und Keycloak unter OPENIAM_KEYCLOAK_URL; Compose-Projekt und -Datei, deren Keycloak
-# der Test anhaelt, nennen OPENIAM_KEYCLOAK_COMPOSE_PROJECT und OPENIAM_KEYCLOAK_COMPOSE_FILE; tools/repo/durchstich-keycloak.sh
-# startet beide.
+# keycloak gegen dieselbe Datenbank und Keycloak unter OPENIAM_KEYCLOAK_URL (https, Zertifikat in OPENIAM_KEYCLOAK_CA_FILE);
+# Compose-Projekt und -Dateien, deren Keycloak der Test anhaelt, nennen OPENIAM_KEYCLOAK_COMPOSE_PROJECT und
+# OPENIAM_KEYCLOAK_COMPOSE_FILES. Das Client-Geheimnis OPENIAM_KEYCLOAK_CLIENT_SECRET erreicht den Test allein ueber die
+# Umgebung, nie als Argument. tools/repo/durchstich-keycloak.sh setzt alles.
 # `test`, `version`, `durchstich`, `keycloak` und `architecture` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers zeigen auf
 # einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
@@ -103,14 +104,16 @@ durchstich)
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL")
 	;;
 keycloak)
-	for name in OPENIAM_DURCHSTICH_JDBC_URL OPENIAM_KEYCLOAK_URL OPENIAM_KEYCLOAK_COMPOSE_PROJECT OPENIAM_KEYCLOAK_COMPOSE_FILE; do
+	for name in OPENIAM_DURCHSTICH_JDBC_URL OPENIAM_KEYCLOAK_URL OPENIAM_KEYCLOAK_CA_FILE OPENIAM_KEYCLOAK_CLIENT_SECRET \
+		OPENIAM_KEYCLOAK_COMPOSE_PROJECT OPENIAM_KEYCLOAK_COMPOSE_FILES; do
 		[ -n "${!name:-}" ] || die "$name fehlt — make durchstich-keycloak"
 	done
 	args+=(--offline --dependency-verification strict :referenzanwendung:keycloakTest
 		"-Popeniam.durchstich.jdbcUrl=$OPENIAM_DURCHSTICH_JDBC_URL"
 		"-Popeniam.keycloak.url=$OPENIAM_KEYCLOAK_URL"
+		"-Popeniam.keycloak.caFile=$OPENIAM_KEYCLOAK_CA_FILE"
 		"-Popeniam.keycloak.composeProject=$OPENIAM_KEYCLOAK_COMPOSE_PROJECT"
-		"-Popeniam.keycloak.composeFile=$OPENIAM_KEYCLOAK_COMPOSE_FILE")
+		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
 architecture) args+=(--offline --dependency-verification strict architectureCheck) ;;
 fetch)

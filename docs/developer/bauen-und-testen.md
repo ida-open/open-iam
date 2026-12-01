@@ -125,10 +125,13 @@ Ihr eigenes Regelpaket liefert die Referenzanwendung unter `src/main/resources/r
 Der Durchstich übergibt und aktiviert es je Mandant über `RuleCatalogPort`; der Worker der Neuberechnung läuft je
 Instanz der Komposition (`Basiskomposition.worker`), gestartet vom Aufrufer.
 
-`make durchstich-keycloak` startet dazu Keycloak aus derselben Datei (Profil `keycloak`, Realm-Import aus
+`make durchstich-keycloak` startet dazu Keycloak aus `referenzanwendung/compose-keycloak.yaml` (Realm-Import aus
 `referenzanwendung/keycloak/`) und fährt die Tests mit dem Tag `keycloak`. Ein Test hält Keycloak mit
-`docker compose pause` an und setzt es fort. Das Client-Geheimnis im Realm-Import ist ein Test-Default dieser
-Testinstanz; die Komposition erhält Zugangsdaten über den Port `SecretProvider`, nie als Wert in ihrer Konfiguration.
+`docker compose pause` an und setzt es fort. Je Lauf erzeugt das Skript das Client-Geheimnis der technischen Identität,
+das Kennwort des Keystores und ein selbstsigniertes Zertifikat für `127.0.0.1`; Keycloak spricht allein HTTPS, und der
+Test vertraut allein diesem Zertifikat. Das Geheimnis setzt Keycloak über einen Platzhalter im Realm-Import ein, der
+Test erhält es aus der Umgebung; im Repo steht es nicht. Die Komposition erhält Zugangsdaten über den Port
+`SecretProvider`, nie als Wert in ihrer Konfiguration.
 
 ## IDE und direkter Aufruf von `gradlew`
 

@@ -41,18 +41,25 @@ tasks.register<Test>("durchstichTest") {
     systemProperty("openiam.durchstich.jdbcUrl", jdbcUrl.get())
 }
 
-// Kopplung: tools/repo/durchstich-keycloak.sh nennt die Adressen und das Compose-Projekt, dessen Keycloak der Test anhaelt.
+// Kopplung: tools/repo/durchstich-keycloak.sh nennt Adressen, Zertifikat, Geheimnis und das Compose-Projekt, dessen
+// Keycloak der Test anhaelt.
 tasks.register<Test>("keycloakTest") {
     group = "verification"
     description = "Provisionierung gegen PostgreSQL und Keycloak; Adressen und Compose-Projekt nennen -Popeniam.*."
     testClassesDirs = durchstich.output.classesDirs
     classpath = durchstich.runtimeClasspath
     useJUnitPlatform { includeTags("keycloak") }
-    for (name in listOf("openiam.durchstich.jdbcUrl", "openiam.keycloak.url", "openiam.keycloak.composeProject", "openiam.keycloak.composeFile")) {
+    val names = listOf(
+        "openiam.durchstich.jdbcUrl", "openiam.keycloak.url", "openiam.keycloak.caFile", "openiam.keycloak.composeProject",
+        "openiam.keycloak.composeFiles",
+    )
+    for (name in names) {
         val value = providers.gradleProperty(name).orElse("")
         inputs.property(name, value)
         systemProperty(name, value.get())
     }
+    // Das Geheimnis ist keine Eingabe der Task: es reist allein ueber die Umgebung bis in die Test-JVM.
+    environment("OPENIAM_KEYCLOAK_CLIENT_SECRET", providers.environmentVariable("OPENIAM_KEYCLOAK_CLIENT_SECRET").orElse("").get())
 }
 
 // `make test` uebersetzt den Durchstich-Test mit, ohne ihn auszufuehren.

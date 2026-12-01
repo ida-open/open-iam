@@ -28,12 +28,19 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLParameters
 
 /**
  * Keycloak als Provisionierungsziel (SPEC-220) über die Admin-REST-API, in der Teilmenge des Wegs: Benutzer suchen,
  * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen eines Benutzers lesen, zuordnen und entziehen. Die
  * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
  * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
+ * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2 und Prüfung von Zertifikatskette und Servernamen über
+ * den übergebenen `SSLContext`; ein anderes Schema und ein gescheiterter Handshake enden dauerhaft mit
+ * `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
+ * Grenze: Cipher-Suites, Gruppen und Signaturverfahren des Profils (SPEC-267 Nr. 3 bis 7) stellt er nicht ein.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
  * der Aufrufer vor `apply`.
@@ -42,6 +49,7 @@ import java.time.Duration
  */
 class KeycloakTarget(
     private val secrets: SecretProvider,
+    sslContext: SSLContext = SSLContext.getDefault(),
     private val connectTimeout: Duration = Duration.ofSeconds(5),
     private val requestTimeout: Duration = Duration.ofSeconds(30),
 ) : ProvisioningTarget {
@@ -51,6 +59,8 @@ class KeycloakTarget(
         .connectTimeout(connectTimeout)
         .followRedirects(HttpClient.Redirect.NEVER)
         .version(HttpClient.Version.HTTP_1_1)
+        .sslContext(sslContext)
+        .sslParameters(SSLParameters().apply { protocols = TLS_PROTOCOLS })
         .build()
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState = try {
@@ -206,8 +216,10 @@ class KeycloakTarget(
     private inner class Call(target: TargetRef) {
         val realm: String = target.mapping.scope["realm"]?.singleOrNull()?.takeIf { REALM.matches(it) && !it.equals("master", true) }
             ?: throw Failed(permanent("MAPPING_VIOLATION"))
-        private val endpoint = target.access.endpoints.singleOrNull() ?: throw Failed(permanent("MAPPING_VIOLATION"))
-        private val base = URI("${endpoint.scheme}://${endpoint.host}:${endpoint.port}")
+        private val endpoint = target.access.endpoints.singleOrNull()?.also {
+            if (!it.scheme.equals("https", ignoreCase = true)) throw Failed(permanent("TRANSPORT_NOT_SECURED"))
+        } ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        private val base = URI("https://${endpoint.host}:${endpoint.port}")
         private val secretRef = target.access.secretRefs.singleOrNull() ?: throw Failed(permanent("MAPPING_VIOLATION"))
         private var token: String? = null
 
@@ -290,6 +302,8 @@ class KeycloakTarget(
                 response.headers().firstValue("Retry-After").orElse(null)
                     ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
             )
+        } catch (failure: SSLHandshakeException) {
+            throw Failed(permanent("TRANSPORT_NOT_SECURED"))
         } catch (failure: IOException) {
             throw Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))
         } catch (failure: InterruptedException) {
@@ -317,6 +331,9 @@ class KeycloakTarget(
         const val PAGE_SIZE = 100
 
         private const val MAX_BODY = 4 * 1024 * 1024
+
+        /** TLS 1.3 bevorzugt, TLS 1.2 als Untergrenze `TRANSPORT_TLS_MIN_VERSION` (SPEC-267 Nr. 2). */
+        private val TLS_PROTOCOLS = arrayOf("TLSv1.3", "TLSv1.2")
         private const val BAD_REQUEST = 400
         private const val UNAUTHORIZED = 401
         private const val FORBIDDEN = 403

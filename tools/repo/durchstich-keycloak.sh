@@ -1,33 +1,62 @@
 #!/usr/bin/env bash
-# durchstich-keycloak.sh — startet PostgreSQL und Keycloak aus referenzanwendung/compose.yaml (Profil keycloak) und faehrt
-# die Tests der Provisionierung gegen Keycloak (Tag keycloak).
+# durchstich-keycloak.sh — startet PostgreSQL und Keycloak aus referenzanwendung/compose.yaml und compose-keycloak.yaml und
+# faehrt die Tests der Provisionierung gegen Keycloak (Tag keycloak).
 # Zusage: Projektname je Lauf (openiam-keycloak-<pid>-<zufall>), Ports vom Host vergeben; zwei Klone stoeren einander
-# nicht. Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Exit-Code ist der von gradle.sh.
+# nicht. Je Lauf entstehen das Client-Geheimnis der technischen Identitaet, das Kennwort des Keystores und ein
+# selbstsigniertes Zertifikat fuer 127.0.0.1 (keytool aus dem Keycloak-Image); keines davon liegt im Repo, der Test erhaelt
+# Geheimnis und Zertifikat aus der Umgebung (ADR-0063 Nr. 4). Die Umgebung wird beim Ende entfernt, auch nach einem Fehler,
+# samt Volume und Zertifikat. Exit-Code ist der von gradle.sh.
 # Kopplung: Der Test haelt den Dienst keycloak dieses Projekts mit `docker compose pause` an und setzt ihn fort; Projekt
-# und Compose-Datei bekommt er ueber gradle.sh. Die Images sind per Digest gepinnt (make compose-pin-check); fehlt eines
+# und Compose-Dateien bekommt er ueber gradle.sh. Die Images sind per Digest gepinnt (make compose-pin-check); fehlt eines
 # lokal, holt Compose es beim Start.
 set -euo pipefail
 
 # Der Aufruf nennt das Skript mit Verzeichnisanteil.
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 project="openiam-keycloak-$$-$RANDOM"
-file="$root/referenzanwendung/compose.yaml"
-compose=(docker compose -p "$project" -f "$file" --profile keycloak)
+base="$root/referenzanwendung/compose.yaml"
+extra="$root/referenzanwendung/compose-keycloak.yaml"
+compose=(docker compose -p "$project" -f "$base" -f "$extra")
 
+# random: 32 Zeichen aus [A-Za-z0-9] aus /dev/urandom.
+random() (
+	set +o pipefail
+	LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | {
+		read -r -N 32 value
+		printf '%s' "$value"
+	}
+)
+
+tls="$(mktemp -d)"
 cleanup() {
 	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+	rm -rf "$tls"
 }
 trap cleanup EXIT
+chmod 755 "$tls"
+
+OPENIAM_KEYCLOAK_CLIENT_SECRET="$(random)"
+OPENIAM_KEYCLOAK_KEYSTORE_PASSWORD="$(random)"
+OPENIAM_KEYCLOAK_TLS_DIR="$tls"
+export OPENIAM_KEYCLOAK_CLIENT_SECRET OPENIAM_KEYCLOAK_KEYSTORE_PASSWORD OPENIAM_KEYCLOAK_TLS_DIR
+
+keytool=("${compose[@]}" run --rm --no-deps --user "$(id -u):$(id -g)" -v "$tls:/tls" --entrypoint keytool keycloak)
+"${keytool[@]}" -genkeypair -alias keycloak -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -dname CN=localhost \
+	-ext SAN=ip:127.0.0.1,dns:localhost -validity 1 -storetype PKCS12 -keystore /tls/server.p12 \
+	-storepass:env KC_HTTPS_KEY_STORE_PASSWORD -keypass:env KC_HTTPS_KEY_STORE_PASSWORD >/dev/null 2>&1
+"${keytool[@]}" -exportcert -rfc -alias keycloak -keystore /tls/server.p12 \
+	-storepass:env KC_HTTPS_KEY_STORE_PASSWORD -file /tls/server.pem >/dev/null 2>&1
 
 "${compose[@]}" up -d --wait
 postgres="$("${compose[@]}" port postgres 5432)"
-keycloak="$("${compose[@]}" port keycloak 8080)"
+keycloak="$("${compose[@]}" port keycloak 8443)"
 [ -n "$postgres" ] && [ -n "$keycloak" ] || {
 	echo "durchstich-keycloak: kein Port fuer postgres oder keycloak" >&2
 	exit 2
 }
 OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$postgres/durchstich?user=postgres" \
-	OPENIAM_KEYCLOAK_URL="http://$keycloak" \
+	OPENIAM_KEYCLOAK_URL="https://$keycloak" \
+	OPENIAM_KEYCLOAK_CA_FILE="$tls/server.pem" \
 	OPENIAM_KEYCLOAK_COMPOSE_PROJECT="$project" \
-	OPENIAM_KEYCLOAK_COMPOSE_FILE="$file" \
+	OPENIAM_KEYCLOAK_COMPOSE_FILES="$base:$extra" \
 	bash "$root/tools/repo/gradle.sh" keycloak
