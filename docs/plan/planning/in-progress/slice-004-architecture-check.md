@@ -159,6 +159,20 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
   - F-6: Die Regel für Schnittstellen eines Adaptermoduls nimmt die Komposition aus (`SPEC-279` Nr. 5); Fixtures für
     beide Fälle.
   - F-5: die Grenze der Port-Erkennung in `harness/sensors/architecture-check.md`.
+- **Folgepflichten aus [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md) Nr. 7 und
+  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md):**
+  - `SPEC-279` Nr. 5 bezieht den Satz zu `HEX-05` auf Schnittstellen eines Adaptermoduls und nimmt für Kern und
+    Anwendungsschicht die Erkennung am Namen oder an der Nutzung an der Grenze auf; eigener Commit an `spec/`.
+  - Bytecode: ein Zweig vor der Ausnahme der Komposition. Eine Schnittstelle in Kern oder Anwendungsschicht außer
+    den Port-Modulen ist ein Port (`HEX-05`), wenn eine Klasse außerhalb des Hexagons (Adaptermodul, Paket der
+    zweiten Rolle, Werkzeug, Komposition) sie implementiert oder eine ihrer Methoden aufruft; im Domain-Modell zählt
+    allein die Implementierung, ein Verweis auf den Typ nie.
+  - Fixtures: `ARCH-NEG-17` im Domain-Modell; Nutzung an der Grenze durch die Komposition (Aufruf einer
+    Schnittstelle in `open-iam-identity`) und durch einen Adapter (`blf-persistence-postgresql` implementiert eine
+    Schnittstelle in `blf-model`); Gegenproben mit Exit 0: Vertrag zwischen Fachmodulen (`open-iam-governance`
+    nutzt eine Schnittstelle in `open-iam-access`), bloßer Typverweis der Komposition, Aufruf einer Schnittstelle
+    des Domain-Modells durch einen Adapter.
+  - Grenze Nr. 4 in `harness/sensors/architecture-check.md`. `.a-check.yml` bleibt, wie sie ist.
 - **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
   Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
   draußen (§1).
@@ -206,7 +220,14 @@ dasteht.
 - „IAM-Domänenmodul“ in `ARCH-NEG-10` ist mehrdeutig (Fachmodule oder `open-iam-domain`). — **Ausgang:** bei Closure.
 - Offen beim Architect: F-3 (a-check-Rolle `app` statt `domain` für den Kern, Regel-ID ohne a-check-Regelname,
   Re-Evaluierungs-Trigger von [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md)), F-5 (Erkennung
-  der Ports am Namen) und F-11 aus dem Review von `slice-004`. — **Ausgang:** bei Closure.
+  der Ports am Namen) und F-11 aus dem Review von `slice-004`. — **Ausgang:** entfallen. F-3 entscheidet
+  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) (Rollen der Schichten,
+  Regel-ID aus den Rollen beider Enden), F-5 und F-11
+  [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md) Nr. 7 und ihre Folgepflichten (Port am Namen oder an
+  der Nutzung an der Grenze; ein Port im Domain-Modell ist ein Fall von `HEX-05`); umgesetzt in diesem Slice.
+- Ein a-check-Befund in einem Typmodul oder im Testkit hat keine HEX-Regel und endet als Werkzeugfehler (Exit 2 statt
+  1, akzeptiert in [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md)). —
+  **Ausgang:** weiter offen; Trigger: eine Negativfixture endet mit Exit 2 statt 1, erwartet mit `ARCH-NEG-12`.
 
 ## 7. Closure-Notiz
 
