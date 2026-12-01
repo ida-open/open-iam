@@ -12,14 +12,18 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung),
-[LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln);
+[LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln),
+[LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code),
+[LH-RB-03](../../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp);
 [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md),
 [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md),
 [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md),
 [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md).
 
-**Berührte Spec-Stellen:** `SPEC-061` · `SPEC-075` · `SPEC-076` · `SPEC-080` · `SPEC-081` · `SPEC-082` · `SPEC-111` ·
-`SPEC-121` · `SPEC-279` · `SPEC-280` · `SPEC-487` · `ARC-035`
+**Berührte Spec-Stellen:**
+[`LH-FA-20.a`](../../../../spec/specification.md#lh-fa-20a--architecture-fitness-functions) · `SPEC-022` · `SPEC-057` ·
+`SPEC-061` · `SPEC-065` · `SPEC-066` · `SPEC-075` · `SPEC-076` · `SPEC-080` · `SPEC-081` · `SPEC-082` · `SPEC-111` ·
+`SPEC-113` · `SPEC-121` · `SPEC-253` · `SPEC-279` · `SPEC-280` · `SPEC-487` · `ARC-035`
 
 **Verantwortlich:** —
 
@@ -36,8 +40,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `make architecture-check` prüft allein mit a-check und ohne Gradle, und die zwölf negativen Beispiele laufen
-in einem Lauf wieder in jedem `make gates`
+**Ziel:** `make architecture-check` prüft allein mit a-check und ohne Gradle, und die neunzehn negativen Beispiele
+laufen samt Schlüsselprobe in einem Lauf wieder in jedem `make gates`
 ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md)).
 
 „Nr.“ ohne weitere Angabe meint in diesem Plan einen Punkt von §Entscheidung dieser ADR, „die ADR“ diese ADR.
@@ -50,35 +54,53 @@ ohne Bindestrich sind die fehlenden Funktionen von a-check aus der
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Stempel der Beispiele, rotierende Stichprobe und Gegenlauf (Nr. 5), samt dem übernommenen `PASS` mit Herkunft
-  gegenüber `SPEC-121` Nr. 2 — `slice-046` nach dem Entwurf 0070; die Reihenfolge nennt die Geschichte der ADR, die
+- Stempel der Beispiele, Gegenlauf, Stichprobe und Verhalten zum Release (Nr. 5), samt dem übernommenen `PASS` mit
+  Herkunft gegenüber `SPEC-121` Nr. 2 — `slice-046` nach dem Entwurf 0070, der sie für alle Einheiten entscheidet; die
   Datei von `slice-046` entsteht mit seiner Planung. Bis dahin läuft der Satz ungestempelt in jedem `make gates`, wie
   Nr. 5 es vorsieht (≈ 1 s).
 - F-9 (Regel-IDs für Matrix und abgelaufene Ausnahme allein im Prüfaufbau) — entfällt mit dem Gradle-Teil: Regel-IDs
   vergab die Überführung; nach Nr. 2 ist die Regel eines Befunds der Regelname von a-check.
 - F-10 (Obergrenze des Ablaufdatums, Fixtures für eine unvollständige und eine scope-fremde Ausnahme) — entfällt mit
-  dem Gradle-Teil: `architecture-check` kennt keine Ausnahme mehr (Nr. 3 f)). Für `make solid-check` gilt `SPEC-080`
-  weiter; das ist Risiko 4, nicht Gegenstand hier.
+  dem Gradle-Teil: `architecture-check` kennt keine Ausnahme mehr (Nr. 3 f)). Den Ausnahmevertrag nach `SPEC-080`
+  samt `ARCH-NEG-06` und den Fällen „unvollständig“ und „scope-fremd“ trägt `slice-005` für `make solid-check` selbst
+  (dessen §1 und DoD); die Kopplung steht als Risiko 4.
 - V-10 (die nutzende Klasse eines `HEX-05` an der Grenze steht allein in `message`) — entfällt mit dem Gradle-Teil:
   Die Nutzung an der Grenze prüfte der Bytecode; nach der ADR hält sie das Review, und eine Ausnahme, die auf den
   Nutzer zielen müsste, gibt es nicht.
-- Ersatz für die akzeptierten Negative aus §Konsequenzen der ADR (Bytecode, JSON und JUnit XML, `HEX-nn` im Bericht,
-  Ausnahmeweg, Prüfaufbau, Kanten aus Plugins und der Wurzel-Build-Datei) — entschieden; Nr. 1 schließt eigenen Code
-  dafür aus. Die Sensor-Beschreibung nennt sie als Grenzen.
-- Das Lastenheft — Nr. 6 sieht keine Folgepflicht vor; liest das Review eine Stelle strenger, ist das eine eigene,
-  reviewte Änderung, kein Nebenprodukt dieses Slice.
+- Ersatz für die akzeptierten Negative aus §Konsequenzen der ADR (Bytecode, Sperrliste statt geschlossener Typliste
+  der Typmodule, Treffer in Zeichenketten und umbrochene Namen, JSON und JUnit XML, `HEX-nn` im Bericht, Ausnahmeweg,
+  Ausnahmefreiheit nur an zwei Schlüsseln geprüft, Prüfaufbau, Kanten aus Plugins, der Wurzel-Build-Datei und dem
+  Versionskatalog) — entschieden; Nr. 1 schließt eigenen Prüfcode für Regeln aus. Die Sensor-Beschreibung nennt sie
+  als Grenzen.
+- Das Lastenheft — nach Nr. 6 ist die Lesart der Messmethoden Teil der Annahme der ADR; bestätigt die Annahme sie,
+  gibt es keine Folgepflicht an das Lastenheft. Liest das Review oder der Operator eine Stelle strenger, geht eine
+  eigene, reviewte Änderung am Lastenheft der Annahme voraus — kein Nebenprodukt dieses Slice, und der Start (§4)
+  tritt dann nicht ein.
+  [`LH-FA-20.a`](../../../../spec/specification.md#lh-fa-20a--architecture-fitness-functions) ist eine Verfeinerung
+  in `spec/specification.md` und gehört zur DoD 1.
 - Nachzüge an [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md),
-  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) und am Entwurf 0070 — ein
-  anderer Vorgang: Folgepflichten der ADR an den Architect, jeweils vor deren Annahme. Dieser Slice ändert keine ADR.
-- Issues an a-check (F1 bis F11) und ein neuer Pin in `a-check.mk` — ein anderer Vorgang: Die Issues schreibt eine
-  andere Maschine, ein neuer Pin ist ein Re-Evaluierungs-Trigger der ADR. Der Pin bleibt `v0.24.0`.
+  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) und am Entwurf 0070, dazu der
+  Vermerk der Teilablösung von [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md) und
+  [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) im ADR-Index — ein anderer Vorgang:
+  Folgepflichten der ADR an den Architect, die ersten vor der Annahme von 0067 und 0068, der Vermerk bei der Annahme
+  der ADR. Dieser Slice ändert keine ADR; was offen bleibt, ist Risiko 3.
+- Neubewertung von `THR-031` durch den Security Owner (`residualRisk` und `status` nach `SPEC-039`, bei hohem Rest ein
+  `RiskAcceptance`-Record nach `SPEC-056` mit Frist nach `SPEC-202` Nr. 4) — eine andere Rolle: Die ADR legt sie dem
+  Security Owner nach der Umsetzung auf, getrennt von ihr, und ihre Annahme ist keine Risikoakzeptanz (Nr. 7). Dieser
+  Slice liefert die Grundlage (`SEC-26` (a) nach der DoD 1, Beispiel 18), setzt aber kein Restrisiko und nimmt keines
+  an; die Freigabeschwelle nach `SPEC-202` Nr. 5 greift erst zum Release (`wave-008-release`).
+- Issues an a-check (F1 bis F11, #13 bis #24) und ein neuer Pin in `a-check.mk` — ein anderer Vorgang: Die Issues
+  sind angelegt, ein neuer Pin ist ein Re-Evaluierungs-Trigger der ADR. Der Pin bleibt `v0.24.0`.
 - `make solid-check`, `make contract-test` und der ABI-Vergleich — die ADR lässt sie unverändert; sie liegen bei
   `slice-005`, `wave-002-ports` und `wave-008-release`.
-- Fälle, die Ports und Typen brauchen (`ARCH-NEG-03`, `-04`, `-11`, `-12`, `-19`, `-20`), `ARCH-NEG-07`, `HEX-06` und
-  `SPEC-279` Nr. 2 d) — wie in `slice-004`: die Roadmap-Zeilen von `wave-002-ports` und `wave-006-adapter`.
+- Fälle, die Ports und Typen brauchen (`ARCH-NEG-03`, `-04`, `-11`, `-19`, `-20` und der Teil Logik von `-12` nach
+  `SPEC-253` Nr. 1 b)), `ARCH-NEG-07`, `HEX-06` und `SPEC-279` Nr. 2 d) — wie in `slice-004`: die Roadmap-Zeilen von
+  `wave-002-ports` und `wave-006-adapter`; Logik im Typmodul prüfte auch der Gradle-Teil nicht (Nr. 7). Den Teil
+  Zugriff von `ARCH-NEG-12` hält dieser Slice mit Beispiel 18.
 - Quelltext der Module unter `blf/`, `iam/` und `referenzanwendung/` — Schicht: Der Slice ändert den Prüfer, nicht den
   Gegenstand. Build-Dateien ändern sich nur, wo das Plugin `openiam.architecture` eingetragen ist (heute die
-  Wurzel-Build-Datei). Ein echter Befund auf dem Baum ist eine Rückführung (§4), kein Fix im Slice.
+  Wurzel-Build-Datei). Die Beispiele, auch die je Typmodul (Beispiel 18), liegen über einer Kopie des Baums, nicht im
+  Baum. Ein echter Befund auf dem Baum ist eine Rückführung (§4), kein Fix im Slice.
 
 ## 2. Definition of Done
 
@@ -88,35 +110,59 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Spezifikation folgt der Entscheidung**, als erster Commit des Slice und allein in `spec/specification.md`: die
-      Stellen aus §Konsequenzen, Folgepflicht (Spezifikation) der ADR — `SPEC-075`, `SPEC-076`, `SPEC-080`,
-      `SPEC-081`, `SPEC-082`, `SPEC-111` und `SPEC-279` Nr. 2 bis 5. `SPEC-082` fasst jedes Beispiel in der Form, die
-      es rot macht, Import oder Kante der Build-Datei (V-6). Die Nachweis-Spalte von `SPEC-280` nennt in den Zeilen
-      von
-      [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
-      [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
-      [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
-      und [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) die Fälle,
-      die `SPEC-082` danach führt, und weder `ARCH-NEG-06` noch `ruleId` (F-8).
+      Stellen aus §Konsequenzen, Folgepflicht (Spezifikation) der ADR — `SPEC-075`, `SPEC-076` (Einleitung, b), d),
+      Satz zu den Regel-IDs),
+      [`LH-FA-20.a`](../../../../spec/specification.md#lh-fa-20a--architecture-fitness-functions)
+      („Gradle-Modulgraphstruktur“ als Allowlists der Build-Dateien), `SPEC-080`, `SPEC-081`, `SPEC-082`, `SPEC-065`,
+      `SPEC-066` (P-03 und P-04), `SPEC-111`, `SPEC-253` Nr. 1 a) und b), `SPEC-279` Nr. 2 bis 5, `SPEC-057` `SEC-26`
+      (a) (Orakel: Exit 1 mit einer Befundzeile in der Datei des Typmoduls), `SPEC-113` `THR-031` Anm. 2 (Kanten voll,
+      Zugriffe als Sperrliste im Quelltext, mit der Grenze der ADR) und `SPEC-280`. `SPEC-022`, `SPEC-061` und
+      `SPEC-121` Nr. 4 bleiben im Wortlaut. `SPEC-082` fasst jedes Beispiel in der Form, die es rot macht, Import,
+      ausgeschriebener Name oder Kante der Build-Datei (V-6). Die Nachweis-Spalte von `SPEC-280` folgt `SPEC-082`:
+      - in der Zeile von
+        [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
+        bleibt `ARCH-NEG-06`, jetzt über `make solid-check`;
+      - in der Zeile von
+        [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+        wird „Bericht des Gates mit `ruleId`“ die Befundzeile;
+      - die Zeilen von
+        [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
+        sowie [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und
+        [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) nennen die
+        Fälle, die `SPEC-082` danach führt, darunter `ARCH-NEG-21` und `ARCH-NEG-22` (F-8);
+      - die Zeilen von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)
+        (`ARCH-NEG-12`) und [LH-RB-03](../../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) (`ARCH-NEG-08`)
+        bleiben.
 - [ ] **a-check allein auf dem Baum**
       ([LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
       [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
       [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)):
-      `.a-check.yml` trägt Nr. 3 a) bis f), darunter `shapes` mit der Allowlist je `build.gradle.kts` eines Moduls
-      (`SPEC-061`) und `mode: exact` auf `settings.gradle.kts`, und führt `micrometer-tracing` unter den
-      produktneutralen Teilen von Micrometer (W-1). `tools/repo/architecture-check.sh` ruft kein Gradle; der Exit von
-      a-check ist der Exit des Gates, ein Startfehler von Docker und ein `allow` oder `markers.ignore_symbols` in
-      `.a-check.yml` sind Exit 2. Task, Plugin, Klassen, ArchUnit-Pin und die fünf Regeldateien sind entfernt. Jedes
-      Werkzeug beider Skripte steht im Inventar (F-7). Beleg: Grün auf dem Baum; Probe mit `allow` (Exit 2) und mit
-      einem neuen Modul in `settings.gradle.kts` ohne Änderung an `.a-check.yml` (`shape-unlisted`, Exit 1).
-- [ ] **Zwölf Beispiele in einem Lauf, wieder in `make gates`**
+      `.a-check.yml` trägt Nr. 3 a) bis f) und führt `micrometer-tracing` unter den produktneutralen Teilen von
+      Micrometer (W-1). Darin `constructs` mit `match: regex` nach Nr. 3 c): Port-Namen außerhalb der Port-Module; ein
+      Paket der zweiten Rolle in einem Modul ohne sie; Import oder ausgeschriebener Name in ein Paket
+      `adapter.driving`/`adapter.driven` außerhalb solcher Pakete und der Komposition; je JDK-Paket aus `tech`
+      (`java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi`) ein Muster, Zone die Adapter dieser Technik; die
+      Sperrliste der Typmodule nach Nr. 7, Zone die Liste aller übrigen Pfade. Dazu `shapes` mit der Allowlist je
+      `build.gradle.kts` eines Moduls (`SPEC-061`) und `mode: exact` auf `settings.gradle.kts` gegen eine eingecheckte
+      Sollform-Datei (`expect:`). `tools/repo/architecture-check.sh` ruft kein Gradle; der Exit von a-check ist der
+      Exit des Gates, ein Startfehler von Docker (125 bis 127) ist Exit 2, und vor dem Start von a-check ist Exit 2,
+      wenn `.a-check.yml` den Schlüssel `allow` auf oberster Ebene oder `markers.ignore_symbols` trägt — `allow`
+      innerhalb von `shapes` ist die Allowlist und bleibt. Der Bericht liegt zusätzlich unter
+      `build/reports/architecture-check/`. Task, Plugin, Klassen, ArchUnit-Pin und die fünf Regeldateien sind
+      entfernt. Jedes Werkzeug beider Skripte steht im Inventar (F-7). Beleg: Grün auf dem Baum; die zwei Proben bei
+      der Einführung (§3), je einmal, Ergebnis in §7.
+- [ ] **Neunzehn Beispiele in einem Lauf, wieder in `make gates`**
       ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
       [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)):
-      `tools/repo/architecture-fixtures.sh` fährt die zwölf Beispiele aus Nr. 4 in einem a-check-Lauf und vergleicht
-      die Befundmenge als Ganzes mit der erwarteten Menge `pfad:zeile: regel`, jede Zeile mit der Kennung ihres
-      Beispiels. Die 48 Fixtures sind entfernt; §7 ordnet jede einem Beispiel, einem akzeptierten Negativ der ADR oder
-      dem Verhalten von Gradle zu. `architecture-fixtures` hängt wieder an `GATE_CHECKS`, und
-      [CO-001](../../carveouts/CO-001-architecture-fixtures-ausserhalb-der-gates.md) ist aufgelöst. Beleg: Jede der
-      drei Mutationen aus der Fitness Function der ADR macht den Lauf rot.
+      `tools/repo/architecture-fixtures.sh` fährt die neunzehn Beispiele aus Nr. 4 in einem a-check-Lauf über eine
+      Kopie des Baums — Beispiel 18 mit je einer Datei in jedem Typmodul — und vergleicht die Befundmenge als Ganzes
+      mit der erwarteten Menge `pfad:zeile: regel`, jede Zeile mit der Kennung ihres Beispiels. Im selben Lauf ruft es
+      das Aufrufskript einmal mit einer Konfiguration, die `allow` auf oberster Ebene trägt, und erwartet Exit 2 vor
+      dem Start von a-check (Schlüsselprobe); einen zweiten a-check-Lauf gibt es nicht. Die 48 Fixtures sind entfernt;
+      §7 ordnet jede einem Beispiel, einem akzeptierten Negativ der ADR oder einem entfallenen Fall je Variante zu,
+      darunter `BYTECODE-JDBC` → 17, `TYPMODUL-JDK` → 18, `BYTECODE-ZWEITE-ROLLE` → 19. `architecture-fixtures` hängt
+      wieder an `GATE_CHECKS`, und [CO-001](../../carveouts/CO-001-architecture-fixtures-ausserhalb-der-gates.md) ist
+      aufgelöst. Beleg: Jede der vier Mutationen aus der Fitness Function der ADR macht den Lauf rot.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist: `harness/README.md` §Sensors,
@@ -136,9 +182,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` | update, erster Commit | Folgepflicht (Spezifikation) der ADR; F-8, V-6 |
-| `.a-check.yml` | update | einzige Regelquelle des Gates (Nr. 3); W-1 |
+| `.a-check.yml` | update | Regelquelle des Gates (Nr. 3 a) bis d), f), Nr. 7); W-1 |
+| Sollform-Datei von `settings.gradle.kts`, neben dem Aufrufskript | neu | zweite Regelquelle (Nr. 3 e)) |
 | `tools/repo/architecture-check.sh` | refactor | ohne Gradle (Nr. 2, Nr. 3 f)) |
-| `tools/repo/architecture-fixtures.sh`, Beispieldateien, erwartete Menge | refactor, neu | ein Lauf (Nr. 4) |
+| `tools/repo/architecture-fixtures.sh`, Beispieldateien, erwartete Menge | refactor, neu | ein Lauf, Schlüsselprobe (Nr. 4) |
 | Regeldateien und 48 Fixtures unter `tools/repo/architecture/` | entfernt | was bleibt, steht in `.a-check.yml` |
 | `build-logic/`, `build.gradle.kts` | entfernt, update | Task und Plugin `openiam.architecture` |
 | `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` | update | ArchUnit-Pin und Prüfsummen |
@@ -152,16 +199,28 @@ Ansatz:
 
 - **Drei Commits in der Reihenfolge der DoD**, jeder mit grünem `make gates`: Spezifikation, Prüfer, Beispiele. Der
   erste ändert allein `spec/specification.md` und nennt weder ADR noch Slice (AGENTS.md §3.4, Decken-Regel).
-- **`SPEC-280` steht nicht in der Folgepflicht der ADR.** Die Nachweis-Spalte ist eine Zuordnung und folgt
-  `SPEC-082`; der erste Commit zieht sie mit (F-8). Die Fälle `SEC-26` und `SEC-57` aus `SPEC-057` nennen
-  `ARCH-NEG-12` und `ARCH-NEG-19` und bleiben, solange `SPEC-082` diese Fälle für `wave-002-ports` führt.
+- **`SPEC-280` steht in der Folgepflicht der ADR**, mit den Zeilen, die die DoD 1 nennt; F-8 geht darin auf.
+  `SEC-26` (a) bekommt das Orakel der ADR; `SEC-57` aus `SPEC-057` nennt `ARCH-NEG-19` und bleibt, solange `SPEC-082`
+  diesen Fall für `wave-002-ports` führt.
 - **Die Form vor dem Code** (Vorschlag aus der Closure von `slice-004` zu
   `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`): Die Allowlist erkennt eine Kante an ihrer Schreibweise in der
-  Build-Datei (`project(":…")`, Koordinate `gruppe:artefakt`, Zugriff auf den Versionskatalog). Der Plan des Laufs
-  nennt die Schreibweisen, bevor `.a-check.yml` entsteht; was der Ausdruck nicht sieht, nennt die Sensor-Beschreibung
-  als Grenze, neben den akzeptierten Negativen der ADR.
+  Build-Datei (`project(":…")`, Koordinate `gruppe:artefakt`, Alias des Versionskatalogs). Der Plan des Laufs nennt die
+  Schreibweisen, bevor `.a-check.yml` entsteht; was der Ausdruck nicht sieht, nennt die Sensor-Beschreibung als
+  Grenze, neben den akzeptierten Negativen der ADR.
+- **Sperrliste der Typmodule** (Nr. 3 c), Nr. 7): die Pakete und Namen aus Nr. 7, in Import, ausgeschriebenem Namen
+  und für die gesperrten Namen aus `java.lang` in der Form eines Aufrufs; die Zone ist die Liste aller übrigen Pfade,
+  weil eine Zone ein Teilstring des Dateipfads ist und nichts ausschließt. Trifft ein Zoneneintrag den Pfad eines
+  Typmoduls, ist die Sperrliste dort still aus — darum je Typmodul eine Datei in Beispiel 18. Jede neue Schicht kommt
+  in die Liste; die Sensor-Beschreibung sagt das.
+- **Proben bei der Einführung**, je einmal, nicht Teil des Laufs der Beispiele: ein neues Modul in
+  `settings.gradle.kts` ohne Änderung der Sollform-Datei ergibt `shape-differs` (Exit 1); ein Zyklus zweier Projekte
+  bricht unter `make test` in Gradle ab (Verhalten von Gradle, kein Gate). Beide Ergebnisse stehen in §7.
 - **Zuordnung der 48 Fixtures** als Tabelle in §7: je Fixture ein Beispiel aus Nr. 4, ein akzeptiertes Negativ aus
-  §Konsequenzen der ADR oder Gradle (`ARCH-NEG-02`). Eine Fixture ohne Zeile ist Risiko 2.
+  §Konsequenzen der ADR oder ein Fall je Variante, der dort entfällt (weitere Technik-Klassen, Micrometer,
+  Gegenproben, Prüfaufbau). Fest aus der ADR: `BYTECODE-JDBC` → 17, `TYPMODUL-JDK` → 18, `BYTECODE-ZWEITE-ROLLE` → 19;
+  `TYPMODUL-JAVA-LANG` → 18 in ausgeschriebener und Aufruf-Form, `Thread` als bloßer Typ ein Negativ;
+  `HEX-05-ADAPTER-SCHNITTSTELLE`, `HEX-05-ADAPTER-SCHNITTSTELLE-KERN`, `HEX05-GRENZE-DOMAIN`,
+  `HEX05-GRENZE-KOMPOSITION` und ihre Gegenproben → Negativ `HEX-05`. Eine Fixture ohne Zeile ist Risiko 2.
 - **Messung** von `make architecture-check` und `make architecture-fixtures` (Wandzeit) auf einem ruhigen Rechner, wie
   die Messung im Kontext der ADR; die Zahl steht in §7.
 - **Register bei Closure:** Mit der Überführung entfällt die Grundlage von `BEO-ALL/werkzeugfehler-statt-befund`
@@ -177,19 +236,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) steht auf
 `main` mit Status `Accepted`. Grund: Der Slice lockert ein Gate, und AGENTS.md §3.6 verlangt dafür eine ADR; er löst
-außerdem Teile von [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) ab, die `Accepted` ist.
-Beides deckt nur die angenommene ADR — als `Proposed` schlösse der Slice wie `slice-004` mit einer Abweichung von einer
-Accepted-ADR, die allein eine Proposed-ADR deckt (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`). Und die Folgepflicht
-an die Spezifikation gilt „vor der Umsetzung“; sie ist der erste Commit dieses Slice. `slice-004` liegt in `done/`.
-Der Entwurf 0070 ist keine Vorbedingung (Nr. 5: ohne ihn läuft der Satz ungestempelt).
+außerdem Stellen von [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) und
+[ADR-0001](../../adr/0001-hexagonale-kotlin-module.md) ab, die `Accepted` sind. Beides deckt nur die angenommene ADR —
+als `Proposed` schlösse der Slice wie `slice-004` mit einer Abweichung von einer Accepted-ADR, die allein eine
+Proposed-ADR deckt (`BEO-ALL/abweichung-gedeckt-von-proposed-adr`). Die Annahme bestätigt zugleich die Lesart des
+Lastenhefts nach Nr. 6; hält eine strengere Lesart sie auf, bleibt der Slice in `open/`. Und die Folgepflicht an die
+Spezifikation gilt „vor der Umsetzung“; sie ist der erste Commit dieses Slice. `slice-004` liegt in `done/`. Der
+Entwurf 0070 ist keine Vorbedingung (Nr. 5: ohne ihn läuft der Satz ungestempelt).
 
 **Rückführungen:**
 
 - `in-progress` → `next`: Spezifikation und Umstellung passen nicht in einen Lauf oder eine Review-Sitzung; dann wird
   der Commit an die Spezifikation ein eigener Slice davor.
 - `in-progress` → `open`: a-check `v0.24.0` trägt eine Eigenschaft nicht, die die ADR annimmt (Allowlist je
-  Build-Datei, `mode: exact`, Abbruch bei kaputter Konfiguration), oder die Allowlists zeigen auf dem Baum einen Befund,
-  den weder eine Änderung am Code dieses Slice noch eine sichtbare Änderung der Regel behebt; dann entscheidet der
+  Build-Datei, `mode: exact` mit `expect:`, `constructs` mit `match: regex` und Zone als Liste, Abbruch bei kaputter
+  Konfiguration), oder die Allowlists oder die Muster zeigen auf dem Baum einen Befund, den weder eine Änderung am
+  Code dieses Slice noch eine sichtbare Änderung der Regel ohne Ausnahme nach Nr. 3 f) behebt; dann entscheidet der
   Architect.
 
 ## 5. Closure-Trigger
@@ -200,9 +262,9 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 DoD vollständig; `make gates` ist auf dem Closure-Stand grün und fährt `architecture-check` und
 `architecture-fixtures`; die gemessene Wandzeit von `make architecture-check` liegt unter 3 s (Re-Evaluierungs-Trigger
-der ADR) und steht in §7; Review-Report und Closure-Notiz mit Lerneintrag liegen vor. Nach dem `git mv` dieses Slice
-nach `done/` wird CO-001 aufgelöst: Verifikation abgehakt und Index nachgezogen (Inhalt), dann der reine `git mv` nach
-`done/` der Carveouts (AGENTS.md §3.3).
+der ADR) und steht in §7, ebenso die zwei Proben bei der Einführung; Review-Report und Closure-Notiz mit Lerneintrag
+liegen vor. Nach dem `git mv` dieses Slice nach `done/` wird CO-001 aufgelöst: Verifikation abgehakt und Index
+nachgezogen (Inhalt), dann der reine `git mv` nach `done/` der Carveouts (AGENTS.md §3.3).
 
 ## 6. Risiken und offene Punkte
 
@@ -211,24 +273,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die `shapes`-Regex je Modul ist zu spröde: Eine harmlose andere Schreibweise in einer Build-Datei (Katalog statt
-  Koordinate, Zeilenumbruch, Reihenfolge) wird `shape-unlisted`, oder ein zu weiter Ausdruck lässt eine verbotene
-  Kante durch. Ohne Ausnahmeweg (Nr. 3 f)) blockiert ein Fehlbefund, bis Code oder Regel geändert sind. —
-  **Ausgang:** bei Closure.
+- Die `shapes`-Regex je Modul oder ein Muster in `constructs` ist zu spröde: Eine harmlose andere Schreibweise in einer
+  Build-Datei (Katalog statt Koordinate, Zeilenumbruch, Reihenfolge) wird `shape-unlisted`, ein Muster trifft eine
+  Zeichenkette, oder ein zu weiter Ausdruck lässt eine verbotene Kante durch. Ohne Ausnahmeweg (Nr. 3 f)) blockiert
+  ein Fehlbefund, bis Code oder Regel geändert sind. — **Ausgang:** bei Closure.
 - Verlorene Prüfschärfe fällt erst im Review auf: Ein Fall, den eine der 48 Fixtures hielt, steht weder unter den
-  zwölf Beispielen noch unter den akzeptierten Negativen der ADR (`BEO-ALL/umschnitt-verliert-entschiedenes`). Dann
+  neunzehn Beispielen noch unter den akzeptierten Negativen der ADR (`BEO-ALL/umschnitt-verliert-entschiedenes`). Dann
   ist eine Folge-ADR fällig, keine stille Erweiterung des Slice; die Zuordnung in §7 soll es vor dem Review zeigen. —
   **Ausgang:** bei Closure.
 - Folgearbeit an [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md) und
-  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) bleibt liegen: Wird eine von
-  ihnen ohne den Nachzug angenommen, den die ADR verlangt (Regel-ID aus den Rollen, `HEX-05` für Kern → Typmodul,
-  Fälle nach Nr. 7 b) der ersten), weicht der Code nach diesem Slice von einer Accepted-ADR ab. An der zweiten hängen
-  zudem die Risiken 2, 9 und 12 aus `slice-004`. — **Ausgang:** bei Closure.
-- `slice-005` schließt den Ausnahmevertrag aus, weil `slice-004` ihn liefere; dieser Slice entfernt ihn mit dem
-  Gradle-Teil. Für `make solid-check` gilt `SPEC-080` weiter (Boundary-Fall von
-  [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln):
-  Komplexitätsschwelle). Ohne Änderung am Plan von `slice-005` hat die Ausnahme dort keinen Träger
-  (`BEO-ALL/uebergebener-befund-ohne-traeger`). — **Ausgang:** bei Closure.
+  [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) bleibt liegen. Wird eine von
+  ihnen ohne den Nachzug angenommen, den die ADR verlangt, weicht der Code nach diesem Slice von einer Accepted-ADR ab.
+  Die Stellen, je ADR:
+  - [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md): Nr. 2 „prüft der Modulgraph“
+    wird „prüfen die Allowlists der Build-Dateien“; Nr. 3 und 4 (Regel-ID aus den Rollen, Menge der bekannten
+    Regelnamen), die Ableitung `HEX-05` für Kern → Typmodul und der Ausgang des Trigger-Audits zu „Befund ohne
+    Zuordnung“ entfallen; in §Konsequenzen „Modulgraph und Bytecode melden die Kante weiter“, „trägt allein der
+    Modulgraph“ und der Befund ohne HEX-Rolle (Exit 2) gehen auf die Allowlists bzw. entfallen; Option J und Fitness
+    Function: `ARCH-NEG-09`, `-14` bis `-16` als Beispiele 6 bis 9 mit dem Regelnamen, `ARCH-NEG-09-typmodul`,
+    `TYPMODUL-ALS-ZIEL` und `A-CHECK-KONFIGURATION` entfallen; die Trigger auf `rollen.txt` und `kanten.txt` zeigen auf
+    `.a-check.yml`. An ihr hängen zudem die Risiken 2, 9 und 12 aus `slice-004`.
+  - [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md): Nr. 7 b) bleibt Begriffsbestimmung, keine Prüfung des
+    Gates; Option E der Erkennung („braucht den Bytecode“); Fitness Function „Hexagon-Regeln je Modul“ — Nr. 7 a) über
+    `constructs`, Nr. 7 b) im Review, `ARCH-NEG-17` mit einem Fall (Beispiel 10); die zwei Zeilen „Gradle-Projektgraph“
+    — Allowlists und Kanten der Schichten, `ARCH-NEG-21` und `-22` als Beispiele 15 und 16 mit dem Regelnamen statt
+    `SPEC-076.g` und `HEX-04`; die Folgepflicht zu diesen Regel-IDs und die Fälle nach Nr. 7 b) entfallen; die Akzeptanz
+    „die der Modulgraph meldet“ wird „die die Allowlist meldet“.
+
+  — **Ausgang:** bei Closure.
+- Kopplung an `slice-005`: Dessen Plan trägt den Ausnahmevertrag nach `SPEC-080` und `ARCH-NEG-06` für
+  `make solid-check` selbst und startet erst mit diesem Slice in `done/`; er setzt voraus, dass der erste Commit hier
+  `SPEC-080`, `SPEC-082` und `SPEC-111` so nachzieht, dass `ARCH-NEG-06` und `SOLID-EXC-01` an `solid-check` stehen.
+  Fehlt eine dieser Stellen, tritt der Start von `slice-005` nicht ein, und der Ausnahmevertrag hat keinen Träger
+  (`BEO-ALL/uebergebener-befund-ohne-traeger`). Zwischen den beiden Slices gibt es kein Gate mit Ausnahmen, weil
+  `solid-check` erst mit `slice-005` entsteht. — **Ausgang:** bei Closure.
 - a-check `v0.24.0` trägt eine Annahme der ADR nicht, wie in `slice-004` die Rolle des Kerns (Rückführung nach `open`,
   §4). — **Ausgang:** bei Closure.
 
