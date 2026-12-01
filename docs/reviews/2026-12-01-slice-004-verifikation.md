@@ -218,3 +218,88 @@ nach `SPEC-082`, OTLP-Fall als eigene Fixture); V-2 berührt den Ausgang von N1 
 INFO. Die Annahme von [ADR-0067](../plan/adr/0067-port-module-und-domain-modelle.md) und
 [ADR-0068](../plan/adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) ist Voraussetzung des Ausgangs
 „entfallen“ in §6. Die Closure-Pflichten in §2 sind offen bis Closure.
+
+## Nachtrag (7dcfd80)
+
+**Gegenstand:** die Korrekturen nach diesem Bericht, `fcd4ec7`, `6a73595` (V-1, V-3, V-4, V-5, V-8), der Nachzug von
+[ADR-0068](../plan/adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) (`5dcd890`, weiter
+`Proposed`) für V-2 und seine Folgepflichten `d7214d1`, `1602a15`, `7dcfd80`; dazu `812d13b` (Nachtrag-Report des
+Reviews). Geprüft auf dem Zweig `verif-004b`, Stand `origin/main` `7dcfd80`.
+
+**Vorbehalt:** Den Nachzug von
+[ADR-0068](../plan/adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) schrieb nach seinem Kopf ein
+Architect-Lauf auf der Maschine, die auch das Review von `slice-004` geführt hat; diese Verifikation lief auf einer
+anderen. Geprüft ist wieder die Konformität des Codes mit der ADR, nicht die ADR.
+
+**Vorgehen:** Jede Probe in einer Kopie des Arbeitsbaums im Scratchpad wie oben (P-Proben), die Prüfer-Mutationen in
+einem lokalen Klon von `7dcfd80`, gefahren mit `architecture-fixtures.sh` dort. Der Arbeitsbaum `verif-004b` blieb
+unverändert. Kein voller `make gates`; für die Urteile genügten `make architecture-check`, `make architecture-fixtures`
+und die Proben.
+
+### Urteil je Befund
+
+| Befund | Urteil | Beleg |
+|---|---|---|
+| V-1 `ARCH-NEG-08` | behoben, bestätigt | Fixture führt `io.micrometer:micrometer-registry-datadog` in `open-iam-identity` ein (`SPEC-082`). Eigene Proben: `micrometer-registry-prometheus` in `open-iam-access` Exit 1, `HEX-02 … io.micrometer:micrometer-registry-prometheus`; der OTLP-Exporter im selben Fachmodul bleibt `HEX-02` (Telemetrie-Client im Hexagon) |
+| V-2 Kanten in ein Typmodul | behoben, bestätigt gegen [ADR-0068](../plan/adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) Nr. 2 und 3 und `SPEC-279` Nr. 5 | Kern mit Projektkante und Import (`blf-security` → `open-iam-access-types`): Exit 1, zweimal `HEX-05 blf-security` (Modulgraph und a-check, `wrong-direction: kern -> iam-types`). Kern nur mit Import (Form von `ARCH-NEG-09`): Exit 1, einmal `HEX-05` aus a-check. Port-Modul `blf-api` → `open-iam-provisioning-types`: zweimal `HEX-05`, dazu Zyklus `HEX-01` (das Typmodul hängt an `blf-api`). Connector (`open-iam-connector-keycloak` → `open-iam-access-types`): Exit 1, allein `HEX-04` aus dem Modulgraph, `aCheckFindings=0`. Fachmodul (`open-iam-access` → `open-iam-access-types`): Exit 1, allein `SPEC-061`, `aCheckFindings=0`. `.a-check.yml` führt 17 Kanten nach `iam-types`, aus jeder Schicht außer `kern-port`, `kern-domain`, `kern`; Kopfkommentar nennt sie. Mutationen MG-3, MG-4 unten |
+| V-3 Ausnahme für `HEX-02` | behoben, bestätigt | MySQL-Treiber in `open-iam-governance` mit Ausnahme für `HEX-02`: Exit 0, `PASS … exceptionId=AUS-980`. Ausnahme für `HEX-02` in `blf-api`: Exit 2 („im Kern“). Ausnahme in `open-iam-api`: angenommen, Exit 0. Kopf von `ausnahmen.txt` und Meldung sagen jetzt beide „im Kern“, der Code prüft `Rolle.KERN`. Mutation MG-6 |
+| V-4 Micrometer im Import | behoben, bestätigt | Import `io.micrometer.azuremonitor.AzureMonitorMeterRegistry` im Starter ohne Koordinate: Exit 1, `HEX-03`, a-check `tech-leak: Tech io.micrometer außerhalb referenzanwendung/`. Koordinate `micrometer-registry-cloudwatch2` in `blf-micronaut`: Exit 1, `HEX-03`. Import und Koordinate tragen jetzt dieselbe Regel. Rand: W-1 |
+| V-5 OTLP-Registry | behoben, bestätigt | `runtimeOnly("io.micrometer:micrometer-registry-otlp")` im OTLP-Adapter: Exit 0. Dieselbe Koordinate im Starter: `HEX-03`; Import `io.micrometer.registry.otlp.OtlpMeterRegistry` im Starter: `HEX-03` (a-check `tech-leak … außerhalb blf/adapters/driven/blf-observability-otel`). Der Export über OTLP bleibt dem OTLP-Adapter, wie `SPEC-076` c) es sagt |
+| V-6 `ARCH-NEG-18` | offen beim Planner, unverändert | Probe ohne den Import aus `baum/`: dieselben zwei Zeilen (`SPEC-076.e`, Zyklus `HEX-01`). `SPEC-082` fasst die Fixture weiter als Import; INFO, kein Hindernis der Closure |
+| V-7 Review des Nachtrags | teilweise behoben | `docs/reviews/2026-12-01-slice-004-nachtrag.md` deckt `bfc5348` bis `ef773df`, als Lesen ohne Proben. Für die Korrekturen nach diesem Bericht (`6a73595` bis `7dcfd80`) liegt kein Review vor (W-2) |
+| V-8 `java.lang` im Typmodul | behoben, bestätigt | Datenklasse in `open-iam-identity-types` mit `java.lang.reflect.Method?` und `java.lang.ClassLoader?`: Exit 1, je `SPEC-076.d`. Gegenprobe ohne Fehlbefund: Datenklasse mit `UUID`, `String`, `Long`, `Int?`, `Short`, `Boolean`, `BigDecimal`, `LocalDate`, `Instant?`, `enum class`, `List<String>` mit Vorgabe `emptyList()`, `List<Long>`, dazu ein `@JvmRecord`: Exit 0, Bytecode gelaufen. Mutation MG-5 |
+| V-9, V-10 | unverändert, INFO | nicht angefasst, nicht nötig für die Closure |
+
+### Prüfer-Mutationen (Klon, je Fixture aus dem richtigen Grund)
+
+| ID | Mutation | Ergebnis |
+|---|---|---|
+| MG-3 | `hexRegelDerKante`: `ziel == Rolle.DEKLARATION` aus dem Fall `HEX-05` entfernt | `ABWEICHUNG ARCH-NEG-09-typmodul: Exit 2`, „Befund ohne Zuordnung … wrong-direction: kern -> iam-types“; die Zeile des Modulgraphs bleibt `HEX-05` |
+| MG-4 | `.a-check.yml`: Kante `{from: iam-driven, to: iam-types}` entfernt | `ABWEICHUNG TYPMODUL-ALS-ZIEL: Exit 2`, „Befund ohne Zuordnung … iam-driven -> iam-types“ |
+| MG-5 | `TYPMODUL_ERLAUBT` wieder mit `java.lang.` | `ABWEICHUNG TYPMODUL-JAVA-LANG: Exit 0, erwartet 1` |
+| MG-6 | Ungültigkeit der Ausnahme für `HEX-02` wieder für das ganze Hexagon | `ABWEICHUNG GEGENPROBE-AUSNAHME-HEX02-ANWENDUNG: Exit 2, erwartet 0` |
+| Kontrolle | — | `OK ARCH-NEG-09 (Exit 1)` im selben Lauf |
+
+### §6 gegen ADR-0067 und ADR-0068
+
+Inhaltlich führt §6 die Ausgänge jetzt so, wie die ADRs sie tragen: F-3 nach
+[ADR-0068](../plan/adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md), F-5 und F-11 nach
+[ADR-0067](../plan/adr/0067-port-module-und-domain-modelle.md) Nr. 7, beide als `Proposed` benannt; N1 auf die
+Quellseite begrenzt, mit den drei ersten Triggern der ADR (`ARCH-NEG-12`, Kante aus `kanten.txt` in ein Typmodul,
+Deklaration außerhalb der IAM-Module); V-2 nach Nr. 2 und 3 mit beiden Fixtures. Der Ausgang „entfallen“ hängt nicht
+mehr unausgesprochen an der Annahme. Die Form ist noch keiner der drei Ausgänge: „entschieden … Entfällt mit deren
+Annahme“ und „geschlossen mit der Annahme der ADR“ sind bedingt (W-3). Offen bis Closure.
+
+### Neue Befunde
+
+| ID | Schwere | Befund | Quelle | Pfad | Fehlerbild |
+|---|---|---|---|---|---|
+| W-1 | LOW | Plan §3 (Verifikation, V-4/V-5) zählt `tracing` zu den produktneutralen Teilen von Micrometer, die den Integrationen und dem OTLP-Adapter gehören. `technik.txt` und `.a-check.yml` führen `micrometer-tracing` und `io.micrometer.tracing.` nicht; damit fällt die Fassade unter „Exporter eines Anbieters“ (Besitzer `keiner`). Sensor §Grenze Nr. 3 nennt die Klasse solcher Fehlbefunde allgemein, nicht diesen Fall. | Plan §3 „Verifikation von `slice-004`“; `SPEC-076` c) | `tools/repo/architecture/technik.txt` · Zeile `micrometer`; `.a-check.yml` Z. 203–210 | Probe: `io.micrometer:micrometer-tracing` im Starter Exit 1, `HEX-03`. Rot mit Regel-ID, Ausweg Ausnahme; Plan und Prüfer sagen Verschiedenes |
+| W-2 | LOW | Für `6a73595` bis `7dcfd80` (Prüfer, Konfiguration, Spezifikation, ADR-Nachzug) liegt kein Review-Report vor. Der Nachtrag-Report `812d13b` heißt im Commit „zu den Korrekturen nach Nachschau und Verifikation“, sein Gegenstand endet aber bei `ef773df`. | DoD §2 „Review durchgeführt“ | `docs/reviews/2026-12-01-slice-004-nachtrag.md` · „Gegenstand“ | Die Proben hier belegen die Funktion, ein Review ersetzen sie nicht; ob eine Runde nötig ist, entscheidet der Planner |
+| W-3 | INFO | §6 führt für F-3/F-5/F-11 und V-2 bedingte Ausgänge („entschieden … Entfällt mit deren Annahme“, „geschlossen mit der Annahme“). Die Closure verlangt je Risiko einen von drei Ausgängen; vor `done/` wird daraus „entfallen“ (nach Annahme beider ADRs) oder „weiter offen“. | Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken; DoD §2 | Plan §6 | — |
+
+### Sensoren
+
+| Befehl | Exit | Maßgebliche Ausgabe |
+|---|---|---|
+| `make architecture-check` (Stand `7dcfd80`, sauber) | 0 | `Pruefmenge {modules=44, edges=197, sourceFiles=18, aCheckFindings=0, ports=45, bytecode=RUN, classes=100}`; JUnit `tests="11" failures="0" errors="0"` |
+| `make architecture-fixtures` | 0 | `architecture-fixtures: 48 Fixture(s), alle wie erwartet` (34 mit Exit 1, 10 Gegenproben mit Exit 0, 4 mit Exit 2) |
+| `tools/repo/architecture-check.sh <kopie>` je Probe (19 Proben) | wie Tabelle Urteil | Konsolenzeilen und `a-check.out` gelesen |
+| `tools/repo/architecture-fixtures.sh` im Klon mit MG-3 bis MG-6, fünf Fixtures | 1 | vier `ABWEICHUNG`, ein `OK` (Tabelle Prüfer-Mutationen) |
+| `make docs-check` mit diesem Nachtrag | 0 | `d-check: 281 Datei(en) geprüft, 0 Befund(e)` |
+
+### Nicht geprüft
+
+- Voller `make gates` auf `7dcfd80`; `make test` mit dem geänderten Prüfer nicht gefahren (der Prüfer übersetzte in
+  jedem Lauf von `architecture-check`).
+- Kanten in ein Typmodul aus einem Driving Adapter, aus dem Testkit und aus einem Paket der zweiten Rolle eines
+  Kern-Moduls; die Belege P2 der ADR nicht nachgefahren.
+- Paketnamen weiterer Micrometer-Module am Artefakt (kein Micrometer im Gradle-Cache).
+- Die ADRs selbst, siehe Vorbehalt.
+
+### Übergabe
+
+V-1, V-2, V-3, V-4, V-5 und V-8 sind behoben und bestätigt; die beiden MEDIUM sind damit erledigt, vorbehaltlich der
+Annahme von [ADR-0068](../plan/adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md). An den Planner:
+W-1 (Plan oder `technik.txt` angleichen), W-2 (Review der Korrekturen) und vor `done/` W-3; V-6 bleibt INFO. Die
+Closure-Pflichten in §2 sind offen bis Closure.
