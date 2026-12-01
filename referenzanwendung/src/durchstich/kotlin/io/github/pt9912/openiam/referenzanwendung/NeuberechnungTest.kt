@@ -298,6 +298,7 @@ class NeuberechnungTest {
         }!!
         app.unitOfWork.execute(TransactionScope.Tenant(TenantId(other))) { tx ->
             assertNull(store.find(tx, TenantId(other), job.jobId, forUpdate = true))
+            assertNull(store.findByCause(tx, TenantId(other), created.objectId, job.ruleVersion, created.objectId, 1, false))
             assertEquals(emptyList<Any>(), store.due(tx, TenantId(other), Instant.now().plusSeconds(3600), 100))
             val foreign = job.copy(tenantId = TenantId(other), status = RecalculationStatus.COMPLETED)
             assertEquals(false, store.update(tx, TenantId(other), foreign, job.leaseVersion))
