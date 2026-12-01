@@ -79,3 +79,72 @@ CREATE TABLE IF NOT EXISTS iam_identity_lifecycle (
     version     bigint  NOT NULL,
     PRIMARY KEY (tenant_id, identity_id)
 );
+
+-- Regelpakete und Neuberechnung: Tabellen des Katalogs (blf-catalog, SPEC-446 Nr. 5) und der Auftraege
+-- (RecalculationStore, SPEC-441 Nr. 6), das berechnete Attribut der Identitaet und der Stand der Regel im Audit
+-- (SPEC-123 a)).
+ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS display_name text;
+ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS display_name text;
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS rule_package_id text;
+ALTER TABLE blf_audit ADD COLUMN IF NOT EXISTS rule_package_version text;
+
+CREATE TABLE IF NOT EXISTS blf_rule_package_sequence (
+    tenant_id     text   NOT NULL,
+    counter_id    text   NOT NULL,
+    last_sequence bigint NOT NULL,
+    PRIMARY KEY (tenant_id, counter_id)
+);
+
+CREATE TABLE IF NOT EXISTS blf_rule_package_receipt (
+    tenant_id   text   NOT NULL,
+    package_id  text   NOT NULL,
+    version     text   NOT NULL,
+    digest      text   NOT NULL,
+    sequence    bigint NOT NULL,
+    received_at text   NOT NULL,
+    content     text   NOT NULL,
+    PRIMARY KEY (tenant_id, package_id, version, digest),
+    UNIQUE (tenant_id, sequence)
+);
+
+CREATE TABLE IF NOT EXISTS blf_rule_package_lifecycle (
+    tenant_id  text NOT NULL,
+    package_id text NOT NULL,
+    version    text NOT NULL,
+    digest     text NOT NULL,
+    status     text NOT NULL,
+    PRIMARY KEY (tenant_id, package_id, version, digest)
+);
+
+CREATE TABLE IF NOT EXISTS blf_rule_package_state (
+    tenant_id        text   NOT NULL,
+    state_key        text   NOT NULL,
+    package_id       text   NOT NULL,
+    active_version   text,
+    active_digest    text,
+    active_sequence  bigint,
+    highest_sequence bigint NOT NULL,
+    revision         bigint NOT NULL,
+    PRIMARY KEY (tenant_id, state_key)
+);
+
+CREATE TABLE IF NOT EXISTS blf_recalculation_job (
+    tenant_id            text        NOT NULL,
+    job_id               uuid        NOT NULL,
+    object_id            uuid        NOT NULL,
+    type_id              text        NOT NULL,
+    rule_package_id      text        NOT NULL,
+    rule_package_version text        NOT NULL,
+    cause_id             uuid        NOT NULL,
+    cause_version        bigint      NOT NULL,
+    causes               text        NOT NULL,
+    status               text        NOT NULL,
+    attempts             integer     NOT NULL,
+    next_run_at          timestamptz NOT NULL,
+    lease_version        bigint      NOT NULL,
+    lease_until          timestamptz,
+    PRIMARY KEY (tenant_id, job_id),
+    UNIQUE (tenant_id, object_id, rule_package_id, rule_package_version, cause_id, cause_version)
+);
+
+CREATE INDEX IF NOT EXISTS blf_recalculation_job_due ON blf_recalculation_job (tenant_id, status, next_run_at);

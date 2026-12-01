@@ -1,0 +1,256 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Regelpaket und dauerhafte Neuberechnung gegen PostgreSQL (LH-FA-03): Das Paket der Referenzanwendung wird übergeben
+ * und aktiviert, Anlage und Änderung einer Identität legen im Commit Aufträge an, der Worker schreibt `display_name`
+ * zurück. Jeder Fall arbeitet in eigenen Mandanten; ein Worker läuft allein innerhalb seines Falls.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class NeuberechnungTest {
+    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
+        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
+    }
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private val app = Basiskomposition(connections)
+
+    private val catalogTables = listOf(
+        "blf_rule_package_receipt", "blf_rule_package_lifecycle", "blf_rule_package_state", "blf_rule_package_sequence",
+    )
+
+    @BeforeAll
+    fun schema() {
+        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    }
+
+    private fun tenant(): String {
+        val id = "t-" + UUID.randomUUID().toString().take(8)
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(TenantId(id), TenantState.ACTIVE, 1)) }
+        return id
+    }
+
+    private fun context(tenant: String) = SecurityContext(
+        principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant, identityId = null,
+        permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
+    )
+
+    private fun names(given: String, family: String) =
+        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
+
+    private fun install(app: Basiskomposition, tenant: String) {
+        val stand = app.rules.submit(context(tenant), Basiskomposition.anzeigename()).stand
+        app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+    }
+
+    private fun create(app: Basiskomposition, tenant: String, given: String = "Ada", family: String = "Lovelace"): ObjectWriteResult =
+        app.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names(given, family)))
+
+    private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> = connections().use { connection ->
+        connection.prepareStatement(sql).use { statement ->
+            args.forEachIndexed { index, arg -> statement.setObject(index + 1, arg) }
+            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
+        }
+    }
+
+    private fun count(table: String, tenant: String): Int =
+        query("SELECT count(*) FROM $table WHERE tenant_id = ?", tenant) { it.getInt(1) }.single()
+
+    private fun jobs(tenant: String): List<Pair<String, Long>> =
+        query("SELECT status, cause_version FROM blf_recalculation_job WHERE tenant_id = ? ORDER BY cause_version", tenant) {
+            it.getString(1) to it.getLong(2)
+        }
+
+    private fun identity(tenant: String, id: UUID): Pair<String?, Long> =
+        query("SELECT display_name, version FROM obj_identity WHERE tenant_id = ? AND id = ?", tenant, id) {
+            it.getString(1) to it.getLong(2)
+        }.single()
+
+    private fun awaitCompleted(vararg tenants: String) {
+        val deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos()
+        while (tenants.any { tenant -> jobs(tenant).any { it.first != "COMPLETED" } }) {
+            check(System.nanoTime() < deadline) { "Aufträge nicht abgeschlossen: ${tenants.map(::jobs)}" }
+            Thread.sleep(20)
+        }
+    }
+
+    /** Liest die Kette eines Mandanten und prüft Wurzel, Verknüpfung und jeden Hash (SPEC-249), samt Stand der Regel. */
+    private fun chain(tenant: String): List<AuditEventDraft> {
+        val rows = query(
+            "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
+                "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
+                "previous_hash, event_hash FROM blf_audit WHERE tenant_id = ? ORDER BY sequence",
+            tenant,
+        ) {
+            val version = it.getLong(8).takeUnless { _ -> it.wasNull() }
+            val draft = AuditEventDraft(
+                TenantId(tenant), it.getObject(1, UUID::class.java), Actor(it.getString(2), it.getString(3)), it.getString(4),
+                ObjectRef(it.getString(5), it.getString(6), it.getString(7), version), Instant.parse(it.getString(9)),
+                it.getString(10), it.getString(11), it.getString(12), it.getString(13), it.getString(14),
+            )
+            Triple(draft, it.getString(15), it.getString(16))
+        }
+        rows.forEachIndexed { index, (draft, previous, hash) ->
+            assertEquals(if (index == 0) Sha256.hex(tenant) else rows[index - 1].third, previous)
+            assertEquals(ChainedAuditWriter.eventHash(draft, previous), hash)
+        }
+        return rows.map { it.first }
+    }
+
+    @Test
+    fun `Paket aktivieren, dann rechnen Anlage und Aenderung eines gelesenen Attributs den Anzeigenamen neu`() {
+        val tenant = tenant()
+        install(app, tenant)
+        val created = create(app, tenant)
+        assertEquals(listOf("PENDING" to 1L), jobs(tenant))
+        app.worker(idleWait = Duration.ofMillis(20)).start().use { worker ->
+            awaitCompleted(tenant)
+            assertEquals("Ada Lovelace" to 2L, identity(tenant, created.objectId))
+
+            app.commands.update(context(tenant), ObjectUpdate("u-1", "identity", created.objectId, 2, mapOf("email" to TypedValue.Text("ada@example.org"))))
+            assertEquals(1, jobs(tenant).size)
+            app.commands.update(context(tenant), ObjectUpdate("u-2", "identity", created.objectId, 3, mapOf("family_name" to TypedValue.Text("Byron"))))
+            awaitCompleted(tenant)
+            assertEquals("Ada Byron" to 5L, identity(tenant, created.objectId))
+            assertNull(worker.lastFailure.get())
+        }
+        val stored = app.queries.get(context(tenant), "identity", created.objectId)
+        assertEquals(TypedValue.Text("Ada Byron"), stored.properties["display_name"])
+
+        val chain = chain(tenant)
+        assertEquals(
+            listOf("RULE_PACKAGE_CHANGE", "RULE_PACKAGE_CHANGE", "OBJECT_CREATE", "OBJECT_UPDATE", "OBJECT_UPDATE", "OBJECT_UPDATE", "OBJECT_UPDATE"),
+            chain.map { it.action },
+        )
+        val writeBacks = chain.filter { it.rulePackageId != null }
+        assertEquals(listOf(2L, 5L), writeBacks.map { it.objectRef.version })
+        assertEquals(setOf(Actor("system", "recalculation") to ("anzeigename" to "1.0.0")), writeBacks.map { it.actor to (it.rulePackageId to it.rulePackageVersion) }.toSet())
+        assertEquals(5, count("blf_outbox", tenant))
+    }
+
+    @Test
+    fun `ein fehlerhaftes Paket wird abgewiesen, nichts wird gespeichert, die Abweisung steht in der Kette`() {
+        val tenant = tenant()
+        val cycle = Basiskomposition.anzeigename().decodeToString().replace("\"name\": \"given_name\"", "\"name\": \"display_name\"")
+        val number = Basiskomposition.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": 1")
+        val codes = listOf(cycle, number).map { file ->
+            assertThrows<BlfException> { app.rules.submit(context(tenant), file.toByteArray()) }.code
+        }
+        assertEquals(listOf(ErrorCode.RULE_CYCLE_DETECTED, ErrorCode.RULE_PACKAGE_REJECTED), codes)
+        catalogTables.forEach { assertEquals(0, count(it, tenant), it) }
+        assertEquals(
+            listOf("REJECTED" to "RULE_CYCLE_DETECTED", "REJECTED" to "RULE_PACKAGE_REJECTED"),
+            chain(tenant).map { it.outcome to it.reasonCode },
+        )
+        create(app, tenant)
+        assertEquals(0, count("blf_recalculation_job", tenant))
+    }
+
+    @Test
+    fun `zwei Replikate auf einer Datenbank - jede Identitaet genau einmal zurueckgeschrieben`() {
+        val tenant = tenant()
+        val replicas = listOf(Basiskomposition(connections, claimSize = 4), Basiskomposition(connections, claimSize = 4))
+        install(replicas[0], tenant)
+        val created = (1..40).map { create(replicas[it % 2], tenant, "Ada$it", "Lovelace") }
+        replicas.map { it.worker(idleWait = Duration.ofMillis(10)).start() }.let { workers ->
+            try {
+                awaitCompleted(tenant)
+                workers.forEach { assertNull(it.lastFailure.get()) }
+            } finally {
+                workers.forEach { it.close() }
+            }
+        }
+        created.forEachIndexed { index, id -> assertEquals("Ada${index + 1} Lovelace" to 2L, identity(tenant, id.objectId)) }
+        assertEquals(80, count("obj_identity_history", tenant))
+        assertEquals(40, chain(tenant).count { it.rulePackageId != null })
+        assertEquals(
+            List(40) { 1 },
+            query("SELECT attempts FROM blf_recalculation_job WHERE tenant_id = ?", tenant) { it.getInt(1) },
+        )
+    }
+
+    @Test
+    fun `nach Ablauf der Lease rechnet das zweite Replikat, das erste verwirft sein Ergebnis`() {
+        val now = AtomicReference(Instant.parse("2026-12-01T10:00:00Z"))
+        val clock = Clock { now.get() }
+        val first = Basiskomposition(connections, clock = clock)
+        val second = Basiskomposition(connections, clock = clock)
+        val tenant = tenant()
+        install(first, tenant)
+        val created = create(first, tenant)
+
+        val stale = first.recalculation.claim(TenantId(tenant))!!.single()
+        assertEquals(emptyList<Any>(), second.recalculation.claim(TenantId(tenant)))
+        now.set(now.get().plusSeconds(301))
+        assertEquals(1, second.recalculation.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId(tenant))).processed)
+        assertEquals(JobOutcome.DISCARDED, first.recalculation.process(stale))
+
+        assertEquals("Ada Lovelace" to 2L, identity(tenant, created.objectId))
+        assertEquals(1, chain(tenant).count { it.rulePackageId != null })
+        assertEquals(
+            listOf(listOf<Any>("COMPLETED", 2, 2L)),
+            query("SELECT status, attempts, lease_version FROM blf_recalculation_job WHERE tenant_id = ?", tenant) {
+                listOf(it.getString(1), it.getInt(2), it.getLong(3))
+            },
+        )
+    }
+
+    @Test
+    fun `Auftraege und Pakete bleiben im Mandanten`() {
+        val owner = tenant()
+        val other = tenant()
+        install(app, owner)
+        create(app, other)
+        val created = create(app, owner)
+        assertEquals(0, count("blf_recalculation_job", other))
+        catalogTables.forEach { assertEquals(0, count(it, other), it) }
+
+        val store = PostgresRecalculationStore()
+        val job = app.unitOfWork.execute(TransactionScope.Tenant(TenantId(owner))) { tx ->
+            store.findByCause(tx, TenantId(owner), created.objectId, io.github.pt9912.openiam.blf.api.RuleVersion("anzeigename", "1.0.0"), created.objectId, 1, false)
+        }!!
+        app.unitOfWork.execute(TransactionScope.Tenant(TenantId(other))) { tx ->
+            assertNull(store.find(tx, TenantId(other), job.jobId, forUpdate = true))
+            assertEquals(emptyList<Any>(), store.due(tx, TenantId(other), Instant.now().plusSeconds(3600), 100))
+            val foreign = job.copy(tenantId = TenantId(other), status = RecalculationStatus.COMPLETED)
+            assertEquals(false, store.update(tx, TenantId(other), foreign, job.leaseVersion))
+        }
+        assertEquals(0, app.recalculation.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId(other))).processed)
+        assertEquals(listOf("PENDING" to 1L), jobs(owner))
+        assertEquals(1, app.recalculation.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId(owner))).processed)
+        assertEquals("Ada Lovelace" to 2L, identity(owner, created.objectId))
+    }
+}
