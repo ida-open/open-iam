@@ -99,6 +99,8 @@ Versionsnummern in den Beispielen sind Platzhalter.
   Dienstkonten](ziele-und-quellen.md#rechte-an-gruppen-rollen-und-dienstkonten-eines-ziels-vergeben); als Betreiber
   [eindeutige Benutzer und Entities erklären](ziele-und-quellen.md#eindeutige-benutzer-und-entities-erklären)
 - [Eine führende Quelle anbinden](ziele-und-quellen.md#eine-führende-quelle-anbinden)
+- [SAP SuccessFactors als Quelle anbinden](ziele-und-quellen.md#sap-successfactors-als-führende-quelle-anbinden) und
+  [Angaben dorthin zurückschreiben](ziele-und-quellen.md#angaben-nach-sap-successfactors-zurückschreiben)
 - [Active Directory anbinden](ziele-und-quellen.md#active-directory-anbinden)
 - [Aufträge überwachen und entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) und
   [einen verworfenen neu stellen](ziele-und-quellen.md#einen-verworfenen-auftrag-neu-stellen)

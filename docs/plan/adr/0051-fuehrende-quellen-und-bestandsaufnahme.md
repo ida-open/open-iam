@@ -69,13 +69,14 @@ läuft ohne Broker und Workflow-Server.
 
 ## Entscheidung
 
-Wir wählen **einen Driven Port für führende Quellen mit genau einem ausgelieferten CSV-Adapter, die Übernahme als
+Wir wählen **einen Driven Port für führende Quellen mit einem ausgelieferten CSV-Adapter, die Übernahme als
 Planung ohne Wirkung und anschließendes Anwenden je Identität, und die Bestandsaufnahme als rein lesende Operation mit
 bestätigtem Zuordnen**.
 
 1. **Port.** `IdentitySource` liegt in `open-iam-identity` und liefert den Vollbestand als benannte Textfelder mit einem
-   Digest. Typen, Werte und Abgleich prüft das Framework, nicht der Adapter. Ausgeliefert wird `open-iam-source-csv`;
-   weitere Quellen sind eigene Adapter mit den Vertragsfällen des Testkits
+   Digest. Typen, Werte und Abgleich prüft das Framework, nicht der Adapter. Ausgeliefert werden `open-iam-source-csv`
+   und der Adapter für SAP SuccessFactors ([ADR-0066](0066-sap-successfactors-quelle-und-ziel.md)); weitere Quellen sind
+   eigene Adapter mit den Vertragsfällen des Testkits
    ([`SPEC-358`](../../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter)).
 2. **Konfiguration.** Die Abbildung ist deklarativ; Ort und Zugang nennt nur eine Bindung des Betreibers
    ([ADR-0052](0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md)). Eine Konfiguration wirkt
@@ -115,7 +116,7 @@ Für die Anbindung der Quelle:
 | **A — Driven Port für den Vollbestand, ein CSV-Adapter (gewählt)** | Das Framework steuert Zeitpunkt, Schwellen und Abgleich; CSV braucht kein weiteres System; weitere Quellen ohne Änderung des Kerns | Jede andere Quelle braucht einen eigenen Adapter oder einen Export als Datei; der Vollbestand wird bei jedem Lauf gelesen |
 | B — Das liefernde System schreibt über die Driving Ports der Identitäten | Kein Port und kein Lauf im Framework | Das Verschwinden eines Datensatzes und der Umfang eines Fehlers sind nicht erkennbar, Schutzschwellen entfallen; widerspricht [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) |
 | C — Port für Änderungsmeldungen statt Vollbestand | Weniger Datenvolumen; Änderungen kommen früher an | Eine verlorene oder umgeordnete Meldung bleibt unbemerkt; widerspricht dem Vollbestand, den [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) verlangt |
-| D — Mehrere ausgelieferte Adapter für weitere Quellsysteme | Weniger Arbeit für Anwender dieser Systeme | Weitere Abhängigkeiten, Testinstanzen und Pflege; [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) liefert genau einen Adapter aus |
+| D — Mehrere ausgelieferte Adapter für weitere Quellsysteme | Weniger Arbeit für Anwender dieser Systeme | Weitere Abhängigkeiten, Testinstanzen und Pflege; [`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) sagt allein die Adapter für CSV und SAP SuccessFactors zu |
 
 Für die Übernahme:
 
@@ -183,3 +184,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-01 | Zweiter ausgelieferter Quell-Adapter, Port erweitert | [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) |

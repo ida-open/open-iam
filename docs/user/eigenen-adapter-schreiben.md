@@ -22,7 +22,7 @@ Temporal; ob Sie sie nutzen, steht Ihnen frei. Schreiben Sie selbst, wenn Ihre T
 | Eigenes Zielsystem | Driven Adapter für `ProvisioningTarget` |
 | Eigener Secret-Speicher, Telemetrie-Export, Schlüsselbestand des Audits | Driven Adapter für `SecretProvider`, `ObservabilityPort`, `AuditKeyProvider` |
 | Schlüssel für Zuordnungen, Cursor und Pseudonyme, Zuteilung der Systemrolle | Driven Adapter für `LookupKeyProvider`, `CursorKeyProvider`, `PseudonymKeyProvider`, `SystemRoleProvider` |
-| Eine eigene führende Quelle statt CSV | Driven Adapter für `IdentitySource` |
+| Eine eigene führende Quelle statt CSV oder SAP SuccessFactors | Driven Adapter für `IdentitySource` |
 | Eine eigene Policy | Umsetzung von `PolicyPort`; was dann fehlt: [Eigene Policy](autorisierung-einrichten.md#eine-eigene-policy-einsetzen) |
 | Ein eigener Transport (REST, gRPC, Consumer, Worker) | [Driving Adapter](#einen-driving-adapter-schreiben) |
 
@@ -343,8 +343,14 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   Verhalten, nennt Ihre Dokumentation sie. Kann er sie nicht erfüllen, scheitert `REQUIRED` stets, und versandt wird
   nur mit der [Abweichung](betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung). Der Adapter weicht
   nie aus eigener Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
-- `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework.
+- `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework. Einen
+  Datensatz, dessen Werte Sie nicht eindeutig bestimmen können, kennzeichnen Sie mit `defect`. Liest Ihre Quelle ein
+  System, in das auch ein Ziel schreibt, nennen Sie in `fieldKeys` die gelesenen Angaben, sonst erkennt das Framework
+  keinen Kreislauf.
 - `ProvisioningTarget`: `targetType`, `checkMapping`, `readState`, `apply`, `listAccounts`.
+  - Legt Ihr Ziel nie an, deaktiviert und löscht nie, melden Sie `changeOnly`: Der Lebenszyklus wirkt dann dort
+    nicht, und seine Konten hindern das Löschen nicht. Nennen Sie in `writtenFields` die geschriebenen Angaben, wenn
+    eine führende Quelle dasselbe System liest.
   - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`, Eigentumsnachweis)
     und nennt je Verstoß den Feldpfad ohne Wert. Bildet Ihr Ziel die externe Kennung oder den Namen eines Objekts aus
     weiteren Feldern als Abgleichsmerkmal, `namingAttribute` und JDBC-Schlüsselspalten, nennen Sie diese in

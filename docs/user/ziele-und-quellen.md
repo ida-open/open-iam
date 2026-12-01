@@ -11,7 +11,8 @@ Adressen und Zugangsdaten festlegt. Siehe [Wer was festlegt](#nachschlagen-wer-w
 
 **Wann:** nach jeder Initialisierung, bei jeder Änderung und nach einem Restore. **Wer:** der Betreiber.
 
-Eine Bindung legt für ein Ziel fest, wohin und womit ein Connector arbeitet, für eine Quelle, welche Datei gelesen wird.
+Eine Bindung legt für ein Ziel fest, wohin und womit ein Connector arbeitet, für eine Quelle, was gelesen wird: eine
+Datei oder ein System.
 Die Konfiguration eines Mandanten nennt nur ihre Kennung, nie ein Secret.
 
 **Voraussetzungen:** Der [Auslöser ist abgesichert](betrieb-restore.md#auslöser-des-betreibers-absichern).
@@ -627,8 +628,9 @@ Dann bleibt es nicht verwaltet; deaktivieren Sie es mit den Mitteln des Ziels.
 
 ## Eine führende Quelle anbinden
 
-**Wann:** wenn Identitäten aus einem Quellsystem kommen sollen. Ein Lauf legt an, ändert und lässt austreten;
-zurückgeschrieben wird nichts. Ausgeliefert ist `open-iam-source-csv`; andere Quellen bindet ein
+**Wann:** wenn Identitäten aus einem Quellsystem kommen sollen. Ein Lauf legt an, ändert und lässt austreten; in die
+Quelle schreibt er nichts. Ausgeliefert sind `open-iam-source-csv` und `open-iam-source-successfactors`
+([SAP SuccessFactors anbinden](#sap-successfactors-als-führende-quelle-anbinden)); andere Quellen bindet ein
 [eigener Adapter](eigenen-adapter-schreiben.md) an.
 
 **Voraussetzungen:** die Identitätsverwaltung und `source.configure` bzw. `source.approve` mit zugeordneter, aktiver
@@ -636,7 +638,8 @@ Identität.
 
 **Schritte:**
 
-1. Der Betreiber [bindet die Quelle](#betreiberbindungen-übergeben) und [schützt die Datei](#quelldatei-schützen).
+1. Der Betreiber [bindet die Quelle](#betreiberbindungen-übergeben) und schützt bei CSV
+   [die Datei](#quelldatei-schützen).
 2. Eine Person schlägt die Konfiguration vor (`source.configure`): Spalten und Attribute, geführte Attribute,
    Korrelationsmerkmal, Verhalten beim Verschwinden (nur melden, Voreinstellung, oder Austritt), Schutzschwellen,
    wahlweise Zeitplan.
@@ -733,6 +736,129 @@ oder `SOURCE_COLUMN_MISSING`; prüfen Sie Pfad, Rechte, Format und Spalten.
 
 **Grenzen:** Wer die Datei bearbeitet, wirkt wie die Quelle; begrenzt wird er allein durch Schutzschwellen und den
 Ausschluss der Beteiligten.
+
+## SAP SuccessFactors als führende Quelle anbinden
+
+**Wann:** wenn Identitäten aus SAP SuccessFactors kommen sollen. Die Quelle liest nur.
+
+**Voraussetzungen:**
+
+- Ihr Mandant führt Personen und Beschäftigungsverhältnisse in Employee Central. Das gilt auch für das
+  Zurückschreiben.
+- Die [Rechte im Quellsystem sind begrenzt](betrieb-rechte-im-ziel.md#rechte-im-quellsystem-begrenzen) (Pflicht).
+- Ein Schlüsselpaar, dessen Zertifikat in SAP SuccessFactors für Ihre Anwendung registriert ist; der private Schlüssel
+  liegt in Ihrer Secret-Verwaltung. Eine etwaige IP-Beschränkung lässt Ihre Server zu.
+- Die Anwendung bindet `open-iam-source-successfactors` ein.
+
+**Schritte:**
+
+1. Der Betreiber [übergibt die Quellbindung](#betreiberbindungen-übergeben): `adapterType` `successfactors`,
+   `location` `https://<Host der Schnittstelle>/<companyId>`, `endpoints` (auch für das Token), den Verweis auf den
+   privaten Schlüssel in `secretRefs` und in `settings` `companyId`, `clientId` und `technicalUserId`.
+2. Ermitteln Sie in Ihrem Mandanten, welche Objekte und Felder die gewünschten Angaben tragen, auch eigene Felder, und
+   welcher Auswahlwert welche Art einer E-Mail-Adresse ist. Raten Sie nicht; Werte aus Beispielen anderer Mandanten
+   gelten bei Ihnen nicht.
+3. Schlagen Sie die Konfiguration vor und lassen Sie sie freigeben, wie bei
+   [jeder Quelle](#eine-führende-quelle-anbinden). Jede Spalte ist eine
+   [Feldadresse](#nachschlagen-feldadressen-in-sap-successfactors), das Korrelationsmerkmal üblicherweise
+   `EmpEmployment.personIdExternal`.
+4. Wählen Sie das Feld für das Austrittsdatum. Es zählt als **letzter Tag**. `EmpEmployment.lastDateWorked` ist der
+   letzte Arbeitstag, kann aber leer sein; `EmpEmployment.endDate` ist das Beendigungsdatum. Prüfen Sie, was bei Ihnen
+   darin steht.
+5. Prüfen Sie mit einem [Probelauf](#einen-lauf-der-quelle-ausführen-und-freigeben).
+
+**Vor dem produktiven Einsatz an einem Test-Mandanten prüfen:** Das Framework ist allein gegen eine Nachbildung der
+Schnittstelle geprüft. Legen Sie eine künftig eintretende Person, eine ausgetretene, einen künftigen Austritt, eine
+Person mit zwei Beschäftigungsverhältnissen und eine inaktive an und prüfen Sie, dass der Probelauf jede so zeigt, wie
+Sie es erwarten.
+
+**Erfolg:** Der Probelauf nennt je Person einen Datensatz mit den erwarteten Werten.
+
+**Wenn es scheitert:**
+
+| Fehlerbild | Ursache und Abhilfe |
+|---|---|
+| `SOURCE_UNAVAILABLE` | Bindung, Schlüssel, Rechte, IP-Beschränkung oder Ratengrenze prüfen; auch eine Entität, die sich nicht vollständig seitenweise lesen lässt |
+| `SOURCE_COLUMN_MISSING` | Objekt oder Feld gibt es im Mandanten nicht; nach Änderungen am Datenmodell die Metadaten der Schnittstelle auffrischen (`refreshMetadata`) |
+| `SOURCE_LIMIT_EXCEEDED` | Zu große Menge; es wurde nichts geändert |
+| Datensatz `INVALID` | Die Angabe ist nicht eindeutig: mehrere passende Sätze oder mehrere laufende Beschäftigungsverhältnisse ohne vorrangiges |
+| Felder unerwartet leer | Der technischen Identität fehlt ein Ansichtsrecht; geben Sie einen angehaltenen Lauf nicht frei, bevor das geklärt ist |
+
+**Weicht Ihr Betrieb ab:** `assignmentClasses` in `settings` bestimmt, welche Beschäftigungsarten zählen
+(Voreinstellung `ST` und `GA`). Kommt das Zugriffstoken von einem Identity Provider oder über OpenID Connect, übergeben
+Sie dem Adapter bei der Konstruktion eine eigene `SuccessFactorsTokenSource`.
+
+**Grenzen:** Jeder Lauf liest den Vollbestand; eine Änderungs-Übernahme gibt es nicht. Die gelesenen Objekte stammen
+nicht aus demselben Augenblick. Generische Objekte ohne gleichbleibende Seitenfolge liest die Quelle nicht.
+
+## Angaben nach SAP SuccessFactors zurückschreiben
+
+**Wann:** wenn etwa die dienstliche E-Mail-Adresse oder der Benutzername im Personalsystem stehen soll. Geändert werden
+allein Angaben **vorhandener** Personen und Benutzer. Es wird nie jemand angelegt, deaktiviert oder gelöscht und nie ein
+Wert entfernt; Sperre und Austritt bewirken dort nichts.
+
+**Voraussetzungen:**
+
+- Die [Rechte im Ziel sind begrenzt](betrieb-rechte-im-ziel.md#sap-successfactors-successfactors) (Pflicht).
+- Kein anderer Abgleich in SAP SuccessFactors (etwa ein HRIS-Sync) überschreibt die Felder, die Sie schreiben.
+- Die Anwendung bindet `open-iam-connector-successfactors` ein.
+
+**Schritte:**
+
+1. Der Betreiber nimmt das Ziel in die Zielkonfiguration (`targetType` `successfactors`, `settings` `companyId`,
+   `clientId`, `technicalUserId`) und [übergibt die Zielbindung](#betreiberbindungen-übergeben).
+2. [Legen Sie die Abbildung vor](#ein-ziel-einrichten-und-ändern): `scope.companyId`, Objektklasse `person`, als
+   Abgleichsmerkmal eine Feldadresse, die genau eine Person bestimmt (Voreinstellung `PerPerson.personIdExternal`), und
+   je
+   Attribut eine [Feldadresse](#nachschlagen-feldadressen-in-sap-successfactors), etwa
+   `PerEmail[emailType=<Ihr Wert>].emailAddress`. Positivliste, Zuordnungen und Löschen gibt es hier nicht.
+3. Soll der Benutzername geschrieben werden (`User.username`), [schalten Sie das Feld
+   frei](#ein-gesperrtes-feld-freischalten). Mit ihm melden sich Menschen an; klären Sie die Folgen vorher.
+4. Eine zweite Person gibt frei.
+5. Ordnen Sie [die vorhandenen Personen zu](#vorhandene-konten-übernehmen) oder schalten Sie die automatische
+   Erstübernahme ein. Ohne Zuordnung schreibt kein Auftrag; er endet dauerhaft fehlgeschlagen. Beschränken Sie mit der
+   Kontoregel der Abbildung die Aufträge auf Identitäten, die es in SAP SuccessFactors gibt.
+6. Prüfen Sie an wenigen Personen eines Test-Mandanten, dass allein die abgebildeten Felder geändert sind.
+
+**Kein Kreislauf:** Was eine führende Quelle desselben Mandanten aus SAP SuccessFactors bei jedem Lauf liest, schreibt
+das Ziel nicht; die zweite der beiden Konfigurationen wird abgewiesen. Zwei Arten einer E-Mail-Adresse
+(`emailType`) gelten als verschieden. Die Haupt-Adresse (`isPrimary`) und eine Art gelten nicht als verschieden.
+Überträgt SAP SuccessFactors selbst ein Feld in ein anderes, erkennt das Framework das nicht.
+
+**Erfolg:** Der Auftrag ist `VERIFIED`; die Werte stehen in SAP SuccessFactors.
+
+**Wenn es scheitert:**
+
+| Fehlerbild | Ursache und Abhilfe |
+|---|---|
+| `CONNECTOR_CONFIGURATION_INVALID` | Gesperrtes oder nicht freigeschaltetes Feld, nicht schreibbares Objekt oder Kreislauf mit einer Quelle |
+| `TARGET_DEFINITION_MISSING` | Keine Person bzw. kein Benutzer zum Abgleichsmerkmal, oder Objekt oder Feld fehlt im Mandanten |
+| `MAPPING_VIOLATION` | Objekt nicht schreibbar, Auswahl nennt nicht alle Schlüssel, oder beim Anlegen eines Satzes fehlt ein Pflichtfeld |
+| `OPERATION_UNSUPPORTED` | Das Feld ist im Mandanten nicht änderbar |
+| `OPERATION_REJECTED` | SAP SuccessFactors lehnt den Wert ab; andere Sätze desselben Auftrags können geschrieben sein |
+| `MATCH_AMBIGUOUS` | Mehrere Personen oder mehrere Beschäftigungsverhältnisse ohne vorrangiges |
+| `INSUFFICIENT_RIGHTS` | Der technischen Identität fehlt das Recht am Feld |
+
+**Grenzen:** Zeitlich gestaffelte Angaben (etwa Namen oder Job-Daten) schreibt der Connector nicht. Für eine Identität,
+die noch nicht eingetreten ist, entsteht kein Auftrag. Hat die Identität keinen Wert, bleibt das Feld, wie es ist.
+Beim Löschen einer Identität bleiben die geschriebenen Angaben in SAP SuccessFactors.
+
+## Nachschlagen: Feldadressen in SAP SuccessFactors
+
+`Entität.Eigenschaft`, wahlweise mit Auswahl der Sätze: `Entität[Eigenschaft=Wert,…].Eigenschaft`. Die Namen sind die
+der Schnittstelle Ihres Mandanten, auch eigene Felder.
+
+| Beispiel | Bedeutung |
+|---|---|
+| `EmpEmployment.personIdExternal` | Personenkennung |
+| `EmpEmployment.startDate`, `.endDate`, `.lastDateWorked` | Eintritt und mögliche Austrittsfelder, über alle Beschäftigungsverhältnisse zusammengefasst |
+| `PerPersonal.firstName` | heute geltender, sonst nächster künftiger Stand |
+| `EmpJob.managerId` | Benutzerkennung der Vorgesetzten |
+| `PerEmail[emailType=<Wert>].emailAddress` | Adresse einer Art; den Wert liefert die Auswahlliste Ihres Mandanten |
+| `PerEmail[isPrimary=true].emailAddress` | Haupt-Adresse (nur lesend sinnvoll) |
+| `User.username` | Benutzername |
+
+Beim Schreiben nennt die Auswahl genau die Schlüssel des Objekts neben der Person (bei `PerEmail` `emailType`).
 
 ## Provisionierungsaufträge überwachen und entscheiden
 
@@ -1052,7 +1178,7 @@ darauf, dass das Feld erhalten bleibt.
 | Erstübernahme einschalten | zwei Personen des Mandanten | `TargetAdoptionPort` |
 | Erstübernahme ausschalten | eine Person, wirkt sofort | `TargetAdoptionPort` |
 | Konfiguration einer führenden Quelle | zwei Personen des Mandanten | `SourcePort` |
-| Adressen, Verweise auf Zugangsdaten, Workload-Identität, technische Konten, Pfad der Quelldatei | **allein der Betreiber** | Betreiberbindung |
+| Adressen, Verweise auf Zugangsdaten, Workload-Identität, technische Konten, Pfad der Quelldatei bzw. Mandant der Schnittstelle | **allein der Betreiber** | Betreiberbindung |
 | [Erklärung, dass Benutzer bzw. Entities eindeutig sind](#eindeutige-benutzer-und-entities-erklären) | **allein der Betreiber** | Betreiberbindung |
 | Übrige Connector-Konfiguration | **allein der Betreiber** | Ihre Konfiguration; kein Port nimmt sie von Principals an |
 
@@ -1072,6 +1198,7 @@ darauf, dass das Feld erhalten bleibt.
 | Azure RBAC | vom Connector gewählte Kennung der Rollenzuweisung | keine |
 | JDBC `APPLICATION_TABLES` | Zufallsschlüssel oder Kennzeichenspalte | Tabelle ohne beides: `ownershipMarker = NONE` |
 | JDBC `ACCOUNTS_AND_ROLES` | Kommentar der Rolle | keine |
+| SAP SuccessFactors | entfällt: Der Connector legt keine Personen an | `ownershipMarker = NONE` |
 
 ## Nachschlagen: Schema der Abbildung
 
@@ -1173,6 +1300,7 @@ Die Abbildung nennt diese Felder weder als Attribut noch als Abgleichsmerkmal od
 | `azure`, `kubernetes` | jedes Attribut; diese Ziele führen keine Benutzer | — |
 | `jdbc:postgresql`, `APPLICATION_TABLES` | die Spalte aus `statusColumn`; ist die Kontentabelle auch die der Zuordnungen, deren `roleColumn` | — |
 | `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | `LOGIN`, `VALID UNTIL`, `CONNECTION LIMIT`, `PASSWORD`, `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `INHERIT`, `REPLICATION`, `BYPASSRLS` | — |
+| `successfactors` | `status`, `endDate`, `operation`, `password`, `loginMethod`; als Attributziel außerdem alle Schlüssel (auch `userId`, `personIdExternal`), `PerPerson`, Objekte der Beschäftigung (`Emp…`) und zeitlich gestaffelte Objekte | `User.username`, `User.department`, `User.division`, `User.location`, `User.jobCode`, `isPrimary` |
 
 Bei `ldap` legt das Framework Benutzer als `inetOrgPerson` an. Felder anderer Objektklassen, etwa `uidNumber`,
 `gidNumber` und `sshPublicKey`, lassen sich deshalb nur an Einträgen schreiben, die diese Klassen schon tragen; sonst
@@ -1197,6 +1325,7 @@ Zielobjekt.
 | Kubernetes RBAC | `User`, `Group`, `ServiceAccount` | — |
 | Vault | `entity`, `group` | — |
 | JDBC | keine | `row`, `login` |
+| SAP SuccessFactors | keine | `person` |
 
 **Namen mit `system:`:** Bei Kubernetes ordnet das Framework einem Benutzer oder einer Gruppe, deren Name mit `system:`
 beginnt (gleich in welcher Schreibweise), nie etwas zu und übernimmt sie nicht, auch nicht mit erklärter Eindeutigkeit.

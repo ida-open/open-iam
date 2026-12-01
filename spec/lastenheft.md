@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.91.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.92.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-01
 
@@ -48,13 +48,14 @@ Identitätslebenszyklus, Governance, ereignisgesteuerten Prozessen, Berechnungen
   (siehe §5).
 - e) Jedes Release liefert alles, was dieses Lastenheft für das Framework spezifiziert, darunter alle Adapter
   (Persistenz für PostgreSQL, OIDC, OpenTelemetry, Messaging mit Kafka und mit NATS, Prozess mit Temporal, Integrationen
-  für Spring Boot und für Micronaut, führende Quelle aus einer CSV-Datei, Ablage außerhalb der wiederherzustellenden
-  Datenhaltung in PostgreSQL), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), die Umsetzung der Policy
-  (LH-FA-50) und das Testkit (LH-FA-16), und weist es mit beiden Kompositionen der Referenzanwendung (c)) nach, einen
-  Baustein, den keine von beiden bindet, an eigenen Testaufbauten ([Glossar](#glossar-testaufbau)). Jeder dieser
-  Bausteine hat in jedem Release seine Testumgebung und seine E2E (LH-QA-21). „Optional“ bezeichnet bei einem Baustein
-  allein die Nutzung durch den Anwender: Er muss ihn nicht einbinden, und der Baustein ist weder Voraussetzung für die
-  Nutzung des Frameworks noch Pflichtbestandteil seiner Anwendung.
+  für Spring Boot und für Micronaut, führende Quellen aus einer CSV-Datei und aus SAP SuccessFactors, Ablage außerhalb
+  der wiederherzustellenden Datenhaltung in PostgreSQL), die Connectoren aller Provisionierungsziele (LH-FA-05 f)), die
+  Umsetzung der Policy (LH-FA-50) und das Testkit (LH-FA-16), und weist es mit beiden Kompositionen der
+  Referenzanwendung (c)) nach, einen Baustein, den keine von beiden bindet, an eigenen Testaufbauten
+  ([Glossar](#glossar-testaufbau)). Jeder dieser Bausteine hat in jedem Release seine Testumgebung und seine E2E
+  (LH-QA-21). „Optional“ bezeichnet bei einem Baustein allein die Nutzung durch den Anwender: Er muss ihn nicht
+  einbinden, und der Baustein ist weder Voraussetzung für die Nutzung des Frameworks noch Pflichtbestandteil seiner
+  Anwendung.
 - f) Grundmodell ist die Installation mit mehreren Mandanten (Shared Multi-Tenancy): Eine Installation, die Einheit aus
   Datenhaltung und Prozessen, führt einen oder mehrere Mandanten als getrennte Datenräume mit einem gemeinsamen
   Typbestand. Mandantenkontext und Isolation legt LH-FA-36 fest, die Verwaltung der Mandanten LH-FA-37; die Trennung
@@ -233,9 +234,13 @@ Löschen einer mit einer führenden Quelle verknüpften Identität siehe LH-FA-4
 ausschließlich über die autoritative Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als
 pseudonymisiert deklariert (LH-FA-33), tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des
 Objekts entfernt es mit dem Objekt. Jedes Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet
-nur Objekte desselben Mandanten (LH-FA-36). Auch die Zuordnung eines Principals zu der Identität hindert das Löschen
-nicht; sie besteht nach LH-FA-24 d) fort. Die Löschung entfernt außerdem die Werte und Einträge des Objekts in einem
-angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und im Bericht der Bestandsaufnahme (LH-FA-46 e)).
+nur Objekte desselben Mandanten (LH-FA-36). Ein verwaltetes Konto in einem Ziel, das allein Angaben ändert (LH-FA-54),
+hindert das Löschen einer Identität im Zustand `DELETED` nicht, gleich wie sein jüngster Auftrag steht; das Löschen
+verwirft dessen offene Aufträge, auditiert, entfernt die Aufzeichnung des Kontos und ändert nichts im Ziel. Nicht
+zugesagt ist, dass dort geschriebene Angaben entfernt werden. Auch die Zuordnung eines Principals zu der Identität
+hindert das Löschen nicht; sie besteht nach LH-FA-24 d) fort. Die Löschung entfernt außerdem die Werte und Einträge des
+Objekts in einem angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und im Bericht der Bestandsaufnahme (LH-FA-46
+e)).
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12) und die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46)
 schreibt das Framework über Ports an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür
@@ -458,7 +463,8 @@ Betreiberanleitung muss das nennen und für den Zustellstand mehrere Kopien verl
 Fehler und Wiederholungen sind kontrolliert.
 
 - a) Gegenstand der Provisionierung je Ziel — Anlegen, Ändern, Aktivieren und Deaktivieren, Löschen, Zuordnen und
-  Entziehen — legen LH-FA-25, LH-FA-28 bis LH-FA-31 und LH-FA-44 fest; was dort nicht genannt ist, ist nicht Gegenstand.
+  Entziehen — legen LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44 und LH-FA-54 fest; was dort nicht genannt ist, ist nicht
+  Gegenstand.
   Gruppen löscht das System in keinem Ziel. Bei SCIM-, LDAP- und Active-Directory-Zielen wird eine Abbildung, die
   Identitäten, die einzigen Quellobjekte mit Lebenszyklus, auf eine Gruppenklasse des Zielsystems abbildet, als ungültig
   abgewiesen. Bei den Cloud- und Infrastruktur-Zielen (LH-FA-30) bleibt diese Abbildung zulässig; auch dann löscht das
@@ -526,17 +532,20 @@ Fehler und Wiederholungen sind kontrolliert.
   | HashiCorp Vault | `disabled` | — | `policies`, `member_entity_ids`, `member_group_ids` |
   | JDBC, Benutzer- und Rollentabellen | Spalte, über die die Abbildung deaktiviert | — | Rollenspalte, wenn die Kontentabelle auch die der Zuordnungen ist |
   | JDBC, Datenbankkonten und -rollen | `LOGIN` | `PASSWORD` | `SUPERUSER`, `CREATEROLE`, `BYPASSRLS`, `REPLICATION` |
+  | SAP SuccessFactors | `status`, `endDate`, `operation` | `password` | — |
 
   Für AWS IAM, Azure RBAC und Kubernetes RBAC nennt dieses Kriterium keine Kernfelder.
 - f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
   LDAP-Verzeichnis (ein Verzeichnisdienst; LH-FA-29), ein Active Directory (eine Domäne; LH-FA-44), jedes der Cloud- und
-  Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31); eine Gruppierung wie
+  Infrastruktur-Ziele nach LH-FA-30, je unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31) und SAP SuccessFactors
+  (ein Mandant der Schnittstelle; LH-FA-54); eine Gruppierung wie
   „Cloud- und Infrastruktur-Ziele“ dient nur der Gliederung. Jedes Release liefert den Connector jedes dieser Ziele;
   Einheit des Nachweises ist das Ziel. Ein Anwender muss keinen Connector einbinden.
 - g) Jedes Ziel hat in jedem Release eine reproduzierbare Testumgebung, an der seine Integrations-E2E (LH-QA-24,
-  LH-QA-27 bis LH-QA-30, LH-QA-36), seine Lebenszyklus-E2E (LH-QA-32) und seine Bestandsaufnahme (LH-QA-38) laufen. Für
-  Google Workspace / Cloud Identity ist sie eine reproduzierbare Emulation der Directory API; der Release-Nachweis weist
-  sie eigens als Emulation aus.
+  LH-QA-27 bis LH-QA-30, LH-QA-36, LH-QA-41), seine Lebenszyklus-E2E (LH-QA-32) und seine Bestandsaufnahme (LH-QA-38)
+  laufen. Für Google Workspace / Cloud Identity ist sie eine reproduzierbare Emulation der Directory API, für SAP
+  SuccessFactors eine reproduzierbare Emulation seiner Schnittstelle; der Release-Nachweis weist beide eigens als
+  Emulation aus.
 - h) Für das Ziel LDAP-Verzeichnis ist allein das Referenzverzeichnis (LH-RB-09) zugesagt. Active Directory ist ein
   eigenes Ziel (LH-FA-44); ein anderes Verzeichnis ist kein zugesagtes Ziel.
 - i) Die Konfiguration eines Ziels (Connector-Konfiguration, Abbildung, Geltungsbereich und Positivliste) gehört genau
@@ -622,6 +631,7 @@ Fehler und Wiederholungen sind kontrolliert.
   | Kubernetes RBAC | Benutzer, Gruppen, Dienstkonten | — |
   | HashiCorp Vault | Entities, Gruppen | — |
   | JDBC-Datenbank | keine | Datenbankkonten, Benutzerzeilen |
+  | SAP SuccessFactors | keine | Personen mit ihren Benutzern |
 
   Ein [Service-Account](#glossar-service-account) bei Keycloak (LH-FA-25 f)) ist ein Benutzer, und seine Klasse ist
   keine Mehrnutzerklasse. Dennoch ist eine Rolle mit Rechten dort für seine Identität genehmigungspflichtig wie bei
@@ -665,7 +675,8 @@ Fehler und Wiederholungen sind kontrolliert.
   außerhalb des Geltungsbereichs oder der Abbildung, die technische Identität selbst, ein Löschen, das die Abbildung
   nicht zulässt, ein Feld, dessen verlangten Inhalt das System nicht bestimmen kann, eine Verbindung, die nicht zustande
   kommt, ein Zielsystem, das den Entzug abweist, ein Connector, der die Arbeit verweigert (LH-FA-25 e)), und ein
-  überholter oder verworfener Auftrag. Nicht erfasst ist außerdem ein Entzug, der den Klartext eines pseudonymisierten
+  überholter oder verworfener Auftrag. Nicht erfasst ist das Entfernen eines Werts in einem Ziel, das keine Werte
+  entfernt (LH-FA-54 a)). Nicht erfasst ist außerdem ein Entzug, der den Klartext eines pseudonymisierten
   Werts braucht, solange das Zusatzwissen (LH-FA-33) nicht verfügbar ist; er braucht ihn allein, um das Objekt zu
   adressieren, um zurückzunehmende Werte zu bestimmen oder um beim Ersetzen eines Objekts ein Feld mitzusenden, das das
   Zielsystem beim Lesen nicht liefert. Neue Rechte, also neue Zuordnungen, das Aktivieren und das Schreiben eines Werts
@@ -786,13 +797,14 @@ Fehler und Wiederholungen sind kontrolliert.
   verwaltet. Wenn: Aufträge ausgeführt oder der Zielbestand abgeglichen wird. Dann: bleiben sie unverändert; sie werden
   höchstens gemeldet und nie geändert, deaktiviert oder gelöscht.
 - **Boundary (Entzug):** Gegeben: Der Sollzustand verlangt den Entzug einer Zuordnung, die Deaktivierung oder das
-  Löschen eines verwalteten Objekts, soweit der Gegenstand des Ziels (LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44) diese
+  Löschen eines verwalteten Objekts, soweit der Gegenstand des Ziels (LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44,
+  LH-FA-54) diese
   Operation vorsieht. Wenn: der Auftrag ausgeführt wird. Dann: ist der Entzug im Zielsystem umgesetzt und durch Lesen
   verifiziert; eine Wiederholung erzeugt keine weitere Wirkung.
 - **Boundary (Lieferung):** Gegeben: Ein Release-Kandidat. Wenn: der Release-Nachweis erstellt wird. Dann: führen
   Publikationsmanifest und Artefakte den Connector jedes Ziels nach f), und der Release-Nachweis führt je Ziel den
-  bestandenen Lauf seiner Integrations-E2E und seiner Lebenszyklus-E2E; die Testumgebung für Google Workspace / Cloud
-  Identity ist als Emulation ausgewiesen.
+  bestandenen Lauf seiner Integrations-E2E und seiner Lebenszyklus-E2E; die Testumgebungen für Google Workspace / Cloud
+  Identity und SAP SuccessFactors sind als Emulation ausgewiesen.
 - **Negative (Lieferung unvollständig):** Gegeben: Ein Release-Kandidat, in dem für ein Ziel nach f) das Artefakt des
   Connectors oder sein Eintrag im Publikationsmanifest fehlt oder der Lauf seiner Integrations-E2E oder Lebenszyklus-E2E
   fehlt, nicht ausgeführt oder fehlgeschlagen ist. Wenn: das Release-Gate läuft. Dann: schlägt es fehl und nennt das
@@ -1495,7 +1507,8 @@ Kafka, NATS, Spring, Micronaut oder Netzwerk nutzbar; eine Komposition liefert d
 
 - a) Jedes Release veröffentlicht alle Artefakte: den BLF-Kern, die IAM-/IGA-Module, die Adapter für Persistenz
   (PostgreSQL), OIDC, OpenTelemetry, Messaging (Kafka und NATS) und Prozess (Temporal), die Integrationen für Spring
-  Boot und Micronaut, den Adapter der führenden Quelle (CSV-Datei, LH-FA-45), den Adapter der Ablage außerhalb der
+  Boot und Micronaut, die Adapter der führenden Quellen (CSV-Datei, LH-FA-45; SAP SuccessFactors, LH-FA-53), den
+  Adapter der Ablage außerhalb der
   wiederherzustellenden Datenhaltung (PostgreSQL, LH-FA-02), die Connectoren aller Provisionierungsziele (LH-FA-05 f)),
   die Umsetzung der Policy (LH-FA-50), das Testkit und die BOMs; jedes Artefakt außer einem BOM ist im BOM seines Teils
   (BLF oder IAM, LH-FA-17) verwaltet und trägt SBOM bzw. Metadaten-Nachweis (LH-FA-18) und Provenienz (LH-FA-19); jeder
@@ -2488,7 +2501,8 @@ Grund der Deaktivierung (`lifecycleReason`), eine geschlossene, codierte Menge o
 (LH-FA-05) unabhängig. Der Zustand `DELETED` bedeutet, dass die verwalteten Konten der Identität in den Zielen gelöscht
 sind, soweit Gegenstand und Abbildung des Ziels das Löschen zulassen; die Identität selbst bleibt im System bestehen,
 ihr Löschen regelt LH-FA-02 mit LH-RB-12. Zustand und Grund bestimmen den Sollzustand der verwalteten Konten in jedem
-Ziel (LH-FA-05, LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44); ein Connector kennt und wertet den Grund nicht, und der
+Ziel (LH-FA-05, LH-FA-25, LH-FA-28 bis LH-FA-31, LH-FA-44, LH-FA-54); ein Connector kennt und wertet den Grund nicht,
+und der
 Grund wird in keinem Zielsystem gespeichert. Jeder Übergang unterliegt der Policy (Deny-by-default, LH-FA-06);
 ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
 
@@ -2514,6 +2528,10 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
   nicht die einer von ihr verantworteten Dienstidentität, beendet die von ihr festgelegten Vertretungen (LH-FA-39 l)),
   und offene Änderungen, die die Person vorgelegt hat, werden währenddessen nicht freigegeben (LH-FA-06 m)). Nach einem
   Restore (LH-QA-08) gilt eine im Verlustfenster gesetzte Sicherheitssperre nicht; der Betreiber setzt sie erneut.
+
+**Ziel, das allein Angaben ändert:** In SAP SuccessFactors (LH-FA-54) wirken die Gründe und die Löschfrist nicht:
+Für eine Identität in `DISABLED` oder `DELETED` schreibt das System dort nichts, und die Person und ihr Benutzer
+bleiben, wie sie sind.
 
 **Active Directory:** Ein dort neu angelegtes Konto ist deaktiviert und ohne Passwort, auch bei einer Rückkehr nach der
 Löschung; Passwort und erstes Aktivieren sind Sache des Betriebs der Active Directory (LH-FA-44 d)). Das spätere
@@ -4048,8 +4066,9 @@ Verzeichnisdienst.
 bei auffälligen Verlusten nichts ohne Freigabe an.
 
 - a) Die Konfiguration einer führenden Quelle gehört genau einem Mandanten (LH-FA-36); die Quelle ist über einen Driven
-  Port angebunden (LH-FA-21). Ausgeliefert wird genau ein Adapter: eine CSV-Datei (RFC 4180, UTF-8, mit Kopfzeile), die
-  der Betreiber bereitstellt. Weitere Quellen sind eigene Adapter mit dem Testkit. Die Quelle ist eine Vertrauensgrenze
+  Port angebunden (LH-FA-21). Ausgeliefert werden genau zwei Adapter: einer für eine CSV-Datei (RFC 4180, UTF-8, mit
+  Kopfzeile), die der Betreiber bereitstellt, und einer für SAP SuccessFactors (LH-FA-53). Weitere Quellen sind eigene
+  Adapter mit dem Testkit. Die Quelle ist eine Vertrauensgrenze
   (LH-FA-13), und ihre Daten sind unvertrauenswürdig (LH-FA-15). Den Schutz der Quelldatei vor unbefugter Änderung
   stellt der Betreiber sicher; er ist eine Pflichtkonfiguration („Quelldatei schützen“), die die Betreiberanleitung
   nennt, und das System ersetzt ihn nicht. Den Ort der Datei bzw. den Zugang zur Quelle samt Zugangsdaten legt allein
@@ -4291,9 +4310,10 @@ bei auffälligen Verlusten nichts ohne Freigabe an.
   und gelöscht und eine andere entknüpft. Wenn: die Datenhaltung wiederhergestellt wird und ein Lauf beide Datensätze
   liefert. Dann: entsteht keine Identität und keine Verknüpfung, und beide sind als gesperrt ausgewiesen.
 
-**Out-of-Scope:** Rollen oder Berechtigungen aus Quellen; Passwörter; das Zurückschreiben in die Quelle; Delta- oder
-Ereignisübernahme; weitere ausgelieferte Quell-Connectoren (Personalprodukte, Datenbank, Verzeichnis); mehrere Quellen
-für eine Identität; das System als SCIM-Server (LH-FA-28).
+**Out-of-Scope:** Rollen oder Berechtigungen aus Quellen; Passwörter; das Zurückschreiben in die Quelle durch den
+Quell-Adapter oder einen Lauf (in SAP SuccessFactors schreibt allein der Connector, LH-FA-54); Delta- oder
+Ereignisübernahme; weitere ausgelieferte Quell-Adapter (andere Personalprodukte, Datenbank, Verzeichnis); mehrere
+Quellen für eine Identität; das System als SCIM-Server (LH-FA-28).
 
 ---
 
@@ -5111,6 +5131,147 @@ und andere Gegenstände außerhalb des Objektmodells.
 
 ---
 
+#### LH-FA-53 — SAP SuccessFactors als führende Quelle
+
+**Beschreibung:** [SAP SuccessFactors](#glossar-sap-successfactors) ist eine führende Quelle (LH-FA-45): Ein
+ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
+
+- a) Es gelten die Regeln von LH-FA-45. Je Person liefert der Adapter höchstens einen Datensatz, auch bei mehreren
+  Beschäftigungsverhältnissen. Personen ohne Beschäftigungsverhältnis, etwa Angehörige, liefert er nicht. Voraussetzung
+  ist ein Mandant, der Personen und Beschäftigungsverhältnisse in Employee Central führt; das gilt auch für LH-FA-54.
+- b) Welche Objekte und Felder die Quelle liest, auch eigene, und mit welchem Auswahlwert, etwa welcher Art einer
+  E-Mail-Adresse, legt die Abbildung der Quelle fest. Der Adapter setzt dafür keine bestimmte Konfiguration des
+  Mandanten in SAP SuccessFactors voraus. Nennt die Abbildung ein Objekt oder Feld, das der Mandant nicht führt,
+  scheitert der Lauf ohne Änderung. Gibt es für eine Angabe einer Person mehrere gewählte Sätze mit verschiedenen
+  Werten oder mehrere Beschäftigungsverhältnisse ohne ein vorrangiges mit verschiedenen Werten, wird ihr Datensatz
+  abgewiesen; geraten wird nicht. Vorrangig ist das einzige laufende Beschäftigungsverhältnis, unter mehreren
+  laufenden das in SAP SuccessFactors als vorrangig gekennzeichnete, ohne laufendes das zuletzt beendete. Eintritts- und
+  Austrittsdatum werden nach c) zusammengefasst.
+- c) Die Quelle liefert Eintritts- und Austrittsdatum, auch künftige, soweit SAP SuccessFactors sie führt. Von zeitlich
+  gestaffelten Angaben zählt der heute geltende Stand, ohne einen solchen der nächste künftige, sonst der letzte
+  vergangene. Welches Feld das Austrittsdatum trägt, legt die Abbildung fest; es gilt als letzter Tag (LH-FA-48 c)). Ein
+  Austrittsdatum liefert der Adapter nur, wenn jedes Beschäftigungsverhältnis der Person eines trägt. Nicht zugesagt
+  ist, dass SAP SuccessFactors künftig eintretende und ausgetretene Personen und künftige Austritte liefert.
+- d) Der Vollbestand wird vollständig gelesen, oder der Lauf scheitert ohne Änderung; ein Teilbestand wird nie
+  verwendet. Meldet die Schnittstelle eine Ratengrenze, wartet der Adapter begrenzt und scheitert danach. Nicht
+  zugesagt ist, dass die gelesenen Objekte denselben Zeitpunkt wiedergeben, und eine Dauer des Laufs.
+- e) Der Adapter schreibt nie in SAP SuccessFactors. Adresse, Mandant der Schnittstelle und Zugangsdaten legt allein
+  der Betreiber fest (LH-FA-45 a)). Pflichtkonfiguration „Rechte im Quellsystem begrenzen“: Die technische Identität
+  hat allein lesende Rechte an dem, was die Abbildung braucht. Die Betreiberanleitung nennt sie; das System ersetzt und
+  prüft sie nicht. Voraussetzung ist, dass die technische Identität jedes abgebildete Feld jeder Person lesen darf; ein
+  ihr verborgenes Feld kann wie ein leeres wirken, begrenzt durch die Schutzschwellen (LH-FA-45 e)).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine freigegebene Quelle auf SAP SuccessFactors, deren erster Lauf angewandt ist, und seitdem
+  eine neue Person mit künftigem Eintritt, bei einer verknüpften eine geänderte dienstliche E-Mail-Adresse der in der
+  Abbildung gewählten Art und ein geändertes eigenes Feld. Wenn: zwei Läufe erfolgen. Dann: legt der erste die neue
+  Identität im Zustand `PLANNED` an und übernimmt beide Änderungen, und der zweite meldet alle als unverändert.
+- **Boundary (Austritt und zeitlich gestaffelte Angaben):** Gegeben: Eine verknüpfte Person, deren einziges
+  Beschäftigungsverhältnis im abgebildeten Feld ein künftiges Austrittsdatum trägt, eine künftig eintretende, deren
+  abgebildete Angabe erst künftig gilt, und eine mit einer heute und einer künftig geltenden. Wenn: ein Lauf erfolgt.
+  Dann: erhält die erste das Austrittsdatum und bleibt bis dahin aktiv, die zweite die künftige Angabe und die dritte
+  die heute geltende.
+- **Boundary (mehrere Beschäftigungsverhältnisse):** Gegeben: Eine Person mit einem beendeten und einem laufenden und
+  eine mit zwei laufenden Beschäftigungsverhältnissen ohne ein vorrangiges, die sich in einem abgebildeten Feld
+  unterscheiden. Wenn: ein Lauf erfolgt. Dann: liefert er für die erste einen Datensatz ohne Austrittsdatum; der der
+  zweiten ist abgewiesen, und sie wird nicht als verschwunden geführt.
+- **Boundary (Seiten und Ratengrenze):** Gegeben: Mehr Personen, als eine Antwortseite fasst, und eine Schnittstelle,
+  die eine Ratengrenze meldet, einmal vorübergehend und einmal dauerhaft. Wenn: Läufe erfolgen. Dann: liest der erste
+  jede Person genau einmal, und der zweite scheitert ohne Änderung.
+- **Negative (Teilbestand):** Gegeben: Eine fehlende Folgeseite, eine Antwort ohne bestätigte gleichbleibende
+  Seitenfolge, ein abgebildetes Feld, das der Mandant nicht führt, und ungültige Zugangsdaten. Wenn: je ein Lauf
+  erfolgt. Dann: scheitert jeder mit einer eindeutigen Fehlerkennung ohne Änderung, und niemand wird als verschwunden
+  geführt.
+- **Negative (nur lesend):** Gegeben: Läufe und Probeläufe der Quelle. Wenn: die Aufrufe an der Schnittstelle erfasst
+  werden. Dann: ist keiner schreibend.
+- **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung der Release-Dokumentation. Wenn: sie geprüft wird
+  und die Pflichtkonfiguration „Rechte im Quellsystem begrenzen“ fehlt. Dann: schlägt das Release-Gate fehl.
+
+**Out-of-Scope:** Delta- oder Ereignisübernahme; Bewerber und Angehörige als Identitäten; Objekte, für die die
+Schnittstelle keine gleichbleibende Seitenfolge bestätigt, etwa generische Objekte; das Anlegen von
+Organisationseinheiten; Mandanten ohne Employee Central; andere Personalprodukte.
+
+---
+
+#### LH-FA-54 — SAP SuccessFactors als Provisionierungsziel
+
+**Beschreibung:** SAP SuccessFactors ist ein Provisionierungsziel (LH-FA-05 f)): Ein Connector ändert Angaben an
+vorhandenen Personen und ihren Benutzern und verifiziert sie durch Lesen (Randbedingung: LH-RB-17).
+
+- a) Gegenstand ist allein das Ändern: das Setzen und Ersetzen eines Werts, auch eines noch nicht gesetzten, etwa einer
+  dienstlichen E-Mail-Adresse oder eines Benutzernamens. Fehlt dafür der Satz, der den Wert trägt, etwa eine
+  E-Mail-Adresse der gewählten Art, legt der Connector ihn an. Er legt nie eine Person, ein Beschäftigungsverhältnis
+  oder einen Benutzer an, aktiviert, deaktiviert und löscht keine, ordnet nichts zu, entzieht nichts, löscht keinen
+  Satz und entfernt keinen Wert: Hat die Identität für ein abgebildetes Attribut keinen Wert, bleibt das Feld
+  unverändert. Zeitlich gestaffelte Angaben und die Objekte, die Person und Beschäftigungsverhältnis begründen, schreibt
+  er nicht.
+- b) Welche Objekte und Felder er schreibt, auch eigene, und mit welchen Auswahlwerten, legt die Abbildung des Ziels
+  fest (Freigabe: LH-FA-05 l)). Vor dem Schreiben prüft das System gegen die Metadaten des Mandanten, dass Objekt und
+  Feld vorhanden und änderbar sind und beim Anlegen eines Satzes jedes Pflichtfeld bedient ist; sonst schreibt der
+  Auftrag nichts und endet im dauerhaften Fehlerstatus (LH-FA-05 d)).
+- c) Der Connector sendet allein Schreibvorgänge, die nach der Beschreibung der Schnittstelle nur das Genannte ändern;
+  ein Schreiben, das vorhandene Sätze oder Zeitscheiben als Ganzes ersetzt oder löscht, sendet er nie.
+- d) Es gelten die gesperrten Felder nach LH-FA-05 e). Ein Attribut lässt sich außerdem nicht auf einen Schlüssel eines
+  Objekts legen; als Abgleichsmerkmal, das allein gelesen wird, darf ein Schlüssel dienen. Der Benutzername ist nur mit
+  Freischaltung abbildbar.
+- e) Kein Kreislauf: Eine Angabe, die eine führende Quelle desselben Mandanten aus SAP SuccessFactors liest und bei
+  jedem Lauf verwendet (geführtes Attribut, Korrelationsmerkmal, Eintritts- und Austrittsdatum, Organisationseinheit,
+  Vorgesetzte), schreibt der Connector nicht. Wird die Abbildung des Ziels oder die Konfiguration der Quelle vorgelegt
+  oder freigegeben und träfe beides zusammen, wird abgewiesen. Als dieselbe Angabe gilt alles, was nicht nachweislich
+  verschieden ist; zwei verschiedene Arten einer E-Mail-Adresse sind verschieden. Nicht zugesagt ist, dass das System
+  Angaben erkennt, die SAP SuccessFactors selbst ineinander überträgt, und die Angaben eines eigenen Adapters oder
+  Connectors prüft.
+- f) Welche Person gemeint ist, bestimmt das Abgleichsmerkmal der Abbildung (Default: die Personenkennung). Trifft es
+  keine Person, wird nichts angelegt, und der Auftrag endet im dauerhaften Fehlerstatus; trifft es mehrere, kommt der
+  Auftrag in Quarantäne. Als Konto dieses Ziels gilt eine Person mit Beschäftigungsverhältnis samt ihren Benutzern;
+  übernommen wird sie allein nach LH-FA-05 j).
+- g) Erfolgreich ist ein Auftrag nur, wenn jedes verlangte Feld bestätigt und durch Lesen verifiziert ist. Meldet die
+  Schnittstelle für einen Satz einen Fehler, auch bei insgesamt erfolgreicher Antwort, gilt dieser Teil als
+  gescheitert.
+- h) Die Pflichtkonfiguration „Rechte im Ziel begrenzen“ (LH-FA-05 e)) gibt der technischen Identität zum Schreiben
+  allein Rechte an den abgebildeten Feldern, kein Recht, alle Objekte zu schreiben oder Beschäftigtendaten zu
+  importieren. Voraussetzung ist, dass kein anderer Abgleich von SAP SuccessFactors die geschriebenen Felder
+  überschreibt.
+
+**Akzeptanzkriterien:**
+
+- **Happy Path:** Gegeben: Eine vorhandene, zugeordnete Person ohne dienstliche E-Mail-Adresse und eine freigegebene
+  Abbildung ohne eigene Angabe zum Abgleichsmerkmal, die ein Attribut auf die Adresse einer gewählten Art, eines auf ein
+  eigenes Feld und freigeschaltet eines auf den Benutzernamen legt. Wenn: der Auftrag läuft. Dann: sind die drei Werte
+  gesetzt und durch Lesen verifiziert, und alle anderen Felder und Sätze der Person sind unverändert.
+- **Boundary (Wiederholung):** Gegeben: Eine Person mit E-Mail-Adressen mehrerer Arten und mehreren Zeitscheiben anderer
+  Angaben. Wenn: der Auftrag nach einem Timeout wiederholt wird. Dann: entsteht kein zweiter Satz, und kein nicht
+  genannter Satz und keine Zeitscheibe ist geändert.
+- **Boundary (Teilfehler):** Gegeben: Eine Schnittstelle, die für einen von zwei Sätzen einen Fehler meldet und
+  insgesamt Erfolg. Wenn: der Auftrag läuft. Dann: gilt er nicht als erfolgreich und endet nach LH-FA-05 d).
+- **Boundary (Lebenszyklus):** Gegeben: Eine Identität mit verwaltetem Konto in SAP SuccessFactors. Wenn: sie
+  nacheinander unter jedem Grund deaktiviert wird, die Löschfrist abläuft und sie gelöscht wird. Dann: gibt es keinen
+  schreibenden Aufruf, die Person im Ziel ist unverändert, und das Löschen gelingt.
+- **Boundary (leeres Attribut):** Gegeben: Ein abgebildetes Attribut ohne Wert und ein Feld mit Wert im Ziel. Wenn: der
+  Auftrag läuft. Dann: bleibt der Wert, und kein Aufruf entfernt ihn.
+- **Negative (keine oder mehrere Personen):** Gegeben: Ein Abgleichsmerkmal, das keine Person, allein eine Person ohne
+  Beschäftigungsverhältnis bzw. zwei Personen trifft. Wenn: der Auftrag läuft. Dann: wird nichts angelegt und nichts
+  geschrieben; er endet in den beiden ersten Fällen im dauerhaften Fehlerstatus und im dritten in Quarantäne.
+- **Negative (Metadaten):** Gegeben: Ein nicht vorhandenes, ein nicht änderbares Feld und ein anzulegender Satz mit
+  einem nicht bedienten Pflichtfeld. Wenn: je ein Auftrag läuft. Dann: wird nichts geschrieben, und jeder endet im
+  dauerhaften Fehlerstatus.
+- **Negative (gesperrt):** Gegeben: Abbildungen, die ein Attribut auf einen Objektschlüssel, auf das Löschkennzeichen,
+  auf ein Objekt des Beschäftigungsverhältnisses, auf eine zeitlich gestaffelte Angabe und ohne Freischaltung auf den
+  Benutzernamen legen. Wenn: sie vorgelegt und, wo die Abweisung die Metadaten braucht, ausgeführt werden. Dann: wird
+  keine von ihnen im Ziel wirksam; jede endet mit einer eindeutigen Fehlerkennung.
+- **Negative (Kreislauf):** Gegeben: Eine freigegebene Quelle, die die E-Mail-Adresse einer Art führt, und eine
+  freigegebene Abbildung des Ziels, die den Benutzernamen schreibt. Wenn: eine Abbildung vorgelegt wird, die diese
+  Adresse schreibt, und eine Konfiguration der Quelle, die den Benutzernamen führt. Dann: werden beide abgewiesen; eine
+  Abbildung, die die Adresse einer anderen Art schreibt, wird angenommen.
+
+**Out-of-Scope:** Anlegen, Aktivieren, Deaktivieren und Löschen von Personen, Beschäftigungsverhältnissen und Benutzern;
+das Entfernen von Werten und Sätzen; zeitlich gestaffelte Angaben; Rollen, Berechtigungen und Passwörter; die Verwaltung
+der Anmeldung; Onboarding-Dienste;
+Mandanten ohne Employee Central; andere Personalprodukte.
+
+---
+
 ### 3.2 Nachweis durch die Referenzanwendung und die Testaufbauten
 
 Anforderungen an den Nachweis: Sie legen fest, wie die Funktionen und Qualitäten des Frameworks geprüft werden. Träger
@@ -5591,7 +5752,7 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Dokumentation). Eine Funktion ohne Szenario blockiert die Freigabe. Die Funktion jedes Provisionierungsziels (LH-FA-05
   f)) und die jeder weiteren Komposition ist in jedem Release belegt. Die Funktionen nach LH-FA-38 bis LH-FA-43 und
   LH-FA-52 weist zusätzlich die Governance-E2E nach (LH-QA-37), die nach LH-FA-45 bis LH-FA-49 zusätzlich LH-QA-38; sie
-  ist auch die E2E des Adapters der führenden Quelle. Die Funktionen nach LH-FA-50 und LH-FA-51 weist zusätzlich
+  ist auch die E2E der Adapter der führenden Quellen. Die Funktionen nach LH-FA-50 und LH-FA-51 weist zusätzlich
   LH-QA-40 nach; sie ist auch die E2E der Umsetzung der Policy. Jeder Baustein eines Release nach LH-FA-16 a) (jeder
   Adapter, jeder Connector, die Umsetzung der Policy und das Testkit) hat in jedem Release seine Testumgebung und seine
   E2E; ein fehlender, nicht ausgeführter oder fehlgeschlagener Lauf blockiert die Freigabe. Ausdrücklich ausgenommen
@@ -5685,7 +5846,8 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
 
 - **Anforderung:** Der Lebenszyklus der Identität (LH-FA-32) ist in jedem Release je Komposition reproduzierbar
   nachgewiesen: gegen ein Fake-Zielsystem mit Effektjournal und für jedes Ziel gegen dessen Testumgebung (LH-QA-24,
-  LH-QA-27 bis LH-QA-30, LH-QA-36) mit deterministischen Fixtures und einer steuerbaren Uhr, ohne reale Wartezeit.
+  LH-QA-27 bis LH-QA-30, LH-QA-36, LH-QA-41) mit deterministischen Fixtures und einer steuerbaren Uhr, ohne reale
+  Wartezeit.
   Pflichtfälle sind Austritt bis Löschung, Rückkehr vor und nach Ablauf der Löschfrist, Beurlaubung mit und ohne
   Rückkehrdatum, Sicherheitssperre mit zulässigem und unzulässigem Aufheben, Wechsel des Grundes (nach `LEFT` und nach
   `SECURITY_HOLD`) und das Wiederaktivieren je Ziel; Eintritts- und Austrittsdatum und den Zustand `PLANNED` weist
@@ -5695,7 +5857,8 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Kriterien aus LH-FA-32; je Ziel Verifikation durch Lesen im Ziel (Deaktivieren, Reaktivieren derselben Konten,
   Löschen, neue Konten nach Löschung, Entzug der Zuordnungen in einem Ziel ohne Deaktivieren; in Active Directory neue
   Konten deaktiviert und ohne Passwort, Reaktivieren mit einem von der Fixture gesetzten Passwort und abgelehntes
-  Reaktivieren ohne Passwort im dauerhaften Fehlerstatus, LH-FA-44 d)); Wiederholung des zeitgesteuerten Übergangs und
+  Reaktivieren ohne Passwort im dauerhaften Fehlerstatus, LH-FA-44 d); in SAP SuccessFactors kein schreibender Aufruf
+  bei einem Wechsel nach `DISABLED` oder `DELETED`, LH-FA-54); Wiederholung des zeitgesteuerten Übergangs und
   Nachholen nach einem Ausfall; Payload-Scanner nach LH-RB-12 über Zielsysteme, Logs, Telemetrie und Fehlermeldungen mit
   dem Grund jedes Falls; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
@@ -5841,6 +6004,19 @@ sind die Referenzanwendung und die Testaufbauten ([Glossar](#6-glossar):
   Modells (Rollen, vererbte Beziehungen, Verbote, Bedingungen) und des Bestands, Größe von Stapel und Listen, Dauer je
   Abfrageart und Fehlern, auf dem Runner und mit der Datenhaltung nach LH-QA-05; Gegenproben: ein entfernter Test bzw.
   Runner, eine entfernte Messung und eine Liste, die von der Einzelentscheidung abweicht, lassen das Gate fehlschlagen.
+
+#### LH-QA-41 — Reproduzierbare SAP-SuccessFactors-Integrations-E2E
+
+- **Anforderung:** Die Integrations-E2E des Quell-Adapters (LH-FA-53) und des Connectors (LH-FA-54) laufen in jedem
+  Release je Komposition reproduzierbar mit deterministischen Fixtures gegen eine Emulation der Schnittstelle; ein
+  fehlender, nicht ausführbarer, nicht ausgeführter oder fehlgeschlagener Test bzw. Runner blockiert das Gate und gilt
+  nie als bestanden.
+- **Messmethode:** Reproduzierbare Emulation, die das Zugriffstoken prüft; der Bericht weist aus, dass sie das
+  dokumentierte Protokollverhalten und nicht das Verhalten von SAP SuccessFactors belegt; ein Lauf gegen einen
+  Test-Mandanten ist eine zusätzliche, nicht verlangte Prüfung; Zielzustands- und Audit-Assertions je Komposition;
+  Pflichtinhalt sind die Kriterien aus LH-FA-53, LH-FA-54 und LH-FA-05 (Drift, Fremdbestand, Rechtegrenze, Quarantäne
+  und manuelle Entscheidung) und die Betreiberanleitung; die Wirkung des Lebenszyklus weist zusätzlich LH-QA-32 nach,
+  die Bestandsaufnahme LH-QA-38; Gegenprobe: ein entfernter Test bzw. Runner lässt das Gate fehlschlagen.
 
 ### 4.3 Randbedingungen
 
@@ -6020,14 +6196,27 @@ bleibt vergeben.
   (LH-QA-36) einschließlich des Negativfalls, in dem ohne Transportabsicherung keine Verbindung aufgebaut und keine
   Zugangsdaten übertragen werden.
 
+#### LH-RB-17 — SAP-SuccessFactors-Schnittstelle
+
+- **Art:** technisch
+- **Vorgabe:** Die Anbindung von [SAP SuccessFactors](#glossar-sap-successfactors) erfolgt über dessen öffentlich
+  dokumentierte OData-Schnittstelle mit Transportabsicherung. Die Anmeldung erfolgt allein über OAuth 2.0 oder OpenID
+  Connect mit Zugriffstoken, nie mit Benutzername und Passwort an der Schnittstelle (HTTP Basic). Die Schnittstelle
+  gehört zum Threat Model (LH-FA-13). Ein Anwender muss SAP SuccessFactors nicht anbinden. Anforderung: LH-FA-53,
+  LH-FA-54.
+- **Nachweis:** Integrations-E2E (LH-QA-41) einschließlich der Negativfälle, in denen ein Aufruf ohne gültiges
+  Zugriffstoken abgewiesen wird, ohne Transportabsicherung keine Verbindung entsteht und die Konfiguration keine Angabe
+  für eine Anmeldung mit Benutzername und Passwort an der Schnittstelle annimmt.
+
 ## 5. Globale Out-of-Scope-Punkte
 
 Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte braucht eine Änderung des Lastenhefts.
 
 - Keine Ausführung kundeneigener Skripte, Plugins oder beliebiger SQL-Abfragen.
 - Keine eingehende Provisionierung durch fremde Systeme (das System als SCIM-Server): Übernommen wird allein aus
-  führenden Quellen, die das System liest (LH-FA-45), ohne Zurückschreiben; ausgeliefert wird als Quell-Adapter allein
-  die CSV-Datei.
+  führenden Quellen, die das System liest (LH-FA-45); ausgeliefert werden als Quell-Adapter allein die CSV-Datei und SAP
+  SuccessFactors (LH-FA-53). Zurück schreibt das System in eine Quelle allein als Provisionierungsziel mit dessen Regeln
+  (LH-FA-54).
 - Keine Definition, Änderung oder Entfernung von Objekttypen und Feldern durch Administratoren zur Laufzeit: Typen
   werden im Code deklariert (LH-FA-01); die Metadaten-API schreibt keine Typen und liest sie nur.
 - Keine Veröffentlichung eines neuen Stands der Typen in einer laufenden Anwendung ohne Neustart und keine Migration des
@@ -6166,6 +6355,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-sammelanfrage"></a>Sammelanfrage | Mehrere gemeinsam eingereichte [Zugriffsanfragen](#glossar-zugriffsanfrage) für eine Identität mit einer Begründung und gemeinsamer Sammelkennung; genehmigt und ausgeführt wird jede für sich (LH-FA-39 n)) |
 | <a id="glossar-scim"></a>SCIM | System for Cross-domain Identity Management 2.0 (RFC 7642–7644); Standardprotokoll zur Provisionierung von Benutzern und Gruppen. Das System tritt nur als Client auf (LH-FA-28) |
 | <a id="glossar-secret-verwaltung"></a>Secret-Verwaltung | Ablage von Zugangsdaten und Schlüsseln außerhalb des Frameworks, aus der das Framework sie über einen Port bezieht, getrennt von Aufträgen, Abbildung, Audit und Telemetrie; wie sie abgelegt sind, legt das Framework nicht fest |
+| <a id="glossar-sap-successfactors"></a>SAP SuccessFactors | Personalsystem von SAP; führende Quelle (LH-FA-53) und Provisionierungsziel (LH-FA-54) über seine OData-Schnittstelle (LH-RB-17) |
 | <a id="glossar-security-officer"></a>Security Officer | Rolle `security-officer` im laufenden System: eine feste Systemrolle je Mandant außerhalb des Rollenkatalogs mit benannter Vertretung, deren Zuteilung bei der Anwendung liegt (LH-FA-38 g)); hebt eine Sicherheitssperre einer Identität auf (LH-FA-32), genehmigt Ausnahmen der Funktionstrennung (LH-FA-40), nimmt den fälligen Austritt einer gesperrten Identität vor (LH-FA-48 c)) ändert ein fälliges Austrittsdatum (LH-FA-48 d)) und entscheidet eskalierte Rezertifizierungen (LH-FA-42), jeweils soweit die Policy es ihm ausdrücklich erlaubt (LH-FA-06 i)); verantwortet im Mandanten, wer Regelpakete freigeben darf (LH-FA-14), und die Policy der Keycloak-Anbindung (LH-FA-25 e)), wobei der Weg zum Ändern beider bei der Anwendung liegt. An ihn werden der Wegfall der Verantwortlichen einer Dienstidentität (LH-FA-49 b)) und das Anhalten eines Laufs einer führenden Quelle (LH-FA-45 e)) eskaliert. Nicht der [Security Owner](#glossar-security-owner) des Projekts |
 | <a id="glossar-security-owner"></a>Security Owner | Rolle im Projekt (Threat Model, Release, Repository) mit benannter Vertretung, die im Ein-Personen-Betrieb (LH-QA-18 f)) fehlen darf, keine Rolle im laufenden System; verantwortet Threat Model, Risikoakzeptanz, Ausnahmefreigaben und den Abgleich nach LH-RB-14. Sie verleiht keine Berechtigung eines Mandanten; nicht der [Security Officer](#glossar-security-officer) |
 | <a id="glossar-service-account"></a>Service-Account | Benutzer, unter dem ein Client eines Keycloak-Realms selbst Tokens erhält; Client und Service-Account legt der Betrieb an. Rechte erhält er über eine [Dienstidentität](#glossar-identitaetsart) und allein aus genehmigten Anfragen (LH-FA-25, LH-FA-39) |
@@ -6305,3 +6495,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |
 | 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt; eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung; Distinguished Names nie als Namen, Höchstzahl der Verweise je Aufruf, kein Aufrufertext im Audit, Zuordnung in der Schreibweise des Aufrufs; fest gesperrt sind die je Ziel festgelegten Felder, ohne Zusage der Vollständigkeit (LH-FA-05, LH-FA-29, LH-FA-33, LH-FA-50) | — |
 | 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium; Entzüge: ausgenommen ist ein Entzug, der den Klartext eines pseudonymisierten Werts braucht, solange das Zusatzwissen nicht verfügbar ist, mit Akzeptanzkriterium (LH-FA-05) | — |
+| 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |

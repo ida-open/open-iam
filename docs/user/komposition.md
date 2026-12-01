@@ -673,9 +673,10 @@ Release-Dokumentation. Wer `blf-micronaut` nicht einbindet, braucht dessen höhe
 | `open-iam-governance` | Zugriffsanfragen, Vertretungen, Funktionstrennung, Rezertifizierung, Berichte; ohne es sind Rollen mit Genehmigung nicht zuweisbar |
 | `open-iam-provisioning` | Sollzustand, Aufträge, Abbildungen, Bestandsaufnahme |
 | `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | [Typartefakte](#nachschlagen-verlangte-typartefakte): `identity` und `org_unit`; `role` und `access_offer`; `account` |
-| `open-iam-source-csv` | führende Quelle aus CSV |
+| `open-iam-source-csv`, `open-iam-source-successfactors` | führende Quellen aus CSV und SAP SuccessFactors |
 | `open-iam-connector-keycloak`, `-scim`, `-ldap`, `-active-directory`, `-jdbc` | Connectoren |
 | `open-iam-connector-aws-iam`, `-aws-identity-center`, `-kubernetes`, `-vault`, `-azure`, `-google` | Connectoren der Cloud- und Infrastruktur-Ziele |
+| `open-iam-connector-successfactors` | Connector für SAP SuccessFactors |
 | `blf-bom`, `open-iam-bom` | Versionskataloge der beiden Familien |
 
 ## Nachschlagen: Verlangte Typartefakte
@@ -746,7 +747,7 @@ unverändert.
 | `blf-policy` | `CursorKeyProvider`, für den Security Officer `SystemRoleProvider` |
 | die Identitätsverwaltung (Typ `identity`) | `LookupKeyProvider`, `DurableMarkArchive` (außer bei abgeschalteter Ablage) |
 | pseudonymisierte Attribute | `PseudonymKeyProvider`, `PseudonymVault` ([Pseudonymisierung](pseudonymisierung.md)) |
-| führende Quellen | `IdentitySource`, etwa `open-iam-source-csv` |
+| führende Quellen | `IdentitySource`, etwa `open-iam-source-csv` oder `open-iam-source-successfactors` |
 | Zielsysteme | je `targetType` `ProvisioningTarget` und die [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen) |
 | eine Konfiguration mit Verweisen auf Secrets (auch die der mitgelieferten Ablage) | `SecretProvider` |
 | einen Broker | `MessagePublisher` (höchstens einer) |

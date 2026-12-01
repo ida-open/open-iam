@@ -462,6 +462,19 @@ Strukturen und Regeln stehen in SPEC-423 bis SPEC-425.
 4. Beginn und Ende führt die Zeitsteuerung aus; Austritt, Löschen, Rezertifizierung und Berichte erfassen die Zugriffe
    (SPEC-424, SPEC-312, SPEC-313).
 
+### LH-FA-53.a — SAP SuccessFactors als führende Quelle
+Technische Ausführung von [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle). Zugang und
+Abruf stehen in SPEC-505, der Adapter in SPEC-506, Emulation und Pflichtfälle in SPEC-508.
+1. Der Adapter liest je Entität der Abbildung seitenweise und vollständig (SPEC-505 Nr. 5 und 6).
+2. Je Person bildet er einen Datensatz aus den Beschäftigungsverhältnissen und den ausgewählten Sätzen (SPEC-506).
+3. Der Lauf folgt unverändert SPEC-359 und SPEC-360.
+
+### LH-FA-54.a — SAP SuccessFactors als Provisionierungsziel
+Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel). Zugang und
+Metadaten stehen in SPEC-505, der Connector in SPEC-507, die Sperre des Kreislaufs in SPEC-509.
+1. Abbildung und Freigabe prüfen Felder, Sperren und Kreislauf (SPEC-452, SPEC-507 Nr. 1 und 2, SPEC-509).
+2. Der Auftrag liest die Person, prüft gegen die Metadaten, schreibt allein abgebildete Felder und liest sie zurück.
+
 ## 2. Datenstrukturen und Schemas
 
 ### SPEC-001 — Objektinstanz
@@ -2636,6 +2649,9 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     wenn es kein `account` hat, sein `everManaged` falsch ist (SPEC-451), kein `AccountCreation` besteht (SPEC-365
     Nr. 3), kein Auftrag des Paars mit Sollzustand `ACTIVE` in `PENDING`, `IN_PROGRESS`, `RETRYABLE` oder `RECONCILING`
     ist und keiner seiner Aufträge `outcomeUnknown` trägt; sonst hindert es.
+
+  - (4) **Ziel, das allein ändert** (SPEC-225 Nr. 8): Es hindert in keinem Fall; offene Aufträge des Paars werden in
+    der Transaktion der Löschung `DISCARDED` mit `reasonCode` `SOURCE_OBJECT_DELETED`, auditiert.
 
   Dann entfernt `open-iam-provisioning` über `IdentityRemovalParticipant` vor der Prüfung der eingehenden Referenzen
   jedes `account` der Identität samt `account_of` und ihre Freigaben, in der Transaktion der Löschung mit
@@ -6188,7 +6204,8 @@ ReleaseArtifact {
   `aws-identity-center`, `azure` und `google` prüft es ebenso den Abschnitt „TLS-Mindestlänge“ (SPEC-267 Nr. 12 b)).
   Unabhängig von den Zielen prüft es die Abschnitte „Rückrufprüfung“ (SPEC-267 Nr. 7 a)) und „OIDC-Issuer mit
   RSA-2048-Endzertifikat“ (SPEC-267 Nr. 12 c)) und den Abschnitt „Quelldatei schützen“ mit der Pflichtkonfiguration
-  nach SPEC-358 Nr. 7 und der Bindung nach SPEC-357 sowie den Abschnitt „Ablage außerhalb der Datenhaltung“ mit
+  nach SPEC-358 Nr. 7 und der Bindung nach SPEC-357, den Abschnitt „Rechte im Quellsystem begrenzen“ (SPEC-506 Nr. 9)
+  sowie den Abschnitt „Ablage außerhalb der Datenhaltung“ mit
   Datenbank, Schema, Rollen, getrennter Sicherung und dem Verbot, sie zusammen mit der Datenhaltung zurückzusetzen
   (SPEC-411) sowie dem Abschalten der Ablage mit seinen Grenzen (SPEC-411 Nr. 10), und den Abschnitt „Dauerhaftigkeit im
   Messaging-Broker“ mit den Bedingungen und Einstellungen je Adapter, den nötigen Rechten, dem Schreibzeitpunkt (Kafka:
@@ -6594,7 +6611,7 @@ Outbound Port.
    | Kern | `blf-api`, `blf-model`, `blf-rules`, `blf-engine`, `blf-process`, `blf-catalog`, `blf-security`, `blf-policy` (Umsetzung von `PolicyPort` und `PolicyQueryPort`) |
    | Anwendungsschicht der IAM-Module | `open-iam-api`, `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` (mit dem Port `ProvisioningTarget`) |
    | Driving Adapter | `blf-security-oidc`, `blf-spring-boot-starter`, `blf-micronaut` |
-   | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358) |
+   | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358), `open-iam-source-successfactors` (SPEC-506) |
    | Komposition | kein Modul des Frameworks: die Komposition der Anwendung und die Referenzanwendung (SPEC-283) mit ihrem REST-Driving-Adapter (SPEC-129) |
    | Werkzeug außerhalb des Hexagons | `blf-testing` (SPEC-299 Nr. 2) |
    | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
@@ -6857,6 +6874,8 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) | [LH-FA-50.a](#lh-fa-50a--entscheidung-der-policy), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-386](#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-389](#spec-389--fehlercodes-der-autorisierung), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-404](#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-405](#6-externe-verträge), [SPEC-406](#5-metriken-und-tracing-felder), [SPEC-407](#6-externe-verträge), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte) | POL-E2E-001 bis POL-E2E-019, POL-E2E-029 bis POL-E2E-056 (SPEC-399), `CAU-E2E-01` bis `CAU-E2E-21` (SPEC-402), `POL-CT-01` bis `POL-CT-19` (SPEC-382), SEC-46, SEC-47, SEC-49 bis SEC-57, SEC-59 bis SEC-61 (SPEC-057), E2E-022 bis E2E-024 (SPEC-085), `OWN-ADAPTER-04` (SPEC-299), GOV-E2E-033 (SPEC-317) | POL-E2E-001, POL-E2E-003, POL-E2E-014 (SPEC-399) → `policyCoverage` |
 | [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) | [LH-FA-51.a](#lh-fa-51a--berechtigungsabfragen), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-398](#6-externe-verträge), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | POL-E2E-020 bis POL-E2E-028 (SPEC-399), SEC-48 (SPEC-057), LIB-E2E-010 (SPEC-105) | POL-E2E-020 (SPEC-399) → `policyCoverage` |
 | [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) | [LH-FA-52.a](#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-426](#6-externe-verträge), [SPEC-427](#6-externe-verträge), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | GOV-E2E-028 bis GOV-E2E-033 (SPEC-317), SEC-67, SEC-68 (SPEC-057), LIB-E2E-006 (SPEC-105), GOV-E2E-035 (SPEC-317), SEC-69 (SPEC-057) | GOV-E2E-029, GOV-E2E-030 (SPEC-317) → `governanceCoverage` |
+| [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) | [LH-FA-53.a](#lh-fa-53a--sap-successfactors-als-führende-quelle), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](#spec-506--quell-adapter-für-sap-successfactors), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) | `SF-E2E-001` bis `SF-E2E-005` (SPEC-508), SEC-84 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
+| [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) | [LH-FA-54.a](#lh-fa-54a--sap-successfactors-als-provisionierungsziel), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-507](#spec-507--connector-für-sap-successfactors), [SPEC-509](#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | `SF-E2E-006` bis `SF-E2E-013` (SPEC-508), SEC-85 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | — |
@@ -6896,6 +6915,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-38](lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten) | [SPEC-344](#spec-344--organisation-datierung-und-dienstidentitäten-e2e-szenarien-und-gates), [SPEC-367](#spec-367--quellen-und-bestandsaufnahme-e2e-szenarien-und-gates) | `make identity-e2e-embedded`, `make identity-e2e-distributed`, `make identity-e2e-report` (SPEC-344, SPEC-367), IDN-E2E (SPEC-344), QUE-E2E und BES-E2E (SPEC-367), PROV-E2E-012, PROV-E2E-013 (SPEC-155 Nr. 6) | — |
 | [LH-QA-39](lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) | [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 6 | `make performance-test` (SPEC-203 Nr. 6) mit Gegenprobe | — |
 | [LH-QA-40](lastenheft.md#lh-qa-40--nachweis-der-autorisierung) | [SPEC-399](#spec-399--autorisierung-e2e-szenarien-messung-und-gates), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 7, [SPEC-400](#3-defaults-und-konstanten) | `make authz-e2e-embedded`, `make authz-e2e-distributed`, `make authz-e2e-report` (SPEC-399), `make performance-test` (SPEC-203) | — |
+| [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) | [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) | — |
 | [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) | [SPEC-199](#3-defaults-und-konstanten), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-101](#spec-101--bootstrap-in-der-jvm-der-anwendung) | Laufzeitmatrix je JDK- und Kotlin-Achse (SPEC-064, SPEC-199), `make embedded-smoke` (SPEC-037), Kubernetes-Deployment-Smoke in `make e2e-distributed` (SPEC-088) | — |
 | [LH-RB-02](lastenheft.md#lh-rb-02--zurückgezogen-randbedingung) | zurückgezogen | — | — |
 | [LH-RB-03](lastenheft.md#lh-rb-03--telemetrie-über-otlp) | [SPEC-132](#spec-132--telemetrie-export), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), `ARCH-NEG-08` (SPEC-082), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | E2E-009 (SPEC-085): Audit und Secret-Redaktion in Traces und Logs; E2E-015 (SPEC-085): Export über OTLP und Korrelation → `status` |
@@ -6912,6 +6932,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | [SPEC-250](#spec-250--abgleich-mit-der-dsgvo-und-den-bsi-bausteinen), [SPEC-251](#spec-251--abgleich-der-kryptographischen-festlegungen-mit-bsi-tr-02102-1), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung), [SPEC-293](#3-defaults-und-konstanten), [SPEC-052](#spec-052--security-test-harness-und-orakel), [SPEC-202](#spec-202--rollen-und-freigaben) | Inspektion des Abgleichs (SPEC-250, SPEC-251) einschließlich seiner Vollständigkeit durch den Security Owner (SPEC-251, SPEC-202 Nr. 10), SEC-17, SEC-27 (SPEC-057) | — |
 | [LH-RB-15](lastenheft.md#lh-rb-15--lizenz-mit) | [SPEC-062](#spec-062--publikationsmetadaten-und-supply-chain), [SPEC-068](#spec-068--cyclonedx-sbom-vertrag), [SPEC-065](#spec-065--publikations--und-bom-gates) | `make publication-check` (SPEC-065) mit Prüfung von POM `licenses`, SBOM-Lizenz, Datei `LICENSE` und Lizenztext in jedem Artefakt (`META-INF/LICENSE`, XML-Kommentar im POM) samt Gegenproben (SPEC-062) | — |
 | [LH-RB-16](lastenheft.md#lh-rb-16--active-directory-zugriff) | [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-320](#spec-320--active-directory-fehlerklassen), [SPEC-141](#spec-141--zugangsdaten-transportabsicherung-und-redaction), [SPEC-267](#spec-267--tls-profil-der-transportabsicherung) | AD-E2E-011 (SPEC-322), SEC-17 (SPEC-057) | — |
+| [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle) | [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-141](#spec-141--zugangsdaten-transportabsicherung-und-redaction) | `SF-E2E-005` (SPEC-508), SEC-84 (SPEC-057) | — |
 
 ## 8. Security-Gates und Negativtests – verbindlicher Implementierungsvertrag
 
@@ -7168,6 +7189,8 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-81 | THR-059 | Rechte an einem mehrfach genutzten Zielobjekt (Gruppe, AWS-IAM-Rolle, Kubernetes-Dienstkonto, Service-Account bei Keycloak) allein erlangen: wer es mitnutzt, weist der dafür stehenden Identität eine Rolle ohne `approvalRequired` mit Mehrnutzer- bzw. Service-Account-Rechten direkt zu, auch geplant und über einen Prozess; es weist vorher eine Rolle ohne Rechte zu und lässt eine Abbildung bzw. Rollenänderung freigeben, die ihr welche gibt, oder weist vor dem Zuordnen eines Service-Accounts zu und lässt zuordnen, auch gleichzeitig mit der Zuweisung; ein Principal eines Mandanten versucht, eine Erklärung nach SPEC-357 Nr. 7 abzugeben | `ROLE_APPROVAL_REQUIRED` bei Zuweisung, Freigabe bzw. Zuordnen, ohne Zustandsänderung und Auftrag, auditiert; nie eine nicht beendete Zuweisung `DIRECT` oder `RULE` neben solchen Rechten; kein Principal-Weg zur Erklärung | beide |
 | SEC-82 | THR-001 | Mindestlänge der Token-Schlüssel (SPEC-480 Nr. 6): Aussteller I mit `rsaMinBits = 2048` und Begründung für die Mandanten A (aktiv), B (gesperrt) und D (noch nicht angelegt), Aussteller J ohne Angabe für den Mandanten C; Tokens mit `RS256` und `PS256`: (a) 2048 Bit von I; (b) 2048 Bit von J; (c) 2047 Bit von I; (d) 3072 Bit von J; danach Anlage von D durch einen Prozess ohne den OIDC-Adapter; Neustart ohne `rsaMinBits` für I und Anlage eines weiteren Mandanten, für den I gilt; (e) Konfiguration mit `rsaMinBits` 1024, 2047 und 4097, mit einem Wert ungleich 3000 ohne Begründung, mit 3000 und Begründung und mit Begründung allein; (h) Aussteller K mit `rsaMinBits = 4096` und Begründung für den Mandanten A, Tokens von K mit 3072 und 4096 Bit; (f) Komposition, die den Adapter nicht an die Initialisierung übergibt, mit I, J und K: von I Tokens mit 2048 und 3072 Bit, von J mit 3072 Bit, von K mit 3072 und 4096 Bit; (g) die Absenkung ohne `INSTALLATION_ID`; (i) allein J, mit `allTenants`, ohne `INSTALLATION_ID`, 3072 Bit | (a), (d) akzeptiert; (b), (c) `TOKEN_REJECTED` (REST: 401), keine Mutation; je ein `SECURITY_POLICY_RELAXED` mit `issuer:<I>`, 3000, 2048 und Begründung in den Ketten von A, B und D und im Audit der Installation, keines in C; `tokenKeyDeviations` nennt allein I; nach dem Neustart ohne Absenkung trägt der weitere Mandant kein solches Ereignis, und 2048 Bit von I sind `TOKEN_REJECTED`, 3072 Bit von I akzeptiert; (e) `OIDC_CONFIGURATION_INVALID`; (h) 3072 Bit `TOKEN_REJECTED`, 4096 akzeptiert; je ein `SECURITY_POLICY_RELAXED` mit `issuer:<K>`, 3000, 4096 und Begründung in der Kette von A und im Audit der Installation, und `tokenKeyDeviations` nennt K; (f) jedes Token von I und K `TOKEN_REJECTED`, das von J akzeptiert, und nirgends ein `SECURITY_POLICY_RELAXED`; (g) `INSTALLATION_CONFIGURATION_INVALID`, keine Operation wird bedient; (i) die Initialisierung gelingt, und das Token wird akzeptiert | beide (OIDC-Adapter) |
 | SEC-83 | THR-060 | Verweisfunktionen (SPEC-501): `remove` ohne Berechtigung, im Systemkontext, an einem Ziel eines anderen Mandanten, mit einem Wert, der nicht das genannte Konto nennt, eines inzwischen neu vergebenen Namens ohne `includeHeld`; `find` und `remove` ohne `referenceSecretRefs` bzw. ohne `referenceScope`, mit einer Basis oder `formerDn` außerhalb davon, auch mit gleichem Textende, mit einem Distinguished Name als Namen; Bindung mit einer Referenz in `secretRefs` und `referenceSecretRefs` | `ACCESS_DENIED`, `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`, `REFERENCE_NAME_IN_USE`, `CONNECTOR_CONFIGURATION_INVALID` bzw. `OPERATOR_BINDING_INVALID`; kein Eintrag im Verzeichnis geändert; die Zugangsdaten der Provisionierung nie verwendet | beide |
+| SEC-84 | THR-061 | SuccessFactors-Quelle: Folgeseite und Weiterleitung auf fremden Host, fehlende Folgeseite, Antwort ohne bestätigte Seitenfolge, fremde `companyId` in der Bindung, Aufruf ohne TLS und ohne gültiges Token; Suche nach Token, Schlüssel und Antworttexten in Logs und Audit (`SF-E2E-004`, `SF-E2E-005`) | Keine Zugangsdaten an fremde Gegenstellen, kein Teilbestand, `SOURCE_UNAVAILABLE`; keine Funde | beide |
+| SEC-85 | THR-062 | SuccessFactors-Ziel: Abbildungen auf gesperrte Objekte und Felder, Kreislauf auf beiden Seiten, Abgleichsmerkmal ohne bzw. mit zwei Personen, fehlende Übernahme, Lebenszyklus bis zum Löschen; Journal aller Schreibaufrufe (`SF-E2E-006` bis `SF-E2E-012`) | Abweisung mit Code; nie `purgeType`, `operation`, `PUT`, `upsert` auf `User`; keine Anlage, Deaktivierung, Löschung | beide |
 
 Anm. 1: Deterministische Fixtures:
 
@@ -7732,6 +7755,8 @@ der Policy und das Testkit hat in jedem Release seine Testumgebung und seine E2E
 | `open-iam-connector-aws-iam`, `open-iam-connector-aws-identity-center`, `open-iam-connector-kubernetes`, `open-iam-connector-vault`, `open-iam-connector-azure`, `open-iam-connector-google` | Je Artefakt die Testumgebung seines Ziels (SPEC-205) | CLOUD-E2E (SPEC-153), PROV-E2E (SPEC-155), je Artefakt und beide Läufe |
 | `open-iam-connector-jdbc` | PostgreSQL-Testdatenbank (SPEC-155 Nr. 3) | JDBC-E2E (SPEC-154), PROV-E2E (SPEC-155), beide Läufe |
 | `open-iam-source-csv` | CSV-Dateien als Fixtures und Testdatenbank (SPEC-086) | QUE-E2E (SPEC-367), beide Läufe |
+| `open-iam-source-successfactors` | Emulation (SPEC-508) und Testdatenbank | SF-E2E (SPEC-508), beide Läufe |
+| `open-iam-connector-successfactors` | Emulation (SPEC-508) | SF-E2E (SPEC-508), PROV-E2E (SPEC-155), beide Läufe |
 
 Die Szenarien `START-E2E` laufen je Integration mit `make e2e-embedded` (SPEC-088), der Bericht folgt SPEC-089 mit
 `runtime` `embedded`; die Szenarien `MSG-E2E` laufen je Messaging-Adapter an einem eigenen Testaufbau aus BLF-Kern,
@@ -8805,7 +8830,7 @@ heißt, dass die Einbindung optional ist.
 
 | IAM-Artefakt | Zweck | Zulässige Richtung | Pflichtadapter? |
 |---|---|---|---|
-| `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), Verträge `DurableMarkLedger` (SPEC-362) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483) | BLF-API/Model soweit erforderlich | Nein |
+| `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), Verträge `DurableMarkLedger` (SPEC-362) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483), `FieldKey` und Vertrag `FieldFlowDirectory` (SPEC-509) | BLF-API/Model soweit erforderlich | Nein |
 | `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen mit Port `IdentitySource` (SPEC-356 bis SPEC-362) | IAM-API, BLF-Ports | Nein |
 | `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315), Zugriffsangebote und Zugriffe mit Zugriffsschranke (SPEC-423, SPEC-424) | IAM-API, BLF-Ports; nie `open-iam-governance` | Nein |
 | `open-iam-governance` | Zugriffsanfragen auf Rollen und Zugriffe und Bestellkatalog, Vertretungen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313, SPEC-412, SPEC-413, SPEC-425) | IAM-API, `open-iam-access`, BLF-Ports | Nein |
@@ -8820,6 +8845,8 @@ heißt, dass die Einbindung optional ist.
 | `open-iam-connector-active-directory` | Provisionierungsziel Active Directory (SPEC-319) | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-aws-iam`, `open-iam-connector-aws-identity-center`, `open-iam-connector-kubernetes`, `open-iam-connector-vault`, `open-iam-connector-azure`, `open-iam-connector-google` | Je ein Artefakt je Cloud- und Infrastruktur-Ziel (SPEC-146), damit die Client-Bibliothek eines Ziels nur in Anwendungen gelangt, die es nutzen | IAM-Provisionierungsports | Nein |
 | `open-iam-connector-jdbc` | Provisionierungsziel Datenbank (SPEC-148) | IAM-Provisionierungsports | Nein |
+| `open-iam-source-successfactors` | Adapter der führenden Quelle SAP SuccessFactors (SPEC-506), Driven Adapter | `open-iam-identity` (Port `IdentitySource`), IAM-API, BLF-Ports | Nein |
+| `open-iam-connector-successfactors` | Provisionierungsziel SAP SuccessFactors (SPEC-507) | IAM-Provisionierungsports | Nein |
 | `open-iam-bom` | IAM-Versionskatalog (`pom`) | Eigene veröffentlichte IAM-Artefakte | Nein |
 
 Die Typartefakte stehen im `open-iam-bom` und werden in die Anwendung in derselben Version eingebunden
@@ -8994,6 +9021,8 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-058 | T/D/S | Verlust, Verwerfen oder Fälschen von Ereignissen durch Konfiguration oder Zugang des Brokers bei DF-08/09, TB-06; A-04/A-06 | Weitere | Hoch | Bestätigter Versand, Quittieren nach dem Commit, geprüfte Konfiguration der Ziele einschließlich Kopien, Bestätigung und Führung, Abweichung nur ausdrücklich mit Meldung und Audit, eigene Identität je Dienst, Urheber allein aus der Outbox, Inhalt gegen den Prüfwert der Zeile (SPEC-429, SPEC-402 Nr. 3 h)) | SEC-71, SEC-72 |
 | THR-059 | E | Rechte an einem mehrfach genutzten Zielobjekt (Mehrnutzerklasse, SPEC-452 Nr. 3) über die dafür stehende Identität: Wer es mitnutzt, weist ihr allein eine Rolle zu, auch über einen Prozess oder über die Reihenfolge aus Zuweisung, Rollenänderung und Abbildung, bei DF-01/02, DF-05; A-13/A-01 | Beide | Hoch | Genehmigungspflicht jeder Rolle mit Mehrnutzer- oder Service-Account-Rechten, geprüft in der Zuweisungsschranke, in beiden Freigaben und beim Zuordnen eines Service-Accounts unter dem Rechtezähler, Erklärung allein durch den Betreiber, Audit (SPEC-309 Nr. 8, SPEC-357 Nr. 7) | SEC-81 |
 | THR-060 | E/T | Missbrauch der Verweisfunktionen (SPEC-501) bei DF-07/DF-11: Entfernen fremder Mitgliedschaften ohne Berechtigung, mit einem nicht zum Konto gehörenden Wert oder eines neu vergebenen Namens, Lesen oder Entfernen über die Grenze eines Mandanten, Ausweiten der Rechte des Servicekontos; A-01 | Beide | Hoch | Eigene Berechtigungen, Basen allein durch den Betreiber, allein Werte des genannten Kontos, Abweisung bei neu vergebenem Namen ohne ausdrückliche Angabe, getrennte Anmeldung, Audit mit Suchwerten, kein selbsttätiger Aufruf (SPEC-501) | SEC-83 |
+| THR-061 | I/T/D | Führende Quelle SAP SuccessFactors bei DF-21: Zugriffstoken oder privater Schlüssel an eine fremde Gegenstelle (Folgeseite, Weiterleitung), Teilbestand oder verborgene Felder, die als Austritt oder leerer Wert wirken, fremder Mandant der Schnittstelle, mehr Rechte als zum Lesen; A-15/A-03 | Beide | Hoch | Bindung des Betreibers samt `endpoints`, TLS, Seitenfolge des Servers mit Verwerfen bei Lücke, Schutzschwellen, Pflichtkonfiguration „Rechte im Quellsystem begrenzen“ (SPEC-505, SPEC-506) | SEC-84 |
+| THR-062 | T/E/D | Schreiben in das Personalsystem SAP SuccessFactors bei DF-07/DF-11: Überschreiben oder Löschen von Sätzen und Zeitscheiben, Anlegen oder Deaktivieren von Beschäftigten, falsche Person, Übernahme einer Anmeldung über Benutzername oder E-Mail-Adresse, Kreislauf mit der Quelle; A-01 | Beide | Kritisch | Allein inkrementelle Schreibwege ohne `purgeType`, `operation` und `PUT`, gesperrte Objekte und Felder, Freischaltung, Prüfung gegen die Metadaten, Übernahme nach SPEC-365, Kreislaufsperre (SPEC-507, SPEC-509); Rechte im Ziel (SPEC-212) | SEC-85 |
 
 Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des
 Mandanten (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht
@@ -9487,20 +9516,22 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    Spezifikation. Jeder Release liefert jedes Ziel
    ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)).
    - a) Zielkennungen sind `keycloak`, `scim`, `ldap`, `active-directory`, `aws-iam`, `aws-identity-center`,
-     `kubernetes`, `vault`, `azure`, `google` und `jdbc:postgresql`; die Menge ist geschlossen (Nr. 1).
+     `kubernetes`, `vault`, `azure`, `google`, `jdbc:postgresql` und `successfactors`; die Menge ist geschlossen
+     (Nr. 1).
    - b) Für jedes Ziel besteht eine reproduzierbare Testumgebung nach SPEC-155 Nr. 3 (SPEC-170, SPEC-205, SPEC-221,
-     SPEC-321); die Emulation von Google und die Testinstanz von Active Directory weist der Bericht eigens aus
-     (SPEC-155 Nr. 4).
+     SPEC-321, SPEC-508); die Emulationen von Google und SuccessFactors und die Testinstanz von Active Directory weist
+     der Bericht eigens aus (SPEC-155 Nr. 4).
    - c) Das Release-Gate gleicht Release-Manifest und BOM mit den Zielkennungen ab (SPEC-067 c) und d)).
-   - d) Für jedes Ziel sind seine Integrations-E2E (SPEC-117, SPEC-151 bis SPEC-154, SPEC-322) für die
+   - d) Für jedes Ziel sind seine Integrations-E2E (SPEC-117, SPEC-151 bis SPEC-154, SPEC-322, SPEC-508) für die
      Basiskomposition und für
      jede weitere Komposition der Referenzanwendung Pflichtchecks; ein fehlendes, doppeltes, nicht zugeordnetes, nicht
      ausgeführtes oder fehlgeschlagenes Resultat blockiert (SPEC-089;
      [LH-QA-24](lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) für Keycloak,
      [LH-QA-27](lastenheft.md#lh-qa-27--reproduzierbare-scim-integrations-e2e) bis
      [LH-QA-30](lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e) und
-     [LH-QA-36](lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) für die weiteren Ziele). Das
-     gilt
+     [LH-QA-36](lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) und
+     [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) für die weiteren Ziele).
+     Das gilt
      für den Keycloak-Connector ebenso wie für die Ziele aus SPEC-142 bis SPEC-149.
 6. **Lieferumfang je Release:** Jeder Release liefert alles, was diese Spezifikation festlegt: die Artefakte (SPEC-059,
    SPEC-110), die Provisionierungsziele (Nr. 5) und beide Kompositionen der Referenzanwendung (Nr. 3). Nennt diese
@@ -9596,6 +9627,7 @@ Versionen, Authentisierungsverfahren zum Ziel und Testumgebungen führt der jewe
 
 | Ziel | Objekte und Operationen | Aktivieren und Deaktivieren |
 |---|---|---|
+| SAP SuccessFactors | Angaben vorhandener Personen und Benutzer: ändern; ein fehlender Satz zu einer Angabe wird angelegt, nie eine Person, ein Beschäftigungsverhältnis oder ein Benutzer; nie löschen, zuordnen oder entziehen (SPEC-507) | nie |
 | Keycloak | Benutzer: anlegen, Stammdaten ändern, löschen; Realm- und Client-Rollen und Gruppen: zuordnen, entziehen; Service-Accounts: nur zuordnen und entziehen, nie anlegen, ändern oder löschen (SPEC-220) | über `enabled` |
 | SCIM | `User`: anlegen, ändern, löschen; `Group`: anlegen, ändern (einschließlich `members`: zuordnen, entziehen), nie löschen (SPEC-142) | bei `User` über `active` |
 | LDAP | Benutzereinträge: anlegen, ändern, löschen; Gruppeneinträge: anlegen, ändern (Mitglieder zuordnen, entziehen), nie löschen (SPEC-144) | nur über die in der Abbildung benannte Konvention (`disableConvention { attribute, enabledValue, disabledValue }`); ohne sie ist das Verlassen der Entzug der Zuordnungen |
@@ -9748,7 +9780,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
      kraft der Einstellung übernimmt, prüft sie erneut; ist sie aus, endet er mit `SCOPE_VIOLATION` ohne weiteren
      schreibenden Aufruf.
 5. **Prüfreihenfolge:** Jede Abweisung lässt Stand und Änderung unverändert und ist auditiert.
-   - a) `PROPOSE`: Berechtigung, Ziel, Inhalt (`CONNECTOR_CONFIGURATION_INVALID`), `expectedVersion`
+   - a) `PROPOSE`: Berechtigung, Ziel, Inhalt (`CONNECTOR_CONFIGURATION_INVALID`, bei `MAPPING` auch der Kreislauf nach
+     SPEC-509; `APPROVE` prüft ihn erneut), `expectedVersion`
      (`OBJECT_VERSION_CONFLICT`), offene Änderung (`TARGET_CHANGE_PENDING`). Eine Abweisung legt keine Änderung an.
    - b) `APPROVE`: Berechtigung, Änderung, `expectedVersion`, Zustand, Personenvergleich (Nr. 6), vorlegende Person
      (SPEC-348 Nr. 12), unveränderte `baseVersion` (`TARGET_CHANGE_STATE_INVALID`), Inhalt, bei `MAPPING`
@@ -9902,13 +9935,13 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    bei SCIM die `id` der Ressource, bei LDAP den Distinguished Name, bei Active Directory die `objectGUID`, bei
    Keycloak die `id` des Benutzers, bei Cloud- und Infrastruktur-Zielen die vom Ziel vergebene Kennung der Zuordnung
    bzw. des Zielobjekts, bei JDBC die Schlüsselwerte des Zielobjekts, bei Datenbankkonten der Rollenname mit der OID als
-   `stableId` (SPEC-148 Nr. 9).
+   `stableId` (SPEC-148 Nr. 9), bei SAP SuccessFactors `personIdExternal` (SPEC-507 Nr. 4).
 2. **Abgleichsmerkmal:** Das Abgleichsmerkmal ist das in der Abbildung benannte, stabile Attribut, über das der
    Connector ein vorhandenes Zielobjekt wiedererkennt. Sein Quellattribut ist nie pseudonymisiert, ebenso wenig das
    eines Felds, aus dem die externe Kennung entsteht (SPEC-452 Nr. 2 j)). Stabil heißt: Es ändert sich nicht durch
    Umbenennen oder Verschieben; bei LDAP ist deshalb nicht der Distinguished Name das Abgleichsmerkmal. Die Wahl des
    Attributs je Ziel ist Teil der Abbildung (Keycloak: SPEC-220 Nr. 3; SCIM: SPEC-142 Nr. 3; LDAP: SPEC-144 Nr. 3;
-   Active Directory: SPEC-319 Nr. 3; JDBC: SPEC-148 Nr. 1).
+   Active Directory: SPEC-319 Nr. 3; JDBC: SPEC-148 Nr. 1; SAP SuccessFactors: SPEC-507 Nr. 4).
 3. **Vorab-Abgleich:** Vor jeder anlegenden Operation sucht der Connector das Zielobjekt über das Abgleichsmerkmal. Ein
    gefundenes verwaltetes Objekt wird wiederverwendet, ein nicht verwaltetes nur nach SPEC-365 Nr. 2; geschrieben wird
    nur die Differenz zum Sollzustand. Auch wenn das Ziel keine
@@ -9920,12 +9953,12 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    Protokollerfolg allein (HTTP-2xx, LDAP-`success`, SQL-Commit) ist kein Nachweis (SPEC-094). Eine Abweichung führt
    nach `RECONCILING` (SPEC-119 Nr. 3) und bei erschöpften Versuchen nach `QUARANTINED` mit `VERIFICATION_MISMATCH`.
 5. **Verzögerte Sichtbarkeit:** Deklariert eine Zielfamilie, dass Änderungen nur verzögert sichtbar werden (Cloud- und
-   Infrastruktur-Ziele, SPEC-146; die übrigen Familien deklarieren es nicht), beginnt das Sichtbarkeitsfenster
-   `TARGET_VISIBILITY_WINDOW` (SPEC-161) mit der Antwort des schreibenden Aufrufs (bei unbekanntem Ausgang mit dem Ende
-   des Aufrufs durch Timeout oder Verbindungsabbruch). Innerhalb des Fensters wird der Istzustand mit Backoff erneut
-   gelesen, bevor ein erneutes `apply` erfolgt (SPEC-119 Nr. 3, `RECONCILING → RECONCILING`); dieses Lesen zählt nicht
-   als Versuch. Nach Ablauf des Fensters wird der Istzustand erneut gelesen: Entspricht er dem Sollzustand, ist der
-   Auftrag `VERIFIED`; weicht er weiter ab, folgt ein erneutes `apply` mit derselben Command-ID
+   Infrastruktur-Ziele, SPEC-146; SAP SuccessFactors, SPEC-507; die übrigen Familien deklarieren es nicht), beginnt das
+   Sichtbarkeitsfenster `TARGET_VISIBILITY_WINDOW` (SPEC-161) mit der Antwort des schreibenden Aufrufs (bei unbekanntem
+   Ausgang mit dem Ende des Aufrufs durch Timeout oder Verbindungsabbruch). Innerhalb des Fensters wird der Istzustand
+   mit Backoff erneut gelesen, bevor ein erneutes `apply` erfolgt (SPEC-119 Nr. 3, `RECONCILING → RECONCILING`); dieses
+   Lesen zählt nicht als Versuch. Nach Ablauf des Fensters wird der Istzustand erneut gelesen: Entspricht er dem
+   Sollzustand, ist der Auftrag `VERIFIED`; weicht er weiter ab, folgt ein erneutes `apply` mit derselben Command-ID
    (`RECONCILING → IN_PROGRESS`), das als Versuch zählt und ein neues Fenster eröffnet. Erst wenn die Versuche erschöpft
    sind (`PROVISIONING_MAX_ATTEMPTS`, SPEC-165) und der Istzustand nach dem letzten Fenster weiter abweicht, folgt
    `QUARANTINED` mit `VERIFICATION_MISMATCH`.
@@ -9952,7 +9985,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
    `SCOPE_VIOLATION` (SPEC-139); die Reconciliation meldet nicht verwaltete Zielobjekte nur (`DRIFT_REPORTED`, Nr. 6).
 
 ### SPEC-139 — Fehlerklassen und Ursachencodes der Connectoren
-Jede Antwort des Ziels fällt in genau eine Klasse; die Familien (SPEC-143, SPEC-145, SPEC-147, SPEC-149, SPEC-320)
+Jede Antwort des Ziels fällt in genau eine Klasse; die Familien (SPEC-143, SPEC-145, SPEC-147, SPEC-149, SPEC-320,
+SPEC-507)
 und Keycloak
 (SPEC-135) legen die Zuordnung fest. Eine nicht klassifizierbare Antwort gilt als dauerhaft (`OPERATION_REJECTED`),
 
@@ -10020,7 +10054,7 @@ Reconciliation mit Drift-Prüfung ist es der gesamte Zielbestand im Geltungsbere
 
 - a) Das Vollinventar wird nur für die Reconciliation gelesen, nicht für den Vorab-Abgleich.
 - b) Die Seitengröße ist `TARGET_READ_PAGE_SIZE` (SPEC-160) und konfigurierbar. Das Ende stellt der Connector nach dem
-  Verfahren der Familie fest (SPEC-142, SPEC-144, SPEC-146, SPEC-148).
+  Verfahren der Familie fest (SPEC-142, SPEC-144, SPEC-146, SPEC-148, SPEC-505 Nr. 5).
 - c) Scheitert das Lesen einer Seite, ist das gesamte Lesen gescheitert und wird nach SPEC-139 klassifiziert; eine
   Teilmenge gilt nie als Istzustand. Ein Zielobjekt gilt nur nach vollständigem Lesen der Treffermenge als nicht
   vorhanden, und aus einer Teilmenge folgen weder `VERIFIED` noch eine Anlage.
@@ -10047,7 +10081,8 @@ Reconciliation mit Drift-Prüfung ist es der gesamte Zielbestand im Geltungsbere
      Verbindung: `CONNECTOR_PERMANENT_FAILURE` mit `TRANSPORT_NOT_SECURED`. Die Zertifikatsprüfung (Zertifikatskette und
      Servernamen) ist Teil der Absicherung und nicht abschaltbar; die Rückrufprüfung ist eine einstellbare Abweichung
      (SPEC-293, SPEC-267 Nr. 11).
-   - c) Das Verfahren je Familie: HTTP-basierte Familien (Keycloak, SCIM, Cloud- und Infrastruktur-Ziele) verwenden TLS
+   - c) Das Verfahren je Familie: HTTP-basierte Familien (Keycloak, SCIM, Cloud- und Infrastruktur-Ziele, SAP
+     SuccessFactors) verwenden TLS
      mit mindestens `TRANSPORT_TLS_MIN_VERSION` (SPEC-184), bevorzugt TLS 1.3; LDAP und Active Directory verwenden
      LDAPS oder StartTLS (SPEC-144 Nr. 7, SPEC-319 Nr. 11); JDBC verwendet die TLS-Absicherung des Treibers mit
      Zertifikatsprüfung (SPEC-148 Nr. 6).
@@ -10057,7 +10092,8 @@ Reconciliation mit Drift-Prüfung ist es der gesamte Zielbestand im Geltungsbere
    (SPEC-095); SCIM ein Bearer-Token oder OAuth2 Client Credentials (SPEC-142 Nr. 5); LDAP und Active Directory einen
    Bind mit Servicekonto über LDAPS oder StartTLS (SPEC-144 Nr. 7, SPEC-319 Nr. 11); Cloud- und Infrastruktur-Ziele
    Workload-Identität bzw. OIDC-Föderation, nie einen langlebigen statischen Schlüssel (SPEC-146 Nr. 7); JDBC eine
-   technische Datenbankrolle mit Zugangsdaten aus der Secret-Verwaltung (SPEC-148 Nr. 8). Die Erneuerung abgelaufener
+   technische Datenbankrolle mit Zugangsdaten aus der Secret-Verwaltung (SPEC-148 Nr. 8); SAP SuccessFactors ein
+   Zugriffstoken über OAuth 2.0 bzw. die Tokenquelle der Anwendung (SPEC-505 Nr. 2). Die Erneuerung abgelaufener
    Zugangsdaten wird höchstens einmal je Auftragsversuch versucht.
 5. **Weiterleitungen:** Eine HTTP-Weiterleitung (3xx) wird nur innerhalb des konfigurierten Zielservers verfolgt und nie
    auf eine Verbindung mit niedrigerer Transportsicherheit; Zugangsdaten gehen nie an einen anderen Server. Eine
@@ -10078,7 +10114,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      listAccounts(request: AccountListRequest): AccountPage           // SPEC-363
    }
    MappingCheck { violations[] { path }, accountDisable, accountDelete, identityOnMultiUserClass, delayedVisibility,
-                  identifyingFields[], restrictingFields[] }
+                  identifyingFields[], restrictingFields[], changeOnly, writtenFields[] }
    ```
 
 2. **Typen:**
@@ -10174,7 +10210,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      `STABLE_ID` oder `EXTERNAL_ID`, der diese `stableId` trägt, sonst keinen mit `foundBy` `EXTERNAL_ID`; bei
      `listAccounts` keinen Eintrag mit dieser Kennung (verwaltete Konten von Programmen nach `serviceExternalIds`). Ein
      Objekt an der `externalId` mit anderer `stableId` ist ein anderes Konto. Dann gilt, vor den Fehlerklassen der
-     Familien (SPEC-135, SPEC-143, SPEC-145, SPEC-147, SPEC-149, SPEC-320):
+     Familien (SPEC-135, SPEC-143, SPEC-145, SPEC-147, SPEC-149, SPEC-320, SPEC-507):
      - (1) Ein Auftrag, dessen Sollzustand nach SPEC-225 Nr. 2 `DISABLED` oder `DELETED` ist, auch wo die Zielvorgabe
        ihn allein als leere `assignments` trägt, endet ohne schreibenden Aufruf `VERIFIED`, auch wenn die Suche über
        das Abgleichsmerkmal ein anderes Konto liefert; dieses bleibt unberührt. Dieselbe Transaktion setzt bei
@@ -10214,7 +10250,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    Objektklasse eine Mehrnutzerklasse ist (SPEC-452 Nr. 3; ohne `ObjectMapping` für Identitäten falsch; SPEC-309 Nr. 8),
    `delayedVisibility`, ob SPEC-138 Nr. 5 gilt, `identifyingFields` die Feldnamen der Abbildung, aus denen das Ziel die
    externe Kennung oder den Namen eines Zielobjekts bildet, über die in SPEC-452 Nr. 2 j) genannten hinaus,
-   `restrictingFields` die Feldnamen der Abbildung, die einschränken (SPEC-452 Nr. 2 l) (5)). Bei `scim`
+   `restrictingFields` die Feldnamen der Abbildung, die einschränken (SPEC-452 Nr. 2 l) (5)), `changeOnly`, ob das Ziel
+   nie anlegt, deaktiviert oder löscht (SPEC-225 Nr. 8; ausgeliefert allein `successfactors`), und `writtenFields` die
+   Feldschlüssel der geschriebenen Angaben (SPEC-509; leer, wenn der Connector keine nennt). Bei `scim`
    und `ldap` ist eine `ObjectMapping` mit `sourceTypeId`
    `identity` auf eine Gruppenklasse ein Verstoß am Feld `objectClass` (SPEC-452 Nr. 2 h)).
 4. **Verbindung:** Der Connector verbindet sich allein mit den Gegenstellen in `access` und führt vor jedem
@@ -10451,8 +10489,9 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
      Snapshot eines registrierten Typs. Ausdrücke, Konstanten und Umformungen gibt es nicht; zusammengesetzte Werte
      sind berechnete Attribute.
    - b) `correlation` ist das Abgleichsmerkmal (SPEC-138 Nr. 2) mit seinem Quellattribut (SPEC-365 Nr. 4 a)); sein Wert
-     wird beim Anlegen in `target` geschrieben. Wo ein Familienabschnitt das Feld festlegt, gilt allein dieses
-     (SPEC-220 Nr. 3, SPEC-142 Nr. 3, SPEC-206 Nr. 3 a)); `additionalTarget` gilt nur nach SPEC-220 Nr. 3.
+     wird beim Anlegen in `target` geschrieben, an einem Ziel ohne Anlage (`successfactors`) nie. Wo ein
+     Familienabschnitt das Feld festlegt, gilt allein dieses (SPEC-220 Nr. 3, SPEC-142 Nr. 3, SPEC-206 Nr. 3 a));
+     `additionalTarget` gilt nur nach SPEC-220 Nr. 3.
    - c) `ownershipMarker` ist ein Feldname oder `NONE`, soweit SPEC-365 Nr. 3 das zulässt.
    - d) `attributes` nennt jedes geschriebene Feld höchstens einmal, weder `correlation.target` noch das Feld des
      Eigentumsnachweises, nie ein Passwort-Attribut (SPEC-319 Nr. 4). Ein pseudonymisiertes Attribut erhält das Ziel
@@ -10515,7 +10554,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
        Verstoß.
      - (3) `checkMapping` meldet jeden Verstoß (`CONNECTOR_CONFIGURATION_INVALID`). Verglichen wird der Name ohne
        Groß-/Kleinschreibung, bei `scim` ohne Schema-URN, Unterattribut und Filter, bei `ldap` und `active-directory`
-       ohne Optionen; eine OID ist ein Verstoß.
+       ohne Optionen, bei `successfactors` die Eigenschaft der Feldadresse ohne Auswahl, bei den freischaltbaren mit
+       Ausnahme von `isPrimary` allein an `User`; eine OID ist ein Verstoß.
      - (4) Weitere Felder, über die ein Ziel oder ein nachgelagerter Dienst Zustand, Anmeldung oder Rechte steuert
        (etwa eigene Attribute bei Keycloak, Spalten einer Zieltabelle oder Attribute weiterer LDAP-Schemata), erkennt
        das System nicht; für sie stehen die Freigebenden ein
@@ -10536,6 +10576,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    | `aws-identity-center` | Rollen: `roles` | — |
    | `google` | Zustand: `suspended`, `suspensionReason`, `archived`. Anmeldung: `password`, `hashFunction`, `changePasswordAtNextLogin`, `isEnforcedIn2Sv`, `isEnrolledIn2Sv`. Rollen: `isAdmin`, `isDelegatedAdmin` | `ipWhitelisted`, `orgUnitPath`, `recoveryEmail`, `recoveryPhone`, `customSchemas`, `sshPublicKeys`, `posixAccounts` |
    | `vault` | Zustand: `disabled`. Rollen und Mitgliedschaft: `policies`, `member_entity_ids`, `member_group_ids`. Struktur: `type` | — |
+   | `successfactors` | Zustand: `status`, `endDate`, `operation`. Anmeldung: `password`, `loginMethod`. Schlüssel und nicht schreibbare Objekte zählen nicht hierzu; sie sind allein als `attributes[].target` ein Verstoß (SPEC-507 Nr. 2) | `username`, `department`, `division`, `location`, `jobCode` je bei `User`, `isPrimary` |
    | `azure`, `kubernetes` | jedes Attribut (Struktur: Die Ziele führen keine Identitäten, und keine Operation schreibt Attribute, SPEC-146 Nr. 1) | — |
    | `jdbc:postgresql`, `APPLICATION_TABLES` | Zustand: die Spalte `statusColumn.column`. Rollen: `roleColumn`, ist die Kontentabelle auch die der Zuordnungen | — |
    | `jdbc:postgresql`, `ACCOUNTS_AND_ROLES` | Zustand: `LOGIN`, `VALID UNTIL`, `CONNECTION LIMIT`. Anmeldung: `PASSWORD`. Rechte und Mitgliedschaft: `SUPERUSER`, `CREATEDB`, `CREATEROLE`, `INHERIT`, `REPLICATION`, `BYPASSRLS` | — |
@@ -10556,6 +10597,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) u
    | `kubernetes` | `cluster`, `namespaces` | `User`, `Group`, `ServiceAccount` (nur Subjekte) | `User`, `Group`, `ServiceAccount` | `ROLE`, `CLUSTER_ROLE` (Name; Namespace aus `namespaces`, bei clusterweiten Bindungen leer) | `container` (Namespace eines `ServiceAccount`) |
    | `vault` | `namespace` bzw. `mount`; `groupNamePrefix` (optional, SPEC-146 Nr. 12) | `entity`, `group` | `entity`, `group` | `GROUP`, `POLICY` (Name) | — |
    | `jdbc:postgresql`, Modus `APPLICATION_TABLES` | `mode`, `schema` | `row` | — | `ROLE` (Wert der Rollenspalte) | `table`, `statusColumn` |
+   | `successfactors` | `companyId` | `person` | — | — | Feldadressen (SPEC-505 Nr. 3) |
    | `jdbc:postgresql`, Modus `ACCOUNTS_AND_ROLES` | `mode` | `login` | — | `ROLE` (Rollenname) | `namePatterns` (Kontonamen: exakt oder Präfix mit `*` am Ende) |
 
    `User` bei `kubernetes` ist ein Name, hinter dem kein Benutzerobjekt steht; wer unter ihm handelt, entscheidet die
@@ -10585,9 +10627,10 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) f
    Abbildung eines Mandanten nennt, sonst `CONNECTOR_CONFIGURATION_INVALID` mit `target` und `tenantId`: Wer ein Ziel
    streichen will, entfernt es zuvor (SPEC-357 Nr. 4). Alle Instanzen mit `open-iam-provisioning` führen dieselbe Liste.
 3. Das Framework bildet `TargetAccess` je Aufruf aus Konfiguration und übernommener Bindung. `settings` liest allein der
-   Connector. Die mitgelieferten Connectoren kennen `referralServers` (`ldap`, `active-directory`; SPEC-144 Nr. 6) und
-   `clusterWideBindings` (`kubernetes`; SPEC-146 Nr. 8); weitere Schlüssel eines Connectors nennt seine
-   Betreiberanleitung, und einen unbekannten weist er mit `CONNECTOR_CONFIGURATION_INVALID` ab.
+   Connector. Die mitgelieferten Connectoren kennen `referralServers` (`ldap`, `active-directory`; SPEC-144 Nr. 6),
+   `clusterWideBindings` (`kubernetes`; SPEC-146 Nr. 8) und `companyId`, `clientId`, `technicalUserId` sowie
+   `assignmentClasses` (`successfactors`; SPEC-505 Nr. 1, SPEC-507 Nr. 9); weitere Schlüssel eines Connectors nennt
+   seine Betreiberanleitung, und einen unbekannten weist er mit `CONNECTOR_CONFIGURATION_INVALID` ab.
 
 ### SPEC-142 — SCIM: Operationen, Abgleich und Paginierung
 Gilt für SCIM 2.0 ([LH-RB-08](lastenheft.md#lh-rb-08--scim-20-standard): RFC 7642, RFC 7643, RFC 7644). Ressourcentypen
@@ -11128,8 +11171,8 @@ Ein Commit ohne Fehler allein ist kein Erfolgsnachweis (SPEC-138 Nr. 4).
 
 ### SPEC-150 — Connector-Artefakte und Abhängigkeitsregeln der Zielfamilien
 Die Connector-Artefakte stehen in der IAM-Artefaktmatrix (SPEC-110): `open-iam-connector-scim`,
-`open-iam-connector-ldap`, `open-iam-connector-active-directory`, `open-iam-connector-jdbc` und je Cloud- und
-Infrastruktur-Ziel ein Artefakt
+`open-iam-connector-ldap`, `open-iam-connector-active-directory`, `open-iam-connector-jdbc`,
+`open-iam-connector-successfactors` und je Cloud- und Infrastruktur-Ziel ein Artefakt
 (`open-iam-connector-aws-iam`, `open-iam-connector-aws-identity-center`, `open-iam-connector-kubernetes`,
 `open-iam-connector-vault`, `open-iam-connector-azure`, `open-iam-connector-google`), neben
 `open-iam-connector-keycloak`. Jeder Release veröffentlicht alle
@@ -11155,8 +11198,8 @@ Ziel, führt `operatorGuide` im Release-Nachweis, und fehlt er, schlägt das Gat
 Nicht zugesagt ist, dass ein Ziel die technische Identität auf die Zuordnungen der Positivliste begrenzt. **Die
 technische Identität gilt als Administrator des Bereichs, den ihre Konfiguration umfasst; ihre Zugangsdaten sind wie die
 eines solchen zu schützen.** Als im Ziel begrenzt gilt allein, was „Grenzen je Ziel“ nennt. Die Mittel der Zeilen für
-AWS, Azure, Google und SCIM sind Beispiele; die Zeilen für Keycloak, Kubernetes, HashiCorp Vault, JDBC, LDAP und Active
-Directory nennen die Form, für die die genannten Grenzen gelten.
+AWS, Azure, Google, SAP SuccessFactors und SCIM sind Beispiele; die Zeilen für Keycloak, Kubernetes, HashiCorp Vault,
+JDBC, LDAP und Active Directory nennen die Form, für die die genannten Grenzen gelten.
 
 | Ziel | Zu begrenzen (Mittel) |
 |---|---|
@@ -11167,6 +11210,7 @@ Directory nennen die Form, für die die genannten Grenzen gelten.
 | HashiCorp Vault | Policy der Identität ohne die allgemeinen Pfade `identity/entity` und `identity/group`: Entities über `identity/entity/id/*` (`read`, `update`), `identity/entity/name/*` (`create`, `read`, `update`) und `identity/entity/id` (`list`); Gruppen über `identity/group/id/*` und `identity/group/name/*` (`read`) und `identity/group/id` (`list`), Anlegen und Ändern allein über `identity/group/name/<Präfix>*` (`create`, `read`, `update`; Präfix nach SPEC-146 Nr. 12); auf allen Schreibpfaden `allowed_parameters` mit `policies` allein aus der Positivliste, sonst bei Entities `metadata`, bei Gruppen `metadata` und `member_entity_ids`; `deny` auf `identity/entity/id/<eigene Kennung>` und `identity/entity/name/<eigener Name>`; `read` auf die benannten Policies (`sys/policies/acl/<Name>`); kein `delete`, kein `sudo`, kein anderer Pfad. Das Token führt die Policy `default` |
 | Azure RBAC | Rollen- und Scope-Beschränkung: Die Rolle des Connectors darf Rollenzuweisungen nur im Geltungsbereich und nur für die benannten Rollen erzeugen (Bedingungen an der Rollenzuweisung); kein Recht an Rollendefinitionen |
 | Google Workspace / Cloud Identity | Delegierte Rolle begrenzt auf die Verwaltung von Benutzern, Gruppen und Gruppenmitgliedschaften des Geltungsbereichs, ohne das Recht, Gruppen zu löschen, soweit das Ziel es getrennt vergibt; kein Administratorrecht |
+| SAP SuccessFactors | Technische Identität ohne Administrationsrecht auf alle HRIS-Objekte und ohne Import von Beschäftigtendaten: Ansichtsrechte an den gelesenen Entitäten und Bearbeitungsrechte allein an den abgebildeten Feldern (etwa dienstliche E-Mail-Adresse, Benutzername), beschränkt auf die betroffene Personengruppe |
 | SCIM | Token bzw. Client des Dienstes auf die Ressourcentypen `User` und `Group`, auf Lesen, Anlegen und Ändern dieser Ressourcen und auf das Löschen allein von `User` begrenzt (etwa über die Zugriffssteuerung des Dienstes); keine Bulk-Operation und kein Schreibrecht auf Schema und Konfiguration des Dienstes |
 | LDAP | Benutzer und Gruppen liegen in getrennten Teilbäumen. Zugriffsregeln, die dem Servicekonto nicht mehr geben als: an der Basis der Abbildung und am Container der Gruppen Lesen von `entry` und `objectClass`; im Teilbaum der Benutzer Anlegen und Löschen von Einträgen und Lesen und Schreiben von `entry`, `objectClass`, den Attributen der Abbildung und dem Attribut des Kennzeichens; bei Gruppeneinträgen an `entry` und an `children` ihres Containers Hinzufügen, nie Löschen oder Schreiben, und Schreiben allein der Attribute der Abbildung einschließlich `member`; Lesen von `entryUUID`; kein Recht an `userPassword` und an anderem. Dazu eine Größengrenze, die das seitenweise Lesen des ganzen Bestands zulässt |
 | Active Directory | Delegation, die dem Servicekonto nicht mehr gibt als: an der Such-Basis und darunter Anlegen und Löschen von Benutzerobjekten; an diesen Lesen, Auflisten, Löschen und Schreiben der Eigenschaften, ohne erweiterte Rechte (so kein Zurücksetzen und Ändern von Passwörtern) und ohne Recht an der Zugriffssteuerung; an den Gruppen der Positivliste Lesen und Schreiben von `member`. Schreiben auf weniger Eigenschaften ist zulässig, soweit die Attribute der Abbildung, `userAccountControl`, `name` und `cn` schreibbar und `pwdLastSet` lesbar bleiben. Keine Mitgliedschaft in Administratoren- oder Operatorengruppen, kein weiteres delegiertes Recht; **in der Such-Basis liegt kein Konto mit Verwaltungsrechten der Domäne** |
@@ -11186,7 +11230,7 @@ vorausgesetztes Verhalten des Ziels, keine Zusage des Systems.
 | LDAP (OpenLDAP) | das Passwort eines vorhandenen Eintrags durch Ändern setzen; außerhalb des Teilbaums ändern, anlegen und löschen; Attribute außerhalb der Abbildung ändern; Gruppen löschen und umbenennen | Einträge mit selbst gewähltem `userPassword` anlegen und sich als sie anmelden; einen vorhandenen Eintrag löschen und unter demselben DN mit eigenem `userPassword` neu anlegen; sich und andere in Gruppen des Teilbaums außerhalb der Positivliste aufnehmen und Gruppen anlegen; Einträge von Administratoren im Teilbaum ändern und löschen; einen DN, den eine Gruppe außerhalb des Teilbaums nennt, durch Umbenennen oder Neuanlegen übernehmen |
 | Active Directory (AD-kompatibler Domänencontroller) | Passwörter fremder Konten zurücksetzen; in Administratoren- und Operatorengruppen und andere Gruppen außerhalb der Positivliste aufnehmen; Objekte außerhalb der Such-Basis schreiben, ausgenommen die unten genannten; Gruppen anlegen, ändern und löschen | Konten mit selbst gewähltem Passwort anlegen, aktivieren und sich als sie anmelden; an selbst angelegten Konten als Besitzer das Recht zum Zurücksetzen ergänzen; alle Benutzer der Such-Basis ändern, deaktivieren und löschen, bei Delegation aller Benutzereigenschaften auch anmelderelevante, deshalb dort keine Konten mit Verwaltungsrechten; sich selbst und Konten außerhalb der Such-Basis in Gruppen der Positivliste aufnehmen; Rechte, die die Domäne jedem Konto gibt, etwa DNS-Einträge und Attribute des eigenen Kontos |
 | SCIM | keine für jeden Dienst zugesagt. Ob ein Dienst mit Zugriffssteuerung das Löschen von `Group` ohne Löschrecht abweist, prüft `SCIM-E2E-009` je Produkt; die Referenz-Testinstanz hat kein Rechtemodell | Attribute eines `User` bei Änderungsrecht auf den Ressourcentyp, auch nicht abgebildete. Ohne Zugriffssteuerung begrenzt der Dienst nichts |
-| AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity | keine Begrenzung zugesagt | — |
+| AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity, SAP SuccessFactors | keine Begrenzung zugesagt | — |
 
 **Voraussetzung (Vererbung):** Die Aussagen zu Keycloak, Kubernetes, LDAP, Active Directory, PostgreSQL und SCIM
 gelten für unmittelbare Zuordnungen. Der Betreiber stellt sicher, dass ein Objekt der Positivliste nichts Weiteres
@@ -11311,9 +11355,9 @@ Operationen nach „Grenzen je Ziel“:
   nicht, und der Nachweis schlägt fehl (`FAIL`).
 
 `SEC-15` und `CLOUD-E2E-006` belegen die Grenze der Software (die Positivliste vor dem Aufruf) und nicht die
-Konfiguration im Ziel. Für AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity und
-HashiCorp Vault gibt es keinen Pflichtfall; Emulationen belegen die Begrenzung im Ziel nicht (SPEC-205). Die Bedrohung
-führt THR-020.
+Konfiguration im Ziel. Für AWS IAM, AWS IAM Identity Center, Azure RBAC, Google Workspace / Cloud Identity, SAP
+SuccessFactors und HashiCorp Vault gibt es keinen Pflichtfall; Emulationen belegen die Begrenzung im Ziel nicht
+(SPEC-205). Die Bedrohung führt THR-020.
 
 ### SPEC-151 — SCIM-Integrations-E2E: Szenarien
 Gegen eine reale SCIM-Testinstanz nach SPEC-221
@@ -11619,6 +11663,7 @@ aus; alle diese Läufe sind in jedem Release Pflicht (SPEC-121 Nr. 3).
 | Active Directory | `make ad-e2e-embedded`, `make ad-e2e-distributed` |
 | Cloud und Infrastruktur | `make cloud-e2e-embedded`, `make cloud-e2e-distributed` |
 | JDBC | `make jdbc-e2e-embedded`, `make jdbc-e2e-distributed` |
+| SAP SuccessFactors | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` |
 | Bericht aller Familien | `make connector-e2e-report` |
 
 1. **Exit-Codes und Status:** Die Exit-Codes folgen SPEC-121 Nr. 4; 0 nur bei vollständigen `PASS`-Nachweisen. Ein
@@ -11632,8 +11677,8 @@ aus; alle diese Läufe sind in jedem Release Pflicht (SPEC-121 Nr. 3).
    Digest vom gepinnten ab, bricht der Lauf mit Exit 2 ab. Die Testinstanzen sind: Keycloak nach SPEC-170; SCIM
    scim2-server nach SPEC-221, LDAP OpenLDAP und JDBC PostgreSQL, jeweils als Container; Active Directory der
    AD-kompatible Domänencontroller nach SPEC-321; die Cloud- und
-   Infrastruktur-Ziele nach SPEC-205. Produktversion und Digest stehen in der Harness-Konfiguration. Ihre
-   TLS-Zertifikate stammen aus der Test-PKI der Harness (SPEC-052 Nr. 1).
+   Infrastruktur-Ziele nach SPEC-205; SAP SuccessFactors die Emulation nach SPEC-508. Produktversion und Digest stehen
+   in der Harness-Konfiguration. Ihre TLS-Zertifikate stammen aus der Test-PKI der Harness (SPEC-052 Nr. 1).
 4. **Bericht:** JUnit XML und JSON nach SPEC-089, ergänzt um `connectorFamily`, `target` (Ziel bzw. Datenbankprodukt),
    `targetVersion`, `targetImageDigest` (soweit Container), `testEnvironment` (`INSTANCE`, `EMULATION` oder
    `COMPATIBLE_INSTANCE`, SPEC-321 Nr. 4; bei
@@ -11707,6 +11752,153 @@ manuellen Entscheidung über quarantänierte Aufträge. Owner, `residualRisk`, `
 | THR-022 | I/T | Unverschlüsselte oder zurückgestufte Verbindung zum Ziel (Klartext-Rückfall, Weiterleitung auf niedrigere Transportsicherheit) bei DF-07/DF-11; A-03 | Beide | Hoch | Verbindung nur mit erzwungener Transportabsicherung nach dem TLS-Profil (SPEC-267), kein Rückfall (SPEC-141) | SEC-17 |
 | THR-023 | E | Nicht berechtigte Wiederaufnahme oder Verwerfen eines quarantänierten Auftrags bei DF-01/02; A-04 | Beide | Hoch | Deny-by-default für die manuelle Entscheidung, Audit auch der Ablehnung (SPEC-119 Nr. 3, SPEC-123), kein Entscheiden über Aufträge der eigenen Person | SEC-18, SEC-76 |
 | THR-037 | E | Rechte-Eskalation in der Domäne über den Active-Directory-Connector: Aufnahme in privilegierte Gruppen, Anlegen aktivierter Konten, Setzen oder Zurücksetzen von Passwörtern, Wirkung außerhalb der Such-Basis bei DF-07/DF-11; A-01/A-03 | Beide | Kritisch | Positivliste und Geltungsbereich vor dem Aufruf, Anlegen nur deaktiviert und nie mit Passwort, kein Aktivieren ohne Passwort, nur LDAP mit Transportabsicherung (SPEC-319); delegierte Rechte ohne Konten mit Verwaltungsrechten in der Such-Basis; Konten mit eigenem Passwort anlegen verhindert das Verzeichnis nicht, die technische Identität ist wie ein Administrator der Such-Basis zu schützen (SPEC-212) | SEC-15, SEC-17, AD-E2E-010, AD-E2E-013 |
+
+### SPEC-505 — SAP SuccessFactors: Zugang, Feldadressen, Abruf und Grenzen
+Technische Ausführung von [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle),
+[LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) und
+[LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel). Gilt für
+`open-iam-source-successfactors` und `open-iam-connector-successfactors`; beide nutzen die OData-Schnittstelle Version 2
+unter `/odata/v2`. Gemeinsamer Code ist kein eigenes veröffentlichtes Artefakt. Das Verhalten der Schnittstelle, auf das
+sich diese Spezifikation stützt, ist ihr dokumentiertes; was unter „Nicht dokumentiert“ (Nr. 8) steht, setzt sie nicht
+voraus.
+1. **Adressen und Bindung:** Gesprochen wird allein TLS (SPEC-141) und allein mit den `endpoints` der Bindung
+   (SPEC-357 Nr. 5), auch für das Token und für Folgeseiten. Die Mandantenkennung der Schnittstelle (`companyId`), die
+   Client-Kennung (`clientId`) und die Kennung der technischen Identität (`technicalUserId`) sind Angaben des
+   Betreibers: bei der Quelle in `settings` der Quellbindung, beim Connector in `settings` der Zielkonfiguration
+   (SPEC-453). Der private Schlüssel ist eine `SecretRef` der Bindung (SPEC-095 f)).
+2. **Anmeldung:** Jeder Aufruf trägt ein Zugriffstoken als Bearer. Eine Einstellung für HTTP Basic gibt es nicht.
+   - a) **Voreinstellung (OAuth 2.0):** `POST /oauth/token` mit `company_id`, `client_id`,
+     `grant_type=urn:ietf:params:oauth:grant-type:saml2-bearer` und `assertion`. Die SAML-2.0-Assertion erzeugt und
+     signiert das Artefakt selbst mit dem privaten Schlüssel, mit den Elementen, die die Schnittstelle verlangt. Das
+     Token wird allein im Speicher gehalten und vor Ablauf erneuert.
+   - b) **Abweichung:** Die Anwendung übergibt dem Adapter bzw. Connector bei der Konstruktion eine eigene Tokenquelle
+     (öffentlicher Typ `SuccessFactorsTokenSource` je Artefakt), etwa mit der Assertion eines Identity Providers oder
+     mit OpenID Connect. Was sie tut, belegt allein sie; die Bindung an `endpoints` gilt für die Aufrufe der
+     Schnittstelle weiter.
+3. **Feldadresse:** Objekte und Felder nennen Konfiguration und Abbildung allein als Feldadresse; feste Namen eines
+   Mandanten kennt kein Artefakt.
+
+   ```text
+   Feldadresse = Entität [ "[" Eigenschaft "=" Wert { "," Eigenschaft "=" Wert } "]" ] "." Eigenschaft
+   ```
+
+   Entität und Eigenschaft sind `[A-Za-z][A-Za-z0-9_]*`, ein Wert 1 bis 128 Zeichen ohne `,`, `]` und
+   Steuerzeichen. Beispiele: `PerEmail[emailType=8448].emailAddress`, `PerEmail[isPrimary=true].emailAddress`,
+   `User.username`, `EmpEmployment.endDate`. Der Teil in Klammern wählt Sätze (etwa die Art einer E-Mail-Adresse, ein
+   Wert aus der Auswahlliste des Mandanten). Adressiert werden einfache Eigenschaften, nie Navigationen. Werte gehen
+   allein als OData-Literale in Filter und Schlüssel; ein Wert, der sich so nicht darstellen lässt, wird nicht gesendet.
+4. **Metadaten:** Je Lauf bzw. je Auftrag liest das Artefakt die Metadaten der adressierten Entitäten:
+   `GET /odata/v2/<E1>,<E2>,…/$metadata` (allein `application/atom+xml`) mit den Annotationen `sap:required`,
+   `sap:updatable` und `sap:upsertable` und je Entität `GET /odata/v2/Entity('<Name>')?$format=JSON` für die
+   Geschäftsschlüssel. XML wird ohne externe Entitäten und DTD gelesen. `refreshMetadata` ruft kein Artefakt auf; nach
+   Änderungen am Datenmodell führt es der Betreiber aus.
+5. **Seiten:** Jede Aufzählung nutzt die Seitenfolge des Servers: `paging=snapshot`, bei `User` `paging=cursor`, mit
+   `customPageSize` 1000 bei der Quelle und `TARGET_READ_PAGE_SIZE` (SPEC-160), höchstens 1000, beim Connector, ohne
+   `$top` und `$skip`. Der Verweis `__next` wird unverändert gefolgt. Außer bei `User`
+   muss jede erste Antwort `X-SF-Paging: snapshot` tragen; fehlt der Kopf oder nennt er `offset`, gilt die Entität als
+   nicht lesbar. Eine fehlende, doppelte oder außerhalb von `endpoints` liegende Folgeseite verwirft das Ergebnis.
+6. **Zeitbezug:** Jede Abfrage zeitlich gestaffelter Entitäten nennt `fromDate` (heute in der Zeitzone der
+   Installation) und `toDate=9999-12-31`; ohne Angabe lieferte die Schnittstelle allein den heutigen Stand. Fehlt einer
+   Person bzw. einem Beschäftigungsverhältnis dabei ein Satz, folgt eine zweite Abfrage allein mit
+   `toDate=9999-12-31`, gefiltert mit `in` in Blöcken von höchstens 1000 Werten. Es zählt der heute geltende Satz, sonst
+   der früheste künftige, sonst der jüngste vergangene; bei mehreren Änderungen an einem Tag der mit der höchsten
+   `seqNumber`. `User` ist nicht zeitlich gestaffelt. Ein Datum wird als Kalendertag seines Zeitpunkts in UTC gelesen.
+7. **Grenzen und Fehler:** Auf `429` wartet das Artefakt bei lesenden Aufrufen die Zeit aus `Retry-After`, höchstens
+   300 Sekunden und höchstens fünfmal je Aufruf; danach ist das Ergebnis ein vorübergehender Fehler. Ein anderer 4xx
+   wird nicht unverändert wiederholt, außer nach einmaliger Erneuerung des Tokens bei `401`. Ein `upsert` trägt
+   höchstens einen Satz, ein `in`-Filter höchstens 1000 Werte. Liefert eine Abfrage 300 000 Sätze oder mehr, gilt sie
+   als unvollständig. Antworttexte und `message` einzelner Sätze erreichen weder Logs noch Audit noch Aufträge.
+8. **Nicht dokumentiert** und deshalb nicht vorausgesetzt; die Emulation (SPEC-508) nimmt dafür den genannten Fall an:
+   ob `EmpEmployment` künftig eintretende und beendete Beschäftigungsverhältnisse liefert (angenommen: beide); ob ein
+   künftiger Austritt vor seinem Datum in `endDate` steht (ja); ob `endDate` der letzte Tag der Beschäftigung ist
+   (nicht angenommen, die Abbildung wählt das Feld); ob `MERGE` auf einen fehlenden `User` scheitert (der Connector
+   liest vorher); ob ein `upsert` zu einer nicht vorhandenen Person scheitert (der Connector liest vorher); ob ein
+   verborgenes Feld als leer oder als Fehler erscheint; ob `isPrimary` je Person eindeutig ist (nicht angenommen;
+   SPEC-506 Nr. 6 prüft es); wann ein Schreiben beim Lesen sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); das
+   Verhalten jenseits der Grenze von 300 000 Sätzen; welcher HTTP-Status bei ungültigem Token und fehlendem Recht
+   kommt (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist.
+
+### SPEC-507 — Connector für SAP SuccessFactors
+Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel). Artefakt
+`open-iam-connector-successfactors`, `targetType` `successfactors`; Zugang, Metadaten und Grenzen stehen in SPEC-505.
+1. **Abbildung:** `scope.companyId` gleicht `companyId` der Zielkonfiguration, sonst `SCOPE_VIOLATION`. Einzige
+   `objectClass` ist `person`, einziger `sourceTypeId` `identity`. `correlation.target` ist eine Feldadresse, die eine
+   Person bestimmt; ohne Angabe gilt `PerPerson.personIdExternal` (abweichend von SPEC-452 ist das Feld hier
+   freigestellt). Es wird allein gelesen. `attributes[].target` ist je eine Feldadresse.
+   `ownershipMarker` ist `NONE`. `positiveList`, `grants`, `allowDelete = true`, `disableConvention` und `statusColumn`
+   sind ein Verstoß (`CONNECTOR_CONFIGURATION_INVALID`).
+2. **Schreibbar** (`attributes[].target`) sind `User` und nicht zeitlich gestaffelte Entitäten, deren Geschäftsschlüssel
+   `personIdExternal` enthält, jeweils mit eigenen Feldern. Nicht schreibbar sind `PerPerson`, jede Entität, deren Name
+   mit `Emp` beginnt, und jede mit `startDate`, `effectiveStartDate`, `endDate` oder `userId` im Geschäftsschlüssel
+   außer `User`. Die Auswahl in Klammern nennt genau die Geschäftsschlüssel neben `personIdExternal`, bei `User` gibt es
+   keine. Kein Geschäftsschlüssel und weder `userId` noch `personIdExternal` oder `assignmentIdExternal` ist ein Ziel in
+   `attributes`; als Abgleichsmerkmal sind sie zulässig. `checkMapping` weist ab, was sich am Namen entscheidet, auch
+   die gesperrten Felder nach SPEC-452 Nr. 2 l); was die Metadaten braucht, weist der Auftrag vor dem ersten Schreiben
+   ab (`MAPPING_VIOLATION`).
+3. **Meldungen von `checkMapping`:** `accountDisable`, `accountDelete`, `identityOnMultiUserClass` falsch,
+   `delayedVisibility` wahr, `changeOnly` wahr, `writtenFields` die Feldschlüssel aller `attributes`,
+   `identifyingFields` leer.
+4. **Person:** Gelesen wird die Entität des Abgleichsmerkmals mit Filter auf seinen Wert; externe Kennung ist
+   `personIdExternal`. Es zählt
+   allein eine Person der Grundmenge nach SPEC-506 Nr. 3; Angehörige und Bewerber werden nie beschrieben. Keine Person
+   ist `TARGET_DEFINITION_MISSING`, mehrere sind `MATCH_AMBIGUOUS`. Für `User` gilt das vorrangige
+   Beschäftigungsverhältnis nach SPEC-506 Nr. 4; ist es nicht eindeutig, ist das `MATCH_AMBIGUOUS`. Fehlt der Benutzer,
+   ist das `TARGET_DEFINITION_MISSING`.
+5. **Sollzustand:** Allein bei `ACTIVE` schreibt der Connector; bei `DISABLED` und `DELETED` sendet er keinen
+   schreibenden Aufruf, und der Auftrag ist `VERIFIED` (SPEC-225 Nr. 8). Ein Attribut ohne Wert ändert nichts; geprüft
+   werden allein Attribute mit Wert. Im Sinn von SPEC-137 Nr. 11 g) lässt sich
+   kein Wert ohne Nachfolger entfernen: Ein Entzug allein sendet nichts, und ein Ersatz geschieht in einem Schreiben.
+6. **Prüfung gegen die Metadaten** vor dem ersten Schreiben eines Auftrags, für jedes verlangte Feld: Entität oder
+   Eigenschaft fehlt: `TARGET_DEFINITION_MISSING`; Entität nach Nr. 2 nicht schreibbar, Geschäftsschlüssel nicht
+   gedeckt oder Eigenschaft ein Geschäftsschlüssel: `MAPPING_VIOLATION`; für `upsert` Entität oder Eigenschaft nicht
+   `upsertable`, für `MERGE` Eigenschaft nicht `updatable`: `OPERATION_UNSUPPORTED`; beim Anlegen eines Satzes eine
+   Eigenschaft mit `sap:required`, die weder Schlüssel noch Auswahl noch Attribut mit Wert bedient:
+   `MAPPING_VIOLATION`. Scheitert eine Prüfung, schreibt der Auftrag nichts.
+7. **Schreibwege:**
+   - a) `User`: `POST /odata/v2/User('<userId>')` mit `X-HTTP-METHOD: MERGE` und allein den abgebildeten Eigenschaften.
+     Nie `upsert` (es legte einen fehlenden Benutzer an) und nie `PUT` (es setzte ungenannte Eigenschaften zurück).
+   - b) Sonst: `POST /odata/v2/upsert` mit genau einem Satz, seinen Schlüsseln und allein den abgebildeten
+     Eigenschaften. Nie `purgeType`, nie die Eigenschaft `operation`. Vorher liest der Connector die Person und den
+     Satz; `upsert` legt einen fehlenden Satz an.
+   - c) Erfolgreich ist ein Satz allein mit `status` `OK` und `httpCode` 200, 201 oder 204; der HTTP-Status der Antwort
+     genügt nicht. Sonst ist er `OPERATION_REJECTED`. Gelungene Sätze desselben Auftrags bleiben.
+   - d) Je Person läuft höchstens ein Schreiben zugleich; `User` verträgt keine gleichzeitigen Änderungen.
+8. **Fehlerklassen** (SPEC-139): `401` nach einmaliger Erneuerung `CREDENTIALS_INVALID`; `403` `INSUFFICIENT_RIGHTS`;
+   `429` vorübergehend ohne Zielwirkung, nicht vor Ablauf von `Retry-After`; `5xx` und Abbruch bei lesendem Aufruf
+   vorübergehend ohne Zielwirkung, bei schreibendem Ausgang unbekannt; sonstige `4xx` `OPERATION_REJECTED`.
+9. **Bestandsaufnahme:** `listAccounts` liest die Personen der Grundmenge nach SPEC-506 Nr. 3 vollständig (SPEC-505
+   Nr. 5), je Person mit den abgebildeten Werten, ohne Mitgliedschaften.
+10. **Voraussetzung:** Läuft ein Abgleich von SAP SuccessFactors, der geschriebene Felder überschreibt (etwa ein
+    HRIS-Sync), erscheint das als Abweichung (Drift). Die Betreiberanleitung nennt es.
+
+### SPEC-508 — SAP SuccessFactors: Testumgebung, Pflichtfälle und Gates
+Technische Ausführung von
+[LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e). Testumgebung ist eine eigene
+Emulation der Schnittstelle auf dem Target-Fake-Rahmen (SPEC-205), Bericht `testEnvironment` `EMULATION`. Sie prüft das
+Token (Signatur der Assertion gegen das Fixture-Zertifikat, `companyId`, `clientId`), bildet die Aufrufe nach SPEC-505
+bis SPEC-507 mit Metadaten, Seitenfolge, Zeitscheiben, eigenen Feldern, `upsert` mit Ergebnis je Satz, `MERGE` und
+`429` nach, nimmt für Nicht-Dokumentiertes die Fälle nach SPEC-505 Nr. 8 an und führt ein Journal aller Aufrufe. Sie
+belegt das dokumentierte Protokollverhalten, nicht das Verhalten von SAP SuccessFactors; ein Lauf gegen einen
+Test-Mandanten ist eine Zusatzprüfung, weder Pflichtcheck noch Ersatz. Die Läufe sind
+`make successfactors-e2e-embedded` und `make successfactors-e2e-distributed`, Bericht und Exit-Codes nach SPEC-155. Die
+familienübergreifenden Fälle (SPEC-155 Nr. 6) gelten, soweit sie weder Anlage noch Entzug, Deaktivieren oder Löschen
+voraussetzen; die übrigen stehen als `notApplicable` im Bericht.
+
+| ID | Ablauf | Verbindliches Orakel |
+|---|---|---|
+| `SF-E2E-001` | Quelle nach angewandtem erstem Lauf: neue Person mit künftigem Eintritt, geänderte E-Mail-Adresse der gewählten Art, geändertes eigenes Feld; verknüpfte Person mit künftigem Austritt im abgebildeten Feld; zeitlich gestaffelte Angabe allein künftig bzw. heute und künftig; zwei Läufe | Identität `PLANNED`, beide Änderungen übernommen; Austrittsdatum gesetzt, bis dahin `ACTIVE`; künftige bzw. heutige Angabe; zweiter Lauf alle unverändert |
+| `SF-E2E-002` | Person mit beendetem und laufendem Beschäftigungsverhältnis; Person mit zwei laufenden ohne vorrangiges und verschiedenem Wert; Person mit zwei laufenden und vorrangigem; nur beendete mit `endDate` und mit leerem `lastDateWorked`; Angehörige ohne Beschäftigungsverhältnis; Klasse außerhalb von `assignmentClasses`; zwei Sätze mit `isPrimary` | Ein Datensatz ohne Austrittsdatum; `INVALID`, nicht verschwunden; Wert des vorrangigen; Austrittsdatum aus dem abgebildeten Feld bzw. keines; keine Datensätze; `INVALID` |
+| `SF-E2E-003` | Mehr als 1000 Personen; Zukunfts- und Vergangenheitssätze; `429` einmal und dauerhaft | Jede Person einmal, Satz nach SPEC-505 Nr. 6; Warten nach `Retry-After`; danach `SOURCE_UNAVAILABLE` ohne Änderung |
+| `SF-E2E-004` | Fehlende Folgeseite; Folgeseite auf fremden Host; Kopf `offset` bzw. keiner; unbekanntes Feld; falscher Schlüssel; 300 000 Sätze | `SOURCE_UNAVAILABLE`, `SOURCE_COLUMN_MISSING` bzw. `SOURCE_LIMIT_EXCEEDED`; keine Änderung, niemand verschwunden; keine Zugangsdaten an fremden Host |
+| `SF-E2E-005` | Journal aller Läufe der Quelle; Zielkonfiguration bzw. Quellbindung mit Benutzername und Passwort in `settings`; Aufruf ohne gültiges Token; Verbindung ohne TLS | Außer dem Token allein `GET`; `CONNECTOR_CONFIGURATION_INVALID` (SPEC-453 Nr. 3) bzw. `SOURCE_UNAVAILABLE`; abgewiesen; keine Verbindung |
+| `SF-E2E-006` | Abbildung ohne `correlation.target`; Auftrag mit E-Mail-Adresse einer Art (Satz fehlt), eigenem Feld und freigeschaltetem `User.username`; Wiederholung nach Timeout | Person über `PerPerson.personIdExternal` gefunden; Werte gesetzt und gelesen verifiziert; ein Satz, kein zweiter; kein anderer Satz und keine Zeitscheibe geändert; nie `purgeType`, `operation`, `PUT` oder `upsert` auf `User` |
+| `SF-E2E-007` | `upsert` meldet HTTP 200 mit Fehler für einen Satz; `401`, `403`, `429`, `5xx` beim Schreiben | Auftrag nicht erfolgreich, `reasonCode` nach SPEC-507 Nr. 7 und 8; Antworttext weder in Log noch Audit |
+| `SF-E2E-008` | Abgleichsmerkmal ohne Person, mit einer ohne Beschäftigungsverhältnis bzw. mit zwei Personen; Person ohne Zuordnung ohne Erstübernahme | Kein Schreiben; `TARGET_DEFINITION_MISSING`, `MATCH_AMBIGUOUS` bzw. `SCOPE_VIOLATION` (SPEC-365 Nr. 2 e)) |
+| `SF-E2E-009` | Metadaten: Feld fehlt, nicht änderbar, Pflichtfeld beim Anlegen unbedient, Entität zeitlich gestaffelt | Kein schreibender Aufruf; `reasonCode` nach SPEC-507 Nr. 6 |
+| `SF-E2E-010` | Abbildungen auf `User.status`, `User.password`, `operation`, Schlüssel, `PerPerson`, `EmpJob`, `User.username` ohne Freischaltung | Je `CONNECTOR_CONFIGURATION_INVALID`, keine Änderung, kein Auftrag |
+| `SF-E2E-011` | Identität nacheinander `DISABLED` je Grund, `DELETED`, dann Löschen; Attribut ohne Wert bei Wert im Ziel | Kein schreibender Aufruf; Löschen gelingt, offene Aufträge verworfen; Wert bleibt |
+| `SF-E2E-012` | Kreislauf: je Vorlage und Freigabe auf beiden Seiten; Feld der Quelle `PerEmail` mit Art A, Ziel Art B; Quelle `isPrimary`, Ziel Art B; Quelle `User.email`; gleichzeitige Freigabe beider Seiten | Abweisung mit Feldpfad; Art A und B angenommen; die beiden anderen abgewiesen; höchstens eine Freigabe gelingt |
+| `SF-E2E-013` | Bestandsaufnahme mit zugeordneter, zuordenbarer und fremder Person; eigene `SuccessFactorsTokenSource` | Einstufung richtig, kein Schreiben; die eigene Tokenquelle wird genutzt |
 
 ## 14. Lebenszyklus der Identität und Governance
 
@@ -11977,6 +12169,11 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
      es braucht, führt es im Ziel selbst aus. Gruppen löscht kein Connector (SPEC-137 Nr. 10), auch dann nicht, wenn die
      Abbildung Identitäten auf eine Gruppenklasse legt.
 
+8. **Ziel, das allein ändert** (`changeOnly`, SPEC-450 Nr. 3; ausgeliefert: `successfactors`): Die Tabelle in Nr. 2
+   gilt nicht. Ein Auftrag mit Sollzustand `DISABLED` oder `DELETED` sendet keinen schreibenden Aufruf und endet
+   `VERIFIED`; `allowDelete` gibt es nicht, und `deleteSkippedTargets` nennt das Ziel nicht. `changeOnly` hält der
+   Auftrag mit der Version der Abbildung fest.
+
 ### SPEC-226 — Zeitgesteuerte Übergänge und Löschfrist
 Technische Ausführung der Zeitsteuerung nach [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) und
 [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) durch die Zeitsteuerung des Lebenszyklus
@@ -12078,10 +12275,11 @@ Jedes Szenario läuft mit denselben Fixtures in der Basiskomposition und in jede
 Referenzanwendung (SPEC-121 Nr. 3), mit fixierter und vom Test gesetzter Uhr (SPEC-084, SPEC-226 Nr. 4; keine reale
 Wartezeit) und gegen zwei Arten von Zielen: gegen das Fake-Zielsystem mit Effektjournal des Target-Fake-Rahmens
 (SPEC-205) immer, und je Ziel zusätzlich gegen seine Testinstanz (SPEC-155 Nr. 3). Die Szenarien mit „je
-Ziel“ laufen für jedes Ziel (SPEC-121 Nr. 5). Jedes Szenario prüft Zustand und Grund, Zielzustand durch Lesen,
-Auftragszustände, Audit (SPEC-227) und die Abwesenheit des Grundes im Ziel. Die Fixtures weisen Rollen über die
-Zuweisungsschranke zu (SPEC-309), direkt nur Rollen, die für die Identität nicht genehmigungspflichtig sind (SPEC-309
-Nr. 8 c)); die übrigen aus genehmigten Anfragen.
+Ziel“ laufen für jedes Ziel (SPEC-121 Nr. 5); an einem Ziel, das allein ändert (SPEC-225 Nr. 8), ist ihr Orakel am
+Ziel, dass kein schreibender Aufruf erfolgt und die Person unverändert ist (`SF-E2E-011`). Jedes Szenario prüft Zustand
+und Grund, Zielzustand durch Lesen, Auftragszustände, Audit (SPEC-227) und die Abwesenheit des Grundes im Ziel. Die
+Fixtures weisen Rollen über die Zuweisungsschranke zu (SPEC-309), direkt nur Rollen, die für die Identität nicht
+genehmigungspflichtig sind (SPEC-309 Nr. 8 c)); die übrigen aus genehmigten Anfragen.
 
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
@@ -14793,6 +14991,7 @@ Ports, Berechtigungen, Audit und Datensätze in SPEC-366, die Fehlercodes in SPE
      gelten SPEC-369 bis SPEC-372 und SPEC-381; ein Verhalten beim Verschwinden ohne Angabe ist `REPORT`; ohne
      `schedule` gibt es keine zeitgesteuerten Läufe.
    - f) Hat die Quelle Verknüpfungen oder Sperren, bleibt `correlationAttributeId` unverändert.
+   - g) Keine gelesene Angabe ist dieselbe wie eine, die eine wirksame Abbildung eines Ziels schreibt (SPEC-509).
 4. **Änderung und Freigabe:** Das Anlegen und jede Änderung ist ein Vorschlag über `SourcePort.propose` (Berechtigung
    `source.configure`); je Quelle ist höchstens einer `PENDING` (`SOURCE_CHANGE_PENDING`). Zurückziehen darf ihn der
    Vorschlagende mit `source.configure`. `SourcePort.change(changeId)` liefert Inhalt, `contentDigest` und Zustand eines
@@ -14836,7 +15035,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      endpoints[] { scheme, host, port }, secretRefs[], workloadIdentity?, technicalAccounts[],
      referenceSecretRefs[]?,                                           // SPEC-501
      referenceScope? { searchBaseDns[], accountBaseDns[] },            // SPEC-501 Nr. 4
-     singleHolder? { objectClass, justification }                      // Nr. 7
+     singleHolder? { objectClass, justification },                     // Nr. 7
+     settings?: Map<String, List<String>>                              // allein kind SOURCE
    }
    OperatorBindingPort { apply(tenantId, bindings[], removedBindingIds[], changedBy?) }
    ```
@@ -14848,7 +15048,9 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    eine Pflicht, die die Anwenderdokumentation nennt (SPEC-101). Kein Principal, keine Konfiguration eines Mandanten,
    kein Regelpaket und keine Objektdaten ändern eine Bindung.
 2. **Prüfung bei der Übergabe:** `bindingId` besteht aus 1 bis 64 Zeichen `[A-Za-z0-9_-]` und ist je Mandant eindeutig.
-   Eine Quellbindung nennt `location` (CSV-Adapter: absoluter Dateipfad), eine Zielbindung `targetId` und mindestens
+   Eine Quellbindung nennt `location` (CSV-Adapter: absoluter Dateipfad; SuccessFactors: SPEC-506 Nr. 1), eine Quelle
+   über das Netz außerdem `endpoints` und `secretRefs`, die wie bei Zielen gelten (Nr. 5); `settings` liest allein der
+   Adapter, und eine Zielbindung nennt keines. Eine Zielbindung nennt `targetId` und mindestens
    einen Eintrag in `endpoints`; je `targetId` gibt es höchstens eine Bindung. Jede `SecretRef` (SPEC-095 f)),
    `workloadIdentity` und `location` ist in höchstens einem Mandanten gebunden, verglichen mit den übernommenen Ständen
    aller Mandanten (a)). `referenceSecretRefs` nennt allein eine Zielbindung; sie zählen wie `secretRefs`, und keine
@@ -14950,16 +15152,20 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
 1. **Port:** `IdentitySource` ist ein Driven Port im IAM-Modul `open-iam-identity`:
 
    ```text
-   IdentitySource  { adapterType, open(tenantId, binding): SourceSnapshot }
+   IdentitySource  { adapterType, fieldKeys(columns[]): FieldKey[], open(tenantId, binding, columns[]): SourceSnapshot }
    SourceSnapshot  { digest, columns[], records(): Sequence<SourceRecord> }
-   SourceRecord    { position, fields: Map<String, String> }
+   SourceRecord    { position, fields: Map<String, String>, defect? }
    ```
 
-   Ausgeliefert wird genau ein Adapter, `open-iam-source-csv` (Adaptertyp `csv`); weitere Quellen sind eigene Adapter,
-   die die Port-Contract-Fixtures des Testkits bestehen (SPEC-299). Die Daten sind unvertrauenswürdig: Typen und Werte
-   prüft das Framework, nicht der Adapter. Der Adapter meldet `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID` oder
-   `SOURCE_LIMIT_EXCEEDED`. `digest` ist SHA-256 über den gelesenen Inhalt. Ein Lauf plant erst, wenn der Inhalt
-   vollständig gelesen ist; ein Teilinhalt wird nie verwendet.
+   `columns[]` sind die Spalten der Konfiguration; `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` nennt
+   einen Datensatz, dessen Werte der Adapter nicht eindeutig bestimmen kann.
+   Ausgeliefert werden genau zwei Adapter, `open-iam-source-csv` (Adaptertyp `csv`) und
+   `open-iam-source-successfactors` (Adaptertyp `successfactors`, SPEC-506); weitere Quellen sind eigene Adapter,
+   die die Port-Contract-Fixtures des Testkits bestehen (SPEC-299). Nr. 2 bis 4 und 7 gelten allein
+   für den CSV-Adapter, die Grenzen nach Nr. 5, soweit sie anwendbar sind, und die Textformen nach Nr. 6 für jeden. Die
+   Daten sind unvertrauenswürdig: Typen und Werte prüft das Framework, nicht der Adapter. Der Adapter meldet
+   `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID` oder `SOURCE_LIMIT_EXCEEDED`. `digest` ist SHA-256 über den gelesenen
+   Inhalt. Ein Lauf plant erst, wenn der Inhalt vollständig gelesen ist; ein Teilinhalt wird nie verwendet.
 2. **CSV nach RFC 4180:** Trennzeichen `,`; UTF-8 streng, eine ungültige Folge ist `SOURCE_FORMAT_INVALID`; eine
    führende BOM wird überlesen. Zeilenende CRLF oder LF, das letzte ist optional. Felder in `"` mit `""` als Zeichen
    `"`. Ein `"` in einem Feld ohne Anführungszeichen, ein nicht geschlossenes Anführungszeichen, eine abweichende
@@ -14987,6 +15193,65 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    schützen“; `make operator-guide-check` (SPEC-067 e)) prüft ihn. Das System ersetzt den Schutz nicht. Wer die Datei
    bearbeitet, wirkt wie eine Angabe der Quelle, begrenzt allein durch Schutzschwellen und Ausschluss der Beteiligten
    (THR-042).
+
+### SPEC-506 — Quell-Adapter für SAP SuccessFactors
+Technische Ausführung von [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle). Der Adapter
+`open-iam-source-successfactors` (Adaptertyp `successfactors`) setzt `IdentitySource` (SPEC-358) um; Zugang, Abruf und
+Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung des Tokens.
+1. **Bindung:** `location` ist `https://<Host der Schnittstelle in Kleinbuchstaben>/<companyId>`; `settings` nennt
+   `companyId`, `clientId`, `technicalUserId` und optional `assignmentClasses`. Fehlt eine Angabe, steht dort ein
+   anderer Schlüssel oder passt `location` nicht zu `companyId` und `endpoints`, ist der Lauf `SOURCE_UNAVAILABLE`.
+2. **Spalten:** Jede Spalte der Abbildung (SPEC-356 Nr. 2) ist eine Feldadresse. Lesbar ist jede Entität, die
+   `personIdExternal` oder `userId` führt, auch mit eigenen Feldern; verbunden wird eine Entität mit
+   `personIdExternal` über die Person, sonst über das Beschäftigungsverhältnis. Die übliche Wahl des
+   Korrelationsmerkmals ist `EmpEmployment.personIdExternal`. Eine Entität oder Eigenschaft, die die Metadaten nicht
+   führen, ist `SOURCE_COLUMN_MISSING`.
+3. **Personen:** Grundmenge ist `EmpEmployment` mit `isECRecord eq true`, davon die Beschäftigungsverhältnisse mit
+   `assignmentClass` aus `assignmentClasses` (Voreinstellung `ST`, `GA`); je `personIdExternal` entsteht ein Datensatz.
+4. **Vorrangiges Beschäftigungsverhältnis:** Laufend ist eines ohne `endDate` oder mit `endDate` ab heute. Vorrangig
+   ist das einzige laufende; bei mehreren laufenden das einzige unter ihnen, dessen `User.isPrimaryAssignment` wahr
+   ist; ohne laufendes das mit dem spätesten `endDate`. Ist so keines allein bestimmt, gilt je Spalte der gemeinsame
+   Wert der in Betracht kommenden Verhältnisse, und bei verschiedenen Werten trägt der Datensatz `defect`.
+5. **Zusammengefasste Spalten:** `EmpEmployment.startDate` ist das früheste der laufenden, ohne laufende das des
+   vorrangigen. `EmpEmployment.endDate` und `EmpEmployment.lastDateWorked` sind leer, wenn ein
+   Beschäftigungsverhältnis der Person ohne `endDate` ist; sonst gilt das späteste `endDate` bzw. das
+   `lastDateWorked` des Verhältnisses mit diesem. Jede andere Spalte aus `EmpEmployment`, `userId`-verbundenen
+   Entitäten und `User` kommt vom vorrangigen.
+6. **Auswahl:** Trifft eine Feldadresse für eine Person nach Auswahl und Zeitbezug (SPEC-505 Nr. 6) mehrere Sätze mit
+   verschiedenen Werten, trägt der Datensatz `defect`; er ist `INVALID` (SPEC-359). Kein Satz ist ein leeres Feld.
+   `User` wird mit `status in 't','f','T','F','e','d'` gelesen, damit inaktive Benutzer nicht fehlen.
+7. **Werte:** Der Adapter gibt Werte in den Textformen nach SPEC-358 Nr. 6 zurück, Daten als `YYYY-MM-DD`.
+   `position` ist die Stelle in der nach `personIdExternal` sortierten Folge, `digest` SHA-256 über diese Folge.
+8. **Fehler:** Nicht erreichbar, abgewiesene Anmeldung, fehlendes Recht, erschöpfte Wartezeit, eine nicht lesbare
+   Entität oder eine verworfene Seitenfolge sind `SOURCE_UNAVAILABLE`; eine nicht auswertbare Antwort ist
+   `SOURCE_FORMAT_INVALID`; die Grenzen nach SPEC-358 Nr. 5 und SPEC-505 Nr. 7 sind `SOURCE_LIMIT_EXCEEDED`. Ein
+   Teilbestand wird nie zurückgegeben.
+9. **Pflichtkonfiguration „Rechte im Quellsystem begrenzen“:** Die technische Identität erhält allein Ansichtsrechte
+   an den abgebildeten Entitäten und Feldern aller betroffenen Personen, für inaktive Benutzer das Recht zum Export
+   von Benutzern, und keines zum Schreiben. Die Betreiberanleitung führt den Abschnitt mit dieser Überschrift;
+   `make operator-guide-check` (SPEC-067 e)) prüft ihn.
+
+### SPEC-509 — Kein Kreislauf zwischen führender Quelle und Ziel
+Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) e). Die
+Prüfung ist produktneutral; sie wirkt, wo Adapter und Connector Feldschlüssel nennen.
+1. **Feldschlüssel:** `FieldKey { system, field, selector: Map<String, String> }` (`open-iam-api`). Zwei Schlüssel
+   sind verschieden, wenn `system` oder `field` (ohne Groß-/Kleinschreibung) abweicht oder beide `selector` dieselbe
+   Eigenschaft mit verschiedenen Werten nennen; sonst gelten sie als dieselbe Angabe.
+2. **Gelesen** sind je wirksamer Quellkonfiguration eines Mandanten die Schlüssel, die
+   `IdentitySource.fieldKeys(columns)` für die geführten Spalten, das Korrelationsmerkmal, Eintritts- und
+   Austrittsdatum, Einheit und Vorgesetzte nennt. **Geschrieben** sind je wirksamer Abbildung eines Ziels die
+   `writtenFields` aus `checkMapping` (SPEC-450 Nr. 3).
+3. **SuccessFactors:** `system` ist `successfactors`, `field` ist `Entität.Eigenschaft`, `selector` der Teil in
+   Klammern (SPEC-505 Nr. 3). Bei `User.email` nennt das Artefakt zusätzlich `PerEmail.emailAddress` ohne `selector`.
+   Alle Quellen und Ziele `successfactors` eines Mandanten zählen als dasselbe System.
+4. **Prüfung:** Vorschlag und Freigabe einer Quellkonfiguration weisen mit `SOURCE_CONFIGURATION_INVALID`, Vorschlag
+   und Freigabe einer Abbildung mit `CONNECTOR_CONFIGURATION_INVALID` und dem Feldpfad ab, wenn ein gelesener und ein
+   geschriebener Schlüssel dieselbe Angabe sind. Die Schlüssel der anderen Seite liefert der Vertrag
+   `FieldFlowDirectory { readKeys(tx, tenantId), writtenKeys(tx, tenantId) }` (`open-iam-api`, Umsetzung in
+   `open-iam-identity` bzw. `open-iam-provisioning`). Beide Vorgänge nehmen als erste Anweisung den Rechtezähler
+   (SPEC-386 Nr. 6). Eine entfernte Quelle und ein entferntes Ziel zählen nicht.
+5. **Grenze:** Angaben, die das Zielsystem selbst ineinander überträgt, erkennt das System nicht; die Feldschlüssel
+   eines eigenen Adapters oder Connectors belegt allein er.
 
 ### SPEC-359 — Lauf einer führenden Quelle
 Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c), d),
@@ -15023,9 +15288,10 @@ f), g) und h).
      `SOURCE_COLUMN_MISSING`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_BLOCK_UNVERIFIABLE`, `PSEUDONYMIZATION_UNAVAILABLE`)
      endet in `FAILED` ohne Änderung.
    - b) Korrelationsmerkmal `v` je Datensatz: leer ist `CORRELATION_MISSING`, ein dem Datentyp widersprechender Wert
-     `INVALID`. `v` ist die kanonische Textform des gelesenen Werts: `TEXT` in NFC ohne Angleichen der Groß- und
-     Kleinschreibung, `INTEGER` dezimal ohne führende Nullen und ohne `-0`, `UUID` in Kleinbuchstaben. Mit ihr rechnen
-     Treffermenge, `DUPLICATE`, Verschwinden und Suchwert. Steht `v` in mehreren Datensätzen, sind alle `DUPLICATE`.
+     `INVALID`, ebenso ein Datensatz mit `defect` (SPEC-358 Nr. 1). `v` ist die kanonische Textform des gelesenen Werts:
+     `TEXT` in NFC ohne Angleichen der Groß- und Kleinschreibung, `INTEGER` dezimal ohne führende Nullen und ohne `-0`,
+     `UUID` in Kleinbuchstaben. Mit ihr rechnen Treffermenge, `DUPLICATE`, Verschwinden und Suchwert. Steht `v` in
+     mehreren Datensätzen, sind alle `DUPLICATE`.
    - c) Treffermenge `M(v)`: die Identitäten jedes Zustands, deren Korrelationsattribut `v` gleicht (Gleichheitsauswahl,
      bei pseudonymisierten Attributen über die Gleichheitsformen, SPEC-238 Nr. 3), und die mit dieser Quelle verknüpften
      Identitäten mit dem Suchwert von `v` (SPEC-362 Nr. 2).
@@ -15545,6 +15811,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
    | Azure RBAC | Rollenzuweisungen | vorab gewählte Kennung der Zuweisung (GUID) | keine |
    | JDBC `APPLICATION_TABLES` | Zeilen der Kontentabelle | vorab gewählter Zufallsschlüssel oder Kennzeichenspalte | die Tabelle bietet weder: `ownershipMarker = NONE` |
    | JDBC `ACCOUNTS_AND_ROLES` | Rollen mit Anmeldung | Kennzeichen: Kommentar der Rolle (`COMMENT ON ROLE`) in derselben Transaktion | keine |
+   | SAP SuccessFactors | Personen | keiner: Der Connector legt keine Personen an | `ownershipMarker = NONE` |
 
    ```text
    AccountCreation { tenantId, targetId, objectId, grant?, preselectedId?, marker?, deliveredId?, stableId?, createdAt }
@@ -17252,7 +17519,7 @@ Anforderung hinzu.
 2. **Vertragsfälle im Testkit:** `blf-testing` (SPEC-107) macht die Vertragsfälle aller Ports über seine öffentliche
    API zugänglich.
    - a) Für jeden Driven Port liegen die Port-Contract-Fixtures (SPEC-078) vor, auch `PolicyPort` (SPEC-382 Nr. 8),
-     `IdentitySource` (`SRC-CT`, SPEC-500; für den CSV-Adapter SPEC-358), `DeletionLogArchive`, `DurableMarkArchive`
+     `IdentitySource` (`SRC-CT`, SPEC-500; Adapterregeln SPEC-358, SPEC-506), `DeletionLogArchive`, `DurableMarkArchive`
      (SPEC-411), `MessagePublisher` (`MSG-CT`, SPEC-429 Nr. 11; Anforderungen an einen eigenen Adapter: SPEC-429 Nr.
      14), `ProvisioningTarget` (`TGT-CT`, SPEC-450), `ProcessExecution` (`PRC-CT`, SPEC-454), `ObservabilityPort`
      (`OBS-CT`, SPEC-455), `AuditKeyProvider` (`AKP-CT`, SPEC-458), `PseudonymKeyProvider` (`PKP-CT`, SPEC-236 Nr. 1)
@@ -17318,7 +17585,7 @@ Anforderung hinzu.
    | `CursorKeyProvider` | `cursor-key` | `CKP-CT` (SPEC-500) |
    | `SystemRoleProvider` | `system-role` | `SRP-CT` (SPEC-500) |
    | `PseudonymVault` | `pseudonym-vault` | `VLT-CT` (SPEC-500) |
-   | `IdentitySource` | `identity-source` | `SRC-CT` (SPEC-500); dazu für den CSV-Adapter die Regeln nach SPEC-358 |
+   | `IdentitySource` | `identity-source` | `SRC-CT` (SPEC-500); dazu die Regeln des Adapters nach SPEC-358 bzw. SPEC-506 |
    | `DeletionLogArchive` | `deletion-log-archive` | `DLA-CT` (SPEC-500) |
    | `DurableMarkArchive` | `durable-mark-archive` | `DMA-CT` (SPEC-500) |
    | `Clock` | `clock` | `CLK-CT` (SPEC-500) |
@@ -17350,6 +17617,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `SRC-CT-01` | zweimal gleicher Inhalt, dann geänderter | `columns` und Datensätze vollständig; `digest` gleich, dann verschieden |
 | `SRC-CT-02` | leere Quelle | null Datensätze, kein Fehler |
 | `SRC-CT-03` | Quelle nicht erreichbar; Inhalt unlesbar; über einer Grenze (SPEC-358 Nr. 5); Abbruch während des Lesens | `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`; nie ein Teilinhalt als vollständig |
+| `SRC-CT-04` | `fieldKeys` für die Spalten; ein Datensatz mit nicht eindeutigem Wert, soweit die Quelle ihn zulässt | rein, ohne Verbindung; Datensatz mit `defect` |
 | `DLA-CT-01` | derselbe Eintrag zweimal; mehrere Seiten; `since` | je Eintrag genau einmal, allein ab `since` und allein des Mandanten |
 | `DLA-CT-02` | Fehler beim Schreiben; Ablage nicht lesbar | `append` ohne Erfolg; Ausnahme, nie eine verkürzte Liste |
 | `DMA-CT-01` | derselbe Vermerk zweimal; `SET` und `CLEAR` einer `markId` über mehrere Seiten | je Vermerk genau einmal, `CLEAR` vor `SET`, allein Mandant und Kategorie |
@@ -17579,3 +17847,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-30 | Lastenheft 0.90.0: Such- und Konto-Basen der Verweisfunktionen allein durch den Betreiber (`referenceScope`, `within`; SPEC-501, SPEC-357, SPEC-440, `REF-CT-03`, `LDAP-E2E-015`, THR-060, `SEC-83`); Audit des Entfernens mit Suchwerten, ohne Schlüsselverwaltung kein Entfernen (SPEC-501 Nr. 7, SPEC-364 Nr. 5, `LDAP-E2E-013`, `LDAP-E2E-014`); Entfernen eines Werts aus einem freigeschalteten Feld als Entzug, einschränkende Felder (`restrictingFields`; SPEC-137 Nr. 11, SPEC-450, SPEC-452, `TGT-CT-08`, `TGT-CT-12`, `PROV-E2E-019`); weitere fest gesperrte Felder bei `ldap` und `active-directory` (SPEC-452 Nr. 2 l)); `UntagUser` bei AWS IAM (SPEC-206); eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung (SPEC-239 Nr. 2, SPEC-119, SPEC-340, SPEC-382, `POL-E2E-034`); Ausgang eines behaltenen Werts (SPEC-137 Nr. 11 h)); kein Distinguished Name als Name, Attributbezeichnungen, `REFERENCE_REMOVAL_MAX_REFERENCES` (SPEC-503), kein Aufrufertext im Audit, Suchwert je Schreibweise des Aufrufs (SPEC-501); weitere gesperrte, freischaltbare und einschränkende Felder (SPEC-452 Nr. 2 l)) |
 | 2026-11-30 | Prüfung der Review-Zusagen abgeschlossener Pläne als Festlegung der Harness-Werkzeuge (SPEC-504) |
 | 2026-12-01 | Lastenheft 0.91.0: Kernfelder als Mindestumfang der festen Sperre (SPEC-452 Nr. 2 l), `TGT-CT-08`); Zustand und Zähler eines Auftrags bei nicht verfügbarem Tresor, auch mit ausgeführten Entzügen; nie `VERIFIED`, solange eine nötige Auflösung nicht verfügbar ist (SPEC-119 Nr. 3, SPEC-210, SPEC-239 Nr. 2 c) und d), `PSEUDO-E2E-007`, `PSEUDO-E2E-018`, `PSEUDO-E2E-019`) |
+| 2026-12-01 | Lastenheft 0.92.0: SAP SuccessFactors als führende Quelle und Provisionierungsziel: Zugang, Feldadressen, Abruf und Grenzen (SPEC-505), Quell-Adapter (SPEC-506), Connector (SPEC-507), Emulation und `SF-E2E` (SPEC-508), Kreislaufsperre mit `FieldKey` (SPEC-509); `IdentitySource` mit `fieldKeys`, Spalten bei `open` und `defect`; `settings` der Quellbindung; `MappingCheck` mit `changeOnly` und `writtenFields`; Ziel, das allein ändert, in Sollzustand und Löschen; gesperrte Felder, Modulmatrizen, Rechte im Ziel, Nachweise, Bedrohungen THR-061 und THR-062; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle), [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel), [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e), [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle) |

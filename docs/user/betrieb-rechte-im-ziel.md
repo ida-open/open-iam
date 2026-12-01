@@ -42,8 +42,24 @@ nicht. Nehmen Sie Rechte erst zurück, wenn die
 3. Gleichen Sie außerdem die vergebenen Rechte mit dem Nachschlagen ab.
 
 **Grenzen:** Eine Verweigerung zeigt allein, dass das Ziel die versuchte Operation verweigert, nicht dass die Identität
-keine weiteren Rechte hat. Für AWS IAM, AWS IAM Identity Center, Azure RBAC und Google Workspace / Cloud Identity sagt
-das Framework keine Begrenzung durch das Ziel zu. Emulationen belegen die Begrenzung im Ziel nicht.
+keine weiteren Rechte hat. Für AWS IAM, AWS IAM Identity Center, Azure RBAC und Google Workspace / Cloud Identity sowie
+SAP SuccessFactors sagt das Framework keine Begrenzung durch das Ziel zu. Emulationen belegen die Begrenzung im Ziel
+nicht.
+
+## Rechte im Quellsystem begrenzen
+
+**Wann:** vor dem Anbinden von SAP SuccessFactors als führender Quelle. **Pflichtkonfiguration des Betreibers.**
+
+1. Richten Sie eine eigene technische Identität nur für die Quelle ein, nicht die des Zurückschreibens.
+2. Geben Sie ihr Ansichtsrechte an den abgebildeten Objekten und Feldern aller betroffenen Personen; für inaktive
+   Benutzer das Recht zum Export von Benutzern.
+3. Geben Sie ihr kein Recht zum Schreiben.
+
+**Erfolg:** Ein Probelauf zeigt die erwarteten Werte, und ein Schreibversuch mit ihren Zugangsdaten wird abgewiesen.
+Das Framework prüft die Rechte nicht.
+
+**Wenn es scheitert:** Fehlt ein Ansichtsrecht, kann ein Feld leer erscheinen, als hätte die Person keinen Wert; geben
+Sie dann keinen angehaltenen Lauf frei.
 
 ## Rechte im Ziel begrenzen (Nachschlagen je Ziel)
 
@@ -467,6 +483,20 @@ Sie die Identität wie einen Administrator des Geltungsbereichs.
 Delegierte Rolle nur für Benutzer, Gruppen und Gruppenmitgliedschaften des Geltungsbereichs, ohne das Recht, Gruppen zu
 löschen, soweit sich das getrennt vergeben lässt; kein Administratorrecht. Was Google davon durchsetzt, sagt das
 Framework nicht zu; behandeln Sie die Identität wie einen Administrator der Domäne.
+
+### SAP SuccessFactors (`successfactors`)
+
+Eine eigene technische Identität für das Zurückschreiben:
+
+1. Registrieren Sie die Anwendung als OAuth2-Client und binden Sie sie an diese Identität.
+2. Geben Sie Ansichtsrechte nur an dem, was das Abgleichsmerkmal und die Prüfung brauchen, und Bearbeitungsrechte nur
+   an den abgebildeten Feldern, etwa dienstliche E-Mail-Adresse („Business Email Address“) oder Benutzername.
+3. Beschränken Sie die Zielgruppe auf die betroffenen Personen.
+4. Vergeben Sie **nicht** das Administrationsrecht, alle HRIS-Objekte zu schreiben, und nicht den Import von
+   Beschäftigtendaten.
+
+Was SAP SuccessFactors davon durchsetzt, sagt das Framework nicht zu; behandeln Sie die Identität wie einen
+Administrator des Personalsystems.
 
 ### Datenbank über JDBC (`jdbc:postgresql`)
 

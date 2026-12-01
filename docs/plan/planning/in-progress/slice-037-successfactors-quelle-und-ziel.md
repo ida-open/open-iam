@@ -100,9 +100,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/`, `docs/plan/adr/` samt `belege/`, `docs/user/` | update | Quelle und Ziel |
+| `spec/lastenheft.md` (0.92.0), `spec/specification.md`, `spec/architecture.md` | update | Quelle und Ziel |
+| `docs/plan/adr/0066-sap-successfactors-quelle-und-ziel.md`, `docs/plan/adr/belege/0066/` | neu | Entscheidung und Belege |
+| `docs/plan/adr/0051-fuehrende-quellen-und-bestandsaufnahme.md`, `docs/plan/adr/README.md` | update | zweiter Quell-Adapter, Index |
+| `docs/plan/planning/in-progress/roadmap.md` | update | Artefakte der Adapter-Welle |
+| `docs/user/` | update | Quelle anbinden, Zurückschreiben, Rechte |
 
-Kein Code, keine Testdatei; geprüft wird mit `make gates`.
+Tests: [LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle),
+[LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel),
+[LH-QA-41](../../../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e).
+
+Kein Code, keine Testdatei; geprüft wird mit `make gates` und `make doc-trace`.
 
 ## 4. Trigger
 

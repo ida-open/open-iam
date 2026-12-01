@@ -1,0 +1,366 @@
+Quelle: SAP SuccessFactors API Reference Guide, 2H 2026 (2026-11-13)
+Adresse: https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf
+Abgerufen: 2026-12-01
+SHA-256 der Textfassung: 88ac0d8b755d9c31dacaa1558d98a67b7cdf0fcb1035e8b13513b2599f9ab1af
+
+S. 13:
+  • OAuth 2.0: If your client system doesn't support OIDC or your instance isn't integrated with IAS and you have a
+  trusted identity provider service that can be used to generate SAML assertions, use OAuth 2.0 to authenticate
+  API users.
+
+S. 13:
+  Accessing APIs using HTTP Basic Authentication has been deprecated and will soon be retired. Please
+
+S. 15:
+  Prerequisites
+  Before you can use OIDC to access APIs, make sure that the following conditions are met:
+  • Your SAP SuccessFactors instance is set up to use Identity Authentication in SAP Cloud Identity Services as
+  the authentication provider.
+
+S. 16:
+  • grant_type: password
+  • username: User name of your SAP SuccessFactors user logging in through
+  Identity Authentication
+
+S. 17:
+  • grant_type: urn:ietf:params:oauth:grant-type:jwt-
+  bearer
+
+S. 19:
+  2. Obtain a SAML assertion from your trusted IdP (recommended, for example, Microsoft Azure) or use the
+  sample code to generate one.
+  3. Pass your SAML assertion and API key (in the client_id field) along with other information to generate an OAuth
+  token.
+
+S. 25:
+  You have the following options to generate a SAML assertion:
+  • (Recommended) Use a trusted IdP to generate a SAML assertion, such as Microsoft Azure. Make sure that the
+  elements in the Required Elements for IdP-based SAML Assertions section are included in the assertion. For
+  more information, refer to the corresponding documentation of the trusted IdP.
+
+S. 29:
+  • company_id: Required. Your company ID.
+  • client_id: Required. API key generated in Registering Your OAuth2 Client
+  Application [page 19].
+  • grant_type: Required. Set the value to "urn:ietf:params:oauth:grant-
+  type:saml2-bearer".
+  • assertion: Required. Enter the Base64-encoded assertion obtained from Gen-
+
+S. 40:
+  All API responses now include industry-standard rate limit response headers that provide real-time visibility into
+  API consumption, regardless of whether a rate limit has been exceeded. The following response headers are
+
+S. 41:
+  Retry-After Indicates how many Retry-After: Retry-After: 60 Only included in
+  <waiting-time- 429 (Too Many
+  seconds to wait before
+
+S. 90:
+  A metadata request using $metadata returns an XML serialization of the service, including the entity data model
+  (EDM) and the service operation descriptions. The metadata response supports only application/atom+xml
+  type.
+
+S. 90:
+  https://<API-Server>/odata/v2/<Entity1>,<Entity2>...<EntityN>/$metadata
+
+S. 91:
+  https://<API-Server>/odata/v2/Entity('User')?$format=JSON
+
+S. 91:
+  "insertable": false,
+
+S. 92:
+  • Option 1: Use the refreshMetadata function import to refresh the metadata with an API call.
+  GET https://<api-server>/odata/v2/refreshMetadata
+
+S. 93:
+  sap:upsertable True Instances of this entity type can be upserted.
+
+S. 93:
+  sap:required false Value of this property is required.
+
+S. 93:
+  sap:updatable true Values of this property can be changed.
+  sap:upsertable true Values of this property can be upserted.
+
+S. 138:
+  Both types of pagination return a __next parameter at the end of each query response that contains a
+  $skiptoken value indicating the next page of data. Here are two examples of the _next link:
+
+S. 138:
+  Do not change the URL in the __next link. A modified URL can lead to unexpected results.
+
+S. 139:
+  Currently, cursor-based pagination is only supported in Employee Central EmpJob entity, User entity, MDF
+  Generic Objects, and most EC Foundation Objects.
+  Below is a summary of the advantages and disadvantages of cursor-based pagination:
+
+S. 140:
+  • Snapshot-based pagination is supported in most entities including all MDF and Employee Central entities. If
+  you attempt snapshot-based pagination on an entity that doesn’t support the feature, the server falls back to
+  client offset pagination. You can find out which type of pagination is used in the following custom headers of the
+  query response:
+
+S. 140:
+  • If client offset pagination is successful as a fallback: X-SF-Paging: offset
+
+S. 140:
+  • Do not use &paging=snapshot together with $top or $skip.
+
+S. 141:
+  Maximum number of records expanded in a single query 300,000
+
+S. 141:
+  Maximum number of consecutive "bad requests" within 30 10 (Company user level)
+  minutes
+  5 (Entity level)
+
+S. 144:
+  The default and maximum page size for a paginated query is 1000 items. You can customize the page size by
+
+S. 144:
+  The custom page size must be smaller than 1000. Page size larger than 1000 is ignored.
+
+S. 147:
+  avoid overloading the PUT HTTP method, OData offers the merge operation to update a record. A merge request
+  updates only the properties provided in the request body, and leaves the data not mentioned in the request body in
+  its current state.
+
+S. 149:
+  The upsert operation is a custom function import to update or insert records. If the record specified in payload
+  doesn't exist, the server inserts (creates) a new record; if a record exists, the upsert operation updates the record.
+  You can use upsert to batch insert/update and inline-edit records. You can invoke the upsert operation using the
+
+S. 149:
+  The failure in upserting one record doesn't affect other records.
+
+S. 150:
+  204 Successful. An existing record has been
+  updated.  Sample Code
+
+S. 160:
+  incremental (default) The upsert operation purges and replaces only the data specified in the
+  request payload.
+  The default upsert behavior is incremental purge unless you specify
+
+S. 160:
+  If there are multiple time slices for the given record, the upsert oper-
+  ation with purgeType=full deletes all the time slices and creates
+  new ones specified in the request. If you want to keep a particular
+
+S. 262:
+  429 Too Many Requests HTTP code response and a
+  Retry-After header. Please note that the API Gateway
+
+S. 262:
+  Maximum number of records in upsert payload 1000
+
+S. 453:
+  The User entity represents an employment and contains a user's organizational information, including
+  department, division, location, job code, manager, and other details, as well as some personal information, such as
+
+S. 453:
+  A person might have more than one user but only one login account. In some special cases, a person
+  doesn't have login account. Please refer to Differentiating Between Person, User, and Login Account for more
+
+S. 453:
+  Since User is a non-effective-dated object, it cannot be used to query historical dates or future dates. It only
+  reflects the current state or value.
+
+S. 455:
+  The Employee Export permission is required if you want to query inactive users.
+  The password field cannot be queried under any circumstance.
+
+S. 457:
+  Inactive users are not returned by default. To query
+  inactive users, you can explicitly include the status
+  in a $filter or use a key predicate. If you want to
+
+S. 457:
+  Upsert If the user doesn't exist, the upsert operation creates a new
+  user. If it exists, the upsert operation updates the user informa-
+
+S. 458:
+  The User entity doesn't support concurrent editing.
+
+S. 458:
+  running in your instance. An active HRIS sync job can overwrite the values of certain fields, such as
+  <username>. This can cause data inconsistency. We recommend that you avoid all API edit operations when an
+
+S. 458:
+  The userId, username, and status properties are required. userId is a business key. Other fields can be
+
+S. 460:
+  username Username. • General User Permission
+  Company Info Access User
+  Search
+
+S. 492:
+  call, dynamic groups are refreshed asynchronously, in a separate job. This allows the user import request to
+  be completed in a timely manner. However, the process of refreshing the dynamic groups varies in time from
+
+S. 495:
+  The User entity allows you to query whether a user ID currently is the primary assignment of a person who has
+  multiple employments.
+
+S. 495:
+  $select=isPrimaryAssignment&$format=json
+
+S. 502:
+  Update a User with PUT
+  You can use a PUT request to update a user. This HTTP request replaces all property values including links in the
+  existing entry with the values provided in the request payload. If a property is not present in the payload, it will be
+
+S. 502:
+  Unlike PUT, a merge operation does not erase any existing information of an entry. Instead, it performs an
+  incremental update only with the information provided in the request payload. In the following request, the user's
+
+S. 623:
+  Entities Upsert operation is supported
+  • Non effective-dated entities: for the following entities:
+
+S. 623:
+  • PerEmail
+
+S. 624:
+  Admin Mode (Query) Administrator Permissions Employee Central API This permission allows users to
+  Employee Central HRIS OData API (read-only) query all HRIS objects through
+  OData APIs.
+
+S. 625:
+  Admin Mode (Upsert) Administrator Permissions Employee Central API This permission allows users to
+  Employee Central HRIS OData API (editable) upsert all HRIS objects through
+  OData APIs.
+
+S. 645:
+  Effective-dated entities, including EmpCompensation, EmpJob, EmpJobRelationships, and PerPersonal,
+  are usually featuring a business key startDate. However, for a few effective-dated entities like
+  EmpCostDistribution, such business key is named effectiveStartDate, instead of startDate.
+
+S. 646:
+  If no asOfDate parameter or date range parameter is specified, by default asOfDate = Today (the current date
+  of the query) is applied to the query. For example, if you query EmpJob with https://<api-server>/odata/v2/
+  EmpJob on 2021-03-29, it returns the EmpJob record effective as of 2021-03-29.
+
+S. 646:
+  You can use the two parameters in pairs, or use either of them. If you only specify fromDate in the request, the
+  system end date is used as toDate. And if you only specify a toDate, the system start date is used as fromDate.
+  In this way an effective date range is defined.
+
+S. 650:
+  • The date range parameters fromDate and toDate can only apply to the first effective-dated entity in a
+  navigation path.
+
+S. 651:
+  If you update an MCPD entity multiple times in one day, each update is assigned a sequence number, which
+  provides a history of all changes made to the entity for that day. The folllowing entities support MCPD:
+
+S. 665:
+  Snapshot-based pagination is supported by all Employee Central entities. Entity types with multiple business keys
+  might be slower if they are not optimized for snapshot-based pagination.
+
+S. 736:
+  Business Keys: personIdExternal + userId
+  Effective-date:false
+
+S. 737:
+  assignmentClass The assignment class can take one of these values:
+  • ST: Standard
+  • GA: Global Assignment
+  • PP: Pension Payout
+  • BN: Beneficiary
+  assignmentClass isn’t upsertable. The value of this field
+
+S. 738:
+  lastDateWorked This filterable field specifies the last working day.
+
+S. 743:
+  Business Keys: personIdExternal + userId + endDate
+  Effective-date:false
+
+S. 744:
+  endDate Termination date. This is a business key. Employee Data Employment Details
+
+S. 745:
+  lastDateWorked This property indicates the last day the
+  • Employee Data Employment
+  employee worked for the company.
+
+S. 758:
+  managerId This property shows the user ID of the
+  • Employee Central Effective Dated
+  employee’s manager or supervisor.
+
+S. 1258:
+  HRIS Element ID:emailInfo
+  Business Keys: personIdExternal + emailType
+  Effective-date:false
+
+S. 1259:
+  • User Permissions Employee Data HR Information Business Email Address for business email
+  addresses
+  Properties and Navigation Properties
+
+S. 1259:
+  To delete a record, use the upsert operation and set this prop-
+  erty to DELETE. It's not returned in query response payloads.
+
+S. 1260:
+  $filter=emailType eq '8448'
+  and isPrimary eq
+  'true'&$select=emailAddress&$format=JSON
+
+S. 1260:
+  This example shows how to update a user's business Email address.
+
+S. 1262:
+  • If there are no employments with an end date in the past,
+  latestTerminationDate is null.
+
+S. 1681:
+  When the insert is successful, you'll have the following response. Please note that the operation always returns
+  status 200 (OK) with a response body indicating all Upsert results. Individual Upsert failures are not reported as
+
+S. 1681:
+  Internal user data refers to Employee Central users, that is employees, as well as any users that have a dependent
+  relationship with an Employee Central user (for example, a spouse, a child, or, an emergency contact).
+
+S. 1682:
+  isECRecord=true means that internal user data is returned; isECRecord=false means that external user data is
+  returned.
+
+S. 1702:
+  "isPrimary": true,
+
+S. 28:
+  • In Admin Center IP Restriction Management , you can set access restriction by IP on the instance level.
+  Before you request an OAuth token, check the above settings and make sure that the client IP address is allowed
+  to access the corresponding API server. For more information about IP restrictions, see the related information
+
+S. 28:
+  URI https://<API-Server>/oauth/token
+
+S. 140:
+  client offset pagination when snapshot-based pagination isn’t supported. If an entity is MDF-based, no
+  paging header is returned.
+
+S. 262:
+  Maximum number of expressions in the "in" clause of the 1000
+  $filter query option
+
+S. 457:
+  query all users, use query option $filter=status
+  in 't','f','T','F','e','d'. The query option
+  $orderby=status applies to all users regardless of
+
+S. 498:
+  "endDate": null,
+
+S. 499:
+  "startDate": "/Date(1535068800000)/",
+
+S. 736:
+  The entity contains information such as the termination date, possibility of rehire, payroll information and so on.
+  HRIS Element Information
+
+Stellen: 86, nicht gefunden: 0

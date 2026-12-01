@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-11-30.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-01.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -90,6 +90,7 @@ flowchart TB
     ORG["ARC-091 Organisation und Dienstidentitäten, ARC-092 ruhende Beziehungen"]
     SRC["ARC-093 Führende Quellen"]
     CSV["ARC-094 CSV-Adapter der führenden Quelle"]
+    SFS["ARC-113 Quell-Adapter SAP SuccessFactors"]
     INV["ARC-095 Bestandsaufnahme, ARC-096 Zielkonfiguration"]
     MRK["ARC-097 Dauerhafte Vermerke und Löschprotokoll"]
     ADB["ARC-102 PostgreSQL-Adapter der Ablage"]
@@ -120,6 +121,7 @@ flowchart TB
     UC --> SRC
     UC --> INV
     CSV --> SRC
+    SFS --> SRC
     WRK --> SRC
     WRK --> INV
     SRC --> ORG
@@ -257,19 +259,20 @@ flowchart TB
 | `ARC-110` | Bestellkatalog | IAM-Modul `open-iam-governance` am `AccessRequestPort`: lesende Auswahl beantragbarer Rollen, Zugriffsangebote und Zielobjekte mit Suche und Filter, mit derselben Prüfung wie der Antrag (SPEC-413; [`LH-FA-39`](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung)) |
 | `ARC-111` | Vertretung | IAM-Modul `open-iam-governance`, Driving Port `DeputyPort`: befristete, nicht weitergebbare Vertretung beim Genehmigen und Rezertifizieren mit Höchstdauer; endet auch durch Lebenszyklus, Wechsel der Vorgesetzten und Sicherheitssperre der Identität der festlegenden Person selbst (SPEC-412) |
 | `ARC-112` | Verweise auf ehemalige Konten | `open-iam-provisioning`: Driving Port `TargetReferencePort` mit Berechtigung, den Basen aus der Betreiberbindung und Audit; Driven Port `TargetReferences`, den der LDAP-Connector (`ARC-052`) umsetzt; Finden ohne Wirkung, Entfernen allein auf ausdrücklichen Aufruf mit eigener Anmeldung, nichts selbsttätig (SPEC-501) |
+| `ARC-113` | Quell-Adapter SAP SuccessFactors | Driven Adapter `open-iam-source-successfactors` zum Driven Port `IdentitySource`, nur lesend über die OData-Schnittstelle, Einbindung optional (SPEC-505, SPEC-506) |
+| `ARC-114` | SuccessFactors-Connector | Connector für SAP SuccessFactors (Driven Adapter), ändert allein Angaben vorhandener Personen und Benutzer, Einbindung optional (SPEC-507) |
 
 `ARC-041` bis `ARC-044` sind in „OIDC- und Keycloak-Integrationsarchitektur“, `ARC-045` bis `ARC-048` in „Open IAM
 Library-First“ und `ARC-069` in „Referenzanwendung“ definiert, jeweils an der Überschrift; `ARC-062` und `ARC-070`
 stehen in §3. Die Abschnitte „Lebenszyklus der Identität“, „Pseudonymisierung“ und „Typregistrierung und
 Persistenzschema“ beschreiben `ARC-059` bis `ARC-062` bzw. `ARC-063` und `ARC-064`; der Abschnitt „Mandantenfähigkeit“
 beschreibt `ARC-071` bis `ARC-073`, der Abschnitt „Governance“ `ARC-075` bis `ARC-081`, und der Abschnitt
-„Provisionierungsziele“ führt `ARC-074` mit den Connectoren. Die Abschnitte „Autorisierung“, „Identitäten“, „Führende
-Quellen“, „Bestandsaufnahme und Zielkonfiguration“ und „Dauerhafte Vermerke und Restore“ beschreiben `ARC-082` bis
-`ARC-097` und `ARC-102`; `ARC-099` und `ARC-100` stehen in §3. `ARC-103` beschreibt „Initialisierung und Abschalten“,
-„Messaging“ `ARC-104` bis `ARC-106`, „Integrationen“ `ARC-107` und `ARC-108`, „Zugriffsangebote, Bestellkatalog und
-Vertretung“ `ARC-109` bis `ARC-111`; `ARC-112` beschreibt der Abschnitt „Provisionierungsziele“. Die
-Kennungen `ARC-020`, `ARC-021` und `ARC-065` bis `ARC-068` sind nicht
-vergeben.
+„Provisionierungsziele“ führt `ARC-074` und `ARC-114` mit den Connectoren, „Führende Quellen“ `ARC-113`. Die Abschnitte
+„Autorisierung“, „Identitäten“, „Führende Quellen“, „Bestandsaufnahme und Zielkonfiguration“ und „Dauerhafte Vermerke
+und Restore“ beschreiben `ARC-082` bis `ARC-097` und `ARC-102`; `ARC-099` und `ARC-100` stehen in §3. `ARC-103`
+beschreibt „Initialisierung und Abschalten“, „Messaging“ `ARC-104` bis `ARC-106`, „Integrationen“ `ARC-107` und
+`ARC-108`, „Zugriffsangebote, Bestellkatalog und Vertretung“ `ARC-109` bis `ARC-111`; `ARC-112` beschreibt der Abschnitt
+„Provisionierungsziele“. Die Kennungen `ARC-020`, `ARC-021` und `ARC-065` bis `ARC-068` sind nicht vergeben.
 
 `ARC-001` bis `ARC-006` sind **logische** Komponenten (SPEC-122): Ohne Aufteilung laufen sie im selben Prozess; die
 Aufteilung auf Services ist Sache der Anwendung und des Betriebs.
@@ -282,7 +285,7 @@ Aufteilung auf Services ist Sache der Anwendung und des Betriebs.
 | `ARC-008`     | Application | Use Cases und Port-Verträge | Domain                            | Konkrete Adapter, Spring, Micronaut, Ktor |
 | `ARC-007`     | Driving     | Transport zu Use Case; mitgeliefert oder vom Anwender geschrieben | Driving Ports, DTO-Mapping | Persistenzadapter direkt |
 | `ARC-009`     | Driven      | Implementiert Driven Ports; mitgeliefert oder vom Anwender geschrieben | Ports, Domain, Technik | Driving Adapter |
-| `ARC-050` bis `ARC-054`, `ARC-074` | Driven (Connector) | Implementiert `ARC-049` für genau ein Ziel | `ARC-049`, veröffentlichte Ports, Client-Bibliothek des eigenen Ziels | Kern-Interna, Driving Adapter, Client-Bibliotheken anderer Zielfamilien (SPEC-150) |
+| `ARC-050` bis `ARC-054`, `ARC-074`, `ARC-114` | Driven (Connector) | Implementiert `ARC-049` für genau ein Ziel | `ARC-049`, veröffentlichte Ports, Client-Bibliothek des eigenen Ziels | Kern-Interna, Driving Adapter, Client-Bibliotheken anderer Zielfamilien (SPEC-150) |
 | `ARC-010`     | Bootstrap   | Verdrahtung                 | Alle für DI erforderlichen Module | Fachregeln implementieren             |
 | `ARC-059`     | Application (IAM-Modul) | Lebenszyklus-Use-Cases der Identität | Domain, Driven Ports (Persistenz, Audit, Outbox) | Connectoren und Client-Bibliotheken der Ziele (SPEC-150) |
 | `ARC-060`     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity`, SPEC-279 Nr. 2) | Ruft `ARC-059` im Auslöser System auf | Driving Ports, Port `Clock` | Persistenzadapter direkt |
@@ -300,6 +303,7 @@ Aufteilung auf Services ist Sache der Anwendung und des Betriebs.
 | `ARC-090`     | Driving Ports (`blf-api` mit Umsetzung in `blf-security`; `open-iam-api` mit Umsetzung in `open-iam-identity`) | Übergaben des Betreibers entgegennehmen | Domain, Driven Ports | Sicherheitskontext oder Policy-Erlaubnis als Zugang (SPEC-347, SPEC-357) |
 | `ARC-095`, `ARC-096` | Application (IAM-Modul `open-iam-provisioning`) | Bestandsaufnahme, Kontohandlungen, Zielkonfiguration | Domain, `ARC-049`, Driven Ports, Verträge in `blf-api` und `open-iam-api` | Konkrete Connectoren |
 | `ARC-094`     | Driven (Adapter `open-iam-source-csv`) | Implementiert `IdentitySource` | `open-iam-identity` (Port), IAM-API, BLF-Ports (SPEC-110) | Driving Adapter, fachliche Prüfung der Werte (SPEC-358 Nr. 1) |
+| `ARC-113`     | Driven (Adapter `open-iam-source-successfactors`) | Implementiert `IdentitySource` | `open-iam-identity` (Port), IAM-API, BLF-Ports (SPEC-110) | Driving Adapter, schreibende Aufrufe, fachliche Prüfung der Werte |
 | `ARC-098`     | Driving (Worker, Paket `adapter.driving` in `open-iam-identity` und `open-iam-provisioning`) | Führt fällige Läufe und Fristen im Systemkontext aus | Driving Ports, Port `Clock` | Persistenzadapter direkt |
 | `ARC-101`     | Driving (Worker, Paket `adapter.driving` in `blf-engine`, `blf-process` und `blf-security`) | Führt Aufträge des Kerns nach dem Commit und nach der Initialisierung im Systemkontext aus | Driving Ports, Port `Clock` | Persistenzadapter direkt, IAM-Module |
 | `ARC-102`     | Driven (Adapter `blf-archive-postgresql`) | Implementiert `DeletionLogArchive` und `DurableMarkArchive` | Driven Ports, JDBC (SPEC-107) | `blf-persistence-postgresql`, DDL, Rückabhängigkeit des Kerns |
@@ -410,9 +414,9 @@ flowchart LR
     subgraph DRN["Driven Adapter (Austritt)"]
       VA1["ARC-009 Persistenzadapter für PostgreSQL und Outbox, ARC-064 Ableitung der Schemadatei, ARC-072 Mandantenisolation"]
       VA2["ARC-105 und ARC-106 Messaging-Adapter, ARC-009 Workflow Client"]
-      VA3["ARC-050 bis ARC-054 und ARC-074 Connectoren"]
+      VA3["ARC-050 bis ARC-054, ARC-074 und ARC-114 Connectoren"]
       VA4["ARC-009 OTLP-Adapter"]
-      VA5["ARC-094 CSV-Adapter der führenden Quelle"]
+      VA5["ARC-094 CSV-Adapter und ARC-113 SuccessFactors-Adapter der führenden Quellen"]
       VA6["ARC-102 PostgreSQL-Adapter der Ablage"]
     end
     IDP["ARC-016 Identity Provider"]
@@ -466,7 +470,7 @@ Abhängigkeit, nicht den Datenfluss.
 | Driving Ports | `ARC-008` Application: lokale API (`BusinessLogicRuntime`), Objekte und Relationen (`ObjectCommandPort`, `ObjectQueryPort`), `FrameworkLifecycle` (`ARC-103`), `MessageIntakePort` (`ARC-104`), `RuleCatalogPort`, `AllowlistPort` (`ARC-090`), `BackgroundWorkPort` (SPEC-486), `RecalculationJobPort` (`ARC-003`), `ProcessInstanceQueryPort` (`ARC-004`), `SchemaQueryPort` (`ARC-001`), `PolicyQueryPort` (`ARC-084`), `UndeterminedValuePort` (`ARC-088`), `OperatorBindingPort` (`ARC-090`), `ProcessStepPort` (`ARC-004`), `AuditQueryPort`, `AuditVerifier` und `AuditRetention` (`ARC-056`), `ReidentificationPort` und `PseudonymizationRunPort` (`ARC-061`), `IssuerRejectionPort` (`ARC-056`), Use-Case-Verträge von `open-iam-api` | Eintritt der Aufrufer; Eingaben tragen den Mandantenkontext (`ARC-071`), die Betreiber-Eingänge den Mandanten als Parameter oder keinen (Installation), `ProcessStepPort` den der Instanz, Mandantenverwaltung und Operationen der Installation ausgenommen (SPEC-300 Nr. 3 f)); öffentlich und versioniert |
 | Driven Ports | `ARC-008` Application, darunter `ARC-049` (im IAM-Modul `open-iam-provisioning`, nicht im Kern), Audit-Port von `ARC-056`, `UnitOfWork`, die Speicher der Persistenz und `RecordStore` (SPEC-441, SPEC-446), `ARC-058`, Ports von `ARC-061`, `MessagePublisher` (`ARC-104`), `SecretProvider` zu `ARC-070`, `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`, `LookupKeyProvider`, `TenantRegistry`, `IdentitySource`, `DurableMarkArchive`, `DeletionLogArchive`, `ProcessExecution` (`ARC-004`), `AuditKeyProvider` (`ARC-056`) | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; mandantengebundene Operationen geben den Mandanten mit (SPEC-279 Nr. 1) |
 | Driving Adapter | `ARC-007` (REST, Consumer, Worker), `ARC-055` (OIDC-Adapter), `ARC-060`, `ARC-081`, `ARC-098` und `ARC-101` (Worker), Consumer von `ARC-105` und `ARC-106`, der Worker von `blf-process-temporal`, Integrationen `ARC-107` und `ARC-108` | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
-| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Workflow Client, OTLP), `blf-process-temporal` (Hauptrolle), `ARC-102` (Ablage), `ARC-105` und `ARC-106` (Hauptrolle der Messaging-Adapter), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054` und `ARC-074` (Connectoren), `ARC-094` (CSV) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
+| Driven Adapter | `ARC-009` (Persistenz für PostgreSQL, Outbox, Workflow Client, OTLP), `blf-process-temporal` (Hauptrolle), `ARC-102` (Ablage), `ARC-105` und `ARC-106` (Hauptrolle der Messaging-Adapter), `ARC-064` und `ARC-072` im Persistenzadapter, `ARC-050` bis `ARC-054`, `ARC-074` und `ARC-114` (Connectoren), `ARC-094` (CSV), `ARC-113` (SuccessFactors) | Implementieren Driven Ports; ein Connector implementiert `ARC-049` für genau ein Ziel; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
 | Komposition (Sache der Anwendung) | `ARC-010` (Bootstrap), `ARC-069` (Referenzanwendung: bildet die Basiskomposition und die weitere Komposition) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
 | Werkzeug des Frameworks außerhalb des Hexagons | Testkit (`blf-testing`) mit den Vertragsfällen der Ports (`ARC-034`) | Kein Adapter und kein Teil des Hexagons; das Framework liefert es |
 | Deklaration ohne Rolle im Hexagon | `ARC-063` | Typmodule: Daten ohne Logik, Eingabe der Typregistratur in der Initialisierung |
@@ -523,11 +527,11 @@ flowchart LR
 | Messaging-Port `ARC-104` | `blf-messaging-kafka` (`ARC-105`), `blf-messaging-nats` (`ARC-106`) | Adapter für einen anderen Broker nach demselben Vertrag | `MSG-CT` (SPEC-429 Nr. 11) |
 | Driven Port Prozessausführung | `blf-process-temporal` (`ARC-015`) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
 | Driven Port Observability (`ARC-058`) | OTLP-Adapter `blf-observability-otel` (`ARC-012`) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
-| Provisionierungs-Port `ARC-049` | Connectoren `ARC-050` bis `ARC-054` und `ARC-074` (`ARC-017`) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
+| Provisionierungs-Port `ARC-049` | Connectoren `ARC-050` bis `ARC-054`, `ARC-074` und `ARC-114` (`ARC-017`) | Connector für ein weiteres Zielsystem | Vertragsfälle des Provisionierungs-Ports |
 | Driven Port `TargetReferences` (`ARC-112`) | LDAP-Connector `ARC-052` | Umsetzung für ein weiteres Ziel, dessen Objekte einander per Name oder Kennung nennen | Vertragsfälle des Ports (SPEC-501) |
 | Ports `SecretProvider` (`ARC-070`), `PseudonymKeyProvider` (`ARC-062`), `PseudonymVault`, `LookupKeyProvider`, `CursorKeyProvider`, `SystemRoleProvider`, `AuditKeyProvider` | Der Tresor der Pseudonyme liegt im Persistenzadapter, je Mandant getrennt; für die übrigen führt die Modulmatrix kein Adapter-Artefakt; die Schlüsselverwaltung führt je Mandant eigene Schlüssel | Adapter zur Secret- bzw. Schlüsselverwaltung der Plattform und zur Zuteilung der Systemrolle | Vertragsfälle des jeweiligen Ports |
 | Policy-Port (`ARC-082`) | Ausgelieferte Umsetzung `blf-policy` (`ARC-083`), Modul des Kerns, optional | Eigene Umsetzung, auch außerhalb des Prozesses; mit ihr sind die Berechtigungsabfragen (`ARC-084`) nicht angebunden | Fälle `POL-CT` (SPEC-382 Nr. 8) |
-| Port `IdentitySource` | `open-iam-source-csv` (`ARC-094`, `ARC-099`) | Adapter für eine andere führende Quelle | Port-Contract-Fixtures der Quelle |
+| Port `IdentitySource` | `open-iam-source-csv` (`ARC-094`), `open-iam-source-successfactors` (`ARC-113`), je zu `ARC-099` | Adapter für eine andere führende Quelle | Port-Contract-Fixtures der Quelle |
 | Ports `DurableMarkArchive`, `DeletionLogArchive` (`ARC-097`) | `blf-archive-postgresql` (`ARC-102`) | Adapter zu einem anderen Ablageort außerhalb der wiederherzustellenden Datenhaltung (`ARC-100`) | Port-Contract-Fixtures beider Ports, darunter die Isolationsfälle |
 
 ## 3. Externe Abhängigkeiten
@@ -540,10 +544,10 @@ flowchart LR
 | `ARC-014` | Messaging-Broker (mit Adapter: Apache Kafka oder NATS) | Asynchrone Eventverteilung, wenn ein Messaging-Adapter gebunden ist; Ziele und Speicher legt der Betreiber an, in der Regel mit mindestens drei Knoten (SPEC-429 Nr. 12); den Schreibzeitpunkt und den Stand der Zustellung, den der Adapter nicht anlegt, verantwortet der Betreiber | Hinter `ARC-104` austauschbar; ohne Messaging-Adapter persistente lokale Queue; kein Brokerzwang |
 | `ARC-015` | Workflow Engine (Temporal)                   | Durable-Prozessausführung, angebunden über den Adapter `blf-process-temporal`; Einbindung optional | Ohne Prozess-Adapter: persistente lokale Prozessausführung des Frameworks |
 | `ARC-016` | Identity Provider (OIDC)                     | Authentifizierung außerhalb des Frameworks, mit Anmeldung, Mehr-Faktor-Anmeldung und Single Sign-on beim Identity Provider; der Mandant kann aus einem Claim des Tokens kommen, das legt der Driving Adapter fest; welche Identität der Principal ist, bestimmt dagegen allein die Zuordnung des Frameworks (`ARC-089`) | Standardprotokoll                                        |
-| `ARC-017` | Provisionierungs-Zielsysteme (Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Active Directory, Cloud-/Infrastruktur-Ziele, relationale Datenbanken) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`, `ARC-074`); welche eingebunden werden, entscheidet die Anwendung |
+| `ARC-017` | Provisionierungs-Zielsysteme (Keycloak, SCIM-Dienste, LDAP-Verzeichnisse, Active Directory, Cloud-/Infrastruktur-Ziele, relationale Datenbanken, SAP SuccessFactors) | Provisionierungsziele eines Mandanten; das System ist nur Client; ein Mandant kann einen oder mehrere externe Identitätsbereiche eines Zielsystems verwenden | Je Ziel ein Connector, nach Zielfamilie gegliedert (`ARC-050` bis `ARC-054`, `ARC-074`, `ARC-114`); welche eingebunden werden, entscheidet die Anwendung |
 | `ARC-062` | Schlüsselverwaltung außerhalb des Frameworks (KMS, HSM oder gleichwertige Verwahrung) | Verwahrt die Pseudonymisierungsschlüssel, je Mandant einen Schlüsselsatz (MAC, VAULT), und führt MAC, Siegelung und Öffnung aus; Schlüsselmaterial verlässt sie nicht. Sie nennt Bestand und Zustand der Schlüssel eines Mandanten und vernichtet sie beim Löschen des Mandanten, oder der Betreiber vernichtet und bestätigt. Auch die Schlüssel hinter `LookupKeyProvider` und `CursorKeyProvider` verantwortet der Betreiber (SPEC-202 Nr. 6) | Hinter den Ports austauschbar; ohne `PseudonymKeyProvider` keine Pseudonymisierung (fail-closed) |
 | `ARC-070` | Secret-Verwaltung außerhalb des Frameworks (Secret-Manager der Plattform, Tresor des Betreibers oder gleichwertig) | Hält Zugangsdaten, private Schlüssel und Client-Zertifikate, die das Framework nur über eine Referenz bezieht, bei Zielen und Quellen aus der Bindung des Betreibers (`ARC-090`; SPEC-095 f)) | Hinter dem Port `SecretProvider` austauschbar; nennt eine Konfiguration eine Referenz und ist der Port nicht angebunden, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`, eine gescheiterte Auflösung baut keine Verbindung auf |
-| `ARC-099` | Führende Quelle (CSV-Datei oder System eines Mandanten) | Liefert Datensätze zu Identitäten; die Daten sind unvertrauenswürdig | Hinter dem Port `IdentitySource`; ohne Quelle kein Lauf |
+| `ARC-099` | Führende Quelle (CSV-Datei, SAP SuccessFactors oder anderes System eines Mandanten) | Liefert Datensätze zu Identitäten; die Daten sind unvertrauenswürdig | Hinter dem Port `IdentitySource`; ohne Quelle kein Lauf |
 | `ARC-100` | Ablageort außerhalb der wiederherzustellenden Datenhaltung (mit `ARC-102` eine eigene PostgreSQL-Datenbank) | Hält append-only Löschprotokoll und dauerhafte Vermerke, unabhängig vom Backup; Trennung, Sicherung und Rollen verantwortet der Betreiber | Hinter `DeletionLogArchive` und `DurableMarkArchive`; ist er bei der Initialisierung nicht lesbar, bedient die Instanz nichts; die Ablage ist nur ausdrücklich abschaltbar |
 
 ## Betriebsmodelle und Datenbesitz
@@ -713,7 +717,7 @@ Die Parität gilt zwischen der Basiskomposition und der weiteren Komposition der
 sequenceDiagram
   participant W as Provisioning-Komponente ARC-005
   participant P as Provisionierungs-Port ARC-049
-  participant C as Connector ARC-050 bis ARC-054, ARC-074
+  participant C as Connector ARC-050 bis ARC-054, ARC-074, ARC-114
   participant T as Zielsystem ARC-017
   rect rgb(241,245,255)
     W->>W: Auftrag aus Outbox übernehmen (nach Commit), Mandantenkontext des Auftrags setzen
@@ -852,7 +856,7 @@ flowchart LR
     D -->|"DF-06 (TB-04)"| WK["ARC-007 Worker"]
     WK --> W["ARC-004 Prozess, ARC-005 Provisioning"]
     W --> PT["ARC-049 Provisionierungs-Port"]
-    PT --> CN["ARC-050 bis ARC-054, ARC-074 Connector"]
+    PT --> CN["ARC-050 bis ARC-054, ARC-074, ARC-114 Connector"]
     CN -->|"DF-07 (TB-05)"| T["ARC-017 Zielsystem"]
     OA["ARC-055 OIDC-Adapter"] -->|"DF-17 (TB-10)"| IP["ARC-016 Identity Provider: Discovery, JWKS"]
     C -->|"DF-18 (TB-11)"| PS["ARC-061 Pseudonymisierung"]
@@ -860,7 +864,7 @@ flowchart LR
     PS -->|"DF-05 (TB-04)"| D
     C -->|"DF-19 (TB-11), Suchschlüssel"| KM
     BT["Betreiber über die Anwendung"] -->|"DF-20, DF-22 (TB-12)"| OPS["ARC-090 Betreiber-Eingänge"]
-    FQ["ARC-099 Führende Quelle"] -->|"DF-21 (TB-13)"| QA["ARC-094 CSV-Adapter"]
+    FQ["ARC-099 Führende Quelle"] -->|"DF-21 (TB-13)"| QA["ARC-094 CSV-Adapter, ARC-113 SuccessFactors-Adapter"]
     QA --> QL["ARC-093 Lauf der Quelle"]
     C -->|"DF-23 (TB-14)"| PO["ARC-082 Policy-Port: Umsetzung der Policy"]
     C -->|"DF-24 (TB-15), auch zurück beim Restore"| AA["ARC-102 Adapter der Ablage (hinter ARC-097)"]
@@ -892,7 +896,7 @@ flowchart LR
     S2 -->|"Rolle process"| PR2["ARC-004 Process-Komponente: Auslöser und Warten"]
     S1 -->|"Auftrag im Commit, nicht über den Broker"| PV2["ARC-005 Provisioning-Komponente"]
     PV2 --> PT2["ARC-049 Provisionierungs-Port"]
-    PT2 --> CN2["ARC-050 bis ARC-054, ARC-074 Connector"]
+    PT2 --> CN2["ARC-050 bis ARC-054, ARC-074, ARC-114 Connector"]
     CN2 -->|"DF-11 (TB-05)"| X["ARC-017 Zielsystem"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
@@ -1043,7 +1047,7 @@ Modulabhängigkeiten.** Die Dependency-Richtung von Kern und Adaptern ist aussch
 Kompositionen stehen oberhalb der Adapter und hängen von ihnen ab; kein Modul des Frameworks hängt von einer Komposition
 ab, und keine Komposition steht im BOM. Kein Messaging-Adapter und keine Integration ist Pflichtabhängigkeit eines
 anderen Moduls (SPEC-106, SPEC-107). Consumer-Smoke und API-Kompatibilität: SPEC-063, SPEC-064; das BOM steuert nur
-BLF-Artefakte (SPEC-060). Der Quell-Adapter `open-iam-source-csv` (`ARC-094`) und die IAM-Module stehen in der
+BLF-Artefakte (SPEC-060). Die Quell-Adapter (`ARC-094`, `ARC-113`) und die IAM-Module stehen in der
 IAM-Matrix und im `open-iam-bom` (SPEC-110).
 
 ## Software Supply Chain und Release-Vertrauensgrenze
@@ -1281,6 +1285,8 @@ flowchart TD
     PORT --> CLOUD["ARC-053 Cloud-/Infrastruktur-Connector"]
     PORT --> JDBC["ARC-054 JDBC-Connector"]
     PORT --> AD["ARC-074 Active-Directory-Connector"]
+    PORT --> SF["ARC-114 SuccessFactors-Connector"]
+    SF --> T
     AD --> T
     KCC --> T["ARC-017 Zielsysteme"]
     SCIM --> T
@@ -1305,6 +1311,12 @@ mit Rechten dort sind genehmigungspflichtig, außer eine Erklärung des Betreibe
 Die Richtung ist nach innen: Connectoren kennen den Port, der Port kennt keinen Connector; Client-Bibliotheken der Ziele
 liegen allein im jeweiligen Connector-Artefakt (SPEC-150). Entscheidungslogik gehört in den Katalog, nicht in einen
 Connector (SPEC-137).
+
+**Ziel, das allein ändert (`ARC-114`).** Der SuccessFactors-Connector ändert Angaben vorhandener Personen und
+Benutzer; er legt keine an, deaktiviert und löscht keine, und der Lebenszyklus bewirkt dort nichts. Welche Felder er
+schreibt, nennt allein die freigegebene Abbildung; vor dem Schreiben prüft er sie gegen die Metadaten des Ziels. Er
+teilt eine Vertrauensgrenze mit `ARC-017` (TB-05): Antworten des Ziels sind unvertrauenswürdig, und das Zugriffstoken
+geht allein an die gebundenen Gegenstellen (SPEC-505, SPEC-507).
 
 **Verweise auf ehemalige Konten (`ARC-112`).** Neben den Aufträgen kann ein berechtigter Principal Verweise auf ein
 ehemaliges Konto finden und entfernen. Der Weg führt über einen eigenen Driving Port zur Anwendungsschicht und über
@@ -1449,7 +1461,7 @@ flowchart TD
     RLY --> SUB["Empfänger von IdentityLifecycleChanged.v1"]
     D -->|"wartender Auftrag"| PROV
     PROV --> PORT["ARC-049 Provisionierungs-Port: nur Sollzustand"]
-    PORT --> CON["ARC-050 bis ARC-054, ARC-074 Connector"]
+    PORT --> CON["ARC-050 bis ARC-054, ARC-074, ARC-114 Connector"]
     CON --> T["ARC-017 Zielsystem"]
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
@@ -1776,7 +1788,11 @@ sequenceDiagram
 
 Eine führende Quelle liefert Identitäten eines Mandanten
 ([`LH-FA-45`](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen)). `ARC-093` besitzt den Port
-`IdentitySource`; `ARC-094` setzt ihn für CSV-Dateien um, weitere Quellen sind eigene Adapter.
+`IdentitySource`; `ARC-094` setzt ihn für CSV-Dateien und `ARC-113` für SAP SuccessFactors um, weitere Quellen sind
+eigene Adapter. `ARC-113` liest über ein Netz eines fremden Systems (TB-13): Seiten, Werte und Verweise auf Folgeseiten
+sind unvertrauenswürdig. Damit zwischen Quelle und Ziel kein Kreislauf entsteht, nennen Adapter und Connectoren die
+Angaben, die sie lesen bzw. schreiben, und `ARC-093` und `ARC-096` weisen eine Überschneidung bei Vorschlag und
+Freigabe ab (SPEC-509).
 
 - a) Eine Konfiguration nennt für Ort und Zugang nur eine Bindung des Betreibers (`ARC-090`); sie trägt die
   deklarative Abbildung, die Schutzschwellen, den Zeitplan und das Verhalten beim Verschwinden und wirkt erst mit der
