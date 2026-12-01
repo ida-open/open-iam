@@ -101,6 +101,27 @@ Ansatz:
 - Die Eingangsliste steht geschlossen im Eintrag der Spezifikation; die Hash-Funktion liest sie von dort nicht, sondern
   aus ihrer eigenen Eingangsliste, die damit selbst Eingang ist (ADR Nr. 4 c)).
 
+**Plan des Implementer-Laufs** (Stand nach Rebase auf `slice-044`; Tests binden an DoD 1 bis 3 und
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) §Fitness Function):
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `tools/repo/stempel.sh` | update | Verzeichnis der Fixture-Sätze (Kennung, Skript des Laufs, Eingänge, Werte); Werte als Eintrag der Art `w` im Hash; `plan` bezieht die Sätze in Übernahme und Stichprobe ein; neuer Aufruf `satz <Kennung>` entscheidet, fährt, stempelt; `abschluss` führt die Sätze in der Einheitenliste; Rest-Befunde N-1/V-2, V-1, F-4 |
+| `tools/repo/gradle.sh` | update | legt vor Gradle die Werte der Sätze (`stempel.sh werte`) im Laufverzeichnis ab; Gradle läuft mit fester Umgebung ohne sie |
+| `repo.mk` | update | `architecture-fixtures` ruft `stempel.sh satz fixtures-architecture-check` und läuft nach `test`, dessen Plan es liest |
+| `tools/repo/architecture-fixtures.sh` | unverändert | Skript des Laufs; die Beispiele bringen ihre Ziele schon mit (`B06Ziel.kt` usw., geprüft) |
+| `spec/specification.md` §7 Anm. 6, Historie | update | `SPEC-513` Nr. 1 bis 4, 6 bis 9: Satz als Einheit, Eingänge, Wert im Hash, Ablauf, `SPEC-082`; V-6 |
+| `stempel/` | update | alle Test-Einheiten neu (stempel.sh ist Rahmen), dazu `stempel/fixtures-architecture-check`; eigener Commit |
+| `harness/sensors/architecture-check.md`, `harness/README.md` | update | Übernahme benannt, Bindung an die ADR |
+
+Out-of-Scope bleibt §1; `solid-check` (`slice-005`, in `open/`) bekommt nichts außer der allgemeinen Form: ein Eintrag
+im Verzeichnis der Sätze und ein Target, das `stempel.sh satz` ruft. Ablauf in `make gates`: `make test` plant alle
+Einheiten samt Sätzen und wählt die Stichprobe über alle; der Plan der Sätze liegt unter `build/stempel/saetze`;
+`make architecture-fixtures` rechnet den Hash selbst, übernimmt bei passendem Stempel, fährt sonst oder als Stichprobe,
+schreibt den Stempel nach `PASS` und löscht ihn sonst. Gegenproben: Eingang geändert → fährt; Projektquelle geändert →
+übernommen; falscher Stempel → `stempel-check` rot; `STICHPROBE=fixtures-architecture-check` bei roten Beispielen →
+Stempel gelöscht, Exit ≠ 0.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

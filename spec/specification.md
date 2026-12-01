@@ -5989,7 +5989,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 | `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
-| `SPEC-513` | `make test`, `make stempel-check` | Anm. 6 |
+| `SPEC-513` | `make test`, `make architecture-fixtures`, `make stempel-check` | Anm. 6 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -6038,29 +6038,41 @@ nicht. Geprüft ist, dass ein Bericht vorliegt, nicht sein Inhalt.
 
 Anm. 6: Stempel je Prüfeinheit.
 1. **Einheit:** je Gradle-Projekt mit Testquellen und je JDK, auf der es getestet wird, der Test-Task ohne
-   Testumgebung (`test`, `testJdk<n>`); Kennung `test-<artifactId>-jdk<n>`. Weitere Einheiten gibt es nicht. Nie
+   Testumgebung (`test`, `testJdk<n>`), Kennung `test-<Name des Gradle-Projekts>-jdk<n>`; dazu je Gate ein
+   Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`. Fixture-Satz ist
+   heute allein `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082); ein weiterer
+   wird Einheit mit seiner Nennung in diesem Satz. Weitere Einheiten gibt es nicht. Nie
    gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`, `make compose-pin-check`,
    `make architecture-check`, das Übersetzen aller Artefakte samt Quellsatz `durchstich`, `make durchstich`, jeder Test
    mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test und jeder E2E-Lauf. Ein Test
    mit Testumgebung liegt in einem eigenen Task, nie in einem Test-Task nach Satz 1.
 2. **Stempel:** je Einheit die Datei `stempel/<Kennung>` mit genau vier Zeilen in dieser Folge: `format 1`,
    `einheit <Kennung>`, `hash <SHA-256 hexadezimal>`, `ergebnis PASS`; ohne Rechner und Zeit. Sie schreibt allein
-   `make test` nach beobachtetem `PASS` der Einheit. Ein Stempel, dessen Hash nicht passt, lässt die Einheit fahren.
+   der Lauf der Einheit nach beobachtetem `PASS` — `make test` für einen Test-Task, das Target des Gates für seinen
+   Fixture-Satz. Ein Stempel, dessen Hash nicht passt, lässt die Einheit fahren.
 3. **Eingänge** einer Einheit: der Rahmen — `build-logic/`, `settings.gradle.kts`, `build.gradle.kts` und
    `gradle.properties` der Wurzel, `gradle/`, `gradlew`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
    `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk` —, die Hash-Funktion samt ihrer Eingangsliste
    (`tools/repo/stempel.sh`) und das Verzeichnis jedes Projekts ihrer Hülle ohne Build-Ausgaben. Die Hülle sind das
    Projekt und jedes Projekt, das Gradle in den aufgelösten Klassenpfaden `compileClasspath`, `testCompileClasspath`
    und `testRuntimeClasspath` des Projekts nennt; Gradle liefert sie im Lauf von `make test`, der übersetzt. Alles
-   Übrige ist kein Eingang, darunter `docs/`, `spec/` und `stempel/`.
+   Übrige ist kein Eingang, darunter `docs/`, `spec/` und `stempel/`. Eingänge eines Fixture-Satzes sind allein sein
+   Prüfer und die Hash-Funktion samt Eingangsliste; Projektquellen und Build-Dateien der Projekte sind keiner. Bei
+   `fixtures-architecture-check`: `.a-check.yml`, die Sollform `tools/repo/architecture-settings.gradle.kts`, der Wert
+   von `A_CHECK_REF`, wie ihn das Skript des Laufs erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
+   Skript des Laufs `tools/repo/architecture-fixtures.sh`, die Beispieldateien und die erwartete Menge unter
+   `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Jedes Beispiel bringt die Dateien mit, auf die
+   es zeigt.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
-   Architektur (`uname -s`, `uname -m`), dann je Datei in Byte-Ordnung Pfad, Art (`f`, ausführbar `x`) und SHA-256,
-   jedes Feld mit NUL abgeschlossen; der Hash ist das SHA-256 dieser Folge. Vor jeder Berechnung läuft die
-   Selbstprobe: Ein fester Baum ergibt seinen bekannten Hash; ein geändertes Byte, eine neue nicht versionierte Datei
-   und ein gesetztes Ausführbar-Bit ändern ihn, eine Datei unter `build/` nicht; ein symbolischer Link und eine
-   ignorierte Datei ergeben „nicht stempelbar“. Scheitert ein Werkzeug, fehlt einer Datei die Prüfsumme oder weicht die
-   Selbstprobe ab, endet der Lauf mit Exit 2, übernimmt nichts und schreibt keinen Stempel. **Nicht stempelbar** ist
+   Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
+   `w` und SHA-256 des mit NUL abgeschlossenen Werts, dann je Datei in Byte-Ordnung Pfad, Art (`f`, ausführbar `x`)
+   und SHA-256, jedes Feld mit NUL abgeschlossen; der Hash ist das SHA-256 dieser Folge. Vor jeder Berechnung läuft
+   die Selbstprobe: Ein fester Baum ergibt seinen bekannten Hash; ein geändertes Byte, eine neue nicht versionierte
+   Datei, ein gesetztes Ausführbar-Bit, ein Wert und ein geänderter Wert ändern ihn, eine Datei unter `build/` nicht;
+   ein symbolischer Link und eine ignorierte Datei ergeben „nicht stempelbar“. Scheitert ein Werkzeug, fehlt einer
+   Datei die Prüfsumme oder weicht die Selbstprobe ab, endet der Lauf mit Exit 2, übernimmt nichts und schreibt keinen
+   Stempel. **Nicht stempelbar** ist
    eine Einheit, unter deren Eingängen ein symbolischer Link, ein Gitlink oder eine ignorierte Datei außerhalb von
    `build/`, `.gradle/` und `.kotlin/` liegt oder in deren Hülle ein Projekt ein Quell- oder Ressourcenverzeichnis
    außerhalb seines Projektverzeichnisses nennt; sie fährt, bekommt keinen Stempel, und der Bericht nennt den Grund.
@@ -6071,28 +6083,37 @@ Anm. 6: Stempel je Prüfeinheit.
    Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`.
    Einen Stempel schreibt nur ein Lauf, in dem Gradle mit Exit 0 endet; endet Gradle anders, verliert jede gefahrene
    Einheit ihren Stempel, auch wenn ihre Berichte keinen Fehler melden.
-6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt `make test` ihr Ergebnis;
+6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt ihr Lauf ihr Ergebnis;
    jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
-   Stichprobe. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
+   Stichprobe, gewählt unter allen Einheiten samt Fixture-Sätzen. Die Wahl trifft `make test`; das Target eines
+   Fixture-Satzes läuft danach, rechnet seinen Hash selbst und fährt als Stichprobe, wenn die Wahl ihn mit diesem
+   Hash nennt. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
    `stempel/`; auf demselben Stand bleibt sie gleich. `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest. Ist eine
    Einheit der Stichprobe nicht `PASS`, löscht der Lauf ihren Stempel, nennt Einheit und Stempel, und das Skript endet
    mit Exit 1; `make` meldet das Target als gescheitert.
    Einen Volllauf gibt es nicht. Der Bericht nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder
-   `nicht stempelbar` mit Kennung, Hash und Ergebnis und die Zahl der übernommenen unter den stempelbaren.
+   `nicht stempelbar` mit Kennung, Hash und Ergebnis, die Zahl der übernommenen unter den stempelbaren, die Auswahl
+   der Stichprobe mit ihrer Herkunft (`STICHPROBE` oder Hash des Arbeitsbaums) und jeden gelöschten Stempel mit
+   Einheit und Grund.
 7. **Ergebnisstatus:** Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft — Kennung und Hash des
    Stempels —, kein `SKIPPED`; sein Beleg ist ein beobachteter Lauf mit gleichem Eingang. Es ist kein grüner
-   Platzhalter nach SPEC-111: Ohne beobachteten Lauf entsteht kein Stempel. Für die Gates nach SPEC-065 gilt es nicht:
+   Platzhalter nach SPEC-111: Ohne beobachteten Lauf entsteht kein Stempel. Dasselbe gilt für einen übernommenen
+   Fixture-Satz: Die Beispiele nach SPEC-082 zählen dann als `PASS` mit Herkunft. Für die Gates nach SPEC-065 gilt es
+   nicht:
    Publikations-Gates, Contract-Tests und E2E-Läufe werden nie übernommen.
 8. **`make stempel-check`** läuft in `make gates` nach `make test` und vor dem Gate-Nachweis. Es fährt die Selbstprobe
    (Exit 2 wie Satz 4) und verlangt, dass jede Datei unter `stempel/` der Stempel einer Einheit des letzten Laufs von
-   `make test` im Format nach Satz 2 ist. Rot (Exit 1) sind ein Stempel ohne Einheit — darunter einer für eine Prüfung,
-   die nie gestempelt wird, und einer für eine entfernte Einheit —, ein anderes Ergebnis als `PASS`, ein unbekanntes
-   oder fehlendes Feld und eine Kennung, die nicht dem Dateinamen gleicht.
+   `make test` — Test-Task oder Fixture-Satz — im Format nach Satz 2 ist; es läuft nach den Targets der Fixture-Sätze.
+   Rot (Exit 1) sind ein Stempel ohne Einheit — darunter einer für eine Prüfung, die nie gestempelt wird, und einer für
+   eine entfernte Einheit —, ein anderes Ergebnis als `PASS`, ein unbekanntes oder fehlendes Feld und eine Kennung, die
+   nicht dem Dateinamen gleicht.
 9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
    Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
    Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
-   Eingang ändert. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er
-   fährt immer.
+   Eingang ändert; ebenso eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
+   `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in einer Projektquelle steht
+   auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`. Einen Test-Task
+   anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt immer.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -18103,3 +18124,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Stempel je Prüfeinheit für die Test-Tasks: Einheit, Stempel, Eingänge, Hash-Funktion mit Selbstprobe, Rahmen der Läufe, Übernahme mit Stichprobe statt Volllauf, Ergebnisstatus, `make stempel-check` (SPEC-513, SPEC-024) |
 | 2026-12-01 | `architecture-check` prüft mit a-check ohne Gradle und Bytecode: Allowlists der Kanten in den Build-Dateien, Sollform von `settings.gradle.kts`, Importe und Textmuster; Befund mit Regelname statt Regel-ID, Bericht als Text; Typmodule über Allowlist und Sperrliste; keine Ausnahme, Ausnahmevertrag und `ARCH-NEG-06` an `solid-check`; Beispiele je Fall in einem Lauf mit Vergleich der Befundmenge ([LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), SPEC-057 `SEC-26`, SPEC-065, SPEC-066, SPEC-075, SPEC-076, SPEC-080 bis SPEC-082, SPEC-111, SPEC-113 Anm. 2, SPEC-225, SPEC-253 Nr. 1, SPEC-279, SPEC-280) |
 | 2026-12-01 | Stempel nur nach Gradle-Exit 0; bei anderem Exit verliert jede gefahrene Einheit ihren Stempel (SPEC-513 Nr. 5) |
+| 2026-12-01 | Fixture-Sätze als Einheit: `fixtures-architecture-check` mit Eingang allein über den Prüfer, Wert im Hash, Stichprobe über alle Einheiten, übernommene Beispiele als `PASS` mit Herkunft; Kennung der Test-Einheit nach dem Gradle-Projektnamen; Bericht mit Herkunft der Stichprobe und gelöschten Stempeln (SPEC-513, SPEC-082) |
