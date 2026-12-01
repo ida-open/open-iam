@@ -37,6 +37,9 @@ import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -280,6 +283,41 @@ class NeuberechnungTest {
             listOf(1L),
             query("SELECT last_sequence FROM $table WHERE tenant_id = ?", owner) { it.getLong(1) },
         )
+    }
+
+    @Test
+    fun `nach der Sperre des Mandanten schreibt ein uebernommener Auftrag nicht zurueck`() {
+        val tenant = tenant()
+        install(app, tenant)
+        val created = create(app, tenant)
+        val taken = app.recalculation.claim(TenantId(tenant))!!.single()
+        connections().use { it.prepareStatement("UPDATE blf_tenant SET state = 'SUSPENDED' WHERE tenant_id = ?").use { s -> s.setString(1, tenant); s.executeUpdate() } }
+        assertEquals(JobOutcome.RESTING, app.recalculation.process(taken))
+        assertEquals(null to 1L, identity(tenant, created.objectId))
+        assertEquals(listOf("IN_PROGRESS" to 1L), jobs(tenant))
+        assertEquals(0, chain(tenant).count { it.rulePackageId != null })
+    }
+
+    @Test
+    fun `zwei gleichzeitige erste Uebergaben in einem neuen Mandanten gelingen beide`() {
+        val tenant = tenant()
+        val barrier = CyclicBarrier(2)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val results = listOf("1.0.0", "1.0.1").map { version ->
+                val file = Basiskomposition.anzeigename().decodeToString().replace("\"version\": \"1.0.0\"", "\"version\": \"$version\"")
+                pool.submit(
+                    Callable {
+                        barrier.await()
+                        runCatching { app.rules.submit(context(tenant), file.toByteArray()).stand.sequence }
+                    },
+                )
+            }.map { it.get() }
+            assertEquals(listOf(1L, 2L), results.map { it.getOrThrow() }.sorted())
+        } finally {
+            pool.shutdownNow()
+        }
+        assertEquals(2, count("blf_rule_package_receipt", tenant))
     }
 
     @Test

@@ -10,8 +10,8 @@ import java.sql.SQLException
 
 /**
  * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion, `READ COMMITTED`, Commit erst nach Rückkehr
- * von `work`. Serialisierungsfehler, Deadlock und Sperrzeitgrenze sind `CONFLICT`, ein Verbindungsfehler vor dem Commit
- * `UNAVAILABLE`, einer während des Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter.
+ * von `work`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und Eindeutigkeitsverletzung sind `CONFLICT`, ein
+ * Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter.
  */
 class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork {
     private val active = ThreadLocal<JdbcTransaction?>()
@@ -66,7 +66,14 @@ class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork
     }
 
     companion object {
-        private val CONFLICT_STATES = setOf("40001", "40P01", "55P03")
+        /**
+         * Serialisierungsfehler, Deadlock, Sperrzeitgrenze und Eindeutigkeitsverletzung: Die Verletzung entsteht, wenn
+         * zwei Transaktionen denselben Schlüssel anlegen (SPEC-441 Nr. 2 d)).
+         *
+         * Grenze: Auch eine Eindeutigkeitsverletzung aus einem Fehler des Aufrufers ist `CONFLICT`; `RecordViolation`
+         * (SPEC-446 Nr. 3 g)) führt der Adapter nicht.
+         */
+        private val CONFLICT_STATES = setOf("40001", "40P01", "55P03", "23505")
 
         fun classify(failure: SQLException): TransactionFailed {
             val state = failure.sqlState.orEmpty()
