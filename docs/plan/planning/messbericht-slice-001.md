@@ -1,6 +1,6 @@
 # Messbericht slice-001: Neuberechnung mit einem und zwei Workern
 
-Beleg zu [`slice-001`](in-progress/slice-001-prototyp-leistung-autorisierung.md), Stufe 2. Gemessen ist ein
+Beleg zu [`slice-001`](done/slice-001-prototyp-leistung-autorisierung.md), Stufe 2. Gemessen ist ein
 Wegwerf-Prototyp in Kotlin ohne Ports und ohne Policy-Modell des Frameworks. Er weist keine Zusage für das spätere
 Produkt nach. Reviewt ist der Stand vor der Nachmessung (`docs/reviews/2026-12-01-slice-001-stufe-2.md`); die Befunde
 sind eingearbeitet. Zur Berichtigung und zur Nachmessung siehe den Nachtrag.
