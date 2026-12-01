@@ -1,0 +1,2 @@
+app-impurity: 3
+gesamt: 3 Befund(e)

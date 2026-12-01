@@ -1,0 +1,7 @@
+a2-zusatzkante/build.gradle.kts:5: shape-unlisted: dependencies{api(project(":blf-api"));api(project(":blf-model"));implementation(project(":blf-rules"));implementation(project(":blf-persistence-postgresql"))}
+a3-variable/build.gradle.kts:5: shape-unlisted: val ziel=":blf-persistence-postgresql"
+a3-variable/build.gradle.kts:7: shape-unlisted: dependencies{api(project(":blf-api"));api(project(":blf-model"));implementation(project(":blf-rules"));implementation(project(ziel))}
+a4-add-oben/build.gradle.kts:11: shape-unlisted: dependencies.add("implementation",project(":blf-persistence-postgresql"))
+a6-fremdkoordinate/build.gradle.kts:5: shape-unlisted: dependencies{api(project(":blf-api"));api(project(":blf-model"));implementation(project(":blf-rules"));implementation("com.mysql:mysql-connector-j:9.1.0")}
+a7-katalog/build.gradle.kts:5: shape-unlisted: dependencies{api(project(":blf-api"));api(project(":blf-model"));implementation(project(":blf-rules"));implementation(libs.postgresql)}
+build-logic/src/main/kotlin/openiam.library.gradle.kts:5: shape-unlisted: dependencies{"implementation"(project(":blf-persistence-postgresql"))}

@@ -1,0 +1,16 @@
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+layers:
+  kern: {globs: ["blf/core/**"], role: app}
+  driven: {globs: ["blf/adapters/driven/**"], role: adapter, direction: driven}
+  blf-engine-driving: {globs: ["blf/core/blf-engine/**/adapter/driving/**"], role: adapter, direction: driving}
+edges:
+  - {from: driven, to: kern}
+resolution:
+  kotlin:
+    mode: fixed-root
+    package_base: "io.github.pt9912.openiam"
+    roots:
+      - blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam
+      - blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam

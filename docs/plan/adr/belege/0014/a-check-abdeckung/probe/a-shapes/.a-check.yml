@@ -1,0 +1,19 @@
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+layers:
+  x: ["nix/**"]
+edges:
+  - {from: x, to: x}
+shapes:
+  - files: ["a*/build.gradle.kts"]
+    dialect: kotlin
+    mode: allow-statements
+    allow:
+      - 'plugins { id("openiam.library") }'
+      - |
+        dependencies {
+          api(project(":blf-api"))
+          api(project(":blf-model"))
+          implementation(project(":blf-rules"))
+        }

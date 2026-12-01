@@ -1,0 +1,20 @@
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+layers:
+  x: ["nix/**"]
+edges:
+  - {from: x, to: x}
+shapes:
+  - files: ["a*/build.gradle.kts"]
+    dialect: kotlin
+    mode: allow-statements
+    allow:
+      - 'plugins { id("openiam.library") }'
+      # Matrixzeile blf-engine (kanten.txt): blf-api, blf-model, blf-rules — beliebige Teilmenge, Reihenfolge frei
+      - {pattern: 'dependencies\{((api|implementation)\(project\(":(blf-api|blf-model|blf-rules)"\)\);?)*\}', match: regex}
+  - files: ["build-logic/src/main/kotlin/openiam.library.gradle.kts"]
+    dialect: kotlin
+    mode: allow-statements
+    allow:
+      - 'plugins { `java-library` }'

@@ -1,0 +1,18 @@
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Planer.kt:4: construct-leak: Konstrukt \.adapter\.driv(ing|en)\. außerhalb /adapter/driving/|/adapter/driven/
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Verbindung.kt:4: construct-leak: Konstrukt \bjava\.sql\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Verbindung.kt:4: construct-leak: Konstrukt java\s*\.\s*sql\s*\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/fixture/policy/Entscheidung.kt:3: construct-leak: Konstrukt \binterface\s+(PolicyPort|TenantRegistry|IdentitySource)\b außerhalb blf/ports/blf-api/|iam/ports/open-iam-api/
+blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/fixture/rules/adapter/driving/Ausloeser.kt:1: construct-leak: Konstrukt ^\s*package\s+[\w.]*\.adapter\.driv(ing|en)\b außerhalb blf/core/blf-engine/|blf/core/blf-process/|blf/core/blf-security/
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B1Fqn.kt:3: construct-leak: Konstrukt \bjava\.sql\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B1Fqn.kt:3: construct-leak: Konstrukt java\s*\.\s*sql\s*\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B3String.kt:3: construct-leak: Konstrukt \bjava\.sql\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B3String.kt:3: construct-leak: Konstrukt java\s*\.\s*sql\s*\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B4RawString.kt:4: construct-leak: Konstrukt \bjava\.sql\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B4RawString.kt:4: construct-leak: Konstrukt java\s*\.\s*sql\s*\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B6JavaLang.kt:3: construct-leak: Konstrukt \bjava\.lang\.(Thread|ProcessBuilder)\b außerhalb nirgends/
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B7Import.kt:3: app-impurity: Application importiert java.sql.Timestamp
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B7Import.kt:3: construct-leak: Konstrukt \bjava\.sql\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B7Import.kt:3: construct-leak: Konstrukt java\s*\.\s*sql\s*\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B8Alias.kt:3: app-impurity: Application importiert java.sql.Timestamp
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B8Alias.kt:3: construct-leak: Konstrukt \bjava\.sql\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc
+iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/B8Alias.kt:3: construct-leak: Konstrukt java\s*\.\s*sql\s*\. außerhalb iam/adapters/driven/connectors/open-iam-connector-jdbc

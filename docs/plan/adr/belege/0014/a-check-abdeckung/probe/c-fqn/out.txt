@@ -1,0 +1,2 @@
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/C3Import.kt:3: app-impurity: Application importiert io.github.pt9912.openiam.fixture.persistence.Speicher
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/C4Stern.kt:3: app-impurity: Application importiert io.github.pt9912.openiam.fixture.persistence.

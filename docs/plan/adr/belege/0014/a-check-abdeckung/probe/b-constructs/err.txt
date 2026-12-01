@@ -1,0 +1,5 @@
+app-impurity: 2
+construct-leak: 16
+gesamt: 18 Befund(e)
+Hinweis: Schicht iam-types: 8 Datei(en), 0 von 2 Import-Symbolen lösen auf eine Schicht auf
+  Abhilfe: layers-Globs gegen die echten Import-Pfade prüfen oder resolution konfigurieren.

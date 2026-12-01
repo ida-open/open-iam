@@ -1,0 +1,29 @@
+version: 1
+languages:
+  kotlin: ["**/*.kt"]
+layers:
+  kern-port: {globs: ["blf/ports/blf-api/**"], role: port}
+  kern: {globs: ["blf/core/**"], role: app}
+  iam-types: {globs: ["iam/types/**"], role: app}
+edges:
+  - {from: kern, to: kern-port}
+  - {from: iam-types, to: kern-port}
+tech:
+  - {pattern: "java.sql", adapter: [iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+constructs:
+  - {pattern: '\bjava\.sql\.', match: regex, adapter: [iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+  - {pattern: 'java\s*\.\s*sql\s*\.', match: regex, adapter: [iam/adapters/driven/connectors/open-iam-connector-jdbc]}
+  - {pattern: '\bjava\.lang\.(Thread|ProcessBuilder)\b', match: regex, adapter: [nirgends/]}
+  - {pattern: '\binterface\s+(PolicyPort|TenantRegistry|IdentitySource)\b', match: regex, adapter: [blf/ports/blf-api/, iam/ports/open-iam-api/]}
+  - {pattern: '^\s*package\s+[\w.]*\.adapter\.driv(ing|en)\b', match: regex, adapter: [blf/core/blf-engine/, blf/core/blf-process/, blf/core/blf-security/]}
+  - {pattern: '\.adapter\.driv(ing|en)\.', match: regex, adapter: [/adapter/driving/, /adapter/driven/]}
+resolution:
+  kotlin:
+    mode: fixed-root
+    package_base: "io.github.pt9912.openiam"
+    roots:
+      - blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam
+      - blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam
+      - iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam
