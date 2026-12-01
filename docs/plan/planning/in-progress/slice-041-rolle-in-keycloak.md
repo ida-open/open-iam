@@ -13,7 +13,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) (Scope),
 [ADR-0001](../../adr/0001-hexagonale-kotlin-module.md), [ADR-0008](../../adr/0008-generischer-framework-kern.md)
 
-**Berührte Spec-Stellen:** `SPEC-093` · `SPEC-220` · `SPEC-450`
+**Berührte Spec-Stellen:** `SPEC-093` · `SPEC-220` · `SPEC-225` · `SPEC-450` · `SPEC-451` · `SPEC-452`
 
 **Verantwortlich:** Claude Code auf open-iam-w1 (Zweig `slice-041`)
 
@@ -30,10 +30,16 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die zugewiesene Rolle erscheint in Keycloak und verschwindet beim Entzug wieder.
+**Ziel:** Eine wirksame Zuweisung einer Rolle erscheint als Recht in Keycloak und verschwindet mit ihrem Ende wieder.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Zuweisen und Entziehen selbst, auch direkt (`role.assign`, `role.revoke`, `SPEC-309` Nr. 4 und 5) — Zuweisungsschranke
+  und Zuweisung aus dem Prozess sind `slice-042`, die direkte Zuweisung `wave-005-iam`. `open-iam-access` gehört auf
+  diesem Weg allein zu `slice-042`; dieser Slice beginnt an der Meldung der Schranke (§3).
+- Das Target für den ganzen Weg mit Zuweisung über die Regel — `slice-044`.
+- Freigabe der Abbildung durch eine zweite Person (`SPEC-408`) — `wave-005-iam`; die Referenzanwendung führt die
+  Abbildung als Konfiguration (benannte Grenze, §3).
 - Weitere Ziele — `wave-006-adapter`.
 - Bestandsaufnahme und Übernahme vorhandener Konten — `wave-005-iam`.
 - Führende Quellen — der Weg beginnt bei der Anwendung.
@@ -45,10 +51,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die zugewiesene Rolle wird über `ProvisioningTarget` in Keycloak angelegt; der Auftrag gilt erst nach dem
-      Zurücklesen als verifiziert ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+- [ ] Meldet die Schranke eine Zuweisung über `DesiredStateParticipant` (`SPEC-451` Nr. 6), entsteht in derselben
+      Transaktion ein Auftrag (`SPEC-225` Nr. 3), und das Recht der Rolle wird über `ProvisioningTarget` in Keycloak
+      angelegt; der Auftrag gilt erst nach dem Zurücklesen als verifiziert
+      ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
       [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel)).
-- [ ] Der Entzug entfernt sie, durch Zurücklesen belegt.
+- [ ] Das gemeldete Ende der Zuweisung entfernt das Recht, durch Zurücklesen belegt.
 - [ ] Wiederholung ist wirkungsgleich, und nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach; Nachweis über
       ein `make`-Target
       ([LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e)).
@@ -71,13 +79,17 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `open-iam-provisioning`, `open-iam-connector-keycloak` | neu | Auftrag und Adapter |
 | Compose-Datei für Keycloak mit Digest-Pin | neu | [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 4 |
-| `repo.mk`, `harness/README.md` | update | Target für den ganzen Weg der Welle |
+| `repo.mk`, `harness/README.md` | update | Target für den Weg dieses Slice gegen Keycloak |
 | Tests | neu | Anlegen, Entziehen, Wiederholung, Ausfall nach [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) |
 
 Ansatz:
 
-- Bis `slice-040` in `done/` liegt, weisen die Tests die Rolle direkt zu; die Regel kommt erst mit dem Target für den
-  ganzen Weg dazu.
+- Eingang ist allein der Vertrag `DesiredStateParticipant` mit dem Stand der Relation `role_assignment`, die Regeln und
+  Sollzustand lesen (`SPEC-309` Nr. 1 c), `SPEC-225` Nr. 7 a)). In den Tests dieses Slice setzt ein Testdouble der
+  Schranke beides; es ist kein Weg der Komposition und keine Herkunft `DIRECT`. Die echte Schranke bringt `slice-042`,
+  die Verbindung beider `slice-044`.
+- Die Abbildung (`SPEC-452`) führt die Berechtigung der Rolle auf ein Recht in Keycloak; die Referenzanwendung legt sie
+  als Konfiguration ohne Freigabe nach `SPEC-408` an. Das ist eine benannte Grenze, keine Festlegung.
 - Erprobt die vorgeschlagenen [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md),
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
   [ADR-0039](../../adr/0039-keycloak-als-identity-provider-der-referenzanwendung.md).
@@ -87,7 +99,7 @@ Ansatz:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-039` liegt in `done/`; `slice-041` läuft neben `slice-040`.
+**Start** (`next` → `in-progress`): `slice-039` liegt in `done/`; `slice-041` läuft neben `slice-040` und `slice-042`.
 
 **Rückführungen:**
 
@@ -100,8 +112,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag. Dazu liegt
-`slice-040` in `done/`, und das Target für den ganzen Weg weist die Rolle über dessen Regel zu.
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag. Auf
+`slice-040` und `slice-042` wartet die Closure nicht; den ganzen Weg prüft `slice-044`.
 
 ## 6. Risiken und offene Punkte
 
@@ -113,6 +125,12 @@ dasteht.
 - Der Vertrag von `ProvisioningTarget` verlangt eine Garantie, die Keycloak nicht gibt — **Ausgang:** bei Closure.
 - Eine zugesagte Grenze ist nur ein verstellbarer Default (`BEO-ALL/zugesagte-grenze-als-verstellbarer-default`) —
   **Ausgang:** bei Closure.
+- Das Testdouble der Schranke nimmt etwas an, das die Schranke aus `slice-042` nicht tut, etwa beim Zeitpunkt des
+  Aufrufs oder beim Stand von `role_assignment` — **Ausgang:** bei Closure; was offen bleibt, prüft `slice-044`.
+- Was der Weg von Auftrag und Sollzustand auslässt, fehlt in der Liste (`BEO-ALL/auslassung-ohne-benennung`) —
+  **Ausgang:** bei Closure.
+- Der Neuschnitt verliert eine in diesem Plan festgehaltene Entscheidung (`BEO-ALL/umschnitt-verliert-entschiedenes`)
+  — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -141,7 +159,7 @@ nicht mehr.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` (2×), als Risiko in
-§6.
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/zugesagte-grenze-als-verstellbarer-default` (2×),
+`BEO-ALL/auslassung-ohne-benennung` (1×) und `BEO-ALL/umschnitt-verliert-entschiedenes` (1×), je als Risiko in §6.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
