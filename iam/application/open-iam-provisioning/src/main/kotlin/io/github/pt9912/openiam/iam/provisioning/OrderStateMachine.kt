@@ -36,6 +36,7 @@ object OrderStateMachine {
     const val VERIFICATION_MISMATCH = "VERIFICATION_MISMATCH"
     const val MATCH_AMBIGUOUS = "MATCH_AMBIGUOUS"
     const val SCOPE_VIOLATION = "SCOPE_VIOLATION"
+    const val PRIVILEGE_EXCEEDED = "PRIVILEGE_EXCEEDED"
     const val CONNECTOR_PERMANENT_FAILURE = "CONNECTOR_PERMANENT_FAILURE"
 
     /** Fällig ist ein Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING` oder `IN_PROGRESS` mit `nextRunAt` ≤ `now` (SPEC-451 Nr. 5). */

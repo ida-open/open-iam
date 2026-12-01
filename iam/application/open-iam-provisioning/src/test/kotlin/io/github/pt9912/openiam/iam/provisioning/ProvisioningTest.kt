@@ -303,4 +303,49 @@ class ProvisioningTest {
         assertEquals(OrderState.RETRYABLE, order.state)
         assertTrue(roles().isEmpty())
     }
+
+    @Test
+    fun `eine verlangte Zuordnung außerhalb der Positivliste wird nie aufgerufen, nach den Entzügen PRIVILEGE_EXCEEDED`() {
+        val outside = binding.copy(
+            mapping = mapping.copy(
+                entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "admin")))),
+            ),
+        )
+        val recorder = DesiredStateRecorder(objects, relations, records, { _, _ -> setOf("reports.read") }, listOf(outside), clock)
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(outside), clock), { listOf(tenant) })
+        managed().also { target.users.getValue("u-1").roles += setOf("editor", "fremd") }
+
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            recorder.changed(tx, tenant, listOf(identity), causes)
+        }
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, order.lastReasonCode)
+        assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
+        assertEquals(setOf("fremd"), roles(), "admin nie zugeordnet, editor aus der Positivliste entzogen")
+    }
+
+    @Test
+    fun `ohne Konto legt eine Zuordnung außerhalb der Positivliste nichts an`() {
+        val outside = binding.copy(
+            mapping = mapping.copy(
+                entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "admin")))),
+            ),
+        )
+        val recorder = DesiredStateRecorder(objects, relations, records, { _, _ -> setOf("reports.read") }, listOf(outside), clock)
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, listOf(outside), clock), { listOf(tenant) })
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            recorder.changed(tx, tenant, listOf(identity), causes)
+        }
+
+        worker.runOnce()
+
+        assertEquals(OrderStateMachine.PRIVILEGE_EXCEEDED, orders().single().lastReasonCode)
+        assertTrue(target.users.isEmpty())
+        assertEquals(0, target.writes)
+    }
 }

@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -127,16 +128,18 @@ class OrderProcessor(
             if (match != null && match.foundBy == FoundBy.MATCH_VALUE) {
                 return finish { OrderStateMachine.quarantine(it, OrderStateMachine.SCOPE_VIOLATION, OrderStateMachine.CONNECTOR_PERMANENT_FAILURE) }
             }
-            if (match != null && match.differences.isEmpty()) return finish { verified(it, match.externalId, match.assignments) }
-            if (match == null && !DesiredStateRecorder.needsAccount(ref.mapping, current.desired)) {
-                return finish { verified(it, null, emptyList()) }
+            val forbidden = current.desired.assignments.orEmpty().filter { it !in ref.mapping.positiveList }
+            val goal = if (forbidden.isEmpty()) {
+                if (match != null && match.differences.isEmpty()) return finish { verified(it, match.externalId, match.assignments) }
+                if (match == null && !DesiredStateRecorder.needsAccount(ref.mapping, current.desired)) {
+                    return finish { verified(it, null, emptyList()) }
+                }
+                current.desired
+            } else {
+                if (match == null || match.differences.none { it.kind == DifferenceKind.REVOKE }) return finish(::privilegeExceeded)
+                current.desired.copy(assignments = current.desired.assignments.orEmpty().filter { it in match.assignments })
             }
-            val command = ProvisioningCommand(
-                current.commandId,
-                current.correlationId,
-                ref,
-                current.desired.copy(externalId = match?.externalId),
-            )
+            val command = ProvisioningCommand(current.commandId, current.correlationId, ref, goal.copy(externalId = match?.externalId))
             val result = try {
                 binding.target.apply(command, this)
             } catch (failure: Exception) {
@@ -152,20 +155,29 @@ class OrderProcessor(
                     val failure = result.failure ?: ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN)
                     finish { OrderStateMachine.applyFailed(it, failure, writeSent, clock.now()) }
                 }
-                ProvisioningResult.Outcome.ACCEPTED -> verify(result.externalId ?: current.externalId ?: match?.externalId)
+                ProvisioningResult.Outcome.ACCEPTED ->
+                    verify(goal.copy(externalId = result.externalId ?: current.externalId ?: match?.externalId), forbidden.isEmpty())
             }
         }
 
-        private fun verify(externalId: String?) {
-            val state = read(current.desired.copy(externalId = externalId))
+        /** Liest nach `ACCEPTED`; ohne Differenz `VERIFIED`, mit [complete] falsch statt dessen `PRIVILEGE_EXCEEDED`. */
+        private fun verify(goal: TargetObject, complete: Boolean) {
+            val state = read(goal)
             val match = state.matches.singleOrNull()
             when {
                 state.failure != null -> finish { OrderStateMachine.mismatch(it, readable = false, clock.now()) }
                 match != null && match.foundBy == FoundBy.EXTERNAL_ID && match.differences.isEmpty() ->
-                    finish { verified(it, match.externalId, match.assignments) }
+                    finish { if (complete) verified(it, match.externalId, match.assignments) else privilegeExceeded(it) }
                 else -> finish { OrderStateMachine.mismatch(it, readable = true, clock.now()) }
             }
         }
+
+        /**
+         * Rechtegrenze (SPEC-137 Nr. 8): Eine verlangte Zuordnung außerhalb der Positivliste wird nie aufgerufen; nach den
+         * verlangten Entzügen endet der Auftrag dauerhaft.
+         */
+        private fun privilegeExceeded(order: ProvisioningOrder) =
+            OrderStateMachine.quarantine(order, OrderStateMachine.PRIVILEGE_EXCEEDED, OrderStateMachine.CONNECTOR_PERMANENT_FAILURE)
 
         private fun verified(order: ProvisioningOrder, externalId: String?, assignments: List<TargetGrant>) =
             OrderStateMachine.verified(order, Verification(clock.now(), externalId, assignments))

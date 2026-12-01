@@ -34,8 +34,11 @@ import java.time.Duration
  * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen eines Benutzers lesen, zuordnen und entziehen. Die
  * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
  * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
+ * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
+ * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
+ * der Aufrufer vor `apply`.
  * Grenze: Client-Rollen, Gruppen, Attribute der Abbildung, Löschen, Konten von Programmen, Selbsttest und Seiten der
- * Suche über die erste hinaus führt er nicht; eine Zuordnung außerhalb der Positivliste liest er und ändert sie nie.
+ * Suche über die erste hinaus führt er nicht.
  */
 class KeycloakTarget(
     private val secrets: SecretProvider,
