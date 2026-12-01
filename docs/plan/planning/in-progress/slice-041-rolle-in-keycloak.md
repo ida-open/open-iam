@@ -100,7 +100,7 @@ Plan des Laufs (Schritt 4). Eine Probe gegen Keycloak 26.8.2 vor dem ersten Code
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-api` | update | `RecordStore` um `get`, `update` und `find` (`SPEC-446` Nr. 3), `RelationStore` mit `insert`, `delete` und `byTarget` (`SPEC-441` Nr. 4), `SecretProvider` (`SPEC-095` f)) |
+| `blf-api` | update | `RecordStore` um `find` über einen Index (`SPEC-446` Nr. 3 f)) neben `get`, `update` und `find` über den Primärschlüssel aus `slice-040`, `RelationStore` mit `insert`, `delete` und `byTarget` (`SPEC-441` Nr. 4), `SecretProvider` (`SPEC-095` f)) |
 | `blf-model` | update | JSON lesen, für die Zielvorgabe im Auftrag und die Antworten des Ziels |
 | `blf-persistence-postgresql` | update | JDBC-Umsetzung der drei Ports |
 | `open-iam-api` | update | `ProvisioningTarget` mit `readState` und `apply`, die Typen ihrer Signaturen und `TargetMapping` (`SPEC-450`, `SPEC-452`), `DesiredStateParticipant` (`SPEC-451` Nr. 6), ein Driving Port für die fällige Arbeit des Workers |

@@ -95,8 +95,11 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         return true
     }
 
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record> =
+        rows.filterKeys { it.first == tenantId && it.second == table && it.third.take(equals.size) == equals }.values.take(limit)
+
     override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
-        val columns = indexes.getValue(query.index!!)
+        val columns = indexes.getValue(query.index)
         val hits = all(tenantId, table).filter { record ->
             query.equals.withIndex().all { (i, value) -> record.fields[columns[i]] == value } &&
                 (query.to == null || compare(record.fields[columns[query.equals.size]], query.to!!.value).let { if (query.to!!.inclusive) it <= 0 else it < 0 })
