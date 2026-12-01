@@ -76,6 +76,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 Ansatz:
 
+- Bis `slice-040` in `done/` liegt, weisen die Tests die Rolle direkt zu; die Regel kommt erst mit dem Target für den
+  ganzen Weg dazu.
 - Erprobt die vorgeschlagenen [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md),
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
   [ADR-0039](../../adr/0039-keycloak-als-identity-provider-der-referenzanwendung.md).
@@ -85,7 +87,7 @@ Ansatz:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-040` liegt in `done/`.
+**Start** (`next` → `in-progress`): `slice-039` liegt in `done/`; `slice-041` läuft neben `slice-040`.
 
 **Rückführungen:**
 
@@ -98,7 +100,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag. Dazu liegt
+`slice-040` in `done/`, und das Target für den ganzen Weg weist die Rolle über dessen Regel zu.
 
 ## 6. Risiken und offene Punkte
 
