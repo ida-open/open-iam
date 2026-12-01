@@ -5980,7 +5980,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 |---|---|---|
 | `SPEC-022` | `make architecture-check` | Das eine Gate für Zyklen, Importverbote und Modulgrenzen: Domain importiert keine Adapter-/Frameworkmodule; Application kennt keine Adapter (Regeln und Umfang: SPEC-076, SPEC-111; die Regeln der hexagonalen Struktur: SPEC-279) |
 | `SPEC-023` | `make docs-check` | Links und Anker lösen auf; jede `LH-*`-Kennung außerhalb ihrer Definition trägt einen Link auf das Lastenheft; Referenz-Richtung der Spec-Straten (Spezifikation und Sicht nennen keine ADR, keinen Slice, keine Welle); Pfadangaben lösen auf. Das Gate prüft die Auflösung der Entscheidungs- und `LH-`-Kennungen; die Auflösung von `SPEC-*`- und `ARC-*`-Kennungen und die Pflichtabschnitte der Spec-Dateien prüft es nicht |
-| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8) |
+| `SPEC-024` | `make test` | Unit- und Integrationstests einschließlich Konflikt-, Retry- und Zyklusfällen, der Ableitung der Schemadatei (zweimal byte-gleich, Prüfung gegen das Schemaformat nach SPEC-470 mit Gegenprobe eines unbekannten Schlüssels, `tenant_id` an jeder mandantengebundenen Tabelle, SPEC-256 Nr. 11) und der Erweiterungen von Framework-Typen (Kollision, `@Extensible`-Ziel, SPEC-253 Nr. 8); einen Test-Task mit passendem Stempel übernimmt der Lauf, statt ihn zu fahren (SPEC-513) |
 | `SPEC-036` | `make conformance-check` | Gleiche Fixtures in der Basiskomposition und in jeder weiteren Komposition; kanonische fachliche Ergebnisse identisch; Timeout und Diff als Fehler; der Lauf gegen eine weitere Komposition findet in jedem Release je weiterer Komposition der Referenzanwendung statt (SPEC-121 Nr. 3) |
 | `SPEC-037` | `make embedded-smoke` | Lauf der Basiskomposition: Monolith ohne Kubernetes, Messaging-Broker und Temporal initialisieren, Commit/Crash-Recovery und lokale Port-Aufrufe prüfen |
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, gültige Prozessdefinitionen (SPEC-005 Nr. 2, SPEC-186 Nr. 1, SPEC-401), gültige `segregationRules` (SPEC-311 Nr. 1), unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
@@ -5988,6 +5988,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 | `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
+| `SPEC-513` | `make test`, `make stempel-check` | Anm. 6 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
 Scan-Menge, die die Konfiguration von d-check festlegt, ohne die dort für `linelength` ausgenommenen Dateien;
@@ -6033,6 +6034,62 @@ Unterverzeichnissen, der in seiner Definition of Done ein Review zusagt, hat unt
 Dateiname seine Nummer nennt; sonst ist das ein Befund. Eine archivierte Kurzfassung mit der Marker-Zeile „ARCHIVIERT“
 zählt nicht. Findet das Modul unter den übrigen Plänen keine Zusage, ist das ein Befund; sind alle Pläne ausgenommen,
 nicht. Geprüft ist, dass ein Bericht vorliegt, nicht sein Inhalt.
+
+Anm. 6: Stempel je Prüfeinheit.
+1. **Einheit:** je Gradle-Projekt mit Testquellen und je JDK, auf der es getestet wird, der Test-Task ohne
+   Testumgebung (`test`, `testJdk<n>`); Kennung `test-<artifactId>-jdk<n>`. Weitere Einheiten gibt es nicht. Nie
+   gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`, `make compose-pin-check`,
+   `make architecture-check`, das Übersetzen aller Artefakte samt Quellsatz `durchstich`, `make durchstich`, jeder Test
+   mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test und jeder E2E-Lauf. Ein Test
+   mit Testumgebung liegt in einem eigenen Task, nie in einem Test-Task nach Satz 1.
+2. **Stempel:** je Einheit die Datei `stempel/<Kennung>` mit genau vier Zeilen in dieser Folge: `format 1`,
+   `einheit <Kennung>`, `hash <SHA-256 hexadezimal>`, `ergebnis PASS`; ohne Rechner und Zeit. Sie schreibt allein
+   `make test` nach beobachtetem `PASS` der Einheit. Ein Stempel, dessen Hash nicht passt, lässt die Einheit fahren.
+3. **Eingänge** einer Einheit: der Rahmen — `build-logic/`, `settings.gradle.kts`, `build.gradle.kts` und
+   `gradle.properties` der Wurzel, `gradle/`, `gradlew`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
+   `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk` —, die Hash-Funktion samt ihrer Eingangsliste
+   (`tools/repo/stempel.sh`) und das Verzeichnis jedes Projekts ihrer Hülle ohne Build-Ausgaben. Die Hülle sind das
+   Projekt und jedes Projekt, das Gradle in den aufgelösten Klassenpfaden `compileClasspath`, `testCompileClasspath`
+   und `testRuntimeClasspath` des Projekts nennt; Gradle liefert sie im Lauf von `make test`, der übersetzt. Alles
+   Übrige ist kein Eingang, darunter `docs/`, `spec/` und `stempel/`.
+4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
+   Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
+   Architektur (`uname -s`, `uname -m`), dann je Datei in Byte-Ordnung Pfad, Art (`f`, ausführbar `x`) und SHA-256,
+   jedes Feld mit NUL abgeschlossen; der Hash ist das SHA-256 dieser Folge. Vor jeder Berechnung läuft die
+   Selbstprobe: Ein fester Baum ergibt seinen bekannten Hash; ein geändertes Byte, eine neue nicht versionierte Datei
+   und ein gesetztes Ausführbar-Bit ändern ihn, eine Datei unter `build/` nicht; ein symbolischer Link und eine
+   ignorierte Datei ergeben „nicht stempelbar“. Scheitert ein Werkzeug, fehlt einer Datei die Prüfsumme oder weicht die
+   Selbstprobe ab, endet der Lauf mit Exit 2, übernimmt nichts und schreibt keinen Stempel. **Nicht stempelbar** ist
+   eine Einheit, unter deren Eingängen ein symbolischer Link, ein Gitlink oder eine ignorierte Datei außerhalb von
+   `build/`, `.gradle/` und `.kotlin/` liegt oder in deren Hülle ein Projekt ein Quell- oder Ressourcenverzeichnis
+   außerhalb seines Projektverzeichnisses nennt; sie fährt, bekommt keinen Stempel, und der Bericht nennt den Grund.
+5. **Rahmen der Läufe:** `tools/repo/gradle.sh` endet mit Exit 2, wenn das Gradle-User-Home `init.gradle`,
+   `init.gradle.kts`, eine Datei unter `init.d/` oder `gradle.properties` trägt. `make test` startet Gradle mit einer
+   Umgebung allein aus `PATH`, `HOME`, den Werten des Skripts, `TZ=UTC` und `LANG=C.UTF-8`, mit `--continue`; jeder
+   Test-Task nach Satz 1 läuft in einem leeren Arbeitsverzeichnis außerhalb des Arbeitsbaums. Das Ergebnis eines
+   Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`.
+6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt `make test` ihr Ergebnis;
+   jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
+   Stichprobe. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
+   `stempel/`; auf demselben Stand bleibt sie gleich. `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest. Ist eine
+   Einheit der Stichprobe nicht `PASS`, löscht der Lauf ihren Stempel, nennt Einheit und Stempel, und das Skript endet
+   mit Exit 1; `make` meldet das Target als gescheitert.
+   Einen Volllauf gibt es nicht. Der Bericht nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder
+   `nicht stempelbar` mit Kennung, Hash und Ergebnis und die Zahl der übernommenen unter den stempelbaren.
+7. **Ergebnisstatus:** Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft — Kennung und Hash des
+   Stempels —, kein `SKIPPED`; sein Beleg ist ein beobachteter Lauf mit gleichem Eingang. Es ist kein grüner
+   Platzhalter nach SPEC-111: Ohne beobachteten Lauf entsteht kein Stempel. Für die Gates nach SPEC-065 gilt es nicht:
+   Publikations-Gates, Contract-Tests und E2E-Läufe werden nie übernommen.
+8. **`make stempel-check`** läuft in `make gates` nach `make test` und vor dem Gate-Nachweis. Es fährt die Selbstprobe
+   (Exit 2 wie Satz 4) und verlangt, dass jede Datei unter `stempel/` der Stempel einer Einheit des letzten Laufs von
+   `make test` im Format nach Satz 2 ist. Rot (Exit 1) sind ein Stempel ohne Einheit — darunter einer für eine Prüfung,
+   die nie gestempelt wird, und einer für eine entfernte Einheit —, ein anderes Ergebnis als `PASS`, ein unbekanntes
+   oder fehlendes Feld und eine Kennung, die nicht dem Dateinamen gleicht.
+9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
+   Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
+   Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
+   Eingang ändert. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er
+   fährt immer.
 
 ### SPEC-136 — Zielbild der Gates
 Diese Spezifikation beschreibt den Soll-Zustand der Gates, nicht ihren Lauf-Status. Welche Targets das Repository kennt,
@@ -17987,3 +18044,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Typ des Objekts im Neuberechnungsauftrag, Übernahme in Gruppen und Abschluss je Auftrag mit Grundeinstellung von Gruppe und Fäden (SPEC-004 j)); Aufgabe bei einem Pfad ohne Relationsschritt allein bei Anlage oder geändertem gelesenem Attribut ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2) |
 | 2026-12-01 | Die Typen der Signaturen von `ProvisioningTarget` liegen mit dem Port in `open-iam-api` (SPEC-450 Nr. 2 a), SPEC-279 Nr. 2 e)) |
 | 2026-12-01 | Grundeinstellungen der Neuberechnung als benannte Defaults `RECALCULATION_CLAIM_SIZE`, `RECALCULATION_WORKER_THREADS` und `RECALCULATION_IDLE_WAIT` (SPEC-510 bis SPEC-512, SPEC-004 j)) |
+| 2026-12-01 | Stempel je Prüfeinheit für die Test-Tasks: Einheit, Stempel, Eingänge, Hash-Funktion mit Selbstprobe, Rahmen der Läufe, Übernahme mit Stichprobe statt Volllauf, Ergebnisstatus, `make stempel-check` (SPEC-513, SPEC-024) |
