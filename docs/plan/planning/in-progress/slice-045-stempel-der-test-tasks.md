@@ -100,26 +100,34 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` §7 | update | neuer Eintrag und Zeile von `SPEC-024`; ohne ihn wird nichts übernommen |
-| Hash-Funktion samt Selbstprobe, eine Stelle unter `tools/repo/` | neu | ADR Nr. 5: eine Berechnung für alle Einheiten |
-| `build-logic/src/main/kotlin/openiam.library.gradle.kts` | update | Rahmen der Test-Tasks (Nr. 6), Kommentar; die Hülle je Test-Task (Nr. 4 a)) |
-| `tools/repo/gradle.sh` (Einstieg von `make test`) | update | Übernahme, Stichprobe, Schreiben nach `PASS`, Bericht; Exit 2 bei Init-Skript im Gradle-User-Home |
+| `tools/repo/stempel.sh` | neu | eine Stelle für Hash-Funktion samt Eingangsliste und Selbstprobe (ADR Nr. 4 c), 5), Plan mit Stichprobe (Nr. 8), Abschluss mit Stempel und Bericht (Nr. 7) und `check` (Fitness Function) |
+| `build-logic/src/main/kotlin/openiam.stempel.gradle.kts` | neu | Hülle je Projekt aus den aufgelösten Klassenpfaden, Task `stempelPlan` am Wurzelprojekt, `onlyIf` und leeres Arbeitsverzeichnis der Test-Tasks (Nr. 4 a), 6); wirkt allein, wenn `make test` den Lauf setzt |
+| `build-logic/src/main/kotlin/openiam.library.gradle.kts`, `build.gradle.kts` | update | je eine Zeile `id("openiam.stempel")`; Kommentar an den Test-Tasks nennt die Übernahme |
+| `tools/repo/gradle.sh` (Einstieg von `make test`) | update | Exit 2 bei Init-Skript oder `gradle.properties` im Gradle-User-Home; `test` mit fester Umgebung, `--continue`, Laufverzeichnis außerhalb des Baums, danach `stempel.sh abschluss` |
+| `tools/repo/environment-inventory.txt` | update | Werkzeuge der Hash-Funktion und des Rahmens (`env`, `mkdir`, `rm`, `chmod`, `ln`, `cat`) |
 | `stempel/` | neu | je Einheit eine Datei, Dateiname = Kennung (Nr. 7) |
-| Stempel-Prüfung unter `tools/repo/` | neu | Fitness Functions der ADR |
-| `repo.mk`, `.gitattributes`, `make hooks-install` | update | Target `stempel-check`, Ordnungskanten; Treiber für `stempel/` |
-| `harness/README.md`, `docs/developer/bauen-und-testen.md`, `AGENTS.md` §3 | update | Zeile des Targets, Bedienung, Hard Rule |
+| `repo.mk`, `.gitattributes` | update | angehängter Block: Target `stempel-check` (nach `test`, vor dem Nachweis), Target `stempel-treiber` als Vorbedingung von `make hooks-install`; Treiber für `stempel/` |
+| `harness/README.md`, `docs/developer/bauen-und-testen.md`, `AGENTS.md` §3 | update | Zeilen der Targets, Bedienung, Hard Rule |
 
 Ansatz:
 
 - Die Spezifikation zuerst; bis der Eintrag auf dem Zweig steht, gilt `SPEC-121` Nr. 2 wörtlich, und nichts wird
   übernommen.
-- Kennung der Einheit, Vorschlag: `test-<projekt>-jdk<n>`; derselbe Test-Task läuft auf jeder JDK ab dem
-  Übersetzungsziel (`gradle/jvm-targets.properties`).
-- Die Hülle nennt ein Task in `build-logic` aus den aufgelösten Klassenpfaden, im selben Gradle-Lauf, der übersetzt;
-  danach entscheidet die Hash-Funktion, welche Test-Tasks fahren. Sie liegt unter `tools/repo/`, weil `tools/harness/`
-  der Bootstrap schreibt.
-- Die Stichprobe wählt zwei Einheiten mit passendem Stempel über den Hash des Arbeitsbaums; für den roten Beleg lässt
-  sich die Auswahl über einen Parameter festlegen.
-- Gradle läuft mit `--continue`; das Ergebnis je Test-Task kommt aus seinen Testberichten.
+- Kennung der Einheit `test-<projekt>-jdk<n>`, `n` aus der Systemeigenschaft `openiam.jvm.test` des Test-Tasks;
+  Einheit ist ein Test-Task `test` oder `testJdk<n>` eines Projekts mit Testquellen.
+- Ein Gradle-Lauf, nicht zwei: Ein Lauf ohne Tests kostet gemessen ≈ 10 s, ein zweiter Lauf fräße die Ersparnis.
+  Jedes Projekt schreibt in Task `stempelHuelle` seine Hülle in das Laufverzeichnis; `stempelPlan` (Exec am
+  Wurzelprojekt) ruft `stempel.sh plan`, hängt an allen `stempelHuelle` und läuft vor jedem Test-Task; der Test-Task
+  fährt per `onlyIf`, wenn der Plan ihn nicht übernimmt. Der Plan löscht die Testberichte jeder Einheit, die fährt;
+  fährt sie dann doch nicht, ist sie `ERROR`.
+- Hash: eine Tabelle über `git ls-files -co --exclude-standard` mit `sha256sum -z`, je Einheit die Dateien unter ihren
+  Eingangspfaden (Pathspec). Stichprobe aus dem Hash derselben Funktion über alle Dateien ohne `stempel/`;
+  `STICHPROBE=<Kennung>[,<Kennung>]` legt sie für den roten Beleg fest.
+- `make stempel-check` liest die Einheiten des letzten `make test` aus `build/stempel/einheiten`; in `make gates` steht
+  es nach `test`. Ohne Liste Exit 2.
+- Selbstprobe mit festen Werten für Betriebssystem und Architektur, damit der bekannte Hash nicht am Rechner hängt.
+
+**Out-of-Scope der Plan-Ausgabe:** wie §1; dazu kein Wächter, der Testumgebungen im Test-Task erkennt (ADR, Negativ).
 
 ## 4. Trigger
 
@@ -171,6 +179,12 @@ dasteht.
 - `make stempel-check` erkennt Test-Tasks an ihrer Form (`test`, `testJdk<n>`); ein Test-Task anderer Form passiert am
   Rand ungeprüft. Tritt das ein, ist es der dritte Beleg von `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` und braucht
   einen eigenen Slice. — **Ausgang:** bei Closure.
+- Grenze aus der Umsetzung: `make` endet bei jedem gescheiterten Target mit Exit 2; Exit 1 der Stichprobe und von
+  `make stempel-check` trägt allein das Skript (`tools/repo/stempel.sh`), nicht `make gates`. — **Ausgang:** bei Closure.
+- Grenze aus der Umsetzung: `make stempel-check` liest die Einheiten des letzten `make test` und fährt es darum vorher,
+  auch einzeln aufgerufen. — **Ausgang:** bei Closure.
+- Grenze aus der Umsetzung: Ein Gradle-Lauf ohne Tests braucht gemessen ≈ 10 s (Konfiguration, Prüfung der
+  Übersetzung); mit 20 Einheiten spart die Übernahme heute ≈ 4 s je Lauf. — **Ausgang:** bei Closure, mit Dauer.
 
 ## 7. Closure-Notiz
 
