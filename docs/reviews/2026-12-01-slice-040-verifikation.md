@@ -15,7 +15,7 @@ Plan, Code und Review von `slice-040` hat er keinen Anteil.
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-040-eigene-regel-weist-rolle-zu.md` (§1, §2, §3 samt „benannt statt
+- Slice-Plan `docs/plan/planning/done/slice-040-eigene-regel-weist-rolle-zu.md` (§1, §2, §3 samt „benannt statt
   gebaut“ und den beiden Fortschreibungen, §6)
 - Reviews [2026-12-01-slice-040.md](2026-12-01-slice-040.md) und
   [2026-12-01-slice-040-nachschau.md](2026-12-01-slice-040-nachschau.md)
