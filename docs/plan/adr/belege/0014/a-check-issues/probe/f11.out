@@ -1,0 +1,1 @@
+domain/src/main/kotlin/dev/example/domain/Row.kt:4: construct-leak: Konstrukt java\.sql\.[A-Za-z]+ außerhalb persistence

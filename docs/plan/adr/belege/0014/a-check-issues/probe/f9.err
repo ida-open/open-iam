@@ -1,0 +1,1 @@
+a-check: /src/.a-check.yml: forbidden_constructs["app"]: Schicht hat die Rolle "app", ausgewertet wird nur "port" (Port-Disziplin) — der Eintrag wuerde nie melden; das zonen-gebundene Gegenstueck ist constructs (nicht deckungsgleich: es erlaubt ein Muster NUR in seinen Zonen, scan-weit)

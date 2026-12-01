@@ -1,0 +1,2 @@
+a-check: /src/.a-check.yml: yaml: unmarshal errors:
+  line 24: field exceptions not found in type config.yamlConfig

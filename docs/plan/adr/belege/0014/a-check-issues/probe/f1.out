@@ -1,0 +1,1 @@
+app/src/main/kotlin/dev/example/app/Leak.kt:3: app-impurity: Application importiert dev.example.adapters.persistence.JdbcOrderRepository
