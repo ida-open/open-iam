@@ -173,6 +173,15 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
     nutzt eine Schnittstelle in `open-iam-access`), bloßer Typverweis der Komposition, Aufruf einer Schnittstelle
     des Domain-Modells durch einen Adapter.
   - Grenze Nr. 4 in `harness/sensors/architecture-check.md`. `.a-check.yml` bleibt, wie sie ist.
+- **Nachschau von `slice-004`:**
+  - N2: Ein Typmodul hängt im Bytecode allein an Annotationen aus `blf-api`, der Kotlin-Standardbibliothek und den
+    JDK-Datentypen nach `SPEC-254`; jede andere Klassenkante ist ein Befund `SPEC-076.d` (`SPEC-076` d)), auch ein
+    JDK-Paket wie `java.sql`. Fixture `TYPMODUL-JDK` (Exit 1) und Gegenprobe `GEGENPROBE-TYPMODUL` (Exit 0).
+  - N3: Micrometer gehört den Integrationen, die Registries der Anbieter bleiben verboten; `org.xerial` nur als
+    `org.xerial:sqlite-jdbc` (eine Koordinate mit `:` trifft Gruppe und Artefakt). Gegenproben mit Exit 0.
+  - N4: rote Fixture zur Schnittstelle eines Adaptermoduls, die der Kern nutzt (`HEX-05-ADAPTER-SCHNITTSTELLE-KERN`).
+  - N1: geführt in §6 (akzeptiert in
+    [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md)).
 - **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
   Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
   draußen (§1).
@@ -227,7 +236,9 @@ dasteht.
   der Nutzung an der Grenze; ein Port im Domain-Modell ist ein Fall von `HEX-05`); umgesetzt in diesem Slice.
 - Ein a-check-Befund in einem Typmodul oder im Testkit hat keine HEX-Regel und endet als Werkzeugfehler (Exit 2 statt
   1, akzeptiert in [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md)). —
-  **Ausgang:** weiter offen; Trigger: eine Negativfixture endet mit Exit 2 statt 1, erwartet mit `ARCH-NEG-12`.
+  **Ausgang:** weiter offen; Trigger: eine Negativfixture endet mit Exit 2 statt 1, erwartet mit `ARCH-NEG-12`. Dazu
+  gehört Technik ohne Besitzer im Testkit (etwa H2): a-check meldet sie als `tech-leak` ohne HEX-Regel, und für einen
+  Werkzeugfehler gibt es keinen Ausnahmeweg nach `SPEC-080` (Nachschau N1).
 
 ## 7. Closure-Notiz
 
