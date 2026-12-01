@@ -179,6 +179,13 @@ Benannt statt gebaut, Nummer für Nummer (was nicht genannt ist, ist gebaut):
 - `SPEC-386` Nr. 6: Sperrreihenfolge und Rechtezähler. `TypedValue` führt keine eigene Art für `UUID`: Werte dieses
   Typs stehen als Text in Kleinschreibung.
 - Die Serialisierung je Identität statt je Person, weil Personen (`SPEC-348`) fehlen.
+- Nach dem Review ergänzt: `CommandRejected` in `blf-api` kennt `SPEC-401` Nr. 3 nicht; sie trägt das Ereignis einer
+  Abweisung aus der zurückgerollten Transaktion. Die Felder der Befehle deklariert `blf-model` (`COMMANDS`), nicht
+  `ProcessCommandHandler.fields[]` und `ProcessDeclarations` (`SPEC-457`). `RoleAssignmentChanged.v1` führt das
+  Pflichtfeld `validFrom` nicht (`SPEC-465` Nr. 4). Die Übernahme liest die fälligen Instanzen ohne `EXCLUSIVE`
+  (`SPEC-454` Nr. 11); das Compare-and-Set auf `leaseVersion` hält sie. `END_ASSIGNMENT` sperrt die Zeile der Identität
+  nicht (zu `SPEC-309` Nr. 3 a) oben), allein die Zeile der Zuweisung. `governance` im Audit trägt allein
+  `identityId`, `roleId` und `assignmentId`, ohne `transition` (`SPEC-314` Nr. 4 b)).
 
 Fortgeschrieben nach dem Code (Schritt 5 → 4):
 
@@ -231,9 +238,12 @@ dasteht.
 
 - Was der Weg von Schranke und Prozess auslässt, fehlt in der Liste (`BEO-ALL/auslassung-ohne-benennung`) —
   **Ausgang:** bei Closure.
-- Zwei kurz aufeinander folgende Änderungen einer Identität hinterlassen eine Zuweisung, deren Regel nicht mehr
-  zutrifft: Auswerten und Zuweisen sind zwei Schritte, und jeder liest den Stand bei seiner Ausführung (`SPEC-462` Nr. 2
-  c)) — **Ausgang:** bei Closure.
+- Eine Zuweisung bleibt, obwohl ihre Regel nicht mehr zutrifft (spiegelbildlich fehlt eine, obwohl sie zutrifft), wenn
+  ein Versuch des Schritts `assign` scheitert oder zwei Replikate die Instanzen zweier Änderungen derselben Identität
+  nebeneinander ausführen: Die Instanz der späteren Änderung findet nichts zu beenden und endet, danach weist die
+  frühere zu. Jeder Schritt liest den Stand bei seiner Ausführung, und keine Stelle serialisiert die Instanzen je
+  auslösendem Objekt. Ohne Fehlversuch und mit einem Worker tritt es nicht ein. Spec-Lücke in `SPEC-462` Nr. 2 c) —
+  **Ausgang:** eingetreten (Review F-1); Folge entscheidet die Closure.
 - Eine ausgelassene Prüfung zu auslösenden Personen öffnet eine Umgehung, sobald Principals eine Person haben
   (`BEO-ALL/urheberregeln-oeffnen-ketten`) — **Ausgang:** bei Closure.
 - Eine Handlung des Wegs hat in der Spezifikation keinen Port (`BEO-ALL/zugesagte-handlung-ohne-port`) — **Ausgang:**
