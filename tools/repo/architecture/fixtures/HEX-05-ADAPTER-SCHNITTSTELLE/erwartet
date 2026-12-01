@@ -1,0 +1,3 @@
+exit=1
+FAIL HEX-05 blf-testing blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/fixture/testing/Testquelle.kt io.github.pt9912.openiam.fixture.persistence.Verbindungsquelle
+PASS SPEC-061 blf-testing blf/testing/blf-testing/build.gradle.kts :blf-persistence-postgresql exceptionId=AUS-904
