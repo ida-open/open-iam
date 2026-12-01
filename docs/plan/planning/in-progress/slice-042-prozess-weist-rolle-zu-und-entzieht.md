@@ -64,23 +64,31 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Wird eine Identität angelegt, auf die die Regel zutrifft, entsteht im Commit der Anlage eine Instanz; der Worker
+- [x] Wird eine Identität angelegt, auf die die Regel zutrifft, entsteht im Commit der Anlage eine Instanz; der Worker
       des Kerns führt `EVALUATE_RULE`, `BRANCH` und `ASSIGN_ROLE` aus, und die Zuweisung mit Herkunft `RULE` entsteht
       mit Relation, Audit-Ereignis und Outbox-Eintrag in einer Transaktion, in der auch ein gebundener
       `DesiredStateParticipant` gerufen wird; ein Fehler hinterlässt nichts davon. Nachweis über `make durchstich`
       ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
       [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog)).
-- [ ] Trifft die Regel nach einer Änderung nicht mehr zu, beendet `END_ASSIGNMENT` die Zuweisung mit `REVOKED`. Ein
+      Beleg: Verifikation, DoD-Tabelle Zeile 1, `ProzessTest` mit Rot-Belegen M1 bis M5 und M3b, Probe P2; die
+      Atomarität der Anlage hält die Konstruktion ohne eigenen Fall (V-8, §7).
+- [x] Trifft die Regel nach einer Änderung nicht mehr zu, beendet `END_ASSIGNMENT` die Zuweisung mit `REVOKED`. Ein
       doppelt zugestelltes Ereignis legt keine zweite Instanz an, ein wiederholter Schritt wirkt nicht erneut, und nach
-      einem Abbruch setzt die Instanz am offenen Schritt fort; durch Tests belegt.
-- [ ] Die Zuweisung einer Rolle mit Genehmigungskennzeichen weist die Schranke mit `ROLE_APPROVAL_REQUIRED` ab,
-      auditiert und ohne Zuweisung, und die Instanz endet nach ihren Versuchen in `FAILED`; durch Test belegt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+      einem Abbruch setzt die Instanz am offenen Schritt fort; durch Tests belegt. Beleg: Verifikation Zeile 2 mit
+      Rot-Belegen M6 bis M10 und M7a; Fencing in `held` über `ProcessKernelTest` im Gate (F4a).
+- [x] Die Zuweisung einer Rolle mit Genehmigungskennzeichen weist die Schranke mit `ROLE_APPROVAL_REQUIRED` ab,
+      auditiert und ohne Zuweisung, und die Instanz endet nach ihren Versuchen in `FAILED`; durch Test belegt. Beleg:
+      Verifikation Zeile 3 mit Rot-Belegen M11 bis M13, G2 und G3.
+- [x] `make gates` grün. Beleg: Verifikation (Exit 0 auf `037dd0c`); Closure-Lauf mit dieser Notiz (§7).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+      Beleg: Report vom 2026-12-01 auf open-iam-w3 (Stand `b5c7d7b`), Implementer auf open-iam-w1; zu den Korrekturen
+      ohne Nachschau siehe §7.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist. Beleg: Zeile `make durchstich` in `harness/README.md`
+      mit [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
+      [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die Closure der Welle.
 
 ## 3. Plan (vor Code)
@@ -237,19 +245,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Was der Weg von Schranke und Prozess auslässt, fehlt in der Liste (`BEO-ALL/auslassung-ohne-benennung`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen: → `BEO-ALL/auslassung-ohne-benennung` im Register (Begründung in §7).
 - Eine Zuweisung bleibt, obwohl ihre Regel nicht mehr zutrifft (spiegelbildlich fehlt eine, obwohl sie zutrifft), wenn
   ein Versuch des Schritts `assign` scheitert oder zwei Replikate die Instanzen zweier Änderungen derselben Identität
   nebeneinander ausführen: Die Instanz der späteren Änderung findet nichts zu beenden und endet, danach weist die
   frühere zu. Jeder Schritt liest den Stand bei seiner Ausführung, und keine Stelle serialisiert die Instanzen je
   auslösendem Objekt. Ohne Fehlversuch und mit einem Worker tritt es nicht ein. Spec-Lücke in `SPEC-462` Nr. 2 c) —
-  **Ausgang:** eingetreten (Review F-1); Folge entscheidet die Closure.
+  **Ausgang:** eingetreten (Review F-1); die Folge trägt der dritte Closure-Punkt von `wave-010-durchstich`, Punkt 2
+  der übergebenen Liste in §7.
 - Eine ausgelassene Prüfung zu auslösenden Personen öffnet eine Umgehung, sobald Principals eine Person haben
-  (`BEO-ALL/urheberregeln-oeffnen-ketten`) — **Ausgang:** bei Closure.
+  (`BEO-ALL/urheberregeln-oeffnen-ketten`) — **Ausgang:** entfallen (Begründung in §7).
 - Eine Handlung des Wegs hat in der Spezifikation keinen Port (`BEO-ALL/zugesagte-handlung-ohne-port`) — **Ausgang:**
-  bei Closure.
+  weiter offen: → `BEO-ALL/zugesagte-handlung-ohne-port` im Register (Begründung in §7).
 - Der Neuschnitt verliert eine in `slice-040` oder in `wave-010-durchstich` festgehaltene Entscheidung
-  (`BEO-ALL/umschnitt-verliert-entschiedenes`) — **Ausgang:** bei Closure.
+  (`BEO-ALL/umschnitt-verliert-entschiedenes`) — **Ausgang:** entfallen (Begründung in §7).
 
 ## 7. Closure-Notiz
 
@@ -265,7 +274,119 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+- **Was hat funktioniert:** Der Weg läuft: Die Anlage einer zutreffenden Identität legt im Commit der Mutation eine
+  Instanz an, der Worker des Kerns wertet die Regel `DECIDE` aus, verzweigt und weist die Rolle mit Herkunft `RULE` zu,
+  mit Relation, Audit, Outbox und Auftrag der Provisionierung in einer Transaktion; die Änderung beendet sie mit
+  `REVOKED`, Wiederholung und Abbruch wirken nicht doppelt, und eine Rolle mit Genehmigungskennzeichen wird fail-closed
+  abgewiesen, auditiert mit Identität und Rolle. Die Verifikation machte jede tragende Stelle der Liefer-Punkte unter
+  einer eigenen Mutation aus dem behaupteten Grund rot (M1 bis M13, M3b, M7a, G2, G3, F4a, T1, U2); `make durchstich`
+  11 von 11, `make durchstich-keycloak` 5 von 5. Kein HIGH in Review und Verifikation. `make docs-check` und
+  `make gates` im Closure-Lauf mit dieser Notiz: je Exit 0.
+- **Was ging anders als geplant:**
+  - Das Risiko aus §6 trat ein, unter einer anderen Bedingung als genannt: Ein einziger Fehlversuch genügt (F-1, gegen
+    PostgreSQL reproduziert). Der Code folgt der Spezifikation; die Lücke liegt dort.
+  - Die Liste „benannt statt gebaut“ war trotz des Abgleichs Nummer für Nummer vor dem Code unvollständig (F-5 a) bis
+    e)), und das Audit der Abweisung nannte keinen Gegenstand (F-2).
+  - Drei Sicherungen hielten im Code ohne Fall, der unter ihrem Bruch rot wurde: Herkunftsfilter von `END_ASSIGNMENT`
+    (F-3), Fencing in `held` (F-4) und die Genehmigungsprüfung fail-closed (F-6). Die Korrekturen brachten Fälle für
+    alle drei; zwei Stellen blieben ohne Fall: `governance` im Hash der Audit-Kette, den erst F-2 einführte (V-1), und
+    das Compare-and-Set in `write`, das §3 seit dem Review zur einzigen Sicherung der Übernahme erklärt (V-3).
+- **Reviews:** `docs/reviews/2026-12-01-slice-042.md` (Stand `b5c7d7b`), Verifikation
+  `docs/reviews/2026-12-01-slice-042-verifikation.md` (Code-Stand `037dd0c`). Beide auf open-iam-w3 in getrennten
+  Kontexten, Implementer auf open-iam-w1.
+- **Korrekturen nach dem Review ohne Nachschau (`33aa9b9`, `7c8e4ea`, `037dd0c`):** Entschieden: keine Nachschau. Das
+  Review fand kein HIGH, und die Welle sieht eine zweite Runde nur bei HIGH vor (`wave-010-durchstich` §1). Die
+  Verifikation, ein anderer Kontext als der Implementer, hat jede Korrektur selbst gebrochen: F-2 mit G2 und G3, F-3 mit
+  M7 und M7a, F-4 mit F4a, fail-closed mit M11, F-5 gegen §3. Die DoD-Zeile „Review“ stützt sich auf den Report;
+  dieselbe Lesart wie bei `slice-040` und `slice-041`.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke. `SPEC-462` Nr. 2 c) lässt jeden Schritt den Stand bei seiner
+  Ausführung lesen, und keine Stelle der Spezifikation serialisiert die Instanzen je auslösendem Objekt; nach einem
+  Fehlversuch oder mit zwei Replikaten weist eine frühere Instanz zu, nachdem die spätere nichts zu beenden fand, und
+  §1 „solange seine Regel zutrifft“ hält nicht (F-1). Daneben fehlt der Spezifikation ein Vertrag für drei Dinge, die
+  der Weg braucht: `ProcessStarter` (Anlage der Instanz im Commit der Mutation), `decisionId` im Kontext eines Befehls
+  (`SPEC-401` Nr. 3, gebraucht von `SPEC-309` Nr. 4) und der Handelnde im Audit eines Prozessbefehls (der Weg schreibt
+  `system`/`process`). Entschieden wird mit dem dritten Closure-Punkt der Welle (Liste unten, Punkte 2 bis 5). Kein
+  Zielort und kein Herkunfts-Anker: Verkörpert ist mit diesem Slice nichts (`grundlagen-traceability.md`
+  §Herkunfts-Anker für Steering-Loop-Regeln).
+- **Beobachtungs-Register (`../observations/`):**
+  - `evidence/slice-042.md` in `BEO-ALL/tragende-stelle-ohne-fall` ergänzt (F-3, F-4, F-6; V-1, V-3) — 3×, Schwelle
+    erreicht; Stand `offen` bis zum Lese-Schritt der Welle. Vorschlag dafür: Erklärt §3 oder eine Korrektur eine Stelle
+    zur Sicherung („X hält Y“), nennt §3 den Fall, der unter ihrem Bruch rot wird, oder führt sie in „benannt statt
+    gebaut“ als ungeprüft.
+  - `evidence/slice-042.md` in `BEO-ALL/auslassung-ohne-benennung` ergänzt (F-5 a) bis e), `governance` ohne
+    `transition`; V-2) — 5×, über der Schwelle; Stand `offen` bis zum Lese-Schritt.
+  - `evidence/slice-042.md` in `BEO-ALL/zugesagte-handlung-ohne-port` ergänzt (`ProcessStarter`, Risiko 4) — 4×, über
+    der Schwelle; Stand `offen` bis zum Lese-Schritt.
+  - `evidence/slice-042.md` in `BEO-ALL/korrektur-erzeugt-neue-luecke` ergänzt (V-1, V-2 aus der Korrektur zu F-2) —
+    12×, Stand bleibt `verkörpert`; wie bei `slice-040` und `slice-041`: Die Regel steht im Abschnitt Spec-Review des
+    Reviewer-Skills, dieses Auftreten ist ein Code-Slice.
+  - `BEO-ALL/plan-tabelle-neben-dem-code/` neu angelegt (V-7) — 1×. Dieselbe Klasse fanden die Verifikationen von
+    `slice-040` (V-7) und `slice-041` (V-6); deren Closures haben sie nicht eingetragen, der Beleg nennt sie.
+  - Geprüft und nicht zitiert: `BEO-ALL/urheberregeln-oeffnen-ketten` und `BEO-ALL/umschnitt-verliert-entschiedenes` —
+    Risiken 3 und 5, beide entfallen. `BEO-ALL/dod-sagt-ungebautes-zu` — die Verifikation bestätigt jeden
+    Liefer-Punkt. `BEO-ALL/abweichung-gedeckt-von-proposed-adr` — keine Abweichung stützt sich auf eine der erprobten
+    Proposed-ADRs. `BEO-ALL/target-zeile-hinter-dem-inhalt` — die Zeile von `make durchstich` nennt Zuweisen und
+    Entziehen. „Prüfling außerhalb der Gate-Kette“ (F-6, V-5) nicht eingetragen: Der Ausgang hat schon einen Trigger
+    (unten), ein Register-Eintrag wäre eine zweite Quelle.
+  - Über der Schwelle stehen mit diesem Slice neu `tragende-stelle-ohne-fall` (3×), weiter
+    `auslassung-ohne-benennung` (5×) und `zugesagte-handlung-ohne-port` (4×), dazu die verkörperte
+    `korrektur-erzeugt-neue-luecke` (12×).
+- **Folge-Slices:** keine neuen. Mit diesem Slice in `done/` ist der Start-Trigger von `slice-044` erfüllt (`slice-040`,
+  `slice-041` und `slice-042` in `done/`); der Übergang ist nicht Teil dieser Closure.
+- **Befunde ohne Korrektur im Code, je Ausgang:**
+  - F-2, F-3, F-4 und F-5 (MEDIUM) — **geschlossen** mit `33aa9b9` und `7c8e4ea` (oben).
+  - F-6 und V-5 (INFO) — **weiter offen:** Mandantentrennung, Genehmigung, Herkunftsfilter und Form des Audits laufen
+    allein in `make durchstich`, das kein Gate ist; `open-iam-access` hat keinen Unit-Test. Trigger wie bei `slice-040`
+    und `slice-041`: Liegt das Target des ganzen Wegs aus `slice-044` vor, entscheidet der Operator bei der Closure der
+    Welle, welches Target in `make gates` kommt.
+  - V-1 und V-3 (LOW) — **weiter offen:** → `BEO-ALL/tragende-stelle-ohne-fall`, 3×. Beide Stellen stehen richtig und
+    sind in einem Lauf ohne zweites Replikat nicht zu brechen; den Fall bringt mit, wer sie als Nächster ändert —
+    Audit-Kette in `wave-003-persistenz`, `blf-process` in `wave-004-kern`.
+  - F-8 und V-6 (INFO) — **übergeben** an `slice-044`: Das Risiko steht dort in §6 (Annahmen der Tests aus `slice-041`
+    gegen die Schranke). Dazu der Hinweis: Das Double legt die Rolle ohne `approval_required` an, über die Schranke
+    wiese sie fail-closed ab.
+  - F-9 (INFO) — **bewusst stehen gelassen:** `SPEC-454` Nr. 9 nimmt Code im selben Prozess aus, und die Komposition
+    hat keinen Netz-Zugang. Hinweis für die Eröffnung von `wave-002-ports`, die die Ports der Komposition festlegt.
+  - V-4 (INFO) — **bewusst stehen gelassen:** Kein Attribut des Wegs ist vom Typ `UUID`; die Prüfung wird mit dem
+    ersten solchen Attribut tragend.
+  - V-7 (INFO) — **bewusst stehen gelassen:** Plan-Tabelle ohne Wirkung auf den Code; →
+    `BEO-ALL/plan-tabelle-neben-dem-code`.
+  - V-8 (INFO) — **bewusst stehen gelassen:** Die Instanz fällt mit der Mutation durch die Konstruktion (M3b), belegt
+    durch P2.
+  - F-1, F-7, V-2 und V-9 gehen mit der Liste unten.
+  - Bei dieser Closure von Hand geprüft: jeder der zehn Commits `a6da646` bis `f69a26a` mit `slice-042:` nennt eine
+    `LH-*`- oder `ADR-*`-Kennung, keine `SPEC-*`.
+- **Offene Abweichungen zwischen Spezifikation und Code — hier nicht entschieden, übergeben an den Closure-Trigger
+  von `wave-010-durchstich` (§3, dritter Punkt):**
+  1. Die Liste „Benannt statt gebaut, Nummer für Nummer“ in §3 samt „Nach dem Review ergänzt“ und „Fortgeschrieben
+     nach dem Code“ (darunter `StepEvaluation` ohne `correlationId`).
+  2. Spec-Lücke F-1, Risiko 2: Serialisierung der Instanzen je auslösendem Objekt oder eine andere Festlegung zu
+     `SPEC-462` Nr. 2 c), `SPEC-401` Nr. 1 und `SPEC-492` Nr. 3 c); zuständig Planner bzw. Architect.
+  3. Spec-Lücke `ProcessStarter`: Die Anlage der Instanz im Commit der Mutation (`SPEC-454` Nr. 7) hat keinen Vertrag;
+     Kandidat ist `wave-002-ports`.
+  4. Spec-Lücke `decisionId` im Kontext eines Befehls (`SPEC-401` Nr. 3 gegen `SPEC-309` Nr. 4).
+  5. Spec-Lücke Handelnder im Audit eines Prozessbefehls; der Weg schreibt `system`/`process`.
+  6. Speicherform von `governance` in `blf_audit` als Text `Schlüssel=Wert` (V-2): trägt flache Werte, nicht die
+     geschachtelten aus `SPEC-314` Nr. 4 b); die Spezifikation legt die Form nicht fest. Kandidat ist
+     `wave-003-persistenz`.
+- **Risiken aus §6:**
+  1. Auslassung in der Liste — **weiter offen:** → `BEO-ALL/auslassung-ohne-benennung`, 5×. Eingetreten mit F-5 a) bis
+     e); alle stehen seit `7c8e4ea` in §3, die Gegenprobe der Verifikation fand darüber hinaus allein V-2.
+  2. Zuweisung bleibt trotz nicht mehr zutreffender Regel — **eingetreten** (F-1); die Folge ist Punkt 2 der Liste oben.
+     Eine Kennung für einen Folge-Slice vergibt diese Closure nicht: Ob Spezifikation, Folge-ADR oder Carveout, legt der
+     Closure-Trigger der Welle fest.
+  3. Ausgelassene Prüfung zu auslösenden Personen — **entfallen:** Auf dem Weg hat kein Principal eine Person
+     (`SPEC-346`, `SPEC-348` nicht gebaut), die Umgehung kann mit diesem Code nicht entstehen. Die Prüfungen nach
+     `SPEC-309` Nr. 3 h), `SPEC-386` und `SPEC-404` stehen in „benannt statt gebaut“ und gehen mit Punkt 1 der Liste;
+     Personen und die vollständige Schranke baut `wave-005-iam` zusammen (§1).
+  4. Handlung ohne Port — **weiter offen:** → `BEO-ALL/zugesagte-handlung-ohne-port`, 4×. Eingetreten mit
+     `ProcessStarter`; entschieden wird mit Punkt 3 der Liste.
+  5. Der Neuschnitt verliert eine Entscheidung — **entfallen:** Jede Festlegung aus `slice-040` und
+     `wave-010-durchstich` §6 hat einen Träger: der dünne Prozess (allein `ObjectChanged.v2`, `EVALUATE_RULE`, `BRANCH`,
+     `APPLY_COMMAND` mit `ASSIGN_ROLE` und `END_ASSIGNMENT`), die Instanz im Commit der Mutation ohne Adapter und Broker
+     (M3, M3b), `DECIDE` auf einem gespeicherten Attribut. Die Verifikation fand im Abgleich von Plan und Code nichts
+     Gebautes ohne Plan außer den Modulen aus V-7.
+- **Drei Paarungen:** prüft die Closure der Welle.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
