@@ -136,6 +136,13 @@ dasteht.
   Stichprobe trifft. — **Ausgang:** bei Closure.
 - `make stempel-check` erkennt einen Fixture-Satz an seiner Kennung; ein Satz anderer Form passiert am Rand ungeprüft
   (`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`). — **Ausgang:** bei Closure.
+- Übernommen aus `slice-045` §7, zu erledigen mit dem Eingriff in `tools/repo/stempel.sh`, weil jede Änderung dort
+  alle Einheiten neu fahren lässt: Endet ein Test-Task bei Gradle rot, ohne dass sein Bericht einen Fehler trägt,
+  nennt der Bericht die Einheit `gelaufen PASS` bzw. `stichprobe PASS` und schweigt über ihren gelöschten Stempel;
+  bei der Stichprobe fehlt die Zeile mit Einheit und Stempel nach ADR Nr. 8 (N-1, V-2). `plan` übernimmt einen
+  Stempel mit unbekanntem Feld, den `check` abweist (V-1). Eine mit `STICHPROBE` festgelegte Auswahl steht im Bericht
+  wie eine rotierte (F-4). Dazu im Eintrag der Spezifikation `SPEC-513` Nr. 1: Die Kennung nennt `<artifactId>`,
+  gebaut ist der Gradle-Projektname, heute gleich (V-6). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
