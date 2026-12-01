@@ -5,25 +5,28 @@ Stand: 2026-12-01. Entwürfe zu den fehlenden Funktionen aus
 ein Issue. Angelegt werden sie erst nach Durchsicht und Freigabe, von genau einer Maschine. Jedes Issue ist ohne dieses
 Repository verständlich: allgemeiner Anwendungsfall, kleiner Beispielbaum, Ist-Ausgabe von a-check, Wunsch.
 
-Reihenfolge nach der Priorität aus der Architect-Bewertung der Abdeckungstabelle (Folge-ADR zu
-[ADR-0014](../../../0014-solid-und-architecture-fitness-functions.md), Proposed): P1 trägt ein Gate allein mit a-check,
-P2 verbessert es, P3 ist Komfort oder schließt eine Randlücke. Angelegt am 2026-12-01 in dieser Reihenfolge; F09 auf P1
-gehoben nach der Durchsicht der Folge-ADR (Sicherheit der Typmodule).
+Angelegt am 2026-12-01 als #13 bis #24. Die Spalte „Für open-iam“ misst den Bedarf am Lastenheft, nicht an der
+Spezifikation: Build-Kanten, „implementiert“ und Namen ohne Import trägt
+[LH-QA-04](../../../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+Zyklen
+[LH-QA-19](../../../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung);
+JSON/JUnit, Regel-IDs je Befund und Ausnahmen beim Architektur-Gate verlangt das Lastenheft nicht. Der Text der Issues
+bleibt unverändert; sie beschreiben allgemein sinnvolle Funktionen von a-check.
 
-| Priorität | Datei | Titel | Issue |
-|---|---|---|---|
-| P1 | `F02-ausnahmen-mit-ablauf.md` | Ausnahmen als Vertrag: ID, Owner, Begründung, Ablaufdatum | [#13](https://github.com/pt9912/a-check/issues/13) |
-| P1 | `F07-abdeckung-als-befund.md` | Abdeckung als Befund, auch für Dateien ohne Importe | [#14](https://github.com/pt9912/a-check/issues/14) |
-| P1 | `F05-kanten-aus-build-dateien.md` | Kanten aus Build-Dateien als Schichtkanten prüfen | [#15](https://github.com/pt9912/a-check/issues/15) |
-| P1 | `F09-allow-und-blacklist-je-schicht.md` | Allowlist und Blacklist für Importe an jeder Schicht | [#16](https://github.com/pt9912/a-check/issues/16) |
-| P2 | `F01-bericht-json-junit.md` | Maschinenlesbarer Bericht: JSON und JUnit XML je Befund | [#17](https://github.com/pt9912/a-check/issues/17) |
-| P2 | `F03-regel-id-je-kante.md` | Konfigurierbare Regel-ID je Kante und Quell-/Zielschicht in jeder Meldung | [#18](https://github.com/pt9912/a-check/issues/18) |
-| P2 | `F10-implementiert-und-ruft-auf.md` | Typbezogene Kanten im Textmodell: Schnittstelle, implementiert | [#19](https://github.com/pt9912/a-check/issues/19) |
-| P2 | `F04-fqn-ohne-import.md` | Voll qualifizierte Namen ohne Import als Kante erkennen | [#20](https://github.com/pt9912/a-check/issues/20) |
-| P3 | `F06-zyklus.md` | Zyklen zwischen Schichten als eigene Regel | [#21](https://github.com/pt9912/a-check/issues/21) |
-| P3 | `F11-treffer-im-construct-leak.md` | `construct-leak` nennt den getroffenen Text | [#22](https://github.com/pt9912/a-check/issues/22) |
-| P3 | `F12-constructs-in-strings.md` | `constructs` trifft auch String-Literale (Opt-in zum Ausnehmen) | [#23](https://github.com/pt9912/a-check/issues/23) |
-| P3 | `F08-ziel-bei-glob-mit-mittlerem-doppelstern.md` | Importziel auflösen, wenn der Schicht-Glob `**` in der Mitte hat | [#24](https://github.com/pt9912/a-check/issues/24) |
+| Für open-iam | Datei | Titel | Grund | Issue |
+|---|---|---|---|---|
+| wichtig | `F05-kanten-aus-build-dateien.md` | Kanten aus Build-Dateien als Schichtkanten prüfen | Abhängigkeitsprüfung des Build-Systems | [#15](https://github.com/pt9912/a-check/issues/15) |
+| wichtig | `F06-zyklus.md` | Zyklen zwischen Schichten als eigene Regel | Zyklen blockieren | [#21](https://github.com/pt9912/a-check/issues/21) |
+| wichtig | `F09-allow-und-blacklist-je-schicht.md` | Allowlist und Blacklist für Importe an jeder Schicht | Typmodule ganz geschlossen (THR-031) | [#16](https://github.com/pt9912/a-check/issues/16) |
+| wichtig | `F04-fqn-ohne-import.md` | Voll qualifizierte Namen ohne Import als Kante erkennen | Domain unabhängig von Clients | [#20](https://github.com/pt9912/a-check/issues/20) |
+| wichtig | `F10-implementiert-und-ruft-auf.md` | Typbezogene Kanten im Textmodell: Schnittstelle, implementiert | Driven Adapter implementieren Ports | [#19](https://github.com/pt9912/a-check/issues/19) |
+| wichtig | `F07-abdeckung-als-befund.md` | Abdeckung als Befund, auch für Dateien ohne Importe | schichtlose Datei ohne Importe sichtbar | [#14](https://github.com/pt9912/a-check/issues/14) |
+| wichtig | `F12-constructs-in-strings.md` | `constructs` trifft auch String-Literale (Opt-in zum Ausnehmen) | Notlösung über constructs ohne Fehlbefund | [#23](https://github.com/pt9912/a-check/issues/23) |
+| nice to have | `F11-treffer-im-construct-leak.md` | `construct-leak` nennt den getroffenen Text | Auswertung der Befunde | [#22](https://github.com/pt9912/a-check/issues/22) |
+| nice to have | `F08-ziel-bei-glob-mit-mittlerem-doppelstern.md` | Importziel auflösen, wenn der Schicht-Glob `**` in der Mitte hat | Pakete der zweiten Rolle | [#24](https://github.com/pt9912/a-check/issues/24) |
+| nicht nötig | `F02-ausnahmen-mit-ablauf.md` | Ausnahmen als Vertrag: ID, Owner, Begründung, Ablaufdatum | Architektur-Gate ohne Ausnahmen | [#13](https://github.com/pt9912/a-check/issues/13) |
+| nicht nötig | `F01-bericht-json-junit.md` | Maschinenlesbarer Bericht: JSON und JUnit XML je Befund | vom Lastenheft nicht verlangt | [#17](https://github.com/pt9912/a-check/issues/17) |
+| nicht nötig | `F03-regel-id-je-kante.md` | Konfigurierbare Regel-ID je Kante und Quell-/Zielschicht in jeder Meldung | vom Lastenheft nicht verlangt | [#18](https://github.com/pt9912/a-check/issues/18) |
 
 ## Probe (`probe/`)
 
