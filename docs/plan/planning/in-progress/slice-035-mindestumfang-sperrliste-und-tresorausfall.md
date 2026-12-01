@@ -54,18 +54,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Das Lastenheft nennt den Mindestumfang der gesperrten Felder, samt Pflichtfall.
-- [ ] Zustand, Zähler und Pflichtfall des Entzugs bei Tresorausfall sind eindeutig.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Das Lastenheft nennt den Mindestumfang der gesperrten Felder, samt Pflichtfall.
+- [x] Zustand, Zähler und Pflichtfall des Entzugs bei Tresorausfall sind eindeutig.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update in `docs/user/`, falls dort Betroffenes steht.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update in `docs/user/`, falls dort Betroffenes steht.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -110,7 +110,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bis dahin kann eine Fortschreibung der Spezifikation Kernfelder freigeben, ohne das Lastenheft zu ändern. —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen: Das Lastenheft nennt die Kernfelder als Mindestumfang.
 
 ## 7. Closure-Notiz
 
@@ -126,12 +126,21 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Eine Entscheidung des Nutzers, ein Lauf, ein Review, eine Nachschau.
+- **Was ging anders als geplant:** Eine Vorgabe der ausführenden Session (kein Quarantäne-Ausgang beim reinen Entzug
+  trotz ausgefallenem Tresor) führte zu einem Erfolg ohne Vergleich (N-H-1 der Nachschau). Die Regel ist
+  zurückgenommen und durch „nie `VERIFIED`“ ersetzt; diese letzte Änderung ist nicht reviewt.
+- **Zusagen:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p)
+  führt eine neue, enge Ausnahme (Entzug, der ohne das Zusatzwissen nicht möglich ist); die
+  Kernfelder je Ziel sind zugesagt, `BYPASSRLS` und `REPLICATION` eingeschlossen.
+- **Reviews:** `docs/reviews/2026-12-01-slice-035.md`, `docs/reviews/2026-12-01-slice-035-nachschau.md`. Ein eigener
+  Verifikationslauf fand nicht statt.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Bei nicht auswertbarer Policy zählt ein Auftrag nach ausgeführtem
+  Entzug weder als Versuch noch als Wiederholung (Bericht des Bearbeiters, nicht geprüft).
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-035.md` ergänzt in
+  `BEO-ALL/korrektur-erzeugt-neue-luecke`.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** entfallen, siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
