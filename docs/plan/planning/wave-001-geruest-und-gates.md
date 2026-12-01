@@ -49,7 +49,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   Welle; heute führt sie kein Makefile.
 - Zwei Klone auf demselben Rechner fahren gleichzeitig `make gates`, ohne einander zu stören (keine festen Container-,
   Netz- oder Volume-Namen).
-- Der Messbericht aus `slice-001` liegt vor, und jede Zusage, die nach ihm nicht hält, hat eine entschiedene Folge auf
+- Die Messberichte aus `slice-001` und `slice-036` liegen vor, und jede Zusage, die nach ihm nicht hält, hat eine
+  entschiedene Folge auf
   `main`: ADR auf `Accepted`, geänderte Anforderung oder Carveout.
 - Closure-Notiz `wave-001-geruest-und-gates-results.md` liegt in `done/`.
 
@@ -62,6 +63,7 @@ Lifecycle-Verzeichnis und wird hier **nicht** gespiegelt.
 | Slice | Titel | Bezug |
 |---|---|---|
 | slice-001 | Prototyp zur Leistung von Autorisierung und Audit-Kette | [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance), [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) |
+| slice-036 | Latenzen von Autorisierung und Audit im Lastprofil | [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance), [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) |
 | slice-003 | Build-Gerüst der Module und `make test` | [LH-FA-16](../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-RB-01](../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) |
 | slice-004 | Architektur-Gate `make architecture-check` | [LH-FA-20](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-04](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
 | slice-005 | Suppression- und SOLID-Gate `make solid-check` | [LH-FA-20](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-QA-19](../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |

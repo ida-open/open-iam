@@ -29,11 +29,11 @@ bleiben leer.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Vor dem Bau ist gemessen, ob Entscheidungen, Listen, die Prüfungen auf eigene Vorteile und die Audit-Kette
-im Lastprofil tragen und ob zwei Worker die Neuberechnung ausreichend beschleunigen.
+**Ziel:** Vor dem Bau ist gemessen, ob zwei Worker die Neuberechnung bei aktiver Audit-Kette ausreichend beschleunigen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Latenzen im Lastprofil und der Messbestand mit 1 Million Objekten — `slice-036` (Schnitt vom 2026-12-01).
 - Produktiver Code von Kern oder Modulen — der Prototyp wird verworfen.
 - Änderungen an Lastenheft oder Spezifikation — sie sind eigene, reviewte Änderungen.
 - Optimierung über das hinaus, was die Antwort „trägt oder trägt nicht“ braucht — gehört zur Umsetzung.
@@ -45,13 +45,6 @@ im Lastprofil tragen und ob zwei Worker die Neuberechnung ausreichend beschleuni
 
 ## 2. Definition of Done
 
-- [ ] Latenzen im Lastprofil `PERF_LOAD_PROFILE` mit `PERF_POLICY_PROFILE` auf einem Messbestand, der über die Driving
-      Ports des Prototyps geladen ist: Mutationen mit Vorteilsprüfung, Zielvergleich, Vorabberechnung und
-      Serialisierung über den Rechtezähler gegen `API_MUTATION_P95_MS`, Lesen gegen `API_READ_P95_MS`, dazu
-      Einzelentscheidung, Stapel und beide Listenabfragen
-      ([LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance),
-      [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen),
-      [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung)).
 - [ ] Serieller Anteil und Skalierung: 10.000 Neuberechnungsaufträge mit aktiver Audit-Kette, ein und zwei Worker, je
       fünf Läufe, Median; ausgewiesen sind Commit-Latenz, Wartezeit am Kettenkopf, serielle Append-Zeit, ihr Anteil
       und die Quote gegen `SCALING_MIN_SPEEDUP`
@@ -93,8 +86,11 @@ Stufen (Festlegung der ausführenden Session, 2026-11-30):
    Append-Rate und die Beschleunigung mit zwei Schreibern bei angenommener Rechenzeit je Auftrag. Das Ergebnis ist
    vorläufig und erfüllt keinen Punkt der DoD. Skripte und Protokoll liegen als Beleg unter
    `docs/plan/adr/belege/0023/`, nicht in einem eigenen Verzeichnis; ein Target gibt es dafür nicht.
-2. **Prototyp mit Driving Ports** und Messbestand nach `PERF_LOAD_PROFILE`: beginnt erst, wenn der Nutzer das Ergebnis
-   der Stufe 1 gesehen hat. Aufwand grob mehrere Agentenstunden zuzüglich Ladezeit, nicht belegt.
+2. **Kleiner Prototyp in Kotlin, Budget 120 Agentenminuten** (Entscheidung des Nutzers, 2026-12-01): die Schritte
+   eines Neuberechnungsauftrags (Übernahme, Auswertung, Zurückschreiben mit Prüfung auf eigene Vorteile, Abschluss)
+   gegen die Testdatenbank, kleiner Bestand; gemessen sind die Zeit außerhalb und innerhalb der schreibenden
+   Transaktion und die Skalierung mit 10.000 Aufträgen. Er ersetzt weder Ports noch Policy-Modell des Frameworks; der
+   Bericht nennt, was nachgebildet ist und was nicht.
 
 ## 4. Trigger
 
