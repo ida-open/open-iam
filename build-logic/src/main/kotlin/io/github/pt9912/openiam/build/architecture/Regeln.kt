@@ -41,7 +41,7 @@ class Regeln(private val konfiguration: Konfiguration) {
             von.modul.rolle == Rolle.DEKLARATION -> "SPEC-076.d"
             von.modul.modul == "open-iam-domain" && nach.modul.modul != "open-iam-domain" -> "SPEC-076.g"
             quelle.hexagon && ziel.adapter -> "HEX-01"
-            quelle == Rolle.KERN && ziel == Rolle.ANWENDUNG -> "HEX-05"
+            quelle == Rolle.KERN && (ziel == Rolle.ANWENDUNG || ziel == Rolle.DEKLARATION) -> "HEX-05"
             quelle == Rolle.DRIVING -> "HEX-03"
             quelle == Rolle.DRIVEN -> "HEX-04"
             quelle.hexagon && von.modul.art != Art.KEINE -> "HEX-01"
@@ -62,7 +62,7 @@ class Regeln(private val konfiguration: Konfiguration) {
         val zielIstAnwendungsfall = ziel.hexagon && nach.modul.art == Art.KEINE
         return when {
             quelle.hexagon && ziel.adapter -> "HEX-01"
-            quelle == Rolle.KERN && ziel == Rolle.ANWENDUNG -> "HEX-05"
+            quelle == Rolle.KERN && (ziel == Rolle.ANWENDUNG || ziel == Rolle.DEKLARATION) -> "HEX-05"
             quelle.hexagon && von.modul.art != Art.KEINE && zielIstAnwendungsfall -> "HEX-01"
             quelle == Rolle.DRIVING && ziel.adapter -> "HEX-03"
             quelle == Rolle.DRIVING && von.paketRolle != null && zielIstAnwendungsfall -> "HEX-03"

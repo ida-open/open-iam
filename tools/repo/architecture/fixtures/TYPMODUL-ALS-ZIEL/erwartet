@@ -1,0 +1,2 @@
+exit=1
+FAIL HEX-04 open-iam-connector-scim iam/adapters/driven/connectors/open-iam-connector-scim/build.gradle.kts :open-iam-identity-types

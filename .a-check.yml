@@ -4,6 +4,8 @@
 # Technik hier ein Muster hat. Regel-IDs vergibt die Ueberfuehrung, nicht a-check, und nur HEX-01 bis HEX-05.
 # Die Kanten folgen darum den HEX-Regeln (SPEC-279 Nr. 3), nicht der Matrix: erlaubt ist jede Kante nach innen; die
 # vier Fachmodule bilden eine Schicht. Kanten, die allein die Matrix oder SPEC-076 verbietet, meldet der Modulgraph.
+# In die Schicht der Typmodule (iam-types) fuehrt eine Kante aus jeder Schicht ausser kern-port, kern-domain und kern.
+# Die Kante aus dem Kern meldet a-check, sie traegt HEX-05; die uebrigen Kanten in ein Typmodul meldet der Modulgraph.
 # Grenze: Ein Glob mit ** in der Mitte (Pakete der zweiten Rolle) loest als Ziel eines Imports nicht auf; Kanten in
 # diese Pakete sieht die Bytecode-Pruefung.
 # Die Port-Schichten nennen ihr Modul (blf/ports/blf-api, iam/ports/open-iam-api). Ihr Port-Scope ist damit blf/ports
@@ -118,6 +120,23 @@ edges:
   - {from: open-iam-provisioning-driving, to: kern-domain}
   - {from: open-iam-provisioning-driving, to: iam-port}
   - {from: open-iam-provisioning-driving, to: iam-domain}
+  - {from: iam-port, to: iam-types}
+  - {from: iam-domain, to: iam-types}
+  - {from: iam-app, to: iam-types}
+  - {from: werkzeug, to: iam-types}
+  - {from: driving, to: iam-types}
+  - {from: driven, to: iam-types}
+  - {from: iam-driven, to: iam-types}
+  - {from: blf-engine-driving, to: iam-types}
+  - {from: blf-process-driving, to: iam-types}
+  - {from: blf-security-driving, to: iam-types}
+  - {from: blf-process-temporal-driving, to: iam-types}
+  - {from: blf-messaging-kafka-driving, to: iam-types}
+  - {from: blf-messaging-nats-driving, to: iam-types}
+  - {from: open-iam-identity-driving, to: iam-types}
+  - {from: open-iam-access-driving, to: iam-types}
+  - {from: open-iam-governance-driving, to: iam-types}
+  - {from: open-iam-provisioning-driving, to: iam-types}
 tech:
   - {pattern: "org.springframework", adapter: blf/adapters/driving/blf-spring-boot-starter}
   - {pattern: "io.micronaut", adapter: blf/adapters/driving/blf-micronaut}

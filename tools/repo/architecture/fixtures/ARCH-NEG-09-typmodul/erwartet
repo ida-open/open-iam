@@ -1,0 +1,3 @@
+exit=1
+FAIL HEX-05 blf-engine blf/core/blf-engine/build.gradle.kts :open-iam-identity-types
+FAIL HEX-05 blf-engine blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Typzugriff.kt:3 io.github.pt9912.openiam.fixture.identitytypes.Identitaetstyp

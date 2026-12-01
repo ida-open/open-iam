@@ -40,8 +40,9 @@ HEX-Regel die Adresse der Festlegung:
 
 ## Fixtures
 
-`make architecture-fixtures` kopiert den Arbeitsbaum je Fixture unter `tools/repo/architecture/fixtures/`, führt genau
-die eine Kante ein und vergleicht Exit-Code und Ergebniszeilen mit der Datei `erwartet`. Neben den Fällen aus
+`make architecture-fixtures` fährt 48 Fixtures. Es kopiert den Arbeitsbaum je Fixture unter
+`tools/repo/architecture/fixtures/`, führt genau die eine Kante ein und vergleicht Exit-Code und Ergebniszeilen mit der
+Datei `erwartet`. Neben den Fällen aus
 [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures) stehen dort Gegenproben, die nur ein
 einzelner Prüfer sieht (Bytecode, Paket der zweiten Rolle, Schnittstelle eines Adaptermoduls im Kern und im Testkit,
 Port an der Nutzung an der Grenze, JDK-Typ und `java.lang`-Typ in einem Typmodul), Technik aus den Klassen von
@@ -69,9 +70,14 @@ Prüfaufbaus (Exit 2), darunter eine Ausnahme für `HEX-02` im Kern.
    Domain-Modell. Ein Verweis auf den Typ (Feld, Parameter, Weiterreichen) macht keine Schnittstelle zum Port. Die
    Nutzung sieht nur der Bytecode, der erst nach einer Vorprüfung ohne offenen Befund läuft. In einem Adaptermodul
    fällt eine Schnittstelle auf, sobald ein anderes Modul außer der Komposition sie nutzt.
-5. **Befunde in Typmodulen und im Testkit:** Ein Import dort, den a-check meldet, hat keine HEX-Regel und endet als
-   Befund ohne Zuordnung (Exit 2); für einen Werkzeugfehler gibt es keinen Ausnahmeweg nach `SPEC-080`. Eine
-   Projektkante oder Fremdkoordinate meldet der Modulgraph mit ihrer Regel-ID, eine Klassenkante in einem Typmodul
-   (auch zu einem JDK-Paket ohne Import) der Bytecode als `SPEC-076.d`. Technik ohne Besitzer im Testkit (etwa H2)
-   meldet a-check als `tech-leak` und endet damit ebenso als Werkzeugfehler.
+5. **Typmodule und Testkit:**
+   - Quellende: Ein Import aus einem Typmodul oder dem Testkit, den a-check meldet, hat keine HEX-Regel und endet als
+     Befund ohne Zuordnung (Exit 2); für einen Werkzeugfehler gibt es keinen Ausnahmeweg nach `SPEC-080`. Technik ohne
+     Besitzer im Testkit (etwa H2) meldet a-check als `tech-leak` und endet damit ebenso. Eine Projektkante oder
+     Fremdkoordinate meldet der Modulgraph mit ihrer Regel-ID, eine Klassenkante in einem Typmodul (auch zu einem
+     JDK-Paket ohne Import) der Bytecode als `SPEC-076.d`.
+   - Zielende: Eine Kante aus dem Kern in ein Typmodul ist `HEX-05`, im Modulgraph wie im Import
+     (`ARCH-NEG-09-typmodul`). Aus jeder anderen Schicht ist die Kante in ein Typmodul für a-check erlaubt; ist sie
+     verboten, meldet sie der Modulgraph mit der Regel-ID ihres Quellendes (`TYPMODUL-ALS-ZIEL`, `HEX-04`). Ein Import
+     ohne Projektkante übersetzt nicht und endet als Werkzeugfehler (Exit 2).
 6. **Nicht geprüft:** `HEX-06` und `SPEC-279` Nr. 2 d).
