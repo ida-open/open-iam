@@ -2,7 +2,9 @@
 # (ADR-0069); Schichten und Kanten folgen ADR-0068 Nr. 1 und 2.
 # Zweite Regelquelle: tools/repo/architecture-settings.gradle.kts, die Sollform von settings.gradle.kts (shapes, exact).
 # Ausnahmen gibt es nicht (ADR-0069 Nr. 3 f)): kein allow auf oberster Ebene, kein markers.ignore_symbols — beides
-# weist tools/repo/architecture-check.sh mit Exit 2 ab; eine Zone, ein exclude oder ein Regex-Zweig fuer eine einzelne
+# weist tools/repo/architecture-check.sh in jeder Quotung mit Exit 2 ab, ebenso Escapes in doppelten Anfuehrungszeichen,
+# komplexe Schluessel, Anker, Aliase und Merges. Darum steht jede Zeile unter shapes einzeilig (`  - {files: ...}`): nur
+# dort gilt allow als Allowlist. Eine Zone, ein exclude oder ein Regex-Zweig fuer eine einzelne
 # Datei, ein Symbol oder eine Kante ist eine Aenderung der Regel und haelt das Review.
 # Die Kanten erlauben jede Kante nach innen; die vier Fachmodule bilden eine Schicht, die Matrizen (SPEC-061) stehen als
 # Allowlist je Build-Datei unter shapes. In die Schicht der Typmodule (iam-types) fuehrt eine Kante aus jeder Schicht
