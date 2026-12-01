@@ -21,7 +21,7 @@ ausgeführter Contract-Test oder E2E-Lauf wird nie übernommen);
 **Berührte Spec-Stellen:** `specification.md §7` (neuer Eintrag mit eigener `SPEC`-Kennung) · `SPEC-024` ·
 `SPEC-121` · `SPEC-111` · `SPEC-065`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig `slice-045`
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-01.
 
