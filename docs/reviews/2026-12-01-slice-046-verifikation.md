@@ -17,7 +17,7 @@ dort sind Mitnahmen hier). An Plan, Code und Review von slice-046 hat er keinen 
 
 **Eingang:**
 
-- Slice-Plan [slice-046](../plan/planning/in-progress/slice-046-stempel-der-architektur-einheiten.md) (§1 bis §8)
+- Slice-Plan [slice-046](../plan/planning/done/slice-046-stempel-der-architektur-einheiten.md) (§1 bis §8)
 - Review [2026-12-01-slice-046.md](2026-12-01-slice-046.md) (Stand `2add0fe`; F-1 bis F-7)
 - Verifikation [2026-12-01-slice-045-verifikation.md](2026-12-01-slice-045-verifikation.md) (V-1, V-2, V-5/F-4)
 - Accepted: [ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) (Nr. 2 b) und c), 3, 4 b) und c),
