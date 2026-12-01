@@ -52,7 +52,10 @@ while IFS= read -r -d '' datei; do
 done < <(cd "$root" && git ls-files -z -co --exclude-standard -- .a-check.yml settings.gradle.kts \
 	tools/repo/architecture-settings.gradle.kts blf iam referenzanwendung)
 (cd "$root" && tar --null -T "$arbeit/dateien" -cf -) | tar -xf - -C "$kopie"
-cp -R "$beispiele/baum/." "$kopie/"
+# Aus dem Beispielbaum genau die Dateien, die git kennt (wie der Hash des Stempels, ADR-0070 Nr. 4 b)).
+(cd "$beispiele/baum" && git ls-files -z -co --exclude-standard -- . >"$arbeit/beispieldateien") ||
+	die "git ls-files im Beispielbaum scheitert"
+(cd "$beispiele/baum" && tar --null -T "$arbeit/beispieldateien" -cf -) | tar -xf - -C "$kopie"
 
 # (1) der eine Lauf von a-check
 status=0
@@ -109,7 +112,7 @@ while IFS= read -r datei; do
 		;;
 	*) echo "architecture-fixtures: $datei ist weder B<nr>* noch build.gradle.kts"; fehler=1 ;;
 	esac
-done < <(cd "$beispiele/baum" && find . -type f | sed 's|^\./||' | sort)
+done < <(tr '\0' '\n' <"$arbeit/beispieldateien" | sort)
 
 if [ "$fehler" -eq 0 ]; then
 	echo "architecture-fixtures: $beispiele_soll Beispiele, $(wc -l <"$arbeit/soll" | tr -d ' ') Befunde wie erwartet;" \
