@@ -302,8 +302,10 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 DoD vollständig; `make gates` ist auf dem Closure-Stand grün und fährt `architecture-check` und
 `architecture-fixtures`; die gemessene Wandzeit von `make architecture-check` liegt unter 3 s (Re-Evaluierungs-Trigger
 der ADR) und steht in §7, ebenso die zwei Proben bei der Einführung; Review-Report und Closure-Notiz mit Lerneintrag
-liegen vor. Nach dem `git mv` dieses Slice nach `done/` wird CO-001 aufgelöst: Verifikation abgehakt und Index
-nachgezogen (Inhalt), dann der reine `git mv` nach `done/` der Carveouts (AGENTS.md §3.3).
+liegen vor. CO-001 ist auf Vorgabe des Operators schon im Slice aufgelöst (§3, Fortschreibung): Verifikation und
+Geschichte (Inhalt), reiner `git mv` nach `done/` der Carveouts (AGENTS.md §3.3), danach Index und Verweise. Die
+zweite Hälfte seines Auflösungs-Triggers, dieser Slice in `done/`, tritt mit dieser Closure ein; bis dahin nennt
+CO-001 sie als offen.
 
 ## 6. Risiken und offene Punkte
 
@@ -382,7 +384,11 @@ Build-Datei (`shape-unlisted`); `java.sql.Connection` ohne Import in `RuleStands
 `open-iam-identity-types` fehlt). **Grün blieb** die Mutation „Kante vom Kern zu einer Adapterschicht in `edges`
 erlaubt“ (`kern` → `driven`, auch dazu `kern` → `blf-engine-driving`): a-check meldet einen Import aus einer Schicht der
 Rolle `app` in eine der Rolle `adapter` als `app-impurity` nach den Rollen, nicht nach `edges`; eine erlaubte Kante
-öffnet ihn nicht. Die kantenabhängige Form (`kern` → `iam-app` erlaubt) macht den Lauf rot (B07 fehlt).
+öffnet ihn nicht. Die kantenabhängige Form (`kern` → `iam-app` erlaubt) macht den Lauf rot (B07 fehlt). Ebenso grün
+bleibt die Mutation der Fitness Function von
+[ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md), eine Kante zwischen den
+Adapterschichten in `edges` (`driving` → `driven` und `driven` → `driving` erlaubt): B08 und B09 melden weiter
+`lateral-adapter`, den a-check nach den Rollen vergibt.
 
 **Sperrliste und Schicht der Typmodule:** Beispiel 18 meldet in allen drei Typmodulen `construct-leak` (`java.io`,
 `java.net`, Aufruf von `java.lang.ProcessBuilder`); kein Eintrag der Zone (`blf/`, `iam/ports/`, `iam/domain/`,
