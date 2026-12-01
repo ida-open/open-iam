@@ -18,7 +18,7 @@ bleiben leer.
 **Berührte Spec-Stellen:** `SPEC-022`, `SPEC-061`, `SPEC-075`, `SPEC-076`, `SPEC-080`, `SPEC-081`, `SPEC-082`,
 `SPEC-279`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code auf open-iam-w3 (Zweig `slice-004`)
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-11-28.
 
