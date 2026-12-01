@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-119`, `SPEC-239`, `SPEC-452`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `main`)
 
 **Autor:** Claude Code. **Datum:** 2026-11-30.
 
@@ -38,8 +38,8 @@ eindeutig und geprüft.
 Befunde N-M-1 und N-M-2 (beide MEDIUM) aus `docs/reviews/2026-11-30-slice-033-und-slice-034-nachschau.md`.
 
 - N-M-1: Die Zusage gilt nur noch für die je Ziel festgelegten Felder; die Liste steht allein in der Spezifikation.
-  Auch Kernfelder wie `userPassword` sind im Lastenheft nicht mehr zugesagt. **Entscheidung des Nutzers offen**,
-  empfohlen: das Lastenheft nennt die Kernfelder je Zielschema als Mindestumfang.
+  Auch Kernfelder wie `userPassword` sind im Lastenheft nicht mehr zugesagt. **Entschieden vom Nutzer am
+  2026-12-01:** Das Lastenheft nennt die Kernfelder je Zielschema als Mindestumfang.
 - N-M-2: Bei nicht verfügbarem Tresor schreibt der Versuch Entzüge, soll aber „ohne Zielwirkung“ zählen; kein
   Pflichtfall prüft das.
 
