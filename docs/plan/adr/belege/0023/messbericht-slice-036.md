@@ -28,8 +28,9 @@ Vorlauf: [Messbericht slice-001](messbericht-slice-001.md).
   Keine Fehler, kein Versionskonflikt.
 - In der Mutation stecken, alles unter dem Rechtezähler: Policy-Entscheidung (p50 2,7 ms), Prüfung auf eigene Vorteile
   mit Vorabberechnung und Zielvergleich (p50 1,4 ms), Schreiben, Outbox, Audit-Kette und Commit. Ein rechterelevanter
-  Befehl hält den exklusiven Zähler p50 8,6 ms, p95 11,6 ms. **Je Mandant trägt das rund 115 rechterelevante Befehle
-  je Sekunde** (bei p95 rund 85); im Lastprofil sind es 10.
+  Befehl hält den exklusiven Zähler p50 8,6 ms, p95 11,6 ms. **Je Mandant trägt das höchstens rund 115 rechterelevante
+  Befehle je Sekunde** (bei p95 rund 85), in der Praxis weniger, weil auch die Neuberechnung den Zähler exklusiv nimmt;
+  im Lastprofil sind es 10.
 - **Berechtigungsabfragen** (kein Zielwert,
   [LH-QA-40](../../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung)): Einzelentscheidung p95 3,9 ms,
   Stapel mit 100 Einträgen p95 124 ms. Teuer ist die Objektliste über Beziehungswege: eine Seite p95 363 ms,
@@ -169,8 +170,9 @@ Client, ab dem geplanten Sendezeitpunkt.
 | Hauptlauf | nicht rechterelevant | Lesen | 80.896 | 2,75 | 3,51 | 5,32 | 22,1 | unter 200 | `PASS` |
 | Hauptlauf | nicht rechterelevant | Ändern | 9104 | 8,01 | 10,04 | 13,55 | 25,6 | unter 500 | `PASS` |
 
-Kein Lauf hatte einen Fehler. Jeder sendet 90.000 Anfragen in 900 s (100,0 je Sekunde). `verifyChain` ist nach jedem
-Lauf `OK`. Die Entscheidung unter dem Zähler macht die rechterelevante Änderung im Median 0,7 ms langsamer.
+Kein Lauf hatte einen Fehler. Jeder sendet 90.000 Anfragen in 900 s (100,0 je Sekunde). `verifyChain` ist nach jedem der
+vier Läufe `OK`; nach der Abfragen-Phase (§6) ist sie nicht gelaufen. Die Entscheidung unter dem Zähler macht die
+rechterelevante Änderung im Median 0,7 ms langsamer.
 
 **Anteile am Server in der Nachmessung**, p50 / p95 in Millisekunden:
 
@@ -240,9 +242,14 @@ Objektliste Ändern je Seite p95 366 ms); seine Werte des Hintergrunds enthalten
 - **[LH-QA-13](../../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
   Kette deckt den Bestand:** hält im Prototyp, ohne Prüfpunkte und Signaturen. Ladeweg über die Ports; `verifyChain`
   nach dem letzten Lauf über 2.115.278 Ereignisse `OK`.
-- **SPEC-203 Nr. 1, Messbestand über die Ports, wiederholbar:** hält im Prototyp. 39 Minuten je Ladung; Aufträge der
-  Neuberechnung vor dem Warmup verarbeitet, die Outbox nicht; SPEC-203 erlaubt das Sichern des Stands für weitere
-  Läufe.
+- **SPEC-203 Nr. 1, Messbestand über die Ports, wiederholbar:** hält im Prototyp. 39 Minuten je Ladung, gemessen mit
+  dem ersten Stand (ohne Versionshistorie der Anlage); Aufträge der Neuberechnung vor dem Warmup verarbeitet, die
+  Outbox nicht; SPEC-203 erlaubt das Sichern des Stands für weitere Läufe. Die Protokolle nennen weder Commit noch
+  Zusammensetzung des Modells, wie SPEC-203 Nr. 1 und SPEC-399 a) es vom Bericht des Gates verlangen; die
+  Zusammensetzung steht in §3, der Stand in §4.
+- **[LH-QA-06](../../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung):** hier nicht
+  gemessen. Die Skalierung mit einem und zwei Workern misst der
+  [Messbericht slice-001](messbericht-slice-001.md); dieser Bericht liefert nur die Haltezeit des Zählers (§8).
 
 Keine gemessene Zusage hält nicht; Alternativen mit Preis entfallen. Für die Objektliste über Beziehungswege gibt es
 keinen Zielwert. Soll sie schneller werden, wäre ein Index über Einheit, Typ und Abteilung oder ein gespeicherter Pfad
@@ -252,11 +259,14 @@ der Einheiten der nächste Schritt; der Preis ist die Pflege bei jeder Änderung
 
 - **Abstand statt Nachweis.** Der Prototyp lässt aus, was §4 nennt; das Framework kostet mehr. Der Abstand zu den
   Zielwerten (Faktor 35 bis 55) ist die Aussage, nicht die Zahl.
-- **Serialisierung je Mandant.** Bei 10 rechterelevanten Änderungen je Sekunde ist der exklusive Zähler rund 9 % der
-  Zeit gehalten (10 × 8,6 ms); Warten auf Zähler und Kettenkopf bleibt unter 1 ms p95. Die Obergrenze je Mandant liegt
-  in diesem Aufbau bei rund 115 rechterelevanten Befehlen je Sekunde (Kehrwert der Haltezeit p50), nicht bei der
-  Laderate: Eine Anlage hält den Zähler kürzer als eine Änderung mit Prüfung. Unter Gedränge kann die Haltezeit
-  wachsen; gemessen ist sie nur bei geringer Last.
+- **Serialisierung je Mandant.** Bei 10 rechterelevanten Änderungen je Sekunde halten die Änderungen den exklusiven
+  Zähler rund 9 % der Zeit (10 × 8,6 ms). Dazu kommt die Neuberechnung: Im rechterelevanten Lauf der Nachmessung stieg
+  der Zähler um 14.614 bei 8985 Änderungen; die übrigen 5629 Erhöhungen sind Bündel der Neuberechnung, deren Haltezeit
+  nicht gemessen ist. Warten auf den Zähler bleibt in den Läufen des Lastprofils unter 1 ms p95, neben den Abfragen
+  (§6) bei 1,02 ms. Die Obergrenze je Mandant für Änderungen liegt in diesem Aufbau bei höchstens rund 115
+  rechterelevanten Befehlen je Sekunde (Kehrwert der Haltezeit p50), abzüglich der Zeit, die die Neuberechnung den
+  Zähler hält, und nicht bei der Laderate: Eine Anlage hält den Zähler kürzer als eine Änderung mit Prüfung. Unter
+  Gedränge kann die Haltezeit wachsen; gemessen ist sie nur bei geringer Last.
 - **Ein Mandant**, wie SPEC-203 Nr. 1 vorgibt. Mehrere Mandanten teilen Datenbank und Kerne, nicht Zähler und Kette.
 - **Große Änderungen** sind nicht gemessen: Das Profil ändert Attribute einzelner Objekte. Eine Relation an einer
   oberen Einheit lässt die Prüfung nach SPEC-386 Nr. 4 d) über bis zu 100.000 Objekte laufen; der Aufwand dafür ist
