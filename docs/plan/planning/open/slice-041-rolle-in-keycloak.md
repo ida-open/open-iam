@@ -15,7 +15,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Berührte Spec-Stellen:** `SPEC-093` · `SPEC-220` · `SPEC-450`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code auf open-iam-w1 (Zweig `slice-041`)
 
 **Autor:** Claude Code. **Datum:** 2026-12-01.
 
