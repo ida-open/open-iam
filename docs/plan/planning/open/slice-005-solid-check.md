@@ -12,11 +12,12 @@ bleiben leer.
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung);
 [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md).
 
-**Berührte Spec-Stellen:** `SPEC-077`, `SPEC-081`, `SPEC-111`, `SPEC-178`, `SPEC-179`, `SPEC-180`, `SPEC-181`.
+**Berührte Spec-Stellen:** `SPEC-077`, `SPEC-080`, `SPEC-081`, `SPEC-082`, `SPEC-111`, `SPEC-121`, `SPEC-178`,
+`SPEC-179`, `SPEC-180`, `SPEC-181`.
 
 **Verantwortlich:** —
 
-**Autor:** Claude Code (Planner). **Datum:** 2026-11-28.
+**Autor:** Claude Code (Planner). **Datum:** 2026-12-01.
 
 ---
 
@@ -29,13 +30,28 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `make solid-check` bricht bei Inline-Suppression und beim Überschreiten der Heuristik-Schwellen.
+**Ziel:** `make solid-check` bricht bei Inline-Suppression und beim Überschreiten der Heuristik-Schwellen; eine
+Überschreitung lässt es allein mit einer gültigen Ausnahme nach `SPEC-080` durch. Den Ausnahmevertrag und seinen
+Nachweis `ARCH-NEG-06` trägt dieser Slice selbst, in der kleinsten Form, die `SPEC-080` erfüllt: `solid-check` ist
+nach der Folge-Entscheidung zu [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) über den Prüfer
+von `architecture-check` (Proposed) das einzige Gate mit Ausnahmen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Modul- und Importregeln — `slice-004` übernimmt sie.
-- Der Nachweis `DesignReview` für neue öffentliche Ports (`SPEC-077`) — die ersten Ports bringt `wave-002-ports`.
-- Der Ausnahmevertrag — `slice-004` liefert ihn; ohne ihn gibt es keine Ausnahme.
+- Modul- und Importregeln — `make architecture-check` trägt sie; gebaut hat es `slice-004`, die Umstellung auf a-check
+  allein übernimmt `slice-047`.
+- Ausnahmen für `architecture-check` — die Folge-Entscheidung sieht dort keine vor; dieser Slice legt für dieses Gate
+  keine an und baut dort nichts ein.
+- Der Ausnahmevertrag aus `slice-004` (die Ausnahmedatei unter `tools/repo/architecture/` und ihr Prüfcode im
+  Gradle-Teil) — beides entfällt mit `slice-047`. Eine Abhängigkeit darauf hielte Code am Leben, der gelöscht wird,
+  oder bräche dieses Gate beim Löschen; übernommen werden nur die dort getroffenen Entscheidungen (§3).
+- Der Nachweis `DesignReview` (`SPEC-077`) und Strukturregeln für öffentliche Ports über die Zahl ihrer Funktionen
+  hinaus — die ersten Ports bringt `wave-002-ports`.
+- Die Stempel-Mechanik für den Fixture-Lauf — ihre Form beschreibt der Entwurf 0070, die Umsetzung `slice-046`. Liegt
+  sie beim Start auf `main`, nutzt dieser Slice sie; er baut sie nicht.
+- Änderungen an `spec/` — die Nachzüge der Folge-Entscheidung (`ARCH-NEG-06` an `solid-check` in `SPEC-080`,
+  `SPEC-082` und `SPEC-111`) gehen ihrer Umsetzung voraus und sind ein anderer Vorgang; dieser Slice setzt die Fassung
+  auf `main` um (§4).
 
 ## 2. Definition of Done
 
@@ -44,11 +60,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je ein Fixture mit `@Suppress("...")` in Kotlin und `@SuppressWarnings("...")` in Java lässt `make solid-check`
-      fehlschlagen; das Target hängt an `GATE_CHECKS` (`SOLID-SUP-01`, `AGENTS.md` §3.2).
-- [ ] Komplexität, Größe und Interface-Breite werden gegen die versionierte Konfiguration mit den Anfangswerten
-      `SPEC-178` bis `SPEC-181` geprüft, je Schwelle mit rotem Fall und Bericht nach `SPEC-081`
+- [ ] Suppression: `@Suppress("...")` und `@file:Suppress("...")` in Kotlin, `@SuppressWarnings("...")` und
+      `@java.lang.SuppressWarnings("...")` in Java lassen `make solid-check` je mit Exit 1 und `SOLID-SUP-01`
+      fehlschlagen; das Target hängt an `GATE_CHECKS` (`AGENTS.md` §3.2).
+- [ ] Heuristiken: Komplexität, Länge einer Funktion, Länge einer Klasse und Interface-Breite werden gegen die
+      versionierte Konfiguration mit den Anfangswerten `SPEC-178` bis `SPEC-181` geprüft, je Schwelle mit rotem Fall
+      (Exit 1); Bericht als JSON und JUnit XML nach `SPEC-081`
       ([LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)).
+- [ ] Ausnahmen nach `SPEC-080`, allein für `solid-check`: Eine gültige Ausnahme deckt eine Überschreitung (Exit 0,
+      `exceptionId` im Bericht), eine abgelaufene (`ARCH-NEG-06`) lässt den Befund stehen (Exit 1), eine
+      unvollständige oder scope-fremde ist Exit 2; alle Fälle der drei Punkte fährt das Fixture-Target `solid-fixtures`
+      ([LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
@@ -66,21 +88,69 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Linter-Konfiguration und Quelltext-Prüfung | neu | einzige Stelle für begründete Ausnahmen |
-| Negativ-Fixtures | neu | je Regel ein roter Fall |
-| `repo.mk`, `harness/README.md` | update | Target, `GATE_CHECKS`, Zeile in §Sensors |
+| Detekt-Konfiguration mit genau den vier Schwellen | neu | einzige Stelle der wirksamen Schwellwerte (`SPEC-077`) |
+| Suppression-Prüfung: Konsist (Kotlin), Textmuster (Java) | neu | `SOLID-SUP-01`; Werkzeuge nach [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) |
+| `tools/repo/solid/ausnahmen.txt` | neu | Ausnahmen nach `SPEC-080`, allein für `solid-check` |
+| `tools/repo/solid-check.sh` | neu | prüft Ausnahmen, fährt die Werkzeuge, wendet Ausnahmen an, schreibt den Bericht |
+| `tools/repo/solid-fixtures.sh` und Fixtures unter `tools/repo/solid/fixtures/` | neu | ein Lauf für alle Fälle |
+| Pins von Detekt und Konsist (`gradle/`) | update | `AGENTS.md` §3.1; Prüfsummen über `make build-checksums` |
+| `repo.mk`, `harness/README.md`, `harness/sensors/solid-check.md` | update / neu | Targets, `GATE_CHECKS`, Zeile in §Sensors, Sensor-Beschreibung <!-- d-check:ignore (Sensor-Datei entsteht im Slice) --> |
 | `AGENTS.md` §3.2 | update | der Satz zur Durchsetzung nennt dann das Gate |
+
+Ansatz, in der einfachsten Form; nichts davon stützt sich auf den Gradle-Teil von `architecture-check`:
+
+- **Regel-ID** eines Befunds ist der Name des Schwellwerts aus `SPEC-178` bis `SPEC-181`
+  (`MAX_CYCLOMATIC_COMPLEXITY`, `MAX_LINES_PER_FUNCTION`, `MAX_LINES_PER_CLASS`, `MAX_FUNCTIONS_PER_INTERFACE`) oder
+  `SOLID-SUP-01`. So nennt eine Ausnahme genau eine Schwelle.
+- **Detekt** fährt nur die vier Regeln, die diese Schwellen tragen; alle anderen sind aus. Trägt eine der vier ein
+  `excludes` oder ist sie abgeschaltet, ist das Exit 2: Eine Überschreitung geht allein über den Ausnahmevertrag durch,
+  nicht über die Konfiguration des Linters.
+- **Ausnahmen:** eine Zeile je Ausnahme mit den acht Feldern aus `SPEC-080`, getrennt durch `|`. Scope ist ein Pfad
+  einer Datei im Repository; die Ausnahme deckt Befunde ihrer Regel-ID in dieser Datei. Übernommen aus `slice-004`, als
+  Entscheidung, nicht als Code: abgelaufen (nach `expiresAt`, Tag einschließlich, UTC) lässt den Befund stehen (Exit 1,
+  `exceptionId` im Bericht); ein leeres Feld, ein Pfad, der nicht existiert, oder eine Regel-ID, die nicht zu den vier
+  Schwellen gehört, ist Exit 2. Für `SOLID-SUP-01` gibt es keine Ausnahme nach `SPEC-080`: Nach `SPEC-111` steht die
+  Ausnahme von einer Linter-Regel in dessen zentraler Konfiguration, und eine Ausnahme von der Prüfung selbst öffnete
+  den Weg der Inline-Suppression wieder. Die Ausnahmedatei wird vor dem ersten Werkzeug-Aufruf geprüft.
+- **Bericht:** eine Liste `ruleId|modul|datei|ergebnis|exceptionId`, daraus JSON und JUnit XML unter
+  `build/reports/solid-check/`; Exit nach `SPEC-121` Nr. 4. Ein Werkzeug, das nicht läuft oder keinen Bericht
+  schreibt, ist Exit 2.
+- **Fixtures** prüfen den Prüfer, nicht den Code: ein Lauf über das Fixture-Verzeichnis allein (nicht über eine Kopie
+  des Baums) mit allen Beispieldateien und einer Ausnahmedatei mit einer gültigen und einer abgelaufenen Ausnahme
+  (`ARCH-NEG-06`); verglichen wird die Befundmenge als Ganzes mit der erwarteten Menge `pfad:zeile: regel` samt
+  `exceptionId`. Die Fälle mit Exit 2 laufen je für sich und enden vor dem ersten Werkzeug-Aufruf. Weil der Lauf nur
+  das Fixture-Verzeichnis liest, ist sein Eingang geschlossen der Prüfer: Detekt-Konfiguration, Konsist-Test, die
+  beiden Skripte, die Pins, die Fixtures mit erwarteter Menge. `solid-fixtures` hängt an `GATE_CHECKS` und läuft unter
+  einem eingecheckten Stempel nach dem Entwurf 0070 nur, wenn sich einer dieser Eingänge ändert; ist die Stempel-Form
+  beim Start nicht umgesetzt, läuft er ungestempelt in jedem `make gates`, bis `slice-046` ihn bindet.
+- **Was nach der Umstellung des Architektur-Gates bleibt und genutzt wird:** `tools/repo/gradle.sh` und der Build, die
+  `make test` ohnehin tragen, und die Form eines Gate-Blocks in `repo.mk`. Nicht genutzt: die Ausnahmedatei,
+  der Prüfcode in `build-logic` und die Fixture-Mechanik von `architecture-check`.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-003` liegt in `done/`.
+**Start** (`next` → `in-progress`): `slice-047` liegt in `done/`. Damit ist die Folge-Entscheidung zu
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) über den Prüfer von `architecture-check`
+angenommen, und ihre Nachzüge stehen auf `main`: `SPEC-080`, `SPEC-082` und `SPEC-111` führen `ARCH-NEG-06` und
+`SOLID-EXC-01` an `solid-check`. Begründung, warum nach `slice-047` und nicht schon nach der Annahme:
+
+- Der Ausnahmevertrag und `ARCH-NEG-06` stehen dann an genau einer Stelle. Davor trägt `architecture-check` noch
+  seinen eigenen im Gradle-Teil; zwei Umsetzungen von `SPEC-080` mit demselben Nachweis wären die Doppelung, die die
+  Folge-Entscheidung beseitigt.
+- Bis `slice-047` in `done/` liegt, gehört `gradle/` nach
+  [CO-001](../../carveouts/CO-001-architecture-fixtures-ausserhalb-der-gates.md) zum Prüfer von `architecture-check`;
+  die Pins dieses Slice verlangten vor jedem Push einen Lauf von `make architecture-fixtures` (≈ 11 min) von Hand.
+- Beide Slices ändern `repo.mk`, §Sensors in `harness/README.md` und die Prüfsummen unter `gradle/`; nacheinander
+  entsteht kein Nachzug beim Merge.
+- Inhaltlich braucht dieser Slice nichts aus `slice-047` (§1, §3); der Abstand zur Annahme ist allein die Umsetzung
+  von `slice-047`, die ohnehin vor dem Abschluss der Welle liegt.
 
 **Rückführungen:**
 
-- `in-progress` → `next`: Suppression-Prüfung und Heuristiken passen nicht in einen Lauf.
+- `in-progress` → `next`: Suppression-Prüfung, Heuristiken und Ausnahmen passen nicht in einen Lauf.
 - `in-progress` → `open`: Kein Werkzeug läuft netzlos mit den gewählten Sprachversionen.
 
 ## 5. Closure-Trigger
@@ -89,7 +159,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-DoD vollständig, rote Gegenfälle belegt, Review-Report und Closure-Notiz liegen vor.
+DoD vollständig, `solid-fixtures` belegt jeden roten Fall und jede Form der Ausnahme, Review-Report und Closure-Notiz
+liegen vor.
 
 ## 6. Risiken und offene Punkte
 
@@ -101,6 +172,21 @@ dasteht.
 - Die Textprüfung für Java meldet Fundstellen in Kommentaren oder generiertem Code. — **Ausgang:** bei Closure.
 - Die Schwellen sind für öffentliche Ports zu eng (`SPEC-181`); jede Lockerung braucht eine ADR (`AGENTS.md` §3.6). —
   **Ausgang:** bei Closure.
+- Die Folge-Entscheidung zu [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) über den Prüfer von
+  `architecture-check` ist Proposed. Wird sie abgelehnt oder ändert sie die Lage von `ARCH-NEG-06`, tritt der Start
+  nach §4 nicht ein, und der Plan geht an den Planner zurück: Dann bleibt der Ausnahmevertrag aus `slice-004` und §1
+  bis §4 sind neu zu schneiden. Bis zur Annahme bleibt dieser Slice in `open/`. — **Ausgang:** bei Closure.
+- Konsist läuft als JUnit-Test über Gradle; damit tragen Gate und Fixture-Lauf einen Gradle-Lauf. Brauchen
+  `make solid-check` warm mehr als 10 s oder der Fixture-Lauf mehr als 30 s, entscheidet der Architect, ob die
+  Textmuster-Prüfung auch Kotlin trägt; das weicht von
+  [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) ab und braucht eine Folge-ADR. —
+  **Ausgang:** bei Closure.
+- Ist die Stempel-Form beim Start nicht umgesetzt, läuft `solid-fixtures` in jedem `make gates`. — **Ausgang:** bei
+  Closure.
+- Eine Ausnahme außerhalb des Vertrags über die Detekt-Konfiguration (globale Ausschlüsse statt `excludes` je Regel)
+  erkennt die Exit-2-Prüfung nicht. — **Ausgang:** bei Closure.
+- Die Module sind fast leer; Schwellen und Suppression-Prüfung sehen nur die Fixtures
+  (`BEO-ALL/waechter-vor-dem-bestand`). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -130,7 +216,16 @@ nicht mehr.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Es gilt die Default-Sub-Area `*` aus `harness/conventions.md`; eine feinere
 Sub-Area ist dort nicht deklariert.
 
-**Vorgelagert — offene Beobachtungen sichten:** ein Eintrag in `*`, `BEO-ALL/urheberregeln-oeffnen-ketten` (1×). Er
-betrifft Regeln zu auslösenden Personen, nicht diesen Gegenstand.
+**Vorgelagert — offene Beobachtungen sichten:** In `*` betreffen diesen Gegenstand:
+
+- `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (3×, offen) — die Suppression-Prüfung erkennt Formen am Rand
+  (`@file:`, voll qualifizierte Namen); die DoD nennt sie als eigene Fälle.
+- `BEO-ALL/waechter-vor-dem-bestand` (1×) — Risiko in §6.
+- `BEO-ALL/umschnitt-verliert-entschiedenes` (1×) — die Entscheidungen zum Ausnahmevertrag aus `slice-004` stehen in
+  §3 ausgeschrieben, nicht als Verweis auf Code, der entfällt.
+- `BEO-ALL/abweichung-gedeckt-von-proposed-adr` (1×) — der Plan weicht von keiner Accepted-ADR ab; der Start wartet
+  auf die Annahme der Folge-Entscheidung (§4), und eine Abweichung (§6, Konsist) geht vorher an den Architect.
+
+Die übrigen Einträge betreffen andere Gegenstände.
 
 Alle berührten Sub-Areas GF.
