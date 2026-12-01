@@ -80,6 +80,6 @@ data class Befund(
 
 /** Die geschlossene Menge der Regel-IDs dieses Gates; ausser HEX-01 bis HEX-05 die Adresse der Festlegung. */
 val REGELN = listOf("HEX-01", "HEX-02", "HEX-03", "HEX-04", "HEX-05", "SPEC-061", "SPEC-076.d", "SPEC-076.e",
-    "SPEC-076.f", "SPEC-080")
+    "SPEC-076.f", "SPEC-076.g", "SPEC-080")
 
 const val BASISPAKET = "io.github.pt9912.openiam."

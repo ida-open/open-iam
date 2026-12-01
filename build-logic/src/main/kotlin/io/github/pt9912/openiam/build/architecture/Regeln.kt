@@ -39,6 +39,7 @@ class Regeln(private val konfiguration: Konfiguration) {
                 "SPEC-076.f"
             von.modul.modul == "open-iam-access" && nach.modul.modul == "open-iam-governance" -> "SPEC-076.e"
             von.modul.rolle == Rolle.DEKLARATION -> "SPEC-076.d"
+            von.modul.modul == "open-iam-domain" && nach.modul.modul != "open-iam-domain" -> "SPEC-076.g"
             quelle.hexagon && ziel.adapter -> "HEX-01"
             quelle == Rolle.KERN && ziel == Rolle.ANWENDUNG -> "HEX-05"
             quelle == Rolle.DRIVING -> "HEX-03"

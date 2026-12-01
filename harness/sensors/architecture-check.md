@@ -34,7 +34,7 @@ abgelaufene bleibt ein Befund der Regel `SPEC-080`.
 `HEX-01` bis `HEX-05` nach `SPEC-279` Nr. 3; die Zuordnung folgt den Rollen beider Enden einer Kante. Für Kanten ohne
 HEX-Regel ist die Regel-ID die Adresse der Festlegung: `SPEC-061` (Matrix), `SPEC-076.d` (Typmodule), `SPEC-076.e`
 (`open-iam-access` nicht an `open-iam-governance`), `SPEC-076.f` (niemand außer dem Testkit an `blf-policy`),
-`SPEC-080` (abgelaufene Ausnahme).
+`SPEC-076.g` (`open-iam-domain` allein an `blf-model` und `blf-api`), `SPEC-080` (abgelaufene Ausnahme).
 
 ## Fixtures
 

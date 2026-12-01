@@ -115,7 +115,7 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
   Projektkanten je Modul aus den Matrizen `SPEC-107`/`SPEC-110` (`tools/repo/architecture/kanten.txt`), verbotene
   Fremdkoordinaten je Rolle (`tools/repo/architecture/technik.txt`). Die Regel-ID folgt aus den Rollen beider Enden
   (`HEX-01` bis `HEX-05`); Kanten ohne HEX-Regel tragen die Adresse ihrer Festlegung als Regel-ID (`SPEC-061` für die
-  Matrix, `SPEC-076.d`, `.e`, `.f`).
+  Matrix, `SPEC-076.d` bis `.g`).
 - **a-check:** `.a-check.yml` mit Schichten je Rolle und je Paket `adapter.driving`/`adapter.driven`, Pin in
   `a-check.mk` (Form von `d-check.mk`), Gate `a-check-verify` prüft, dass das gepinnte Image vorliegt. Die Überführung
   bildet Regelname und Rollen auf die Regel-ID ab; ein Befund ohne Zuordnung ist Exit 2.
@@ -134,6 +134,11 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
 - **Targets** in `repo.mk` als angehängter Block: `architecture-check` und `a-check-verify` in `GATE_CHECKS`,
   `architecture-fixtures` als Gate; Zeilen in `harness/README.md` §Sensors. `make a-check-fetch` (kein Gate) holt das
   Image, `.viper.sh` ruft es; `harness/sensors/architecture-check.md` und die Entwicklerdoku beschreiben das Gate.
+- **Nachtrag aus dem Review von `slice-039` (F-7):** `SPEC-279` Nr. 2 e) überlässt die Kante von `open-iam-domain`
+  dem Modulgraph, `SPEC-076` führt dafür keine Regel. `SPEC-076` bekommt g) (`open-iam-domain` allein an `blf-model`
+  und `blf-api`) und den Satz zu den Regel-IDs `SPEC-076.d` bis `SPEC-076.g`, `SPEC-082` das Fixture `ARCH-NEG-21`
+  (`open-iam-domain` → `blf-engine`); eigener Commit an `spec/`. Der Modulgraph meldet die Kante als
+  `SPEC-076.g`.
 - **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
   Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
   draußen (§1).
