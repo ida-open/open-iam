@@ -78,7 +78,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `open-iam-provisioning`, `open-iam-connector-keycloak` | neu | Auftrag und Adapter |
-| Compose-Datei für Keycloak mit Digest-Pin | neu | [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 4 |
+| Compose-Datei für Keycloak mit Digest-Pin | neu | [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 4; Version nach `SPEC-170`: Linie 26.8, Release 26.8.2 |
 | `repo.mk`, `harness/README.md` | update | Target für den Weg dieses Slice gegen Keycloak |
 | Tests | neu | Anlegen, Entziehen, Wiederholung, Ausfall nach [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) |
 
@@ -93,6 +93,74 @@ Ansatz:
 - Erprobt die vorgeschlagenen [ADR-0016](../../adr/0016-identity-provider-und-provisioning-connector-integration.md),
   [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md) und
   [ADR-0039](../../adr/0039-keycloak-als-identity-provider-der-referenzanwendung.md).
+
+Plan des Laufs (Schritt 4). Eine Probe gegen Keycloak 26.8.2 vor dem ersten Code hält den Vertrag: Suche mit
+`exact=true`, Anlage mit 201 und 409 beim zweiten Mal, Zuordnen und Entziehen einer Realm-Rolle je wirkungsgleich mit
+204. Der Client der technischen Identität braucht den Client-Scope `kc-admin-api`, sonst 401 (`SPEC-095` b)).
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-api` | update | `RecordStore` um `get`, `update` und `find` (`SPEC-446` Nr. 3), `RelationStore` mit `insert`, `delete` und `byTarget` (`SPEC-441` Nr. 4), `SecretProvider` (`SPEC-095` f)) |
+| `blf-model` | update | JSON lesen, für die Zielvorgabe im Auftrag und die Antworten des Ziels |
+| `blf-persistence-postgresql` | update | JDBC-Umsetzung der drei Ports |
+| `open-iam-api` | update | `ProvisioningTarget` mit `readState` und `apply`, die Typen ihrer Signaturen und `TargetMapping` (`SPEC-450`, `SPEC-452`), `DesiredStateParticipant` (`SPEC-451` Nr. 6), ein Driving Port für die fällige Arbeit des Workers |
+| `open-iam-provisioning` | neu | Sollzustand, Paar und Auftrag (`SPEC-225` Nr. 3, `SPEC-451`), Zustandsmaschine (`SPEC-119` Nr. 3), Worker im Paket `adapter.driving` |
+| `open-iam-connector-keycloak` | neu | Driven Adapter über die Admin-REST-API mit dem HTTP-Client der JDK (`SPEC-220`, `SPEC-135`) |
+| `spec/specification.md` | update | `SPEC-450` a): die Typen der Signatur liegen in `open-iam-api`, wie es `SPEC-279` Nr. 2 e) verlangt |
+| Referenzanwendung: Komposition, Schema, Compose mit Keycloak im Profil `keycloak` und Realm-Import, Test | update | Ziel als Konfiguration, Tabellen `iam_target_pair`, `iam_provisioning_order`, `obj_role`, `rel_role_assignment` |
+| `tools/repo/`, `repo.mk`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Target `make durchstich-keycloak`, kein Gate |
+
+Tests ohne Docker in `make test`: Zustandsmaschine, Entstehen und Überholen des Auftrags, Wiederholung und Ausfall gegen
+ein Testdouble des Ziels; JSON lesen. Gegen Keycloak in `make durchstich-keycloak` die drei Liefer-Punkte; der Ausfall
+hält den Container mit `docker compose pause` an.
+
+Benannt statt gebaut, vor dem ersten Code; der Lauf ergänzt die Liste, wo er weiter auslässt:
+
+1. Lebenszyklus der Identität: Der Sollzustand nimmt `ACTIVE` an, den Anfangszustand nach `SPEC-338` Nr. 2, und liest
+   weder Zustand noch Grund (`IdentityDirectory`, `SPEC-341` Nr. 1 a); `SPEC-225` Nr. 2 und Nr. 3).
+2. Berechtigungen einer Rolle: Die Komposition nennt sie als Funktion; das Attribut `permissions` des Objekts `role`
+   (`SPEC-308` Nr. 1 a)) liest der Weg nicht, Listenwerte führt `TypedValue` nicht.
+3. Objekt `account` (`SPEC-253` Nr. 10, `SPEC-225` Nr. 1): Die externe Kennung führt das Paar, auch für Identitäten
+   (`SPEC-451` Nr. 4 sieht das allein für Subjekte ohne `account` vor); `everManaged` fehlt.
+4. Ein Driving Port für den Worker der Provisionierung fehlt in der Spezifikation (`SPEC-279` Nr. 2 b) nennt den Worker
+   nicht, `SPEC-486` gilt allein für den Kern); der Weg legt ihn in `open-iam-api` an.
+5. `checkMapping`, `listAccounts`, `TargetMappingPort` mit Freigabe (`SPEC-408`), Prüfung der Bindung (`SPEC-357`
+   Nr. 5), Selbsttest (`SPEC-220` Nr. 9), Positivliste als Grenze der Rechte (`SPEC-137` Nr. 8) über das Herausfiltern
+   hinaus, Standard-Rolle allein ausgeblendet (`SPEC-220` Nr. 6 a)).
+6. Rechte der technischen Identität: `manage-users`, `view-users` und `query-users` statt der Rollen nach `SPEC-095` b)
+   mit feingranularen Berechtigungen (`SPEC-212`).
+7. Zuordnungen der Arten `CLIENT_ROLE` und `GROUP`, Attribute der Abbildung, Deaktivieren und Löschen (`SPEC-220`
+   Nr. 5), Konten von Programmen (`SPEC-220` Nr. 8), Seiten der Suche über die erste hinaus (`SPEC-140`).
+8. Eigentumsnachweis und Erstübernahme (`SPEC-365`): Eine Anlage, deren Antwort verloren geht, findet der nächste
+   Versuch über das Abgleichsmerkmal und geht nach `QUARANTINED` mit `SCOPE_VIOLATION`; `lockShared` und
+   `recordCreation` fehlen.
+9. Audit der Provisionierung (`PROVISIONING_DECISION` und die Ereignisse nach `SPEC-123`), Policy vor einer Anlage
+   (`SPEC-119` Nr. 3, `SPEC-382` Nr. 7), manuelle Entscheidungen und `ProvisioningOrderPort` (`SPEC-483`), Drift-Prüfung
+   (`SPEC-182`), verzögerte Sichtbarkeit (`SPEC-138` Nr. 5), `Retry-After` (`SPEC-166`), Jitter des Backoffs.
+10. Persistenz: Schemaressource des Moduls (`SPEC-446` Nr. 2, wie F-13 in `slice-039`); Werte als Text, Boolean und
+    Ganzzahl, Zeitpunkte als Millisekunden seit der Epoche und JSON als kanonischer Text statt der Typen nach
+    `SPEC-470` Nr. 4; `RecordQuery` ohne `from`, `after`, `descending` und Seiten; `insertIfAbsent`, `delete`, `count`,
+    `eraseTenant`; `get` mit Sperre sperrt einen fehlenden Schlüssel nicht (`SPEC-446` Nr. 3 d)); `RelationStore` ohne
+    `find`, `between`, `bySource`, `eraseTenant`, ohne Seiten.
+11. Zeitsteuerung des Workers und Liste der Mandanten (`TenantRegistry.list`): Den Lauf löst der Aufrufer aus.
+12. `causes` am Auftrag (`SPEC-402`), `subjectPersonIds`, `traceContext`, `bindingId` aus einer Zielkonfiguration
+    (`SPEC-453`), Tabellen `iam_account_release` und `blf_installation_target_lock`.
+
+Im Lauf ergänzt (5→4):
+
+13. `MutationParticipant` von `open-iam-provisioning` (`SPEC-341` Nr. 1 c), `SPEC-451` Nr. 6): Eine Änderung der
+    Identität, etwa des Abgleichsmerkmals, erzeugt keinen Auftrag; Löschen des Quellobjekts verwirft keinen
+    (`SPEC-125`). Eine Identität ohne Wert des Abgleichsmerkmals erhält keinen Auftrag, statt `SPEC-340` Nr. 7 d) zu
+    folgen.
+14. Eine Zuordnung außerhalb der Positivliste endet nicht mit `PRIVILEGE_EXCEEDED` (`SPEC-452` Nr. 2 e)); der Connector
+    entzieht allein innerhalb der Positivliste.
+15. Die Lease wird während der Bearbeitung nicht verlängert (`SPEC-119` Nr. 3); `beforeWrite` verweigert ein Schreiben,
+    wenn sie nicht mehr `TARGET_CONNECT_TIMEOUT` plus `TARGET_REQUEST_TIMEOUT` gilt. Die Gruppengröße eines `runDue`
+    (50) legt der Weg fest, die Spezifikation nennt keine.
+16. Vertragsfälle `TGT-CT-*` (`SPEC-450` Nr. 10, `make contract-test`) und die Fälle `KC-E2E-*` (`SPEC-117`); der Test
+    gegen Keycloak deckt allein die Liefer-Punkte dieses Slice. Er setzt `TARGET_REQUEST_TIMEOUT` des Connectors auf
+    5 s, damit der angehaltene Container nicht 30 s bindet; die übrigen Grenzen sind die Werte der Spezifikation.
+17. Version der Commands und Results (`SPEC-079`).
 
 ## 4. Trigger
 
