@@ -110,9 +110,8 @@ Sperre `FROM blf_audit_head ... FOR UPDATE`. Jeder Zeitpunkt schließt einen Uml
 
 ## 4. Skalierung mit 10.000 Aufträgen
 
-Hauptlauf auf Commit `6d93f67` (Basis `4717a74`, vor dem Rebase auf `slice-042`; §8). Ein und zwei Replikate
-abwechselnd, je fünf Läufe. „Quote der Mediane“ folgt `SPEC-203` Nr. 2; ein Paar sind die beiden Läufe einer
-Wiederholung.
+Hauptlauf auf der Basis `4717a74`, vor `slice-042` (§8). Ein und zwei Replikate abwechselnd, je fünf Läufe. „Quote
+der Mediane“ folgt `SPEC-203` Nr. 2; ein Paar sind die beiden Läufe einer Wiederholung.
 
 | Verbindungen | Dauer 1 / 2 Replikate | Aufträge/s 1 / 2 | Quote der Mediane | Paare min / Median / max | ab 1,6 |
 |---|---|---|---|---|---|
@@ -191,19 +190,21 @@ Zeitmessung selbst und die Zuordnung einer Transaktion zu Übernahme oder Zurüc
 
 ## 8. Nachmessung nach dem Rebase
 
-Der Hauptlauf lief auf Commit `6d93f67` mit der Basis `4717a74`. Vor der Übergabe ist der Zweig auf `main` mit
-`slice-042` umgesetzt; der Messaufbau blieb dabei inhaltsgleich, die Commits tragen neue Kennungen, `6d93f67` liegt auf
-keinem Zweig mehr. Im gemessenen Weg ändert `slice-042` zweierlei: Jedes Schreiben, auch das Zurückschreiben, fragt
-seither den Prozesskern nach Prozessen zum Ereignis (`ObjectComponent`, `ProcessStarter.start`; das Paket
-`anzeigename` 1.0.0 führt keine), und `RuleStands` lädt die Prozessdefinitionen mit.
+Die Protokolle nennen den Commit, auf dem sie liefen. Diese Commits liegen auf keinem Zweig mehr: Der Zweig ist vor
+der Übergabe zweimal auf `main` umgesetzt, der Messaufbau blieb dabei inhaltsgleich. Maßgeblich ist deshalb die Basis
+auf `main`, auf der der unveränderte Messaufbau lief: Probe und Hauptlauf auf `4717a74` (Protokoll: `6d93f67`), die
+Nachmessung auf `b5c7d7b` mit `slice-042` (Protokoll: `287daa5`). Bis zur Übergabe kam auf `main` danach allein ein
+Review-Report hinzu (`d44e3ca`).
 
-Nachgemessen ist deshalb die Variante Vorrat, 10.000 Aufträge, je fünf Läufe, auf Commit `287daa5`, der auf diesem
-Zweig liegt (`nachmessung.txt`, neuer Bestand, eigene Gegenprobe 8 von 8):
+Im gemessenen Weg ändert `slice-042` zweierlei: Jedes Schreiben, auch das Zurückschreiben, fragt seither den
+Prozesskern nach Prozessen zum Ereignis (`ObjectComponent`, `ProcessStarter.start`; das Paket `anzeigename` 1.0.0 führt
+keine), und `RuleStands` lädt die Prozessdefinitionen mit. Nachgemessen ist deshalb die Variante Vorrat, 10.000
+Aufträge, je fünf Läufe (`nachmessung.txt`, neuer Bestand, eigene Gegenprobe 8 von 8):
 
 | Stand | Dauer 1 / 2 Replikate | Aufträge/s 1 / 2 | Quote der Mediane | Paare min / Median / max | ab 1,6 |
 |---|---|---|---|---|---|
-| `6d93f67`, Basis `4717a74` | 34,73 s / 18,21 s | 288,0 / 549,2 | 1,91 | 1,88 / 1,91 / 1,94 | 5 von 5 |
-| `287daa5`, mit `slice-042` | 35,44 s / 18,37 s | 282,2 / 544,4 | 1,93 | 1,86 / 1,90 / 2,01 | 5 von 5 |
+| Basis `4717a74` | 34,73 s / 18,21 s | 288,0 / 549,2 | 1,91 | 1,88 / 1,91 / 1,94 | 5 von 5 |
+| Basis `b5c7d7b`, mit `slice-042` | 35,44 s / 18,37 s | 282,2 / 544,4 | 1,93 | 1,86 / 1,90 / 2,01 | 5 von 5 |
 
 Vor dem Kettenkopf liegen nun 1,55 statt 1,49 ms (ein Replikat), die serielle Spanne ist unverändert (1,02 ms), der
 Anteil seriell 31 % bzw. 59 %. Die Läufe streuen mehr als im Hauptlauf: Die letzten beiden Wiederholungen sind mit
