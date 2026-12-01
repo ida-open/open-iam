@@ -1,0 +1,228 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.Difference
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.ObservedObject
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.ProvisioningTarget
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetState
+import io.github.pt9912.openiam.iam.api.WriteDecision
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+class TestClock(var now: Instant = Instant.parse("2026-12-01T10:00:00Z")) : Clock {
+    override fun now(): Instant = now
+
+    fun advance(duration: Duration) {
+        now = now.plus(duration)
+    }
+}
+
+/** Eine Transaktion zur Zeit; eine Ausnahme aus `work` stellt den Stand davor wieder her. */
+class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
+    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = synchronized(this) {
+        val restore = stores.map { it.snapshot() }
+        try {
+            work(object : Transaction {
+                override val scope = scope
+            })
+        } catch (failure: Throwable) {
+            restore.forEach { it() }
+            throw failure
+        }
+    }
+}
+
+/** `snapshot` liefert die Funktion, die den Stand dieses Augenblicks wiederherstellt. */
+fun interface Snapshottable {
+    fun snapshot(): () -> Unit
+}
+
+/** Datensätze mit den Schlüsseln und Indizes, die die Tabellen des Moduls deklarieren. */
+class MemoryRecordStore : RecordStore, Snapshottable {
+    private val keys = mapOf(
+        ProvisioningRecords.ORDER_TABLE to listOf("order_id"),
+        ProvisioningRecords.PAIR_TABLE to listOf("target_id", "subject_id"),
+    )
+    private val indexes = mapOf(ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"))
+    private var rows = mutableMapOf<Triple<TenantId, String, List<TypedValue>>, Record>()
+
+    override fun snapshot(): () -> Unit {
+        val copy = rows.toMap()
+        return { rows = copy.toMutableMap() }
+    }
+
+    fun all(tenantId: TenantId, table: String): List<Record> = rows.filterKeys { it.first == tenantId && it.second == table }.values.toList()
+
+    override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record? =
+        rows[Triple(tenantId, table, key)]
+
+    override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
+        val key = Triple(tenantId, table, keys.getValue(table).map { record.fields.getValue(it)!! })
+        check(key !in rows) { "primary_key" }
+        rows[key] = record
+    }
+
+    override fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean {
+        val id = Triple(tenantId, table, key)
+        val current = rows[id] ?: return false
+        if (expected.fields.any { (column, value) -> current.fields[column] != value }) return false
+        rows[id] = Record(current.fields + changes.fields)
+        return true
+    }
+
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
+        val columns = indexes.getValue(query.index!!)
+        val hits = all(tenantId, table).filter { record ->
+            query.equals.withIndex().all { (i, value) -> record.fields[columns[i]] == value } &&
+                (query.to == null || compare(record.fields[columns[query.equals.size]], query.to!!.value).let { if (query.to!!.inclusive) it <= 0 else it < 0 })
+        }
+        return RecordPage(hits.take(query.limit))
+    }
+
+    private fun compare(a: TypedValue?, b: TypedValue): Int = when (a) {
+        is TypedValue.Integer -> a.value.compareTo((b as TypedValue.Integer).value)
+        is TypedValue.Text -> a.value.compareTo((b as TypedValue.Text).value)
+        else -> 1
+    }
+}
+
+class MemoryRelationStore : RelationStore, Snapshottable {
+    private var relations = mutableListOf<RelationInstance>()
+
+    override fun snapshot(): () -> Unit {
+        val copy = relations.toList()
+        return { relations = copy.toMutableList() }
+    }
+
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+        relations += relation
+    }
+
+    override fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long): Boolean =
+        relations.removeIf { it.tenantId == tenantId && it.relationId == relationId && it.version == expectedVersion }
+
+    override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance> =
+        relations.filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && it.targetId == targetId }
+            .sortedBy { it.relationId }.take(limit)
+}
+
+class MemoryObjectStore(private val objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore {
+    fun put(instance: ObjectInstance) {
+        objects[instance.objectId] = instance
+    }
+
+    override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance? =
+        objects[objectId]?.takeIf { it.typeId == typeId }
+
+    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) = put(instance)
+
+    override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
+        put(instance)
+        return true
+    }
+}
+
+/**
+ * Ziel als Testdouble mit Benutzern und Realm-Rollen; dieselbe Differenzregel wie der Keycloak-Connector. Fehler lassen
+ * sich je Aufruf einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten.
+ */
+class FakeTarget : ProvisioningTarget {
+    data class User(val id: String, val username: String, var enabled: Boolean, val roles: MutableSet<String>)
+
+    override val targetType = "fake"
+    val users = mutableMapOf<String, User>()
+    var writes = 0
+    var unavailable = false
+
+    /** Die nächste Antwort eines schreibenden Aufrufs geht verloren, nachdem er gewirkt hat. */
+    var loseNextWriteResponse = false
+
+    /** `apply` meldet `ACCEPTED`, schreibt aber nichts. */
+    var acceptWithoutEffect = false
+
+    /** Läuft zu Beginn jedes `apply`, etwa um die Uhr vorzustellen. */
+    var onApply: () -> Unit = {}
+
+    fun user(username: String): User? = users.values.firstOrNull { it.username == username }
+
+    override fun readState(target: TargetRef, obj: TargetObject): TargetState {
+        if (unavailable) return TargetState(emptyList(), ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE))
+        val username = (obj.matchValue as TypedValue.Text).value
+        val byId = obj.externalId?.let { users[it] }
+        val user = byId ?: user(username) ?: return TargetState(emptyList())
+        val positive = target.mapping.positiveList.map { it.name }.toSet()
+        val want = obj.assignments.orEmpty().map { it.name }.toSet()
+        val differences = (user.roles intersect positive).filter { it !in want }.map { Difference(DifferenceKind.REVOKE, it) } +
+            want.filter { it !in user.roles }.map { Difference(DifferenceKind.ASSIGN, it) }
+        return TargetState(
+            listOf(
+                ObservedObject(
+                    externalId = user.id,
+                    matchValue = TypedValue.Text(user.username),
+                    foundBy = if (byId != null) FoundBy.EXTERNAL_ID else FoundBy.MATCH_VALUE,
+                    state = if (user.enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED,
+                    assignments = user.roles.sorted().map { TargetGrant("REALM_ROLE", it) },
+                    differences = differences,
+                ),
+            ),
+        )
+    }
+
+    override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
+        onApply()
+        if (unavailable) return failed(ConnectorFailure.ErrorClass.RETRYABLE)
+        val obj = command.obj
+        val user = obj.externalId?.let { users[it] } ?: run {
+            if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+            val created = User(UUID.randomUUID().toString(), (obj.matchValue as TypedValue.Text).value, true, mutableSetOf())
+            if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
+            users[created.id] = created
+            writes++
+            session.recordDelivered(created.id)
+            created
+        }
+        val positive = command.target.mapping.positiveList.map { it.name }.toSet()
+        val want = obj.assignments.orEmpty().map { it.name }.toSet()
+        val revokes = (user.roles intersect positive) - want
+        val assigns = want - user.roles
+        for (role in revokes + assigns) {
+            if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id)
+            if (acceptWithoutEffect) continue
+            if (role in revokes) user.roles -= role else user.roles += role
+            writes++
+            if (loseNextWriteResponse) {
+                loseNextWriteResponse = false
+                return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+            }
+        }
+        return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, user.id)
+    }
+
+    private fun failed(errorClass: ConnectorFailure.ErrorClass) =
+        ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = ConnectorFailure(errorClass))
+}

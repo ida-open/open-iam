@@ -1,0 +1,328 @@
+package io.github.pt9912.openiam.iam.connector.keycloak
+
+import io.github.pt9912.openiam.blf.api.SecretProvider
+import io.github.pt9912.openiam.blf.api.SecretValue
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import io.github.pt9912.openiam.iam.api.Difference
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.ObservedObject
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.ProvisioningTarget
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetState
+import io.github.pt9912.openiam.iam.api.WriteDecision
+import java.io.IOException
+import java.net.URI
+import java.net.URLEncoder
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
+
+/**
+ * Keycloak als Provisionierungsziel (SPEC-220) über die Admin-REST-API, in der Teilmenge des Wegs: Benutzer suchen,
+ * lesen, anlegen, aktivieren bzw. deaktivieren; Realm-Rollen eines Benutzers lesen, zuordnen und entziehen. Die
+ * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
+ * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
+ * Grenze: Client-Rollen, Gruppen, Attribute der Abbildung, Löschen, Konten von Programmen, Selbsttest und Seiten der
+ * Suche über die erste hinaus führt er nicht; eine Zuordnung außerhalb der Positivliste liest er und ändert sie nie.
+ */
+class KeycloakTarget(
+    private val secrets: SecretProvider,
+    private val connectTimeout: Duration = Duration.ofSeconds(5),
+    private val requestTimeout: Duration = Duration.ofSeconds(30),
+) : ProvisioningTarget {
+    override val targetType: String = "keycloak"
+
+    private val http: HttpClient = HttpClient.newBuilder()
+        .connectTimeout(connectTimeout)
+        .followRedirects(HttpClient.Redirect.NEVER)
+        .version(HttpClient.Version.HTTP_1_1)
+        .build()
+
+    override fun readState(target: TargetRef, obj: TargetObject): TargetState = try {
+        val call = Call(target)
+        val user = find(call, obj)
+        if (user == null) {
+            TargetState(emptyList())
+        } else {
+            TargetState(listOf(observe(call, target, obj, user)))
+        }
+    } catch (failure: Failed) {
+        TargetState(emptyList(), failure.failure)
+    }
+
+    override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult = try {
+        val call = Call(command.target)
+        val obj = command.obj
+        val externalId = when (val created = obj.externalId?.let(Created::Id) ?: create(call, obj, session)) {
+            is Created.Id -> created.id
+            Created.Present -> return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT)
+            Created.Stopped -> return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+        }
+        if (change(call, command.target, obj, externalId, session)) {
+            ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, externalId)
+        } else {
+            ProvisioningResult(ProvisioningResult.Outcome.STOPPED, externalId)
+        }
+    } catch (failure: Failed) {
+        ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = failure.failure)
+    }
+
+    /** Sucht über die externe Kennung, ohne Treffer über das Abgleichsmerkmal `username` (SPEC-220 Nr. 3, SPEC-450 Nr. 5). */
+    private fun find(call: Call, obj: TargetObject): Found? {
+        obj.externalId?.let { id ->
+            val response = call.send("GET", "/users/${segment(id)}", write = false, missingIsNull = true)
+            if (response != null) return Found(response as Map<*, *>, FoundBy.EXTERNAL_ID)
+        }
+        val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        val query = "username=${URLEncoder.encode(username, Charsets.UTF_8)}&exact=true&first=0&max=$PAGE_SIZE"
+        val hits = (call.send("GET", "/users?$query", write = false) as List<*>)
+            .map { it as Map<*, *> }
+            .filter { (it["username"] as? String).equals(username, ignoreCase = true) }
+        if (hits.size > 1) throw Failed(ConnectorFailure(ErrorClass.AMBIGUOUS, "MATCH_AMBIGUOUS"))
+        return hits.singleOrNull()?.let { Found(it, FoundBy.MATCH_VALUE) }
+    }
+
+    private fun observe(call: Call, target: TargetRef, obj: TargetObject, found: Found): ObservedObject {
+        val id = found.user["id"] as? String ?: throw Failed(permanent("OPERATION_REJECTED"))
+        val roles = realmRoles(call, id).keys.map { TargetGrant(REALM_ROLE, it) }
+        val enabled = found.user["enabled"] == true
+        val state = if (enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
+        return ObservedObject(
+            externalId = id,
+            matchValue = (found.user["username"] as? String)?.let(TypedValue::Text),
+            foundBy = found.by,
+            state = state,
+            assignments = roles,
+            differences = differences(target, obj, state, roles),
+        )
+    }
+
+    /** Differenz nach SPEC-138 Nr. 7, allein für das, was die Vorgabe verlangt, und für Zuordnungen der Positivliste. */
+    private fun differences(target: TargetRef, obj: TargetObject, state: TargetObjectState, present: List<TargetGrant>): List<Difference> {
+        val result = mutableListOf<Difference>()
+        when (obj.state) {
+            TargetObjectState.ACTIVE -> if (state != TargetObjectState.ACTIVE) result += Difference(DifferenceKind.ACTIVATE, "enabled")
+            TargetObjectState.DISABLED -> if (state != TargetObjectState.DISABLED) result += Difference(DifferenceKind.DEACTIVATE, "enabled")
+            else -> Unit
+        }
+        val desired = obj.assignments ?: return result
+        val positive = target.mapping.positiveList.filter { it.kind == REALM_ROLE }.map { it.name.lowercase() }.toSet()
+        val have = present.map { it.name.lowercase() }.toSet()
+        val want = desired.filter { it.kind == REALM_ROLE }.map { it.name.lowercase() }.toSet()
+        (have intersect positive).filter { it !in want }.sorted().forEach { result += Difference(DifferenceKind.REVOKE, it) }
+        want.filter { it !in have }.sorted().forEach { result += Difference(DifferenceKind.ASSIGN, it) }
+        return result
+    }
+
+    private sealed interface Created {
+        data class Id(val id: String) : Created
+
+        data object Present : Created
+
+        data object Stopped : Created
+    }
+
+    /** Legt den Benutzer an; 409 heißt, ein Benutzer mit diesem Abgleichsmerkmal besteht schon (SPEC-450 Nr. 6 a)). */
+    private fun create(call: Call, obj: TargetObject, session: ApplySession): Created {
+        val username = (obj.matchValue as? TypedValue.Text)?.value ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        if (session.beforeWrite() == WriteDecision.STOP) return Created.Stopped
+        val body = CanonicalJson.write(mapOf("username" to username, "enabled" to (obj.state != TargetObjectState.DISABLED)))
+        val response = call.raw("POST", "/users", body, write = true)
+        if (response.status == CONFLICT) return Created.Present
+        call.check(response, write = true)
+        val id = response.location.orEmpty().substringAfterLast('/')
+        if (!ID.matches(id)) throw Failed(ConnectorFailure(ErrorClass.OUTCOME_UNKNOWN))
+        session.recordDelivered(id)
+        return Created.Id(id)
+    }
+
+    /** Entzüge zuerst, dann Zustand, dann neue Zuordnungen (SPEC-450 Nr. 6 f)); `false` nach `STOP`. */
+    private fun change(call: Call, target: TargetRef, obj: TargetObject, id: String, session: ApplySession): Boolean {
+        val user = call.send("GET", "/users/${segment(id)}", write = false) as Map<*, *>
+        val mapped = realmRoles(call, id)
+        val state = if (user["enabled"] == true) TargetObjectState.ACTIVE else TargetObjectState.DISABLED
+        val differences = differences(target, obj, state, mapped.keys.map { TargetGrant(REALM_ROLE, it) })
+        val revokes = differences.filter { it.kind == DifferenceKind.REVOKE }.map { name -> mapped.entries.first { it.key.lowercase() == name.name } }
+        if (revokes.isNotEmpty()) {
+            if (session.beforeWrite() == WriteDecision.STOP) return false
+            call.send("DELETE", "/users/${segment(id)}/role-mappings/realm", body = roles(revokes), write = true)
+        }
+        val enable = differences.firstOrNull { it.kind == DifferenceKind.ACTIVATE || it.kind == DifferenceKind.DEACTIVATE }
+        if (enable != null) {
+            if (session.beforeWrite() == WriteDecision.STOP) return false
+            val body = CanonicalJson.write(mapOf("enabled" to (enable.kind == DifferenceKind.ACTIVATE)))
+            call.send("PUT", "/users/${segment(id)}", body = body, write = true)
+        }
+        val assigns = differences.filter { it.kind == DifferenceKind.ASSIGN }.map { it.name }
+        if (assigns.isNotEmpty()) {
+            val available = (call.send("GET", "/users/${segment(id)}/role-mappings/realm/available", write = false) as List<*>)
+                .map { it as Map<*, *> }
+                .associateBy { (it["name"] as? String).orEmpty().lowercase() }
+            val wanted = assigns.map { name -> available[name] ?: throw Failed(permanent("TARGET_DEFINITION_MISSING")) }
+            if (session.beforeWrite() == WriteDecision.STOP) return false
+            call.send("POST", "/users/${segment(id)}/role-mappings/realm", body = roles(wanted.map { (it["name"] as String) to it }), write = true)
+        }
+        return true
+    }
+
+    /** Unmittelbare Realm-Rollen des Benutzers ohne die Standard-Rolle `default-roles-<realm>` (SPEC-220 Nr. 6 a)). */
+    private fun realmRoles(call: Call, id: String): Map<String, Map<*, *>> {
+        val standard = "default-roles-${call.realm}".lowercase()
+        return (call.send("GET", "/users/${segment(id)}/role-mappings/realm", write = false) as List<*>)
+            .map { it as Map<*, *> }
+            .filter { (it["name"] as? String)?.lowercase() != standard }
+            .associateBy { it["name"] as? String ?: throw Failed(permanent("OPERATION_REJECTED")) }
+    }
+
+    private fun roles(roles: List<Map.Entry<String, Map<*, *>>>): String = roles(roles.map { it.key to it.value })
+
+    @JvmName("rolePairs")
+    private fun roles(roles: List<Pair<String, Map<*, *>>>): String =
+        CanonicalJson.write(roles.map { (name, role) -> mapOf("id" to (role["id"] as? String), "name" to name) })
+
+    private fun segment(id: String): String {
+        if (!ID.matches(id)) throw Failed(permanent("OPERATION_REJECTED"))
+        return id
+    }
+
+    private data class Found(val user: Map<*, *>, val by: FoundBy)
+
+    /** Ein Aufruf von `readState` oder `apply`: Gegenstelle, Realm und das Token dieses Aufrufs. */
+    private inner class Call(target: TargetRef) {
+        val realm: String = target.mapping.scope["realm"]?.singleOrNull()?.takeIf { REALM.matches(it) && !it.equals("master", true) }
+            ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        private val endpoint = target.access.endpoints.singleOrNull() ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        private val base = URI("${endpoint.scheme}://${endpoint.host}:${endpoint.port}")
+        private val secretRef = target.access.secretRefs.singleOrNull() ?: throw Failed(permanent("MAPPING_VIOLATION"))
+        private var token: String? = null
+
+        /** Ruft auf und liest die Antwort als JSON; `missingIsNull` liefert bei 404 `null`. */
+        fun send(method: String, path: String, write: Boolean, body: String? = null, missingIsNull: Boolean = false): Any? {
+            val response = raw(method, path, body, write)
+            if (missingIsNull && response.status == NOT_FOUND) return null
+            check(response, write)
+            return if (response.body.isBlank()) null else parse(response.body)
+        }
+
+        fun check(response: Response, write: Boolean) {
+            val status = response.status
+            if (status in 200..299) return
+            throw Failed(
+                when {
+                    status == TOO_MANY_REQUESTS -> ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = response.retryAfter)
+                    status >= 500 -> ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE)
+                    status == UNAUTHORIZED -> permanent("CREDENTIALS_INVALID")
+                    status == FORBIDDEN -> permanent("INSUFFICIENT_RIGHTS")
+                    status == NOT_FOUND -> permanent("TARGET_DEFINITION_MISSING")
+                    else -> permanent("OPERATION_REJECTED")
+                },
+            )
+        }
+
+        /** Ein Aufruf der Admin API; bei 401 einmal mit neuem Token wiederholt (SPEC-135). */
+        fun raw(method: String, path: String, body: String?, write: Boolean): Response {
+            val first = exchange(method, path, body, write, token ?: fetchToken())
+            if (first.status != UNAUTHORIZED) return first
+            return exchange(method, path, body, write, fetchToken())
+        }
+
+        private fun exchange(method: String, path: String, body: String?, write: Boolean, bearer: String): Response {
+            val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realm$path"))
+                .timeout(requestTimeout)
+                .header("Authorization", "Bearer $bearer")
+                .header("Accept", "application/json")
+                .apply {
+                    if (body == null) {
+                        method(method, HttpRequest.BodyPublishers.noBody())
+                    } else {
+                        header("Content-Type", "application/json")
+                        method(method, HttpRequest.BodyPublishers.ofString(body))
+                    }
+                }
+                .build()
+            return transmit(request, write)
+        }
+
+        private fun fetchToken(): String {
+            val credentials = secrets.resolve(secretRef) as? SecretValue.ClientCredentials
+                ?: throw Failed(permanent("CREDENTIALS_INVALID"))
+            val form = "grant_type=client_credentials" +
+                "&client_id=${URLEncoder.encode(credentials.clientId, Charsets.UTF_8)}" +
+                "&client_secret=${URLEncoder.encode(credentials.clientSecret, Charsets.UTF_8)}"
+            val request = HttpRequest.newBuilder(base.resolve("/realms/$realm/protocol/openid-connect/token"))
+                .timeout(requestTimeout)
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form))
+                .build()
+            val response = transmit(request, write = false)
+            if (response.status == UNAUTHORIZED || response.status == BAD_REQUEST) throw Failed(permanent("CREDENTIALS_INVALID"))
+            check(response, write = false)
+            val issued = (parse(response.body) as? Map<*, *>)?.get("access_token") as? String
+                ?: throw Failed(permanent("CREDENTIALS_INVALID"))
+            token = issued
+            return issued
+        }
+
+        /** Timeout und Verbindungsabbruch: bei einem schreibenden Aufruf unbekannter Ausgang, sonst ohne Zielwirkung. */
+        private fun transmit(request: HttpRequest, write: Boolean): Response = try {
+            val response = http.send(request, HttpResponse.BodyHandlers.ofInputStream())
+            val bytes = response.body().use { it.readNBytes(MAX_BODY + 1) }
+            if (bytes.size > MAX_BODY) throw Failed(permanent("OPERATION_REJECTED"))
+            Response(
+                response.statusCode(),
+                String(bytes, Charsets.UTF_8),
+                response.headers().firstValue("Location").orElse(null),
+                response.headers().firstValue("Retry-After").orElse(null)
+                    ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
+            )
+        } catch (failure: IOException) {
+            throw Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))
+        } catch (failure: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))
+        }
+    }
+
+    private fun parse(text: String): Any? = try {
+        JsonReader.read(text)
+    } catch (failure: IllegalArgumentException) {
+        throw Failed(permanent("OPERATION_REJECTED"))
+    }
+
+    /** Antwort des Ziels mit höchstens [MAX_BODY] Bytes Text. */
+    private class Response(val status: Int, val body: String, val location: String?, val retryAfter: Duration?)
+
+    /** Fehler des Ziels als Wert; die Meldung nennt keinen Inhalt der Antwort. */
+    private class Failed(val failure: ConnectorFailure) : RuntimeException(failure.errorClass.name, null, false, false)
+
+    companion object {
+        const val REALM_ROLE = "REALM_ROLE"
+
+        /** `TARGET_READ_PAGE_SIZE` (SPEC-160). */
+        const val PAGE_SIZE = 100
+
+        private const val MAX_BODY = 4 * 1024 * 1024
+        private const val BAD_REQUEST = 400
+        private const val UNAUTHORIZED = 401
+        private const val FORBIDDEN = 403
+        private const val NOT_FOUND = 404
+        private const val CONFLICT = 409
+        private const val TOO_MANY_REQUESTS = 429
+        private val ID = Regex("[A-Za-z0-9-]{1,64}")
+        private val REALM = Regex("[A-Za-z0-9._-]{1,255}")
+
+        private fun permanent(reasonCode: String) = ConnectorFailure(ErrorClass.PERMANENT, reasonCode)
+    }
+}

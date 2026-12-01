@@ -1,0 +1,306 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.AccountRule
+import io.github.pt9912.openiam.iam.api.Correlation
+import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.EntitlementGrants
+import io.github.pt9912.openiam.iam.api.ObjectMapping
+import io.github.pt9912.openiam.iam.api.TargetAccess
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetMapping
+import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
+import java.util.UUID
+
+/**
+ * Weg von der Meldung über `DesiredStateParticipant` bis zur Wirkung im Ziel, gegen Testdoubles von Speicher und Ziel
+ * (LH-FA-05). Die Meldung übernimmt hier der Test als Double der Zuweisungsschranke: Er setzt die Relation
+ * `role_assignment` und ruft `changed` in derselben Transaktion.
+ */
+class ProvisioningTest {
+    private val tenant = TenantId("t-1")
+    private val clock = TestClock()
+    private val records = MemoryRecordStore()
+    private val relations = MemoryRelationStore()
+    private val objects = MemoryObjectStore()
+    private val uow = MemoryUnitOfWork(listOf(records, relations))
+    private val target = FakeTarget()
+    private val role = UUID.fromString("00000000-0000-0000-0000-00000000000a")
+    private val identity = UUID.fromString("00000000-0000-0000-0000-000000000001")
+
+    private val mapping = TargetMapping(
+        scope = mapOf("realm" to listOf("ziel")),
+        objects = listOf(ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email"))),
+        entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "viewer")))),
+        positiveList = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "editor")),
+    )
+    private val binding = ProvisioningTargetBinding(
+        "kc",
+        1,
+        mapping,
+        TargetAccess("b-1", listOf(Endpoint("http", "localhost", 1)), listOf(SecretRef("test", "kc"))),
+        target,
+    )
+    private val recorder = DesiredStateRecorder(objects, relations, records, { _, id -> if (id == role) setOf("reports.read") else emptySet() }, listOf(binding), clock)
+    private val processor = OrderProcessor(uow, records, listOf(binding), clock)
+    private val worker = ProvisioningWorker(processor, { listOf(tenant) })
+    private val causes = CauseSet.of(CauseSet.Cause("test", "schranke"))
+    private var assignment: RelationInstance? = null
+
+    init {
+        objects.put(ObjectInstance("identity", identity, 1, mapOf("email" to TypedValue.Text("ada@example.org"))))
+    }
+
+    private fun assign() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
+        relations.insert(tx, tenant, relation)
+        assignment = relation
+        recorder.changed(tx, tenant, listOf(identity), causes)
+    }
+
+    private fun end() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        val relation = checkNotNull(assignment)
+        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+        assignment = null
+        recorder.changed(tx, tenant, listOf(identity), causes)
+    }
+
+    private fun orders() = records.all(tenant, ProvisioningRecords.ORDER_TABLE)
+        .map { ProvisioningRecords.order(tenant, it) }.sortedBy { it.desiredVersion }
+
+    private fun pair() = records.all(tenant, ProvisioningRecords.PAIR_TABLE).map(ProvisioningRecords::pair).single()
+
+    private fun roles() = target.user("ada@example.org")?.roles.orEmpty()
+
+    @Test
+    fun `Zuweisung legt Konto und Recht an, verifiziert erst nach dem Lesen`() {
+        assign()
+        val pending = orders().single()
+        assertEquals(OrderState.PENDING, pending.state)
+        assertEquals(1, pending.desiredVersion)
+        assertEquals("provisioning:kc:$identity:1", pending.commandId)
+        assertTrue(target.users.isEmpty(), "vor dem Worker kein Aufruf des Ziels")
+
+        assertEquals(1, worker.runOnce())
+
+        val done = orders().single()
+        assertEquals(OrderState.VERIFIED, done.state)
+        assertEquals(setOf("viewer"), roles())
+        assertEquals(listOf(TargetGrant("REALM_ROLE", "viewer")), done.verification!!.assignments)
+        assertEquals(target.user("ada@example.org")!!.id, pair().externalId)
+        assertEquals(1, done.attempts)
+    }
+
+    @Test
+    fun `scheitert die Transaktion der Meldung, entsteht weder Paar noch Auftrag`() {
+        assertThrows<IllegalStateException> {
+            uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+                relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+                recorder.changed(tx, tenant, listOf(identity), causes)
+                error("Abbruch nach der Meldung")
+            }
+        }
+        assertTrue(orders().isEmpty())
+        assertTrue(records.all(tenant, ProvisioningRecords.PAIR_TABLE).isEmpty())
+    }
+
+    @Test
+    fun `Ende der Zuweisung entfernt das Recht, das Konto bleibt`() {
+        assign()
+        worker.runOnce()
+        end()
+
+        assertEquals(listOf(OrderState.VERIFIED, OrderState.PENDING), orders().map { it.state })
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().last().state)
+        assertEquals(emptySet<String>(), roles())
+        assertTrue(target.user("ada@example.org") != null)
+    }
+
+    @Test
+    fun `eine Meldung ohne Änderung des Sollzustands erzeugt keinen Auftrag und keinen Aufruf`() {
+        assign()
+        worker.runOnce()
+        val writes = target.writes
+
+        uow.execute(TransactionScope.Tenant(tenant)) { tx -> recorder.changed(tx, tenant, listOf(identity), causes) }
+
+        assertEquals(1, orders().size)
+        assertEquals(0, worker.runOnce())
+        assertEquals(writes, target.writes)
+    }
+
+    @Test
+    fun `nach einem Ausfall des Ziels holt der Auftrag die Wirkung nach`() {
+        target.unavailable = true
+        assign()
+
+        worker.runOnce()
+        val waiting = orders().single()
+        assertEquals(OrderState.RETRYABLE, waiting.state)
+        assertEquals(1, waiting.readRetries)
+        assertEquals(0, waiting.attempts)
+        assertEquals(clock.now.plusSeconds(2), waiting.nextRunAt)
+
+        target.unavailable = false
+        assertEquals(0, worker.runOnce(), "vor Ablauf des Backoffs nicht fällig")
+        clock.advance(Duration.ofSeconds(2))
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(setOf("viewer"), roles())
+    }
+
+    @Test
+    fun `unbekannter Ausgang wird durch Lesen geklärt, ohne zweites Schreiben`() {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
+        records.insert(
+            object : Transaction {
+                override val scope = TransactionScope.Tenant(tenant)
+            },
+            tenant,
+            ProvisioningRecords.PAIR_TABLE,
+            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, "u-1", 1)),
+        )
+        target.loseNextWriteResponse = true
+        assign()
+
+        worker.runOnce()
+        val unknown = orders().single()
+        assertEquals(OrderState.RECONCILING, unknown.state)
+        assertTrue(unknown.outcomeUnknown)
+        assertEquals(setOf("viewer"), roles(), "der Aufruf hat gewirkt, die Antwort ging verloren")
+        val writes = target.writes
+
+        clock.advance(ProvisioningLimits.backoff(1))
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(writes, target.writes, "kein zweites Schreiben")
+    }
+
+    @Test
+    fun `ein Ziel, das annimmt und nicht wirkt, verifiziert nicht`() {
+        target.acceptWithoutEffect = true
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.RECONCILING, order.state)
+        assertNull(order.verification)
+    }
+
+    @Test
+    fun `ein überholter Auftrag wird ohne Zielwirkung verworfen, ein Paar ohne Kontobedarf legt nichts an`() {
+        assign()
+        end()
+
+        assertEquals(listOf(OrderState.DISCARDED, OrderState.PENDING), orders().map { it.state })
+        assertEquals(OrderStateMachine.SUPERSEDED, orders().first().lastReasonCode)
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().last().state)
+        assertTrue(target.users.isEmpty(), "ohne Zuordnung verlangt ENTITLED kein Konto")
+        assertEquals(0, target.writes)
+    }
+
+    @Test
+    fun `ein vorhandener, nicht verwalteter Benutzer wird nicht übernommen`() {
+        target.users["fremd"] = FakeTarget.User("fremd", "ada@example.org", true, mutableSetOf())
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(OrderState.QUARANTINED, order.state)
+        assertEquals(OrderStateMachine.SCOPE_VIOLATION, order.lastReasonCode)
+        assertEquals(0, target.writes)
+    }
+
+    @Test
+    fun `ein jüngerer Auftrag wartet, bis der ältere mit unbekanntem Ausgang geklärt ist`() {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
+        records.insert(
+            object : Transaction {
+                override val scope = TransactionScope.Tenant(tenant)
+            },
+            tenant,
+            ProvisioningRecords.PAIR_TABLE,
+            ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, "u-1", 1)),
+        )
+        target.loseNextWriteResponse = true
+        assign()
+        worker.runOnce()
+        assertEquals(OrderState.RECONCILING, orders().single().state)
+
+        end()
+        assertEquals(listOf(OrderState.RECONCILING, OrderState.PENDING), orders().map { it.state }, "der ältere wird nicht sofort verworfen")
+
+        clock.advance(ProvisioningLimits.backoff(1))
+        worker.runOnce()
+
+        assertEquals(OrderState.DISCARDED, orders().first().state)
+        assertEquals(OrderStateMachine.SUPERSEDED, orders().first().lastReasonCode)
+        assertEquals(OrderState.PENDING, orders().last().state, "der jüngere begann nicht vor der Klärung des älteren")
+        worker.runOnce()
+        assertEquals(OrderState.VERIFIED, orders().last().state)
+        assertEquals(emptySet<String>(), roles())
+    }
+
+    private fun managed(): Transaction {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf())
+        val tx = object : Transaction {
+            override val scope = TransactionScope.Tenant(tenant)
+        }
+        records.insert(tx, tenant, ProvisioningRecords.PAIR_TABLE, ProvisioningRecords.record(TargetPair("kc", identity, "fake", 0, "u-1", 1)))
+        return tx
+    }
+
+    @Test
+    fun `ein Auftrag in RETRYABLE mit unbekanntem Ausgang wird nicht sofort verworfen`() {
+        managed()
+        target.loseNextWriteResponse = true
+        assign()
+        worker.runOnce()
+        target.unavailable = true
+        clock.advance(ProvisioningLimits.backoff(1))
+        worker.runOnce()
+        val waiting = orders().single()
+        assertEquals(OrderState.RETRYABLE, waiting.state)
+        assertTrue(waiting.outcomeUnknown)
+
+        end()
+
+        assertEquals(listOf(OrderState.RETRYABLE, OrderState.PENDING), orders().map { it.state })
+    }
+
+    @Test
+    fun `ohne Rest der Lease für ein Schreiben sendet der Versuch nichts`() {
+        managed()
+        target.onApply = { clock.advance(ProvisioningLimits.LEASE.minus(ProvisioningLimits.WRITE_BUDGET).plusSeconds(1)) }
+        assign()
+
+        worker.runOnce()
+
+        val order = orders().single()
+        assertEquals(0, target.writes)
+        assertEquals(0, order.attempts)
+        assertEquals(OrderState.RETRYABLE, order.state)
+        assertTrue(roles().isEmpty())
+    }
+}

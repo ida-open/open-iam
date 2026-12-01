@@ -1,0 +1,211 @@
+package io.github.pt9912.openiam.iam.connector.keycloak
+
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.SecretValue
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.AccountRule
+import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import io.github.pt9912.openiam.iam.api.Correlation
+import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.ObjectMapping
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
+import io.github.pt9912.openiam.iam.api.TargetAccess
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetMapping
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.WriteDecision
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.net.InetSocketAddress
+import java.util.UUID
+
+/**
+ * Klassifikation der Antworten nach SPEC-135 und Reihenfolge der Aufrufe nach SPEC-450 Nr. 6, gegen einen lokalen
+ * HTTP-Server, der die Admin-API nachstellt. Jede Antwort legt der Fall fest; der Server zeichnet die Aufrufe auf.
+ */
+class KeycloakTargetTest {
+    private val calls = mutableListOf<String>()
+    private val answers = mutableMapOf<String, ArrayDeque<Pair<Int, String>>>()
+    private var tokens = 0
+    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        createContext("/") { exchange -> handle(exchange) }
+        start()
+    }
+
+    @AfterEach
+    fun stop() = server.stop(0)
+
+    private fun handle(exchange: HttpExchange) {
+        val path = exchange.requestURI.rawPath + (exchange.requestURI.rawQuery?.let { "?$it" } ?: "")
+        val key = "${exchange.requestMethod} $path"
+        val (status, body) = if (path.endsWith("/openid-connect/token")) {
+            tokens++
+            200 to """{"access_token":"t$tokens"}"""
+        } else {
+            calls += key
+            answers[key]?.removeFirstOrNull() ?: (404 to "")
+        }
+        if (status == 201) exchange.responseHeaders.add("Location", "http://x/admin/realms/ziel/users/u-neu")
+        val bytes = body.toByteArray()
+        exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
+        if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
+        exchange.close()
+    }
+
+    private fun answer(key: String, status: Int, body: String = "") {
+        answers.getOrPut(key) { ArrayDeque() }.add(status to body)
+    }
+
+    private val connector = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") })
+    private val ref = TargetRef(
+        TenantId("t-1"),
+        "kc",
+        1,
+        TargetMapping(
+            scope = mapOf("realm" to listOf("ziel")),
+            objects = listOf(ObjectMapping("identity", "user", AccountRule(AccountRule.Mode.ENTITLED), Correlation("username", "email"))),
+            entitlements = emptyList(),
+            positiveList = listOf(TargetGrant("REALM_ROLE", "viewer"), TargetGrant("REALM_ROLE", "editor")),
+        ),
+        TargetAccess("b", listOf(Endpoint("http", "127.0.0.1", server.address.port)), listOf(SecretRef("s", "kc"))),
+    )
+    private val users = "GET /admin/realms/ziel/users?username=ada%40example.org&exact=true&first=0&max=100"
+
+    private fun obj(externalId: String? = null, roles: List<String> = listOf("viewer")) = TargetObject(
+        UUID.randomUUID(),
+        "user",
+        TypedValue.Text("ada@example.org"),
+        externalId = externalId,
+        state = TargetObjectState.ACTIVE,
+        assignments = roles.map { TargetGrant("REALM_ROLE", it) },
+    )
+
+    private class Session(private val stopAt: Int = Int.MAX_VALUE) : ApplySession {
+        var writes = 0
+        val delivered = mutableListOf<String>()
+
+        override fun beforeWrite(): WriteDecision = if (++writes > stopAt) WriteDecision.STOP else WriteDecision.PROCEED
+
+        override fun recordDelivered(externalId: String) {
+            delivered += externalId
+        }
+    }
+
+    private fun command(obj: TargetObject) = ProvisioningCommand("cmd", "corr", ref, obj)
+
+    @Test
+    fun `Lesen ohne Treffer, mit Treffer und Differenzen, ohne die Standard-Rolle`() {
+        answer(users, 200, "[]")
+        assertTrue(connector.readState(ref, obj()).matches.isEmpty())
+
+        answer(users, 200, """[{"id":"u-1","username":"ADA@example.org","enabled":true},{"id":"u-2","username":"ada@example.org.x"}]""")
+        answer(
+            "GET /admin/realms/ziel/users/u-1/role-mappings/realm",
+            200,
+            """[{"id":"r-e","name":"editor"},{"id":"r-d","name":"default-roles-ziel"},{"id":"r-x","name":"fremd"}]""",
+        )
+        val match = connector.readState(ref, obj()).matches.single()
+        assertEquals(FoundBy.MATCH_VALUE, match.foundBy)
+        assertEquals(listOf("editor", "fremd"), match.assignments.map { it.name })
+        assertEquals(listOf(DifferenceKind.REVOKE to "editor", DifferenceKind.ASSIGN to "viewer"), match.differences.map { it.kind to it.name })
+    }
+
+    @Test
+    fun `zwei Benutzer mit demselben Abgleichsmerkmal sind mehrdeutig`() {
+        answer(users, 200, """[{"id":"u-1","username":"ada@example.org"},{"id":"u-2","username":"Ada@Example.org"}]""")
+        assertEquals(ErrorClass.AMBIGUOUS, connector.readState(ref, obj()).failure!!.errorClass)
+    }
+
+    @Test
+    fun `lesender 5xx und 429 sind ohne Zielwirkung, 403 ist dauerhaft`() {
+        answer(users, 503)
+        assertEquals(ErrorClass.RETRYABLE, connector.readState(ref, obj()).failure!!.errorClass)
+        answer(users, 429)
+        assertEquals(ErrorClass.RETRYABLE, connector.readState(ref, obj()).failure!!.errorClass)
+        answer(users, 403)
+        val forbidden = connector.readState(ref, obj()).failure!!
+        assertEquals(ErrorClass.PERMANENT, forbidden.errorClass)
+        assertEquals("INSUFFICIENT_RIGHTS", forbidden.reasonCode)
+    }
+
+    @Test
+    fun `401 erneuert das Token einmal, danach ist es CREDENTIALS_INVALID`() {
+        answer(users, 401)
+        answer(users, 401)
+        val failure = connector.readState(ref, obj()).failure!!
+        assertEquals("CREDENTIALS_INVALID", failure.reasonCode)
+        assertEquals(2, tokens)
+        assertEquals(2, calls.size)
+    }
+
+    @Test
+    fun `schreibender 5xx hat unbekannten Ausgang, 409 bei der Anlage ist ALREADY_PRESENT`() {
+        answer("POST /admin/realms/ziel/users", 500)
+        assertEquals(ErrorClass.OUTCOME_UNKNOWN, connector.apply(command(obj()), Session()).failure!!.errorClass)
+        answer("POST /admin/realms/ziel/users", 409)
+        assertEquals(Outcome.ALREADY_PRESENT, connector.apply(command(obj()), Session()).outcome)
+    }
+
+    @Test
+    fun `Anlage meldet die Kennung vor dem nächsten Aufruf, Entzüge vor neuen Zuordnungen`() {
+        answer("POST /admin/realms/ziel/users", 201)
+        answer("GET /admin/realms/ziel/users/u-neu", 200, """{"id":"u-neu","username":"ada@example.org","enabled":true}""")
+        answer("GET /admin/realms/ziel/users/u-neu/role-mappings/realm", 200, """[{"id":"r-e","name":"editor"}]""")
+        answer("DELETE /admin/realms/ziel/users/u-neu/role-mappings/realm", 204)
+        answer("GET /admin/realms/ziel/users/u-neu/role-mappings/realm/available", 200, """[{"id":"r-v","name":"viewer"}]""")
+        answer("POST /admin/realms/ziel/users/u-neu/role-mappings/realm", 204)
+        val session = Session()
+
+        val result = connector.apply(command(obj()), session)
+
+        assertEquals(Outcome.ACCEPTED, result.outcome)
+        assertEquals("u-neu", result.externalId)
+        assertEquals(listOf("u-neu"), session.delivered)
+        assertEquals(3, session.writes)
+        assertEquals(
+            listOf(
+                "POST /admin/realms/ziel/users",
+                "GET /admin/realms/ziel/users/u-neu",
+                "GET /admin/realms/ziel/users/u-neu/role-mappings/realm",
+                "DELETE /admin/realms/ziel/users/u-neu/role-mappings/realm",
+                "GET /admin/realms/ziel/users/u-neu/role-mappings/realm/available",
+                "POST /admin/realms/ziel/users/u-neu/role-mappings/realm",
+            ),
+            calls,
+        )
+    }
+
+    @Test
+    fun `nach STOP folgt kein schreibender Aufruf`() {
+        assertEquals(Outcome.STOPPED, connector.apply(command(obj()), Session(stopAt = 0)).outcome)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `eine verlangte Rolle, die das Ziel nicht führt, ist TARGET_DEFINITION_MISSING`() {
+        answer("GET /admin/realms/ziel/users/u-1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
+        answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm", 200, "[]")
+        answer("GET /admin/realms/ziel/users/u-1/role-mappings/realm/available", 200, "[]")
+        val failure = connector.apply(command(obj(externalId = "u-1")), Session()).failure!!
+        assertEquals("TARGET_DEFINITION_MISSING", failure.reasonCode)
+        assertTrue(calls.none { it.startsWith("POST") })
+    }
+
+    @Test
+    fun `Realm master ist kein Ziel`() {
+        val master = ref.copy(mapping = ref.mapping.copy(scope = mapOf("realm" to listOf("Master"))))
+        assertEquals("MAPPING_VIOLATION", connector.readState(master, obj()).failure!!.reasonCode)
+        assertEquals(0, tokens)
+    }
+}

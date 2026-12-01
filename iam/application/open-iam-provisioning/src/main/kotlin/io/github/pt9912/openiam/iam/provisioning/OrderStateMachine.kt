@@ -1,0 +1,179 @@
+package io.github.pt9912.openiam.iam.provisioning
+
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
+import java.time.Duration
+import java.time.Instant
+
+/** Grenzen der Auftragsbearbeitung mit den Werten der Spezifikation; die Tests nennen dieselben Werte. */
+object ProvisioningLimits {
+    /** `ORDER_LEASE_DURATION` (SPEC-164). */
+    val LEASE: Duration = Duration.ofSeconds(300)
+
+    /** `TARGET_CONNECT_TIMEOUT` plus `TARGET_REQUEST_TIMEOUT` (SPEC-162, SPEC-163): Mindestrest der Lease vor einem Schreiben. */
+    val WRITE_BUDGET: Duration = Duration.ofSeconds(5 + 30)
+
+    /** `PROVISIONING_MAX_ATTEMPTS` (SPEC-165). */
+    const val MAX_ATTEMPTS = 8
+
+    /** `PROVISIONING_MAX_READ_RETRIES` (SPEC-210). */
+    const val MAX_READ_RETRIES = 8
+
+    /** `PROVISIONING_BACKOFF` (SPEC-166) ohne Jitter: 2 s, Faktor 2, höchstens 300 s. */
+    fun backoff(retry: Int): Duration {
+        val seconds = 2L shl (retry - 1).coerceIn(0, 20)
+        return Duration.ofSeconds(seconds.coerceAtMost(300))
+    }
+}
+
+/**
+ * Übergänge eines Auftrags nach SPEC-119 Nr. 3 als reine Funktionen; jeder erhöht `version`. Was gespeichert wird, schreibt
+ * der Aufrufer per Compare-and-Set auf `leaseVersion` und `version` der Eingabe.
+ */
+object OrderStateMachine {
+    const val SUPERSEDED = "SUPERSEDED"
+    const val RETRIES_EXHAUSTED = "RETRIES_EXHAUSTED"
+    const val VERIFICATION_MISMATCH = "VERIFICATION_MISMATCH"
+    const val MATCH_AMBIGUOUS = "MATCH_AMBIGUOUS"
+    const val SCOPE_VIOLATION = "SCOPE_VIOLATION"
+    const val CONNECTOR_PERMANENT_FAILURE = "CONNECTOR_PERMANENT_FAILURE"
+
+    /** Fällig ist ein Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING` oder `IN_PROGRESS` mit `nextRunAt` ≤ `now` (SPEC-451 Nr. 5). */
+    fun isDue(order: ProvisioningOrder, now: Instant): Boolean =
+        order.state in DUE_STATES && !order.nextRunAt.isAfter(now)
+
+    val DUE_STATES = listOf(OrderState.PENDING, OrderState.RETRYABLE, OrderState.RECONCILING, OrderState.IN_PROGRESS)
+
+    /**
+     * Übernahme durch einen Worker: `leaseVersion` steigt, die Lease gilt bis `now + LEASE`. Ein Auftrag mit unbekanntem
+     * Ausgang und eine abgelaufene Lease in `IN_PROGRESS` lesen zuerst (`RECONCILING`); eine abgelaufene Lease ohne
+     * gesendeten Aufruf zählt als lesende Wiederholung (SPEC-119 Nr. 3 a)).
+     */
+    fun claim(order: ProvisioningOrder, now: Instant): ProvisioningOrder {
+        require(isDue(order, now)) { "Auftrag ist nicht fällig" }
+        val expired = order.state == OrderState.IN_PROGRESS
+        val readRetries = if (expired && !order.outcomeUnknown) order.readRetries + 1 else order.readRetries
+        if (readRetries > ProvisioningLimits.MAX_READ_RETRIES) {
+            return quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = readRetries)
+        }
+        val state = when {
+            expired || order.outcomeUnknown || order.state == OrderState.RECONCILING -> OrderState.RECONCILING
+            else -> OrderState.IN_PROGRESS
+        }
+        val leaseUntil = now.plus(ProvisioningLimits.LEASE)
+        return order.copy(
+            state = state,
+            readRetries = readRetries,
+            leaseVersion = order.leaseVersion + 1,
+            leaseUntil = leaseUntil,
+            nextRunAt = leaseUntil,
+            version = order.version + 1,
+        )
+    }
+
+    /** Überholt (SPEC-225 Nr. 3 b)): ohne weitere Zielwirkung nach `DISCARDED`. */
+    fun discard(order: ProvisioningOrder): ProvisioningOrder =
+        order.copy(state = OrderState.DISCARDED, lastReasonCode = SUPERSEDED, leaseUntil = null, version = order.version + 1)
+
+    /** Der gelesene Istzustand entspricht der Vorgabe. */
+    fun verified(order: ProvisioningOrder, verification: Verification): ProvisioningOrder = order.copy(
+        state = OrderState.VERIFIED,
+        outcomeUnknown = false,
+        externalId = verification.externalId ?: order.externalId,
+        verification = verification,
+        leaseUntil = null,
+        version = order.version + 1,
+    )
+
+    /** Fehler beim Lesen vor dem ersten schreibenden Aufruf dieses Versuchs oder beim Klären eines Ausgangs. */
+    fun readFailed(order: ProvisioningOrder, failure: ConnectorFailure, now: Instant): ProvisioningOrder =
+        when (failure.errorClass) {
+            ErrorClass.PERMANENT -> quarantine(order, failure.reasonCode, CONNECTOR_PERMANENT_FAILURE)
+            ErrorClass.AMBIGUOUS -> quarantine(order, MATCH_AMBIGUOUS, null)
+            ErrorClass.RETRYABLE, ErrorClass.OUTCOME_UNKNOWN -> {
+                val retries = order.readRetries + 1
+                if (retries > ProvisioningLimits.MAX_READ_RETRIES) {
+                    quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = retries)
+                } else {
+                    order.copy(
+                        state = OrderState.RETRYABLE,
+                        readRetries = retries,
+                        nextRunAt = now.plus(ProvisioningLimits.backoff(retries)),
+                        leaseUntil = null,
+                        version = order.version + 1,
+                    )
+                }
+            }
+        }
+
+    /** Vor dem ersten schreibenden Aufruf eines Versuchs: der Versuch zählt, der Ausgang ist bis zum Lesen unbekannt. */
+    fun writeStarted(order: ProvisioningOrder): ProvisioningOrder = order.copy(
+        state = OrderState.IN_PROGRESS,
+        attempts = order.attempts + 1,
+        outcomeUnknown = true,
+        version = order.version + 1,
+    )
+
+    /** `apply` endete mit einem Fehler; [writeSent] sagt, ob in diesem Versuch ein schreibender Aufruf gesendet wurde. */
+    fun applyFailed(order: ProvisioningOrder, failure: ConnectorFailure, writeSent: Boolean, now: Instant): ProvisioningOrder =
+        when (failure.errorClass) {
+            ErrorClass.PERMANENT -> quarantine(order, failure.reasonCode, CONNECTOR_PERMANENT_FAILURE)
+            ErrorClass.AMBIGUOUS -> quarantine(order, MATCH_AMBIGUOUS, null)
+            ErrorClass.RETRYABLE ->
+                if (!writeSent) {
+                    readFailed(order, failure, now)
+                } else {
+                    retryAfterWrite(order, OrderState.RETRYABLE, outcomeUnknown = false, now)
+                }
+            ErrorClass.OUTCOME_UNKNOWN ->
+                if (!writeSent) {
+                    readFailed(order, failure.copy(errorClass = ErrorClass.RETRYABLE), now)
+                } else {
+                    retryAfterWrite(order, OrderState.RECONCILING, outcomeUnknown = true, now)
+                }
+        }
+
+    /** Nach `ACCEPTED` weicht der gelesene Istzustand ab, oder er ist nicht lesbar ([readable] falsch). */
+    fun mismatch(order: ProvisioningOrder, readable: Boolean, now: Instant): ProvisioningOrder =
+        if (order.attempts >= ProvisioningLimits.MAX_ATTEMPTS) {
+            quarantine(order, if (readable) VERIFICATION_MISMATCH else RETRIES_EXHAUSTED, null)
+        } else {
+            order.copy(
+                state = OrderState.RECONCILING,
+                outcomeUnknown = !readable,
+                nextRunAt = if (readable) now else now.plus(ProvisioningLimits.backoff(order.attempts)),
+                leaseUntil = null,
+                version = order.version + 1,
+            )
+        }
+
+    /** `apply` endete mit `STOPPED`: Lease oder Überholung; der nächste Lauf liest zuerst. */
+    fun stopped(order: ProvisioningOrder, now: Instant): ProvisioningOrder = order.copy(
+        state = if (order.outcomeUnknown) OrderState.RECONCILING else OrderState.RETRYABLE,
+        nextRunAt = now,
+        leaseUntil = null,
+        version = order.version + 1,
+    )
+
+    /** Dauerhafter Fehler ohne Wiederholung (SPEC-119 Nr. 3, Fehlercode nach SPEC-139). */
+    fun quarantine(order: ProvisioningOrder, reasonCode: String?, errorCode: String?): ProvisioningOrder = order.copy(
+        state = OrderState.QUARANTINED,
+        lastReasonCode = reasonCode,
+        lastErrorCode = errorCode,
+        leaseUntil = null,
+        version = order.version + 1,
+    )
+
+    private fun retryAfterWrite(order: ProvisioningOrder, state: OrderState, outcomeUnknown: Boolean, now: Instant): ProvisioningOrder =
+        if (order.attempts >= ProvisioningLimits.MAX_ATTEMPTS) {
+            quarantine(order, RETRIES_EXHAUSTED, null).copy(outcomeUnknown = outcomeUnknown)
+        } else {
+            order.copy(
+                state = state,
+                outcomeUnknown = outcomeUnknown,
+                nextRunAt = now.plus(ProvisioningLimits.backoff(order.attempts)),
+                leaseUntil = null,
+                version = order.version + 1,
+            )
+        }
+}
