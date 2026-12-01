@@ -1,4 +1,4 @@
-# Typbezogene Kanten: „ist eine Schnittstelle“, „implementiert“, optional „ruft auf“
+# Typbezogene Kanten im Textmodell: „ist eine Schnittstelle“ und „implementiert“
 
 ## Anwendungsfall
 
@@ -24,11 +24,13 @@ Modul einem Eintrag in `roots`. Kanten: `ports → domain`, `app → domain`, `a
 
 ## Wunsch
 
-Zwei Teile, getrennt abwägbar:
-
-1. Im Textmodell machbar: den Deklarationsindex (den es für Kotlin schon gibt, Handbuch §4 Split-Package) um die Art
-   (`interface`, `class`, `object`) und die Supertypen erweitern. Eine Regel
+Im Textmodell machbar: den Deklarationsindex (den es für Kotlin schon gibt, Handbuch §4 Split-Package) um die Art
+(`interface`, `class`, `object`) und die Supertypen erweitern. Eine Regel
    `implements: [{iface_layer: app, impl_layer: <adapter-rolle>, id: …}]` meldet „Adapter implementiert Schnittstelle
    der Anwendungsschicht“.
-2. „Ruft auf“ und inferierte Typen brauchen Typauflösung. Das widerspricht der Textheuristik aus §7; hier nur genannt,
-   damit die Grenze bewusst gezogen wird. Kotlin importiert `java.lang.*` implizit; auch das sieht nur Typauflösung.
+
+## Zur Kenntnis, kein Wunsch
+
+„Ruft auf“, inferierte Typen und die implizit importierten `java.lang.*`-Typen in Kotlin brauchen Typauflösung. Das
+liegt außerhalb der Textheuristik, die das Handbuch in §7 begründet. Wir nennen es nur, damit die Grenze bewusst gezogen
+ist; ein Issue dazu stellen wir nicht.

@@ -11,5 +11,5 @@ lauf() {
   echo $? >"$name.exit"
   set -e
 }
-for d in basis f1 f2 f4 f4b f5 f6 f7 f7b f8 f8b f9 f10 f11; do lauf "$d"; done
+for d in basis f1 f2 f4 f4b f5 f6 f7 f7b f8 f8b f9 f10 f11 f12; do lauf "$d"; done
 lauf f1-format --format json
