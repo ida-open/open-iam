@@ -5973,7 +5973,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-038` | `make rule-package-check` | Typsicherheit, Zyklusfreiheit des `dependencyGraph` (SPEC-027, Abhängigkeitsanalyse), erlaubte Operationen, gültige Prozessdefinitionen (SPEC-005 Nr. 2, SPEC-186 Nr. 1, SPEC-401), gültige `segregationRules` (SPEC-311 Nr. 1), unveränderter Snapshot-Inhalt (Digest) bei nur vorwärts fortgeschriebenem Lifecycle-Status und Simulation ohne Persistenz |
 | `SPEC-286` | `make docs-check` (Modul `linelength`) | Anm. 2 |
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
-| `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify` | Anm. 4 |
+| `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
 
 Anm. 2: Das Modul `linelength` von d-check läuft in `make docs-check`. Prüfbereich sind die Markdown-Dateien der
@@ -6000,10 +6000,20 @@ ein unlesbares oder fehlerhaftes Inventar. Das abgelegte d-check führt in der A
 `DCHECK_IMAGE ?=` mit dem in `d-check.mk` gepinnten Wert, sonst ist `make d-check-verify` rot; das Doku-Gate läuft erst
 danach. Werkzeuge für Build und Tests, die
 der Rechner bereitstellt, stehen mit Version, Adresse und SHA-256 in `tools/repo/tool-pins.txt`; `.viper.sh` legt sie
-ab und vergleicht die gemeldete Version, ein Gate vergleicht sie nicht. Was der Build selbst bezieht (etwa
+ab und vergleicht die gemeldete Version. Was der Build selbst bezieht (etwa
 Build-Werkzeug über einen Wrapper, Compiler, Plugins, Prüfbibliotheken), pinnt die Build-Konfiguration mit fester
-Version und Prüfsumme. Grenze: Ein Wechsel
-zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und ein Digest bei gleicher Version bleiben unbemerkt.
+Version und Prüfsumme. Die Prüfungen der Umgebung und der Versionen (`make environment-check`,
+`make environment-check-repo`, `make d-check-verify`, `make build-tools-verify`) laufen vor jedem inhaltlichen Gate,
+auch bei parallelem Lauf; ist eine rot, startet kein inhaltliches Gate. `make build-tools-verify` holt nichts aus dem
+Netz. Es verlangt für
+jeden Eintrag von `tools/repo/tool-pins.txt`, dass das Werkzeug abgelegt ist und genau die gepinnte Version meldet
+(Vergleich der ganzen Zeichenkette), und dass der Wrapper die Gradle-Version startet, die seine Konfiguration nennt, bei
+passender Prüfsumme des Wrapper-JAR. Das Soll liest es aus diesen Pin-Stellen. Ein fehlendes Werkzeug, eine abweichende
+Version, ein Eintrag ohne Prüfweg und ein nicht startendes Gradle enden mit Exit 1, eine unlesbare oder fehlerhafte
+Pin-Datei und ein fehlendes Werkzeugverzeichnis mit Exit 2. Grenze: Ein Wechsel
+zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und ein Digest bei gleicher Version bleiben unbemerkt; geprüft
+wird die Ablage der gepinnten Werkzeuge, nicht, was im `PATH` liegt; die Prüfsumme der Gradle-Distribution prüft der
+Wrapper allein beim Laden.
 
 Anm. 5: Das Modul `reviews` von d-check läuft in `make docs-check`. Jeder Plan unter `docs/plan/planning/done/`, auch in
 Unterverzeichnissen, der in seiner Definition of Done ein Review zusagt, hat unter `docs/reviews/` einen Bericht, dessen
@@ -17909,3 +17919,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Lastenheft 0.91.0: Kernfelder als Mindestumfang der festen Sperre (SPEC-452 Nr. 2 l), `TGT-CT-08`); Zustand und Zähler eines Auftrags bei nicht verfügbarem Tresor, auch mit ausgeführten Entzügen; nie `VERIFIED`, solange eine nötige Auflösung nicht verfügbar ist (SPEC-119 Nr. 3, SPEC-210, SPEC-239 Nr. 2 c) und d), `PSEUDO-E2E-007`, `PSEUDO-E2E-018`, `PSEUDO-E2E-019`) |
 | 2026-12-01 | Lastenheft 0.92.0: SAP SuccessFactors als führende Quelle und Provisionierungsziel: Zugang, Feldadressen, Abruf und Grenzen (SPEC-505), Quell-Adapter (SPEC-506), Connector (SPEC-507), Emulation und `SF-E2E` (SPEC-508), Kreislaufsperre mit `FieldKey` (SPEC-509); `IdentitySource` mit `fieldKeys`, Spalten bei `open` und `defect`; `settings` der Quellbindung; `MappingCheck` mit `writtenFields`; Ausnahmen in Sollzustand und Löschen allein für `targetType` `successfactors` (`TargetPair.targetType`); `SourceRequest` mit `exitDateColumn`; Austritt nach beendeten Verhältnissen (SPEC-506 Nr. 5, SPEC-359 Nr. 7 a)); `DISABLED`/`DELETED` ohne Aufruf des Connectors; Bindung des OAuth-Clients; Ausschluss von Bewerbern; inaktive Benutzer und Mandant ohne Employee Central; `SF-E2E-014`, `SF-E2E-015`; gesperrte Felder, Modulmatrizen, Rechte im Ziel, Nachweise, Bedrohungen THR-061 und THR-062; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle), [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel), [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e), [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle) |
 | 2026-12-01 | Such- und Konto-Basen der Verweisfunktionen in den `settings` der Zielbindung statt in einem eigenen Feld (`OperatorDeclarations.targetSettings`; eine unvollständige Angabe weist der Aufruf ab; SPEC-357, SPEC-440, SPEC-501, `SEC-83`); der Kern hängt von keinem IAM-Modul ab, neutrale Begriffe sind zulässig (SPEC-025, SPEC-279); Überschreitung eines Schwellwerts als Befund (SPEC-077); Pins dessen, was der Build selbst bezieht (SPEC-487) |
+| 2026-12-01 | Vergleich der gemeldeten Versionen der Build-Werkzeuge als Gate `make build-tools-verify` (SPEC-487) |
