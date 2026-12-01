@@ -1,0 +1,3 @@
+# Stempel (ADR-0070): ein Konflikt behaelt die eigene Seite; ein unpassender Stempel ist harmlos, die Einheit faehrt.
+# Den Treiber richtet make hooks-install ein.
+stempel/** merge=stempel

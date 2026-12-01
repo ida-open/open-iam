@@ -87,3 +87,19 @@ GATE_CHECKS += a-check-verify architecture-check
 TOOL_CHECKS := environment-check environment-check-repo d-check-verify build-tools-verify
 d-check-verify build-tools-verify: | environment-check-repo
 $(filter-out $(TOOL_CHECKS),$(GATE_CHECKS)): | $(TOOL_CHECKS)
+
+# Stempel je Pruefeinheit (ADR-0070). Dieser Block steht nach den Ordnungskanten darueber und traegt seine eigenen:
+# stempel-check laeuft nach test, dessen Liste der Einheiten es liest, und nach den Werkzeugpruefungen, auch mit make -j
+# und einzeln aufgerufen; der Gate-Nachweis im Makefile haengt an der vollstaendigen GATE_CHECKS.
+.PHONY: stempel-check stempel-treiber
+
+stempel-check: ## Selbstprobe der Hash-Funktion und jeder Stempel unter stempel/ gehoert einer Einheit, mit PASS — in gates
+	@bash tools/repo/stempel.sh check
+
+stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite bleibt; Teil von make hooks-install — KEIN Gate
+	@git config merge.stempel.name "stempel/: eigene Seite behalten"
+	@git config merge.stempel.driver true
+
+stempel-check: | test $(TOOL_CHECKS)
+hooks-install: stempel-treiber
+GATE_CHECKS += stempel-check
