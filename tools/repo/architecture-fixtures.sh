@@ -5,9 +5,11 @@
 #   (1) ein Lauf von tools/repo/architecture-check.sh ueber eine Kopie des Arbeitsbaums, ueber die
 #       tools/repo/architecture/beispiele/baum/ gelegt ist, mit Exit 1 endet und seine Befunde als Multimenge der Zeilen
 #       `pfad:zeile: regel` gleich der Menge in tools/repo/architecture/beispiele/erwartet.txt sind, und
-#   (2) dasselbe Skript mit einer Konfiguration, die `allow: []` auf oberster Ebene traegt, vor dem Start von a-check mit
-#       Exit 2 und seiner Meldung zum Schluessel allow endet (Schluesselprobe; ein zweiter Lauf von a-check findet nicht
-#       statt).
+#   (2) dasselbe Skript fuer jede Schreibweise in schluessel, die allow auf oberster Ebene oder markers.ignore_symbols
+#       an die Konfiguration haengt, vor dem Start von a-check mit Exit 2 und ohne Ausgabe von a-check endet
+#       (Schluesselprobe; ein zweiter Lauf von a-check findet nicht statt), und
+#   (3) erwartet.txt genau die Kennungen B01 bis B<beispiele> fuehrt, jede Datei B<nr>* im Beispielbaum eine dieser
+#       Kennungen traegt und jede Build-Datei im Beispielbaum als Pfad einer erwarteten Zeile steht.
 # Die Kopie enthaelt allein, was a-check liest: .a-check.yml, settings.gradle.kts, die Sollform
 # tools/repo/architecture-settings.gradle.kts und die versionierten und neuen Dateien unter blf/, iam/ und
 # referenzanwendung/. Eine Build-Datei im Beispielbaum ersetzt die des Moduls ganz.
@@ -18,6 +20,17 @@ set -euo pipefail
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
+# Bestand nach ADR-0069 Nr. 4; ein Beispiel mehr oder weniger aendert diese Zahl.
+beispiele_soll=19
+# Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das a-check v0.24.0 annimmt.
+schluessel=(
+	'allow: []'
+	'"allow": []'
+	"'allow': []"
+	'"\x61llow": []'
+	'markers: {ignore_symbols: []}'
+	'"markers": {"ignore_symbols": []}'
+)
 
 die() {
 	echo "architecture-fixtures: $*" >&2
@@ -60,19 +73,46 @@ if ! diff "$arbeit/soll" "$arbeit/ist" >"$arbeit/unterschied"; then
 	fehler=1
 fi
 
-# (2) die Schluesselprobe
-printf '%s\n' 'allow: []' >>"$kopie/.a-check.yml"
-status=0
-bash "$pruefer" "$kopie" >"$arbeit/ausgabe-allow" 2>"$arbeit/fehler-allow" || status=$?
-if [ "$status" -ne 2 ] || ! grep -q 'traegt den Schluessel allow auf oberster Ebene' "$arbeit/fehler-allow" ||
-	[ -s "$arbeit/ausgabe-allow" ]; then
-	echo "architecture-fixtures: Schluesselprobe: Exit $status, erwartet 2 vor dem Start von a-check"
-	sed 's/^/  /' "$arbeit/fehler-allow"
+# (2) die Schluesselprobe, je Schreibweise auf der unveraenderten Konfiguration
+cp "$kopie/.a-check.yml" "$arbeit/konfiguration"
+for form in "${schluessel[@]}"; do
+	cp "$arbeit/konfiguration" "$kopie/.a-check.yml"
+	printf '%s\n' "$form" >>"$kopie/.a-check.yml"
+	status=0
+	bash "$pruefer" "$kopie" >"$arbeit/ausgabe-allow" 2>"$arbeit/fehler-allow" || status=$?
+	if [ "$status" -ne 2 ] || ! grep -q '^architecture-check: ' "$arbeit/fehler-allow" || [ -s "$arbeit/ausgabe-allow" ]
+	then
+		echo "architecture-fixtures: Schluesselprobe $form: Exit $status, erwartet 2 vor dem Start von a-check"
+		sed 's/^/  /' "$arbeit/fehler-allow"
+		fehler=1
+	fi
+done
+
+# (3) der Bestand der Beispiele
+kennungen="$(cut -d' ' -f1 "$arbeit/soll-mit-kennung" | sort -u)"
+soll_kennungen="$(for ((n = 1; n <= beispiele_soll; n++)); do printf 'B%02d\n' "$n"; done)"
+if [ "$kennungen" != "$soll_kennungen" ]; then
+	echo "architecture-fixtures: erwartet.txt fuehrt nicht genau B01 bis B$beispiele_soll:"
+	diff <(printf '%s\n' "$soll_kennungen") <(printf '%s\n' "$kennungen") | sed 's/^/  /'
 	fehler=1
 fi
+while IFS= read -r datei; do
+	name="${datei##*/}"
+	case "$name" in
+	B[0-9][0-9]*)
+		grep -qx "${name:0:3}" <<<"$kennungen" ||
+			{ echo "architecture-fixtures: $datei gehoert zu keiner Kennung in erwartet.txt"; fehler=1; }
+		;;
+	build.gradle.kts)
+		grep -q " $datei:" "$arbeit/soll-mit-kennung" ||
+			{ echo "architecture-fixtures: $datei steht in keiner erwarteten Zeile"; fehler=1; }
+		;;
+	*) echo "architecture-fixtures: $datei ist weder B<nr>* noch build.gradle.kts"; fehler=1 ;;
+	esac
+done < <(cd "$beispiele/baum" && find . -type f | sed 's|^\./||' | sort)
 
-anzahl="$(cut -d' ' -f1 "$arbeit/soll-mit-kennung" | sort -u | wc -l | tr -d ' ')"
 if [ "$fehler" -eq 0 ]; then
-	echo "architecture-fixtures: $anzahl Beispiele, $(wc -l <"$arbeit/soll" | tr -d ' ') Befunde wie erwartet; Schluesselprobe Exit 2"
+	echo "architecture-fixtures: $beispiele_soll Beispiele, $(wc -l <"$arbeit/soll" | tr -d ' ') Befunde wie erwartet;" \
+		"Schluesselprobe in ${#schluessel[@]} Schreibweisen Exit 2"
 fi
 exit "$fehler"

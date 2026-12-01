@@ -6,7 +6,10 @@ Rot heißt: Ein Import, ein Textmuster im Quelltext oder eine Anweisung in einer
 `.a-check.yml`, oder `settings.gradle.kts` weicht von seiner Sollform ab (Exit 1). Exit 2 heißt Werkzeugfehler: a-check
 endet mit 2 (kaputte Konfiguration, ein `files`-Glob trifft nichts), docker startet nicht (Exit 125 bis 127), oder
 `.a-check.yml` trägt den Schlüssel `allow` auf oberster Ebene oder `markers.ignore_symbols` — das prüft das
-Aufrufskript vor dem Start von a-check. Exit-Codes nach
+Aufrufskript vor dem Start von a-check, in jeder Quotung; `allow` gilt nur in einer einzeiligen Zeile unter `shapes`
+(`  - {files: …}`) als Allowlist, und ein Escape in doppelten Anführungszeichen, ein komplexer Schlüssel (`? `), ein
+Anker, ein Alias oder ein Merge ist ebenfalls Exit 2, weil jede dieser Formen einen der Schlüssel verbergen kann.
+Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Regeln nach
 [`SPEC-076`](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) und
 [`SPEC-279`](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis); Entscheidung
@@ -56,8 +59,11 @@ unzulässig.
 was a-check im Arbeitsbaum liest, fährt `architecture-check` einmal und vergleicht die Befunde als Multimenge der
 Zeilen `pfad:zeile: regel` mit `tools/repo/architecture/beispiele/erwartet.txt`; jede erwartete Zeile nennt ihr
 Beispiel. Eine Build-Datei im Baum ersetzt die des Moduls ganz; jedes Beispiel bringt die Klassen mit, auf die es zeigt.
-Danach endet das Aufrufskript mit einer Konfiguration, die `allow: []` trägt, vor dem Start von a-check mit Exit 2
-(Schlüsselprobe). Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures):
+Danach endet das Aufrufskript für sechs Schreibweisen von `allow` und `markers.ignore_symbols` (ungequotet, in doppelten
+und einfachen Anführungszeichen, als Escape, als Flow-Mapping) vor dem Start von a-check mit Exit 2 (Schlüsselprobe).
+Der Bestand ist fest: `erwartet.txt` führt genau B01 bis B19 (Konstante im Skript), jede Datei `B<nr>*` im Baum gehört
+zu einer dieser Kennungen, jede Build-Datei im Baum steht in einer erwarteten Zeile. Fall nach
+[`SPEC-082`](../../spec/specification.md#spec-082--negative-architecture-fixtures):
 
 | Nr. | Fall | Datei (Modul) | Befund |
 |---|---|---|---|
