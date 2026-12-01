@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
 # stempel.sh — Stempel je Pruefeinheit: Hash-Funktion samt Eingangsliste und Selbstprobe, Plan mit Stichprobe,
-# Abschluss mit Stempel und Bericht, Pruefung der Stempel (ADR-0070).
+# Abschluss mit Stempel und Bericht, Lauf eines Fixture-Satzes, Pruefung der Stempel (ADR-0070).
 # Aufruf: stempel.sh selbstprobe
+#         stempel.sh werte <lauf>            (tools/repo/gradle.sh test vor Gradle)
 #         stempel.sh plan <lauf>             (Task stempelPlan, gestartet von tools/repo/gradle.sh test)
 #         stempel.sh abschluss <lauf> <rc>   (tools/repo/gradle.sh test nach Gradle)
+#         stempel.sh satz <kennung>          (Target des Fixture-Satzes, nach make test)
 #         stempel.sh check                   (make stempel-check)
-# Einheit ist ein Test-Task `test` oder `testJdk<n>` eines Projekts mit Testquellen, Kennung test-<projekt>-jdk<n>.
-# Eingang einer Einheit sind RAHMEN, diese Datei und die Verzeichnisse der Projekte ihrer Huelle; die Huelle schreibt
-# jedes Projekt nach <lauf>/huelle/ (build-logic, openiam.stempel). Alles Uebrige ist kein Eingang.
+# Einheiten sind (1) ein Test-Task `test` oder `testJdk<n>` eines Projekts mit Testquellen, Kennung
+# test-<projekt>-jdk<n>, und (2) jeder Fixture-Satz aus SATZ_LAUF. Eingang einer Test-Einheit sind RAHMEN, diese Datei
+# und die Verzeichnisse der Projekte ihrer Huelle; die Huelle schreibt jedes Projekt nach <lauf>/huelle/ (build-logic,
+# openiam.stempel). Eingang eines Satzes sind allein SATZ_EINGANG und die Werte SATZ_WERTE, wie sein Skript sie aus der
+# Umgebung erhaelt. Alles Uebrige ist kein Eingang.
 # Dateimenge: git ls-files -co --exclude-standard; Inhalt und Ausfuehrbar-Bit aus dem Arbeitsbaum. Serialisierung, je
-# Feld mit NUL abgeschlossen: Format-Version, Kennung, Betriebssystem, Architektur, dann je Datei in Byte-Ordnung Pfad,
-# Art (f, ausfuehrbar x) und SHA-256; der Hash ist das SHA-256 dieser Folge.
+# Feld mit NUL abgeschlossen: Format-Version, Kennung, Betriebssystem, Architektur, dann je Wert in Listenfolge Name,
+# Art w und SHA-256 des mit NUL abgeschlossenen Werts, dann je Datei in Byte-Ordnung Pfad, Art (f, ausfuehrbar x) und
+# SHA-256; der Hash ist das SHA-256 dieser Folge.
 # Nicht stempelbar ist eine Einheit mit symbolischem Link, Gitlink oder ignorierter Datei ausserhalb von build/,
 # .gradle/ und .kotlin/ unter ihren Eingaengen oder mit Quell- oder Ressourcenverzeichnis eines Projekts der Huelle
 # ausserhalb seines Projektverzeichnisses; sie faehrt und bekommt keinen Stempel.
 # Exit 2: ein Werkzeug scheitert, einer Datei fehlt die Pruefsumme, die Selbstprobe weicht ab, Aufruf oder Eingabe
-# fehlerhaft. Exit 1: abschluss mit einer Einheit, die nicht PASS ist, oder Gradle rot; check mit einem Befund.
-# Kopplung: tools/repo/gradle.sh legt <lauf> an und ruft abschluss; build-logic/src/main/kotlin/openiam.stempel.gradle.kts
-# schreibt die Huelle und liest den Plan; repo.mk ruft check.
+# fehlerhaft, ein Satz ausserhalb der Stichprobe endet mit ERROR. Exit 1: abschluss mit einer Einheit, die nicht PASS
+# ist, oder Gradle rot; satz mit FAIL oder mit einer Stichprobe, die nicht PASS ist; check mit einem Befund.
+# Kopplung: tools/repo/gradle.sh legt <lauf> an und ruft werte und abschluss; build-logic/src/main/kotlin/
+# openiam.stempel.gradle.kts schreibt die Huelle und liest den Plan; repo.mk ruft satz und check. abschluss legt den
+# Plan der Saetze unter build/stempel/saetze ab, satz liest ihn.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -28,6 +35,15 @@ RAHMEN=(build-logic settings.gradle.kts build.gradle.kts gradle.properties gradl
 # Hash des festen Baums der Selbstprobe.
 SELBSTPROBE_HASH=7295fb9bbf3afd81b8521f0fecf76d9d4834e10164a61680c0ae4a47e13e7050
 STICHPROBE_ZAHL=2
+# Fixture-Saetze (ADR-0070 Nr. 2 b) und c)): je Kennung das Skript des Laufs (Exit 0 PASS, 1 FAIL, sonst ERROR), die
+# Eingaenge (Pathspecs relativ zur Wurzel, durch Leerraum getrennt) und die Namen der Werte aus der Umgebung.
+declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixtures.sh)
+declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
+	tools/repo/architecture-check.sh tools/repo/architecture-fixtures.sh tools/repo/architecture/beispiele
+	tools/repo/stempel.sh")
+declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
+# Werte der Einheit, die einheit_hash gerade rechnet, je Eintrag name=wert; leer bei Test-Einheiten.
+WERTE=()
 
 die() {
 	echo "stempel.sh: $*" >&2
@@ -91,6 +107,12 @@ einheit_hash() {
 	shift 4
 	HASH="" GRUND=""
 	local -a felder=("$FORMAT" "$kennung" "$os" "$arch") pfade=()
+	local wert
+	for wert in "${WERTE[@]}"; do
+		summe "${wert#*=}"
+		felder+=("${wert%%=*}" w "$HASH")
+	done
+	HASH=""
 	# `--directory` meldet bei einem Glob-Pfad jedes ignorierte Verzeichnis des Baums; Glob-Pfade laufen deshalb ohne.
 	local -a einfach=() glob=()
 	for pfad in "$@"; do
@@ -147,8 +169,9 @@ selbstprobe() {
 }
 
 selbstprobe_in() {
-	local probe="$1" basis
+	local probe="$1" basis wert
 	export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+	WERTE=()
 	git -C "$probe" init -q || die "git init scheitert"
 	mkdir -p "$probe/p/src" || die "mkdir scheitert"
 	printf 'build/\n*.log\nw/\n' >"$probe/.gitignore"
@@ -189,6 +212,14 @@ selbstprobe_in() {
 	rm -f "$probe/p/src/aus.log" || die "rm scheitert"
 	probe_hash
 	[ "$HASH" = "$basis" ] || die "Selbstprobe: der wiederhergestellte Baum ergibt einen anderen Hash"
+	WERTE=(probe=eins)
+	probe_hash
+	wert="$HASH"
+	[ -n "$wert" ] && [ "$wert" != "$basis" ] || die "Selbstprobe: ein Wert aendert den Hash nicht"
+	WERTE=(probe=zwei)
+	probe_hash
+	[ -n "$HASH" ] && [ "$HASH" != "$wert" ] || die "Selbstprobe: ein geaenderter Wert aendert den Hash nicht"
+	WERTE=()
 	mkdir -p "$probe/w" || die "mkdir scheitert"
 	printf 'x\n' >"$probe/w/inhalt.txt"
 	tabelle "$probe"
@@ -205,7 +236,7 @@ stempel_lesen() {
 	[ -f "$datei" ] && [ ! -L "$datei" ] || { STEMPEL_BEFUND="keine Datei" && return 0; }
 	while IFS= read -r zeile || [ -n "$zeile" ]; do
 		if [ "$n" -ge 4 ]; then
-			STEMPEL_BEFUND="unbekanntes Feld: $zeile" && return 0
+			STEMPEL_BEFUND="unbekanntes Feld: $zeile" && STEMPEL_HASH="" && return 0
 		elif [ "$n" -eq 2 ]; then
 			[[ "$zeile" =~ ^hash\ ([0-9a-f]{64})$ ]] || { STEMPEL_BEFUND="Zeile 3 ist nicht 'hash <64 Hex>': $zeile" && return 0; }
 			STEMPEL_HASH="${BASH_REMATCH[1]}"
@@ -217,11 +248,50 @@ stempel_lesen() {
 	[ "$n" -eq 4 ] || { STEMPEL_BEFUND="$n von 4 Zeilen" && STEMPEL_HASH="" && return 0; }
 }
 
-# plan <lauf>: liest <lauf>/huelle/*, schreibt <lauf>/plan mit je Einheit
-# kennung TAB taskpfad TAB projektverzeichnis TAB entscheidung TAB hash TAB grund.
+# satz_eingang <kennung>: die Pathspecs des Satzes nach EINGANG.
+satz_eingang() {
+	EINGANG=()
+	read -r -d '' -a EINGANG <<<"${SATZ_EINGANG[$1]}" || true
+	[ "${#EINGANG[@]}" -gt 0 ] || die "Satz $1 nennt keinen Eingang"
+}
+
+# satz_werte <kennung> <quelle>: WERTE des Satzes; <quelle> ist eine Datei mit Zeilen name TAB wert, oder - fuer die
+# Umgebung.
+satz_werte() {
+	local kennung="$1" quelle="$2" name wert
+	WERTE=()
+	for name in ${SATZ_WERTE[$kennung]:-}; do
+		if [ "$quelle" = - ]; then
+			wert="${!name:-}"
+		else
+			wert="$(awk -F '\t' -v n="$name" '$1 == n { sub(/^[^\t]*\t/, ""); print; exit }' "$quelle")" ||
+				die "awk scheitert"
+		fi
+		WERTE+=("$name=$wert")
+	done
+}
+
+# werte <lauf>: schreibt <lauf>/werte mit je Wert aller Saetze name TAB wert aus der Umgebung. Gradle laeuft mit fester
+# Umgebung; plan liest die Werte von hier.
+werte() {
+	local lauf="$1" kennung name
+	[ -d "$lauf" ] || die "$lauf fehlt"
+	: >"$lauf/werte.neu"
+	for kennung in "${!SATZ_WERTE[@]}"; do
+		for name in ${SATZ_WERTE[$kennung]}; do
+			printf '%s\t%s\n' "$name" "${!name:-}" >>"$lauf/werte.neu"
+		done
+	done
+	mv "$lauf/werte.neu" "$lauf/werte"
+}
+
+# plan <lauf>: liest <lauf>/huelle/* und <lauf>/werte, schreibt <lauf>/plan mit je Einheit
+# kennung TAB taskpfad TAB projektverzeichnis TAB entscheidung TAB hash TAB grund (bei einem Satz Task und Verzeichnis
+# `-`) und <lauf>/stichprobe.art (fest oder rotiert).
 plan() {
 	local lauf="$1" datei art a b projekt kennung task verz q os arch zeile
 	[ -d "$lauf/huelle" ] || die "$lauf/huelle fehlt"
+	[ -f "$lauf/werte" ] || die "$lauf/werte fehlt — stempel.sh werte"
 	declare -A VERZ=() AUSSEN=() NUTZT=() EINHEIT_TASK=() EINHEIT_PROJEKT=()
 	for datei in "$lauf/huelle"/*; do
 		[ -f "$datei" ] || continue
@@ -243,18 +313,27 @@ plan() {
 	arch="$(uname -m)" || die "uname scheitert"
 	local -a passend=() kennungen=()
 	declare -A ENTSCHEIDUNG=() H=() G=()
-	mapfile -t kennungen < <(printf '%s\n' "${!EINHEIT_TASK[@]}" | LC_ALL=C sort)
+	mapfile -t kennungen < <(printf '%s\n' "${!EINHEIT_TASK[@]}" "${!SATZ_LAUF[@]}" | LC_ALL=C sort)
 	for kennung in "${kennungen[@]}"; do
 		[ -n "$kennung" ] || continue
-		projekt="${EINHEIT_PROJEKT[$kennung]}"
-		local -a pfade=("${RAHMEN[@]}")
+		local -a pfade=()
 		G[$kennung]=""
-		while IFS= read -r q; do
-			[ -n "$q" ] || continue
-			[ -n "${VERZ[$q]+x}" ] || { G[$kennung]="keine Huelle zu $q" && break; }
-			[ -z "${AUSSEN[$q]:-}" ] || { G[$kennung]="Quellverzeichnis ausserhalb von $q: ${AUSSEN[$q]}" && break; }
-			pfade+=("${VERZ[$q]}")
-		done <<<"${NUTZT[$projekt]:-}"
+		WERTE=()
+		if [ -n "${SATZ_LAUF[$kennung]+x}" ]; then
+			[ -z "${EINHEIT_TASK[$kennung]+x}" ] || die "Kennung $kennung ist Test-Task und Fixture-Satz"
+			satz_eingang "$kennung"
+			pfade=("${EINGANG[@]}")
+			satz_werte "$kennung" "$lauf/werte"
+		else
+			projekt="${EINHEIT_PROJEKT[$kennung]}"
+			pfade=("${RAHMEN[@]}")
+			while IFS= read -r q; do
+				[ -n "$q" ] || continue
+				[ -n "${VERZ[$q]+x}" ] || { G[$kennung]="keine Huelle zu $q" && break; }
+				[ -z "${AUSSEN[$q]:-}" ] || { G[$kennung]="Quellverzeichnis ausserhalb von $q: ${AUSSEN[$q]}" && break; }
+				pfade+=("${VERZ[$q]}")
+			done <<<"${NUTZT[$projekt]:-}"
+		fi
 		H[$kennung]=""
 		if [ -z "${G[$kennung]}" ]; then
 			einheit_hash "$root" "$kennung" "$os" "$arch" "${pfade[@]}"
@@ -272,6 +351,7 @@ plan() {
 			fi
 		fi
 	done
+	WERTE=()
 	# Stichprobe: <lauf>/stichprobe nennt sie fest, sonst folgt sie dem Hash des Arbeitsbaums ohne stempel/.
 	local -a stichprobe=()
 	if [ -s "$lauf/stichprobe" ]; then
@@ -279,23 +359,30 @@ plan() {
 		for kennung in "${stichprobe[@]}"; do
 			[ "${ENTSCHEIDUNG[$kennung]:-}" = uebernommen ] || die "STICHPROBE: $kennung hat keinen passenden Stempel"
 		done
+		echo fest >"$lauf/stichprobe.art"
 	elif [ "${#passend[@]}" -le "$STICHPROBE_ZAHL" ]; then
 		stichprobe=("${passend[@]}")
+		echo rotiert >"$lauf/stichprobe.art"
 	else
 		arbeitsbaum_hash
 		local i1=$((16#${HASH:0:8} % ${#passend[@]})) i2=$((16#${HASH:8:8} % (${#passend[@]} - 1)))
 		[ "$i2" -lt "$i1" ] || i2=$((i2 + 1))
 		stichprobe=("${passend[$i1]}" "${passend[$i2]}")
+		echo rotiert >"$lauf/stichprobe.art"
 	fi
 	for kennung in "${stichprobe[@]}"; do ENTSCHEIDUNG[$kennung]=stichprobe; done
 	: >"$lauf/plan.neu"
 	for kennung in "${kennungen[@]}"; do
 		[ -n "$kennung" ] || continue
-		projekt="${EINHEIT_PROJEKT[$kennung]}"
-		task="${EINHEIT_TASK[$kennung]}"
-		verz="${VERZ[$projekt]}"
-		if [ "${ENTSCHEIDUNG[$kennung]}" != uebernommen ]; then
-			rm -rf "${root:?}/$verz/build/test-results/${task##*:}"
+		if [ -n "${SATZ_LAUF[$kennung]+x}" ]; then
+			task=- verz=-
+		else
+			projekt="${EINHEIT_PROJEKT[$kennung]}"
+			task="${EINHEIT_TASK[$kennung]}"
+			verz="${VERZ[$projekt]}"
+			if [ "${ENTSCHEIDUNG[$kennung]}" != uebernommen ]; then
+				rm -rf "${root:?}/$verz/build/test-results/${task##*:}"
+			fi
 		fi
 		# Ein leeres Feld steht als `-`: Tab gehoert zum IFS-Leerraum, zwei Tabs hintereinander liest read als einen Trenner.
 		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$kennung" "$task" "$verz" "${ENTSCHEIDUNG[$kennung]}" "${H[$kennung]:--}" \
@@ -316,17 +403,39 @@ ergebnis() {
 	[ "$n" -gt 0 ] && echo PASS || echo ERROR
 }
 
+
+# loeschen <kennung> <entscheidung> <hash> <grund>: entfernt einen vorhandenen Stempel und nennt Einheit und Stempel,
+# bei der Stichprobe mit dem Hash, der zugleich der des Stempels ist.
+loeschen() {
+	local was="$1" stempel="stempel/$1"
+	[ "$2" != stichprobe ] || was="Stichprobe $1" stempel="stempel/$1 ($3)"
+	[ -e "$root/stempel/$1" ] || [ -L "$root/stempel/$1" ] || return 0
+	rm -f "$root/stempel/$1"
+	echo "stempel: $was $4; Stempel $stempel geloescht" >&2
+}
+
+# abschluss <lauf> <rc>: Ergebnis, Stempel und Bericht je Test-Einheit; die Saetze stehen mit ihrer Entscheidung in
+# build/stempel/saetze und fahren in ihrem Target. build/stempel/einheiten nennt alle Einheiten des Laufs.
 abschluss() {
 	local lauf="$1" rc="$2" kennung task verz entscheidung hash grund status rot=0 uebernommen=0 stempelbar=0
+	local -a stichprobe=()
 	[ -f "$lauf/plan" ] || die "kein Plan — die Hash-Funktion oder der Gradle-Lauf davor scheiterte (Gradle-Exit $rc)"
 	mkdir -p "$root/build/stempel" "$root/stempel"
 	: >"$root/build/stempel/einheiten.neu"
+	: >"$root/build/stempel/saetze.neu"
 	while IFS=$'\t' read -r kennung task verz entscheidung hash grund; do
 		echo "$kennung" >>"$root/build/stempel/einheiten.neu"
 		[ "$entscheidung" = nicht-stempelbar ] || stempelbar=$((stempelbar + 1))
+		[ "$entscheidung" != stichprobe ] || stichprobe+=("$kennung")
 		if [ "$entscheidung" = uebernommen ]; then
 			uebernommen=$((uebernommen + 1))
 			echo "stempel: $kennung uebernommen PASS (stempel/$kennung, $hash)"
+			[ "$task" != - ] || printf '%s\t%s\t%s\n' "$kennung" "$entscheidung" "$hash" >>"$root/build/stempel/saetze.neu"
+			continue
+		fi
+		if [ "$task" = - ]; then
+			printf '%s\t%s\t%s\n' "$kennung" "$entscheidung" "$hash" >>"$root/build/stempel/saetze.neu"
+			echo "stempel: $kennung $entscheidung ($hash) — Ergebnis meldet stempel.sh satz $kennung"
 			continue
 		fi
 		status="$(ergebnis "$verz" "${task##*:}")"
@@ -336,21 +445,78 @@ abschluss() {
 		esac
 		if [ "$rc" -ne 0 ] && [ "$entscheidung" != nicht-stempelbar ]; then
 			# Endet Gradle nicht mit Exit 0, belegt kein Bericht ein PASS: Jede gefahrene Einheit verliert ihren Stempel.
-			rm -f "$root/stempel/$kennung"
+			loeschen "$kennung" "$entscheidung" "$hash" "Gradle-Exit $rc"
 		elif [ "$status" = PASS ] && [ "$entscheidung" != nicht-stempelbar ]; then
 			printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$root/stempel/$kennung"
 		fi
 		if [ "$status" != PASS ]; then
 			rot=1
-			if [ "$entscheidung" = stichprobe ]; then
-				rm -f "$root/stempel/$kennung"
-				echo "stempel: Stichprobe $kennung ist $status; Stempel stempel/$kennung ($hash) geloescht" >&2
-			fi
+			[ "$entscheidung" != stichprobe ] || loeschen "$kennung" "$entscheidung" "$hash" "ist $status"
 		fi
 	done <"$lauf/plan"
+	mv "$root/build/stempel/saetze.neu" "$root/build/stempel/saetze"
 	mv "$root/build/stempel/einheiten.neu" "$root/build/stempel/einheiten"
+	if [ "${#stichprobe[@]}" -gt 0 ]; then
+		if [ "$(cat "$lauf/stichprobe.art" 2>/dev/null)" = fest ]; then
+			echo "stempel: Stichprobe fest nach STICHPROBE: ${stichprobe[*]}"
+		else
+			echo "stempel: Stichprobe rotiert nach dem Hash des Arbeitsbaums: ${stichprobe[*]}"
+		fi
+	fi
 	echo "stempel: $uebernommen von $stempelbar stempelbaren Einheiten uebernommen"
 	[ "$rc" -eq 0 ] && [ "$rot" -eq 0 ] || exit 1
+}
+
+# satz <kennung>: rechnet den Hash des Fixture-Satzes, uebernimmt bei passendem Stempel, faehrt sonst sein Skript und
+# schreibt nach PASS den Stempel, loescht ihn sonst. Stichprobe ist der Satz, wenn build/stempel/saetze ihn mit
+# gleichem Hash so nennt; ohne diese Zeile entscheidet allein der Stempel.
+satz() {
+	local kennung="$1" entscheidung os arch hash status rc=0 k e h
+	[ -n "${SATZ_LAUF[$kennung]+x}" ] || die "kein Fixture-Satz: $kennung"
+	selbstprobe
+	tabelle "$root"
+	os="$(uname -s)" || die "uname scheitert"
+	arch="$(uname -m)" || die "uname scheitert"
+	satz_eingang "$kennung"
+	satz_werte "$kennung" -
+	einheit_hash "$root" "$kennung" "$os" "$arch" "${EINGANG[@]}"
+	hash="$HASH"
+	if [ -n "$GRUND" ]; then
+		entscheidung=nicht-stempelbar
+	else
+		stempel_lesen "$root/stempel/$kennung" "$kennung"
+		entscheidung=gelaufen
+		if [ -n "$STEMPEL_HASH" ] && [ "$STEMPEL_HASH" = "$hash" ]; then
+			entscheidung=uebernommen
+			if [ -f "$root/build/stempel/saetze" ]; then
+				while IFS=$'\t' read -r k e h; do
+					[ "$k" != "$kennung" ] || [ "$e" != stichprobe ] || [ "$h" != "$hash" ] || entscheidung=stichprobe
+				done <"$root/build/stempel/saetze"
+			fi
+		fi
+	fi
+	if [ "$entscheidung" = uebernommen ]; then
+		echo "stempel: $kennung uebernommen PASS (stempel/$kennung, $hash)"
+		return 0
+	fi
+	bash "$root/${SATZ_LAUF[$kennung]}" || rc=$?
+	case "$rc" in 0) status=PASS ;; 1) status=FAIL ;; *) status=ERROR ;; esac
+	if [ "$entscheidung" = nicht-stempelbar ]; then
+		echo "stempel: $kennung nicht stempelbar ($GRUND) $status"
+	else
+		echo "stempel: $kennung $entscheidung $status ($hash)"
+		mkdir -p "$root/stempel"
+		if [ "$status" = PASS ]; then
+			printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$root/stempel/$kennung"
+		else
+			loeschen "$kennung" "$entscheidung" "$hash" "ist $status"
+		fi
+	fi
+	case "$status" in
+	PASS) return 0 ;;
+	FAIL) exit 1 ;;
+	*) [ "$entscheidung" = stichprobe ] && exit 1 || exit 2 ;;
+	esac
 }
 
 check() {
@@ -362,7 +528,7 @@ check() {
 		[ -e "$datei" ] || [ -L "$datei" ] || continue
 		kennung="${datei##*/}"
 		if ! grep -qxF -- "$kennung" "$liste"; then
-			echo "stempel-check: stempel/$kennung ist kein Stempel einer Einheit (Test-Task) des letzten make test" >&2
+			echo "stempel-check: stempel/$kennung ist kein Stempel einer Einheit (Test-Task oder Fixture-Satz) des letzten make test" >&2
 			befund=1
 			continue
 		fi
@@ -378,8 +544,10 @@ check() {
 
 case "${1:-}" in
 selbstprobe) selbstprobe && echo "stempel.sh: Selbstprobe gueltig" ;;
+werte) [ $# -eq 2 ] || die "Aufruf: stempel.sh werte <lauf>" && werte "$2" ;;
 plan) [ $# -eq 2 ] || die "Aufruf: stempel.sh plan <lauf>" && plan "$2" ;;
 abschluss) [ $# -eq 3 ] || die "Aufruf: stempel.sh abschluss <lauf> <rc>" && abschluss "$2" "$3" ;;
+satz) [ $# -eq 2 ] || die "Aufruf: stempel.sh satz <kennung>" && satz "$2" ;;
 check) check ;;
-*) die "Aufruf: stempel.sh selbstprobe|plan <lauf>|abschluss <lauf> <rc>|check" ;;
+*) die "Aufruf: stempel.sh selbstprobe|werte <lauf>|plan <lauf>|abschluss <lauf> <rc>|satz <kennung>|check" ;;
 esac

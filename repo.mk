@@ -77,8 +77,8 @@ export A_CHECK_REF
 architecture-check: ## Importe, Textmuster und Allowlists der Build-Dateien mit a-check; Bericht in build/reports — in gates
 	@bash tools/repo/architecture-check.sh
 
-architecture-fixtures: ## Die neunzehn Beispiele von architecture-check in einem Lauf, Schluesselprobe (SPEC-082) — in gates
-	@bash tools/repo/architecture-fixtures.sh
+architecture-fixtures: ## Die neunzehn Beispiele von architecture-check in einem Lauf, Schluesselprobe (SPEC-082); passender Stempel wird uebernommen — in gates
+	@bash tools/repo/stempel.sh satz fixtures-architecture-check
 
 architecture-check architecture-fixtures: | a-check-verify
 GATE_CHECKS += a-check-verify architecture-check architecture-fixtures
@@ -92,7 +92,8 @@ $(filter-out $(TOOL_CHECKS),$(GATE_CHECKS)): | $(TOOL_CHECKS)
 
 # Stempel je Pruefeinheit (ADR-0070). Dieser Block steht nach den Ordnungskanten darueber und traegt seine eigenen:
 # stempel-check laeuft nach test, dessen Liste der Einheiten es liest, und nach den Werkzeugpruefungen, auch mit make -j
-# und einzeln aufgerufen; der Gate-Nachweis im Makefile haengt an der vollstaendigen GATE_CHECKS.
+# und einzeln aufgerufen; der Gate-Nachweis im Makefile haengt an der vollstaendigen GATE_CHECKS. Ein Fixture-Satz laeuft
+# nach test, dessen Plan seine Stichprobe nennt, und vor stempel-check, das seinen Stempel prueft.
 .PHONY: stempel-check stempel-treiber
 
 stempel-check: ## Selbstprobe der Hash-Funktion und jeder Stempel unter stempel/ gehoert einer Einheit, mit PASS — in gates
@@ -102,7 +103,8 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 	@git config merge.stempel.name "stempel/: eigene Seite behalten"
 	@git config merge.stempel.driver true
 
-stempel-check: | test $(TOOL_CHECKS)
+stempel-check: | test architecture-fixtures $(TOOL_CHECKS)
+architecture-fixtures: | test
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 

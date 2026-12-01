@@ -85,6 +85,19 @@ zu einer dieser Kennungen, jede Build-Datei im Baum steht in einer erwarteten Ze
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
+**Stempel.** Die Beispiele sind die Prüfeinheit `fixtures-architecture-check` mit dem Stempel
+`stempel/fixtures-architecture-check`
+([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 b) und 4 b);
+[`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6). Ihr Eingang ist allein der
+Prüfer: `.a-check.yml`, die Sollform, der Wert von `A_CHECK_REF`, `tools/repo/architecture-check.sh`,
+`tools/repo/architecture-fixtures.sh`, `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Das Target
+läuft nach `make test` über `tools/repo/stempel.sh satz fixtures-architecture-check`: Bei passendem Stempel übernimmt
+es das Ergebnis als `PASS` mit Herkunft, sonst fährt es den Lauf und schreibt nach `PASS` den Stempel. Eine Änderung
+an Projektquellen fährt die Beispiele nicht; die Stichprobe von `make test` kann sie treffen, und ist der Lauf dann
+nicht `PASS`, löscht er den Stempel und endet mit Exit 1. Grenze: Ein Verstoß in einer Projektquelle steht auch in der
+Befundmenge der Beispiele, die Kopie enthält ihn; solange der Stempel übernommen wird, meldet ihn allein
+`make architecture-check`, das nie gestempelt ist.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Die akzeptierten Negative aus

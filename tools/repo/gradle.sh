@@ -139,12 +139,14 @@ checksums) args+=(--write-verification-metadata sha256 jvmMatrixTest :referenzan
 esac
 # `test` (ADR-0070): Gradle mit fester Umgebung und --continue, Laufverzeichnis ausserhalb des Arbeitsbaums; Hash,
 # Uebernahme und Stichprobe entscheidet tools/repo/stempel.sh plan im Lauf, Stempel und Bericht stempel.sh abschluss.
-# STICHPROBE=<Kennung>[,<Kennung>] legt die Stichprobe fest. Exit wie stempel.sh abschluss.
+# STICHPROBE=<Kennung>[,<Kennung>] legt die Stichprobe fest. Die Werte der Fixture-Saetze (etwa A_CHECK_REF) legt
+# stempel.sh werte vor Gradle im Laufverzeichnis ab; Gradle selbst erhaelt sie nicht. Exit wie stempel.sh abschluss.
 if [ "$command" = test ]; then
 	lauf="$(mktemp -d)" || die "mktemp scheitert"
 	trap 'rm -rf "$lauf"' EXIT
 	case "$lauf/" in "$root"/*) die "Laufverzeichnis $lauf liegt im Arbeitsbaum" ;; esac
 	[ -z "${STICHPROBE:-}" ] || printf '%s\n' "$STICHPROBE" >"$lauf/stichprobe"
+	bash "$root/tools/repo/stempel.sh" werte "$lauf"
 	rc=0
 	env -i PATH="$PATH" HOME="${HOME:-}" TZ=UTC LANG=C.UTF-8 JAVA_HOME="$JAVA_HOME" GRADLE_USER_HOME="$GRADLE_USER_HOME" \
 		GRADLE_OPTS="$GRADLE_OPTS" "$root/gradlew" "${args[@]}" --continue "-Popeniam.stempel.lauf=$lauf" || rc=$?
