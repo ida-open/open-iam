@@ -8,14 +8,20 @@ import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.concurrent.ConcurrentHashMap
 
-/** Geladener Stand: Regeln und `dependencyGraph`. */
-class LoadedStand(val stand: RuleStand, val rules: List<Rule>, val graph: List<RuleDependency>) {
+/** Geladener Stand: Regeln, Prozessdefinitionen und `dependencyGraph`. */
+class LoadedStand(
+    val stand: RuleStand,
+    val rules: List<Rule>,
+    val graph: List<RuleDependency>,
+    val processes: List<ProcessDefinition> = emptyList(),
+) {
     val ruleVersion = RuleVersion(stand.packageId, stand.version)
 }
 
@@ -59,7 +65,7 @@ class RuleStands(private val catalog: CatalogView) {
         } catch (failure: BlfException) {
             throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
         }
-        return LoadedStand(stand, read.content.rules, graph).also { loaded[key(tenantId, stand)] = it }
+        return LoadedStand(stand, read.content.rules, graph, read.content.processes).also { loaded[key(tenantId, stand)] = it }
     }
 
     private fun key(tenantId: TenantId, stand: RuleStand) = "$tenantId|${stand.packageId}|${stand.version}|${stand.digest}"

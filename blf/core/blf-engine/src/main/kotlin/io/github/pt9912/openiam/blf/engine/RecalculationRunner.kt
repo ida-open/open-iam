@@ -140,10 +140,8 @@ class RecalculationRunner(
                 if (stored != null) {
                     val values = stand.rules
                         .filter { it.typeId == stored.typeId }
-                        .associate { rule ->
-                            val effect = rule.effect as Effect.SetCalculated
-                            effect.attributeId to Evaluator.evaluate(effect.value, stored)
-                        }
+                        .mapNotNull { it.effect as? Effect.SetCalculated }
+                        .associate { effect -> effect.attributeId to Evaluator.evaluate(effect.value, stored) }
                     writer.writeBack(tx, current, stored, values)
                 }
                 val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)

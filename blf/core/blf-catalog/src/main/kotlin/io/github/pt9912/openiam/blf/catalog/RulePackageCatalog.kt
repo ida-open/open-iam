@@ -39,8 +39,8 @@ import java.util.UUID
  * nach SPEC-446 Nr. 5, zugleich `CatalogView` mit den Snapshots der Komposition.
  *
  * `submit`: Berechtigung `rulepackage.submit` (mandantenweit), dann Lesen (SPEC-463 Nr. 1 bis 4), Typ- und
- * Zyklusprüfung des Pakets; erst danach vergibt dieselbe Transaktion `sequence` und speichert Entgegennahme mit
- * kanonischer Form und Lifecycle `DRAFT`. Ein schon entgegengenommener Stand behält seine `sequence`; ein anderer Digest
+ * Zyklusprüfung des Pakets samt Prozessdefinitionen (`PROCESS_DEFINITION_INVALID`, SPEC-457 Nr. 3); erst danach
+ * vergibt dieselbe Transaktion `sequence` und speichert Entgegennahme mit kanonischer Form und Lifecycle `DRAFT`. Ein schon entgegengenommener Stand behält seine `sequence`; ein anderer Digest
  * zu einer je aktivierten `(packageId, version)` ist `RULE_PACKAGE_INTEGRITY_FAILED`, bei der Übergabe wie bei der
  * Aktivierung; zu `(packageId, version)` ist so höchstens ein Stand je aktiviert.
  *
@@ -82,7 +82,8 @@ class RulePackageCatalog(
             val read = try {
                 RulePackageReader.read(packageFile)
             } catch (failure: PackageFormatException) {
-                throw rejection.of(ErrorCode.RULE_PACKAGE_REJECTED, failure.message)
+                val code = if (failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID else ErrorCode.RULE_PACKAGE_REJECTED
+                throw rejection.of(code, failure.message)
             }
             try {
                 RuleChecker.check(read.content, ::snapshot)

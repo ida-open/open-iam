@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.Resource
@@ -35,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TriggerEvent
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -50,7 +52,8 @@ import java.util.UUID
  *
  * Ein berechnetes Attribut setzt kein Command (SPEC-253 Nr. 3); ein Command, das eines nennt, weist ab wie eine
  * unbekannte Attributkennung. Mit [recalculation] legt jede Änderung in ihrer Transaktion die Neuberechnungsaufträge an
- * (SPEC-026), auch das Zurückschreiben ([writeBack]).
+ * (SPEC-026), auch das Zurückschreiben ([writeBack]); mit [processes] entstehen dort ebenso die Prozessinstanzen zum
+ * Ereignis der Outbox (SPEC-454 Nr. 7, SPEC-492 Nr. 3).
  *
  * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Validierungen,
  * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet. Die Transaktion der
@@ -68,6 +71,7 @@ class ObjectComponent(
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
     private val recalculation: RecalculationScheduler? = null,
+    private val processes: ProcessStarter? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -197,6 +201,7 @@ class ObjectComponent(
                 AttributeType.TEXT -> value is TypedValue.Text
                 AttributeType.BOOLEAN -> value is TypedValue.Bool
                 AttributeType.INTEGER -> value is TypedValue.Integer
+                AttributeType.UUID -> value is TypedValue.Text && UUID_FORM.matches(value.value)
             }
             if (!fits) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Attribut $attributeId hat einen anderen Typ")
         }
@@ -260,6 +265,11 @@ class ObjectComponent(
             ),
         )
         recalculation?.schedule(tx, caller.tenantId, before, after, caller.causes)
+        processes?.start(
+            tx,
+            caller.tenantId,
+            TriggerEvent(eventId, OBJECT_CHANGED, after.typeId, change, after.objectId, now, caller.correlationId, caller.causes),
+        )
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
         audit.append(
             tx,
@@ -351,6 +361,7 @@ class ObjectComponent(
         /** Handelnder des Zurückschreibens im Systemkontext (SPEC-042 e)). */
         val RECALCULATION_ACTOR = Actor("system", "recalculation")
 
+        private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
         private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 

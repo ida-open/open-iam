@@ -148,18 +148,69 @@ class RulePackageReaderTest {
     @Test
     fun `was der Weg nicht traegt, weist das Lesen ab`() {
         val cases = mapOf(
-            variant("\"rules\": [", "\"processes\": [], \"rules\": [") to "$.processes",
+            variant("\"rules\": [", "\"processAborts\": [], \"rules\": [") to "$.processAborts",
             variant("\"kind\": \"SET_CALCULATED_ATTRIBUTE\"", "\"kind\": \"REJECT\"") to "$.rules[0].effect.kind",
             variant("{\"op\": \"concat\"", "{\"op\": \"substring\"") to "$.rules[0].effect.value.op",
             variant("{\"op\": \"concat\"", "{\"op\": \"eval\"") to "$.rules[0].effect.value.op",
             variant("\"name\": \"given_name\"", "\"name\": \"given_name\", \"path\": [\"manager\"]") to
                 "$.rules[0].effect.value.args[0].path",
-            variant("\"name\": \"given_name\"", "\"name\": \"${'$'}id\"") to "$.rules[0].effect.value.args[0].name",
             variant("\"type\": \"TEXT\", \"value\": \" \"", "\"type\": \"DECIMAL\", \"value\": \"1\"") to
                 "$.rules[0].effect.value.args[1].type",
             variant("\"typeId\": \"identity\",", "\"typeId\": \"identity\", \"when\": {},") to "$.rules[0].when",
         )
         cases.forEach { (text, path) -> assertEquals(path, reject(text).path, text) }
+    }
+
+    /** [onboarding] ohne die Regel `REJECT`, die der Weg nicht trägt. */
+    private val decide = onboarding.replace(
+        onboarding.substring(onboarding.indexOf("    {\n      \"ruleId\": \"family_name_blank\""), onboarding.indexOf("    {\n      \"ruleId\": \"joins_finance\"")),
+        "",
+    )
+
+    @Test
+    fun `liest Regel DECIDE und Prozessdefinition aus SPEC-464`() {
+        val content = RulePackageReader.read(decide.toByteArray()).content
+        val rule = content.rules.single { it.ruleId == "joins_finance" }
+        assertEquals(Effect.Decide("FINANCE", "Abteilung ist finance"), rule.effect)
+        val process = content.processes.single()
+        assertEquals(Trigger("ObjectChanged.v2", "identity", "CREATED"), process.trigger)
+        assertEquals(
+            listOf(
+                Step.EvaluateRule("check", null, "joins_finance"),
+                Step.Branch("route", "check", "assign", "END"),
+                Step.ApplyCommand(
+                    "assign",
+                    null,
+                    "ASSIGN_ROLE",
+                    mapOf(
+                        "identityId" to Expr.Attr(Expr.Attr.ID),
+                        "roleId" to Expr.Literal(AttributeType.UUID, TypedValue.Text("6f1c2a9e-3b57-4d0a-9c1e-8a4f2b7d5e10")),
+                    ),
+                ),
+            ),
+            process.steps,
+        )
+    }
+
+    @Test
+    fun `Verstoesse in einer Prozessdefinition tragen processDefinition`() {
+        fun probe(from: String, to: String): String {
+            check(decide.split(from).size == 2) { "Probe greift nicht genau einmal: $from" }
+            return decide.replace(from, to)
+        }
+        val cases = mapOf(
+            probe("\"then\": \"assign\"", "\"then\": \"check\"") to "$.processes[0].steps[1]",
+            probe("\"on\": \"check\"", "\"on\": \"assign\"") to "$.processes[0].steps[1].on",
+            probe("\"commandType\": \"ASSIGN_ROLE\"", "\"commandType\": \"DELETE_OBJECT\"") to "$.processes[0].steps[2].commandType",
+            probe("\"type\": \"EVALUATE_RULE\"", "\"type\": \"WAIT_FOR_TIMER\"") to "$.processes[0].steps[0].type",
+            probe("\"change\": \"CREATED\"", "\"change\": \"MOVED\"") to "$.processes[0].trigger.change",
+            probe("\"6f1c2a9e", "\"6F1C2A9E") to "$.processes[0].steps[2].fields.roleId.value",
+        )
+        cases.forEach { (text, path) ->
+            val failure = reject(text)
+            assertEquals(path, failure.path, text)
+            assertEquals(true, failure.processDefinition, text)
+        }
     }
 
     @Test

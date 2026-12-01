@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.api
 
-enum class AttributeType { TEXT, BOOLEAN, INTEGER }
+/** Typen der Attribute und Ausdrücke; ein Wert des Typs `UUID` steht als [TypedValue.Text] in Kleinschreibung. */
+enum class AttributeType { TEXT, BOOLEAN, INTEGER, UUID }
 
 /** Attribut eines Snapshots; ein berechnetes (`@Calculated`, SPEC-253 Nr. 3) setzt allein ein Regelpaket und ist nullbar. */
 data class AttributeDeclaration(

@@ -7,18 +7,57 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 sealed interface Expr {
     data class Literal(val type: AttributeType, val value: TypedValue) : Expr
 
-    /** `attr` mit `source = resource` ohne `path`: ein Attribut des ausgewerteten Objekts. */
-    data class Attr(val name: String) : Expr
+    /** `attr` mit `source = resource` ohne `path`: ein Attribut des ausgewerteten Objekts, [ID] seine Kennung. */
+    data class Attr(val name: String) : Expr {
+        companion object {
+            const val ID = "\$id"
+        }
+    }
 
     data class Call(val op: String, val args: List<Expr>) : Expr
 }
 
-/** Wirkung einer Regel (SPEC-461); gelesen wird allein `SET_CALCULATED_ATTRIBUTE`. */
+/** Wirkung einer Regel (SPEC-461); gelesen werden `SET_CALCULATED_ATTRIBUTE` und `DECIDE`. */
 sealed interface Effect {
     data class SetCalculated(val attributeId: String, val value: Expr) : Effect
+
+    data class Decide(val decision: String, val explanation: String) : Effect
 }
 
-data class Rule(val ruleId: String, val typeId: String, val effect: Effect)
+/** Regel; `condition` ist `when` (SPEC-461 Nr. 1), allein bei `DECIDE`. */
+data class Rule(val ruleId: String, val typeId: String, val effect: Effect, val condition: Expr? = null)
+
+/** Auslöser einer Definition (SPEC-462 Nr. 2) in der Teilmenge des Wegs: `ObjectChanged.v2` mit `typeId`. */
+data class Trigger(val eventType: String, val typeId: String, val change: String?)
+
+/** Schritt einer Definition (SPEC-462); `next` fehlt, wenn der nächste der Liste folgt. */
+sealed interface Step {
+    val stepId: String
+
+    data class EvaluateRule(override val stepId: String, val next: String?, val ruleId: String) : Step
+
+    data class Branch(override val stepId: String, val on: String, val then: String, val otherwise: String) : Step
+
+    data class ApplyCommand(override val stepId: String, val next: String?, val commandType: String, val fields: Map<String, Expr>) : Step
+}
+
+/** Prozessdefinition (SPEC-005, SPEC-462); `maxAttempts` und `stepTimeoutSeconds` fehlen ohne Policy. */
+data class ProcessDefinition(
+    val id: String,
+    val trigger: Trigger,
+    val steps: List<Step>,
+    val maxAttempts: Int?,
+    val stepTimeoutSeconds: Long?,
+) {
+    /** Schritt nach [step] ohne Sprung: der nächste der Liste, nach dem letzten [END]. */
+    fun following(step: Step): String = steps.getOrNull(steps.indexOf(step) + 1)?.stepId ?: END
+
+    fun step(stepId: String): Step = steps.first { it.stepId == stepId }
+
+    companion object {
+        const val END = "END"
+    }
+}
 
 /** Inhalt der Paketdatei (SPEC-463 Nr. 1); Mandant, Digest und Status stehen nicht darin. */
 data class RulePackage(
@@ -27,6 +66,7 @@ data class RulePackage(
     val metadata: Map<String, String>,
     val schemaRefs: List<String>,
     val rules: List<Rule>,
+    val processes: List<ProcessDefinition> = emptyList(),
 )
 
 /** Gelesenes Paket mit seiner kanonischen Form und deren Digest (SPEC-463 Nr. 3 und 4). */
@@ -36,11 +76,17 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * Liest eine Paketdatei (SPEC-463 Nr. 1 und 2, Ausdrücke nach SPEC-460 Nr. 2 und 4, Regeln nach SPEC-461 Nr. 1 und 2).
  * Ein Verstoß ist eine [PackageFormatException] mit Feldpfad. Die Typen gegen die Snapshots prüft `blf-rules`.
  *
- * Grenze: `processes`, `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT`, `DECIDE` und
- * `REQUEST_ACTION`, `when`, `attr` mit `path` oder `$id`, die Literaltypen außer `TEXT`, `BOOLEAN` und `INTEGER` und die
- * Funktionen außer [OPERATIONS] weisen das Lesen ab.
+ * Prozessdefinitionen liest er nach SPEC-462 Nr. 1 bis 4 und 7 mit der Struktur nach Nr. 8; ein Verstoß darin trägt
+ * `processDefinition`.
+ *
+ * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
+ * außer bei `DECIDE`, `attr` mit `path`, die Literaltypen außer `TEXT`, `BOOLEAN`, `INTEGER` und `UUID`, die Funktionen
+ * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` mit `typeId`, Schritte außer `EVALUATE_RULE`, `BRANCH` und
+ * `APPLY_COMMAND` und Befehle außer [COMMANDS] ohne `validFrom` und `validTo` weisen das Lesen ab.
  */
 object RulePackageReader {
+    const val OBJECT_CHANGED = "ObjectChanged.v2"
+
     /** `MAX_EXPRESSION_DEPTH` (SPEC-006). */
     const val MAX_EXPRESSION_DEPTH = 32
 
@@ -68,8 +114,19 @@ object RulePackageReader {
         "lt", "le", "gt", "ge", "in", "add", "sub", "mul", "div", "result",
     )
 
-    private val TOP_LEVEL = setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules")
-    private val NOT_SUPPORTED_TOP_LEVEL = setOf("processes", "processAborts", "segregationRules", "policyModel")
+    /** Befehle nach SPEC-401 Nr. 1, die der Weg liest, mit ihren Feldern. */
+    val COMMANDS: Map<String, Set<String>> = mapOf(
+        "ASSIGN_ROLE" to setOf("identityId", "roleId"),
+        "END_ASSIGNMENT" to setOf("identityId", "roleId"),
+    )
+
+    private val TOP_LEVEL = setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
+    private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
+    private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "WAIT_FOR_EVENT", "WAIT_FOR_TIMER", "INVOKE_ACTIVITY")
+    private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
+    private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+    private val CONSTANT = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
+    private val COUNT = Regex("[1-9][0-9]{0,8}")
     private val PACKAGE_ID = Regex("[A-Za-z0-9._-]{1,64}")
     private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
 
@@ -118,20 +175,37 @@ object RulePackageReader {
         rules.groupBy { it.ruleId }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$.rules", "ruleId $it ist doppelt")
         }
-        return RulePackage(packageId, version, metadata, schemaRefs, rules)
+        val processes = top["processes"]?.let { value ->
+            invalidProcess { arr(value, "$.processes") }.mapIndexed { index, item -> invalidProcess { process(item, "$.processes[$index]") } }
+        }.orEmpty()
+        processes.groupBy { it.id }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
+            throw PackageFormatException("$.processes", "id $it ist doppelt", processDefinition = true)
+        }
+        return RulePackage(packageId, version, metadata, schemaRefs, rules, processes)
     }
 
     private fun rule(json: JsonValue, path: String): Rule {
         val fields = obj(json, path)
-        if ("when" in fields) throw PackageFormatException("$path.when", "auf diesem Weg nicht unterstützt")
-        known(fields, setOf("ruleId", "typeId", "effect"), path)
+        known(fields, setOf("ruleId", "typeId", "when", "effect"), path)
         val ruleId = str(fields, "ruleId", path).also { matches(it, RULE_ID, "$path.ruleId") }
         val typeId = str(fields, "typeId", path).also { matches(it, IDENTIFIER, "$path.typeId") }
         val effectPath = "$path.effect"
         val effect = obj(fields["effect"] ?: throw PackageFormatException(effectPath, "fehlt"), effectPath)
         val kind = str(effect, "kind", effectPath)
+        if (kind == "DECIDE") {
+            known(effect, setOf("kind", "decision", "explanation"), effectPath)
+            val decision = str(effect, "decision", effectPath).also { matches(it, CONSTANT, "$effectPath.decision") }
+            val explanation = str(effect, "explanation", effectPath)
+            if (explanation.length !in 1..2000) throw PackageFormatException("$effectPath.explanation", "nicht 1 bis 2000 Zeichen")
+            val condition = fields["when"]?.let { expr(it, "$path.when") }
+            if (condition != null && depth(condition) > MAX_EXPRESSION_DEPTH) {
+                throw PackageFormatException("$path.when", "tiefer als MAX_EXPRESSION_DEPTH")
+            }
+            return Rule(ruleId, typeId, Effect.Decide(decision, explanation), condition)
+        }
+        if ("when" in fields) throw PackageFormatException("$path.when", "allein bei DECIDE")
         if (kind != "SET_CALCULATED_ATTRIBUTE") {
-            if (kind in setOf("REJECT", "DECIDE", "REQUEST_ACTION")) {
+            if (kind in setOf("REJECT", "REQUEST_ACTION")) {
                 throw PackageFormatException("$effectPath.kind", "$kind ist auf diesem Weg nicht unterstützt")
             }
             throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
@@ -157,8 +231,7 @@ object RulePackageReader {
                 known(fields, setOf("op", "source", "name"), path)
                 if (str(fields, "source", path) != "resource") throw PackageFormatException("$path.source", "nicht resource")
                 val name = str(fields, "name", path)
-                if (name == "\$id") throw PackageFormatException("$path.name", "\$id ist auf diesem Weg nicht unterstützt")
-                matches(name, IDENTIFIER, "$path.name")
+                if (name != Expr.Attr.ID) matches(name, IDENTIFIER, "$path.name")
                 Expr.Attr(name)
             }
             in OPERATIONS -> {
@@ -184,13 +257,104 @@ object RulePackageReader {
                 ?: throw PackageFormatException("$path.value", "keine Ganzzahl im Bereich von 64 Bit")
             Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(number))
         }
-        "DECIMAL", "DATE", "DATETIME", "UUID", "ENUM" ->
+        "UUID" -> {
+            val text = strValue(value, "$path.value")
+            if (!UUID_FORM.matches(text)) throw PackageFormatException("$path.value", "keine UUID in Kleinschreibung")
+            Expr.Literal(AttributeType.UUID, TypedValue.Text(text))
+        }
+        "DECIMAL", "DATE", "DATETIME", "ENUM" ->
             throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
         else -> if (type.startsWith("LIST<")) {
             throw PackageFormatException("$path.type", "LIST ist auf diesem Weg nicht unterstützt")
         } else {
             throw PackageFormatException("$path.type", "unbekannter Typ")
         }
+    }
+
+    /** Prozessdefinition nach SPEC-462 in der Teilmenge des Wegs; Sprünge nennen einen späteren Schritt oder `END`. */
+    private fun process(json: JsonValue, path: String): ProcessDefinition {
+        val fields = obj(json, path)
+        known(fields, setOf("id", "trigger", "steps", "retryPolicy", "timeoutPolicy"), path)
+        val id = str(fields, "id", path).also { matches(it, RULE_ID, "$path.id") }
+        val triggerPath = "$path.trigger"
+        val trigger = obj(fields["trigger"] ?: throw PackageFormatException(triggerPath, "fehlt"), triggerPath)
+        known(trigger, setOf("eventType", "typeId", "change"), triggerPath)
+        if (str(trigger, "eventType", triggerPath) != OBJECT_CHANGED) {
+            throw PackageFormatException("$triggerPath.eventType", "auf diesem Weg allein $OBJECT_CHANGED")
+        }
+        val typeId = str(trigger, "typeId", triggerPath).also { matches(it, IDENTIFIER, "$triggerPath.typeId") }
+        val change = trigger["change"]?.let { strValue(it, "$triggerPath.change") }
+        if (change != null && change !in CHANGES) throw PackageFormatException("$triggerPath.change", "unbekannte Änderung")
+        val steps = arr(fields["steps"] ?: throw PackageFormatException("$path.steps", "fehlt"), "$path.steps")
+            .mapIndexed { index, item -> step(item, "$path.steps[$index]") }
+        if (steps.isEmpty()) throw PackageFormatException("$path.steps", "leer")
+        steps.groupBy { it.stepId }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
+            throw PackageFormatException("$path.steps", "stepId $it ist doppelt")
+        }
+        steps.forEachIndexed { index, step ->
+            val later = steps.drop(index + 1).map { it.stepId }.toSet() + ProcessDefinition.END
+            val targets = when (step) {
+                is Step.EvaluateRule -> listOfNotNull(step.next)
+                is Step.ApplyCommand -> listOfNotNull(step.next)
+                is Step.Branch -> {
+                    val on = steps.take(index).firstOrNull { it.stepId == step.on }
+                    if (on !is Step.EvaluateRule) throw PackageFormatException("$path.steps[$index].on", "kein früheres EVALUATE_RULE")
+                    listOf(step.then, step.otherwise)
+                }
+            }
+            targets.firstOrNull { it !in later }?.let {
+                throw PackageFormatException("$path.steps[$index]", "Sprung auf $it ist kein späterer Schritt")
+            }
+        }
+        val maxAttempts = fields["retryPolicy"]?.let { policy ->
+            val policyPath = "$path.retryPolicy"
+            known(obj(policy, policyPath), setOf("maxAttempts"), policyPath)
+            bounded(str(obj(policy, policyPath), "maxAttempts", policyPath), 1L..100L, "$policyPath.maxAttempts").toInt()
+        }
+        val stepTimeout = fields["timeoutPolicy"]?.let { policy ->
+            val policyPath = "$path.timeoutPolicy"
+            known(obj(policy, policyPath), setOf("stepTimeoutSeconds"), policyPath)
+            bounded(str(obj(policy, policyPath), "stepTimeoutSeconds", policyPath), 1L..86_400L, "$policyPath.stepTimeoutSeconds")
+        }
+        return ProcessDefinition(id, Trigger(OBJECT_CHANGED, typeId, change), steps, maxAttempts, stepTimeout)
+    }
+
+    private fun step(json: JsonValue, path: String): Step {
+        val fields = obj(json, path)
+        val stepId = str(fields, "stepId", path).also { matches(it, RULE_ID, "$path.stepId") }
+        val next = fields["next"]?.let { strValue(it, "$path.next") }
+        return when (val type = str(fields, "type", path)) {
+            "EVALUATE_RULE" -> {
+                known(fields, setOf("stepId", "type", "next", "ruleId"), path)
+                Step.EvaluateRule(stepId, next, str(fields, "ruleId", path).also { matches(it, RULE_ID, "$path.ruleId") })
+            }
+            "BRANCH" -> {
+                known(fields, setOf("stepId", "type", "on", "then", "otherwise"), path)
+                Step.Branch(stepId, str(fields, "on", path), str(fields, "then", path), str(fields, "otherwise", path))
+            }
+            "APPLY_COMMAND" -> {
+                known(fields, setOf("stepId", "type", "next", "commandType", "fields"), path)
+                val commandType = str(fields, "commandType", path)
+                val names = COMMANDS[commandType] ?: throw PackageFormatException("$path.commandType", "kein Befehl dieses Wegs")
+                val values = obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
+                if (values.keys != names) throw PackageFormatException("$path.fields", "nennt nicht genau die Felder von $commandType")
+                Step.ApplyCommand(stepId, next, commandType, values.mapValues { (name, value) -> expr(value, "$path.fields.$name") })
+            }
+            in NOT_SUPPORTED_STEPS -> throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
+            else -> throw PackageFormatException("$path.type", "unbekannter Step-Typ")
+        }
+    }
+
+    private fun bounded(text: String, range: LongRange, path: String): Long =
+        text.takeIf { COUNT.matches(it) }?.toLong()?.takeIf { it in range }
+            ?: throw PackageFormatException(path, "nicht zwischen ${range.first} und ${range.last}")
+
+    /** Ein Verstoß in [block] liegt in einer Prozessdefinition. */
+    private fun <T> invalidProcess(block: () -> T): T = try {
+        block()
+    } catch (failure: PackageFormatException) {
+        if (failure.processDefinition) throw failure
+        throw PackageFormatException(failure.path, failure.reason, processDefinition = true)
     }
 
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus die des tiefsten Arguments, bei `attr` ohne `path` 1. */

@@ -95,4 +95,24 @@ class RuleCheckerTest {
         assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, code { RuleChecker.checkTogether(first + sameTarget) })
         assertEquals(ErrorCode.RULE_CYCLE_DETECTED, code { RuleChecker.checkTogether(first + closing) })
     }
+
+    private val decide = """{"ruleId": "berichte", "typeId": "identity", "when": {"op": "eq", "args": [${attr("given_name")},
+        {"op": "literal", "type": "TEXT", "value": "Ada"}]}, "effect": {"kind": "DECIDE", "decision": "B", "explanation": "x"}}"""
+
+    private fun process(ruleId: String, identityId: String) = RulePackageReader.read(
+        """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"], "rules": [$decide,
+        ${rule("display_name", "display_name", attr("given_name"))}],
+        "processes": [{"id": "zuweisen", "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity"}, "steps": [
+          {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "$ruleId"},
+          {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {"identityId": $identityId,
+            "roleId": {"op": "literal", "type": "UUID", "value": "6f1c2a9e-3b57-4d0a-9c1e-8a4f2b7d5e10"}}}]}]}""".toByteArray(),
+    ).content
+
+    @Test
+    fun `DECIDE steht nicht im Graph, eine Definition nennt DECIDE und Felder vom Typ UUID`() {
+        val graph = RuleChecker.check(process("berichte", attr("${'$'}id")), snapshots)
+        assertEquals(listOf("display_name"), graph.map { it.ruleId })
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("display_name", attr("${'$'}id")), snapshots) })
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(process("berichte", attr("given_name")), snapshots) })
+    }
 }

@@ -18,6 +18,7 @@ enum class ErrorCode {
     RULE_PACKAGE_INTEGRITY_FAILED,
     RULE_SNAPSHOT_UNAVAILABLE,
     EVALUATION_ERROR,
+    PROCESS_DEFINITION_INVALID,
 }
 
 /** Abweisung eines Aufrufs; die Meldung nennt keine Attributwerte (SPEC-128). */

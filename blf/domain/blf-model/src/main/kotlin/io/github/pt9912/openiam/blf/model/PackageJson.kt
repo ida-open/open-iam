@@ -15,8 +15,12 @@ sealed interface JsonValue {
     data class Bool(val value: Boolean) : JsonValue
 }
 
-/** Verstoß gegen die Form der Paketdatei; `path` ist der Feldpfad (`$.rules[0].effect`), `reason` nennt keinen Wert. */
-class PackageFormatException(val path: String, val reason: String) : RuntimeException("$path: $reason")
+/**
+ * Verstoß gegen die Form der Paketdatei; `path` ist der Feldpfad (`$.rules[0].effect`), `reason` nennt keinen Wert.
+ * `processDefinition` ist wahr, wenn der Verstoß in einer Prozessdefinition liegt (`PROCESS_DEFINITION_INVALID`).
+ */
+class PackageFormatException(val path: String, val reason: String, val processDefinition: Boolean = false) :
+    RuntimeException("$path: $reason")
 
 /**
  * Lesen der Paketdatei nach SPEC-463 Nr. 2: UTF-8 ohne Byte-Order-Mark, JSON ohne Zahl und `null`, Schlüssel allein aus

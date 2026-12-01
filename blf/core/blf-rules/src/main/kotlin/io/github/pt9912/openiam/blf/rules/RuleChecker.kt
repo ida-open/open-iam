@@ -6,7 +6,10 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackage
+import io.github.pt9912.openiam.blf.model.Step
 
 /** Ein Attribut an einem Typ. */
 data class AttributeRef(val typeId: String, val attributeId: String)
@@ -17,16 +20,30 @@ data class RuleDependency(val packageId: String, val ruleId: String, val reads: 
 /**
  * Typprüfung eines Pakets gegen die Snapshots (SPEC-460 Nr. 5, SPEC-461 Nr. 2, SPEC-463 Nr. 1 b) und Nr. 5) und
  * Prüfung der Abhängigkeiten (SPEC-461 Nr. 2 a) und b)). Ein Verstoß ist [BlfException] mit `RULE_PACKAGE_REJECTED`
- * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert.
+ * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert. Eine Regel `DECIDE` führt ein
+ * `when` vom Typ `BOOLEAN` und steht nicht im `dependencyGraph`, weil sie nichts schreibt (SPEC-461 Nr. 4).
+ *
+ * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
+ * `schemaRefs`, `EVALUATE_RULE` nennt eine Regel `DECIDE` desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
+ * ist vom Typ `UUID` über das auslösende Objekt; ein Verstoß ist `PROCESS_DEFINITION_INVALID`.
  */
 object RuleChecker {
     /** Prüft Typen und Zyklen innerhalb des Pakets und liefert seinen `dependencyGraph`. */
     fun check(pkg: RulePackage, snapshots: (String) -> SchemaSnapshot?): List<RuleDependency> {
-        val graph = pkg.rules.mapIndexed { index, rule ->
+        val graph = pkg.rules.mapIndexedNotNull { index, rule ->
             val path = "$.rules[$index]"
             if (rule.typeId !in pkg.schemaRefs) reject(pkg, rule.ruleId, "$path.typeId", "fehlt in schemaRefs")
             val snapshot = snapshots(rule.typeId) ?: reject(pkg, rule.ruleId, "$path.typeId", "kein registrierter Typ")
             when (val effect = rule.effect) {
+                is Effect.Decide -> {
+                    rule.condition?.let { condition ->
+                        val type = typeOf(condition, snapshot, mutableSetOf()) { exprPath, reason ->
+                            reject(pkg, rule.ruleId, "$path.when$exprPath", reason)
+                        }
+                        if (type != AttributeType.BOOLEAN) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
+                    }
+                    null
+                }
                 is Effect.SetCalculated -> {
                     val target = snapshot.attributes[effect.attributeId]
                     if (target == null || !target.calculated) {
@@ -42,8 +59,33 @@ object RuleChecker {
             }
         }
         pkg.schemaRefs.firstOrNull { snapshots(it) == null }?.let { reject(pkg, null, "$.schemaRefs", "kein registrierter Typ $it") }
+        pkg.processes.forEachIndexed { index, process -> checkProcess(pkg, process, "$.processes[$index]", snapshots) }
         checkTogether(graph)
         return graph
+    }
+
+    private fun checkProcess(pkg: RulePackage, process: ProcessDefinition, path: String, snapshots: (String) -> SchemaSnapshot?) {
+        fun invalid(at: String, reason: String): Nothing =
+            throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "${pkg.packageId}/${process.id} $at: $reason")
+        val typeId = process.trigger.typeId
+        if (typeId !in pkg.schemaRefs) invalid("$path.trigger.typeId", "fehlt in schemaRefs")
+        val snapshot = snapshots(typeId) ?: invalid("$path.trigger.typeId", "kein registrierter Typ")
+        process.steps.forEachIndexed { index, step ->
+            val stepPath = "$path.steps[$index]"
+            when (step) {
+                is Step.EvaluateRule -> {
+                    val rule: Rule? = pkg.rules.firstOrNull { it.ruleId == step.ruleId }
+                    if (rule == null || rule.effect !is Effect.Decide || rule.typeId != typeId) {
+                        invalid("$stepPath.ruleId", "keine Regel DECIDE des Pakets zum Typ des Auslösers")
+                    }
+                }
+                is Step.ApplyCommand -> step.fields.forEach { (name, expr) ->
+                    val type = typeOf(expr, snapshot, mutableSetOf()) { exprPath, reason -> invalid("$stepPath.fields.$name$exprPath", reason) }
+                    if (type != AttributeType.UUID) invalid("$stepPath.fields.$name", "nicht UUID")
+                }
+                is Step.Branch -> Unit
+            }
+        }
     }
 
     /**
@@ -88,7 +130,9 @@ object RuleChecker {
 
         return when (expr) {
             is Expr.Literal -> expr.type
-            is Expr.Attr -> {
+            is Expr.Attr -> if (expr.name == Expr.Attr.ID) {
+                AttributeType.UUID
+            } else {
                 val declaration = snapshot.attributes[expr.name] ?: fail("", "kein Attribut des Typs")
                 reads += AttributeRef(snapshot.typeId, expr.name)
                 declaration.type
