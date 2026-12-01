@@ -102,3 +102,15 @@ stempel-treiber: ## Merge-Treiber fuer stempel/ einrichten, die eigene Seite ble
 stempel-check: | test $(TOOL_CHECKS)
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
+
+# Skalierungsmessung der Neuberechnung (SPEC-203 Nr. 2, LH-QA-06). Ein Werkzeug, kein Gate; Protokoll nach PROTOKOLL.
+.PHONY: skalierungsmessung
+
+PROTOKOLL ?= build/skalierungsmessung.txt
+AUFTRAEGE ?= 10000
+LAEUFE ?= 5
+VARIANTEN ?= VORRAT JE_TRANSAKTION
+
+skalierungsmessung: ## Neuberechnung mit einem und zwei Worker-Replikaten gegen PostgreSQL aus Docker Compose; braucht Docker, Images beim ersten Lauf mit Netz — KEIN Gate
+	@mkdir -p "$(dir $(PROTOKOLL))"
+	@bash tools/repo/skalierungsmessung.sh "$(PROTOKOLL)" "$(AUFTRAEGE)" "$(LAEUFE)" "$(VARIANTEN)"
