@@ -1,0 +1,2 @@
+exit=1
+FAIL HEX-02 open-iam-identity iam/application/open-iam-identity/build.gradle.kts io.opentelemetry:opentelemetry-exporter-otlp

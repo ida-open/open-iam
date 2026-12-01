@@ -1,0 +1,4 @@
+exit=0
+PASS HEX-01 blf-engine blf/core/blf-engine/build.gradle.kts :blf-persistence-postgresql exceptionId=AUS-902
+PASS HEX-01 blf-engine blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Rechner.kt:3 io.github.pt9912.openiam.fixture.persistence.Speicher exceptionId=AUS-902
+PASS HEX-01 blf-engine blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Rechner.kt io.github.pt9912.openiam.fixture.persistence.Speicher exceptionId=AUS-902

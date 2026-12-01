@@ -1,0 +1,2 @@
+exit=1
+FAIL HEX-02 open-iam-provisioning iam/application/open-iam-provisioning/build.gradle.kts com.unboundid:unboundid-ldapsdk

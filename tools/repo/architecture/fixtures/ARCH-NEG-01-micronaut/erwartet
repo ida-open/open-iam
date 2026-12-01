@@ -1,0 +1,2 @@
+exit=1
+FAIL HEX-02 blf-process blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/fixture/process/Technik.kt:3 io.micronaut.context.BeanContext
