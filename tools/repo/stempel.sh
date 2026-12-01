@@ -91,8 +91,18 @@ einheit_hash() {
 	shift 4
 	HASH="" GRUND=""
 	local -a felder=("$FORMAT" "$kennung" "$os" "$arch") pfade=()
-	liste "$TMP/ignoriert" -C "$wurzel" ls-files -oi --exclude-standard --directory -z -- "$@"
-	mapfile -d '' pfade <"$TMP/ignoriert"
+	# `--directory` meldet bei einem Glob-Pfad jedes ignorierte Verzeichnis des Baums; Glob-Pfade laufen deshalb ohne.
+	local -a einfach=() glob=()
+	for pfad in "$@"; do
+		case "$pfad" in ':(glob)'*) glob+=("$pfad") ;; *) einfach+=("$pfad") ;; esac
+	done
+	: >"$TMP/ignoriert.e"
+	: >"$TMP/ignoriert.g"
+	[ "${#einfach[@]}" -eq 0 ] ||
+		liste "$TMP/ignoriert.e" -C "$wurzel" ls-files -oi --exclude-standard --directory -z -- "${einfach[@]}"
+	[ "${#glob[@]}" -eq 0 ] || liste "$TMP/ignoriert.g" -C "$wurzel" ls-files -oi --exclude-standard -z -- "${glob[@]}"
+	mapfile -d '' pfade <"$TMP/ignoriert.e"
+	mapfile -d '' -O "${#pfade[@]}" pfade <"$TMP/ignoriert.g"
 	for pfad in "${pfade[@]}"; do
 		case "/$pfad/" in
 		*/build/* | */.gradle/* | */.kotlin/*) ;;
@@ -281,8 +291,9 @@ plan() {
 		if [ "${ENTSCHEIDUNG[$kennung]}" != uebernommen ]; then
 			rm -rf "${root:?}/$verz/build/test-results/${task##*:}"
 		fi
-		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$kennung" "$task" "$verz" "${ENTSCHEIDUNG[$kennung]}" "${H[$kennung]}" \
-			"${G[$kennung]}" >>"$lauf/plan.neu"
+		# Ein leeres Feld steht als `-`: Tab gehoert zum IFS-Leerraum, zwei Tabs hintereinander liest read als einen Trenner.
+		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$kennung" "$task" "$verz" "${ENTSCHEIDUNG[$kennung]}" "${H[$kennung]:--}" \
+			"${G[$kennung]:--}" >>"$lauf/plan.neu"
 	done
 	mv "$lauf/plan.neu" "$lauf/plan"
 }
