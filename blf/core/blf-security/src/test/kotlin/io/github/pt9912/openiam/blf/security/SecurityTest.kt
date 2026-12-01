@@ -77,6 +77,19 @@ class SecurityTest {
     }
 
     @Test
+    fun `FAILED traegt allein POLICY_UNAVAILABLE oder POLICY_LIMIT_EXCEEDED, jeder andere Code gilt als unbekannt`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        fun failed(code: ErrorCode?) = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.FAILED, code) }
+        val codes = listOf(ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OBJECT_NOT_FOUND, ErrorCode.ACCESS_DENIED, null).map {
+            assertThrows<BlfException> { step(failed(it)).authorize(tx, caller, question) }.code
+        }
+        assertEquals(
+            listOf(ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_UNAVAILABLE),
+            codes,
+        )
+    }
+
+    @Test
     fun `die Kette beginnt mit dem Hash der Mandantenkennung und verknuepft jedes Glied mit dem vorigen`() {
         var head = AuditHead(null, null)
         val records = mutableListOf<AuditRecord>()

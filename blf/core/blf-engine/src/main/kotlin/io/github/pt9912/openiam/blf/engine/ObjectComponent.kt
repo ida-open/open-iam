@@ -67,7 +67,7 @@ class ObjectComponent(
     }
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult {
-        val tenantId = checkForm(context, command.commandId)
+        val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             authorization.authorize(tx, caller, listOf(Question(OBJECT_CREATE, Resource(ResourceKind.NEW, command.typeId))))
@@ -82,7 +82,7 @@ class ObjectComponent(
     }
 
     override fun update(context: SecurityContext, command: ObjectUpdate): ObjectWriteResult {
-        val tenantId = checkForm(context, command.commandId)
+        val tenantId = checkForm(context, command.commandId, command.typeId, command.properties.keys)
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             val snapshot = catalog.snapshot(command.typeId)
@@ -111,7 +111,7 @@ class ObjectComponent(
     }
 
     override fun get(context: SecurityContext, typeId: String, objectId: UUID): ObjectInstance {
-        val tenantId = checkForm(context, commandId = null)
+        val tenantId = checkForm(context, commandId = null, typeId = typeId, attributeIds = emptySet())
         return transaction(tenantId) { tx ->
             val caller = authorization.resolve(tx, context, LockMode.SHARED)
             val snapshot = catalog.snapshot(typeId)
@@ -122,12 +122,24 @@ class ObjectComponent(
         }
     }
 
-    /** Prüft ohne Zugriff auf die Datenhaltung: Mandantenkontext und Form der Kennungen (SPEC-440 Nr. 5). */
-    private fun checkForm(context: SecurityContext, commandId: String?): TenantId {
+    /**
+     * Prüft ohne Zugriff auf die Datenhaltung: Mandantenkontext und Form der Kennungen (SPEC-440 Nr. 5). Eine `typeId`
+     * oder `attributeId` außerhalb der Form nach SPEC-253 Nr. 2 weist ohne Audit-Ereignis ab; in ein Ereignis gelangt
+     * damit allein eine Kennung dieser Form (SPEC-123 f)).
+     */
+    private fun checkForm(
+        context: SecurityContext,
+        commandId: String?,
+        typeId: String,
+        attributeIds: Set<String>,
+    ): TenantId {
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         if (commandId != null && !COMMAND_ID.matches(commandId)) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "commandId hat nicht die Form nach SPEC-443 Nr. 1")
+        }
+        if (!IDENTIFIER.matches(typeId) || attributeIds.any { !IDENTIFIER.matches(it) }) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Kennung hat nicht die Form nach SPEC-253 Nr. 2")
         }
         return TenantId(tenant)
     }
@@ -277,5 +289,8 @@ class ObjectComponent(
         const val AUDIT_UPDATE = "OBJECT_UPDATE"
 
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
+
+        /** `typeId` und `attributeId`: `[a-z][a-z0-9_]*` mit höchstens `IDENTIFIER_MAX_LENGTH` = 40 Zeichen (SPEC-262). */
+        private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
     }
 }

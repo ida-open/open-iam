@@ -170,6 +170,22 @@ class ObjectComponentTest {
     }
 
     @Test
+    fun `typeId und attributeId ausserhalb der Form weisen vor jedem Zugriff ab, ohne Ereignis`() {
+        val name = "Ada Lovelace <ada@example.org>"
+        val long = "a".repeat(41)
+        val codes = listOf(
+            { component.create(writer, ObjectCreation("c-1", name, emptyMap())) },
+            { component.create(writer, ObjectCreation("c-1", long, emptyMap())) },
+            { component.create(writer, ObjectCreation("c-1", "identity", mapOf(name to TypedValue.Text("x")))) },
+            { component.update(writer, ObjectUpdate("c-1", name, UUID.randomUUID(), 1, emptyMap())) },
+            { component.get(writer, name, UUID.randomUUID()) },
+        ).map { call -> assertThrows<BlfException> { call() }.code }
+        assertEquals(List(5) { ErrorCode.SCHEMA_VALIDATION_FAILED }, codes)
+        assertEquals(0, unitOfWork.attempts)
+        assertTrue(state.audit.isEmpty())
+    }
+
+    @Test
     fun `veraltete erwartete Version ist OBJECT_VERSION_CONFLICT`() {
         val created = create()
         val error = assertThrows<BlfException> {
