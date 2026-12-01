@@ -1,6 +1,6 @@
 # ADR-0069: a-check allein als Prüfer von `architecture-check`
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-01
 
@@ -546,7 +546,8 @@ Design-Review der ersten Fassung vom 2026-12-01 (3 HIGH, 9 MEDIUM, 3 LOW, 4 INFO
 | 2026-12-01 | Proposed. Anlass: Auftrag des Operators der Maschinengruppe, mit a-check auszukommen, und die Abdeckungstabelle zu a-check `v0.24.0`. Architect-Lauf auf w1 | [`belege/0014/a-check-abdeckung/`](belege/0014/a-check-abdeckung/README.md) |
 | 2026-12-01 | Fassung nach der Durchsicht, weiter Proposed: `constructs` für JDK-Technik, zweite Rolle und Sperrliste der Typmodule; Ausgang für `THR-031`; §Umfang der Ablösung; neunzehn Beispiele; Stempel-Eingang mit gelesenem Baum; Gegenlauf an den Entwurf 0070; Lesart des Lastenhefts als Teil der Annahme; Issue-Nummern von a-check. Architect-Lauf in getrenntem Kontext, je Befund §Durchsicht | Review-Report vom 2026-12-01 auf dem Zweig `review-0069` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-01 | Nachzug aus dem Abgleich der Fassung, weiter Proposed: N-1 — `THR-031` gemindert mit Grenze nach SPEC-039, ein hoher Rest per `RiskAcceptance` nach SPEC-056 statt per ADR-Annahme; Zone der Sperrliste als Liste, Beispiel 18 je Typmodul | Abgleich vom 2026-12-01 auf dem Zweig `review-0069` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
-| 2026-12-01 | Priorität der a-check-Issues nach dem Lastenheft statt nach der Spezifikation: P1 #14, #15, #16; P2 #19, #20, #21, #23; P3 #22, #24; für dieses Gate nicht benötigt #13, #17, #18 |
+| 2026-12-01 | Priorität der a-check-Issues nach dem Lastenheft statt nach der Spezifikation: P1 #14, #15, #16; P2 #19, #20, #21, #23; P3 #22, #24; für dieses Gate nicht benötigt #13, #17, #18 | — |
+| 2026-12-01 | Accepted. Die Lesart des Lastenhefts nach Nr. 6 trägt die Freigabe des Operators der Maschinengruppe, offene Fragen nach den Empfehlungen der Maschinen zu entscheiden; Abgleich des Reviews ohne offenen Befund | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
