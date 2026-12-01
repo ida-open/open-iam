@@ -73,7 +73,8 @@ Wir wählen **einen Driven Port für führende Quellen mit einem ausgelieferten 
 Planung ohne Wirkung und anschließendes Anwenden je Identität, und die Bestandsaufnahme als rein lesende Operation mit
 bestätigtem Zuordnen**.
 
-1. **Port.** `IdentitySource` liegt in `open-iam-identity` und liefert den Vollbestand als benannte Textfelder mit einem
+1. **Port.** `IdentitySource` liegt im Port-Modul `open-iam-api`, genutzt von `open-iam-identity`
+   ([ADR-0067](0067-port-module-und-domain-modelle.md)), und liefert den Vollbestand als benannte Textfelder mit einem
    Digest. Typen, Werte und Abgleich prüft das Framework, nicht der Adapter. Ausgeliefert werden `open-iam-source-csv`
    und der Adapter für SAP SuccessFactors ([ADR-0066](0066-sap-successfactors-quelle-und-ziel.md)); weitere Quellen sind
    eigene Adapter mit den Vertragsfällen des Testkits
@@ -185,3 +186,4 @@ Erneut prüfen, wenn
 |---|---|---|
 | 2026-11-28 | Proposed | — |
 | 2026-12-01 | Zweiter ausgelieferter Quell-Adapter, Port erweitert | [ADR-0066](0066-sap-successfactors-quelle-und-ziel.md) |
+| 2026-12-01 | Ort des Ports: Port-Modul `open-iam-api` | [ADR-0067](0067-port-module-und-domain-modelle.md) |

@@ -159,8 +159,9 @@ Abgleich, Paginierung und die Zuordnung von Antworten zu Fehlerklassen**.
    Paginierung des Zielbestands ([`SPEC-140`](../../../spec/specification.md#spec-140--paginierung-des-zielbestands))
    sowie Zugangsdaten, Transportabsicherung und Redaction
    ([`SPEC-141`](../../../spec/specification.md#spec-141--zugangsdaten-transportabsicherung-und-redaction)) sind
-   familienunabhängig. Die Zustandsmaschine ist für alle Familien dieselbe: Port und Zustandsmaschine liegen im
-   IAM-Modul `open-iam-provisioning`, nicht im BLF-Kern
+   familienunabhängig. Die Zustandsmaschine ist für alle Familien dieselbe: Sie liegt im IAM-Modul
+   `open-iam-provisioning`, der Port im Port-Modul `open-iam-api`
+   ([ADR-0067](0067-port-module-und-domain-modelle.md)), beide nicht im BLF-Kern
    ([`ARC-005`](../../../spec/architecture.md#1-komponenten-übersicht),
    [`ARC-043`](../../../spec/architecture.md#arc-043--provisionierungszustandsmaschine),
    [`SPEC-110`](../../../spec/specification.md#spec-110--iam-artefaktmatrix),
@@ -894,3 +895,4 @@ Entscheidung 17.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-21 | Proposed | — |
+| 2026-12-01 | Ort des Ports: Port-Modul `open-iam-api` | [ADR-0067](0067-port-module-und-domain-modelle.md) |
