@@ -266,7 +266,7 @@ object Steuerung {
             ),
             Triple(
                 "Ereignis des Zurueckschreibens fehlt",
-                "UPDATE blf_audit SET rule_package_id = NULL WHERE $zurueck",
+                "UPDATE blf_audit SET rule_package_id = NULL, rule_package_version = NULL WHERE $zurueck",
                 "ohne_ereignis_des_zurueckschreibens=",
             ),
             Triple("Auftrag offen", "UPDATE blf_recalculation_job SET status = 'PENDING' WHERE object_id = $erste", "restbestand="),
