@@ -55,12 +55,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Modulgraph und Importverbote: `ARCH-NEG-01`, `-02`, `-08`, `-09`, `-10` und `-18` lassen `make
+- [ ] Modulgraph und Importverbote: `ARCH-NEG-01`, `-02`, `-08`, `-09`, `-10`, `-18` und `-21` lassen `make
       architecture-check` mit Exit 1 fehlschlagen; das Target hängt an `GATE_CHECKS`
       ([LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
       [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)).
-- [ ] Hexagon-Regeln `HEX-01` bis `HEX-05` je Rolle und Paket (`SPEC-279`): `ARCH-NEG-14` bis `-17` sind rot; ein
-      Modul ohne Rolle ist Exit 2
+- [ ] Hexagon-Regeln `HEX-01` bis `HEX-05` je Rolle und Paket (`SPEC-279`): `ARCH-NEG-14` bis `-17` und `-22` sind
+      rot; ein Modul ohne Rolle ist Exit 2
       ([LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)).
 - [ ] Bericht als JSON und JUnit XML mit Regel-ID, Modul, Datei und verletzter Abhängigkeit; Ausnahmen nur nach
       `SPEC-080`, eine abgelaufene (`ARCH-NEG-06`) blockiert
@@ -139,6 +139,12 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
   und `blf-api`) und den Satz zu den Regel-IDs `SPEC-076.d` bis `SPEC-076.g`, `SPEC-082` das Fixture `ARCH-NEG-21`
   (`open-iam-domain` → `blf-engine`); eigener Commit an `spec/`. Der Modulgraph meldet die Kante als
   `SPEC-076.g`.
+- **Folgepflicht aus [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md):** neben F-7 das Fixture `ARCH-NEG-22`
+  für `HEX-04` (ein Connector an `open-iam-provisioning`), im selben Commit an `spec/` samt Zeile `HEX-04` in
+  `SPEC-279` Nr. 4. Mit dem Zuschnitt aus `slice-039` gehört die Referenzanwendung als Komposition in Rollen,
+  Verzeichnisse und `composition_root` von `.a-check.yml`; die Port-Schichten in `.a-check.yml` nennen das Modul,
+  sonst weist `port-locality` jeden Import eines Kern-Ports aus den IAM-Modulen ab (a-check-Regel, die die Überführung
+  nicht zuordnet: Exit 2).
 - **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
   Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
   draußen (§1).
