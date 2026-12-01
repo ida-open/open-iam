@@ -120,6 +120,10 @@ vom Host vergebenen Port an `127.0.0.1`, fährt den Test und entfernt die Umgebu
 ersten Lauf, den JDBC-Treiber `make build-fetch`; danach läuft der Durchstich ohne Netz. `make test` übersetzt ihn,
 führt ihn aber nicht aus.
 
+Ihr eigenes Regelpaket liefert die Referenzanwendung unter `src/main/resources/regelpakete/` als Datei nach SPEC-463.
+Der Durchstich übergibt und aktiviert es je Mandant über `RuleCatalogPort`; der Worker der Neuberechnung läuft je
+Instanz der Komposition (`Basiskomposition.worker`), gestartet vom Aufrufer.
+
 ## IDE und direkter Aufruf von `gradlew`
 
 `make` ist der geprüfte Weg. Wer `gradlew` oder eine IDE direkt nutzt, muss die zweite JDK selbst nennen, sonst

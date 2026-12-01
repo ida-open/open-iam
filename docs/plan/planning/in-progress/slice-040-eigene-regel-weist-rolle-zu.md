@@ -168,6 +168,21 @@ Benannt statt gebaut, Nummer für Nummer (was nicht genannt ist, ist gebaut):
 - `SPEC-446`: Nr. 2 Schemaressourcen (die Tabellen stehen in `durchstich.sql`); Nr. 3 von `RecordStore` allein `get`,
   `insert`, `update` und `find` über den Primärschlüssel mit `equals` und `limit`.
 
+Fortgeschrieben nach dem Code (Schritt 5 → 4):
+
+- Der Auftrag führt `typeId`, weil die Objekte je Typ in eigenen Tabellen liegen; `SPEC-004` nennt es seitdem.
+- Absicherung von Abschluss und Fehlerpfad allein durch das Compare-and-Set auf die `leaseVersion`. Eine zweite
+  Prüfung der `leaseVersion` unter der Zeilensperre machte jede der beiden Stellen bei einer Mutation wirkungslos.
+- `activate` mit einem Stand, den der Katalog nicht entgegengenommen hat (auch mit anderem Digest), ist
+  `RULE_PACKAGE_INTEGRITY_FAILED`; `SPEC-041` e) nennt den Code für einen falschen Digest, für einen unbekannten
+  Stand nennt die Spezifikation keinen. Eine Form der Kennungen außerhalb von `SPEC-463` Nr. 1 a) und 4 weist vor der
+  Transaktion ohne Ereignis ab, wie die Formprüfung der Object-Komponente.
+- `rulePackageId` und `rulePackageVersion` gehen in den Hash eines Kettenglieds allein ein, wo das Ereignis sie führt;
+  den kanonischen Inhalt legt die Spezifikation weiter nicht fest (offene Spec-Lücke aus der Closure von `slice-039`).
+- Grenze von `TenantRegistry.list`: Das Auslassen von `DELETED` prüft kein Fall; der Läufer arbeitet allein in
+  Mandanten in `ACTIVE`.
+- Den Worker hält `close` per Unterbrechung des Fadens an; ein laufender JDBC-Aufruf endet davor regulär.
+
 Tests (Belege der DoD):
 
 - DoD 1: Lesen, kanonische Form (Digest von `SPEC-464`) und Abweisungen in `blf-model`; Typ- und Zyklusprüfung in
