@@ -5,8 +5,9 @@
 Rot heißt: Ein Werkzeug eines Inventars fehlt, weicht vom Soll ab oder hat die Fähigkeit nicht, die ein Skript
 braucht. Das ist ein Befund über die Umgebung, nicht über den Inhalt des Repositorys. Die Prüfung steht in `make gates`
 vor den übrigen Checks. Die vier Werkzeugprüfungen unten laufen vor jedem inhaltlichen Check, durch Ordnungskanten in
-`repo.mk`, auch mit `make -j`; ein inhaltlicher Check, einzeln aufgerufen, fährt sie ebenso zuerst. Prüfformen,
-Vergleich und Ausgänge legt [`SPEC-487`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest.
+`repo.mk`, auch mit `make -j`; ein Check aus `make gates`, einzeln aufgerufen, fährt sie ebenso zuerst. Außerhalb der
+Gate-Kette liegen `make docs-check` und die `doc-*`-Targets; sie laufen ohne Werkzeugprüfung. Prüfformen, Vergleich
+und Ausgänge legt [`SPEC-487`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) fest.
 
 ## Inventar und Soll
 

@@ -107,8 +107,9 @@ Zeile.
 - `.harness/baseline/` ist vendored und wird nicht von Hand geändert; `make baseline-verify` hält es gegen `SHA256SUMS`.
 - `harness/mk/` und `harness/mk/ai-harness-init.md` schreibt das Werkzeug neu; eigene Targets gehören nach `repo.mk`.
 - Die Gates laufen am Rechner und ohne Netz; er braucht die Werkzeuge der Inventare, das mit `make dcheck-fetch`
-  abgelegte d-check, für `make test` die gepinnten JDKs und das mit `make build-fetch` Geholte. `.viper.sh` legt
-  alles an. Testumgebungen laufen mit Docker Compose. Keine Zugangsdaten, Schlüssel oder Tokens im Repo.
+  abgelegte d-check, alle Werkzeuge aus `tools/repo/tool-pins.txt` und das mit `make build-fetch` Geholte.
+  `.viper.sh` legt alles an. `make docs-check` kommt ohne die Build-Werkzeuge aus.
+  Testumgebungen laufen mit Docker Compose. Keine Zugangsdaten, Schlüssel oder Tokens im Repo.
 
 ## Minimal agent workflow
 

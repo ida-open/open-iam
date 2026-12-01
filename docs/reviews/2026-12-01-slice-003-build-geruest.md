@@ -108,3 +108,49 @@ verlangt mehr als die zugesagte Mindestversion
 
 **Übergabe:** Findings an den Implementer; F-1 bei Widerspruch an den Architect. Die Finding-Klassen gehen in die
 Slice-Closure §7. DoD- und Spec-Konformität prüft der Verifier.
+
+## Nachschau
+
+**Gegenstand:** Commits `8027709` und `4458109` · **Datum:** 2026-12-01 · Proben in Klonen im Scratchpad.
+
+### Frühere Findings
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | behoben | `make build-tools-verify` steht in den Gates. Falsche Patch-Version der JDK, falsche `shellcheck`-Version, fehlendes Werkzeug und Eintrag ohne Prüfweg: Exit 1; fehlerhafte oder leere Pin-Datei und fehlende Verknüpfung: Exit 2 |
+| F-2 | behoben | `blf-micronault=25` und `blf-bom=25` brechen den Build. Eine gelöschte Zeile `blf-micronaut=25` bleibt grün: den Wert selbst hält kein Test |
+| F-3 | behoben | Anderer Pfad auf erreichbarem Host: `ConnectException` am geschlossenen Port, kein Abruf |
+| F-4 | behoben | Plan §3 führt nur den Ort von `blf-model` als umgesetzt |
+| F-5 | behoben | Das Argument-Array ist nie leer; nicht mit alter Bash ausgeführt |
+| F-7 | behoben | `GRADLE_OPTS`, `JAVA_OPTS`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`, `_JAVA_OPTIONS` mit abgeschalteter Prüfung: jeweils rot |
+| F-6, F-8, F-9 | mit Träger | Grenze in `gradle.sh` und `SPEC-487`; Zeile in slice-004; Risiko in slice-003 §6 |
+
+### Vorgaben des Nutzers
+
+- **Werkzeugprüfung als Gate:** erfüllt; geprüft wird jeder Eintrag von `tools/repo/tool-pins.txt` und Gradle.
+- **Vor jedem inhaltlichen Check, auch mit `make -j`:** für die Gate-Kette erfüllt. Mit falscher `shellcheck`-Version
+  startete unter `make -j8 gates`, `make -k -j8 gates` und bei einzelnem Aufruf von `test`, `docs-check-host` und
+  `baseline-verify` kein inhaltlicher Check. Außerhalb der Kette siehe N-1.
+- **`build-fetch` ohne Tests:** erfüllt; ein roter Test mit Marker-Datei lief nicht, unter `make test` lief er.
+- **`.viper.sh` installiert nur:** siehe N-3.
+
+### `SPEC-487`
+
+Geprüft, ohne Befund: Ordnung, Exit-Codes des Skripts, Netzlosigkeit und Grenzen passen zum Verhalten; die Historie hat
+ihre Zeile; keine ADR und kein Slice genannt. Über `make` erscheint jeder Fehler als Exit 2 von `make`.
+
+### Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | LOW | `make docs-check` lief bei falscher Werkzeugversion mit Exit 0 ohne jede Werkzeugprüfung; ebenso stehen die `doc-*`-Targets außerhalb der Ordnungskanten. Der Sensor-Text sagt „ein inhaltlicher Check, einzeln aufgerufen, fährt sie ebenso zuerst". | Vorgabe des Nutzers, `SPEC-487` | `harness/sensors/environment-check.md` · „ein inhaltlicher Check, einzeln aufgerufen" | ja — Mutationsprobe | Zusage weiter als ihre Durchsetzung |
+| N-2 | LOW | Die Gates brauchen jetzt alle gepinnten Werkzeuge, auch Maven, `shellcheck` und `bats`; §Safety nennt weiter nur „für `make test` die gepinnten JDKs". | Maintainability | `harness/README.md` · „für `make test` die gepinnten JDKs" | nein | Doku nach neuem Gate nicht nachgezogen |
+| N-3 | INFO | `.viper.sh` ist bis auf einen Kommentar unverändert und vergleicht beim Einrichten weiter Versionen; `SPEC-487` sagt das so. Heißt „installiert nur" auch „prüft nicht", ist die Vorgabe offen. Zu klären mit dem Nutzer. | Vorgabe des Nutzers | `.viper.sh` · „Zusage: Exit 0 nur, wenn jedes Werkzeug" | nein | Auslegung einer Vorgabe offen |
+
+**Offen, nur genannt:** `AGENTS.md` §3.1 sagt weiter „ein Gate dafür gibt es noch nicht" und führt
+`make build-tools-verify` nicht. Die Änderung braucht die Zustimmung des Nutzers.
+
+### Verdikt der Nachschau
+
+Aus dem Review blockiert nichts den Abschluss des Slice: kein offenes HIGH oder MEDIUM. N-1 bis N-3 und `AGENTS.md`
+§3.1 gehören mit Ausgang in die Closure-Notiz. Die DoD prüft der Verifier.
