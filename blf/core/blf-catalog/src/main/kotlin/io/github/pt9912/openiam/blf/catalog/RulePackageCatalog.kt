@@ -41,7 +41,8 @@ import java.util.UUID
  * `submit`: Berechtigung `rulepackage.submit` (mandantenweit), dann Lesen (SPEC-463 Nr. 1 bis 4), Typ- und
  * Zyklusprüfung des Pakets; erst danach vergibt dieselbe Transaktion `sequence` und speichert Entgegennahme mit
  * kanonischer Form und Lifecycle `DRAFT`. Ein schon entgegengenommener Stand behält seine `sequence`; ein anderer Digest
- * zu einer je aktivierten `(packageId, version)` ist `RULE_PACKAGE_INTEGRITY_FAILED`.
+ * zu einer je aktivierten `(packageId, version)` ist `RULE_PACKAGE_INTEGRITY_FAILED`, bei der Übergabe wie bei der
+ * Aktivierung; zu `(packageId, version)` ist so höchstens ein Stand je aktiviert.
  *
  * `activate`: Berechtigung `rulepackage.activate`, je Mandant serialisiert über die Sperre des Zählers. Ein unbekannter
  * Stand ist `RULE_PACKAGE_INTEGRITY_FAILED`, der schon aktive bleibt ohne Wirkung, eine `sequence` nicht über der
@@ -62,8 +63,13 @@ class RulePackageCatalog(
     snapshots: Collection<SchemaSnapshot>,
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
+    private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
 ) : RuleCatalogPort, CatalogView {
     private val types = StaticCatalog(snapshots)
+
+    init {
+        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
+    }
 
     override fun snapshot(typeId: String): SchemaSnapshot? = types.snapshot(typeId)
 
@@ -90,9 +96,7 @@ class RulePackageCatalog(
             val stand = if (known != null) {
                 RuleStand(packageId, version, read.digest, long(known, "sequence"))
             } else {
-                val activated = records.find(tx, tenantId, LIFECYCLE, listOf(text(packageId), text(version)), LIMIT)
-                    .any { it.fields["status"] != text(DRAFT) && it.fields["digest"] != text(read.digest) }
-                if (activated) {
+                if (otherDigestActivated(tx, tenantId, packageId, version, read.digest)) {
                     throw rejection.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
                 }
                 val sequence = nextSequence(tx, tenantId)
@@ -137,6 +141,9 @@ class RulePackageCatalog(
                 return@transaction stand
             }
             val rejected = Rejection(caller, packageId, sequence)
+            if (otherDigestActivated(tx, tenantId, packageId, version, digest)) {
+                throw rejected.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
+            }
             if (state != null && sequence <= long(state, "highest_sequence")) {
                 throw rejected.of(ErrorCode.RULE_PACKAGE_SUPERSEDED, "sequence nicht über der höchsten aktivierten")
             }
@@ -181,6 +188,11 @@ class RulePackageCatalog(
             ?: return null
         return RuleStandContent(RuleStand(packageId, version, digest, long(receipt, "sequence")), text(receipt, "content"))
     }
+
+    /** SPEC-041 g) (3): Zu `(packageId, version)` ist schon ein Stand mit anderem Digest aktiviert worden. */
+    private fun otherDigestActivated(tx: Transaction, tenantId: TenantId, packageId: String, version: String, digest: String): Boolean =
+        records.find(tx, tenantId, LIFECYCLE, listOf(text(packageId), text(version)), LIMIT)
+            .any { it.fields["status"] != text(DRAFT) && it.fields["digest"] != text(digest) }
 
     private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> {
         val receipt = records.get(tx, tenantId, RECEIPT, listOf(text(stand.packageId), text(stand.version), text(stand.digest)), LockMode.NONE)
@@ -251,18 +263,30 @@ class RulePackageCatalog(
     /** Wie die Object-Komponente: Abweisung zurückrollen, Ereignis in neuer Transaktion, dann der Code (SPEC-442 Nr. 1). */
     private fun <T> transaction(tenantId: TenantId, work: (Transaction) -> T): T {
         val rejected = try {
-            return persistence { unitOfWork.execute(TransactionScope.Tenant(tenantId), work) }
+            return attempts(tenantId, work)
         } catch (rejection: AuditedRejection) {
             rejection
         }
-        persistence { unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx -> audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejected.event)) } }
+        attempts(tenantId) { tx -> audit.append(tx, TransactionScope.Tenant(tenantId), listOf(rejected.event)) }
         throw rejected.failure
     }
 
-    private fun <T> persistence(block: () -> T): T = try {
-        block()
-    } catch (failure: TransactionFailed) {
-        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+    /**
+     * Führt [work] aus und bei `CONFLICT` erneut, insgesamt höchstens [maxAttempts] mal; danach, bei `UNAVAILABLE` und
+     * bei `OUTCOME_UNKNOWN` ist das Ergebnis `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 2 e)).
+     */
+    private fun <T> attempts(tenantId: TenantId, work: (Transaction) -> T): T {
+        var attempt = 1
+        while (true) {
+            try {
+                return unitOfWork.execute(TransactionScope.Tenant(tenantId), work)
+            } catch (failed: TransactionFailed) {
+                if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) {
+                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+                }
+                attempt++
+            }
+        }
     }
 
     private fun text(value: String): TypedValue = TypedValue.Text(value)
@@ -272,6 +296,9 @@ class RulePackageCatalog(
     private fun long(record: Record, column: String): Long = (record.fields[column] as TypedValue.Integer).value
 
     companion object {
+        /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
+        const val TRANSACTION_MAX_ATTEMPTS = 5
+
         const val SUBMIT = "rulepackage.submit"
         const val ACTIVATE = "rulepackage.activate"
         const val RULE_PACKAGE_CHANGE = "RULE_PACKAGE_CHANGE"

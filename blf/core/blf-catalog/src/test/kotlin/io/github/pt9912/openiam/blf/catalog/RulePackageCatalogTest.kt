@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -73,8 +74,17 @@ class RulePackageCatalogTest {
         ),
     )
     private var audit = listOf<AuditEventDraft>()
+
+    /** Zahl der nächsten Transaktionen, die mit `CONFLICT` scheitern, ohne `work` auszuführen. */
+    private var conflicts = 0
+    private var executions = 0
     private val unitOfWork = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+            executions++
+            if (conflicts > 0) {
+                conflicts--
+                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
             val (savedRows, savedAudit) = records.rows to audit
             try {
                 return work(object : Transaction {
@@ -195,5 +205,33 @@ class RulePackageCatalogTest {
         assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { catalog.submit(context(), changed) })
         assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code { catalog.activate(context(), "an zeige", "1", first.digest) })
         assertEquals(listOf("REJECTED", "EXECUTED", "REJECTED", "REJECTED"), audit.takeLast(4).map { it.outcome })
+    }
+
+    @Test
+    fun `ein zweiter Digest derselben Version wird nach der Aktivierung des ersten nicht aktiviert`() {
+        val first = catalog.submit(context(), pkg()).stand
+        val second = catalog.submit(context(), pkg().decodeToString().replace("\"trim\"", "\"lower\"").toByteArray()).stand
+        assertEquals(listOf(1L, 2L), listOf(first.sequence, second.sequence))
+        catalog.activate(context(), "anzeige", "1", first.digest)
+        val before = records.rows
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code { catalog.activate(context(), "anzeige", "1", second.digest) })
+        assertEquals(before, records.rows)
+        assertEquals(listOf("REJECTED" to "RULE_PACKAGE_INTEGRITY_FAILED"), audit.takeLast(1).map { it.outcome to it.reasonCode })
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(listOf(first), catalog.activeStands(tx, tenant))
+            assertEquals(first, catalog.standContent(tx, tenant, "anzeige", "1")!!.stand)
+        }
+    }
+
+    @Test
+    fun `bei CONFLICT laeuft die Transaktion erneut, hoechstens TRANSACTION_MAX_ATTEMPTS mal`() {
+        conflicts = RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS - 1
+        assertEquals(1L, catalog.submit(context(), pkg()).stand.sequence)
+        assertEquals(RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS, executions)
+        conflicts = RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS
+        executions = 0
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { catalog.submit(context(), pkg(version = "2")) })
+        assertEquals(RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS, executions)
+        assertEquals(listOf("EXECUTED"), audit.map { it.outcome })
     }
 }
