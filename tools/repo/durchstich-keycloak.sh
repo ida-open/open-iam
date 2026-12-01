@@ -8,8 +8,8 @@
 # selbstsigniertes Zertifikat fuer 127.0.0.1 (keytool aus dem Keycloak-Image); keines davon liegt im Repo, der Test erhaelt
 # Geheimnis und Zertifikat aus der Umgebung (ADR-0063 Nr. 4). Die Umgebung wird beim Ende entfernt, auch nach einem Fehler,
 # samt Volume und Zertifikat. Exit-Code ist der von gradle.sh.
-# Kopplung: Der Test haelt den Dienst keycloak dieses Projekts mit `docker compose pause` an und setzt ihn fort; Projekt
-# und Compose-Dateien bekommt er ueber gradle.sh. Die Images sind per Digest gepinnt (make compose-pin-check); fehlt eines
+# Kopplung: Im Aufruf `keycloak` haelt ein Test den Dienst keycloak dieses Projekts mit `docker compose pause` an und setzt
+# ihn fort; Projekt und Compose-Dateien bekommt er ueber gradle.sh. Im Aufruf `ganzer-weg` haelt kein Test Keycloak an. Die Images sind per Digest gepinnt (make compose-pin-check); fehlt eines
 # lokal, holt Compose es beim Start.
 set -euo pipefail
 

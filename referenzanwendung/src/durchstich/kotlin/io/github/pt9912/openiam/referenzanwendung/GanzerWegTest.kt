@@ -47,6 +47,8 @@ import javax.net.ssl.TrustManagerFactory
  * laufen nebeneinander in dieser JVM; der Test wartet auf Zustände in der Datenbank und liest Keycloak über eigene
  * Aufrufe der Admin-API zurück, unabhängig vom Connector. Am Ende rechnet er die Audit-Kette des Mandanten nach.
  * Grenze: Die Rolle legt der Test als Datensatz an, ohne Vorlage und Freigabe nach LH-FA-38 f).
+ * Grenze: Die Provisionierung läuft im Takt eines Fadens, den der Test stellt ([Takt]); `ProvisioningWorker` hat keine
+ * eigene Zeitsteuerung.
  */
 @Tag("ganzer-weg")
 class GanzerWegTest {
@@ -106,22 +108,23 @@ class GanzerWegTest {
         val stand = app.rules.submit(context, Basiskomposition.anzeigenameMitRolle()).stand
         app.rules.activate(context, stand.packageId, stand.version, stand.digest)
 
+        var identity: UUID? = null
         val provisioning = app.provisioningWorker { listOf(tenant) }
         app.worker(idleWait = Duration.ofMillis(20)).start().use { recalculation ->
             app.processWorker().start().use { processes ->
                 Takt { provisioning.runOnce() }.use { orders ->
                     val failures = { "Neuberechnung ${recalculation.lastFailure.get()}; Prozess ${processes.lastFailure.get()}; Provisionierung ${orders.lastFailure.get()}" }
-                    walk(failures)
+                    identity = walk(failures)
                     assertNull(recalculation.lastFailure.get())
                     assertNull(processes.lastFailure.get())
                     assertNull(orders.lastFailure.get())
                 }
             }
         }
-        chain()
+        chain(checkNotNull(identity))
     }
 
-    private fun walk(failures: () -> String) {
+    private fun walk(failures: () -> String): UUID {
         val username = "ada-${UUID.randomUUID().toString().take(8)}@example.org"
         val properties = mapOf(
             "given_name" to TypedValue.Text("Ada"),
@@ -150,6 +153,7 @@ class GanzerWegTest {
         await("Auftrag des Entzugs VERIFIED", failures) { orders().size >= 2 && orders().all { it == "VERIFIED" } }
         assertEquals(emptySet<String>(), realmRoles(username), "Recht in Keycloak entfernt, zurückgelesen")
         assertEquals(1, users(username).size, "das verwaltete Konto bleibt")
+        return identity
     }
 
     /** Wartet, bis [done] zutrifft; nach 60 s endet der Fall mit dem gelesenen Zustand. */
@@ -225,9 +229,10 @@ class GanzerWegTest {
 
     /**
      * Rechnet die Kette des Mandanten nach (SPEC-249): Wurzel, Anschluss, jeder Hash einschließlich `governance`, Sequenz
-     * und Kopf; Zuweisung und Entzug stehen je einmal als `EXECUTED` mit Identität und Rolle darin.
+     * und Kopf; Zuweisung und Entzug stehen je einmal als `EXECUTED`, `governance` nennt genau Identität, Rolle und
+     * Zuweisung.
      */
-    private fun chain() {
+    private fun chain(identity: UUID) {
         val rows = query(
             "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
                 "object_version, occurred_at, correlation_id, outcome, reason_code, rule_package_id, rule_package_version, " +
@@ -253,12 +258,13 @@ class GanzerWegTest {
         assertEquals(listOf(rows.size.toLong() to rows.last().hash), head, "Kopf")
         val changes = rows.map { it.draft }.filter { it.action == "ROLE_ASSIGNMENT_CHANGE" }
         assertEquals(listOf("EXECUTED", "EXECUTED"), changes.map { it.outcome })
-        assertEquals(
-            List(2) { Basiskomposition.ROLLE_BERICHTE.toString() },
-            changes.map { it.governance["roleId"] },
-            "Rolle in governance",
+        val assignment = query("SELECT assignment_id FROM iam_role_assignment WHERE tenant_id = ?", tenant.value) { it.getString(1) }.single()
+        val governance = mapOf(
+            "identityId" to identity.toString(),
+            "roleId" to Basiskomposition.ROLLE_BERICHTE.toString(),
+            "assignmentId" to assignment,
         )
-        assertEquals(1, changes.map { it.governance["identityId"] }.distinct().size, "Identität in governance")
+        assertEquals(listOf(governance, governance), changes.map { it.governance }, "governance von Zuweisung und Entzug")
     }
 
     private class ChainRow(val draft: AuditEventDraft, val previous: String, val hash: String, val sequence: Long)
