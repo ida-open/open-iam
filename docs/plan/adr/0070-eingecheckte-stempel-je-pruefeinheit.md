@@ -1,6 +1,6 @@
 # ADR-0070: Eingecheckte Stempel je Prüfeinheit
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-01
 
@@ -65,7 +65,7 @@ Stichprobe statt eines Volllaufs** (Option F).
    nach `AGENTS.md` §3.6, und diese ADR ist die dort verlangte: Die Schwelle bleibt, der Beleg ist ein Lauf mit gleichem
    Eingang. Ein übernommenes Ergebnis ist `PASS` mit Herkunft (Kennung und Hash des Stempels), kein `SKIPPED`.
 2. **Prüfeinheiten**, geschlossen:
-   - a) je Gradle-Projekt mit Tests und je JDK, auf der es getestet wird, der Test-Task;
+   - a) je Gradle-Projekt mit Tests und je JDK, auf der es getestet wird, der Test-Task ohne Testumgebung;
    - b) die Beispiele von `architecture-check` nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) Nr. 4,
      ein Lauf, eine Einheit;
    - c) der Fixture-Satz jedes weiteren Gates, dessen Lauf allein seinen Prüfer und seine Fixtures liest. Er wird
@@ -73,7 +73,8 @@ Stichprobe statt eines Volllaufs** (Option F).
 3. **Nie gestempelt**, läuft in jedem `make gates`: die Prüfungen von Umgebung und Versionen, `make docs-check`, die
    Compose-Pins, `architecture-check` selbst, das Übersetzen aller Artefakte samt Quellsatz `durchstich`,
    `make durchstich`, jeder Test mit Testumgebung über Docker Compose, Netz oder laufenden Dienst, jeder Contract-Test
-   und jeder E2E-Lauf.
+   und jeder E2E-Lauf. Ein Test mit Testumgebung liegt in einem eigenen Task oder Quellsatz (wie `durchstich`), nie im
+   Test-Task nach Nr. 2 a).
 4. **Eingänge.**
    - a) **Test-Einheit:** der Rahmen — `build-logic/`, `settings.gradle.kts`, `build.gradle.kts` und
      `gradle.properties` der Wurzel, `gradle/`, `gradlew`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
@@ -112,7 +113,8 @@ Stichprobe statt eines Volllaufs** (Option F).
    Stand und bleibt auf demselben gleich. Ist eine solche Einheit nicht `PASS`, löscht der Lauf ihren Stempel und
    `make gates` endet mit Exit 1, mit Einheit und Stempel. Einen Volllauf gibt es nicht, auch nicht zum Release oder zur
    Closure einer Welle. Ändern sich Hash-Funktion oder Eingangsliste, ändert sich nach Nr. 4 c) der Hash jeder Einheit,
-   und jede fährt einmal — das ist der einzige Lauf ohne Stempel, ohne eigenes Target.
+   und jede fährt einmal; ebenso fahren alle Test-Einheiten bei einer Änderung am Rahmen nach Nr. 4 a). Ein eigenes
+   Target dafür gibt es nicht.
 
 ## Verglichene Alternativen
 
@@ -155,7 +157,7 @@ Stichprobe und Release-Verhalten entscheidet Nr. 8:
 | H3 symbolischer Link nach außen oder nach `docs/` | gelöst: nicht stempelbar (Nr. 5) |
 | H4 Test liest Dateien außerhalb seiner Menge | gelöst für relativen Pfad (Nr. 6), projekteigenes Markdown (ganzes Projektverzeichnis) und Ressourcenverzeichnis außerhalb (nicht stempelbar); Rest akzeptiertes Negativ |
 | H5 Make-Ebene setzt `A_CHECK_REF` neu | gelöst: Make-Kette im Rahmen (Nr. 4 a)), aufgelöster Pin im Eingang der Fixture-Sätze (Nr. 4 b)) |
-| H6 a-check liest mehr Baum, als gehasht wird | entfällt: `architecture-check` nie gestempelt; die Befunde der Beispiele hängen allein am Prüfer (Nr. 4 b)) |
+| H6 a-check liest mehr Baum, als gehasht wird | entfällt für `architecture-check`, nie gestempelt; die Beispiele bringen ihre Dateien mit (Nr. 4 b)), was der Lauf darüber hinaus liest, steht als Negativ in §Konsequenzen |
 | Merge-Konflikte an 31 Architektur-Stempeln | entfällt: eine Einheit für die Beispiele, ohne Projektquellen; Treiber (Nr. 7) |
 | `core.autocrlf`, Dateiname mit Zeilenumbruch | akzeptiert: sicher, die Einheit fährt; NUL-Trennung (Nr. 5) |
 
@@ -172,6 +174,10 @@ Stichprobe und Release-Verhalten entscheidet Nr. 8:
   Testfehler oder ein Eingriff in den Rechner; beim Zweiten läuft `architecture-check` immer auf dem echten Baum, ein
   veraltetes Beispiel belegt den Prüfer, nicht den Code; das Dritte steht im Diff und verbietet die Hard Rule, ein
   Wächter auf `stempel/` ist nur Kandidat (Baseline-Regelwerk `modul-13-quality-gates.md` §Guard-Härtung).
+- Negativ, akzeptiert: Ob ein Test eine Testumgebung startet, erkennt der Lauf nicht. Liegt ein solcher Test doch im
+  Test-Task nach Nr. 2 a), hält sein Stempel ein altes `PASS`, wenn sich die Umgebung außerhalb der Hülle ändert,
+  etwa ein Image-Digest in einer Compose-Datei. Grund: Nr. 3 legt den Ort solcher Tests fest, das Review hält ihn;
+  Trigger: ein solcher Test in einem Test-Task nach Nr. 2 a).
 - Negativ: Bei N gestempelten Einheiten trifft die Stichprobe eine bestimmte im Mittel nach etwa N/2 neuen Ständen
   (heute N ≈ 14). Akzeptiert: Sie ist Gegenprobe des Hashes, kein Ersatz des Laufs.
 - Negativ: Überapproximation — Markdown und Testquellen erreichter Projekte, Kommentare in Build-Dateien,
@@ -203,7 +209,7 @@ Stichprobe und Release-Verhalten entscheidet Nr. 8:
 Erneut prüfen, wenn
 
 - die Stichprobe eine Einheit nicht `PASS` findet, deren Stempel passte (Messgröße: ein Fall) — der Hash ist
-  unvollständig oder der Stempel stammt nicht aus einem Lauf;
+  unvollständig, der Stempel stammt nicht aus einem Lauf oder ein Test wackelt;
 - `make gates` im Mittel einer Welle weniger als ein Viertel der stempelbaren Einheiten übernimmt — dann trägt der
   Mechanismus seine Kosten nicht, und die ADR wird `Deprecated`;
 - `make gates` mit gültigen Stempeln im Mittel einer Welle länger als 60 s braucht;
@@ -225,6 +231,7 @@ Erneut prüfen, wenn
 | 2026-12-01 | Proposed | — |
 | 2026-12-01 | Überarbeitet nach Probe, Angriffsrunde und Laufzeitmessung, weiter Proposed | [`belege/0070/`](belege/0070/README.md) |
 | 2026-12-01 | Gekürzt und umgestellt nach [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md), weiter Proposed: rotierende Stichprobe statt Volllauf, Fixture-Sätze allein über den Prüfer (Teilablösung von Nr. 5 der 0069), `architecture-check` nie gestempelt, Ausgang je Befund | — |
+| 2026-12-01 | Accepted nach kurzer Durchsicht in getrenntem Kontext: Tests mit Testumgebung in eigenem Task (Nr. 3) samt Negativ, Gegenlauf auch bei geändertem Rahmen (Nr. 8), Zeile H6, wackelnder Test im ersten Trigger | Review-Report vom 2026-12-01 auf dem Zweig `review-0070` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
