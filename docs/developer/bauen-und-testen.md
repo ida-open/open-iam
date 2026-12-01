@@ -22,7 +22,9 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | Target | Wirkung | Netz |
 |---|---|---|
 | `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; läuft vor jedem inhaltlichen Check | nein |
-| `make test` | übersetzt alle Artefakte und fährt die Tests; Teil von `make gates` | nein |
+| `make test` | übersetzt alle Artefakte und fährt die Tests, übernimmt gestempelte (unten); Teil von `make gates` | nein |
+| `make stempel-check` | Selbstprobe der Hash-Funktion, prüft jeden Stempel unter `stempel/`; fährt vorher `make test`; Teil von `make gates` | nein |
+| `make stempel-treiber` | richtet den Merge-Treiber für `stempel/` ein; Teil von `make hooks-install` | nein |
 | `make architecture-check` | prüft Modulgraph, Importe und Bytecode gegen die Architekturregeln; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
 | `make architecture-fixtures` | fährt die Negativfixtures des Architektur-Gates je in einer Kopie des Arbeitsbaums; Teil von `make gates` | nein |
 | `make a-check-fetch` | holt das Image von a-check unter dem Digest aus `a-check.mk` | ja |
@@ -35,7 +37,28 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 
 Nach einem Pull, der Abhängigkeiten oder Pins ändert: `make build-fetch`, bei neuem JDK-Pin vorher `.viper.sh`.
-`make test` führt die Tests bei jedem Lauf aus; unveränderte Quellen werden nicht neu übersetzt.
+`make test` übersetzt bei jedem Lauf, was sich geändert hat, und übernimmt Test-Tasks mit passendem Stempel (unten).
+
+## Stempel der Test-Tasks
+
+Jeder Test-Task eines Projekts mit Tests ist je JDK eine Einheit, Kennung `test-<artifactId>-jdk<n>`. Nach
+beobachtetem `PASS` schreibt `make test` ihren Stempel nach `stempel/<Kennung>`: Format, Kennung, Hash der Eingänge,
+`PASS`. Eingänge sind die Build-Dateien der Wurzel, `build-logic/`, `gradle/`, die Make-Dateien, `tools/repo/gradle.sh`,
+`tools/repo/tool-pins.txt`, `tools/repo/stempel.sh` und die Verzeichnisse der Projekte, die Gradle in den
+Klassenpfaden des Projekts nennt. Gleicht der Hash dem Stempel, übernimmt `make test` das Ergebnis, statt den Task zu
+fahren; zwei übernehmbare Einheiten je Lauf fahren trotzdem als Stichprobe. Nach einer Änderung allein unter `docs/`
+oder `spec/` fahren nur sie.
+
+Die Ausgabe nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder `nicht stempelbar` mit Ergebnis und Hash und
+am Ende die Zahl der übernommenen. Die Stempel, die ein Lauf schreibt, gehören in den Commit; von Hand schreibt sie
+niemand (`AGENTS.md` §3.8). Findet die Stichprobe eine Einheit nicht `PASS`, löscht der Lauf ihren Stempel und endet
+rot. `make test STICHPROBE=<Kennung>[,<Kennung>]` legt die Stichprobe fest. Einen Merge-Konflikt unter `stempel/` löst
+der Treiber, den `make hooks-install` einrichtet: Die eigene Seite bleibt, und ein unpassender Stempel lässt die Einheit
+fahren.
+
+Ein Test liest Dateien seines Projekts über den Klassenpfad, nie über einen relativen Pfad: Er läuft in einem leeren
+Arbeitsverzeichnis außerhalb des Klons, mit `TZ=UTC` und `LANG=C.UTF-8`. Ein Test mit Testumgebung (Docker Compose,
+Netz, laufender Dienst) gehört in einen eigenen Task wie `durchstichTest`, nie in `test`.
 
 ## Woher `make` die Werkzeuge nimmt
 

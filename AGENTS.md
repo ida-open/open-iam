@@ -175,6 +175,22 @@ Was daneben steht, liest jeder Lauf mit und bezahlt es mit Kontext.
 
 
 
+### 3.8 Einen Stempel schreibt allein der Lauf seiner Einheit
+
+Eine Datei unter `stempel/` entsteht und ändert sich nur durch `make test` nach beobachtetem `PASS` ihrer Einheit
+([ADR-0070](docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)). Ein Merge-Konflikt dort ist harmlos: Jede
+Auflösung ist sicher, ein unpassender Stempel lässt die Einheit fahren.
+
+**Falsch:** einen Stempel von Hand schreiben, kopieren oder seinen Hash nachtragen, damit ein Test nicht fährt.
+**Richtig:** `make test` fahren und die Stempel committen, die der Lauf schreibt.
+
+**Begründung:** Ein übernommenes Ergebnis zählt als `PASS`, weil ein Lauf mit gleichem Eingang es beobachtet hat; ein
+von Hand geschriebener Stempel behauptet einen Lauf, den es nicht gab.
+
+**Durchsetzung:** `make stempel-check` in `make gates` weist Stempel ohne Einheit, ohne `PASS` und mit fremdem Feld ab;
+einen von Hand geschriebenen Stempel mit passendem Hash findet erst die Stichprobe von `make test`. Darüber hinaus hält
+der Reviewer die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
+
 ## 4. Quality Gates
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-harness-dateien.md`
