@@ -30,11 +30,22 @@ ohne Up-to-date-Sperre 10 bis 40 s, `orakel.sh` mit allen Mutationen etwa 30 Min
 | Größe | Wert |
 |---|---|
 | Commit | `4294f29fac1697e73cd78b1e5406940f86054c0c` (Zweig `test-stempel`) |
-| Rechner | Linux 7.0.0-44-generic x86_64, 8 Kerne; `find` ist bfs 4.1.1, `sha256sum` ist uutils coreutils 0.10.0, GNU Awk 5.3.2, bash 5.3.9, git 2.53.0 |
+| Rechner | Linux 7.0.0-44-generic x86_64, 8 Kerne; `find` ist GNU findutils 4.10.0 (korrigiert, siehe unten), `sha256sum` ist uutils coreutils 0.10.0, GNU Awk 5.3.2, bash 5.3.9, git 2.53.0 |
 | JDK | `jdk21` 21.0.13.1, `jdk25` 25.0.5.1 aus `tools/repo/tool-pins.txt`; `supported=21,25`, `default=21` |
 | Gradle | 9.9.3 (Wrapper) |
 | a-check | v0.24.0, `sha256:188ae45c307b1fe56e4c5373c0f103eb7088ce062aa9eee8bce3625bc18777d7` |
 | `stempel.sh` | SHA-256 `fa539a87c75fb2b5735e18bbb83ebba1808548619d3986ec83bc592c7cc12805`; alle Hashes der Ausgaben gehören zu diesem Stand |
+
+Korrektur beim Ablegen der Angriffsrunde: Hier stand `find` als bfs 4.1.1. Das ist die Shell-Funktion `find` der
+interaktiven Werkzeug-Shell; `bash stempel.sh` ruft `/usr/bin/find`, GNU findutils 4.10.0
+([`angriffe-w3/README.md`](angriffe-w3/README.md) §Determinismus über Rechner). Die Ausgaben ändert das nicht.
+
+## Weitere Proben
+
+| Verzeichnis oder Datei | Inhalt |
+|---|---|
+| [`angriffe-w3/`](angriffe-w3/README.md) | Angriffsrunde eines zweiten Rechners auf `stempel.sh`: Determinismus über Rechner, harte Befunde H1 bis H6, Merge zweier Zweige |
+| [`laufzeit.md`](laufzeit.md) | Laufzeit von `make gates` je Target ohne Stempel, Hochrechnung |
 
 ## Was das Skript hasht
 
