@@ -6756,6 +6756,20 @@ Veröffentlichung (SPEC-121 Nr. 3); Nr. 6 blockiert nach seiner eigenen Regel.
    Append-Zeit ist ein Anteil, den kein zusätzlicher Worker verkürzt; der Bericht nennt ihn); je Konfiguration fünf
    Läufe, verglichen wird der Median. Die Quote muss mindestens `SCALING_MIN_SPEEDUP` (SPEC-190) erreichen; eine
    Ergebnisabweichung oder eine doppelte wirksame Änderung ist `FAIL`.
+   - a) **Parallelisierbar** ([LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), SPEC-190)
+     ist ein Neuberechnungsauftrag, dessen Zurückschreiben allein Werte ändert, die nach SPEC-386 Nr. 1 nicht
+     rechterelevant sind, und der deshalb den Rechtezähler geteilt nimmt (SPEC-386 Nr. 6). Ein Auftrag, der einen
+     rechterelevanten Wert zurückschreibt, serialisiert je Mandant am Rechtezähler und zählt nicht zur Quote; der
+     Bericht weist den Durchsatz solcher Aufträge mit einem und zwei Workern getrennt aus, ohne Zielwert.
+   - b) **Datensatz:** 10.000 unabhängige Aufträge, je Auftrag ein eigenes Objekt ohne gemeinsame Eingänge mit anderen
+     Aufträgen und ein Urheber, alle parallelisierbar nach a); dazu ein zweiter Lauf derselben Größe, dessen Aufträge
+     rechterelevante Werte zurückschreiben, für den getrennten Ausweis nach a).
+   - c) **Mandanten:** ein Mandant, wie in Nr. 1; die Last mehrerer Mandanten misst Nr. 2 nicht.
+   - d) **Arbeit je Auftrag:** die Auswertung der Regel des Regelpakets, das die Referenzanwendung ausliefert, ohne
+     zusätzliche Rechenlast; der Bericht nennt je Konfiguration die Zeit je Auftrag außerhalb und innerhalb der
+     schreibenden Transaktion.
+   - e) **Worker:** Fäden je Replikat und Zahl der Aufträge je Übernahme stehen auf der ausgelieferten Grundeinstellung;
+     der Bericht nennt beide.
 3. **Provisionierungsdauer:** Gemessen wird die Zeit vom Commit eines Provisionierungsauftrags bis zum ersten Aufruf des
    Connectors am Fake-Zielsystem (SPEC-205), lesend oder schreibend, im Lastprofil `PERF_LOAD_PROFILE` (SPEC-189); ein
    Auftrag, dessen Sollzustand bereits erreicht ist, hat denselben Messpunkt. Ausgewiesen werden das 95. Perzentil und
@@ -17956,3 +17970,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Kante von `open-iam-domain` als Regel des Modulgraphs mit Regel-ID `SPEC-076.g` und Fixture `ARCH-NEG-21`; Regel-IDs der Befunde nach SPEC-076 d) bis g); Fixture `ARCH-NEG-22` für die Kante eines Driven Adapters der IAM-Module zu einem Fachmodul (SPEC-076, SPEC-082, SPEC-279 Nr. 2 e) und Nr. 4) |
 | 2026-12-01 | `HEX-05` in einem Adaptermodul für Schnittstellen, die ein anderes Modul nutzt; in Kern und Anwendungsschicht ist eine Schnittstelle ein Port am Namen aus Nr. 1 oder an der Nutzung an der Grenze, im Domain-Modell allein an der Implementierung (SPEC-279 Nr. 5) |
 | 2026-12-01 | Kante aus dem Kern in ein Typmodul als Befund `HEX-05`, andere Kanten in ein Typmodul nach den Rollen ihres Quellendes oder den Matrizen (SPEC-279 Nr. 5) |
+| 2026-12-01 | Skalierungsmessung festgelegt: parallelisierbar, Datensatz, ein Mandant, Arbeit je Auftrag und Worker-Einstellung (SPEC-203 Nr. 2 a) bis e)) |
