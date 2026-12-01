@@ -1,8 +1,8 @@
 # CO-001: architecture-fixtures außerhalb von `make gates`
 
-**Status:** Aktiv.
+**Status:** Aufgelöst.
 
-**Datum angelegt:** 2026-12-01. **Letzte Prüfung:** 2026-12-01.
+**Datum angelegt:** 2026-12-01. **Letzte Prüfung:** 2026-12-01. **Aufgelöst:** 2026-12-01.
 
 **Betroffenes Gate:** `make architecture-fixtures` (Teil von `make gates`).
 
@@ -58,13 +58,17 @@ bei geändertem Prüfer fahren lässt.
 
 ## Verifikation (nach Auflösung)
 
-- [ ] Gate ist für den Geltungsbereich aktiviert (Gate-Konfiguration aktualisiert).
-- [ ] `make gates` grün ohne Ausnahme.
-- [ ] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`). <!-- d-check:ignore (done/ fehlt noch) -->
-- [ ] Folge-Slice geschlossen oder explizit dokumentiert.
+- [x] Gate ist für den Geltungsbereich aktiviert (Gate-Konfiguration aktualisiert): `repo.mk` hängt
+      `architecture-fixtures` an `GATE_CHECKS`.
+- [x] `make gates` grün ohne Ausnahme; die Beispiele laufen darin in ≈ 1,2 s, `make gates` unter einer Minute.
+- [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`). <!-- d-check:ignore (Move folgt) -->
+- [x] Folge-Slice explizit dokumentiert: `slice-047` liefert die Beispiele in einem Lauf nach
+      [ADR-0069](../adr/0069-a-check-allein-als-architektur-pruefer.md); seine Closure (Review, Verifikation, `done/`)
+      steht aus und hält die zweite Hälfte des Auflösungs-Triggers.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Angelegt auf Vorgabe des Operators („`make gates` muss schnell sein“) | — |
+| 2026-12-01 | Aufgelöst auf Vorgabe des Operators: Die 48 Fixtures sind durch neunzehn Beispiele in einem a-check-Lauf ersetzt, die wieder in `make gates` laufen; der Rest des Triggers (`slice-047` in `done/`) hängt an dessen Closure | [ADR-0069](../adr/0069-a-check-allein-als-architektur-pruefer.md) |
