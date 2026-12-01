@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `specification.md §7` (der Eintrag zu den Stempeln aus `slice-045`) · `SPEC-082`.
 
-**Verantwortlich:** —
+**Verantwortlich:** open-iam-w1 (Agent), Zweig `slice-046`
 
 **Autor:** Claude Code (Planner). **Datum:** 2026-12-01.
 
