@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# skalierungsmessung.sh — Skalierungsmessung der Neuberechnung (SPEC-203 Nr. 2) mit einem und zwei Worker-Replikaten.
+# Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe] [varianten]
+#   Vorgaben: 10000 Auftraege, 5 Laeufe je Konfiguration, Varianten "VORRAT JE_TRANSAKTION" (Verbindungsquelle der
+#   Replikate, referenzanwendung/src/messung/.../Verbindungen.kt).
+# Zusage: baut den Klassenpfad ohne Netz (gradle.sh messung) und startet Datenbank, Replikate und Steuerung aus
+# referenzanwendung/compose-messung.yaml im internen Netz. Der Bestand entsteht einmal ueber die Ports; je Variante
+# folgen abwechselnd ein Lauf mit einem und einer mit zwei Replikaten, jeder auf einer frischen Kopie des Bestands,
+# danach die Gegenprobe der Pruefung und die Auswertung. Das Protokoll nennt Commit, Rechner, Images, jede Zuteilung,
+# fremde Container, Last und Auslastung jedes Kerns je Lauf. Die Umgebung wird beim Ende entfernt, samt Volume, auch
+# nach einem Fehler; Projektname je Aufruf.
+# Kerne: MESSUNG_KERNE (Vorgabe 1,2,3) fuer Datenbank und Replikate, MESSUNG_KERN_STEUERUNG (Vorgabe 4).
+# Exit 0: jeder Lauf ohne Befund und jede Gegenprobe richtig; Exit 1: ein Lauf mit Befund oder eine Gegenprobe falsch;
+# Exit 2: nicht ausfuehrbar. Die Quote laesst den Aufruf nicht scheitern, sie steht in der Auswertung.
+# Grenze: Ein Image, das lokal fehlt, holt Compose beim Start aus dem Netz; die Messung selbst laeuft im internen Netz.
+set -euo pipefail
+
+# Der Aufruf nennt das Skript mit Verzeichnisanteil.
+root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+
+die() {
+	echo "skalierungsmessung: $*" >&2
+	exit 2
+}
+
+protokoll="${1:-}"
+[ -n "$protokoll" ] || die "Aufruf: skalierungsmessung.sh <protokolldatei> [auftraege] [laeufe] [varianten]"
+anzahl="${2:-10000}"
+laeufe="${3:-5}"
+varianten="${4:-VORRAT JE_TRANSAKTION}"
+case "$anzahl$laeufe" in *[!0-9]*) die "auftraege und laeufe sind ganze Zahlen" ;; esac
+
+export MESSUNG_KERNE="${MESSUNG_KERNE:-1,2,3}"
+export MESSUNG_KERN_STEUERUNG="${MESSUNG_KERN_STEUERUNG:-4}"
+export MESSUNG_NUTZER
+MESSUNG_NUTZER="$(id -u):$(id -g)"
+export MESSUNG_KLASSENPFAD="$root/referenzanwendung/build/messung/lib"
+export MESSUNG_ARBEIT
+MESSUNG_ARBEIT="$(mktemp -d)" || die "mktemp scheitert"
+project="openiam-messung-$$-$RANDOM"
+compose=(docker compose --progress quiet -p "$project" --profile lauf -f "$root/referenzanwendung/compose-messung.yaml")
+
+cleanup() {
+	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+	rm -rf "$MESSUNG_ARBEIT"
+}
+trap cleanup EXIT
+
+# Je Kern: belegt (user, nice, system, irq, softirq), gestohlen (steal) und gesamt aus /proc/stat.
+kerne_stand() {
+	awk '/^cpu[0-9]/ { print $1, $2 + $3 + $4 + $7 + $8, $9, $2 + $3 + $4 + $5 + $6 + $7 + $8 + $9 }' /proc/stat
+}
+
+# Auslastung je Kern zwischen zwei Staenden, in Prozent der Zeitspanne.
+auslastung() {
+	awk 'NR == FNR { b[$1] = $2; s[$1] = $3; t[$1] = $4; next }
+		{ d = $4 - t[$1]; if (d > 0) printf " %s=%.0f%%", $1, 100 * ($2 - b[$1]) / d;
+		  if (d > 0 && $3 > s[$1]) printf "(steal %.0f%%)", 100 * ($3 - s[$1]) / d }
+		END { print "" }' "$1" "$2"
+}
+
+fremde_container() {
+	docker ps --format '{{.Names}}' | awk -v p="$project" 'index($0, p) != 1 { n++; l = l " " $0 } END { print n + 0 l }'
+}
+
+steuerung() {
+	"${compose[@]}" run --rm -T steuerung "$@"
+}
+
+zuteilung() {
+	docker inspect -f '{{.Name}} image={{.Config.Image}} cpuset={{.HostConfig.CpusetCpus}} speicher={{.HostConfig.Memory}}' "$@"
+}
+
+status=0
+
+# lauf <variante> <wiederholung> <replikate>
+lauf() {
+	local name="$1-$2-r$3" signal="$MESSUNG_ARBEIT/signal/$1-$2-r$3" ids=() r rc=0
+	steuerung vorbereiten bestand lauf
+	mkdir -p "$signal"
+	for ((r = 1; r <= $3; r++)); do
+		ids+=("$("${compose[@]}" run -d --rm -T -e MESSUNG_VARIANTE="$1" -e MESSUNG_REPLIKAT="$r" \
+			-e MESSUNG_SIGNAL="/arbeit/signal/$name" replikat)")
+	done
+	echo "ZUTEILUNG $name:"
+	zuteilung "${ids[@]}" | sed 's/^/  /'
+	echo "FREMDE_CONTAINER $(fremde_container)"
+	echo "LAST_VOR $(</proc/loadavg)"
+	kerne_stand >"$MESSUNG_ARBEIT/vor"
+	steuerung messen lauf "$name" "$1" "$3" "$anzahl" "/arbeit/signal/$name" || rc=$?
+	kerne_stand >"$MESSUNG_ARBEIT/nach"
+	echo "LAST_NACH $(</proc/loadavg)"
+	echo "AUSLASTUNG$(auslastung "$MESSUNG_ARBEIT/vor" "$MESSUNG_ARBEIT/nach")"
+	# Ein Replikat endet nach seiner Datei fertig-<n>; ein schon entfernter Container ist kein Fehler.
+	docker wait "${ids[@]}" >/dev/null 2>&1 || true
+	rm -rf "$signal"
+	case "$rc" in
+	0) ;;
+	1) status=1 ;;
+	*) die "Lauf $name nicht ausfuehrbar (Exit $rc)" ;;
+	esac
+}
+
+haupt() {
+	echo "SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=$anzahl laeufe=$laeufe varianten=$varianten"
+	echo "DATUM $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1)"
+	echo "COMMIT $(git -C "$root" rev-parse HEAD)$(git -C "$root" diff --quiet HEAD -- referenzanwendung tools/repo blf iam ||
+		echo ' (Arbeitsbaum geaendert)')"
+	echo "RECHNER $(grep -m1 '^model name' /proc/cpuinfo | sed 's/.*: //'), $(grep -c '^processor' /proc/cpuinfo) vCPU," \
+		"$(awk '/^MemTotal/ { printf "%.1f GB", $2 / 1048576 }' /proc/meminfo), Kernel $(uname -r)"
+	echo "KERNE anwendung_und_datenbank=$MESSUNG_KERNE steuerung=$MESSUNG_KERN_STEUERUNG"
+	echo "FREMDE_CONTAINER $(fremde_container)"
+	echo "LAST $(</proc/loadavg)"
+
+	echo "BAU gradle.sh messung (ohne Netz)"
+	bash "$root/tools/repo/gradle.sh" messung >"$MESSUNG_ARBEIT/bau.txt" 2>&1 || {
+		tail -n 40 "$MESSUNG_ARBEIT/bau.txt" >&2
+		die "Bau gescheitert"
+	}
+	echo "KLASSENPFAD $(cd "$MESSUNG_KLASSENPFAD" && printf "%s " ./*.jar)"
+
+	"${compose[@]}" up -d --wait postgres >/dev/null 2>&1 || die "Datenbank startet nicht"
+	echo "ZUTEILUNG datenbank:"
+	zuteilung "$("${compose[@]}" ps -q postgres)" | sed 's/^/  /'
+	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
+	steuerung umgebung
+	steuerung laden bestand "$anzahl" || die "Laden gescheitert"
+
+	local variante i
+	for variante in $varianten; do
+		for ((i = 1; i <= laeufe; i++)); do
+			lauf "$variante" "$i" 1
+			lauf "$variante" "$i" 2
+		done
+	done
+
+	steuerung gegenprobe lauf "$anzahl" || status=1
+	steuerung auswerten
+	echo "ENDE $(TZ=UTC printf '%(%Y-%m-%dT%H:%M:%SZ)T' -1) status=$status"
+	return "$status"
+}
+
+# Das Protokoll erhaelt jede Zeile, auch die Fehlerausgabe; der Exit-Code ist der von haupt.
+set +e
+haupt 2>&1 | awk -v f="$protokoll" '{ print; print > f; fflush(); fflush(f) }'
+rc="${PIPESTATUS[0]}"
+exit "$rc"

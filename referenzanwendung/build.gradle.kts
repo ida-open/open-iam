@@ -64,7 +64,33 @@ tasks.register<Test>("keycloakTest") {
     environment("OPENIAM_KEYCLOAK_CLIENT_SECRET", providers.environmentVariable("OPENIAM_KEYCLOAK_CLIENT_SECRET").orElse("").get())
 }
 
-// `make test` uebersetzt den Durchstich-Test mit, ohne ihn auszufuehren.
+// Quellsatz der Skalierungsmessung (`make skalierungsmessung`): Replikat und Steuerung als eigene Prozesse ueber
+// die Basiskomposition. messungKlassenpfad legt ihren Klassenpfad als JAR-Dateien ab; tools/repo/skalierungsmessung.sh
+// bindet das Verzeichnis in die Container ein.
+val messung: SourceSet = sourceSets.create("messung") {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+
+configurations[messung.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+configurations[messung.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
+
+val messungJar = tasks.register<Jar>("messungJar") {
+    archiveFileName.set("referenzanwendung-messung.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("messung-jar"))
+    from(messung.output)
+    from(sourceSets.main.get().output)
+}
+
+tasks.register<Sync>("messungKlassenpfad") {
+    group = "build"
+    description = "Klassenpfad der Skalierungsmessung als JAR-Dateien unter build/messung/lib."
+    into(layout.buildDirectory.dir("messung/lib"))
+    from(messungJar)
+    from(messung.runtimeClasspath.filter { it.isFile && it.name.endsWith(".jar") })
+}
+
+// `make test` uebersetzt den Durchstich-Test und die Messung mit, ohne einen davon auszufuehren.
 tasks.named("jvmMatrixTest") {
-    dependsOn(durchstich.classesTaskName)
+    dependsOn(durchstich.classesTaskName, messung.classesTaskName)
 }

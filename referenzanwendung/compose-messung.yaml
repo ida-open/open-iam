@@ -1,0 +1,57 @@
+# Umgebung der Skalierungsmessung (`make skalierungsmessung`, SPEC-203 Nr. 2, SPEC-188): Datenbank und Worker-Replikate
+# teilen die Kerne MESSUNG_KERNE, die Steuerung laeuft auf MESSUNG_KERN_STEUERUNG. Das Netz ist intern, ohne Ausgang
+# und ohne Port am Rechner. Replikat und Steuerung laden den Klassenpfad aus MESSUNG_KLASSENPFAD und tauschen Signale
+# und Ergebnisse ueber MESSUNG_ARBEIT; beide setzt tools/repo/skalierungsmessung.sh, ebenso den Projektnamen je Lauf.
+# Kopplung: Die Java-Images tragen dieselbe Version wie der Pin jdk21 in tools/repo/tool-pins.txt (21.0.13.1+2).
+services:
+  postgres:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    cpuset: "${MESSUNG_KERNE:?}"
+    mem_limit: 4g
+    shm_size: 1g
+    environment:
+      # Ohne Kennwort: erreichbar allein im internen Netz, die Daten leben nur fuer einen Aufruf.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_wal_size=4GB"]
+    volumes:
+      - daten:/var/lib/postgresql
+    networks: [messung]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 1s
+      retries: 60
+
+  replikat:
+    image: eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
+    profiles: [lauf]
+    cpuset: "${MESSUNG_KERNE:?}"
+    mem_limit: 1g
+    user: "${MESSUNG_NUTZER:?}"
+    environment:
+      MESSUNG_JDBC_URL: "jdbc:postgresql://postgres:5432/lauf?user=postgres"
+    volumes:
+      - ${MESSUNG_KLASSENPFAD:?}:/messung/lib:ro
+      - ${MESSUNG_ARBEIT:?}:/arbeit
+    networks: [messung]
+    command: ["java", "-Xmx512m", "-cp", "/messung/lib/*", "io.github.pt9912.openiam.referenzanwendung.messung.Replikat"]
+
+  steuerung:
+    image: eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
+    profiles: [lauf]
+    cpuset: "${MESSUNG_KERN_STEUERUNG:?}"
+    mem_limit: 2g
+    user: "${MESSUNG_NUTZER:?}"
+    environment:
+      MESSUNG_ERGEBNISSE: /arbeit/ergebnisse.tsv
+    volumes:
+      - ${MESSUNG_KLASSENPFAD:?}:/messung/lib:ro
+      - ${MESSUNG_ARBEIT:?}:/arbeit
+    networks: [messung]
+    entrypoint: ["java", "-Xmx1g", "-cp", "/messung/lib/*", "io.github.pt9912.openiam.referenzanwendung.messung.Steuerung"]
+
+networks:
+  messung:
+    internal: true
+
+volumes:
+  daten:
