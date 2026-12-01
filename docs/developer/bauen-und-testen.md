@@ -33,6 +33,7 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
 | `make durchstich` | fährt den Durchstich-Test der Referenzanwendung gegen PostgreSQL aus Docker Compose; kein Gate | beim ersten Lauf |
 | `make durchstich-keycloak` | fährt die Tests der Provisionierung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
+| `make durchstich-ganzer-weg` | fährt den ganzen Weg der Referenzanwendung gegen PostgreSQL und Keycloak aus Docker Compose; kein Gate | beim ersten Lauf |
 
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 
@@ -155,6 +156,12 @@ das Kennwort des Keystores und ein selbstsigniertes Zertifikat für `127.0.0.1`;
 Test vertraut allein diesem Zertifikat. Das Geheimnis setzt Keycloak über einen Platzhalter im Realm-Import ein, der
 Test erhält es aus der Umgebung; im Repo steht es nicht. Die Komposition erhält Zugangsdaten über den Port
 `SecretProvider`, nie als Wert in ihrer Konfiguration.
+
+`make durchstich-ganzer-weg` startet dieselbe Umgebung mit demselben Skript und fährt den Test mit dem Tag
+`ganzer-weg`: Identität anlegen, Anzeigenamen neu rechnen, Rolle über Prozess und Zuweisungsschranke zuweisen, in
+Keycloak provisionieren und zurücklesen, nach einer Änderung der Abteilung wieder entziehen; am Ende rechnet er die
+Audit-Kette des Mandanten nach. Neuberechnung, Prozess und Provisionierung laufen nebeneinander in der JVM des Tests,
+der auf Zustände in der Datenbank wartet.
 
 ## IDE und direkter Aufruf von `gradlew`
 
