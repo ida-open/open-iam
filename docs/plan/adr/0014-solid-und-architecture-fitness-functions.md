@@ -37,6 +37,7 @@
 [`SPEC-179`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-180`](../../../spec/specification.md#3-defaults-und-konstanten),
 [`SPEC-181`](../../../spec/specification.md#3-defaults-und-konstanten),
+[`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis),
 [`SPEC-063`](../../../spec/specification.md#spec-063--abi--und-versionierungsvertrag),
 [`SPEC-065`](../../../spec/specification.md#spec-065--publikations--und-bom-gates),
 [`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus)
@@ -117,9 +118,13 @@ SOLID wird als überprüfbares Architekturprinzip behandelt; jede Prüfklasse ha
 `make architecture-check` führt a-check, die Gradle-Projektgraph-Prüfung und ArchUnit aus und überführt die Befunde in
 die Berichtsform von [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports): JUnit XML und
 maschinenlesbarer JSON-Report mit Regel-ID, betroffener Komponente (Modul), Datei, Ergebnis und Ausnahme-ID. Bei einem
-a-check-Befund folgen Regel-ID und Datei aus der Befundzeile, das Modul aus der Schicht- und Pfadzuordnung der
-a-check-Konfiguration. Befunde, die a-check nicht liefert (Zyklen, Bytecode), kommen aus Gradle und ArchUnit in
-denselben Bericht.
+a-check-Befund folgt die Datei aus der Befundzeile und das Modul aus der Schicht- und Pfadzuordnung der
+a-check-Konfiguration. Regel-ID ist nicht der Regelname von a-check: Der Überführungsschritt bildet jeden Befund aus
+Regelname und Rollen der beteiligten Schichten auf die Kennung `HEX-01` bis `HEX-06` der verletzten Regel ab
+([`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 3, Prüfungen und Fixtures:
+Nr. 4). Ein Befund ohne Zuordnung ist ein ungültiger Prüfaufbau und damit ein Werkzeugfehler
+([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4). Befunde, die
+a-check nicht liefert (Zyklen, Bytecode), kommen aus Gradle und ArchUnit in denselben Bericht.
 
 Das Exit-Verhalten von a-check wird auf die Gate-Semantik nach
 [`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4 abgebildet:
@@ -154,7 +159,8 @@ fachliche Business Logic Catalog
 bleibt die einzige autoritative Quelle kundenspezifischer Entscheidungen. Statische Regeln sind notwendige Indikatoren,
 kein formaler Beweis von SOLID.
 
-Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fest, den Kern ohne IAM-Wissen
+Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fest, dass der Kern von keinem IAM-Modul
+abhängt und keine Klasse daraus importiert (neutrale Begriffe in Kern-Verträgen sind zulässig),
 [ADR-0008](./0008-generischer-framework-kern.md), die Maven-Publikationsstruktur und Versionspolitik
 [ADR-0012](./0012-maven-modularisierung-bom-versionierung.md); diese ADR legt fest, wie ihre Einhaltung geprüft wird.
 
@@ -189,11 +195,11 @@ Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fe
   Schicht- und Pfadzuordnung der Konfiguration ableitet, wird mitgepflegt. Er ist selbst durch die Negativfixtures
   ([`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures)) abgedeckt: Jede Fixture muss
   im Bericht mit der vorgesehenen Regel-ID als Fehler erscheinen.
-- Negativ: Nach der Annahme formuliert a-check Verbote externer Pakete, etwa Telemetrie-Vendor-Clients oder
-  Framework-Importe im Kern, über `tech`-Muster mit zugeordnetem Adapter und meldet sie nur an Importzeilen in Kotlin
-  und Java; ausgeschriebene Namen ohne Import erfasst es nicht, dafür bleibt ArchUnit zuständig. Ob Platzhalter in
-  Verzeichnisnamen von `layers` und `roots` zulässig sind, ist nicht belegt; die Konfiguration nennt die
-  Modulverzeichnisse einzeln.
+- Negativ: Unter der unbelegten Werkzeugannahme formuliert a-check Verbote externer Pakete, etwa
+  Telemetrie-Vendor-Clients oder Framework-Importe im Kern, über `tech`-Muster mit zugeordnetem Adapter und meldet sie
+  nur an Importzeilen in Kotlin und Java; ausgeschriebene Namen ohne Import erfasst es nicht, dafür bleibt ArchUnit
+  zuständig. Ob Platzhalter in Verzeichnisnamen von `layers` und `roots` zulässig sind, ist nicht belegt; die
+  Konfiguration nennt die Modulverzeichnisse einzeln.
 - Negativ: Schichtregeln liegen in a-check und in ArchUnit; beide Konfigurationen sind gegeneinander konsistent zu
   halten, und jede Regel behält eine stabile ID nach
   [`SPEC-075`](../../../spec/specification.md#spec-075--architecture-rule-record).
@@ -222,9 +228,9 @@ Die hexagonale Schichtung legt [ADR-0001](./0001-hexagonale-kotlin-module.md) fe
 | Tooling | Regel | Make-Target (Soll, [`SPEC-136`](../../../spec/specification.md#spec-136--zielbild-der-gates)) |
 |---|---|---|
 | Gradle (Projektgraph, Abhängigkeitsauflösung) | Gerichteter Modulgraph, keine zyklischen Modulabhängigkeiten, keine verbotenen Abhängigkeiten des Kerns, auch nicht auf IAM-Module und auf Client-Bibliotheken der Provisionierungsziele (`ARCH-NEG-10`); `make module-boundary-check` ist die Teilmenge der Modulgrenzen-Regeln ([`SPEC-065`](../../../spec/specification.md#spec-065--publikations--und-bom-gates), [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
-| a-check (Docker-Image, `.a-check.yml` im Repo-Root) | Hexagonale Schichtregeln über die Importe der Kotlin- und Java-Quellen: Kern ohne Adapter- und Technologie-Importe, Adapter nur zu Ports, keine Kante entgegen der Richtung (Regeln `core-impurity`, `tech-leak`, `wrong-direction` u. a.); Import eines IAM-Moduls im generischen Kern ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), `ARCH-NEG-09`), wenn der Kern die Rolle `domain` trägt und die IAM-Module als Schichten mit der Rolle `app`, `port` oder `adapter` ohne Kante zum Kern konfiguriert sind ([`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
+| a-check (Docker-Image, `.a-check.yml` im Repo-Root) | Hexagonale Schichtregeln über die Importe der Kotlin- und Java-Quellen: Kern ohne Adapter- und Technologie-Importe, Adapter nur zu Ports, keine Kante entgegen der Richtung (Regeln `core-impurity`, `tech-leak`, `wrong-direction` u. a.); Import eines IAM-Moduls im generischen Kern ([`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), `ARCH-NEG-09`), wenn der Kern die Rolle `domain` trägt und die IAM-Module als Schichten mit der Rolle `app`, `port` oder `adapter` ohne erlaubte Kante vom Kern zu ihnen konfiguriert sind ([`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)) | `make architecture-check` |
 | ArchUnit | Import- und Schichtregeln im Bytecode: Kern kennt keine Adapter, Frameworks und IAM-Module (`SOLID-DIP-01`, [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix)) | `make architecture-check` |
-| Überführung der Befunde in die Berichtsform | JUnit XML und JSON-Report mit Regel-ID, Komponente, Datei, Ergebnis und Ausnahme-ID; a-check-Exit 1 ist ein Befund; a-check-Exit 2, ein fehlendes Werkzeug und ein nicht erzeugbarer Bericht sind Werkzeugfehler ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4, [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports)) | `make architecture-check` |
+| Überführung der Befunde in die Berichtsform | JUnit XML und JSON-Report mit Regel-ID, Komponente, Datei, Ergebnis und Ausnahme-ID; die Regel-ID eines a-check-Befunds ist `HEX-01` bis `HEX-06` ([`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 3 und 4), ein Befund ohne Zuordnung ein Werkzeugfehler; a-check-Exit 1 ist ein Befund; a-check-Exit 2, ein fehlendes Werkzeug und ein nicht erzeugbarer Bericht sind Werkzeugfehler ([`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4, [`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports)) | `make architecture-check` |
 | Konsist (Kotlin-Quellen), Textmuster-Prüfung (Java-Quellen) | Keine Inline-Suppression (`@Suppress`, `@SuppressWarnings`) im Quelltext (`SOLID-SUP-01`, [`SPEC-111`](../../../spec/specification.md#spec-111--solid-regelmatrix)) | `make solid-check` |
 | Detekt | Komplexität und Größe als Indikatoren für SRP; eine Überschreitung ohne gültige Ausnahme ist ein Befund (Exit 1), kein Beweis eines Verstoßes ([`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record)) | `make solid-check` |
 | Konsist | Kotlin-Strukturregeln: öffentliche Ports sind use-case-orientiert, breite Universal-Interfaces brauchen Review (`SOLID-ISP-01`, [`SPEC-077`](../../../spec/specification.md#spec-077--solid-heuristik-und-review-record)) | `make solid-check` |

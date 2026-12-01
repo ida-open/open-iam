@@ -83,11 +83,16 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Prüfregeln im Build | neu | `SPEC-076`, `SPEC-279`; Rollen je Modul an einer Stelle |
+| `.a-check.yml` und Pin des a-check-Images per Digest | neu | a-check ist Teil von `architecture-check` ([ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md), [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 5) |
+| Überführung der a-check-Befunde in den Bericht | neu | `ruleId` `HEX-01` bis `HEX-06` (`SPEC-279`), JSON und JUnit XML (`SPEC-081`) |
 | Testprojekte je Negativ-Fixture | neu | je Fixture genau eine verbotene Kante (`SPEC-082`) |
 | `repo.mk`, `harness/README.md` | update | Target, `GATE_CHECKS`, Zeile in §Sensors |
 
-Ansatz: zuerst Modulgraph, dann Bytecode- und Importregeln, dann Berichtsform. Eine leere Prüfmenge ist ein Fehler,
-kein Grün.
+Ansatz: zuerst Modulgraph, dann a-check und die Bytecode-Regeln, dann Berichtsform. Eine leere Prüfmenge ist ein
+Fehler, kein Grün. Vor der Einführung von a-check werden die Annahmen aus
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) (Ausgabe,
+Exit-Codes, Regelnamen, Image, Netzbedarf) am gepinnten Stand geprüft; weicht er ab, greift der Re-Evaluierungs-Trigger
+der ADR.
 
 ## 4. Trigger
 
@@ -119,6 +124,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Auf leeren Modulen läuft die Importprüfung ins Leere und meldet Grün. — **Ausgang:** bei Closure.
+- a-check trägt am gepinnten Stand eine angenommene Eigenschaft nicht. — **Ausgang:** bei Closure.
 - Die zweite Rolle je Paket (`SPEC-279` Nr. 2) lässt sich mit dem gewählten Werkzeug nicht prüfen. — **Ausgang:** bei
   Closure.
 - Die Rollentabelle im Prüfaufbau und in der Spezifikation laufen auseinander. — **Ausgang:** bei Closure.
