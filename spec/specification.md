@@ -544,12 +544,13 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
 - i) `ruleVersion` nennt `packageId` und `version` genau eines Stands. Ein Auftrag rechnet allein dessen berechnete
   Attribute am Objekt und schreibt sie in einer Mutation; liest die Ursache Regeln mehrerer Pakete, entsteht je Paket
   ein Auftrag.
-- j) **Übernahme und Abschluss:** Eine Transaktion übernimmt nach b) bis zu einer Gruppe fälliger Aufträge des
-  Mandanten (Grundeinstellung 16, konfigurierbar) und schreibt fest, bevor einer verarbeitet wird; einen Auftrag, den
-  eine andere Übernahme gerade sperrt, überspringt sie. Je Auftrag schreibt danach eine eigene Transaktion die Werte
-  zurück und setzt `COMPLETED` per Compare-and-Set auf die `leaseVersion` der Übernahme; scheitert es, entfällt auch das
+- j) **Übernahme und Abschluss:** Eine Transaktion übernimmt nach b) bis zu einer Gruppe fälliger Aufträge des Mandanten
+  (`RECALCULATION_CLAIM_SIZE`, SPEC-510) und schreibt fest, bevor einer verarbeitet wird; einen Auftrag, den eine andere
+  Übernahme gerade sperrt, überspringt sie. Je Auftrag schreibt danach eine eigene Transaktion die Werte zurück und
+  setzt `COMPLETED` per Compare-and-Set auf die `leaseVersion` der Übernahme; scheitert es, entfällt auch das
   Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
-  Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen je einen Faden (Grundeinstellung 1, konfigurierbar).
+  Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
+  Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
 
 ### SPEC-489 — Port der Neuberechnungsaufträge
 Technische Ausführung von
@@ -4118,6 +4119,9 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-268` | `LOG_TIMESTAMP_FORMAT` | RFC 3339 in UTC mit Suffix `Z` und Millisekunden, etwa `2026-11-22T09:30:15.123Z` | Darstellung jedes Zeitstempels, den das System in Audit-Ereignissen (`occurredAt`), Prüfpunkten (`signedAt`) und Logeinträgen (`timestamp`, SPEC-128) ausgibt; der Zeitpunkt stammt aus dem Port `Clock` (SPEC-226 Nr. 4), dessen Synchronisation der Betreiber verantwortet; Abgleich: SPEC-250 |
 | `SPEC-288` | `OBJECT_QUERY_MAX_LIMIT` | 1000; `limit` ohne Angabe 100 | Höchstzahl der Treffer je Seite der Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287); ein `limit` unter 1 oder über dem Wert wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen (Prüfreihenfolge: SPEC-238 Nr. 3 c)) |
 | `SPEC-503` | `REFERENCE_REMOVAL_MAX_REFERENCES` | 1000; fest | Höchstzahl der References eines Aufrufs von `TargetReferencePort.remove` und seiner Audit-Ereignisse (SPEC-501 Nr. 4 e) und Nr. 7) |
+| `SPEC-510` | `RECALCULATION_CLAIM_SIZE` | 16 (ganze Zahl, mindestens 1), konfigurierbar | Höchstzahl der Neuberechnungsaufträge, die eine Übernahme in einer Transaktion übernimmt (SPEC-004 j)) |
+| `SPEC-511` | `RECALCULATION_WORKER_THREADS` | 1 (ganze Zahl, mindestens 1), konfigurierbar | Fäden der Worker der Neuberechnung je Replikat (SPEC-004 j)) |
+| `SPEC-512` | `RECALCULATION_IDLE_WAIT` | 1 s (mehr als 0), konfigurierbar | Wartezeit eines Fadens der Neuberechnung, wenn nichts fällig ist (SPEC-004 j)) |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -17982,3 +17986,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Skalierungsmessung festgelegt: parallelisierbar, Datensatz, ein Mandant, Arbeit je Auftrag und Worker-Einstellung (SPEC-203 Nr. 2 a) bis e)) |
 | 2026-12-01 | Typ des Objekts im Neuberechnungsauftrag, Übernahme in Gruppen und Abschluss je Auftrag mit Grundeinstellung von Gruppe und Fäden (SPEC-004 j)); Aufgabe bei einem Pfad ohne Relationsschritt allein bei Anlage oder geändertem gelesenem Attribut ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2) |
 | 2026-12-01 | Die Typen der Signaturen von `ProvisioningTarget` liegen mit dem Port in `open-iam-api` (SPEC-450 Nr. 2 a), SPEC-279 Nr. 2 e)) |
+| 2026-12-01 | Grundeinstellungen der Neuberechnung als benannte Defaults `RECALCULATION_CLAIM_SIZE`, `RECALCULATION_WORKER_THREADS` und `RECALCULATION_IDLE_WAIT` (SPEC-510 bis SPEC-512, SPEC-004 j)) |
