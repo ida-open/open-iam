@@ -139,7 +139,9 @@ hinaus kostete eigenen Code, eigene Fixtures und Laufzeit, die das Lastenheft ni
      - je JDK-Paket, das `tech` führt (`java.sql`, `javax.sql`, `javax.naming`, `com.sun.jndi`), ein Muster auf den
        ausgeschriebenen Namen, Zone die Adapter, denen `tech` die Technik zuordnet (Probe b, `Verbindung.kt`);
      - die **Sperrliste der Typmodule** nach Nr. 7: Muster auf Pakete und Namen, die ein Typmodul nicht nutzen darf,
-       Zone alles außer den Typmodulen.
+       Zone die Liste aller übrigen Pfade (die Zone ist ein Teilstring des Dateipfads, kein Ausschluss).
+       Jede neue Schicht kommt in diese Liste; trifft ein Eintrag auch den Pfad eines Typmoduls, ist die Sperrliste
+       dort still aus. Darum liegt Beispiel 18 in jedem Typmodul.
    - d) `shapes` je `build.gradle.kts` eines Moduls: Die erlaubten Projektkanten und Fremdkoordinaten stehen als
      Allowlist je Modul; jede andere Kante ist `shape-unlisted`. Weil jede erlaubte Kante nach innen zeigt, entsteht
      kein Zyklus, ohne dass eine Allowlist verletzt wird; die Allowlist erfasst den ganzen `dependencies`-Block, auch
@@ -184,7 +186,7 @@ hinaus kostete eigenen Code, eigene Fixtures und Laufzeit, die das Lastenheft ni
    - 15: `open-iam-domain` importiert eine Klasse aus `blf-engine` (`ARCH-NEG-21`);
    - 16: ein Connector importiert eine Klasse aus `open-iam-provisioning` (`ARCH-NEG-22`);
    - 17: ausgeschriebener Name `java.sql.Connection` ohne Import im Kern (Nr. 3 c), JDK-Technik);
-   - 18: ausgeschriebener Name eines gesperrten JDK-Typs in einem Typmodul (Nr. 7, `ARCH-NEG-12`);
+   - 18: ausgeschriebener Name eines gesperrten JDK-Typs, je Typmodul eine Datei (Nr. 7, `ARCH-NEG-12`);
    - 19: die Hauptrolle von `blf-engine` importiert eine Klasse aus ihrem Paket `adapter.driving` (Nr. 3 c)).
 
    Das sind neunzehn Beispiele in **einem** a-check-Lauf; einen zweiten gibt es nicht. Jedes über die ersten zwölf
@@ -234,18 +236,20 @@ hinaus kostete eigenen Code, eigene Fixtures und Laufzeit, die das Lastenheft ni
    Das Lastenheft geht dieser ADR vor. Liest das Review oder der Operator eine dieser Stellen strenger, wird die ADR
    nicht angenommen, bevor entweder eine eigene, reviewte Änderung am Lastenheft die Messmethode anpasst oder diese ADR
    die strengere Lesart trägt.
-7. **Ausgang für `THR-031`: gemindert mit Grenze — eine Sicherheitsentscheidung.** Der Teil „Abhängigkeit auf ein
+7. **Ausgang für `THR-031`: gemindert mit Grenze**
+   ([`SPEC-039`](../../../spec/specification.md#spec-039--threat-record)). Der Teil „Abhängigkeit auf ein
    Adaptermodul“ bleibt voll geprüft: Die Allowlist der Build-Datei eines Typmoduls kennt nur `blf-api` und Kotlin,
    und die Schicht der Typmodule hat allein die Kante zu `kern-port`. Der Teil „Zugriff auf Datei, Netz, Datenbank,
    Reflection“ wird herabgestuft — von der geschlossenen Liste zulässiger Typen im Bytecode auf eine **Sperrliste im
    Quelltext** (Nr. 3 c)): `java.sql`, `javax.`, `java.io`, `java.nio`, `java.net`, `java.lang.reflect`,
    `java.lang.invoke`, `kotlin.reflect.full`, `jdk.`, `sun.`, `com.sun.`, in Import oder ausgeschriebenem Namen, und
    die Namen aus `java.lang`, die ohne Import Wirkung haben (`Thread`, `Runtime`, `ProcessBuilder`, `System`,
-   `ClassLoader`, `Class.forName`), in der Form eines Aufrufs. Die genaue Liste steht in `.a-check.yml`. Das Restrisiko
-   steht in §Konsequenzen. Weil `THR-031` mit Hoch eingestuft ist, nimmt der Operator mit dieser ADR auch das
-   Restrisiko in der Rolle an, die
-   [`SPEC-114`](../../../spec/specification.md#spec-114--security-review-prozess) dem Security Owner gibt; ohne diese
-   Annahme bleibt die ADR Proposed. Logik im Typmodul (Methoden mit Rumpf, `init`-Blöcke,
+   `ClassLoader`, `Class.forName`), in der Form eines Aufrufs. Die genaue Liste steht in `.a-check.yml`, die Grenze in
+   §Konsequenzen. Nach bestandenem `SEC-26` setzt der Security Owner `residualRisk` nach SPEC-039 fest; einen Rest,
+   der danach hoch bleibt, nimmt er in einem eigenen `RiskAcceptance`-Record nach
+   [`SPEC-056`](../../../spec/specification.md#spec-056--risikoakzeptanz-und-ausnahmeregel) an, befristet nach
+   [`SPEC-202`](../../../spec/specification.md#spec-202--rollen-und-freigaben) Nr. 4. Die Annahme dieser ADR ist keine
+   Risikoakzeptanz. Logik im Typmodul (Methoden mit Rumpf, `init`-Blöcke,
    [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) Nr. 1 b)) prüft auch der
    heutige Aufbau nicht; daran ändert diese ADR nichts.
 
@@ -326,7 +330,8 @@ heißt: die Stelle gilt, ein anderer Träger hält sie.
   [`SPEC-113`](../../../spec/specification.md#spec-113--stride-risikoregister), `SEC-26` (a)): Die Sperrliste nach
   Nr. 7 ersetzt die geschlossene Typliste. Ein JDK-Typ außerhalb der Sperrliste, ein Name aus `java.lang` außer den
   gesperrten, ein gesperrter Name als bloßer Typ ohne Aufruf, ein umbrochener Name und ein inferierter Typ bleiben
-  unentdeckt. Akzeptiert vom Operator nach Nr. 7: Die Typmodule sind Datenklassen nach
+  unentdeckt; ein Zoneneintrag, der ein Typmodul trifft, schaltet die Sperrliste dort ab (Beispiel 18 je Typmodul
+  hält das). Grenze der Minderung, keine Akzeptanz durch diese ADR (Nr. 7): Die Typmodule sind Datenklassen nach
   [`SPEC-253`](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) Nr. 1, eine Änderung daran
   ist im Diff klein und sichtbar, und die Kanten in Adapter-, IAM- und Kernmodule bleiben voll geprüft. Trigger:
   a-check-Issue #16 (F9, Allowlist je Schicht) — dann wird die Sperrliste die geschlossene Liste; ein Fall im Review;
@@ -453,6 +458,9 @@ heißt: die Stelle gilt, ein anderer Träger hält sie.
   `harness/sensors/architecture-check.md` nennt die akzeptierten Negative als Grenzen, und die Zeile in
   `harness/README.md` §Sensors nennt diese ADR. Bei der Einführung je einmal geprobt: Sollform-Datei mit einem neuen
   Modul (`shape-differs`), Zyklus zweier Projekte unter `make test` (Verhalten von Gradle, kein Gate).
+- Folgepflicht (Security Owner, nach der Umsetzung, getrennt von dieser ADR): `residualRisk` und `status` von
+  `THR-031` nach SPEC-039 neu bewerten; bleibt der Rest hoch, ein `RiskAcceptance`-Record nach SPEC-056 mit
+  `threatId` `THR-031`, sonst blockiert die Freigabeschwelle (SPEC-202 Nr. 5).
 - Folgepflicht (bei Annahme): Der ADR-Index vermerkt bei [ADR-0001](0001-hexagonale-kotlin-module.md) und
   [ADR-0014](0014-solid-und-architecture-fitness-functions.md) die Teilablösung durch diese ADR.
 - Folgepflicht (an a-check, Issues angelegt), nach Priorität, mit der Entscheidung, die daran hängt: **P1** #13 (F2,
@@ -505,7 +513,7 @@ Design-Review der ersten Fassung vom 2026-12-01 (3 HIGH, 9 MEDIUM, 3 LOW, 4 INFO
 | Befund | Ausgang |
 |---|---|
 | H-1 Name ohne Import, widerlegte Prämisse | eingearbeitet: `constructs` je JDK-Paket aus `tech` (Nr. 3 c)), Beispiel 17, Grenzen Zeichenkette und Umbruch als Negativ; Nr. 6 nennt, was die Messmethode von [`LH-QA-04`](../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) hält und was nicht |
-| H-2 `THR-031` ohne Ausgang | eingearbeitet: Nr. 7, gemindert mit Grenze über die Sperrliste, Beispiel 18, Restrisiko als Negativ mit Trigger #16, `SEC-26` und `SPEC-113` in Folgepflicht; als Sicherheitsentscheidung vom Operator anzunehmen |
+| H-2 `THR-031` ohne Ausgang | eingearbeitet: Nr. 7, gemindert mit Grenze über die Sperrliste, Beispiel 18, Restrisiko als Negativ mit Trigger #16, `SEC-26` und `SPEC-113` in Folgepflicht (Annahme des Rests: N-1) |
 | H-3 Supersedes zu eng | eingearbeitet: §Umfang der Ablösung je Stelle beider ADRs |
 | M-1 `Schärft:` und Folgepflicht unvollständig | eingearbeitet: SPEC-057, -061, -065, -066, -113, -121, -253, -280 und die Verfeinerung von [`LH-FA-20`](../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln) ergänzt; `ARCH-NEG-06` an `solid-check` statt Wegfall |
 | M-2 `ARCH-NEG-18`, `-21`, `-22` ohne Ausgang | eingearbeitet: Beispiele 14 bis 16, dazu `ARCH-NEG-08` (13) und `ARCH-NEG-10` (12); je eine Datei im selben Lauf |
@@ -522,6 +530,8 @@ Design-Review der ersten Fassung vom 2026-12-01 (3 HIGH, 9 MEDIUM, 3 LOW, 4 INFO
 | INFO-1 Gradle bei Zyklen | eingearbeitet: Zyklen hält die Allowlist (Beispiel 11), Gradle nur zusätzlich, Probe bei Einführung |
 | INFO-2 Index-Vermerk | eingearbeitet: Folgepflicht bei Annahme |
 | INFO-3 `constructs` nicht abgewogen | eingearbeitet: Option D′ |
+| N-1 (Abgleich) Restrisiko per ADR-Annahme | eingearbeitet: Nr. 7 „gemindert mit Grenze“ nach SPEC-039; ein hoher Rest geht in einen `RiskAcceptance`-Record nach SPEC-056, Folgepflicht an den Security Owner; die ADR-Annahme ist keine Akzeptanz |
+| Hinweis (Abgleich) Zone als Teilstring | eingearbeitet: Zone als Liste der übrigen Pfade, Nachzug je neuer Schicht, Beispiel 18 je Typmodul |
 | INFO-4 Carveout nicht genannt | zurückgewiesen: eine ADR verweist nicht auf einen Carveout (Referenz-Richtung); den Bezug hält die Umsetzung |
 
 ## Geschichte
@@ -530,6 +540,7 @@ Design-Review der ersten Fassung vom 2026-12-01 (3 HIGH, 9 MEDIUM, 3 LOW, 4 INFO
 |---|---|---|
 | 2026-12-01 | Proposed. Anlass: Auftrag des Operators der Maschinengruppe, mit a-check auszukommen, und die Abdeckungstabelle zu a-check `v0.24.0`. Architect-Lauf auf w1 | [`belege/0014/a-check-abdeckung/`](belege/0014/a-check-abdeckung/README.md) |
 | 2026-12-01 | Fassung nach der Durchsicht, weiter Proposed: `constructs` für JDK-Technik, zweite Rolle und Sperrliste der Typmodule; Ausgang für `THR-031`; §Umfang der Ablösung; neunzehn Beispiele; Stempel-Eingang mit gelesenem Baum; Gegenlauf an den Entwurf 0070; Lesart des Lastenhefts als Teil der Annahme; Issue-Nummern von a-check. Architect-Lauf in getrenntem Kontext, je Befund §Durchsicht | Review-Report vom 2026-12-01 auf dem Zweig `review-0069` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-01 | Nachzug aus dem Abgleich der Fassung, weiter Proposed: N-1 — `THR-031` gemindert mit Grenze nach SPEC-039, ein hoher Rest per `RiskAcceptance` nach SPEC-056 statt per ADR-Annahme; Zone der Sperrliste als Liste, Beispiel 18 je Typmodul | Abgleich vom 2026-12-01 auf dem Zweig `review-0069` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
