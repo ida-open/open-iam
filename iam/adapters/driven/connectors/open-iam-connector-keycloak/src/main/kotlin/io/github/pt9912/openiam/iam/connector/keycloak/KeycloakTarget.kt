@@ -29,7 +29,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
 
 /**
@@ -38,8 +38,8 @@ import javax.net.ssl.SSLParameters
  * Zugangsdaten löst er je Aufruf von `readState` und `apply` über [SecretProvider] auf und hält sie nicht darüber hinaus
  * (SPEC-095 f)). Antworten klassifiziert er nach SPEC-135; eine 2xx-Antwort ist kein Erfolgsnachweis.
  * Transport (SPEC-141 Nr. 3): allein `https` mit TLS 1.3 oder 1.2 und Prüfung von Zertifikatskette und Servernamen über
- * den übergebenen `SSLContext`; ein anderes Schema und ein gescheiterter Handshake enden dauerhaft mit
- * `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
+ * den übergebenen `SSLContext`; ein anderes Schema und jeder TLS-Fehler (`SSLException`, auch eine Gegenstelle ohne
+ * TLS) enden dauerhaft mit `TRANSPORT_NOT_SECURED`, bevor ein Geheimnis gesendet ist.
  * Grenze: Cipher-Suites, Gruppen und Signaturverfahren des Profils (SPEC-267 Nr. 3 bis 7) stellt er nicht ein.
  * Eine vorhandene Zuordnung außerhalb der Positivliste liest er und entzieht sie nie.
  * Kopplung: Eine verlangte Zuordnung außerhalb der Positivliste ordnet er zu; die Rechtegrenze (SPEC-137 Nr. 8) prüft
@@ -302,7 +302,7 @@ class KeycloakTarget(
                 response.headers().firstValue("Retry-After").orElse(null)
                     ?.toLongOrNull()?.takeIf { it >= 0 }?.let(Duration::ofSeconds),
             )
-        } catch (failure: SSLHandshakeException) {
+        } catch (failure: SSLException) {
             throw Failed(permanent("TRANSPORT_NOT_SECURED"))
         } catch (failure: IOException) {
             throw Failed(ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE))

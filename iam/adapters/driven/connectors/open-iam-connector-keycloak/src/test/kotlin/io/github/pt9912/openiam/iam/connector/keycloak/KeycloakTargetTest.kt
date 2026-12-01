@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
 import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
 import com.sun.net.httpserver.HttpsConfigurator
 import com.sun.net.httpserver.HttpsServer
 import io.github.pt9912.openiam.blf.api.SecretRef
@@ -47,6 +48,7 @@ class KeycloakTargetTest {
     private val calls = mutableListOf<String>()
     private val answers = mutableMapOf<String, ArrayDeque<Pair<Int, String>>>()
     private var tokens = 0
+    private var plainCalls = 0
     private val server = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         httpsConfigurator = HttpsConfigurator(SERVER_TLS)
         createContext("/") { exchange -> handle(exchange) }
@@ -237,6 +239,25 @@ class KeycloakTargetTest {
         val failure = untrusting.readState(ref, obj()).failure!!
         assertEquals("TRANSPORT_NOT_SECURED", failure.reasonCode)
         assertEquals(0, tokens)
+    }
+
+    @Test
+    fun `eine Gegenstelle ohne TLS hinter https ist TRANSPORT_NOT_SECURED, ohne dass das Geheimnis ankommt`() {
+        val plain = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/") { exchange -> plainCalls++; exchange.sendResponseHeaders(200, -1); exchange.close() }
+            start()
+        }
+        try {
+            val target = ref.copy(access = ref.access.copy(endpoints = listOf(Endpoint("https", "127.0.0.1", plain.address.port))))
+            val read = connector.readState(target, obj()).failure!!
+            assertEquals(ErrorClass.PERMANENT, read.errorClass)
+            assertEquals("TRANSPORT_NOT_SECURED", read.reasonCode)
+            val apply = connector.apply(ProvisioningCommand("cmd", "corr", target, obj()), Session())
+            assertEquals("TRANSPORT_NOT_SECURED", apply.failure!!.reasonCode)
+            assertEquals(0, plainCalls)
+        } finally {
+            plain.stop(0)
+        }
     }
 
     private companion object {
