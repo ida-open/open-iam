@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-107`, `SPEC-110`, `SPEC-356` bis `SPEC-359`, `SPEC-452`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code (Zweig `main`)
 
 **Autor:** Claude Code. **Datum:** 2026-12-01.
 
