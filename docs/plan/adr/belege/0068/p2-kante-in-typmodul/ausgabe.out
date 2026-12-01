@@ -1,0 +1,12 @@
+== Keine Kante zur Schicht typen
+d/x/d/D.kt:2: wrong-direction: driven -> typen (x.t.Typ)
+f/x/f/F.kt:2: wrong-direction: fach -> typen (x.t.Typ)
+k/x/k/K.kt:2: wrong-direction: kern -> typen (x.t.Typ)
+wrong-direction: 3
+gesamt: 3 Befund(e)
+exit 1
+== Kanten fach -> typen und driven -> typen, keine aus kern
+k/x/k/K.kt:2: wrong-direction: kern -> typen (x.t.Typ)
+wrong-direction: 1
+gesamt: 1 Befund(e)
+exit 1
