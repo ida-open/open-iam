@@ -92,20 +92,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Das Lastenheft sagt Quelle und Ziel mit Akzeptanzkriterien zu; die Aussage „genau ein Quell-Adapter“ ist
+- [x] Das Lastenheft sagt Quelle und Ziel mit Akzeptanzkriterien zu; die Aussage „genau ein Quell-Adapter“ ist
       angepasst.
-- [ ] Spezifikation, Sicht und ADR legen Anmeldung, Lesen, Zurückschreiben, Grenzen, gesperrte Felder, Prüffälle und
+- [x] Spezifikation, Sicht und ADR legen Anmeldung, Lesen, Zurückschreiben, Grenzen, gesperrte Felder, Prüffälle und
       Testumgebung fest; jede Aussage über SuccessFactors hat einen abgelegten Beleg oder ist offen genannt.
-- [ ] Anwenderdoku zu Quelle und Ziel in `docs/user/`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Anwenderdoku zu Quelle und Ziel in `docs/user/`.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -159,7 +159,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ohne Test-Mandant bleiben Zusagen über das Verhalten von SuccessFactors unbelegt; beim Zurückschreiben kann eine
-  falsche Annahme Daten im HR-System ändern. — **Ausgang:** bei Closure.
+  falsche Annahme Daten im HR-System ändern. — **Ausgang:** weiter offen: →
+  `BEO-ALL/empfehlung-auf-ungepruefter-annahme`; die offenen Annahmen führt die Spezifikation, der Adapter-Slice der
+  Welle braucht einen Test-Mandanten.
 
 ## 7. Closure-Notiz
 
@@ -175,12 +177,18 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Das Handbuch als lokaler Beleg mit abgelegten Auszügen.
+- **Was ging anders als geplant:** Die Vorgabe der ausführenden Session zum Austrittsdatum erzeugte ein neues HIGH
+  (N1 der Nachschau); die Korrektur dazu ist nicht reviewt.
+- **Offen im Bericht:** die MEDIUM und LOW des ersten Reviews außer M1, M8, M9 sowie N4 der Nachschau; sie liest der
+  Slice, der den Adapter baut.
+- **Reviews:** `docs/reviews/2026-12-01-slice-037.md`, `docs/reviews/2026-12-01-slice-037-nachschau.md`. Ein eigener
+  Verifikationslauf fand nicht statt.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Verhalten von SuccessFactors, das nur ein Test-Mandant belegt.
+- **Beobachtungs-Register (`../observations/`):** `evidence/slice-037.md` ergänzt in
+  `BEO-ALL/korrektur-erzeugt-neue-luecke`.
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

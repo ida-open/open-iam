@@ -764,11 +764,17 @@ Ausschluss der Beteiligten.
    [jeder Quelle](#eine-führende-quelle-anbinden). Jede Spalte ist eine
    [Feldadresse](#nachschlagen-feldadressen-in-sap-successfactors), das Korrelationsmerkmal üblicherweise
    `EmpEmployment.personIdExternal`.
-4. Wählen Sie das Feld für das Austrittsdatum. Es zählt als **letzter Tag**. Gleich welches Feld Sie wählen, auch ein
-   eigenes: Ein Austrittsdatum entsteht nur, wenn **jedes** Beschäftigungsverhältnis der Person darin eines trägt. Das
-   Feld muss je Beschäftigungsverhältnis geführt sein. `EmpEmployment.lastDateWorked` ist der
-   letzte Arbeitstag, kann aber leer sein; `EmpEmployment.endDate` ist das Beendigungsdatum. Prüfen Sie, was bei Ihnen
-   darin steht.
+4. Wählen Sie das Feld für das Austrittsdatum. Es zählt als **letzter Tag**. Es muss je Beschäftigungsverhältnis als
+   Datum geführt sein; auch ein eigenes Feld geht. `EmpEmployment.lastDateWorked` ist der letzte Arbeitstag, kann aber
+   leer sein; `EmpEmployment.endDate` ist das Beendigungsdatum. Prüfen Sie, was bei Ihnen darin steht.
+
+   Ob ein Verhältnis **beendet** ist, richtet sich immer nach `EmpEmployment.endDate` (vor heute), nicht nach Ihrem
+   Feld:
+
+   - Gibt es noch ein laufendes oder künftiges, entsteht ein Austrittsdatum nur, wenn jedes davon in Ihrem Feld eines
+     trägt; es gilt das späteste.
+   - Sind alle beendet, entsteht immer eines: das späteste, wobei ein Verhältnis ohne Wert in Ihrem Feld mit seinem
+     `endDate` zählt. Es wirkt auch, wenn der Datensatz sonst nicht eindeutig ist.
 5. Prüfen Sie mit einem [Probelauf](#einen-lauf-der-quelle-ausführen-und-freigeben).
 
 **Bewerber:** Beschäftigungsverhältnisse aus dem Onboarding, deren Einstellung nicht abgeschlossen ist
@@ -803,8 +809,8 @@ nicht aus demselben Augenblick. Generische Objekte ohne gleichbleibende Seitenfo
 **Wann:** wenn etwa die dienstliche E-Mail-Adresse oder der Benutzername im Personalsystem stehen soll. Geändert werden
 allein Angaben **vorhandener** Personen und Benutzer. Es wird nie jemand angelegt, deaktiviert oder gelöscht und nie ein
 Wert entfernt; Sperre und Austritt bewirken dort nichts. Bewerber mit nicht abgeschlossener
-Einstellung und inaktive Benutzer werden nicht beschrieben. Ohne Employee Central scheitern Aufträge und
-Bestandsaufnahme.
+Einstellung und inaktive Benutzer werden nicht beschrieben. Findet ein Auftrag, der schreiben soll, keine
+Beschäftigungsverhältnisse (etwa ohne Employee Central), scheitert er, ebenso die Bestandsaufnahme.
 
 **Voraussetzungen:**
 
@@ -863,7 +869,7 @@ der Schnittstelle Ihres Mandanten, auch eigene Felder.
 | Beispiel | Bedeutung |
 |---|---|
 | `EmpEmployment.personIdExternal` | Personenkennung |
-| `EmpEmployment.startDate`, `.endDate`, `.lastDateWorked` | Eintritt und mögliche Austrittsfelder, über alle Beschäftigungsverhältnisse zusammengefasst |
+| `EmpEmployment.startDate`, `.endDate`, `.lastDateWorked` | Eintritt und mögliche Austrittsfelder; als Austrittsfeld über die Beschäftigungsverhältnisse zusammengefasst |
 | `PerPersonal.firstName` | heute geltender, sonst nächster künftiger Stand |
 | `EmpJob.managerId` | Benutzerkennung der Vorgesetzten |
 | `PerEmail[emailType=<Wert>].emailAddress` | Adresse einer Art; den Wert liefert die Auswahlliste Ihres Mandanten |

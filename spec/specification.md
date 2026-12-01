@@ -11828,7 +11828,9 @@ voraus.
    verborgenes Feld als leer oder als Fehler erscheint; ob `isPrimary` je Person eindeutig ist (nicht angenommen;
    SPEC-506 Nr. 6 prüft es); wann ein Schreiben beim Lesen sichtbar ist (Sichtbarkeitsfenster, SPEC-138 Nr. 5); das
    Verhalten jenseits der Grenze von 300 000 Sätzen; welcher HTTP-Status bei ungültigem Token und fehlendem Recht
-   kommt (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist; ob Sätze aus dem
+   kommt (angenommen: `401`, `403`); in welcher Zeitzone ein Datum gemeint ist; woran ein
+   Mandant ohne Employee Central erkennbar ist (angenommen: `EmpEmployment` fehlt in den Metadaten oder liefert
+   niemanden); ob Sätze aus dem
    Onboarding `isECRecord` und eine Klasse aus `assignmentClasses` tragen (angenommen: ja, SPEC-506 Nr. 3 schließt sie
    aus); ob `hiringNotCompleted` an älteren Sätzen leer ist und wie es ohne Leserecht erscheint (der Lauf scheitert);
    ob das System die Bindung des OAuth-Clients so durchsetzt wie beschrieben; ob der Parameter für inaktive Benutzer
@@ -11864,9 +11866,9 @@ Technische Ausführung von [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors
    Central, ist das `TARGET_DEFINITION_MISSING`. Keine Person ist `TARGET_DEFINITION_MISSING`, mehrere sind
    `MATCH_AMBIGUOUS`. Für `User` gilt das vorrangige Beschäftigungsverhältnis nach SPEC-506 Nr. 4; ist es nicht
    eindeutig, ist das `MATCH_AMBIGUOUS`. Fehlt der Benutzer, ist das `TARGET_DEFINITION_MISSING`.
-5. **Sollzustand:** Allein bei `ACTIVE` schreibt der Connector; bei `DISABLED` und `DELETED` sendet er keinen
-   schreibenden Aufruf, und der Auftrag ist `VERIFIED` (SPEC-225 Nr. 8). Ein Attribut ohne Wert ändert nichts; geprüft
-   werden allein Attribute mit Wert. Im Sinn von SPEC-137 Nr. 11 g) lässt sich
+5. **Sollzustand:** Allein bei `ACTIVE` schreibt der Connector; bei `DISABLED` und `DELETED` ruft das
+   Framework ihn nicht auf, und der Auftrag ist `VERIFIED`, ohne zu schreiben und ohne zu lesen (SPEC-225 Nr. 8). Ein
+   Attribut ohne Wert ändert nichts; geprüft werden allein Attribute mit Wert. Im Sinn von SPEC-137 Nr. 11 g) lässt sich
    kein Wert ohne Nachfolger entfernen: Ein Entzug allein sendet nichts, und ein Ersatz geschieht in einem Schreiben.
 6. **Prüfung gegen die Metadaten** vor dem ersten Schreiben eines Auftrags, für jedes verlangte Feld: Entität oder
    Eigenschaft fehlt: `TARGET_DEFINITION_MISSING`; Entität nach Nr. 2 nicht schreibbar, Geschäftsschlüssel nicht
@@ -11913,7 +11915,7 @@ voraussetzen; die übrigen stehen als `notApplicable` im Bericht.
 | ID | Ablauf | Verbindliches Orakel |
 |---|---|---|
 | `SF-E2E-001` | Quelle nach angewandtem erstem Lauf: neue Person mit künftigem Eintritt, geänderte E-Mail-Adresse der gewählten Art, geändertes eigenes Feld; verknüpfte Person mit künftigem Austritt im abgebildeten Feld; zeitlich gestaffelte Angabe allein künftig bzw. heute und künftig; zwei Läufe | Identität `PLANNED`, beide Änderungen übernommen; Austrittsdatum gesetzt, bis dahin `ACTIVE`; künftige bzw. heutige Angabe; zweiter Lauf alle unverändert |
-| `SF-E2E-002` | Person mit beendetem und laufendem Beschäftigungsverhältnis; Person mit zwei laufenden ohne vorrangiges und verschiedenem Wert; Person mit zwei laufenden und vorrangigem; nur beendete mit `endDate` und mit leerem `lastDateWorked`; Angehörige ohne Beschäftigungsverhältnis; Klasse außerhalb von `assignmentClasses`; zwei Sätze mit `isPrimary`; zwei laufende, allein das vorrangige mit Wert in der Austrittsspalte (`endDate`, eigenes Feld, `EmpEmploymentTermination.endDate`); Austrittsspalte je Person geführt; Bewerber mit `hiringNotCompleted` `true`, leer bzw. nicht lesbar; leere Grundmenge und Metadaten ohne `EmpEmployment` | Ein Datensatz ohne Austrittsdatum; `INVALID`, nicht verschwunden; Wert des vorrangigen; Austrittsdatum aus dem abgebildeten Feld bzw. keines; keine Datensätze; `INVALID`; kein Austrittsdatum; `SOURCE_COLUMN_MISSING`; Bewerber ohne Datensatz bzw. `SOURCE_UNAVAILABLE`; `SOURCE_UNAVAILABLE`, nie ein leerer Erfolg |
+| `SF-E2E-002` | Person mit beendetem und laufendem Beschäftigungsverhältnis; Person mit zwei laufenden ohne vorrangiges und verschiedenem Wert; Person mit zwei laufenden und vorrangigem; nur beendete, Austrittsspalte `lastDateWorked` mit und ohne Wert; Angehörige ohne Beschäftigungsverhältnis; Klasse außerhalb von `assignmentClasses`; zwei Sätze mit `isPrimary`; zwei laufende, allein das vorrangige mit Wert in der Austrittsspalte (`endDate`, eigenes Feld, `EmpEmploymentTermination.endDate`); Austrittsspalte je Person geführt; Bewerber mit `hiringNotCompleted` `true`, leer bzw. nicht lesbar; leere Grundmenge und Metadaten ohne `EmpEmployment`; wiedereingestellt (altes beendet ohne Wert, neues beendet mit Datum); zwei laufende, eines mit Datum; alle beendet ohne Wert; beendetes und künftiges ohne Wert; alle beendet, mit Wert allein am älteren; alle beendet und eine andere Angabe nicht eindeutig; Austrittsspalte kein Datum | Ein Datensatz ohne Austrittsdatum; `INVALID`, nicht verschwunden; Wert des vorrangigen; Austrittsdatum aus dem abgebildeten Feld bzw. aus `endDate`; keine Datensätze; `INVALID`; kein Austrittsdatum; `SOURCE_COLUMN_MISSING`; Bewerber ohne Datensatz bzw. `SOURCE_UNAVAILABLE`; `SOURCE_UNAVAILABLE`, nie ein leerer Erfolg; Datum des neuen; keines; spätestes `endDate`; keines; das spätere `endDate`; `INVALID` mit `EXIT_APPLIED`; `SOURCE_FORMAT_INVALID` |
 | `SF-E2E-003` | Mehr als 1000 Personen; Zukunfts- und Vergangenheitssätze; `429` einmal und dauerhaft | Jede Person einmal, Satz nach SPEC-505 Nr. 6; Warten nach `Retry-After`; danach `SOURCE_UNAVAILABLE` ohne Änderung |
 | `SF-E2E-004` | Fehlende Folgeseite; Folgeseite auf fremden Host; Kopf `offset` bzw. keiner; unbekanntes Feld; falscher Schlüssel; 300 000 Sätze | `SOURCE_UNAVAILABLE`, `SOURCE_COLUMN_MISSING` bzw. `SOURCE_LIMIT_EXCEEDED`; keine Änderung, niemand verschwunden; keine Zugangsdaten an fremden Host |
 | `SF-E2E-005` | Journal aller Läufe der Quelle; Zielkonfiguration bzw. Quellbindung mit Benutzername und Passwort in `settings`; Aufruf ohne gültiges Token; Verbindung ohne TLS | Außer dem Token allein `GET`; `CONNECTOR_CONFIGURATION_INVALID` (SPEC-453 Nr. 3) bzw. `SOURCE_UNAVAILABLE`; abgewiesen; keine Verbindung |
@@ -12199,7 +12201,8 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
 
 8. **Ziel `successfactors`:** Allein für den `targetType` `successfactors`
    ([LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel)) gilt die Tabelle in Nr. 2 nicht.
-   Ein Auftrag mit Sollzustand `DISABLED` oder `DELETED` sendet keinen schreibenden Aufruf und endet `VERIFIED`;
+   Ein Auftrag mit Sollzustand `DISABLED` oder `DELETED` ruft den Connector weder mit `apply` noch mit `readState`
+   auf und endet `VERIFIED`;
    `allowDelete` gibt es nicht, und `deleteSkippedTargets` nennt das Ziel nicht. Die Ausnahme hängt allein am
    `targetType` nach SPEC-451 Nr. 4, auch nach dem Entfernen des Ziels. Kein anderer `targetType` und keine Meldung
    eines Connectors führt zu ihr; `MappingCheck` hat dafür kein Feld. Der Wert `successfactors` ist dem ausgelieferten
@@ -15191,7 +15194,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
 
    `columns[]` sind die Spalten der Konfiguration, `exitDateColumn` die davon, die die Konfiguration
    als Austrittsdatum nennt (SPEC-356 Nr. 1); `fieldKeys` ist rein und bei CSV leer (SPEC-509); `defect` nennt
-   einen Datensatz, dessen Werte der Adapter nicht eindeutig bestimmen kann.
+   einen Datensatz, dessen Werte der Adapter nicht eindeutig bestimmen kann; ein Wert in `exitDateColumn` gilt auch an
+   ihm (SPEC-359 Nr. 7 a)).
    Ausgeliefert werden genau zwei Adapter, `open-iam-source-csv` (Adaptertyp `csv`) und
    `open-iam-source-successfactors` (Adaptertyp `successfactors`, SPEC-506); weitere Quellen sind eigene Adapter,
    die die Port-Contract-Fixtures des Testkits bestehen (SPEC-299). Nr. 2 bis 4 und 7 gelten allein
@@ -15251,11 +15255,20 @@ Grenzen stehen in SPEC-505. Er sendet allein `GET`-Aufrufe und die Anforderung d
    ist; ohne laufendes das mit dem spätesten `endDate`. Ist so keines allein bestimmt, gilt je Spalte der gemeinsame
    Wert der in Betracht kommenden Verhältnisse, und bei verschiedenen Werten trägt der Datensatz `defect`.
 5. **Zusammengefasste Spalten:** `EmpEmployment.startDate` ist das früheste der laufenden, ohne laufendes das des
-   vorrangigen. Die Spalte `exitDateColumn`, gleich welches Feld sie nennt, auch ein eigenes, ist leer, wenn auch nur
-   ein Beschäftigungsverhältnis der Person aus der Grundmenge darin keinen Wert hat; sonst gilt der späteste Wert. Sie
-   muss je Beschäftigungsverhältnis geführt sein (Entität mit `userId`); eine je Person geführte ist
-   `SOURCE_COLUMN_MISSING`. Hat ein Verhältnis darin mehrere verschiedene Werte, trägt der Datensatz `defect`. Jede
-   andere Spalte aus `EmpEmployment`, `userId`-verbundenen Entitäten und `User` kommt vom vorrangigen.
+   vorrangigen. Jede andere Spalte aus `EmpEmployment`, `userId`-verbundenen Entitäten und `User` außer
+   `exitDateColumn` kommt vom vorrangigen. Für `exitDateColumn`, gleich welches Feld sie nennt, auch ein eigenes, gilt:
+   - a) **Beendet** ist ein Beschäftigungsverhältnis der Grundmenge allein nach dem festen Feld
+     `EmpEmployment.endDate`, nicht nach der gewählten Spalte: `endDate` liegt vor heute (Zeitzone der Installation).
+     Alle anderen, auch künftige, sind nicht beendet.
+   - b) **Gibt es ein nicht beendetes,** zählen allein die nicht beendeten: Die Spalte ist leer, wenn auch nur eines
+     davon in ihr keinen Wert hat; sonst gilt der späteste Wert unter ihnen.
+   - c) **Sind alle beendet,** ist die Spalte nie leer: Je Verhältnis zählt sein Wert in der Spalte, ohne Wert sein
+     `endDate`; geliefert wird der späteste. Trägt also keines einen Wert, ist es das späteste `endDate`. Mehrere Werte
+     eines Verhältnisses zählen alle mit; `defect` entsteht daraus nicht.
+   - d) Die Spalte muss je Beschäftigungsverhältnis geführt sein (Entität mit `userId`), eine je Person geführte ist
+     `SOURCE_COLUMN_MISSING`, und nach den Metadaten ein Datum, sonst ist der Lauf `SOURCE_FORMAT_INVALID`. Hat im Fall
+     b) ein Verhältnis mehrere verschiedene Werte, trägt der Datensatz `defect`.
+   - e) Ein Datensatz mit `defect` führt die Spalte trotzdem (SPEC-359 Nr. 7 a)).
 6. **Auswahl:** Trifft eine Feldadresse für eine Person nach Auswahl und Zeitbezug (SPEC-505 Nr. 6) mehrere Sätze mit
    verschiedenen Werten, trägt der Datensatz `defect`; er ist `INVALID` (SPEC-359). Kein Satz ist ein leeres Feld.
    `User` wird mit `status in 't','f','T','F','e','d'` gelesen, damit inaktive Benutzer nicht fehlen.
@@ -15401,9 +15414,10 @@ f), g) und h).
      verknüpft oder nach Nr. 5 d) zu verknüpfen, ein Austrittsdatum erstmals oder zieht er es vor und weist eine
      Validierung seine übrigen Änderungen ab, gleich ob sie zutrifft, ihr Ergebnis fehlt oder ihre Auswertung
      scheitert, wird allein das Austrittsdatum mit seinen Folgen (SPEC-339 Nr. 4) angewandt, in der Planung wie beim
-     Anwenden. Der Datensatz ist `REJECTED` mit `INVALID` und dem Kennzeichen `EXIT_APPLIED`; eine noch unverknüpfte
-     Identität wird in derselben Transaktion verknüpft (zusätzlich `LINKED`). Die übrigen Änderungen unterbleiben,
-     und für Schutzschwellen und `planDigest` zählen Austritt und Verknüpfung wie jede andere.
+     Anwenden. Ebenso, wenn der Datensatz `defect` trägt (SPEC-358 Nr. 1) und sein Korrelationsmerkmal die Identität
+     nach Nr. 5 trifft. Der Datensatz ist `REJECTED` mit `INVALID` und dem Kennzeichen `EXIT_APPLIED`; eine noch
+     unverknüpfte Identität wird in derselben Transaktion verknüpft (zusätzlich `LINKED`). Die übrigen Änderungen
+     unterbleiben, und für Schutzschwellen und `planDigest` zählen Austritt und Verknüpfung wie jede andere.
 8. **Abbruch und Wiederaufnahme:** Ein Lauf in `RUNNING` plant nach abgelaufener Lease erneut. Ein Lauf in `APPLYING`
    liest die Quelle erneut; weicht `digest` von `sourceDigest` ab, endet er in `FAILED` mit `SOURCE_APPLY_INCOMPLETE`,
    sonst setzt er die offenen Einträge fort. Vorübergehende Fehler werden nach `JOB_RETRY_POLICY` wiederholt; sind die
@@ -17888,4 +17902,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-11-30 | Lastenheft 0.90.0: Such- und Konto-Basen der Verweisfunktionen allein durch den Betreiber (`referenceScope`, `within`; SPEC-501, SPEC-357, SPEC-440, `REF-CT-03`, `LDAP-E2E-015`, THR-060, `SEC-83`); Audit des Entfernens mit Suchwerten, ohne Schlüsselverwaltung kein Entfernen (SPEC-501 Nr. 7, SPEC-364 Nr. 5, `LDAP-E2E-013`, `LDAP-E2E-014`); Entfernen eines Werts aus einem freigeschalteten Feld als Entzug, einschränkende Felder (`restrictingFields`; SPEC-137 Nr. 11, SPEC-450, SPEC-452, `TGT-CT-08`, `TGT-CT-12`, `PROV-E2E-019`); weitere fest gesperrte Felder bei `ldap` und `active-directory` (SPEC-452 Nr. 2 l)); `UntagUser` bei AWS IAM (SPEC-206); eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung (SPEC-239 Nr. 2, SPEC-119, SPEC-340, SPEC-382, `POL-E2E-034`); Ausgang eines behaltenen Werts (SPEC-137 Nr. 11 h)); kein Distinguished Name als Name, Attributbezeichnungen, `REFERENCE_REMOVAL_MAX_REFERENCES` (SPEC-503), kein Aufrufertext im Audit, Suchwert je Schreibweise des Aufrufs (SPEC-501); weitere gesperrte, freischaltbare und einschränkende Felder (SPEC-452 Nr. 2 l)) |
 | 2026-11-30 | Prüfung der Review-Zusagen abgeschlossener Pläne als Festlegung der Harness-Werkzeuge (SPEC-504) |
 | 2026-12-01 | Lastenheft 0.91.0: Kernfelder als Mindestumfang der festen Sperre (SPEC-452 Nr. 2 l), `TGT-CT-08`); Zustand und Zähler eines Auftrags bei nicht verfügbarem Tresor, auch mit ausgeführten Entzügen; nie `VERIFIED`, solange eine nötige Auflösung nicht verfügbar ist (SPEC-119 Nr. 3, SPEC-210, SPEC-239 Nr. 2 c) und d), `PSEUDO-E2E-007`, `PSEUDO-E2E-018`, `PSEUDO-E2E-019`) |
-| 2026-12-01 | Lastenheft 0.92.0: SAP SuccessFactors als führende Quelle und Provisionierungsziel: Zugang, Feldadressen, Abruf und Grenzen (SPEC-505), Quell-Adapter (SPEC-506), Connector (SPEC-507), Emulation und `SF-E2E` (SPEC-508), Kreislaufsperre mit `FieldKey` (SPEC-509); `IdentitySource` mit `fieldKeys`, Spalten bei `open` und `defect`; `settings` der Quellbindung; `MappingCheck` mit `writtenFields`; Ausnahmen in Sollzustand und Löschen allein für `targetType` `successfactors` (`TargetPair.targetType`); `SourceRequest` mit `exitDateColumn`; Bindung des OAuth-Clients; Ausschluss von Bewerbern; inaktive Benutzer und Mandant ohne Employee Central; `SF-E2E-014`, `SF-E2E-015`; gesperrte Felder, Modulmatrizen, Rechte im Ziel, Nachweise, Bedrohungen THR-061 und THR-062; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle), [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel), [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e), [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle) |
+| 2026-12-01 | Lastenheft 0.92.0: SAP SuccessFactors als führende Quelle und Provisionierungsziel: Zugang, Feldadressen, Abruf und Grenzen (SPEC-505), Quell-Adapter (SPEC-506), Connector (SPEC-507), Emulation und `SF-E2E` (SPEC-508), Kreislaufsperre mit `FieldKey` (SPEC-509); `IdentitySource` mit `fieldKeys`, Spalten bei `open` und `defect`; `settings` der Quellbindung; `MappingCheck` mit `writtenFields`; Ausnahmen in Sollzustand und Löschen allein für `targetType` `successfactors` (`TargetPair.targetType`); `SourceRequest` mit `exitDateColumn`; Austritt nach beendeten Verhältnissen (SPEC-506 Nr. 5, SPEC-359 Nr. 7 a)); `DISABLED`/`DELETED` ohne Aufruf des Connectors; Bindung des OAuth-Clients; Ausschluss von Bewerbern; inaktive Benutzer und Mandant ohne Employee Central; `SF-E2E-014`, `SF-E2E-015`; gesperrte Felder, Modulmatrizen, Rechte im Ziel, Nachweise, Bedrohungen THR-061 und THR-062; betroffene Anforderungen: [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen), [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle), [LH-FA-54](lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel), [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e), [LH-RB-17](lastenheft.md#lh-rb-17--sap-successfactors-schnittstelle) |

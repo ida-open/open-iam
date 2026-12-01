@@ -5152,10 +5152,14 @@ ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
   Austrittsdatum werden nach c) zusammengefasst.
 - c) Die Quelle liefert Eintritts- und Austrittsdatum, auch künftige, soweit SAP SuccessFactors sie führt. Von zeitlich
   gestaffelten Angaben zählt der heute geltende Stand, ohne einen solchen der nächste künftige, sonst der letzte
-  vergangene. Welches Feld das Austrittsdatum trägt, legt die Abbildung fest; es gilt als letzter Tag (LH-FA-48 c)). Ein
-  Austrittsdatum liefert der Adapter nur, wenn jedes Beschäftigungsverhältnis der Person eines trägt, gleich welches
-  Feld, auch ein eigenes, die Abbildung dafür nennt; ein Feld, das nicht je Beschäftigungsverhältnis geführt wird, lässt
-  den Lauf scheitern. Nicht zugesagt
+  vergangene. Welches Feld das Austrittsdatum trägt, legt die Abbildung fest; es gilt als letzter Tag (LH-FA-48 c)).
+  Beendet ist ein Beschäftigungsverhältnis, dessen in Employee Central geführtes Enddatum vor dem Tag des Laufs liegt;
+  maßgeblich dafür ist dieses Enddatum, nicht das gewählte Feld. Solange die Person ein nicht beendetes, auch künftiges,
+  Verhältnis hat, liefert der Adapter ein Austrittsdatum nur, wenn jedes nicht beendete im gewählten Feld eines trägt,
+  und dann das späteste. Sind alle beendet, liefert er immer eines: das späteste, wobei für ein Verhältnis ohne Wert im
+  gewählten Feld sein Enddatum zählt. Das gilt gleich, welches Feld, auch ein eigenes, die Abbildung nennt; ein Feld,
+  das nicht je Beschäftigungsverhältnis als Datum geführt wird, lässt den Lauf scheitern. Wird der Datensatz nach b)
+  abgewiesen und setzt er ein Austrittsdatum erstmals oder zieht er es vor, wird allein dieses angewandt. Nicht zugesagt
   ist, dass SAP SuccessFactors künftig eintretende und ausgetretene Personen und künftige Austritte liefert.
 - d) Der Vollbestand wird vollständig gelesen, oder der Lauf scheitert ohne Änderung; ein Teilbestand wird nie
   verwendet. Meldet die Schnittstelle eine Ratengrenze, wartet der Adapter begrenzt und scheitert danach. Findet der
@@ -5192,6 +5196,12 @@ ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
   Mandant ohne Employee Central und eine technische Identität, die das Kennzeichen des Bewerbers nicht lesen darf. Wenn:
   je ein Lauf erfolgt. Dann: entsteht für den Bewerber keine Identität, und die beiden anderen Läufe scheitern mit einer
   Fehlerkennung ohne Änderung.
+- **Boundary (Austritt nach beendeten Verhältnissen):** Gegeben: Verknüpfte Personen: wiedereingestellt, mit einem
+  alten beendeten ohne Wert im gewählten Feld und einem neuen beendeten mit Datum; mit zwei laufenden, eines mit Datum;
+  mit allen beendet und ohne Wert; mit einem beendeten und einem künftigen ohne Wert; mit allen beendet und einer nicht
+  eindeutigen anderen Angabe. Wenn: ein Lauf erfolgt. Dann: erhält die erste das Datum des neuen, die zweite keines,
+  die dritte das späteste Enddatum, die vierte keines, und bei der fünften wird allein das Austrittsdatum angewandt und
+  der Datensatz abgewiesen.
 - **Boundary (mehrere Beschäftigungsverhältnisse):** Gegeben: Eine Person mit einem beendeten und einem laufenden und
   eine mit zwei laufenden Beschäftigungsverhältnissen ohne ein vorrangiges, die sich in einem abgebildeten Feld
   unterscheiden. Wenn: ein Lauf erfolgt. Dann: liefert er für die erste einen Datensatz ohne Austrittsdatum; der der
@@ -5227,7 +5237,8 @@ vorhandenen Personen und ihren Benutzern und verifiziert sie durch Lesen (Randbe
   Satz und entfernt keinen Wert: Hat die Identität für ein abgebildetes Attribut keinen Wert, bleibt das Feld
   unverändert. Zeitlich gestaffelte Angaben und die Objekte, die Person und Beschäftigungsverhältnis begründen, schreibt
   er nicht, ebenso wenig einen inaktiven Benutzer. Die Ausnahmen für dieses Ziel (LH-FA-02, LH-FA-05 p), LH-FA-32)
-  gelten allein für den ausgelieferten Connector; kein eigener Connector kann sie beanspruchen.
+  gelten für den ausgelieferten Connector unter der ihm vorbehaltenen Zielart. Voraussetzung ist, dass keine eigene
+  Implementierung unter dieser Zielart angebunden wird; das System erkennt eine solche nicht.
 - b) Welche Objekte und Felder er schreibt, auch eigene, und mit welchen Auswahlwerten, legt die Abbildung des Ziels
   fest (Freigabe: LH-FA-05 l)). Vor dem Schreiben prüft das System gegen die Metadaten des Mandanten, dass Objekt und
   Feld vorhanden und änderbar sind und beim Anlegen eines Satzes jedes Pflichtfeld bedient ist; sonst schreibt der
@@ -5248,8 +5259,9 @@ vorhandenen Personen und ihren Benutzern und verifiziert sie durch Lesen (Randbe
   keine Person, wird nichts angelegt, und der Auftrag endet im dauerhaften Fehlerstatus; trifft es mehrere, kommt der
   Auftrag in Quarantäne. Als Konto dieses Ziels gilt eine Person mit Beschäftigungsverhältnis samt ihren Benutzern,
   nicht ein Bewerber mit nicht abgeschlossener Einstellung; auch inaktive Benutzer zählen beim Finden. Übernommen
-  wird sie allein nach LH-FA-05 j). An einem Mandanten ohne Employee Central endet jeder Auftrag im Fehler, und die
-  Bestandsaufnahme scheitert.
+  wird sie allein nach LH-FA-05 j). Findet ein Auftrag, der schreiben soll, keine Beschäftigungsverhältnisse in Employee
+  Central, etwa an einem Mandanten ohne dieses, endet er im Fehler, und die Bestandsaufnahme scheitert dann. Für eine
+  Identität in `DISABLED` oder `DELETED` wird nichts gelesen.
 - g) Erfolgreich ist ein Auftrag nur, wenn jedes verlangte Feld bestätigt und durch Lesen verifiziert ist. Meldet die
   Schnittstelle für einen Satz einen Fehler, auch bei insgesamt erfolgreicher Antwort, gilt dieser Teil als
   gescheitert.
@@ -5280,13 +5292,14 @@ vorhandenen Personen und ihren Benutzern und verifiziert sie durch Lesen (Randbe
   angelegt und nichts geschrieben; er endet in den ersten drei Fällen im dauerhaften Fehlerstatus und im vierten in
   Quarantäne.
 - **Negative (inaktiver Benutzer, ohne Employee Central):** Gegeben: Eine Person, deren Benutzer inaktiv ist, mit
-  abgebildetem Benutzernamen, und ein Mandant ohne Employee Central. Wenn: je ein Auftrag und am zweiten eine
+  abgebildetem Benutzernamen, und ein Mandant, an dem keine
+  Beschäftigungsverhältnisse zu finden sind. Wenn: je ein Auftrag für eine aktive Identität und am zweiten eine
   Bestandsaufnahme laufen. Dann: wird nichts geschrieben, die Aufträge enden im Fehler, und die Bestandsaufnahme
   scheitert.
-- **Negative (eigener Connector):** Gegeben: Ein eigener Connector für ein anderes Ziel, das weder anlegt noch
-  deaktiviert noch löscht, mit verwaltetem Konto und Zuordnung. Wenn: die Identität austritt und gelöscht werden soll.
-  Dann: verlangt der Auftrag den Entzug wie an jedem Ziel ohne Deaktivieren, und das Konto hindert das Löschen, solange
-  es die Bedingungen aus LH-FA-02 nicht erfüllt.
+- **Negative (eigener Connector):** Gegeben: Ein eigener Connector unter eigener Zielart für ein anderes Ziel, das weder
+  anlegt noch deaktiviert noch löscht, mit verwaltetem Konto und Zuordnung. Wenn: die Identität austritt und gelöscht
+  werden soll. Dann: verlangt der Auftrag den Entzug wie an jedem Ziel ohne Deaktivieren, und das Konto hindert das
+  Löschen, solange es die Bedingungen aus LH-FA-02 nicht erfüllt.
 - **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung ohne die Pflichtkonfiguration „OAuth-Client an die
   technische Identität binden“. Wenn: sie geprüft wird. Dann: schlägt das Release-Gate fehl.
 - **Negative (Metadaten):** Gegeben: Ein nicht vorhandenes, ein nicht änderbares Feld und ein anzulegender Satz mit
@@ -6531,4 +6544,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |
 | 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt; eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung; Distinguished Names nie als Namen, Höchstzahl der Verweise je Aufruf, kein Aufrufertext im Audit, Zuordnung in der Schreibweise des Aufrufs; fest gesperrt sind die je Ziel festgelegten Felder, ohne Zusage der Vollständigkeit (LH-FA-05, LH-FA-29, LH-FA-33, LH-FA-50) | — |
 | 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium; Entzüge: ausgenommen ist ein Entzug, der den Klartext eines pseudonymisierten Werts braucht, solange das Zusatzwissen nicht verfügbar ist, mit Akzeptanzkriterium (LH-FA-05) | — |
-| 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central, ohne den Läufe und Aufträge scheitern; Bewerber mit nicht abgeschlossener Einstellung und inaktive Benutzer werden nicht bedient; Voraussetzung ist ein OAuth-Client, der allein für die eine technische Identität Token erlaubt; Ausnahmen allein für den ausgelieferten Connector; Austrittsdatum nur, wenn jedes Beschäftigungsverhältnis eines trägt; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |
+| 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central, ohne den Läufe und schreibende Aufträge scheitern; Bewerber mit nicht abgeschlossener Einstellung und inaktive Benutzer werden nicht bedient; Voraussetzung ist ein OAuth-Client, der allein für die eine technische Identität Token erlaubt; Ausnahmen allein für den ausgelieferten Connector; Austrittsdatum bei nicht beendeten Verhältnissen nur, wenn jedes eines trägt, bei allen beendeten immer; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |
