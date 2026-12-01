@@ -22,7 +22,7 @@ Architect“ ohne Bewertung. An Plan, Code und Review von `slice-047` hat dieser
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-047-architektur-gate-allein-mit-a-check.md` (§1 bis §7)
+- Slice-Plan `docs/plan/planning/done/slice-047-architektur-gate-allein-mit-a-check.md` (§1 bis §7)
 - Review [2026-12-01-slice-047.md](2026-12-01-slice-047.md) (Stand `1571adf`); Nachblick zu F-1 bis F-4 ohne eigenes
   Dokument
 - Accepted: [ADR-0069](../plan/adr/0069-a-check-allein-als-architektur-pruefer.md) (Nr. 1 bis 7, §Umfang der Ablösung,
