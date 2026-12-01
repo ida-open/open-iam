@@ -182,11 +182,12 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` | update, erster Commit | Folgepflicht (Spezifikation) der ADR; F-8, V-6 |
 | `.a-check.yml` | update | Regelquelle des Gates (Nr. 3 a) bis d), f), Nr. 7); W-1 |
-| Sollform-Datei von `settings.gradle.kts`, neben dem Aufrufskript | neu | zweite Regelquelle (Nr. 3 e)) |
+| `tools/repo/architecture-settings.gradle.kts` <!-- d-check:ignore (entsteht im Slice) --> | neu | Sollform von `settings.gradle.kts`, zweite Regelquelle (Nr. 3 e)) |
 | `tools/repo/architecture-check.sh` | refactor | ohne Gradle (Nr. 2, Nr. 3 f)) |
-| `tools/repo/architecture-fixtures.sh`, Beispieldateien, erwartete Menge | refactor, neu | ein Lauf, Schlüsselprobe (Nr. 4) |
+| `tools/repo/architecture-fixtures.sh`, `tools/repo/architecture/beispiele/` (`baum/`, `erwartet.txt`) <!-- d-check:ignore (entsteht im Slice) --> | refactor, neu | ein Lauf, Schlüsselprobe (Nr. 4) |
 | Regeldateien und 48 Fixtures unter `tools/repo/architecture/` | entfernt | was bleibt, steht in `.a-check.yml` |
-| `build-logic/`, `build.gradle.kts` | entfernt, update | Task und Plugin `openiam.architecture` |
+| `tools/repo/gradle.sh` | update | Befehl `architecture` entfällt mit dem Task |
+| `build-logic/` (Klassen unter `…/build/architecture/`, `openiam.architecture.gradle.kts`, ArchUnit in `build.gradle.kts`), Wurzel-`build.gradle.kts` | entfernt, update | Task und Plugin `openiam.architecture`; die Wurzel-Build-Datei trug allein das Plugin |
 | `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` | update | ArchUnit-Pin und Prüfsummen |
 | `tools/repo/environment-inventory.txt` | update | F-7 (`SPEC-487`) |
 | `repo.mk` | update | `architecture-fixtures` in `GATE_CHECKS`, Hilfetexte |
@@ -227,6 +228,44 @@ Ansatz:
   die erwartete Menge hält jetzt jedes Beispiel). Die Closure nennt beides.
 - **CO-001** bekommt im Slice Verifikation und Geschichte; der reine `git mv` nach `done/` der Carveouts folgt nach dem
   `git mv` dieses Slice (§5), weil sein Auflösungs-Trigger diesen Slice in `done/` verlangt.
+
+Fortschreibung des Implementer-Laufs (Schritt 4, vor dem Code; Basis `main` mit `slice-040` und `slice-041`):
+
+- **Commits:** (1) Spezifikation (liegt vor); (2) dieser Plan; (3) Prüfer: `.a-check.yml`, Sollform,
+  `architecture-check.sh` ohne Gradle, Inventar; (4) Entfernen von Task, Plugin, Klassen, ArchUnit-Pin,
+  Wurzel-Build-Datei und Befehl `architecture` in `gradle.sh`; (5) Beispiele: Skript, Baum, erwartete Menge,
+  `GATE_CHECKS`; (6) Entfernen der fünf Regeldateien und der 48 Fixtures; (7) Doku (`harness/README.md` §Sensors,
+  Sensor-Beschreibung, Entwickler-Doku); (8) CO-001 Inhalt und Index, (9) reiner `git mv` von CO-001. Abweichend von §5
+  und dem Satz darüber zieht der Lauf CO-001 auf Vorgabe des Operators schon im Slice nach `done/`: Die Fixtures hängen
+  ab Commit (5) wieder an `GATE_CHECKS`, und `make gates` bleibt unter einer Minute — die erste Hälfte des
+  Auflösungs-Triggers; die zweite (dieser Slice in `done/`) hält die Closure. `repo.mk` und `harness/README.md` ändern
+  sich in je einem abgegrenzten Block bzw. in den eigenen Zeilen, weil `slice-041` dort parallel anhängt.
+- **Schreibweisen der Allowlist** (vor `.a-check.yml`): je Build-Datei zwei Anweisungen, `plugins { id("openiam.…") }`
+  wörtlich und der `dependencies`-Block als Regex `dependencies\{(\w+\(project\(":(ziel|…)"\)\);?)*\}` mit den Zielen
+  der Matrixzeile aus `kanten.txt` (SPEC-107, SPEC-110), in jeder Konfiguration, Teilmenge und Reihenfolge frei.
+  Fremdkoordinaten und Katalog-Aliasse stehen wörtlich als weiterer Zweig, heute allein `runtimeOnly(libs.postgresql)`
+  in `blf-persistence-postgresql`. Nicht gesehen: Kanten aus Plugins, der Wurzel-Build-Datei, `apply(from = …)` und dem
+  Katalog (Negative der ADR); eine Kante in einer Variablen meldet a-check als eigene Anweisung (Probe a3). Die
+  Referenzanwendung (Komposition, keine Zeile der Matrizen) bekommt keine Shape.
+- **Aufruf:** a-check läuft mit der UID des Aufrufers (`--user`): Der Glob der `shapes` liest auch `build/` unter dem
+  Wurzelverzeichnis, und Gradle legt dort Verzeichnisse mit Modus 0700 an; als fremder Nutzer endet a-check mit Exit 2.
+- **Beispiele:** Baum unter `tools/repo/architecture/beispiele/baum/`, je Beispiel eigene Dateien mit dem Präfix
+  `B<nr>`; jedes Beispiel, das auf eine Klasse zeigt, bringt deren Datei mit, damit kein Beispiel von einer Klasse des
+  Projekts abhängt. Erwartete Menge `erwartet.txt`, je Zeile `B<nr> pfad:zeile: regel`, verglichen als Multimenge. Die
+  Kopie enthält allein, was a-check liest: `.a-check.yml`, `settings.gradle.kts`, die Sollform und die versionierten und
+  neuen Dateien unter `blf/`, `iam/` und `referenzanwendung/`. Die Schlüsselprobe hängt `allow: []` an die
+  `.a-check.yml` der Kopie und erwartet Exit 2 mit der Meldung des Aufrufskripts, ohne Ausgabe von a-check.
+- **Werkzeuge (F-7):** `architecture-check.sh` ruft `docker`, `id`, `grep`, `mkdir`, `rm`, `cat`;
+  `architecture-fixtures.sh` dazu `git`, `tar`, `mktemp`, `cp`, `sed`, `sort`, `diff`. Ins Inventar kommt, was dort
+  fehlt; GNU-Optionen nutzen beide nicht.
+- **Tests:** Die DoD bindet an
+  [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+  [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und
+  [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) über
+  `SPEC-082`: der Lauf der Beispiele und die Mutationen (a) verbotene Projektkante in einer echten Build-Datei, (b)
+  `java.sql.Connection` ohne Import im Kern, (c) eine Zeile aus `erwartet.txt` entfernt, (d) neues Modul in
+  `settings.gradle.kts` ohne Sollform, dazu die vier Mutationen der Fitness Function der ADR.
+- **Out-of-Scope bleibt §1**; dazu: Kein Beispiel prüft die Referenzanwendung, und keine Shape trägt sie.
 
 ## 4. Trigger
 
