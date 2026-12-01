@@ -132,7 +132,8 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
   `tools/repo/architecture/fixtures/<id>/` darüber und prüft Exit-Code und erwartete Zeilen; dazu eine Gegenprobe mit
   gültiger Ausnahme (Exit 0).
 - **Targets** in `repo.mk` als angehängter Block: `architecture-check` und `a-check-verify` in `GATE_CHECKS`,
-  `architecture-fixtures` als Gate; Zeilen in `harness/README.md` §Sensors.
+  `architecture-fixtures` als Gate; Zeilen in `harness/README.md` §Sensors. `make a-check-fetch` (kein Gate) holt das
+  Image, `.viper.sh` ruft es; `harness/sensors/architecture-check.md` und die Entwicklerdoku beschreiben das Gate.
 - **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
   Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
   draußen (§1).
