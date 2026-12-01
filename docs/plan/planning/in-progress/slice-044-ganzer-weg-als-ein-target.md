@@ -133,6 +133,25 @@ Benannt statt gebaut, vor dem ersten Code bekannt:
   `slice-042`) prüft der Weg nicht.
 - Was der ganze Weg zusätzlich zeigt, benennt §3 nach dem Code; entschieden wird es nicht hier (§1).
 
+Fortgeschrieben nach dem Code — was der ganze Weg zusätzlich zeigt (benannt, nicht entschieden, §1):
+
+- Die Naht Schranke ↔ Provisionierung brauchte keine Verdrahtung: Die Bindung bestand (Tabelle oben), und der Weg lief
+  im ersten Lauf. Kein Teil verhielt sich anders als in seinen Tests; keine Rückführung nach §4.
+- Das Rückschreiben der Neuberechnung startet eine weitere Instanz `rolle_bei_aenderung` (`ObjectChanged.v2`
+  `UPDATED`, Handelnder `recalculation`), die zuweisen will und mit `NO_EFFECT` endet: drei Instanzen für zwei
+  Mutationen. Die Tests der Teile zeigen das nicht, `ProzessTest` fährt keinen Worker der Neuberechnung. Es vergrößert
+  die Fläche der Spec-Lücke F-1 aus `slice-042` (Instanzen je auslösendem Objekt nicht serialisiert): Läuft diese
+  Instanz nach einer späteren, die entzieht, weist sie wieder zu. Der Weg wartet zwischen den Mutationen, das Target
+  bricht daran nicht.
+- Kein Audit-Ereignis der Provisionierung in der Kette (`PROVISIONING_RESULT` nach `SPEC-123`): Die Kette des Wegs
+  führt Paket, Anlage, Rückschreiben, Zuweisung, Änderung und Entzug, keinen Auftrag. Benannt schon in `slice-041` §3
+  Nr. 9; der ganze Weg bestätigt es.
+- Die Änderung der Abteilung erreicht die Provisionierung allein über die Schranke: `open-iam-provisioning` ist nicht
+  als `MutationParticipant` gebunden (`SPEC-451` Nr. 6). Benannt in `slice-041` §3 Nr. 13; auf dem Weg ohne Wirkung,
+  weil die Abbildung kein Attribut außer dem Abgleichsmerkmal führt.
+- Nach dem Entzug bleibt das Konto in Keycloak aktiv, ohne Realm-Rolle — wie `SPEC-452` Nr. 2 f) („ein verwaltetes Konto
+  bleibt“); keine Abweichung.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
