@@ -9,7 +9,11 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -319,6 +323,46 @@ class PostgresRecordStore : RecordStore {
         }
     }
 
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage {
+        val connection = tx.jdbc(tenantId)
+        val columns = indexColumns(connection, table, query.index)
+        require(query.equals.size + (if (query.to != null) 1 else 0) <= columns.size) { "Abfrage nennt mehr Spalten als der Index" }
+        val conditions = query.equals.mapIndexed { index, value ->
+            if (value == null) "${columns[index]} IS NULL" else "${columns[index]} = ?"
+        } + listOfNotNull(query.to?.let { bound -> "${columns[query.equals.size]} ${if (bound.inclusive) "<=" else "<"} ?" })
+        val order = (columns.drop(query.equals.size) + keyColumns(connection, table)).distinct()
+        val lock = when (query.lock) {
+            LockMode.NONE -> ""
+            LockMode.SHARED -> " FOR SHARE"
+            LockMode.EXCLUSIVE -> " FOR UPDATE"
+        }
+        val sql = "SELECT * FROM ${identifier(table)} WHERE tenant_id = ?${conditions.joinToString("") { " AND $it" }} " +
+            "ORDER BY ${order.joinToString(", ") { "$it ASC NULLS LAST" }} LIMIT ?$lock"
+        return connection.prepareStatement(sql).use {
+            var index = 1
+            it.setString(index++, tenantId.value)
+            query.equals.filterNotNull().forEach { value -> bind(it, index++, value) }
+            query.to?.let { bound -> bind(it, index++, bound.value) }
+            it.setInt(index, query.limit)
+            it.executeQuery().use { rows -> RecordPage(buildList { while (rows.next()) add(record(rows)) }) }
+        }
+    }
+
+    /** Spalten des Index [index] der Tabelle ohne `tenant_id`, in dessen Reihenfolge. */
+    private fun indexColumns(connection: Connection, table: String, index: String): List<String> = keys.getOrPut("$table/$index") {
+        connection.prepareStatement(
+            "SELECT a.attname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid " +
+                "JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) " +
+                "WHERE i.indrelid = to_regclass(?) AND c.relname = ? ORDER BY array_position(i.indkey::int2[], a.attnum)",
+        ).use {
+            it.setString(1, identifier(table))
+            it.setString(2, identifier(index))
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }.also { columns ->
+            require(columns.firstOrNull() == "tenant_id") { "Index $index von $table beginnt nicht mit tenant_id" }
+        }.drop(1).map(::identifier)
+    }
+
     private fun record(rows: ResultSet): Record {
         val meta = rows.metaData
         return Record(
@@ -351,6 +395,61 @@ class PostgresRecordStore : RecordStore {
             it.executeUpdate()
         }
     }
+}
+
+/** Relationen in `rel_<relationTypeId>` (SPEC-441 Nr. 4, Tabellenform nach SPEC-256 Nr. 3); jede Abfrage nennt `tenant_id`. */
+class PostgresRelationStore : RelationStore {
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+        require(relation.tenantId == tenantId) { "Relation eines anderen Mandanten" }
+        tx.jdbc(tenantId).prepareStatement(
+            "INSERT INTO ${table(relation.relationTypeId)} (tenant_id, relation_id, source_id, target_id, version) VALUES (?, ?, ?, ?, ?)",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, relation.relationId)
+            it.setObject(3, relation.sourceId)
+            it.setObject(4, relation.targetId)
+            it.setLong(5, relation.version)
+            it.executeUpdate()
+        }
+    }
+
+    override fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long): Boolean =
+        tx.jdbc(tenantId).prepareStatement(
+            "DELETE FROM ${table(relationTypeId)} WHERE tenant_id = ? AND relation_id = ? AND version = ?",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, relationId)
+            it.setLong(3, expectedVersion)
+            it.executeUpdate() == 1
+        }
+
+    override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance> =
+        tx.jdbc(tenantId).prepareStatement(
+            "SELECT relation_id, source_id, target_id, version FROM ${table(relationTypeId)} " +
+                "WHERE tenant_id = ? AND target_id = ? ORDER BY relation_id LIMIT ?",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, targetId)
+            it.setInt(3, limit)
+            it.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) {
+                        add(
+                            RelationInstance(
+                                tenantId,
+                                rows.getObject(1, UUID::class.java),
+                                relationTypeId,
+                                rows.getObject(2, UUID::class.java),
+                                rows.getObject(3, UUID::class.java),
+                                rows.getLong(4),
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+    private fun table(relationTypeId: String): String = identifier("rel_$relationTypeId")
 }
 
 private fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {

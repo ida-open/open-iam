@@ -106,6 +106,47 @@ interface RecordStore {
 
     /** Datensätze, deren erste Schlüsselspalten `equals` gleichen, geordnet nach dem Primärschlüssel, höchstens `limit`. */
     fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record>
+
+    /**
+     * Abfrage über einen deklarierten Index (SPEC-446 Nr. 3 f)): `equals` für die ersten Spalten des Index, `to` für die
+     * nächste, geordnet nach den übrigen Spalten des Index und des Primärschlüssels, höchstens `limit`.
+     */
+    fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage
+}
+
+/** Grenze einer Abfrage für die Spalte nach den Werten aus `equals` (SPEC-446 Nr. 3 f)). */
+data class Bound(val value: TypedValue, val inclusive: Boolean)
+
+/** Abfrage über den Index [index] in der Teilmenge des Wegs: ohne `from`, `after` und `descending`. */
+data class RecordQuery(
+    val index: String,
+    val equals: List<TypedValue?> = emptyList(),
+    val to: Bound? = null,
+    val limit: Int,
+    val lock: LockMode = LockMode.NONE,
+)
+
+data class RecordPage(val records: List<Record>)
+
+/** Instanz einer Relation (SPEC-253 Nr. 2, SPEC-256 Nr. 3). */
+data class RelationInstance(
+    val tenantId: TenantId,
+    val relationId: UUID,
+    val relationTypeId: String,
+    val sourceId: UUID,
+    val targetId: UUID,
+    val version: Long,
+)
+
+/** Relationen in `rel_<relationTypeId>` (SPEC-441 Nr. 4), in der Teilmenge des Wegs. */
+interface RelationStore {
+    fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
+
+    /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
+    fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long): Boolean
+
+    /** Relationen mit dem Ziel [targetId], aufsteigend nach `relationId`, höchstens [limit]. */
+    fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, limit: Int): List<RelationInstance>
 }
 
 /** Stand eines Regelpakets, nach dem ein Auftrag rechnet (SPEC-004 i)). */

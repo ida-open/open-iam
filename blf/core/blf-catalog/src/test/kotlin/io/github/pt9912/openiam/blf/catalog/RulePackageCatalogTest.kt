@@ -14,6 +14,8 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -54,6 +56,10 @@ private class MemoryRecords(private val keys: Map<String, List<String>>) : Recor
 
     override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int) =
         rows[tenantId to table].orEmpty().filterKeys { it.take(equals.size) == equals }.values.take(limit)
+
+    /** Der Katalog fragt über keinen Index; ein Aufruf ist ein Fehler des Tests. */
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, query: RecordQuery): RecordPage =
+        error("Abfrage über einen Index nutzt der Katalog nicht")
 }
 
 class RulePackageCatalogTest {
