@@ -1,0 +1,66 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.PackageFormatException
+import io.github.pt9912.openiam.blf.model.Rule
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.rules.RuleChecker
+import io.github.pt9912.openiam.blf.rules.RuleDependency
+import java.util.concurrent.ConcurrentHashMap
+
+/** Geladener Stand: Regeln und `dependencyGraph`. */
+class LoadedStand(val stand: RuleStand, val rules: List<Rule>, val graph: List<RuleDependency>) {
+    val ruleVersion = RuleVersion(stand.packageId, stand.version)
+}
+
+/**
+ * Lädt Stände aus dem Katalog in der Transaktion des Aufrufers (SPEC-027, SPEC-463 Nr. 5): Der Digest der gespeicherten
+ * kanonischen Form muss der des Stands sein (sonst `RULE_PACKAGE_INTEGRITY_FAILED`), und die Regeln müssen gegen die
+ * Snapshots typprüfbar sein (sonst `RULE_SNAPSHOT_UNAVAILABLE`). Ein geprüfter Stand bleibt je Mandant und Stand im Speicher.
+ *
+ * Grenze: ohne Audit-Ereignis beim Scheitern des Ladens (SPEC-041 i)).
+ */
+class RuleStands(private val catalog: CatalogView) {
+    private val loaded = ConcurrentHashMap<String, LoadedStand>()
+
+    fun active(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
+        catalog.activeStands(tx, tenantId).map { stand -> loaded[key(tenantId, stand)] ?: load(tx, tenantId, stand) }
+
+    /** Den entgegengenommenen Stand `ruleVersion`, auch einen nicht mehr aktiven; `null`, wenn der Katalog ihn nicht führt. */
+    fun of(tx: Transaction, tenantId: TenantId, ruleVersion: RuleVersion): LoadedStand? {
+        val content = catalog.standContent(tx, tenantId, ruleVersion.packageId, ruleVersion.version) ?: return null
+        return loaded[key(tenantId, content.stand)] ?: verify(tenantId, content.stand, content.canonical)
+    }
+
+    private fun load(tx: Transaction, tenantId: TenantId, stand: RuleStand): LoadedStand {
+        val content = catalog.standContent(tx, tenantId, stand.packageId, stand.version)
+            ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: Inhalt fehlt")
+        if (content.stand != stand) throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
+        return verify(tenantId, stand, content.canonical)
+    }
+
+    private fun verify(tenantId: TenantId, stand: RuleStand, canonical: String): LoadedStand {
+        val read = try {
+            RulePackageReader.read(canonical.toByteArray(Charsets.UTF_8))
+        } catch (failure: PackageFormatException) {
+            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: ${failure.message}")
+        }
+        if (read.digest != stand.digest || read.content.packageId != stand.packageId || read.content.version != stand.version) {
+            throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "${stand.packageId}: Digest passt nicht")
+        }
+        val graph = try {
+            RuleChecker.check(read.content, catalog::snapshot)
+        } catch (failure: BlfException) {
+            throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
+        }
+        return LoadedStand(stand, read.content.rules, graph).also { loaded[key(tenantId, stand)] = it }
+    }
+
+    private fun key(tenantId: TenantId, stand: RuleStand) = "$tenantId|${stand.packageId}|${stand.version}|${stand.digest}"
+}

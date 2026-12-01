@@ -7,7 +7,10 @@ data class Actor(val issuer: String, val principalId: String)
 
 data class ObjectRef(val kind: String, val typeId: String?, val id: String, val version: Long?)
 
-/** Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). */
+/**
+ * Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). `rulePackageId` und
+ * `rulePackageVersion` nennen den Stand, dessen Regel die erfasste Änderung bewirkt hat (SPEC-123 a)), sonst fehlen beide.
+ */
 data class AuditEventDraft(
     val tenantId: TenantId,
     val auditId: UUID,
@@ -18,6 +21,8 @@ data class AuditEventDraft(
     val correlationId: String,
     val outcome: String,
     val reasonCode: String? = null,
+    val rulePackageId: String? = null,
+    val rulePackageVersion: String? = null,
 )
 
 /** Audit-Ereignis mit seinen Kettenwerten (SPEC-123, SPEC-249). */

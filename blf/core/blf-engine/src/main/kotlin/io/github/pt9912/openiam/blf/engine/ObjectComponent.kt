@@ -25,8 +25,10 @@ import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -46,7 +48,11 @@ import java.util.UUID
  * oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442. Bei `CONFLICT` läuft das Skript erneut,
  * insgesamt höchstens [maxAttempts] mal (SPEC-441 Nr. 2 e)).
  *
- * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Regeln,
+ * Ein berechnetes Attribut setzt kein Command (SPEC-253 Nr. 3); ein Command, das eines nennt, weist ab wie eine
+ * unbekannte Attributkennung. Mit [recalculation] legt jede Änderung in ihrer Transaktion die Neuberechnungsaufträge an
+ * (SPEC-026), auch das Zurückschreiben ([writeBack]).
+ *
+ * Grenze: ohne `CommandLedger` (SPEC-443), Rechtezähler und Sperren nach SPEC-386 Nr. 6, Relationen, Validierungen,
  * Pseudonymisierung und Eindeutigkeit; `commandId` wird in der Form geprüft, nicht aufgezeichnet. Die Transaktion der
  * Abweisung nimmt den Rechtezähler nicht (SPEC-442 Nr. 1 c)).
  */
@@ -61,6 +67,7 @@ class ObjectComponent(
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
     private val maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
+    private val recalculation: RecalculationScheduler? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     init {
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
@@ -77,7 +84,7 @@ class ObjectComponent(
             checkValues(snapshot, command.properties)
             val created = ObjectInstance(command.typeId, ids(), 1, command.properties)
             objects.insert(tx, tenantId, created)
-            write(tx, caller, null, created)
+            write(tx, Writer.of(caller), null, created)
         }
     }
 
@@ -105,7 +112,7 @@ class ObjectComponent(
                 if (!objects.update(tx, tenantId, changed, command.expectedVersion)) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
-                write(tx, caller, stored, changed)
+                write(tx, Writer.of(caller), stored, changed)
             }
         }
     }
@@ -154,9 +161,33 @@ class ObjectComponent(
     private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
         if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId) else Resource(ResourceKind.OBJECT, typeId, stored.objectId)
 
-    /** Eine unbekannte Attributkennung weist die Schreibanfrage mit Audit ab (SPEC-123 e)). */
+    /**
+     * Eine unbekannte Attributkennung und ein berechnetes Attribut weisen die Schreibanfrage mit Audit ab (SPEC-123 e),
+     * SPEC-253 Nr. 3).
+     */
     private fun checkKnown(snapshot: SchemaSnapshot, attributeIds: Set<String>, rejection: RejectionTarget) {
-        if (attributeIds.any { it !in snapshot.attributes }) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        if (attributeIds.any { snapshot.attributes[it]?.calculated != false }) {
+            throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+    }
+
+    /**
+     * Schreibt die berechneten Werte [values] an [stored] zurück, in der Transaktion des Aufrufers, als neue Version mit
+     * Outbox, Mitschreibenden, Aufträgen und Audit-Ereignis `OBJECT_UPDATE` mit dem Stand der Regel (SPEC-004, SPEC-123 a)).
+     * Fragt die Policy nicht (SPEC-382 Nr. 5 f)) und wertet keine Validierung aus (SPEC-461 Nr. 3 e)). Ein fehlender Wert
+     * entfernt das Attribut. Ohne Änderung schreibt sie nichts und liefert `false`.
+     */
+    internal fun writeBack(tx: Transaction, job: RecalculationJob, stored: ObjectInstance, values: Map<String, TypedValue?>): Boolean {
+        val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+        check(values.keys.all { snapshot.attributes[it]?.calculated == true }) { "allein berechnete Attribute" }
+        val merged = stored.properties.toMutableMap()
+        values.forEach { (attributeId, value) -> if (value == null) merged.remove(attributeId) else merged[attributeId] = value }
+        checkValues(snapshot, merged)
+        if (merged == stored.properties) return false
+        val changed = stored.copy(version = stored.version + 1, properties = merged)
+        check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
+        write(tx, Writer(job.tenantId, RECALCULATION_ACTOR, job.jobId.toString(), job.causes, job.ruleVersion), stored, changed)
+        return true
     }
 
     private fun checkValues(snapshot: SchemaSnapshot, values: Map<String, TypedValue>) {
@@ -174,8 +205,30 @@ class ObjectComponent(
         }
     }
 
-    /** Outbox, Mitschreibende und zuletzt das Audit derselben Änderung (SPEC-440 Nr. 2 h), Nr. 5 l) und n)). */
-    private fun write(tx: Transaction, caller: Caller, before: ObjectInstance?, after: ObjectInstance): ObjectWriteResult {
+    /** Wer schreibt: Mandant, Handelnder, Korrelation, Urheber und bei einer Regel deren Stand. */
+    private class Writer(
+        val tenantId: TenantId,
+        val actor: Actor,
+        val correlationId: String,
+        val causes: CauseSet,
+        val ruleVersion: RuleVersion?,
+    ) {
+        companion object {
+            fun of(caller: Caller) = Writer(
+                caller.tenantId,
+                Actor(caller.principal.issuer, caller.principal.principalId),
+                caller.call.correlationId,
+                CauseSet.of(CauseSet.Cause("PRINCIPAL", "${caller.principal.issuer}|${caller.principal.principalId}")),
+                ruleVersion = null,
+            )
+        }
+    }
+
+    /**
+     * Outbox, Aufträge, Mitschreibende und zuletzt das Audit derselben Änderung (SPEC-440 Nr. 2 h), Nr. 5 l) und n),
+     * SPEC-026).
+     */
+    private fun write(tx: Transaction, caller: Writer, before: ObjectInstance?, after: ObjectInstance): ObjectWriteResult {
         val now = clock.now()
         val eventId = ids()
         val change = if (before == null) "CREATED" else "UPDATED"
@@ -188,7 +241,7 @@ class ObjectComponent(
                 "version" to after.version,
                 "change" to change,
                 "occurredAt" to now.toString(),
-                "correlationId" to caller.call.correlationId,
+                "correlationId" to caller.correlationId,
             ),
         )
         outbox.append(
@@ -203,11 +256,10 @@ class ObjectComponent(
                 headers = mapOf("tenantId" to caller.tenantId.value),
                 body = body,
                 messageDigest = Sha256.hex(body),
-                causes = CauseSet.of(
-                    CauseSet.Cause("PRINCIPAL", "${caller.principal.issuer}|${caller.principal.principalId}"),
-                ),
+                causes = caller.causes,
             ),
         )
+        recalculation?.schedule(tx, caller.tenantId, before, after, caller.causes)
         participants.forEach { it.apply(tx, caller.tenantId, listOf(ObjectChange(before, after))) }
         audit.append(
             tx,
@@ -216,12 +268,14 @@ class ObjectComponent(
                 AuditEventDraft(
                     tenantId = caller.tenantId,
                     auditId = ids(),
-                    actor = Actor(caller.principal.issuer, caller.principal.principalId),
+                    actor = caller.actor,
                     action = if (before == null) AUDIT_CREATE else AUDIT_UPDATE,
                     objectRef = ObjectRef("OBJECT", after.typeId, after.objectId.toString(), after.version),
                     occurredAt = now,
-                    correlationId = caller.call.correlationId,
+                    correlationId = caller.correlationId,
                     outcome = "EXECUTED",
+                    rulePackageId = caller.ruleVersion?.packageId,
+                    rulePackageVersion = caller.ruleVersion?.version,
                 ),
             ),
         )
@@ -293,6 +347,9 @@ class ObjectComponent(
         const val OBJECT_READ = "object.read"
         const val AUDIT_CREATE = "OBJECT_CREATE"
         const val AUDIT_UPDATE = "OBJECT_UPDATE"
+
+        /** Handelnder des Zurückschreibens im Systemkontext (SPEC-042 e)). */
+        val RECALCULATION_ACTOR = Actor("system", "recalculation")
 
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
         private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

@@ -38,6 +38,8 @@ class SecurityTest {
         override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = states[tenantId]?.let { Tenant(tenantId, it, 1) }
 
         override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
+
+        override fun list(tx: Transaction): List<Tenant> = error("nicht gebraucht")
     }
 
     private fun context(tenant: String, issuer: String = "https://idp.example") = SecurityContext(

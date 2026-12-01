@@ -1,0 +1,284 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.AttributeDeclaration
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.Expr
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+import kotlin.random.Random
+
+class RecalculationTest {
+    private val a = TenantId("a")
+    private val b = TenantId("b")
+    private val state = InMemoryState().apply { tenants += a; tenants += b }
+    private val tenantStates = mutableMapOf(a to TenantState.ACTIVE, b to TenantState.ACTIVE)
+    private val unitOfWork = InMemoryUnitOfWork(state)
+    private val objects = InMemoryObjects(state)
+    private val catalog = StubCatalog(
+        listOf(
+            SchemaSnapshot(
+                "identity",
+                listOf(
+                    AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
+                    AttributeDeclaration("family_name", AttributeType.TEXT, required = true),
+                    AttributeDeclaration("email", AttributeType.TEXT, required = false),
+                    AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
+                ).associateBy { it.attributeId },
+            ),
+        ),
+    )
+    private var now = Instant.parse("2026-12-01T10:00:00Z")
+    private val clock = io.github.pt9912.openiam.blf.api.Clock { now }
+    private val stands = RuleStands(catalog)
+    private val jobs = InMemoryJobs(state)
+    private val scheduler = RecalculationScheduler(stands, jobs, clock)
+    private val component = ObjectComponent(
+        unitOfWork, objects, InMemoryOutbox(state), PermissionAuthorization(state), InMemoryAudit(state), catalog,
+        emptyList(), clock, recalculation = scheduler,
+    )
+
+    private fun runner(maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS) = RecalculationRunner(
+        unitOfWork, InMemoryTenants(tenantStates), jobs, objects, stands, component, clock,
+        leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7),
+    )
+
+    private val anzeige = """
+        {"formatVersion": "1", "packageId": "anzeige", "version": "1.0.0", "schemaRefs": ["identity"],
+         "rules": [{"ruleId": "display_name", "typeId": "identity",
+           "effect": {"kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "display_name",
+             "value": {"op": "concat", "args": [{"op": "attr", "source": "resource", "name": "given_name"},
+               {"op": "literal", "type": "TEXT", "value": " "}, {"op": "attr", "source": "resource", "name": "family_name"}]}}}]}
+    """.trimIndent()
+
+    private fun context(tenant: TenantId) = SecurityContext(
+        principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
+        permissions = setOf("object.create", "object.update", "object.read"), authenticatedAt = Instant.EPOCH,
+        correlationId = UUID.randomUUID().toString(),
+    )
+
+    private fun names(given: String, family: String) =
+        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
+
+    private fun create(tenant: TenantId = a): ObjectWriteResult =
+        component.create(context(tenant), ObjectCreation("c-1", "identity", names("Ada", "Lovelace")))
+
+    private fun update(id: ObjectWriteResult, version: Long, values: Map<String, TypedValue?>) =
+        component.update(context(a), ObjectUpdate("u-1", "identity", id.objectId, version, values))
+
+    private fun stored(id: ObjectWriteResult, tenant: TenantId = a) = state.objects.getValue(Triple(tenant, "identity", id.objectId))
+
+    private fun jobsOf(tenant: TenantId) = state.jobs.values.filter { it.tenantId == tenant }
+
+    private fun writeBacks() = state.audit.filter { it.rulePackageId != null }
+
+    @Test
+    fun `Anlage legt einen Auftrag an, der Worker schreibt den Wert als neue Version mit Audit zurueck`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val job = jobsOf(a).single()
+        assertEquals(listOf(created.objectId, created.objectId, 1L), listOf(job.objectId, job.causeId, job.causeVersion))
+        assertEquals(RecalculationStatus.PENDING, job.status)
+
+        assertEquals(WorkResult(1, more = false), runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)))
+
+        assertEquals(2L, stored(created).version)
+        assertEquals(TypedValue.Text("Ada Lovelace"), stored(created).properties["display_name"])
+        val event = writeBacks().single()
+        assertEquals(
+            listOf("OBJECT_UPDATE", "system", "recalculation", "anzeige", "1.0.0", job.jobId.toString()),
+            listOf(event.action, event.actor.issuer, event.actor.principalId, event.rulePackageId, event.rulePackageVersion, event.correlationId),
+        )
+        assertEquals(2, state.outbox.size)
+        assertEquals(job.causes, state.outbox.last().second.causes)
+        assertEquals(RecalculationStatus.COMPLETED, jobsOf(a).single().status)
+    }
+
+    @Test
+    fun `allein die Aenderung eines gelesenen Attributs rechnet neu`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a))
+        update(created, 2, mapOf("email" to TypedValue.Text("ada@example.org")))
+        assertEquals(1, jobsOf(a).size)
+        update(created, 3, mapOf("family_name" to TypedValue.Text("Byron")))
+        assertEquals(4L, jobsOf(a).single { it.status == RecalculationStatus.PENDING }.causeVersion)
+        runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a))
+        assertEquals(TypedValue.Text("Ada Byron"), stored(created).properties["display_name"])
+        assertEquals(5L, stored(created).version)
+        assertEquals(2, jobsOf(a).size)
+    }
+
+    @Test
+    fun `dieselbe Ursache legt keinen zweiten Auftrag an, eine zweite Verarbeitung aendert nichts`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val after = stored(created)
+        val again = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            scheduler.schedule(tx, a, null, after, CauseSet.of(CauseSet.Cause("PRINCIPAL", "x")))
+        }
+        assertEquals(emptyList<Any>(), again)
+        assertEquals(1, jobsOf(a).size)
+
+        runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a))
+        val redelivered = jobsOf(a).single().copy(jobId = UUID.randomUUID(), causeVersion = 2, status = RecalculationStatus.PENDING)
+        state.jobs[a to redelivered.jobId] = redelivered
+        assertEquals(1, runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)).processed)
+        assertEquals(2L, stored(created).version)
+        assertEquals(1, writeBacks().size)
+    }
+
+    @Test
+    fun `nach Ablauf der Lease verarbeitet ein zweiter Laeufer, der erste verwirft sein Ergebnis`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val first = runner()
+        val second = runner()
+        val taken = first.claim(a)!!.single()
+        assertEquals(emptyList<Any>(), second.claim(a))
+
+        now = now.plusSeconds(31)
+        assertEquals(1, second.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)).processed)
+        assertEquals(JobOutcome.DISCARDED, first.process(taken))
+
+        assertEquals(2L, stored(created).version)
+        assertEquals(1, writeBacks().size)
+        val job = jobsOf(a).single()
+        assertEquals(listOf(RecalculationStatus.COMPLETED, 2, 2L), listOf(job.status, job.attempts, job.leaseVersion))
+    }
+
+    @Test
+    fun `wer die Lease verloren hat, schreibt nicht zurueck, auch wenn der neue Halter noch nicht verarbeitet hat`() {
+        catalog.activate(a, anzeige)
+        val created = create()
+        val first = runner()
+        val second = runner()
+        val stale = first.claim(a)!!.single()
+        now = now.plusSeconds(31)
+        val current = second.claim(a)!!.single()
+
+        assertEquals(JobOutcome.DISCARDED, first.process(stale))
+        assertEquals(1L, stored(created).version)
+        assertEquals(JobOutcome.COMPLETED, second.process(current))
+        assertEquals(2L, stored(created).version)
+        assertEquals(1, writeBacks().size)
+    }
+
+    @Test
+    fun `ein Fehler setzt den Auftrag mit Backoff zurueck, nach den Hoechstversuchen in Quarantaene`() {
+        catalog.activate(a, anzeige)
+        create()
+        catalog.active.clear()
+        val runner = runner(maxAttempts = 2)
+        runner.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a))
+        val retried = jobsOf(a).single()
+        assertEquals(listOf(RecalculationStatus.PENDING, 1), listOf(retried.status, retried.attempts))
+        assertTrue(retried.nextRunAt.isAfter(now))
+        assertNull(retried.leaseUntil)
+        assertEquals(WorkResult(0, more = false), runner.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)))
+
+        now = now.plusSeconds(301)
+        runner.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a))
+        assertEquals(listOf(RecalculationStatus.QUARANTINED, 2), jobsOf(a).single().let { listOf(it.status, it.attempts) })
+        now = now.plusSeconds(301)
+        assertEquals(WorkResult(0, more = false), runner.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a)))
+    }
+
+    @Test
+    fun `Backoff nach PROVISIONING_BACKOFF mit Jitter und Hoechstwartezeit`() {
+        val runner = runner()
+        (1..12).forEach { attempt ->
+            val base = minOf(2_000.0 * Math.pow(2.0, attempt - 1.0), 300_000.0)
+            val millis = runner.backoff(attempt).toMillis()
+            assertTrue(millis >= (base * 0.8).toLong() - 1 && millis <= minOf((base * 1.2).toLong(), 300_000), "$attempt: $millis")
+        }
+    }
+
+    @Test
+    fun `Auftraege gehoeren dem Mandanten der Ursache, ein ruhender Mandant verarbeitet nichts`() {
+        catalog.activate(a, anzeige)
+        create(b)
+        assertEquals(0, jobsOf(b).size)
+        catalog.activate(b, anzeige)
+        val ofB = create(b)
+        create(a)
+        tenantStates[b] = TenantState.SUSPENDED
+        assertEquals(WorkResult(1, more = false), runner().runDue(BackgroundWork.RECALCULATION, WorkScope.AllTenants))
+        assertEquals(RecalculationStatus.PENDING, jobsOf(b).single().status)
+        assertEquals(WorkResult(0, more = false), runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(b)))
+        tenantStates[b] = TenantState.ACTIVE
+        assertEquals(1, runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(b)).processed)
+        assertEquals(TypedValue.Text("Ada Lovelace"), stored(ofB, b).properties["display_name"])
+        assertEquals(setOf(a, b), state.audit.filter { it.rulePackageId != null }.map { it.tenantId }.toSet())
+    }
+
+    @Test
+    fun `ein Command, das ein berechnetes Attribut nennt, weist mit Audit ab`() {
+        val error = assertThrows<BlfException> {
+            component.create(
+                context(a),
+                ObjectCreation("c-1", "identity", names("A", "B") + mapOf("display_name" to TypedValue.Text("X"))),
+            )
+        }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, error.code)
+        assertEquals(listOf("REJECTED"), state.audit.map { it.outcome })
+        assertEquals(0, state.objects.size)
+    }
+
+    @Test
+    fun `eine andere Arbeit und der Geltungsraum der Installation sind SCHEMA_VALIDATION_FAILED`() {
+        val codes = listOf(
+            { runner().runDue(BackgroundWork.CLEANUP, WorkScope.Tenant(a)) },
+            { runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Installation) },
+            { runner().runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(TenantId("x"))) },
+        ).map { assertThrows<BlfException> { it() }.code }
+        assertEquals(listOf(ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.TENANT_UNKNOWN), codes)
+    }
+
+    @Test
+    fun `ein Stand, dessen Inhalt nicht zum Digest passt, bricht die Mutation ab`() {
+        val stand = catalog.activate(a, anzeige)
+        val list = catalog.active.getValue(a)
+        list[0] = list[0].copy(canonical = list[0].canonical.replace("\" \"", "\"-\""))
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, assertThrows<BlfException> { create() }.code)
+        assertEquals(0, state.objects.size)
+        check(stand.sequence == 1L)
+    }
+
+    @Test
+    fun `Auswertung - fehlende Werte, coalesce und trim nach White_Space`() {
+        val resource = io.github.pt9912.openiam.blf.api.ObjectInstance(
+            "identity", UUID.randomUUID(), 1, mapOf("given_name" to TypedValue.Text("  Ada ")),
+        )
+        val missing = Expr.Call("concat", listOf(Expr.Attr("given_name"), Expr.Attr("family_name")))
+        assertNull(Evaluator.evaluate(missing, resource))
+        val fallback = Expr.Call(
+            "coalesce",
+            listOf(Expr.Attr("family_name"), Expr.Literal(AttributeType.TEXT, TypedValue.Text("-"))),
+        )
+        assertEquals(TypedValue.Text("-"), Evaluator.evaluate(fallback, resource))
+        assertEquals(TypedValue.Text("Ada"), Evaluator.evaluate(Expr.Call("trim", listOf(Expr.Attr("given_name"))), resource))
+        assertEquals(TypedValue.Bool(true), Evaluator.evaluate(Expr.Call("isNull", listOf(Expr.Attr("family_name"))), resource))
+    }
+}

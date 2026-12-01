@@ -1,0 +1,179 @@
+package io.github.pt9912.openiam.blf.model
+
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.TypedValue
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class RulePackageReaderTest {
+    /** Datei `onboarding.json` aus SPEC-464, Wort für Wort. */
+    private val onboarding = """
+        {
+          "formatVersion": "1",
+          "packageId": "onboarding",
+          "version": "1.0.0",
+          "schemaRefs": ["identity"],
+          "rules": [
+            {
+              "ruleId": "display_name", "typeId": "identity",
+              "effect": {
+                "kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "x_display_name",
+                "value": {"op": "concat", "args": [
+                  {"op": "attr", "source": "resource", "name": "x_given_name"},
+                  {"op": "literal", "type": "TEXT", "value": " "},
+                  {"op": "attr", "source": "resource", "name": "x_family_name"}
+                ]}
+              }
+            },
+            {
+              "ruleId": "family_name_blank", "typeId": "identity",
+              "when": {"op": "eq", "args": [
+                {"op": "trim", "args": [{"op": "coalesce", "args": [
+                  {"op": "attr", "source": "resource", "name": "x_family_name"},
+                  {"op": "literal", "type": "TEXT", "value": ""}
+                ]}]},
+                {"op": "literal", "type": "TEXT", "value": ""}
+              ]},
+              "effect": {"kind": "REJECT", "code": "FAMILY_NAME_BLANK"}
+            },
+            {
+              "ruleId": "joins_finance", "typeId": "identity",
+              "when": {"op": "eq", "args": [
+                {"op": "attr", "source": "resource", "name": "x_department"},
+                {"op": "literal", "type": "TEXT", "value": "finance"}
+              ]},
+              "effect": {"kind": "DECIDE", "decision": "FINANCE", "explanation": "Abteilung ist finance"}
+            }
+          ],
+          "processes": [
+            {
+              "id": "finance_onboarding",
+              "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "CREATED"},
+              "steps": [
+                {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "joins_finance"},
+                {"stepId": "route", "type": "BRANCH", "on": "check", "then": "assign", "otherwise": "END"},
+                {"stepId": "assign", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+                  "identityId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+                  "roleId": {"op": "literal", "type": "UUID", "value": "6f1c2a9e-3b57-4d0a-9c1e-8a4f2b7d5e10"}
+                }}
+              ]
+            }
+          ]
+        }
+    """.trimIndent()
+
+    private val calculated = """
+        {"formatVersion": "1", "packageId": "anzeige", "version": "1.0.0", "metadata": {"a": "b"},
+         "schemaRefs": ["identity"],
+         "rules": [{"ruleId": "display_name", "typeId": "identity",
+           "effect": {"kind": "SET_CALCULATED_ATTRIBUTE", "attributeId": "display_name",
+             "value": {"op": "concat", "args": [{"op": "attr", "source": "resource", "name": "given_name"},
+               {"op": "literal", "type": "TEXT", "value": " "}, {"op": "attr", "source": "resource", "name": "family_name"}]}}}]}
+    """.trimIndent()
+
+    private fun reject(text: String): PackageFormatException =
+        assertThrows { RulePackageReader.read(text.toByteArray(Charsets.UTF_8)) }
+
+    /** Ersetzt im Paket [calculated] die Zeichenkette [from] durch [to]; die Probe muss genau einmal greifen. */
+    private fun variant(from: String, to: String): String {
+        check(calculated.split(from).size == 2) { "Probe greift nicht genau einmal: $from" }
+        return calculated.replace(from, to)
+    }
+
+    @Test
+    fun `kanonische Form und Digest gleichen dem Beispiel aus SPEC-464`() {
+        val json = PackageJson.parse(onboarding.toByteArray(Charsets.UTF_8))
+        assertEquals("sha256:5b1b911e6c3abffc0ff223dcf5dd37634e86c04f75924121188101f07c48f4b3", Jcs.digest(json))
+    }
+
+    @Test
+    fun `Leerraum und Reihenfolge der Schluessel aendern den Digest nicht, ein Wert schon`() {
+        val reordered = """{"version":"1.0.0","packageId":"anzeige","formatVersion":"1","metadata":{"a":"b"},""" +
+            """"rules":[{"typeId":"identity","ruleId":"display_name","effect":{"attributeId":"display_name",""" +
+            """"kind":"SET_CALCULATED_ATTRIBUTE","value":{"args":[{"name":"given_name","op":"attr","source":"resource"},""" +
+            """{"op":"literal","value":" ","type":"TEXT"},{"op":"attr","source":"resource","name":"family_name"}],""" +
+            """"op":"concat"}}}],"schemaRefs":["identity"]}"""
+        val first = RulePackageReader.read(calculated.toByteArray())
+        assertEquals(first.digest, RulePackageReader.read(reordered.toByteArray()).digest)
+        assertEquals(first.digest, RulePackageReader.read(first.canonical.toByteArray()).digest)
+        val other = RulePackageReader.read(variant("\"value\": \" \"", "\"value\": \"-\"").toByteArray())
+        assertEquals(false, first.digest == other.digest)
+    }
+
+    @Test
+    fun `liest Regel des berechneten Attributs`() {
+        val read = RulePackageReader.read(calculated.toByteArray())
+        val rule = read.content.rules.single()
+        assertEquals("anzeige", read.content.packageId)
+        assertEquals(mapOf("a" to "b"), read.content.metadata)
+        assertEquals(
+            Effect.SetCalculated(
+                "display_name",
+                Expr.Call(
+                    "concat",
+                    listOf(Expr.Attr("given_name"), Expr.Literal(AttributeType.TEXT, TypedValue.Text(" ")), Expr.Attr("family_name")),
+                ),
+            ),
+            rule.effect,
+        )
+    }
+
+    @Test
+    fun `Maskierung von Steuerzeichen in der kanonischen Form nach RFC 8785`() {
+        val json = PackageJson.parse("[\"a\\u0008\\t\\n\\u000c\\r\\u0001\\/\\\"\\\\\\u00e9\"]".toByteArray())
+        assertEquals("[\"a\\b\\t\\n\\f\\r\\u0001/\\\"\\\\é\"]", Jcs.write(json))
+    }
+
+    @Test
+    fun `Verstoesse gegen SPEC-463 Nr 2 weisen mit Feldpfad ab`() {
+        val cases = mapOf(
+            variant("\"version\": \"1.0.0\"", "\"version\": 1") to "$.version",
+            variant("\"version\": \"1.0.0\"", "\"version\": null") to "$.version",
+            variant("\"metadata\": {\"a\": \"b\"}", "\"metadata\": {\"a\": \"b\", \"a\": \"c\"}") to "$.metadata.a",
+            variant("\"metadata\": {\"a\": \"b\"}", "\"metadata\": {\"a-b\": \"c\"}") to "$.metadata",
+            variant("\"metadata\": {\"a\": \"b\"}", "\"metadata\": {\"a\": \"\u007F\"}") to "$.metadata.a",
+            variant("\"metadata\": {\"a\": \"b\"}", "\"metadata\": {\"a\": \"\\u007f\"}") to "$.metadata.a",
+            variant("\"metadata\": {\"a\": \"b\"}", "\"metadata\": {\"a\": \"\\ud800\"}") to "$.metadata.a",
+            variant("\"metadata\": {\"a\": \"b\"}", "\"metadata\": {\"a\": \"b\"}, \"digest\": \"x\"") to "$.digest",
+            variant("\"formatVersion\": \"1\"", "\"formatVersion\": \"2\"") to "$.formatVersion",
+            variant("\"packageId\": \"anzeige\"", "\"packageId\": \"an zeige\"") to "$.packageId",
+        )
+        cases.forEach { (text, path) -> assertEquals(path, reject(text).path, text) }
+        assertEquals("$", assertThrows<PackageFormatException> { RulePackageReader.read(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + calculated.toByteArray()) }.path)
+        assertEquals("$", assertThrows<PackageFormatException> { RulePackageReader.read(byteArrayOf(0x22, 0xC3.toByte(), 0x22)) }.path)
+        assertEquals("$", reject("$calculated {}").path)
+    }
+
+    @Test
+    fun `was der Weg nicht traegt, weist das Lesen ab`() {
+        val cases = mapOf(
+            variant("\"rules\": [", "\"processes\": [], \"rules\": [") to "$.processes",
+            variant("\"kind\": \"SET_CALCULATED_ATTRIBUTE\"", "\"kind\": \"REJECT\"") to "$.rules[0].effect.kind",
+            variant("{\"op\": \"concat\"", "{\"op\": \"substring\"") to "$.rules[0].effect.value.op",
+            variant("{\"op\": \"concat\"", "{\"op\": \"eval\"") to "$.rules[0].effect.value.op",
+            variant("\"name\": \"given_name\"", "\"name\": \"given_name\", \"path\": [\"manager\"]") to
+                "$.rules[0].effect.value.args[0].path",
+            variant("\"name\": \"given_name\"", "\"name\": \"${'$'}id\"") to "$.rules[0].effect.value.args[0].name",
+            variant("\"type\": \"TEXT\", \"value\": \" \"", "\"type\": \"DECIMAL\", \"value\": \"1\"") to
+                "$.rules[0].effect.value.args[1].type",
+            variant("\"typeId\": \"identity\",", "\"typeId\": \"identity\", \"when\": {},") to "$.rules[0].when",
+        )
+        cases.forEach { (text, path) -> assertEquals(path, reject(text).path, text) }
+    }
+
+    @Test
+    fun `falsche Zahl der Argumente, doppelte ruleId und zu tiefe Ausdruecke weisen ab`() {
+        val oneArg = variant(
+            "{\"op\": \"literal\", \"type\": \"TEXT\", \"value\": \" \"}, {\"op\": \"attr\", \"source\": \"resource\", \"name\": \"family_name\"}",
+            "",
+        ).replace("\"given_name\"},", "\"given_name\"}")
+        assertEquals("$.rules[0].effect.value.args", reject(oneArg).path)
+        val rule = calculated.substringAfter("\"rules\": [").substringBeforeLast("]}")
+        assertEquals("$.rules", reject(calculated.replace(rule, "$rule, $rule")).path)
+        var deep = "{\"op\": \"attr\", \"source\": \"resource\", \"name\": \"given_name\"}"
+        repeat(RulePackageReader.MAX_EXPRESSION_DEPTH) { deep = "{\"op\": \"trim\", \"args\": [$deep]}" }
+        val tooDeep = calculated.replace(calculated.substringAfter("\"value\": ").substringBeforeLast("}}]}"), deep)
+        assertEquals("$.rules[0].effect.value", reject(tooDeep).path)
+    }
+}

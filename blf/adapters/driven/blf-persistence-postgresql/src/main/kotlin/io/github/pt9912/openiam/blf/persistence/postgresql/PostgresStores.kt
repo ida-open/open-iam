@@ -51,6 +51,17 @@ class PostgresTenantRegistry : TenantRegistry {
             it.executeUpdate()
         }
     }
+
+    override fun list(tx: Transaction): List<Tenant> =
+        tx.jdbc(null).prepareStatement(
+            "SELECT tenant_id, state, version FROM blf_tenant WHERE state <> 'DELETED' ORDER BY tenant_id",
+        ).use {
+            it.executeQuery().use { rows ->
+                buildList {
+                    while (rows.next()) add(Tenant(TenantId(rows.getString(1)), TenantState.valueOf(rows.getString(2)), rows.getLong(3)))
+                }
+            }
+        }
 }
 
 /**
@@ -200,7 +211,8 @@ class PostgresAuditLog : AuditLog {
         connection.prepareStatement(
             "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, object_kind, " +
                 "object_type_id, object_id, object_version, occurred_at, correlation_id, outcome, reason_code, previous_hash, " +
-                "event_hash, appended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "event_hash, appended_at, rule_package_id, rule_package_version) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         ).use {
             val draft = event.draft
             it.setString(1, tenantId.value)
@@ -220,6 +232,8 @@ class PostgresAuditLog : AuditLog {
             it.setString(15, event.previousHash)
             it.setString(16, event.eventHash)
             it.setTimestamp(17, Timestamp.from(record.appendedAt))
+            it.setString(18, draft.rulePackageId)
+            it.setString(19, draft.rulePackageVersion)
             it.executeUpdate()
         }
         connection.prepareStatement(
@@ -235,8 +249,98 @@ class PostgresAuditLog : AuditLog {
     }
 }
 
-/** Datensätze der Module in ihren Tabellen (SPEC-446 Nr. 3) mit `tenant_id`; Spalten nennt der Datensatz. */
+/**
+ * Datensätze der Module in ihren Tabellen (SPEC-446 Nr. 3) mit `tenant_id`; Spalten nennt der Datensatz. Den
+ * Primärschlüssel liest der Speicher aus dem Katalog der Datenbank; `key` und `equals` gelten für seine Spalten nach
+ * `tenant_id`. Jede Abfrage nennt `tenant_id` (SPEC-300 Nr. 5).
+ *
+ * Grenze: Tabellen und Schlüssel aus der Datenbank statt aus den Schemaressourcen der Module (SPEC-446 Nr. 2).
+ */
 class PostgresRecordStore : RecordStore {
+    private val keys = ConcurrentHashMap<String, List<String>>()
+
+    override fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record? {
+        val connection = tx.jdbc(tenantId)
+        val columns = keyColumns(connection, table)
+        require(key.size == columns.size) { "Schlüssel passt nicht zur Tabelle" }
+        val suffix = when (lock) {
+            LockMode.NONE -> ""
+            LockMode.SHARED -> " FOR SHARE"
+            LockMode.EXCLUSIVE -> " FOR UPDATE"
+        }
+        val where = columns.joinToString("") { " AND $it = ?" }
+        return connection.prepareStatement("SELECT * FROM ${identifier(table)} WHERE tenant_id = ?$where$suffix").use {
+            it.setString(1, tenantId.value)
+            key.forEachIndexed { index, value -> bind(it, index + 2, value) }
+            it.executeQuery().use { rows -> if (rows.next()) record(rows) else null }
+        }
+    }
+
+    override fun update(
+        tx: Transaction,
+        tenantId: TenantId,
+        table: String,
+        key: List<TypedValue>,
+        expected: Record,
+        changes: Record,
+    ): Boolean {
+        val connection = tx.jdbc(tenantId)
+        val columns = keyColumns(connection, table)
+        require(key.size == columns.size) { "Schlüssel passt nicht zur Tabelle" }
+        require(changes.fields.isNotEmpty() && changes.fields.keys.none { it in columns }) { "Änderung am Schlüssel" }
+        val assignments = changes.fields.keys.joinToString(", ") { "${identifier(it)} = ?" }
+        val conditions = columns.map { "$it = ?" } + expected.fields.map { (column, value) ->
+            if (value == null) "${identifier(column)} IS NULL" else "${identifier(column)} = ?"
+        }
+        return connection.prepareStatement(
+            "UPDATE ${identifier(table)} SET $assignments WHERE tenant_id = ?${conditions.joinToString("") { " AND $it" }}",
+        ).use {
+            var index = 1
+            changes.fields.values.forEach { value -> bind(it, index++, value) }
+            it.setString(index++, tenantId.value)
+            key.forEach { value -> bind(it, index++, value) }
+            expected.fields.values.filterNotNull().forEach { value -> bind(it, index++, value) }
+            it.executeUpdate() == 1
+        }
+    }
+
+    override fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record> {
+        val connection = tx.jdbc(tenantId)
+        val columns = keyColumns(connection, table)
+        require(equals.size <= columns.size) { "mehr Werte als Schlüsselspalten" }
+        val where = columns.take(equals.size).joinToString("") { " AND $it = ?" }
+        return connection.prepareStatement(
+            "SELECT * FROM ${identifier(table)} WHERE tenant_id = ?$where ORDER BY ${columns.joinToString(", ")} LIMIT ?",
+        ).use {
+            it.setString(1, tenantId.value)
+            equals.forEachIndexed { index, value -> bind(it, index + 2, value) }
+            it.setInt(equals.size + 2, limit)
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(record(rows)) } }
+        }
+    }
+
+    private fun record(rows: ResultSet): Record {
+        val meta = rows.metaData
+        return Record(
+            (1..meta.columnCount)
+                .filter { meta.getColumnName(it) != "tenant_id" }
+                .associate { meta.getColumnName(it) to read(rows, it, meta.getColumnType(it)) },
+        )
+    }
+
+    /** Spalten des Primärschlüssels ohne `tenant_id`, in dessen Reihenfolge. */
+    private fun keyColumns(connection: Connection, table: String): List<String> = keys.getOrPut(table) {
+        connection.prepareStatement(
+            "SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) " +
+                "WHERE i.indrelid = to_regclass(?) AND i.indisprimary ORDER BY array_position(i.indkey::int2[], a.attnum)",
+        ).use {
+            it.setString(1, identifier(table))
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }.also { columns ->
+            require(columns.firstOrNull() == "tenant_id") { "Tabelle ohne tenant_id an erster Stelle des Schlüssels" }
+        }.drop(1).map(::identifier)
+    }
+
     override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
         val names = listOf("tenant_id") + record.fields.keys.map(::identifier)
         tx.jdbc(tenantId).prepareStatement(

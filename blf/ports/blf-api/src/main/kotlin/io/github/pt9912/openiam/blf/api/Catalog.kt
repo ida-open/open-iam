@@ -2,15 +2,40 @@ package io.github.pt9912.openiam.blf.api
 
 enum class AttributeType { TEXT, BOOLEAN, INTEGER }
 
-data class AttributeDeclaration(val attributeId: String, val type: AttributeType, val required: Boolean)
+/** Attribut eines Snapshots; ein berechnetes (`@Calculated`, SPEC-253 Nr. 3) setzt allein ein Regelpaket und ist nullbar. */
+data class AttributeDeclaration(
+    val attributeId: String,
+    val type: AttributeType,
+    val required: Boolean,
+    val calculated: Boolean = false,
+) {
+    init {
+        require(!(calculated && required)) { "ein berechnetes Attribut ist nullbar (SPEC-253 Nr. 3)" }
+    }
+}
 
 /** Snapshot eines Typs, soweit der Weg ihn prüft (SPEC-255). */
 data class SchemaSnapshot(val typeId: String, val attributes: Map<String, AttributeDeclaration>)
 
-/** Sicht auf den Katalog (SPEC-440 Nr. 6, Umsetzung `blf-catalog`). */
+/** Stand eines Regelpakets im Katalog (SPEC-027, SPEC-041 g) (1)). */
+data class RuleStand(val packageId: String, val version: String, val digest: String, val sequence: Long)
+
+/**
+ * Sicht auf den Katalog (SPEC-440 Nr. 6, SPEC-457 Nr. 1; Umsetzung `blf-catalog`): Snapshots der Typen, die aktiven Stände
+ * eines Mandanten und die kanonische Form eines entgegengenommenen Stands. Ohne Regelpakete sind beide Listen leer.
+ */
 fun interface CatalogView {
     fun snapshot(typeId: String): SchemaSnapshot?
+
+    /** Aktive Stände des Mandanten, aufsteigend nach `packageId`; in der Transaktion des Aufrufers. */
+    fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> = emptyList()
+
+    /** Kanonische Form (SPEC-463 Nr. 3) des entgegengenommenen Stands `packageId`/`version`, sonst `null`. */
+    fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? = null
 }
+
+/** Inhalt eines Stands, wie der Katalog ihn gespeichert hat; der Leser prüft den Digest. */
+data class RuleStandContent(val stand: RuleStand, val canonical: String)
 
 /** Eine Objektänderung, wie die Object-Komponente sie schreibt. */
 data class ObjectChange(val before: ObjectInstance?, val after: ObjectInstance)

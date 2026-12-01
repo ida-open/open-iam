@@ -1,0 +1,203 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.Effect
+import java.time.Duration
+import kotlin.random.Random
+
+/** Ausgang der Verarbeitung eines übernommenen Auftrags. */
+enum class JobOutcome { COMPLETED, DISCARDED, RETRY, QUARANTINED }
+
+/**
+ * Umsetzung von `BackgroundWorkPort` für `RECALCULATION` (SPEC-486, SPEC-004, SPEC-213), im Systemkontext ohne Policy.
+ *
+ * Je Mandant: [claim] übernimmt in einer Transaktion bis zu [claimSize] fällige Aufträge — je Auftrag `IN_PROGRESS`,
+ * `attempts` + 1, `leaseVersion` + 1 und Lease bis jetzt plus [leaseDuration], per Compare-and-Set auf die
+ * `leaseVersion` — und schreibt fest, bevor einer verarbeitet wird; ein Auftrag mit `attempts` ab [maxAttempts] geht
+ * statt dessen nach `QUARANTINED`. Danach verarbeitet [process] jeden in eigener Transaktion: Er rechnet die berechneten
+ * Attribute des Stands am Objekt, schreibt sie zurück und setzt `COMPLETED` per Compare-and-Set auf die eigene
+ * `leaseVersion`. Scheitert das Compare-and-Set, rollt das Zurückschreiben mit zurück, und das Ergebnis ist verworfen.
+ * Ein Fehler setzt den Auftrag nach `PENDING` mit Backoff nach `PROVISIONING_BACKOFF` bzw. ab [maxAttempts] nach
+ * `QUARANTINED`. In einem Mandanten, der nicht `ACTIVE` ist, ruht die Arbeit.
+ *
+ * Grenze: ohne Verlängern der Lease, ohne Prüfung auf Vorteile und Rechtezähler (SPEC-004 h)), ohne `NOT_INITIALIZED`.
+ */
+class RecalculationRunner(
+    private val unitOfWork: UnitOfWork,
+    private val tenants: TenantRegistry,
+    private val jobs: RecalculationStore,
+    private val objects: ObjectStore,
+    private val stands: RuleStands,
+    private val writer: ObjectComponent,
+    private val clock: Clock,
+    private val claimSize: Int = RECALCULATION_CLAIM_SIZE,
+    private val leaseDuration: Duration = ORDER_LEASE_DURATION,
+    private val maxAttempts: Int = MAX_RECALC_ATTEMPTS,
+    private val random: Random = Random.Default,
+) : BackgroundWorkPort {
+    init {
+        require(claimSize >= 1) { "claimSize ist mindestens 1" }
+        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1" }
+    }
+
+    override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
+        if (work != BackgroundWork.RECALCULATION) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
+        return when (scope) {
+            is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
+            WorkScope.AllTenants -> allTenants()
+            WorkScope.Installation -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
+        }
+    }
+
+    /** SPEC-486 Nr. 1 a) und b): je Mandant eine Gruppe; ein Ausfall eines Mandanten hält die übrigen nicht auf. */
+    private fun allTenants(): WorkResult {
+        val listed = persistence { unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.list(tx) } }
+        var processed = 0
+        var more = false
+        var failed = false
+        listed.filter { it.state == TenantState.ACTIVE }.forEach { tenant ->
+            try {
+                val result = runTenant(tenant.tenantId, unknownIsError = false)
+                processed += result.processed
+                more = more || result.more
+            } catch (failure: BlfException) {
+                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
+                failed = true
+            }
+        }
+        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        return WorkResult(processed, more)
+    }
+
+    private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
+        val claimed = claim(tenantId, unknownIsError) ?: return WorkResult(0, more = false)
+        val processed = claimed.count { process(it) != JobOutcome.DISCARDED }
+        return WorkResult(processed, more = claimed.size >= claimSize)
+    }
+
+    /**
+     * Übernimmt fällige Aufträge des Mandanten in einer Transaktion; `null`, wenn die Arbeit im Mandanten ruht.
+     * Geliefert werden die übernommenen mit ihrer neuen `leaseVersion`.
+     */
+    fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? = persistence {
+        unitOfWork.execute(TransactionScope.Tenant(tenantId)) { tx ->
+            val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
+            if (tenant == null || tenant.state == TenantState.DELETED) {
+                if (unknownIsError) throw BlfException(ErrorCode.TENANT_UNKNOWN) else return@execute null
+            }
+            if (tenant.state != TenantState.ACTIVE) return@execute null
+            val now = clock.now()
+            jobs.due(tx, tenantId, now, claimSize).mapNotNull { job ->
+                if (job.attempts >= maxAttempts) {
+                    jobs.update(tx, tenantId, job.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null), job.leaseVersion)
+                    null
+                } else {
+                    val taken = job.copy(
+                        status = RecalculationStatus.IN_PROGRESS,
+                        attempts = job.attempts + 1,
+                        leaseVersion = job.leaseVersion + 1,
+                        leaseUntil = now.plus(leaseDuration),
+                    )
+                    taken.takeIf { jobs.update(tx, tenantId, it, job.leaseVersion) }
+                }
+            }
+        }
+    }
+
+    /** Verarbeitet einen von [claim] übernommenen Auftrag. */
+    fun process(job: RecalculationJob): JobOutcome {
+        val outcome = try {
+            unitOfWork.execute(TransactionScope.Tenant(job.tenantId)) { tx ->
+                val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
+                if (current == null || current.status != RecalculationStatus.IN_PROGRESS || current.leaseVersion != job.leaseVersion) {
+                    return@execute JobOutcome.DISCARDED
+                }
+                val stand = stands.of(tx, job.tenantId, job.ruleVersion)
+                    ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "Stand des Auftrags fehlt")
+                val stored = objects.find(tx, job.tenantId, job.typeId, job.objectId, forUpdate = true)
+                if (stored != null) {
+                    val values = stand.rules
+                        .filter { it.typeId == stored.typeId }
+                        .associate { rule ->
+                            val effect = rule.effect as Effect.SetCalculated
+                            effect.attributeId to Evaluator.evaluate(effect.value, stored)
+                        }
+                    writer.writeBack(tx, current, stored, values)
+                }
+                val done = current.copy(status = RecalculationStatus.COMPLETED, leaseUntil = null)
+                if (!jobs.update(tx, job.tenantId, done, expectedLeaseVersion = job.leaseVersion)) throw Fenced()
+                JobOutcome.COMPLETED
+            }
+        } catch (fenced: Fenced) {
+            JobOutcome.DISCARDED
+        } catch (failure: RuntimeException) {
+            if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) JobOutcome.DISCARDED else fail(job)
+        }
+        return outcome
+    }
+
+    /** Setzt den Auftrag nach `PENDING` mit Backoff bzw. nach `QUARANTINED`, wenn er noch dieser Übernahme gehört. */
+    private fun fail(job: RecalculationJob): JobOutcome = try {
+        unitOfWork.execute(TransactionScope.Tenant(job.tenantId)) { tx ->
+            val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true)
+            if (current == null || current.status != RecalculationStatus.IN_PROGRESS || current.leaseVersion != job.leaseVersion) {
+                return@execute JobOutcome.DISCARDED
+            }
+            val next = if (current.attempts >= maxAttempts) {
+                current.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
+            } else {
+                current.copy(status = RecalculationStatus.PENDING, leaseUntil = null, nextRunAt = clock.now().plus(backoff(current.attempts)))
+            }
+            jobs.update(tx, job.tenantId, next, job.leaseVersion)
+            if (next.status == RecalculationStatus.QUARANTINED) JobOutcome.QUARANTINED else JobOutcome.RETRY
+        }
+    } catch (failure: RuntimeException) {
+        JobOutcome.DISCARDED
+    }
+
+    /** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Versuch − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
+    internal fun backoff(attempt: Int): Duration {
+        val base = BACKOFF_INITIAL_MILLIS.toDouble() * Math.pow(2.0, (attempt - 1).coerceIn(0, 30).toDouble())
+        val jittered = minOf(base, BACKOFF_MAX_MILLIS.toDouble()) * (1.0 + random.nextDouble(-0.2, 0.2))
+        return Duration.ofMillis(minOf(jittered.toLong(), BACKOFF_MAX_MILLIS))
+    }
+
+    private fun <T> persistence(block: () -> T): T = try {
+        block()
+    } catch (failure: TransactionFailed) {
+        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+    }
+
+    private class Fenced : RuntimeException("Lease nicht mehr gehalten")
+
+    companion object {
+        /** Grundeinstellung: Aufträge je Übernahme. */
+        const val RECALCULATION_CLAIM_SIZE = 16
+
+        /** `MAX_RECALC_ATTEMPTS` (SPEC-007). */
+        const val MAX_RECALC_ATTEMPTS = 8
+
+        /** Lease nach `JOB_RETRY_POLICY` (SPEC-213): `ORDER_LEASE_DURATION` (SPEC-164). */
+        val ORDER_LEASE_DURATION: Duration = Duration.ofSeconds(300)
+
+        private const val BACKOFF_INITIAL_MILLIS = 2_000L
+        private const val BACKOFF_MAX_MILLIS = 300_000L
+    }
+}

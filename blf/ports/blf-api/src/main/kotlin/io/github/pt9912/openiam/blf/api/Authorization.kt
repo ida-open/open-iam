@@ -3,10 +3,14 @@ package io.github.pt9912.openiam.blf.api
 import java.time.Instant
 import java.util.UUID
 
-enum class ResourceKind { OBJECT, NEW, ALL_OF_TYPE }
+enum class ResourceKind { OBJECT, NEW, ALL_OF_TYPE, TENANT }
 
-/** Gegenstand einer Frage (SPEC-382 Nr. 1 h)). */
-data class Resource(val kind: ResourceKind, val typeId: String, val objectId: UUID? = null)
+/** Gegenstand einer Frage (SPEC-382 Nr. 1 h)); `TENANT` (mandantenweit, SPEC-383) führt keinen Typ. */
+data class Resource(val kind: ResourceKind, val typeId: String?, val objectId: UUID? = null) {
+    init {
+        require((kind == ResourceKind.TENANT) == (typeId == null)) { "allein TENANT führt keinen Typ" }
+    }
+}
 
 data class Principal(val issuer: String, val principalId: String, val principalType: String?)
 

@@ -26,8 +26,11 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
     }
 
     companion object {
-        /** Kanonischer Inhalt eines Ereignisses mit `previousHash`, ohne `eventHash`. */
-        fun content(draft: AuditEventDraft, previousHash: String): Map<String, Any?> = mapOf(
+        /**
+         * Kanonischer Inhalt eines Ereignisses mit `previousHash`, ohne `eventHash`; `rulePackageId` und
+         * `rulePackageVersion` gehen ein, wo das Ereignis sie führt (SPEC-123 a)).
+         */
+        fun content(draft: AuditEventDraft, previousHash: String): Map<String, Any?> = rulePackage(draft) + mapOf(
             "tenantId" to draft.tenantId.value,
             "auditId" to draft.auditId.toString(),
             "actor" to mapOf("issuer" to draft.actor.issuer, "principalId" to draft.actor.principalId),
@@ -44,6 +47,13 @@ class ChainedAuditWriter(private val log: AuditLog, private val clock: Clock) : 
             "reasonCode" to draft.reasonCode,
             "previousHash" to previousHash,
         )
+
+        private fun rulePackage(draft: AuditEventDraft): Map<String, Any?> =
+            if (draft.rulePackageId == null) {
+                emptyMap()
+            } else {
+                mapOf("rulePackageId" to draft.rulePackageId, "rulePackageVersion" to draft.rulePackageVersion)
+            }
 
         fun eventHash(draft: AuditEventDraft, previousHash: String): String =
             Sha256.hex(CanonicalJson.bytes(content(draft, previousHash)))

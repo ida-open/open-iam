@@ -1,6 +1,18 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -35,9 +47,10 @@ class InMemoryState {
     val audit = mutableListOf<AuditEventDraft>()
     val participated = mutableListOf<Pair<TenantId, ObjectChange>>()
     val writes = mutableListOf<String>()
+    val jobs = mutableMapOf<Pair<TenantId, UUID>, RecalculationJob>()
 
     fun snapshot(): Snapshot = Snapshot(
-        objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(),
+        objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -53,6 +66,8 @@ class InMemoryState {
         participated.addAll(saved.participated)
         writes.clear()
         writes.addAll(saved.writes)
+        jobs.clear()
+        jobs.putAll(saved.jobs)
     }
 
     class Snapshot(
@@ -62,6 +77,7 @@ class InMemoryState {
         val audit: List<AuditEventDraft>,
         val participated: List<Pair<TenantId, ObjectChange>>,
         val writes: List<String>,
+        val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>,
     )
 }
 
@@ -155,4 +171,75 @@ class PermissionAuthorization(private val state: InMemoryState) : AuthorizationS
             PolicyDecision(PolicyDecision.Outcome.ALLOW)
         }
     }
+}
+
+/** Aufträge im Speicher; `due` nach `nextRunAt`, Sperren gibt es nicht. */
+class InMemoryJobs(private val state: InMemoryState) : RecalculationStore {
+    override fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean) = state.jobs[tenantId to jobId]
+
+    override fun findByCause(
+        tx: Transaction,
+        tenantId: TenantId,
+        objectId: UUID,
+        ruleVersion: RuleVersion,
+        causeId: UUID,
+        causeVersion: Long,
+        forUpdate: Boolean,
+    ) = state.jobs.values.singleOrNull {
+        it.tenantId == tenantId && it.objectId == objectId && it.ruleVersion == ruleVersion && it.causeId == causeId &&
+            it.causeVersion == causeVersion
+    }
+
+    override fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob) {
+        check(job.tenantId == tenantId)
+        state.jobs[tenantId to job.jobId] = job
+        state.writes += "job"
+    }
+
+    override fun update(tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long): Boolean {
+        val stored = state.jobs[tenantId to job.jobId] ?: return false
+        if (stored.leaseVersion != expectedLeaseVersion) return false
+        state.jobs[tenantId to job.jobId] = job
+        return true
+    }
+
+    override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int) = state.jobs.values
+        .filter { it.tenantId == tenantId }
+        .filter {
+            (it.status == RecalculationStatus.PENDING && !it.nextRunAt.isAfter(now)) ||
+                (it.status == RecalculationStatus.IN_PROGRESS && !it.leaseUntil!!.isAfter(now))
+        }
+        .sortedBy { it.nextRunAt }
+        .take(limit)
+}
+
+/** Mandanten mit ihrem Zustand. */
+class InMemoryTenants(private val states: MutableMap<TenantId, TenantState>) : TenantRegistry {
+    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = states[tenantId]?.let { Tenant(tenantId, it, 1) }
+
+    override fun insert(tx: Transaction, tenant: Tenant) {
+        states[tenant.tenantId] = tenant.state
+    }
+
+    override fun list(tx: Transaction) =
+        states.entries.filter { it.value != TenantState.DELETED }.sortedBy { it.key.value }.map { Tenant(it.key, it.value, 1) }
+}
+
+/** Katalog mit festen Snapshots und je Mandant aktiven Paketen in kanonischer Form. */
+class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
+    val active = mutableMapOf<TenantId, MutableList<RuleStandContent>>()
+
+    fun activate(tenantId: TenantId, packageFile: String): RuleStand {
+        val read = RulePackageReader.read(packageFile.toByteArray())
+        val stand = RuleStand(read.content.packageId, read.content.version, read.digest, (active[tenantId]?.size ?: 0) + 1L)
+        active.getOrPut(tenantId) { mutableListOf() } += RuleStandContent(stand, read.canonical)
+        return stand
+    }
+
+    override fun snapshot(typeId: String) = snapshots.singleOrNull { it.typeId == typeId }
+
+    override fun activeStands(tx: Transaction, tenantId: TenantId) = active[tenantId].orEmpty().map { it.stand }
+
+    override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
+        active[tenantId].orEmpty().singleOrNull { it.stand.packageId == packageId && it.stand.version == version }
 }

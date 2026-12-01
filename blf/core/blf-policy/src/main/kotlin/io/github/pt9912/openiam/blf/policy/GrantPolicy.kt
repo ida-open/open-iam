@@ -5,8 +5,8 @@ import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 
-/** Eine Berechtigung erlaubt eine Aktion an jedem Objekt eines Typs im Mandanten. */
-data class Grant(val permission: String, val action: String, val typeId: String)
+/** Eine Berechtigung erlaubt eine Aktion an jedem Objekt eines Typs im Mandanten, ohne Typ eine mandantenweite (`TENANT`). */
+data class Grant(val permission: String, val action: String, val typeId: String?)
 
 /**
  * `PolicyPort` aus einer festen Zuteilung von Berechtigungen (`permissions` des Aufrufs) zu Aktion und Typ; ohne

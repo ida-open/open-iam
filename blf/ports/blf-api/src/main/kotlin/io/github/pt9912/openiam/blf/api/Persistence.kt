@@ -37,6 +37,9 @@ interface TenantRegistry {
     fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant?
 
     fun insert(tx: Transaction, tenant: Tenant)
+
+    /** Alle Mandanten außer denen in `DELETED`, aufsteigend nach Kennung (SPEC-441 Nr. 3, SPEC-486 Nr. 1 a)). */
+    fun list(tx: Transaction): List<Tenant>
 }
 
 /** Objekte mit Historie (SPEC-441 Nr. 4); jede Operation trägt den Mandanten. */
@@ -85,7 +88,72 @@ interface OutboxStore {
 /** Datensatz eines Moduls: Spaltenname auf Wert (SPEC-446 Nr. 3). */
 data class Record(val fields: Map<String, TypedValue?>)
 
-/** Datensätze der Module (SPEC-446 Nr. 3). */
+/**
+ * Datensätze der Module (SPEC-446 Nr. 3). `key` sind die Werte des Primärschlüssels ohne `tenant_id` in dessen
+ * Reihenfolge; `Record` führt `tenant_id` nicht.
+ */
 interface RecordStore {
+    /** Mit `lock` ungleich `NONE` sperrt `get` den Datensatz bis zum Ende der Transaktion. */
+    fun get(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, lock: LockMode): Record?
+
     fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record)
+
+    /**
+     * Compare-and-Set (SPEC-446 Nr. 3 e)): ändert allein die Spalten in `changes`, wenn der Datensatz besteht und jede
+     * Spalte in `expected` den genannten Wert hat; sonst `false` ohne Wirkung.
+     */
+    fun update(tx: Transaction, tenantId: TenantId, table: String, key: List<TypedValue>, expected: Record, changes: Record): Boolean
+
+    /** Datensätze, deren erste Schlüsselspalten `equals` gleichen, geordnet nach dem Primärschlüssel, höchstens `limit`. */
+    fun find(tx: Transaction, tenantId: TenantId, table: String, equals: List<TypedValue>, limit: Int): List<Record>
+}
+
+/** Stand eines Regelpakets, nach dem ein Auftrag rechnet (SPEC-004 i)). */
+data class RuleVersion(val packageId: String, val version: String)
+
+/** Zustand eines Neuberechnungsauftrags (SPEC-004 a)). */
+enum class RecalculationStatus { PENDING, IN_PROGRESS, COMPLETED, QUARANTINED }
+
+/** Neuberechnungsauftrag (SPEC-004); `causeId`/`causeVersion` bezeichnen die Ursache (LH-FA-03.a Nr. 1). */
+data class RecalculationJob(
+    val tenantId: TenantId,
+    val jobId: UUID,
+    val objectId: UUID,
+    val typeId: String,
+    val ruleVersion: RuleVersion,
+    val causeId: UUID,
+    val causeVersion: Long,
+    val causes: CauseSet,
+    val status: RecalculationStatus,
+    val attempts: Int,
+    val nextRunAt: Instant,
+    val leaseVersion: Long,
+    val leaseUntil: Instant?,
+)
+
+/** Aufträge der Neuberechnung (SPEC-441 Nr. 6); jede Operation trägt den Mandanten. */
+interface RecalculationStore {
+    fun find(tx: Transaction, tenantId: TenantId, jobId: UUID, forUpdate: Boolean): RecalculationJob?
+
+    fun findByCause(
+        tx: Transaction,
+        tenantId: TenantId,
+        objectId: UUID,
+        ruleVersion: RuleVersion,
+        causeId: UUID,
+        causeVersion: Long,
+        forUpdate: Boolean,
+    ): RecalculationJob?
+
+    fun insert(tx: Transaction, tenantId: TenantId, job: RecalculationJob)
+
+    /** Schreibt allein bei gespeicherter `leaseVersion` = [expectedLeaseVersion] (SPEC-213), sonst `false`. */
+    fun update(tx: Transaction, tenantId: TenantId, job: RecalculationJob, expectedLeaseVersion: Long): Boolean
+
+    /**
+     * Fällige Aufträge: `PENDING` mit `nextRunAt` nicht nach [now] und `IN_PROGRESS` mit abgelaufener Lease, nach
+     * `nextRunAt`, höchstens [limit]. Die gelieferten sind bis zum Ende der Transaktion gesperrt; ein von einer anderen
+     * Transaktion gesperrter fehlt.
+     */
+    fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob>
 }

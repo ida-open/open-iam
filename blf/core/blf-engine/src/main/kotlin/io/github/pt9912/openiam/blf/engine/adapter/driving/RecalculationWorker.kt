@@ -1,0 +1,78 @@
+package io.github.pt9912.openiam.blf.engine.adapter.driving
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.WorkScope
+import java.time.Duration
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Worker der Neuberechnung im Prozess der Anwendung (SPEC-026, SPEC-279 Nr. 2 d)): [threads] Fäden rufen
+ * `BackgroundWorkPort.runDue(RECALCULATION, ALL_TENANTS)`, bis nichts mehr fällig ist, und warten dann [idleWait]. Ein
+ * Fehler eines Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
+ */
+class RecalculationWorker(
+    private val port: BackgroundWorkPort,
+    private val threads: Int = RECALCULATION_WORKER_THREADS,
+    private val idleWait: Duration = RECALCULATION_IDLE_WAIT,
+) : AutoCloseable {
+    private val running = mutableListOf<Thread>()
+
+    @Volatile
+    private var stopped = false
+
+    val lastFailure = AtomicReference<Throwable?>(null)
+
+    init {
+        require(threads >= 1) { "threads ist mindestens 1" }
+    }
+
+    @Synchronized
+    fun start(): RecalculationWorker {
+        check(running.isEmpty()) { "der Worker läuft schon" }
+        stopped = false
+        repeat(threads) { index ->
+            running += Thread(::loop, "recalculation-$index").apply {
+                isDaemon = true
+                start()
+            }
+        }
+        return this
+    }
+
+    private fun loop() {
+        while (!stopped) {
+            val more = try {
+                port.runDue(BackgroundWork.RECALCULATION, WorkScope.AllTenants).more
+            } catch (failure: RuntimeException) {
+                lastFailure.set(failure)
+                false
+            }
+            if (!more) {
+                try {
+                    Thread.sleep(idleWait.toMillis())
+                } catch (interrupted: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return
+                }
+            }
+        }
+    }
+
+    /** Hält die Fäden an und wartet, bis jeder seinen laufenden Aufruf beendet hat. */
+    @Synchronized
+    override fun close() {
+        stopped = true
+        running.forEach { it.interrupt() }
+        running.forEach { it.join() }
+        running.clear()
+    }
+
+    companion object {
+        /** Grundeinstellung: Fäden je Replikat. */
+        const val RECALCULATION_WORKER_THREADS = 1
+
+        /** Grundeinstellung: Wartezeit, wenn nichts fällig ist. */
+        val RECALCULATION_IDLE_WAIT: Duration = Duration.ofSeconds(1)
+    }
+}
