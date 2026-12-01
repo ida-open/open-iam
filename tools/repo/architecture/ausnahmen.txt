@@ -1,5 +1,0 @@
-# Architektur-Ausnahmen nach SPEC-080. Form: exceptionId|ruleId|scope|owner|rationale|approvedBy|expiresAt|reviewIssue
-# scope: Modul, optional mit Pfad innerhalb des Repositorys (modul:pfad-praefix). expiresAt: JJJJ-MM-TT, gilt bis
-# einschliesslich dieses Tags (UTC). Eine abgelaufene Ausnahme laesst ihren Befund stehen (Exit 1); eine unvollstaendige,
-# eine mit fremdem oder unbekanntem Scope und eine fuer HEX-02 im Kern (SPEC-076 b)) ist ein ungueltiger Pruefaufbau
-# (Exit 2).

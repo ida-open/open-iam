@@ -1,4 +1,0 @@
-exit=1
-FAIL HEX-05 blf-engine blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Kernquelle.kt io.github.pt9912.openiam.fixture.persistence.Verbindungsquelle
-PASS HEX-01 blf-engine blf/core/blf-engine/build.gradle.kts :blf-persistence-postgresql exceptionId=AUS-905
-PASS HEX-01 blf-engine blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Kernquelle.kt:3 io.github.pt9912.openiam.fixture.persistence.Verbindungsquelle exceptionId=AUS-905

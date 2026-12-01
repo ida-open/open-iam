@@ -1,3 +1,0 @@
-exit=1
-FAIL SPEC-076.d open-iam-identity-types iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/Laufzeit.kt:3 java.lang.ProcessBuilder
-FAIL SPEC-076.d open-iam-identity-types iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/Laufzeit.kt:3 java.lang.Thread

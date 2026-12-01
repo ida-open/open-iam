@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-04 blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/fixture/persistence/Speicher.kt:3 io.github.pt9912.openiam.fixture.oidc.Anmeldung

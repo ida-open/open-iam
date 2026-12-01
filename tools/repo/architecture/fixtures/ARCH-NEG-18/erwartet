@@ -1,3 +1,0 @@
-exit=1
-FAIL HEX-01 open-iam-access iam/application/open-iam-access/build.gradle.kts Zyklus: open-iam-access, open-iam-governance
-FAIL SPEC-076.e open-iam-access iam/application/open-iam-access/build.gradle.kts :open-iam-governance

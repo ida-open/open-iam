@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-02 blf-catalog blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/fixture/catalog/Technik.kt:3 org.apache.kafka.clients.producer.Producer

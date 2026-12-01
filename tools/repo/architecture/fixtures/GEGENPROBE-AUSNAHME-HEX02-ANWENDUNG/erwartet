@@ -1,2 +1,0 @@
-exit=0
-PASS HEX-02 open-iam-provisioning iam/application/open-iam-provisioning/build.gradle.kts io.ktor:ktor-client-core exceptionId=AUS-907

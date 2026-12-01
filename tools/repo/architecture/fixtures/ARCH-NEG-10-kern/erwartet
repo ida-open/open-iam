@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-02 blf-engine blf/core/blf-engine/build.gradle.kts org.postgresql:postgresql

@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-05 blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/fixture/persistence/Mandanten.kt:3 Port TenantRegistry

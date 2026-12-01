@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-02 open-iam-governance iam/application/open-iam-governance/build.gradle.kts com.datadoghq:dd-trace-api

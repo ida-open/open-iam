@@ -1,2 +1,0 @@
-exit=1
-FAIL SPEC-076.g open-iam-domain iam/domain/open-iam-domain/build.gradle.kts :blf-engine

@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-02 blf-engine blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Verbindung.kt java.sql.Connection

@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-03 blf-spring-boot-starter blf/adapters/driving/blf-spring-boot-starter/src/main/kotlin/io/github/pt9912/openiam/fixture/starter/Einstieg.kt:3 io.github.pt9912.openiam.fixture.persistence.Speicher

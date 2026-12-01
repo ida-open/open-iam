@@ -1,2 +1,0 @@
-exit=1
-FAIL SPEC-076.d open-iam-identity-types iam/types/open-iam-identity-types/src/main/kotlin/io/github/pt9912/openiam/fixture/types/Zeitstempel.kt:3 java.sql.Timestamp

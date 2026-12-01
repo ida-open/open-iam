@@ -1,3 +1,0 @@
-exit=1
-FAIL HEX-01 blf-api blf/ports/blf-api/build.gradle.kts :blf-engine
-FAIL HEX-01 blf-api blf/ports/blf-api/build.gradle.kts Zyklus: blf-api, blf-engine, blf-model, blf-rules

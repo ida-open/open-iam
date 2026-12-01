@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-04 open-iam-connector-keycloak iam/adapters/driven/connectors/open-iam-connector-keycloak/build.gradle.kts :open-iam-provisioning

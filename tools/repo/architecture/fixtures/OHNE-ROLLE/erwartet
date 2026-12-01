@@ -1,3 +1,0 @@
-exit=2
-ERROR Modul open-iam-bom (iam/bom/open-iam-bom) hat keine Rolle in tools/repo/architecture/rollen.txt (SPEC-279 Nr. 2)
-ERROR SPEC-279 Nr. 2: open-iam-bom ist Ohne Laufzeitrolle, rollen.txt nicht

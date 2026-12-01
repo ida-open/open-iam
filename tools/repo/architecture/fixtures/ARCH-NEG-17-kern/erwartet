@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-05 blf-policy blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/fixture/policy/Entscheidung.kt:3 Port PolicyPort

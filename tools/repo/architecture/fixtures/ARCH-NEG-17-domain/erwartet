@@ -1,2 +1,0 @@
-exit=1
-FAIL HEX-05 open-iam-domain iam/domain/open-iam-domain/src/main/kotlin/io/github/pt9912/openiam/fixture/domain/Quelle.kt:3 Port IdentitySource
