@@ -66,6 +66,9 @@ Diese Datei dupliziert sie nicht.
 | `make build-tools-verify` | Jedes Werkzeug aus `tool-pins.txt` und Gradle melden die gepinnte Version, ohne Netz (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make test` | Alle Artefakte übersetzen, Tests auf jeder JDK ab dem Ziel, ohne Netz (`SPEC-024`; [Wie](../docs/developer/bauen-und-testen.md)) | [ADR-0057](../docs/plan/adr/0057-laufzeitversionen-je-baustein.md), [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make compose-pin-check` | Jedes `image:` der versionierten Compose-Dateien trägt `@sha256:` mit 64 Hex-Zeichen ([Skript](../tools/repo/compose-pin-check.sh)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
+| `make a-check-verify` | Das Image von a-check liegt lokal unter dem Digest aus `a-check.mk` | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
+| [`make architecture-check`](sensors/architecture-check.md) | Zyklen, Importverbote, Modulgrenzen und Hexagon-Regeln mit Regel-ID, Modul, Datei und verletzter Abhängigkeit; Bericht JSON und JUnit XML (`SPEC-022`, `SPEC-076`, `SPEC-279`, `SPEC-080`, `SPEC-081`) | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md), [ADR-0001](../docs/plan/adr/0001-hexagonale-kotlin-module.md), [LH-QA-04](../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-15](../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), [LH-QA-19](../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) |
+| `make architecture-fixtures` | Jedes Negativfixture führt seine Kante ein und liefert genau den erwarteten Befund (`SPEC-082`); Gegenproben für Bytecode, Ausnahme und Prüfaufbau | [ADR-0014](../docs/plan/adr/0014-solid-und-architecture-fitness-functions.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
@@ -73,15 +76,16 @@ Diese Datei dupliziert sie nicht.
 | Target | Tut was | Bindung |
 |---|---|---|
 | `make build-fetch` | Gradle-Distribution, Plugins und Bibliotheken holen, mit Prüfsummen, ohne Testlauf; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
+| `make a-check-fetch` | Image von a-check unter dem gepinnten Digest holen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make build-checksums` | Prüfsummen in `gradle/verification-metadata.xml` nach geänderten Abhängigkeiten ergänzen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make durchstich` | Identität anlegen und ändern gegen PostgreSQL aus `referenzanwendung/compose.yaml` ([Skript](../tools/repo/durchstich.sh)); braucht Docker, beim ersten Lauf Netz | [LH-FA-02](../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-06](../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).
 **Nicht behauptet:** Die Tabelle führt nur Targets, die das Makefile kennt. `make test` übersetzt alle Artefakte und
-fährt die vorhandenen Tests; die Fälle, die `SPEC-024` nennt, kommen mit ihrem Code. Architektur-,
-API-Kompatibilitäts- und Suppression-Gates legt `spec/specification.md` in ihren Gate-Abschnitten fest; als Gate
-dieses Repos behauptet die Tabelle sie nicht, auch verbotene Projektkanten prüft kein Gate.
+fährt die vorhandenen Tests; die Fälle, die `SPEC-024` nennt, kommen mit ihrem Code. API-Kompatibilitäts- und
+Suppression-Gates legt `spec/specification.md` in ihren Gate-Abschnitten fest; als Gate dieses Repos behauptet die
+Tabelle sie nicht. `make architecture-check` prüft `HEX-06` und `SPEC-279` Nr. 2 d) nicht.
 
 **Grenze nach der Archivierung:** `make doc-trace` führt archivierte Slices nicht in der Spalte „Slices“.
 

@@ -62,6 +62,21 @@ durchstich: ## Durchstich der Referenzanwendung gegen PostgreSQL aus Docker Comp
 
 GATE_CHECKS += compose-pin-check
 
+# Architektur-Gate (SPEC-022, SPEC-076, SPEC-279; ADR-0014). Version und Digest von a-check stehen in a-check.mk.
+include a-check.mk
+export A_CHECK_REF
+
+.PHONY: architecture-check architecture-fixtures
+
+architecture-check: ## Zyklen, Importverbote, Modulgrenzen und Hexagon-Regeln; Bericht in build/reports — in gates
+	@bash tools/repo/architecture-check.sh
+
+architecture-fixtures: ## Negativfixtures von architecture-check (SPEC-082) und Gegenproben — in gates
+	@bash tools/repo/architecture-fixtures.sh
+
+architecture-check architecture-fixtures: | a-check-verify
+GATE_CHECKS += a-check-verify architecture-check architecture-fixtures
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.

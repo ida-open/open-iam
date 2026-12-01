@@ -5,7 +5,8 @@
 # gibt, das abgelegte d-check die Version aus d-check.mk hat. Fremde Dateien in ~/.local/bin bleiben unberuehrt.
 # Im Klon zeigt .harness/state/tools auf das Werkzeugverzeichnis, und was der Build bezieht, liegt darunter
 # (`make build-fetch`). Kein Aufruf danach braucht eine Variable aus der Shell, in der dieses Skript lief.
-# Der Traeger aus dem gepinnten Release liegt (`make traeger-fetch`, Pruefsumme dort).
+# Der Traeger aus dem gepinnten Release liegt (`make traeger-fetch`, Pruefsumme dort), das Image von a-check unter
+# seinem Digest (`make a-check-fetch`).
 # In einem git-Arbeitsbaum ist danach der commit-msg-Hook aktiv (`make hooks-install`).
 # Kopplung: Pins in tools/repo/tool-pins.txt; d-check holt `make dcheck-fetch`, den Traeger-Pin fuehrt repo.mk;
 # tools/repo/gradle.sh liest .harness/state/tools und darunter die Verzeichnisse jdk<n>-<version>.
@@ -150,6 +151,9 @@ fi
 
 # Den Traeger brauchen `make archive-welle`, `make span-report` und die Erfassung.
 make -C "$root" traeger-fetch
+
+# Das Image von a-check braucht `make architecture-check`; Digest in a-check.mk.
+make -C "$root" a-check-fetch
 
 # core.hooksPath ist Einstellung des Klons und kommt nicht mit ihm.
 if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then

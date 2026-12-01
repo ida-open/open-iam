@@ -23,6 +23,9 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 |---|---|---|
 | `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; läuft vor jedem inhaltlichen Check | nein |
 | `make test` | übersetzt alle Artefakte und fährt die Tests; Teil von `make gates` | nein |
+| `make architecture-check` | prüft Modulgraph, Importe und Bytecode gegen die Architekturregeln; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
+| `make architecture-fixtures` | fährt die Negativfixtures des Architektur-Gates je in einer Kopie des Arbeitsbaums; Teil von `make gates` | nein |
+| `make a-check-fetch` | holt das Image von a-check unter dem Digest aus `a-check.mk` | ja |
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
