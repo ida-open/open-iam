@@ -56,3 +56,20 @@ Mutationen. Gates laut Implementer grün mit 46 von 46 Fixtures.
 | V-8 | behoben | `TYPMODUL-JAVA-LANG` erwartet `FAIL SPEC-076.d` für `java.lang.ProcessBuilder` und `java.lang.Thread` |
 
 Kein neuer Befund.
+
+## Dritter kurzer Blick: Stand `7dcfd80`
+
+**Gegenstand:** Folgepflichten aus der nachgezogenen
+[ADR-0068](../plan/adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) (Nr. 2 und 3), Commits
+`d7214d1`, `1602a15`, `7dcfd80`. **Grenze:** gelesen wurden Diff von Spezifikation, `.a-check.yml` und `Regeln.kt` sowie
+die Dateien `erwartet`; keine eigenen Mutationen. Gates laut Implementer grün mit 48 von 48 Fixtures.
+
+| Folgepflicht | Stand | Beleg |
+|---|---|---|
+| (1) Kanten nach `iam-types` | umgesetzt | 17 Kanten aus allen Schichten außer `kern-port`, `kern-domain`, `kern`; Pakete der zweiten Rolle eines Kern-Moduls mit eigener Schicht |
+| (2) Regel-ID | umgesetzt | `Regeln.kt`: Quelle Kern, Ziel Anwendung oder Deklaration ergibt `HEX-05`, in beiden Funktionen |
+| (3) Fixtures | umgesetzt | `ARCH-NEG-09-typmodul` erwartet zweimal `FAIL HEX-05 blf-engine` (Build-Datei und Import); `TYPMODUL-ALS-ZIEL` erwartet `FAIL HEX-04 open-iam-connector-scim` |
+| (4) Spezifikation | umgesetzt | `SPEC-279` Nr. 5 mit dem angekündigten Satz, Zeile in der Historie |
+| (5), (6) Sensor und Plan | umgesetzt | laut Diff; nicht inhaltlich geprüft |
+
+Kein neuer Befund.
