@@ -89,6 +89,29 @@ Aussagen-Berührung steht hier gar nicht.
 | Prototyp in einem verworfenen Verzeichnis; Proben unter `docs/plan/adr/belege/` | neu | Messbestand und Lastprofil |
 | Messbericht unter `docs/plan/adr/belege/` | neu | Beleg zu den Leistungszusagen |
 
+Ansatz (Festlegung der ausführenden Session, 2026-12-01; Budget 180 Agentenminuten für Bau und Probe, die Messläufe
+zählen nicht mit):
+
+- Wegwerf-Prototyp in Kotlin unter `docs/plan/adr/belege/0023/latenz-kotlin-pg19/`, gebaut wie der aus `slice-001`
+  (Maven-Image, feste Versionen, Docker Compose, Images per Digest). Kein Modul des Frameworks, kein Gradle-Projekt.
+- **Driving Ports** als HTTP-Schnittstelle der Anwendung nach den Operationen der Spezifikation: Objekt anlegen mit
+  Relation, Objekt lesen, Objekt ändern mit erwarteter Version, Relation anlegen, Einzelentscheidung, Stapel,
+  Objektliste und Identitätenliste. Jeder Aufruf trägt ein signiertes Token, das die Anwendung prüft.
+- **Umgebung** nach `PERF_TEST_ENVIRONMENT`: Anwendung und Datenbank teilen 3 Kerne, der Lastgenerator hat einen
+  eigenen. Der Rechner ist der Entwicklungsrechner, nicht der CI-Runner; der Bericht nennt Zuteilung und Last.
+- **Bestand** nach `PERF_LOAD_PROFILE` und `PERF_POLICY_PROFILE`, allein über die Ports geladen: 1000 Einheiten in
+  zehn Bäumen der Tiefe 4, 100 Gruppen in zwei Ebenen, 10000 Identitäten, Zuweisungen, 1.000.000 Objekte zu je 10
+  Attributen, je an einer Einheit. Der Ladeweg erzeugt Audit-Kette und Outbox wie jede Mutation.
+- **Modell:** 20 Rollenregeln, 2 Erlaubnisse über Beziehungswege, 2 Verbote, 2 Bedingungen, im Code des Prototyps
+  ausgewertet. Die Anfragen stellen Principals, denen das Modell sie erlaubt.
+- **Mutation:** Rechtezähler (geteilt oder exklusiv), Prüfung auf eigene Vorteile vorher und nachher mit Zählung des
+  Aufwands, Zielvergleich für die Handelnde, Vorabberechnung eines berechneten Attributs, Objekt mit Version, Outbox,
+  Audit-Kette mit SHA-256; jede zehnte erzeugt einen Provisionierungsauftrag.
+- **Läufe:** je 15 Minuten mit 100 Requests/s nach Warmup, 90 % Lesen und 10 % Ändern, gleichverteilt. Ein Lauf ändert
+  ein rechterelevantes Attribut, einer ein nicht rechterelevantes; ein dritter misst die vier Abfragearten neben dem
+  Lastprofil.
+- Was nachgebildet ist und was nicht, nennt der Bericht wie in `slice-001`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
