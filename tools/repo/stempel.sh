@@ -151,7 +151,7 @@ selbstprobe_in() {
 	export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 	git -C "$probe" init -q || die "git init scheitert"
 	mkdir -p "$probe/p/src" || die "mkdir scheitert"
-	printf 'build/\n*.log\n' >"$probe/.gitignore"
+	printf 'build/\n*.log\nw/\n' >"$probe/.gitignore"
 	printf 'eins\n' >"$probe/p/src/eins.txt"
 	printf 'zwei\n' >"$probe/p/zwei.sh"
 	git -C "$probe" add .gitignore p/src/eins.txt || die "git add scheitert"
@@ -189,6 +189,12 @@ selbstprobe_in() {
 	rm -f "$probe/p/src/aus.log" || die "rm scheitert"
 	probe_hash
 	[ "$HASH" = "$basis" ] || die "Selbstprobe: der wiederhergestellte Baum ergibt einen anderen Hash"
+	mkdir -p "$probe/w" || die "mkdir scheitert"
+	printf 'x\n' >"$probe/w/inhalt.txt"
+	tabelle "$probe"
+	einheit_hash "$probe" probe probe-os probe-arch p ':(glob)*.sh'
+	[ "$HASH" = "$basis" ] ||
+		die "Selbstprobe: ein ignoriertes Verzeichnis ausserhalb der Eingaenge aendert einen Glob-Eingang (${GRUND:-Hash})"
 }
 
 # stempel_lesen <datei> <kennung>: Hash eines gueltigen Stempels nach STEMPEL_HASH, sonst Befund nach STEMPEL_BEFUND.
@@ -328,9 +334,13 @@ abschluss() {
 		nicht-stempelbar) echo "stempel: $kennung nicht stempelbar ($grund) $status" ;;
 		*) echo "stempel: $kennung $entscheidung $status ($hash)" ;;
 		esac
-		if [ "$status" = PASS ] && [ "$entscheidung" != nicht-stempelbar ]; then
+		if [ "$rc" -ne 0 ] && [ "$entscheidung" != nicht-stempelbar ]; then
+			# Endet Gradle nicht mit Exit 0, belegt kein Bericht ein PASS: Jede gefahrene Einheit verliert ihren Stempel.
+			rm -f "$root/stempel/$kennung"
+		elif [ "$status" = PASS ] && [ "$entscheidung" != nicht-stempelbar ]; then
 			printf 'format %s\neinheit %s\nhash %s\nergebnis PASS\n' "$FORMAT" "$kennung" "$hash" >"$root/stempel/$kennung"
-		elif [ "$status" != PASS ]; then
+		fi
+		if [ "$status" != PASS ]; then
 			rot=1
 			if [ "$entscheidung" = stichprobe ]; then
 				rm -f "$root/stempel/$kennung"

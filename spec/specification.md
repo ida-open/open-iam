@@ -6069,6 +6069,8 @@ Anm. 6: Stempel je Prüfeinheit.
    Umgebung allein aus `PATH`, `HOME`, den Werten des Skripts, `TZ=UTC` und `LANG=C.UTF-8`, mit `--continue`; jeder
    Test-Task nach Satz 1 läuft in einem leeren Arbeitsverzeichnis außerhalb des Arbeitsbaums. Das Ergebnis eines
    Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`.
+   Einen Stempel schreibt nur ein Lauf, in dem Gradle mit Exit 0 endet; endet Gradle anders, verliert jede gefahrene
+   Einheit ihren Stempel, auch wenn ihre Berichte keinen Fehler melden.
 6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt `make test` ihr Ergebnis;
    jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
    Stichprobe. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
@@ -18100,3 +18102,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Grundeinstellungen der Neuberechnung als benannte Defaults `RECALCULATION_CLAIM_SIZE`, `RECALCULATION_WORKER_THREADS` und `RECALCULATION_IDLE_WAIT` (SPEC-510 bis SPEC-512, SPEC-004 j)) |
 | 2026-12-01 | Stempel je Prüfeinheit für die Test-Tasks: Einheit, Stempel, Eingänge, Hash-Funktion mit Selbstprobe, Rahmen der Läufe, Übernahme mit Stichprobe statt Volllauf, Ergebnisstatus, `make stempel-check` (SPEC-513, SPEC-024) |
 | 2026-12-01 | `architecture-check` prüft mit a-check ohne Gradle und Bytecode: Allowlists der Kanten in den Build-Dateien, Sollform von `settings.gradle.kts`, Importe und Textmuster; Befund mit Regelname statt Regel-ID, Bericht als Text; Typmodule über Allowlist und Sperrliste; keine Ausnahme, Ausnahmevertrag und `ARCH-NEG-06` an `solid-check`; Beispiele je Fall in einem Lauf mit Vergleich der Befundmenge ([LH-FA-20.a](#lh-fa-20a--architecture-fitness-functions), SPEC-057 `SEC-26`, SPEC-065, SPEC-066, SPEC-075, SPEC-076, SPEC-080 bis SPEC-082, SPEC-111, SPEC-113 Anm. 2, SPEC-225, SPEC-253 Nr. 1, SPEC-279, SPEC-280) |
+| 2026-12-01 | Stempel nur nach Gradle-Exit 0; bei anderem Exit verliert jede gefahrene Einheit ihren Stempel (SPEC-513 Nr. 5) |
