@@ -141,7 +141,8 @@ angenommen, und ihre Nachzüge stehen auf `main`: `SPEC-080`, `SPEC-082` und `SP
   seinen eigenen im Gradle-Teil; zwei Umsetzungen von `SPEC-080` mit demselben Nachweis wären die Doppelung, die die
   Folge-Entscheidung beseitigt.
 - Bis `slice-047` in `done/` liegt, gehört `gradle/` nach
-  [CO-001](../../carveouts/CO-001-architecture-fixtures-ausserhalb-der-gates.md) zum Prüfer von `architecture-check`;
+  [CO-001](../../carveouts/done/CO-001-architecture-fixtures-ausserhalb-der-gates.md) zum Prüfer von
+  `architecture-check`;
   die Pins dieses Slice verlangten vor jedem Push einen Lauf von `make architecture-fixtures` (≈ 11 min) von Hand.
 - Beide Slices ändern `repo.mk`, §Sensors in `harness/README.md` und die Prüfsummen unter `gradle/`; nacheinander
   entsteht kein Nachzug beim Merge.

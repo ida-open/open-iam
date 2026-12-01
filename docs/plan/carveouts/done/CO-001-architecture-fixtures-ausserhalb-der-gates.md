@@ -9,7 +9,7 @@
 **Geltungsbereich:** das Target `architecture-fixtures` in `repo.mk`; `make architecture-check` bleibt in `make gates`.
 
 **Folge-Slice:** `slice-047` (Rest des Architektur-Gates; wird mit der Folge-ADR zu
-[ADR-0014](../adr/0014-solid-und-architecture-fitness-functions.md) angelegt).
+[ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) angelegt).
 
 Regeln: Baseline-Regelwerk `modul-07-carveouts.md` §Ziel-Form: Carveout — ein
 Carveout braucht immer einen Auflösungs-Trigger **und** einen Folge-Slice.
@@ -63,12 +63,12 @@ bei geändertem Prüfer fahren lässt.
 - [x] `make gates` grün ohne Ausnahme; die Beispiele laufen darin in ≈ 1,2 s, `make gates` unter einer Minute.
 - [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`). <!-- d-check:ignore (Move folgt) -->
 - [x] Folge-Slice explizit dokumentiert: `slice-047` liefert die Beispiele in einem Lauf nach
-      [ADR-0069](../adr/0069-a-check-allein-als-architektur-pruefer.md); seine Closure (Review, Verifikation, `done/`)
-      steht aus und hält die zweite Hälfte des Auflösungs-Triggers.
+      [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md); seine Closure (Review, Verifikation,
+      `done/`) steht aus und hält die zweite Hälfte des Auflösungs-Triggers.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-01 | Angelegt auf Vorgabe des Operators („`make gates` muss schnell sein“) | — |
-| 2026-12-01 | Aufgelöst auf Vorgabe des Operators: Die 48 Fixtures sind durch neunzehn Beispiele in einem a-check-Lauf ersetzt, die wieder in `make gates` laufen; der Rest des Triggers (`slice-047` in `done/`) hängt an dessen Closure | [ADR-0069](../adr/0069-a-check-allein-als-architektur-pruefer.md) |
+| 2026-12-01 | Aufgelöst auf Vorgabe des Operators: Die 48 Fixtures sind durch neunzehn Beispiele in einem a-check-Lauf ersetzt, die wieder in `make gates` laufen; der Rest des Triggers (`slice-047` in `done/`) hängt an dessen Closure | [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) |

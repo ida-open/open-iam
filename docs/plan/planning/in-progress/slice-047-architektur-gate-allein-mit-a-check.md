@@ -160,8 +160,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       dem Start von a-check (Schlüsselprobe); einen zweiten a-check-Lauf gibt es nicht. Die 48 Fixtures sind entfernt;
       §7 ordnet jede einem Beispiel, einem akzeptierten Negativ der ADR oder einem entfallenen Fall je Variante zu,
       darunter `BYTECODE-JDBC` → 17, `TYPMODUL-JDK` → 18, `BYTECODE-ZWEITE-ROLLE` → 19. `architecture-fixtures` hängt
-      wieder an `GATE_CHECKS`, und [CO-001](../../carveouts/CO-001-architecture-fixtures-ausserhalb-der-gates.md) ist
-      aufgelöst. Beleg: Jede der vier Mutationen aus der Fitness Function der ADR macht den Lauf rot.
+      wieder an `GATE_CHECKS`, und
+      [CO-001](../../carveouts/done/CO-001-architecture-fixtures-ausserhalb-der-gates.md) ist aufgelöst. Beleg: Jede
+      der vier Mutationen aus der Fitness Function der ADR macht den Lauf rot.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
 - [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist: `harness/README.md` §Sensors,
