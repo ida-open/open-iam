@@ -1,0 +1,188 @@
+# Slice slice-048: Mandantenbindung und Verbote am Keycloak-Ziel
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** ohne Welle.
+
+**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) (Scope);
+[ADR-0001](../../adr/0001-hexagonale-kotlin-module.md).
+
+**Berührte Spec-Stellen:** `SPEC-453` · `SPEC-220` · `SPEC-141`
+
+**Verantwortlich:** —
+
+**Autor:** Claude Code. **Datum:** 2026-12-01.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Das Keycloak-Ziel des Durchstichs hält die Verbote, die der Weg aus `slice-041` auslässt: Ein Auftrag
+erreicht allein die Ziele seines Mandanten, ein Konto eines Programms entsteht nie, und eine Weiterleitung endet mit
+dem Grund-Code der Spezifikation.
+
+Gegenstand sind drei Befunde aus `docs/reviews/2026-12-01-slice-041-verifikation.md`, die die Closure von `slice-041`
+(§7, Folge-Slices) als diesen Slice vorschlägt:
+
+- V-3 (LOW): Ein gebundenes Ziel gilt für jeden Mandanten mit derselben Geheimnis-Referenz
+  ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i)).
+- V-2 (LOW): Ein Abgleichswert mit `service-account-` legt einen Keycloak-Benutzer an
+  ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), `SPEC-220` Nr. 8 c)).
+- V-5 (INFO): Eine Weiterleitung endet mit `OPERATION_REJECTED` statt mit dem Grund-Code nach `SPEC-141` Nr. 5.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Folgen einer Weiterleitung innerhalb des Zielservers (`SPEC-141` Nr. 5, erster Satz) — `wave-006-adapter`, die den
+  Keycloak-Connector vollständig baut. Der Weg folgt nie, Zugangsdaten gehen damit nicht hinaus; dieser Slice ändert
+  allein den Grund-Code.
+- Konten von Programmen über das Verbot der Anlage hinaus (`SPEC-220` Nr. 8 übrige Buchstaben, Dienstidentitäten) —
+  `wave-005-iam` und `wave-006-adapter`; der Weg verwaltet allein Personen, und hier wird nur das Verbot gehalten.
+- Zielkonfiguration über die Bindung je Mandant hinaus (`SPEC-453` Nr. 2 und 3, Bindung durch den Betreiber nach
+  `SPEC-357`) — `wave-005-iam`; der Weg führt eine Konfiguration je Mandant aus der Komposition.
+- `SecretProvider` für den Betrieb und `PORT_NOT_CONFIGURED` an seiner Stelle — ein anderer Vorgang: Die Spec-Lücke
+  steht in der Liste, die `slice-041` dem Closure-Trigger von `wave-010-durchstich` übergeben hat (Punkt 5).
+- Rechtebegrenzung im Ziel (`manage-users` statt feingranularer Rechte) — `slice-006`.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+- [ ] Eine Zielkonfiguration und ihre Bindung gelten allein im Mandanten, für den sie übergeben sind (`SPEC-453`
+      Nr. 1): Ein Auftrag eines Mandanten erreicht nur dessen Ziele, und eine Geheimnis-Referenz wirkt nicht in einem
+      anderen Mandanten, auch bei gleichem Wert
+      ([LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i),
+      [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)); Fall mit zwei
+      Mandanten und derselben Referenz, rot unter Mutation.
+- [ ] Ein Abgleichswert mit dem Präfix `service-account-` wird vor jedem Aufruf mit `MAPPING_VIOLATION` abgewiesen, und
+      in Keycloak entsteht kein Benutzer
+      ([LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f), `SPEC-220` Nr. 8 c));
+      durch Test belegt.
+- [ ] Eine Weiterleitung auf einen anderen Server endet vor dem Folgen dauerhaft mit `SCOPE_VIOLATION`, eine auf
+      niedrigere Transportsicherheit mit `TRANSPORT_NOT_SECURED` (`SPEC-141` Nr. 5); durch Test belegt.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
+      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
+      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+      Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `open-iam-provisioning` (`DesiredStateRecorder`, `OrderProcessor`, Bindung des Ziels) | update | Bindung und Zugang je Mandant (`SPEC-453` Nr. 1), V-3 |
+| `open-iam-connector-keycloak` (`KeycloakTarget`) | update | Abweisung von `service-account-` vor dem Aufruf (`SPEC-220` Nr. 8 c)), Grund-Code einer Weiterleitung (`SPEC-141` Nr. 5); V-2, V-5 |
+| Komposition der Referenzanwendung | update | Zielkonfiguration je Mandant übergeben |
+| Tests | neu / update | Negative nach [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) i), [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) f) und `SPEC-141` Nr. 5 |
+
+Ansatz:
+
+- Vor dem ersten Code hält der Lauf jedes Negative-Kriterium aus dem Bezug gegen den Weg und nennt je Kriterium den
+  Fall, der unter seinem Bruch rot wird, oder die Zeile in „benannt statt gebaut“ (Lerneintrag aus `slice-041`).
+- Liegen die Fälle allein in `make durchstich-keycloak`, gilt die Entscheidung der Closure von `wave-010-durchstich`,
+  welches Target in `make gates` kommt.
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Die Closure von `wave-010-durchstich` liegt vor (`wave-010-durchstich-results.md`
+in `done/`).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Bindung je Mandant verlangt eine Änderung an Port- oder
+  Typdeklarationen in `open-iam-api` oder `blf-api`; die gehört dann in einen eigenen Slice davor.
+- `in-progress` → `open` (blockiert — Carveout?): `wave-002-ports` legt den Signaturstand von `ProvisioningTarget` oder
+  der Zielkonfiguration anders fest, als dieser Slice ihn braucht.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+DoD vollständig, Review-Report liegt vor, `make gates` ist grün, und die Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Was der Weg von Bindung und Connector weiter auslässt, fehlt in der Liste (`BEO-ALL/auslassung-ohne-benennung`) —
+  **Ausgang:** bei Closure.
+- Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
+  **Ausgang:** bei Closure.
+- Die Closure von `wave-010-durchstich` entscheidet V-2, V-3 oder V-5 anders als mit diesem Slice (Spezifikation
+  geändert statt Code) — **Ausgang:** bei Closure; dann trägt §7 die Zeile `Gegenstand:`.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+- **Was hat funktioniert:** offen bis zur Closure.
+- **Was ging anders als geplant:** offen bis zur Closure.
+- **Steering-Loop-Eintrag:** offen bis zur Closure.
+- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
+- **Folge-Slices:** offen bis zur Closure.
+- **Risiken aus §6:** offen bis zur Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
+
+**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/auslassung-ohne-benennung` (5×) und
+`BEO-ALL/tragende-stelle-ohne-fall` (3×), je als Risiko in §6; `BEO-ALL/zugesagte-grenze-als-verstellbarer-default`
+(3×) berührt den Connector, aber keinen der drei Punkte.
+
+**Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

@@ -309,10 +309,11 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     `zugesagte-grenze-als-verstellbarer-default` und `zugesagte-handlung-ohne-port` (je 3×), dazu die schon
     verkörperte `korrektur-erzeugt-neue-luecke`.
 - **Folge-Slices:** keine mit Kennung. Vorschlag an die Closure von `wave-010-durchstich`, die Kennung vergibt der
-  Operator: ein Slice „Mandantenbindung und Verbote am Keycloak-Ziel“ für V-3 (Bindung und `SecretRef` je Mandant,
-  `SPEC-453` Nr. 1), V-2 (`service-account-` vor dem Aufruf mit `MAPPING_VIOLATION` abweisen, `SPEC-220` Nr. 8 c))
-  und V-5 (Grund-Codes einer Weiterleitung, `SPEC-141` Nr. 5). V-2 und V-3 brechen eine Zusage des Lastenhefts; das
-  hält heute allein, dass die Referenzanwendung `email` abgleicht und einen Mandanten fährt.
+  Operator: ein Slice „Mandantenbindung und Verbote am Keycloak-Ziel“
+  ([slice-048](../open/slice-048-mandantenbindung-und-verbote-am-keycloak-ziel.md)) für V-3 (Bindung und `SecretRef`
+  je Mandant, `SPEC-453` Nr. 1), V-2 (`service-account-` vor dem Aufruf mit `MAPPING_VIOLATION` abweisen, `SPEC-220`
+  Nr. 8 c)) und V-5 (Grund-Codes einer Weiterleitung, `SPEC-141` Nr. 5). V-2 und V-3 brechen eine Zusage des
+  Lastenhefts; das hält heute allein, dass die Referenzanwendung `email` abgleicht und einen Mandanten fährt.
 - **Befunde ohne Korrektur im Code, je Ausgang:**
   - V-4 (INFO, mit K3) — **weiter offen:** Mandantenfilter, Versionsprüfung von `delete` und der Ausfall des
     Connectors laufen allein in `make durchstich` bzw. `make durchstich-keycloak`, keines davon ist Gate. Trigger wie
