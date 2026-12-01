@@ -1,0 +1,9 @@
+fall: fremdes-build
+git status: A  blf/core/blf-fremd/build.gradle.kts 
+hash architecture-check (versioniert): gleich
+hash architecture-check (mit-neuen): gleich
+hash fixture-ARCH-NEG-02 (versioniert): gleich
+architecture-check exit: 2
+architecture-check Befunde: ERROR blf/core/blf-fremd/build.gradle.kts gehoert zu keinem Projekt in settings.gradle.kts;
+fixture ARCH-NEG-02 exit: 1
+fixture ARCH-NEG-02 Urteil: ABWEICHUNG ARCH-NEG-02: Exit 2, erwartet 1;

@@ -1,0 +1,10 @@
+fall: init-skript
+stempel: stempel-gruen
+git status: 
+init.d: stempel-probe.init.gradle.kts 
+uebernehmen: test-blf-api-jdk21 test-blf-api-jdk25 test-blf-engine-jdk21 test-blf-engine-jdk25 test-blf-model-jdk21 test-blf-model-jdk25 test-blf-policy-jdk21 test-blf-policy-jdk25 test-blf-security-jdk21 test-blf-security-jdk25 test-open-iam-domain-jdk21 test-open-iam-domain-jdk25 
+fahren: 
+volllauf exit: 1
+volllauf FAILED: :blf-api:test 
+befund nach Nr. 8 (Stempel passte, Task FAILED):
+  test-blf-api-jdk21

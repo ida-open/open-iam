@@ -1,0 +1,9 @@
+mutation: tools
+git status:  M tools/repo/compose-pin-check.sh 
+umgebung: 
+hash geaendert (versioniert): -
+hash geaendert (mit-neuen): -
+gradle fuhr: -
+gradle exit: 0
+befund (gefahren, Hash gleich): -
+ueberapproximation (Hash anders, nicht gefahren): -

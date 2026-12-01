@@ -1,0 +1,11 @@
+commit: 4294f29fac1697e73cd78b1e5406940f86054c0c
+einheiten: 43
+stempel-a = stempel-b: byte-gleich
+stempel-a = stempel-b-touch: byte-gleich
+stempel-a = stempel-c: byte-gleich
+entscheide b gegen a: 43 uebernehmen
+beispiel stempel-a/test-blf-api-jdk21:
+  format=1
+  einheit=test-blf-api-jdk21
+  hash=043b38506bbff5c46247420e28e3fd2e76fe375d25c97a2312a0c5dcedb9ecc1
+  ergebnis=PASS

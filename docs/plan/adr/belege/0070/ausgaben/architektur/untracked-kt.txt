@@ -1,0 +1,9 @@
+fall: untracked-kt
+git status: ?? blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/ 
+hash architecture-check (versioniert): gleich
+hash architecture-check (mit-neuen): geaendert
+hash fixture-ARCH-NEG-02 (versioniert): gleich
+architecture-check exit: 1
+architecture-check Befunde: FAIL HEX-02 blf-engine blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/fixture/engine/Technik.kt:3 org.springframework.context.ApplicationContext;
+fixture ARCH-NEG-02 exit: 1
+fixture ARCH-NEG-02 Urteil: ABWEICHUNG ARCH-NEG-02: Exit 1, erwartet 1;

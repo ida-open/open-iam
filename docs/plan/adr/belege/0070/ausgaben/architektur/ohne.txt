@@ -1,0 +1,9 @@
+fall: ohne
+git status: 
+hash architecture-check (versioniert): gleich
+hash architecture-check (mit-neuen): gleich
+hash fixture-ARCH-NEG-02 (versioniert): gleich
+architecture-check exit: 0
+architecture-check Befunde: 
+fixture ARCH-NEG-02 exit: 0
+fixture ARCH-NEG-02 Urteil: OK ARCH-NEG-02 (Exit 1);

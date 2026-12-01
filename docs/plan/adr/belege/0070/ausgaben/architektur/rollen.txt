@@ -1,0 +1,9 @@
+fall: rollen
+git status:  M tools/repo/architecture/rollen.txt 
+hash architecture-check (versioniert): gleich
+hash architecture-check (mit-neuen): gleich
+hash fixture-ARCH-NEG-02 (versioniert): gleich
+architecture-check exit: 2
+architecture-check Befunde: ERROR Modul blf-rules (blf/core/blf-rules) hat keine Rolle in tools/repo/architecture/rollen.txt (SPEC-279 Nr. 2);ERROR SPEC-279 Nr. 2: blf-rules ist Kern, rollen.txt nicht;
+fixture ARCH-NEG-02 exit: 1
+fixture ARCH-NEG-02 Urteil: ABWEICHUNG ARCH-NEG-02: Exit 2, erwartet 1;

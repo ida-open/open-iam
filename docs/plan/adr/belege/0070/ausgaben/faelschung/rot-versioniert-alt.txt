@@ -1,0 +1,9 @@
+fall: rot-versioniert-alt
+stempel: stempel-gruen
+git status: A  blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/StempelRotTest.kt 
+init.d: 
+uebernehmen: test-blf-api-jdk21 test-blf-api-jdk25 test-blf-engine-jdk21 test-blf-engine-jdk25 test-blf-model-jdk21 test-blf-model-jdk25 test-blf-policy-jdk21 test-blf-policy-jdk25 test-open-iam-domain-jdk21 test-open-iam-domain-jdk25 
+fahren: test-blf-security-jdk21 test-blf-security-jdk25 
+volllauf exit: 1
+volllauf FAILED: :blf-security:test 
+befund nach Nr. 8 (Stempel passte, Task FAILED):

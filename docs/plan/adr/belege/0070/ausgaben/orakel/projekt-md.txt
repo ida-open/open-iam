@@ -1,0 +1,9 @@
+mutation: projekt-md
+git status: A  blf/core/blf-engine/NOTIZ.md 
+umgebung: 
+hash geaendert (versioniert): -
+hash geaendert (mit-neuen): -
+gradle fuhr: -
+gradle exit: 0
+befund (gefahren, Hash gleich): -
+ueberapproximation (Hash anders, nicht gefahren): -
