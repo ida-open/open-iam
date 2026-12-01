@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -30,8 +31,11 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistr
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.iam.access.AssignmentGate
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Correlation
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
@@ -52,13 +56,16 @@ import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWor
 import java.sql.Connection
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
 /**
  * Basiskomposition der Referenzanwendung in einem JVM-Prozess: verdrahtet Kern, Policy, Katalog der Regelpakete,
- * Neuberechnung, Persistenzadapter, `open-iam-identity` und `open-iam-provisioning` mit den gebundenen Zielen (SPEC-101,
- * SPEC-283). Sie enthält keine Fachregel; Typ, Zuteilungen, Ziele mit ihrer Abbildung und die Berechtigungen der Rollen
- * sind ihre Konfiguration, die Regel steht im Regelpaket [anzeigename]. Jede Instanz ist ein Replikat: Ihr Worker
- * ([worker]) verarbeitet die Aufträge aller Mandanten aus derselben Datenbank.
+ * Neuberechnung, Prozesskern ohne Prozess-Adapter, Persistenzadapter, `open-iam-identity`, die Zuweisungsschranke aus
+ * `open-iam-access` und `open-iam-provisioning` mit den gebundenen Zielen (SPEC-101, SPEC-283). Sie enthält keine
+ * Fachregel; Typ, Zuteilungen, Ziele mit ihrer Abbildung und die Berechtigungen der Rollen sind ihre Konfiguration, Regeln
+ * und Prozesse stehen in den Regelpaketen [anzeigename] und [anzeigenameMitRolle]. Jede Instanz ist ein Replikat: Ihre
+ * Worker ([worker], [processWorker]) verarbeiten die Aufträge und Instanzen aller Mandanten aus derselben Datenbank. Die
+ * Schranke meldet jede Änderung einer Zuweisung an [desiredState], mit [assignmentParticipant] statt dessen an diesen.
  * Grenze: Die Abbildung eines Ziels steht hier ohne Freigabe nach SPEC-408.
  */
 class Basiskomposition(
@@ -70,6 +77,7 @@ class Basiskomposition(
     leaseDuration: Duration = RecalculationRunner.ORDER_LEASE_DURATION,
     targets: List<ProvisioningTargetBinding> = emptyList(),
     rolePermissions: RolePermissions = { _, _ -> emptySet() },
+    assignmentParticipant: DesiredStateParticipant? = null,
 ) {
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connections)
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -78,21 +86,34 @@ class Basiskomposition(
     private val records = PostgresRecordStore()
     private val objectStore = PostgresObjectStore()
     private val jobs = PostgresRecalculationStore()
+    private val outbox = PostgresOutboxStore()
     private val authorization = DefaultAuthorizationStep(tenants, GrantPolicy(grants), clock)
     private val audit = ChainedAuditWriter(PostgresAuditLog(), clock)
     private val catalog = RulePackageCatalog(unitOfWork, records, authorization, audit, listOf(IDENTITY), clock)
     private val stands = RuleStands(catalog)
 
+    /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
+    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, rolePermissions, targets, clock)
+
+    /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
+    val access = AssignmentGate(objectStore, relations, records, outbox, audit, assignmentParticipant ?: desiredState, clock)
+
+    /** Prozesskern: Anlage der Instanzen im Commit der Mutation und `BackgroundWorkPort` für `PROCESS_STEP`. */
+    val processes = ProcessKernel(
+        unitOfWork, tenants, records, catalog, ProcessStepEvaluation(stands, objectStore), listOf(access.assign, access.end), audit, clock,
+    )
+
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
-        outbox = PostgresOutboxStore(),
+        outbox = outbox,
         authorization = authorization,
         audit = audit,
         catalog = catalog,
         participants = listOf(IdentityLifecycleRecorder(records, clock)) + furtherParticipants,
         clock = clock,
         recalculation = RecalculationScheduler(stands, jobs, clock),
+        processes = processes,
     )
 
     val commands: ObjectCommandPort = objects
@@ -108,8 +129,8 @@ class Basiskomposition(
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
     ): RecalculationWorker = RecalculationWorker(recalculation as BackgroundWorkPort, threads, idleWait)
 
-    /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
-    val desiredState: DesiredStateParticipant = DesiredStateRecorder(objectStore, relations, records, rolePermissions, targets, clock)
+    /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer. */
+    fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker = ProcessWorker(processes, idleWait)
 
     val provisioningWork: ProvisioningWorkPort = OrderProcessor(unitOfWork, records, targets, clock)
 
@@ -124,6 +145,7 @@ class Basiskomposition(
                 AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
                 AttributeDeclaration("family_name", AttributeType.TEXT, required = true),
                 AttributeDeclaration("email", AttributeType.TEXT, required = false),
+                AttributeDeclaration("department", AttributeType.TEXT, required = false),
                 AttributeDeclaration("display_name", AttributeType.TEXT, required = false, calculated = true),
             ).associateBy { it.attributeId },
         )
@@ -135,6 +157,17 @@ class Basiskomposition(
         /** Regelpaket der Referenzanwendung: `display_name` aus `given_name` und `family_name` (`regelpakete/`). */
         fun anzeigename(): ByteArray =
             checkNotNull(Basiskomposition::class.java.getResource("/regelpakete/anzeigename.json")).readBytes()
+
+        /**
+         * Stand 1.1.0 desselben Pakets: dazu die Regel `DECIDE` `in_berichte` und die Prozesse `rolle_bei_anlage` und
+         * `rolle_bei_aenderung`, die der Identität der Abteilung `berichte` die Rolle [ROLLE_BERICHTE] zuweisen und sie
+         * nach einer Änderung wieder entziehen.
+         */
+        fun anzeigenameMitRolle(): ByteArray =
+            checkNotNull(Basiskomposition::class.java.getResource("/regelpakete/anzeigename-1.1.0.json")).readBytes()
+
+        /** Kennung der Rolle, die das Paket [anzeigenameMitRolle] zuweist; die Anwendung legt sie je Mandant an. */
+        val ROLLE_BERICHTE: UUID = UUID.fromString("3f6d2c1a-7b4e-4c2a-9e8f-1a2b3c4d5e6f")
 
         /** Berechtigung, die die Abbildung des Ziels `keycloak` auf die Realm-Rolle `viewer` führt. */
         const val REPORTS_READ = "reports.read"

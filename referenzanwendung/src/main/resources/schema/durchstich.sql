@@ -226,3 +226,57 @@ CREATE UNIQUE INDEX IF NOT EXISTS iam_provisioning_order_target_subject_version
 CREATE INDEX IF NOT EXISTS iam_provisioning_order_state_next_run_at ON iam_provisioning_order (tenant_id, state, next_run_at);
 CREATE INDEX IF NOT EXISTS iam_provisioning_order_target_id_state ON iam_provisioning_order (tenant_id, target_id, state);
 CREATE INDEX IF NOT EXISTS iam_provisioning_order_subject_id ON iam_provisioning_order (tenant_id, subject_id);
+
+-- Prozess und Zuweisung: das gelesene Attribut der Regel, das Genehmigungskennzeichen der Rolle (approvalRequired,
+-- SPEC-253 Nr. 10 a)), die Zuweisungen (iam_role_assignment, SPEC-316; live_key ist bei einer nicht beendeten Zuweisung
+-- Identitaet und Rolle, sonst ohne Wert) und die Prozessinstanzen (blf_process_instance, SPEC-446 Nr. 5, SPEC-454 Nr. 11).
+ALTER TABLE obj_identity ADD COLUMN IF NOT EXISTS department text;
+ALTER TABLE obj_identity_history ADD COLUMN IF NOT EXISTS department text;
+ALTER TABLE obj_role ADD COLUMN IF NOT EXISTS approval_required boolean;
+ALTER TABLE obj_role_history ADD COLUMN IF NOT EXISTS approval_required boolean;
+
+CREATE TABLE IF NOT EXISTS iam_role_assignment (
+    tenant_id                   text   NOT NULL,
+    assignment_id               text   NOT NULL,
+    identity_id                 text   NOT NULL,
+    role_id                     text   NOT NULL,
+    valid_from                  text   NOT NULL,
+    state                       text   NOT NULL,
+    end_reason                  text,
+    origin_kind                 text   NOT NULL,
+    origin_package_id           text,
+    origin_definition_id        text,
+    origin_rule_package_version text,
+    origin_decision_id          text,
+    origin_causes               text   NOT NULL,
+    live_key                    text,
+    version                     bigint NOT NULL,
+    PRIMARY KEY (tenant_id, assignment_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS iam_role_assignment_live_key ON iam_role_assignment (tenant_id, live_key);
+CREATE INDEX IF NOT EXISTS iam_role_assignment_identity_id ON iam_role_assignment (tenant_id, identity_id);
+CREATE INDEX IF NOT EXISTS iam_role_assignment_role_id ON iam_role_assignment (tenant_id, role_id);
+
+CREATE TABLE IF NOT EXISTS blf_process_instance (
+    tenant_id           text   NOT NULL,
+    instance_id         text   NOT NULL,
+    package_id          text   NOT NULL,
+    definition_id       text   NOT NULL,
+    definition_version  text   NOT NULL,
+    package_digest      text   NOT NULL,
+    trigger_event_id    text   NOT NULL,
+    trigger_occurred_at text   NOT NULL,
+    subject_id          text,
+    causes              text   NOT NULL,
+    status              text   NOT NULL,
+    correlation_id      text   NOT NULL,
+    current_step        text   NOT NULL,
+    results             text   NOT NULL,
+    step_attempts       bigint NOT NULL,
+    next_run_at         bigint NOT NULL,
+    lease_version       bigint NOT NULL,
+    lease_until         bigint,
+    PRIMARY KEY (tenant_id, instance_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS blf_process_instance_trigger ON blf_process_instance (tenant_id, definition_id, trigger_event_id);
+CREATE INDEX IF NOT EXISTS blf_process_instance_due ON blf_process_instance (tenant_id, status, next_run_at);

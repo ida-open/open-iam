@@ -1,0 +1,316 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessRef
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TriggerEvent
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.ProvisioningTarget
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetState
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/**
+ * Ein Prozess des Regelpakets weist die Rolle zu und entzieht sie (LH-FA-04, LH-FA-38), gegen PostgreSQL: Die Anlage einer
+ * Identität der Abteilung `berichte` legt im Commit eine Instanz an, der Worker des Kerns führt sie aus, und die
+ * Zuweisungsschranke schreibt Zuweisung, Relation, Audit, Outbox und über `DesiredStateParticipant` den Auftrag der
+ * Provisionierung in einer Transaktion. Das Ziel der Provisionierung ruft kein Fall auf. Jeder Fall arbeitet in eigenen
+ * Mandanten; die Uhr verschiebt [offset].
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ProzessTest {
+    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
+        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
+    }
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private var offset: Duration = Duration.ZERO
+    private val clock = Clock { Instant.now().plus(offset) }
+
+    /** Ziel, das kein Fall aufruft: Die Fälle prüfen den Auftrag, nicht seine Bearbeitung. */
+    private val unused = object : ProvisioningTarget {
+        override val targetType = "keycloak"
+
+        override fun readState(target: TargetRef, obj: TargetObject): TargetState = error("nicht aufgerufen")
+
+        override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult = error("nicht aufgerufen")
+    }
+
+    private fun app(participant: DesiredStateParticipant? = null) = Basiskomposition(
+        connections,
+        clock = clock,
+        targets = listOf(Basiskomposition.keycloak(Endpoint("https", "ziel.invalid", 443), unused)),
+        rolePermissions = { _, id -> if (id == Basiskomposition.ROLLE_BERICHTE) setOf(Basiskomposition.REPORTS_READ) else emptySet() },
+        assignmentParticipant = participant,
+    )
+
+    private val app = app()
+
+    @BeforeAll
+    fun schema() {
+        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    }
+
+    private fun context(tenant: TenantId) = SecurityContext(
+        principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,
+        permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
+    )
+
+    /** Mandant mit der Rolle des Pakets als Datensatz und dem aktiven Stand 1.1.0. */
+    private fun tenant(approvalRequired: Boolean = false): TenantId {
+        val tenant = TenantId("t-" + UUID.randomUUID().toString().take(8))
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1)) }
+        connections().use { c ->
+            c.prepareStatement("INSERT INTO obj_role (tenant_id, id, version, name, approval_required) VALUES (?, ?, 1, 'berichte', ?)").use {
+                it.setString(1, tenant.value)
+                it.setObject(2, Basiskomposition.ROLLE_BERICHTE)
+                it.setBoolean(3, approvalRequired)
+                it.executeUpdate()
+            }
+        }
+        val stand = app.rules.submit(context(tenant), Basiskomposition.anzeigenameMitRolle()).stand
+        app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+        return tenant
+    }
+
+    private fun create(tenant: TenantId, department: String): UUID {
+        val properties = mapOf(
+            "given_name" to TypedValue.Text("Ada"),
+            "family_name" to TypedValue.Text("Lovelace"),
+            "email" to TypedValue.Text("ada-${UUID.randomUUID().toString().take(8)}@example.org"),
+            "department" to TypedValue.Text(department),
+        )
+        return app.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", properties)).objectId
+    }
+
+    private fun runDue(app: Basiskomposition, tenant: TenantId) = app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
+
+    /** Führt fällige Schritte aus, bis keiner mehr fällig ist. */
+    private fun drain(tenant: TenantId, app: Basiskomposition = this.app) {
+        repeat(20) { if (runDue(app, tenant).processed == 0) return }
+        error("Schritte enden nicht")
+    }
+
+    private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> = connections().use { connection ->
+        connection.prepareStatement(sql).use { statement ->
+            args.forEachIndexed { index, arg -> statement.setObject(index + 1, arg) }
+            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
+        }
+    }
+
+    private fun count(sql: String, tenant: TenantId, vararg args: Any): Int = query(sql, tenant.value, *args) { it.getInt(1) }.single()
+
+    private data class Instance(val definitionId: String, val status: String, val currentStep: String, val attempts: Long, val results: String)
+
+    private fun instances(tenant: TenantId): List<Instance> =
+        query("SELECT * FROM blf_process_instance WHERE tenant_id = ? ORDER BY definition_id", tenant.value) {
+            Instance(it.getString("definition_id"), it.getString("status"), it.getString("current_step"), it.getLong("step_attempts"), it.getString("results"))
+        }
+
+    private data class Assignment(val state: String, val endReason: String?, val originKind: String, val packageId: String, val decisionId: String, val liveKey: String?)
+
+    private fun assignments(tenant: TenantId): List<Assignment> =
+        query("SELECT * FROM iam_role_assignment WHERE tenant_id = ?", tenant.value) {
+            Assignment(
+                it.getString("state"), it.getString("end_reason"), it.getString("origin_kind"), it.getString("origin_package_id"),
+                it.getString("origin_decision_id"), it.getString("live_key"),
+            )
+        }
+
+    private fun relations(tenant: TenantId) = count("SELECT count(*) FROM rel_role_assignment WHERE tenant_id = ?", tenant)
+
+    private fun events(tenant: TenantId) =
+        count("SELECT count(*) FROM blf_outbox WHERE tenant_id = ? AND type = 'RoleAssignmentChanged.v1'", tenant)
+
+    private fun audits(tenant: TenantId, outcome: String) = count(
+        "SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND action = 'ROLE_ASSIGNMENT_CHANGE' AND outcome = ? " +
+            "AND rule_package_id = 'anzeigename' AND rule_package_version = '1.1.0'",
+        tenant, outcome,
+    )
+
+    private fun orders(tenant: TenantId) = count("SELECT count(*) FROM iam_provisioning_order WHERE tenant_id = ?", tenant)
+
+    @Test
+    fun `Anlage einer zutreffenden Identitaet - der Worker weist die Rolle mit Herkunft RULE zu`() {
+        val tenant = tenant()
+        create(tenant, "berichte")
+        assertEquals(listOf(Instance("rolle_bei_anlage", "RUNNING", "check", 0, "[]")), instances(tenant), "Instanz im Commit der Anlage")
+
+        app.processWorker().start().use {
+            val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
+            while (instances(tenant).single().status != "COMPLETED") {
+                check(System.nanoTime() < deadline) { "Instanz nicht abgeschlossen: ${instances(tenant)}; ${it.lastFailure.get()}" }
+                Thread.sleep(20)
+            }
+        }
+
+        val assignment = assignments(tenant).single()
+        assertEquals(listOf("ACTIVE", "RULE", "anzeigename"), listOf(assignment.state, assignment.originKind, assignment.packageId))
+        assertEquals(true, instances(tenant).single().results.contains(assignment.decisionId), "decisionId der Auswertung")
+        assertEquals(listOf(1, 1, 1, 1), listOf(relations(tenant), events(tenant), audits(tenant, "EXECUTED"), orders(tenant)))
+    }
+
+    @Test
+    fun `ein scheiternder Teilnehmer hinterlaesst weder Zuweisung noch Relation, Audit, Outbox oder Auftrag`() {
+        val failing = app(DesiredStateParticipant { _, _, _, _ -> error("Teilnehmer scheitert") })
+        val tenant = tenant()
+        create(tenant, "berichte")
+        drain(tenant, failing)
+
+        assertEquals(listOf<Assignment>(), assignments(tenant))
+        assertEquals(listOf(0, 0, 0, 0), listOf(relations(tenant), events(tenant), audits(tenant, "EXECUTED"), orders(tenant)))
+        val instance = instances(tenant).single()
+        assertEquals(listOf("RUNNING", "assign", 1L), listOf(instance.status, instance.currentStep, instance.attempts))
+    }
+
+    @Test
+    fun `trifft die Regel nach einer Aenderung nicht mehr zu, endet die Zuweisung mit REVOKED`() {
+        val tenant = tenant()
+        val identity = create(tenant, "berichte")
+        drain(tenant)
+        assertEquals("ACTIVE", assignments(tenant).single().state)
+
+        app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("department" to TypedValue.Text("vertrieb"))))
+        drain(tenant)
+
+        val ended = assignments(tenant).single()
+        assertEquals(listOf("ENDED", "REVOKED"), listOf(ended.state, ended.endReason))
+        assertNull(ended.liveKey)
+        assertEquals(listOf(0, 2, 2), listOf(relations(tenant), events(tenant), orders(tenant)))
+        assertEquals(listOf("COMPLETED", "COMPLETED"), instances(tenant).map { it.status })
+    }
+
+    @Test
+    fun `ein doppelt zugestelltes Ereignis legt keine zweite Instanz an`() {
+        val tenant = tenant()
+        val identity = create(tenant, "berichte")
+        val (eventId, occurredAt) = query(
+            "SELECT event_id, occurred_at FROM blf_outbox WHERE tenant_id = ? AND aggregate_id = ? AND type = 'ObjectChanged.v2'",
+            tenant.value, identity,
+        ) { it.getObject(1, UUID::class.java) to it.getTimestamp(2).toInstant() }.single()
+        val again = TriggerEvent(eventId, "ObjectChanged.v2", "identity", "CREATED", identity, occurredAt, UUID.randomUUID().toString(), CAUSES)
+
+        repeat(2) { app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> app.processes.start(tx, tenant, again) } }
+
+        assertEquals(1, instances(tenant).size)
+    }
+
+    @Test
+    fun `ein wiederholter Schritt wirkt nicht erneut`() {
+        val tenant = tenant()
+        val identity = create(tenant, "berichte")
+        drain(tenant)
+        val context = ProcessCommandContext(
+            tenant, ProcessRef("anzeigename", "rolle_bei_anlage", "1.1.0"), UUID.randomUUID(), "assign", "wiederholung", null, CAUSES,
+            UUID.randomUUID().toString(),
+        )
+        val fields = mapOf("identityId" to TypedValue.Text(identity.toString()), "roleId" to TypedValue.Text(Basiskomposition.ROLLE_BERICHTE.toString()))
+
+        val again = app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> app.access.assign.execute(tx, context, fields) }
+        app.commands.update(context(tenant), ObjectUpdate("aenderung-1", "identity", identity, 1, mapOf("given_name" to TypedValue.Text("Ada A."))))
+        drain(tenant)
+
+        assertEquals(CommandResult.Outcome.NO_EFFECT, again.outcome)
+        assertEquals(1, assignments(tenant).size)
+        assertEquals(listOf(1, 1, 1, 1), listOf(relations(tenant), events(tenant), audits(tenant, "EXECUTED"), orders(tenant)))
+        assertEquals(listOf("COMPLETED", "COMPLETED"), instances(tenant).map { it.status })
+    }
+
+    @Test
+    fun `nach einem Abbruch setzt die Instanz am offenen Schritt fort`() {
+        val tenant = tenant()
+        create(tenant, "berichte")
+        assertEquals(1, runDue(app, tenant).processed)
+        val evaluated = instances(tenant).single()
+        assertEquals("assign", evaluated.currentStep)
+
+        assertEquals(1, app.processes.claim(tenant).size, "Übernahme ohne Schritt: Abbruch")
+        assertEquals(0, runDue(app, tenant).processed, "die Lease gilt noch")
+        offset = offset.plusSeconds(301)
+        drain(tenant)
+
+        val done = instances(tenant).single()
+        assertEquals(listOf("COMPLETED", evaluated.results), listOf(done.status, done.results), "ohne erneute Auswertung")
+        assertEquals(true, done.results.contains(assignments(tenant).single().decisionId))
+    }
+
+    @Test
+    fun `eine Rolle mit Genehmigungskennzeichen weist die Schranke ab, die Instanz endet nach ihren Versuchen in FAILED`() {
+        val tenant = tenant(approvalRequired = true)
+        create(tenant, "berichte")
+        repeat(1 + 8) {
+            assertEquals("RUNNING", instances(tenant).single().status)
+            runDue(app, tenant)
+            offset = offset.plusSeconds(301)
+        }
+
+        val failed = instances(tenant).single()
+        assertEquals(listOf("FAILED", "assign", 8L), listOf(failed.status, failed.currentStep, failed.attempts))
+        assertEquals(listOf<Assignment>(), assignments(tenant))
+        assertEquals(listOf(0, 0, 0), listOf(relations(tenant), events(tenant), orders(tenant)))
+        assertEquals(8, count(
+            "SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND action = 'ROLE_ASSIGNMENT_CHANGE' AND outcome = 'REJECTED' " +
+                "AND reason_code = 'ROLE_APPROVAL_REQUIRED'",
+            tenant,
+        ))
+    }
+
+    @Test
+    fun `bricht der letzte Versuch ab, endet die Instanz bei der naechsten Uebernahme in FAILED`() {
+        val tenant = tenant(approvalRequired = true)
+        create(tenant, "berichte")
+        repeat(1 + 7) {
+            runDue(app, tenant)
+            offset = offset.plusSeconds(301)
+        }
+        assertEquals(1, app.processes.claim(tenant).size, "achter Versuch ohne Schritt: Abbruch")
+        offset = offset.plusSeconds(301)
+
+        assertEquals(0, runDue(app, tenant).processed)
+        assertEquals(listOf("FAILED", 8L), instances(tenant).single().let { listOf(it.status, it.attempts) })
+        assertEquals(7, count("SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED'", tenant))
+    }
+
+    @Test
+    fun `der Aufruf fuer einen Mandanten fuehrt keine Instanz eines anderen aus`() {
+        val first = tenant()
+        val second = tenant()
+        create(first, "berichte")
+
+        assertEquals(0, runDue(app, second).processed)
+        assertEquals(listOf("RUNNING" to "check"), instances(first).map { it.status to it.currentStep })
+        assertEquals(listOf<Instance>(), instances(second))
+        drain(first)
+        assertEquals(1, assignments(first).size)
+        assertEquals(listOf<Assignment>(), assignments(second))
+    }
+
+    private companion object {
+        val CAUSES = CauseSet.of(CauseSet.Cause("test", "zustellung"))
+    }
+}

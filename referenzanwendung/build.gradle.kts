@@ -12,11 +12,13 @@ dependencies {
     implementation(project(":blf-security"))
     implementation(project(":blf-policy"))
     implementation(project(":blf-catalog"))
+    implementation(project(":blf-process"))
     implementation(project(":blf-persistence-postgresql"))
     implementation(project(":open-iam-identity"))
     implementation(project(":open-iam-domain"))
     implementation(project(":open-iam-api"))
     implementation(project(":open-iam-provisioning"))
+    implementation(project(":open-iam-access"))
     implementation(project(":open-iam-connector-keycloak"))
 }
 
