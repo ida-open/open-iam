@@ -107,7 +107,7 @@ Plan des Laufs (Schritt 4). Eine Probe gegen Keycloak 26.8.2 vor dem ersten Code
 | `open-iam-provisioning` | neu | Sollzustand, Paar und Auftrag (`SPEC-225` Nr. 3, `SPEC-451`), Zustandsmaschine (`SPEC-119` Nr. 3), Worker im Paket `adapter.driving` |
 | `open-iam-connector-keycloak` | neu | Driven Adapter über die Admin-REST-API mit dem HTTP-Client der JDK (`SPEC-220`, `SPEC-135`) |
 | `spec/specification.md` | update | `SPEC-450` a): die Typen der Signatur liegen in `open-iam-api`, wie es `SPEC-279` Nr. 2 e) verlangt |
-| Referenzanwendung: Komposition, Schema, Compose mit Keycloak im Profil `keycloak` und Realm-Import, Test | update | Ziel als Konfiguration, Tabellen `iam_target_pair`, `iam_provisioning_order`, `obj_role`, `rel_role_assignment` |
+| Referenzanwendung: Komposition, Schema, `compose-keycloak.yaml` mit TLS und Realm-Import, Test | update | Ziel als Konfiguration, Tabellen `iam_target_pair`, `iam_provisioning_order`, `obj_role`, `rel_role_assignment` |
 | `tools/repo/`, `repo.mk`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Target `make durchstich-keycloak`, kein Gate |
 
 Tests ohne Docker in `make test`: Zustandsmaschine, Entstehen und Überholen des Auftrags, Wiederholung und Ausfall gegen
@@ -125,8 +125,7 @@ Benannt statt gebaut, vor dem ersten Code; der Lauf ergänzt die Liste, wo er we
 4. Ein Driving Port für den Worker der Provisionierung fehlt in der Spezifikation (`SPEC-279` Nr. 2 b) nennt den Worker
    nicht, `SPEC-486` gilt allein für den Kern); der Weg legt ihn in `open-iam-api` an.
 5. `checkMapping`, `listAccounts`, `TargetMappingPort` mit Freigabe (`SPEC-408`), Prüfung der Bindung (`SPEC-357`
-   Nr. 5), Selbsttest (`SPEC-220` Nr. 9), Positivliste als Grenze der Rechte (`SPEC-137` Nr. 8) über das Herausfiltern
-   hinaus, Standard-Rolle allein ausgeblendet (`SPEC-220` Nr. 6 a)).
+   Nr. 5), Selbsttest (`SPEC-220` Nr. 9), Standard-Rolle allein ausgeblendet (`SPEC-220` Nr. 6 a)).
 6. Rechte der technischen Identität: `manage-users`, `view-users` und `query-users` statt der Rollen nach `SPEC-095` b)
    mit feingranularen Berechtigungen (`SPEC-212`).
 7. Zuordnungen der Arten `CLIENT_ROLE` und `GROUP`, Attribute der Abbildung, Deaktivieren und Löschen (`SPEC-220`
@@ -141,7 +140,9 @@ Benannt statt gebaut, vor dem ersten Code; der Lauf ergänzt die Liste, wo er we
     Ganzzahl, Zeitpunkte als Millisekunden seit der Epoche und JSON als kanonischer Text statt der Typen nach
     `SPEC-470` Nr. 4; `RecordQuery` ohne `from`, `after`, `descending` und Seiten; `insertIfAbsent`, `delete`, `count`,
     `eraseTenant`; `get` mit Sperre sperrt einen fehlenden Schlüssel nicht (`SPEC-446` Nr. 3 d)); `RelationStore` ohne
-    `find`, `between`, `bySource`, `eraseTenant`, ohne Seiten.
+    `find`, `between`, `bySource`, `eraseTenant`, ohne Seiten. Zwischenform mit Abweichung von `SPEC-446` Nr. 3:
+    `RecordStore` führt zwei `find` statt eines mit `index?`, das über den Primärschlüssel aus `slice-040` und eines
+    über einen Index, dessen Angabe Pflicht ist; zusammengeführt auf die Signatur der Spezifikation sind sie nicht.
 11. Zeitsteuerung des Workers und Liste der Mandanten (`TenantRegistry.list`): Den Lauf löst der Aufrufer aus.
 12. `causes` am Auftrag (`SPEC-402`), `subjectPersonIds`, `traceContext`, `bindingId` aus einer Zielkonfiguration
     (`SPEC-453`), Tabellen `iam_account_release` und `blf_installation_target_lock`.
@@ -152,15 +153,25 @@ Im Lauf ergänzt (5→4):
     Identität, etwa des Abgleichsmerkmals, erzeugt keinen Auftrag; Löschen des Quellobjekts verwirft keinen
     (`SPEC-125`). Eine Identität ohne Wert des Abgleichsmerkmals erhält keinen Auftrag, statt `SPEC-340` Nr. 7 d) zu
     folgen.
-14. Eine Zuordnung außerhalb der Positivliste endet nicht mit `PRIVILEGE_EXCEEDED` (`SPEC-452` Nr. 2 e)); der Connector
-    entzieht allein innerhalb der Positivliste.
+14. Die Positivliste (`SPEC-137` Nr. 8) prüft die Auftragsbearbeitung vor dem Aufruf: Eine verlangte Zuordnung
+    außerhalb wird nie aufgerufen, nach den verlangten Entzügen endet der Auftrag mit `PRIVILEGE_EXCEEDED`. Verglichen
+    wird nach Gleichheit von `TargetGrant`, nicht nach den Vergleichsregeln des Ziels (`SPEC-452` Nr. 2 e)); der
+    Connector selbst begrenzt allein die Entzüge.
 15. Die Lease wird während der Bearbeitung nicht verlängert (`SPEC-119` Nr. 3); `beforeWrite` verweigert ein Schreiben,
     wenn sie nicht mehr `TARGET_CONNECT_TIMEOUT` plus `TARGET_REQUEST_TIMEOUT` gilt. Die Gruppengröße eines `runDue`
     (50) legt der Weg fest, die Spezifikation nennt keine.
 16. Vertragsfälle `TGT-CT-*` (`SPEC-450` Nr. 10, `make contract-test`) und die Fälle `KC-E2E-*` (`SPEC-117`); der Test
     gegen Keycloak deckt allein die Liefer-Punkte dieses Slice. Er setzt `TARGET_REQUEST_TIMEOUT` des Connectors auf
-    5 s, damit der angehaltene Container nicht 30 s bindet; die übrigen Grenzen sind die Werte der Spezifikation.
+    5 s, damit der angehaltene Container nicht 30 s bindet; die übrigen Grenzen sind die Werte der Spezifikation. Die
+    Testinstanz spricht HTTPS mit einem je Lauf erzeugten Zertifikat; Client-Geheimnis und Keystore-Kennwort entstehen
+    je Lauf ([ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) Nr. 4).
 17. Version der Commands und Results (`SPEC-079`).
+18. `SecretValue` kennt allein `ClientCredentials`, nicht die vier Arten aus `SPEC-095` f); eine Umsetzung von
+    `SecretProvider` für den Betrieb gibt es nicht, und die Komposition nimmt keinen an, sodass `PORT_NOT_CONFIGURED`
+    (`SPEC-095` f) (2)) keinen Ort hat.
+19. TLS-Profil (`SPEC-267`): Der Connector setzt Protokolle und prüft Kette und Servernamen über den übergebenen
+    `SSLContext`; Cipher-Suites, Gruppen, Signaturverfahren und die Rückrufprüfung stellt er nicht ein. Gegenseitige
+    Authentisierung (`SPEC-141` Nr. 3 d)) fehlt.
 
 ## 4. Trigger
 
@@ -199,6 +210,12 @@ dasteht.
   **Ausgang:** bei Closure.
 - Der Neuschnitt verliert eine in diesem Plan festgehaltene Entscheidung (`BEO-ALL/umschnitt-verliert-entschiedenes`)
   — **Ausgang:** bei Closure.
+- Spec-Lücke: `ProvisioningWorkPort` steht nicht in der Spezifikation (§3 Nr. 4), und `SecretProvider` hat weder eine
+  Umsetzung für den Betrieb noch einen Ort in der Komposition (§3 Nr. 18); zuständig Planner — **Ausgang:** bei
+  Closure.
+- Der Mindestrest der Lease vor einem Schreiben ist fest 35 s (`ProvisioningLimits.WRITE_BUDGET`, `SPEC-162` plus
+  `SPEC-163`), die Zeitgrenzen des Connectors nimmt `KeycloakTarget` frei an; ein größerer `requestTimeout`
+  überschreitet ihn, und keine Stelle prüft die Kopplung — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
