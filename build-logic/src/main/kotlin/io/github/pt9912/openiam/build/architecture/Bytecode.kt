@@ -10,7 +10,8 @@ import java.io.File
  * Rolle und die Technik-Pakete, dazu HEX-05 nach SPEC-279 Nr. 5: Schnittstellen eines Adaptermoduls, die ein anderes
  * Modul ausser der Komposition nutzt, und Schnittstellen von Kern und Anwendungsschicht, die eine Klasse ausserhalb des
  * Hexagons implementiert oder aufruft. Sieht, was ein Import nicht zeigt: voll qualifizierte Namen und Typen aus
- * transitiven Abhaengigkeiten. Kanten ohne HEX-Regel meldet allein der Modulgraph.
+ * transitiven Abhaengigkeiten. In einem Typmodul gilt statt der HEX-Regeln SPEC-076 d) (Regel-ID SPEC-076.d); andere
+ * Kanten ohne HEX-Regel meldet allein der Modulgraph.
  */
 class Bytecode(private val vorpruefung: Vorpruefung, private val konfiguration: Konfiguration) {
     val befunde = mutableListOf<Befund>()
@@ -45,6 +46,10 @@ class Bytecode(private val vorpruefung: Vorpruefung, private val konfiguration: 
                 klassen++
                 val von = vorpruefung.endpunkt(m.name, klasse.packageName) ?: continue
                 val datei = quelldatei(m, klasse)
+                if (von.modul.rolle == Rolle.DEKLARATION) {
+                    typmodul(m, klasse, datei, heimat, alleKlassen)
+                    continue
+                }
                 // HEX-05 an der Nutzung an der Grenze (SPEC-279 Nr. 5): eine Klasse ausserhalb des Hexagons implementiert
                 // eine Schnittstelle aus Kern oder Anwendungsschicht ausser den Port-Modulen oder ruft eine ihrer
                 // Methoden auf; im Domain-Modell zaehlt allein die Implementierung. Ein Verweis auf den Typ zaehlt nicht.
@@ -93,9 +98,44 @@ class Bytecode(private val vorpruefung: Vorpruefung, private val konfiguration: 
         return this
     }
 
+    /**
+     * SPEC-076 d): Ein Typmodul haengt allein an Annotationen aus blf-api, an der Kotlin-Standardbibliothek und an den
+     * JDK-Datentypen nach SPEC-254; jede andere Klassenkante ist ein Befund SPEC-076.d, auch zu einem JDK-Paket.
+     */
+    private fun typmodul(
+        m: GradleModul,
+        klasse: JavaClass,
+        datei: String,
+        heimat: Map<String, String>,
+        alleKlassen: Map<String, JavaClass>,
+    ) {
+        klasse.directDependenciesFromSelf
+            .map { it to it.targetClass.baseComponentType }
+            .filter { (_, ziel) -> !ziel.isPrimitive }
+            .distinctBy { (_, ziel) -> ziel.name }
+            .filterNot { (_, ziel) ->
+                val zielModul = heimat[ziel.name]
+                zielModul == m.name ||
+                    zielModul == "blf-api" && alleKlassen[ziel.name]?.isAnnotation == true ||
+                    TYPMODUL_ERLAUBT.any { ziel.name.startsWith(it) } ||
+                    ziel.name in TYPMODUL_JDK
+            }
+            .forEach { (abh, ziel) ->
+                befunde += Befund("SPEC-076.d", m.name, datei, abh.sourceCodeLocation.lineNumber.takeIf { it > 0 },
+                    ziel.name, "bytecode", "${klasse.name} -> ${ziel.name}: kein zulaessiger Typ eines Typmoduls")
+            }
+    }
+
     private companion object {
         /** Rollen ausserhalb des Hexagons, deren Nutzung einer Schnittstelle sie zum Port macht (SPEC-279 Nr. 5). */
         val AUSSERHALB = setOf(Rolle.DRIVING, Rolle.DRIVEN, Rolle.WERKZEUG, Rolle.KOMPOSITION)
+
+        /** Praefixe, die ein Typmodul kennen darf: Kotlin-Standardbibliothek, java.lang, Nullbarkeits-Annotationen. */
+        val TYPMODUL_ERLAUBT = listOf("kotlin.", "java.lang.", "org.jetbrains.annotations.")
+
+        /** Die JDK-Datentypen aus SPEC-254 (Kopplung: die Tabelle dort). */
+        val TYPMODUL_JDK = setOf("java.math.BigDecimal", "java.time.LocalDate", "java.time.Instant", "java.util.UUID",
+            "java.util.List")
     }
 
     /** Quelldatei der Klasse, sonst ihre Klassendatei; relativ zur Wurzel. */

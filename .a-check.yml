@@ -183,7 +183,15 @@ tech:
   - {pattern: "io.opentelemetry", adapter: blf/adapters/driven/blf-observability-otel}
   - {pattern: "datadog", adapter: referenzanwendung/}
   - {pattern: "com.datadoghq", adapter: referenzanwendung/}
-  - {pattern: "io.micrometer", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.datadog", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.newrelic", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.prometheus", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.statsd", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.dynatrace", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.signalfx", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.elastic", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.influx", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer.otlp", adapter: referenzanwendung/}
   - {pattern: "io.prometheus", adapter: referenzanwendung/}
   - {pattern: "com.newrelic", adapter: referenzanwendung/}
   - {pattern: "io.sentry", adapter: referenzanwendung/}
@@ -194,6 +202,7 @@ tech:
   - {pattern: "co.elastic.apm", adapter: referenzanwendung/}
   - {pattern: "io.honeycomb", adapter: referenzanwendung/}
   - {pattern: "com.signalfx", adapter: referenzanwendung/}
+  - {pattern: "io.micrometer", adapter: [blf/adapters/driving/blf-spring-boot-starter, blf/adapters/driving/blf-micronaut]}
   - {pattern: "io.kubernetes", adapter: iam/adapters/driven/connectors/open-iam-connector-kubernetes}
   - {pattern: "io.fabric8", adapter: iam/adapters/driven/connectors/open-iam-connector-kubernetes}
   - {pattern: "org.keycloak", adapter: iam/adapters/driven/connectors/open-iam-connector-keycloak}

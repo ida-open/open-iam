@@ -135,8 +135,16 @@ class Konfiguration(val wurzel: File) {
 
     fun technikFuerPaket(name: String): Technik? = technik.firstOrNull { t -> t.pakete.any { name.startsWith(it) } }
 
-    fun technikFuerGruppe(gruppe: String): Technik? =
-        technik.firstOrNull { t -> t.gruppen.any { gruppe == it || gruppe.startsWith("$it.") } }
+    /**
+     * Technik einer Fremdkoordinate `gruppe:artefakt`. Ein Eintrag ohne `:` trifft die Gruppe und ihre Untergruppen, einer
+     * mit `:` die Koordinate als Praefix (etwa `org.xerial:sqlite-jdbc`).
+     */
+    fun technikFuerKoordinate(koordinate: String): Technik? {
+        val gruppe = koordinate.substringBefore(":")
+        return technik.firstOrNull { t ->
+            t.gruppen.any { if (":" in it) koordinate.startsWith(it) else gruppe == it || gruppe.startsWith("$it.") }
+        }
+    }
 
     private fun modulNamen(text: String) =
         Regex("`((?:blf|open-iam)-[a-z0-9-]+\\*?)`").findAll(text).map { it.groupValues[1] }.toSet()

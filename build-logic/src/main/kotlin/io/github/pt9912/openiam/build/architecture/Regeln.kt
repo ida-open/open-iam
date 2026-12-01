@@ -51,8 +51,9 @@ class Regeln(private val konfiguration: Konfiguration) {
 
     /**
      * Die HEX-Regel, die eine Klassenkante verletzt, nach den Rollen beider Enden (SPEC-279 Nr. 3); null, wenn keine
-     * HEX-Regel greift. Einziger Weg zu einer Regel-ID fuer Befunde von a-check und Bytecode; die Kanten der Matrix und
-     * von SPEC-076 meldet allein der Modulgraph.
+     * HEX-Regel greift. Einziger Weg zu einer Regel-ID fuer Befunde von a-check und fuer Klassenkanten im Bytecode
+     * ausserhalb der Typmodule; die Kanten der Matrix und von SPEC-076 meldet der Modulgraph, SPEC-076 d) fuer Klassen
+     * eines Typmoduls dazu der Bytecode.
      */
     fun hexRegelDerKante(von: Endpunkt, nach: Endpunkt): String? {
         if (von.modul.rolle == Rolle.KOMPOSITION) return null

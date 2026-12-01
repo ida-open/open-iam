@@ -4,7 +4,8 @@
 # Quellen (SPEC-150). Je Klasse stehen die verbreiteten Bibliotheken; was eine Klasse hier nicht nennt, verbietet das
 # Gate nicht.
 # Form: name|maven-gruppen|paket-praefixe|besitzer
-# maven-gruppen trifft die Gruppe einer deklarierten Fremdkoordinate (gleich oder als Praefix vor einem Punkt),
+# maven-gruppen trifft die Gruppe einer deklarierten Fremdkoordinate (gleich oder als Praefix vor einem Punkt); ein
+# Eintrag mit : trifft die Koordinate gruppe:artefakt als Praefix,
 # paket-praefixe den Paketnamen eines Imports oder einer Klasse im Bytecode. Es gilt der erste passende Eintrag.
 # besitzer: die Module, in denen die Technik steht; - heisst: frei in Adaptern; keiner heisst: in keinem Modul ausser der
 # Komposition. Ein Adapter, der Technik eines anderen Besitzers nutzt, verletzt HEX-03 bzw. HEX-04.
@@ -21,7 +22,7 @@ web-container|jakarta.servlet,javax.servlet,jakarta.ws.rs,javax.ws.rs,org.glassf
 oidc-client|com.nimbusds,org.bitbucket.b_c|com.nimbusds.,org.jose4j.|blf-security-oidc
 jdbc-api|-|java.sql.,javax.sql.|blf-persistence-postgresql,blf-archive-postgresql,open-iam-connector-jdbc
 postgresql-treiber|org.postgresql|org.postgresql.|blf-persistence-postgresql,blf-archive-postgresql,open-iam-connector-jdbc
-jdbc-treiber|com.mysql,mysql,org.mariadb,com.microsoft.sqlserver,com.oracle.database,com.h2database,org.hsqldb,org.xerial,org.apache.derby,com.ibm.db2|com.mysql.,org.mariadb.,com.microsoft.sqlserver.,oracle.jdbc.,org.h2.,org.hsqldb.,org.sqlite.,org.apache.derby.,com.ibm.db2.|-
+jdbc-treiber|com.mysql,mysql,org.mariadb,com.microsoft.sqlserver,com.oracle.database,com.h2database,org.hsqldb,org.xerial:sqlite-jdbc,org.apache.derby,com.ibm.db2|com.mysql.,org.mariadb.,com.microsoft.sqlserver.,oracle.jdbc.,org.h2.,org.hsqldb.,org.sqlite.,org.apache.derby.,com.ibm.db2.|-
 verbindungspool|com.zaxxer,com.mchange,org.apache.commons.dbcp2|com.zaxxer.hikari.,com.mchange.v2.,org.apache.commons.dbcp2.|-
 r2dbc|io.r2dbc|io.r2dbc.|-
 persistenz-framework|jakarta.persistence,javax.persistence,org.hibernate,org.eclipse.persistence,org.jooq,org.jetbrains.exposed,org.mybatis|jakarta.persistence.,javax.persistence.,org.hibernate.,org.eclipse.persistence.,org.jooq.,org.jetbrains.exposed.,org.apache.ibatis.|-
@@ -33,7 +34,8 @@ messaging-client|com.rabbitmq,org.apache.activemq,jakarta.jms,javax.jms,org.apac
 temporal|io.temporal|io.temporal.|blf-process-temporal
 workflow-engine|org.camunda,io.camunda,org.flowable,org.activiti|org.camunda.,io.camunda.,org.flowable.,org.activiti.|-
 opentelemetry|io.opentelemetry|io.opentelemetry.|blf-observability-otel
-telemetrie-anbieter|com.datadoghq,io.micrometer,io.prometheus,com.newrelic,io.sentry,com.splunk,io.jaegertracing,io.zipkin,com.dynatrace,co.elastic.apm,io.honeycomb,com.signalfx|datadog.,com.datadoghq.,io.micrometer.,io.prometheus.,com.newrelic.,io.sentry.,com.splunk.,io.jaegertracing.,zipkin2.,com.dynatrace.,co.elastic.apm.,io.honeycomb.,com.signalfx.|keiner
+telemetrie-anbieter|com.datadoghq,io.micrometer:micrometer-registry-,io.prometheus,com.newrelic,io.sentry,com.splunk,io.jaegertracing,io.zipkin,com.dynatrace,co.elastic.apm,io.honeycomb,com.signalfx|datadog.,com.datadoghq.,io.micrometer.datadog.,io.micrometer.newrelic.,io.micrometer.prometheus,io.micrometer.statsd.,io.micrometer.dynatrace.,io.micrometer.signalfx.,io.micrometer.elastic.,io.micrometer.influx.,io.micrometer.otlp.,io.prometheus.,com.newrelic.,io.sentry.,com.splunk.,io.jaegertracing.,zipkin2.,com.dynatrace.,co.elastic.apm.,io.honeycomb.,com.signalfx.|keiner
+micrometer|io.micrometer|io.micrometer.|blf-spring-boot-starter,blf-micronaut
 kubernetes-client|io.kubernetes,io.fabric8|io.kubernetes.,io.fabric8.|open-iam-connector-kubernetes
 keycloak-client|org.keycloak|org.keycloak.|open-iam-connector-keycloak
 scim-client|com.unboundid.product.scim2,de.captaingoldfish,org.wso2.charon|com.unboundid.scim2.,de.captaingoldfish.scim.,org.wso2.charon3.|open-iam-connector-scim

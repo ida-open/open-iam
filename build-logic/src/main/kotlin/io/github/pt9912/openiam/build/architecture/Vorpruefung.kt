@@ -133,7 +133,7 @@ class Vorpruefung(
                     }
                 } else {
                     val gruppe = k.ziel.substringBefore(":")
-                    val technik = konfiguration.technikFuerGruppe(gruppe)
+                    val technik = konfiguration.technikFuerKoordinate(k.ziel)
                     val regel = when {
                         von.rolle == Rolle.DEKLARATION && gruppe != "org.jetbrains.kotlin" -> "SPEC-076.d"
                         von.rolle == Rolle.OHNE -> "SPEC-061"
