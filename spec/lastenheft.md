@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.90.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.91.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-11-30
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-01
 
 ---
 
@@ -512,6 +512,22 @@ Fehler und Wiederholungen sind kontrolliert.
   Freigabe nach l) weist sie als solche aus, und sie ist auditiert. Nicht zugesagt ist, dass die je Ziel festgelegten
   Felder jedes Feld umfassen, über das ein Zielsystem oder ein nachgelagerter Dienst den Zustand eines Kontos, seine
   Anmeldung oder Rechte steuert, etwa Felder weiterer Schemata, und dass das System ein nicht festgelegtes Feld erkennt.
+  Mindestens fest gesperrt sind je Ziel die folgenden Kernfelder; die Festlegung je Ziel kann mehr sperren, nicht
+  weniger:
+
+  | Ziel | Zustand | Anmeldegeheimnis | Mitgliedschaften und Rollen |
+  |---|---|---|---|
+  | Keycloak | `enabled` | `credentials` | `realmRoles`, `clientRoles`, `groups` |
+  | SCIM-Dienst | `active` | `password` | `groups`, `members`, `roles`, `entitlements` |
+  | LDAP-Verzeichnis | `pwdAccountLockedTime`, Feld der Konvention (LH-FA-29 b)) | `userPassword` | `member`, `memberOf` |
+  | Active Directory | `userAccountControl` | `unicodePwd`, `userPassword` | `member`, `memberOf`, `primaryGroupID` |
+  | AWS IAM Identity Center | — | — | `roles` |
+  | Google Workspace / Cloud Identity | `suspended` | `password` | `isAdmin`, `isDelegatedAdmin` |
+  | HashiCorp Vault | `disabled` | — | `policies`, `member_entity_ids`, `member_group_ids` |
+  | JDBC, Benutzer- und Rollentabellen | Spalte, über die die Abbildung deaktiviert | — | Rollenspalte der Kontentabelle |
+  | JDBC, Datenbankkonten und -rollen | `LOGIN` | `PASSWORD` | `SUPERUSER`, `CREATEROLE` |
+
+  Für AWS IAM, Azure RBAC und Kubernetes RBAC nennt dieses Kriterium keine Kernfelder.
 - f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
   LDAP-Verzeichnis (ein Verzeichnisdienst; LH-FA-29), ein Active Directory (eine Domäne; LH-FA-44), jedes der Cloud- und
   Infrastruktur-Ziele nach LH-FA-30 und je unterstütztem Produkt eine JDBC-Datenbank (LH-FA-31); eine Gruppierung wie
@@ -712,6 +728,9 @@ Fehler und Wiederholungen sind kontrolliert.
   das Ziel ein freischaltbares Feld hat, eine, die ein Attribut ohne Freischaltung darauf legt (e)). Wenn: sie vorgelegt
   werden. Dann: wird jede mit einer eindeutigen Fehlerkennung abgewiesen, und es entsteht keine Änderung und kein
   Auftrag.
+- **Negative (Kernfeld):** Gegeben: Zu jedem Kernfeld jedes Ziels (e)) eine Änderung der Abbildung, die ein Attribut,
+  und eine, die das Abgleichsmerkmal darauf legt, je ohne und mit Freischaltung. Wenn: sie vorgelegt werden. Dann: wird
+  jede mit einer eindeutigen Fehlerkennung abgewiesen, und es entsteht keine Änderung und kein Auftrag.
 - **Happy Path (Freischaltung):** Gegeben: Ein Ziel mit einem freischaltbaren Feld (e)) und eine Änderung der Abbildung,
   die es freischaltet und ein Attribut darauf legt. Wenn: ein Principal sie vorlegt und ein anderer sie freigibt. Dann:
   weist die offene Änderung das Feld als freigeschaltet aus, Vorlegen und Freigeben nennen es im Audit, und der folgende
@@ -6277,3 +6296,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.88.0 | 2026-11-30 | Provisionierung: Entzüge eines Auftrags laufen auch, wenn ein anderer Teil scheitert; Änderungen an gemeinsamen Zielobjekten laufen nacheinander, mit benannter Grenze beim Zurückschreiben von Listen; Abbildungen nennen keine Felder, die Zustand, Anmeldung oder Rechte steuern; die Meldung einer Abweichung nennt ihren Gegenstand; LDAP verlangt ein Verzeichnis, das Verweise nachzieht; Vault: Gruppen allein unter einem Namenspräfix, eigene Entity verwehrt, weitere Voraussetzungen; Lieferkette und Nachweis: ohne Ausnahme blockieren Schwachstellen ab CVSS 4,0, ohne CVSS-3.1-Wert und zur Klärung markierte Befunde; Genehmigungen mit Signatur und eigenem Vertrauensanker; Advisory-Daten auf Herkunft und Unversehrtheit geprüft; Dateivergleich nach der Veröffentlichung; Modulversionen bei der Initialisierung; Gegenproben an Leistungswerten, Bedrohungsabdeckung und Abhängigkeitsbaum; Consumer-Läufe und Abhängigkeitsprüfung als Release-Gate; Migrationsnotiz bei jedem freigegebenen Bruch (LH-FA-17, LH-FA-19, LH-FA-26, LH-QA-05, LH-QA-06, LH-QA-12, LH-QA-16, LH-QA-18, LH-QA-25, LH-RB-13); Governance: nach Ablauf der Antragsfrist keine Genehmigung und keine Ablehnung, auch vor dem Verfall; die Benennung als Genehmigende eines Zugriffsangebots ruht wie die einer Rolle (LH-FA-32, LH-FA-39) | — |
 | 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |
 | 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt; eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung; Distinguished Names nie als Namen, Höchstzahl der Verweise je Aufruf, kein Aufrufertext im Audit, Zuordnung in der Schreibweise des Aufrufs; fest gesperrt sind die je Ziel festgelegten Felder, ohne Zusage der Vollständigkeit (LH-FA-05, LH-FA-29, LH-FA-33, LH-FA-50) | — |
+| 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium (LH-FA-05) | — |

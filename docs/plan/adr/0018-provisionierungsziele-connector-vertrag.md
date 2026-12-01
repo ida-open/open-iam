@@ -407,8 +407,10 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    `active-directory` gehören dazu die Attribute, die Anmeldegeheimnis, Vorgaben dazu oder Gültigkeit führen (RFC 3112,
    RFC 2307, Password Policy, bei `ldap` auch die Schemata von Samba und Kerberos); auch diese Zuordnung ist
    Schemawissen ohne Beleg im Repository. `shadowFlag` steht nicht darin, weil ihm keine Wirkung zugeschrieben ist.
-   Felder, die dem entsprechen, was ein anderes Ziel führt, sind wie dort eingeordnet. Zugesagt sind allein die je Ziel
-   festgelegten Felder, weil eine feste Liste nicht jedes Schema umfassen kann.
+   Felder, die dem entsprechen, was ein anderes Ziel führt, sind wie dort eingeordnet. Zugesagt sind die je Ziel
+   festgelegten Felder ohne Vollständigkeit, weil eine feste Liste nicht jedes Schema umfassen kann. Das Lastenheft
+   nennt davon je Ziel wenige Kernfelder als Mindestumfang, damit eine Fortschreibung der Spezifikation sie nicht
+   freigibt.
 23. **Vault: Gruppen allein unter einem Namenspräfix**
    ([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
     Nr. 11 und Nr. 12,
