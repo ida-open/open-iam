@@ -25,7 +25,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 `SPEC-061` · `SPEC-065` · `SPEC-066` · `SPEC-075` · `SPEC-076` · `SPEC-080` · `SPEC-081` · `SPEC-082` · `SPEC-111` ·
 `SPEC-113` · `SPEC-121` · `SPEC-253` · `SPEC-279` · `SPEC-280` · `SPEC-487` · `ARC-035`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude Code auf open-iam-w3 (Zweig `slice-047`)
 
 **Autor:** Claude Code (Planner) auf open-iam-w1. **Datum:** 2026-12-01.
 
