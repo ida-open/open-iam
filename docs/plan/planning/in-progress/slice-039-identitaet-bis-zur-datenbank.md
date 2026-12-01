@@ -100,6 +100,37 @@ Ansatz:
   [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md); sie sind keine Vorbedingung und werden danach
   bestätigt oder geändert.
 
+Plan des Laufs (Schritt 4), in zwei Blöcken; der erste geht vorab auf `main`, damit `slice-004` und `slice-005` auf dem
+Zuschnitt aufsetzen können:
+
+1. **Zuschnitt.** `blf-api` nach `blf/ports/`, `open-iam-api` nach `iam/ports/` (reiner Move), neues Modul
+   `iam/domain/open-iam-domain` (Abhängigkeit allein `blf-model` und `blf-api`). Die Spezifikation führt
+   `IdentitySource`, `ProvisioningTarget` und `TargetReferences` in `open-iam-api` (`SPEC-093`, `SPEC-110`, `SPEC-279`,
+   `SPEC-358`, `SPEC-501` und die Stellen, die den Ort nennen) und `open-iam-domain` als Domain der IAM-Module
+   (`SPEC-110`, `SPEC-279`, `SPEC-061`/`SPEC-076`, soweit sie Modulmengen nennen); die Sicht zieht nach. Code der drei
+   Ports entsteht nicht: Ihre Signaturen bringt `wave-002-ports`.
+2. **Weg.** Was der Weg aufruft, und nichts darüber hinaus:
+   - `blf-api`: `ObjectCommandPort` (`create`, `update`), `ObjectQueryPort` (`get`), `SecurityContext`, `TenantId`;
+     Driven Ports `UnitOfWork`, `TenantRegistry` (`find`), `ObjectStore` (`find`, `insert`, `update`), `OutboxStore`
+     (`append`), `AuditLog` (`append`), `RecordStore` (`get`, `insert`), `PolicyPort` (`decide`), `Clock`; Verträge
+     `AuthorizationStep`, `AuditWriter`, `CatalogView` (`snapshot`) und `MutationParticipant`.
+   - `blf-engine`: Object-Komponente nach `SPEC-440` Nr. 5 in der Teilmenge des Wegs, Wiederholung bei `CONFLICT`
+     (`SPEC-441` Nr. 2 e)). `blf-security`: Autorisierungsschritt und `AuditWriter` mit Kette nach `SPEC-249`.
+     `blf-policy`: Entscheidung aus einer festen Zuteilung von Berechtigungen zu Aktion und Typ. `blf-catalog`:
+     `CatalogView` aus den registrierten Typen der Komposition.
+   - `open-iam-domain`: Datensatz des Lebenszyklus und die Regel der Anlage über die Objektports (`SPEC-338` Nr. 2:
+     `PERSON`, `ACTIVE`). `open-iam-identity`: `MutationParticipant`, der den Datensatz in der Transaktion schreibt; die
+     Attribute der Identität reicht er unverändert durch.
+   - `blf-persistence-postgresql`: JDBC-Umsetzung der Driven Ports; Mandant in jeder Abfrage (`SPEC-300` Nr. 5).
+     Schema als Datei der Referenzanwendung (`obj_identity` mit Historie, Outbox, Kette, Mandantensatz, Datensätze).
+   - `referenzanwendung/`: Komposition und der Durchstich-Test; `make durchstich` startet PostgreSQL mit Docker Compose
+     (Digest-Pin, Projektname und Port je Lauf) und fährt ihn. Gate `make compose-pin-check` für die Digest-Pins.
+   - Tests ohne Datenbank in `make test` (Object-Komponente gegen Testdoubles); Gut-, Fehler- und Mandantenfall gegen
+     PostgreSQL in `make durchstich`.
+   - Nicht auf dem Weg und deshalb benannt statt gebaut: `CommandLedger` (`SPEC-443`), Rechtezähler und Sperren nach
+     `SPEC-386` Nr. 6, Relationen, Regeln, Pseudonymisierung, Eindeutigkeit, Ableitung der Schemadatei (`SPEC-256`),
+     Migrationsschritt (`SPEC-282`), Modelle der Policy (`SPEC-384`), Typdeklaration per Annotation (`SPEC-253`).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
