@@ -118,9 +118,9 @@ Zuschnitt aufsetzen können:
      (`SPEC-441` Nr. 2 e)). `blf-security`: Autorisierungsschritt und `AuditWriter` mit Kette nach `SPEC-249`.
      `blf-policy`: Entscheidung aus einer festen Zuteilung von Berechtigungen zu Aktion und Typ. `blf-catalog`:
      `CatalogView` aus den registrierten Typen der Komposition.
-   - `open-iam-domain`: Datensatz des Lebenszyklus und die Regel der Anlage über die Objektports (`SPEC-338` Nr. 2:
-     `PERSON`, `ACTIVE`). `open-iam-identity`: `MutationParticipant`, der den Datensatz in der Transaktion schreibt; die
-     Attribute der Identität reicht er unverändert durch.
+   - `open-iam-domain`: Datensatz des Lebenszyklus mit seinem Anfangszustand bei der Anlage über die Objektports
+     (`SPEC-338` Nr. 2: `PERSON`, `ACTIVE`). `open-iam-identity` besitzt und schreibt ihn als `MutationParticipant` in
+     der Transaktion der Anlage; die Attribute der Identität reicht er unverändert durch.
    - `blf-persistence-postgresql`: JDBC-Umsetzung der Driven Ports; Mandant in jeder Abfrage (`SPEC-300` Nr. 5).
      Schema als Datei der Referenzanwendung (`obj_identity` mit Historie, Outbox, Kette, Mandantensatz, Datensätze).
    - `referenzanwendung/`: Komposition und der Durchstich-Test; `make durchstich` startet PostgreSQL mit Docker Compose

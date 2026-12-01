@@ -5238,9 +5238,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 
 ### SPEC-298 — Produktbindung der Adapter und Bestückung weiterer Kompositionen
 Die Adapter-Module des Frameworks (SPEC-107) binden die folgenden Produkte; welche davon die Referenzanwendung bindet,
-steht in SPEC-187 (SPEC-283 Nr. 2). Der BLF-Kern und die IAM-Domänenmodule kennen keines davon (SPEC-061, SPEC-076,
-`ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Das Framework liefert keine
-Komposition (SPEC-101); die Bestückung der Referenzanwendung steht in SPEC-187.
+steht in SPEC-187 (SPEC-283 Nr. 2). Der BLF-Kern und die IAM-Module der Anwendungsschicht kennen keines davon (SPEC-061,
+SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Das Framework liefert
+keine Komposition (SPEC-101); die Bestückung der Referenzanwendung steht in SPEC-187.
 1. **Web-Framework:** keines im Framework. Der REST-Vertrag (SPEC-017 bis SPEC-019, SPEC-129) hängt nicht an einem
    Web-Framework; den REST-Driving-Adapter einer Komposition setzt das Web-Framework um, das die Komposition wählt, die
    Referenzanwendung mit Ktor (SPEC-187 Nr. 1). Die Integrationen für Spring Boot und Micronaut (SPEC-432) sind Adapter
@@ -6538,10 +6538,10 @@ zyklische Gradle-Abhängigkeit; `ARCH-NEG-03` Adapter verletzt Port-Fehlervertra
 doppelten fachlichen Effekt bei Retry; `ARCH-NEG-05` ungenehmigter ABI-Bruch; `ARCH-NEG-06` abgelaufene Ausnahme;
 `ARCH-NEG-07` kundenspezifische Entscheidung im Connector; `ARCH-NEG-08` Vendor-Exporter-Abhängigkeit in einem Fachmodul
 oder Service; `ARCH-NEG-09` Import eines IAM-Moduls im generischen Kern; `ARCH-NEG-10` Import einer Client-Bibliothek
-eines Provisionierungsziels (SCIM, LDAP, Cloud-SDK, JDBC-Treiber) im generischen Kern oder in einem IAM-Domänenmodul;
-`ARCH-NEG-11` Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus einem Connector-Artefakt, einem
-IAM-Domänenmodul oder einem Lesepfad außerhalb von `ARC-061`; `ARCH-NEG-12` Logik oder eine nicht zulässige Abhängigkeit
-in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
+eines Provisionierungsziels (SCIM, LDAP, Cloud-SDK, JDBC-Treiber) im generischen Kern oder in einem IAM-Modul der
+Anwendungsschicht; `ARCH-NEG-11` Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus einem Connector-Artefakt,
+einem IAM-Modul der Anwendungsschicht oder einem Lesepfad außerhalb von `ARC-061`; `ARCH-NEG-12` Logik oder eine nicht
+zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen.
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
@@ -6555,7 +6555,8 @@ aufzurufen; Befund `HEX-03`.
 `ARCH-NEG-16` Ein Driven Adapter importiert einen Driving Adapter; Befund `HEX-04`.
 
 `ARCH-NEG-17` Ein Port ist in einem Adaptermodul deklariert (eine Schnittstelle, die ein anderes Modul implementiert
-oder aufruft), oder ein Port ist außerhalb der Port-Module `blf-api` und `open-iam-api` deklariert; Befund `HEX-05`.
+oder aufruft), oder ein Driving oder Driven Port (SPEC-279 Nr. 1) ist außerhalb der Port-Module `blf-api` und
+`open-iam-api` deklariert; Befund `HEX-05`.
 
 `ARCH-NEG-18` `open-iam-access` importiert eine Klasse von `open-iam-governance`; Befund der Regel nach SPEC-076 e).
 
@@ -6589,7 +6590,7 @@ Outbound Port.
      angebundenes Fremdsystem) sind kein IAM-Bezug.
    - **Anwendungsschicht:** Use Cases und Port-Verträge auf dem Kern; im BLF Teil der Kern-Module, im IAM die
      Fachmodule `open-iam-identity`, `open-iam-access`, `open-iam-governance` und `open-iam-provisioning` über
-     `open-iam-api` (SPEC-110).
+     `open-iam-api` und `open-iam-domain` (SPEC-110).
    - **Hexagon:** Kern und Anwendungsschicht zusammen; seine Grenze nach außen bilden ausschließlich Ports.
    - **Port:** Schnittstelle, die das Hexagon nach außen begrenzt; öffentlich, versioniert und mit Vertragsprüfung
      (SPEC-078, SPEC-299 Nr. 1).
@@ -6660,10 +6661,12 @@ Outbound Port.
      `BackgroundWorkPort` aus (SPEC-486), auch das Ausführen und Wecken eines Prozesses. `ProcessStepPort` ruft der
      Worker eines Prozess-Adapters (SPEC-454 Nr. 6).
    - e) **Ports, Domain-Modell und Anwendungsfälle:** Innerhalb der Hauptrollen Kern und Anwendungsschicht deklarieren
-     die Port-Module `blf-api` (Kern) und `open-iam-api` (IAM-Module) alle Ports und die Typen ihrer Signaturen; ein
-     anderes Modul deklariert keinen Port (`HEX-05`). Domain-Modelle ohne Port und ohne Anwendungsfall sind `blf-model`
-     (Kern) und `open-iam-domain` (IAM-Module); `open-iam-domain` hängt allein von `blf-model` und `blf-api` ab. Die
-     übrigen Module beider Rollen setzen die Anwendungsfälle um und nutzen Port-Module und Domain-Modelle.
+     die Port-Module `blf-api` (Kern) und `open-iam-api` (IAM-Module) alle Driving und Driven Ports und die Typen ihrer
+     Signaturen; ein anderes Modul deklariert keinen solchen Port (`HEX-05`). Die Domain-Modelle `blf-model` (Kern) und
+     `open-iam-domain` (IAM-Module) deklarieren keinen Port und setzen keinen Anwendungsfall um; `open-iam-domain` hängt
+     allein von `blf-model` und `blf-api` ab, die Kante prüft der Modulgraph (SPEC-076). Die übrigen Module beider
+     Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen ihre Datensätze, auch
+     solche, deren Typ ein Domain-Modell deklariert.
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
    Die Regel-ID ist die `ruleId` des Architecture Rule Record (SPEC-075).
 
@@ -6673,7 +6676,7 @@ Outbound Port.
    | `HEX-02` | Keine Technik im Hexagon | Kern und Anwendungsschicht importieren weder Framework noch Client-Bibliothek eines Zielsystems, Datenbanktreiber, Messaging-Client oder Telemetrie-Client (SPEC-061, SPEC-076); technische Wirkung entsteht nur über Driven Ports. |
    | `HEX-03` | Driving Adapter nur über Driving Ports | Ein Driving Adapter ruft nur Driving Ports auf und bildet Transport-DTOs ab; er kennt keinen Driven Adapter und keine Technik eines solchen. |
    | `HEX-04` | Driven Adapter implementieren Driven Ports | Ein Driven Adapter implementiert Driven Ports und nutzt Ports, Domain-Typen und die Technik seines Ziels; er kennt keinen Driving Adapter. Ein Connector hängt nur auf `ProvisioningTarget` und veröffentlichte Ports (SPEC-150 Nr. 1). |
-   | `HEX-05` | Ports gehören der Innenseite | Ein Port ist in einem Port-Modul deklariert, `blf-api` für den Kern und `open-iam-api` für die IAM-Module (Nr. 2 e)), nie in einem Adaptermodul; ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-api`, nicht im Kern (SPEC-093). |
+   | `HEX-05` | Ports gehören der Innenseite | Ein Driving oder Driven Port (Nr. 1) ist in einem Port-Modul deklariert, `blf-api` für den Kern und `open-iam-api` für die IAM-Module (Nr. 2 e)); ein Vertrag zwischen Modulen der Anwendungsschicht, der kein solcher Port ist (etwa `AssignmentGate` und `AccessGate`, SPEC-309, SPEC-424), liegt in einem Port-Modul oder im Modul, das ihn bereitstellt; nichts davon liegt in einem Adaptermodul, und ein Adaptermodul exportiert keine Schnittstelle, die ein anderes Modul implementiert oder aufruft. `ProvisioningTarget` liegt in `open-iam-api`, nicht im Kern (SPEC-093). |
    | `HEX-06` | Adapter ohne Fachentscheidung | Adapter übersetzen und setzen Technik um; sie treffen keine kundenspezifische fachliche Entscheidung (SPEC-035). |
 
 4. **Nachweis von
@@ -8424,8 +8427,8 @@ Die IAM-Module sind `open-iam-api`, `open-iam-domain`, `open-iam-identity`, `ope
 Rollenkatalog, Zuweisungen, Ausnahmen, die Zuweisungsschranke, Zugriffsangebote und Zugriffe (SPEC-308, SPEC-309,
 SPEC-423, SPEC-424), `open-iam-governance` Anfragen, Genehmigung der Ausnahmen, Rezertifizierung und Berichte (SPEC-310
 bis SPEC-313); `open-iam-governance` hängt von `open-iam-access` ab, nie umgekehrt. Eine Komposition ist kein IAM-Modul
-(SPEC-101). IAM-Domänenmodule dürfen auf generische BLF-Ports zugreifen, nicht umgekehrt. Jeder Release veröffentlicht
-die Artefakte nach SPEC-110.
+(SPEC-101). IAM-Module der Anwendungsschicht dürfen auf generische BLF-Ports zugreifen, nicht umgekehrt. Jeder Release
+veröffentlicht die Artefakte nach SPEC-110.
 
 ### SPEC-101 — Bootstrap in der JVM der Anwendung
 
@@ -8853,7 +8856,7 @@ heißt, dass die Einbindung optional ist.
 | IAM-Artefakt | Zweck | Zulässige Richtung | Pflichtadapter? |
 |---|---|---|---|
 | `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), Verträge `DurableMarkLedger` (SPEC-362) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483), `FieldKey` und Vertrag `FieldFlowDirectory` (SPEC-509); Driven Ports `IdentitySource` (SPEC-358), `ProvisioningTarget` (SPEC-093, SPEC-450) und `TargetReferences` (SPEC-501) | BLF-API/Model soweit erforderlich | Nein |
-| `open-iam-domain` | Domain-Modell der IAM-Module: Datensätze und Fachregeln ohne Port, Anwendungsfall und Technik, darunter der Datensatz des Lebenszyklus der Identität mit seinem Anfangszustand (SPEC-224, SPEC-338 Nr. 2); die Fachregeln arbeiten auf ihren Feldern, und Attribute, die eine Anwendung am Typ ergänzt (SPEC-253 Nr. 8), reichen sie unverändert durch | `blf-model`, `blf-api`; sonst nichts | Nein |
+| `open-iam-domain` | Domain-Modell der IAM-Module: Datensätze und Fachregeln ohne Port, Anwendungsfall und Technik, darunter der Datensatz des Lebenszyklus der Identität mit seinem Anfangszustand (SPEC-224, SPEC-338 Nr. 2); die Fachregeln arbeiten auf ihren Feldern, und Attribute, die eine Anwendung am Typ ergänzt (SPEC-253 Nr. 8), reichen sie unverändert durch; Besitz und Schreiben der Datensätze bleiben beim Fachmodul (SPEC-224 Nr. 2) | `blf-model`, `blf-api`; sonst nichts | Nein |
 | `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen über den Port `IdentitySource` (SPEC-356 bis SPEC-362) | IAM-API, IAM-Domain, BLF-Ports | Nein |
 | `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315), Zugriffsangebote und Zugriffe mit Zugriffsschranke (SPEC-423, SPEC-424) | IAM-API, IAM-Domain, BLF-Ports; nie `open-iam-governance` | Nein |
 | `open-iam-governance` | Zugriffsanfragen auf Rollen und Zugriffe und Bestellkatalog, Vertretungen, Funktionstrennung, Rezertifizierung, Berechtigungsberichte (SPEC-310 bis SPEC-313, SPEC-412, SPEC-413, SPEC-425) | IAM-API, IAM-Domain, `open-iam-access`, BLF-Ports | Nein |
@@ -8875,8 +8878,8 @@ heißt, dass die Einbindung optional ist.
 Die Typartefakte stehen im `open-iam-bom` und werden in die Anwendung in derselben Version eingebunden
 (SPEC-253 Nr. 7).
 
-`blf-bom` verwaltet BLF-Artefakte, `open-iam-bom` IAM-Artefakte. Die Kompositionsrichtung ist
-`Anwendung → open-iam-api → IAM-Domänenmodule → BLF-Ports/Engine → technische Driven Ports`; Lifecycle, Konfiguration,
+`blf-bom` verwaltet BLF-Artefakte, `open-iam-bom` IAM-Artefakte. Die Kompositionsrichtung ist `Anwendung → open-iam-api
+→ IAM-Module der Anwendungsschicht → BLF-Ports/Engine → technische Driven Ports`; Lifecycle, Konfiguration,
 Persistenzintegration und Sicherheitskontext erhält die Library über Ports, und die OIDC-, Keycloak- und weiteren
 Adapter hängen an Ports, nicht umgekehrt. Die Komposition bildet die Anwendung (SPEC-101). Koordinaten führt SPEC-201,
 die BLF/IAM-Versionierungspolitik SPEC-200; die Modulnamen sind in der Artefaktmatrix festgelegt, und ein Artefakt gilt
@@ -9346,7 +9349,8 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    den Stand aus, an den sie gebunden ist (SPEC-005 Nr. 3), auch `RETIRED`: Ein Replikat lädt ihn dafür aus dem Katalog,
    der jeden Stand hält, an den eine Instanz in `RUNNING` gebunden ist. Fehlt der Snapshot, bricht die Auswertung nach
    SPEC-027 ab.
-3. **Provisionierungszustand:** Zustandsmaschine und Port liegen im IAM-Modul `open-iam-provisioning` (SPEC-110,
+3. **Provisionierungszustand:** Die Zustandsmaschine liegt im IAM-Modul `open-iam-provisioning`, der Port in
+   `open-iam-api` (SPEC-110,
    SPEC-093). Ein Auftrag trägt genau einen Zustand aus der geschlossenen Menge `PENDING`, `IN_PROGRESS`, `RETRYABLE`,
    `RECONCILING`, `VERIFIED`, `QUARANTINED`, `DISCARDED`. `IN_PROGRESS` beginnt mit der Übernahme durch einen Worker und
    umfasst Vorprüfung, Vorab-Abgleich, `apply` und Verifikation; der Worker hält den Auftrag mit einer Lease der Dauer
@@ -11208,8 +11212,8 @@ Die Connector-Artefakte stehen in der IAM-Artefaktmatrix (SPEC-110): `open-iam-c
 1. Ein Connector-Artefakt ist ein Adapter mit optionaler Einbindung und nie Pflichtabhängigkeit eines IAM-Moduls oder
    des Kerns; es hängt nur auf den Port `ProvisioningTarget` (SPEC-093) und veröffentlichte Ports.
 2. Client-Bibliotheken der Ziele (SCIM-, LDAP-, Cloud-SDK-Bibliotheken, JDBC-Treiber) sind Abhängigkeiten allein des
-   jeweiligen Connector-Artefakts bzw. der Anwendung; weder BLF-Kern noch IAM-Domänenmodul noch `blf-bom` führen sie
-   (SPEC-061, SPEC-076); `ARCH-NEG-10` (SPEC-082) weist den Verstoß nach.
+   jeweiligen Connector-Artefakts bzw. der Anwendung; weder BLF-Kern noch IAM-Modul der Anwendungsschicht noch `blf-bom`
+   führen sie (SPEC-061, SPEC-076); `ARCH-NEG-10` (SPEC-082) weist den Verstoß nach.
 3. `blf-persistence-postgresql` (SPEC-107) ist der Persistenzadapter des Frameworks und kein Provisionierungsziel; der
    JDBC-Connector ist ein davon getrennter Adapter.
 4. Jedes Connector-Artefakt trägt SBOM und Provenance wie jedes veröffentlichte JAR (SPEC-106); die
@@ -17712,8 +17716,8 @@ bestückt ist und was sie nachweist. Festlegungen des Frameworks stehen nicht hi
 Framework.
 
 ### SPEC-187 — Referenzbestückung der Referenzanwendung
-Die Referenzanwendung nutzt die folgenden Produkte. Der BLF-Kern und die IAM-Domänenmodule kennen keines davon
-(SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Die
+Die Referenzanwendung nutzt die folgenden Produkte. Der BLF-Kern und die IAM-Module der Anwendungsschicht kennen keines
+davon (SPEC-061, SPEC-076, `ARCH-NEG-01`); jedes Produkt steht hinter einem Port und ist als Adapter austauschbar. Die
 Produktbindung der Adapter-Module und die Bestückung weiterer Kompositionen steht in SPEC-298.
 1. **Web-Framework:** Ktor, für den REST-Driving-Adapter (SPEC-129) der Referenzanwendung
    (SPEC-298 Nr. 1).
@@ -17928,3 +17932,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | Such- und Konto-Basen der Verweisfunktionen in den `settings` der Zielbindung statt in einem eigenen Feld (`OperatorDeclarations.targetSettings`; eine unvollständige Angabe weist der Aufruf ab; SPEC-357, SPEC-440, SPEC-501, `SEC-83`); der Kern hängt von keinem IAM-Modul ab, neutrale Begriffe sind zulässig (SPEC-025, SPEC-279); Überschreitung eines Schwellwerts als Befund (SPEC-077); Pins dessen, was der Build selbst bezieht (SPEC-487) |
 | 2026-12-01 | Vergleich der gemeldeten Versionen der Build-Werkzeuge als Gate `make build-tools-verify` (SPEC-487) |
 | 2026-12-01 | Port-Module und Domain-Modelle: `blf-api` und `open-iam-api` deklarieren alle Ports (SPEC-279 Nr. 2 e), `HEX-05`, `ARCH-NEG-17`); `IdentitySource`, `ProvisioningTarget` und `TargetReferences` liegen in `open-iam-api` (SPEC-093, SPEC-110, SPEC-358, SPEC-450, SPEC-501); neues Artefakt `open-iam-domain` als Domain-Modell der IAM-Module (SPEC-100, SPEC-110) |
+| 2026-12-01 | `HEX-05` und `ARCH-NEG-17` gelten für Driving und Driven Ports; Verträge zwischen Modulen der Anwendungsschicht liegen in einem Port-Modul oder beim bereitstellenden Modul (SPEC-279); Domain-Modelle deklarieren keinen Port und setzen keinen Anwendungsfall um, die Fachmodule besitzen ihre Datensätze (SPEC-110, SPEC-279 Nr. 2 e)); Ort des Ports der Provisionierung (SPEC-119 Nr. 3); Begriff „IAM-Modul der Anwendungsschicht“ statt „IAM-Domänenmodul“ |

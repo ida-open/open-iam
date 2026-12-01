@@ -3,5 +3,5 @@ plugins {
 }
 
 dependencies {
-    api(project(":open-iam-provisioning"))
+    api(project(":open-iam-api"))
 }
