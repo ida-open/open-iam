@@ -95,6 +95,48 @@ Fehler, kein Grün. Vor der Einführung von a-check werden die Annahmen aus
 Exit-Codes, Regelnamen, Image, Netzbedarf) am gepinnten Stand geprüft; weicht er ab, greift der Re-Evaluierungs-Trigger
 der ADR.
 
+Plan des Laufs (Schritt 4). Tests: die Fixtures der DoD; ihr Orakel ist `SPEC-082` (Exit 1, Regel-ID, Modul, Datei,
+verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
+
+- **Annahmen aus [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) am Pin `v0.24.0`**
+  (`sha256:188ae45c…`): Befundzeile `pfad:zeile: regel: meldung` auf stdout, Zusammenfassung auf stderr; Exit 0, 1,
+  2 (ungültige Konfiguration ist 2); Regelnamen `core-impurity`, `app-impurity`, `port-impurity`, `lateral-adapter`,
+  `tech-leak`, `wrong-direction` vorhanden; Lauf mit `--network none`; keine eigene JSON- oder JUnit-Ausgabe, die
+  Überführung bleibt nötig. Abweichend von der Beschreibung der ADR trägt der Kern nicht die a-check-Rolle `domain`:
+  `blf-model` und die Kern-Module importieren die Ports aus `blf-api`, und `domain` verbietet das. Der Kern ist `app`,
+  die Port-Module sind `port`; der Import eines IAM-Moduls im Kern erscheint als `wrong-direction` statt
+  `core-impurity`. Das ist Konfiguration, keine abweichende Eigenschaft des Werkzeugs; der Re-Evaluierungs-Trigger
+  greift nicht.
+- **Rollen an einer Stelle:** `tools/repo/architecture/rollen.txt` führt je Gradle-Projekt die Hauptrolle aus
+  `SPEC-279` Nr. 2 und die Module mit zweiter Rolle. Der Prüfaufbau gleicht sie gegen `settings.gradle.kts`, gegen das
+  Verzeichnis der Rolle und gegen die beiden Tabellen in `SPEC-279` Nr. 2 ab; jede Abweichung, ein Modul ohne Rolle und
+  ein Verzeichnis mit `build.gradle.kts` außerhalb der Modulliste ist Exit 2.
+- **Modulgraph** (Gradle, deklarierte Kanten aller produktiven Konfigurationen): Zyklen (`HEX-01`), erlaubte
+  Projektkanten je Modul aus den Matrizen `SPEC-107`/`SPEC-110` (`tools/repo/architecture/kanten.txt`), verbotene
+  Fremdkoordinaten je Rolle (`tools/repo/architecture/technik.txt`). Die Regel-ID folgt aus den Rollen beider Enden
+  (`HEX-01` bis `HEX-05`); Kanten ohne HEX-Regel tragen die Adresse ihrer Festlegung als Regel-ID (`SPEC-061` für die
+  Matrix, `SPEC-076.d`, `.e`, `.f`).
+- **a-check:** `.a-check.yml` mit Schichten je Rolle und je Paket `adapter.driving`/`adapter.driven`, Pin in
+  `a-check.mk` (Form von `d-check.mk`), Gate `a-check-verify` prüft, dass das gepinnte Image vorliegt. Die Überführung
+  bildet Regelname und Rollen auf die Regel-ID ab; ein Befund ohne Zuordnung ist Exit 2.
+- **Bytecode** (ArchUnit als Leser, gepinnt in `gradle/libs.versions.toml`): dieselben Kantenregeln auf Klassenebene
+  samt Paket der zweiten Rolle, Technik-Pakete, `HEX-05` (Schnittstelle außerhalb der Port-Module, die ein anderes
+  Modul implementiert oder aufruft), `SPEC-279` Nr. 2 c). Er läuft nur, wenn Modulgraph und a-check ohne Befund sind,
+  weil die Fixtures sonst nicht übersetzen.
+- **Ausnahmen** in `tools/repo/architecture/ausnahmen.txt` nach `SPEC-080`; abgelaufen ist Exit 1 mit `exceptionId` im
+  Bericht, unvollständig, scope-fremd oder für `HEX-02` im Kern ist Exit 2.
+- **Bericht:** `build/reports/architecture-check/` mit JSON und JUnit XML; die Prüfmenge (Module, Kanten, Dateien,
+  Klassen) steht darin, ein leerer Modulsatz ist Exit 2.
+- **Ablauf:** `tools/repo/architecture-check.sh` fährt a-check, dann Gradle (`gradle.sh architecture`) und liest den
+  Status des Berichts. `tools/repo/architecture-fixtures.sh` kopiert den Baum je Fixture, legt die Overlay-Dateien aus
+  `tools/repo/architecture/fixtures/<id>/` darüber und prüft Exit-Code und erwartete Zeilen; dazu eine Gegenprobe mit
+  gültiger Ausnahme (Exit 0).
+- **Targets** in `repo.mk` als angehängter Block: `architecture-check` und `a-check-verify` in `GATE_CHECKS`,
+  `architecture-fixtures` als Gate; Zeilen in `harness/README.md` §Sensors.
+- **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
+  Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
+  draußen (§1).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -129,6 +171,13 @@ dasteht.
 - Die zweite Rolle je Paket (`SPEC-279` Nr. 2) lässt sich mit dem gewählten Werkzeug nicht prüfen. — **Ausgang:** bei
   Closure.
 - Die Rollentabelle im Prüfaufbau und in der Spezifikation laufen auseinander. — **Ausgang:** bei Closure.
+- Modulzuschnitt aus `slice-039` noch nicht reviewt; ein HIGH im Review zieht Regeln von `slice-004` nach.
+  — **Ausgang:** bei Closure.
+- Die Quellen hängen an `open-iam-identity`, die Connectoren an `open-iam-provisioning`; nach `SPEC-110` und
+  `SPEC-150` Nr. 1 ist das verboten, und die Modulgraph-Regel wird auf diesem Stand rot. — **Ausgang:** bei Closure.
+- `HEX-05` („Ports nur in `blf-api`/`open-iam-api`“) trifft die Schnittstellen `AssignmentGate` und `AccessGate`, die
+  die Spezifikation in `open-iam-access` deklariert und `open-iam-governance` aufruft. — **Ausgang:** bei Closure.
+- „IAM-Domänenmodul“ in `ARCH-NEG-10` ist mehrdeutig (Fachmodule oder `open-iam-domain`). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
