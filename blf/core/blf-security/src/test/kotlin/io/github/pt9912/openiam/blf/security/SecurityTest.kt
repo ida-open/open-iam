@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.model.Sha256
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.lang.reflect.Proxy
 import java.time.Instant
 import java.util.UUID
 
@@ -87,6 +88,15 @@ class SecurityTest {
             listOf(ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_UNAVAILABLE),
             codes,
         )
+    }
+
+    @Test
+    fun `eine Policy, die null liefert, ist POLICY_UNAVAILABLE`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val silent = Proxy.newProxyInstance(PolicyPort::class.java.classLoader, arrayOf(PolicyPort::class.java)) { _, _, _ ->
+            null
+        } as PolicyPort
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { step(silent).authorize(tx, caller, question) }.code)
     }
 
     @Test

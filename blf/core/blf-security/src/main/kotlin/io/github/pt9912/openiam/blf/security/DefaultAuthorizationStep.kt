@@ -57,11 +57,13 @@ class DefaultAuthorizationStep(
         val subject = Subject(caller.principal, systemRoles = emptySet())
         val decisions = questions.map { question ->
             val request = PolicyRequest(caller.tenantId, question.action, subject, caller.call, question.resource)
-            try {
+            // Eine Umsetzung in Java kann null liefern; das gilt wie eine Ausnahme als unbekannte Antwort.
+            val decision: PolicyDecision? = try {
                 policy.decide(view, request)
             } catch (failure: RuntimeException) {
-                PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+                null
             }
+            decision ?: PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
         }
         questions.zip(decisions).forEach { (question, decision) ->
             when (decision.outcome) {

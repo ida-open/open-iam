@@ -186,6 +186,21 @@ class ObjectComponentTest {
     }
 
     @Test
+    fun `correlationId ausserhalb der UUID-Form weist vor jedem Zugriff ab, ohne Ereignis und ohne den Wert`() {
+        val name = "Ada Lovelace <ada@example.org>"
+        val forms = listOf(name, "x".repeat(100_000), UUID.randomUUID().toString().uppercase(), "")
+        forms.forEach { correlationId ->
+            val error = assertThrows<BlfException> {
+                component.create(writer.copy(correlationId = correlationId), ObjectCreation("c-1", "identity", emptyMap()))
+            }
+            assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, error.code)
+            assertTrue(error.message.orEmpty().length < 100)
+        }
+        assertEquals(0, unitOfWork.attempts)
+        assertTrue(state.audit.isEmpty() && state.outbox.isEmpty())
+    }
+
+    @Test
     fun `veraltete erwartete Version ist OBJECT_VERSION_CONFLICT`() {
         val created = create()
         val error = assertThrows<BlfException> {

@@ -125,7 +125,10 @@ class ObjectComponent(
     /**
      * Prüft ohne Zugriff auf die Datenhaltung: Mandantenkontext und Form der Kennungen (SPEC-440 Nr. 5). Eine `typeId`
      * oder `attributeId` außerhalb der Form nach SPEC-253 Nr. 2 weist ohne Audit-Ereignis ab; in ein Ereignis gelangt
-     * damit allein eine Kennung dieser Form (SPEC-123 f)).
+     * damit allein eine Kennung dieser Form (SPEC-123 f)). Die `correlationId` ist eine UUID in Kleinschreibung
+     * (SPEC-042 h), SPEC-460 Nr. 4); eine andere Form weist ebenso ab, und ihr Wert steht in keiner Meldung.
+     *
+     * Grenze: ohne die Form nach `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494).
      */
     private fun checkForm(
         context: SecurityContext,
@@ -135,6 +138,9 @@ class ObjectComponent(
     ): TenantId {
         val tenant = context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING)
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
+        if (!CORRELATION_ID.matches(context.correlationId)) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "correlationId hat nicht die Form nach SPEC-042 h)")
+        }
         if (commandId != null && !COMMAND_ID.matches(commandId)) {
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "commandId hat nicht die Form nach SPEC-443 Nr. 1")
         }
@@ -289,6 +295,7 @@ class ObjectComponent(
         const val AUDIT_UPDATE = "OBJECT_UPDATE"
 
         private val COMMAND_ID = Regex("[A-Za-z0-9_.:-]{1,128}")
+        private val CORRELATION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
         /** `typeId` und `attributeId`: `[a-z][a-z0-9_]*` mit höchstens `IDENTIFIER_MAX_LENGTH` = 40 Zeichen (SPEC-262). */
         private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")

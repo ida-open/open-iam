@@ -135,7 +135,9 @@ Zuschnitt aufsetzen können:
      `SPEC-386` Nr. 6, auch in der Transaktion einer Abweisung (`SPEC-442` Nr. 1 c)), Relationen, Regeln,
      Pseudonymisierung, Eindeutigkeit, Ableitung der Schemadatei (`SPEC-256`), Migrationsschritt (`SPEC-282`), Modelle
      der Policy (`SPEC-384`), Typdeklaration per Annotation (`SPEC-253`), Zuordnung der Identität (`SPEC-346`) und
-     Systemrollen (`SPEC-382` Nr. 3); `CauseSet` führt allein den Principal als freie Art, nicht `origins` aus
+     Systemrollen (`SPEC-382` Nr. 3), das Log der Ablehnungen ohne Audit-Ereignis (`SPEC-123` e), `SPEC-128`), die Form
+     der Korrelationskennung nach `CORRELATION_ID_TOKEN_MAX_LENGTH` (`SPEC-494`; geprüft wird die UUID-Form);
+     `CauseSet` führt allein den Principal als freie Art, nicht `origins` aus
      `CauseOrigin` mit `actors` (`SPEC-402` Nr. 1 und 2).
 
 ## 4. Trigger
