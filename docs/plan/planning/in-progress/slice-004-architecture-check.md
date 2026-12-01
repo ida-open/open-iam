@@ -105,8 +105,7 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
   Überführung bleibt nötig. Abweichend von der Beschreibung der ADR trägt der Kern nicht die a-check-Rolle `domain`:
   `blf-model` und die Kern-Module importieren die Ports aus `blf-api`, und `domain` verbietet das. Der Kern ist `app`,
   die Port-Module sind `port`; der Import eines IAM-Moduls im Kern erscheint als `wrong-direction` statt
-  `core-impurity`. Das ist Konfiguration, keine abweichende Eigenschaft des Werkzeugs; der Re-Evaluierungs-Trigger
-  greift nicht.
+  `core-impurity`. Ob das den Re-Evaluierungs-Trigger der ADR berührt, entscheidet der Architect (§6).
 - **Rollen an einer Stelle:** `tools/repo/architecture/rollen.txt` führt je Gradle-Projekt die Hauptrolle aus
   `SPEC-279` Nr. 2 und die Module mit zweiter Rolle. Der Prüfaufbau gleicht sie gegen `settings.gradle.kts`, gegen das
   Verzeichnis der Rolle und gegen die beiden Tabellen in `SPEC-279` Nr. 2 ab; jede Abweichung, ein Modul ohne Rolle und
@@ -145,6 +144,21 @@ verletzte Abhängigkeit), die Exit-Codes folgen `SPEC-121` Nr. 4.
   Verzeichnisse und `composition_root` von `.a-check.yml`; die Port-Schichten in `.a-check.yml` nennen das Modul,
   sonst weist `port-locality` jeden Import eines Kern-Ports aus den IAM-Modulen ab (a-check-Regel, die die Überführung
   nicht zuordnet: Exit 2).
+- **Nachtrag aus dem Review von `slice-004`:**
+  - F-1: Die Überführung bildet a-check-Befunde allein auf `HEX-01` bis `HEX-05` ab, nach den Rollen beider Enden;
+    ohne HEX-Regel ist der Befund ein Werkzeugfehler (Exit 2, wie
+    [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md) es festlegt). Die Kanten in `.a-check.yml`
+    folgen darum den HEX-Regeln, nicht der Matrix: eine Schicht für die vier Fachmodule, Kanten nach innen erlaubt;
+    die Rollen der Schichten bleiben. `SPEC-061` und `SPEC-076.*` vergibt allein der Modulgraph; der Bytecode vergibt
+    ebenfalls nur HEX-IDs. `ARCH-NEG-18` führt darum die Projektkante mit ein und wird über den Modulgraph rot.
+  - F-2: Kommentar zu den Port-Schichten in `.a-check.yml` im Indikativ.
+  - F-4: `technik.txt` folgt den Klassen aus `SPEC-061`, `SPEC-076` a) und c) und `HEX-02` (Frameworks,
+    Datenbanktreiber und Persistenz, Messaging, Workflow-Engines, Telemetrie-Clients und Exporter der Anbieter,
+    Client-Bibliotheken der Ziele samt JNDI); neuer Besitzer `keiner` für die Exporter der Anbieter. Gegenproben:
+    MySQL-Treiber im Kern, JNDI im Kern, Datadog in einem Fachmodul.
+  - F-6: Die Regel für Schnittstellen eines Adaptermoduls nimmt die Komposition aus (`SPEC-279` Nr. 5); Fixtures für
+    beide Fälle.
+  - F-5: die Grenze der Port-Erkennung in `harness/sensors/architecture-check.md`.
 - **Grenzen dieses Laufs:** Driving und Driven Ports unterscheidet die Prüfung nicht (`HEX-03` prüft die Kante zum
   Driven Adapter und seiner Technik, nicht den Aufruf eines Driven Ports); `HEX-06` und `SPEC-279` Nr. 2 d) bleiben
   draußen (§1).
@@ -190,6 +204,9 @@ dasteht.
 - `HEX-05` („Ports nur in `blf-api`/`open-iam-api`“) trifft die Schnittstellen `AssignmentGate` und `AccessGate`, die
   die Spezifikation in `open-iam-access` deklariert und `open-iam-governance` aufruft. — **Ausgang:** bei Closure.
 - „IAM-Domänenmodul“ in `ARCH-NEG-10` ist mehrdeutig (Fachmodule oder `open-iam-domain`). — **Ausgang:** bei Closure.
+- Offen beim Architect: F-3 (a-check-Rolle `app` statt `domain` für den Kern, Regel-ID ohne a-check-Regelname,
+  Re-Evaluierungs-Trigger von [ADR-0014](../../adr/0014-solid-und-architecture-fitness-functions.md)), F-5 (Erkennung
+  der Ports am Namen) und F-11 aus dem Review von `slice-004`. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
