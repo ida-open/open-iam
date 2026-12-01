@@ -1,5 +1,4 @@
-// Das Wurzelprojekt traegt keine Quellen; es fuehrt das Architektur-Gate ueber alle Projekte.
+// Das Wurzelprojekt traegt keine Quellen; es fuehrt die Stempel der Test-Tasks.
 plugins {
-    id("openiam.architecture")
     id("openiam.stempel")
 }

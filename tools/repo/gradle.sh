@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
-# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|architecture
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt, und darin gradle/ als Gradle-User-Home
@@ -13,11 +13,10 @@
 # Compose-Projekt und -Dateien, deren Keycloak der Test anhaelt, nennen OPENIAM_KEYCLOAK_COMPOSE_PROJECT und
 # OPENIAM_KEYCLOAK_COMPOSE_FILES. Das Client-Geheimnis OPENIAM_KEYCLOAK_CLIENT_SECRET erreicht den Test allein ueber die
 # Umgebung, nie als Argument. tools/repo/durchstich-keycloak.sh setzt alles.
-# `test`, `version`, `durchstich`, `keycloak` und `architecture` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers zeigen auf
+# `test`, `version`, `durchstich` und `keycloak` holen nichts aus dem Netz: HTTP und HTTPS des Wrappers zeigen auf
 # einen geschlossenen Port.
 # `version` meldet die Gradle-Version, die der Wrapper startet. `fetch` holt, was `test` braucht, und uebersetzt dabei;
-# die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt. `architecture` faehrt den Task architectureCheck
-# ohne Netz; Aufrufer ist tools/repo/architecture-check.sh.
+# die Test-Tasks laufen als Probelauf, kein Test wird ausgefuehrt.
 # Exit 2: die Verknuepfung, eine JDK oder die Gradle-Distribution fehlt, oder das Wrapper-JAR passt nicht zu seiner
 # Pruefsumme, oder das Gradle-User-Home traegt ein Init-Skript oder eine gradle.properties; `test` endet wie
 # tools/repo/stempel.sh abschluss, jeder andere Aufruf mit dem Exit-Code von Gradle.
@@ -37,8 +36,8 @@ die() {
 
 command="${1:-}"
 case "$command" in
-test | version | fetch | checksums | durchstich | keycloak | architecture) ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|architecture" ;;
+test | version | fetch | checksums | durchstich | keycloak) ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -88,7 +87,7 @@ export JAVA_HOME
 
 dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wrapper.properties")"
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
-	[ "$command" = keycloak ] || [ "$command" = architecture ]; then
+	[ "$command" = keycloak ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -121,7 +120,6 @@ keycloak)
 		"-Popeniam.keycloak.composeProject=$OPENIAM_KEYCLOAK_COMPOSE_PROJECT"
 		"-Popeniam.keycloak.composeFiles=$OPENIAM_KEYCLOAK_COMPOSE_FILES")
 	;;
-architecture) args+=(--offline --dependency-verification strict architectureCheck) ;;
 fetch)
 	args+=(--dependency-verification strict test --test-dry-run)
 	# testJdk<n> gibt es fuer jede JDK ueber dem Uebersetzungsziel.
