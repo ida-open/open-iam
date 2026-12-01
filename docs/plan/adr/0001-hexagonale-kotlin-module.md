@@ -1,6 +1,6 @@
 # ADR-0001: Hexagonale Kotlin-Module
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-29
 
@@ -121,3 +121,4 @@ wenn ein weiteres Modul eine zweite Rolle braucht, sodass die Liste der Teilents
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-10-23 | Proposed | — |
+| 2026-12-01 | Accepted | — |

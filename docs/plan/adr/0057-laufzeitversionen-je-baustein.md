@@ -1,6 +1,6 @@
 # ADR-0057: Laufzeitversionen je Baustein
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-29
 
@@ -86,3 +86,4 @@ Integration, deren Anwendungsframework sie verlangt**.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-28 | Proposed | — |
+| 2026-12-01 | Accepted | — |

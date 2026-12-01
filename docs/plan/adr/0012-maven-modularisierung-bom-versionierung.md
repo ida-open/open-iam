@@ -1,6 +1,6 @@
 # ADR-0012: Maven-Modularisierung, BOM und Versionierung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-29
 
@@ -212,3 +212,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-23 | Proposed | — |
+| 2026-12-01 | Accepted | — |

@@ -1,6 +1,6 @@
 # ADR-0063: Gepinnte Werkzeuge für Build und Gates, Testumgebungen mit Docker Compose
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-29
 
@@ -86,3 +86,4 @@ Erneut prüfen, wenn
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-29 | Proposed | — |
+| 2026-12-01 | Accepted | — |

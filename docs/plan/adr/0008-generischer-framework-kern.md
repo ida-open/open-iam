@@ -1,6 +1,6 @@
 # ADR-0008: Generischer Framework Kern
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-11-20
 
@@ -79,7 +79,8 @@ Die Freiheit des Kerns von Frameworks, Adaptern und technischen Clients folgt au
   für alle Anwendungen; die Versionierungs- und Kompatibilitätspolitik
   ([`SPEC-200`](../../../spec/specification.md#3-defaults-und-konstanten)) bindet sie: ab 1.0 ist jeder Bruch in einer
   Minor- oder Patch-Version ein Gate-Fehler.
-- Negativ: Der Kern bietet keine IAM-Fachfunktionen; sie entstehen in den IAM-Modulen auf den generischen Ports.
+- Negativ: Der Kern bietet keine IAM-Fachfunktionen; sie entstehen in den IAM-Modulen auf den generischen Ports. Die
+  Autorisierung des Frameworks im Kern (`blf-policy`) ist in diesem Sinn keine IAM-Fachfunktion.
 - Negativ: Ob ein Begriff in einem Kern-Vertrag neutral ist, entscheidet kein Gate; die Gates sehen Abhängigkeiten und
   Importe, den Wortlaut der Verträge beurteilt das Review.
 - Folgepflicht: Das Happy-Path-Szenario von
@@ -109,3 +110,4 @@ erreicht).
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-11-20 | Proposed | — |
+| 2026-12-01 | Accepted | — |
