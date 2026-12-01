@@ -746,6 +746,8 @@ Ausschluss der Beteiligten.
 - Ihr Mandant führt Personen und Beschäftigungsverhältnisse in Employee Central. Das gilt auch für das
   Zurückschreiben.
 - Die [Rechte im Quellsystem sind begrenzt](betrieb-rechte-im-ziel.md#rechte-im-quellsystem-begrenzen) (Pflicht).
+- Der [OAuth-Client ist an die technische Identität
+  gebunden](betrieb-rechte-im-ziel.md#oauth-client-an-die-technische-identität-binden) (Pflicht).
 - Ein Schlüsselpaar, dessen Zertifikat in SAP SuccessFactors für Ihre Anwendung registriert ist; der private Schlüssel
   liegt in Ihrer Secret-Verwaltung. Eine etwaige IP-Beschränkung lässt Ihre Server zu.
 - Die Anwendung bindet `open-iam-source-successfactors` ein.
@@ -762,10 +764,15 @@ Ausschluss der Beteiligten.
    [jeder Quelle](#eine-führende-quelle-anbinden). Jede Spalte ist eine
    [Feldadresse](#nachschlagen-feldadressen-in-sap-successfactors), das Korrelationsmerkmal üblicherweise
    `EmpEmployment.personIdExternal`.
-4. Wählen Sie das Feld für das Austrittsdatum. Es zählt als **letzter Tag**. `EmpEmployment.lastDateWorked` ist der
+4. Wählen Sie das Feld für das Austrittsdatum. Es zählt als **letzter Tag**. Gleich welches Feld Sie wählen, auch ein
+   eigenes: Ein Austrittsdatum entsteht nur, wenn **jedes** Beschäftigungsverhältnis der Person darin eines trägt. Das
+   Feld muss je Beschäftigungsverhältnis geführt sein. `EmpEmployment.lastDateWorked` ist der
    letzte Arbeitstag, kann aber leer sein; `EmpEmployment.endDate` ist das Beendigungsdatum. Prüfen Sie, was bei Ihnen
    darin steht.
 5. Prüfen Sie mit einem [Probelauf](#einen-lauf-der-quelle-ausführen-und-freigeben).
+
+**Bewerber:** Beschäftigungsverhältnisse aus dem Onboarding, deren Einstellung nicht abgeschlossen ist
+(`hiringNotCompleted`), liest die Quelle nicht. Prüfen Sie das mit einem Bewerber im Test-Mandanten.
 
 **Vor dem produktiven Einsatz an einem Test-Mandanten prüfen:** Das Framework ist allein gegen eine Nachbildung der
 Schnittstelle geprüft. Legen Sie eine künftig eintretende Person, eine ausgetretene, einen künftigen Austritt, eine
@@ -778,7 +785,7 @@ Sie es erwarten.
 
 | Fehlerbild | Ursache und Abhilfe |
 |---|---|
-| `SOURCE_UNAVAILABLE` | Bindung, Schlüssel, Rechte, IP-Beschränkung oder Ratengrenze prüfen; auch eine Entität, die sich nicht vollständig seitenweise lesen lässt |
+| `SOURCE_UNAVAILABLE` | Bindung, Schlüssel, Rechte, IP-Beschränkung oder Ratengrenze prüfen; auch eine Entität, die sich nicht vollständig seitenweise lesen lässt, ein nicht lesbares `hiringNotCompleted`, kein einziges Beschäftigungsverhältnis oder ein Mandant ohne Employee Central |
 | `SOURCE_COLUMN_MISSING` | Objekt oder Feld gibt es im Mandanten nicht; nach Änderungen am Datenmodell die Metadaten der Schnittstelle auffrischen (`refreshMetadata`) |
 | `SOURCE_LIMIT_EXCEEDED` | Zu große Menge; es wurde nichts geändert |
 | Datensatz `INVALID` | Die Angabe ist nicht eindeutig: mehrere passende Sätze oder mehrere laufende Beschäftigungsverhältnisse ohne vorrangiges |
@@ -795,11 +802,16 @@ nicht aus demselben Augenblick. Generische Objekte ohne gleichbleibende Seitenfo
 
 **Wann:** wenn etwa die dienstliche E-Mail-Adresse oder der Benutzername im Personalsystem stehen soll. Geändert werden
 allein Angaben **vorhandener** Personen und Benutzer. Es wird nie jemand angelegt, deaktiviert oder gelöscht und nie ein
-Wert entfernt; Sperre und Austritt bewirken dort nichts.
+Wert entfernt; Sperre und Austritt bewirken dort nichts. Bewerber mit nicht abgeschlossener
+Einstellung und inaktive Benutzer werden nicht beschrieben. Ohne Employee Central scheitern Aufträge und
+Bestandsaufnahme.
 
 **Voraussetzungen:**
 
 - Die [Rechte im Ziel sind begrenzt](betrieb-rechte-im-ziel.md#sap-successfactors-successfactors) (Pflicht).
+- Ein eigener, nicht der Quelle gehörender
+  [OAuth-Client ist an diese Identität
+  gebunden](betrieb-rechte-im-ziel.md#oauth-client-an-die-technische-identität-binden) (Pflicht).
 - Kein anderer Abgleich in SAP SuccessFactors (etwa ein HRIS-Sync) überschreibt die Felder, die Sie schreiben.
 - Die Anwendung bindet `open-iam-connector-successfactors` ein.
 
@@ -834,7 +846,7 @@ das Ziel nicht; die zweite der beiden Konfigurationen wird abgewiesen. Zwei Arte
 | `CONNECTOR_CONFIGURATION_INVALID` | Gesperrtes oder nicht freigeschaltetes Feld, nicht schreibbares Objekt oder Kreislauf mit einer Quelle |
 | `TARGET_DEFINITION_MISSING` | Keine Person bzw. kein Benutzer zum Abgleichsmerkmal, oder Objekt oder Feld fehlt im Mandanten |
 | `MAPPING_VIOLATION` | Objekt nicht schreibbar, Auswahl nennt nicht alle Schlüssel, oder beim Anlegen eines Satzes fehlt ein Pflichtfeld |
-| `OPERATION_UNSUPPORTED` | Das Feld ist im Mandanten nicht änderbar |
+| `OPERATION_UNSUPPORTED` | Das Feld ist im Mandanten nicht änderbar, oder der Benutzer ist inaktiv |
 | `OPERATION_REJECTED` | SAP SuccessFactors lehnt den Wert ab; andere Sätze desselben Auftrags können geschrieben sein |
 | `MATCH_AMBIGUOUS` | Mehrere Personen oder mehrere Beschäftigungsverhältnisse ohne vorrangiges |
 | `INSUFFICIENT_RIGHTS` | Der technischen Identität fehlt das Recht am Feld |

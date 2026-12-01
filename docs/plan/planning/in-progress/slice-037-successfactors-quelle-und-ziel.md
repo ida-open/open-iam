@@ -18,7 +18,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md),
 [ADR-0024](../../adr/0024-testumgebungen-der-cloud-ziele.md).
 
-**Berührte Spec-Stellen:** `SPEC-107`, `SPEC-110`, `SPEC-356` bis `SPEC-359`, `SPEC-452`.
+**Berührte Spec-Stellen:** neu `SPEC-505` bis `SPEC-509`,
+[LH-FA-53](../../../../spec/lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) und
+[LH-FA-54](../../../../spec/lastenheft.md#lh-fa-54--sap-successfactors-als-provisionierungsziel) als Verfeinerung;
+geändert `SPEC-057`, `SPEC-067`, `SPEC-110`, `SPEC-113`, `SPEC-121`, `SPEC-125`, `SPEC-137` bis `SPEC-141`, `SPEC-150`,
+`SPEC-155`, `SPEC-212`, `SPEC-225`, `SPEC-234`, `SPEC-279`, `SPEC-280`, `SPEC-299`, `SPEC-307`, `SPEC-356` bis
+`SPEC-359`, `SPEC-365`, `SPEC-408`, `SPEC-450` bis `SPEC-453`, `SPEC-500`; Sicht `ARC-113`, `ARC-114`.
 
 **Verantwortlich:** Claude Code (Zweig `main`)
 
@@ -47,6 +52,19 @@ Festlegungen der ausführenden Session, dem Nutzer genannt, widerrufbar:
 - Kein Kreislauf: Was die Quelle führt, schreibt der Connector nicht, und was er schreibt, führt die Quelle nicht.
 - Anmeldung allein über OpenID Connect oder OAuth 2.0.
 - Testumgebung ist eine Attrappe, bis es einen Test-Mandanten gibt.
+
+Festlegungen der ausführenden Session im Lauf, widerrufbar; der Nutzer kann widersprechen:
+
+- Abschwächungen im Lastenheft, allein für SAP SuccessFactors mit dem ausgelieferten Connector:
+  [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) (seine Konten hindern das Löschen
+  einer Identität in `DELETED` nicht),
+  [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) (Gründe und Löschfrist wirken dort
+  nicht, auch nicht die Sicherheitssperre) und
+  [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) (das Entfernen eines Werts ist dort kein
+  erfasster Entzug).
+- Voraussetzung ist ein Mandant mit Employee Central (Empfehlung der Session): Grundmenge, Eintritt, Austritt und der
+  Ausschluss von Angehörigen und Bewerbern stützen sich auf dessen Objekte. Ohne sie scheitern Lauf, Auftrag und
+  Bestandsaufnahme; ein leerer Erfolg entsteht nicht.
 
 Beleg: SAP SuccessFactors API Reference Guide, Stand 2H 2026 (2026-11-13), abgerufen 2026-12-01 von
 <https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf>:

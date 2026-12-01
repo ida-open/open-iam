@@ -363,4 +363,85 @@ S. 736:
   The entity contains information such as the termination date, possibility of rehire, payroll information and so on.
   HRIS Element Information
 
-Stellen: 86, nicht gefunden: 0
+S. 19:
+  Bind to Users (Optional) You can enable this option to restrict the access
+  of the application to specific users including business users
+  and technical users.
+
+S. 20:
+  A business user in this context is a user who has permis-
+  sions to call SAP SuccessFactors APIs for integration
+  purposes.
+
+S. 20:
+  A technical user is a system-generated user created for
+  integrating SAP SuccessFactors with other SAP prod-
+
+S. 20:
+  The binding of business users and technical users works as
+  follows:
+  • If you don't bind any user to the application, all business
+  users can request OAuth tokens but technical users
+  can't.
+  • If you bind both business users and technical users to
+  the application, only these users can request OAuth to-
+  kens.
+  • If you bind only technical users to the application, these
+  technical users and any business user can request
+  OAuth tokens.
+  • If you bind only business users to the application, only
+  these users can request OAuth tokens.
+   Note
+  Contact your system administrator or Technical Support
+
+S. 738:
+  hiringNotCompleted This field indicates whether the employment record belongs to
+  an employee or a candidate created in Onboarding. Possible
+  values are:
+  • true: The user hasn't completed the onboarding proc-
+  ess. The employment record belongs to a candidate cre-
+  ated in Onboarding.
+  • false: The user has completed the onboarding process.
+  The employment record belongs to an employee.
+   Note
+  This field is always "false" for the employment records
+  created via Add New Employee. You cannot access these
+  employment records saved in the draft status via APIs.
+
+S. 738:
+  Instead of granting access full access to the Employee Central
+  HRIS OData API through the Employee Central HRIS OData API
+  (read-only) permission, you can grant field-level access to just
+  the hiringNotCompleted property. To do so, assign the
+  User Permissions Employee Data Employment Details
+  Hiring Not Completed permission with View selected.
+  customString1, customString2, customString3 These three properties are filterable. You can use them as fil-
+
+S. 741:
+  This query retrieves employment records for the candidates created in Onboarding:
+  Request
+  Operation Query
+  HTTP Method GET
+  URI https://<API-Server>/odata/v2/
+  EmpEmployment?
+  $format=JSON&$filter=hiringNotCompleted eq
+  'true'&$select=personIdExternal,userId,hir
+
+S. 460:
+  status The following statuses are available for users: • General User Permission
+  • t (active): Active users. Company Info Access User
+  • f (inactive): Inactive users. Search
+  • T (active_external): Active external users for • Employee Data Employee
+  360 Review. Profile Status
+  • F (inactive_external): Inactive external users
+
+S. 505:
+  User statuses inactive(f) and inactive_external (F) indicate that the users are inactive. By default, you can't
+  create or update inactive users through the User OData entity directly. To be able to do so, you must include one of
+  the following parameters in your request:
+
+S. 506:
+  • Parameter processInactiveEmployees
+  This parameter supports Upsert, Insert, and Update operations. When used in conjunction with $batch, you
+
+Stellen: 96, nicht gefunden: 0

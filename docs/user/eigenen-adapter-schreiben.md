@@ -344,13 +344,17 @@ Ein Port liegt in einem Kern-Modul oder im IAM-Modul seiner Fachlichkeit, nie in
   nur mit der [Abweichung](betrieb-messaging.md#mit-weniger-als-drei-knoten-arbeiten-abweichung). Der Adapter weicht
   nie aus eigener Einstellung ab. Ob Ihre Prüfung vollständig ist, verantworten Sie.
 - `IdentitySource`: die Quelle vollständig oder gar nicht liefern; Typen und Werte prüft das Framework. Einen
-  Datensatz, dessen Werte Sie nicht eindeutig bestimmen können, kennzeichnen Sie mit `defect`. Liest Ihre Quelle ein
+  Datensatz, dessen Werte Sie nicht eindeutig bestimmen können, kennzeichnen Sie mit `defect`. `open` nennt Ihnen mit
+  `exitDateColumn`, welche Spalte das Austrittsdatum ist: Führt Ihre Quelle mehrere Beschäftigungen je Person, liefern
+  Sie dort nur einen Wert, wenn jede einen trägt. Liest Ihre Quelle ein
   System, in das auch ein Ziel schreibt, nennen Sie in `fieldKeys` die gelesenen Angaben, sonst erkennt das Framework
   keinen Kreislauf.
 - `ProvisioningTarget`: `targetType`, `checkMapping`, `readState`, `apply`, `listAccounts`.
-  - Legt Ihr Ziel nie an, deaktiviert und löscht nie, melden Sie `changeOnly`: Der Lebenszyklus wirkt dann dort
-    nicht, und seine Konten hindern das Löschen nicht. Nennen Sie in `writtenFields` die geschriebenen Angaben, wenn
-    eine führende Quelle dasselbe System liest.
+  - Der Lebenszyklus wirkt an Ihrem Ziel wie an jedem: Kennt es kein Deaktivieren, verlangt ein Auftrag den Entzug der
+    Zuordnungen, und verwaltete Konten hindern das Löschen einer Identität. Die Ausnahmen für SAP SuccessFactors gelten
+    allein für den ausgelieferten Connector; melden lässt sich dafür nichts, und seinen `targetType`
+    `successfactors` wie die der übrigen ausgelieferten Connectoren verwenden Sie nicht. Nennen Sie in `writtenFields`
+    die geschriebenen Angaben, wenn eine führende Quelle dasselbe System liest.
   - `checkMapping` prüft rein, ohne Verbindung, was nur Sie kennen (Klassen, Felder, Arten, `scope`, Eigentumsnachweis)
     und nennt je Verstoß den Feldpfad ohne Wert. Bildet Ihr Ziel die externe Kennung oder den Namen eines Objekts aus
     weiteren Feldern als Abgleichsmerkmal, `namingAttribute` und JDBC-Schlüsselspalten, nennen Sie diese in

@@ -46,6 +46,30 @@ keine weiteren Rechte hat. Für AWS IAM, AWS IAM Identity Center, Azure RBAC und
 SAP SuccessFactors sagt das Framework keine Begrenzung durch das Ziel zu. Emulationen belegen die Begrenzung im Ziel
 nicht.
 
+## OAuth-Client an die technische Identität binden
+
+**Wann:** vor dem Anbinden von SAP SuccessFactors, als Quelle und als Ziel. **Pflichtkonfiguration des Betreibers.**
+
+**Warum:** Wer den privaten Schlüssel hat, fordert Token für jeden Benutzer an, den der Client zulässt. Ohne Bindung
+sind das alle Business-Benutzer, auch Personaladministratoren; die begrenzten Rechte der technischen Identität
+schützen dann nicht.
+
+**Begriffe:** Unsere technische Identität ist in SAP SuccessFactors ein **„business user“** mit API-Rechten. Ein
+**„technical user“** ist dort etwas anderes: ein vom System für die Integration mit anderen SAP-Produkten erzeugter
+Benutzer. Tragen Sie keinen ein.
+
+1. Registrieren Sie je einen eigenen Client für die Quelle und für das Zurückschreiben, je mit eigenem Schlüssel.
+2. Schalten Sie in der Registrierung **„Bind to Users“** ein.
+3. Tragen Sie unter „User IDs“ **allein** die Benutzerkennung dieser einen technischen Identität ein. Binden Sie nicht
+   allein „technical users“: Dann dürfte zusätzlich jeder Business-Benutzer Token anfordern.
+4. Kommt das Token von einem Identity Provider oder über OpenID Connect, sorgen Sie dort für dasselbe.
+
+**Erfolg:** Mit dem Schlüssel erhält allein die technische Identität ein Token; eine Anforderung für einen anderen
+Benutzer, etwa im Test-Mandanten für einen Administrator, wird abgewiesen. Das Framework prüft das nicht.
+
+**Wenn es scheitert:** Erhält ein anderer Benutzer ein Token, setzen Sie weder Quelle noch Ziel ein, korrigieren Sie die
+Bindung und tauschen Sie den Schlüssel, wenn er schon in Gebrauch war.
+
 ## Rechte im Quellsystem begrenzen
 
 **Wann:** vor dem Anbinden von SAP SuccessFactors als führender Quelle. **Pflichtkonfiguration des Betreibers.**
@@ -53,7 +77,9 @@ nicht.
 1. Richten Sie eine eigene technische Identität nur für die Quelle ein, nicht die des Zurückschreibens.
 2. Geben Sie ihr Ansichtsrechte an den abgebildeten Objekten und Feldern aller betroffenen Personen; für inaktive
    Benutzer das Recht zum Export von Benutzern.
-3. Geben Sie ihr kein Recht zum Schreiben.
+3. Geben Sie das Ansichtsrecht „Hiring Not Completed“ („Employee Data“, „Employment Details“). Ohne es erkennt die
+   Quelle Bewerber nicht, und jeder Lauf scheitert.
+4. Geben Sie ihr kein Recht zum Schreiben.
 
 **Erfolg:** Ein Probelauf zeigt die erwarteten Werte, und ein Schreibversuch mit ihren Zugangsdaten wird abgewiesen.
 Das Framework prüft die Rechte nicht.
@@ -488,10 +514,12 @@ Framework nicht zu; behandeln Sie die Identität wie einen Administrator der Dom
 
 Eine eigene technische Identität für das Zurückschreiben:
 
-1. Registrieren Sie die Anwendung als OAuth2-Client und binden Sie sie an diese Identität.
+1. Registrieren Sie einen eigenen OAuth2-Client und
+   [binden Sie ihn allein an diese Identität](#oauth-client-an-die-technische-identität-binden).
 2. Geben Sie Ansichtsrechte nur an dem, was das Abgleichsmerkmal und die Prüfung brauchen, und Bearbeitungsrechte nur
    an den abgebildeten Feldern, etwa dienstliche E-Mail-Adresse („Business Email Address“) oder Benutzername.
 3. Beschränken Sie die Zielgruppe auf die betroffenen Personen.
+   Geben Sie zusätzlich das Ansichtsrecht „Hiring Not Completed“.
 4. Vergeben Sie **nicht** das Administrationsrecht, alle HRIS-Objekte zu schreiben, und nicht den Import von
    Beschäftigtendaten.
 

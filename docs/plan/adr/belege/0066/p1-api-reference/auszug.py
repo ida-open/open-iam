@@ -55,6 +55,12 @@ STELLEN = [
     (140, r"If an entity is MDF-based", 2), (262, r"Maximum number of expressions in the", 2),
     (457, r"query all users, use query option|filter=status", 3), (498, r'"endDate": null', 1), (499, r'"startDate":', 1),
     (736, r"The entity contains information such as the termination", 2),
+    (19, r"Bind to Users\s", 3), (20, r"A business user in this context", 3), (20, r"A technical user is a system", 2),
+    (20, r"The binding of business users and technical users", 15),
+    (738, r"hiringNotCompleted\s", 12), (738, r"Instead of granting access full access", 7),
+    (741, r"candidates created in Onboarding:", 8),
+    (460, r"The following statuses are available", 6), (505, r"By default, you can't", 3),
+    (506, r"Parameter processInactiveEmployees", 2),
 ]
 
 

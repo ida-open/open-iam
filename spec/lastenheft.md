@@ -234,13 +234,13 @@ Löschen einer mit einer führenden Quelle verknüpften Identität siehe LH-FA-4
 ausschließlich über die autoritative Objektkomponente innerhalb ihrer Transaktion geändert. Ist ein Attribut als
 pseudonymisiert deklariert (LH-FA-33), tragen Objektzustand und Versionshistorie nur sein Pseudonym; die Löschung des
 Objekts entfernt es mit dem Objekt. Jedes Objekt und jede Relation gehört genau einem Mandanten; eine Relation verbindet
-nur Objekte desselben Mandanten (LH-FA-36). Ein verwaltetes Konto in einem Ziel, das allein Angaben ändert (LH-FA-54),
-hindert das Löschen einer Identität im Zustand `DELETED` nicht, gleich wie sein jüngster Auftrag steht; das Löschen
-verwirft dessen offene Aufträge, auditiert, entfernt die Aufzeichnung des Kontos und ändert nichts im Ziel. Nicht
-zugesagt ist, dass dort geschriebene Angaben entfernt werden. Auch die Zuordnung eines Principals zu der Identität
-hindert das Löschen nicht; sie besteht nach LH-FA-24 d) fort. Die Löschung entfernt außerdem die Werte und Einträge des
-Objekts in einem angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und im Bericht der Bestandsaufnahme (LH-FA-46
-e)).
+nur Objekte desselben Mandanten (LH-FA-36). Ein verwaltetes Konto in SAP SuccessFactors,
+geführt vom ausgelieferten Connector (LH-FA-54), hindert das Löschen einer Identität im Zustand `DELETED` nicht, gleich
+wie sein jüngster Auftrag steht; das Löschen verwirft dessen offene Aufträge, auditiert, entfernt die Aufzeichnung des
+Kontos und ändert nichts im Ziel. Nicht zugesagt ist, dass dort geschriebene Angaben entfernt werden. Auch die Zuordnung
+eines Principals zu der Identität hindert das Löschen nicht; sie besteht nach LH-FA-24 d) fort. Die Löschung entfernt
+außerdem die Werte und Einträge des Objekts in einem angehaltenen Lauf einer führenden Quelle (LH-FA-45 m)) und im
+Bericht der Bestandsaufnahme (LH-FA-46 e)).
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12) und die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46)
 schreibt das Framework über Ports an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür
@@ -675,18 +675,18 @@ Fehler und Wiederholungen sind kontrolliert.
   außerhalb des Geltungsbereichs oder der Abbildung, die technische Identität selbst, ein Löschen, das die Abbildung
   nicht zulässt, ein Feld, dessen verlangten Inhalt das System nicht bestimmen kann, eine Verbindung, die nicht zustande
   kommt, ein Zielsystem, das den Entzug abweist, ein Connector, der die Arbeit verweigert (LH-FA-25 e)), und ein
-  überholter oder verworfener Auftrag. Nicht erfasst ist das Entfernen eines Werts in einem Ziel, das keine Werte
-  entfernt (LH-FA-54 a)). Nicht erfasst ist außerdem ein Entzug, der den Klartext eines pseudonymisierten
-  Werts braucht, solange das Zusatzwissen (LH-FA-33) nicht verfügbar ist; er braucht ihn allein, um das Objekt zu
-  adressieren, um zurückzunehmende Werte zu bestimmen oder um beim Ersetzen eines Objekts ein Feld mitzusenden, das das
-  Zielsystem beim Lesen nicht liefert. Neue Rechte, also neue Zuordnungen, das Aktivieren und das Schreiben eines Werts
-  in ein freigeschaltetes Feld, vergibt ein Auftrag erst, wenn seine Entzüge ausgeführt sind; wird einer abgewiesen oder
-  gelingt er nicht, vergibt er keine, bei keinem Ziel. Lässt ein Zielsystem einen bisherigen Wert nicht ohne Nachfolger
-  entfernen, ersetzt das System ihn in einem Schritt, erst wenn die übrigen Entzüge ausgeführt sind; weist das System
-  einen anderen Teil des Auftrags ab oder gelingt ein anderer Entzug nicht, bleibt der bisherige Wert bestehen. In je
-  Ziel festgelegten Feldern, in denen ein Wert allein einschränkt, sodass ohne ihn mehr erlaubt ist, ist jedes
-  Entfernen und Ändern kein Entzug, sondern ein neues Recht. Nicht zugesagt ist, dass das Entfernen eines Werts aus
-  einem anderen Feld im Zielsystem nichts erlaubt, was vorher nicht erlaubt war.
+  überholter oder verworfener Auftrag. Nicht erfasst ist das Entfernen eines Werts in SAP SuccessFactors durch den
+  ausgelieferten Connector (LH-FA-54 a)). Nicht erfasst ist außerdem ein Entzug, der den Klartext eines
+  pseudonymisierten Werts braucht, solange das Zusatzwissen (LH-FA-33) nicht verfügbar ist; er braucht ihn allein, um
+  das Objekt zu adressieren, um zurückzunehmende Werte zu bestimmen oder um beim Ersetzen eines Objekts ein Feld
+  mitzusenden, das das Zielsystem beim Lesen nicht liefert. Neue Rechte, also neue Zuordnungen, das Aktivieren und das
+  Schreiben eines Werts in ein freigeschaltetes Feld, vergibt ein Auftrag erst, wenn seine Entzüge ausgeführt sind; wird
+  einer abgewiesen oder gelingt er nicht, vergibt er keine, bei keinem Ziel. Lässt ein Zielsystem einen bisherigen Wert
+  nicht ohne Nachfolger entfernen, ersetzt das System ihn in einem Schritt, erst wenn die übrigen Entzüge ausgeführt
+  sind; weist das System einen anderen Teil des Auftrags ab oder gelingt ein anderer Entzug nicht, bleibt der bisherige
+  Wert bestehen. In je Ziel festgelegten Feldern, in denen ein Wert allein einschränkt, sodass ohne ihn mehr erlaubt
+  ist, ist jedes Entfernen und Ändern kein Entzug, sondern ein neues Recht. Nicht zugesagt ist, dass das Entfernen eines
+  Werts aus einem anderen Feld im Zielsystem nichts erlaubt, was vorher nicht erlaubt war.
 - q) Gemeinsame Zielobjekte: Änderungen an einem Zielobjekt, das Aufträge zu verschiedenen Objekten des Systems ändern,
   etwa die Mitgliederliste einer Gruppe, führt das System nacheinander aus, auch über mehrere Prozesse einer
   Installation, sodass kein Auftrag die Änderung eines anderen zurücknimmt. Nicht zugesagt ist das gegenüber Änderungen,
@@ -2529,7 +2529,8 @@ ausgenommen sind zeitgesteuerte Übergänge (LH-FA-50 g)). Wirkung je Grund:
   und offene Änderungen, die die Person vorgelegt hat, werden währenddessen nicht freigegeben (LH-FA-06 m)). Nach einem
   Restore (LH-QA-08) gilt eine im Verlustfenster gesetzte Sicherheitssperre nicht; der Betreiber setzt sie erneut.
 
-**Ziel, das allein Angaben ändert:** In SAP SuccessFactors (LH-FA-54) wirken die Gründe und die Löschfrist nicht:
+**SAP SuccessFactors:** Im Ziel SAP SuccessFactors mit dem ausgelieferten Connector (LH-FA-54), und in keinem anderen
+Ziel, wirken die Gründe und die Löschfrist nicht:
 Für eine Identität in `DISABLED` oder `DELETED` schreibt das System dort nichts, und die Person und ihr Benutzer
 bleiben, wie sie sind.
 
@@ -5137,8 +5138,10 @@ und andere Gegenstände außerhalb des Objektmodells.
 ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
 
 - a) Es gelten die Regeln von LH-FA-45. Je Person liefert der Adapter höchstens einen Datensatz, auch bei mehreren
-  Beschäftigungsverhältnissen. Personen ohne Beschäftigungsverhältnis, etwa Angehörige, liefert er nicht. Voraussetzung
-  ist ein Mandant, der Personen und Beschäftigungsverhältnisse in Employee Central führt; das gilt auch für LH-FA-54.
+  Beschäftigungsverhältnissen. Personen ohne Beschäftigungsverhältnis, etwa Angehörige, liefert er nicht,
+  ebenso wenig ein Beschäftigungsverhältnis eines Bewerbers, dessen Einstellung im Onboarding nicht abgeschlossen ist.
+  Voraussetzung ist ein Mandant, der Personen und Beschäftigungsverhältnisse in Employee Central führt; das gilt auch
+  für LH-FA-54.
 - b) Welche Objekte und Felder die Quelle liest, auch eigene, und mit welchem Auswahlwert, etwa welcher Art einer
   E-Mail-Adresse, legt die Abbildung der Quelle fest. Der Adapter setzt dafür keine bestimmte Konfiguration des
   Mandanten in SAP SuccessFactors voraus. Nennt die Abbildung ein Objekt oder Feld, das der Mandant nicht führt,
@@ -5150,16 +5153,25 @@ ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
 - c) Die Quelle liefert Eintritts- und Austrittsdatum, auch künftige, soweit SAP SuccessFactors sie führt. Von zeitlich
   gestaffelten Angaben zählt der heute geltende Stand, ohne einen solchen der nächste künftige, sonst der letzte
   vergangene. Welches Feld das Austrittsdatum trägt, legt die Abbildung fest; es gilt als letzter Tag (LH-FA-48 c)). Ein
-  Austrittsdatum liefert der Adapter nur, wenn jedes Beschäftigungsverhältnis der Person eines trägt. Nicht zugesagt
+  Austrittsdatum liefert der Adapter nur, wenn jedes Beschäftigungsverhältnis der Person eines trägt, gleich welches
+  Feld, auch ein eigenes, die Abbildung dafür nennt; ein Feld, das nicht je Beschäftigungsverhältnis geführt wird, lässt
+  den Lauf scheitern. Nicht zugesagt
   ist, dass SAP SuccessFactors künftig eintretende und ausgetretene Personen und künftige Austritte liefert.
 - d) Der Vollbestand wird vollständig gelesen, oder der Lauf scheitert ohne Änderung; ein Teilbestand wird nie
-  verwendet. Meldet die Schnittstelle eine Ratengrenze, wartet der Adapter begrenzt und scheitert danach. Nicht
-  zugesagt ist, dass die gelesenen Objekte denselben Zeitpunkt wiedergeben, und eine Dauer des Laufs.
+  verwendet. Meldet die Schnittstelle eine Ratengrenze, wartet der Adapter begrenzt und scheitert danach. Findet der
+  Adapter keine Beschäftigungsverhältnisse, etwa an einem Mandanten ohne Employee Central, oder kann er nicht erkennen,
+  ob ein Beschäftigungsverhältnis das eines Bewerbers ist, scheitert der Lauf; abweichend von LH-FA-45 e) gilt ein
+  leerer Bestand dieser Quelle nie als gelesen. Nicht zugesagt ist, dass die gelesenen Objekte denselben Zeitpunkt
+  wiedergeben, und eine Dauer des Laufs.
 - e) Der Adapter schreibt nie in SAP SuccessFactors. Adresse, Mandant der Schnittstelle und Zugangsdaten legt allein
   der Betreiber fest (LH-FA-45 a)). Pflichtkonfiguration „Rechte im Quellsystem begrenzen“: Die technische Identität
   hat allein lesende Rechte an dem, was die Abbildung braucht. Die Betreiberanleitung nennt sie; das System ersetzt und
-  prüft sie nicht. Voraussetzung ist, dass die technische Identität jedes abgebildete Feld jeder Person lesen darf; ein
-  ihr verborgenes Feld kann wie ein leeres wirken, begrenzt durch die Schutzschwellen (LH-FA-45 e)).
+  prüft sie nicht. Pflichtkonfiguration „OAuth-Client an die technische Identität binden“: Der OAuth-Client bzw. die
+  Anmeldung ist in SAP SuccessFactors so gebunden, dass allein für diese eine technische Identität Zugriffstoken zu
+  erlangen sind; eine Bindung, die weitere Benutzer zulässt, ist ausgeschlossen. Quelle und Ziel nutzen je
+  einen eigenen Client. Voraussetzung ist diese Bindung; das System prüft sie nicht. Voraussetzung ist, dass die
+  technische Identität jedes abgebildete Feld jeder Person lesen darf; ein ihr verborgenes Feld kann wie ein leeres
+  wirken, begrenzt durch die Schutzschwellen (LH-FA-45 e)).
 
 **Akzeptanzkriterien:**
 
@@ -5172,6 +5184,14 @@ ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
   abgebildete Angabe erst künftig gilt, und eine mit einer heute und einer künftig geltenden. Wenn: ein Lauf erfolgt.
   Dann: erhält die erste das Austrittsdatum und bleibt bis dahin aktiv, die zweite die künftige Angabe und die dritte
   die heute geltende.
+- **Boundary (Austritt bei weiterlaufendem Verhältnis):** Gegeben: Zwei Personen mit zwei laufenden
+  Beschäftigungsverhältnissen, bei denen allein das vorrangige im abgebildeten Austrittsfeld, bei der zweiten einem
+  eigenen, ein Datum trägt, und eine Abbildung mit einem Austrittsfeld, das nicht je Verhältnis geführt wird. Wenn: je
+  ein Lauf erfolgt. Dann: liefert der erste für beide kein Austrittsdatum, und der zweite scheitert ohne Änderung.
+- **Negative (Bewerber und ohne Employee Central):** Gegeben: Ein Bewerber mit nicht abgeschlossener Einstellung, ein
+  Mandant ohne Employee Central und eine technische Identität, die das Kennzeichen des Bewerbers nicht lesen darf. Wenn:
+  je ein Lauf erfolgt. Dann: entsteht für den Bewerber keine Identität, und die beiden anderen Läufe scheitern mit einer
+  Fehlerkennung ohne Änderung.
 - **Boundary (mehrere Beschäftigungsverhältnisse):** Gegeben: Eine Person mit einem beendeten und einem laufenden und
   eine mit zwei laufenden Beschäftigungsverhältnissen ohne ein vorrangiges, die sich in einem abgebildeten Feld
   unterscheiden. Wenn: ein Lauf erfolgt. Dann: liefert er für die erste einen Datensatz ohne Austrittsdatum; der der
@@ -5186,7 +5206,8 @@ ausgelieferter Adapter liest ihren Vollbestand (Randbedingung: LH-RB-17).
 - **Negative (nur lesend):** Gegeben: Läufe und Probeläufe der Quelle. Wenn: die Aufrufe an der Schnittstelle erfasst
   werden. Dann: ist keiner schreibend.
 - **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung der Release-Dokumentation. Wenn: sie geprüft wird
-  und die Pflichtkonfiguration „Rechte im Quellsystem begrenzen“ fehlt. Dann: schlägt das Release-Gate fehl.
+  und die Pflichtkonfiguration „Rechte im Quellsystem begrenzen“ oder „OAuth-Client an die technische Identität binden“
+  fehlt. Dann: schlägt das Release-Gate fehl.
 
 **Out-of-Scope:** Delta- oder Ereignisübernahme; Bewerber und Angehörige als Identitäten; Objekte, für die die
 Schnittstelle keine gleichbleibende Seitenfolge bestätigt, etwa generische Objekte; das Anlegen von
@@ -5205,7 +5226,8 @@ vorhandenen Personen und ihren Benutzern und verifiziert sie durch Lesen (Randbe
   oder einen Benutzer an, aktiviert, deaktiviert und löscht keine, ordnet nichts zu, entzieht nichts, löscht keinen
   Satz und entfernt keinen Wert: Hat die Identität für ein abgebildetes Attribut keinen Wert, bleibt das Feld
   unverändert. Zeitlich gestaffelte Angaben und die Objekte, die Person und Beschäftigungsverhältnis begründen, schreibt
-  er nicht.
+  er nicht, ebenso wenig einen inaktiven Benutzer. Die Ausnahmen für dieses Ziel (LH-FA-02, LH-FA-05 p), LH-FA-32)
+  gelten allein für den ausgelieferten Connector; kein eigener Connector kann sie beanspruchen.
 - b) Welche Objekte und Felder er schreibt, auch eigene, und mit welchen Auswahlwerten, legt die Abbildung des Ziels
   fest (Freigabe: LH-FA-05 l)). Vor dem Schreiben prüft das System gegen die Metadaten des Mandanten, dass Objekt und
   Feld vorhanden und änderbar sind und beim Anlegen eines Satzes jedes Pflichtfeld bedient ist; sonst schreibt der
@@ -5224,15 +5246,18 @@ vorhandenen Personen und ihren Benutzern und verifiziert sie durch Lesen (Randbe
   Connectors prüft.
 - f) Welche Person gemeint ist, bestimmt das Abgleichsmerkmal der Abbildung (Default: die Personenkennung). Trifft es
   keine Person, wird nichts angelegt, und der Auftrag endet im dauerhaften Fehlerstatus; trifft es mehrere, kommt der
-  Auftrag in Quarantäne. Als Konto dieses Ziels gilt eine Person mit Beschäftigungsverhältnis samt ihren Benutzern;
-  übernommen wird sie allein nach LH-FA-05 j).
+  Auftrag in Quarantäne. Als Konto dieses Ziels gilt eine Person mit Beschäftigungsverhältnis samt ihren Benutzern,
+  nicht ein Bewerber mit nicht abgeschlossener Einstellung; auch inaktive Benutzer zählen beim Finden. Übernommen
+  wird sie allein nach LH-FA-05 j). An einem Mandanten ohne Employee Central endet jeder Auftrag im Fehler, und die
+  Bestandsaufnahme scheitert.
 - g) Erfolgreich ist ein Auftrag nur, wenn jedes verlangte Feld bestätigt und durch Lesen verifiziert ist. Meldet die
   Schnittstelle für einen Satz einen Fehler, auch bei insgesamt erfolgreicher Antwort, gilt dieser Teil als
   gescheitert.
 - h) Die Pflichtkonfiguration „Rechte im Ziel begrenzen“ (LH-FA-05 e)) gibt der technischen Identität zum Schreiben
   allein Rechte an den abgebildeten Feldern, kein Recht, alle Objekte zu schreiben oder Beschäftigtendaten zu
   importieren. Voraussetzung ist, dass kein anderer Abgleich von SAP SuccessFactors die geschriebenen Felder
-  überschreibt.
+  überschreibt. Pflichtkonfiguration und Voraussetzung ist auch hier „OAuth-Client an die technische Identität binden“
+  (LH-FA-53 e)); das System prüft sie nicht.
 
 **Akzeptanzkriterien:**
 
@@ -5251,8 +5276,19 @@ vorhandenen Personen und ihren Benutzern und verifiziert sie durch Lesen (Randbe
 - **Boundary (leeres Attribut):** Gegeben: Ein abgebildetes Attribut ohne Wert und ein Feld mit Wert im Ziel. Wenn: der
   Auftrag läuft. Dann: bleibt der Wert, und kein Aufruf entfernt ihn.
 - **Negative (keine oder mehrere Personen):** Gegeben: Ein Abgleichsmerkmal, das keine Person, allein eine Person ohne
-  Beschäftigungsverhältnis bzw. zwei Personen trifft. Wenn: der Auftrag läuft. Dann: wird nichts angelegt und nichts
-  geschrieben; er endet in den beiden ersten Fällen im dauerhaften Fehlerstatus und im dritten in Quarantäne.
+  Beschäftigungsverhältnis, allein einen Bewerber bzw. zwei Personen trifft. Wenn: der Auftrag läuft. Dann: wird nichts
+  angelegt und nichts geschrieben; er endet in den ersten drei Fällen im dauerhaften Fehlerstatus und im vierten in
+  Quarantäne.
+- **Negative (inaktiver Benutzer, ohne Employee Central):** Gegeben: Eine Person, deren Benutzer inaktiv ist, mit
+  abgebildetem Benutzernamen, und ein Mandant ohne Employee Central. Wenn: je ein Auftrag und am zweiten eine
+  Bestandsaufnahme laufen. Dann: wird nichts geschrieben, die Aufträge enden im Fehler, und die Bestandsaufnahme
+  scheitert.
+- **Negative (eigener Connector):** Gegeben: Ein eigener Connector für ein anderes Ziel, das weder anlegt noch
+  deaktiviert noch löscht, mit verwaltetem Konto und Zuordnung. Wenn: die Identität austritt und gelöscht werden soll.
+  Dann: verlangt der Auftrag den Entzug wie an jedem Ziel ohne Deaktivieren, und das Konto hindert das Löschen, solange
+  es die Bedingungen aus LH-FA-02 nicht erfüllt.
+- **Boundary (Betreiberanleitung):** Gegeben: Die Betreiberanleitung ohne die Pflichtkonfiguration „OAuth-Client an die
+  technische Identität binden“. Wenn: sie geprüft wird. Dann: schlägt das Release-Gate fehl.
 - **Negative (Metadaten):** Gegeben: Ein nicht vorhandenes, ein nicht änderbares Feld und ein anzulegender Satz mit
   einem nicht bedienten Pflichtfeld. Wenn: je ein Auftrag läuft. Dann: wird nichts geschrieben, und jeder endet im
   dauerhaften Fehlerstatus.
@@ -6495,4 +6531,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |
 | 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt; eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung; Distinguished Names nie als Namen, Höchstzahl der Verweise je Aufruf, kein Aufrufertext im Audit, Zuordnung in der Schreibweise des Aufrufs; fest gesperrt sind die je Ziel festgelegten Felder, ohne Zusage der Vollständigkeit (LH-FA-05, LH-FA-29, LH-FA-33, LH-FA-50) | — |
 | 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium; Entzüge: ausgenommen ist ein Entzug, der den Klartext eines pseudonymisierten Werts braucht, solange das Zusatzwissen nicht verfügbar ist, mit Akzeptanzkriterium (LH-FA-05) | — |
-| 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |
+| 0.92.0 | 2026-12-01 | SAP SuccessFactors als zweite ausgelieferte führende Quelle (LH-FA-53) und als Provisionierungsziel, das allein Angaben an vorhandenen Personen ändert (LH-FA-54), mit Schnittstellen-Randbedingung (LH-RB-17) und Integrations-E2E gegen eine Emulation (LH-QA-41); Objekte, Felder und Auswahlwerte legt die Abbildung fest; Voraussetzung ist ein Mandant mit Employee Central, ohne den Läufe und Aufträge scheitern; Bewerber mit nicht abgeschlossener Einstellung und inaktive Benutzer werden nicht bedient; Voraussetzung ist ein OAuth-Client, der allein für die eine technische Identität Token erlaubt; Ausnahmen allein für den ausgelieferten Connector; Austrittsdatum nur, wenn jedes Beschäftigungsverhältnis eines trägt; Kernfelder des neuen Ziels; kein Kreislauf zwischen Quelle und Ziel; Ausnahmen für dieses Ziel: Gründe und Löschfrist des Lebenszyklus wirken dort nicht, seine Konten hindern das Löschen einer Identität nicht, und es entfernt keinen Wert; Zurückschreiben in eine Quelle ist nicht mehr allgemein ausgeschlossen (LH-FA-02, LH-FA-05, LH-FA-16, LH-FA-32, LH-FA-45, LH-QA-32, §1, §5, Glossar) | — |

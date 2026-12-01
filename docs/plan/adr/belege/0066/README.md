@@ -20,6 +20,19 @@ damit keine zeichengetreue Wiedergabe des Satzes. Gelesen wurde gezielt, nicht d
 
 ## Was P1 zeigt
 
+- Bindung des OAuth-Clients: ohne „Bind to Users“ erlangen alle Business-Benutzer Token; sind allein „technical users“
+  gebunden, diese und jeder Business-Benutzer; sind allein Business-Benutzer gebunden, nur diese (S. 19, 20). „business
+  user“ und „technical user“ sind Begriffe des Handbuchs; die technische Identität dieses Projekts ist dort ein
+  „business user“.
+- Bewerber: `EmpEmployment` führt auch Sätze von in Onboarding angelegten Bewerbern (`hiringNotCompleted` = `true`);
+  für das Lesen der Eigenschaft gibt es ein eigenes Ansichtsrecht (S. 738, 741). Ob solche Sätze `isECRecord` = `true`
+  oder die Klasse `ST` tragen, zeigen die gelesenen Stellen nicht.
+- Inaktive Benutzer: Status `t`, `f`, `T`, `F`, `e`, `d`; in der Voreinstellung nicht geliefert und nicht änderbar,
+  außer mit eigenem Parameter, beschrieben für `upsert`, Insert und Update (S. 457, 460, 505, 506).
+- Employee Central: Die gelesenen Stellen zeigen den Betrieb von `User` und Personen-Entitäten auch ohne Employee
+  Central (S. 454, 1681). Ob `EmpEmployment` dort fehlt oder leer ist, zeigen sie nicht.
+
+
 - Anmeldung: OpenID Connect über Identity Authentication, OAuth 2.0 mit SAML-Assertion, HTTP Basic abgekündigt
   (S. 13, 15 bis 17, 19, 25, 29). Der dort beschriebene Weg zum ID-Token nutzt `grant_type=password` (S. 16).
 - E-Mail: Geschäftsschlüssel von `PerEmail` sind `personIdExternal` und `emailType` (S. 1258); die dienstliche Adresse

@@ -58,6 +58,10 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
    Anwendung. Das Handbuch empfiehlt die Assertion eines Identity Providers; ein ausgelieferter Weg dorthin setzte ein
    bestimmtes Produkt voraus. Der beschriebene OpenID-Connect-Weg braucht Benutzername und Passwort eines Benutzers und
    wird deshalb nicht ausgeliefert.
+   Pflichtkonfiguration und Voraussetzung: Je Quelle und Ziel ein eigener OAuth-Client, mit „Bind to Users“ allein an
+   die technische Identität gebunden, ohne „technical user“ im Sinn des Handbuchs. Ohne diese Bindung kann, wer den
+   privaten Schlüssel hat, eine Assertion für jeden Business-Benutzer signieren; die Rechtebegrenzung der Identität
+   wirkte dann nicht. Das System prüft die Bindung nicht.
 3. **Felder:** Die Abbildung nennt Entität, Eigenschaft und Auswahl. Fest sind allein die Schutzregeln. Voreinstellungen
    gibt es nur für Belegtes (Beschäftigungsklassen `ST` und `GA`, Personenkennung als übliches Abgleichsmerkmal).
    Geprüft wird gegen die Metadaten beim Lauf bzw. Auftrag, nicht beim Vorlegen: `checkMapping` bleibt rein.
@@ -66,8 +70,11 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
    und die Objekte, die Person und Beschäftigung begründen, sind nicht schreibbar: Ein Schreiben dort legte Zeitscheiben
    oder Beschäftigungen an.
 5. **Ausnahmen in den Zusagen:** Der Lebenszyklus wirkt in diesem Ziel nicht, seine Konten hindern das Löschen einer
-   Identität nicht, und ein Attribut ohne Wert ändert nichts. Sie gelten eng für dieses Ziel; technisch hängen sie an
-   `changeOnly`.
+   Identität nicht, und ein Attribut ohne Wert ändert nichts. Sie gelten eng für dieses Ziel: Sie hängen am
+   vorbehaltenen `targetType` `successfactors`, den das Paar festhält. Eine Meldung eines Connectors, aus der sie
+   folgten, gibt es nicht; ein allgemeines Merkmal hielte bei einem eigenen Connector Entzüge an und höbe Löschsperren
+   auf. Grundmenge und Schreiben schließen Bewerber (`hiringNotCompleted`) und inaktive Benutzer aus; ein Mandant ohne
+   erkennbare Beschäftigungsverhältnisse führt zum Fehler, nie zu einem leeren Erfolg.
 6. **Kreislauf:** Adapter und Connector nennen Feldschlüssel; das Framework weist Überschneidungen bei Vorschlag und
    Freigabe auf beiden Seiten ab. Was nicht nachweislich verschieden ist, gilt als gleich.
 7. **Testumgebung:** eine eigene Emulation (Attrappe), bis es einen Test-Mandanten gibt.
@@ -101,7 +108,11 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 - Negativ: Die Kreislaufsperre ist vorsichtig und weist auch Fälle ab, in denen keine Schleife entstünde (etwa die
   Auswahl nach `isPrimary` gegen eine Art). Übertragungen innerhalb des Zielsystems erkennt sie nicht.
 - Negativ: Zwei Stellen des Frameworks ändern sich für alle: `IdentitySource` bekommt `fieldKeys`, die Spalten bei
-  `open` und `defect`; `MappingCheck` bekommt `changeOnly` und `writtenFields`.
+  `open` (`SourceRequest` mit der Austrittsspalte) und `defect`; `MappingCheck` bekommt `writtenFields`, `TargetPair`
+  `targetType`.
+- Negativ: Die Bindung des OAuth-Clients, die Rechte der Identität und das Ansichtsrecht auf `hiringNotCompleted`
+  bleiben Sache des Betreibers. Eine eigene Implementierung unter dem vorbehaltenen `targetType` erkennt das Framework
+  nicht. Ein vollständig leerer Mandant ist für den Adapter von einem ohne Employee Central nicht zu unterscheiden.
 - Folgepflicht: Adapter, Connector, Emulation und die Targets `successfactors-e2e-embedded` und
   `successfactors-e2e-distributed` entstehen im Adapter-Slice.
 
@@ -109,7 +120,7 @@ Felder, einem Connector, der allein ändert, und einer produktneutralen Kreislau
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| E2E gegen die Emulation | `SF-E2E-001` bis `SF-E2E-013`, Journal aller Aufrufe ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (noch nicht vorhanden) <!-- d-check:ignore (geplante Targets) --> |
+| E2E gegen die Emulation | `SF-E2E-001` bis `SF-E2E-015`, Journal aller Aufrufe ([`SPEC-508`](../../../spec/specification.md#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates)) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (noch nicht vorhanden) <!-- d-check:ignore (geplante Targets) --> |
 
 ## Re-Evaluierungs-Trigger
 
