@@ -58,7 +58,7 @@ class RecalculationRunner(
     private val transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
 ) : BackgroundWorkPort {
     init {
-        require(claimSize >= 1) { "claimSize ist mindestens 1" }
+        require(claimSize >= 1) { "claimSize ist mindestens 1 (SPEC-510)" }
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1" }
         require(transactionAttempts >= 1) { "transactionAttempts ist mindestens 1 (SPEC-445)" }
     }

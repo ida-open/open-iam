@@ -8,7 +8,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Worker der Neuberechnung im Prozess der Anwendung (SPEC-026, SPEC-279 Nr. 2 d)): [threads] Fäden rufen
- * `BackgroundWorkPort.runDue(RECALCULATION, ALL_TENANTS)`, bis nichts mehr fällig ist, und warten dann [idleWait]. Ein
+ * `BackgroundWorkPort.runDue(RECALCULATION, ALL_TENANTS)`, bis nichts mehr fällig ist, und warten dann [idleWait]
+ * (mehr als 0; ein anderer Wert weist der Bau mit `IllegalArgumentException` ab). Ein
  * Fehler eines Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
  */
 class RecalculationWorker(
@@ -24,7 +25,8 @@ class RecalculationWorker(
     val lastFailure = AtomicReference<Throwable?>(null)
 
     init {
-        require(threads >= 1) { "threads ist mindestens 1" }
+        require(threads >= 1) { "threads ist mindestens 1 (SPEC-511)" }
+        require(!idleWait.isNegative && !idleWait.isZero) { "idleWait ist mehr als 0 (SPEC-512)" }
     }
 
     @Synchronized

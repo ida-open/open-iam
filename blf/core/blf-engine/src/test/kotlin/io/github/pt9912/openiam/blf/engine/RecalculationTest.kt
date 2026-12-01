@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.model.Expr
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -334,5 +335,32 @@ class RecalculationTest {
         unitOfWork.conflictsBeforeSuccess = ObjectComponent.TRANSACTION_MAX_ATTEMPTS
         assertEquals(JobOutcome.RETRY, runner.process(taken))
         assertEquals(RecalculationStatus.PENDING, jobsOf(a).single().status)
+    }
+
+    @Test
+    fun `wer die Lease verloren hat, setzt auch im Fehlerpfad den Auftrag des neuen Halters nicht zurueck`() {
+        catalog.activate(a, anzeige)
+        create()
+        val first = runner()
+        val second = runner()
+        val stale = first.claim(a)!!.single()
+        now = now.plusSeconds(31)
+        val current = second.claim(a)!!.single()
+        catalog.active.clear()
+        assertEquals(JobOutcome.DISCARDED, first.process(stale))
+        assertEquals(current, jobsOf(a).single())
+    }
+
+    @Test
+    fun `Worker und Laeufer weisen Grundeinstellungen ausserhalb ihres Bereichs beim Bau ab`() {
+        val port = io.github.pt9912.openiam.blf.api.BackgroundWorkPort { _, _ -> WorkResult(0, more = false) }
+        listOf(Duration.ZERO, Duration.ofMillis(-1)).forEach { wait ->
+            assertThrows<IllegalArgumentException> { RecalculationWorker(port, idleWait = wait) }
+        }
+        assertThrows<IllegalArgumentException> { RecalculationWorker(port, threads = 0) }
+        assertThrows<IllegalArgumentException> {
+            RecalculationRunner(unitOfWork, InMemoryTenants(tenantStates), jobs, objects, stands, component, clock, claimSize = 0)
+        }
+        RecalculationWorker(port, threads = 1, idleWait = Duration.ofMillis(1)).close()
     }
 }

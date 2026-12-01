@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -18,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -318,6 +321,19 @@ class NeuberechnungTest {
             pool.shutdownNow()
         }
         assertEquals(2, count("blf_rule_package_receipt", tenant))
+    }
+
+    @Test
+    fun `der Auftrag entsteht im Commit der Mutation - scheitert sie, bleibt auch kein Auftrag`() {
+        val tenant = tenant()
+        install(app, tenant)
+        val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> -> error("Ausfall nach der Anlage") }
+        val broken = Basiskomposition(connections, furtherParticipants = listOf(failing))
+        assertThrows<IllegalStateException> { create(broken, tenant) }
+        assertEquals(0, count("obj_identity", tenant))
+        assertEquals(0, count("blf_recalculation_job", tenant))
+        create(app, tenant)
+        assertEquals(1, count("blf_recalculation_job", tenant))
     }
 
     @Test
