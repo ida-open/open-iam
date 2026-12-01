@@ -54,7 +54,7 @@ bei geändertem Prüfer fahren lässt.
 | Datei | Zeile/Section | Wert |
 |---|---|---|
 | `repo.mk` | Block „Architektur-Gate“, Zeile `GATE_CHECKS +=` | `architecture-fixtures` fehlt dort; Kommentar `CO-001` |
-| `harness/README.md` | §Sensors, Zeile `make architecture-fixtures` | Bindung verlinkt diesen Carveout |
+| `harness/README.md` | §Sensors, Tabelle „Werkzeuge“, Zeile `make architecture-fixtures` | Bindung verlinkt diesen Carveout |
 
 ## Verifikation (nach Auflösung)
 
