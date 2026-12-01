@@ -71,10 +71,10 @@ einzeiligen Form, nicht über Zeilen umbrochen, und auch in Zeichenketten (Fehlb
 Vorgaben des Operators: Ziel ist, mit a-check auszukommen; fehlt a-check eine Funktion, geht ein Issue an das Projekt
 von a-check. „Es geht nicht um ein 100 % sicheres Gate. Ziel ist, ein Framework zu erstellen, und nicht 80 % der Zeit
 mit Gates zu verbringen.“ Die Fixtures waren für den Gradle-Teil da und entfallen mit ihm. Die Spezifikation folgt der
-Entscheidung, nicht umgekehrt. Prüfeinheiten bekommen eingecheckte, feingranulare Stempel; die Form beschreibt der
-Entwurf 0070 „Eingecheckte Stempel je Prüfeinheit“ (Proposed, auf einem anderen Zweig), ohne regelmäßigen Volllauf. Die
-Issues an a-check sind angelegt: F1 #17, F2 #13, F3 #18, F4 #20, F5 #15, F6 #21, F7 #14, F8 #24, F9 #16, F10 #19,
-F11 #22, dazu #23 (ein Muster in `constructs` trifft auch Zeichenketten).
+Entscheidung, nicht umgekehrt. Prüfeinheiten bekommen eingecheckte, feingranulare Stempel; die Form beschreibt
+[ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) „Eingecheckte Stempel je Prüfeinheit“, ohne regelmäßigen
+Volllauf. Die Issues an a-check sind angelegt: F1 #17, F2 #13, F3 #18, F4 #20, F5 #15, F6 #21, F7 #14, F8 #24, F9 #16,
+F10 #19, F11 #22, dazu #23 (ein Muster in `constructs` trifft auch Zeichenketten).
 
 Was das **Lastenheft** verlangt — eine ADR vereinfacht es nicht, und sie liest es nicht weicher, als es dasteht; es ist
 Draft, und eine Änderung daran ist eine eigene, reviewte Änderung, kein Nebenprodukt eines Slice:
@@ -195,7 +195,8 @@ hinaus kostete eigenen Code, eigene Fixtures und Laufzeit, die das Lastenheft ni
    dessen Tests. Die Prüfung der Schlüssel nach Nr. 3 f) ist dagegen unser Code: Der Lauf ruft das Aufrufskript einmal
    mit einer Konfiguration, die `allow` trägt, und erwartet Exit 2 vor dem Start von a-check — kein zweiter
    a-check-Lauf. Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und der Lauf fährt neu.
-5. **Stempel.** Die Beispiele sind eine Prüfeinheit mit eingechecktem Stempel nach dem Entwurf 0070 (Form,
+5. **Stempel.** Die Beispiele sind eine Prüfeinheit mit eingechecktem Stempel nach
+   [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) (Form,
    Hash-Funktion, Merge, Stempel-Prüfung). Ihr Eingang ist alles, was der Lauf liest, geschlossen aufgezählt:
    `.a-check.yml`, die Sollform-Datei nach Nr. 3 e), der aufgelöste Wert von `A_CHECK_REF`, Aufrufskript und Skript
    des Laufs, die Beispieldateien mit der erwarteten Menge, die Hash-Funktion samt Eingangsliste — und vom Arbeitsbaum
@@ -204,8 +205,8 @@ hinaus kostete eigenen Code, eigene Fixtures und Laufzeit, die das Lastenheft ni
    jeder `files`-Glob in der Kopie treffen muss; ein Umbau, der ein Importziel eines Beispiels verschiebt, ändert die
    Befundmenge. Der Stempel hält darum nur über Commits, die keine dieser Dateien ändern, etwa reine Doku-Commits;
    sonst fährt der Lauf (≈ 1 s). Gegenlauf, Stichprobe und das Verhalten gestempelter Einheiten zum Release entscheidet
-   der Entwurf 0070 für alle Einheiten, nicht diese ADR. Bis die Stempel umgesetzt sind, fährt der Lauf in jedem
-   `make gates`.
+   [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) für alle Einheiten, nicht diese ADR. Bis die Stempel
+   umgesetzt sind, fährt der Lauf in jedem `make gates`.
 6. **Lesart des Lastenhefts.** Diese ADR liest die Messmethoden so, und die Lesart ist Teil dessen, was ihre Annahme
    bestätigt:
    - „Abhängigkeitsprüfung des Build-Systems“ und „Abhängigkeitsgraph des Builds“
@@ -374,7 +375,7 @@ heißt: die Stelle gilt, ein anderer Träger hält sie.
   Micrometer, Gegenproben, Prüfaufbau) entfallen.
 - Negativ: Der Stempel der Beispiele hält nur über Commits ohne Änderung an den gelesenen Dateien (Nr. 5); er spart
   wenig. Ein Eingang außerhalb der Aufzählung hielte ein übernommenes `PASS`; das ist eine Frage der Hash-Funktion des
-  Entwurfs 0070.
+  [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md).
 - Folgepflicht (Spezifikation, vor der Umsetzung): die Spezifikation folgt dieser Entscheidung —
   - [`SPEC-075`](../../../spec/specification.md#spec-075--architecture-rule-record): Regel eines Befunds von
     `architecture-check` ist der Regelname von a-check;
@@ -444,7 +445,8 @@ heißt: die Stelle gilt, ein anderer Träger hält sie.
   Schichten, `ARCH-NEG-21` und `-22` als Beispiele 15 und 16 mit dem Regelnamen statt `SPEC-076.g` und `HEX-04`; die
   Folgepflicht zu diesen Regel-IDs und die Fälle nach Nr. 7 b) entfallen; die Akzeptanz „die der Modulgraph meldet“
   heißt „die die Allowlist meldet“.
-- Folgepflicht (Entwurf 0070, anderer Zweig, Proposed; hier nicht geändert, blockiert diese ADR nicht): Die Stempel
+- Folgepflicht ([ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md); hier nicht geändert, blockiert diese ADR
+  nicht): Die Stempel
   der Beispiele werden nach 0070 gebildet, mit dem Eingang nach Nr. 5; ist 0070 bei der Umsetzung nicht `Accepted`,
   läuft der Satz ungestempelt in jedem `make gates`. Gegenlauf, Stichprobe und Release-Verhalten — die erste Fassung
   dieser ADR schlug eine rotierende Stichprobe k = 3 je `make gates` und keinen Volllauf vor — entscheidet 0070 für
@@ -487,7 +489,7 @@ heißt: die Stelle gilt, ein anderer Träger hält sie.
 | Aufruf von a-check | `allow` auf oberster Ebene oder `markers.ignore_symbols` in `.a-check.yml` ergibt Exit 2 vor dem Start von a-check; belegt durch die Schlüsselprobe im Lauf der Beispiele | `make architecture-check`, `make architecture-fixtures` |
 | `shapes` auf `settings.gradle.kts` gegen die Sollform-Datei | Ein neues Modul ohne Änderung der Sollform-Datei ergibt `shape-differs` (Probe bei der Einführung) | `make architecture-check` |
 | Negative Beispiele, ein Lauf | Die Befundmenge gleicht der erwarteten Menge `pfad:zeile: regel` der neunzehn Beispiele. Rot machen ihn etwa: `org.springframework` aus `tech` entfernt, eine Kante vom Kern zu einer Adapterschicht in `edges` erlaubt, `blf-engine` in die Allowlist von `blf-api` aufgenommen, das Muster `java.io` aus der Sperrliste der Typmodule entfernt | `make architecture-fixtures` |
-| Stempel der Beispiele | Ein geändertes Byte in jedem Eingang aus Nr. 5 ändert den Hash; eine Änderung an Dateien, die a-check im Lauf nicht liest (Doku, Tests, `build-logic/`), ändert ihn nicht | Stempel-Prüfung nach Entwurf 0070 |
+| Stempel der Beispiele | Ein geändertes Byte in jedem Eingang aus Nr. 5 ändert den Hash; eine Änderung an Dateien, die a-check im Lauf nicht liest (Doku, Tests, `build-logic/`), ändert ihn nicht | Stempel-Prüfung nach [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) |
 
 ## Re-Evaluierungs-Trigger
 
@@ -548,6 +550,7 @@ Design-Review der ersten Fassung vom 2026-12-01 (3 HIGH, 9 MEDIUM, 3 LOW, 4 INFO
 | 2026-12-01 | Nachzug aus dem Abgleich der Fassung, weiter Proposed: N-1 — `THR-031` gemindert mit Grenze nach SPEC-039, ein hoher Rest per `RiskAcceptance` nach SPEC-056 statt per ADR-Annahme; Zone der Sperrliste als Liste, Beispiel 18 je Typmodul | Abgleich vom 2026-12-01 auf dem Zweig `review-0069` — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-01 | Priorität der a-check-Issues nach dem Lastenheft statt nach der Spezifikation: P1 #14, #15, #16; P2 #19, #20, #21, #23; P3 #22, #24; für dieses Gate nicht benötigt #13, #17, #18 | — |
 | 2026-12-01 | Accepted. Die Lesart des Lastenhefts nach Nr. 6 trägt die Freigabe des Operators der Maschinengruppe, offene Fragen nach den Empfehlungen der Maschinen zu entscheiden; Abgleich des Reviews ohne offenen Befund | — |
+| 2026-12-01 | Referenz-Nachzug ohne Änderung der Entscheidung: „Entwurf 0070“ als Link auf [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) nach deren Annahme, wie §Konsequenzen ihn vorsieht | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
