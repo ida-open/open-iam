@@ -159,7 +159,7 @@ else
 fi
 
 # Ueber diese Verknuepfung findet tools/repo/gradle.sh die JDKs; build-fetch legt die Gradle-Caches darunter ab.
-# Der Schritt steht zuletzt: er uebersetzt und testet, und sein Scheitern laesst die uebrige Einrichtung bestehen.
+# Der Schritt steht zuletzt: er holt und uebersetzt, und sein Scheitern laesst die uebrige Einrichtung bestehen.
 mkdir -p "$root/.harness/state"
 ln -sfn "$home" "$root/.harness/state/tools"
 make -C "$root" build-fetch

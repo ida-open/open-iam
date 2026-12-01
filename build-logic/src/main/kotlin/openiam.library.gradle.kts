@@ -13,6 +13,10 @@ val libs = the<VersionCatalogsExtension>().named("libs")
 val jvmTargets = Properties().apply {
     rootProject.file("gradle/jvm-targets.properties").inputStream().use(::load)
 }
+// Jeder andere Schluessel nennt ein JAR-Artefakt; die BOM-Artefakte werden nicht uebersetzt.
+val unknownKeys = jvmTargets.stringPropertyNames() - setOf("supported", "default") -
+    rootProject.subprojects.map { it.name }.filterNot { it.endsWith("-bom") }.toSet()
+require(unknownKeys.isEmpty()) { "gradle/jvm-targets.properties: unbekannte Schluessel $unknownKeys" }
 val supported = jvmTargets.getProperty("supported").split(",").map { it.trim().toInt() }
 val compileJdk = jvmTargets.getProperty(project.name, jvmTargets.getProperty("default")).trim().toInt()
 require(compileJdk in supported) { "$path: Uebersetzungsziel $compileJdk steht nicht in supported=$supported" }

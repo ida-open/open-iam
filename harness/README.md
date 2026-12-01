@@ -63,6 +63,7 @@ Diese Datei dupliziert sie nicht.
 | [`make docs-check`](sensors/docs-check.md) | Doku-Referenzen, Zeilenlänge (`SPEC-286`), gepinnte Werte (`SPEC-294`), Review-Zusagen (`SPEC-504`); Gate ist `make docs-check-host` | [ADR-0033](../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md), [ADR-0065](../docs/plan/adr/0065-pruefung-der-review-zusagen.md), [ADR-0025](../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) |
 | `make d-check-verify` | Version des abgelegten d-check ist die in `d-check.mk` gepinnte (`SPEC-487`) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make environment-check-repo` | Werkzeuge der Repo-Skripte vorhanden (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
+| `make build-tools-verify` | Jedes Werkzeug aus `tool-pins.txt` und Gradle melden die gepinnte Version, ohne Netz (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make test` | Alle Artefakte übersetzen, Tests auf jeder JDK ab dem Ziel, ohne Netz (`SPEC-024`; [Wie](../docs/developer/bauen-und-testen.md)) | [ADR-0057](../docs/plan/adr/0057-laufzeitversionen-je-baustein.md), [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make gates` | alle inneren Gates | — |
 
@@ -70,7 +71,7 @@ Diese Datei dupliziert sie nicht.
 
 | Target | Tut was | Bindung |
 |---|---|---|
-| `make build-fetch` | Gradle-Distribution, Plugins und Bibliotheken holen, mit Prüfsummen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
+| `make build-fetch` | Gradle-Distribution, Plugins und Bibliotheken holen, mit Prüfsummen, ohne Testlauf; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make build-checksums` | Prüfsummen in `gradle/verification-metadata.xml` nach geänderten Abhängigkeiten ergänzen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.

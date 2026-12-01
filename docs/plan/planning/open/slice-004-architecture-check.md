@@ -87,6 +87,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Überführung der a-check-Befunde in den Bericht | neu | `ruleId` `HEX-01` bis `HEX-06` (`SPEC-279`), JSON und JUnit XML (`SPEC-081`) |
 | Testprojekte je Negativ-Fixture | neu | je Fixture genau eine verbotene Kante (`SPEC-082`) |
 | `repo.mk`, `harness/README.md` | update | Target, `GATE_CHECKS`, Zeile in §Sensors |
+| Abgleich der Verzeichnisse mit `build.gradle.kts` gegen `settings.gradle.kts` und die Matrizen | neu | Ein Verzeichnis außerhalb der Modulliste wird nicht gebaut, ein roter Test darin bleibt grün ([Review slice-003](../../../reviews/2026-12-01-slice-003-build-geruest.md), F-8; `SPEC-107`, `SPEC-110`) |
 
 Ansatz: zuerst Modulgraph, dann a-check und die Bytecode-Regeln, dann Berichtsform. Eine leere Prüfmenge ist ein
 Fehler, kein Grün. Vor der Einführung von a-check werden die Annahmen aus

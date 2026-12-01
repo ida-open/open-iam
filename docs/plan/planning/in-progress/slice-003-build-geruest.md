@@ -139,18 +139,33 @@ Anwendungsschicht.
 | `iam/adapters/driven/connectors/` | `open-iam-connector-aws-iam`, `-aws-identity-center`, `-kubernetes`, `-vault`, `-azure`, `-google` | `open-iam-provisioning` | 21 |
 | `iam/bom/` | `open-iam-bom` | keine (`java-platform` ohne Einträge) | — |
 
-**Angehalten — Port- und Domain-Module (Vorgabe des Nutzers):** Eigene Module für Driving und Driven Ports
-(`blf-ports-*`, `open-iam-ports-*`) und für das Domain-Modell (`open-iam-domain`, `blf-model` unter `blf/domain/`)
-sind **nicht umgesetzt**. [ADR-0008](../../adr/0008-generischer-framework-kern.md) (Accepted) entscheidet, dass der
-Kern seine Konzepte „über die Ports in `blf-api`“ bereitstellt; die Port-Module widersprechen dem. Die Vorgabe verlangt
-dann Anhalten ohne Änderung der ADR; Domain- und Port-Module sind zusammen umzusetzen. Nötig ist zuerst eine
-Folge-ADR. Spezifikation und Module stehen unverändert auf `SPEC-107`, `SPEC-110` und `SPEC-279`.
+**Angehalten — Port- und IAM-Domain-Module (Vorgabe des Nutzers):** Eigene Module für Driving und Driven Ports
+(`blf-ports-*`, `open-iam-ports-*`) und für das IAM-Domain-Modell (`open-iam-domain`) sind **nicht umgesetzt**; allein
+der Ort von `blf-model` unter `blf/domain/` ist umgesetzt.
+[ADR-0008](../../adr/0008-generischer-framework-kern.md) (Accepted) entscheidet, dass der Kern seine Konzepte „über die
+Ports in `blf-api`“ bereitstellt; die Port-Module widersprechen dem. Die Vorgabe verlangt dann Anhalten ohne Änderung
+der ADR; `open-iam-domain` und die Port-Module sind zusammen umzusetzen. Nötig ist zuerst eine Folge-ADR. Spezifikation
+und Module stehen unverändert auf `SPEC-107`, `SPEC-110` und `SPEC-279`.
 
 **Tests:** Sie binden an [LH-RB-01](../../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)
 (beide JDK-LTS-Versionen): Ein Test in `blf-api` prüft die JDK des Laufs und die Class-Datei-Version; er läuft auf 21
 und 25. Die Projektkanten zu [LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom)
 werden einmal gegen die Matrizen ausgelesen; ein Gate dafür liefert `slice-004`. Gegenproben: roter Test, falsches
 Übersetzungsziel, verfälschte Prüfsumme, fehlende JDK, Lauf ohne Netz.
+
+**Nacharbeit zum Review** (Bericht
+[slice-003](../../../reviews/2026-12-01-slice-003-build-geruest.md)):
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `tools/repo/build-tools-verify.sh`, `repo.mk` | neu | F-1: jedes gepinnte Werkzeug und Gradle; Werkzeugprüfungen vor jedem inhaltlichen Check |
+| `tools/repo/gradle.sh`, `.viper.sh` | update | F-3, F-5, F-7; `make build-fetch` führt keine Tests aus |
+| `spec/specification.md` | update | F-1: `SPEC-487`; eigener Commit |
+| `build-logic/` | update | F-2: unbekannter Schlüssel in `jvm-targets.properties` bricht den Build |
+| `harness/README.md`, `harness/sensors/environment-check.md`, Entwicklerdoku | update | Zeile und Grenze des Gates |
+| Slice-Plan slice-004 | update | F-8 |
+
+Tests: je Befund eine Gegenprobe in einem Wegwerf-Klon.
 
 **Reihenfolge:** zuerst der kleinste durchgängige Stand (`blf-api` mit Test, `make test` netzlos, in `make gates`),
 dann die übrigen Projekte.
@@ -204,6 +219,10 @@ dasteht.
   bereitzustellen, ist offen. — **Ausgang:** bei Closure.
 - Verschiedene Ziel-JDKs (`SPEC-199`) verlangen mehr als eine Toolchain im Image. — **Ausgang:** bei Closure.
 - Laufende Spec-Änderungen an der Modulmatrix verschieben den Zuschnitt. — **Ausgang:** bei Closure.
+- Gebaut wird allein mit einer Kotlin-Version; die vorherige Minor-Version aus `SPEC-199` wird weder übersetzt noch
+  getestet ([LH-RB-01](../../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)). —
+  **Ausgang:** weiter offen. Träger (Vorschlag an den Planner): `wave-008-release` mit dem Verbraucher-Lauf nach
+  `SPEC-064`; bei Closure ins Beobachtungs-Register.
 
 ## 7. Closure-Notiz
 

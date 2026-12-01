@@ -33,20 +33,28 @@ d-check-verify: ## Version des abgelegten d-check ist die gepinnte — in gates
 environment-check-repo: ## Werkzeuge der Repo-Skripte vorhanden (tools/repo/environment-inventory.txt) — in gates
 	@bash tools/harness/environment-check.sh --inventar tools/repo/environment-inventory.txt
 
-# Reihenfolge: erst die Umgebung, dann die d-check-Version, dann das Doku-Gate.
 environment-check-repo: environment-check
-docs-check-host: d-check-verify
 GATE_CHECKS := environment-check-repo $(GATE_CHECKS) d-check-verify
 
-.PHONY: test build-fetch build-checksums
+.PHONY: build-tools-verify test build-fetch build-checksums
+
+build-tools-verify: ## Jedes Werkzeug aus tool-pins.txt und Gradle melden die gepinnte Version — in gates
+	@bash tools/repo/build-tools-verify.sh
 
 test: ## Alle Artefakte uebersetzen und auf jeder JDK ab dem Ziel testen, ohne Netz — in gates
 	@bash tools/repo/gradle.sh test
 
-build-fetch: ## Gradle-Distribution, Plugins und Bibliotheken holen (braucht Netz) — KEIN Gate
+build-fetch: ## Gradle-Distribution, Plugins und Bibliotheken holen, ohne Testlauf (braucht Netz) — KEIN Gate
 	@bash tools/repo/gradle.sh fetch
 
 build-checksums: ## Pruefsummen nach geaenderten Abhaengigkeiten ergaenzen (braucht Netz) — KEIN Gate
 	@bash tools/repo/gradle.sh checksums
 
-GATE_CHECKS += test
+GATE_CHECKS += build-tools-verify test
+
+# Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
+# Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
+# Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.
+TOOL_CHECKS := environment-check environment-check-repo d-check-verify build-tools-verify
+d-check-verify build-tools-verify: | environment-check-repo
+$(filter-out $(TOOL_CHECKS),$(GATE_CHECKS)): | $(TOOL_CHECKS)

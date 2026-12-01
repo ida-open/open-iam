@@ -21,9 +21,12 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 
 | Target | Wirkung | Netz |
 |---|---|---|
+| `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; läuft vor jedem inhaltlichen Check | nein |
 | `make test` | übersetzt alle Artefakte und fährt die Tests; Teil von `make gates` | nein |
-| `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt und testet dabei | ja |
+| `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
+
+`make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 
 Nach einem Pull, der Abhängigkeiten oder Pins ändert: `make build-fetch`, bei neuem JDK-Pin vorher `.viper.sh`.
 `make test` führt die Tests bei jedem Lauf aus; unveränderte Quellen werden nicht neu übersetzt.
@@ -31,7 +34,8 @@ Nach einem Pull, der Abhängigkeiten oder Pins ändert: `make build-fetch`, bei 
 ## Woher `make` die Werkzeuge nimmt
 
 `tools/repo/gradle.sh` braucht dafür keine Umgebungsvariable außer `PATH`. `JAVA_HOME`, `GRADLE_USER_HOME` und
-`VIPER_HOME` wirken nicht auf `make test`.
+`VIPER_HOME` wirken nicht auf `make test`. Optionen an die JVM aus der Umgebung (`GRADLE_OPTS`, `JAVA_OPTS`,
+`JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`, `_JAVA_OPTIONS`) entfernt das Skript.
 
 | Was | Ort |
 |---|---|
@@ -92,7 +96,8 @@ Welche Kanten erlaubt sind, nennt die jeweilige Matrix. Kein Gate prüft sie.
 ## JDKs
 
 `gradle/jvm-targets.properties` nennt die Test-JDKs, das Übersetzungsziel und die Ausnahmen je Artefakt
-([ADR-0057](../plan/adr/0057-laufzeitversionen-je-baustein.md)). Ein Artefakt wird für sein Ziel übersetzt und auf
+([ADR-0057](../plan/adr/0057-laufzeitversionen-je-baustein.md)); ein anderer Schlüssel bricht den Build.
+Ein Artefakt wird für sein Ziel übersetzt und auf
 jeder aufgeführten JDK ab diesem Ziel getestet (`test`, `testJdk<n>`).
 
 ## Tests
