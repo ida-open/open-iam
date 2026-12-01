@@ -37,8 +37,9 @@ CREATE TABLE audit_event (
 -- Steuerung und Messwerte; kein Teil des nachgebildeten Auftrags.
 CREATE TABLE lauf (id int PRIMARY KEY, worker int NOT NULL, relevant boolean NOT NULL, k int NOT NULL,
   cpu_us int NOT NULL, n int NOT NULL, vk int NOT NULL, nebensperre boolean NOT NULL,
-  innen_us int NOT NULL, form text NOT NULL);
+  innen_us int NOT NULL, form text NOT NULL, buendel int NOT NULL, faeden int NOT NULL);
 CREATE TABLE fertig (lauf int NOT NULL, worker int NOT NULL, fehler int NOT NULL, konflikte int NOT NULL,
+  unsichtbar int NOT NULL,
   PRIMARY KEY (lauf, worker));
 -- Zeiten in Mikrosekunden; start_us und ende_us seit Epoche.
 CREATE UNLOGGED TABLE messung (

@@ -1,4 +1,4 @@
-// Ein Worker-Replikat: je Auftrag Uebernahme, Auswertung, schreibende Transaktion, Abschluss.
+// Worker-Replikate und ihre Faeden: je Auftrag Uebernahme, Auswertung, schreibende Transaktion, Abschluss.
 // Reihenfolge der Sperren: Rechtezaehler, Mandantensatz, Auftrag, Objekt, zuletzt der Kettenkopf (SPEC-386 Nr. 6).
 package beleg
 
@@ -11,7 +11,7 @@ private class Auftrag(val jobId: Long, val objectId: Long, val causes: String, v
 private class Ergebnis(val version: Long, val wert: Long, val cpuNanos: Long)
 
 /** Zeiten eines Auftrags in Mikrosekunden; die Reihenfolge entspricht den Spalten der Tabelle `messung`. */
-private class Zeiten(val jobId: Long) {
+class Zeiten(val jobId: Long) {
     var start = 0L
     var ende = 0L
     var uebernahme = 0L
@@ -40,17 +40,11 @@ private fun mikro(vonNanos: Long, bisNanos: Long): Long = (bisNanos - vonNanos) 
 
 private fun epocheMikro(): Long = Instant.now().let { it.epochSecond * 1_000_000 + it.nano / 1000 }
 
-class Worker(private val nummer: Int) {
-    private val tx = Sql(verbinden(autoCommit = false))
+/** Ein Replikat als Prozess: wartet auf Laeufe und arbeitet sie mit `faeden` Faeden ab, je mit eigenen Verbindungen. */
+class Replikat(private val nummer: Int) {
     private val lese = Sql(verbinden(autoCommit = true))
-    private val sha = MessageDigest.getInstance("SHA-256")
-    private val regelVorher = baum(5, 2)
-    private val regelNachher = baum(5, 3)
-    private var konflikte = 0
-    private var fehler = 0
-
-    @Volatile
-    private var befund = 0L
+    private val ablage = Sql(verbinden(autoCommit = false))
+    private val faeden = ArrayList<Worker>()
 
     fun dienen() {
         println("worker $nummer: Eichung ${"%.2f".format(Rechenlast.eichen())} Auswertungen je Mikrosekunde")
@@ -62,78 +56,170 @@ class Worker(private val nummer: Int) {
                 continue
             }
             letzter = lauf.id
-            if (nummer <= lauf.worker) abarbeiten(lauf)
+            if (nummer <= lauf.worker) bearbeiten(lauf)
         }
     }
 
+    private fun bearbeiten(lauf: Lauf) {
+        while (faeden.size < lauf.faeden) faeden.add(Worker(nummer))
+        val aktive = faeden.take(lauf.faeden)
+        val laeufer = aktive.map { arbeiter -> Thread { arbeiter.abarbeiten(lauf) } }
+        laeufer.forEach { it.start() }
+        laeufer.forEach { it.join() }
+        ablegen(lauf, aktive)
+    }
+
     private fun naechsterLauf(nach: Int): Lauf? = lese.lesen(
-        "SELECT id, worker, relevant, k, cpu_us, n, vk, nebensperre, innen_us, form FROM lauf " +
+        "SELECT id, worker, relevant, k, cpu_us, n, vk, nebensperre, innen_us, form, buendel, faeden FROM lauf " +
             "WHERE id > ? ORDER BY id LIMIT 1",
         nach,
     ) {
         Lauf(
-            it.getInt(1), it.getInt(2), it.getBoolean(3), it.getInt(4),
-            it.getInt(5), it.getInt(6), it.getInt(7), it.getBoolean(8), it.getInt(9), it.getString(10),
+            it.getInt(1), it.getInt(2), it.getBoolean(3), it.getInt(4), it.getInt(5), it.getInt(6), it.getInt(7),
+            it.getBoolean(8), it.getInt(9), it.getString(10), it.getInt(11), it.getInt(12),
         )
     }.firstOrNull()
 
-    private fun abarbeiten(lauf: Lauf) {
+    private fun ablegen(lauf: Lauf, aktive: List<Worker>) {
+        val text = "INSERT INTO messung VALUES (" + List(19) { "?" }.joinToString(",") + ")"
+        ablage.verbindung.prepareStatement(text).use { anweisung ->
+            for (zeiten in aktive.flatMap { it.messungen }) {
+                anweisung.setInt(1, lauf.id)
+                anweisung.setInt(2, nummer)
+                anweisung.setLong(3, zeiten.jobId)
+                zeiten.werte().forEachIndexed { i, wert -> anweisung.setLong(4 + i, wert) }
+                anweisung.addBatch()
+            }
+            anweisung.executeBatch()
+        }
+        ablage.schreiben(
+            "INSERT INTO fertig VALUES (?, ?, ?, ?, ?)",
+            lauf.id, nummer, aktive.sumOf { it.fehler }, aktive.sumOf { it.konflikte },
+            aktive.sumOf { it.unsichtbar },
+        )
+        ablage.verbindung.commit()
+    }
+}
+
+/** Ein Faden eines Replikats. */
+class Worker(private val nummer: Int) {
+    private val tx = Sql(verbinden(autoCommit = false))
+    private val lese = Sql(verbinden(autoCommit = true))
+    private val sha = MessageDigest.getInstance("SHA-256")
+    private val regelVorher = baum(5, 2)
+    private val regelNachher = baum(5, 3)
+    val messungen = ArrayList<Zeiten>(10_000)
+    var konflikte = 0
+        private set
+    var fehler = 0
+        private set
+    var unsichtbar = 0
+        private set
+
+    @Volatile
+    private var befund = 0L
+
+    fun abarbeiten(lauf: Lauf) {
         konflikte = 0
         fehler = 0
-        val messungen = ArrayList<Zeiten>(10_000)
+        unsichtbar = 0
+        messungen.clear()
         while (fehler < 20) {
             try {
                 val begonnen = epocheMikro()
                 val t0 = System.nanoTime()
-                var nebenWarten = 0L
                 asynchron(lauf)
-                nebenWarten += zaehlerNeben(lauf)
-                val auftrag = uebernehmen()
-                if (auftrag == null) {
+                var nebenWarten = zaehlerNeben(lauf)
+                val auftraege = if (lauf.buendel > 1) uebernehmenBuendel(lauf.buendel) else listOfNotNull(uebernehmen())
+                if (auftraege.isEmpty()) {
                     tx.verbindung.commit()
                     break
                 }
                 val t1 = System.nanoTime()
-                tx.verbindung.commit()
+                if (lauf.form != "ohne-commit") tx.verbindung.commit()
                 val t2 = System.nanoTime()
-                val zeiten = Zeiten(auftrag.jobId)
-                zeiten.start = begonnen
-                zeiten.uebernahme = mikro(t0, t2)
-                zeiten.uebernahmeCommit = mikro(t1, t2)
-
-                val ergebnis = auswerten(lauf, auftrag)
-                val t3 = System.nanoTime()
-                zeiten.aussen = mikro(t2, t3)
-                zeiten.aussenCpu = ergebnis.cpuNanos / 1000
-
-                if (!zurueckschreiben(lauf, auftrag, ergebnis, zeiten)) {
-                    konflikte++
-                    continue
+                auftraege.forEachIndexed { i, auftrag ->
+                    val zeiten = Zeiten(auftrag.jobId)
+                    zeiten.start = if (i == 0) begonnen else epocheMikro()
+                    if (i == 0) {
+                        zeiten.uebernahme = mikro(t0, t2)
+                        zeiten.uebernahmeCommit = mikro(t1, t2)
+                        zeiten.nebenWarten = nebenWarten
+                        nebenWarten = 0
+                    }
+                    verarbeiten(lauf, auftrag, zeiten)
                 }
-
-                if (lauf.form != "zwei") {
-                    val t4 = System.nanoTime()
-                    asynchron(lauf)
-                    nebenWarten += zaehlerNeben(lauf)
-                    mandantSperren()
-                    leasePruefen(auftrag)
-                    abschliessen(auftrag)
-                    val t5 = System.nanoTime()
-                    tx.verbindung.commit()
-                    val t6 = System.nanoTime()
-                    zeiten.abschluss = mikro(t4, t6)
-                    zeiten.abschlussCommit = mikro(t5, t6)
-                }
-                zeiten.nebenWarten = nebenWarten
-                zeiten.ende = epocheMikro()
-                messungen.add(zeiten)
             } catch (e: java.sql.SQLException) {
                 fehler++
                 println("worker $nummer: ${e.sqlState} ${e.message}")
                 tx.verbindung.rollback()
             }
         }
-        ablegen(lauf, messungen)
+    }
+
+    private fun verarbeiten(lauf: Lauf, auftrag: Auftrag, zeiten: Zeiten) {
+        if (lauf.buendel > 1) sichtbarkeitPruefen(auftrag)
+        val a0 = System.nanoTime()
+        val ergebnis = auswerten(lauf, auftrag)
+        zeiten.aussen = mikro(a0, System.nanoTime())
+        zeiten.aussenCpu = ergebnis.cpuNanos / 1000
+
+        if (!zurueckschreiben(lauf, auftrag, ergebnis, zeiten)) {
+            konflikte++
+            return
+        }
+
+        if (lauf.form != "zwei" && lauf.form != "ohne-commit") {
+            val t4 = System.nanoTime()
+            asynchron(lauf)
+            zeiten.nebenWarten += zaehlerNeben(lauf)
+            mandantSperren()
+            leasePruefen(auftrag)
+            abschliessen(auftrag)
+            val t5 = System.nanoTime()
+            tx.verbindung.commit()
+            val t6 = System.nanoTime()
+            zeiten.abschluss = mikro(t4, t6)
+            zeiten.abschlussCommit = mikro(t5, t6)
+        }
+        zeiten.ende = epocheMikro()
+        messungen.add(zeiten)
+    }
+
+    /**
+     * Zaehlt Auftraege, deren Uebernahme eine zweite Sitzung vor der Verarbeitung nicht als festgeschrieben sieht
+     * (SPEC-004 b)).
+     */
+    private fun sichtbarkeitPruefen(auftrag: Auftrag) {
+        val stand = lese.lesen(
+            "SELECT status, attempts, lease_version FROM auftrag WHERE tenant_id = ? AND job_id = ?",
+            MANDANT, auftrag.jobId,
+        ) { Triple(it.getString(1), it.getInt(2), it.getLong(3)) }.single()
+        if (stand != Triple("IN_PROGRESS", 1, auftrag.leaseVersion)) unsichtbar++
+    }
+
+    /**
+     * Mehrere faellige Auftraege in einer Transaktion: `due` mit `limit`, danach je Auftrag ein Compare-and-Set auf
+     * die `leaseVersion` (SPEC-441 Nr. 6).
+     */
+    private fun uebernehmenBuendel(hoechstens: Int): List<Auftrag> {
+        mandantSperren()
+        val faellig = tx.lesen(
+            "SELECT job_id, object_id, causes, lease_version FROM auftrag " +
+                "WHERE tenant_id = ? AND status = 'PENDING' AND next_run_at <= now() " +
+                "ORDER BY job_id FOR UPDATE SKIP LOCKED LIMIT ?",
+            MANDANT, hoechstens,
+        ) { Auftrag(it.getLong(1), it.getLong(2), it.getString(3), it.getLong(4)) }
+        return faellig.map { auftrag ->
+            val getroffen = tx.schreiben(
+                "UPDATE auftrag SET status = 'IN_PROGRESS', attempts = attempts + 1, " +
+                    "lease_version = lease_version + 1, lease_until = now() + interval '60 seconds' " +
+                    "WHERE tenant_id = ? AND job_id = ? AND lease_version = ?",
+                MANDANT, auftrag.jobId, auftrag.leaseVersion,
+            )
+            check(getroffen == 1)
+            Auftrag(auftrag.jobId, auftrag.objectId, auftrag.causes, auftrag.leaseVersion + 1)
+        }
     }
 
     private fun asynchron(lauf: Lauf) {
@@ -239,7 +325,7 @@ class Worker(private val nummer: Int) {
             MANDANT, eventId, auftrag.jobId,
             """{"type":"ObjectChanged.v2","objectId":${auftrag.objectId},"version":$neu}""", auftrag.causes,
         )
-        if (lauf.form == "zwei") abschliessen(auftrag)
+        if (lauf.form == "zwei" || lauf.form == "ohne-commit") abschliessen(auftrag)
         anhaengen(auftrag, neu, zeiten)
         val c0 = System.nanoTime()
         tx.verbindung.commit()
@@ -344,21 +430,5 @@ class Worker(private val nummer: Int) {
             "DELETE FROM offene_ursache WHERE tenant_id = ? AND object_id = ? AND jobs = '{}'",
             MANDANT, auftrag.objectId,
         )
-    }
-
-    private fun ablegen(lauf: Lauf, messungen: List<Zeiten>) {
-        val sql = "INSERT INTO messung VALUES (" + List(19) { "?" }.joinToString(",") + ")"
-        tx.verbindung.prepareStatement(sql).use { anweisung ->
-            for (zeiten in messungen) {
-                anweisung.setInt(1, lauf.id)
-                anweisung.setInt(2, nummer)
-                anweisung.setLong(3, zeiten.jobId)
-                zeiten.werte().forEachIndexed { i, wert -> anweisung.setLong(4 + i, wert) }
-                anweisung.addBatch()
-            }
-            anweisung.executeBatch()
-        }
-        tx.schreiben("INSERT INTO fertig VALUES (?, ?, ?, ?)", lauf.id, nummer, fehler, konflikte)
-        tx.verbindung.commit()
     }
 }

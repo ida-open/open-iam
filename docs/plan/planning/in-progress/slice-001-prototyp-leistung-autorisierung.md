@@ -63,21 +63,15 @@ bleiben leer.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Prototyp in einem eigenen, verworfenen Verzeichnis | neu | Messgegenstand mit eigenen Driving Ports für Objekt- und Relationsbefehle; läuft über `make` im Container |
-| `repo.mk` und `harness/README.md` §Sensors | update | Target für den Messlauf, kein Gate |
-| Messbericht unter `docs/plan/planning/` | neu | Beleg zu [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance), [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) und [LH-QA-40](../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung) |
+| Wegwerf-Prototypen mit Protokollen unter `docs/plan/adr/belege/0023/` | neu | Messgegenstand ohne Driving Ports und ohne Target; Ausführung mit Docker Compose |
+| Messbericht unter `docs/plan/planning/` | neu | Beleg zu [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) |
 
 Ansatz:
 
-- Umgebung nach `PERF_TEST_ENVIRONMENT` (`SPEC-188`) mit den dort genannten Zuteilungen.
-- Der Messbestand entsteht über die Driving Ports mit Policy-Prüfung, Audit-Kette, Urhebern und Outbox; unmittelbares
-  Schreiben in die Datenhaltung ist unzulässig (`SPEC-203` Nr. 1). Vor dem Warmup sind alle dabei entstandenen
-  Aufträge verarbeitet und die Kette geprüft; der Bericht nennt Ladeweg und Dauer. Der geladene Stand wird für weitere
-  Läufe gesichert.
-- Dann je Operationsart ein Messlauf; große Änderungen (viele abhängige Objekte) und gleichzeitige Mutationen eines
-  Mandanten sind eigene Fälle.
-- Zuletzt die Skalierung mit einem und zwei Workern (`SPEC-203` Nr. 2); jede Rückschreibung hängt ein Ereignis an die
+- Umgebung nach `PERF_TEST_ENVIRONMENT` (`SPEC-188`) mit den dort genannten Zuteilungen, auf dem Entwicklungsrechner.
+- Skalierung mit einem und zwei Worker-Replikaten (`SPEC-203` Nr. 2); jede Rückschreibung hängt ein Ereignis an die
   Kette des Mandanten an.
+- Driving Ports, ein Target, der Messbestand über die Ports und die Latenzmessung gehören zu `slice-036`.
 
 Stufen (Festlegung der ausführenden Session, 2026-11-30):
 
@@ -90,8 +84,7 @@ Stufen (Festlegung der ausführenden Session, 2026-11-30):
    eines Neuberechnungsauftrags (Übernahme, Auswertung, Zurückschreiben mit Prüfung auf eigene Vorteile, Abschluss)
    gegen die Testdatenbank, kleiner Bestand; gemessen sind die Zeit außerhalb und innerhalb der schreibenden
    Transaktion und die Skalierung mit 10.000 Aufträgen. Er ersetzt weder Ports noch Policy-Modell des Frameworks; der
-   Bericht nennt, was nachgebildet ist und was nicht. Prototyp und Protokolle liegen als Beleg unter
-   `docs/plan/adr/belege/0023/`; ein Target gibt es dafür nicht.
+   Bericht nennt, was nachgebildet ist und was nicht.
 
 ## 4. Trigger
 

@@ -1,0 +1,14 @@
+# name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form buendel faeden
+# Zuschnitt ohne Abweichung von der Spezifikation: 10 Auftraege je Commit der Uebernahme, Abschluss in der
+# schreibenden Transaktion, synchronous_commit=on; 1, 4 und 8 Faeden je Replikat; Basisarbeit.
+aufwaermen-nicht-relevant 1500 1 nein 10 1000 10 10 ja 0 zwei 10 4
+aufwaermen-relevant 1500 1 ja 10 1000 10 10 ja 0 zwei 10 4
+
+buendel-1faden-nicht-relevant 2000 5 nein 10 1000 10 10 ja 0 zwei 10 1
+buendel-1faden-relevant 2000 5 ja 10 1000 10 10 ja 0 zwei 10 1
+
+buendel-4faeden-nicht-relevant 2000 5 nein 10 1000 10 10 ja 0 zwei 10 4
+buendel-4faeden-relevant 2000 5 ja 10 1000 10 10 ja 0 zwei 10 4
+
+buendel-8faeden-nicht-relevant 2000 5 nein 10 1000 10 10 ja 0 zwei 10 8
+buendel-8faeden-relevant 2000 5 ja 10 1000 10 10 ja 0 zwei 10 8

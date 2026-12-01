@@ -1,0 +1,4 @@
+# name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form buendel faeden
+# Gegenprobe: Die Uebernahme wird vor der Verarbeitung nicht festgeschrieben; der Lauf muss mit `unsichtbar` > 0
+# und `FEHL` abbrechen.
+ohne-commit-nicht-relevant 100 1 nein 10 1000 10 10 ja 0 ohne-commit 10 1

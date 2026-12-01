@@ -57,10 +57,14 @@ zeigen, steht im [Messbericht](../../../planning/messbericht-slice-001.md).
 Aufruf, aus diesem Unterverzeichnis: `bash lauf.sh <plandatei> <protokolldatei>`. Er braucht Docker Compose, für Images
 und Abhängigkeiten das Netz und die Kerne 0, 2, 4 und 6 (änderbar über `KERNE` und `KERN_STEUERUNG`). Gebaut wird in
 einem temporären Verzeichnis; `MAVEN_ABLAGE` hält die Abhängigkeiten über Läufe hinweg. Die Hauptreihe
-(`plan-hauptreihe.txt`) dauert rund 45 Minuten, die Stufen (`plan-stufen.txt`) rund 20, der Nachtrag rund 4. Beim
-Ablegen geändert: allein je ein Kommentar in `Modell.kt` und `Worker.kt`. `Steuerung.kt` hat seine Gegenprobe nach der
-Hauptreihe erhalten; Stufen und Nachtrag liefen mit diesem Stand. Nicht abgelegt sind die Protokolle der kurzen
-Probeläufe und die Bauausgaben.
+(`plan-hauptreihe.txt`) dauert rund 45 Minuten, die Stufen (`plan-stufen.txt`) rund 20, der Nachtrag rund 4. Nicht
+abgelegt sind die Protokolle der kurzen Probeläufe und die Bauausgaben.
+
+**Zwei Stände.** Hauptreihe, Stufen und Nachtrag liefen mit dem Stand aus Commit `1762d32`, bis auf je einen danach
+berichtigten Kommentar in `Modell.kt` und `Worker.kt`; die Gegenprobe in `Steuerung.kt` kam nach der Hauptreihe dazu.
+Für die Bündelung (Lauf `buendel`) sind `Modell.kt`, `Worker.kt`, `Steuerung.kt` und `schema.sql` erweitert: Bündel und
+Fäden als Planspalten, ohne Angabe je 1. Die älteren Pläne laufen auch mit diesem Stand; dass sie dieselben Zahlen
+liefern, ist nicht wiederholt. Beim Ablegen des erweiterten Stands geändert: nichts.
 
 | Datei | Inhalt |
 |---|---|
@@ -73,6 +77,10 @@ Probeläufe und die Bauausgaben.
 | `plan-hauptreihe.txt` | 10000 Aufträge, ein und zwei Worker, je fünf Läufe, ein Plan für beide Wertklassen |
 | `plan-stufen.txt` | Variation der Arbeit außen und innen und der Alternativen, weniger Aufträge, je drei Läufe; Gegenprobe |
 | `plan-nachtrag.txt` | zwei weitere Stufen mit 10 ms Rechenlast außen |
+| `plan-buendel.txt` | 10 Aufträge je Commit der Übernahme, Abschluss im Schreiben, 1, 4 und 8 Fäden, je fünf Läufe |
+| `plan-buendel-gegenprobe.txt` | Übernahme ohne Festschreiben vor der Verarbeitung; der Lauf muss scheitern |
 | [`protokoll/hauptreihe.txt`](neuberechnung-kotlin-pg19/protokoll/hauptreihe.txt) | Ausgabe der Hauptreihe |
 | [`protokoll/stufen.txt`](neuberechnung-kotlin-pg19/protokoll/stufen.txt) | Ausgabe der Stufen und der Gegenprobe |
 | [`protokoll/nachtrag.txt`](neuberechnung-kotlin-pg19/protokoll/nachtrag.txt) | Ausgabe des Nachtrags |
+| [`protokoll/buendel.txt`](neuberechnung-kotlin-pg19/protokoll/buendel.txt) | Ausgabe des gebündelten Zuschnitts |
+| [`protokoll/buendel-gegenprobe.txt`](neuberechnung-kotlin-pg19/protokoll/buendel-gegenprobe.txt) | Gegenprobe: `unsichtbar=10`, `FEHL` |

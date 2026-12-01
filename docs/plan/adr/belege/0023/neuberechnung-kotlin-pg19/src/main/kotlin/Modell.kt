@@ -17,7 +17,9 @@ const val ZAEHLERSPERRE = 4711L
  * Transaktion, `n` einzeln gelesene Zuweisungen und `vk` Zielobjekte des Vorabwerts in der Vorteilspruefung,
  * `nebensperre`: Uebernahme und Abschluss sperren den Rechtezaehler geteilt. `innenUs` zusaetzliche Rechenzeit in
  * der schreibenden Transaktion. `form`: `drei` Commits je Auftrag, `async` (Uebernahme und Abschluss mit
- * `synchronous_commit=off`) oder `zwei` (Abschluss in der schreibenden Transaktion).
+ * `synchronous_commit=off`) oder `zwei` (Abschluss in der schreibenden Transaktion). `buendel` Auftraege je Commit der
+ * Uebernahme, `faeden` gleichzeitig bearbeitende Faeden je Replikat. `ohne-commit` ist die Gegenprobe zur
+ * Sichtbarkeit der Uebernahme.
  */
 data class Lauf(
     val id: Int,
@@ -30,6 +32,8 @@ data class Lauf(
     val nebensperre: Boolean,
     val innenUs: Int,
     val form: String,
+    val buendel: Int,
+    val faeden: Int,
 )
 
 fun verbinden(autoCommit: Boolean): Connection {
@@ -135,7 +139,7 @@ object Rechenlast {
 
 fun main(argumente: Array<String>) {
     when (argumente[0]) {
-        "worker" -> Worker(argumente[1].toInt()).dienen()
+        "worker" -> Replikat(argumente[1].toInt()).dienen()
         "steuerung" -> Steuerung(argumente[1]).fahren()
         else -> error("Rolle: worker <nr> oder steuerung <plan>")
     }

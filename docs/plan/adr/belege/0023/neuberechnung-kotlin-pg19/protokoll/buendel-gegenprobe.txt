@@ -1,0 +1,27 @@
+START 2026-12-01T05:31:58Z plan=plan-buendel-gegenprobe.txt
+RECHNER cpus=20 last=8.67 7.15 6.32 modell=13th Gen Intel(R) Core(TM) i9-13900H
+ZUTEILUNG kerne_db_worker=0,2,4 kern_steuerung=6
+PLAN # name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form buendel faeden
+PLAN # Gegenprobe: Die Uebernahme wird vor der Verarbeitung nicht festgeschrieben; der Lauf muss mit `unsichtbar` > 0
+PLAN # und `FEHL` abbrechen.
+PLAN ohne-commit-nicht-relevant 100 1 nein 10 1000 10 10 ja 0 ohne-commit 10 1
+ Container s1p2-3126744-1203-db-1 Running 
+ Container s1p2-3126744-1203-db-1 Waiting 
+ Container s1p2-3126744-1203-db-1 Healthy 
+ Container s1p2-3126744-1203-steuerung-run-a67eab63e25e Creating 
+ Container s1p2-3126744-1203-steuerung-run-a67eab63e25e Created 
+EINSTELLUNG server_version=19.0
+EINSTELLUNG fsync=on
+EINSTELLUNG synchronous_commit=on
+EINSTELLUNG full_page_writes=on
+EINSTELLUNG wal_sync_method=fdatasync
+EINSTELLUNG shared_buffers=128MB
+EINSTELLUNG max_wal_size=1GB
+EINSTELLUNG default_transaction_isolation=read committed
+EINSTELLUNG java=21.0.13.1+2-LTS cpus_steuerung=1
+Exception in thread "main" java.lang.IllegalStateException: Lauf 1: offen=0 abweichung=0 ereignisse=100 doppelt=0 outbox=100 outbox_doppelt=0 offene_ursachen=0 kettenfehler=0 kopf=1 zaehler=0 fehler=0 konflikte=0 unsichtbar=10 pruefung=FEHL
+	at beleg.Steuerung.einLauf(Steuerung.kt:126)
+	at beleg.Steuerung.blockFahren(Steuerung.kt:90)
+	at beleg.Steuerung.fahren(Steuerung.kt:57)
+	at beleg.ModellKt.main(Modell.kt:143)
+

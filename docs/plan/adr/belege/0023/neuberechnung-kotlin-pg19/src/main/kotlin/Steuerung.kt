@@ -6,7 +6,7 @@ import java.io.File
 
 /**
  * Eine Reihe des Plans. Zeilenform:
- * `name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form`; Zeilen ohne Leerzeile dazwischen bilden einen
+ * `name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form [buendel faeden]`; Zeilen ohne Leerzeile dazwischen bilden einen
  * Block, dessen Reihen sich je Wiederholung abwechseln.
  */
 private data class Reihe(
@@ -21,6 +21,8 @@ private data class Reihe(
     val nebensperre: Boolean,
     val innenUs: Int,
     val form: String,
+    val buendel: Int,
+    val faeden: Int,
 )
 
 private val PHASEN = listOf(
@@ -61,7 +63,8 @@ class Steuerung(private val planDatei: String) {
         val t = zeile.trim().split(Regex("\\s+"))
         return Reihe(
             t[0], t[1].toInt(), t[2].toInt(), t[3] == "ja", t[4].toInt(), t[5].toInt(), t[6].toInt(),
-            t[7].toInt(), t[8] == "ja", t[9].toInt(), t[10],
+            t[7].toInt(), t[8] == "ja", t[9].toInt(), t[10], t.getOrElse(11) { "1" }.toInt(),
+            t.getOrElse(12) { "1" }.toInt(),
         )
     }
 
@@ -108,8 +111,9 @@ class Steuerung(private val planDatei: String) {
         laufId++
         val vorher = last()
         sql.schreiben(
-            "INSERT INTO lauf VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            laufId, worker, r.relevant, r.k, r.cpuUs, r.n, r.vk, r.nebensperre, r.innenUs, r.form,
+            "INSERT INTO lauf VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            laufId, worker, r.relevant, r.k, r.cpuUs, r.n, r.vk, r.nebensperre, r.innenUs, r.form, r.buendel,
+            r.faeden,
         )
         var gewartet = 0
         while (sql.lesen("SELECT count(*) FROM fertig WHERE lauf = ?", laufId) { it.getInt(1) }.single() < worker) {
@@ -237,13 +241,15 @@ class Steuerung(private val planDatei: String) {
         val zaehler = zahl("SELECT revision FROM rechtezaehler")
         val fehler = zahl("SELECT coalesce(sum(fehler), 0) FROM fertig WHERE lauf = ?", laufId)
         val konflikte = zahl("SELECT coalesce(sum(konflikte), 0) FROM fertig WHERE lauf = ?", laufId)
+        val unsichtbar = zahl("SELECT coalesce(sum(unsichtbar), 0) FROM fertig WHERE lauf = ?", laufId)
         val n = r.auftraege.toLong()
-        val gut = offen == 0L && abweichung == 0L && ereignisse == n && doppelt == 0L && outbox == n &&
+        val gut = unsichtbar == 0L && offen == 0L && abweichung == 0L && ereignisse == n && doppelt == 0L && outbox == n &&
             outboxDoppelt == 0L && ursachen == 0L && kette == 0L && kopf == 1L &&
             zaehler == (if (r.relevant) n else 0L) && fehler == 0L && konflikte == 0L
         val befund = "offen=$offen abweichung=$abweichung ereignisse=$ereignisse doppelt=$doppelt outbox=$outbox" +
             " outbox_doppelt=$outboxDoppelt offene_ursachen=$ursachen kettenfehler=$kette kopf=$kopf" +
-            " zaehler=$zaehler fehler=$fehler konflikte=$konflikte pruefung=${if (gut) "OK" else "FEHL"}"
+            " zaehler=$zaehler fehler=$fehler konflikte=$konflikte unsichtbar=$unsichtbar" +
+            " pruefung=${if (gut) "OK" else "FEHL"}"
         return befund to gut
     }
 }
