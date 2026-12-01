@@ -1,0 +1,35 @@
+# name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form
+# Reihenfolge nach Gewicht: Ein abgebrochener Lauf hat die ersten Bloecke vollstaendig.
+aufwaermen-nicht-relevant 1500 1 nein 10 1000 10 10 ja 0 drei
+aufwaermen-relevant 1500 1 ja 10 1000 10 10 ja 0 drei
+
+anker-nicht-relevant 800 3 nein 10 1000 10 10 ja 0 drei
+anker-relevant 800 3 ja 10 1000 10 10 ja 0 drei
+
+gegenprobe
+
+aussen-20ms-nicht-relevant 500 3 nein 10 20000 10 10 ja 0 drei
+aussen-20ms-relevant 500 3 ja 10 20000 10 10 ja 0 drei
+
+aussen-5ms-nicht-relevant 800 3 nein 10 5000 10 10 ja 0 drei
+aussen-5ms-relevant 800 3 ja 10 5000 10 10 ja 0 drei
+
+innen-5ms-nicht-relevant 800 3 nein 10 1000 10 10 ja 5000 drei
+innen-5ms-relevant 800 3 ja 10 1000 10 10 ja 5000 drei
+
+innen-5ms-aussen-20ms-relevant 500 3 ja 10 20000 10 10 ja 5000 drei
+
+ohne-nebensperre-relevant 800 3 ja 10 1000 10 10 nein 0 drei
+
+async-nicht-relevant 800 3 nein 10 1000 10 10 ja 0 async
+async-relevant 800 3 ja 10 1000 10 10 ja 0 async
+async-ohne-nebensperre-relevant 800 3 ja 10 1000 10 10 nein 0 async
+
+zwei-commits-nicht-relevant 800 3 nein 10 1000 10 10 ja 0 zwei
+zwei-commits-relevant 800 3 ja 10 1000 10 10 ja 0 zwei
+
+aussen-klein-nicht-relevant 800 3 nein 1 0 10 10 ja 0 drei
+aussen-klein-relevant 800 3 ja 1 0 10 10 ja 0 drei
+
+innen-leer-relevant 800 3 ja 10 1000 0 0 ja 0 drei
+innen-lesen100-relevant 800 3 ja 10 1000 100 50 ja 0 drei

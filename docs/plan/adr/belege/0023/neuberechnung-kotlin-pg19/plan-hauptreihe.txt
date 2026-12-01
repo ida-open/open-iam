@@ -1,0 +1,6 @@
+# name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form
+aufwaermen-nicht-relevant 1500 1 nein 10 1000 10 10 ja 0 drei
+aufwaermen-relevant 1500 1 ja 10 1000 10 10 ja 0 drei
+
+basis-nicht-relevant 10000 5 nein 10 1000 10 10 ja 0 drei
+basis-relevant 10000 5 ja 10 1000 10 10 ja 0 drei

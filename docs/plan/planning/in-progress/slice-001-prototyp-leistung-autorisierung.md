@@ -90,7 +90,8 @@ Stufen (Festlegung der ausführenden Session, 2026-11-30):
    eines Neuberechnungsauftrags (Übernahme, Auswertung, Zurückschreiben mit Prüfung auf eigene Vorteile, Abschluss)
    gegen die Testdatenbank, kleiner Bestand; gemessen sind die Zeit außerhalb und innerhalb der schreibenden
    Transaktion und die Skalierung mit 10.000 Aufträgen. Er ersetzt weder Ports noch Policy-Modell des Frameworks; der
-   Bericht nennt, was nachgebildet ist und was nicht.
+   Bericht nennt, was nachgebildet ist und was nicht. Prototyp und Protokolle liegen als Beleg unter
+   `docs/plan/adr/belege/0023/`; ein Target gibt es dafür nicht.
 
 ## 4. Trigger
 

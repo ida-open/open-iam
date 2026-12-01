@@ -1,0 +1,7 @@
+# name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form
+# Nachtrag zu den Stufen: die Schwelle der Arbeit aussen zwischen 5 und 20 ms.
+aufwaermen-nicht-relevant 1500 1 nein 10 1000 10 10 ja 0 drei
+aufwaermen-relevant 1500 1 ja 10 1000 10 10 ja 0 drei
+
+aussen-10ms-nicht-relevant 600 3 nein 10 10000 10 10 ja 0 drei
+aussen-10ms-relevant 600 3 ja 10 10000 10 10 ja 0 drei

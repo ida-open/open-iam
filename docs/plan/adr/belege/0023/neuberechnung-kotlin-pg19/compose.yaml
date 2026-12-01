@@ -1,0 +1,48 @@
+# Messumgebung des Wegwerf-Prototyps. Zuteilung nach SPEC-188: Datenbank und beide Worker teilen 3 vCPU
+# (drei physische Kerne, per cpuset); die Steuerung hat einen eigenen Kern und ruht waehrend eines Laufs bis auf
+# eine Abfrage alle 200 ms. Namen von Containern, Netz und Volume bildet Compose aus dem Projektnamen (lauf.sh).
+x-java: &java
+  image: eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
+  mem_limit: 1g
+  memswap_limit: 1g
+  volumes:
+    - ${APP:?}:/app:ro
+    - ./:/proto:ro
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      # Ohne Kennwort: das Netz ist intern und veroeffentlicht keinen Port.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: messung
+    command: ["postgres", "-c", "fsync=on", "-c", "synchronous_commit=on", "-c", "full_page_writes=on"]
+    cpuset: ${KERNE:-0,2,4}
+    mem_limit: 4g
+    memswap_limit: 4g
+    volumes:
+      - daten:/var/lib/postgresql
+      - ./:/proto:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d messung"]
+      interval: 1s
+      retries: 60
+  worker1:
+    <<: *java
+    cpuset: ${KERNE:-0,2,4}
+    command: ["java", "-Xms256m", "-Xmx512m", "-cp", "/app/classes:/app/lib/*", "beleg.ModellKt", "worker", "1"]
+  worker2:
+    <<: *java
+    cpuset: ${KERNE:-0,2,4}
+    command: ["java", "-Xms256m", "-Xmx512m", "-cp", "/app/classes:/app/lib/*", "beleg.ModellKt", "worker", "2"]
+  steuerung:
+    <<: *java
+    cpuset: ${KERN_STEUERUNG:-6}
+    profiles: ["steuerung"]
+volumes:
+  daten:
+networks:
+  default:
+    internal: true

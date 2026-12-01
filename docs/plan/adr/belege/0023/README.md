@@ -3,15 +3,19 @@
 | Probe | Verzeichnis | Images |
 |---|---|---|
 | Serialisierung der Audit-Appends am Kettenkopf (Lauf vom 2026-11-30, vorläufig) | `audit-kette-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` |
+| Neuberechnungsauftrag mit einem und zwei Workern (Lauf vom 2026-12-01) | `neuberechnung-kotlin-pg19/` | `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`, `maven:3.10.2-eclipse-temurin-21@sha256:61c60c5067000064367b5d0160e8be2f1b52c2b184237971d0503b21fe4b0af7`, `eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d` (21.0.13.1+2) |
 
-Gemessen ist mit reinem SQL, nicht über Driving Ports; Schema und Anweisungen sind keine Vorlage für das Framework.
-Aufruf: `bash docs/plan/adr/belege/0023/audit-kette-pg19/lauf.sh [protokolldatei]`; er braucht Docker Compose, dauert
-rund 25 Minuten und überschreibt ohne Angabe [`protokoll/messlauf.txt`](audit-kette-pg19/protokoll/messlauf.txt).
-Beim Ablegen geändert: allein die Aufrufzeile im Kopf von `lauf.sh`; dieses `README.md` ersetzt das der Probe.
-Was die Ausgabe zeigt und was nicht, steht im
+Gemessen ist ohne Driving Ports; Schema, Anweisungen und Code beider Proben sind keine Vorlage für das Framework.
+
+## Serialisierung am Kettenkopf (`audit-kette-pg19/`)
+
+Gemessen ist mit reinem SQL. Aufruf: `bash docs/plan/adr/belege/0023/audit-kette-pg19/lauf.sh [protokolldatei]`; er
+braucht Docker Compose, dauert rund 25 Minuten und überschreibt ohne Angabe
+[`protokoll/messlauf.txt`](audit-kette-pg19/protokoll/messlauf.txt). Beim Ablegen geändert: allein die Aufrufzeile im
+Kopf von `lauf.sh`; dieses `README.md` ersetzt das der Probe. Was die Ausgabe zeigt und was nicht, steht im
 [Messbericht](../../../planning/messbericht-slice-001-stufe-1.md).
 
-## Dateien in `audit-kette-pg19/`
+### Dateien in `audit-kette-pg19/`
 
 | Datei | Inhalt |
 |---|---|
@@ -23,7 +27,7 @@ Was die Ausgabe zeigt und was nicht, steht im
 | `messen.sh` | Messreihen und Gegenproben im Container |
 | `lauf.sh` | Auf- und Abbau der Umgebung |
 
-## Was eine Transaktion tut
+### Was eine Transaktion tut
 
 1. Rechtezähler: geteilt gesperrt (`geteilt`) oder erhöht (`exklusiv`).
 2. Objekt lesen; Rechenzeit je Auftrag als Pause des Lastgenerators (er verbraucht dabei keine CPU).
@@ -32,7 +36,7 @@ Was die Ausgabe zeigt und was nicht, steht im
 
 Jede Anweisung ist ein eigener Umlauf zwischen Lastgenerator und Datenbank.
 
-## Messgrößen
+### Messgrößen
 
 | Name im Protokoll | Spanne |
 |---|---|
@@ -43,3 +47,32 @@ Jede Anweisung ist ein eigener Umlauf zwischen Lastgenerator und Datenbank.
 
 Die Zeitpunkte entstehen am Datenbankserver. Die Läufe, die sie schreiben, führen nach dem Commit eine Anweisung
 mehr aus; Durchsatz und Beschleunigung stammen deshalb aus Läufen ohne Messzeilen.
+
+## Neuberechnungsauftrag (`neuberechnung-kotlin-pg19/`)
+
+Ein Wegwerf-Prototyp in Kotlin: zwei Worker als eigene JVMs, je Auftrag Übernahme, Auswertung, schreibende Transaktion
+mit Prüfung auf eigene Vorteile und Audit-Kette, Abschluss. Was er nachbildet und was nicht, und was die Ausgaben
+zeigen, steht im [Messbericht](../../../planning/messbericht-slice-001.md).
+
+Aufruf, aus diesem Unterverzeichnis: `bash lauf.sh <plandatei> <protokolldatei>`. Er braucht Docker Compose, für Images
+und Abhängigkeiten das Netz und die Kerne 0, 2, 4 und 6 (änderbar über `KERNE` und `KERN_STEUERUNG`). Gebaut wird in
+einem temporären Verzeichnis; `MAVEN_ABLAGE` hält die Abhängigkeiten über Läufe hinweg. Die Hauptreihe
+(`plan-hauptreihe.txt`) dauert rund 45 Minuten, die Stufen (`plan-stufen.txt`) rund 20, der Nachtrag rund 4. Beim
+Ablegen geändert: allein je ein Kommentar in `Modell.kt` und `Worker.kt`. `Steuerung.kt` hat seine Gegenprobe nach der
+Hauptreihe erhalten; Stufen und Nachtrag liefen mit diesem Stand. Nicht abgelegt sind die Protokolle der kurzen
+Probeläufe und die Bauausgaben.
+
+| Datei | Inhalt |
+|---|---|
+| `compose.yaml` | Datenbank und zwei Worker auf denselben 3 vCPU, Steuerung auf eigenem Kern, internes Netz |
+| `schema.sql` | Bestand, Aufträge, offene Urheber, Rechtezähler, Kette, Messwerte |
+| `src/main/kotlin/` | `Worker.kt` (die Schritte des Auftrags), `Steuerung.kt` (Läufe, Prüfung, Mediane), `Modell.kt` |
+| `pom.xml` | Bau mit festen Versionen |
+| `lauf.sh` | Bau, Auf- und Abbau der Umgebung |
+| `plan-probe.txt` | kurzer Lauf zur Prüfung des Aufbaus |
+| `plan-hauptreihe.txt` | 10000 Aufträge, ein und zwei Worker, je fünf Läufe, ein Plan für beide Wertklassen |
+| `plan-stufen.txt` | Variation der Arbeit außen und innen und der Alternativen, weniger Aufträge, je drei Läufe; Gegenprobe |
+| `plan-nachtrag.txt` | zwei weitere Stufen mit 10 ms Rechenlast außen |
+| [`protokoll/hauptreihe.txt`](neuberechnung-kotlin-pg19/protokoll/hauptreihe.txt) | Ausgabe der Hauptreihe |
+| [`protokoll/stufen.txt`](neuberechnung-kotlin-pg19/protokoll/stufen.txt) | Ausgabe der Stufen und der Gegenprobe |
+| [`protokoll/nachtrag.txt`](neuberechnung-kotlin-pg19/protokoll/nachtrag.txt) | Ausgabe des Nachtrags |

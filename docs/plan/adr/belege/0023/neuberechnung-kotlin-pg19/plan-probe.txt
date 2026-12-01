@@ -1,0 +1,4 @@
+# name auftraege wiederholungen relevant k cpu_us n vk nebensperre innen_us form
+probe-nicht-relevant 300 1 nein 10 1000 10 10 ja 0 drei
+probe-relevant-async 300 1 ja 10 1000 10 10 ja 0 async
+probe-relevant-zwei 300 1 ja 50 10000 100 50 ja 5000 zwei
