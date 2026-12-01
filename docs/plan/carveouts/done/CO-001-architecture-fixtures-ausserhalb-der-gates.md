@@ -63,8 +63,8 @@ bei geändertem Prüfer fahren lässt.
 - [x] `make gates` grün ohne Ausnahme; die Beispiele laufen darin in ≈ 1,2 s, `make gates` unter einer Minute.
 - [x] Datei wird nach `docs/plan/carveouts/done/` bewegt (reiner `git mv`). <!-- d-check:ignore (Move folgt) -->
 - [x] Folge-Slice explizit dokumentiert: `slice-047` liefert die Beispiele in einem Lauf nach
-      [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md); seine Closure (Review, Verifikation,
-      `done/`) steht aus und hält die zweite Hälfte des Auflösungs-Triggers.
+      [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md); mit seiner Closure liegt er in `done/`, die
+      zweite Hälfte des Auflösungs-Triggers.
 
 ## Geschichte
 
@@ -72,3 +72,4 @@ bei geändertem Prüfer fahren lässt.
 |---|---|---|
 | 2026-12-01 | Angelegt auf Vorgabe des Operators („`make gates` muss schnell sein“) | — |
 | 2026-12-01 | Aufgelöst auf Vorgabe des Operators: Die 48 Fixtures sind durch neunzehn Beispiele in einem a-check-Lauf ersetzt, die wieder in `make gates` laufen; der Rest des Triggers (`slice-047` in `done/`) hängt an dessen Closure | [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) |
+| 2026-12-01 | Auflösungs-Trigger vollständig eingetreten: `slice-047` liegt nach Review und Verifikation in `done/`. Unter einer Minute bleibt `make gates` mit übernommenen Stempeln; nach einer Änderung am Rahmen der Tests fahren alle Test-Einheiten, die Beispiele davon ≈ 1,2 s | Closure-Notiz von `slice-047` |

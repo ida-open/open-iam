@@ -23,7 +23,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:**
 [`LH-FA-20.a`](../../../../spec/specification.md#lh-fa-20a--architecture-fitness-functions) · `SPEC-022` · `SPEC-057` ·
 `SPEC-061` · `SPEC-065` · `SPEC-066` · `SPEC-075` · `SPEC-076` · `SPEC-080` · `SPEC-081` · `SPEC-082` · `SPEC-111` ·
-`SPEC-113` · `SPEC-121` · `SPEC-253` · `SPEC-279` · `SPEC-280` · `SPEC-487` · `ARC-035`
+`SPEC-113` · `SPEC-121` · `SPEC-225` · `SPEC-253` · `SPEC-279` · `SPEC-280` · `SPEC-487` · `ARC-035`
 
 **Verantwortlich:** Claude Code auf open-iam-w3 (Zweig `slice-047`)
 
@@ -108,7 +108,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Spezifikation folgt der Entscheidung**, als erster Commit des Slice und allein in `spec/specification.md`: die
+- [x] **Spezifikation folgt der Entscheidung**, als erster Commit des Slice und allein in `spec/specification.md`: die
       Stellen aus §Konsequenzen, Folgepflicht (Spezifikation) der ADR — `SPEC-075`, `SPEC-076` (Einleitung, b), d),
       Satz zu den Regel-IDs),
       [`LH-FA-20.a`](../../../../spec/specification.md#lh-fa-20a--architecture-fitness-functions)
@@ -132,7 +132,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       - die Zeilen von [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)
         (`ARCH-NEG-12`) und [LH-RB-03](../../../../spec/lastenheft.md#lh-rb-03--telemetrie-über-otlp) (`ARCH-NEG-08`)
         bleiben.
-- [ ] **a-check allein auf dem Baum**
+- [x] **a-check allein auf dem Baum**
       ([LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
       [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
       [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)):
@@ -150,7 +150,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `build/reports/architecture-check/`. Task, Plugin, Klassen, ArchUnit-Pin und die fünf Regeldateien sind
       entfernt. Jedes Werkzeug beider Skripte steht im Inventar (F-7). Beleg: Grün auf dem Baum; die zwei Proben bei
       der Einführung (§3), je einmal, Ergebnis in §7.
-- [ ] **Neunzehn Beispiele in einem Lauf, wieder in `make gates`**
+- [x] **Neunzehn Beispiele in einem Lauf, wieder in `make gates`**
       ([LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
       [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)):
       `tools/repo/architecture-fixtures.sh` fährt die neunzehn Beispiele aus Nr. 4 in einem a-check-Lauf über eine
@@ -162,14 +162,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       darunter `BYTECODE-JDBC` → 17, `TYPMODUL-JDK` → 18, `BYTECODE-ZWEITE-ROLLE` → 19. `architecture-fixtures` hängt
       wieder an `GATE_CHECKS`, und
       [CO-001](../../carveouts/done/CO-001-architecture-fixtures-ausserhalb-der-gates.md) ist aufgelöst. Beleg: Jede
-      der vier Mutationen aus der Fitness Function der ADR macht den Lauf rot.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist: `harness/README.md` §Sensors,
+      der vier Mutationen aus der Fitness Function der ADR macht den Lauf rot. Abgehakt mit benannter Abweichung im
+      Beleg (Verifikation V-1): Drei der vier sind rot, „Kante vom Kern zu einer Adapterschicht in `edges`“ bleibt grün;
+      an ihrer Stelle die Ersatzmutation `kern` → `iam-app` (rot), §7.
+- [x] `make gates` grün. Beleg: Verifikation (Stand `f916b34`); Closure-Lauf (§7).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist: `harness/README.md` §Sensors,
       `harness/sensors/architecture-check.md`, `docs/developer/bauen-und-testen.md`.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die Closure der Welle.
 
 ## 3. Plan (vor Code)
@@ -227,8 +229,8 @@ Ansatz:
 - **Register bei Closure:** Mit der Überführung entfällt die Grundlage von `BEO-ALL/werkzeugfehler-statt-befund`
   (Exit 2 für einen Befund ohne Zuordnung) und von `BEO-ALL/bestandszahl-ohne-pruefung` (48 Fixtures ohne Zählprüfung;
   die erwartete Menge hält jetzt jedes Beispiel). Die Closure nennt beides.
-- **CO-001** bekommt im Slice Verifikation und Geschichte; der reine `git mv` nach `done/` der Carveouts folgt nach dem
-  `git mv` dieses Slice (§5), weil sein Auflösungs-Trigger diesen Slice in `done/` verlangt.
+- **CO-001** bekommt im Slice Verifikation und Geschichte und geht im Slice per reinem `git mv` nach `done/` der
+  Carveouts (§5); die zweite Hälfte seines Auflösungs-Triggers, dieser Slice in `done/`, tritt mit der Closure ein.
 
 Fortschreibung des Implementer-Laufs (Schritt 4, vor dem Code; Basis `main` mit `slice-040` und `slice-041`):
 
@@ -236,8 +238,8 @@ Fortschreibung des Implementer-Laufs (Schritt 4, vor dem Code; Basis `main` mit 
   `architecture-check.sh` ohne Gradle, Inventar; (4) Entfernen von Task, Plugin, Klassen, ArchUnit-Pin,
   Wurzel-Build-Datei und Befehl `architecture` in `gradle.sh`; (5) Beispiele: Skript, Baum, erwartete Menge,
   `GATE_CHECKS`; (6) Entfernen der fünf Regeldateien und der 48 Fixtures; (7) Doku (`harness/README.md` §Sensors,
-  Sensor-Beschreibung, Entwickler-Doku); (8) CO-001 Inhalt und Index, (9) reiner `git mv` von CO-001. Abweichend von §5
-  und dem Satz darüber zieht der Lauf CO-001 auf Vorgabe des Operators schon im Slice nach `done/`: Die Fixtures hängen
+  Sensor-Beschreibung, Entwickler-Doku); (8) CO-001 Inhalt und Index, (9) reiner `git mv` von CO-001. Auf Vorgabe des
+  Operators zieht der Lauf CO-001 schon im Slice nach `done/` (§5): Die Fixtures hängen
   ab Commit (5) wieder an `GATE_CHECKS`, und `make gates` bleibt unter einer Minute — die erste Hälfte des
   Auflösungs-Triggers; die zweite (dieser Slice in `done/`) hält die Closure. `repo.mk` und `harness/README.md` ändern
   sich in je einem abgegrenzten Block bzw. in den eigenen Zeilen, weil `slice-041` dort parallel anhängt.
@@ -317,11 +319,12 @@ dasteht.
 - Die `shapes`-Regex je Modul oder ein Muster in `constructs` ist zu spröde: Eine harmlose andere Schreibweise in einer
   Build-Datei (Katalog statt Koordinate, Zeilenumbruch, Reihenfolge) wird `shape-unlisted`, ein Muster trifft eine
   Zeichenkette, oder ein zu weiter Ausdruck lässt eine verbotene Kante durch. Ohne Ausnahmeweg (Nr. 3 f)) blockiert
-  ein Fehlbefund, bis Code oder Regel geändert sind. — **Ausgang:** bei Closure.
+  ein Fehlbefund, bis Code oder Regel geändert sind. — **Ausgang:** weiter offen: →
+  `BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus` (Begründung in §7).
 - Verlorene Prüfschärfe fällt erst im Review auf: Ein Fall, den eine der 48 Fixtures hielt, steht weder unter den
   neunzehn Beispielen noch unter den akzeptierten Negativen der ADR (`BEO-ALL/umschnitt-verliert-entschiedenes`). Dann
   ist eine Folge-ADR fällig, keine stille Erweiterung des Slice; die Zuordnung in §7 soll es vor dem Review zeigen. —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen (Begründung in §7).
 - Folgearbeit an [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md) und
   [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) bleibt liegen. Wird eine von
   ihnen ohne den Nachzug angenommen, den die ADR verlangt, weicht der Code nach diesem Slice von einer Accepted-ADR ab.
@@ -341,15 +344,15 @@ dasteht.
     `SPEC-076.g` und `HEX-04`; die Folgepflicht zu diesen Regel-IDs und die Fälle nach Nr. 7 b) entfallen; die Akzeptanz
     „die der Modulgraph meldet“ wird „die die Allowlist meldet“.
 
-  — **Ausgang:** bei Closure.
+  — **Ausgang:** entfallen (Begründung in §7).
 - Kopplung an `slice-005`: Dessen Plan trägt den Ausnahmevertrag nach `SPEC-080` und `ARCH-NEG-06` für
   `make solid-check` selbst und startet erst mit diesem Slice in `done/`; er setzt voraus, dass der erste Commit hier
   `SPEC-080`, `SPEC-082` und `SPEC-111` so nachzieht, dass `ARCH-NEG-06` und `SOLID-EXC-01` an `solid-check` stehen.
   Fehlt eine dieser Stellen, tritt der Start von `slice-005` nicht ein, und der Ausnahmevertrag hat keinen Träger
   (`BEO-ALL/uebergebener-befund-ohne-traeger`). Zwischen den beiden Slices gibt es kein Gate mit Ausnahmen, weil
-  `solid-check` erst mit `slice-005` entsteht. — **Ausgang:** bei Closure.
+  `solid-check` erst mit `slice-005` entsteht. — **Ausgang:** entfallen (Begründung in §7).
 - a-check `v0.24.0` trägt eine Annahme der ADR nicht, wie in `slice-004` die Rolle des Kerns (Rückführung nach `open`,
-  §4). — **Ausgang:** bei Closure.
+  §4). — **Ausgang:** entfallen (Begründung in §7).
 
 ## 7. Closure-Notiz
 
@@ -365,7 +368,152 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Closure offen. Belege des Implementer-Laufs zu DoD 2 und 3 (Basis `main` mit `slice-040`, `slice-041`, `slice-045`):
+- **Was hat funktioniert:** `make architecture-check` prüft allein mit a-check, ohne Gradle, und die neunzehn Beispiele
+  laufen samt Schlüsselprobe in einem a-check-Lauf wieder in `make gates`. Die Verifikation fand jede tragende Regel
+  unter einer eigenen Mutation aus dem behaupteten Grund rot (M1 bis M5), die Sperre gegen `allow` und
+  `markers.ignore_symbols` in acht Schreibweisen mit Exit 2 vor dem Start von a-check (M6) und den Bestand der
+  Beispiele fest (M7, M7b). Entfernt sind Gradle-Task, Plugin, der Kotlin-Code in `build-logic`, der ArchUnit-Pin, fünf
+  Regeldateien und 48 Fixtures; der Lauf der Beispiele braucht ≈ 1,2 s statt 614 bis 644 s.
+- **Messung im Closure-Lauf** (§5; V-3): Rechner w3, Last 0,1 bis 0,3 (ruhig), Stand `238388c` (Code des Slice wie in
+  der Verifikation). Gemessen ist das Target, also samt der Werkzeug-Prüfungen, die `repo.mk` jedem Gate voranstellt:
+  `make architecture-check` 1,16 bis 1,19 s in drei Läufen, `make architecture-fixtures` 1,22 und 1,25 s. Die
+  Verifikation maß auf w2 unter Last ≈ 2 für das Target 2,09 bis 2,15 s. Beide unter 3 s, dem Trigger der
+  [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md).
+- **Was ging anders als geplant:**
+  - Der Gegenstand selbst ist ein Rückbau. `slice-004` hat die Spezifikation wörtlich gebaut — JSON und JUnit XML,
+    Regel-IDs `HEX-nn`, eine Prüfung im Bytecode, Fixtures je Variante —, und keines davon verlangt ein Kriterium von
+    [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+    [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+    [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) oder
+    [LH-FA-20](../../../../spec/lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln)
+    ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) §Kontext). Gekostet hat das vier Prüfrunden in
+    `slice-004`, rund 1 000 Zeilen Kotlin, 48 Fixtures und ein `make gates` von elf Minuten (CO-001). Sichtbar wurde
+    es erst mit der Frage des Operators am 2026-12-01, ob das Gate über das Ziel hinausgeschossen sei.
+  - Zwei Mutationen aus den Fitness Functions angenommener ADRs lassen den Lauf grün (F-2, V-1); a-check vergibt
+    `app-impurity` und `lateral-adapter` nach den Rollen, nicht nach `edges`. Geprobt hat das erst der Slice, nicht die
+    Durchsicht vor der Annahme.
+  - Die Sperre gegen `allow` erkannte den Schlüssel nur ungequotet (F-1, MEDIUM); korrigiert in `4ab4431` und
+    `2d49d73`. Der Lauf der Beispiele hielt die Zahl der Beispiele nicht (F-3); seit `2d49d73` hält sie die Konstante
+    im Skript.
+  - CO-001 ging auf Vorgabe des Operators schon im Slice nach `done/`, vor der zweiten Hälfte seines Triggers (F-4).
+    §5 beschreibt den Ablauf seit `25d5589`; die zwei Sätze in §3, die dem widersprachen, sind bei dieser Closure
+    bereinigt (V-6).
+- **Reviews:** `docs/reviews/2026-12-01-slice-047.md` (Stand `1571adf`; 0 HIGH, 1 MEDIUM, 4 LOW, 5 INFO). Nachblick
+  desselben Reviewers auf die Korrekturen `4ab4431` bis `25d5589` ohne eigenes Dokument; Quelle ist seine Meldung im
+  Gruppenkanal am 2026-12-01 um 18:55 („F-1 bis F-4 geschlossen, make gates grün, Schlüsselprobe in 6 Schreibweisen
+  Exit 2“), im Repository bleibt davon keine Spur. Verifikation `docs/reviews/2026-12-01-slice-047-verifikation.md`
+  (Stand `f916b34`; DoD bestätigt, 1 LOW, 7 INFO). Die DoD-Zeile „Review“ stützt sich auf Report und Nachblick; die
+  Schließung von F-1 und F-3 belegen die Proben der Verifikation (M6, M7, M7b), nicht der Nachblick allein (V-8).
+- **Abweichung im Beleg von DoD 3 (V-1, A-1):** Entschieden: abhaken mit benannter Abweichung, keine Folge-ADR.
+  - DoD 3 verlangt, dass jede der vier Mutationen der Fitness Function von
+    [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) den Lauf rot macht. Drei sind rot; „eine Kante
+    vom Kern zu einer Adapterschicht in `edges` erlaubt“ bleibt grün, ebenso „eine Kante zwischen den Adapterschichten
+    in `edges`“ aus
+    [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md). Ersatzmutation:
+    `kern` → `iam-app` in `edges` erlaubt, der Lauf wird rot (B07 fehlt; Belege unten).
+  - Gelockert ist nichts. a-check meldet Kanten vom Kern in eine Adapterschicht und zwischen Adapterschichten nach den
+    Rollen, eine erweiterte `edges`-Zeile öffnet sie nicht; die Eigenschaft hält stärker, als beide ADRs annehmen.
+    Falsch ist das Beispiel der Mutation, nicht die Entscheidung.
+  - Vermerk für die nächste ADR, die
+    [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) oder
+    [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) berührt: Sie fasst die
+    Mutation kantenabhängig (A-1). Ebenso A-3: Nr. 4 sagt, der Lauf rufe das Aufrufskript „einmal“ mit `allow`;
+    gebaut sind sechs Aufrufe in sechs Schreibweisen, ohne zweiten a-check-Lauf (V-2). Träger beider Vermerke ist
+    diese Notiz. A-2 ist erledigt: [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) nennt
+    [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) seit `a167b44` als Link (Referenz-Nachzug nach
+    Modul 4, Entscheidung unverändert).
+- **CO-001:** Mit dem Übergang dieses Slice nach `done/` tritt die zweite Hälfte seines Auflösungs-Triggers ein; die
+  erste (`architecture-fixtures` in `GATE_CHECKS`, `make gates` unter einer Minute) belegt die Verifikation mit 54,5 s.
+  Der Carveout ist damit vollständig aufgelöst; Geschichte und Index sind nachgezogen, die Datei liegt schon in
+  `carveouts/done/`. Grenze (V-4): Unter einer Minute bleibt `make gates` mit übernommenen Stempeln; nach einer
+  Änderung am Rahmen der Tests fahren alle Test-Einheiten (64 s im Implementer-Lauf). Die Zeit liegt in `make test`,
+  nicht in den Beispielen (≈ 1,2 s), deren Laufzeit der Grund des Carveouts war.
+- **Steering-Loop-Eintrag:** Geschärfte Regel, vorgeschlagen für den Lese-Schritt der Closure von
+  `wave-001-geruest-und-gates`: Bevor ein Slice ein Gate baut, hält der Plan jede Festlegung der Spezifikation, die er
+  bauen will, gegen das Kriterium des Lastenhefts, das sie präzisiert; was kein Kriterium verlangt, legt er dem Operator
+  als Wahl vor, statt es wörtlich zu bauen. Anlass ist der Gegenstand dieses Slice (oben, erster Punkt unter „anders als
+  geplant“). Dazu für die Durchsicht einer ADR: Nennt ihre Fitness Function Mutationen, werden sie vor der Annahme
+  gegen das Werkzeug am Pin geprobt; eine grüne Mutation ist ein Befund der Durchsicht, nicht erst der Verifikation.
+  Beide Beobachtungen stehen 1× im Register (unten). Kein Zielort und kein Herkunfts-Anker: Verkörpert ist mit diesem
+  Slice nichts (`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln).
+- **Beobachtungs-Register (`../observations/`):**
+  - `BEO-ALL/spezifikation-ueber-das-lastenheft-gebaut/` neu angelegt, Beleg `evidence/slice-004.md` (der Vorgang,
+    der baute; erkannt bei diesem Slice) — 1×.
+  - `BEO-ALL/fitness-mutation-wirkungslos/` neu angelegt (F-2, V-1) — 1×.
+  - `evidence/slice-047.md` in `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` ergänzt (F-1: Sperre nur für die
+    ungequotete Form) — 4×. Stand bleibt `offen` bis zum Lese-Schritt der Welle, wie seit `slice-004` vorgeschlagen.
+  - `evidence/slice-047.md` in `BEO-ALL/bestandszahl-ohne-pruefung` ergänzt (F-3) — 2×, Stand `offen`. §3 erwartete
+    den Wegfall, weil die erwartete Menge jedes Beispiel halte; sie hält die Befunde vorhandener Beispiele, nicht deren
+    Zahl. Den Fall dieses Gates hält seit `2d49d73` die Konstante im Skript; gestrichen ist die Beobachtung damit nicht,
+    die Klasse kann an jeder anderen Beschreibung wieder auftreten.
+  - `BEO-ALL/werkzeugfehler-statt-befund` — Stand `gestrichen`: Der Überführungsschritt, der einem a-check-Befund eine
+    HEX-Regel zuordnen musste und ohne Zuordnung Exit 2 gab, ist entfernt; der Exit von a-check ist der Exit des Gates,
+    jeder Befund ist Exit 1 mit dem Regelnamen von a-check.
+  - `evidence/slice-047.md` in `BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus` ergänzt (Risiko 1) — 2×.
+  - `evidence/slice-047.md` in `BEO-ALL/korrektur-erzeugt-neue-luecke` ergänzt (V-5, V-6) — 12×, Stand bleibt
+    `verkörpert`; wie bei `slice-004` und `slice-040` ein Auftreten außerhalb eines Spec-Reviews.
+  - `evidence/slice-047.md` in `BEO-ALL/folgepflicht-einer-adr-ohne-traeger` ergänzt — 2×: Die Folgepflicht aus
+    [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) an den Security Owner, `THR-031` nach der
+    Umsetzung neu zu bewerten, wird mit dieser Closure fällig und hat keinen Slice; auffangen würde sie erst die
+    Freigabeschwelle zum Release (`wave-008-release`).
+  - `evidence/slice-040.md` in `BEO-ALL/target-zeile-hinter-dem-inhalt` nachgetragen (V-6 der Verifikation von
+    `slice-040`: die Zeile von `make durchstich` nannte die Neuberechnung erst nach der Verifikation) — 2×. Die Closure
+    von `slice-040` hatte den Beleg nicht eingetragen; der Beleg in `evidence/slice-041.md` nennt das.
+  - Geprüft und nicht zitiert: `BEO-ALL/umschnitt-verliert-entschiedenes` und
+    `BEO-ALL/uebergebener-befund-ohne-traeger` — Risiken 2 und 4, beide entfallen.
+    `BEO-ALL/abweichung-gedeckt-von-proposed-adr` — der Start wartete auf die Annahme der ADR, und
+    [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md) und
+    [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) sind angenommen.
+    `BEO-ALL/messung-unter-fremdlast` — die Last des Implementer-Laufs steht in seinem Protokoll, die Closure-Messung
+    lief ruhig, und der Trigger hält unter beiden. `BEO-ALL/zusage-ohne-prueffall` und `BEO-ALL/dod-sagt-ungebautes-zu`
+    für F-9 und V-7 — dort sagen Lastenheft bzw. DoD zu, hier die Spezifikation, und
+    [ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 7 und §1 benennen die Lücke.
+  - Über der Schwelle steht keine neue Beobachtung; `waechter-zusage-gilt-am-rand-nicht` stand schon dort, dazu die
+    verkörperte `korrektur-erzeugt-neue-luecke`.
+- **Folge-Slices:** keine neuen. Mit diesem Slice in `done/` ist der Start-Trigger von `slice-005` erfüllt (dessen §4);
+  der Übergang ist nicht Teil dieser Closure. Die Stempel der Beispiele trägt `slice-046` nach
+  [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md); nach Review F-8 geht an ihn allein die Umsetzung
+  der Eingangsliste.
+- **Übergeben, ohne eigenen Slice:** die Neubewertung von `THR-031` durch den Security Owner
+  ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 7; Register oben).
+- **Befunde ohne Korrektur im Code, je Ausgang:**
+  - V-2 (INFO) — **bewusst stehen gelassen:** Obermenge ohne zweiten a-check-Lauf; die ADR-Seite ist A-3 oben.
+  - V-3 (INFO) — **erledigt** mit der Closure-Messung oben (Rechner, Last, Target).
+  - V-4 (INFO) — **bewusst stehen gelassen** als Grenze, unter CO-001 oben.
+  - V-5 und F-10 (INFO) — **bewusst stehen gelassen:** Die Spalte „genutzt von“ des Inventars ist unvollständig, die
+    Prüfung der Anwesenheit wirkt (`make environment-check-repo` grün).
+  - V-6 (INFO) — **erledigt** bei dieser Closure (§3).
+  - V-7 und F-9 (INFO) — **weiter offen:** `SPEC-076` d) und `SPEC-253` Nr. 1 b) sagen zu, `architecture-check` weise
+    Logik im Typmodul ab; das Gate prüft sie nicht. Trigger: der Teil Logik von `ARCH-NEG-12` in `wave-002-ports`
+    (Roadmap-Zeile) oder ein Spec-Review dieser Stellen, je nachdem, was zuerst kommt. `SPEC-225`, den der erste
+    Commit präzisierend änderte, ist in „Berührte Spec-Stellen“ nachgetragen.
+  - V-8 (INFO) — **erledigt:** Belege oben unter „Reviews“.
+  - F-5 (LOW) — **vermerkt:** `83e84a0` und `99ac32b` nennen Struktur-IDs in der Commit-Message (`AGENTS.md` §5
+    Regel 1); die Commits liegen auf `main` und bleiben.
+  - F-6, F-7 (INFO) — **bewusst stehen gelassen:** keine Abweichung von einer Entscheidung; Regelzeilen ohne eigenes
+    Beispiel nimmt die ADR an (Beispiel je Fall, nicht je Variante). F-8 (INFO) unter „Folge-Slices“.
+- **Risiken aus §6:**
+  1. Allowlist zu spröde — **weiter offen:** → `BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus`. Eingetreten in
+     der Form der geschlossenen Liste: Drei frühere Gegenproben (Micrometer-Starter, OTLP-Adapter, Snappy) wären heute
+     `shape-unlisted`, und jede neue Bibliothek oder Kante braucht eine Zeile unter `shapes`. Ein zu weiter Ausdruck
+     ist nicht aufgefallen (Review P4, Verifikation M2); Treffer in Zeichenketten sind ein akzeptiertes Negativ der
+     ADR (a-check-Issue #23). Trigger: das erste Modul, dessen zulässige neue Abhängigkeit als `shape-unlisted`
+     blockiert, oder a-check liefert #15 (Kanten aus Build-Dateien ersetzen die Regex je Modul).
+  2. Verlorene Prüfschärfe — **entfallen:** Jede der 48 Fixtures hat in der Tabelle unten genau eine Zeile, die
+     Verifikation hielt die Namen gegen den Stand `4717a74`, und das Review fand keinen Fall ohne Zeile. Was jetzt rot
+     statt grün ist (drei Gegenproben), ist Risiko 1, keine verlorene Schärfe.
+  3. Folgearbeit an [ADR-0067](../../adr/0067-port-module-und-domain-modelle.md) und
+     [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) — **entfallen:** Beide sind
+     angenommen und tragen die Nachzüge auf die Allowlists vor ihrer Annahme (Verifikation, „Offen bis Closure“); der
+     Code weicht von keiner Accepted-ADR ab (Verifikation zu `AGENTS.md` §3.5).
+  4. Kopplung an `slice-005` — **entfallen:** `SPEC-080`, `SPEC-082` und `SPEC-111` stellen `ARCH-NEG-06` und
+     `SOLID-EXC-01` an `solid-check` (Verifikation, DoD 1); mit dieser Closure tritt der Start von `slice-005` ein.
+  5. a-check trägt eine Annahme nicht — **entfallen:** `v0.24.0` trägt jede Annahme, die DoD 2 nennt (Verifikation,
+     „Offen bis Closure“; M6 zum strengen Parser). Die grüne Mutation aus V-1 ist kein fehlendes Können, sondern die
+     strengere Regel.
+- **Drei Paarungen:** prüft die Closure der Welle.
+
+**Belege des Implementer-Laufs** zu DoD 2 und 3 (Basis `main` mit `slice-040`, `slice-041`, `slice-045`):
 
 **Messung** (Wandzeit, Rechner mit Last ≈ 4 durch parallele Läufe, also nicht ruhig): `make architecture-check` 1,04 bis
 1,22 s in fünf Läufen, davon das Aufrufskript allein 0,42 bis 0,44 s; `make architecture-fixtures` 1,16 bis 1,20 s in

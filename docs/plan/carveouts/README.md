@@ -12,7 +12,7 @@ Derivativ: Quelle der Wahrheit sind die Carveout-Dateien; bei jedem neuen oder a
 
 | ID | Titel | Gate | aufgelöst durch |
 |---|---|---|---|
-| [CO-001](done/CO-001-architecture-fixtures-ausserhalb-der-gates.md) | architecture-fixtures außerhalb von `make gates` | `architecture-fixtures` | `slice-047`: Beispiele in einem Lauf wieder in `GATE_CHECKS` |
+| [CO-001](done/CO-001-architecture-fixtures-ausserhalb-der-gates.md) | architecture-fixtures außerhalb von `make gates` | `architecture-fixtures` | `slice-047`: Beispiele in einem Lauf wieder in `GATE_CHECKS`; Trigger vollständig eingetreten mit `slice-047` in `done/` |
 
 ## Konventionen
 
