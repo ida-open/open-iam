@@ -17,7 +17,7 @@ gelaufen (Tabelle Sensoren).
 
 **Eingang:**
 
-- Slice-Plan `docs/plan/planning/in-progress/slice-041-rolle-in-keycloak.md` (§1, §2, §3 mit Nr. 1 bis 19, §6)
+- Slice-Plan `docs/plan/planning/done/slice-041-rolle-in-keycloak.md` (§1, §2, §3 mit Nr. 1 bis 19, §6)
 - Reviews [2026-12-01-slice-041.md](2026-12-01-slice-041.md) und
   [2026-12-01-slice-041-nachschau.md](2026-12-01-slice-041-nachschau.md)
 - [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung),
