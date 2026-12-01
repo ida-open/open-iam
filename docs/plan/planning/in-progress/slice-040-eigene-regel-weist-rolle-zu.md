@@ -199,6 +199,9 @@ Fortgeschrieben nach dem Review (`docs/reviews/2026-12-01-slice-040.md`):
   `CommandLedger` (F-8, Hinweis für die Bestätigung von
   [ADR-0010](../../adr/0010-transaktionaler-betrieb-lokale-auftragsverarbeitung.md) und
   [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)).
+- Nach der Verifikation (`docs/reviews/2026-12-01-slice-040-verifikation.md`): Das Zurückschreiben als versionierter
+  Command ist nicht gebaut, obwohl DoD Punkt 2 es zusagt (V-1); den Ausgang (Planänderung) trifft die Closure.
+  `RecalculationWorker` weist eine Wartezeit, die nicht mehr als 0 ist, und weniger als einen Faden beim Bau ab (V-5).
 - F-7: [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 2 löst bei einem Pfad ohne
   Relationsschritt nach geändertem gelesenem Attribut aus, bei einem Pfad mit Relationsschritt weiter nach dem Typ;
   den zweiten Maßstab legt fest, wer die Pfade baut.
