@@ -1,0 +1,28 @@
+package io.github.pt9912.openiam.blf.policy
+
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyRequest
+
+/** Eine Berechtigung erlaubt eine Aktion an jedem Objekt eines Typs im Mandanten. */
+data class Grant(val permission: String, val action: String, val typeId: String)
+
+/**
+ * `PolicyPort` aus einer festen Zuteilung von Berechtigungen (`permissions` des Aufrufs) zu Aktion und Typ; ohne
+ * passende Zuteilung `DENY` (Deny-by-default, SPEC-126).
+ *
+ * Grenze: Die ausgelieferte Policy wertet Modelle aus (SPEC-384); diese Zuteilung hat kein Modell, keine Bedingungen und
+ * keine Rollen.
+ */
+class GrantPolicy(grants: Collection<Grant>) : PolicyPort {
+    private val byPermission = grants.groupBy { it.permission }
+
+    override fun decide(view: PolicyReadView, request: PolicyRequest): PolicyDecision {
+        val permissions = request.call?.permissions.orEmpty()
+        val allowed = permissions.any { permission ->
+            byPermission[permission].orEmpty().any { it.action == request.action && it.typeId == request.resource.typeId }
+        }
+        return PolicyDecision(if (allowed) PolicyDecision.Outcome.ALLOW else PolicyDecision.Outcome.DENY)
+    }
+}

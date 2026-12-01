@@ -1,0 +1,107 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.sql.Connection
+import java.sql.SQLException
+
+/**
+ * `UnitOfWork` über JDBC (SPEC-441 Nr. 2): eine Verbindung je Transaktion, `READ COMMITTED`, Commit erst nach Rückkehr
+ * von `work`. Serialisierungsfehler, Deadlock und Sperrzeitgrenze sind `CONFLICT`, ein Verbindungsfehler vor dem Commit
+ * `UNAVAILABLE`, einer während des Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter.
+ */
+class PostgresUnitOfWork(private val connections: () -> Connection) : UnitOfWork {
+    private val active = ThreadLocal<JdbcTransaction?>()
+
+    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+        check(active.get() == null) { "verschachtelte Transaktionen gibt es nicht (SPEC-441 Nr. 2 b))" }
+        val connection = try {
+            connections()
+        } catch (failure: SQLException) {
+            throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE, failure)
+        }
+        connection.use {
+            val tx = JdbcTransaction(scope, it)
+            active.set(tx)
+            try {
+                it.autoCommit = false
+                it.transactionIsolation = Connection.TRANSACTION_READ_COMMITTED
+                val result = work(tx)
+                commit(it)
+                return result
+            } catch (failure: SQLException) {
+                rollback(it)
+                throw classify(failure)
+            } catch (failure: Throwable) {
+                rollback(it)
+                throw failure
+            } finally {
+                tx.closed = true
+                active.remove()
+            }
+        }
+    }
+
+    private fun commit(connection: Connection) {
+        try {
+            connection.commit()
+        } catch (failure: SQLException) {
+            val kind = classify(failure).kind
+            throw TransactionFailed(
+                if (kind == TransactionFailed.Kind.CONFLICT) kind else TransactionFailed.Kind.OUTCOME_UNKNOWN,
+                failure,
+            )
+        }
+    }
+
+    private fun rollback(connection: Connection) {
+        try {
+            connection.rollback()
+        } catch (ignored: SQLException) {
+            // Ohne Commit bleibt nichts festgeschrieben; die Verbindung wird danach geschlossen.
+        }
+    }
+
+    companion object {
+        private val CONFLICT_STATES = setOf("40001", "40P01", "55P03")
+
+        fun classify(failure: SQLException): TransactionFailed {
+            val state = failure.sqlState.orEmpty()
+            val kind = when {
+                state in CONFLICT_STATES -> TransactionFailed.Kind.CONFLICT
+                else -> TransactionFailed.Kind.UNAVAILABLE
+            }
+            return TransactionFailed(kind, failure)
+        }
+    }
+}
+
+/** Transaktion mit ihrer Verbindung; gültig, bis `execute` zurückkehrt. */
+internal class JdbcTransaction(override val scope: TransactionScope, private val connection: Connection) : Transaction {
+    @Volatile
+    var closed = false
+
+    /** Verbindung der Transaktion; ein Mandant, der nicht zum Geltungsraum passt, ist ein Fehler (SPEC-441 Nr. 2 g)). */
+    fun connectionFor(tenantId: TenantId?): Connection {
+        check(!closed) { "die Transaktion ist beendet" }
+        val scope = scope
+        if (tenantId != null && scope is TransactionScope.Tenant) {
+            require(scope.tenantId == tenantId) { "Mandant passt nicht zum Geltungsraum der Transaktion" }
+        }
+        return connection
+    }
+}
+
+internal fun Transaction.jdbc(tenantId: TenantId?): Connection =
+    (this as? JdbcTransaction ?: error("Transaktion stammt nicht aus PostgresUnitOfWork")).connectionFor(tenantId)
+
+/** Bezeichner einer Tabelle oder Spalte: Kleinbuchstaben, Ziffern, Unterstrich; sonst ein Fehler des Aufrufers. */
+internal fun identifier(name: String): String {
+    require(IDENTIFIER.matches(name)) { "unzulässiger Bezeichner" }
+    return name
+}
+
+private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,62}")

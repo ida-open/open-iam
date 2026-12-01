@@ -1,0 +1,189 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.AttributeDeclaration
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Sha256
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
+
+class ObjectComponentTest {
+    private val state = InMemoryState().apply { tenants += TenantId("a"); tenants += TenantId("b") }
+    private val unitOfWork = InMemoryUnitOfWork(state)
+    private val outbox = InMemoryOutbox(state)
+    private val authorization = PermissionAuthorization(state)
+    private val catalog = CatalogView { typeId ->
+        if (typeId != "identity") {
+            null
+        } else {
+            SchemaSnapshot(
+                "identity",
+                listOf(
+                    AttributeDeclaration("given_name", AttributeType.TEXT, required = true),
+                    AttributeDeclaration("email", AttributeType.TEXT, required = false),
+                ).associateBy { it.attributeId },
+            )
+        }
+    }
+    private val component = ObjectComponent(
+        unitOfWork, InMemoryObjects(state), outbox, authorization, InMemoryAudit(state), catalog,
+        listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
+    )
+
+    private fun context(tenant: String?, vararg permissions: String) = SecurityContext(
+        principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant, identityId = null,
+        permissions = permissions.toSet(), authenticatedAt = Instant.EPOCH, correlationId = UUID.randomUUID().toString(),
+    )
+
+    private val writer = context("a", "object.create", "object.update", "object.read")
+
+    private fun create(name: String = "Ada") =
+        component.create(writer, ObjectCreation("c-1", "identity", mapOf("given_name" to TypedValue.Text(name))))
+
+    @Test
+    fun `Anlage schreibt Objekt, Outbox, Mitschreibende und zuletzt das Audit`() {
+        val result = create()
+        assertEquals(1, result.version)
+        assertEquals(listOf("object", "outbox", "participant", "audit"), state.writes)
+        val (tenant, entry) = state.outbox.single()
+        assertEquals(TenantId("a"), tenant)
+        assertEquals("ObjectChanged.v2", entry.type)
+        assertEquals(Sha256.hex(entry.body), entry.messageDigest)
+        assertEquals("OBJECT_CREATE", state.audit.single().action)
+        assertEquals(ResourceKind.NEW, authorization.questions.single().resource.kind)
+    }
+
+    @Test
+    fun `ohne Erlaubnis entsteht nichts`() {
+        val error = assertThrows<BlfException> {
+            component.create(context("a"), ObjectCreation("c-1", "identity", mapOf("given_name" to TypedValue.Text("x"))))
+        }
+        assertEquals(ErrorCode.ACCESS_DENIED, error.code)
+        assertTrue(state.writes.isEmpty())
+    }
+
+    @Test
+    fun `ein Fehler nach dem Schreiben des Objekts hinterlaesst nichts`() {
+        outbox.failWith = IllegalStateException("Ausfall")
+        assertThrows<IllegalStateException> { create() }
+        assertTrue(state.objects.isEmpty())
+        assertTrue(state.history.isEmpty())
+        assertTrue(state.audit.isEmpty())
+    }
+
+    @Test
+    fun `unbekanntes Attribut und fehlendes Pflichtattribut sind SCHEMA_VALIDATION_FAILED`() {
+        val unknown = assertThrows<BlfException> {
+            component.create(writer, ObjectCreation("c-1", "identity", mapOf("given_name" to TypedValue.Text("x"), "kind" to TypedValue.Text("SERVICE"))))
+        }
+        val missing = assertThrows<BlfException> { component.create(writer, ObjectCreation("c-1", "identity", emptyMap())) }
+        val type = assertThrows<BlfException> { component.create(writer, ObjectCreation("c-1", "role", emptyMap())) }
+        assertEquals(listOf(ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.SCHEMA_VALIDATION_FAILED), listOf(unknown.code, missing.code, type.code))
+        assertTrue(state.writes.isEmpty())
+    }
+
+    @Test
+    fun `Aenderung erhoeht die Version, null entfernt den Wert, ohne Aenderung entsteht nichts`() {
+        val created = create()
+        val changed = component.update(writer, ObjectUpdate("c-2", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("ada@example.org"))))
+        assertEquals(2, changed.version)
+        val removed = component.update(writer, ObjectUpdate("c-3", "identity", created.objectId, 2, mapOf("email" to null)))
+        assertEquals(3, removed.version)
+        val writes = state.writes.size
+        val same = component.update(writer, ObjectUpdate("c-4", "identity", created.objectId, 3, mapOf("given_name" to TypedValue.Text("Ada"))))
+        assertEquals(3, same.version)
+        assertEquals(writes, state.writes.size)
+        assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE", "OBJECT_UPDATE"), state.audit.map { it.action })
+        assertEquals(mapOf("given_name" to TypedValue.Text("Ada")), component.get(writer, "identity", created.objectId).properties)
+    }
+
+    @Test
+    fun `unbekannter Typ bei Aenderung und Lesen ist SCHEMA_VALIDATION_FAILED nach der Berechtigung, ohne Lesen`() {
+        val objects = object : ObjectStore by InMemoryObjects(state) {
+            override fun find(
+                tx: Transaction,
+                tenantId: TenantId,
+                typeId: String,
+                objectId: UUID,
+                forUpdate: Boolean,
+            ) = error("ein unbekannter Typ wird nicht gelesen")
+        }
+        val strict = ObjectComponent(
+            unitOfWork, objects, outbox, authorization, InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH },
+        )
+        val change = assertThrows<BlfException> {
+            strict.update(writer, ObjectUpdate("c-1", "role", UUID.randomUUID(), 1, emptyMap()))
+        }
+        val read = assertThrows<BlfException> { strict.get(writer, "role", UUID.randomUUID()) }
+        val denied = assertThrows<BlfException> { strict.get(context("a"), "role", UUID.randomUUID()) }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, change.code)
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, read.code)
+        assertEquals(ErrorCode.ACCESS_DENIED, denied.code)
+    }
+
+    @Test
+    fun `veraltete erwartete Version ist OBJECT_VERSION_CONFLICT`() {
+        val created = create()
+        val error = assertThrows<BlfException> {
+            component.update(writer, ObjectUpdate("c-2", "identity", created.objectId, 7, mapOf("email" to TypedValue.Text("x"))))
+        }
+        assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, error.code)
+    }
+
+    @Test
+    fun `ein anderer Mandant sieht und aendert das Objekt nicht`() {
+        val created = create()
+        val other = context("b", "object.create", "object.update", "object.read")
+        val read = assertThrows<BlfException> { component.get(other, "identity", created.objectId) }
+        val change = assertThrows<BlfException> {
+            component.update(other, ObjectUpdate("c-2", "identity", created.objectId, 1, mapOf("email" to TypedValue.Text("x"))))
+        }
+        assertEquals(ErrorCode.OBJECT_NOT_FOUND, read.code)
+        assertEquals(ErrorCode.OBJECT_NOT_FOUND, change.code)
+        assertEquals(1, state.objects.values.single().version)
+    }
+
+    @Test
+    fun `ohne Mandant TENANT_CONTEXT_MISSING, unbekannter Mandant TENANT_UNKNOWN`() {
+        val missing = assertThrows<BlfException> { component.get(context(null, "object.read"), "identity", UUID.randomUUID()) }
+        val unknown = assertThrows<BlfException> { component.get(context("z", "object.read"), "identity", UUID.randomUUID()) }
+        assertEquals(ErrorCode.TENANT_CONTEXT_MISSING, missing.code)
+        assertEquals(ErrorCode.TENANT_UNKNOWN, unknown.code)
+    }
+
+    @Test
+    fun `commandId ausserhalb der Form ist SCHEMA_VALIDATION_FAILED vor jedem Zugriff`() {
+        val error = assertThrows<BlfException> {
+            component.create(writer, ObjectCreation("c 1", "identity", mapOf("given_name" to TypedValue.Text("x"))))
+        }
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, error.code)
+        assertEquals(0, unitOfWork.attempts)
+    }
+
+    @Test
+    fun `CONFLICT wird bis TRANSACTION_MAX_ATTEMPTS wiederholt, danach PERSISTENCE_UNAVAILABLE`() {
+        unitOfWork.conflictsBeforeSuccess = 4
+        assertEquals(1, create().version)
+        assertEquals(5, unitOfWork.attempts)
+        unitOfWork.attempts = 0
+        unitOfWork.conflictsBeforeSuccess = 5
+        val error = assertThrows<BlfException> { create() }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
+        assertEquals(5, unitOfWork.attempts)
+    }
+}

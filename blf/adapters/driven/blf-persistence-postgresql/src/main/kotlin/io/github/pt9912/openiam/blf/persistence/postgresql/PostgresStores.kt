@@ -1,0 +1,268 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.AuditHead
+import io.github.pt9912.openiam.blf.api.AuditLog
+import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.sql.Connection
+import java.sql.PreparedStatement
+import java.sql.ResultSet
+import java.sql.Timestamp
+import java.sql.Types
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/** Mandantensätze in `blf_tenant` (SPEC-441 Nr. 3); `SHARED` und `EXCLUSIVE` sperren bis zum Ende der Transaktion. */
+class PostgresTenantRegistry : TenantRegistry {
+    override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+        val suffix = when (lock) {
+            LockMode.NONE -> ""
+            LockMode.SHARED -> " FOR SHARE"
+            LockMode.EXCLUSIVE -> " FOR UPDATE"
+        }
+        return tx.jdbc(tenantId).prepareStatement("SELECT state, version FROM blf_tenant WHERE tenant_id = ?$suffix").use {
+            it.setString(1, tenantId.value)
+            it.executeQuery().use { rows ->
+                if (rows.next()) Tenant(tenantId, TenantState.valueOf(rows.getString(1)), rows.getLong(2)) else null
+            }
+        }
+    }
+
+    override fun insert(tx: Transaction, tenant: Tenant) {
+        tx.jdbc(tenant.tenantId).prepareStatement(
+            "INSERT INTO blf_tenant (tenant_id, state, version) VALUES (?, ?, ?)",
+        ).use {
+            it.setString(1, tenant.tenantId.value)
+            it.setString(2, tenant.state.name)
+            it.setLong(3, tenant.version)
+            it.executeUpdate()
+        }
+    }
+}
+
+/**
+ * Objekte in `obj_<typeId>` mit Historie in `obj_<typeId>_history` (Tabellenform nach SPEC-256 Nr. 2): Spalten
+ * `tenant_id`, `id`, `version` und je Attribut eine Spalte gleichen Namens. Jede Abfrage nennt `tenant_id`
+ * (SPEC-300 Nr. 5). Die Spaltenarten liest der Speicher aus der Datenbank: Text, Boolean und Ganzzahl.
+ */
+class PostgresObjectStore : ObjectStore {
+    private val columns = ConcurrentHashMap<String, List<String>>()
+
+    override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance? {
+        val table = table(typeId)
+        val lock = if (forUpdate) " FOR UPDATE" else ""
+        return tx.jdbc(tenantId).prepareStatement("SELECT * FROM $table WHERE tenant_id = ? AND id = ?$lock").use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, objectId)
+            it.executeQuery().use { rows -> if (rows.next()) instance(typeId, rows) else null }
+        }
+    }
+
+    override fun insert(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+        val connection = tx.jdbc(tenantId)
+        val table = table(instance.typeId)
+        val attributes = attributeColumns(connection, table)
+        write(connection, "INSERT INTO $table", tenantId, instance, attributes)
+        write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
+    }
+
+    override fun update(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long): Boolean {
+        val connection = tx.jdbc(tenantId)
+        val table = table(instance.typeId)
+        val attributes = attributeColumns(connection, table)
+        unknown(instance, attributes)
+        val assignments = (listOf("version") + attributes).joinToString(", ") { "$it = ?" }
+        val updated = connection.prepareStatement(
+            "UPDATE $table SET $assignments WHERE tenant_id = ? AND id = ? AND version = ?",
+        ).use {
+            it.setLong(1, instance.version)
+            attributes.forEachIndexed { index, column -> bind(it, index + 2, instance.properties[column]) }
+            var next = attributes.size + 2
+            it.setString(next++, tenantId.value)
+            it.setObject(next++, instance.objectId)
+            it.setLong(next, expectedVersion)
+            it.executeUpdate()
+        }
+        if (updated == 0) return false
+        write(connection, "INSERT INTO ${table}_history", tenantId, instance, attributes)
+        return true
+    }
+
+    private fun write(connection: Connection, insert: String, tenantId: TenantId, instance: ObjectInstance, attributes: List<String>) {
+        unknown(instance, attributes)
+        val names = listOf("tenant_id", "id", "version") + attributes
+        connection.prepareStatement(
+            "$insert (${names.joinToString(", ")}) VALUES (${names.joinToString(", ") { "?" }})",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, instance.objectId)
+            it.setLong(3, instance.version)
+            attributes.forEachIndexed { index, column -> bind(it, index + 4, instance.properties[column]) }
+            it.executeUpdate()
+        }
+    }
+
+    private fun unknown(instance: ObjectInstance, attributes: List<String>) {
+        val missing = instance.properties.keys - attributes.toSet()
+        require(missing.isEmpty()) { "die Tabelle des Typs ${instance.typeId} führt nicht alle Attribute" }
+    }
+
+    private fun instance(typeId: String, rows: ResultSet): ObjectInstance {
+        val meta = rows.metaData
+        val properties = (1..meta.columnCount)
+            .map { meta.getColumnName(it) to it }
+            .filter { (name, _) -> name !in FRAMEWORK_COLUMNS }
+            .mapNotNull { (name, index) -> read(rows, index, meta.getColumnType(index))?.let { name to it } }
+            .toMap()
+        return ObjectInstance(typeId, rows.getObject("id", UUID::class.java), rows.getLong("version"), properties)
+    }
+
+    private fun attributeColumns(connection: Connection, table: String): List<String> = columns.getOrPut(table) {
+        connection.prepareStatement(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? " +
+                "ORDER BY ordinal_position",
+        ).use {
+            it.setString(1, table)
+            it.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(rows.getString(1)) }
+            }
+        }.filter { it !in FRAMEWORK_COLUMNS }
+    }
+
+    private fun table(typeId: String): String = identifier("obj_$typeId")
+
+    private companion object {
+        val FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "version")
+    }
+}
+
+/** Outbox in `blf_outbox` (SPEC-441 Nr. 5); der Speicher ändert den Inhalt einer Zeile nie. */
+class PostgresOutboxStore : OutboxStore {
+    override fun append(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
+        tx.jdbc(tenantId).prepareStatement(
+            "INSERT INTO blf_outbox (tenant_id, event_id, aggregate_id, occurred_at, type, message_key, headers, body, " +
+                "message_digest, causes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, entry.eventId)
+            it.setObject(3, entry.aggregateId)
+            it.setTimestamp(4, Timestamp.from(entry.occurredAt))
+            it.setString(5, entry.type)
+            it.setString(6, entry.key)
+            it.setString(7, entry.headers.toSortedMap().entries.joinToString("\n") { (k, v) -> "$k=$v" })
+            it.setBytes(8, entry.body)
+            it.setString(9, entry.messageDigest)
+            it.setString(10, entry.causes.causes.joinToString("\n") { cause -> "${cause.kind}=${cause.id}" })
+            it.executeUpdate()
+        }
+    }
+}
+
+/**
+ * Kette des Audits in `blf_audit` mit Kopf in `blf_audit_head` (SPEC-441 Nr. 7): `append` sperrt den Kopf des Mandanten
+ * bis zum Ende der Transaktion; die Reihenfolge der Kette ist die der Commits. Den Hash bildet allein `seal`.
+ */
+class PostgresAuditLog : AuditLog {
+    override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
+        val tenantId = (scope as? TransactionScope.Tenant ?: error("das Audit der Installation führt dieser Weg nicht")).tenantId
+        val connection = tx.jdbc(tenantId)
+        connection.prepareStatement(
+            "INSERT INTO blf_audit_head (tenant_id, sequence) VALUES (?, 0) ON CONFLICT (tenant_id) DO NOTHING",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.executeUpdate()
+        }
+        val (sequence, head) = connection.prepareStatement(
+            "SELECT sequence, audit_id, event_hash FROM blf_audit_head WHERE tenant_id = ? FOR UPDATE",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.executeQuery().use { rows ->
+                check(rows.next()) { "Kettenkopf fehlt" }
+                rows.getLong(1) to AuditHead(rows.getObject(2, UUID::class.java), rows.getString(3))
+            }
+        }
+        val record = seal(head)
+        val event = record.event
+        check(event.draft.tenantId == tenantId) { "Ereignis eines anderen Mandanten" }
+        connection.prepareStatement(
+            "INSERT INTO blf_audit (tenant_id, sequence, audit_id, actor_issuer, actor_principal_id, action, object_kind, " +
+                "object_type_id, object_id, object_version, occurred_at, correlation_id, outcome, previous_hash, event_hash, " +
+                "appended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).use {
+            val draft = event.draft
+            it.setString(1, tenantId.value)
+            it.setLong(2, sequence + 1)
+            it.setObject(3, draft.auditId)
+            it.setString(4, draft.actor.issuer)
+            it.setString(5, draft.actor.principalId)
+            it.setString(6, draft.action)
+            it.setString(7, draft.objectRef.kind)
+            it.setString(8, draft.objectRef.typeId)
+            it.setString(9, draft.objectRef.id)
+            draft.objectRef.version?.let { version -> it.setLong(10, version) } ?: it.setNull(10, Types.BIGINT)
+            it.setString(11, draft.occurredAt.toString())
+            it.setString(12, draft.correlationId)
+            it.setString(13, draft.outcome)
+            it.setString(14, event.previousHash)
+            it.setString(15, event.eventHash)
+            it.setTimestamp(16, Timestamp.from(record.appendedAt))
+            it.executeUpdate()
+        }
+        connection.prepareStatement(
+            "UPDATE blf_audit_head SET sequence = ?, audit_id = ?, event_hash = ? WHERE tenant_id = ?",
+        ).use {
+            it.setLong(1, sequence + 1)
+            it.setObject(2, event.draft.auditId)
+            it.setString(3, event.eventHash)
+            it.setString(4, tenantId.value)
+            it.executeUpdate()
+        }
+        return record
+    }
+}
+
+/** Datensätze der Module in ihren Tabellen (SPEC-446 Nr. 3) mit `tenant_id`; Spalten nennt der Datensatz. */
+class PostgresRecordStore : RecordStore {
+    override fun insert(tx: Transaction, tenantId: TenantId, table: String, record: Record) {
+        val names = listOf("tenant_id") + record.fields.keys.map(::identifier)
+        tx.jdbc(tenantId).prepareStatement(
+            "INSERT INTO ${identifier(table)} (${names.joinToString(", ")}) VALUES (${names.joinToString(", ") { "?" }})",
+        ).use {
+            it.setString(1, tenantId.value)
+            record.fields.values.forEachIndexed { index, value -> bind(it, index + 2, value) }
+            it.executeUpdate()
+        }
+    }
+}
+
+private fun bind(statement: PreparedStatement, index: Int, value: TypedValue?) {
+    when (value) {
+        null -> statement.setNull(index, Types.NULL)
+        is TypedValue.Text -> statement.setString(index, value.value)
+        is TypedValue.Bool -> statement.setBoolean(index, value.value)
+        is TypedValue.Integer -> statement.setLong(index, value.value)
+    }
+}
+
+private fun read(rows: ResultSet, index: Int, sqlType: Int): TypedValue? {
+    val value: TypedValue = when (sqlType) {
+        Types.VARCHAR, Types.CHAR, Types.LONGVARCHAR, Types.NVARCHAR -> TypedValue.Text(rows.getString(index) ?: return null)
+        Types.BOOLEAN, Types.BIT -> rows.getBoolean(index).let { if (rows.wasNull()) return null else TypedValue.Bool(it) }
+        Types.BIGINT, Types.INTEGER, Types.SMALLINT -> rows.getLong(index).let { if (rows.wasNull()) return null else TypedValue.Integer(it) }
+        else -> error("Spaltenart $sqlType führt kein Attribut")
+    }
+    return value
+}

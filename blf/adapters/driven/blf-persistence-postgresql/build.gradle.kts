@@ -4,4 +4,5 @@ plugins {
 
 dependencies {
     api(project(":blf-api"))
+    runtimeOnly(libs.postgresql)
 }

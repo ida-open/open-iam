@@ -1,0 +1,77 @@
+package io.github.pt9912.openiam.blf.security
+
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Call
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyRequest
+import io.github.pt9912.openiam.blf.api.Principal
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Subject
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+
+/**
+ * Autorisierungsschritt (SPEC-382 Nr. 2): Mandant und Mandantenzustand in der Transaktion des Aufrufs, dann je Frage der
+ * `PolicyPort`. `FAILED` weist mit seinem Code ab, `DENY` mit `ACCESS_DENIED`.
+ *
+ * Grenze: ohne Zuordnung der Identität (SPEC-346), Systemrollen (`SystemRoleProvider`) und Rollen; `subject` trägt allein
+ * den Principal.
+ */
+class DefaultAuthorizationStep(
+    private val tenants: TenantRegistry,
+    private val policy: PolicyPort,
+    private val clock: Clock,
+) : AuthorizationStep {
+    override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
+        if (context.issuer == SYSTEM_ISSUER) throw BlfException(ErrorCode.ACCESS_DENIED)
+        val tenantId = TenantId(context.tenantId ?: throw BlfException(ErrorCode.TENANT_CONTEXT_MISSING))
+        val tenant = tenants.find(tx, tenantId, lock)
+        when (tenant?.state) {
+            null, TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)
+            TenantState.SUSPENDED, TenantState.DELETION_PENDING -> throw BlfException(ErrorCode.TENANT_SUSPENDED)
+            TenantState.ACTIVE -> Unit
+        }
+        return Caller(
+            tenantId = tenantId,
+            principal = Principal(context.issuer, context.principalId, context.principalType),
+            call = Call(clock.now(), context.permissions, context.correlationId),
+        )
+    }
+
+    override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
+        val view = object : PolicyReadView {
+            override val tenantId = caller.tenantId
+        }
+        val subject = Subject(caller.principal, systemRoles = emptySet())
+        val decisions = questions.map { question ->
+            val request = PolicyRequest(caller.tenantId, question.action, subject, caller.call, question.resource)
+            try {
+                policy.decide(view, request)
+            } catch (failure: RuntimeException) {
+                PolicyDecision(PolicyDecision.Outcome.FAILED, ErrorCode.POLICY_UNAVAILABLE)
+            }
+        }
+        decisions.forEach { decision ->
+            when (decision.outcome) {
+                PolicyDecision.Outcome.FAILED -> throw BlfException(decision.code ?: ErrorCode.POLICY_UNAVAILABLE)
+                PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
+                PolicyDecision.Outcome.ALLOW, PolicyDecision.Outcome.HIDE -> Unit
+            }
+        }
+        return decisions
+    }
+
+    private companion object {
+        const val SYSTEM_ISSUER = "system"
+    }
+}

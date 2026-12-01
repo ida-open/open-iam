@@ -1,0 +1,91 @@
+package io.github.pt9912.openiam.blf.security
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditHead
+import io.github.pt9912.openiam.blf.api.AuditLog
+import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.Resource
+import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.Sha256
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
+
+class SecurityTest {
+    private val tx = object : Transaction {
+        override val scope = TransactionScope.Tenant(TenantId("a"))
+    }
+    private val states = mutableMapOf(TenantId("a") to TenantState.ACTIVE, TenantId("s") to TenantState.SUSPENDED)
+    private val registry = object : TenantRegistry {
+        override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode) = states[tenantId]?.let { Tenant(tenantId, it, 1) }
+
+        override fun insert(tx: Transaction, tenant: Tenant) = error("nicht gebraucht")
+    }
+
+    private fun context(tenant: String, issuer: String = "https://idp.example") = SecurityContext(
+        "p1", "USER", issuer, tenant, null, setOf("perm"), Instant.EPOCH, "corr",
+    )
+
+    private fun step(policy: PolicyPort) = DefaultAuthorizationStep(registry, policy) { Instant.EPOCH }
+
+    private val allow = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.ALLOW) }
+    private val question = listOf(Question("object.read", Resource(ResourceKind.ALL_OF_TYPE, "identity")))
+
+    @Test
+    fun `Aussteller system, unbekannter und gesperrter Mandant werden abgewiesen`() {
+        val codes = listOf(context("a", issuer = "system"), context("x"), context("s")).map { ctx ->
+            assertThrows<BlfException> { step(allow).resolve(tx, ctx, LockMode.SHARED) }.code
+        }
+        assertEquals(listOf(ErrorCode.ACCESS_DENIED, ErrorCode.TENANT_UNKNOWN, ErrorCode.TENANT_SUSPENDED), codes)
+    }
+
+    @Test
+    fun `DENY ist ACCESS_DENIED, eine Ausnahme der Policy POLICY_UNAVAILABLE`() {
+        val caller = step(allow).resolve(tx, context("a"), LockMode.SHARED)
+        val deny = PolicyPort { _, _ -> PolicyDecision(PolicyDecision.Outcome.DENY) }
+        val broken = PolicyPort { _, _ -> throw IllegalStateException("nicht erreichbar") }
+        assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> { step(deny).authorize(tx, caller, question) }.code)
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { step(broken).authorize(tx, caller, question) }.code)
+        assertEquals(PolicyDecision.Outcome.ALLOW, step(allow).authorize(tx, caller, question).single().outcome)
+    }
+
+    @Test
+    fun `die Kette beginnt mit dem Hash der Mandantenkennung und verknuepft jedes Glied mit dem vorigen`() {
+        var head = AuditHead(null, null)
+        val records = mutableListOf<AuditRecord>()
+        val log = object : AuditLog {
+            override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord =
+                seal(head).also {
+                    records += it
+                    head = AuditHead(it.event.draft.auditId, it.event.eventHash)
+                }
+        }
+        val drafts = (1..2).map {
+            AuditEventDraft(
+                TenantId("a"), UUID.randomUUID(), Actor("i", "p"), "OBJECT_CREATE",
+                ObjectRef("OBJECT", "identity", "o", 1), Instant.EPOCH, "corr", "EXECUTED",
+            )
+        }
+        ChainedAuditWriter(log) { Instant.EPOCH }.append(tx, tx.scope, drafts)
+        assertEquals(Sha256.hex("a"), records[0].event.previousHash)
+        assertEquals(records[0].event.eventHash, records[1].event.previousHash)
+        records.forEach { assertEquals(ChainedAuditWriter.eventHash(it.event.draft, it.event.previousHash), it.event.eventHash) }
+    }
+}

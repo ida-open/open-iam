@@ -1,0 +1,37 @@
+package io.github.pt9912.openiam.blf.api
+
+import java.time.Instant
+import java.util.UUID
+
+data class Actor(val issuer: String, val principalId: String)
+
+data class ObjectRef(val kind: String, val typeId: String?, val id: String, val version: Long?)
+
+/** Audit-Ereignis ohne Kettenwerte, wie es der Anwendungsfall übergibt (SPEC-123). */
+data class AuditEventDraft(
+    val tenantId: TenantId,
+    val auditId: UUID,
+    val actor: Actor,
+    val action: String,
+    val objectRef: ObjectRef,
+    val occurredAt: Instant,
+    val correlationId: String,
+    val outcome: String,
+)
+
+/** Audit-Ereignis mit seinen Kettenwerten (SPEC-123, SPEC-249). */
+data class AuditEvent(val draft: AuditEventDraft, val previousHash: String, val eventHash: String)
+
+data class AuditHead(val auditId: UUID?, val eventHash: String?)
+
+data class AuditRecord(val event: AuditEvent, val appendedAt: Instant)
+
+/** Kette des Audits (SPEC-441 Nr. 7): `append` sperrt den Kopf bis zum Ende der Transaktion; den Hash bildet `seal`. */
+interface AuditLog {
+    fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord
+}
+
+/** Schreiber des Audits für alle Anwendungsfälle (SPEC-440 Nr. 6, Umsetzung `blf-security`). */
+interface AuditWriter {
+    fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>)
+}
