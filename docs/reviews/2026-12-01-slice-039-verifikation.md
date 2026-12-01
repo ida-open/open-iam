@@ -175,3 +175,67 @@ begrenzt `taskset` nicht, denn sie startet der Docker-Daemon.
 An den Planner: V-1 braucht vor der Closure einen Ausgang, Korrektur im Slice oder Benennung in §3 mit Folge-Slice.
 V-2 gehört in die Liste „benannt statt gebaut“ oder wird gebaut. Über V-4 entscheidet der Planner. Die
 Closure-Pflichten in §2 sind offen bis Closure.
+
+## Nachtrag (517242e)
+
+**Gegenstand:** `517242e` („Befunde V-1 bis V-3 der Verifikation“), geprüft auf dem Zweig `verif-039-nachtrag`, Stand
+`origin/main` `8a3e58c`. Die Commits von `slice-004` danach sind nicht Gegenstand.
+
+**Nicht gelaufen in diesem Nachtrag:** `make gates` und `make durchstich`. Auf diesem Rechner lief eine Latenzmessung
+mit Docker, deshalb keine Docker-Läufe. Beide fahren vor dem Merge auf einer anderen Maschine; ihr Ergebnis ist hier
+nicht belegt. Gelaufen sind allein Gradle (`tools/repo/gradle.sh`, das `make test` ruft) und `make docs-check`, Gradle
+begrenzt mit `taskset -c 4-7`.
+
+| Befund | Urteil | Beleg |
+|---|---|---|
+| V-1 | behoben, bestätigt | `ObjectComponent.kt` `checkForm`: `correlationId` gegen `[0-9a-f]{8}-…-[0-9a-f]{12}` vor `commandId`, `typeId` und jedem Zugriff; gilt für `create`, `update` und `get`, weil alle drei `checkForm` rufen. Die Form ist die UUID-Textform nach `SPEC-460` Nr. 4 (Kleinschreibung). Probe und Mutation M-V1 unten |
+| V-2 | behoben, bestätigt | Plan §3, Liste „benannt statt gebaut“: „das Log der Ablehnungen ohne Audit-Ereignis (`SPEC-123` e), `SPEC-128`)“; dazu benannt die Form nach `CORRELATION_ID_TOKEN_MAX_LENGTH` (`SPEC-494`) |
+| V-3 | behoben, bestätigt | `DefaultAuthorizationStep.kt`: Ausnahme und `null` werden beide `FAILED` mit `POLICY_UNAVAILABLE`. Probe und Mutation M-V3 unten |
+| V-4 | offen, beim Planner | Für `c0cfccd` und `517242e` liegt kein Review-Report vor (`git log bb4a595..origin/main -- docs/reviews` leer) |
+
+**Proben** (Probe-Tests vorübergehend in `blf-engine` und `blf-security`, `gradle.sh test` Exit 0, danach gelöscht):
+
+- V-1: Neun Formen der `correlationId` — Name mit E-Mail-Adresse, 100 000 Zeichen, UUID in Großschreibung, mit
+  führendem Leerzeichen, mit Zeilenende, in geschweiften Klammern, ohne Striche, Token-Form `abc.def:1`, leer — je an
+  `create`, `update`, `get` und `create` mit unbekanntem Typ: alle 36 Aufrufe `SCHEMA_VALIDATION_FAILED`, 0 Zugriffe
+  auf `UnitOfWork`, 0 Ereignisse, 0 Outbox-Einträge. Die Meldung lautet stets „correlationId hat nicht die Form nach
+  SPEC-042 h)“ und nennt den Wert nicht. Gegenprobe mit gültiger UUID: Anlage gelingt (1 Ereignis, 1 Outbox-Eintrag);
+  ein unbekannter Typ erzeugt weiter genau ein `REJECTED`.
+- V-3: `null` bei `object.update` und bei `attribute.read`, `ALLOW` und danach `null` in einer Anfrage sowie eine per
+  Reflection gebaute `PolicyDecision` mit `outcome = null` ergeben je `POLICY_UNAVAILABLE`. Die letzte scheitert
+  schon im Konstruktor, also innerhalb von `decide`, und läuft über den `catch`.
+
+**Rot-Belege** (Mutation vorübergehend, mit `git checkout --` zurückgesetzt; `git diff` danach leer):
+
+| ID | Mutation | Sensor | Ergebnis |
+|---|---|---|---|
+| M-V1 | `ObjectComponent.kt`: Prüfung der `correlationId` abgeschaltet (`if (false && …)`) | `taskset -c 4-7 bash tools/repo/gradle.sh test` | Exit 1; `blf-engine` 16 Tests, 1 rot: „correlationId ausserhalb der UUID-Form …“ — „expected: <0> but was: <4>“ (Zugriffe auf `UnitOfWork`) |
+| M-V3 | `DefaultAuthorizationStep.kt`: `decision!!` statt Rückfall auf `POLICY_UNAVAILABLE` | ebenso | Exit 1; `blf-security` 7 Tests, 2 rot: „eine Policy, die null liefert …“ und „DENY ist ACCESS_DENIED, eine Ausnahme der Policy …“ — „expected: BlfException but was: java.lang.NullPointerException“ |
+
+Beide rot aus dem behaupteten Grund. Der Testfall zu V-1 ruft allein `create`, und sein Code-Vergleich schlägt unter
+der Mutation nicht an (die Anlage ohne Pflichtattribut ist ohnehin `SCHEMA_VALIDATION_FAILED`). Rot macht ihn der
+Zählerstand von `UnitOfWork`. `update` und `get` deckt die eigene Probe.
+
+**Rest, kein neuer Befund:**
+
+- INFO: Die Spalte `correlation_id` in `durchstich.sql` (Z. 63) ist weiter `text` ohne `max_length` 128
+  (`SPEC-042` h)). Seit V-1 erreicht sie über die Objektports allein eine UUID. Die Ableitung der Schemadatei
+  (`SPEC-256`) ist in §3 als nicht gebaut benannt.
+- INFO: Eine Policy, die einen `Error` wirft (Probe: `StackOverflowError`), wird nicht abgefangen; der `Error` geht
+  weiter, geschrieben wird nichts. Das liegt außerhalb von V-3 und galt schon vorher.
+
+**Sensoren des Nachtrags:**
+
+| Befehl | Exit | Maßgebliche Ausgabe |
+|---|---|---|
+| `taskset -c 4-7 bash tools/repo/gradle.sh test` (erster Lauf) | 1 | `Could not resolve com.tngtech.archunit:archunit:1.5.1` … `No cached version … offline mode`. Die Abhängigkeit kam mit `slice-004`; der Cache dieses Rechners war älter |
+| `taskset -c 4-7 make build-fetch` (Gradle mit Netz, ohne Docker) | 0 | `BUILD SUCCESSFUL`, 83 Tasks |
+| `taskset -c 4-7 bash tools/repo/gradle.sh test` mit Probe-Tests | 0 | Ausgaben der Proben oben |
+| M-V1, M-V3 | je 1 | Tabelle Rot-Belege |
+| `taskset -c 4-7 bash tools/repo/gradle.sh test` (sauber, Proben gelöscht) | 0 | `BUILD SUCCESSFUL`; je JDK `ObjectComponentTest` 15/15, `SecurityTest` 6/6 grün |
+| `taskset -c 4-7 make docs-check` mit diesem Nachtrag | 0 | `d-check: 260 Datei(en) geprüft, 0 Befund(e)` |
+
+**Urteil des Nachtrags:** V-1, V-2 und V-3 sind behoben und bestätigt, V-4 bleibt beim Planner. Aus Sicht der
+Verifikation sind die Liefer-Punkte der DoD ohne offenen Befund über LOW. Vor dem Merge stehen der Lauf von
+`make gates` und `make durchstich` auf `517242e` oder später aus, auf der anderen Maschine. Die Closure-Pflichten
+bleiben offen bis Closure.
