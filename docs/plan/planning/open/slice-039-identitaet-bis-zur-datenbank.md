@@ -85,6 +85,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 Ansatz:
 
+- Die Basispakete je Modul werden mit dem ersten Code festgelegt.
 - Zuerst steht hier, welche Ports und Operationen der Weg aufruft; mehr entsteht nicht.
 - Am Code zu klären: wie die Fachregeln in `open-iam-domain` auf den von Anwendern erweiterbaren Typ `identity` treffen,
   ohne ein zweites, starres Modell anzulegen. Vorschlag: Sie arbeiten auf den Kernfeldern und reichen ergänzte Felder

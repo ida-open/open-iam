@@ -52,18 +52,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Jedes Artefakt aus `SPEC-107` und `SPEC-110` hat im Gradle-Build seinen Ort mit nur erlaubten Projektkanten,
+- [x] Jedes Artefakt aus `SPEC-107` und `SPEC-110` hat im Gradle-Build seinen Ort mit nur erlaubten Projektkanten,
       übersetzt mit den gepinnten JDKs für die Ziel-JDK nach `SPEC-199`
       ([LH-FA-16](../../../../spec/lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom),
       [LH-RB-01](../../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)).
-- [ ] `make test` übersetzt alle Module und fährt die Tests ohne Netz, hängt an `GATE_CHECKS`, und ein absichtlich
+- [x] `make test` übersetzt alle Module und fährt die Tests ohne Netz, hängt an `GATE_CHECKS`, und ein absichtlich
       roter Test lässt `make gates` fehlschlagen (`SPEC-024`).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die Closure der Welle.
 
 ## 3. Plan (vor Code)
@@ -216,13 +216,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Gates laufen ohne Netz (`harness/README.md`, Safety and scope boundaries); der Weg, Abhängigkeiten gepinnt
-  bereitzustellen, ist offen. — **Ausgang:** bei Closure.
-- Verschiedene Ziel-JDKs (`SPEC-199`) verlangen mehr als eine Toolchain im Image. — **Ausgang:** bei Closure.
-- Laufende Spec-Änderungen an der Modulmatrix verschieben den Zuschnitt. — **Ausgang:** bei Closure.
+  bereitzustellen, ist offen. — **Ausgang:** entfallen: `make build-fetch` holt sie mit Prüfsummen, `make test` läuft
+  ohne Netz.
+- Verschiedene Ziel-JDKs (`SPEC-199`) verlangen mehr als eine Toolchain im Image. — **Ausgang:** entfallen: Beide JDKs
+  sind in `tools/repo/tool-pins.txt` gepinnt und werden vom Rechner bereitgestellt.
+- Laufende Spec-Änderungen an der Modulmatrix verschieben den Zuschnitt. — **Ausgang:** eingetreten: `slice-039`
+  (eigene Module für Ports und Domain-Modell).
 - Gebaut wird allein mit einer Kotlin-Version; die vorherige Minor-Version aus `SPEC-199` wird weder übersetzt noch
   getestet ([LH-RB-01](../../../../spec/lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)). —
-  **Ausgang:** weiter offen. Träger (Vorschlag an den Planner): `wave-008-release` mit dem Verbraucher-Lauf nach
-  `SPEC-064`; bei Closure ins Beobachtungs-Register.
+  **Ausgang:** weiter offen: → `BEO-ALL/zugesagte-versionsbreite-ungebaut` im Register.
 
 ## 7. Closure-Notiz
 
@@ -238,7 +240,24 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen.
+- **Was hat funktioniert:** `.viper.sh` und `make gates` laufen auf einem frischen Klon ohne Netz grün (Stand
+  `99d88e0`). Das Review fand das fehlende Gate für die Werkzeugversionen.
+- **Was ging anders als geplant:** Die Folgepflicht aus
+  [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md)
+  (Gate für die Versionen der Build-Werkzeuge) hatte keinen Träger; sie ist als `make build-tools-verify` geliefert,
+  `SPEC-487` ist nachgezogen. Während des Slice kamen Vorgaben hinzu: Ordner nach Rollen im Hexagon (umgesetzt),
+  eigene Module für Ports und Domain-Modell (an `slice-039`, weil
+  [ADR-0008](../../adr/0008-generischer-framework-kern.md) die Ports in `blf-api` nennt).
+- **Reviews:** `docs/reviews/2026-12-01-slice-003-build-geruest.md` mit Nachschau.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Die Basispakete je Modul sind nirgends festgelegt; `slice-039`
+  legt sie mit dem ersten Code fest.
+- **Beobachtungs-Register (`../observations/`):** `BEO-ALL/folgepflicht-einer-adr-ohne-traeger` und
+  `BEO-ALL/zugesagte-versionsbreite-ungebaut` neu angelegt, je Beleg `evidence/slice-003.md`.
+- **Folge-Slices:** `slice-039`.
+- **Offen, nicht Teil dieses Slice:** `AGENTS.md` §3.1 sagt noch, es gebe kein Gate für die Werkzeugversionen; die
+  Änderung braucht die Zustimmung des Nutzers. `make docs-check` läuft ohne Werkzeugprüfung. Die Prüfsummen des
+  Bezogenen entstehen beim ersten Laden ohne Herkunftsprüfung; der Import in eine IDE ist nicht erprobt.
+- **Risiken aus §6:** siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
