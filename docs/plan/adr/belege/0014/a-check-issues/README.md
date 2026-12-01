@@ -1,9 +1,9 @@
 # Issue-Entwürfe an pt9912/a-check
 
 Stand: 2026-12-01. Entwürfe zu den fehlenden Funktionen aus
-[`../a-check-abdeckung/README.md`](../a-check-abdeckung/README.md) §6 (F1 bis F11), je Datei ein Issue. Angelegt werden sie erst nach Durchsicht und Freigabe, von genau einer Maschine.
-Jedes Issue ist ohne dieses Repository verständlich: allgemeiner Anwendungsfall, kleiner Beispielbaum, Ist-Ausgabe von
-a-check, Wunsch.
+[`../a-check-abdeckung/README.md`](../a-check-abdeckung/README.md) §6 (F1 bis F11), je Datei ein Issue. Angelegt werden
+sie erst nach Durchsicht und Freigabe, von genau einer Maschine. Jedes Issue ist ohne dieses Repository verständlich:
+allgemeiner Anwendungsfall, kleiner Beispielbaum, Ist-Ausgabe von a-check, Wunsch.
 
 | Datei | Titel |
 |---|---|
