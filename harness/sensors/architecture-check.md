@@ -67,7 +67,7 @@ Danach endet das Aufrufskript mit einer Konfiguration, die `allow: []` trägt, v
 | 8 | `ARCH-NEG-15` | `B08DrivingZuDriven.kt` (`blf-spring-boot-starter`) | `lateral-adapter` |
 | 9 | `ARCH-NEG-16` | `B09DrivenZuDriving.kt` (`blf-persistence-postgresql`) | `lateral-adapter` |
 | 10 | `ARCH-NEG-17` | `B10PortName.kt` (`blf-policy`) | `construct-leak` |
-| 11 | `ARCH-NEG-02` | `build.gradle.kts` von `blf-api` mit Kante zu `blf-model` | `shape-unlisted` |
+| 11 | `ARCH-NEG-02` | `build.gradle.kts` von `blf-api` mit Kante zu `blf-engine` | `shape-unlisted` |
 | 12 | `ARCH-NEG-10` | `build.gradle.kts` von `open-iam-provisioning` mit SCIM-Client | `shape-unlisted` |
 | 13 | `ARCH-NEG-08` | `B13Exporter.kt` (`open-iam-identity`) | `app-impurity` |
 | 14 | `ARCH-NEG-18` | `build.gradle.kts` von `open-iam-access` mit Kante zu `open-iam-governance` | `shape-unlisted` |

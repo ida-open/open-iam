@@ -3,5 +3,5 @@ plugins {
 }
 
 dependencies {
-    api(project(":blf-model"))
+    implementation(project(":blf-engine"))
 }
