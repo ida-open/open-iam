@@ -62,7 +62,9 @@ zur Länge des Pfads (höchstens `maxDepth`, SPEC-043):
    Ursache schon.
 2. **Betroffene Objekte:** Der `dependencyGraph` des Regelpakets (SPEC-027) nennt je Regel die Pfade, über die sie
    liest. Ist Y geändert, folgt das Framework jedem Pfad, dessen Ende ein Objekt vom Typ von Y liest, von Y aus
-   rückwärts über die Relationen des Pfads; jedes so erreichte Anfangsobjekt X erhält eine Aufgabe. Ist eine Relation
+   rückwärts über die Relationen des Pfads; jedes so erreichte Anfangsobjekt X erhält eine Aufgabe. Bei einem Pfad
+   ohne Relationsschritt ist X gleich Y; die Aufgabe entsteht, wenn Y angelegt wird oder die Änderung ein Attribut
+   ändert, das die Regel an Y liest. Ist eine Relation
    vom Typ t zwischen A und B angelegt oder gelöscht, folgt es jedem Pfad mit einem Schritt über t von A aus rückwärts
    über die Schritte vor t; beim Löschen gilt der Stand vor der Löschung.
 3. **Beide Wege:** Ohne Messaging-Adapter bestimmt das Framework die Objekte im Commit der Änderung, mit
@@ -512,13 +514,14 @@ SPEC-465; der Inhalt steht im Ereignis selbst, einen Verweis auf eine gesondert 
 
 ```text
 RecalculationJob {
-  tenantId, jobId, objectId, ruleVersion, causeId, causeVersion, causes, status, attempts, nextRunAt,
+  tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, status, attempts, nextRunAt,
   leaseVersion, leaseUntil
 }
 ```
 
-`causeId` und `causeVersion` bezeichnen die Ursache ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist
-der Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
+`typeId` ist der Typ des Objekts. `causeId` und `causeVersion` bezeichnen die Ursache
+([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist der Mandant der Ursache; ein Worker verarbeitet den
+Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
 
 - a) `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `PENDING`, `IN_PROGRESS`, `COMPLETED`, `QUARANTINED`.
 - b) Übergänge: `PENDING → IN_PROGRESS` (ein Worker übernimmt den fälligen Auftrag mit einer Lease, `leaseVersion` und
@@ -541,6 +544,12 @@ der Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext die
 - i) `ruleVersion` nennt `packageId` und `version` genau eines Stands. Ein Auftrag rechnet allein dessen berechnete
   Attribute am Objekt und schreibt sie in einer Mutation; liest die Ursache Regeln mehrerer Pakete, entsteht je Paket
   ein Auftrag.
+- j) **Übernahme und Abschluss:** Eine Transaktion übernimmt nach b) bis zu einer Gruppe fälliger Aufträge des
+  Mandanten (Grundeinstellung 16, konfigurierbar) und schreibt fest, bevor einer verarbeitet wird; einen Auftrag, den
+  eine andere Übernahme gerade sperrt, überspringt sie. Je Auftrag schreibt danach eine eigene Transaktion die Werte
+  zurück und setzt `COMPLETED` per Compare-and-Set auf die `leaseVersion` der Übernahme; scheitert es, entfällt auch das
+  Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
+  Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen je einen Faden (Grundeinstellung 1, konfigurierbar).
 
 ### SPEC-489 — Port der Neuberechnungsaufträge
 Technische Ausführung von
@@ -17971,3 +17980,4 @@ vorhandene Szenarien und Gates zu (SPEC-280).
 | 2026-12-01 | `HEX-05` in einem Adaptermodul für Schnittstellen, die ein anderes Modul nutzt; in Kern und Anwendungsschicht ist eine Schnittstelle ein Port am Namen aus Nr. 1 oder an der Nutzung an der Grenze, im Domain-Modell allein an der Implementierung (SPEC-279 Nr. 5) |
 | 2026-12-01 | Kante aus dem Kern in ein Typmodul als Befund `HEX-05`, andere Kanten in ein Typmodul nach den Rollen ihres Quellendes oder den Matrizen (SPEC-279 Nr. 5) |
 | 2026-12-01 | Skalierungsmessung festgelegt: parallelisierbar, Datensatz, ein Mandant, Arbeit je Auftrag und Worker-Einstellung (SPEC-203 Nr. 2 a) bis e)) |
+| 2026-12-01 | Typ des Objekts im Neuberechnungsauftrag, Übernahme in Gruppen und Abschluss je Auftrag mit Grundeinstellung von Gruppe und Fäden (SPEC-004 j)); Aufgabe bei einem Pfad ohne Relationsschritt allein bei Anlage oder geändertem gelesenem Attribut ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 2) |
