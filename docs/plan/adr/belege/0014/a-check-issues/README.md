@@ -7,22 +7,23 @@ Repository verständlich: allgemeiner Anwendungsfall, kleiner Beispielbaum, Ist-
 
 Reihenfolge nach der Priorität aus der Architect-Bewertung der Abdeckungstabelle (Folge-ADR zu
 [ADR-0014](../../../0014-solid-und-architecture-fitness-functions.md), Proposed): P1 trägt ein Gate allein mit a-check,
-P2 verbessert es, P3 ist Komfort oder schließt eine Randlücke. Angelegt wird in dieser Reihenfolge.
+P2 verbessert es, P3 ist Komfort oder schließt eine Randlücke. Angelegt am 2026-12-01 in dieser Reihenfolge; F09 auf P1
+gehoben nach der Durchsicht der Folge-ADR (Sicherheit der Typmodule).
 
-| Priorität | Datei | Titel |
-|---|---|---|
-| P1 | `F02-ausnahmen-mit-ablauf.md` | Ausnahmen als Vertrag: ID, Owner, Begründung, Ablaufdatum |
-| P1 | `F07-abdeckung-als-befund.md` | Abdeckung als Befund, auch für Dateien ohne Importe |
-| P1 | `F05-kanten-aus-build-dateien.md` | Kanten aus Build-Dateien als Schichtkanten prüfen |
-| P2 | `F01-bericht-json-junit.md` | Maschinenlesbarer Bericht: JSON und JUnit XML je Befund |
-| P2 | `F03-regel-id-je-kante.md` | Konfigurierbare Regel-ID je Kante und Quell-/Zielschicht in jeder Meldung |
-| P2 | `F10-implementiert-und-ruft-auf.md` | Typbezogene Kanten im Textmodell: Schnittstelle, implementiert |
-| P2 | `F04-fqn-ohne-import.md` | Voll qualifizierte Namen ohne Import als Kante erkennen |
-| P3 | `F06-zyklus.md` | Zyklen zwischen Schichten als eigene Regel |
-| P3 | `F09-allow-und-blacklist-je-schicht.md` | Allowlist und Blacklist für Importe an jeder Schicht |
-| P3 | `F11-treffer-im-construct-leak.md` | `construct-leak` nennt den getroffenen Text |
-| P3 | `F12-constructs-in-strings.md` | `constructs` trifft auch String-Literale (Opt-in zum Ausnehmen) |
-| P3 | `F08-ziel-bei-glob-mit-mittlerem-doppelstern.md` | Importziel auflösen, wenn der Schicht-Glob `**` in der Mitte hat |
+| Priorität | Datei | Titel | Issue |
+|---|---|---|---|
+| P1 | `F02-ausnahmen-mit-ablauf.md` | Ausnahmen als Vertrag: ID, Owner, Begründung, Ablaufdatum | [#13](https://github.com/pt9912/a-check/issues/13) |
+| P1 | `F07-abdeckung-als-befund.md` | Abdeckung als Befund, auch für Dateien ohne Importe | [#14](https://github.com/pt9912/a-check/issues/14) |
+| P1 | `F05-kanten-aus-build-dateien.md` | Kanten aus Build-Dateien als Schichtkanten prüfen | [#15](https://github.com/pt9912/a-check/issues/15) |
+| P1 | `F09-allow-und-blacklist-je-schicht.md` | Allowlist und Blacklist für Importe an jeder Schicht | [#16](https://github.com/pt9912/a-check/issues/16) |
+| P2 | `F01-bericht-json-junit.md` | Maschinenlesbarer Bericht: JSON und JUnit XML je Befund | [#17](https://github.com/pt9912/a-check/issues/17) |
+| P2 | `F03-regel-id-je-kante.md` | Konfigurierbare Regel-ID je Kante und Quell-/Zielschicht in jeder Meldung | [#18](https://github.com/pt9912/a-check/issues/18) |
+| P2 | `F10-implementiert-und-ruft-auf.md` | Typbezogene Kanten im Textmodell: Schnittstelle, implementiert | [#19](https://github.com/pt9912/a-check/issues/19) |
+| P2 | `F04-fqn-ohne-import.md` | Voll qualifizierte Namen ohne Import als Kante erkennen | [#20](https://github.com/pt9912/a-check/issues/20) |
+| P3 | `F06-zyklus.md` | Zyklen zwischen Schichten als eigene Regel | [#21](https://github.com/pt9912/a-check/issues/21) |
+| P3 | `F11-treffer-im-construct-leak.md` | `construct-leak` nennt den getroffenen Text | [#22](https://github.com/pt9912/a-check/issues/22) |
+| P3 | `F12-constructs-in-strings.md` | `constructs` trifft auch String-Literale (Opt-in zum Ausnehmen) | [#23](https://github.com/pt9912/a-check/issues/23) |
+| P3 | `F08-ziel-bei-glob-mit-mittlerem-doppelstern.md` | Importziel auflösen, wenn der Schicht-Glob `**` in der Mitte hat | [#24](https://github.com/pt9912/a-check/issues/24) |
 
 ## Probe (`probe/`)
 
