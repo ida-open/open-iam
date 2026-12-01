@@ -117,6 +117,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Laden über die Driving Ports dauert so lange, dass der Lauf nicht wiederholbar ist. — **Ausgang:** bei Closure.
+- Große Änderungen werden häufig an der Aufwandsgrenze abgewiesen (aus `slice-001`). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

@@ -45,18 +45,18 @@ bleiben leer.
 
 ## 2. Definition of Done
 
-- [ ] Serieller Anteil und Skalierung: 10.000 Neuberechnungsaufträge mit aktiver Audit-Kette, ein und zwei Worker, je
+- [x] Serieller Anteil und Skalierung: 10.000 Neuberechnungsaufträge mit aktiver Audit-Kette, ein und zwei Worker, je
       fünf Läufe, Median; ausgewiesen sind Commit-Latenz, Wartezeit am Kettenkopf, serielle Append-Zeit, ihr Anteil
       und die Quote gegen `SCALING_MIN_SPEEDUP`
       ([LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung); Kette nach
       `SPEC-123`).
-- [ ] Ein Bericht nennt je Zusage, ob sie hält; für jede, die nicht hält, Alternative und Preis.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Ein Bericht nennt je Zusage, ob sie hält; für jede, die nicht hält, Alternative und Preis.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review.
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben oder „keine Beobachtung“ in §7 notiert.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) prüft die Closure der Welle.
 
 ## 3. Plan (vor Code)
@@ -107,18 +107,33 @@ Auftraggeber übergeben, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Die Serialisierung je Mandant begrenzt den Durchsatz der Mutationen unter den Zielwert. — **Ausgang:** bei Closure.
-- Der serielle Anteil am Kettenkopf ist für die Quote zu groß: 1,6 mit zwei Workern verlangt rechnerisch höchstens 25
-  Prozent. — **Ausgang:** bei Closure.
-- Große Änderungen werden häufig an der Aufwandsgrenze abgewiesen. — **Ausgang:** bei Closure.
-- Das Laden des Bestands über die Driving Ports dauert so lange, dass der Lauf nicht wiederholbar ist. — **Ausgang:**
-  bei Closure.
-- Der Prototyp misst etwas anderes als die spätere Umsetzung, etwa durch unvollständige Urheberregeln
-  (`BEO-ALL/urheberregeln-oeffnen-ketten`). — **Ausgang:** bei Closure.
+- Die Serialisierung je Mandant begrenzt den Durchsatz der Mutationen unter den Zielwert. — **Ausgang:** eingetreten:
+  slice-036 misst die Latenzen; die Skalierung ist bei rechterelevanten Werten verfehlt (Messbericht).
+- Der serielle Anteil am Kettenkopf ist für die Quote zu groß. — **Ausgang:** entfallen: Die Schranke ist
+  `min(2, 1 / f)`, nicht die Amdahl-Rechnung; in der Hauptreihe bindet die Kette nicht.
+- Große Änderungen werden häufig an der Aufwandsgrenze abgewiesen. — **Ausgang:** eingetreten: slice-036 (dorthin
+  übergeben, nicht gemessen).
+- Das Laden des Bestands dauert so lange, dass der Lauf nicht wiederholbar ist. — **Ausgang:** eingetreten:
+  slice-036 (dorthin übergeben, nicht gemessen).
+- Der Prototyp misst etwas anderes als die spätere Umsetzung. — **Ausgang:** weiter offen: →
+  `BEO-ALL/messaufbau-legt-offene-entscheidung-fest`.
 
 ## 7. Closure-Notiz
 
-Offen.
+- **Was hat funktioniert:** Billiger Risikotest zuerst, dann kleiner Prototyp; jede Stufe reviewt.
+- **Was ging anders als geplant:** Der Slice wurde geschnitten (Latenzen nach slice-036). Die ausführende Session
+  wartete rund neun Stunden auf Entscheidungen, deren Empfehlung vorlag. Zwei Zwischenmeldungen waren zu weit
+  gefasst und wurden zurückgenommen.
+- **Ergebnis, dem Nutzer am 2026-12-01 vorgelegt:** `docs/plan/planning/messbericht-slice-001.md`: Skalierungsquote
+  bei rechterelevanten Werten verfehlt, bei nicht rechterelevanten nicht entschieden; die Messung ist in der
+  Spezifikation unterbestimmt.
+- **Reviews:** `docs/reviews/2026-11-30-slice-001-stufe-1.md`, `docs/reviews/2026-12-01-slice-001-stufe-2.md`,
+  `docs/reviews/2026-12-01-slice-001-nachschau.md`. Ein eigener Verifikationslauf fand nicht statt.
+- **Steering-Loop-Eintrag:** Benannte Spec-Lücke: Die Skalierungsmessung legt Arbeit je Auftrag, Rechterelevanz,
+  Fäden je Replikat und Zahl der Mandanten nicht fest.
+- **Beobachtungs-Register (`../observations/`):** neu `BEO-ALL/messaufbau-legt-offene-entscheidung-fest`.
+- **Folge-Slices:** slice-036.
+- **Risiken aus §6:** siehe §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

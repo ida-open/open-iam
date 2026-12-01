@@ -3,7 +3,7 @@
 Beleg zu [`slice-001`](in-progress/slice-001-prototyp-leistung-autorisierung.md), Stufe 2. Gemessen ist ein
 Wegwerf-Prototyp in Kotlin ohne Ports und ohne Policy-Modell des Frameworks. Er weist keine Zusage für das spätere
 Produkt nach. Reviewt ist der Stand vor der Nachmessung (`docs/reviews/2026-12-01-slice-001-stufe-2.md`); die Befunde
-sind eingearbeitet. Die Berichtigung und die Nachmessung in §8 sind nicht reviewt.
+sind eingearbeitet. Zur Berichtigung und zur Nachmessung siehe den Nachtrag.
 
 **Datum:** 2026-12-01.
 **Beleg:** [`docs/plan/adr/belege/0023/`](../adr/belege/0023/README.md), Unterverzeichnis `neuberechnung-kotlin-pg19/`.
@@ -329,3 +329,20 @@ Bei B streuen die rechterelevanten Paare von 0,84 bis 1,28 (Fremdlast); die Zeil
   das für eine Sperre nicht gilt (§5); an ihm lässt es sich nicht als eingetreten schließen.
 - [ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) nennt unter „Belege“ nur die Messung mit
   reinem SQL; ob sie sich auf diese Probe stützt, entscheidet der Architect.
+
+## Nachtrag nach der Nachschau (2026-12-01)
+
+Diese Punkte gehen den Aussagen weiter oben vor; nachgemessen wird nicht.
+
+- **Nicht rechterelevant, gebündelt, ein Faden: nicht entschieden.** Die Quote der Mediane ist 1,595, drei von fünf
+  Paaren erreichen 1,6, gemessen sind 2000 statt 10000 Aufträge unter Fremdlast. Der Abstand zur Schwelle ist kleiner
+  als die Streuung. Für diese Werte ist
+  [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) weder nachgewiesen noch
+  widerlegt; für rechterelevante Werte ist die
+  Quote verfehlt.
+- Schon in diesem Zuschnitt begrenzt die Audit-Kette des Mandanten (zwei Replikate 279 Aufträge je Sekunde, serieller
+  Anteil 0,92), nicht erst bei vier oder acht Fäden.
+- Die gebündelten Reihen führen je Auftrag eine zusätzliche Prüfabfrage innerhalb der gemessenen Dauer aus.
+- Den Stand, mit dem Hauptreihe, Stufen und Nachtrag liefen, hält allein Commit `1762d32`.
+- Berichtigung und Nachmessung sind reviewt in `docs/reviews/2026-12-01-slice-001-nachschau.md`.
+
