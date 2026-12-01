@@ -65,6 +65,7 @@ Diese Datei dupliziert sie nicht.
 | `make environment-check-repo` | Werkzeuge der Repo-Skripte vorhanden (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make build-tools-verify` | Jedes Werkzeug aus `tool-pins.txt` und Gradle melden die gepinnte Version, ohne Netz (`SPEC-487`; [Sensor](sensors/environment-check.md)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md), [MR-003](conventions.md#aktive-adaptionen) |
 | `make test` | Alle Artefakte übersetzen, Tests auf jeder JDK ab dem Ziel, ohne Netz (`SPEC-024`; [Wie](../docs/developer/bauen-und-testen.md)) | [ADR-0057](../docs/plan/adr/0057-laufzeitversionen-je-baustein.md), [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
+| `make compose-pin-check` | Jedes `image:` der versionierten Compose-Dateien trägt `@sha256:` mit 64 Hex-Zeichen ([Skript](../tools/repo/compose-pin-check.sh)) | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make gates` | alle inneren Gates | — |
 
 **Werkzeuge — genannt, weil der Lauf sie braucht, aber kein Gate:**
@@ -73,6 +74,7 @@ Diese Datei dupliziert sie nicht.
 |---|---|---|
 | `make build-fetch` | Gradle-Distribution, Plugins und Bibliotheken holen, mit Prüfsummen, ohne Testlauf; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `make build-checksums` | Prüfsummen in `gradle/verification-metadata.xml` nach geänderten Abhängigkeiten ergänzen; braucht Netz | [ADR-0063](../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
+| `make durchstich` | Identität anlegen und ändern gegen PostgreSQL aus `referenzanwendung/compose.yaml` ([Skript](../tools/repo/durchstich.sh)); braucht Docker, beim ersten Lauf Netz | [LH-FA-02](../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-06](../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) |
 
 **Aktueller Lauf-Status:** CI-Badge bzw. lokal `make help` / `make gates`.
 **Rote Gates:** keine; ein rotes Gate bekäme einen Carveout, der in der Bindung-Spalte verlinkt ist (Modul 7).

@@ -1,0 +1,223 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
+import java.sql.DriverManager
+import java.sql.ResultSet
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+
+/**
+ * Durchstich gegen PostgreSQL (LH-FA-02, LH-FA-06, LH-FA-36): Identität anlegen und ändern über die Driving Ports der
+ * Basiskomposition; Objekt, Historie, Outbox, Kettenglied und Datensatz des Lebenszyklus entstehen gemeinsam oder gar
+ * nicht. Die Adresse der Datenbank nennt `openiam.durchstich.jdbcUrl`; jeder Fall arbeitet in eigenen Mandanten.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class DurchstichTest {
+    private val jdbcUrl = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl")) { "openiam.durchstich.jdbcUrl fehlt" }
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
+    private val app = Basiskomposition(connections)
+
+    private val tables = listOf("obj_identity", "obj_identity_history", "blf_outbox", "blf_audit", "iam_identity_lifecycle")
+
+    @BeforeAll
+    fun schema() {
+        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    }
+
+    private fun tenant(state: TenantState = TenantState.ACTIVE): String {
+        val id = "t-" + UUID.randomUUID().toString().take(8)
+        app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, Tenant(TenantId(id), state, 1)) }
+        return id
+    }
+
+    private fun context(tenant: String, permission: String = "iam-admin") = SecurityContext(
+        principalId = "admin-1",
+        principalType = "USER",
+        issuer = "https://idp.example",
+        tenantId = tenant,
+        identityId = null,
+        permissions = setOf(permission),
+        authenticatedAt = Instant.now(),
+        correlationId = UUID.randomUUID().toString(),
+    )
+
+    private fun names(given: String, family: String) =
+        mapOf("given_name" to TypedValue.Text(given), "family_name" to TypedValue.Text(family))
+
+    private fun ada(tenant: String): ObjectWriteResult =
+        app.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names("Ada", "Lovelace")))
+
+    private fun email(value: String) = mapOf("email" to TypedValue.Text(value))
+
+    private fun <T> query(sql: String, vararg args: Any, read: (ResultSet) -> T): List<T> = connections().use { connection ->
+        connection.prepareStatement(sql).use { statement ->
+            args.forEachIndexed { index, arg -> statement.setObject(index + 1, arg) }
+            statement.executeQuery().use { rows -> buildList { while (rows.next()) add(read(rows)) } }
+        }
+    }
+
+    private fun count(table: String, tenant: String): Int =
+        query("SELECT count(*) FROM $table WHERE tenant_id = ?", tenant) { it.getInt(1) }.single()
+
+    @Test
+    fun `Identitaet anlegen und aendern bis zur Datenbank`() {
+        val tenant = tenant()
+        val created = ada(tenant)
+        val changed = app.commands.update(
+            context(tenant),
+            ObjectUpdate("aenderung-1", "identity", created.objectId, 1, email("ada@example.org")),
+        )
+        assertEquals(1, created.version)
+        assertEquals(2, changed.version)
+
+        val stored = app.queries.get(context(tenant), "identity", created.objectId)
+        assertEquals(names("Ada", "Lovelace") + email("ada@example.org"), stored.properties)
+        assertEquals(
+            listOf(1L, 2L),
+            query("SELECT version FROM obj_identity_history WHERE tenant_id = ? ORDER BY version", tenant) { it.getLong(1) },
+        )
+
+        val outbox = query("SELECT type, body, message_digest FROM blf_outbox WHERE tenant_id = ?", tenant) {
+            Triple(it.getString(1), it.getBytes(2), it.getString(3))
+        }
+        assertEquals(2, outbox.size)
+        outbox.forEach { (type, body, digest) ->
+            assertEquals("ObjectChanged.v2", type)
+            assertEquals(Sha256.hex(body), digest)
+        }
+
+        val chain = query(
+            "SELECT audit_id, actor_issuer, actor_principal_id, action, object_kind, object_type_id, object_id, " +
+                "object_version, occurred_at, correlation_id, outcome, previous_hash, event_hash FROM blf_audit " +
+                "WHERE tenant_id = ? ORDER BY sequence",
+            tenant,
+        ) {
+            val draft = AuditEventDraft(
+                TenantId(tenant),
+                it.getObject(1, UUID::class.java),
+                Actor(it.getString(2), it.getString(3)),
+                it.getString(4),
+                ObjectRef(it.getString(5), it.getString(6), it.getString(7), it.getLong(8)),
+                Instant.parse(it.getString(9)),
+                it.getString(10),
+                it.getString(11),
+            )
+            Triple(draft, it.getString(12), it.getString(13))
+        }
+        assertEquals(listOf("OBJECT_CREATE", "OBJECT_UPDATE"), chain.map { it.first.action })
+        assertEquals(Sha256.hex(tenant), chain[0].second)
+        assertEquals(chain[0].third, chain[1].second)
+        chain.forEach { (draft, previous, hash) -> assertEquals(ChainedAuditWriter.eventHash(draft, previous), hash) }
+
+        val lifecycle = query(
+            "SELECT identity_id, kind, state, ever_active, version FROM iam_identity_lifecycle WHERE tenant_id = ?",
+            tenant,
+        ) { listOf(it.getString(1), it.getString(2), it.getString(3), it.getBoolean(4), it.getLong(5)) }
+        assertEquals(listOf(listOf(created.objectId.toString(), "PERSON", "ACTIVE", true, 1L)), lifecycle)
+    }
+
+    @Test
+    fun `ein Fehler nach dem Schreiben hinterlaesst nichts, eine Abweisung ebenso`() {
+        val tenant = tenant()
+        val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> ->
+            error("Ausfall nach dem Schreiben")
+        }
+        val broken = Basiskomposition(connections, furtherParticipants = listOf(failing))
+        assertThrows<IllegalStateException> {
+            broken.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names("A", "B")))
+        }
+        val denied = assertThrows<BlfException> {
+            app.commands.create(context(tenant, "keine"), ObjectCreation("anlage-2", "identity", names("A", "B")))
+        }
+        assertEquals(ErrorCode.ACCESS_DENIED, denied.code)
+        tables.forEach { assertEquals(0, count(it, tenant), it) }
+        assertEquals(0, count("blf_audit_head", tenant))
+    }
+
+    @Test
+    fun `ein zweiter Mandant kann die Identitaet weder lesen noch aendern`() {
+        val owner = tenant()
+        val other = tenant()
+        val created = ada(owner)
+        val read = assertThrows<BlfException> { app.queries.get(context(other), "identity", created.objectId) }
+        val change = assertThrows<BlfException> {
+            app.commands.update(
+                context(other),
+                ObjectUpdate("aenderung-1", "identity", created.objectId, 1, names("Eve", "Mallory")),
+            )
+        }
+        assertEquals(ErrorCode.OBJECT_NOT_FOUND, read.code)
+        assertEquals(ErrorCode.OBJECT_NOT_FOUND, change.code)
+        assertEquals(
+            listOf("Ada" to 1L),
+            query("SELECT given_name, version FROM obj_identity WHERE id = ?", created.objectId) {
+                it.getString(1) to it.getLong(2)
+            },
+        )
+        tables.forEach { assertEquals(0, count(it, other), it) }
+    }
+
+    @Test
+    fun `gesperrter und unbekannter Mandant werden vor jedem Schreiben abgewiesen`() {
+        val suspended = tenant(TenantState.SUSPENDED)
+        val codes = listOf(suspended, "t-unbekannt").map { tenant -> assertThrows<BlfException> { ada(tenant) }.code }
+        assertEquals(listOf(ErrorCode.TENANT_SUSPENDED, ErrorCode.TENANT_UNKNOWN), codes)
+        tables.forEach { assertEquals(0, count(it, suspended), it) }
+    }
+
+    @Test
+    fun `zwei gleichzeitige Aenderungen derselben Version - eine gelingt, die andere ist OBJECT_VERSION_CONFLICT`() {
+        val tenant = tenant()
+        val created = ada(tenant)
+        val barrier = CyclicBarrier(2)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val outcomes = listOf("a@example.org", "b@example.org").map { value ->
+                pool.submit(
+                    Callable {
+                        barrier.await()
+                        runCatching {
+                            app.commands.update(
+                                context(tenant),
+                                ObjectUpdate("aenderung-${value.first()}", "identity", created.objectId, 1, email(value)),
+                            )
+                        }
+                    },
+                )
+            }.map { it.get() }
+            assertEquals(1, outcomes.count { it.isSuccess })
+            val failure = outcomes.single { it.isFailure }.exceptionOrNull()
+            assertEquals(ErrorCode.OBJECT_VERSION_CONFLICT, (failure as BlfException).code)
+            assertEquals(2, count("obj_identity_history", tenant))
+            assertEquals(2, count("blf_audit", tenant))
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+}

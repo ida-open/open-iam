@@ -25,6 +25,8 @@ Ein anderes Werkzeugverzeichnis wählt `VIPER_HOME` beim Aufruf von `.viper.sh`;
 | `make test` | übersetzt alle Artefakte und fährt die Tests; Teil von `make gates` | nein |
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
+| `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
+| `make durchstich` | fährt den Durchstich-Test der Referenzanwendung gegen PostgreSQL aus Docker Compose; kein Gate | beim ersten Lauf |
 
 `make test` und jeder andere inhaltliche Check der Gate-Kette fahren zuerst die Werkzeugprüfungen.
 
@@ -108,6 +110,11 @@ jeder aufgeführten JDK ab diesem Ziel getestet (`test`, `testJdk<n>`).
 Tests liegen unter `src/test/kotlin` des Artefakts und laufen mit JUnit. Berichte stehen nach einem Lauf unter
 `build/reports/tests/` des Artefakts. `BuildNachweisTest` in `blf-api` hält fest, auf welcher JDK der Lauf steht und
 für welche Version übersetzt ist.
+
+Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt den Durchstich-Test unter `src/durchstich/kotlin`.
+`make durchstich` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
+vom Host vergebenen Port an `127.0.0.1`, fährt den Test und entfernt die Umgebung danach. Das Image holt Docker beim
+ersten Lauf; danach läuft der Durchstich ohne Netz. `make test` führt ihn nicht aus.
 
 ## IDE und direkter Aufruf von `gradlew`
 

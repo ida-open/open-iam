@@ -1,0 +1,20 @@
+# Testumgebung des Durchstichs (`make durchstich`): PostgreSQL per Digest gepinnt.
+# Namen von Container, Netz und Volume bildet Compose aus dem Projektnamen je Lauf (tools/repo/durchstich.sh); den
+# Port vergibt der Host frei, gebunden allein an 127.0.0.1.
+services:
+  postgres:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      # Ohne Kennwort: erreichbar allein von 127.0.0.1, die Daten leben nur fuer einen Lauf.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: durchstich
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - daten:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d durchstich"]
+      interval: 1s
+      retries: 60
+volumes:
+  daten:

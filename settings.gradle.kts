@@ -110,3 +110,6 @@ artifacts(
     "iam/bom",
     "open-iam-bom",
 )
+
+// Referenzanwendung (SPEC-283): kein Artefakt der Matrizen und nicht im BOM.
+include("referenzanwendung")

@@ -52,6 +52,16 @@ build-checksums: ## Pruefsummen nach geaenderten Abhaengigkeiten ergaenzen (brau
 
 GATE_CHECKS += build-tools-verify test
 
+.PHONY: compose-pin-check durchstich
+
+compose-pin-check: ## Jedes Image der versionierten Compose-Dateien ist per Digest gepinnt — in gates
+	@bash tools/repo/compose-pin-check.sh
+
+durchstich: ## Durchstich der Referenzanwendung gegen PostgreSQL aus Docker Compose (Image beim ersten Lauf mit Netz) — KEIN Gate
+	@bash tools/repo/durchstich.sh
+
+GATE_CHECKS += compose-pin-check
+
 # Dieser Block steht zuletzt: er liest die vollstaendige GATE_CHECKS.
 # Reihenfolge als Ordnungskanten, auch mit make -j: erst die Umgebung, dann die Versionen, dann jeder andere Check.
 # Ein Check ausserhalb von TOOL_CHECKS startet erst, wenn jede Werkzeugpruefung gruen ist, auch einzeln aufgerufen.
