@@ -69,7 +69,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SCALING_MIN_SPEEDUP` (`SPEC-190`), den seriellen Anteil der Kette, Ergebnisgleichheit, doppelte wirksame
       Änderungen und den Restbestand der Warteschlange
       ([LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung)).
-- [ ] Der Messbericht liegt unter `docs/plan/planning/` und schlägt die Folge für
+- [ ] Der Messbericht liegt unter `docs/plan/adr/belege/0023/` (MR-001) und schlägt die Folge für
       [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) und für die Trigger von
       [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md) und
       [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) vor; er ist dem Menschen vorgelegt.
@@ -92,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Messaufbau: Skript unter `tools/repo/`, Compose-Datei mit Digest-Pin | neu | Umgebung nach `SPEC-188`, [ADR-0063](../../adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) |
 | `repo.mk`, `harness/README.md` | update | Target mit seiner Zeile; ein Werkzeug, kein Gate |
-| Messbericht unter `docs/plan/planning/` | neu | Ergebnis und Vorschlag zur Folge |
+| Messbericht unter `docs/plan/adr/belege/0023/` | neu | Ergebnis und Vorschlag zur Folge |
 
 Ansatz:
 
