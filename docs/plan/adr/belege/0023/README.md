@@ -93,7 +93,7 @@ Ein Wegwerf-Prototyp in Kotlin: eine Anwendung mit HTTP-Ports (Objekt anlegen, l
 Einzelentscheidung, Stapel, Objekt- und Identitätenliste), Policy aus der Datenhaltung, Prüfung auf eigene Vorteile,
 Rechtezähler, Outbox und Audit-Kette; ein Lastgenerator, der den Bestand über die Ports lädt, das Lastprofil offen
 getaktet fährt und die Abfragen misst. Was er nachbildet und was nicht, und was die Ausgaben zeigen, steht im
-[Messbericht](../../../planning/messbericht-slice-036.md).
+[Messbericht](messbericht-slice-036.md).
 
 Aufruf, aus diesem Unterverzeichnis: `bash lauf.sh <protokolldatei> <phase>...`, etwa
 `bash lauf.sh protokoll/hauptlauf.txt laden:16 lauf:relevant:relevant:900:120 lauf:nicht:nicht:900:120 abfragen:600:60`.

@@ -1,28 +1,28 @@
 # Messbericht slice-036: Latenzen von Autorisierung und Audit im Lastprofil
 
-Beleg zu [`slice-036`](in-progress/slice-036-latenzmessung-million-objekte.md). Gemessen ist ein Wegwerf-Prototyp in
-Kotlin mit eigenen HTTP-Ports und einem im Code ausgewerteten Berechtigungsmodell, nicht das Framework. Er weist keine
-Zusage für das spätere Produkt nach; er zeigt, ob die Arbeit, die die Spezifikation je Anfrage verlangt, im Lastprofil
-Platz hat. Reviewt ist der Stand des Hauptlaufs (`docs/reviews/2026-12-01-slice-036.md`); die Befunde sind
-eingearbeitet, die Werte in §1 und §5 bis §7 stammen aus der Nachmessung danach.
+Beleg zu [`slice-036`](../../../planning/in-progress/slice-036-latenzmessung-million-objekte.md). Gemessen ist ein
+Wegwerf-Prototyp in Kotlin mit eigenen HTTP-Ports und einem im Code ausgewerteten Berechtigungsmodell, nicht das
+Framework. Er weist keine Zusage für das spätere Produkt nach; er zeigt, ob die Arbeit, die die Spezifikation je Anfrage
+verlangt, im Lastprofil Platz hat. Reviewt ist der Stand des Hauptlaufs (`docs/reviews/2026-12-01-slice-036.md`); die
+Befunde sind eingearbeitet, die Werte in §1 und §5 bis §7 stammen aus der Nachmessung danach.
 
 **Datum:** 2026-12-01.
-**Beleg:** [`docs/plan/adr/belege/0023/`](../adr/belege/0023/README.md), Unterverzeichnis `latenz-kotlin-pg19/`.
-**Protokolle:** [`hauptlauf.txt`](../adr/belege/0023/latenz-kotlin-pg19/protokoll/hauptlauf.txt) (Laden und erste
-Läufe), [`nachmessung.txt`](../adr/belege/0023/latenz-kotlin-pg19/protokoll/nachmessung.txt) (Läufe nach dem Review).
-**Bezug:** [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance),
-[LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung),
-[LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen),
-[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
-[LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
-[ADR-0023](../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
-[ADR-0045](../adr/0045-aenderungen-zu-eigenen-gunsten.md); SPEC-123, SPEC-188, SPEC-189, SPEC-203 Nr. 1 und Nr. 7,
+**Beleg:** [`docs/plan/adr/belege/0023/`](README.md), Unterverzeichnis `latenz-kotlin-pg19/`.
+**Protokolle:** [`hauptlauf.txt`](latenz-kotlin-pg19/protokoll/hauptlauf.txt) (Laden und erste
+Läufe), [`nachmessung.txt`](latenz-kotlin-pg19/protokoll/nachmessung.txt) (Läufe nach dem Review).
+**Bezug:** [LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance),
+[LH-QA-40](../../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung),
+[LH-FA-51](../../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen),
+[LH-FA-50](../../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+[LH-QA-13](../../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+[ADR-0023](../../0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0045](../../0045-aenderungen-zu-eigenen-gunsten.md); SPEC-123, SPEC-188, SPEC-189, SPEC-203 Nr. 1 und Nr. 7,
 SPEC-284, SPEC-285, SPEC-385 Nr. 10, SPEC-386, SPEC-392, SPEC-399 a), SPEC-400, SPEC-404.
 Vorlauf: [Messbericht slice-001](messbericht-slice-001.md).
 
 ## 1. Ergebnis in Kürze
 
-- **Beide Zielwerte von [LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance) halten im Prototyp mit
+- **Beide Zielwerte von [LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance) halten im Prototyp mit
   großem Abstand.** 1.000.000 Objekte, 100 Requests/s, 15 Minuten nach Warmup: Lesen p95 3,6 ms (Ziel unter 200 ms),
   Ändern eines rechterelevanten Attributs p95 14,3 ms (Ziel unter 500 ms), eines nicht rechterelevanten p95 10,8 ms.
   Keine Fehler, kein Versionskonflikt.
@@ -31,7 +31,7 @@ Vorlauf: [Messbericht slice-001](messbericht-slice-001.md).
   Befehl hält den exklusiven Zähler p50 8,6 ms, p95 11,6 ms. **Je Mandant trägt das rund 115 rechterelevante Befehle
   je Sekunde** (bei p95 rund 85); im Lastprofil sind es 10.
 - **Berechtigungsabfragen** (kein Zielwert,
-  [LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung)): Einzelentscheidung p95 3,9 ms,
+  [LH-QA-40](../../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung)): Einzelentscheidung p95 3,9 ms,
   Stapel mit 100 Einträgen p95 124 ms. Teuer ist die Objektliste über Beziehungswege: eine Seite p95 363 ms,
   vollständig (2000 Treffer) p95 0,87 s. Die Objektliste über Rollen liefert 200.000 Treffer vollständig in p95 1,15 s.
   Liste und Einzelentscheidung wichen in 5425 Stichproben nie ab; geprüft ist nur die Objektliste zum Ändern und nur
@@ -149,7 +149,7 @@ entsteht kein Versionskonflikt zwischen Profil und Neuberechnung. Zähler der Zu
 SPEC-386 Nr. 6; Gültigkeitszeiträume der Zuweisungen; ruhende Beziehungen; unbestimmte Werte; Vermerk und Abweisung
 im Lauf. Weiterleitung der Outbox (am Ende über 1 Mio. unverarbeitete Einträge), Verarbeitung der
 Provisionierungsaufträge, Telemetrie. Lesbarkeitsfilter der Listen (der Abfragende liest alles) und die Stabilität
-beim Blättern nach [LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) e). Audit erfolgreicher
+beim Blättern nach [LH-FA-51](../../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) e). Audit erfolgreicher
 Lesezugriffe. Weitere Mandanten.
 
 ## 5. Lastprofil
@@ -221,23 +221,23 @@ Millisekunden am Client, Nachmessung (1085 Runden).
 - **Identitätenliste Lesen:** zweigipflig (p50 4,9 ms, p99 293 ms). Die Ursache ist nicht untersucht; naheliegend ist
   ein Plan der Datenbank, der je nach Typ die Zuweisungen anders verbindet.
 - Abwesende Identitäten: Die Listen weisen E2 (Zeitfenster) als unberücksichtigt aus und erscheinen dann nicht als
-  vollständig ([LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) f)).
+  vollständig ([LH-FA-51](../../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) f)).
 
 Der Hauptlauf maß dieselben Abfragen 600 s nach 60 s Warmup und kam auf dieselbe Lage (Einzelentscheidung p95 3,9 ms,
 Objektliste Ändern je Seite p95 366 ms); seine Werte des Hintergrunds enthalten die Warmup-Minute.
 
 ## 7. Zusagen
 
-- **[LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance), Lesen p95 unter 200 ms
+- **[LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance), Lesen p95 unter 200 ms
   (`API_READ_P95_MS`):** hält im Prototyp. p95 3,6 ms, Abstand Faktor 55.
-- **[LH-QA-05](../../../spec/lastenheft.md#lh-qa-05--api-performance), Mutation p95 unter 500 ms
+- **[LH-QA-05](../../../../../spec/lastenheft.md#lh-qa-05--api-performance), Mutation p95 unter 500 ms
   (`API_MUTATION_P95_MS`):** hält im Prototyp. p95 14,3 ms rechterelevant, 10,8 ms sonst, Abstand Faktor 35.
-- **[LH-QA-40](../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), Dauer der vier Abfragearten:**
+- **[LH-QA-40](../../../../../spec/lastenheft.md#lh-qa-40--nachweis-der-autorisierung), Dauer der vier Abfragearten:**
   gemessen, ein Zielwert ist nicht festgelegt (§6). Die Objektliste über Beziehungswege kostet vollständig bis 0,9 s,
   die über Rollen mit 200.000 Treffern bis 1,2 s.
-- **[LH-FA-51](../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) e), Liste gleich Einzelentscheidung:**
+- **[LH-FA-51](../../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) e), Liste gleich Einzelentscheidung:**
   in 5425 Stichproben gehalten; nur eine Liste und eine Richtung geprüft.
-- **[LH-QA-13](../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+- **[LH-QA-13](../../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
   Kette deckt den Bestand:** hält im Prototyp, ohne Prüfpunkte und Signaturen. Ladeweg über die Ports; `verifyChain`
   nach dem letzten Lauf über 2.115.278 Ereignisse `OK`.
 - **SPEC-203 Nr. 1, Messbestand über die Ports, wiederholbar:** hält im Prototyp. 39 Minuten je Ladung; Aufträge der
