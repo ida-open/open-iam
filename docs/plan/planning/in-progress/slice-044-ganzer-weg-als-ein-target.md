@@ -75,10 +75,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Komposition der Referenzanwendung | update | `open-iam-provisioning` als `DesiredStateParticipant` an die Schranke aus `slice-042` gebunden (`SPEC-451` Nr. 6) |
-| Compose-Datei und Skript des Targets | neu / update | PostgreSQL und Keycloak gemeinsam, Images per Digest |
-| `repo.mk`, `harness/README.md` | update | Target mit seiner Zeile |
-| Test des ganzen Wegs | neu | Abfolge nach dem Ziel, gegen [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) |
+| Komposition der Referenzanwendung | unverändert | Die Bindung besteht schon: `Basiskomposition` gibt der Schranke `desiredState` aus `open-iam-provisioning`, wenn der Aufrufer keinen anderen Teilnehmer nennt (`SPEC-451` Nr. 6); der Weg nennt keinen |
+| `tools/repo/durchstich-keycloak.sh`, `tools/repo/gradle.sh` | update | Dasselbe Skript startet PostgreSQL und Keycloak aus den vorhandenen Compose-Dateien; ein Argument wählt den Aufruf von `gradle.sh` (`keycloak` wie bisher oder `ganzer-weg`). Kein neues Image, kein neuer Pin |
+| `referenzanwendung/build.gradle.kts` | update | Task `ganzerWegTest` im Quellsatz `durchstich` mit Tag `ganzer-weg`; `durchstichTest` schließt den Tag aus |
+| `repo.mk`, `harness/README.md`, `docs/developer/bauen-und-testen.md` | update | Target `durchstich-ganzer-weg` (Werkzeug, kein Gate) mit seiner Zeile; die Zeile von `make durchstich` nennt die Aufträge der Provisionierung (V-7 aus `slice-041`) |
+| Test des ganzen Wegs (`GanzerWegTest`) | neu | Abfolge nach dem Ziel, gegen [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) und [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) (Scope) |
 
 Ansatz:
 
@@ -86,6 +87,51 @@ Ansatz:
   Image hinzukommt.
 - Jeder Worker des Wegs (Prozess, Neuberechnung, Provisionierung) läuft im Prozess der Anwendung; das Target wartet auf
   beobachtbare Zustände (Instanz `COMPLETED`, Auftrag `VERIFIED`), nicht auf feste Zeiten.
+
+Plan des Laufs (Schritt 4, vor dem Code; Ist-Zustand gegen den Plan gemessen auf `0da78c0`):
+
+1. **Echte Schranke statt Double.** Die Zuweisung entsteht allein über den Prozess `rolle_bei_anlage` des Pakets
+   `anzeigename` 1.1.0 und die Zuweisungsschranke aus `open-iam-access`, der Entzug über `rolle_bei_aenderung`; der
+   Test setzt weder Relation noch Zuweisung und ruft `desiredState.changed` nicht selbst. Das Double in
+   `KeycloakDurchstichTest` bleibt: Es prüft Wiederholung und Ausfall des Ziels, die der ganze Weg nicht trägt.
+2. **Rolle als Datensatz mit `approval_required = false`.** Wie in `slice-042` eine benannte Grenze zu
+   [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) f): Vorlage und Freigabe der
+   Rolle durch eine zweite Person baut die Welle nicht, die Referenzanwendung legt die Rolle per SQL an. Das Double aus
+   `slice-041` setzte das Kennzeichen nicht; die echte Schranke weist eine solche Rolle fail-closed ab (F-8/V-6 aus
+   `slice-042`).
+3. **Abfolge und Warten.** Mandant, Rolle, Paket 1.1.0 aktiv; Identität der Abteilung `berichte` anlegen → Aufträge
+   der Neuberechnung `COMPLETED`, `display_name` zurückgeschrieben → Instanzen `COMPLETED`, Zuweisung `ACTIVE` mit
+   Herkunft `RULE` → jüngster Auftrag der Provisionierung `VERIFIED` → Realm-Rolle `viewer` in Keycloak über eigene
+   Aufrufe der Admin-API zurückgelesen; Abteilung ändern → Zuweisung `ENDED`/`REVOKED` → jüngster Auftrag `VERIFIED` →
+   `viewer` entfernt, zurückgelesen, das Konto bleibt. Jedes Warten fragt den Zustand im Takt ab und endet an einer
+   Frist mit dem gelesenen Zustand in der Meldung; keine feste Wartezeit ersetzt einen Zustand.
+4. **Worker im Prozess der Anwendung.** `RecalculationWorker` und `ProcessWorker` der Komposition laufen gestartet;
+   `ProvisioningWorker` hat keine eigene Zeitsteuerung (seine Grenze), der Test ruft `runOnce` in einem eigenen Faden
+   derselben JVM im Takt. Alle drei laufen während des ganzen Wegs nebeneinander.
+5. **Kette am Ende.** Die Audit-Kette des Mandanten wird nachgerechnet (`SPEC-249`): Wurzel, Anschluss, jeder Hash
+   einschließlich `governance`, Sequenz lückenlos und Kopf; dazu je ein Ereignis `ROLE_ASSIGNMENT_CHANGE` `EXECUTED`
+   für Zuweisung und Entzug mit Identität und Rolle in `governance`.
+6. **Target.** `make durchstich-ganzer-weg` ruft `tools/repo/durchstich-keycloak.sh ganzer-weg`; Projektname,
+   Ports, Zertifikat und Geheimnis je Lauf wie bei `make durchstich-keycloak`. `gradle.sh ganzer-weg` fährt
+   `:referenzanwendung:ganzerWegTest`, offline wie `keycloak`.
+7. **Tests-Zeile:** bindet an [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Auftrag in der
+   Transaktion der Schranke, `VERIFIED` erst nach dem Zurücklesen, Entzug) und an den Scope von
+   [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e).
+8. **Mutationen vor Handoff**, je in einer Wegwerfkopie des committeten Stands: (a) die Rolle mit
+   `approval_required = true` → rot beim Warten auf die Zuweisung; (b) `ProvisioningTarget.apply` schreibt nicht →
+   rot beim Warten auf `VERIFIED` bzw. beim Zurücklesen; (c) `END_ASSIGNMENT` meldet die Änderung nicht an
+   `DesiredStateParticipant` → das Recht bleibt, rot.
+
+Benannt statt gebaut, vor dem ersten Code bekannt:
+
+- Das Target ist kein Gate; ob es oder ein anderes Durchstich-Target in `make gates` kommt, entscheidet der Operator
+  bei der Closure der Welle (V-4 aus `slice-041`, F-6/V-5 aus `slice-042`).
+- [LH-QA-24](../../../../spec/lastenheft.md#lh-qa-24--reproduzierbare-keycloak-integrations-e2e) nur im Scope: Der Weg
+  ist ein Joiner und ein Entzug, kein Fall der Messmethode darüber hinaus (Leaver, Drift, Fremdbestand, Rechtegrenze,
+  Gegenprobe gegen einen entfernten Runner).
+- Ein Mandant, ein Replikat, eine Identität; die Serialisierung der Instanzen je auslösendem Objekt (F-1 aus
+  `slice-042`) prüft der Weg nicht.
+- Was der ganze Weg zusätzlich zeigt, benennt §3 nach dem Code; entschieden wird es nicht hier (§1).
 
 ## 4. Trigger
 
