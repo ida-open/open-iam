@@ -787,6 +787,15 @@ Prüfen Sie im Ziel, was ausgeführt ist, und beheben Sie die Ursache des Rests.
 wenn der Entzug selbst nicht möglich ist, etwa ohne Verbindung, an einem nicht verwalteten Objekt, bei gescheitertem
 Selbsttest oder wenn das Zielsystem ihn abweist.
 
+**Tresor oder Schlüssel der Pseudonyme nicht verfügbar:** Ein Auftrag führt die Entzüge aus, die keinen Klartext
+brauchen, und schreibt sonst nichts. Ein Entzug unterbleibt, wenn er den Klartext braucht: um das Objekt zu adressieren,
+um zurückzunehmende Werte zu bestimmen oder um bei einem Ziel, das nur als Ganzes ersetzt, ein Feld mitzusenden, das das
+Ziel beim Lesen nicht liefert. Der Auftrag endet `VERIFIED`, wenn alles Verlangte entzogen ist und im Ziel nichts
+Weiteres zu ändern ist. Außer beim Löschen muss dafür jedes Attribut, das den Klartext braucht, seit dem letzten
+erfolgreichen Auftrag unverändert sein und darf nicht in einem freigeschalteten Feld stehen. Andernfalls wird der
+Auftrag wiederholt und geht nach erschöpften Wiederholungen in die Quarantäne, meist mit `RETRIES_EXHAUSTED`. Stellen
+Sie den Tresor wieder her, nehmen Sie die Aufträge wieder auf und prüfen Sie bis dahin im Ziel, ob ein Entzug aussteht.
+
 **Wenn es scheitert:**
 
 Geprüft wird in der Reihenfolge Berechtigung, Version, Zustand, dann die übrigen Bedingungen.

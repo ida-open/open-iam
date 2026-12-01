@@ -524,8 +524,8 @@ Fehler und Wiederholungen sind kontrolliert.
   | AWS IAM Identity Center | — | — | `roles` |
   | Google Workspace / Cloud Identity | `suspended` | `password` | `isAdmin`, `isDelegatedAdmin` |
   | HashiCorp Vault | `disabled` | — | `policies`, `member_entity_ids`, `member_group_ids` |
-  | JDBC, Benutzer- und Rollentabellen | Spalte, über die die Abbildung deaktiviert | — | Rollenspalte der Kontentabelle |
-  | JDBC, Datenbankkonten und -rollen | `LOGIN` | `PASSWORD` | `SUPERUSER`, `CREATEROLE` |
+  | JDBC, Benutzer- und Rollentabellen | Spalte, über die die Abbildung deaktiviert | — | Rollenspalte, wenn die Kontentabelle auch die der Zuordnungen ist |
+  | JDBC, Datenbankkonten und -rollen | `LOGIN` | `PASSWORD` | `SUPERUSER`, `CREATEROLE`, `BYPASSRLS`, `REPLICATION` |
 
   Für AWS IAM, Azure RBAC und Kubernetes RBAC nennt dieses Kriterium keine Kernfelder.
 - f) Provisionierungsziele sind Keycloak (LH-FA-25), ein SCIM-Dienst (eine Service-Instanz; LH-FA-28), ein
@@ -665,7 +665,10 @@ Fehler und Wiederholungen sind kontrolliert.
   außerhalb des Geltungsbereichs oder der Abbildung, die technische Identität selbst, ein Löschen, das die Abbildung
   nicht zulässt, ein Feld, dessen verlangten Inhalt das System nicht bestimmen kann, eine Verbindung, die nicht zustande
   kommt, ein Zielsystem, das den Entzug abweist, ein Connector, der die Arbeit verweigert (LH-FA-25 e)), und ein
-  überholter oder verworfener Auftrag. Neue Rechte, also neue Zuordnungen, das Aktivieren und das Schreiben eines Werts
+  überholter oder verworfener Auftrag. Nicht erfasst ist außerdem ein Entzug, der den Klartext eines pseudonymisierten
+  Werts braucht, solange das Zusatzwissen (LH-FA-33) nicht verfügbar ist; er braucht ihn allein, um das Objekt zu
+  adressieren, um zurückzunehmende Werte zu bestimmen oder um beim Ersetzen eines Objekts ein Feld mitzusenden, das das
+  Zielsystem beim Lesen nicht liefert. Neue Rechte, also neue Zuordnungen, das Aktivieren und das Schreiben eines Werts
   in ein freigeschaltetes Feld, vergibt ein Auftrag erst, wenn seine Entzüge ausgeführt sind; wird einer abgewiesen oder
   gelingt er nicht, vergibt er keine, bei keinem Ziel. Lässt ein Zielsystem einen bisherigen Wert nicht ohne Nachfolger
   entfernen, ersetzt das System ihn in einem Schritt, erst wenn die übrigen Entzüge ausgeführt sind; weist das System
@@ -719,6 +722,11 @@ Fehler und Wiederholungen sind kontrolliert.
   eine neue gibt und es aktiviert, und ein Zielsystem, das den ersten Entzug abweist. Wenn: der Auftrag ausgeführt wird.
   Dann: ist der zweite Entzug umgesetzt, die neue Zuordnung ist nicht gesetzt, das Konto ist nicht aktiviert, und der
   Auftrag gilt nicht als erfolgreich.
+- **Negative (Entzug ohne Zusatzwissen):** Gegeben: Das Zusatzwissen ist nicht verfügbar, und je ein Auftrag, der
+  einem verwalteten Konto eine Zuordnung entzieht, an einem Zielsystem, das Teiländerungen kennt, und an einem, das das
+  Konto nur als Ganzes ersetzen lässt und ein Feld aus einem rückführbar pseudonymisierten Attribut beim Lesen nicht
+  liefert. Wenn: die Aufträge ausgeführt werden. Dann: ist die Zuordnung am ersten entzogen; am zweiten bleibt das
+  Konto unverändert, und der Auftrag gilt nicht als erfolgreich.
 - **Boundary (gemeinsames Zielobjekt):** Gegeben: Zwei verwaltete Konten, deren Mitgliedschaften dasselbe Zielobjekt
   führt, und zwei Prozesse der Installation. Wenn: gleichzeitig ein Auftrag die Mitgliedschaft des ersten entzieht und
   einer die des zweiten ändert. Dann: sind beide Änderungen im Zielsystem wirksam, und kein Eintrag ist zurückgekehrt
@@ -6296,4 +6304,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.88.0 | 2026-11-30 | Provisionierung: Entzüge eines Auftrags laufen auch, wenn ein anderer Teil scheitert; Änderungen an gemeinsamen Zielobjekten laufen nacheinander, mit benannter Grenze beim Zurückschreiben von Listen; Abbildungen nennen keine Felder, die Zustand, Anmeldung oder Rechte steuern; die Meldung einer Abweichung nennt ihren Gegenstand; LDAP verlangt ein Verzeichnis, das Verweise nachzieht; Vault: Gruppen allein unter einem Namenspräfix, eigene Entity verwehrt, weitere Voraussetzungen; Lieferkette und Nachweis: ohne Ausnahme blockieren Schwachstellen ab CVSS 4,0, ohne CVSS-3.1-Wert und zur Klärung markierte Befunde; Genehmigungen mit Signatur und eigenem Vertrauensanker; Advisory-Daten auf Herkunft und Unversehrtheit geprüft; Dateivergleich nach der Veröffentlichung; Modulversionen bei der Initialisierung; Gegenproben an Leistungswerten, Bedrohungsabdeckung und Abhängigkeitsbaum; Consumer-Läufe und Abhängigkeitsprüfung als Release-Gate; Migrationsnotiz bei jedem freigegebenen Bruch (LH-FA-17, LH-FA-19, LH-FA-26, LH-QA-05, LH-QA-06, LH-QA-12, LH-QA-16, LH-QA-18, LH-QA-25, LH-RB-13); Governance: nach Ablauf der Antragsfrist keine Genehmigung und keine Ablehnung, auch vor dem Verfall; die Benennung als Genehmigende eines Zugriffsangebots ruht wie die einer Rolle (LH-FA-32, LH-FA-39) | — |
 | 0.89.0 | 2026-11-30 | Abbildungen: Felder für Zustand, Anmeldegeheimnis, Mitgliedschaft und Struktur bleiben gesperrt, weitere sind je Abbildung mit Freigabe und Audit freischaltbar; nach einem gescheiterten Entzug vergibt ein Auftrag keine neuen Rechte; LDAP: Anforderungen an den Ersatzwert eines Verweises, Verweise nach Namen als Voraussetzung, Funktionen zum Finden und Entfernen von Verweisen; Vault: keine Rechte aus Metadaten auch von Gruppen; Genehmigungen der Release-Prüfungen: Zwei-Personen-Betrieb als Vorgabe, Ein-Personen-Betrieb mit Begründung allein über eine geschützte Einstellung, Betriebsart und Selbstfreigaben im Release-Nachweis (LH-FA-17, LH-FA-19, LH-FA-21, LH-QA-12, LH-QA-18, Glossar) | — |
 | 0.90.0 | 2026-11-30 | Verweisfunktionen bei LDAP: wirken allein in Such- und Konto-Basen, die der Betreiber je Ziel und Mandant festlegt, mit benannter Grenze bei Überschneidungen; das Audit eines Entfernens nennt ohne Klartext, auf wessen Verweise und wo es sich bezieht, und ohne Schlüsselverwaltung wird nichts entfernt; das Entfernen eines Werts aus einem freigeschalteten Feld läuft wie ein Entzug, ausgenommen Felder, in denen ein Wert allein einschränkt; eine Definition des Entzugs, auch bei verweigerter oder nicht auswertbarer Rückführung; Distinguished Names nie als Namen, Höchstzahl der Verweise je Aufruf, kein Aufrufertext im Audit, Zuordnung in der Schreibweise des Aufrufs; fest gesperrt sind die je Ziel festgelegten Felder, ohne Zusage der Vollständigkeit (LH-FA-05, LH-FA-29, LH-FA-33, LH-FA-50) | — |
-| 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium (LH-FA-05) | — |
+| 0.91.0 | 2026-12-01 | Gesperrte Felder: Kernfelder je Ziel für Zustand, Anmeldegeheimnis, Mitgliedschaften und Rollen als Mindestumfang ohne Freischaltmöglichkeit, mit Akzeptanzkriterium; Entzüge: ausgenommen ist ein Entzug, der den Klartext eines pseudonymisierten Werts braucht, solange das Zusatzwissen nicht verfügbar ist, mit Akzeptanzkriterium (LH-FA-05) | — |

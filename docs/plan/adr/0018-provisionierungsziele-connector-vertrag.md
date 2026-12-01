@@ -409,8 +409,8 @@ den Abhängigkeitsvertrag prüft, legt [ADR-0014](./0014-solid-und-architecture-
    Schemawissen ohne Beleg im Repository. `shadowFlag` steht nicht darin, weil ihm keine Wirkung zugeschrieben ist.
    Felder, die dem entsprechen, was ein anderes Ziel führt, sind wie dort eingeordnet. Zugesagt sind die je Ziel
    festgelegten Felder ohne Vollständigkeit, weil eine feste Liste nicht jedes Schema umfassen kann. Das Lastenheft
-   nennt davon je Ziel wenige Kernfelder als Mindestumfang, damit eine Fortschreibung der Spezifikation sie nicht
-   freigibt.
+   nennt davon für die meisten Ziele wenige Kernfelder als Mindestumfang, damit eine Fortschreibung der Spezifikation
+   sie nicht freigibt; für `aws-iam`, `azure` und `kubernetes` nennt es keine.
 23. **Vault: Gruppen allein unter einem Namenspräfix**
    ([`SPEC-146`](../../../spec/specification.md#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich)
     Nr. 11 und Nr. 12,
