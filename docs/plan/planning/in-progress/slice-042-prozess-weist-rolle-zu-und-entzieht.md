@@ -121,6 +121,85 @@ Ansatz:
   [ADR-0040](../../adr/0040-governance-rollen-anfragen-funktionstrennung.md) und
   [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md); sie sind keine Vorbedingung.
 
+Plan des Laufs (Schritt 4). Auf `main` liegen das Regelpaket mit Katalog, Auswertung und Neuberechnung aus `slice-040`
+und `obj_role`, `rel_role_assignment`, `iam_*` der Provisionierung und `DesiredStateParticipant` aus `slice-041`; der
+Lauf legt nichts davon ein zweites Mal an. Was der Weg aufruft, und nichts darüber hinaus:
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf-api` | update | `AttributeType.UUID`, `PROCESS_DEFINITION_INVALID`; `Process.kt`: `TriggerEvent` und `ProcessStarter` (Anlage im Commit der Mutation), `StepEvaluation`, `StepRef`, `StepInputs` (`SPEC-457`), `ProcessCommandContext`, `ProcessCommandHandler`, `CommandResult` und `CommandRejected` (`SPEC-401` Nr. 3) |
+| `blf-model` | update | Regel `DECIDE` mit `when`, `attr` `$id`, Literal `UUID`, `processes` mit `EVALUATE_RULE`, `BRANCH` und `APPLY_COMMAND` (`SPEC-462`) |
+| `blf-rules`, `blf-catalog` | update | Typprüfung von `DECIDE` und der Definitionen; ein Verstoß in einer Definition ist `PROCESS_DEFINITION_INVALID` |
+| `blf-engine` | update | `StepEvaluation` über die geladenen Stände; `ObjectComponent` ruft `ProcessStarter` nach der Outbox; der Läufer der Neuberechnung rechnet allein `SET_CALCULATED_ATTRIBUTE` |
+| `blf-process` | neu | Anlage der Instanz, `BackgroundWorkPort` für `PROCESS_STEP` mit Lease, Versuchen und Backoff, Worker im Paket `adapter.driving` (`SPEC-124`, `SPEC-454` Nr. 3 und 7) |
+| `open-iam-access` | neu | Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (`SPEC-309`, `SPEC-401`) |
+| Referenzanwendung: Komposition, Regelpaket `anzeigename` 1.1.0, Schema, Test im Quellsatz `durchstich` | update | Attribut `department`, Rolle als Datensatz mit `approval_required`, Tabellen `iam_role_assignment` und `blf_process_instance` als angehängter Block in `durchstich.sql` |
+| `harness/README.md` | update | Bindung von `make durchstich` um [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und [LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) |
+
+Wahlen dieses Laufs:
+
+- **Eine Transaktion je Schritt.** Wie bei der Neuberechnung übernimmt eine Transaktion die fälligen Instanzen (Lease
+  per Compare-and-Set auf `leaseVersion`, `stepAttempts` + 1) und schreibt fest. Je Instanz führt danach eine
+  Transaktion den Schritt aus: Auswertung, Befehl samt Zuweisung, Relation, Audit, Outbox und `DesiredStateParticipant`,
+  und das Weiterschalten der Instanz per Compare-and-Set auf die eigene `leaseVersion`. Scheitert eines, rollt alles
+  zurück; eine eigene Transaktion schreibt dann das Ereignis der Abweisung, zählt den Versuch und setzt das Backoff
+  (`SPEC-166`) bzw. `FAILED`.
+- **`BRANCH` ohne eigene Transaktion.** Folgt einem Schritt ein `BRANCH`, entscheidet ihn dieselbe Transaktion; er
+  braucht so weder Lease noch Versuch (`SPEC-454` Nr. 3 c)).
+- **Kennungen:** `instanceId` folgt aus Mandant, `definitionId` und `triggerEventId`, `commandId` aus `instanceId` und
+  `stepId` mit Ordnungszahl 0. Die Instanz ist damit je Ereignis eindeutig, auch ohne den Index der Spezifikation.
+- **Rolle des Wegs:** eine feste Kennung im Paket; die Durchstich-Tests legen sie je Mandant als Datensatz an.
+
+Benannt statt gebaut, Nummer für Nummer (was nicht genannt ist, ist gebaut):
+
+- `SPEC-309` Nr. 3: a) `assignmentRevision` — die Schranke sperrt die Zeile der Identität, die Eindeutigkeit von
+  `live_key` hält Nr. 1 b); b) Lebenszyklus und Dienstidentität, geprüft wird allein, dass die Identität besteht;
+  c) `identityKinds`; d) allein über das Attribut `approval_required`, ohne Mehrnutzer- und Service-Account-Rechte
+  (Nr. 8); f) Gültigkeit und Höchstdauer (`SPEC-315`): `validFrom` ist jetzt, ohne `validTo`, `SCHEDULED` entsteht
+  nicht (Nr. 2, `everActive` wird nicht gelesen); g), h), i) und j). Nr. 5: Prüfung nach `SPEC-386` Nr. 7 b) beim
+  Beenden. Nr. 6 und 7, direkte Zuweisung und direkter Entzug.
+- `SPEC-401`: Nr. 1 allein `ASSIGN_ROLE` und `END_ASSIGNMENT` ohne `validFrom` und `validTo`; Nr. 2 `MutationGuard`
+  (`SPEC-366` Nr. 1 a)), Antrag, Prüfung auf Vorteile (`SPEC-386`, `SPEC-404`) und Selbstausschlüsse; auditiert ist die
+  Abweisung der Schranke, nicht ein Fehler der Auswertung. Nr. 3: `execute` nimmt die Transaktion des Schritts (die
+  Spezifikation nennt sie nicht), der Kontext trägt `decisionId` (Spezifikationslücke, `SPEC-309` Nr. 4 braucht sie);
+  kein `CommandLedger`, eine Wiederholung wirkt über `NO_EFFECT` und die gemeinsame Transaktion nicht erneut;
+  `ProcessCommands` und Activities; die Aktivierung prüft die Bindung der Handler nicht (`SPEC-457` Nr. 3 ohne
+  Teilnehmer), ein Befehl ohne Handler lässt den Schritt scheitern.
+- `SPEC-124`: `awaited`, `waitUntil`, `executionPending`, `traceContext`, `version` (Compare-and-Set allein über
+  `leaseVersion`), `ABORTED`; Audit beim Übergang nach `FAILED`; Nachweis nach `SPEC-386` Nr. 9 b).
+- `SPEC-462`: Nr. 2 Auslöser allein `ObjectChanged.v2` mit Pflichtangabe `typeId`; Nr. 3 `REQUEST_ACTION` und
+  `{ "op": "result" }`; Nr. 5 Activities; Nr. 6 Warten, `ExpectedEvent` und Sperre der `correlationId`;
+  `EMIT_EVENT`, `WAIT_FOR_*`, `INVOKE_ACTIVITY`.
+- `SPEC-005`: Nr. 2 Eindeutigkeit von `id` über die aktiven Stände; Nr. 3 Serialisierung von Anlage und Aktivierung;
+  Nr. 4 `processAborts`; Nr. 5 Menge der Ereignistypen; Nr. 6 Wirkbeginn. Unterschriften (`SPEC-041`, `SPEC-463` Nr. 6
+  und 7) wie in `slice-040`; Vorlage und Freigabe der Rolle (`SPEC-308`).
+- `SPEC-454`: Nr. 1 und 4 `ProcessExecution`, `ProcessStepPort`, `wake`; Nr. 11 Spalten allein der gebauten Felder,
+  Zeitpunkte als Millisekunden seit der Epoche, Indizes allein `(status, next_run_at)` und die Eindeutigkeit. `SPEC-486`
+  allein `PROCESS_STEP`. `SPEC-457`: `StepInputs` ohne `DecisionTrace`, `evaluations` im Audit.
+- `SPEC-386` Nr. 6: Sperrreihenfolge und Rechtezähler. `TypedValue` führt keine eigene Art für `UUID`: Werte dieses
+  Typs stehen als Text in Kleinschreibung.
+- Die Serialisierung je Identität statt je Person, weil Personen (`SPEC-348`) fehlen.
+
+Fortgeschrieben nach dem Code (Schritt 5 → 4):
+
+- Für die Anlage der Instanz im Commit der Mutation nennt die Spezifikation keinen Vertrag; der Weg legt
+  `ProcessStarter` mit `TriggerEvent` in `blf-api` an (`BEO-ALL/zugesagte-handlung-ohne-port`). `StepEvaluation` nimmt
+  keine `correlationId`, weil der Weg sie nicht liest.
+- Handelnder im Audit eines Befehls ist `system`/`process`; die Spezifikation nennt keinen. Gültigkeitsbeginn der
+  Zuweisung als Text nach `SPEC-268`, ihre Kennungen als Text.
+- Der Läufer der Neuberechnung rechnet aus einem Stand allein die Regeln `SET_CALCULATED_ATTRIBUTE`; ein Stand führt
+  jetzt auch Regeln `DECIDE`.
+
+Tests (Belege der DoD):
+
+- DoD 1: im Durchstich (`make durchstich`) Anlage einer zutreffenden Identität mit dem Worker, Zuweisung `RULE` mit
+  Relation, Audit, Outbox und Auftrag der Provisionierung über den gebundenen `DesiredStateParticipant`; ein
+  scheiternder Teilnehmer hinterlässt nichts davon. Lesen und Abweisen der Definitionen in `blf-model`.
+- DoD 2: im Durchstich Änderung, nach der die Regel nicht mehr zutrifft (`REVOKED`); dieselbe Meldung zweimal, ein
+  wiederholter Schritt, Fortsetzen nach abgelaufener Lease; Mandantentrennung des Aufrufs.
+- DoD 3: im Durchstich Rolle mit `approval_required`: `ROLE_APPROVAL_REQUIRED`, auditiert, ohne Zuweisung, nach den
+  Versuchen `FAILED`, über den Fehlerpfad nach dem achten Versuch und über die Übernahme nach einem Abbruch im letzten.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
